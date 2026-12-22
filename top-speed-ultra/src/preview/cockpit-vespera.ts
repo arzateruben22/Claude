@@ -157,9 +157,10 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   const hand = (len: number, w: number, tail: number) => { const s = new THREE.Shape(); s.moveTo(-tail, -w * 1.3); s.lineTo(len * 0.9, -w * 0.42); s.lineTo(len, 0); s.lineTo(len * 0.9, w * 0.42); s.lineTo(-tail, w * 1.3); s.closePath(); return new THREE.ShapeGeometry(s, 1); };
   const at = {} as Record<DialFace, THREE.Matrix4>;
   for (const k of Object.keys(DIALS) as DialFace[]) {
-    const [x, y, r] = DASH[k], m = at[k] = onFace(x, y), big = r > 0.04, n = big ? seg(64, 32) : seg(40, 18);
+    // (the dials whose tops reach the leather roll stand proud of the walnut, clear of it)
+    const [x, y, r] = DASH[k], proud = y + r > 0.832 ? 0.0095 : 0, m = at[k] = onFace(x, y, proud), big = r > 0.04, n = big ? seg(64, 32) : seg(40, 18);
     cell('print', new THREE.CircleGeometry(r, n), SHEET[k], m.clone().multiply(mat(0, 0, 0.0015)));
-    c('chrome', latheGeo([[r - 0.0012, 0.0008], [r + 0.0008, 0.0085], [r + 0.0032, 0.0112], [r + 0.0062, 0.0105], [r + 0.0082, 0.007], [r + 0.0092, -0.002]], n, 'z', { flip: true }), m);
+    c('chrome', latheGeo([[r - 0.0012, 0.0008], [r + 0.0008, 0.0085], [r + 0.0032, 0.0112], [r + 0.0062, 0.0105], [r + 0.0082, 0.007], [r + 0.0092, -0.002 - proud]], n, 'z', { flip: true }), m);
     if (high) kit.add('gaugeGlass', new THREE.CircleGeometry(r + 0.001, n), m.clone().multiply(mat(0, 0, 0.0088)));
     c(k === 'clock' ? 'champDark' : 'black', latheGeo([[0, 0.0088], [r * 0.07, 0.0082], [r * 0.105, 0.0055], [r * 0.105, 0.0015]], big ? 20 : 12, 'z', { flip: true }), m);
     needleOf[k] = movers.add([[k === 'clock' ? 'black' : 'needle', k === 'clock' ? hand(r * 0.5, r * 0.05, r * 0.12) : hand(r * 0.86, r * (big ? 0.034 : 0.05), r * 0.2)]]);
@@ -168,7 +169,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   // the small windows: the trip in the speed dial, the gear in the revs, the route between them, each in a chrome frame
   const pane = (k: keyof typeof WINDOW, w: number, h: number, m: THREE.Matrix4, frame: Cell = 'chrome') => { c(frame, extrude(roundRect(w + 0.0045, h + 0.0045, 0.002), 0.0022, 0.0007, 3), m); cell('live', new THREE.PlaneGeometry(w, h), WINDOW[k], m.clone().multiply(mat(0, 0, 0.0026))); };
   pane('trip', 0.033, 0.0082, at.speed.clone().multiply(mat(0, -0.0245, 0.0015)));
-  pane('gear', 0.0135, 0.0135, at.revs.clone().multiply(mat(0, -0.0265, 0.0015)));
+  pane('gear', 0.0175, 0.0175, at.revs.clone().multiply(mat(0, -0.0275, 0.0015)));
   pane('route', 0.05, 0.0125, onFace(DX, 0.737, 0.001));
   // the tell-tales: glass jewels in chrome cups, in pairs down the gap between the dials
   const jewelG: THREE.BufferGeometry[] = [], jewelAt: [Jewel, number, number][] = [];

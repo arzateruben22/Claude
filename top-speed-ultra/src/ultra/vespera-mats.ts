@@ -76,7 +76,7 @@ export function drawFace(g: CanvasRenderingContext2D, k: DialFace, cx: number, c
     g.beginPath(); g.moveTo(...at(a, 0.93)); g.lineTo(...at(a, big ? 0.8 : 0.86)); g.stroke();
   }
   g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const words = k === 'clock' ? ['12', '3', '6', '9'] : D.words, px = k === 'speed' ? 0.21 : k === 'revs' ? 0.19 : k === 'clock' ? 0.32 : 0.34;
+  const words = k === 'clock' ? ['12', '3', '6', '9'] : D.words, px = k === 'speed' ? 0.25 : k === 'revs' ? 0.23 : k === 'clock' ? 0.32 : 0.34;
   g.font = `700 ${Math.round(r * px)}px Georgia, 'Times New Roman', serif`;
   words.forEach((w, i) => { if (w) { g.fillStyle = k === 'revs' && i >= 9 ? '#a51f16' : INK; g.fillText(w, ...at(dialAngle(k, k === 'clock' ? i / 4 : i / (words.length - 1)), D.wide ? 0.645 : k === 'clock' ? 0.56 : 0.56)); } });
   g.fillStyle = INK;
@@ -206,11 +206,11 @@ function windows(high: boolean): Windows {
     g.fillStyle = '#0b0a0a'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const k of ['trip', 'gear', 'route', 'station'] as const) {
       const [a, b, x1, y1] = WINDOW[k], x = a * W, y = b * H, ww = (x1 - a) * W, hh = (y1 - b) * H;
-      g.fillStyle = k === 'gear' ? '#f1e6cb' : '#15110e'; g.fillRect(x, y, ww, hh);
+      g.fillStyle = '#15110e'; g.fillRect(x, y, ww, hh);
       if (k === 'trip') {   // drums: a digit each, the tenths' drum cream
         const n = w.trip.length, d = ww / n; g.font = `700 ${Math.round(hh * 0.84)}px Georgia, 'Times New Roman', serif`;
         [...w.trip].forEach((ch, i) => { const last1 = i === n - 1; g.fillStyle = last1 ? '#eadfc4' : '#1f1915'; g.fillRect(x + i * d + 1, y + 1, d - 2, hh - 2); g.fillStyle = last1 ? '#8a1d14' : '#efe4c8'; g.fillText(ch, x + (i + 0.5) * d, y + hh * 0.55); });
-      } else { g.fillStyle = k === 'gear' ? (w.gear === 'R' ? '#a51f16' : INK) : '#f3e3bd'; g.font = `700 ${Math.round(hh * (k === 'gear' ? 0.95 : 0.8))}px Georgia, 'Times New Roman', serif`; g.fillText(w[k], x + ww / 2, y + hh * 0.55, ww * 0.94); }
+      } else { g.fillStyle = k === 'gear' && w.gear === 'R' ? '#ff6a4a' : '#f8ecd0'; g.font = `700 ${Math.round(hh * (k === 'gear' ? 1.05 : 0.8))}px Georgia, 'Times New Roman', serif`; g.fillText(w[k], x + ww / 2, y + hh * 0.55, ww * 0.94); }
     }
     t.needsUpdate = true;
     return true;

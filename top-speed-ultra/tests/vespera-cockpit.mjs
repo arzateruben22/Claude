@@ -34,7 +34,7 @@ const cost = (g) => { let calls = 0, tris = 0; g.traverse((o) => { if (o.isMesh)
 // where a needle's tip stands on the built mesh: the corner of the movers furthest from the dial's middle, inside it
 const tip = (ck, face) => {
   const [x, y, r] = M.DASH[face], p = ck.group.getObjectByName('movers').geometry.attributes.position, z = -0.655 - (y - 0.745) * Math.tan(0.28), v = new M.Vector3(), inv = new M.Matrix4().makeRotationX(0.28); let best = null, far = 0;
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).sub(new M.Vector3(x, y, z)).applyMatrix4(inv); const d = Math.hypot(v.x, v.y); if (d < r * 1.02 && v.z < 0.012 && d > far) { far = d; best = Math.atan2(-v.y, v.x); } }
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).sub(new M.Vector3(x, y, z)).applyMatrix4(inv); const d = Math.hypot(v.x, v.y); if (d < r * 1.02 && v.z < 0.022 && d > far) { far = d; best = Math.atan2(-v.y, v.x); } }
   return { a: (best + Math.PI * 2) % (Math.PI * 2), far: far / r };
 };
 

@@ -331,6 +331,8 @@ export class PlayerCar {
         this.setPaint(0x710b21);
         this.cherry=buildVespera(outsideOf(c)==='high',true);
         this.body.add(this.cherry.group);
+        // (Retro: the hidden Tempesta's carbon still drew its hard shadow, a dark blob crawling over the red carpet)
+        this.exterior.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.name === 'carbon') o.userData.retroNoCast = true; });
         const shadow=this.exterior.getObjectByName('contact-shadow');
         if(shadow)this.cherry.group.add(shadow);
         fitPlate(this.cherry.group,c.car,trim.tag);

@@ -293,7 +293,7 @@ function under(k: Kit, K: Skin, high: boolean) {
   k.add('carbon', two(gridGeo(rows)), null, 0.15);
   cell(k, 'champagne', tubeGeo(lin(high ? 50 : 18).map((q) => { const t = 2 * q - 1, p = lip(Math.abs(t)); return v((Math.sign(t) || 1) * p.x, p.y + 0.004, p.z + 0.0305 * (1 - 0.8 * Math.abs(t) ** 8)); }), () => 0.0036, high ? 6 : 4));
   for (const x of high ? [.27, .46, .65, .835] : [.27, .55, .835]) for (const s of SIDES) {
-    const p = lip(x / 0.893), f = lin(high ? 8 : 4).map((t) => { const y = p.y - 0.02 - 0.255 * t, z1 = p.z + 0.016 - 0.075 * t * t, lean = s * (0.02 * (1 - t)); return [v(s * x + lean, y, z1), v(s * x + lean, y, 1.95), v(s * x + lean, Math.max(y, 0.13), 1.8)]; });
+    const p = lip(x / 0.893), f = lin(high ? 8 : 4).map((t) => { const y = p.y - 0.02 - 0.2 * t, z1 = p.z + 0.016 - 0.075 * t * t, lean = s * (0.02 * (1 - t)); return [v(s * x + lean, y, z1), v(s * x + lean, y, 1.95), v(s * x + lean, Math.max(y, 0.13), 1.8)]; });
     k.add('carbon', two(gridGeo(f)), null, 0.15);
     cell(k, 'champagne', tubeGeo(f.map((r) => r[0]), () => 0.0032, high ? 6 : 4));
   }
