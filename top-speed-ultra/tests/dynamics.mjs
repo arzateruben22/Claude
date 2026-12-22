@@ -2,7 +2,7 @@
 // traffic/contact.ts with esbuild, plus the parent commit's sources (the control column), and measures the performance
 // matrix, the drift scenarios, the stability runs, the rear-end contact and dt-independence. Writes
 // tests/out/dynamics-report.md with every table and exits non-zero on a failed threshold.
-//   node tests/dynamics.mjs [--hz=120] [--cars=rossini-gt,...] [--h=0.15,0.35,0.5,0.9,1] [--only=perf,drift,stab,contact,dt,speed] [--json=path] [--base=a89d4f0] [--was=046d49f9e]
+//   node tests/dynamics.mjs [--hz=120] [--cars=rossini-gt,...] [--h=0.15,0.35,0.5,0.9,1] [--only=perf,drift,stab,hands,contact,dt,speed] [--json=path] [--base=a89d4f0] [--was=046d49f9e]
 // speed: the brief of 2026-12-21 (owner-refs/briefs/speed-2026-12-21.md): every car and tune at 0.15, 0.5 and 0.9 as it was
 // at --was (that commit's own cars on its own physics) and as it is now: 0-60, 0-100, 60-150, 100-200, the quarter, the top,
 // 100-0 and 200-0, how the pedal answers and what a shift does to the pull. --speedmd=path writes its tables on their own.
@@ -16,7 +16,7 @@ const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, '..')
 mkdirSync(out, { recursive: true });
 const arg = (k, d) => { const a = process.argv.find((a) => a.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const HZ = Number(arg('hz', 120)), PROFILES = arg('h', '0.15,0.35,0.5,0.9,1').split(',').map(Number);
-const ONLY = arg('only', 'perf,drift,stab,contact,dt,speed').split(','), BASE = arg('base', 'a89d4f0'), WAS_REF = arg('was', '046d49f9e'), CARS_ARG = arg('cars', 'all');
+const ONLY = arg('only', 'perf,drift,stab,hands,contact,dt,speed').split(','), BASE = arg('base', 'a89d4f0'), WAS_REF = arg('was', '046d49f9e'), CARS_ARG = arg('cars', 'all');
 const T0 = Date.now();
 const log = (...a) => console.log(...a);
 
@@ -263,6 +263,7 @@ function driftMatrix(M, hz, store, withChecks) {
     if (withChecks) {
       const hr = LIB.heldRule(M, road, car, h, hz); hd.rule = hr;
       check(g, 'held-drift rule: in a 20° slide with full counter-steer and 0.8 throttle the rear spins past the plain TC target and the TC does not cut (tcM ≥ 0.9 while it is over)', hr.kPeak > hr.kTc + 0.04 && hr.over > 0 && hr.minM >= 0.9, `kR peak ${f(hr.kPeak, 2)} while sliding, plain TC target ${f(hr.kTc, 3)}, lowest tcM over the target ${f(hr.minM, 2)} (${hr.over} steps)`);
+      check(g, 'held-drift rule above a slip ratio of 1.1: where the TC cuts, it holds the wheels at the lifted target (1.2 to 1.6) and never pulls them out of the slide', hr.kMax <= 1.6 && (hr.cuts === 0 || hr.kCutMin >= 1.2), `${hr.cuts} steps cut, lowest kR of them ${hr.cuts ? f(hr.kCutMin) : '-'}, most ${f(hr.kMax)}`);
       if (unleashed(car)) {
         const ref = LIB.heldDrift(M, road, awd, h, hz);
         check(g, 'AWD held drift: finite, no spin, duration, angle and rear slip match the Unleashed spec', !hd.spun && hd.held >= (pf === 'sim' ? 0.9 : 0.5) && hd.held === ref.held && hd.kMean === ref.kMean && hd.meanAngle === ref.meanAngle, `drift.time ${f(hd.held)} s (spec ${f(ref.held)}), mean angle ${f(hd.meanAngle)}°`);
@@ -327,6 +328,31 @@ function stabMatrix(M, hz, store, withChecks) {
   }
 }
 if (ONLY.includes('stab')) stabMatrix(CUR, HZ, stabRows, true);
+
+// Flat out with nearly no hands (review, 2026-12-22). The lane tests above hold their speed; these keep the gas down, where
+// a tail at its tyres' peak slip used to turn the car round by itself (Simulation: 26 m sideways in 4 s at 100 mph; sideways
+// at 16 mph off the line with 5 % of stick). Every car the
+// game has, in its scored and its Unleashed tune, dry and wet (the rear-drive 3,200 hp test tune drives in no mode and is left out)
+const handRows = [];
+if (ONLY.includes('hands')) {
+  const road = LIB.makeStraight(CUR.Path, 60);
+  for (const car of cars.filter((c) => scored.includes(c) || free.includes(c))) for (const h of [0.15, 0.35, 0.5, 0.7, 0.9, 1]) {
+    const g = `hands ${short(car.id)} h=${h}`, calm = h <= 0.5, row = { car: car.id, h, launch: [], touch: [], nudge: [], driver: [] };
+    const go = (kind, o) => { const r = { ...o, ...LIB.flatOut(CUR, road, car, h, HZ, kind, o) }; row[kind].push(r); return r; };
+    for (const wet of [1, 0.8]) {
+      const on = wet < 1 ? ', wet' : '';
+      for (const stick of [0.05, 0.3]) { const r = go('launch', { stick, wet }), most = stick < 0.1 ? 3 : 8; check(g, `floored from rest with ${stick * 100} % of stick for a second${on}: under ${most}° of slip, faster every second`, r.finite && r.slip < most && r.gains, `${f(r.slip, 1)}°, ${f(r.end, 0)} mph after 8 s`); }
+      for (const mph of [70, 100, 130]) {
+        const most = calm ? 3.5 : wet < 1 ? 13 : h > 0.9 ? 11 : 7, a = go('touch', { mph, wet }), b = go('nudge', { mph, wet }), mostB = calm ? 0.5 : h > 0.9 ? 4 : 3;
+        check(g, `flat out at ${mph} mph${on}, a two-frame touch, then hands off for 6 s: within ${most} m, under 3° of slip`, a.finite && a.moved < most && a.slip < 3, `${f(a.moved, 1)} m, ${f(a.slip, 1)}°`);
+        check(g, `flat out at ${mph} mph${on}, a nudge of 0.6°/s, hands off for 4 s: within ${mostB} m`, b.finite && b.moved < mostB, `${f(b.moved, 1)} m, ${f(b.slip, 1)}°`);
+      }
+      for (const mph of [0, 40, 70, 100]) { const r = go('driver', { mph, wet }); check(g, `a driver bringing it back to the lane flat out from ${mph} mph${on}: under 4° of slip, never more than 1 m out, faster every second`, r.finite && r.slip < 4 && r.wide < 1 && r.gains, `${f(r.slip, 1)}°, ${f(r.wide, 1)} m, ${f(r.end, 0)} mph after 8 s`); }
+    }
+    handRows.push(row);
+    log(`${short(car.id).padEnd(15)} h=${h} flat out, no hands: launch ${row.launch.map((r) => `${f(r.slip, 0)}°/${f(r.end, 0)}`).join(' ')} | touch ${row.touch.map((r) => f(r.moved, 1)).join(' ')} m | nudge ${row.nudge.map((r) => f(r.moved, 1)).join(' ')} m | driver ${row.driver.map((r) => `${f(r.slip, 0)}°`).join(' ')}`);
+  }
+}
 
 // ------------------------------------------------------------------------------------------------------- contact
 const contactRows = [];
@@ -470,6 +496,12 @@ if (dtRows.length) {
   for (const d of dtRows) md.push(`| ${short(d.car)} | ${d.h} | ${f(d.t60 * 100)}% | ${f(d.t100 * 100)}% | ${f(d.tq * 100)}% | ${f(d.top * 100)}% | ${f(d.b100 * 100)}% | ${f(d.g25, 3)} | ${f(d.g40, 3)} | ${f(d.g80, 3)} | ${f(d.caught * 100, 1)}% | ${f(d.peak, 1)} | ${f(d.hb, 3)} | ${f(d.rev, 3)} | ${f(d.go * 100)}% |`);
   md.push('');
 }
+if (handRows.length) {
+  md.push('## Flat out, nearly no hands', '', 'The gas down for good, the traction control as the game sets it. Launch: 5 % and 30 % of stick for the first second, then hands off: worst slip / mph after 8 s. Touch: full stick for two frames at 70, 100 and 130 mph, then hands off: metres sideways after 6 s. Nudge: 0.6 degrees a second out of nowhere, metres after 4 s. Driver: brings the car back to its lane from 0, 40, 70 and 100 mph: worst slip. Dry; wet (grip 0.8).', '', '| Car | h | launch | touch m | nudge m | driver |', '| --- | --- | --- | --- | --- | --- |');
+  const two = (rows, g) => [1, 0.8].map((w) => rows.filter((r) => r.wet === w).map(g).join(' ')).join('; ');
+  for (const r of handRows) md.push(`| ${short(r.car)} | ${r.h} | ${two(r.launch, (x) => `${f(x.slip, 0)}°/${f(x.end, 0)}`)} | ${two(r.touch, (x) => f(x.moved, 1))} | ${two(r.nudge, (x) => f(x.moved, 1))} | ${two(r.driver, (x) => `${f(x.slip, 0)}°`)} |`);
+  md.push('');
+}
 if (speedRows.length) {
   const nm = (id) => ({ 'rossini-gt': 'Rossini GT', 'rossini-brio': 'Folata', 'rossini-corsa': 'Tempesta', 'vela-e': 'Vela E', 'oc-hyper': 'OC Hypercar, race tune', 'rossini-scarlatta': 'Rovente, race tune', 'oc-hyper/free': 'OC Hypercar, Unleashed', 'rossini-scarlatta/free': 'Rovente, Unleashed' })[id] ?? id;
   const sp = [];
@@ -496,6 +528,6 @@ const groups = new Map(); for (const c of checks) { const g = groups.get(c.group
 md.push('| Group | passed | failed |', '| --- | --- | --- |'); for (const [g, v] of groups) md.push(`| ${g} | ${v.pass} | ${v.fail} |`);
 writeFileSync(join(out, 'dynamics-report.md'), md.join('\n') + '\n');
 writeFileSync(join(out, 'dynamics-traces.txt'), traces.join('\n\n') + '\n');
-writeFileSync(arg('json', join(out, 'dynamics.json')), JSON.stringify({ perf, perf240, drift, stab: stabRows, contact: contactRows, dt: dtRows, speed: speedRows, checks }, null, 1));
+writeFileSync(arg('json', join(out, 'dynamics.json')), JSON.stringify({ perf, perf240, drift, stab: stabRows, contact: contactRows, dt: dtRows, hands: handRows, speed: speedRows, checks }, null, 1));
 log(`\n${passes} passed, ${fails.length} failed in ${((Date.now() - T0) / 1000).toFixed(1)} s → ${join(out, 'dynamics-report.md')}`);
 process.exit(fails.length ? 1 : 0);

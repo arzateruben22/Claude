@@ -436,7 +436,11 @@ export class CarPhysics {
     // (the pedal counted in watts a kilo, 360 to the full: the half throttle that holds a car of 2026-12-21 in a corner is
     // the full throttle of the car it was)
     const push = Math.min(1, (throttle * SPEC.power) / (SPEC.mass * 360));
-    const power = push * smoothstep(0.35, 0.9, this.handling) * smoothstep(0.06, 0.16, beta);
+    // Past the sport point it also takes a turned wheel (`ask`, from a third to half of the lock at this speed, read from the stick, not from the wheel still on its way): a car that
+    // steps out under full gas with the hands near straight is not being held in a slide, and lifting its traction control
+    // there kept it sideways at 16 mph for as long as the gas was down (review, 2026-12-22)
+    const ask = smoothstep(0.35, 0.5, Math.abs(want) / Math.max(0.01, base)), sim = smoothstep(0.5, 0.7, this.handling);
+    const power = push * smoothstep(0.35, 0.9, this.handling) * smoothstep(0.06, 0.16, beta) * lerp(1, ask, sim);
     const give = (0.82 + 0.18 * this.handling) * (1 - 0.6 * smoothstep(40, 65, v)), holding = Math.max(counter, flick, power) * give;
     // For the traction control the power's part goes from 67 to 94 mph (a flat-out lane change is not a drift, and since
     // 2026-12-21 every engine can spin its tyres there), and for a car that drives its front wheels too, which is built
@@ -478,10 +482,19 @@ export class CarPhysics {
     const q = (SPEC.mass * Math.abs(this.ay) * SPEC.a) / (L * muR * Fzr), bend = 1 - smoothstep(25, 38, v) * (1 - clamp(1.15 - 2.5 * q, 0.33, 1));
     // With the traction control off (the Simulation profile) a phone's GAS pad is still all or nothing, and the engines
     // have twice the torque their tyres can take at 60 mph: unlimited, the wheels spun to 130 mph in fifth and the tail
-    // went at any touch of the wheel. So the foot on the pad is a good driver's: it lights the tyres off the line (the
-    // wheels at twice the road's speed) and has eased to a catchable spin by 65 mph. Full gas in a street corner still
-    // brings the tail round
-    const kTc = this.tc ? kPeak : lerp(lerp(1.2, 0.4, awd), kPeak, smoothstep(6, 29, v)), kTcEff = this.hold ? 0 : kTc * bend + (1.5 - kTc) * sliding;
+    // went at any touch of the wheel. So the foot on the pad is a good driver's. In a street corner it still lights the
+    // tyres and brings the tail round (`flare`: the wheels at twice the road's speed off the line, eased by 65 mph)
+    const flare = this.tc ? kPeak : lerp(lerp(1.2, 0.4, awd), kPeak, smoothstep(6, 29, v));
+    // With the wheel near straight it is `ahead` (2026-12-22). A tyre at its peak slip keeps two fifths of its sideways
+    // stiffness, the tail is then softer than the nose, and with little stability control any touch grew by itself: 25 m
+    // sideways in 4 s at 100 mph with nobody steering. The tyre's curve is flat near its peak, so three quarters of that
+    // slip gives 97 % of the pull and a quarter more stiffness (Sport, from 50 to 67 mph up), and 0.45 of it 82 % and
+    // nearly twice the stiffness (Simulation, with next to no stability control). Arcade's control holds the car at the peak
+    const peak = (2.5 * muR * tx) / SPEC.kx, fast = smoothstep(22, 30, v);
+    // (at a crawl the Simulation launch still lights the tyres, gone by 20 mph: longer than that they never gripped again)
+    const launch = this.tc ? 0.55 * peak : lerp(0.6, 0.55 * peak, smoothstep(4, 9, v));
+    const ahead = lerp(lerp(flare, launch, sim), peak * lerp(1, lerp(0.75, 0.45, smoothstep(0.5, 0.9, this.handling)), smoothstep(0.35, 0.5, this.handling)), fast);
+    const kTc = lerp(lerp(ahead, flare, ask), flare, awd), kTcEff = this.hold ? 0 : kTc * bend + (1.5 - kTc) * sliding;
     // the ABS target follows the road speed's sign: braking in reverse is a positive slip ratio, and the pressure
     // that lands the wheel there comes out with the sign of the wheel's speed (the brake torque opposes it)
     const sgnF = vF < 0 ? -1 : 1, sgnR = vR < 0 ? -1 : 1;

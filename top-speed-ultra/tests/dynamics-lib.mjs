@@ -338,18 +338,60 @@ export function heldRule(M, road, car, h, hz) {
   const dt = 1 / hz, p = setup(M, car, h), c = ctl(), st = { ctl: 0 };
   p.placeAt(road, 300, road.laneCenter(1), 15);
   p.vy = -15 * Math.tan(20 / DEG); p.r = 0;
-  let kPeak = 0, kTc = 0, minM = 1, over = 0;
+  let kPeak = 0, kTc = 0, minM = 1, over = 0, cuts = 0, kCutMin = Infinity, kMax = 0;
   for (let t = 0; t < 0.5; t += dt) {
     if (tick(t, st)) { c.steer = counterSteer(M, p); c.throttle = 0.8; }
     p.step(dt, c, road, net);
     if (!hasWheels(p)) continue;
     kTc = targets(M, p).kTc;
-    // while the car is still sliding (past 8°) with the rear past the plain target, the TC must not be cutting. (Up to a
-    // slip ratio of 1.1: the lifted target ends at 1.5, the wheels at two and a half times the road's speed, and since
-    // 2026-12-21 every engine can get there; at 1.5 the TC holds them, it does not end the slide)
-    if (Math.abs(driftAngle(p)) > 8) { kPeak = Math.max(kPeak, p.kR); if (p.kR > kTc + 0.02 && p.kR < 1.1) { minM = Math.min(minM, p.tcM); over++; } }
+    // while the car is still sliding (past 8°) with the rear past the plain target, the TC must not be cutting. Two rules
+    // since 2026-12-21: `minM`, the first, up to a slip ratio of 1.1 (every slide the old engines could reach); and above
+    // it, where every engine can now go, the lifted target itself ends at 1.5 (the wheels at two and a half times the
+    // road's speed). There the TC holds the wheels: `kCutMin`, the lowest slip it was ever cutting at, says it never
+    // pulls them down out of the slide, and `kMax` that they never run away past it
+    if (Math.abs(driftAngle(p)) > 8) {
+      kPeak = Math.max(kPeak, p.kR); kMax = Math.max(kMax, p.kR);
+      if (p.kR > kTc + 0.02) { if (p.kR < 1.1) { minM = Math.min(minM, p.tcM); over++; } else if (p.tcM < 0.9) { cuts++; kCutMin = Math.min(kCutMin, p.kR); } }
+    }
   }
-  return { kPeak, kTc, minM, over, angle: driftAngle(p) };
+  return { kPeak, kTc, minM, over, cuts, kCutMin, kMax, angle: driftAngle(p) };
+}
+
+// Flat out with nearly no hands (review, 2026-12-22): the GAS pad down for good and the thumb read by the game's own Input
+// at 60 Hz, the traction control as the game sets it (off in Simulation: settings.ts assistsFor), `wet` the road's grip.
+//   launch: from rest with `stick` of the wheel for the first second, then nobody steers, 8 s
+//   touch:  at `mph`, full stick for two frames, then nobody steers, 6 s
+//   nudge:  at `mph`, a yaw of 0.6 degrees a second out of nowhere, 4 s
+//   driver: from `mph` 0.6 m off the lane, a driver who aims 0.8 s ahead and answers 0.12 s late, 8 s
+// How far the car went sideways, its worst body slip, its speed at the end, and whether it gained speed every second
+export function flatOut(M, road, car, h, hz, kind, { mph = 0, stick = 0, wet = 1 } = {}) {
+  const dt = 1 / hz, p = setup(M, car, h, { tc: h < 0.9 - 1e-6 }), inp = new M.Input(), S = M.SPEC, late = [];
+  p.grip *= wet;
+  p.placeAt(road, 500, road.laneCenter(3), mph / MPH);
+  if (mph) { const at = (g) => ((p.vx / S.wheelR) * 30 / Math.PI) * S.gears[g - 1] * S.final; let g = 1; while (g < 7 && at(g) >= 7200) g++; p.gear = g; p.rpm = at(g); inp.c.throttle = 1; }
+  inp.touch.active = true; inp.touch.gas = true;
+  const d0 = p.d, secs = kind === 'touch' ? 6 : kind === 'nudge' ? 4.2 : 8;
+  if (kind === 'driver') p.x += 0.6;
+  let slip = 0, wide = 0, frame = 0, hit = false, lastV = p.vx, nextS = 1, gains = true;
+  for (let i = 0; i < Math.round(secs * hz); i++) {
+    const t = i * dt;
+    if (t + 1e-9 >= frame / 60) {
+      let u = 0;
+      if (kind === 'launch') u = t < 1 ? stick : 0;
+      else if (kind === 'touch') u = frame < 2 ? 1 : 0;
+      else if (kind === 'driver') {
+        const v = Math.max(6, p.vx), look = Math.max(8, v * 0.8), to = road.at(p.s + look, road.laneCenter(3)), dx = to.x - p.x, dz = to.z - p.z;
+        const left = dx * Math.cos(p.psi) - dz * Math.sin(p.psi), want = Math.atan((2 * (S.a + S.b) * left) / (look * look)) + (p.vx > 3 ? 0.5 * Math.atan2(p.vy, p.vx) : 0);
+        late.push(-Math.max(-1, Math.min(1, want / p.maxDelta()))); u = late.length > 7 ? late[late.length - 8] : 0;
+      }
+      inp.touch.steer = u; inp.update(1 / 60, Math.abs(p.vx)); frame++;
+    }
+    p.step(dt, inp.c, road, net);
+    if (kind === 'nudge' && !hit && t > 0.2) { p.r += 0.01; hit = true; }
+    slip = Math.max(slip, bodySlip(p)); wide = Math.max(wide, Math.abs(p.d - d0));
+    if (t + dt >= nextS) { if (p.vx <= lastV && p.vx * MPH < 150) gains = false; lastV = p.vx; nextS++; }
+  }
+  return { moved: Math.abs(p.d - d0), wide, slip, end: p.vx * MPH, gains, finite: Number.isFinite(p.vx + p.d) };
 }
 
 // the TC check: full throttle from 5 m/s in 1st for 2 s; the peak rear slip ratio against the TC target
