@@ -2174,6 +2174,10 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   shape, material and life at each rarity (Common, Rare, Epic, Ultra); then new sets, whose designs the owner sees first. Brief:
   `owner-refs/briefs/better-clothes-2026-12-22.md`; its own chat.
 
+- 2026-12-22 2:24 PM PT: shown four new outfit designs, Orange Grove (Common), Pier Club (Rare), Santa Ana (Epic) and High Tide (Ultra), and asked whether
+  to build them. **No answer yet: nothing is built.** Designs: `control/onfoot/outfit-designs-2026-12-22/` on `claude/v98-2026-12-22`. The six
+  remade sets were shown at 2:16 PM and are in v98 unless the owner objects.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

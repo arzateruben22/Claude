@@ -32,7 +32,8 @@ export function fitted(base:Look, selection?:Selection):Look {
       l.top = {kind:'tee', color:0x141417, sleeve:'short'};
       l.outer = {kind:'bomber', color:0x24232c, sleeve:'long', rib:0x141417, zip:0xc6cad2};
       // details.ts draws the fitted V chain and pendant over the collar.
-      l.acc.watch = {side:'L', band:0xd3d8e2, face:0xfbfdff};
+      // (Chad keeps his own, the diamond one)
+      if (!l.acc.watch?.diamonds) l.acc.watch = {side:'L', band:0xd3d8e2, face:0xfbfdff};
       break;
     case 'muse_ivory_jacket':
       l.top = {kind:'tank', color:0x770e24, sleeve:'none'};

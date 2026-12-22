@@ -7,6 +7,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import type { Entitlement } from '../store/catalog';
 import { FOUNDERS_COLLECTION } from '../store/locker';
+import { drawPicture, freeCanvas, stagePixels } from '../game/carPictures';
 import './founders.css';
 
 const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -135,19 +136,18 @@ export function FounderPerks({ got }: { got?: (id: string) => boolean }) {
  * The card's picture: the car you drive, on the showroom stage in Obsidian with its burnt copper calipers, as the
  * game itself renders it (never a photograph, never another maker's car). `still` asks the game for that frame (it
  * renders one car at a time and answers null until it has it), `seed` draws the empty showroom meanwhile, and
- * `onStill` calls back when a new frame is ready.
+ * `onStill` calls back when a new picture is ready.
  */
-export function FounderHero({ still, seed, onStill, label }: { still: () => HTMLCanvasElement | null; seed: (cv: HTMLCanvasElement) => void; onStill: (fn: () => void) => () => void; label: string }) {
+export function FounderHero({ still, seed, onStill, label }: { still: () => HTMLImageElement | null; seed: (cv: HTMLCanvasElement) => void; onStill: (fn: () => void) => () => void; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.max(16, Math.round(cv.clientWidth * dpr)); cv.height = Math.max(9, Math.round(cv.clientHeight * dpr));
-    const draw = () => { const s = still(); if (!s) return false; cv.getContext('2d')?.drawImage(s, 0, 0, cv.width, cv.height); cv.dataset.ready = '1'; return true; };
-    if (draw()) return;
-    seed(cv);
-    const off = onStill(() => { if (draw()) off(); });
-    return off;
+    [cv.width, cv.height] = stagePixels(cv.clientWidth, cv.clientHeight);
+    // (marked ready only once the picture is on it; its canvas memory handed back as the card goes: iOS counts it)
+    const draw = () => { const s = still(), g = s && cv.getContext('2d'); if (!g || !drawPicture(g, s, cv.width, cv.height)) return false; cv.dataset.ready = '1'; return true; };
+    let off = () => {};
+    if (!draw()) { seed(cv); off = onStill(() => { if (draw()) off(); }); }
+    return () => { off(); freeCanvas(cv); };
   }, []);
   return <figure className="fp-hero"><canvas ref={ref} role="img" aria-label={label} /><figcaption>Obsidian · burnt copper calipers</figcaption></figure>;
 }

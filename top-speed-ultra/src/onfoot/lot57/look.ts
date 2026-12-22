@@ -5,7 +5,7 @@
 //   HD     the realistic look: soft sun shadows (2048), multisampling, bloom on the lights after dark, a few real
 //          lights near you, the surfaces' relief (normal maps), a gentle grade and vignette.
 //   Ultra  as close as the browser gets: ambient occlusion (GTAO, strong in the yard's contact areas), bloom,
-//          multisampling, 4096 sun shadows (3072 on touch), 16x anisotropic filtering, eight lights nearby and four of the
+//          multisampling, 4096 sun shadows (3072 on touch, 2304 on high-density touch), 16x anisotropic filtering, eight lights nearby and four of the
 //          string lights' spots casting pools of light and shadows of their own after dark, reflections in the Shed's
 //          glass (lot57/glass.ts), the stronger relief, and a stronger, warmer rim and fill on the people.
 // On every preset: the mountains with form, the retro look's clouds, and golden hour's warm sky (lot57/sky.ts), the
@@ -119,7 +119,7 @@ export class Look {
   }
 
   /** build the frame for a preset; pr is the pixel ratio the page chose */
-  apply(qq: Quality, pr: number) {
+  apply(qq: Quality, pr: number, densePhone = false) {
     const P = PIPE[qq], r = this.renderer;
     this.quality = qq;
     this.releasePasses();
@@ -196,7 +196,8 @@ export class Look {
     });
     // sharper surfaces at a glancing angle: 16x anisotropic filtering on Ultra (where the GPU has it)
     setAnisotropy(this.scene, Math.min(P.aniso, r.capabilities.getMaxAnisotropy()));
-    this.setSpots(P);
+    // Four short-range 12 m yard cones. Halving map width saves 24 MiB of colour and depth.
+    this.setSpots(densePhone ? { ...P, spotMap: 512 } : P);
     // Ultra: the Shed's glass reflects the yard.
     if (P.mirror) {
       this.mirror = new ShedMirror();

@@ -4,7 +4,7 @@
 import { clamp, smoothstep } from './util';
 
 export type Action =
-  | 'shiftUp' | 'shiftDown' | 'camera' | 'reset' | 'pause' | 'hud' | 'corner' | 'ability' | 'radio' | 'hop';
+  | 'shiftUp' | 'shiftDown' | 'camera' | 'reset' | 'pause' | 'hud' | 'corner' | 'ability' | 'radio' | 'hop' | 'splash';
 
 export interface Controls {
   throttle: number;   // 0..1, smoothed
@@ -24,6 +24,7 @@ export interface Controls {
                       // 2026-12-20 (tests/regression.mjs, the OC Hypercar's streak check, is where that showed)
 }
 
+export const GAS_BRIDGE = 0.35;      // s: see Input.splashLive
 export const TOUCH_HB_HOLD = 0.22;   // s: see Input.hbHold
 
 const KEYS: Record<string, string> = {
@@ -52,7 +53,16 @@ export class Input {
   freeLook = false;                     // free-look camera: the view stays where you leave it
   // touch inputs written by the on-screen controls
   // (`handbrake`: a thumb slid up from BRAKE and held above the line, Touch.tsx)
-  readonly touch = { steer: 0, gas: false, brake: false, handbrake: false, active: false };
+  readonly touch = { steer: 0, gas: false, brake: false, handbrake: false, splash: false, active: false, gasFinger: false };   // (gasFinger: a thumb that went down on GAS itself)
+  // Cops & Robbers (the game sets it for a round): F, Enter, the pad's right bumper and the on-screen SPLASH button lob
+  // paint. A press is one ball, holding keeps lobbing while the other side is in reach. The button holds the gas on as
+  // well, and the gas bridges GAS_BRIDGE s while the thumb moves between the two (the brake always wins)
+  splashLive = false;
+  private splashKey = false; private splashPad = false; private gasBridge = 0;
+  get splashHeld() { return this.splashLive && (this.splashKey || this.splashPad || this.touch.splash); }
+  setSplash(on: boolean) { if (on && !this.touch.splash && this.splashLive) this.queue.push('splash'); this.touch.splash = on; }
+  /** a round starts: no press of SPLASH left over from before it; pedals and steering as they are */
+  dropSplash() { this.touch.splash = this.splashKey = this.splashPad = false; this.queue = this.queue.filter((a) => a !== 'splash'); }
   // a touch pull of the handbrake holds at least this long after the thumb lets go: on a phone the same thumb is back on
   // GAS at once, and a flick is how the slide is started, so a quick flick must last long enough for the rear to let go
   private hbHold = 0;
@@ -106,13 +116,18 @@ export class Input {
     if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
     const k = KEYS[e.code];
     if (k) { this.held.add(k); this.c.analog = false; e.preventDefault(); }
+    if (this.splashLive && (e.code === 'KeyF' || (e.code === 'Enter' && t?.tagName !== 'BUTTON'))) {
+      if (!e.repeat) { this.splashKey = true; this.queue.push('splash'); }
+      e.preventDefault(); return;
+    }
     const a = ACTIONS[e.code];
     if (a && !e.repeat) { this.queue.push(a); e.preventDefault(); }
     if (e.code === 'ShiftLeft' && !e.repeat) this.setThrust('key', true);
   };
-  private onKeyUp = (e: KeyboardEvent) => { const k = KEYS[e.code]; if (k) this.held.delete(k); if (e.code === 'ShiftLeft') this.setThrust('key', false); };
+  private onKeyUp = (e: KeyboardEvent) => { const k = KEYS[e.code]; if (k) this.held.delete(k); if (e.code === 'KeyF' || e.code === 'Enter') this.splashKey = false; if (e.code === 'ShiftLeft') this.setThrust('key', false); };
   clear = () => {
-    this.held.clear(); this.drag = null; this.touch.gas = this.touch.brake = this.touch.handbrake = false; this.touch.steer = 0; this.hbHold = 0;
+    this.held.clear(); this.drag = null; this.touch.gas = this.touch.brake = this.touch.handbrake = this.touch.splash = this.touch.gasFinger = false; this.touch.steer = 0; this.hbHold = 0;
+    this.splashKey = this.splashPad = false; this.gasBridge = 0;
     this.thrustSrc.key = this.thrustSrc.pad = this.thrustSrc.touch = false; this.c.thrust = 0;
   };
   // a THRUST source pressed or let go (keyboard, gamepad, the on-screen button): a press queues a Thrust Hop
@@ -164,7 +179,7 @@ export class Input {
       if (Math.abs(sx) > 0 || rt > 0.02 || lt > 0.02) { analogSteer = sx * Math.abs(sx); analogThr = rt; analogBrk = lt; c.analog = true; }
       const btn = (i: number) => !!(p.buttons[i] && p.buttons[i].pressed);
       const edge = (i: number, a: Action) => { const now = btn(i); if (now && !this.padPrev[i]) this.queue.push(a); this.padPrev[i] = now; };
-      edge(5, 'shiftUp'); edge(4, 'shiftDown'); edge(3, 'camera'); edge(1, 'reset'); edge(9, 'pause'); edge(8, 'hud');
+      { const was = this.padPrev[5]; edge(5, this.splashLive ? 'splash' : 'shiftUp'); this.splashPad = this.splashLive && btn(5) && (this.splashPad || !was); } edge(4, 'shiftDown'); edge(3, 'camera'); edge(1, 'reset'); edge(9, 'pause'); edge(8, 'hud');
       if (btn(12) !== this.thrustSrc.pad) this.setThrust('pad', btn(12));
       if (btn(2) || btn(0)) hb = true;
       const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
@@ -188,6 +203,10 @@ export class Input {
         analogSteer = x * (1 - 0.32 * smoothstep(10, 50, speed) * (1 - x * x));
       } else if (!padOn && c.analog) analogSteer = 0;  // thumb up: unwind at the same rate it turned in
       if (this.touch.gas) thrT = 1;
+      if (this.splashLive) {
+        if (this.touch.gas || this.touch.splash) this.gasBridge = GAS_BRIDGE; else this.gasBridge = Math.max(0, this.gasBridge - dt);
+        if (this.touch.brake || this.touch.handbrake) this.gasBridge = 0; else if (this.gasBridge > 0) { thrT = 1; c.analog = true; }
+      }
       if (this.touch.brake) brkT = 1;
       if (this.touch.handbrake) { hb = true; this.hbHold = TOUCH_HB_HOLD; }
     }

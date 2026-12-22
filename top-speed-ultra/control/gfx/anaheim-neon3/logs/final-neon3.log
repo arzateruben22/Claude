@@ -1,0 +1,39 @@
+[slot] waited 600s at 09:14:35
+[start] 09:14:35 node tests/anaheim-neon3.mjs
+PASS determinism
+records in the district { blocks: 33712, awnings: 1543, crowd: 8386, parked: 176 }
+K1 kinds {
+  LEDGE: 2889,
+  CORNICE: 2806,
+  PILASTER: 3073,
+  REVEAL: 730,
+  DOOR: 365,
+  LIGHTBOX: 339,
+  HOUSING: 1890,
+  BRACKET: 4119,
+  AC: 2167,
+  METER: 269,
+  ROLLER: 964,
+  ROLLERBOX: 964,
+  PIPE: 5119,
+  CONDENSER: 2920,
+  TANK: 226,
+  MAST: 584,
+  SCAFFOLD: 670,
+  FENCE: 1136,
+  LAMPHEAD: 126,
+  LAMPMAST: 126,
+  STRIP: 964,
+  SHOPBACK: 0,
+  SILL: 1078,
+  BOLLARD: 0,
+  CANOPY: 188,
+  AWNING: 0,
+  MARQUEE: 0
+}
+busiest window (records): Ultra [ 3251, 265, 250, 37 ] Retro [ 1428, 112, 108, 37 ] caps [ 5120, 512, 512, 128 ]
+closest to a paved width (m) { block: 0.65, awning: 0.59, people: 0.63, parked: 3.86 }
+tile build, every tile once 2.38 s for 1162 tiles
+PASS clearances and venues
+PASS anaheim-neon3
+[exit 0] 09:14:39

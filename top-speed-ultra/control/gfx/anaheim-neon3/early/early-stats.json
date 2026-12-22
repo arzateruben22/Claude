@@ -1,0 +1,176 @@
+{
+ "early-side-night-ultra.jpg": {
+  "calls": 325,
+  "tris": 776453,
+  "gpu": 462.6,
+  "tex": 293.6,
+  "buf": 18.4,
+  "road": "South Olive Street",
+  "x": -7419,
+  "z": -12848,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "640x360",
+  "mirrorCalls": 4,
+  "kit": {
+   "blocks": 1616,
+   "awnings": 110,
+   "crowd": 22,
+   "parked": 2
+  },
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "early-lincoln-night-ultra.jpg": {
+  "calls": 328,
+  "tris": 740000,
+  "gpu": 462.4,
+  "tex": 293.6,
+  "buf": 18.3,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "640x360",
+  "mirrorCalls": 4,
+  "kit": {
+   "blocks": 950,
+   "awnings": 87,
+   "crowd": 100,
+   "parked": 2
+  },
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "early-lincoln-day-ultra.jpg": {
+  "calls": 321,
+  "tris": 749001,
+  "gpu": 462.4,
+  "tex": 293.6,
+  "buf": 18.3,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": "640x360",
+  "mirrorCalls": 4,
+  "kit": {
+   "blocks": 950,
+   "awnings": 87,
+   "crowd": 100,
+   "parked": 2
+  },
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "early-plaza-night-rain-ultra.jpg": {
+  "calls": 320,
+  "tris": 741147,
+  "gpu": 461.6,
+  "tex": 293.6,
+  "buf": 17.4,
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9560,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "640x360",
+  "mirrorCalls": 4,
+  "kit": {
+   "blocks": 407,
+   "awnings": 32,
+   "crowd": 79,
+   "parked": 0
+  },
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "early-side-night-retro.jpg": {
+  "calls": 179,
+  "tris": 290737,
+  "gpu": 111.2,
+  "tex": 55.5,
+  "buf": 13.5,
+  "road": "South Olive Street",
+  "x": -7419,
+  "z": -12848,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 718,
+   "awnings": 67,
+   "crowd": 9,
+   "parked": 2
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "early-lincoln-day-retro.jpg": {
+  "calls": 174,
+  "tris": 251122,
+  "gpu": 111.8,
+  "tex": 55.5,
+  "buf": 14.1,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 349,
+   "awnings": 43,
+   "crowd": 42,
+   "parked": 2
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ }
+}

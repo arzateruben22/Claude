@@ -213,8 +213,8 @@ const CASES = {
     await p.getByRole('button', { name: /^main menu$/i }).tap(); await menuUp(p); await isMenu(p); return p;
   },
   // ---- a page the phone killed (no event): the next boot
-  'killed in the menu\'s warm-up': async () => { let p = await open(ULTRA, { wait: false }); await p.waitForFunction(() => localStorage.getItem('tsu.gpuRisk'), null, { ...LONG, polling: 20 }); p = await killed(p); await bootNote(p, 'killed in the warm-up'); return p; },
-  'killed in a start': async () => { let p = await open(); await tapStart(p); await p.waitForFunction(() => localStorage.getItem('tsu.gpuRisk') && !window.__game.attract, null, { ...LONG, polling: 20 }); p = await killed(p); await bootNote(p, 'killed in a start'); return p; },
+  'killed in the menu\'s warm-up': async () => { let p = await open(ULTRA, { wait: false }); await p.waitForFunction(() => /Building/.test(localStorage.getItem('tsu.gpuRisk')), null, { ...LONG, polling: 20 }); p = await killed(p); await bootNote(p, 'killed in the warm-up'); return p; },
+  'killed in a start': async () => { let p = await open(); await tapStart(p); await p.waitForFunction(() => /Preparing/.test(localStorage.getItem('tsu.gpuRisk')) && !window.__game.attract, null, { ...LONG, polling: 20 }); p = await killed(p); await bootNote(p, 'killed in a start'); return p; },
   // ---- a page the player put away says nothing about memory: Ultra stays, at full strength
   'put away right after Ultra\'s warm-up': async () => {
     let p = await open(ULTRA, { fresh: true }); const full = async (how) => { const s = await p.evaluate(() => { const g = window.__game, v = g.govState; return { q: g.settings.quality, sh: v.shadows, ao: v.ao, lean: localStorage.getItem('tsu.ultraLean'), note: document.querySelector('[role=alertdialog]')?.textContent ?? '' }; }); must(s.q === 'ultra' && s.sh === 2048 && s.ao && !s.lean && !s.note, `${how}: ${JSON.stringify(s)}`); };

@@ -1,10 +1,25 @@
 import lots from '../../data/anaheim/ballpark-lots.json';
+import { ORIGIN, ballparkApron } from '../../onfoot/lot57/coords';
+import { signPlaza } from './RSign';
+import { BALLPARK, MAPPED_PARK, R_SIGN } from '../../onfoot/schefller/plan';
+import { key } from './StreetGraph';
 import type { Batch } from './StreetMesh';
 
 // tools/anaheim/ballpark-lots.mjs clips the four mapped parking lots to
 // the same 160 m grid as the streets. Coordinates in decimetres.
 const tiles: Record<number,number[][]> = lots;
 export function ballparkLots(b:Batch,id:number) {
+  // Fill the gap in the mapped parking pavement where the old bowl stood.
+  // Same street batch, below the aisle paint and above the district ground.
+  const cx = ORIGIN.x + MAPPED_PARK.x, cz = ORIGIN.z + MAPPED_PARK.z;
+  if (id === key(cx,cz)) {
+    const apron = ballparkApron(MAPPED_PARK);
+    for (let k=0;k<apron.length;k++) {
+      const [x,z] = apron[k], [u,v] = apron[(k+1)%apron.length];
+      b.triangle(0x656866,cx,-0.098,cz,ORIGIN.x+x,-0.098,ORIGIN.z+z,ORIGIN.x+u,-0.098,ORIGIN.z+v);
+    }
+  }
+  if (id === key(ORIGIN.x + R_SIGN.x, ORIGIN.z + R_SIGN.z)) signPlaza(b);
   const tile = tiles[id];
   if (!tile) return;
   const [paving,aisles] = tile;
@@ -17,6 +32,9 @@ export function ballparkLots(b:Batch,id:number) {
   // whether to dress the end of the painted stalls with a planting island.
   for (let i=0;i<aisles.length;i+=5) {
     const x=aisles[i]/10, z=aisles[i+1]/10, a=aisles[i+2]/1000, half=aisles[i+3]/10;
+    // Do not run a decorative aisle or its lamp island into the concourse.
+    const dx=x-ORIGIN.x-BALLPARK.x, dz=z-ORIGIN.z-BALLPARK.z;
+    if ((dx/(BALLPARK.rx+half+16))**2 + (dz/(BALLPARK.rz+half+16))**2 < 1) continue;
     const u=Math.cos(a), v=Math.sin(a);
     const paint=(l:number,r:number,start:number,end:number,h:number,color:number)=>{
       b.quad(color,x+u*l+v*start,h,z-v*l+u*start,x+u*l+v*end,h,z-v*l+u*end,

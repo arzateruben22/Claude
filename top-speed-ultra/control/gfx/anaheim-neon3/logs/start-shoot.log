@@ -1,0 +1,52 @@
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+start-plaza-night-rain-ultra.jpg {"calls":311,"tris":709141,"gpu":461,"tex":293.6,"buf":16.8,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":1,"mirrorSize":"640x360","mirrorCalls":4,"kit":null,"atlas":"2048x2560","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 25s
+start-lincoln-night-ultra.jpg {"calls":319,"tris":717654,"gpu":461.9,"tex":293.6,"buf":17.8,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":1,"mirrorSize":"640x360","mirrorCalls":4,"kit":null,"atlas":"2048x2560","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 22s
+start-side-night-ultra.jpg {"calls":316,"tris":708093,"gpu":462.1,"tex":293.6,"buf":17.9,"road":"South Olive Street","x":-7419,"z":-12848,"tiles":25,"mirror":1,"mirrorSize":"640x360","mirrorCalls":4,"kit":null,"atlas":"2048x2560","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 21s
+start-harbor-cockpit-night-ultra.jpg {"calls":378,"tris":912558,"gpu":461,"tex":293.6,"buf":16.8,"road":"South Harbor Boulevard","x":-7891,"z":-9390,"tiles":25,"mirror":1,"mirrorSize":"640x360","mirrorCalls":4,"kit":null,"atlas":"2048x2560","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 53s
+start-lincoln-day-ultra.jpg {"calls":312,"tris":691395,"gpu":461.9,"tex":293.6,"buf":17.8,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":0,"mirrorSize":"640x360","mirrorCalls":4,"kit":null,"atlas":"2048x2560","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 19s
+start-plaza-dusk-ultra.jpg {"calls":311,"tris":710079,"gpu":461,"tex":293.6,"buf":16.8,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":1,"mirrorSize":"640x360","mirrorCalls":4,"kit":null,"atlas":"2048x2560","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 24s
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+start-plaza-night-rain-retro.jpg {"calls":166,"tris":272834,"gpu":111.4,"tex":55.5,"buf":13.7,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 6s
+start-lincoln-night-retro.jpg {"calls":173,"tris":270264,"gpu":111.5,"tex":55.5,"buf":13.8,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 5s
+start-side-night-retro.jpg {"calls":173,"tris":269327,"gpu":112.3,"tex":55.5,"buf":14.7,"road":"South Olive Street","x":-7419,"z":-12848,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 5s
+start-harbor-cockpit-night-retro.jpg {"calls":149,"tris":239980,"gpu":110.1,"tex":55.5,"buf":12.4,"road":"South Harbor Boulevard","x":-7891,"z":-9390,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 9s
+start-lincoln-day-retro.jpg {"calls":168,"tris":268638,"gpu":111.3,"tex":55.5,"buf":13.6,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 4s
+start-plaza-dusk-retro.jpg {"calls":163,"tris":273024,"gpu":111.2,"tex":55.5,"buf":13.5,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 4s
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+start-phone-plaza-night-rain-ultra.jpg {"calls":321,"tris":741982,"gpu":284.9,"tex":200.8,"buf":16.8,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":1,"mirrorSize":"295x639","mirrorCalls":4,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 23s
+start-phone-lincoln-night-ultra.jpg {"calls":310,"tris":706222,"gpu":285.8,"tex":200.8,"buf":17.8,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":1,"mirrorSize":"295x639","mirrorCalls":4,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 19s
+start-phone-side-night-ultra.jpg {"calls":308,"tris":699534,"gpu":286,"tex":200.8,"buf":17.9,"road":"South Olive Street","x":-7419,"z":-12848,"tiles":25,"mirror":1,"mirrorSize":"295x639","mirrorCalls":4,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 20s
+start-phone-harbor-cockpit-night-ultra.jpg {"calls":234,"tris":585956,"gpu":284.9,"tex":200.8,"buf":16.8,"road":"South Harbor Boulevard","x":-7891,"z":-9390,"tiles":25,"mirror":1,"mirrorSize":"295x639","mirrorCalls":4,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 41s
+start-phone-lincoln-day-ultra.jpg {"calls":331,"tris":745345,"gpu":285.8,"tex":200.8,"buf":17.8,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":0,"mirrorSize":"295x639","mirrorCalls":4,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 17s
+start-phone-plaza-dusk-ultra.jpg {"calls":328,"tris":754886,"gpu":284.7,"tex":200.8,"buf":16.7,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":1,"mirrorSize":"295x639","mirrorCalls":4,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 20s
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+start-phone-plaza-night-rain-retro.jpg {"calls":161,"tris":267234,"gpu":96,"tex":60.3,"buf":13.4,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 8s
+start-phone-lincoln-night-retro.jpg {"calls":169,"tris":263712,"gpu":96.2,"tex":60.3,"buf":13.5,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 8s
+start-phone-side-night-retro.jpg {"calls":169,"tris":262595,"gpu":97.1,"tex":60.3,"buf":14.5,"road":"South Olive Street","x":-7419,"z":-12848,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 7s
+start-phone-harbor-cockpit-night-retro.jpg {"calls":130,"tris":229576,"gpu":94.9,"tex":60.3,"buf":12.2,"road":"South Harbor Boulevard","x":-7891,"z":-9390,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 11s
+start-phone-lincoln-day-retro.jpg {"calls":164,"tris":262086,"gpu":95.9,"tex":60.3,"buf":13.2,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 6s
+start-phone-plaza-dusk-retro.jpg {"calls":157,"tris":266964,"gpu":95.9,"tex":60.3,"buf":13.3,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":null,"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 6s
