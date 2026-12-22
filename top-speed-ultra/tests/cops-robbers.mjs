@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const { outputFiles } = await build({
-  stdin: { contents: "export * from './src/game/copsRobbers'; export { StreetGraph } from './src/game/anaheim/StreetGraph'; export { LocalTraffic } from './src/game/anaheim/LocalTraffic'; export { TagBot, walk, BOT } from './src/game/anaheim/TagBot'; export { CITY_STARTS } from './src/game/settings'; export { LOT_START } from './src/onfoot/lot57/coords'; export { isVenueRoad, LOT57_ROAD, BAR_ROAD } from './src/game/venue-names'; export { rng } from './src/game/util'; export { COURTS } from './src/game/anaheim/LotSurface'", loader: 'ts', resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/game/copsRobbers'; export { StreetGraph } from './src/game/anaheim/StreetGraph'; export { LocalTraffic } from './src/game/anaheim/LocalTraffic'; export { TagBot, walk, BOT, lotDoor } from './src/game/anaheim/TagBot'; export { CITY_STARTS } from './src/game/settings'; export { LOT_START } from './src/onfoot/lot57/coords'; export { isVenueRoad, LOT57_ROAD, BAR_ROAD } from './src/game/venue-names'; export { rng } from './src/game/util'; export { COURTS } from './src/game/anaheim/LotSurface'", loader: 'ts', resolveDir: process.cwd() },
   define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
 });
@@ -193,4 +193,60 @@ test('mercy: the straight way at the next two junctions', () => {
   assert.equal(local.fleeChoice(choices, from, () => 0.99), choices[0]);
   assert.equal(local.fleeChoice(choices, from, () => 0.99), choices[0]);
   assert.equal(from.straight, 0);
+});
+
+// ------------------------------------------------------------------------------------- the Diamond Boulevard stash (step 7)
+test('the stash: +$500 and +15 s once, to the Robber only; the round then ends 15 s later', () => {
+  const r = new TagRules(0, ring);
+  r.stash = { x: 10, z: 0 };
+  assert.equal(r.canStash(1), false, 'the Cop may not take it');
+  assert.deepEqual(r.takeStash(1), []);
+  assert.equal(r.cash[1], 0);
+  const ev = r.takeStash(0);
+  assert.deepEqual(ev, [{ kind: 'stash', by: 0 }]);
+  assert.equal(r.cash[0], TAG.STASH); assert.equal(TAG.STASH, 500);
+  assert.equal(r.extra, 15); assert.equal(r.left, 105);
+  assert.deepEqual(r.takeStash(0), [], 'once a round');
+  assert.equal(r.cash[0], 500); assert.equal(r.extra, 15);
+  const end = run(r, 104.9, actor(0, 0, 0), actor(300, 0, 0));
+  assert.ok(!end.some((e) => e.kind === 'end'), 'not over at 1:30');
+  const fin = run(r, 0.2, actor(0, 0, 0), actor(300, 0, 0));
+  assert.ok(fin.some((e) => e.kind === 'end'));
+  assert.ok(near(r.t, 105, 0.01), `ended at ${r.t}`);
+  const none = new TagRules(0, ring);
+  assert.equal(none.canStash(0), false, 'no stash placed: nothing to take');
+});
+
+test('on foot: the clock runs, nothing is banked, and a Cop 5 s at the lot entrance takes the bag (+$100)', () => {
+  const r = new TagRules(0, ring);
+  const me = actor(0, 0, 0), cop = actor(60, 0, 0);
+  const step = (s, door) => { const ev = []; for (let t = 0; t < s - 1e-9; t += DT) ev.push(...r.footStep(DT, [me, cop], 0, door)); return ev; };
+  let ev = step(10, false);
+  assert.ok(near(r.t, 10, 0.02)); assert.equal(r.cash[0], 0, 'no cash on foot'); assert.equal(ev.length, 0);
+  ev = step(4.9, true);
+  assert.equal(r.holder, 0, 'not before 5 s');
+  ev = step(0.2, true);
+  assert.deepEqual(ev.find((e) => e.kind === 'tag'), { kind: 'tag', by: 1, door: true });
+  assert.equal(r.holder, 1); assert.equal(r.cash[1], 100); assert.equal(r.swaps, 1);
+  assert.equal(r.canStash(0), false);
+  // the door clock restarts when the Cop leaves, and never runs for a walker who is the Cop
+  const q = new TagRules(0, ring);
+  for (let t = 0; t < 4; t += DT) q.footStep(DT, [me, cop], 0, true);
+  for (let t = 0; t < 0.1; t += DT) q.footStep(DT, [me, cop], 0, false);
+  for (let t = 0; t < 4; t += DT) q.footStep(DT, [me, cop], 0, true);
+  assert.equal(q.holder, 0, 'the wait restarts');
+  const c = new TagRules(1, ring);
+  for (let t = 0; t < 10; t += DT) c.footStep(DT, [me, cop], 0, true);
+  assert.equal(c.holder, 1, 'a walking Cop gives nothing away');
+});
+
+test('the stash and the lot entrance on the real graph: the stash in the arena, the entrance on a street', () => {
+  assert.ok(Math.hypot(M.STASH_AT.x - arena.x, M.STASH_AT.z - arena.z) < arena.r - 60);
+  const door = M.lotDoor(graph, LOT57_ROAD, LOT_START);
+  assert.ok(door, 'an entrance');
+  const link = graph.links[Math.floor((-door.path.id - 1) / 2)];
+  assert.ok(!isVenueRoad(link.label), link.label);
+  const d = Math.hypot(door.x - LOT_START.x, door.z - LOT_START.z);
+  assert.ok(d > 15 && d < 140, `entrance ${d.toFixed(0)} m from the bay`);
+  console.log(`  lot entrance: ${link.label}, ${d.toFixed(0)} m from the bay; stash ${Math.hypot(M.STASH_AT.x - LOT_START.x, M.STASH_AT.z - LOT_START.z).toFixed(0)} m from it`);
 });

@@ -31,14 +31,25 @@ export const TAG = {
   PAY_MIN_S: 60,      // s of the player's own driving before a round pays credits
   NOTICES: 3,         // at most this many notices a round
   RING: 500,          // m, the arena's radius (500: both the start streets and the Diamond Boulevard lot inside)
+  // the Diamond Boulevard stash (the brief's step 7, the owner's addition 2026-12-21): once a round, on foot
+  STASH: 500,         // $ for the stash
+  STASH_EXTRA: 15,    // s added to the clock when it is taken (once), so the detour never ends a round on foot
+  STASH_M: 1.6,       // m: standing this close to it (the walking body) takes it
+  DOOR_S: 5,          // s the Cop waits at the lot entrance while the Robber is on foot before it takes the bag
 } as const;
+
+/** where the stash stands, game coordinates: in Diamond Boulevard's fenced yard, 12 m inside the gate from the lot
+ * (src/onfoot/lot57/coords.ts PLAN.southFence.gate, local x -8..-2 at z 10; the stash at local (-5, -2)), about 29 m on
+ * foot from the reserved bay: 10 s at a jog each way */
+export const STASH_AT = { x: -5105, z: -8352 };
 
 /** 0: the player; 1: the computer driver */
 export type Side = 0 | 1;
 export interface Actor { x: number; z: number; y: number; v: number; venue: boolean }
 export interface Ring { x: number; z: number; r: number }
 export type TagEvent =
-  | { kind: 'tag'; by: Side }              // the Cop touched the Robber: the bag moved to `by`
+  | { kind: 'tag'; by: Side; door?: true } // the Cop touched the Robber (or waited out the Robber on foot at the lot entrance)
+  | { kind: 'stash'; by: Side }            // the Robber took the Diamond Boulevard stash (+$500, +15 s)
   | { kind: 'handover'; to: Side; why: 'ring' | 'lot' }   // the Robber stayed out of bounds: the bag moved, no bonus
   | { kind: 'drop'; by: Side }             // the Robber drove through the cash drop
   | { kind: 'last' }                       // 0:15 left
@@ -64,6 +75,11 @@ export class TagRules {
   drop: { x: number; z: number } | null = null;
   /** seconds the clock was extended (the stash, step 7); the round ends at ROUND + extra */
   extra = 0;
+  /** the Diamond Boulevard stash (null: none this round, e.g. a ring that does not hold the lot) and whether it is gone */
+  stash: { x: number; z: number } | null = null;
+  stashTaken = false;
+  /** seconds the Cop has waited at the lot entrance while the Robber is on foot */
+  door = 0;
   private lastSaid = false;
   /** when anything last happened (a tag, a handover, a drop), for the fun check */
   quietSince = 0; longestQuiet = 0;
@@ -78,7 +94,7 @@ export class TagRules {
 
   private event(out: TagEvent[], e: TagEvent) {
     out.push(e);
-    if (e.kind === 'tag' || e.kind === 'handover' || e.kind === 'drop') this.mark();
+    if (e.kind === 'tag' || e.kind === 'handover' || e.kind === 'drop' || e.kind === 'stash') this.mark();
   }
   private mark() { this.longestQuiet = Math.max(this.longestQuiet, this.t - this.quietSince); this.quietSince = this.t; }
   private swap(to: Side) { this.holder = to; this.grace = TAG.GRACE; this.out = this.lot = 0; this.swaps++; }
@@ -124,6 +140,35 @@ export class TagRules {
       // a tie goes to the bag holder
       this.winner = this.cash[0] > this.cash[1] ? 0 : this.cash[1] > this.cash[0] ? 1 : this.holder;
       ev.push({ kind: 'end', winner: this.winner });
+    }
+    return ev;
+  }
+
+  /** can `side` take the stash now? Only the bag holder, once a round, while the round is on */
+  canStash(side: Side) { return !!this.stash && !this.stashTaken && !this.done && this.holder === side; }
+  /** `side` touched the stash: +$500 and +15 s on the clock, once a round; nothing for the Cop */
+  takeStash(side: Side): TagEvent[] {
+    if (!this.canStash(side)) return [];
+    this.stashTaken = true;
+    this.cash[side] += TAG.STASH;
+    this.extra += TAG.STASH_EXTRA;
+    const ev: TagEvent[] = [];
+    this.event(ev, { kind: 'stash', by: side });
+    return ev;
+  }
+  /**
+   * one step while `foot` is out of the car (the Diamond Boulevard stash). The clock runs, nothing is banked (the
+   * walker's car stands still: `actors[foot].v` is 0), and a Cop that has waited `DOOR_S` at the lot entrance
+   * (`copAtDoor`) while the Robber is on foot takes the bag: +$100, roles flip, as a touch would.
+   */
+  footStep(dt: number, actors: readonly [Actor, Actor], foot: Side, copAtDoor: boolean): TagEvent[] {
+    const ev = this.step(dt, actors);
+    if (this.done || dt <= 0) return ev;
+    this.door = copAtDoor && this.holder === foot ? this.door + dt : 0;
+    if (this.door >= TAG.DOOR_S) {
+      const by = this.cop;
+      this.cash[by] += TAG.TAG_BONUS; this.swap(by); this.door = 0;
+      this.event(ev, { kind: 'tag', by, door: true });
     }
     return ev;
   }

@@ -82,6 +82,28 @@ export function walk(g: StreetGraph, p: Path, s: number, dist: number, dir: -1 |
   return null;
 }
 
+/**
+ * Where the computer Cop waits for a Robber gone on foot (the Diamond Boulevard stash): on the street 12 m short of the
+ * junction where a lot aisle (`label`) meets it, the entrance nearest `near`. The bot cannot route into the lot, so it
+ * waits outside, as the brief has it ("the computer Cop drives to the lot entrance").
+ */
+export function lotDoor(g: StreetGraph, label: string, near: { x: number; z: number }): { path: Path; s: number; x: number; z: number } | null {
+  let best: { path: Path; s: number; x: number; z: number } | null = null, bd = Infinity;
+  for (const l of g.links) {
+    if (l.label !== label) continue;
+    for (const node of [l.from, l.to]) {
+      for (const e of g.nodes.get(node) ?? []) {
+        if (e === l || isVenueRoad(e.label) || e.departure) continue;
+        const q = e.to === node ? e.path(false) : e.twoWay && e.from === node ? e.path(true) : null;
+        if (!q || q.len < 20) continue;
+        const s = Math.max(8, q.len - 12), pt = q.at(s, q.laneCenter(travelLane(e))), d = Math.hypot(pt.x - near.x, pt.z - near.z);
+        if (d < bd) { bd = d; best = { path: q, s, x: pt.x, z: pt.z }; }
+      }
+    }
+  }
+  return best;
+}
+
 export class TagBot {
   unit?: TrafficCar;
   role: Role;
@@ -167,6 +189,19 @@ export class TagBot {
     this.unit = c; this.apart = this.stuck = this.lost = this.misses = 0; this.lastX = c.x; this.lastZ = c.z;
     if (!start) this.reentries++;
     this.to.x = view.x; this.to.z = view.z; this.to.path = view.path;
+    this.apply(c);
+    return true;
+  }
+
+  /** put the car at a given street spot (the lot entrance, after the Robber's walk); false where it will not fit */
+  enterAt(path: Path, s: number) {
+    const link = linkOf(this.city.graph, path);
+    if (!link) return false;
+    const lane = travelLane(link), old = this.unit;
+    if (old) this.leave();
+    if (!this.fleet.addPatrol(path, s, lane, 0)) { if (old) this.unit = undefined; return false; }
+    const c = this.fleet.cops[this.fleet.cops.length - 1];
+    this.unit = c; this.apart = this.stuck = this.lost = this.misses = 0; this.lastX = c.x; this.lastZ = c.z;
     this.apply(c);
     return true;
   }
