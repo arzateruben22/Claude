@@ -146,7 +146,7 @@ function mask(M: MeshBuild, f: SculptFit, lod: Lod, _t: SculptTones) {
   // (the clippers' fade runs on over the temple into the skull's, which is wider there: painted as if on it)
   const temple = (p: V3) => cellUV.side([p[0] * lerp(1, Math.max(1, at(S.hull, p[1], 1) / Math.max(60, at(S.mask, clamp(p[1], 0, 260), 1))), smooth(100, 66, p[2]) * smooth(118, 150, p[1])), p[1], p[2]]);
   surf(M, f, P, {
-    bone: f.head, rough: (i, j) => (rows[j] > 60 && rows[j] < 82 && Math.abs(cols[i].x ?? 999) < 62 ? 1 : 0.6), color: (_i, _j, p) => mul(W, 1 - 0.16 * smooth(12, -2, p[1]) * smooth(150, 90, p[2]) - 0.05 * smooth(100, 88, p[1]) * smooth(82, 90, p[1]) * (1 - smooth(16, 30, Math.abs(p[0])))),
+    bone: f.head, rough: (i, j) => (rows[j] > 60 && rows[j] < 82 && Math.abs(cols[i].x ?? 999) < 62 ? 1 : 0.6), color: (_i, _j, p) => mul(W, 1 - 0.16 * smooth(12, -2, p[1]) * smooth(150, 90, p[2]) + 0.42 * smooth(99, 91, p[1]) * smooth(78, 87, p[1]) * (1 - smooth(18, 34, Math.abs(p[0])))),
     uv: (i, j) => (inMouth(i, j) ? cellUV.mouth : i > i0 && i + 2 < i1 ? cellUV.front : temple), face: inMouth,
   });
 }
@@ -352,7 +352,8 @@ function glasses(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
     }
     // the end piece and the temple back to the ear: a deep, plain bar
     const st: [number, number, number, number, number, number][] = [[113, 158, 0.55, 0.83, 172, 150], [126, 150, 0.8, 0.6, 171, 150], [129.5, 138, 0.99, 0.12, 170, 149], [127, 110, 1, 0, 168.5, 148.5], [122.5, 60, 1, 0, 165.5, 148], [120, 34, 1, 0, 163.5, 147.5]];
-    const sec = lod === 2 ? [[-1, 1], [1, 1], [1, -1], [-1, -1]] : [[-1, 1], [0.5, 1], [1, 0.8], [1, -0.8], [0.5, -1], [-1, -1]];
+    // (its underside reaches the skin: a gap there let a thread of light through, a faint line across the cheek)
+    const sec = lod === 2 ? [[-1, 1], [1, 1], [1, -1], [-1, -1]] : [[-1, 1], [0.5, 1], [1, 0.8], [1, -0.8], [0.5, -1], [-5, -1]];
     surf(M, f, sec.map(([o, v]) => st.map(([x, z, nx, nz, y1, y0]): V3 => [sd * (x + nx * o * 3), (y0 + y1) / 2 + (v * (y1 - y0)) / 2, z + nz * o * 3])), { bone, flip: sd === -1, rough: SCULPT_FRAME, color: (i) => tone(sec[i][1] > 0 ? 0.6 : 0, sec[i][1] === 0.8 || sec[i][0] === 0.5 ? 1 : 0.35) });
     // the silver bar on it
     const y = 161, g = lod === 2 ? 0 : 1, bar = (z: number, yy: number, o: number): V3 => [sd * (lerp(122.5, 129.5, (z - 60) / 78) + 3 + o), yy, z], S = (p: V3): V3 => [p[0] * f.u, f.base + p[1] * f.u, p[2] * f.u], pin = new THREE.Color(t.pin), ins: V3 = [0, f.base + y * f.u, 122 * f.u];
@@ -381,14 +382,14 @@ function studs(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
   sides((sd) => {
     const n = 0.5, out: V3 = [sd * Math.cos(n), 0, Math.sin(n)], al: V3 = [-sd * Math.sin(n), 0, Math.cos(n)], c: V3 = [sd * 128, 110, 20];
     const at3 = (a: number, y: number, h: number): V3 => S([c[0] + al[0] * a + out[0] * h, c[1] + y, c[2] + al[2] * a + out[2] * h]), ins = S([c[0] - out[0] * 20, c[1], c[2] - out[2] * 20]);
-    const q = (r: number, h: number) => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, y]) => at3(a, y, h)), r0 = q(8.6, -2), r1 = q(9, 4.5), r2 = q(5, 8.5), tones = [0.82, 1.5, 1.1, 0.7, 1.6, 0.95, 1.25, 0.6], W = (k: number) => new THREE.Color(0xeaf2ff).multiplyScalar(k);
+    const q = (r: number, h: number) => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, y]) => at3(a, y, h)), r0 = q(8.6, -2), r1 = q(9, 4.5), r2 = q(5, 8.5), tones = [0.36, 1.5, 0.8, 0.26, 1.7, 0.55, 1.1, 0.42], W = (k: number) => new THREE.Color(0xeaf2ff).multiplyScalar(k);
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4, mid = r2[i].map((v, k) => (v + r2[j][k]) / 2) as V3;
       M.facet(f.head, [r0[i], r0[j], r1[j], r1[i]], ins, lod === 2 ? W(0.8) : metal.clone().multiplyScalar(i % 2 ? 0.8 : 1.05), 0.2);
       if (lod === 2) continue;
       M.facet(f.head, [r1[i], r1[j], mid], ins, W(tones[(i * 2 + (sd > 0 ? 1 : 0)) % 8]), 0.08); M.facet(f.head, [r1[i], mid, r2[i]], ins, W(tones[(i * 2 + 3) % 8]), 0.08); M.facet(f.head, [r1[j], r2[j], mid], ins, W(tones[(i * 2 + 6) % 8]), 0.08);
     }
-    if (lod === 2) M.facet(f.head, r1, ins, W(1.25), 0.1); else { M.facet(f.head, [r2[0], r2[1], r2[2]], ins, W(1.35), 0.06); M.facet(f.head, [r2[0], r2[2], r2[3]], ins, W(1.05), 0.06); }
+    if (lod === 2) M.facet(f.head, r1, ins, W(1.25), 0.1); else { M.facet(f.head, [r2[0], r2[1], r2[2]], ins, W(1.5), 0.05); M.facet(f.head, [r2[0], r2[2], r2[3]], ins, W(0.62), 0.05); }
   });
 }
 

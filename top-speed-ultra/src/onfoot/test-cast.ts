@@ -120,6 +120,18 @@ function shot(a: string) {
     for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
     return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   }
+  // (Chad's fourth take) walk<step>y<deg>: walking at 1.4 m/s, caught <step> tenths of a second in, seen from that many degrees
+  // round to the right, the hips to the head (how the arm's joints hold in a stride)
+  const wk = /^walk(\d+)y(-?\d+)$/.exec(a);
+  if (wk) {
+    p.group.position.z = -Number(wk[1]) * 0.14 - 1.4;
+    for (let i = 0; i < 60 + Number(wk[1]) * 6; i++) { p.group.position.z += 1.4 / 60; p.update(1 / 60); }
+    const r = -Number(wk[2]) * Math.PI / 180, z = p.group.position.z, x = p.group.position.x;
+    camera.fov = 24; camera.position.set(x + Math.sin(r) * 3.4, 1.35, z + Math.cos(r) * 3.4); camera.lookAt(x, h * 0.62, z);
+    const c = Math.cos(r), s = Math.sin(r); key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c);
+    renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); draw();
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
   // (Chad's fourth take, 2026-12-21) target<0-7>: the owner's picture's eight views of a head, each 443 pixels square with the
   // head 355 of them tall, his figure at rest: front, three-quarters, his left, his right, the back, back three-quarter, from above
   const tm = /^target([0-7])$/.exec(a);

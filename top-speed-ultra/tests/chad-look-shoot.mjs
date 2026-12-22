@@ -54,7 +54,9 @@ try {
     }
   } else {
     const page = await open(`who=${who}&lod=${arg('lod', '0')}&quality=high&lit=view`, 390, 844);
-    for (const d of [1, 4]) for (const [name, deg] of [['front', 0], ['three', 43], ['side', 90], ['back', 180]]) {
+    // (--walk: a stride, two moments of it, from the side, behind and three-quarters behind, and nothing else)
+    if (process.argv.includes('--walk')) for (const step of [3, 6]) for (const [name, deg] of [['side', 90], ['behind', 180], ['quarter', 135]]) { await page.evaluate((a) => window.__cast.shot(a), `walk${step}y${deg}`); await page.screenshot({ path: path.join(OUT, `${who}-walk${step}-${name}-${tag}.png`) }); console.log('walk', step, name); }
+    else     for (const d of [1, 4]) for (const [name, deg] of [['front', 0], ['three', 43], ['side', 90], ['back', 180]]) {
       const st = await page.evaluate((a) => window.__cast.shot(a), `at${d}y${deg}`);
       await page.screenshot({ path: path.join(OUT, `${who}-${name}-${d}m-${tag}.png`) });
       console.log(name, d, JSON.stringify(st));

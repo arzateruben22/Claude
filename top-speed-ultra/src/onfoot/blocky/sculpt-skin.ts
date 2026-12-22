@@ -58,6 +58,9 @@ function stubbled(c: C, th: number, y: number, X: number, Y: number): C {
   const h = hash(X, Y * 7 + 3); if (h < 0.1 * b) o = mix(o, [92, 80, 72], 0.1 + 0.2 * hash(X + 9, Y));
   return o;
 }
+/** the skin's tone by how far round (degrees): the front takes most of any light and washes out, the sides and neck least and
+ *  redden, so the front is painted a little deeper and the sides a little lighter, to read as one skin */
+const even = (c: C, th: number): C => { const f = smooth(36, 72, th); return [c[0] * lerp(0.985, 1.035, f), c[1] * lerp(0.945, 1.08, f), c[2] * lerp(0.93, 1.13, f)]; };
 const hexC = (h: number): C => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 
 export interface Patch { x: number; y: number; w: number; h: number; rgb: Uint8ClampedArray }
@@ -72,11 +75,11 @@ export function* skinPaint(skinHex: number, hairHex: number): Generator<Patch | 
   };
   const warm = (c: C, f: number): C => mix(c, [c[0] * 0.98, c[1] * 0.86, c[2] * 0.8], f);
   const face = (x: number, y: number, X: number, Y: number): C => {
-    const th = (Math.atan2(Math.abs(x), 160) * 180) / Math.PI ; let c = skin;
+    const th = (Math.atan2(Math.abs(x), 160) * 180) / Math.PI ; let c = even(skin, th);
     // a little warmth on the cheeks and the nose's tip; shade under the nose, beside it, and under the lower lip
     c = warm(c, 0.4 * Math.exp(-(((Math.abs(x) - 62) / 26) ** 2) - ((y - 104) / 20) ** 2) + 0.3 * Math.exp(-((x / 20) ** 2) - ((y - 101) / 9) ** 2));
-    const dk = 0.07 * Math.exp(-((x / 26) ** 2) - ((y - 89) / 4) ** 2) + 0.16 * Math.exp(-(((Math.abs(x) - 30) / 6) ** 2) - ((y - 103) / 9) ** 2) + 0.16 * Math.exp(-((x / 26) ** 2) - ((y - 54) / 5) ** 2)
-      + 0.14 * Math.exp(-(((Math.abs(x) - 13) / 5) ** 2) - ((y - 93) / 2.4) ** 2);
+    const dk = 0.02 * Math.exp(-((x / 26) ** 2) - ((y - 89) / 4) ** 2) + 0.16 * Math.exp(-(((Math.abs(x) - 30) / 6) ** 2) - ((y - 103) / 9) ** 2) + 0.16 * Math.exp(-((x / 26) ** 2) - ((y - 54) / 5) ** 2)
+      + 0.06 * Math.exp(-(((Math.abs(x) - 13) / 5) ** 2) - ((y - 91) / 2.4) ** 2);
     // the two lines between the brows; the crease under the glasses; the cleft
     const fr = 0.3 * Math.exp(-(((Math.abs(x) - 11.5) / 2.2) ** 2)) * smooth(174, 180, y) * (1 - smooth(186, 197, y)), gl = 0.2 * Math.exp(-(((y - 117) / 7) ** 2)) * smooth(16, 26, Math.abs(x)) * (1 - smooth(96, 112, Math.abs(x)));
     const br = 0.24 * smooth(165, 173, y) * (1 - smooth(176, 184, y)) * (1 - smooth(96, 106, Math.abs(x))), hl = 0.34 * smooth(224, 242, y), cl = 0.16 * Math.exp(-((x / 2.6) ** 2) - ((y - 20) / 6) ** 2);
@@ -109,7 +112,7 @@ export function* skinPaint(skinHex: number, hairHex: number): Generator<Patch | 
     return c;
   };
   const side = (a: number, b: number, X: number, Y: number): C => {
-    const th = THETA0 + a * (180 - THETA0), y = SY[0] + b * (SY[1] - SY[0]); let c: C = stubbled(skin, th * 0.9, y, X >> 1, Y);
+    const th = THETA0 + a * (180 - THETA0), y = SY[0] + b * (SY[1] - SY[0]); let c: C = stubbled(even(skin, th), th * 0.9, y, X >> 1, Y);
     // the ear's shade on the skin behind it
     c = mix(c, [c[0] * 0.8, c[1] * 0.68, c[2] * 0.6], 0.5 * Math.exp(-(((th - 90) / 7) ** 2)) * smooth(92, 104, y) * (1 - smooth(150, 172, y)));
     const y0 = tableOf(FADE0, th), y1 = tableOf(FADE1, th), front = smooth(44.4, 45.8, th);
