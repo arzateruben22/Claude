@@ -3,7 +3,7 @@
 //   GLOW   a round light facing you          POOL   light lying on the road
 //   FIRE   a flame from its foot to its tip  JET    the nitro's blue-white flame, with its shock diamonds
 //   SMOKE  a rolling puff, lit by the sky    PLUME  a flare's thin rising smoke
-//   SPARK  a hot streak                      LINE   a bar of light (the strip's edge, a rush of air)
+//   SPARK  a hot streak                      LINE   a bar of light (the strip's edge, a rush of air, a streak on the road)
 // Premultiplied blend, one for two looks: a sprite's `over` is how much it covers what is behind it (smoke, a flame's
 // body by day), the rest of its light adds. A sprite never gets smaller on screen than its `px`, so a flare 250 m off is
 // a point you can see and not a flicker. Particles (sparks, smoke, streaks) come from a fixed pool, kept in world
@@ -58,23 +58,23 @@ void main() {
   float k = vP.x, age = vP.y, seed = vP.z, r = length( vQ ), y = vQ.y * 0.5 + 0.5;
   vec3 light = vec3( 0.0 ); float cover = 0.0;
   if ( k < 0.5 ) {                                          // GLOW
-    float s = max( 0.0, 1.0 - r ), i = band( s * s * 0.55 + smoothstep( 0.72, 1.0, s ) * 0.9, 4.0 );
+    float s = max( 0.0, 1.0 - r ), i = s * s * s * 0.8 + smoothstep( 0.7, 1.0, s ) * 0.9;      // (never in steps: a step is a ring)
     light = vC.rgb * i + vec3( smoothstep( 0.8, 1.0, s ) ) * max( vC.r, vC.b ) * 0.4; cover = vC.a * smoothstep( 0.12, 0.7, s );
   } else if ( k < 1.5 ) {                                   // POOL
-    float s = max( 0.0, 1.0 - r ); light = vC.rgb * band( s * s, 5.0 );
+    float s = max( 0.0, 1.0 - r ); s *= s; light = vC.rgb * s; cover = vC.a * s;
   } else if ( k < 2.5 ) {                                   // FIRE: a body that narrows, licked by rising noise
     float n = fbm( vec2( vQ.x * 1.6 + seed * 17.0, y * 2.4 - uTime * 3.4 ) );
     float x = vQ.x + ( n - 0.5 ) * 1.3 * y, w = 0.78 * pow( max( 0.0, 1.0 - y ), 0.62 ) * smoothstep( -0.04, 0.14, y ) + 0.001;
     float b = clamp( 1.0 - abs( x ) / w, 0.0, 1.0 ), h = clamp( b * ( 1.35 - y ) * ( 0.55 + 0.9 * n ), 0.0, 1.0 );
     h = band( smoothstep( 0.06, 0.75, h ), 4.0 );
     light = vC.rgb * h * 1.25 + vec3( 1.0, 0.62, 0.3 ) * smoothstep( 0.72, 1.0, h ) * vC.r; cover = vC.a * smoothstep( 0.1, 0.55, h );
-  } else if ( k < 3.5 ) {                                   // JET: a hard core with shock diamonds, a blue sheath torn at its edge
-    float n = fbm( vec2( vQ.x * 2.2 + seed * 9.0, y * 5.0 - uTime * 9.0 ) );
-    float w = mix( 0.42, 0.9, smoothstep( 0.0, 0.35, y ) ) * pow( max( 0.0, 1.0 - y ), 0.55 ) + 0.001;
-    float b = clamp( 1.0 - abs( vQ.x + ( n - 0.5 ) * 0.9 * y ) / w, 0.0, 1.0 );
-    float dia = 0.6 + 0.4 * cos( y * 26.0 - 1.0 ), core = smoothstep( 0.55, 1.0, b ) * ( 1.0 - y ) * ( 1.0 - y ) * dia;
-    b = band( b * ( 0.5 + 0.9 * n ), 4.0 ); core = band( core, 3.0 );
-    light = vC.rgb * b * ( 1.15 - y ) + vec3( 0.8, 0.93, 1.0 ) * core * 2.2; cover = vC.a * min( 1.0, b * 0.5 + core );
+  } else if ( k < 3.5 ) {                                   // JET: a hot core with shock diamonds, a blue sheath that tapers and tears
+    float n = fbm( vec2( vQ.x * 2.4 + seed * 9.0, y * 4.0 - uTime * 11.0 ) );
+    float w = mix( 0.5, 0.95, smoothstep( 0.0, 0.14, y ) ) * pow( max( 0.0, 1.0 - y ), 0.8 ) + 0.001;
+    float b = clamp( 1.0 - abs( vQ.x + ( n - 0.5 ) * 0.7 * y ) / w, 0.0, 1.0 );
+    float dia = 0.72 + 0.28 * cos( y * 30.0 - 1.0 ), fade = ( 1.0 - y ) * ( 0.55 + 0.75 * n + 0.4 * ( 1.0 - y ) );
+    float core = b * b * b * pow( max( 0.0, 1.0 - y * 1.25 ), 1.5 ) * dia;
+    light = vC.rgb * b * b * fade * 1.5 + vec3( 0.85, 0.95, 1.0 ) * core * 2.4; cover = vC.a * min( 1.0, b * b * fade + core );
   } else if ( k < 4.5 ) {                                   // SMOKE
     float n = fbm( vQ * 1.5 + vec2( seed * 31.0, seed * 13.0 - age * 1.3 ) );
     float d = ( 1.0 - smoothstep( 0.25, 1.0, r + ( n - 0.5 ) * 0.9 ) ) * ( 1.0 - smoothstep( 0.78, 1.0, r ) );
@@ -83,8 +83,8 @@ void main() {
   } else if ( k < 5.5 ) {                                   // PLUME
     float n = fbm( vec2( vQ.x * 1.2 + seed * 11.0, y * 2.2 - uTime * 0.9 ) );
     float w = mix( 0.12, 0.85, y ), x = vQ.x + ( n - 0.5 ) * 1.1 * y - 0.25 * y * y;
-    float a = band( ( 1.0 - smoothstep( 0.1, 1.0, abs( x ) / w ) ) * smoothstep( 0.0, 0.12, y ) * ( 1.0 - y ) * ( 0.4 + n ) * vC.a, 4.0 ) * smoothstep( 1.4, 5.0, vP.w );
-    light = ( vec3( 0.72, 0.7, 0.7 ) * uSky + vC.rgb * ( 1.0 - y ) * ( 1.0 - y ) ) * a; cover = a;
+    float a = ( 1.0 - smoothstep( 0.0, 0.9, abs( x ) / w ) ) * smoothstep( 0.0, 0.12, y ) * ( 1.0 - y ) * ( 1.0 - y ) * smoothstep( 0.25, 0.75, n ) * 1.7 * vC.a * smoothstep( 3.0, 14.0, vP.w );
+    light = ( vec3( 0.72, 0.7, 0.7 ) * uSky + vC.rgb * pow( 1.0 - y, 5.0 ) ) * a; cover = a;
   } else if ( k < 6.5 ) {                                   // SPARK: white hot, then yellow, then red
     float b = ( 1.0 - abs( vQ.x ) ) * smoothstep( 0.0, 0.7, y ) * ( 1.0 - smoothstep( 0.86, 1.0, y ) ), f = 1.0 - age;
     light = mix( vC.rgb * vec3( 1.0, 0.45, 0.3 ), vC.rgb + vec3( 0.5 ), f * f ) * b * f * 2.2; cover = vC.a * b * f;
@@ -158,7 +158,7 @@ export class GroundFx {
       W[i * 3] += q[o] * dt; W[i * 3 + 1] += q[o + 1] * dt; W[i * 3 + 2] += q[o + 2] * dt;
       const x = W[i * 3] - ORIGIN.x, y = W[i * 3 + 1], z = W[i * 3 + 2] - ORIGIN.z, w = q[o + 5] + (q[o + 6] - q[o + 5]) * age, over = q[o + 10];
       if (k === SPARK) {
-        sparks++; const e = 0.02;
+        sparks++; const e = 0.028;
         this.add(SPARK, x, y, z, (q[o] - cx) * e, q[o + 1] * e + 0.02, (q[o + 2] - cz) * e, w, 1.6, q[o + 7], q[o + 8], q[o + 9], over, age, q[o + 12]);
       } else if (k === SMOKE) {
         smokes++; const a = over * Math.min(1, age * 8) * (1 - age) * (1 - age * 0.4);

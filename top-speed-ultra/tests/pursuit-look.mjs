@@ -4,7 +4,9 @@
 // crash: this is for looking, tests/max-heat-runs.mjs is for the rules. Not a suite check.
 //   node tests/pursuit-look.mjs <game.html> <out dir> [--look=retro|ultra] [--time=day|night|sunset] [--size=390x844] [--dpr=1]
 //     [--at=I-405 North] [--shots=1:chase,3:cockpit,5:chase:jets] [--secs=30] [--seed=3] [--reduced]
-// a shot is heat:camera[:what it waits for]; what: units (default), jets, light, strip, row, can, burn, heli, flat
+// a shot is heat:camera[:what it waits for]; what: units (default), jets, light, strip, row, can, burn, heli, flat,
+// convoy, park, over, mouth (the units that are only seen: show/convoy.ts), wreck, rear (looking back). The bot steers round
+// strips and wrecks, so for flat, burn and wreck the script makes the hit itself
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
 import { mkdirSync } from 'node:fs';
@@ -44,7 +46,7 @@ await page.evaluate(([city, seed]) => {
   window.requestAnimationFrame = (f) => (off && f === g.frame ? 0 : raf(f));
   g.endRun = () => { g.over = false; g.pur.bust = 0; };
   let bot = null; const sim = g.simulate;
-  g.simulate = function (dt) { if (bot) bot.steer(g.input.c); g.pur.bust = Math.min(g.pur.bust, 0.6); sim.call(g, dt); if (!city && g.phys.vx < 24 && g.chase.t > 1) g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(1), 58); };
+  g.simulate = function (dt) { if (bot) bot.steer(g.input.c); g.input.c.lookBack = !!window.__rear; g.pur.bust = Math.min(g.pur.bust, 0.6); sim.call(g, dt); if (!city && g.phys.vx < 24 && g.chase.t > 1) g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(1), 58); };
   const draw = g.draw; let now = performance.now();
   window.__one = (real) => { g.draw = real ? draw : () => {}; now += 1000 / 30; g.last = now - 1000 / 30; g.frame(now); };
   window.__begin = (heat, cam) => {
@@ -58,19 +60,25 @@ await page.evaluate(([city, seed]) => {
     const ox = g.phys.x - g.car.root.position.x, oz = g.phys.z - g.car.root.position.z; let n = 0;
     for (const c of g.traffic.cars) if (c.cop || c.order) { const d = Math.hypot(c.x - g.phys.x, c.z - g.phys.z); if (d < 90 && on(c.x - ox, g.car.root.position.y + 1, c.z - oz)) n += Math.min(1, 16 / d); }
     const s = X.strips.next(g.view()), ds = s ? s.s - g.phys.s : 999;
-    const has = { units: n > 0.5, jets: A.jets.state === 'in' ? A.jets.u > -0.7 : A.jets.state === 'out' && A.jets.u < 0.8, light: X.light.state === 'locked' && X.light.lockedS > 0.6, strip: ds > 25 && ds < 95, row: !!X.squad.next && X.squad.next.eta < 2.6 && X.squad.next.eta > 1, can: X.cans.list.some((c) => c.live && c.s - g.phys.s > 20 && c.s - g.phys.s < 60), burn: X.burn.left > 1 && X.burn.left < 2.4, heli: true, flat: X.tyres.flat > 2 && X.tyres.flat < 3.4 };
-    return { n, ok: has[what], score: n + (has.light ? 0.5 : 0) + (has.strip ? 0.4 : 0) + (has.jets ? 0.5 : 0) + (has.row ? 0.6 : 0) };
+    const heatNow = X.heat, seen = (kind, a, b) => g.chaseMarks.ground.convoy.list.filter((c) => c.on && c.kind === kind && c.u > a && c.u < b && (kind === 'back' || on(c.x - ox, c.y + 1 - (g.city ? 0 : 0), c.z - oz))).length;
+    const has = { units: n > 0.5, jets: A.jets.state === 'in' ? A.jets.u > -0.7 : A.jets.state === 'out' && A.jets.u < 0.8, light: X.light.state === 'locked' && X.light.lockedS > 0.6, strip: ds > 25 && ds < 95, row: !!X.squad.next && X.squad.next.eta < 2.6 && X.squad.next.eta > 1, can: X.cans.list.some((c) => c.live && c.s - g.phys.s > 20 && c.s - g.phys.s < 60), burn: X.burn.left > 1 && X.burn.left < 2.4, heli: true, flat: X.tyres.flat > 2 && X.tyres.flat < 3.4,
+      convoy: seen('run', 25, 130) >= Math.min(5, heatNow - 1), park: seen('park', 18, 60) > 0, over: seen('over', 40, 170) > 0, mouth: seen('mouth', 15, 90) > 0, wreck: g.traffic.cars.some((c) => c.stopT > 0 && c.path === g.path && c.s - g.phys.s > 14 && c.s - g.phys.s < 45 && on(c.x - ox, g.car.root.position.y + 1, c.z - oz)), rear: seen('back', -90, -20) >= 3 };
+    return { n, ok: has[what], score: (['flat', 'convoy', 'park', 'over', 'mouth', 'wreck', 'rear', 'burn', 'strip'].includes(what) ? 3 : 0) + n + (has.light ? 0.5 : 0) + (has.strip ? 0.4 : 0) + (has.jets ? 0.5 : 0) + (has.row ? 0.6 : 0) };
   };
 }, [city, +opt('seed', 3)]);
 for (const s of shots) {
   const t0 = Date.now();
-  await page.evaluate(([heat, cam]) => { window.__one(true); window.__begin(heat, cam); }, [s.heat, s.cam]);
+  await page.evaluate(([heat, cam]) => { window.__rear = false; window.__one(true); window.__begin(heat, cam); }, [s.heat, s.cam]);
   let r; for (let i = 0; i < 40; i++) {      // (in pieces, so that the page's own timers and React run)
     r = await page.evaluate(([heat, what, secs, need, i]) => {
       const g = window.__game, X = g.chase; let m = null;
       for (let k = 0; k < 45; k++) {
         window.__one(false); if (X.bar.bar > heat + 0.6) X.bar.bar = heat + 0.6; if (X.heat !== heat) { X.setHeat(heat); g.pur.heat = heat; }
         if (what === 'jets' && X.jets.called === false && X.t > 8 && X.jets.next > X.t + 4.5) X.jets.next = X.t + 3.6;
+        if (what === 'burn' && X.t > 9 && X.burn.left <= 0) X.burn.fire();
+        if (what === 'flat' && X.t > 9 && X.tyres.flat <= 0) X.tyres.hit();
+        if (what === 'wreck' && X.t > 8 && !g.traffic.cars.some((c) => c.stopT > 0)) for (const c of g.traffic.cars) if (c.path === g.path && c.s - g.phys.s > 60 && c.s - g.phys.s < 160 && Math.abs(c.d - g.phys.d) > 2.5) { c.stopT = 6; break; }
+        if (what === 'rear') window.__rear = true;
         m = window.__busy(what); if (X.t > 7 && m.ok && m.score > 2.4 * (1 - X.t / secs)) return { stop: true, ...m, t: X.t };
       }
       return { stop: X.t > secs, ...m, t: X.t };
@@ -79,7 +87,7 @@ for (const s of shots) {
   }
   const c = await page.evaluate(async () => {
     const g = window.__game; g.hudT = 0; window.__one(true); await new Promise((r) => setTimeout(r, 120)); window.__one(true); const A = g.airShow, a = [g.perfCalls, g.perfTris];
-    return { heat: g.chase.heat, light: g.chase.light.state, jets: A.jets.state, ju: +A.jets.u.toFixed(2), calls: a[0], tris: a[1], gpu: window.__gpuMem?.snap(1)?.total, mph: Math.round(g.phys.vx * 2.237), units: g.traffic.cops.length };
+    return { heat: g.chase.heat, light: g.chase.light.state, jets: A.jets.state, ju: +A.jets.u.toFixed(2), calls: a[0], tris: a[1], gpu: window.__gpuMem?.snap(1)?.total, mph: Math.round(g.phys.vx * 2.237), units: g.traffic.cops.length, ground: g.chaseMarks.ground.stats, seen: g.chaseMarks.ground.convoy.list.filter((c) => c.on).map((c) => c.kind[0] + Math.round(c.u)).join(' ') };
   });
   await page.screenshot({ path: `${out}/h${s.heat}-${s.cam}-${s.what}.jpg`, type: 'jpeg', quality: 90 });
   console.log(`h${s.heat} ${s.cam} ${s.what}: ${r.ok ? 'met' : 'NOT MET'} at ${r.t.toFixed(1)} s, seen ${r.n.toFixed(2)}`, JSON.stringify(c), `${((Date.now() - t0) / 1000).toFixed(0)} s`);
