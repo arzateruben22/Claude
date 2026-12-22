@@ -10,7 +10,12 @@ both: cars, modes, streets, venues, rewards, speed, handling and scores. It is l
 ## Decided by the session (the owner can change any of these)
 
 - **Price: $9.99, once, yours for good** (set by the owner, 2026-12-21 ~8:37 PM PT: "9.99 for the price"). Keep it in one place.
-- It is its own add-on. No car, pack, pass, club or gem purchase includes it, and gems do not buy it.
+- **The $24.99 OC Hypercar Founder Edition includes it free** (owner, 2026-12-21 ~8:38 PM PT: "yes ... that's a free add on"). The Founder
+  purchase grants `graphics-ultra` too, on the server, the web and the iPhone app, for founders who already own the car as well. Its
+  card and purchase screen say "Ultra graphics included". Refunding the Founder Edition takes Ultra away only if it was not also
+  bought by itself. A founder never sees a price for Ultra. Someone who already bought Ultra is told, before paying for the Founder
+  Edition, that it includes the Ultra they own and the price stays $24.99.
+- Nothing else includes it: not the regular OC Hypercar, any pack, pass or club. Gems do not buy it.
 - **Try it first:** one free 3-minute Ultra drive per device, in Free Drive, before anyone is asked to pay. At the end the picture
   returns to Retro Low without stopping the drive, and one quiet card offers the add-on. Never offered again as a pop-up.
 - **Only offered to a phone that can run it.** Use the game's own device check and its record of a memory crash. If the phone is

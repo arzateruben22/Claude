@@ -2050,8 +2050,13 @@ free. This is the owner's exception to "Everything the game has today stays free
 
 > 9.99 for the price
 
-Replaces the $4.99 working figure. Still open: whether the $24.99 Founder Edition includes Ultra (asked, not answered; for now it
-does not).
+Replaces the $4.99 working figure. The Founder Edition question is answered below.
+
+## 2026-12-21 ~8:38 PM PT: the Founder Edition includes Ultra graphics free
+
+> And yes that's that's a free add on
+
+Answers "should the $24.99 Founder Edition come with Ultra included?". Only the Founder Edition; the regular OC Hypercar does not.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
