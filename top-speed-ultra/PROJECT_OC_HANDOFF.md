@@ -13,6 +13,11 @@ The owner wants to move this work to a new chat. **Best moment: after v97 is liv
 Continue Project OC (OC Ultra) in the repo arzateruben22/claude, branch claude/pursuit-one. Read top-speed-ultra/CLAUDE.md, then the top of top-speed-ultra/PROJECT_OC_HANDOFF.md ("Moving to a new chat" and the table under it), the newest entries of owner-refs/DECISIONS.md and PROJECT_OC_PROGRESS.md, and tools/session-kit/README.md. Then finish what is in the table, in this order: anything left of the Ultra freeze fix and v97, the hotter Pursuit, the neon HUD and menus, ChatGPT's stadium and R sign when it says "ready", Cops and Robbers, then the rest. At most three builds at once. Use Opus for everything. Land all work on claude/pursuit-one, update both live links as each piece passes, show me pictures of people, Pursuit and the neon HUD before they go in, and give me every time in Pacific.
 ```
 
+**Paused at 9:10 AM PT, 2026-12-22, to finish the rest faster** (one machine, three test lanes, about 20 jobs). Work is on each branch, unsaved files on
+`claude/backup-wip/<worktree>`: Luna (worktree `luna`), The Schefller's inside and roof (`schefin`), faster cars (`speed`), Founder 333 and flames (`founder200`,
+`founder`), Ultra add-on (`ultraaddon`), OC Vespera (`vespera`), Pursuit drops (`drops`), online rooms (`online`), neon pass 4 (`neon3`). Still running in the
+old chat: the Ultra fix, v97's pieces, hotter Pursuit, neon HUD and menus, Cops and Robbers, ChatGPT's three pull requests.
+
 Rules the owner gave in the old chat that are not in `CLAUDE.md`:
 
 - Work lands on `claude/pursuit-one` (this replaces `claude/always-on`). Each feature has its own branch, merged there. Never touch `main` or anything outside `top-speed-ultra/`.

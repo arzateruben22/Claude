@@ -2137,6 +2137,9 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - **2026-12-22, ~8:58 AM PT: finish and move to a new chat.** Owner: "Finish whatever tasks so I can transfer this conversation over already
   too". Nothing new starts in this chat; what is close gets finished; the opening prompt is at the top of `PROJECT_OC_HANDOFF.md`.
 
+- **2026-12-22, ~9:05 AM PT: quicker.** Owner: "We need this done quicker!!" Nine jobs paused so the Ultra fix, v97, hotter Pursuit and the
+  neon HUD and menus get the machine.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
