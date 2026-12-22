@@ -191,11 +191,13 @@ alter table core.cards
   add column if not exists last4      text,
   add column if not exists exp_month  integer,
   add column if not exists exp_year   integer,
-  add column if not exists is_default boolean default false;
+  add column if not exists is_default boolean default false,
+  add column if not exists guest      boolean default false;
 create unique index if not exists cards_client_id_pm_key
   on core.cards (shop_id, client_id, pm) where client_id is not null and pm is not null;
 -- An earlier version had true here.
 alter table core.cards alter column is_default set default false;
+alter table core.cards alter column guest set default false;
 
 create table if not exists core.client_notes (
   id text not null,

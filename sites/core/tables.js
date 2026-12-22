@@ -53,8 +53,8 @@
     },
     cards: {
       prefix: "cd",
-      fields: { client_id: "text", pm: "text", brand: "text", last4: "text", exp_month: "int", exp_year: "int", is_default: "bool" },
-      defaults: { is_default: false },
+      fields: { client_id: "text", pm: "text", brand: "text", last4: "text", exp_month: "int", exp_year: "int", is_default: "bool", guest: "bool" },
+      defaults: { is_default: false, guest: false },
       unique: [["client_id", "pm"]]
     },
     client_notes: {
