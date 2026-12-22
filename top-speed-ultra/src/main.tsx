@@ -10,6 +10,7 @@ import './ui/hud-neon.css';
 // the neon menu (2026-12-22, look B): the kit, then the skin over every older page
 import './ui/menu/kit.css';
 import './ui/menu/skin.css';
+import './ui/menu/pages.css';
 import { IOS_APP, routeExternalLinks } from './platform';
 
 startCloud();

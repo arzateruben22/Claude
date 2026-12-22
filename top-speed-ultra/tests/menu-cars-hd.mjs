@@ -256,7 +256,7 @@ try {
         return out.join('; ');
       });
       if (!only.length || only.includes('strip')) {
-        await page.locator('.panel.garage').getByRole('button', { name: 'Done', exact: true }).click();
+        await page.locator('.nx-t [data-tab="race"]').click();
         await until(page, () => !!document.querySelector('.mp-cars')); await picturesReady(page);
       }
       await check('strip', 'the home page\'s strip of cars, every frame of a swipe: each picture as sharp as the live car drawn at its size', async () => {
@@ -334,7 +334,7 @@ try {
     } finally { await ctx.close(); }
   });
   // ---- Paint & Wheels: the stage's band, its card's box, and what it shows
-  const paintTab = async (page, on = true) => { await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: on ? 'Paint & Wheels' : 'Vehicles', exact: true }).click(); await until(page, (on) => !!document.querySelector(on ? '.paint-stage canvas' : '.car-track > .gcell.car.centred'), on); };
+  const paintTab = async (page, on = true) => { await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: on ? 'Paint & Wheels' : 'Cars', exact: true }).click(); await until(page, (on) => !!document.querySelector(on ? '.paint-stage canvas' : '.car-track > .gcell.car.centred'), on); };
   const liveUp = (page) => until(page, () => { const g = window.__game, s = g.revealState; return s.built && s.frames > 0 && !g.rv.dirty; }, null, 300000);
   // the look's own picture made, the tab left and opened again: the picture stands in and no stage is built
   const standsIn = async (page) => {
@@ -417,7 +417,7 @@ try {
         const each = [];
         for (const [i, car] of cars.entries()) { await scrollTo(page, g.xs[i]); if (car !== first) await up(car); else await page.waitForTimeout(1500); each.push((await gpu()).total); }
         const rest = await gpu(), cv = await canvases(), pics = await decoded();
-        await page.locator('.panel.garage').getByRole('button', { name: 'Done', exact: true }).click(); await page.waitForTimeout(3000);
+        await page.locator('.nx-t [data-tab="race"]').click(); await page.waitForTimeout(3000);
         const back = await gpu(), was = BEFORE.visit[what];
         const note = `${what === 'first' ? 'first paints' : 'all repainted'}: canvases ${MB(cv.total)} MB (${MB(cv.cars)} the cars'; before ${was.total} and ${was.cars}); decoded pictures ${pics.n}, ${MB(pics.bytes)} MB (${pics.on} of them on the cards), kept encoded ${pics.kept}, ${MB(pics.keptBytes)} MB; GPU (model) home ${home.total}, the garage at rest on one car ${one.total}, the look round's peak ${rest.peak}, on each car ${each.join('/')}, back on the menu ${back.total} MB`;
         console.log(`        ${note}`); notes.push(note);

@@ -17,8 +17,9 @@ export function Homes({ game, onClose, onStart, onMap }: Props) {
   const act = (fn: () => string | null, ok: string) => { const e = fn(); setMsg(e ?? ok); bump((n) => n + 1); };
   const exitOf = (h: Home) => { const { x, z } = homeXZ(h); return game.nearestExit(x, z); };
   return (
-    <div className="overlay center">
+    <div className="overlay center homes-page">
       <div className="panel wide homes">
+        <button type="button" className="nx-back" onClick={onClose}>Back</button>
         <h2>Lifestyle</h2>
         <p className="fine">{Math.floor(p.credits).toLocaleString()} cash · {p.homes.length} of {HOMES.length} homes. Homes are bought with cash earned by driving; nothing here costs real money. The homes are our own; the neighbourhoods are real.</p>
         {msg && <p className="good" role="status">{msg}</p>}
@@ -47,7 +48,6 @@ export function Homes({ game, onClose, onStart, onMap }: Props) {
             );
           })}
         </ul>
-        <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
       </div>
     </div>
   );

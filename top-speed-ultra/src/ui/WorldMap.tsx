@@ -45,7 +45,7 @@ interface Props {
 
 // the page's tokens, so the map takes the atmosphere and the look on screen
 function tokens() {
-  const css = getComputedStyle(document.documentElement), v = (n: string, d: string) => css.getPropertyValue(n).trim() || d;
+  const css = getComputedStyle(document.querySelector('.overlay.worldmap') ?? document.documentElement), v = (n: string, d: string) => css.getPropertyValue(n).trim() || d;
   return { void: v('--void', '#030915'), night: v('--night-2', '#0c1320'), ink: v('--ink', '#f6fbff'), dim: v('--dim', '#b9c6d8'), faint: v('--faint', '#8c9bb2'),
     ice: v('--ice', '#408cff'), cyan: v('--cyan', '#8bd6ff'), hi: v('--ice-hi', '#bfe4ff'), deep: v('--ice-deep', '#1f6fd6'), ember: v('--ember', '#ee1e0a') };
 }

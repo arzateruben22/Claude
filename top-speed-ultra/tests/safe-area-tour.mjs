@@ -45,13 +45,13 @@ export async function safeAreaTour(page, insets, log = () => {}) {
   await more(); await page.getByRole('button', { name: 'Store', exact: true }).click();
   await page.waitForSelector('.store-panel');
   await audit('store');
-  await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).click();
+  await page.locator('.store-panel').getByRole('button', { name: 'Back', exact: true }).click();
   await page.waitForSelector('.store-panel', { state: 'detached' });
   // the character picker
   await more(); await page.locator('.mp-more .cast-pick-btn').click();
   await page.waitForSelector('.cast-grid');
   await audit('character picker');
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.locator('.nx-t [data-tab="race"]').click();
   // the World Map
   await more(); await page.getByRole('button', { name: 'World Map', exact: true }).click();
   await page.waitForSelector('.wm-head, .worldmap, [class*="wm-"]');

@@ -134,7 +134,6 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
     <p className="fine">Real-time 3D on your device: stylised, not a photograph.</p>
     <div className="row">
       <button className="btn primary" disabled={locked || chosen?.id === sel} onClick={() => { if (locked) return; update({ character: sel, presentation: c.presentation }); onClose(); }}>{locked ? packLine : chosen?.id === sel ? `${c.first} is driving` : `Drive as ${c.first}`}</button>
-      <button className="btn" onClick={onClose}>Back</button>
     </div>
     </>}
   </>;

@@ -122,7 +122,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
     <>
       <div className="overlay center store">
         <div className="panel wide store-panel" aria-labelledby="store-title">
-          <p className="eyebrow">OC Ultra</p>
+          <button type="button" className="nx-back" onClick={onClose}>Back</button>
           <h2 id="store-title" ref={top} tabIndex={-1}>Store</h2>
           <button className="ur-enter" onClick={()=>setRewards(true)}>Rewards <span>Goals · Cases · Pass · Wallet ›</span></button>
           {IOS_APP
@@ -150,7 +150,6 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
 
           <Terms />
           {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account. This build is in test mode.</p> : CONFIG.preview ? <p className="fine">Nothing can be bought yet: no payment is taken and no card is asked for. Playing never needs an account.</p> : <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
-          <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
         </div>
       </div>
       {sheet && <Checkout key={sheet.sku} sku={sheet.sku} preview={sheet.preview} game={game} garage={garage} onClose={() => setSheet(null)} />}

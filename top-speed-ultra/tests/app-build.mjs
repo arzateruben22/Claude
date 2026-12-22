@@ -97,7 +97,7 @@ const openStore = async (page) => {
   await page.waitForSelector('.store-panel');
 };
 const closeStore = async (page) => {
-  await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).click();
+  await page.locator('.store-panel').getByRole('button', { name: 'Back', exact: true }).click();
   await page.waitForSelector('.store-panel', { state: 'detached' });
 };
 // the age question and the age box, then the App Store button; returns the sheet's message
@@ -150,7 +150,7 @@ if (want('store')) {
     await page.waitForSelector('.cast-grid');
     const r = await page.evaluate(() => ({ pack: !!document.querySelector('.cast-pack'), test: !!document.getElementById('cast-pack-test'), cards: document.querySelectorAll('.cast-card').length, text: /coming soon|Chad/i.test(document.querySelector('.cast-pick')?.parentElement?.innerText ?? '') }));
     expect(!r.pack && !r.test && r.cards === 6 && !r.text, JSON.stringify(r));
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.nx-t [data-tab="race"]').click();
     return `${r.cards} characters`;
   });
   await check('the Rovente has no locked entry in the garage (the menu\'s car row and the Vehicles carousel)', async () => {

@@ -656,7 +656,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               </button>
             ))}
           </div>
-          <div className="row"><button className="btn" onClick={() => setExitRoad(null)}>Back</button></div>
         </> : <>
           <h2>Start on</h2>
           {mode === 'free' && <button type="button" className="activity-link" onClick={() => setPanel('activities')}>
@@ -687,7 +686,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               <button key={l} className={'gcell' + (settings.exit.startsWith(l + ' @') ? ' on' : '')} onClick={() => setExitRoad(l)}><Shield label={l} /></button>
             )))}
           </div>
-          <div className="row"><button className="btn" onClick={() => setPanel(null)}>Back</button></div>
         </>,
       };
       case 'nav': return {
@@ -723,11 +721,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="row">
             <button className="btn primary" onClick={() => void copyText(report, reportRef.current).then((ok) => toast(ok ? 'Copied' : 'Select the text and copy it', ok ? 'good' : 'info', 'result'))}>Copy</button>
             {typeof navigator.share === 'function' && <button className="btn" onClick={() => navigator.share({ title: 'OC Ultra feedback', text: report }).catch(() => { /* cancelled */ })}>Share</button>}
-            <button className="btn" onClick={() => setPanel(null)}>Back</button>
+            {!inMenu && <button className="btn" onClick={() => setPanel(null)}>Back</button>}
           </div>
         </>,
       };
-      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} onClub={(trip) => drive('free', trip)} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
+      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} onClub={(trip) => drive('free', trip)} onGoals={() => setPanel('goals')} onJob={(j) => {
         // a story job: set the tile (and the freeway) up on the menu, ready to Start run
         if (j.kind === 'drive' || j.kind === 'errand') update({ start: j.road, exit: '', tile: 'free' });
         else update({ tile: j.kind === 'survival' ? 'medium' : 'free' });
@@ -738,7 +736,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         {screen === 'menu' && !wardrobeFrom && game.current && <DriverRows game={game.current} onProfile={() => setPanel('profile')} onGoals={() => setPanel('goals')} onBoard={openBoard} onShowcase={() => setPanel('showcase')} />}</> };
       case 'more': return { cls: 'nx-more', body: <MorePage items={moreItems} onSettings={() => setPanel('settings')} /> };
       case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} settings={settings} update={update} ui={slots} onClose={() => setPanel(null)} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => setPanel('store')} /> } : null;
-      case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /><div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div></> } : null;
+      case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /></> } : null;
       // (the Driver panel is gone: owner, 2026-12-07, "remove it"; the look is the character, the abilities Pursuit's pickups)
       // (owner, 2026-12-02, with a screenshot of the old screen: "Make it more interesting and simple") the garage's night
       // look: four records as big numbers, then your top runs in Pursuit or Free Drive, one line of fine print, Done
@@ -752,7 +750,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <Board runs={board(boardMode)} mode={boardMode} highlight={0} title={false} />
           </div>
           <p className="fine bests-foot">Saved on this device · online boards aren't built yet</p>
-          <div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div>
         </>,
       };
       case 'showcase': return game.current ? { cls: 'profile', body: <Showcase game={game.current} settings={settings} token={visitor} back={() => setPanel(visitor ? null : 'profile')} /> } : null;
@@ -1123,7 +1120,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {/* away from the main menu (pause, results) a panel is a card of its own over the paused drive */}
       {!inMenu && pv && <div className="overlay center themed"><div className={'panel ' + pv.cls}>{pv.body}</div></div>}
       {panel === 'store' && game.current && <Store key={storeSeq} game={game.current} onClose={() => setPanel(inMenu && storeTab === 'more' ? 'more' : null)} />}
-      {inMenu && !loadingOn && panel !== 'settings' && panel !== 'map' && panel !== 'homes' && <TabBar panel={panel} tab={panel === 'store' ? storeTab : undefined} onTab={openTab} fresh={unreadN > 0} />}
+      {inMenu && !loadingOn && panel !== 'settings' && panel !== 'map' && <TabBar panel={panel} tab={panel === 'store' ? storeTab : undefined} onTab={openTab} fresh={unreadN > 0} />}
       {/* the World Map fills the screen over the menu or the paused drive (WorldMap.tsx) */}
       {panel === 'map' && game.current && (
         <WorldMap game={game.current} driving={screen !== 'menu'} navTarget={navTarget} focusHome={mapHome} onClose={() => { setMapHome(undefined); setPanel(null); }}
@@ -1134,7 +1131,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       )}
 
       {panel === 'homes' && game.current && (
-        <Homes game={game.current} onClose={() => setPanel(null)}
+        <Homes game={game.current} onClose={() => setPanel('more')}
           onStart={(k) => { update({ exit: k }); setPanel(null); }}
           onMap={(h) => { setMapHome(h.id); setPanel('map'); }} />
       )}
@@ -1452,7 +1449,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
         to navigate so take off anything unnecessary or integrate multiple selections into one") two views: the cars, and
         everything the car you drive wears in one place. Until then five tabs: Vehicles, Paint, Wheels, and two that only
         said "coming later" (Upgrades, Customize), now gone. */}
-    <Seg label="Garage" value={tab} options={['cars', 'style']} labels={(t) => ({ cars: 'Vehicles', style: 'Paint & Wheels' })[t]} onChange={setTab} />
+    <Seg label="Garage" value={tab} options={['cars', 'style']} labels={(t) => ({ cars: 'Cars', style: 'Paint & Wheels' })[t]} onChange={setTab} />
     {tab === 'style' && (() => {
       // the car you drive on the stage, and under it its paints, the Founders Collection's finishes and its wheels, each
       // applied live to the stage and to the car behind the panel and kept for that car
@@ -1576,7 +1573,6 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
     {/* one line of fine print (2026-12-02: the owner-mode and the makes' paragraphs are gone; the header's chip says owner
         mode, and each car's own blurb is under Car details) */}
     <p className="fine garage-foot" data-garage-cash>{Math.floor(p.credits).toLocaleString()} cash · {pr.s.miles.toFixed(1)} active miles · cars open by miles (the Tempesta from After Hours Cases), cash buys looks · nothing here costs real money</p>
-    <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
     </>}
   </>;
 }
@@ -1654,7 +1650,7 @@ function CarCarousel({ cars, start, card, cls, peek, onMove }: { cars: GarageCar
 }
 
 // your profile: who you are, how far you've come, what you've driven
-function ProfilePanel({ game, onClose, onJob, onGoals, onClub, onShowcase }: { game: Game; onShowcase: () => void; onClub: (trip: ClubDrive) => void; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
+function ProfilePanel({ game, onJob, onGoals, onClub, onShowcase }: { game: Game; onShowcase: () => void; onClub: (trip: ClubDrive) => void; onJob: (j: Job) => void; onGoals: () => void }) {
   const book = game.profile;
   const [, bump] = useState(0);
   const [tab, setTab] = useState<'profile' | 'messages' | 'club'>('profile');
@@ -1709,7 +1705,6 @@ function ProfilePanel({ game, onClose, onJob, onGoals, onClub, onShowcase }: { g
     <ul className="ach">{ACHIEVEMENTS.map((a) => <li key={a.id} className={p.achievements.includes(a.id) ? 'got' : ''}><b>{a.name}</b><span>{a.how}</span></li>)}</ul>
     <p className="fine">Saved on this device only (profile v{PROFILE_VERSION}).</p>
     </>}
-    <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
   </>;
 }
 
