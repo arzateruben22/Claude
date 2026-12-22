@@ -17106,3 +17106,66 @@ receipt's number; store-live: the live answer with its count), `app-build.mjs` (
 - Nothing ran against a real Stripe, Supabase or Apple, or on a real iPhone; the Swift change (one product id) was not compiled.
 
 Pictures: `control/ui/founder-200-2026-12-21/`.
+
+### The repair after two reviews (2026-12-22, ~4:15 AM PT)
+
+Two reviews of 77ebb5696 found seventeen things to put right. All are done; none was proved wrong. **Where this section and
+the text above disagree, this section is right.** The attacks that worked are tests now, the last section of
+`founder-run.mjs`; run against the server as it was before the repair, they fail.
+
+*The server (`0008_founder_200.sql`, `cars.ts`, `create-checkout`, `stripe-webhook`, the new `_shared/paid.ts`)*
+1. **333 free accounts could block the run while the store said "All 333 are taken".** Given out and held are told apart now:
+   "taken" is said only when 333 are given out; else "Every number that is left is being paid for right now", with Try again. A
+   player may leave about 90 minutes of payment pages unpaid a day (three full pages), or open ten. `founder_watch` shows the
+   owner what is held and what gets paid. A CAPTCHA is a go-live step; the game doesn't send its token yet (not built).
+2. **A Stripe outage used up a player's ten tries.** Only a page that really opened counts.
+3. **Somebody who paid in time could lose the number when Stripe's word came late.** A page that may have been paid keeps its
+   number until Stripe answers; the server asks Stripe itself when anybody opens the store or taps Buy.
+4. **A lost card dispute** (`charge.dispute.closed`, lost) is a full refund: items taken back, number retired. Sixth event.
+5. **A refund at the same moment as a new purchase could take the new car.** Taking back is one database function under the
+   player's lock (`take_back`). Stripe repeating a payment puts back an item that went missing.
+6. **An Apple payment for a deleted account** is received once, not retried for ever, and is on the owner's list without a name.
+   The app warns before deleting while a purchase waits for a parent.
+7. **Test items** are marked, and a live store looks past them (server and game). `select clear_test_items();` at go-live.
+
+*The game and the words*
+8. The garage card of a player without the car shows the free one (Platinum, "Prototype 01."), and one line says what the
+   Store's adds. The Founder Edition's stage is its owner's.
+9, 10. The review note says why this one purchase needs an account, where the plaques are, what a reviewer's number reads, and
+   that it is US only. `listing.md` and the support page no longer say there is no sign-in.
+11. "No loot boxes" is gone from the Terms and the support page. The age-rating answer is on the owner's list.
+12, 13. Deleting an account, the Terms, Restore and the support page say that the number belongs to the account and goes with it.
+14, 15. `products.md` says the iPhone can't sell the regular car or the Founders Package until `OcStore` is written; the
+   handoff and `owner-refs/DECISIONS.md` say 333, $24.99, $9.99, no date.
+16, 17. "Yours for good" is off what is sold; the menu's Store line names both cars.
+
+**Checks changed to the new truth** (none loosened): `founder-run.mjs` (a held number answers `all_held`, not "taken"; somebody
+who paid in time and was heard late keeps the number, where the test expected a refund; the count also carries `sold_out`; the
+owner list's words; "never over 333" counts lapsed pages as well, which is stricter); `serial-webhook.mjs` (its stand-in passes
+JSON); `rls-probe.sql` and `run-local.sh` (58 refusals, 46 before); `founder-200.mjs`, `regression.mjs`, `app-build.mjs` (the held
+card, the locked garage card, the new sentences; the reveal at phone size is opened as a Founder Edition's owner).
+
+**Merging:** `claude/ultra-addon-2026-12-21` changed three lines of `stripe-webhook/index.ts` that live in `_shared/paid.ts` now, and
+its once-only items need `settled: isSettled(s)` where `takeBack` in `cars.ts` says `isCar(s)`.
+
+**Results after the repair** (exact):
+- `founder-run.mjs`, whole: "53/54 passed in 11 s". The one that failed was a fault of the new test (one of its 340 players had been
+  deleted by an earlier check). It uses other players now and passes by itself, "1/1 passed in 4 s"; the whole file has not been
+  run again since.
+- The same twelve attack checks against the server before the repair: "0/12 passed in 2 s". (Eleven are attacks. "...and one whose
+  page closed unpaid" fails there only on the stricter count.)
+- `serial-webhook.mjs` "25/25 passed"; `run-local.sh` "PASS: 58 forbidden reads, writes and calls refused, none got through";
+  `ultra-accounts.mjs` ran to its end, nothing cancelled or skipped.
+- `founder-200.mjs` "34/34 passed"; `founder-extras.mjs` "all passed"; `apple-iap.mjs` 4 of 4; `progress.mjs` "109 of 109 checks
+  passed"; `npm run store:check` "catalog ok"; `npx tsc --noEmit -p .` clean; `npm run build` ok.
+- **Not run after the repair: every browser check, and the iPhone build.** That is `regression.mjs
+  --only=store,store-founders,store-live`, the garage checks (with the new one for the locked card), the card's reveal check and
+  `app-build.mjs --only=app,store`. They waited in the machine's queue for more than two hours, twice, and never got a turn. Their
+  new and changed lines have therefore never been executed. **Run them before this merges.**
+
+## 2026-12-22, ~7:55 AM PT: no "Prototype 01" on the Founder Edition plaque
+
+Owner: "Yes take off Prototype 01". `plaqueTex` (`src/preview/car-tex.ts`) now reads OC HYPERCAR / FOUNDER EDITION / the player's
+number. Checked by drawing 042, 288 and 333 with the game's own code and fonts
+(`control/ui/founder-200-2026-12-21/plaques-042-288-333.png`); not yet seen on the door sill in the game. The founder-run server
+test was also run whole after the repair: 54/54 passed. The car's description in the garage still says "Prototype 01".
