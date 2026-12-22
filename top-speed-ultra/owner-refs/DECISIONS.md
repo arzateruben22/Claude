@@ -2166,6 +2166,10 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 
 - 2026-12-22 12:22 PM PT: the owner says ChatGPT finished ("ChatGPT said it furnished"): the stadium and R sign with the seven fixes (draft PR #63). To check against the three target pictures and the fix list, then merge.
 
+- **2026-12-22, ~2:30 PM PT: Muse is for the women only.** Owner: "Make muse only selectable with girl characters". The Muse fit is offered on Jessica,
+  Kate, Leila and Chadaline (hidden, not in the picker), never on Jordy, Danny, Tyrone or Chad, who wear Classic. A Muse already saved on one of the men becomes Classic; he keeps the
+  outfit. The same rule holds for any new outfit with a Muse fit.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
