@@ -92,6 +92,12 @@ export function stairModule(s: Stair, h: number, view: boolean) {
       r.quad([side, s2[0][0], s2[0][1]], [side, s2[1][0], s2[1][1]], [side, s2[1][0] + 0.05, s2[1][1]], [side, s2[0][0] + 0.05, s2[0][1]], 0xffffff, { accent: 1 });
     };
     rail(-W + 0.03, -W + 0.08, [0.95, E - 0.1], [mid + 0.95, E + R]); rail(W - 0.08, W - 0.03, [h + 0.95, E - 0.1], [mid + 0.95, E + R]);
+    // the storey's colour up the walls to the handrail, landing to landing, so the way up reads at a glance
+    const K = 0.9, e = 0.008, P = { accent: 1, step: 0.9 };
+    const slope = (x: number, f: 1 | -1, y0: number, y1: number) => { const a = [x, y0, E], b = [x, y1, E + R], t = [x, y1 + K, E + R], u = [x, y0 + K, E]; if (f < 0) r.quad(a, b, t, u, 0xffffff, P); else r.quad(b, a, u, t, 0xffffff, P); };
+    slope(-W + e, 1, 0, mid); slope(-0.06 - e, -1, 0, mid); slope(0.06 + e, 1, h, mid); slope(W - e, -1, h, mid);
+    for (const [x, f] of [[-W + e, 1], [W - e, -1]] as [number, 1 | -1][]) { wall(r, 'x', x, f, 0.13, E, 0, K, 0xffffff, [], P); wall(r, 'x', x, f, E + R, D, mid, mid + K, 0xffffff, [], P); }
+    wall(r, 'z', 0.13 + e, 1, -W, W, 0, K, 0xffffff, [[-0.7, 0.7, 0, STAIR_DOOR]], P); wall(r, 'z', D - e, -1, -W, W, mid, mid + K, 0xffffff, view ? [[-L.half, L.half, w0 - 0.07, h]] : [], P);
     // the storey's numeral on the wall by the door, the next one's by the half landing's lamp
     r.quad([W - 0.012, 1.15, 0.22], [W - 0.012, 1.15, 0.9], [W - 0.012, 2.15, 0.9], [W - 0.012, 2.15, 0.22], 0xffffff, { kind: NUMERAL, uv: UV.numeral, accent: 1 });
     // lamps: a round one on each landing's ceiling, a bracket over each flight

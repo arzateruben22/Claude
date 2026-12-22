@@ -31,7 +31,7 @@ export interface HouseCtx {
   /** the page's packed world (the shell's panes are in it) */
   meshes: readonly THREE.Mesh[];
   quality: () => 'low' | 'hd' | 'ultra'; people: () => 'phone' | 'high'; reduced: () => boolean; paused: () => boolean; volume: () => number; hour: () => number; daylight: () => number;
-  avatar: () => Person | null; hemi: THREE.HemisphereLight | null; toCar: () => void;
+  avatar: () => Person | null; hemi: THREE.HemisphereLight | null; sun: THREE.DirectionalLight; toCar: () => void;
 }
 /** build when you are this near the doors; give it all back beyond the second */
 const COME = 48, GO = 66, FADE = [30, 42];
@@ -193,9 +193,9 @@ export class Schefller {
     g.setIndex([0, 1, 2, 0, 2, 3]); const m = this.path = new THREE.Mesh(g, walk.material); m.name = 'schefller-path'; m.receiveShadow = true; this.root.add(m);
   }
   release() {
-    this.work = null; const b = this.built; if (!b) return; this.built = null; this.house.ready = false; this.house.toStreet(); this.openShell(false); this.c.door.on = true; this.c.refresh();
+    this.work = null; this.small = null; this.c.sun.shadow.autoUpdate = true; this.shadeAt = null; const b = this.built; if (!b) return; this.built = null; this.house.ready = false; this.house.toStreet(); this.openShell(false); this.c.door.on = true; this.c.refresh();
     this.sound.dispose(); b.host.dispose(); b.cat.dispose(); b.atlas.dispose(); const seen = new Set<unknown>();
-    for (const o of [...this.root.children]) { if (o === this.path) continue; this.root.remove(o); o.traverse((k) => { const m = k as THREE.Mesh; if (!m.isMesh) return; for (const d of [m.geometry, ...[m.material].flat()]) if (d && !seen.has(d)) { seen.add(d); d.dispose(); } }); } b.under.dispose();
+    for (const o of [...this.root.children]) { if (o === this.path) continue; this.root.remove(o); if (o === this.far) this.far = null; o.traverse((k) => { const m = k as THREE.Mesh; if (!m.isMesh) return; for (const d of [m.geometry, ...[m.material].flat()]) if (d && !seen.has(d)) { seen.add(d); d.dispose(); } }); } b.under.dispose();
   }
   /** the preset changed: build it again to suit, at once if it was standing */
   setQuality() { const b = this.built; if (!b && !this.work) return; const id = this.house.id, p = this.c.player, at = [p.x, p.z]; this.release(); this.buildNow(); if (id !== 'street') this.house.put(id, at[0], at[1]); }
@@ -225,7 +225,7 @@ export class Schefller {
   /** once a frame, before the camera is placed */
   frame(dt: number) {
     if (this.work) { const t = performance.now(), slice = 4; do { const a = performance.now(); if (this.work.next().done) { this.work = null; break; } this.longest = Math.max(this.longest, performance.now() - a); } while (performance.now() - t < slice); this.buildMs += performance.now() - t; this.slices++; }
-    const b = this.built, h = this.house, p = this.c.player; const on = h.inLift; this.panel.classList.toggle('on', on && !this.c.paused());
+    const b = this.built, h = this.house, p = this.c.player; const on = h.inLift; if (h.cur) { const t = ` · ${(on ? h.levels.get(h.lift.shows) ?? h.cur : h.cur).name}`, k = this.sign.lastChild!; if (k.textContent !== t) k.textContent = t; } this.panel.classList.toggle('on', on && !this.c.paused());
     if (!b) return; this.clock += dt;
     if (on) for (const k of this.panel.querySelectorAll('button')) { const id = k.dataset.level; k.setAttribute('aria-current', String(id === h.lift.shows)); k.classList.toggle('going', h.lift.to === id); }
     const still = this.c.reduced(), cs = b.cat.spot, seen = cs.level === h.id;
@@ -266,18 +266,49 @@ export class Schefller {
     this.blind = !out; const cat = b.cat, person = this.c.avatar(); cat.mesh.visible = cat.spot.level === 'L' ? onL : onF && cat.spot.level === id; b.host.group.visible = onL && (!!n || away < 24);
     b.shade.visible = !!n && c.z < -91; b.shade.position.y = y + (id === 'L' ? 4.7 : 2.95);
     { let k = 0; const put = (x: number, yy: number, z: number, w: number, d: number, r = 0) => b.under.setMatrixAt(k++, this.m4.makeRotationY(r).scale(this.v.set(w, 1, d)).setPosition(x, yy + 0.012, z)); if (n && person?.group.visible && this.c.player.view === 'third' && !this.c.player.seat) put(this.c.player.x, this.c.player.y, this.c.player.z, 0.8, 0.7); if (b.host.group.visible) put(DESK.x + 0.1, levelY('L'), DESK.staffZ, 0.9, 0.7); if (cat.mesh.visible) put(cat.mesh.position.x, cat.mesh.position.y - 0.008, cat.mesh.position.z, 0.5, 0.72, cat.spot.turn); b.under.count = k; b.under.visible = k > 0; if (k) b.under.instanceMatrix.needsUpdate = true; }
+    this.shades();
     // the light: the lamps are always on; the daylight is the hour's; both read the same whatever the page's exposure
     const day = this.c.daylight(); u.uGain.value = 0.98 / this.c.renderer.toneMappingExposure; u.uLamp.value.setRGB(0.98, 0.86, 0.69).multiplyScalar(1 - 0.14 * day); u.uDay.value.setRGB(0.95, 0.98, 1).multiplyScalar(day * 0.9); u.uSky.value.setRGB(0.02 + 0.5 * day, 0.03 + 0.68 * day, 0.06 + 0.86 * day); u.uGloss.value = 1;
     if (this.c.hemi) { this.hemi = this.c.hemi.intensity; if (n) this.c.hemi.intensity = Math.max(this.hemi, this.c.quality() === 'low' ? (this.blind ? 1.15 : 0.62) : 0.5); }
     // nothing of the street in view: none of it is drawn, sky and shadows included
     this.hidden.length = 0; if (this.blind) for (const o of this.c.scene.children) if (o.visible && o !== this.root && o !== person?.group && o !== cam && !(o as THREE.Light).isLight && o.name !== 'path-dots') { o.visible = false; this.hidden.push(o); } if (this.path) this.path.visible = !this.blind;
+    if (n && !this.blind) this.thin(); else if (this.far) this.far.visible = false;
   }
   after() { for (const o of this.hidden) o.visible = true; this.hidden.length = 0; if (this.built && this.c.hemi) this.c.hemi.intensity = this.hemi; }
+  /** a street seen through a window: your car, over a hundred metres off behind the Shed (some forty pixels of it), is a
+   *  small stand-in in its own paint, and from the landings what is a few pixels in the yard is left out. Ultra, and
+   *  the roof on High, draw it all. after() puts everything back */
+  private far: THREE.Mesh | null = null; private small: THREE.Object3D[] | null = null;
+  private thin() {
+    const q = this.c.quality(), scene = this.c.scene; if (this.far) this.far.visible = false; if (q === 'ultra' || (q === 'hd' && this.state === 'roof')) return;
+    const car = scene.getObjectByName('your-car'); if (car && car.visible && Math.hypot(car.position.x - this.c.player.x, car.position.z - this.c.player.z) > 60) {
+      if (!this.far) {
+        let paint = 0x888888, most = 0; car.traverse((o) => { const m = o as THREE.Mesh, k = m.isMesh ? m.geometry.attributes.position.count : 0, c = (m.material as THREE.MeshStandardMaterial)?.color; if (k > most && c) { most = k; paint = c.getHex(); } });
+        const P: number[] = [], C: number[] = [], c = new THREE.Color(), put = (w: number, y0: number, y1: number, z0: number, z1: number, hex: number) => { const g = new THREE.BoxGeometry(w, y1 - y0, z1 - z0).toNonIndexed(); g.translate(0, (y0 + y1) / 2, (z0 + z1) / 2); P.push(...g.attributes.position.array); c.set(hex); for (let i = 0; i < g.attributes.position.count; i++) C.push(c.r, c.g, c.b); g.dispose(); };
+        put(1.84, 0.08, 0.34, -1.95, 1.95, 0x14161a); put(1.96, 0.34, 0.78, -2.25, 2.25, paint); put(1.5, 0.78, 1.16, -1.15, 0.75, 0x1b2126);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
+        this.far = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.2 })); this.far.name = 'schefller-your-car'; this.root.add(this.far);
+      }
+      this.far.visible = true; this.far.position.copy(car.position); this.far.rotation.copy(car.rotation); car.visible = false; this.hidden.push(car);
+    }
+    if (this.state !== 'stairs') return;
+    if (!this.small) { const names = new Set(['bulbs', 'truck-windows', 'venue-kegs', 'venue-stainless', 'shed-floor', 'shed-enamel', 'shed-skylight', 'heater-flames', 'fire-gravel', 'phone-steel', 'when-open-steel']); this.small = []; scene.traverse((o) => { if (names.has(o.name)) this.small!.push(o); }); }
+    for (const o of this.small) if (o.visible) { o.visible = false; this.hidden.push(o); }
+  }
   /** the most the whole frame may take in the place you are in, or null on the street (the page's own limit) */
-  budget() { return this.state === 'street' ? null : BUDGET[this.state][this.c.quality() === 'low' ? 'low' : 'hd']; }
+  budget() { const q = this.c.quality(); return this.state === 'street' || q === 'ultra' ? null : BUDGET[this.state][q]; }
+  /** what the crowd is told the last frame took: as if the place you are in had the street's whole allowance */
+  share(s: { calls: number; tris: number }) { const b = this.budget(); if (!b) return s; const f = this.c.quality() === 'low' ? [150, 250000] : [350, 700000]; return { calls: s.calls + f[0] - b[0], tris: s.tris + f[1] - b[1] }; }
+  /** the sun's shadows from indoors: only you and Odette could be in them, so the map is drawn again when you change
+   *  storey or walk on a few metres, not every frame. Outside again, it is the page's own */
+  private shades() {
+    const s = this.c.sun.shadow, p = this.c.player, at = this.shadeAt; if (!this.house.cur) { if (at) { this.shadeAt = null; s.autoUpdate = true; } return; }
+    s.autoUpdate = false; if (!at || at.y !== this.house.cur.y || Math.hypot(at.x - p.x, at.z - p.z) > 7) { s.needsUpdate = true; this.shadeAt = { x: p.x, z: p.z, y: this.house.cur.y }; }
+  }
+  private shadeAt: { x: number; y: number; z: number } | null = null;
   stats() {
     const b = this.built, h = this.house; return { built: !!b, building: !!this.work, buildMs: Math.round(this.buildMs), slices: this.slices, longest: +this.longest.toFixed(1), id: h.id, state: this.state, blind: this.blind, budget: this.budget(), front: +h.front.toFixed(2), lift: { at: h.lift.at, to: h.lift.to, mode: h.lift.mode, open: +h.lift.open.toFixed(2), y: +h.lift.y.toFixed(3) }, doors: [+h.doorA.toFixed(2), +h.doorB.toFixed(2)], errand: h.errand, cat: b && { ...b.cat.spot, i: b.cat.spotI, pets: b.cat.pets, joy: +b.cat.joy.toFixed(2) }, tris: b?.tris ?? null, sounds: this.sound.played, levels: [...h.levels.keys()] };
   }
   /** (the tests) put the cat at a spot; stand on a storey */
-  test = { release: () => this.release(), scene: () => this.c.scene, cat: (i: number) => { this.moveCat(i); return SPOTS[i]; }, put: (id: LevelId, x?: number, z?: number) => { this.buildNow(); if (id === 'street') this.house.toStreet(); else this.house.put(id, x, z); return this.stats(); } };
+  test = { scene: () => this.c.scene, cat: (i: number) => { this.moveCat(i); return SPOTS[i]; }, put: (id: LevelId, x?: number, z?: number) => { this.buildNow(); if (id === 'street') this.house.toStreet(); else this.house.put(id, x, z); return this.stats(); } };
 }

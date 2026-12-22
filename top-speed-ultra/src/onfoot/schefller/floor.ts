@@ -93,6 +93,9 @@ export function hall() {
     r.quad([-w, y - h, 0.04], [w, y - h, 0.04], [w, y + h, 0.04], [-w, y + h, 0.04], 0xffffff, { kind: PICTURE, uv, emit: 0.08, step: 0.8 });
   });
   art(-12.35, z0, 0, UV.pictureA); art(-20.8, z0, 0, UV.pictureB); art(5.2, z0, 0, UV.pictureB); art(lx1, -109.2, -Math.PI / 2, UV.pictureA, 0.62); art(lx0, -116.8, Math.PI / 2, UV.pictureB, 0.62); art(lx1, -124.2, -Math.PI / 2, UV.pictureB, 0.62); art(x0, -99, Math.PI / 2, UV.pictureA, 0.62);
+  // on the painted wall: a picture where the west hall begins, and three stripes that run past the numeral to it
+  art(-8.2, z0, 0, UV.pictureB, 0.7);
+  for (const [i, y] of [0.86, 0.79, 0.72].entries()) r.quad([-9.2, y - 0.02, z0 + 0.013], [lx0, y - 0.02, z0 + 0.013], [lx0, y + 0.02, z0 + 0.013], [-9.2, y + 0.02, z0 + 0.013], 0xf2efe6, { step: 1.5, accent: i * 0.3 });
   // the window at the end: a deep reveal, the frame, daylight; beside it a bench built along the wall
   const W = WINDOW, out = x1 + 0.34;
   r.flat(x1 - 0.12, W.z0, out, W.z1, W.sill, OAK, { step: 0.8 }); r.quad([x1 - 0.12, W.sill - 0.06, W.z0], [x1 - 0.12, W.sill - 0.06, W.z1], [x1 - 0.12, W.sill, W.z1], [x1 - 0.12, W.sill, W.z0], OAK);

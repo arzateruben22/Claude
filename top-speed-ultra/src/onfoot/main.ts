@@ -586,7 +586,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   };
   schefller = new Schefller({
     scene, camera, renderer, player, hud, door: schefllerDoor, refresh: () => refreshDynamic(), meshes: worldMeshes, quality: () => quality, people: () => PRESET[quality].people,
-    reduced: () => reduced, paused: () => hud.paused, volume: () => patioSound.effectsVolume(), hour: () => clock.hour, daylight: () => env.daylight, avatar: () => person, hemi: env.hemi, toCar: () => { walkToCar(false); },
+    reduced: () => reduced, paused: () => hud.paused, volume: () => patioSound.effectsVolume(), hour: () => clock.hour, daylight: () => env.daylight, avatar: () => person, hemi: env.hemi, sun: env.sun, toCar: () => { walkToCar(false); },
   });
   embed?.onDispose(() => schefller?.dispose());
   const setView = (v?: View) => { player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
@@ -781,7 +781,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     // how the crowd is drawn this frame, inside what the rest of the scene left of the budget last frame
     const tc = performance.now();
     schefller?.before();
-    if (!schefller?.blind) crowd.draw(camera, stats);
+    if (!schefller?.blind) crowd.draw(camera, schefller?.share(stats) ?? stats);
     crowdMs += performance.now() - tc;
     renderer.info.reset();
     // All doors share this scene and camera. Give the eye a few steps to adapt to the shaded hall.
@@ -796,7 +796,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       schefller?.after();
     }
     stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
-    env.renderFlare();
+    if (!schefller?.inside) env.renderFlare();
     makeRoom();
   };
   // The mounted page has a separate canvas. A driver reset can replace either context first,
