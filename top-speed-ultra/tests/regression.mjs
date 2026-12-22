@@ -7897,11 +7897,14 @@ await group('phone', async (use) => {
           await game(pg, () => window.__game.ev.toast('Could not copy · Select the text and copy it', 'info'));
           await pg.waitForTimeout(2500);   // (longer than its own 1.6 s: held, it neither shows nor times out)
           const inStore = await game(pg, () => document.querySelectorAll('.notice, .toast').length);
+          // (it lives 1.6 s once the store closes, so the page itself catches the first one, and whether the store was still
+          // up under it; read over another round trip on a loaded machine it had already gone: null, twice, 2026-12-21)
+          await game(pg, () => { window.__firstNotice = null; const iv = setInterval(() => { const n = document.querySelector('.notice, .toast'); if (n) { window.__firstNotice = { text: n.textContent, store: !!document.querySelector('.store-sheet, .store-panel') }; clearInterval(iv); } }, 30); });
           for (let i = 0; i < 4 && await game(pg, () => !!document.querySelector('.store-sheet, .store-panel')); i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); }
           const gone = await game(pg, () => !document.querySelector('.store-sheet, .store-panel'));
-          await pg.waitForSelector('.notice', { timeout: 30000 }).catch(() => {});
-          const after = await game(pg, () => document.querySelector('.notice')?.textContent ?? null);
-          expect(inStore === 0 && gone && after === 'Could not copy · Select the text and copy it', `store: ${inStore} drawn over the checkout; closed ${gone}; then ${JSON.stringify(after)}`);
+          await pg.waitForFunction(() => window.__firstNotice, null, { timeout: 30000 }).catch(() => {});
+          const after = await game(pg, () => window.__firstNotice);
+          expect(inStore === 0 && gone && after?.text === 'Could not copy · Select the text and copy it' && !after.store, `store: ${inStore} drawn over the checkout; closed ${gone}; then ${JSON.stringify(after)}`);
           out.push('the checkout is never covered: the notice showed after it closed');
         }
         await drive(pg, 'Free Drive');
