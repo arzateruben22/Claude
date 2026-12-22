@@ -13,8 +13,8 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
 const expect = (ok, msg) => { if (!ok) throw Error(msg); };
 let bad = 0, n = 0;
-const check = async (name, fn) => { n++; try { console.log(`ok   ${name}: ${(await fn()) ?? ''}`); } catch (e) { bad++; console.log(`FAIL ${name}: ${String(e?.message ?? e).slice(0, 1200)}`); } };
 const errors = [];
+const check = async (name, fn) => { n++; const e0 = errors.length; try { const say = (await fn()) ?? ''; expect(errors.length === e0, `page error: ${errors[e0]}`); console.log(`ok   ${name}: ${say}`); } catch (e) { bad++; console.log(`FAIL ${name}: ${String(e?.message ?? e).slice(0, 1200)}`); } };
 async function open(opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, ...opts });
   await ctx.addInitScript(() => {
@@ -82,17 +82,41 @@ try {
     await step('more', () => page.locator('.mp-more [data-row="feedback"] button').click(), '.panel textarea', 'More');
     return `${rows.length} rows in More; ${got.length} pages with a named Back`;
   });
+  // (2026-12-22: More drew its rows before App had made them, and the whole menu went black)
+  await check('every row in More opens its page, the menu still up behind it, and More opens again', async () => {
+    const got = [];
+    await tab(page, 'more'); await page.waitForSelector('.mp-more .nx-row');
+    for (const k of await page.evaluate(() => [...document.querySelectorAll('.mp-more .nx-row:has(button)')].map((r) => r.dataset.row))) {
+      await page.locator(`.mp-more [data-row="${k}"] button`).click(); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => ({ up: !!document.querySelector('#root > *'), more: !!document.querySelector('.mp-more'), said: (([...document.querySelectorAll('.overlay')].pop())?.textContent ?? '').trim().length }));
+      expect(r.up && !r.more && r.said > 20, `${k}: ${JSON.stringify(r)}`); got.push(k);
+      if (!(await page.locator('.nx-t').count())) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
+      if (!(await page.locator('.nx-t').count())) await page.locator('.overlay button').filter({ hasText: /^(Done|Close|Menu|Back|‹.*)$/ }).first().click();
+      await tab(page, 'more'); await page.waitForSelector('.mp-more .nx-row');
+    }
+    return got.join(', ');
+  });
+  await check('Race: the picked car stands first in the strip, the others you do not have are dimmed; each mode says its line inside its card', async () => {
+    await tab(page, 'race');
+    const r = await page.evaluate(() => {
+      const cars = [...document.querySelectorAll('.mp-car')], op = (c) => Number(getComputedStyle(c.querySelector('.mp-car-img > *')).opacity);
+      const inside = [...document.querySelectorAll('.mode-cell')].map((c) => { const a = c.getBoundingClientRect(), t = c.querySelector('.mode-text').getBoundingClientRect(); return t.bottom <= a.bottom && t.top >= a.top; });
+      return { first: cars[0].dataset.car, on: cars[0].getAttribute('aria-checked'), drives: window.__game.carId, dim: cars.filter((c) => c.classList.contains('locked')).every((c) => op(c) < 0.7), lit: op(cars[0]), inside, tick: getComputedStyle(document.querySelector('.mode-cell.on .mode-check')).display };
+    });
+    expect(r.first === r.drives && r.on === 'true' && r.dim && r.lit === 1 && r.inside.every(Boolean) && r.tick !== 'none', JSON.stringify(r));
+  });
   await check('Rewards opens on its tab, the Store from More, and Rewards again from there', async () => {
     await tab(page, 'more'); await page.locator('[data-row="store"] button').click(); await page.waitForSelector('.store-panel');
     expect(await at(page) === 'more', `the Store from More marks ${await at(page)}`);
     await tab(page, 'rewards'); await page.waitForSelector('.ur'); expect(await at(page) === 'rewards', await at(page));
+    expect(!(await page.locator('[data-ultra-back]').count()), 'a Back button on the Rewards tab\'s own page');
     await tab(page, 'race'); expect(!(await page.locator('.ur, .store-panel').count()), 'the Store stayed up');
   });
   await check('the picture on Race: the player\'s car in the player\'s paint, and the live freeway isn\'t drawn under it', async () => {
     const read = () => page.evaluate(() => ({ car: document.querySelector('.nx-street').dataset.car, drives: window.__game.carId, paint: getComputedStyle(document.querySelector('.nx-ride')).getPropertyValue('--paint').trim(), covered: window.__game.isCovered, pics: [...document.querySelectorAll('.nx-street img')].every((i) => i.complete && i.naturalWidth > 300) }));
     const a = await read(); expect(a.car === a.drives && a.covered && a.pics, JSON.stringify(a));
-    await page.evaluate(() => window.__updateSettings({ paints: { 'rossini-gt': 0x123456 } })); await page.waitForTimeout(200);
-    const b = await read(); expect(b.paint === '#123456', `repainted: ${JSON.stringify(b)}`);
+    await page.evaluate(() => window.__updateSettings({ paints: { 'rossini-gt': 0x1d4f9c } })); await page.waitForTimeout(200);
+    const b = await read(); expect(b.paint === '#1d4f9c', `repainted: ${JSON.stringify(b)}`);
     await page.evaluate(() => window.__updateSettings({ paints: {} }));
     return `${a.car} in ${a.paint}; repainted ${b.paint} at once`;
   });

@@ -763,7 +763,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       default: return null;
     }
   };
-  const pv = panelView();
 
   // The main menu (owner, 2026-11-18 "01 / Midnight Performance"; restyled 2026-12-09, see `home` below). The rest of the
   // menu (World Map, Lifestyle, the Store, Feedback, Profile) is in the overflow beside Settings; Garage and Bests are the
@@ -882,6 +881,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     <button type="button" data-activities onClick={() => { setMoreOpen(false); setPanel('activities'); }}><Ico name="focus" />Anaheim activities</button> });
   // (the app build shows no coming-soon tiles: src/platform.ts SHOW_COMING_SOON; folded away in a web build)
   if (!SHOW_COMING_SOON) moreItems.pop();
+  const pv = panelView();   // (after moreItems: the More page is drawn from it)
 
   return (
     <div ref={appRef} className={'app' + (idle ? ' hud-idle' : '') + (settings.hudStyle === 'minimal' ? ' hud-min' : '')} data-hud={layout} data-intro={playing && introUi !== 'off' ? introUi : undefined} data-skin={retroOn(settings) ? 'retro' : 'ultra'}
@@ -1367,9 +1367,12 @@ function useMedia(q: string) {
 // the garage, where its card says what opens it. The garage keeps the rest (paints, wheels, the car's numbers).
 function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Settings['paints']; onPick: () => void; onLocked: () => void }) {
   const book = game.profile, owner = game.ownerMode, p = book.p;
-  const cars = IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles), at = cars.findIndex((c) => c.id === game.carId);
+  const cars = IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles), at = 0;
+  cars.sort((a, b) => Number(b.id === game.carId) - Number(a.id === game.carId));   // the car you drive stands first (the owner's picked Home, 2026-12-21)
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => { strip.current?.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); }, [game.carId]);
   return (
-    <div className="mp-cars" role="radiogroup" aria-label="Your car" onScroll={() => game.holdStills()}>
+    <div className="mp-cars" ref={strip} role="radiogroup" aria-label="Your car" onScroll={() => game.holdStills()}>
       {cars.map((c, i) => {
         const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
         const miles = (CAR_MILES as Record<string, number>)[c.id];
@@ -1558,7 +1561,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
               </>}
             </div>}
             {/* the economy lane's slot: "Unlocks at 300 mi · 87/300" bars (progress.tsx CarGate), the Tempesta's cases line (TempestaGate), and Founders' Road for the hypercar */}
-            <div className="car-slot" data-slot="unlock" data-car={c.id}>{ui?.carUnlock?.(c.id) ?? (!owner && !pack && (c.founder ? (!owned && <HypercarProgress game={game} />) : c.id === TEMPESTA.car ? (!owned || glow) && <TempestaGate game={game} onOdds={() => { rememberReward({ tab: 'Cases', item: '', from: 0, scroll: 0 }); returnToRewards(); onStore(); }} /> : (!owned || glow) && <CarGate game={game} id={c.id} />))}</div>
+            <div className="car-slot" data-slot="unlock" data-car={c.id}>{ui?.carUnlock?.(c.id) ?? (!owner && !pack && (c.founder ? (!owned && <><HypercarProgress game={game} /><RoadRings game={game} /></>) : c.id === TEMPESTA.car ? (!owned || glow) && <TempestaGate game={game} onOdds={() => { rememberReward({ tab: 'Cases', item: '', from: 0, scroll: 0 }); returnToRewards(); onStore(); }} /> : (!owned || glow) && <CarGate game={game} id={c.id} />))}</div>
             {c.founder && !std && <details className="fe-more"><summary>Founder details</summary>
             <ul className="fe-list">
               <li><b>{GLACIER_SILVER.name}</b> paint and <b>{FOUNDER_ICE.name}</b> lights, on this car only</li>

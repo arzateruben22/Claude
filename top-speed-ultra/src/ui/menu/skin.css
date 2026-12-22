@@ -4,6 +4,7 @@
    touch controls, the loading screen and the chat boxes are not in it. */
 @import "./skin-type.css";
 @import "./garage.css";
+@import "./rewards.css";
 html .overlay.overlay:not(.loading-screen):not(#_) {
   --void: #030308; --night-1: #0a0c17; --night-2: #10121f; --night-3: #171a2b;
   --glass: #0d0f1c; --glass-2: #080a14; --glass-hi: #10121f; --cell: rgba(255, 255, 255, 0.055); --foot: #080a14;
@@ -72,7 +73,7 @@ html .overlay .avatar:not(#_) { border-radius: 50%; clip-path: none; box-shadow:
 /* Founders' Road wherever it stands (the garage): the menu card's colours */
 html .overlay section.pg.hyper.pgx:not(.compact):not(#_) { --pgx-bg: #0a0c17; --pgx-dim: #c4c7d2; --pgx-ice: #6feaff; --pgx-mint: #5dffc4; --pgx-radius: 16px; background: #0a0c17; }
 html .overlay section.pg.hyper.pgx:not(.compact) .pg-hyper-name:not(#_) { font-style: normal; font-weight: 700; }
-html .overlay section.pg.hyper.pgx:not(.compact) h3:not(#_)::before { transform: none; background: #2fe6ff; box-shadow: 0 0 10px #2fe6ff; }
+html .overlay section.pg.hyper.pgx:not(.compact) h3:not(#_)::before { display: none; }
 html .overlay section.pg.hyper.pgx:not(.compact) .pgx-car:not(#_)::after { background: linear-gradient(90deg, #0a0c17 0, rgba(10, 12, 23, 0.55) 30%, transparent 62%), linear-gradient(180deg, transparent 30%, rgba(10, 12, 23, 0.78) 58%, #0a0c17 80%); }
 
 /* the driver's rows (Driver.tsx) */
@@ -91,14 +92,7 @@ html .overlay.menu .panel.garage:not(#_) :is(.garage-map, .garage-back) { displa
 /* Rewards and the Store: full pages with the tab bar under them */
 html .overlay.ur-layer:not(#_), html .overlay.center.store:not(.store-sheet):not(#_) { background: radial-gradient(72% 40% at 96% -6%, rgba(47, 230, 255, 0.18), transparent 70%), radial-gradient(84% 44% at -10% 106%, rgba(255, 63, 208, 0.18), transparent 70%), #030308; }
 html .app:has(> .nx-t) .overlay.ur-layer:not(#_), html .app:has(> .nx-t) .overlay.center.store:not(.store-sheet):not(#_) { padding-bottom: calc(88px + var(--sa-b)); }
-html .app:has(> .nx-t) .overlay.ur-layer:not(#_) { padding-inline: calc(var(--sa-l) + 4px) calc(var(--sa-r) + 4px); }
 html .overlay .ur:not(#_) { --r-ice: #6feaff; --r-line: rgba(255, 255, 255, 0.12); --r-bg: #0a0c17; border: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font-family: var(--f-ui); }
-html .overlay .ur header:not(#_) { background: none; }
-html .overlay .ur header strong:not(#_) { font: 700 22px/1.1 var(--f-display); letter-spacing: 0; }
-html .overlay .ur header .ur-balance:not(#_) { border: 0; border-radius: 22px; background: rgba(255, 255, 255, 0.12); font: 600 15px/1 var(--f-display); }
-html .overlay .ur nav:not(#_) { margin: 4px clamp(8px, 2.6vw, 22px); padding: 3px; gap: 2px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.055); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
-html .overlay .ur nav button:not(#_) { min-height: 44px; border-radius: 7px; font: 600 13px/1 var(--f-ui); color: #c4c7d2; }
-html .overlay .ur nav button[aria-current]:not(#_) { color: #fff; background: rgba(47, 230, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.7), 0 0 18px -4px rgba(47, 230, 255, 0.7); }
 html .overlay .ur :is(h2, h3, h4, .ur-shop-title h3, .ur-wallet-hero h2 b, .ur-level b):not(#_) { font-family: var(--f-display); font-style: normal; letter-spacing: 0; }
 html .overlay .ur h2:not(#_) { font-size: clamp(24px, 4vw, 34px); font-weight: 700; }
 html .overlay .ur :is(section, .ur-hero, .ur-wallet-hero, .ur-deal, .ur-sizes, .ur-stat):not(#_) { border-color: rgba(255, 255, 255, 0.12); background-color: #0a0c17; }
@@ -107,7 +101,6 @@ html .overlay .ur .ur-hero:not(#_) { background: radial-gradient(60% 80% at 82% 
 html .overlay .ur button:not(.ur-tile):not(#_) { font-family: var(--f-ui); }
 html .overlay .ur .ur-scroll button:not(.ur-tile):not(.ur-earn):not(#_) { border-color: rgba(255, 255, 255, 0.17); border-radius: 12px; background-color: rgba(255, 255, 255, 0.07); }
 html .overlay .ur small:not(#_) { font-family: var(--f-ui); }
-html .overlay .ur-scroll > small:first-child:not(#_)::before { transform: none; box-shadow: none; background: #2fe6ff; }
 html .overlay.store .store-panel:not(#_) { width: min(820px, 100%); background: none; box-shadow: none; }
 html .overlay.store .store-panel:not(#_)::before { display: none; }
 html .overlay.store:not(#_) { --st-accent: #6feaff; --st-hot: #ff3fd0; --st-sunset: linear-gradient(100deg, #2fe6ff 0%, #8a63ff 52%, #ff3fd0 100%); --st-ice: #b9f6ff; --st-ice-deep: #8a63ff; }

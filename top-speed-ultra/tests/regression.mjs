@@ -8606,7 +8606,7 @@ await group('store', async (use) => {
       await p.waitForSelector('.store-panel');
       await p.locator('.ur-enter').click();
       await p.locator('.ur nav button').filter({ hasText: 'Cases' }).click();
-      await p.waitForSelector('.ur-odds .ur-tempesta');
+      await p.waitForSelector('.ur-odds'); await p.waitForSelector('.ur-tempesta');   // (the neon Cases page, 2026-12-22: the Tempesta's card stands above the odds)
     };
     const read = (p) => p.evaluate(() => { const t = document.querySelector('.ur-tempesta'); return { sr: t?.querySelector('[data-tempesta-sr]')?.textContent ?? '', vis: [...(t?.children ?? [])].filter((e) => !e.matches('[data-tempesta-sr]')).map((e) => e.textContent).join(' ').replace(/\s+/g, ' '), role: t?.getAttribute('role'), label: t?.getAttribute('aria-label'), state: t?.dataset.tempesta, wide: document.querySelector('.ur').scrollWidth > document.querySelector('.ur').clientWidth + 1, rows: [...document.querySelectorAll('.ur-odds>div>span')].map((e) => e.textContent) }; });
     const shot = (p, name) => p.screenshot({ path: path.join(FR, name), timeout: FRAMES_MS });
@@ -8645,7 +8645,7 @@ await group('store', async (use) => {
       const seen = await p.evaluate(() => {
         const on = (e) => !!e && e.checkVisibility() && !e.closest('details:not([open])') && e.getBoundingClientRect().width > 0;
         const txt = (sel) => { const e = document.querySelector(sel); return on(e) ? e.textContent.replace(/\s+/g, ' ') : null; };
-        return { odds: [...document.querySelectorAll('.ur-odds>div>b strong')].filter(on).map((e) => e.textContent), chance: txt('[data-tempesta-chance]'), counter: txt('[data-tempesta-counter]'), pips: [...document.querySelectorAll('.ur-pips i')].filter(on).length, most: txt('[data-tempesta-most]'), guarantees: [...document.querySelectorAll('[data-guarantee]')].filter(on).map((e) => e.textContent.replace(/\s+/g, ' ')), closed: [...document.querySelectorAll('.ur-odds details')].every((d) => !d.open), wide: document.querySelector('.ur-scroll').scrollWidth > document.querySelector('.ur-scroll').clientWidth + 1 };
+        return { odds: [...document.querySelectorAll('.ur-odds>div>b strong')].filter(on).map((e) => e.textContent), chance: txt('[data-tempesta-chance]'), counter: txt('[data-tempesta-counter]'), pips: [...document.querySelectorAll('.ur-pips i')].filter(on).length, most: txt('[data-tempesta-most]'), guarantees: [...document.querySelectorAll('[data-guarantee]')].filter(on).map((e) => e.textContent.replace(/\s+/g, ' ')), closed: [...document.querySelectorAll('.ur-odds details, .ur-tempesta details')].every((d) => !d.open), wide: document.querySelector('.ur-scroll').scrollWidth > document.querySelector('.ur-scroll').clientWidth + 1 };
       });
       expect(seen.odds.join(' ') === '60% 30% 9% 1%' && seen.chance === '3% on the next case' && seen.counter === 'Counter 0 / 4 · guaranteed by case 4' && seen.pips === 4 && /^Most it can take4 more cases450 gems · ≈\$4\.50/.test(seen.most) && seen.guarantees.length === 2 && /0\/8 misses.*8 more1,200 gems · ≈\$12\.00/.test(seen.guarantees[0]) && /0\/24 misses.*24 more3,600 gems · ≈\$36\.00/.test(seen.guarantees[1]) && seen.closed && !seen.wide, `visible without opening "How it works" at 390: ${JSON.stringify(seen)}`);
       out.push(`390 on screen: odds ${seen.odds.join('/')}, ${seen.chance}, ${seen.counter}, ${seen.pips} pips, "${seen.most}"`);

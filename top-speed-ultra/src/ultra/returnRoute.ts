@@ -1,7 +1,7 @@
 // One-shot navigation only. No history on disk or changes to the game save.
 export const rewardTabs=['Tonight','Projects','Cases','Pass','Wallet'] as const;
 export type RewardTab=typeof rewardTabs[number];
-export type RewardRoute={tab:RewardTab;item:string;scroll:number;from:number};
+export type RewardRoute={tab:RewardTab;item:string;scroll:number;from:number;root?:boolean};   // root: opened as the menu's own Rewards tab, so there is no page to go back to
 let pending:RewardRoute|null=null, ready=false;
 export function rememberReward(route:RewardRoute){
   pending=route;ready=false;
@@ -21,5 +21,5 @@ export function takeRewardRoute():RewardRoute|null{
 }
 // The Rewards tab (src/ui/menu/Shell.tsx): the next Store that opens shows Rewards.
 export function openRewards(){
-  pending={tab:'Tonight',item:'',scroll:0,from:0};ready=true;
+  pending={tab:'Tonight',item:'',scroll:0,from:0,root:true};ready=true;
 }

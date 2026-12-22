@@ -66,10 +66,12 @@
 #nx .mp-ic svg { width: 24px; height: 24px; }
 #nx .mp-ic[aria-current="page"] { color: var(--nx-tint); }
 #nx .mp-who { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
-#nx .mp-who-face { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #111522; box-shadow: inset 0 0 0 2px #030308, 0 0 0 2px var(--nx-m), 0 0 16px rgba(255, 63, 208, 0.55); animation: mp-who-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.1s both; }
-#nx .mp-who-face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+#nx .mp-who-face { display: grid; place-items: center; width: 44px; height: 44px; padding: 3px; border-radius: 50%; overflow: hidden; background: #05060e; box-shadow: 0 0 0 2px var(--nx-m), 0 0 16px rgba(255, 63, 208, 0.55); animation: mp-who-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.1s both; }
+#nx .mp-who-face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; border-radius: 50%; }
 #nx .mp-who-face svg { width: 24px; height: 24px; }
 #nx[data-panel="settings"] .mp-bar { display: none; }
+/* (the pick: the mark is the Race page's; the other tabs open with their name) */
+#nx:is([data-panel="garage"], [data-panel="cast"], [data-panel="more"]) .mp-bar .brand { opacity: 0; }
 
 /* ---------------------------------------------------------------- Race: the hero */
 #nx .mp-home { --hero: clamp(190px, calc(100dvh - var(--nx-foot) - var(--ctl)), calc(300px + var(--nx-st))); --ctl: 434px; position: relative; display: flex; flex-direction: column; min-height: 100%; padding: 0 var(--nx-xr) calc(var(--nx-foot) + 8px) var(--nx-x); }
@@ -81,7 +83,7 @@
 #nx .mp-hero { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: calc(var(--hero) - var(--nx-st) - var(--nx-bar) - 48px); padding-bottom: 14px; }
 #nx .nx-eyebrow { color: var(--nx-ink-2); font: 600 12px/1.3 var(--nx-title); letter-spacing: 0.14em; text-transform: uppercase; }
 #nx .mp-hero .mp-h { display: flex; }
-#nx .mp-hero .mp-carline { position: relative; max-width: 100%; font: 700 34px/1.08 var(--nx-title); letter-spacing: -0.01em; color: #fff; }
+#nx .mp-hero .mp-carline { position: relative; display: flex; align-items: center; min-width: 44px; min-height: 44px; margin: -4px 0; max-width: 100%; font: 700 34px/1.08 var(--nx-title); letter-spacing: -0.01em; color: #fff; }
 #nx .mp-hero .mp-carline::after { content: ""; position: absolute; inset: -4px -12px; }
 #nx .mp-hero .mp-carline b { display: block; text-shadow: 0 1px 14px rgba(3, 3, 8, 0.7); }
 #nx .nx-figs { font: 400 15px/1.3 var(--nx-text); color: var(--nx-ink-2); }
@@ -89,17 +91,18 @@
 #nx .mp-home :is(#run-brief, .mp-label, .heat-one, .nx-sr) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* the street: a still of Lincoln Avenue, the player's own car on it, a little rain and two signs that breathe */
-#nx .nx-street { position: absolute; z-index: 0; top: 0; left: 0; right: 0; height: var(--hero); overflow: hidden; background: #0a0b1c; contain: strict; pointer-events: none; }
-#nx .nx-street > .nx-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+#nx .nx-street { position: absolute; z-index: 0; top: 0; left: 0; right: 0; height: var(--hero); overflow: hidden; background: #0a0b1c; container-type: size; pointer-events: none; }
+/* the scene is the picked frame's own box, standing on the hero's foot and never narrower than the hero; the car is placed in it */
+#nx .nx-scene { --sw: max(100cqw, 100cqh * 1.1134); position: absolute; left: 50%; bottom: 0; width: var(--sw); aspect-ratio: 1080 / 970; transform: translateX(-50%); }
+#nx .nx-plate { position: absolute; inset: 0; width: 100%; height: 100%; }
 #nx .nx-street::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3, 3, 8, 0.5) 0%, rgba(3, 3, 8, 0.12) 24%, transparent 36%), linear-gradient(0deg, #030308 0%, rgba(3, 3, 8, 0.86) 14%, rgba(3, 3, 8, 0.34) 33%, transparent 52%); }
-#nx .nx-ride { position: absolute; left: 50%; bottom: 25%; height: 40%; aspect-ratio: var(--ar, 1.6); transform: translateX(-50%); }
+#nx .nx-ride { position: absolute; left: 48.5%; bottom: 24.2%; width: calc(28.6% * var(--w, 1)); aspect-ratio: var(--ar, 1.6); transform: translateX(-50%); }
 #nx .nx-ride > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 #nx .nx-ride .nx-shade { inset: auto -8% -9% -8%; width: auto; height: 26%; background: radial-gradient(50% 50% at 50% 50%, rgba(2, 2, 10, 0.92) 0%, rgba(2, 2, 10, 0.55) 55%, transparent 100%); }
-#nx .nx-ride .nx-mirror { top: 93%; transform: scaleY(-0.6); transform-origin: 50% 0; opacity: 0.3; -webkit-mask-image: linear-gradient(0deg, #000, transparent 62%); mask-image: linear-gradient(0deg, #000, transparent 62%); top: 153%; }
+#nx .nx-ride .nx-mirror { top: 96%; transform: scaleY(-0.7); opacity: 0.28; -webkit-mask-image: linear-gradient(0deg, #000, transparent 60%); mask-image: linear-gradient(0deg, #000, transparent 60%); }
 #nx .nx-ride .nx-body { isolation: isolate; }
 #nx .nx-ride .nx-body > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 #nx .nx-ride .nx-paint { background: var(--paint); mix-blend-mode: multiply; -webkit-mask: var(--mask) center / 100% 100% no-repeat; mask: var(--mask) center / 100% 100% no-repeat; }
-#nx .nx-ride .nx-lamps { inset: 30% -6% 20%; height: 50%; width: 112%; background: radial-gradient(22% 34% at 18% 50%, rgba(255, 40, 60, 0.6), transparent 100%), radial-gradient(22% 34% at 82% 50%, rgba(255, 40, 60, 0.6), transparent 100%); mix-blend-mode: screen; }
 #nx .nx-glow { position: absolute; border-radius: 50%; opacity: 0.55; background: radial-gradient(50% 50% at 50% 50%, var(--g), transparent 100%); animation: nx-breathe 5s ease-in-out infinite; }
 #nx .nx-glow.a { --g: rgba(47, 230, 255, 0.5); width: 42%; height: 62%; right: -6%; top: 2%; }
 #nx .nx-glow.b { --g: rgba(255, 63, 208, 0.42); width: 46%; height: 58%; left: -10%; top: 6%; animation-duration: 7s; animation-delay: -3s; }
@@ -122,6 +125,7 @@
 #nx .mp-car small { display: flex; align-items: center; gap: 4px; margin-top: 2px; font: 400 12px/1.25 var(--nx-text); color: var(--nx-ink-3); white-space: nowrap; }
 #nx .mp-car small svg { width: 14px; height: 14px; flex: none; }
 #nx .mp-car :is(.sw, .mp-car-check) { display: none; }
+#nx .mp-car.locked .mp-car-img > * { opacity: 0.6; filter: saturate(0.8); }
 #nx .mp-car.on { color: #fff; }
 #nx .mp-car.on::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: var(--pic, 74px); border-radius: 12px; box-shadow: 0 0 22px -2px rgba(47, 230, 255, 0.75); }
 #nx .mp-car.on::after, #nx .mode-cell.on::after { content: ""; position: absolute; z-index: 2; inset: -3px; border-radius: 15px; padding: 2px; pointer-events: none; background: var(--nx-neon); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
@@ -135,13 +139,14 @@
 #nx .mode-cell .mode-pic img { width: 100%; height: 100%; object-fit: cover; opacity: 0.62; }
 #nx .mode-cell.on .mode-pic img { opacity: 1; }
 #nx .mode-cell .mode-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 5, 10, 0.02) 0%, rgba(4, 5, 10, 0.5) 38%, rgba(4, 5, 10, 0.92) 74%, rgba(4, 5, 10, 0.96) 100%); }
-#nx .mode-cell .mode { position: absolute; inset: 0; width: 100%; border-radius: inherit; color: #fff; }
+#nx .mode-cell .mode { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; color: #fff; }
 #nx .mode-cell .mode > svg:not(.mode-check) { display: none; }
 #nx .mode-cell .mode-text { position: absolute; left: 14px; right: 12px; bottom: 11px; display: block; }
 #nx .mode-cell .mode-text i { display: none; }
-#nx .mode-cell .mode-text b { display: block; font: 700 17px/1.1 var(--nx-title); }
-#nx .mode-cell .mode-text > span { display: block; margin-top: 3px; font: 400 13px/1.25 var(--nx-text); color: var(--nx-ink-2); }
-#nx .mode-cell .mode-check { position: absolute; top: 9px; right: 9px; width: 22px; height: 22px; padding: 4px; border-radius: 50%; color: #05060a; background: var(--nx-soft); }
+#nx .mode-cell .mode-text b { display: block; font: 700 20px/1.1 var(--nx-title); }
+/* (the old sheet hides this line, and the two below, with !important) */
+#nx .mode-cell .mode-text > span { position: static !important; display: block; margin-top: 4px; font: 400 13px/1.25 var(--nx-text); color: var(--nx-ink-2); }
+#nx .mode-cell .mode-check { display: block; position: absolute; top: 9px; right: 9px; width: 22px; height: 22px; padding: 4px; border-radius: 50%; color: #05060a; background: var(--nx-soft); }
 #nx .mode-cell.on { box-shadow: 0 0 26px -2px rgba(255, 63, 208, 0.6); }
 /* a third mode's wide card under the two (.tag-cell) */
 #nx .tag-cell { position: relative; grid-column: 1 / -1; border-radius: 12px; background: var(--nx-card); box-shadow: inset 0 0 0 1px var(--nx-hair-2); }
@@ -155,7 +160,7 @@
 #nx .net > button:only-of-type { grid-column: 1 / -1; }
 #nx .net > button[aria-pressed="true"] { color: #fff; background: rgba(47, 230, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.7), 0 0 18px -4px rgba(47, 230, 255, 0.7); }
 #nx .net > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#nx .mode-line { font: 400 13px/1.3 var(--nx-text); color: var(--nx-ink-2); }
+#nx .mp-modes .mode-line { position: static !important; display: block; min-height: 50px; font: 400 13px/1.3 var(--nx-text); color: var(--nx-ink-2); }
 
 /* ---------------------------------------------------------------- Race: START RUN and Founders' Road */
 #nx .mp-go { display: grid; gap: var(--nx-gap); margin-top: var(--nx-gap); }
@@ -189,8 +194,8 @@
 #nx .pgx .pg-meter-head b span { font: 600 17px/1 var(--nx-title); color: #fff; }
 #nx .pgx .pg-meter .pg-bar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #nx .pgx > .pg-bar { display: block; height: 6px; margin-top: 10px; border-radius: 3px; background: var(--nx-good); }
-#nx .pgx [data-pg="miles"] { margin-top: 12px; padding-right: 24px; font: 400 13px/1.4 var(--nx-text); color: var(--nx-ink-3); }
-#nx .pgx [data-pg="miles"] b { color: var(--nx-ink-2); }
+/* (your miles and the next car, for a screen reader here; the garage and Goals show the line) */
+#nx .pgx [data-pg="miles"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #nx .pgx .pg-open { position: absolute; z-index: 4; inset: 0; width: 100%; border-radius: inherit; font-size: 0; color: transparent; }
 #nx .pgx .pg-open i { position: absolute; right: 16px; bottom: 12px; font: 400 24px/1 var(--nx-text); color: var(--nx-ink-3); }
 #nx .nx-rings { position: absolute; z-index: 1; left: 18px; top: 99px; width: 76px; height: 76px; pointer-events: none; }
@@ -200,6 +205,7 @@
 #nx .mp-pb b { font: 600 17px/1 var(--nx-title); font-variant-numeric: tabular-nums; }
 #nx .mp-pb::after, #nx .mp-more .nx-row > :is(button, a)::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 2px 0 10px; border: solid var(--nx-ink-3); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 #nx .mp-pb b { margin-left: auto; }
+#nx .mp-more .nx-row > :is(button, a):not(:has(small, span))::after { margin-left: auto; }
 
 /* ---------------------------------------------------------------- More */
 #nx .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 0; padding: 0 12px 0 4px; border: 0; background: none; cursor: pointer; color: var(--nx-tint); font: 400 17px/1 var(--nx-text); }
@@ -267,12 +273,10 @@
 @media (orientation: landscape) and (max-height: 500px) {
   #nx .mp-home { --pic: 58px; --mode: 88px; --nx-gap: 12px; }
   #nx .mp-car { flex-basis: 104px; }
-  #nx .nx-ride { height: 34%; bottom: 33%; }
 }
 @media (min-height: 700px) and (min-width: 900px) {
   #nx .mp-home { --pic: 74px; --mode: 150px; --nx-gap: 16px; }
   #nx .mp-carpick { margin-top: 28px; }
-  #nx .nx-ride { height: 30%; bottom: 24%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

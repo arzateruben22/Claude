@@ -17,17 +17,18 @@ const RAIN = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://w
     .map(([x, y, l], i) => `<path opacity="${(0.35 + (i % 4) * 0.12).toFixed(2)}" d="M${x} ${y}l-${(l * 0.1).toFixed(1)} ${l}"/>`).join('')}</g></svg>`)}")`;
 
 export function StreetHero({ game, car, paints }: { game: Game | null; car: CarDef; paints: Settings['paints'] }) {
-  const ride = RIDES[RIDE_AS[car.id] ?? car.id] ?? RIDES['rossini-gt'];
+  const body = game?.bodyOn(car.id) || car.id, ride = RIDES[RIDE_AS[body] ?? body] ?? RIDES['rossini-gt'];   // (a fitted body, the OC Vespera, is its own picture)
   const worn = equippedPaint(car.id), hex = worn?.hex ?? paintForEdition(car, paints, game?.hypercarEdition ?? null);
   return (
     <div className="nx-street" aria-hidden="true" data-car={car.id} style={{ '--rain': RAIN } as CSSProperties}>
-      <img className="nx-plate" src={street} alt="" width={1080} height={900} decoding="async" />
+      <div className="nx-scene">
+      <img className="nx-plate" src={street} alt="" width={1080} height={970} decoding="async" />
       <i className="nx-glow a" /><i className="nx-glow b" />
-      <div className="nx-ride" style={{ '--ar': ride.w / ride.h, '--paint': '#' + hex.toString(16).padStart(6, '0'), '--mask': ride.paint ? `url(${ride.paint})` : undefined } as CSSProperties}>
+      <div className="nx-ride" style={{ '--ar': ride.w / ride.h, '--w': ride.w / RIDES['rossini-gt'].w, '--paint': '#' + hex.toString(16).padStart(6, '0'), '--mask': ride.paint ? `url(${ride.paint})` : undefined } as CSSProperties}>
         <i className="nx-shade" />
         <img className="nx-mirror" src={ride.pic} alt="" />
         <span className="nx-body"><img src={ride.pic} alt="" width={ride.w} height={ride.h} />{ride.paint && <i className="nx-paint" />}</span>
-        <i className="nx-lamps" />
+      </div>
       </div>
       <i className="nx-rain far" /><i className="nx-rain" />
     </div>

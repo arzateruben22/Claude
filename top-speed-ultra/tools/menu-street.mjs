@@ -2,6 +2,7 @@
 // cut out, so the menu can stand the player's own car, in its own paint, on the street without drawing a live scene.
 //
 //   node tools/menu-street.mjs street <game.html> <out dir>     street.png: Lincoln Avenue at night, wet, no car, no rain
+//                             (a spare: the menu ships the owner's picked frame, its car painted out by menu-street.py)
 //   node tools/menu-street.mjs cars <game.html> <out dir> [--only=rossini-gt]
 //                             <id>-rgb.png   the car from behind in WHITE paint (a fitted body in its own colour)
 //                             <id>-cut.png   its silhouette, <id>-paint.png  where the paint is
@@ -72,7 +73,7 @@ try {
         const lights = scene.children.find((o) => o.isMesh && o.material?.type === 'MeshBasicMaterial'), Basic = lights.material.constructor;
         // the street's camera: behind the car, a little over its roof, aimed at its middle
         cam.updateProjectionMatrix = function () { this.fov = 19; Object.getPrototypeOf(this).updateProjectionMatrix.call(this); };
-        const pose = stage.pose; stage.pose = (t, k) => { const p = pose(t, k); cam.position.set(0, 1.95, 7.9); cam.lookAt(0, 0.52, 0); cam.updateProjectionMatrix(); return p; };
+        const pose = stage.pose; stage.pose = (t, k) => { const p = pose(t, k); cam.position.set(0, 2.45, 7.75); cam.lookAt(0, 0.54, 0); cam.updateProjectionMatrix(); return p; };
         // the car alone: no room, no table, no floor
         scene.background.setHex(0); scene.fog = null;
         const table = car.parent;
