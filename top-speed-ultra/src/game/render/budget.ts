@@ -43,11 +43,30 @@ export function deviceClass(): DeviceClass {
 //    target and Retro through its own pass, so the canvas's multisampled buffer was never seen on them (about 32 bytes
 //    a pixel: 43 MB at Retro's 786x1704). Standard Low and Medium (internal presets now) lose their edge smoothing.
 //  - bloom is not capped: UnrealBloomPass already works at half resolution and below (about 4 MB).
-export const PHONE_CAP = { maxPixelRatio: 1.5, shadows: 2048, texture: 1024 } as const;
+//  - (2026-12-22, the owner's iPhone lost its context on Ultra) the composer's MSAA 4x -> 2x: 34.5 -> 17 MB.
+export const PHONE_CAP = { maxPixelRatio: 1.5, shadows: 2048, texture: 1024, msaa: 2 } as const;
+// Ultra's lighter version, for a phone that has already run out on it once (markLean, for LEAN_DAYS): fewer pixels, a
+// smaller shadow map and no ambient occlusion. Still Ultra's light, materials, reflections and bloom.
+export const PHONE_LEAN = { maxPixelRatio: 1.2, shadows: 1024, ao: false } as const;
+const LEAN_KEY = 'tsu.ultraLean', LEAN_DAYS = 14;
+let lean: boolean | null = null;
+export function markLean() {
+  lean = true;
+  try { localStorage.setItem(LEAN_KEY, String(Date.now())); } catch { /* storage off: this visit only */ }
+}
+export function leanUltra(): boolean {
+  if (lean === null) {
+    let at = 0;
+    try { at = Number(localStorage.getItem(LEAN_KEY)) || 0; } catch { /* storage off */ }
+    lean = at > 0 && Date.now() - at < LEAN_DAYS * 86400000;
+  }
+  return lean;
+}
 
 export function capPreset(q: QualityPreset, d: DeviceClass = deviceClass()): QualityPreset {
   if (!d.phone || !q.post) return q;
-  return { ...q, maxPixelRatio: Math.min(q.maxPixelRatio, PHONE_CAP.maxPixelRatio), shadows: Math.min(q.shadows, PHONE_CAP.shadows), texture: Math.min(q.texture, PHONE_CAP.texture) };
+  const p = { ...q, maxPixelRatio: Math.min(q.maxPixelRatio, PHONE_CAP.maxPixelRatio), shadows: Math.min(q.shadows, PHONE_CAP.shadows), texture: Math.min(q.texture, PHONE_CAP.texture), msaa: Math.min(q.msaa, PHONE_CAP.msaa) };
+  return leanUltra() ? { ...p, maxPixelRatio: Math.min(p.maxPixelRatio, PHONE_LEAN.maxPixelRatio), shadows: Math.min(p.shadows, PHONE_LEAN.shadows), ao: false } : p;
 }
 
 // The crash-loop breaker. A page killed for memory gets no event, and the viewer reloads it with the settings it saved:
@@ -66,6 +85,7 @@ export function takeGpuRisk(): GpuRisk | null {
     const v = JSON.parse(localStorage.getItem(RISK_KEY) || 'null') as GpuRisk | null;
     localStorage.removeItem(RISK_KEY);
     if (!v || typeof v.at !== 'number' || Date.now() - v.at > 30 * 60 * 1000) return null;
+    markLean();
     return v;
   } catch { return null; }
 }
