@@ -100,6 +100,31 @@ window.SHOP = {
     { id: "used", label: "Pads, polish and coating used", type: "long", toClient: true }
   ],
   alerts: { email: null, on: ["booking", "cancel"] },
+
+  /* The sample customers: what they type (words) and what the studio wrote after a visit (answers, by field and service).
+     The readings are six cars, one in each column, so a car reads the same every time. The fourth has a hood that was painted again,
+     the sixth a rear quarter. Nothing is measured on a maintenance wash. Only the demo reads this. */
+  seed: {
+    words: ["Black car, please don’t judge the swirls.", "It’s two weeks old. I want to keep it that way.", "There’s a scratch on the left door I’d like you to look at.", "Been through the tunnel wash too often.",
+      "It was wrapped until last month.", "Can I drop it off the evening before?", "It sleeps outside, under a tree.", "The hood was painted again in 2023."],
+    answers: {
+      "um-hood": { "maint-wash": [], "*": [118, 104, 131, 212, 109, 126] }, "um-roof": { "maint-wash": [], "*": [121, 108, 128, 117, 112, 130] }, "um-trunk": { "maint-wash": [], "*": [115, 101, 133, 119, 107, 124] },
+      "um-fender-l": { "maint-wash": [], "*": [112, 106, 127, 121, 110, 129] }, "um-fender-r": { "maint-wash": [], "*": [117, 103, 130, 116, 113, 125] },
+      "um-door-fl": { "maint-wash": [], "*": [109, 99, 125, 114, 105, 122] }, "um-door-fr": { "maint-wash": [], "*": [114, 102, 129, 118, 108, 127] },
+      "um-door-rl": { "maint-wash": [], "*": [111, 100, 126, 113, 106, 123] }, "um-door-rr": { "maint-wash": [], "*": [116, 105, 124, 115, 104, 128] },
+      "um-quarter-l": { "maint-wash": [], "*": [124, 107, 134, 122, 114, 131] }, "um-quarter-r": { "maint-wash": [], "*": [119, 110, 132, 120, 111, 238] },
+      found: {
+        inspect: ["Wash marks on every panel, deepest on the hood.", "Water spots on the roof and the trunk. The clear coat is sound.", "Light swirls only, you see them under the lamp and in the sun.", "One scratch on the left door goes through the clear coat."],
+        "one-step": ["Fine wash marks all over. One pass cleared nearly all of them.", "Old wax and water spots. Both came off."], "two-step": ["Heavy wash marks. Two scratches on the trunk are too deep to take out safely.", "Holograms from an old machine polish on both doors."],
+        prep: ["New paint, a few marks from the dealer’s wash."], "maint-wash": ["The coating beads as it should.", "Tar behind the front wheels, came off with the soap."], annual: ["The coating is thinner on the hood, fine elsewhere.", "Beads on every panel. Two new marks on the rear bumper."]
+      },
+      advice: { inspect: ["One-step polish, from $650. A coating rated 3 years on top is $700.", "Two-step correction, from $1,100. It needs two days here.", "Nothing yet. Wash it with a clean mitt and come back in a year.", "The door needs a body shop first. We’d polish after that."] },
+      used: {
+        "one-step": ["Foam pad, finishing polish, six-month sealant."], "two-step": ["Wool pad and compound, then a foam pad and finishing polish."], prep: ["Soft foam pad, finishing polish."],
+        "maint-wash": ["Coating-safe soap, eight clean mitts."], annual: ["Clay, coating-safe soap, one layer of top coat."]
+      }
+    }
+  },
   console: { accent: "#141516", ink: "#141516", ground: "#F4F4F1", mark: null },
   demoPin: "2468",
   live: null,

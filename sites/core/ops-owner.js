@@ -797,7 +797,8 @@
   async function claimRefund(ctx, args) {
     if (!args.idem) return null;
     const id = "idem:refund:" + (await ctx.hash(args.idem));
-    const mark = parseInt((await ctx.hash([args.paymentId, args.amountCents || "all"].concat(args.stillOwed ? "owed" : []).join("|"))).slice(0, 7), 16) + 1;
+    const said = [].concat(args.stillOwed === true ? "owed" : args.stillOwed === false ? "not_owed" : [], args.byHand === true ? "by_hand" : []);
+    const mark = parseInt((await ctx.hash([args.paymentId, args.amountCents || "all"].concat(said).join("|"))).slice(0, 7), 16) + 1;
     return ctx.store.tx(async (tx) => {
       await tx.lock(id);
       const row = await tx.get("rate", id);
@@ -806,7 +807,9 @@
         return { id, mark, first: true };
       }
       if (Math.abs(row.count) !== mark) Ops.stop("conflict", "This was already sent with different details. Please reload the page and start again.", "idem");
-      const made = (await tx.find("refunds", { payment_id: args.paymentId, created_at: { gte: row.window_start }, status: { ne: "failed" } }, { order: "created_at", limit: 1 }))[0];
+      // One that the payment service had and that came back later was made too. Only a press of its own sends the money again.
+      const since = await tx.find("refunds", { payment_id: args.paymentId, created_at: { gte: row.window_start }, by_staff: { ne: null } }, { order: "created_at" });
+      const made = since.find((one) => one.status !== "failed" || one.refund_ref);
       if (made) return { id, mark, first: false, refund: made };
       if (row.count < 0 && ctx.now() - row.window_start < STUCK) Ops.stop("conflict", "This refund is being made right now. Look again in a minute.");
       // The first press never got as far as a refund, so this one counts as the first.
@@ -815,9 +818,13 @@
     });
   }
 
-  function refundView(row) {
+  /* story: where it stands beside its status (Ops.pay.stories). returned: it was sent and came back, or never went out. */
+  function refundView(row, story) {
     if (!row) return null;
-    return { id: row.id, paymentId: row.payment_id, amountCents: row.amount_cents, status: row.status, reason: row.reason, byStaff: row.by_staff, createdAt: row.created_at };
+    return {
+      id: row.id, paymentId: row.payment_id, amountCents: row.amount_cents, status: row.status, reason: row.reason, byStaff: row.by_staff, createdAt: row.created_at,
+      byHand: story.byHand, waiting: story.waiting, returned: story.cameBack
+    };
   }
 
   function leftOf(payment) {
@@ -839,8 +846,9 @@
   }
 
   /* How the money goes back, in one sentence for the person who pressed the button. */
-  function howItGoesBack(ctx, payment, refund) {
+  function howItGoesBack(ctx, payment, refund, story) {
     const cash = show(ctx, refund.amount_cents);
+    if (story.byHand) return cash + " is written down as given back by hand." + (CARD_MODES.includes(payment.mode) ? " Nothing was sent to the card." : "");
     if (payment.mode === "cash") return "Give " + cash + " back in cash. It is written down as given back.";
     if (payment.mode === "reader") return cash + " is written down as given back. Refund it on the card reader too, because this can not reach the reader.";
     if (payment.mode === "gift") return cash + " went back on the gift card.";
@@ -848,29 +856,53 @@
     return cash + " is on its way back to the card" + (payment.card_last4 ? " ending in " + payment.card_last4 : "") + ". It takes the bank 5 to 10 days.";
   }
 
-  function refundAnswer(ctx, payment, refund, extra) {
+  /* The same button once more, days later. What is true now, and not what was true then. */
+  function howItEnded(ctx, refund, story, open) {
+    const cash = show(ctx, refund.amount_cents);
+    const isShort = story.why === "insufficient_funds";
+    const what = "This refund of " + cash + (isShort ? " did not go out." : " did not arrive.");
+    if (!open) return what + " The money was given back another way since.";
+    return what + (isShort ? " Your Stripe balance did not cover it, so the money is still with you." : " The customer's bank sent it back, so the money is with you again.") +
+      " Give it back another way, in cash or by hand, or start a new refund.";
+  }
+
+  function refundAnswer(ctx, payment, refund, story, extra) {
     const more = extra || {};
     return {
       payment: Ops.view.payment(payment, "staff"),
-      refund: refundView(refund),
+      refund: refundView(refund, story),
       refundedCents: refund && refund.status !== "failed" ? refund.amount_cents : 0,
       askedCents: more.asked === undefined ? refund.amount_cents : more.asked,
       leftCents: leftOf(payment),
-      message: [more.why, more.message || howItGoesBack(ctx, payment, refund)].filter(Boolean).join(" ")
+      message: [more.why, more.message || howItGoesBack(ctx, payment, refund, story)].filter(Boolean).join(" ")
     };
+  }
+
+  /* What came off a gift card or a pack for refunds that came back, and is still off. A refund that was refused at
+     once gave its value back at once, and that is written down (putValueBack). */
+  async function valueGone(ctx, payment) {
+    const found = (await Ops.pay.returns(ctx.store, [payment])).get(payment.id);
+    if (!found) return 0;
+    const notes = await findIn(ctx.store, "events", "id", found.refunds.map((one) => "value_back:" + one.refund.id));
+    const back = new Map(notes.map((row) => [row.id, Number(row.type.split(":")[1]) || 0]));
+    return sum(found.refunds, (one) => Math.max(0, one.cents - (back.get("value_back:" + one.refund.id) || 0)));
   }
 
   /* A gift card, a pack or prepaid codes: what was used can not be handed back, so the value comes off first. */
   async function takeValueBack(ctx, payment, asked) {
-    if (!payment.purchase_id || !SOLD_KINDS.includes(payment.kind) || !Ops.value || !Ops.value.takeBack) return { cents: asked, why: null, taken: false };
+    if (!payment.purchase_id || !SOLD_KINDS.includes(payment.kind) || !Ops.value || !Ops.value.takeBack) return { cents: asked, why: null, taken: 0 };
     const thing = SOLD_WORDS[payment.kind];
-    const cents = await ctx.store.tx(async (tx) => {
-      const free = await Ops.value.takeBack(ctx, tx, { purchase_id: payment.purchase_id, cents: asked });
-      if (!(free > 0)) Ops.stop("not_allowed", "Everything from this " + thing + " was used, so there is nothing to give back.");
+    // For money that came back the value is off already. Taking it off again would cost the customer twice.
+    const already = Math.min(asked, await valueGone(ctx, payment));
+    if (already >= asked) return { cents: asked, why: null, taken: 0 };
+    const taken = await ctx.store.tx(async (tx) => {
+      const free = await Ops.value.takeBack(ctx, tx, { purchase_id: payment.purchase_id, cents: asked - already });
+      if (!(free + already > 0)) Ops.stop("not_allowed", "Everything from this " + thing + " was used, so there is nothing to give back.");
       return free;
     });
-    if (cents >= asked) return { cents: asked, why: null, taken: true };
-    return { cents, taken: true, why: "Part of this " + thing + " was used already, so " + show(ctx, cents) + " goes back and not " + show(ctx, asked) + "." };
+    const cents = already + taken;
+    if (cents >= asked) return { cents: asked, why: null, taken };
+    return { cents, taken, why: "Part of this " + thing + " was used already, so " + show(ctx, cents) + " goes back and not " + show(ctx, asked) + "." };
   }
 
   async function makeRefund(ctx, args) {
@@ -880,26 +912,30 @@
       Ops.stop("conflict", "The amount changed. " + show(ctx, left) + " is left to refund now.", "expectCents", { cents: left });
     }
     const asked = args.amountCents || left;
+    if (args.byHand === true && ["gift", "credit"].includes(payment.mode)) Ops.stop("not_allowed", "This was paid with a gift card or a prepaid visit, so it goes back there and not by hand.", "byHand");
     if (!args.idem) await refuseTwin(ctx, payment, asked);
     const value = await takeValueBack(ctx, payment, asked);
     let done;
     try {
-      done = await Ops.pay.refund(ctx, payment.id, value.cents, args.reason || null, { stillOwed: args.stillOwed === true });
+      done = await Ops.pay.refund(ctx, payment.id, value.cents, args.reason || null, { stillOwed: args.stillOwed, asked: true, byHand: args.byHand === true });
     } catch (err) {
       // Refused before a refund was written down, for example because someone else refunded it in between.
-      if (value.taken && err && err.coreStop) await putValueBack(ctx, payment, value.cents);
+      if (value.taken && err && err.coreStop) await putValueBack(ctx, payment, value.taken);
       throw err;
     }
     if (done.refund.status === "failed") {
-      if (value.taken) await putValueBack(ctx, payment, value.cents);
+      if (value.taken) await putValueBack(ctx, payment, value.taken, done.refund);
       Ops.stop("payment_failed", done.message);
     }
-    return refundAnswer(ctx, done.payment, done.refund, { asked, why: value.why, message: done.message });
+    return refundAnswer(ctx, done.payment, done.refund, done.story, { asked, why: value.why, message: done.message });
   }
 
   /* The payment service said no, so what was taken off the card or the pack goes back on. */
-  function putValueBack(ctx, payment, cents) {
-    return ctx.store.tx((tx) => Ops.value.putBack(ctx, tx, { purchase_id: payment.purchase_id, cents }));
+  function putValueBack(ctx, payment, cents, refund) {
+    return ctx.store.tx(async (tx) => {
+      await Ops.value.putBack(ctx, tx, { purchase_id: payment.purchase_id, cents });
+      if (refund) await tx.insert("events", { id: "value_back:" + refund.id, type: "value_back:" + cents });
+    });
   }
 
   /* Without a key from the page, the same amount within half a minute is taken for a second press. */
@@ -908,11 +944,18 @@
     if (last) Ops.stop("conflict", "The same amount was refunded a moment ago. Wait half a minute if you want to refund it again.");
   }
 
+  async function sameAnswer(ctx, args, refund) {
+    const payment = await ctx.store.get("payments", args.paymentId);
+    const story = (await Ops.pay.stories(ctx.store, [refund])).get(refund.id);
+    const found = story.cameBack ? (await Ops.pay.returns(ctx.store, [payment])).get(payment.id) : null;
+    const open = !!found && found.refunds.some((one) => one.refund.id === refund.id);
+    const message = story.cameBack ? howItEnded(ctx, refund, story, open) : story.waiting ? Ops.pay.SAY.waitsForBalance : null;
+    return refundAnswer(ctx, payment, refund, story, { asked: args.amountCents || refund.amount_cents, message });
+  }
+
   async function refundOp(ctx, args) {
     const claim = await claimRefund(ctx, args);
-    if (claim && !claim.first) {
-      return refundAnswer(ctx, await ctx.store.get("payments", args.paymentId), claim.refund, { asked: args.amountCents || claim.refund.amount_cents });
-    }
+    if (claim && !claim.first) return sameAnswer(ctx, args, claim.refund);
     try {
       const answer = await makeRefund(ctx, args);
       if (claim) await ctx.store.update("rate", claim.id, { count: claim.mark });
@@ -922,6 +965,13 @@
       if (claim && err && err.coreStop) await ctx.store.remove("rate", claim.id);
       throw err;
     }
+  }
+
+  /* A hold of a visit that was called off, with money that can still be taken. One that is being let go is not. */
+  function isHoldAtWork(row) {
+    if (row.mode !== "hold" || FEE_KINDS.includes(row.kind)) return false;
+    const isFeeOnItsWay = String(row.failure_code || "").startsWith("capture_fee:");
+    return row.status === "authorized" ? !row.failure_code || isFeeOnItsWay : row.status === "canceled" && isFeeOnItsWay;
   }
 
   /* A fee that has a payment row of its own goes through pay.waive. A fee can also be
@@ -940,10 +990,18 @@
     if (!payment && !over) Ops.stop("not_allowed", "There is no fee on this booking. When you cancel it, choose to cancel without a fee.");
 
     const rows = !booking || (payment && FEE_KINDS.includes(payment.kind)) ? [payment] : await Ops.pay.forSubject(ctx.store, { booking_id: booking.id });
+    // Before anything is touched: half of it let go and the other half charged a moment later helps nobody.
+    if (rows.some((row) => FEE_KINDS.includes(row.kind) && row.status === "processing")) Ops.stop("conflict", "This fee is being charged right now. Look again in a minute.");
     let backCents = 0;
     let dropped = 0;
     for (const row of rows) {
-      if (FEE_KINDS.includes(row.kind)) {
+      if (isHoldAtWork(row)) {
+        // A fee is on its way out of this hold, or nobody has dealt with the hold yet. Either way it is let go of here.
+        const done = row.failure_code ? await Ops.pay.waive(ctx, row.id) : { refund: null };
+        if (!row.failure_code) await Ops.pay.release(ctx, row.id);
+        if (done.refund && done.refund.status !== "failed") backCents += done.refund.amount_cents;
+        else dropped += 1;
+      } else if (FEE_KINDS.includes(row.kind)) {
         if (["failed", "canceled"].includes(row.status) && row.waived) continue;
         const before = leftOf(row);
         const done = await Ops.pay.waive(ctx, row.id);
@@ -951,10 +1009,9 @@
         else if (before > 0) Ops.stop("payment_failed", "The payment service did not accept this refund. Nothing was sent back.");
         else if (!row.waived) dropped += 1;
       } else if (row.status === "succeeded" && leftOf(row) > 0) {
-        const cents = leftOf(row);
-        const done = await Ops.pay.refund(ctx, row.id, cents, "fee_waived");
+        const done = await Ops.pay.refund(ctx, row.id, leftOf(row), "fee_waived");
         if (done.refund.status === "failed") Ops.stop("payment_failed", done.message);
-        backCents += cents;
+        backCents += done.refund.amount_cents;
       }
     }
     if (booking && !booking.fee_done) {
@@ -975,7 +1032,7 @@
      ==================================================================== */
 
   const PARTS = ["sales", "tax", "tips", "fees", "sold"];
-  const METHODS = [["card", "Card"], ["cash", "Cash"], ["reader", "Card reader"], ["gift", "Gift card"], ["credit", "Pack or prepaid"]];
+  const METHODS = [["card", "Card"], ["cash", "Cash"], ["reader", "Card reader"], ["gift", "Gift card"], ["credit", "Pack or prepaid"], ["hand", "Given back by hand"]];
   const CARD_MODES = ["pay", "saved", "hold"];
 
   function nothing() {
@@ -1032,6 +1089,9 @@
     const quote = (row && row.quote) || {};
     return Math.max(0, (quote.totalCents || 0) - (quote.tipCents || 0) - (quote.creditCents || 0) + (row ? extrasOf(row) : 0));
   }
+
+  /* It did not leave from the card's account, so it does not count there either: Card has to match Stripe. */
+  const isByHand = (refund) => String(refund.refund_ref || "").startsWith("by_hand:");
 
   function subjectKey(row) {
     return row.booking_id || row.order_id || row.purchase_id || null;
@@ -1196,7 +1256,7 @@
       const payment = byId.get(refund.payment_id);
       if (!payment) continue;
       const earlier = sum((allRefunds.get(payment.id) || []).filter((row) => row.created_at < refund.created_at || (row.created_at === refund.created_at && row.id < refund.id)), (row) => row.amount_cents);
-      add(payment, { at: refund.created_at, back: true, method: methodOf(payment), parts: takeBackFrom(splits.get(payment.id), earlier, refund.amount_cents), sample: payment.sample });
+      add(payment, { at: refund.created_at, back: true, method: isByHand(refund) && CARD_MODES.includes(payment.mode) ? "hand" : methodOf(payment), parts: takeBackFrom(splits.get(payment.id), earlier, refund.amount_cents), sample: payment.sample });
     }
     await addValueUsed(ctx, { moves, credits, purchases, subjectOf, inRange, splits, add });
     return out;
@@ -1549,11 +1609,14 @@
     const list_ = pageOf(await ctx.store.find("payments", where, { order: "-created_at" }), args.page, PAGE);
     const [who, refunds] = await Promise.all([whoFor(ctx, list_.slice), findIn(ctx.store, "refunds", "payment_id", list_.slice.map((row) => row.id))]);
     const back = groupBy(refunds, (row) => row.payment_id);
+    const [stories, returns] = await Promise.all([Ops.pay.stories(ctx.store, refunds), Ops.pay.returns(ctx.store, list_.slice)]);
     return {
       from: range.from, to: range.to, page: list_.page, pages: list_.pages, total: list_.total,
       rows: list_.slice.map((row) => Object.assign(Ops.view.payment(row, "staff"), who(row), {
         what: KIND_WORDS[row.kind] || row.kind, state: paymentWords(row), leftCents: row.status === "succeeded" ? leftOf(row) : 0, sample: row.sample,
-        refunds: (back.get(row.id) || []).sort((a, b) => a.created_at - b.created_at).map(refundView)
+        refunds: (back.get(row.id) || []).sort((a, b) => a.created_at - b.created_at).map((one) => refundView(one, stories.get(one.id))),
+        // Sent back by the bank and not with the customer yet.
+        returnedCents: row.disputed ? 0 : (returns.get(row.id) || { cents: 0 }).cents
       }))
     };
   }
@@ -1923,7 +1986,7 @@
   const RANGE = { from: "date?", to: "date?" };
 
   Ops.register({
-    "admin.refund": { who: "owner", writes: true, args: { paymentId: "id", amountCents: "cents:1:5000000?", reason: "text:200?", stillOwed: "bool?", expectCents: "cents:0:5000000?", idem: "uuid?" }, run: refundOp },
+    "admin.refund": { who: "owner", writes: true, args: { paymentId: "id", amountCents: "cents:1:5000000?", reason: "text:200?", stillOwed: "bool?", byHand: "bool?", expectCents: "cents:0:5000000?", idem: "uuid?" }, run: refundOp },
     "admin.fee.waive": { who: "owner", writes: true, args: { paymentId: "id?", bookingId: "id?" }, run: waiveOp },
     "admin.catalog.get": { who: "owner", args: {}, run: catalogGet },
     "admin.catalog.save": { who: "owner", writes: true, args: { set: "json:50000?", add: "json:50000?", remove: "json:10000?" }, run: catalogSave },

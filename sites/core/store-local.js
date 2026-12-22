@@ -375,6 +375,14 @@
 
   const rowTexts = new WeakMap();
 
+  /* A character beyond Latin 1, like a curly quote, is written as its number. One of them in the text would make a
+     browser keep two bytes for every letter of the document, and take twice as long to save it. JSON.parse reads it back. */
+  const WIDE = /[\u0100-\uffff]/g;
+
+  function narrow(text) {
+    return text.replace(WIDE, (letter) => "\\u" + letter.charCodeAt(0).toString(16).padStart(4, "0"));
+  }
+
   /* Null fields and the shop are left out: reading puts them back. It saves a third of the space. */
   function rowText(schema, row) {
     let text = rowTexts.get(row);
@@ -383,7 +391,7 @@
       for (const field of schema.fields) {
         if (row[field] !== null && field !== "shop_id") slim[field] = row[field];
       }
-      text = JSON.stringify(slim);
+      text = narrow(JSON.stringify(slim));
       rowTexts.set(row, text);
     }
     return text;
@@ -391,7 +399,10 @@
 
   function tableText(schema, table) {
     if (table.text === null) {
-      table.text = "[" + Array.from(table.rows.values(), (row) => rowText(schema, row)).join(",") + "]";
+      // Added up and not joined: then the letters are copied once, when the document is saved, and not three times.
+      let text = "";
+      for (const row of table.rows.values()) text += (text === "" ? "" : ",") + rowText(schema, row);
+      table.text = "[" + text + "]";
     }
     return table.text;
   }
@@ -588,12 +599,12 @@
     }
 
     function documentText(at) {
-      const parts = [];
+      let all = "";
       for (const [name, table] of tables) {
-        if (table.rows.size) parts.push(JSON.stringify(name) + ":" + tableText(schemaOf(name), table));
+        if (table.rows.size) all += (all === "" ? "" : ",") + JSON.stringify(name) + ":" + tableText(schemaOf(name), table);
       }
       const head = JSON.stringify({ v: FORMAT, shop: shopId, born, tabs: Object.fromEntries(tabs), startedAt, savedAt: at });
-      return head.slice(0, -1) + ",\"tables\":{" + parts.join(",") + "}}";
+      return head.slice(0, -1) + ",\"tables\":{" + all + "}}";
     }
 
     function write() {
@@ -720,6 +731,7 @@
       if (tables.get(name).rows.has(row.id)) throw conflict(name, "id");
       checkUnique(schema, row);
       put(name, row.id, row);
+      if (storage) rowText(schema, row); // now, and not for all rows at once when they are saved: a demo is filled with thousands
       return copyRow(schema, row);
     }
 
@@ -812,6 +824,7 @@
         if (rowById("reservations", row.id)) throw conflict("reservations", "id");
         if (row.active && unitsTaken(row) + row.units > row.capacity) throw slotTaken();
         put("reservations", row.id, row);
+        if (storage) rowText(schema, row);
         return copyRow(schema, row);
       }));
     }

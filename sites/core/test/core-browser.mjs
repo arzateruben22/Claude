@@ -186,8 +186,9 @@ const checks = {
     const made = await page.evaluate(() => window.start());
     assert.equal(made.booking.status, "pending");
     const step = page.locator("#step");
-    assert.match(await step.innerText(), /Nothing is charged and no card is asked for/);
-    assert.match(await step.innerText(), /This is not sent to the shop/);
+    const note = "Preview. This is not sent to the shop. Nothing is booked or charged. No card is asked for: on the live site, the card field from Stripe appears here.";
+    assert.equal((await step.innerText()).split(note).length, 2, "all of it, once");
+    assert.equal((await step.innerText()).match(/charged\./g).length, 1);
     assert.equal(await step.locator("input:not([type=radio])").count(), 0, "no card field");
     assert.equal(await step.locator("fieldset legend").first().innerText(), "Payment preview");
     await page.getByLabel("The card is declined").check();
@@ -205,6 +206,37 @@ const checks = {
     assert.equal(mine.booking.status, "confirmed");
     const calendar = await page.evaluate((booking) => core.ics(booking), mine.booking);
     assert.ok(decodeURIComponent(calendar).includes("UID:" + made.booking.ref + "@test-barber"));
+  },
+
+  async "going back from the payment gives the time free at once, and what is paid stays"(me) {
+    const page = await me.open("index.html");
+    const slot = await page.evaluate(() => window.freeTime());
+    const made = await page.evaluate((time) => window.start(undefined, time).then((one) => (window.made = one)), slot);
+    assert.equal(made.booking.status, "pending");
+    const answers = await page.evaluate(() => Promise.all([core.pay.leave(window.made), core.pay.leave(window.made)]));
+    assert.deepEqual(answers, [{ ok: true, left: true }, { ok: true, left: true }]);
+    assert.equal(await page.locator("#step fieldset").count(), 0);
+    const again = await page.evaluate((time) => window.start(undefined, time).then((one) => (window.made = one)), slot);
+    assert.equal(again.ok, true, JSON.stringify(again));
+    assert.notEqual(again.booking.ref, made.booking.ref);
+    await page.locator("#go").click();
+    await page.waitForFunction(() => (window.confirmed || []).length === 1);
+    const late = await page.evaluate(() => core.pay.leave(window.made));
+    assert.equal(late.left, false);
+    assert.equal(late.paid.booking.status, "confirmed");
+    assert.equal((await page.evaluate((token) => core.manage.get(token), again.token)).booking.status, "confirmed");
+  },
+
+  async "at large type on a narrow phone the box of the payment step holds its label"(me) {
+    const page = await me.open("index.html");
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await page.evaluate(() => window.start());
+    const [box, label, wide] = await page.evaluate(() => [
+      document.querySelector("#step fieldset").getBoundingClientRect().right, document.querySelector("#step legend").getBoundingClientRect().right, document.documentElement.scrollWidth
+    ]);
+    assert.ok(label <= box, "the label ends at " + label + ", its box at " + box);
+    assert.ok(wide <= 320, "the page is " + wide + " wide");
   },
 
   async "a reload in the middle goes on with the same booking and the same payment"(me) {

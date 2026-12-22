@@ -103,6 +103,23 @@ window.SHOP = {
 
   // The demo only: a made-up regular whose page anyone may open, to see what it looks like after a few visits.
   sampleRegular: "oscar.castillo@example.com",
-  seed: { busy: 0.64, clients: 46, gifts: 6, waits: 2 },
+  // The sample clients: what they type (words) and what the barber wrote after a visit (answers, by field and cut). Only the demo reads it.
+  seed: {
+    busy: 0.64, clients: 46, gifts: 6, waits: 2,
+    words: ["Same as last time.", "Bringing my son, he is next after me.", "Growing the top out, so only the sides.", "Got a wedding on Saturday.", "Can you fix the line on the left? I did it myself.",
+      "Running straight from work, might be five late.", "Not too high, please.", "First time here. I have a photo."],
+    answers: {
+      guard: { "skin-fade": ["skin"], fade: ["1", "2", "1"], "fade-beard": ["1", "2", "skin"], taper: ["2", "3"], kids: ["2", "3"], "guard-3": ["3"], "scissors-top": ["4", "3"], scissor: ["scissors"] },
+      top: { "skin-fade": ["scissors", "clippers", "scissors"], fade: ["scissors"], "fade-beard": ["scissors"], taper: ["scissors"], kids: ["scissors", "clippers"], "guard-3": ["clippers"], "scissors-top": ["scissors"], scissor: ["scissors"] },
+      note: {
+        "skin-fade": ["Bump at the back of the head, go around it.", "Grows out fast. Comes every two weeks.", "Scar over the right ear. Leave a little there."],
+        fade: ["Cowlick on the left. Leave that side longer.", "Took it up a bit from last time. Keep it there.", "Two crowns. Do not go short on top."],
+        "fade-beard": ["Beard grows thin on the left cheek. Keep the line low.", "Leave the mustache alone."], taper: ["Wants the neck round, not square.", "Growing it out. Only the edges."],
+        kids: ["Sits still with the tablet.", "Hates the clippers by the ears. Scissors there."], "guard-3": ["In and out in twenty minutes."],
+        "scissors-top": ["Point cut the top, it is thick.", "Part on the right."], scissor: ["Likes it over the ears.", "Dry cut the front."],
+        lineup: ["Keep the hairline where it is."], beard: ["Shorter on the sides, full at the chin."], shave: ["Skin gets red. Cold towel at the end."]
+      }
+    }
+  },
   console: { ground: "#F4F4F3", ink: "#16181B", accent: "#FF5B2E" }
 };

@@ -280,7 +280,7 @@ test("a full day at the barbershop, and the totals worked out by hand", async ()
 
 /* ---------- today: every field and every alert ---------- */
 
-const DAY_ROW = "id ref status mode start end resourceId resourceName clientId name phone services lines partySize vehicle address zone note totalCents paidCents heldCents dueCents missingForms visits first notes tags arrivedAt waitMinutes lateMinutes source sample";
+const DAY_ROW = "id ref status mode start end resourceId resourceName clientId name phone services lines people partySize vehicle address zone note totalCents paidCents heldCents dueCents missingForms visits first notes tags arrivedAt waitMinutes lateMinutes source sample";
 
 test("today: the exact fields, forms, allergies, pinned notes, first visit or how many", async () => {
   const rig = await start(spa(), { at: "2027-01-04 09:00" });
@@ -453,6 +453,34 @@ test("the waiting list of a day has those who wait over several days as well", a
 
 /* ---------- the calendar and time off ---------- */
 
+test("people: one number for how many are coming, at a table, in a session, for a catering day and in the chair", async () => {
+  const seen = async (rig, id, date) => {
+    const day = (await rig.ok("admin.today", { date }, rig.staff)).bookings.find((row) => row.id === id);
+    const small = (await rig.ok("admin.calendar", { from: date, to: date }, rig.staff)).bookings.find((row) => row.id === id);
+    assert.equal(day.people, small.people);
+    return day.people;
+  };
+  const heat = await start(spa(), { at: "2027-01-05 09:00" });
+  const both = await online(heat, line("session", { qty: 2 }), "2027-01-06 10:00");
+  assert.equal(await seen(heat, both.id, "2027-01-06"), 2);
+  const alone = await online(heat, line("session"), "2027-01-06 11:30");
+  assert.equal(await seen(heat, alone.id, "2027-01-06"), 1);
+  const chair = await start(barber(), { at: "2027-01-05 09:00" });
+  const cutOne = await online(chair, cut(), "2027-01-06 10:00", { resourceId: "ana" });
+  assert.equal(await seen(chair, cutOne.id, "2027-01-06"), 1);
+  const kitchen = await start(restaurant(), { at: "2027-01-05 09:00" });
+  const table = await online(kitchen, line("dinner"), "2027-01-08 18:00", { args: { partySize: 3 } });
+  assert.equal(await seen(kitchen, table.id, "2027-01-08"), 3);
+  const party = await online(kitchen, line("catering", { qty: 25, options: ["chafing"] }), "2027-01-16 00:00", { args: { address: { line1: "1 Side Road", city: "Anaheim", postal: "92805" } } });
+  assert.equal(await seen(kitchen, party.id, "2027-01-16"), 25);
+  // Trays to pick up are not guests.
+  const shop = restaurant();
+  Object.assign(shop.services.find((one) => one.id === "catering").qty, { label: "trays" });
+  const counter = await start(shop, { at: "2027-01-05 09:00" });
+  const trays = await online(counter, line("catering", { qty: 25, options: ["chafing"] }), "2027-01-16 00:00", { args: { address: { line1: "1 Side Road", city: "Anaheim", postal: "92805" } } });
+  assert.equal(await seen(counter, trays.id, "2027-01-16"), 1);
+});
+
 test("the calendar over the week the clocks change", async () => {
   // In Los Angeles the clocks go forward on Sunday, March 14, 2027.
   const rig = await start(barber(), { at: "2027-03-08 09:00" });
@@ -461,7 +489,7 @@ test("the calendar over the week the clocks change", async () => {
   const calendar = await rig.ok("admin.calendar", { from: "2027-03-09", to: "2027-03-17" }, rig.staff);
   assert.deepEqual(keys(calendar), list("ok from to resources bookings blocks"));
   assert.deepEqual(keys(calendar.resources[0]), list("id kind name color capacity days"));
-  assert.deepEqual(keys(calendar.bookings[0]), list("id ref status start end resourceId name services partySize sample"));
+  assert.deepEqual(keys(calendar.bookings[0]), list("id ref status start end resourceId name services people partySize sample"));
   assert.deepEqual(calendar.bookings.map((row) => row.id), [before.id, after.id]);
   const ana = calendar.resources.find((row) => row.id === "ana");
   assert.equal(ana.days.length, 9);
@@ -1468,6 +1496,20 @@ test("a refund the bank sends back: the desk, the visit, the owner's Money and t
   day = await rig.ok("admin.today", {}, rig.staff);
   assert.deepEqual(alertsOf(day, "refund_returned"), []);
   assert.equal((await seen()).refunds, 2000);
+  await rig.check();
+});
+
+test("a cancellation whose refund the shop's balance does not cover yet: the desk reads that, and the customer does not", async () => {
+  const rig = await start(barber(), { at: "2027-01-03 09:00" });
+  const row = await online(rig, cut(), "2027-01-05 10:00", { resourceId: "ana" });
+  await rig.gateway.lowBalance(true);
+  const done = await rig.ok("admin.booking.cancel", { id: row.id, by: "shop" }, rig.staff);
+  assert.equal(done.money.text, "Refunded $20. Stripe is holding this refund until your balance covers it. It goes out by itself with your next payments.");
+  const day = await rig.ok("admin.today", {}, rig.staff);
+  assert.deepEqual(alertsOf(day, "refund_waiting").map((one) => [one.bookingId, one.text.slice(0, 33)]), [[row.id, "A refund of $20 for Pat Sample A."]]);
+  await rig.sweep();
+  const sent = rig.mail.filter((one) => one.to === row.contact.email);
+  assert.ok(sent.length > 0 && !sent.some((one) => /stripe|your balance/i.test(one.text)));
   await rig.check();
 });
 

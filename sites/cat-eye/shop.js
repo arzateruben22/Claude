@@ -229,7 +229,24 @@ window.SHOP = (function () {
     ],
     preferences: [{ id: "quiet", label: "I’d rather not talk" }, { id: "no-drill", label: "No electric file near my own nails" }],
 
-    seed: { busy: 0.36, clients: 60, gifts: 6, waits: 1 },
+    // The sample clients: what they type (words) and what the studio wrote after a visit (answers, by field and service). Only the demo reads it.
+    seed: { busy: 0.36, clients: 60, gifts: 6, waits: 1, skip: ["art"],
+      words: ["I’ll bring a photo of the color.", "The same shape as last time, please.", "Shorter than last time, I started climbing.", "It’s for a wedding on Saturday.", "My left thumb is a bit sore, I hit it with a drawer.",
+        "First time with extensions.", "I type all day, so not too long.", "I may be five minutes late, I come by bus."],
+      answers: {
+        color: { "soft-gel": [null, null, "Oxblood", null, "Fig", null], fill: [null, "Tea", null], "own-gel": [null, null, "Rosewater", null], "own-builder": [null, null, "Oat"], pedicure: [null, null, null, "Cherry"] },
+        sizes: { "soft-gel": ["1, 5, 4, 6, 9", "2, 6, 5, 7, 9", "0, 4, 3, 5, 8", "3, 6, 5, 7, 9", "1, 4, 4, 5, 8"] },
+        nails: [],
+        next: {
+          "soft-gel": ["One size up on the right thumb.", "Left ring lifted at the side. More prep there.", "Wants them a little shorter.", "Same tips and shape again."],
+          fill: ["Third week, held well. Next time a new set.", "One tip was loose, replaced it. Look at the left index first."],
+          "own-gel": ["Nails are thin at the tips. Offer builder gel.", "Dry cuticles. The oil went home with the client.", "Same shape again."],
+          "own-builder": ["Growing out nicely. No splits this time.", "Thinner layer on the little fingers."],
+          pedicure: ["Heels need ten minutes more.", "Same color again."],
+          repair: ["Look at the index finger, it broke twice in the same place."], "first-week": ["Broke at the free edge. File that one shorter."],
+          "take-off": ["Wants two weeks bare, then a new set."]
+        }
+      } },
     console: { accent: "#0B4F57", ink: "#33170C", ground: "#FBEFE6", mark: null },
     demoPin: "2468",
     live: null

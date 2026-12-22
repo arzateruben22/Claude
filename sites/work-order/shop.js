@@ -101,6 +101,16 @@ window.SHOP = {
     { id: "next", label: "Worth doing next time", type: "text", toClient: true }
   ],
   alerts: { email: null, on: ["booking", "cancel"] },
+  // The sample customers: what they type (words) and what the shop wrote on the work order (answers, by field and service). Only the demo reads it.
+  seed: {
+    words: ["Child seat stays in, please.", "I’ll wait next door, call when it’s done.", "Milk went over the back seat last week. Sorry.", "Selling it next week, so make it shine.", "The dog sheds. A lot.", "I need it back by four, school run.", "Please leave the mirror and the seat where they are.", "There’s sand from three beaches in there."],
+    answers: {
+      marks: ["Scuff on the rear bumper, left corner. Curb rash on the right front wheel.", "Door ding on the right rear door, no paint missing.", "Stone chips along the front edge of the hood.", "No marks, apart from the front plate holder being loose."],
+      "inside-found": { exterior: [], polish: [], "wash-vac": ["Crumbs, a few receipts", "Kept up", "Sand in the front mats"], "*": ["Coffee on the driver’s seat, two spots", "Dog hair in the trunk and the back seat", "Kept up, dusty vents", "Crayon on the left rear door"] },
+      used: { "wash-vac": ["Neutral soap, two buckets"], interior: ["Steam on the vents, carpet shampoo", "Leather cleaner and conditioner"], exterior: ["Iron remover, clay, wax"], full: ["Clay, wax, carpet shampoo", "Clay, wax, leather conditioner"], polish: ["Clay, foam pad and finishing polish, sealant"] },
+      next: { "wash-vac": ["Exterior Detail, the wax is gone", "Same again in a month"], interior: ["Only a vacuum for the next two months"], exterior: ["Polish & Seal, for the swirls on the hood", "New wax in three months"], full: ["Wash & Vacuum in a month"], polish: ["Wash by hand, no tunnels"] }
+    }
+  },
   console: { accent: "#18233D", ink: "#18233D", ground: "#FFFDF2", mark: null },
   demoPin: "2468",
   live: null,

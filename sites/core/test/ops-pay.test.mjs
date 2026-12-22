@@ -2032,7 +2032,7 @@ test("a refund larger than the balance: it waits, the owner reads why, and it go
   const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   await w.demo.lowBalance(true);
-  const done = await Pay.refund(w.ctx(OWNER), made.payment.id, 3000, "x");
+  const done = await Pay.refund(w.ctx(OWNER), made.payment.id, 3000, "x", { asked: true });
   assert.deepEqual([done.refund.status, done.message], ["pending", "Stripe is holding this refund until your balance covers it. It goes out by itself with your next payments."]);
   assert.deepEqual(await moneyOf(w, made.payment.id), [1500, 3000, 0]);
   assert.equal((await waitsFor(w, done.refund.id)).waiting, true);
@@ -2061,6 +2061,11 @@ test("a refund that waits for the balance: when nobody of the shop asked for it,
   assert.equal(out.message, null);
   for (const type of ["refund.created", "refund.updated"]) await tellUs(w, made.payment.id, type);
   assert.deepEqual((await alerts(w, "refund_waiting")).map((one) => one.data.cents), [4500]);
+  // Nor has an owner who only cancelled a visit: that answer is about the visit.
+  const third = await confirmed(w, "deposit", { start: T0 + 6 * DAY });
+  await w.store.update("bookings", third.booking.id, { status: "cancelled", cancelled_at: w.t, cancelled_by: "shop" });
+  await Pay.apply(w.ctx(OWNER), third.booking, outcome({ refundCents: 4500 }), "shop_cancel", { by: "shop" });
+  assert.equal((await alerts(w, "refund_waiting")).length, 2);
   const other = await confirmed(w, "deposit", { start: T0 + 5 * DAY });
   assert.equal((await Pay.refund(w.ctx(), other.payment.id, 1000, "cancelled")).message, null);
   await invariants(w, "nobody asked");
@@ -2074,14 +2079,14 @@ test("a refund that waits for the balance: our answer was lost, or the event was
     let id = null;
     if (how === "lost") {
       w.fail.refund = "lost";
-      id = (await Pay.refund(w.ctx(OWNER), made.payment.id, 3000, "x")).refund.id;
+      id = (await Pay.refund(w.ctx(OWNER), made.payment.id, 3000, "x", { asked: true })).refund.id;
       w.fail.refund = null;
       w.t += 2 * MIN;
       await sweep(w);
     } else {
       const send = w.gateway.refund;
       w.gateway.refund = async (args) => { const answer = await send(args); await tellUs(w, made.payment.id, "refund.created"); return answer; };
-      const done = await Pay.refund(w.ctx(OWNER), made.payment.id, 3000, "x");
+      const done = await Pay.refund(w.ctx(OWNER), made.payment.id, 3000, "x", { asked: true });
       id = done.refund.id;
       assert.match(done.message, /until your balance covers it/);
     }

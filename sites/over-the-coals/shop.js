@@ -57,6 +57,22 @@
     codes: [{ code: "SCHOOL5", percent: 5, on: "booking", minCents: 100000, until: null, once: false }],
     visitFields: [{ id: "leftover", label: "What was left over", type: "choice", choices: ["Nothing", "One pan", "Two pans"], toClient: true }],
     alerts: { email: null, on: ["booking", "cancel", "order"] },
+    // The sample customers: what they type with a catering booking and with an order, and what we wrote after the job. Only the demo reads it.
+    seed: {
+      words: {
+        orders: ["Sauce on the side, please.", "Extra napkins. It’s the kids.", "Slice the tri-tip thin.", "We’ll eat at the picnic tables.", "My husband picks up, his name is on the order.", "End cuts if you have them."],
+        "*": ["It’s for my dad’s 70th.", "Two of the guests can’t have dairy.", "We’ll have our own plates.", "It’s a school event, we need a receipt.", "Lunch is at noon sharp.", "Can we add ten people a week before?", "Last year’s was great. The same again."]
+      },
+      answers: {
+        "no-meat": [2, 4, 0, 6, 3],
+        note: {
+          pickup: ["Coming with a pickup truck, two of us can carry.", "Please label the beans, one pan has no bacon."],
+          delivered: ["Gate code is 0000. Park by the garage.", "Second floor, there is an elevator on the left.", "Ring at the side door, the front one sticks."],
+          "cook-there": ["The driveway is flat and 30 feet long. Park the pit there.", "Side gate is 10 feet wide. Hose and power are by the patio.", "Park on the street until 10, then the lot is ours."]
+        },
+        leftover: ["Nothing", "One pan", "Nothing", "Nothing", "Two pans"]
+      }
+    },
     console: { accent: "#A3160F", ink: "#17120D", ground: "#FFF6E0", mark: null }, demoPin: "2468", live: null,
     // How to find the place, in words: one line for catering, one for the counter.
     directions: ["Catering pickups use the red door on the alley side.", "The counter window faces Tanbark Ave."],

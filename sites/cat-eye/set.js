@@ -79,6 +79,35 @@
     return start + color + artInside(shop, choice.nails) + ".";
   }
 
+  /* A visit without a set in a sentence. Lines as they are asked for, or as the core gives them back. */
+  function small(shop, lines) {
+    return lines.map(function (l) {
+      const n = count(l.qty || 1).toLowerCase(), v = l.variants && (Array.isArray(l.variants) ? (l.variants[0] || {}).choice : Object.values(l.variants)[0]), many = l.qty > 1;
+      if (l.id === "repair") return many ? "Fix " + n + " broken nails." : "Fix a broken nail.";
+      if (l.id === "first-week") return many ? "Fix " + n + " that broke in their first week." : "Fix one that broke in its first week.";
+      if (l.id === "take-off") return (v === "extensions" ? "Extensions or builder gel come off" : "Gel polish comes off") + ", nothing new.";
+      if (l.id === "art") return "Art on " + (many ? n + " nails." : "one nail.");
+      if (l.id === "soft-gel") return by(shop.lengths, v) ? by(shop.lengths, v).name + " extensions." : "Extensions.";
+      return by(shop.services, l.id).name + ".";
+    }).join(" ");
+  }
+
+  // ---- days and times, in the studio's own zone
+
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const hard = function (text) { return text.replace(/ (AM|PM)$/, "\u00a0$1"); };
+  function clock(core, ms) { return hard(core.time.label(ms, "time").replace(":00", "").replace(/\s/, " ")); }
+  /* "today", "tomorrow", "Sat" within the week, "Thu, Jan 14," after that. For a button, before a time. */
+  function dayWord(core, ms) {
+    const p = core.time.parts(ms), today = core.time.today();
+    if (p.date === today) return "today";
+    if (p.date === core.time.addDays(today, 1)) return "tomorrow";
+    return p.date <= core.time.addDays(today, 6) ? DAYS[p.dow].slice(0, 3) : shortDay(core, ms) + ",";
+  }
+  function shortDay(core, ms) { const p = core.time.parts(ms); return DAYS[p.dow].slice(0, 3) + ", " + MONTHS[p.m - 1].slice(0, 3) + "\u00a0" + p.d; }
+  function longDay(core, ms) { const p = core.time.parts(ms); return DAYS[p.dow] + ", " + MONTHS[p.m - 1] + "\u00a0" + p.d; }
+  function date(core, ms) { const p = core.time.parts(ms); return MONTHS[p.m - 1].slice(0, 3) + "\u00a0" + p.d; }
+
   // ---- past visits
 
   /* A visit as the account gives it, as something that can be drawn. null: a visit without a set (a repair, a pedicure). */
@@ -145,6 +174,15 @@
       today: how === "fill" ? "ours" : today || "nothing", fill: how === "fill", person: visit.resourceId || null, lead: lead || null };
   }
 
+  /* Only what has happened: a visit that is over. Never one that was canceled or missed. */
+  function pastOf(core, visits) { return visits.filter(function (v) { return v.status === "done" || (["confirmed", "arrived"].includes(v.status) && v.end <= core.time.now()); }); }
+  /* The set that is on her now: the newest one, when it is at most five weeks old and nothing came off since. visits: newest first. */
+  function onNow(shop, visits, now) {
+    const at = visits.findIndex(function (v) { return setOf(shop, v); });
+    if (at < 0 || (now - visits[at].start) / 86400000 > 35) return null;
+    return visits.slice(0, at).some(function (v) { return v.lines.some(function (l) { return l.id === "take-off"; }); }) ? null : visits[at];
+  }
+
   /* The sample client's visits, in the shape account.me gives past visits, newest first. */
   function sampleVisits(core) {
     const now = core.time.parts(core.time.now());
@@ -186,6 +224,11 @@
     } catch (e) { return null; }
   }
 
-  root.SetOf = { first: first, colorOf: colorOf, finishOf: finishOf, kindsOf: kindsOf, nailsList: nailsList, linesOf: linesOf, count: count, time: time, artWords: artWords,
+  /* What the page with her sets asks of the front page: { slot } to book the set that is kept, or { service }. Read once. */
+  const NEXT = "slow-magnet:next";
+  function hand(next) { try { root.sessionStorage.setItem(NEXT, JSON.stringify(next)); } catch (e) { /* private window */ } }
+  function taken() { try { const n = JSON.parse(root.sessionStorage.getItem(NEXT) || "null"); root.sessionStorage.removeItem(NEXT); return n; } catch (e) { return null; } }
+
+  root.SetOf = { small: small, pastOf: pastOf, onNow: onNow, hand: hand, taken: taken, DAYS: DAYS, MONTHS: MONTHS, clock: clock, dayWord: dayWord, shortDay: shortDay, longDay: longDay, date: date, first: first, colorOf: colorOf, finishOf: finishOf, kindsOf: kindsOf, nailsList: nailsList, linesOf: linesOf, count: count, time: time, artWords: artWords,
     colorWords: colorWords, sentence: sentence, setOf: setOf, againOf: againOf, fillOf: fillOf, choiceOf: choiceOf, sampleVisits: sampleVisits, timesFor: timesFor, keep: keep, kept: kept };
 })(window);

@@ -49,11 +49,22 @@ window.SHOP = {
   visitFields: [
     { id: "sides", label: "Sides", type: "text", toClient: true },
     { id: "top", label: "Top", type: "text", toClient: true },
-    { id: "neck", label: "Neckline", type: "choice", options: ["Tapered","Rounded","Squared"], toClient: true },
+    { id: "neck", label: "Neckline", type: "choice", choices: ["Tapered","Rounded","Squared"], toClient: true },
     { id: "next", label: "Next time", type: "long", toClient: false }
   ],
   links: { manage: "account.html", account: "account.html", gift: "account.html", pay: "account.html" },
-  seed: { busy: 0.45, clients: 40, gifts: 6, waits: 2 },
+  // The sample clients: what they type (words) and what the barber wrote after a visit (answers, by field and cut). Only the demo reads it.
+  seed: { busy: 0.45, clients: 40, gifts: 6, waits: 2,
+    words: ["Same as last time.", "I have a train at ten past, so I can’t run over.", "Keep the length on top.", "My son is with me, he can wait.", "Job interview tomorrow.", "Bringing a photo.", "Not so short at the back this time."],
+    answers: {
+      sides: { haircut: ["2 up to 4", "3 up to scissors", "Scissors over comb"], "skin-fade": ["Skin up to 1.5", "Skin up to 2", "Skin up to 1"], "long-cut": ["Scissors, tucks behind the ear"], "haircut-beard": ["2 up to 4", "Scissors over comb", "1.5 up to 3"],
+        buzz: ["2 all over", "3 all over"], kids: ["3 up to 4", "Scissors over comb"] },
+      top: { haircut: ["Two inches, brushed forward", "An inch and a half, side part", "Point cut, left messy"], "skin-fade": ["An inch, textured", "Two inches, swept back", "Half an inch"], "long-cut": ["Down to the collar, one inch off"], "haircut-beard": ["Two inches, swept back", "Side part, left", "An inch, textured"],
+        kids: ["Long enough to comb over", "Short in front, out of the eyes"] },
+      neck: { beard: [], lineup: ["Squared", "Rounded"], "*": ["Tapered", "Rounded", "Tapered"] },
+      next: { "skin-fade": ["Two weeks. The fade grows out fast.", "Go half a guard higher."], "long-cut": ["Only the ends, still growing it.", "Eight weeks."], buzz: ["Same again."], kids: ["Before school starts again.", "Scissors by the ears, not the clippers."],
+        beard: ["Keep the length at the chin."], lineup: ["Same again."], "*": ["Same again in four weeks.", "A little shorter at the crown.", "Leave the top, only the sides."] }
+    } },
   console: { ground: "#F7FBFF", ink: "#17202B", accent: "#8FB8DE", mark: "img/mark.svg" },
 
   // From here on: what only this page reads.

@@ -976,12 +976,12 @@
        refund_left:<refund>     it does now, and the refund is with the bank
        refund_end:<refund>      why it failed, in the gateway's word */
 
-  async function noteWait(ctx, tx, payment, refund, theirs) {
+  async function noteWait(ctx, tx, payment, refund, theirs, isRead) {
     if (theirs.status === "pending" && theirs.waitsFor === "balance") {
       if (await tx.get("events", "refund_waits:" + refund.id)) return;
       await note(tx, "refund_waits:" + refund.id, "balance");
-      // The owner who presses the button reads it in the answer. Otherwise nobody has.
-      if (!isOwner(ctx)) await tellShop(ctx, tx, "refund_waiting", payment, refund.id, refund.amount_cents);
+      // An owner who presses Refund reads it in the answer. Behind a cancellation, or from the sweep, nobody has.
+      if (!isRead) await tellShop(ctx, tx, "refund_waiting", payment, refund.id, refund.amount_cents);
     } else if (theirs.waitsFor === null && (await tx.get("events", "refund_waits:" + refund.id))) await note(tx, "refund_left:" + refund.id, "left");
   }
 
@@ -1116,7 +1116,7 @@
   }
 
   /* Send a refund that is written down. Safe to send again: the row's id is the key. */
-  async function sendRefund(ctx, refundId) {
+  async function sendRefund(ctx, refundId, asked) {
     const refund = await ctx.store.get("refunds", refundId);
     if (!refund || refund.status !== "pending" || refund.refund_ref) return refund;
     const payment = await ctx.store.get("payments", refund.payment_id);
@@ -1142,7 +1142,7 @@
       const status = answer.status === "succeeded" ? "succeeded" : "pending";
       const updated = await tx.update("refunds", refund.id, { status, refund_ref: answer.refundRef }, { status: "pending", refund_ref: null });
       if (!updated) return tx.get("refunds", refund.id);
-      if (status === "pending") await noteWait(ctx, tx, payment, updated, { status, waitsFor: answer.waitsFor });
+      if (status === "pending") await noteWait(ctx, tx, payment, updated, { status, waitsFor: answer.waitsFor }, asked && isOwner(ctx));
       await afterRefund(ctx, tx, await tx.get("payments", payment.id), updated);
       return updated;
     });
@@ -1191,7 +1191,7 @@
       const cents = free === null || amountCents > leftOf(payment) ? amountCents : Math.min(amountCents, free);
       return planRefund(ctx, tx, payment, cents, reason, { stillOwed, asked, byHand });
     });
-    const done = await sendRefund(ctx, planned.id);
+    const done = await sendRefund(ctx, planned.id, asked);
     const story = (await stories(ctx.store, [done])).get(done.id);
     return { refund: done, payment: await ctx.store.get("payments", paymentId), message: refundMessage(ctx, done, story), story };
   }
@@ -2538,6 +2538,6 @@
 
   Object.assign(Ops.pay, {
     start, open, settle, charge, record, capture, release, refund, link, apply, forSubject,
-    waive, unsubscribe, changeSubscription, forget, stories, returns
+    waive, unsubscribe, changeSubscription, forget, stories, returns, SAY
   });
 })(typeof globalThis !== "undefined" ? globalThis : this);

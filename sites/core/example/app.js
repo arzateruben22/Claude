@@ -4,7 +4,7 @@
    part goes where, and what happens next. Each page has one function below, picked by <body data-page>.
 
    A booking takes three steps: a time, the details, the payment. Each step is drawn in #place, and each one can be
-   left with the back button of the browser. */
+   left with the back button of the browser. Leaving the payment gives up what was waiting for it. */
 (function () {
   "use strict";
 
@@ -13,6 +13,8 @@
   const place = document.getElementById("place");
   let open = null;      // the part of the step that is open, to end it when the step is over
   let opener = null;    // the button that opened the step, to give the keyboard back to
+  let unpaid = null;    // what waits for its money while the payment step is open
+  let shopReady = null; // the prices and services, on their way or here
   const pages = { index: startIndex, account: startAccount, order: startOrder, gift: startGift, owner: startOwner };
 
   pages[document.body.dataset.page]();
@@ -47,27 +49,43 @@
 
   /* ---------- the shop page ---------- */
 
+  /* The buttons first, before anything is waited for: a press on a page that is still loading is not lost. What it
+     opens says "One moment" until the catalog is here. */
   async function startIndex() {
+    window.addEventListener("popstate", closeStep);
+    document.getElementById("back").addEventListener("click", function () { history.back(); });
+    document.querySelectorAll("[data-book]").forEach(function (button) {
+      button.addEventListener("click", async function () {
+        if (await opened()) pickTime(bookingFor(button.dataset.book));
+      });
+    });
+    document.querySelectorAll("[data-pack]").forEach(function (button) {
+      button.addEventListener("click", async function () {
+        if (await opened()) buyPack(button.dataset.pack);
+      });
+    });
+    document.getElementById("order").addEventListener("change", showTotal);
+    document.getElementById("order").addEventListener("submit", sendOrder);
     // Back from the bank's own page: the payment is finished or can be tried again.
-    const back = await core.pay.resume();
-    const ready = await core.catalog();
+    const resumed = core.pay.resume();
+    shopReady = resumed.then(function () { return core.catalog(); });
+    const back = await resumed;
+    const ready = await shopReady;
     if (!ready.ok) say(ready.error.message);
     fillShop();
     core.on("catalog", fillShop);
     core.on("stock", fillShop);
-    window.addEventListener("popstate", closeStep);
-    document.getElementById("back").addEventListener("click", function () { history.back(); });
-    document.querySelectorAll("[data-book]").forEach(function (button) {
-      button.addEventListener("click", function () { pickTime(bookingFor(button.dataset.book)); });
-    });
-    document.querySelectorAll("[data-pack]").forEach(function (button) {
-      button.addEventListener("click", function () { buyPack(button.dataset.pack); });
-    });
-    document.getElementById("order").addEventListener("change", showTotal);
-    document.getElementById("order").addEventListener("submit", sendOrder);
     showTotal();
     if (back) return afterBank(back);
     startAgain();
+  }
+
+  /* A step that waits for the shop. False: they went back in the meantime. */
+  async function opened() {
+    const inside = openStep();
+    inside.append(make("p", "One moment"));
+    await shopReady;
+    return inside.isConnected;
   }
 
   /* Prices, stock and opening hours come from the catalog, so a change in the console shows here at once. */
@@ -103,8 +121,18 @@
 
   /* An answer that comes in after this is ignored. */
   function endPart() {
+    if (unpaid) giveUp(unpaid); // before the part is gone: while the money is on its way the core says so
+    unpaid = null;
     if (open) open.destroy();
     open = null;
+  }
+
+  /* The time or the stock is free again at once, for them too. The core looks first whether the money is in. */
+  async function giveUp(started) {
+    const answer = await core.pay.leave(started);
+    if (!answer.ok) return say(answer.error.message);
+    if (answer.paid && document.getElementById("step").hidden) return showDone(Object.assign({}, started, answer.paid), started.token);
+    if (answer.message) say(answer.message);
   }
 
   function closeStep() {
@@ -133,6 +161,7 @@
     const again = core.recall("again");
     if (!again) return;
     core.forget("again");
+    if (!document.getElementById("step").hidden) return; // they were faster, and chose something else
     if (again.order) return fillBasket(again);
     if (again.slot) askDetails(again.booking, again.slot);
     else pickTime(again.booking);
@@ -151,20 +180,24 @@
   /* Who it is for, what the service asks, and the terms. The terms have to be on the page before "agreed" is sent. */
   async function askDetails(booking, slot) {
     const inside = openStep();
+    const wait = inside.appendChild(make("p", "One moment"));
     const wanted = Object.assign({ kind: "booking", slot: { start: slot.start, resourceId: slot.resourceId } }, booking);
-    const quote = await core.quote(wanted);
+    let quote = await core.quote(wanted);
     if (!inside.isConnected) return;
     if (!quote.ok) return refused(quote.error, booking);
+    wait.remove();
     const lines = quote.lines.map(function (line) { return line.name; }).join(", ");
     const form = detailsForm(inside, lines + ", " + core.time.label(slot.start, "full"), questionsFor(booking), "Continue");
     form.terms(quote.policy.sentences);
     const idem = core.idem(); // one for this form: sent twice, it is still one booking
     form.onSend(async function (typed) {
+      // With the quote they saw. When it costs something else by now, nothing is booked and the new terms are shown first.
       const answer = await core.book.start(Object.assign({}, booking, {
-        slot: wanted.slot, client: form.person(typed), answers: form.answers(typed), agreed: true, idem: idem
+        slot: wanted.slot, client: form.person(typed), answers: form.answers(typed), agreed: true, quote: quote, idem: idem
       }));
-      if (answer.ok) pay("booking", answer, booking);
-      else form.refuse(answer.error, function () { refused(answer.error, booking); });
+      if (answer.ok) return goOn(inside, "booking", answer, booking);
+      quote = form.newPrice(answer.error) || quote;
+      form.refuse(answer.error, function () { refused(answer.error, booking); });
     });
   }
 
@@ -187,10 +220,20 @@
 
   /* ---------- paying, for everything ---------- */
 
-  /* what: "booking", "order" or "purchase". The core confirms it once the money is in; the page only shows the answer. */
+  /* The answer to a form. Somebody who went back while it was on its way does not get a payment step after all. */
+  function goOn(inside, what, started, booking) {
+    if (started.payment && !inside.isConnected) return giveUp(started);
+    return pay(what, started, booking);
+  }
+
+  /* what: "booking", "order" or "purchase". The core confirms it once the money is in; the page only shows the answer.
+     Back, or anything else that opens another step, gives up what was started. A reload does not: it can be the way back
+     from the bank, and the minutes the time is kept for end by themselves. */
   async function pay(what, started, booking) {
     if (!started.payment) return showDone(started, started.token);
-    open = parts.pay(openStep(), started.payment, {
+    const inside = openStep();
+    unpaid = Object.assign({ kept: { what: what, token: started.token } }, started);
+    open = parts.pay(inside, started.payment, {
       what: what,
       token: started.token, // comes back with core.pay.resume(), for the link on the last page
       quote: started.quote, // the price and every discount, above what is charged now
@@ -199,7 +242,9 @@
       onRestart: function () { history.back(); }
     });
     const result = await open.promise;
-    if (result && result.ok) showDone(Object.assign({}, started, result), started.token);
+    if (!result || !result.ok) return;
+    unpaid = null;
+    showDone(Object.assign({}, started, result), started.token);
   }
 
   function showDone(result, token) {
@@ -263,9 +308,16 @@
         return out;
       },
       terms: function (sentences) {
+        terms.replaceChildren();
         ["now", "later", "cancel"].forEach(function (name) {
           if ((sentences || {})[name]) terms.append(make("p", sentences[name]));
         });
+      },
+      /* The price moved since the page asked. The refusal brings the new one, and the next press agrees to that. */
+      newPrice: function (problem) {
+        if (problem.field !== "expectCents" || !problem.quote) return null;
+        this.terms((problem.quote.policy || {}).sentences);
+        return problem.quote;
       },
       onSend: function (task) {
         form.addEventListener("submit", async function (event) {
@@ -325,20 +377,25 @@
     if (!lines.length) return orderProblem("Choose at least one thing first.");
     orderProblem("");
     const inside = openStep();
-    const times = await core.pickup({ lines: lines });
+    const wait = inside.appendChild(make("p", "One moment"));
+    const [times, asked] = await Promise.all([core.pickup({ lines: lines }), core.quote({ kind: "order", lines: lines })]);
     if (!inside.isConnected) return;
     const choices = pickupChoices(times);
-    if (!choices.length) return refused(times.error);
+    if (!asked.ok || !choices.length) return refused(asked.error || times.error);
+    wait.remove();
+    let quote = asked;
     const when = { id: "pickup", type: "choice", label: "When do you want to pick it up?", required: true, value: choices[0].id, choices: choices };
     // A shop that is closed right now says so, and the first time after it opens is chosen.
     if (!times.ok) when.hint = times.error.message;
     const form = detailsForm(inside, "Your order", [when], "Continue");
+    form.terms(quote.policy.sentences);
     const idem = core.idem();
     form.onSend(async function (typed) {
       const pickup = typed.pickup === "asap" ? "asap" : Number(typed.pickup);
-      const answer = await core.order.start({ lines: lines, pickup: pickup, client: form.person(typed), idem: idem });
-      if (answer.ok) pay("order", answer);
-      else form.refuse(answer.error, function () { refused(answer.error); });
+      const answer = await core.order.start({ lines: lines, pickup: pickup, client: form.person(typed), quote: quote, idem: idem });
+      if (answer.ok) return goOn(inside, "order", answer);
+      quote = form.newPrice(answer.error) || quote;
+      form.refuse(answer.error, function () { refused(answer.error); });
     });
   }
 
@@ -352,15 +409,23 @@
 
   /* ---------- a pack ---------- */
 
-  function buyPack(id) {
+  async function buyPack(id) {
     const pack = core.shop.packs.find(function (one) { return one.id === id; });
-    const form = detailsForm(openStep(), pack.name, [], "Continue");
+    const inside = openStep();
+    const wait = inside.appendChild(make("p", "One moment"));
+    let quote = await core.quote({ kind: "pack", packId: id });
+    if (!inside.isConnected) return;
+    if (!quote.ok) return refused(quote.error);
+    wait.remove();
+    const form = detailsForm(inside, pack.name, [], "Continue");
+    form.terms(quote.policy.sentences);
     const idem = core.idem();
     form.onSend(async function (typed) {
       // A pack or a plan for work at the customer's address also needs `postal`, so that nobody pays for a place the shop does not go to.
-      const answer = await core.pack.start({ packId: id, client: form.person(typed), idem: idem });
-      if (answer.ok) pay("purchase", answer);
-      else form.refuse(answer.error, function () { refused(answer.error); });
+      const answer = await core.pack.start({ packId: id, client: form.person(typed), quote: quote, idem: idem });
+      if (answer.ok) return goOn(inside, "purchase", answer);
+      quote = form.newPrice(answer.error) || quote;
+      form.refuse(answer.error, function () { refused(answer.error); });
     });
   }
 
@@ -424,7 +489,9 @@
     const idem = core.idem();
     form.onSend(async function (typed) {
       const answer = await core.gift.start({
-        amountCents: Number(typed.amount), to: { name: typed.to, email: typed.toEmail || null }, from: form.person(typed), message: typed.message || null, idem: idem
+        amountCents: Number(typed.amount), to: { name: typed.to, email: typed.toEmail || null }, from: form.person(typed), message: typed.message || null,
+        expectCents: Number(typed.amount), // the amount on the button they chose, which is the price they saw
+        idem: idem
       });
       if (answer.ok) payGift(answer);
       else form.refuse(answer.error, function () { say(answer.error.message); });

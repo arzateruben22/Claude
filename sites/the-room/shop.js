@@ -98,7 +98,7 @@
     tax: { percent: 7.75, on: ["items"] },
 
     // Sentences with a fact in them. The page prints them where it says data-word.
-    words: {
+    sayings: {
       menu: "Prices in dollars. We print a new menu most Wednesdays.",
       corkage: "Corkage is $30 a bottle, two at most.",
       service: "A 20 percent service charge is added for parties of six.",
@@ -119,6 +119,13 @@
     // How full a sample evening is, by the clock.
     seed: {
       busy: 0.7,
+      // What sample guests type, and what staff keep after a visit. Most people have no allergy.
+      words: ["We have theater tickets for 8.", "One of us walks with a cane, please no high table.", "First time here.", "We may be ten minutes late, sitter.", "Could we sit where it’s quiet?", "Two of us don’t drink."],
+      answers: {
+        note: ["It’s my mother’s 70th. She doesn’t know.", "One high chair, please.", "I can’t have shellfish.", "Ten years married today.", "One of us is allergic to walnuts.", "A birthday, but please don’t sing."],
+        likes: ["The corner table", "Sits at the window if there is one", "Red, nothing sweet", "Eats early, out by eight", "Still water, no ice", "Shares everything, wants extra plates"],
+        allergy: [null, null, "Shellfish", null, "Walnuts", null]
+      },
       load: { dinner: {
         weekday: { "17:00": 0.2, "18:00": 0.45, "18:30": 0.85, "19:30": 1, "20:15": 0.8, "21:00": 0.4 },
         weekend: { "17:00": 0.35, "18:00": 0.6, "18:30": 0.95, "20:30": 1, "21:15": 0.75, "22:00": 0.45 }

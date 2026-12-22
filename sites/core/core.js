@@ -583,6 +583,7 @@
     let waiting = new Set();    // tables that changed and have not been told yet
     let waitingElsewhere = true;
     let telling = false;
+    let filling = null;         // while this page fills the demo: ends when all of it is there
 
     /* shop.js with what the owner changed in the console laid over it. The row is read on every call,
        because another tab may have changed it. */
@@ -619,6 +620,7 @@
 
     async function open() {
       if (!root.crypto || !root.crypto.subtle) throw plainError(SAY.insecure);
+      let isNew = false;
       await loadScripts(DEMO_FILES, env.base);
       await oneTabAtATime(env.prefix + "open", async function () {
         linkKey = env.local.get(keys.link) || randomText(32);
@@ -630,11 +632,15 @@
         // Rows that name a service shop.js no longer has would only confuse, so an edited shop.js starts again too.
         const isOld = startedAt !== null && (Math.abs(env.now() - startedAt) > DEMO_LIFE || env.local.get(keys.made) !== env.print());
         if (isOld) await wipe();
-        if (isOld || startedAt === null) await fill();
+        isNew = isOld || startedAt === null;
+        if (isNew) await fill();
       });
-      store.onChange(noteChange);
       env.events.notice(store.info().notice);
-      root.setTimeout(sweep, 0);
+      // What the filling writes is no news for the page, so it listens from the end of that on. A new demo has nothing to sweep up.
+      if (!isNew) {
+        store.onChange(noteChange);
+        root.setTimeout(sweep, 0);
+      }
       every(SWEEP_EVERY, function () { if (isVisible()) sweep(); });
     }
 
@@ -646,13 +652,24 @@
       config = base;
     }
 
+    /* Answers as soon as today and the next days are there. The past of the shop comes while the page is idle. */
     async function fill() {
       env.local.set(keys.made, env.print());
-      try {
-        await root.CoreSeed.fill(await context({ kind: "system" }));
-      } catch (err) {
-        report(err); // a demo without sample activity still books and sells
-      }
+      const ctx = await context({ kind: "system" });
+      await new Promise(function (first) {
+        filling = root.CoreSeed.fill(ctx, { onFirst: first }).catch(report).then(function () { // a demo without sample activity still books and sells
+          filling = null;
+          store.onChange(noteChange);
+          first();
+        });
+      });
+    }
+
+    /* An operation that reads what is not there yet waits for it. Nothing answers from a half-filled shop. */
+    async function untilFilled(ctx, op, args) {
+      if (!root.CoreSeed.wait) return;
+      const isWhole = await root.CoreSeed.wait(ctx, op, args);
+      if (isWhole && filling) await filling;
     }
 
     /* What the cron does on a server: let go of what was left half done, renew, remind. */
@@ -670,7 +687,9 @@
           ctx.auth = await root.CoreOps.whoIs(ctx, session ? session.token() : null);
           if (session && session.token() && ctx.auth.kind === "public") env.ended(session, session.token());
         }
-        return overTheWire(await root.CoreOps.call(ctx, op, overTheWire(args)));
+        const sent = overTheWire(args);
+        await untilFilled(ctx, op, sent);
+        return overTheWire(await root.CoreOps.call(ctx, op, sent));
       } catch (err) {
         report(err);
         return failure("server", SAY.server);
@@ -1118,7 +1137,7 @@
       if (opts.legend === false) box.setAttribute("aria-label", text.preview_title);
       else box.appendChild(stayInside(el("legend", "c-paystep__title", text.preview_title)));
       const rows = Array.isArray(mine.payment.summary) ? mine.payment.summary : [];
-      if (rows.length && opts.summary !== false) box.appendChild(summaryList(rows, mine.payment.mode, text));
+      if (rows.length && opts.summary !== false) box.appendChild(summaryList(rows, mine.payment, text));
       // One note, in the site's words or in ours. It can be styled and reworded, and not be left out.
       box.appendChild(el("p", "c-paystep__note", String(text.preview_note || "").trim() || PAY_TEXT.preview_note));
       if (wantsOutcomes()) box.appendChild(outcomeChoices(mine, text));
@@ -1136,13 +1155,16 @@
       return node;
     }
 
-    function summaryList(rows, mode, text) {
+    function summaryList(rows, payment, text) {
       const list = el("dl", "c-paystep__rows");
+      // An unpaid bill of a plan is charged to the new card at once. Then the terms say so, and not that nothing is.
+      const terms = (payment.sentences || {}).now;
+      const cardWords = terms && /\d/.test(terms) ? terms : text.setup_now;
       rows.forEach(function (row) {
         const line = el("div", "c-paystep__row");
         // The row that stands for the card to be saved. It is not saved yet, and there is no amount to it.
-        const isCard = mode === "setup" && row.cents === 0;
-        line.appendChild(el("dt", "c-paystep__label", isCard ? text.setup_now : row.label));
+        const isCard = payment.mode === "setup" && row.cents === 0;
+        line.appendChild(el("dt", "c-paystep__label", isCard ? cardWords : row.label));
         if (!isCard) line.appendChild(el("dd", "c-paystep__amount", root.CoreEngine.money(row.cents, env.catalog.shop())));
         list.appendChild(line);
       });

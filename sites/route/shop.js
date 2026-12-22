@@ -119,7 +119,20 @@ window.SHOP = {
   ],
   alerts: { email: null, on: ["booking", "cancel"] },
   console: { accent: "#0C5A3C", ink: "#1C1D1A", ground: "#FBFDF8", mark: null },
-  seed: { busy: 0.8, clients: 60 },   // how full the sample weeks look. Only the demo reads it
+  // The sample clients: how full their weeks are, what they type (words) and what we wrote after a visit (answers, by field and service). Only the demo reads it.
+  seed: { busy: 0.8, clients: 60,
+    words: ["The car is on the street, the spot moves. Call me when you’re close.", "There’s a dog in the yard. He’s loud, not mean.", "Child seat can stay in.", "Please don’t use tire shine.", "Sand everywhere, we were at the beach.",
+      "Keys are with the neighbor in number 4.", "I’ll be on a call, just start.", "Bird lime on the roof, it’s been there a week."],
+    answers: {
+      parking: ["Driveway", "On the street", "Driveway", "Garage or carport", "Driveway"],
+      found: {
+        "inside-out": ["Sand under the mats and in the door pockets.", "A coffee ring in the cup holder, came out."], "deep-interior": ["Juice on the back seat. Lighter now, not gone.", "Dog hair in the trunk carpet."],
+        "full-detail": ["Water spots on the hood, most came off with the clay.", "Tar behind the front wheels. Paint is in good shape."], "*": ["Salt on the glass from the ocean side.", "Brake dust on all four wheels.", "A new chip on the hood, the size of a pinhead."]
+      },
+      spot: ["Driveway, room for the van behind the car.", "Street, left side. No parking on Tuesdays before 10.", "Gate opens by itself from inside. Ring twice.", "Carport, low roof. The van stays outside.", "Water tap by the garage door."],
+      next: { "driveway-wash": ["Inside & Out, the mats have a lot of sand.", "Same again in two weeks."], "inside-out": ["Deep Interior before summer.", "Same again in a month."], "deep-interior": ["Only a wash for the next two months."],
+        "full-detail": ["The sealant lasts six months. A wash until then."], "*": ["Same again."] }
+    } },
   demoPin: "2468",
   live: null,
 

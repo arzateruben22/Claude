@@ -440,6 +440,13 @@ void main() {
     nails.forEach(function (n, i) { n.turn = opts.turns ? opts.turns[i % 5] : 0.5 + 0.18 * (i % 5); });
     return lay(canvas, nails, { w: w, h: h, ground: ground, dpr: dpr, tilt: [0.02, -0.02] });
   }
+  /* A gift card: one nail lying on its side. */
+  function card(canvas, name, ground) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const n = { x: w * 0.055, y: h * 0.48, lean: Math.PI / 2, w: h * 0.42, L: w * 0.88, shape: "almond", paint: paint(name), art: 0, grown: 0, turn: 1.25, shift: 0.1, bend: 0.03, power: 1.05, id: "card" };
+    // the mirror of Champagne is tipped, so its dark horizon lies under the words
+    return lay(canvas, [n], { w: w, h: h, ground: ground, dpr: Math.min(2, root.devicePixelRatio || 1), tilt: name === "Champagne" ? [0, 0.6] : [0, 0] });
+  }
   function lay(canvas, nails, o) {                   // shadows, then nails, on one 2D canvas
     const scale = Math.min(1, BENCH[0] / o.w, BENCH[1] / o.h);
     const x = size(canvas, o.w, o.h, o.dpr);
@@ -482,6 +489,8 @@ void main() {
       });
   }
 
-  root.Nails = { rack: rack, TIP: TIP, ACROSS: ACROSS, FINGERS: FINGERS, HAND: HAND, SHAPES: SHAPES, ART: ART, KIND: KIND, CELL: CELL, nailsOf: nailsOf, reach: reach, paint: paint,
+  const TONES = ["#efcdb4", "#dcab86", "#bd8460", "#7b4730", "#5a3222", "#3c2118"];     // her skin, and the ground of every page
+
+  root.Nails = { TONES: TONES, card: card, rack: rack, TIP: TIP, ACROSS: ACROSS, FINGERS: FINGERS, HAND: HAND, SHAPES: SHAPES, ART: ART, KIND: KIND, CELL: CELL, nailsOf: nailsOf, reach: reach, paint: paint,
     halfWidth: halfWidth, hit: hit, size: size, shadow: shadow, shade: shade, surface: surface, draw: draw, lay: lay, linear: linear };
 })(window);

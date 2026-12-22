@@ -582,7 +582,7 @@
   /* Prices, names, sold out dishes and sentences, from the shop as it is now. */
   async function paintFacts(catalog) {
     const shop = core.shop, stock = (catalog && catalog.stock) || {};
-    document.querySelectorAll("[data-word]").forEach(function (node) { if (shop.words[node.dataset.word]) put(node, shop.words[node.dataset.word]); });
+    document.querySelectorAll("[data-word]").forEach(function (node) { if (shop.sayings[node.dataset.word]) put(node, shop.sayings[node.dataset.word]); });
     shop.items.forEach(function (item) {
       const row = document.querySelector('[data-item="' + item.id + '"]');
       if (!row) return;

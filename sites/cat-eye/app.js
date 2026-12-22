@@ -7,13 +7,14 @@
   const core = root.Core.init(root.SHOP), S = root.SetOf, N = root.Nails;
   const less = root.matchMedia("(prefers-reduced-motion: reduce)"), wide = root.matchMedia("(min-width: 60em)"), mouse = root.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const html = doc.documentElement, set = $("set"), stage = $("stage");
-  const TONES = ["#efcdb4", "#dcab86", "#bd8460", "#7b4730", "#5a3222", "#3c2118"];
+  const TONES = N.TONES;
   const LENGTH = { own: 84, short: 128, medium: 172, long: 216 };
 
   let shop = core.shop;
   let choice = S.kept(shop) || S.first(shop);
   let hand = { kind: "pearls", both: true, side: "l" };           // what a tap does. Not part of the set
   let tone = 4, times = null;
+  const api = root.SlowMagnet = {};                                // filled in at the end. book.js adds the steps of a booking to it
 
   const make = function (tag, props, kids) {
     const e = doc.createElement(tag);
@@ -373,16 +374,8 @@
 
   // ---------------------------------------------------------------- the openings
 
-  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const DAY = DAYS.map(function (d) { return d.slice(0, 3); }), MONTH = MONTHS.map(function (m) { return m.slice(0, 3); });
   function who(id) { const p = byId(shop.resources, id); return p ? p.name : ""; }
-  function clock(ms) { return core.time.label(ms, "time").replace(":00", ""); }
-  function dayWord(ms) {
-    const p = core.time.parts(ms), today = core.time.today();
-    if (p.date === today) return "today";
-    if (p.date === core.time.addDays(today, 1)) return "tomorrow";
-    return p.date <= core.time.addDays(today, 6) ? DAY[p.dow] : DAY[p.dow] + ", " + MONTH[p.m - 1] + " " + p.d + ",";
-  }
+  const clock = function (ms) { return S.clock(core, ms); }, dayWord = function (ms) { return S.dayWord(core, ms); };
   const zoneDiffers = Intl.DateTimeFormat().resolvedOptions().timeZone !== shop.tz && new Date().getTimezoneOffset() !== zoneOffset();
   function zoneOffset() { const now = Date.now(), p = core.time.parts(now); return Math.round((now - Date.UTC(p.y, p.m - 1, p.d, p.hh, p.mm)) / 60000); }
 
@@ -424,7 +417,7 @@
     others.append(make("span", { className: "or", textContent: wide.matches ? "or" : "Or " + who(one.resourceId) + (next && core.time.parts(next.start).date === first ? " at" : "") }));
     times.others.forEach(function (slot) {
       const same = core.time.parts(slot.start).date === first, t = clock(slot.start).replace(/(:\d+)\s(AM|PM)$/, "$1");     // 4:45 is clear without PM, a bare 3 is not
-      others.append(button(same ? t : dayWord(slot.start).replace(/,$/, "") + " " + t, function () { startBooking(choice, slot); }, "Book " + dayWord(slot.start) + " " + clock(slot.start) + " with " + who(slot.resourceId)));
+      others.append(button(same ? t : dayWord(slot.start).replace(/,$/, "") + " " + t, function () { api.startBooking(choice, slot); }, "Book " + dayWord(slot.start) + " " + clock(slot.start) + " with " + who(slot.resourceId)));
     });
     others.append(button("more", openTimes, "More times"));
     if (zoneDiffers) others.append(make("span", { className: "zone", textContent: shop.address.city + " time" }));
@@ -443,45 +436,48 @@
 
   // ---------------------------------------------------------------- the sheet
 
-  const sheet = $("sheet");
+  /* Steps lie on each other: a new one covers the one before, which keeps its elements and everything typed in them. Each has a place in the
+     browser's history, so the phone's Back button takes off one step, and the last one closes the sheet. */
+  const sheet = $("sheet"), pile = [];
   let opener = null;
-  function openSheet(title, fill) {                  // fill(body): puts the step into the sheet. The phone's Back button closes it
+  const place = function () { return (root.history.state || {}).sheet || 0; };
+  function openSheet(title, fill, leave) {           // fill(body, heading) puts the step into the sheet. leave() is called when it is taken off
     const body = $("sheet-body"), h = make("h2", { id: "sheet-title", textContent: title, tabIndex: -1 });
+    if (sheet.open) { const under = pile[pile.length - 1]; under.top = sheet.scrollTop; under.nodes = Array.from(body.childNodes); }
+    else { pile.length = 0; opener = doc.activeElement; sheet.showModal(); }
+    pile.push({ leave: leave });
+    root.history.pushState({ sheet: pile.length }, "");
     body.replaceChildren(h);
     fill(body, h);
-    if (!sheet.open) { opener = doc.activeElement; sheet.showModal(); root.history.pushState({ sheet: true }, ""); }
     sheet.scrollTop = 0;
     h.focus({ preventScroll: true });
     return body;
   }
+  function take() { const step = pile.pop(); if (step && step.leave) step.leave(); return step; }
+  function stepBack() { root.history.back(); }
+  function lastStep() { if (pile.length) pile[pile.length - 1].last = true; }      // nothing under it is worth going back to: Back closes the sheet
   function closeSheet() { if (sheet.open) sheet.close(); }
   sheet.addEventListener("close", function () {
-    if (root.history.state && root.history.state.sheet) root.history.back();
+    while (pile.length) take();
+    if (place()) root.history.go(-place());
     if (opener && opener.isConnected) opener.focus({ preventScroll: true });
     opener = null;
   });
-  root.addEventListener("popstate", function () { if (sheet.open) sheet.close(); });
+  root.addEventListener("popstate", function () {
+    const at = place();
+    if (!sheet.open) { if (at) root.history.go(-at); return; }                       // Forward has nothing to go to
+    if (at > pile.length) { root.history.go(pile.length - at); return; }
+    if (!at || pile[pile.length - 1].last) { closeSheet(); return; }
+    while (pile.length > at) take();
+    const step = pile[at - 1];
+    $("sheet-body").replaceChildren.apply($("sheet-body"), step.nodes);
+    sheet.scrollTop = step.top;
+    $("sheet-title").focus({ preventScroll: true });
+    if (step.again) step.again();
+  });
   $("sheet-close").addEventListener("click", closeSheet);
 
-  function openTimes() {
-    openSheet("Another time", function (body) {
-      body.append(make("p", { textContent: S.sentence(shop, choice) + " " + S.time(quoteOf(choice).minutes) + "." }));
-      const people = make("fieldset", { className: "either" }, make("legend", { className: "visually-hidden", textContent: "With" })), box = make("div");
-      let part = null;
-      const show = function () {
-        if (part) part.destroy();
-        part = core.parts.times(box, { lines: S.linesOf(shop, choice).lines, resourceId: choice.person || undefined },
-          { level: 3, focus: false, short: true, onPick: function (slot) { startBooking(choice, slot); }, onWait: function (date, until) { startWait(choice, date, until); } });
-      };
-      [{ id: "", name: "Anyone" }].concat(shop.resources).forEach(function (p) {
-        const r = make("input", { type: "radio", name: "with", value: p.id, checked: (choice.person || "") === p.id });
-        r.addEventListener("change", function () { change({ person: p.id || null }, { keepLead: true }); show(); });
-        people.append(make("label", {}, [r, make("span", { textContent: p.name })]));
-      });
-      body.append(people, box);
-      show();
-    });
-  }
+  function openTimes() { api.startTimes(choice, function (slot) { api.startBooking(choice, slot); }); }
 
   /* The eighty colors as a list, for whoever would rather read than slide. The nail behind the sheet changes with it. */
   function openColors() {
@@ -503,48 +499,11 @@
   }
   $("by-name").addEventListener("click", openColors);
 
-  /* ---- Where the booking begins.
-     startBooking(choice, slot) is called by the main button, by the other times and by "more". It gets the set as it is on the page and the opening
-     as the core gave it, and opens the sheet with what she is about to book. The step with her name, the terms and the deposit goes into the element
-     it hands to SlowMagnet.steps.booking(box, { choice, slot, lines, answers, quote }). */
-  const steps = {};
-  function startBooking(c, slot) {
-    const made = S.linesOf(shop, c), quote = core.local.quote({ kind: "booking", lines: made.lines, slot: slot });
-    const p = core.time.parts(slot.start), later = quote.dueLaterCents;
-    return openSheet(DAYS[p.dow] + ", " + MONTHS[p.m - 1] + "\u00a0" + p.d + " at\u00a0" + clock(slot.start).replace(/\s/, "\u00a0"), function (body) {
-      const picture = make("canvas", { ariaHidden: "true" }), box = make("div", { className: "step" });
-      body.append(make("p", { className: "with", textContent: "With " + who(slot.resourceId) + ", " + S.time(quote.minutes) + "." }), picture, make("p", { textContent: S.sentence(shop, c) }),
-        make("p", { className: "money", textContent: money(quote.totalCents) + " in all. " + (quote.dueNowCents ? money(quote.dueNowCents) + " now, " + money(later) + " at the table." : "Nothing to pay now.") }), box);
-      root.requestAnimationFrame(function () { N.draw(picture, c, { ground: TONES[tone - 1] }); });
-      if (steps.booking) steps.booking(box, { choice: c, slot: slot, lines: made.lines, answers: made.answers, quote: quote });
-      else box.append(make("p", { className: "terms", textContent: Object.values(quote.policy.sentences).filter(Boolean).join(" ") }));
-    });
-  }
-  function startWait(c, date, until) {               // nothing open: tell her when something is
-    const made = S.linesOf(shop, c);
-    return openSheet("We’ll email you if something opens", function (body) {
-      const box = make("div", { className: "step" });
-      body.append(make("p", { textContent: S.sentence(shop, c) }), box);
-      if (steps.wait) steps.wait(box, { choice: c, lines: made.lines, date: date || core.time.today(), until: until || null, resourceId: c.person });
-    });
-  }
-  function startService(id) {                        // a repair, a pedicure, taking off: the visits without a set
-    const service = byId(shop.services, id), lines = [{ id: id, qty: 1, options: [], variants: Object.fromEntries((service.variants || []).map(function (v) { const t = byId(shop.variants, v.id || v); return [t.id, t.choices[0].id]; })) }];
-    return openSheet(service.name, function (body) {
-      const box = make("div", { className: "step" });
-      body.append(make("p", { textContent: service.desc }), box);
-      if (steps.service) { steps.service(box, { id: id, lines: lines }); return; }
-      core.parts.times(box, { lines: lines }, { level: 3, focus: false, short: true, onPick: function () {} });
-    });
-  }
-  function startGift(order) {                        // { amountCents, design }
-    return openSheet("Gift card, " + money(order.amountCents), function (body) { const box = make("div", { className: "step" }); body.append(box); if (steps.gift) steps.gift(box, order); });
-  }
   $("go").addEventListener("click", function () {
     if (!times) return;
-    if (times.first) startBooking(choice, times.first);
+    if (times.first) api.startBooking(choice, times.first);
     else if (times.problem && times.problem.code) askTimes(true);
-    else startWait(choice);
+    else api.startWait(choice);
   });
 
   // ---------------------------------------------------------------- the small controls
@@ -663,7 +622,7 @@
   function bookRow(id) {
     const on = { "soft-gel": { length: choice.length === "own" ? "medium" : choice.length, builder: false, fill: false, today: choice.fill ? "nothing" : choice.today },
       fill: { today: "ours", fill: true }, "own-gel": { length: "own", shape: "oval", builder: false, fill: false }, "own-builder": { length: "own", shape: "oval", builder: true, fill: false } }[id];
-    if (!on) return startService(id);
+    if (!on) return api.startService(id);
     change(on); up();
   }
 
@@ -700,14 +659,11 @@
 
   const gift = { cents: 8000, design: "peacock", own: false };
   function paintGift() {
-    const g = shop.gift, design = byId(g.designs, gift.design), c = $("card-live"), color = S.colorOf(shop, design.name);
+    const design = byId(shop.gift.designs, gift.design), c = $("card-live"), color = S.colorOf(shop, design.name);
     say("card-amount", gift.cents ? money(gift.cents) : "$");
     say("gift-go", "Write the card" + (gift.cents ? ", " + money(gift.cents) : ""));
     $("card").dataset.ink = color.name === "Champagne" ? "dark" : "light";
-    const w = c.clientWidth, h = c.clientHeight, size = h * 0.42;
-    const n = { x: w * 0.055, y: h * 0.48, lean: Math.PI / 2, w: size, L: w * 0.88, shape: "almond", paint: N.paint(color.name), art: 0, grown: 0, turn: 1.25, shift: 0.1, bend: 0.03, power: 1.05, id: "card" };
-    const lean = color.name === "Champagne" ? [0, 0.6] : [0, 0];      // the mirror is tipped so its dark horizon lies under the words
-    N.lay(c, [n], { w: w, h: h, ground: TONES[tone - 1], dpr: Math.min(2, root.devicePixelRatio || 1), tilt: lean }).then(function () { c.classList.add("on"); });
+    N.card(c, color.name, TONES[tone - 1]).then(function () { c.classList.add("on"); });
   }
   (function giftForm() {
     const g = shop.gift, amounts = $("gift-amounts"), colors = $("gift-colors");
@@ -730,7 +686,7 @@
       const ok = gift.cents >= g.minCents && gift.cents <= g.maxCents, t = $("gift-trouble");
       t.hidden = ok;
       if (!ok) { t.textContent = "Pick an amount from " + money(g.minCents) + " to " + money(g.maxCents) + "."; $("gift-cents").focus(); return; }
-      startGift({ amountCents: gift.cents, design: gift.design });
+      api.startGift({ amountCents: gift.cents, design: gift.design });
     });
   })();
 
@@ -784,8 +740,7 @@
     turnRack();
   }).observe(stage);
 
-  /* For the next step of the site, and for the page with her sets. */
-  root.SlowMagnet = { core: core, steps: steps, startBooking: startBooking, startWait: startWait, startService: startService, startGift: startGift,
-    openSheet: openSheet, closeSheet: closeSheet, change: change, choice: function () { return Object.assign({}, choice, { nails: Object.assign({}, choice.nails) }); },
-    drawSet: function (canvas, s) { return N.draw(canvas, s, { ground: TONES[tone - 1] }); } };
+  Object.assign(api, { core: core, change: change, choice: function () { return Object.assign({}, choice, { nails: Object.assign({}, choice.nails) }); }, make: make,
+    openSheet: openSheet, closeSheet: closeSheet, stepBack: stepBack, lastStep: lastStep, askTimes: function () { askTimes(true); }, tone: function () { return TONES[tone - 1]; },
+    who: who, button: button, zoneDiffers: zoneDiffers, here: mouse ? "computer" : "phone" });
 })(window);

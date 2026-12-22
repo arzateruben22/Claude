@@ -819,10 +819,13 @@ test("a card to be saved is not called saved before it is, and has no amount", a
   const page = openPage(browser(), barber(), { at: TUESDAY });
   const booked = ok(await book(page.core));
   const place = page.put();
-  const setup = Object.assign({}, booked.payment, { mode: "setup", summary: [{ label: "Card saved, nothing charged now", cents: 0 }, { label: "Due at the visit", cents: 4000 }] });
+  const setup = Object.assign({}, booked.payment, { mode: "setup", sentences: { now: "Nothing is charged now." }, summary: [{ label: "Card saved, nothing charged now", cents: 0 }, { label: "Due at the visit", cents: 4000 }] });
   ok(await page.core.pay.mount(place, setup));
   assert.deepEqual(place.all("dt").map((node) => node.textContent), ["Your card is kept on file. Nothing is charged now.", "Due at the visit"]);
   assert.deepEqual(place.all("dd").map((node) => node.textContent), ["$40"]);
+  const now = "The last bill of your plan is still unpaid. Its $40 is charged to this card now.";
+  ok(await page.core.pay.mount(place, Object.assign({}, setup, { sentences: { now } })));
+  assert.equal(place.all("dt")[0].textContent, now, "money that is taken at once is not called nothing");
 });
 
 test("with ?outcomes a card can be declined, and the second try works", async () => {

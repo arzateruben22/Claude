@@ -203,6 +203,186 @@ test("a refund the payment service refuses puts the value back on the gift card"
   assert.equal(answer.ok, !failed);
 });
 
+/* What Stripe tells us about a refund, twice, as it does. */
+let news = 0;
+async function told(rig, paymentId, type) {
+  const row = await rig.store.get("payments", paymentId);
+  for (let n = 0; n < 2; n += 1) await rig.ok("sys.event", { id: "evt_owner_" + (news += 1), type: type || "refund.failed", intentId: row.intent_id }, rig.system);
+}
+
+/* Our books against the gateway's, with what the owner gave back by hand taken into account. */
+async function handChecked(rig, paymentId) {
+  const row = await rig.store.get("payments", paymentId);
+  const byHand = (await rig.rows("refunds", { payment_id: paymentId })).filter((one) => String(one.refund_ref).startsWith("by_hand:")).reduce((sum, one) => sum + one.amount_cents, 0);
+  assert.equal(row.refunded_cents - byHand, (await rig.gateway.get(row.intent_id)).refundedCents);
+  assert.ok(row.refunded_cents <= row.captured_cents);
+}
+
+const notices = async (rig, kind) => (await rig.ok("admin.today", {}, rig.owner)).alerts.filter((one) => one.kind === kind);
+
+test("the same press again after the refund came back does not send it a second time", async () => {
+  const rig = await start(barber());
+  const one = await deposit(rig);
+  const args = { paymentId: one.payment.id, amountCents: 1000, reason: "x", idem: rig.idem() };
+  await rig.ok("admin.refund", args, rig.owner);
+  const [refund] = await rig.rows("refunds");
+  rig.clock.forward("2h");
+  await rig.gateway.failRefund(refund.refund_ref);
+  await told(rig, one.payment.id);
+  for (let n = 0; n < 2; n += 1) {
+    const again = await rig.ok("admin.refund", args, rig.owner);
+    assert.deepEqual([again.refund.id, again.refund.status, again.refund.returned, again.refundedCents, again.leftCents], [refund.id, "failed", true, 0, 2000]);
+    assert.equal(again.message, "This refund of $10 did not arrive. The customer's bank sent it back, so the money is with you again. Give it back another way, in cash or by hand, or start a new refund.");
+  }
+  assert.equal((await rig.rows("refunds")).length, 1);
+  // A press of its own sends it, and pressing that one twice sends it once.
+  const next = Object.assign({}, args, { idem: rig.idem() });
+  assert.equal((await rig.ok("admin.refund", next, rig.owner)).refund.status, "succeeded");
+  assert.equal((await rig.ok("admin.refund", next, rig.owner)).refundedCents, 1000);
+  assert.equal((await rig.rows("refunds")).length, 2);
+  // The first one, once more: still its own answer, and not that of the second.
+  assert.equal((await rig.ok("admin.refund", args, rig.owner)).refund.id, refund.id);
+  await rig.check();
+});
+
+test("a refund larger than the Stripe balance: the owner reads once where it stands, and it is on the day's list until it has gone out", async () => {
+  const WAITS = "Stripe is holding this refund until your balance covers it. It goes out by itself with your next payments.";
+  const rig = await start(barber());
+  const one = await deposit(rig);
+  await rig.gateway.lowBalance(true);
+  const args = { paymentId: one.payment.id, amountCents: 1500, idem: rig.idem() };
+  const done = await rig.ok("admin.refund", args, rig.owner);
+  assert.deepEqual([done.message, done.refund.status, done.refund.waiting, done.refundedCents, done.leftCents], [WAITS, "pending", true, 1500, 500]);
+  assert.equal((await rig.ok("admin.refund", args, rig.owner)).message, WAITS, "pressed twice");
+  const [notice] = await notices(rig, "refund_waiting");
+  assert.equal(notice.text, "A refund of $15 for Pat Sample A. " + WAITS);
+  assert.deepEqual([notice.paymentId, notice.bookingId], [one.payment.id, one.payment.booking_id]);
+  const listed = (await rig.ok("admin.payments", {}, rig.owner)).rows.find((row) => row.id === one.payment.id);
+  assert.deepEqual(listed.refunds.map((row) => [row.status, row.waiting, row.returned, row.byHand]), [["pending", true, false, false]]);
+  assert.match((await rig.ok("admin.booking.get", { id: one.payment.booking_id }, rig.owner)).timeline.map((row) => row.text).join(" | "), /Refunded \$15, waiting for your Stripe balance/);
+  // The customer reads that it was sent back to them, and neither Stripe nor the shop's balance.
+  await rig.sweep();
+  const { email } = await rig.store.get("clients", one.payment.client_id);
+  const mail = rig.mail.filter((row) => /refund/i.test(row.subject) && row.to === email);
+  assert.equal(mail.length, 1);
+  assert.ok(!/stripe|balance|arrived/i.test(mail[0].text), mail[0].text);
+  assert.equal(rig.mail.filter((row) => row.to === barber().alerts.email && /refund|needs a look/i.test(row.subject)).length, 0, "the owner has just read it");
+  await rig.gateway.lowBalance(false);
+  await rig.gateway.passRefund((await rig.rows("refunds"))[0].refund_ref);
+  await told(rig, one.payment.id, "refund.updated");
+  assert.deepEqual(await notices(rig, "refund_waiting"), []);
+  await rig.check();
+});
+
+test("a refund that waited for the balance until Stripe gave up: the notice does not blame the customer's bank", async () => {
+  const rig = await start(barber());
+  const one = await deposit(rig);
+  await rig.gateway.lowBalance(true);
+  await rig.ok("admin.refund", { paymentId: one.payment.id, amountCents: 1500, idem: rig.idem() }, rig.owner);
+  rig.clock.forward("45d");
+  await rig.gateway.failRefund((await rig.rows("refunds"))[0].refund_ref, "insufficient_funds");
+  await told(rig, one.payment.id);
+  assert.deepEqual(await notices(rig, "refund_waiting"), []);
+  const [notice] = await notices(rig, "refund_returned");
+  assert.match(notice.text, /^A refund of \$15 for .* did not go out\. Your Stripe balance did not cover it/);
+  assert.ok(!/bank/.test(notice.text), notice.text);
+  await rig.check();
+});
+
+test("the owner gave it back by hand after it came back: written down, nothing sent, and everybody agrees", async () => {
+  const rig = await start(barber());
+  const one = await deposit(rig);
+  const id = one.payment.id;
+  await rig.ok("admin.refund", { paymentId: id, reason: "Closed that day", idem: rig.idem() }, rig.owner);
+  await rig.gateway.failRefund((await rig.rows("refunds"))[0].refund_ref);
+  await told(rig, id);
+  assert.equal((await notices(rig, "refund_returned")).length, 1);
+  assert.equal((await rig.ok("admin.payments", {}, rig.owner)).rows.find((row) => row.id === id).returnedCents, 2000);
+
+  rig.clock.forward("1h");
+  const args = { paymentId: id, byHand: true, amountCents: 2000, reason: "In cash at the counter", idem: rig.idem() };
+  const refundsAtGateway = async () => (await rig.gateway.get((await rig.store.get("payments", id)).intent_id)).refunds.length;
+  const before = await refundsAtGateway();
+  const done = await rig.ok("admin.refund", args, rig.owner);
+  assert.equal(done.message, "$20 is written down as given back by hand. Nothing was sent to the card.");
+  assert.deepEqual([done.refund.byHand, done.refund.status, done.refundedCents, done.leftCents], [true, "succeeded", 2000, 0]);
+  assert.equal((await rig.ok("admin.refund", args, rig.owner)).refund.id, done.refund.id, "pressed twice");
+  await rig.refused("admin.refund", Object.assign({}, args, { byHand: false }), "conflict", rig.owner);
+  assert.equal(await refundsAtGateway(), before, "nothing was sent to the card");
+
+  assert.deepEqual(await notices(rig, "refund_returned"), []);
+  const report = await money(rig, "2027-01-05", "2027-01-05");
+  assert.equal(report.refundsCents, 2000);
+  assert.deepEqual(report.byMethod.map((row) => [row.method, row.name, row.refundsCents]), [["card", "Card", 0], ["hand", "Given back by hand", 2000]]);
+  const listed = (await rig.ok("admin.payments", {}, rig.owner)).rows.find((row) => row.id === id);
+  assert.deepEqual([listed.refundedCents, listed.returnedCents, listed.refunds.map((row) => [row.status, row.byHand])], [2000, 0, [["failed", false], ["succeeded", true]]]);
+  const visit = await rig.ok("admin.booking.get", { id: one.payment.booking_id }, rig.owner);
+  assert.match(visit.timeline.map((row) => row.text).join(" | "), /Gave \$20 back by hand/);
+  const me = await rig.ok("account.me", {}, await rig.asClient((await rig.store.get("clients", one.payment.client_id)).email));
+  assert.deepEqual(me.receipts.filter((row) => row.type === "refund").map((row) => [row.cents, row.status]), [[2000, "done"]]);
+  assert.equal((await rig.refused("admin.refund", { paymentId: id, byHand: true, amountCents: 1, idem: rig.idem() }, "not_allowed", rig.owner)).message, "This payment was already refunded in full.");
+  await told(rig, id, "refund.updated");
+  await rig.sweep();
+  await handChecked(rig, id);
+});
+
+test("by hand: never more than is left, in part, and for the owner only", async () => {
+  const rig = await start(barber());
+  const one = await deposit(rig);
+  const args = (more) => Object.assign({ paymentId: one.payment.id, byHand: true, idem: rig.idem() }, more);
+  assert.equal((await rig.refused("admin.refund", args({ amountCents: 2001 }), "not_allowed", rig.owner)).message, "Only $20 of this payment is left to refund.");
+  await rig.refused("admin.refund", args({ amountCents: 500 }), "not_allowed", rig.staff);
+  await rig.refused("admin.refund", args({ amountCents: 500, expectCents: 400 }), "conflict", rig.owner);
+  await rig.ok("admin.refund", args({ amountCents: 500 }), rig.owner);
+  const rest = await rig.ok("admin.refund", { paymentId: one.payment.id, idem: rig.idem() }, rig.owner);
+  assert.deepEqual([rest.refundedCents, rest.refund.byHand], [1500, false], "the rest goes to the card");
+  await handChecked(rig, one.payment.id);
+});
+
+test("a gift card whose refund came back: its value is gone already, so giving the money by hand takes nothing more off", async () => {
+  for (const byHand of [true, false]) {
+    const rig = await start(barber());
+    const gift = await rig.ok("gift.start", { amountCents: 5000, to: { name: "Ria", email: "ria@example.com" }, from: { name: "Gil", email: "gil@example.com" }, idem: rig.idem() });
+    assert.equal((await rig.pay(gift.payment)).ok, true);
+    const voucher = (await rig.rows("vouchers"))[0];
+    await rig.ok("admin.refund", { paymentId: gift.payment.id, amountCents: 3000, idem: rig.idem() }, rig.owner);
+    await rig.gateway.failRefund((await rig.rows("refunds"))[0].refund_ref);
+    await told(rig, gift.payment.id);
+    assert.equal((await rig.store.get("vouchers", voucher.id)).balance_cents, 2000);
+    const back = await rig.ok("admin.refund", { paymentId: gift.payment.id, amountCents: 3000, byHand, idem: rig.idem() }, rig.owner);
+    assert.deepEqual([back.refundedCents, (await rig.store.get("vouchers", voucher.id)).balance_cents], [3000, 2000]);
+    // The rest of the card is money like before: it comes off when it goes back.
+    const rest = await rig.ok("admin.refund", { paymentId: gift.payment.id, idem: rig.idem() }, rig.owner);
+    assert.deepEqual([rest.refundedCents, (await rig.store.get("vouchers", voucher.id)).balance_cents], [2000, 0]);
+    await handChecked(rig, gift.payment.id);
+  }
+});
+
+test("the payment service refuses a gift card's refund at once: the value is back on, and the next try takes it off again", async () => {
+  const rig = await start(barber());
+  const gift = await rig.ok("gift.start", { amountCents: 5000, to: { name: "Ria", email: "ria@example.com" }, from: { name: "Gil", email: "gil@example.com" }, idem: rig.idem() });
+  await rig.pay(gift.payment);
+  const { refund } = rig.gateway;
+  rig.gateway.refund = async () => ({ status: "failed", refundRef: "re_demo_refused", failure: "expired_or_canceled_card" });
+  await rig.refused("admin.refund", { paymentId: gift.payment.id, amountCents: 3000, idem: rig.idem() }, "payment_failed", rig.owner);
+  rig.gateway.refund = refund;
+  const { id } = (await rig.rows("vouchers"))[0];
+  assert.equal((await rig.store.get("vouchers", id)).balance_cents, 5000);
+  await rig.ok("admin.refund", { paymentId: gift.payment.id, amountCents: 3000, idem: rig.idem() }, rig.owner);
+  assert.equal((await rig.store.get("vouchers", id)).balance_cents, 2000);
+});
+
+test("still to be paid or not: the owner's word before a visit, and in an order", async () => {
+  const rig = await start(barber());
+  for (const stillOwed of [undefined, true, false]) {
+    const one = await deposit(rig, stillOwed === undefined ? "2027-01-08 10:00" : stillOwed ? "2027-01-08 12:00" : "2027-01-08 14:00");
+    await rig.ok("admin.refund", { paymentId: one.payment.id, amountCents: 1500, stillOwed, idem: rig.idem() }, rig.owner);
+    const bill = await rig.ok("admin.checkout.get", { bookingId: one.payment.booking_id }, rig.staff);
+    assert.equal(bill.dueCents, stillOwed === false ? 2000 : 3500, String(stillOwed));
+  }
+  await rig.check();
+});
+
 /* A cut that is paid and done: $20 when booking, the rest in cash. */
 async function doneVisit(rig) {
   const one = await deposit(rig, "2027-01-05 11:00");
@@ -277,6 +457,61 @@ test("a late fee that was charged is given back, and pressing twice gives it bac
   assert.equal(again.message, "This fee was already let go.");
   assert.equal((await rig.rows("refunds")).length, 1);
   assert.equal((await rig.store.get("bookings", booking.id)).fee_done, true);
+});
+
+/* A table held for with $40 whose guests did not come, while Stripe does not answer. */
+async function missedTable(rig, how) {
+  const made = await rig.ok("book.start", { lines: [{ id: "dinner" }], partySize: 2, slot: { start: rig.at("2027-01-08 18:00") }, client: rig.someone(), agreed: true, idem: rig.idem() });
+  assert.equal((await rig.pay(made.payment)).ok, true);
+  rig.clock.set("2027-01-08 19:00");
+  const { capture } = rig.gateway;
+  rig.gateway.capture = async (...args) => {
+    if (how === "lost") await capture(...args);
+    throw Object.assign(new Error("no answer"), { code: "gateway", status: 0 });
+  };
+  const id = (await rig.rows("bookings"))[0].id;
+  await rig.ok("admin.booking.noShow", { id }, rig.staff);
+  rig.gateway.capture = capture;
+  assert.equal((await rig.store.get("payments", made.payment.id)).failure_code, "capture_fee:4000:fee_no_show");
+  return { id, paymentId: made.payment.id };
+}
+
+test("a fee that is on its way out of a hold is let go for good, whether Stripe had taken it or not", async () => {
+  for (const [how, by] of [["down", "booking"], ["lost", "booking"], ["down", "payment"], ["lost", "payment"]]) {
+    const rig = await start(restaurant(), { at: "2027-01-08 12:00" });
+    const { id, paymentId } = await missedTable(rig, how);
+    const done = await rig.ok("admin.fee.waive", by === "booking" ? { bookingId: id } : { paymentId }, rig.owner);
+    assert.equal(done.message, how === "lost" ? "$40 is on its way back. No other fee will be charged for this visit." : "The fee is let go. It will not be charged.");
+    assert.equal(done.refundedCents, how === "lost" ? 4000 : 0);
+    for (let n = 0; n < 3; n += 1) { rig.clock.forward("5m"); await rig.sweep(); }
+    const rows = await rig.rows("payments", { booking_id: id });
+    assert.deepEqual(rows.map((row) => [row.status, row.captured_cents - row.refunded_cents, row.waived]), [[how === "lost" ? "succeeded" : "canceled", 0, true]]);
+    assert.equal((await rig.ok("admin.fee.waive", { bookingId: id }, rig.owner)).message, "This fee was already let go.");
+    assert.equal((await rig.rows("refunds")).length, how === "lost" ? 1 : 0);
+    await rig.check();
+  }
+});
+
+test("a fee that is being charged to the card this minute: nothing is touched, and it says when to try again", async () => {
+  const rig = await start(restaurant(), { at: "2027-01-08 12:00" });
+  const { id, paymentId } = await missedTable(rig, "down");
+  await rig.store.insert("payments", { kind: "fee_no_show", mode: "saved", status: "processing", amount_cents: 500, booking_id: id, off_session: true });
+  const error = await rig.refused("admin.fee.waive", { bookingId: id }, "conflict", rig.owner);
+  assert.match(error.message, /Look again in a minute/);
+  assert.equal((await rig.store.get("payments", paymentId)).failure_code, "capture_fee:4000:fee_no_show");
+});
+
+test("a visit nobody came to whose money was not dealt with yet: letting the fee go lets go of the hold too", async () => {
+  const rig = await start(restaurant(), { at: "2027-01-08 12:00" });
+  const made = await rig.ok("book.start", { lines: [{ id: "dinner" }], partySize: 2, slot: { start: rig.at("2027-01-08 18:00") }, client: rig.someone(), agreed: true, idem: rig.idem() });
+  await rig.pay(made.payment);
+  const { id } = (await rig.rows("bookings"))[0];
+  // The server stopped between the status and the money.
+  await rig.store.update("bookings", id, { status: "no_show" });
+  await rig.store.release(id);
+  await rig.ok("admin.fee.waive", { bookingId: id }, rig.owner);
+  assert.equal((await rig.store.get("payments", made.payment.id)).status, "canceled");
+  await rig.check();
 });
 
 test("a fee that is still open is marked and never charged", async () => {

@@ -20,6 +20,7 @@
 <script defer src="nail.js"></script>
 <script defer src="set.js"></script>
 <script defer src="app.js"></script>
+<script defer src="book.js"></script>
 </head>
 <body>
 <main>
@@ -39,6 +40,7 @@
 
     <p class="say js" id="say"><span id="say-who">Your finger</span> is <span class="nb">the magnet.</span></p>
     <p class="say next js" id="say-next">Tap a nail to put art on it. Tap again to take it off.</p>
+    <p class="aside js" id="aside" hidden></p>
     <div class="magnet js" id="magnet" role="slider" tabindex="0" aria-label="Magnet" aria-valuemin="0" aria-valuemax="180" aria-valuenow="45" aria-valuetext="Line leaning right"></div>
     <div class="fingers js" id="fingers" role="group" aria-label="Art, nail by nail"></div>
 
@@ -237,7 +239,7 @@
 
 <footer>
   <p>The nails on this page are drawn, not photographed. A screen can’t show gel exactly. The real swatches are on the table, and you can change your mind there.</p>
-  <nav aria-label="More"><a href="account.html">My sets</a> <a href="account.html">Move or cancel</a> <a href="owner.html">Owner</a></nav>
+  <nav aria-label="More"><a href="account.html">My sets</a> <a href="account.html#signin">Move or cancel</a> <a href="owner.html">Owner</a></nav>
   <p>Slow Magnet is a made-up studio. Demo site: sample prices, hours and address.</p>
 </footer>
 

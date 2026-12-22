@@ -4,7 +4,6 @@
 @font-face{font-family:Mona-like;src:local("Arial"),local("Liberation Sans"),local("Roboto");size-adjust:110%;ascent-override:99%;descent-override:29%;line-gap-override:0%}
 @font-face{font-family:Goudy-like;src:local("Times New Roman Italic"),local("Liberation Serif Italic"),local("Georgia Italic");size-adjust:97%;ascent-override:99%;descent-override:49%;line-gap-override:0%}
 :root{--text:#F7F6FA;--quiet:#BCB9C2;--line:#6D6A75;--edge:#77747F;--light:#5F7BFF;--ease:cubic-bezier(.2,.75,.2,1);--side:1.25rem}
-@view-transition{navigation:auto}
 ::view-transition-group(site){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.75,.2,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 *{box-sizing:border-box}
@@ -33,7 +32,7 @@ img{display:block}
 h1{padding:0 var(--side);font-weight:300;font-size:min(2.375rem,10.4vw);line-height:min(2.875rem,12.6vw);letter-spacing:-.028em}
 h1 small{display:block;font-size:1.0625rem;line-height:1.5rem;letter-spacing:0;font-weight:400}
 h1 span{white-space:nowrap;display:inline-block}
-h1 a{display:inline-block;position:relative;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em;text-decoration-color:var(--line)}
+h1 a{display:inline-block;min-height:44px;position:relative;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em;text-decoration-color:var(--line)}
 h1 a::after{content:"";position:absolute;inset:-2px}
 h1 a[aria-current]{font:italic 400 1.12em/1 Goudy,Goudy-like,serif;letter-spacing:-.012em;color:#fff;text-decoration:none}
 .wall{--n:5;--shut:13.34vw;position:relative;container-type:size;overflow:hidden;height:calc(100svh - 17.25rem);min-height:max(25rem,103vw);margin-top:.875rem}
@@ -115,7 +114,7 @@ pre{margin:1rem 0 1.25rem;padding:0 0 0 1rem;border-left:1px solid var(--edge);f
 h1{display:flex;flex-wrap:wrap;gap:0 1.1rem;align-items:baseline;font-size:min(4.5rem,5vw);line-height:5rem}
 h1 small{width:100%;font-size:1.125rem}
 h1 a[aria-current]{line-height:5rem}
-.wall{--shut:4rem;--foot:6rem;height:calc(100svh - 10.75rem);min-height:30rem;margin-top:.75rem}
+.wall{--shut:4.5rem;--foot:6rem;height:calc(100svh - 10.75rem);min-height:30rem;margin-top:.75rem}
 .pane{right:auto;width:calc(100cqw - (var(--n) - 1)*var(--shut));background:#000;transform:translateX(calc(var(--i)*var(--shut) + var(--past)*(100cqw - var(--n)*var(--shut))))}
 .pane>button,a.pane .shot{height:calc(100% - var(--foot));background:var(--ground);overflow:hidden}
 .pane:not(.is-open) .shot{transform:translateX(calc(var(--slice)/-1024*(100cqw - (var(--n) - 1)*var(--shut))))}
@@ -153,7 +152,7 @@ label{font-size:1.75rem}
 .how{max-width:62rem;padding-top:7rem;font-size:1.75rem;line-height:1.55}
 .every ul{display:grid;grid-template-columns:repeat(5,1fr)}
 }
-@media(min-width:64rem) and (max-width:79.99rem){.foot .style{padding-left:.5rem;font-size:.875rem}}
+@media(min-width:64rem) and (max-width:79.99rem){.foot .style{padding:.875rem 0 0 .375rem;font-size:.875rem;letter-spacing:-.01em}}
 @media(min-width:80rem){.wall{--shut:6.5rem}}
 @media(min-width:112.5rem){
 .wall{--shut:7.5rem}
@@ -163,5 +162,4 @@ label{font-size:1.75rem}
 }
 @media(prefers-reduced-motion:reduce){
 *,*::before{transition:none!important;animation:none!important}
-@view-transition{navigation:none}
 }

@@ -74,7 +74,9 @@
     tax: { percent: 7.75, on: ["items"] }, tips: { percents: [10, 15, 20] },
     gift: { amountsCents: [2500, 5000, 10000], minCents: 2500, maxCents: 25000, designs: [{ id: "tile", name: "Tile" }], expiresDays: null },
     codes: [{ code: "TILE10", percent: 10, on: "any", minCents: 0, until: null, once: true }],
-    seed: { line: { serving: 46, waiting: 5 }, busy: 0.6, clients: 40, gifts: 6 },
+    // words: what sample customers type with an order.
+    seed: { line: { serving: 46, waiting: 5 }, busy: 0.6, clients: 40, gifts: 6,
+      words: ["Cut them in half, please.", "Extra napkins.", "Wrap them one by one and write the names on.", "Oil and vinegar on the side.", "My brother is picking up.", "Slice the salami thin.", "Put the hot peppers in a cup.", "No bag needed."] },
     // The site's own fields. quick: the changes people ask for most, shown first. tell: what the strip over the board counts, after the rolls.
     quick: ["hot-peppers", "no-onion", "x-avocado", "x-provolone", "x-sauce"],
     tell: ["hs-11", "sw-01"],

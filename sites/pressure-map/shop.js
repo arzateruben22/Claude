@@ -185,7 +185,22 @@
       { id: "did", label: "What I did", type: "long", toClient: false },
       { id: "next", label: "Next time", type: "long", toClient: false }
     ],
-    seed: { busy: 0.45, clients: 40, gifts: 0, waits: 1 },
+    // The sample clients: what they type (words), what they mark and what the therapist wrote. The four lists of a session read across. Only the demo reads it.
+    seed: { busy: 0.45, clients: 40, gifts: 0, waits: 1,
+      words: ["I sit at a desk all day.", "Training for a half marathon, so mostly legs.", "Please keep the talking short.", "I’m ticklish on the feet.", "I may be five minutes late, parking.", "Back from a long flight.", "Same as last time, that helped."],
+      answers: {
+        map: [{ shoulders: "firm", neck: "firm" }, { "low-back": "deep", hips: "firm" }, { calves: "firm", hamstrings: "firm", feet: "light" }, { "upper-back": "deep", neck: "light" }, { shoulders: "deep", stomach: "avoid" }],
+        note: { "prenatal-60": ["Twenty-two weeks. Left hip hurts at night."], "stretch-30": ["Tight hamstrings, nothing injured."],
+          "*": ["Mostly the right side.", "Left shoulder, I slept on it.", "Knee surgery two years ago, all healed.", "No injuries."] },
+        said: { "prenatal-60": ["Hips ache by the evening. Sleeps on the left."], "stretch-30": ["Stiff after sitting. No pain."],
+          "*": ["Stiff neck since Monday, worse on the right.", "Low back aches after driving.", "Calves cramp after long runs.", "Headaches in the afternoon, two this week."] },
+        found: { "prenatal-60": ["Left hip tighter than the right."], "stretch-30": ["Hamstrings short on both sides."],
+          "*": ["Right shoulder sits higher. Tight between the blades.", "Both hips tight, the left one more.", "Knots in both calves, low on the outside.", "Tight at the base of the skull."] },
+        did: { "prenatal-60": ["Side-lying, both sides. Light on the legs."], "stretch-30": ["Hamstrings, hips and chest, three rounds each."],
+          "*": ["Slow work on the right shoulder and neck. No oil on the scalp.", "Low back and hips, firm. Eased off on the left.", "Calves and hamstrings, then feet, light.", "Neck and base of the skull, light. Shoulders firm."] },
+        next: { "prenatal-60": ["Same position. An extra pillow under the knee."], "stretch-30": ["Start with the hips."],
+          "*": ["Start with the right shoulder.", "More time on the left hip.", "Ask how the race went.", "Ask about the headaches first."] }
+      } },
     console: { accent: "#1B1D1F", ink: "#1B1D1F", ground: "#FBFCFD", mark: "img/mark.svg" },
     demoPin: "2468",
     live: null

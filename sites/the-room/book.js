@@ -378,7 +378,7 @@
           waits ? "Your bank is still working on it. We'll email you when it's done." : core.mode === "live" ? "We'll email you the details." : null,
           desk.holdWords(quote) + " When you arrive, we let it go.",
           by > core.time.now() ? "Cancel free until " + desk.untilWords(by, booking.start) + "." : null,
-          core.shop.words.parking
+          core.shop.sayings.parking
         ])),
         make("p", { className: "doors" }, [desk.calendar(booking), desk.anchor("Move or cancel", link), desk.directions()]),
         make("p", { className: "small" }, "Booking " + booking.ref + ", under " + booking.contact.firstName + "."),
@@ -514,7 +514,7 @@
         make("div", { className: "next-words" }, desk.lines([
           money(detail.amountCents) + " is paid.",
           to.email ? (later ? "We email it on " + core.time.label(detail.deliverAt, "day") + "." : "We email it to " + to.name + " now, with your name and your message.") : "Open it to print it, or to show the code.",
-          core.shop.words.gift
+          core.shop.sayings.gift
         ])),
         make("p", { className: "doors" }, desk.anchor(to.email ? "See your receipt" : "Open the gift card", link)),
         desk.preview()

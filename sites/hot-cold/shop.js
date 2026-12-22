@@ -70,6 +70,9 @@ window.SHOP = {
   // How full the sample week is. One share for each start of the day, from the first to the last.
   seed: {
     busy: 0.5, clients: 50, gifts: 0, waits: 2,
+    // What sample clients type with a booking.
+    words: ["First time in a sauna. Will somebody show me how it goes?", "We are two, we would like to sit together.", "Coming straight from a run.", "Is there a towel for me, or do I bring one?",
+      "Getting over a cold, so no plunge for me this time.", "It’s his birthday. He doesn’t know yet.", "I might be ten minutes late, the train.", "Can I leave a bike inside?"],
     load: {
       session: {
         weekday: [0.10, 0.30, 0.35, 0.25, 0.55, 0.35, 0.45, 0.70, 1.00, 0.90, 0.35],

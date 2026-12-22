@@ -595,6 +595,108 @@ test("path: with the sample activity of a demo", 390, async (tab) => {
   await tab.shot(page, "sample");
 }, true);
 
+/* Presses made before the shop is there: the catalog is held back by hand. */
+test("path: a press on a page that is still loading is not lost", 390, async (tab) => {
+  const page = await tab.page("/example/index.html");
+  await page.addInitScript(() => {
+    let made = null;
+    Object.defineProperty(window, "Core", { configurable: true, get: () => made, set: (core) => {
+      const init = core.init;
+      made = Object.assign({}, core, { init: (...args) => {
+        const it = init(...args);
+        const catalog = it.catalog;
+        const wait = new Promise((done) => { window.letGo = done; });
+        return Object.freeze(Object.defineProperties({}, Object.assign(Object.getOwnPropertyDescriptors(it), { catalog: { value: () => wait.then(catalog), enumerable: true } })));
+      } });
+    } });
+  });
+  for (const [button, wanted] of [["Book a haircut", "Pick a day and a time"], ["Buy five haircuts", "Five haircuts"]]) {
+    await page.reload();
+    await press(page, button);
+    await page.getByText("One moment").waitFor();
+    await page.evaluate(() => window.letGo());
+    await page.getByRole("heading", { name: wanted }).waitFor();
+    await page.goBack();
+    await page.getByRole("button", { name: button }).waitFor();
+  }
+  // Going back before it is there: nothing opens afterwards.
+  await page.reload();
+  await press(page, "Book a haircut");
+  await page.goBack();
+  await page.evaluate(() => window.letGo());
+  await page.getByText("Open now.").waitFor();
+  assert.equal(await page.locator("#step").isVisible(), false);
+});
+
+test("path: going back from the payment gives the time and the stock free at once", 390, async (tab) => {
+  const page = await tab.page("/example/index.html");
+  await page.getByText("Open now.").waitFor();
+  const states = async (table) => (await rows(page, table)).map((row) => row.status);
+  const ended = async (table, status, count) => {
+    for (let at = 0; at < 100 && (await states(table)).join() !== Array(count).fill(status).join(); at += 1) await page.waitForTimeout(50);
+    assert.deepEqual(await states(table), Array(count).fill(status), table);
+  };
+  await toPayment(page, "2027-01-06", "3:00");
+  assert.deepEqual(await states("bookings"), ["pending"]);
+  await press(page, "Back to the shop");
+  await ended("bookings", "expired", 1);
+  // Three times in a row, and the same time is still there. Two unfinished ones is all that one may have.
+  for (let round = 0; round < 2; round += 1) {
+    await toPayment(page, "2027-01-06", "3:00");
+    await page.goBack();
+    await ended("bookings", "expired", round + 2);
+  }
+  assert.equal(await page.locator("#notice").isVisible(), false, "nothing has to be said about it");
+  await page.getByLabel("How many coffees").selectOption("2");
+  await press(page, "Order");
+  await page.getByText(/charged now/).waitFor();
+  await typeDetails(page);
+  await press(page, "Continue");
+  await page.locator(".c-pay__button--main:not([aria-disabled])").waitFor();
+  await press(page, "Back to the shop");
+  await ended("orders", "expired", 1);
+  await press(page, "Buy five haircuts");
+  await typeDetails(page);
+  await press(page, "Continue");
+  await page.locator(".c-pay__button--main:not([aria-disabled])").waitFor();
+  await press(page, "Back to the shop");
+  await ended("purchases", "cancelled", 1);
+  // A reload is not going back. The booking keeps its minutes.
+  await toPayment(page, "2027-01-06", "3:00");
+  await page.reload();
+  await page.getByText("Open now.").waitFor();
+  assert.deepEqual((await states("bookings")).sort(), ["expired", "expired", "expired", "pending"]);
+});
+
+test("path: what was paid stays paid after going back", 390, async (tab) => {
+  const page = await tab.page("/example/index.html");
+  await page.getByText("Open now.").waitFor();
+  await toPayment(page, "2027-01-06", "3:00");
+  await press(page, "Pay $22.50 and book");
+  await page.locator(".c-done").waitFor();
+  await page.goBack();
+  await page.getByRole("button", { name: "Book a haircut" }).waitFor();
+  await page.waitForTimeout(200);
+  assert.deepEqual((await rows(page, "bookings")).filter((row) => row.contact && /sam@/.test(JSON.stringify(row))).map((row) => row.status), ["confirmed"]);
+});
+
+test("path: a price that changed while the form was open is shown before anything is booked", 390, async (tab) => {
+  const page = await tab.page("/example/index.html");
+  await page.getByText("Open now.").waitFor();
+  await press(page, "Book a haircut");
+  await page.locator('.c-times__day[data-date="2027-01-06"]').click();
+  await page.locator(".c-times__slot", { hasText: /^3:00/ }).first().click();
+  await typeDetails(page);
+  await page.getByText(/\$22\.50/).first().waitFor();
+  await asShop(page, "catalog.save", { set: { "services.cut.priceCents": 5000 } });
+  await press(page, "Continue");
+  await page.getByText(/^It is \$25 now\./).waitFor();
+  await page.getByText(/\$25 deposit|\$25\.00 deposit/).first().waitFor();
+  assert.equal(await page.getByLabel("Name").inputValue(), "Sam Tester", "what was typed stays");
+  await press(page, "Continue");
+  await page.getByRole("button", { name: "Pay $25 and book" }).waitFor();
+});
+
 /* Only Tab, arrows, Space and Enter. `back` goes the other way. */
 async function tabTo(page, words, back) {
   for (let at = 0; at < 80; at += 1) {
@@ -1000,7 +1102,7 @@ const STATES = [
   ["gift: what Robin sees", () => draw("gift", fake({ gift: { open: () => ({ ok: true, from: { name: "Sam" }, to: { name: "Robin" }, message: "Enjoy", sign: [[[10, 10], [400, 700], [900, 100]]], design: "plain", service: null, balanceCents: 5000, expiresAt: soon, shown: "AAAA-BBBB-CCCC-DDDD" }) } }), [], { code: "AAAABBBBCCCCDDDD" }), ["A gift from Sam", "For Robin", "$50 to spend", "Print"]],
   ["gift: spent", () => draw("gift", fake({ gift: { open: () => ({ ok: true, from: "Sam", to: null, message: null, sign: null, service: null, balanceCents: 0, expiresAt: null, shown: null }) } }), [], { code: "AAAA-BBBB" }), ["Everything on this gift card is spent."]],
   ["gift: a wrong code", () => draw("gift", fake({ gift: { open: () => no("gift_invalid") } }), [], { code: "NOPE" }), ["We could not find that gift card."]],
-  ["paylink: tips", () => draw("paylink", fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "open" }, paid: false, summary: [{ label: "Your visit (ABC234)", cents: 4500 }], tips: [{ percent: 15, cents: 675 }, { percent: 20, cents: 900 }] }) } }), [], { token: "x" }), ["Pay Example Shop", "15%, $6.75", "No tip", "Go on with $45"]],
+  ["paylink: tips", () => draw("paylink", fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "open" }, paid: false, summary: [{ label: "Your visit (ABC234)", cents: 4500 }], tips: [{ percent: 15, cents: 675 }, { percent: 20, cents: 900 }] }) } }), [], { token: "x" }), ["Payment: your visit (ABC234)", "15%, $6.75", "No tip", "Go on with $45"]],
   ["paylink: paid", () => draw("paylink", fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "succeeded" }, paid: true, summary: [{ label: "The visit", cents: 4500 }], tips: [] }) } }), [], { token: "x" }), ["This is paid."]],
   ["paylink: closed", () => draw("paylink", fake({ pay: { link: () => no("expired") } }), [], { token: "x" }), ["This link is closed."]],
   ["done: still going through", () => draw("done", real, [{ ok: true, status: "processing", booking: booking() }]), ["Almost there", "Your payment is still going through."], ["You are booked", "Add to calendar"]],

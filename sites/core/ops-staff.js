@@ -350,6 +350,21 @@
     return PAYABLE.includes(row.status) || row.status === "pending" ? sums : Object.assign({}, sums, { dueCents: 0 });
   }
 
+  /* How many people a booking brings, in one number for every kind of booking. A table and an appointment say it
+     themselves. In a session, a ticketed event and a catering day it is the places or guests on the lines. A day can
+     also be for things, like 6 boxes to pick up: then it is whoever comes for them. */
+  const COUNTS_PEOPLE = /guest|people|person|place|seat|ticket|adult|kid|child|plate|head/i;
+
+  function peopleOf(ctx, row) {
+    const services = ctx.config.index.services;
+    const lines = ["session", "day"].includes(row.mode) ? ((row.quote && row.quote.lines) || []).filter((line) => services[line.id]) : [];
+    const counted = lines.filter((line) => {
+      const label = (services[line.id].qty || {}).label;
+      return !label || COUNTS_PEOPLE.test(label);
+    });
+    return sum(counted, (line) => line.qty || 1) || row.party_size || 1;
+  }
+
   function dayRow(ctx, row, around) {
     const now = ctx.now();
     const view = Ops.view.booking(row, "staff", { config: ctx.config });
@@ -363,7 +378,7 @@
       resourceId: row.resource_id, resourceName: resourceName(ctx, row.resource_id),
       clientId: row.client_id, name: nameOf(row, client), phone: view.contact ? view.contact.phone : null,
       services: view.lines.map((line) => line.name || line.id), lines: view.lines,
-      partySize: row.party_size, vehicle: view.vehicle, address: view.address, zone: row.zone, note: row.note,
+      people: peopleOf(ctx, row), partySize: row.party_size, vehicle: view.vehicle, address: view.address, zone: row.zone, note: row.note,
       totalCents: sums.totalCents, paidCents: sums.paidCents, heldCents: sums.heldCents, dueCents: sums.dueCents,
       missingForms: OPEN_VISIT.includes(row.status) ? formsOf(ctx.config, row, answers).filter((form) => !form.done).map((form) => ({ id: form.id, name: form.name })) : [],
       visits, first: visits === 0,
@@ -393,6 +408,9 @@
     return rows.filter((row) => isOnDay(ctx.config, row, range) && (row.status !== "pending" || row.hold_until > ctx.now()));
   }
 
+  /* Money that came in twice, or for an order that could not be kept, paid for nothing. ops-order.js leaves it out as well. */
+  const paidOnce = (payments) => payments.filter((row) => row.failure_code !== "undo");
+
   async function ordersOfDay(ctx, range) {
     if (!ctx.config.items.length) return [];
     const rows = await ctx.store.find("orders", {
@@ -401,7 +419,7 @@
     const payments = groupBy(await findIn(ctx.store, "payments", "order_id", rows.map((row) => row.id)), "order_id");
     return rows.map((row) => {
       const view = Ops.view.order(row, "staff", { config: ctx.config });
-      const sums = Engine.due(row, payments.get(row.id) || []);
+      const sums = Engine.due(row, paidOnce(payments.get(row.id) || []));
       return {
         id: row.id, number: row.number, status: row.status, pickupAt: row.pickup_at, readyAt: row.ready_at, asap: row.asap, name: nameOf(row),
         lines: view.lines, note: row.note, totalCents: sums.totalCents, paidCents: sums.paidCents, dueCents: sums.dueCents, sample: row.sample
@@ -439,7 +457,7 @@
 
   /* ---------- what needs a look ---------- */
 
-  const ALERT_ORDER = ["charge_failed", "refund_returned", "dispute", "hold_lapsing", "balance_due", "form_missing", "wait", "stock_low", "message_failed", "message_held"];
+  const ALERT_ORDER = ["charge_failed", "refund_returned", "refund_waiting", "dispute", "hold_lapsing", "balance_due", "form_missing", "wait", "stock_low", "message_failed", "message_held"];
 
   function alert(kind, text, ids, at) {
     return { kind, text, bookingId: ids.booking_id || null, orderId: ids.order_id || null, paymentId: ids.payment_id || null, at: at || null };
@@ -478,7 +496,8 @@
       .filter((row) => !row.failure_code);   // one that is being taken or let go right now carries a mark
     const disputed = await ctx.store.find("payments", { disputed: true, created_at: { gte: now - 120 * DAY } });
     const returned = await sentBack(ctx, now);
-    const subjects = await loadSubjects(ctx, failed.concat(holds, disputed, returned.map((one) => one.payment)));
+    const waiting = await waitingRefunds(ctx);
+    const subjects = await loadSubjects(ctx, failed.concat(holds, disputed, returned.concat(waiting).map((one) => one.payment)));
     const who = (payment) => {
       const subject = subjects.get(payment.booking_id || payment.order_id);
       return subject ? nameOf(subject.row) : "a customer";
@@ -492,9 +511,14 @@
       seen.add(key);   // the newest try speaks for the ones before it
       out.push(alert("charge_failed", failedText(ctx, payment, who(payment)), idsOf(payment), payment.updated_at));
     }
-    for (const { payment, refund } of returned) {
-      const text = "A refund of " + money(ctx, refund.amount_cents) + " for " + who(payment) + " did not arrive. The customer's bank sent it back, so give it back another way, in cash or by hand.";
+    for (const { payment, refund, cents, why } of returned) {
+      const text = "A refund of " + money(ctx, cents) + " for " + who(payment) + (why === "insufficient_funds"
+        ? " did not go out. Your Stripe balance did not cover it, so try it again once it does, or give it back another way."
+        : " did not arrive. The customer's bank sent it back, so give it back another way, in cash or by hand.");
       out.push(alert("refund_returned", text, idsOf(payment), refund.updated_at));
+    }
+    for (const { payment, refund } of waiting) {
+      out.push(alert("refund_waiting", "A refund of " + money(ctx, refund.amount_cents) + " for " + who(payment) + ". " + Ops.pay.SAY.waitsForBalance, idsOf(payment), refund.created_at));
     }
     for (const payment of holds) {
       const text = "The " + money(ctx, payment.amount_cents) + " hold for " + who(payment) + " ends " + timeText(ctx, payment.lapses_at) + ". Take what is due before then, or let it go.";
@@ -506,17 +530,31 @@
     return out;
   }
 
-  /* Refunds of the last two weeks that the customer's bank sent back. One that was refunded again since is dealt with,
-     and of a disputed payment the bank decides. */
+  /* Refunds of the last two weeks that came back and are not with the customer yet: { refund, payment, cents, why }.
+     What was given back since, to the card or by hand, is dealt with. Of a disputed payment the bank decides. */
   async function sentBack(ctx, now) {
     const failed = await ctx.store.find("refunds", { status: "failed", refund_ref: { ne: null }, updated_at: { gte: now - 14 * DAY } });
     if (!failed.length) return [];
-    const ids = unique(failed.map((row) => row.payment_id));
-    const payments = new Map((await findIn(ctx.store, "payments", "id", ids)).map((row) => [row.id, row]));
-    const later = await findIn(ctx.store, "refunds", "payment_id", ids, { status: { ne: "failed" } });
-    const isDone = (refund) => later.some((row) => row.payment_id === refund.payment_id && row.created_at >= refund.updated_at && row.amount_cents >= refund.amount_cents);
-    return failed.filter((row) => !isDone(row)).map((refund) => ({ refund, payment: payments.get(refund.payment_id) }))
-      .filter((one) => one.payment && !one.payment.disputed);
+    const recent = new Set(failed.map((row) => row.id));
+    const payments = (await findIn(ctx.store, "payments", "id", unique(failed.map((row) => row.payment_id)))).filter((row) => !row.disputed);
+    const returns = await Ops.pay.returns(ctx.store, payments);
+    const stories = await Ops.pay.stories(ctx.store, failed);
+    const out = [];
+    for (const payment of payments) {
+      for (const { refund, cents } of (returns.get(payment.id) || { refunds: [] }).refunds) {
+        if (recent.has(refund.id)) out.push({ refund, payment, cents, why: stories.get(refund.id).why });
+      }
+    }
+    return out;
+  }
+
+  /* Refunds that wait until the shop's balance covers them. Stripe tries for 45 days. */
+  async function waitingRefunds(ctx) {
+    const rows = await ctx.store.find("refunds", { status: "pending", refund_ref: { ne: null } });
+    const stories = await Ops.pay.stories(ctx.store, rows);
+    const waiting = rows.filter((row) => stories.get(row.id).waiting);
+    const payments = new Map((await findIn(ctx.store, "payments", "id", unique(waiting.map((row) => row.payment_id)))).map((row) => [row.id, row]));
+    return waiting.map((refund) => ({ refund, payment: payments.get(refund.payment_id) })).filter((one) => one.payment);
   }
 
   function capital(text) {
@@ -556,7 +594,7 @@
       if (due > 0) out.push(alert("balance_due", nameOf(row) + " still owes " + money(ctx, due) + ".", ids, at));
     };
     for (const row of done.concat(early)) check(row, payments.get(row.id) || [], { booking_id: row.id }, row.balance_at || row.end_at);
-    for (const row of picked) check(row, orderPayments.get(row.id) || [], { order_id: row.id }, row.pickup_at);
+    for (const row of picked) check(row, paidOnce(orderPayments.get(row.id) || []), { order_id: row.id }, row.pickup_at);
     const fees = await ctx.store.find("payments", { status: "open", kind: { in: FEE_KINDS }, waived: false, due_at: { gt: now } });
     const subjects = await loadSubjects(ctx, fees);
     for (const fee of fees) {
@@ -726,7 +764,7 @@
   function smallRow(ctx, row) {
     return {
       id: row.id, ref: row.ref, status: row.status, start: row.start_at, end: row.end_at, resourceId: row.resource_id,
-      name: nameOf(row), services: serviceNames(row), partySize: row.party_size, sample: row.sample
+      name: nameOf(row), services: serviceNames(row), people: peopleOf(ctx, row), partySize: row.party_size, sample: row.sample
     };
   }
 
@@ -862,6 +900,7 @@
     const people = new Map((await ctx.store.find("staff")).map((person) => [person.id, person.name]));
     const marks = await ctx.store.find("audit", { target: row.id }, { order: "created_at" });
     const refunds = await findIn(ctx.store, "refunds", "payment_id", payments.map((payment) => payment.id));
+    const stories = await Ops.pay.stories(ctx.store, refunds);
     const customer = nameOf(row);
     const events = [];
     const add = (at, kind, text, by) => { if (at) events.push({ at, kind, text, by: by || null }); };
@@ -888,10 +927,11 @@
       for (const refund of own) {
         const cents = money(ctx, refund.amount_cents);
         // Without a number from the payment service it was refused at once and never left. With one it did, and came back.
-        const cameBack = refund.status === "failed" && !!refund.refund_ref;
+        const { byHand, waiting, cameBack, why } = stories.get(refund.id);
         if (refund.status === "failed" && !cameBack) continue;
-        add(refund.created_at, "refunded", "Refunded " + cents + (refund.status === "pending" ? ", on its way" : ""), staffName(refund.by_staff));
-        if (cameBack) add(refund.updated_at, "failed", "The " + cents + " refund did not arrive: the customer's bank sent it back");
+        const state = waiting ? ", waiting for your Stripe balance" : refund.status === "pending" ? ", on its way" : "";
+        add(refund.created_at, "refunded", byHand ? "Gave " + cents + " back by hand" : "Refunded " + cents + state, staffName(refund.by_staff));
+        if (cameBack) add(refund.updated_at, "failed", "The " + cents + (why === "insufficient_funds" ? " refund did not go out: your Stripe balance did not cover it" : " refund did not arrive: the customer's bank sent it back"));
       }
     }
     if (row.cancelled_at) {
@@ -1130,6 +1170,15 @@
     return moved;
   }
 
+  /* "Refunded $40." is only half of it while the shop's balance does not cover it. */
+  async function andWaiting(ctx, payments, moved) {
+    if (!moved.refundedCents) return moved;
+    const refunds = await findIn(ctx.store, "refunds", "payment_id", payments.map((row) => row.id), { status: "pending" });
+    const stories = await Ops.pay.stories(ctx.store, refunds);
+    if (refunds.some((row) => stories.get(row.id).waiting)) moved.text += " " + Ops.pay.SAY.waitsForBalance;
+    return moved;
+  }
+
   /* How the payments stood at a moment, for a cancellation that is asked for a second time. */
   async function paymentsAt(ctx, bookingId, at, outcome) {
     const payments = await Ops.pay.forSubject(ctx.store, { booking_id: bookingId });
@@ -1170,7 +1219,7 @@
   async function settledAnswer(ctx, bookingId, before, outcome, link) {
     const after = await Ops.pay.forSubject(ctx.store, { booking_id: bookingId });
     return Ops.ok({
-      preview: false, booking: await freshBooking(ctx, bookingId), outcome, money: moneyMoved(ctx, snapshot(before), after, outcome),
+      preview: false, booking: await freshBooking(ctx, bookingId), outcome, money: await andWaiting(ctx, after, moneyMoved(ctx, snapshot(before), after, outcome)),
       link: link ? await linkView(ctx, link.payment.id, Ops.link(ctx, "pay", link.token)) : null
     });
   }

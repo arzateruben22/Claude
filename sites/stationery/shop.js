@@ -105,7 +105,15 @@
       { id: "next", label: "For next time", type: "long", toClient: true }
     ],
 
-    seed: { busy: 0.55, clients: 40, gifts: 14, waits: 2 },
+    // The sample guests: what they type (words) and what we wrote after a visit (answers, by field and service). Only the demo reads it.
+    seed: { busy: 0.55, clients: 40, gifts: 14, waits: 2,
+      words: ["It’s a birthday present from my sister.", "Please, no lavender oil.", "Lighter on the legs than last time.", "I’d like to be quiet during the hour.", "First massage in years.", "My shoulders are the problem, the rest is fine.", "We’re celebrating ten years.", "I’ll come ten minutes early for the tea."],
+      answers: {
+        found: { "facial-30": ["Dry around the nose."], "facial-60": ["Dry on the cheeks, clear forehead.", "Some redness after the steam, gone by the end."], "scrub-45": ["Skin on the shins is very dry."], "wrap-75": ["Likes the wrap warm, not hot."],
+          "both-120": ["Tight neck. Dry cheeks."], "two-60": ["One likes it firm, the other light."], "two-120": ["They would like to start with the massage."], "*": ["Right shoulder is tighter than the left.", "Sensitive behind the knees. Go light there.", "Fell asleep halfway. Wake gently."] },
+        next: { "facial-30": ["The 60-minute facial, to have time for the pores."], "facial-60": ["Same again in about five weeks."], "scrub-45": ["Oil on the shins twice a week until then."], "wrap-75": ["Same again."],
+          "both-120": ["A little longer on the neck."], "two-60": ["The same room, if it’s free."], "two-120": ["The same again next year."], "*": ["Ninety minutes, to have time for the legs.", "Start with the shoulders.", "Same again."] }
+      } },
     console: { accent: "#C93A1E", ink: "#15392C", ground: "#FFFDF6", mark: null },
     demoPin: "2468",
     live: null

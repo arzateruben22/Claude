@@ -302,7 +302,7 @@ days(config, query, state, nowMs) -> [{ date, open, left, reason }] | { ok: fals
 place(config, request, state, nowMs) -> { ok, start_at, end_at, resource_id, reservations: [...] } | { ok: false, code, message, field, reason }
 pickup(config, lines, state, nowMs, wanted) -> { ok, readyAt, earliest, slots } | { ok: false, code }
 line(config, state, nowMs) -> { serving, next, ahead, readyAt, paused } | { lanes: [{ id, name, cars, waitMinutes }], paused }
-cancelOutcome(booking, payments, nowMs, config, by, card) -> { free, feeCents, fromDepositCents, fromGiftCents, fromHoldCents, chargeCents, refundCents, releaseHold, returnCredit, returnGiftCents, sentence }
+cancelOutcome(booking, payments, nowMs, config, by, card) -> { free, feeCents, fromDepositCents, fromGiftCents, fromHoldCents, chargeCents, refundCents, refundTipCents, releaseHold, returnCredit, returnGiftCents, sentence }
                                               by "shop": everything goes back. card (optional): { brand, last4 } of the booking's card, which the sentence then names. releaseHold is also true for what is left of another hold after the fee
 noShowOutcome(booking, payments, config, card) -> the same without `free`
 feeOutcome(booking, payments) -> { feeCents, from, last4, waived } | null    what became of the fee: "Views" in section 9
@@ -380,7 +380,7 @@ Money rules, in order: line totals (`(unit price by tier + variants + options) x
 | `booking_cancelled` | `when`, `outcome` (the sentence from `cancelOutcome`), `by` |
 | `booking_on_the_way` `booking_late` `booking_ready` | `minutes`; `pickup`: it is their vehicle that is ready |
 | `hold_placed` `hold_failed` `balance_failed` `plan_failed` | `cents`, `when`, `reason` |
-| `payment_link` `receipt` `fee_charged` `refund` | `cents`, `money`, `reason`, `card` (brand and last four); `byHand` on a refund the shop gives back itself |
+| `payment_link` `receipt` `fee_charged` `refund` | `cents`, `money`, `reason`, `card` (brand and last four); `byHand` on a refund the shop gives back itself; `waiting` on a refund that waits for the shop's balance: it is on its way and takes longer, and a customer never reads why |
 | `order_received` `order_ready` `order_cancelled` | `number`, `readyAt`, `lines`, `money`, `payBy`: `pickup` or `link` when it is not paid yet |
 | `gift_delivery` `gift_sent` `code_ready` | `from`, `to`, `message`, `shown` (the code), `cents` or `service`, `expiresAt`. The person who gets a gift also gets `links.gift` with `#c=`. The buyer's `gift_sent` names the last four characters, never the code |
 | `stock_back` | `service` (the item), `links.order` or `links.site` |
@@ -407,7 +407,14 @@ The three `policy.sentences` are complete, with the numbers in them. A site may 
 - A visit paid by a plan can not be moved to a day on which the plan's `perDay` is already used up, by anyone (`conflict`, with the reason in words).
 - One fee per booking, ever. A fee the owner let go, waived or refunded is not charged again.
 - When the shop cancels, everything goes back and there is no fee.
-- **Money given back after a visit is over is not owed again.** A refund on a booking or an order that is `done`, `picked_up`, `no_show` or `cancelled` goes into `payments.goodwill_cents` as well as `refunded_cents`, and `due` leaves that part out: no alert, no balance, nothing that stands in the way of erasing a client. What is given back before the visit counts as not paid. `admin.refund { stillOwed: true }` is for when they are going to pay another way. `due` is the one place where this is worked out: an order's page, the console and the alerts all show what it says, so never take `refunded_cents` off it again. An order that was refunded in part before pickup has that part to pay before it can be `picked_up`.
+- **Money given back: is it still to be paid?** What the owner says counts at any time, for visits and orders: `stillOwed: true`, they pay it another way; `stillOwed: false`, the shop owes them this. When the owner says nothing:
+  - a visit that has not happened yet: still to be paid, its deposit went back;
+  - an order given back in part before pickup: not owed, something was missing or wrong;
+  - an order given back in full and not canceled: still to be paid, all of it, also when it went back bit by bit. Only a part the owner called not owed stays that way;
+  - after the visit or the pickup (`done`, `picked_up`, `no_show`, `cancelled`): nothing is owed again.
+
+  A fee, and money that came in twice or for something that could not be kept, is never owed again and never forgiven: it paid for nothing. What is not owed goes into `payments.goodwill_cents` as well as `refunded_cents`, and `due` leaves that part out: no alert, no balance, nothing that stands in the way of a pickup or of erasing a client. `due` is the one place where this is worked out: an order's page, the console and the alerts all show what it says, so never take `refunded_cents` off it again.
+- **A tip paid on its own** goes back with a cancelled visit, whatever the fee is, and never pays for the fee. `refundTipCents` is that part of `refundCents`; `refundCents` and the sentence have the whole sum. A no-show keeps its tip, and `noShowOutcome` has no such field.
 - A visit paid with a credit, at a shop whose `withCredit` has a fee, needs a card on file whatever the shop's usual policy is: `needsCard` is true and the payment step saves it (`setup`). Nothing says that a fee is charged to a card when there is none.
 - No-show: only ever applied by a person pressing the button in the console, which shows the amount first. From the start of the visit on, for a `confirmed` booking, and it can not be undone.
 - Prepaid sessions and tickets: refunded in full up to `cancelBy`, not after, unless the owner refunds in the console.
@@ -432,7 +439,7 @@ Rows made by `seed.js` carry `sample: true`. The console labels them; nothing sa
 | `orders` | `od` | `number` and `day`, status, pickup time, lines, quote, `contact` |
 | `purchases` | `pu` | gift cards, packs, plans and prepaid codes being bought |
 | `payments` | `py` | one row per attempt to take, hold or save a card, and per cash payment. `goodwill_cents`: the part of `refunded_cents` that is not owed again. `settled_at`: when the money moved, so for a hold the moment it was taken, not the moment it was placed |
-| `refunds` | `rf` | each time money went back, one made in the Stripe dashboard too (`reason` `made_at_provider`) |
+| `refunds` | `rf` | each time money went back, one made in the Stripe dashboard too (`reason` `made_at_provider`). `refund_ref`: the gateway's number, or `by_hand:<id>` when the shop gave it back itself. Failed with a `refund_ref`: the gateway had it and it came back |
 | `stock` | | `id` = the item or pool id, or `option:<option id>` for a choice that has run out: `left` (null = not counted), `sold_out`, `next_at` |
 | `vouchers` | `vc` | gift cards, service vouchers, prepaid codes and member passes. Only a hash of the code |
 | `voucher_moves` | `vm` | append-only ledger |
@@ -517,7 +524,8 @@ Storage for photos, and sending messages, are separate small interfaces passed i
 ```
 files.put(path, bytes, type) -> { path }     files.url(path) -> an address that works for 5 minutes, or null when there is no such photo
 files.copy(from, to) -> { path }             files.remove(path)          paths under gallery/ are public, all others private
-mail.send({ channel: "email" | "sms", to, subject, text }) -> { ok: true } | { ok: false, held: "reason" } | { ok: false, error: "reason" }
+mail.send({ channel: "email" | "sms", to, subject, text, template }) -> { ok: true } | { ok: false, held: "reason" } | { ok: false, error: "reason" }
+      template: the name of the message. come_back and thanks get the header with which a mail program shows its own "unsubscribe".
 ```
 
 Photos: JPEG, PNG or WebP by their first bytes, 5 MB at most. The console redraws them at 1600 px, which drops the location data phones add; the server refuses a JPEG that still carries it. A picture from a customer passes the same checks. The path is made by the operation (`<client id>/<photo id>.<ext>`), never by the caller.
@@ -537,7 +545,7 @@ gateway.get(intentId) -> state
 gateway.charge({ id, amountCents, currency, customerId, pm, hold, description, meta }) -> state     saved card, customer not present
 gateway.capture(intentId, amountCents) -> state        amount may be less than the hold; the rest is released
 gateway.cancel(intentId) -> state
-gateway.refund({ id, intentId, amountCents, reason }) -> { refundRef, status }
+gateway.refund({ id, intentId, amountCents, reason }) -> { refundRef, status, failure, waitsFor }     as in state.refunds below
 gateway.forget(pm)                                     detach a saved card
 gateway.subscribe({ id, customerId, plan, meta }) -> { subscriptionId, intentId, clientSecret, status }
 gateway.subscription(subscriptionId) -> { status, periodEnd, invoices: [{ id, paid, amountCents, intentId }] }     newest first, at most 5
@@ -548,7 +556,9 @@ gateway.event(rawBody, signature) -> { id, type, intentId, subscriptionId } | th
 gateway.public() -> { stripeKey, livemode } | { demo: true }
 
 state = { intentId, status: "open" | "needs_action" | "processing" | "authorized" | "succeeded" | "failed" | "canceled",
-          amountCents, capturableCents, capturedCents, refundedCents,
+          amountCents, capturableCents, capturedCents,
+          refundedCents,        // failed refunds are not in it
+          refunds: [{ refundRef, refundId, amountCents, status, failure, waitsFor }],     // every refund, oldest first
           captureBefore,        // ms: when a hold lapses, or null
           card: { pm, brand, last4, expMonth, expYear } | null,
           paymentId,        // meta.payment_id as it was given, or null
@@ -556,19 +566,23 @@ state = { intentId, status: "open" | "needs_action" | "processing" | "authorized
           disputed: bool, failure: { code, message } | null }
 ```
 
+In `refunds`, `refundId` is our own id, or null for one made elsewhere. `status`: `pending`, `succeeded` or `failed`; `failure`: the gateway's word for why, or null. `waitsFor: "balance"`: accepted, and it leaves by itself when the shop's balance covers it; else null. A gateway that can not give the whole list leaves `refunds` out. Then only the sum is used, and a refund that came back can not be seen.
+
 Stripe mapping (`gateway-stripe.mjs`, plain `fetch`, form-encoded, `Idempotency-Key` on every write):
 
 - `open` pay: PaymentIntent. When `saveCard`: `allowed_payment_method_types[]=card` (Apple Pay and Google Pay included) and `setup_future_usage=off_session`. When not: `automatic_payment_methods[enabled]=true`. hold: cards only, `capture_method=manual`, `setup_future_usage=off_session`. setup: SetupIntent, cards only, `usage=off_session`.
 - `charge`: PaymentIntent with `customer`, `payment_method`, `allowed_payment_method_types[]=card`, `off_session=true`, `confirm=true` (and `capture_method=manual` when `hold`). A card that needs the customer's bank returns `failed` with code `authentication_required`; the operation then makes a pay link.
-- `get` expands the latest charge, so that `refundedCents`, `captureBefore` and `disputed` are Stripe's own. `refundedCents` counts only money that was taken, never the released part of a hold.
+- `get` expands the latest charge, so that `refundedCents`, `captureBefore` and `disputed` are Stripe's own. Taking part of a hold or letting it go makes no refund at Stripe and does not touch `amount_refunded` (since version 2025-03-31.basil; every call names its version), so `refundedCents` is that sum, and never more than what was taken.
+- `get`, `capture`, `cancel` and `charge` expand `latest_charge.refunds` too. When a charge has more refunds than come with it, `GET /v1/refunds` is read for all of them.
+- A card refund above the available balance is answered `pending` with `pending_reason` `insufficient_funds` (`waitsFor: "balance"`). Stripe sends it when the balance covers it, and gives up after 45 days with `failure_reason` `insufficient_funds`. Other ways of paying fail at once.
 - `event`: checks the `Stripe-Signature` header (HMAC-SHA256 of `t.payload`, 5 minute tolerance, constant-time compare).
 - The server takes only the id from an event, calls `gateway.get` or `gateway.subscription`, and settles from that.
-- **What Stripe is told:** the amount, the currency, the customer's name and email, `description` = shop name and booking ref, `meta` = `{ shop_id, payment_id, booking_id | order_id | purchase_id }`, and a mark on a charge of a saved card. Never notes, answers, addresses, service names or staff names. Plans hang on one product called "Membership"; the plan's own name is not sent.
+- **What Stripe is told:** the amount, the currency, the customer's name and email, `description` = shop name and booking ref, `meta` = `{ shop_id, payment_id, booking_id | order_id | purchase_id }`, a mark on a charge of a saved card, and `refund_id`, our own meaningless id, on a refund: that is how one is found again when the answer was lost. Never notes, answers, addresses, service names or staff names. Plans hang on one product called "Membership"; the plan's own name is not sent.
 - **Errors:** `{ code: "gateway", status }`. 400 to 499 means nothing was done, except 409 and 429. Those two, 0 (no answer) and 500 up mean it is not known whether money moved: look with `get` before trying again. Stripe refuses a repeat with the same id and any other difference, wording included (the stand-in does not notice), and forgets an id after about a day.
 - `subscription().status` is one of `incomplete`, `active`, `past_due`, `canceled`. A bill Stripe has not asked the card for yet is left out of `invoices`, so `paid: false` always means it did not go through.
 - `capture` that the bank refuses gives the state back with `failure` filled in: the hold still stands.
 
-Demo gateway: intents live in device storage. The page never collects a card. `CoreGatewayDemo.finish(intentId, outcome)` stands in for the customer completing the step, `outcome` = `"ok"` | `"declined"` | `"needs_bank"`. Saved cards are fake rows (`brand: "visa", last4: "4242"`), labelled sample wherever they show.
+Demo gateway: intents live in device storage. The page never collects a card. `CoreGatewayDemo.finish(intentId, outcome)` stands in for the customer completing the step, `outcome` = `"ok"` | `"declined"` | `"needs_bank"`. For tests and rehearsals a demo gateway also has `failRefund(refundRef, why)` (the bank sends it back, days later too), `slowRefunds(on)` (refunds start `pending`), `lowBalance(on)` (they wait for the balance), `passRefund(refundRef)` (it arrives), `dispute(intentId)` and `forgetKeys()` (what Stripe does after a day). Saved cards are fake rows (`brand: "visa", last4: "4242"`), labelled sample wherever they show.
 
 ## 9. Operations (`CoreOps`)
 
@@ -607,7 +621,7 @@ Some bring more, inside `error`: `slot_taken` `next` (bookings) or `slots` (orde
 
 **`expectCents`** (optional) is the amount the person in the console saw when they pressed: at the checkout all that this press takes, tip included; for a cancellation or a no-show `outcome.feeCents`; for an order made at the counter what is due now. If it is no longer the right amount, nothing happens and the answer is `conflict` with `error.cents`.
 
-On the site `order.start`, `gift.start`, `pack.start`, `plan.start` and `code.start` take it too: `quote.dueNowCents` as the page showed it. When a deal ended, a price changed or a gift card was used elsewhere in the meantime, nothing is made and nothing is charged. The answer is `conflict` with `field: "expectCents"`, `error.cents` (due now) and `error.quote` (the whole new quote): show it, and send the same request again with the new amount. Left out, today's price is charged as before.
+On the site `book.start`, `order.start`, `gift.start`, `pack.start`, `plan.start` and `code.start` take it too, and answer with the new quote as well: see "The price they saw" below the table for the customer.
 
 `preview: true`, where there is one, answers what would happen and changes nothing.
 
@@ -709,12 +723,16 @@ CoreOps.pay.settle(ctx, paymentId) -> { payment, subject }   gateway.get -> upda
 CoreOps.pay.charge(ctx, { kind, amountCents, tipCents, booking_id | order_id, card_id, hold }) -> { payment, state }   a saved card
 CoreOps.pay.record(ctx, tx, { kind, mode: "cash" | "reader" | "gift" | "credit", amountCents, tipCents, booking_id | order_id }) -> payment row
 CoreOps.pay.capture(ctx, paymentId, amountCents)   CoreOps.pay.release(ctx, paymentId)
-CoreOps.pay.refund(ctx, paymentId, amountCents, reason, { stillOwed }) -> { refund, payment, message }
+CoreOps.pay.refund(ctx, paymentId, amountCents, reason, { stillOwed, asked, byHand }) -> { refund, payment, message, story }
+      stillOwed: true, false or left out (section 5). byHand: written down only, nothing is sent. asked: a person asked for exactly this.
+      Without any of the three, money the bank sent back is not refunded again: not_allowed, or only the rest goes. Never for a disputed payment.
+CoreOps.pay.stories(store, refunds) -> Map(refund id -> { byHand, waiting, cameBack, why })   where each one stands, beside its status
+CoreOps.pay.returns(store, payments) -> Map(payment id -> { cents, refunds: [{ refund, cents }] })   what came back and is not with the customer yet
 CoreOps.pay.link(ctx, tx, { kind, amountCents, booking_id | order_id, client }) -> { payment, token }   a pay link for the owner to send
 CoreOps.pay.apply(ctx, booking, outcome, kind, { by }) -> { refunds, payments, link }   carries out a cancelOutcome or noShowOutcome: refund,
       release, capture, charge, or a pay link when the card fails. Safe to call twice.
 CoreOps.pay.forSubject(store, { of }) -> payment rows
-CoreOps.pay.waive(ctx, paymentId)   lets a fee go, or gives it back
+CoreOps.pay.waive(ctx, paymentId)   lets a fee go, or gives it back. Also the hold a fee is being taken from: it is let go of, and what was taken anyway goes back
 CoreOps.pay.forget(ctx, pm)   a saved card, at the provider too
 CoreOps.pay.unsubscribe(ctx, subscriptionId, { atPeriodEnd })   CoreOps.pay.changeSubscription(ctx, subscriptionId, { plan, pm })
 
@@ -766,6 +784,10 @@ CoreOps.line.place(ctx, liveQueue, voucherId) -> { status, lane, ahead, waitMinu
 The rest is listed at the top of each file. `ops-account.js` keeps the helpers for the client book on `CoreOps.people`; load it before `ops-clients.js`.
 
 A payment is "good" when: mode `pay` or `saved` reached `succeeded`; mode `hold` reached `authorized`; mode `setup` reached `succeeded`. `settle` is safe to call any number of times, from the page, the webhook and the sweep at once: it updates under `store.update(..., { status: [...] })` guards and runs each hook only when its own update changed the row. It also brings in what happened on Stripe's own site: a refund made in the Stripe dashboard becomes a `refunds` row, and a dispute sets `disputed` and freezes vouchers and credits from that purchase.
+
+**Refunds that do not arrive.** A bank can send a refund back days later. The `refunds` row is then `failed`, with its `refund_ref`; `refunded_cents` and its part of `goodwill_cents` go back down, and nothing sends it again by itself: not the sweep, not cancelling again, not waiving again. What came off a gift card, a pack or a prepaid code stays off. The shop is told (`refund_returned`), and gives it back another way. It is dealt with when the owner refunds that payment again, or writes down with `byHand` that it was given by hand. A refund that waits for the shop's balance is told once (`refund_waiting`), and once more when Stripe gave up (`refund_failed`). Refunded on Stripe's site and by hand: `refund_twice`, with what went out on top. When the customer disputed the payment, the bank decides: `refund_disputed`, and the shop is told not to give it back another way. These are codes of `owner_alert`. The customer only reads that a refund was made, never that it has arrived; a refund by hand sends them nothing.
+
+**Declined, and the time is over.** `pay.settle` after a decline: while the minutes to pay last, `message` says to try again or use another card. After `hold_until` it ends the booking, order or purchase at once (`expired`, the payment `canceled`), and `message` says that the time ran out, nothing was charged, and to start again. A page shows `message` and offers its first step, not the card form.
 
 ### Public
 
@@ -838,8 +860,8 @@ An answer's `ok` is left out below, and so is the money in views (section "Views
 | `staff.pin { pin }` | demo only |
 | `staff.link { email }` -> `staff.open { email, code, keep }` | live: a 6-digit code by email. `{ session, staff }`. `keep`: this is my own phone, keep me signed in |
 | `staff.me` `staff.out { everywhere }` | `{ staff, role, can: { refund, waiveFee, money, ... } }` |
-| `admin.today { date }` | `{ date, next, bookings, orders, alerts: [{ kind, text, bookingId, orderId, paymentId, at }], totals }`. alerts: money that needs a look, forms missing, an opening for someone waiting, low stock, messages not sent. `totals` for the owner only. The day ends at the last closing, so at 1 AM it is still the evening before |
-| `admin.calendar { from, to, resourceId }` | `{ from, to, resources: [{ id, kind, name, capacity, days: [{ date, open, zones }] }], bookings, blocks }` |
+| `admin.today { date }` | `{ date, next, bookings, orders, alerts: [{ kind, text, bookingId, orderId, paymentId, at }], totals }`. A booking has `people`, how many are coming, whatever kind it is: the party at a table, the places in a session or at an event, the guests of a catering day, else 1. `partySize` is only what a table was booked for, so show `people`. alerts: money that needs a look (`refund_returned` until it is dealt with, 14 days at most; `refund_waiting` until it has left), forms missing, an opening for someone waiting, low stock, messages not sent. `totals` for the owner only. The day ends at the last closing, so at 1 AM it is still the evening before |
+| `admin.calendar { from, to, resourceId }` | `{ from, to, resources: [{ id, kind, name, capacity, days: [{ date, open, zones }] }], bookings, blocks }`. `bookings` have `people` too |
 | `admin.booking.get { id }` | `{ booking, client, payments, forms, messages, timeline: [{ at, kind, text, by }], outcomes: { cancelByClient, cancelByShop, noShow } }`. outcomes: what each would mean in money right now, with its sentence, or null |
 | `admin.booking.new { ...book.start args but cardId, zone, clientId, source, pay: "none" or "link" or "cash" or "reader" }` | a booking made at the counter or by phone: `{ booking, quote, link: { paymentId, cents, until, url } or null, message }`. `source`: `phone`, `walk_in` or `counter` |
 | `admin.booking.edit { id, address, vehicle, note, answers, contact }` | corrects what was typed, on this booking only. A new email gets the confirmation, and the old link stops working |
@@ -880,15 +902,15 @@ An answer's `ok` is left out below, and so is the money in views (section "Views
 
 | op | what it does |
 |---|---|
-| `admin.refund { paymentId, amountCents, reason, stillOwed, expectCents, idem }` | without an amount, all that is left. `stillOwed`: section 5. `expectCents`: what was shown as still refundable. A refund of a gift card, pack or prepaid code first takes the same value off the voucher or the credits; if less is left, less is refunded. `{ payment, refund, refundedCents, askedCents, leftCents, message }` |
-| `admin.fee.waive { paymentId or bookingId }` | refunds a fee, or marks it so it is never charged. `bookingId`: a deposit that was kept |
+| `admin.refund { paymentId, amountCents, reason, stillOwed, byHand, expectCents, idem }` | without an amount, all that is left. `stillOwed`: true, false or left out, section 5. `byHand: true`: the shop gave it back itself; it is written down, nothing is sent, and it is never more than what is left (not for a gift card or a credit: `not_allowed`). `expectCents`: what was shown as still refundable. A refund of a gift card, pack or prepaid code first takes the same value off the voucher or the credits; if less is left, less is refunded. `{ payment, refund: { ..., byHand, waiting, returned }, refundedCents, askedCents, leftCents, message }`; show `message`, it says where the refund stands. The same press again (same `idem`, two days) sends nothing: one that came back meanwhile is answered with `returned: true` and `refundedCents: 0` |
+| `admin.fee.waive { paymentId or bookingId }` | refunds a fee, or marks it so it is never charged. `bookingId`: a deposit that was kept, or a hold, also one the fee is being taken from right now. A fee that is being charged to a card this minute: `conflict`, and nothing is touched |
 | `admin.day.close { date, resourceId, then, reason, preview, expectCents, idem }` | no new bookings that day, for everyone or one person. `then`: `keep` the visits that are booked, or `cancel` them and give everything back. `{ preview, bookings: [{ id, start, client, returnsCents }], returnsCents, failed, message }`. `expectCents` is the `returnsCents` the owner was shown (0 for `keep`). Visits that have begun stay; one that could not be cancelled is in `failed` |
 | `admin.order.cancel { id, refund, reason, expectCents }` | `{ order, refundedCents }` |
 | `admin.client.photo.share { id, on, how, caption }` | `how` the client agreed: form, message or spoken. Off removes the public copy at once. A picture that came from the client is refused (`not_allowed`): the work in it is somebody else's |
 | `admin.catalog.get` `admin.catalog.save { set, add, remove }` | `set: { "services.skin-fade.priceCents": 4800, "hours.2": ["10:00","19:00"] }`, `add: { services: [...] }`, `remove: { services: ["id"] }`. Checked by `engine.normalize`. Refuses what is in `locked` (`id`, `demo`, `preview`, `live`, `tz` and more). `{ config, changes, added, removed, ignored, locked, message }`; the old values go in the audit row |
 | `admin.vouchers { q, kind }` `admin.voucher.issue { amountCents or serviceId or itemId, to, client, message, expiresAt, pay, idem }` `admin.voucher.adjust { id, amountCents or uses, reason, idem }` `admin.voucher.void { id, reason }` `admin.voucher.resend { id, newCode }` | `{ rows, more }`, `{ voucher, shown, qr, emailed }`, then `{ voucher }`. `pay`: `none`, `cash`, `reader`. `reason`: `goodwill`, `correction`, `replaced`, `other`. Resend goes only to the first recipient; `newCode` ends the old code. A card for an item (`itemId`, anything from `items` that is not hidden) is one of it, priced as it is today: `kind: "service"`, `serviceId: null`, the thing in `item`. It is used at the counter, on a bill or into a lane; online it is refused with words that say so. `demoLink`, only in a demo: as in `purchase.get` |
-| `admin.money { from, to }` | `{ salesCents, taxCents, tipsCents, feesCents, soldCents /* gift cards and packs */, refundsCents, netCents, takenCents, depositsHeldCents, giftOwedCents, creditsOwed, byDay, byHour, byMethod, byLine, byResource }`. A sale is a visit or an order that is paid and has taken place, or a plan's paid bill. A deposit for a visit to come is held; a gift card is owed |
-| `admin.payments { from, to, status, page }` | `{ rows, total, page, pages }`; `status` also `refunded` and `disputed` |
+| `admin.money { from, to }` | `{ salesCents, taxCents, tipsCents, feesCents, soldCents /* gift cards and packs */, refundsCents, netCents, takenCents, depositsHeldCents, giftOwedCents, creditsOwed, byDay, byHour, byMethod, byLine, byResource }`. A sale is a visit or an order that is paid and has taken place, or a plan's paid bill. A deposit for a visit to come is held; a gift card is owed. `byMethod` has a row `hand` for card payments given back by hand, so that `card` matches Stripe |
+| `admin.payments { from, to, status, page }` | `{ rows, total, page, pages }`; `status` also `refunded` and `disputed`. A row has `refunds` (as in `admin.refund`) and `returnedCents`: sent back by the bank and not with the customer yet |
 | `admin.messages { page }` | `{ rows, total, page, pages }`: template, masked recipient, status and time, and the text with links hidden |
 | `admin.credit.adjust { clientId, serviceId, delta, reason, idem }` | a free session, or taking one back. `reason`: goodwill, correction, other |
 | `admin.plan.stop { id }` `admin.plan.cardLink { id }` | stops a plan at the end of its period for someone who asks in person; emails them a sign-in link, to use another card |
@@ -939,6 +961,7 @@ core.pay.mount(el, payment, { appearance, fonts, text, summary, keep }) -> { ok 
 core.pay.confirm() -> { ok: true, status: "succeeded" | "authorized" | "processing", booking | order | purchase, message }
                     | { ok: false, error: { code, message, field, final } }
 core.pay.unmount()
+core.pay.leave(started) -> { ok, left, paid, message }      someone goes back from the payment step: see "Going back" below
 core.pay.resume() -> the same as confirm(), with `kept`, or null      call once when the page opens: finishes a payment after a bank's own page
 core.pay.link(token)    core.pay.linkStart(token, tipCents)
 
@@ -965,9 +988,25 @@ core.money(cents) core.moneyExact(cents)
 core.time.now() core.time.today() core.time.label(ms, style) core.time.parts(ms) core.time.toMs(date, minutes) core.time.addDays(date, n)
 core.open() -> { open, until, next, label } open now, in the shop's zone
 core.qr(text) -> SVG element
-core.ics(booking or order) -> a calendar file as a data: URL. After a move it replaces the first entry
+core.ics(booking or order, { title, note }) -> a calendar file as a data: URL. After a move it replaces the first entry. `title` and `note` are the
+                                            page's own words for it. A stay of days with an hour to bring it in is an entry at that hour, else it takes the whole day
+core.sentence(error) -> text                a plain sentence for any refusal: its message when it has one a visitor can read, else ours for its code
 core.idem()                                 a fresh idempotency key
 ```
+
+**The page shows sentences, never codes.** Every answer of the facade that is a refusal has a `message` that can be shown as it is, also when a server, a script or a thrown error had none. `code` is for the program: a page that has only that asks `core.sentence({ code })`. `core.time.label` puts a no-break space before AM and PM, so the two never end up on two lines; compare times by their `start` and not by their label, and split a label at `/\s/`. Messages, calendar files and all that the server writes keep the plain space.
+
+**The price they saw.** `core.book.start`, `core.order.start`, `core.gift.start`, `core.pack.start`, `core.plan.start` and `core.code.start` take the quote the page showed as `quote` and send its `dueNowCents` as `expectCents` (section 9). The quote itself stays on the page. A quote that is `partial` is not sent along, because it left something out; `expectCents` given by the page itself wins.
+
+```js
+let quote = await core.quote(wanted);                 // shown: the price and quote.policy.sentences
+const answer = await core.book.start({ lines, slot, client, agreed: true, quote, idem });
+if (!answer.ok && answer.error.field === "expectCents") {
+  quote = answer.error.quote;                         // nothing was booked: show error.message with the new price and terms
+}
+```
+
+The next press sends the new quote, with the same `idem`.
 
 `core.ready()` resolves to `{ ok: true }`, or to `{ ok: false, error }` when the server does not answer. It rejects, with one plain sentence, only when a script of the core did not load or the address is not https. A read that got no answer is asked once more by itself; a write never is, except `pay.settle`.
 
@@ -982,13 +1021,22 @@ Demo: `core.js` loads the operations, the device's storage, the payment stand-in
 `core.pay.mount(el, payment, opts)` fills `el` with:
 
 - **live:** Stripe's Payment Element (card, Apple Pay, Google Pay), themed from `opts.appearance` and `opts.fonts`. Stripe.js is loaded from Stripe at this moment and at no other.
-- **demo:** a labelled preview. It lists what would be charged now, held, and due later, then says: "Preview. Nothing is charged and no card is asked for. On the live site, the card field from Stripe appears here." It never shows a card input. With `?outcomes` in the address it also offers "Card declined" and "Bank asks for approval" (the next press approves), so every site's error states can be seen.
+- **demo:** a labelled preview. It lists what would be charged now, held, and due later, then says once: "Preview. This is not sent to the shop. Nothing is booked or charged. No card is asked for: on the live site, the card field from Stripe appears here." A site's own words for it (`text.preview_note`) take its place, and nothing is added to them. It never shows a card input. With `?outcomes` in the address it also offers "Card declined" and "Bank asks for approval" (the next press approves), so every site's error states can be seen.
+
+The name of the preview box (`text.preview_title`) is a `legend`: a label, not a heading. `legend: false` keeps it for screen readers only, for a page that has a heading over the step. A card that is only saved reads "Your card is kept on file. Nothing is charged now." until it is saved.
 
 `summary: false` leaves its own price rows out, for a page that shows them already. `keep` is a small value that `resume()` gives back as `kept`.
 
 `core.pay.confirm()` finishes the step (live: `stripe.confirmPayment` or `confirmSetup` with `redirect: "if_required"`; demo: `CoreGatewayDemo.finish`), then calls `pay.settle`. `processing` is good news that is not final yet: say that an email follows. Codes: `payment_failed` (declined), `needs_action` (the bank wants to ask the customer), `slot_taken` (someone else has it; the money is on its way back), `bad_request`, `not_ready`, `server`. Without `final: true` the same step can be tried again; with it, start again from the form. When the bank said no on its own page, `resume()` also brings `payment`, to mount again.
 
-Whenever `core.mode` is `"demo"`, the payment step, the confirmation, and the manage, account, order and gift parts draw a line the site can style but not remove: "Preview. This is not sent to the shop. Nothing is booked or charged."
+**Going back.** `core.pay.leave(started)` gives up what a `*.start` made and nobody paid for: the time, the stock, a code, credits and gift card money are free again at once, not after ten minutes. `started` is the answer of the `*.start`, or what `resume()` gave back.
+
+- Call it when the customer leaves the payment step on purpose: Back, Escape, a close button, another service or another step of the page. Call it before the step is taken off the page. After it, a new `*.start` needs a new `idem`: the old one would find what was given up.
+- Do not call it on a reload, on `pagehide`, `beforeunload` or `visibilitychange`, and not when the page opens with `resume()` on its way. An approval on the bank's own page looks just like that, and the customer comes back to pay. What nobody comes back to ends by itself after `holdMinutes`.
+- It first asks whether the money is in. Something that was paid, held or is on its way is never touched: `left` is false, and `paid` brings the same as `confirm()` for the last page. `message` is there when it has to be told, for example that the bank is still looking. A new card for a booking that stands, a pay link, or something without a payment: `left` false, nothing happens.
+- Pressed twice it is done once, with the same answer. While `confirm()` is running it answers `conflict` and changes nothing. After `ok: false` it can be called again.
+
+Whenever `core.mode` is `"demo"`, the payment step, the confirmation, and the manage, account, order and gift parts draw a line the site can style but not remove: "Preview. This is not sent to the shop. Nothing is booked or charged." It is on the page once: a part that is open inside another one leaves it to the outer one, and while the payment step shows its note, the line waits.
 
 ### Parts (`core.parts`)
 
@@ -1000,11 +1048,13 @@ core.parts.times(el, query, opts)      the days and the free times. query: { lin
 core.parts.fields(el, list, opts)      questions or a form from shop.js as fields; also the types "name", "email" and "phone".
                                        opts: map(field, box) -> read(), sign. The handle adds { read, check, showError, signedName }
 core.parts.pay(el, payment, opts)      summary lines, policy sentences, the payment step, the button, the error line.
-                                       opts: what ("booking" | "order" | "gift" | "pack" | "plan" | "code" | "card"), quote, token, query, onNext(slot), onRestart().
+                                       opts: what ("booking" | "order" | "gift" | "pack" | "plan" | "code" | "card"), quote, token, query, onNext(slot), onRestart(),
+                                       heading: false when the page has its own over it (the name then goes to screen readers).
                                        promise: the good answer of confirm(); { ok: false, error } when it can not be finished; null when closed first
-core.parts.done(el, result, opts)      what was just booked, ordered or bought. opts: token
+core.parts.done(el, result, opts)      what was just booked, ordered or bought. opts: token, calendar (as for manage)
 core.parts.problem(el, error, opts)    a refusal in words, with the next free times as buttons. opts: onNext(slot), onRestart(), query
 core.parts.manage(el, opts)            reads #m=: the booking, cancel with the outcome shown first, move, how many are coming, a different card, forms to fill in, and pictures when the shop asks for them
+                                       opts: calendar. false leaves "Add to calendar" out; a function(booking) gives { title, note } for the entry
 core.parts.pictures(el, token, opts)   the pictures a customer adds to a booking: what shop.js asks, a button, what is there with a way to take it away,
                                        how many are left. Draws nothing when the shop does not ask. For a page that wants it by itself: after booking, say.
                                        opts: known (an answer of core.manage.get). Tells on: "picture", "picture_removed"
@@ -1022,12 +1072,23 @@ core.parts.load()                      a part stands in for itself until parts.j
 
 Every part gives its handle back at once: `{ destroy }`, with `promise`, `refresh()` and `root` where they apply. Every part takes `text` (`{ key: "sentence" }`; `error_<code>` for a refusal), `on(what, detail)` (what happened), `level` (of its heading, 2 unless told), `focus`, `inner` (options for the parts it opens), and `appearance` and `fonts` for the payment step.
 
-Class hooks are `c-<part>` and `c-<part>__<element>`; they, the text keys and what each part tells `on` are listed in `parts.js`. Every interactive element is a real `button`, `a`, `input` or `select` with a label. Errors are announced (`role="alert"`), and focus moves to what changed.
+Class hooks are `c-<part>` and `c-<part>__<element>`; they, the text keys and what each part tells `on` are listed in `parts.js`.
+
+What the parts do by themselves, so that a site does not have to:
+
+- **pay**: the amount and the terms once. A row of the summary whose amount the terms already say is left out. When the time to pay has run out there is one sentence and one button, and the prices and terms are gone. `what: "booking"` offers the next free times only when the time went to someone else.
+- **paylink**: one heading, "Payment: a trim (ABC234)", from the first row of the payment (`title_for`). A site that sets `title` keeps its own.
+- **times**, **wait** and **manage**: when nothing is free they say `answer.message`, the shop's own reason. A day that has one can be opened to read it. A site's own `reason_<reason>` wins over it.
+- **account**: no "Coming up" for a shop without services. A visit that is checked in says so and what is left to pay, and has no "Change or cancel". With a canceled visit among the past ones the list is called "Past and canceled" (`past_cancelled`), and each says when it was canceled; a site's own `past` stays.
+- **purchase**, **gift**: only the buyer (#g=) sees what a gift card cost, and it is left off the printed card. The page of the one who gets it (#c=) has no money rows.
+
+Every interactive element is a real `button`, `a`, `input` or `select` with a label. Errors are announced (`role="alert"`), and focus moves to what changed.
 
 ## 11. The server
 
 `server/http.mjs` exports `handle(request, env, deps)`; the three functions are thin wrappers.
 
+- In the page `live.js` posts to it: `CoreLive.make(shop, { fetch, sentence })`. An answer that can not be read, or a refusal whose message is empty or a code word, gets a plain sentence from `sentence(error)` before the page sees it.
 - `POST /api` body `{ op, args, shop }`. `shop` must equal `CORE_SHOP_ID`. The caller comes from the bearer token alone: a core session, looked up by hash (`sessions`, kind `client` or `staff`), and for staff the `staff` row must be `active`, read again on every request. Builds `ctx`, runs `CoreOps.call`. Answers carry `Cache-Control: no-store`.
 - `POST /stripe-webhook` raw body, 256 KB at most. `gateway.event` then `sys.event`. On a failure it answers 500, so that Stripe sends it again. An event about something the core does not know answers 200 and changes nothing.
 - Messages that are due are sent right after a request that queued one, so a sign-in link does not wait for the cron.
@@ -1071,5 +1132,5 @@ Everything a customer or the owner reads is plain: short sentences, the number i
 
 ## 16. Still to do
 
-- Whoever connects the first shop, in Stripe's test mode, where the stand-in had to guess: hold $50 and take $20, and read `amount_refunded`; have the bank refuse a charge of a saved card, and see whether a failed charge is left; pay a bill that is paid already. Both answers are handled.
+- Whoever connects the first shop, in Stripe's test mode, where the stand-in had to guess: have the bank refuse a charge of a saved card, and see whether a failed charge is left; pay a bill that is paid already. Both answers are handled.
 - The studio's owner decides: staff may cancel with `by: "shop"`, which is free for the customer after the deadline too. The audit log has it.

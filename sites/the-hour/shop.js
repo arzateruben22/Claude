@@ -102,7 +102,16 @@ window.SHOP = (function () {
     ],
     preferences: [{ id: "quiet", label: "I'd rather not talk" }, { id: "no-scent", label: "Fragrance-free products" }],
 
-    seed: { busy: 0.35, clients: 45, gifts: 0, waits: 1 },
+    // The sample clients: what they type (words) and what we wrote after a visit (answers, by field and service). Only the demo reads it.
+    seed: { busy: 0.35, clients: 45, gifts: 0, waits: 1,
+      words: ["I have a meeting at 1:15, so I can’t run over.", "Photos on Friday. Nothing that leaves me red, please.", "First facial ever.", "Please skip the fragrance.", "My chin is breaking out again.", "I wear contacts.", "I jumped off a call, I may be two minutes late.", "Same as last time."],
+      answers: {
+        skin: { "teen-30": ["Clogged on the forehead, calm elsewhere."], "face-massage": ["Tight jaw, more on the left."], "*": ["Dry on the cheeks, shiny on the forehead.", "Clogged around the nose, calm elsewhere.", "Two sore spots on the chin. Left them alone.", "A little red on arrival, from the walk here."] },
+        used: { "light-peel": ["Lactic acid, eight minutes. Sunscreen."], "quick-mask": ["Clay on the forehead, cream on the cheeks."], "face-massage": ["Unscented oil, sunscreen."], "peel-massage-45": ["Steam, a mild peel, cooling mask, sunscreen."],
+          "whole-hour": ["Steam, a mild peel, cream mask, unscented oil, sunscreen."], "*": ["Steam, clay mask, sunscreen.", "Steam, cooling mask, sunscreen."] },
+        next: { "light-peel": ["No retinol for three days before. Then ten minutes."], "quick-mask": ["The day before the photos again."], "face-massage": ["Start with the jaw."], "teen-30": ["Every six weeks is enough."],
+          "*": ["Same again in four weeks.", "Look at the chin first.", "Try the light peel, if there was no retinol."] }
+      } },
     console: { accent: "#3A1230", ink: "#3A1230", ground: "#FFF4E6", mark: null },
     demoPin: "2468",
     live: null
