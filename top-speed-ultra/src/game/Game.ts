@@ -4935,9 +4935,10 @@ export class Game {
     this.lastVenueToast = 'Parked in Anaheim';
     if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
     const vs = this.venueState;
-    // Let the parked view paint, then use the next refresh to start preparing
-    // the walk. Getting out immediately or driving off cancels the duplicate.
-    requestAnimationFrame(() => { if (this.venueState === vs) this.stageVenue(vs); });
+    // Leave the first half second to the car settling on its springs.
+    // An earlier Get out starts the walk immediately. Drive on or a second
+    // visit invalidates this specific park, even at the same venue.
+    setTimeout(() => { if (this.venueState === vs && vs.phase === 'parked') this.stageVenue(vs); }, 500);
     return true;
   }
   lastVenueToast = '';

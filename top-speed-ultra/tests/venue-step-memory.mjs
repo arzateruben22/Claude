@@ -18,7 +18,9 @@ const browser = await venueBrowser();
 try {
   const venues = ['stoppage','lot57'];
   if (existsSync('src/onfoot/venues/house/build.ts')) venues.push('studio');
-  for (const venue of single ? [single] : venues) {
+  const scenes = args.includes('--matrix') ? [['day','clear'],['night','clear'],['night','rain']]
+    : [[args.includes('--night') ? 'night' : 'day', args.includes('--rain') ? 'rain' : 'clear']];
+  for (const [time,weather] of scenes) for (const venue of single ? [single] : venues) {
     assert.ok(['stoppage','lot57','studio'].includes(venue));
     const page = await browser.newPage({ viewport, isMobile:true, hasTouch:true, deviceScaleFactor:reference?1:3 });
     page.setDefaultTimeout(1200000);
@@ -26,19 +28,20 @@ try {
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if(m.type()==='error' && /WebGL|shader/i.test(m.text())) errors.push(m.text()); });
     await page.addInitScript(gpuMemInit);
-    await page.addInitScript(quality => {
+    await page.addInitScript(({quality,time,weather}) => {
       localStorage.setItem('tsu.settings',JSON.stringify({v:9,quality,style:quality==='low'?'retro':'standard',
-        adaptive:false,qualityChosen:true,start:'Anaheim: Harbor Blvd',density:'moderate',time:'day',weather:'clear'}));
+        adaptive:false,qualityChosen:true,start:'Anaheim: Harbor Blvd',density:'moderate',time,weather}));
       localStorage.setItem('tsu.bench',JSON.stringify({v:1,quality,scale:1,target:60,skipped:true,at:'2026-12-21',rounds:[]}));
-    },quality);
+    },{quality,time,weather});
     await page.goto(pathToFileURL(file).href);
     await page.waitForFunction(()=>window.__game?.net && document.querySelector('.overlay.menu'));
     await page.getByRole('radio',{name:/Free Drive/}).click();
     await page.getByRole('button',{name:'Start run',exact:true}).click();
     await page.waitForFunction(()=>!window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar'));
-    await page.evaluate(async ({venue,quality})=>{
+    await page.evaluate(async ({venue,quality,time,weather})=>{
       const g=window.__game;
       await g.warmIdle();
+      if(g.settings.time!==time || g.settings.weather!==weather)throw Error('Wrong time or weather');
       if(!g.inAnaheim || g.settings.quality!==quality)throw Error('Wrong preset or start');
       g.setCam('cockpit'); g.camBlend=1; g.traffic.reseed(7);
       const links=g.city.graph.links;
@@ -52,7 +55,7 @@ try {
       window.__gpuMem.resetPeak();
       if (!g.arriveVenue() || g.venue()?.id!==(venue==='stoppage'?'stoppage':'lot57')) throw Error('Parking refused at '+venue);
       if (venue==='studio' && g.venue().name!=='Orangewood Studio') throw Error('Wrong Studio bay');
-    },{venue,quality});
+    },{venue,quality,time,weather});
     await page.waitForFunction(()=>window.__onfoot || window.__onfootError);
     const entry=await page.evaluate(async ()=>{
       if(window.__onfootError)throw Error(window.__onfootError);
@@ -69,7 +72,7 @@ try {
       return {quality,pixelRatio,ao:gtao??look?.ao,studio:window.__game.venue()?.name==='Orangewood Studio' && typeof o.house==='function',msaa:look?.msaa,
         total,peak,peakBytes,tex,rb,buf,fb,lost,peakAt,top};
     });
-    console.log(venue,viewport,reference?'DPR 1':'DPR 3',{parked:entry,...data});
+    console.log(venue,time,weather,viewport,reference?'DPR 1':'DPR 3',{parked:entry,...data});
     if (args.includes('--roundtrip')) {
       const seated = await page.evaluate(async () => {
         const g=window.__game;
@@ -88,7 +91,7 @@ try {
     if (venue==='studio') assert.ok(data.studio);
     if (quality==='low') assert.equal(data.pixelRatio,reference?1:2);
     if (quality==='ultra') {
-      assert.ok(data.pixelRatio >= 1);
+      assert.equal(data.pixelRatio,reference?1:2);
       if(venue==='stoppage') assert.ok(data.ao);
       else assert.equal(data.msaa,4);
     }
