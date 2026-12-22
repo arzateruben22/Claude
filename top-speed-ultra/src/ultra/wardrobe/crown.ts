@@ -29,12 +29,12 @@ export function crownTop(k: Kit) {
   });
   // ---- the collar: a deep ivory roll from the waist up over the shoulders and round behind
   const roll = (sd: 1 | -1): V3[] => [F(sd * 0.047, 0.606, 0.012), F(sd * 0.058, 0.66, 0.021), F(sd * 0.082, 0.715, 0.027), F(sd * 0.112, 0.762, 0.014), [sd * 0.124 * H, 0.797 * H, 0.02 * H], [sd * 0.116 * H, 0.8 * H, -fz * 0.7], [sd * 0.07 * H, 0.772 * H, -fz - 0.026 * H], [-sd * 0.016 * H, 0.758 * H, -fz - 0.03 * H]];
-  k.sides((sd) => k.tube(B.chest, roll(sd), (f) => mixN(0.012, 0.031, step(0, 0.42, f)) * (1 + (near ? 0.05 * Math.sin(f * 41) : 0)), 11, (f) => col(IVORY, 0.93 + 0.07 * Math.sin(f * 23)), FAB.fleece, { smooth: near ? 34 : 13 }));
+  k.sides((sd) => k.tube(B.chest, roll(sd), (f) => mixN(0.016, 0.034, step(0, 0.42, f)) * (1 + (near ? 0.05 * Math.sin(f * 41) : 0)), 11, (f) => col(0xfff3dc, 1.06 + 0.06 * Math.sin(f * 23)), FAB.fleece, { smooth: near ? 34 : 13 }));
   // ---- the pin and its chain across the chest
   k.crown(B.chest, [0.081, 0.652], 0.05, 0.036, PLAT);
   if (!far) {
-    k.chain(B.chest, F(0.079, 0.648, 0.036), F(-0.062, 0.655, 0.036), 0.045, 0.0042, PLAT, 0.55);
-    k.chain(B.chest, F(0.079, 0.646, 0.035), F(-0.062, 0.655, 0.035), 0.075, 0.0032, CHAMP, 0.7);
+    k.chain(B.chest, F(0.079, 0.648, 0.036), F(-0.062, 0.655, 0.036), 0.04, 0.0044, PLAT, 0.55);
+    k.chain(B.chest, F(0.079, 0.646, 0.035), F(-0.062, 0.655, 0.035), 0.082, 0.0062, 0xffc85a, 0.7);
     k.stone(B.chest, F(-0.063, 0.657, 0.034), [0, 0, 1], 0.0085, 0xffe3b0, CHAMP);
   }
   // ---- the belt and its clasp

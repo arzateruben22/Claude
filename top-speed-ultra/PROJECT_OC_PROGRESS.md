@@ -28,6 +28,13 @@ from real brands; the crown sits on Marcus's head; Nightfall's belt shows across
 - `tsc`: clean. `dist/artifact.html`: 16,125,498 bytes (v97: 16,070,150; the limit is 16.78 million).
 - Not run: the full suite, `transitions`, a real iPhone.
 
+**Follow-up, 2026-12-22 (after `926fb672`).** Black Crown Classic: a brighter, fuller collar and a thicker gold chain. Coastline: a
+steel-blue line at the neck and sleeves and a small hem tab. `wardrobe.mjs` (55,145/13,675/2,410 triangles, unchanged),
+`wardrobe-show.mjs` and `wardrobe-stage.mjs --retro` passed; `tsc` clean; `dist/artifact.html` 16,125,690 bytes. The other groups were not
+run again. Picture: `small-touches.jpg`; the older sheets show the sets before these touches. Four new outfits are designs only
+(`tools/outfit-designs/`, `control/onfoot/outfit-designs-2026-12-22/`): their ids are in neither build. Close-up triangles 15,206 to
+48,170, one draw; far versions, walking and Retro not checked yet.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.

@@ -30,6 +30,8 @@ export function teeTop(k: Kit) {
     if (!far) { k.cuff(sd, 0.0715, 0.0735, 0.0036, SEAM, FAB.none, { r: 0.0005, seg: 0 }); k.strip(B.chest, [sd * (k.half(0.7) / k.H - 0.011), 0.65], [sd * (k.half(0.77) / k.H - 0.011), 0.764], 0.0016, 0.0006, SEAM, FAB.none); }
     k.stitch(B.hips, [0, 0.3855], [sd * (k.half(0.385) / k.H - 0.014), 0.3855], SEAM, 0.0018);
   });
+  // the set's steel blue again: a line knitted into the neck and the sleeves' hems, a small woven tab at the body's hem
+  if (!far) { neck(k, INK, 0.0034, 0.7445); k.sides((sd) => k.cuff(sd, 0.0795, 0.0845, 0.0072, INK, FAB.cotton, { r: 0.001, seg: 0 })); k.plate(B.hips, [[0.088, 0.387], [0.11, 0.387], [0.11, 0.407], [0.088, 0.407]], 0.001, 0.003, INK, FAB.cotton); }
   // the print: a low sun over two lines of swell, in the set's steel blue
   const R = 0.05, n = near ? 26 : far ? 6 : 14, sun: P2[] = [];
   for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI; sun.push([Math.cos(a) * R, 0.655 + Math.sin(a) * R]); }
