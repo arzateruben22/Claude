@@ -11,6 +11,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const suites = {
+  'online-free-drive': ['online-client','online-server','online-roads','online-clients'],
   'ultra-rewards': ['ultra-ledger','ultra-events','ultra-rarity','ultra-sim','ultra-preview','ultra-finish','ultra-storeflow','ultra-rewards'],
   'ultra-wardrobe': ['wardrobe','wardrobe-menu','wardrobe-wallet','wardrobe-stage'],
   'ultra-garage': ['ultra-garage','crew-arrival','ultra-garage-render','ultra-garage-frames'],
