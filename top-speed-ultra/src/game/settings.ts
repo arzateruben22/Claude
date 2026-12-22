@@ -72,6 +72,9 @@ export interface Settings {
   // test build; off by default. A new field with a default, so no SETTINGS_V step: a save without it reads false
   chat: boolean;
   style: Style;             // RS1: 'retro' draws Low in the Retro style (src/game/render/style.ts)
+  // the Founder Edition's flames past 150 mph (vehicle/FounderFire.ts; owner, 2026-12-21): Settings > Graphics shows the
+  // switch to a Founder Edition owner only. A new field with a default, so no SETTINGS_V step: a save without it reads on
+  founderFlames: boolean;
   // the art direction of the interface (the owner's style library, PROJECT_OC_STYLE_GUIDE.md): 'ultra' futuristic
   // luxury (the default), 'hd' modern realistic. The car still sets the accent; the look sets the surfaces and shapes
   look: Look;
@@ -328,7 +331,7 @@ export function defaults(): Settings {
   return {
     quality: DEFAULT_QUALITY, adaptive: true, qualityChosen: false, showPerf: false, density: 'light', tile: 'free', handling: PROFILES.arcade.h, transmission: 'auto',
     master: 0.8, engine: SOUND_DEFAULTS.engine, ambient: 0.7, pursuitMusic: SOUND_DEFAULTS.pursuitMusic, fov: FOV_DEFAULT, showFps: false, corner: 'map', cornerSize: 1, start: 'I-405 North', exit: '', showTouch: false, time: 'day', weather: 'clear', driver: 'closer', presentation: 'm', skin: 1, character: DEFAULT_CHARACTER, packTest: false, music: SOUND_DEFAULTS.music, ultra: false, ultraTunnel: true, ultraShake: true, ultraMuffle: true,
-    hudStyle: firstHud(), owner: false, chat: false, style: DEFAULT_STYLE, look: 'ultra', theme: 'dark', paints: {}, wheels: {}, radioFavs: [], v: SETTINGS_V,
+    hudStyle: firstHud(), owner: false, chat: false, founderFlames: true, style: DEFAULT_STYLE, look: 'ultra', theme: 'dark', paints: {}, wheels: {}, radioFavs: [], v: SETTINGS_V,
   };
 }
 
@@ -421,6 +424,7 @@ function readSettings(): { s: Settings; migrated: boolean } {
       handling: typeof v.handling === 'number' && Number.isFinite(v.handling) ? Math.min(1, Math.max(0, v.handling)) : d.handling,
       owner: v.owner === true,
       chat: v.chat === true,
+      founderFlames: v.founderFlames !== false,
       adaptive,
       qualityChosen: chose,
       showPerf: v.showPerf === true,

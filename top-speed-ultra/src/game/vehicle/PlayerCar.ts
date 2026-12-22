@@ -55,7 +55,7 @@ export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
 // finish: a store paint's finish (gloss, metallic, satin, pearl); null or absent is the car's factory metallic flake
 // wheel: the garage's rim style (cars.ts WHEELS); absent, the car's own
-export interface CarConfig { wardrobe?: Selection; car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; /** the chosen character (cast.ts id; the blocky hands' sleeves, watch and rings are its sheet's), null without one */ character?: string | null }
+export interface CarConfig { wardrobe?: Selection; car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; /** the chosen character (cast.ts id; the blocky hands' sleeves, watch and rings are its sheet's), null without one */ character?: string | null; /** the founder's number (the Founder Edition's plaques and its wheel's emblem are built from it), null without one */ serial?: number | null }
 // paused: the game is paused (the hands' off-wheel blend and wave hold still)
 // handling, tank and tcs feed the sport steering wheel's displays: the handling value (its profile on the left dial),
 // the hypercar's Thrust tank (0..1) and whether the traction control is on (the right dial)
@@ -269,7 +269,7 @@ export class PlayerCar {
     const trim = carFinish();
     if (trim.paint) c = { ...c, paint: trim.paint.hex, finish: trim.paint.finish };
     const o = this.cfg;
-    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition;
+    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition || (o.serial ?? null) !== (c.serial ?? null);
     const paintChanged = !carChanged && (o!.paint !== c.paint || JSON.stringify(o!.finish ?? null) !== JSON.stringify(c.finish ?? null));
     const calKey = (x?: CaliperLook | null) => (x ? `${x.hex}${x.metal ? 'm' : ''}` : '');
     const caliperChanged = !carChanged && calKey(o!.caliper) !== calKey(c.caliper);
@@ -522,6 +522,10 @@ export class PlayerCar {
 
   // the driver's look (sleeves, gloves, watch, ring, bracelet, skin) without rebuilding the car
   setLook(look: DriverLook) { if (this.cfg) this.configure({ ...this.cfg, look }); }
+  /** Founder Fire (FounderFire.ts), or null without it: the wheel's emblem takes its colour while it burns */
+  setFounderFire(f: { level: number; color: THREE.Vector3; colorTail: THREE.Vector3 } | null) { this.interior?.emblem?.fire(f?.level ?? 0, f?.color, f?.colorTail); }
+  /** the driver's door mirror has a live picture this frame (High and Ultra on a computer, from the seat) */
+  get liveDoorMirror() { return !!this.interior?.mirrors.some((m) => m.active && m.name === 'door-mirror-left'); }
   // the ability's hand animation: the left hand waves (Clear Path), the left wrist comes up for a watch check (Focus
   // Time), the right hand rests on the console (Locked In); null puts both hands back on the rim. Blended in 0.3 s.
   setPose(pose: HandPose | null) { this.arms?.setPose(pose ?? 'wheel'); }
@@ -554,7 +558,8 @@ export class PlayerCar {
   // builds its own cockpit from the same ones, the carbon is also on the body), so the values are restored whenever
   // the view leaves the seat (setOutsideView(true), also for the sky camera) and before a rebuild.
   private cabinBase = new Map<THREE.MeshStandardMaterial, { e: number; env: number }>();
-  setCabinLight(day: number, sun?: CabinSun | null) {
+  setCabinLight(day: number, sun?: CabinSun | null, retro = false) {
+    this.interior?.emblem?.light(day, retro);
     // (the cars and cabins at night, 2026-12-07: every cabin's faint light of its own after dusk, cabin-light.ts; the
     // realistic looks only, nothing by day or at sunset)
     setCabinFill(1 - smoothstep(0.1, 0.45, day), this.interior?.group);

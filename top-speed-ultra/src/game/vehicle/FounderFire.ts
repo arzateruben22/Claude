@@ -447,7 +447,7 @@ export class FounderFire {
   reduced = false;
   private U: Record<string, THREE.IUniform>;
   private burstT = 9;
-  private dist = 0; private lastStep = 0; private startAt = 0;
+  private dist = 0; private lastStep = 0;
   // the rear axle's path: x, z, the road's y, the heading, the distance driven there, whether the tyres were on the road
   private rx = new Float64Array(RN); private rz = new Float64Array(RN); private ry = new Float64Array(RN); private rh = new Float64Array(RN); private rs = new Float64Array(RN); private rg = new Uint8Array(RN);
   private head = 0; private count = 0;
@@ -484,7 +484,7 @@ export class FounderFire {
     this.mph = mph;
     if (!this.lit && mph >= FIRE.on) {
       // (relit while it was still dying down: it grows back from where it is, no second burst)
-      if (this.level <= 0) { this.burstT = 0; this.count = 0; this.dist = 0; this.startAt = 0; this.heat = heatAt(mph); this.grow = 0; this.lightings++; }
+      if (this.level <= 0) { this.burstT = 0; this.count = 0; this.dist = 0; this.heat = heatAt(mph); this.grow = 0; this.lightings++; }
       this.lit = true;
     } else if (this.lit && mph < FIRE.off) this.lit = false;
     this.level = this.lit ? Math.min(1, this.level + dt / 0.12) : Math.max(0, this.level - dt / FIRE.out);
@@ -503,6 +503,14 @@ export class FounderFire {
     this.rh[n] = h; this.head = n; this.count = Math.min(RN, this.count + 1);
   }
 
+  /** alight or still dying down */
+  get burning() { return this.level > 0; }
+  /** the same fire on another tier's mesh (Graphics changed mid-drive): it burns on where the old one was */
+  carryOn(o: FounderFire) {
+    this.lit = o.lit; this.level = o.level; this.lightings = o.lightings; this.heat = o.heat; this.grow = o.grow; this.burstT = o.burstT; this.dist = o.dist; this.lastStep = o.lastStep;
+    this.rx.set(o.rx); this.rz.set(o.rz); this.ry.set(o.ry); this.rh.set(o.rh); this.rs.set(o.rs); this.rg.set(o.rg); this.head = o.head; this.count = o.count; this.lx = o.lx; this.lz = o.lz;
+    this.flow = o.flow; this.rise = o.rise; this.phase = o.phase; this.phaseE = o.phaseE; this.clock = o.clock; this.throttle = o.throttle; this.mph = o.mph;
+  }
   /** a reset, a new road, the menu: out at once, its path forgotten */
   clear() { this.lit = false; this.level = 0; this.count = 0; this.dist = 0; this.burstT = 9; this.mesh.visible = false; this.U.uLevel.value = 0; }
 
@@ -516,7 +524,7 @@ export class FounderFire {
     const g = this.grow, burst = soft ? 0 : clamp(1 - this.burstT / FIRE.burst, 0, 1), b2 = burst * burst * (3 - 2 * burst);
     // the ribbon: as long as the speed asks for, never longer than what has been driven since it lit
     const full = lerp(FIRE.length[0], FIRE.length[1], smoothstep(FIRE.on, 250, this.mph)) * (soft ? 0.5 : 1);
-    const lit = Math.max(0.4, this.dist - this.startAt - (1 - alpha) * this.lastStep), L = Math.min(full, lit);
+    const lit = Math.max(0.4, this.dist - (1 - alpha) * this.lastStep), L = Math.min(full, lit);
     const reach = L * 1.2, step = reach / (PN - 1);
     // the clocks (metres and turns, each wrapped where the noise repeats)
     this.flow = (this.flow + dt * (soft ? 2.2 : lerp(9.5, 17, g))) % 64;

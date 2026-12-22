@@ -18,6 +18,10 @@ import { bodyFor } from './car-body';
 import { FounderFire, type FirePhysics } from '../game/vehicle/FounderFire';
 import { RetroStyle, GAME_RETRO } from '../game/render/style';
 import { ORIGIN } from '../game/world/Path';
+import { buildCockpit, type Cockpit } from './cockpit';
+import { drawEmblem, emblemDesign } from './founder-emblem';
+import { WHEEL_AT, WHEEL_TILT } from './spec';
+import { seatOffset } from './car-shape';
 
 interface Opts { view?: string; mph?: number; secs?: number; throttle?: number; bend?: number; time?: 'night' | 'dusk' | 'day'; look?: 'low' | 'high' | 'ultra' | 'retro'; reduced?: boolean; cam?: number[]; at?: number[]; fov?: number; fire?: boolean; tier?: 'low' | 'high' }
 const canvas = document.createElement('canvas');
@@ -116,4 +120,60 @@ const eyeAt = bodyFor('oc-hyper').eye.clone().add(new THREE.Vector3(...(shapeFor
   info.autoReset = true;
   return { ...fire.state, calls: info.render.calls, tris: info.render.triangles };
 };
+// the wheel's emblem: __emblem({ n (null: TEST), view: seat | close | angle | phone, steer (rad, + left), time, look, fire
+// (0..1, with mph for its colour), revs, clock }): the Founder Edition's own cockpit with that number's crest on the wheel
+interface EOpts { n?: number | null; view?: string; steer?: number; time?: 'night' | 'dusk' | 'day'; look?: 'low' | 'high' | 'ultra' | 'retro'; fire?: number; color?: number[]; tail?: number[]; revs?: number; clock?: number; edition?: 'founder' | 'standard'; yaw?: number; pitch?: number; d?: number; fov?: number }
+let cab: { key: string; ck: Cockpit } | null = null;
+(window as unknown as { __emblem: unknown }).__emblem = (o: EOpts = {}) => {
+  const look = o.look ?? 'ultra', high = look === 'high' || look === 'ultra', q = high ? 'high' : 'phone', n = o.n === undefined ? null : o.n, time = o.time ?? 'day';
+  light(time); for (const k in cars) cars[k].visible = false; for (const k of ['low', 'high'] as const) if (fires[k]) fires[k]!.mesh.visible = false;
+  root.position.set(0, 0, 0); root.rotation.set(0, 0, 0);
+  const key = q + n + (o.edition ?? 'founder');
+  if (cab?.key !== key) { if (cab) body.remove(cab.ck.group); cab = { key, ck: buildCockpit({ car: 'oc-hyper', quality: q, body: true, serial: n, edition: o.edition }) }; body.add(cab.ck.group); }
+  const ck = cab.ck; ck.group.visible = true; ck.wheel.rotation.z = o.steer ?? 0;
+  ck.setInstruments?.({ rpm: 3000 + 5000 * (o.revs ?? 0.4), rpmFrac: o.revs ?? 0.4, mph: 88, gear: '4' });
+  const E = ck.emblem;
+  E?.light(time === 'day' ? 1 : time === 'dusk' ? 0.4 : 0, look === 'retro');
+  E?.fire(o.fire ?? 0, new THREE.Vector3(...((o.color ?? [1.5, 0.22, 0.02]) as [number, number, number])), new THREE.Vector3(...((o.tail ?? [1.2, 0.16, 0]) as [number, number, number])));
+  const clock = o.clock ?? 3; for (let i = 0; i < 40; i++) ck.update?.(clock / 40);
+  root.updateMatrixWorld(true);
+  const w = innerWidth, h = innerHeight, portrait = w / h < 0.95, at = WHEEL_AT.clone().add(new THREE.Vector3(...seatOffset(shapeFor('oc-hyper')))), N = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(1, 0, 0), WHEEL_TILT);
+  const hub = at.clone().addScaledVector(new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), WHEEL_TILT), 0.0062);
+  if ((o.view ?? 'close') === 'seat') {
+    const base = (portrait ? Math.min(76, Math.max(62, 2 * Math.atan(Math.tan(25 * Math.PI / 180) / (w / h)) * 180 / Math.PI)) : 58) + 3, fov = base + 13, pitch = portrait ? -Math.atan((1 - 2 * 0.31) * Math.tan(fov / 2 * Math.PI / 180)) : -0.24;
+    camera.position.copy(eyeAt); camera.quaternion.setFromEuler(new THREE.Euler(pitch, 0, 0, 'YXZ')); camera.fov = fov;
+  } else {
+    const d = o.d ?? 0.16, yaw = o.yaw ?? (o.view === 'angle' ? 0.7 : 0), pitch = o.pitch ?? (o.view === 'angle' ? 0.25 : 0);
+    const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).applyAxisAngle(new THREE.Vector3(1, 0, 0), WHEEL_TILT);
+    camera.position.copy(hub).addScaledVector(dir, d); camera.up.set(0, 1, 0); camera.lookAt(hub); camera.fov = o.fov ?? 34;
+  }
+  void N;
+  camera.near = 0.01; camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+  renderer.setPixelRatio(devicePixelRatio || 1); renderer.setSize(w, h, false);
+  const info = renderer.info; info.autoReset = false; info.reset();
+  if (look === 'retro') { style ??= new RetroStyle(renderer, GAME_RETRO); style.attach(scene, []); style.render(scene, camera, { sunDir: sun.position.clone().normalize(), daylight: time === 'day' ? 1 : time === 'dusk' ? 0.4 : 0, saturation: 1, hemi }); }
+  else {
+    if (style) { style.detach(); style = null; }
+    if (high) {
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+      if (!composer || composer.renderTarget1.width !== size.x || composer.renderTarget1.height !== size.y) {
+        composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 }));
+        composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(size, 0.3, 0.45, 0.85)); composer.addPass(new OutputPass());
+      }
+      composer.render(1 / 60);
+    } else renderer.render(scene, camera);
+  }
+  info.autoReset = true; ck.group.visible = false;
+  return { calls: info.render.calls, tris: info.render.triangles, text: E?.design.text, fold: E?.design.fold };
+};
+// the flat ones: a sheet of numbers, each `px` a side
+(window as unknown as { __flat: unknown }).__flat = (o: { ns: (number | null)[]; px?: number; cols?: number }) => {
+  const px = o.px ?? 220, cols = o.cols ?? o.ns.length; let c = document.getElementById('flat') as HTMLCanvasElement | null;
+  if (!c) { c = document.createElement('canvas'); c.id = 'flat'; c.style.cssText = 'position:fixed;left:0;top:0;z-index:5;background:#0c0f15'; document.body.appendChild(c); }
+  const k = devicePixelRatio || 1; c.width = innerWidth * k; c.height = innerHeight * k; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
+  const g = c.getContext('2d')!; g.scale(k, k); g.fillStyle = '#0c0f15'; g.fillRect(0, 0, innerWidth, innerHeight);
+  o.ns.forEach((n, i) => drawEmblem(g, emblemDesign(n), (i % cols) * px, Math.floor(i / cols) * px, px));
+  return { n: o.ns.length };
+};
+(window as unknown as { __flatOff: unknown }).__flatOff = () => { document.getElementById('flat')?.remove(); return {}; };
 (window as unknown as { __previewReady: boolean }).__previewReady = true;

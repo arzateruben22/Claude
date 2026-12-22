@@ -46,6 +46,7 @@ import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar } from './vehicle/PlayerCar';
 import { HyperAbility, planHop, HOP, TANK, HopVehicle, hopCostFor, hopNeedAt } from './vehicle/HyperAbility';
 import { ThrustJets } from './vehicle/ThrustJets';
+import { FounderFire } from './vehicle/FounderFire';
 import { CAR_IDS, shapeFor } from '../preview/car-shape';
 import type { CarId } from '../preview/car-shape';
 import { buildReveal, RevealStage, RevealKind, REVEAL_SECONDS, WAKE_ONLY_SECONDS } from '../preview/reveal';
@@ -693,6 +694,7 @@ export class Game {
     const hide = this.probeHide; hide.length = 0;
     hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.jets.mesh, this.traffic.group);
     if (this.shadows) hide.push(this.shadows.mesh);
+    if (this.fire) hide.push(this.fire.mesh);
     if (e.rainLines) hide.push(e.rainLines);
     for (const tile of this.terrain.group.children) for (const o of tile.children) {
       const im = o as THREE.InstancedMesh;
@@ -792,6 +794,20 @@ export class Game {
   // the OC Hypercar's own systems (Ground Lock, and THRUST's one job: the Thrust Hop) and the hop's jets; a camera dip on a landing
   readonly hyper = new HyperAbility();
   private jets!: ThrustJets;
+  // Founder Fire (vehicle/FounderFire.ts; owner, 2026-12-21): the flames past 150 mph. It exists only while the car is
+  // your Founder Edition and Settings' "Founder flames" is on: for any other car, and for the earned standard Hypercar,
+  // nothing of it is made or in the scene
+  private fire: FounderFire | null = null;
+  private fireLit = 0;               // the lightings heard so far (the whoosh plays once for each)
+  private syncFire() {
+    const want = this.driving === FOUNDER_CAR && this.hypercarEdition === 'founder' && this.settings.founderFlames;
+    const tier = this.settings.quality === 'high' || this.settings.quality === 'ultra' ? 'high' : 'low', old = this.fire;
+    if (want && old?.tier === tier) return;
+    this.fire = want ? new FounderFire(tier) : null;
+    if (this.fire) { this.fire.reduced = reducedMotion(); this.scene.add(this.fire.mesh); if (old) this.fire.carryOn(old); }
+    else this.fireLit = 0;
+    old?.dispose();
+  }
   private dip = { a: 0, t: 1 };
   private fulls = 0;
   // the last hop, for the HUD and the tests: its arc, what it went over, the apex and the air time seen, the landing
@@ -1175,7 +1191,7 @@ export class Game {
     else if (path.main) { this.lastMain = path; this.visited.add(path.label); }
     this.phys.placeAt(path, s, path.laneCenter(clamp(lane, 0, path.lanes - 1)), speed);
     this.phys.ext.fx = 0; this.phys.ext.fz = 0;
-    this.jets?.clear();
+    this.jets?.clear(); this.fire?.clear();
     this.focusOnLand = false;                                   // a Focus Time queued in a hop is dropped by a reset
     this.phys.auto = true; this.manualUntil = 0;     // automatic for everyone (a shift holds the gear for a moment: actions())
     this.phys.handling = this.settings.handling;
@@ -1540,7 +1556,9 @@ export class Game {
     const owner = s.owner !== this.settings.owner, pack = s.packTest !== this.settings.packTest;
     const cur = carById(this.driving);
     const repaint = paintFor(cur, s.paints) !== paintFor(cur, this.settings.paints) || wheelFor(cur, s.wheels) !== wheelFor(cur, this.settings.wheels);
+    const flames = s.founderFlames !== this.settings.founderFlames || owner;
     this.settings = s;
+    if (flames) this.syncFire();
     // the player touched time or weather: from now on the menu shows their choice, not the car's atmosphere (the
     // settings themselves never take the car's atmosphere; it lives only in the environment)
     if (atmo) { this.attractAtmo = false; this.syncAtmosphere(); }
@@ -2068,8 +2086,10 @@ export class Game {
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
       wardrobe: BLOCKY_HANDS ? this.wardrobe.read(character) : undefined,
       character: character ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
+      serial: c.founder && this.hypercarEdition === 'founder' ? founderSerial() : null,   // (a number that arrives after the car was built, a sign-in say, builds its plaques and emblem again)
     });
     this.style?.restyle(this.car.root);
+    this.syncFire();
   }
 
   // the round key: the item in hand; with none, the effect used last while it runs (its ring); else nothing (hidden)
@@ -3265,6 +3285,11 @@ export class Game {
       this.car.setThrustGauge(h.live, h.tank, h.fan > 0.3, p.airborne, this.cam === 'cockpit' || this.cam === 'free', dt, h.charging);
       const fx = Math.sin(p.psi), fz = Math.cos(p.psi);
       this.jets.update(this.paused ? 0 : dt, h.live ? this.car.nozzleWorld() : null, fx, fz, fx * p.vx + fz * p.vy, fz * p.vx - fx * p.vy, this.env.daylight);
+      if (this.fire) {
+        if (this.fire.lightings !== this.fireLit && this.fire.burning) this.fire.reduced = reducedMotion();   // (the system's setting, read as it lights)
+        this.fire.update(this.paused ? 0 : dt, alpha, p, this.car, this.env.daylight, !!this.style);
+      }
+      this.car.setFounderFire(this.fire);
     }
     if (!this.paused) this.soundtrack.update(dt);
     const eye = this.trafficCamera;
@@ -3288,6 +3313,8 @@ export class Game {
       const h = this.hyper;
       this.audio.setThrust(h.fan, h.live && h.charging);
       if (h.fulls !== this.fulls) { this.fulls = h.fulls; if (h.live) this.audio.tankFull(); }
+      this.audio.setFire(this.fire?.level ?? 0, this.fire?.grow ?? 0, this.phys.throttleOut);
+      if (this.fire && this.fire.lightings !== this.fireLit) { this.fireLit = this.fire.lightings; this.audio.fireWhoosh(); }
       this.scrape = Math.max(0, this.scrape - dt * 3);
     }
     this.hudT -= dt;
@@ -3398,7 +3425,11 @@ export class Game {
     if (!this.photo) this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
     const view = this.view3(), seat = (view === 'cockpit' || view === 'free') && !this.introOutside;   // (the intro's shots are from outside the car)
     this.car.setOutsideView(!seat || (this.crossing?.progress ?? 0) > .47);
-    if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun());
+    if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
+    // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
+    // back or from outside sees all of it)
+    const lk = this.input.c, ahead = seat && !lk.lookBack && !this.crossing?.active ? 1 - smoothstep(0.35, 1.1, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
+    this.fire?.aim(this.camera.position, ahead, this.car.liveDoorMirror);
     if (this.outputSat) this.outputSat.value = this.env.saturation;
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
     this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)
@@ -3707,6 +3738,7 @@ export class Game {
     // a missed hand-off on this road: plan again from here (four times a second)
     if (!this.attract && !this.over && this.steps % 30 === 0 && this.missedHandOff()) { this.reroutes++; this.replan(); }
     this.car.snapshot(p, dt, this.path);                          // (the road: the turn signals look for the lane line ahead)
+    this.fire?.step(p, dt);                                       // (it reads the car, never writes: the drive is the same with it or without)
     const playing = !this.deviceRun && !this.attract && !this.over;
     // walls
     for (const im of p.impacts) {
@@ -5266,6 +5298,7 @@ export class Game {
     cv.removeEventListener('webglcontextrestored', this.onContextRestore);
     this.restorers.clear();
     this.style?.detach(); this.style = null;
+    this.fire?.dispose(); this.fire = null;
     this.shadows?.dispose();
     this.offBodywork(); this.car.releaseBodywork();
     this.reflected?.dispose();
