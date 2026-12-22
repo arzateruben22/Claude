@@ -41,7 +41,9 @@ sites/core/
   live.js           CoreLive        sends operations to the server; loads Stripe.js at the payment step only
   parts.js          CoreParts       headless parts: payment step, manage a booking, client account, order, gift
   qr.js             CoreQR          text to QR code (SVG)
-  console/          the owner console: console.js, console.css, fonts. Every site has a small owner.html that loads it.
+  console/          the owner console, global CoreConsole: console.js, console.css, fonts, one file per group of screens
+                    (loaded when a shop needs it) and vendor/ (the code reader for gift cards, with its licence).
+                    Every site has a small owner.html that loads it, and its own owner.webmanifest and icons.
   kit/              CoreKit         two optional helpers for a site's look: gl.js (one drawing surface on the graphics chip), move.js (moving from one step to the next)
   example/          a bare site wired to the core, no design. Copy the wiring, not the look.
   test/             node tests, scenarios, browser run, run.sh
@@ -210,6 +212,12 @@ window.SHOP = {
   alerts: { email: null, on: ["booking", "cancel", "order"] },                                 // who at the shop is told. Never public
   seed: { busy: 0.65, clients: 50, gifts: 12, waits: 2 },                                      // hints for the sample activity of a demo: share of the day that is booked, and how many of each
   console: { accent: "#3355ff", ink: "#111111", ground: "#ffffff", mark: null /* same-site image path */ },   // the owner console borrows these
+  // Read by the console when they are there. normalize keeps them as they are, and none of them reaches a visitor but `figure`.
+  //   tips.goesTo                 a sentence, only if the shop says it is true
+  //   room                        { w, h, door: { x, y, side }, marks: [{ x, y, w, h, name }] } in feet, and on a table resource plan: { x, y, w, h, round }
+  //   services[].prep, items[].prep   [{ id: "tri-tip", name: "tri-tip", unit: "lb", each: 0.45, round: 1 }]: what to prepare for the day, added up
+  //   questions[].figure          { views: [{ id, name, viewBox, outline, parts: [{ id, name, d }] }], marks: [{ id, name, fill, rings }] }: the drawing of a map question, for the site and the console
+  //   seed.first                  which sample person comes first in this shop's demo, 0 to 19
   demoPin: "2468",                 // console PIN in demo mode
   live: null                       // { api, stripeKey }: set at go-live. Publishable values only. Never in this repo.
 };
@@ -730,20 +738,20 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `admin.booking.repeat { id, everyWeeks, count }` | up to 12 more at the same time with the same person. `{ made, clashes: [{ start, why }] }`. A visit that was booked with a credit is repeated with credits, soonest first. When they run out, the rest is not made and comes back in `clashes` with `why: "no_credit"`: nobody is asked to pay for a visit their plan covers |
 | `admin.booking.say { id, what, minutes }` | `on_the_way`, `late` or `ready` to the customer |
 | `admin.block.add { resourceId, start, end, note }` `admin.block.remove { id }` | time off. Over bookings it answers `conflict` with `error.bookings` |
-| `admin.day.close { date, resourceId, then, reason, preview, idem }` | owner. No new bookings that day, for everyone or one person. `then`: `keep` the visits that are booked, or `cancel` them and give everything back. `preview: true` only lists them: `{ bookings: [{ id, start, client, returnsCents }], returnsCents }`. The console moves visits one by one with `admin.booking.move` |
+| `admin.day.close { date, resourceId, then, reason, preview, expectCents, idem }` | owner. No new bookings that day, for everyone or one person. `then`: `keep` the visits that are booked, or `cancel` them and give everything back. `preview: true` only lists them: `{ bookings: [{ id, start, client, returnsCents }], returnsCents }`. `expectCents` is the `returnsCents` the owner was shown: another sum answers `conflict` with `error.cents` and changes nothing. The console moves visits one by one with `admin.booking.move` |
 | `admin.checkout.get { bookingId }` | `{ lines, extras, paid, held, dueCents, tips, card }` |
 | `admin.checkout.extra { bookingId, id or name + cents, qty }` `admin.checkout.extra.remove` | add something at the chair |
 | `admin.checkout.pay { bookingId, method, tipCents, amountCents, code }` | `method`: `saved_card`, `capture_hold`, `cash`, `reader`, `link`, `gift` |
 | `admin.checkout.release { bookingId }` | release a hold |
 | `admin.clients { q, sort, page }` | `{ rows, total }`. For role staff: `q` of 2 characters or more, 25 rows, no spending figures |
 | `admin.client.get { id }` | `{ client, vehicles, upcoming, visits, notes, photos, payments, cards, credits, vouchers, forms }`. Writes an audit row |
-| `admin.client.save` `admin.client.vehicle.save` `admin.client.note.add` `admin.client.note.remove` | changing a client's email ends their sessions and tells the old address |
+| `admin.client.save` `admin.client.vehicle.save` `admin.client.note.add` `admin.client.note.remove` | changing a client's email ends their sessions and tells the old address. An email or phone that another client already has answers `conflict` with `error.clientId`; the owner may then join the two records with `mergeId`: visits, money, cards, credits, notes and photos move to the one that stays |
 | `admin.client.photo.add { clientId, bookingId, kind, caption, file }` `admin.client.photo.remove` | |
 | `admin.visit.save { bookingId, notes, data }` | the visit record that lands in the client book |
 | `admin.orders { date }` | `{ later, received, making, ready, done }` |
 | `admin.order.new { ...order.start args, pay: "none" or "cash" or "reader" or "link" }` | an order taken by phone or at the counter |
 | `admin.order.get { id }` | `{ order, client, payments, timeline }` |
-| `admin.order.status { id, status }` | |
+| `admin.order.status { id, status, pay, expectCents }` | an order that is paid at pickup is paid with the same press: `pay` is `cash` or `reader`, `expectCents` what the customer was told |
 | `admin.order.time { id, minutes }` | later than promised: the new time, and an email to the customer |
 | `admin.order.number { }` | the next number for someone at the counter who has not ordered online, so that both stand in one line |
 | `admin.stock` `admin.stock.set { id, left, soldOut, nextAt }` | |
