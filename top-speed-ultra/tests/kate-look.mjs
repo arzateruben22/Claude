@@ -6,6 +6,8 @@
 //   3. the gym set: top and leggings one colour, high waist, a stripe, white trainers with a coloured sole, a fitness band
 //   4. the driving arms are bare, with the band; two draw calls or fewer beyond the skin's
 //   5. every face row has the fuller lips: far more lip colour than the thin line, open lips with teeth when talking
+//   7. her brows are a warm mid brown in every row and her eyes and lashes stay black (owner, 2026-12-22). With
+//      --before=<the old decal.webp>, also: every other character's face is pixel for pixel what it is with that decal
 //   6. phone budget at each level; the portrait is not the old one; the wardrobe still dresses her
 // Run: node tests/kate-look.mjs   (PORT=5795)
 import { chromium } from 'playwright';
@@ -34,6 +36,14 @@ try {
   await page.goto(`http://127.0.0.1:${PORT}/test-cast.html?who=kate-morgan&lod=0&quality=high`);
   await page.waitForFunction(() => window.__cast?.ready || window.__cast?.error, null, { timeout: 900000 });
   const err = await page.evaluate(() => window.__cast.error); if (err) throw new Error(err);
+  // (each character's column of the atlas, every expression, as one hash)
+  const hashes = (p) => p.evaluate(() => { window.__faces = async () => {
+    const { faceAtlas, facesReady, FACE_IDS, CELL } = await import('/blocky/faces.ts'); await facesReady();
+    const g = faceAtlas(null).image.getContext('2d'), o = {};
+    for (const [i, id] of FACE_IDS.entries()) o[id] = [...new Uint8Array(await crypto.subtle.digest('SHA-256', g.getImageData(i * CELL, 0, CELL, CELL * 5).data))].slice(0, 6).map((v) => v.toString(16).padStart(2, '0')).join('');
+    return o;
+  }; });
+  await hashes(page);
   const R = await page.evaluate(async (root) => {
     const THREE = await import('/@id/three').catch(() => import(`/@fs${root}/node_modules/three/build/three.module.js`));
     const { buildFigure, layout } = await import('/blocky/figure.ts');
@@ -97,7 +107,17 @@ try {
       }
       return { rose, dark, teeth, black, w: x1 - x0 + 1, h: y1 - y0 + 1 };
     });
+    // her brows (their band, clear of the lashes) and the eyes under them
+    out.brows = [0, 1, 2, 3, 4].map((row) => {
+      const d = g.getImageData(col * CELL, row * CELL, CELL, CELL).data, sum = [0, 0, 0]; let brown = 0, black = 0, eyes = 0;
+      for (let yy = Math.round(CELL * 0.26); yy < CELL * 0.6; yy++) for (let x = Math.round(CELL * 0.08); x < CELL * 0.92; x++) {
+        const i = (yy * CELL + x) * 4, [r, gg, b] = [d[i], d[i + 1], d[i + 2]], ink = Math.max(r, gg, b) < 60;
+        if (yy >= CELL * 0.385) { if (ink) eyes++; } else if (ink) black++; else if (r < 150 && r > gg * 1.25 && gg > b * 1.2) { brown++; sum[0] += r; sum[1] += gg; sum[2] += b; }
+      }
+      return { brown, black, eyes, mean: sum.map((v) => Math.round(v / Math.max(1, brown))) };
+    });
     const z = document.createElement('canvas'); z.width = CELL * 5 * 2; z.height = CELL * 2; const zg = z.getContext('2d'); for (let r = 0; r < 5; r++) zg.drawImage(c, col * CELL, r * CELL, CELL, CELL, r * CELL * 2, 0, CELL * 2, CELL * 2);
+    out.faces = await window.__faces();
     out.png = z.toDataURL('image/png');
     return out;
   }, ROOT);
@@ -115,6 +135,17 @@ try {
   check('bare driving arms with the band', R.arms.sleeve === 'none' && R.arms.band && R.arms.cloth > 0 && R.arms.cloth < 3000 && R.arms.names.length <= 2, `${R.arms.names.join(', ')}; the band ${R.arms.cloth} triangles (3,000 at most)`);
   check('the wardrobe dresses her', R.fits.every((f) => f.changed && f.tris < 14000) && R.fits[0].outer === 'bomber' && R.fits[0].bottom === 'leggings' && R.fits[1].top === 'sport' && R.fits[1].bottom === 'trousers', JSON.stringify(R.fits.map((f) => [f.top, f.outer, f.bottom])));
   R.rows.forEach((r, i) => { const open = i === 2 || i === 4; check(`face row ${['drawn', 'blink', 'talk', 'hearts', 'hearts talking'][i]}: full lips`, r.rose > 550 && r.dark > 40 && r.black < 12 && r.w > r.h * 1.4 && r.h >= 16 && (open ? r.teeth > 30 : r.teeth < 20), JSON.stringify(r)); });
+  R.brows.forEach((r, i) => { const [a, b, c] = r.mean; check(`face row ${['drawn', 'blink', 'talk', 'hearts', 'hearts talking'][i]}: brown brows, black eyes`, r.brown > 1200 && r.black < 25 && a > 105 && a < 150 && a > b * 1.4 && b > c * 1.3 && (i === 0 || i === 2 ? r.eyes > 1500 : true), JSON.stringify(r)); });
+  const before = process.argv.find((a) => a.startsWith('--before='))?.slice(9);
+  if (before) {
+    const old = await browser.newPage(); old.setDefaultTimeout(900000); let served = 0;
+    await old.route(/decals\/kate-morgan\.webp/, (r) => { if (r.request().resourceType() === 'script') return r.continue(); served++; return r.fulfill({ body: readFileSync(before), contentType: 'image/webp' }); });
+    await old.goto(`http://127.0.0.1:${PORT}/test-cast.html?who=kate-morgan&lod=0&quality=high`);
+    await old.waitForFunction(() => window.__cast?.ready, null, { timeout: 900000 }); await hashes(old);
+    const was = await old.evaluate(() => window.__faces()), diff = Object.keys(was).filter((k) => was[k] !== R.faces[k]);
+    check('only her face changed', served > 0 && diff.join() === 'kate-morgan', `changed: ${diff.join(', ')}; the same: ${Object.keys(was).filter((k) => !diff.includes(k)).map((k) => `${k} ${was[k]}`).join(', ')}`);
+    await old.close();
+  }
   const md5 = createHash('md5').update(readFileSync(path.join(ROOT, 'src/ui/assets/cast/kate-morgan.webp'))).digest('hex');
   check('a new portrait', md5 !== OLD_PORTRAIT_MD5, md5);
   check('no page errors', errors.length === 0, errors.join(' | '));

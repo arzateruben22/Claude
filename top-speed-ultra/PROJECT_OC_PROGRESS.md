@@ -31,6 +31,33 @@ available, so frame rates on real hardware are **not** measured.
 - **Checked.** `node tests/luna-figure.mjs` 22/22 (its leg table raised to the new, thicker legs); type check clean. Triangles 65,369 / 13,817 /
   2,086, one draw call each. Regression groups not run. No phone test.
 
+## Kate's eyebrows: soft warm brown · 2026-12-22 ~11:31 AM PT · `claude/chad-hair-2026-12-21`
+
+Approved by the owner for v97 with this one change: brows from jet black to #7A4A28, lashes and eyes still black. Made by
+`tools/kate-decal.py` on her face decal, so it is in every expression, at every distance and on the venue busser. New portrait
+(menu and picker) and pictures in `control/onfoot/kate-look-2026-12-21/`, `busser-390x844.png` among them.
+
+- `tests/kate-look.mjs` all passed, with two new checks: brown brows and black eyes in every row; with `--before=<the old decal>`,
+  every other character's face is pixel for pixel the same (the seven matched). Regression `cast,cast-pack` 21/21. Type check clean.
+- Nothing else ran again: only the decal and the portrait changed in the game since the runs below.
+
+## Kate: straight blonde hair, a plum gym set, fuller lips · 2026-12-22 ~10:45 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
+
+Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, "Kate". Pictures:
+`control/onfoot/kate-look-2026-12-21/` (before-after, face-close, full-front, full-back, seated, phone-up, wheel by day and night,
+at the bar, picker, expressions).
+
+- Long straight centre-parted hair on two bones (`long-hair.ts`), so a turned or bowed head never swings it into the chest; a
+  sports top, high-waist leggings with a side stripe, white trainers, a fitness band, bare arms at the wheel; full rose lips in
+  every expression (`faces.ts`); a new portrait for the menu and the picker. Face, skin, build and freckles as before.
+- Triangles 17,418 / 5,310 / 988 (were 17,412 / 6,004 / 924), one draw call, no new texture.
+- Checked on one build with Chad's fourth take, the paint's first coat and the hands fix: `tests/kate-look.mjs` all passed;
+  regression `cast,cast-pack` 21/21, `boot,venues` 48/48; `tests/chad-fans.mjs` 105/105. Type check clean.
+- Known: she is also a busser in the venues, in the staff uniform with the new hair. Her arms look paler at the wheel than on
+  foot, as every driver's do.
+- Fallback: `claude/chad-without-kate-2026-12-22` (cut from d0cf46be7) has her earlier look, identical to before in every
+  triangle at all three distances, and everything else the same. Compared and type-checked only; no browser run.
+
 ## Chad's fourth take: a sculpted head after the owner's picture · 2026-12-22 ~7:35 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
 
 Owner (2026-12-21): "Make Chad resemble this more" (`owner-refs/images/chad-look-2026-12-21/chad-target-head-eight-views.png`),
@@ -42,12 +69,14 @@ owner's, full body and one metre before and after, the seat by day and night, wa
   (`shape.ts`), rounded hands and elbows on the wheel (`arms.ts`). Crowd people drawn from him keep the block head.
 - **Cost, third take to fourth.** Close 17,680 to 34,448 triangles, phone level 5,802 to 11,226, far 775 to 2,178 (limits
   90,000 / 14,000 / 2,500). One draw call on foot, two for the driving arms, as before. No new or larger texture.
-- **Checked.** `tests/chad-look.mjs` 23/23; regression `cast,cast-pack` 21/21 (run before the elbow and back-seam change);
-  the arms checks in `render,phone` 6/6; `boot,venues` 48/48; `tests/chad-fans.mjs` 105/105. Type check clean.
+- **Checked.** `tests/chad-look.mjs` 23/23; regression `cast,cast-pack` 21/21 and the arms checks in `render,phone`
+  6/6, all on the final build with the hands fix below; `boot,venues` 48/48 and `tests/chad-fans.mjs` 105/105 on the build before
+  the paint's first coat and the hands fix. Type check clean.
 - **Checks changed.** The older look's checks run on the block head the crowd wears. "No gold on him" had a fixed limit of 3
   times as red as blue; his warmer skin is 3.1, so the limit is now his own skin's tone (the old gold was 5.4).
-- **Found and fixed on the way.** The hand blocks on the wheel are wound inside out. Corrected for Chad's hands here; the other
-  drivers' are a separate commit for the owner to decide.
+- **Found and fixed on the way.** The hand blocks on the wheel were wound inside out for every driver (their inner faces
+  showed, like folded paper): fixed in its own commit, before and after in `control/onfoot/hands-on-wheel-2026-12-22/`. The back
+  of his head was bare skin for his first seconds in a venue, while its paint was drawn: a quick first coat goes on at once.
 - **Still short of the picture.** The crown and back locks are smaller and busier than its long sweeps; the lower jaw is a
   little warmer; a soft line shows under the nose from above. In other wardrobe outfits he keeps the block body under this
   head, and in the Rovente the block hands. No real phone was used; frame rate is not measured.
