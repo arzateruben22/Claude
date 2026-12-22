@@ -2,7 +2,7 @@ import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
 import { ORIGIN as LOT57, inVenue } from '../../onfoot/lot57/coords';
-import { inSignView, onBallpark, PLAZA_PALM } from '../../onfoot/schefller/plan';
+import { inSignClear, inSignView, onBallpark, PLAZA_PALM } from '../../onfoot/schefller/plan';
 import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
 import { schefller } from './Schefller';
@@ -439,7 +439,8 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
         (/Harbor|Katella|Clementine/.test(road.label) || (!road.label && pt.z>-9680 && pt.z<-9460));
       if (i%3 !== 1) {
         if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) continue;
-        if (signView) palm(b,pt.x,pt.z,19.2+((road.id+7*i)%5)*0.7,road.id+i,false,1.25);
+        if (inSignClear(pt.x-LOT57.x,pt.z-LOT57.z)) { /* a trunk here stands on the line from the lane to the name */ }
+        else if (signView) palm(b,pt.x,pt.z,19.2+((road.id+7*i)%5)*0.7,road.id+i,false,1.25);
         else palm(b,pt.x,pt.z,6.5+((road.id+7*i)%9)*0.61,road.id+i,resort);
       } else {
         // The existing mast carries a fabric panel on the main resort

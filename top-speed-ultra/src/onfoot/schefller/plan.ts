@@ -70,6 +70,14 @@ export const WALK_BAYS: [number, number] = [-13, 10];
  */
 export const SIGN_VIEW = { x0: -150, x1: 104, z0: -92, z1: -70.5 };
 export const inSignView = (x: number, z: number) => x > SIGN_VIEW.x0 && x < SIGN_VIEW.x1 && z > SIGN_VIEW.z0 && z < SIGN_VIEW.z1;
+/**
+ * The middle of that strip, where a kerb trunk stands on the sight line itself: the name lies flat along the street,
+ * so from the lane it is a narrow band and one palm trunk half way to it hides a third of it. For the three seconds
+ * before the sign leaves the screen the lines from both lanes, both ways, cross the kerb between these two x. The
+ * drive plants no palm there at all (the lamp masts stay: they are slim).
+ */
+export const SIGN_CLEAR = { x0: -84, x1: 58 };
+export const inSignClear = (x: number, z: number) => inSignView(x, z) && x > SIGN_CLEAR.x0 && x < SIGN_CLEAR.x1;
 
 /** the building's outline for colliders and for keeping trees and lamps off it */
 export const schefllerRing = (): [number, number][] => [[SCHEFLLER.x0, SCHEFLLER.z0], [SCHEFLLER.x1, SCHEFLLER.z0], [SCHEFLLER.x1, SCHEFLLER.z1], [SCHEFLLER.x0, SCHEFLLER.z1]];

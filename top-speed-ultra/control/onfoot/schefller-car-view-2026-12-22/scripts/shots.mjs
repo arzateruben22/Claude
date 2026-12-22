@@ -67,7 +67,7 @@ for (const c of combos) {
           let j = null; for (const q of near.m.out) if (q.kind === 'diverge' && !q.to.main && (!j || Math.abs(q.s - near.s) < Math.abs(j.s - near.s))) j = q;
           const path = !o.main && j && Math.abs(j.s - near.s) < 900 ? j.to : near.m, at = path === near.m ? near.s : j.toS + o.down;
           g.setPaused(true);
-          g.placeCar(path, at, o.lane ?? 0, 14); g.setCam('hood');
+          g.placeCar(path, at, o.lane ?? 0, 14); if (g.cam !== (o.cam ?? 'hood')) g.setCam(o.cam ?? 'hood', true); g.camBlend = 1;
           // Hold the player's look offset through the capture. On CA-57 the angle
           // depends on the road's tangent, so turn toward the middle of the bowl.
           g.input.freeLook = true;
@@ -75,7 +75,7 @@ for (const c of combos) {
             const delta = Math.atan2(-4918 - g.phys.x, -8706 - g.phys.z) - g.phys.psi;
             o.yaw = Math.atan2(Math.sin(delta), Math.cos(delta));
           }
-          g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch; if (g.input.lookTarget) { g.input.lookTarget.yaw = o.yaw; g.input.lookTarget.pitch = o.pitch; }
+          g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch; if (g.input.lookTarget) { g.input.lookTarget.yaw = o.yaw; g.input.lookTarget.pitch = o.pitch; g.input.idleLook = -1e6; }
           g.setPaused(false); g.fastForward(0.3, {}, 14); g.stream?.(100);
           g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch;
           return { main: near.m.label, yaw:o.yaw, dd: Math.round(near.dd), s: Math.round(near.s), ramp: path !== near.m, exitS: j ? Math.round(j.s) : null, x: Math.round(g.phys.x), z: Math.round(g.phys.z) };
@@ -92,9 +92,10 @@ for (const c of combos) {
         let s = 0; for (let i = 4; i <= best.i; i += 2) s += Math.hypot(d[i] - d[i - 2], d[i + 1] - d[i - 1]) / 10;
         const len = p.length ?? p.len ?? 0; if (!fwd && len) s = len - s;
         g.setPaused(true);
-        g.placeCar(p, Math.max(2, s), o.lane ?? p.lanes - 1, 8);   // (the kerb lane of its own side: lane 0 of a two-way street is the oncoming kerb) g.setCam('hood'); g.input.freeLook = !!o.hold;
+        g.placeCar(p, Math.max(2, s), o.lane ?? p.lanes - 1, 8);   // (the kerb lane of its own side: lane 0 of a two-way street is the oncoming kerb)
+        if (g.cam !== (o.cam ?? 'hood')) g.setCam(o.cam ?? 'hood', true); g.camBlend = 1; g.input.freeLook = !!o.hold;
         g.stream?.(25);
-        g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch; if (g.input.lookTarget) { g.input.lookTarget.yaw = o.yaw; g.input.lookTarget.pitch = o.pitch; }
+        g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch; if (g.input.lookTarget) { g.input.lookTarget.yaw = o.yaw; g.input.lookTarget.pitch = o.pitch; g.input.idleLook = -1e6; }
         g.setPaused(false); g.fastForward(0.3, {}, 8);
         g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch;
         return { link: l.id, label: l.label, dd: Math.round(best.dd), fwd, s: Math.round(s), len: Math.round(len), x: Math.round(g.phys.x), z: Math.round(g.phys.z), twoWay: l.twoWay };

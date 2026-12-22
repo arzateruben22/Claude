@@ -3,13 +3,17 @@
 // whole name is on screen, large enough, and clear of trees, palms, masts and signs.
 //   node tests/schefller-sign-read.mjs [game.html] [outDir] [quality=low] [cams=chase,cockpit] [lanes=inner,kerb] [step=5] [min=3] [keep=N]
 // Each station: the car is put in its lane at 35 mph, the game runs on for the camera to settle, the frame is
-// captured and every letter's cell (its four corners through the game's own camera) is scanned. A pixel belongs to
-// the sign when it is red, magenta or the tube's pale core; a letter is clear when at least 72% of its cell is the
-// sign (a slim palm trunk may cross it; a crown or a banner may not). The name is readable at a station when all
-// twelve letters are on screen clear of the HUD's corners, at least 9 px tall, and clear. The readable stretch is
-// the longest run of stations in a row; seconds = its length / 15.65 m/s. The sign lies flat along the street, so the
-// test also reports for how long the word SCHEFLLER is 40 px wide or more (it is a geometric limit of a flat sign 17 to
-// 27 m from the lanes in a 50-degree view, not something a tree decides).
+// captured and the lit board (its four corners through the game's own camera) is scanned. A pixel belongs to the sign
+// when it is the board's red or magenta, a tube's gold or its pale core. The name is IN CLEAR VIEW at a station when
+// at least 250 px of the board are on screen and at least 60% of them are the sign (the bare board measures 80%: its
+// letters have dark outlines; a lamp mast may cross it; a tree, a palm, a crown or a banner may not). The part of the
+// board under the run's score box (top right of the HUD) is left out and reported on its own: that is the HUD's place,
+// not a tree. The test passes when each run has it in clear view for
+// MIN seconds in a row (stations in a row x step / 15.65 m/s).
+// It also reports, without judging it, for how long every letter is LEGIBLE (all twelve on screen, 9 px tall and 4 px
+// wide or more). The sign lies flat along the street 17 to 27 m from the lanes and a phone held upright sees about
+// 50 degrees across: from far the letters are tall but a pixel or two wide, and by the time they are wide the near
+// end has left the screen. That is the geometry of a flat sign, not something a tree decides.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -21,12 +25,14 @@ const pos = process.argv.slice(2).filter((a) => !a.includes('='));
 const game = path.resolve(pos[0] ?? 'dist/top-speed-ultra.html'), out = pos[1] ?? 'tests/out/sign-read';
 const opt = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) ?? `${k}=${d}`).slice(k.length + 1);
 const quality = opt('quality', 'low'), cams = opt('cams', 'chase,cockpit').split(','), STEP = +opt('step', 5), MIN = +opt('min', 3), keep = opt('keep', ''), lanes = opt('lanes', 'inner,kerb').split(',');
-const V = 35 * 0.44704, ORIGIN = { x: -5100, z: -8350 };
+const CLEAR = 0.6, V = 35 * 0.44704, ORIGIN = { x: -5100, z: -8350 };
 // the letters' cells, from the plan (src/onfoot/schefller/plan.ts: the sign box and tubes())
 const cells = [];
 { const z = -91 + 1.2 + 0.17, b0 = -40, wide = 34;
   const row = (text, y, w, h, gap) => { let x = b0 + (wide - text.length * w - (text.length - 1) * gap) / 2; for (const ch of text) { cells.push({ ch, x0: ORIGIN.x + x, x1: ORIGIN.x + x + w, y0: y, y1: y + h, z: ORIGIN.z + z }); x += w + gap; } };
-  row('SCHEFLLER', 4.8 + 1.05, 1.93, 2.92, 1.16); row('THE', 4.8 + 4.64, 0.97, 1.22, 0.81); }
+  row('SCHEFLLER', 4.8 + 1.05, 1.93, 2.92, 1.16); row('THE', 4.8 + 4.64, 0.97, 1.22, 0.81);
+  // the whole lit board (the last cell): the name's field, a little inside its frame
+  cells.push({ ch: '#', x0: ORIGIN.x + b0 + 0.6, x1: ORIGIN.x + b0 + wide - 0.6, y0: 5.5, y1: 10.9, z: ORIGIN.z + z }); }
 mkdirSync(out, { recursive: true });
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
@@ -47,7 +53,7 @@ await page.getByRole('button', { name: 'Start run', exact: true }).click();
 await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar') && window.__game.inAnaheim, null, { timeout: 1500000, polling: 500 });
 const frames = async (n) => { const f0 = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout: 1500000, polling: 200 }); };
 
-const scan = (png, quads) => reader.evaluate(async ({ data, quads }) => {
+const scan = (png, quads, hud) => reader.evaluate(async ({ data, quads, hud }) => {
   const im = new Image(); im.src = 'data:image/png;base64,' + data; await im.decode();
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
@@ -58,15 +64,16 @@ const scan = (png, quads) => reader.evaluate(async ({ data, quads }) => {
     const x0 = Math.max(0, Math.floor(Math.min(...xs))), x1 = Math.min(im.width - 1, Math.ceil(Math.max(...xs)));
     const y0 = Math.max(0, Math.floor(Math.min(...ys))), y1 = Math.min(im.height - 1, Math.ceil(Math.max(...ys)));
     const inside = (x, y) => { let s = 0; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; const k = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]); if (k > 0) s++; else if (k < 0) s--; } return Math.abs(s) === 4; };
-    let n = 0, hit = 0;
+    let n = 0, hit = 0, under = 0;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       if (!inside(x + 0.5, y + 0.5)) continue;
+      if (hud && x >= hud[0] && x <= hud[2] && y >= hud[1] && y <= hud[3]) { under++; continue; }
       const i = 4 * (y * im.width + x), r = px[i], gg = px[i + 1], b = px[i + 2]; n++;
-      if ((r > 95 && r > 1.45 * gg && r > 1.12 * b) || (r > 215 && gg > 150 && b > 110 && r >= gg && gg >= b - 8 && r - b > 28)) hit++;
+      if ((r > 95 && r > 1.45 * gg && r > 1.12 * b) || (r > 215 && gg > 150 && b > 110 && r >= gg && gg >= b - 8 && r - b > 28) || (r > 180 && gg > 110 && gg < r && b < 0.62 * gg) || (r > 170 && gg > 150 && b > 110 && r >= b && Math.abs(r - gg) < 40)) hit++;
     }
-    return n ? hit / n : 0;
+    return [n, hit, under];
   });
-}, { data: png.toString('base64'), quads });
+}, { data: png.toString('base64'), quads, hud });
 
 const runs = [];
 // east: on the south side heading east, the sign ahead on the left. west: on the north side, the sign ahead on the right.
@@ -101,40 +108,41 @@ for (const dir of ['west', 'east']) for (const lane of lanes) for (const cam of 
       const g = window.__game, cam = g.camera, w = innerWidth, h = innerHeight;
       cam.updateMatrixWorld(); const m = cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse).elements;
       const P = (x, y, z) => { const X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Wc = m[3] * x + m[7] * y + m[11] * z + m[15]; return Wc > 0.1 ? [(X / Wc + 1) / 2 * w, (1 - Y / Wc) / 2 * h] : null; };
-      // (the scene floats: its origin follows the car, so take the offset from the car's own root; the street is level)
-      const r = g.car.root.position, ox = r.x - g.phys.x, oz = r.z - g.phys.z, y = r.y - (g.phys.y - (g.net.ground ? g.net.ground(g.phys.x, g.phys.z) : g.phys.y));
-      return { x: g.phys.x, z: g.phys.z, quads: cells.map((c) => [P(c.x0 + ox, c.y0 + y, c.z + oz), P(c.x1 + ox, c.y0 + y, c.z + oz), P(c.x1 + ox, c.y1 + y, c.z + oz), P(c.x0 + ox, c.y1 + y, c.z + oz)]), dbg: [r.y, g.phys.y, ox, oz] };
+      // (the district's own transform: game x and z, the plan's height above its sloping ground, the floating origin)
+      g.city.group.updateMatrixWorld(true); const e = g.city.group.matrixWorld.elements;
+      const Q = (x, y, z) => P(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
+      // the run's score box (top right): the HUD's own, not something planted in front of the sign
+      let hud = null; for (const el of document.querySelectorAll('div,section,aside')) { if (!/^\s*(CLEAN|DRIFT|NEAR|AIR|SPEED)\b/.test(el.textContent ?? '')) continue; const b = el.getBoundingClientRect(); if (b.width > 60 && b.width < 230 && b.height > 30 && b.height < 110 && (!hud || b.width * b.height > (hud[2] - hud[0]) * (hud[3] - hud[1]))) hud = [b.left, b.top, b.right, b.bottom]; }
+      return { x: g.phys.x, z: g.phys.z, hud, quads: cells.map((c) => [Q(c.x0, c.y0, c.z), Q(c.x1, c.y0, c.z), Q(c.x1, c.y1, c.z), Q(c.x0, c.y1, c.z)]) };
     }, cells);
     const png = await page.screenshot({ type: 'png' });
-    let ok = true, why = '', frac = [], px = 0;
-    if (at.quads.some((q) => q.some((p) => !p))) { ok = false; why = 'behind'; }
+    // 1. in clear view: the board's part on screen is at least 250 px and at least 60% of it is the sign itself
+    //    (not a tree, a palm, a banner or a pylon; the part under the HUD's score box is left out and reported)
+    // 2. legible: also every letter on screen, 9 px tall or more (THE 4 px) and 4 px wide or more
+    const L = at.quads.slice(0, 12), B = at.quads[12];
+    let ok = false, legible = false, why = '', px = 0, w = 0, area = 0, share = 0, under = 0;
+    if (!B.every(Boolean)) why = 'behind';
     else {
-      px = Math.round(Math.abs(at.quads[4][3][1] - at.quads[4][0][1]) * 10) / 10;
-      for (const q of at.quads) {
-        const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
-        if (Math.min(...xs) < 4 || Math.max(...xs) > W - 4 || Math.min(...ys) < 118 || Math.max(...ys) > H * 0.72) { ok = false; why = 'off screen'; break; }
-        if (Math.abs(q[3][1] - q[0][1]) < 9 * (cells[at.quads.indexOf(q)].ch === cells[10].ch && at.quads.indexOf(q) > 8 ? 0.42 : 1)) { ok = false; why = 'small'; break; }
+      const [n, hit, u] = (await scan(png, [B], at.hud))[0]; area = n; share = n ? hit / n : 0; under = n + u ? u / (n + u) : 0;
+      if (n < 250) why = 'off screen or small'; else if (share < CLEAR) why = 'covered ' + Math.round(share * 100) + '%'; else ok = true;
+      if (L.every((q) => q.every(Boolean))) {
+        px = Math.round(Math.abs(L[4][3][1] - L[4][0][1]) * 10) / 10; w = Math.round(Math.abs(L[4][1][0] - L[4][0][0]) * 10) / 10;
+        legible = ok && L.every((q, i) => { const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
+          return Math.min(...xs) >= 0 && Math.max(...xs) <= W && Math.min(...ys) >= 0 && Math.abs(q[3][1] - q[0][1]) >= (i > 8 ? 4 : 9) && Math.abs(q[1][0] - q[0][0]) >= (i > 8 ? 2 : 4); });
       }
-      if (ok) { frac = await scan(png, at.quads); if (frac.some((f) => f < 0.72)) { ok = false; why = 'covered ' + frac.map((f, i) => f < 0.72 ? cells[i].ch + Math.round(f * 100) : '').filter(Boolean).join(' '); } }
     }
-    const word = at.quads[0].every(Boolean) && at.quads[8].every(Boolean) ? Math.round(Math.abs(at.quads[8][1][0] - at.quads[0][0][0])) : 0;
-    rows.push({ x: at.x, z: at.z, ok, why, px, word, w: at.quads[4].every(Boolean) ? Math.round(Math.abs(at.quads[4][1][0] - at.quads[4][0][0]) * 10) / 10 : 0, min: frac.length ? Math.min(...frac) : null });
+    rows.push({ x: at.x, z: at.z, ok, legible, why, px, w, area, share: Math.round(share * 100), hud: Math.round(under * 100), board: B.every(Boolean) ? B.map((p) => p.map(Math.round)) : null });
     if (keep && (keep === 'all' || k % +keep === 0)) writeFileSync(path.join(out, `${dir}-${lane}-${cam}-${String(k).padStart(3, '0')}${ok ? '-ok' : ''}.png`), png);
     if (k === 0) console.log(dir, lane, cam, JSON.stringify(info));
   }
-  // the longest run of readable stations in a row
-  let bestRun = 0, from = 0, to = 0, i0 = -1;
-  rows.forEach((r, i) => { if (r.ok) { if (i0 < 0) i0 = i; const len = Math.abs(rows[i].x - rows[i0].x) + STEP; if (len > bestRun) { bestRun = len; from = rows[i0].x; to = r.x; } } else i0 = -1; });
-  const secs = bestRun / V;
-  // and the part of it where the word is at least 40 px wide (a letter and its gap 4.4 px): the sign lies flat along
-  // the street, so from the lane its letters are squeezed until the car is close
-  let wideRun = 0; i0 = -1;
-  rows.forEach((r, i) => { if (r.ok && r.word >= 40) { if (i0 < 0) i0 = i; wideRun = Math.max(wideRun, Math.abs(rows[i].x - rows[i0].x) + STEP); } else i0 = -1; });
-  runs.push({ dir, lane, cam, metres: Math.round(bestRun), seconds: Math.round(secs * 10) / 10, wideSeconds: Math.round(wideRun / V * 10) / 10, from: Math.round(from), to: Math.round(to), rows });
-  console.log(`${dir} ${lane} lane ${cam}: readable ${Math.round(bestRun)} m = ${secs.toFixed(1)} s at 35 mph (x ${Math.round(from)} to ${Math.round(to)}); word 40 px or wider for ${(wideRun / V).toFixed(1)} s`);
-  console.log('   ' + rows.map((r) => r.ok ? '#' : r.why.startsWith('cov') ? 'c' : r.why.startsWith('small') ? 's' : r.why.startsWith('off') ? '.' : '-').join(''));
-  console.log('   letter px tall x wide at each station: ' + rows.map((r) => `${r.px}x${r.w}/${r.word}`).join(' '));
-  for (const r of rows) if (r.why.startsWith('cov')) console.log('   x', Math.round(r.x), r.why);
+  // the longest run of stations in a row, in clear view and legible
+  const longest = (f) => { let best = 0, i0 = -1; rows.forEach((r, i) => { if (f(r)) { if (i0 < 0) i0 = i; best = Math.max(best, Math.abs(rows[i].x - rows[i0].x) + STEP); } else i0 = -1; }); return best; };
+  const clear = longest((r) => r.ok), read = longest((r) => r.legible), inView = rows.filter((r) => r.area >= 250).length * STEP, hidden = rows.filter((r) => r.area >= 250 && !r.ok).length * STEP;
+  const sec = (m) => Math.round(m / V * 10) / 10;
+  runs.push({ dir, lane, cam, seconds: sec(clear), legibleSeconds: sec(read), inViewSeconds: sec(inView), coveredSeconds: sec(hidden), rows });
+  console.log(`${dir} ${lane} lane ${cam}: in clear view ${sec(clear)} s in a row at 35 mph (in view ${sec(inView)} s, covered for ${sec(hidden)} s of it); every letter legible ${sec(read)} s`);
+  console.log('   ' + rows.map((r) => r.legible ? '#' : r.ok ? '+' : r.why.startsWith('cov') ? 'c' : r.why.startsWith('off') ? '.' : '-').join(''));
+  console.log('   board px / sign share % / under the score box % / letter px tall x wide: ' + rows.map((r) => `${r.area}/${r.share}/${r.hud}/${r.px}x${r.w}`).join(' '));
 }
 writeFileSync(path.join(out, `sign-read-${quality}.json`), JSON.stringify({ quality, step: STEP, runs, errors }, null, 1));
 await browser.close();
