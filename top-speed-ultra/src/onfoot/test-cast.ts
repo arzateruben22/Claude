@@ -91,6 +91,22 @@ function shot(a: string) {
     for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
     return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   }
+  // (Chad's look, 2026-12-21) at<metres>y<deg>: a phone's third-person view (60 degrees, the eye 1.6 m up) that far
+  // from the figure, from that many degrees round to its right; at 1 m (72 degrees) the head to the hips, at 4 m the whole figure
+  const am = /^at(\d+(?:\.\d+)?)y(-?\d+)$/.exec(a);
+  if (am) {
+    const d = Number(am[1]), r = -Number(am[2]) * Math.PI / 180, x = p.group.position.x;
+    camera.fov = d < 2 ? 72 : 60; camera.position.set(x + Math.sin(r) * d, d < 2 ? 1.75 : 1.6, Math.cos(r) * d);
+    camera.lookAt(x, d < 2 ? h * 0.79 : h * 0.5, 0);
+    if (q.get('lit') === 'view') {
+      const c = Math.cos(r), s = Math.sin(r);
+      key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c);
+    }
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
   const pm2 = /^phone(\d+(?:\.\d+)?)$/.exec(a);
   if (pm2) {
     // (pass 2) a phone held upright in the bar: 78 degrees, the eye 1.6 m up, that many metres in front
@@ -193,7 +209,8 @@ async function main() {
     if (q.get('body')) o.body = { ...o.body, ...JSON.parse(q.get('body')!) };
     if (q.get('avatar') === '1') Object.assign(o, { seed: 9900, handStep: 0.016, cleanLines: true });
     target = add(o, 0);
-    target.play('idle');
+    // (Chad's look, 2026-12-21) &still=1: the rest pose, no idle clip (the picker portraits' arms as they were rendered)
+    if (q.get('still') !== '1') target.play('idle');
   } else if (view === 'lineup') {
     CAST.forEach((c, i) => add(castPerson(c.id), (i - 2.5) * 0.85));
     camera.position.set(0, 1.0, 9.5); camera.lookAt(0, 0.9, 0);
@@ -209,7 +226,16 @@ async function main() {
   draw();
   await facesReady();
   draw();
-  window.__cast = { ready: true, shot, stats: () => rows, render: () => { draw(); return renderer.info.render; } };
+  // (Chad's look, 2026-12-21) project(points): rest-frame points on the head (the figure's own frame, as figure.ts
+  // places them) to the canvas's pixels, through the head bone's skinning as drawn (tests/chad-look.mjs: the decal's eyes
+  // under the sunglasses)
+  const project = (pts: [number, number, number][]) => {
+    const p = target ?? people[0], m = p.group.getObjectsByProperty('isSkinnedMesh', true).find((o) => o.visible && o.parent?.visible) as THREE.SkinnedMesh;
+    const hb = m.skeleton.bones.findIndex((b) => b.name === 'head');
+    const k = new THREE.Matrix4().multiplyMatrices(m.skeleton.bones[hb].matrixWorld, m.skeleton.boneInverses[hb]);
+    return pts.map(([x, y, z]) => { const v = new THREE.Vector3(x, y, z).applyMatrix4(k).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
+  };
+  window.__cast = { ready: true, shot, project, stats: () => rows, render: () => { draw(); return renderer.info.render; } };
 }
 window.__cast = { ready: false };
 main().catch((e) => { window.__cast = { ready: false, error: String((e as Error)?.stack ?? e) }; });
