@@ -124,7 +124,7 @@ export class Social {
     let g = party.group as SGroup | null;
     if (!g || !this.groups.includes(g)) { const [x, z] = this.partyAnchor(party); g = this.newG('party', [], party.id, x, z); party.group = g; }
     // (repair, 2026-12-16: never the party guest while he's out dancing; he's back in once he's home)
-    for (const m of ms) if (!m.grp && m.mode === 'live' && !m.partying) this.add(g, m.id);
+    for (const m of ms) if (!m.grp && m.mode === 'live' && !m.partying && !m.fan) this.add(g, m.id);
     if (g.members.length < 2) { this.end(g); return null; }
     return g;
   }
@@ -198,12 +198,12 @@ export class Social {
         if (p.leaving || p.members.length < 2) continue;
         const g = p.group as SGroup | null, active = !!g && this.groups.includes(g);
         // (repair, 2026-12-16: the party guest out dancing isn't "at home", however near his place he dances)
-        let home = 0; for (const m of p.members) if (m.mode === 'live' && !m.grp && !m.path && !m.partying && m.home && m.slot === m.home) home++;
+        let home = 0; for (const m of p.members) if (m.mode === 'live' && !m.grp && !m.path && !m.partying && !m.fan && m.home && m.slot === m.home) home++;
         if (!active ? home >= 2 : home >= 1) {
           // back at their places: they regroup (only those at home: anyone away is out until they're back)
           let g2 = active ? g! : null;
           if (!g2) { const [x, z] = this.partyAnchor(p); g2 = this.newG('party', [], p.id, x, z); p.group = g2; }
-          for (const m of p.members) if (m.mode === 'live' && !m.grp && !m.path && !m.partying && m.home && m.slot === m.home) this.add(g2, m.id);
+          for (const m of p.members) if (m.mode === 'live' && !m.grp && !m.path && !m.partying && !m.fan && m.home && m.slot === m.home) this.add(g2, m.id);
         }
       }
     }
@@ -267,7 +267,7 @@ export class Social {
     // (2026-12-16) a moment's attention (a greeting: on you; the party guest's crash: on him) comes first
     for (let i = this.attN.length - 1; i >= 0; i--) {
       const n = this.attN[i], a = this.att.get(n);
-      if (!a || n.mode !== 'live' || !this.crowd.byId(n.id)) { this.attN.splice(i, 1); this.att.delete(n); continue; }
+      if (!a || n.mode !== 'live' || n.fan || !this.crowd.byId(n.id)) { this.attN.splice(i, 1); this.att.delete(n); continue; }
       if (a.to === 'back') {
         // (repair) back from a moment's attention with no group to turn them (on their own, or their group broke up
         // meanwhile): the body eases back to how it stood (seated: square on the seat); a walk or a group takes over
@@ -338,6 +338,9 @@ export class Social {
     if (!g.hush) g.pauseT = Math.min(g.pauseT, 0.5);
   }
   /** the party guest's look (they're in no group while they dance): at you, at a guest, or ahead */
+  /** (2026-12-21, Chad's "Fan Club") a fan out of every moment's attention at once: no easing back, her heading is the
+   *  engine's */
+  unattend(n: Npc) { if (this.att.delete(n)) { const i = this.attN.indexOf(n); if (i >= 0) this.attN.splice(i, 1); } }
   lookFor(n: Npc, to: Npc | 'you' | null) {
     if (!n.p) return;
     if (!to) { n.p.lookAt(null); return; }
@@ -385,7 +388,7 @@ export class Social {
   private conceded(team: string | null, within: number) { if (!team) return false; for (let i = this.scored.length - 1; i >= 0; i--) { const s = this.scored[i]; if (this.T - s.t > within) break; if (s.against === team) return true; } return false; }
 
   // ------------------------------------------------------------------------------------------------ who offers what
-  private available(t: Npc) { return t.mode === 'live' && !t.party.leaving && t.hiddenUntil <= this.T && !(t.act?.action === 'leave') && !t.partying; }
+  private available(t: Npc) { return t.mode === 'live' && !t.party.leaving && t.hiddenUntil <= this.T && !(t.act?.action === 'leave') && !t.partying && !t.fan; }
   /** the candidate rule: at most 8 people: first everyone present with friendship 20 or more toward the decider, most
    *  friendly first; then everyone within 8 m or in the same zone, nearest first. Staff and fillers aren't candidates
    *  (they aren't guests); neither are held guests, people leaving, or you (ours: guests don't start interactions with
@@ -929,7 +932,12 @@ export class Social {
     const g = this.youIn!;
     for (const id of g.members) { const m = this.npc(id); if (m && this.present(g, id) && !(m.slot && this.crowd.slots.get(m.slot)?.seatId !== undefined)) m.heading = Math.atan2(this.c.player.x - m.x, this.c.player.z - m.z); }
     const l = pickFor('hello', null, hash32('join', n.id, Math.floor(this.T)), { night: this.c.clock().night > 0.5, matchOn: this.life.tv.bigChannel(this.life.T) !== 3 });
-    this.life.sayCaption(n.name, l.text, 3, this.spk(n)); this.lastCaption = this.T;
+    // (2026-12-21, Chad's "Fan Club") a woman in the circle greets Chad with a fan line and heart eyes (fans.ts)
+    const ms: Npc[] = []; for (const id of g.members) { const m = this.npc(id); if (m && this.present(g, id)) ms.push(m); }
+    const fan = this.fanOpener?.(n, ms) ?? null;
+    if (fan) this.life.sayCaption(fan.by.name, fan.line, 3.2, this.spk(fan.by));
+    else this.life.sayCaption(n.name, l.text, 3, this.spk(n));
+    this.lastCaption = this.T;
     n.met = true; this.rels.meet(YOU_ID, this.pid(n), this.Tm);
     this.life.clipYouLog('join', 'talk');
     this.life.refreshHud(true);
@@ -939,6 +947,9 @@ export class Social {
   private startExchange(n: Npc) {
     this.life.visits.interrupt();
     this.ex = { n, count: 0, wrapAt: 2 + (this.r() < 0.5 ? 1 : 0), chips: null };
+    // (2026-12-21, Chad's "Fan Club") a woman opens the talk with Chad with a fan line and heart eyes (fans.ts)
+    const fan = this.fanOpener?.(n, [n]) ?? null;
+    if (fan) { this.life.sayCaption(fan.by.name, fan.line, 4, this.spk(fan.by)); this.lastCaption = this.T; }
     this.nextLine();
   }
   private nextLine() {
@@ -983,6 +994,9 @@ export class Social {
   }
   /** who your conversation is with (the "Type your own" box answers them) */
   get exchangeWith() { return this.ex?.n ?? null; }
+  /** (2026-12-21, Chad's "Fan Club", fans.ts) who opens your talk or greets you as you join, and with which line, when a
+   *  woman there greets Chad (her heart eyes are fans.ts's); null for the usual opener */
+  fanOpener: ((n: Npc, members: Npc[]) => { by: Npc; line: string } | null) | null = null;
   /** your own typed line answered their question: the conversation's chips come down (their answer is the last word) */
   typedEnd() { if (this.ex) this.endExchange(false); }
   get exchange() { return this.ex ? { with: this.ex.n.key, count: this.ex.count, wrapAt: this.ex.wrapAt, chips: this.ex.chips } : null; }
@@ -1047,12 +1061,14 @@ export class Social {
     const c = this.c, p = c.player, cam = c.camera, W = c.canvas.clientWidth, H = c.canvas.clientHeight;
     const y0 = bh.topBottom + 50, y1 = (bh.footTop || H) - 6, inside = this.crowd.indoorXZ(p.x, p.z);
     max = Math.min(max, 16);
+    // (2026-12-21, Chad's "Fan Club") none while the fans are over: their lines are the bubbles then
+    if (this.life.fanBusy()) return 0;
     let k = 0;
     for (const n of this.crowd.npcs) {
       // (a party that's settling up still talks: its menu offers Talk; one walking out of the door doesn't)
       if (n.draw === 'off' || n.mode !== 'live' || n.hiddenUntil > this.T || n.act?.action === 'leave') continue;
       // (repair, 2026-12-16) the party guest dancing about has no chat icon: he comes to you
-      if (n.partying) continue;
+      if (n.partying || n.fan) continue;
       // (owner, 2026-12-08) someone with a speech bubble up has no chat icon meanwhile (the two never overlap)
       if (this.life.speech?.speaking(n.id)) continue;
       const d = Math.hypot(n.x - p.x, n.z - p.z);
