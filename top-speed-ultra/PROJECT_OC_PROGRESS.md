@@ -34,6 +34,34 @@ Ultra and High only. Everything below ran in software on a 4-core machine: real 
 
 **Not done:** the full regression; a real iPhone; the freeway lanes' road detail starts again every 3.66 km.
 
+## Better clothes, by rarity: the six sets remade · 2026-12-22 2:08 PM PT · `claude/better-clothes-2026-12-22` (pushed, not merged)
+
+The owner: "Also make better clothes and keep making them better depending on rarity". Brief: `owner-refs/briefs/better-clothes-2026-12-22.md` (on `claude/pursuit-one`).
+Pictures: `control/onfoot/better-clothes-2026-12-22/`. Ids, names, colours, slots and owners are unchanged. Looks only.
+
+**Built**
+- Coastline (Common), Nightwave (Rare), Prism Street (Epic), Black Crown in both fits (Ultra), Nightfall and Silverline (project sets), from one shelf of shared
+  tailoring parts (`src/ultra/wardrobe/parts.ts`) and one fabric shader on the figure's own material (`cloth.ts`). No image files; one draw per figure.
+- Coat tails, chains and the train sway; Ultra has a slow shimmer. All still with Reduce Motion, the venues' own Motion setting included.
+- At the wheel: each set's cuffs, bands and studs (`sleeves.ts`). Up to one more small draw for the metal; Chad's arms stay at two.
+- The Wardrobe: a bigger figure on a phone, a slow turn, a Closer button, a backdrop per rarity (quiet at Common), and a camera entrance from Rare up.
+- The case reveal shows the outfit worn by your character. The rarity badge there is beside its word again.
+
+**Fresh-eyes review** (one, pictures first, no labels): all three shuffled rows ranked right; Epic against Ultra from the front was the one that needed thought (about 80% sure).
+**Repair** (one round): Retro did not cel-shade an outfit (its patch named the physical shader's values); the venues' Motion: Reduced was ignored; Black Crown's camera could
+jump; the waistcoat pattern was too near a luxury monogram and is now our own small crowns; the back of Prism Street, Nightfall's pocket square and the Muse clutch moved away
+from real brands; the crown sits on Marcus's head; Nightfall's belt shows across the front; Black Crown's front is lighter. The front panels of Silverline still have a firm edge.
+
+**Checks**
+- `tests/wardrobe.mjs`: passed. Most triangles at LOD 0/1/2: 55,145 / 13,675 / 2,410 (caps 90,000 / 14,000 / 2,500, none raised). The same test fails on v97 (Chad, 2,746 at LOD 2).
+- New `tests/wardrobe-show.mjs` (backdrops, turn, entrance, Closer, Reduce Motion, the case reveal): passed. `wardrobe-stage`, `-menu`, `-wallet`: passed.
+- `chad-look` 23 passed; `kate-look` passed, after its expected jacket name changed from `bomber` to `coat` (the garment's new name in code).
+- Regression `cast,cast-pack` 21/21, `store` 19/19, `phone` 50/50 passed. These, `chad-look`, `kate-look` and phone-budget ran on the build one line before the last (a small mark on the back of
+  the Coastline tee was then taken out); the wardrobe, show and stage tests ran again after it.
+- `phone-budget`, v97 against this: JS heap 105 and 105 MB at the menu, 176.1 and 176.2 in a Pursuit; GPU model 91.4 and 91.5 MB. Traffic varies between runs.
+- `tsc`: clean. `dist/artifact.html`: 16,125,498 bytes (v97: 16,070,150; the limit is 16.78 million).
+- Not run: the full suite, `transitions`, a real iPhone.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.

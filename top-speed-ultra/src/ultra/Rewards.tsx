@@ -18,6 +18,12 @@ import './rewards.css';
 
 import {NightDrive,ClubCrest,WalletGem} from './WalletArt';
 import {Rarity} from './Rarity';
+import {isOutfit} from './wardrobe/outfits';
+import {FitStage} from '../ui/FitStage';
+import {playableCharacter} from '../game/castPack';
+import {closestCharacter} from '../onfoot/cast';
+import {SKINS} from '../game/drivers';
+import {loadSettings} from '../game/settings';
 import {rememberReward,rewardTabs as tabs,type RewardRoute} from './returnRoute';
 type Tab=typeof tabs[number];
 type Review={action:Intent;label:string;rev:number;cost:number;product?:Product};
@@ -403,9 +409,10 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     </>;
     if(tab==='Cases'){
       if(s.reveal){
-        const r=s.reveal;
+        const r=s.reveal,g=loadSettings();
+        const driver=playableCharacter(g)?.id??closestCharacter(g.presentation,SKINS[Math.max(0,Math.min(SKINS.length-1,g.skin))]);
         return <section className="ur-reveal"><Rarity tier={r.tier}/>
-          <div><img src={opened} alt=""/><img src={closed} alt=""/></div>
+          <div className={r.item&&isOutfit(r.item)?'ur-worn':undefined}><img src={opened} alt=""/><img src={closed} alt=""/>{r.item&&isOutfit(r.item)&&<FitStage id={driver} item={r.item}/>}</div>
           <h2>{r.item?item(r.item).name:r.bonus+' Style Credits'}</h2>
           <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
           <button className="ur-main" onClick={()=>void act({type:'dismiss'})}>Continue</button>

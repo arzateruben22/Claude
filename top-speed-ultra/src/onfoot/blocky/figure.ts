@@ -154,7 +154,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   const body = outer && outer.kind !== 'shrug' ? outer.color : top.color;
   const tw = y.tw, td = y.td, uTop = y.shoulderTop, uBot = y.waistY - 0.01;
   // (the front's details sit in front of a bust, if there is one)
-  const fz = td / 2 + (L.top.kind !== 'dress' && L.build.torso.bust ? L.build.torso.bust * H + 0.002 : 0);
+  const fz = td / 2 + (!L.pieces?.top && L.top.kind !== 'dress' && L.build.torso.bust ? L.build.torso.bust * H + 0.002 : 0);
   // (black cloth is cut with a lighter tone along its bevels, and has a little sheen: spec.ts `edge`, `rough`)
   const cloth: BoxOpts = outer?.edge !== undefined ? { edge: outer.edge, rough: outer.rough } : {}, slacks: BoxOpts = bottom?.edge !== undefined ? { edge: bottom.edge, rough: bottom.rough } : {}, polish: BoxOpts = shoes.edge !== undefined ? { edge: shoes.edge, rough: shoes.rough } : {};
 
@@ -170,7 +170,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     // (Chad in his own suit: a shaped body under the sculpted head, on the same skeleton; shape.ts)
     shapedBody(M, { H, a, armX: y.armX, pivY: y.pivY, upper: y.upper, fore: y.fore, hand: y.hand, legX: y.legX, hipY: y.hipY, kneeY: y.kneeY, ankleY: y.ankleY, headBase: y.headBase, footLen: y.footLen }, lod,
       { cloth: outer.color, satin: outer.satin ?? outer.color, edge: outer.edge ?? outer.color, shirt: top.color, skin, buttons: outer.buttons ?? 0xc3c9d2, shoe: shoes.color, square: acc.pocketSquare, cuff: outer.cuff ?? top.color, rough: outer.rough ?? 0.6, watch: acc.watch?.diamonds ? acc.watch : undefined });
-    details(M,L,y,lod,fz,a,bag);
+    details(M,L,y,lod,a,bag);
     return M;
   }
 
@@ -208,10 +208,10 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   } else {
     box(B.chest, [0, (uBot + uTop) / 2, 0], [tw, uTop - uBot, td], body, 'major', { taperX: [y.twaist / tw, 1], ...cloth });
     const bust = L.build.torso.bust ?? 0;
-    if (bust) box(B.chest, [0, uTop - 0.1 * H, td / 2 - 0.03 + bust * H], [tw * 0.72, 0.07 * H, 0.06], body, 'major');
+    if (bust && !L.pieces?.top) box(B.chest, [0, uTop - 0.1 * H, td / 2 - 0.03 + bust * H], [tw * 0.72, 0.07 * H, 0.06], body, 'major');
     box(B.hips, [0, (lowY0 + lowY1) / 2, 0], [Math.max(y.thip, y.twaist), lowY1 - lowY0, td * 0.98], lowC, 'major', { taperX: lowTaper, ...cloth });
   }
-  if (L.build.torso.belly && !staff) box(B.spine, [0, y.waistY - 0.01 * H, fz - 0.05 + L.build.torso.belly * H], [y.twaist * 0.84, 0.11 * H, 0.1], body, 'major');
+  if (L.build.torso.belly && !staff && !L.pieces?.top) box(B.spine, [0, y.waistY - 0.01 * H, fz - 0.05 + L.build.torso.belly * H], [y.twaist * 0.84, 0.11 * H, 0.1], body, 'major');
 
   // ---------------------------------------------------------------- the front: openings, collars, pockets, buttons
   const panelY0 = lowY0 + 0.004, panelY1 = uTop - 0.004;
@@ -283,17 +283,13 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     }
     if (outer.pockets === 'hips') side2((sd) => box(B.hips, [sd * y.thip * 0.28, lowY1 - 0.03 * H, fz + (cloth.edge ? 0.004 : 0.01)], [0.06 * H, 0.014 * H, 0.012], cloth.edge ? outer.color : shade(outer.color, 0.86), 'tiny', { r: 0.004, ...cloth }));
   } else if (outer?.kind === 'bomber') {
-    const zipped = L.pieces?.top && L.pieces.top !== 'black_crown_bomber';
-    if (zipped) {
-      box(B.chest, [0,(uTop+uBot)/2,fz+0.015], [0.011*H,uTop-uBot,0.01], outer.zip ?? outer.color, 'minor');
-      box(B.hips, [0,(lowY0+lowY1)/2,fz+0.018], [0.011*H,lowY1-lowY0,0.01], outer.zip ?? outer.color, 'minor');
-    } else openFront(top.color, 0.3, outer.zip ?? outer.color, 0.008 * H);
+    openFront(top.color, 0.3, outer.zip ?? outer.color, 0.008 * H);
     // the tank's scoop neck: skin at the top of the opening
-    if (!L.pieces?.top) box(B.chest, [0, uTop - 0.018 * H, fz + 0.006], [tw * 0.24, 0.036 * H, 0.008], skin, 'minor', { r: 0.01 });
+    box(B.chest, [0, uTop - 0.018 * H, fz + 0.006], [tw * 0.24, 0.036 * H, 0.008], skin, 'minor', { r: 0.01 });
     // the ribbed hem at the crotch line and the collar; welt pockets low on the fronts
     const rib = outer.rib ?? outer.color;
     box(B.hips, [0, lowY0 + 0.014 * H, 0], [Math.max(y.thip, y.twaist) + 0.014, 0.028 * H, td + 0.014], rib, 'minor', { r: 0.008 });
-    if (!zipped) box(B.hips, [0, lowY0 + 0.014 * H, fz + 0.012], [tw * 0.3, 0.028 * H, 0.006], top.color, 'tiny', { r: 0.002 });
+    box(B.hips, [0, lowY0 + 0.014 * H, fz + 0.012], [tw * 0.3, 0.028 * H, 0.006], top.color, 'tiny', { r: 0.002 });
     collarBand(rib, 0.022 * H);
     side2((sd) => box(B.hips, [sd * tw * 0.32, lowY1 - 0.02 * H, fz + 0.006], [0.012 * H, 0.05 * H, 0.008], shade(outer.color, 0.7), 'tiny', { q: qz(sd * 0.2), r: 0.003 }));
   } else if (outer?.kind === 'shrug') {
@@ -304,9 +300,9 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     collarBand(top.color);
     box(B.chest, [0, uTop - 0.04 * H, fz + 0.003], [0.026 * H, 0.075 * H, 0.008], shade(top.color, 0.93), 'minor', { r: 0.003 });
     if (top.buttons != null) for (let k = 0; k < 3; k++) btn(B.chest, 0, uTop - 0.016 * H - k * 0.022 * H, top.buttons, fz + 0.009);
-  } else if (top.kind === 'tee') collarBand(top.color);
+  } else if (top.kind === 'tee' && !L.pieces?.top) collarBand(top.color);
 
-  if (acc.chain != null && lod < 2 && L.pieces?.top !== 'black_crown_bomber' && L.pieces?.top !== 'muse_ivory_jacket') {
+  if (acc.chain != null && lod < 2 && !L.pieces?.top) {
     // a thin chain round the neck, hanging in a U on the chest
     const R = 0.05 * H, g = new THREE.TorusGeometry(R, 0.0042, lod === 0 ? 4 : 3, lod === 0 ? 20 : 10, Math.PI);
     M.geo(B.chest, g, new THREE.Matrix4().makeRotationZ(Math.PI).setPosition(0, uTop + 0.004, fz + 0.007), acc.chain, 0.35);
@@ -317,7 +313,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   const shrug = outer?.kind === 'shrug';
   const sleeve = outer && !shrug ? outer.sleeve : shrug ? 'upper' : top.sleeve === 'long' ? 'long' : top.sleeve === 'short' ? 'short' : 'none';
   const sleeveC = outer ? outer.color : top.sleeve === 'none' ? skin : top.color;
-  const puffy = outer?.kind === 'bomber' ? 0.012 * H : 0;
+  const puffy = (outer?.kind === 'bomber' ? 0.012 : outer?.puff ?? 0) * H;
   side2((sd) => {
     const arm = sd === 1 ? B.armL : B.armR, fore = sd === 1 ? B.foreL : B.foreR, hand = sd === 1 ? B.handL : B.handR, fing = sd === 1 ? B.fingL : B.fingR, thumb = sd === 1 ? B.thumbL : B.thumbR;
     // (a diamond watch on this wrist: a long sleeve and its cuff ride up off it, as they do; the bare wrist shows under it)
@@ -344,7 +340,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     }
     // the cuffs: a shirt's under a suit's sleeve, a bomber's ribbing
     if (outer?.cuff != null) armBox(sd, fore, wrist - 0.006 * H - up, wrist + 0.01 * H - up, armW * 0.88, armD * 0.88, outer.cuff, 'minor', { r: 0.005 });
-    if (outer?.kind === 'bomber') armBox(sd, fore, wrist - 0.024 * H - up, wrist - up, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
+    if (outer?.kind === 'bomber' || outer?.kind === 'coat' && outer.rib != null) armBox(sd, fore, wrist - 0.024 * H - up, wrist - up, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
     // the hand: a block palm, the fingers curled forward as a block below it, a thumb block at the front
     const glove = L.gloves ?? skin;
     armBox(sd, hand, wrist - 0.004, wrist + y.hand * 0.56, armW * 0.84, armD * 0.95, glove, 'major', { r: armW * 0.18 });
@@ -607,6 +603,6 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       M.geo(B.head, g, new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(sd * (W / 2 + 0.014 * s), y.headBase + Hh * 0.27, D * 0.16), acc.hoops!, 0.35);
     });
   }
-  details(M,L,y,lod,fz,a,bag);
+  details(M,L,y,lod,a,bag);
   return M;
 }
