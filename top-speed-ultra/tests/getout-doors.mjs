@@ -44,7 +44,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith('--' + k + '='))?.split('=')[1] ?? d;
-const car = arg('car', 'rossini-gt'), tag = arg('tag', 'after'), measure = process.argv.includes('--measure'), closeups = process.argv.includes('--closeups');
+const car = arg('car', process.argv.includes('--vespera') ? 'rossini-corsa' : 'rossini-gt') /* (the Vespera body goes on the Folata: ultra/vespera.ts DONOR) */, tag = arg('tag', 'after'), measure = process.argv.includes('--measure'), closeups = process.argv.includes('--closeups');
 const flag = (k) => process.argv.includes('--' + k);
 const third = flag('third'), chase = flag('chase'), reduced = flag('reduced'), kit = flag('kit'), vespera = flag('vespera'), neighbour = flag('neighbour');
 const variant = [third && 'third', chase && 'chase', reduced && 'reduced', kit && 'kit', vespera && 'vespera', neighbour && 'neighbour'].filter(Boolean).join('-');
@@ -146,6 +146,10 @@ await page.addInitScript(({ car, kit, vespera }) => {
 
 const deg = (r) => (r * 180) / Math.PI;
 const gameDt = (ms) => Math.min(1 / 16, Math.max(1 / 144, ms / 1000));
+// the game seconds a drawn frame moved the step by: the step's own clock where both frames are on one side of the swap
+// (2026-12-22: the wall time between two frames is the next step's, not this one's, so when the software renderer's
+// frames alternate long and short a steady 200 degrees/s read as 330), else the wall time as the clocks cap it
+const stepDt = (a, b) => { const e = a.cross && b.cross && a.side === b.side && a.cross.returning === b.cross.returning ? b.cross.elapsed - a.cross.elapsed : 0; return e > 1e-3 ? e : gameDt(b.t - a.t); };
 function analyse(ticks) {
   const drawn = ticks.filter((f) => f.cam);
   let jump = 0, turn = 0, fov = 0, at = null, ms = 0, dps = 0, fps = 0, dpsAt = null;
@@ -158,7 +162,7 @@ function analyse(ticks) {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const dot = Math.min(1, Math.abs(a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6]));
     const ang = deg(2 * Math.acos(dot)), df = Math.abs(b[7] - a[7]);
-    const dt = gameDt(drawn[i].t - drawn[i - 1].t), k = (1 / 60) / dt;
+    const dt = stepDt(drawn[i - 1], drawn[i]), k = (1 / 60) / dt;
     raw = Math.max(raw, d);
     if (d / dt > ms) { ms = d / dt; at = { i, side: drawn[i].side, swap: drawn[i].side !== drawn[i - 1].side, metres: +d.toFixed(3), progress: drawn[i].progress }; }
     if (ang / dt > dps) dpsAt = { i, side: drawn[i].side, progress: drawn[i].progress, door: drawn[i].door?.amount ?? null };
@@ -170,7 +174,14 @@ function analyse(ticks) {
   if (swapAt > 0) {
     const A = drawn[swapAt - 1], B = drawn[swapAt], a = A.cam, b = B.cam;
     const dot = Math.min(1, Math.abs(a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6]));
-    swap = { metres: +Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]).toFixed(3), degrees: +deg(2 * Math.acos(dot)).toFixed(2), fov: +Math.abs(b[7] - a[7]).toFixed(2),
+    // the jump is what the path does not explain (2026-12-22): the eye goes through the swap at its walking speed, about
+    // 1.6 m/s, so the first walking frame stands a frame's own motion on from the last drive frame (0.1 m at the
+    // clocks' 1/16 s; the old reading passed only because the eye all but stopped there). Taken off it: the mean of
+    // the velocities just before and just after the swap, over the frame. A cut or an offset between the scenes stays
+    const Z = drawn[swapAt - 2], C = drawn[swapAt + 1], dt = gameDt(B.t - A.t);
+    const vel = (p, q, k) => p && q && p.side === q.side ? (q.cam[k] - p.cam[k]) / stepDt(p, q) : null;
+    const left = [0, 1, 2, 7].map((k) => { const u = vel(Z, A, k), v = vel(B, C, k), m = u === null ? v ?? 0 : v === null ? u : (u + v) / 2, full = b[k] - a[k]; return Math.sign(full) * Math.max(0, Math.abs(full) - Math.max(0, m * dt * Math.sign(full))); });
+    swap = { metres: +Math.hypot(left[0], left[1], left[2]).toFixed(3), moved: +Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]).toFixed(3), degrees: +deg(2 * Math.acos(dot)).toFixed(2), fov: +Math.abs(left[3]).toFixed(2), fovMoved: +Math.abs(b[7] - a[7]).toFixed(2),
       luma: A.luma !== undefined && B.luma !== undefined ? +Math.abs(B.luma - A.luma).toFixed(1) : null, diff: B.diff !== undefined ? +B.diff.toFixed(1) : null };
   }
   // the picture's own change from tick to tick (mean absolute difference, 0..255), largest and median; brightness

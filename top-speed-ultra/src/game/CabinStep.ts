@@ -40,6 +40,8 @@ const HALF_OUT = 0.52, HALF_BACK = 0.96;
 const STEP_PITCH = -0.05;
 /** the share of the turn by which the head has lifted from the dash to that look */
 const PITCH_BY = 0.62;
+/** and the share of it by which the eye has adapted to the daylight the open door lets in */
+const ADAPT_BY = 0.55;
 // the swap, in the car's frame (x left is -x, y up, z back): past the skin, half risen; and the eye's velocity through
 // it, metres a second: outward and rising
 const SWAP_AT = new Vector3(-1.36, 1.2, 0.62), SWAP_V = new Vector3(-1.4, 0.5, 0.5);
@@ -50,9 +52,13 @@ const BACK_YAW = 0.45;
 const CRANE_MS = 4.6;
 /** the third-person camera's mean speed from the door to its place behind you, metres a second (peak about 3/2 of it) */
 const THIRD_MS = 1.9;
-/** the shade's lift at the swap on the Retro look, both scenes (times its own): the eye comes out of a dark cabin, and
- *  the car's hard shadow beside the door reads as shade on asphalt, not as a black hole */
-export const STEP_SHADE = 2.4;
+/** the darks' lift at the swap on the Retro look, the same curve in both scenes' last pass (display colour, before its
+ *  ink and palette): the eye comes out of a dark cabin, so the headliner, the door's trim and the car's hard shadow beside
+ *  the door read as shade with a little of the sky in it, not as black holes. It adds this much to a black, a third of it
+ *  to a mid grey and nothing to a light; 0 at the seat and on foot. (Lifting the toon shade's own skylight instead moved
+ *  the walking page's asphalt by a third and the driving lot, whose materials keep their own shader, not at all) */
+export const STEP_LIFT = 0.17;
+export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, float k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + k * q * q * vec3( 0.92, 1.0, 1.12 ); }`;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
 /** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */
@@ -66,7 +72,7 @@ const strut = (t: number) => { const x = clamp01(t); return x * x * x * (x * (x 
 /** the strut's clock at EYE_WAITS open (its curve is even about the middle) */
 const DOOR_WAIT = 0.5;
 /** the eye's dip under the roof's edge on the way through the doorway, metres */
-const DIP = 0.11;
+const DIP = 0.13;
 /** the walking page eases from the drive's light and sky to its own over this long after the swap */
 const SKY_SECONDS = 1.5;
 const unstrut = (a: number) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (strut(m) < a) lo = m; else hi = m; } return (lo + hi) / 2; };
@@ -165,7 +171,7 @@ export class CabinStep {
   adapt = 0;
   /** how much of the drive's own light and sky the walking page wears: 1 at the swap, eased away over SKY_SECONDS (past
    *  the step's end), and back to 1 by the swap on Drive on */
-  sky = 0;
+  sky = 1;
   private skyT = 0;
 
   get active() { return this.returning || this.progress < 1; }
@@ -193,7 +199,11 @@ export class CabinStep {
   drive(eye: PerspectiveCamera, dt: number) {
     this.elapsed += this.clock(dt);
     if (!this.returning) this.openDoor();
+    const was = this.doorT;
     this.tickDoor(dt);
+    // on the frame the door comes open enough the eye takes only what is left of that frame: the head turns on the
+    // door's clock and then on the eye's, and both in one frame read as a jolt (332 degrees a second for one frame)
+    const now = this.returning || was >= DOOR_WAIT || this.doorT <= was ? 1 : clamp01((this.doorT - DOOR_WAIT) / (this.doorT - was));
     // the eye stays in the seat until the door is EYE_WAITS open (on Drive on: may not pass into the cabin before)
     const waits = !this.outside && this.door < EYE_WAITS, pace = (THRESHOLD * this.duration) / this.way;
     if (this.returning) {
@@ -202,7 +212,7 @@ export class CabinStep {
       if (this.progress <= CLOSE_IN) this.shutDoor();
     }
     else if (waits) { /* the eye stays in the seat; the head is already turning (below) */ }
-    else if (this.ready) this.progress = Math.min(THRESHOLD, this.progress + this.advance(dt) * pace);
+    else if (this.ready) this.progress = Math.min(THRESHOLD, this.progress + this.advance(dt) * pace * (this.outside ? 1 : now));
     else { this.seconds += this.clock(dt); this.progress = 0.29 * (1 - Math.exp(-this.seconds * 2.1)); }
     const x = clamp01(this.progress / THRESHOLD), still = this.reduced ? 0 : 1;
     const bump = Math.sin(x * Math.PI) ** 2;                    // zero, and flat, at the seat and at the step
@@ -218,7 +228,7 @@ export class CabinStep {
     const pitch = this.seatPitch + (STEP_PITCH - this.seatPitch) * curve(clamp01(turn / PITCH_BY));
     eye.quaternion.setFromEuler(this.roll.set(pitch, yaw, this.seatRoll * (1 - curve(turn)) - 0.05 * still * bump, 'YXZ'));
     if (x === 0 && turn === 0) eye.quaternion.copy(this.seatLook);
-    this.adapt = curve(x);
+    this.adapt = curve(clamp01(turn / ADAPT_BY));
     eye.fov = this.seatFov + (walkFov() - this.seatFov) * curve(this.progress);
     eye.near = 0.05 + 0.2 * Math.sin(x * Math.PI);
     eye.updateProjectionMatrix();

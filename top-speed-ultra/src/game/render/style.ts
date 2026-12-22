@@ -24,6 +24,7 @@
 
 import * as THREE from 'three';
 import { BEAM_POOL } from '../textures';
+import { STEP_LIFT_GLSL } from '../CabinStep';
 
 export interface RetroOptions {
   // surface textures: 'auto' turns near-uniform ones (asphalt, concrete, leather) into their average colour, on the
@@ -914,9 +915,10 @@ const PASS_FRAG = /* glsl */ `
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform vec2 uTexel;
-uniform float uStep, uNear, uFar, uSat, uInk, uInkFar, uCity;
+uniform float uStep, uNear, uFar, uSat, uInk, uInkFar, uCity, uLift;
 uniform vec3 uLevels;
 varying vec2 vUv;
+${STEP_LIFT_GLSL}
 // 1/z from the depth buffer: affine across the screen on any plane, so its second difference finds only edges
 float wAt(vec2 uv) { return 1.0 / uNear + texture2D(tDepth, uv).x * (1.0 / uFar - 1.0 / uNear); }
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -934,6 +936,7 @@ void main() {
     c = clamp(mix(vec3(l), c, 1.0 + (uSat + 0.25 * uCity) * chroma), 0.0, 1.0);
     // (Anaheim neon pass 2) the district's night tint, before the palette: teal in the shade, a warm magenta in the lights
     if (uCity > 0.0) c = clamp(mix(c, c * mix(vec3(0.82, 1.03, 1.16), vec3(1.08, 0.97, 0.98), smoothstep(0.05, 0.6, l)) + vec3(0.0, 0.004, 0.012), uCity), 0.0, 1.0);
+    if (uLift > 0.0) c = stepLift(c, uLift);
   } else c = linearToOutputTexel(vec4(clamp(c, 0.0, 1.0), 1.0)).rgb;    // the sky: display colours already, as authored
   // ink on silhouettes and convex edges, on the nearer side, a CSS pixel wide, fading out with distance. An edge is a
   // jump or a kink in 1/z, so its second difference is large next to its first; a curved panel seen edge-on (the
@@ -977,7 +980,7 @@ export class RetroPass {
       uniforms: {
         tColor: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, uTexel: { value: new THREE.Vector2(1, 1) },
         uStep: { value: 1 }, uNear: { value: 0.05 }, uFar: { value: 1000 }, uLevels: { value: new THREE.Vector3(...o.palette) }, uSat: { value: o.saturation },
-        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 },
+        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 }, uLift: { value: 0 },
       },
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: PASS_FRAG, depthTest: false, depthWrite: false, toneMapped: true,
@@ -1054,8 +1057,8 @@ export class RetroStyle {
   private horizon = new THREE.Color();
   private clouds: THREE.Mesh | null = null;
   private cloudCut = 0;
-  /** the shade's lift times this (1 but during the step out of the car or back in: Game, CabinStep.adapt) */
-  shade = 1;
+  /** the darks' lift, 0 but during the step out of the car or back in (Game: CabinStep STEP_LIFT times adapt) */
+  lift = 0;
   // the cloud deck with hard edges (its texture's alpha cut at a level), put back as it was on detach
   // (freeway pass 1: the Retro sky draws its own cumulus belt, RetroSky; the realistic cloud deck, cut out, hung over
   // the top of an upright phone's picture as dripping blobs, so it is hidden while this style shows)
@@ -1119,7 +1122,7 @@ export class RetroStyle {
     U.uRetroFloor.value.setRGB(0.16, 0.18, 0.25).multiplyScalar(1 - world.daylight);
     // (freeway pass 2: options.nightAmbient and nightFloorFar, 1 unless a page asks; the game's: GAME_RETRO)
     const o = this.options, na = o.nightAmbient ?? 1, nf = o.nightFloorFar ?? 1;
-    U.uRetroAmbient.value = o.ambient * this.shade;
+    U.uRetroAmbient.value = o.ambient;
     U.uRetroAmbientFar.value = na + (1 - na) * world.daylight;
     U.uRetroFloorFar.value = nf + (1 - nf) * world.daylight;
     if (world.clouds && world.clouds !== this.clouds) { this.uncut(); this.clouds = world.clouds; this.cut(); }
@@ -1136,7 +1139,9 @@ export class RetroStyle {
     this.renderer.getDrawingBufferSize(U.uRetroRes.value);
     const pr = this.renderer.getPixelRatio();
     U.uRetroMarks.value.set(this.options.marks[0] * pr, this.options.marks[1] * pr);
+    this.pass.mat.uniforms.uLift.value = this.lift;
     this.pass.render(this.renderer, scene, camera);
+    this.pass.mat.uniforms.uLift.value = 0;            // (the second views, renderRect, are as they were)
   }
 
   // a second camera's view (the game's sky camera) through the same pass, into the square of the screen the caller set

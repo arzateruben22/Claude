@@ -15,16 +15,15 @@
 //              across any plane, so walls and paving stay clean), the sky in flat luminance bands, and the palette
 //              (16-bit colour, 5-6-5) with a 4x4 Bayer dither.
 import * as THREE from 'three';
-import { STEP_SHADE } from '../../game/CabinStep';
+import { STEP_LIFT, STEP_LIFT_GLSL } from '../../game/CabinStep';
 import { RetroSkyOver, type RetroWorld } from '../../game/render/style';
 
 const PBR_ONLY = /\b(roughnessFactor|metalnessFactor|specularIntensityFactor|specularColorFactor|sheenSpecular\w*|clearcoatSpecular\w*|iridescence\w*|computeSpecularOcclusion)\b|\bmaterial\.(?!diffuseColor\b)[A-Za-z_]+/;
 const DEFAULT_HOOK = THREE.Material.prototype.onBeforeCompile;
 
 /** shared by every toon material: the shade side's skylight gain, the albedo's posterize levels */
-const SHADE = 3.6;
 const U = {
-  uRetroAmbient: { value: SHADE },
+  uRetroAmbient: { value: 3.6 },
   uRetroPoster: { value: 9 },
   // (2026-12-22) the drive's night floor light, which the car paints' own patches read (car-mats.ts): zero here. Without
   // it the OC Hypercar's paint did not compile on this page and its body drew as nothing.
@@ -188,7 +187,6 @@ export class Toon {
   }
   /** follow what the page changes on the originals as it runs (the night lights, the neon, opacities) */
   sync() {
-    U.uRetroAmbient.value = SHADE * (1 + (STEP_SHADE - 1) * STEP_LOOK.k);
     const E = this.entries;
     for (let i = 0; i < E.length; i++) {
       const o = E[i].orig, t = E[i].toon;
@@ -286,7 +284,7 @@ export class RetroPass {
         uRes: { value: new THREE.Vector2(size.x, size.y) }, uNear: { value: 0.05 }, uFar: { value: 2600 },
         uExposure: { value: 1 }, uSat: { value: this.options.saturation }, uInk: { value: this.options.ink }, uInkFar: { value: this.options.inkFar },
         uInkColor: { value: new THREE.Color(0x1d1612) }, uLevels: { value: new THREE.Vector3(...this.options.levels) }, uBands: { value: this.options.skyBands },
-        uStep: { value: 1 }, uDither: { value: this.options.dither }, uGold: { value: 0 },
+        uStep: { value: 1 }, uDither: { value: this.options.dither }, uGold: { value: 0 }, uLift: { value: 0 },
       },
       depthTest: false, depthWrite: false, toneMapped: false,
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -294,7 +292,7 @@ export class RetroPass {
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform vec2 uRes;
-uniform float uNear, uFar, uExposure, uSat, uInk, uInkFar, uBands, uStep, uDither, uGold;
+uniform float uNear, uFar, uExposure, uSat, uInk, uInkFar, uBands, uStep, uDither, uGold, uLift;
 uniform vec3 uInkColor, uLevels;
 varying vec2 vUv;
 // three's ACES fit (as the renderer's own tone map on HD and Ultra)
@@ -306,6 +304,7 @@ vec3 aces( vec3 color ) {
   color = ACESInputMat * color; color = RRTAndODTFit( color ); color = ACESOutputMat * color;
   return clamp( color, 0.0, 1.0 );
 }
+${STEP_LIFT_GLSL}
 vec3 toSRGB( vec3 c ) { return mix( c * 12.92, 1.055 * pow( c, vec3( 0.41666 ) ) - 0.055, step( 0.0031308, c ) ); }
 // 1/z (view depth) from the depth buffer: linear across any plane on screen
 float invZ( vec2 uv ) { float d = texture2D( tDepth, uv ).x; float z = ( uNear * uFar ) / ( uFar - d * ( uFar - uNear ) ); return 1.0 / z; }
@@ -329,6 +328,7 @@ void main() {
     float lq = ( floor( l * uBands ) + 0.5 ) / uBands;
     c = clamp( c * ( lq / max( l, 1e-3 ) ), 0.0, 1.0 );
   } else {
+    if ( uLift > 0.0 ) c = stepLift( c, uLift );   // (the step out of the car: game/CabinStep.ts)
     // ink: the depth's second difference (relative), across and down, a pixel or two out; fades with distance
     vec2 px = uStep / uRes;
     float z0 = invZ( vUv );
@@ -363,7 +363,7 @@ void main() {
   }
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     const r = this.renderer, u = this.mat.uniforms;
-    u.uNear.value = camera.near; u.uFar.value = camera.far; u.uExposure.value = r.toneMappingExposure; u.uGold.value = this.gold;
+    u.uNear.value = camera.near; u.uFar.value = camera.far; u.uExposure.value = r.toneMappingExposure; u.uGold.value = this.gold; u.uLift.value = STEP_LIFT * STEP_LOOK.k;
     const prev = r.getRenderTarget();
     r.setRenderTarget(this.rt);
     r.render(scene, camera);

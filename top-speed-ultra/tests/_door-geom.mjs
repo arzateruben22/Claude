@@ -10,7 +10,7 @@ export * from './src/game/CabinStep';
 export * from './src/preview/car-doors';
 export { shapeFor, CAR_IDS } from './src/preview/car-shape';
 export { bodyFor } from './src/preview/car-body';
-export { curve } from './src/preview/car-kit';
+export { curve, Kit } from './src/preview/car-kit';
 export { butterflyPose, BUTTERFLY } from './src/ultra/door-pose';
 `, resolveDir: process.cwd(), loader: 'ts' }, write: false, bundle: true, platform: 'node', format: 'esm', logLevel: 'error' });
 mkdirSync('tests/out', { recursive: true });
