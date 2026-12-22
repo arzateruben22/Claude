@@ -39,6 +39,7 @@ function harness(options = {}) {
   const gateway = Demo.open(options.shop || "test-shop", settings);
   return {
     gateway, clock, finish: gateway.finish, cards: Demo.cards, saveCard: gateway.saveCard,
+    refunds: { fail: gateway.failRefund, pass: gateway.passRefund, slow: gateway.slowRefunds },
     advance: (ms) => { clock.t += ms; }
   };
 }

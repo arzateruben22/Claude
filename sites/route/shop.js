@@ -74,9 +74,12 @@ window.SHOP = {
       questions: [{ id: "parking", label: "Where is it parked?", type: "choice", required: true, choices: ["Driveway", "Garage or carport", "On the street", "Apartment or work lot"] }] },
 
     // The Regulars wash, one per size, so that a plan for a car can only pay for a car. Not listed on the page.
-    { id: "reg-wash-car", name: "Regulars wash, car", hidden: true, mode: "appointment", resourceKind: "van", minutes: 60, priceCents: 6500, vehicle: true, address: true },
-    { id: "reg-wash-suv", name: "Regulars wash, SUV", hidden: true, mode: "appointment", resourceKind: "van", minutes: 75, priceCents: 8000, vehicle: true, address: true },
-    { id: "reg-wash-xl", name: "Regulars wash, XL", hidden: true, mode: "appointment", resourceKind: "van", minutes: 90, priceCents: 9500, vehicle: true, address: true }
+    { id: "reg-wash-car", name: "Regulars wash, car", group: "Regulars", mode: "appointment", resourceKind: "van", minutes: 60, priceCents: 6500, vehicle: true, address: true,
+      questions: [{ id: "parking", label: "Where is it parked?", type: "choice", required: true, choices: ["Driveway", "Garage or carport", "On the street", "Apartment or work lot"] }] },
+    { id: "reg-wash-suv", name: "Regulars wash, SUV", group: "Regulars", mode: "appointment", resourceKind: "van", minutes: 75, priceCents: 8000, vehicle: true, address: true,
+      questions: [{ id: "parking", label: "Where is it parked?", type: "choice", required: true, choices: ["Driveway", "Garage or carport", "On the street", "Apartment or work lot"] }] },
+    { id: "reg-wash-xl", name: "Regulars wash, XL", group: "Regulars", mode: "appointment", resourceKind: "van", minutes: 90, priceCents: 9500, vehicle: true, address: true,
+      questions: [{ id: "parking", label: "Where is it parked?", type: "choice", required: true, choices: ["Driveway", "Garage or carport", "On the street", "Apartment or work lot"] }] }
   ],
 
   options: [

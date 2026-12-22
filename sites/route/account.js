@@ -369,7 +369,7 @@
     typed.idem = typed.idem || core.idem();
     const go = button("go-on", "Book the wash", "wash-now", async function () {
       const a = last.address, car = me.vehicles.find(function (one) { return one.id === plan.vehicleId; });
-      const args = { lines: [{ id: plan.serviceId, qty: 1 }], slot: now.slot, postal: a.postal, address: a, useCredit: true, agreed: true, idem: typed.idem };
+      const args = { lines: [{ id: plan.serviceId, qty: 1 }], slot: now.slot, postal: a.postal, address: a, answers: last.answers || undefined, useCredit: true, agreed: true, idem: typed.idem };
       if (car) args.vehicle = { id: car.id }; else if (last.vehicle) args.vehicle = last.vehicle;
       const done = await working(go, function () { return core.book.start(args); });
       if (!done) return;
@@ -541,21 +541,22 @@
     const token = core.token("w"), found = token ? await core.wait.get(token) : { ok: false, error: { code: "not_found", message: "This page opens from the link in your email." } };
     if (!fresh()) return null;
     if (!found.ok) return problem(found.error, draw);
-    const w = found.wait, line = w.lines[0], open = ["waiting", "told"].includes(w.status);
+    // The list keeps what was asked for as ids, not as names.
+    const w = found.wait, line = w.lines[0], wanted = line.variants || {}, what = core.shop.services.find(function (one) { return one.id === line.id; }), size = SIZES.find(function (one) { return one.id === wanted.size; }), open = ["waiting", "told"].includes(w.status);
     if (!open) return { title: "You're off the list", parts: [make("p.lead", w.status === "booked" ? "You got a time for " + short(w.date) + "." : "We won't write to you about " + short(w.date) + "."), ways(make("a.go-on", "Pick a day", { href: "index.html" }))] };
     const says = make("p.is-wrong", "", { role: "alert" });
     const leave = button("plain", "Take me off the list", "leave", async function () { const done = await working(leave, function () { return core.wait.leave(token); }); if (!done) return; if (done.ok) draw(); else says.textContent = done.error.message; });
     const list = make("ul");
     found.slots.filter(function (one) { return one.left !== 0; }).slice(0, 8).forEach(function (slot) {
       const pick = button("time", "", "slot-" + slot.start, function () {
-        hand({ slot: { start: slot.start, end: slot.end, resourceId: slot.resourceId }, job: { service: line.id, size: ((line.variants || [])[0] || {}).choice || "car", options: (line.options || []).map(function (one) { return one.id; }) } });
+        hand({ slot: { start: slot.start, end: slot.end, resourceId: slot.resourceId }, job: { service: line.id, size: wanted.size || "car", options: line.options || [] } });
       });
       pick.append(make("b", arrival(slot)));
       list.append(make("li", "", {}, pick));
     });
     const has = list.children.length > 0;
     return { title: has ? short(w.date) + " has an opening" : "You're on the list", parts: [
-      make("p.lead", has ? "First to book it gets it." : DAYS[dow(w.date)] + ", " + short(w.date) + " is full. We email the first person waiting."), make("p.note", lineName(line) + "."),
+      make("p.lead", has ? "First to book it gets it." : DAYS[dow(w.date)] + ", " + short(w.date) + " is full. We email the first person waiting."), make("p.note", (what ? what.name : "A visit") + (size ? ", " + size.name : "") + "."),
       has ? make("div.times", "", {}, list) : null, ways(has ? null : make("a.go-on", "See other days", { href: "index.html" }), leave), says] };
   }
 

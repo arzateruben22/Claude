@@ -1026,7 +1026,17 @@
     booking.travelMinutes = check.whole("booking.travelMinutes", booking.travelMinutes, 0, 0);
     booking.contact = check.oneOf("booking.contact", booking.contact, ["email", "phone", "either"], "email");
     booking.maxUpcoming = check.whole("booking.maxUpcoming", booking.maxUpcoming, 1, 4);
+    if (given(booking.pictures)) booking.pictures = checkPictures(booking.pictures);
+    else delete booking.pictures; // a shop that does not ask for pictures has no trace of them
     return booking;
+  }
+
+  function checkPictures(value) {
+    const pictures = Object.assign({}, check.object("booking.pictures", value));
+    pictures.max = check.whole("booking.pictures.max", pictures.max, 1, 3);
+    if (pictures.max > 6) wrong("booking.pictures.max", "must be 6 or less", pictures.max);
+    pictures.ask = check.text("booking.pictures.ask", pictures.ask, "") || "Pictures of what you want";
+    return pictures;
   }
 
   function checkTaxAndTips(config) {
@@ -1413,6 +1423,7 @@
     out.tax = pick(config.tax, ["percent", "on"]);
     out.tips = pick(config.tips, ["percents"]);
     out.booking = pick(config.booking, ["slotMinutes", "leadMinutes", "horizonDays", "holdMinutes", "moveHours", "moves", "travelMinutes", "contact", "maxUpcoming"]);
+    if (config.booking && config.booking.pictures) out.booking.pictures = pick(config.booking.pictures, ["max", "ask"]);
     out.policy = publicPolicy(config.policy);
     out.gift = pick(config.gift, ["amountsCents", "minCents", "maxCents", "services", "expiresDays"]);
     if (out.gift) out.gift.designs = pickAll(config.gift.designs, ["id", "name"]);
@@ -2667,8 +2678,9 @@
 
   /* Start times on the grid for one person, table or van. The grid counts from opening; the work has to be
      done by closing. Only a table with a last start may be kept longer, and only in the opening hours
-     that last start belongs to: "last seating 20:30" says nothing about how lunch ends. */
-  function gridStarts(config, work, ranges, date, window) {
+     that last start belongs to: "last seating 20:30" says nothing about how lunch ends.
+     tooLong collects what the work is too long for: each stretch, with the last start in it that would run over. */
+  function gridStarts(config, work, resource, ranges, date, window, tooLong) {
     const starts = [];
     const lasts = work.services.map((service) => lastStartOn(service, dowOf(date)));
     const lastStart = Math.min(...lasts.map((last) => (last === null ? LATEST_MINUTE : last)));
@@ -2676,14 +2688,20 @@
     for (const range of ranges) {
       const closing = toMs(date, Math.min(range[1], window.to), config.tz);
       const mayStay = work.mode === "table" && lasts.every((last) => last !== null && range[0] <= last && last <= range[1]);
+      let over = null;
       for (let minute = range[0]; minute < range[1]; minute += step) {
         if (minute < window.from || minute > lastStart) continue;
         const start = toMs(date, minute, config.tz);
         const end = start + work.minutes * MINUTE;
-        if (start >= closing || (end > closing && !mayStay)) continue;
+        if (start >= closing) continue;
+        if (end > closing && !mayStay) {
+          over = start;
+          continue;
+        }
         // On the night the clocks go forward two local times are the same moment.
         if (!starts.length || starts[starts.length - 1].start < start) starts.push({ start: start, end: end });
       }
+      if (over !== null) tooLong.push({ start: over, from: range[0], to: Math.min(range[1], window.to), resource: resource });
     }
     return starts;
   }
@@ -2706,7 +2724,7 @@
 
   /* The scheduled starts of a session on a date. The schedule says when it runs, so weekly opening hours
      do not cut it; a closed day does, and so do one-off hours for that date. */
-  function sessionStarts(config, service, date) {
+  function sessionStarts(config, service, date, tooLong) {
     if (config.closed.includes(date)) return [];
     const dow = dowOf(date);
     const oneOff = has(config.hoursOn, date) ? config.hoursOn[date] : null;
@@ -2715,8 +2733,10 @@
       if (!entry.days.includes(dow)) continue;
       for (const clock of entry.starts) {
         const minute = clockMinutes(clock);
-        if (oneOff && !oneOff.some((range) => range[0] <= minute && minute + service.minutes <= range[1])) continue;
         const start = toMs(date, minute, config.tz);
+        const within = oneOff && oneOff.find((range) => range[0] <= minute && minute < range[1]);
+        if (within && minute + service.minutes > within[1]) tooLong.push({ start: start, from: within[0], to: within[1], resource: null });
+        if (oneOff && !oneOff.some((range) => range[0] <= minute && minute + service.minutes <= range[1])) continue;
         if (out.some((known) => known.start === start)) continue;
         out.push({ start: start, end: start + service.minutes * MINUTE, name: entry.label || "" });
       }
@@ -2739,7 +2759,7 @@
 
   /* Every start a date could offer, each with who or what could take it:
      { start, end, name, takers: [{ resource, order }] }  or, for sessions and days, no takers. */
-  function candidatesOn(config, work, date, resources) {
+  function candidatesOn(config, work, date, resources, tooLong) {
     const window = visitWindow(config, work.services, date);
     if (!window) return [];
     if (work.mode === "day") {
@@ -2748,7 +2768,7 @@
       return dayStarts(config, work, date);
     }
     if (work.mode === "session") {
-      const lists = work.services.map((service) => sessionStarts(config, service, date));
+      const lists = work.services.map((service) => sessionStarts(config, service, date, tooLong));
       return lists[0]
         .filter((entry) => lists.every((list) => list.some((other) => other.start === entry.start)))
         .map((entry) => ({ start: entry.start, end: entry.start + work.minutes * MINUTE, name: entry.name, takers: [] }));
@@ -2757,7 +2777,7 @@
     for (const resource of resources) {
       const starts = work.mode === "days"
         ? [daysStretch(config, work, resource, date, window)].filter(Boolean)
-        : gridStarts(config, work, workingRanges(config, resource, date, window), date, window);
+        : gridStarts(config, work, resource, workingRanges(config, resource, date, window), date, window, tooLong);
       for (const entry of starts) {
         const key = entry.start + "|" + entry.end;
         if (!byStart.has(key)) byStart.set(key, { start: entry.start, end: entry.end, name: "", takers: [] });
@@ -2782,6 +2802,27 @@
     return found;
   }
 
+  /* Why the work does not fit into an open day. stretches: from gridStarts, only the ones that are not over yet.
+     It names the shop's closing time only when that is what is in the way. */
+  function shortDayWords(config, work, date, stretches, named, earliest) {
+    const small = ["", "one hour", "two hours", "three hours", "four hours", "five hours", "six hours", "seven hours", "eight hours", "nine hours", "ten hours", "eleven hours", "twelve hours"];
+    const takes = "That takes " + (work.minutes % 60 === 0 && small[work.minutes / 60] || minutesWords(work.minutes)) + ", and ";
+    const said = (range) => clockText(range[0], config.locale) + " to " + clockText(range[1], config.locale);
+    const isIn = (ranges, one) => ranges.some((range) => range[0] === one[0] && range[1] === one[1]);
+    const left = [];
+    stretches.forEach((one) => { if (!isIn(left, [one.from, one.to])) left.push([one.from, one.to]); });
+    left.sort((a, b) => a[0] - b[0]);
+    const shop = hoursOn(config, date).filter((range) => toMs(date, range[1], config.tz) > earliest);
+    if (shop.length && shop.every((range) => isIn(left, range))) {
+      if (shop.length > 1) return takes + "we are open " + joinWords(shop.map(said)) + " that day.";
+      return takes + "we close at " + clockText(shop[0][1], config.locale) + (shop[0][1] >= DAY_MINUTES ? " that night." : " that day.");
+    }
+    const who = named && stretches[0].resource;
+    const own = who ? resourceRanges(config, who, date) : [];
+    if (who && who.kind === "staff" && left.every((range) => isIn(own, range))) return takes + who.name + " is here from " + joinWords(left.map(said)) + " that day.";
+    return takes + "there is not that much time that day.";
+  }
+
   /* All starts on a date and which of them are free. reason is set when the whole day is out.
      config.counter is set by the console's operations for one call: at the counter there is no lead time (a start
      that has just begun is fine), no "only" window, any five minutes, up to a year ahead. Free is still free. */
@@ -2795,11 +2836,17 @@
     if (away < -1) return none("too_soon");
     const there = resources.filter((resource) => vanServes(config, resource, work.zone, dowOf(date)));
     if (resources.length && !there.length) return none("not_that_day");
-    const starts = candidatesOn(config, work, date, there);
-    if (!starts.length) return none(away < 0 ? "too_soon" : "closed");
+    const earliest = config.counter ? nowMs - COUNTER_STEP * MINUTE + 1 : nowMs + config.booking.leadMinutes * MINUTE;
+    const tooLong = [];
+    const starts = candidatesOn(config, work, date, there, tooLong);
+    // Nothing can start in time, but the day is not over: something shorter would still fit into its hours.
+    if (away >= 0 && !starts.some((entry) => entry.start >= earliest)) {
+      const ahead = tooLong.filter((one) => one.start >= earliest);
+      if (ahead.length) return { reason: "short_day", message: shortDayWords(config, work, date, ahead, named, earliest), starts: [] };
+    }
+    if (!starts.length) return none(away < 0 || tooLong.length ? "too_soon" : "closed");
 
     const leadDays = work.mode === "day" && !config.counter ? Math.max(...work.services.map((service) => service.leadDays)) : 0;
-    const earliest = config.counter ? nowMs - COUNTER_STEP * MINUTE + 1 : nowMs + config.booking.leadMinutes * MINUTE;
     const dayStart = toMs(date, 0, config.tz);
     const dayEnd = toMs(date, DAY_MINUTES, config.tz);
     const load = new Map(); // minutes booked that day, counted once per resource and only when needed
@@ -2865,7 +2912,7 @@
      Starts too close to now are never listed: nobody can have them, so they are neither. */
   function slotsOn(config, work, date, taken, nowMs, resources, named, wants) {
     const day = scanDay(config, work, date, taken, nowMs, resources, named);
-    if (day.reason) return { date: date, slots: [], reason: day.reason };
+    if (day.reason) return Object.assign({ date: date, slots: [], reason: day.reason }, day.message ? { message: day.message } : {});
     const inTime = day.starts.filter((entry) => !entry.early);
     const free = inTime.filter((entry) => entry.isFree);
     const slotList = [];
@@ -2923,7 +2970,7 @@
         let left = day.slots.length;
         if (work.mode === "session") left = sum(day.slots, (slot) => slot.left);
         if (work.mode === "day") left = Math.max(0, ...day.slots.map((slot) => slot.left)); // the hours share the day's places
-        rows.push({ date: day.date, open: day.slots.length > 0, left: left, reason: day.reason });
+        rows.push(Object.assign({ date: day.date, open: day.slots.length > 0, left: left, reason: day.reason }, day.message ? { message: day.message } : {}));
       }
       return rows;
     }, quoteError);
@@ -2972,6 +3019,8 @@
 
   /* Why a time that is not on the list is not on it. */
   function missReason(config, day, start, nowMs) {
+    // The code stays "closed", which every page knows. The reason and the words say more.
+    if (day.reason === "short_day") stop("closed", day.message, "slot", { reason: day.reason });
     if (day.reason) return day.reason;
     if (start < nowMs) return "too_soon";
     const first = day.starts[0].start;

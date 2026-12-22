@@ -319,7 +319,7 @@ button.k-row__hit:active, a.k-row__hit:active { background: var(--press); }
 .k[data-size=narrow] .k-slab, .k[data-size=narrow] .k-slab__extra { flex-direction: column; }
 .k[data-size=narrow] .k-slab__go { flex: none; }
 .k[data-size=narrow] .k-key--word { font-size: .9375rem; line-height: 1.125rem; }
-[data-slab-spot] .k-slab { border-top: 0; padding: .75rem 0; }
+.k .k-page [data-slab-spot] .k-slab { border-top: 0; padding: .75rem 0; }
 .k[data-size=narrow] .k-said { padding-inline: 0; flex-wrap: wrap; }
 .k[data-size=narrow] .k-row__hit { flex-wrap: wrap; gap: 0 .75rem; }
 .k[data-size=narrow] .k-row__left { order: 0; flex: 1 1 auto; }

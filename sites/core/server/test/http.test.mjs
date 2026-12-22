@@ -497,6 +497,47 @@ test("a photo goes through storage, and its address comes back", async () => {
   assert.equal(added.photo.url, "http://127.0.0.1:9/storage/v1/object/sign/core-private/" + row.path + "?token=t");
 });
 
+test("a picture from a customer may be as large, with the link of a booking and at a shop that asks for pictures, and never one too many", async () => {
+  const asking = barber();
+  asking.booking.pictures = { max: 3 };
+  const kept = new Set();
+  const shop = await live(asking, { env: { SUPABASE_URL: "http://127.0.0.1:9", SUPABASE_SERVICE_ROLE_KEY: "service_stub" } });
+  const inner = shop.deps.fetch;
+  shop.deps.fetch = async (url, request) => {
+    if (!String(url).startsWith("http://127.0.0.1:9/storage/v1")) return inner(url, request);
+    const path = new URL(url).pathname.replace("/storage/v1/object/", "");
+    if (path.startsWith("sign/")) return Response.json({ signedURL: "/object/" + path + "?token=t" });
+    if (request.method === "DELETE") return Response.json([{ name: "x" }]);
+    kept.add(path);
+    return Response.json({ Key: path, Id: "1" });
+  };
+  const made = await book(shop, { lines: [{ id: "kids" }] });
+  const picture = (size) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]), Buffer.from("IHDR"), Buffer.from([0, 0, 0, 40, 0, 0, 0, 30, 8, 6, 0, 0, 0]), Buffer.alloc(size - 29)]).toString("base64");
+  const args = (token, size) => ({ token, idem: crypto.randomUUID(), file: { type: "image/png", base64: picture(size) } });
+  const added = await shop.ok("manage.picture.add", args(made.token, 5 * KB * KB));
+  assert.deepEqual([added.left, added.picture.width, kept.size], [2, 40, 1]);
+  assert.match(added.picture.url, /^http:\/\/127\.0\.0\.1:9\/storage\/v1\/object\/sign\/core-private\//);
+
+  // Without a link that works, and with the link anywhere but at the start, it ends at 64 KB like everything else.
+  const piece = "x".repeat(16 * KB);
+  const flood = (start) => [start].concat(Array.from({ length: 40 }, () => piece));
+  const start = (token) => "{\"op\":\"manage.picture.add\",\"args\":{\"token\":\"" + token + "\",\"file\":{\"type\":\"image/png\",\"base64\":\"";
+  assert.equal((await sendInPieces(shop, flood(start("A".repeat(43))))).status, 413);
+  assert.equal((await sendInPieces(shop, flood("{\"op\":\"manage.picture.add\",\"args\":{\"file\":{\"type\":\"image/png\",\"base64\":\""))).status, 413);
+  assert.equal((await sendInPieces(shop, flood(start(made.token)).concat(["\"}},\"op\":\"book.start\",\"shop\":\"test-barber\"}"]))).status, 413);
+
+  // Five at the same moment, on a real database: two places are left.
+  const all = await Promise.all(Array.from({ length: 5 }, () => shop.api("manage.picture.add", args(made.token, 1000))));
+  assert.deepEqual(all.map((one) => (one.body.ok ? "ok" : one.body.error.code)).sort(), ["conflict", "conflict", "conflict", "ok", "ok"]);
+  const rows = await shop.rig.rows("photos");
+  assert.deepEqual([rows.length, kept.size], [3, 3]);
+  assert.ok(rows.every((row) => row.kind === "reference" && row.by_staff === null && row.to_client === false));
+
+  const plain = await live(barber());
+  const other = await book(plain, { lines: [{ id: "kids" }] });
+  assert.equal((await sendInPieces(plain, flood(start(other.token)))).status, 413, "a shop that does not ask for pictures");
+});
+
 test("a list of 200 clients from the old system may be larger, for a signed-in owner and nobody else", async () => {
   const shop = await live(barber());
   const start = "{\"op\":\"admin.clients.import\",\"shop\":\"test-barber\",\"args\":{\"rows\":[";

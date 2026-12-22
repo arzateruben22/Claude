@@ -1,10 +1,10 @@
 /* What every test of the owner console shares: a small server with a made-up shop, a phone or a desktop on it,
    and short ways to say what a person does.
 
-   import { open, walk, run } from "./console-kit.mjs";
+   import { walk, run } from "./console-kit.mjs";
 
    walk("check someone in", async (t) => {
-     const shop = await open({ shop: "barber" });          // signed in, on the first screen, Tue Jan 5 2027, 2:14 PM
+     const shop = await t.open({ shop: "barber" });        // signed in, on the first screen, Tue Jan 5 2027, 2:14 PM
      await shop.slab("Check in Amara");                     // waits until the slab says it, and presses it
      await shop.sees("Amara is checked in.");
    });
@@ -12,6 +12,11 @@
 
    node sites/core/test/console-<part>.mjs                  every walk of that file
    node sites/core/test/console-<part>.mjs "check someone"  only the walks with these words in their name
+
+   TRACE=1 before it                                         where an error came from
+
+   The sample day is made by ../seed.js and changes with it: look for somebody who fits, and never write a sample
+   name or amount into a walk. console-browser.mjs has examples (ready).
 
    Everything comes from 127.0.0.1. A request to any other host is refused and fails the walk, and so does an error
    on the page. */
@@ -121,7 +126,7 @@ export async function open(spec = {}) {
     base = url + "/" + folder + "/owner.html";
   }
   const p = await context.newPage();
-  p.on("pageerror", (err) => errors.push("error on the page: " + err.message));
+  p.on("pageerror", (err) => errors.push("error on the page: " + (process.env.TRACE ? err.stack : err.message)));
   p.on("console", (message) => { if (message.type() === "error" && !isMissingFile(message) && !(spec.quiet || []).some((words) => (message.text() + message.location().url).includes(words))) errors.push("console: " + message.text() + " " + message.location().url); });
   if (spec.root) await context.addInitScript((size) => { const set = () => document.documentElement && (document.documentElement.style.fontSize = size + "px"); set(); document.addEventListener("DOMContentLoaded", set); }, spec.root);
   if (spec.before) await context.addInitScript(spec.before);
@@ -244,7 +249,7 @@ export async function run(url) {
       console.log("ok    " + one.name + "  " + (Date.now() - from) + " ms");
     } catch (err) {
       failed += 1;
-      console.log("FAIL  " + one.name + "\n      " + String((err && err.message) || err).split("\n").slice(0, 30).join("\n      "));
+      console.log("FAIL  " + one.name + "\n      " + String((err && (process.env.TRACE ? err.stack : err.message)) || err).split("\n").slice(0, 30).join("\n      "));
       for (const person of opened) { if (person.errors.length) console.log("      " + person.errors.join("\n      ")); await person.context.close().catch(() => {}); }
     }
   }

@@ -1530,6 +1530,7 @@ test("every method sends the operation and the arguments section 9 names", async
     [() => core.manage.change("t", { partySize: 3 }), "manage.change", { token: "t", partySize: 3 }], [() => core.manage.change("t", { lines: LINES }), "manage.change", { token: "t", lines: LINES }],
     [() => core.manage.form("t", "health", { a: "b" }, "Pat"), "manage.form", { token: "t", formId: "health", answers: { a: "b" }, signedName: "Pat" }],
     [() => core.manage.form("t", "health"), "manage.form", { token: "t", formId: "health", answers: {} }],
+    [() => core.manage.picture.remove("t", "ph_1"), "manage.picture.remove", { token: "t", id: "ph_1" }],
     [() => core.wait.join(WAIT), "wait.join", WAIT], [() => core.wait.get("t"), "wait.get", { token: "t" }], [() => core.wait.leave("t"), "wait.leave", { token: "t" }],
     [() => core.account.link("pat@example.com"), "account.link", { email: "pat@example.com" }], [() => core.account.me(), "account.me", {}], [() => core.account.save({ name: "P" }), "account.save", { name: "P" }],
     [() => core.account.saveVehicle({ make: "Kia" }), "account.vehicle.save", { vehicle: { make: "Kia" } }], [() => core.account.removeVehicle("vh_1"), "account.vehicle.remove", { id: "vh_1" }],
@@ -1555,7 +1556,7 @@ test("every method sends the operation and the arguments section 9 names", async
     assert.deepEqual(Object.keys(args).filter((name) => !known.includes(name) && name !== "moving"), [], op + " does not take this");
   }
   // And the other way round: nothing a visitor or a client may ask for is without a method.
-  const tried = new Set(cases.map((one) => one[1]).concat("catalog.get", "pay.settle", "stock.wait"));
+  const tried = new Set(cases.map((one) => one[1]).concat("catalog.get", "pay.settle", "stock.wait", "manage.picture.add"));
   assert.deepEqual([...ops.values()].filter((one) => ["public", "client"].includes(one.who) && !tried.has(one.name)).map((one) => one.name), []);
   ok(await core.stockWait("concha", person()));
   ok(await core.stockWait("concha", person()));
@@ -1564,6 +1565,64 @@ test("every method sends the operation and the arguments section 9 names", async
   assert.equal(waits[0].idem, waits[1].idem, "pressed twice it is one wish");
   assert.notEqual(waits[0].idem, waits[2].idem);
   assert.equal(waits[0].id, "concha");
+});
+
+/* What a photo is drawn with. page.drawn has the size and the turns are the browser's own (parts-browser.mjs). */
+function canDraw(page, width, height) {
+  page.drawn = [];
+  const make = page.makeNode || page.window.document.createElement;
+  page.makeNode = make;
+  page.window.URL = Object.assign(class extends URL {}, { createObjectURL: () => "blob:x", revokeObjectURL: () => { page.drawn.push("freed"); } });
+  page.window.FileReader = class { readAsDataURL(blob) { if (!blob) throw new TypeError("no blob"); this.result = "data:image/jpeg;base64,/9j/" + blob; this.onload(); } };
+  page.window.document.createElement = (name) => {
+    const node = make(name);
+    if (name === "img") {
+      Object.assign(node, { naturalWidth: width, naturalHeight: height });
+      Object.defineProperty(node, "src", { set() { setImmediate(() => (width ? node.onload() : node.onerror())); } });
+    }
+    if (name === "canvas") {
+      node.getContext = () => ({ fillRect() {}, drawImage: (image, x, y, w, h) => page.drawn.push([w, h]) });
+      node.toBlob = (fn, type, quality) => fn(type === "image/jpeg" && quality < 1 ? "AAAA" : null);
+    }
+    return node;
+  };
+}
+
+test("a photo is drawn again at 1600 px at most, and one that can not be read is answered in words", async () => {
+  const page = openPage(browser(), barber(), { at: TUESDAY });
+  for (const [size, drawn] of [[[4000, 3000], [1600, 1200]], [[900, 4800], [300, 1600]], [[640, 480], [640, 480]], [[20000, 2], [1600, 1]]]) {
+    canDraw(page, ...size);
+    assert.deepEqual(plain(await page.core.photo({})), { type: "image/jpeg", base64: "/9j/AAAA" });
+    assert.deepEqual(plain(page.drawn).filter((one) => one !== "freed"), [drawn]);
+    assert.ok(page.drawn.includes("freed"));
+  }
+  canDraw(page, 0, 0);
+  for (const wrong of [{}, null, undefined]) {
+    const answer = await page.core.photo(wrong);
+    assert.deepEqual([answer.ok, answer.error.code, answer.error.field], [false, "bad_request", "file"]);
+    assert.match(answer.error.message, /^We could not open that picture\. Please choose/);
+  }
+});
+
+test("live: a picture goes with the token first, twice under one key when an answer gets lost, and not at all when it can not be read", async () => {
+  let isDown = true;
+  const page = openLive((op) => (op === "manage.picture.add" ? (isDown ? "offline" : { ok: true, picture: { id: "ph_1" }, left: 2 }) : undefined));
+  const add = (...args) => page.core.manage.picture.add(...args);
+  canDraw(page, 0, 0);
+  assert.equal((await add("t", {})).error.code, "bad_request");
+  assert.ok(!page.ops().includes("manage.picture.add"));
+  canDraw(page, 800, 600);
+  const file = {};
+  assert.equal((await add("t", file, { caption: "Like this" })).ok, false);
+  isDown = false;
+  assert.equal(ok(await add("t", file, { caption: "Like this" })).left, 2);
+  ok(await add("t", file, { caption: "Like this" }));
+  ok(await add("t", {}));
+  const sent = page.sent.filter((one) => one.op === "manage.picture.add").map((one) => one.args);
+  assert.deepEqual(Object.keys(sent[0]), ["token", "idem", "file", "caption"]);
+  assert.deepEqual(sent[0].file, { type: "image/jpeg", base64: "/9j/AAAA" });
+  assert.deepEqual([sent[0].idem === sent[1].idem, sent[1].idem === sent[2].idem, sent[2].idem === sent[3].idem], [true, false, false]);
+  assert.ok(!("caption" in sent[3]));
 });
 
 test("a window that may not take a lock opens the demo without one", async () => {

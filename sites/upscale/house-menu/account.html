@@ -15,7 +15,9 @@
 <script defer src="../../core/engine.js"></script>
 <script defer src="../../core/core.js"></script>
 <script defer src="../../core/kit/move.js"></script>
+<script defer src="../../core/parts.js"></script>
 <script defer src="shared.js"></script>
+<script defer src="book.js"></script>
 <script defer src="account.js"></script>
 </head>
 <body class="mine">
@@ -25,9 +27,22 @@
     <a href="index.html#prices">Prices</a>
   </nav>
 </header>
-<main class="sheet" data-page>
+<p class="preview" data-preview>Preview: sample times, sample terms.</p>
+<main class="sheet">
+  <div data-page>
   <h1>Your visits</h1>
   <noscript><p>Seeing, moving or cancelling a visit needs JavaScript in your browser. Every price and the hours are on <a href="index.html">the shop's page</a>, which reads fine without it.</p></noscript>
+  </div>
+  <div class="more" data-more></div>
 </main>
+<footer class="foot">
+  <svg class="logo" viewBox="30 196 480 200" role="img" aria-label="UPSCALE Members Barber Suite"><use href="../../upscale-site/logo.svg#mark"/></svg>
+  <nav aria-label="Pages">
+    <a class="word" href="index.html#prices">Prices</a>
+    <a class="word" href="index.html#visit">Hours</a>
+    <a class="word" href="account.html">Your visits</a>
+    <a class="word word--small" href="owner.html" data-owner hidden>Owner</a>
+  </nav>
+</footer>
 </body>
 </html>

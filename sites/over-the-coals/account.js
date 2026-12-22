@@ -11,7 +11,7 @@
   let isOpened = false;
 
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
-  function monthDay(ms) { return core.time.label(ms, "date").replace(/^\w+, /, ""); }
+  function monthDay(ms) { return core.time.label(ms, "date").replace(/^\w+, /, "").replace(/, \d{4}$/, ""); }
 
   /* ---------- the gold top ---------- */
 
@@ -46,6 +46,7 @@
   function told(what, detail) {
     if (what === "nolink" || what === "signedout") return Food.band({});
     if (what === "status" && detail.order) return onOrder(detail.order);
+    if (what === "paid") { byId("word").textContent = byId("count").hidden ? "" : "is paid"; return; }
     if (what !== "loaded") return;
     if (detail.booking) return onBooking(detail.booking);
     if (detail.purchase) return onPurchase(detail.purchase);

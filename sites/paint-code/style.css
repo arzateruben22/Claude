@@ -589,7 +589,7 @@ h3 { font-weight: 700; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -
 .facts dt { color: var(--soft); flex: 0 0 6.5rem; } .facts dd { font-weight: 600; flex: 1 1 11rem; min-width: 0; } .facts .low { font-weight: 400; }
 .low { color: var(--soft); }
 .when-side > p { max-width: 52ch; margin-bottom: 8px; } .when-side .stand { margin: 14px 0 6px; } .money-side { margin-top: 28px; }
-.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; } .acts .button { flex: 1 0 auto; min-height: 3rem; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; } .acts .button { flex: 1 0 auto; max-width: 100%; min-height: 3rem; }
 .onward { margin: 20px 0 0; }
 .ask { background: var(--lamp); border-top: 6px solid var(--tape); margin: 0 calc(var(--gut) * -1); padding: 16px var(--gut) 20px; }
 .ask h2 { font-size: 1.3125rem; margin-bottom: 6px; letter-spacing: -.015em; } .ask .foot-go { margin-top: 16px; } .ask .button { min-height: 3.25rem; }
@@ -624,6 +624,20 @@ h3 { font-weight: 700; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -
 .fold summary::after { content: ""; width: 14px; height: 14px; background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat, linear-gradient(var(--ink), var(--ink)) center / 2px 100% no-repeat; }
 .fold[open] summary::after { background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat; }
 .fold form { max-width: 460px; padding: 4px 0 24px; } .fold .keep { margin: 0 0 16px; }
+
+/* The core's own pieces on this page: a pay link and a place on the waiting list. */
+.part > div { display: grid; justify-items: start; }
+.part p { max-width: 52ch; } .part p + p { margin-top: 8px; }
+.part .c-note { order: -1; justify-self: stretch; max-width: none; margin-bottom: 0; }
+.part button, .part [class*="__buttons"] a, .part a[class*="__button"] { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: .5rem 1.25rem; text-align: left; border: 1px solid var(--ink); background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.part button[class*="--main"], .part [class*="__slot"] button { background: var(--ink); color: var(--lamp); } .part [aria-disabled="true"] { opacity: .55; cursor: progress; }
+.part [class*="__buttons"] { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; width: 100%; }
+.part [class*="__slots"] { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .part [class*="__foot"] { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.part [class*="__error"] { background: var(--tape); padding: 10px 12px; margin-top: 14px; } .part [class*="__status"]:not(:empty) { font-weight: 600; margin-top: 12px; }
+.part dl { width: 100%; max-width: 460px; border-bottom: 1px solid var(--rule); margin: 12px 0 18px; } .part dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--rule); } .part dd { font-weight: 700; }
+.part .c-paylink__tips { border-top: 1px solid var(--rule); padding: 12px 0; } .part input:not([type="radio"]) { min-height: 48px; border: 1px solid var(--ink); background: #fff; padding: 0 12px; font: inherit; width: 100%; }
+.part .c-paystep, .part .c-pay { width: 100%; max-width: 560px; } .part .c-pay { display: grid; margin-top: 8px; }
+.part .c-pay__title { margin-top: 12px; font-size: 1.0625rem; letter-spacing: 0; line-height: 1.4; } .part .c-pay__buttons { margin-top: 12px; }
 
 @media (min-width: 1024px) {
   .band { height: 96px; }

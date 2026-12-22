@@ -177,7 +177,7 @@
   core.pay.resume().then(function (back) {
     open();
     showRegular();
-    if (back && !back.ok) place.prepend(el("p", { cls: "alert plain", role: "alert", text: back.error.message }));
+    if (back && !back.ok) place.prepend(el("p", { cls: "alert page", role: "alert", text: back.error.message }));
   });
   core.on("account", showRegular);
 })();

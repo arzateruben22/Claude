@@ -139,6 +139,7 @@ html:not(.has-lengths) .mine a[download]{display:none}
   #visits>.c-manage>.c-manage__body>.c-manage__title{grid-area:1/1}
   #visits>.c-manage>.c-manage__body>.c-manage__when{grid-area:2/1/span 9;font-size:2.75rem;line-height:1;align-self:start}
   #visits>.c-manage>.c-manage__body>.c-manage__lines{margin-top:0!important}
+  #visits>.c-manage>.c-manage__body>.c-manage__state{margin:0 0 .75rem!important}
   #visits>.c-manage>.c-manage__foot,#visits>.c-manage>.c-manage__status{margin-left:calc(5/12*(100% - 1.5rem) + 1.5rem)}
   .c-account__section{display:grid;grid-template-columns:5fr 7fr;column-gap:1.5rem;margin-top:3.5rem}
   .c-account__section>*{grid-column:2}

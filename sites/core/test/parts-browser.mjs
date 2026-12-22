@@ -755,6 +755,116 @@ test("the owner's page loads the console, or says that it is not there", 390, as
   }
 });
 
+/* ---------- pictures for a booking ---------- */
+
+/* The example's shop, with the one setting it does not have. */
+async function asksForPictures(tab, more) {
+  const words = readFileSync(join(ROOT, "example", "shop.js"), "utf8") + "\nwindow.SHOP.booking.pictures = " + JSON.stringify(Object.assign({ max: 3, ask: "Pictures of what you want" }, more)) + ";";
+  await tab.context.route("**/example/shop.js", (route) => route.fulfill({ contentType: TYPES[".js"], body: words }));
+}
+
+/* What a phone makes: 2000 by 1000, red on the left and blue on the right, with a note to turn it by a quarter to the
+   right and one that says where it was taken. */
+async function phonePicture(page) {
+  const plain = Buffer.from(await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 2000, height: 1000 });
+    const pen = canvas.getContext("2d");
+    pen.fillStyle = "#f00";
+    pen.fillRect(0, 0, 1000, 1000);
+    pen.fillStyle = "#00f";
+    pen.fillRect(1000, 0, 1000, 1000);
+    return canvas.toDataURL("image/jpeg").split(",")[1];
+  }), "base64");
+  const exif = Buffer.concat([
+    Buffer.from("Exif\0\0MM\0*"), Buffer.from([0, 0, 0, 8, 0, 2]),
+    Buffer.from([0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0]), Buffer.from([0x88, 0x25, 0, 4, 0, 0, 0, 1, 0, 0, 0, 38]), Buffer.from([0, 0, 0, 0]),
+    Buffer.from([0, 1, 0, 1, 0, 2, 0, 0, 0, 2, 0x4e, 0, 0, 0, 0, 0, 0, 0]), Buffer.from("GPSLatitude")
+  ]);
+  return Buffer.concat([plain.subarray(0, 2), Buffer.from([0xff, 0xe1, (exif.length + 2) >> 8, (exif.length + 2) & 255]), exif, plain.subarray(2)]);
+}
+
+async function bookKeepingACard(page) {
+  const answer = await page.evaluate(async () => {
+    const core = window.Core.init(window.SHOP);
+    const booking = { lines: [{ id: "cut" }] };
+    const day = await core.slots(Object.assign({ date: "2027-01-07" }, booking));
+    const made = await core.book.start(Object.assign({ slot: { start: day.slots[0].start, resourceId: day.slots[0].resourceId }, client: { name: "Sam Tester", email: "sam@example.com" }, agreed: true, idem: core.idem() }, booking));
+    const paid = await core.pay.mount(document.body.appendChild(document.createElement("div")), made.payment);
+    return paid.ok && core.pay.confirm();
+  });
+  assert.equal(answer.ok, true, JSON.stringify(answer));
+  return emailed(page, "booking_confirmed", "manage", "bookings", "account.html", "m");
+}
+
+for (const width of WIDTHS) {
+  test("path: pictures for a booking, from the phone, taken away again, and kept on the device", width, async (tab) => {
+    await asksForPictures(tab);
+    const page = await tab.page("/example/index.html");
+    const picture = { name: "IMG_0001.jpg", mimeType: "image/jpeg", buffer: await phonePicture(page) };
+    const visit = await tab.page(await bookKeepingACard(page));
+    const part = visit.locator(".c-manage .c-pictures");
+    await part.getByRole("heading", { name: "Pictures of what you want" }).waitFor();
+    assert.match(await part.innerText(), /In this preview your pictures stay on this device\.[\s\S]*You can add 3 more\./);
+    assert.doesNotMatch(await part.innerText(), /sent|the shop can see/i);
+    const picker = part.locator('input[type="file"]');
+    assert.deepEqual([await picker.getAttribute("accept"), await picker.getAttribute("capture")], ["image/*", null]);
+    // The button opens the phone's own list of photos.
+    const [chooser] = await Promise.all([visit.waitForEvent("filechooser"), part.getByRole("button", { name: "Choose pictures" }).click()]);
+    assert.equal(chooser.isMultiple(), true);
+    await chooser.setFiles(picture);
+    await part.getByText("Your picture is added.").waitFor();
+    await part.getByText("You can add 2 more.").waitFor();
+    await look(tab, visit, "pictures");
+
+    // Upright, smaller, and without a word about where it was taken.
+    const made = await part.locator("img").evaluate(async (image) => {
+      await image.decode();
+      const canvas = Object.assign(document.createElement("canvas"), { width: image.naturalWidth, height: image.naturalHeight });
+      const pen = canvas.getContext("2d", { willReadFrequently: true });
+      pen.drawImage(image, 0, 0);
+      const at = (y) => { const [r, , b] = pen.getImageData(400, y, 1, 1).data; return r > b ? "red" : "blue"; };
+      const bytes = new TextDecoder("latin1").decode(await (await fetch(image.src)).arrayBuffer());
+      return { size: [image.naturalWidth, image.naturalHeight], top: at(100), bottom: at(1500), tells: /Exif|GPS/.test(bytes), alt: image.alt };
+    });
+    assert.deepEqual(made, { size: [800, 1600], top: "red", bottom: "blue", tells: false, alt: "Picture 1" });
+
+    // Several at once: two more fit. The one that is no picture is named, the rest is added all the same.
+    await picker.setInputFiles([picture, { name: "notes.heic", mimeType: "image/heic", buffer: Buffer.from("no picture at all") }, picture]);
+    await part.getByText(/We could not open that picture\. .* 1 of them were not added\. There was only room for 2 of the 3 you chose\./).waitFor();
+    await part.getByText("You can add 1 more.").waitFor();
+    await look(tab, visit, "pictures-problem");
+    await picker.setInputFiles(picture);
+    await part.getByText("That is as many as this booking takes.").waitFor();
+    assert.equal(await part.getByRole("button", { name: /^Choose/ }).count(), 0);
+    await part.getByRole("button", { name: "Take away, Picture 2" }).click();
+    await part.getByText("The picture is taken away.").waitFor();
+    assert.equal(await focused(visit), "Choose more pictures");
+    assert.equal(await part.locator("img").count(), 2);
+
+    // They are there after a reload, in the account, and for the shop with who they are from.
+    await visit.reload();
+    await part.locator("img").nth(1).waitFor();
+    const [row] = await rows(visit, "bookings");
+    const seen = await asShop(visit, "client.get", { id: row.client_id });
+    assert.deepEqual(seen.photos.map((one) => [one.from, one.kind, one.bookingId, one.toClient]), [["client", "reference", row.id, false], ["client", "reference", row.id, false]]);
+  });
+}
+
+test("a shop that does not ask for pictures shows nothing about them", 390, async (tab) => {
+  const page = await tab.page("/example/index.html");
+  const visit = await tab.page(await bookKeepingACard(page));
+  await visit.locator(".c-manage__facts").waitFor();
+  assert.equal(await visit.locator(".c-pictures, input[type=file]").count(), 0);
+  const alone = await visit.evaluate(async () => {
+    const core = window.Core.init(window.SHOP);
+    const box = document.querySelector("main").appendChild(document.createElement("div"));
+    core.parts.pictures(box, core.token("m"));
+    await new Promise((done) => setTimeout(done, 1000));
+    return box.innerText.trim();
+  });
+  assert.equal(alone, "");
+});
+
 /* ---------- states ---------- */
 
 /* What runs in the page: the example's core with some answers replaced, and rows to answer with. */
@@ -1436,6 +1546,81 @@ act("a new part in the same place ends the old one", async () => {
   return [told, box.children.length, box.innerText.trim()];
 }, (out) => assert.deepEqual(out, [[], 1, "Something else."]));
 
+act("pictures: the states of adding one: working, lost and tried again, refused, and somebody else was faster", async () => {
+  const asks = shop({ booking: Object.assign({}, real.shop.booking, { pictures: { max: 3, ask: "Show us the scratch" } }) });
+  const file = (name) => new File(["x"], name, { type: "image/png" });
+  const one = (id) => ({ id, url: "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=", caption: null, width: 1, height: 1 });
+  let have = [one("ph_a")];
+  const answers = [];
+  const got = [];
+  const core = fake({ shop: asks, manage: { get: () => ({ ok: true, booking: booking(), can: {}, forms: [], pictures: have.slice() }), picture: null } });
+  core.manage.picture = {
+    add: async (token, given) => { got.push(given.name); return later(30, answers.shift()); },
+    remove: async () => no("server", "Not now.")
+  };
+  const choose = (...names) => {
+    const all = new DataTransfer();
+    names.forEach((name) => all.items.add(file(name)));
+    const input = place.querySelector("input[type=file]");
+    input.files = all.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const out = [];
+  await draw("pictures", core, ["x"]);
+  await wait();
+  out.push(page());
+  answers.push(no("server", "We could not reach the shop."));
+  choose("one.png");
+  await wait(5);
+  out.push(page());
+  await wait(80);
+  out.push(page());
+  answers.push({ ok: true, picture: one("ph_b") });
+  find("Try again").click();
+  await wait(120);
+  out.push(page());
+  // Somebody else with the link added the third one.
+  have = [one("ph_a"), one("ph_b"), one("ph_c")];
+  answers.push(no("conflict", "This booking has 3 pictures already."));
+  choose("two.png");
+  await wait(150);
+  out.push(page());
+  await push("Take away, Picture 1");
+  out.push(page());
+  return { out, got, told: told.slice(), images: place.querySelectorAll("img").length };
+}, ({ out, got, told, images }) => {
+  assert.match(out[0], /Show us the scratch[\s\S]*Take away[\s\S]*You can add 2 more\.[\s\S]*Choose more pictures/);
+  assert.match(out[1], /Adding your picture\.[\s\S]*One moment/);
+  assert.match(out[2], /We could not reach the shop\.[\s\S]*Try again/);
+  assert.match(out[3], /Your picture is added\.[\s\S]*You can add 1 more\./);
+  assert.doesNotMatch(out[3], /could not reach|Try again/);
+  assert.match(out[4], /This booking has 3 pictures already\.[\s\S]*That is as many as this booking takes\./);
+  assert.match(out[5], /Not now\./);
+  assert.deepEqual(got, ["one.png", "one.png", "two.png"]);
+  assert.deepEqual(told, ["picture"]);
+  assert.equal(images, 3);
+});
+
+act("pictures: a visit that is over shows what was added and takes nothing, and a link that fails says why", async () => {
+  const asks = shop({ booking: Object.assign({}, real.shop.booking, { pictures: { max: 3, ask: "Show us the scratch" } }) });
+  const past = booking({ start: soon - 60 * HOUR, end: soon - 59 * HOUR, status: "done" });
+  const draws = async (pictures, given, error) => {
+    await draw("pictures", fake({ shop: asks, manage: { get: () => error || { ok: true, booking: given, can: {}, forms: [], pictures } } }), ["x"]);
+    await wait();
+    return [page(), place.querySelectorAll("button:not([hidden])").length];
+  };
+  return [
+    await draws([{ id: "ph_a", url: null, caption: "Like this", width: 1, height: 1 }], past), await draws([], past), await draws(undefined, booking()),
+    await draws([{ id: "ph_a", url: "javascript:alert(1)", caption: null, width: 1, height: 1 }], booking()), await draws([], null, no("server", "No connection."))
+  ];
+}, ([over, none, off, bad, down]) => {
+  assert.match(over[0], /Show us the scratch[\s\S]*This picture can not be shown\.[\s\S]*Like this/);
+  assert.equal(over[1], 0);
+  assert.deepEqual([none, off], [["", 0], ["", 0]]);
+  assert.match(bad[0], /This picture did not arrive\./);
+  assert.match(down[0], /No connection\.[\s\S]*Try again/);
+});
+
 act("core.parts and CoreParts.make give the same parts", async () => {
   const box = document.createElement("div");
   place.append(box);
@@ -1447,7 +1632,7 @@ act("core.parts and CoreParts.make give the same parts", async () => {
   return [words.includes("Open the link the shop sent you"), Object.keys(made).sort(), typeof window.CoreParts.words("pay").pay];
 }, (out) => {
   assert.equal(out[0], true);
-  assert.deepEqual(out[1], ["account", "done", "fields", "fromLink", "gift", "manage", "order", "pay", "paylink", "problem", "purchase", "times", "wait"]);
+  assert.deepEqual(out[1], ["account", "done", "fields", "fromLink", "gift", "manage", "order", "pay", "paylink", "pictures", "problem", "purchase", "times", "wait"]);
   assert.equal(out[2], "string");
 });
 

@@ -12,7 +12,8 @@
       if (name.slice(0, 2) === "on") node.addEventListener(name.slice(2), value);
       else node.setAttribute(name, value === true ? "" : value);
     });
-    node.append(...kids.flat(Infinity).filter(function (kid) { return kid !== null && kid !== undefined && kid !== false; }));
+    node.append(...kids.flat(Infinity).filter(function (kid) { return kid !== null && kid !== undefined && kid !== false; })
+      .map(function (kid) { return typeof kid === "string" ? kid.replace(/(\w)'(?=\w)/g, "$1\u2019") : kid; }));
     return node;
   }
 
@@ -38,8 +39,8 @@
 
   /* The answers whose service the shop still has. */
   function answers() {
-    return core.shop.answers.map(function (a) { return Object.assign({}, a, { services: a.services.filter(service) }); })
-      .filter(function (a, i) { return a.services[0] === core.shop.answers[i].services[0]; });
+    return window.ANSWERS.map(function (a) { return Object.assign({}, a, { services: a.services.filter(service) }); })
+      .filter(function (a, i) { return a.services[0] === window.ANSWERS[i].services[0]; });
   }
 
   function say(answer) {
@@ -90,7 +91,44 @@
     return (date === core.time.today() ? "Today" : core.time.label(ms, "weekday")) + ", " + core.time.label(ms, "date").replace(/, \d{4}$/, "");
   }
 
+  /* A day and a time the way people say it: "today at 4:30", "Friday at 10:30", "Friday, January 8 at 10:30". */
+  function at(ms) {
+    const date = core.time.parts(ms).date, today = core.time.today();
+    const day = date === today ? "today" : date === core.time.addDays(today, 1) ? "tomorrow"
+      : date > today && date < core.time.addDays(today, 7) ? core.time.label(ms, "weekday") : dayName(date);
+    return day + " at\u00a0" + core.time.label(ms, "time").replace(/\s?[AP]M$/i, "");
+  }
+  const inFull = function (ms) { return dayName(core.time.parts(ms).date) + " at " + core.time.label(ms, "time").replace(/ /g, "\u00a0"); };
+
+  /* A booking in words: what it is, and the money that is paid or still to come. A card, the way people say it. */
+  const names = function (b) { return b.lines.map(function (line, i) { return [i ? ", " : "", name(line.name)]; }); };
+  const owed = function (b) { return [b.paid ? core.moneyExact(b.paid) + " is paid." : "", b.due ? core.moneyExact(b.due) + " is due at the chair." : ""].filter(Boolean).join(" "); };
+  const cardName = function (card) { return (card.brand || "card").replace(/^./, function (c) { return c.toUpperCase(); }) + " ending " + card.last4; };
+
+  /* The second tap of a double tap lands after the page has changed under the finger. It must not press what is there now. */
+  let still = 0;
+  addEventListener("click", function (event) {
+    if (event.detail && performance.now() < still) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+  const settled = function () { still = performance.now() + 350; };
+
+  /* The client who is signed in on this device, or null. Asked once, and again after something has changed. */
+  let asked = null;
+  core.on("account", function () { asked = null; });
+  core.on("booking", function () { asked = null; });
+  function client() {
+    if (!core.account.signedIn()) return Promise.resolve(null);
+    if (!asked) asked = core.account.me().then(function (answer) { if (!answer.ok) asked = null; return answer.ok ? answer : null; });
+    return asked;
+  }
+
+  const word = function (text, key, run, more) { return el("button", Object.assign({ type: "button", class: "word", "data-key": key, onclick: run }, more), text); };
+  const problem = function (text) { return el("p", { class: "problem", role: "alert" }, text); };
+  const PREVIEW = "Preview. This is not sent to the shop. Nothing is booked or charged.";
+  const preview = function (more) { return core.mode === "demo" ? el("p", { class: "aside" }, PREVIEW, more ? [" ", more] : null) : null; };
+
   window.Studio = {
+    at: at, inFull: inFull, names: names, owed: owed, cardName: cardName, settled: settled, client: client, word: word, problem: problem, preview: preview,
     core: core, el: el, service: service, photo: photo, price: price, short: short, long: long, name: name, line: line, answers: answers, say: say,
     alike: alike, picture: picture, pretend: pretend, canBook: canBook, sampleTimes: sampleTimes, sampleTerms: sampleTerms, dayName: dayName
   };

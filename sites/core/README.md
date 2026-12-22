@@ -61,13 +61,13 @@ Do the steps in order. If a check fails, stop there.
 ### 1. Finish shop.js
 
 1. Go through the site with the shop and get a yes to the prices, the hours, what a customer agrees to, and the way cards are used. In `shop.js`, `confirm` lists what is open. Each one becomes `true` when the shop has said yes, and not before.
-2. Fill in what is still `null` and shows on the site: hours, phone, address, the cancellation rule. Take `sample` out: it only held stand-ins.
+2. Fill in what is still `null`: hours, phone, address, the cancellation rule. The hours also have to stand on the page. Take `sample` out: it only held stand-ins.
 3. Set `demo` and `preview` to `false`. From here on the site is not a demo and not a preview any more.
 4. `privacyUrl` has to be the https address of the shop's privacy page.
 5. Take discount codes out of the file, because anyone can read it. You add them in the console later.
 6. Take the lines that say demo or preview out of the pages.
 
-**Check.** Run `bash sites/core/tools/package.sh --check sites/<site>`. It ends with "Ready to go live". If not, it lists what is missing, one line for each. A `NOTE` names a page that still says demo or preview somewhere: look at it. The command changes nothing.
+**Check.** Run `bash sites/core/tools/package.sh --check sites/<site>`. It ends with "Ready to go live". If not, it lists what is missing, one line for each. A `NOTE` does not stop you, but look at each one: it names what is still empty in `shop.js`, and the pages that still say demo or preview. Without hours nobody can pick a time. The command changes nothing.
 
 ### 2. The payment account
 

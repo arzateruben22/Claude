@@ -7,8 +7,9 @@ html.account { background: var(--wisteria); }
 .mine__foot { padding: 0 var(--side) 2rem; font-size: .9375rem; line-height: 1.375rem; }
 .mine__foot p:first-child { display: flex; flex-wrap: wrap; column-gap: 1.375rem; }
 .mine { padding: .75rem .75rem 2.5rem; }
-.mine > .no-js, .mine__say { padding-inline: calc(var(--side) - .75rem); margin-bottom: .75rem; }
+.mine > noscript, .mine__say { padding-inline: calc(var(--side) - .75rem); margin-bottom: .75rem; }
 .mine__say { font-weight: 600; }
+.mine > noscript { display: block; }
 
 /* ---------- every part ---------- */
 
@@ -87,7 +88,8 @@ html.account { background: var(--wisteria); }
 .c-manage__panel .c-pay__buttons { margin-top: .75rem; }
 
 /* Days and times stand the way they do on the front page. */
-.c-times__days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: .25rem; margin-top: .5rem; }
+/* Seven to a row, so that a week is a row. With very large letters as many as fit. */
+.c-times__days { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(2.7rem, 100% / 7 - .5px), 1fr)); row-gap: .25rem; margin-top: .5rem; }
 .c-times__day { display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; min-height: 4.25rem; padding-top: .25rem; font-size: .875rem; line-height: 1.25rem; }
 .c-times__day-date { white-space: nowrap; font-weight: 700; padding-bottom: 2px; border-bottom: 3px solid transparent; }
 .c-times__day-left { font-size: .8125rem; line-height: 1rem; color: var(--quiet); }
@@ -122,17 +124,19 @@ html.account { background: var(--wisteria); }
 .c-account__item { position: relative; padding: .75rem 0 .5rem; border-bottom: 1px solid var(--hair); }
 .c-account__item-when { font-weight: 700; }
 .c-account__item .c-account__buttons { margin-top: 0; }
-.c-account__item:has(.mine__paper) { padding-left: 4rem; }
-.mine__paper { position: absolute; left: 0; top: .75rem; bottom: .75rem; width: 3rem; --paper-scale: .5; }
+.c-account__item:has(.mine__paper) { padding-left: min(4rem, 16vw); }
+.mine__paper { position: absolute; left: 0; top: .75rem; bottom: .75rem; width: min(3rem, 12vw); --paper-scale: .5; }
 .mine__gifts { margin-top: .625rem; }
 .mine [class$="__photos"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .5rem; }
 .mine img { max-width: 100%; height: auto; display: block; }
+
+@media (max-width: 23.4em) { #place[data-view="visit"] > section { padding-inline: .8125rem; } }
 
 /* ---------- wide screens ---------- */
 
 @media (min-width: 48em) {
   .mine { max-width: 84rem; margin: 0 auto; padding: 1.5rem max(1.875rem, 4.4vw) 4rem; }
-  .mine > .no-js, .mine__say { padding-inline: 0; }
+  .mine > noscript, .mine__say { padding-inline: 0; }
   .mine__head { padding-top: .5rem; }
   .mine__head .head__name { position: static; transform: none; font-size: 2.25rem; line-height: 2.75rem; }
   .mine__foot { max-width: 84rem; margin: 0 auto; padding-inline: max(1.875rem, 4.4vw); }

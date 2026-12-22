@@ -410,7 +410,7 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   .row__head { grid-template-columns: calc(var(--pad) + 5rem) minmax(0, 1fr) 10.5rem 7.5rem; min-height: 5.25rem; }
   .row__all { display: block; }
   .row__out small { font-size: 1rem; line-height: 1.2; white-space: nowrap; }
-  .row--month .row__head { grid-template-columns: calc(var(--pad) + 5rem) minmax(0, 1fr) 10.5rem; }
+  .row--month .row__head, .row--mine .row__head { grid-template-columns: calc(var(--pad) + 5rem) minmax(0, 1fr) 10.5rem; }
   .lane { grid-template-columns: 7rem minmax(0, 1fr) 5rem; }
   .row__get ul { columns: 3; }
   .glass { height: 13.75rem; }

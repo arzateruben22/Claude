@@ -184,7 +184,7 @@ textarea { resize: vertical; }
 select { appearance: none; padding-right: 44px; background: linear-gradient(45deg, transparent 50%, var(--black) 50%) calc(100% - 22px) 50% / 7px 7px no-repeat, linear-gradient(-45deg, transparent 50%, var(--black) 50%) calc(100% - 15px) 50% / 7px 7px no-repeat; }
 ::placeholder { color: var(--quiet); opacity: 1; }
 .field input:focus-visible, .field textarea:focus-visible, .field select:focus-visible { outline-offset: 0; }
-.field.is-wrong input, .field.is-wrong select { border-left-width: 14px; padding-left: 12px; }
+.field.is-wrong.is-wrong input, .field.is-wrong.is-wrong select { border-left-width: 14px; padding-left: 12px; }
 .wrong { margin-top: 6px; font-weight: 600; }
 .where { margin-top: 26px; }
 .where > .field { margin-top: 10px; }
@@ -290,7 +290,7 @@ input[type="radio"]:checked, input[type="checkbox"]:not(.tick input):checked { b
 .c-fields__field { margin-top: 18px; }
 .c-fields__label, [class*="__form"] label { display: block; font-weight: 700; }
 .c-fields__error { margin-top: 6px; font-weight: 600; }
-.c-fields__field.is-error input { border-left-width: 14px; padding-left: 12px; }
+.c-fields__field.is-error.is-error input:not([type="radio"]):not([type="checkbox"]) { border-left-width: 14px; padding-left: 12px; }
 
 :is(.c-manage, .c-account, .c-order, .c-purchase, .c-gift, .c-paylink, .c-wait) { max-width: 700px; }
 [class*="__lead"], [class*="__state"], [class*="__loading"] { margin-top: 10px; }
@@ -306,6 +306,8 @@ input[type="radio"]:checked, input[type="checkbox"]:not(.tick input):checked { b
 [class$="__panel"] [class$="__panel"]::before { display: none; }
 .c-manage__panel-title, .c-account__panel-title, .c-order__panel-title, .c-purchase__panel-title { font-size: 1.375rem; line-height: 1.75rem; }
 .c-manage__outcome { margin-top: 8px; font-weight: 600; font-size: 1.125rem; line-height: 1.5rem; }
+.c-manage__outcome + * { margin-top: 16px; }
+#wait > .now { margin-top: 26px; }
 .c-account__section { margin-top: 40px; }
 .c-account__list { margin-top: 10px; border-top: 2px solid var(--black); }
 .c-account__item { padding: 14px 0 10px; border-bottom: 1px solid rgb(23 18 13 / .3); }
@@ -313,7 +315,9 @@ input[type="radio"]:checked, input[type="checkbox"]:not(.tick input):checked { b
 .c-account__item [class*="__buttons"] { margin-top: 4px; }
 .c-account__sent, .c-account__demo-link { margin-top: 14px; }
 .c-order__when { margin-top: 6px; font-weight: 700; font-size: 1.375rem; line-height: 1.75rem; }
-.c-order__line { padding: 9px 0; border-bottom: 1px solid rgb(23 18 13 / .3); }
+li.c-order__line { padding: 9px 0; border-bottom: 1px solid rgb(23 18 13 / .3); }
+.c-order__place, .c-order__body > p { margin-top: 10px; }
+.c-paylink .c-pay__title { display: none; }
 .c-order__lines { margin-top: 18px; border-top: 2px solid var(--black); }
 .c-order__lines + .c-order__money { border-top: 0; margin-top: 0; }
 .c-purchase__voucher { margin-top: 24px; }
@@ -323,7 +327,7 @@ input[type="radio"]:checked, input[type="checkbox"]:not(.tick input):checked { b
 .c-purchase__qr, .c-gift__qr { width: 196px; margin-top: 16px; padding: 12px; background: #FFFFFF; }
 :is(.c-purchase__qr, .c-gift__qr) svg { display: block; width: 100%; height: auto; }
 .c-purchase__message, .c-gift__message { margin-top: 14px; font-weight: 600; font-size: 1.375rem; line-height: 1.875rem; white-space: pre-line; }
-.c-purchase__worth, .c-gift__worth, .c-purchase__balance { margin-top: 12px; font-weight: 700; font-size: 1.1875rem; }
+.c-gift__worth, .c-purchase__balance { margin-top: 12px; font-weight: 700; font-size: 1.1875rem; }
 .c-purchase__hint, .c-gift__hint { margin-top: 14px; }
 .c-wait__slots { margin-top: 10px; border-top: 2px solid var(--black); }
 
@@ -333,6 +337,12 @@ input[type="radio"]:checked, input[type="checkbox"]:not(.tick input):checked { b
 .band { background: var(--gold); }
 .band .get:empty { display: none; }
 .band .side { padding-bottom: 18px; }
+.band .get { min-height: 0; }
+.band .is-three.is-dollars { margin-bottom: 26px; }
+.field > input + .more, .field > .wrong + .more { margin-top: 8px; }
+.mailed + .c-note { margin-top: 8px; }
+.c-purchase__worth { display: none; }  /* it stands on the grate above */
+#order-step { scroll-margin-top: 20px; }
 .band .count:not(.is-three):not(.is-money) { margin-top: 14px; }
 .band.is-quiet .side { display: none; }
 .band.is-quiet .food { padding-bottom: 24px; }
@@ -340,13 +350,13 @@ input[type="radio"]:checked, input[type="checkbox"]:not(.tick input):checked { b
 .band .roasts path { fill: var(--red); stroke: var(--black); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .band:has(.roasts:not([hidden])) .side { padding-bottom: 12px; }
 .band .count.is-money { height: 96px; }
-.band .count.is-money .number { height: 96px; font-size: min(84px, 21cqw); line-height: 96px; padding: 0; margin-left: 4px; }
+.band .count.is-money .number { height: 96px; font-size: min(84px, calc((100cqw - 40px) / var(--long, 5) * 1.34)); line-height: 96px; padding: 0; margin-left: 4px; }
 .part #notice { margin: 0 0 20px; }
 .giving form { max-width: 700px; }
 .giving .terms { display: block; }
 .giving .button { margin-top: 22px; }
 .amounts .times { grid-template-rows: repeat(2, auto); }
-#step > div { margin-top: 26px; }
+:is(#step, #order-step) > div { margin-top: 26px; }
 #step > .link { margin-top: 6px; }
 
 /* ---- all the prices */
@@ -568,7 +578,7 @@ address { margin-top: 14px; font-weight: 700; font-size: 1.375rem; line-height: 
 
   .counter { display: grid; grid-template-columns: minmax(0, 1fr) min(480px, 33.4cqw); column-gap: 88px; }
   .counter h2 { max-width: 9em; }
-  .order, .when { margin-top: 0; padding-top: 14px; }
+  .order, .when { grid-column: 2; margin-top: 0; padding-top: 14px; }
 
   .find { display: grid; grid-template-columns: minmax(0, 1fr) min(480px, 33.4cqw); column-gap: 88px; }
   .find .now { margin-top: 10px; }
@@ -578,12 +588,13 @@ address { margin-top: 14px; font-weight: 700; font-size: 1.375rem; line-height: 
 
 @container page (min-width: 40em) {
   .band .count.is-money { height: 130px; }
-  .band .count.is-money .number { height: 130px; font-size: 130px; line-height: 130px; }
+  .band .count.is-money .number { height: 130px; font-size: min(130px, calc(620px / var(--long, 5) * 1.34)); line-height: 130px; }
 }
 @container page (min-width: 62em) {
+  .band .is-three.is-dollars { margin-bottom: 0; }
   .band .food { min-height: 380px; height: 400px; --f: 330px; }
   .band .count:not(.is-money) .number { bottom: calc(var(--f) * -.012); }
-  .band .count.is-money .number { height: 190px; font-size: 176px; line-height: 190px; bottom: -4px; }
+  .band .count.is-money .number { height: 190px; font-size: min(176px, calc(var(--split) / var(--long, 5) * 1.34)); line-height: 190px; bottom: -4px; }
   .band .side { padding-top: 26px; }
   .band .people { min-height: 0; }
   .band .word { grid-column: 1 / -1; }

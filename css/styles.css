@@ -254,7 +254,6 @@ s { text-decoration-thickness: 1.5px; }
 .note { font-weight: 700; }
 .receipt { margin-top: 1.5rem; border-top: 3px solid var(--hoja); }
 .receipt .totals { border-top: 0; margin-top: .75rem; padding-top: 0; }
-.receipt .totals .is-total { font: 800 1.6875rem/2.25rem var(--big); }
 
 /* ---------- the page behind the emailed links ---------- */
 
@@ -270,6 +269,10 @@ s { text-decoration-thickness: 1.5px; }
 .order .visit > .cost { grid-column: 3; align-self: start; font-size: 1.25rem; }
 .order .visit > .ways { grid-column: 2 / -1; grid-row: 2; }
 .order .visit > .slip { grid-column: 1 / -1; grid-row: 3; }
+#you { gap: 1rem; padding-top: .75rem; margin-top: 0; }
+#you h3 + p { margin-top: -.75rem; }
+#you .plain { margin-top: .5rem; }
+#place h2 + .totals { margin-top: .75rem; }
 .slip { padding: .25rem 0 .75rem; }
 .slip .totals { border-top: 0; }
 .slip li:last-child { border-bottom: 3px solid var(--hoja); }
@@ -396,6 +399,14 @@ address.big { font-size: 2.125rem; line-height: 2.25rem; }
   .end { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; }
 }
 
+/* Between a tablet and a desk, a drink's name and price do not fit next to each other. */
+@media (min-width: 62.5em) and (max-width: 84.99em) {
+  .drinks .face, .drinks .has .face, .drinks .face.on { flex-direction: column; justify-content: center; align-items: center; gap: 0; font-size: 1.4375rem; line-height: 1.5rem; }
+  .drinks .face.on { flex-flow: row wrap; align-content: center; column-gap: 1rem; }
+  .drinks .face.on .nm { flex: 1 0 100%; text-align: center; }
+  .drinks .face.on i { font-size: 1.75rem; line-height: 1.5rem; }
+}
+
 /* ---------- very large text: the table becomes a list, one meat after another ---------- */
 
 @container menu (max-width: 17rem) {
@@ -421,7 +432,7 @@ address.big { font-size: 2.125rem; line-height: 2.25rem; }
   .choices fieldset, .scope { grid-template-columns: minmax(0, 1fr); }
 }
 
-#times, .taken, .told { container: part / inline-size; }
+#times, .taken, .told, .receipt { container: part / inline-size; }
 @container part (max-width: 17rem) {
   .clock, .clock tbody { display: block; }
   .clock tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin-top: .75rem; }
@@ -429,6 +440,8 @@ address.big { font-size: 2.125rem; line-height: 2.25rem; }
   .clock td { padding: 0; }
   .clock td:empty { display: none; }
   .order .line > .link { grid-area: 3 / 1; justify-self: start; }
+  .order .is-fixed { grid-template-columns: 1.5rem minmax(0, 1fr); }
+  .order .is-fixed .cost { grid-column: 2; grid-row: 2; text-align: left; }
   .stand { grid-template-columns: minmax(0, 1fr); }
   .stand span { text-align: left; }
   .stand li:not(.is-here) b { height: 1.5rem; }

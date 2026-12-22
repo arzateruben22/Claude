@@ -64,7 +64,9 @@
     const found = /^#(?:.*&)?(p|m|w|in)=/.exec(location.hash);
     if (!found || !MARKS.includes(found[1])) return false;
     const open = (/[#&]do=(move|add|cancel|rules)\b/.exec(location.hash) || [])[1] || null;
-    const mark = found[1], token = core.token(mark);
+    const mark = found[1], written = location.hash.split(mark + "=")[1].split("&")[0];
+    // A link that was cut off must not open the booking looked at before it.
+    const token = core.token(mark) === decodeURIComponent(written) ? core.token(mark) : null;
     history.replaceState({ mark, token }, "", location.pathname + location.search);
     if (open) history.pushState({ mark, token, open, isOver: true }, "");
     return true;
@@ -79,7 +81,8 @@
     draw(true);
     window.addEventListener("popstate", () => draw(readAddress()));
     window.addEventListener("hashchange", () => { if (readAddress()) draw(true); });
-    core.on("booking", () => { if (!at().open && !place.querySelector("." + SHUT)) draw(); });
+    // The waiting list place and the pay link look after themselves.
+    core.on("booking", () => { if ((!at().mark || at().mark === "m") && !at().open && !part && !place.querySelector("." + SHUT)) draw(); });
     core.on("account", () => { if (!at().mark && !!me !== core.account.signedIn()) draw(); });
     const offline = byId("offline");
     const watch = () => { offline.hidden = navigator.onLine; };
@@ -96,8 +99,8 @@
     if (part) part.destroy();
     part = null;
     byId("to-mine").hidden = !core.account.signedIn() || !state.mark;
-    const drawn = state.mark === "m" ? await bookingPage(state) : state.mark === "w" ? waitPage(state) : state.mark === "p" ? payPage(state)
-      : state.mark === "in" ? await openLink(state) : await clientPage(state);
+    const drawn = state.mark && state.mark !== "in" && !state.token ? noLink({ code: "not_found" }) : state.mark === "m" ? await bookingPage(state) : state.mark === "w" ? waitPage(state) : state.mark === "p" ? payPage(state)
+      : state.mark === "in" ? await openLink(state) : await clientPage();
     if (mine !== turn || !drawn) return;
     if (drawn !== true) place.replaceChildren(...drawn);
     if (news) put(byId("say"), news);
@@ -192,7 +195,7 @@
 
   function freeWords(answer) {
     const by = answer.booking.quote.policy.cancelBy, one = answer.booking;
-    if (by > core.time.now()) return "Free to cancel or move until " + clock(by) + " " + dayWord(by) + ".";
+    if (by > core.time.now()) return "Free to cancel " + (answer.can.move ? "or move " : "") + "until " + clock(by) + " " + dayWord(by) + ".";
     if (answer.cancelOutcome && answer.cancelOutcome.free) return "You've just booked, so you can still cancel free for a few minutes.";
     return "It's too late to cancel free. You can give your " + (placesOf(one) === 1 ? "place" : "places") + " to someone else.";
   }
@@ -347,7 +350,7 @@
     core.parts.load().then(() => {
       part = core.parts.wait(box, {
         token: state.token, focus: true,
-        text: { title: "Waiting list", leave: "Take me off the list" },
+        text: { title: "Waiting list", leave: "Take me off the list", asked: "For {day}.", none: "Nothing is free yet. We email you when a place opens." },
         onPick: (slot, entry) => { core.remember("again", { start: slot.start, places: entry.lines[0].qty || 1, robe: (entry.lines[0].options || []).length > 0 }); location.href = "index.html"; }
       });
     });
@@ -361,10 +364,10 @@
   }
 
   async function openLink(state) {
-    const answer = await core.account.open(state.token);
+    const answer = state.token ? await core.account.open(state.token) : { ok: false, error: { code: "not_found" } };
     history.replaceState({}, "");
-    if (answer.ok) return clientPage({});
-    return signInPage(answer.error.code === "server" || answer.error.code === "offline" ? answer.error.message : "That sign-in link was used or is older than 15 minutes. Here is a new one.");
+    if (answer.ok || core.account.signedIn()) return clientPage();
+    return signInPage(answer.error.code === "server" || answer.error.code === "offline" ? answer.error.message : "That sign-in link was used or is older than 15 minutes. Type your email for a new one.");
   }
 
   /* ---------- sign in ---------- */
@@ -484,10 +487,11 @@
         core.parts.load().then(() => core.account.planCard({ id: plan.id })).then((answer) => {
           if (!box.isConnected) return;
           if (!answer.ok) return show(wrong, answer.error.message);
-          part = core.parts.pay(box, answer.payment, { what: "card", level: 3, text: { title: "Your new card" } });
+          // The sentences that come with it are those of the first month, and nothing is charged now.
+          part = core.parts.pay(box, Object.assign({}, answer.payment, { sentences: null }), { what: "card", level: 3, text: { title_setup: "Your new card" } });
           part.promise.then((result) => { if (result && result.ok) done("Your new card is saved."); });
         });
-        return [box, wrong];
+        return [p("Nothing is charged now. The new card pays from " + (bill ? long(bill) : "the next time") + ".", "terms"), box, wrong];
       }));
     }
     return [make("h2", "", plan.name), p(says + (plan.card && plan.card.last4 ? " Card ending " + plan.card.last4 + "." : "")), list];

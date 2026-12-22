@@ -88,6 +88,7 @@
     core.remember("next", b ? { start: b.start, what: b.lines.map(function (l) { return l.name; }).join(", "), minutes: b.quote.minutes, at: core.time.now(), mark: token ? token.slice(-6) : "" } : null);
   }
 
+  /* Draws the ring round every booked time in root. */
   function ringTimes(root) {
     root.querySelectorAll("[data-when]").forEach(function (node) {
       if (node.querySelector(".wax--ring")) return;

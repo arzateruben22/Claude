@@ -11,10 +11,16 @@
    2. A photo is for the staff until somebody shares it. The gallery serves a copy
       under a name of its own, so its address says nothing about the client. Taking
       it back removes that copy.
+      A picture a client added to a booking is never shared, because the work in it
+      is mostly somebody else's. In the rows it is the one without by_staff.
    3. Changing the email moves the key to the client's account, so it ends their
       sessions and tells the old address.
    4. Erasing refuses while money or a visit is still open, can be run again when
       it stopped half way, and leaves amounts and dates only.
+
+   For the other files: await CoreOps.people.pictures(ctx, bookings) -> null when the
+   shop does not ask for pictures, or what clients added to these bookings, a Map of
+   booking id -> [{ id, url, caption, width, height }].
 
    Payments and refunds belong to ops-pay.js. Two things here touch their rows and
    never the money in them: joining two records gives them their new client, and
@@ -38,6 +44,7 @@
   const MAX_PHOTO_PIXELS = 60 * 1000 * 1000;
   const MAX_TAGS = 20;
   const IMPORT_ROWS = 200;
+  const PICTURES_A_DAY = 500;             // from customers, for the whole shop: at most 2.5 GB, whoever it is that sends them
 
   const FROM_CUSTOMER = ["pay", "saved", "hold", "cash", "reader"];   // money. A gift card or a credit was paid for before
 
@@ -230,7 +237,7 @@
     const client = await clientOf(ctx.store, args.id);
     const rows = await People.rowsOf(ctx, ctx.store, client.id);
     const [notes, names] = await Promise.all([ctx.store.find("client_notes", { client_id: client.id }, { order: "-created_at" }), staffNames(ctx)]);
-    const photos = await People.photoViews(ctx, rows.photos, "staff");
+    const photos = await staffPhotos(ctx, rows.photos);
     const parts = {
       payments: People.group(rows.payments, "booking_id"), photos: People.group(photos, "bookingId"), answers: People.group(rows.form_answers, "booking_id")
     };
@@ -718,8 +725,10 @@
     return false;
   }
 
+  const SAYS_WHERE = "This photo still says where it was taken. Please add it from the console, which takes that out.";
+
   /* Every check of API.md section 7, on the bytes themselves. */
-  function readPhoto(file) {
+  function readPhoto(file, whereWords) {
     const bytes = bytesOf(file.base64);
     const type = photoType(bytes);
     if (!type) Ops.stop("bad_request", "Photos can be JPEG, PNG or WebP.", "file");
@@ -728,7 +737,7 @@
     const size = photoSize(bytes, type);
     if (!size || !size.width || !size.height) Ops.stop("bad_request", "That photo could not be read. Please try another one.", "file");
     if (size.width * size.height > MAX_PHOTO_PIXELS) Ops.stop("bad_request", "That photo is too large. Please use a smaller one.", "file");
-    if (saysWhere(bytes)) Ops.stop("bad_request", "This photo still says where it was taken. Please add it from the console, which takes that out.", "file");
+    if (saysWhere(bytes)) Ops.stop("bad_request", whereWords || SAYS_WHERE, "file");
     return { bytes, type, width: size.width, height: size.height };
   }
 
@@ -764,7 +773,7 @@
     if (args.id) return photoChange(ctx, args);
     if (!args.clientId) Ops.stop("bad_request", "Please choose the client.", "clientId");
     if (!args.file) Ops.stop("bad_request", "Please choose a photo.", "file");
-    const files = needFiles(ctx);
+    needFiles(ctx);
     const photo = readPhoto(args.file);
     const id = await People.rowId(ctx, "ph", args.idem);
     const ending = "." + ENDINGS[photo.type];
@@ -781,16 +790,25 @@
         to_client: args.toClient === true, by_staff: ctx.auth.staff.id
       });
     });
+    await keepFile(ctx, "admin.client.photo.add", row, isNew, photo);
+    return { photo: await staffPhoto(ctx, row) };
+  }
+
+  /* The file of a row that is there already. No row stays without its file, and no file without its row. */
+  async function keepFile(ctx, op, row, isNew, photo) {
     try {
-      await files.put(row.path, photo.bytes, photo.type);
+      await ctx.files.put(row.path, photo.bytes, photo.type);
     } catch (err) {
       // Sent a second time, the first one may well have its file: that row stays.
       if (isNew) await ctx.store.remove("photos", row.id);
       if (err && err.code === "bad_request") Ops.stop("bad_request", err.message, "file");
-      ctx.log({ level: "warn", op: "admin.client.photo.add", code: (err && err.code) || null, message: "the photo could not be stored" });
+      ctx.log({ level: "warn", op, code: (err && err.code) || null, message: "the photo could not be stored" });
       Ops.stop("not_ready", "The photo could not be saved. Please try again.");
     }
-    return { photo: await staffPhoto(ctx, row) };
+    // Somebody may have taken it away, or erased the client, while the file was on its way.
+    if (await ctx.store.get("photos", row.id)) return;
+    await removeFile(ctx, row.path, "The photo could not be saved. Please try again.");
+    Ops.stop("conflict");
   }
 
   /* The words, the kind and whether the client sees it. The picture itself never changes. */
@@ -805,6 +823,8 @@
       if (args.bookingId !== undefined) patch.booking_id = args.bookingId;
       if (args.vehicleId !== undefined) patch.vehicle_id = args.vehicleId;
       if (given(args.toClient)) patch.to_client = args.toClient;
+      const isTheirs = (name) => name !== "vehicle_id" && patch[name] !== photo[name];
+      if (fromClient(photo) && Object.keys(patch).some(isTheirs)) Ops.stop("not_allowed", "This picture came from the client, so what it says stays as they sent it.");
       return Object.keys(patch).length ? tx.update("photos", photo.id, patch) : photo;
     });
     return { photo: await staffPhoto(ctx, row) };
@@ -816,13 +836,26 @@
     return photo;
   }
 
+  function fromClient(photo) {
+    return !photo.by_staff;
+  }
+
+  /* For the console: with who it came from. */
+  async function staffPhotos(ctx, rows) {
+    const views = await People.photoViews(ctx, rows, "staff");
+    return views.map((view, at) => Object.assign(view, { from: fromClient(rows[at]) ? "client" : "staff" }));
+  }
+
   async function staffPhoto(ctx, row) {
-    return (await People.photoViews(ctx, [row], "staff"))[0];
+    return (await staffPhotos(ctx, [row]))[0];
   }
 
   /* The files first: while the row is there, trying again finds them. */
   async function photoRemove(ctx, args) {
-    const photo = await photoOf(ctx.store, args.id);
+    return dropPhoto(ctx, await photoOf(ctx.store, args.id));
+  }
+
+  async function dropPhoto(ctx, photo) {
     if (photo.public) await ctx.store.update("photos", photo.id, { public: false });
     for (const path of [photo.public_path, photo.path]) await removeFile(ctx, path, "The photo could not be removed yet. Please try again.");
     await ctx.store.remove("photos", photo.id);
@@ -847,6 +880,7 @@
   }
 
   async function shareOn(ctx, photo, args) {
+    if (fromClient(photo)) Ops.stop("not_allowed", "This picture came from the client. The work in it may be somebody else's, so it can not be made public.");
     if (!args.how) Ops.stop("bad_request", "Please say how the client agreed: on a form, in a message or in person.", "how");
     const consent = { how: args.how, by: ctx.auth.staff.id, at: ctx.now() };
     const words = args.caption !== undefined ? args.caption || null : photo.public_caption;
@@ -885,12 +919,125 @@
 
   async function galleryGet(ctx) {
     const rows = await ctx.store.find("photos", { public: true }, { order: "-created_at", limit: GALLERY_SHOWN });
-    const photos = await Promise.all(rows.map(async (row) => {
-      const url = ctx.files && row.public_path ? await ctx.files.url(row.public_path) : null;
-      return url ? Ops.view.photo(row, "public", { url }) : null;
-    }));
+    const urls = await Promise.all(rows.map((row) => (ctx.files && row.public_path ? ctx.files.url(row.public_path) : null)));
+    const pairs = pairsOf(rows.filter((row, at) => urls[at]));
+    const photos = rows.map((row, at) => (urls[at] ? Object.assign(Ops.view.photo(row, "public", { url: urls[at] }), { pair: pairs.get(row.id) || null }) : null));
     return { photos: photos.filter(Boolean) };
   }
+
+  /* A before and an after of one visit get the same small number, first with first and second with second as they were
+     taken. It counts within this one answer, so it says nothing about the visit or the client. */
+  function pairsOf(rows) {
+    const pairs = new Map();
+    const visits = People.group(rows.filter((row) => row.booking_id), "booking_id");
+    let last = 0;
+    for (const own of visits.values()) {
+      const taken = (kind) => own.filter((row) => row.kind === kind).sort((a, b) => a.created_at - b.created_at);
+      const after = taken("after");
+      taken("before").slice(0, after.length).forEach((row, at) => {
+        last += 1;
+        pairs.set(row.id, last);
+        pairs.set(after[at].id, last);
+      });
+    }
+    return pairs;
+  }
+
+  /* ---------- pictures a customer adds to a booking ----------
+
+     "Like this", "this scratch". They come with the link of the booking, so there is nobody to sign in. Each belongs to
+     that booking and to the client it was made for. */
+
+  const NO_LINK = "We could not find that booking. Please use the link in your confirmation.";
+  const PICTURE_SAYS_WHERE = "This picture still says where it was taken. Please take a screenshot of it and add that.";
+
+  function picturesAsked(ctx) {
+    return ctx.config.booking.pictures || null;
+  }
+
+  async function bookingOf(ctx, token) {
+    if (!picturesAsked(ctx)) Ops.stop("not_found", "This shop does not take pictures here.");
+    const booking = await Ops.byToken(ctx, ctx.store, "manage", token);
+    if (!booking) Ops.stop("not_found", NO_LINK);
+    return booking;
+  }
+
+  function isOver(ctx, booking) {
+    return ["done", "no_show"].includes(booking.status) || booking.end_at <= ctx.now();
+  }
+
+  function stopUnlessOpen(ctx, booking) {
+    if (!booking || booking.status !== "confirmed" || isOver(ctx, booking)) Ops.stop("not_allowed", "Pictures can only be added to a booking that is confirmed and still to come.");
+    // Without a client there is no file it would show in, and nothing to erase it with.
+    if (!booking.client_id) Ops.stop("not_allowed", "Pictures can not be added to this booking here. Please show them at your visit.");
+  }
+
+  async function pictureAdd(ctx, args) {
+    const seen = await bookingOf(ctx, args.token);
+    stopUnlessOpen(ctx, seen);
+    needFiles(ctx);
+    const photo = readPhoto(args.file, PICTURE_SAYS_WHERE);
+    const id = await People.rowId(ctx, "ph", seen.id + "|" + args.idem);
+    // Counted here and not before the call, so that made-up links can not use up the day.
+    if (!(await ctx.store.hit("limit:picture:shop:86400", DAY / 1000, PICTURES_A_DAY))) {
+      Ops.stop("rate_limited", "We can not take more pictures today. Please try again tomorrow, or show them at your visit.");
+    }
+    const path = seen.client_id + "/" + id + "." + ENDINGS[photo.type];
+    const made = await ctx.store.tx((tx) => pictureRow(ctx, tx, seen.id, {
+      id, path, kind: "reference", caption: args.caption || null, width: photo.width, height: photo.height, to_client: false, by_staff: null
+    }));
+    await keepFile(ctx, "manage.picture.add", made.row, made.isNew, photo);
+    return { picture: await pictureView(ctx, made.row), left: made.left };
+  }
+
+  async function pictureRow(ctx, tx, bookingId, fields) {
+    await tx.lock("pictures:" + bookingId); // two at once must not make one too many
+    const booking = await tx.get("bookings", bookingId);
+    stopUnlessOpen(ctx, booking);
+    const own = (await tx.find("photos", { booking_id: booking.id })).filter(fromClient);
+    const max = picturesAsked(ctx).max;
+    const known = own.find((row) => row.id === fields.id);
+    if (known) {
+      if (["caption", "width", "height"].some((name) => known[name] !== fields[name]) || !known.path.endsWith(fields.path.split(".").pop())) Ops.stop("conflict", null, "idem");
+      return { row: known, isNew: false, left: Math.max(0, max - own.length) };
+    }
+    if (own.length >= max) {
+      Ops.stop("conflict", "This booking has " + countWords(own.length, "picture", "pictures")[0] + " already, and that is all we take. Take one away to add another.");
+    }
+    const row = await tx.insert("photos", Object.assign({ client_id: booking.client_id, booking_id: booking.id }, fields));
+    return { row, isNew: true, left: max - own.length - 1 };
+  }
+
+  async function pictureRemove(ctx, args) {
+    const booking = await bookingOf(ctx, args.token);
+    const photo = await ctx.store.get("photos", args.id);
+    if (!photo || photo.booking_id !== booking.id || !fromClient(photo)) Ops.stop("not_found", "We could not find that picture.");
+    if (isOver(ctx, booking)) Ops.stop("not_allowed", "This visit is over, so its pictures can not be changed here any more. Please contact us.");
+    return dropPhoto(ctx, photo);
+  }
+
+  /* For whoever has the link, and the client in their account. Nothing in it says who else is involved. */
+  async function pictureView(ctx, row) {
+    return { id: row.id, url: ctx.files ? await ctx.files.url(row.path) : null, caption: row.caption, width: row.width, height: row.height };
+  }
+
+  async function pictures(ctx, bookings) {
+    if (!picturesAsked(ctx)) return null;
+    const rows = (await People.findIn(ctx.store, "photos", "booking_id", bookings.map((booking) => booking.id))).filter(fromClient);
+    rows.sort((a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : 1));
+    const views = await Promise.all(rows.map((row) => pictureView(ctx, row)));
+    const out = new Map(bookings.map((booking) => [booking.id, []]));
+    rows.forEach((row, at) => out.get(row.booking_id).push(views[at]));
+    return out;
+  }
+
+  People.pictures = pictures;
+
+  Ops.onAnswer("account.me", async (ctx, answer) => {
+    const visits = answer.upcoming.concat(answer.past);
+    const own = await pictures(ctx, visits);
+    if (own) for (const visit of visits) visit.pictures = own.get(visit.id);
+  });
 
   /* ---------- the record of a visit ---------- */
 
@@ -1042,7 +1189,7 @@
     const at = (ms) => stamp(ctx, ms);
     const paidFor = new Map(People.receipts(ctx, rows).map((row) => [row.id, row.what]));
     const refs = new Map(rows.bookings.map((row) => [row.id, row.ref]));
-    const photos = await People.photoViews(ctx, rows.photos, "staff");
+    const photos = await staffPhotos(ctx, rows.photos);
     const out = {
       "About this file": { shop: ctx.config.name, made: at(ctx.now()), timeZone: ctx.config.tz, photoLinks: "Links to photos work for five minutes." },
       "Client": {
@@ -1091,7 +1238,7 @@
       }),
       "Notes by the shop": rows.notes.map((row) => ({ note: row.body, by: names.get(row.by_staff) || null, at: at(row.created_at) })),
       "Photos": photos.map((photo) => ({
-        kind: photo.kind, caption: photo.caption, visit: refs.get(photo.bookingId) || null, seenByClient: photo.toClient, inGallery: photo.public, galleryCaption: photo.publicCaption,
+        kind: photo.kind, from: photo.from, caption: photo.caption, visit: refs.get(photo.bookingId) || null, seenByClient: photo.toClient, inGallery: photo.public, galleryCaption: photo.publicCaption,
         agreed: photo.consent ? { how: photo.consent.how, at: at(photo.consent.at), ended: at(photo.consent.ended) } : null, link: photo.url, at: at(photo.createdAt)
       })),
       "Waiting list": rows.waits.map((row) => ({ day: row.day, people: row.party_size, status: row.status, contactGiven: contactWords(row.contact), at: at(row.created_at) })),
@@ -1268,6 +1415,9 @@
       await lockClients(tx, [client]);
       const now = await everything(ctx, tx, client);
       stopWhileOpen(await stillOpen(ctx, tx, now)); // someone may have booked in the meantime
+      // The file of a photo added in the meantime is still there, and its row is all that says where.
+      const gone = new Set(rows.photos.map((photo) => photo.id));
+      if (now.photos.some((photo) => !gone.has(photo.id))) Ops.stop("conflict", "A photo was added at the same moment. Please erase again.");
       const erased = await eraseRows(ctx, tx, client, now);
       return { removed: erased.removed, givenUp: erased.givenUp, kept: keptWords(now, erased.toCome) };
     });
@@ -1388,6 +1538,8 @@
     "admin.client.erase": { who: "owner", writes: true, args: { id: "id" }, run: clientErase },
     "admin.clients.import": { who: "owner", writes: true, args: { rows: ["json:6000", IMPORT_ROWS] }, run: clientsImport },
     "admin.visit.save": { who: "staff", writes: true, args: { bookingId: "id", notes: "text:4000?", data: "json:20000?", toClient: "bool?" }, run: visitSave },
+    "manage.picture.add": { who: "public", limit: "picture", writes: true, args: { token: "token", file: "file", caption: "text:200?", idem: "uuid" }, run: pictureAdd },
+    "manage.picture.remove": { who: "public", limit: "token", writes: true, args: { token: "token", id: "id" }, run: pictureRemove },
     "gallery.get": { who: "public", args: {}, run: galleryGet }
   }));
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -85,7 +85,7 @@ window.Ticket = function (core, place, given) {
       make("div", "told", [
         make("h2", "", title(), { tabindex: "-1" }),
         make("p", "big", sentence(), { role: "status" }),
-        order.status === "received" && ahead ? make("p", "ahead", w.ahead(ahead)) : null,
+        order.status === "received" && order.asap && ahead ? make("p", "ahead", w.ahead(ahead)) : null,
         isLive ? stand(isFresh) : null,
         given.isNew && (isLive || order.status === "pending") ? mail() : null,
         make("p", "note", note, { role: "status", hidden: !note }),
@@ -93,7 +93,7 @@ window.Ticket = function (core, place, given) {
       ]),
       make("div", "receipt", [
         make("ul", "", order.lines.map(speak.fixedLine)),
-        make("dl", "totals", speak.totalRows(order.quote).concat(speak.moneyRows([[w.paid, order.paid || 0]].concat(order.due ? [[w.due, order.due]] : [])))),
+        make("dl", "totals", speak.totalRows(order.quote).concat(speak.moneyRows((order.paid ? [[w.paid, order.paid]] : []).concat(isLive && order.due ? [[w.due, order.due]] : [])))),
         core.shop.preview ? make("p", "sample", w.previewFull) : null,
         core.mode === "demo" ? make("p", "sample", w.nothingSent) : null
       ])

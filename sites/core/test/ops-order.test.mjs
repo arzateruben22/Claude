@@ -875,13 +875,73 @@ test("staff take any time: just begun, minutes before closing, a big order, next
   await rig.check();
 });
 
-test("a goodwill refund does not make an order owed again", async () => {
+/* What is still owed for an order, everywhere it is said: the customer's page, the order and the board in the console,
+   what today asks for, and the rule itself. All of them have to agree. */
+async function owedFor(rig, made) {
+  const row = await rig.store.get("orders", made.id);
+  const payments = await rig.rows("payments", { order_id: made.id });
+  const due = globalThis.CoreEngine.due(row, payments).dueCents;
+  const own = (list) => list.find((one) => one.id === made.id);
+  const now = await board(rig);
+  const today = await rig.ok("admin.today", {}, rig.owner);
+  assert.deepEqual({
+    page: (await rig.ok("order.get", { token: made.token })).order.due,
+    order: (await rig.ok("admin.order.get", { id: made.id }, rig.staff)).order.due,
+    board: own(now.received.concat(now.making, now.ready, now.done)).due,
+    today: own(today.orders).dueCents
+  }, { page: due, order: due, board: due, today: due });
+  assert.equal(today.alerts.filter((one) => one.kind === "balance_due" && one.orderId === made.id).length, due > 0 && row.status === "picked_up" ? 1 : 0);
+  return due;
+}
+
+// A torta is $13.00 and $1.01 tax.
+const TORTA = 1401;
+
+test("money given back before pickup is owed again, in part and in full, and everybody says so", async () => {
+  for (const cents of [500, undefined]) {
+    const rig = await kitchen();
+    const made = await paid(rig, { lines: [torta()] });
+    const back = cents || TORTA;
+    for (const step of ["making", "ready"]) await move(rig, made.id, step);
+    assert.equal(await owedFor(rig, made), 0);
+    await rig.ok("admin.refund", { paymentId: made.payment.id, amountCents: cents, idem: rig.idem() }, rig.owner);
+    assert.equal(await owedFor(rig, made), back);
+    const error = await rig.refused("admin.order.status", { id: made.id, status: "picked_up" }, "conflict", rig.staff);
+    assert.equal(error.dueCents, back);
+    await move(rig, made.id, "picked_up", { pay: "cash", expectCents: back });
+    assert.equal(await owedFor(rig, made), 0);
+    await rig.check();
+  }
+});
+
+test("money given back after pickup is not owed again, unless the owner says so, and everybody says the same", async () => {
+  for (const stillOwed of [false, true]) {
+    const rig = await kitchen();
+    const made = await paid(rig, { lines: [torta()] });
+    for (const step of ["making", "ready", "picked_up"]) await move(rig, made.id, step);
+    const refund = (amountCents) => rig.ok("admin.refund", { paymentId: made.payment.id, amountCents, stillOwed, idem: rig.idem() }, rig.owner);
+    await refund(500);
+    assert.equal(await owedFor(rig, made), stillOwed ? 500 : 0, "in part");
+    await refund(undefined);
+    assert.equal(await owedFor(rig, made), stillOwed ? TORTA : 0, "in full");
+    if (stillOwed) {
+      await rig.refused("admin.order.status", { id: made.id, status: "picked_up", pay: "cash", expectCents: 500 }, "conflict", rig.staff);
+      await move(rig, made.id, "picked_up", { pay: "cash", expectCents: TORTA });
+      assert.equal(await owedFor(rig, made), 0, "paid another way");
+    }
+    await rig.check();
+  }
+});
+
+test("a part given back before pickup and a part after it", async () => {
   const rig = await kitchen();
   const made = await paid(rig, { lines: [torta()] });
-  const payment = (await rig.rows("payments"))[0];
-  await Ops.pay.refund(rig.ctx(rig.owner), payment.id, 500, "late");
-  for (const step of ["making", "ready", "picked_up"]) await move(rig, made.id, step);
-  assert.equal((await rig.store.get("orders", made.id)).status, "picked_up");
+  const refund = (amountCents) => rig.ok("admin.refund", { paymentId: made.payment.id, amountCents, idem: rig.idem() }, rig.owner);
+  for (const step of ["making", "ready"]) await move(rig, made.id, step);
+  await refund(300);
+  await move(rig, made.id, "picked_up", { pay: "reader", expectCents: 300 });
+  await refund(400);
+  assert.equal(await owedFor(rig, made), 0);
   await rig.check();
 });
 

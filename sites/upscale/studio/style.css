@@ -26,8 +26,10 @@ body { margin: 0; position: relative; overflow-x: clip; overflow-anchor: none; c
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 h1, h2, h3 { font: 400 1em/1.2 var(--asked); }
 ul { list-style: none; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; }
 img, svg { display: block; }
-button, input { font: inherit; color: inherit; border-radius: 0; }
+button, input, fieldset, legend { font: inherit; color: inherit; border-radius: 0; }
 button { margin: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; touch-action: manipulation; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .22em; }
 [hidden] { display: none !important; }
@@ -92,7 +94,8 @@ nav a { display: grid; align-items: center; min-height: 2.75rem; font-weight: 60
 .main { flex-grow: 1.35; background: var(--light); color: var(--graphite); font-weight: 700; }
 .other { font-weight: 600; }
 .main:active, .other:active { background: var(--ground); border-color: var(--ground); color: var(--graphite); }
-.main:disabled { opacity: .6; }
+.main:disabled, .main[aria-disabled="true"], .is-busy { opacity: .6; }
+.pair a { display: grid; align-items: center; justify-items: center; text-decoration: none; }
 .block .main:focus-visible { outline: 3px solid var(--graphite); outline-offset: -7px; }
 .word { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.0625rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
 .word:disabled { opacity: .5; cursor: default; }
@@ -148,6 +151,51 @@ nav a { display: grid; align-items: center; min-height: 2.75rem; font-weight: 60
 .like p { flex: 1 1 7rem; }
 .terms { display: grid; gap: .5rem; }
 
+.as-who { max-width: none; overflow-wrap: anywhere; }
+.cards legend { font-weight: 600; }
+.keep .word { margin-left: .25rem; }
+
+/* the payment step. The core brings the pieces, this gives them the page's own look */
+.paying { margin-top: .75rem; }
+.c-pay__body, .c-paylink__body { display: grid; gap: .875rem; max-width: 34rem; }
+.c-pay__title, .c-paylink__title { font-size: 1.5625rem; line-height: 1.3; }
+.c-pay :is(p, dl), .c-paylink :is(p, dl) { margin: 0; }
+.c-pay__status:empty, .c-paylink__status:empty { display: none; }
+.c-pay__status { font-weight: 600; }
+.c-pay__row, .c-paylink__row, .c-paystep__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .5rem 0; border-bottom: 1px solid var(--rule-light); }
+.c-pay__summary > :first-child, .c-pay__money > :first-child, .c-paylink__money > :first-child { border-top: 1px solid var(--rule-light); }
+:is(.c-pay, .c-paylink) dt { flex: 1 1 10rem; }
+:is(.c-pay, .c-paylink) dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.c-paystep:not(.c-paystep--preview), .c-paystep__box { padding: 1rem .875rem; background: var(--light); color: var(--graphite); }
+.c-paystep__title { float: left; width: 100%; font-weight: 700; }
+.c-paystep__title ~ * { clear: both; }
+.c-paystep__outcomes { margin-top: .75rem; }
+.c-paystep__outcomes-title { font-weight: 600; }
+.c-paystep__outcome, .c-paylink__tip { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; }
+:is(.c-paystep__outcome, .c-paylink__tip, .cards) input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--graphite); }
+.block .c-paystep :focus-visible { outline-color: var(--graphite); outline-offset: 2px; }
+.c-note { font-size: .9375rem; line-height: 1.3; }
+.c-paystep .c-note { margin-top: .625rem; }
+:is(.c-pay, .c-paylink) .c-note--sample { margin-top: .75rem; }
+.c-pay__terms { display: grid; gap: .375rem; }
+.c-pay__error, .c-paylink__error { padding: .625rem .75rem; background: var(--ground); color: var(--graphite); font-weight: 600; line-height: 1.35; }
+.c-pay__buttons, .c-paylink__buttons { display: grid; gap: .625rem; }
+.c-pay__button, .c-paylink__button { min-height: 3.5rem; padding: .5rem .875rem; border: 2px solid var(--light); font-size: 1.1875rem; font-weight: 700; line-height: 1.25; text-align: center; }
+.c-pay__button--main, .c-paylink__button--main { background: var(--light); color: var(--graphite); }
+.c-pay__button:active, .c-paylink__button:active { background: var(--ground); border-color: var(--ground); color: var(--graphite); }
+.block .c-pay__button--main:focus-visible, .block .c-paylink__button--main:focus-visible { outline: 3px solid var(--graphite); outline-offset: -7px; }
+.c-pay__next, .c-pay__slots { display: grid; }
+.c-paylink__tips legend { font-weight: 600; }
+.c-paylink__tip-other { display: block; width: 100%; height: 3.25rem; padding: 0 .75rem; border: 0; background: var(--light); color: var(--graphite); font-size: 1.125rem; }
+.c-paylink form { display: grid; gap: .875rem; }
+.c-paylink a { display: inline-grid; align-items: center; min-height: 2.75rem; }
+
+/* booked */
+.booked { margin-top: 1.25rem; font-size: 2.0625rem; line-height: 1.14; text-wrap: balance; }
+.booked + .say { margin-top: .625rem; }
+.booked ~ .aside { margin-top: .75rem; }
+.aside a, .say a { font-weight: 600; }
+
 /* ---- every price ---- */
 
 h2 { font-size: 2.0625rem; line-height: 1.12; }
@@ -180,6 +228,36 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
 .cut-open .block-top { display: flex; }
 .block-title { font-size: 2.0625rem; line-height: 2.25rem; text-wrap: balance; }
 .block-title.is-name { font-family: var(--told); font-weight: 700; }
+
+/* ---- your visits ---- */
+
+.is-waiting { visibility: hidden; }
+.question > h2 { padding: 2.5rem var(--side) .75rem; }
+.lead { padding: 0 var(--side) 1.125rem; }
+.lead p + p { margin-top: .25rem; }
+.lead-what { font-size: 1.1875rem; line-height: 1.6rem; font-weight: 700; }
+.lead-words, .foot-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.lead a, .after a { display: inline-grid; align-items: center; min-height: 2.75rem; }
+.news { margin-bottom: .75rem; padding: .625rem .75rem; background: var(--light); font-weight: 600; line-height: 1.35; }
+.after { max-width: 40rem; padding: .875rem var(--side) 0; }
+.after p + p { margin-top: .375rem; }
+.sign-in { padding: 0 var(--side); }
+.sign-in .main { background: var(--olive); border-color: var(--olive); color: var(--light); }
+.sign-in .main:focus-visible { outline-color: var(--light); }
+.sign-in .problem { max-width: none; background: var(--light); }
+.past > h2 { padding-top: 3.5rem; }
+.past .row-time--day { width: auto; }
+.mine { padding-top: 3.5rem; }
+.mine .rows { border-top: 0; }
+.lines { max-width: 34rem; margin-top: .625rem; }
+.lines li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: .625rem 0; border-top: 1px solid var(--rule-light); }
+.lines li > p:first-child { flex: 1 1 11rem; }
+.lines small { display: block; font-size: .9375rem; line-height: 1.35; }
+.lines-sum { font-weight: 700; font-variant-numeric: tabular-nums; }
+.strip--mine { margin: .75rem calc(var(--side) * -1) 0; }
+.lone { margin-top: 1.5rem; padding-top: 1.25rem; background: var(--olive); color: var(--light); }
+.lone :focus-visible { outline-color: var(--light); }
+.notice { margin: .75rem var(--side) 0; padding: .625rem .75rem; background: var(--light); font-weight: 600; }
 
 /* ---- hours, foot ---- */
 
@@ -228,6 +306,17 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
   .cut-name { padding-block: .5rem .625rem; font-size: 1.125rem; }
   .cut.is-like::after { display: none; }
   .visit { padding-top: 6rem; }
+  .booked { font-size: clamp(2.5rem, 3.6vw, 3.5rem); line-height: 1.06; margin-top: 2rem; }
+  .panel .c-pay__button { min-height: 4rem; font-size: 1.375rem; }
+  .question > h2, .lead, .after, .sign-in { width: 50%; max-width: none; }
+  .question > h2 { padding: 4rem var(--side) 1rem; }
+  .lead { padding-bottom: 2rem; }
+  .lead-what { font-size: 1.375rem; }
+  .past > h2 { padding-top: 6rem; }
+  .past .row-price { order: 1; }
+  .past .row-time { width: auto; }
+  .mine { padding-top: 5rem; }
+  .lone { width: 50%; padding-top: 2rem; }
   .foot { padding-top: 5rem; padding-bottom: 2rem; width: 50%; }
 
   .panel { position: fixed; z-index: 3; top: 0; right: 0; bottom: 0; display: block; width: 50%; overflow-y: auto; background: var(--olive); color: var(--light); scrollbar-width: thin; scrollbar-color: var(--rule-light) transparent; }
@@ -247,14 +336,3 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
   .panel .strip-box { margin-top: 1.75rem; }
   .panel .strip li { width: 10rem; }
 }
-
-/* ---- your visits ---- */
-
-.mine { max-width: 40rem; padding: 1.25rem var(--side) 3rem; }
-.mine h1 { font-size: 2.625rem; line-height: 1.05; }
-.mine h2, .mine h3 { margin-top: 1.5rem; font-size: 1.5625rem; }
-.mine p { margin-top: .5rem; }
-.mine label { display: block; margin-top: .875rem; font-weight: 600; }
-.mine input:not([type="checkbox"], [type="radio"]) { display: block; width: 100%; height: 3.25rem; margin-top: .25rem; padding: 0 .75rem; border: 0; background: var(--light); }
-.mine button { min-height: 3.25rem; margin-top: .75rem; padding: .5rem 1.125rem; background: var(--olive); color: var(--light); font-weight: 600; }
-.mine main a, .mine a { display: inline-grid; align-items: center; min-height: 2.75rem; }

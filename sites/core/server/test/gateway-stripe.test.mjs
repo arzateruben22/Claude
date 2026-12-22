@@ -117,6 +117,7 @@ async function contractHarness(stubOptions) {
       const step = await r.gateway.open({ id: "py_harness_" + saves, mode: "setup", customerId, meta: {} });
       return r.stub.confirm(step.intentId, SAVED[which], { approve: true }).payment_method;
     },
+    refunds: { fail: r.stub.failRefund, pass: r.stub.passRefund, slow: r.stub.slowRefunds },
     advance: r.stub.advance,
     close: r.stub.close
   };
@@ -125,6 +126,8 @@ async function contractHarness(stubOptions) {
 test("gateway contract", (t) => gatewayContract(t, () => contractHarness()));
 test("gateway contract, if Stripe does not count a released hold as refunded", (t) => gatewayContract(t, () => contractHarness({ letGoIsRefund: false })));
 test("gateway contract, if a bank's no leaves no charge behind", (t) => gatewayContract(t, () => contractHarness({ bankNoHasCharge: false })));
+test("gateway contract, if a refund that failed stays in Stripe's sum", (t) => gatewayContract(t, () => contractHarness({ failedLeavesSum: false })));
+test("gateway contract, if Stripe lists the released part of a hold as a refund", (t) => gatewayContract(t, () => contractHarness({ letGoIsListed: true })));
 
 /* ---------- what is sent ---------- */
 
@@ -217,7 +220,7 @@ withRig("form encoding: names and words of any kind arrive as they were", async 
 withRig("get: asks for the card and the latest charge", async (r) => {
   const it = await paid(r);
   await r.gateway.get(it.intentId);
-  assert.deepEqual([r.last().method, r.last().path, r.last().body], ["GET", "/v1/payment_intents/" + it.intentId, { expand: { 0: "payment_method", 1: "latest_charge" } }]);
+  assert.deepEqual([r.last().method, r.last().path, r.last().body], ["GET", "/v1/payment_intents/" + it.intentId, { expand: { 0: "payment_method", 1: "latest_charge", 2: "latest_charge.refunds" } }]);
   const step = await r.gateway.open(payArgs(await customerOf(r), { id: "py_2", mode: "setup" }));
   await r.gateway.get(step.intentId);
   assert.deepEqual([r.last().path, r.last().body], ["/v1/setup_intents/" + step.intentId, { expand: { 0: "payment_method" } }]);
@@ -231,7 +234,7 @@ withRig("charge: a saved card, confirmed at once with nobody there", async (r) =
   const want = {
     amount: "2500", currency: "usd", customer: customerId, payment_method: pm, allowed_payment_method_types: { 0: "card" }, off_session: "true", confirm: "true",
     description: "Sample Barbers, booking SB-1042", metadata: { shop_id: "sample-barbers", payment_id: "py_9", booking_id: "bk_1", core_flow: "saved" },
-    expand: { 0: "payment_method", 1: "latest_charge" }
+    expand: { 0: "payment_method", 1: "latest_charge", 2: "latest_charge.refunds" }
   };
   assert.equal(sent.method + " " + sent.path, "POST /v1/payment_intents");
   assert.deepEqual(sent.body, want);
@@ -246,18 +249,18 @@ withRig("capture, cancel, refund and forget: what each sends", async (r) => {
   const hold = await held(r);
   await r.gateway.capture(hold.intentId, 2000);
   assert.equal(r.last().path, "/v1/payment_intents/" + hold.intentId + "/capture");
-  assert.deepEqual(r.last().body, { amount_to_capture: "2000", expand: { 0: "payment_method", 1: "latest_charge" } });
+  assert.deepEqual(r.last().body, { amount_to_capture: "2000", expand: { 0: "payment_method", 1: "latest_charge", 2: "latest_charge.refunds" } });
   assert.match(r.last().headers["idempotency-key"], new RegExp("^capture:" + hold.intentId + ":2000:[0-9a-f]{16}$"));
 
   await r.gateway.refund({ id: "rf_1", intentId: hold.intentId, amountCents: 500, reason: "She cried about the haircut" });
   assert.equal(r.last().path, "/v1/refunds");
-  assert.deepEqual(r.last().body, { payment_intent: hold.intentId, amount: "500" });
+  assert.deepEqual(r.last().body, { payment_intent: hold.intentId, amount: "500", metadata: { refund_id: "rf_1" } });
   assert.equal(r.last().headers["idempotency-key"], "refund:rf_1");
 
   const other = await held(r, 5000, "py_other");
   await r.gateway.cancel(other.intentId);
   assert.equal(r.last().path, "/v1/payment_intents/" + other.intentId + "/cancel");
-  assert.deepEqual(r.last().body, { expand: { 0: "payment_method", 1: "latest_charge" } });
+  assert.deepEqual(r.last().body, { expand: { 0: "payment_method", 1: "latest_charge", 2: "latest_charge.refunds" } });
   assert.match(r.last().headers["idempotency-key"], new RegExp("^cancel:" + other.intentId + ":[0-9a-f]{16}$"));
 
   const step = await r.gateway.open(payArgs(await customerOf(r), { id: "py_step", mode: "setup" }));
@@ -735,6 +738,41 @@ for (const letGoIsRefund of [true, false]) {
   }, { letGoIsRefund });
 }
 
+for (const letGoIsRefund of [true, false]) {
+  for (const letGoIsListed of [true, false]) {
+    withRig("a dashboard refund of exactly the part that was let go is a refund, whatever Stripe does with that part: " + letGoIsRefund + ", " + letGoIsListed, async (r) => {
+      const hold = await held(r, 5000);
+      assert.deepEqual((await r.gateway.capture(hold.intentId, 3000)).refunds, []);
+      r.stub.refundOutside(hold.intentId, 2000);
+      const state = await r.gateway.get(hold.intentId);
+      assert.deepEqual([state.refundedCents, state.refunds.map((one) => [one.refundId, one.amountCents])], [2000, [[null, 2000]]]);
+    }, { letGoIsRefund, letGoIsListed });
+  }
+}
+
+withRig("more refunds than Stripe puts on a charge: the whole list is read", async (r) => {
+  const it = await paid(r);
+  const made = [];
+  for (let n = 0; n < 12; n += 1) made.push(r.stub.refundOutside(it.intentId, 100).id);
+  await r.stub.failRefund(made[0]);
+  const state = await r.gateway.get(it.intentId);
+  assert.deepEqual([state.refundedCents, state.refunds.length, state.refunds[0].status], [1100, 12, "failed"]);
+  assert.equal(r.last().path, "/v1/refunds");
+});
+
+test("the words for a refund: only one that failed or was canceled has failed, and an answer without a list says nothing", async () => {
+  const charge = (refunds) => ({ id: "ch_1", object: "charge", amount: 4500, amount_refunded: 0, disputed: false, refunds });
+  const row = (status, more) => Object.assign({ id: "re_" + status, object: "refund", amount: 100, status, reason: null, metadata: {}, balance_transaction: "txn_1" }, more);
+  const read = async (refunds) => canned(intentOf("succeeded", { amount: 4500, amount_received: 4500, latest_charge: charge(refunds) })).gateway.get("pi_1");
+  const rows = [row("canceled"), row("failed", { failure_reason: "expired_or_canceled_card" }), row("requires_action"), row("pending"), row(null), row("succeeded")];
+  const state = await read({ object: "list", data: rows, has_more: false });
+  assert.deepEqual(state.refunds.map((one) => [one.status, one.failure]), [
+    ["succeeded", null], ["pending", null], ["pending", null], ["pending", null], ["failed", "expired_or_canceled_card"], ["failed", "unknown"]
+  ]);
+  assert.equal(state.refundedCents, 400);
+  assert.ok(!("refunds" in (await read(undefined))));
+});
+
 withRig("a dispute shows", async (r) => {
   const it = await paid(r);
   assert.equal((await r.gateway.get(it.intentId)).disputed, false);
@@ -785,6 +823,8 @@ withRig("event: a good signature, for each kind of thing an event is about", asy
     ["setup_intent.succeeded", step.intentId, step.intentId, null],
     ["charge.refunded", chargeId, it.intentId, null],
     ["refund.created", refund, it.intentId, null],
+    ["refund.updated", refund, it.intentId, null],
+    ["refund.failed", refund, it.intentId, null],
     ["charge.dispute.created", dispute, it.intentId, null],
     ["customer.subscription.updated", sub.subscriptionId, null, sub.subscriptionId],
     ["invoice.paid", invoiceId, sub.intentId, sub.subscriptionId],

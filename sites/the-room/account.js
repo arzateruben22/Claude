@@ -90,25 +90,28 @@
     const inner = [facts, words ? say(words) : null];
     if (on && table.step) inner.push.apply(inner, { cancel: cancelStep, guests: guestStep, card: cardStep }[table.step](booking, spot));
     else if (on) {
+      // Booked by phone: the table is theirs, and the hold waits for a card.
+      const noCard = can.card && quote.holdCents && !quote.holdWhen;
       const by = quote.policy.cancelBy, held = quote.holdAt === null || quote.holdAt === undefined || quote.holdAt <= core.time.now();
       inner.push(make("div", { className: "next-words" }, desk.lines([
-        quote.holdCents ? (held ? money(quote.holdCents) + " is held on your card, not charged. When you arrive, we let it go." : desk.holdWords(quote)) : null,
-        by > core.time.now() ? "Cancel free until " + desk.untilWords(by, booking.start) + "." : null,
+        noCard ? quote.policy.sentences.now : quote.holdCents ? (held ? money(quote.holdCents) + " is held on your card, not charged. When you arrive, we let it go." : desk.holdWords(quote)) : null,
+        by > core.time.now() ? "Cancel free until " + desk.untilWords(by, booking.start) + "." : can.cancel && table.answer.cancelOutcome.feeCents ? "It's inside " + quote.policy.cancelHours + " hours, so cancelling now costs " + money(table.answer.cancelOutcome.feeCents) + "." : null,
         booking.answers && booking.answers.note ? "Your note: " + booking.answers.note : null
       ])));
+      if (noCard) inner.push(desk.button("Add my card", function () { step("card"); }, { className: "hold add" }));
       inner.push(make("div", { className: "two" }, [
-        can.move ? desk.button("Move it", function () { location.href = "index.html#m=" + table.token; }, { className: "hold" }) : null,
+        can.move ? desk.button("Move it", function () { location.href = "index.html#m=" + table.token; }, { className: noCard ? "line-button" : "hold" }) : null,
         can.cancel ? desk.button("Cancel it", function () { step("cancel"); }, { className: "line-button" }) : null
       ]));
       inner.push(make("p", { className: "doors" }, [
         can.change ? desk.button("Change how many", function () { step("guests"); }, { className: "link" }) : null,
-        can.card ? desk.button("Use another card", function () { step("card"); }, { className: "link" }) : null,
+        can.card && !noCard ? desk.button("Use another card", function () { step("card"); }, { className: "link" }) : null,
         desk.calendar(booking), desk.directions()
       ]));
       if (!can.move) inner.push(make("p", { className: "small" }, ["To move it now, call ", desk.phone(""), "."]));
     } else {
       const last = { pending: "The hold wasn't finished, so nothing is held on your card.", expired: "The hold wasn't finished in time. Nothing was held.", no_show: "You had this table, and we kept it for you." }[booking.status];
-      inner.push(make("div", { className: "next-words" }, desk.lines([last])));
+      inner.push(make("div", { className: "next-words" }, desk.lines([last, booking.paid && !words ? money(booking.paid) + " was taken from your card." : null])));
       inner.push(make("p", { className: "doors" }, desk.anchor(booking.status === "done" ? "Book this table again" : "Book a table", "index.html", {
         onclick: function () { keepAgain(booking); }
       })));
@@ -129,7 +132,7 @@
         if (!answer) return;
         if (!answer.ok) { wrong.hidden = false; return put(wrong, answer.error.message); }
         const after = answer.outcome || {};
-        over(Object.assign({}, table.answer, { booking: answer.booking, can: {} }), after.feeCents ? "It's cancelled. " + money(after.feeCents) + " was taken" + (after.fromHoldCents ? " from the hold, and the rest came off." : ".") : "It's cancelled. " + (after.releaseHold ? "The hold came off. " : "") + "Nothing was taken.");
+        over(Object.assign({}, table.answer, { booking: answer.booking, can: {} }), after.feeCents ? "It's cancelled. " + money(after.feeCents) + " was taken" + (after.fromHoldCents ? " from the hold" + (after.fromHoldCents < booking.quote.holdCents ? ", and the rest came off." : ".") : ".") : "It's cancelled. " + (after.releaseHold ? "The hold came off. " : "") + "Nothing was taken.");
       }, { className: "hold" }),
       desk.button("Keep my table", back, { className: "line-button" })
     ])];
@@ -165,10 +168,10 @@
       const open = part = desk.pay(place, answer.payment, "card", { table: spot, until: booking.start, token: table.token });
       open.promise.then(function (result) {
         if (part !== open || !result) return;
-        if (result.ok) again("Your new card is saved for this table."); else fill(place, [make("p", {}, result.error.message), desk.phone()]);
+        if (result.ok) again(booking.quote.holdWhen ? "Your new card is saved for this table." : "Thank you. Your card is saved for this table."); else fill(place, [make("p", {}, result.error.message), desk.phone()]);
       });
     });
-    return [make("h2", {}, "Another card"), place, desk.button("Keep the card I have", back, { className: "link" })];
+    return [make("h2", {}, booking.quote.holdWhen ? "Another card" : "Your card"), place, desk.button(booking.quote.holdWhen ? "Keep the card I have" : "Not now", back, { className: "link" })];
   }
 
   function keepAgain(booking) {
@@ -233,7 +236,7 @@
       }, { className: "link" })]);
     });
     const part = function (title, list, none) { return list.length || none ? make("section", { className: "own-part" }, [make("h2", {}, title), list.length ? make("ul", {}, list) : make("p", {}, none)]) : null; };
-    const head = sheet(client.name ? "Good evening, " + client.name.split(" ")[0] : "Your page", [
+    const head = sheet(client.name ? "Hello, " + client.name.split(" ")[0] : "Your page", [
       make("p", { className: "lead" }, client.email),
       desk.button("Sign out", async function () { await core.account.out(); find("You're signed out."); }, { className: "link" })
     ], [
@@ -275,15 +278,23 @@
     const inner = make("div", { className: "part-page" });
     fill(box, [make("section", { className: "details own" }, inner)]);
     const parts = core.parts;
-    if (mark === "g") part = parts.purchase(inner, core.token("g"), { level: 1, text: { title_gift: "A gift card", show: "Show this at the host stand.", title_code: "Your code" } });
+    if (mark === "g") part = parts.purchase(inner, core.token("g"), { level: 1, text: { title_gift: "A gift card", show: "Show this at the host stand.", title_code: "Your code" }, on: function (what) { if (what === "loaded") receiver(inner); } });
     if (mark === "c") part = parts.gift(inner, { level: 1, text: { title: "Dinner, from {from}", worth: "{amount} at Damson", show: "Show this at the host stand when you ask for the bill." } });
-    if (mark === "p") part = parts.paylink(inner, { level: 1, text: { title: "Your table at Damson", paid: "Your table is held. There is nothing more to do.", thanks: "Your table is held. We'll see you then." },
-      inner: { pay: { level: 2, text: { title_hold: "The hold", hold: "Hold {amount} on my card", declined: "The bank refused the hold. Nothing was held and nothing was charged. Try another card.", error_payment_failed: "The bank refused the hold. Nothing was held and nothing was charged. Try another card." } } } });
+    if (mark === "p") part = parts.paylink(inner, { level: 1 });
     if (mark === "w") part = parts.wait(inner, { level: 1, onPick: function (slot, wait) {
       core.remember("again", { table: slot.resourceId, party: wait.partySize, at: core.time.parts(slot.start).minutes, date: desk.dateOf(slot.start) });
       location.href = "index.html";
     } });
-    document.title = { g: "A gift card", c: "Your gift card", p: "Hold your table", w: "The waiting list" }[mark] + ", Damson";
+    document.title = { g: "A gift card", c: "Your gift card", p: "Pay Damson", w: "The waiting list" }[mark] + ", Damson";
+  }
+
+  /* A card without an email goes from hand to hand. This is the page to send with it. */
+  async function receiver(inner) {
+    const here = now, answer = await core.purchase.get(core.token("g"));
+    const card = answer.ok && (answer.vouchers || []).find(function (one) { return one.shown || one.code; });
+    if (here !== now || !card || inner.querySelector(".doors")) return;
+    const to = ((answer.purchase.detail || {}).to || {}).name;
+    inner.append(make("p", { className: "doors" }, desk.anchor("See the page for " + (to || "the person who gets it"), "#c=" + (card.shown || card.code))));
   }
 
   // ---- which page

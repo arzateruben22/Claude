@@ -133,17 +133,22 @@
 
   /* A frame is ours to listen to when it is on the same origin. Everything here is a help on top of the buttons. */
   function loaded(shell) {
-    clearTimeout(shell.slow);
-    shell.box.classList.add("is-in");
-    const slow = $(".slow", shell.box);
-    if (slow) slow.remove();
+    if (!shell.since) shell.since = Date.now();
+    const appear = () => {
+      clearTimeout(shell.slow);
+      shell.box.classList.add("is-in");
+      const slow = $(".slow", shell.box);
+      if (slow) slow.remove();
+    };
     let inside, doc;
     try {
       inside = shell.frame.contentWindow;
       doc = inside.document;
       shell.path = inside.location.pathname;
       shell.isForeign = false;
-    } catch (err) { shell.isForeign = true; return; }
+    } catch (err) { shell.isForeign = true; appear(); return; }
+    // The picture stays until the site has its times, so that it does not go from a full page to a waiting one.
+    Promise.race([ready(inside), new Promise((go) => setTimeout(go, 5000))]).then(() => setTimeout(appear, 350));
     slim(shell);
     inside.addEventListener("keydown", (e) => { touched(shell); keyInside(e, shell, doc); });
     ["pointerdown", "touchstart", "wheel"].forEach((name) => doc.addEventListener(name, (e) => {
@@ -152,10 +157,23 @@
     }, { capture: true, passive: true }));
     doc.addEventListener("click", (e) => linkInside(e, shell), true);
     follow(shell);
-    if (shell.kind === "owner") shell.pin = setTimeout(() => {
-      if ($("#k-pin", doc) && shells.owner === shell) say("The PIN is on the page", true);
-    }, 3500);
+    if (shell.kind === "owner") signIn(shell, doc, 0);
     listen(shell, inside);
+  }
+
+  const ready = async (inside) => { try { if (inside.Core && inside.SHOP) await inside.Core.init(inside.SHOP).ready(); } catch (err) { /* it says so itself */ } };
+
+  /* The shop's side of a demo signs itself in. The first time it is seen, one line says why no code was asked for. */
+  function signIn(shell, doc, tries) {
+    shell.pin = setTimeout(() => {
+      if (shells.owner !== shell) return;
+      const place = $("#console", doc), isOpen = place && place.getAttribute("data-stage") === "open", asks = $("#k-pin", doc);
+      if (cur.kind === "owner" && isOpen && !toldSignedIn) {
+        toldSignedIn = true;
+        say("This is a demo, so you are already signed in. A real shop signs in with a code by email.", true);
+      } else if (cur.kind === "owner" && asks && tries > 8) say("The PIN is on the page", true);
+      else if (tries < 40 && !(isOpen && toldSignedIn)) signIn(shell, doc, tries + 1);
+    }, 350);
   }
 
   /* A site 390 wide on a computer looks like it does in the hand: without a scroll bar taking 15 of them. */
@@ -282,11 +300,6 @@
 
   function paintTry() {
     const style = cur.style, kind = cur.kind;
-    if (kind === "owner" && !toldSignedIn && !isPaired()) {
-      toldSignedIn = true;
-      say("This is a demo, so you are already signed in. A real shop signs in with a code by email.", true);
-      return;
-    }
     say(!wide.matches && !touchedOnce.has(spoil(style, kind)) ? lineFor(style, kind) : "");
   }
 
@@ -467,7 +480,8 @@
     const start = make("a", "go is-second", "Start with it"), own = make("a", "word", "Open it on its own");
     start.href = "index.html#start-" + style.id;
     own.href = links.open(style, cur.kind, cur.screen);
-    put(sheet, built, put(make("div", "acts"), press("go", "Send this one", () => openSheet("send", false)), start), put(make("p", "own"), own));
+    put(sheet, built, put(make("div", "acts"), press("go", "Send this one", () => openSheet("send", false)), start), put(make("p", "own"), own),
+      has(style, "owner") ? make("p", "who-for", "The shop’s side opens signed in, because this is a demo. A real shop signs in with a code by email.") : null);
     if (wide.matches) {
       const keys = make("dl", "keys");
       [["Left, Right", "previous, next site"], ["P, C, B", "phone, computer, both sides"], ["S, L", "send, copy the link"], ["A", "every site"], ["Escape", "from the site back to the bar"]]
@@ -510,7 +524,8 @@
   function drawAll() {
     const ask = "What do people ask you all day?";
     put(sheet, heading(isUnknown ? "That site isn’t here." : ask), isUnknown ? make("p", "who-for", ask) : null);
-    if (!cur) { $("b", nameButton).textContent = STUDIO.name; line.textContent = ""; }
+    $("b", nameButton).textContent = cur ? cur.style.style : STUDIO.name;
+    line.textContent = "";
     if (!wide.matches) { put(sheet, ...everyRow()); return; }
     const all = make("div", "all");
     STUDIO.trades.forEach((trade) => {
@@ -524,7 +539,7 @@
         picture.src = "shots/" + style.id + "-slice.webp";
         piece.append(picture);
         put(a, piece, make("span", "", style.style));
-        ["pointerenter", "focus"].forEach((name) => a.addEventListener(name, () => paintPicked(style)));
+        ["pointermove", "focus"].forEach((name) => a.addEventListener(name, () => { if (picked !== style) paintPicked(style); }));
         five.append(a);
       });
       all.append(put(make("div"), make("h2", "", upper(trade.word)), five));
@@ -642,14 +657,15 @@
     key(e);
   });
 
-  /* A page that takes the focus while it loads, without anybody having pressed in it, gives it back. */
+  /* A page that takes the focus while it opens, without anybody having pressed in it, gives it back. Later on the
+     focus may come from a screen reader, and then it stays. */
   let lastTab = 0, isOver = false;
   row.addEventListener("pointerover", (e) => { isOver = e.target.tagName === "IFRAME"; });
   row.addEventListener("pointerout", () => { isOver = false; });
   addEventListener("blur", () => setTimeout(() => {
     const shell = Object.values(shells).find((s) => s.frame === document.activeElement);
     if (!shell) return;
-    if (shell.isPressed || Date.now() - lastTab < 400 || (shell.isForeign && (isOver || !wide.matches))) { shell.isPressed = true; if (shell.isForeign) touched(shell); return; }
+    if (shell.isPressed || Date.now() - lastTab < 400 || (shell.since && Date.now() - shell.since > 8000) || (shell.isForeign && (isOver || !wide.matches))) { shell.isPressed = true; if (shell.isForeign) touched(shell); return; }
     shell.frame.blur();
     bar.focus({ preventScroll: true });
   }, 0));

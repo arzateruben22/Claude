@@ -35,6 +35,11 @@
     choice: { get size() { return size; }, colorPicked: false },
     plan: function () { return plan; },
     colors: site.colors.map(function (one) { return one.name; }),
+    /* Back from the bank's own page. */
+    restore: function (was, job) {
+      if (was && was.size) size = was.size;
+      plan = Object.assign({ quote: core.local.quote({ kind: "booking", lines: job.lines }), color: "" }, job);
+    },
     booked: function () { if (core.account.signedIn() && view === "") drawRecord("h1"); }
   });
   const button = sheet.button;
@@ -144,6 +149,16 @@
     return { words: "The " + hold + " hold didn't go through. Your days are still yours. Use another card, or call us.", isBad: true };
   }
 
+  /* The booking does not carry a late fee that went to a saved card. This page knows it only from the press that
+     caused it, so on a later visit it points to the receipt and claims nothing. */
+  function cancelledWords(booking) {
+    const known = history.state && history.state.charged;
+    const cents = booking.paid > 0 ? booking.paid : known && known.ref === booking.ref ? known.cents : null;
+    if (cents > 0) return core.money(cents) + " was charged for canceling late.";
+    if (cents === 0 || (booking.quote.policy || {}).type !== "card") return "Nothing was charged.";
+    return "If a late fee applied, its receipt is in your car's record.";
+  }
+
   function cancelWords(booking, outcome) {
     const quote = booking.quote || {};
     if (outcome.free && outcome.releaseHold) return "The " + core.money(quote.holdCents) + " hold comes off your card. Canceling costs nothing.";
@@ -170,7 +185,7 @@
 
     const titles = { cancelled: "Canceled", expired: "This wasn't finished", pending: "This isn't finished yet", no_show: "Missed visit" };
     const lead = {
-      cancelled: booking.paid > 0 ? core.money(booking.paid) + " was charged for canceling late." : "Nothing was charged.",
+      cancelled: cancelledWords(booking),
       expired: "The card step wasn't finished in time. Nothing was saved or held.",
       pending: "The card step is still open, so the time is only kept for a few minutes.",
       no_show: "We had you down for " + day(booking.start) + ". If that's wrong, call us.",
@@ -274,7 +289,10 @@
       make("p", "", cancelWords(fresh.booking, fresh.cancelOutcome)),
       make("div", "foot-go", [button("Keep it", function () { closePanel(panel); }, "button line-only"), button("Cancel it", async function (node) {
         const answer = await press(node, panel, function () { return core.manage.cancel(token); });
-        if (answer && answer.ok) drawBooking(token, "h1");
+        if (!answer || !answer.ok) return;
+        const out = answer.outcome || fresh.cancelOutcome;
+        history.replaceState(Object.assign({}, history.state, { charged: { ref: fresh.booking.ref, cents: out.chargeCents + out.fromHoldCents } }), "");
+        drawBooking(token, "h1");
       })])
     ]);
   }
@@ -325,7 +343,7 @@
         const service = core.shop.index.services[line.id];
         const quote = core.local.quote({ kind: "booking", lines: lines });
         if (lines[0].variants.size) size = lines[0].variants.size;
-        plan = { lines: lines, quote: quote, words: service.name, color: "" };
+        plan = { lines: lines, quote: quote, words: quote.ok ? workWords(quote) : service.name, color: "" };
         sheet.open(service.mode === "days" ? "days" : line.id, document.activeElement, { slot: slot, size: size });
       }
     });

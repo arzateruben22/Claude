@@ -160,7 +160,7 @@
     const isStopped = !!plan.endsAt, isBehind = plan.status === "past_due", day = C.dayText(plan.endsAt || plan.nextBillAt);
     const box = build("div", { class: "acct__box" });
     const lines = [];
-    if (isBehind) lines.push(p("Your card didn't go through on " + day + ". Change it here to keep washing.", "acct__bad"));
+    if (isBehind) lines.push(p("Your card didn't go through" + (plan.nextBillAt <= core.time.now() ? " on " + day : "") + ". Change it here to keep washing.", "acct__bad"));
     else if (isStopped) lines.push(p("Stopped. It works until " + day + ", and nothing more is charged."));
     if (plan.nextPlan) { const next = C.goodFor({ id: plan.nextPlan.planId }, null); lines.push(p("From " + day + " it's No. " + next.n + " all month, " + C.sizeWord(next.size) + ", " + C.dollars(plan.nextPlan.priceCents) + ".")); }
     if (plan.left.today === 0 && !isBehind) lines.push(p("Washed today" + (pass && pass.lastUsedAt ? " at " + C.clockText(pass.lastUsedAt) : "") + ". See you tomorrow."));
@@ -173,7 +173,7 @@
     ];
     if (pass && pass.shown) acts.unshift(button("Show my code", "link shower", function (el) { el.closest(".row").querySelector(".row__head").click(); }));
     const extra = build("div", { class: "row__text row__text--always" }, [build("div", { class: "acct__facts" }, lines), acts.length ? build("p", { class: "pass__do" }, acts) : null, box]);
-    return row(good, "No. " + good.n + " all month", [C.sizeOf(good.size).name, carWords(car)].filter(Boolean).join(". "), isStopped ? "Ends" : C.dollars(plan.nextBillCents || plan.priceCents), isStopped ? day : "on " + day, pass, extra, plan.left.today === 0 ? "done" : "yes");
+    return row(good, "No. " + good.n + " all month", [C.sizeOf(good.size).name, carWords(car)].filter(Boolean).join(". "), isStopped ? "Ends" : C.dollars(isBehind ? plan.priceCents : plan.nextBillCents || plan.priceCents), isStopped ? day : isBehind ? "open" : "on " + day, pass, extra, plan.left.today === 0 ? "done" : "yes");
   }
 
   /* One question at a time, under the links. The first thing in it gets the keyboard. */

@@ -26,6 +26,13 @@ async function seeded(shop, at) {
   return rig;
 }
 
+/* The same shop at the usual moment, filled once for all the tests that only look at it. */
+const looked = new Map();
+function lookAt(trade) {
+  if (!looked.has(trade)) looked.set(trade, seeded(all[trade]()));
+  return looked.get(trade);
+}
+
 const sum = (list, pick) => list.reduce((total, one) => total + pick(one), 0);
 const dayOf = (rig, ms) => Engine().time.parts(ms, rig.config.tz).date;
 const serviceOf = (rig, booking) => rig.config.services.find((one) => one.id === booking.lines[0].id);
@@ -82,7 +89,8 @@ test("a full shop is made in under 400 ms", async () => {
       times.push(Math.round(Math.min(performance.now() - from, (used.user + used.system) / 1000)));
     }
     const rows = await Promise.all(Object.keys(globalThis.CoreTables.tables).map((table) => rig.rows(table)));
-    const size = Math.round(JSON.stringify(rows).length / 1024);
+    // What the store writes on the device: it leaves out what is empty.
+    const size = Math.round(JSON.stringify(rows, (key, value) => (value === null || key === "shop_id" ? undefined : value)).length / 1024);
     console.log("seed " + name + ": " + times.join(", ") + " ms, " + sum(rows, (list) => list.length) + " rows, " + size + " KB");
     // The best one counts: the first also warms up, and other work on this machine is not the seed's time.
     assert.ok(Math.min(...times) < 400, name + " took " + Math.min(...times) + " ms");
@@ -117,7 +125,7 @@ test("the same shop on the same day gets the same activity, whatever the hour", 
 
 test("every row says it is a sample, and nobody in it is real", async () => {
   for (const trade of TRADES) {
-    const rig = await seeded(all[trade]());
+    const rig = await lookAt(trade);
     const tables = globalThis.CoreTables.tables;
     let marked = 0;
     for (const table of Object.keys(tables)) {
@@ -168,7 +176,26 @@ test("a preview of a real shop: sample client 1 and so on, and no word the shop 
     for (const row of await rig.rows("vouchers")) if (row.message) assert.equal(row.message, "Sample message");
     for (const row of await rig.rows("refunds")) assert.ok(["Sample reason", "cancelled"].includes(row.reason));
     for (const row of await rig.rows("reservations", { kind: "block" })) assert.equal(row.note, "Sample time off");
+    // Nothing bad is said about a made-up person of a real shop, and none of the shop's photos shows one.
+    assert.equal((await rig.rows("photos")).length, 0);
+    assert.equal((await rig.rows("bookings", { status: "no_show" })).length, 0);
+    for (const row of await rig.rows("bookings", { status: "cancelled" })) assert.ok(row.quote.outcome.free && row.quote.outcome.feeCents === 0);
+    for (const row of await rig.rows("payments")) assert.ok(!row.kind.startsWith("fee_") && row.disputed === false && row.status !== "failed", row.kind);
+    for (const row of await rig.rows("refunds")) assert.ok(row.by_staff ? row.reason === "Sample reason" : row.reason === "cancelled");
+    for (const row of (await rig.rows("form_answers")).concat(await rig.rows("bookings"))) {
+      const form = row.form_id ? rig.config.forms.find((one) => one.id === row.form_id) : { fields: rig.config.questions || [] };
+      for (const field of form.fields) if (field.type === "check" && !field.required) assert.ok(!(row.answers || {})[field.id], "no illness is made up");
+    }
+    // What they paid is what the shop asks today.
+    for (const row of (await rig.rows("bookings", { status: "done" })).filter((one) => !one.quote.creditUsed && one.source === "site").slice(0, 25)) {
+      const today = Engine().quote(rig.config, { kind: "booking", lines: row.lines, partySize: row.party_size, slot: { start: row.start_at, resourceId: row.resource_id }, postal: row.address ? row.address.postal : undefined }, { nowMs: row.created_at });
+      assert.equal(today.totalCents, row.quote.totalCents);
+    }
     await rig.check();
+    // The line and the orders that come later are samples by number too.
+    await minutes(rig, 15);
+    for (const row of await rig.rows("orders")) assert.match(row.contact.name, /^Sample client \d+$/);
+    for (const row of await rig.rows("shops")) for (const entry of row.live_queue.entries) assert.match(entry.label, /^Sample car \d+$/);
   }
 });
 
@@ -177,7 +204,7 @@ test("a preview of a real shop: sample client 1 and so on, and no word the shop 
 /* Takes every visit out of the book and asks the engine for its place again, with all the others still in it. */
 test("every visit has a place the engine gives, at a moment when it could be booked", async () => {
   for (const trade of TRADES) {
-    const rig = await seeded(all[trade]());
+    const rig = await lookAt(trade);
     const bookings = await rig.rows("bookings");
     const reservations = await rig.rows("reservations");
     // A visit that was called off or missed left its place to somebody else.
@@ -190,7 +217,8 @@ test("every visit has a place the engine gives, at a moment when it could be boo
       assert.equal(place.ok, true, trade + " " + row.ref + " (" + service.id + "): " + JSON.stringify(place));
       assert.deepEqual([place.start_at, place.end_at, place.mode], [row.start_at, row.end_at, row.mode]);
       assert.ok(row.created_at < rig.clock.now() && row.created_at < row.start_at);
-      if (service.vehicle) assert.ok(row.vehicle && row.vehicle_id);
+      // Who only called has no page in the book of clients, and so no car there. What car it is they said.
+      if (service.vehicle) assert.ok(row.vehicle && (row.vehicle_id || !row.client_id));
       if (service.address) assert.ok(row.address.line1 && row.address.postal);
       const expected = row.end_at <= rig.clock.now() ? ["done"] : row.start_at <= rig.clock.now() ? ["arrived"] : ["confirmed"];
       assert.ok(expected.includes(row.status), row.ref + " is " + row.status);
@@ -202,7 +230,7 @@ test("every visit has a place the engine gives, at a moment when it could be boo
 
 test("four months of visits: regulars, new faces, and gaps left free", async () => {
   for (const trade of TRADES) {
-    const rig = await seeded(all[trade]());
+    const rig = await lookAt(trade);
     const now = rig.clock.now();
     const people = await rig.rows("clients");
     assert.ok(people.length >= 40 && people.length <= 60);
@@ -303,6 +331,285 @@ test("seed.line: the order being made and how many wait behind it, while the sho
   }
 });
 
+/* ---------- the next two weeks ---------- */
+
+/* What is taken on a day, in minutes of chairs and in places of sessions, from the reservations. */
+function takenOn(rig, reservations, date) {
+  const rows = reservations.filter((row) => row.active && row.kind === "booking" && dayOf(rig, row.start_at) === date);
+  return { minutes: sum(rows.filter((row) => row.capacity === 1), (row) => (row.end_at - row.start_at) / 60000), places: sum(rows.filter((row) => row.capacity > 1), (row) => row.units) };
+}
+
+test("the next two weeks are as full as today: a session by its list, tables by the clock, chairs and bays by seed.busy", async () => {
+  const load = { session: { weekday: [0.2, 1, 0.5], weekend: [1, 0.5] } };
+  const bath = await seeded(Object.assign(spa(), { seed: { load } }));
+  const service = bath.config.services.find((one) => one.id === "session");
+  const [today, reservations] = [dayOf(bath, bath.clock.now()), await bath.rows("reservations")];
+  for (let ahead = 0; ahead < 14; ahead += 1) {
+    const date = Engine().time.addDays(today, ahead);
+    const day = await bath.ok("slots.day", { date, lines: [{ id: "session", qty: 1 }], all: true });
+    const list = load.session[[0, 6].includes(new Date(date + "T00:00:00Z").getUTCDay()) ? "weekend" : "weekday"];
+    const wanted = service.capacity * sum(list, Number);
+    const { places } = takenOn(bath, reservations.filter((row) => row.resource_id === "session:session"), date);
+    assert.ok(Math.abs(places - wanted) <= list.length, date + ": " + places + " places of " + wanted);
+    // The count on the page, the owner's calendar and the book are one and the same.
+    const calendar = await bath.ok("admin.calendar", { from: date, to: date, resourceId: "session:session" }, bath.owner);
+    const listed = new Set(calendar.bookings.map((row) => row.id));
+    assert.equal(sum((await bath.rows("bookings")).filter((row) => listed.has(row.id)), (row) => row.lines[0].qty), places, date + ": the calendar");
+    for (const slot of day.slots) {
+      const there = sum(reservations.filter((row) => row.resource_id === "session:session" && row.start_at === slot.start), (row) => row.units);
+      assert.equal(slot.left, service.capacity - there, date + " " + slot.label);
+    }
+  }
+  await bath.check();
+
+  const room = restaurant();
+  room.seed = { load: { dinner: { weekday: { "11:00": 0.4, "14:00": 0.8, "20:00": 0.6 }, weekend: { "09:00": 0.4, "14:00": 0.8, "20:00": 0.6 } } } };
+  for (const [name, shop, least] of [["tables", room, 0.5], ["chairs", barber(), 0.6], ["bays", Object.assign(carcare(), { seed: { busy: 0.6 } }), 0.4]]) {
+    const rig = await seeded(shop);
+    const rows = await rig.rows("reservations");
+    const week = (from) => sum([0, 1, 2, 3, 4, 5, 6], (i) => takenOn(rig, rows, Engine().time.addDays(dayOf(rig, rig.clock.now()), from + i)).minutes);
+    const [first, second] = [week(0), week(7)];
+    assert.ok(first > 0 && second > first * least, name + ": " + first + " minutes in the first week, " + second + " in the second");
+    const later = (await rig.rows("bookings", { start_at: { gt: rig.clock.now() + 6 * DAY } })).filter((row) => row.status === "confirmed");
+    for (const row of later.filter((one) => !one.client_id)) assert.match(row.contact.name, /^\w+ [A-Z]\.$/, "a first name and an initial");
+    await rig.check();
+  }
+});
+
+/* ---------- the line moves by itself ---------- */
+
+const lineOf = async (rig) => (await rig.rows("shops"))[0].live_queue;
+const waitingIn = (queue, lane) => queue.entries.filter((entry) => entry.lane === lane && entry.status !== "ready");
+
+/* A minute at a time, the way an open page sweeps. */
+async function minutes(rig, count, each) {
+  for (let i = 0; i < count; i += 1) {
+    rig.clock.forward("1m");
+    const swept = await rig.ok("sys.sweep", {}, rig.system);
+    assert.deepEqual(swept.failed, []);
+    if (each) await each(i);
+  }
+}
+
+function washWith(lanes) {
+  const shop = carcare();
+  shop.queue = { lanes: [{ id: "paid", name: "Paid" }, { id: "a", name: "A" }, { id: "b", name: "B" }], perItemMinutes: 3 };
+  if (lanes) shop.seed = { line: { lanes } };
+  return shop;
+}
+
+test("seed.line.lanes: as many cars in each lane as shop.js says, and none at night", async () => {
+  const rig = await seeded(washWith({ paid: 1, a: 4, b: 0, gone: 7 }));
+  assert.deepEqual((await rig.ok("queue.get", {})).lanes.map((lane) => lane.cars), [1, 4, 0]);
+  const queue = await lineOf(rig);
+  const now = rig.clock.now();
+  assert.equal(queue.entries.filter((entry) => entry.lane === "a" && entry.status === "working").length, 1, "one at a time");
+  for (const entry of queue.entries) {
+    assert.ok(entry.sample === true && entry.at <= now && now - entry.at < 30 * 60000, "nobody waits for hours");
+    if (entry.startedAt) assert.ok(entry.startedAt >= entry.at && entry.startedAt <= now);
+    if (entry.status === "ready") assert.ok(entry.readyAt >= entry.startedAt && entry.readyAt <= now);
+    if (entry.status === "working") assert.ok(now - entry.startedAt < 3 * 60000);
+  }
+  const plain = await seeded(washWith(null));
+  assert.ok((await plain.ok("queue.get", {})).lanes.every((lane) => lane.cars >= 1 && lane.cars <= 4), "a number of its own without a hint");
+  assert.deepEqual((await seeded(washWith({ a: 900 }))).config.seed.line.lanes, { a: 900 });
+  // Half past five, six minutes before closing, and at night.
+  const late = await seeded(washWith({ paid: 6, a: 6, b: 6 }), "2027-01-05 17:54");
+  assert.ok((await late.ok("queue.get", {})).lanes.every((lane) => lane.cars <= 2), "no car that could not be done any more");
+  assert.deepEqual((await lineOf(await seeded(washWith({ a: 4 }), "2027-01-05 23:00"))).entries, []);
+});
+
+test("a sample car is done after its minutes, the next one starts, and each lane stays near its number", async () => {
+  const usual = { paid: 1, a: 4, b: 2 };
+  const rig = await seeded(washWith(usual));
+  const first = new Set((await lineOf(rig)).entries.map((entry) => entry.id));
+  const seen = [];
+  await minutes(rig, 60, async () => {
+    const queue = await lineOf(rig);
+    seen.push(Object.keys(usual).map((lane) => waitingIn(queue, lane).length).join(" "));
+    for (const lane of Object.keys(usual)) {
+      const working = queue.entries.filter((entry) => entry.lane === lane && entry.status === "working");
+      assert.ok(working.length <= 1 && waitingIn(queue, lane).length <= usual[lane] + 2, lane + ": " + seen[seen.length - 1]);
+      for (const entry of working) assert.ok(rig.clock.now() - entry.startedAt <= 3 * 60000);
+    }
+    for (const entry of queue.entries) assert.ok(rig.clock.now() - entry.at < 40 * 60000, "nobody waits for hours");
+  });
+  assert.ok(new Set(seen).size > 6, "never the same for long: " + seen.join(", "));
+  assert.ok((await lineOf(rig)).entries.every((entry) => !first.has(entry.id)), "after an hour they are all other cars");
+  for (const [i, lane] of Object.keys(usual).entries()) {
+    const average = sum(seen, (text) => Number(text.split(" ")[i])) / seen.length;
+    assert.ok(Math.abs(average - usual[lane]) < 1.2, lane + " has " + average.toFixed(1) + " on average");
+  }
+  assert.equal(rig.mail.length, 0);
+  await rig.check();
+});
+
+test("two open tabs do not move the line faster, and a tab that slept catches up to the same line", async () => {
+  const [one, two, asleep] = [await seeded(washWith({ a: 4 })), await seeded(washWith({ a: 4 })), await seeded(washWith({ a: 4 }))];
+  await minutes(one, 20);
+  for (let i = 0; i < 20; i += 1) {
+    two.clock.forward("1m");
+    await Promise.all([two.ok("sys.sweep", {}, two.system), two.ok("sys.sweep", {}, two.system)]);
+    await two.ok("sys.sweep", {}, two.system);
+  }
+  asleep.clock.forward("20m");
+  await asleep.ok("sys.sweep", {}, asleep.system);
+  const plain = async (rig) => (await lineOf(rig)).entries;
+  assert.deepEqual(await plain(two), await plain(one));
+  assert.deepEqual(await plain(asleep), await plain(one));
+});
+
+test("nothing moves while the line is paused or the shop is closed, nor outside a demo", async () => {
+  const rig = await seeded(washWith({ a: 4 }));
+  await rig.ok("admin.queue.pause", { on: true, reason: "Rain" }, rig.staff);
+  const { entries } = await lineOf(rig);
+  await minutes(rig, 10);
+  assert.deepEqual((await lineOf(rig)).entries, entries);
+  // It goes on from there. The minutes of the pause are not made up for.
+  await rig.ok("admin.queue.pause", { on: false }, rig.staff);
+  await minutes(rig, 1);
+  assert.ok((await lineOf(rig)).entries.filter((entry) => !entries.some((one) => one.id === entry.id)).length <= 3);
+  assert.ok((await lineOf(rig)).entries.filter((entry) => entry.status === "ready").length <= 4);
+
+  const late = await seeded(washWith({ a: 4 }), "2027-01-05 17:40");
+  await minutes(late, 30);
+  assert.deepEqual((await lineOf(late)).entries, [], "the lot is empty once the shop is closed");
+  const live = await start(washWith({ a: 4 }), { at: TUESDAY });
+  await live.store.insert("counters", { id: "sample:day", value: 1 });
+  await live.ok("sys.sweep", {}, live.system);
+  assert.equal((await live.rows("shops")).length, 0);
+});
+
+test("a car somebody put in the line or moved is left alone, and the others go on", async () => {
+  const rig = await seeded(washWith({ paid: 2, a: 3, b: 2 }));
+  const added = (await rig.ok("admin.queue.add", { lane: "a", label: "My own car" }, rig.staff)).entry;
+  const touched = (await lineOf(rig)).entries.find((entry) => entry.lane === "b" && entry.status === "in_line");
+  await rig.ok("admin.queue.step", { id: touched.id, status: "working" }, rig.staff);
+  await minutes(rig, 90);
+  const { entries } = await lineOf(rig);
+  const mine = entries.find((entry) => entry.id === added.id);
+  assert.deepEqual([mine.status, mine.startedAt, mine.label], ["in_line", null, "My own car"]);
+  assert.equal(entries.find((entry) => entry.id === touched.id).status, "working");
+  assert.ok(entries.some((entry) => entry.lane === "a" && entry.sample && entry.startedAt > rig.clock.now() - 5 * 60000), "the lane does not stand still");
+});
+
+test("sample orders go from received to picked up, new ones come, and the number on the board goes up", async () => {
+  const rig = await seeded(Object.assign(restaurant(), { seed: { line: { serving: 46, waiting: 5 } } }), "2027-01-05 12:10");
+  const aboutOrders = async () => (await rig.rows("messages")).filter((row) => row.order_id).length;
+  const messages = await aboutOrders();
+  const board = [];
+  const steps = new Map();
+  await minutes(rig, 60, async () => {
+    const shown = await rig.ok("queue.get", {});
+    board.push(shown.serving);
+    const today = await rig.rows("orders", { day: "2027-01-05" });
+    const waiting = today.filter((row) => row.status === "received" && row.pickup_at < rig.clock.now() + 45 * 60000);
+    assert.ok(waiting.length >= 1 && waiting.length <= 8, waiting.length + " wait");
+    for (const row of today) steps.set(row.id, (steps.get(row.id) || []).concat(row.status));
+  });
+  assert.ok(board.every((number, i) => i === 0 || number >= board[i - 1]), "it never goes back: " + board);
+  assert.ok(board[59] - 46 >= 8 && board[59] - 46 <= 40, "from 46 to " + board[59]);
+  const order = ["received", "making", "ready", "picked_up"];
+  for (const list of steps.values()) assert.deepEqual(list.map((one) => order.indexOf(one)), list.map((one) => order.indexOf(one)).sort((a, b) => a - b));
+  const today = await rig.rows("orders", { day: "2027-01-05" });
+  for (const row of today) {
+    const times = [row.created_at, row.started_at, row.ready_at, row.done_at].filter((at) => at !== null);
+    assert.deepEqual(times, times.slice().sort((a, b) => a - b), "no order is ready before it came in: " + row.number);
+    assert.ok(rig.clock.now() - row.pickup_at < 30 * 60000 || row.status === "picked_up", row.number + " is not forgotten");
+    assert.ok(row.sample === true && Engine().due(row, await rig.rows("payments", { order_id: row.id })).dueCents === 0);
+  }
+  assert.equal(new Set(today.map((row) => row.number)).size, today.length);
+  assert.equal(await aboutOrders(), messages, "no message about any of them");
+  for (const row of await rig.rows("stock")) assert.ok(row.left > 0, row.id + " is not sold out by sample people");
+  assert.equal(rig.mail.length, 0);
+  assert.deepEqual(await troubles(rig), []);
+  await rig.check();
+});
+
+test("a visitor's own order goes through the kitchen by itself, until somebody signs in at the console", async () => {
+  const mine = async (rig, name) => {
+    const item = rig.config.items.find((one) => !one.hidden && !one.days && one.stock === null && one.priceCents > 0 && !(one.groups || []).length && !(one.variants || []).length);
+    const made = await rig.ok("order.start", { lines: [{ id: item.id, qty: 1 }], client: rig.someone({ name }), idem: rig.idem() });
+    if (made.payment) await rig.pay(made.payment);
+    return (await rig.rows("orders", { sample: false }))[0].id;
+  };
+  const alone = await seeded(restaurant(), "2027-01-05 12:10");
+  const id = await mine(alone, "Pat Sample");
+  const steps = [];
+  await minutes(alone, 60, async () => {
+    const row = await alone.store.get("orders", id);
+    if (steps[steps.length - 1] !== row.status) steps.push(row.status);
+    if (row.status === "ready") assert.ok(row.ready_at <= row.pickup_at + 60000 && row.ready_at >= row.pickup_at - 5 * 60000, "ready at its time");
+  });
+  assert.deepEqual(steps, ["received", "making", "ready"], "and it waits there for whoever ordered it");
+  assert.equal((await alone.rows("messages", { order_id: id, template: "order_ready" })).length, 1);
+  await alone.check();
+
+  const watched = await seeded(restaurant(), "2027-01-05 12:10");
+  await watched.ok("staff.pin", { pin: "2468" });
+  const theirs = await mine(watched, "Pat Sample");
+  await minutes(watched, 40);
+  assert.equal((await watched.store.get("orders", theirs)).status, "received", "it waits for the person at the counter");
+  // A sample order somebody moved is theirs from then on. The others still go on.
+  const [sample] = await watched.rows("orders", { status: "received", sample: true });
+  await watched.ok("admin.order.status", { id: sample.id, status: "making" }, watched.staff);
+  await minutes(watched, 40);
+  assert.equal((await watched.store.get("orders", sample.id)).status, "making");
+  assert.ok((await watched.rows("orders", { sample: true })).some((row) => row.created_at > watched.clock.now() - 20 * 60000));
+  await watched.check();
+});
+
+/* ---------- the shelf ---------- */
+
+test("a shop with a queue that has no lanes sells orders, an item with a pool keeps its own count, and no pool runs out", async () => {
+  const shop = restaurant();
+  shop.queue = { lanes: [] };
+  shop.items.find((one) => one.id === "torta").stock = 10;
+  shop.items.push({ id: "flan", name: "Flan", group: "Bread", priceCents: 500, stock: 8 }, { id: "agua", name: "Agua", group: "Drinks", priceCents: 300 }, { id: "sope", name: "Sope", group: "Tacos", priceCents: 700 });
+  shop.pools = [{ id: "rolls", name: "rolls", stock: 40 }];
+  for (const at of ["2027-01-05 11:20", "2027-01-05 17:00", "2027-01-05 21:30"]) {
+    const rig = await seeded(JSON.parse(JSON.stringify(shop)), at);
+    const board = await rig.ok("admin.orders", {}, rig.owner);
+    assert.ok(board.received.length > 0 && board.making.length > 0, at + ": orders on the board");
+    const left = (await rig.rows("stock")).reduce((out, row) => Object.assign(out, { [row.id]: row.left }), {});
+    assert.deepEqual(Object.keys(left).sort(), ["concha", "flan", "rolls", "torta"], "every count there is");
+    assert.ok(left.rolls >= 8, "the pool is not empty");
+    const gone = Object.keys(left).filter((id) => left[id] === 0);
+    assert.deepEqual(gone, at.endsWith("11:20") ? [] : ["flan"], at + ": in the course of the day one thing sells out");
+  }
+});
+
+/* ---------- while the page is open ---------- */
+
+test("a demo is filled a few milliseconds at a time, other calls wait, and one that was cut off is made again", async () => {
+  const rig = await start(barber(), { at: TUESDAY, demo: true });
+  let turns = 0;
+  let last = performance.now();
+  let isOver = false;
+  const channel = new MessageChannel();
+  channel.port1.onmessage = () => { turns += 1; if (isOver) channel.port1.close(); else channel.port2.postMessage(null); };
+  channel.port2.postMessage(null);
+  await Seed().fill(rig.ctx(rig.system));
+  isOver = true;
+  assert.ok(turns >= 5, "the page had " + turns + " turns, " + Math.round(performance.now() - last) + " ms");
+  assert.equal((await rig.rows("counters", { id: "sample:filling" })).length, 0);
+  const whole = (await rig.rows("bookings")).map((row) => row.id).sort();
+
+  // The tab is closed after the third write: the next one to open the shop finds half a demo and makes a whole one.
+  const cut = await start(barber(), { at: TUESDAY, demo: true });
+  const ctx = cut.ctx(cut.system);
+  let writes = 0;
+  const forever = new Promise(() => {});
+  ctx.store = Object.assign({}, cut.store, { tx: (fn) => { writes += 1; return writes > 3 ? forever : cut.store.tx(fn); } });
+  Seed().fill(ctx);
+  while (writes <= 3) await new Promise((resolve) => { setTimeout(resolve, 5); });
+  assert.equal((await cut.rows("counters", { id: "sample:filling" })).length, 1);
+  await cut.ok("sys.sweep", {}, cut.system);
+  assert.deepEqual((await cut.rows("bookings")).map((row) => row.id).sort(), whole);
+  assert.equal((await cut.rows("counters", { id: "sample:filling" })).length, 0);
+  await cut.check();
+});
+
 test("seed.first: another shop of the same trade opens with other people", async () => {
   const names = async (first) => (await (await seeded(Object.assign(barber(), { seed: { first } }))).rows("clients")).map((row) => row.name);
   const [one, two] = [await names(3), await names(4)];
@@ -335,7 +642,7 @@ test("a day with the shop closed, and a shop without hours, services or a menu",
 test("deposits, holds, cards and tips are what the policy and the engine say", async () => {
   const kinds = {};
   for (const trade of TRADES) {
-    const rig = await seeded(all[trade]());
+    const rig = await lookAt(trade);
     const payments = await rig.rows("payments");
     const byBooking = new Map();
     for (const row of payments) if (row.booking_id) byBooking.set(row.booking_id, (byBooking.get(row.booking_id) || []).concat(row));
@@ -346,8 +653,7 @@ test("deposits, holds, cards and tips are what the policy and the engine say", a
       if (quote.dueNowCents > 0) assert.equal(sum(mine.filter((one) => ["deposit", "prepay"].includes(one.kind)), (one) => one.amount_cents), quote.dueNowCents);
       if (quote.policy.needsCard) assert.ok(row.card_id, row.ref + " has the card the policy asks for");
       if (row.status === "done") {
-        const bill = Engine().due(row, mine);
-        assert.equal(bill.dueCents, bill.refundedCents, row.ref + " is paid, but for what the owner gave back");
+        assert.equal(Engine().due(row, mine).dueCents, 0, row.ref + " owes nothing, also when the owner gave a part back");
       }
       if (row.status === "confirmed" && quote.holdWhen === "now") assert.equal(mine.filter((one) => one.status === "authorized").length, 1);
       if (row.status !== "confirmed" && row.status !== "arrived") assert.equal(mine.filter((one) => one.status === "authorized").length, 0, row.ref + " has nothing held any more");
@@ -363,7 +669,12 @@ test("deposits, holds, cards and tips are what the policy and the engine say", a
       assert.equal(sum(back, (one) => one.amount_cents), row.refunded_cents);
     }
     assert.ok(payments.some((row) => row.tip_cents > 0) || !rig.config.tips.percents.length, trade + " has tips");
-    assert.ok((await rig.rows("refunds")).some((row) => row.by_staff), trade + " has a refund by the owner");
+    const [back] = (await rig.rows("refunds")).filter((row) => row.by_staff);
+    assert.ok(back && rig.clock.now() - back.created_at < 10 * DAY, trade + " has a refund by the owner, a few days old");
+    const given = payments.find((row) => row.id === back.payment_id);
+    assert.equal(given.goodwill_cents, back.amount_cents, "the visit was over, so it is not owed again");
+    const about = given.booking_id ? await rig.store.get("bookings", given.booking_id) : await rig.store.get("orders", given.order_id);
+    assert.ok((about.end_at || about.done_at) < back.created_at, "and it was given back afterwards");
     const cancelled = (await rig.rows("bookings", { status: "cancelled" })).map((row) => row.quote.outcome);
     assert.ok(cancelled.some((outcome) => outcome.free), trade + " has one in good time");
     const policies = [rig.config.policy].concat(rig.config.services.map((service) => service.policy)).filter(Boolean);
@@ -376,7 +687,7 @@ test("deposits, holds, cards and tips are what the policy and the engine say", a
 test("gift cards, packs and plans are in use, and every balance is what its moves say", async () => {
   const seen = { gift: 0, partly: 0, pack: 0, packUsed: 0, plan: 0, renewal: 0, pass: 0, code: 0 };
   for (const trade of TRADES) {
-    const rig = await seeded(all[trade]());
+    const rig = await lookAt(trade);
     const vouchers = await rig.rows("vouchers");
     for (const row of vouchers) {
       const moves = await rig.rows("voucher_moves", { voucher_id: row.id });
@@ -432,13 +743,13 @@ test("a restaurant has orders waiting, being made and ready, at any open hour, a
 });
 
 test("car care has cars and a live line, a spa has its forms, and people wait for an opening", async () => {
-  const wash = await seeded(carcare());
+  const wash = await lookAt("carcare");
   assert.ok((await wash.rows("vehicles")).length > 10);
   const line = await wash.ok("admin.queue", {}, wash.owner);
   assert.ok(JSON.stringify(line).includes("working"));
   assert.ok((await wash.rows("shops"))[0].live_queue.entries.length >= 4);
   assert.equal((await wash.rows("shops"))[0].config, null, "the settings are not touched");
-  const calm = await seeded(spa());
+  const calm = await lookAt("spa");
   const forms = await calm.rows("form_answers");
   assert.ok(forms.length > 5);
   for (const row of forms) {
@@ -447,7 +758,7 @@ test("car care has cars and a live line, a spa has its forms, and people wait fo
     if (form.sign) assert.ok(row.signed_name && row.signed_at);
   }
   for (const trade of TRADES) {
-    const rig = await seeded(all[trade]());
+    const rig = await lookAt(trade);
     const waits = await rig.rows("waits");
     assert.ok(waits.length >= 2 && waits.every((row) => row.status === "waiting" && row.day > dayOf(rig, rig.clock.now())));
     assert.ok((await rig.rows("client_notes")).length >= 5);
@@ -504,7 +815,8 @@ async function useConsole(rig, used) {
   await moveOne(rig, use, live);
   const plain = await live((row) => !row.quote.creditUsed && serviceOf(rig, row).mode !== "days");
   await use("admin.booking.repeat", { id: plain[0].id, everyWeeks: 1, count: 1 });
-  const toCancel = await live((row) => row.id !== first.id && row.card_id);
+  // The last ones, so that the counter still has the visits of today with their holds.
+  const toCancel = (await live((row) => row.id !== first.id && row.card_id)).reverse();
   if (toCancel.length > 2) {
     await use("admin.booking.cancel", { id: toCancel[0].id, by: "client", fee: "policy" });
     await use("admin.booking.cancel", { id: toCancel[1].id, by: "shop" });
@@ -530,7 +842,7 @@ async function useConsole(rig, used) {
     }
     const held = (await rig.rows("payments", { booking_id: row.id, status: "authorized" }))[0];
     const bill = await use("admin.checkout.get", { bookingId: row.id }, rig.staff);
-    if (held && (turn % 2 || bill.dueCents < 50)) await use("admin.checkout.release", { bookingId: row.id });
+    if (held && (!used.has("admin.checkout.release") || bill.dueCents < 50)) await use("admin.checkout.release", { bookingId: row.id });
     else if (held) await use("admin.checkout.pay", { bookingId: row.id, method: "capture_hold", amountCents: Math.min(held.amount_cents, bill.dueCents), idem: rig.idem() });
     const due = (await use("admin.checkout.get", { bookingId: row.id }, rig.staff)).dueCents;
     const method = ways[turn % ways.length] === "saved_card" && !row.card_id ? "cash" : ways[turn % ways.length];
@@ -665,6 +977,8 @@ async function newVisit(rig, use) {
     if (!free.length) continue;
     const args = Object.assign({}, request, { slot: { start: free[0].start, resourceId: free[0].resourceId }, client: rig.someone(), pay: "none", idem: rig.idem() });
     delete args.date;
+    const asked = rig.config.services.find((one) => one.id === past.lines[0].id).questions.filter((one) => one.required);
+    if (asked.length) args.answers = asked.reduce((out, one) => Object.assign(out, { [one.id]: past.answers[one.id] }), {});
     if (past.address) args.address = past.address;
     if (past.vehicle) args.vehicle = { make: "Honda", model: "Fit", year: 2020, color: "Blue" };
     return use("admin.booking.new", args);

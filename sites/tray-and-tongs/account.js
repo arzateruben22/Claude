@@ -128,9 +128,14 @@
     elsewhere.hidden = false;
     elsewhere.replaceChildren(wantsGift ? bag.link("Find my order", "account.html#orders") : bag.link("Buy a gift card", "account.html#gift"), bag.link("See what's in the case", "index.html"));
     document.title = (wantsGift ? "Gift cards" : "Your orders") + ", La Vitrina";
+    if (byId("gift-title")) byId("gift-title").remove();         // one main heading at a time
     if (wantsGift) {
+      const title = make("h1", "", "Give somebody bread");
+      title.id = "gift-title";
+      title.tabIndex = -1;
+      form.prepend(title);
       paintGift();
-      if (isLater) byId("gift-title").focus();
+      if (isLater) title.focus();
       return;
     }
     if (!shown) {

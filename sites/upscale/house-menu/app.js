@@ -3,6 +3,8 @@
      view = { look: photo id | null,       a photo at full size
               card: choice | null }        the appointment card. What a choice holds is in card.js
 
+   On the card the days and the payment step are one step deeper. A finished booking is not: Back puts it away.
+
    Each thing that is open is one step in the browser's history, so Back closes one at a time. */
 (function () {
   "use strict";
@@ -15,6 +17,7 @@
   const look = $("[data-look]"), behind = [$("[data-bar]"), $("[data-preview]"), $("main"), $(".foot")];
   const card = Wall.card({
     go: function (change, from) { go({ card: Object.assign({}, view.card, change) }, change.start && from ? [["time", from, function () { return card.place("time"); }]] : null); },
+    open: function (choice) { go({ card: choice }); },
     close: function () { go({ card: null }); }
   });
   let view = NOTHING, drawnLook = null;
@@ -22,7 +25,7 @@
   // ------------------------------------------------------------ moving between views
 
   /* The page changes at once. The browser's history follows behind, one step for each thing that is open. */
-  const depth = function (v) { return (v.look ? 1 : 0) + (v.card ? 1 : 0) + (v.card && v.card.days ? 1 : 0); };
+  const depth = function (v) { return (v.look ? 1 : 0) + (v.card ? 1 : 0) + (v.card && (v.card.days || v.card.pay) ? 1 : 0); };
   let at = 0, walking = false;
 
   function follow() {
@@ -66,6 +69,7 @@
         const row = view.look ? $("[data-row='" + view.card.id + "']", look) : $(".wall [data-row='" + view.card.id + "']");
         if (row) keepInSight(row);
       } else if (view.card.booked && !was.card.booked) card.focus();
+      else if (!view.card.pay !== !was.card.pay) card.focus(view.card.pay ? ".c-paying" : null);
       else if (!view.card.days !== !was.card.days) card.focus(view.card.days ? "[data-days]" : "[data-key='all']");
       return;
     }
@@ -107,7 +111,9 @@
   function start(id, from) {
     if (view.card && view.card.id === id && !view.card.booked) return card.focus();
     const p = view.look ? Wall.photo(view.look) : view.card && view.card.photo ? Wall.photo(view.card.photo) : null;
-    const next = { id: id, photo: p && p.options.includes(id) ? p.id : null, start: null, resourceId: null, days: 0, day: null, taken: null, booked: null };
+    // The time they had picked goes along. The card keeps it when it fits this service too, and says so when it doesn't.
+    const had = view.card && !view.card.booked ? view.card.start || view.card.was : null;
+    const next = Wall.choice(id, { photo: p && p.options.includes(id) ? p.id : null, was: had });
     go({ card: next }, from ? [["price", $(".row-price", from), function () { return card.place("price"); }], ["name", $(".row-name", from), function () { return card.place("name"); }]] : null);
   }
 
@@ -134,14 +140,15 @@
 
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape" || event.defaultPrevented) return;
-    if (view.card && view.card.days) go({ card: Object.assign({}, view.card, { days: 0, day: null }) });
+    if (view.card && (view.card.days || view.card.pay)) go({ card: Object.assign({}, view.card, { days: 0, day: null, pay: null, said: null }) });
     else if (view.card) go({ card: null });
     else if (view.look) go({ look: null });
   });
 
-  /* The service booked last on this phone, or the page where an emailed link knows them. */
-  function again() {
-    const last = Wall.service(core.recall("last"));
+  /* The service they had last, or the page where an emailed link knows them. */
+  async function again() {
+    const me = await Wall.known(), before = me && me.past.find(function (b) { return b.status === "done" && Wall.service(b.lines[0].id); });
+    const last = before ? Wall.service(before.lines[0].id) : Wall.service(core.recall("last"));
     if (last && Wall.canBook()) return start(last.id, $(".wall [data-row='" + last.id + "'] button"));
     location.href = core.shop.links.account;
   }
@@ -232,6 +239,35 @@
     $$("[data-visit-name]").forEach(function (node) { node.textContent = s.address ? "Find us" : "Hours"; if (node.tagName === "A") node.hidden = !facts.length; });
   }
 
+  // ------------------------------------------------------------ the next visit, at the foot of the page
+
+  /* The same card, for whoever has a visit coming on this phone. For everyone else there is nothing here. */
+  async function drawNext() {
+    const me = await Wall.known(), b = me && me.upcoming[0], kept = core.recall("next"), host = $("[data-next]");
+    let next = b ? { start: b.start, minutes: b.quote.minutes, what: b.lines.map(function (l) { return l.name; }).join(", "), link: b.token } : me ? null : kept;
+    if (next && next.link) {
+      const seen = await core.manage.get(next.link);
+      if (seen.ok && ["confirmed", "arrived"].includes(seen.booking.status)) next = Object.assign({}, next, { start: seen.booking.start });
+      else if (seen.ok || seen.error.code !== "server") next = null;
+    }
+    if (next && next.start + next.minutes * 60000 < core.time.now()) next = null;
+    host.hidden = !next;
+    if (!next) return host.replaceChildren();
+    const line = function (name, value) { return el("p", { class: "line" }, el("span", { class: "label" }, name), " ", el("span", { class: "value" }, value)); };
+    host.replaceChildren(el("h2", { id: "next-h" }, "Your next visit"), line("Service", Wall.name(next.what)),
+      el("div", { class: "pair" }, line("Day", core.time.label(next.start, "day")), line("Time", core.time.label(next.start, "time"))),
+      el("a", { class: "word", href: core.shop.links.manage + (next.link ? "#m=" + next.link : "") }, "Move or cancel"));
+  }
+
+  /* From Your visits: the same again, or a time that came free. It waits on this phone for this page. */
+  function fromVisits() {
+    const wanted = core.recall("again");
+    if (!wanted) return;
+    core.forget("again");
+    if (!Wall.service(wanted.id)) return;
+    go({ look: null, card: Wall.choice(wanted.id, { start: wanted.start || null, resourceId: wanted.resourceId || null, said: wanted.said || null }) });
+  }
+
   // ------------------------------------------------------------ start
 
   fill();
@@ -240,7 +276,14 @@
   // Back from another page, or after a reload: what was open is open again.
   const before = history.state;
   if (before && before.view) { at = before.at; view = before.view; draw(true); } else follow();
+  fromVisits();
 
   core.on("catalog", function () { fill(); drawVisit(); draw(true); });
-  core.ready();
+  ["booking", "account"].forEach(function (what) { core.on(what, drawNext); });
+  core.ready().then(drawNext);
+  // Back from the bank's own page, in a tab that no longer has the card open.
+  Wall.fromBank.then(function (back) {
+    if (!back || view.card) return;
+    if (back.ok && back.booking) go({ card: Wall.choice(back.booking.lines[0].id, { booked: Object.assign({}, back.booking, { token: (back.kept || {}).token }) }) });
+  });
 })();

@@ -2,14 +2,14 @@
    the colors the owner's pages borrow. Every fact about the shop is in shop.js, which is a copy of
    ../../upscale-site/shop.js. Change it there.
 
-   answers
+   ANSWERS
      services   the one it lands on first, then the ones it is mixed up with
      say        what is in it and how the others differ. {price:id} and {time:id} are filled in from shop.js, so a
                 sentence never holds an old number. The barber has not checked these yet. */
 (function (shop) {
   "use strict";
 
-  shop.answers = [
+  window.ANSWERS = [
     { id: "cut", label: "A haircut", services: ["haircut", "full-service"],
       say: "Any haircut of choice. Full Service adds a wash and hot towel, and a beard line up if you need one. It takes {time:full-service}." },
     { id: "cut-beard", label: "A haircut and my beard", services: ["haircut-beard", "haircut"],

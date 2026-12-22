@@ -521,7 +521,8 @@ body.is-held { overflow: hidden; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
-.zip.gift { display: grid; grid-template-columns: auto minmax(0, 13rem) auto 1fr; }
+.zip.gift { display: grid; grid-template-columns: minmax(0, 17rem) auto 1fr; margin-top: 18px; }
+.gift label { grid-column: 1 / -1; }
 .gift input { width: 100%; text-transform: uppercase; }
 .gift p { grid-column: 1 / -1; }
 @container sheet (max-width: 17rem) { .zip.gift { grid-template-columns: 1fr; justify-items: start; } }
@@ -533,6 +534,7 @@ body.is-held { overflow: hidden; }
 .c-paystep__box { margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
 .c-paystep__title { padding: 0; margin-bottom: 6px; font-weight: 600; line-height: 1.25; }
 .c-paystep__outcomes-title { font-weight: 600; margin-top: 14px; }
+.c-paystep .c-note { margin-top: 12px; }
 .c-paystep__note { font-size: .9375rem; line-height: 1.4; color: var(--quiet); }
 .c-paystep__outcome { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: center; min-height: 48px; padding: 6px 0; border-top: 1.5px solid var(--rule); line-height: 1.3; cursor: pointer; }
 .c-paystep__outcome:first-of-type { border-top: 0; }

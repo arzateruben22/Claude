@@ -401,12 +401,11 @@
 
   /* ---------- views ---------- */
 
-  /* What is still to pay. Money the shop gave back is not owed again, and nothing is owed for an order that is over. */
+  /* What is still to pay. The engine knows which refunds are owed again (goodwill_cents), so nothing is taken off here.
+     Nothing is owed for an order that is cancelled, and money that came in twice and went back paid for nothing. */
   function stillDue(order, payments) {
     if (["cancelled", "expired"].includes(order.status)) return 0;
-    const kept = payments.filter((payment) => payment.failure_code !== "undo");
-    const sums = Engine.due(order, kept);
-    return Math.max(0, sums.dueCents - sums.refundedCents);
+    return Engine.due(order, payments.filter((payment) => payment.failure_code !== "undo")).dueCents;
   }
 
   function orderView(ctx, order, audience, payments) {

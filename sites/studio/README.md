@@ -1,56 +1,69 @@
-# Studio showcase
+# The studio's own page
 
-Every site the studio has built, organised as **styles grouped by trade**, plus a
-**live viewer** that opens any of them in a phone or desktop frame. Afterhours
-direction (see the 21st.dev library: `design-notes/afterhours-design-guide`).
+What the studio shows a shop owner: pick a trade, five working sites stand edge to edge, open one and use it. The
+studio adds no color of its own. Its one thin line of light and its one button take the color of the open site.
 
-## Pages
-
-| Page | What it's for |
+| File | What it is |
 |---|---|
-| `index.html` | The studio: hero, **01 Work** (one card per style, filter by trade), **02 Process**, **03 Start a site**. |
-| `viewer.html` | The live viewer. List of all work on the left, the site in a phone or desktop frame, notes on the right. ← → steps through every site, P / D switches phone and desktop. On a phone the list opens from the title button. |
-| `styles.html` | Old link for the barber style switcher. It forwards to the same style in the viewer. |
+| `work.js` | Every word and number about the studio and the sites. Both pages, the build and the camera read it. |
+| `links.js` | How an address of the viewer is read and made, and where each page of a site is. |
+| `index.html` `home.js` | The home page: the wall, the sentence about what is behind every site, the form. |
+| `viewer.html` `viewer.js` `viewer.css` | The live viewer. |
+| `studio.css` `fonts/` `icon.svg` `icon-180.png` | The look. Mona Sans, and Sorts Mill Goudy for the one italic word. |
+| `shots/` | Pictures, all taken by `tools/shoot.mjs`. Only Linen's were made by hand. |
+| `styles.html` | Sends an old link on to the list of all sites. |
+| `build.sh` `tools/fill.mjs` | Make `dist/`, write the links into the pages so they read without scripts, and check. |
 
-Links you can hand out land on one site directly: `viewer.html#<style>/<page>`,
-for example `viewer.html#studio-bay/site` or `viewer.html#cut-index/dashboard`.
+## Two placeholders
 
-## The work, as it's organised
+`name` and `email`, at the top of `work.js` and nowhere else. While `email` is empty, the form gives the visitor the
+message to copy. With an address it opens their mail app.
 
-| Trade | Style | Built for | Status |
-|---|---|---|---|
-| Barbers | Cut Index | UPSCALE (website, booking app, barber dashboard) | Client demo, shown with the owner's OK |
-| Barbers | House Menu | UPSCALE's services | Style study |
-| Barbers | Studio | UPSCALE's services | Style study |
-| Barbers | Guard Steel | Fade District | Concept, made-up shop and prices |
-| Car care | Studio Bay | MD Cleaning Solutions | Client preview, waiting on the owner's details |
-| Restaurants | Candlelit | Taqueria Los Güeros | Client demo, not live |
-| Spas | Linen | Lumevina | Shown on request (no live copy here) |
+## Build and look
 
-Shawarma Queen is in `work.js` with `off: true`, so it's on neither page.
+```
+bash sites/studio/build.sh          # makes sites/studio/dist, or says what is missing
+npx http-server sites/studio/dist   # any plain file server will do
+```
 
-## Files
+Look at the built copy. The source folder has no sites in it and no words between its comment marks.
 
-- `work.js`: the only place to edit the studio name, the inquiry email, the trades and every style.
-  Both pages read it. Status kinds: `client`, `study`, `concept`, `request`.
-- `app.js`: the home page. `viewer.js` + `viewer.css`: the viewer. `style.css`: shared tokens, fonts and the home page.
-- `swirl.js`: the rainbow ribbons that follow the cursor (WebGL2, no libraries).
-  Still under reduced motion, paused off screen, 30fps on touch, CSS glow without WebGL2.
-- `shots/`: card images. Phone shots are 390×844 at 2x (780×1688 JPEG).
-- `build.sh`: makes `dist/` with copies of every live site under `dist/work/`.
+## Links to hand out
 
-## Add a new site
+`viewer.html#timetable` is the website, `#timetable-client` the client's page, `#timetable-owner` the shop's side,
+`#timetable-both` the two next to each other, `#timetable-owner-payments` one screen of the shop's side, `#all` every
+site. On the home page, `index.html#spas` is a trade and `index.html#the-hour` a site. A plain name only: a slash or an
+equals sign does not survive a page that runs inside another one. Old links with a slash still work, and names that
+changed are in `moved`.
 
-1. Build it in its own folder under `sites/`.
-2. Add a `copy` line for it in `build.sh` (it lands in `dist/work/<name>/`).
-3. Take a phone shot at 390×844, 2x, top of the page: save it as `shots/<name>-phone.jpg`.
-4. Add an entry to `styles` in `work.js`: style name, trade, client, status, what it leads with,
-   what's built, palette, type, and `pages` (the first page is the main site).
-5. Run `bash sites/studio/build.sh`, then serve `dist/` and open `index.html` and `viewer.html`.
+## The pictures
 
-## Before sharing outside
+They go out of date when a site's first screen changes. Take them again after a round of changes:
 
-- Get each client's OK to be shown: Los Güeros, MD Cleaning Solutions, Lumevina
-  (UPSCALE is already OK'd; Fade District is a made-up shop and says so).
-- Set the real studio name and email in `work.js`.
-- Keep `noindex` until going public. `build.sh` stops if any page in `dist/` is missing it.
+```
+bash sites/studio/build.sh --no-pictures
+node sites/studio/tools/shoot.mjs             # or: shoot.mjs the-room route, shoot.mjs behind both
+bash sites/studio/build.sh
+```
+
+Every picture is taken at the hour in that site's `at`, the same hour the live page opens at, so the page can fade in
+over its picture. Then look at them. `strip`, `mid`, `slice` and `band` in `work.js` say where a closed site is cut:
+through its largest lettering or its one odd object. No picture may show a rating or a sale.
+
+The sentence in the second section links a phrase to a screen of a shop's side only when `shoot.mjs` could open and
+photograph that screen. Until the console has it, the phrase is a plain word. Nothing has to be edited when it arrives:
+take the pictures again.
+
+## Add a site
+
+1. Build it in its own folder under `sites/`, and add a line for it to the list in `build.sh`.
+2. Add it to `styles` in `work.js`. The wall takes the sites of a trade in that order, best five at most.
+   `pages` holds only pages that exist. `try` is one thing anybody can do on the first screen, 34 characters at most.
+3. Take its pictures, look at the four cuts, build.
+
+`off: true` takes a site off both pages, out of the count and out of the links.
+
+## Before it is shown outside
+
+- Los Güeros, MD Cleaning Solutions and Lumevina have not said yes to being shown. `off: true` takes one down.
+- Every page says `noindex, nofollow`, and the build stops if one does not.

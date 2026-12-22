@@ -121,6 +121,12 @@
     return thing ? thing.name : null;
   }
 
+  /* The service a voucher is for, for a page that wants to start the booking with it. null when it can not be booked. */
+  function bookableId(ctx, id) {
+    const service = known(ctx, "services", id);
+    return service && !service.hidden ? service.id : null;
+  }
+
   const SUBJECTS = { booking_id: "bookings", order_id: "orders", purchase_id: "purchases" };
 
   /* { key: "booking_id", id, table } of what a call is about. */
@@ -1230,7 +1236,7 @@
     return {
       from: (detail.from && detail.from.name) || null, to: (voucher.recipient && voucher.recipient.name) || null, message: voucher.message, sign: detail.sign || null,
       design: voucher.design, service: isVisit ? thingName(ctx, voucher.service_id) || (voucher.item && voucher.item.name) || null : null,
-      balanceCents: voucher.balance_cents, usesLeft: voucher.uses_left, expiresAt: voucher.expires_at, shown: (await Ops.voucherCode(ctx, voucher)).shown,
+      serviceId: isVisit ? bookableId(ctx, voucher.service_id) : null, balanceCents: voucher.balance_cents, usesLeft: voucher.uses_left, expiresAt: voucher.expires_at, shown: (await Ops.voucherCode(ctx, voucher)).shown,
       works: state.works, left: state.left, why: state.why
     };
   }
@@ -1240,9 +1246,10 @@
     const voucher = await findVoucher(ctx, ctx.store, args.code);
     if (!voucher || ["void", "frozen"].includes(voucher.status)) Ops.stop("gift_invalid", null, "code");
     const state = await voucherState(ctx, ctx.store, voucher);
+    const isFor = voucher.uses_left > 0 || voucher.kind !== "gift";
     return {
-      kind: voucher.kind, balanceCents: voucher.balance_cents, service: voucher.uses_left > 0 || voucher.kind !== "gift" ? (voucher.item && voucher.item.name) || thingName(ctx, voucher.service_id) : null,
-      usesLeft: voucher.uses_left, expiresAt: voucher.expires_at, works: state.works, left: state.left, why: state.why
+      kind: voucher.kind, balanceCents: voucher.balance_cents, service: isFor ? (voucher.item && voucher.item.name) || thingName(ctx, voucher.service_id) : null,
+      serviceId: isFor ? bookableId(ctx, voucher.service_id) : null, usesLeft: voucher.uses_left, expiresAt: voucher.expires_at, works: state.works, left: state.left, why: state.why
     };
   }
 
@@ -1331,7 +1338,9 @@
     const away = goesToSomeone(purchase);
     const out = {
       purchase: Ops.view.purchase(purchase, "public", { config: ctx.config, payments }),
-      vouchers: [], plan: null, canCancel: false
+      vouchers: [], plan: null, canCancel: false,
+      // What the buyer drew on a gift card, so that the page that prints it can show it. In this answer and gift.open only.
+      sign: (purchase.kind === "gift" && purchase.detail && purchase.detail.sign) || null
     };
     const queue = vouchers.length && root.CoreOps.line ? ((await ctx.store.get("shops", ctx.shopId)) || {}).live_queue || null : null;
     for (const voucher of vouchers) out.vouchers.push(away ? sentGiftView(ctx, voucher) : await ownVoucherView(ctx, voucher, queue));

@@ -47,7 +47,7 @@ const ID_SHAPE = /^[A-Za-z0-9_]+$/;
 const MARK_NAMES = ["shop_id", "payment_id", "booking_id", "order_id", "purchase_id"];
 const MARK_SHAPE = /^[A-Za-z0-9_-]{1,100}$/;
 // What a state is built from. Asked for on every call that answers with one.
-const PAYMENT_PARTS = ["payment_method", "latest_charge"];
+const PAYMENT_PARTS = ["payment_method", "latest_charge", "latest_charge.refunds"];
 const SETUP_PARTS = ["payment_method"];
 // Stripe wants a product behind every price. One neutral one serves all plans: the plan's
 // own name is not on the list of what Stripe is told.
@@ -286,12 +286,38 @@ function lapsesAt(charge) {
   return details && details.capture_before ? details.capture_before * 1000 : null;
 }
 
-/* What went back out of the money that was taken. Stripe also calls the letting go of a hold a
+/* Refund statuses in our words. One that waits for something is still on its way. */
+const REFUND_STATUS = { succeeded: "succeeded", failed: "failed", canceled: "failed" };
+
+/* The refunds of a payment, oldest first, or null when the answer does not hold all of them.
+   The released part of a hold may be in Stripe's list as well. No money moved for it, so it has no
+   entry in Stripe's own books (balance_transaction), and it is left out. */
+function refundsOf(intent, charge) {
+  const taken = intent.amount_received || 0;
+  if (!charge || taken === 0) return [];
+  const list = charge.refunds;
+  if (!list || !Array.isArray(list.data) || list.has_more) return null;
+  const letGo = charge.amount - taken;
+  const isRelease = (row) => row.reason === "expired_uncaptured_charge" || (letGo > 0 && row.amount === letGo && row.status === "succeeded" && !row.balance_transaction && !refundIdOf(row));
+  return list.data.filter((row) => !isRelease(row)).reverse().sort((a, b) => (a.created || 0) - (b.created || 0)).map((row) => {
+    const status = REFUND_STATUS[row.status] || "pending";
+    return { refundRef: row.id, refundId: refundIdOf(row), amountCents: row.amount, status, failure: status === "failed" ? word(row.failure_reason) || "unknown" : null };
+  });
+}
+
+function refundIdOf(row) {
+  return word((row.metadata || {}).refund_id);
+}
+
+/* What went back out of the money that was taken. Counted from the refunds themselves when all of them
+   are there: whether Stripe's sum goes down again when a refund fails is not written down anywhere.
+   Without them there is only the sum. Stripe also calls the letting go of a hold a
    refund: after a part capture, charge.amount_refunded starts at the part that was never taken.
    That part is taken off again here, or every fee taken from a hold would look like a refund. */
-function refundedOf(intent, charge) {
+function refundedOf(intent, charge, refunds) {
   const taken = intent.amount_received || 0;
   if (taken === 0) return 0;
+  if (refunds) return Math.min(taken, refunds.reduce((sum, row) => sum + (row.status === "failed" ? 0 : row.amountCents), 0));
   const refunded = charge.amount_refunded || 0;
   const letGo = Math.max(0, charge.amount - taken);
   return Math.min(taken, refunded >= letGo ? refunded - letGo : refunded);
@@ -314,13 +340,14 @@ function paymentState(intent) {
   if (givenUp) status = "failed";
   const error = intent.last_payment_error || null;
   const charge = intent.latest_charge && typeof intent.latest_charge === "object" ? intent.latest_charge : null;
-  return {
+  const refunds = refundsOf(intent, charge);
+  return Object.assign({
     intentId: intent.id,
     status,
     amountCents: intent.amount,
     capturableCents: intent.amount_capturable || 0,
     capturedCents: intent.amount_received || 0,
-    refundedCents: charge ? refundedOf(intent, charge) : 0,
+    refundedCents: charge ? refundedOf(intent, charge, refunds) : 0,
     captureBefore: charge && status === "authorized" ? lapsesAt(charge) : null,
     // After a failed attempt Stripe clears the method from the intent and keeps it on the error.
     card: cardOf(intent.payment_method || (error && error.payment_method)),
@@ -329,7 +356,7 @@ function paymentState(intent) {
     paymentId: word((intent.metadata || {}).payment_id),
     disputed: !!(charge && charge.disputed),
     failure: failureOf(status, error, givenUp || intent.status === "requires_action")
-  };
+  }, refunds ? { refunds } : null);
 }
 
 function setupState(intent) {
@@ -615,7 +642,23 @@ export function makeGateway(options = {}) {
   /* ---- get ---- */
 
   async function get(intentId) {
-    return stateOf(await readIntent(intentId));
+    return fullState(await readIntent(intentId));
+  }
+
+  /* Only the newest refunds come along with a charge. When there are more, the whole list is read,
+     or a refund that failed could be missed. */
+  async function fullState(intent) {
+    const list = intent && intent.latest_charge && intent.latest_charge.refunds;
+    if (list && list.has_more) {
+      const rows = [];
+      let page;
+      do {
+        page = await ask("GET", "/v1/refunds", { payment_intent: intent.id, limit: 100, starting_after: rows.length ? rows[rows.length - 1].id : undefined });
+        rows.push(...page.data);
+      } while (page.has_more && page.data.length);
+      intent.latest_charge.refunds = { data: rows, has_more: false };
+    }
+    return stateOf(intent);
   }
 
   /* ---- charge: a saved card, the customer not present ---- */
@@ -691,7 +734,7 @@ export function makeGateway(options = {}) {
     const intent = await look(path, { expand: PAYMENT_PARTS });
     if (!intent) throw refusal;
     // The same capture sent again: the hold was already captured for exactly this amount.
-    if (intent.status === "succeeded" && intent.capture_method === "manual" && intent.amount_received === amountCents) return stateOf(intent);
+    if (intent.status === "succeeded" && intent.capture_method === "manual" && intent.amount_received === amountCents) return fullState(intent);
     // The bank said no to taking the money. That is a result, and never one that looks paid.
     if (answer.status === 402 && intent.status !== "succeeded") return Object.assign(stateOf(intent), { failure: reasonOf((answer.body && answer.body.error) || {}) });
     throw refusal;
@@ -730,12 +773,13 @@ export function makeGateway(options = {}) {
   /* ---- refund ---- */
 
   /* The reason is the owner's free text, so it stays in our own books. (Stripe has a short list
-     of reasons of its own, and one of them, "fraudulent", blocks the card.) */
+     of reasons of its own, and one of them, "fraudulent", blocks the card.) Our own id goes along as
+     a mark: it is how the refund is known again when its answer was lost, or when the bank sends it back. */
   async function refund({ id, intentId, amountCents } = {}) {
     needText(id, "The refund id");
     needPathId(intentId, "The intent id");
     needCents(amountCents, "A refund");
-    const made = await ask("POST", "/v1/refunds", { payment_intent: intentId, amount: amountCents }, "refund:" + id);
+    const made = await ask("POST", "/v1/refunds", { payment_intent: intentId, amount: amountCents, metadata: { refund_id: id } }, "refund:" + id);
     return { refundRef: made.id, status: made.status || "pending" };
   }
 

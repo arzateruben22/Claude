@@ -33,9 +33,9 @@
      await CoreOps.book.change(ctx, row, { lines, partySize }, { by: "client" | "shop" })   -> { booking: row, quote, overpaidCents }
            by is "shop" when it is left out. A client may only change how many.
      await CoreOps.book.outcome(ctx, row, by)                                    -> engine.cancelOutcome (by "shop": free)
-     await CoreOps.book.slots(ctx, { ...request, date, resourceId, each, all, except })     -> { date, slots, reason }
+     await CoreOps.book.slots(ctx, { ...request, date, resourceId, each, all, except })     -> { date, slots, reason, message }
            except: a booking id, to leave out its own time. moving: the same from a page, by the link of the visit (for the
-           desk its id). For a member of the staff the rules of the counter apply.
+           desk its id). For a member of the staff the rules of the counter apply. message: only with reason "short_day".
      await CoreOps.book.forms(ctx, row)                                          -> [{ id, name, done }]
      CoreOps.book.can(ctx, row)                                                  -> { cancel, move, change, card }
      await CoreOps.book.waitSlots(ctx, wait)                                     -> [{ date, start, end, ... }]
@@ -280,7 +280,7 @@
     return out;
   }
 
-  /* The visit that is being moved, whose own time must not stand in its way. The customer shows its link, the desk
+  /* The booking that is being moved, whose own time must not stand in its way. The customer shows its link, the desk
      names it. Everyone else, and anything that can not be moved, gets null and sees what anybody sees. */
   async function visitMoving(ctx, args) {
     if (!args.moving) return null;
@@ -293,35 +293,57 @@
     }
     if (!row || row.status !== "confirmed") return null;
     const ids = (lines) => unique((lines || []).map((line) => line.id)).sort().join();
-    return ids(row.lines) === ids(args.lines) ? row.id : null;
+    return ids(row.lines) === ids(args.lines) ? row : null;
+  }
+
+  /* The shop as it was when this visit was booked: what is on the booking counts as shown, and nothing else does. */
+  function configMoving(ctx, row) {
+    if (!row) return ctx.config;
+    const known = knownConfig(ctx.config);
+    const taken = unique(row.lines.reduce((all, line) => all.concat(line.options || []), []));
+    const options = ctx.config.options.map((option) => (taken.includes(option.id) ? known.index.options[option.id] : option));
+    const index = Object.create(null);
+    options.forEach((option) => { index[option.id] = option; });
+    return Object.assign({}, known, { options: options, index: Object.assign({}, known.index, { options: index }) });
+  }
+
+  /* The rules a question about free times is asked under. */
+  async function askedBy(ctx, args) {
+    const moving = await visitMoving(ctx, args);
+    const config = isStaff(ctx) ? deskConfig(ctx.config) : args.known ? knownConfig(ctx.config) : configMoving(ctx, moving);
+    return { config: config, except: args.except || (moving ? moving.id : null) };
+  }
+
+  /* Why there is nothing. short_day brings its own sentence: how long it takes, and until when. */
+  function whyNone(reason, message) {
+    return Object.assign({ reason: reason }, message ? { message: message } : {});
   }
 
   /* The one place that turns arguments into a question for the engine. */
   async function slotsFor(ctx, args) {
-    const config = isStaff(ctx) ? deskConfig(ctx.config) : args.known ? knownConfig(ctx.config) : ctx.config;
+    const { config, except } = await askedBy(ctx, args);
     const request = requestOf(args);
     const need = needOf(config, request);
-    const except = args.except || (await visitMoving(ctx, args));
     const state = await stateBetween(ctx, ctx.store, need, args.date, args.date, except);
     const query = Object.assign(request, { date: args.date, resourceId: args.resourceId, each: args.each === true, all: args.all === true });
     const found = Engine.slots(config, query, state, ctx.now());
     if (found.error) stopWith(found.error);
-    return { date: found.date, slots: found.slots.map((slot) => slotView(slot, need.mode)), reason: found.reason };
+    return Object.assign({ date: found.date, slots: found.slots.map((slot) => slotView(slot, need.mode)) }, whyNone(found.reason, found.message));
   }
 
   async function daysFor(ctx, args) {
-    const config = isStaff(ctx) ? deskConfig(ctx.config) : ctx.config;
+    const { config, except } = await askedBy(ctx, args);
     const request = requestOf(args);
     const need = needOf(config, request);
     const last = Engine.time.addDays(args.from, args.count - 1);
-    const state = await stateBetween(ctx, ctx.store, need, args.from, last, await visitMoving(ctx, args));
+    const state = await stateBetween(ctx, ctx.store, need, args.from, last, except);
     const days = Engine.days(config, Object.assign(request, { from: args.from, count: args.count, resourceId: args.resourceId }), state, ctx.now());
     if (!Array.isArray(days)) stopWith(days.error);
     const counted = need.mode === "session" || need.mode === "day";
-    return { days: days.map((day) => ({ date: day.date, open: day.open, left: counted ? day.left : null, reason: day.reason })) };
+    return { days: days.map((day) => Object.assign({ date: day.date, open: day.open, left: counted ? day.left : null }, whyNone(day.reason, day.message))) };
   }
 
-  /* The first free times from a moment on. */
+  /* The first free times from a moment on. look.empty collects the answers for the days that have none. */
   async function nextFree(ctx, config, request, resourceId, look) {
     const need = needOf(config, request);
     // A start after midnight is listed on the evening before it.
@@ -332,6 +354,7 @@
     for (let date = first; date <= last && out.length < look.count; date = Engine.time.addDays(date, 1)) {
       const found = Engine.slots(config, Object.assign({}, request, { date: date, resourceId: resourceId }), state, look.nowMs);
       if (found.error) stopWith(found.error);
+      if (look.empty && date > first && !found.slots.length) look.empty.push(found);
       for (const slot of found.slots) {
         if (slot.start >= look.from && out.length < look.count) out.push(Object.assign({ date: date }, slotView(slot, need.mode)));
       }
@@ -339,13 +362,25 @@
     return out;
   }
 
+  // Of several days without a free time: the reason that says the most about what to do next. A full day may open up.
+  const REASONS = ["full", "short_day", "not_that_day", "out_of_area", "closed", "too_far", "too_soon"];
+
   async function nextFor(ctx, args) {
-    const byStaff = isStaff(ctx);
-    const config = byStaff ? deskConfig(ctx.config) : ctx.config;
+    const { config, except } = await askedBy(ctx, args);
     const now = ctx.now();
-    const look = { from: now, days: (args.scan || NEXT_DAYS) - 1, count: args.count || NEXT_COUNT, nowMs: now, except: await visitMoving(ctx, args) };
+    const empty = [];
+    const look = { from: now, days: (args.scan || NEXT_DAYS) - 1, count: args.count || NEXT_COUNT, nowMs: now, except: except, empty: empty };
     const slots = await nextFree(ctx, config, requestOf(args), args.resourceId, look);
-    return { slots: slots };
+    if (slots.length) return { slots: slots, reason: null };
+    const reason = REASONS.find((one) => empty.some((day) => day.reason === one)) || null;
+    const short = reason === "short_day" ? empty.filter((day) => day.reason === reason) : [];
+    return Object.assign({ slots: slots }, whyNone(reason, short.length && noneLongEnough(short, empty.length)));
+  }
+
+  /* One day has its own sentence. Several do not close at the same time, so only the length is said again. */
+  function noneLongEnough(short, count) {
+    if (count === 1) return short[0].message;
+    return short[0].message.split(", and ")[0] + ", and none of these days has that much time left.";
   }
 
   /* Someone else was faster. The answer says what is still free. */
@@ -1344,7 +1379,7 @@
     };
     const quote = Object.assign({}, old, {
       lines: fresh.lines, minutes: fresh.minutes, days: fresh.days, subtotalCents: fresh.subtotalCents, discountCents: fresh.discountCents,
-      discountLabel: fresh.discountLabel, taxCents: fresh.taxCents, tipCents: fresh.tipCents, totalCents: fresh.totalCents,
+      discountLabel: fresh.discountLabel, discounts: fresh.discounts, taxCents: fresh.taxCents, tipCents: fresh.tipCents, totalCents: fresh.totalCents,
       giftCents: now.giftCents, creditCents: fresh.creditCents,
       creditUsed: fresh.creditUsed ? Object.assign({}, old.creditUsed, { count: fresh.creditUsed.count }) : null
     }, changedTerms(ctx, old, now));
@@ -1517,9 +1552,13 @@
   async function manageGet(ctx, args) {
     const row = await byManage(ctx, args.token);
     const may = can(ctx, row);
-    return Ops.ok({
+    const answer = {
       booking: await bookingView(ctx, row), can: may, cancelOutcome: may.cancel ? await outcome(ctx, row) : null, forms: await forms(ctx, row)
-    });
+    };
+    // Only for a shop that asks for them, and only for somebody in the client book (ops-clients.js).
+    const added = row.client_id && ctx.config.booking.pictures ? await Ops.people.pictures(ctx, [row]) : null;
+    if (added) answer.pictures = added.get(row.id);
+    return Ops.ok(answer);
   }
 
   async function manageCancel(ctx, args) {
@@ -1583,13 +1622,15 @@
     const state = await stateBetween(ctx, ctx.store, need, from, last);
     const slots = [];
     const reasons = [];
+    const short = [];
     for (let date = from; date <= last && slots.length < MAX_OPENINGS; date = Engine.time.addDays(date, 1)) {
       const found = Engine.slots(config, Object.assign({}, request, { date: date, resourceId: args.resourceId }), state, ctx.now());
       if (found.error) stopWith(found.error);
       found.slots.forEach((slot) => slots.push(Object.assign({ date: date }, slotView(slot, need.mode))));
       if (!found.slots.length) reasons.push(found.reason);
+      if (found.message) short.push(found);
     }
-    return { slots: from === last ? slots : slots.slice(0, MAX_OPENINGS), reasons: reasons };
+    return { slots: from === last ? slots : slots.slice(0, MAX_OPENINGS), reasons: reasons, message: short.length ? noneLongEnough(short, reasons.length) : null };
   }
 
   async function waitJoin(ctx, args) {
@@ -1602,6 +1643,7 @@
     const found = await openingsOn(ctx, args, span.from, span.until || span.from);
     if (found.slots.length) Ops.stop("conflict", "There are free times on " + (span.until ? "those days" : "that day") + ". You can book one now.", "date", { slots: found.slots });
     if (!found.reasons.includes("full")) {
+      if (found.message) Ops.stop("closed", found.message, "date", { reason: "short_day" });
       const reason = found.reasons.includes("too_far") ? "too_far" : found.reasons[0];
       Ops.stop(reason === "not_that_day" ? "out_of_area" : reason, NO_WAIT[reason], "date");
     }

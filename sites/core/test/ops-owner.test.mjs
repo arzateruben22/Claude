@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { start } from "./harness.mjs";
+import { quick } from "./pace.mjs";
 import { all, barber, carcare, restaurant, spa } from "./shops.mjs";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -889,7 +890,7 @@ test("random months: every breakdown adds up to the same totals, and those to th
   }
 });
 
-test("a year of rows: 400 days in under 200 ms", async () => {
+test("a year of rows: 400 days are added up quickly", async () => {
   const rig = await start(barber(), { at: "2027-12-31 09:00" });
   const first = rig.at("2027-01-01 10:00");
   await rig.store.tx(async (tx) => {
@@ -905,20 +906,10 @@ test("a year of rows: 400 days in under 200 ms", async () => {
       if (i % 40 === 0) await tx.insert("refunds", { payment_id: rest.id, amount_cents: 500, status: "succeeded", created_at: at + DAY });
     }
   });
-  const times = [];
-  // Other work on the machine is not this report's time, so the best one counts.
-  for (let i = 0; i < 5 || (i < 12 && Math.min(...times) >= 200); i += 1) {
-    const begun = performance.now();
-    const work = process.cpuUsage();
-    const report = await rig.ok("admin.money", { from: "2026-11-27", to: "2027-12-31" }, rig.owner);
-    const used = process.cpuUsage(work);
-    // On a busy machine the clock also counts the others. What this did itself is the smaller of the two.
-    times.push(Math.min(performance.now() - begun, (used.user + used.system) / 1000));
-    assertAddsUp(report);
-    assert.equal(report.salesCents, 12000000);
-  }
-  console.log("admin.money, 400 days, 3000 visits (10 a day, 300 days), 6000 payments: " + times.map((ms) => ms.toFixed(0)).join(", ") + " ms");
-  assert.ok(Math.min(...times) < 200, "took " + Math.min(...times).toFixed(0) + " ms");
+  // 3000 visits, 10 a day, and 6000 payments. About 200 ms by itself at the most.
+  const report = await quick("admin.money, 400 days", 25, () => rig.ok("admin.money", { from: "2026-11-27", to: "2027-12-31" }, rig.owner));
+  assertAddsUp(report);
+  assert.equal(report.salesCents, 12000000);
 });
 
 test("the dates are checked", async () => {

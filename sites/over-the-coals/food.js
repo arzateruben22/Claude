@@ -86,7 +86,8 @@
   function band(what) {
     const at = function (id) { return document.getElementById(id); }, big = String(what.big || "");
     at("number").textContent = big;
-    at("count").className = "count" + (big.length > 4 ? " is-money" : big.length > 2 ? " is-three" : "");
+    at("count").className = "count" + (big.length > 4 ? " is-money" : big.length > 2 ? " is-three" : "") + (big.charAt(0) === "$" ? " is-dollars" : "");
+    at("count").style.setProperty("--long", Math.max(5, big.length));   // a long amount is set smaller, to fit
     at("count").hidden = !big;
     at("band").classList.toggle("is-quiet", !big);
     at("word").textContent = what.word || "";

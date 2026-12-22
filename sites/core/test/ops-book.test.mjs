@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { start } from "./harness.mjs";
 import { start as startPg } from "../server/test/harness-pg.mjs";
+import { quick } from "./pace.mjs";
 import { barber, carcare, restaurant, spa } from "./shops.mjs";
 
 const HOUR = 60 * 60 * 1000;
@@ -122,6 +123,12 @@ async function withPack(rig, packId) {
   return { client: client, auth: await rig.asClient(client.email) };
 }
 
+/* The owner changes something in the console: from here on the shop is like this. */
+function shopNow(rig, change) {
+  change(rig.shop);
+  Object.assign(rig.config, globalThis.CoreEngine.normalize(rig.shop));
+}
+
 async function creditsLeft(rig) {
   return (await rig.rows("credits")).reduce((sum, row) => sum + row.delta, 0);
 }
@@ -230,6 +237,65 @@ test("slots.next finds a table after midnight only once", async () => {
   assert.ok(next.slots.every((slot) => slot.start > rig.clock.now()));
 });
 
+test("a day that is open but too short says so, to a customer, at the desk and on the waiting list", async () => {
+  const shop = barber();
+  Object.assign(shop.services[0], { minutes: 180 });
+  shop.hoursOn = { "2027-01-07": ["10:00", "12:00"] };
+  const rig = await start(shop);
+  const long = { lines: [LINE("cut")] };
+  const words = "That takes three hours, and we close at 12 PM that day.";
+  for (const who of [undefined, rig.staff]) {
+    const day = await rig.ok("slots.day", Object.assign({ date: "2027-01-07" }, long), who);
+    assert.deepEqual([day.slots, day.reason, day.message], [[], "short_day", words]);
+    const { days } = await rig.ok("slots.days", Object.assign({ from: "2027-01-07", count: 2 }, long), who);
+    assert.deepEqual([days[0].open, days[0].reason, days[0].message], [false, "short_day", words]);
+    assert.deepEqual([days[1].open, days[1].reason, "message" in days[1]], [true, null, false]);
+  }
+  // Something shorter fits that day, and is full when it is full.
+  const kid = { lines: [LINE("kids")], date: "2027-01-07" };
+  assert.deepEqual(Object.keys(await rig.ok("slots.day", kid)).sort(), ["date", "ok", "reason", "slots"]);
+  await rig.refused("wait.join", wish(rig, Object.assign({ date: "2027-01-07" }, long)), "closed").then((error) => {
+    assert.deepEqual([error.reason, error.message], ["short_day", words], "there is nothing to wait for");
+  });
+  for (const id of ["ana", "ben"]) await rig.store.insert("reservations", { resource_id: id, start_at: rig.at("2027-01-07 00:00"), end_at: rig.at("2027-01-08 00:00"), kind: "block", units: 1, capacity: 1 });
+  assert.equal((await rig.ok("slots.day", kid)).reason, "full");
+  assert.equal((await rig.ok("slots.day", Object.assign({ date: "2027-01-07" }, long))).reason, "short_day");
+  await rig.ok("wait.join", wish(rig, kid));
+  const refusal = await rig.refused("book.start", cut(rig, { slot: { start: rig.at("2027-01-07 10:00") } }), "closed");
+  assert.equal(refusal.message, words);
+});
+
+test("three hours of work at 4 PM: today is too short, and the next free time is tomorrow", async () => {
+  const shop = barber();
+  Object.assign(shop.services[0], { minutes: 180 });
+  const rig = await start(shop, { at: "2027-01-05 16:00" });
+  const today = { lines: [LINE("cut")], date: "2027-01-05" };
+  const words = "That takes three hours, and we close at 7 PM that day.";
+  assert.deepEqual(await rig.ok("slots.day", today), { ok: true, date: "2027-01-05", slots: [], reason: "short_day", message: words });
+  assert.equal((await rig.ok("slots.day", today, rig.staff)).slots.length, 1, "at the desk without notice it just fits");
+  rig.clock.forward("6m");
+  assert.equal((await rig.ok("slots.day", today, rig.staff)).message, words);
+  const next = await rig.ok("slots.next", { lines: [LINE("cut")] });
+  assert.deepEqual([next.slots[0].date, next.reason, "message" in next], ["2027-01-06", null, false]);
+});
+
+test("slots.next says why there is nothing", async () => {
+  const shop = barber();
+  Object.assign(shop.services[0], { minutes: 600 });
+  const rig = await start(shop);
+  const why = async (more) => {
+    const answer = await rig.ok("slots.next", Object.assign({ lines: [LINE("cut")] }, more));
+    assert.deepEqual(answer.slots, []);
+    return [answer.reason, answer.message];
+  };
+  assert.deepEqual(await why(), ["short_day", "That takes ten hours, and none of these days has that much time left."]);
+  assert.deepEqual(await why({ scan: 1 }), ["short_day", "That takes ten hours, and we close at 7 PM that day."]);
+  rig.clock.set("2027-01-10 09:00"); // a Sunday, then a Monday
+  assert.deepEqual(await why({ scan: 2 }), ["closed", undefined]);
+  await rig.store.insert("reservations", { resource_id: "ana", start_at: rig.at("2027-01-12 00:00"), end_at: rig.at("2027-01-13 00:00"), kind: "block", units: 1, capacity: 1 });
+  assert.deepEqual(await why({ lines: [LINE("shave")], scan: 3 }), ["full", undefined]);
+});
+
 test("for a member of the staff the rules of the counter apply", async () => {
   const rig = await start(barberEarly(), { at: "2027-01-07 14:07" });
   const query = { lines: [LINE("cut")], date: "2027-01-07", resourceId: "ana" };
@@ -255,14 +321,6 @@ test("a time whose payment was never finished is free again when its minutes are
   await rig.check();
 });
 
-/* The work a call takes: processor time, so that a busy machine does not count against it. */
-async function workOf(call) {
-  const before = process.cpuUsage();
-  await call();
-  const used = process.cpuUsage(before);
-  return (used.user + used.system) / 1000;
-}
-
 test("42 days are looked at quickly", async () => {
   const shop = barber();
   shop.resources = ["ana", "ben", "cleo"].map((id) => ({ id: id, kind: "staff", name: id }));
@@ -283,16 +341,43 @@ test("42 days are looked at quickly", async () => {
       }
     }
   });
-  const ask = () => rig.ok("slots.days", { lines: [LINE("cut", { options: ["beard"] })], from: "2027-01-05", count: 42 });
-  await ask();
-  const times = [];
-  for (let i = 0; i < 5; i += 1) times.push(await workOf(ask));
-  const best = Math.min(...times);
-  console.log("slots.days, 42 days, 3 people, " + count + " reservations: " + best.toFixed(1) + " ms");
-  assert.ok(best < 100, "it took " + best + " ms");
+  await quick("slots.days, 42 days, 3 people, " + count + " reservations", 15, () => rig.ok("slots.days", { lines: [LINE("cut", { options: ["beard"] })], from: "2027-01-05", count: 42 }));
 });
 
 /* ---------- the quote ---------- */
+
+test("a quote asked for again has the discounts of that moment", async () => {
+  const shop = barber();
+  shop.deals = [{ id: "new-year", name: "New year", percent: 20, on: "services" }];
+  shop.codes = [{ code: "ONCE", cents: 1500, on: "any", minCents: 0, until: null, once: true }, { code: "WEEK", cents: 1500, on: "any", minCents: 0, until: "2027-01-05", once: false }];
+  const rig = await start(shop);
+  const client = rig.someone();
+  await booked(rig, cut(rig, { client: client, slot: { start: rig.at("2027-01-06 10:00"), resourceId: "ana" } }));
+  const me = await rig.asClient(client.email);
+  const ask = (code) => ({ lines: [LINE("cut")], slot: { start: rig.at("2027-01-07 14:00"), resourceId: "ana" }, code: code });
+  const seen = async (code) => {
+    const quote = await rig.ok("quote.get", ask(code), me);
+    assert.equal(quote.discounts.reduce((sum, one) => sum + one.cents, 0), quote.discountCents);
+    return quote.discounts.map((one) => [one.kind, one.cents]);
+  };
+  assert.deepEqual([await seen(), await seen("ONCE"), await seen("WEEK")], [[["deal", 800]], [["code", 1500]], [["code", 1500]]]);
+
+  // The code is used on something else in the meantime, and the other one ends that night.
+  await booked(rig, cut(rig, { client: undefined, slot: { start: rig.at("2027-01-08 10:00"), resourceId: "ana" }, code: "ONCE" }), me);
+  rig.clock.set("2027-01-06 09:00");
+  for (const code of ["ONCE", "WEEK"]) {
+    await rig.refused("quote.get", ask(code), "code_invalid", me);
+    await rig.refused("book.start", cut(rig, { client: undefined, code: code }), "code_invalid", me);
+  }
+  assert.deepEqual(await seen(), [["deal", 800]]);
+
+  // The owner ends the deal: gone from the next quote, and from what is booked on it.
+  shopNow(rig, (now) => { now.deals = []; });
+  assert.deepEqual(await seen(), []);
+  const made = await booked(rig, cut(rig, { client: undefined }), me);
+  assert.deepEqual([made.quote.discounts, made.quote.discountCents, made.quote.totalCents], [[], 0, 4000]);
+  await rig.check();
+});
 
 test("quote.get prices a visit, a gift and a pack, and writes nothing", async () => {
   const rig = await start(barber());
@@ -1308,6 +1393,32 @@ test("only a visit's own link, or its number at the desk, leaves its time out", 
   await rig.check();
 });
 
+test("a service the shop has hidden since can still be moved by the one who booked it, and by nobody else", async () => {
+  const rig = await start(barber());
+  const lines = [LINE("cut", { options: ["wash"] })];
+  const mine = await booked(rig, cut(rig, { lines: lines }));
+  const other = await booked(rig, cut(rig, { lines: [LINE("kids")], slot: { start: rig.at("2027-01-08 14:00"), resourceId: "ana" } }));
+  const before = await rig.ok("slots.day", { lines: lines, date: "2027-01-08", moving: mine.token });
+  shopNow(rig, (shop) => shop.services.concat(shop.options).forEach((one) => { one.hidden = ["cut", "fade", "wash", "beard"].includes(one.id); }));
+  const each = [["slots.day", { date: "2027-01-08" }], ["slots.days", { from: "2027-01-08", count: 2 }], ["slots.next", {}]];
+  for (const [op, more] of each) {
+    const ask = (moving, what) => Object.assign({ lines: what || lines, moving: moving }, more);
+    const answer = await rig.ok(op, ask(mine.token));
+    if (op === "slots.day") assert.deepEqual(answer, before);
+    for (const wrong of [undefined, other.token, "x", mine.row.id]) await rig.refused(op, ask(wrong), "bad_request");
+    // Only what is on their booking: not the other hidden service, nor a choice they did not take.
+    await rig.refused(op, ask(mine.token, [LINE("fade")]), "bad_request");
+    await rig.refused(op, ask(mine.token, [LINE("cut", { options: ["beard"] })]), "bad_request");
+    await rig.refused(op, ask(mine.token, lines.concat([LINE("fade")])), "bad_request");
+  }
+  await rig.refused("book.start", cut(rig, { lines: lines }), "bad_request");
+  const moved = await rig.ok("manage.move", { token: mine.token, slot: { start: before.slots[0].start, resourceId: before.slots[0].resourceId } });
+  assert.equal(moved.booking.start, before.slots[0].start);
+  await rig.ok("manage.cancel", { token: mine.token });
+  await rig.refused("slots.day", { lines: lines, date: "2027-01-08", moving: mine.token }, "bad_request");
+  await rig.check();
+});
+
 test("a place in a session is given back for the one who moves, and only theirs", async () => {
   const rig = await start(spa());
   const mine = await booked(rig, sauna(rig, { lines: [LINE("session", { qty: 3 })] }));
@@ -1574,6 +1685,32 @@ test("a code from the booking still counts after a change, even when it has ende
   const made = await booked(rig, cut(rig, { code: "FIRST10" }));
   const done = await change(rig, made.row, { lines: [LINE("cut", { options: ["beard"] })] });
   assert.deepEqual([done.quote.discountCents, done.quote.totalCents], [500, 4500]);
+  await rig.check();
+});
+
+test("after a change the list of discounts is the one that was taken off", async () => {
+  const shop = barber();
+  shop.deals = [{ id: "quiet", name: "Quiet afternoon", percent: 20, on: "services", days: [4], from: "13:00", to: "16:00" }];
+  const rig = await start(shop);
+  const listOf = (quote) => quote.discounts.map((one) => [one.kind, one.id, one.cents]);
+  const adds = (quote) => assert.equal(quote.discounts.reduce((sum, one) => sum + one.cents, 0), quote.discountCents);
+  const beard = { lines: [LINE("cut", { options: ["beard"] })] };
+  const dealt = await booked(rig, cut(rig));
+  assert.deepEqual(listOf(dealt.quote), [["deal", "quiet", 800]]);
+  const more = (await change(rig, dealt.row, beard)).quote;
+  assert.deepEqual([listOf(more), more.discountCents], [[["deal", "quiet", 1000]], 1000]);
+
+  const coded = await booked(rig, cut(rig, { slot: { start: rig.at("2027-01-08 10:00"), resourceId: "ana" }, code: "FIRST10" }));
+  const row = await rowOf(rig, coded);
+  const now = (await change(rig, row, beard)).quote;
+  adds(now);
+  assert.deepEqual([now.discountCents, now.discounts.length, now.discounts[0].kind], [500, 1, "code"]);
+
+  // The deal has ended since. What is shown is what is taken off now, which is nothing.
+  shopNow(rig, (now_) => { now_.deals = []; });
+  const last = await rowOf(rig, dealt);
+  const after = (await change(rig, last, { lines: [LINE("cut", { options: ["wash"] })] })).quote;
+  assert.deepEqual([after.discounts, after.discountCents, after.discountLabel], [[], 0, null]);
   await rig.check();
 });
 
@@ -2191,9 +2328,7 @@ test("many people waiting for many days are looked at quickly", async () => {
   for (let n = 0; n < 300; n += 1) {
     await rig.store.insert("waits", { kind: "visit", client_id: "cl_" + n, contact: { name: "Pat Sample", email: "pat" + n + "@example.com" }, lines: [LINE("shave")], day: "2027-01-07", until_day: "2027-03-06" });
   }
-  const took = await workOf(() => rig.sweep());
-  console.log("the sweep with 300 people waiting for 59 days: " + took.toFixed(0) + " ms");
-  assert.ok(took < 1500, "it took " + took + " ms");
+  await quick("the sweep with 300 people waiting for 59 days", 100, () => rig.sweep());
 });
 
 /* ---------- six visits from the first question to the end ---------- */

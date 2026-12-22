@@ -37,6 +37,7 @@
 
 .about .field { border-bottom: 1px solid var(--ink); margin-bottom: .75rem; }
 .about form { padding-top: .25rem; }
+.about form .field { border-top: 0; }
 .about form + .terms { padding-top: .875rem; }
 
 .visits:empty { display: none; }
@@ -63,6 +64,7 @@ a .go { text-decoration: underline; text-decoration-thickness: 1.5px; text-under
 
 /* The fields of the house rules, the waiting list and the pay link, drawn by the core. */
 .account [class^="c-"] { margin: 0; }
+[class$="__status"]:empty { display: none; }
 .account [class$="__title"]:not(h3) { font-weight: 800; font-size: 2.125rem; line-height: 2.25rem; letter-spacing: -.03em; padding-bottom: .375rem; }
 .account [class$="__title"]:focus { outline: none; }
 .account .c-pay .c-pay__title { font-size: 1.25rem; line-height: 1.5rem; letter-spacing: -.015em; }

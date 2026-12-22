@@ -17,7 +17,7 @@
     buy: ["A sandwich for somebody else", "The card on this wall is the one they get."],
     purchase: ["Your gift card", "Bought and paid for. The link in your email opens it again."],
     gift: ["Somebody bought you lunch", "Type the code when you order, or show it at the counter."],
-    paylink: ["A payment to the shop", "This is what the counter asked for. Nothing else is on this page."],
+    paylink: ["A payment to the shop", "This is what the counter asked for."],
     wait: ["Your place on the list", ""], manage: ["Your orders and receipts", ""]
   };
   const TEXT = {
@@ -229,6 +229,7 @@
     window.addEventListener("hashchange", function () { setTimeout(function () { stop(); show(); window.scrollTo(0, 0); }); });
   }
 
+  document.documentElement.classList.toggle("large", parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24);
   if (sells) wire();
   core.pay.resume().then(function (result) {
     if (result && result.ok && (result.kept || {}).token && result.purchase) history.replaceState(null, "", "#g=" + result.kept.token);

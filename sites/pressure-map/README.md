@@ -16,7 +16,7 @@ A made-up three-person massage studio in Culver City, California. Every price, h
 
 **Photos:** none, and nothing stands in for them. To take: the studio's own paper chart on a clipboard from above (square), each therapist at the table with hands in frame (4:5), a room with the table made up (3:2), the front door from the street (3:2). Put them in `img/`; the notes at the top of `shop.js` name the field for each.
 
-**Taps from the first screen:** the price of a 60, 0. All four prices, 1. What each length leaves, 1. To the card step, 3 with nothing marked and 5 with two parts marked, plus a name and an email. Directions, 2. A signed-in client whose card is saved books in 3.
+**Taps from the first screen:** the price of a 60, 0. All four prices, 1. What each length leaves, 1. To the card step, 3 with nothing marked and 5 with two parts marked, plus a name and an email. Directions, 2. A signed-in client whose card is saved books in 3. On a phone the form is a scroll below the times, or one more tap on the bar.
 
 **Missing until a real studio takes this style, all from the owner:** address and map link, a phone that can be called, license numbers if they are shown, hours and prices, how close each therapist's sessions may follow one another, photos.
 

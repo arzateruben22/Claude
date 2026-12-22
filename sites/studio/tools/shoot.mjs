@@ -59,6 +59,7 @@ const context = async (width, height, scale) => {
 };
 const watch = (page, name) => page.on("pageerror", (e) => problems.push(`${name}: ${e.message.slice(0, 200)}`));
 const go = async (page, address) => {
+  await page.goto("about:blank"); // the same address again, with a # in it, would not load anything
   const answer = await page.goto(base + address, { waitUntil: "load" });
   if (!answer || !answer.ok()) throw new Error(`${address} is not in ${dist}. Build it first`);
 };

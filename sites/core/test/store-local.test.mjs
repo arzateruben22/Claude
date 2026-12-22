@@ -9,6 +9,7 @@ import { strict as assert } from "node:assert";
 import { performance } from "node:perf_hooks";
 import "../tables.js";
 import "../store-local.js";
+import { quick } from "./pace.mjs";
 import storeContract from "./store-contract.mjs";
 
 const Local = globalThis.CoreStoreLocal;
@@ -575,17 +576,19 @@ test("speed: a day out of 5,000 bookings", async (t) => {
       });
     }
   });
-  const timed = async (label, times, fn) => {
-    const from = performance.now();
+  const run = async (times, fn) => {
     let out;
     for (let i = 0; i < times; i += 1) out = await fn(i);
-    const each = (performance.now() - from) / times;
-    t.diagnostic(label + ": " + each.toFixed(2) + " ms");
-    return { out, each };
+    return out;
   };
-  const day = await timed("a day's bookings of 5,000", 50, (i) => store.find("bookings", { start_at: { gte: T0 + i * DAY, lt: T0 + (i + 1) * DAY } }, { order: "start_at" }));
-  assert.equal(day.out.length, 20);
-  assert.ok(day.each < 50, "far slower than it should be");
+  const timed = async (label, times, fn) => {
+    const from = performance.now();
+    const out = await run(times, fn);
+    t.diagnostic(label + ": " + ((performance.now() - from) / times).toFixed(2) + " ms");
+    return { out };
+  };
+  const day = await quick("a day's bookings of 5,000, 50 times", 250, () => run(50, (i) => store.find("bookings", { start_at: { gte: T0 + i * DAY, lt: T0 + (i + 1) * DAY } }, { order: "start_at" })));
+  assert.equal(day.length, 20);
   const client = await timed("one client's bookings", 50, (i) => store.find("bookings", { client_id: "cl_" + i }));
   assert.ok(client.out.length >= 7);
   await timed("every booking", 5, () => store.find("bookings"));

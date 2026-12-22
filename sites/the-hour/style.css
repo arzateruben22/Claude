@@ -367,7 +367,9 @@ footer :focus-visible { outline-color: var(--cream); }
 .mine .word, .mine .number { display: none; }                          /* too small to write on. The panel says what it is */
 .mine .name a:first-child { font: inherit; letter-spacing: inherit; text-decoration: none; }
 .mine:not(.has-visit) .clock { display: none; }
+.mine:not(.has-visit) .when { visibility: hidden; }
 .mine h1 { margin-bottom: .75rem; }
+.mine [tabindex="-1"]:focus { outline: none; }                         /* words the keyboard was moved to, not a control */
 .mine .booking { margin-top: 0; }
 [class^="c-"][data-status] h3, .mine h3, .mine h4 { font: 600 1.25rem/1.625rem var(--display); letter-spacing: -.01em; }
 .mine h2 { margin-bottom: .25rem; }
@@ -379,7 +381,7 @@ footer :focus-visible { outline-color: var(--cream); }
 .mine .c-pay .c-note--preview { display: none; }                      /* the same line stands at the foot of the page's part */
 .mine [class$="__foot"]:not(:empty) { margin-top: 1rem; }
 [class*="__state"], [class*="__outcome"] { font-weight: 700; }
-.mine time { white-space: normal; }
+.mine [data-status="arrived"] .c-manage__terms, .mine .c-manage[data-status="arrived"] .c-manage__terms { display: none; }   /* already in the chair */
 
 /* Labels and values, money at the right edge. */
 .mine dl { margin: 0; }
@@ -593,7 +595,6 @@ footer :focus-visible { outline-color: var(--cream); }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: 240ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }
-@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
 @media (forced-colors: active) {

@@ -59,7 +59,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .name, .foot-name { display: inline-flex; align-items: center; gap: 0.5rem; font: 500 1.3125rem/1 var(--serif); text-decoration: none; min-height: 2.75rem; }
 .name svg, .foot-name svg { width: 1.375rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .head nav { display: flex; flex-wrap: wrap; column-gap: 1.125rem; }
-.head nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1rem; font-weight: 500; white-space: nowrap; }
+.head nav a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; font-size: 1rem; font-weight: 500; white-space: nowrap; }
 .offline { background: var(--ink); color: var(--white); padding: 0.5rem var(--side); font-size: 0.9375rem; line-height: 1.4; }
 
 /* ---------- the chart ---------- */
@@ -487,7 +487,7 @@ main h2:not(.session h2, .mine h2)::after { content: ""; flex: 1; min-width: 1re
 .mine .c-manage__lines, .mine .c-wait__lines { margin-top: 0.25rem; color: var(--moss); }
 .mine dl { margin: 1rem 0 0; }
 .mine dd { margin: 0; }
-.mine [class*="__row"] { display: flex; justify-content: space-between; gap: 0 1.5rem; padding: 0.5625rem 0; border-bottom: 1px solid var(--ink); }
+.mine [class*="__row"] { display: flex; justify-content: space-between; gap: 0 min(1.5rem, 4vw); padding: 0.5625rem 0; border-bottom: 1px solid var(--ink); }
 .mine [class*="__row"] dt { color: var(--moss); }
 .mine [class*="__row"] dd { text-align: right; text-wrap: balance; }
 .mine [class*="__money"] dd, .mine [class*="__summary"] dd, .c-account__item-money { font: 500 1.1875rem/1.4 var(--serif); }

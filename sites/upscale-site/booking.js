@@ -265,8 +265,8 @@
         button.disabled = false;
         if (!answer.ok) return markField(form, answer.error) || say.replaceChildren(problem(answer.error.message));
         form.replaceChildren(el("p", { class: "block-say", role: "status" }, "You're on the list. We'll email you if a time opens on " + name + "."),
-          core.mode === "demo" ? el("p", { class: "aside" }, PREVIEW + " In the real one the email has a link to your place on the list. ",
-            el("a", { class: "word", href: core.shop.links.manage + "#w=" + answer.token }, "Open it here")) : "");
+          core.mode === "demo" ? el("p", { class: "aside" }, PREVIEW + " In the real one the email has a link to your place on the list.") : "",
+          core.mode === "demo" ? el("a", { class: "word", href: core.shop.links.manage + "#w=" + answer.token }, "Open it here") : "");
       });
       return form;
     }

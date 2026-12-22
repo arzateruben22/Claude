@@ -1,30 +1,29 @@
 # UPSCALE Members Barber Suite
 
-The website of a real one-chair barbershop. The page is a contact sheet of the shop's own cuts: ring one, see what to ask for, what it costs and when it is free. Private: `noindex, nofollow` on every page, `preview: true` in `shop.js`.
+The website of a real one-chair barbershop: a contact sheet of the shop's own cuts, prices, booking, the client's page and the owner's console. Private: `noindex, nofollow` on every page, `preview: true` in `shop.js`. Nothing is sent, booked or charged until the shop is connected (`../core/README.md`).
 
-Run it from the repo: serve `sites/` with any static server and open `upscale-site/`. No build step.
+Run it from the repo: serve `sites/` with any static server and open `upscale-site/`. No build step. The owner's side is `owner.html`, PIN 2468 in the preview.
 
-| File | What it is |
+| To change | Where |
 |---|---|
-| `shop.js` | Every fact. The only place to change a price, a time, a photo or a sentence. Change the same words in `index.html`, then run `node sites/core/tools/check-static.mjs sites/upscale-site` |
-| `index.html`, `app.js` | The page. `app.js` keeps what is open in one object and draws from it |
-| `account.html`, `account.js` | Your cuts: the customer's side, installable |
-| `booking.js` | Choosing a time and leaving a name, on both pages. `Cut.commit` at its end is where a choice becomes a booking |
-| `cut.js` | What both pages share |
-| `ring.js` | The grease pencil. It marks two things only: a photo that is picked and an appointment that is booked |
-| `style.css` | The look |
-| `logo.svg` | The shop's logo as outlines |
+| A price, time, photo, hour, term or sentence | `shop.js`. Change the same words in `index.html`, then run `node sites/core/tools/check-static.mjs sites/upscale-site` |
+| The look | `style.css`; the grease pencil in `ring.js`, which marks a picked photo or a booked appointment and nothing else |
+| The page, and what is open on it | `index.html`, `app.js`; what the pages share is in `cut.js` |
+| Times, details, card, confirmation, moving | `booking.js` |
+| Your cuts: every link the shop's messages open (`#m=` visit, `#in=` sign in, `#p=` pay, `#w=` waiting list) | `account.html`, `account.js`; `sw.js` keeps it readable without a signal |
 
-**A new photo:** save it as `photos/<id>-480.jpg` and `photos/<id>-960.jpg` (4 to 5, untouched), add it to `photos` in `shop.js` and a frame to `index.html`. Taking one out of `shop.js` takes its frame off the page.
+**A new photo:** `photos/<id>-480.jpg` and `-960.jpg` (4 to 5, untouched), a line in `photos` in `shop.js`, a frame in `index.html`. Out of `shop.js`, its frame is gone.
 
-**Looking at the rare states** (preview only): `?times=full` (a full day), `?times=none` (nothing for two weeks), `?times=error` (times don't load). A closed day: any Sunday under "Another day". Without hours the page has no times and says "Online booking isn't open yet."
+**Sample until the shop confirms it:** hours (Tuesday to Saturday, 9 to 6), one chair, and the terms: card kept under $150 with half the price for a missed visit, 20% deposit from $150, 24 hours' notice. They live in `sample` in `shop.js`, and the page says so beside them. The clients in the console and on Your cuts are samples too; no photo is ever attached to one.
 
-**Sample, until the shop confirms it:** hours (Tuesday to Saturday, 9 to 6), one chair, and the terms: card saved under $150, 20% deposit from $150, 24 hours' notice. They live in `sample` in `shop.js` and the page says so beside them.
+**The shop has to give:** address, map link, phone, email, hours, terms, parking, walk-ins, Instagram handle, how to book the Sunday and before or after hour cuts the Early Bird text mentions, how many weeks between cuts for reminders (`againDays`), an email for alerts, its own Stripe account and a mail service. Its old booking link is not verified.
 
-**The shop still has to give:** address, map link, phone, email, hours, terms, parking, walk-ins, Instagram handle, how to book the Sunday and before or after hour cuts the Early Bird text mentions, an email for alerts, its own Stripe account and a mail service. The shop's old booking link is not verified.
+**The barber has to check:** the eight cut names and "Ask for" sentences; which services each photo points to (the shop also used the Line Up photo for Early Bird, which the page does not show); the nine sentences that tell services apart; the line about hair units; the short service names; that everyone pictured agreed, and whether anyone is under 18.
 
-**The barber still has to check:** the eight cut names and "Ask for" sentences; which services each photo points to (High Skin Fade, Low Taper and Burst Fade follow the shop's own tiles; the shop also used the Line Up photo for Early Bird, which the page does not show); the nine sentences that tell services apart; the line about hair units; the short service names; that everyone pictured agreed, and whether anyone is under 18.
+**Photos to take, upright, by the window, no filter:** a head-on and a side view of a plain Haircut; a Kids cut (with a parent's yes in writing); a Scissor Haircut; a hot towel in use; one hair unit before, fitted and after; for the frames on the sheet. The front door with its sign, the chair and the parking have no place on the page yet; they belong beside Hours once there is an address. Pictures of a client's own visit are added in the console and show on that client's page only.
 
-**Taps, from the first screen of a phone:** price of the first cut 0, any other price 1, a photo and its service 1, a time 2, hours 1.
+**Taps on a phone:** first price 0, any other price 1, a photo with its services 1, a time 2, hours 1, "Same again" to a time 2.
 
-Fonts: Big Shoulders Display and Familjen Grotesk, SIL Open Font License (`fonts/OFL.txt`). The photo that grows out of its frame and goes back takes its idea from the "Flip gallery" prompt; no code of it is used.
+**Rare states, preview only:** `?times=full`, `?times=none`, `?times=error`, `?outcomes` (declined card, bank approval), `?demoTime=2027-01-05T14:00` (another day; starts the sample data over).
+
+Fonts: Big Shoulders Display and Familjen Grotesk, SIL Open Font License (`fonts/OFL.txt`).

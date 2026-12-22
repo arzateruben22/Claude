@@ -11,8 +11,8 @@
        webhookSecret: "whsec_stub", apiBase: stub.url, testMode: true, now: stub.now });
 
    Options: port, webhookSecret, now (a function giving milliseconds), secretKey
-   (default "sk_test_stub"), letGoIsRefund and bankNoHasCharge (see "What could not
-   be confirmed").
+   (default "sk_test_stub"), letGoIsRefund, letGoIsListed, failedLeavesSum and
+   bankNoHasCharge (see "What could not be confirmed").
 
    What it gives back
 
@@ -27,6 +27,11 @@
                                             -> { status, text, event }
      signedEvent(type, object)              the same without sending: { event, body, signature }
      refundOutside(intentId, cents)         a refund made in the Stripe dashboard. Gives the refund
+     slowRefunds(on)                        from now on a refund starts out as "pending" and stays it until
+     passRefund(refundId)                   it arrives, or
+     failRefund(refundId, reason)           the bank sends it back, also days after it had "succeeded". Both give the
+                                            refund. Send refund.updated and refund.failed yourself: sendEvent(type, id)
+     forgetKeys()                           what Stripe does after a day: the same Idempotency-Key is a new request
      dispute(intentId)                      the cardholder disputes the payment. Gives the dispute
      renew(subscriptionId, outcome)         the next bill now: "paid", "failed", or "draft" (made, card not asked yet).
                                             Without an outcome the saved card decides.
@@ -48,6 +53,10 @@
    - Whether charge.amount_refunded counts the part of a hold that was let go.
      The comments call it "automatically refunded", so the stub counts it.
      letGoIsRefund: false gives the other behaviour, and both are tested.
+   - Whether that part is an entry in charge.refunds too. Here it is not;
+     letGoIsListed: true puts it there, and both are tested.
+   - Whether charge.amount_refunded goes down when a refund fails. Here it
+     does; failedLeavesSum: false gives the other behaviour, both are tested.
    - Whether a try that the cardholder's bank did not approve leaves a failed
      charge behind. On the error the charge is optional. Here it does;
      bankNoHasCharge: false gives the other behaviour, and both are tested.
@@ -137,6 +146,7 @@ const PARAMS = {
     proration_behavior: { is: ["always_invoice", "create_prorations", "none"] }
   },
   subscriptionCancel: { invoice_now: "bool", prorate: "bool", expand: EXPAND },
+  refundList: { payment_intent: "id", charge: "id", limit: "int", starting_after: "id", expand: EXPAND },
   invoicePay: { payment_method: "id", off_session: "bool", expand: EXPAND },
   invoiceList: { subscription: "id", customer: "id", status: { is: ["draft", "open", "paid", "uncollectible", "void"] }, limit: "int", expand: EXPAND },
   invoicePaymentList: { invoice: "id", payment: { type: { is: ["payment_intent", "payment_record"] }, payment_intent: "id" }, status: { is: ["open", "paid", "canceled"] }, limit: "int", expand: EXPAND }
@@ -241,13 +251,14 @@ export function signBody(body, secret, seconds) {
 /* ---------- the server ---------- */
 
 export async function startStripeStub(options = {}) {
-  const { port = 0, webhookSecret = "whsec_stub", now: outsideNow = Date.now, secretKey = "sk_test_stub", letGoIsRefund = true, bankNoHasCharge = true } = options;
+  const { port = 0, webhookSecret = "whsec_stub", now: outsideNow = Date.now, secretKey = "sk_test_stub", letGoIsRefund = true, letGoIsListed = false, failedLeavesSum = true, bankNoHasCharge = true } = options;
   if (!secretKey.startsWith("sk_test_")) throw new Error("stripe-stub: only test keys");
 
   let moved = 0;
   let order = 0;
   let toFail = null;
   let toDrop = 0;
+  let isSlow = false;          // a refund starts out as pending
   const all = new Map();       // every object by id. Names that start with "_" are ours and never shown.
   const answers = new Map();   // by Idempotency-Key
   const requests = [];
@@ -305,7 +316,7 @@ export async function startStripeStub(options = {}) {
       const intent = intentOfInvoice(object);
       return intent ? { client_secret: intent.client_secret, type: "payment_intent" } : null;
     }
-    if (object.object === "charge" && name === "refunds") return listOf(refundsOf(object), "/v1/charges/" + object.id + "/refunds", rest);
+    if (object.object === "charge" && name === "refunds") return Object.assign(listOf(refundsOf(object).slice(0, 10), "/v1/charges/" + object.id + "/refunds", rest), { has_more: refundsOf(object).length > 10 });
     const value = object[name];
     if (value === null) return null;
     if (typeof value !== "string" || !all.has(value)) throw badParam("parameter_invalid", "This property cannot be expanded (" + name + ").", "expand");
@@ -459,6 +470,7 @@ export async function startStripeStub(options = {}) {
 
   /* The part of a hold that is not taken. Stripe's words for it are "automatically refunded". */
   function letGo(charge, cents) {
+    if (cents > 0 && letGoIsListed) newRefund(charge, cents, { balance_transaction: null, _letGo: true });
     if (!letGoIsRefund || cents <= 0) return;
     charge.amount_refunded += cents;
     charge.refunded = charge.amount_refunded === charge.amount;
@@ -555,7 +567,7 @@ export async function startStripeStub(options = {}) {
   function createRefund(params) {
     need(params, "payment_intent");
     const charge = chargeOf(params.payment_intent, "payment_intent");
-    const gone = refundsOf(charge).reduce((sum, refund) => sum + refund.amount, 0);
+    const gone = refundsOf(charge).filter((refund) => !refund._letGo && !isBack(refund)).reduce((sum, refund) => sum + refund.amount, 0);
     const left = charge.amount_captured - gone;
     const amount = params.amount === undefined ? left : params.amount;
     if (amount < 1 && left > 0) throw badParam("parameter_invalid_integer", "Invalid positive integer", "amount");
@@ -563,10 +575,34 @@ export async function startStripeStub(options = {}) {
     if (amount > left) throw badState("amount_too_large", "Refund amount (" + amount + ") is greater than the amount left on the charge (" + left + ").", { param: "amount" });
     charge.amount_refunded += amount;
     charge.refunded = charge.amount_refunded === charge.amount;
-    return keep({
-      id: newId("re"), object: "refund", amount, balance_transaction: null, charge: charge.id, created: seconds(), currency: charge.currency,
-      metadata: params.metadata || {}, payment_intent: params.payment_intent, payment_method: charge.payment_method, reason: params.reason || null, receipt_number: null, status: "succeeded"
-    });
+    return newRefund(charge, amount, { metadata: params.metadata || {}, reason: params.reason || null, status: isSlow ? "pending" : "succeeded" });
+  }
+
+  function newRefund(charge, amount, more) {
+    return keep(Object.assign({
+      id: newId("re"), object: "refund", amount, balance_transaction: newId("txn"), charge: charge.id, created: seconds(), currency: charge.currency,
+      metadata: {}, payment_intent: charge.payment_intent, payment_method: charge.payment_method, reason: null, receipt_number: null, status: "succeeded"
+    }, more));
+  }
+
+  const isBack = (refund) => refund.status === "failed" || refund.status === "canceled";
+
+  /* The bank could not put the money on the card. It is back with the shop, and the refund says why. */
+  function failRefund(refundId, reason = "expired_or_canceled_card") {
+    const refund = lookUp("refund", refundId, "refund");
+    if (isBack(refund)) throw new Error("stripe-stub: this refund has failed already");
+    Object.assign(refund, { status: "failed", failure_reason: reason, failure_balance_transaction: newId("txn") });
+    const charge = all.get(refund.charge);
+    if (failedLeavesSum) charge.amount_refunded -= refund.amount;
+    charge.refunded = charge.amount_refunded === charge.amount;
+    return show(refund);
+  }
+
+  function passRefund(refundId) {
+    const refund = lookUp("refund", refundId, "refund");
+    if (refund.status !== "pending") throw new Error("stripe-stub: this refund is " + refund.status);
+    refund.status = "succeeded";
+    return show(refund);
   }
 
   function dispute(intentId) {
@@ -815,7 +851,8 @@ export async function startStripeStub(options = {}) {
   function page(rows, params, url) {
     const limit = params.limit === undefined ? 10 : params.limit;
     if (limit < 1 || limit > 100) throw badParam("parameter_invalid_integer", "limit must be between 1 and 100", "limit");
-    const newestFirst = rows.sort((a, b) => b._order - a._order);
+    const sorted = rows.sort((a, b) => b._order - a._order);
+    const newestFirst = params.starting_after ? sorted.slice(sorted.findIndex((row) => row.id === params.starting_after) + 1) : sorted;
     const out = listOf(newestFirst.slice(0, limit), url, params.expand);
     out.has_more = newestFirst.length > limit;
     return out;
@@ -834,6 +871,10 @@ export async function startStripeStub(options = {}) {
     ["GET", "/v1/setup_intents/:id", PARAMS.read, (id) => lookUp("setup_intent", id, "setupintent", "intent")],
     ["POST", "/v1/setup_intents/:id/cancel", PARAMS.setupCancel, (id, p) => cancelSetup(lookUp("setup_intent", id, "setupintent", "intent"), p)],
     ["POST", "/v1/refunds", PARAMS.refundCreate, (id, p) => createRefund(p)],
+    ["GET", "/v1/refunds", PARAMS.refundList, (id, p) => {
+      const rows = each("refund").filter((row) => (!p.payment_intent || row.payment_intent === p.payment_intent) && (!p.charge || row.charge === p.charge));
+      return page(rows, p, "/v1/refunds");
+    }],
     ["GET", "/v1/payment_methods/:id", PARAMS.read, (id) => lookUp("payment_method", id, "PaymentMethod", "payment_method")],
     ["POST", "/v1/payment_methods/:id/detach", PARAMS.read, (id) => {
       const method = lookUp("payment_method", id, "PaymentMethod", "payment_method");
@@ -1000,6 +1041,9 @@ export async function startStripeStub(options = {}) {
       server.closeAllConnections();
     }),
     now, confirm, requests, sendEvent, signedEvent, renew, advance, dispute, find,
+    failRefund, passRefund,
+    slowRefunds: (on) => { isSlow = on; },
+    forgetKeys: () => answers.clear(),
     refundOutside: (intentId, cents) => show(createRefund({ payment_intent: intentId, amount: cents, reason: "requested_by_customer" })),
     fail: (times, status = 500, { shouldRetry } = {}) => { toFail = { times, status, shouldRetry }; },
     drop: (times = 1) => { toDrop = times; }

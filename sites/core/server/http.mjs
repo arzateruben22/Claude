@@ -71,8 +71,11 @@ const EVENT_MAX = 256 * KB;
 /* What may be larger, how much, and for whom. */
 const LARGER = {
   "admin.client.photo.add": { max: 7 * KB * KB, roles: ["owner", "staff"] }, // 5 MB as it was, a third more as text
+  "manage.picture.add": { max: 7 * KB * KB, link: true }, // the same, from a customer with the link of a booking
   "admin.clients.import": { max: 1.5 * KB * KB, roles: ["owner"] } // 200 people, 6000 characters each
 };
+/* How a page sends a picture: the link's token comes first, so it is known before the picture is taken in. */
+const LINK_FIRST = /^\s*\{\s*"op"\s*:\s*"[A-Za-z.]{1,60}"\s*,\s*"args"\s*:\s*\{\s*"token"\s*:\s*"([A-Za-z0-9_-]{43})"/;
 const LARGEST = Math.max(...Object.values(LARGER).map((one) => one.max));
 const ROUTES = ["api", "stripe-webhook", "cron"];
 
@@ -460,7 +463,7 @@ async function api(request, env, deps, job) {
     return ctx;
   };
 
-  // Only what LARGER lists may be larger, and only from somebody who is signed in to the console:
+  // Only what LARGER lists may be larger, and only from somebody who is signed in to the console or holds the link:
   // checked when the first 64 KB are there, before the rest is taken in.
   let letIn = null;
   const mayBeLarger = async (sofar) => {
@@ -469,7 +472,8 @@ async function api(request, env, deps, job) {
     const rule = found && Object.hasOwn(LARGER, found[1]) ? LARGER[found[1]] : null;
     if (!rule) return BODY_MAX;
     const { auth } = await enter();
-    if (auth.kind !== "staff" || !rule.roles.includes(auth.staff.role)) return BODY_MAX;
+    const mayPass = rule.link ? await holdsLink(ctx, LINK_FIRST.exec(start)) : auth.kind === "staff" && rule.roles.includes(auth.staff.role);
+    if (!mayPass) return BODY_MAX;
     letIn = found[1];
     return rule.max;
   };
@@ -496,6 +500,17 @@ async function api(request, env, deps, job) {
   job.code = result.ok ? "ok" : result.error.code;
   if (result.ok && op.writes && deps.later) deps.later(sendNow(ctx, job));
   return answer(statusOf(result), result, cors);
+}
+
+/* Whether these first bytes carry the working link of a booking, at a shop that asks for pictures. */
+async function holdsLink(ctx, found) {
+  if (!found || !ctx.config.booking.pictures) return false;
+  try {
+    return Boolean(await Ops.byToken(ctx, ctx.store, "manage", found[1]));
+  } catch (err) {
+    if (err && err.code === "expired") return false;
+    throw err;
+  }
 }
 
 /* The messages step of the sweep, right after something was done. It takes each message under a
@@ -587,8 +602,8 @@ async function linksForNewKey(ctx) {
       for (const row of rows) {
         const patch = row[one.field] ? await freshHash(ctx, one, row) : null; // some payments never had a link
         if (!patch || patch[one.field] === row[one.field]) continue;
-        await ctx.store.update(one.table, row.id, patch);
-        count += 1;
+        // Somebody may have sent this one again in the meantime: then it has its new hash already.
+        if (await ctx.store.update(one.table, row.id, patch, { link_v: row.link_v })) count += 1;
       }
       after = rows.length === 200 ? rows[199].id : null;
     }

@@ -909,15 +909,18 @@
     state.step = "form";
   }
 
-  /* The number stays on this phone until the food is picked up, so the way back to it is one tap. */
+  /* The number stays on the page until the food is picked up, so the way back to it is one tap. The link in it opens the
+     order to whoever has it. So it is kept for this tab only, or on the phone when "Remember me" was ticked. */
   function keepMine(token, order) {
     const isOpen = ["received", "making", "ready"].includes(order.status);
     state.mine = isOpen ? { token: token, number: order.number, at: order.readyAt || order.pickupAt } : null;
-    core.remember("mine", state.mine, { personal: true });
+    core.remember("mine", core.recall("me") ? state.mine : null, { personal: true });
+    try { sessionStorage.setItem(core.shop.id + "-mine", JSON.stringify(state.mine)); } catch (err) { /* a private window: then the email has the link */ }
   }
 
   function keptMine() {
-    const mine = core.recall("mine");
+    let mine = core.recall("mine");
+    try { mine = mine || JSON.parse(sessionStorage.getItem(core.shop.id + "-mine")); } catch (err) { /* the same */ }
     return mine && mine.number && mine.at > core.time.now() - 2 * 3600000 ? mine : null;
   }
 

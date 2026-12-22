@@ -19,7 +19,9 @@
 <script defer src="../../core/kit/move.js"></script>
 <script defer src="base.js"></script>
 <script defer src="slide.js"></script>
+<script defer src="book.js"></script>
 <script defer src="block.js"></script>
+<script defer src="page.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -35,6 +37,7 @@
     </nav>
   </div>
 </header>
+<p class="notice" role="status" data-notice hidden></p>
 
 <main>
   <section class="question" aria-labelledby="q">
@@ -125,7 +128,7 @@
 
 <footer class="foot" data-moves="foot">
   <p>UPSCALE Members Barber Suite</p>
-  <p><a href="account.html">Your visits</a></p>
+  <p class="foot-links"><a href="account.html">Your visits</a> <a href="owner.html" data-owner>Owner</a></p>
 </footer>
 
 <div class="panel" role="region" aria-label="Your answer" data-panel hidden></div>

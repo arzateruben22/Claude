@@ -199,6 +199,9 @@ main{container-type:inline-size}
 .foot p{max-width:36rem}
 .foot p+p{display:flex;flex-wrap:wrap;gap:0 1.5rem;margin-top:.5rem}
 
+/* Headings that are read out when a step opens. Nothing can be pressed on them, so they get no ring. */
+[tabindex="-1"]:focus-visible{outline:none}
+
 /* ---------- paying, and what was booked ---------- */
 .done>*{max-width:34rem}
 .done>.chosen{max-width:none}
@@ -226,6 +229,10 @@ main{container-type:inline-size}
 .c-paystep input[type=radio],.c-paylink input[type=radio],.c-fields input[type=radio]{appearance:none;-webkit-appearance:none;flex:none;width:1.5rem;height:1.5rem;margin:0;border:2px solid var(--ink);border-radius:50%}
 .c-paystep input[type=radio]:checked,.c-paylink input[type=radio]:checked,.c-fields input[type=radio]:checked{border-width:.5rem}
 .c-paystep .c-note{border:0;padding-top:.75rem}
+/* The foot of these pages says it already. */
+.mine .c-pay .c-note--preview{display:none}
+/* Only a card is kept here. The sentences about the deposit are about the day it was booked, and stand higher up. */
+.c-manage .c-pay__terms{display:none}
 [class*=__status]:empty,[class$=__foot]:empty{display:none}
 /* Anything that went wrong hangs from a line with one tooth cut into it, like a field that is not right. */
 .alert,[class*=__error].is-error{position:relative;padding-top:1.375rem;font-weight:700;max-width:34rem;background:linear-gradient(var(--ink) 0 0) 0 0/calc(1.5rem + 1px) 2px no-repeat,linear-gradient(var(--ink) 0 0) calc(1.5rem + 15px) 0/100% 2px no-repeat}
@@ -238,9 +245,9 @@ main{container-type:inline-size}
 .bar [aria-current]{text-decoration-thickness:4px}
 .mine{--ground:var(--pale);--ink:var(--black);position:relative;min-height:calc(100vh - 14rem);background:var(--ground);color:var(--ink);border-top:2px solid var(--black)}
 .mine.g1{--ground:#b9bdc0}.mine.g2{--ground:#8c9195}.mine.g3{--ground:#4a4e52;--ink:var(--light)}.mine.g4{--ground:var(--black);--ink:var(--light)}
-.plain,.mine [class$=__body],.mine [class$=__foot]{padding-left:var(--edge);padding-right:var(--edge)}
-.plain{padding-top:2.25rem;padding-bottom:3rem}
-.plain p{max-width:32rem;margin-top:1rem}
+.page,.mine [class$=__body],.mine [class$=__foot]{padding-left:var(--edge);padding-right:var(--edge)}
+.page{padding-top:2.25rem;padding-bottom:3rem}
+.page p{max-width:32rem;margin-top:1rem}
 .mine [class$=__foot]{padding-top:1.5rem;padding-bottom:2.5rem}
 .mine [class*=__status]{font-weight:700}
 .mine>div>section>[class*=__status]:not(:empty){padding:2.25rem var(--edge) 0}
@@ -284,6 +291,7 @@ button.c-pay__button.c-pay__button--main:active{background:var(--black);color:va
 .has-mark :is(.c-manage,.c-wait)>[class$=__body]>*{margin-left:calc(var(--col) - var(--edge))}
 .has-mark .c-manage>.c-manage__body>.c-manage__when~*:not(.c-manage__lines,.c-manage__state){margin-left:0}
 .c-manage__when{font-size:2.5rem;line-height:1;font-weight:800;font-stretch:75%;letter-spacing:-.03em;margin-top:.25rem;text-wrap:balance}
+.has-mark .c-wait>.c-wait__body{min-height:9rem}
 .c-manage__terms{margin-top:1rem;max-width:34rem}
 .c-manage__actions{margin-top:.5rem}
 .c-manage .c-manage .c-manage__when,.c-account .c-manage__when{font-size:2.125rem}
@@ -425,11 +433,11 @@ button.c-pay__button.c-pay__button--main:active{background:var(--black);color:va
   .mark{width:20%;padding-top:4.25rem}
   .mark .comb,.last .comb{width:117px}
   .mark .leaves{margin-top:.75rem;font-size:1.0625rem}
-  .plain,.mine :is(.c-manage,.c-wait,.c-purchase,.c-gift,.c-paylink)>*,.regular{padding-left:calc(20% + 1.25rem)}
+  .page,.mine :is(.c-manage,.c-wait,.c-purchase,.c-gift,.c-paylink)>*,.regular{padding-left:calc(20% + 1.25rem)}
   .mine :is(.c-manage,.c-wait,.c-purchase,.c-gift,.c-paylink)>[class$=__body]{padding-top:4rem}
   .mine>div>section>[class*=__status]:not(:empty){padding:4rem 1.25rem 0 calc(20% + 1.25rem)}
   .mine>div>section>[class*=__status]:not(:empty)+[class$=__body]{padding-top:.75rem}
-  .plain{padding-top:4rem}
+  .page{padding-top:4rem}
   .has-mark :is(.c-manage,.c-wait)>[class$=__body]>*{margin-left:0}
   .mine .c-account:not(:has(.c-account__section))>*{padding-left:calc(20% + 1.25rem)}
   .mine .c-account:not(:has(.c-account__section))>.c-account__body{padding-top:4rem}

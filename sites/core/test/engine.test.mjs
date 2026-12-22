@@ -1427,7 +1427,7 @@ describe("slots: appointments", () => {
   });
   test("work longer than the day", () => {
     const c = one({ hours: { 2: ["10:00", "10:30"] } });
-    assert.deepEqual([free(c, cut).slots.length, free(c, cut).reason], [0, "closed"]);
+    assert.deepEqual([free(c, cut).slots.length, free(c, cut).reason], [0, "short_day"]);
   });
   test("hours past midnight belong to the evening they start on", () => {
     const c = one({ hours: { 5: ["22:00", "26:00"] }, booking: { slotMinutes: 60 } });
@@ -2861,6 +2861,101 @@ describe("a picture to mark", () => {
     shop(withQuestion({ parts: undefined, marks: undefined })); // the site draws its own
     says(withQuestion({ marks: [] }), "services[0].questions[0].marks must list what can be marked there");
     says(withQuestion({ parts: [{ id: "neck" }] }), "services[0].questions[0].parts[0].name must be filled in");
+  });
+});
+
+describe("a day that is open but too short for the work", () => {
+  const TUE = "2027-01-05";
+  const services = [{ id: "long", name: "Full detail", minutes: 180, priceCents: 1 }, { id: "wash", name: "Wash", minutes: 30, priceCents: 1 }];
+  const one = (over) => shop({ hours: { 1: ["10:00", "18:00"], 2: ["10:00", "18:00"], 3: ["10:00", "18:00"] }, services, resources: [{ id: "ana", name: "Ana" }], booking: { slotMinutes: 15, leadMinutes: 0 }, ...over });
+  const long = { lines: [{ id: "long" }], date: TUE };
+  const wash = { lines: [{ id: "wash" }], date: TUE };
+  const says_ = (r) => [r.slots.length, r.reason, r.message];
+
+  test("three hours of work at 4 PM, with closing at 6", () => {
+    const four = at(TUE, "16:00");
+    assert.deepEqual(says_(free(one(), long, [], four)), [0, "short_day", "That takes three hours, and we close at 6 PM that day."]);
+    assert.ok(free(one(), wash, [], four).slots.length > 0); // something short still fits
+    assert.equal(free(one(), long, [], at(TUE, "15:00")).slots.length, 1); // from 3 to 6 is just enough
+    // Once nothing at all can start any more it is too late, whatever the length.
+    assert.equal(free(one(), long, [], at(TUE, "17:50")).reason, "too_soon");
+    assert.equal(free(one({ booking: { leadMinutes: 120 } }), long, [], four).reason, "too_soon");
+  });
+  test("a holiday with short hours", () => {
+    const c = one({ hoursOn: { [TUE]: ["10:00", "12:00"] } });
+    assert.deepEqual(says_(free(c, long)), [0, "short_day", "That takes three hours, and we close at 12 PM that day."]);
+    assert.ok(free(c, wash).slots.length > 0);
+    assert.equal(free(c, long, [], at(TUE, "13:00")).reason, "too_soon"); // over, not closed
+    assert.equal(free(c, { ...long, date: "2027-01-04" }, [], at(TUE, "10:00")).reason, "too_soon"); // yesterday
+  });
+  test("at the counter it is the same", () => {
+    const c = { ...one(), counter: true };
+    assert.deepEqual(says_(free(c, long, [], at(TUE, "16:00"))), [0, "short_day", "That takes three hours, and we close at 6 PM that day."]);
+    assert.equal(free(c, long, [], at(TUE, "15:02")).slots.length, 1); // the five minutes that have just begun
+  });
+  test("full is still full, for short work and for long", () => {
+    const busy = [row("ana", TUE, "10:00", "18:00")];
+    const c = one({ hoursOn: { [TUE]: ["10:00", "12:00"] } });
+    assert.deepEqual(says_(free(c, wash, busy)), [0, "full", undefined]);
+    assert.equal(free(c, long, busy).reason, "short_day"); // nobody has to wait for something that can not open up
+    assert.equal(free(one(), long, busy).reason, "full");
+    assert.equal(free(one(), long, [row("ana", TUE, "12:00", "16:00")]).reason, "full"); // the bookings are in the way, not the hours
+    assert.equal(free(one(), long, [row("ana", TUE, "15:00", "15:30")], at(TUE, "15:00")).reason, "full");
+  });
+  test("a day with openings never says it, and a closed one is closed", () => {
+    for (let minute = 0; minute < 1440; minute += 7) {
+      for (const query of [long, wash]) {
+        for (const c of [one(), { ...one(), counter: true }]) {
+          const r = free(c, query, [row("ana", TUE, "11:00", "12:00")], at(TUE, "00:00") + minute * MIN);
+          if (r.slots.length) assert.deepEqual([r.reason, "message" in r], [null, false]);
+          else assert.ok(["short_day", "too_soon", "full"].includes(r.reason));
+          if (query === wash && minute < 1050) assert.notEqual(r.reason, "short_day"); // half an hour fits until 5:30
+        }
+      }
+    }
+    assert.equal(free(one({ closed: [TUE] }), long).reason, "closed");
+    assert.equal(free(one(), { ...long, date: "2027-01-08" }).reason, "closed");
+  });
+  test("the sentence says only what is so", () => {
+    const words = (over, more, now) => free(one(over), { ...long, ...more }, [], now).message;
+    assert.equal(words({ hours: { 2: [["10:00", "12:00"], ["17:00", "19:30"]] } }), "That takes three hours, and we are open 10 AM to 12 PM and 5 PM to 7:30 PM that day.");
+    assert.equal(words({ hours: { 2: [["10:00", "12:00"], ["17:00", "19:30"]] } }, {}, at(TUE, "13:00")), "That takes three hours, and we close at 7:30 PM that day.");
+    assert.equal(words({ hours: { 2: ["23:30", "26:00"] } }), "That takes three hours, and we close at 2 AM that night.");
+    // The shop is open long enough, but the person who does it is not there that long.
+    const short = { id: "ana", name: "Ana", hours: { 2: ["15:00", "17:00"] } };
+    assert.equal(words({ resources: [short] }, { resourceId: "ana" }), "That takes three hours, and Ana is here from 3 PM to 5 PM that day.");
+    assert.equal(words({ resources: [short, { id: "ben", name: "Ben", hours: { 2: ["10:00", "12:00"] } }] }), "That takes three hours, and there is not that much time that day.");
+    assert.equal(words({ resources: [short, { id: "ben", name: "Ben" }] }, {}, at(TUE, "16:00")), "That takes three hours, and we close at 6 PM that day.");
+    const split = { hours: { 2: [["10:00", "12:00"], ["17:00", "21:00"]] }, resources: [{ id: "ana", name: "Ana", hours: { 2: ["10:00", "12:00"] } }] };
+    assert.equal(words(split), "That takes three hours, and there is not that much time that day."); // the shop does not close at noon
+    const only = [{ ...services[0], only: { from: "10:00", to: "12:00" } }];
+    assert.equal(words({ services: only }), "That takes three hours, and there is not that much time that day.");
+    for (const [minutes, takes] of [[60, "one hour"], [90, "90 minutes"], [120, "two hours"], [150, "2 hours and 30 minutes"], [1200, "20 hours"]]) {
+      const hours = { 2: ["10:00", "10:30"] };
+      assert.equal(words({ hours, services: [{ ...services[0], minutes }] }), "That takes " + takes + ", and we close at 10:30 AM that day.");
+    }
+  });
+  test("a party at a table, and a session cut by one-off hours", () => {
+    const tables = one({
+      resources: [{ id: "t1", kind: "table", name: "Table 1", seats: { min: 1, max: 8 } }],
+      services: [{ id: "dinner", name: "Dinner", mode: "table", resourceKind: "table", priceCents: 0, minutes: 90, minutesByParty: [[2, 90], [8, 180]], partyMin: 1, partyMax: 8 }],
+      hoursOn: { [TUE]: ["10:00", "12:00"] }
+    });
+    const eat = (partySize) => free(tables, { lines: [{ id: "dinner" }], partySize, date: TUE });
+    assert.ok(eat(2).slots.length > 0);
+    assert.equal(eat(8).reason, "short_day");
+    const sauna = { id: "sauna", name: "Sauna", mode: "session", minutes: 60, capacity: 2, priceCents: 1, schedule: [{ days: [2], starts: ["11:00", "15:00"] }] };
+    const cut_ = (hours) => free(one({ services: [sauna], hoursOn: { [TUE]: hours } }), { lines: [{ id: "sauna" }], date: TUE });
+    assert.deepEqual(says_(cut_(["10:00", "11:30"])), [0, "short_day", "That takes one hour, and we close at 11:30 AM that day."]);
+    assert.equal(cut_(["12:00", "14:00"]).reason, "closed"); // no session starts in those hours at all
+  });
+  test("days says it for each day, and a time on such a day is refused with the same words", () => {
+    const c = one({ hoursOn: { [TUE]: ["10:00", "12:00"] } });
+    assert.deepEqual(E.days(c, { lines: [{ id: "long" }], from: TUE, count: 2 }, {}, NOW), [
+      { date: TUE, open: false, left: 0, reason: "short_day", message: "That takes three hours, and we close at 12 PM that day." },
+      { date: "2027-01-06", open: true, left: 21, reason: null }]);
+    const refusal = E.place(c, { lines: [{ id: "long" }], slot: { start: at(TUE, "10:00") } }, {}, NOW);
+    assert.deepEqual([refusal.code, refusal.reason, refusal.message], ["closed", "short_day", "That takes three hours, and we close at 12 PM that day."]);
   });
 });
 

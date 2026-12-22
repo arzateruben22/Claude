@@ -144,14 +144,14 @@
   }
 
   function failWords(view, extra) {
-    if (view.plan === "past_due") return "Your card didn't go through" + (view.nextAt ? " on " + C.dayText(view.nextAt) : "") + ". Change it here to keep washing.";
+    if (view.plan === "past_due") return "Your card didn't go through" + (view.nextAt && view.nextAt <= core.time.now() ? " on " + C.dayText(view.nextAt) : "") + ". Change it here to keep washing.";
     if (view.state === "used") return "This code was used" + (extra.usedAt ? " on " + C.dayText(extra.usedAt) + " at " + C.clockText(extra.usedAt) : "") + ". Nothing is left on it.";
     return view.why || "This code doesn't work any more. Call us and we'll look at it.";
   }
 
   function planWords(view, extra) {
     if (view.endsAt || view.plan === "stopping") return p("Stopped. It works until " + C.dayText(view.endsAt || view.nextAt) + ", and nothing more is charged.");
-    if (view.plan === "past_due") return p("One car, one wash a day.");
+    if (view.plan === "past_due") return p(view.works ? failWords(view, extra) : "One car, one wash a day.");
     return p("Next bill " + C.dayText(view.nextAt) + ", " + C.dollars(extra.nextCents || view.price) + ". One car, one wash a day.");
   }
 

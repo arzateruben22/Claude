@@ -5,6 +5,7 @@
 
      core.parts.pay(el, payment, opts)          the payment step -> { promise, destroy }
      core.parts.manage(el, opts)                one booking, from its emailed link (#m=)
+     core.parts.pictures(el, token, opts)       pictures of what somebody wants, added to their booking. manage shows it by itself
      core.parts.account(el, opts)               the client's own page: sign in (#in=), visits, cards, plan
      core.parts.order(el, token, opts)          an order that updates itself (#o=)
      core.parts.purchase(el, token, opts)       a gift card or a prepaid code (#g=)
@@ -20,7 +21,7 @@
      core.parts.done(el, result, opts)          what was just booked, ordered or bought
      core.parts.problem(el, error, opts)        a refusal in words, with the next free times as buttons (opts.onNext)
 
-   core.parts has all thirteen and loads this file when a part is first used. Until it is there the handle of a part
+   core.parts has all fourteen and loads this file when a part is first used. Until it is there the handle of a part
    stands in for the real one, and `await core.parts.load()` waits for it. A page that wants a part drawn at once may
    load parts.js with a script tag of its own. `CoreParts.make(core)` gives the same parts as core.parts.
 
@@ -50,10 +51,11 @@
      c-times      days day day-name day-date day-left earlier later  chosen (the day shown)
                   part-title part part-name slots slot slot-time slot-name slot-price slot-left  none  wait
      c-manage     when lines line facts money terms forms form-item part-title actions outcome outcome-box
-                  change (the form for how many)
+                  change (the form for how many)  pictures (the place of c-pictures)
+     c-pictures   who (who can see them) list item picture caption missing (its file did not arrive) left (how many more)
      c-account    signin sent demo-link  section section--upcoming --past --photos --credits --plan --passes --orders
                   --receipts --cards --vehicles --details   section-title  list item item-when item-what item-money item-note
-                  photos photo
+                  photos photo  pictures (what the client added to a visit)
      c-order      number when line lines money
      c-purchase   voucher code group hint qr left place about balance deliver money
      c-gift       to message sign worth code group qr until
@@ -189,6 +191,19 @@
       calendar: "Add to calendar",
       directions: "Directions",
       closed_online: "This can not be changed online any more. Please ask the shop."
+    },
+    pictures: {
+      // The title is what shop.js asks (booking.pictures.ask), unless a site gives its own `title`.
+      loading: "Looking for your pictures",
+      who: "Only you and the shop can see these.", who_demo: "In this preview your pictures stay on this device.",
+      add: "Choose pictures", add_more: "Choose more pictures",
+      adding: "Adding your picture.", adding_many: "Adding picture {number} of {count}.",
+      added: "Your picture is added.", added_many: "{count} pictures are added.",
+      not_added: "{count} of them were not added.", too_many: "There was only room for {left} of the {count} you chose.",
+      left_one: "You can add 1 more.", left: "You can add {left} more.", full: "That is as many as this booking takes. Take one away to add another.",
+      number: "Picture {number}",
+      missing: "This picture did not arrive. Take it away and add it again.", missing_past: "This picture can not be shown.",
+      remove: "Take away", removed: "The picture is taken away."
     },
     account: {
       title: "Your account",
@@ -1482,12 +1497,14 @@
   /* ---------- manage ----------
 
      opts: token    the manage token. Without it the link the page was opened with is read (#m=)
-     Told to opts.on: "loaded", "moved", "changed", "cancelled", "card", "form". detail.booking is the booking as it is now. */
+     Told to opts.on: "loaded", "moved", "changed", "cancelled", "card", "form". detail.booking is the booking as it is now.
+     Also "picture" and "picture_removed", from the pictures in it. */
 
   function manage(core, el, options) {
     const part = begin("manage", core, el, options);
     const token = part.opts.token || core.token("m");
     let now = null; // the last answer of manage.get
+    let shown = null; // the pictures part, when the shop asks for pictures
     drawFoot(part);
     part.reload = function () { return load(part.opts.focus ? "title" : null); };
     if (token) part.reload();
@@ -1531,11 +1548,24 @@
         pairs(part, "money", bookingMoney(part, booking, isComing)),
         isComing && sentences.cancel ? make("div", { class: cls(part, "terms") }, make("p", { text: sentences.cancel })) : null,
         isComing ? formsBox() : null,
+        picturesBox(),
         actionsBox(isComing)
       ]);
       part.foot.replaceChildren();
       add(part.foot, [previewLine(core)].concat(isComing ? sampleLines(core, ["hours", "policy"]) : []));
       if (focus) focusOn(part.titleNode);
+    }
+
+    function picturesBox() {
+      if (shown) {
+        shown.destroy();
+        part.kids.delete(shown);
+      }
+      shown = null;
+      if (!Array.isArray(now.pictures)) return null;
+      const place = make("div", { class: cls(part, "pictures") });
+      shown = nest(part, pictures(core, place, token, innerOpts(part, "pictures", { known: now })));
+      return place;
     }
 
     /* ---- what can be done with it ---- */
@@ -1784,6 +1814,183 @@
         if (!asked.showError(answer.error)) showProblem(line, problemWords(part, answer.error));
       });
     }
+  }
+
+  /* ---------- pictures ----------
+
+     What the customer wants, or what is broken: pictures from their phone, added to a booking with its link. Nothing is
+     drawn when the shop does not ask for pictures, or when the visit is over and there are none.
+     opts: known    the answer of core.manage.get(token), when the page has it already. The lines of a preview are then
+                    the business of whoever asked
+     Told to opts.on: "picture" { picture }, "picture_removed" { id }. */
+
+  function pictures(core, el, token, options) {
+    const part = begin("pictures", core, el, options);
+    const picker = make("input", { type: "file", accept: "image/*", multiple: true, hidden: true, tabindex: "-1" });
+    const line = errorLine(part);
+    const listed = make("ul", { class: cls(part, "list") });
+    const room = make("p", { class: cls(part, "left") });
+    const opener = button(part, "", function () { if (!part.busy) picker.click(); }, "main");
+    const again = button(part, say(part, "again"), function () { addAll(failed); }, "quiet");
+    let own = [];       // the pictures as they are now
+    let failed = [];    // files the shop did not get, for one more try
+    let booking = null;
+    picker.addEventListener("change", function () {
+      const files = Array.from(picker.files || []);
+      picker.value = ""; // the same picture may be chosen again
+      if (files.length) addAll(files);
+    });
+    if (!part.opts.known) drawFoot(part);
+    if (part.opts.known) take(part.opts.known);
+    else load();
+    return handle(part, { refresh: load });
+
+    async function load() {
+      if (!token) { part.root.hidden = true; return; }
+      if (!booking) loading(part);
+      const answer = await look(part, function () { return core.manage.get(token); });
+      if (!answer) return;
+      loaded(part);
+      if (answer.ok) return take(answer);
+      if (booking) return;
+      clearBody(part, [line, buttons(part, button(part, say(part, "again"), load, "quiet"))]);
+      showProblem(line, problemWords(part, answer.error));
+    }
+
+    function take(answer) {
+      booking = answer.booking;
+      own = Array.isArray(answer.pictures) ? answer.pictures.slice() : null;
+      part.root.hidden = !own || (!own.length && !isOpen());
+      clearBody(part, []);
+      if (part.root.hidden) return part.foot.replaceChildren();
+      showProblem(line, "");
+      add(part.body, [
+        title(part, (part.opts.text || {}).title || asked().ask || ""),
+        paragraph(part, "who", say(part, core.mode === "demo" ? "who_demo" : "who")),
+        listed, line, room, buttons(part, [opener, again]), picker
+      ]);
+      draw();
+    }
+
+    function asked() {
+      return (core.shop.booking || {}).pictures || {};
+    }
+
+    function isOver() {
+      return ["done", "no_show"].includes(booking.status) || booking.end <= core.time.now();
+    }
+
+    function isOpen() {
+      return booking.status === "confirmed" && !isOver();
+    }
+
+    function left() {
+      return isOpen() ? Math.max(0, (asked().max || 0) - own.length) : 0;
+    }
+
+    function draw() {
+      const more = left();
+      drawList();
+      opener.textContent = say(part, own.length ? "add_more" : "add");
+      opener.hidden = !more;
+      again.hidden = !failed.length || !more;
+      room.textContent = !isOpen() ? "" : !more ? say(part, "full") : say(part, more === 1 ? "left_one" : "left", { left: more });
+      room.hidden = !room.textContent;
+    }
+
+    function drawList() {
+      listed.replaceChildren();
+      add(listed, own.map(item));
+      listed.hidden = !own.length;
+    }
+
+    function item(picture, at) {
+      const name = say(part, "number", { number: at + 1 });
+      const src = pictureSrc(picture.url);
+      // Small until the site says otherwise: these are only hints, any CSS of the site is stronger.
+      const high = picture.width && picture.height ? Math.round(120 * picture.height / picture.width) : null;
+      const away = isOver() ? null : button(part, say(part, "remove"), function (node) { remove(node, picture); }, "quiet");
+      if (away) away.setAttribute("aria-label", say(part, "remove") + ", " + (picture.caption || name));
+      return make("li", { class: cls(part, "item") }, [
+        src ? make("img", { class: cls(part, "picture"), src: src, alt: picture.caption || name, width: 120, height: high })
+          : paragraph(part, "missing", say(part, away ? "missing" : "missing_past")),
+        paragraph(part, "caption", picture.caption), away
+      ]);
+    }
+
+    /* One after the other: phones have little room for several large pictures at once. */
+    async function addAll(files) {
+      if (part.busy || part.closed) return;
+      const fits = files.slice(0, left());
+      const rest = [];
+      let refusal = null;
+      let count = 0;
+      failed = [];
+      again.hidden = true;
+      showProblem(line, "");
+      const finished = await press(part, opener, async function () {
+        for (let at = 0; at < fits.length && !part.closed; at += 1) {
+          note(part, "");
+          part.status.textContent = say(part, fits.length > 1 ? "adding_many" : "adding", { number: at + 1, count: fits.length });
+          const answer = await ask(part, function () { return core.manage.picture.add(token, fits[at]); });
+          if (part.closed) return null;
+          if (answer.ok) {
+            count += 1;
+            own.push(answer.picture);
+            drawList();
+            tell(part, "picture", { picture: answer.picture });
+            continue;
+          }
+          refusal = answer.error;
+          rest.push(fits[at]);
+          // One that can not be read says nothing about the next one. Anything else would only fail again.
+          if (refusal.code === "bad_request") continue;
+          rest.push.apply(rest, fits.slice(at + 1));
+          break;
+        }
+        return null;
+      });
+      if (!finished) return;
+      if (refusal && ["server", "not_ready", "rate_limited"].includes(refusal.code)) failed = rest;
+      const had = document.activeElement === opener;
+      draw();
+      note(part, !count ? "" : say(part, count > 1 ? "added_many" : "added", { count: count }));
+      showProblem(line, [
+        refusal ? problemWords(part, refusal) : null,
+        refusal && files.length > 1 && rest.length ? say(part, "not_added", { count: rest.length }) : null,
+        files.length > fits.length ? say(part, "too_many", { left: fits.length, count: files.length }) : null
+      ].filter(Boolean).join(" "));
+      if (had && opener.hidden) focusOn(part.titleNode);
+      // Somebody else with the link was faster, or the booking changed: show it as it is.
+      if (refusal && ["conflict", "not_allowed"].includes(refusal.code)) lookAgain();
+    }
+
+    async function lookAgain() {
+      const answer = await look(part, function () { return core.manage.get(token); });
+      if (!answer || !answer.ok || !Array.isArray(answer.pictures) || part.busy) return;
+      booking = answer.booking;
+      own = answer.pictures.slice();
+      draw();
+    }
+
+    async function remove(node, picture) {
+      showProblem(line, "");
+      note(part, "");
+      const answer = await press(part, node, function () { return core.manage.picture.remove(token, picture.id); });
+      if (!answer) return;
+      if (!answer.ok && answer.error.code !== "not_found") return showProblem(line, problemWords(part, answer.error));
+      own = own.filter(function (one) { return one.id !== picture.id; });
+      draw();
+      note(part, say(part, "removed"));
+      focusOn(opener.hidden ? part.titleNode : opener);
+      tell(part, "picture_removed", { id: picture.id });
+    }
+  }
+
+  /* On the device a photo is a blob: address made by this page. Live it is https. Anything else gives null. */
+  function pictureSrc(url) {
+    const own = url ? String(url) : "";
+    return own.startsWith("blob:" + location.origin) || own.startsWith("data:image/") ? own : safeHref(own);
   }
 
   /* The payment step in a panel, for a different card. `answer` holds the handle: { payment }. */
@@ -2044,7 +2251,7 @@
         inPanel(part, panel, manage(core, place, innerOpts(part, "manage", {
           token: token, level: level(part, 2), inner: part.opts.inner,
           on: function (what, detail) {
-            if (["moved", "changed", "cancelled", "form", "card"].includes(what)) isStale = true;
+            if (["moved", "changed", "cancelled", "form", "card", "picture", "picture_removed"].includes(what)) isStale = true;
             tell(part, what, detail);
           }
         })));
@@ -2058,7 +2265,7 @@
       const kept = (visit.visit || []).map(function (field) {
         return field && field.value !== undefined && field.value !== null && typeof field.value !== "object" ? [field.label, String(field.value)] : null;
       });
-      return visitWords(visit).concat([cancelled, pairs(part, "facts", kept.filter(Boolean)), photosItem(visit.photos), againButton(visit, "again", [linesText(visit.lines), dayText(core, visit.start)])]);
+      return visitWords(visit).concat([cancelled, pairs(part, "facts", kept.filter(Boolean)), photosItem(visit.photos), picturesItem(visit.pictures), againButton(visit, "again", [linesText(visit.lines), dayText(core, visit.start)])]);
     }
 
     /* The ones the shop shared with this client. Those that belong to no visit on the page stand on their own. */
@@ -2067,10 +2274,15 @@
       return photos.length ? make("div", { class: cls(part, "photos") }, photos) : null;
     }
 
+    /* What the client asked for themselves, apart from what the shop shared. */
+    function picturesItem(list) {
+      const shown = photosItem(list);
+      const words = ((core.shop.booking || {}).pictures || {}).ask;
+      return shown ? make("div", { class: cls(part, "pictures") }, [paragraph(part, "item-note", words), shown]) : null;
+    }
+
     function photoOf(photo) {
-      const own = photo && photo.url ? String(photo.url) : "";
-      // On the device a photo is a blob: address made by this page. Live it is https.
-      const src = own.startsWith("blob:" + location.origin) || own.startsWith("data:image/") ? own : safeHref(own);
+      const src = pictureSrc(photo && photo.url);
       return src ? make("img", { class: cls(part, "photo"), src: src, alt: photo.caption || "", width: photo.width, height: photo.height, loading: "lazy" }) : null;
     }
 
@@ -3050,7 +3262,7 @@
   }
 
   const CoreParts = {
-    pay: pay, manage: manage, account: account, order: order, purchase: purchase, gift: gift, paylink: paylink,
+    pay: pay, manage: manage, pictures: pictures, account: account, order: order, purchase: purchase, gift: gift, paylink: paylink,
     times: times, fields: fields, problem: problem, done: done, wait: wait, fromLink: fromLink,
     /* The same parts for one core: make(core).pay(el, payment, opts). This is what core.parts is. */
     make: function (core) {

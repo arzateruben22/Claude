@@ -61,10 +61,14 @@
 
     const done = wide.matches ? beside(was, from) : within(was, from, spoke);
     if (!done) return;
-    run = { touched: done.touched, real: !!done.real, opening: !!done.opening, now: null, stop: function () {} };
+    const mine = run = { touched: done.touched, real: !!done.real, opening: !!done.opening, now: null, stop: function () {} };
     wash.hidden = false;
     done.step(0);
-    run.stop = Kit.ease(done.ms, function (p) { done.step(p); if (p === 1) stop(); }, curve);
+    run.stop = Kit.ease(done.ms, function (p) {
+      if (run !== mine) return;                                // the curve can reach its end one frame before the clock does
+      done.step(p);
+      if (p === 1) stop();
+    }, curve);
   };
 
   /* One column: the block is as wide as the page, and the rows make room for it. */

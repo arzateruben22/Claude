@@ -88,6 +88,7 @@
   }
 
   async function start() {
+    document.querySelector(".without-js").remove();
     const back = await core.pay.resume();        // first: it also puts back which link this was
     core.parts.fromLink(place, Object.assign({
       level: 1, on: heard, inner: { manage: { text: words.manage }, pay: { text: words.pay }, times: { short: true, text: words.times } },

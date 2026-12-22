@@ -194,7 +194,7 @@
         here.target = owner.target = "_blank";
         here.rel = owner.rel = "noopener";
         mail.append("In the real one a link to this page comes by email. ", here, ".");
-        shopSide.append("Nobody is at the counter in a demo. Start this order yourself on the ", owner, " (PIN " + shop.demoPin + ") and watch the number here.");
+        shopSide.append("Nobody is at the counter in a demo, so this waits until somebody starts it on the ", owner, " (PIN " + shop.demoPin + ").");
         out.push(mail, shopSide);
       }
       out.push(make("p", "", core.previewLine()));

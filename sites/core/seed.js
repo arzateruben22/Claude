@@ -872,9 +872,10 @@
     return thing ? thing.name : id;
   }
 
-  function makePacks(world, people) {
+  function* makePacks(world, people) {
     for (const pack of world.config.packs) {
       for (const person of people.splice(0, 3)) {
+        yield;
         const at = somewhen(world, 12, 70);
         const purchase = buy(world, person, { kind: "pack", packId: pack.id }, { packId: pack.id, pack: { serviceId: pack.serviceId, count: pack.count, expiresDays: pack.expiresDays, asCode: pack.asCode }, vehicle: null }, at);
         if (!purchase) continue;
@@ -914,9 +915,10 @@
     return at + (plan.interval === "week" ? 7 : plan.interval === "year" ? 365 : 30) * DAY;
   }
 
-  function makePlans(world, people) {
+  function* makePlans(world, people) {
     for (const plan of world.config.plans) {
       for (const person of people.splice(0, 3)) {
+        yield;
         const at = somewhen(world, 5, 95);
         const isService = world.config.services.some((service) => service.id === plan.serviceId);
         const terms = { id: plan.id, name: plan.name, serviceId: plan.serviceId, perPeriod: plan.perPeriod, perDay: plan.perDay, asCode: plan.asCode, interval: plan.interval, priceCents: plan.priceCents };
@@ -952,13 +954,14 @@
   }
 
   /* Some for an amount, some for a service. Half of them were used at least once. */
-  function makeGifts(world) {
+  function* makeGifts(world) {
     const { config, dice } = world;
     const gift = config.gift;
     const count = world.hints.gifts === undefined ? 8 : clamp(world.hints.gifts, 0, 60);
     if (!gift || !world.people.length) return;
     const amounts = (gift.amountsCents || []).length ? gift.amountsCents : gift.minCents ? [gift.minCents] : [];
     for (let i = 0; i < count; i += 1) {
+      yield;
       const serviceId = gift.services.length && (dice.chance(0.3) || !amounts.length) ? dice.pick(gift.services) : null;
       if (!serviceId && !amounts.length) return;
       const amountCents = serviceId ? null : dice.pick(amounts);
@@ -984,11 +987,12 @@
   }
 
   /* Washes paid ahead: codes for items, for shops with a live line or passes. */
-  function makeCodes(world) {
+  function* makeCodes(world) {
     const { config, dice } = world;
     const sold = config.items.filter((item) => !item.hidden && item.sell !== false && item.priceCents > 0 && !item.days);
     if (!sellsCodes(config) || !sold.length || !world.people.length) return;
     for (let i = 0; i < 14; i += 1) {
+      yield;
       const at = somewhen(world, i < 3 ? 1 : 2, i < 3 ? 2 : 45);
       const person = someoneAt(world, at);
       if (!person) continue;
@@ -1230,7 +1234,7 @@
     const shareOf = (i) => (Array.isArray(load) ? clamp(Number(load[i]) || 0, 0, 1) * day.part : day.share * (0.4 + dice.whole(0, 100) / 90));
     const starts = found.slots.map((slot, i) => ({ start: slot.start, places: Math.round((service.capacity || 1) * Math.min(1, shareOf(i))) }));
     const each = sum(starts, (one) => one.places) / Math.max(1, whoCould(world, day.date, service, day.seen, false).length);
-    const more = day.isFar ? 1 : clamp(Math.ceil(each - 1.8), 0, 3);
+    const more = day.isFar ? 2 : clamp(Math.ceil(each - 1.8), 0, 3);
     // The fullest first: if somebody has to be missing, then not at the busy hour.
     for (const one of starts.sort((a, b) => b.places - a.places || a.start - b.start)) {
       let { places } = one;
@@ -1640,7 +1644,7 @@
 
   function* makeMessages(world) {
     const { now } = world;
-    const recent = now - 12 * DAY;
+    const recent = now - 6 * DAY;
     const emails = new Map(world.people.map((person) => [person.row.id, person.row.email]));
     for (const row of (world.rows.bookings || []).filter((one) => one.client_id && (one.created_at > recent || one.start_at > now))) {
       yield;
@@ -1675,6 +1679,7 @@
   /* ---------- while the demo is open ---------- */
 
   const MOVED = "sample:day";      // the counter that says up to which minute the sample day has come
+  const FILLING = "sample:filling"; // there while a demo is being filled
   const STEP = "sample.day";  // the step of the sweep
   const MOST_CATCH_UP = 180;       // minutes. A tab that was away for longer goes on from there
   const DRIVER_COMES = 4;          // minutes a car that is done still stands there
@@ -1686,6 +1691,10 @@
   async function moveDay(ctx) {
     if (ctx.demo !== true || !root.CoreEngine) return 0;
     const { config } = ctx;
+    if (await ctx.store.get("counters", FILLING)) {
+      await finishFill(ctx);
+      return 0;
+    }
     if (!hasLanes(config) && !sellsOrders(config)) return 0;
     const to = Math.floor(ctx.now() / MINUTE);
     const mark = await ctx.store.get("counters", MOVED);
@@ -1924,22 +1933,82 @@
   const ORDER = ["staff", "clients", "vehicles", "cards", "purchases", "vouchers", "voucher_moves", "memberships", "bookings", "credits", "orders", "payments", "refunds", "client_notes",
     "form_answers", "waits", "stock", "counters", "shops", "messages", "audit"];
 
+  // About how many letters a row of a table is in the store. The rest are about as long as a payment.
+  const WEIGHT = { bookings: 1350, orders: 1400, purchases: 1300, clients: 350, reservations: 270 };
+  const PART = 160000; // letters. The store writes a part in one go, and that is a stop for the page
+
+  /* In parts, each one a transaction. FILLING says that there is more to come, so a page that was closed halfway is
+     found out (see finishFill). When a part fails, nothing stays. */
   async function write(world, turns) {
-    await world.ctx.store.tx(async (tx) => {
-      for (const table of ORDER) {
-        for (const row of world.rows[table] || []) {
-          if (turns.isDue()) await turns.give();
-          if (table === "staff" && (await tx.find("staff", { email: row.email }, { limit: 1 })).length) continue;
-          await tx.insert(table, row);
-        }
+    const { store } = world.ctx;
+    const rows = [].concat(...ORDER.map((table) => (world.rows[table] || []).map((row) => ({ table, row }))));
+    // Through reserve, not insert: if two of them stood on the same chair, the store would say so here.
+    rows.push(...world.reservations.map((row) => ({ table: "reservations", row: Object.assign({}, row, { id: world.id("rs") }) })));
+    try {
+      for (let from = 0; from < rows.length;) {
+        let size = 0;
+        const first = from;
+        await store.tx(async (tx) => {
+          if (first === 0) await tx.insert("counters", { id: FILLING, value: 1 });
+          for (; from < rows.length && size < PART; from += 1) {
+            const { table, row } = rows[from];
+            size += WEIGHT[table] || 450;
+            if (table === "reservations") await tx.reserve([row]);
+            else if (table !== "staff" || !(await tx.find("staff", { email: row.email }, { limit: 1 })).length) await tx.insert(table, row);
+            if (turns.isDue()) await turns.give();
+          }
+          if (from === rows.length) await tx.remove("counters", FILLING);
+          await turns.give();
+        });
+        await turns.give();
       }
-      // Through reserve, not insert: if two of them stood on the same chair, the store would say so here.
-      for (let i = 0; i < world.reservations.length; i += 10) {
-        await tx.reserve(world.reservations.slice(i, i + 10).map((row) => Object.assign({}, row, { id: world.id("rs") })));
-        if (turns.isDue()) await turns.give();
+    } catch (err) {
+      await store.reset();
+      throw err;
+    }
+  }
+
+  /* The page was closed while its demo was being filled: half of the visits are there. It is made again, unless somebody
+     has begun to use what there is. Another tab that is still at it is left alone: it holds the lock. */
+  async function finishFill(ctx) {
+    await aloneFor(ctx, true, async () => {
+      if (!(await ctx.store.get("counters", FILLING))) return;
+      let isInUse = false;
+      for (const table of ["clients", "bookings", "orders", "purchases"]) isInUse = isInUse || (await ctx.store.find(table, { sample: false }, { limit: 1 })).length > 0;
+      if (isInUse) {
+        await ctx.store.remove("counters", FILLING);
+        return;
       }
-      if (turns.isDue()) await turns.give();
+      await ctx.store.reset();
+      await fillNow(ctx);
     });
+  }
+
+  const atWork = new WeakSet(); // the stores this page is filling now
+
+  /* Runs fn while no other tab of this browser fills the same demo. ifFree: only if none does, else not at all. */
+  async function aloneFor(ctx, ifFree, fn) {
+    const { store } = ctx;
+    if (atWork.has(store)) return null;
+    const locks = root.navigator && root.navigator.locks;
+    let began = false;
+    const work = async (lock) => {
+      if (!lock) return null;
+      began = true;
+      atWork.add(store);
+      try {
+        return await fn();
+      } finally {
+        atWork.delete(store);
+      }
+    };
+    if (!locks || typeof locks.request !== "function") return work(true);
+    try {
+      return await locks.request("core:" + ctx.config.id + ":sample", { ifAvailable: ifFree }, work);
+    } catch (err) {
+      if (began) throw err;
+      return work(true); // a window that may not lock has no other tab to mind
+    }
   }
 
   async function isUsed(store) {
@@ -1950,6 +2019,10 @@
   async function fill(ctx) {
     if (!ctx || ctx.demo !== true) throw new Error("CoreSeed.fill: sample activity is only for a demo");
     joinSweep();
+    return (await aloneFor(ctx, false, () => fillNow(ctx))) || { filled: false, made: {} };
+  }
+
+  async function fillNow(ctx) {
     if (await isUsed(ctx.store)) return { filled: false, made: {} };
     const world = makeWorld(ctx);
     const turns = makeTurns();

@@ -486,10 +486,12 @@ test("tries: the page, the webhook and the sweep see each decline at the same mo
   await finish(w, slow.payment.id, "declined");
   const get = w.gateway.get;
   let release;
+  let got;
   const waits = new Promise((resolve) => { release = resolve; });
-  w.gateway.get = async (id) => { const state = await get(id); await waits; return state; };
+  const inHand = new Promise((resolve) => { got = resolve; });
+  w.gateway.get = async (id) => { const state = await get(id); got(); await waits; return state; };
   const late = Pay.settle(w.ctx(), slow.payment.id);   // has the first decline in hand, and is held up
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await inHand;
   w.gateway.get = get;
   await Pay.settle(w.ctx(), slow.payment.id);
   await finish(w, slow.payment.id, "declined");

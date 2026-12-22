@@ -47,7 +47,7 @@
     const kept = core.recall("me");
     const person = Object.assign({ remember: !!kept, yearly: false }, EMPTY, kept);
 
-    function fresh() { return { from: null, bay: null, date: null, slot: null, size: "car", agreed: false, lost: "", next: [], key: "", cardId: "" }; }
+    function fresh() { return { from: null, bay: null, date: null, slot: null, size: "car", agreed: false, lost: "", next: [], key: "", cardId: "", isOtherCard: false }; }
 
     /* ---------- what is being booked ---------- */
 
@@ -859,7 +859,8 @@
       picked.agreed = false;
 
       const cards = me ? me.cards.filter(function (card) { return !card.expired; }) : [];
-      if (!cards.some(function (card) { return card.id === picked.cardId; })) picked.cardId = "";
+      // The card on file is what someone who came back expects, so it is chosen until they say otherwise.
+      if (!cards.some(function (card) { return card.id === picked.cardId; })) picked.cardId = picked.isOtherCard || !cards.length ? "" : cards[0].id;
       const which = cards.length ? make("fieldset", "choose", [make("legend", "", "Which card?")]) : null;
       if (which) {
         const box = make("div", "picks");
@@ -867,6 +868,7 @@
           const input = Object.assign(document.createElement("input"), { type: "radio", name: "f-card", value: card.id, checked: card.id === picked.cardId });
           input.addEventListener("change", function () {
             picked.cardId = card.id;
+            picked.isOtherCard = !card.id;
             attempt.leave();
             place.replaceChildren();
             isOn = false;
@@ -906,11 +908,19 @@
         if (!back && isOffline()) { complain(OFFLINE); return; }
         wait(true);
         place.replaceChildren(make("p", "pay-wait", "Getting the card step ready."));
-        const asks = { what: "booking", flow: flow, choice: page.choice, picked: { slot: picked.slot, size: picked.size } };
+        const asks = { what: "booking", flow: flow, choice: page.choice, job: { lines: now.lines, words: now.words }, picked: { slot: picked.slot, size: picked.size } };
         const answer = back ? await attempt.again(back.payment, back.token, place, asks) : await attempt.start(request(), place, asks);
         if (!answer || parts.place !== place) return;
         wait(false);
         if (!answer.ok) { place.replaceChildren(); refused(answer.error); return; }
+        // The studio changed the price or the terms a moment ago: nobody agrees with something they did not read.
+        const fresh = answer.quote;
+        if (fresh && (fresh.totalCents !== quote.totalCents || fresh.holdCents !== quote.holdCents || fresh.holdWhen !== quote.holdWhen)) {
+          attempt.leave();
+          show("card");
+          complain("The price or the terms changed while you were here. The total is " + core.money(fresh.totalCents) + " now. Read it again, then tick the box.");
+          return;
+        }
         parts.started = answer;
         isOn = true;
         place.scrollIntoView({ block: "nearest" });
@@ -1075,7 +1085,7 @@
       if (demo) {
         mail.append(make("p", "", "No email was sent. This is a demo. In the real one, " + (isLong && quote.holdWhen !== "now" ? "we email you now and again when the hold goes on. Both carry" : "the confirmation carries") + " the link to move or cancel."));
       } else {
-        mail.append(make("p", "", "The confirmation is on its way to " + person.email + ", with a link to move or cancel." + (isLong && quote.holdWhen !== "now" ? " We email you again when the hold goes on." : "")));
+        mail.append(make("p", "", "The confirmation is on its way" + (person.email ? " to " + person.email : "") + ", with a link to move or cancel." + (isLong && quote.holdWhen !== "now" ? " We email you again when the hold goes on." : "")));
       }
       if (made.token) mail.append(mailLink("m", made.token, "Move or cancel"));
       parts.body.append(mail);
@@ -1088,7 +1098,7 @@
     function back(result) {
       const was = result.kept;
       if (!was || was.what !== "booking") return false;
-      if (page.restore) page.restore(was.choice);
+      if (page.restore) page.restore(was.choice, was.job);
       const more = { slot: was.picked.slot, size: was.picked.size };
       if (result.ok) {
         open(was.flow, null, Object.assign(more, { step: "done", made: { booking: result.booking, token: was.token, status: result.status, message: result.message } }));

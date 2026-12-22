@@ -1,33 +1,41 @@
-/* What is written in the olive block: the answer, then the days and times, then who it is for.
+/* What is written in the olive block: the answer, then the days and times, then who it is for. book.js goes on from there.
 
-     Studio.block(page).draw(view)    the pieces of the block for a view, in order. Drawn from the view and nothing else
+     Studio.block(page, more).draw(view)    the pieces of the block for a view, in order. Drawn from the view and nothing else
 
-   view, one plain object (app.js holds the only one):
-     { at: "ask" | "prices" | "cuts",   where on the page the block stands
-       key: "cut-beard",                the answer, the service or the photo it stands on
+   view, one plain object (page.js holds the only one):
+     { at: "ask" | "prices" | "cuts" | "past" | "visit" | "mine" | "wait",      where on the page the block stands
+       key: "cut-beard",                the answer, the service, the photo or the visit it stands on
        id: "haircut-beard",             the service
-       step: "what" | "when" | "who",
+       step: "what" | "when" | "who" | "pay" | "done" | "sure",   or a step of the page's own, see more.steps
        photo: "high-fade" | null,       "like this one"
        day: "2027-01-05" | null,        the day that is open. null: the first one with room
        days: 6,                         how many days are listed
        start: ms | null, resourceId: "chair" | null,        the time they picked
-       taken: [slots] | null }          the next free times, after someone else took the one they wanted
+       was: ms | null,                  the time they had picked for another service
+       taken: [slots] | null,           the next free times, after someone else took the one they wanted
+       said: words | null,              what went wrong a moment ago
+       token: "..." | null }            of the booking, once the shop keeps the time for them
 
    page.go(change, how)   puts the change into the view, writes the browser history and draws again
    page.open(view)        goes to another view
    page.close()           puts the block away
    page.again()           something the block was waiting for has arrived: draws the same view again
 
-   Studio.commit, at the end of this file, is where a choice becomes a booking. */
+   more, for a page with rows of its own
+     title(view), facts(view)     what stands at the top of the block. Nothing: the service
+     intro(view)                  pieces above the days
+     visit(view)                  the visit that is being moved: { token, start, resourceId, lines, moved(booking) }
+     steps: { name(view) }        the pieces of a step that is only on that page
+     meet(view), holds(view)      the same as in book.js, for a payment step of the page's own */
 (function () {
   "use strict";
 
-  const Studio = window.Studio, core = Studio.core, el = Studio.el;
+  const Studio = window.Studio, core = Studio.core, el = Studio.el, word = Studio.word, problem = Studio.problem;
   const FRESH = 60 * 1000, AHEAD = 30, DAYS = 6;
 
   /* What the customer typed. It stays while they change their mind about the service or the time. */
   const known = core.recall("me") || {};
-  const person = { name: known.name || "", email: known.email || "", phone: known.phone || "", note: "", remember: !!known.name };
+  const person = { name: known.name || "", email: known.email || "", phone: known.phone || "", note: "", remember: !!known.name, card: "" };
 
   function show(answer) {
     const as = Studio.pretend;
@@ -43,12 +51,15 @@
     return answer;
   }
 
-  Studio.block = function (page) {
+  Studio.block = function (page, more) {
     /* Free times, kept for a minute so that going back and forth is instant. */
-    let kept = {}, attempt = { for: "", idem: "" }, onList = {};
-    const strips = {};
-    core.on("booking", function () { kept = {}; });
-    core.on("catalog", function () { kept = {}; });
+    let kept = {}, onList = {};
+    const strips = {}, forget = function () { kept = {}; };
+    let me = null;                                  // the client, when signed in
+    core.on("booking", forget);
+    core.on("catalog", forget);
+    core.on("account", function () { me = null; });
+    const booking = Studio.booking(page, { forget: forget, person: person });
 
     function ask(key, run) {
       const have = kept[key];
@@ -63,26 +74,31 @@
       return null;
     }
 
-    const lines = function (id) { return [{ id: id }]; };
-    const daysFor = function (id) { return ask("days " + id, function () { return core.days({ lines: lines(id), from: core.time.today(), count: AHEAD }); }); };
-    const timesFor = function (id, date) { return ask("day " + id + " " + date, function () { return core.slots({ lines: lines(id), date: date }); }); };
-    const word = function (text, key, run) { return el("button", { type: "button", class: "word", "data-key": key, onclick: run }, text); };
+    /* What every question about free times carries. A visit that moves does not stand in its own way. */
+    const moving = function (view) { return view.at === "visit" && more.visit ? more.visit(view) : null; };
+    const lines = function (view) { const v = moving(view); return v ? v.lines : [{ id: view.id }]; };
+    const query = function (view, rest) { const v = moving(view); return Object.assign({ lines: lines(view) }, v ? { moving: v.token, resourceId: v.resourceId || undefined } : {}, rest); };
+    const about = function (view) { const v = moving(view); return v ? v.token : view.id; };
+    const daysFor = function (view) { return ask("days " + about(view), function () { return core.days(query(view, { from: core.time.today(), count: AHEAD })); }); };
+    const timesFor = function (view, date) { return ask("day " + about(view) + " " + date, function () { return core.slots(query(view, { date: date })); }); };
 
     function draw(view) {
-      const s = Studio.service(view.id);
-      const parts = view.step === "who" ? who(view, s) : view.step === "when" ? when(view, s) : what(view, s);
-      return [title(view, s), facts(view, s)].concat(parts.flat()).filter(Boolean);
+      const s = Studio.service(view.id) || { id: view.id, name: "", minutes: 0, includes: [] };
+      const draws = Object.assign({ what: what, when: when, who: who, pay: booking.pay, done: booking.done, sure: function (v) { return booking.sure(v, moving(v)); } }, more.steps);
+      return [title(view, s), facts(view, s)].concat([].concat(draws[view.step](view, s)).flat()).filter(Boolean);
     }
 
     /* The row that was pressed is the title on a phone, so this one is only seen where the block stands apart from it. */
     function title(view, s) {
+      const own = more.title && more.title(view);
       const p = view.at === "cuts" && Studio.photo(view.key), a = view.at === "ask" && Studio.answers().find(function (one) { return one.id === view.key; });
       return el("div", { class: "block-top" },
-        el("h2", { class: "block-title" + (p || a ? "" : " is-name"), tabindex: -1, "data-title": true, "data-key": "title" }, p ? p.look : a ? a.label : Studio.name(s.name)),
+        el("h2", { class: "block-title" + (p || a || own ? "" : " is-name"), tabindex: -1, "data-title": true, "data-key": "title" }, own ? own : p ? p.look : a ? a.label : Studio.name(s.name)),
         el("button", { type: "button", class: "word", "data-key": "close", onclick: page.close }, "Close"));
     }
 
     function facts(view, s) {
+      if (view.at === "visit" || view.at === "mine") return more.facts ? more.facts(view) : null;
       return el("p", { class: "facts", tabindex: -1 }, view.at === "prices" ? [Studio.price(s), ", ", Studio.long(s.minutes)] : Studio.line(s));
     }
 
@@ -90,24 +106,24 @@
 
     /* Looks up the days once the block has come to rest, so that the next press has them already. */
     let later = 0;
-    function soon(id) {
+    function soon(view) {
       clearTimeout(later);
       if (!Studio.canBook()) return;
       const look = function () {
-        const list = daysFor(id), first = list && list.ok && list.days.find(function (d) { return d.open; });
-        if (first) timesFor(id, first.date);
+        const list = daysFor(view), first = list && list.ok && list.days.find(function (d) { return d.open; });
+        if (first) timesFor(view, first.date);
       };
       later = setTimeout(function () { look(); later = setTimeout(look, 300); }, 450);
     }
 
     function what(view, s) {
-      soon(s.id);
+      soon(view);
       const p = view.at === "cuts" && Studio.photo(view.key);
       return [
         p ? el("p", { class: "say" }, "Ask for: " + p.finish.charAt(0).toLowerCase() + p.finish.slice(1)) : say(view, s),
         p && p.note ? el("p", { class: "say" }, p.note) : null,
         Studio.canBook() ? null : el("p", { class: "say" }, "Online booking isn't open yet."),
-        pair((Studio.canBook() ? [el("button", { type: "button", class: "main", "data-key": "times", onclick: function () { page.go({ step: "when" }); } }, "Pick a time")] : []).concat(others(view, s))),
+        pair((Studio.canBook() ? [el("button", { type: "button", class: "main", "data-key": "times", onclick: function () { page.go({ step: "when", said: null }); } }, "Pick a time")] : []).concat(others(view, s))),
         p ? null : strip(view, s)
       ];
     }
@@ -135,7 +151,7 @@
           onclick: function () {
             if (view.at === "prices") return page.open({ at: "prices", key: id, id: id, step: "when" });
             if (row) return page.open({ at: "ask", key: row.id, id: id, step: "what", photo: keepPhoto(view.photo, id) });
-            page.go({ id: id, photo: keepPhoto(view.photo, id), day: null, start: null, taken: null });
+            page.go({ id: id, photo: keepPhoto(view.photo, id), day: null, start: null, was: view.start || view.was, taken: null, said: null });
           }
         }, Studio.short(other) + ", " + Studio.price(other));
       });
@@ -185,44 +201,60 @@
     // ------------------------------------------------------------ when
 
     function when(view, s) {
+      const first = view.at !== "ask" && view.at !== "cuts", visit = moving(view);
       const head = function (text) { return el("h3", { class: "ask", tabindex: -1, "data-head": true, "data-key": "head" }, text); };
-      const foot = function (more) { return [view.at === "prices" ? pair(others(view, s)) : null, el("div", { class: "foot-words" }, more, word(view.at === "prices" ? "Close" : "Back", "back", view.at === "prices" ? page.close : function () { page.go({ step: "what" }); }))]; };
-      const intro = view.at === "prices" ? [say(view, s)] : [];
+      const foot = function (another) { return [view.at === "prices" ? pair(others(view, s)) : null, el("div", { class: "foot-words" }, another, word(first ? "Close" : "Back", "back", first ? page.close : function () { page.go({ step: "what" }); }))]; };
+      const intro = view.at === "prices" ? [say(view, s)] : more.intro ? more.intro(view) : [];
       if (!Studio.canBook()) return intro.concat([el("p", { class: "say", "data-head": true, "data-key": "head", tabindex: -1 }, "Online booking isn't open yet."), foot()]);
       if (view.taken) return [
-        head("Which time?"), problem("That time was just taken. " + (view.taken.length > 1 ? "These are the next ones." : view.taken.length ? "This is the next one." : "")),
-        el("ul", { class: "next" }, view.taken.map(function (slot) { return el("li", {}, time(view, slot, Studio.dayName(core.time.parts(slot.start).date) + " at " + core.time.label(slot.start, "time"))); })),
-        foot(word("Every day", "every", function () { page.go({ taken: null, day: null }); }))];
+        head("Which time?"), problem(view.said || "That time was just taken. " + (view.taken.length > 1 ? "These are the next ones." : "This is the next one.")),
+        el("ul", { class: "next" }, view.taken.map(function (slot) { return el("li", {}, time(view, slot, Studio.inFull(slot.start))); })),
+        foot(word("Every day", "every", function () { page.go({ taken: null, said: null, day: null }); }))];
 
-      const found = daysFor(s.id), only = s.only && s.only.days;
-      if (!found) return intro.concat([head("Which day?"), Studio.sampleTimes(), el("p", { class: "say wait", role: "status" }, "Looking for free days"), foot()]);
+      const said = view.said ? problem(view.said) : view.was && !view.start && !visit ? stillFits(view, s) : null;
+      const found = daysFor(view), only = s.only && s.only.days;
+      if (!found) return intro.concat([head("Which day?"), said, Studio.sampleTimes(), el("p", { class: "say wait", role: "status" }, "Looking for free days"), foot()]);
       if (!found.ok) return intro.concat([head("Which day?"), failed(), foot()]);
       const list = found.days.filter(function (d) { return d.open || d.reason === "full"; }), open = list.find(function (d) { return d.open; });
-      if (!open) return intro.concat([head("Which day?"), el("p", { class: "say" }, "Nothing is free in the next " + AHEAD + " days."),
-        list.length ? waiting(s, list[0].date, list[list.length - 1].date) : null, foot()]);
+      if (!open) return intro.concat([head("Which day?"), said, el("p", { class: "say" }, "Nothing is free in the next " + AHEAD + " days."),
+        list.length && !visit ? waiting(s, list[0].date, list[list.length - 1].date) : null, foot()]);
 
       const day = list.find(function (d) { return d.date === view.day; }) || open, shown = list.slice(0, Math.max(view.days || DAYS, list.indexOf(day) + 1));
       return intro.concat([
-        head("Which day?"), Studio.sampleTimes(),
+        head("Which day?"), said, Studio.sampleTimes(),
         el("ul", { class: "days" }, shown.map(function (d) {
           const on = d === day;
           return el("li", { class: "day" + (on ? " is-on" : ""), "data-moves": "day " + d.date },
-            el("button", { type: "button", class: "day-go", "aria-expanded": String(on), "data-key": d.date, onclick: function () { page.go({ day: d.date }); } },
+            el("button", { type: "button", class: "day-go", "aria-expanded": String(on), "data-key": d.date, onclick: function () { page.go({ day: d.date, said: null }); } },
               Studio.dayName(d.date), d.open ? null : el("span", { class: "day-full" }, "Full")),
-            on ? d.open ? times(view, s, d) : [el("p", { class: "say" }, "Every time is taken on this day."), waiting(s, d.date)] : null);
+            on ? d.open ? times(view, s, d) : [el("p", { class: "say" }, "Every time is taken on this day."), visit ? null : waiting(s, d.date)] : null);
         })),
         only && only.length === 1 ? el("p", { class: "aside", "data-moves": "only" }, core.time.label(core.time.toMs(day.date, 720), "weekday") + "s only.") : null,
         foot(shown.length < list.length ? word("Later days", "later", function () { page.go({ days: shown.length + DAYS, day: day.date }); }) : null)
       ]);
     }
 
+    /* They had picked a time, and then another service. It may be too long for that gap. */
+    function stillFits(view, s) {
+      const got = timesFor(view, core.time.parts(view.was).date), name = Studio.at(view.was).replace(/^./, function (c) { return c.toUpperCase(); });
+      if (!got || !got.ok) return null;
+      const slot = got.slots.find(function (one) { return one.start === view.was; });
+      return slot ? el("p", { class: "say keep" }, name + " works for this one too. ", word("Keep it", "keep", function () { pick(slot); }, { "aria-label": "Keep " + name }))
+        : problem(name + " doesn't fit " + Studio.short(s) + ". Pick another time.");
+    }
+
+    const pick = function (slot) {
+      page.go({ step: page.view().at === "visit" ? "sure" : "who", start: slot.start, resourceId: slot.resourceId, day: core.time.parts(slot.start).date, taken: null, said: null, was: null, token: null });
+    };
+
     function times(view, s, d) {
-      const got = timesFor(s.id, d.date);
+      const got = timesFor(view, d.date), visit = moving(view);
       if (!got) return el("p", { class: "say wait", role: "status" }, "Looking for free times");
       if (!got.ok) return failed();
       const parts = [["Morning", 0, 720], ["Afternoon", 720, 1020], ["Evening", 1020, 2880]].map(function (part) {
-        return [part[0], got.slots.filter(function (slot) { const m = core.time.parts(slot.start).minutes; return m >= part[1] && m < part[2]; })];
+        return [part[0], got.slots.filter(function (slot) { if (visit && slot.start === visit.start) return false; const m = core.time.parts(slot.start).minutes; return m >= part[1] && m < part[2]; })];
       });
+      if (!parts.some(function (part) { return part[1].length; })) return el("p", { class: "say" }, visit ? "No other time is free on this day." : "The last time on this day was just taken.");
       return parts.filter(function (part) { return part[1].length; }).map(function (part) {
         return el("div", { class: "times", role: "group", "aria-label": part[0] }, el("p", { class: "times-part" }, part[0]),
           el("div", { class: "times-list" }, part[1].map(function (slot) { return time(view, slot, core.time.label(slot.start, "time").replace(/\s?[AP]M$/i, "")); })));
@@ -232,12 +264,12 @@
     function time(view, slot, text) {
       return el("button", {
         type: "button", class: "time", "aria-pressed": String(slot.start === view.start), "data-key": "t" + slot.start, "aria-label": core.time.label(slot.start, "full"),
-        onclick: function () { page.go({ step: "who", start: slot.start, resourceId: slot.resourceId, day: core.time.parts(slot.start).date, taken: null }); }
+        onclick: function () { pick(slot); }
       }, text);
     }
 
     function failed() {
-      return el("div", {}, problem("The times didn't load."), word("Try again", "retry", function () { kept = {}; page.again(); }));
+      return el("div", {}, problem(navigator.onLine === false ? "No signal, so the times didn't load." : "The times didn't load."), word("Try again", "retry", function () { forget(); page.again(); }));
     }
 
     /* A place on the list, for a day that is full or, with a second date, for any day up to it. */
@@ -245,7 +277,8 @@
       const key = s.id + date + (until || ""), what = until ? "in the next " + AHEAD + " days" : "on " + Studio.dayName(date);
       const done = function () {
         return [el("p", { class: "say", role: "status" }, "You're on the list. We'll email you if a time opens " + what + "."),
-          core.mode === "demo" ? el("p", { class: "aside" }, "Preview. This is not sent to the shop.") : ""];
+          core.mode === "demo" ? el("p", { class: "aside" }, "Preview. This is not sent to the shop. In the real one a link to your place on the list comes by email. ",
+            el("a", { href: core.shop.links.manage + "#w=" + onList[key] }, "Open it here"), ".") : ""];
       };
       if (onList[key]) return el("div", { class: "fields" }, done());
       const said = el("div", { "aria-live": "polite" }), idem = core.idem();
@@ -256,11 +289,16 @@
         event.preventDefault();
         if (!checked(form)) return;
         const button = form.querySelector("[type=submit]");
+        if (button.disabled) return;
         button.disabled = true;
-        const answer = await core.wait.join({ lines: lines(s.id), date: date, until: until, client: { name: person.name.trim(), email: person.email.trim() }, idem: idem });
+        const answer = await core.wait.join({ lines: [{ id: s.id }], date: date, until: until, client: { name: person.name.trim(), email: person.email.trim() }, idem: idem });
         button.disabled = false;
-        if (!answer.ok) return said.replaceChildren(problem(answer.error.message));
-        onList[key] = true;
+        if (!answer.ok) {
+          const free = answer.error.slots;             // something opened while they were typing
+          if (free && free.length) { forget(); return page.go({ taken: free, said: "There is a free time already." }); }
+          return markField(form, answer.error) || said.replaceChildren(problem(answer.error.message));
+        }
+        onList[key] = answer.token;
         form.replaceChildren(...done());
       });
       return form;
@@ -268,48 +306,70 @@
 
     // ------------------------------------------------------------ who
 
-    function who(view, s) {
-      const quote = core.local.quote({ kind: "booking", lines: lines(s.id), slot: { start: view.start, resourceId: view.resourceId } });
-      const chosen = el("div", { class: "chosen" },
-        el("h3", { class: "ask", tabindex: -1, "data-head": true, "data-key": "head" }, Studio.dayName(core.time.parts(view.start).date) + " at " + core.time.label(view.start, "time")),
-        word("Change", "change", function () { page.go({ step: "when" }); }));
-      if (!quote.ok) return [chosen, problem(quote.error.message)];
+    /* The cards of a client who is signed in, and always the way to use another one. */
+    function cardsOf(client) {
+      const cards = client.cards.filter(function (card) { return !card.expired; }), known = cards.some(function (card) { return card.id === person.card; });
+      if (!known && person.card !== "new") person.card = cards.length ? (cards.find(function (card) { return card.isDefault; }) || cards[0]).id : "new";
+      return cards;
+    }
 
-      const p = view.photo && Studio.photo(view.photo), said = el("div", { "aria-live": "assertive" });
-      const button = el("button", { type: "submit", class: "main", "data-key": "book" },
-        quote.dueNowCents ? "Pay " + core.money(quote.dueNowCents) + " and book" : quote.policy.needsCard ? "Save card and book" : "Book it");
+    function who(view, s) {
+      const quote = core.local.quote({ kind: "booking", lines: lines(view), slot: { start: view.start, resourceId: view.resourceId } });
+      const chosen = el("div", { class: "chosen" },
+        el("h3", { class: "ask", tabindex: -1, "data-head": true, "data-key": "head" }, Studio.inFull(view.start)),
+        word("Change", "change", view.at === "wait" ? page.close : function () { page.go({ step: "when", said: null }); }, { "aria-label": "Change the time" }));
+      if (!quote.ok) return [chosen, problem(quote.error.message)];
+      if (core.account.signedIn() && !me) {
+        Studio.client().then(function (found) { me = found || { client: null, cards: [] }; const now = page.view(); if (now && now.step === "who") page.redraw(); });
+        return [chosen, el("p", { class: "say wait", role: "status" }, "One moment")];
+      }
+      if (core.parts.load) core.parts.load();               // the payment step is next
+
+      const p = view.photo && Studio.photo(view.photo), said = el("div", { "aria-live": "assertive" }, view.said ? problem(view.said) : null);
+      const client = me && me.client, pays = quote.policy.needsCard || quote.dueNowCents > 0, cards = client && pays ? cardsOf(me) : [];
+      const button = el("button", { type: "submit", class: "main", "data-key": "book" });
+      const label = function () { button.textContent = quote.dueNowCents ? "Pay " + core.money(quote.dueNowCents) + " and book" : pays && !(cards.length && person.card !== "new") ? "Save card and book" : "Book it"; };
       const terms = [quote.policy.sentences.now, quote.policy.sentences.later, quote.policy.sentences.cancel].filter(Boolean);
       const form = el("form", { class: "fields", novalidate: true },
         p ? el("div", { class: "like" }, Studio.picture(p, "72px", { alt: "", loading: "eager" }), el("p", {}, el("b", {}, "Like this one"), el("br"), p.look),
-          word("Remove", "remove", function () { page.go({ photo: null }); })) : null,
-        input("name", "Name", { autocomplete: "name" }),
-        input("email", "Email", { type: "email", autocomplete: "email", inputmode: "email" }),
-        input("phone", "Phone (optional)", { type: "tel", autocomplete: "tel", inputmode: "tel" }),
-        input("note", "Anything the barber should know? (optional)", { autocomplete: "off", maxlength: 300 }),
-        el("label", { class: "tick" }, el("input", { type: "checkbox", name: "remember", checked: person.remember, onchange: function (e) { person.remember = e.target.checked; } }), "Remember me on this device"),
-        el("div", { class: "terms" }, terms.map(function (one) { return el("p", {}, one); }), quote.policy.needsCard || quote.dueNowCents ? Studio.sampleTerms() : null),
+          word("Remove", "remove", function () { page.go({ photo: null }); }, { "aria-label": "Remove the photo" })) : null,
+        client ? el("p", { class: "say as-who" }, "Booking as " + client.name + ", " + client.email + ". ", word("Not you?", "out", async function () { await core.account.out(); me = null; page.redraw(); }, { "aria-label": "Not you? Sign out" })) : [
+          input("name", "Name", { autocomplete: "name", autocapitalize: "words", enterkeyhint: "next" }),
+          input("email", "Email", { type: "email", autocomplete: "email", inputmode: "email", enterkeyhint: "next" }),
+          input("phone", "Phone (optional)", { type: "tel", autocomplete: "tel", inputmode: "tel", enterkeyhint: "next" })],
+        input("note", "Anything the barber should know? (optional)", { autocomplete: "off", maxlength: 300, enterkeyhint: "done" }),
+        client ? null : el("label", { class: "tick" }, el("input", { type: "checkbox", name: "remember", "data-key": "remember", checked: person.remember, onchange: function (e) { person.remember = e.target.checked; } }), "Remember me on this device"),
+        cards.length ? el("fieldset", { class: "cards" }, el("legend", {}, "Which card?"),
+          cards.map(function (card) { return [card.id, Studio.cardName(card)]; }).concat([["new", "Another card"]]).map(function (one) {
+            return el("label", { class: "tick" }, el("input", { type: "radio", name: "card", value: one[0], "data-key": "card " + one[0], checked: person.card === one[0], onchange: function () { person.card = one[0]; label(); } }), one[1]);
+          })) : null,
+        el("div", { class: "terms" }, terms.map(function (one) { return el("p", {}, one); }), pays ? Studio.sampleTerms() : null),
         button, said);
+      label();
 
       form.addEventListener("submit", function (event) {
         event.preventDefault();
-        if (!checked(form)) return;
-        const mine = [s.id, view.start].join(" ");
-        if (attempt.for !== mine) attempt = { for: mine, idem: core.idem() };
-        Studio.commit({
-          lines: lines(s.id), slot: { start: view.start, resourceId: view.resourceId },
-          client: { name: person.name.trim(), email: person.email.trim(), phone: person.phone.trim() || undefined },
+        if (!client && !checked(form)) return;
+        booking.send(page.view(), {
+          lines: lines(view), slot: { start: view.start, resourceId: view.resourceId },
+          client: client ? undefined : { name: person.name.trim(), email: person.email.trim(), phone: person.phone.trim() || undefined },
           note: [p ? "Like this one: " + p.look + "." : "", person.note.trim()].filter(Boolean).join(" ") || undefined,
-          agreed: true, idem: attempt.idem
+          cardId: cards.length && person.card !== "new" ? person.card : undefined,
+          agreed: true
         }, {
-          view: view, quote: quote, remember: person.remember, form: form, button: button,
-          say: function (text) { said.replaceChildren(text ? problem(text) : ""); },
-          taken: function (slots) { kept = {}; page.go({ step: "when", start: null, day: null, taken: slots }); }
+          button: button, field: function (error) { return markField(form, error); },
+          say: function (text) { said.replaceChildren(text ? problem(text) : ""); }
         });
       });
       return [chosen, form];
     }
 
-    return { draw: draw };
+    return {
+      draw: draw, forget: forget,
+      meet: function (view) { booking.meet(view); if (more.meet) more.meet(view); },
+      holds: function (view) { return booking.holds(view) || !!more.holds && more.holds(view); },
+      unmount: function () { booking.unmount(); if (more.meet) more.meet(null); }
+    };
   };
 
   // -------------------------------------------------------------- fields
@@ -327,35 +387,32 @@
     node.removeAttribute("aria-describedby");
   }
 
-  /* Name and email, in words, beside the field. The core checks everything again. */
+  /* What is wrong with a field, in words, under it. */
+  function mark(node, text) {
+    const id = node.id + "-wrong";
+    clear(node);
+    node.setAttribute("aria-invalid", "true");
+    node.setAttribute("aria-describedby", id);
+    node.after(el("p", { class: "problem", id: id }, text));
+    return node;
+  }
+
+  /* A refusal of the shop about one field, beside that field. */
+  function markField(form, error) {
+    const node = error.field && form.elements[String(error.field).split(".").pop()];
+    if (!node || !node.id) return false;
+    mark(node, error.message).focus();
+    return true;
+  }
+
+  /* Name and email. The core checks everything again. */
   function checked(form) {
     const wrong = [["name", person.name.trim(), "Please add your name."],
       ["email", /^\S+@\S+\.\S+$/.test(person.email.trim()), person.email.trim() ? "That email doesn't look complete." : "Please add your email, so we can send you the details."]]
-      .filter(function (rule) { return !rule[1]; })
-      .map(function (rule) {
-        const node = form.elements[rule[0]], id = node.id + "-wrong";
-        clear(node);
-        node.setAttribute("aria-invalid", "true");
-        node.setAttribute("aria-describedby", id);
-        node.after(el("p", { class: "problem", id: id }, rule[2]));
-        return node;
-      });
+      .filter(function (rule) { return !rule[1]; }).map(function (rule) { return mark(form.elements[rule[0]], rule[2]); });
     if (wrong.length) wrong[0].focus();
     return !wrong.length;
   }
 
-  function problem(text) { return el("p", { class: "problem", role: "alert" }, text); }
-
-  /* The one place where a choice becomes a booking.
-       draft   what core.book.start takes: lines, slot, client, note, agreed, idem. idem stays the same while the
-               service and the time do, so pressing twice books once
-       block   { view, quote, remember, form, button, say(text), taken(slots) }: the block it came from.
-               say("") clears the line under the button. taken(slots) goes back to the times and offers these */
-  Studio.commit = async function (draft, block) {
-    if (Studio.pretend === "taken") {
-      const next = await core.next({ lines: draft.lines, count: 3, scan: 14 });
-      return block.taken(next.ok ? next.slots : []);
-    }
-    block.say("This preview stops here. Nothing was sent, booked or charged.");
-  };
+  Studio.mark = mark;
 })();

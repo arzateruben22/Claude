@@ -56,13 +56,14 @@
 
   /* ---------- small helpers ---------- */
 
-  function an(name) { return (/^[AEIOU]/i.test(name) ? "an " : "a ") + name; }
+  function an(name) { return /^Regulars/.test(name) ? "a wash" : (/^[AEIOU]/i.test(name) ? "an " : "a ") + name; }
   function hoursOn(date) { return Engine.hoursOn(core.shop, date); }
 
   /* ---------- the shop ---------- */
 
   function service(id) { return core.shop.services.find(function (one) { return one.id === (id || choice.service); }); }
-  function listed() { return core.shop.services.filter(function (one) { return !one.hidden; }); }
+  function isPlanWash(one) { return core.shop.plans.some(function (plan) { return plan.serviceId === one.id; }); }
+  function listed() { return core.shop.services.filter(function (one) { return !one.hidden && !isPlanWash(one); }); }
   function sizes() { return core.shop.variants.find(function (one) { return one.id === "size"; }).choices; }
   function sizeName(id) { return sizes().find(function (one) { return one.id === (id || choice.size); }).name; }
   function option(id) { return core.shop.options.find(function (one) { return one.id === id; }); }
@@ -213,7 +214,7 @@
     const was = minutesOf(choice.slot.start), free = mine.slots.filter(function (one) { return one.left !== 0; });
     const near = free.sort(function (a, b) { return Math.abs(a.start - choice.slot.start) - Math.abs(b.start - choice.slot.start); })[0];
     const quote = price(lines()), hours = hoursOn(choice.date), end = hours.length ? hours[hours.length - 1][1] : 0;
-    const why = quote.ok && was + quote.minutes > end ? " is too late to start " + an(service().name) : " has no room for " + an(service().name);
+    const why = quote.ok && was + quote.minutes > end ? " is too late to start " + (choice.credit ? "a wash" : an(service().name)) : " has no room for " + an(service().name);
     choice.slot = null;
     view.lost = clock(was) + why + ". " + (near ? clock(minutesOf(near.start)) + " is open, or pick another day." : "Pick another day.");
   }
@@ -275,6 +276,7 @@
     checkSlot();
     drawZip();
     drawWeek();
+    drawUsual();
     drawPlans();
     if ($("sheet").open) drawSheet();
     save();
@@ -649,6 +651,7 @@
   }
   function whenLine() {
     if (view.mode === "plan") return "Billed today, then every month";
+    if (view.taken) return "Pick a new arrival";
     return choice.slot && choice.date ? DAYS[choice.day].slice(0, 3) + " " + short(choice.date) + ", " + arrival(choice.slot) : "Pick a day and an arrival";
   }
   function dayTitle() {
@@ -834,7 +837,7 @@
       if (choice.credit) out.push(make("div.terms", "", {}, make("p", "This uses one wash of the month you've paid for."), make("p", "If it rains, we move you free.")));
       else {
         out.push(make("div.terms", "", {}, make("p", t.now ? core.money(t.now) + " now holds your time and comes off the total." + (t.later ? " The rest is charged to the same card when the car is done. You pick the tip then." : "")
-          : t.later ? "Your gift card pays the deposit. The rest is charged to your card when the car is done." : "Your gift card pays for all of it. Nothing is due when the car is done."), make("p", "If it rains, we move you free.")));
+          : t.later ? "Your gift card pays the deposit. " + (t.needsCard ? "The rest is charged to your card when the car is done." : "You pay the rest when the car is done.") : "Your gift card pays for all of it. Nothing is due when the car is done."), make("p", "If it rains, we move you free.")));
         out.push(giftField());
         if (t.now || t.needsCard) out.push(savedCards());
       }
@@ -998,11 +1001,13 @@
   }
   function drawUsual() {
     const last = usual(), box = $("usual");
-    box.hidden = !last && !choice.giftCode;
-    box.replaceChildren();
-    if (choice.giftCode) box.append(make("p", "Your gift card is with this visit. Pick a day, and it pays the deposit first.", { role: "status" }));
-    if (last) box.append(button("go-on", "Book your usual", "usual", function () { bookUsual(last); }),
-      make("p", service(last.service).name + ", " + (last.car ? "the " + last.car : sizeName(last.size)) + ", " + theDay(last.day) + "s around " + clock(last.minutes) + "."));
+    box.hidden = !last && !choice.giftCode && !choice.credit;
+    put(box, [last, choice.giftCode, choice.credit, choice.day], function () {
+      if (choice.credit) return [make("p", "Your plan pays for this wash." + (choice.day ? "" : " Type your ZIP or tap your day."), { role: "status" })];
+      return [choice.giftCode ? make("p", "Your gift card is with this visit. Pick a day, and it pays the deposit first.", { role: "status" }) : null,
+        last ? button("go-on", "Book your usual", "usual", function () { bookUsual(last); }) : null,
+        last ? make("p", service(last.service).name + ", " + (last.car ? "the " + last.car : sizeName(last.size)) + ", " + theDay(last.day) + "s around " + clock(last.minutes) + ".") : null];
+    });
   }
   /* The same job on their next open day, at the time they had. With `credit` the plan pays, and there may be no time yet. */
   async function bookUsual(last) {
@@ -1013,17 +1018,19 @@
     pickJob({ service: last.service, size: last.size || choice.size, options: last.options || [] });
     choice.credit = !!last.credit;
     if (last.car && !choice.car) choice.car = last.car;
-    openRow(last.day);
-    await askWeek(zoneFor(last.day));
-    const open = nextOpen(last.day);
-    if (!open) { render(); reveal(last.day); return; }
+    const day = last.day || look(choice.zip).day;
+    if (!day) { render(); $("zip-top").focus(); return; }                    // nothing says yet where the car is
+    openRow(day);
+    await askWeek(zoneFor(day));
+    const open = nextOpen(day);
+    if (!open) { render(); reveal(day); return; }
     pickDate(open.date, "open");
     render();
-    coast.show(last.day, "day");
+    coast.show(day, "day");
     const mine = (await askDay(open.date))[0];
-    if (last.minutes === undefined) { reveal(last.day); return; }
+    if (last.minutes === undefined) { reveal(day); return; }
     const slot = mine.ok && mine.slots.find(function (one) { return one.left !== 0 && minutesOf(one.start) === last.minutes; });
-    if (!slot) { view.lost = clock(last.minutes) + " is taken on " + short(open.date) + ". Pick another arrival or a later date."; render(); reveal(last.day); return; }
+    if (!slot) { view.lost = clock(last.minutes) + " is taken on " + short(open.date) + ". Pick another arrival or a later date."; render(); reveal(day); return; }
     choice.slot = { start: slot.start, end: slot.end, resourceId: slot.resourceId };
     render();
     view.mode = "visit";
@@ -1123,7 +1130,7 @@
       const kept = JSON.parse(sessionStorage.getItem(SAVED) || "null");
       if (!kept || Date.now() - kept.at > KEEP) return false;
       Object.keys(choice).forEach(function (key) { if (key in kept.choice) choice[key] = kept.choice[key]; });
-      if (!service() || (service().hidden && !choice.credit)) { choice.service = site.probe.id; choice.credit = false; }
+      if (!service() || (isPlanWash(service()) && !choice.credit)) { choice.service = site.probe.id; choice.credit = false; }
       view.mode = kept.mode === "plan" && plan() ? "plan" : "visit";
       choice.agreed = false;
       return true;
@@ -1286,7 +1293,6 @@
     view.giftTyped = undefined;
     known.clear();
     save();
-    drawUsual();
   }
   async function signInAfterPlan(done) {
     const answer = view.me ? { ok: true } : await core.account.link(choice.email.trim());
@@ -1336,7 +1342,7 @@
     let next = null;
     try { next = JSON.parse(sessionStorage.getItem(NEXT) || "null"); sessionStorage.removeItem(NEXT); } catch (error) { return false; }
     if (!next) return false;
-    if (next.gift) { choice.giftCode = next.gift; view.giftTyped = undefined; drawUsual(); return true; }
+    if (next.gift) { choice.giftCode = next.gift; view.giftTyped = undefined; render(); return true; }
     if (next.slot) {
       const date = Bits.dateOf(next.slot.start);
       openRow(dow(date));
@@ -1403,7 +1409,6 @@
     coast = window.Coast.make({ box: document.querySelector(".coast__in"), svg: $("map"), list: $("week"), ask: $("ask"), names: $("names") });
     document.querySelector(".coast").classList.add("is-drawn");
     render();
-    drawUsual();
     core.on("catalog", function () { known.clear(); paint(); render(); begin(); });
     core.on("booking", function () { known.clear(); begin(); });
     core.on("account", function () { if (!core.account.signedIn()) view.me = null; });

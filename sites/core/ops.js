@@ -22,6 +22,7 @@
      CoreOps.valid(spec, value)
      CoreOps.context({ ... }) -> ctx
            id(prefix) and secret(bytes) answer at once. hash(text) (hex) and hmac(text) (base64url) return promises.
+     CoreOps.onAnswer(name, fn)   fn(ctx, answer) adds to a good answer of an operation in another file, before it leaves
      CoreOps.ok(fields)   CoreOps.fail(code, message, field, more)   CoreOps.stop(code, message, field, more)
            message may be left out: every code has a plain sentence. more: extra fields on the error, such as { next: [...] }.
      await CoreOps.token(ctx, kind, row)
@@ -679,6 +680,8 @@
     start: { ip: [[600, 20], [86400, 100]], contact: [[600, 6]] },
     link: { ip: [[3600, 5]], email: [[60, 1], [3600, 3]] },
     token: { ip: [[60, 60]], token: [[60, 30]] },
+    // Pictures a customer adds. Each may be 5 MB, so this is counted for much longer than a minute.
+    picture: { ip: [[600, 40], [86400, 120]], token: [[600, 20], [86400, 40]] },
     guess: { ip: [[60, 240]] }, // how often it may be asked at all. Wrong codes are counted by GUESS below.
     staff: { session: [[60, 600]] }
   };
@@ -723,6 +726,15 @@
       station: op.station === true || (op.who === "staff" && STATION_TOO.includes(name)),
       run: op.run
     };
+  }
+
+  /* Something another file adds to a good answer: fn(ctx, answer) puts it in before the answer leaves. For what an
+     operation's own file knows nothing about. */
+  const additions = new Map();
+
+  function onAnswer(name, fn) {
+    if (typeof fn !== "function") throw new Error("CoreOps.onAnswer: " + name + " needs a function");
+    additions.set(name, (additions.get(name) || []).concat(fn));
   }
 
   function list() {
@@ -806,7 +818,9 @@
       const error = result.error || {};
       return { ok: false, error: errorOf(error.code, error.message, error.field, error) };
     }
-    return ok(isObject(result) ? result : null);
+    const answer = ok(isObject(result) ? result : null);
+    for (const fn of additions.get(op.name) || []) await fn(ctx, answer);
+    return answer;
   }
 
   /* What went wrong goes to the log. The caller gets a number to mention, and nothing else. */
@@ -2271,7 +2285,7 @@
   /* ---------- the public face ---------- */
 
   Object.assign(CoreOps, {
-    register: register, call: call, list: list, valid: valid,
+    register: register, call: call, list: list, valid: valid, onAnswer: onAnswer,
     context: context, ok: ok, fail: fail, stop: stop,
     token: token, byToken: byToken, voucherCode: voucherCode, signInCode: signInCode, link: link,
     signIn: signIn, whoIs: whoIs, signOut: signOut,

@@ -634,18 +634,22 @@
     if (choice.date !== date) return;
     if (!answer.ok) return noAnswer(answer.error);
     if (!answer.slots.length) {
+      const wasTyping = !!choice.start;
       delete months[monthOf(date)];
       choice.date = choice.start = null;
       place.hidden = true;
       paint(true);
       await turnTo(month);
-      return dayIsFull(date, monthDay(date) + " just filled." + fullWords(date).split("is full.")[1]);
+      dayIsFull(date, monthDay(date) + " just filled." + fullWords(date).split("is full.")[1]);
+      if (wasTyping) byId("date-trouble").scrollIntoView({ block: "center" });
+      return;
     }
     if (choice.start && !answer.slots.some(function (slot) { return slot.start === choice.start; })) {
       const lost = clock(choice.start);
       choice.start = null;
       paint(true);
       trouble(byId("date-trouble"), lost + " on " + monthDay(date) + " doesn't work for this any more. Pick another time.");
+      byId("date-trouble").scrollIntoView({ block: "center" });
     }
     paintTimes(answer.slots);
     if (wasHidden) place.scrollIntoView({ block: "nearest" });
@@ -1086,8 +1090,9 @@
 
   function paintOrder() {
     const lines = orderLines(), form = byId("order");
-    form.hidden = !lines.length || !counter.isOpen;
-    byId("when").hidden = !form.hidden;
+    const isPaying = !byId("order-step").hidden;               // the payment or the confirmation stands in its place
+    form.hidden = isPaying || !lines.length || !counter.isOpen;
+    byId("when").hidden = isPaying || !form.hidden;
     if (form.hidden) return;
     const quote = orderQuote(), place = byId("order-sums");
     if (!quote.ok) return trouble(byId("order-trouble"), quote.error.message);

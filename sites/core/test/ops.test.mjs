@@ -13,6 +13,7 @@ import "../engine.js";
 import "../store-local.js";
 import "../ops.js";
 import * as Rig from "./harness.mjs";
+import { quick } from "./pace.mjs";
 import * as Shops from "./shops.mjs";
 
 // The messages are read as the real operations send them, so those have to be there before the stand-ins below.
@@ -557,7 +558,7 @@ test("valid: nothing the database can not keep gets through any type", () => {
   assert.ok(taken > 50, "some of it was cleaned and taken");
 });
 
-test("valid: whatever shape it has, an answer comes at once", () => {
+test("valid: whatever shape it has, an answer comes at once", async () => {
   const nest = (levels, wrap) => { let value = "x"; for (let i = 0; i < levels; i++) value = wrap(value); return value; };
   const cases = [
     ["lines", Array.from({ length: 10000 }, () => ({ id: "a", qty: 1 }))],
@@ -570,12 +571,8 @@ test("valid: whatever shape it has, an answer comes at once", () => {
     [{ a: "json:500" }, { a: new Array(3000).fill("1 ".repeat(300)) }]
   ];
   for (const [spec, value] of cases) {
-    const started = process.cpuUsage(); // the work itself, not the wait for a busy machine
-    const result = Ops.valid(spec, value);
-    const spent = process.cpuUsage(started);
-    const took = (spent.user + spent.system) / 1000;
+    const result = await quick("valid, " + JSON.stringify(spec), 60, () => Ops.valid(spec, value));
     assert.equal(result.ok, false);
-    assert.ok(took < 600, JSON.stringify(spec) + " took " + Math.round(took) + " ms");
   }
   // The largest lists the core really sends are far below the stop.
   good([{ name: "name", email: "email?", tags: ["text:30", 20, "?"] }, 200], Array.from({ length: 200 }, (none, i) => ({ name: "Ana", email: "a" + i + "@example.com", tags: new Array(20).fill("vip") })));
@@ -713,15 +710,13 @@ test("other long numbers are not mistaken for cards", () => {
   good("json:200", { plate: "7ABC123", miles: 120000 });
 });
 
-test("long and awkward text is checked quickly", () => {
-  const started = performance.now();
-  for (const words of ["1 ".repeat(30000), "4242 ".repeat(12000), "a.".repeat(30000), "-".repeat(60000), "1".repeat(60000)]) {
-    Ops.valid("text:60000", words);
-    Ops.valid("json:60000", { a: words });
-    Ops.valid("name", words);
-    Ops.valid("email", words);
-  }
-  assert.ok(performance.now() - started < 2000, "took " + (performance.now() - started) + " ms");
+test("long and awkward text is checked quickly", async () => {
+  await quick("20 checks of long texts", 200, () => {
+    for (const words of ["1 ".repeat(30000), "4242 ".repeat(12000), "a.".repeat(30000), "-".repeat(60000), "1".repeat(60000)]) {
+      for (const spec of ["text:60000", "name", "email"]) Ops.valid(spec, words);
+      Ops.valid("json:60000", { a: words });
+    }
+  });
 });
 
 test("the card check is the Luhn sum on 13 to 19 digits", () => {

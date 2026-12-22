@@ -313,6 +313,9 @@
           const title = place.querySelector(".c-order__title");
           const name = (row.contact || {}).name || (row.contact || {}).firstName;
           if (title && row.number) title.textContent = "Order " + row.number + (name ? ", for " + name.split(" ")[0] : "");
+          const spoken = place.querySelector(".c-order__status");       // read out loud when it changes. Seen, it would stand there twice
+          const written = place.querySelector(".c-order__state");
+          if (spoken && written) spoken.classList.toggle("unseen", spoken.textContent.trim() === written.textContent.trim());
           const ways = place.querySelector(".c-order__buttons");
           if (ways && ["received", "making", "ready"].includes(row.status) && !ways.querySelector("[data-way]")) {
             const way = make("a", "c-order__link", "Get directions");

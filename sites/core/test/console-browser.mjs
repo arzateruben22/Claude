@@ -288,11 +288,11 @@ walk("split: part in cash, the rest on the reader", async (t) => {
   assert.equal((await bill(shop, id)).dueCents, 0);
 });
 
-walk("a declined card charges nothing and says what to do", async (t) => {
+walk("a card that is not on file any more charges nothing and says what to do", async (t) => {
   const shop = await t.open({ shop: "barber" });
   const who = await ready(shop);
   const { id, first, due } = who;
-  await decline(shop);
+  await forgetCards(shop);
   await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("on file");
   await shop.charge();
@@ -305,8 +305,8 @@ walk("a declined card charges nothing and says what to do", async (t) => {
 });
 
 /* What is sample never goes to the payment service. With the flag gone the demo's stand-in for it is asked, and it
-   knows none of these cards, so it says no like a bank would. */
-async function decline(shop) {
+   knows none of these cards. */
+async function forgetCards(shop) {
   const changed = await shop.page.evaluate(() => {
     const key = Object.keys(localStorage).find((name) => /:v\d+$/.test(name));
     const text = localStorage.getItem(key);
@@ -484,7 +484,12 @@ walk("didn't show up: offered ten minutes after the start and not before", async
 
 walk("a refund starts at the payment", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  await shop.page.locator(".k-person").first().click();
+  let paid = null;
+  for (const row of (await shop.core("today")).bookings) {
+    if ((await shop.core("booking.get", { id: row.id })).payments.some((one) => one.capturedCents > one.refundedCents)) { paid = row; break; }
+  }
+  assert.ok(paid, "nobody in the sample day has paid anything");
+  await shop.page.evaluate((id) => CoreConsole.app.go("visit", id), paid.id);
   await shop.quiet();
   await shop.tap("Refund");
   assert.match(await shop.route(), /^#\/refund\/py_/);
@@ -514,14 +519,18 @@ walk("the amount changed in another tab: the new amount and no charge", async (t
   await shop.sees("Paid. " + cash(now));
 });
 
-walk("Back closes a slip, then a list, then goes to the day", async (t) => {
+walk("Back closes a slip, then a list, then the visit, then the day", async (t) => {
   const shop = await t.open({ shop: "barber" });
+  const { first, due } = await ready(shop);
   await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("Cash");
   await shop.page.goBack();
   await shop.page.waitForTimeout(150);
   assert.equal(await shop.page.locator("dialog[open]").count(), 0);
   assert.match(await shop.route(), /checkout/);
+  await shop.page.goBack();
+  await shop.quiet();
+  assert.match(await shop.route(), /visit/);
   await shop.page.goBack();
   await shop.quiet();
   assert.match(await shop.route(), /today/);
@@ -666,6 +675,8 @@ const charges = (net) => net.rig.store.find("payments", { kind: "balance" }).the
 walk("live: a code by email, four digits, and a connection that drops after the tap charges once", async (t) => {
   const { shop, net } = await live(t);
   await signInByEmail(shop, net);
+  const who = await ready(shop);
+  const { first, due } = who;
   await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("on file");
   net.cut = "after";
@@ -682,9 +693,36 @@ walk("live: a code by email, four digits, and a connection that drops after the 
   assert.equal(await shop.page.evaluate(() => sessionStorage.getItem("core:test-barber:console:pending")), null);
 });
 
+walk("live: a declined card charges nothing, says so, and the reader still can", async (t) => {
+  const { shop, net } = await live(t);
+  await signInByEmail(shop, net);
+  const who = await ready(shop);
+  // The same person with a card the bank says no to.
+  const { store, gateway } = net.rig;
+  const booking = await store.update("bookings", who.id, { sample: false });
+  const { customerId } = await gateway.customer({ client: await store.get("clients", booking.client_id) });
+  await store.update("clients", booking.client_id, { sample: false, customer_id: customerId });
+  const pm = await gateway.saveCard(customerId, "declined");
+  for (const card of await store.find("cards", { client_id: booking.client_id })) await store.update("cards", card.id, { pm });
+  await shop.slab("Check out " + who.first + ", " + cash(who.due));
+  await shop.tap("on file");
+  await shop.charge("Charge " + who.card + " " + cash(who.due));
+  await shop.sees(/declined|said no/);
+  await shop.fits();
+  assert.equal((await charges(net)).length, 0);
+  assert.equal((await bill(shop, who.id)).dueCents, who.due);
+  await shop.tap("Go back");
+  await shop.tap("Card reader");
+  await shop.charge("The reader took " + cash(who.due));
+  await shop.sees(/^Paid\./);
+  assert.equal((await bill(shop, who.id)).dueCents, 0);
+});
+
 walk("live: closed between the tap and the answer, the page finishes the checking and not the charging", async (t) => {
   const { shop, net } = await live(t);
   await signInByEmail(shop, net);
+  const who = await ready(shop);
+  const { first, due } = who;
   await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("on file");
   net.cut = "after";
@@ -696,14 +734,21 @@ walk("live: closed between the tap and the answer, the page finishes the checkin
   assert.equal((await charges(net)).length, 1);
 });
 
-walk("live: no connection. Everything can be read and nothing can be pressed", async (t) => {
+walk("live: no connection. Everything can be read and nothing can be charged", async (t) => {
   const { shop, net } = await live(t);
   await signInByEmail(shop, net);
+  const who = await ready(shop);
   net.cut = "before";
   await shop.page.evaluate(() => CoreConsole.app.reload(true));
   await shop.sees(/^No connection since 2:1\d PM\. You can read what's here\. Nothing can be changed or charged\./);
-  const name = await shop.page.locator(".k-name").first().innerText();
-  await shop.tap(name);
+  await shop.page.evaluate(() => CoreConsole.app.go("today"));
+  await shop.quiet();
+  await shop.sees(who.first);
+  // The way to the money ends in a sentence, not in a slip.
+  await shop.page.evaluate((id) => CoreConsole.app.go("checkout", id), who.id);
+  await shop.quiet();
+  assert.equal(await shop.page.locator(".k-slip").count(), 0);
+  await shop.seesNot("How are they paying?");
   await shop.fits();
   net.cut = null;
   await shop.page.evaluate(() => CoreConsole.app.ask("today"));
@@ -713,6 +758,8 @@ walk("live: no connection. Everything can be read and nothing can be pressed", a
 walk("live: the session ends by itself, and signing in again comes back to the same place", async (t) => {
   const { shop, net } = await live(t);
   await signInByEmail(shop, net);
+  const who = await ready(shop);
+  const { first, due } = who;
   await shop.slab("Check out " + first + ", " + cash(due));
   await shop.sees("How are they paying?");
   const place = await shop.route();

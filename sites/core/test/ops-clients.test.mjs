@@ -9,6 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { start as startRig, load } from "./harness.mjs";
+import { quick } from "./pace.mjs";
 import { barber, carcare, restaurant, spa } from "./shops.mjs";
 
 await load();
@@ -224,7 +225,7 @@ test("the list warns about a form that is missing for a coming visit", async () 
   await rig.check();
 });
 
-test("the book stays quick with 5,000 clients and 20,000 bookings", async (t) => {
+test("the book stays quick with 5,000 clients and 20,000 bookings", async () => {
   const rig = await open(barber());
   const ids = [];
   const now = rig.clock.now();
@@ -248,14 +249,7 @@ test("the book stays quick with 5,000 clients and 20,000 bookings", async (t) =>
       if (i % 2) await tx.insert("payments", { client_id: ids[i % 5000], booking_id: booking.id, kind: "balance", mode: "cash", status: "succeeded", amount_cents: 4000, captured_cents: 4000, currency: "usd" });
     }
   });
-  const times = {};
-  const measure = async (name, args, auth) => {
-    const from = process.cpuUsage(); // the work itself, so that a busy machine does not count against it
-    const answer = await rig.ok(args.id ? "admin.client.get" : "admin.clients", args, auth);
-    const spent = process.cpuUsage(from);
-    times[name] = Math.round((spent.user + spent.system) / 1000);
-    return answer;
-  };
+  const measure = (name, args, auth) => quick(name, 300, () => rig.ok(args.id ? "admin.client.get" : "admin.clients", args, auth));
   assert.equal((await measure("staff, a name", { q: "cara" }, rig.staff)).total, 500);
   assert.equal((await measure("staff, a phone", { q: "1004321" }, rig.staff)).total, 1);
   assert.equal((await measure("owner, recent", {}, rig.owner)).total, 5000);
@@ -263,8 +257,6 @@ test("the book stays quick with 5,000 clients and 20,000 bookings", async (t) =>
   assert.equal((await measure("owner, by visits", { sort: "visits" }, rig.owner)).rows.length, 50);
   assert.equal((await measure("owner, by spending", { sort: "spend" }, rig.owner)).rows[0].spentCents, 16000);
   await measure("one client", { id: ids[17] }, rig.owner);
-  t.diagnostic("5,000 clients and 20,000 bookings, in ms: " + JSON.stringify(times));
-  for (const name of Object.keys(times)) assert.ok(times[name] < 3000, name + " took " + times[name] + " ms");
 });
 
 /* ---------- one client ---------- */
@@ -666,7 +658,7 @@ test("sharing: consent is kept, the copy says nothing about the client, and it i
 
   const seen = (await rig.ok("gallery.get", {})).photos;
   assert.equal(seen.length, 1);
-  sameKeys(seen[0], "url kind width height caption");
+  sameKeys(seen[0], "url kind width height caption pair");
   assert.equal(seen[0].caption, "Skin fade, two weeks in");
 
   // Other words for a photo that is out already: the same copy.
@@ -704,6 +696,269 @@ test("gallery: newest first, 60 at most", async () => {
   const photos = (await rig.ok("gallery.get", {})).photos;
   assert.deepEqual([photos.length, photos[0].caption, photos[59].caption], [60, "Number 64", "Number 5"]);
   assert.doesNotMatch(JSON.stringify(photos), new RegExp(rosa.id + "|Rosa"));
+});
+
+/* ---------- pictures a customer adds to a booking ---------- */
+
+const withPictures = (shop, more) => Object.assign(shop, { booking: Object.assign({}, shop.booking, { pictures: Object.assign({ max: 3 }, more) }) });
+const linkOf = async (rig, row) => (await Ops.token(rig.ctx(), "manage", row)).token;
+const addPicture = async (rig, row, more, who) => rig.call("manage.picture.add", Object.assign({ token: await linkOf(rig, row), file: PHOTO, idem: rig.idem() }, more), who);
+
+test("pictures: a setting of the shop, checked, and carried to the visitor's page. Left out, it is nowhere", async () => {
+  const Engine = globalThis.CoreEngine;
+  const of = (pictures) => Engine.normalize(withPictures(barber(), pictures));
+  const config = of({});
+  assert.deepEqual(config.booking.pictures, { max: 3, ask: "Pictures of what you want" });
+  assert.deepEqual(Engine.normalize(config), config);
+  assert.deepEqual(Engine.publicConfig(of({ max: 6, ask: "Show us", note: "x" })).booking.pictures, { max: 6, ask: "Show us" });
+  for (const wrong of [{ max: 0 }, { max: 7 }, { max: "3" }, { ask: 5 }]) assert.throws(() => of(wrong), /booking\.pictures\./, JSON.stringify(wrong));
+  for (const none of [undefined, null]) {
+    const without = Engine.normalize(Object.assign(barber(), { booking: { pictures: none } }));
+    assert.ok(!("pictures" in without.booking));
+    assert.ok(!("pictures" in Engine.publicConfig(without).booking));
+  }
+
+  const rig = await open(barber());
+  const visit = await cut(rig, "2027-01-05 11:00");
+  assert.equal((await addPicture(rig, visit)).error.code, "not_found");
+  assert.equal((await rig.call("manage.picture.remove", { token: await linkOf(rig, visit), id: "ph_" + NOBODY })).error.code, "not_found");
+  assert.ok(!("pictures" in await rig.ok("manage.get", { token: await linkOf(rig, visit) })));
+  const mine = await rig.ok("account.me", {}, await rig.asClient("rosa@example.com"));
+  assert.ok(!("pictures" in mine.upcoming[0]));
+  assert.equal(rig.files.kept.size, 0);
+  await rig.check();
+});
+
+test("pictures: added with the link, seen by the staff, the holder of the link and the person whose visit it is, and by nobody else", async () => {
+  const rig = await open(withPictures(barber()));
+  const visit = await cut(rig, "2027-01-05 11:00");
+  const again = await cut(rig, "2027-01-06 11:00");
+  const other = await cut(rig, "2027-01-05 13:00", { client: DAN });
+  const idem = rig.idem();
+  const made = await addPicture(rig, visit, { caption: "Like this", idem });
+  sameKeys(made, "ok picture left");
+  sameKeys(made.picture, "id url caption width height");
+  assert.deepEqual([made.picture.caption, made.picture.width, made.picture.height, made.left], ["Like this", 640, 480, 2]);
+  assert.match(made.picture.url, /^data:image\/jpeg/);
+  const twice = await addPicture(rig, visit, { caption: "Like this", idem });
+  assert.deepEqual([twice.picture.id, twice.left], [made.picture.id, 2], "sent twice, one picture");
+  assert.equal((await addPicture(rig, visit, { caption: "Another", idem })).error.code, "conflict");
+  assert.notEqual((await addPicture(rig, other, { caption: "Like this", idem })).picture.id, made.picture.id, "the same key on another booking is another picture");
+
+  const row = (await rig.rows("photos", { id: made.picture.id }))[0];
+  assert.deepEqual([row.kind, row.booking_id, row.client_id, row.by_staff, row.to_client, row.public], ["reference", visit.id, visit.client_id, null, false, false]);
+  assert.equal(row.path, visit.client_id + "/" + row.id + ".jpg");
+
+  const byLink = async (one) => (await rig.ok("manage.get", { token: await linkOf(rig, one) })).pictures;
+  assert.deepEqual(await byLink(visit), [made.picture]);
+  assert.deepEqual(await byLink(again), [], "not on another visit of the same person");
+  assert.equal((await byLink(other)).length, 1);
+  const rosa = await rig.ok("account.me", {}, await rig.asClient("rosa@example.com"));
+  assert.deepEqual(rosa.upcoming.map((one) => one.pictures), [[made.picture], []]);
+  assert.deepEqual(rosa.photos, []);
+  assert.ok(!JSON.stringify(await rig.ok("account.me", {}, await rig.asClient("dan@example.com"))).includes(made.picture.id));
+  assert.deepEqual((await rig.ok("gallery.get", {})).photos, []);
+
+  // What the staff add is theirs: it does not count, does not show on the link and can not be taken away with it.
+  const own = (await rig.ok("admin.client.photo.add", { clientId: visit.client_id, bookingId: visit.id, kind: "reference", caption: "Private words", file: PHOTO }, rig.staff)).photo;
+  assert.deepEqual(await byLink(visit), [made.picture]);
+  assert.equal((await rig.call("manage.picture.remove", { token: await linkOf(rig, visit), id: own.id })).error.code, "not_found");
+  const seen = await get(rig, visit.client_id, rig.staff);
+  assert.deepEqual(seen.photos.map((one) => [one.id, one.from]).sort(), [[made.picture.id, "client"], [own.id, "staff"]].sort());
+  assert.equal(own.from, "staff");
+  assert.deepEqual(seen.upcoming[0].photos.map((one) => one.from).sort(), ["client", "staff"]);
+  const all = await rig.ok("admin.client.export", { id: visit.client_id }, rig.owner);
+  assert.deepEqual(all.export.Photos.map((one) => one.from).sort(), ["client", "staff"]);
+
+  // Afterwards it stays with the visit, and nothing is added to it any more.
+  await finish(rig, visit);
+  assert.equal((await rig.ok("account.me", {}, await rig.asClient("rosa@example.com"))).past[0].pictures[0].id, made.picture.id);
+  assert.equal((await addPicture(rig, visit)).error.code, "not_allowed");
+  assert.equal((await rig.call("manage.picture.remove", { token: await linkOf(rig, visit), id: made.picture.id })).error.code, "not_allowed");
+  await rig.check();
+});
+
+test("pictures: never in the gallery, never changed by the staff, and the staff can take one away", async () => {
+  const rig = await open(withPictures(barber()));
+  const visit = await cut(rig, "2027-01-05 11:00");
+  const id = (await addPicture(rig, visit, { caption: "Like this" })).picture.id;
+  const refused = await rig.refused("admin.client.photo.share", { id, on: true, how: "form" }, "not_allowed", rig.owner);
+  assert.match(refused.message, /came from the client/);
+  assert.equal(rig.files.kept.size, 1, "no public copy was made");
+  for (const more of [{ kind: "after" }, { toClient: true }, { caption: "Not nice" }, { bookingId: null }]) {
+    await rig.refused("admin.client.photo.add", Object.assign({ id }, more), "not_allowed", rig.staff);
+  }
+  // A console that sends everything back as it was, and the car it is about, is fine.
+  assert.equal((await rig.ok("admin.client.photo.add", { id, kind: "reference", caption: "Like this", toClient: false, bookingId: visit.id }, rig.staff)).photo.from, "client");
+  await rig.refused("admin.client.photo.share", { id, on: true, how: "form" }, "not_allowed", rig.owner);
+  await rig.ok("admin.client.photo.remove", { id }, rig.staff);
+  assert.deepEqual([rig.files.kept.size, (await rig.rows("photos")).length], [0, 0]);
+  await rig.check();
+});
+
+test("pictures: only for a booking that is confirmed and not over, and with every check a photo gets", async () => {
+  const rig = await open(withPictures(barber()));
+  const visit = await cut(rig, "2027-01-05 11:00");
+  const waiting = await rig.ok("book.start", { lines: [{ id: "cut" }], slot: slotAt(rig, "2027-01-05 14:00", "ana"), client: DAN, agreed: true, idem: rig.idem() });
+  const pending = (await rig.rows("bookings", { ref: waiting.booking.ref }))[0];
+  assert.equal((await addPicture(rig, pending)).error.code, "not_allowed");
+  assert.equal((await addPicture(rig, visit, { token: "A".repeat(43) })).error.code, "not_found");
+  for (const wrong of [file("image/png", jpeg(64, 48)), file("image/jpeg", text("hello, not a picture")), file("image/png", png(20000, 20000))]) {
+    assert.equal((await addPicture(rig, visit, { file: wrong })).error.code, "bad_request");
+  }
+  const where = await addPicture(rig, visit, { file: file("image/jpeg", jpeg(64, 48, [text("Exif\0\0").concat(exif("II", 0x8825))])) });
+  assert.match(where.error.message, /where it was taken/);
+  assert.doesNotMatch(where.error.message, /console/, "a customer has no console");
+  assert.deepEqual([rig.files.kept.size, (await rig.rows("photos")).length], [0, 0]);
+
+  rig.files.failPut = true;
+  assert.equal((await addPicture(rig, visit)).error.code, "not_ready");
+  assert.equal((await rig.rows("photos")).length, 0, "no row without its file");
+  rig.files.failPut = false;
+  assert.equal((await rig.call("manage.picture.add", { token: await linkOf(rig, visit), file: PHOTO, idem: rig.idem() }, null, { files: null })).error.code, "not_ready");
+
+  // Cancelled: nothing new, and the person may still take theirs back.
+  const id = (await addPicture(rig, visit)).picture.id;
+  await rig.ok("manage.cancel", { token: await linkOf(rig, visit) });
+  assert.equal((await addPicture(rig, visit)).error.code, "not_allowed");
+  assert.deepEqual((await rig.ok("manage.picture.remove", { token: await linkOf(rig, visit), id })), { ok: true, removed: true });
+  assert.deepEqual([rig.files.kept.size, (await rig.rows("photos")).length], [0, 0]);
+
+  // Over by the clock, though nobody has marked it as done.
+  const late = await cut(rig, "2027-01-05 15:00");
+  rig.clock.set(late.end_at);
+  assert.equal((await addPicture(rig, late)).error.code, "not_allowed");
+});
+
+test("pictures: a booking of somebody who is not in the client book takes none, because nobody could find or erase them", async () => {
+  const rig = await open(withPictures(barber()));
+  const made = await rig.ok("admin.booking.new", { lines: [{ id: "kids" }], slot: slotAt(rig, "2027-01-05 11:00", "ana"), client: { name: "Walk In" }, pay: "none", idem: rig.idem() }, rig.staff);
+  const row = await rig.store.get("bookings", made.booking.id);
+  assert.equal(row.client_id, null);
+  assert.equal((await addPicture(rig, row)).error.code, "not_allowed");
+  assert.ok(!("pictures" in await rig.ok("manage.get", { token: await linkOf(rig, row) })));
+});
+
+test("pictures: as many as the shop takes, however many are sent at the same moment, and one taken away makes room", async () => {
+  const rig = await open(withPictures(barber()));
+  const visit = await cut(rig, "2027-01-05 11:00");
+  const other = await cut(rig, "2027-01-05 13:00", { client: DAN });
+  const sent = await Promise.all(Array.from({ length: 8 }, () => addPicture(rig, visit)));
+  assert.deepEqual(sent.filter((one) => one.ok).map((one) => one.left).sort(), [0, 1, 2]);
+  for (const one of sent.filter((answer) => !answer.ok)) assert.equal(one.error.code, "conflict");
+  assert.match(sent.find((one) => !one.ok).error.message, /3 pictures/);
+  assert.deepEqual([rig.files.kept.size, (await rig.rows("photos")).length], [3, 3]);
+  const id = sent.find((one) => one.ok).picture.id;
+  assert.equal((await rig.call("manage.picture.remove", { token: await linkOf(rig, other), id })).error.code, "not_found", "not with the link of somebody else");
+  await rig.ok("manage.picture.remove", { token: await linkOf(rig, visit), id });
+  assert.equal(rig.files.kept.size, 2);
+  assert.equal((await addPicture(rig, visit)).left, 0);
+  assert.equal((await rig.ok("manage.get", { token: await linkOf(rig, visit) })).pictures.length, 3);
+});
+
+test("pictures: limited for each booking, each address and each day, so that nobody fills the storage", async () => {
+  const rig = await open(withPictures(barber()));
+  const visit = await cut(rig, "2027-01-05 11:00");
+  // Added and taken away, over and over.
+  const spin = async (row) => {
+    const made = await addPicture(rig, row);
+    if (made.ok) await rig.ok("manage.picture.remove", { token: await linkOf(rig, row), id: made.picture.id });
+    return made.ok ? "ok" : made.error.code;
+  };
+  for (let at = 0; at < 20; at += 1) assert.equal(await spin(visit), "ok");
+  assert.equal(await spin(visit), "rate_limited");
+  rig.ip = "198.51.100.9";
+  assert.equal(await spin(visit), "rate_limited", "from another address it is the same booking");
+  const limits = Ops.inside.limits.picture;
+  assert.deepEqual(keys(limits), ["ip", "token"]);
+
+  // The whole shop in a day: 20 are counted already. A link that is made up does not use it up.
+  rig.clock.forward("11m");
+  for (let at = 0; at < 479; at += 1) await rig.store.hit("limit:picture:shop:86400", 86400, 500);
+  assert.equal((await addPicture(rig, visit, { token: "A".repeat(43) })).error.code, "not_found");
+  const last = await addPicture(rig, visit);
+  assert.equal(last.ok, true, JSON.stringify(last));
+  assert.equal((await addPicture(rig, visit)).error.code, "rate_limited");
+  assert.equal(rig.files.kept.size, 1);
+});
+
+test("pictures: erasing the client takes them and their files, and one that lands at that moment leaves no file behind", async () => {
+  const rig = await open(withPictures(barber()));
+  const visit = await cut(rig, "2027-01-05 11:00");
+  const cancelled = await cut(rig, "2027-01-08 11:00");
+  await addPicture(rig, visit, { caption: "ZEBRA like this" });
+  await addPicture(rig, cancelled, { caption: "ZEBRA scratch" });
+  await rig.ok("manage.cancel", { token: await linkOf(rig, cancelled) });
+  assert.equal(rig.files.kept.size, 2);
+  await finish(rig, visit);
+  const done = await rig.ok("admin.client.erase", { id: visit.client_id }, rig.owner);
+  assert.equal(done.removed.photos, 2);
+  assert.deepEqual([rig.files.kept.size, (await rig.rows("photos")).length], [0, 0]);
+  await assertNowhere(rig, ["ZEBRA", "Rosa"]);
+
+  // The file arrives while the row is being taken away.
+  const next = await cut(rig, "2027-01-08 13:00", { client: DAN });
+  const put = rig.files.put;
+  rig.files.put = async (...args) => {
+    for (const row of await rig.rows("photos")) await rig.store.remove("photos", row.id);
+    return put(...args);
+  };
+  assert.equal((await addPicture(rig, next)).ok, false);
+  assert.equal(rig.files.kept.size, 0);
+
+  // A photo that is added after the erasing has read what there is: nothing is forgotten, it asks to be run again.
+  rig.files.put = put;
+  await finish(rig, next);
+  await rig.ok("admin.client.photo.add", { clientId: next.client_id, file: PHOTO }, rig.staff);
+  const remove = rig.files.remove;
+  let isFirst = true;
+  rig.files.remove = async (path) => {
+    if (isFirst) {
+      isFirst = false;
+      await rig.ok("admin.client.photo.add", { clientId: next.client_id, file: PHOTO }, rig.staff);
+    }
+    return remove(path);
+  };
+  await rig.refused("admin.client.erase", { id: next.client_id }, "conflict", rig.owner);
+  await rig.ok("admin.client.erase", { id: next.client_id }, rig.owner);
+  assert.equal(rig.files.kept.size, 0);
+  await rig.check();
+});
+
+test("gallery: a before and an after of one visit say that they belong together, and not whose they are", async () => {
+  const rig = await open(barber());
+  const visit = await cut(rig, "2027-01-05 11:00");
+  const other = await cut(rig, "2027-01-05 13:00", { client: DAN });
+  const put = async (row, kind, caption, more) => {
+    rig.clock.forward("1m");
+    const args = Object.assign({ clientId: row.client_id, bookingId: row.id, kind, file: PHOTO }, more);
+    const { photo } = await rig.ok("admin.client.photo.add", args, rig.staff);
+    await rig.ok("admin.client.photo.share", { id: photo.id, on: true, how: "form", caption }, rig.owner);
+    return photo;
+  };
+  const before = await put(visit, "before", "left, before");
+  await put(visit, "before", "right, before");
+  await put(visit, "after", "left, after");
+  await put(visit, "after", "right, after");
+  await put(visit, "after", "one more");
+  await put(other, "after", "alone");
+  await put(other, "before", "no visit", { bookingId: null });
+  await put(visit, "after", "no visit either", { bookingId: null });
+  const photos = async () => (await rig.ok("gallery.get", {})).photos;
+  const seen = await photos();
+  const pairOf = Object.fromEntries(seen.map((one) => [one.caption, one.pair]));
+  assert.ok(pairOf["left, before"] && pairOf["right, before"]);
+  assert.equal(pairOf["left, before"], pairOf["left, after"]);
+  assert.equal(pairOf["right, before"], pairOf["right, after"]);
+  assert.notEqual(pairOf["left, before"], pairOf["right, before"]);
+  for (const caption of ["one more", "alone", "no visit", "no visit either"]) assert.equal(pairOf[caption], null, caption);
+  const all = JSON.stringify(seen);
+  for (const secret of [visit.id, visit.ref, visit.client_id, other.id]) assert.ok(!all.includes(secret.split("_").pop()));
+  for (const one of seen) assert.ok(one.pair === null || String(one.pair).length < 4);
+  await rig.ok("admin.client.photo.share", { id: before.id, on: false }, rig.owner);
+  const rest = Object.fromEntries((await photos()).map((one) => [one.caption, one.pair]));
+  assert.ok(rest["right, before"]);
+  assert.equal(Object.values(rest).filter(Boolean).length, 2);
 });
 
 /* ---------- the record of a visit ---------- */

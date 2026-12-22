@@ -111,6 +111,16 @@
                   await at.minutes({ head: "How many minutes late?", minutes: [5, 10, 15] }) -> 10 or null
                   at.print(node)      prints only this, 72 mm wide
 
+   WHAT THE OTHER FILES ARE HANDED. The screens here open yours with at.hand filled in; after a reload it is empty, so
+   every screen must also work without it.
+     book      { clientId, name, lines, resourceId, again: true }  the same again
+               { date, start, resourceId, walkIn }                 an opening on the day. walkIn: it starts now
+     photo     id is the booking. { bookingId, clientId }
+     clients   { q }  what was typed in the search box of the header.   code  { code }  the same for a wash code
+     move, change, repeat, fix, visit, checkout   id is the booking.    client  id is the client.   order  id is the order
+     refund    id is the payment (py_...).    sold-out, waits, messages   no id
+   This phone is a screen here: go: ["phone"]. at.prefs.bell is whether the shop wants a ring for new orders.
+
    Pure, and tested without a page: CoreConsole.plan, palette, top, step, openings, prep, firstName, lastName, centsOf. */
 
 (function (root) {

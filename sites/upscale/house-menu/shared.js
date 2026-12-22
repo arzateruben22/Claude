@@ -71,8 +71,35 @@
 
   const problem = function (text) { return el("p", { class: "problem", role: "alert" }, text); };
 
+  /* Who is signed in on this phone, as the shop knows them: known() waits for the answer, me() is what is here now. */
+  let mine = null, asking = null;
+  const forget = function () { mine = null; asking = null; };
+  core.on("account", forget);
+  core.on("booking", function () { asking = null; });
+  function known() {
+    if (!core.account.signedIn()) { forget(); return Promise.resolve(null); }
+    if (!asking) asking = core.account.me().then(function (answer) { mine = answer.ok ? answer : null; return mine; });
+    return asking;
+  }
+  const me = function () { return core.account.signedIn() ? mine : null; };
+
+  const cardName = function (card) { return (card.brand || "card").replace(/^./, function (c) { return c.toUpperCase(); }) + " ending " + card.last4; };
+
+  /* The next visit, kept on this phone: when, what and how long. The link to change it only for someone who asked to
+     be remembered here. mark is the end of that link, to know the visit again. */
+  function keepNext(b, withLink) {
+    core.remember("next", b ? {
+      start: b.start, what: b.lines.map(function (l) { return l.name; }).join(", "), minutes: b.quote.minutes, at: core.time.now(),
+      mark: b.token ? b.token.slice(-6) : "", link: withLink && b.token ? b.token : undefined
+    } : null);
+  }
+
+  /* On a preview the shop's side is one press away. The real page has no such link. */
+  document.querySelectorAll("[data-owner]").forEach(function (link) { link.hidden = core.mode !== "demo"; });
+
   window.Wall = {
     core: core, el: el, service: service, photo: photo, price: price, long: long, name: name, about: about, picture: picture,
-    sampleTimes: sampleTimes, sampleTerms: sampleTerms, canBook: canBook, problem: problem
+    sampleTimes: sampleTimes, sampleTerms: sampleTerms, canBook: canBook, problem: problem,
+    known: known, me: me, cardName: cardName, keepNext: keepNext
   };
 })();

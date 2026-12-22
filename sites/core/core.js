@@ -29,7 +29,8 @@
    Order of this file
      1. small things      4. scripts            7. the catalog          10. the payment step
      2. the device        5. the demo           8. link tokens          11. a calendar file
-     3. shop.js, events   6. calling            9. small things kept    12. Core.init
+     3. shop.js, events   6. calling            9. small things kept    12. a photo
+                                                                        13. Core.init
 
    Core.init(SHOP, { now, fetch, base }) takes three stand-ins, for tests only. */
 (function (root) {
@@ -62,7 +63,8 @@
     stripe: "The payment form did not load. Please check your connection and try again. Nothing was charged.",
     noStripe: "Payments are not connected yet. Please call us to book.",
     undone: "That was just taken while you were paying. Your money is on its way back.",
-    parts: "This part of the page did not load. Please reload the page."
+    parts: "This part of the page did not load. Please reload the page.",
+    picture: "We could not open that picture. Please choose a photo, or take a screenshot of it and add that."
   };
 
   // ---------------------------------------------------------------------
@@ -484,7 +486,7 @@
     bookings: ["booking"], reservations: ["booking"], waits: ["booking"], orders: ["order"],
     payments: ["booking", "order", "account"], refunds: ["booking", "order", "account"],
     clients: ["account"], vehicles: ["account"], cards: ["account"], credits: ["account"], memberships: ["account"],
-    vouchers: ["account"], purchases: ["account"], form_answers: ["booking", "account"], photos: ["account"]
+    vouchers: ["account"], purchases: ["account"], form_answers: ["booking", "account"], photos: ["booking", "account"]
   };
   const CATALOG_TABLES = ["shops", "stock", "orders"];
 
@@ -1365,7 +1367,62 @@
   }
 
   // ---------------------------------------------------------------------
-  // 12. Core.init
+  // 12. A photo: made small, turned upright, and without what a phone writes into it
+  // ---------------------------------------------------------------------
+
+  const PHOTO_SIDE = 1600;
+
+  /* A file as an input gives it -> { type, base64 }, ready for an operation, or the refusal in words. Drawing it again
+     is what takes the place it was taken out of it: only the picture itself is on the canvas. */
+  async function photo(file) {
+    try {
+      const canvas = await drawnSmall(file);
+      const small = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/jpeg", 0.85); });
+      canvas.width = 0; // phones have little room for these and are slow to let go of them
+      return { type: "image/jpeg", base64: await base64Of(small) };
+    } catch (err) {
+      return { ok: false, error: { code: "bad_request", message: SAY.picture, field: "file" } };
+    }
+  }
+
+  async function drawnSmall(file) {
+    const url = root.URL.createObjectURL(file);
+    try {
+      // An image element turns the picture the way the phone was held. It also reads what only this device can.
+      const image = root.document.createElement("img");
+      await new Promise(function (resolve, reject) {
+        image.onload = resolve;
+        image.onerror = reject;
+        image.src = url;
+      });
+      const wide = image.naturalWidth, high = image.naturalHeight;
+      if (!wide || !high) throw new Error("a picture without a size");
+      const scale = Math.min(1, PHOTO_SIDE / Math.max(wide, high));
+      const canvas = root.document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(wide * scale));
+      canvas.height = Math.max(1, Math.round(high * scale));
+      const page = canvas.getContext("2d");
+      page.fillStyle = "#fff"; // a see-through picture would turn black
+      page.fillRect(0, 0, canvas.width, canvas.height);
+      page.imageSmoothingQuality = "high";
+      page.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    } finally {
+      root.URL.revokeObjectURL(url);
+    }
+  }
+
+  function base64Of(blob) {
+    return new Promise(function (resolve, reject) {
+      const reader = new root.FileReader();
+      reader.onload = function () { resolve(String(reader.result).split(",")[1]); };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob); // no picture (null) throws here
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // 13. Core.init
   // ---------------------------------------------------------------------
 
   const made = new WeakMap(); // one core per shop.js, however many scripts of the page ask for it
@@ -1612,9 +1669,28 @@
       return run("stock.wait", { id: id, client: client, idem: stockWaits.get(what) });
     }
 
+    /* A picture for a booking. The same file pressed again after an answer got lost is still one picture. */
+    const pictureKeys = new WeakMap(); // file -> { what it was added to and with which words, idem }
+
+    async function addPicture(token, file, opts) {
+      const drawn = await photo(file);
+      if (drawn.ok === false) return drawn;
+      const caption = (opts && opts.caption) || null;
+      const what = JSON.stringify([token, caption]);
+      let known = pictureKeys.get(file);
+      if (!known || known.what !== what) known = { what: what, idem: newIdem() };
+      pictureKeys.set(file, known);
+      // The token first: a server takes in more than a few lines only from somebody with a link that works.
+      const args = { token: token, idem: known.idem, file: drawn };
+      if (caption) args.caption = caption;
+      const result = await run("manage.picture.add", args);
+      if (result.ok) pictureKeys.delete(file);
+      return result;
+    }
+
     /* ---------- parts and QR, loaded when first used ---------- */
 
-    const PART_NAMES = ["pay", "manage", "account", "order", "purchase", "gift", "paylink", "times", "fields", "problem", "done", "wait", "fromLink"];
+    const PART_NAMES = ["pay", "manage", "pictures", "account", "order", "purchase", "gift", "paylink", "times", "fields", "problem", "done", "wait", "fromLink"];
 
     /* Each part gives its handle back at once, { promise, destroy } or what parts.js says for it. When
        parts.js still has to come, the handle stands in for the real one until it is there. */
@@ -1740,8 +1816,13 @@
           if (given(signedName)) args.signedName = signedName;
           return run("manage.form", args);
         },
-        change: function (token, change) { return run("manage.change", Object.assign({}, change, { token: token })); }
+        change: function (token, change) { return run("manage.change", Object.assign({}, change, { token: token })); },
+        picture: Object.freeze({
+          add: addPicture,
+          remove: function (token, id) { return run("manage.picture.remove", { token: token, id: id }); }
+        })
       },
+      photo: photo,
       wait: { join: withArgs("wait.join"), get: withToken("wait.get"), leave: withToken("wait.leave") },
       account: {
         link: function (email) { return run("account.link", { email: email }); },

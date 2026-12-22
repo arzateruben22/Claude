@@ -116,7 +116,7 @@
       put($("details-title"), isWait ? "If " + (desk.ahead(wanted.date) < 2 ? desk.dayWord(wanted.date) : desk.dayName(wanted.date)) + " opens up" : step === "pay" ? "Your card" : "Your details");
       const person = me && me.client, cards = (me && me.cards) || [];
       $("as").hidden = !person;
-      $("known").hidden = !!person;
+      $("known").hidden = $("keep").hidden = !!person;
       if (person) put($("as-who"), (isWait ? "We'll write to " : "Booking as ") + (isWait ? person.email : person.name) + ".");
       if (isWait) {
         $("chosen").hidden = true;

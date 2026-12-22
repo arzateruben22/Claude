@@ -5,6 +5,7 @@
 .step-place { outline: none; }
 #tray-step { padding-bottom: 28px; }
 .step-lead { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; padding: 6px 0 14px; }
+.problem .link { display: block; }
 .letter { margin-top: 22px; padding: 12px 14px; background: var(--choc); color: var(--white); line-height: 1.5rem; }
 .letter .link { display: inline-flex; align-items: center; color: inherit; }
 

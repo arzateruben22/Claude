@@ -157,6 +157,51 @@ test("a gift card for someone else: they get the code, the buyer gets the last f
   await books(rig);
 });
 
+test("the buyer gets their drawn signature back with the purchase link, and with nothing else", async () => {
+  const rig = await shopOf(barber);
+  const sign = [[[10, 20], [30, 40]], [[500, 0], [1000, 1000]]];
+  const args = { amountCents: 2500, from: rig.someone(), to: { name: "Uncle Sam Ple" }, message: "For you", sign, idem: rig.idem() };
+  const made = await rig.ok("gift.start", args);
+  await rig.pay(made.payment);
+  const seen = await rig.ok("purchase.get", { token: made.token });
+  assert.deepEqual(seen.sign, sign);
+  assert.deepEqual((await rig.ok("gift.open", { code: seen.vouchers[0].shown })).sign, seen.sign, "the same drawing the other person sees");
+  // Sent to someone else, it is still the drawing of the one who bought it.
+  const sent = await pays(rig, "gift.start", Object.assign({}, args, { to: { name: "Rosa Sample", email: "rosa@example.com" }, idem: rig.idem() }));
+  assert.deepEqual((await rig.ok("purchase.get", { token: sent.token })).sign, sign);
+
+  const drawn = JSON.stringify(sign);
+  const others = [made, await rig.ok("pay.settle", { paymentId: made.payment.id, token: made.payment.token }), await rig.ok("gift.check", { code: seen.vouchers[0].shown }), await rig.ok("admin.vouchers", {}, rig.owner),
+    await rig.ok("admin.payments", { from: "2027-01-01", to: "2027-01-31" }, rig.owner), seen.purchase, seen.vouchers];
+  for (const answer of others) assert.ok(!JSON.stringify(answer).includes(drawn), JSON.stringify(answer).slice(0, 200));
+  await rig.sweep();
+  assert.ok(!JSON.stringify(rig.mail).includes(drawn));
+  await rig.refused("purchase.get", { token: made.token.slice(0, -2) + "xx" }, "not_found");
+  // Nothing drawn, or nothing to draw on.
+  assert.equal((await rig.ok("purchase.get", { token: (await pays(rig, "gift.start", { amountCents: 2500, from: rig.someone() })).token })).sign, null);
+  assert.equal((await rig.ok("purchase.get", { token: (await pays(rig, "pack.start", { packId: "five-cuts", client: rig.someone() })).token })).sign, null);
+  await books(rig);
+});
+
+test("gift.check and gift.open say which treatment it is, so that a page can start the booking with it", async () => {
+  const rig = await shopOf(barber);
+  const made = await pays(rig, "gift.start", { serviceId: "cut", from: rig.someone(), to: { name: "Uncle Sam Ple" } });
+  const code = (await rig.ok("purchase.get", { token: made.token })).vouchers[0].shown;
+  const read = async () => [await rig.ok("gift.check", { code }), await rig.ok("gift.open", { code })].map((one) => [one.service, one.serviceId]);
+  assert.deepEqual(await read(), [["Haircut", "cut"], ["Haircut", "cut"]]);
+  const lines = [{ id: (await rig.ok("gift.open", { code })).serviceId, qty: 1 }];
+  assert.ok((await rig.ok("slots.day", { lines, date: "2027-01-07" })).slots.length, "it goes straight into a booking");
+
+  const money = await pays(rig, "gift.start", { amountCents: 2500, from: rig.someone() });
+  const plain = (await rig.ok("purchase.get", { token: money.token })).vouchers[0].shown;
+  for (const name of ["gift.check", "gift.open"]) assert.deepEqual([(await rig.ok(name, { code: plain })).service, (await rig.ok(name, { code: plain })).serviceId], [null, null], name);
+
+  // The shop does not show it any more: it still says what the gift is for, and no page tries to book it.
+  rig.config.index.services.cut.hidden = true;
+  assert.deepEqual(await read(), [["Haircut", null], ["Haircut", null]]);
+  await books(rig);
+});
+
 test("no email for the other person: the buyer gets the code and prints it", async () => {
   const rig = await shopOf(barber);
   const made = await pays(rig, "gift.start", { amountCents: 2500, from: rig.someone(), to: { name: "Uncle Sam Ple" } });
