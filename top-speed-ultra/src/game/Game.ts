@@ -77,6 +77,8 @@ import { driverWardrobe } from '../ultra/wardrobe/outfits';
 import { BLOCKY_HANDS } from '../onfoot/blocky/arms';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
+import { Autopilot } from './pursuit/autopilot';
+import { DROPS } from './pursuit/drops-table';
 import { Score } from './audio/Score';
 import { MenuMusic } from './audio/MenuMusic';
 import { INTRO, copGap, introCam, type IntroCam, type IntroKind, type IntroPhase } from './pursuitIntro';
@@ -781,6 +783,7 @@ export class Game {
   readonly fx = new Effects();
   private fxEnded: AbilityId[] = [];
   readonly pickups = new Pickups();
+  readonly pilot = new Autopilot();  // Pursuit's Autopilot (pursuit/autopilot.ts): ten seconds at the wheel
   private worldScale = 1;            // Focus Time slows the world (not you)
   // an item's Focus Time never changes the world's pace while the car is in a hop: the hop's arc is planned for the
   // traffic at the pace it took off in, so a Focus Time that runs out in the air holds the world at 0.7x until
@@ -3257,6 +3260,7 @@ export class Game {
       while (this.acc >= DT && steps < 12) {
         if (this.deviceRun) this.autopilot(this.input.c, this.deviceRun.cruise);
         else if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, this.input.gasAsked);
+        else if (this.pilot.on) this.pilotStep();
         this.simulate(DT); this.acc -= DT; steps++;
       }
       if (steps === 12) this.acc = 0;
@@ -3656,7 +3660,7 @@ export class Game {
       return;
     }
     const c = this.input.c;
-    p.grip = this.env.grip * this.gripBoost * this.carGrip;
+    p.grip = this.env.grip * Math.max(this.gripBoost, this.pilot.on ? DROPS.autopilot.grip : 1) * this.carGrip;
     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
     // Finer pedal travel around town. Full gas still reaches the car's own tune.
     const controls = this.city && c.throttle > 0 && c.throttle < 1 ? { ...c, throttle:c.throttle**1.45 } : c;
@@ -3865,7 +3869,7 @@ export class Game {
   // Pursuit's clock: the heat, the patrol cars it sends, the Busted rule and the points for staying ahead
   private copTune() {
     const h = this.pur.heat;
-    this.traffic.cop = { close: 10 + 3 * h, top: 62 + 8 * h, ramEvery: Math.max(4, 14 - 2 * h) };
+    this.traffic.cop = { close: 10 + 3 * h, top: 62 + 8 * h, ramEvery: Math.max(4, 14 - 2 * h), ease: this.pilot.on ? DROPS.autopilot.ease : 0 };
   }
   private get manualPlay() {
     return !this.deviceRun && !this.attract && !this.paused && !this.autoDrive && !this.wrongWay &&
@@ -3984,6 +3988,23 @@ export class Game {
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already
     const took = this.pickups.tick(dt, view, this.traffic, this.net, this.held !== null);
     if (took) { this.held = took; this.audio.pickup(); this.ev.toast(`${ABILITIES[took].name}: tap the round key or F to use it`, 'good'); }
+  }
+
+  // ------------------------------------------------------------------------------------------ Autopilot (pursuit/autopilot.ts)
+  /** it takes the wheel (its ring driven through) */
+  pilotTake() {
+    this.pilot.T = this.traffic; this.pilot.take();
+    this.phys.handling = DROPS.autopilot.handling;
+    this.copTune();
+  }
+  private pilotStep() {
+    const P = this.pilot;
+    P.calm(this.traffic, this.path, this.phys.s);
+    if (!P.drive(DT, this.input.c, this.phys, this.path, this.traffic, this.worldScale)) this.pilotEnd();
+  }
+  private pilotEnd() {
+    this.phys.handling = this.settings.handling;
+    this.copTune();
   }
 
   // the phone's "Set it up" on an errand: the next Free Drive on its freeway carries it
@@ -5249,6 +5270,7 @@ export class Game {
       if (IOS_APP && adHooks.run.hold) break;                     // (the app build: held at a bust while the continue card is up)
       if (cruise > 0) this.autopilot(this.input.c, cruise);
       else if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, gas);
+      else if (this.pilot.on) this.pilotStep();
       this.simulate(DT);
       if (this.steps % 24 === 0) this.stream(1);
     }

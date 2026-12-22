@@ -7,10 +7,79 @@
 // wallet's own rule (src/ultra/rules.ts FOUND), so the server keeps the same ones.
 
 export const DROPS = {
+  // ---- 1. the Autopilot
+  autopilot: {
+    heat: 2,                         // from this heat
+    secs: 10,                        // it drives this long,
+    end: 1,                          // hands over softly in the last of them,
+    more: 1.5,                       // and keeps the wheel at most this much longer while the lane ahead is not clear
+    give: 0.5,                       // touching the brake: the car is yours this soon (straightened first)
+    ease: 7,                         // m/s slower than you the police drive meanwhile
+    grip: 1.5,                       // the tyres' grip while it drives (Locked In's is 1.35): it is better than you
+    handling: 0.2,                   // and the car's handling profile, whatever the player's: his comes back with the wheel
+    // its hands (autopilot.ts hold): s it steers ahead of the nose, how firmly it holds its line (1/s), and the most it asks for (m/s2)
+    lead: 0.014, firm: 7, most: 13.4,
+    // the plan (planner.ts): what a way through the traffic costs
+    plan: {
+      every: 0.15,                   // s between plans
+      // the speeds it tries, in order: metres a second squared off for so many seconds, then flat out; `follow`: hang back this
+      // much slower than the car in front; and the price of not going flat out
+      speeds: [
+        { lift: 0, secs: 0, follow: 0, fee: 0 },
+        { lift: 1.5, secs: 0.7, follow: 0, fee: 2.5 },
+        { lift: 5, secs: 0.7, follow: 0, fee: 6 },
+        { lift: 9, secs: 1.1, follow: 0, fee: 12 },
+        { lift: 9, secs: 2, follow: 0, fee: 20 },
+        { lift: 11, secs: 0, follow: 1.5, fee: 34 },
+        { lift: 12.5, secs: 9, follow: 0, fee: 70 },
+      ],
+      edge: 1.05,                    // m: how near a lane's outer edge the middle of the car may go
+      bend: 7.5, slow: 5, hard: 10,  // m/s2: sideways in a bend, slowing for one, and the most it brakes for one
+      sweep: 14,                     // m either side: how much of the road counts as the bend at a place
+      first: 8,                      // m/s2: what the line may ask from the car as it is now, before the road's own bounds count
+      grip: 11, limit: 13.2,         // m/s2: the most the search asks of the tyres sideways, the bend included, and the most a finished line may
+      nose: 2.2, doubt: 0.35,        // m kept ahead and behind, growing with the square of the seconds ahead
+      side: 0.52,                    // m kept at the side by the search (body to body)
+      pass: 0.62,                    // and by the finished line: under 0.9 m is a near miss
+      least: 0.34,                   // a line that comes nearer than this is thrown away
+      close: 0.45, thrill: 3, brush: 7,   // passing within this of the side, this many m/s quicker, is worth this
+      shy: 0.7, shyFee: 0.6,         // sitting beside somebody costs a little
+      middle: 0.1, settle: 1.6,      // off a lane's middle; and in the quiet stretch before the hand-over
+      quiet: 0.9, still: 9,          // s before the hand-over the line is straight, and how much a move costs from then on
+      after: 2.9,                    // s after the hand-over the lane must stay free: what comes later is the player's
+      farLeft: 0.35,                 // the far left lane is the free ride, and where the spikes are
+      push: 0.55, slide: 0.05, stray: 0.6,   // changing the sideways speed; moving sideways; still moving at the end
+      lean: 1.1,                     // a lane towards where the player leans, a step
+      gem: 5, gemReach: 0.9,         // passing through a gem, within this many m
+      clear: 4.5, shut: 20,          // s of free lane wanted beyond the plan's end, and the price of none
+      lookBrake: 1.6, lookSide: 0.8, // s a car is taken to go on braking, or drifting sideways
+      even: 1, jerk: 9, start: 4e4,  // the string: least push, least change of push, and how firmly it starts from the car
+      pull: 0.02, graze: 0.05, grip2: 2, home: 0.12,   // how firmly it holds to the way found; how far off the nearest it passes somebody close, and how firmly; and to its lane in the last stretch
+      rho: 2, rounds: 60,            // how it is pulled tight between the bounds, and the most times
+    },
+  },
+  // its ring on the road (ring.ts)
+  ring: {
+    heat: 2, first: [10, 20],        // from this heat, the first this many s into it
+    every: [60, 75], again: [8, 14], // s from the end of a ride (or a ring passed by) to the next; from one a car drove through
+    own: 3,                          // s the player must have steered for himself since the last ride
+    lead: 5.5, near: 200, far: 520,  // it shows itself about this many s ahead, within these metres
+    retry: 1,                        // no spot now: tries again this soon
+    lanes: 3, room: 1500, bend: 500, // the road it needs: lanes, metres of clean stretch after it, the tightest bend's radius
+    apart: 70,                       // m from any other pickup, or anything lying on the road
+    take: 2.3, behind: 30, lift: 1.75,   // m: swing through it; passed by; its middle over the road
+  },
   // ---- 3. the gems
   gems: {
     line: 5,                         // gems in one Autopilot line, one gem each
     side: 2,                         // of them, how many lie off the car's own path, for the player who leans
     cash: 10,                        // in-game cash for a silver one (past the day's limit)
+    // when each is hung in the ride (s): [from, what (0 one on the path, 1 the branch), the latest]; the car meets it `ahead` later
+    when: [[0.15, 0, 0], [1.7, 0, 0], [2.9, 1, 4.6], [5.6, 0, 0]] as [number, number, number][],
+    ahead: 2.5, apart: 0.5,          // s ahead of the car it is hung; between the branch's two
+    reach: 1.75,                     // m from the car's middle: taken
+    lift: 1.05, size: 0.5, pop: 0.35,   // m over the road, half its height, s to pop when taken
+    see: 230,                        // m of the thread that show
+    most: 64,                        // stones at once (the loop track's sweeps included)
   },
 };
