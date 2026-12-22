@@ -536,6 +536,74 @@ test("the sample activity is made once, kept over a reload, and made again after
   assert.ok(!(await has()), "shop.js was edited: from the start");
 });
 
+/* ---------- the clock of a demo ---------- */
+
+const hourOf = (core) => { const at = core.time.parts(core.time.now()); return at.date + " " + String(at.hh).padStart(2, "0") + ":" + String(at.mm).padStart(2, "0"); };
+
+test("demoTime opens a demo at that hour, every page agrees, and the clock goes on from there", async () => {
+  const shared = browser();
+  const late = when("2027-01-05 23:10", "America/Los_Angeles"); // a Tuesday, long closed
+  const site = openPage(shared, barber(), { at: late, search: "?demoTime=11:20" });
+  assert.equal(hourOf(site.core), "2027-01-05 11:20");
+  assert.equal(site.core.open().open, true);
+  ok(await site.core.ready());
+  const booking = ok(await book(site.core)).booking;
+  site.clock.now = late + 3 * 60000;
+  assert.equal(hourOf(site.core), "2027-01-05 11:23");
+  // The next page, with the time in its address or without: no jump back, and the visit is still there.
+  for (const search of ["", "?demoTime=11:20"]) {
+    const next = openPage(shared, barber(), { at: late + 5 * 60000, search, path: "account.html" });
+    assert.equal(hourOf(next.core), "2027-01-05 11:25");
+    ok(await next.core.ready());
+    ok(await next.core.staff.pin({ pin: next.core.shop.demoPin }));
+    const found = ok(await next.core.admin("calendar", { from: "2027-01-06", to: "2027-01-06" })).bookings.filter((one) => one.ref === booking.ref);
+    assert.equal(found.length, 1);
+    assert.deepEqual(next.logged, []);
+  }
+});
+
+test("demoTime takes the next day the shop is open at that hour, or a day of its own", () => {
+  const sunday = when("2027-01-10 20:00", "America/Los_Angeles");
+  const open = openPage(browser(), barber(), { at: sunday, search: "?demoTime=11:20" }).core;
+  assert.equal(open.open().open, true);
+  assert.notEqual(open.time.today(), "2027-01-10");
+  assert.equal(hourOf(openPage(browser(), barber(), { at: sunday, search: "?demoTime=03:15" }).core), "2027-01-10 03:15", "never open then: today");
+  assert.equal(hourOf(openPage(browser(), barber(), { at: sunday, search: "?demoTime=2027-02-02T14:14" }).core), "2027-02-02 14:14");
+  for (const text of ["25:00", "9:5", "2027-02-30T10:00", "<b>", "", "11:20:00"]) {
+    const core = openPage(browser(), barber(), { at: sunday, search: "?demoTime=" + encodeURIComponent(text) }).core;
+    assert.equal(core.time.now(), sunday, text);
+  }
+});
+
+test("another demoTime starts the demo again, and so does going back to now", async () => {
+  const shared = browser();
+  const first = openPage(shared, barber(), { at: TUESDAY, search: "?demoTime=11:20" }).core;
+  const booking = ok(await book(first)).booking;
+  const isThere = async (core) => {
+    ok(await core.staff.pin({ pin: core.shop.demoPin }));
+    return ok(await core.admin("calendar", { from: "2027-01-05", to: "2027-01-08" })).bookings.some((one) => one.ref === booking.ref);
+  };
+  assert.equal(await isThere(openPage(shared, barber(), { at: TUESDAY + 1000 }).core), true);
+  const other = openPage(shared, barber(), { at: TUESDAY + 2000, search: "?demoTime=15:00" }).core;
+  assert.equal(hourOf(other), "2027-01-05 15:00");
+  assert.equal(await isThere(other), false);
+  const real = openPage(shared, barber(), { at: TUESDAY + 3000, search: "?demoTime=now" }).core;
+  assert.equal(real.time.now(), TUESDAY + 3000);
+  ok(await real.ready());
+  assert.equal(openPage(shared, barber(), { at: TUESDAY + 4000 }).core.time.now(), TUESDAY + 4000);
+});
+
+test("after a day a demo is back at the real time, and a live site never looks at demoTime", async () => {
+  const shared = browser();
+  ok(await openPage(shared, barber(), { at: TUESDAY, search: "?demoTime=11:20" }).core.ready());
+  const later = openPage(shared, barber(), { at: TUESDAY + 25 * HOUR }).core;
+  assert.equal(later.time.now(), TUESDAY + 25 * HOUR);
+  ok(await later.ready());
+  const live = openPage(browser(), Object.assign(barber(), { demo: false, live: { api: "https://api.example/api", stripeKey: "pk_test_stub" }, privacyUrl: "https://shop.example/privacy" }), { at: TUESDAY, search: "?demoTime=11:20" }).core;
+  assert.equal(live.mode, "live");
+  assert.equal(live.time.now(), TUESDAY);
+});
+
 test("without storage a demo runs in memory and says so, also to a listener that comes late", async () => {
   const page = openPage(browser(), barber(), { at: TUESDAY, noStorage: true });
   const early = [];

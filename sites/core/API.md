@@ -852,6 +852,8 @@ core.idem()                                 a fresh idempotency key
 
 `core.shop` is the site's own `shop.js`, normalized, with the values from the catalog laid over it, thing by thing by id. So a price changed in the console shows, and fields a site added for itself are still there.
 
+**The clock of a demo.** `?demoTime=11:20` in the address of any page opens the demo at 11:20 of the shop's day: today, or the next day on which the shop is open then (`?demoTime=2027-01-05T11:20` names the day). The clock goes on from there and is kept with the demo's data, so the site, the customer's page and the owner's console agree, with or without the parameter. A different time starts the demo again; `?demoTime=now` goes back to the real time. For showing a shop open late at night, and for pictures that can be compared. Live mode ignores it. A page that follows this rule needs nothing else: ask `core.time.now()`, never the visitor's clock.
+
 Demo: `core.js` loads `tables.js`, `ops*.js`, `store-local.js`, `gateway-demo.js` and `seed.js` from its own folder, then runs operations in the page. Live: it loads `live.js`, which posts `{ op, args, shop }` to `SHOP.live.api` with the session token if there is one. The client session is kept in `localStorage` under `core:<shop id>:session`, the staff session in `sessionStorage` (in `localStorage` for a station and for `keep: true`).
 
 ### The payment step

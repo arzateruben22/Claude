@@ -246,6 +246,65 @@
     };
   }
 
+  /* ?demoTime=14:14 opens a demo at that hour, so that a shop can be shown open late at night and two
+     pictures of a page can be compared. The day is today, or the next one on which the shop is open then
+     (or a day of your own: ?demoTime=2027-01-05T14:14). From there the clock goes on. It is kept next to
+     the demo's data, so every page and tab of the demo agrees: a visit booked on the site is still ahead
+     when the owner's page is opened. ?demoTime=now goes back to the real time, and so does the demo by
+     itself when it starts again after a day. A live site never looks at this. */
+  function makeDemoClock(shop, local, key, real) {
+    const time = root.CoreEngine.time;
+    let kept = null;
+
+    function read() {
+      const saved = readJson(local, key);
+      const isFresh = isObject(saved) && Number.isFinite(saved.offset) && Number.isFinite(saved.at) && Math.abs(real() - saved.at) < DEMO_LIFE;
+      kept = isFresh ? saved : null;
+    }
+
+    function momentFor(text) {
+      const found = /^(?:(\d{4}-\d{2}-\d{2})T)?([01]?\d|2[0-3]):([0-5]\d)$/.exec(text);
+      if (!found) return null;
+      const minutes = Number(found[2]) * 60 + Number(found[3]);
+      const today = time.today(shop.tz, real());
+      if (found[1]) {
+        try {
+          return time.toMs(found[1], minutes, shop.tz);
+        } catch (err) {
+          return null; // February 30
+        }
+      }
+      for (let away = 0; away < 14; away += 1) {
+        const at = time.toMs(time.addDays(today, away), minutes, shop.tz);
+        if (root.CoreEngine.open(shop, at).open) return at;
+      }
+      return time.toMs(today, minutes, shop.tz);
+    }
+
+    function ask(text) {
+      if (text === "now") {
+        local.remove(key);
+        kept = null;
+      } else if (!kept || kept.asked !== text) { // the same time asked again, on the next page, goes on where it was
+        const at = momentFor(text);
+        if (at === null) return;
+        kept = { asked: text, at: real(), offset: at - real() };
+        local.set(key, JSON.stringify(kept));
+      }
+    }
+
+    read();
+    const asked = root.location && root.location.search ? new URLSearchParams(root.location.search).get("demoTime") : null;
+    if (asked) ask(asked);
+    return {
+      key: key,
+      read: read,
+      now: function () { return real() + (kept ? kept.offset : 0); },
+      // Sample activity made for another time would show finished visits in the future, so it is part of the print.
+      mark: function () { return kept ? kept.asked + "|" + kept.at : ""; }
+    };
+  }
+
   // ---------------------------------------------------------------------
   // 3. shop.js, and events
   // ---------------------------------------------------------------------
@@ -478,7 +537,7 @@
         files = root.CoreStoreLocal.files(base.id);
         const startedAt = store.info().startedAt;
         // Rows that name a service shop.js no longer has would only confuse, so an edited shop.js starts again too.
-        const isOld = startedAt !== null && (Math.abs(env.now() - startedAt) > DEMO_LIFE || env.local.get(keys.made) !== env.print);
+        const isOld = startedAt !== null && (Math.abs(env.now() - startedAt) > DEMO_LIFE || env.local.get(keys.made) !== env.print());
         if (isOld) await wipe();
         if (isOld || startedAt === null) await fill();
       });
@@ -497,7 +556,7 @@
     }
 
     async function fill() {
-      env.local.set(keys.made, env.print);
+      env.local.set(keys.made, env.print());
       try {
         await root.CoreSeed.fill(await context({ kind: "system" }));
       } catch (err) {
@@ -1251,9 +1310,11 @@
   function build(shop, raw, sample, options) {
     const E = root.CoreEngine;
     const isLive = !!shop.live;
-    const now = options.now || function () { return Date.now(); };
+    const real = options.now || function () { return Date.now(); };
     const prefix = "core:" + shop.id + ":";
     const local = device("localStorage");
+    const clock = isLive ? null : makeDemoClock(shop, local, prefix + "clock", real);
+    const now = clock ? clock.now : real;
     const session = device("sessionStorage");
     const events = makeEvents();
     const people = { client: makeSession(local, local, prefix + "session", now), staff: makeSession(session, local, prefix + "staff", now) };
@@ -1261,7 +1322,7 @@
     const env = {
       shop: shop,                             // as engine.js reads it
       raw: raw,                               // as shop.js has it, with the stand-ins
-      print: printOf(JSON.stringify(raw)), prefix: prefix, isLive: isLive, now: now, base: options.base || null, fetch: options.fetch || null,
+      print: function () { return printOf(JSON.stringify(raw) + (clock ? clock.mark() : "")); }, prefix: prefix, isLive: isLive, now: now, base: options.base || null, fetch: options.fetch || null,
       local: local, session: session, events: events, run: run, ended: ended, catalog: null,
       backend: function () { return backend; }
     };
@@ -1294,6 +1355,7 @@
         // Signed in or out in another tab.
         root.addEventListener("storage", function (event) {
           if (event.key === people.client.key || event.key === people.staff.key) events.emit("account", { elsewhere: true });
+          if (clock && event.key === clock.key) clock.read();
         });
       }
       every(POLL_EVERY, function () { if (events.count("line") > 0 && isVisible()) readLine(); });
