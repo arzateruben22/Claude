@@ -1,0 +1,195 @@
+{
+ "shots": [
+  {
+   "file": "ultra-390x844-night-1-ring-far.jpg",
+   "on": {
+    "calls": 939,
+    "tris": 2985638
+   },
+   "off": {
+    "calls": 938,
+    "tris": 2985636
+   },
+   "t": 0,
+   "left": 10,
+   "mph": 157,
+   "gems": 0,
+   "hud": null,
+   "more": {
+    "calls": 1,
+    "tris": 2
+   }
+  },
+  {
+   "file": "ultra-390x844-night-2-ring-near.jpg",
+   "on": {
+    "calls": 941,
+    "tris": 3125390
+   },
+   "off": {
+    "calls": 940,
+    "tris": 3125388
+   },
+   "t": 0,
+   "left": 10,
+   "mph": 157,
+   "gems": 0,
+   "hud": null,
+   "more": {
+    "calls": 1,
+    "tris": 2
+   }
+  },
+  {
+   "file": "ultra-390x844-night-3-gem-seat.jpg",
+   "on": {
+    "calls": 935,
+    "tris": 2988726
+   },
+   "off": {
+    "calls": 933,
+    "tris": 2986774
+   },
+   "t": 2.22,
+   "left": 7.78,
+   "mph": 169,
+   "gems": 2,
+   "hud": {
+    "left": 0.7783333333333339,
+    "secs": 8,
+    "hand": false,
+    "line": "Autopilot",
+    "got": "-----"
+   },
+   "more": {
+    "calls": 2,
+    "tris": 1952
+   }
+  },
+  {
+   "file": "ultra-390x844-night-4-gems-behind.jpg",
+   "on": {
+    "calls": 1029,
+    "tris": 3089846
+   },
+   "off": {
+    "calls": 1028,
+    "tris": 3086896
+   },
+   "t": 3.88,
+   "left": 6.12,
+   "mph": 178,
+   "gems": 3,
+   "hud": {
+    "left": 0.6116666666666678,
+    "secs": 7,
+    "hand": false,
+    "line": "Autopilot",
+    "got": "g----"
+   },
+   "more": {
+    "calls": 1,
+    "tris": 2950
+   }
+  },
+  {
+   "file": "ultra-390x844-night-5-threading-behind.jpg",
+   "on": {
+    "calls": 1071,
+    "tris": 3264786
+   },
+   "off": {
+    "calls": 1070,
+    "tris": 3261236
+   },
+   "t": 5.09,
+   "left": 4.91,
+   "mph": 184,
+   "gems": 2,
+   "hud": {
+    "left": 0.49083333333332907,
+    "secs": 5,
+    "hand": false,
+    "line": "Autopilot",
+    "got": "gg---"
+   },
+   "more": {
+    "calls": 1,
+    "tris": 3550
+   }
+  },
+  {
+   "file": "ultra-390x844-night-6-wheel-half.jpg",
+   "on": {
+    "calls": 986,
+    "tris": 3147532
+   },
+   "off": {
+    "calls": 984,
+    "tris": 3143980
+   },
+   "t": 5.09,
+   "left": 4.91,
+   "mph": 184,
+   "gems": 2,
+   "hud": {
+    "left": 0.49083333333332907,
+    "secs": 5,
+    "hand": false,
+    "line": "Autopilot",
+    "got": "gg---"
+   },
+   "more": {
+    "calls": 2,
+    "tris": 3552
+   }
+  },
+  {
+   "file": "ultra-390x844-night-7-hand-over.jpg",
+   "on": {
+    "calls": 996,
+    "tris": 3030716
+   },
+   "off": {
+    "calls": 994,
+    "tris": 3028814
+   },
+   "t": 9.55,
+   "left": 0.45,
+   "mph": 200,
+   "gems": 0,
+   "hud": {
+    "left": 0.04499999999999016,
+    "secs": 1,
+    "hand": true,
+    "line": "Your wheel",
+    "got": "ggg--"
+   },
+   "more": {
+    "calls": 2,
+    "tris": 1902
+   }
+  },
+  {
+   "file": "ultra-390x844-night-8-yours.jpg",
+   "on": {
+    "calls": 1035,
+    "tris": 3211394
+   },
+   "off": {
+    "calls": 1035,
+    "tris": 3211394
+   },
+   "t": 10,
+   "left": 0,
+   "mph": 202,
+   "gems": 0,
+   "hud": null,
+   "more": {
+    "calls": 0,
+    "tris": 0
+   }
+  }
+ ],
+ "errors": []
+}
