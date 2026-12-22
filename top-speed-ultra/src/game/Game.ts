@@ -702,6 +702,7 @@ export class Game {
     hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.jets.mesh, this.traffic.group);
     if (this.shadows) hide.push(this.shadows.mesh);
     if (e.rainLines) hide.push(e.rainLines);
+    if (e.film) hide.push(e.film.mesh);              // (its map twin is in mapSky)
     for (const tile of this.terrain.group.children) for (const o of tile.children) {
       const im = o as THREE.InstancedMesh;
       if (!im.isInstancedMesh) continue;
@@ -2523,6 +2524,7 @@ export class Game {
     this.env.overcastDeck = retroOn(this.settings) && !this.benchQ ? 0 : 1;
     const far = this.live.drawDistance * 1.15;
     this.camera.far = far; this.camera.updateProjectionMatrix();
+    this.env.setFilm(q.post && !(retroOn(this.settings) && !this.benchQ));   // (the Ultra leap: High's and Ultra's own sky and light)
     this.env.setQuality(q.shadows, far);
     if (this.traffic) this.traffic.viewAhead = this.live.drawDistance * 0.95;
     if (rebuild && this.net) {
@@ -3501,10 +3503,11 @@ export class Game {
       fog.far=lerp(fog.far,Math.min(fog.far,320),local);
       // Neon pass 2: the district's own night (haze colour and sky glow, a little more bloom, the grade), by how far in
       // the car is times the dusk: all zero on the freeways, so nothing changes there.
+      this.env.town = streets ? local : 0;
       const city = local * (1 - smoothstep(0.87, 1, this.env.daylight)) * (streets ? 1 : 0);
       this.env.cityGlow(CITY_HAZE, 0.9 * city);
       // (repair: + 0.12 was barely visible; the signs and tubes take a real halo in the district's wet air)
-      if (this.bloom) { this.bloom.strength = this.bloomBase + 0.17 * city; this.bloom.radius = 0.45 + 0.20 * city; }
+      if (this.bloom) { this.bloom.strength = this.bloomBase + 0.17 * city; this.bloom.threshold = lerp(this.preset().grade ? 0.85 : 0.92, 1.35, this.env.film?.k ?? 0); this.bloom.radius = 0.45 + 0.20 * city; }
       if (this.grade) this.grade.cityGrade.value = city;
       if (this.style) this.style.pass.mat.uniforms.uCity.value = city;
       const sk = streets?.skyline;

@@ -10,6 +10,7 @@
 // (1: a step a frame; 3: a step every third frame). The sun's shadow map is not redrawn for a face: the main view's
 // is read. Nothing here runs on Retro, Low or Medium (Game.probeEvery).
 import * as THREE from 'three';
+import { packFloats, packed } from '../env/Environment';
 
 export interface ProbeStats {
   on: boolean; size: number; every: number; cycles: number; cycleFrames: number; cycleMs: number;
@@ -99,6 +100,7 @@ export class ReflectionProbe {
 
   private make(r: THREE.WebGLRenderer) {
     this.cube = new THREE.WebGLCubeRenderTarget(this.size, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    if (packFloats(r)) packed(this.cube.texture);          // (half the memory: Environment.reflectionFilter)
     this.cube.texture.name = 'probe-cube';
     this.rig = new THREE.CubeCamera(PROBE_NEAR, 100, this.cube);
     // (CubeCamera sets its six cameras up on its first update; this is that set-up without the six renders)
