@@ -17,7 +17,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:20px 0;border
 dt{color:#b9c8da}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .say{border-left:3px solid #ffd27a;padding-left:12px}
 .wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:6px 8px;border-bottom:1px solid #2b3d57}th:first-child,td:first-child{text-align:left;white-space:nowrap}th{color:#b9c8da;font-weight:500}
+th,td{text-align:right;padding:6px 4px;border-bottom:1px solid #2b3d57}th:first-child,td:first-child{text-align:left;white-space:nowrap}td{white-space:nowrap}th{color:#b9c8da;font-weight:500}
 </style>
 <main><h1>OC Ultra online</h1>
 <form id="f"><label for="k">Counts key</label><input id="k" type="password" autocomplete="off" required><button>Show the counts</button></form>
@@ -26,6 +26,7 @@ th,td{text-align:right;padding:6px 8px;border-bottom:1px solid #2b3d57}th:first-
 const $=id=>document.getElementById(id);let key='',timer;
 const row=(a,b)=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d]};
 const steps={off:'Off: nobody',owner:"The owner's list",testers:'Invited testers',everyone:'Everyone 13+ who is signed in'};
+const day=d=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 const usd=n=>'$'+n.toFixed(2);
 async function show(){
   let r;try{r=await fetch('/drive/counts.json',{headers:{Authorization:'Bearer '+key},cache:'no-store'})}catch{$('say').textContent='No connection. Trying again in a minute.';return}
@@ -41,7 +42,7 @@ async function show(){
   if(c.goBigger){const p=document.createElement('p');p.className='say';p.textContent='Time to raise the ceiling: it was over 70% full on three days this week, or players were turned away two days running.';out.append(p)}
   const box=document.createElement('div'),t=document.createElement('table');box.className='wide';box.tabIndex=0;box.setAttribute('role','region');box.setAttribute('aria-label','The last two weeks');
   const line=(tag,v)=>{const tr=document.createElement('tr');for(const x of v){const e=document.createElement(tag);e.textContent=x;tr.append(e)}return tr};
-  t.append(line('th',['Day','Most at once','Joined','Turned away, full','Errors']),...c.days.map(d=>line('td',[d.day,d.peak+' of '+d.cap,d.joins,d.full,d.errors])));box.append(t);out.append(box)}
+  t.append(line('th',['Day','Most at once','Joined','Full','Errors']),...c.days.map(d=>line('td',[day(d.day),d.peak+' of '+d.cap,d.joins,d.full,d.errors])));box.append(t);const h=document.createElement('p');h.textContent='The last two weeks. Full: players turned away because online was full.';out.append(h,box)}
 $('f').onsubmit=e=>{e.preventDefault();key=$('k').value.trim();$('k').value='';clearInterval(timer);timer=setInterval(show,60000);show()};
 </script></html>`;
 

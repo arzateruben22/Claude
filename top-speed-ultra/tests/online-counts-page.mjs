@@ -46,6 +46,7 @@ try {
     assert(!(await page.content()).includes(key) && !page.url().includes(key));
     const fits=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
     assert(fits,'the page scrolls sideways at '+width);
+    assert(await page.evaluate(()=>{const b=document.querySelector('.wide');return b.scrollWidth<=b.clientWidth;}),'the table is cut off at '+width);
     assert.deepEqual(errors,[]);
     if(process.argv[2]) await page.screenshot({path:join(process.argv[2],`counts-page-${width}.png`),fullPage:true});
     await page.close();

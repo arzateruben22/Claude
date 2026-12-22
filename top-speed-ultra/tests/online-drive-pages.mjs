@@ -467,7 +467,9 @@ async function raceTune() {
     g.fastForward(10,{throttle:1},undefined);
     return {speed:g.phys.speed,jump:g.hyper.live,cap:g.earnCap,mode:g.mode,body,id:g.car.root.uuid};
   });
-  const solo=await sprint();
+  // The physics carries a little wheel and suspension state from one sprint to the next, so two solo ones differ too.
+  await sprint();
+  const solo=await sprint(), again=await sprint();
   assert(solo.jump && solo.cap>0);
   hub=new DriveHub(roads,()=>time,{tune:'race'});
   hub.setEnabled(true);
@@ -478,10 +480,13 @@ async function raceTune() {
   const room=await sprint();
   await both(page=>page.evaluate(()=>window.room.close(false)));
   const after=await sprint();
-  console.log({solo,room,after});
+  console.log({solo,again,room,after});
   assert(room.speed<solo.speed-3,'the room did not slow the paid car');
   assert.deepEqual([room.jump,room.cap],[false,0]);
-  assert.deepEqual(after,solo,'leaving did not give the solo drive back exactly');
+  for(const other of [again,after]) {
+    assert(Math.abs(other.speed-solo.speed)<.01,'solo '+solo.speed+', then '+other.speed);
+    assert.deepEqual({...other,speed:0},{...solo,speed:0});
+  }
   assert.deepEqual([room.mode,room.body,room.id],[solo.mode,solo.body,solo.id]);
   hub.setEnabled(false);
 }
