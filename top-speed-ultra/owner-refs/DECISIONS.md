@@ -2072,6 +2072,13 @@ changes for anyone.
 Brief: `briefs/online-100-2026-12-21.md`. This takes ChatGPT's pull request #62 off hold as the base. Still off by default and not
 deployed: opening the Cloudflare and Supabase accounts, paying, and turning it on are the owner's steps.
 
+## 2026-12-21 ~9:41 PM PT: bug: Ultra glitches, drops to a frozen screen, buttons dead (v96, iPhone)
+
+> When using ultra mode, it seems to be glitchy and it automagically loaded this screen and the buttons won't work either
+
+Screenshot: `bugs/2026-12-21-ultra-freeze/iphone-v96.png` (upright iPhone, Retro picture, I-405 North, 70 mph, 0.00 mi, the camera low
+behind the car and looking at the road). First priority: fixed before v97's features.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
