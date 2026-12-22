@@ -161,7 +161,9 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    tune, which is the Tempesta's (the Rossini Corsa's until 2026-12-01) numbers field for field. The regression suite's `scarlatta` group measures
    both (2026-12-01, alone on the road: Free Drive 334.3 mph after 40 s flat out, the hypercar's 334.3; 0-60 in 2.26 s
    and 0-100 in 3.83 s, against the hypercar's 1.34 s and 2.63 s and the Tempesta's 3.24 s and 5.66 s, the fan launch
-   being the hypercar's own; Pursuit identical to the Tempesta). The pack's store text says so; the pack is still marked coming soon (not on sale).
+   being the hypercar's own; Pursuit identical to the Tempesta. Since the faster cars of 2026-12-21: Free Drive 398.4 mph
+   after 40 s flat out, the hypercar's 398.4; 0-60 in 1.67 s and 0-100 in 2.73 s, against the hypercar's 1.08 s and 1.84 s
+   and the Tempesta's 2.52 s and 4.19 s). The pack's store text says so; the pack is still marked coming soon (not on sale).
    - **In Free Drive it runs Unleashed:** the highest top speed, the quickest launch and the most grip, downforce
      and braking in the game, and its own ability (Cold Thrust, Ground Lock, Thrust Hop).
    - **In every other mode** (Speed Survival, Races, Time Trial) **it runs the race tune**, with its ability off.

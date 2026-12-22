@@ -3995,7 +3995,7 @@ await group('abilities', async (use) => {
       const key = await game(page, () => { const g = window.__game; const k = { c: g.input.c.thrust, fx: g.phys.ext.fx, jets: g.jets.live }; g.setPaused(true); return k; });
       await page.keyboard.up('ShiftLeft');
       const dom = await game(page, () => ({ btn: !document.querySelector('.hud-thrustbtn').hidden, strip: !document.querySelector('.hud-thr').hidden, box: !!document.querySelector('.hud-thrust'), chip: [...document.querySelectorAll('.hud-chips i')].map((e) => e.textContent).find((t) => t === 'Unleashed' || t === 'Race tune') }));
-      expect(!r.live && !r.keys && r.car === 'oc-hyper' && r.grip === 1.04, `${mode}: ${JSON.stringify(r)}`);
+      expect(!r.live && !r.keys && r.car === 'oc-hyper' && r.grip === 1.06, `${mode}: ${JSON.stringify(r)}`);
       expect(run.fx === 0 && run.tank === 1 && run.hop === 'off' && !run.air && key.c === 0 && key.fx === 0 && key.jets === 0, `${mode}: ${JSON.stringify(run)} key ${JSON.stringify(key)}`);
       expect(!dom.btn && !dom.strip && !dom.box, `${mode}: THRUST on screen ${JSON.stringify(dom)}`);
       out.push(`${mode}: race tune (grip ${r.grip}), chip "${dom.chip}", no button, THRUST held: 0 N, no jets`);
@@ -11750,9 +11750,9 @@ await group('scarlatta', async (use) => {
       if (mode === 'survival') {
         for (const car of [s, h]) expect(!car.hyper && car.t60 === c.t60 && car.t100 === c.t100 && car.mph === c.mph && car.grip === c.grip, `Pursuit: ${JSON.stringify(car)}, the Corsa ${JSON.stringify(c)}`);
       }
-      // Free Drive: the hypercar's machine without the hypercar's ability. Measured 2026-12-01: the same top speed
-      // (334.3 mph, within 1%) on the same grip, and a launch between the two (0-60 2.26 s against the hypercar's 1.34 s
-      // and the Corsa's 3.24 s): the hypercar's fan launch is its own, live only on it (h.hyper), and stays that way
+      // Free Drive: the hypercar's machine without the hypercar's ability. Measured 2026-12-22: the same top speed
+      // (398.4 mph, within 1%; 334.3 until 2026-12-21) on the same grip, and a launch between the two (0-60 1.67 s against
+      // the hypercar's 1.08 s and the Corsa's 2.52 s; 2.26, 1.34 and 3.24 s until then): the hypercar's fan launch is its own, live only on it (h.hyper), and stays that way
       else expect(h.hyper && Math.abs(s.mph - h.mph) <= h.mph * 0.01 && s.grip === h.grip && s.mph > c.mph + 50 && s.t60 < c.t60 - 0.5 && s.t100 < c.t100 - 1 && s.t60 >= h.t60 && s.t100 >= h.t100, `Free Drive: the Scarlatta ${JSON.stringify(s)}, the hypercar ${JSON.stringify(h)}, the Corsa ${JSON.stringify(c)}`);
       rows.push(`${mode === 'free' ? 'Free Drive' : 'Pursuit'}: Scarlatta 0-60 ${s.t60} s, 0-100 ${s.t100} s, ${s.mph} mph after 40 s flat out; OC Hypercar ${h.t60} s, ${h.t100} s, ${h.mph} mph; Corsa ${c.t60} s, ${c.t100} s, ${c.mph} mph`);
     }
