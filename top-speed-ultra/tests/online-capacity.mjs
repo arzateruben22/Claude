@@ -2,6 +2,7 @@
 // (room-objects.mjs): the ceiling, a full room, two devices, a flood, restarts, sleep, idling, the access steps, the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { CAR_LIMITS } from '../src/net/driveLimits.ts';
 import { account, api, drivers, frame, online, settle } from './room-objects.mjs';
 
@@ -423,6 +424,13 @@ test('a paid car runs its race tune beside others: the room says so and holds it
       assert.equal(one.last('error')?.reason,fine?undefined:'speed',tune+' at '+v);
     }
   }
+});
+test('a deploy cannot undo the owner\'s off: the access step is no plain setting, and unset it is off',async()=>{
+  const toml=await readFile(new URL('../server/rooms/wrangler.toml',import.meta.url),'utf8');
+  const vars=toml.slice(toml.indexOf('[vars]')).split('\n').filter(l=>/^\w/.test(l)).map(l=>l.split('=')[0].trim());
+  assert(vars.includes('ONLINE_CAP'));
+  for(const name of ['ONLINE_ACCESS','ULTRA_OFF','DRIVE_OWNER_ACCOUNTS','ONLINE_COUNTS_KEY','SUPABASE_SERVICE_KEY']) assert(!vars.includes(name),name);
+  assert(!/^\s*keep_vars/m.test(toml));
 });
 test('access opens in steps: off, the owner, invited testers, everyone 13+. A wrong age or a ban stops at every step',async t=>{
   const f=await online(t,{env:{ONLINE_COUNTS_KEY:everyone.ONLINE_COUNTS_KEY}});

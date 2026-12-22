@@ -8,7 +8,7 @@ Private test code only. Nothing has been deployed. The ordinary game and the sha
 
 - **One object per room** (`DriveObject`, named by its invite code). Eight players' messages stay inside it, so rooms never slow each other down and one crash touches one room.
 - **One small directory** (`DirectoryObject`). It hands out seats and codes, keeps one seat per account and the total. Players' messages never reach it: a joining player costs it two calls and an open room one report every ten seconds. At 128 players in 16 rooms the test counts at most 7 calls a minute per room.
-- **Seats cannot leak.** Each room reports its whole list of seats. A room that says nothing for 55 seconds loses them. A ticket nobody used gives its seat back after 60 seconds. If the directory loses everything, the rooms' next reports rebuild it.
+- **Seats cannot leak.** Each room reports its whole list of seats. A room that says nothing for 55 seconds loses them. A ticket nobody used gives its seat back after 60 seconds, or 30 seconds after its socket came if the account service is slow. Asking again renews it, five times in ten minutes at most, so nobody holds a friend's seat by asking. A driver the host removed gets no seat in that room again: the directory knows it too. A sleeping room that stops answering loses its seat to the next request; a room that was awake is waited for, 55 seconds at most. If the directory loses everything, the rooms' next reports rebuild it.
 - **Restarts.** A room stores who sat where, removals and in-room blocks, never a position. Its players come back with the same invite within five minutes. Driving goes on if the directory is down; only joining stops.
 - **Empty rooms sleep.** With nobody driving, the timer stops, an alarm is set, and the room wipes itself when the five minutes are over.
 
@@ -48,17 +48,17 @@ The approved project, account sign-in, dedicated HTTPS test address and device c
 
 - Apply the Supabase schema in numeric order through [0011_rooms.sql](../supabase/migrations/0011_rooms.sql). It adds locked-down blocks, reports, bans and bar invite uses, with no Realtime dependency. Use a trusted account policy for each approved test account.
 - Configure the Worker's `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ANON_KEY` and `ALLOWED_ORIGINS`. Driving requires the exact test origin. A wildcard alone grants no access.
-- `ONLINE_ACCESS` is `off` by default and denies entry. See the settings below. The owner's list is the `DRIVE_OWNER_ACCOUNTS` secret, at most two comma-separated Supabase account IDs. Keep `ULTRA_OFF` in sync with the account service. Including `social` closes online at every step.
+- `ONLINE_ACCESS` is a secret. Not set, it is `off` and denies entry. See the settings below. The owner's list is the `DRIVE_OWNER_ACCOUNTS` secret, at most two comma-separated Supabase account IDs. Every deploy drops all players once. In Cloudflare's build settings the production branch is the game's own, and watch paths (`top-speed-ultra/server/*`, `src/net/*`, `src/data/*`) keep other changes from deploying. A road that moves in `src/game` code alone needs a build started by hand. Keep `ULTRA_OFF` in sync with the account service. Including `social` closes online at every step.
 - If the optional `MOD` KV binding is present, a nonempty `drive-off` value also shuts down every room. Rooms learn of it within ten seconds, subject to KV propagation. KV read errors fail closed. This does not promise immediate global revocation.
 - Before expanding access, verify two signed-in owner phones, reconnect, penalties, blocking, reporting, removal, the kill switch, data use, frame time and battery. Verify cosmetic entitlements, privacy disclosures, retention and moderation with the owner before any broader test. No production payment, multiplayer or device-performance claim follows from local tests.
 
 ## Settings
 
-All are plain settings in [wrangler.toml](wrangler.toml), not code. A missing or misspelled value lets nobody in or keeps the smaller number.
+All but `ONLINE_ACCESS` and `ONLINE_COUNTS_KEY` are plain settings in [wrangler.toml](wrangler.toml), not code. Those two are secrets. A deploy keeps secrets and overwrites plain settings, so the owner's "off" outlives every deploy. A test refuses an access step in the file. A missing or misspelled value lets nobody in or keeps the smaller number.
 
 | Setting | Now | What it does |
 | --- | --- | --- |
-| `ONLINE_ACCESS` | `off` | Who may join: `off`, `owner` (the secret list), `testers` (plus rows in `room_testers`), `everyone` (13+ and signed in). Age, the social setting and bans are checked at every step. |
+| `ONLINE_ACCESS` | not set, so `off` | Who may join: `off`, `owner` (the secret list), `testers` (plus rows in `room_testers`), `everyone` (13+ and signed in). Age, the social setting and bans are checked at every step. |
 | `ONLINE_CAP` | `128` | Players online at once. The next one reads "Online is full right now. Try again in a few minutes." and keeps driving solo. The most it accepts is 1000. |
 | `ONLINE_IDLE_MIN` | `5` | Minutes a parked car keeps its seat (1 to 30). |
 | `ROOM_TUNE` | `race` | Paid cars run their race tune beside others. `unleashed` lets them run free, and the room says so. |
@@ -83,7 +83,7 @@ Prices: Cloudflare $5 a month with 1 million requests and 400,000 GB-seconds in 
 
 Outside these figures: Worker requests from people turned away at the door, storage writes (513 in the three-minute run with 128 players and three restarts), and Supabase use beyond its plan. Cloudflare has no setting here that stops spending, so the owner should also set a billing alert.
 
-Spending is held down by: 8 players a room, the ceiling, 30 join requests a minute per address (shared by everyone on one Wi-Fi), 6 joins a minute and 4 new rooms in ten minutes per account, 15 positions and 30 messages a second per player (past that the socket closes for a minute), 512 bytes a message, parked players sent back to solo, a player left alone in a room sent back to solo, and sleeping rooms.
+Spending is held down by: 8 players a room, the ceiling, 30 join requests and 30 sockets a minute per address (shared by everyone on one Wi-Fi), 6 joins a minute and 4 new rooms in ten minutes per account, 15 positions and 30 messages a second per player (past that the socket closes for a minute), 512 bytes a message, parked players sent back to solo, a player left alone in a room sent back to solo, and sleeping rooms.
 
 ## The load run
 
@@ -134,10 +134,14 @@ For each step, in this order:
 
 **A deploy or a settings change restarts every room.** Everybody is cut off once and joins again with the same code within five minutes. Pick a quiet hour.
 
-Cloudflare's plan stays the same at every step: Workers Paid grows with use. Supabase Pro stays the same up to 100,000 different players a month. Look at its usage page at 70,000. Schools and shops share one address: if "turned away for another reason" climbs while the room for players does not, the limit of 30 joins a minute per address in `[[ratelimits]]` and in [gate.ts](src/gate.ts) is the first thing to look at.
+Cloudflare's plan stays the same at every step: Workers Paid grows with use. Supabase Pro stays the same up to 100,000 different players a month. Look at its usage page at 70,000. Schools and shops share one address: if "turned away for another reason" climbs while the room for players does not, the limit of 30 joins and 30 sockets a minute per address in `[[ratelimits]]` and in [gate.ts](src/gate.ts) is the first thing to look at.
 
 ## Moderation and privacy
 
-Review `room_reports` within 24 hours. Use `room_bans` for account bans. Reports and blocks identify accounts only on the server. The owner may configure a report alert through the Worker's private mail settings. Reports remain in the database if mail is unavailable. The bar fixture alone can attach up to 20 recent lines from the server's filtered chat history. Run `public.rooms_prune()` for the documented 90-day line and one-year report retention windows.
+Review `room_reports` within 24 hours. Use `room_bans` for account bans. A ban with an end that cannot be read, `infinity` included, holds.
+
+**Everybody driving is asked about again every three minutes**: the access step's list, age, the social setting, bans, and blocks made elsewhere. It takes three or four questions a room, whoever is in it. Somebody who may no longer drive is put out and loses the seat. If the account service does not answer, people keep driving and the room asks every minute. After a quarter of an hour without an answer it lets them all go. Joining needs an answer at once.
+
+One account can report another once a day, and make 20 reports a day. Leaving and coming back changes nothing. About one player the owner gets at most one alert mail in six hours; every report is in the table. Reports and blocks identify accounts only on the server. The owner may configure a report alert through the Worker's private mail settings. Reports remain in the database if mail is unavailable. The bar fixture alone can attach up to 20 recent lines from the server's filtered chat history. Run `public.rooms_prune()` for the documented 90-day line and one-year report retention windows.
 
 No public moderation dashboard, paid-item verification, live provider verification or hosted two-phone run is included here. The room does not check that a player owns the paid car or paint they show. With the race tune a false claim changes looks only.

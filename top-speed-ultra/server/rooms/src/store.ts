@@ -6,7 +6,7 @@ export interface Env {
   ROOM: DurableObjectNamespace;
   DRIVE: DurableObjectNamespace;     // one object per Free Drive room, named by its invite code
   DIRECTORY: DurableObjectNamespace; // one object: seats, the total, the counts
-  ONLINE_ACCESS?: string;            // who may drive online: off | owner | testers | everyone (access.ts)
+  ONLINE_ACCESS?: string;            // a secret, so a deploy keeps it: off | owner | testers | everyone (access.ts)
   DRIVE_OWNER_ACCOUNTS?: string;     // the owner's list: at most two Supabase account ids, never delivered to a player
   ONLINE_CAP?: string;               // players online at once, 128 when unset
   ONLINE_IDLE_MIN?: string;          // minutes a parked car keeps its place

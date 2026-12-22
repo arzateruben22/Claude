@@ -44,9 +44,10 @@ simple = { limit = 30, period = 60 }
 # binding = "MOD"
 # id = "<the namespace id>"
 
+# Who may drive online is not here on purpose. ONLINE_ACCESS (off, owner, testers, everyone) is a secret, because a deploy
+# keeps secrets and overwrites [vars]: the owner's "off" has to outlive the next deploy. Not set means off.
 # The dashboard can change these at once, but the next deploy puts the values below back: change both.
 [vars]
-ONLINE_ACCESS = "off"       # who may drive online: off, owner, testers, everyone
 ONLINE_CAP = "128"          # players online at once. Load-tested to 300 in Cloudflare's runtime, to 1000 under Node only; more counts as 1000
 ONLINE_IDLE_MIN = "5"       # minutes a parked car keeps its place
 ROOM_TUNE = "race"          # race: paid cars run their race tune beside others. unleashed: they do not, and the room says so
