@@ -21,6 +21,7 @@ async function visit(quality,widths) {
   page.setDefaultTimeout(900000);
   const errors=[];
   page.on('pageerror', e=>{ errors.push(e.message); console.error(e.message); });
+  page.on('console', m=>{ if(m.text().startsWith('Studio build ')) console.log(m.text()); });
   await page.addInitScript(({quality,style,time}) => {
     localStorage.setItem('tsu.settings', JSON.stringify({v:6,quality,style,adaptive:false,qualityChosen:true,
       start:'Anaheim: Harbor Blvd',density:'moderate',time,weather:'clear'}));
@@ -126,10 +127,30 @@ async function walk(page,quality,widths) {
     for(let i=0;i<50 && p.vx>.15;i++)g.fastForward(.05,{throttle:0,brake:1});
     g.input.clear();
     if(g.venue() || p.vx>1 || g.isPaused)throw Error('Auto-park, pause or failure to brake');
+    // A hidden build yields to driving frames. Use the existing observer to
+    // distinguish slow draws, a refused mount and a rejected builder on timeout.
+    const observed=new WeakSet();
+    let parkedAt=0, ticks=0, last='', logged=0;
     const sample=()=>{
       if(g.isPaused)state.paused++;
       const phase=g.venue()?.phase;
       if(phase==='leaving'||phase==='returning')state[phase]++;
+      if(phase==='parked' && !window.__onfoot){
+        const now=performance.now(), visit=g.staged;
+        if(!parkedAt) parkedAt=now;
+        ticks++;
+        if(visit && !observed.has(visit)){
+          observed.add(visit);
+          visit.mounted.then(m=>m.ready).catch(e=>{
+            if(visit===g.staged) console.log('Studio build rejected',String(e));
+          });
+        }
+        const step=document.querySelector('#onfoot-host #status')?.textContent || (visit?'mounting':'waiting for stage');
+        if(step!==last || now-logged>=60000){
+          console.log('Studio build '+Math.round((now-parkedAt)/1000)+'s, '+ticks+' parked frames, '+innerWidth+'px, '+step);
+          logged=now;last=step;
+        }
+      }
       state.tick=requestAnimationFrame(sample);
     };
     sample();
