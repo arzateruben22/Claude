@@ -28,6 +28,8 @@ export interface BarFansCtx {
   busy: () => boolean;
   reduced: () => boolean;
   volume: () => number;
+  /** the top row's lower edge where a bubble's left is at x (hud.ts topAt) */
+  top: (x: number) => number;
 }
 
 const womanOf = (n: Npc) => { const c = castById(castOf(n.opts)); return { woman: c?.presentation === 'f', age: c?.age ?? 0 }; };
@@ -47,7 +49,7 @@ export class BarFans {
   private chipT = 0;
   constructor(private c: BarFansCtx) {
     this.sound = new FanSound(c.volume);
-    this.bubbles = new FanBubbles(c.camera, c.canvas, () => this.button.rect(), () => { const t = document.getElementById('top'); return t ? t.getBoundingClientRect().bottom : 60; });
+    this.bubbles = new FanBubbles(c.camera, c.canvas, () => this.button.rect(), c.top, () => 3 - c.life.slabs());
     c.scene.add(this.fx.root);
     const P = c.player, L = c.life;
     const room: FanRoom<Npc> = {
@@ -80,6 +82,7 @@ export class BarFans {
     this.button.show(this.shown());
     L.fanHello = (members, by) => this.greeting(members, by, true);
     L.fanBusy = () => this.club.busy;
+    L.fanLines = () => this.bubbles.shown;
     L.crowd.social.fanOpener = (n, members) => this.greeting(members, n, false);
   }
   press() {

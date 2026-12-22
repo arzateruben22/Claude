@@ -45,6 +45,7 @@ import { Doings, ActLabel } from './lot57/doings';
 import { useWorkers } from './lot57/crowdview';
 import { serveBuilds } from './lot57/crowd-worker';
 import { Embed, MountOptions, mountPage, optionsToParams } from './embed';
+import { glassLight } from '../ui/chatGlass';
 import { PatioSound } from './lot57/ambience';
 import { Look } from './lot57/look';
 import { LotFans } from './lot57/fans';
@@ -863,6 +864,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hideAvatar = false; }
     else { const c = player.camera(camera); hideAvatar = c.hide; }
     embed?.crossing?.walk(camera, lot.door, dt);
+    glassLight(night > 0.5 || shedLight(camera.position.x, camera.position.z) > 0.5);      // the chat boxes: less light behind them at night and in the Shed
     person?.signature?.(!hideAvatar && player.view === 'third');
     if (person) person.group.visible = true;
     if (person && hideAvatar && player.view === 'third') person.group.visible = false;

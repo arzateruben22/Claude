@@ -1,8 +1,9 @@
 // What Chad's "Fan Club" looks and sounds like, the same at both walkable venues (the rules are engine/fan-club.ts):
-//   - the HUD button (#fanBtn in each page, styled there): shown only when the player is Chad and the gate is open; the
-//     ring that drains while it runs and refills in the cooldown; the "Photos N" chip above it; F on a keyboard;
-//   - the speech bubbles over the fans' heads: a pool of three (the brief's "at most three on screen"), kept off each
-//     other, the top bar and the button;
+//   - the HUD button (#fanBtn in each page, its glass in src/ui/chatGlass.css .cg-fan): shown only when the player is Chad
+//     and the gate is open; the ring that drains while it runs and refills in the cooldown; the "Photos N" chip above it; F on
+//     a keyboard;
+//   - the speech bubbles over the fans' heads, the same glass as everyone's (chatGlass.css .cg-bubble): a pool of three (the
+//     brief's "at most three on screen"; fewer while another glass box is up), kept off each other, the top bar and the button;
 //   - the fans' raised phones (one small dark box each: one instanced mesh, one draw call, 12 triangles a phone), the
 //     flashes and the lens glint's four-point sparkle (one point sprite each in one Points object: one draw call);
 //   - the arm poses (a fan's phone up; Chad's hand to the sunglasses, to the lapel, a point) on the people builder's
@@ -13,6 +14,7 @@
 // Made once; nothing here allocates in a frame.
 import * as THREE from 'three';
 import type { Person } from '../people';
+import { sideInsets, BUBBLE_GAP, BUBBLE_TAIL } from '../../ui/chatGlass';
 
 // ------------------------------------------------------------------------------------------------ the profile count
 /** add pictures to the lifetime count (a number in the profile, nothing else); returns the new total */
@@ -82,17 +84,20 @@ export class FanBubbles {
   private head: (((out: THREE.Vector3) => boolean) | null)[] = [];
   private until = new Float64Array(BUBBLES); private key = new Int32Array(BUBBLES).fill(-1);
   private sx = new Float32Array(BUBBLES); private sy = new Float32Array(BUBBLES); private ok = new Uint8Array(BUBBLES);
-  private last = new Float32Array(BUBBLES * 2).fill(-9999); private on = new Uint8Array(BUBBLES);
+  private last = new Float32Array(BUBBLES * 2).fill(-9999); private cx = new Float32Array(BUBBLES); private on = new Uint8Array(BUBBLES);
   private ord = [0, 1, 2];
   private _v = new THREE.Vector3();
   private t = 0;
   /** lines said, for the checks: the most on screen at once */
   maxShown = 0; said = 0;
-  constructor(private camera: THREE.Camera, private canvas: HTMLCanvasElement, private avoid: () => DOMRect | null, private topBottom: () => number) {
+  /** `topBottom`: the top bar's lower edge where a bubble's left is at x; `room`: how many of the three blurs the page's other
+   *  glass leaves (chatGlass.css, rule 5) */
+  constructor(private camera: THREE.Camera, private canvas: HTMLCanvasElement, private avoid: () => DOMRect | null, private topBottom: (x: number) => number, private room: () => number) {
     let box = document.getElementById('fanSays');
     if (!box) { box = document.createElement('div'); box.id = 'fanSays'; box.setAttribute('aria-hidden', 'true'); (document.getElementById('hud') ?? document.body).append(box); }
     for (let i = 0; i < BUBBLES; i++) {
-      const d = document.createElement('div'); d.className = 'fanSay'; const s = document.createElement('span'); d.append(s); box.append(d);
+      const d = document.createElement('div'); d.className = 'fanSay cg-bubble cg-glass far';
+      const s = document.createElement('span'), t = document.createElement('i'); s.className = 'cg-line'; t.className = 'cg-tail'; d.append(s, t); box.append(d);
       this.els.push(d); this.txt.push(s); this.head.push(null);
     }
   }
@@ -108,7 +113,7 @@ export class FanBubbles {
   rects() { const out: { x: number; y: number; w: number; h: number; text: string }[] = []; for (let i = 0; i < BUBBLES; i++) if (this.on[i]) { const b = this.els[i].getBoundingClientRect(); out.push({ x: b.x, y: b.y, w: b.width, h: b.height, text: this.txt[i].textContent ?? '' }); } return out; }
   update(dt: number) {
     this.t += dt;
-    const W = this.canvas.clientWidth, H = this.canvas.clientHeight, top = this.topBottom() + 6;
+    const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
     for (let i = 0; i < BUBBLES; i++) {
       this.ok[i] = 0;
       if (this.until[i] <= this.t || !this.head[i]) continue;
@@ -119,26 +124,28 @@ export class FanBubbles {
     }
     // the lowest on screen first (the nearest speaker, mostly): each one above moves up clear of those below it
     const o = this.ord; o.sort((a, b) => this.sy[b] - this.sy[a]);
-    const btn = this.avoid();
+    const btn = this.avoid(), room = this.room();
     const placed: number[] = [];
     let k = 0;
     for (const i of o) {
       const el = this.els[i];
-      if (!this.ok[i]) { if (this.on[i]) { this.on[i] = 0; el.classList.remove('on'); } continue; }
-      const w = el.offsetWidth || 160, h = el.offsetHeight || 34;
-      let x = Math.max(6, Math.min(W - w - 6, this.sx[i] - w / 2)), y = this.sy[i] - h;
+      if (!this.ok[i] || k >= room) { if (this.on[i]) { this.on[i] = 0; el.classList.remove('on'); } continue; }
+      const w = el.offsetWidth || 160, h = el.offsetHeight || 34, side = sideInsets(), left = 8 + side.l;
+      let x = Math.max(left, Math.min(W - w - 8 - side.r, this.sx[i] - w / 2)), y = this.sy[i] - h;
       for (let pass = 0; pass < 4; pass++) {
         let moved = false;
         for (const j of placed) {
           const jx = this.last[j * 2], jy = this.last[j * 2 + 1], jw = this.els[j].offsetWidth || 160, jh = this.els[j].offsetHeight || 34;
-          if (x < jx + jw + 4 && x + w + 4 > jx && y < jy + jh + 4 && y + h + 4 > jy) { y = jy - h - 6; moved = true; }
+          if (x < jx + jw + 4 && x + w + 4 > jx && y < jy + jh + BUBBLE_GAP - 2 && y + h + BUBBLE_GAP - 2 > jy) { y = jy - h - BUBBLE_GAP; moved = true; }
         }
-        if (btn && x < btn.right + 6 && x + w > btn.left - 6 && y < btn.bottom + 6 && y + h > btn.top - 30) { x = Math.max(6, btn.left - w - 10); moved = true; }
+        if (btn && x < btn.right + 6 && x + w > btn.left - 6 && y < btn.bottom + 6 && y + h > btn.top - 30) { x = Math.max(left, btn.left - w - 10); moved = true; }
         if (!moved) break;
       }
-      if (y < top) { if (this.on[i]) { this.on[i] = 0; el.classList.remove('on'); } continue; }
+      if (y < this.topBottom(x) + 6) { if (this.on[i]) { this.on[i] = 0; el.classList.remove('on'); } continue; }
       if (Math.abs(x - this.last[i * 2]) > 0.5 || Math.abs(y - this.last[i * 2 + 1]) > 0.5) { el.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`; }
       this.last[i * 2] = x; this.last[i * 2 + 1] = y;
+      const cx = Math.max(BUBBLE_TAIL, Math.min(w - BUBBLE_TAIL, this.sx[i] - x));
+      if (Math.abs(cx - this.cx[i]) >= 1) { this.cx[i] = cx; el.style.setProperty('--cx', `${cx.toFixed(0)}px`); }
       placed.push(i);
       if (!this.on[i]) { this.on[i] = 1; el.classList.add('on'); }
       k++;

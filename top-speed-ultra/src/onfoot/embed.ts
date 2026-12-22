@@ -6,12 +6,16 @@
 //     address, as before; nothing is ever disposed.
 //   - In the game: the page's own index.html (as text) is put into the host, its <style> into the head, and the game's
 //     own stylesheets are switched off while the venue is up (the two share class names such as .panel and .pill;
-//     each page keeps its look exactly as on its own). dispose() takes everything off again: the frame loop stops,
+//     each page keeps its look exactly as on its own). The font files are the one thing shared: the game's
+//     <style data-fonts> stays on and the page's own is left out. dispose() takes everything off again: the frame loop stops,
 //     the listeners the page put on window and document come off, the people, the scene's geometries, materials and
 //     textures are released, the renderer is disposed and its context dropped, the hooks go, and the game's
 //     stylesheets come back.
+// Either way the chat boxes' glass goes in with the page (src/ui/chatGlass.css, the same file the drive's chat uses).
 import * as THREE from 'three';
 import type { CabinStep } from '../game/CabinStep';
+import glassCss from '../ui/chatGlass.css?inline';
+import { applyGlass, clearGlass, glassLight } from '../ui/chatGlass';
 
 export type VenueQuality = 'low' | 'high' | 'ultra';
 export interface MountOptions {
@@ -165,12 +169,14 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
   e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep;
   let restore: (() => void) | null = null;
-  if (o.html) {
+  applyGlass(clearGlass());
+  if (!o.html) { const st = document.createElement('style'); st.dataset.glass = ''; st.textContent = glassCss; document.head.appendChild(st); }
+  else {
     const doc = new DOMParser().parseFromString(o.html, 'text/html');
     const off: (HTMLStyleElement | HTMLLinkElement)[] = [];
-    for (const s of Array.from(document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]'))) if (!s.disabled) off.push(s);
+    for (const s of Array.from(document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]'))) if (!s.disabled && s.dataset.fonts === undefined) off.push(s);
     const style = document.createElement('style'); style.dataset.onfoot = '';
-    style.textContent = Array.from(doc.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+    style.textContent = [...Array.from(doc.querySelectorAll('style:not([data-fonts])')).map((s) => s.textContent ?? ''), glassCss].join('\n');
     document.head.appendChild(style);
     const staged = !!o.crossing;
     // Stage under the game's active styles. The two stylesheets are never
@@ -200,7 +206,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
     }
     const bodyClass = document.body.className, title = document.title;
     restore = () => {
-      host.replaceChildren(); style.remove();
+      host.replaceChildren(); style.remove(); glassLight(false);
       for (const s of off) s.disabled = false;
       document.body.className = bodyClass; document.title = title;
     };
