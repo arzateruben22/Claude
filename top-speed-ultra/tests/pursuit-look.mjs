@@ -40,6 +40,7 @@ await page.addScriptTag({ content: lib.outputFiles[0].text });
 await page.locator('.mode-cell.pursuit > [role="radio"]').click();
 await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
 await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { polling: 300 });
+if (city) await page.evaluate((at) => window.__game.start('survival', at, 'medium', { explicitStart: true }), at);      // (a street challenge is its own start)
 await page.evaluate(([city, seed]) => {
   const g = window.__game; g.skipIntro?.();
   cancelAnimationFrame(g.raf); const raf = window.requestAnimationFrame; let off = true;
@@ -62,7 +63,7 @@ await page.evaluate(([city, seed]) => {
     const s = X.strips.next(g.view()), ds = s ? s.s - g.phys.s : 999;
     const heatNow = X.heat, seen = (kind, a, b) => g.chaseMarks.ground.convoy.list.filter((c) => c.on && c.kind === kind && c.u > a && c.u < b && (kind === 'back' || on(c.x - ox, c.y + 1 - (g.city ? 0 : 0), c.z - oz))).length;
     const has = { units: n > 0.5, jets: A.jets.state === 'in' ? A.jets.u > -0.7 : A.jets.state === 'out' && A.jets.u < 0.8, light: X.light.state === 'locked' && X.light.lockedS > 0.6, strip: ds > 25 && ds < 95, row: !!X.squad.next && X.squad.next.eta < 2.6 && X.squad.next.eta > 1, can: X.cans.list.some((c) => c.live && c.s - g.phys.s > 20 && c.s - g.phys.s < 60), burn: X.burn.left > 1 && X.burn.left < 2.4, heli: true, flat: X.tyres.flat > 2 && X.tyres.flat < 3.4,
-      convoy: seen('run', 25, 130) >= Math.min(5, heatNow - 1), park: seen('park', 18, 60) > 0, over: seen('over', 40, 170) > 0, mouth: seen('mouth', 15, 90) > 0, wreck: g.traffic.cars.some((c) => c.stopT > 0 && c.path === g.path && c.s - g.phys.s > 14 && c.s - g.phys.s < 45 && on(c.x - ox, g.car.root.position.y + 1, c.z - oz)), rear: seen('back', -90, -20) >= 3 };
+      convoy: seen('run', 25, 130) >= Math.min(5, heatNow - 1), park: seen('park', 18, 60) > 0, over: seen('over', 40, 170) > 0, mouth: seen('mouth', 15, 90) > 0, wreck: g.traffic.cars.some((c) => c.stopT > 0 && c.path === g.path && c.s - g.phys.s > 12 && c.s - g.phys.s < 30 && Math.abs(c.d - g.phys.d) < 6 && c.stopT < 5 && on(c.x - ox, g.car.root.position.y + 1, c.z - oz)), rear: seen('back', -90, -20) >= 3 };
     return { n, ok: has[what], score: (['flat', 'convoy', 'park', 'over', 'mouth', 'wreck', 'rear', 'burn', 'strip'].includes(what) ? 3 : 0) + n + (has.light ? 0.5 : 0) + (has.strip ? 0.4 : 0) + (has.jets ? 0.5 : 0) + (has.row ? 0.6 : 0) };
   };
 }, [city, +opt('seed', 3)]);
@@ -77,7 +78,7 @@ for (const s of shots) {
         if (what === 'jets' && X.jets.called === false && X.t > 8 && X.jets.next > X.t + 4.5) X.jets.next = X.t + 3.6;
         if (what === 'burn' && X.t > 9 && X.burn.left <= 0) X.burn.fire();
         if (what === 'flat' && X.t > 9 && X.tyres.flat <= 0) X.tyres.hit();
-        if (what === 'wreck' && X.t > 8 && !g.traffic.cars.some((c) => c.stopT > 0)) for (const c of g.traffic.cars) if (c.path === g.path && c.s - g.phys.s > 60 && c.s - g.phys.s < 160 && Math.abs(c.d - g.phys.d) > 2.5) { c.stopT = 6; break; }
+        if (what === 'wreck' && X.t > 8 && !g.traffic.cars.some((c) => c.stopT > 0)) for (const c of g.traffic.cars) if (c.path === g.path && c.s - g.phys.s > 60 && c.s - g.phys.s < 160 && Math.abs(c.d - g.phys.d) > 2.5 && Math.abs(c.d - g.phys.d) < 5.5) { c.stopT = 6; break; }
         if (what === 'rear') window.__rear = true;
         m = window.__busy(what); if (X.t > 7 && m.ok && m.score > 2.4 * (1 - X.t / secs)) return { stop: true, ...m, t: X.t };
       }
