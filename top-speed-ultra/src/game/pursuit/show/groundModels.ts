@@ -1,5 +1,5 @@
 // The ground show's solid things (Pursuit, crazier, 2026-12-22): what a unit wears over the traffic's own body (the SUV's
-// push bar and lamps, the armoured truck's plates and striped rear), the light bar, the spike strip and the nitro
+// push bar and lamps, the armoured truck's plates and striped rear), the spike strip and the nitro
 // canister. Plain geometry with vertex colours, built once when the game starts, so nothing is loaded or made in a run.
 // Model frame as the traffic's: -z forward, +x right, y up, origin on the ground at the middle. Our own designs: no
 // real agency's livery, badge or lettering.
@@ -7,13 +7,15 @@
 import * as THREE from 'three';
 
 type RGB = readonly [number, number, number];
-const STEEL: RGB = [0.05, 0.055, 0.065], PLATE: RGB = [0.16, 0.18, 0.205], EDGE: RGB = [0.34, 0.37, 0.41], DARK: RGB = [0.02, 0.022, 0.026];
-const YELLOW: RGB = [0.95, 0.6, 0.04], WHITE: RGB = [0.85, 0.87, 0.9], RED: RGB = [0.75, 0.02, 0.02], BLUE: RGB = [0.02, 0.12, 0.9];
+export const STEEL: RGB = [0.05, 0.055, 0.065], DARK: RGB = [0.02, 0.022, 0.026], BLACK: RGB = [0.012, 0.013, 0.017], GLASS: RGB = [0.06, 0.085, 0.115];
+const PLATE: RGB = [0.16, 0.18, 0.205], EDGE: RGB = [0.34, 0.37, 0.41];
+const YELLOW: RGB = [0.95, 0.6, 0.04];
+export const WHITE: RGB = [0.85, 0.87, 0.9], RED: RGB = [0.75, 0.02, 0.02], BLUE: RGB = [0.02, 0.12, 0.9];
 
 /** triangles with a flat normal and a colour each: small, exact, and no index to merge */
-class Build {
+export class Build {
   private p: number[] = []; private n: number[] = []; private c: number[] = []; private k: number[] = [];
-  /** what the next triangles are marked (the light bar's halves: 1 red, 2 blue, 0 the dark body) */
+  /** what the next triangles are marked (convoy.ts: which part of a unit) */
   mark = 0;
   get tris() { return this.p.length / 9; }
   tri(a: readonly number[], b: readonly number[], d: readonly number[], col: RGB) {
@@ -43,47 +45,32 @@ class Build {
       }
     }
   }
-  done(marks = false, smooth?: (x: number, y: number, z: number) => [number, number, number]) {
+  done(marks = '', smooth?: (x: number, y: number, z: number) => [number, number, number]) {
     if (smooth) for (let i = 0; i < this.p.length; i += 3) { const q = smooth(this.p[i], this.p[i + 1], this.p[i + 2]); this.n[i] = q[0]; this.n[i + 1] = q[1]; this.n[i + 2] = q[2]; }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    if (marks) g.setAttribute('aHalf', new THREE.Float32BufferAttribute(this.k, 1));
+    if (marks) g.setAttribute(marks, new THREE.Float32BufferAttribute(this.k, 1));
     return g;
   }
 }
 
-/** The light bar: a low dark unit with three red cells on the left and three blue on the right, its foot at y = 0. */
-export function barGeometry() {
-  const b = new Build();
-  b.box(-0.62, 0.62, 0, 0.05, -0.13, 0.13, DARK);
-  b.box(-0.72, 0.72, 0.05, 0.075, -0.19, 0.19, STEEL, 0, 0, true);
-  for (let i = 0; i < 6; i++) {
-    const x0 = -0.71 + i * 0.238; b.mark = i < 3 ? 1 : 2;
-    b.box(x0, x0 + 0.222, 0.075, 0.185, -0.17, 0.17, i < 3 ? RED : BLUE, i === 0 || i === 5 ? 0.03 : 0.008, 0.035);
-  }
-  return b.done(true);
-}
-
 /** What the heavy SUV wears (traffic's `suv`: 4.6 x 1.86 m, bonnet 1.04 m, roof 1.68 m): a steel push bar that wraps the
- * nose, a skid plate, flared arches, roof rails and a rear bumper: the unit that nudges you, readable as heavier. */
+ * nose, a skid plate, flared arches and a rear bumper: the unit that nudges you, readable as heavier. */
 export function suvGeometry() {
   const b = new Build(), F = -2.3, R = 2.3;
   // the push bar: two uprights, three rails, the wings round the lamps
-  for (const x of [-0.42, 0.42]) b.box(x - 0.06, x + 0.06, 0.34, 1.12, F - 0.34, F - 0.2, STEEL, 0.01, 0.02, true);
-  for (const [y, w, h] of [[0.42, 0.9, 0.17], [0.72, 0.62, 0.08], [1.03, 0.62, 0.09]] as const) b.box(-w, w, y, y + h, F - 0.31, F - 0.21, y < 0.5 ? PLATE : STEEL, 0.01, 0.01, true);
+  for (const x of [-0.42, 0.42]) b.box(x - 0.06, x + 0.06, 0.34, 1.12, F - 0.34, F - 0.2, STEEL, 0.01, 0.02);
+  for (const [y, w, h] of [[0.42, 0.9, 0.17], [0.72, 0.62, 0.08], [1.03, 0.62, 0.09]] as const) b.box(-w, w, y, y + h, F - 0.31, F - 0.21, y < 0.5 ? PLATE : STEEL, 0.01, 0.01);
   for (const s of [-1, 1]) {
-    b.box(s * 0.79 - 0.12, s * 0.79 + 0.12, 0.42, 1.0, F - 0.29, F - 0.22, STEEL, 0.02, 0, true);
-    b.box(s * 0.94 - 0.035, s * 0.94 + 0.035, 0.42, 0.6, F - 0.28, F + 0.35, PLATE, 0, 0, true);
+    b.box(s * 0.79 - 0.12, s * 0.79 + 0.12, 0.42, 1.0, F - 0.29, F - 0.22, STEEL, 0.02, 0);
     // the arches, and the step between them
-    for (const z of [-1.345, 1.345]) b.box(s * 0.945 - 0.05, s * 0.945 + 0.05, 0.62, 0.8, z - 0.5, z + 0.5, STEEL, 0.02, 0.16, true);
-    b.box(s * 0.95 - 0.09, s * 0.95 + 0.09, 0.27, 0.33, -0.75, 0.8, STEEL, 0, 0, true);
-    b.box(s * 0.66 - 0.025, s * 0.66 + 0.025, 1.66, 1.74, -0.3, 1.75, STEEL, 0, 0.05);
+    for (const z of [-1.345, 1.345]) b.box(s * 0.945 - 0.05, s * 0.945 + 0.05, 0.62, 0.8, z - 0.5, z + 0.5, STEEL, 0.02, 0.16);
+    b.box(s * 0.95 - 0.09, s * 0.95 + 0.09, 0.27, 0.33, -0.75, 0.8, STEEL);
   }
-  b.box(-0.7, 0.7, 0.22, 0.4, F - 0.2, F + 0.1, EDGE, 0, 0.06, true);             // the skid plate
-  b.box(-0.93, 0.93, 0.4, 0.6, R - 0.05, R + 0.14, PLATE, 0.03, 0.02, true);      // the rear bumper
-  b.box(-0.55, 0.55, 1.0, 1.03, F + 0.3, F + 0.95, EDGE, 0.04, 0.04);             // a raised plate on the bonnet
+  b.box(-0.7, 0.7, 0.22, 0.4, F - 0.2, F + 0.1, EDGE, 0, 0.06);             // the skid plate
+  b.box(-0.93, 0.93, 0.4, 0.6, R - 0.05, R + 0.14, PLATE, 0.03, 0.02);      // the rear bumper
   return b.done();
 }
 
@@ -106,18 +93,17 @@ export function truckGeometry() {
     const o = s * (W + 0.025);
     if (s > 0) b.quad([o, 0.86, -1.6], [o, 3.42, -1.6], [o, 3.42, R + 0.05], [o, 0.86, R + 0.05], STEEL);
     else b.quad([o, 0.86, R + 0.05], [o, 3.42, R + 0.05], [o, 3.42, -1.6], [o, 0.86, -1.6], STEEL);
-    // five plates down each side of the box, a skirt over the wheels, a rail with a yellow line
-    for (let i = 0; i < 5; i++) { const z0 = -1.5 + i * 1.04; b.box(Math.min(o, o + s * 0.06), Math.max(o, o + s * 0.06), 1.16, 3.28, z0 + 0.04, z0 + 0.98, PLATE, 0.02, 0.05); }
-    b.box(Math.min(o, o + s * 0.09), Math.max(o, o + s * 0.09), 0.5, 0.98, -1.5, 0.95, STEEL, 0.01, 0.03, true);
-    b.box(Math.min(o, o + s * 0.085), Math.max(o, o + s * 0.085), 1.0, 1.09, -1.5, R, YELLOW, 0, 0, true);
+    // three plates down each side of the box, a skirt over the wheels, a rail with a yellow line
+    for (let i = 0; i < 3; i++) { const z0 = -1.5 + i * 1.74; b.box(Math.min(o, o + s * 0.06), Math.max(o, o + s * 0.06), 1.16, 3.28, z0 + 0.05, z0 + 1.66, PLATE, 0.02, 0.05); }
+    b.box(Math.min(o, o + s * 0.09), Math.max(o, o + s * 0.09), 0.5, 0.98, -1.5, 0.95, STEEL, 0.01, 0.03);
+    b.box(Math.min(o, o + s * 0.085), Math.max(o, o + s * 0.085), 1.0, 1.09, -1.5, R, YELLOW);
   }
   b.box(-0.45, 0.45, 3.45, 3.62, 1.6, 2.5, PLATE, 0.08, 0.08);                    // the roof hatch
-  // the rear: two doors with ribs, the slot windows, the hinges
+  // the rear: two doors with ribs, the slot windows
   for (const s of [-1, 1]) {
     b.box(s * 0.56 - 0.5, s * 0.56 + 0.5, 1.05, 3.25, R + 0.04, R + 0.11, PLATE, 0.03, 0.02);
-    for (const y of [1.35, 1.85]) b.box(s * 0.56 - 0.42, s * 0.56 + 0.42, y, y + 0.12, R + 0.09, R + 0.16, EDGE, 0.02, 0.01, true);
-    b.box(s * 0.56 - 0.3, s * 0.56 + 0.3, 2.45, 2.75, R + 0.09, R + 0.13, DARK, 0.02, 0.01, true);
-    b.box(s * 0.1 - 0.03, s * 0.1 + 0.03, 1.25, 3.0, R + 0.1, R + 0.17, EDGE, 0, 0, true);
+    for (const y of [1.35, 1.85]) b.box(s * 0.56 - 0.42, s * 0.56 + 0.42, y, y + 0.12, R + 0.09, R + 0.16, EDGE, 0.02, 0.01);
+    b.box(s * 0.56 - 0.3, s * 0.56 + 0.3, 2.45, 2.75, R + 0.09, R + 0.13, DARK, 0.02, 0.01);
   }
   // the bumper, 0.44 m deep, its yellow and black stripes leaning the way round
   b.box(-1.2, 1.2, 0.44, 0.9, R - 0.05, R + 0.26, DARK, 0.02, 0.01, true);
@@ -131,10 +117,9 @@ export function truckGeometry() {
 /** A spike strip one lane wide (x from -0.5 to 0.5, scaled to its width) and `deep` m along the road: a dark ribbed mat,
  * two rows of steel teeth standing 0.24 m, and an orange edge on the side you come from (+z). */
 export function stripGeometry(deep: number) {
-  const b = new Build(), h = deep / 2, N = 12;
+  const b = new Build(), h = deep / 2, N = 6;
   b.box(-0.5, 0.5, 0, 0.045, -h, h, DARK, 0.004, 0.05);
-  b.box(-0.5, 0.5, 0, 0.075, h - 0.02, h + 0.1, [0.95, 0.24, 0.02], 0, 0.02);
-  b.box(-0.5, 0.5, 0, 0.075, -h - 0.1, -h + 0.02, [0.95, 0.24, 0.02], 0, 0.02);
+  for (const z of [h, -h]) { b.quad([-0.5, 0.07, z - 0.07], [-0.5, 0.05, z + 0.09], [0.5, 0.05, z + 0.09], [0.5, 0.07, z - 0.07], [0.95, 0.24, 0.02]); b.quad([-0.5, 0, z + 0.1], [0.5, 0, z + 0.1], [0.5, 0.05, z + 0.09], [-0.5, 0.05, z + 0.09], [0.95, 0.24, 0.02]); }
   for (let r = 0; r < 2; r++) for (let i = 0; i < N; i++) {
     const x = -0.5 + (i + (r % 2 ? 0.75 : 0.25)) / N, z = (r - 0.5) * deep * 0.42, w = 0.3 / N, t = 0.055, top = [x, 0.24, z + 0.03];
     const a = [x - w, 0.04, z - t], c = [x + w, 0.04, z - t], d = [x + w, 0.04, z + t], e = [x - w, 0.04, z + t];
@@ -145,11 +130,11 @@ export function stripGeometry(deep: number) {
 
 /** The nitro canister, 1.25 m tall about its own middle: a blue bottle with a white band and shoulders, a steel valve. */
 export function canGeometry() {
-  const b = new Build(), S = 12, B: RGB = [0.01, 0.16, 0.85], L: RGB = [0.06, 0.42, 1], N: RGB = [0.62, 0.66, 0.72];
+  const b = new Build(), S = 8, B: RGB = [0.01, 0.16, 0.85], L: RGB = [0.06, 0.42, 1], N: RGB = [0.62, 0.66, 0.72];
   b.lathe([[0, -0.62, B], [0.22, -0.6, B], [0.31, -0.5, B], [0.31, -0.16, WHITE], [0.315, 0.06, B], [0.31, 0.2, L], [0.26, 0.34, L], [0.14, 0.43, N], [0.075, 0.45, N], [0.075, 0.53, N], [0, 0.53, N]], S);
   b.box(-0.15, 0.15, 0.53, 0.59, -0.035, 0.035, WHITE, 0, 0, true);              // the valve's bar
   b.box(-0.035, 0.035, 0.53, 0.64, -0.035, 0.035, N, 0.01, 0.01);
-  return b.done(false, (x, y, z) => {
+  return b.done('', (x, y, z) => {
     if (y > 0.5) return y > 0.6 ? [0, 1, 0] : [x * 2, 0.6, z > 0 ? 0.8 : -0.8];
     const r = Math.hypot(x, z) || 1, u = y < -0.5 ? -0.75 : y > 0.18 ? 0.55 : 0, k = Math.sqrt(1 - u * u); return [(x / r) * k, u, (z / r) * k];
   });

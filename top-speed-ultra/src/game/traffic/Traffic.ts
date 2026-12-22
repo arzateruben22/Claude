@@ -6,7 +6,7 @@ import { FreewayReturn, transferReturn } from '../world/FreewayReturn';
 // Deterministic: the same seed and the same driving give the same traffic.
 
 import * as THREE from 'three';
-import { Path, ORIGIN } from '../world/Path';
+import { Path, ORIGIN, LANE_W } from '../world/Path';
 import type { Network } from '../world/Network';
 import { buildClasses, wheelGeometry, CarClass, PAINTS } from './carModels';
 import * as M from '../../preview/car-mats';
@@ -189,6 +189,13 @@ export class Traffic {
   barsSteady = false;
   // (Pursuit's ground show, src/game/pursuit/show/ground.ts) it draws every unit's light bar and gear in place of the plain bars here
   dress: { begin(): void; unit(c: TrafficCar, at: THREE.Matrix4, roof: number, barZ: number, steady: boolean): void } | null = null;
+  // (Pursuit's convoy, src/game/pursuit/show/convoy.ts) the oncoming cars on `path` are drawn, only drawn, moved over out of
+  // its `files` left lanes from well before where you are along it (`s`) to behind you: `k` of the way. No rule reads it.
+  aside: { path: Path | null; s: number; files: number; k: number } | null = null;
+  private moved(p: Path, s: number, d: number) {
+    const a = this.aside!, u = a.s - s, n = p.lanes, f = a.files * LANE_W, k = a.k * (1 - smoothstep(430, 680, u)) * smoothstep(-520, -300, u);
+    return k > 0 && n > a.files ? d + (p.edgeL + f + Math.max(0, d - p.edgeL) * (n - a.files) / n - d) * k : d;
+  }
   setGhost(path: Path | null, s = 0, d = 0, v = 0) {
     if (!path) { this.ghost = null; return; }
     const at = path.at(clamp(s, 0, path.len), d, AT2), g = this.ghost ?? (this.ghost = { cls: 0, path, s, d, v, v0: v, lane: 0, from: 0, to: 0, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
@@ -739,7 +746,7 @@ export class Traffic {
       const i = counts[c.cls]++;
       if (oi < nNear) this.nearCount[c.cls] = counts[c.cls];
       const back = rw > 0 && c !== ghost ? rw * (c.path === this.rewindPath ? this.rewindV : c.v) : 0;
-      const s = c.ps + (c.s - c.ps) * alpha - back, d = c.pd + (c.d - c.pd) * alpha;
+      const s = c.ps + (c.s - c.ps) * alpha - back, d0 = c.pd + (c.d - c.pd) * alpha, d = this.aside && c.path === this.aside.path ? this.moved(c.path, s, d0) : d0;
       const at = c.path.at(clamp(s, 0, c.path.len), d, AT);
       const slope = c.path.sample(clamp(s, 0, c.path.len), SP).slope;
       const yaw = back > 0 ? 0 : c.h - at.h;
