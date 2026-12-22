@@ -2128,6 +2128,9 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - **2026-12-22, ~8:50 AM PT: neon HUD and hotter Pursuit now.** Owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!" The neon menu system
   (look B) starts now and covers the driving HUD too; the Pursuit build moves up the test line.
 
+- **2026-12-22, ~8:55 AM PT: order.** Owner: "Prioritize the hotter pursuit and neon hud and menus". They go ahead of The Schefller,
+  Cops and Robbers, Luna and the Vespera in the test line; the Ultra freeze fix stays first.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
