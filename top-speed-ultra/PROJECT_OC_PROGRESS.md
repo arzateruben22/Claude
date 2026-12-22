@@ -208,6 +208,44 @@ available, so frame rates on real hardware are **not** measured.
 * [Staged frame strips](control/gfx/vv-lot-2026-12-21/staged/README.md) from `node tests/anaheim-park.mjs --staged --quality=low --style=retro`, 375 px. Script peaks before → after in ms out/back were taproom 243.5/311.4 → 85.6/61.7 and bar 294.9/434.4 → 116.3/58.8. All four met the 250 ms script ceiling. Exit 1 on raw display gaps of 2,733.3/7,649.7 and 2,549.9/4,533.1 ms including up to 7,632.1 ms of pixel readback. 624 ticks, 98 handoff frames, 31–32 live cars, no holds, repeats or covers and both parked poses restored. The test captures the parked image before discard and sends Get out as a new input task so it cannot count the tail of an already drawn tick. The pavement still changes texture. The final run used three reserved cores. No device or controlled speedup claim.
 * **3:42 PM PT.** The final `node tests/venue-step-memory.mjs --venue=stoppage --roundtrip` check passed on the rebased build at 393 × 852 DPR 3 Ultra. Parked 248.1 MiB, walking 291.4, peak **294.8 MiB** (309,107,355 bytes), 197.2 on return, zero context losses. Internal 3D ratio 1.222 with AO active. The 296 MiB ceiling has about 1.2 MiB to spare in this software estimate.
 
+## The frozen Ultra iPhone (v96) · 2026-12-22 ~7:15 AM PT · `claude/ultra-freeze-2026-12-21` (local, not pushed)
+
+Owner (2026-12-21): "When using ultra mode, it seems to be glitchy and it automagically loaded this screen and the buttons
+won't work either"; "that also happened after driving for like 30 seconds". Full rule: technical notes, "Driving or menu: one
+answer".
+
+- **What it was.** The phone took the 3D context away on Ultra. The game stepped down to Retro and showed "Graphics reset";
+  its Resume always put the driving screen up, on the menu too: the menu's self-driving car at 70 mph under controls that
+  steer nothing. The test gets the owner's exact state on v96 (`attract` on, controls up, 70 mph, low/retro). Also found on
+  v96: three's `compileAsync` never settles after a loss (loading for good), a black picture after two losses, a run live
+  under the card, a finished run's end card lost, no way out if the context never returns.
+- **Now.** `Game.stage` is the one answer to menu, drive, pause, end card or walk, and the App only shows it. A loss in a
+  start prepares the same start again on Retro Low; a start that throws returns to the menu; not back after 6 s: a plain card
+  with one Reload button. A one-second check corrects a mismatch as a second line; it never had to in the test.
+- **Found on the way and fixed:** a loss inside the reflection probe's sky draw left the car hidden for the rest of the visit.
+- **Memory on a phone, Ultra** (`tests/gpu-mem.mjs`'s model at 393 x 852 @3, MB, v96 -> now): menu with every car picture
+  317 -> 251; I-405 in chase view 288 -> 249; Anaheim 282 -> 177 by day, 285 -> 180 at night; highest peak 334 -> 295; a switch
+  to Ultra in a drive 267 -> 232; Lot 57's walk 346 -> 237; Vega & Vinnie's 362 -> 271. Page canvases about 16 MB less.
+  - Cuts: MSAA 4x -> 2x, a 16-bit depth buffer for the sun's map, two-channel roughness maps, the showroom's maps freed after
+    the menu's pictures, the freeway's textures off the GPU while in town, the walking pages at the drive's caps (pixel
+    ratio 1.5, 2048 sun map).
+  - Gentle steps: the phone's ladder lowers the resolution once, then the costly effects, and frees what it turns off; a
+    suspected frame cap tries one step, not all. After a loss, a killed page or an out-of-memory error from the driver,
+    Ultra on that phone is lighter for 14 days (pixel ratio 1.2, 1024 shadows, no ambient occlusion).
+- **Pictures** (looked at, v96 beside now, same spots): I-405 and Anaheim, day and night, chase and cockpit: no visible loss;
+  zoomed in, a few far window patterns differ. The two walks drop from pixel ratio 2 to 1.5: the same at phone size, a
+  little softer up close. `control/gfx/ultra-phone-2026-12-22/`.
+- **Checks.** `tests/ultra-loss.mjs`: 22 of 22 (v96: 5 of 22; one of its 17 failures is the new ladder, not a loss).
+  tsc, `npm run build` and both walking-page builds: exit 0. `tests/transitions.mjs`: pass on Retro and on Ultra at 375
+  and 1440 wide. `tests/phone-budget.mjs`: no page errors on Retro and Ultra (its `--graphics=ultra` had been
+  measuring Retro: the seed now says the player chose it). Regression boot, modes and phone: 103/105 first; both failures were
+  fixtures that set `paused` by hand to hold the world, which now shows the pause screen; they say so with `Game.still` (now `testHold`) (the
+  checks are unchanged); the whole phone group then passed
+  50/50 on the final build, and boot and modes had no failure (run before that last edit, which touches no drawing).
+- **Not proved.** Software rendering: the order of events is proved, not an iPhone's memory limit, speed or heat, and the
+  memory is a model. "Never runs out" can't be promised; it asks for less, and a loss no longer strands anyone. The owner's
+  phone is the test: Ultra, Anaheim, two minutes; then Ultra again.
+
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 
 Owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still

@@ -6344,7 +6344,7 @@ await group('phone', async (use) => {
     const scenario = async (name, act) => {
       await game(page, () => {
         const g = window.__game, m = g.findMain('I-405 North'), f = window.findStraight('I-405 North', 700, 3000);
-        g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800);   // (the flag alone: the pause screen would take the controls away)
+        g.testHold = true; g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800);   // (the flag alone: the pause screen would take the controls away)
         g.placeCar(m, f.s0 + 100, 1, 30); g.apLane = 1; g.phys.handling = 0.5; g.input.clear();
         g.input.c.handbrake = false; g.autoDrive && g.setAutoDrive(false);
       });
@@ -7479,7 +7479,7 @@ await group('phone', async (use) => {
       return out;
     }, png ? png.toString('base64') : null);
     const diff = (a, b) => a.reduce((t, p, i) => t + (Math.abs(p[0] - b[i][0]) + Math.abs(p[1] - b[i][1]) + Math.abs(p[2] - b[i][2])) / 3, 0) / a.length;
-    await game(page, () => { const g = window.__game; for (let i = 0; i < 3 && g.settings.corner !== 'sky'; i++) g.cycleCorner(); g.paused = true; });   // still, without the pause screen
+    await game(page, () => { const g = window.__game; for (let i = 0; i < 3 && g.settings.corner !== 'sky'; i++) g.cycleCorner(); g.testHold = true; g.paused = true; });   // still, without the pause screen
     await frames(page, 4);
     const copy = await blocks(null);
     await game(page, () => { document.querySelector('.corner.sky canvas').style.visibility = 'hidden'; });

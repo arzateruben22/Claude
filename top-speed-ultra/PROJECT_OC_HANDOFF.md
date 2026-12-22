@@ -13,6 +13,25 @@ The owner wants to move this work to a new chat. **Best moment: after v97 is liv
 Continue Project OC (OC Ultra) in the repo arzateruben22/claude, branch claude/pursuit-one. Read top-speed-ultra/CLAUDE.md, then the top of top-speed-ultra/PROJECT_OC_HANDOFF.md ("Moving to a new chat" and the table under it), the newest entries of owner-refs/DECISIONS.md and PROJECT_OC_PROGRESS.md, and tools/session-kit/README.md. Then finish what is in the table, in this order: anything left of the Ultra freeze fix and v97, the hotter Pursuit, the neon HUD and menus, ChatGPT's stadium and R sign when it says "ready", Cops and Robbers, then the rest. At most three builds at once. Use Opus for everything. Land all work on claude/pursuit-one, update both live links as each piece passes, show me pictures of people, Pursuit and the neon HUD before they go in, and give me every time in Pacific.
 ```
 
+**Paused at 9:10 AM PT, 2026-12-22, to finish the rest faster** (one machine, three test lanes, about 20 jobs). Work is on each branch, unsaved files on
+`claude/backup-wip/<worktree>`: Luna (worktree `luna`), The Schefller's inside and roof (`schefin`), faster cars (`speed`), Founder 333 and flames (`founder200`,
+`founder`), Ultra add-on (`ultraaddon`), OC Vespera (`vespera`), Pursuit drops (`drops`), online rooms (`online`), neon pass 4 (`neon3`). Still running in the
+old chat: the Ultra fix, v97's pieces, hotter Pursuit, neon HUD and menus, Cops and Robbers, ChatGPT's three pull requests.
+
+**Six chats from 9:45 AM PT, 2026-12-22**, each on its own machine (owner: "Yes start the second chat now", then "Speed this project up!!"):
+
+| Chat | Jobs |
+|---|---|
+| Main ("Project OC continuation") | Ultra freeze fix; v97 (Chad and Kate, doors, HD menu cars, glass chat, crowd); ChatGPT's pull requests and stadium; all merging, both live links |
+| Second machine | The Schefller's inside and roof, Luna, faster cars, Founder 333 with flames, Ultra add-on, Vespera, Pursuit drops, neon pass 4, online rooms |
+| Neon HUD and menus | `claude/neon-ui-2026-12-22` |
+| Hotter Pursuit | `claude/pursuit-crazier-2026-12-21` (rules, tuning) and `claude/pursuit-show-2026-12-22` (what you see and hear) |
+| Cops and Robbers | `claude/cops-robbers-2026-12-21` |
+| Ultra graphics leap | `claude/ultra-leap-2026-12-22`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md` |
+
+**Only the main chat lands work on `claude/pursuit-one` and updates the two live links**, until the owner says it has ended; then the second machine's chat does both.
+Test and picture scripts from the main chat's machine: `tools/session-kit/bench/<name>/`.
+
 Rules the owner gave in the old chat that are not in `CLAUDE.md`:
 
 - Work lands on `claude/pursuit-one` (this replaces `claude/always-on`). Each feature has its own branch, merged there. Never touch `main` or anything outside `top-speed-ultra/`.
@@ -30,7 +49,7 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | Work | Branch | Brief or target | State |
 |---|---|---|---|
 | Ultra freeze fix (v96.1) | `claude/ultra-freeze-2026-12-21` | `owner-refs/bugs/2026-12-21-ultra-freeze/` | In review, then repair and release |
-| Stadium, R sign, outside | `claude/schefller-2026-12-21` | `owner-refs/images/schefller-target-2026-12-22/` | Handed to ChatGPT: `codex-prompts/stadium-sign-2026-12-22.md`, branch `codex/stadium-sign-2026-12-22` |
+| Stadium, R sign, outside | `claude/schefller-2026-12-21` | `owner-refs/images/schefller-target-2026-12-22/` | ChatGPT is building it (the owner pasted the prompt, ~9:15 AM PT): `codex-prompts/stadium-sign-2026-12-22.md`, branch `codex/stadium-sign-2026-12-22` |
 | The Schefller inside and roof | `claude/schefller-inside-2026-12-22` | `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` | Being built |
 | Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Being built |
 | Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Being built; pictures to the owner before merging |
@@ -122,6 +141,12 @@ and browser runs take turns through `scratchpad/bin/slot <command>` (three slots
 timing checks fail. If the machine restarts again: the workflow scripts are in
 `/root/.claude/projects/-home-user-Claude/<session>/workflows/scripts/`, already carrying the "continue from the worktree" note;
 relaunch each with its `scriptPath`.
+
+**Ready to merge for v97 (2026-12-22): the frozen Ultra iPhone** (`claude/ultra-freeze-2026-12-21`, local, not pushed): the first entry with
+that name in the progress log. Merge first; `App.tsx` no longer sets its own screen, so any branch calling `setScreen` or `ev.pause` must
+change the game's state instead. Then the owner tries Ultra in Anaheim on his phone.
+With `claude/ultra-addon-2026-12-21` it conflicts in Game.ts, App.tsx, render/budget.ts and the progress log: run
+`tools/merges/ultra-freeze-with-ultra-addon.py` after git stops (it keeps both sides), then `node tests/ultra-loss.mjs`.
 
 **Live since 9:17 PM PT: v96** (built from `19136d8ad`). Main version `1797916661-7e03` (seq 94), V&V `1797916665-1582` (seq 45); both
 private. Any "v95" named as live below is out of date.

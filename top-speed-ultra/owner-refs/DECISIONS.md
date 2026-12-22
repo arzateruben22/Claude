@@ -2137,6 +2137,33 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - **2026-12-22, ~8:58 AM PT: finish and move to a new chat.** Owner: "Finish whatever tasks so I can transfer this conversation over already
   too". Nothing new starts in this chat; what is close gets finished; the opening prompt is at the top of `PROJECT_OC_HANDOFF.md`.
 
+- **2026-12-22, ~9:05 AM PT: quicker.** Owner: "We need this done quicker!!" Nine jobs paused so the Ultra fix, v97, hotter Pursuit and the
+  neon HUD and menus get the machine.
+
+- **2026-12-22, ~9:12 AM PT: a second chat.** Owner: "Yes start the second chat now". It takes the nine paused jobs on its own machine.
+
+- **2026-12-22, ~9:38 AM PT: speed it up.** Owner, with a post about 100+ agents rebuilding Manhattan
+  (`owner-refs/images/speed-comparison-2026-12-22/`): "This is ridiculous!!! Speed this project up!!" The neon HUD and menus, hotter Pursuit,
+  and Cops and Robbers each move to a chat with its own machine.
+
+- **2026-12-22, ~9:41 AM PT: graphics leap.** Owner, with a picture of a browser surf game: "Graphics like this are insane too ... get me this
+  quality ASAP ... GET IT DONE!!" Targets in `owner-refs/images/graphics-target-2026-12-22/`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md`,
+  own chat and machine, branch `claude/ultra-leap-2026-12-22`.
+
+- **2026-12-22, ~10:01 AM PT: Ultra fix.** Owner: "push the Ultra fix live once it passes".
+
+- **2026-12-22, ~10:25 AM PT: The Schefller outside, seven fixes** sent to ChatGPT by the owner ("Pasted") for PR #63: black road patches in
+  Ultra, the long wing's view, bold sign letters, palm behind the R, tan stadium with windows and its gate arch, deeper red R, sunset light.
+  Check all seven against `owner-refs/images/schefller-target-2026-12-22/` before merging.
+
+- **2026-12-22, ~10:30 AM PT: vertical or sideways.** Owner: "Should we make this game turn horizontal when playing or keep it vertical ?"
+  Suggested and approved ("Yes"): keep both, vertical first. (1) A one-time tip on the first drive, "Turn your phone for a wider view.", shown once
+  and never interrupting; (2) a setting: Auto, Vertical, Sideways; (3) the neon HUD designed properly for sideways: steering under one
+  thumb, gas and brake under the other. Built in the neon HUD chat on `claude/neon-ui-2026-12-22`.
+
+- **2026-12-22, ~10:50 AM PT: Kate approved.** Owner, shown her new look: "Yes" to putting her in v97 with softer brown eyebrows (they were
+  jet black). The block characters' paler arms at the wheel by day: fix for all of them later.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

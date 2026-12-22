@@ -40,6 +40,15 @@ for (const venue of ['stoppage','lot57']) {
   });
 }
 
+test('a phone that has already lost its graphics draws less on foot, and Low stays as it was',()=>{
+  for (const venue of ['stoppage','lot57']) {
+    for (const q of ['hd','ultra']) assert.equal(venueRatio(venue,q,true,393,852,2,true),1.2);
+    assert.equal(venueRatio(venue,'low',true,393,852,2,true),2);
+    assert.equal(venueRatio(venue,'ultra',false,1440,810,2,true),2);
+    assert.deepEqual(venueBuffers(venue,true,393,852,1.2,true),{screenAA:true,shadowLimit:1024});
+  }
+});
+
 test('a tablet of any make gets the phone buffers on foot, a desktop never does',async()=>{
   const {navigator:nav}=globalThis;
   const on=async (n,{ua='',touch=false,w,h,search=''})=>{

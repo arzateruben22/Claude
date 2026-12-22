@@ -1,4 +1,4 @@
-import { walkingPhone } from '../../game/render/budget';
+import { walkingPhone, walkingLean } from '../../game/render/budget';
 // How Lot 57 is drawn at each of the three graphics presets (the owner, 2026-10-21: "let's just stick with 3"):
 //   Low    the retro look (lot57/retro.ts): full resolution and crisp, cel-shaded, saturated simplified colour, a
 //          limited palette with a fine ordered dither, dark outlines, hard one-step sun shadows, a banded sky; no
@@ -36,6 +36,8 @@ const PIPE: Record<Quality, Pipe> = {
   hd: { retro: false, msaa: 4, bloom: true, ao: false, grade: true, aniso: 8, spots: 0, spotMap: 0, mirror: false, rim: 1.1, fill: 1.05 },
   ultra: { retro: false, msaa: 4, bloom: true, ao: true, grade: true, aniso: 16, spots: 4, spotMap: 1024, mirror: true, rim: 2.1, fill: 1.7 },
 };
+// (a phone: 2x, as in the drive; the page's own caps are main.ts's)
+if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) for (const p of [PIPE.hd, PIPE.ultra]) p.msaa = Math.min(p.msaa, 2);
 /** the golden hour's light: the sun a deeper amber, the sky's light warmer (render time only; Environment keeps its own) */
 const SUN_GOLD = new THREE.Color(1.0, 0.8, 0.56), HEMI_GOLD = new THREE.Color(1.08, 0.94, 0.8);
 
@@ -144,7 +146,7 @@ export class Look {
     } else {
       this.toon.unstyle();
       this.lowCasters(false);
-      const { screenAA } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, pr);
+      const { screenAA } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, pr, walkingLean());
       const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: screenAA ? 0 : P.msaa });
       const c = new EffectComposer(r, rt);
       // Only the scene uses depth and optional MSAA. The clone (rt2) is the RenderPass destination.
@@ -152,7 +154,7 @@ export class Look {
       c.renderTarget1.depthBuffer = false;
       const names: string[] = [];
       c.addPass(new RenderPass(this.scene, this.camera)); names.push('scene (render)');
-      if (P.ao) {
+      if (P.ao && !walkingLean()) {
         const g = new GTAOPass(this.scene, this.camera, size.x, size.y);
         // Ambient occlusion reads the normal pass's depth texture. Both filters draw fullscreen.
         g.gtaoRenderTarget.depthBuffer = g.pdRenderTarget.depthBuffer = false;
@@ -222,7 +224,7 @@ export class Look {
   warmRetro() { this.retro?.warm(); }
   /** the window changed size */
   resize(pr: number) {
-    const { screenAA } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, pr);
+    const { screenAA } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, pr, walkingLean());
     if (this.composer && this.composer.renderTarget2.samples !== (screenAA ? 0 : PIPE[this.quality].msaa)) {
       this.apply(this.quality, pr);
       return;

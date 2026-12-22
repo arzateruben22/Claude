@@ -1,4 +1,4 @@
-import { walkingPhone } from '../../../game/render/budget';
+import { walkingPhone, walkingLean } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
 // fictional sports bar at the real spot on South Claudina Way in Anaheim, built in code; the streets, the I-5 and the
 // rest of the block from OpenStreetMap through Overture (ODbL, credited on screen). You walk it as your driver from the
@@ -78,6 +78,9 @@ import { BarFans } from './fans';
 import { fanClubGate, arcPlaces, FAN } from '../../engine/fan-club';
 
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+// (a phone keeps every pixel here, unlike the drive: Ultra is never softer than Low. The memory comes from FXAA in place of
+// MSAA, smaller occlusion buffers and a 2048 sun map (engine/venue-resolution.ts): 86 MiB of targets at 393 x 852, as at
+// the drive's ratio 1.5 with 2x MSAA. Only a phone that has already run out draws fewer: walkingLean.)
 const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 declare global { interface Window { __onfoot?: Record<string, unknown>; __onfootError?: string } }
@@ -554,8 +557,8 @@ async function main(page: Embed, options: MountOptions) {
     applyDetail(qq);
     lotFolk.setQuality(qq); refreshDynamic();
     const mobile = walkingPhone(), mobileUltra = mobile && qq === 'ultra';
-    const pr = venueRatio('stoppage', quality, mobile, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
-    const { screenAA, shadowLimit } = venueBuffers('stoppage', mobile, innerWidth, innerHeight, pr);
+    const pr = venueRatio('stoppage', quality, mobile, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR), walkingLean());
+    const { screenAA, shadowLimit } = venueBuffers('stoppage', mobile, innerWidth, innerHeight, pr, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
     if (mobile && P.shadows) {
       // Keep the full sun box at either resolution, including an Ultra to HD switch.
@@ -583,7 +586,7 @@ async function main(page: Embed, options: MountOptions) {
       c.renderTarget1.samples = 0;
       c.renderTarget1.depthBuffer = false;
       c.addPass(new RenderPass(scene, camera));
-      if (P.ao) {
+      if (P.ao && !walkingLean()) {
         // S4's repair: a wider radius and a stronger blend, so the contact shading under feet, tables and stools and
         // in the corners reads in the frame (the defaults, 0.25 m and 0.8, barely showed beside HD)
         // (S4's second repair: stronger again, radius 0.5 to 0.65 m and scale 1.3 to 1.6, the art review's "a stronger
@@ -663,8 +666,8 @@ async function main(page: Embed, options: MountOptions) {
   const _near = { x: 0, z: 0 };
   const nearPoint = () => { if (view === 'overhead') { _near.x = overhead.target.x; _near.z = overhead.target.z; } else { _near.x = camera.position.x; _near.z = camera.position.z; } return _near; };
   const onResize = () => {
-    const P = PRESET[quality], pr = venueRatio('stoppage', quality, walkingPhone(), innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
-    const { screenAA, shadowLimit } = venueBuffers('stoppage', walkingPhone(), innerWidth, innerHeight, pr);
+    const P = PRESET[quality], pr = venueRatio('stoppage', quality, walkingPhone(), innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR), walkingLean());
+    const { screenAA, shadowLimit } = venueBuffers('stoppage', walkingPhone(), innerWidth, innerHeight, pr, walkingLean());
     if (composer && (composer.renderTarget2.samples !== (screenAA ? 0 : P.msaa) ||
         env.sun.shadow.mapSize.x !== Math.min(shadowLimit, P.shadows))) applyQuality(quality, false);
     buffer.resize(innerWidth, innerHeight, pr);

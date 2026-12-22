@@ -93,7 +93,7 @@ try {
     if (quality==='ultra') {
       assert.equal(data.pixelRatio,reference?1:2);
       if(venue==='stoppage') assert.ok(data.ao);
-      else assert.equal(data.msaa,reference?4:0); // FXAA at a phone density
+      else assert.equal(data.msaa,reference?2:0); // FXAA at a phone density
     }
     assert.ok(data.peakBytes>0 && data.peakBytes<296*1048576, 'Peak must stay under 296 MiB');
     await page.close();

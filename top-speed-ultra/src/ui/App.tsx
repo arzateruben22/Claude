@@ -19,7 +19,7 @@ import bannerFree from './assets/banner-free.webp';
 import bannerPursuit from './assets/banner-pursuit.webp';
 import { LoadingScreen } from './LoadingScreen';
 import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Game, Result, CORNER_PX } from '../game/Game';
+import { Game, Result, CORNER_PX, type Graphics3D } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { pursuitResult } from './pursuitResult';
@@ -70,7 +70,7 @@ import {ProfileMedal} from '../ultra/Rewards';
 import {returnToRewards as returnAfterPreview, forgetReward} from '../ultra/returnRoute';
 import { Ico } from './Icons';
 import { Homes } from './Homes';
-import { takeGpuRisk } from '../game/render/budget';
+import { takeGpuRisk, leaveGpuRisk, leanUltra } from '../game/render/budget';
 import type { Job } from '../game/story';
 import { WorldMap } from './WorldMap';
 import { RadioCard } from './RadioCard';
@@ -198,6 +198,8 @@ const HINT_RADIAL = 'tsu.hint.radial';   // the one-time "Hold Pause for the qui
 const HINT_RETRO_TBAR = 'tsu.hint.retrotbar';
 const RETRO_HINT_MS = 4000;
 
+// (outside the component: React may run a first render twice, and only the first finds the breaker's mark)
+const bootNote = { current: '' };
 export function App({ slots }: { slots?: AppSlots } = {}) {
   const host = useRef<HTMLDivElement>(null);
   const game = useRef<Game | null>(null);
@@ -205,7 +207,17 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const activityHud = useRef<ActivityHandle>(null);
   const lastHud = useRef<HudData | null>(null);                        // the latest readouts, for the pause screen
   const mapRef = useRef<HTMLCanvasElement>(null);
+  // Where the player is, told by the game (Game.stage) and by nothing else: until 2026-12-22 this file also guessed it, and
+  // "Resume" on the menu put the driving controls over the menu's self-driving car. 'loading' until the game is ready.
   const [screen, setScreen] = useState<Screen>('loading');
+  // a second line, not the rule: if the two ever differ, the game's answer goes on screen within a second
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const s = game.current?.stage;
+      if (s) setScreen((was) => { if (was === 'loading' || was === s) return was; console.warn(`screen ${was}, game ${s}: corrected`); return s; });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
   // One title covers a direct landing from the first paint until CabinStep
   // presents the first walking frame. Street arrivals never enter this state.
   const [directTitle, setDirectTitle] = useState(DIRECT_LINK);
@@ -224,16 +236,21 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [loadProgress, setLoadProgress] = useState<number | null>(null);
   // the crash-loop breaker (render/budget.ts): a phone whose last page died on High or Ultra (no event; the viewer
   // reloaded it) starts on Retro Low, saved, and is told why once the menu is up
-  const bootNote = useRef('');
   const [bootShown, setBootShown] = useState('');
   const [settings, setSettings] = useState<Settings>(() => {
     const s = loadSettings(), risk = takeGpuRisk();
     if (!risk || !(s.quality === 'high' || s.quality === 'ultra')) return s;
     const next = { ...s, ...graphicsPatch('retro') };
     saveSettings(next);
-    bootNote.current = `The game closed on ${risk.quality === 'ultra' ? 'Ultra' : 'High'} last time (this phone ran short of graphics memory), so it started on Retro Low. You can pick Ultra again in Settings.`;
+    bootNote.current = `The game closed on ${risk.quality === 'ultra' ? 'Ultra' : 'High'} last time (this phone ran short of graphics memory), so it started on Retro Low. You can pick Ultra again in Settings${leanUltra() ? '; it will run a lighter version' : ''}.`;
     return next;
   });
+  // (a page put away by the player is not a page that ran out: the breaker's mark says which)
+  useEffect(() => {
+    const go = () => leaveGpuRisk(true), back = () => leaveGpuRisk(false), seen = () => leaveGpuRisk(document.hidden);
+    addEventListener('pagehide', go); addEventListener('pageshow', back); document.addEventListener('visibilitychange', seen);
+    return () => { removeEventListener('pagehide', go); removeEventListener('pageshow', back); document.removeEventListener('visibilitychange', seen); };
+  }, []);
   // the menu's tile: Free Drive, or Easy / Medium / Extreme (timed runs, Speed Survival's rules); saved with the settings
   const tile: Tile = settings.tile;
   // Pursuit's starting heat the last time it was picked (the Pursuit tile goes back to it)
@@ -248,9 +265,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [hudOn, setHudOn] = useState(true);
   // Pursuit's intro (game/pursuitIntro.ts): which part is up; the HUD and the controls wait under it
   const [introUi, setIntroUi] = useState<'full' | 'still' | 'flash' | 'hud' | 'off'>('off');
-  const [lost, setLost] = useState(false);
-  const [lostNote, setLostNote] = useState('');                       // what the game did about a lost context (a step down)
-  const [lostBack, setLostBack] = useState(false);                    // back, with a note: the panel stays until Resume
+  const [gfx, setGfx] = useState<Graphics3D>('ok');                   // the 3D context (Game.context3D): the "Graphics reset" card
+  const [gfxNote, setGfxNote] = useState('');                         // what the game did about a loss (a step down)
   const [error, setError] = useState('');
   const [boardMode, setBoardMode] = useState<Mode>('survival');
   const [moreOpen, setMoreOpen] = useState(false);                    // the menu's overflow: the screens that are not on the front page
@@ -357,11 +373,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       // A returning guest without membership landed successfully. Leave the
       // membership prompt and Drive on available at their parked car.
       if (g.venue()?.phase === 'parked') return;
-      if (g.inAttract) setScreen('menu');
       toast('Could not open that venue from here. Use Go to on the map', 'info');
     }, e => {
       handoff?.shown();
-      if (g.inAttract) setScreen('menu');
       toast(`Could not open that venue. ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad');
     });
   };
@@ -384,15 +398,15 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.kind === n.kind && v.label === n.label && v.sub === n.sub) ? v : n; });
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind, prio) => toast(text, kind, prio),
-        over: (r) => { notices.clear(keepAfterDrive); setResult(r); setScreen('over'); },
-        pause: (on) => setScreen((s) => (on ? (s === 'playing' ? 'paused' : s) : s === 'paused' ? 'playing' : s)),
+        over: (r) => { notices.clear(keepAfterDrive); setResult(r); },
+        stage: (s) => setScreen(s),
         loading: (on, text, progress) => { if (text) setLoadingText(text); setLoadProgress((was) => (!on ? was : progress !== undefined ? Math.max(0, Math.min(1, progress)) : null)); setBusy(on); },
-        context: (l, note) => { setLostNote(note ?? ''); setLostBack(!l); setLost(l || !!note); },
+        graphics: (state, note) => { setGfx(state); setGfxNote(note); },
         settings: (p) => update(p),
         hudToggle: (on) => setHudOn(on),
         intro: (phase) => setIntroUi(phase),
         corner: (c) => update({ corner: c }),
-        foot: (on) => { setRadial(null); setRadioOpen(false); setPanel(null); setScreen(on ? 'foot' : 'playing'); },
+        foot: () => { setRadial(null); setRadioOpen(false); setPanel(null); },
       });
     } catch (e) {
       setError('This game needs WebGL 2, and this browser or device has it turned off. ' + String((e as Error).message || ''));
@@ -408,10 +422,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     (window as unknown as { __castInfo: () => Promise<unknown> }).__castInfo = () => import('./castStage').then((m) => { let s = {}; try { s = JSON.parse(localStorage.getItem('tsu.settings') ?? '{}') ?? {}; } catch { /* no save */ } return m.castInfo(s); });
     g.init().then(() => {
       if (DEVICE_TEST) {
-        void beginDeviceTest(g, settings).then(() => setScreen('playing'), e => setError(String(e)));
+        void beginDeviceTest(g, settings).catch(e => setError(String(e)));
         return;
       }
-      setScreen(DIRECT_LINK ? 'playing' : 'menu');
       if (bootNote.current) setBootShown(bootNote.current);
       if (DIRECT_LINK) {
         setLinkDriving(true);
@@ -543,7 +556,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (activity) club = undefined;
     clubTrip.current = club;
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
-    setScreen('playing');
     if (club || activity) game.current?.setErrand(null);
     void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, explicitStart: !!club || !!activity, ghost: club?.ghost, activity });
     if (activity) return;
@@ -566,9 +578,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     }
   };
   const startActivity = (id: string) => drive('free', undefined, id);
-  const resume = () => { setPanel(null); game.current?.setPaused(false); setScreen('playing'); };
+  const resume = () => { setPanel(null); game.current?.setPaused(false); };
   const openFeedback = () => { if (game.current) setReport(formatReport(game.current.report())); setPanel('feedback'); };
-  const toMenu = () => { notices.clear(keepAfterDrive); clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
+  const toMenu = () => { notices.clear(keepAfterDrive); clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); };
   const navigate = (label: string | null) => {
     if (game.current?.navigateTo(label)) setNavTarget(label);
     setPanel(null);
@@ -883,7 +895,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <div className="stage" ref={host} />
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
         assists={null} onGear={() => game.current?.holdManual()} />
-      {playing && mode === 'free' && !busy && !lost && !panel && game.current &&
+      {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current &&
         <ActivityHUD ref={activityHud} game={game.current} />}
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its
           square frame and says it is a live view. Tap cycles map, sky camera, off. */}
@@ -1038,7 +1050,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
       )}
 
-      {screen === 'paused' && !panel && (() => {
+      {screen === 'paused' && gfx === 'ok' && !panel && (() => {
         // The pause screen, in the Midnight / Velocity design of the menu and Settings (owner, 2026-11-22: "make sure the new
         // menu looks like this too when we're playing"): the run line, RESUME as the one big action, MAP, STORE and SETTINGS as
         // tiles, then RESTART and END DRIVE (in every mode it ends the run and shows the end card, whose Main menu goes on to
@@ -1161,11 +1173,20 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             : !benchBoot && !stillsBoot ? loadProgress : loadProgress === null ? null : loadProgress * 0.85}
           tuning={benchBoot && !!bench} />
       )}
-      {bootShown && !lost && <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Started on Retro Low"><h2>Started on Retro Low</h2><p>{bootShown}</p><button className="btn primary" onClick={() => setBootShown('')}>OK</button></div></div>}
+      {bootShown && gfx === 'ok' && <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Started on Retro Low"><h2>Started on Retro Low</h2><p>{bootShown}</p><button className="btn primary" onClick={() => setBootShown('')}>OK</button></div></div>}
       {/* the one notice (toasts, hints, results): over the menu and the drive, under a lost-context card */}
       <Notices queue={notices} place={inMenu ? 'menu' : 'drive'} />
       {/* (over everything, the pause screen and a "Preparing Ultra" sheet too: a loss mid-switch must be seen) */}
-      {lost && <div className="overlay center"><div className="panel narrow"><h2>Graphics reset</h2><p>{lostBack ? 'The 3D context is back.' : 'The browser dropped the 3D context for a moment. It\'s coming back on its own; press Resume when it does.'}</p>{lostNote && <p>{lostNote}</p>}<button className="btn primary" onClick={() => { if (lostBack) { setLost(false); setLostNote(''); setLostBack(false); } resume(); }}>Resume</button></div></div>}
+{/* (a walk has its own page and context: this waits until the player is back at the car) */}
+      {gfx !== 'ok' && screen !== 'foot' && (
+        <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Graphics reset">
+          <h2>Graphics reset</h2>
+          <p>{gfx === 'back' ? 'The 3D picture is back.' : gfx === 'stuck' ? 'The 3D picture did not come back. Reload to carry on: your progress is saved.' : 'The phone or browser dropped the 3D picture. Bringing it back…'}</p>
+          {gfxNote && <p>{gfxNote}</p>}
+          {gfx === 'back' && <button className="btn primary" onClick={() => { setPanel(null); game.current?.resumeGraphics(); }}>{screen === 'playing' || screen === 'paused' ? 'Resume' : 'OK'}</button>}
+          {gfx === 'stuck' && <button className="btn primary" onClick={() => location.reload()}>Reload the game</button>}
+        </div></div>
+      )}
     </div>
   );
 }
