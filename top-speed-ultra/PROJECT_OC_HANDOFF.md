@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Anaheim exits and phone drives · PR #60 · December 21, 2026 · 8:31 PM PT
+
+Keep the mapped streets open at 234 and 1256 in Free Drive. Compare the isolated staged and immediate Park timings with the shared run before review. Reassess the outer blocks after Neon 3.
+
 ## Arterial review · #60 · December 21, 2026 · 6:09 PM PT
 
 Ball Road has a 397 m gap and Orangewood a 275 m gap. Use signed returns or the mapped detours pending approved Overture data. The counts are estimates. Auto-drive can hand back at Brookhurst. Repeat neon3 and Cops and Robbers when those branches land. Verify all apparent stalls on device.

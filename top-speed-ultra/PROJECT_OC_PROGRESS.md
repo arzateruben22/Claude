@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Anaheim exits and phone drives · PR #60 · December 21, 2026 · 8:31 PM PT
+
+The phone approach matrix passed 224/224 at 390 × 844 across all ten streets, day and night, Retro and Ultra, with traffic. Reviewed the frames and published ten matched sheets under `control/gfx/anaheim-grid-2026-12-21/`. The outlying blocks are sparse on La Palma and Ball. The city budget passed at 95.0 MiB initially and 222.7 MiB peak through preset switches and recovery. Both Pursuit escapes passed unranked without abrupt stops.
+
+The first rolling approach run found that freeway returns intercepted ramps 234 and 1256. Free Drive now keeps the car and traffic on the mapped exit and hides that loop mesh while street access is open. The fallback sweep retained 221/221 player and 442/442 AI returns. The new dual-mode probes passed at 100 stations with 200 AI samples. TypeScript and the production build passed at 15,183,035 bytes. An intermittent arrival assertion at exit 1142 caught the initial boot screen at 100%. The test now waits for first boot to finish before its synchronous sweep and reports any in-drive cover. Two consecutive reruns passed 35/35 handoffs, all 85 routed frames, five venue plans and both in-place refusals.
+
 ## Arterial review · #60 · December 21, 2026 · 6:09 PM PT
 
 Retained all 971 original lane counts and removed the median-width inference. Tapered collision and painted edges over 40 m. Rebuilt furniture, aprons, towers and footprints, restored activity coordinates and adjusted traffic when a stationary car obstructs the street. Streamed sign work by tile. Reinstated strict ramp-mouth measurements and fixed route totals. The older browser build failed two venue checks. Each lot now starts with independent populated traffic, and direct exit fixture placement refreshes navigation before checking the UI.

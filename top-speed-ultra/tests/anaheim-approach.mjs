@@ -7,6 +7,10 @@ const game = process.argv[2] ?? 'dist/top-speed-ultra.html';
 const exits = JSON.parse(readFileSync('src/data/anaheim/drive-exits.json','utf8'));
 try {
   const {page,errors} = await open({game,dpr:1,settings:{quality:'low',style:'retro',density:'moderate'}});
+  // The boot screen stays mounted briefly at 100% while the main menu
+  // becomes interactive. Finish boot before the synchronous drive sweep,
+  // which otherwise prevents React removing that screen for all 35 exits.
+  await page.waitForFunction(()=>!document.querySelector('#loading,.loading-screen,.loadbar'));
   const result = await page.evaluate(exits => {
     const g = window.__game;
     g.hold(true); g.attract=false; g.setPaused(true); g.mode='free';
@@ -107,7 +111,11 @@ try {
         if (g.venueState || g.routeName!==destination ||
           document.querySelector('[data-arrival],#onfoot-host') ||
           [...document.querySelectorAll('[data-veil],#loading,.loading-screen,.loadbar,[data-vv-title]')].some(visible))
-          throw Error('Unexpected automatic arrival on '+id);
+          throw Error('Unexpected automatic arrival on '+id+' '+JSON.stringify({
+            route:g.routeName,destination,phase:g.venueState?.phase,
+            mounted:document.querySelector('[data-arrival],#onfoot-host')?.tagName,
+            covers:[...document.querySelectorAll('[data-veil],#loading,.loading-screen,.loadbar,[data-vv-title]')]
+              .filter(visible).map(n=>n.outerHTML.slice(0,100))}));
       };
       g.simulate(1/120); check();
       g.placeCar(ramp,station-.44,0,12);
