@@ -19,16 +19,15 @@ function useTick(ms = 1000) {
 const mins = (secs: number) => { const m = Math.floor(secs / 60); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
 
 /** Founders' Road: two goals, "312 / 400 mi" and "Heat 5 chase 3:10 / 4:00", and a bar each. No countdown: the "N days left"
- *  chip went on 2026-12-21 (owner: "take off the eta for days on it too"). The road still closes on Mar 31, 2027
- *  (progress.ts), and the card's own words keep saying so ("Earn it free by driving, until Mar 31, 2027"), so the term is
- *  not hidden. Nothing here sells anything (the Founder Edition is in the Store, not on this widget). `onOpen` (the menu)
+ *  chip went on 2026-12-21 (owner: "take off the eta for days on it too"), and the closing date with it the same day
+ *  ("Yes remove the closing date"): the road never closes. Nothing here sells anything (the Founder Edition is in the Store, not on this widget). `onOpen` (the menu)
  *  adds a button that opens the Goals and passport panel. */
 export function HypercarProgress({ game, compact = false, onOpen }: { game: Game; compact?: boolean; onOpen?: () => void }) {
   useTick();
   const pr = game.progress, f = pr.founders(), tier = game.trafficTier;
   return (
     <section className={'pg hyper' + (f.earned ? ' earned' : '') + (compact ? ' compact' : '')} aria-label="Founders' Road: the OC Hypercar, free by driving" data-pg="hypercar">
-      <div className="pg-row"><h3>Founders' Road</h3>{f.earned ? <span className="pg-chip">Unlocked</span> : !f.open && <span className="pg-chip">Closed</span>}</div>
+      <div className="pg-row"><h3>Founders' Road</h3>{f.earned && <span className="pg-chip">Unlocked</span>}</div>
       <div className="pg-row"><span className="pg-big" data-pg="hypercar-text">{f.text}</span></div>
       {f.earned ? <span className="pg-bar done" role="progressbar" aria-valuemin={0} aria-valuemax={1} aria-valuenow={1} aria-label="OC Hypercar unlocked"><i style={{ width: '100%' }} /></span> : <>
         <span className="pg-goal" data-pg="hyper-miles"><small>{f.milesDone ? '✓ ' : ''}{f.milesText} driven</small>
@@ -36,13 +35,12 @@ export function HypercarProgress({ game, compact = false, onOpen }: { game: Game
         <span className="pg-goal" data-pg="hyper-chase"><small>{f.chaseDone ? '✓ ' : ''}{f.chaseText} (one Pursuit run)</small>
           <span className={'pg-bar' + (f.chaseDone ? ' done' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={FOUNDERS.chaseSecs} aria-valuenow={Math.floor(f.chase)} aria-label="Longest Heat 5 Pursuit run toward the OC Hypercar"><i style={{ width: `${(f.chaseFrac * 100).toFixed(1)}%` }} /></span></span>
       </>}
-      {compact && !f.earned && !f.missed && <small>Earn it free by driving: 400 miles, and 4:00 in one Pursuit run. Free until Mar 31, 2027.</small>}
+      {compact && !f.earned && <small>Earn it free by driving: 400 miles, and 4:00 in one Pursuit run.</small>}
       {compact && <MilesLine game={game} />}
       {onOpen && <button type="button" className="pg-open" data-pg="open-goals" onClick={onOpen}>Goals and passport<i aria-hidden="true">›</i></button>}
       {!compact && <>
         <small>{f.earned ? 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
-          : f.missed ? "Founders' Road closed on Mar 31, 2027, so the free OC Hypercar can't be earned any more. Everything you earned stays yours."
-            : `Earn it free by driving, until Mar 31, 2027, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The heat tops out at Heat 5 two minutes in, so that's two minutes at the top. A run continued with an ad doesn't count.`}</small>
+          : `Earn it free by driving, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The heat tops out at Heat 5 two minutes in, so that's two minutes at the top. A run continued with an ad doesn't count.`}</small>
         <small className="pg-note">Only active driving counts toward the miles: unpaused, above 40 mph, your hands on the car. Road Points still add up ({TIER_MULT[tier]} a mile in {TIER_LABEL[tier]}, venue time up to {VENUE_POINTS.perDay} a day). {GOAL_COPY.saved}</small>
       </>}
     </section>

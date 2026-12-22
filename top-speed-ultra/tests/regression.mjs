@@ -9963,9 +9963,9 @@ const ECON_VIEW = async (page, name) => {
 };
 async function econMenu(page, tag) {
   // the menu's Founders' Road widget at 87 / 400 mi and a 3:10 chase, the goals and passport panel, and the garage's miles gates
-  // (owner, 2026-12-21: "take off the eta for days on it too") the card has no "N days left" chip any more; the closing
-  // date stays in the card's own words
-  await check(`economy ${tag}: the menu shows "87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar", a bar per goal, no days countdown, and the closing date (Mar 31, 2027) in its words`, async () => {
+  // (owner, 2026-12-21: "take off the eta for days on it too") the card has no "N days left" chip any more, and
+  // ("Yes remove the closing date", the same day) the road has no end date: nothing on the card names one
+  await check(`economy ${tag}: the menu shows "87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar", a bar per goal, no days countdown and no closing date`, async () => {
     await game(page, () => { const g = window.__game; g.progress.s.points = 312.4; g.progress.s.miles = 87; g.progress.s.hyper.chase = 190; g.progress.s.announced = ['rossini-gt', 'rossini-brio']; g.profile.setEarnedCars(g.progress.earnedCars()); g.profile.p.credits = 640; });
     await page.waitForSelector('[data-pg="hypercar"]');
     await page.waitForFunction(() => /87 \/ 400 mi · Heat 5 chase 3:10 \/ 4:00 to the OC Hypercar/.test(document.querySelector('[data-pg="hypercar-text"]')?.textContent ?? ''), null, { timeout: 10000 });
@@ -9974,7 +9974,7 @@ async function econMenu(page, tag) {
     });
     expect(r.text === '87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar', `widget: ${JSON.stringify(r)}`);
     expect(r.chip === '' && !/\b(days?|hours?) left\b/i.test(r.note) && !r.daysChip, `a countdown is back on the card: chip "${r.chip}", ${r.note.slice(0, 200)}`);
-    expect(/until Mar 31, 2027/.test(r.note), `the card no longer says when Founders' Road closes: ${r.note.slice(0, 240)}`);
+    expect(!/2027|until|clos(es|ed)/i.test(r.note), `a closing date is back on the card: ${r.note.slice(0, 240)}`);
     expect(Math.abs(parseFloat(r.w) - 21.75) < 0.5, `miles bar ${r.w}`);
     // the widget is the free goal: no purchase line beside it (the Founder Edition is in the Store only)
     expect(/Earn it free by driving/.test(r.note) && !/Founder Edition|get the|buy|\$|price|in the Store|while it lasts/i.test(r.note), `widget copy has a purchase pitch or lacks the free line: ${r.note.slice(0, 240)}`);
@@ -10123,7 +10123,7 @@ await group('economy', async (use) => {
     expect(r.had && r.still && r.unseen.join() === 'rossini-brio' && r.saved.includes('rossini-brio'), JSON.stringify(r));
     return `at ${r.miles.toFixed(2)} mi: toast "${r.toasts.find((t) => /Unlocked/.test(t))}", the Brio is in the garage and stays through a store sync, saved`;
   });
-  await check('economy: Founders\' Road (400 active miles and a 4:00 Heat 5 Pursuit run, by Mar 31, 2027) unlocks the standard OC Hypercar for good, and a store sync does not take it', async () => {
+  await check('economy: Founders\' Road (400 active miles and a 4:00 Heat 5 Pursuit run, no end date) unlocks the standard OC Hypercar for good, and a store sync does not take it', async () => {
     const r = await game(page, () => {
       const g = window.__game, pr = g.progress;
       pr.s.points = 0; pr.s.miles = 399.9; pr.s.hyper.earnedAt = null; pr.s.hyper.chase = 0; window.__econToasts.length = 0;

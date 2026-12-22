@@ -1809,6 +1809,14 @@ Decided: the free route to the OC Hypercar (400 active miles and a 4:00 Heat 5 c
 date. The date goes from the rules, the card's words, the store's words and the tests. The goals themselves, the price
 ($9.99) and the two-tune rule are unchanged. This closes the question left open in the entry above.
 
+## 2026-12-21 ~4:26 PM PT: three trailers in three different styles
+
+> Also generate 3 different style trailers for this game too
+
+Decided: three trailers, each in its own style, made from the real game. Standing rules for them: Lumevina never
+appears; original music only; our own brands; nothing shown that the game doesn't have, no claim of multiplayer.
+Brief: `owner-refs/briefs/trailers-three-styles-2026-12-21.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
