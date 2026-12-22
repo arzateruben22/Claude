@@ -37,6 +37,16 @@ export function beside(T: Traffic, v: PlayerView, lane: number, back: number, fr
 }
 /** how many lanes a driver can cross in `t` seconds, given `lane` s for each and 0.8 s to see it */
 export const reach = (t: number, lane: number) => Math.max(0, Math.floor((t - 0.8) / lane + 1e-6));
+/** one of the items to pick up lies in the lanes of `mask` within `m` of `s`: nothing of the police is put on it */
+export function onItem(list: readonly { path: Path; s: number; lane: number; gone: number }[], p: Path, s: number, mask: number, m = 14) {
+  for (const k of list) if (k.path === p && k.gone < 0 && mask & (1 << k.lane) && Math.abs(k.s - s) < m) return true;
+  return false;
+}
+/** `s`, or the nearest place short of or past it (up to 40 m) with no item under a strip across `mask`; -1 none */
+export function offItems(list: Parameters<typeof onItem>[0], p: Path, s: number, mask: number, back: boolean) {
+  for (let k = 0; k <= 4; k++) { const q = s + (back ? -10 : 10) * k; if (!onItem(list, p, q, mask)) return q; }
+  return -1;
+}
 /** the bits of the lanes 0..n-1 */
 export const all = (n: number) => (1 << n) - 1;
 export const count = (m: number) => { let k = 0; for (; m; m &= m - 1) k++; return k; };

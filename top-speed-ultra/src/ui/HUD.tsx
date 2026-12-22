@@ -174,7 +174,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         if (pu) {
           data(heat.current, 'heat', String(pu.heat));
           if (heatPips.current && last.pips !== String(pu.heat)) { last.pips = String(pu.heat); const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('on', i < pu.heat); }
-          put(heatLabel.current, 'heatLabel', pu.heat >= 5 ? `Heat 5 · ${Math.floor(pu.held / 60)}:${String(Math.floor(pu.held % 60)).padStart(2, '0')}` : `Heat ${pu.heat}`);
+          put(heatLabel.current, 'heatLabel', pu.heat >= 5 ? `Heat 5 · ${Math.floor(pu.held / 60)}:${String(Math.floor(pu.held % 60)).padStart(2, '0')}${pu.worth ? ` · x${pu.worth.toFixed(1)}` : ''}` : `Heat ${pu.heat}`);
           // the next pip fills with the heat's bar
           const fill = `${pu.heat}:${pu.bar.toFixed(2)}`;
           if (heatPips.current && last.heatBar !== fill) { last.heatBar = fill; const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) (kids[i] as HTMLElement).style.setProperty('--f', i === pu.heat ? pu.bar.toFixed(2) : '0'); }
@@ -192,8 +192,9 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           const graceOn = !urgent && !pu.street && pu.floorGrace >= 0;
           // (review, 2026-12-21: the floor's grace comes before a roadblock's line, which hid it)
           const info = pu.haz && !graceOn && !urgent ? `${HAZARD[pu.haz.kind]} · ${Math.max(0, Math.round(pu.haz.secs))} s`
-            : pu.street ? pu.goal : graceOn ? `Speed up: ${pu.floor}+ mph`
-            : pu.losing >= 0 ? `Losing them · ${Math.ceil(pu.losing)} s`
+            : pu.street ? pu.goal : graceOn ? `${pu.floor}+ mph!`
+            : pu.idle ? 'Hiding: 0 points'
+            : pu.losing >= 0 ? `Losing them: ${Math.ceil(pu.losing)} s`
             : pu.flat > 0 ? `Tires gone · ${Math.ceil(pu.flat)} s`
             : pu.nitro > 0 ? (pu.link > 1 ? `Nitro ×${pu.link}` : 'Nitro')
             : urgent ? `Hold ${pu.pace}+ mph`

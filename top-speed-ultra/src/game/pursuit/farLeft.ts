@@ -17,8 +17,9 @@ export class FarLeft {
   private i = 0;
   private slotT = 0;
   sum = 0;                    // s there in the last `of`
+  stay = 0;                   // s there, less twice the s away: how much of a hiding place it is
 
-  reset() { this.at = this.away = this.level = this.i = this.slotT = this.sum = 0; this.ring.fill(0); }
+  reset() { this.at = this.away = this.level = this.i = this.slotT = this.sum = this.stay = 0; this.ring.fill(0); }
 
   /** is the car's middle in the far left: the first lane or the shoulder left of it */
   static in(d: number, edgeL: number) { return d < edgeL + LANE_W; }
@@ -32,7 +33,7 @@ export class FarLeft {
 
   /** one step; `held`: no strip may be laid now (the clock waits, full). Returns true when a strip is due. */
   tick(dt: number, inside: boolean, held: boolean) {
-    this.slotT += dt;
+    this.slotT += dt; this.stay = Math.max(0, Math.min(CHASE.spikes.idleMost, this.stay + (inside ? dt : -2 * dt)));
     if (inside) { this.ring[this.i] += dt; this.sum += dt; this.at += dt; this.away = 0; }
     else {
       this.at = Math.max(0, this.at - 2 * dt); this.away += dt;

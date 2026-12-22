@@ -563,13 +563,16 @@ export class Traffic {
         if (c.hitT > 0) c.hitT -= dt;
         // did you just pass it?
         if (playerHere && !c.cop) {
+          // (0: it was not on your road until now; which side it is on is only read then. When your road changed, at a ramp or a
+          // split, every car there had its side from the old road's metres, and up to nine passes counted in one step)
           const side = Math.sign(player.s - c.s) || c.side;
-          if (side !== c.side) {
+          if (!c.side) c.side = side;
+          else if (side !== c.side) {
             const lat = Math.abs(player.d - c.d) - (cl.wid + player.wid) / 2;
             if (side > 0 && Math.abs(player.d - c.d) < 7.5) passes.push({ car: c, clean: time - c.touched > 4, close: lat < 0.9, gap: lat, rel: player.v - c.v });
             c.side = side;
           }
-        } else c.side = Math.sign(player.s - c.s) || c.side;
+        } else c.side = 0;
         // Consume the residual before placing the car. The last sample of
         // the lane can be shorter than one tick at patrol speed.
         if(path instanceof FreewayReturn && c.s>=path.len) transferReturn(this.net,c);

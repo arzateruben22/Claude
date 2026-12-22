@@ -34,6 +34,7 @@ function quietRun({ seed = 5, heat = 1, v = 40, lane = 2, density = NONE, at = 0
   startRun(M, g, { seed, heat, v, lane, density, at, start });
   g.floorRule = floor;
   const X = g.chase; for (const k of Object.keys(X.rules)) X.rules[k] = rules[k] ?? false;
+  X.opened = true;                                                 // (the run's first line on the radio has its own check)
   return X;
 }
 // a plain driver: holds the offset `d` (m across the road) and the speed `v` (m/s); the steering law of the bots
@@ -238,7 +239,7 @@ await check('spikes: hide in the far left lane and a strip goes down 200 to 280 
   expect(near(e.t, C.spikes.sit, 0.1), `laid at ${f2(e.t)} s`);
   expect(ahead >= C.spikes.ahead[0] - 1 && ahead <= C.spikes.ahead[1] + 1, `${f1(ahead)} m ahead`);
   expect(k.mask === 1 && !k.left && !k.right && k.why === 'hide', `mask ${k.mask}, shoulder ${k.left}`);
-  const hz = X.hazard(g.view());
+  const hz = X.hazard(g.view(), g.traffic);
   expect(hz && hz.kind === 'strip' && hz.lanes[0] === '1' && !hz.lanes.slice(1).includes('1'), `the HUD's lane arrow: ${JSON.stringify(hz)}`);
   expect(X.radio.id === 'spikes', `radio "${X.radio.id}"`);
   return `at ${f1(e.t)} s, ${Math.round(ahead)} m ahead, lanes ${hz.lanes} (1: spikes)`;
@@ -325,6 +326,28 @@ await check('going back to hide: the second strip hit while hiding cuts the spee
   expect(car.vx < 40 * A.againTop * 1.05, `40 m/s fell to ${f1(car.vx)}`);
   X.tyres.reset(); expect(!X.caught, 'reset keeps it');
   return `40 m/s to ${f1(car.vx)} m/s; the meter stops at ${f2(3 * A.meterMost)} of 3 after one strip, may fill after a repeat`;
+});
+await check('hiding pays nothing: after the first strip for it, 3 s in the far left and the points, the worth and the clock stop, a pass counts for nothing, the HUD says so; out of it they run again', () => {
+  const X = quietRun({ heat: 5, v: 70, lane: 0, rules: {} }), sh = () => (g.path.edgeL + g.path.paveL) / 2; g.phys.placeAt(g.path, g.phys.s, sh(), 70);
+  const keep = () => { X.bar.lost = 0; };
+  let s0 = g.score; run(5, sh, 70, keep); expect(!X.idle && g.score - s0 > 5 * C.hold.points * 5 * 0.95 && X.bar.held > 4.9, `before any strip: ${f1(g.score - s0)} points, clock ${f1(X.bar.held)}`);
+  X.strips.byWhy.hide = 1; run(0.1, sh, 70, keep); s0 = g.score; const h0 = X.bar.held; X.bar.worth = 3;
+  run(4, sh, 70, keep); expect(X.idle && g.score === s0 && X.bar.held === h0 && X.worth === 0 && X.bar.worth < 3 && g.hudChase().idle, `hiding: ${f1(g.score - s0)} points, clock +${f2(X.bar.held - h0)}, idle ${X.idle}`);
+  run(3, () => laneD(2), 70, keep); expect(!X.idle && g.score > s0 && X.bar.held > h0 + 1, `back in the traffic: ${f1(g.score - s0)} points`);
+  const F = farLeft(); for (let t = 0; t < 60; t += DT) F.tick(DT, t % 4 < 1.4, true); expect(F.stay < C.spikes.idle, `1.4 s of every 4 there is no hiding: ${f1(F.stay)}`);
+  expect(/this\.chase\.idle \|\|/.test(src('src/game/Game.ts')) && /Hiding: 0 points/.test(src('src/ui/HUD.tsx')), 'a pass still counts, or the HUD is silent');
+  return `0 points and no clock while hiding, both back once out of it`;
+});
+await check('hiding costs more each time: every repeat leaves you longer on the rims and slower, and from the second a unit within 120 m is on you', () => {
+  const X = quietRun({ heat: 2, v: 50, lane: 0 }), A = C.spikes, out = [];
+  for (let n = 1; n <= 6; n++) {
+    X.tyres.reset(); X.tyres.immune = 0; const v = g.phys.vx; X.strips.lay(g.path, g.phys.s + 20, 1, true, false, 'hide', g.view(), X.t);
+    let flat = 0, cap = 0, on = 0; run(1, () => laneD(0), 50, () => { if (X.tyres.flat > flat) { flat = X.tyres.flat; cap = X.tyres.cap; on = X.onYou(25); } });
+    out.push({ flat, k: cap / v, on }); run(3, () => laneD(0), 50, () => { X.tyres.reset(); });
+  }
+  expect(near(out[0].flat, A.flat, 0.05) && out[0].k === 0 && out[0].on === 25, `the first: ${JSON.stringify(out[0])}`);
+  for (let n = 1; n < 6; n++) { const w = Math.min(A.longest, A.flat + A.longer * n); expect(near(out[n].flat, w, 0.05) && near(out[n].k, Math.max(A.lowest, A.againTop - A.lower * (n - 1)), 0.03) && out[n].on === A.againM, `strip ${n + 1}: ${JSON.stringify(out[n])}`); }
+  return `s on the rims ${out.map((o) => f1(o.flat)).join(', ')}; of the speed left ${out.slice(1).map((o) => Math.round(o.k * 100) + '%').join(', ')}`;
 });
 await check('the far left has a little life: now and then a fast car uses it, and keeps it', () => {
   const X = quietRun({ v: 50, lane: 3, density: { perKmLane: 2, bold: 0, speed: 1 }, rules: { fast: true } }), ev = events(X);
@@ -521,6 +544,55 @@ await check('waves: after a hard moment 4 to 6 s of air: nothing new reaches you
   return `from a wave's end to the next row met: ${out.join('; ')}`;
 });
 
+await check('waves: on another road than yours a row is nobody\'s: its seconds stay honest, it is dropped after half a second, and nothing is counted as passed when your road changes', () => {
+  const S = new M.Squad(), A = g.net.mains[0], B = g.net.mains[1], T = { keep: {}, cars: [], cops: [], classes: g.traffic.classes, cop: {} }; S.reset(1, 5);
+  const unit = { path: A, s: 1300, d: A.laneCenter(1), v: 50, cls: 0, order: { v: 50, d: A.laneCenter(1), lat: 3 } }, k = S.rows[0];
+  Object.assign(k, { kind: 'block', live: true, out: true, met: false, mask: 2, eta: 5, age: 0, n: 4, lost: 0, units: [unit] }); S.phase = 'wave';
+  const at = (p) => S.tick(DT, 1, view(p, 1000, p.laneCenter(1), 60), T, new M.Strips(), g.pickups, false, 0, 0, true);
+  at(A); at(B); expect(k.eta < 5.3 && k.live && !k.met, `one step on another road: ${k.eta} s`);
+  at(A); expect(k.eta < 5.3 && k.lost < 0.02, `back: ${k.eta} s`);
+  for (let t = 0; t < 0.6; t += DT) at(B); expect(!k.live && !unit.order, 'the row goes on without its road');
+  // the traffic: cars ahead of you on another road that you have the higher metres on, then your road becomes theirs
+  const X = quietRun({ seed: 6, v: 50, lane: 2, density: { perKmLane: 8, bold: 0, speed: 1 } }), P = g.path, Q = g.net.mains.find((m) => m !== P), ps = [];
+  void X; for (const c of g.traffic.cars) if (c.path === P) c.side = 1;
+  const far = view(Q, 1e5, 0, 50, { x: g.phys.x, z: g.phys.z }), mine = g.view(); let ahead = 0, passed = 0;
+  g.traffic.step(DT, { ...far, s: 0 }, 1, ps); g.traffic.step(DT, { ...far, s: Q.len }, 1, ps); passed += ps.length;
+  for (const c of g.traffic.cars) if (c.path === P && c.s < mine.s) ahead++;
+  g.traffic.step(DT, mine, 1, ps); passed += ps.length;
+  expect(ahead > 0 && passed === 0, `${passed} passes counted by a change of road (${ahead} cars behind you there)`);
+  return `5 s stay ${f1(5)} s; ${ahead} cars behind you on the new road, none counted`;
+});
+await check('waves: the HUD\'s lane bar tells where the wedge\'s cars are: three lanes shut at first, only the middle once they have moved in; a lane is always shown open', () => {
+  const X = quietRun({ heat: 4, v: 60, lane: 2 }), P = g.path, U = (L, o = 0) => ({ path: P, s: g.phys.s + 200, d: P.laneCenter(L) + o, v: 40, cls: 0, order: null }), k = X.squad.rows[0];
+  Object.assign(k, { kind: 'wedge', live: true, out: true, met: false, mask: 1 << 2, eta: 6, n: P.lanes, units: [U(1), U(3)] });
+  const bar = () => X.hazard(g.view(), g.traffic).lanes, wide = bar(); k.units = [U(2, -1.25), U(2, 1.25)]; const shut = bar(); k.units = []; k.live = false;
+  expect(wide.slice(1, 4) === '111' && wide.includes('0'), `apart: ${wide}`); expect(shut[2] === '1' && [...shut].filter((c) => c === '1').length === 1, `closed: ${shut}`);
+  return `${wide} as they wait, ${shut} once closed (1: shut)`;
+});
+await check('waves: never on an item you could pick up, never when you are slow, never at a road\'s end', () => {
+  const S = 1000, P = g.net.mains.find((m) => m.label === 'I-405 North'), A = M.ahead, item = (s, lane, gone = -1) => ({ path: P, s, lane, gone });
+  expect(A.onItem([item(S, 2)], P, S + 5, 4) && !A.onItem([item(S, 2)], P, S + 5, 2) && !A.onItem([item(S, 2, 3)], P, S, 4) && !A.onItem([item(S, 2)], P, S + 20, 4), 'onItem');
+  expect(A.offItems([item(S, 2)], P, S, 4, false) === S + 20 && A.offItems([item(S, 2)], P, S, 4, true) === S - 20 && A.offItems([], P, S, 4, true) === S, 'offItems');
+  // the hiding strip in the game: an item where it would go, and it goes down beside it
+  let X = quietRun({ v: 45, lane: 0, rules: { spikes: true } }), ahead = M.stripAhead(45), put = false;
+  run(9, () => laneD(0), 45, () => { if (!put && X.far.at > C.spikes.sit - 0.03) { put = true; g.pickups.list.push({ ...(g.pickups.list[0] ?? {}), kind: 'clear', path: g.path, s: g.phys.s + ahead + 1, lane: 0, x: 0, y: 0, z: 0, born: 0, gone: -1, reached: -1, through: false, log: {} }); } return X.strips.laid > 0; });
+  const k = X.strips.list.find((q) => q.live), it = g.pickups.list.find((q) => q.path === g.path && q.gone < 0 && Math.abs(q.s - k.s) < 14 && q.lane === 0);
+  expect(put && k && !it, `a strip ${k ? f1(k.s - g.phys.s) : '-'} m ahead lies on an item`); g.pickups.list.length = 0;
+  // real waves, every formation and strip against every item on the road as it is put down
+  let laid = 0, on = 0; const seen = new Set(), T = g.traffic, add = T.addKind;
+  T.addKind = function (...a) { const c = add.apply(this, a); if (c && c.path.main && a[5]) { laid++; if (A.onItem(g.pickups.list, c.path, c.s, 1 << c.lane)) on++; } return c; };
+  const lay = M.Strips.prototype.lay; M.Strips.prototype.lay = function (p, s, mask, ...r) { const q = lay.call(this, p, s, mask, ...r); if (q) { laid++; seen.add(q.id); if (A.onItem(g.pickups.list, p, s, mask)) on++; } return q; };
+  try { for (const heat of [4, 5]) for (const seed of [2, 9]) waves(heat, 90, seed); } finally { T.addKind = add; M.Strips.prototype.lay = lay; }
+  expect(laid > 40 && on === 0, `${on} of ${laid} put down on an item`);
+  // slow, and at a road's end
+  const none = (o, v) => { const Y = quietRun({ heat: 4, lane: 2, v, rules: { waves: true }, ...o }); run(12, () => laneD(2), v, () => { Y.bar.bar = 4; Y.bar.lost = 0; if (o.stay) g.phys.s = Math.min(g.phys.s, o.stay); return Y.squad.waves > 0; }); return Y.squad.waves; };
+  expect(none({}, 20) === 0 && none({}, 60) > 0, 'a wave at 45 mph, or none at 134 mph');
+  const e = quietRun({ heat: 4, v: 60, lane: 2, rules: { waves: true } }), P2 = g.path; g.phys.placeAt(P2, P2.end - 420, P2.laneCenter(2), 60);
+  run(2.5, () => laneD(2), 60, () => { e.squad.air = 0; e.bar.bar = 4; return g.path !== P2 || e.squad.waves > 0; });
+  expect(e.squad.waves === 0 && e.strips.laid === 0, 'a row at the end of the road');
+  return `${laid} units and strips put down, none on an item; none under 54 mph, none in a road's last metres`;
+});
+
 // ================================================================================================ 2. overhead: the searchlight
 await check('the searchlight: off below Heat 4; it finds you, locks, and inside it the units close in quicker', () => {
   const L = new M.Searchlight(), p = g.net.mains.find((m) => m.label === 'I-405 North'), T = { cars: [], classes: g.traffic.classes };
@@ -541,6 +613,9 @@ await check('the searchlight: a hard weave, an underpass or a truck\'s shadow sh
   expect(L.state === 'lost' && L.why === 'weave' && L.close === C.light.dark && C.light.dark < 1, `after the weave: ${L.state} (${L.why})`);
   let back = 0; for (; back < 30 && L.state === 'lost'; back += DT) L.tick(DT, 4, view(p, 500, d, 50), T, null);
   expect(near(back, C.light.lost[4], 0.05) && L.state === 'hunting', `it was lost for ${f1(back)} s`);
+  // a lane and a half, hard, is enough at both heats; one plain lane change is not
+  const move = (heat, wide, rate) => { const Q = lock(heat); let y = 0; for (let k = 0; k < 3 && Q.state === 'locked'; k += DT) { y = Math.min(wide, y + rate * DT); Q.tick(DT, heat, view(p, 500, y, 50), T, null); } return Q.state === 'lost'; };
+  for (const heat of [4, 5]) { expect(move(heat, 1.5 * M.LANE_W, 5.5), `Heat ${heat}: a hard weave of a lane and a half did not shake it`); expect(!move(heat, M.LANE_W, 4), `Heat ${heat}: one lane change shook it`); }
   // a slow drift across a lane does not shake it
   L = lock(4); d = 0; for (let k = 0; k < 4; k += DT) { d = Math.min(3.66, d + 1.2 * DT); L.tick(DT, 4, view(p, 500, d, 50), T, null); }
   expect(L.state === 'locked', `a lane change at 1.2 m/s lost it (${L.state})`);
@@ -598,13 +673,27 @@ await check('the jets\' pass in the game: the radio calls it, the boom sends the
   });
   const call = ev.find((e) => e.e === 'call'), boom = ev.find((e) => e.e === 'boom');
   expect(call && boom && near(boom.t - call.t, C.jets.warn, 0.05), `call ${call?.t}, boom ${boom?.t}`);
-  expect(near(lineAt, call.t, 0.05) && M.LINES.jets.from === 'Falcon flight', `the radio line at ${f1(lineAt)} s`);
+  expect(near(lineAt, call.t, 0.05) && M.LINES.jets.from === 'Dispatch' && /^Falcon flight, cleared/.test(M.LINES.jets.text), `the radio line at ${f1(lineAt)} s`);
   expect(near(parted, C.jets.open, 0.1), `the traffic kept to the shoulders ${f1(parted)} s`);
   expect(least === 0 || least < before, `cars in the two middle lanes ahead: ${before} before, ${least} at the least`);
   expect(X.squad.air > 0 || ev.length > 0, 'no breath');
   expect(g.collisions === collisions0 && !g.over, `collisions ${g.collisions - collisions0}${g.over ? ', run over: ' + g.endReason : ''}`);
   expect(kicked < 0.5, `the boom's twitch: ${f2(kicked)} rad/s`);
   return `called at ${f1(call.t)} s ("${M.LINES.jets.from}: ${M.LINES.jets.text}"), over at ${f1(boom.t)} s; middle lanes ${before} cars -> ${least}; the road open ${f1(parted)} s`;
+});
+
+await check('the golden run: over the floor with a unit near from the call to the boom, and for 6 s each second is worth the most, the HUD\'s label too; one line after it; a slip spoils it', () => {
+  const go = (v, tail) => {
+    const X = quietRun({ seed: 8, heat: 5, v, lane: 2, rules: { jets: true } }), ev = events(X); X.jets.next = X.t + 4; let most = 0, secs = 0, pts = 0, other = 1; const s = () => g.score; let last = s();
+    X.bar.worth = 1; const tick = X.squad.tick; X.squad.tick = function (...a) { tick.apply(this, a); this.near = tail; };
+    run(14, () => laneD(2), v, () => { X.bar.lost = 0; const d = s() - last; last = s(); if (X.gold > 0) { secs += DT; pts += d; most = Math.max(most, X.worth); expect(g.hudChase().worth === X.worth, 'the HUD shows another worth'); } else other = X.worth; });
+    delete X.squad.tick; return { X, ev, most, secs, pts, said: X.radio.log.filter((l) => l.id === 'outran') };
+  };
+  const a = go(72, 40), J = C.jets;
+  expect(a.X.golds === 1 && a.most === C.hold.most && near(a.secs, J.open, 0.05) && a.pts > J.open * C.hold.points * 5 * C.hold.most * 0.97, `golds ${a.X.golds}, worth ${a.most} for ${f2(a.secs)} s, ${f1(a.pts)} points`);
+  const boom = a.ev.find((e) => e.e === 'boom'); expect(a.said.length === 1 && near(a.said[0].t - boom.t, J.open, 0.1), `the line: ${JSON.stringify(a.said)}`);
+  expect(!go(60, 40).X.golds && !go(72, J.near + 10).X.golds && !go(72, -1).X.golds, 'under the floor, or with nobody near, it was golden too');
+  return `x${a.most} for ${f1(a.secs)} s (${Math.round(a.pts)} points), then "${M.LINES.outran.from}: ${M.LINES.outran.text}"; not under 150 mph, not with nobody within ${J.near} m`;
 });
 
 // ================================================================================================ 5. the radio line (its rule; the voice comes later)
@@ -623,6 +712,43 @@ await check('the radio line: at most 2 s on screen, at most one every 8 s; a hea
   R.reserve(1); expect(!R.say('wedge', 20) && R.say('jets', 20, false, true), 'the booked line');
   for (const [id, l] of Object.entries(M.LINES)) expect(l.from && l.text && `${l.from}: ${l.text}`.length <= 48, `line ${id} is too long to read in 2 s: "${l.from}: ${l.text}"`);
   return `${Object.keys(M.LINES).length} lines, the longest ${Math.max(...Object.values(M.LINES).map((l) => `${l.from}: ${l.text}`.length))} characters`;
+});
+
+await check('the radio opens the run: Unit 12 at Heat 1 on the freeway, "surface streets" in Anaheim, once, after control; the jets are cleared by Dispatch; street spikes are "in your lane"', () => {
+  let X = quietRun({ v: 30, lane: 2 }); X.opened = false; run(3, () => laneD(2), 30);
+  expect(X.radio.log.length === 1 && X.radio.log[0].id === 'heat1' && near(X.radio.log[0].t, C.radio.first, 0.05), JSON.stringify(X.radio.log));
+  X = quietRun({ heat: 4, v: 60, lane: 2 }); X.opened = false; run(3, () => laneD(2), 60); expect(!X.radio.log.length, 'a run that starts hotter says Heat 1\'s line');
+  startStreet(M, g, { seed: 3, route: 1 }); for (let n = 0; n < 3 / DT; n++) { g.input.c.throttle = 0.5; step(g); }
+  expect(g.chase.radio.log[0]?.id === 'street' && g.chase.radio.log.length === 1, JSON.stringify(g.chase.radio.log));
+  const said = []; let strips = 0;
+  for (let seed = 3; seed < 9; seed++) { strips += playStreet(M, g, { bot: 'average', seed, route: 1, heat: 3 }).strips; said.push(...g.chase.radio.log.map((l) => l.id)); }
+  expect(strips > 0 && said.includes('lane') && !said.includes('spikes'), `on the street: ${said}`);
+  expect(M.LINES.jets.from === 'Dispatch' && M.LINES.lane.text === 'Spikes in your lane.', 'the lines');
+  const list = src('owner-refs/briefs/police-radio-lines-2026-12-21.md'); for (const [id, l] of Object.entries(M.LINES)) expect(list.includes(`\`${id}.mp3\` | ${l.from} | "${l.text}"`), `the owner's list of lines has another ${id}`);
+  return `"${M.LINES.heat1.text}" / "${M.LINES.street.text}" ${C.radio.first} s in; the owner's list matches all ${Object.keys(M.LINES).length}`;
+});
+await check('nobody is too slow while the nitro burns: no meter, no toast, no grace running; after it the rule is back', () => {
+  const X = quietRun({ heat: 3, v: 20, lane: 2, floor: true }); g.pur.t = 40; g.notices.length = 0; g.pur.under = 0; g.pur.bust = 0;
+  run(2, () => laneD(2), 20, () => { X.burn.left = 1; X.burn.link = 0; g.phys.vx = Math.min(g.phys.vx, 20); return false; }, { gas: 0 });
+  expect(g.pur.bust === 0 && g.pur.under === 0 && !g.notices.some((n) => /slow|busted/i.test(n.text)) && g.floorState.grace === -1, `burning at 45 mph: meter ${g.pur.bust}, ${JSON.stringify(g.notices)}`);
+  X.burn.left = 0; run(M.FLOOR_GRACE_S[3] + 1, () => laneD(2), 20); expect(g.pur.bust > 0 && g.notices.some((n) => /busted/.test(n.text)), 'the rule did not come back');
+  return `2 s at 45 mph under a floor of 100 with the nitro on: nothing; without it the meter fills`;
+});
+await check('a red light that holds you is no time to be caught: on the rims with a unit on you the meter does not rise, a repeat hider\'s neither', () => {
+  startStreet(M, g, { seed: 3, route: 1 }); const X = g.chase, S = g.streetChase; X.rules.waves = false; let wait = true;
+  Object.defineProperty(S, 'waiting', { get: () => wait, set() {}, configurable: true }); g.pur.t = 30;
+  const go = (cap) => { g.pur.bust = 1; let up = 0; X.tyres.reset(); X.tyres.hit(4, cap); for (let n = 0; n < 1 / DT; n++) { const b = g.pur.bust; const c = g.traffic.cops[0]; if (c) { c.path = g.path; const w = g.path.at(Math.max(1, g.phys.s - 8), g.phys.d); c.x = w.x; c.z = w.z; c.y = g.phys.y; } g.pursuitTick(DT, g.view()); if (g.pur.bust > b) up += g.pur.bust - b; } return up; };
+  const held = go(0), hider = go(5); wait = false; const free = go(0);
+  expect(held === 0 && hider === 0, `it rose ${f2(held)} / ${f2(hider)} at the red`); expect(free > 0.2, `and not on a green either: ${f2(free)}`);
+  return `at the red 0, on the green +${f2(free)} in a second`;
+});
+await check('the HUD: the heat label carries the second\'s worth; one set of the chase\'s styles, the siren still under reduced motion, the pips pulse at Heat 5 only', () => {
+  const css = src('src/ui/styles.css'), hud = src('src/ui/HUD.tsx'), n = (r) => (css.match(r) ?? []).length;
+  expect(/x\$\{pu\.worth\.toFixed\(1\)\}/.test(hud) && !/Speed up:/.test(hud) && /\+ mph!/.test(hud), 'the label');
+  expect(n(/^\.heat-haz \{/gm) === 1 && n(/^\.heat-radio \{/gm) === 1, 'the block is in more than once');
+  expect(css.includes('@media (prefers-reduced-motion: reduce) { .hud-siren, .hud-heat[data-heat="5"] .heat-pips i.on { animation: none; } }'), 'reduced motion');
+  expect(n(/animation: heat-pulse/g) === 1 && css.includes('.hud-heat[data-heat="5"] .heat-pips i.on { animation: heat-pulse'), 'the pulse');
+  return 'x1.0 to x5.0 beside the clock';
 });
 
 // ================================================================================================ Anaheim's streets: the same ladder, scaled

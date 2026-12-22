@@ -229,7 +229,7 @@ export interface Hud {
   pursuit: { heat: number; cops: number; near: number; bust: number; left: number; escapeLeft: number; escapeProgress: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number; floor: number; floorOff: boolean; floorUnder: boolean; floorGrace: number;
     // (crazier, 2026-12-21) bar: 0..1 of the way to the next heat; held: s at Heat 5 this run; worth: what a second there is worth (x1 to x5); losing: s until it cools (-1: not losing
     // them); radio: the police radio's one line ('' none); haz: the next danger's lanes; flat: s left without tyres; nitro: s left of the burn, link: its place in a chain; lit: the searchlight has you; jets: s to the pass once called (-1)
-    bar: number; held: number; worth: number; losing: number; radio: string; haz: Hazard | null; flat: number; nitro: number; link: number; lit: boolean; jets: number } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
+    bar: number; held: number; worth: number; idle: boolean; losing: number; radio: string; haz: Hazard | null; flat: number; nitro: number; link: number; lit: boolean; jets: number } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -3988,7 +3988,7 @@ export class Game {
       // Traffic reports passes before the collision phase. A bump in
       // that same tick cancels the pass, including its profile reward.
       if (this.mode !== 'survival' || !playing || this.over || !ps.clean || ps.rel < 3 || ps.car.v < 10 ||
-          this.wrongWay || ps.car.touched === -1 || this.time - ps.car.touched <= 4) continue;
+          this.wrongWay || this.chase.idle || ps.car.touched === -1 || this.time - ps.car.touched <= 4) continue;
       ps.car.touched = -1;                         // counted: a car only scores once
       this.overtakes++;
       this.comboT = 4;
@@ -4054,7 +4054,7 @@ export class Game {
         const goal = this.highlights.chase(this.overtakes, this.streak, this.combo);
         if (goal && !this.over) this.ev.toast(goal, 'good');
         const band = p.vx > FAST ? 1 + (p.vx - FAST) / 22 : 0.2;
-        this.score += fwd * 0.1 * band * (1 + Math.min(this.streak, 60) / 30);
+        if (!this.chase.idle) this.score += fwd * 0.1 * band * (1 + Math.min(this.streak, 60) / 30);
       }
       if (this.mode === 'free') {
         const hadErrand = !!this.errand;
@@ -4080,7 +4080,7 @@ export class Game {
   get floorState() {
     const P = this.pur;
     if (!P.on || this.streetChase || this.attract) return { floor: 0, off: false, under: false, grace: -1 };
-    const off = this.floorOff, under = !off && Math.abs(this.phys.vx) < FLOOR_MPH[P.heat] / MPH;
+    const off = this.floorOff, under = !off && this.chase.burn.left <= 0 && Math.abs(this.phys.vx) < FLOOR_MPH[P.heat] / MPH;
     return { floor: FLOOR_MPH[P.heat], off, under, grace: under && P.under > 0 ? Math.max(0, this.floorGrace[P.heat] - P.under) : -1 };
   }
   // (tests) false: no minimum speed, for the suite's checks of other things that drive a Pursuit slowly with the patrol off
@@ -4093,7 +4093,7 @@ export class Game {
   floorGrace = FLOOR_GRACE_S.slice();
   private hudChase() {
     const X = this.chase, b = X.bar, l = X.radio.line;
-    return { bar: b.frac, held: b.held, worth: b.worth, losing: b.losing, radio: l ? `${l.from}: ${l.text}` : '', haz: X.hazard(this.view()), flat: X.tyres.flat, nitro: X.burn.left, link: X.burn.link, lit: X.light.state === 'locked', jets: X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1 };
+    return { bar: b.frac, held: b.held, worth: this.streetChase ? 0 : X.worth, idle: X.idle, losing: b.losing, radio: l ? `${l.from}: ${l.text}` : '', haz: X.hazard(this.view(), this.traffic), flat: X.tyres.flat, nitro: X.burn.left, link: X.burn.link, lit: X.light.state === 'locked', jets: X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1 };
   }
   private hudFloor() { const f = this.floorState; return { floor: f.floor, floorOff: f.off, floorUnder: f.under, floorGrace: f.grace }; }
   // near a road's end, on a return loop or off the freeway (FLOOR_END_M): the game slows the car there, so no floor
@@ -4151,7 +4151,8 @@ export class Game {
     // (crazier, 2026-12-21: the heat climbs every ten seconds now; for the free seconds after it rises the unit's pace is still the last heat's)
     const ph = P.heat > 1 && !X.bar.cooled && X.bar.since < FLOOR_HEAT_UP_S ? P.heat - 1 : P.heat;
     const pace = (street ? this.pursuitPace : Math.min(PACE_MPH[ph], FLOOR_MPH[ph])) / MPH, v = Math.abs(p.vx);
-    const copSlow = !street?.waiting && near < (street ? 16 : CHASE.bustM[P.heat]) && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
+    const burning = X.burn.left > 0;                             // (nobody is too slow while the nitro burns)
+    const copSlow = !burning && !street?.waiting && near < (street ? 16 : CHASE.bustM[P.heat]) && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
     // the floor (FLOOR_MPH): time under it counts while it applies; past the heat's grace, the meter fills
     P.free = Math.max(0, P.free - dt);
     // Heat 5's traffic (HEAT5_TRAFFIC), and Heat 4's (HEAT4_TRAFFIC): faster, easing in over the bar's last stretch before
@@ -4159,7 +4160,7 @@ export class Game {
     this.traffic.heatPace = street ? 1 : X.pace(this.heat4Traffic, this.heat5Traffic); this.traffic.share = street ? 1 : X.thin;
     // a road's end (FLOOR_END_M): free while there and FLOOR_ROAD_END_S after
     if (!street && this.floorRoadEnd) P.free = Math.max(P.free, FLOOR_ROAD_END_S);
-    const floor = street ? 0 : FLOOR_MPH[P.heat] / MPH, off = this.floorOff, under = floor > 0 && v < floor && !off;
+    const floor = street ? 0 : FLOOR_MPH[P.heat] / MPH, off = this.floorOff, under = floor > 0 && v < floor && !off && !burning;
     P.under = under ? P.under + dt : off || !floor ? 0 : Math.max(0, P.under - FLOOR_UNDER_DECAY * dt);
     const floorSlow = under && P.under > this.floorGrace[P.heat];
     const slow = copSlow || floorSlow;
@@ -4172,9 +4173,9 @@ export class Game {
       const ref = floorSlow ? floor : pace, rate = (1 + Math.max(0, ref - v) / ref) * (street ? 1 : CHASE.bust[P.heat]);
       P.bust += dt * rate;
       P.left = Math.max(0, (BUST_S - P.bust) / rate);    // time to a bust if you hold this speed
-    } else if (X.tyres.flat > 0 && near < CHASE.bustM[P.heat]) {
+    } else if (X.tyres.flat > 0 && near < X.onYou(CHASE.bustM[P.heat]) && !street?.waiting) {   // (never while a red light holds you)
       // on the rims with a unit on you: the meter creeps up, never past its share (spikes alone never end a run)
-      P.left = 0; P.cause = 'unit'; P.bust = X.meter(dt, P.bust, near, BUST_S, CHASE.bustM[P.heat]);
+      P.left = 0; P.cause = 'unit'; P.bust = X.meter(dt, P.bust, near, BUST_S, X.onYou(CHASE.bustM[P.heat]));
     } else {
       P.left = 0;
       P.bust = Math.max(0, P.bust - dt * 1.5);
@@ -4206,7 +4207,8 @@ export class Game {
     } else if (e === 'nitro' || e === 'chain') {
       if (!REDUCED_MOTION) this.fovKickT = 0;
       this.audio.pickup(); this.audio.chaseSound('fire', this.chase.burn.link);
-    } else if (e === 'boom') {
+    } else if (e === 'gold') this.audio.pickup();
+    else if (e === 'boom') {
       this.audio.chaseSound('boom');
       if (!REDUCED_MOTION) this.shake = Math.max(this.shake, CHASE.jets.shake);
       p.r += (this.chase.jets.passes % 2 ? 1 : -1) * CHASE.jets.kick;
