@@ -354,7 +354,7 @@ export class LocalTraffic {
       if (decide) {
         let target = bus && !driver.crossing ? this.shuttles.speed(c) : c.v0;
         const limit = driver.street.speedLimit;
-        if (limit && !c.cop) target=Math.min(target,limit*0.44704);
+        if (limit && !c.cop && c !== this.passer) target=Math.min(target,limit*0.44704);   // (a Cops & Robbers car keeps its chase pace)
         const turn = driver.turn;
         if (turn?.loop && (driver.crossing || left<27)) target=Math.min(target,c === this.passer ? 12 : 10);
         else if (turn && Math.abs(turn.angle)>0.45 && left < 27) {
