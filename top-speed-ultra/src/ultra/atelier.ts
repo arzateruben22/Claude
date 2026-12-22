@@ -24,6 +24,20 @@ export function fitted(car:string,earned=true,free=true){
   if(car===DONOR&&earned&&ultraSlot('body')===VESPERA)return VESPERA;
   return ultraSlot('paint')===AURORA?AURORA:'';
 }
+// The body a car wears in its pictures (the garage card and its live car, the menu's cards; owner, 2026-12-21): a fitted,
+// earned one, or ''. A wrap is not a body. The OC Halo and the OC Monarch join here and in wearBody once they can be fitted.
+export type Body = typeof VESPERA;
+export function fittedBody(car:string,earned=true):Body|'' {
+  const style=fitted(car,earned);
+  return style===VESPERA?style:'';
+}
+// The body over a showroom car: the donor's shell put away, the doors shut and the lamps at rest, freed with the stage.
+export function wearBody(stage:Pick<RevealStage,'car'|'dispose'>,_body:Body,q:Quality){
+  const body=buildVespera(q==='high'),dispose=stage.dispose;
+  body.lamps(false,0,false);body.doors(0);
+  replaceExterior(stage.car,body.group);
+  stage.dispose=()=>{body.dispose();dispose();};
+}
 export function watchBodywork(fn:()=>void){
   const key=()=>[fitted(DONOR),fitted('rossini-gt')].join('/');
   let k=key();
