@@ -14,6 +14,7 @@ import type { Schedule } from '../../engine/schedule';
 import { LevelGrid, ROOF_Y, wallSet, type Level } from '../levels';
 import { DECK, floorAt, PALMS, paintRegion, ROOF_BAR, roofColliders, roofSeats, SCREEN, wade } from './plan';
 import { buildRoof } from './build';
+import { slabs } from './stone';
 import { makeWater, type Water } from './water';
 
 export interface RoofDeps {
@@ -38,7 +39,8 @@ export function makeRoof(d: RoofDeps) {
 
   function* work(q: Quality): Generator<void> {
     const low = q === 'low', kit = new Kit();
-    yield* buildRoof(kit, d.mats, (uv) => new Batch(uv), low);
+    const stone = slabs(); own.push(stone);
+    yield* buildRoof(kit, d.mats, stone, (uv) => new Batch(uv), low);
     for (const e of kit.entries) {
       if (e.batch.empty) continue;
       if (e.glow) e.batch.bake(kit.emitters);

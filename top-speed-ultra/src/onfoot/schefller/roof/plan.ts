@@ -81,13 +81,21 @@ export const UMBRELLAS = [...[-121.3, -116.1, -110.9, -105.7].map((z) => ({ x: -
 export const POUFS = [-120, -118.7, -117.3, -116].map((z) => ({ x: -4.6, z, r: 0.36 }));
 export const PALMS = [
   { x: -24.6, z: -96.2, h: 7.2 }, { x: -14.3, z: -96.4, h: 7.8 }, { x: -30.2, z: -132.2, h: 6.6 }, { x: 12.2, z: -101, h: 7.4 },
-  { x: 12.4, z: -135.8, h: 6.8 }, { x: 4.2, z: -94, h: 6.2 }, { x: -25.5, z: -103, h: 6.4 }, { x: -9.6, z: -130.6, h: 6.9 },
+  { x: 12.4, z: -135.8, h: 6.8 }, { x: 4.2, z: -94, h: 6.2 }, { x: -9.6, z: -130.6, h: 6.9 },
+  // the row behind the screen and the cabana, as in the sunset pictures
+  { x: -21.8, z: -92, h: 7.6 }, { x: -17.2, z: -92, h: 6.9 }, { x: -12.2, z: -92.3, h: 8 }, { x: -9.9, z: -92.3, h: 6.6 },
 ];
-/** white planters (and the palms' tubs): [x, z, width, depth] */
+/** dark planters (and the palms' tubs): [x, z, width, depth] */
 export const PLANTERS: [number, number, number, number][] = [
   [-24.6, -96.2, 1.3, 1.3], [-14.3, -96.4, 1.3, 1.3], [12.2, -101, 1.5, 1.5], [12.4, -135.8, 1.5, 1.5], [4.2, -94, 1.5, 1.5], [-9.6, -130.6, 1.4, 1.4],
   [9, -92, 6, 0.8], [-20, -92, 8, 0.8], [7, -137.8, 6, 0.8], [2.9, -98.6, 0.8, 2.6],
+  [-11, -92.3, 4.4, 1], [SCREEN.x, -98.1, 7.6, 0.7], [13.1, -121.6, 1.3, 2], [13.1, -115.2, 1.3, 2],
 ];
+/** small trees in them (lot57/trees.ts): `s` as there */
+export const TREES = [{ x: 7.2, z: -92, s: 0.34 }, { x: 10.8, z: -92, s: 0.4 }, { x: 5, z: -137.8, s: 0.4 }, { x: 9, z: -137.8, s: 0.34 }, { x: 2.9, z: -99.2, s: 0.34 }, { x: 13.1, z: -121.6, s: 0.44 }, { x: 13.1, z: -115.2, s: 0.4 }];
+/** the lounge under the pergola: two sofas face to face, a low table between */
+export const SOFAS = [{ x: -24.9, z: -135.8, w: 0.95, d: 3, rot: Math.PI / 2 }, { x: -21.3, z: -135.8, w: 0.95, d: 3, rot: -Math.PI / 2 }];
+export const TABLE = { x: -23.1, z: -135.8, r: 0.34 };
 /** the dark ring seat round the lawn's palm */
 export const RING = { x: -30.2, z: -132.2, r0: 0.75, r1: 1.35, y: 0.45 };
 export const LAMPS: [number, number][] = [[-25.2, -127.4], [-11.2, -103], [-11.2, -124], [2.4, -124], [2.4, -109], [13.2, -118], [-3, -128], [-8, -93.4], [-28.5, -94]];
@@ -127,6 +135,8 @@ export function roofColliders(): Collider[] {
   wall(B.x0, B.z1, B.x1, B.z1); wall(B.x1, B.z0 + 0.2, B.x1, B.z1); c.push(boxMM(B.x0 + 0.5, B.z1 - 1.05, B.x1 - 0.3, B.z1 - 0.1, 'bench'), boxMM(B.x0 - 0.1, B.z0 - 0.1, B.x0 + 0.1, B.z0 + 0.1, 'post'));
   for (const l of LOUNGERS) { const ns = Math.abs(Math.cos(l.rot)) > 0.5; c.push(boxMM(l.x - (ns ? 0.36 : 0.98), l.z - (ns ? 0.98 : 0.36), l.x + (ns ? 0.36 : 0.98), l.z + (ns ? 0.98 : 0.36), 'lounger')); }
   for (const b of DAYBEDS) c.push(boxMM(b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2, 'daybed'));
+  for (const b of SOFAS) c.push(boxMM(b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2, 'bench'));
+  c.push(circ(TABLE.x, TABLE.z, TABLE.r, 'stool'));
   for (const u of UMBRELLAS) c.push(circ(u.x, u.z, 0.08, 'pole'));
   for (const p of POUFS) c.push(circ(p.x, p.z, p.r, 'stool'));
   for (const s of STOOLS) c.push(circ(s.x, s.z, 0.18, 'stool'));
@@ -159,6 +169,7 @@ export function roofSeats(): Seat[] {
   for (const z of [-119.6, -118, -116.4]) put(J.x1 - 0.26, z, -J.benchDepth, WEST, 'bench', 'jacuzzi', J.x1 - 1.0, z);
   for (const x of [-1.2, -0.4]) { put(x, J.z0 + 0.26, -J.benchDepth, SOUTH, 'bench', 'jacuzzi', x, J.z0 + 1.0); put(x, J.z1 - 0.26, -J.benchDepth, NORTH, 'bench', 'jacuzzi', x, J.z1 - 1.0); }
   for (const p of POUFS) put(p.x, p.z, 0.42, EAST, 'bench', 'jacuzzi side', p.x - 0.85, p.z);
+  for (const b of SOFAS) for (const z of [-0.8, 0.8]) put(b.x, b.z + z, 0.46, b.rot, 'bench', 'pergola', b.x + Math.sin(b.rot) * 0.95, b.z + z);
   for (const s of STOOLS) put(s.x, s.z, 0.78, EAST, 'stool', 'pergola bar', s.x - 0.6, s.z);
   for (const x of [-11.9, -10.9, -9.9]) put(x, CABANA.z1 - 0.62, 0.46, NORTH, 'bench', 'cabana', x, CABANA.z1 - 1.5);
   for (const a of [0, 1, 2, 3, 4, 5]) { const t = a * Math.PI / 3 + 0.3, s = Math.sin(t), k = Math.cos(t); put(RING.x + s * 1.08, RING.z + k * 1.08, RING.y, t, 'bench', 'lawn', RING.x + s * 1.8, RING.z + k * 1.8); }

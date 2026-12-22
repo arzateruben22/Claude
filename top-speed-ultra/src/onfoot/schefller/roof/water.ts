@@ -35,8 +35,8 @@ const FLOOR_FRAG = /* glsl */ `
     vec2 g = p / 0.2, w = fwidth( g ), e = abs( fract( g - 0.5 ) - 0.5 );
     float line = 1.0 - min( smoothstep( 0.02, 0.05 + w.x, e.x ), smoothstep( 0.02, 0.05 + w.y, e.y ) );
     vec3 c = vC * ( 1.0 - 0.22 * line * clamp( 1.0 - max( w.x, w.y ) * 1.6, 0.0, 1.0 ) );
-    // step edges: blue and white in turn
-    if ( vK > 0.5 ) c = mix( vec3( 0.03, 0.12, 0.42 ), vec3( 0.86, 0.92, 0.93 ), step( 0.5, fract( ( abs( vN.x ) > 0.5 ? vW.z : abs( vN.z ) > 0.5 ? vW.x : vW.z ) / 0.5 ) ) );
+    // step edges: a long line of small navy mosaic beside a white one (vC says which); 2 the lamps' own faces
+    if ( vK > 0.5 ) { vec2 m = p / 0.05, mw = fwidth( m ), me = abs( fract( m ) - 0.5 ); c = vC * ( 1.0 - 0.35 * smoothstep( 0.36, 0.44, max( me.x, me.y ) ) * clamp( 1.0 - max( mw.x, mw.y ) * 2.0, 0.0, 1.0 ) ); }
     float deep = max( 0.0, uSurface - vW.y );
     float up = 0.45 + 0.55 * max( 0.0, vN.y );
     vec3 lit = uSky * up + uSun * max( 0.0, dot( vN, uSunDir ) );
@@ -50,6 +50,7 @@ const FLOOR_FRAG = /* glsl */ `
     vec3 body = vec3( 0.01, 0.34, 0.42 ) * ( uSky + uSun * max( 0.0, uSunDir.y ) ) + vec3( 0.0, 0.26, 0.36 ) * uNight;
     float eye = deep / max( 0.35, abs( normalize( cameraPosition - vW ).y ) );
     c = mix( body, c * exp( -vec3( 0.75, 0.13, 0.08 ) * deep ), exp( -0.30 * min( eye, 5.0 ) ) );
+    if ( vK > 1.5 ) c = vec3( 0.75, 0.95, 1.0 ) * ( 0.5 * uSky + 0.2 + 5.0 * uNight );
     gl_FragColor = vec4( c, 1.0 );
     #include <fog_fragment>
   }`;
@@ -76,16 +77,22 @@ const TOP_FRAG = /* glsl */ `
     float foam = vJ * smoothstep( 0.52, 0.8, noise( p * 7.0 + vec2( t * 1.3, -t ) ) * 0.6 + noise( p * 17.0 - t * 2.0 ) * 0.5 );
     vec3 c = sky * f + uSun * glit + foam * ( uSky + uSun * 0.7 + vL * uNight * 0.9 ) * 0.8;
     gl_FragColor = vec4( c, clamp( f + foam * 0.8 + 0.03, 0.0, 1.0 ) );
+    // (the surface is premultiplied, so the haze is weighed by its own cover)
     #ifdef USE_FOG
-      gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * gl_FragColor.a, 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth ) );
+      #ifdef FOG_EXP2
+        float haze = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+      #else
+        float haze = smoothstep( fogNear, fogFar, vFogDepth );
+      #endif
+      gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * gl_FragColor.a, haze );
     #endif
   }`;
 
 export interface Water { group: THREE.Group; light(sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight | null, haze: THREE.Color): void; tick(t: number): void; dispose(): void; night: { value: number } }
 
 /** where the underwater lights are: along the lap pool's east wall, the shelf's step, and two in the jacuzzi */
-const LIGHTS: [number, number, number, number][] = [[-14, -0.65, -103.5, 1], [-14, -0.65, -109, 1], [-14, -0.65, -114.5, 1], [-12.5, -0.65, -121, 1], [-12.5, -0.65, -124.5, 1], [-16, -0.2, -130.9, 0.5], [0.5, -0.7, -119, 0.8], [0.5, -0.7, -117, 0.8]];
-export const glowAt = (x: number, y: number, z: number) => { let s = 0.24; for (const [a, b, c, i] of LIGHTS) if ((a > -5) === (x > -5)) s += i / (1 + 0.8 * ((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2)); return s; };
+const LIGHTS: [number, number, number, number][] = [[-14, -0.65, -103.5, 1], [-14, -0.65, -109, 1], [-14, -0.65, -114.5, 1], [-12.5, -0.65, -121, 1], [-12.5, -0.65, -124.5, 1], [-16.2, -0.18, -131, 0.5], [0.5, -0.3, -119.3, 0.8], [0.5, -0.3, -116.7, 0.8]];
+export const glowAt = (x: number, y: number, z: number) => { let s = 0.17; for (const [a, b, c, i] of LIGHTS) if ((a > -5) === (x > -5)) s += 1.5 * i / (1 + 0.8 * ((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2)); return s; };
 
 class Tiles {
   pos: number[] = []; nor: number[] = []; col: number[] = []; lit: number[] = []; kind: number[] = [];
@@ -113,42 +120,57 @@ class Tiles {
     g.computeBoundingSphere(); return g;
   }
 }
-const PALE = 0x9fd8e2, WALL = 0x8accda, LANE = 0x12347a;
+const PALE = 0xa9e0e8, WALL = 0x8fd2de, LANE = 0x12347a, NAVY = 0x0f2f86, EDGE = 0xeaf6f7, SHALLOW = 0xbfe6ea;
 
-function basins(): Tiles {
-  const t = new Tiles(), P = POOL, W = POOL_WIDE, S = SHELF, J = JACUZZI, D = -P.depth, edge = P.x0 + P.steps * P.tread;
-  /** a flight of `n` steps down eastward from x0, over z0..z1: a pale tread, a striped edge along it and its face */
-  const flight = (x0: number, z0: number, z1: number, n: number, tread: number, depth: number) => {
-    for (let i = 0; i < n; i++) {
-      const y = -depth * (i + 1) / n, a = x0 + tread * i;
-      if (i < n - 1) { t.floor(a, z0, a + tread - 0.09, z1, y, PALE); t.floor(a + tread - 0.09, z0, a + tread, z1, y + 0.002, PALE, 1); }
-      t.wallX(a, z0, z1, y, y + depth / n, 1, WALL, 1);
+/**
+ * A basin's floor from a table of rectangles, each at its own depth: a floor a cell, a riser wherever two neighbours
+ * differ, and along every step's edge a navy line and a white one, as in the owner's pictures. `depth` gets the
+ * middle of a cell; null is no water there.
+ */
+function terraces(t: Tiles, xs: number[], zs: number[], depth: (x: number, z: number) => number | null) {
+  const at = (i: number, j: number) => (i < 0 || j < 0 || i > xs.length - 2 || j > zs.length - 2 ? null : depth((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2));
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) {
+    const d = at(i, j); if (d === null) continue;
+    const x0 = xs[i], x1 = xs[i + 1], z0 = zs[j], z1 = zs[j + 1];
+    t.floor(x0, z0, x1, z1, -d, d < 0.6 ? SHALLOW : PALE);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const e = at(i + dx, j + dz), up = e === null ? 0 : e;
+      // the wall this cell sees: up to a higher neighbour, or to the paving at the edge
+      if (up < d) { if (dx) t.wallX(dx > 0 ? x1 : x0, z0, z1, -d, -up, -dx, WALL); else t.wallZ(dz > 0 ? z1 : z0, x0, x1, -d, -up, -dz, WALL); }
+      // its own edge over a deeper one
+      if (e !== null && e > d) for (const [a, b, hex] of [[0.015, 0.075, NAVY], [0.105, 0.15, EDGE]]) {
+        const y = -d + 0.004;
+        if (dx) t.floor(dx > 0 ? x1 - b : x0 + a, z0, dx > 0 ? x1 - a : x0 + b, z1, y, hex, 1); else t.floor(x0, dz > 0 ? z1 - b : z0 + a, x1, dz > 0 ? z1 - a : z0 + b, y, hex, 1);
+      }
     }
-  };
-  // the lap pool: the west steps, the step down off the shelf, the floor with its lane lines and ticks, the walls
-  const n0 = P.z0 + 1.4;
-  flight(P.x0, n0, P.z1, P.steps, P.tread, P.depth);
-  flight(P.x0, P.z0, n0, 1, P.tread, S.depth);
-  for (let i = 0; i < 3; i++) {
-    const y0 = -S.depth - (P.depth - S.depth) * i / 3, y1 = -S.depth - (P.depth - S.depth) * (i + 1) / 3, z = P.z0 + 0.47 * i;
-    t.wallZ(z, P.x0, W.x1, y1, y0, 1, WALL, 1); if (i < 2) t.floor(P.x0, z, W.x1, z + 0.47, y1, PALE);
   }
-  t.wallX(edge - P.tread, P.z0 + 0.94, n0, D, 0, 1, WALL);
-  t.floor(edge - P.tread, P.z0 + 0.94, W.x1, W.z1, D, PALE); t.floor(edge - P.tread, W.z1, P.x1, P.z1, D, PALE);
-  for (const x of [-17.2, -15.5]) t.floor(x - 0.12, P.z0 + 2.4, x + 0.12, P.z1 - 1.2, D + 0.004, LANE);
-  for (let z = P.z0 + 4; z < P.z1 - 1; z += 2.5) for (const x of [-16.35, -14.7]) t.floor(x - 0.45, z - 0.07, x + 0.45, z + 0.07, D + 0.004, LANE);
-  t.wallX(P.x1, W.z1, P.z1, D, 0, -1, WALL); t.wallZ(P.z1, P.x0, P.x1, D, 0, -1, WALL); t.wallX(W.x1, W.z0, W.z1, D, 0, -1, WALL); t.wallZ(W.z1, W.x0, W.x1, D, 0, -1, WALL);
-  // the sun shelf: a white edge where it meets the pool
-  t.floor(S.x0, S.z0, S.x1, S.z1 - 0.12, -S.depth, 0xbfe6ea); t.floor(S.x0, S.z1 - 0.12, S.x1, S.z1, -S.depth + 0.002, PALE, 1);
-  t.wallX(S.x0, S.z0, S.z1, -S.depth, 0, 1, WALL); t.wallX(S.x1, S.z0, S.z1, -S.depth, 0, -1, WALL); t.wallZ(S.z0, S.x0, S.x1, -S.depth, 0, 1, WALL);
-  // the jacuzzi: three striped steps, the floor, the bench round it
-  const jx = J.x0 + (J.steps - 1) * J.tread, b = J.bench, by = -J.benchDepth, jd = -J.depth;
-  flight(J.x0, J.z0, J.z1, J.steps, J.tread, J.depth);
-  t.floor(jx, J.z0 + b, J.x1 - b, J.z1 - b, jd, PALE);
-  t.floor(jx + 0.35, J.z0, J.x1, J.z0 + b, by, 0xbfe6ea); t.floor(jx + 0.35, J.z1 - b, J.x1, J.z1, by, 0xbfe6ea); t.floor(J.x1 - b, J.z0 + b, J.x1, J.z1 - b, by, 0xbfe6ea);
-  t.wallZ(J.z0 + b, jx + 0.35, J.x1 - b, jd, by, 1, WALL, 1); t.wallZ(J.z1 - b, jx + 0.35, J.x1 - b, jd, by, -1, WALL, 1); t.wallX(J.x1 - b, J.z0 + b, J.z1 - b, jd, by, -1, WALL, 1);
-  for (const z of [J.z0, J.z1 - b]) { t.floor(jx, z, jx + 0.35, z + b, jd, PALE); t.wallX(jx + 0.35, z, z + b, jd, by, -1, WALL); }
-  t.wallZ(J.z0, J.x0, J.x1, jd, 0, 1, WALL); t.wallZ(J.z1, J.x0, J.x1, jd, 0, -1, WALL); t.wallX(J.x1, J.z0, J.z1, jd, 0, -1, WALL);
+}
+function basins(): Tiles {
+  const t = new Tiles(), P = POOL, W = POOL_WIDE, S = SHELF, J = JACUZZI, D = P.depth;
+  const treads = (from: number, n: number, w: number) => Array.from({ length: n }, (_, i) => from + w * i);
+  // the lap pool and its shelf: steps down from the west side and from the shelf, meeting at an inside corner
+  const down = [0.47, 0.94].map((d) => P.z0 + d);
+  terraces(t, [...treads(P.x0, P.steps, P.tread), P.x1, W.x1], [S.z0, P.z0, ...down, W.z1, P.z1], (x, z) => {
+    if (z < P.z0) return S.depth;
+    if (x > P.x1 && z > W.z1) return null;
+    const west = D * Math.min(P.steps, Math.floor((x - P.x0) / P.tread) + 1) / P.steps, north = S.depth + (D - S.depth) * (z < down[0] ? 1 : z < down[1] ? 2 : 3) / 3;
+    return Math.min(west, north);
+  });
+  // the lane's dashes, as in the pictures: one row of small dark squares down the middle, and a line of tile at the top of the walls
+  for (let z = P.z0 + 2.2; z < P.z1 - 0.8; z += 0.95) t.floor(-16.24, z, -15.96, z + 0.34, -D + 0.006, LANE, 1);
+  const band = (x0: number, z0: number, x1: number, z1: number, look: number) => { if (x0 === x1) t.wallX(x0 + look * 0.004, z0, z1, -0.2, -0.13, look, NAVY, 1); else t.wallZ(z0 + look * 0.004, x0, x1, -0.2, -0.13, look, NAVY, 1); };
+  band(P.x1, W.z1, P.x1, P.z1, -1); band(P.x0, P.z1, P.x1, P.z1, -1); band(W.x1, S.z0, W.x1, W.z1, -1); band(P.x1, W.z1, W.x1, W.z1, -1); band(P.x0, S.z0, P.x0, P.z1, 1); band(S.x0, S.z0, S.x1, S.z0, 1);
+  // the jacuzzi: three steps, the floor, a bench round the other sides
+  const jx = J.x0 + J.steps * J.tread, b = J.bench;
+  terraces(t, [...treads(J.x0, J.steps, J.tread), jx + 0.05, J.x1 - b, J.x1], [J.z0, J.z0 + b, J.z1 - b, J.z1], (x, z) => {
+    const step = J.depth * Math.min(J.steps, Math.floor((x - J.x0) / J.tread) + 1) / J.steps;
+    return x > J.x1 - b || (x > jx && (z < J.z0 + b || z > J.z1 - b)) ? J.benchDepth : step;
+  });
+  band(J.x1, J.z0, J.x1, J.z1, -1); band(J.x0, J.z0, J.x1, J.z0, 1); band(J.x0, J.z1, J.x1, J.z1, -1);
+  // the jets' white caps on its floor, and the lamps' faces in the walls
+  const disc = (c: number[], u: number[], v: number[], n: number[], q: number, hex: number, kind: number) => { for (let i = 0; i < 4; i++) { const w = q * Math.cos((i + 0.5) * Math.PI / 8), h = q * Math.sin((i + 0.5) * Math.PI / 8); t.face(c.map((k, m) => k - u[m] * w - v[m] * h + n[m] * i * 8e-4), u.map((k) => k * 2 * w), v.map((k) => k * 2 * h), n, hex, kind); } };
+  for (const [x, z] of [[-1.3, -119.2], [-1.3, -116.8]]) disc([x, -J.depth + 0.02, z], [1, 0, 0], [0, 0, 1], [0, 1, 0], 0.13, 0xffffff, 0);
+  for (const [x, y, z] of LIGHTS) if (z === SHELF.z0) disc([x, y, z + 0.006], [1, 0, 0], [0, 1, 0], [0, 0, 1], 0.07, 0xffffff, 2); else disc([x - 0.006, y, z], [0, 0, 1], [0, 1, 0], [-1, 0, 0], 0.11, 0xffffff, 2);
   return t;
 }
 const VERT = (own: string, set: string) => /* glsl */ `
@@ -188,7 +210,7 @@ export function makeWater(low: boolean, y: number): Water {
     group, night: u.uNight,
     light(sun, hemi, haze) {
       const n = Math.min(1, GLOW.b.value.r * 2), k = sun.intensity / Math.PI;
-      u.uNight.value = n; sm.opacity = 0.55 * n; spill.visible = n > 0.02;
+      u.uNight.value = n; sm.opacity = 0.2 * n; spill.visible = n > 0.02;
       u.uSun.value.copy(sun.color).multiplyScalar(k); u.uSunDir.value.copy(sun.position).sub(sun.target.position).normalize();
       if (hemi) u.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI + 0.32 * (1 - n) + 0.02);
       u.uHaze.value.copy(haze);
