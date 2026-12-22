@@ -49,6 +49,7 @@ Owner (2026-12-21): "I feel like physics need to be faster when accelerating and
 Results on the final build (merged with `claude/pursuit-one` 904226fa, game file md5 8bc070ed):
 
 - `node tests/dynamics.mjs`: "4222 passed, 0 failed".
+- `node tests/max-heat-bench.mjs --check`: "414/414 checks passed".
 - Regression: boot, survival "35/35 passed"; pursuit "21/21 passed"; modes, abilities "53/53 passed"; progression "18/18 passed";
   nav-hud "3/3 passed"; phone "50/50 passed"; scarlatta (the two tunes in the game) 14/14. The suite has no group named `corsa`:
   the Tempesta against the paid cars is `scarlatta` and the dynamics run, and its cases are `tests/tempesta-cases.mjs` (9 of 9).
