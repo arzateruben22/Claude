@@ -42,7 +42,7 @@ await page.evaluate(() => {
   window.setup = (cam) => {
     const m = g.findMain('I-405 North'); let best = null;
     for (let s0 = 3000; s0 < m.len - 1000; s0 += 100) { let k = 0; for (let s = s0; s < s0 + 700; s += 25) k = Math.max(k, Math.abs(m.sample(s).k)); if (!best || k < best.k) best = { s0, k }; if (k < 1 / 3000) break; }
-    g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800); g.placeCar(m, best.s0 + 100, 1, 30); g.apLane = 1; g.phys.handling = 0.5; g.input.clear(); g.setCam(cam);
+    g.still = true; g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800); g.placeCar(m, best.s0 + 100, 1, 30); g.apLane = 1; g.phys.handling = 0.5; g.input.clear(); g.setCam(cam);
   };
 });
 const caption = (text) => page.evaluate((t) => { document.querySelector('.cap')?.remove(); if (!t) return; const d = document.createElement('div'); d.className = 'cap'; d.textContent = t;
@@ -101,7 +101,7 @@ await page.evaluate(() => {
   window.run = (secs, each) => { for (let t = 0; t < secs - 1e-9; t += 1 / 120) { g.input.update(1 / 120, Math.abs(g.phys.vx)); g.simulate(1 / 120); if (g.steps % 6 === 0) g.stream(1); if (each) each(t); } };
   const m = g.findMain('I-405 North'); let best = null;
   for (let s0 = 3000; s0 < m.len - 1000; s0 += 100) { let k = 0; for (let s = s0; s < s0 + 700; s += 25) k = Math.max(k, Math.abs(m.sample(s).k)); if (!best || k < best.k) best = { s0, k }; if (k < 1 / 3000) break; }
-  g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800); g.placeCar(m, best.s0 + 100, 1, 30); g.apLane = 1; g.phys.handling = 0.5; g.input.clear(); g.setCam('chase');
+  g.still = true; g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800); g.placeCar(m, best.s0 + 100, 1, 30); g.apLane = 1; g.phys.handling = 0.5; g.input.clear(); g.setCam('chase');
   const a = document.querySelector('.app'); a.style.setProperty('--sa-l', '47px'); a.style.setProperty('--sa-r', '47px'); a.style.setProperty('--sa-b', '0px');
 });
 await fire('.touch-steer', 'pointerdown', 0, 0, 12); await fire('.touch-steer', 'pointermove', 25, 0, 12);

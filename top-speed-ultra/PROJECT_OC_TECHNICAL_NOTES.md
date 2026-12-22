@@ -497,6 +497,22 @@ For the first 100 to 300 m a ramp's centreline runs inside the freeway's pavemen
     app going away, not memory), or anywhere during a warm-up, `onContextLost` switches to Retro Low as Settings does
     (`GameEvents.settings`), so the restore makes Retro's resources only; the "Graphics reset" panel (now on top of the
     pause screen and the Preparing sheet) says why and stays until Resume.
+- **Driving or menu: one answer** (2026-12-22, the owner's frozen iPhone on v96). `Game.stage` ('menu', 'playing',
+  'paused', 'over', 'foot') is worked out from the game's own state and told to the App by `GameEvents.stage`, at every
+  transition and at the top of every frame. The App never sets its screen itself (only 'loading' until `init` is done); a
+  one-second check in `App.tsx` corrects a mismatch with a console warning, and `tests/ultra-loss.mjs` fails if it ever
+  has to. New code that starts, ends, pauses or leaves a drive changes the game's state and calls `publish()`.
+  - The lost context is `Game.graphics`: 'ok', 'lost', 'stuck' (not back after `GFX_WAIT_MS`, 6 s: the card's one button
+    reloads the page) or 'back' (a note to read). The card's button calls `resumeGraphics()`, which resumes a drive and
+    leaves the menu and an end card alone. A loss inside a start (`prepareRun`) prepares the same start again once it is
+    back; a start that throws goes to the menu with a toast.
+  - Never await three's `compileAsync` where the player waits: it never settles after a loss (`Game.compiled` does).
+    Whatever hides objects for a pass must put them back in a `finally`: a loss can throw out of any draw.
+  - The phone's memory since then: MSAA 2x (was 4x), a 16-bit depth buffer for the sun's map, roughness maps in two
+    channels, the showroom's maps freed after the menu's pictures, the freeway's textures off the GPU while the streets
+    stand alone (`trimTextures`, back one a frame from the ramp: `reloadAway`), and the walking pages at the drive's caps.
+    After a loss, a killed page or the driver's own out-of-memory error, `markLean()` makes Ultra lighter on that phone
+    for 14 days (`PHONE_LEAN`). The phone's ladder takes the resolution first, in one step, and frees what it turns off.
 - **The loading bar is real progress now** (`GameEvents.loading(on, text, progress)`; App `.loadbar.det`): the prebuild
   counts chunks and tiles built against what is still wanted (`Roads.pending`, `Terrain.left`), the warm-up its
   textures, compile and views. Without a progress value the bar runs on its own as before.
