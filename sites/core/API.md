@@ -170,7 +170,7 @@ window.SHOP = {
              sell: true } ],       // false: on the menu, but not sold online
   pools: [ { id: "rolls", name: "rolls", stock: 60, showLeft: true } ],
   order: { leadMinutes: 15, slotMinutes: 10, perSlot: 6, baseMinutes: 10, perItemMinutes: 1, minCents: 0, maxCents: 50000, maxQty: 20,
-           perAheadMinutes: 0 /* added for each order still to be made */,
+           perAheadMinutes: 0 /* added for each order still to be made that is due before this one */,
            holdMinutes: 5, aheadDays: 1, firstNumber: null /* first order number of the day */, hours: null /* default: shop hours */ },
                                    // order: null = no online orders. order.start and order.times answer not_ready
 
@@ -202,7 +202,7 @@ window.SHOP = {
              perDay: 1, asCode: false /* true: a pass code, scanned at the counter */, includes: [] } ],
   codes: [ { code: "FIRST10", percent: 10, on: "any", minCents: 0, until: null, once: true } ],   // or cents: 500. A demo's codes. Live codes live on the server.
   deals: [ { id: "early", name: "Early bird", percent: 20, on: "items", days: [1,2,3,4,5], from: "07:00", to: "09:00" } ],   // or cents. Applied by itself, by the time of purchase (orders, codes) or of the visit (bookings)
-                                   // or bundle: { group: "Pan dulce" or items: [ids], count: 12, cents: 2700 }: any 12 of them for this price, dearest first, as often as it fits
+                                   // or bundle: { group: "Pan dulce" or items: [ids], count: 12, cents: 2700 }: any 12 of them for this price, dearest first, as often as it fits. A bundle is a price: different bundles in one order all count, a piece in one of them at most
   passes: { selfRefund: true, prefix: "SKY" },         // prepaid codes for items (car washes)
   queue: { lanes: [ { id: "paid", name: "Paid ahead" } ], perItemMinutes: 6, sample: true },    // shops with a live line
 
@@ -294,9 +294,11 @@ quote = {
   ok: true, kind,
   lines: [{ id, name, qty, unitCents, totalCents, minutes, options: [{ id, name, cents }], variants: [{ id, choice, name, cents }], note }],
   minutes, days,
-  subtotalCents, discountCents, discountLabel, taxCents, tipCents, totalCents,
+  subtotalCents, discountCents, discountLabel, discounts: [{ kind: "bundle" | "deal" | "code", id, label, cents }],
+  discountCode,                                // the code, when it is the one that counted. Only then is its use written down
+  taxCents, tipCents, totalCents,              // totalCents = dueNowCents + dueLaterCents + giftCents + creditCents, always
   giftCents,                                   // paid from a gift card, when confirmed
-  creditUsed: { serviceId, count } | null,     // paid with a pack or plan credit
+  creditCents, creditUsed: { serviceId, count, source: "plan" | "credits" } | null,     // paid with a pack or plan credit
   dueNowCents,                                 // charged at the payment step
   holdCents, holdWhen: "now" | "later" | null, holdAt,      // authorised, not charged
   dueLaterCents, balanceAt,                    // due at the visit, or charged to the saved card at balanceAt (ms) when the policy says so
@@ -305,7 +307,7 @@ quote = {
 } | { ok: false, error: { code, message, field } }
 ```
 
-Money rules, in order: line totals (`(unit price by tier + variants + options) x qty`, then `flat` options once) -> the discount (a code or a deal, whichever takes more off, never both; on the subtotal, never on tax or tip) -> tax (on taxable lines after discount, rounded half up, once per quote) -> tip (percent of subtotal minus discount) -> total -> credit (a covered line costs 0) -> what is due now by policy -> gift card (first against what is due now, then against what is due later).
+Money rules, in order: line totals (`(unit price by tier + variants + options) x qty`, then `flat` options once) -> bundles (a price, not a discount: each one that fits counts, as often as it fits; a piece is in one bundle at most, by its base price, and its options are paid on top) -> the discount (a code or one other deal, whichever takes more off, never both; on what is in no bundle, never on tax or tip) -> tax (on taxable lines after discount, rounded half up, once per quote) -> tip (percent of subtotal minus discount) -> total -> credit (it pays for the service itself, with its tax, whoever does it; a bigger size and options are paid on top, and so is a tip) -> what is due now by policy -> gift card (first against what is due now, then against what is due later).
 
 - `deposit`: `dueNow` = the deposit (percent of subtotal minus discount, or fixed, never above the total). The card is saved for the balance.
 - `card`: `dueNow` = 0. A card is saved. Nothing is charged unless a fee applies later.
@@ -328,7 +330,9 @@ Money rules, in order: line totals (`(unit price by tier + variants + options) x
 | `hold_placed` `hold_failed` `balance_failed` `plan_failed` | `cents`, `when`, `reason` |
 | `payment_link` `receipt` `fee_charged` `refund` | `cents`, `money`, `reason`, `card` (brand and last four) |
 | `order_received` `order_ready` `order_cancelled` | `number`, `readyAt`, `lines`, `money` |
-| `gift_delivery` `gift_sent` `code_ready` | `from`, `to`, `message`, `shown` (the code), `cents` or `service`, `expiresAt` |
+| `gift_delivery` `gift_sent` `code_ready` | `from`, `to`, `message`, `shown` (the code), `cents` or `service`, `expiresAt`. The person who gets a gift also gets `links.gift` with `#c=`. The buyer's `gift_sent` names the last four characters, never the code |
+| `stock_back` | `service` (the item), `links.order` or `links.site` |
+| `order_late` | `number`, `readyAt`, `where`, `links.order` |
 | `sign_in` `staff_code` `email_changed` | `code` |
 | `wait_open` `come_back` `thanks` | `service`, `when` |
 | `owner_alert` | `what`, `when`, `who`, `cents` |
@@ -342,6 +346,7 @@ The three `policy.sentences` are plain and complete, with the numbers in them. A
 - `cancelBy` is `cancelHours` before the visit, or `graceMinutes` after booking when that is later, and never after the visit starts.
 - Before `cancelBy`: free. The deposit is refunded in full, a hold is released, a credit goes back, a gift card gets its money back.
 - After `cancelBy`: the late fee applies. It is taken from the deposit first, then from a hold, then charged to the card saved for that booking. Anything left of the deposit is refunded. A credit used is not returned.
+- A visit paid by a plan can not be moved to a day on which the plan's `perDay` is already used up (`conflict`, with the reason in words).
 - Moving: before its `cancelBy`, a booking gets a new one worked out from the new time (the customer could have cancelled free and booked again, so this gives nothing away). Moved by the customer after its `cancelBy`, it keeps the old one, so it still owes the late fee if it is then cancelled. Moved by the shop, it always gets a new one. A hold or a balance that was due before the visit moves with it.
 - One fee per booking, ever. A fee the owner waived or refunded is not charged again.
 - When the shop cancels, everything goes back and there is no fee.
@@ -360,7 +365,7 @@ Rows made by `seed.js` carry `sample: true`. The console labels them, and nothin
 | `staff` | `st` | the people who may sign in to the console: email, name, role owner or staff, their `resource_id`, `active` |
 | `clients` | `cl` | the client book. `provisional` until something they made is confirmed. `prefs`: the choices a client keeps |
 | `vehicles` | `vh` | a client's cars: year, make, model, colour, plate, size, paint code, `data` |
-| `cards` | `cd` | saved cards: the provider's id, brand, last four, expiry. Never a card number |
+| `cards` | `cd` | saved cards: the provider's id, brand, last four, expiry. Never a card number. `guest`: saved by someone who was not signed in |
 | `client_notes` | `nt` | staff notes. Never shown to the client |
 | `photos` | `ph` | before, after and reference photos. Staff only, unless `to_client` (that client sees it in their account) or `public` (the gallery, with consent) |
 | `bookings` | `bk` | `ref`, status, times, lines, the quote as agreed, `contact` as typed, `card_id`, answers, visit notes and data |
@@ -483,7 +488,8 @@ state = { intentId, status: "open" | "needs_action" | "processing" | "authorized
           amountCents, capturableCents, capturedCents, refundedCents,
           captureBefore,                                  // ms: when an authorised hold lapses, or null
           card: { pm, brand, last4, expMonth, expYear } | null,
-          chargeId, disputed: bool, failure: { code, message } | null }
+          chargeId, attemptId,                            // which try this is. A new one for every try, also when it is declined
+          disputed: bool, failure: { code, message } | null }
 ```
 
 Stripe mapping (`gateway-stripe.mjs`, plain `fetch`, form-encoded, `Idempotency-Key` on every write):
@@ -562,6 +568,7 @@ At most 2 pending bookings and 2 pending orders per contact at one time, and 5 p
 
 - The card saved or used in a booking's own payment step is that booking's card (`bookings.card_id`). **A fee, a later hold or a balance is charged only to that card.** If it is gone or fails, the core makes a pay link. It never falls back to another card.
 - A signed-in client may choose one of their own saved cards in place of the payment step (`cardId`).
+- **A card saved by someone who was not signed in is a `guest` card.** Anyone can type a client's email, so the card may belong to a stranger. It serves its own booking and nothing else: it is not in `account.me`, `cardId` refuses it, and the console offers it only at the checkout of that booking. The sweep forgets it, at the provider too, 60 days after the booking is over. When the same person has signed in, the next card they save is theirs.
 - A card can not be removed while a coming booking or an unpaid amount depends on it; the message names the date.
 
 ### What staff may charge
@@ -619,23 +626,32 @@ CoreOps.pay.link(ctx, tx, { kind, amountCents, booking_id | order_id, client }) 
 CoreOps.pay.apply(ctx, booking, outcome, kind, { by }) -> { refunds, payments, link }     carries out a cancelOutcome or noShowOutcome: refund,
       release, capture, charge, or a pay link when the card fails. Safe to call twice: `fee_done` lets a fee through once.
 CoreOps.pay.forSubject(store, { booking_id | order_id | purchase_id }) -> payment rows
+CoreOps.pay.waive(ctx, paymentId)                  lets a fee go, or gives it back
+CoreOps.pay.forget(ctx, pm)                        a saved card, at the provider too
+CoreOps.pay.unsubscribe(ctx, subscriptionId, { atPeriodEnd })   CoreOps.pay.changeSubscription(ctx, subscriptionId, { plan, pm })
 
-CoreOps.onPaid(subject, fn)        subject: "booking" | "order" | "purchase". fn(ctx, tx, payment, row) runs once, inside settle's
-CoreOps.onFailed(subject, fn)      transaction, the first time a payment reaches a final good state, or a final bad one.
-CoreOps.onExpired(subject, fn)     run by sys.sweep when a pending row passes hold_until.
-CoreOps.onRefunded(subject, fn)    run inside the refund's transaction.
+CoreOps.onPaid(subject, fn)        subject: "booking" | "order" | "purchase". fn(ctx, tx, payment, row, plan) runs once, inside settle's
+                                   transaction, the first time a payment reaches a final good state. plan: null, or { subscriptionId, invoiceId,
+                                   periodEnd, renewal }. It may answer { undo: "refund" | "release", message } when what was paid for can not
+                                   be given any more: the money goes back at once and the page gets that message.
+CoreOps.onFailed(subject, fn)      fn(ctx, tx, payment, row), at a final bad state.
+CoreOps.onExpired(subject, fn)     fn(ctx, tx, row), run by sys.sweep when a pending row passes hold_until. ops-pay.js marks the row and frees its time.
+CoreOps.onRefunded(subject, fn)    fn(ctx, tx, payment, row, refund), inside the refund's transaction.
 ```
+
+`amountCents` is everything the customer pays, the tip included; `tipCents` says how much of it is tip. `link` does not send anything: the caller queues `payment_link`. A charge that fails is an answer (`payment.status` is `failed`, `link` is set), not an error. Lock `money:<id of the booking, order or purchase>` before changing a row together with its money.
 
 `ops-extras.js` owns gift cards, credits and codes. Bookings and orders use:
 
 ```
 CoreOps.value.facts(ctx, store, request, client) -> facts     everything `quote` needs: nowMs, the gift card, credits, the plan, the code and whether it was used
 CoreOps.value.take(ctx, tx, { quote, request, client, booking_id | order_id | purchase_id })     stops with gift_empty, no_credit or code_invalid
-CoreOps.value.giveBack(ctx, tx, { booking_id | order_id | purchase_id })     returns what take() took. Safe to call twice
+CoreOps.value.giveBack(ctx, tx, { booking_id | order_id | purchase_id, giftCents, credit })     returns what take() took: all of it, or giftCents of
+      the gift card, or everything but the credit (credit: false). Safe to call twice
 CoreOps.value.freeze(ctx, tx, purchaseId)     after a dispute
 CoreOps.value.spend(ctx, tx, { code, maxCents, booking_id | order_id }) -> { voucher_id, cents }     a gift card used at the counter, up to maxCents
 CoreOps.value.takeBack(ctx, tx, { purchase_id, cents }) -> cents     before a refund of a gift card, pack or prepaid code: takes that value off the
-      voucher or the credits first, and answers how much may go back
+      voucher or the credits first, and answers how much may go back. putBack(ctx, tx, { purchase_id, cents }) undoes it when the refund is refused
 ```
 
 `ops-book.js` owns bookings. The public operations and the console's (`ops-staff.js`) are thin wrappers over the same functions, so a booking made at the counter follows the same rules as one made on the site.
@@ -921,3 +937,19 @@ After the thirteen new designs were drawn, their needs were checked against this
 - `core.js`: `core.pickup`, `core.gift.open`, `core.manage.change`, `core.stockWait`, `core.token("c")`, own fields kept in `core.shop`, where the staff session is kept.
 
 A preview of a real shop that has not named its people may have a neutral chair, bay or table in `sample.resources` ("The chair"). A person is never made up.
+
+## 16. Decided after the first build
+
+Questions the first builders raised, settled. The rules are in the sections above; here is who has to act.
+
+- `engine.js`: a credit pays for the service itself, not for its size and options; bundles add up and are listed in `discounts`; `perAheadMinutes` counts only orders due before this one (sort them by when they are due and walk: an order counts when it is due no later than the time reached so far), and `line().ahead` is the same number; no question, form field or visit field may be called `card`, `number`, `cvc`, `cvv`, `exp` or `expiry`; the last four characters in `gift_sent`; `links.gift` with `#c=` in `gift_delivery`.
+- `tables.js`, `schema.sql`: `cards.guest`.
+- `ops.js`: stations (role, `station: true` in `register` and `list`, refused everywhere else, 16 hours), `keep` and `sessions.idle_minutes`, `lang` in person; wrong codes typed by signed-in staff count against that person and not against the shop's address, which the customers on its Wi-Fi share; `compose` gives the engine what the two gift messages need.
+- `ops-pay.js`: `guest` cards and the sweep that forgets them; a try is counted by `attemptId`; a message waits for its `send_after` however far ahead that is.
+- `gateway-demo.js`, `gateway-stripe.mjs`: `attemptId`; in the demo too a new card pays an open plan bill at once. The shared suite sends the same `meta` when it repeats a call.
+- `ops-extras.js`: `admin.voucher.look` and `admin.voucher.redeem` are open to stations.
+- `ops-account.js`, `ops-clients.js`: `guest` cards are left out of the account, refused by `cardId`, and marked in the client book.
+- `ops-book.js`: a plan's `perDay` holds when a visit is moved.
+- `ops-order.js`: staff may sell an item with `sell: false`; stations may work the orders, the stock and the line.
+- `ops-staff.js`: `expectCents` on `admin.day.close`.
+- `http.mjs`: a photo's body may be 7 MB (5 MB as it was, a third more as text). Messages that are due are sent right after a sign-in link or a staff code is asked for.
