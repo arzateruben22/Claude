@@ -52,6 +52,8 @@ export class Reservations {
   /** the holder is now in the slot: it stays theirs until released */
   use(slot: string, who: string) { const r = this.by.get(slot); if (r && r.who === who) r.using = true; else if (!r) this.by.set(slot, { who, until: Infinity, using: true }); }
   release(slot: string, who: string) { const r = this.by.get(slot); if (r && r.who === who) this.by.delete(slot); }
+  /** the holder is held up on the way there for d sim seconds: the time they had left stands still */
+  wait(slot: string, who: string, d: number) { const r = this.by.get(slot); if (r && r.who === who && !r.using) r.until += d; }
   releaseAll(who: string) { for (const [k, r] of this.by) if (r.who === who) this.by.delete(k); }
   /** the clock jumped by d sim seconds (a set clock): every reservation keeps the time it had left */
   shift(d: number) { for (const r of this.by.values()) if (Number.isFinite(r.until)) r.until += d; }

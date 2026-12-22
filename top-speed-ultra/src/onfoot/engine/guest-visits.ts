@@ -2,6 +2,7 @@
 // control is a standing guest's short excursion from a reserved spot, never the player's.
 import type { ColliderSet } from '../lot57/collide';
 import type { Bucket, Replies } from '../venues/sportsbar/chat';
+import { strideStep, type Walker } from './stride';
 
 type Point = { x: number; z: number };
 type Guest = Point & { id: number; name: string; heading: number };
@@ -53,7 +54,8 @@ export class GuestVisits<N extends Guest> {
   private last?: Topic;
   private arrived = false;
   private chat: { n: N; text: Line; other?: N; time: number; answer?: string; turn: number } | null = null;
-  private trip: { n: N; home: Guest; goal: Point; returning: boolean } | null = null;
+  /** (2026-12-21) `way`: the walk's pace and the one point it heads for (engine/stride.ts): they turn to you, then come */
+  private trip: { n: N; home: Guest; goal: Point; returning: boolean; way: Walker; to: [number, number][] } | null = null;
   private count = 0;
   private approaches = 0;
   constructor(private room: Room<N>, private random = Math.random) {}
@@ -221,13 +223,14 @@ export class GuestVisits<N extends Guest> {
       // The venue owns departures, reseating and explicit joins. Never compete with those.
       if (!r.standing(n)) { this.interrupt(); this.trip = null; return; }
       if (!t.returning && (!available || !r.audible(n) || dist(t.goal, p) > 2.35 || dist(t.goal, p) < 1.15)) this.interrupt();
-      const to = t.returning ? t.home : t.goal, d = dist(n, to);
-      if (d > .001) {
-        const k = Math.min(1, dt * 1.12 / d);
-        n.heading = Math.atan2(to.x - n.x, to.z - n.z);
-        n.x += (to.x - n.x) * k; n.z += (to.z - n.z) * k;
+      const to = t.returning ? t.home : t.goal, w = t.way, e = t.to[0];
+      if (e[0] !== to.x || e[1] !== to.z) { e[0] = to.x; e[1] = to.z; w.pi = 0; w.pace = 0; }
+      if (dist(n, to) > .001) {
+        w.x = n.x; w.z = n.z; w.heading = n.heading;
+        const there = strideStep(w, t.to, 1.12, dt);
+        n.x = w.x; n.z = w.z; n.heading = w.heading;
+        if (!there) return;
       }
-      if (d > dt * 1.12) return;
       if (t.returning) { n.heading = t.home.heading; this.trip = null; return; }
       n.heading = Math.atan2(p.x - n.x, p.z - n.z);
       if (!this.chat) { if (r.busy()) this.interrupt(); else this.start(n); return; }
@@ -245,7 +248,7 @@ export class GuestVisits<N extends Guest> {
       for (let i = 0; i < near.length; i++) {
         const n = near[(at + i) % near.length], goal = this.destination(n, guests);
         if (!goal) continue;
-        this.trip = { n, goal, home: { id: n.id, name: n.name, x: n.x, z: n.z, heading: n.heading }, returning: false };
+        this.trip = { n, goal, home: { id: n.id, name: n.name, x: n.x, z: n.z, heading: n.heading }, returning: false, way: { x: n.x, z: n.z, heading: n.heading, pace: 0, pi: 0 }, to: [[goal.x, goal.z]] };
         this.approaches++; return;
       }
     }

@@ -59,7 +59,7 @@ export class BarFans {
       route: (ax, az, bx, bz) => { const p = L.crowd.partyRoute(ax, az, bx, bz); return p ? p.map(([x, z]) => ({ x, z })) : null; },
       pace: 1.25,
       take: (n) => L.crowd.fanOn(n),
-      ready: (n) => !n.p || !n.p.rising?.(),
+      ready: (n) => L.crowd.fanReady(n),
       alive: (n) => !!n.fan && n.mode === 'live' && !n.party.leaving && L.crowd.byId(n.id) === n,
       move: (n, how) => L.crowd.fanMove(n, how),
       home: (n) => L.crowd.fanHome(n),
