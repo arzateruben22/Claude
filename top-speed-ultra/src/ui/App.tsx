@@ -245,9 +245,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // Ultra as Retro Low for somebody who doesn't own it (store/ultra.ts graphicsFor). So a purchase applies at once
   const [saved, setSettings] = useState<Settings>(() => {
     const s = loadSettings(), risk = takeGpuRisk(), wasTry = !!risk && tryUsed() && !tryResult() && !ultraAllowed();
-    if (risk && !risk.left) noteCrash();                          // (remembered: this device isn't offered the add-on)
+    if (risk) noteCrash();                                        // (remembered: this device isn't offered the add-on)
     if (risk && !ultraAllowed()) {
-      if (risk.left || !wasTry) return s;
+      if (!wasTry) return s;
       bootNote.current = 'Your free Ultra try ran this phone short of graphics memory, so it ends here and the game is on Retro Low. Nothing was charged.';
       const next = { ...s, ...graphicsPatch('retro') }; saveSettings(next); return next;
     }

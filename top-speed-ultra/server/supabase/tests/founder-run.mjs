@@ -667,9 +667,9 @@ await attack('the regular car is refunded while the Founder Edition is being pai
     globalThis.fetch = async (i, init) => { if (!inside && !done && ++n === gap) { done = true; inside = true; await deliver(e); inside = false; } const r = await real(i, init); if (!inside && !done && ++n === gap) { done = true; inside = true; await deliver(e); inside = false; } return r; };
     try { await deliver(refundOf(a.page)); } finally { globalThis.fetch = real; }
     if (done) gaps++; else await deliver(e);
-    assert.match(await owns(u), /^car-oc-hyper:\d+ paint-oc-founder-silver:\d+ plaque-founder-edition:\d+$/, `gap ${gap}`);
+    assert.match(await owns(u), /^car-oc-hyper:(\d+) graphics-ultra:\1 paint-oc-founder-silver:\1 plaque-founder-edition:\1$/, `gap ${gap}`);
   }
-  for (let u = 60; u < 90; u++) { const a = await purchase(u, R.sku), c = await buy(u), e = pay(c.page); await Promise.all([deliver(refundOf(a.page)), deliver(e)]); assert.match(await owns(u), /^car-oc-hyper:\d+ paint/, `side by side, player ${u}`); }
+  for (let u = 60; u < 90; u++) { const a = await purchase(u, R.sku), c = await buy(u), e = pay(c.page); await Promise.all([deliver(refundOf(a.page)), deliver(e)]); assert.match(await owns(u), /^car-oc-hyper:(\d+) graphics-ultra:\1 paint-oc-founder-silver:\1 plaque-founder-edition:\1$/, `side by side, player ${u}`); }
   return `${gaps} gaps, then 30 side by side`;
 });
 await attack('an item gone missing from a purchase that is still paid for comes back when Stripe says it again; from a refunded one it never does', async () => {

@@ -87,8 +87,9 @@ await check('the walking pages: both ask the same gate before they draw, where t
   const G = await live(device(), { v: [] }), s = G.ultra.graphicsFor({ ...G.settings.defaults(), quality: 'ultra' }); assert.equal(G.venues.venueQuality(s.quality, true), 'low');
 });
 await check('coming back after a phone ran out of memory: the mark is read once, remembered, and the device is never offered the add-on; closing the page isn\'t taken for a crash', async () => {
-  const d = device(true); let G = await d.open(); G.budget.armGpuRisk('ultra', 'test'); G = await d.open('?ultra=locked'); let r = G.budget.takeGpuRisk(); assert.equal(r.quality, 'ultra'); assert.ok(!r.left); G.ultra.noteCrash(); assert.equal(G.ultra.ultraFit(), 'crashed'); assert.equal(G.budget.takeGpuRisk(), null);
-  G.budget.armGpuRisk('ultra', 'test'); G.budget.leaveGpuRisk(true); assert.equal(G.budget.takeGpuRisk().left, true);
+  const d = device(true); let G = await d.open(); globalThis.document = { hidden: false };   // (the mark notes whether the page was in front of the player)
+  try { G.budget.armGpuRisk('ultra', 'test'); G = await d.open('?ultra=locked'); let r = G.budget.takeGpuRisk(); assert.equal(r.quality, 'ultra'); assert.ok(!r.left); G.ultra.noteCrash(); assert.equal(G.ultra.ultraFit(), 'crashed'); assert.equal(G.budget.takeGpuRisk(), null);
+  G.budget.armGpuRisk('ultra', 'test'); G.budget.leaveGpuRisk(true); assert.equal(G.budget.takeGpuRisk(), null, 'a page the player put away'); G.budget.armGpuRisk('ultra', 'test'); G.budget.leaveGpuRisk(true); G.budget.leaveGpuRisk(false); assert.equal(G.budget.takeGpuRisk().quality, 'ultra', 'put away, then back in front of the player when it died'); } finally { delete globalThis.document; }
   d.put('tsu.bench', { v: 1, quality: 'ultra', scale: 1, target: 60, at: '', rounds: [] }); assert.equal((await d.open('?ultra=locked')).ultra.ultraFit(), 'crashed', 'a later check doesn\'t undo it');
 });
 await check('today\'s builds: open to everybody; the test switch locks it (saved, or in the address), and unlocks it again; a public build has neither the switch nor the lock', async () => {
