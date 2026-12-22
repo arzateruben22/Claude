@@ -1,5 +1,108 @@
 # Project OC: progress log
 
+## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
+
+The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.
+
+**Fixed** (all at Vega & Vinnie's unless it says otherwise)
+- A bubble never lies on its own speaker's face. With no room over the head it waits; the panel or the caption has the line (`speech.ts`).
+- Found by the new third-person check: your own bubble lay on your guest's forehead, sideways (3 px). It goes up over the face, or waits.
+- A tail stands on the top of its speaker's hair. It hung 0.32 m over the eyes, whatever the head: on Eli (cropped hair, seen from the side) that was
+  about 55 px over his hair and to the right. The code was wrong, not the picture script: he was drawn in full. The top of each head is measured
+  once from the body itself.
+- No chat icon on the face of someone speaking nearer to you (one sat on Eli's eye). One can still sit on the back or side of a head.
+- A fan's bubble with no clear place after four tries waits (`fan-club-view.ts`).
+- The drive's Nearby list, sideways, goes by the visible height (`100dvh`, with `100vh` first for older phones).
+- Found by the fans check: bubbles fading out still blurred, so five or six blurs were counted at once. One fading out has no blur now.
+- The earlier fixes 2 to 4 (fan on guest, tail off the corner, bubble cut by the typing box) are now seen working in a browser.
+
+**Checks**
+- `tsc --noEmit`: exit 0.
+- `chat-glass.mjs --only=vv`: sideways 43 passed, 0 failed; upright 42 passed, 0 failed.
+- `--only=fans`: 14 passed, 0 failed (before the fade rule: 10 passed, 4 failed; two of the four were a check that wanted words on an icon button).
+- `--only=drive`: 23 passed, 0 failed. Dock clear of the STEER pad: upright "dock 8,167,246,474, pad [[14,766,196,830]]", sideways "dock 12,103,332,302, pad
+  [[14,312,234,376]]".
+- Regression: phone 50/50 passed; boot and venues 48/48 passed; chat 13/13 passed.
+- The chat voice check: failed in the two runs before that (once no sound at all, once no sound at 13.6 m only), then passed, with no change to the voice
+  code on this branch. It listens for a fake microphone's beep and looks like timing on a busy machine. Run alone with `--check` its group timed out.
+- `onfoot-talkwalk.mjs glass talk`: 31 passed, 0 failed.
+- `chad-fans.mjs`: 104 passed, 1 failed: Henry 2.83 m from his spot. The same guest and the same 2.83 m failed on 19136d8ad, a build without the glass (7:57 PM
+  PT, Dec 21), so it is not from this branch.
+- `onfoot-social-page.mjs`: 15/17, the two known V&V party-guest failures.
+
+**Changed in the checks**
+- `chat-glass.mjs` "the panel is clear of the speaker's face": it failed at night, sideways, with a notch ("eyes at 207, the panel from 212"). It took the
+  eyes as a point 1.6 m over the floor; Aisha's drawn eyes are at 187. It now reads the drawn eyes and asks for the mouth to be clear too (0.08 m under
+  the eyes). A two-line panel on a notched phone still covers her chin.
+- Added: a bubble on its own speaker's face fails; third person with the panel up, day and night, both ways up.
+- The Fan Club button's size check no longer asks for words: it is an icon.
+- No check from before this branch was changed.
+
+**Known, left as it was**
+- The drive's open Nearby list covers the STEER pad sideways, and its top edge by about 8 px upright. The list did this before the glass too, and Hide or
+  Nearby closes it. The chat itself is clear of the pad.
+- WebKit is not installed here: nothing has been seen on a real iPhone, and headless Chromium has no browser bars, so `100dvh` is unproven.
+- Pictures: `control/ui/chat-glass-2026-12-21/in-game/`, every `vv-*` retaken and `drive-*` new.
+
+## Chat boxes in clear glass (Liquid Glass, take G1) · 2026-12-22 ~4:15 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
+
+Owner (2026-12-21): "Let's do G1 for the chat boxes". The study is `control/ui/chat-glass-2026-12-21/`; the game's own pictures, most beside the
+study's, are in its `in-game/` folder. (Its last bubble fixes had not been run in a browser when this was written; the entry above has the results.)
+
+**What changed**
+- One look file, `src/ui/chatGlass.css`, with `chatGlass.ts`: the talk panel, the typing box, the caption, the speech bubbles, the drive's chat
+  panel, and Chad's Fan Club button, ring, "Photos N" chip and bubbles. Dimmer glass at night and indoors.
+- At most three blurs at once. A farther speaker's bubble never lies on a nearer speaker's face.
+- Type: Chakra Petch and Inter from the game's own files. Inter is added once, with its licence line in Settings > Credits.
+- "Clear glass" switch, on by default, in Settings > Graphics and on both walking pages' pause sheets. Off is solid; so are Increase Contrast,
+  Reduce Transparency and a browser with no blur.
+- Found in the pictures and fixed:
+  1. Sideways, the drive's Nearby list ran 32 px under the screen's foot with the typing box open (`proximityChat.css`).
+  2. A fan's bubble lay on a guest's bubble, sideways. It now keeps off guests' bubbles and the caption (`fan-club-view.ts`, `speech.ts`).
+  3. A shorter new line left its tail off the bubble's edge for a frame (`speech.ts`).
+  4. Sideways, a bubble was cut by the typing box. With no room, it now waits (`speech.ts`).
+- The crowd's own files (`crowd.ts`, `npcs.ts`, `blocky/`) were not touched.
+
+**Low graphics keeps the clear glass.** Median ms between frames, 70 samples each, software rendering on a shared machine, so not a phone's numbers:
+
+| Page | Panel hidden | Clear | Solid |
+| --- | --- | --- | --- |
+| Diamond Boulevard, Low | 683.3 | 716.7 | 683.3 |
+| Vega & Vinnie's, Low | 600 | 600 | 633.3 |
+| Diamond Boulevard, HD | 950.1 | 1016.6 | 983.3 |
+| Vega & Vinnie's, HD | 1200 | 1216.6 | 1183.2 |
+
+Clear glass costs 0 to 7% over no panel.
+
+**Checks**
+- `tsc --noEmit`: exit 0, after every fix.
+- `tests/chat-glass.mjs --only=lot`: 51 passed, 0 failed. Lowest contrast: caption 7.03, small "Answer" 6.06, close icon 5.03.
+- `--only=lot,solid`: 56 passed, 13 failed. All 13 were lot checks that read the panel before its arrival animation ended; lot was re-run as above. Every
+  solid check passed.
+- `--only=drive`: 20 passed, 3 failed. Two were a wrong selector in the check, one was the Nearby list (fix 1). Not re-run.
+- `tests/onfoot-talkwalk.mjs dist glass talk`: 31 passed, 0 failed.
+- `tests/chad-fans.mjs`: 104 passed, 1 failed, on a build with fixes 2 and 3. Failed: "vv: every fan back within 0.5 m": Henry 2.83 m off. It is about where
+  the crowd walks, but it was not re-run and there is no earlier run to compare.
+- `tests/onfoot-social-page.mjs`: 15/17. The two failures are the known V&V party-guest ones, with the same guest and spot as another session's log of Dec 21.
+- Regression, on the main build from before fixes 1 to 4: boot passed; venues 21/21; chat 12/13; phone 15 passed, then stopped by the two-hour limit
+  with 20 checks not run.
+- The chat failure is the voice check: the fake microphone was heard at 0 while talking. Cause not known; not re-run.
+- No existing check's expectation was changed.
+
+**Not proven** (the machine's line was about 60 jobs long, and each wait is cut off at two hours)
+- The main build and both walking pages have not been rebuilt with every fix. Fix 4 has never been built, fix 1 is in no main build.
+- `chat-glass.mjs` groups `vv` and `fans` have never finished. They hold the new checks for fixes 2 to 4.
+- To run: the three builds; `chat-glass.mjs --only=vv`, `fans` and `drive`; regression `phone` and `chat`; `chad-fans.mjs`.
+- No pictures of the drive's chat in the game. The V&V pictures are from before fixes 2 to 4: `vv-night-fans-run-l`, `vv-*-bubbles-l` and
+  `vv-*-typing-l` show the faults, and in `vv-bright-talk-*` the picture script shot before the guest was fully drawn, so the tail sits off his
+  head. Retake with `tests/chat-glass-shoot.mjs <dist> vv-` and `drive-`.
+- WebKit: not run, Playwright's WebKit is not installed here. Look at it on an iPhone.
+
+**Differs from the study**
+- The typing field's edge is brighter: it really has the focus, and that is the study's own focus rule.
+- Name tags and bubbles over other cars keep their old look, to stay within three blurs.
+- The lines of talk differ (random).
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.

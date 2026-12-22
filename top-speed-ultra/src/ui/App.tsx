@@ -57,6 +57,7 @@ import { SHOW_COMING_SOON, IOS_APP } from '../platform';
 const appCar = (c: { id: string; pack?: string | null }, owned: string[]) => SHOW_COMING_SOON || !c.pack || owned.includes(c.id) || packOffer().onSale;
 import { Seg } from './controls';
 import { SettingsPanel } from './Settings';
+import { applyGlass, clearGlass } from './chatGlass';
 import { Showcase } from '../ultra/ShowcasePanel';
 import { cardToken, runLabel } from '../ultra/showcase';
 import { BestsRecords, BestsCard, fmtScore } from './BestsCard';
@@ -655,6 +656,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   }, []);
   const theme: 'light' | 'dark' = settings.theme === 'auto' ? (prefersLight ? 'light' : 'dark') : settings.theme;
   useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.dataset.themeMode = settings.theme; }, [theme, settings.theme]);
+  // the chat boxes' glass (chatGlass.ts): this device's "Clear glass" choice on the page from the start (the switch itself, in
+  // Settings and on the walking pages, puts it on the page when it moves)
+  useEffect(() => applyGlass(clearGlass()), []);
   // the menu's live scene follows it: a night freeway behind Midnight, a day one behind Velocity (Game.setMenuTime)
   useEffect(() => { game.current?.setMenuTime(theme === 'dark' ? 'night' : 'day', screen === 'loading'); }, [theme, screen]);
 
