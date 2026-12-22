@@ -17017,3 +17017,17 @@ Not done, or different from the brief:
 Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - per venue: `*-1-press` to `*-6-goodbye`, `*-first-person`, `*-close-heart-eyes`, `*-talk-opener-hearts`;
 - the HUD: `*-hud-{idle,running}-{390x844,844x390}`.
+
+## 2026-12-21 ~7:50 PM PT: machine restart; every build restarted; v96 built
+
+- The session's machine restarted at about 7:30 PM PT (load 35 with eleven builds and my door checks running). All branches,
+  worktrees and scratch files survived. Restarted at ~7:45 PM PT: Cops and Robbers (on-foot stash onward; the driving round's
+  result reused), the trailer plans (critic onward), Founder Fire, the 200 Founder Editions, HD menu cars, neon pass 4, faster
+  cars, the crazier Pursuit, the Pursuit drops, glass and the crowd; the character agent (Chad's hair and watch, then Kate).
+- A slot tool (`scratchpad/bin/slot`, three slots) now queues every build and browser run.
+- **Doors:** the merged branch's check on the OC Hypercar at load 35 failed its brightness checks ("a frame went dark: mean 75.9
+  (floor 90)", "brightness stepped 23.4 at the swap (limit 15)", camera 3.52 m/s against 3.5). Not merged; a final polish with a
+  fresh-eyes review is running (workflow `doors-polish`).
+- **v96** built 7:41 PM PT in the release worktree from 19136d8ad (Chad's suit and sunglasses, the engine about half as loud
+  under throttle, the Fan Club emote). Checks running; results follow in the next entry.
+
