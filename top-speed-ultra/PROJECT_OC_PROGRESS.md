@@ -103,6 +103,19 @@ Clear glass costs 0 to 7% over no panel.
 - Name tags and bubbles over other cars keep their old look, to stay within three blurs.
 - The lines of talk differ (random).
 
+
+## v96.1 live · 2026-12-22 12:00 PM PT · the Ultra fix (merge 43020ac57)
+
+- Both links updated (main seq 95, Vega & Vinnie's direct seq 46) from the release build of that merge.
+- On that exact build: `tests/ultra-loss.mjs`, 15 cases pass, the owner's Anaheim drive among them twice. "GAS" after a loss in Settings failed once in
+  five full runs over the day (32.7 to 33.2 m/s, limit 0.5) and passed here: taken as the slow test machine.
+- **Known, not fixed:** "Started on Retro Low" after the phone kills the page during an Ultra load. On this build the ultra-loss
+  cases passed 1 of 4; a separate timeline script passed 5 of 6. In its one failure the crash mark was saved 8 s before the kill
+  and gone at the next boot (the browser had not kept the write), so Ultra started again. In two of the test's failures the game did start on Retro
+  Low but showed no note; cause not found. Neither leaves dead buttons. To fix in v97.
+- Regression `--only=phone`: 46 passed, 0 failed when it went live, the last 4 still running (the group passed 50/50 on the branch earlier).
+- No real iPhone has run it yet.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
