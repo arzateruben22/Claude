@@ -63,15 +63,16 @@ function stubbled(c: C, th: number, y: number, X: number, Y: number): C {
 const even = (c: C, th: number): C => { const f = smooth(36, 72, th); return [c[0] * lerp(0.985, 1.035, f), c[1] * lerp(0.945, 1.08, f), c[2] * lerp(0.93, 1.13, f)]; };
 const hexC = (h: number): C => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 
-export interface Patch { x: number; y: number; w: number; h: number; rgb: Uint8ClampedArray }
+/** a rectangle of the atlas, and its colours: W by H of them (fewer than its pixels in the first coat) */
+export interface Patch { x: number; y: number; w: number; h: number; W: number; H: number; rgb: Uint8ClampedArray }
 /** the paint: patches of the atlas with their margins (RGBA), a few rows at a time (`null` between them), so that whoever draws
- *  them can let frames through */
-export function* skinPaint(skinHex: number, hairHex: number): Generator<Patch | null> {
+ *  them can let frames through; `step`: one colour to that many texels each way, a quick first coat to be drawn stretched */
+export function* skinPaint(skinHex: number, hairHex: number, step = 1): Generator<Patch | null> {
   const skin = hexC(skinHex), hair = mix(hexC(hairHex), [40, 38, 42], 0.5);
   const paint = function* (r: Rect, f: (a: number, b: number, X: number, Y: number) => C): Generator<Patch | null> {
-    const x = r.x - PAD, y = r.y - PAD, w = r.w + 2 * PAD, h = r.h + 2 * PAD, d = new Uint8ClampedArray(w * h * 4);
-    for (let j = 0; j < h; j++) { if (j % 12 === 11) yield null; for (let i = 0; i < w; i++) { const c = f(clamp((i + 0.5 - PAD) / r.w), 1 - clamp((j + 0.5 - PAD) / r.h), i, j), k = (j * w + i) * 4; d[k] = px(c[0]); d[k + 1] = px(c[1]); d[k + 2] = px(c[2]); d[k + 3] = 255; } }
-    yield { x, y, w, h, rgb: d };
+    const x = r.x - PAD, y = r.y - PAD, w = r.w + 2 * PAD, h = r.h + 2 * PAD, W = Math.ceil(w / step), H = Math.ceil(h / step), d = new Uint8ClampedArray(W * H * 4);
+    for (let j = 0; j < H; j++) { if (step === 1 && j % 12 === 11) yield null; for (let i = 0; i < W; i++) { const c = f(clamp(((i + 0.5) * step - PAD) / r.w), 1 - clamp(((j + 0.5) * step - PAD) / r.h), i * step, j * step), k = (j * W + i) * 4; d[k] = px(c[0]); d[k + 1] = px(c[1]); d[k + 2] = px(c[2]); d[k + 3] = 255; } }
+    yield { x, y, w, h, W, H, rgb: d };
   };
   const warm = (c: C, f: number): C => mix(c, [c[0] * 0.98, c[1] * 0.86, c[2] * 0.8], f);
   const face = (x: number, y: number, X: number, Y: number): C => {

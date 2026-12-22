@@ -11,7 +11,7 @@
 // device pixels tall on a phone in third person and in the picker, so the texels match the closest view and the mipmaps
 // carry the farther ones.
 import * as THREE from 'three';
-import { skinPaint, SKIN_CELL } from './sculpt-skin';
+import { skinPaint, type Patch } from './sculpt-skin';
 import chadUrl from './decals/chad.webp';
 import chadalineUrl from './decals/chadaline.webp';
 import dannyUrl from './decals/danny-tran.webp';
@@ -235,13 +235,20 @@ export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }
   const g = c.getContext('2d'); if (!g) return null;
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, AW, AH);
   for (const [col, id] of FACE_IDS.entries()) for (let row = 0; row < EXPRESSIONS; row++) { g.fillStyle = hex(specs[id].skin); g.fillRect(col * CELL, row * CELL, CELL, CELL); }
-  // (Chad's sculpted head's paint, in the white row beside the point the bodies sample: sculpt-skin.ts. Plain skin at once, the
-  // paint a slice at a time between frames, so that meeting the first person on foot never holds a frame)
-  g.fillStyle = hex(specs.chad.skin); for (const k of ['mouth', 'open', 'front', 'side'] as const) { const q = SKIN_CELL[k]; g.fillRect(q.x, q.y, q.w, q.h); }
+  // (Chad's sculpted head's paint, in the white row beside the point the bodies sample: sculpt-skin.ts. A coarse coat at once, about a
+  // hundredth of a second, so the back of his head is never bare; then the fine one a slice at a time between frames, so that
+  // meeting the first person on foot never holds a frame)
+  const put = (p: Patch) => {
+    const d = new ImageData(p.W, p.H); d.data.set(p.rgb);
+    if (p.W === p.w) { g.putImageData(d, p.x, p.y); return; }
+    const small = document.createElement('canvas'); small.width = p.W; small.height = p.H; small.getContext('2d')!.putImageData(d, 0, 0);
+    g.imageSmoothingEnabled = true; g.drawImage(small, p.x, p.y, p.w, p.h);
+  };
+  for (const p of skinPaint(specs.chad.skin, hair, 8)) if (p) put(p);
   const painted = (async () => {
     let t0 = performance.now();
     for (const p of skinPaint(specs.chad.skin, hair)) {
-      if (p) { const d = g.createImageData(p.w, p.h); d.data.set(p.rgb); g.putImageData(d, p.x, p.y); }
+      if (p) put(p);
       if (performance.now() - t0 > 5) { await new Promise((go) => setTimeout(go)); t0 = performance.now(); }
     }
   })();

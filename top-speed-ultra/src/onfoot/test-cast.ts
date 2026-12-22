@@ -132,6 +132,18 @@ function shot(a: string) {
     renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); draw();
     return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   }
+  // (Kate's gym set, 2026-12-21) sit<deg> / hold<deg>: the whole figure seated, or with a phone's two-handed hold in front of the
+  // face, from that many degrees round to the right (what long hair and bare arms do in them)
+  const ps = /^(sit|hold)(-?\d+)$/.exec(a);
+  if (ps) {
+    p.group.position.z = 0; p.play(ps[1] === 'sit' ? 'sit' : 'idle'); for (let i = 0; i < 150; i++) p.update(1 / 60);
+    if (ps[1] === 'hold') { const j = (n: string) => p.group.getObjectByName(n)!; for (const [u, f, sd] of [['armL', 'foreL', 1], ['armR', 'foreR', -1]] as const) { j(u).rotateX(-1.25); j(f).rotateX(-1.1); j(u).rotateZ(-0.25 * sd); } j('head').rotateX(0.15); }
+    const r = -Number(ps[2]) * Math.PI / 180, x = p.group.position.x, c = Math.cos(r), s = Math.sin(r);
+    camera.fov = 26; camera.position.set(x + Math.sin(r) * 4.6, 1.3, Math.cos(r) * 4.6); camera.lookAt(x, h * (ps[1] === 'sit' ? 0.42 : 0.5), 0);
+    key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c);
+    renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); draw();
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
   // (Chad's fourth take, 2026-12-21) target<0-7>: the owner's picture's eight views of a head, each 443 pixels square with the
   // head 355 of them tall, his figure at rest: front, three-quarters, his left, his right, the back, back three-quarter, from above
   const tm = /^target([0-7])$/.exec(a);

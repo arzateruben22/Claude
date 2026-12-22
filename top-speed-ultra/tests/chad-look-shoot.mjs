@@ -54,6 +54,8 @@ try {
     }
   } else {
     const page = await open(`who=${who}&lod=${arg('lod', '0')}&quality=high&lit=view`, 390, 844);
+    // (--poses: seated and holding a phone, two angles each, first)
+    if (process.argv.includes('--poses')) for (const v of ['sit35', 'sit90', 'hold35', 'hold-60']) { await page.evaluate((a) => window.__cast.shot(a), v); await page.screenshot({ path: path.join(OUT, `${who}-${v}-${tag}.png`) }); console.log(v); }
     // (--walk: a stride, two moments of it, from the side, behind and three-quarters behind, and nothing else)
     if (process.argv.includes('--walk')) for (const step of [3, 6]) for (const [name, deg] of [['side', 90], ['behind', 180], ['quarter', 135]]) { await page.evaluate((a) => window.__cast.shot(a), `walk${step}y${deg}`); await page.screenshot({ path: path.join(OUT, `${who}-walk${step}-${name}-${tag}.png`) }); console.log('walk', step, name); }
     else     for (const d of [1, 4]) for (const [name, deg] of [['front', 0], ['three', 43], ['side', 90], ['back', 180]]) {
