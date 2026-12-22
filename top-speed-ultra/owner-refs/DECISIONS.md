@@ -2113,6 +2113,9 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   streets), #58 (V&V lot), #57 (Orangewood house) and #62 (online rooms) are checked against
   `codex-prompts/pr-fixes-2026-12-21.md` and merged in that order if they pass.
 
+- **2026-12-22, ~7:25 AM PT: no "Prototype 01" on the Founder Edition plaque.** Asked whether to take "Prototype 01" off the
+  plaque so the owner's own number (1 to 333) is the only number on it, the owner said: "Yes take off Prototype 01".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
