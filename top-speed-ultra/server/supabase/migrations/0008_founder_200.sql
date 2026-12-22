@@ -1,13 +1,14 @@
--- OC Ultra store, 0008: 200 Founder Editions, ever (owner, 2026-12-21, "Yes 200 at that price then!").
+-- OC Ultra store, 0008: 333 Founder Editions, ever (owner, 2026-12-21, "Yes 200 at that price then!", then "Well also make it 333
+-- instead of 200"; the file keeps its first name).
 -- The terms and the proof asked for: owner-refs/briefs/founder-200-2026-12-21.md. Run after 0007, in the Supabase SQL
 -- editor (or `supabase db push`). Safe to run twice.
 --
 -- The rules this enforces:
---   * Never a 201st. The counter has a cap, and a check that it can't pass it; the ledger itself refuses a number over
---     200 for the Founder Edition; and the real run's cap can't be edited to anything but 200.
+--   * Never a 334th. The counter has a cap, and a check that it can't pass it; the ledger itself refuses a number over
+--     333 for the Founder Edition; and the real run's cap can't be edited to anything but 333.
 --   * A number is held before anyone pays. The checkout function takes a hold for the player before it opens Stripe's page
 --     or lets the app open Apple's sheet: one hold a player (the primary key), for a set time, then it goes back by
---     itself. Numbers given out plus live holds never pass 200, so whoever pays inside their hold always gets a number.
+--     itself. Numbers given out plus live holds never pass 333, so whoever pays inside their hold always gets a number.
 --   * Everything about one run happens in turn: taking a hold and giving out a number both lock the run's counter row
 --     first, and read the clock after they have it.
 --   * One transaction settles a payment (settle_purchase): it checks the purchase is still paid, uses the hold, issues the
@@ -15,9 +16,9 @@
 --     grants were written and knew no limit.
 --   * A payment with no number left is refused (the web's is refunded in full by the webhook). Apple gives refunds
 --     itself, so there the regular OC Hypercar is given at once instead, and the owner reads it in apple_no_number.
---   * A refunded number is retired, never sold again (0002's trigger, unchanged): "200 made" counts numbers issued.
+--   * A refunded number is retired, never sold again (0002's trigger, unchanged): "333 made" counts numbers issued.
 --   * Test purchases (Stripe's test keys, Apple's sandbox) run through all of this in a run of their own,
---     'hypercar-founder:test', and never carry a number: the real 200 aren't touched, and the plaque reads TEST (or keeps
+--     'hypercar-founder:test', and never carry a number: the real 333 aren't touched, and the plaque reads TEST (or keeps
 --     the real number of a player who has one: a test purchase changes nothing they already have).
 --   * founder_left() is the public count: one number, how many can still be bought now, and nothing else.
 --   * A browser reaches none of it: no policy and no grant on the holds or the counters, and only the service role may
@@ -35,24 +36,24 @@ create unique index if not exists purchases_apple_key on public.purchases (apple
 alter table public.purchases drop constraint if exists purchases_one_source;
 alter table public.purchases add constraint purchases_one_source check (num_nonnulls(stripe_session_id, apple_transaction_id) = 1);
 -- 'window': paid through a checkout made after the item's sale ended; 'duplicate': the player already has a number;
--- 'none_left': all 200 were taken; 'owned': the regular car, for a player who already has the car
+-- 'none_left': all 333 were taken; 'owned': the regular car, for a player who already has the car
 alter table public.purchases drop constraint if exists purchases_refused_why_check;
 alter table public.purchases add constraint purchases_refused_why_check
   check (refused_why is null or (status in ('refused', 'refunded') and refused_why in ('window', 'duplicate', 'none_left', 'owned')));
 
--- ------------------------------------------------------------------------------------------- the run of 200
+-- ------------------------------------------------------------------------------------------- the run of 333
 alter table public.serial_counters add column if not exists cap integer;       -- how many are made, ever (null: no limit)
-insert into public.serial_counters (sku, next, cap) values ('hypercar-founder', 1, 200), ('hypercar-founder:test', 1, 200)
+insert into public.serial_counters (sku, next, cap) values ('hypercar-founder', 1, 333), ('hypercar-founder:test', 1, 333)
   on conflict (sku) do nothing;
-update public.serial_counters set cap = 200 where sku in ('hypercar-founder', 'hypercar-founder:test') and cap is null;
+update public.serial_counters set cap = 333 where sku in ('hypercar-founder', 'hypercar-founder:test') and cap is null;
 alter table public.serial_counters drop constraint if exists serial_counters_cap_check;
 alter table public.serial_counters add constraint serial_counters_cap_check check (cap is null or (cap >= 1 and next <= cap + 1));
--- the real run is 200: a slip in the table editor can't make a 201st, or fewer (the test run's cap may be changed, to
+-- the real run is 333: a slip in the table editor can't make a 334th, or fewer (the test run's cap may be changed, to
 -- rehearse the last one)
-alter table public.serial_counters drop constraint if exists serial_counters_founder_200;
-alter table public.serial_counters add constraint serial_counters_founder_200 check (sku <> 'hypercar-founder' or cap is not distinct from 200);
-alter table public.serials drop constraint if exists serials_founder_200;
-alter table public.serials add constraint serials_founder_200 check (sku <> 'hypercar-founder' or serial <= 200);
+alter table public.serial_counters drop constraint if exists serial_counters_founder_333;
+alter table public.serial_counters add constraint serial_counters_founder_333 check (sku <> 'hypercar-founder' or cap is not distinct from 333);
+alter table public.serials drop constraint if exists serials_founder_333;
+alter table public.serials add constraint serials_founder_333 check (sku <> 'hypercar-founder' or serial <= 333);
 
 -- ------------------------------------------------------------------------------------------- holds
 -- One row a player in each run: their one hold, live while expires_at is ahead. A hold that runs out needs nobody to
@@ -78,7 +79,7 @@ create index if not exists serial_holds_live on public.serial_holds (sku, expire
 --   { page, live }            no new hold: they have a payment page from before that isn't known to be closed. The function
 --                             asks Stripe about it, and comes back with p_dead_page once it is closed, so a player never
 --                             has two pages that can be paid
---   { refused: 'none_left' }  the 200 are given out or held by others
+--   { refused: 'none_left' }  the 333 are given out or held by others
 --   { refused: 'owned' }      they already have a number
 --   { refused: 'too_many' }   ten holds in a day
 create or replace function public.take_hold(p_user uuid, p_sku text, p_channel text, p_seconds integer, p_dead_page text default null)
@@ -136,7 +137,7 @@ begin
 end $$;
 
 -- How many can be bought right now: the run, less the numbers given out, less the holds that are live. Anybody may read it
--- (it is the store card's "37 of 200 left"); it takes nothing in, changes nothing, and says nothing about who.
+-- (it is the store card's "37 of 333 left"); it takes nothing in, changes nothing, and says nothing about who.
 create or replace function public.founder_left()
 returns integer language sql stable security definer set search_path = '' as $$
   select greatest(0, c.cap - (c.next - 1) - (select count(*) from public.serial_holds h where h.sku = c.sku and h.expires_at > now())::integer)
@@ -232,7 +233,7 @@ drop function if exists public.assign_serial(uuid);
 -- refunded it. Apple decides those refunds; the player is shown how to ask (the store's own words).
 create or replace view public.apple_no_number with (security_invoker = true) as
 select created_at as paid_at, user_id as player, apple_transaction_id, amount_cents, currency,
-  case when asked_sku is not null then 'all 200 were taken: given the regular OC Hypercar' else 'already had a number: given nothing new' end as what_happened,
+  case when asked_sku is not null then 'all 333 were taken: given the regular OC Hypercar' else 'already had a number: given nothing new' end as what_happened,
   status = 'refunded' as refunded_by_apple, refunded_at, test
 from public.purchases
 where apple_transaction_id is not null and (asked_sku is not null or refused_why = 'duplicate')

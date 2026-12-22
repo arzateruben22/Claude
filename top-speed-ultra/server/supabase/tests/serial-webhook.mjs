@@ -11,7 +11,7 @@
 // created after it grants nothing and is refunded once (also when a retry comes after Stripe has forgotten the
 // idempotency key); No. 0 can't be issued;
 // and a player reads their own number but can't write it, issue one, or read anyone else's.
-// (The run of 200, the holds, the public count and Apple have their own test: founder-run.mjs.)
+// (The run of 333, the holds, the public count and Apple have their own test: founder-run.mjs.)
 // Then the three cases a review reproduced (2026-10-19), each fixed in 0002, 0008 or the webhook:
 //   one live number per player: a second checkout paid alongside the first is refused, refunded and never numbered,
 //     and when a purchase is refunded the plaque goes back to the player's lowest live number (or none);
@@ -210,7 +210,7 @@ check('buying again after a refund gets a new number (No. 4), restored on the sa
 
 console.log('\nno end date for the Founder Edition; the old Founder Pack\'s window, judged by when the session was created');
 const e1 = await deliver(paid('evt_E1', U.E, 'cs_test_hyperE1', 'pi_E1', UNTIL + 86400e3), UNTIL + 90000e3);
-check('a Founder Edition bought a day after the old founder window closed is honoured (No. 5): it ends when the 200 are gone', e1.serial === 5, JSON.stringify(e1));
+check('a Founder Edition bought a day after the old founder window closed is honoured (No. 5): it ends when the 333 are gone', e1.serial === 5, JSON.stringify(e1));
 const PACK = 'founder-pack-2026', packGrants = catalog.skus.find((x) => x.sku === PACK).grants.length;
 const e2 = await deliver(paid('evt_E2', U.E, 'cs_test_packE2', 'pi_E2', UNTIL - 60e3, undefined, PACK), UNTIL + 3600e3);
 check('the Founder Pack, created a minute before its deadline and paid an hour after it: honoured', e2.granted === packGrants && !e2.refused, JSON.stringify(e2));

@@ -5,7 +5,7 @@
 # policies must refuse, and the script fails unless all of them were. Usage: server/supabase/tests/run-local.sh  (needs
 # initdb, pg_ctl and psql on PATH or in /usr/lib/postgresql/16/bin; never touches a real project). As root, Postgres runs as
 # the postgres user. The Founder Edition has its own end-to-end tests through the real functions:
-#   node server/supabase/tests/founder-run.mjs       the 200, the holds, the count, Apple
+#   node server/supabase/tests/founder-run.mjs       the 333, the holds, the count, Apple
 #   node server/supabase/tests/serial-webhook.mjs    the numbers, refunds and retries
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"

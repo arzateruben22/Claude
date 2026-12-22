@@ -1,7 +1,7 @@
 // Legacy non-consumables still use the original optional OcStore contract.
 // The new account-bound StoreKit 2 sandbox uses ocUltraStore below. Its
 // transactions never enter the legacy device-only entitlement book.
-// The OC Hypercar Founder Edition is the one store item that is account-bound too: our server holds one of the 200 for the
+// The OC Hypercar Founder Edition is the one store item that is account-bound too: our server holds one of the 333 for the
 // signed-in account before Apple's sheet opens, and gives the number from Apple's signed receipt (buyNumbered below).
 import { PRODUCTS } from '../ultra/rules';
 import type { CheckoutRequest, CheckoutResult, PaymentProvider, RestoreResult } from './payments';

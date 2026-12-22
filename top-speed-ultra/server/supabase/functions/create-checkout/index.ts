@@ -13,7 +13,7 @@
 // inside its window if it has one (checked here with the server's clock, never the device's; the webhook checks it again
 // against the session's creation time) and, with live Stripe keys, is built and in the game; the player's profile says 13
 // or over; the 18-or-guardian box was ticked (and, for a subscription, the renewal terms); the player doesn't already own
-// everything it grants. Then, for the 200 Founder Editions, a number is held for this player (_shared/cars.ts reserve): no
+// everything it grants. Then, for the 333 Founder Editions, a number is held for this player (_shared/cars.ts reserve): no
 // hold, no payment page, and the hold outlives the page. Then a Checkout Session: client_reference_id = the user's id,
 // metadata.sku, success and cancel URLs from SITE_URL. Deploy with --no-verify-jwt (the function checks the token itself;
 // see README).
@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
     if (own.ok && item.grants.every((g) => own.data.some((o) => o.entitlement === g))) return json(req, 409, { error: 'You already have everything in this item.' });
   }
 
-  // one of the 200: a number is held for this player before anything can be paid
+  // one of the 333: a number is held for this player before anything can be paid
   let hold = '';
   if (item.limit) {
     const r = await reserve(user.id, item, test, apple ? 'app' : 'web');

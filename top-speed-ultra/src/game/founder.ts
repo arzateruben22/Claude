@@ -1,5 +1,5 @@
 // The OC Hypercar Founder Edition: what only it has (PROJECT_OC_HYPERCAR.md section 7, milestone M6). Nothing here
-// sells anything and nothing here counts owners: the store sells the car, and its server gives the plaque numbers, 1 to 200
+// sells anything and nothing here counts owners: the store sells the car, and its server gives the plaque numbers, 1 to 333
 // (owner, 2026-12-21; owner-refs/briefs/founder-200-2026-12-21.md). Without one (owner mode, a test purchase) every plaque
 // reads "No. 0000 · TEST", and no number is ever made up on the device.
 //
@@ -9,7 +9,7 @@ export const FOUNDER_CAR = 'oc-hyper';
 
 // How many are made, ever. The store's server counts them (migration 0008) and never gives a number past this; the game only
 // prints it, and tools/store-check-catalog.mjs keeps it the same everywhere. There is no end date.
-export const FOUNDER_LIMIT = 200;
+export const FOUNDER_LIMIT = 333;
 
 // How a player comes by the OC Hypercar: a Founder Edition (its plaque's entitlement, and nothing else, makes it one; owner
 // mode counts), the regular one bought in the store, or earned free on Founders' Road. It is one car and it drives the
@@ -28,7 +28,7 @@ export const GLACIER_SILVER = { id: 'glacier-silver', name: 'Glacier Silver', he
 export const FOUNDER_ICE = { id: 'founder-ice', name: 'Founder Ice', core: 0x5eb8ff, halo: 0x1e6fd8, edge: 0x0c4fb8, car: FOUNDER_CAR } as const;
 
 // The plaque's number. THE ONE FUNCTION THE STORE FILLS: the serial on this profile's `hypercar-founder` entitlement
-// (given by the store's server when the payment succeeds, 1 to 200, never reused; 0 is kept for owner-mode testing).
+// (given by the store's server when the payment succeeds, 1 to 333, never reused; 0 is kept for owner-mode testing).
 // The game sets it from the store's entitlement rows (Game.ts, src/store/entitlements.ts serialOf) whenever they
 // change; no number is ever made up on the device, and test purchases have none.
 let storeSerial: number | null = null;
@@ -36,7 +36,7 @@ const real = (n: unknown): n is number => typeof n === 'number' && Number.isInte
 export function setFounderSerial(n: number | null) { storeSerial = real(n) ? n : null; }
 export function founderSerial(): number | null { return storeSerial; }
 
-// what the plaques, the garage card, the run card and the store print: "042 / 200"
+// what the plaques, the garage card, the run card and the store print: "042 / 333"
 export function plaqueNumber(serial = founderSerial()) {
   return real(serial) ? `${String(serial).padStart(3, '0')} / ${FOUNDER_LIMIT}` : 'No. 0000 · TEST';
 }

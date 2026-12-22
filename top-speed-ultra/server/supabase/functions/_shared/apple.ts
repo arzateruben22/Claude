@@ -56,7 +56,7 @@ function claims(t: JWSTransactionDecodedPayload, accountId: string, record = fal
     throw new Refused(422, 'Ineligible App Store transaction');
 
   // The numbered car, bought once for good. Apple gives the price in thousandths of the currency. Anything but Apple's
-  // real store is a test, which never takes one of the 200 (today only the sandbox gets this far).
+  // real store is a test, which never takes one of the 333 (today only the sandbox gets this far).
   if (item.kind === 'car') return {
     id: t.originalTransactionId, originalId: t.originalTransactionId, product: item.id, purchaseAt: t.purchaseDate,
     revoked: t.revocationDate !== undefined,

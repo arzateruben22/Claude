@@ -1697,7 +1697,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .store .store-car .store-act { grid-row: 6; padding: 0; }
 .store .store-car .store-act .btn { width: 100%; min-height: 48px; }
 .store .store-car-free { grid-row: 7; margin: 0; padding-top: 9px; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--dim); }
-/* all of the 200 taken: a plate where the Buy button was, words and not a dimmed button */
+/* all of the 333 taken: a plate where the Buy button was, words and not a dimmed button */
 .store .store-gone { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; text-align: center; font: 700 15px/1.2 var(--f-ui); font-style: normal; letter-spacing: 0.04em; color: var(--st-ice); background: var(--night); box-shadow: inset 0 0 0 1px var(--st-ice-deep); }
 .store .store-silent { display: grid; gap: 8px; }
 .store .store-silent p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink); }

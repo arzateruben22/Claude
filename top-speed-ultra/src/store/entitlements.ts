@@ -15,7 +15,7 @@ import { current, accessToken } from './account';
 import { skuById, COSMETICS } from './catalog';
 import { IOS_APP } from '../platform';
 
-// serial: the number the server gave when the payment succeeded (migration 0008), 1 to 200. Test purchases have none:
+// serial: the number the server gave when the payment succeeded (migration 0008), 1 to 333. Test purchases have none:
 // only the server numbers a sale.
 export interface Owned { entitlement: string; sku: string; granted_at: string; serial?: number | null }
 export interface Receipt {

@@ -1,4 +1,4 @@
-// The OC Hypercar on the server: the run of 200 Founder Editions, and the regular car beside it (owner, 2026-12-21;
+// The OC Hypercar on the server: the run of 333 Founder Editions, and the regular car beside it (owner, 2026-12-21;
 // owner-refs/briefs/founder-200-2026-12-21.md). Shared by create-checkout (a number is held before any payment page opens),
 // stripe-webhook and Apple's receipts and notifications (a payment is turned into items). The database counts, in migration
 // 0008; nothing here decides who gets a number, and nothing here takes a browser's word for one.
@@ -8,7 +8,7 @@ export const FOUNDER = 'hypercar-founder';
 export const REGULAR = 'hypercar-regular';
 /** the two OC Hypercar items: the database settles their payments, in one transaction */
 export const isCar = (s: ServerSku) => s.grants.includes('car-oc-hyper');
-/** a test purchase (Stripe's test keys, Apple's sandbox) is counted in a run of its own, so it never touches the real 200 */
+/** a test purchase (Stripe's test keys, Apple's sandbox) is counted in a run of its own, so it never touches the real 333 */
 export const runOf = (sku: string, test: boolean) => (test ? sku + ':test' : sku);
 
 // Stripe's page can't be set to close in under 30 minutes, so it closes after 31, and the hold lasts 45: it outlives the page
