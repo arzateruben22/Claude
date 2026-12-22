@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 
 const {outputFiles: [js]} = await build({
   bundle: true, write: false, platform: 'node', format: 'cjs',
-  define: { 'import.meta.env': '{}' }, loader: {'.webp':'dataurl', '.glb':'dataurl'},
+  define: { 'import.meta.env': '{}' }, loader: {'.webp':'dataurl', '.glb':'dataurl', '.css':'text'},
   stdin: { resolveDir: process.cwd(), contents: `
     export { buildHouse, HouseGrid, loc, frame, whereIs } from './src/onfoot/venues/house/build';
     export { L, HALF_W, DEPTH, DUPONT_X, FORECOURT, SHOP_SIGN, STUDIO_POST, postLetters } from './src/onfoot/venues/house/def';
@@ -80,7 +80,9 @@ console.log('PASS staged cancellation and re-park,',probes,'lawn and food truck 
 const { buildHouse, HouseGrid, loc, frame, whereIs, L, HALF_W, DEPTH, DUPONT_X, FORECOURT, SHOP_SIGN, STUDIO_POST, postLetters, ORIGIN,
   Kit, buildLot, buildVenue, buildStreets, ColliderSet, box, Player, driverDoor, COURT_CARS } = mod.exports;
 const kit = new Kit();
-const streets = buildStreets(kit, {}, (x, z) => {
+// (The Schefller's shell copies two of the walk's materials; the walls and colliders tested here need none of the paint)
+const plain = { clone: () => ({}) };
+const streets = buildStreets(kit, { bldGlass: plain, paint: plain }, (x, z) => {
   const [a, b] = frame(x,z);
   return Math.abs(a) < HALF_W + 1 && b > -43 && b < DEPTH + 1;
 });

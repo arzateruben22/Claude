@@ -19,7 +19,7 @@ const { outputFiles } = await build({
     export { CopyShader } from 'three/examples/jsm/shaders/CopyShader.js';
     export { WebGLPrograms } from 'three/src/renderers/webgl/WebGLPrograms.js';
     export { WebGLLights } from 'three/src/renderers/webgl/WebGLLights.js';` },
-  bundle: true, write: false, format: 'esm',
+  bundle: true, loader: { '.css': 'text' }, write: false, format: 'esm',
 });
 const { compileVenue, lotBuffer, warmLot, uploadAhead, casterStandIns, postSteps, disposeTree, Embed, Toon, T, WebGLPrograms, WebGLLights, Environment,
   GTAOPass, UnrealBloomPass, OutputPass, ShaderPass, RenderPass, CopyShader } =
