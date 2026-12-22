@@ -12,11 +12,13 @@ import { chromium } from 'playwright';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const GAME = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(ROOT, 'dist/top-speed-ultra.html'));
-const only = arg('only')?.split(','), OUT = path.resolve(arg('shots') ?? path.join(ROOT, 'tests/out/ultra-addon')), T = 900000;
+const only = arg('only')?.split(','), OUT = path.resolve(arg('shots') ?? path.join(ROOT, 'tests/out/ultra-addon')), T = 420000;
 mkdirSync(OUT, { recursive: true });
-let passed = 0, failed = 0;
-const check = async (name, fn) => { const t0 = Date.now(); try { const n = await fn(); passed++; console.log(`PASS  ${name}${n ? `  ${n}` : ''}  (${Math.round((Date.now() - t0) / 1000)} s)`); } catch (e) { failed++; console.log(`FAIL  ${name}  ${String(e.stack ?? e).split('\n').slice(0, 5).join(' | ')}`); } };
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let passed = 0, failed = 0, dead = false, live = null;
+// (the checks of one page follow on from each other: after a failure the rest of that page's are not run, and count as failed)
+const check = async (name, fn) => { const t0 = Date.now(); if (dead) { failed++; console.log(`FAIL  ${name}  not run: the one before it failed`); return; } try { const n = await fn(); passed++; console.log(`PASS  ${name}${n ? `  ${n}` : ''}  (${Math.round((Date.now() - t0) / 1000)} s)`); } catch (e) { failed++; dead = true; console.log(`FAIL  ${name}  ${String(e.stack ?? e).split('\n').slice(0, 8).join(' | ')}`); await live?.screenshot({ path: path.join(OUT, 'failed.png'), timeout: 60000 }).catch(() => {}); } };
+const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
 const PHONE = { width: 390, height: 844 }, SIDE = { width: 844, height: 390 };
 const BASE = { v: 9, quality: 'ultra', style: 'standard', qualityChosen: true, adaptive: true, density: 'light', time: 'sunset', weather: 'clear', start: 'I-405 North' };
 const BENCH = (quality) => ({ v: 1, quality, scale: 1, target: 60, at: '2026-12-21', rounds: [] });
@@ -27,7 +29,7 @@ async function boot({ size = PHONE, settings = {}, disk = {}, search = '?ultra=l
     if (sessionStorage.getItem('t.put')) return; sessionStorage.setItem('t.put', '1');
     localStorage.setItem('tsu.settings', JSON.stringify(s)); for (const [k, v] of Object.entries(disk)) localStorage.setItem(k, JSON.stringify(v));
   }, { s: { ...BASE, ...settings }, disk, seed });
-  const page = await ctx.newPage(); page.setDefaultTimeout(T); const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  const page = live = await ctx.newPage(); page.setDefaultTimeout(T); const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(pathToFileURL(GAME).href + search); await menu(page);
   return { ctx, page, errors };
 }
@@ -42,7 +44,7 @@ const watch = (page) => page.evaluate(() => {
   new MutationObserver(() => { const s = document.querySelector('.loadbar,.loading-screen,.veil,.fade'); if (s && !w.seen.includes(s.className)) w.seen.push(s.className);
     const on = !!document.querySelector('.game-still'); if (on && !from) from = performance.now(); if (!on && from) { w.held = Math.max(w.held, performance.now() - from); from = 0; } }).observe(document.body, { childList: true, subtree: true });
 });
-const settingsAt = async (page) => { await page.locator('button[aria-label="Settings"]:visible, .ptile:has-text("Settings"):visible').first().click(); const tab = page.locator('.s-tab:has-text("Graphics"):visible'); if (await tab.count()) await tab.click(); else await page.locator('.settings select, .panel select').first().selectOption('graphics').catch(() => {}); await page.locator('.seg[aria-label="Graphics"]').waitFor(); };
+const settingsAt = async (page) => { await page.locator('button[aria-label="Settings"]:visible, .ptile:has-text("Settings"):visible').first().click(); const tab = page.locator('.s-tab:has-text("Graphics"):visible'); if (await tab.count()) await tab.click(); else await page.locator('.s-pick select').selectOption('graphics'); await page.locator('.seg[aria-label="Graphics"]').waitFor(); };
 const put = (page) => page.evaluate(async () => { const g = window.__game; g.setPaused(true); g.fastForward(3, {}, 28); const s = g.stats; g.setPaused(false); return { x: s.x, z: s.z, v: s.v, score: s.score }; });
 const where = (page) => page.evaluate(() => { const s = window.__game.stats; return { x: s.x, z: s.z, v: s.v, frames: window.__game.frames, mode: window.__game.mode, paused: window.__game.paused, over: window.__game.over }; });
 const frames = async (page, n) => { const f = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f + n, { polling: 250 }); };
@@ -58,7 +60,7 @@ if (arg('capture')) {
         const g = window.__game, m = g.findMain(road); g.setPaused(true); g.updateSettings({ ...g.settings, time, weather: 'clear' }); for (let i = 0; i < 150; i++) g.weatherTick(0.1);
         g.placeCar(m, m.len * Number(at), 1, 30); g.apLane = 1; window.__seed(77); g.traffic.reseed(77); g.traffic.fill(g.view()); g.fastForward(4, {}, 30); await g.prebuild('Placing'); g.ev.loading(false);
         const psi = g.phys.psi; g.setCam(cam); g.camBlend = 1; g.chaseFwd.set(Math.sin(psi), 0, Math.cos(psi));
-        document.querySelectorAll('.app > *:not(.game):not(canvas)').forEach((e) => { if (!e.querySelector('canvas') && !e.matches('canvas')) e.style.visibility = 'hidden'; });
+g.renderer.domElement.id = 'only'; const st = document.createElement('style'); st.textContent = 'body *{visibility:hidden!important}#only{visibility:visible!important}*{filter:none!important;backdrop-filter:none!important}'; document.head.append(st);
       }, [road, at, time, cam]);
       await page.waitForFunction(() => !document.querySelector('.loadbar'), null, { polling: 500 }); await frames(page, 4);
       await page.screenshot({ path: path.join(dir, `${i}-${name}.png`) }); console.log(i, name, JSON.stringify(await where(page)));
@@ -68,7 +70,7 @@ if (arg('capture')) {
   await browser.close(); process.exit(0);
 }
 
-const want = (k) => !only || only.includes(k);
+const want = (k) => { dead = false; return !only || only.includes(k); };
 if (want('flow')) {
   const P = await boot(), { page, errors } = P;
   await check('locked, with Ultra saved: the page boots on Retro Low and keeps the choice; the address asks in vain', async () => {
@@ -77,7 +79,7 @@ if (want('flow')) {
     await page.evaluate(() => window.__updateSettings({ quality: 'ultra', style: 'standard' })); assert.equal((await drawn(page)).quality, 'low');
   });
   await check('Settings > Graphics: Ultra with its lock; a phone nothing is known about sees no price; one tap opens the one sheet', async () => {
-    await settingsAt(page); const seg = page.locator('.seg[data-ultra="locked"]'); assert.equal(await seg.locator('button[aria-pressed="true"]').innerText(), 'Retro Low'); assert.equal(await seg.locator('.u-lock').count(), 1); assert.doesNotMatch(await seg.innerText(), /\$/);
+    await settingsAt(page); const seg = page.locator('.seg[data-ultra="locked"]'); assert.equal(await seg.locator('button[aria-pressed="true"]').textContent(), 'Retro Low'); assert.equal(await seg.locator('.u-lock').count(), 1); assert.doesNotMatch(await seg.innerText(), /\$/);
     await shot(page, '1-settings-locked-390x844'); await seg.locator('button').nth(1).click(); const s = page.locator('.u-sheet'); await s.waitFor(); await page.waitForTimeout(400); const text = await s.innerText();
     assert.match(text, /Looks only/); assert.match(text, /Try it free for 3 minutes/); assert.match(text, /Restore purchases/); assert.doesNotMatch(text, /\$|Buy ·/); await shot(page, '2-sheet-first-390x844');
     assert.equal(await page.locator('.u-sheet img').evaluateAll((a) => a.every((i) => i.naturalWidth >= 800)), true);
@@ -109,7 +111,7 @@ if (want('flow')) {
     await c.getByRole('button', { name: 'Done' }).click(); assert.equal(await page.locator('.u-sheet').count(), 0, 'nothing is left to say'); return `the picture held ${Math.round(w.held)} ms`;
   });
   await check('owned: Settings has the plain two-way choice, with no lock and no price, and either way is in place', async () => {
-    await page.evaluate(() => window.__game.setPaused(true)); await settingsAt(page); const seg = page.locator('.seg[aria-label="Graphics"]'); assert.equal(await seg.getAttribute('data-ultra'), null); assert.doesNotMatch(await seg.innerText(), /\$/); assert.equal(await seg.locator('button[aria-pressed="true"]').innerText(), 'Ultra'); await shot(page, '6-settings-owned-390x844');
+    await page.evaluate(() => window.__game.setPaused(true)); await settingsAt(page); const seg = page.locator('.seg[aria-label="Graphics"]'); assert.equal(await seg.getAttribute('data-ultra'), null); assert.doesNotMatch(await seg.innerText(), /\$/); assert.equal(await seg.locator('button[aria-pressed="true"]').textContent(), 'Ultra'); await shot(page, '6-settings-owned-390x844');
     await seg.getByRole('button', { name: 'Retro Low' }).click(); await still(page); assert.equal((await drawn(page)).quality, 'low'); await seg.getByRole('button', { name: 'Ultra' }).click(); await still(page); assert.equal((await drawn(page)).quality, 'ultra'); const w = await page.evaluate(() => window.__w); assert.deepEqual(w.seen, []); assert.equal(w.started, 0);
   });
   await check('a reload: still owned, still Ultra, and no second try; nothing threw', async () => {
@@ -143,7 +145,7 @@ if (want('founder')) {
   await check('the Store: the add-on\'s card; the Founder Edition says "Ultra graphics included", and tells a player who has Ultra so before they pay, at $24.99; a founder sees no price for Ultra anywhere', async () => {
     const uid = 'test-founder', at = '2026-12-22T00:00:00.000Z', row = (entitlement, sku) => ({ entitlement, sku, granted_at: at });
     const own = (items) => ({ 'ocu.store.owned': { [uid]: { items, at: 1 } }, 'ocu.store.age': { ok13: true }, 'ocu.store.session': { userId: uid, email: 'test@example.com', test: true, since: 1 }, 'tsu.bench': BENCH('ultra') });
-    const openStore = async (page) => { await page.evaluate(() => { const b = document.querySelector('.store-open'); if (b) return b.click(); document.querySelector('.menu-more, [aria-controls="menu-more"], button[aria-label="More"]')?.click(); }); if (!(await page.locator('.store-ultra').count())) await page.evaluate(() => document.querySelector('.store-open')?.click()); await page.locator('.store-ultra').waitFor(); };
+    const openStore = async (page) => { await page.getByRole('button', { name: 'More', exact: true }).click(); await page.getByRole('button', { name: 'Store', exact: true }).click(); await page.locator('.store-ultra').waitFor(); };
     const card = async (page, sel, name) => { await page.locator(sel).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await shot(page, name); };
     // nobody's yet
     let P = await boot({ disk: own([]) }); await openStore(P.page); assert.match(await P.page.locator('.store-ultra').innerText(), /\$9\.99/); assert.match(await P.page.locator('.store-car.founder').innerText(), /Ultra graphics included/); assert.equal(await P.page.locator('.store-includes').count(), 0); await card(P.page, '.store-ultra', '8-store-card-390x844'); await P.ctx.close();
@@ -160,13 +162,13 @@ if (want('trace')) {
     const run = async (settings) => {
       const { ctx, page } = await boot({ size: { width: 320, height: 240 }, touch: false, search: '', seed: true, settings: { ...settings, adaptive: false, density: 'moderate', time: 'day' } }), out = [];
       for (const mode of ['free', 'survival']) {
-        await page.evaluate((m) => window.__game.start(m, 'I-405 North'), mode); await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar,.loading-screen') && !window.__game.switching, null, { polling: 500 });
-        out.push(await page.evaluate(async () => {
-          const g = window.__game; g.endIntro?.('test'); g.setPaused(true); await g.warmIdle(); const m = g.findMain('I-405 North'); g.placeCar(m, m.len * 0.2, 1, 30); await g.prebuild('Placing'); g.ev.loading(false); g.apLane = 1;
+        // (no display frame runs, so the only clock is the drive's own steps)
+        out.push(await page.evaluate(async (mode) => {
+          const g = window.__game; g.hold(true); window.__seed(0x1234); await g.start(mode, 'I-405 North'); g.endIntro?.('test'); await g.warmIdle(); const m = g.findMain('I-405 North'); g.placeCar(m, m.len * 0.2, 1, 30); await g.prebuild('Placing'); g.ev.loading(false); g.apLane = 1;
           window.__seed(0x51ed); g.traffic.reseed(5); g.traffic.fill(g.view()); const rows = [];
-          for (let i = 0; i < 90; i++) { g.fastForward(1, { steer: i % 11 === 5 ? 0.12 : 0 }, 34); const s = g.stats, h = g.hud?.() ?? {}; rows.push([s.x, s.z, s.v, s.score, g.heat ?? h.heat ?? 0, g.overtakes, s.traffic, ...g.traffic.cars.slice(0, 12).flatMap((c) => [c.s, c.d, c.v])].map((v) => (typeof v === 'number' ? v : Number(v) || 0))); }
-          return { q: g.settings.quality, mode: g.mode, rows };
-        }));
+          for (let i = 0; i < 90; i++) { g.fastForward(1, { steer: i % 11 === 5 ? 0.12 : 0 }, 34); const s = g.stats; rows.push([s.x, s.z, s.v, s.score, g.pur?.heat ?? 0, g.pur?.t ?? 0, g.pur?.bust ?? 0, g.pur?.near ?? 0, g.overtakes, s.traffic, ...g.traffic.cars.slice(0, 12).flatMap((c) => [c.s, c.d, c.v])].map((v) => (typeof v === 'number' ? v : Number(v) || 0))); }
+          g.hold(false); return { q: g.settings.quality, mode: g.mode, rows };
+        }, mode));
       }
       await ctx.close(); return out;
     };
