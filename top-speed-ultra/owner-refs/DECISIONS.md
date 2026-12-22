@@ -1907,6 +1907,12 @@ Brief: `owner-refs/briefs/founder-200-2026-12-21.md`.
 
 Decided: both private links are updated with v95 as soon as its checks pass, without asking again.
 
+## 2026-12-21 ~5:26 PM PT: when to move to a new conversation
+
+> Lmk when to transfer into a different conversation
+
+Decided: the session tells the owner the moment it is safe, with the opening message to paste (`PROJECT_OC_HANDOFF.md`, top).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
