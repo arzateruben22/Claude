@@ -86,12 +86,12 @@ export function stairModule(s: Stair, h: number, view: boolean) {
     // below comes up along this storey's own wall at x W, so its light is here)
     const zm = E + R / 2, yU = mid * 0.5 + 1.75, yD = 0.9, Y = { kind: FANS, step: 0.9, accent: 0.12 }, zl = E + R + 0.62, yL = mid + 1.72;
     wall(r, 'x', -0.06, -1, E, E + R, 0, h, PALE, [], Y); wall(r, 'x', 0.06, 1, E, E + R, 0, h, PALE, [], Y);
-    wall(r, 'z', E, -1, -0.06, 0.06, 0, h, 0xffffff, [], { accent: 1 }); wall(r, 'z', E + R, 1, -0.06, 0.06, 0, h, 0xffffff, [], { accent: 1 });
+    wall(r, 'z', E, -1, -0.06, 0.06, 0, h, OAKS, [], { kind: WOOD, up: true }); wall(r, 'z', E + R, 1, -0.06, 0.06, 0, h, OAKS, [], { kind: WOOD, up: true });
     r.block(-0.06, 0, E, 0.06, h, E + R);
     wall(r, 'x', -W, 1, 0, D, 0, h, PALE, [], Y, [[zm, yU], [zl + 0.03, yL]]); wall(r, 'x', W, -1, 0, D, 0, h, PALE, [], Y, [[zm, yD], [zl + 0.03, yL]]);
     for (const [x, t, y, z] of [[-W, Math.PI / 2, yU, zm], [W, -Math.PI / 2, yD, zm], [-W, Math.PI / 2, yL, zl], [W, -Math.PI / 2, yL, zl]]) r.at(x, 0, z, t, () => sconce(r, 0, y, 0.55));
     const L = LANDING_WINDOW, w0 = mid + L.sill, w1 = h + L.over;
-    if (view) { const low = h > 4 ? 0 : L.over; if (low) wall(r, 'z', D, -1, -W, W, 0, low, PALE, [[-L.half, L.half, 0, low]], { step: 0.9 }); wall(r, 'z', D, -1, -W, W, low, h, PALE, [[-L.half, L.half, w0, h]], { step: 0.9 }); } else wall(r, 'z', D, -1, -W, W, 0, h, PALE, [], { step: 0.9 });
+    if (view) { const low = h > 4 ? 0 : L.over; if (low) wall(r, 'z', D, -1, -W, W, 0, low, PALE, [[-L.half, L.half, 0, low]], Y); wall(r, 'z', D, -1, -W, W, low, h, PALE, [[-L.half, L.half, w0, h]], Y); } else wall(r, 'z', D, -1, -W, W, 0, h, PALE, [], Y);
     wall(r, 'z', 0.13, 1, -W, W, 0, h, PALE, [[-0.7, 0.7, 0, STAIR_DOOR]], Y);
     { const c = 0.05; r.box(-0.7 - c, 0, 0.13, -0.7, STAIR_DOOR + c, 0.155, WALNUT, { faces: 'sew', light: false, kind: WOOD, up: true }); r.box(0.7, 0, 0.13, 0.7 + c, STAIR_DOOR + c, 0.155, WALNUT, { faces: 'sew', light: false, kind: WOOD, up: true }); r.box(-0.7, STAIR_DOOR, 0.13, 0.7, STAIR_DOOR + c, 0.155, WALNUT, { faces: 'su', light: false, kind: WOOD }); }
     r.block(-W - 0.2, 0, -0.1, -0.7, h, 0.12); r.block(0.7, 0, -0.1, W + 0.2, h, 0.12); r.block(-0.7, STAIR_DOOR, -0.1, 0.7, h, 0.12);
@@ -108,6 +108,8 @@ export function stairModule(s: Stair, h: number, view: boolean) {
       for (const x of [-L.half, -0.025, L.half - 0.05]) r.quad([x + 0.05, w0, out - 0.02], [x, w0, out - 0.02], [x, w1, out - 0.02], [x + 0.05, w1, out - 0.02], DARK);
       r.openings.push({ p: r.world([-L.half, w0, D]), u: r.turned([2 * L.half, 0, 0]), v: [0, w1 - w0, 0], n: r.turned([0, 0, -1]), i: 3.4 });
       r.plant(-1.1, D + 0.4, w0, 0.36, 0xc21550, 7, 3); r.plant(1.12, D + 0.55, w0, 0.26, 0x1c9a98, 6, 1);
+      // a small picture of leaves on each side of it
+      for (const x of [-(W + L.half) / 2, (W + L.half) / 2]) { const k = Math.min(0.2, (W - L.half) / 2 - 0.06); if (k > 0.1) r.at(x, mid + 1.62, D, Math.PI, () => { r.box(-k, -k * 1.2, 0, k, k * 1.2, 0.022, WALNUT, { faces: 'udsew', light: false }); r.quad([-k + 0.02, -k * 1.2 + 0.02, 0.025], [k - 0.02, -k * 1.2 + 0.02, 0.025], [k - 0.02, k * 1.2 - 0.02, 0.025], [-k + 0.02, k * 1.2 - 0.02, 0.025], 0xffffff, { uv: UV.leaves, emit: 0.05 }); }); }
       // a cushion and two books somebody means to come back for
       r.at(0.55, w0, D + 0.42, 0.3, () => { r.box(-0.24, 0, -0.2, 0.24, 0.11, 0.2, 0xd9673a, { faces: 'unsew', kind: LINEN, light: false }); }); r.at(-0.35, w0, D + 0.3, 0.5, () => { r.box(-0.13, 0, -0.09, 0.13, 0.035, 0.09, 0x27527f, { light: false }); r.box(-0.11, 0.035, -0.08, 0.12, 0.065, 0.08, 0xe9dcc0, { light: false }); });
     } else {
