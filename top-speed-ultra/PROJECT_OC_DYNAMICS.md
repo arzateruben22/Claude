@@ -1373,7 +1373,26 @@ most body slip from the stick alone is 1.7 degrees (5.2 with full brakes). In Sp
 press at 200 mph leaves 1.59 m/s of sideways drift (1.15 before): Sport's line assist is about half of Arcade's.
 
 Files: `control/dynamics-2026-12-21/` (before and after). The harness is `node tests/dynamics.mjs`
-(`--was=046d49f9e` is the before column). PURSUITPLACEHOLDER
+(`--was=046d49f9e` is the before column). For Pursuit,
+the "before" column is that commit's own source on the same bench.
+
+### Pursuit: how long a run lasts, before and after
+
+The Rossini GT, the bench's bot (`node tests/pursuit-bench.mjs`), each run up to 300 s; "lasts" is the seconds driven over the
+runs that ended. The patrol cars pull harder while they lose ground (up to 13.3 m/s², was 8.0), their own top speed is 1.22
+times what it was, and at Heat 3 they close at 17 m/s (was 19).
+
+| Heat | Runs ended, before / after | A run lasts, before → after | Change | Median |
+| --- | --- | --- | --- | --- |
+| 1 | 9 / 6 | 3,212 (±1,071) → 4,852 (±1,981) s | too few ends to say | 300 → 300 s (the cap) |
+| 2 | 28 / 26 | 912 (±172) → 985 (±193) s | +8 %, within the noise | 300 → 300 s (the cap) |
+| 3 | 150 / 164 | 431 (±35) → 379 (±30) s | -12 % | 300 → 253 s |
+| 4 | 81 / 85 | 188 (±21) → 182 (±20) s | -3 % | 147 → 145 s |
+| 5 | 219 / 220 | 138 (±9) → 130 (±9) s | -6 % | 115 → 94 s |
+
+Every mean is inside the brief's 15 %, but the medians of heats 3 and 5 are 16 % and 18 % shorter, and heats 1 and 2 end too
+seldom for the bench to show 15 % either way. A unit 45 m behind a flat-out pull from 60 to 150 mph drops to 48 to 53 m back
+behind the Rossini GT (45 to 47 before) and is back on you in 5.7 to 7.5 s (7.9 before).
 
 ### The pull, the top and the stop: as it was and as it is
 
