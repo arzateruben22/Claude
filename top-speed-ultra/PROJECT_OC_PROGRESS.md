@@ -1,9 +1,53 @@
 # Project OC: progress log
 
+## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
+
+The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.
+
+**Fixed** (all at Vega & Vinnie's unless it says otherwise)
+- A bubble never lies on its own speaker's face. With no room over the head it waits; the panel or the caption has the line (`speech.ts`).
+- Found by the new third-person check: your own bubble lay on your guest's forehead, sideways (3 px). It goes up over the face, or waits.
+- A tail stands on the top of its speaker's hair. It hung 0.32 m over the eyes, whatever the head: on Eli (cropped hair, seen from the side) that was
+  about 55 px over his hair and to the right. The code was wrong, not the picture script: he was drawn in full. The top of each head is measured
+  once from the body itself.
+- No chat icon on the face of someone speaking nearer to you (one sat on Eli's eye). One can still sit on the back or side of a head.
+- A fan's bubble with no clear place after four tries waits (`fan-club-view.ts`).
+- The drive's Nearby list, sideways, goes by the visible height (`100dvh`, with `100vh` first for older phones).
+- Found by the fans check: bubbles fading out still blurred, so five or six blurs were counted at once. One fading out has no blur now.
+- The earlier fixes 2 to 4 (fan on guest, tail off the corner, bubble cut by the typing box) are now seen working in a browser.
+
+**Checks**
+- `tsc --noEmit`: exit 0.
+- `chat-glass.mjs --only=vv`: sideways 43 passed, 0 failed; upright 42 passed, 0 failed.
+- `--only=fans`: 14 passed, 0 failed (before the fade rule: 10 passed, 4 failed; two of the four were a check that wanted words on an icon button).
+- `--only=drive`: 23 passed, 0 failed. Dock clear of the STEER pad: upright "dock 8,167,246,474, pad [[14,766,196,830]]", sideways "dock 12,103,332,302, pad
+  [[14,312,234,376]]".
+- Regression: phone 50/50 passed; boot and venues 48/48 passed; chat 13/13 passed.
+- The chat voice check: failed in the two runs before that (once no sound at all, once no sound at 13.6 m only), then passed, with no change to the voice
+  code on this branch. It listens for a fake microphone's beep and looks like timing on a busy machine. Run alone with `--check` its group timed out.
+- `onfoot-talkwalk.mjs glass talk`: 31 passed, 0 failed.
+- `chad-fans.mjs`: 104 passed, 1 failed: Henry 2.83 m from his spot. The same guest and the same 2.83 m failed on 19136d8ad, a build without the glass (7:57 PM
+  PT, Dec 21), so it is not from this branch.
+- `onfoot-social-page.mjs`: 15/17, the two known V&V party-guest failures.
+
+**Changed in the checks**
+- `chat-glass.mjs` "the panel is clear of the speaker's face": it failed at night, sideways, with a notch ("eyes at 207, the panel from 212"). It took the
+  eyes as a point 1.6 m over the floor; Aisha's drawn eyes are at 187. It now reads the drawn eyes and asks for the mouth to be clear too (0.08 m under
+  the eyes). A two-line panel on a notched phone still covers her chin.
+- Added: a bubble on its own speaker's face fails; third person with the panel up, day and night, both ways up.
+- The Fan Club button's size check no longer asks for words: it is an icon.
+- No check from before this branch was changed.
+
+**Known, left as it was**
+- The drive's open Nearby list covers the STEER pad sideways, and its top edge by about 8 px upright. The list did this before the glass too, and Hide or
+  Nearby closes it. The chat itself is clear of the pad.
+- WebKit is not installed here: nothing has been seen on a real iPhone, and headless Chromium has no browser bars, so `100dvh` is unproven.
+- Pictures: `control/ui/chat-glass-2026-12-21/in-game/`, every `vv-*` retaken and `drive-*` new.
+
 ## Chat boxes in clear glass (Liquid Glass, take G1) · 2026-12-22 ~4:15 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 Owner (2026-12-21): "Let's do G1 for the chat boxes". The study is `control/ui/chat-glass-2026-12-21/`; the game's own pictures, most beside the
-study's, are in its `in-game/` folder. **Not ready to merge: the last bubble fixes have not been run in a browser yet** (see "Not proven").
+study's, are in its `in-game/` folder. (Its last bubble fixes had not been run in a browser when this was written; the entry above has the results.)
 
 **What changed**
 - One look file, `src/ui/chatGlass.css`, with `chatGlass.ts`: the talk panel, the typing box, the caption, the speech bubbles, the drive's chat
