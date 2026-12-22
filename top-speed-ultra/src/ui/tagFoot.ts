@@ -45,8 +45,8 @@ export function mountTagFoot(host: HTMLElement): TagFoot {
       const side = v.robber ? '#ffcf4a' : '#5aa9ff';
       const status = v.over ? 'Time · back to your car'
         : v.lost ? 'Cop took the bag at the gate'
-        : v.took ? 'Stash +$500 · +0:15'
         : v.robber && v.copEta !== null && v.copEta <= 0 ? `Cop at the gate · ${Math.max(0, Math.ceil(5 - v.door))}`
+        : v.took ? (v.robber && v.copEta !== null ? `+$500 · Cop in ${Math.ceil(v.copEta)} s` : 'Stash +$500 · +0:15')
         : v.stash !== null ? `Stash · ${Math.round(v.stash)} m`
         : v.robber && v.copEta !== null ? `Cop on the way · ${Math.ceil(v.copEta)} s` : '';
       const key = [v.robber, clock(v.left), v.last, Math.round(v.you), Math.round(v.rival), status].join('|');
@@ -57,7 +57,7 @@ export function mountTagFoot(host: HTMLElement): TagFoot {
       time.textContent = clock(v.left); time.style.background = v.last ? '#ffb02e' : '#e9f1fb';
       score.textContent = `You ${money(v.you)} · ${money(v.rival)} Rival`;
       note.textContent = status;
-      note.style.color = v.took ? '#ffcf4a' : v.lost || (v.copEta !== null && v.copEta <= 0) ? '#ff8a3d' : side;
+      note.style.color = v.lost || (v.robber && v.copEta !== null && v.copEta <= 0) ? '#ff8a3d' : v.took ? '#ffcf4a' : side;
     },
     dispose() { root.remove(); },
   };

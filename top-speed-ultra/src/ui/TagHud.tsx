@@ -51,6 +51,7 @@ export const TagHud = forwardRef<TagHandle, { game: Game }>(function TagHud({ ga
       <span className="tag-role">{robber ? 'Robber · Run' : 'Cop · Catch'}</span>
       {v.hot && <span className="tag-hot">Hot ×2</span>}
       {v.out > 0 && <span className="tag-hot">Ring {Math.max(0, Math.ceil(3 - v.out))}</span>}
+      {v.lotLeft !== null && <span className="tag-hot" data-tag-lot title="No cash in the lot. The bag goes at 0">{v.stashAt ? 'Lot' : 'Leave lot'} {Math.ceil(v.lotLeft)}</span>}
       {to && <span className="tag-to" title={robber ? 'Cash drop' : 'Robber'}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style={{ transform: 'rotate(' + to.turn + 'rad)' }}>
           <path d="M12 1 22 22 12 17 2 22Z" fill="currentColor" />

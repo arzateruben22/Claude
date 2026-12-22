@@ -240,6 +240,37 @@ test('on foot: the clock runs, nothing is banked, and a Cop 5 s at the lot entra
   assert.equal(c.holder, 1, 'a walking Cop gives nothing away');
 });
 
+test('Diamond Boulevard\'s lot is no hideout: nothing banked in it, and 20 s there in the car hands the bag over, no bonus', () => {
+  assert.equal(TAG.LOT_S, 20);
+  const inLot = actor(0, 0, 10, { lot: true }), cop = actor(300);
+  const r = new TagRules(0, ring);
+  let ev = run(r, 19.9, inLot, cop);
+  assert.equal(r.cash[0], 0, 'nothing banked in the lot'); assert.equal(r.holder, 0); assert.equal(ev.length, 0);
+  ev = run(r, 0.2, inLot, cop);
+  assert.deepEqual(ev, [{ kind: 'handover', to: 1, why: 'camp' }]);
+  assert.equal(r.holder, 1); assert.ok(r.cash[1] <= 0.1 * TAG.RATE + 1e-9, `no bonus (only the new Robber's own rate since): ${r.cash[1]}`);
+  // leaving the lot starts the clock over, and cash is banked on the street again
+  const q = new TagRules(0, ring);
+  run(q, 15, inLot, cop); run(q, 1, actor(0, 0, 10, { lot: false }), cop); run(q, 15, inLot, cop);
+  assert.equal(q.holder, 0); assert.ok(near(q.cash[0], 10, 0.2), `${q.cash[0]}`);
+  // held while the Robber is out of the car (the Cop at the entrance is the risk then), and over again with the stash
+  const f = new TagRules(0, ring); f.stash = { x: 5, z: 0 };
+  run(f, 15, inLot, cop);
+  for (let t = 0; t < 10; t += DT) f.footStep(DT, [actor(0, 0, 0), cop], 0, false);
+  assert.ok(near(f.camp, 15, 0.02), `held at ${f.camp}`);
+  f.takeStash(0);
+  run(f, 19.9, inLot, cop);
+  assert.equal(f.holder, 0, 'time to drive out with the stash');
+  // the same rule for either side
+  const b = new TagRules(1, ring);
+  run(b, 20.05, cop, inLot);
+  assert.equal(b.holder, 0);
+});
+
+test('on foot: the Cop\'s trip and its wait leave a prompt player time for the stash and back', () => {
+  assert.equal(TAG.DOOR_TRIP + TAG.DOOR_S, 25);
+});
+
 test('the stash and the lot entrance on the real graph: the stash in the arena, the entrance on a street', () => {
   assert.ok(Math.hypot(M.STASH_AT.x - arena.x, M.STASH_AT.z - arena.z) < arena.r - 60);
   const door = M.lotDoor(graph, LOT57_ROAD, LOT_START);

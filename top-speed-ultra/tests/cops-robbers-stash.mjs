@@ -3,7 +3,8 @@
 // Diamond Boulevard stash (on foot)"), headless, in one continuous drive watched by the one-drive guard (no loading
 // screen, veil, fade or placement from the round's start to the last check):
 //   A. a round as the Robber: park at Diamond Boulevard, get out, walk to the stash, take it, walk back, Drive on and
-//      finish the round: +$500 and +15 s, exactly once;
+//      finish the round: +$500 and +15 s, exactly once (walked in step with the round's clock: a prompt player is back
+//      in the car before the Cop's 25 s are up). Left standing in the lot after that, the bag goes at 20 s;
 //   B. the Cop at the lot entrance: on foot for the Cop's trip there and 5 s more, the Cop takes the bag (+$100, roles
 //      flip), the stash goes, and back in the car the Cop is at that entrance;
 //   C. the player as the Cop: no stash on the HUD, no Park in the round, nothing to take.
@@ -35,7 +36,7 @@ try {
     const g = window.__game, p = g.phys, out = {};
     const pose = () => [p.x, p.z, p.psi];
     const events = [], tagEvent = g.tagEvent;
-    g.tagEvent = function (e) { events.push(e.kind + (e.door ? ':door' : '')); return tagEvent.call(this, e); };
+    g.tagEvent = function (e) { events.push(e.kind + (e.door ? ':door' : e.why ? ':' + e.why : '')); return tagEvent.call(this, e); };
     window.__stashEvents = events;
     g.tagFirst = 0;
     out.started = g.startTag();
@@ -51,14 +52,20 @@ try {
     const o = window.__onfoot, r = g.tag.rules, st = r.stash;
     out.stripShown = !!document.querySelector('[data-tag-foot]');
     const cash0 = r.cash[0], rival0 = r.cash[1], left0 = r.left, t0 = r.t;
+    // the round's own timer runs on foot (nothing here steps it)
+    await new Promise((f) => setTimeout(f, 700));
+    out.timerRan = +(r.t - t0).toFixed(3); out.strip0 = document.querySelector('[data-tag-foot]')?.textContent;
+    // from here the walk and the round are stepped together, 0.1 s at a time (the timer held, so a slow machine's wall
+    // clock is not the measure): how long a prompt player is out of the car
+    clearInterval(g.tagFootTimer);
+    const walkIt = () => { let s = 0; for (let i = 0; i < 600; i++) { o.sim(0.1); g.footForward(0.1); s += 0.1; if (!o.pos().moving) break; } return +s.toFixed(1); };
     const start = o.pos();
     const there = o.tap(st.x, st.z);
     out.walkTo = there?.length ?? null;
-    o.sim(60, true);
+    out.footTo = walkIt();
     const at = o.pos();
     out.atStash = +Math.hypot(at.x - st.x, at.z - st.z).toFixed(2);
-    g.footForward(0.05);
-    out.taken = r.stashTaken;
+    out.taken = r.stashTaken; out.holderAtStash = r.holder;
     out.cashDelta = +(r.cash[0] - cash0).toFixed(3);
     out.rivalDelta = +(r.cash[1] - rival0).toFixed(3);
     out.extra = r.extra;
@@ -69,7 +76,7 @@ try {
     out.cashAfterSecond = +(r.cash[0] - cash0).toFixed(3); out.extraAfterSecond = r.extra;
     const back = o.tap(start.x, start.z);
     out.walkBack = back?.length ?? null;
-    o.sim(60, true);
+    out.footBack = walkIt(); out.holderAtCar = r.holder;
     out.droveOn = await g.drive();
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
     out.afterPhase = g.venue(); out.raf = !!g.raf; out.live = !!g.tag && !g.tag.result;
@@ -80,7 +87,12 @@ try {
     // the rest of the round in the car, standing at the bay (no pedals: brake held at a standstill is reverse) (the Cop held off, so it does not shove the car out of the lot
     // before B: what is measured here is the clock and the cash)
     g.tag.bot.hold = 1e9;
+    g.fastForward(1, { throttle: 0, brake: 0 }); g.sendHud?.();
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    out.lotChip = document.querySelector('[data-tag-lot]')?.textContent ?? '';
     g.fastForward(r.left + 0.5, { throttle: 0, brake: 0 });
+    out.finalYou = +r.cash[0].toFixed(3);
+    out.campEvents = events.filter((e) => e === 'handover:camp').length;
     out.result = !!g.tagState()?.result;
     out.roundSeconds = +r.t.toFixed(3); out.extraEnd = r.extra;
     out.stashEvents = events.filter((e) => e === 'stash').length;
@@ -93,7 +105,9 @@ try {
   assert.ok(A.started && A.role === 'robber' && A.offered && A.canPark && A.parked && A.phaseParked === 'parked' && A.livePark, 'park in a round as the Robber');
   assert.ok(A.got && A.phase === 'foot' && A.held && A.liveFoot && A.stripShown, 'out on foot, the round live, its strip up');
   assert.ok(A.atStash < 1.6, 'walked to the stash');
+  assert.ok(A.timerRan > 0.2 && A.timerRan < 5, 'the round runs by itself while you are on foot: ' + A.timerRan);
   assert.equal(A.taken, true);
+  assert.ok(A.holderAtStash === 0 && A.holderAtCar === 0 && A.footTo + A.footBack < 25, `a prompt player keeps the bag: ${A.footTo} s there, ${A.footBack} s back`);
   assert.equal(A.cashDelta, 500, '+$500');
   assert.equal(A.rivalDelta, 0);
   assert.equal(A.extra, 15, '+15 s');
@@ -102,6 +116,8 @@ try {
   assert.ok(A.droveOn && A.afterPhase === null && A.raf && A.live && A.poseJump < 0.02, 'Drive on: the same car, the round going on');
   assert.ok(A.bonus > 0 && A.hudBonus, 'the bonus shown back in the car');
   assert.ok(A.result && Math.abs(A.roundSeconds - 105) < 1e-6 && A.extraEnd === 15 && A.stashEvents === 1 && A.secondTry === 0, 'the round ran 1:45, one stash');
+  assert.equal(A.finalYou, 500, 'finished with the stash, nothing banked standing in the lot');
+  assert.ok(A.campEvents === 1 && A.lotChip, 'left standing in the lot, the bag goes once, its count shown');
 
   // ---------------------------------------------------------------------------------------- B. the Cop at the gate
   const B = await page.evaluate(async () => {
@@ -139,7 +155,7 @@ try {
   });
   console.log('B', JSON.stringify(B));
   assert.ok(B.started && B.parked && B.got && B.stashShown, 'out on foot with the stash shown');
-  assert.ok(B.eta >= 4, 'the Cop has a trip to the entrance');
+  assert.ok(B.eta > 18 && B.eta <= 20, 'the Cop has its 20 s trip to the entrance: ' + B.eta);
   assert.equal(B.holderAt48, 0, 'not before 5 s at the entrance');
   assert.ok(B.holder === 1 && B.role === 'cop' && B.lost, 'the Cop took the bag at the entrance');
   assert.equal(B.copDelta, 100, '+$100 to the Cop'); assert.equal(B.youDelta, 0);

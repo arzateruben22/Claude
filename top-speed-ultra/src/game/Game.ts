@@ -629,7 +629,9 @@ export class Game {
     t.bot.step(dt, view, r.cash[0] - r.cash[1], r.drop, r.noBag > TAG.MERCY_S);
     const u = t.bot.unit;
     const link = this.city.graph.links[Math.floor((-this.path.id - 1) / 2)];
-    const me = { x: p.x, z: p.z, y: p.y - p.altitude, v: p.vx, venue: !!link && handsOver(link.label) };
+    // (Diamond Boulevard's lot: nothing banked in it and a limit to a stay, TAG.LOT_S; held while you step out or back in)
+    const inCar = !this.venueState || this.venueState.phase === 'parked';
+    const me = { x: p.x, z: p.z, y: p.y - p.altitude, v: p.vx, venue: !!link && handsOver(link.label), lot: inCar ? this.tagInLot : undefined };
     const it = u ? { x: u.x, z: u.z, y: u.y, v: u.v, venue: false } : { x: 1e7, z: 1e7, y: 0, v: 0, venue: false };
     for (const e of r.step(dt, [me, it])) this.tagEvent(e);
     if (!this.tag) return;
@@ -644,9 +646,10 @@ export class Game {
   // parked the drive runs as ever (the round, the Cop). Once the walking page takes the view the drive's loop is held
   // (Game.hold), so the round is stepped here instead, on the drive side, by a timer (tagFootTick): the clock runs, no
   // cash is banked, the stash is taken by walking up to it (the page's passport() gives where you are), and the
-  // computer Cop drives to the lot entrance (kept simple: a straight-line trip at street pace, as the bot cannot route
+  // computer Cop drives to the lot entrance (kept simple: a fixed trip of TAG.DOOR_TRIP seconds, as the bot cannot route
   // into the lot) and, after 5 s there with you still on foot, takes the bag. Back in the car the Cop is put at that
-  // entrance if it got there.
+  // entrance if it got there. The lot is no hideout: nothing is banked in it, and TAG.LOT_S seconds there in the car
+  // hand the bag over.
   get tagCanPark() {
     const t = this.tag;
     return !!t && !t.result && t.rules.canStash(0) && !this.outing && !this.attract && !this.over && this.mode === 'free';
@@ -658,7 +661,7 @@ export class Game {
     const t = this.tag, u = t?.bot.unit;
     if (!t || !this.city) return;
     const door = lotDoor(this.city.graph, LOT57_ROAD, { x: this.phys.x, z: this.phys.z });
-    t.visit = { door, from: u ? { x: u.x, z: u.z } : { x: this.phys.x + 150, z: this.phys.z }, eta: 0, t: 0, took: false, lost: false };
+    t.visit = { door, from: u ? { x: u.x, z: u.z } : { x: this.phys.x + 150, z: this.phys.z }, eta: door ? TAG.DOOR_TRIP : 0, t: 0, took: false, lost: false };
     clearInterval(this.tagFootTimer);
     this.tagFootLast = performance.now();
     this.tagFootTimer = window.setInterval(this.tagFootTick, 100);
@@ -689,10 +692,9 @@ export class Game {
     const t = this.tag, v = t?.visit;
     if (!t || !v || t.result) { this.tagFootShow(); return; }
     const r = t.rules, p = this.phys;
-    // the Cop's trip to the lot entrance: straight-line metres at street pace, a third more for the corners, 4 s at least
-    // (it sets off from where it is when you step out: it kept chasing while you sat parked)
-    if (r.holder === 0 && v.door && !v.eta) { const u = t.bot.unit; if (u) v.from = { x: u.x, z: u.z }; }
-    if (r.holder === 0 && v.door && !v.eta) v.eta = Math.max(4, Math.hypot(v.door.x - v.from.x, v.door.z - v.from.z) * 1.35 / 16);
+    // the Cop's trip to the lot entrance: TAG.DOOR_TRIP seconds from where it is when you step out (it kept chasing while
+    // you sat parked)
+    if (!v.t && t.bot.unit) v.from = { x: t.bot.unit.x, z: t.bot.unit.z };
     v.t += dt;
     const k = v.door && v.eta ? Math.min(1, v.t / v.eta) : 0;
     const bx = v.door ? v.from.x + (v.door.x - v.from.x) * k : v.from.x, bz = v.door ? v.from.z + (v.door.z - v.from.z) * k : v.from.z;
@@ -709,7 +711,7 @@ export class Game {
     const r = t.rules;
     f.update({ you: r.cash[0], rival: r.cash[1], left: r.left, last: r.last, robber: r.holder === 0,
       stash: walker && r.canStash(0) ? Math.hypot(walker.x - r.stash!.x, walker.z - r.stash!.z) : null, took: v.took,
-      copEta: v.door && r.holder === 0 ? Math.max(0, (v.eta || 1) - v.t) : null, door: r.door, lost: v.lost, over: !!t.result });
+      copEta: v.door && r.holder === 0 ? Math.max(0, v.eta - v.t) : null, door: r.door, lost: v.lost, over: !!t.result });
   }
   /** Drive on: the round goes on in the car; the Cop at the lot entrance if it got there while you walked */
   private tagBackInCar() {
@@ -732,6 +734,8 @@ export class Game {
     return { x: at.x, z: at.z, live: () => this.tag === t && !t.result && r.canStash(0) };
   }
 
+  /** your car is in Diamond Boulevard's lot */
+  private get tagInLot() { return !!this.city && this.city.graph.links[Math.floor((-this.path.id - 1) / 2)]?.label === LOT57_ROAD; }
   /** what the HUD shows (TagHud.tsx), ten times a second; null with no round */
   tagState() {
     const t = this.tag;
@@ -742,9 +746,11 @@ export class Game {
       return { metres: Math.round(Math.hypot(dx, dz)), turn: Math.atan2(Math.sin(rel), Math.cos(rel)) };
     };
     return {
-      you: Math.round(r.cash[0]), rival: Math.round(r.cash[1]), left: r.left, last: r.last, hot: r.hot,
+      you: Math.round(r.cash[0]), rival: Math.round(r.cash[1]), left: r.left, last: r.last, hot: r.hot && !this.tagInLot,
       role: r.holder === 0 ? 'robber' as const : 'cop' as const, holder: r.holder, grace: r.grace, swaps: r.swaps,
       out: r.holder === 0 ? Math.max(r.out, r.lot) : 0,
+      // seconds left in Diamond Boulevard's lot before the bag goes (nothing is banked there); null: not in it
+      lotLeft: r.holder === 0 && this.tagInLot ? Math.max(0, TAG.LOT_S - r.camp) : null,
       rivalAt: u ? bearing(u.x, u.z) : null,
       dropAt: r.drop && r.holder === 0 ? bearing(r.drop.x, r.drop.z) : null,
       // the stash: for the Robber only, until it is taken; the chip back in the car after taking it
