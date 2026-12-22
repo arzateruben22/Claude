@@ -54,7 +54,7 @@ to say when something it shows has to be bought, and the same words are owed to 
 
 | Where | Shows Ultra? | What it needs |
 | --- | --- | --- |
-| App Store screenshots taken in Ultra (`tests/store-screenshots.mjs`, `ios-app/store/screenshots/`, A14) | yes, the scenes the script takes with its `ULTRA` settings | the line on each picture, or those scenes retaken in Retro Low |
+| App Store screenshots taken in Ultra (`tests/store-screenshots.mjs`, `ios-app/store/screenshots/`, A14) | yes, every scene (the script takes them all with its `ULTRA` settings) | the line on each picture, or all of them retaken in Retro Low |
 | App Store preview videos, if cut from the trailers | yes | the line on the video, at least 3 seconds |
 | Trailers T1 After Dark, T2 Heat 5, T3 Friday Night (`control/trailers-2026-12-21/*/captions.json`; all filmed with `quality: 'ultra'`) | yes | one more caption on the end card of each: "Ultra graphics sold separately"; and the line in each `post.md` |
 | Older trailers (`tools/trailer/shots.mjs`, `control/trailer-v60-2026-12-14/`) | yes | the same line, if any is posted again |

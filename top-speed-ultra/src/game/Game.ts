@@ -24,7 +24,7 @@ import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, CITY_STARTS, TimeOfDa
 import type { Difficulty } from './settings';
 import { MinuteMeter, DriftTracker, bestOf, bestsFor, recordBest, recordDrift, driftBest, driftBests, migrateBests, shareLine, round1 } from './bests';
 import type { Board, Kind, Placed } from './bests';
-import { presetFor, retroOn, graphicsPatch, GOV_FLOOR, loadBench, saveBench, loadDisplay, saveDisplay } from './settings';
+import { presetFor, retroOn, graphicsOf, graphicsPatch, GOV_FLOOR, loadBench, saveBench, loadDisplay, saveDisplay } from './settings';
 import type { QualityPreset, Quality, Density, BenchPick } from './settings';
 import { FrameGovernor, Rung, T60, T30, STEP as GOV_STEP, capPeriod } from './render/governor';
 import { RetroStyle, GAME_RETRO } from './render/style';
@@ -1011,6 +1011,8 @@ export class Game {
     void this.warmUp(null).finally(() => { this.swaps--; this.lastDrawn = 0; this.last = performance.now(); });
   }
   private dropStill() { const s = this.still; if (!s) return; this.still = null; s.remove(); s.width = s.height = 0; }
+  /** the graphics choice that is drawn now (the gate's answer, not always the saved choice) */
+  get graphics() { return graphicsOf(this.settings); }
   /** a change of preset is still on its way to the screen */
   get switching() { return !!this.still || this.swaps > 0 || this.warming > 0; }
   // the seconds of the free Ultra try, as they are driven in Free Drive (store/ultra.ts keeps the count)

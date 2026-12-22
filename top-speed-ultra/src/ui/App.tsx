@@ -71,7 +71,7 @@ import {returnToRewards as returnAfterPreview, forgetReward} from '../ultra/retu
 import { Ico } from './Icons';
 import { Homes } from './Homes';
 import { takeGpuRisk, leaveGpuRisk } from '../game/render/budget';
-import { graphicsFor, ultraAllowed, ultraFit, tryRunning, tryUsed, tryLeft, tryResult, startTry, stopTry, spendTry, noteCrash, tellOnce, testLock, setTestLock } from '../store/ultra';
+import { graphicsFor, ultraAllowed, ultraFit, tryRunning, tryUsed, tryLeft, tryResult, stopTry, spendTry, noteCrash, tellOnce, testLock, setTestLock } from '../store/ultra';
 import { onStoreChange } from '../store/bus';
 import { ageState } from '../store/account';
 import { UltraSheet, UltraEnd, clock } from './UltraSheet';
@@ -390,7 +390,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   useEffect(() => onStoreChange(() => {
     setGate((n) => n + 1);
     const g = game.current;
-    if (g && graphicsOf(g.settings) !== graphicsOf(graphicsFor(settingsRef.current))) g.updateSettings(settingsRef.current);
+    if (g && g.graphics !== graphicsOf(graphicsFor(settingsRef.current))) g.updateSettings(settingsRef.current);
   }), []);
   useEffect(() => {
     const go = () => leaveGpuRisk(true), back = () => leaveGpuRisk(false);

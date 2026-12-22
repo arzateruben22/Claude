@@ -1,5 +1,44 @@
 # Project OC: progress log
 
+## Ultra graphics, a paid add-on · 2026-12-21 · `claude/ultra-addon-2026-12-21` (local, not pushed, not merged)
+
+Owner: "Let's also charge ultra as an add on. Like only for that graphic mode", "9.99 for the price", and of the Founder
+Edition, "that's a free add on". Brief: `owner-refs/briefs/ultra-graphics-addon-2026-12-21.md`. The terms in plain words are
+the last section of `PROJECT_OC_MONETIZATION.md`. The store is still in test mode, and nothing is for sale.
+
+**Built**
+- One product, `ultra-graphics`, $9.99 once (`src/store/catalog.json`, the only place with the price; the server's copy is
+  synced). The Founder Edition grants the same `graphics-ultra`. Server: `0009_ultra_graphics.sql` gives it to founders from
+  before; a payment for Ultra by somebody who already has it is refused and refunded, as a second regular car is.
+- One gate, `src/store/ultra.ts`, for Settings, a saved setting, `high`, the graphics check, the address, a cloud save, a
+  crash boot and both walking pages. Locked: Retro Low is drawn and the choice is kept.
+- The change of look is in place: the last frame is held over the canvas while the new look is built (`Game.swapUnder`). No
+  loading screen, fade or restart. The drive stands for as long as that takes, then goes on.
+- The free try: 180 seconds of driving in Free Drive, once a device, written down as it is driven. Then one quiet card, once.
+- Fitness: Buy shows only on a device the graphics check passed at 60, or one the try ran clean on. A phone that ran out of
+  graphics memory in Ultra is told so and never sees a price.
+- The sheet (`src/ui/UltraSheet.tsx`): the same place in both looks, what it is, looks only, the try, the price, Buy, Restore.
+- Test builds stay unlocked. Settings > Testing > "Show Ultra locked", or `?ultra=locked`, shows the locked state.
+
+**What the owner types into App Store Connect** (all of it, with the exact lengths, is in `ios-app/store/products.md`)
+- Type: Non-Consumable. Reference name and display name: `Ultra graphics`. Product ID: `com.topspeedoc.ultra.ultra_graphics`
+- Price: $9.99, United States as the base. Every country the app is in. Family Sharing off.
+- Description: `The full-detail picture mode. Looks only.`
+- Review screenshot: the Ultra sheet, from the app build on a phone. The review note is written out in `products.md`.
+
+**Where "Ultra graphics sold separately" is still needed:** the App Store screenshots and all three new trailers were made in
+Ultra. The list is in `PROJECT_OC_APP_STORE.md`. `CLAUDE.md` already has the owner's exception.
+
+**Decisions made here, easy to change**
+- HD, the walking pages' middle setting, stays free. Their own "Preparing Ultra" sheet, for a change made on foot, is as it was.
+- The free try is counted on the device. Deleting the browser's site data for the game, or the app, starts it over: there is
+  no account to hold it, and asking for one before a free try would be worse.
+
+**Proof**
+@@PROOF@@
+
+---
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
