@@ -173,19 +173,15 @@ export class PlayerCar {
   private fitDoor(c: CarConfig) {
     if (this.door) { this.door.dispose(); this.door = null; }
     if (!this.exterior) return;
-    // (the Vespera's door is a leaf of its own body, already under it (src/ultra/vespera.ts); the stock mirror stays on
-    // the stock exterior, which only the seat sees)
-    if (this.cherry) {
-      this.door = this.cherry.door;
-      if (this.interior?.door) this.door.follow(this.interior.door, this.interior.group);
-      return;
-    }
     const mirror = (this.exterior.userData.doorMirror as THREE.Object3D | undefined) ?? null;
-    this.door = buildCarDoor(c.car, this.doorKind, this.mats, c.quality, mirror);
-    this.exterior.add(this.door.group);
+    const stock = buildCarDoor(c.car, this.doorKind, this.mats, c.quality, mirror, this.exterior, this.exterior);
+    this.exterior.add(stock.group);
+    // (the Vespera's door is a leaf of its own body, already under it (src/ultra/vespera.ts); the seat sees the stock
+    // body, so the stock door opens there with it)
+    if (this.cherry) { this.door = this.cherry.door; this.cherry.door.partner = stock; } else this.door = stock;
     // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
     // open from the seat (repair round, 2026-12-21)
-    if (this.interior?.door) this.door.follow(this.interior.door, this.interior.group);
+    if (this.interior?.door) stock.follow(this.interior.door, this.interior.group);
   }
   // Parking (2026-12-21, "super smooth"): the stop itself is in place (the bay is where you tapped Park: anaheim-park
   // asserts the car does not move after the tap), so the body takes the stop as a car does: its nose dips on the

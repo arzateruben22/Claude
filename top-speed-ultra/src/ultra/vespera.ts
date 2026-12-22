@@ -9,6 +9,7 @@ import * as T from 'three';
 import { Kit, clamp, mat, sstep, type V3 } from '../preview/car-kit';
 import { shapeFor } from '../preview/car-shape';
 import { addWheel } from '../preview/car-wheel';
+import { STEP_PATCH } from '../game/CabinStep';
 import type { CarDoor } from '../preview/car-doors';
 import { butterflyPose } from './door-pose';
 import { gridGeo, two } from './surf';
@@ -122,7 +123,7 @@ export function buildVespera(high: boolean, drive = false, parked = false) {
 export type Vespera = ReturnType<typeof buildVespera>;
 
 /** the driver's leaf as the door system's CarDoor: Get out, Drive on, the bay's limit and the clipping checks read it */
-function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor {
+function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor & { partner: CarDoor | null } {
   const pivot = hinge.position.clone(), pose = new T.Object3D(), followers: T.Object3D[] = [];
   const at = (p: V3, a: number) => { pose.position.copy(pivot); butterflyPose(pose, a, true); pose.updateMatrix(); return p.clone().sub(pivot).applyMatrix4(pose.matrix); };
   let pts: { panel: V3[]; mirror: V3[] } | null = null;
@@ -135,12 +136,20 @@ function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor {
   };
   let amount = 0;
   const corner = v(-0.93, 0.2, 0.4);
-  const d: CarDoor = {
+  // the soft patch under the car (PlayerCar moves it onto this body, the walking pages build it there): eased for the step
+  let patch: { m: T.MeshBasicMaterial; o: number } | null = null;
+  const d: CarDoor & { partner: CarDoor | null } = {
+    /** the donor's own door on the donor's body, which only the seat sees (PlayerCar): it moves with this one */
+    partner: null,
     kind: 'butterfly', group, hinge, pivot, limit: 1, mirror: true,
     get amount() { return amount; },
     set(a: number) {
       a = clamp(a, 0, 1) * d.limit; if (a === amount) return;
-      amount = a; butterflyPose(hinge, a, true); for (const f of followers) butterflyPose(f, a, true);
+      amount = a; butterflyPose(hinge, a, true); for (const f of followers) butterflyPose(f, a, true); d.partner?.set(a);
+    },
+    lighten(k: number) {
+      if (!patch) { const m = (group.getObjectByName('contact-shadow') as T.Mesh | undefined)?.material as T.MeshBasicMaterial | undefined; if (!m) return; patch = { m, o: m.opacity }; }
+      patch.m.opacity = patch.o * (1 - (1 - STEP_PATCH) * k);
     },
     state() { const p = at(corner, amount); return { kind: 'butterfly', amount: +(amount / (d.limit || 1)).toFixed(4), limit: +d.limit.toFixed(3), degrees: +(1.165 * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - Math.max(0, bodySide(p.z, Math.min(p.y, 0.9)))).toFixed(3), shown: amount > 1e-4, mirror: true }; },
     pointsAt(a) { return samples().panel.filter((_p, i) => i % 6 === 0).map((p) => at(p, a)); },
@@ -162,7 +171,7 @@ function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor {
       });
       return { inside, mirrorInside, where, roofClear: roofMin === Infinity ? null : +roofMin.toFixed(3), mirrorCarried: true, mirrorHits: 0, fixedMirrorHits: 0, samples: rest.length };
     },
-    dispose() { for (const f of followers) { const o = f.children[0]; if (o) { o.position.set(0, 0, 0); f.parent?.add(o); } f.removeFromParent(); } followers.length = 0; amount = 0; butterflyPose(hinge, 0, true); },
+    dispose() { d.lighten(0); d.partner?.dispose(); d.partner = null; for (const f of followers) { const o = f.children[0]; if (o) { o.position.set(0, 0, 0); f.parent?.add(o); } f.removeFromParent(); } followers.length = 0; amount = 0; butterflyPose(hinge, 0, true); },
   };
   return d;
 }

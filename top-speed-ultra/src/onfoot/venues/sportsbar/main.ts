@@ -12,6 +12,7 @@ import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
 import { walkDoor } from '../../engine/car-door-walk';
+import { STEP_LOOK } from '../../engine/retro';
 import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
@@ -1076,6 +1077,7 @@ async function main() {
     updateDoors(dt);
     const hide = placeCamera(dt);
     embed?.crossing?.walk(camera, lot.door, dt);
+    if (embed?.crossing) { STEP_LOOK.k = embed.crossing.sky; STEP_LOOK.world = env; }
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     updateAvatar(dt, hide);
     life.update(dt, hide);

@@ -97,7 +97,7 @@ import { onStoreChange } from '../store/bus';
 import { serialOf } from '../store/entitlements';
 import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { CabinStep } from './CabinStep';
+import { CabinStep, STEP_LIFT } from './CabinStep';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
@@ -3460,7 +3460,7 @@ export class Game {
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
-    } else if (this.style) this.style.render(this.scene, this.camera, this.env); else this.renderer.render(this.scene, this.camera);
+    } else if (this.style) { this.style.lift = STEP_LIFT * (this.crossing?.active ? this.crossing.adapt : 0); this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
     EYE.value = 0;
     if(clipped) {
       clipped.clipTiles(null);
@@ -4919,7 +4919,7 @@ export class Game {
   private setDoor(c: CabinStep) {
     const d = this.car.door; if (!d) return;
     const was = d.amount;
-    d.limit = c.doorLimit; d.set(c.door);
+    d.limit = c.doorLimit; d.set(c.door); d.lighten(c.active ? c.adapt : 0);
     // the latch (AudioEngine.latch): as the door starts to open, and as it shuts
     if (was === 0 && d.amount > 0) this.audio.latch(true, d.kind);
     else if (was > 0 && d.amount === 0) this.audio.latch(false, d.kind);
