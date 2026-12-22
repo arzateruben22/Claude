@@ -20,6 +20,18 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Cops & Robbers in first person: the build plan · 2026-12-22 12:59 AM PT · `claude/cops-robbers-2026-12-21` (local, not pushed)
+
+Plan only, no game code: "Build plan" at the end of [the brief](owner-refs/briefs/cops-robbers-pov-2026-12-21.md); sketches and two
+small simulators in `control/ui/cops-robbers-2026-12-21/pov/`.
+
+- Car rules with the final numbers, 80 simulated rounds: player wins 57.5 %; opening as Cop, first splash 6.8 s in the middle case
+  and 9.2 s in 9 of 10; 4 to 6 swaps. A slower stand-in won only 3 to 4 of 10, so the first driver must be easier.
+- Foot chase, open-ground sketch without guests, 200 runs a case: a prompt player keeps the bag 89.5 %, one who waits 4 s 73 %.
+- Not run: the 200-round set (no machine slot came free), any build, browser or regression test. The stash browser test is still
+  unproven on the current code; it is step 1 of the plan.
+- The simulators ran directly, not through the machine-slot tool (up to about 25 s a run).
+
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 
 Owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
