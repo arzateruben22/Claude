@@ -4483,7 +4483,8 @@ await group('progression', async (use) => {
     expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
     // the neighbours: stills of their own models (owner, 2026-11-24: "make the car selection display the cars"), each drawn
     await page.waitForFunction(() => window.__game.showroomQueue === 0 && [...document.querySelectorAll('.car-track .car-still')].every((c) => c.dataset.ready === '1'), null, { timeout: 900000, polling: 500 });
-    const lit = await game(page, () => [...document.querySelectorAll('.car-track .car-still')].map((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 0; i < d.length; i += 16) m = Math.max(m, (d[i] + d[i + 1] + d[i + 2]) / 3); return Math.round(m); }));
+    // (since 2026-12-21 each is an image, never a canvas of its own: read back at its own size)
+    const lit = await game(page, () => [...document.querySelectorAll('.car-track .car-still')].map((c) => { const t = document.createElement('canvas'), w = t.width = c.naturalWidth, h = t.height = c.naturalHeight; if (!w || !c.complete) return 0; t.getContext('2d').drawImage(c, 0, 0); const d = t.getContext('2d').getImageData(0, 0, w, h).data; let m = 0; for (let i = 0; i < d.length; i += 16) m = Math.max(m, (d[i] + d[i + 1] + d[i + 2]) / 3); return Math.round(m); }));
     expect(lit.every((m) => m > 60), `a neighbour's still is blank: brightest ${lit.join(', ')}`);
     // (2026-12-01: the sixth card is the Rossini Scarlatta, the pack's car: its chip names the pack and its age rule, never miles)
     // (2026-12-21: the Tempesta's chip names the cases it comes from, never miles or cash)
@@ -4533,7 +4534,8 @@ await group('progression', async (use) => {
   // then the dark theme, a lost and restored WebGL context, the Paint tab and back. The centred card's car view (or the
   // Paint tab's) is read after each frame: a near-black picture (mean luminance under 8 of 255, a transparent pixel counted
   // as the black room behind it) is never seen. (The Founder Edition's reveal is marked seen: its first play opens from
-  // the dark on purpose.)
+  // the dark on purpose.) Since 2026-12-21 the card's car is its picture (an image) with the live car's canvas over it once
+  // it has settled: both are read, one over the other, as the player sees them.
   await check('garage at 390 × 844: the centred car view is never black (swiping through every car and back, the theme changed, a lost context, the Paint tab and back)', async () => {
     const ph = await open({ phone: true, settings: { theme: 'light' } });
     const pg = ph.page;
@@ -4547,12 +4549,13 @@ await group('progression', async (use) => {
           if (S.stop) return;
           if (now - last >= 90) {
             last = now;
-            const paint = document.querySelector('.paint-stage canvas'), cv = paint || document.querySelector('.car-track > .gcell.car.centred canvas');
+            const paint = document.querySelector('.paint-stage'), view = paint || document.querySelector('.car-track > .gcell.car.centred')?.querySelector('.car-stage, .fe-stage');
             const car = paint ? 'paint' : document.querySelector('.car-track > .gcell.car.centred')?.dataset.car;
             if (car) {
               let mean = 0;
-              if (cv && cv.width && cv.height) {
-                g.clearRect(0, 0, 48, 27); g.drawImage(cv, 0, 0, 48, 27);
+              const parts = [...(view?.querySelectorAll('img, canvas') ?? [])].filter((e) => (e.tagName === 'IMG' ? e.complete && e.naturalWidth : e.width && e.height) && getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).opacity === '1');
+              if (parts.length) {
+                g.clearRect(0, 0, 48, 27); for (const e of parts) g.drawImage(e, 0, 0, 48, 27);
                 const d = g.getImageData(0, 0, 48, 27).data; let s = 0;
                 for (let i = 0; i < d.length; i += 4) s += ((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) * d[i + 3]) / 255;
                 mean = s / (d.length / 4);
@@ -4683,9 +4686,12 @@ await group('progression', async (use) => {
   await check('the hypercar\'s garage card: the reveal stage plays once, keeps its last frame, Replay plays it again; choosing the car wakes its lights; reduced motion shows it still', async () => {
     if (await page.locator('.panel.profile').count()) await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click().catch(() => {});   // (a garage left open by a failed check before)
     await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); localStorage.removeItem('tsu.founderReveal'); });
+    // (what the card shows: its picture with the live stage's canvas over it, read at the canvas's size; 2026-12-21)
     const lit = () => game(page, () => {
-      const c = document.querySelector('.gcell.car.founder .fe-stage canvas'); if (!c) return null;
-      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let sum = 0, max = 0, ice = 0;
+      const st = document.querySelector('.gcell.car.founder .fe-stage'), cv = st?.querySelector('canvas'); if (!cv) return null;
+      const c = document.createElement('canvas'); c.width = Math.round(st.clientWidth * Math.min(2, devicePixelRatio)); c.height = Math.round(st.clientHeight * Math.min(2, devicePixelRatio));
+      const x = c.getContext('2d'); for (const e of st.querySelectorAll('img, canvas')) if (e.tagName === 'IMG' ? e.complete && e.naturalWidth : e.width && e.height) x.drawImage(e, 0, 0, c.width, c.height);
+      const d = x.getImageData(0, 0, c.width, c.height).data; let sum = 0, max = 0, ice = 0;
       for (let i = 0; i < d.length; i += 16) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; sum += l; max = Math.max(max, l); if (d[i + 2] > 180 && d[i + 2] > d[i] + 40) ice++; }
       return { mean: sum / (d.length / 16), max, ice, w: c.width, h: c.height };
     });
@@ -7980,9 +7986,12 @@ await group('phone', async (use) => {
       const g = window.__game, was = window.__cmFull; window.__cmFull = false;
       try {
         const cards = [...document.querySelectorAll('.mp-car .car-still')].map((c) => {
-          // lit: bright pixels; col: coloured ones (the car's paint, its lamps and wheels: the empty showroom a card is
-          // seeded with while its still is made is grey-blue and has almost none)
-          const x = c.getContext('2d'), d = x && c.width && c.height ? x.getImageData(0, 0, c.width, c.height).data : new Uint8ClampedArray(0); let lit = 0, col = 0, n = 0;
+          // lit: bright pixels; col: coloured ones (the car's paint, its lamps and wheels: the empty showroom a card was
+          // seeded with while its still was made is grey-blue and has almost none)
+          // (since 2026-12-21 a card's picture is an image: what it holds is drawn at the size the card shows it, and read)
+          const t = document.createElement('canvas'), up = c.tagName === 'IMG' && c.complete && c.naturalWidth > 0; t.width = up ? c.clientWidth * 2 : 0; t.height = up ? c.clientHeight * 2 : 0;
+          const x = t.width && t.height ? t.getContext('2d') : null; x?.drawImage(c, 0, 0, t.width, t.height);
+          const d = x ? x.getImageData(0, 0, t.width, t.height).data : new Uint8ClampedArray(0); let lit = 0, col = 0, n = 0;
           for (let i = 0; i < d.length; i += 16) {
             n++; if (d[i + 3] > 200 && (d[i] + d[i + 1] + d[i + 2]) / 3 > 45) lit++;
             if (d[i + 3] > 200 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 40) col++;
@@ -8049,9 +8058,11 @@ await group('phone', async (use) => {
         expect(nulls > 0, 'the stand-in refused no canvas');
         expect(!full.liar.length, `cards marked ready with nothing drawn: ${full.liar.join(', ')} ${JSON.stringify(full.cards)}`);
         expect(full.hero > 0.15, `the scene behind the menu: ${full.hero}`);
-        // meanwhile each card shows its car's last good still as an image (an <img> isn't counted against canvas memory)
-        const backups = await game(pg, () => [...document.querySelectorAll('.mp-car')].map((c) => { const i = c.querySelector('.mp-car-img .car-still-img'); return !!i && i.complete && i.naturalWidth > 0; }));
-        expect(backups.length >= 3 && backups.every(Boolean), `cards without their last good still meanwhile: ${JSON.stringify(backups)}`);
+        // meanwhile each card shows its car as an image (an <img> isn't counted against canvas memory): its picture itself since
+        // 2026-12-21 (until then the last good still, standing in for a canvas), whole: ready, lit and coloured
+        const backups = await game(pg, () => [...document.querySelectorAll('.mp-car')].map((c) => { const i = c.querySelector('.mp-car-img img'); return !!i && i.complete && i.naturalWidth > 0; }));
+        expect(backups.length >= 3 && backups.every(Boolean), `cards without their picture meanwhile: ${JSON.stringify(backups)}`);
+        expect(full.cards.length >= 3 && full.cards.every((c) => c.ready && c.lit > 0.06 && c.col > 0.03), `cards with no car in them while no canvas can be had: ${JSON.stringify(full.cards)}`);
         expect(!mc.errors.length, `page errors with no canvas memory: ${mc.errors.slice(0, 3).join(' | ')}`);
         await game(pg, () => { window.__cmFull = false; });
         const r = await carsDrawn(pg, 'memory back', 180000);
@@ -8059,9 +8070,9 @@ await group('phone', async (use) => {
         await pg.waitForFunction(() => !!window.__game.showroomStill('vela-e', 0x2a7f3c), null, { timeout: 180000, polling: 2000 });
         await game(pg, () => window.__mcOff());
         await shot('canvas-back');
-        const after = await game(pg, () => document.querySelectorAll('.mp-car-img .car-still-img').length);
-        expect(after === 0, `${after} stand-in images left once the canvases drew`);
-        return `${nulls} canvases refused, no card marked ready blank, each showed its last good still as an image, hero ${full.hero}; ${r}`;
+        const after = await game(pg, () => document.querySelectorAll('.mp-car-img .car-still-img, .mp-car-img .car-still[data-own="0"]').length);
+        expect(after === 0, `${after} stand-in pictures left once every car's own could be made`);
+        return `${nulls} canvases refused, no card marked ready blank, each showed its car as an image throughout, hero ${full.hero}; ${r}`;
       });
       await check('menu cars: no page errors on the menu cars page', () => { expect(!mc.errors.length, mc.errors.slice(0, 3).join(' | ')); });
     } finally { await mc.ctx.close(); }

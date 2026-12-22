@@ -1380,7 +1380,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
   const book = game.profile, owner = game.ownerMode, p = book.p;
   const cars = IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles), at = cars.findIndex((c) => c.id === game.carId);
   return (
-    <div className="mp-cars" role="radiogroup" aria-label="Your car">
+    <div className="mp-cars" role="radiogroup" aria-label="Your car" onScroll={() => game.holdStills()}>
       {cars.map((c, i) => {
         const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
         const miles = (CAR_MILES as Record<string, number>)[c.id];

@@ -80,13 +80,16 @@ export function shippedPicture(id: string, then?: () => void): HTMLImageElement 
   return null;
 }
 
-/** a drawn canvas as an encoded picture; the canvas is handed back whatever comes of it (null: it could not be encoded) */
+/** a drawn canvas as an encoded picture; the canvas is handed back whatever comes of it (null: it could not be encoded).
+ *  (a data address, as every picture of the single-file game is: about 150 KB, and no viewer that shows the game blocks it) */
 export async function encodePicture(cv: HTMLCanvasElement): Promise<CarPic | null> {
   const blob = await new Promise<Blob | null>((ok) => { try { cv.toBlob(ok, 'image/jpeg', PICTURE_JPEG); } catch { ok(null); } });
   freeCanvas(cv);
   if (!blob) return null;
-  const src = URL.createObjectURL(blob);
-  try { return { src, img: await decodedImage(src) }; } catch { URL.revokeObjectURL(src); return null; }
+  try {
+    const src = await new Promise<string>((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
+    return { src, img: await decodedImage(src) };
+  } catch { return null; }
 }
 
 /** a 16:9 picture into a canvas of any shape, the car at its true shape and size. The stage's camera keeps its height on a
@@ -97,7 +100,7 @@ export function drawPicture(g: CanvasRenderingContext2D, img: HTMLImageElement |
   if (!iw || !ih) return false;
   const k = Math.min(w / iw, h / ih), dw = iw * k, dh = ih * k;
   if (dw < w - 0.5 || dh < h - 0.5) { g.fillStyle = '#020305'; g.fillRect(0, 0, w, h); }
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium';   // ('high' softens a picture this close to the card's size: 0.86 of its edge energy, against 1.0)
   g.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
   return true;
 }

@@ -2,7 +2,7 @@
 // modes, sound, navigation, and the numbers the HUD shows.
 
 import { fitted, fittedBody, wearBody, study, watchBodywork, type Body, type Design, type View } from '../ultra/atelier';
-import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
+import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
 import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelLost } from './fullModel';
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
@@ -1652,10 +1652,12 @@ export class Game {
   // (owner, 2026-12-21: "make sure they look HD on the main menu as well too when navigating between cars") The card already
   // shows the car's picture (carPicture, below) when its live car is ready: the same car, angle and light at the same
   // resolution, so it takes over in a short cross-fade (`fade`, `faded`: when it began, how far it is; `dirty` until it is
-  // done). `live`: the live car is what the canvas shows. `pic`: when to keep the car's own picture from the stage.
+  // done). `live`: the live car is what the canvas shows. `pic`: when to keep the car's own picture from the stage. `over`: the
+  // canvas lies over the card's picture (src/ui/CarPicture.tsx LiveCar) and is this big once its live car draws; until then,
+  // and whenever the picture stands in for the live car, it is empty, holds no memory, and the picture shows through it.
   private rv: { stage: RevealStage | null; canvas: HTMLCanvasElement; t: number; kind: RevealKind; playing: boolean; dirty: boolean; hold: number | null;
     calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; reveal?: StageShow; shown?: number; blank: number;
-    q?: 'high' | 'phone'; live?: boolean; fade?: number; faded?: number; pic?: number; retry?: number; tries?: number } | null = null;
+    q?: 'high' | 'phone'; live?: boolean; fade?: number; faded?: number; pic?: number; retry?: number; tries?: number; over?: [number, number] } | null = null;
   // the pictures made this session, one per car and look: encoded images, never canvases (carPictures.ts)
   private showStills = new Map<string, CarPic>();
   // the looks whose live car has been shown this session: from then on the picture stands in for it (nothing is built twice)
@@ -1663,14 +1665,22 @@ export class Game {
   // A completed card is a 2D still. Its lamp, lettering and contact maps
   // otherwise keep occupying GPU memory for every car seen on the menu.
   private showroomMaps = new Set<THREE.Texture>();
+  // (the showroom's textures: at a drive's start; and on a phone, whose full models carry more of them, a moment after each
+  // car leaves the stage and before the next is built, those of the car on it now kept: a look round six cars held 49 MB, 2026-12-21)
+  private mapsDue = 0;
   private releaseShowroomMaps() {
+    this.mapsDue = 0;
     if (!this.showroomMaps.size) return;
     // Wait until the selected car is fitted. The car and any shared world
     // materials keep their textures. Three can upload the remaining maps
     // from the CPU cache if the player later reopens a live preview.
-    const live = this.sceneTextures();
-    for (const map of this.showroomMaps) if (!live.has(map)) map.dispose();
-    this.showroomMaps.clear();
+    const live = this.sceneTextures(), on = this.rv?.stage ? this.sceneTextures(false, this.rv.stage.car) : null;
+    for (const map of this.showroomMaps) if (!live.has(map) && !on?.has(map)) { map.dispose(); this.showroomMaps.delete(map); }
+    if (!on) this.showroomMaps.clear();
+  }
+  private showroomTidy() {
+    if (!this.mapsDue || performance.now() < this.mapsDue || this.stillJob || (this.rv?.stage && (this.rv.dirty || this.rv.pic))) return;
+    this.releaseShowroomMaps();
   }
   // (a fitted body covers the paint, the finish and the wheels: one picture whatever they are. The driving setting is not in
   // it: the menu shows the full model on all of them)
@@ -1707,12 +1717,12 @@ export class Game {
     this.openReveal(canvas, false, { car: car.id, paint, look: equippedPaint(car.id), preview });
   }
   // the live car on a card's canvas: a car in a look (`show`), or the Founder Edition's reveal (`reveal`: the same car in its
-  // look, played once if `autoplay`). The canvas has the car's picture first; the live car takes over from it, once a look
-  // a session (after that the picture is that car's own frame, and nothing is built again)
-  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: CarLook & { preview?: string; reveal?: boolean }): 'playing' | 'still' {
+  // look, played once if `autoplay`). The card has the car's picture first, under the canvas (`over`) or drawn into it; the
+  // live car takes over from it once a look a session (after that the picture is that very car, and nothing is built again)
+  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: CarLook & { preview?: string; reveal?: boolean; over?: [number, number] }): 'playing' | 'still' {
     this.closeReveal();
     const sh = show ? this.lookShow(show, show.preview) : undefined, reveal = !show || !!show.reveal;
-    this.rv = { stage: null, canvas, t: reveal ? REVEAL_SECONDS : WAKE_ONLY_SECONDS, kind: reveal ? 'reveal' : 'wake', playing: false, dirty: true, hold: null, calls: 0, tris: 0, frames: 0, buildMs: 0, compiled: false, blank: 0, ...(reveal ? { reveal: sh } : { show: sh }) };
+    this.rv = { stage: null, canvas, t: reveal ? REVEAL_SECONDS : WAKE_ONLY_SECONDS, kind: reveal ? 'reveal' : 'wake', playing: false, dirty: true, hold: null, calls: 0, tris: 0, frames: 0, buildMs: 0, compiled: false, blank: 0, over: show?.over, ...(reveal ? { reveal: sh } : { show: sh }) };
     if (reveal && autoplay && !reducedMotion()) { this.playReveal('reveal'); return 'playing'; }
     if (this.drawStill() && this.pictureStands(sh!)) { this.rv.dirty = false; return 'still'; }
     this.buildRevealStage();
@@ -1732,7 +1742,7 @@ export class Game {
   // and a carousel swiped past a car closes its stage within moments)
   closeReveal() {
     const r = this.rv;
-    if (r?.stage) { if (r.compiled) r.stage.dispose(); else this.revealDead.add(r.stage); }
+    if (r?.stage) { if (r.compiled) r.stage.dispose(); else this.revealDead.add(r.stage); if (this.dev?.phone) this.mapsDue = performance.now() + 300; }
     this.rv = null;
     this.studyDuration = undefined;
     freeCanvas(this.stageScratch); this.stageScratch = null;
@@ -1801,10 +1811,12 @@ export class Game {
       if (this.rv?.stage === st) { this.rv.compiled = true; this.rv.dirty = true; }
     });
   }
-  // the car's own picture into the open stage's canvas (false: it has none yet, or the canvas can't be drawn on)
+  // the car's own picture on the open stage's card: into its canvas, or, under one that lies over it, let through (false: it
+  // has none yet, or the canvas can't be drawn on)
   private drawStill(): boolean {
     const r = this.rv, sh = r?.show ?? r?.reveal, img = sh && this.ownPicture(sh); if (!r || !img) return false;
-    const g = r.canvas.getContext('2d'); if (!g || !drawPicture(g, img, r.canvas.width, r.canvas.height)) return false;
+    if (r.over) { if (!r.stage && this.pictureStands(sh)) freeCanvas(r.canvas); }
+    else { const g = r.canvas.getContext('2d'); if (!g || !drawPicture(g, img, r.canvas.width, r.canvas.height)) return false; }
     r.shown = (r.shown ?? 0) + 1;
     return true;
   }
@@ -1818,22 +1830,28 @@ export class Game {
   // down into the card, so it is sharp and smooth-edged whatever the game's own resolution (owner, 2026-12-01, from his
   // iPhone: "Keep rendering the cars on the display menu"; on a phone the game draws at Low's pixel ratio of 1 with no
   // anti-aliasing, so the card's car was drawn at about half the card's pixels and stretched: stair-stepped edges).
-  // A playing frame (the Founder Edition's reveal) stays one render, as much of the card's size as the buffer holds.
+  // A playing frame (the Founder Edition's reveal) is drawn at the card's own pixels, not twice them: one render, or two
+  // side by side where the card is wider than the game's buffer (a phone's 963 pixels in Retro Low's 786).
   private drawStage(stage: RevealStage, t: number, kind: RevealKind, cv: HTMLCanvasElement, fine = false) {
     // (null: the canvas has no 2D context, iOS Safari past its canvas memory. This threw in the frame, before the game's
     // own render, so the menu's live scene stopped too: the owner's v88 menu with no hero car and no card cars)
     const g = cv.getContext('2d'); if (!g) return null;
     const buf = this.renderer.getDrawingBufferSize(this.tmpSize), bw = buf.x, bh = buf.y;
     // (a still over the pixel budget, a wide garage's large stage on a desktop: at the card's own resolution, in tiles)
-    const k = fine ? (cv.width * cv.height * STAGE_SS * STAGE_SS <= STAGE_PX ? STAGE_SS : 1) : Math.min(1, bw / cv.width, bh / cv.height);
+    const k = fine ? (cv.width * cv.height * STAGE_SS * STAGE_SS <= STAGE_PX ? STAGE_SS : 1) : Math.min(1, (2 * bw) / cv.width, bh / cv.height);
     const W = Math.max(1, Math.floor(cv.width * k)), H = Math.max(1, Math.floor(cv.height * k));
     // tiles of an even size (each 2 x 2 block of the fine picture lands in one tile, so the scaled-down tiles meet
     // without a seam)
-    const tw = fine ? Math.min(W, Math.max(2, bw - (bw % 2))) : W, th = fine ? Math.min(H, Math.max(2, bh - (bh % 2))) : H;
+    const tw = Math.min(W, Math.max(2, bw - (bw % 2))), th = Math.min(H, Math.max(2, bh - (bh % 2)));
     const tiled = tw < W || th < H;
     const pose = stage.pose(t, kind);
     const wake = WAKE.value, exposure = this.renderer.toneMappingExposure, pr = this.renderer.getPixelRatio();
     WAKE.value = pose.wake; this.renderer.toneMappingExposure = pose.exposure;
+    // (the car's lamps are the road car's own shared materials, turned up at night and on the brakes by PlayerCar: the stage
+    // has them as they are by day, so a car's picture and its live car are the same at any hour, 2026-12-21)
+    const kit = stage.car.userData.materials as Record<string, THREE.MeshStandardMaterial | undefined> | undefined, lamp = kit?.lamp, tail = kit?.tail, lit = [lamp?.emissiveIntensity ?? 0, tail?.emissiveIntensity ?? 0];
+    if (lamp) lamp.emissiveIntensity = 2.4;
+    if (tail) tail.emissiveIntensity = (tail.userData.levels as [number, number] | undefined)?.[0] ?? 1.6;
     const cam = stage.camera;
     cam.aspect = W / H;
     if (!tiled) cam.clearViewOffset();
@@ -1866,6 +1884,8 @@ export class Game {
     const size = this.renderer.getSize(this.tmpSize);
     this.renderer.setViewport(0, 0, size.x, size.y);
     WAKE.value = wake; this.renderer.toneMappingExposure = exposure;
+    if (lamp) lamp.emissiveIntensity = lit[0];
+    if (tail) tail.emissiveIntensity = lit[1];
     this.stageCost = { calls, tris, tiles }; this.stageDrew = true;
     return pose;
   }
@@ -1916,7 +1936,7 @@ export class Game {
     const key = this.showKey(sh);
     if (this.showStills.has(key) || this.stillSaving.has(key) || (this.stillJob && this.showKey(this.stillJob.show) === key)) return;
     const q = this.stillQueue.find((x) => this.showKey(x) === key);
-    if (q) q.near = near; else this.stillQueue.push({ ...sh, near });
+    if (!q) this.stillQueue.push({ ...sh, near }); else if (near < 9) q.near = near;   // (9: asked by something that is not in the row of cards)
   }
   private nextStill(): StageShow | undefined {
     let k = 0;
@@ -1931,14 +1951,15 @@ export class Game {
   }
   // The car view is never black (owner, 2026-11-24 from his iPhone: "fix how it blacks out still when rotating cars"; a
   // card centred by a swipe mounted a fresh, empty canvas over the stage's near-black room and kept it empty until the
-  // stage was built a beat later). A car view's canvas is seeded the moment it is mounted, before the browser paints it, with
-  // the car's own picture, and the live stage replaces it only with a frame that has really drawn (renderReveal). Without
-  // one: the empty showroom drawn in 2D (`room`), or nothing over a card that has a picture under the canvas (LiveCar).
-  seedStage(cv: HTMLCanvasElement, show?: CarLook & { preview?: string }, room = true): 'still' | 'room' {
+  // stage was built a beat later). The garage's cards have the car's picture under the live car's canvas (LiveCar). A car
+  // view that is a canvas alone (the Showcase, the Ultra collection) is seeded the moment it is mounted, before the browser
+  // paints it, with the car's own picture or, without one, the empty showroom drawn in 2D; the live stage replaces it only
+  // with a frame that has really drawn (renderReveal).
+  seedStage(cv: HTMLCanvasElement, show?: CarLook & { preview?: string }): 'still' | 'room' {
     const g = cv.getContext('2d'); if (!g || !cv.width || !cv.height) return 'room';
     const sh = show && this.lookShow(show, show.preview), img = sh && this.ownPicture(sh);
     if (img && drawPicture(g, img, cv.width, cv.height)) return 'still';
-    if (room) emptyShowroom(g, cv.width, cv.height);
+    emptyShowroom(g, cv.width, cv.height);
     return 'room';
   }
   // a shipped picture's own show: the stage it was drawn on (tools/car-pictures.mjs), and is compared with (tests/menu-cars-hd.mjs)
@@ -1946,6 +1967,9 @@ export class Game {
     const std = id.endsWith('-standard'), body = carById(id).id === id || std ? undefined : (id as Body), car = body ? 'rossini-corsa' : std ? id.slice(0, -9) : id, c = carById(car);
     return { car, trim: carFinish(undefined, false), paint: this.stagePaint(car, paintForEdition(c, undefined, std ? 'standard' : null)), std, rim: wheelFor(c), ...(body ? { body } : {}) };
   }
+  /** (tools, tests) the pictures that ship with the game, and one of them */
+  get shippedCars() { return Object.keys(SHIPPED); }
+  shippedImage(id: string) { return decodedImage(SHIPPED[id]); }
   /** (tools/car-pictures.mjs, tests/menu-cars-hd.mjs) a shipped picture's car, drawn live now by the showroom's own stage with the full model */
   async drawShipped(id: string, w: number = SHIPPED_SIZE[0], h: number = SHIPPED_SIZE[1], q: 'high' | 'phone' = 'high'): Promise<HTMLCanvasElement> {
     const stage = this.buildStage(this.shippedShow(id), q), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -1967,7 +1991,7 @@ export class Game {
   holdStills(ms = 900) { this.stillHold = Math.max(this.stillHold, performance.now() + ms); }
   // A quick start can leave the menu's car pictures queued. Each would build a showroom
   // and an environment map during the drive, even in the middle of Ultra's camera warm-up.
-  // Keep the finished canvases. Remounting a card requests its missing picture again.
+  // Keep the finished pictures. Remounting a card requests its missing picture again.
   private cancelMenuStills() {
     this.stillQueue.length = 0; this.stillRetryAt = 0;
     const job = this.stillJob;
@@ -1990,17 +2014,11 @@ export class Game {
     void encodePicture(cv).then((pic) => {
       this.stillSaving.delete(key);
       if (!pic) { this.stillFailed(show, null); return; }
-      this.dropStill(key);
-      this.showStills.set(key, pic);
+      this.showStills.delete(key); this.showStills.set(key, pic);
       this.stillFails.delete(key);
-      // (at most 24, the oldest first)
-      while (this.showStills.size > 24) this.dropStill(this.showStills.keys().next().value!);
+      while (this.showStills.size > 24) this.showStills.delete(this.showStills.keys().next().value!);   // (at most 24, the oldest first)
       this.stillLanded();
     });
-  }
-  private dropStill(key: string) {
-    const was = this.showStills.get(key); if (!was) return;
-    this.showStills.delete(key); URL.revokeObjectURL(was.src);
   }
   /** (menus pass, 2026-12-21) the OC Hypercar's picture for the Founders' Road card: the one its card in the garage and the
    *  home strip shows. An image, never a canvas of its own (iOS's canvas memory: the menu car pictures fix). */
@@ -2014,7 +2032,7 @@ export class Game {
     freeCanvas(cv);
     const key = this.showKey(show), n = (this.stillFails.get(key) ?? 0) + 1;
     this.stillFails.set(key, n);
-    this.stillRetryAt = performance.now() + Math.min(8000, 500 * 2 ** Math.min(4, n - 1));
+    this.stillRetryAt = performance.now() + (n > 8 ? 30000 : Math.min(8000, 500 * 2 ** Math.min(4, n - 1)));   // (each try builds a car on the main thread, and the card has a picture meanwhile)
     if (!this.stillQueue.some((q) => this.showKey(q) === key)) this.stillQueue.push(show);
   }
   /** (tests) the session's stills, how many attempts drew nothing, and whether the queue is pausing before a retry */
@@ -2057,6 +2075,7 @@ export class Game {
       return;
     }
     job.stage.dispose(); this.stillJob = null;
+    if (this.dev?.phone) this.mapsDue = performance.now() + 300;
     this.keepStill(job.show, cv);
   }
   // a stage's frame at a picture's own size (the largest card's real pixels), or null when it drew nothing
@@ -2070,7 +2089,7 @@ export class Game {
   // frame's own render (the menu's live scene behind the car's name)
   private stageWarned = false;
   private stageFrame(dt: number) {
-    for (const step of [() => this.renderReveal(dt), () => this.renderStills()]) {
+    for (const step of [() => this.renderReveal(dt), () => this.renderStills(), () => this.showroomTidy()]) {
       try { step(); } catch (e) {
         if (!this.stageWarned) { this.stageWarned = true; console.warn('showroom stage', e); }
         if (this.renderer.getScissorTest()) { this.renderer.setScissorTest(false); const z = this.renderer.getSize(this.tmpSize); this.renderer.setViewport(0, 0, z.x, z.y); }
@@ -2085,7 +2104,9 @@ export class Game {
     const T = this.studyDuration || (r.kind === 'wake' ? WAKE_ONLY_SECONDS : REVEAL_SECONDS);
     if (r.playing && r.hold === null) { r.t += dt; if (r.t >= T) { r.t = T; r.playing = false; r.dirty = true; } }
     if (!r.playing && !r.dirty) { this.keepLook(r); return; }
-    const cv = r.canvas, g = cv.getContext('2d');
+    const cv = r.canvas;
+    if (r.over && (cv.width !== r.over[0] || cv.height !== r.over[1])) [cv.width, cv.height] = r.over;
+    const g = cv.getContext('2d');
     if (!g || !cv.width || !cv.height || !cv.isConnected) return;
     if (r.fade) { this.fadeLive(r, g); return; }
     // a frame is drawn off screen first and reaches the card only when it really shows the room and the car (a frame
@@ -2102,7 +2123,10 @@ export class Game {
     r.blank = 0;
     // the live car's first frame over the car's picture: a short cross-fade (none with reduced motion)
     if (!r.live && !r.playing && lit && !reducedMotion()) { r.fade = performance.now(); r.faded = 0; return; }
-    g.drawImage(off, 0, 0);
+    // (the Founder Edition's reveal opens from the dark: over its picture it comes in on its first moments, not in a cut)
+    const come = r.over && r.playing && r.kind === 'reveal' ? Math.min(1, r.t / (LIVE_FADE_MS / 1000)) : 1;
+    if (come < 1) { g.clearRect(0, 0, cv.width, cv.height); g.globalAlpha = come; }
+    g.drawImage(off, 0, 0); g.globalAlpha = 1;
     // the light sweep's band across the card as the light passes (none with reduced motion: nothing moves then)
     if (pose.band !== null) {
       const x = (pose.band * 1.4 - 0.2) * cv.width, bw = cv.width * 0.12, a = Math.sin(Math.PI * pose.band);
@@ -2185,17 +2209,21 @@ export class Game {
     const character = playableCharacter(s)?.id;
     const { look, presentation } = characterLook(d.id, character ?? '', s.presentation, s.skin);
     const high = s.quality === 'high' || s.quality === 'ultra';
-    if (this.menuCar && !high && this.revealQuality() === 'high' && this.car.config?.outside !== 'high') fullModelBuilding(this.dev);
+    const full = this.menuCar && !high && this.revealQuality() === 'high';   // (the menu's: the full model from outside)
+    if (full && (this.car.config?.outside !== 'high' || this.car.config.car !== c.id)) fullModelBuilding(this.dev);
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
+    // (the menu's full model coming or going: the other one's textures leave the graphics memory with it)
+    const swap = this.car.config && (this.car.config.outside ?? this.car.config.quality) !== (full || high ? 'high' : 'phone') ? this.sceneTextures(false, this.car.root) : null;
     this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
     this.car.configure({
-      car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', ...(this.menuCar && !high && this.revealQuality() === 'high' ? { outside: 'high' as const } : {}), mirrors: high && desktop ? 'live' : 'env',
+      car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', ...(full ? { outside: 'high' as const } : {}), mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
       wardrobe: BLOCKY_HANDS ? this.wardrobe.read(character) : undefined,
       character: character ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
     });
     this.style?.restyle(this.car.root);
+    if (swap) { const live = this.sceneTextures(), on = this.rv?.stage ? this.sceneTextures(false, this.rv.stage.car) : null; for (const t of swap) if (!live.has(t) && !on?.has(t)) t.dispose(); }
   }
 
   // the round key: the item in hand; with none, the effect used last while it runs (its ring); else nothing (hidden)

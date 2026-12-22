@@ -5,8 +5,9 @@
 //                 what Game.carPicture gives: the car's own picture, or the shipped one of the same car until its own is
 //                 made, and swaps only to an image that is already decoded. Never a canvas: iPhone Safari's canvas memory
 //                 is small, and past it the cards had no car in them (owner, v88; v92).
-//   <LiveCar>     the live car for the one card in the middle, once it has settled: a canvas the showroom's stage draws
-//                 into. It starts as the picture (Game.seedStage) and the live car takes over in a short cross-fade.
+//   <LiveCar>     the live car for the one card in the middle, once it has settled: a canvas over the picture that the
+//                 showroom's stage draws into. It is empty, and holds no memory, until the live car is drawn, which then
+//                 takes over from the picture in a short cross-fade (Game.openReveal).
 //   <CarView>     the two together, in a card's stage.
 //
 // The card's own CSS says how big it is; both parts keep the car's true shape inside it (16:9, `object-fit: contain`).
@@ -33,7 +34,7 @@ export function CarPicture({ game, look, near = 9, className = 'car-still', stri
     const off = game.onShowroomStill(next);
     return () => { gone = true; off(); };
   }, [game, key, near]);
-  if (strict && !shown.own) return null;
+  if (!shown.src || (strict && !shown.own)) return null;   // (a car with no shipped picture: nothing until its own is made)
   // (data-ready: the car's own picture is on the card, loaded; the loading screen and the suite read it)
   return <img className={className} src={shown.src} alt="" decoding="sync" draggable={false} data-own={shown.own ? '1' : '0'}
     onLoad={(e) => { const i = e.currentTarget; if (i.dataset.own === '1' && i.naturalWidth) i.dataset.ready = '1'; else delete i.dataset.ready; }}
@@ -48,26 +49,33 @@ const REVEAL_SEEN = 'tsu.founderReveal';
 export function LiveCar({ game, look, label, reveal = false }: { game: Game; look: CarLook; label: string; reveal?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null), now = useRef(look), was = useRef('');
   now.current = look;
-  // (a layout effect: the canvas is sized and has the car's picture before the browser first paints it. The same car on
-  // other wheels keeps the picture it has until the re-wheeled car has drawn, 2026-12-02)
+  const [box, setBox] = useState('');   // (the card's size, once it has changed: a phone turned on its side)
+  useEffect(() => {
+    const cv = ref.current; if (!cv || typeof ResizeObserver !== 'function') return;
+    let last = '';
+    const ro = new ResizeObserver(() => { const b = `${cv.clientWidth}x${cv.clientHeight}`; if (last && b !== last) setBox(b); last = b; });
+    ro.observe(cv);
+    return () => ro.disconnect();
+  }, []);
   useLayoutEffect(() => {
     const cv = ref.current; if (!cv) return;
-    const css = getComputedStyle(cv), [w, h] = stagePixels(parseFloat(css.width) || cv.clientWidth, parseFloat(css.height) || cv.clientHeight);
+    // (another car or another shape of card: nothing of the last one over the picture. The same car on other wheels keeps the
+    // live car it has until the re-wheeled one has drawn, 2026-12-02)
+    if (was.current !== look.car + box) freeCanvas(cv);
+    was.current = look.car + box;
     let seen = true;
     if (reveal) try { seen = localStorage.getItem(REVEAL_SEEN) === '1'; } catch { /* a convenience */ }
-    let ready = true;
-    if (was.current !== look.car || cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; ready = game.seedStage(cv, now.current, false) === 'still'; }
-    was.current = look.car;
     const id = window.setTimeout(() => {
-      game.openReveal(cv, reveal && !seen, { ...now.current, reveal });
+      const css = getComputedStyle(cv);
+      game.openReveal(cv, reveal && !seen, { ...now.current, reveal, over: stagePixels(parseFloat(css.width) || cv.clientWidth, parseFloat(css.height) || cv.clientHeight) });
       if (!seen) try { localStorage.setItem(REVEAL_SEEN, '1'); } catch { /* a convenience */ }
-    }, !seen ? 60 : ready ? LIVE_AFTER_MS : ASKED_AFTER_MS);
+    }, !seen ? 60 : game.carPicture(now.current, 0).own ? LIVE_AFTER_MS : ASKED_AFTER_MS);
     return () => { window.clearTimeout(id); game.closeReveal(); };
-  }, [game, look.car, look.rim, reveal]);
+  }, [game, look.car, look.rim, reveal, box]);
   // (its canvas memory handed back as the card goes: iOS counts a canvas until it is collected)
   useLayoutEffect(() => { const cv = ref.current; return () => freeCanvas(cv); }, []);
   useEffect(() => { game.setRevealPaint(look.paint, now.current.look ?? null); }, [game, look.paint, look.look?.id]);
-  return <canvas ref={ref} className="car-live" role="img" aria-label={label} />;
+  return <canvas ref={ref} className="car-live" width={0} height={0} role="img" aria-label={label} />;
 }
 
 /** a card's car: its picture, and with `live` the live car over it (the same <img> stays under it, so the card never has a
