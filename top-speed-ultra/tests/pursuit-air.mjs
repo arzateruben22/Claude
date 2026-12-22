@@ -22,12 +22,12 @@ const f1 = (x) => x.toFixed(1), DEG = 180 / Math.PI;
 const net = await Network.load();
 
 // a run: the car down the middle of a real freeway at `v`, the show drawn at `fps`
-function world({ label = 'I-405 North', at = 0.12, v = 55, day = 0, still = false, high = true, street = false } = {}) {
+function world({ label = 'I-405 North', at = 0.12, v = 55, day = 0, still = false, high = true, street = false, aspect = 0.46 } = {}) {
   const path = net.mains.find((p) => p.label === label), scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x0b111c, 200, 1500); scene.background = new THREE.Color(0x0b111c);
   const cols = () => new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
   const sky = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: { skyGain: { value: 1 }, skySat: { value: 1 }, skyGlow: { value: new THREE.Color(0, 0, 0) } } }));
   const env = { daylight: day, hemi: new THREE.HemisphereLight(0xffffff, 0x888888, 0.5), sun: new THREE.DirectionalLight(0xffffff, 3), sky, clouds: cols(), mountains: cols(), sunDir: new THREE.Vector3(0.3, 0.8, 0.4).normalize(), cloudDark: 0 };
-  const X = new Chase(), air = new AirShow(), cam = new THREE.PerspectiveCamera(90, 0.46, 0.05, 2700), rootAt = new THREE.Vector3(), A = { x: 0, y: 0, z: 0, h: 0 };
+  const X = new Chase(), air = new AirShow(), cam = new THREE.PerspectiveCamera(90, aspect, 0.05, 2700), rootAt = new THREE.Vector3(), A = { x: 0, y: 0, z: 0, h: 0 };
   X.reset({ seed: 5, heat: 1, top: 94, mass: 1480 });
   const view = { path, s: path.len * at, d: path.laneCenter(2), v, vd: 0, rel: 0, psi: 0, x: 0, y: 0, z: 0, altitude: 0 }, T = { cars: [], classes: [{ len: 4.6 }] };
   const F = { chase: X, view, traffic: T, env, scene, camera: cam, root: rootAt, show: true, street, high, retro: false, hdr: true, still, outside: false };
@@ -65,8 +65,8 @@ check('the jets come from behind, are over you on the boom and never before it, 
 });
 check('nothing stands in front of the road: every aircraft keeps well over the horizon, on bends too', () => {
   let cop = 90, news = 90, jet = 90;
-  for (const p of net.mains.slice(0, 8)) for (const day of [0]) {
-    const w = world({ label: p.label, at: 0.3, v: 62, day }); w.X.setHeat(5);
+  for (const p of net.mains.slice(0, 8)) for (const aspect of [0.46, 2.16]) {
+    const w = world({ label: p.label, at: 0.3, v: 62, aspect }); w.X.setHeat(5);
     for (let i = 0; i < 60 * 40; i++) { w.step(1 / 60); if (w.view.s > w.view.path.len - 900) break; if (i < 360) continue; if (w.ahead(w.air.cop) > 5) cop = Math.min(cop, w.elev(w.air.cop)); if (w.ahead(w.air.news) > 5) news = Math.min(news, w.elev(w.air.news)); const J = w.air.jets; if (J.state !== 'none') for (const o of [J.a, J.b]) if (w.ahead(o) > 5) jet = Math.min(jet, w.elev(o)); }
   }
   expect(cop > 9 && news > 6 && jet > 3, `Air One ${f1(cop)}, news ${f1(news)}, jets ${f1(jet)} degrees`); return `lowest: Air One ${f1(cop)}, the news ${f1(news)}, the jets ${f1(jet)} degrees over the horizon`;

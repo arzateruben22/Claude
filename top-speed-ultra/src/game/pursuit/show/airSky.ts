@@ -14,7 +14,7 @@ const N = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 // by heat (linear): the horizon's tint by day, at night; the high sky's; how far each goes in; the sky's and the road's light
 const DAY = [N(1, 1, 1), N(1, 1, 1), N(1.12, 0.96, 0.8), N(1.24, 0.92, 0.62), N(1.25, 0.72, 0.5), N(1.32, 0.52, 0.36)];
 const NIGHT = [N(0, 0, 0), N(0.004, 0.006, 0.013), N(0.016, 0.011, 0.014), N(0.034, 0.018, 0.013), N(0.055, 0.02, 0.017), N(0.088, 0.022, 0.014)];
-const HIGHN = [N(1, 1, 1), N(1, 1, 1), N(1, 0.97, 1), N(0.95, 0.88, 1), N(0.4, 0.5, 1.7), N(0.22, 0.36, 2.3)];   // (high up at night it stays indigo: the ember is low, over the county)
+const HIGHN = [N(1, 1, 1), N(1, 1, 1), N(1, 0.97, 1), N(0.95, 0.88, 1), N(0.45, 0.6, 3), N(0.35, 0.55, 5)];   // (high up at night it stays indigo: the ember is low, over the county)
 const HIGH = [N(1, 1, 1), N(1, 1, 1), N(1, 0.97, 0.97), N(0.98, 0.9, 0.92), N(0.72, 0.56, 0.84), N(0.52, 0.34, 0.66)];
 const INTO = [0, 0, 0.35, 0.62, 0.8, 0.92], SKY = [1, 1, 0.94, 0.82, 0.56, 0.36], ROAD = [1, 1, 0.99, 0.97, 0.92, 0.87];
 
@@ -60,6 +60,7 @@ export class HeatSky {
     const low = this.c.copy(fog.color).multiplyScalar(0.9 * k * (1 - day) + 0.75 * Math.max(0, k - 0.4) * day);
     const g = u.skyGlow.value as THREE.Color; g.r = Math.max(g.r, low.r); g.g = Math.max(g.g, low.g); g.b = Math.max(g.b, low.b);
     this.at(HIGH, m.high).lerp(this.at(HIGHN, HN), 1 - day); m.dark = sky;
+    m.high.b *= 1 - 0.5 * this.city * (1 - day); m.k = k * (0.3 + 0.7 * day);              // (Anaheim's night is blue already; and by night the ember keeps low, the bands over it dark)
     // the clouds are lit from under: ember on their bases, less of the day on their tops
     m.cloud.setRGB(1, 1 - 0.34 * k, 1 - 0.44 * k).multiplyScalar(0.4 + 0.6 * sky);
     (e.clouds.material as THREE.MeshBasicMaterial).color.multiply(m.cloud);

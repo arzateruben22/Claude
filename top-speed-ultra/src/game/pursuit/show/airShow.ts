@@ -107,7 +107,7 @@ export class AirShow {
     this.t += dt; const t = this.t, v = f.view, c = this.car, still = f.still;
     c.x = f.root.x + ORIGIN.x; c.y = v.y - v.altitude; c.z = f.root.z + ORIGIN.z; c.psi = v.psi; c.v = v.v; c.path = v.path; c.d = v.d;
     c.s = v.s + (c.x - v.x) * Math.sin(v.psi) + (c.z - v.z) * Math.cos(v.psi);
-    const lift = c.y - v.path.at(v.s, v.d, A).y, st = STATIONS[f.street ? 'street' : 'road'];
+    const lift = c.y - v.path.at(v.s, v.d, A).y, st = STATIONS[(f.camera as THREE.PerspectiveCamera).aspect > 1.1 ? (f.street ? 'streetWide' : 'roadWide') : f.street ? 'street' : 'road'];
     this.news.tick(dt, heat >= 3, c, heat >= 4 ? st.news4 : st.news); this.cop.tick(dt, heat >= 4, c, st.cop, this.jets.state !== 'none' ? 1 : 0);
     this.jets.tick(dt, X.jets.called, X.jets.in(X.t), X.jets.passes, c, f.street);
     if (this.jets.boomed) this.kick(c, v, f.street);
@@ -160,7 +160,7 @@ export class AirShow {
     F.set(px - lx, py - ly, pz - lz); const len = F.length(); F.multiplyScalar(1 / Math.max(1e-3, len)); Q.setFromUnitVectors(Z, F); lamp.compose(L.set(lx, ly, lz), Q, SZ.setScalar(BIG.cop * 1.5));
     if (this.lit < 0.01) return;
     // the bright pool is what the lamp throws; the rules' whole circle (S.r) is its spill. A little ahead of you, so its far edge shows from the seat
-    const a = this.lit * lerp(0.55, f.outside ? 2.1 : 1.35, night) * lerp(0.75, 1, this.tight), wide = POOL * lerp(1.25, 1, this.tight);
+    const a = this.lit * lerp(0.55, f.retro ? (f.outside ? 2.1 : 1.35) : f.outside ? 1.7 : 0.5, night) * lerp(0.75, 1, this.tight), wide = POOL * lerp(1.25, 1, this.tight);
     this.lie(K.pool, S.ds + 3.4 * this.tight, S.d, S.r * 2.1, S.r, lift, 0.84, 0.93, 1, a, this.tight, wide / S.r);
     L.set(lx, ly, lz); this.lamp(L, G, 1.5, 0.85, 0.93, 1, this.lit * (0.5 + 1.3 * smoothstep(0.86, 1, -F.dot(V.copy(L).sub(G).normalize()))));
     // the beam: a flat ribbon turned to you, from the lamp to the pool

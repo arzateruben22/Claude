@@ -17,9 +17,12 @@ const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export interface Station { ahead: number; side: number; up: number; sway: number; crab: number }
 /** where each helicopter flies: metres ahead of you, across the road, over it; how far it swings; how it stands across its way */
-export const STATIONS: Record<'road' | 'street', { news: Station; news4: Station; cop: Station }> = {
+export const STATIONS: Record<'road' | 'street' | 'roadWide' | 'streetWide', { news: Station; news4: Station; cop: Station }> = {
   road: { news: { ahead: 122, side: -30, up: 32, sway: 9, crab: -1.0 }, news4: { ahead: 160, side: -42, up: 40, sway: 10, crab: -1.0 }, cop: { ahead: 46, side: 3, up: 13.8, sway: 4, crab: 1.2 } },
   street: { news: { ahead: 122, side: -8, up: 36, sway: 5, crab: -1.0 }, news4: { ahead: 160, side: -11, up: 46, sway: 5, crab: -1.0 }, cop: { ahead: 46, side: 1.5, up: 15, sway: 3, crab: 1.15 } },
+  // a phone on its side: the mirror hangs over the middle of the sky, so they fly in the gap to its right, or under it between buildings
+  roadWide: { news: { ahead: 122, side: 62, up: 38, sway: 5, crab: -1.0 }, news4: { ahead: 160, side: 112, up: 50, sway: 5, crab: -1.0 }, cop: { ahead: 46, side: 25, up: 14.5, sway: 3, crab: 1.2 } },
+  streetWide: { news: { ahead: 122, side: -8, up: 24, sway: 4, crab: -1.0 }, news4: { ahead: 160, side: -11, up: 29, sway: 4, crab: -1.0 }, cop: { ahead: 46, side: 3, up: 11.5, sway: 3, crab: 1.15 } },
 };
 
 export class Heli {
@@ -29,7 +32,7 @@ export class Heli {
   private t = 0; private gone = 0;
   constructor(private seed: number, private from: { ahead: number; side: number; up: number }) {}
   clear() { this.on = this.here = false; this.gone = 0; }
-  /** `aside` 0..1: out of the jets' way, up and to the right */
+  /** `aside` 0..1: out of the jets' way, up and outward */
   tick(dt: number, want: boolean, c: Car, st: Station, aside = 0) {
     if (want && !this.here) {                         // it joins from where it was waiting
       over(c, this.from.ahead, this.from.side, P);
@@ -40,7 +43,7 @@ export class Heli {
     this.gone = want ? 0 : this.gone + dt;            // called off: up, back and away, then gone
     if (this.gone > 4.5) { this.here = false; return; }
     const g = this.gone, swing = Math.sin(t * 0.31) * 0.7 + Math.sin(t * 0.17 + 1.3) * 0.3;
-    over(c, st.ahead * (1 + 0.09 * Math.sin(t * 0.23)) + g * 40, st.side + st.sway * swing + g * 22 * Math.sign(st.side || 1) + aside * 17, P);
+    over(c, st.ahead * (1 + 0.09 * Math.sin(t * 0.23)) + g * 40, st.side + st.sway * swing + g * 22 * Math.sign(st.side || 1) + aside * 17 * Math.sign(st.side || 1), P);
     const wx = P.x - c.x, wz = P.z - c.z, wy = Math.max(P.y, c.y) - c.y + st.up + aside * 9 + 1.6 * Math.sin(t * 0.7) + g * g * 9;
     // critically damped, 1.1 rad/s: settled in about 4 s, never past its place. In small steps, so a slow frame is no jolt
     const w = 1.5, n = Math.max(1, Math.ceil(dt / 0.034)), h = dt / n; let ax = 0, az = 0;
