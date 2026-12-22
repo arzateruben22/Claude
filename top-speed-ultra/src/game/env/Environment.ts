@@ -404,6 +404,8 @@ export class Environment {
     this.cityAmount = amount; this.cityColour.copy(colour);
     this.apply();
   }
+  /** the weather's own fog distances, before Game draws them in over Anaheim */
+  openNear = 1; openFar = 1000;
   private apply() {
     const c = this.cur, day = this.daylight;
     dirFrom(c.alt, c.az, this.sunDir);
@@ -473,8 +475,8 @@ export class Environment {
     // (Anaheim neon pass 2) over the district after dark the haze is the city's own light, a deep blue-violet, not
     // the freeway's near black: the fog the tiles fade into, the sky's low glow and Retro's horizon band all follow
     if (this.cityAmount > 0) { fog.color.lerp(this.cityColour, this.cityAmount); (this.scene.background as THREE.Color).copy(fog.color); }
-    fog.near = Math.min(c.fogNear, this.farPlane * 0.12);
-    fog.far = Math.max(fog.near + 60, this.farPlane * 0.92 * c.fogFar);
+    fog.near = this.openNear = Math.min(c.fogNear, this.farPlane * 0.12);
+    fog.far = this.openFar = Math.max(fog.near + 60, this.farPlane * 0.92 * c.fogFar);
     // the cloud deck: under cloud its undersides go a mid grey against the bright haze and the dome flattens, so the
     // deck comes down toward the horizon as a real one does (clear keeps its high, fading fair-weather cloud). The
     // rim fades out through the texture's own edge and the world draws over the dome, so nothing shows at the join.
