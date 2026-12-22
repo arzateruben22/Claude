@@ -2128,6 +2128,24 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - **2026-12-22, ~8:50 AM PT: neon HUD and hotter Pursuit now.** Owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!" The neon menu system
   (look B) starts now and covers the driving HUD too; the Pursuit build moves up the test line.
 
+- **2026-12-22, ~8:55 AM PT: order.** Owner: "Prioritize the hotter pursuit and neon hud and menus". They go ahead of The Schefller,
+  Cops and Robbers, Luna and the Vespera in the test line; the Ultra freeze fix stays first.
+
+- **2026-12-22, ~9:00 AM PT: ChatGPT builds the stadium and the R sign.** Owner: "Give me a prompt to have ChatGPT work on the stadium and
+  r-design etc". Prompt: `codex-prompts/stadium-sign-2026-12-22.md`. Our own outside build is stopped so the two don't collide.
+
+- **2026-12-22, ~8:58 AM PT: finish and move to a new chat.** Owner: "Finish whatever tasks so I can transfer this conversation over already
+  too". Nothing new starts in this chat; what is close gets finished; the opening prompt is at the top of `PROJECT_OC_HANDOFF.md`.
+
+- **2026-12-22, ~9:05 AM PT: quicker.** Owner: "We need this done quicker!!" Nine jobs paused so the Ultra fix, v97, hotter Pursuit and the
+  neon HUD and menus get the machine.
+
+- **2026-12-22, ~9:12 AM PT: a second chat.** Owner: "Yes start the second chat now". It takes the nine paused jobs on its own machine.
+
+- **2026-12-22, ~9:38 AM PT: speed it up.** Owner, with a post about 100+ agents rebuilding Manhattan
+  (`owner-refs/images/speed-comparison-2026-12-22/`): "This is ridiculous!!! Speed this project up!!" The neon HUD and menus, hotter Pursuit,
+  and Cops and Robbers each move to a chat with its own machine.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
