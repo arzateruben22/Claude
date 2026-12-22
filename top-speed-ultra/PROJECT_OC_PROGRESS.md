@@ -17065,10 +17065,10 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - per venue: `*-1-press` to `*-6-goodbye`, `*-first-person`, `*-close-heart-eyes`, `*-talk-opener-hearts`;
 - the HUD: `*-hud-{idle,running}-{390x844,844x390}`.
 
-## 2026-12-21 ~7:50 PM PT: machine restart; every build restarted; v96 built
+## 2026-12-21 ~7:43 PM PT: machine restart; every build restarted; v96 built
 
 - The session's machine restarted at about 7:30 PM PT (load 35 with eleven builds and my door checks running). All branches,
-  worktrees and scratch files survived. Restarted at ~7:45 PM PT: Cops and Robbers (on-foot stash onward; the driving round's
+  worktrees and scratch files survived. Restarted at ~7:40 PM PT: Cops and Robbers (on-foot stash onward; the driving round's
   result reused), the trailer plans (critic onward), Founder Fire, the 200 Founder Editions, HD menu cars, neon pass 4, faster
   cars, the crazier Pursuit, the Pursuit drops, glass and the crowd; the character agent (Chad's hair and watch, then Kate).
 - A slot tool (`scratchpad/bin/slot`, three slots) now queues every build and browser run.
@@ -17078,3 +17078,24 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - **v96** built 7:41 PM PT in the release worktree from 19136d8ad (Chad's suit and sunglasses, the engine about half as loud
   under throttle, the Fan Club emote). Checks running; results follow in the next entry.
 
+## 2026-12-21 ~8:43 PM PT: three trailers planned; the dark line round cars on wet streets
+
+- Plans, shots, captions, cuts, posts and capture patches: `control/trailers-2026-12-21/` (T1 After Dark, 30.0 s, 735 frames; T2 Heat 5,
+  23.2 s, 639 frames; T3 Friday Night in OC, 35.9 s, 721 frames). Checked in Node, on wireframes and stand-ins only: nothing has been
+  captured and nobody has listened to a sound mix.
+- Waits: T1 on neon pass 4 and the doors; T2 on speed and Pursuit, crazier (`t2-h1` needs nothing); T3 on Chad's third look, the crowd and
+  the doors. T2's street-steal shot assumes touch-to-steal: with the first-person Cops and Robbers use `t2-steal-b` or reshoot it.
+- All three show Ultra graphics: every end card and post needs "Ultra graphics sold separately" (T3 has it; check T1 and T2).
+- To check when the doors merge: T1's planner reports that the Founder Edition's number plate is fixed to the cabin, so it would hang
+  in the open doorway when the door rises.
+- Game fix from two of the planners: `contactPatch` in `src/preview/car.ts` now sets `userData.noAO`, so ambient occlusion no longer
+  sees the shadow patch under a car. Not yet seen in a browser; check a wet street in Ultra on the next build.
+
+## 2026-12-21 9:17 PM PT: v96 live on both links
+
+- Contents: Chad's double-breasted suit and sunglasses, his Fan Club emote, the engine about half as loud under throttle.
+- Checks on this build: boot and venues 48/48; cast passed; chad-look passed; V&V title page passed; transitions PASS (run from the main
+  checkout: the release worktree lacks a helper it imports); progress 109/109; reverse sound 5/5; store:check ok.
+- Phone 48/50 on a busy machine; the two misses (compass and Minimal map, sky camera) passed when run again alone (5/5).
+- chad-fans 104 of 105: one fan sat back down in another chair (Henry, 2.83 m away); shipped knowingly, the crowd job covers seating.
+- Queue tool: type checks now have their own lane; v96's last checks had waited 24 minutes behind about 50 queued jobs.
