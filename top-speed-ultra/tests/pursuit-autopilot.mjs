@@ -52,7 +52,7 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
     if (ONE >= 0) n = ONE;
     const seed = SEED * 1000003 + heat * 100000 + n, r = await chase(heat, seed, CARS[n % 4]);
     // as a ring is met: nobody just ahead in the lane, the car under control (a ring lies over a lane no car is about to reach)
-    for (let i = 0; i < 24 && !g.over && !(g.drops.pilot.clearAhead(g.phys, g.path, g.traffic) > 1.5 && Math.abs(g.phys.vy) < 1.5 && Math.abs(Math.sin(g.phys.psi - g.path.heading(g.phys.s))) * g.phys.vx < 4); i++) g.fastForward(0.25, {}, 50);
+    for (let i = 0; i < 24 && !g.over && !(g.drops.pilot.clearAhead(g.phys, g.path, g.traffic) > 1.5 && Math.abs(g.phys.vy) < 1.5 && Math.abs(Math.sin(g.phys.psi - g.path.heading(g.phys.s))) * g.phys.vx < 4 && Math.abs(g.phys.d - g.path.laneCenter(g.path.laneOf(g.phys.d))) < 1.3); i++) g.fastForward(0.25, {}, 50);
     if (g.over || g.path.main && !M.cleanStretch(g.net, g.path, g.phys.s, Math.min(g.path.end - g.phys.s - 1, D.ring.room)) || g.path.end - g.phys.s < D.ring.room || !g.path.main || g.path.lanes < D.ring.lanes) { skipped++; if (ONE >= 0) break; continue; }
     done++;
     const p = g.phys, road = g.path, kind = KIND || (n % 10 < 5 ? 'free' : n % 10 < 9 ? 'lean' : 'brake'), K = kinds[kind];
