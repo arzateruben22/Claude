@@ -1,13 +1,13 @@
 # Project OC: session handoff
 
-## Studio review · #57 · December 21, 2026 · 5:22 PM PT
-
-Verify the Studio curb from the phone by day and night. Keep all three decorating trips, the new color flash check and the original memory limit. Recheck city start counts when the grid lands. The level can reach 160 after collecting and hanging every picture.
-
 The owner runs daytime sessions on Opus 5.5 and overnight sessions on Fable 5.1 (`CLAUDE.md`, Model policy). Every
 session starts cold, so this file holds the current state and a ready-to-paste prompt for each kind of session.
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
+
+## Studio review · #57 · December 21, 2026 · 6:09 PM PT
+
+Verify the Studio curb from the phone by day and night. Keep all three decorating trips, the new color flash check and the original memory limit. Recheck city start counts when the grid lands. The level can reach 160 after collecting and hanging every picture.
 
 ## State at 2026-12-21 ~5:26 PM PT (read this first)
 

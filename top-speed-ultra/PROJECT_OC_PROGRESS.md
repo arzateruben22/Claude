@@ -1,10 +1,12 @@
 # Project OC: progress log
 
-## Studio review · #57 · December 21, 2026 · 5:22 PM PT
+## Studio review · #57 · December 21, 2026 · 6:09 PM PT
 
 Granted the Studio from the start. Previous owners get 8,000 cash back once, with the marker in the same save. The World Map and driving map now identify the curb. House pictures unlock at active-mile milestones. Hanging each for the first time advances the lighted level plaques. Restored the base Ultra and server files. No new case extras or gem items. Reworked title, action boundary, staged cleanup, ground depth, sign lighting and shared materials. The Lifestyle purchase and resale check now uses a paid Craftsman. The Tempesta percentage keeps a separate fit check.
 
 TypeScript, game build (15,270,377 bytes) and both walking builds passed. Combined house, UI, walking, Tempesta and ledger checks passed 45/45. Progress passed 114/114. Story passed. Navigation passed 100 standard routes, five Studio routes and ten expected refusals. Archived color replay caught both known flashes in 28 directions. House walk covered 364 legs with maximum step 0.0152 m.
+
+Daytime Retro at 375 and 1440 got out after canceling a prior walk, hung the clock and returned to Drive without a loading screen or a taproom stamp. The Ultra check timed out at 900,000 ms waiting for the walking page with multiple software browsers running. The editor shot exposed an old spelling on the restored neon print. Kept its save key and changed the player label to TIRES. Extended cancellation handling to the bar. Bound the same tablet targets as #58. TypeScript, game build (15,271,166 bytes) and both walking builds passed. The house and wallet tests passed 45/45 again and the focused walking suites passed 34/34.
 
 ## Orangewood Studio · December 21, 2026 · 7:02 AM PT · #57
 
