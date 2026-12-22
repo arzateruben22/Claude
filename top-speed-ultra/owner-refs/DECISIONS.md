@@ -1933,6 +1933,103 @@ Decided: Chad's hair becomes jet black, slicked and side-parted, smooth and well
 our own blocky style. The brows and the shadow of his beard go black with it. It is a mood, not a copy: no character's face,
 name or symbol appears anywhere. The rest of the look (sunglasses, suit) stands.
 
+## 2026-12-21 ~5:52 PM PT: Chad wears a diamond watch
+
+> Also make Chad have a diamond watch
+
+Decided: a diamond watch on his left wrist, on foot and on his arms on the steering wheel. Our own design, no maker's look or
+logo. Being built with his hair (`claude/chad-hair-2026-12-21`).
+
+## 2026-12-21 ~6:24 PM PT: faster acceleration and higher top speeds
+
+> I feel like physics need to be faster when accelerating and make a higher speed limit
+
+Decided: every car pulls harder, off the line and above all from 60 mph up, and every car's top speed goes up. The order of
+the cars, the two-tune rule (the paid cars race at or under the Tempesta) and the steering's calm at high speed stay. Brief:
+`owner-refs/briefs/speed-2026-12-21.md`.
+
+## 2026-12-21 ~6:26 PM PT: the acceleration still too loud
+
+> And lower the acceleration volume still
+
+The third time (after the Sunday list and "make the acceleration less loud"). Decided: a real cut, about half as loud at full
+throttle on a phone's speaker (about 10 dB; the last cut was 2.4 dB), about 7 dB off a cruise, so the music and the road sit on
+top. Players can still raise the Engine slider.
+
+## 2026-12-21 ~6:37 PM PT: Pursuit gets crazier: spike traps, nitro, faster heat, helicopter and jets at Heat 5
+
+> Put spike traps whenever ur in the left side too long (the lane with no cars). Also make like a nitro power up when you
+> swing by. Also make the police hear easier to level up if that make sense. Like it should escalate heat levels very quickly
+> so the user can get to level 5 and try to keep it at that pace of being followed. Also with Every heat level, make the police
+> chase get crazier and crazier. Like heat level 5 should have helicopter and fighter jet announcements etc.
+
+("hear" is heat: voice typing.) Decided:
+
+1. **Spike traps** punish sitting in the far left, the lane with no cars.
+2. **Nitro**: a power-up you grab by swinging through it.
+3. **Heat climbs fast** to 5, and the game becomes staying at 5 with everything on you.
+4. **Every heat level is crazier than the last**, up to a helicopter and fighter jets at Heat 5, announced over the radio.
+
+Brief: `owner-refs/briefs/pursuit-crazier-2026-12-21.md`.
+
+## 2026-12-21 ~6:41 PM PT: an auto-drive power-up that collects gems, and an ultra-rare drop onto the loop track
+
+> Make a power up to have auto drive as well too for like 10 seconds and let's you collect some gems too etc. And make an ultra
+> rare drop where it loads the hot wheels like track that we designed a while ago and you just collect gems too. It's to go
+> super fast and seamlessly drive going on a crazy track. But this should be very rare to have this drop as well too.
+
+Decided: two more things to find in Pursuit. (1) **Autopilot**: about 10 seconds in which the car drives itself, fast and clean,
+down a line of gems. (2) **The loop track** (our own "Loop Lab", designed earlier; never named after a toy brand): an ultra-rare
+drop that sends you, with no loading screen, onto a crazy looping track at huge speed to collect gems, then back into the chase.
+Brief: `owner-refs/briefs/pursuit-drops-2026-12-21.md`.
+
+## 2026-12-21 ~6:59 PM PT: Kate gets straight blonde hair and a gym set
+
+After the Fan Club pictures, where the blonde guests wear Kate's look:
+
+> Change the blonde charga her to have straight blond hair and wearing a gym set
+
+Read as: "change the blonde character to have straight blonde hair, wearing a gym set": Kate (`kate-morgan`). Decided: long, straight,
+smooth blonde hair with a centre part, and a matching gym set (fitted sports top, high-waist leggings, trainers), tasteful and PG,
+everywhere she is drawn, her arms at the wheel included. Same face, freckles and build. Built with Chad's hair
+(`claude/chad-hair-2026-12-21`), committed on its own.
+
+And right after, for her too:
+
+> Bigger lips too
+
+Fuller lips on her face, in every expression.
+
+## 2026-12-21 ~7:45 PM PT: Chad, third take: designer sunglasses, a black and white suit, diamond earrings
+
+After seeing the before and after of his black hair and diamond watch (`control/onfoot/chad-fans-2026-12-21/hair/compare-head.png`,
+`compare-wrist.png`); no objection to the hair or the watch:
+
+> Make the shingles have a thicker sunglass frame and black like on some designer type of sunshades. Also make the suit black and
+> white and have diamond earrings
+
+Read as ("shingles" = sunglasses): (1) his sunglasses get a thick black designer-style frame (our own design, no brand mark) in
+place of the thin gold wire; (2) his suit becomes black and white: a black double-breasted suit, white shirt, white pocket
+square; (3) diamond stud earrings. Everywhere he is drawn (on foot, picker, portrait, his sleeves at the wheel). Built on
+`claude/chad-hair-2026-12-21` before Kate.
+
+## 2026-12-21 ~7:52 PM PT: yes, push the unfinished branches to GitHub as backups
+
+After the machine restart, asked "Want me to push the unfinished branches to GitHub as backups?", the owner answered:
+
+> Yes
+
+(This replaces "As is fine, continue going" of ~5:27 PM PT.) Done at 7:51 PM PT: every in-flight branch is pushed under its own
+name, and each worktree's uncommitted files went to a side branch `claude/backup-wip/<worktree>` (a snapshot commit on top of
+the branch's head). Backups only: nothing is merged by this and no pull request is opened.
+
+## 2026-12-21 ~8:08 PM PT: Fable only for The Schefller's outside, the stadium and the R sign
+
+> Only use fable mode for the outside architect for the Scheffler. That's including both the outside the stadium design and also
+> the Big Sign that's an R.
+
+Every other build, review and repair runs on Opus, The Schefller's inside, roof and key included.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

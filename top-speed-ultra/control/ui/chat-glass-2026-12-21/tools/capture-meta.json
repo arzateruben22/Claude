@@ -1,0 +1,537 @@
+{
+ "lot-night-p": {
+  "who": "Dani",
+  "line": "I park at the back so nobody dings it.",
+  "answer": "Smart. I'm right by the gate.",
+  "head": {
+   "x": 195,
+   "y": 394.2
+  },
+  "src": "project(npc x, y+1.62, z)",
+  "clock": {
+   "day": 6,
+   "hour": 21,
+   "label": "Sat 21:00",
+   "open": true,
+   "level": "Packed",
+   "share": 0.915,
+   "night": 1
+  },
+  "prompt": {
+   "how": "join",
+   "group": 0,
+   "a": {
+    "did": "join",
+    "now": [
+     null,
+     null
+    ]
+   }
+  },
+  "stillShown": [],
+  "hour": 21,
+  "vp": {
+   "width": 390,
+   "height": 844
+  }
+ },
+ "lot-bright-p": {
+  "who": "Dani",
+  "line": "I park at the back so nobody dings it.",
+  "answer": "Smart. I'm right by the gate.",
+  "head": {
+   "x": 195,
+   "y": 394.2
+  },
+  "src": "project(npc x, y+1.62, z)",
+  "clock": {
+   "day": 6,
+   "hour": 12,
+   "label": "Sat 12:00",
+   "open": true,
+   "level": "Easy",
+   "share": 0.369,
+   "night": 0
+  },
+  "prompt": {
+   "how": "join",
+   "group": 0,
+   "a": {
+    "did": "join",
+    "now": [
+     null,
+     null
+    ]
+   }
+  },
+  "stillShown": [],
+  "hour": 12,
+  "vp": {
+   "width": 390,
+   "height": 844
+  }
+ },
+ "lot-night-l": {
+  "who": "Dani",
+  "line": "I park at the back so nobody dings it.",
+  "answer": "Smart. I'm right by the gate.",
+  "head": {
+   "x": 422,
+   "y": 177.7
+  },
+  "src": "project(npc x, y+1.62, z)",
+  "clock": {
+   "day": 6,
+   "hour": 21,
+   "label": "Sat 21:00",
+   "open": true,
+   "level": "Packed",
+   "share": 0.915,
+   "night": 1
+  },
+  "prompt": {
+   "how": "join",
+   "group": 0,
+   "a": {
+    "did": "join",
+    "now": [
+     null,
+     null
+    ]
+   }
+  },
+  "stillShown": [],
+  "hour": 21,
+  "vp": {
+   "width": 844,
+   "height": 390
+  }
+ },
+ "lot-bright-l": {
+  "who": "Dani",
+  "line": "I park at the back so nobody dings it.",
+  "answer": "Smart. I'm right by the gate.",
+  "head": {
+   "x": 422,
+   "y": 177.7
+  },
+  "src": "project(npc x, y+1.62, z)",
+  "clock": {
+   "day": 6,
+   "hour": 12,
+   "label": "Sat 12:00",
+   "open": true,
+   "level": "Easy",
+   "share": 0.369,
+   "night": 0
+  },
+  "prompt": {
+   "how": "join",
+   "group": 0,
+   "a": {
+    "did": "join",
+    "now": [
+     null,
+     null
+    ]
+   }
+  },
+  "stillShown": [],
+  "hour": 12,
+  "vp": {
+   "width": 844,
+   "height": 390
+  }
+ },
+ "vv-night-p": {
+  "who": "Aisha",
+  "line": "Good timing. We were just arguing about the offside rule.",
+  "answer": "Same here. Good crowd tonight.",
+  "head": {
+   "x": 195.1,
+   "y": 440.9,
+   "front": true
+  },
+  "spot": 25,
+  "yaw": 125,
+  "tried": [],
+  "others": [],
+  "bubbles": [
+   {
+    "name": "You",
+    "text": "Hey Aisha, mind if I join you?",
+    "who": "you",
+    "x": 90,
+    "y": 507,
+    "w": 211,
+    "h": 46,
+    "below": false,
+    "age": 1.71
+   },
+   {
+    "name": "Aisha",
+    "text": "Good timing. We were just arguing about the offside rule.",
+    "who": "n24",
+    "x": 34,
+    "y": 211,
+    "w": 309,
+    "h": 63,
+    "below": false,
+    "age": 1.7
+   }
+  ],
+  "clock": "Sat 21:00",
+  "indoor": true,
+  "stillShown": [],
+  "hour": 21,
+  "vp": {
+   "width": 390,
+   "height": 844
+  },
+  "how": "stepped back 1.5 m in first person (capture-vv.cjs)"
+ },
+ "vv-bright-p": {
+  "who": "Eli",
+  "line": "Hey! Pull up a spot, there's room.",
+  "answer": "Love that. I'll have to try it.",
+  "head": {
+   "x": 196,
+   "y": 440.9,
+   "front": true
+  },
+  "spot": 0,
+  "yaw": 57,
+  "tried": [],
+  "others": [
+   {
+    "name": "Angela",
+    "p": {
+     "x": 166.8,
+     "y": 417.1,
+     "front": true
+    },
+    "d": 0.8999999999999986
+   },
+   {
+    "name": "Henry",
+    "p": {
+     "x": 54.3,
+     "y": 380.8,
+     "front": true
+    },
+    "d": 21.44026585656064
+   },
+   {
+    "name": "Luis",
+    "p": {
+     "x": 299,
+     "y": 386.8,
+     "front": true
+    },
+    "d": 8.077747210701757
+   },
+   {
+    "name": "Joe",
+    "p": {
+     "x": 283.2,
+     "y": 385.9,
+     "front": true
+    },
+    "d": 8.919641248391102
+   },
+   {
+    "name": "Aiden",
+    "p": {
+     "x": 326.9,
+     "y": 385.8,
+     "front": true
+    },
+    "d": 9.261209424259878
+   },
+   {
+    "name": "Cesar",
+    "p": {
+     "x": 346.5,
+     "y": 386.7,
+     "front": true
+    },
+    "d": 8.453401682163223
+   },
+   {
+    "name": "Megan",
+    "p": {
+     "x": 360.7,
+     "y": 390.4,
+     "front": true
+    },
+    "d": 5.916924876994807
+   }
+  ],
+  "bubbles": [
+   {
+    "name": "Megan",
+    "text": "That's a yellow all day. All day!",
+    "who": "n29",
+    "x": 159,
+    "y": 329,
+    "w": 223,
+    "h": 46,
+    "below": false,
+    "age": 2.6
+   },
+   {
+    "name": "You",
+    "text": "Hey Eli, mind if I join you?",
+    "who": "you",
+    "x": 100,
+    "y": 507,
+    "w": 190,
+    "h": 46,
+    "below": false,
+    "age": 2.56
+   },
+   {
+    "name": "Eli",
+    "text": "Hey! Pull up a spot, there's room.",
+    "who": "n1",
+    "x": 142,
+    "y": 210,
+    "w": 239,
+    "h": 46,
+    "below": false,
+    "age": 2.55
+   }
+  ],
+  "clock": "Sat 12:00",
+  "indoor": false,
+  "stillShown": [],
+  "hour": 12,
+  "vp": {
+   "width": 390,
+   "height": 844
+  },
+  "how": "stepped back 1.5 m in first person (capture-vv.cjs)"
+ },
+ "vv-night-l": {
+  "who": "Aisha",
+  "line": "Good timing. We were just arguing about the offside rule.",
+  "answer": "Same here. Good crowd tonight.",
+  "head": {
+   "x": 422.1,
+   "y": 206.8,
+   "front": true
+  },
+  "spot": 25,
+  "yaw": 125,
+  "tried": [],
+  "others": [
+   {
+    "name": "Hoa",
+    "p": {
+     "x": 141.1,
+     "y": 173.9,
+     "front": true
+    },
+    "d": 9.98611536083977
+   },
+   {
+    "name": "Frank",
+    "p": {
+     "x": 206.2,
+     "y": 173.3,
+     "front": true
+    },
+    "d": 9.694457179233915
+   },
+   {
+    "name": "Will",
+    "p": {
+     "x": 178.5,
+     "y": 173.1,
+     "front": true
+    },
+    "d": 10.50202361452306
+   },
+   {
+    "name": "Min",
+    "p": {
+     "x": 170.9,
+     "y": 174.1,
+     "front": true
+    },
+    "d": 9.133044399322715
+   },
+   {
+    "name": "Vanessa",
+    "p": {
+     "x": 737.1,
+     "y": 183.9,
+     "front": true
+    },
+    "d": 3.950000000000001
+   },
+   {
+    "name": "host",
+    "p": {
+     "x": 814.6,
+     "y": 263.7,
+     "front": true
+    },
+    "d": 1.1672617529928748
+   }
+  ],
+  "bubbles": [
+   {
+    "name": "You",
+    "text": "Hey Aisha, mind if I join you?",
+    "who": "you",
+    "x": 313,
+    "y": 177,
+    "w": 218,
+    "h": 46,
+    "below": false,
+    "age": 2.82
+   },
+   {
+    "name": "Aisha",
+    "text": "Good timing. We were just arguing about the offside rule.",
+    "who": "n24",
+    "x": 268,
+    "y": 229,
+    "w": 300,
+    "h": 65,
+    "below": true,
+    "age": 2.81
+   }
+  ],
+  "clock": "Sat 21:00",
+  "indoor": true,
+  "stillShown": [],
+  "hour": 21,
+  "vp": {
+   "width": 844,
+   "height": 390
+  },
+  "how": "stepped back 1.5 m in first person (capture-vv.cjs)"
+ },
+ "vv-bright-l": {
+  "who": "Eli",
+  "line": "Hey! Pull up a spot, there's room.",
+  "answer": "Love that. I'll have to try it.",
+  "head": {
+   "x": 422.6,
+   "y": 206.8,
+   "front": true
+  },
+  "spot": 0,
+  "yaw": 57,
+  "tried": [],
+  "others": [
+   {
+    "name": "Angela",
+    "p": {
+     "x": 404.4,
+     "y": 191.9,
+     "front": true
+    },
+    "d": 0.8999999999999986
+   },
+   {
+    "name": "Carlos",
+    "p": {
+     "x": 87.4,
+     "y": 170.9,
+     "front": true
+    },
+    "d": 19.39903348107838
+   },
+   {
+    "name": "Shannon",
+    "p": {
+     "x": 130,
+     "y": 193.5,
+     "front": true
+    },
+    "d": 2.1660101569475607
+   },
+   {
+    "name": "Henry",
+    "p": {
+     "x": 334.4,
+     "y": 169.4,
+     "front": true
+    },
+    "d": 21.44026585656064
+   },
+   {
+    "name": "Luis",
+    "p": {
+     "x": 486.8,
+     "y": 173.1,
+     "front": true
+    },
+    "d": 8.077747210701757
+   },
+   {
+    "name": "Joe",
+    "p": {
+     "x": 477,
+     "y": 172.5,
+     "front": true
+    },
+    "d": 8.919641248391102
+   },
+   {
+    "name": "Aiden",
+    "p": {
+     "x": 504.1,
+     "y": 172.5,
+     "front": true
+    },
+    "d": 9.261209424259878
+   },
+   {
+    "name": "Cesar",
+    "p": {
+     "x": 516.4,
+     "y": 173,
+     "front": true
+    },
+    "d": 8.453401682163223
+   }
+  ],
+  "bubbles": [
+   {
+    "name": "You",
+    "text": "Hey Eli, mind if I join you?",
+    "who": "you",
+    "x": 324,
+    "y": 195,
+    "w": 196,
+    "h": 46,
+    "below": false,
+    "age": 1.81
+   },
+   {
+    "name": "Eli",
+    "text": "Hey! Pull up a spot, there's room.",
+    "who": "n1",
+    "x": 340,
+    "y": 113,
+    "w": 247,
+    "h": 46,
+    "below": true,
+    "age": 1.81
+   }
+  ],
+  "clock": "Sat 12:00",
+  "indoor": false,
+  "stillShown": [],
+  "hour": 12,
+  "vp": {
+   "width": 844,
+   "height": 390
+  },
+  "how": "stepped back 1.5 m in first person (capture-vv.cjs)"
+ }
+}

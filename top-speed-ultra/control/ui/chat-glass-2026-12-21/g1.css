@@ -1,0 +1,336 @@
+/* =====================================================================================================================
+   G1 "Clear": the game's chat boxes in Liquid Glass (2026-12-21/22; the owner's pick).
+   A drop of clear glass resting on the game. Nearly colourless: the game's own colours come through and tint it.
+
+   HOW A SLAB IS BUILT (every chat box is the same; only sizes differ)
+     the element     the BODY, the only thing that blurs. It softens the game and holds its brightness where white words
+                     read, on a black night and on a white wall alike. Light gathers inside its edge
+     ::before        the RING, 1.5 to 3 px just OUTSIDE the element's box: the game itself, untouched and lit, as it shows
+                     in the thick edge of a lens. So a slab looks that much larger than its box on every side
+     ::after         the RIM, round the ring: one thin line of light, bright at the top left, faint at the bottom right
+
+   RULES THAT KEEP IT WORKING IN IPHONE SAFARI (report-g1.md says how each was found). Keep them when lifting:
+     1. The blur sits on the element itself, never on a ::before or a child: there, WebKit blurred the slab's own words in.
+     2. Never mask the element that blurs (Safari 17 then drops the blur: WebKit bug 279115), and never fade anything
+        AROUND it with opacity (glass inside a fading box loses the game behind it).
+     3. Safari's own line (-webkit-backdrop-filter) carries plain numbers, never var(): several Safari 18 versions show no
+        blur at all with var() there (WebKit bugs 289149, 289800, 297620). So those numbers are written twice: in the
+        variables, and in the lines marked IPHONE (three by day, three for "dim"). Change both.
+     4. No var() inside a mask shorthand: WebKit then loses the mask-composite after it, and the rim with it.
+     5. At most three things blur at once. A slab blurs once, whatever sits on it: nothing on a slab has a blur of its own, and
+        the drive's chat is one slab. In speech.ts: three bubbles at most on every setting (`max`, six today), and while the
+        talk panel is up only the speaker's (yours would sit on the speaker's face, just over the panel).
+
+   DAY AND DIM   data-light="dim" on the page's root at night and indoors, on foot; anything else is day. There is less light
+     behind the glass then, so it holds back less. The drive stays on day: its own headlights shine behind the glass at night.
+
+   FROM THE STUDY'S CLASSES TO THE GAME'S ELEMENTS
+     .cg-panel.cg-talk      #talkPanel.on                       .cg-panel.cg-type   #chatBox .cbw
+     .cg-cap                #talkPanel.on #caption              .cg-meta            #chatBox .cbm
+     .cg-name, .cg-line     #caption b, #caption                .cg-field           #chatInput
+     .cg-btn.primary        #reply0                             .cg-send            #chatSend
+     .cg-btn.ghost          #replyType                          .cg-cancel          #chatBox .x
+     .cg-x                  #talkClose                          .cg-bubble          #speech .say
+     .cg-chat               .pc-dock (unfolded)                 .cg-tail            a new <i> in speech.ts (see report)
+     .cg-chat-test          .pc-test                            .cg-chat-box        .pc-box
+     .cg-msgs, .cg-msg      .pc-lines, .pc-lines li             .cg-quick .cg-btn   .pc-bar .pc-btn
+     [data-shape="l"]       each page's own sideways media query
+   ===================================================================================================================== */
+:root {
+  /* --- the body: what the game becomes behind the glass. Contrast under 1 lifts the darks and holds back the brights;
+         colour is put back last, so wood stays wood and grass stays grass */
+  --lg-blur: 6px;                    /* the talk panel, the typing box, the drive's chat */
+  --lg-blur-s: 5px;                  /* speech bubbles */
+  --lg-blur-far: 4px;                /* a far bubble: a little more see-through */
+  --lg-contrast: 0.62;
+  --lg-brightness: 0.57;             /* by day: at 0.7 the names over a noon cloud fall to 3.5:1. Dim is lighter: see there */
+  --lg-saturate: 2.6;
+
+  /* --- light on the glass (it comes from the top left) */
+  --lg-rim-w: 1px;
+  --lg-rim: linear-gradient(to bottom right, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.5) 22%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0.15) 100%);
+  --lg-ring: 3px;
+  --lg-ring-s: 1.5px;
+  --lg-ring-fill: rgba(255, 255, 255, 0.1);
+  --lg-ring-light: inset 0 0 5px rgba(255, 255, 255, 0.4);
+  /* inside the body: a breath of white from the top. Quick to fade, so it lights the edge and not the speaker's name */
+  --lg-light: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0, rgba(255, 255, 255, 0.045) 12px, rgba(255, 255, 255, 0.02) 60px);
+  /* light gathers toward the edge, most of all inside the top edge, with a little more in the far corner, where it leaves
+     the glass; on a panel, a soft shade inside the bottom edge too. A bubble's light keeps to its outer few pixels, clear of
+     the words */
+  --lg-glow: inset 0 0 6px rgba(255, 255, 255, 0.14), inset 0 0 20px rgba(255, 255, 255, 0.17), inset 0 6px 8px -6px rgba(255, 255, 255, 0.45), inset -18px -14px 26px -18px rgba(255, 255, 255, 0.2), inset 0 -10px 14px -11px rgba(0, 0, 0, 0.18);
+  --lg-glow-s: inset 0 0 5px rgba(255, 255, 255, 0.18), inset 0 0 12px rgba(255, 255, 255, 0.12), inset 0 4px 5px -4px rgba(255, 255, 255, 0.4), inset 0 -7px 10px -8px rgba(255, 255, 255, 0.36), inset -12px -4px 14px -10px rgba(255, 255, 255, 0.3);
+  /* a bubble when it is dim: a wider light, so over a black ceiling it is a bead of glass and not a grey box. (By day it would
+     wash the names out over a cloud) */
+  --lg-glow-dim: inset 0 0 5px rgba(255, 255, 255, 0.2), inset 0 0 22px rgba(255, 255, 255, 0.2), inset 0 6px 8px -5px rgba(255, 255, 255, 0.5), inset 16px 8px 22px -16px rgba(255, 255, 255, 0.2), inset -16px -10px 22px -14px rgba(255, 255, 255, 0.24);
+  /* under the slab */
+  --lg-shadow: 0 1px 3px 2px rgba(0, 0, 0, 0.1), 0 16px 36px -11px rgba(0, 0, 0, 0.4);
+  --lg-shadow-s: 0 1px 2px 1px rgba(0, 0, 0, 0.1), 0 8px 20px -9px rgba(0, 0, 0, 0.38);
+
+  /* --- words */
+  --lg-ink: #ffffff;
+  --lg-ink-2: #ffffff;                                      /* names and small labels: full white, since 12 px type over a noon cloud needs all of it */
+  --lg-ink-3: rgba(255, 255, 255, 0.78);                    /* the empty field's hint */
+  --lg-read: 0 0 3px rgba(8, 10, 18, 0.28), 0 0 10px rgba(8, 10, 18, 0.34);      /* the glass a shade denser just behind the words */
+  --lg-read-s: 0 0 2px rgba(8, 10, 18, 0.46), 0 0 6px rgba(8, 10, 18, 0.5), 0 0 14px rgba(8, 10, 18, 0.3);      /* and a little more behind the 12 and 13 px ones */
+
+  /* --- the one solid thing on the glass: the main answer, and Send */
+  --lg-solid: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.9));
+  --lg-solid-on: #ffffff;            /* pressed */
+  --lg-solid-ink: #0b0d14;
+  --lg-solid-ink-2: rgba(11, 13, 20, 0.66);
+  --lg-solid-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 6px 14px -8px rgba(0, 0, 0, 0.3);
+
+  /* --- clear controls on the glass: "Type your own", close, cancel, the drive's buttons; and the typing field, a well cut
+         into it. A control's hairline is brighter than the slab's own rim and never fades out, so it reads as a button */
+  --lg-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.04) 28%, rgba(255, 255, 255, 0.02) 64%, rgba(255, 255, 255, 0.08) 100%);      /* lit at its top and bottom like a lens, clear in the middle, where the words are */
+  --lg-fill-on: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.14));      /* under a finger */
+  --lg-rim-key: linear-gradient(to bottom right, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.7) 22%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0.62) 100%);
+  --lg-rim-on: linear-gradient(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.92));      /* a control that is on: light all the way round */
+  --lg-well: rgba(8, 10, 18, 0.2);                                                         /* the field, and a control that is on: pressed in, so darker, never lighter */
+  --lg-well-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.2), inset 0 2px 5px rgba(8, 10, 18, 0.34);
+  --lg-field-on: rgba(255, 255, 255, 0.6);
+  --lg-accent: #6feaff;              /* look B's --tint: the text cursor and the focus ring, nothing else */
+
+  /* --- shape. A slab's radius is its controls' radius plus the padding, so nested corners share a centre: the typing box
+         and the drive's chat 22 + 8; the talk panel sideways 23 + 8; upright its answers run to two lines (a 32 px capsule)
+         or one (25 px), and 38 keeps the gap at the corners even for both. (The rim, outside the ring, is 1.5 to 3 px
+         rounder still) */
+  --lg-pad: 8px;
+  --lg-r-talk: 38px;
+  --lg-r-talk-l: 31px;
+  --lg-r-type: 30px;                 /* the typing box, the drive's chat */
+  --lg-r-near: 21px;
+  --lg-r-far: 18px;
+  --lg-r-cap: 999px;                 /* capsules */
+  --lg-r-answer: 34px;               /* an answer: a capsule at one or two lines (up to 68 px tall); a longer one keeps this corner, so its words clear the curve */
+
+  /* --- the bubble's tail: a drip from the bottom edge, 26 x 12, with its own fill and its own line of rim */
+  --lg-tail-fill: linear-gradient(180deg, rgba(92, 96, 104, 0.5), rgba(72, 76, 84, 0.68) 60%, rgba(66, 70, 78, 0.7));      /* it has no blur of its own: light where it leaves the lit edge, then dense enough to match the body, over a cloud or a black wall */
+  --lg-tail-rim: linear-gradient(90deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.6) 34%, rgba(255, 255, 255, 0.44) 66%, rgba(255, 255, 255, 0.28));      /* its ends are as faint as the rim they meet */
+  --lg-tail-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 12'%3E%3Cpath d='M0 0V1C4.5 1 7 2.6 9 5.8L11 8.9Q13 11.2 15 8.9L17 5.8C19 2.6 21.5 1 26 1V0Z'/%3E%3C/svg%3E");
+  --lg-tail-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 12'%3E%3Cpath d='M0 1C4.5 1 7 2.6 9 5.8L11 8.9Q13 11.2 15 8.9L17 5.8C19 2.6 21.5 1 26 1' fill='none' stroke='%23000'/%3E%3C/svg%3E");
+
+  /* --- no glass: the solid tint in its place */
+  --lg-flat: rgba(18, 21, 30, 0.88);
+
+  /* --- motion */
+  --lg-in: 220ms;
+  --lg-ease: cubic-bezier(0.2, 1.15, 0.35, 1);
+  --lg-sheen: 900ms;
+  --lg-sheen-light: linear-gradient(100deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 62%);
+  --lg-form: lg-form;                /* how the body arrives: it forms. The solid tint of "No glass" just fades in (lg-show) */
+}
+
+/* ================================================================================================ the slab ========== */
+/* the body */
+.cg-glass {
+  --ring: var(--lg-ring);
+  border: 0; border-radius: var(--lg-r);      /* no border: the ring and the rim are measured from the element's edge */
+  background-color: transparent;
+  background-image: var(--lg-light); background-size: 100% 100%; background-repeat: no-repeat;      /* the size is spelled out so "Arrival" can pour the light in */
+  box-shadow: 0 0 0 var(--ring) var(--lg-ring-fill), var(--glow, var(--lg-glow)), var(--drop, var(--lg-shadow));
+  -webkit-backdrop-filter: blur(6px) contrast(0.62) brightness(0.57) saturate(2.6);        /* IPHONE: the panels */
+}
+.cg-bubble {
+  --ring: var(--lg-ring-s); --soft: var(--lg-blur-s); --glow: var(--lg-glow-s); --drop: var(--lg-shadow-s);
+  -webkit-backdrop-filter: blur(5px) contrast(0.62) brightness(0.57) saturate(2.6);        /* IPHONE: a bubble */
+}
+.cg-bubble.far {
+  --soft: var(--lg-blur-far);
+  -webkit-backdrop-filter: blur(4px) contrast(0.62) brightness(0.57) saturate(2.6);        /* IPHONE: a far bubble */
+}
+/* every other browser: the variables. Safari knows the prefixed name in every version, so it never reads this */
+@supports not (-webkit-backdrop-filter: blur(1px)) {
+  .cg-glass {
+    backdrop-filter: blur(var(--soft, var(--lg-blur))) contrast(var(--lg-contrast)) brightness(var(--lg-brightness)) saturate(var(--lg-saturate));
+  }
+}
+/* dim: night, and indoors, on foot. Less light behind the glass, so more of it is let through: 0.7, not 0.57. A bubble hangs in
+   front of the blackest things (a ceiling, the sky), where a contrast of 0.62 lifts black to a flat grey: 0.8 leaves it black,
+   and the light at its edge does the rest */
+.cg[data-light="dim"] { --lg-brightness: 0.7; --lg-saturate: 2.3; --lg-glow-s: var(--lg-glow-dim); }
+.cg[data-light="dim"] .cg-bubble { --lg-contrast: 0.8; --lg-brightness: 0.64; --lg-saturate: 1.8; }
+.cg[data-light="dim"] .cg-glass { -webkit-backdrop-filter: blur(6px) contrast(0.62) brightness(0.7) saturate(2.3); }          /* IPHONE: the panels */
+.cg[data-light="dim"] .cg-bubble { -webkit-backdrop-filter: blur(5px) contrast(0.8) brightness(0.64) saturate(1.8); }         /* IPHONE: a bubble */
+.cg[data-light="dim"] .cg-bubble.far { -webkit-backdrop-filter: blur(4px) contrast(0.8) brightness(0.64) saturate(1.8); }     /* IPHONE: a far bubble */
+/* the ring's light, and the rim: a 1 px gradient line cut out of a filled box with a mask (it does not blur, so it may be
+   masked). Both reach out over the ring */
+.cg-glass::before, .cg-glass::after {
+  content: ""; position: absolute; pointer-events: none;
+  inset: calc(-1 * var(--ring)); border-radius: calc(var(--lg-r) + var(--ring));
+}
+.cg-glass::before { box-shadow: var(--lg-ring-light); }
+.cg-btn.ghost::after, .cg-x::after, .cg-cancel::after {      /* the clear controls have a rim and no ring */
+  content: ""; position: absolute; pointer-events: none;
+  inset: 0; border-radius: inherit;
+}
+.cg-glass::after,
+.cg-btn.ghost::after, .cg-x::after, .cg-cancel::after {
+  padding: var(--lg-rim-w);
+  background-image: var(--lg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.cg-btn.ghost::after, .cg-x::after, .cg-cancel::after { background-image: var(--lg-rim-key); }
+
+/* ================================================================================================ words ============= */
+.cg-name { color: var(--lg-ink-2); text-shadow: var(--lg-read-s); }
+.cg-line { color: var(--lg-ink); text-shadow: var(--lg-read); }
+.cg-line, .cg-msg, .cg-btn { text-wrap: pretty; }      /* no last line of one word, where the browser can; elsewhere it breaks as before */
+
+/* ================================================================================================ controls ========== */
+.cg-btn, .cg-x, .cg-cancel, .cg-send, .cg-field { border: 0; -webkit-tap-highlight-color: transparent; }
+/* the main answer, and Send: a bright white capsule with dark words */
+.cg-btn.primary, .cg-send {
+  border-radius: var(--lg-r-cap);
+  background: var(--lg-solid); color: var(--lg-solid-ink);
+  box-shadow: var(--lg-solid-shadow);
+}
+.cg-btn.primary small { color: var(--lg-solid-ink-2); }
+/* "Type your own", close, cancel and the drive's buttons: clear glass with a hairline rim (no blur of their own: they sit on
+   the slab's) */
+.cg-btn.ghost, .cg-x, .cg-cancel { position: relative; color: var(--lg-ink); background: var(--lg-fill); }
+.cg-chips .cg-btn { border-radius: var(--lg-r-answer); }
+.cg-btn.ghost { color: var(--lg-ink); text-shadow: var(--lg-read); }
+.cg-btn.ghost small { color: var(--lg-ink-2); text-shadow: var(--lg-read-s); }
+/* the typing field: a well cut into the glass, so its light is the other way up. Plain shadows only: an <input> has no
+   ::before or ::after */
+.cg-field { color: var(--lg-ink); background: var(--lg-well); box-shadow: var(--lg-well-edge); caret-color: var(--lg-accent); }
+.cg-field .caret { background: var(--lg-accent); }
+.cg-field::placeholder { color: var(--lg-ink-3); opacity: 1; }
+.cg-field:focus, .cg-field:focus-visible { outline: 1px solid var(--lg-field-on); outline-offset: -1px; }      /* it has the focus the whole time the box is up: a brighter edge says so, quietly */
+.cg-meta, .cg-count { color: var(--lg-ink-2); text-shadow: var(--lg-read-s); }
+
+.cg-btn.ghost:active, .cg-x:active, .cg-cancel:active { background: var(--lg-fill-on); }
+.cg-btn.primary:active, .cg-send:active { background: var(--lg-solid-on); }
+@media (hover: hover) { .cg-btn.ghost:hover, .cg-x:hover, .cg-cancel:hover { background: var(--lg-fill-on); } }
+.cg-btn:focus-visible, .cg-x:focus-visible, .cg-cancel:focus-visible, .cg-send:focus-visible { outline: 2px solid var(--lg-accent); outline-offset: 2px; }
+
+/* ================================================================================================ the talk panel ==== */
+.cg-panel.cg-talk { --lg-r: var(--lg-r-talk); border-radius: var(--lg-r); }
+.cg[data-shape="l"] .cg-panel.cg-talk { --lg-r: var(--lg-r-talk-l); }
+/* LAYOUT: the same 8 px on all four sides (it was 10 10 10 14), so the capsules and the close share the corners' centres;
+   the words move in 10 px to clear the big round corner, and a narrower gap to the close gives those pixels back */
+.cg-panel.cg-talk, .cg[data-shape="l"] .cg-panel.cg-talk { padding: var(--lg-pad); column-gap: 4px; }
+.cg-talk .cg-cap { padding: 6px 0 0 10px; }
+.cg-talk .cg-x { margin: 3px 3px 0 0; }
+.cg[data-shape="l"] .cg-talk .cg-cap { padding-top: 3px; }
+.cg[data-shape="l"] .cg-talk .cg-x { margin: 0; }
+
+/* ================================================================================================ the typing box ==== */
+.cg-panel.cg-type { --lg-r: var(--lg-r-type); position: relative; border-radius: var(--lg-r); }
+/* LAYOUT: the same 8 px all round (it was 8 8 8 10), so cancel and Send share the corners' centres; the top row moves in to
+   clear the round corners */
+.cg-panel.cg-type { padding: var(--lg-pad); }
+.cg-meta { padding: 3px 10px 7px; }
+/* LAYOUT: typed words longer than the study's field end in an ellipsis with the cursor after it, not a cut letter (a real
+   <input> scrolls to the cursor by itself and needs none of this) */
+.cg-field > span { overflow: hidden; text-overflow: ellipsis; }
+.cg-field .caret { flex: none; }
+
+/* ================================================================================================ speech bubbles ==== */
+.cg-bubble { --lg-r: var(--lg-r-near); z-index: 2; }        /* a nearer bubble lies over a farther one */
+.cg-bubble.far { --lg-r: var(--lg-r-far); z-index: 1; }
+/* the rim opens where the tail begins: a third mask layer cuts a 26 px gap out of the bottom line. The shorthand is all
+   plain numbers, and only the gap's place, on a line of its own, is a variable (rule 4) */
+.cg-bubble::after {
+  -webkit-mask: linear-gradient(#000 0 0) 50% 100% / 26px 1px no-repeat, linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  -webkit-mask-position: calc(var(--cx, 50%) + var(--ring) - 13px) 100%, 0 0, 0 0; mask-position: calc(var(--cx, 50%) + var(--ring) - 13px) 100%, 0 0, 0 0;
+}
+.cg-bubble.below::after { -webkit-mask-position: calc(var(--cx, 50%) + var(--ring) - 13px) 0, 0 0, 0 0; mask-position: calc(var(--cx, 50%) + var(--ring) - 13px) 0, 0 0, 0 0; }
+/* LAYOUT: 2 px more at the sides, so the words clear the rounder corners; the widest bubble grows by the same, so every
+   line breaks where it did */
+.cg-bubble { padding: 6px 14px 7px; }
+.cg[data-shape="p"] .cg-bubble { max-width: min(calc(28ch + 30px), calc(100vw - 19px)); }      /* 19: the 8 px at each side and the rings (a 320 px phone needs it) */
+/* LAYOUT: never narrower than its two corners, the 26 px tail and a little straight edge ("Hi!"). speech.ts keeps the tail's
+   middle 34 px from either end (it was 14), and 14 px between stacked bubbles (it was 6), so nothing cuts a tail off */
+.cg-bubble { min-width: 72px; }
+/* the words' own box clips the soft shade behind them (it has to, for the "..." and the two-line limit), which left a faint
+   square. More box all round, taken back by the margins, moves the cut out to where the shade has faded; no line breaks and
+   no sizes change. (3 px at the foot and no more: a third line, cut by the limit, would show in it) */
+.cg-bubble .cg-name { position: relative; z-index: 1; padding: 6px 12px 4px; margin: -6px -12px -4px; }
+.cg-bubble .cg-line { position: relative; top: -4px; padding: 4px 12px 3px; margin: 0 -12px -7px; }
+.cg-bubble.far { padding: 5px 12px 6px; }
+/* LAYOUT: the tail is a drip 26 px wide that grows out of the bottom edge, in place of the turned square; it still ends
+   10 px under the box, at the head point */
+.cg-tail { width: 26px; height: 12px; margin-left: -13px; top: calc(100% + var(--ring) - 1.5px); bottom: auto; transform: none; }
+.cg-bubble.below .cg-tail { top: auto; bottom: calc(100% + var(--ring) - 1.5px); transform: scaleY(-1); }
+.cg-tail::before, .cg-tail::after {
+  content: ""; position: absolute; inset: 0;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+.cg-tail::before { background: var(--lg-tail-fill); -webkit-mask-image: var(--lg-tail-shape); mask-image: var(--lg-tail-shape); }
+.cg-tail::after { background: var(--lg-tail-rim); -webkit-mask-image: var(--lg-tail-line); mask-image: var(--lg-tail-line); }
+
+/* ================================================================================================ the drive's chat ==
+   One slab for the whole dock, so one blur over the moving road (rule 5). Its label and lines are plain words on it, its
+   field a well cut into it, its buttons the same clear capsules as "Type your own" */
+.cg-chat { --lg-r: var(--lg-r-type); }
+.cg-chat-test { color: var(--lg-ink); text-shadow: var(--lg-read-s); }
+.cg-quick .cg-btn { text-shadow: var(--lg-read-s); }
+.cg-quick .cg-btn i { color: var(--lg-ink-2); }
+/* on: pressed into the glass, with light all the way round. Darker, never lighter: a lighter one lost its word by day */
+.cg-quick .cg-btn.on { background: var(--lg-well); }
+.cg-quick .cg-btn.on::after { background-image: var(--lg-rim-on); }
+/* LAYOUT: 8 px all round, so the buttons share the corners' centres; the words move in 6 px to clear them; the buttons fill
+   their row, so every row ends at the same edge */
+.cg-chat { padding: var(--lg-pad); gap: 6px; }
+.cg-chat-test { padding: 3px 6px 0; }
+.cg-chat-box { padding: 0; }
+.cg-chat-box .cg-send { padding: 0 14px; }      /* 2 px less a side, for the field: on a 320 px phone it is only 51 px wide even so */
+.cg-quick .cg-btn { flex: 1 1 auto; justify-content: center; padding: 0 10px; }
+/* LAYOUT: whole lines only, and few of them. Sideways the last two, the older one on a single row, or the buttons would be
+   pushed down onto the game's STEER pad; upright the last three, three rows each at most, to keep the road clear. A line cut
+   short ends in "...". (Each has a little more box than its words need, taken back by the margin: room for the shade) */
+.cg-msgs { gap: 2px; }
+.cg-msg { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; max-width: calc(100% + 16px); padding: 3px 14px; margin: -3px -8px; }
+.cg[data-shape="l"] .cg-msg { -webkit-line-clamp: 2; line-clamp: 2; }
+.cg[data-shape="l"] .cg-msg:nth-last-child(2) { -webkit-line-clamp: 1; line-clamp: 1; }
+.cg-msg:nth-last-child(n + 4), .cg[data-shape="l"] .cg-msg:nth-last-child(n + 3) { display: none; }
+
+/* ================================================================================================ no glass ==========
+   A solid dark tint in place of the glass, the rim kept: for a phone that asks for less see-through or more contrast, for
+   a browser with no backdrop filter, and for the game's own switch (html.no-glass).
+   iPhone Safari does not pass "Reduce Transparency" on to a web page (no version supports the media query as of 2026-12),
+   so on an iPhone the switch has to be the game's own setting; "Increase Contrast" it does pass on. */
+html.no-glass { --lg-ring: 0px; --lg-ring-s: 0px; --lg-light: linear-gradient(var(--lg-flat), var(--lg-flat)); --lg-tail-fill: var(--lg-flat); --lg-form: lg-show; }
+html.no-glass .cg-glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }      /* !important: over the IPHONE lines, "dim" ones too */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root { --lg-ring: 0px; --lg-ring-s: 0px; --lg-light: linear-gradient(var(--lg-flat), var(--lg-flat)); --lg-tail-fill: var(--lg-flat); --lg-form: lg-show; }
+  .cg-glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --lg-ring: 0px; --lg-ring-s: 0px; --lg-light: linear-gradient(var(--lg-flat), var(--lg-flat)); --lg-tail-fill: var(--lg-flat); --lg-form: lg-show; }
+}
+
+/* ================================================================================================ arrival ===========
+   About 220 ms, once: the slab rises a little and the glass forms (plain air first, then the blur and the light settle),
+   the words come up with it, and one slow sheen crosses the rim. Nothing loops. None of it with reduced motion.
+   A bubble rises without the touch of scale: the game places it with transform, and scale would move it sideways.
+   (html:not(.bare) is the study's: its pictures are taken with ?bare=1, at rest. The game has no .bare; for the pooled
+   bubbles write .say.on, so each one arrives when it is shown.) */
+@media (prefers-reduced-motion: no-preference) {
+  .cg-btn, .cg-x, .cg-cancel, .cg-send { transition: scale 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease; }
+  .cg-btn:active, .cg-x:active, .cg-cancel:active, .cg-send:active { scale: 0.97; }
+
+  html:not(.bare) .cg-glass { animation: lg-rise var(--lg-in) var(--lg-ease) backwards, var(--lg-form) var(--lg-in) ease-out backwards; }
+  html:not(.bare) .cg-glass > *,
+  html:not(.bare) .cg-glass::before { animation: lg-show var(--lg-in) ease-out backwards; }
+  html:not(.bare) .cg-glass::after {
+    background-image: var(--lg-sheen-light), var(--lg-rim);
+    background-size: 300% 100%, 100% 100%; background-position: -30% 0, 0 0; background-repeat: no-repeat;
+    animation: lg-show var(--lg-in) ease-out backwards, lg-sheen var(--lg-sheen) cubic-bezier(0.4, 0, 0.3, 1) 120ms backwards;
+  }
+  .cg-bubble { --lg-from: 1; --lg-up: 6px; }
+}
+@keyframes lg-rise { from { translate: 0 var(--lg-up, 10px); scale: var(--lg-from, 0.97); } }
+@keyframes lg-form {
+  from {
+    -webkit-backdrop-filter: blur(0px) contrast(1) brightness(1) saturate(1); backdrop-filter: blur(0px) contrast(1) brightness(1) saturate(1);
+    background-size: 100% 0%; box-shadow: none;
+  }
+}
+@keyframes lg-show { from { opacity: 0; } }
+@keyframes lg-sheen { from { background-position: 130% 0, 0 0; } }
