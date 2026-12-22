@@ -1,5 +1,7 @@
 # Anaheim street drives · December 2026
 
+Ultra graphics sold separately. Included with the Founder Edition. These are internal test captures.
+
 The CPU sweep drove 28 sections in both directions combined. It crossed 904 of 904 named links at 120 Hz, with traffic disabled to isolate curb impacts. The car travelled 241,329.3 m including overlaps in 2,672,585 ticks. Minimum speed was 4.8 m/s. A second physics sweep took all 634 lanes across 270 width changes at 20 m/s. No measured impact exceeded 6 m/s. The maximum was 5.88 m/s.
 
 The renderer checked 56 lane approaches in each of four conditions in Free Drive. Each frame has moving traffic in the windshield. These are short approaches at separate camera positions. The full end-to-end runs are the physics checks above.
