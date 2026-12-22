@@ -74,17 +74,23 @@ export function capPreset(q: QualityPreset, d: DeviceClass = deviceClass()): Qua
 // before a High or Ultra warm-up, a mark is saved; the game clears it once the preset has drawn for a while (Game
 // `riskTick`). A page that finds the mark at boot died on that preset: it boots on Retro Low and says why.
 const RISK_KEY = 'tsu.gpuRisk';
-export interface GpuRisk { quality: string; why: string; at: number }
+// left: the player put the page away (closed, reloaded, switched apps), so the mark says nothing about memory: a page
+// killed in front of them gets no event and never says it
+export interface GpuRisk { quality: string; why: string; at: number; left?: boolean }
+export function leaveGpuRisk(left: boolean) {
+  try { const v = JSON.parse(localStorage.getItem(RISK_KEY) || 'null') as GpuRisk | null; if (v) localStorage.setItem(RISK_KEY, JSON.stringify({ ...v, left })); } catch { /* storage off */ }
+}
 export function armGpuRisk(quality: string, why: string) {
-  try { localStorage.setItem(RISK_KEY, JSON.stringify({ quality, why, at: Date.now() } satisfies GpuRisk)); } catch { /* storage off: no breaker */ }
+  try { localStorage.setItem(RISK_KEY, JSON.stringify({ quality, why, at: Date.now(), left: document.hidden } satisfies GpuRisk)); } catch { /* storage off: no breaker */ }
 }
 export function clearGpuRisk() { try { localStorage.removeItem(RISK_KEY); } catch { /* fine */ } }
-// read and clear the mark (at boot); a mark older than 30 minutes is ignored (the page was simply closed)
+// read and clear the mark (at boot): null unless the page died in front of the player in the last 30 minutes
 export function takeGpuRisk(): GpuRisk | null {
   try {
     const v = JSON.parse(localStorage.getItem(RISK_KEY) || 'null') as GpuRisk | null;
     localStorage.removeItem(RISK_KEY);
     if (!v || typeof v.at !== 'number' || Date.now() - v.at > 30 * 60 * 1000) return null;
+    if (v.left) return null;
     markLean();
     return v;
   } catch { return null; }
