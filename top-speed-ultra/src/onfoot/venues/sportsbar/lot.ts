@@ -14,7 +14,7 @@ import type { Frame } from '../../engine/frame';
 import type { BarMats } from './mats';
 import { decodeGame, SliceJson } from './def';
 import { AISLE416_TAIL, FRONT, fd } from './layout';
-import { lod } from './lod';
+import { lod, lodPart } from './lod';
 
 export interface BarLot { colliders: Collider[]; aisle: P2[]; aisleRibbon: P2[]; door: { x: number; z: number }; spawn: { x: number; z: number } }
 
@@ -119,9 +119,11 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
   // A cut and repaved utility trench across the drive. Let the aggregate
   // show through the sealant and break up the tiled ground at a long scale.
   const trench = [[-6618.2,-9355.3],[-6616.7,-9358.5],[-6614.1,-9363.7],[-6613.8,-9366]] as P2[];
-  const joints = trench.map(toL);
-  asphalt.ribbon(joints, 0.96, 0.018, 0xced3d5);
-  for (const side of [-1, 1]) asphalt.ribbon(offsetLine(joints, side * 0.46), 0.045, 0.02, 0x989491);
+  // Keep Low's banded shadows clean. The tinted aggregate and thin joints
+  // are only distinct in the continuous shading of HD and Ultra.
+  const joints = trench.map(toL), repair = lodPart(asphalt, 'fine');
+  repair.ribbon(joints, 0.96, 0.018, 0xced3d5);
+  for (const side of [-1, 1]) repair.ribbon(offsetLine(joints, side * 0.46), 0.045, 0.02, 0x989491);
 
   // 6 m pole lights round the courtyard and by the front (ours)
   // (2026-12-09, the lot 30% smaller: it ends at LOT_CUT_X, -6640) the median's fourth pole (-6644) is gone with the

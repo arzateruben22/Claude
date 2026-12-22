@@ -41,7 +41,7 @@ import { Hud, doneLoading } from '../../engine/hud';
 import { paintLoadScreen, loadStep, setLoadBase } from './loadscreen';
 import { readDriver, driverPerson, eyeHeight } from '../../engine/driver';
 import { yourCar, yourCarId } from '../../engine/lot';
-import { ParkedCars } from './parked';
+import { ParkedCars, lightParkedPlayer } from './parked';
 import * as C from '../../engine/clock';
 import * as Sch from '../../engine/schedule';
 import type { Quality } from '../../engine/mats';
@@ -285,6 +285,7 @@ async function main() {
   const choice = readDriver(q);
   const carId = yourCarId(choice.car);
   let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people);
+  lightParkedPlayer(mine.group);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
   const visitors = arrival && lotVisitors(arrival, F.origin, scene);
   const carBox = new THREE.Box3().setFromObject(mine.group), carSize = carBox.getSize(new THREE.Vector3());
@@ -632,7 +633,9 @@ async function main() {
       // Props ones, kept for the next switch
       scene.remove(treeGroup); for (const c of treeGroup.children) (c as THREE.InstancedMesh).dispose(); treeGroup = plantTrees(def.trees, qq); scene.add(treeGroup);
       scene.remove(mine.group); disposeCar(mine.group);
-      mine = yourCar(site.yourStall, carId, embed?.paint, P.people); mine.group.userData.group = 'your-car'; scene.add(mine.group);
+      mine = yourCar(site.yourStall, carId, embed?.paint, P.people);
+      lightParkedPlayer(mine.group);
+      mine.group.userData.group = 'your-car'; scene.add(mine.group);
     }
     // the far set: simple at Low and HD, full at Ultra (switching rebuilds the far batches)
     if (P.far !== farMode) { const f = streets.rebuildFar(P.far); f.group.userData.group = 'far streets'; scene.add(f.group); cullFarStreets(f.group, camera); farMode = P.far; }

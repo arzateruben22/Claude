@@ -80,6 +80,57 @@ const CAR = {
 // pass reorders instances, so reading their actual transforms keeps the glint on
 // the correct car after every cull. No extra attributes, samplers or lights.
 const LOT_HEADS = BAR_POLES.map(([x, z]) => new THREE.Vector2(...BAR_FRAME.toLocal(x, z)));
+// Your car has the driving model's own paint and glass shaders. Keep those,
+// including wraps and Retro, and add the nearest lamp without editing a
+// shared garage material or adding a scene light. The stall is fixed.
+export function lightParkedPlayer(car: THREE.Group) {
+  const body = car.userData.materials as Record<string, THREE.Material>;
+  const centre = new THREE.Vector2(car.position.x, car.position.z);
+  const pole = LOT_HEADS.reduce((a,b) => a.distanceToSquared(centre) <= b.distanceToSquared(centre) ? a : b);
+  const head = { value: new THREE.Vector3(pole.x, 6, pole.y) };
+  const copies = new Map<THREE.Material, THREE.Material>();
+  car.traverse(o => {
+    const mesh = o as THREE.Mesh;
+    const source = mesh.material;
+    if (!mesh.isMesh || Array.isArray(source) ||
+        (source !== body.paint && source !== body.mirrorPaint && source !== body.glass &&
+         source.name !== 'aurora_wrap' && mesh.name !== 'cherry' && mesh.name !== 'glass')) return;
+    let local = copies.get(source);
+    if (!local) {
+      local = source.clone();
+      const key = source.customProgramCacheKey();
+      local.customProgramCacheKey = () => key + '|bar-pole';
+      local.onBeforeCompile = (sh, renderer) => {
+        source.onBeforeCompile(sh, renderer);
+        sh.uniforms.uPlayerPole = head;
+        sh.uniforms.uLotGlow = GLOW.b;
+        sh.fragmentShader = /* glsl */ `
+uniform vec3 uPlayerPole;
+uniform vec3 uLotGlow;
+` + sh.fragmentShader.replace('#include <opaque_fragment>', /* glsl */ `
+if (uLotGlow.r > .001) {
+  vec3 toLamp = (viewMatrix * vec4(uPlayerPole, 1.)).xyz + vViewPosition;
+  float r2 = max(dot(toLamp,toLamp), 1.);
+  vec3 L = toLamp * inversesqrt(r2);
+  float f = max(dot(normal,L), 0.);
+  float g = max(dot(reflect(-normalize(vViewPosition), normal), L), 0.);
+  #ifdef TOON
+    float spec = step(.82, g)*.15 + step(.965, g)*.8;
+    f = step(.5, f);
+  #else
+    float spec = .22 * pow(g, 12.) + 1.5 * pow(g, 90.);
+  #endif
+  outgoingLight += uLotGlow * vec3(1., .87, .73) * (72. / (18. + r2))
+    * (diffuseColor.rgb * (.28 + 1.1 * f) + spec);
+}
+#include <opaque_fragment>`);
+      };
+      copies.set(source, local);
+    }
+    mesh.material = local;
+  });
+}
+
 const CAR_VERT_PARS = /* glsl */ `
 #include <common>
 attribute float ao;

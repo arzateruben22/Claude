@@ -122,9 +122,9 @@ export function setBarNight(m: BarMats, k: number, open: boolean, shaded = false
   // the patio's heaters (Vega & Vinnie's): lit while open, a low glow by day and bright after dark; the page flickers
   // them about this base on HD and Ultra
   m.flame.emissiveIntensity = open ? 0.7 + k * 3.0 : 0; m.flame.userData.base = m.flame.emissiveIntensity;
-  m.glow.opacity = k * 0.7;
-  // Let the asphalt grain and painted crossing show under the warm pool.
-  m.pool.opacity = k * 0.32;
+  m.glow.opacity = k * 0.55;
+  // The wall and street lamps also share this pool on the way to the door.
+  m.pool.opacity = k * 0.5;
   // At noon both additive passes are entirely transparent.
   m.glow.visible = m.pool.visible = k > 0;
 }

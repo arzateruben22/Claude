@@ -1,8 +1,10 @@
 // Requires the sportsbar build for walk views (npx vite build --config src/onfoot/vite.sportsbar.config.ts).
+// --view=walk --phone captures HD and Ultra at 21:00, 393 × 852 DPR 3, and checks the actual 3D buffer.
+// --reference=before compares door-pavement luminance against tests/out/vv-court/before for the same camera.
 // --view=step runs the 393 × 852 DPR 3 phone handoff. Add --step375 for 375 × 812 DPR 1.
 // --view=walk --html=<sportsbar.html> or --view=drive --html=<top-speed-ultra.html>, --tag=before|after.
 import { strict as assert } from 'node:assert';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { venueBrowser } from './venue-browser.mjs';
@@ -12,14 +14,34 @@ const arg = (key, def) => process.argv.find(a => a.startsWith('--'+key+'='))?.sp
 const view = arg('view', 'walk'), walk = view === 'walk', step = view === 'step';
 const smallStep = process.argv.includes('--step375');
 assert.ok(!smallStep || step,'--step375 requires --view=step');
-const dpr3 = step && !smallStep;
+const phone = process.argv.includes('--phone');
+assert.ok(!phone || walk, '--phone requires --view=walk');
+const dpr3 = phone || (step && !smallStep);
+const reference = arg('reference','');
+// Relative luminance in linear sRGB. The foreground sample is the plain pavement
+// directly below this fixed eye, away from the painted crossing and moving guests.
+async function pavement(page,jpeg) {
+  return page.evaluate(async encoded=>{
+    const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+    const image=await createImageBitmap(new Blob([bytes],{type:'image/jpeg'}));
+    const w=Math.floor(.32*image.width), h=Math.floor(.12*image.height);
+    const canvas=new OffscreenCanvas(w,h), ctx=canvas.getContext('2d');
+    ctx.drawImage(image,-Math.floor(.34*image.width),-Math.floor(.82*image.height));
+    image.close();
+    const c=ctx.getImageData(0,0,w,h).data;
+    const lin=Array.from({length:256},(_,i)=>i<=10?i/(255*12.92):((i/255+.055)/1.055)**2.4);
+    let y=0;
+    for(let i=0;i<c.length;i+=4) y+=.2126*lin[c[i]]+.7152*lin[c[i+1]]+.0722*lin[c[i+2]];
+    return y/(w*h);
+  },jpeg.toString('base64'));
+}
 const file = arg('html', walk ? 'dist/sportsbar/sportsbar.html' : 'dist/top-speed-ultra.html');
 assert.ok(existsSync(file), walk ? 'Requires the sportsbar build (npx vite build --config src/onfoot/vite.sportsbar.config.ts).' : 'Run npm run build first');
 const dir = resolve('tests/out/vv-court', arg('tag', 'after'));
 mkdirSync(dir, {recursive:true});
 const browser = await venueBrowser();
 try {
-  for (const q of arg('q',step?'low':'low,ultra').split(',')) {
+  for (const q of arg('q',phone?'hd,ultra':step?'low':'low,ultra').split(',')) {
     const page = await browser.newPage({viewport:dpr3?{width:393,height:852}:{width:375,height:812}, deviceScaleFactor:dpr3?3:1, isMobile:true, hasTouch:true});
     const errors = [];
     page.setDefaultTimeout(1200000);
@@ -85,7 +107,7 @@ try {
       await page.close();
       continue;
     }
-    for (const time of arg('times', 'day,night').split(',')) {
+    for (const time of arg('times', phone?'night':'day,night').split(',')) {
       await page.evaluate(({walk,time})=>{
         if (walk) {
           window.__onfoot.setClock(time==='day'?'Sun':'Sat',time==='day'?12.5:time==='night'?21:17.75);
@@ -94,7 +116,7 @@ try {
           g.updateSettings({...g.settings,time});g.syncAtmosphere(true);
         }
       },{walk,time});
-      for (const width of arg('widths','375,1440').split(',').map(Number)) {
+      for (const width of arg('widths',phone?'393':'375,1440').split(',').map(Number)) {
         const height=width===1440?810:width===393?852:812;
         await page.setViewportSize({width,height});
         const capture=await page.evaluate(async walk=>{
@@ -105,9 +127,27 @@ try {
           const memory=window.__gpuMem.snap();
           return {...data,gpu:memory.total,peak:memory.peak,...(walk?{parked:o.parkedList().count}:{traffic:o.traffic.cars.length})};
         },walk);
-        const name=[walk?'walk':'drive',q,time,width].join('-');
-        await page.screenshot({path:resolve(dir,name+'.jpg'),type:'jpeg',quality:80,timeout:1200000});
+        const name=[walk?'walk':'drive',q,time,width,...(phone?['3x']:[])].join('-');
+        if (phone) {
+          const buffer=await page.evaluate(()=>{
+            const c=document.getElementById('view');
+            return [devicePixelRatio,innerWidth,innerHeight,c.width,c.height,window.__onfoot.lookInfo().pixelRatio];
+          });
+          capture.buffer=buffer;
+          assert.deepEqual(buffer,[3,393,852,786,1704,2],q+' full-size phone buffer');
+        }
+        const frame=await page.screenshot({path:resolve(dir,name+'.jpg'),type:'jpeg',quality:80,timeout:1200000});
+        if (walk && time==='night') {
+          capture.pavement=await pavement(page,frame);
+          if (reference) {
+            const baseline=resolve('tests/out/vv-court',reference,name+'.jpg');
+            assert.notEqual(baseline,resolve(dir,name+'.jpg'),'choose a different --tag for the new captures');
+            capture.before=await pavement(page,readFileSync(baseline));
+            capture.ratio=capture.pavement/capture.before;
+          }
+        }
         console.log(name,JSON.stringify(capture));
+        if (capture.before!==undefined) assert.ok(capture.pavement>=capture.before, name+' pavement dimmer than reference');
         assert.ok(capture.calls>0 && capture.triangles>0 && (walk ? capture.parked : capture.traffic)>0);
         assert.deepEqual(errors,[]);
       }

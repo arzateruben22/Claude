@@ -12,7 +12,7 @@ import { resolve } from 'node:path';
 
 const suites = {
   'ultra-rewards': ['ultra-ledger','ultra-events','ultra-rarity','ultra-sim','ultra-preview','ultra-finish','ultra-storeflow','ultra-rewards'],
-  'venue-phone': ['venue-resolution','venue-step-memory'],
+  'venue-phone': ['venue-resolution','vv-court-geometry','venue-step-memory'],
   'ultra-wardrobe': ['wardrobe','wardrobe-menu','wardrobe-wallet','wardrobe-stage'],
   'ultra-garage': ['ultra-garage','crew-arrival','ultra-garage-render','ultra-garage-frames'],
   'ultra-cloud': ['apple-iap','cloud-client','cloud-delete','cloud-save','cloud-metrics','ultra-accounts','cloud-panel'],
@@ -31,6 +31,7 @@ export async function round8({ root, game, only, group, check }) {
       for (const id of ids) await check(script(id), () => {
         if (!has(script(id))) throw Error('Missing ' + script(id) + ' from ' + name);
         const args = [script(id)];
+        if (id === 'venue-step-memory') args.push('--roundtrip','--matrix');
         if (id === 'wardrobe-wallet') {
           const wallet = resolve(root, process.env.ULTRA_REWARDS_SRC || 'src/ultra');
           if (!existsSync(resolve(wallet,'wallet.ts')))

@@ -8,7 +8,7 @@ import { BAR_POLES, BAR_ROWS, COURT_CARS, barX } from './anaheim/VenueLots';
 import type { District } from './anaheim/District';
 import { courtMarks } from './venueCourt';
 
-const accents = new WeakMap<District, THREE.Mesh>();
+const accents = new WeakMap<District, { trim: THREE.Mesh; tile: THREE.Mesh }>();
 
 export function courtTrim() {
   const b = new Batch();
@@ -17,12 +17,15 @@ export function courtTrim() {
     courtMarks((colour, lit, a, c, d, e) => {
       const vertex = ([x,y,z]: number[]) => [x, y || -0.019, z];
       b.quad(lit ? -colour : colour, ...vertex(a), ...vertex(c), ...vertex(d), ...vertex(e));
+      // The backplate should catch light too. Use a softer wash than the
+      // white P and edge strips so the letter still reads from the street.
+      if (!lit && a[1] > 0) b.uplight(92, 134);
     });
     // Carry the three accessible spaces and the reflective stripes around
     // the corner. Their stall centres come from the same plan as the cars.
     for (const bay of [5, 6, 7]) {
       const x = barX(bay), z = BAR_ROWS[3];
-      if (bay === 6) b.quad(0x356aa5, x-1.26,-.023,z-2.65, x-1.26,-.023,z+2.65, x+1.26,-.023,z+2.65, x+1.26,-.023,z-2.65);
+      if (bay === 6) b.quad(0x356aa5, x-1.26,-.031,z-2.65, x-1.26,-.031,z+2.65, x+1.26,-.031,z+2.65, x+1.26,-.031,z-2.65);
       for (let i = 0; i < 5; i++) {
         const v = z + 1.85 - i * .86;
         b.quad(0xe9eff0, x+.85,-.018,v, x+.85,-.018,v+.1, x+1.22,-.018,v-.32, x+1.22,-.018,v-.42);
@@ -57,14 +60,21 @@ export function courtTrim() {
 }
 
 export function syncCourt(city: District, enabled: boolean) {
-  const mesh = accents.get(city);
+  const active = accents.get(city);
   if (!enabled || !city.junctions.has(CLAUDINA)) {
-    if (mesh) mesh.removeFromParent();
+    active?.trim.removeFromParent();
     return;
   }
-  if (mesh) return;
-  const tile = city.group.children.find(o => (o as THREE.Mesh).geometry?.hasAttribute('streetLamp')) as THREE.Mesh | undefined;
+  // A trim born on a Retro tile inherits its temporary toon material.
+  // Follow the tile through restyles and reacquire it if the source streamed out.
+  const tile = active?.tile.parent === city.group ? active.tile :
+    city.group.children.find(o => o !== active?.trim && (o as THREE.Mesh).geometry?.hasAttribute('streetLamp')) as THREE.Mesh | undefined;
   if (!tile || Array.isArray(tile.material)) return;
+  if (active) {
+    active.tile = tile;
+    if (active.trim.material !== tile.material) active.trim.material = tile.material;
+    return;
+  }
   const trim = courtTrim().mesh(tile.material);
   trim.name = 'Claudina Court trim';
   const release = () => trim.removeFromParent();
@@ -74,6 +84,6 @@ export function syncCourt(city: District, enabled: boolean) {
     accents.delete(city);
     trim.geometry.dispose();
   });
-  accents.set(city, trim);
+  accents.set(city, { trim, tile });
   city.group.add(trim);
 }
