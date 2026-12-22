@@ -1,0 +1,362 @@
+{
+ "venues": {
+  "lot57": {
+   "strip": [
+    "lot57-s00-approach",
+    "lot57-s01-parked",
+    "lot57-s02-getout",
+    "lot57-s03-getout",
+    "lot57-s04-getout",
+    "lot57-s05-getout",
+    "lot57-s06-foot",
+    "lot57-s07-steps",
+    "lot57-s08-atcar",
+    "lot57-s09-driveon",
+    "lot57-s10-back"
+   ],
+   "drive": {
+    "carId": "rossini-corsa",
+    "vespera": true,
+    "vesperaVisible": true,
+    "vesperaTris": 22702,
+    "carTris": 162474,
+    "meshes": 114,
+    "exteriorVisible": false
+   },
+   "parkedDrive": {
+    "carId": "rossini-corsa",
+    "vespera": true,
+    "vesperaVisible": true,
+    "vesperaTris": 22702,
+    "carTris": 162474,
+    "meshes": 114,
+    "exteriorVisible": false
+   },
+   "parkPose": {
+    "y": 45.40428478644292,
+    "x": -5102.006142732989,
+    "z": -8320.912607585216,
+    "phase": "parked"
+   },
+   "foot": {
+    "pos": {
+     "x": -5102.403,
+     "z": -8322.509,
+     "lx": -2.403,
+     "lz": 27.491,
+     "y": 0,
+     "heading": -2.994,
+     "yaw": -2.994,
+     "sitting": null,
+     "view": "first",
+     "moving": false,
+     "speed": 0,
+     "gaveUp": null
+    },
+    "yourCar": {
+     "stall": {
+      "x": -5102.006,
+      "z": -8320.763
+     },
+     "door": {
+      "x": -5102.602,
+      "z": -8322.528
+     }
+    },
+    "actions": [
+     "Drive",
+     null
+    ],
+    "groupTris": {
+     "tris": 35114,
+     "meshes": 21,
+     "top": [
+      [
+       "cherry",
+       8644
+      ],
+      [
+       "satin",
+       6428
+      ],
+      [
+       "tyre",
+       4160
+      ],
+      [
+       "carbon",
+       3392
+      ],
+      [
+       "glass",
+       2096
+      ],
+      [
+       "cherry",
+       1868
+      ],
+      [
+       "cherry",
+       1868
+      ],
+      [
+       "air",
+       1544
+      ],
+      [
+       "ivory",
+       1188
+      ],
+      [
+       "ruby",
+       1056
+      ],
+      [
+       "ice",
+       672
+      ],
+      [
+       "tail",
+       504
+      ]
+     ]
+    },
+    "lotWorld": {
+     "x": -5102.006,
+     "z": -8320.913,
+     "face": 4.614954119174191
+    },
+    "probe": {
+     "0,0": [
+      {
+       "name": "carbon",
+       "y": 1.294,
+       "visible": false
+      },
+      {
+       "name": "carbon",
+       "y": 1.275,
+       "visible": true
+      },
+      {
+       "name": "ivory",
+       "y": 0.404,
+       "visible": true
+      },
+      {
+       "name": "ivory",
+       "y": 0.345,
+       "visible": true
+      },
+      {
+       "name": "seatSil",
+       "y": 0.341,
+       "visible": false
+      },
+      {
+       "name": "carbon",
+       "y": 0.33,
+       "visible": true
+      }
+     ],
+     "0.5,0.5": [
+      {
+       "name": "glass",
+       "y": 1.091,
+       "visible": false
+      },
+      {
+       "name": "cherry",
+       "y": 1.048,
+       "visible": true
+      },
+      {
+       "name": "glass",
+       "y": 1.009,
+       "visible": true
+      },
+      {
+       "name": "cherry",
+       "y": 1.003,
+       "visible": true
+      },
+      {
+       "name": "ruby",
+       "y": 0.775,
+       "visible": true
+      },
+      {
+       "name": "ivory",
+       "y": 0.642,
+       "visible": true
+      }
+     ],
+     "-0.5,-0.5": [
+      {
+       "name": "frit",
+       "y": 1.267,
+       "visible": false
+      },
+      {
+       "name": "carbon",
+       "y": 1.241,
+       "visible": true
+      },
+      {
+       "name": "seatSil",
+       "y": 1.111,
+       "visible": false
+      },
+      {
+       "name": "ivory",
+       "y": 1.059,
+       "visible": true
+      },
+      {
+       "name": "ivory",
+       "y": 0.869,
+       "visible": true
+      },
+      {
+       "name": "ivory",
+       "y": 0.843,
+       "visible": true
+      }
+     ],
+     "0.3,-1.2": [
+      {
+       "name": "roads",
+       "y": 0.02,
+       "visible": true
+      },
+      {
+       "name": "contact-shadow",
+       "y": 0.012,
+       "visible": true
+      },
+      {
+       "name": "ground",
+       "y": -0.03,
+       "visible": true
+      }
+     ]
+    }
+   },
+   "back": {
+    "carId": "rossini-corsa",
+    "vespera": true,
+    "vesperaVisible": true,
+    "vesperaTris": 22702,
+    "carTris": 162474,
+    "meshes": 114,
+    "exteriorVisible": false
+   }
+  },
+  "stoppage": {
+   "strip": [
+    "stoppage-s00-approach",
+    "stoppage-s01-parked",
+    "stoppage-s02-getout",
+    "stoppage-s03-getout",
+    "stoppage-s04-getout",
+    "stoppage-s05-getout",
+    "stoppage-s06-foot",
+    "stoppage-s07-steps",
+    "stoppage-s08-atcar",
+    "stoppage-s09-driveon",
+    "stoppage-s10-back"
+   ],
+   "drive": {
+    "carId": "rossini-corsa",
+    "vespera": true,
+    "vesperaVisible": true,
+    "vesperaTris": 22702,
+    "carTris": 162474,
+    "meshes": 114,
+    "exteriorVisible": false
+   },
+   "parkedDrive": {
+    "carId": "rossini-corsa",
+    "vespera": true,
+    "vesperaVisible": true,
+    "vesperaTris": 22702,
+    "carTris": 162474,
+    "meshes": 114,
+    "exteriorVisible": false
+   },
+   "parkPose": {
+    "y": 43.75909391203152,
+    "x": -6597.914683071294,
+    "z": -9381.885759009298,
+    "phase": "parked"
+   },
+   "foot": {
+    "pos": {
+     "x": -6596.322,
+     "z": -9382.298,
+     "lx": 20.178,
+     "lz": -48.498,
+     "u": 1.772,
+     "v": 52.498,
+     "y": 0,
+     "heading": -0.852,
+     "yaw": -0.852,
+     "sitting": null,
+     "view": "first",
+     "moving": false,
+     "speed": 0,
+     "indoors": false,
+     "gaveUp": null
+    },
+    "yourCar": {
+     "stall": {
+      "x": -6597.915,
+      "z": -9381.736
+     },
+     "door": {
+      "x": -6596.305,
+      "z": -9382.497
+     },
+     "spawn": {
+      "x": -6596.322,
+      "z": -9382.298
+     },
+     "face": 3.05374513659394
+    },
+    "actions": [
+     "Drive",
+     null
+    ],
+    "tris": {
+     "tris": 158179,
+     "calls": 47,
+     "car": "rossini-corsa",
+     "quality": "high"
+    },
+    "lotWorld": {
+     "x": -6597.915,
+     "z": -9381.886,
+     "face": 3.05374513659394
+    }
+   },
+   "back": {
+    "carId": "rossini-corsa",
+    "vespera": true,
+    "vesperaVisible": true,
+    "vesperaTris": 22702,
+    "carTris": 162474,
+    "meshes": 114,
+    "exteriorVisible": false
+   }
+  }
+ },
+ "boot": {
+  "car": "rossini-corsa",
+  "q": "ultra",
+  "owner": true,
+  "body": {
+   "body": "oc_vespera"
+  }
+ },
+ "errors": []
+}

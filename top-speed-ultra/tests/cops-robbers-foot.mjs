@@ -61,6 +61,7 @@ try {
   check(out.view === 'first', 'first person, and the view switch does nothing in a round');
   const first = await page.evaluate(async () => { const o = window.__onfoot, f = o.frames; while (o.frames < f + 8) await new Promise(requestAnimationFrame); const c = o.chase(), y = o.yourCar().stall; return { ...c, visible: getComputedStyle(document.querySelector('#viewBtn')).display, act: o.actions(), car: Math.hypot(c.x - y.x, c.z - y.z) }; });
   check(first.visible === 'none' && first.worn > 0.5, `the mitt is up (${first.worn.toFixed(2)}), no view switch`);
+  check(await page.evaluate(() => window.__onfoot.fans().gate) === false, 'Chad\'s Fan Club is off while the round is on');
   await page.evaluate(() => { const o = window.__onfoot, c = o.chase(), p = o.pos(); o.look(Math.atan2(c.x - p.x, c.z - p.z) * 180 / Math.PI, -4); });
   await shot('foot-out');
 
@@ -161,6 +162,8 @@ try {
     const credits = g.progress?.p?.cash ?? null; o.still(true); r.cash[0] = 900; r.t = r.end !== undefined ? r.end - 0.2 : 89.8; for (let i = 0; i < 60 && !g.tag.result; i++) g.footForward(0.25);
     return { ok, result: g.tag.result && { win: g.tag.result.win, credits: g.tag.result.credits }, credits, card: document.querySelector('[data-tag-foot-result]')?.textContent, key: getComputedStyle(document.querySelector('[data-tag-splash]')).display };
   });
+  await page.evaluate(async () => { const o = window.__onfoot, f = o.frames; while (o.frames < f + 2) await new Promise(requestAnimationFrame); });
+  check(await page.evaluate(() => window.__onfoot.fans().gate) === true, 'and it is back when the round is over');
   check(end.ok && end.result?.win && /You win/.test(end.card) && end.key === 'none', `the end on foot: ${end.card}`);
   await shot('foot-result', 1);
   const after = await page.evaluate(async () => {

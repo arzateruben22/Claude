@@ -80,6 +80,10 @@ export class Doings {
   /** (owner, 2026-12-16) talking groups notice you, and the party guest (engine/onfoot-social.ts) */
   readonly greet: Greeter<Npc>;
   readonly party: PartyGuest<Npc>;
+  /** (2026-12-21, Chad's "Fan Club", lot57/fans.ts) the walk-by hello's fan greeting, and the emote running (the
+   *  greeting, the party guest and the visits wait while it does) */
+  fanHello: ((members: readonly Npc[], by: Npc) => { by: Npc; line: string } | null) | null = null;
+  fanBusy: () => boolean = () => false;
   constructor(private c: DoCtx) {
     const { player, hud } = c;
     this.visits = new GuestVisits<Npc>({
@@ -115,6 +119,7 @@ export class Doings {
       chips: (pair) => hud.replies(pair),
       attend: (n, to) => crowd().attend(n, to),
       hush: (id, on) => { const g = groupOf(id); if (g) crowd().hush(g, 1, on); },
+      fan: (members, by) => this.fanHello?.(members, by) ?? null,
     }, mulberry(hash32('greet', 57)));
     this.party = new PartyGuest<Npc>({
       player, venue: 'lot',
@@ -144,6 +149,7 @@ export class Doings {
     c.hud.onOrderClose = () => this.closeSheet();
     c.hud.onReply = (i) => this.reply(i);
     c.hud.onType = () => this.openType();
+    c.hud.onDismiss = () => this.dismiss();
     c.player.onArrive = (g) => {
       if (g.join !== undefined) this.arriveJoin(g.join);
       else if (g.counter) { const cs = this.c.venue.counters.find((k) => k.id === g.counter); if (cs && this.inRange(cs)) this.startOrder(cs); }
@@ -335,6 +341,15 @@ export class Doings {
     if (ok) this.log.push(`reply ${i}`);
     return ok;
   }
+  /** (owner, 2026-12-21: one default answer and "Type your own"; declining is closing the panel or walking off) the
+   *  panel closed: in a circle you joined, you leave it (they say goodbye); a greeting, the party guest or a visit's
+   *  question get the same "not now" as no reply */
+  dismiss(): boolean {
+    if (this.joined) { this.log.push('dismiss'); return this.leave(); }
+    const ok = this.greet.dismiss() || this.party.dismiss() || this.visits.dismiss();
+    if (ok) this.log.push('dismiss');
+    return ok;
+  }
   /** the "Type your own" chip: the one-line box (venues/sportsbar/chat.ts ChatBox); movement is off while it's up */
   private chat: ChatBox | null = null;
   /** who the open chat box answers (the party guest's wait holds only for a chat box open to him) */
@@ -405,7 +420,7 @@ export class Doings {
    *  the pause sheet or the chat box */
   private socialFree() {
     const P = this.c.player;
-    return this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen && !this.joined && !this.pending && !P.path && !P.seat && !this.chat?.open;
+    return !this.fanBusy() && this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen && !this.joined && !this.pending && !P.path && !P.seat && !this.chat?.open;
   }
   /** a greeting's or the party guest's line: the mouth always; the caption when it's said to you, or near you (8 m, in
    *  sight) with the caption free (Lot 57 has no bubbles over heads) */
@@ -454,7 +469,7 @@ export class Doings {
   // ------------------------------------------------------------------------------------------ the frame
   tick(dt: number) {
     const P = this.c.player;
-    if (!this.chat?.open) this.visits.tick(dt, this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen &&
+    if (!this.chat?.open) this.visits.tick(dt, !this.fanBusy() && this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen &&
       !this.joined && !this.pending && !P.path && !P.seat && !this.order);
     // (2026-12-16) the greeting (held while you type your answer) and the party guest
     const C = this.c.crowd(); C.reduced = this.c.reduced(); C.partyFacing = this.party.phase === 'crash' || this.party.phase === 'you';

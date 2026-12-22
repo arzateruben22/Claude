@@ -58,7 +58,10 @@ function sample(id, fps, dist, ultra, rep, walk) {
 let failures = 0;
 for (const fps of [30, 60]) {
   for (const [label, dist, ultra, rep, hz, walk = true] of [
-    ['High', 24, false, 'm2', 10], ['Ultra', 24, true, 'm2', 30],
+    // (2026-12-21, "npcs aren't gliding") a walker within 40 m is posed every frame at every quality: at 10 poses a
+    // second its planted feet slid (the walking check, tests/onfoot-talkwalk.mjs, measured 0.55 to 1.0 of the ground
+    // covered); beyond 40 m High keeps its 5
+    ['High', 24, false, 'm2', 30], ['High', 42, false, 'm2', 5], ['Ultra', 24, true, 'm2', 30],
     ['Ultra', 42, true, 'm2', 30], ['Ultra card', 42, true, 'imp', 0],
     ['Ultra idle', 42, true, 'm2', 5, false],
   ]) {

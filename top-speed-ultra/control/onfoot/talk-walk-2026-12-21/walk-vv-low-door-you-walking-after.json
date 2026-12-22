@@ -1,0 +1,50 @@
+{
+ "figures": 72,
+ "bodies": 43,
+ "flats": 29,
+ "moved": 9,
+ "walkers": 6,
+ "glides": [],
+ "slides": [
+  {
+   "id": "b:08f83373",
+   "ratio": 0.083,
+   "walked": 2.38,
+   "slideMs": 0.108
+  },
+  {
+   "id": "b:20b8cf90",
+   "ratio": 0.082,
+   "walked": 4.49,
+   "slideMs": 0.106
+  },
+  {
+   "id": "b:481869a3",
+   "who": "you",
+   "ratio": 0.068,
+   "walked": 5.52,
+   "slideMs": 0.089
+  },
+  {
+   "id": "b:546b823e",
+   "who": "Justin live lod2 party",
+   "ratio": 0.012,
+   "walked": 1.04,
+   "slideMs": 0.015
+  },
+  {
+   "id": "b:94c82198",
+   "who": "Ruby live lod1",
+   "ratio": 0.092,
+   "walked": 1.26,
+   "slideMs": 0.119
+  },
+  {
+   "id": "b:74928be5",
+   "who": "Joe live lod1",
+   "ratio": 0.148,
+   "walked": 3.18,
+   "slideMs": 0.193
+  }
+ ]
+}

@@ -1,0 +1,109 @@
+{
+ "figures": 93,
+ "bodies": 42,
+ "flats": 51,
+ "moved": 7,
+ "walkers": 7,
+ "glides": [
+  {
+   "id": "f:npc2",
+   "kind": "flat",
+   "t": 0.0333,
+   "moved": 0.33,
+   "dist": 16.7,
+   "legChange": 0
+  },
+  {
+   "id": "f:npc3",
+   "kind": "flat",
+   "t": 0.0333,
+   "moved": 0.34,
+   "dist": 18,
+   "legChange": 0
+  },
+  {
+   "id": "f:npc8",
+   "kind": "flat",
+   "t": 0.0333,
+   "moved": 0.33,
+   "dist": 18.2,
+   "legChange": 0
+  },
+  {
+   "id": "f:npc9",
+   "kind": "flat",
+   "t": 0.0333,
+   "moved": 0.33,
+   "dist": 17.8,
+   "legChange": 0
+  },
+  {
+   "id": "f:npc10",
+   "kind": "flat",
+   "t": 0.0333,
+   "moved": 0.33,
+   "dist": 13,
+   "legChange": 0
+  },
+  {
+   "id": "f:npc11",
+   "kind": "flat",
+   "t": 0.0333,
+   "moved": 0.33,
+   "dist": 13.3,
+   "legChange": 0
+  },
+  {
+   "id": "f:npc23",
+   "kind": "flat",
+   "t": 0.0667,
+   "moved": 0.33,
+   "dist": 18.9,
+   "legChange": 0
+  }
+ ],
+ "slides": [
+  {
+   "id": "b:68a9ae0a",
+   "ratio": 0.088,
+   "walked": 4.74,
+   "slideMs": 0.115
+  },
+  {
+   "id": "b:0c6094e0",
+   "ratio": 0.064,
+   "walked": 5.28,
+   "slideMs": 0.083
+  },
+  {
+   "id": "b:48c53062",
+   "ratio": 0.073,
+   "walked": 5.52,
+   "slideMs": 0.095
+  },
+  {
+   "id": "b:dc3af1c9",
+   "ratio": 0.212,
+   "walked": 3.7,
+   "slideMs": 0.276
+  },
+  {
+   "id": "b:bc56c6c2",
+   "ratio": 0.107,
+   "walked": 4.95,
+   "slideMs": 0.14
+  },
+  {
+   "id": "b:b4ac3458",
+   "ratio": 0.094,
+   "walked": 4.96,
+   "slideMs": 0.122
+  },
+  {
+   "id": "b:2ceb50c9",
+   "ratio": 0.096,
+   "walked": 4.96,
+   "slideMs": 0.125
+  }
+ ]
+}

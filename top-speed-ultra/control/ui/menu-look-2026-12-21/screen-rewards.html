@@ -1,0 +1,93 @@
+<main class="screen s-rewards" data-screen="rewards">
+  <!-- State shown: the game's own test state for this tab (the menus pass capture, 2026-12-21): a new player in a
+       test-mode build (US, 13+, checkout open), 0 gems, 0 Style Credits, one earned case unopened, every counter at 0. -->
+  <header class="topbar">
+    <span class="grow"></span>
+    <button type="button" class="chip gem" aria-label="0 gems, 0 Style Credits. Open the Store">
+      <svg class="icon sm" aria-hidden="true"><use href="#i-gem"/></svg><span class="num">0</span>
+    </button>
+  </header>
+
+  <div class="rw-title">
+    <h1 class="t-large">Rewards</h1>
+    <p class="t-foot">OC Ultra / Test mode · No charges</p>
+  </div>
+
+  <div class="seg scroll" role="radiogroup" aria-label="Reward sections">
+    <button type="button" role="radio" aria-checked="false">Tonight</button>
+    <button type="button" role="radio" aria-checked="false">Projects</button>
+    <button type="button" role="radio" aria-checked="true">Cases</button>
+    <button type="button" role="radio" aria-checked="false">Pass</button>
+    <button type="button" role="radio" aria-checked="false">Store</button>
+  </div>
+
+  <div class="stack rw-body">
+    <!-- 1. the case -->
+    <section class="card hero rw-case" aria-labelledby="rw-case-name">
+      <div class="rw-case-top">
+        <p class="t-eyebrow">0 of 9 collected</p>
+        <span class="chip">1 unopened</span>
+      </div>
+      <img class="rw-case-pic" src="../../../src/ultra/after-hours-closed.webp" width="448" height="299" alt="The After Hours Case: a brushed steel case with the OC badge and a cyan seam">
+      <h2 class="t-1" id="rw-case-name">After Hours Case</h2>
+      <p class="t-body">Earn cases free at 3 and 6 weekly goals.</p>
+      <div class="rw-case-foot">
+        <p class="rw-price"><svg class="icon sm" aria-hidden="true"><use href="#i-gem"/></svg><span class="num">150</span> gems <span class="rw-usd">≈$1.50</span></p>
+        <p class="t-foot rw-credits"><span class="num">0</span> Style Credits</p>
+      </div>
+    </section>
+
+    <!-- 2. the Tempesta: its own tier, chance and counter -->
+    <section class="card rw-temp" aria-labelledby="rw-temp-name">
+      <div class="rw-temp-head">
+        <span class="rw-temp-pic"><img src="assets/car-rossini-corsa.jpg" width="480" height="270" alt="The Tempesta, a yellow sports car, in the showroom"></span>
+        <div class="rw-temp-id">
+          <h2 class="t-2" id="rw-temp-name">Tempesta</h2>
+          <p class="rw-tier"><span class="dot t3" aria-hidden="true"></span>Epic, tier 3 of 4</p>
+        </div>
+      </div>
+      <p class="rw-chance"><span class="num">3%</span> on the next case</p>
+      <div class="steps rw-steps" role="img" aria-label="Counter 0 of 4"><i class="next"></i><i></i><i></i><i></i></div>
+      <p class="rw-counter">Counter <span class="num">0 / 4</span> · guaranteed by case <span class="num">4</span></p>
+      <div class="rw-temp-notes">
+        <p class="t-foot">Free through play: weekly goals 3 and 6 each give a case, so six of the ten weekly goals in each of two Pacific weeks reach case 4 (the soonest is your second week; three to five goals in a week give one case that week). Earned gems can open cases too, at 150 gems each.</p>
+        <p class="t-foot">It comes once: no case after the one that brings it can bring it again, so more than 4 cases never helps toward it.</p>
+        <p class="t-foot">Cases only: never sold directly for money, gems, Style Credits or cash. One counter for bought and earned cases; spending never changes the odds.</p>
+      </div>
+    </section>
+
+    <!-- 3. the odds -->
+    <section class="rw-group" aria-labelledby="rw-odds-h">
+      <p class="t-eyebrow rw-eyebrow" id="rw-odds-h">Exact odds · next case</p>
+      <div class="card flush">
+        <div class="row rw-odd"><span class="dot t1" aria-hidden="true"></span><span class="main">Common</span><span class="val num">60%</span><span class="sub">Coastal plate frame 30% · Coastline 30%</span></div>
+        <div class="row rw-odd"><span class="dot t2" aria-hidden="true"></span><span class="main">Rare</span><span class="val num">30%</span><span class="sub">Pacific Tide 15% · Nightwave 15%</span></div>
+        <div class="row rw-odd"><span class="dot t3" aria-hidden="true"></span><span class="main">Epic</span><span class="val num">9%</span><span class="sub">Prism lighting 3% · Prism Street 3% · Tempesta 3%</span></div>
+        <div class="row rw-odd"><span class="dot t4" aria-hidden="true"></span><span class="main">Ultra</span><span class="val num">1%</span><span class="sub">Aurora 0.5% · Black Crown 0.5%</span></div>
+      </div>
+    </section>
+
+    <!-- 4. before you open: cost, the most it can take, who can buy -->
+    <section class="rw-group" aria-labelledby="rw-before-h">
+      <p class="t-eyebrow rw-eyebrow" id="rw-before-h"><svg class="icon sm" aria-hidden="true"><use href="#i-info"/></svg>Before you open</p>
+      <div class="card flush">
+        <div class="row"><span class="main">One case</span><span class="val"><span class="num">150</span> gems · ≈$1.50</span></div>
+        <div class="row"><span class="main">Ten cases</span><span class="val"><span class="num">1,350</span> gems · ≈$13.50</span></div>
+        <div class="row"><span class="main">Next in line<span class="sub">Opening costs $0.00.</span></span><span class="val">Earned free</span></div>
+        <div class="row rw-most"><span class="main">Tempesta · most it can take</span><span class="val"><span class="num">4</span> more</span><span class="sub">4 more cases (1 already in your stock) · 450 gems · ≈$4.50, or one $4.99 gem pack with your balance.</span></div>
+        <div class="row rw-most"><span class="main">Epic or better · <span class="num rw-n">0/8</span> misses</span><span class="val"><span class="num">8</span> more</span><span class="sub">At most 8 more · 1,200 gems · ≈$12.00 · with your balance, one $9.99 pack covers it</span></div>
+        <div class="row rw-most"><span class="main">Ultra · <span class="num rw-n">0/24</span> misses</span><span class="val"><span class="num">24</span> more</span><span class="sub">At most 24 more · 3,600 gems · ≈$36.00 · with your balance, one $49.99 pack covers it</span></div>
+        <div class="row rw-most"><span class="main">Who can buy</span><span class="val">US, ages 13+</span><span class="sub">Paid cases require a US account, ages 13+; under 18 a parent or guardian must agree. Cases can also be earned without a purchase. Off in Belgium.</span></div>
+      </div>
+      <div class="rw-fine">
+        <p class="t-foot">Limits assume single cases and no stock. You have 1. Earned and bought cases share every counter. After 12 misses Ultra rises to 10%. An Ultra resets both. A completed tier gives Style Credits and counts at that tier.</p>
+        <p class="t-foot">Gem values use 1¢ each for comparison. Pack rates vary. Cosmetic licences only. No cash value or trading.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- 5. the one main button, docked above the tab bar -->
+  <div class="rw-dock">
+    <button type="button" class="btn primary">Review open · Free</button>
+  </div>
+</main>

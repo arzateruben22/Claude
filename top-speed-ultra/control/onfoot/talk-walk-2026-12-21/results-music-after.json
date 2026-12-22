@@ -1,0 +1,41 @@
+{
+ "pass": 7,
+ "fail": 0,
+ "results": [
+  {
+   "name": "lot57: its own track runs after the audio unlock, gain above 0, heard through the venue's music level",
+   "ok": true,
+   "detail": "{\"state\":\"running\",\"name\":\"Diamond Boulevard: Patio Lights\",\"gain\":0.35,\"heard\":0.0257,\"notes\":13,\"live\":1}"
+  },
+  {
+   "name": "lot57: the loop is 60 s or more before it repeats",
+   "ok": true,
+   "detail": "80 s"
+  },
+  {
+   "name": "vv: its own track runs after the audio unlock, gain above 0, heard through the venue's music level",
+   "ok": true,
+   "detail": "{\"state\":\"running\",\"name\":\"Vega & Vinnie's: Halftime Strut\",\"gain\":0.35,\"heard\":0.55,\"notes\":41,\"live\":1}"
+  },
+  {
+   "name": "vv: the loop is 60 s or more before it repeats",
+   "ok": true,
+   "detail": "65.1 s"
+  },
+  {
+   "name": "the two venues' tracks differ (tempo and note set)",
+   "ok": true,
+   "detail": "Diamond Boulevard: Patio Lights 96 BPM, 12 pitches; Vega & Vinnie's: Halftime Strut 118 BPM, 9 pitches; 3 shared"
+  },
+  {
+   "name": "the drive: no venue music playing (none on the freeway, over the radio)",
+   "ok": true,
+   "detail": "venue tracks live: 0"
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

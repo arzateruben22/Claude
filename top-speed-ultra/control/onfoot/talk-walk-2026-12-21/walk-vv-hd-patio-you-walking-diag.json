@@ -1,0 +1,99 @@
+{
+ "figures": 90,
+ "bodies": 41,
+ "flats": 49,
+ "moved": 13,
+ "walkers": 13,
+ "glides": [],
+ "slides": [
+  {
+   "id": "b:68a9ae0a",
+   "ratio": 0.085,
+   "walked": 5.06,
+   "slideMs": 0.11
+  },
+  {
+   "id": "b:dc88dfab",
+   "ratio": 0.06,
+   "walked": 5.28,
+   "slideMs": 0.078
+  },
+  {
+   "id": "b:48c53062",
+   "who": "you",
+   "ratio": 0.073,
+   "walked": 5.52,
+   "slideMs": 0.095
+  },
+  {
+   "id": "b:7c987b5c",
+   "who": "Sean live lod2 walking",
+   "ratio": 0.1,
+   "walked": 4.96,
+   "slideMs": 0.13
+  },
+  {
+   "id": "b:24efd0e1",
+   "who": "Brenda live lod2 walking",
+   "ratio": 0.096,
+   "walked": 4.96,
+   "slideMs": 0.125
+  },
+  {
+   "id": "b:7cc463a1",
+   "who": "Ruby live lod1 walking",
+   "ratio": 0.125,
+   "walked": 4.95,
+   "slideMs": 0.163
+  },
+  {
+   "id": "b:84a0acb3",
+   "who": "Joe live lod2",
+   "ratio": 0.094,
+   "walked": 2.47,
+   "slideMs": 0.123
+  },
+  {
+   "id": "b:c49714c9",
+   "who": "Aaron live lod2",
+   "ratio": 0.24,
+   "walked": 1.67,
+   "slideMs": 0.312
+  },
+  {
+   "id": "b:7422dfa9",
+   "who": "Tran live lod1 walking",
+   "ratio": 0.096,
+   "walked": 4.96,
+   "slideMs": 0.125
+  },
+  {
+   "id": "b:ece8efee",
+   "who": "Camila live lod1 walking",
+   "ratio": 0.094,
+   "walked": 4.96,
+   "slideMs": 0.122
+  },
+  {
+   "id": "b:d4763b67",
+   "who": "Shannon live lod2 walking",
+   "ratio": 0.098,
+   "walked": 4.96,
+   "slideMs": 0.127
+  },
+  {
+   "id": "b:54539f1b",
+   "who": "Tran live lod2 walking",
+   "ratio": 0.191,
+   "walked": 4.56,
+   "slideMs": 0.249
+  },
+  {
+   "id": "b:8414caac",
+   "who": "Elisa live lod2",
+   "ratio": 0.18,
+   "walked": 3.02,
+   "slideMs": 0.235
+  }
+ ]
+}

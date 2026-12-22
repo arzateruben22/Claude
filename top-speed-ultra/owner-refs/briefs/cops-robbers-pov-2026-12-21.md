@@ -256,3 +256,4 @@ So it is tense, winnable, and a pause costs you. From the aisle mouth it is near
   shortening the reach.
 - Whether the raised launcher hides road on the narrowest phones: check at 375 px first.
 - The age rating is Apple's to decide. This design aims for mild, infrequent cartoon violence.
+

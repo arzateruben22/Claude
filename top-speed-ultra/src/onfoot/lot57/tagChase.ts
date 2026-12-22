@@ -14,6 +14,7 @@ import { PAINT, Splasher } from '../../game/splasher';
 import { SplashView } from '../../game/splashView';
 import { staffPerson } from '../cast';
 import { buildPerson, type Person } from '../people';
+import { fanClubGate } from '../engine/fan-club';
 import type { ColliderSet } from './collide';
 import { ORIGIN } from './coords';
 import { FootBot, type FootOrders } from './footBot';
@@ -49,6 +50,7 @@ export class TagChase {
   private readonly nest = new THREE.Vector3(); private nested = false;
   private readonly q = new THREE.Quaternion(); private readonly ax = new THREE.Vector3();
   private readonly wall: NonNullable<FootRound['splash']['wall']>;
+  private gated = false;   // (Chad's Fan Club emote waits while the round is on)
   private worn = 0; private bob = 0; private toss = 9; private eta = -1; private shown: Person | null = null;
   /** everything of the chase's in the scene (tests: its draw calls) */
   drawn(): THREE.Object3D[] { return [this.mitt.group, this.view.group, this.blue.group, this.gold.group]; }
@@ -120,6 +122,7 @@ export class TagChase {
   /** each frame, after the camera is placed: the mitt, the paint, the computer's body */
   frame(dt: number, first: boolean) {
     const { round, camera: cam, player: P } = this.w, s = round.splash, b = this.bot, live = round.live(), still = this.w.reduced();
+    if (live !== this.gated) { this.gated = live; fanClubGate.block('cops-round', live); }
     // the mitt comes up as you straighten beside the car, and goes away as you sit back in or the round ends
     this.worn = Math.max(0, Math.min(1, this.worn + (live && round.out() && first ? dt / (still ? 0.01 : 0.35) : -dt / (still ? 0.01 : 0.25))));
     const m = this.mitt.group, tall = cam.aspect < 1, d = tall ? 0.6 : 0.5, hh = d * Math.tan(cam.fov * Math.PI / 360), hw = hh * cam.aspect, sp = Math.min(1, P.speed / 3);
@@ -158,6 +161,7 @@ export class TagChase {
     const s = this.w.round.splash;
     if (s.wall === this.wall) s.wall = s.stand = null;   // (a walk built after this one keeps its own)
     this.w.round.page = null;
+    fanClubGate.block('cops-round', false);
     this.blue.dispose(); this.gold.dispose();
   }
 }

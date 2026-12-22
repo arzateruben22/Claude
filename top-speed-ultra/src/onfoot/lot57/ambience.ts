@@ -1,7 +1,7 @@
 // The room spills through open doors. The tire wash follows the pavement outside,
 // strongest on Orangewood and next to the two legs of Dupont.
-import { Radio } from '../../game/audio/Radio';
 import { PLAN } from './coords';
+import { VenueMusic } from '../engine/venue-music';
 
 export function roomMix(x: number, z: number, open: boolean, share: number, night: number) {
   const S = PLAN.shed;
@@ -20,11 +20,12 @@ export function roomMix(x: number, z: number, open: boolean, share: number, nigh
 
 type Mix = ReturnType<typeof roomMix>;
 
-// Audio only starts after input. All the sources are synthesized locally, including
-// the game's Coast station. No new downloads or voices created on a frame tick.
+// Audio only starts after input. All the sources are synthesized locally, including the venue's own music (owner,
+// 2026-12-21: "a soft upbeat background track when ur inside diamond boulevard"; engine/venue-music.ts), which
+// replaced the game's Coast station here: one music at a time, heard from the Shed and its doors. No new downloads or voices created on a frame tick.
 export class PatioSound {
   private ctx?: AudioContext;
-  private radio?: Radio;
+  private tune?: VenueMusic;
   private live = false;
   private next = 0;
   private voices!: GainNode;
@@ -52,6 +53,8 @@ export class PatioSound {
     document.addEventListener('visibilitychange', this.visibility);
   }
 
+  /** (2026-12-21, Chad's "Fan Club") the level for a sound effect: the game's master sound slider (0 when muted) */
+  effectsVolume() { return this.muted ? 0 : this.volume; }
   guestVolume() { return !this.muted && this.ctx?.state === 'running' ? this.ambient * this.volume : 0; }
 
   /** where a one-off sound on this page goes (Cops & Robbers on foot); null until there is sound */
@@ -86,7 +89,7 @@ export class PatioSound {
       }
       this.wall = c.createBiquadFilter(); this.wall.type = 'lowpass'; this.wall.connect(this.music);
       const source = c.createGain(); source.connect(this.wall);
-      this.radio = new Radio(() => c, () => source, () => noise);
+      this.tune = new VenueMusic(c, source, 'lot');
       void c.resume().catch(() => {});
     } catch { this.dispose(); } // contexts can be unavailable in an embedded browser
   };
@@ -110,18 +113,20 @@ export class PatioSound {
     this.wall.frequency.setTargetAtTime(mix.cutoff, t, .22);
     if (this.live !== (open && this.station > 0)) {
       this.live = open && this.station > 0;
-      if (this.live) this.radio?.tune(0);
-      else this.radio?.stop();
+      if (this.live) this.tune?.start(2);
+      else this.tune?.stop(1.5);
     }
   }
 
-  stats() { return { state: this.ctx?.state, playing: this.live, mix: this.mix }; }
+  stats() { return { state: this.ctx?.state, playing: this.live, mix: this.mix, music: this.tune ? { ...this.tune.report(), heard: this.music ? +this.music.gain.value.toFixed(4) : 0, master: this.master ? +this.master.gain.value.toFixed(3) : 0 } : null }; }
   dispose() {
     window.removeEventListener('pointerdown', this.start, true);
     window.removeEventListener('keydown', this.start, true);
     document.removeEventListener('visibilitychange', this.visibility);
-    this.radio?.stop();
-    if (this.ctx) void this.ctx.close().catch(() => {});
+    // (back in the car: the music fades out, then the context goes; the drive's own radio never plays over it)
+    const c = this.ctx;
+    this.tune?.stop(0.6); this.tune = undefined;
+    if (c) setTimeout(() => void c.close().catch(() => {}), 700);
     this.ctx = undefined;
   }
 }

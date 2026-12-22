@@ -101,6 +101,8 @@ Every way the game makes money, test mode until the owner says live:
 Paid cases' guardrails (what keeps them on the App Store and out of trouble):
 - Before every case purchase and open: the exact odds, both guarantee counters, the real-money cost, and the most it
   can take to reach the next guarantee (App Store guideline 3.1.1 requires the odds before purchase).
+- **Superseded 2026-12-21:** the owner set paid cases to **13+** ("13+ for paid cases"), with a parent's or guardian's
+  yes under 18; US only and off in Belgium as before. The 18+ line below is history.
 - **18 and over** for case purchases: the player gives their age at the first case purchase (Apple's age-range
   signal where available). Younger players earn cases free and buy everything else. Brazil's law 15.211 bars paid
   loot boxes for under-18s (in force March 2026); the FTC's January 2025 order against Genshin Impact's maker barred

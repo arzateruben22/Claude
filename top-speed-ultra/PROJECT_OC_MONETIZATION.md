@@ -57,7 +57,7 @@ car you can earn and every mode stay free. The sections below are the full plan 
 The store's rule "never sell a faster-than-earnable car" now holds for the OC Hypercar too, because the car can be earned:
 
 - **Earn it free by driving; the Founder Edition is in the Store.** Since 2026-12-15 (owner): 400 active miles and one
-  Pursuit run lasting 4:00 at Heat 5, both by March 31, 2027 (Pacific), unlock the standard OC Hypercar; Road Points no
+  Pursuit run lasting 4:00 at Heat 5, with no end date (owner, 2026-12-21; it had been March 31, 2027), unlock the standard OC Hypercar; Road Points no
   longer open it. Before that, the rule was: 500 Road Points by December 31, 2026 (Pacific) unlock the
   standard OC Hypercar for free, forever. 1 active mile is 1 point in Free Drive whatever its traffic, and in Speed Survival
   1 on Easy, 1.25 on Medium and 1.5 on Extreme (owner update, 2026-11-22: Free Drive plus three difficulties; there is no
@@ -200,7 +200,7 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    - The Tempesta, the fastest earnable car, comes only from After Hours Cases, at Epic (tier 3 of 4). Any gems,
      bought or earned, open the case that can drop it; bought and earned cases share one odds table and one counter.
    - Every player is guaranteed it free through play: its own counter lands it by **case 4**, earned cases included.
-     Players who can't buy cases (under 18, Belgium, closed checkout) reach the same case 4 on earned cases alone:
+     Players who can't buy cases (under 13, outside the US, Belgium, closed checkout; 13+ since 2026-12-21, was 18+) reach the same case 4 on earned cases alone:
      six weekly goals in each of two Pacific weeks (2 earned cases a week; "Why 4" below).
    - It is **not buyable directly** for money, gems, Style Credits or cash: the owner's one stated exception to
      "every case item is also buyable directly". Credits no longer buy it; owners keep theirs.
@@ -259,8 +259,8 @@ The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests
     six goals means miles, clean, exit, heat, escape and photo, so Pursuit and Photo Mode are part of it; the venue
     goals (taproom, Vega & Vinnie's, darts, pool) are the alternatives. "About 10 hours" is the owner's loose
     budget, not the bound: those six goals take about an hour a week, so ten hours of normal play across the two
-    weeks covers them with room to spare, but ten hours in one week does not. This is the path for players under 18
-    and in Belgium, who can't buy cases at all, and it reaches the same case 4. The Rewards screen states this
+    weeks covers them with room to spare, but ten hours in one week does not. This is the path for players under 13
+    and in Belgium, who can't buy cases at all (13+ since the owner's decision of 2026-12-21; it was 18+), and it reaches the same case 4. The Rewards screen states this
     condition, not the hours (review 2026-12-21, M4).
   - **A US adult also spending earned gems:** week 1 gives 2 earned cases and 250 + 15 + 25 = 290 gems (one more case,
     3 in all; with the daily three done on two days, 300 gems and 4 cases in week 1). Case 4 lands by early week 2 at
@@ -275,7 +275,9 @@ The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests
   bound, so nothing is hidden. It comes once: a ten-case buy (1,350 gems) past the guarantee buys no second chance at
   it, and the review says so.
 - **Earned gems and minors (S1).** Gems are one balance, bought and earned alike, so a gem-bought case is a paid case:
-  under 18, outside the US or in Belgium, gems (earned ones included) don't buy cases. Those players reach the
+  under 13, outside the US or in Belgium, gems (earned ones included) don't buy cases (the owner moved paid cases
+  from 18+ to 13+ on 2026-12-21, "13+ for paid cases": a 13-17 player now spends gems on cases with a parent's or
+  guardian's yes, which the server checks). Those players reach the
   Tempesta on earned cases alone, by the same case 4; their screen no longer says "driving earns gems". If the owner
   wants earned gems to open cases for them too, that needs earned and bought gems kept apart: an owner decision.
 - **The cases kill switch (S3).** `ULTRA_OFF=cases` or a `disabled` policy row stops every open, earned ones too

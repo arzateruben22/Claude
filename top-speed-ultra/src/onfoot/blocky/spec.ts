@@ -27,7 +27,9 @@ export interface Look {
   id: FaceId;
   skin: number;
   build: Build;
-  hair: { color: number; style: 'kate' | 'chad' | 'bald' | 'chadaline' | 'leila' | 'jas' | 'danny' | 'mateo'; tie?: number; beard?: number };
+  /** 'gent' (Chad from 2026-12-21): a gentleman's cut, short tapered sides and back in two steps, a side part on his
+   *  left; 'chad' is his swept-back wavy hair of before (kept, worn by nobody) */
+  hair: { color: number; style: 'kate' | 'chad' | 'gent' | 'bald' | 'chadaline' | 'leila' | 'jas' | 'danny' | 'mateo'; tie?: number; beard?: number };
   /** the top: what shows in an open outer layer's front, or the whole torso */
   top: { kind: 'tee' | 'tank' | 'henley' | 'shirt' | 'dress'; color: number; buttons?: number; sleeve: 'short' | 'none' | 'long' };
   outer: null | {
@@ -38,6 +40,9 @@ export interface Look {
     buttons?: number; zip?: number; rib?: number;
     /** a shirt's cuffs at the wrists (the suit) */
     cuff?: number;
+    /** (the suit) double-breasted and buttoned: the front closed to a short V at the chest, peak lapels, six buttons in
+     *  two columns of three, the front edge down his right side; unset, the single-breasted suit of one button */
+    double?: boolean;
   };
   bottom: null | { kind: 'trousers' | 'jeans' | 'cargo' | 'shorts' | 'chinos'; color: number; turnUp?: boolean };
   /** a dress's skirt to mid-thigh */
@@ -47,6 +52,10 @@ export interface Look {
     studs?: number; hoops?: number; chain?: number; rings?: number; sunglassesUp?: number; pocketSquare?: number;
     /** the glasses' arms back to the ears (the frame itself is on Danny's decal) */
     glassesArms?: number;
+    /** sunglasses worn over the eyes (Chad from 2026-12-21): two dark lenses placed on the decal's own eyes (faces.ts
+     *  eyesOn), a thin frame, a bridge, arms back to the ears, a light streak across each lens; at the far level one
+     *  dark bar. Our own plain shape: no maker's outline, no mark */
+    sunglasses?: { lens: number; frame: number; glint: number };
     watch?: { band: number; face: number; side: 'L' | 'R' };
     bangle?: { color: number; side: 'L' | 'R' };
     cap?: { crown: number; brim: number; mark: number };
@@ -140,18 +149,22 @@ export const LOOKS: Record<FaceId, Look> = {
     acc: {},
   },
   // Chad ("Chad four-view character sheet"): Skin #F3D7C1 · Hair #6B4A34 · Suit #1E2A49 · Shirt #FFFFFF · Pocket square
-  // #F4F4F4 · Shoes #191A1D · Earrings #C0C3C9 · Suit button #2E3339 · Shirt button #D9D9D9. Full, swept-back wavy brown
-  // hair; light stubble (decal); silver studs; a navy suit to the hip, notched lapels, one button, a white pocket square
-  // on his left, flap pockets; a white shirt open at the collar, white cuffs at the wrists; black oxfords. Tall.
+  // #F4F4F4 · Shoes #191A1D · Earrings #C0C3C9 · Shirt button #D9D9D9. Light stubble (decal); silver studs; a white
+  // shirt open at the collar, white cuffs at the wrists; black oxfords. Tall.
+  // His look from 2026-12-21 (the owner: "sunglasses and wear a double breasted button up suit and have a gentlemen's
+  // cut"; owner-refs/briefs/chad-fans-2026-12-21.md Part 1): dark sunglasses with a thin brushed-gold frame worn over
+  // the eyes; the midnight navy suit double-breasted and buttoned, peak lapels, six brushed-gold buttons (#C9A45C) in
+  // two columns of three, flap pockets, the pocket square kept; a gentleman's cut in the same brown. (Before: the sheet's
+  // full swept-back wavy hair, style 'chad', and a single-breasted suit of one #2E3339 button, notched lapels.)
   chad: {
     id: 'chad', skin: 0xf3d7c1,
     build: { H: 1.88, head: [0.2, 0.21, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.275, d: 0.17 }, arm: 0.11 },
-    hair: { color: 0x6b4a34, style: 'chad' },
+    hair: { color: 0x6b4a34, style: 'gent' },
     top: { kind: 'shirt', color: 0xffffff, buttons: 0xd9d9d9, sleeve: 'long' },
-    outer: { kind: 'suit', color: 0x1e2a49, sleeve: 'long', pockets: 'hips', buttons: 0x2e3339, cuff: 0xffffff },
+    outer: { kind: 'suit', color: 0x1e2a49, sleeve: 'long', pockets: 'hips', buttons: 0xc9a45c, cuff: 0xffffff, double: true },
     bottom: { kind: 'trousers', color: 0x1e2a49 },
     shoes: { kind: 'oxfords', color: 0x191a1d, sole: 0x191a1d },
-    acc: { studs: 0xc0c3c9, pocketSquare: 0xf4f4f4 },
+    acc: { studs: 0xc0c3c9, pocketSquare: 0xf4f4f4, sunglasses: { lens: 0x15171c, frame: 0xc9a45c, glint: 0x9aa6b8 } },
   },
   // Chadaline ("Chadaline" sheet): Skin #D9A97C · Hair #2A201C · Dress #A72A2A · Fur #F5EEE1 · Gold #D4AF37 · Shoes
   // #191A1D. Long, voluminous dark wavy hair to mid-back, wider than her head; gold hoops; a fitted red dress with a

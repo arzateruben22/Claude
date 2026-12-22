@@ -8,6 +8,7 @@
 // COPY of lot57 main.ts's page loop and applyQuality: E0 replaces them with engine/page.ts and engine/quality.ts.
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
+import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
 import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
@@ -70,6 +71,8 @@ import { ultraEntitlement, asQuality } from './ultra';
 import { RenderGuard, REASON_TEXT, type GuardReason } from './renderguard';
 import { BarAudio } from './audio';
 import { crowdTarget } from './steady';
+import { BarFans } from './fans';
+import { fanClubGate, arcPlaces, FAN } from '../../engine/fan-club';
 
 let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -1022,6 +1025,10 @@ async function main() {
     }
     if (crew?.active(nearCar() && !hud.paused && !embed?.crossing?.active)) { lastT = now; return; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    frameBody(dt, now);
+  };
+  /** one frame after its time step (the frame loop, and stepFrames() for the checks: a fixed step, a held stick) */
+  const frameBody = (dt: number, now: number, stickNow?: { x: number; y: number; run: boolean }) => {
     if (!hud.paused) visitors?.advance(dt, player, parkingCall);
     const tf = performance.now();
     const look = input.poll(dt); bin.pollPad();
@@ -1044,7 +1051,7 @@ async function main() {
       if (Math.abs(look.dyaw) + Math.abs(look.dpitch) > 1e-4) lookTouched = 1.5; else lookTouched = Math.max(0, lookTouched - dt);
       const ts = performance.now();
       acc += dt; let n = 0;
-      while (acc >= STEP && n < 6) { simStep(input.stick); acc -= STEP; n++; }
+      while (acc >= STEP && n < 6) { simStep(stickNow ?? input.stick); acc -= STEP; n++; }
       if (n === 6) acc = 0;
       simMs = performance.now() - ts;
       simTime += dt;
@@ -1063,6 +1070,7 @@ async function main() {
     embed?.crossing?.walk(camera, lot.door, dt);
     updateAvatar(dt, hide);
     life.update(dt, hide);
+    fans.update(dt);
     lotFolk.update(hud.paused ? 0 : dt, camera.position.x, camera.position.z);
     // what's drawn: the state from the camera (the rule runs once a frame, after the camera moves)
     const np = nearPoint();
@@ -1135,6 +1143,14 @@ async function main() {
   // HD and Ultra too (the old bar-screens mesh, bound above, is hidden behind them)
   { const tv = scene.getObjectByName('bar-screens-tv') as THREE.Mesh | undefined; if (tv) barLook.bind([tv]); }
   applyQuality(quality, false);
+  // (2026-12-21) Chad's "Fan Club" (fans.ts): the button shows only when you play Chad
+  const fans = new BarFans({
+    life, player, camera, canvas, scene, isChad: choice.character === 'chad', avatar: () => person, view: () => view,
+    walkable: (x, z) => grid.isFree(x, z), open: () => open, paused: () => hud.paused, reduced: () => reduced,
+    busy: () => hud.orderOpen || barHud.anySheet() || barHud.radialOpen || life.chat.open || life.idCard.open,
+    volume: () => (hud.paused ? 0 : sound.mix.effects),
+  });
+  embed?.onDispose?.(() => fans.sound.dispose());
   // S4: the sound, made in code (audio.ts); it starts on the first tap or key
   track(() => sound.attach({ life, F, camera, quality: () => quality, indoor: indoorAt, open: () => open, night: () => night, dance: () => open && night > 0.2 && life.gameNightNow(), freeway: streams.paths }));
   // S4's repair: leaving the venue releases what S4's look and sound made (look.ts, audio.ts dispose()). The page today
@@ -1391,6 +1407,50 @@ async function main() {
     },
     render() { render(); return { calls: frameStats.calls, triangles: frameStats.tris }; },
     freeze(on: boolean) { frozen = on; return frozen; },
+    /** (2026-12-21) Chad's "Fan Club" (fans.ts): its state (places in game coordinates), the press (as the button and F),
+     *  the people who could be fans now, the gate (a mode's block), and a spot near the most of them */
+    fans() { const r = fans.report(); return { ...r, phone0: r.phone0 ? { ...r.phone0, ...G(r.phone0.x, r.phone0.z) } : null, you: { ...G(player.x, player.z), y: +player.y.toFixed(3) }, fans: r.fans.map((f) => ({ ...f, ...G(f.x, f.z), place: f.place ? G(f.place.x, f.place.z) : null })), people: life.crowd.npcs.filter((n) => n.fan || n.p?.group.userData.hearts).map((n) => ({ id: n.id, hearts: !!n.p?.group.userData.hearts, fan: n.fan ?? null })) }; },
+    fanPress() { return fans.press(); },
+    fanEligible() { return fans.eligibleNow().map((e) => ({ ...e, ...G(e.x, e.z) })); },
+    /** (for the checks) the cooldown's last `s` seconds only, so a check needn't wait the 40 s out */
+    fanCool(s = 0.05) { const c = fans.club; if (c && c.phase === 'cool') c.coolLeft = Math.min(c.coolLeft, s); return c?.coolLeft ?? null; },
+    /** (for the checks) who each of these people is built from (the cast); the bar's staff aren't guests at all */
+    fanCast(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, name: n.name, cast: castOf(n.opts), staff: false } : { id, cast: null, staff: null }; }); },
+    /** (for the checks) where these people are now (game coordinates) and whether they're seated */
+    fanWhere(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, ...G(n.x, n.z), seated: life.crowd.seatedAt(n) } : { id, x: NaN, z: NaN, seated: false }; }); },
+    fanGate(reason: string, on: boolean) { fanClubGate.block(reason, on); return fanClubGate.enabled; },
+    fanStage(min = 4) {
+      const el = fans.eligibleNow();
+      let best: { x: number; z: number; k: number; room: number; yaw: number } | null = null;
+      for (const a of el) for (let i = 0; i < 24; i++) {
+        const ang = (i / 12) * Math.PI * 2, rr = i < 12 ? 3.0 : 5.0, x = a.x + Math.sin(ang) * rr, z = a.z + Math.cos(ang) * rr;
+        if (!grid.isFree(x, z) || life.crowd.bodyNear(x, z, 1.2, null)) continue;
+        const near = el.filter((e) => Math.hypot(e.x - x, e.z - z) < 16);
+        if (near.length < Math.min(min, el.length)) continue;
+        let cx = 0, cz = 0; for (const e of near) { cx += e.x; cz += e.z; } cx /= near.length; cz /= near.length;
+        const yaw = Math.atan2(cx - x, cz - z);
+        const room = arcPlaces({ x, z }, yaw, FAN.max, (px, pz) => grid.isFree(px, pz) && !life.crowd.bodyNear(px, pz, 0.55, null)).length;
+        const k = near.length * 10 + room * 3 - Math.hypot(cx - x, cz - z) * 0.5;
+        if (!best || k > best.k) best = { x, z, k, room, yaw };
+      }
+      if (!best) return null;
+      player.seat = null; player.path = null; player.place(best.x, best.z); player.yaw = best.yaw; player.heading = best.yaw;
+      return { ...G(player.x, player.z), yaw: +best.yaw.toFixed(3), room: best.room, near: el.filter((e) => Math.hypot(e.x - best!.x, e.z - best!.z) < 18).length };
+    },
+    /** (2026-12-21, the walking check) the page frozen, n frames of a fixed step with the stick held (none: still), every
+     *  figure drawn sampled after each frame (engine/figure-probe.ts); `every` samples one frame in that many */
+    stepFrames(n: number, dt = 1 / 30, stick: { x: number; y: number; run?: boolean } | null = null, every = 1) {
+      frozen = true;
+      const st = stick ? { x: stick.x, y: stick.y, run: !!stick.run } : { x: 0, y: 0, run: false }, out: { t: number; figs: FigureSample[] }[] = [];
+      let t = performance.now();
+      const who = new Map<THREE.Object3D, string>(), seated = new Map<THREE.Object3D, () => number>();
+      for (let i = 0; i < n; i++) {
+        t += dt * 1000; frameBody(dt, t, st);
+        if (i % 15 === 0) { who.clear(); seated.clear(); life.crowd?.figureNames(who, seated); if (person) who.set(person.group, 'you'); }
+        if ((i + 1) % every === 0) out.push({ t: +((i + 1) * dt).toFixed(4), figs: sampleFigures(scene, camera, life.crowd ? life.crowd.flatFigures() : [], who, seated) });
+      }
+      return { dt, quality, samples: out };
+    },
     /** (Vega & Vinnie's) the inside and the patio, m2, and their ratio (the owner: the inside is 3 to 4 times the patio) */
     areas() { const inside = shoelace(site.unitInner), patio = patioArea(); return { inside: +inside.toFixed(1), patio: +patio.toFixed(1), ratio: +(inside / patio).toFixed(3), patioBox: PATIO, lot: +shoelace(site.lot).toFixed(1), lotMapped: +shoelace(site.lotMapped).toFixed(1), lotBed: +shoelace(site.lotBed).toFixed(1), stalls: def.parking.stalls.length }; },
     /** where outside.ts put the photos' pieces (game x, z), and which stalls it painted as accessible */
