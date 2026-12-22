@@ -9676,7 +9676,12 @@ async function decorateStudio(page, i) {
     const h = window.__onfoot.house(), expected = i === 1 ? undefined : print;
     return h.placed.studio === expected && h.artwork.studio === expected;
   }, { i, print }, {timeout:VENUE_MS});
-  await frames(page, 2);
+  // The driving renderer is parked. Wait for two real walking frames
+  // after the wall update and ensure the driving loop has stayed asleep.
+  const shown = await game(page, () => ({ walking:window.__onfoot.frames, driving:window.__game.frames }));
+  await page.waitForFunction(n => window.__onfoot.frames >= n + 2, shown.walking, { timeout:FRAMES_MS });
+  const after = await game(page, () => window.__game.frames);
+  expect(after === shown.driving, 'Driving renderer advanced indoors by ' + (after - shown.driving) + ' frames');
   await page.locator('#onfoot-host #car').press('Enter');
   await page.waitForFunction(() => window.__onfoot.pos().moving, null, { timeout: VENUE_MS });
   const back = await game(page, () => window.__onfoot.sim(120, true, true).end);
