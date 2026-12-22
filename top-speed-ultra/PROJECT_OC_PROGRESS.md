@@ -45,7 +45,7 @@ The car round and the round on foot, one drive with no loading, fade or blackout
 
 **Fails, with and without this branch**
 - `anaheim-park.mjs --tag`: all its journey checks pass; its closing timings, on the software renderer, do not. Script per tick stepping out at Vega & Vinnie's (limit 250 ms): 268.3 here. Three runs side by side before the merge: `pursuit-one` 255.5, 320.4, 307.1; this branch 284.4, 287.7, 389.8. The raw display gap is over on both, as recorded before.
-- `ultra-loss.mjs`: 27 of 30, 2 skipped (they need the add-on). "killed in a start" failed 2 of 3 on plain `pursuit-one` and 1 of 3 here; "put away right after Ultra's warm-up" failed every finished run on both. For whoever owns the Ultra fix: the breaker's mark is missing, or marked as left, at the next boot. "Anaheim by day" failed once in the full run ("GAS: 14.8 to 0.0 m/s"), then passed 3 of 3 on both builds; the cause of that one was not found.
+- `ultra-loss.mjs`: 27 of 30, 2 skipped (they need the add-on). "killed in a start" failed 2 of 3 on plain `pursuit-one` and 1 of 3 here; "put away right after Ultra's warm-up" failed 2 of 3 on both. For whoever owns the Ultra fix: the breaker's mark is missing, or marked as left, at the next boot. "Anaheim by day" failed once in the full run ("GAS: 14.8 to 0.0 m/s"), then passed 3 of 3 on both builds; the cause of that one was not found.
 
 **Not checked:** a real phone, or real people playing.
 
