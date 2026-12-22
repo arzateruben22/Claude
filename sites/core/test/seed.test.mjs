@@ -1,0 +1,657 @@
+/* The sample activity a demo opens with (seed.js): that it is there, that it keeps
+   the shop's own rules, that it is the same all day, and that every button of the
+   console works on it.
+
+   Run: node --test test/seed.test.mjs */
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { start } from "./harness.mjs";
+import { barber, carcare, restaurant, spa, all } from "./shops.mjs";
+
+await import("../seed.js");
+
+const HOUR = 3600000;
+const DAY = 24 * HOUR;
+const TUESDAY = "2027-01-05 13:10"; // every test shop is open
+const TRADES = Object.keys(all);
+
+const Seed = () => globalThis.CoreSeed;
+const Engine = () => globalThis.CoreEngine;
+
+async function seeded(shop, at) {
+  const rig = await start(shop, { at: at || TUESDAY, demo: true });
+  rig.made = await Seed().fill(rig.ctx(rig.system));
+  assert.equal(rig.made.filled, true);
+  return rig;
+}
+
+const sum = (list, pick) => list.reduce((total, one) => total + pick(one), 0);
+const dayOf = (rig, ms) => Engine().time.parts(ms, rig.config.tz).date;
+const serviceOf = (rig, booking) => rig.config.services.find((one) => one.id === booking.lines[0].id);
+
+/* A copy of the test shop as a preview of a real one. */
+function preview(shop) {
+  return Object.assign(shop, { preview: true });
+}
+
+/* The biggest shop we would show: eight chairs, open every day, and full. */
+function big() {
+  const shop = barber();
+  shop.hours = { 0: ["09:00", "20:00"], 1: ["09:00", "20:00"], 2: ["09:00", "20:00"], 3: ["09:00", "20:00"], 4: ["09:00", "20:00"], 5: ["09:00", "20:00"], 6: ["09:00", "20:00"] };
+  shop.resources = ["one", "two", "three", "four", "five", "six", "seven", "eight"].map((id) => ({ id, kind: "staff", name: "Chair " + id }));
+  delete shop.services.find((one) => one.id === "shave").resources;
+  shop.seed = { busy: 0.9, clients: 60, gifts: 20, waits: 6 };
+  return shop;
+}
+
+/* ---------- when it may run ---------- */
+
+test("only a demo is filled, and only an empty one", async () => {
+  const live = await start(barber());
+  await assert.rejects(() => Seed().fill(live.ctx(live.system)), /only for a demo/);
+  assert.equal((await live.rows("clients")).length, 0);
+  const rig = await seeded(barber());
+  const before = (await rig.rows("bookings")).length;
+  assert.deepEqual(await Seed().fill(rig.ctx(rig.system)), { filled: false, made: {} });
+  assert.equal((await rig.rows("bookings")).length, before);
+  // Someone who booked is never mixed with sample people.
+  const used = await start(barber(), { demo: true });
+  await used.store.insert("clients", { name: "Pat Sample", email: "pat@example.com", email_lc: "pat@example.com" });
+  assert.equal((await Seed().fill(used.ctx(used.system))).filled, false);
+});
+
+test("a full shop is made in under 400 ms", async () => {
+  const shops = Object.assign({}, all, { big });
+  for (const name of Object.keys(shops)) {
+    const times = [];
+    let rig;
+    for (let i = 0; i < 3; i += 1) {
+      rig = await start(shops[name](), { at: TUESDAY, demo: true });
+      const from = performance.now();
+      await Seed().fill(rig.ctx(rig.system));
+      times.push(Math.round(performance.now() - from));
+    }
+    const rows = await Promise.all(Object.keys(globalThis.CoreTables.tables).map((table) => rig.rows(table)));
+    const size = Math.round(JSON.stringify(rows).length / 1024);
+    console.log("seed " + name + ": " + times.join(", ") + " ms, " + sum(rows, (list) => list.length) + " rows, " + size + " KB");
+    // The best of three: the first one also warms up, and other work on this machine is not the seed's time.
+    assert.ok(Math.min(...times) < 400, name + " took " + Math.min(...times) + " ms");
+    // A phone keeps about 5 MB for a site.
+    assert.ok(size < 2500, name + " is " + size + " KB");
+    await rig.check();
+  }
+});
+
+/* ---------- the same all day ---------- */
+
+test("the same shop on the same day gets the same activity, whatever the hour", async () => {
+  for (const trade of TRADES) {
+    const [first, again, evening] = [await seeded(all[trade]()), await seeded(all[trade]()), await seeded(all[trade](), "2027-01-05 21:50")];
+    for (const table of Object.keys(globalThis.CoreTables.tables)) {
+      const mine = (rows) => rows.filter((row) => table !== "staff" || row.id.startsWith("sf_")); // the rig has two people of its own
+      assert.deepEqual(mine(await again.rows(table)), mine(await first.rows(table)), trade + ": " + table);
+    }
+    const plan = async (rig) => (await rig.rows("bookings", {}, { order: "id" })).map((row) => [row.id, row.ref, row.client_id, row.start_at, row.end_at, row.resource_id, row.lines, row.quote.totalCents, row.contact]).sort();
+    assert.deepEqual(await plan(evening), await plan(first), trade + ": the same visits at noon and at night");
+    const people = async (rig) => (await rig.rows("clients")).map((row) => [row.id, row.name, row.tags, row.prefs]).sort();
+    assert.deepEqual(await people(evening), await people(first));
+    const other = await seeded(all[trade](), "2027-01-06 13:10");
+    assert.notDeepEqual((await plan(other)).map((row) => row[3]), (await plan(first)).map((row) => row[3]), trade + ": another day is another plan");
+    // Whoever is signed in stays signed in when the demo starts again another day.
+    assert.deepEqual((await other.rows("staff", { email: "owner@example.com" })).map((row) => row.id), (await first.rows("staff", { email: "owner@example.com" })).map((row) => row.id));
+  }
+});
+
+/* ---------- nobody real, nothing sent ---------- */
+
+test("every row says it is a sample, and nobody in it is real", async () => {
+  for (const trade of TRADES) {
+    const rig = await seeded(all[trade]());
+    const tables = globalThis.CoreTables.tables;
+    let marked = 0;
+    for (const table of Object.keys(tables)) {
+      for (const row of await rig.rows(table)) {
+        if (!("sample" in row)) continue;
+        marked += 1;
+        assert.equal(row.sample, true, trade + ": " + table + " " + row.id);
+      }
+    }
+    assert.ok(marked > 100);
+    const people = await rig.rows("clients");
+    assert.equal(new Set(people.map((row) => row.name)).size, people.length, "no name twice");
+    assert.equal(new Set(people.map((row) => row.email)).size, people.length, "no email twice");
+    const names = new Set(people.map((row) => row.name.split(" ")[0]));
+    assert.ok(names.size > 30, "the names are varied");
+    const everything = JSON.stringify(await Promise.all(Object.keys(tables).map((table) => rig.rows(table))));
+    for (const email of everything.match(/[\w.+-]+@[\w.-]+/g)) assert.match(email, /@example\.com$/);
+    for (const row of people) assert.match(row.phone, /^555-01\d\d$/);
+    // The gateway was never asked, and a payment holds a brand and four digits, never a key of a payment service.
+    for (const row of await rig.rows("payments")) {
+      assert.equal(row.intent_id, null);
+      if (["pay", "saved", "hold", "setup"].includes(row.mode)) assert.ok(row.card_brand && /^\d{4}$/.test(row.card_last4), row.id);
+    }
+    assert.equal(rig.mail.length, 0);
+    for (const card of await rig.rows("cards")) assert.match(card.pm, /^sample_/);
+    await rig.check();
+  }
+});
+
+test("a preview of a real shop: sample client 1 and so on, and no word the shop did not write", async () => {
+  for (const trade of TRADES) {
+    const rig = await seeded(preview(all[trade]()));
+    for (const row of await rig.rows("clients")) {
+      assert.match(row.name, /^Sample client \d+$/);
+      if (row.summary) assert.equal(row.summary, "Sample summary");
+      for (const tag of row.tags) assert.equal(tag, "sample");
+    }
+    for (const table of ["bookings", "orders"]) {
+      for (const row of await rig.rows(table)) {
+        assert.match(row.contact.name, /^Sample client \d+$/);
+        for (const field of ["note", "visit_notes", "cancel_reason"]) if (row[field]) assert.match(row[field], /^Sample /);
+        for (const extra of row.extras || []) assert.equal(extra.name, "Sample extra");
+        for (const value of Object.values(row.visit_data || {})) if (typeof value === "string") assert.match(value, /^(Sample|SMPL)/);
+        if (row.vehicle) assert.equal(row.vehicle.make, "Sample");
+      }
+    }
+    for (const row of await rig.rows("client_notes")) assert.equal(row.body, "Sample note");
+    for (const row of await rig.rows("vouchers")) if (row.message) assert.equal(row.message, "Sample message");
+    for (const row of await rig.rows("refunds")) assert.ok(["Sample reason", "cancelled"].includes(row.reason));
+    for (const row of await rig.rows("reservations", { kind: "block" })) assert.equal(row.note, "Sample time off");
+    await rig.check();
+  }
+});
+
+/* ---------- the shop's own rules ---------- */
+
+/* Takes every visit out of the book and asks the engine for its place again, with all the others still in it. */
+test("every visit has a place the engine gives, at a moment when it could be booked", async () => {
+  for (const trade of TRADES) {
+    const rig = await seeded(all[trade]());
+    const bookings = await rig.rows("bookings");
+    const reservations = await rig.rows("reservations");
+    // A visit that was called off or missed left its place to somebody else.
+    for (const row of bookings.filter((one) => !["cancelled", "no_show"].includes(one.status))) {
+      const service = serviceOf(rig, row);
+      const near = reservations.filter((one) => one.booking_id !== row.id && one.start_at < row.end_at + DAY && one.end_at > row.start_at - DAY);
+      const request = { kind: "booking", lines: row.lines, slot: { start: row.start_at, resourceId: row.resource_id }, partySize: row.party_size };
+      if (row.address) request.postal = row.address.postal;
+      const place = Engine().place(rig.config, request, { reservations: near, stock: {}, orders: [], live_queue: null }, row.created_at);
+      assert.equal(place.ok, true, trade + " " + row.ref + " (" + service.id + "): " + JSON.stringify(place));
+      assert.deepEqual([place.start_at, place.end_at, place.mode], [row.start_at, row.end_at, row.mode]);
+      assert.ok(row.created_at < rig.clock.now() && row.created_at < row.start_at);
+      if (service.vehicle) assert.ok(row.vehicle && row.vehicle_id);
+      if (service.address) assert.ok(row.address.line1 && row.address.postal);
+      const expected = row.end_at <= rig.clock.now() ? ["done"] : row.start_at <= rig.clock.now() ? ["arrived"] : ["confirmed"];
+      assert.ok(expected.includes(row.status), row.ref + " is " + row.status);
+    }
+    assert.equal(new Set(bookings.map((row) => row.ref)).size, bookings.length);
+    await rig.check();
+  }
+});
+
+test("four months of visits: regulars, new faces, and gaps left free", async () => {
+  for (const trade of TRADES) {
+    const rig = await seeded(all[trade]());
+    const now = rig.clock.now();
+    const people = await rig.rows("clients");
+    assert.ok(people.length >= 40 && people.length <= 60);
+    const bookings = await rig.rows("bookings");
+    const past = bookings.filter((row) => row.start_at < now);
+    assert.ok(past.length >= 60 && past.length <= 420, trade + ": " + past.length + " visits");
+    assert.ok(Math.min(...past.map((row) => row.start_at)) < now - 75 * DAY, trade + " goes back far enough");
+    const visits = new Map();
+    for (const row of bookings.filter((one) => one.client_id)) visits.set(row.client_id, (visits.get(row.client_id) || 0) + 1);
+    assert.ok(Array.from(visits.values()).filter((count) => count >= 3).length >= 5, trade + " has regulars");
+    assert.ok(people.filter((row) => row.created_at > now - 30 * DAY).length >= 3, trade + " has new clients");
+    const missed = bookings.filter((row) => row.status === "no_show");
+    assert.ok(missed.length >= 1 && new Set(missed.map((row) => row.client_id)).size === 1, "one person does not show up");
+    // Nobody has a history from before we knew them, or is in two places on one day.
+    const known = new Map(people.map((row) => [row.id, row]));
+    const days = new Set();
+    for (const row of bookings.filter((one) => one.client_id)) {
+      assert.ok(known.get(row.client_id).created_at <= row.created_at);
+      const key = row.client_id + dayOf(rig, row.start_at);
+      assert.ok(!days.has(key), "twice on one day");
+      days.add(key);
+    }
+    for (const row of people) if (row.last_visit_at) assert.ok(row.last_visit_at <= now);
+    const ahead = bookings.filter((row) => row.start_at > now);
+    assert.ok(ahead.length >= 5, trade + ": " + ahead.length + " coming visits");
+    // There is still room in the coming week for whoever tries the booking page.
+    const service = rig.config.services.find((one) => !one.hidden && one.mode === "appointment") || rig.config.services.find((one) => one.mode === "table");
+    if (service) {
+      const zone = rig.config.zones[0];
+      const request = { from: dayOf(rig, now + DAY), count: 7, lines: [{ id: service.id, qty: 1, variants: (service.variants || []).reduce((out, id) => Object.assign(out, { [id]: rig.config.variants.find((one) => one.id === id).choices[0].id }), {}) }], partySize: 2 };
+      if (service.address && zone) request.postal = (zone.zips[0] + "00000").slice(0, 5);
+      const free = await rig.ok("slots.days", request);
+      const working = free.days.filter((day) => !["not_that_day", "closed"].includes(day.reason));
+      assert.ok(working.filter((day) => day.open).length * 2 >= working.length, trade + ": " + JSON.stringify(free.days));
+    }
+  }
+});
+
+test("the hints in shop.js: how many people, gift cards and waits, and how busy", async () => {
+  const shop = barber();
+  shop.seed = { busy: 0.2, clients: 44, gifts: 3, waits: 1 };
+  const quiet = await seeded(shop);
+  assert.equal((await quiet.rows("clients")).length, 44);
+  assert.equal((await quiet.rows("vouchers", { kind: "gift" })).length + (await quiet.rows("vouchers", { kind: "service" })).length, 3);
+  assert.equal((await quiet.rows("waits")).length, 1);
+  const busy = await seeded(Object.assign(barber(), { seed: { busy: 0.9 } }));
+  // The past is kept to a size a phone can carry, so what is compared is the coming days.
+  const coming = async (rig) => (await rig.rows("bookings", { start_at: { gt: rig.clock.now() } })).length;
+  assert.ok((await coming(busy)) > 1.5 * (await coming(quiet)), (await coming(busy)) + " against " + (await coming(quiet)));
+  await quiet.check();
+  await busy.check();
+  // Nothing at all is an answer too.
+  const none = await seeded(Object.assign(barber(), { seed: { busy: 0, clients: 0, gifts: 0, waits: 0 } }));
+  assert.equal((await none.rows("bookings")).length, 0);
+  await none.check();
+});
+
+test("a day with the shop closed, and a shop without hours, services or a menu", async () => {
+  const closed = await seeded(barber(), "2027-01-04 12:00"); // a Monday
+  assert.equal((await closed.rows("bookings")).filter((row) => dayOf(closed, row.start_at) === "2027-01-04").length, 0);
+  await closed.check();
+  for (const more of [{ hours: null, hoursOn: {} }, { services: [], packs: [], gift: null, resources: [] }]) {
+    const rig = await seeded(Object.assign(barber(), more));
+    assert.equal((await rig.rows("bookings")).length, 0);
+    assert.ok((await rig.rows("clients")).length > 0);
+    await rig.check();
+  }
+  const bare = { id: "bare", name: "Bare", trade: "restaurant", demo: true, tz: "America/New_York", currency: "USD" };
+  await (await seeded(bare)).check();
+  // The day the clocks change, just after midnight, and the last minute of the year.
+  for (const at of ["2027-03-14 01:30", "2027-01-06 00:01", "2026-12-31 23:59"]) for (const trade of TRADES) await (await seeded(all[trade](), at)).check();
+});
+
+/* ---------- money ---------- */
+
+test("deposits, holds, cards and tips are what the policy and the engine say", async () => {
+  const kinds = {};
+  for (const trade of TRADES) {
+    const rig = await seeded(all[trade]());
+    const payments = await rig.rows("payments");
+    const byBooking = new Map();
+    for (const row of payments) if (row.booking_id) byBooking.set(row.booking_id, (byBooking.get(row.booking_id) || []).concat(row));
+    kinds[trade] = new Set(payments.map((row) => row.kind));
+    for (const row of await rig.rows("bookings")) {
+      const mine = byBooking.get(row.id) || [];
+      const { quote } = row;
+      if (quote.dueNowCents > 0) assert.equal(sum(mine.filter((one) => ["deposit", "prepay"].includes(one.kind)), (one) => one.amount_cents), quote.dueNowCents);
+      if (quote.policy.needsCard) assert.ok(row.card_id, row.ref + " has the card the policy asks for");
+      if (row.status === "done") {
+        const bill = Engine().due(row, mine);
+        assert.equal(bill.dueCents, bill.refundedCents, row.ref + " is paid, but for what the owner gave back");
+      }
+      if (row.status === "confirmed" && quote.holdWhen === "now") assert.equal(mine.filter((one) => one.status === "authorized").length, 1);
+      if (row.status !== "confirmed" && row.status !== "arrived") assert.equal(mine.filter((one) => one.status === "authorized").length, 0, row.ref + " has nothing held any more");
+      if (["cancelled", "no_show"].includes(row.status)) assert.equal(row.fee_done, true);
+    }
+    for (const row of payments) {
+      assert.ok(row.tip_cents <= row.amount_cents);
+      if (row.status === "succeeded" && row.mode !== "setup") {
+        assert.ok(row.captured_cents > 0 && row.settled_at <= rig.clock.now());
+        if (row.mode !== "cash") assert.ok(row.amount_cents >= 50);
+      }
+      const back = await rig.rows("refunds", { payment_id: row.id });
+      assert.equal(sum(back, (one) => one.amount_cents), row.refunded_cents);
+    }
+    assert.ok(payments.some((row) => row.tip_cents > 0) || !rig.config.tips.percents.length, trade + " has tips");
+    assert.ok((await rig.rows("refunds")).some((row) => row.by_staff), trade + " has a refund by the owner");
+    const cancelled = (await rig.rows("bookings", { status: "cancelled" })).map((row) => row.quote.outcome);
+    assert.ok(cancelled.some((outcome) => outcome.free), trade + " has one in good time");
+    const policies = [rig.config.policy].concat(rig.config.services.map((service) => service.policy)).filter(Boolean);
+    if (policies.some((policy) => policy.lateFee)) assert.ok(cancelled.some((outcome) => outcome.feeCents > 0), trade + " has a late one with its fee");
+  }
+  assert.ok(kinds.barber.has("deposit") && kinds.barber.has("card_setup"));
+  assert.ok(Object.values(kinds).some((set) => set.has("hold")), "somebody has a hold");
+});
+
+test("gift cards, packs and plans are in use, and every balance is what its moves say", async () => {
+  const seen = { gift: 0, partly: 0, pack: 0, packUsed: 0, plan: 0, renewal: 0, pass: 0, code: 0 };
+  for (const trade of TRADES) {
+    const rig = await seeded(all[trade]());
+    const vouchers = await rig.rows("vouchers");
+    for (const row of vouchers) {
+      const moves = await rig.rows("voucher_moves", { voucher_id: row.id });
+      if (row.uses_left !== null) assert.equal(sum(moves, (move) => move.delta_uses), row.uses_left);
+      assert.equal(row.status === "used", !row.balance_cents && !row.uses_left && row.kind !== "pass");
+      assert.ok(row.code_hash && row.code_hint);
+      for (const move of moves) assert.ok(move.created_at <= rig.clock.now() && move.created_at >= row.created_at);
+      if (row.kind === "gift" || row.kind === "service") seen.gift += 1;
+      if (row.kind === "gift" && row.balance_cents > 0 && row.balance_cents < row.initial_cents) seen.partly += 1;
+      if (row.kind === "pass" || row.kind === "code") seen[row.kind] += 1;
+    }
+    const credits = await rig.rows("credits");
+    seen.pack += credits.filter((row) => row.reason === "pack").length;
+    seen.packUsed += credits.filter((row) => row.reason === "used").length;
+    seen.plan += (await rig.rows("memberships")).length;
+    seen.renewal += (await rig.rows("payments", { kind: "plan", mode: "saved" })).length;
+    const lots = new Map();
+    for (const row of credits) lots.set(row.purchase_id + row.expires_at, (lots.get(row.purchase_id + row.expires_at) || 0) + row.delta);
+    for (const [key, left] of lots) assert.ok(left >= 0, trade + ": more used than bought, " + key);
+    for (const row of await rig.rows("memberships")) assert.ok(row.period_end > rig.clock.now(), "a running plan is paid for");
+    for (const row of await rig.rows("purchases")) assert.equal((await rig.rows("payments", { purchase_id: row.id })).filter((one) => one.mode === "pay").length, 1);
+  }
+  for (const name of Object.keys(seen)) assert.ok(seen[name] > 0, name + ": " + JSON.stringify(seen));
+});
+
+/* ---------- what a trade has of its own ---------- */
+
+test("a restaurant has orders waiting, being made and ready, at any open hour, and stock partly sold", async () => {
+  for (const at of ["2027-01-05 12:10", "2027-01-05 18:40"]) {
+    const rig = await seeded(restaurant(), at);
+    const board = await rig.ok("admin.orders", {}, rig.owner);
+    for (const status of ["received", "making", "ready"]) assert.ok(board[status].length >= 1, at + " has one " + status);
+    const today = await rig.rows("orders", { day: "2027-01-05" });
+    assert.ok(today.some((row) => row.status === "picked_up"), "and some are done");
+    assert.deepEqual(today.map((row) => row.number).sort((a, b) => a - b), today.map((row, i) => (rig.config.order.firstNumber || 1) + i));
+    // The next customer gets the next number.
+    const item = rig.config.items.find((one) => !one.hidden && !one.days && one.priceCents > 0 && !(one.groups || []).length && !(one.variants || []).length);
+    const added = await rig.ok("admin.order.new", { lines: [{ id: item.id, qty: 1 }], pay: "cash", client: { name: "Sample Guest" }, idem: rig.idem() }, rig.staff);
+    assert.equal((added.order || added).number, Math.max(...today.map((row) => row.number)) + 1);
+    const counted = await rig.rows("stock");
+    assert.ok(counted.length > 0);
+    for (const row of counted) {
+      const thing = rig.config.items.concat(rig.config.pools).find((one) => one.id === row.id);
+      assert.ok(row.left < thing.stock, row.id + " is partly sold");
+    }
+    await rig.check();
+  }
+  // At night: orders for the next opening, none being cooked for people who are not there.
+  const night = await seeded(restaurant(), "2027-01-05 23:40");
+  const open = (await night.rows("orders")).filter((row) => ["received", "making"].includes(row.status));
+  assert.ok(open.length > 0 && open.every((row) => row.pickup_at > night.clock.now()));
+  await night.check();
+});
+
+test("car care has cars and a live line, a spa has its forms, and people wait for an opening", async () => {
+  const wash = await seeded(carcare());
+  assert.ok((await wash.rows("vehicles")).length > 10);
+  const line = await wash.ok("admin.queue", {}, wash.owner);
+  assert.ok(JSON.stringify(line).includes("working"));
+  assert.ok((await wash.rows("shops"))[0].live_queue.entries.length >= 4);
+  assert.equal((await wash.rows("shops"))[0].config, null, "the settings are not touched");
+  const calm = await seeded(spa());
+  const forms = await calm.rows("form_answers");
+  assert.ok(forms.length > 5);
+  for (const row of forms) {
+    const form = calm.config.forms.find((one) => one.id === row.form_id);
+    for (const field of form.fields.filter((one) => one.required)) assert.ok(row.answers[field.id] !== undefined, field.id + " is filled in");
+    if (form.sign) assert.ok(row.signed_name && row.signed_at);
+  }
+  for (const trade of TRADES) {
+    const rig = await seeded(all[trade]());
+    const waits = await rig.rows("waits");
+    assert.ok(waits.length >= 2 && waits.every((row) => row.status === "waiting" && row.day > dayOf(rig, rig.clock.now())));
+    assert.ok((await rig.rows("client_notes")).length >= 5);
+    assert.ok((await rig.rows("messages")).length >= 10);
+    if (rig.config.visitFields.length) assert.ok((await rig.rows("bookings")).some((row) => row.visit_data), trade + " has visit records");
+  }
+});
+
+/* ---------- the console works on it ---------- */
+
+/* One call of every admin operation, on sample rows. `use` runs one and remembers that it did. */
+async function useConsole(rig, used) {
+  const now = () => rig.clock.now();
+  const use = async (name, args, auth) => { used.add(name); return rig.ok(name, args, auth || rig.owner); };
+  const live = async (more) => (await rig.rows("bookings", { status: "confirmed" })).filter((row) => row.client_id && row.start_at > now() + 2 * HOUR && (!more || more(row))).sort((a, b) => a.start_at - b.start_at);
+  const today = dayOf(rig, now());
+  const { config } = rig;
+
+  // Looking.
+  const board = await use("admin.today", {}, rig.staff);
+  assert.ok(board);
+  await use("admin.calendar", { from: today, to: Engine().time.addDays(today, 6) }, rig.staff);
+  for (const row of (await rig.rows("bookings")).filter((one, i) => i % 9 === 0 || one.status !== "done")) {
+    await use("admin.booking.get", { id: row.id }, rig.staff);
+    await use("admin.checkout.get", { bookingId: row.id }, rig.staff);
+  }
+  const waits = await use("admin.waits", {}, rig.staff);
+  assert.ok(JSON.stringify(waits).includes("wt_"));
+  await use("admin.clients", { sort: "spend" });
+  for (const row of (await rig.rows("clients")).slice(0, 12)) await use("admin.client.get", { id: row.id }, rig.staff);
+  const books = await use("admin.money", { from: Engine().time.addDays(today, -120), to: today });
+  assert.ok(books.takenCents > 0 && books.sample !== false);
+  await use("admin.money.mine", {}, await staffWithChair(rig));
+  assert.ok((await use("admin.payments", {})).total > 0);
+  const mail = await use("admin.messages", {});
+  assert.ok(mail.total > 0);
+  await use("admin.audit", {});
+  await use("admin.staff", {});
+  await use("admin.plans", {}, rig.staff);
+  await use("admin.vouchers", {});
+  await use("admin.catalog.get", {});
+  await use("admin.status", {});
+  await use("admin.stock", {}, rig.staff);
+  await use("admin.queue", {}, rig.staff);
+  for (const what of ["bookings", "orders", "payments", "clients"]) await use("admin.export", { what });
+
+  // Visits.
+  const [first] = await live();
+  await use("admin.booking.edit", { id: first.id, note: "Rings the bell" });
+  await use("admin.booking.send", { id: first.id, what: "confirmation" });
+  await use("admin.booking.say", { id: first.id, what: "late", minutes: 10 });
+  await use("admin.visit.save", { bookingId: first.id, notes: "All good" });
+  await use("admin.booking.change", { id: first.id, lines: first.lines, partySize: first.party_size });
+  await moveOne(rig, use, live);
+  const plain = await live((row) => !row.quote.creditUsed && serviceOf(rig, row).mode !== "days");
+  await use("admin.booking.repeat", { id: plain[0].id, everyWeeks: 1, count: 1 });
+  const toCancel = await live((row) => row.id !== first.id && row.card_id);
+  if (toCancel.length > 2) {
+    await use("admin.booking.cancel", { id: toCancel[0].id, by: "client", fee: "policy" });
+    await use("admin.booking.cancel", { id: toCancel[1].id, by: "shop" });
+  } else await use("admin.booking.cancel", { id: (await live((row) => row.id !== first.id))[0].id, by: "shop" });
+
+  // The counter: every coming visit up to tomorrow evening arrives, and is paid in one of the ways.
+  const ways = ["saved_card", "cash", "reader", "saved_card"];
+  let turn = 0;
+  let missed = false;
+  for (const row of (await rig.rows("bookings", { status: "confirmed", start_at: { lt: now() + 30 * HOUR } })).sort((a, b) => a.start_at - b.start_at)) {
+    if (now() < row.start_at) rig.clock.set(row.start_at + 60000);
+    if (!missed && row.client_id && turn > 0) {
+      missed = true;
+      await use("admin.booking.noShow", { id: row.id, fee: "policy" });
+      continue;
+    }
+    await use("admin.booking.status", { id: row.id, status: "arrived" }, rig.staff);
+    if (turn === 0) {
+      const extra = await use("admin.checkout.extra", { bookingId: row.id, name: "Something small", cents: 700, qty: 1 }, rig.staff);
+      const id = (extra.extras || []).find((one) => one.name === "Something small").id;
+      await use("admin.checkout.extra.remove", { bookingId: row.id, id }, rig.staff);
+    }
+    const held = (await rig.rows("payments", { booking_id: row.id, status: "authorized" }))[0];
+    const bill = await use("admin.checkout.get", { bookingId: row.id }, rig.staff);
+    if (held && turn % 2) await use("admin.checkout.release", { bookingId: row.id });
+    else if (held) await use("admin.checkout.pay", { bookingId: row.id, method: "capture_hold", amountCents: Math.min(held.amount_cents, Math.max(50, bill.dueCents)), idem: rig.idem() });
+    const due = (await use("admin.checkout.get", { bookingId: row.id }, rig.staff)).dueCents;
+    const method = ways[turn % ways.length] === "saved_card" && !row.card_id ? "cash" : ways[turn % ways.length];
+    if (due >= 50) await use("admin.checkout.pay", { bookingId: row.id, method, tipCents: 300, idem: rig.idem() }, rig.staff);
+    await use("admin.booking.status", { id: row.id, status: "done" }, rig.staff);
+    turn += 1;
+  }
+  assert.ok(turn > 0);
+
+  // Money back: a paid visit, a kept fee.
+  const paid = (await rig.rows("payments", { status: "succeeded" })).filter((row) => row.captured_cents - row.refunded_cents >= 1000 && ["pay", "saved"].includes(row.mode) && row.booking_id && !row.kind.startsWith("fee_"));
+  const back = await use("admin.refund", { paymentId: paid[0].id, amountCents: 500, reason: "Not happy", idem: rig.idem() });
+  assert.equal(back.refund.status, "succeeded");
+  const fees = (await rig.rows("payments", { kind: { in: ["fee_late_cancel", "fee_no_show"] }, status: "succeeded" })).filter((row) => row.refunded_cents === 0);
+  const kept = (await rig.rows("bookings", { status: { in: ["no_show", "cancelled"] } })).filter((row) => row.quote.outcome && row.quote.outcome.feeCents > 0);
+  if (fees.length) await use("admin.fee.waive", { paymentId: fees[0].id });
+  else if (kept.length) await use("admin.fee.waive", { bookingId: kept[0].id });
+
+  // The book of people.
+  const people = await rig.rows("clients");
+  await use("admin.client.save", { id: people[1].id, name: people[1].name, tags: ["regular"] });
+  await use("admin.client.vehicle.save", { clientId: people[1].id, vehicle: { make: "Honda", model: "Fit" } });
+  const added = await use("admin.client.note.add", { clientId: people[1].id, body: "Prefers mornings" });
+  await use("admin.client.note.remove", { id: (added.note || (await rig.rows("client_notes", { client_id: people[1].id })).pop()).id });
+  await use("admin.client.save", { id: people[2].id, mergeId: people[3].id });
+  await use("admin.client.export", { id: people[1].id });
+  await use("admin.client.erase", { id: people[4].id });
+  await use("admin.clients.import", { rows: [{ name: "Sample Import", email: "import@example.com" }] });
+  await photos(rig, use, people[1]);
+
+  // What was sold ahead.
+  const vouchers = await rig.rows("vouchers", { status: "active" });
+  const money = vouchers.find((row) => row.kind === "gift" && row.balance_cents > 1000);
+  await use("admin.voucher.look", { voucherId: (money || vouchers[0]).id }, rig.staff);
+  if (money) {
+    await use("admin.voucher.redeem", { voucherId: money.id, amountCents: 500, idem: rig.idem() }, rig.staff);
+    await use("admin.voucher.adjust", { id: money.id, amountCents: 500, reason: "goodwill", idem: rig.idem() });
+    await use("admin.voucher.resend", { id: money.id });
+    const other = vouchers.find((row) => row.id !== money.id);
+    if (other) await use("admin.voucher.void", { id: other.id, reason: "other" });
+  }
+  for (const row of vouchers.filter((one) => ["code", "pass"].includes(one.kind)).slice(0, 2)) {
+    if ((await rig.store.get("vouchers", row.id)).status === "active") used.add("admin.voucher.redeem"), await rig.call("admin.voucher.redeem", { voucherId: row.id, idem: rig.idem() }, rig.staff);
+  }
+  if (config.gift) await use("admin.voucher.issue", { amountCents: 2500, to: { name: "Sample Friend", email: "friend@example.com" }, pay: "cash", reason: "sold", idem: rig.idem() });
+  if (config.packs.length) await use("admin.purchase.new", { packId: config.packs[0].id, clientId: people[1].id, pay: "cash", idem: rig.idem() }, rig.staff);
+  const lot = (await rig.rows("credits", { reason: "pack" })).find((row) => row.client_id !== people[4].id && row.client_id !== people[3].id);
+  if (lot) await use("admin.credit.adjust", { clientId: lot.client_id, serviceId: lot.service_id, delta: 1, reason: "goodwill", idem: rig.idem() });
+  const members = (await rig.rows("memberships", { status: "active" })).filter((row) => row.client_id !== people[4].id);
+  if (members.length) await use("admin.plan.stop", { id: members[0].id });
+  if (members.length > 1) { used.add("admin.plan.cardLink"); await rig.call("admin.plan.cardLink", { id: members[1].id }, rig.owner); }
+
+  // Orders, the shelf and the line.
+  const orders = await rig.rows("orders", { status: { in: ["received", "making", "ready"] } });
+  if (orders.length) {
+    rig.clock.set(Math.max(now(), rig.at("2027-01-06 12:00")));
+    await use("admin.order.get", { id: orders[0].id }, rig.staff);
+    await use("admin.order.time", { id: orders[1].id, minutes: 20 }, rig.staff);
+    const steps = ["received", "making", "ready", "picked_up"];
+    for (const order of orders.slice(1)) for (const status of steps.slice(steps.indexOf(order.status) + 1)) await use("admin.order.status", { id: order.id, status }, rig.staff);
+    await use("admin.order.cancel", { id: orders[0].id, refund: true, reason: "Ran out" });
+    await use("admin.order.number", {}, rig.staff);
+    const item = config.items.find((one) => !one.hidden && !one.days && one.priceCents > 0 && !(one.groups || []).length && !(one.variants || []).length);
+    await use("admin.order.new", { lines: [{ id: item.id, qty: 1 }], pay: "cash", client: { name: "Sample Guest" }, idem: rig.idem() }, rig.staff);
+  }
+  const shelf = await rig.rows("stock");
+  if (shelf.length) await use("admin.stock.set", { id: shelf[0].id, left: 9, soldOut: false }, rig.staff);
+  if (config.queue) {
+    const { entries } = (await rig.rows("shops"))[0].live_queue;
+    const next = entries.find((one) => one.status === "in_line");
+    await use("admin.queue.step", { id: next.id, status: "working" }, rig.staff);
+    await use("admin.queue.step", { id: next.id, status: "ready" }, rig.staff);
+    await use("admin.queue.remove", { id: next.id }, rig.staff);
+    await use("admin.queue.add", { lane: config.queue.lanes[0].id, label: "Blue sedan" }, rig.staff);
+    await use("admin.queue.pause", { on: true, minutes: 10, reason: "Cleaning" }, rig.staff);
+  }
+
+  // The shop itself.
+  const [wait] = await rig.rows("waits", { status: "waiting" });
+  if (wait) await use("admin.wait.remove", { id: wait.id }, rig.staff);
+  const block = (await rig.rows("reservations", { kind: "block", active: true }))[0];
+  if (block) await use("admin.block.remove", { id: block.id }, rig.staff);
+  await blockSomewhere(rig, use);
+  await newVisit(rig, use);
+  const far = Engine().time.addDays(dayOf(rig, now()), 5);
+  await use("admin.day.close", { date: far, then: "cancel", reason: "Closed", preview: true });
+  await use("admin.day.close", { date: far, then: "cancel", reason: "Closed", idem: rig.idem() });
+  await use("admin.staff.save", { name: "Kim", email: "kim@example.com", role: "staff", active: true });
+  await use("admin.station.open", { name: "Front desk" });
+  await use("admin.catalog.save", { set: { "booking.moves": 3 } });
+}
+
+async function staffWithChair(rig) {
+  const chair = rig.config.resources.find((one) => one.kind === "staff") || rig.config.resources[0];
+  const auth = await rig.asStaff("staff", "Mine");
+  auth.staff = await rig.store.update("staff", auth.staff.id, { resource_id: chair.id });
+  return auth;
+}
+
+async function moveOne(rig, use, live) {
+  for (const row of (await live()).slice(1, 10)) {
+    for (let ahead = 2; ahead < 12; ahead += 1) {
+      const request = { date: dayOf(rig, rig.clock.now() + ahead * DAY), lines: row.lines, partySize: row.party_size };
+      if (row.address) request.postal = row.address.postal;
+      const free = (await rig.ok("slots.day", request)).slots;
+      if (!free.length) continue;
+      return use("admin.booking.move", { id: row.id, slot: { start: free[0].start, resourceId: free[0].resourceId || row.resource_id } });
+    }
+  }
+  return assert.fail("nothing could be moved");
+}
+
+async function blockSomewhere(rig, use) {
+  const at = rig.clock.now() + 60 * DAY;
+  return use("admin.block.add", { resourceId: rig.config.resources[0].id, start: at, end: at + HOUR, note: "Away" }, rig.staff);
+}
+
+async function newVisit(rig, use) {
+  const past = (await rig.rows("bookings", { status: "done" })).pop();
+  for (let ahead = 1; ahead < 14; ahead += 1) {
+    const request = { date: dayOf(rig, rig.clock.now() + ahead * DAY), lines: past.lines, partySize: past.party_size };
+    if (past.address) request.postal = past.address.postal;
+    const free = (await rig.ok("slots.day", request)).slots;
+    if (!free.length) continue;
+    const args = Object.assign({}, request, { slot: { start: free[0].start, resourceId: free[0].resourceId }, client: rig.someone(), pay: "none", idem: rig.idem() });
+    delete args.date;
+    if (past.address) args.address = past.address;
+    if (past.vehicle) args.vehicle = { make: "Honda", model: "Fit", year: 2020, color: "Blue" };
+    return use("admin.booking.new", args);
+  }
+  return assert.fail("no room for a new visit");
+}
+
+// One transparent pixel.
+const DOT = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+async function photos(rig, use, client) {
+  const started = await use("admin.client.photo.add", { clientId: client.id, kind: "before", file: { type: "image/png", base64: DOT }, idem: rig.idem() });
+  const photo = started.photo || (await rig.rows("photos"))[0];
+  await use("admin.client.photo.share", { id: photo.id, on: true, how: "spoken" });
+  await use("admin.client.photo.remove", { id: photo.id });
+}
+
+test("every button of the console works on the sample rows, in every trade", async () => {
+  const used = new Set(["admin.demo.reset"]); // on its own below
+  for (const trade of TRADES) {
+    const rig = await seeded(all[trade]());
+    try {
+      await useConsole(rig, used);
+    } catch (error) {
+      error.message = trade + ": " + error.message;
+      throw error;
+    }
+    for (let i = 0; i < 3; i += 1) { await rig.ok("sys.sweep", {}, rig.system); rig.clock.forward("12h"); }
+    const strangers = (await rig.rows("payments", { sample: true })).filter((row) => row.intent_id);
+    assert.deepEqual(strangers, [], "no sample payment ever reached the gateway");
+    assert.deepEqual(rig.mail.filter((one) => /\.(\w+)@example\.com/.test(one.to || "")).map((one) => one.to), [], "no sample client got mail");
+    await rig.check();
+  }
+  const missing = globalThis.CoreOps.list().map((one) => one.name).filter((name) => name.startsWith("admin.") && !used.has(name));
+  assert.deepEqual(missing, [], "operations this test has not tried");
+});
+
+test("the sweep leaves a seeded shop as it is, and sends nothing", async () => {
+  for (const trade of TRADES) {
+    const rig = await seeded(all[trade]());
+    const before = await rig.rows("payments");
+    await rig.ok("sys.sweep", {}, rig.system);
+    assert.deepEqual((await rig.rows("payments")).length, before.length, trade);
+    assert.equal(rig.mail.length, 0);
+    const board = await rig.ok("admin.today", {}, rig.owner);
+    assert.deepEqual((board.alerts || []).filter((one) => /message|mail/.test(one.kind || one.what || "")), []);
+    await rig.check();
+  }
+});
+
+test("starting again gives the same demo, twice", async () => {
+  for (const trade of TRADES) {
+    const rig = await seeded(all[trade]());
+    const auth = { kind: "staff", staff: (await rig.rows("staff", { email: "owner@example.com" }))[0], session: { id: "ss_test_x" } };
+    const plan = async () => (await rig.rows("bookings")).map((row) => row.id + row.status).sort();
+    const first = await plan();
+    const done = await rig.ok("admin.demo.reset", {}, auth);
+    assert.ok(done.made > 100 || typeof done.made === "object");
+    assert.deepEqual(await plan(), first);
+    assert.equal((await rig.rows("staff", { email: "owner@example.com" })).length, 1);
+    await rig.check();
+  }
+});

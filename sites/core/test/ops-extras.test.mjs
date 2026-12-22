@@ -1,0 +1,1285 @@
+/* Gift cards, packs, plans, prepaid codes and discount codes: node --test sites/core/test/ops-extras.test.mjs
+
+   January 5, 2027 is a Tuesday. A haircut is $40, a massage $120, a sauna session $35. */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { start as startRig, load } from "./harness.mjs";
+import { barber, carcare, restaurant, spa } from "./shops.mjs";
+
+await load();
+const Ops = globalThis.CoreOps;
+const SECOND = 1000, MINUTE = 60 * SECOND, DAY = 24 * 60 * MINUTE;
+
+/* ---------- helpers ---------- */
+
+async function shopOf(make, options) {
+  const settings = options || {};
+  const shop = make();
+  if (settings.shop) settings.shop(shop);
+  return startRig(shop, { at: settings.at || "2027-01-05 09:00", demo: settings.demo });
+}
+
+/* The books of the rig, and three more of our own: uses add up like money does, no table holds a code that works,
+   and no message does either. */
+async function books(rig) {
+  await rig.check();
+  const codes = [];
+  for (const voucher of await rig.rows("vouchers")) {
+    const moves = await rig.rows("voucher_moves", { voucher_id: voucher.id });
+    if (voucher.uses_left !== null) assert.equal(voucher.uses_left, moves.reduce((sum, row) => sum + row.delta_uses, 0), voucher.id + ": the uses are what their moves add up to");
+    const first = moves.filter((row) => row.reason === "issued");
+    assert.equal(first.length, 1, "one starting row");
+    const code = await Ops.voucherCode(rig.ctx(), voucher);
+    assert.equal(code.hash, voucher.code_hash);
+    codes.push(code.code, code.shown);
+  }
+  for (const table of Object.keys(globalThis.CoreTables.tables)) {
+    const text = JSON.stringify(await rig.rows(table));
+    for (const code of codes) assert.ok(!text.includes(code), table + " holds a code");
+  }
+  for (const client of await rig.rows("clients")) {
+    for (const row of await Ops.value.credits(rig.ctx(), rig.store, client.id)) assert.ok(row.left >= 0, "credits below zero");
+  }
+}
+
+const voucherOf = async (rig, where) => (await rig.rows("vouchers", where))[0];
+const codeOf = async (rig, voucher) => (await Ops.voucherCode(rig.ctx(), voucher)).shown;
+const movesOf = async (rig, id) => (await rig.rows("voucher_moves", { voucher_id: id })).map((row) => [row.reason, row.delta_cents, row.delta_uses]);
+const queued = (rig, template) => rig.rows("messages", { template });
+const change = (rig, fn) => rig.store.tx((tx) => fn(rig.ctx(), tx));
+const purchaseOf = async (rig, token) => Ops.byToken(rig.ctx(), rig.store, "purchase", token);
+
+async function pays(rig, name, args, auth) {
+  const made = await rig.ok(name, Object.assign({ idem: rig.idem() }, args), auth);
+  const done = made.payment ? await rig.pay(made.payment) : null;
+  if (done) assert.equal(done.status, "succeeded", JSON.stringify(done));
+  return made;
+}
+
+/* A gift card for the buyer, ready to spend. */
+async function card(rig, cents, more) {
+  const made = await pays(rig, "gift.start", Object.assign({ amountCents: cents, from: rig.someone() }, more));
+  const purchase = await purchaseOf(rig, made.token);
+  const voucher = await voucherOf(rig, { purchase_id: purchase.id });
+  return { made, purchase, id: voucher.id, code: await codeOf(rig, voucher), row: () => rig.store.get("vouchers", voucher.id), balance: async () => (await rig.store.get("vouchers", voucher.id)).balance_cents };
+}
+
+/* A booking or an order row to spend on, without the files that make real ones. */
+async function bill(rig, table, more) {
+  const isOrder = table === "orders";
+  const at = (more && more.start_at) || rig.clock.now();
+  const row = await rig.store.insert(table, Object.assign(isOrder ? { status: "received", lines: [], quote: { totalCents: 0 } } : {
+    ref: "B-" + (await rig.rows("bookings")).length, status: "done", mode: "exact", start_at: at, end_at: at + 30 * MINUTE, lines: [], quote: { totalCents: 0 }
+  }, more));
+  if (!isOrder) await rig.store.insert("reservations", { resource_id: "chair-" + row.ref, booking_id: row.id, start_at: row.start_at, end_at: row.end_at, units: 1, capacity: 1, active: true });
+  return row;
+}
+
+async function callOff(rig, booking) {
+  await rig.store.tx(async (tx) => {
+    await tx.update("bookings", booking.id, { status: "cancelled" });
+    await tx.release(booking.id);
+  });
+}
+
+const stoppedWith = (code, words) => (err) => err.code === code && (!words || words.test(err.coreStop.message));
+
+const quoteOf = async (rig, request, auth) => {
+  const facts = await Ops.value.facts(rig.ctx(auth), rig.store, request, auth && auth.client ? auth.client : null);
+  return globalThis.CoreEngine.quote(rig.config, request, facts);
+};
+
+/* ---------- gift cards ---------- */
+
+test("a gift card for oneself: made after payment, one starting row, the code by email and on the page", async () => {
+  const rig = await shopOf(barber);
+  const buyer = rig.someone();
+  const made = await rig.ok("gift.start", { amountCents: 5000, from: buyer, design: "plain", idem: rig.idem() });
+  assert.equal(made.purchase.status, "pending");
+  assert.equal(made.payment.amountCents, 5000);
+  assert.equal((await rig.rows("vouchers")).length, 0, "nothing exists before it is paid");
+  assert.deepEqual((await rig.ok("purchase.get", { token: made.token })).vouchers, []);
+  await rig.pay(made.payment);
+  await rig.pay(made.payment); // the page asks twice
+
+  const voucher = await voucherOf(rig);
+  assert.equal((await rig.rows("vouchers")).length, 1);
+  assert.deepEqual([voucher.kind, voucher.status, voucher.initial_cents, voucher.balance_cents, voucher.uses_left], ["gift", "active", 5000, 5000, null]);
+  assert.deepEqual(await movesOf(rig, voucher.id), [["issued", 5000, 0]]);
+  const seen = await rig.ok("purchase.get", { token: made.token });
+  assert.equal(seen.purchase.status, "paid");
+  assert.equal(seen.vouchers[0].shown, await codeOf(rig, voucher));
+  assert.equal(seen.vouchers[0].qr, seen.vouchers[0].code);
+  assert.equal(seen.vouchers[0].balanceCents, 5000);
+  assert.equal(seen.vouchers[0].left, "$50 is left on it.");
+  assert.equal(seen.canCancel, false);
+  assert.equal((await queued(rig, "code_ready")).length, 1);
+  assert.equal((await queued(rig, "gift_delivery")).length, 0);
+
+  await rig.sweep();
+  const mail = rig.mail.find((one) => one.to === buyer.email && /code/i.test(one.subject));
+  assert.ok(mail.text.includes(await codeOf(rig, voucher)), "the mail has the code, worked out when it was sent");
+  await books(rig);
+});
+
+test("a gift card for someone else: they get the code, the buyer gets the last four characters and no more", async () => {
+  const rig = await shopOf(spa);
+  const buyer = rig.someone();
+  const made = await pays(rig, "gift.start", {
+    amountCents: 12000, from: buyer, to: { name: "Rosa Sample", email: "rosa@example.com" }, message: "Happy birthday, Rosa", design: "leaf",
+    sign: [[[10, 20], [30, 40]], [[500, 0], [1000, 1000]]]
+  });
+  const voucher = await voucherOf(rig);
+  const code = await codeOf(rig, voucher);
+  assert.equal(voucher.client_id, null, "not in the buyer's account");
+  assert.equal(voucher.recipient.email, "rosa@example.com");
+  assert.ok(voucher.delivered_at);
+
+  const seen = await rig.ok("purchase.get", { token: made.token });
+  const text = JSON.stringify(seen);
+  assert.ok(!text.includes(code) && !text.includes(code.replace(/-/g, "")), "the buyer never sees the code");
+  assert.ok(!text.includes("rosa@example.com"), "nor the whole address of the other person");
+  assert.equal(seen.vouchers[0].hint, code.slice(-4));
+  assert.deepEqual([seen.vouchers[0].code, seen.vouchers[0].shown, seen.vouchers[0].qr, seen.vouchers[0].balanceCents, seen.vouchers[0].status, seen.vouchers[0].delivered], [null, null, null, null, null, true]);
+
+  await rig.sweep();
+  const toRosa = rig.mail.filter((one) => one.to === "rosa@example.com");
+  const toBuyer = rig.mail.filter((one) => one.to === buyer.email);
+  assert.equal(toRosa.length, 1);
+  assert.ok(toRosa[0].text.includes(code) && toRosa[0].text.includes("Happy birthday, Rosa"));
+  assert.ok(toBuyer.length && toBuyer.every((one) => !one.text.includes(code)), "no mail to the buyer has the code");
+
+  const opened = await rig.ok("gift.open", { code });
+  assert.deepEqual([opened.from, opened.to, opened.message, opened.design, opened.service, opened.balanceCents, opened.shown], [buyer.name, "Rosa Sample", "Happy birthday, Rosa", "leaf", null, 12000, code]);
+  assert.deepEqual(opened.sign, [[[10, 20], [30, 40]], [[500, 0], [1000, 1000]]]);
+  assert.ok(!JSON.stringify(opened).includes(buyer.email));
+  await books(rig);
+});
+
+test("no email for the other person: the buyer gets the code and prints it", async () => {
+  const rig = await shopOf(barber);
+  const made = await pays(rig, "gift.start", { amountCents: 2500, from: rig.someone(), to: { name: "Uncle Sam Ple" } });
+  const seen = await rig.ok("purchase.get", { token: made.token });
+  assert.ok(seen.vouchers[0].shown);
+  assert.equal((await queued(rig, "code_ready")).length, 1);
+  assert.equal((await rig.ok("gift.open", { code: seen.vouchers[0].shown })).to, "Uncle Sam Ple");
+  const self = rig.someone();
+  await pays(rig, "gift.start", { amountCents: 2500, from: self, to: { name: "Me", email: self.email.toUpperCase() } });
+  assert.equal((await queued(rig, "gift_delivery")).length, 0, "one's own address is not someone else");
+  await books(rig);
+});
+
+test("what gift.start refuses", async () => {
+  const rig = await shopOf(barber);
+  let tries = 0;
+  const no = async (more, code, field) => {
+    tries += 1;
+    rig.ip = "203.0.113." + tries; // not what is tested here: how much one address may ask for
+    const error = await rig.refused("gift.start", Object.assign({ from: rig.someone(), idem: rig.idem() }, more), code);
+    if (field) assert.equal(error.field, field);
+    assert.ok(!/[!–—]/.test(error.message), error.message);
+  };
+  await no({ amountCents: 999 }, "bad_request");
+  await no({ amountCents: 50001 }, "bad_request");
+  await no({}, "bad_request", "amountCents");
+  await no({ amountCents: 5000, serviceId: "cut" }, "bad_request", "amountCents");
+  await no({ serviceId: "shave" }, "bad_request");
+  await no({ amountCents: 5000, design: "leaf" }, "bad_request", "design");
+  await no({ amountCents: 5000, message: "see https://bad.example/x" }, "bad_request", "message");
+  await no({ amountCents: 5000, message: "x".repeat(301) }, "bad_request", "message");
+  await no({ amountCents: 5000, from: { name: "No Mail", phone: "555-010-2222" } }, "bad_request", "from.email");
+  await no({ amountCents: 5000, deliverAt: rig.at("2027-01-09 09:00") }, "bad_request", "to.email");
+  await no({ amountCents: 5000, to: { name: "Ro", email: "ro@example.com" }, deliverAt: rig.at("2028-01-07 09:00") }, "too_far", "deliverAt");
+  await no({ amountCents: 5000, sign: [[[1, 2, 3]]] }, "bad_request");
+  await no({ amountCents: 5000, sign: [[[1, 2000]]] }, "bad_request");
+  await no({ amountCents: 5000, sign: [Array.from({ length: 500 }, () => [1, 1]), Array.from({ length: 500 }, () => [1, 1])] }, "bad_request", "sign");
+  assert.equal((await rig.rows("purchases")).length, 0);
+  const none = await shopOf(carcare);
+  await none.refused("gift.start", { amountCents: 5000, from: none.someone(), idem: none.idem() }, "bad_request");
+  await books(rig);
+});
+
+test("the same request twice is one purchase, and other details with the same key are refused", async () => {
+  const rig = await shopOf(barber);
+  const args = { amountCents: 5000, from: rig.someone(), idem: rig.idem() };
+  const one = await rig.ok("gift.start", args);
+  const two = await rig.ok("gift.start", args);
+  assert.equal(two.token, one.token);
+  assert.equal(two.payment.id, one.payment.id);
+  await rig.refused("gift.start", Object.assign({}, args, { amountCents: 6000 }), "conflict");
+  await rig.pay(one.payment);
+  const three = await rig.ok("gift.start", args);
+  assert.deepEqual([three.payment, three.token, three.purchase.status], [null, null, "paid"], "only the views once it is paid");
+  assert.equal((await rig.rows("purchases")).length, 1);
+  assert.equal((await rig.rows("vouchers")).length, 1);
+  await books(rig);
+});
+
+test("a gift card that goes out on a later day, across the change to summer time", async () => {
+  const rig = await shopOf(barber, { at: "2027-03-10 12:00" });
+  const day = rig.at("2027-03-15 08:00"); // the clocks change on March 14
+  const buyer = rig.someone();
+  await pays(rig, "gift.start", { amountCents: 5000, from: buyer, to: { name: "Ro", email: "ro@example.com" }, deliverAt: day });
+  const voucher = await voucherOf(rig);
+  assert.deepEqual([voucher.deliver_at, voucher.delivered_at], [day, null]);
+  await rig.sweep();
+  const note = rig.mail.find((one) => one.to === buyer.email && /gift/i.test(one.subject));
+  assert.ok(/March 15|Mar 15/.test(note.text), note.text);
+  await rig.refused("admin.voucher.resend", { id: voucher.id }, "not_allowed", rig.owner);
+  rig.clock.set("2027-03-15 07:59");
+  await rig.sweep();
+  assert.equal(rig.mail.filter((one) => one.to === "ro@example.com").length, 0);
+  rig.clock.set("2027-03-15 08:00");
+  await Promise.all([rig.sweep(), rig.sweep()]);
+  await rig.sweep();
+  assert.equal(rig.mail.filter((one) => one.to === "ro@example.com").length, 1, "once, however often the sweep runs");
+  assert.equal((await voucherOf(rig)).delivered_at, day);
+  await books(rig);
+});
+
+test("an end date counts from the day it goes out and includes that day", async () => {
+  const rig = await shopOf(barber, { shop: (shop) => { shop.gift.expiresDays = 30; } });
+  const mine = await card(rig, 5000);
+  assert.equal((await mine.row()).expires_at, rig.at("2027-02-04 23:59"));
+  await pays(rig, "gift.start", { amountCents: 5000, from: rig.someone(), to: { name: "Ro", email: "ro@example.com" }, deliverAt: rig.at("2027-01-20 08:00") });
+  assert.equal((await voucherOf(rig, { deliver_at: { ne: null } })).expires_at, rig.at("2027-02-19 23:59"));
+  rig.clock.set("2027-02-04 23:58");
+  assert.equal((await rig.ok("gift.check", { code: mine.code })).works, true);
+  rig.clock.set("2027-02-05 00:00");
+  const over = await rig.ok("gift.check", { code: mine.code });
+  assert.deepEqual([over.works, over.balanceCents], [false, 5000]);
+  assert.match(over.why, /ended/);
+  await assert.rejects(Ops.value.facts(rig.ctx(), rig.store, { kind: "booking", lines: [], giftCode: mine.code }, null), stoppedWith("gift_invalid", /ended/));
+  await books(rig);
+});
+
+test("a payment that is declined, given up, or never finished leaves no gift card", async () => {
+  const rig = await shopOf(barber);
+  const made = await rig.ok("gift.start", { amountCents: 5000, from: rig.someone(), idem: rig.idem() });
+  await rig.pay(made.payment, "declined");
+  assert.equal((await rig.rows("vouchers")).length, 0);
+  rig.clock.forward("31m");
+  await rig.sweep();
+  assert.equal((await rig.ok("purchase.get", { token: made.token })).purchase.status, "cancelled");
+  const again = await rig.ok("gift.start", { amountCents: 5000, from: rig.someone(), idem: rig.idem() });
+  await rig.pay(again.payment);
+  assert.equal((await rig.rows("vouchers")).length, 1);
+  await books(rig);
+});
+
+/* ---------- spending a balance ---------- */
+
+test("one card across a booking and an order: partial use, given back once, active again", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 5000);
+  const booking = await bill(rig, "bookings");
+  const order = await bill(rig, "orders");
+  const take = (cents, ids) => change(rig, (ctx, tx) => Ops.value.take(ctx, tx, Object.assign({ quote: { giftCents: cents, lines: [] }, request: { giftCode: gift.code } }, ids)));
+  await take(3000, { booking_id: booking.id });
+  assert.equal(await gift.balance(), 2000);
+  await take(3000, { booking_id: booking.id }); // asked again for the same booking
+  assert.equal(await gift.balance(), 2000);
+  await take(2000, { order_id: order.id });
+  assert.deepEqual([(await gift.row()).status, await gift.balance()], ["used", 0]);
+  await assert.rejects(take(100, { order_id: (await bill(rig, "orders")).id }), stoppedWith("gift_empty"));
+
+  for (let i = 0; i < 3; i += 1) await change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: booking.id }));
+  assert.deepEqual([(await gift.row()).status, await gift.balance()], ["active", 3000], "back once, and active again");
+  await change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { order_id: order.id }));
+  assert.equal(await gift.balance(), 5000);
+  // Late payment: the same booking takes it again, and nobody has the code any more.
+  await change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote: { giftCents: 1200, lines: [] }, request: {}, booking_id: booking.id }));
+  assert.equal(await gift.balance(), 3800);
+  await books(rig);
+});
+
+test("a part goes back: for good when the booking is over, and not when it was only changed", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 10000);
+  const booking = await bill(rig, "bookings", { status: "confirmed" });
+  await change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote: { giftCents: 8000, lines: [] }, request: { giftCode: gift.code }, booking_id: booking.id }));
+  const back = (cents) => change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: booking.id, giftCents: cents, credit: false }));
+  await back(1000); // something cheaper
+  assert.equal(await gift.balance(), 3000);
+  await callOff(rig, booking);
+  await back(5000); // a late cancellation: $20 stays for the fee
+  await back(5000);
+  await change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: booking.id }));
+  assert.equal(await gift.balance(), 8000);
+  await books(rig);
+});
+
+test("two people spend the last of one card at the same moment: one gets it", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 5000);
+  const rows = [await bill(rig, "bookings"), await bill(rig, "bookings")];
+  const results = await Promise.allSettled(rows.map((row) => change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote: { giftCents: 4000, lines: [] }, request: { giftCode: gift.code }, booking_id: row.id }))));
+  assert.deepEqual(results.map((one) => one.status).sort(), ["fulfilled", "rejected"]);
+  assert.equal(await gift.balance(), 1000);
+  await Promise.all(rows.concat(rows).map((row) => change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: row.id }))));
+  assert.equal(await gift.balance(), 5000, "given back at the same moment, and still once");
+  await books(rig);
+});
+
+test("a card that would leave 1 to 49 cents to pay leaves 50 cents, the least a card can be charged", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 3980);
+  const quote = await quoteOf(rig, { kind: "booking", lines: [{ id: "kids", qty: 1 }, { id: "cut", qty: 1 }], giftCode: gift.code });
+  assert.equal(quote.giftCents, 3980);
+  const near = await quoteOf(rig, { kind: "pack", packId: "five-cuts", giftCode: (await card(rig, 17980)).code });
+  assert.deepEqual([near.giftCents, near.dueNowCents], [17950, 50]);
+  const made = await pays(rig, "pack.start", { packId: "five-cuts", client: rig.someone(), giftCode: await codeOf(rig, await voucherOf(rig, { initial_cents: 17980 })) });
+  assert.equal(made.payment.amountCents, 50);
+  const rest = await voucherOf(rig, { initial_cents: 17980 });
+  assert.deepEqual([rest.balance_cents, rest.status], [30, "active"]);
+  await books(rig);
+});
+
+test("a purchase paid by gift card alone needs no payment step, and one that is given up returns the money", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 20000);
+  const made = await rig.ok("pack.start", { packId: "five-cuts", client: rig.someone(), giftCode: gift.code, idem: rig.idem() });
+  assert.deepEqual([made.payment, made.purchase.status], [null, "paid"]);
+  assert.equal(await gift.balance(), 2000);
+  assert.equal((await rig.rows("credits")).length, 1);
+  const second = await rig.ok("pack.start", { packId: "five-cuts", client: rig.someone(), giftCode: gift.code, idem: rig.idem() });
+  assert.deepEqual([second.payment.amountCents, await gift.balance()], [16000, 0]);
+  rig.clock.forward("31m");
+  await rig.sweep();
+  assert.equal(await gift.balance(), 2000);
+  await books(rig);
+});
+
+test("paid after it was given up: they get it, and when the gift card is gone by then the money goes back", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 2000);
+  const start = () => rig.ok("pack.start", { packId: "five-cuts", client: rig.someone(), giftCode: gift.code, idem: rig.idem() });
+  const late = async (made) => {
+    const row = await purchaseOf(rig, made.token);
+    const payment = (await rig.rows("payments", { purchase_id: row.id }))[0];
+    await change(rig, async (ctx, tx) => {
+      await tx.update("purchases", row.id, { status: "cancelled" });
+      await Ops.value.giveBack(ctx, tx, { purchase_id: row.id });
+    });
+    return payment;
+  };
+  const one = await start();
+  await late(one);
+  await rig.pay(one.payment);
+  assert.equal((await purchaseOf(rig, one.token)).status, "paid");
+  assert.equal(await gift.balance(), 0);
+  await rig.ok("admin.voucher.adjust", { id: gift.id, amountCents: 2000, reason: "goodwill" }, rig.owner);
+  const two = await start();
+  const payment = await late(two);
+  await rig.ok("admin.voucher.void", { id: gift.id, reason: "other" }, rig.owner);
+  await rig.pay(two.payment);
+  assert.notEqual((await purchaseOf(rig, two.token)).status, "paid");
+  const after = await rig.store.get("payments", payment.id);
+  assert.equal(after.refunded_cents, after.captured_cents);
+  assert.equal((await rig.rows("credits")).length, 1);
+  await books(rig);
+});
+
+/* ---------- a card for a service ---------- */
+
+test("a service card covers that service whatever it costs by then, and is used up by it", async () => {
+  const rig = await shopOf(barber);
+  const made = await pays(rig, "gift.start", { serviceId: "cut", from: rig.someone() });
+  assert.equal(made.quote.totalCents, 4000);
+  const voucher = await voucherOf(rig);
+  assert.deepEqual([voucher.kind, voucher.service_id, voucher.uses_left, voucher.balance_cents, voucher.item.paidCents], ["service", "cut", 1, 0, 4000]);
+  const code = await codeOf(rig, voucher);
+  rig.config.index.services.cut.priceCents = 4600;
+  const request = { kind: "booking", lines: [{ id: "cut", qty: 1, options: ["beard"] }], giftCode: code };
+  const quote = await quoteOf(rig, request);
+  assert.equal(quote.giftCents, 4600, "today's price, without the beard trim");
+  const booking = await bill(rig, "bookings");
+  const take = () => change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote, request, booking_id: booking.id }));
+  await take();
+  await take();
+  assert.deepEqual([(await voucherOf(rig)).uses_left, (await voucherOf(rig)).balance_cents, (await voucherOf(rig)).status], [0, 0, "used"]);
+  await rig.refused("gift.start", { amountCents: 0, from: rig.someone(), idem: rig.idem() }, "bad_request");
+  await change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: booking.id }));
+  assert.deepEqual([(await voucherOf(rig)).uses_left, (await voucherOf(rig)).balance_cents, (await voucherOf(rig)).status], [1, 0, "active"]);
+  await take();
+  await callOff(rig, booking);
+  await change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: booking.id, giftCents: 2600 }));
+  assert.deepEqual([(await voucherOf(rig)).uses_left, (await voucherOf(rig)).balance_cents, (await voucherOf(rig)).status], [0, 2600, "active"], "a part comes back as money");
+  const rest = await quoteOf(rig, { kind: "booking", lines: [{ id: "cut", qty: 1 }], giftCode: code });
+  assert.equal(rest.giftCents, 2600);
+  await books(rig);
+});
+
+/* ---------- discount codes ---------- */
+
+test("a code that works once: the same person with another spelling, another email with the same phone, and given back", async () => {
+  const rig = await shopOf(barber);
+  const first = { name: "Dana Sample", email: "dana.sample@gmail.com", phone: "555-010-7000" };
+  const start = (client, more) => Object.assign({ packId: "five-cuts", client, code: "first10", idem: rig.idem() }, more);
+  const made = await rig.ok("pack.start", start(first));
+  assert.equal(made.payment.amountCents, 16200);
+  await rig.refused("pack.start", start({ name: "Dana", email: "Dana.Sample@Gmail.com" }), "code_invalid"); // taken while the first one is open
+  await rig.pay(made.payment);
+  rig.clock.forward("11m");
+  for (const client of [
+    { name: "D", email: "danasample@googlemail.com" }, { name: "D", email: "dana.sample+two@gmail.com" }, { name: "D", email: "other@example.com", phone: "+1 (555) 010-7000" }
+  ]) await rig.refused("pack.start", start(client), "code_invalid");
+  await rig.ok("pack.start", start({ name: "Someone Else", email: "else@example.com" }));
+  await rig.refused("pack.start", start(rig.someone(), { code: "NOPE" }), "code_invalid");
+  rig.clock.forward("31m");
+  await rig.sweep(); // the unpaid one gives its code back
+  await rig.ok("pack.start", start({ name: "Someone Else", email: "else@example.com" }));
+  await books(rig);
+});
+
+test("a once-only code asked for twice at the same moment is used once", async () => {
+  const rig = await shopOf(barber);
+  const client = rig.someone();
+  const both = await Promise.all([1, 2].map(() => rig.call("pack.start", { packId: "five-cuts", client, code: "FIRST10", idem: rig.idem() })));
+  assert.deepEqual(both.map((one) => one.ok).sort(), [false, true]);
+  assert.equal(both.find((one) => !one.ok).error.code, "code_invalid");
+  await books(rig);
+});
+
+/* ---------- packs ---------- */
+
+test("a pack: visits for the client it belongs to, used by booking, returned once, never below zero", async () => {
+  const rig = await shopOf(spa);
+  const buyer = rig.someone();
+  const made = await pays(rig, "pack.start", { packId: "five", client: buyer });
+  assert.equal(made.quote.totalCents, 15000);
+  const [grant] = await rig.rows("credits");
+  assert.deepEqual([grant.delta, grant.service_id, grant.expires_at], [5, "session", rig.at("2027-07-04 23:59")]);
+  const me = await rig.asClient(buyer.email);
+  const request = { kind: "booking", lines: [{ id: "session", qty: 2 }], slot: { start: rig.at("2027-01-07 10:00") }, useCredit: true };
+  const quote = await quoteOf(rig, request, me);
+  assert.deepEqual(quote.creditUsed, { serviceId: "session", count: 2, source: "credits" });
+  await assert.rejects(Ops.value.facts(rig.ctx(), rig.store, request, buyer), stoppedWith("sign_in"));
+
+  const booking = await bill(rig, "bookings", { client_id: me.client.id, start_at: request.slot.start });
+  const take = (row) => change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote, request, client: me.client, booking_id: row.id }));
+  const left = async () => ((await Ops.value.credits(rig.ctx(), rig.store, me.client.id))[0] || { left: 0 }).left;
+  await take(booking);
+  await take(booking);
+  assert.equal(await left(), 3);
+  assert.ok((await rig.rows("credits", { ref: booking.id })).length === 1, "the use has the booking as its ref");
+  for (let i = 0; i < 2; i += 1) await change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: booking.id }));
+  assert.equal(await left(), 5);
+  await take(booking);
+  await take(await bill(rig, "bookings", { client_id: me.client.id }));
+  const more = [await bill(rig, "bookings", { client_id: me.client.id }), await bill(rig, "bookings", { client_id: me.client.id })];
+  const two = await Promise.allSettled(more.map(take));
+  assert.ok(two.every((one) => one.status === "rejected" && one.reason.code === "no_credit"));
+  assert.equal(await left(), 1);
+  rig.clock.set("2027-07-05 00:00");
+  assert.equal(await left(), 0, "what was not used ends with the pack");
+  await books(rig);
+});
+
+test("two packs: the visit that ends first is used first", async () => {
+  const rig = await shopOf(spa);
+  const buyer = rig.someone();
+  await pays(rig, "pack.start", { packId: "five", client: buyer });
+  rig.clock.forward("20d");
+  await pays(rig, "pack.start", { packId: "five", client: buyer });
+  const me = await rig.asClient(buyer.email);
+  const booking = await bill(rig, "bookings", { client_id: me.client.id });
+  await change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote: { creditUsed: { serviceId: "session", count: 6, source: "credits" } }, request: {}, client: me.client, booking_id: booking.id }));
+  const lots = await Ops.value.credits(rig.ctx(), rig.store, me.client.id);
+  assert.deepEqual(lots.map((lot) => [lot.left, lot.expiresAt]), [[4, rig.at("2027-07-24 23:59")]]);
+  await change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: booking.id }));
+  assert.deepEqual((await Ops.value.credits(rig.ctx(), rig.store, me.client.id)).map((lot) => lot.left), [5, 5]);
+  await books(rig);
+});
+
+test("a pack as one code: counted at the counter, and good for a place online", async () => {
+  const rig = await shopOf(spa);
+  await pays(rig, "pack.start", { packId: "book", client: rig.someone() });
+  const voucher = await voucherOf(rig);
+  assert.deepEqual([voucher.kind, voucher.uses_left, voucher.service_id, voucher.initial_cents], ["code", 5, "session", 0]);
+  assert.equal((await rig.rows("credits")).length, 0);
+  const code = await codeOf(rig, voucher);
+  const used = await rig.ok("admin.voucher.redeem", { code, uses: 2, idem: rig.idem() }, rig.staff);
+  assert.deepEqual([used.uses, used.voucher.usesLeft, used.left], [2, 3, "2 uses taken. 3 uses are left on it."]);
+  await rig.refused("admin.voucher.redeem", { code, uses: 4 }, "conflict", rig.staff); // a few seconds later
+  rig.clock.forward("1m");
+  await rig.refused("admin.voucher.redeem", { code, uses: 4 }, "gift_empty", rig.staff);
+  const quote = await quoteOf(rig, { kind: "booking", lines: [{ id: "session", qty: 1 }], slot: { start: rig.at("2027-01-07 10:00") }, giftCode: code });
+  assert.deepEqual([quote.giftCents, quote.dueNowCents], [3500, 0]);
+  await books(rig);
+});
+
+/* ---------- plans ---------- */
+
+async function planned(rig, planId, more) {
+  const buyer = rig.someone();
+  const made = await pays(rig, "plan.start", Object.assign({ planId, client: buyer }, more));
+  const purchase = await purchaseOf(rig, made.token);
+  return { buyer, made, purchase, membership: async () => (await rig.rows("memberships", { purchase_id: purchase.id }))[0], me: () => rig.asClient(buyer.email) };
+}
+
+test("a plan over three periods with one failed bill: each bill adds its visits once, and they end with their period", async () => {
+  const rig = await shopOf(spa);
+  await rig.refused("plan.start", { planId: "monthly", client: { name: "No Mail", phone: "555-010-3333" }, idem: rig.idem() }, "bad_request");
+  const plan = await planned(rig, "monthly");
+  const first = await plan.membership();
+  assert.deepEqual([first.status, first.plan_id, first.period_end], ["active", "monthly", rig.at("2027-02-05 09:00")]);
+  const me = await plan.me();
+  const state = async () => (await Ops.value.plans(rig.ctx(), rig.store, me.client.id))[0];
+  assert.equal((await state()).left, 8);
+
+  const start = rig.at("2027-01-07 10:00");
+  const visit = { kind: "booking", lines: [{ id: "session", qty: 1 }], slot: { start }, useCredit: true };
+  const quote = await quoteOf(rig, visit, me);
+  assert.equal(quote.creditUsed.source, "plan");
+  const booking = await bill(rig, "bookings", { client_id: me.client.id, start_at: start, status: "confirmed" });
+  await change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote, request: visit, client: me.client, booking_id: booking.id }));
+  assert.equal((await state()).left, 7);
+  assert.equal((await Ops.value.facts(rig.ctx(me), rig.store, visit, me.client)).plan.left, 0, "one visit a day");
+  assert.equal((await Ops.value.facts(rig.ctx(me), rig.store, { ...visit, slot: { start: start + DAY } }, me.client)).plan.left, 1);
+
+  rig.clock.set("2027-02-05 10:00");
+  await rig.sweep();
+  await rig.sweep();
+  assert.equal((await state()).left, 8, "a new period starts full");
+  assert.equal((await rig.rows("credits", { reason: "period" })).length, 2);
+
+  const pm = await rig.gateway.saveCard((await rig.store.get("clients", me.client.id)).customer_id, "declined");
+  const good = (await rig.gateway.subscription(first.subscription_id)).status;
+  assert.equal(good, "active");
+  await rig.gateway.changeSubscription(first.subscription_id, { pm });
+  rig.clock.set("2027-03-05 11:00");
+  await rig.sweep();
+  assert.equal((await plan.membership()).status, "past_due");
+  assert.equal((await state()).left, 0, "the visits of a period nobody paid for are not there");
+  assert.equal((await rig.rows("credits", { reason: "period" })).length, 2);
+
+  await rig.gateway.changeSubscription(first.subscription_id, { pm: await rig.gateway.saveCard((await rig.store.get("clients", me.client.id)).customer_id, "good") });
+  for (let i = 0; i < 10; i += 1) {
+    rig.clock.forward("1d");
+    await rig.sweep();
+  }
+  assert.equal((await plan.membership()).status, "active");
+  assert.equal((await rig.rows("credits", { reason: "period" })).length, 3);
+  assert.equal((await state()).left, 8);
+  await books(rig);
+});
+
+test("a wash pass: one a day by the shop's day, five days of patience with an unpaid bill, and the same code all along", async () => {
+  const rig = await shopOf(carcare);
+  const plan = await planned(rig, "club", { vehicle: { make: "Sample", model: "Wagon", plate: "ABC 123" } });
+  const pass = await voucherOf(rig);
+  assert.deepEqual([pass.kind, pass.per_day, pass.uses_left, pass.membership_id], ["pass", 1, null, (await plan.membership()).id]);
+  assert.equal((await rig.rows("vehicles")).length, 1);
+  assert.equal((await plan.membership()).vehicle_id, (await rig.rows("vehicles"))[0].id);
+  const code = await codeOf(rig, pass);
+  assert.ok(code.startsWith("TST-"));
+
+  rig.clock.set("2027-01-05 23:50");
+  const scan = () => rig.call("admin.voucher.redeem", { code }, rig.staff);
+  const both = await Promise.all([scan(), scan()]);
+  assert.equal(both.filter((one) => one.ok).length, 1, "two scans at once use it once");
+  assert.equal(both.find((one) => one.ok).left, "1 use taken. That is all for today.");
+  rig.clock.forward("1m");
+  const again = await scan();
+  assert.deepEqual([again.ok, again.error.code, again.error.message], [false, "not_allowed", "This pass was already used today. It works again tomorrow."]);
+  const look = await rig.ok("admin.voucher.look", { code }, rig.staff);
+  assert.deepEqual([look.voucher.usedToday, look.voucher.works, look.voucher.boughtBy], [1, true, plan.buyer.name]);
+  assert.match(look.left, /1 visit a day, paid until February 5, 2027/);
+  rig.clock.set("2027-01-06 00:01"); // eleven minutes later, and another day
+  assert.equal((await scan()).ok, true);
+  await assert.rejects(Ops.value.facts(rig.ctx(), rig.store, { kind: "order", lines: [], giftCode: code }, null), stoppedWith("gift_invalid", /counter/));
+
+  const membership = await plan.membership();
+  const pm = await rig.gateway.saveCard((await rig.store.get("clients", membership.client_id)).customer_id, "declined");
+  await rig.gateway.changeSubscription(membership.subscription_id, { pm });
+  rig.clock.set("2027-02-05 12:00");
+  await rig.sweep();
+  assert.equal((await plan.membership()).status, "past_due");
+  assert.equal((await scan()).ok, true, "still works on the first unpaid day");
+  rig.clock.set("2027-02-10 08:59");
+  assert.equal((await rig.ok("admin.voucher.look", { code }, rig.staff)).voucher.works, true);
+  rig.clock.set("2027-02-10 12:00");
+  const stopped = await scan();
+  assert.equal(stopped.error.code, "not_allowed");
+  assert.match(stopped.error.message, /not paid/);
+  assert.equal((await rig.rows("vouchers")).length, 1);
+  await books(rig);
+});
+
+test("a plan that is stopped works until its last day", async () => {
+  const rig = await shopOf(carcare);
+  const plan = await planned(rig, "club");
+  const membership = await plan.membership();
+  const code = await codeOf(rig, await voucherOf(rig));
+  await rig.refused("admin.plan.stop", { id: membership.id }, "not_allowed", rig.staff);
+  const done = await rig.ok("admin.plan.stop", { id: membership.id }, rig.owner);
+  assert.deepEqual([done.plan.status, done.plan.endsAt, done.plan.nextBillAt], ["stopping", membership.period_end, null]);
+  assert.equal(done.message, "The plan ends on February 5, 2027. Nothing more is charged.");
+  assert.equal((await rig.ok("admin.plan.stop", { id: membership.id }, rig.owner)).plan.status, "stopping");
+  rig.clock.set("2027-02-05 08:00");
+  assert.equal((await rig.ok("admin.voucher.redeem", { code }, rig.staff)).uses, 1);
+  rig.clock.set("2027-02-05 10:00");
+  const error = await rig.refused("admin.voucher.redeem", { code }, "not_allowed", rig.staff);
+  assert.match(error.message, /ended on February 5, 2027/);
+  await rig.sweep();
+  rig.clock.forward("40d");
+  await rig.sweep();
+  assert.equal((await plan.membership()).status, "ended");
+  assert.equal((await rig.rows("payments", { kind: "plan" })).length, 1, "nothing was billed after it");
+  await rig.refused("admin.plan.stop", { id: membership.id }, "not_allowed", rig.owner);
+  await books(rig);
+});
+
+test("a plan without a limit still means once a day, and its visits are counted by booking", async () => {
+  const rig = await shopOf(spa);
+  const plan = await planned(rig, "unlimited");
+  const me = await plan.me();
+  const start = rig.at("2027-01-07 10:00");
+  const visit = { kind: "booking", lines: [{ id: "session", qty: 1 }], slot: { start }, useCredit: true };
+  const quote = await quoteOf(rig, visit, me);
+  assert.equal(quote.creditUsed.source, "plan");
+  const booking = await bill(rig, "bookings", { client_id: me.client.id, start_at: start, status: "confirmed" });
+  const second = await bill(rig, "bookings", { client_id: me.client.id, start_at: start, status: "confirmed" });
+  const take = (row) => change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote, request: visit, client: me.client, booking_id: row.id }));
+  await take(booking);
+  await take(booking);
+  await assert.rejects(take(second), stoppedWith("no_credit"));
+  await change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: booking.id }));
+  await change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: booking.id }));
+  await assert.rejects(change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote: { creditUsed: { serviceId: "session", count: 2, source: "plan" } }, request: visit, client: me.client, booking_id: second.id })), stoppedWith("no_credit"));
+  await take(second);
+  await rig.refused("plan.start", { planId: "unlimited", idem: rig.idem() }, "conflict", me);
+  const list = await rig.ok("admin.plans", {}, rig.staff);
+  assert.deepEqual([list.rows.length, list.rows[0].name, list.rows[0].clientName, list.rows[0].nextBillCents, list.rows[0].left], [1, "Every day", plan.buyer.name, 14900, null]);
+  await books(rig);
+});
+
+test("a pass with a number of washes: they start again with each bill, and what was not used ends", async () => {
+  const rig = await shopOf(carcare, { shop: (shop) => { Object.assign(shop.plans[0], { perPeriod: 4, perDay: 2 }); } });
+  await planned(rig, "club");
+  const code = await codeOf(rig, await voucherOf(rig));
+  await rig.refused("admin.voucher.redeem", { code, uses: 3 }, "not_allowed", rig.staff);
+  const used = await rig.ok("admin.voucher.redeem", { code, uses: 2 }, rig.staff);
+  assert.equal(used.left, "2 uses taken. That is all for today. 2 uses are left on it.");
+  await rig.ok("admin.voucher.adjust", { id: (await voucherOf(rig)).id, uses: 1, reason: "goodwill" }, rig.owner);
+  await rig.refused("admin.voucher.adjust", { id: (await voucherOf(rig)).id, amountCents: 100, reason: "goodwill" }, "not_allowed", rig.owner);
+  assert.equal((await voucherOf(rig)).uses_left, 3);
+  rig.clock.set("2027-02-05 12:00");
+  await rig.sweep();
+  assert.equal((await voucherOf(rig)).uses_left, 4);
+  rig.clock.forward("1d");
+  assert.equal((await rig.ok("admin.voucher.redeem", { code, uses: 2 }, rig.staff)).voucher.usesLeft, 2);
+  rig.clock.forward("1d");
+  assert.equal((await rig.ok("admin.voucher.redeem", { code, uses: 2 }, rig.staff)).voucher.status, "used");
+  rig.clock.set("2027-03-05 12:00");
+  await rig.sweep();
+  assert.deepEqual([(await voucherOf(rig)).status, (await voucherOf(rig)).uses_left], ["active", 4]);
+  await books(rig);
+});
+
+test("a change of plan counts from the bill at the new price", async () => {
+  const rig = await shopOf(carcare);
+  const plan = await planned(rig, "club");
+  const me = await plan.me();
+  await rig.ok("account.plan.change", { planId: "club-basic" }, me);
+  assert.equal((await plan.membership()).plan_id, "club");
+  rig.clock.set("2027-02-05 12:00");
+  await rig.sweep();
+  const membership = await plan.membership();
+  assert.deepEqual([membership.plan_id, membership.next_plan_id, membership.status], ["club-basic", null, "active"]);
+  assert.equal((await voucherOf(rig)).item.name, "Basic club");
+  await books(rig);
+});
+
+test("nobody looked for months: every bill is written down, and only the running period has visits", async () => {
+  const rig = await shopOf(spa);
+  const plan = await planned(rig, "monthly");
+  const me = await plan.me();
+  rig.clock.set("2027-04-20 09:00");
+  await rig.sweep();
+  assert.equal((await rig.rows("payments", { kind: "plan" })).length, 4);
+  assert.equal((await Ops.value.plans(rig.ctx(), rig.store, me.client.id))[0].left, 8);
+  await books(rig);
+});
+
+test("a plan that is never paid ends without a trace", async () => {
+  const rig = await shopOf(spa);
+  await rig.ok("plan.start", { planId: "monthly", client: rig.someone(), idem: rig.idem() });
+  assert.equal((await rig.rows("memberships"))[0].status, "incomplete");
+  assert.equal((await rig.ok("admin.plans", {}, rig.staff)).rows.length, 0);
+  rig.clock.forward("31m");
+  await rig.sweep();
+  assert.equal((await rig.rows("memberships"))[0].status, "ended");
+  assert.equal((await rig.rows("credits")).length, 0);
+  await books(rig);
+});
+
+test("the link for another card goes to the address in the client book, and nobody at the shop sees it", async () => {
+  const rig = await shopOf(spa);
+  const plan = await planned(rig, "monthly");
+  const id = (await plan.membership()).id;
+  await rig.refused("admin.plan.cardLink", { id }, "not_allowed", rig.staff);
+  const sent = await rig.ok("admin.plan.cardLink", { id }, rig.owner);
+  assert.equal(sent.demoLink, undefined);
+  assert.ok(!JSON.stringify(sent).includes(plan.buyer.email) && !/#in=/.test(JSON.stringify(sent)));
+  await rig.refused("admin.plan.cardLink", { id }, "conflict", rig.owner);
+  await rig.sweep();
+  const mail = rig.mail.find((one) => one.to === plan.buyer.email && /#in=/.test(one.text));
+  const token = decodeURIComponent(/#in=([^\s]+)/.exec(mail.text)[1]).replace(/\.$/, "");
+  assert.ok((await rig.ok("account.open", { token })).session);
+  await books(rig);
+});
+
+/* ---------- prepaid codes ---------- */
+
+const washes = { lines: [{ id: "wash-basic", qty: 3 }, { id: "wash-best", qty: 1 }] };
+
+test("prepaid washes: one code a line, its share of the price, and a place in the line", async () => {
+  const rig = await shopOf(carcare);
+  const made = await pays(rig, "code.start", Object.assign({ client: rig.someone() }, washes));
+  assert.equal(made.quote.totalCents, 7300);
+  const seen = await rig.ok("purchase.get", { token: made.token });
+  assert.deepEqual(seen.vouchers.map((row) => [row.item.name, row.usesLeft, row.status, row.place]).sort(), [["Basic wash", 3, "active", null], ["Best wash", 1, "active", null]]);
+  assert.equal(seen.canCancel, true);
+  const rows = await rig.rows("vouchers");
+  assert.deepEqual(rows.map((row) => row.item.paidCents).sort((a, b) => a - b), [2800, 4500]);
+
+  const basic = seen.vouchers.find((row) => row.usesLeft === 3);
+  const used = await rig.ok("admin.voucher.redeem", { code: basic.code, lane: "paid", idem: rig.idem() }, rig.staff);
+  assert.equal(used.voucher.usesLeft, 2);
+  assert.equal(used.entry.voucherId, basic.id || rows.find((row) => row.uses_left === 3).id);
+  const now = await rig.ok("purchase.get", { token: made.token });
+  assert.equal(now.vouchers.find((row) => row.usesLeft === 2).place.status, "in_line");
+  assert.equal(now.canCancel, false);
+  const error = await rig.refused("purchase.cancel", { token: made.token }, "not_allowed");
+  assert.match(error.message, /used/);
+  rig.clock.forward("1m");
+  await rig.refused("admin.voucher.redeem", { code: basic.code, lane: "nowhere" }, "bad_request", rig.staff);
+  assert.equal((await rig.store.get("vouchers", rows.find((row) => row.service_id === null && row.item.id === "wash-basic").id)).uses_left, 2, "a lane that does not exist takes no use");
+  await books(rig);
+});
+
+test("a discount and a tip on prepaid codes: the shares add up to what was paid", async () => {
+  const rig = await shopOf(carcare, { shop: (shop) => { shop.codes = [{ code: "SEVEN", percent: 7, on: "any", minCents: 0, until: null, once: false }]; } });
+  const made = await pays(rig, "code.start", Object.assign({ client: rig.someone(), code: "seven" }, washes));
+  const rows = await rig.rows("vouchers");
+  assert.equal(made.quote.totalCents, 6789);
+  assert.equal(rows.reduce((sum, row) => sum + row.item.paidCents, 0), 6789);
+  const done = await rig.ok("purchase.cancel", { token: made.token });
+  assert.equal(done.refundedCents, 6789);
+  await books(rig);
+});
+
+test("paid with a gift card and a card: cancelling gives each its part back, a refund by the shop only the card's", async () => {
+  const rig = await shopOf(carcare, { shop: (shop) => { shop.gift = { amountsCents: [5000], minCents: 1000, maxCents: 50000, services: [], designs: [], expiresDays: null }; } });
+  const gift = await card(rig, 5000);
+  const made = await pays(rig, "code.start", Object.assign({ client: rig.someone(), giftCode: gift.code }, washes));
+  assert.deepEqual([made.payment.amountCents, await gift.balance()], [2300, 0]);
+  const done = await rig.ok("purchase.cancel", { token: made.token });
+  assert.deepEqual([done.refundedCents, done.giftReturnedCents, await gift.balance()], [2300, 5000, 5000]);
+  await rig.ok("purchase.cancel", { token: made.token });
+  assert.equal(await gift.balance(), 5000);
+
+  const small = await rig.ok("code.start", { client: rig.someone(), giftCode: gift.code, lines: [{ id: "wash-basic", qty: 2 }], idem: rig.idem() });
+  assert.equal(small.payment, null);
+  assert.equal((await rig.ok("purchase.cancel", { token: small.token })).purchase.status, "refunded", "paid by gift card alone");
+  assert.equal(await gift.balance(), 5000);
+  const third = await pays(rig, "code.start", Object.assign({ client: rig.someone(), giftCode: gift.code }, washes));
+  const row = await purchaseOf(rig, third.token);
+  const payment = (await rig.rows("payments", { purchase_id: row.id }))[0];
+  await rig.ok("admin.refund", { paymentId: payment.id, amountCents: 2300, idem: rig.idem() }, rig.owner);
+  assert.equal((await purchaseOf(rig, third.token)).status, "paid", "what the gift card bought is still theirs");
+  assert.ok((await rig.rows("vouchers", { purchase_id: row.id })).some((one) => one.uses_left > 0));
+  await books(rig);
+});
+
+test("the same press of the button is one use, by its key", async () => {
+  const rig = await shopOf(carcare);
+  await pays(rig, "code.start", { client: rig.someone(), lines: [{ id: "wash-basic", qty: 3 }] });
+  const code = await codeOf(rig, await voucherOf(rig));
+  const idem = rig.idem();
+  const one = await rig.ok("admin.voucher.redeem", { code, idem }, rig.staff);
+  const two = await rig.ok("admin.voucher.redeem", { code, idem }, rig.staff);
+  assert.deepEqual([one.again, two.again, two.uses, two.voucher.usesLeft], [false, true, 1, 2]);
+  const byId = await rig.ok("admin.voucher.look", { voucherId: (await voucherOf(rig)).id }, rig.staff);
+  assert.equal(byId.voucher.usesLeft, 2);
+  await rig.refused("admin.voucher.look", {}, "bad_request", rig.staff);
+  await rig.refused("admin.voucher.look", { code }, "sign_in");
+  await books(rig);
+});
+
+test("a buyer cancels unused codes: void first, then the money, once however often they press", async () => {
+  const rig = await shopOf(carcare);
+  const made = await pays(rig, "code.start", Object.assign({ client: rig.someone() }, washes));
+  const code = (await rig.ok("purchase.get", { token: made.token })).vouchers[0].shown;
+  const both = await Promise.all([1, 2].map(() => rig.call("purchase.cancel", { token: made.token })));
+  assert.ok(both.some((one) => one.ok), JSON.stringify(both));
+  const done = await rig.ok("purchase.cancel", { token: made.token });
+  assert.deepEqual([done.purchase.status, done.refundedCents], ["refunded", 7300]);
+  assert.equal((await rig.rows("refunds")).length, 1);
+  assert.ok((await rig.rows("vouchers")).every((row) => row.status === "void" && row.uses_left === 0));
+  await rig.refused("admin.voucher.redeem", { code }, "not_allowed", rig.staff);
+  await rig.refused("gift.check", { code }, "gift_invalid");
+  await books(rig);
+});
+
+test("the refund of a cancelled purchase is refused: the codes work again, and it can be tried later", async () => {
+  const rig = await shopOf(carcare);
+  const made = await pays(rig, "code.start", Object.assign({ client: rig.someone() }, washes));
+  const real = rig.gateway.refund;
+  rig.gateway.refund = async () => { throw Object.assign(new Error("no"), { code: "gateway", status: 402 }); };
+  const answer = await rig.call("purchase.cancel", { token: made.token });
+  assert.equal(answer.ok, false);
+  assert.equal((await rig.ok("purchase.get", { token: made.token })).purchase.status, "paid");
+  assert.deepEqual((await rig.rows("vouchers")).map((row) => [row.status, row.uses_left]).sort(), [["active", 1], ["active", 3]]);
+  rig.gateway.refund = real;
+  const done = await rig.ok("purchase.cancel", { token: made.token });
+  assert.deepEqual([done.purchase.status, done.refundedCents], ["refunded", 7300]);
+  await books(rig);
+});
+
+test("a cancellation that stopped half way is finished by the sweep", async () => {
+  const rig = await shopOf(carcare);
+  const made = await pays(rig, "code.start", Object.assign({ client: rig.someone() }, washes));
+  const real = Ops.pay.refund;
+  Ops.pay.refund = async () => { throw new Error("the machine went away"); };
+  try {
+    assert.equal((await rig.call("purchase.cancel", { token: made.token })).ok, false);
+  } finally {
+    Ops.pay.refund = real;
+  }
+  rig.logged.length = 0; // the crash above was meant
+  assert.equal((await purchaseOf(rig, made.token)).status, "cancelled");
+  rig.clock.forward("6m");
+  await rig.sweep();
+  assert.equal((await purchaseOf(rig, made.token)).status, "refunded");
+  assert.equal((await rig.rows("payments"))[0].refunded_cents, 7300);
+  await books(rig);
+});
+
+test("no refund by the buyer when the shop does not offer it, or for a gift card", async () => {
+  const rig = await shopOf(carcare, { shop: (shop) => { shop.passes.selfRefund = false; } });
+  const made = await pays(rig, "code.start", Object.assign({ client: rig.someone() }, washes));
+  await rig.refused("purchase.cancel", { token: made.token }, "not_allowed");
+  const other = await shopOf(barber);
+  const gift = await card(other, 5000);
+  await other.refused("purchase.cancel", { token: gift.made.token }, "not_allowed");
+  await other.refused("purchase.get", { token: "x".repeat(43) }, "not_found");
+  await books(rig);
+});
+
+/* ---------- at the counter ---------- */
+
+test("money off a gift card at the counter, alone and toward a bill", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 5000);
+  const used = await rig.ok("admin.voucher.redeem", { code: gift.code, amountCents: 1500 }, rig.staff);
+  assert.deepEqual([used.cents, used.left], [1500, "$15 taken. $35 is left on it."]);
+  rig.clock.forward("1m");
+  await rig.refused("admin.voucher.redeem", { code: gift.code }, "bad_request", rig.staff);
+  await rig.refused("admin.voucher.redeem", { code: gift.code, amountCents: 3501 }, "gift_empty", rig.staff);
+  await rig.refused("admin.voucher.redeem", { code: gift.code, amountCents: 100, uses: 1 }, "bad_request", rig.staff);
+
+  const line = { id: "kids", name: "Kids cut", qty: 1, unitCents: 3000, totalCents: 3000, options: [], variants: [] };
+  const booking = await bill(rig, "bookings", { status: "arrived", quote: { lines: [line], subtotalCents: 3000, totalCents: 3000, giftCents: 0, creditCents: 0 } });
+  const press = { code: gift.code, bookingId: booking.id, idem: rig.idem() };
+  const paid = await rig.ok("admin.voucher.redeem", press, rig.staff);
+  assert.deepEqual([(await rig.ok("admin.voucher.redeem", press, rig.staff)).cents, await gift.balance()], [3000, 500], "the same press again");
+  await rig.refused("admin.voucher.redeem", Object.assign({}, press, { bookingId: undefined, amountCents: 100 }), "conflict", rig.staff);
+  assert.deepEqual([paid.cents, paid.payment.mode, paid.payment.amountCents, await gift.balance()], [3000, "gift", 3000, 500]);
+  rig.clock.forward("1m");
+  await rig.refused("admin.voucher.redeem", { code: gift.code, bookingId: booking.id }, "not_allowed", rig.staff); // nothing is due
+  const payment = (await rig.rows("payments", { mode: "gift" }))[0];
+  await Ops.pay.refund(rig.ctx(rig.owner), payment.id, 1000, "goodwill");
+  assert.equal(await gift.balance(), 1500, "a refund of that payment is money on the card again");
+  await Ops.pay.refund(rig.ctx(rig.owner), payment.id, 2000, "goodwill");
+  assert.equal(await gift.balance(), 3500);
+  await books(rig);
+});
+
+test("two scans of one gift card at the same moment take the money once", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 5000);
+  const both = await Promise.all([1, 2].map(() => rig.call("admin.voucher.redeem", { code: gift.code, amountCents: 2000 }, rig.staff)));
+  assert.deepEqual(both.map((one) => one.ok).sort(), [false, true]);
+  assert.equal(await gift.balance(), 3000);
+  await books(rig);
+});
+
+test("a service card at the counter pays for that service on the bill, and nothing else", async () => {
+  const rig = await shopOf(barber);
+  await pays(rig, "gift.start", { serviceId: "cut", from: rig.someone() });
+  const code = await codeOf(rig, await voucherOf(rig));
+  const open = async (line) => {
+    const booking = await bill(rig, "bookings", { status: "arrived", quote: { lines: [line], subtotalCents: line.totalCents, totalCents: line.totalCents, giftCents: 0, creditCents: 0 } });
+      return booking;
+  };
+  const kids = await open({ id: "kids", name: "Kids cut", qty: 1, unitCents: 3000, totalCents: 3000, options: [], variants: [] });
+  const error = await rig.refused("admin.voucher.redeem", { code, bookingId: kids.id }, "not_allowed", rig.staff);
+  assert.match(error.message, /Haircut/);
+  const cut = await open({ id: "cut", name: "Haircut", qty: 1, unitCents: 5000, totalCents: 5000, options: [{ id: "beard", name: "Beard trim", cents: 1000 }], variants: [] });
+  const press = { code, bookingId: cut.id, idem: rig.idem() };
+  for (const again of [false, true]) {
+    const used = await rig.ok("admin.voucher.redeem", press, rig.staff);
+    assert.deepEqual([used.cents, used.uses, used.voucher.status, used.again], [4000, 1, "used", again]);
+  }
+  await Ops.pay.refund(rig.ctx(rig.owner), (await rig.rows("payments", { mode: "gift" }))[0].id, 4000, "correction");
+  assert.deepEqual([(await voucherOf(rig)).uses_left, (await voucherOf(rig)).balance_cents], [1, 0], "all of it back is the visit back");
+  await books(rig);
+});
+
+test("sold at the counter: codes to hand over, a pack for someone in the book, and a link to pay", async () => {
+  const rig = await shopOf(carcare);
+  const args = { lines: [{ id: "wash-best", qty: 2 }], client: { name: "Walk In" }, pay: "cash", idem: rig.idem() };
+  const sold = await rig.ok("admin.purchase.new", args, rig.staff);
+  assert.deepEqual([sold.purchase.status, sold.emailed, sold.link, sold.vouchers.length], ["paid", false, null, 1]);
+  assert.ok(sold.vouchers[0].shown);
+  assert.equal((await rig.ok("admin.purchase.new", args, rig.staff)).vouchers[0].shown, sold.vouchers[0].shown);
+  assert.equal((await rig.rows("purchases")).length, 1);
+  assert.deepEqual((await rig.rows("payments")).map((row) => [row.mode, row.kind, row.captured_cents]), [["cash", "code", 5600]]);
+  await rig.ok("admin.voucher.redeem", { code: sold.vouchers[0].shown, lane: "walk" }, rig.staff);
+
+  await rig.refused("admin.purchase.new", { planId: "club", client: rig.someone(), pay: "cash", idem: rig.idem() }, "not_allowed", rig.staff);
+  await rig.refused("admin.purchase.new", { planId: "club", client: { name: "No Mail", phone: "555-010-1111" }, pay: "link", idem: rig.idem() }, "bad_request", rig.staff);
+  await rig.refused("admin.purchase.new", { pay: "cash", client: rig.someone(), idem: rig.idem() }, "bad_request", rig.staff);
+  await rig.refused("admin.purchase.new", { lines: args.lines, pay: "cash", idem: rig.idem() }, "bad_request", rig.staff);
+
+  const person = rig.someone();
+  const byLink = await rig.ok("admin.purchase.new", { planId: "club", client: person, pay: "link", idem: rig.idem() }, rig.staff);
+  assert.equal(byLink.purchase.status, "pending");
+  const token = decodeURIComponent(byLink.link.split("#p=")[1]);
+  rig.clock.forward("2d"); // the link holds for a week, not for half an hour
+  await rig.sweep();
+  assert.ok(rig.mail.some((one) => one.to === person.email && one.text.includes("#p=")));
+  const step = await rig.ok("pay.link.start", { token });
+  await rig.pay(step.payment);
+  const membership = (await rig.rows("memberships"))[0];
+  assert.equal(membership.status, "active");
+  assert.equal((await rig.rows("vouchers", { kind: "pass" })).length, 1);
+  await books(rig);
+});
+
+test("a pack sold for cash to someone in the client book", async () => {
+  const rig = await shopOf(spa);
+  await card(rig, 5000);
+  const client = (await rig.rows("clients"))[0];
+  const sold = await rig.ok("admin.purchase.new", { packId: "five", clientId: client.id, pay: "reader", idem: rig.idem() }, rig.staff);
+  assert.deepEqual([sold.purchase.status, sold.vouchers.length], ["paid", 0]);
+  assert.equal((await Ops.value.credits(rig.ctx(), rig.store, client.id))[0].left, 5);
+  await rig.refused("admin.purchase.new", { packId: "five", clientId: "cl_nobody", pay: "cash", idem: rig.idem() }, "not_found", rig.staff);
+  await books(rig);
+});
+
+/* ---------- refunds and disputes ---------- */
+
+test("a refund of a half-used gift card: only what is left goes back", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 10000);
+  await rig.ok("admin.voucher.redeem", { code: gift.code, amountCents: 4000 }, rig.staff);
+  const payment = (await rig.rows("payments"))[0];
+  const back = await rig.ok("admin.refund", { paymentId: payment.id, amountCents: 10000, idem: rig.idem() }, rig.owner);
+  assert.equal(back.refundedCents, 6000);
+  assert.deepEqual([(await gift.row()).status, await gift.balance()], ["used", 0]);
+  await rig.refused("admin.refund", { paymentId: payment.id, amountCents: 100, idem: rig.idem() }, "not_allowed", rig.owner);
+  await books(rig);
+});
+
+test("a refund of a pack or of codes takes whole visits, and small ones add up", async () => {
+  const rig = await shopOf(spa);
+  const made = await pays(rig, "pack.start", { packId: "five", client: rig.someone() }); // $150, $30 a visit
+  const purchase = await purchaseOf(rig, made.token);
+  const payment = (await rig.rows("payments"))[0];
+  const refund = async (cents) => (await rig.ok("admin.refund", { paymentId: payment.id, amountCents: cents, idem: rig.idem() }, rig.owner)).refundedCents;
+  const left = async () => ((await Ops.value.credits(rig.ctx(), rig.store, purchase.client_id))[0] || { left: 0 }).left;
+  assert.deepEqual([await refund(1000), await left()], [1000, 5]);
+  assert.deepEqual([await refund(2000), await left()], [2000, 4]);
+  assert.deepEqual([await refund(6000), await left()], [6000, 2]);
+  assert.deepEqual([await refund(6000), await left()], [6000, 0]);
+  assert.equal((await purchaseOf(rig, made.token)).status, "refunded");
+  await books(rig);
+});
+
+test("a refund of a pack with two visits used gives back three, to the cent", async () => {
+  const rig = await shopOf(spa, { shop: (shop) => { shop.packs[0].priceCents = 10000; shop.packs[0].count = 3; } });
+  const buyer = rig.someone();
+  await pays(rig, "pack.start", { packId: "five", client: buyer }); // three visits for $100
+  const me = await rig.asClient(buyer.email);
+  const booking = await bill(rig, "bookings", { client_id: me.client.id });
+  await change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote: { creditUsed: { serviceId: "session", count: 1, source: "credits" } }, request: {}, client: me.client, booking_id: booking.id }));
+  const payment = (await rig.rows("payments"))[0];
+  const back = await rig.ok("admin.refund", { paymentId: payment.id, amountCents: 10000, idem: rig.idem() }, rig.owner);
+  assert.equal(back.refundedCents, 6666);
+  assert.deepEqual(await Ops.value.credits(rig.ctx(), rig.store, me.client.id), []);
+  await books(rig);
+});
+
+test("a refund the payment service refuses puts the value back", async () => {
+  const rig = await shopOf(carcare);
+  await pays(rig, "code.start", { client: rig.someone(), lines: [{ id: "wash-basic", qty: 3 }] });
+  const payment = (await rig.rows("payments"))[0];
+  const real = rig.gateway.refund;
+  rig.gateway.refund = async () => { throw Object.assign(new Error("no"), { code: "gateway", status: 402 }); };
+  const answer = await rig.call("admin.refund", { paymentId: payment.id, amountCents: 3000, idem: rig.idem() }, rig.owner);
+  assert.equal(answer.ok, false);
+  assert.deepEqual([(await voucherOf(rig)).uses_left, (await voucherOf(rig)).status], [3, "active"]);
+  rig.gateway.refund = real;
+  const done = await rig.ok("admin.refund", { paymentId: payment.id, amountCents: 3000, idem: rig.idem() }, rig.owner);
+  assert.deepEqual([done.refundedCents, (await voucherOf(rig)).uses_left], [3000, 1]);
+
+  const other = await shopOf(barber);
+  const gift = await card(other, 5000);
+  const cents = await change(other, (ctx, tx) => Ops.value.takeBack(ctx, tx, { purchase_id: gift.purchase.id, cents: 2000 }));
+  assert.deepEqual([cents, await gift.balance()], [2000, 3000]);
+  await change(other, (ctx, tx) => Ops.value.putBack(ctx, tx, { purchase_id: gift.purchase.id, cents: 2000 }));
+  await change(other, (ctx, tx) => Ops.value.putBack(ctx, tx, { purchase_id: gift.purchase.id, cents: 2000 }));
+  assert.equal(await gift.balance(), 5000, "never more than was taken");
+  await books(rig);
+  await books(other);
+});
+
+test("a refund made on the payment service's own site takes the value too, once", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 5000);
+  const payment = (await rig.rows("payments"))[0];
+  await rig.gateway.refund({ id: "outside-1", intentId: payment.intent_id, amountCents: 2000 });
+  await Ops.pay.settle(rig.ctx(rig.system), payment.id);
+  await Ops.pay.settle(rig.ctx(rig.system), payment.id);
+  assert.equal(await gift.balance(), 3000);
+  await books(rig);
+
+  const wash = await shopOf(carcare);
+  await pays(wash, "code.start", { client: wash.someone(), lines: [{ id: "wash-basic", qty: 3 }] });
+  const paid = (await wash.rows("payments"))[0];
+  await wash.gateway.refund({ id: "outside-2", intentId: paid.intent_id, amountCents: 1500 });
+  await Ops.pay.settle(wash.ctx(wash.system), paid.id);
+  assert.equal((await voucherOf(wash)).uses_left, 2);
+  await wash.gateway.refund({ id: "outside-3", intentId: paid.intent_id, amountCents: 3000 });
+  await Ops.pay.settle(wash.ctx(wash.system), paid.id);
+  assert.equal((await voucherOf(wash)).uses_left, 0);
+  assert.equal((await wash.rows("purchases"))[0].status, "refunded");
+  await books(wash);
+});
+
+test("a dispute: cards and codes stop working, visits are taken out, and nothing that comes back can be used", async () => {
+  const rig = await shopOf(spa);
+  const gift = await card(rig, 5000);
+  const buyer = rig.someone();
+  await pays(rig, "pack.start", { packId: "five", client: buyer });
+  const me = await rig.asClient(buyer.email);
+  const booking = await bill(rig, "bookings", { client_id: me.client.id });
+  const quote = { creditUsed: { serviceId: "session", count: 1, source: "credits" } };
+  await change(rig, (ctx, tx) => Ops.value.take(ctx, tx, { quote, request: {}, client: me.client, booking_id: booking.id }));
+  for (const payment of await rig.rows("payments")) {
+    await rig.gateway.dispute(payment.intent_id);
+    await Ops.pay.settle(rig.ctx(rig.system), payment.id);
+    await Ops.pay.settle(rig.ctx(rig.system), payment.id);
+  }
+  assert.equal((await gift.row()).status, "frozen");
+  assert.equal(await gift.balance(), 5000);
+  await rig.refused("gift.check", { code: gift.code }, "gift_invalid");
+  const error = await rig.refused("admin.voucher.redeem", { code: gift.code, amountCents: 100 }, "not_allowed", rig.staff);
+  assert.match(error.message, /hold/);
+  const none = async () => assert.deepEqual(await Ops.value.credits(rig.ctx(), rig.store, me.client.id), []);
+  await none();
+  await change(rig, (ctx, tx) => Ops.value.giveBack(ctx, tx, { booking_id: booking.id }));
+  await none();
+  await books(rig);
+});
+
+test("a disputed plan stops at once, also one without a number of visits", async () => {
+  const rig = await shopOf(spa);
+  const plan = await planned(rig, "unlimited");
+  const me = await plan.me();
+  await change(rig, (ctx, tx) => Ops.value.freeze(ctx, tx, plan.purchase.id));
+  await change(rig, (ctx, tx) => Ops.value.freeze(ctx, tx, plan.purchase.id));
+  const [state] = await Ops.value.plans(rig.ctx(), rig.store, me.client.id);
+  assert.equal(state.works, false);
+  assert.match(state.why, /on hold/);
+  await books(rig);
+});
+
+/* ---------- for the owner ---------- */
+
+test("the owner makes a gift card: free, for cash, to print or by email", async () => {
+  const rig = await shopOf(barber);
+  await rig.refused("admin.voucher.issue", { amountCents: 2000, to: { name: "Ro" }, pay: "none", idem: rig.idem() }, "not_allowed", rig.staff);
+  const args = { amountCents: 500, to: { name: "Ro Sample" }, pay: "none", message: "Sorry about the wait", idem: rig.idem() };
+  const free = await rig.ok("admin.voucher.issue", args, rig.owner);
+  assert.deepEqual([free.voucher.balanceCents, free.emailed], [500, false]);
+  assert.ok(free.shown);
+  assert.equal((await rig.ok("admin.voucher.issue", args, rig.owner)).shown, free.shown);
+  assert.equal((await rig.rows("vouchers")).length, 1);
+  assert.equal((await rig.rows("payments")).length, 0);
+  assert.equal((await rig.ok("gift.open", { code: free.shown })).from, "Test Barbers");
+  rig.clock.forward("11m");
+  assert.equal((await rig.ok("admin.voucher.issue", args, rig.owner)).shown, null, "the code is not shown again later");
+
+  const paid = await rig.ok("admin.voucher.issue", { serviceId: "fade", to: { name: "Mo", email: "mo@example.com" }, client: rig.someone(), pay: "cash", idem: rig.idem() }, rig.owner);
+  assert.deepEqual([paid.emailed, paid.shown, paid.voucher.kind], [true, null, "service"]);
+  assert.deepEqual((await rig.rows("payments")).map((row) => [row.mode, row.kind, row.captured_cents]), [["cash", "gift", 4500]]);
+  assert.equal((await queued(rig, "gift_delivery")).length, 1);
+  await rig.refused("admin.voucher.issue", { amountCents: 50100, to: { name: "Mo" }, pay: "none", idem: rig.idem() }, "bad_request", rig.owner);
+  await rig.refused("admin.voucher.issue", { amountCents: 1000, to: { name: "Mo" }, pay: "none", expiresAt: rig.clock.now() - 1, idem: rig.idem() }, "bad_request", rig.owner);
+  await books(rig);
+});
+
+test("adjust and void: signed, never below zero, with a reason from the list", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 5000);
+  const idem = rig.idem();
+  for (let i = 0; i < 2; i += 1) await rig.ok("admin.voucher.adjust", { id: gift.id, amountCents: 1000, reason: "goodwill", idem }, rig.owner);
+  assert.equal(await gift.balance(), 6000);
+  await rig.refused("admin.voucher.adjust", { id: gift.id, amountCents: 900, reason: "goodwill", idem }, "conflict", rig.owner);
+  await rig.refused("admin.voucher.adjust", { id: gift.id, amountCents: -6001, reason: "correction" }, "not_allowed", rig.owner);
+  await rig.refused("admin.voucher.adjust", { id: gift.id, amountCents: 100, reason: "because Rosa asked" }, "bad_request", rig.owner);
+  await rig.refused("admin.voucher.adjust", { id: gift.id, uses: 1, reason: "other" }, "not_allowed", rig.owner);
+  await rig.refused("admin.voucher.adjust", { id: gift.id, reason: "other" }, "bad_request", rig.owner);
+  await rig.refused("admin.voucher.adjust", { id: gift.id, amountCents: 100, reason: "other" }, "not_allowed", rig.staff);
+  await rig.ok("admin.voucher.adjust", { id: gift.id, amountCents: -6000, reason: "correction" }, rig.owner);
+  assert.equal((await gift.row()).status, "used");
+  await rig.ok("admin.voucher.adjust", { id: gift.id, amountCents: 2000, reason: "correction" }, rig.owner);
+  assert.equal((await gift.row()).status, "active");
+  for (let i = 0; i < 2; i += 1) await rig.ok("admin.voucher.void", { id: gift.id, reason: "replaced" }, rig.owner);
+  assert.deepEqual([(await gift.row()).status, await gift.balance()], ["void", 0]);
+  await rig.refused("admin.voucher.adjust", { id: gift.id, amountCents: 100, reason: "other" }, "not_allowed", rig.owner);
+  await rig.refused("gift.open", { code: gift.code }, "gift_invalid");
+  assert.deepEqual((await movesOf(rig, gift.id)).map((row) => row[0]).sort(), ["correction", "correction", "goodwill", "issued", "voided:replaced"]);
+  await books(rig);
+});
+
+test("sent again only to the first person; a new code makes the old one stop", async () => {
+  const rig = await shopOf(barber);
+  await pays(rig, "gift.start", { amountCents: 5000, from: rig.someone(), to: { name: "Ro", email: "ro@example.com" } });
+  const before = await voucherOf(rig);
+  const old = await codeOf(rig, before);
+  await rig.sweep();
+  rig.clock.forward("5m");
+  const sent = await rig.ok("admin.voucher.resend", { id: before.id }, rig.owner);
+  assert.ok(sent.sentTo && !sent.sentTo.includes("ro@example.com"));
+  assert.equal(await codeOf(rig, await voucherOf(rig)), old);
+  rig.clock.forward("5m");
+  await rig.ok("admin.voucher.resend", { id: before.id, newCode: true }, rig.owner);
+  const fresh = await codeOf(rig, await voucherOf(rig));
+  assert.notEqual(fresh, old);
+  await rig.refused("gift.check", { code: old }, "gift_invalid");
+  assert.equal((await rig.ok("gift.check", { code: fresh })).balanceCents, 5000);
+  await rig.sweep();
+  const mails = rig.mail.filter((one) => one.to === "ro@example.com");
+  assert.equal(mails.length, 3);
+  assert.ok(mails[2].text.includes(fresh));
+  await rig.refused("admin.voucher.resend", { id: before.id, email: "thief@example.com" }, "bad_request", rig.owner);
+  await books(rig);
+});
+
+test("the owner's list: by the last four characters or a name, and never a code", async () => {
+  const rig = await shopOf(barber);
+  const one = await card(rig, 5000);
+  await pays(rig, "gift.start", { amountCents: 3000, from: rig.someone(), to: { name: "Rosa Sample", email: "rosa@example.com" } });
+  const all = await rig.ok("admin.vouchers", {}, rig.owner);
+  assert.equal(all.rows.length, 2);
+  assert.ok(!JSON.stringify(all).includes(one.code) && all.rows.every((row) => row.code === null && row.shown === null));
+  assert.deepEqual((await rig.ok("admin.vouchers", { q: one.code.slice(-4).toLowerCase() }, rig.owner)).rows.map((row) => row.id), [one.id]);
+  assert.deepEqual((await rig.ok("admin.vouchers", { q: "rosa" }, rig.owner)).rows.map((row) => row.recipient.name), ["Rosa Sample"]);
+  assert.equal((await rig.ok("admin.vouchers", { kind: "pass" }, rig.owner)).rows.length, 0);
+  await rig.refused("admin.vouchers", {}, "not_allowed", rig.staff);
+  await books(rig);
+});
+
+test("a visit given for free, and one taken back", async () => {
+  const rig = await shopOf(spa);
+  const buyer = rig.someone();
+  await pays(rig, "pack.start", { packId: "five", client: buyer });
+  const clientId = (await rig.asClient(buyer.email)).client.id;
+  const adjust = (more) => Object.assign({ clientId, serviceId: "session", delta: 1, reason: "goodwill", idem: rig.idem() }, more);
+  const gave = adjust();
+  assert.equal((await rig.ok("admin.credit.adjust", gave, rig.owner)).left, 6);
+  assert.equal((await rig.ok("admin.credit.adjust", gave, rig.owner)).left, 6);
+  await rig.refused("admin.credit.adjust", Object.assign({}, gave, { delta: 2 }), "conflict", rig.owner);
+  await rig.refused("admin.credit.adjust", adjust({ delta: -7 }), "not_allowed", rig.owner);
+  await rig.refused("admin.credit.adjust", adjust({ delta: 0 }), "bad_request", rig.owner);
+  await rig.refused("admin.credit.adjust", adjust({ serviceId: "nothing" }), "bad_request", rig.owner);
+  await rig.refused("admin.credit.adjust", adjust(), "not_allowed", rig.staff);
+  const back = adjust({ delta: -6, reason: "correction" });
+  assert.equal((await rig.ok("admin.credit.adjust", back, rig.owner)).left, 0);
+  assert.equal((await rig.ok("admin.credit.adjust", back, rig.owner)).left, 0);
+  await books(rig);
+});
+
+/* ---------- guessing, and who may see what ---------- */
+
+test("guessing: ten wrong codes and the door is shut, for right ones too", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 5000);
+  for (let i = 0; i < 30; i += 1) await rig.ok("gift.check", { code: gift.code }); // a right one is not a guess
+  const wrong = "ABCD-EFGH-JKLM-NPQ";
+  for (let i = 0; i < 5; i += 1) await rig.refused("gift.check", { code: wrong + "RSTUV"[i] }, "gift_invalid");
+  for (let i = 0; i < 5; i += 1) await rig.refused("gift.open", { code: wrong + "RSTUV"[i] }, "gift_invalid");
+  await rig.refused("gift.check", { code: gift.code }, "rate_limited");
+  await rig.refused("pack.start", { packId: "five-cuts", client: rig.someone(), giftCode: gift.code, idem: rig.idem() }, "rate_limited");
+  rig.ip = "198.51.100.9";
+  await rig.ok("gift.check", { code: gift.code });
+  rig.ip = "203.0.113.7";
+  rig.clock.forward("11m");
+  await rig.ok("gift.check", { code: gift.code });
+  await books(rig);
+});
+
+test("a stranger gets nothing: other tokens, operations for staff, someone else's car", async () => {
+  const rig = await shopOf(carcare);
+  const made = await pays(rig, "code.start", Object.assign({ client: rig.someone(), vehicle: { plate: "XYZ 9" } }, washes));
+  const other = rig.someone();
+  await pays(rig, "code.start", Object.assign({ client: other }, washes));
+  const them = await rig.asClient(other.email);
+  const car = (await rig.rows("vehicles"))[0];
+  await rig.refused("code.start", Object.assign({ vehicle: { id: car.id }, idem: rig.idem() }, washes), "bad_request", them);
+  await rig.refused("code.start", Object.assign({ vehicle: { id: car.id }, client: rig.someone(), idem: rig.idem() }, washes), "bad_request");
+  const names = Ops.list().filter((op) => /^admin\.(voucher|purchase|plan|credit)/.test(op.name));
+  assert.equal(names.length, 12);
+  for (const op of names) for (const auth of [rig.visitor, them]) assert.equal((await rig.call(op.name, {}, auth)).ok, false, op.name);
+  const text = JSON.stringify(await rig.ok("purchase.get", { token: made.token }));
+  assert.ok(!/client_id|clientId|token_hash|code_hash|by_staff|idem|membership/i.test(text), text);
+  await books(rig);
+});
+
+test("a restaurant's gift card on an order with tax and tip", async () => {
+  const rig = await shopOf(restaurant, { at: "2027-01-05 12:30" });
+  const gift = await card(rig, 2500);
+  const order = { lines: [{ id: "taco", qty: 2, options: ["red"] }], pickup: "asap", client: rig.someone(), tipCents: 100, giftCode: gift.code, idem: rig.idem() };
+  const made = await rig.ok("order.start", order);
+  assert.equal(made.payment, null, "9.00 + 0.70 tax + 1.00 tip fits on the card");
+  assert.equal(await gift.balance(), 2500 - 1070);
+  const more = await rig.ok("order.start", Object.assign({}, order, { lines: [{ id: "torta", qty: 2 }], client: rig.someone(), idem: rig.idem() }));
+  assert.equal(await gift.balance(), 0);
+  assert.equal((await gift.row()).status, "used");
+  rig.clock.forward("10m");
+  await rig.sweep(); // it was never paid
+  assert.equal(await gift.balance(), 1430);
+  assert.equal((await gift.row()).status, "active");
+  assert.ok(more.payment);
+  await books(rig);
+});
+
+test("booked with a gift card and with a pack, and cancelled in time", async () => {
+  const rig = await shopOf(spa);
+  const buyer = rig.someone();
+  await pays(rig, "pack.start", { packId: "five", client: buyer });
+  const me = await rig.asClient(buyer.email);
+  const slot = { start: rig.at("2027-01-08 10:00") };
+  const args = { lines: [{ id: "session", qty: 2 }], slot, agreed: true };
+  const made = await rig.ok("book.start", Object.assign({ useCredit: true, idem: rig.idem() }, args), me);
+  assert.deepEqual([made.payment, made.booking.status], [null, "confirmed"]);
+  const left = async () => (await Ops.value.credits(rig.ctx(), rig.store, me.client.id))[0].left;
+  assert.equal(await left(), 3);
+  await rig.ok("manage.cancel", { token: made.token });
+  assert.equal(await left(), 5);
+  await rig.refused("book.start", Object.assign({ client: buyer, useCredit: true, idem: rig.idem() }, args), "sign_in");
+
+  const gift = await card(rig, 10000);
+  const paid = await rig.ok("book.start", Object.assign({ client: rig.someone(), giftCode: gift.code, idem: rig.idem() }, args));
+  assert.equal(await gift.balance(), 3000);
+  await rig.ok("manage.cancel", { token: paid.token });
+  assert.equal(await gift.balance(), 10000);
+  await books(rig);
+});

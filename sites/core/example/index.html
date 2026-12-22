@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Example Shop, a demo of the core</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="shop.js"></script>
+<script defer src="../engine.js"></script>
+<script defer src="../core.js"></script>
+<script defer src="../parts.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body data-page="index">
+<header>
+<p class="shop"><a href="index.html">Example Shop</a></p>
+<nav aria-label="Pages"><a href="account.html">Your account</a> <a href="gift.html">Gift cards</a></nav>
+</header>
+<p class="demo">Demo. This is an example, and the shop is made up. Nothing here is booked, charged or sent.</p>
+<main>
+<p id="notice" role="status" hidden></p>
+<div id="shop">
+<h1>Example Shop</h1>
+<p id="open"></p>
+
+<section aria-labelledby="book-title">
+<h2 id="book-title">Book</h2>
+<ul class="list">
+<li><h3>Haircut</h3><p>45 minutes, <span data-price="services.cut">$45</span></p><button type="button" data-book="cut">Book a haircut</button></li>
+<li><h3>Beard trim</h3><p>30 minutes, <span data-price="services.beard">$30</span></p><button type="button" data-book="beard">Book a beard trim</button></li>
+<li><h3>Table for dinner</h3><p>For 1 to 6 guests</p>
+<p><label for="guests">Guests</label> <select id="guests"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></p>
+<button type="button" data-book="dinner">Book a table</button></li>
+</ul>
+</section>
+
+<section aria-labelledby="order-title">
+<h2 id="order-title">Order for pickup</h2>
+<form id="order" novalidate>
+<ul class="list">
+<li><h3>Coffee</h3><p><span data-price="items.coffee">$4</span> <span data-left="coffee"></span></p>
+<p><label for="qty-coffee">How many coffees</label> <select id="qty-coffee" data-item="coffee"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></p></li>
+<li><h3>Slice of cake</h3><p><span data-price="items.cake">$6.50</span> <span data-left="cake"></span></p>
+<p><label for="qty-cake">How many slices</label> <select id="qty-cake" data-item="cake"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></p></li>
+</ul>
+<p>Total: <output id="order-total" for="qty-coffee qty-cake">$0</output></p>
+<p id="order-error" role="alert" hidden></p>
+<button type="submit">Order</button>
+</form>
+</section>
+
+<section aria-labelledby="pack-title">
+<h2 id="pack-title">Pay ahead</h2>
+<ul class="list">
+<li><h3>Five haircuts</h3><p><span data-price="packs.five-cuts">$200</span>, good for a year</p><button type="button" data-pack="five-cuts">Buy five haircuts</button></li>
+</ul>
+</section>
+
+<section aria-labelledby="hours-title">
+<h2 id="hours-title">Hours</h2>
+<dl class="hours">
+<div><dt>Sunday</dt><dd>10 AM to 6 PM</dd></div>
+<div><dt>Monday</dt><dd>Closed</dd></div>
+<div><dt>Tuesday</dt><dd>9 AM to 9 PM</dd></div>
+<div><dt>Wednesday</dt><dd>9 AM to 9 PM</dd></div>
+<div><dt>Thursday</dt><dd>9 AM to 9 PM</dd></div>
+<div><dt>Friday</dt><dd>9 AM to 9 PM</dd></div>
+<div><dt>Saturday</dt><dd>9 AM to 9 PM</dd></div>
+</dl>
+</section>
+</div>
+
+<div id="step" hidden>
+<button type="button" id="back" class="quiet">Back to the shop</button>
+<div id="place"></div>
+</div>
+</main>
+<footer>
+<p>1 Example Street, Torrance, CA 90501. <a href="tel:+15550100199">(555) 010-0199</a>. <a href="owner.html">Owner</a></p>
+</footer>
+</body>
+</html>
