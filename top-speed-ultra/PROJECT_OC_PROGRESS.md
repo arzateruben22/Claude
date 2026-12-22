@@ -16821,3 +16821,100 @@ Checks (merged build, times PT; the machine was overloaded, load ~16 with four o
   - `after-home-hypercar-part-390x844`, `after-garage-hypercar-390x844`, `after-home-hypercar-earned-390x844`,
     `after-home-hypercar-844x390` and `-1280x720`;
   - nav-*: home, garage cars, paint & wheels, Ultra collection moving and still, character, wardrobe and its tab.
+
+## 2026-12-21 ~5:45 PM PT: Chad's new look (sunglasses, double-breasted suit, gentleman's cut)
+
+Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, Part 1 ("The look"). Branch `claude/chad-look-2026-12-21`. The
+Fan Club emote (Part 2) is a separate build and is not in this entry.
+
+What changed:
+- `src/onfoot/blocky/spec.ts`: a new hair style `'gent'`, a `double` flag on the suit, and worn `acc.sunglasses`
+  (lens, frame, glint). `LOOKS.chad` now wears all three. The suit buttons are brushed gold `#C9A45C`; the suit colour
+  stays `#1E2A49`. The old `'chad'` hair style and the single-breasted suit are still in the code; no look wears them.
+- `src/onfoot/blocky/figure.ts`:
+  - Sunglasses: placed from `faces.ts eyesOn` and sized to the head (`SUN_LENS`). Each eye has a gold frame plate, a
+    dark lens and a light streak. A bridge joins them, and arms run round to above the ears. At LOD 2 they are one dark
+    bar.
+  - Suit: the double-breasted branch of the suit. The front closes to a short V (42% of the chest). Peak lapels. Six
+    buttons in two columns of three (kept as plain blocks at LOD 2). The front edge runs down his right side.
+  - Hair `'gent'`: two tapered steps. The ears are left clear, with a short sideburn. A low cap, and the combed side
+    rises from a part on his left and sweeps across, with a small lift at the front.
+- `src/ui/assets/cast/chad.webp`: re-rendered the way the eight were made in 94d461f12:
+  - `test-cast.html` `shot('portrait')`, background `#d5d6dc`, exposure 0.7, 320 x 400 WebP;
+  - re-rendering today's Chad with these settings matched the old file to a median pixel difference of 1/255.
+  - `tests/chad-look-shoot.mjs --portraits=chad --write` reproduces it.
+- `src/onfoot/test-cast.ts` (test page only):
+  - `shot('at<m>y<deg>')`: a phone's third-person view;
+  - `&still=1`;
+  - `__cast.project()`, used by the eye check.
+
+Where Chad is drawn:
+- Live, and all built from `LOOKS.chad`, so they show the new look with no other change:
+  - the on-foot avatar and third person (`lot57/driver.ts` → `buildPerson` → blocky);
+  - crowd Chads at both venues and the lot visitors;
+  - the picker turntable and the garage card (`castStage.ts`);
+  - the crew photo (`ultra/crew-shot.ts`);
+  - the wardrobe (`fitted()` keeps the hair and glasses; a wardrobe top replaces the suit);
+  - the driving view's arms (`arms.ts armLookOf`: navy sleeve and white cuff, unchanged by the look).
+- Dead, left alone:
+  - the realistic people builder for the cast (`BLOCKY = true`), including `cast.ts`'s realistic Chad (hair
+    `sweptWavy`, which `__onfoot.cast()` still reports);
+  - the realistic arms (`BLOCKY_HANDS = true`);
+  - `game/vehicle/Cockpit.ts` `driverBody`, which nothing imports.
+
+Cost (`tests/out/chad-look/counts.json`):
+
+| LOD | Boxes + blobs (before → after) | Triangles (before → after) |
+|---|---|---|
+| 0 | 46 + 10 → 69 + 2 | 13,608 → 17,676 |
+| 1 | 46 + 10 → 69 + 2 | 4,840 → 5,980 |
+| 2 | 36 + 10 → 52 + 2 | 768 → 768 |
+
+- Glasses: +11 boxes, +2,148 / +612 / +12 triangles at LOD 0 / 1 / 2.
+- Double-breasted suit: +8 / +8 / +11 boxes.
+- Hair: +4 boxes, -8 blobs.
+- Still one draw call and no new texture. Within `CAST_BUDGET` (90,000 / 14,000 / 2,500).
+
+Checks:
+- `node tests/chad-look.mjs` (new): 8 passed, 0 failed.
+  - The glasses cover both decal eyes (read from `faces.ts`) at LOD 0, 1 and 2 with 9.1 / 9.1 / 15.6 mm to spare.
+  - On screen at 1 m and 4 m, 87-89% of each eye area is dark.
+  - Six buttons in two columns of three below a short V at every LOD.
+  - `gent` is worn and `chad` still builds.
+  - The counts and budget above.
+  - The portrait file is new (md5 f78bf01a…, was 3646d647…), and all eight are 320 x 400.
+  - The menu, the More entry and the picker card load the new file at 390 x 844.
+- `GAME_HTML=$PWD/dist/top-speed-ultra.html node tests/regression.mjs --only=chad`: "0/0 passed". The suite has no
+  group named `chad`.
+- `--only=cast,cast-seat,cast-seat-phone,cast-venues,cast-pack,cast-pack-seat,cast-pack-seat-phone,cast-pack-venues`:
+  38/38 passed, run on the final build. No existing check encoded the old look, so none was changed.
+- `npx tsc --noEmit -p .` is clean. `npm run build` and both walking-page builds pass.
+
+Frames are in `control/onfoot/chad-fans-2026-12-21/look/`:
+- `compare-1m.png`, `compare-4m.png` and `compare-head.png`: today's look on top, the new one below;
+- `compare-portrait.png`;
+- `menu-390x844.png`, `menu-more-390x844.png` and `picker-390x844.png`;
+- `venue-vv-chad-front.png` and `venue-lot57-chad-back.png`;
+- `chad-*-after-lod1/2.png`.
+
+Not done or open:
+- the emote (Part 2, the other build);
+- Chad's own face under heart eyes (`faces.ts`, the other build), which is hidden behind the lenses anyway;
+- the store's words for the pack;
+- the realistic Chad in `cast.ts`.
+
+## 2026-12-21 ~6:30 PM PT: the engine under throttle about half as loud (owner: "lower the acceleration volume still")
+
+The owner's third ask. The cut in v89 took only 2.4 dB off full throttle, and most of what is left was brightness: the
+throttle opened the engine's filter by 3,600 Hz, right where a phone's speaker is strongest.
+
+- `src/game/audio/AudioEngine.ts`: the throttle's share of the level 0.24 -> 0.02, the revs' 0.18 -> 0.06, the base 0.18 ->
+  0.15; the filter opens by 500 Hz with the throttle (was 3,600) and 0.22 a rev (was 0.32); intake noise 0.05-0.17 ->
+  0.03-0.05; exhaust pops 0.18-0.48 -> 0.10-0.26; the engine bus's trim 0.55 -> 0.46.
+- Calculated from the game's own sound graph, A-weighted with a phone speaker's low cut (a numpy copy of the graph, not a
+  recording on a phone): full throttle -10.0, -9.8 and -9.7 dB at 4,000, 6,000 and 7,800 rpm; a cruise -7.1 to -7.6 dB; idle
+  -4.8 dB; lift-off -6.2 dB.
+- `tests/reverse-sound.mjs` 5 of 5, with a new check that a hard pull is not much louder or brighter than a cruise. Two
+  numbers in it moved with the forward voice: reverse must stay under 1,200 Hz (1,800 before) and under half the forward
+  voice's brightness (0.3 when that voice was 2.5 times as bright). The regression suite's sound level check expects the new
+  trim. Not heard on a real iPhone.
