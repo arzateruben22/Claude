@@ -26,15 +26,17 @@ export interface HairTones {
 const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (a: number, b: number, v: number) => { const f = clamp((v - a) / (b - a)); return f * f * (3 - 2 * f); };
-/** a curve through f(0), f(1) ... f(n), read at x: it meets every value and never overshoots one */
-function through(n: number, f: (k: number) => number, x: number): number {
-  const i = Math.max(0, Math.min(n - 1, Math.floor(x))), t = x - i, y0 = f(i), y1 = f(i + 1), d = y1 - y0;
-  const a = i > 0 ? y0 - f(i - 1) : d, b = i < n - 1 ? f(i + 2) - y1 : d;
-  const m0 = a * d > 0 ? (2 * a * d) / (a + d) : 0, m1 = b * d > 0 ? (2 * b * d) / (b + d) : 0;
-  const t2 = t * t, t3 = t2 * t;
+/** a curve from y0 to y1 at t (0..1), given the values either side of them: through a row of these it meets every value and
+ *  never overshoots one */
+function curve(before: number, y0: number, y1: number, after: number, t: number) {
+  const d = y1 - y0, a = y0 - before, b = after - y1, m0 = a * d > 0 ? (2 * a * d) / (a + d) : 0, m1 = b * d > 0 ? (2 * b * d) / (b + d) : 0, t2 = t * t, t3 = t2 * t;
   return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * y1 + (t3 - t2) * m1;
 }
-const at9 = (a: number[], v: number) => through(8, (k) => a[k], v);
+/** a guide's nine values read at the station v */
+function at9(a: number[], v: number) {
+  const i = Math.max(0, Math.min(7, Math.floor(v))), y0 = a[i], y1 = a[i + 1];
+  return curve(i > 0 ? a[i - 1] : 2 * y0 - y1, y0, y1, i < 7 ? a[i + 2] : 2 * y1 - y0, v - i);
+}
 
 // ------------------------------------------------------------------------------------------------ the groom
 interface Guide { x: number[]; y: number[]; z: number[]; t: number[] }
@@ -107,25 +109,30 @@ export function slickHair(M: MeshBuild, bone: number, h: Skull, lod: 0 | 1 | 2, 
 
   // ---- the head's rounded box: the point of it under a place given in shares, and how far a point is outside it
   const core: V3 = [h.W / 2 - h.r, h.Hh / 2 - h.r, h.D / 2 - h.r], midY = h.base + h.Hh / 2;
+  const hold = (v: number, c: number) => Math.max(-c, Math.min(c, v));
   const onHead = (x: number, y: number, z: number): { q: V3; n: V3 } => {
-    const p = [(x * h.W) / 2, (y - 0.5) * h.Hh, (z * h.D) / 2], k = p.map((v, i) => Math.max(-core[i], Math.min(core[i], v))), e = p.map((v, i) => v - k[i]);
-    const l = Math.hypot(e[0], e[1], e[2]) || 1, n: V3 = [e[0] / l, e[1] / l, e[2] / l];
-    return { q: [k[0] + n[0] * h.r, k[1] + n[1] * h.r + midY, k[2] + n[2] * h.r], n };
+    const px = (x * h.W) / 2, py = (y - 0.5) * h.Hh, pz = (z * h.D) / 2, kx = hold(px, core[0]), ky = hold(py, core[1]), kz = hold(pz, core[2]);
+    const ex = px - kx, ey = py - ky, ez = pz - kz, l = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1, n: V3 = [ex / l, ey / l, ez / l];
+    return { q: [kx + n[0] * h.r, ky + n[1] * h.r + midY, kz + n[2] * h.r], n };
   };
-  const outside = (p: number[]) => {
-    const e = [Math.abs(p[0]) - core[0], Math.abs(p[1] - midY) - core[1], Math.abs(p[2]) - core[2]];
-    return Math.hypot(Math.max(0, e[0]), Math.max(0, e[1]), Math.max(0, e[2])) + Math.min(0, Math.max(e[0], e[1], e[2])) - h.r;
+  const outside = (x: number, y: number, z: number) => {
+    const a = Math.abs(x) - core[0], b = Math.abs(y - midY) - core[1], c = Math.abs(z) - core[2], a0 = Math.max(0, a), b0 = Math.max(0, b), c0 = Math.max(0, c);
+    return Math.sqrt(a0 * a0 + b0 * b0 + c0 * c0) + Math.min(0, Math.max(a, b, c)) - h.r;
   };
   const pos = (v: Vtx): V3 => [v.q[0] + v.n[0] * v.t * mm, v.q[1] + v.n[1] * v.t * mm, v.q[2] + v.n[2] * v.t * mm];
   /** the sheet of these points; first, wherever a face cuts a corner of the head (the coarser levels), its points stand
    *  further off until it clears the skin */
   const lay = (P: Vtx[][], o: Parameters<MeshBuild['sheet']>[2] = {}) => {
-    for (let pass = 0; pass < 3; pass++) for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < P[0].length - 1; j++) {
-      const q = [P[i][j], P[i][j + 1], P[i + 1][j + 1], P[i + 1][j]];
-      if (q.some((v) => v.t <= 0) || o.hide?.(i, j)) continue;
-      const p = q.map(pos), mid = (a: number, b: number) => p[a].map((v, k) => (v + p[b][k]) / 2);
-      const gap = 1.2 - Math.min(outside(mid(0, 2)), outside(mid(0, 1)), outside(mid(1, 2)), outside(mid(2, 3)), outside(mid(3, 0))) / mm;
-      if (gap > 0) for (const v of q) v.t += gap * 1.15;
+    for (let pass = 0, moved = true; pass < 3 && moved; pass++) {
+      moved = false;
+      const at = P.map((c) => c.map(pos));
+      const mid = (p: V3, q: V3) => outside((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2);
+      for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < P[0].length - 1; j++) {
+        const q = [P[i][j], P[i][j + 1], P[i + 1][j + 1], P[i + 1][j]];
+        if (q[0].t <= 0 || q[1].t <= 0 || q[2].t <= 0 || q[3].t <= 0 || o.hide?.(i, j)) continue;
+        const a = at[i][j], b = at[i][j + 1], c = at[i + 1][j + 1], d = at[i + 1][j], gap = 1.2 - Math.min(mid(a, c), mid(a, b), mid(b, c), mid(c, d), mid(d, a)) / mm;
+        if (gap > 0.01) { moved = true; for (const v of q) { v.t += gap * 1.15; } at[i][j] = pos(q[0]); at[i][j + 1] = pos(q[1]); at[i + 1][j + 1] = pos(q[2]); at[i + 1][j] = pos(q[3]); }
+      }
     }
     M.sheet(bone, P.map((c) => c.map((v): SheetPoint => ({ p: pos(v), c: v.c, rough: v.rough, n: v.n }))), o);
   };
@@ -143,7 +150,10 @@ export function slickHair(M: MeshBuild, bone: number, h: Skull, lod: 0 | 1 | 2, 
     const flip = sd === 1, n = tops.length, m = n + 4;                        // (guide n: the side line the locks end on; m: the ear's edge)
     const sides = SIDE.map((_, k) => sideGuide(sd, k, SHORT_T[k]));
     const long = [...tops, { ...sides[0], t: LINE_T }, ...sides.slice(1)], short = [...tops.map((g) => ({ ...g, t: BACK_T })), ...sides];
-    const read = (G: Guide[], f: 'x' | 'y' | 'z' | 't', u: number, v: number) => through(m, (k) => at9(G[k][f], v), u);
+    const read = (G: Guide[], f: 'x' | 'y' | 'z' | 't', u: number, v: number) => {
+      const i = Math.max(0, Math.min(m - 1, Math.floor(u))), y0 = at9(G[i][f], v), y1 = at9(G[i + 1][f], v);
+      return curve(i > 0 ? at9(G[i - 1][f], v) : 2 * y0 - y1, y0, y1, i < m - 1 ? at9(G[i + 2][f], v) : 2 * y1 - y0, u - i);
+    };
     const spot = (u: number, v: number) => onHead(read(long, 'x', u, v), read(long, 'y', u, v), read(long, 'z', u, v));
     /** the short hair's thickness and colour: clipped down to the ear and the nape in two thin steps, a little of the skin
      *  showing through each; the temple and the sideburn thin and plain (the sunglasses' arm lies on them) */

@@ -2,9 +2,10 @@
 // on-foot dev server, and the picker's portraits rendered the way the eight were made (94d461f12: test-cast's
 // shot('portrait') on the portraits' lighter grey #d5d6dc at exposure 0.7, 320 x 400, WebP: re-rendering today's Chad
 // that way matches the shipped chad.webp to a median pixel difference of 1 of 255).
-//   node tests/chad-look-shoot.mjs --tag=before|after [--out=control/onfoot/chad-fans-2026-12-21/look]
+//   node tests/chad-look-shoot.mjs --tag=before|after [--out=control/onfoot/chad-fans-2026-12-21/hair]
 //        Chad front, three-quarter, side and back at 1 m and at 4 m (a phone's third-person view, 390 x 844), the head
-//        close up (front and three-quarter), each saved as chad-<view>-<tag>.png; --lod=1|2 a coarser level
+//        close up (front and three-quarter) and his left wrist, each saved as chad-<view>-<tag>.png; --lod=1|2 a coarser level;
+//        --root=<another checkout's top-speed-ultra> renders that one's Chad (the before)
 //   node tests/chad-look-shoot.mjs --portraits=chad[,danny-tran,...] [--write]
 //        the portraits as test-cast renders them (tests/out/chad-look/portrait-<id>.png); --write also saves Chad's as
 //        src/ui/assets/cast/chad.webp (320 x 400, WebP, as the other seven)
@@ -16,13 +17,13 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const tag = arg('tag', 'after'), OUT = path.join(ROOT, arg('out', 'control/onfoot/chad-fans-2026-12-21/look'));
+const tag = arg('tag', 'after'), OUT = path.join(ROOT, arg('out', 'control/onfoot/chad-fans-2026-12-21/hair'));
 const portraits = arg('portraits', '').split(',').filter(Boolean), write = process.argv.includes('--write');
 const TMP = path.join(ROOT, 'tests', 'out', 'chad-look');
 mkdirSync(OUT, { recursive: true }); mkdirSync(TMP, { recursive: true });
 
 const PORT = arg('port', '5793');
-const server = spawn(path.join(ROOT, 'node_modules', '.bin', 'vite'), ['--config', 'src/onfoot/vite.config.ts', '--port', PORT, '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+const server = spawn(path.join(ROOT, 'node_modules', '.bin', 'vite'), ['--config', 'src/onfoot/vite.config.ts', '--port', PORT, '--strictPort'], { cwd: arg('root', ROOT), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('vite did not start')), 120000); server.stdout.on('data', (d) => { if (/Local:/.test(String(d))) { clearTimeout(t); res(); } }); });
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
@@ -58,7 +59,7 @@ try {
       console.log(name, d, JSON.stringify(st));
     }
     await page.setViewportSize({ width: 600, height: 600 });
-    for (const v of ['head', 'headThree', 'headSide', 'near30', 'near150']) {
+    for (const v of ['head', 'headThree', 'headSide', 'near30', 'near150', 'near-35', 'near180', 'wristL-90', 'wristL-40']) {
       await page.evaluate((a) => window.__cast.shot(a), v);
       await page.screenshot({ path: path.join(OUT, `chad-${v}-${tag}.png`) });
     }

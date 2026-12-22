@@ -386,7 +386,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
         .replace('#include <common>', '#include <common>\nvarying vec2 vLod;\nuniform float uGlint;')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vLod.x;')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vLod.y > 1.5 ? 0.3 : vLod.y;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif ( vLod.y > 1.5 ) totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * 0.035 + vec3( 1.3, 1.45, 1.7 ) * pow( max( 0.0, cos( 6.28318 * ( vLod.y + uGlint ) ) ), 90.0 );');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif ( vLod.y > 1.5 ) totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * 0.024 + vec3( 1.3, 1.45, 1.7 ) * pow( max( 0.0, cos( 6.28318 * ( vLod.y + uGlint ) ) ), 90.0 );');
     });
   }
   const meshes: THREE.SkinnedMesh[] = [];

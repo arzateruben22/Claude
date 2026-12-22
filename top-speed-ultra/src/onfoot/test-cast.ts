@@ -107,6 +107,19 @@ function shot(a: string) {
     for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
     return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   }
+  // (Chad's watch, 2026-12-21) wristL<deg> / wristR<deg>: that wrist close up, a little above it, from that many degrees round
+  // to the person's right (wristL-90: his left side on)
+  const wm = /^wrist([LR])(-?\d+)$/.exec(a);
+  if (wm) {
+    p.update(0); p.group.updateMatrixWorld(true);
+    const c = new THREE.Vector3().setFromMatrixPosition(p.group.getObjectByName(wm[1] === 'R' ? 'handR' : 'handL')!.matrixWorld), r = -Number(wm[2]) * Math.PI / 180;
+    camera.fov = 22; camera.position.set(c.x + Math.sin(r) * 0.95, c.y + 0.22, c.z + Math.cos(r) * 0.95); camera.lookAt(c);
+    if (q.get('lit') === 'view') { const k = Math.cos(r), s = Math.sin(r); key.position.set(2 * k + 5 * s, 4, -2 * s + 5 * k); fill.position.set(-4 * k - 3 * s, 2, 4 * s - 3 * k); }
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
   const pm2 = /^phone(\d+(?:\.\d+)?)$/.exec(a);
   if (pm2) {
     // (pass 2) a phone held upright in the bar: 78 degrees, the eye 1.6 m up, that many metres in front

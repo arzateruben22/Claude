@@ -46,7 +46,7 @@ export function diamondWatch(M: MeshBuild, bone: number, w: Wrist, z: WatchSize,
   // (the sleeves' material takes half the sky's reflection, for cloth: the polished parts and the stones make it up)
   const gleam = cut.metal ? 0.92 : 0, lift = cut.metal ? 1.7 : 1, steel = new THREE.Color(band).multiplyScalar(lift), dark = steel.clone().multiplyScalar(0.12), ink = rgb(0.012, 0.018, 0.04);
   let seed = 0;
-  const fire = (i: number) => FIRE[i % FIRE.length].clone().multiplyScalar(lift);
+  const fire = (i: number) => FIRE[i % FIRE.length].clone().multiplyScalar(cut.metal ? 1.5 : 1);
   /** a cut stone on a surface: its middle, the surface's way out and one way along it, its radius */
   const stone = (c: V3, up: V3, along: V3, r: number, sides: number) => {
     const side: V3 = [up[1] * along[2] - up[2] * along[1], up[2] * along[0] - up[0] * along[2], up[0] * along[1] - up[1] * along[0]], s = seed++;
@@ -55,7 +55,7 @@ export function diamondWatch(M: MeshBuild, bone: number, w: Wrist, z: WatchSize,
     // (each facet's phase: arms.ts reads it for the glint that runs over the stones as the wheel turns)
     const phase = (i: number) => (cut.metal ? 2 + (((s * 7 + i) * 0.61803) % 1) * 0.98 : 0);
     for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; M.facet(bone, [girdle[i], girdle[j], table[j], table[i]], deep, fire(i * 3 + s * 5), 0.09, phase(i)); }
-    M.facet(bone, table, deep, TABLE[s % TABLE.length].clone().multiplyScalar(lift), 0.06, phase(sides));
+    M.facet(bone, table, deep, TABLE[s % TABLE.length].clone().multiplyScalar(cut.metal ? 1.5 : 1), 0.06, phase(sides));
   };
 
   /** paving: a bar's top (its four corners in turn, the first side along the band) covered edge to edge with four-sided stones */
