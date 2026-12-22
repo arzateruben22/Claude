@@ -142,7 +142,7 @@ export class GroundShow {
   frame(X: Chase, v: PlayerView, show: boolean, c: GroundCtx) {
     const F = this.fx, day = c.day, night = 1 - day, dt = Math.min(c.dt, 0.05);
     this.time = c.time; this.still = c.still; this.px = c.root.x; this.pz = c.root.z; this.gear = c.low ? 75 : 130;
-    F.u.uTime.value = c.still ? c.time * 0.2 : c.time % 600; F.u.uH.value = Math.max(200, c.height); F.u.uSky.value = 0.26 + 0.64 * day; F.u.uBands.value = c.retro ? 1 : 0;
+    F.u.uTime.value = c.still ? c.time * 0.2 : c.time % 600; F.u.uH.value = Math.max(200, c.height); F.u.uSky.value = 0.4 + 0.5 * day; F.u.uBands.value = c.retro ? 1 : 0;
     F.begin();
     let nStrip = 0, nCan = 0; const S0 = this.convoy; this.nSeen = 0;
     if (show || S0.any) { if (!show) this.lift = 0; this.seen.dt = dt; this.seen.low = c.low; this.seen.traffic = c.traffic; this.seen.net = c.net; this.seen.streets = c.streets; S0.frame(v, show ? X.heat : 0, X.jets.called || X.jets.open > 0, this.seen); this.scenery(c, v); }
@@ -245,9 +245,9 @@ export class GroundShow {
     }
   }
 
-  private puff(x: number, y: number, z: number, vx: number, vz: number, w0: number, w1: number, life: number, over: number, shade = 0.78) {
+  private puff(x: number, y: number, z: number, vx: number, vz: number, w0: number, w1: number, life: number, over: number, shade = 0.78, up = 0) {
     const a = Math.random() * 6.283, j = 0.5 + Math.random();
-    this.fx.emit(SMOKE, x, y, z, vx + Math.cos(a) * j, 0.7 + Math.random() * 0.8, vz + Math.sin(a) * j, life * (0.8 + Math.random() * 0.4), w0, w1, shade, shade, shade * 1.02, over);
+    this.fx.emit(SMOKE, x, y, z, vx + Math.cos(a) * j, 0.7 + up + Math.random() * 0.8, vz + Math.sin(a) * j, life * (0.8 + Math.random() * 0.4), w0, w1, shade, shade, shade * 1.02, over);
   }
 
   // a car that has been hit stands smoking from its bonnet till it drives on (the three nearest)
@@ -257,7 +257,7 @@ export class GroundShow {
     for (const o of c.traffic.cars) {
       if (o.stopT <= 0 || n >= 3 || Math.abs(o.x - v.x) > 130 || Math.abs(o.z - v.z) > 130) continue;
       n++; const L = c.traffic.classes[o.cls].len * 0.36, sn = Math.sin(o.h), cs = Math.cos(o.h);
-      this.puff(o.x + sn * L, o.y + 1, o.z + cs * L, sn * o.v * 0.4 + 0.6, cs * o.v * 0.4, 0.6, 3.1, 1.9, 0.72, (0.2 + 0.2 * Math.random()) * (1.6 - 0.6 * c.day));
+      this.puff(o.x + sn * L, o.y + 1.1, o.z + cs * L, sn * o.v * 0.4 + 0.6, cs * o.v * 0.4, 0.8, 4.2, 2.1, 0.78, (0.2 + 0.2 * Math.random()) * (1.6 - 0.6 * c.day), 2.4);
     }
   }
 
@@ -312,7 +312,7 @@ export class GroundShow {
     if (!c.still && dt > 0) {
       this.streakT -= dt;
       while (this.streakT <= 0) {
-        this.streakT += c.low ? 0.034 : 0.022; const e = Math.random() * 2 - 1, off = Math.sign(e) * (0.35 + 0.75 * Math.abs(e)), b = half + 0.6 + Math.random() * 2;
+        this.streakT += c.low ? 0.034 : 0.022; const e = Math.random() * 2 - 1, off = Math.sign(e) * (0.35 + 0.75 * Math.abs(e)), b = half + 1.2 + Math.random() * 2;
         F.emit(LINE, x - fx * b + fz * off, y + 0.04, z - fz * b - fx * off, wx * 0.45, 0, wz * 0.45, 0.14 + Math.random() * 0.1, 0.05, 0.02, 0.25 * hot, 0.75 * hot, 2 * hot, 0, 1.6 + Math.random() * 2.2);
       }
     }

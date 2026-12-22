@@ -81,7 +81,7 @@ await check('the nitro opens the view and it closes again; the lean never passes
 });
 await check('no line of air within 4 m of the line you drive, no smoke of yours in front of you', () => {
   calm(5); const S = new G.GroundShow(), p = g.phys; let least = 99, ahead = 0, trail = -99;
-  for (let i = 0; i < 240; i++) { g.chase.burn.left = i < 120 ? 2 : 0; g.chase.burn.link = 3; if (i === 130) g.chase.tyres.hit(); g.input.c.steer = 0; draw(S);
+  for (let i = 0; i < 240; i++) { g.chase.burn.left = i < 120 ? 2 : 0; g.chase.burn.link = 3; if (i === 130) g.chase.tyres.hit(); g.input.c.steer = 0; draw(S, { dt: 2 * DT });
     for (let k = 0; k < S.fx.N; k++) { const dx = S.fx.w[k * 3] - p.x, dz = S.fx.w[k * 3 + 2] - p.z, f = dx * Math.sin(p.psi) + dz * Math.cos(p.psi), r = dz * Math.sin(p.psi) - dx * Math.cos(p.psi); if (S.fx.k[k] === 7) { if (f > -2.2) least = Math.min(least, Math.abs(r)); else trail = Math.max(trail, f); } } step(g); step(g); void ahead; }
   expect(least >= 4, `a line ${least.toFixed(1)} m off`); expect(trail > -90, 'no streak on the road behind the car'); return `nearest ${least.toFixed(1)} m`;
 });

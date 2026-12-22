@@ -6,7 +6,7 @@
 //   back   Heat 4 and 5: behind you, a file on the left shoulder, and only the lights of another on the right one
 //   park   Heat 4 and 5: standing on the right shoulder with flares, passing by
 //   over   Heat 4 and 5: on the street bridges over the road
-//   mouth  Anaheim, from Heat 3: in the mouths of the side streets
+//   mouth  Anaheim, from Heat 3: in the mouths of the side streets and on the kerbs of your own
 // None is made or let go within CLEAR_M of you. The oncoming traffic is drawn (only drawn: Traffic.aside) out of the
 // convoy's lanes. Everything comes from a fixed pool; nothing is allocated in a frame.
 
@@ -169,6 +169,7 @@ export class Convoy {
   // Anaheim: half up on the kerb of the streets that cross yours, facing you, on the corners you have not reached yet
   private mouths(g: StreetGraph, v: PlayerView, most: number) {
     let p = v.path, link = g.links[(-p.id - 1) >> 1], far = p.len - v.s; if (!link) return;
+    this.kerb(g, p, -v.s);
     for (let step = 0; step < 6 && far < 520; step++) {
       const node = p.id % 2 === 0 ? link.from : link.to, joins = g.nodes.get(node); if (!joins) return;
       const h = p.heading(p.len); let next: Path | null = null;
@@ -176,16 +177,29 @@ export class Convoy {
         if (road === link) continue;
         const starts = road.from === node, q = road.path(), t = Math.cos(q.heading(starts ? 0 : q.len) - h) * (starts ? 1 : -1);
         if (t > 0.9 && (starts || road.twoWay) && road.label === link.label) next = road.path(!starts);
-        else if (Math.abs(t) < 0.6 && far > CLEAR_M + 25 && this.count('mouth') < most) this.mouth(g, road.id, q, starts, road.width);
+        else if (Math.abs(t) < 0.6 && far > CLEAR_M + 25 && this.count('mouth') < most) for (let e = -1; e <= 1; e += 2) if (e > 0 || road.twoWay) this.mouth(g, road.id, q, starts, e, road.width);
       }
-      if (!next) return; p = next; link = g.links[(-p.id - 1) >> 1]; far += p.len;
+      if (!next) return; this.kerb(g, next, far); p = next; link = g.links[(-p.id - 1) >> 1]; far += p.len;
     }
   }
-  private mouth(g: StreetGraph, id: number, q: Path, starts: boolean, width: number) {
-    const key = id * 2 + (starts ? 1 : 0); for (const c of this.list) if (c.on && c.kind === 'mouth' && c.file === key) return;
-    // (between the palms and the lamps, which stand every 19 m from 17: Blocks.streetside)
+  // and on the kerb of your own street, on your right, between its palms and lamps; `to`: m to where this piece of it begins
+  private kerb(g: StreetGraph, p: Path, to: number) {
+    const link = g.links[(-p.id - 1) >> 1]; if (!link || link.departure) return;
+    const back = p.id % 2 === 0, q = link.path();
+    for (let k = 0, s = 26.5; s < q.len - 24; k += 1, s += 19) {
+      const away = to + (back ? q.len - s : s); if ((k + link.id) % 3 || away < CLEAR_M + 25 || away > 420) continue;
+      let n = 0; for (const c of this.list) if (c.on && c.kind === 'mouth' && c.file >= 1e6) n++; if (n >= 4) return;
+      this.stand(g, 1e6 + link.id * 1000 + k, link.id, q, s, back ? -1 : 1, link.width, !back);
+    }
+  }
+  private mouth(g: StreetGraph, id: number, q: Path, starts: boolean, right: number, width: number) {
     const k = Math.round(((starts ? 24 : q.len - 24) - 26.5) / 19), s = 26.5 + 19 * k; if (s < 20 || s > q.len - 20) return;
-    const side = starts ? 1 : -1, d = side * (width + 0.42), at = q.at(s, d, AT), x = at.x, z = at.z, y = at.y;
+    this.stand(g, id * 4 + (starts ? 1 : 0) + (right > 0 ? 2 : 0), id, q, s, (starts ? 1 : -1) * right, width, starts);
+  }
+  private stand(g: StreetGraph, key: number, id: number, q: Path, s: number, side: number, width: number, starts: boolean) {
+    for (const c of this.list) if (c.on && c.kind === 'mouth' && c.file === key) return;
+    // (between the palms and the lamps, which stand every 19 m from 17: Blocks.streetside)
+    const d = side * (width + 0.42), at = q.at(s, d, AT), x = at.x, z = at.z, y = at.y;
     for (const o of g.near(x, z)) if (o.id !== id && o.gap(x, z) < 2.6) return;
     if (g.onReturn(x, z, 2)) return;
     const c = this.take('mouth'); if (!c) return;

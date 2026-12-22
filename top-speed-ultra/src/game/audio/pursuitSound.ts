@@ -28,7 +28,8 @@ export const SIRENS = [
   { from: 4, type: 'sawtooth' as OscillatorType, hz: 1010, swing: 330, rate: 0.31, level: 0.028, pan: -0.3 },  // a second wail, out of step
   { from: 5, type: 'square' as OscillatorType, hz: 780, swing: 260, rate: 1.7, level: 0.02, pan: 0.6 },        // and a second yelp: the whole county
 ] as const;
-export const ROTOR = [0, 0, 0, 0.16, 0.62, 0.8] as const;     // the helicopter's level by heat (the news one far off at Heat 3)
+export const ROTOR = [0, 0, 0, 0.24, 0.95, 1.1] as const;     // the helicopter's level by heat (the news one far off at Heat 3)
+const RADIO = 0.36;                        // the police radio's level
 const ROTOR_HZ = 11.5;                     // blade beats a second
 /** how loud a siren is this far away (m): full beside you, a third at 100 m, a murmur when none is in sight */
 export const distance = (m: number) => (m < 0 ? 0.16 : clamp(1 / (1 + (m / 45) ** 1.5), 0.16, 1));
@@ -73,7 +74,7 @@ export class PursuitSound {
     this.rims = G(0, this.out); N(1.4, F('bandpass', 2300, 3, this.rims)); O('square', 71, F('bandpass', 560, 4, G(0.5, this.rims)));
     this.humG = G(0, this.out); this.hum = O('sine', 46, this.humG);
     // the radio: buzz and hiss through two formants, then the little speaker: thin, clipped, narrow
-    this.radio = G(0.5, this.out);
+    this.radio = G(RADIO, this.out);
     const curve = new Float32Array(257); for (let i = 0; i < 257; i++) curve[i] = Math.tanh((i / 128 - 1) * 3.2);
     const clip = ctx.createWaveShaper(); clip.curve = curve;
     clip.connect(F('highpass', 480, 0.7, F('lowpass', 2900, 0.8, this.radio)));
@@ -145,6 +146,7 @@ export class PursuitSound {
     const open = 0.16, clip = this.clips.get(id);
     let secs = 0;
     if (clip) {
+      this.radio.gain.setTargetAtTime(RADIO, t, 0.01);
       const s = this.ctx.createBufferSource(); s.buffer = clip; s.connect(this.radio); s.start(t + open); s.stop(t + open + show * 1.5); this.playing = s; secs = Math.min(clip.duration, show * 1.5);
     } else {
       const line = speak(text, SPEAKERS[from] ?? SPEAKERS.Dispatch, show - open - 0.14), a = t + open; secs = lengthOf(line);
@@ -152,6 +154,8 @@ export class PursuitSound {
         const at = a + s.at; P.setTargetAtTime(s.hz, at, 0.02); A.setTargetAtTime(s.f1, at, 0.016); B.setTargetAtTime(s.f2, at, 0.016);
         V.setTargetAtTime(s.loud * 0.9, at, 0.01); H.setTargetAtTime(s.hiss * 0.2, at, 0.006);
       }
+      // (one voice as loud as the next: a high one came out twice as loud, and Heat 3's line drowned Heat 4's helicopter)
+      this.radio.gain.setTargetAtTime(RADIO * (SPEAKERS[from] ?? SPEAKERS.Dispatch).level, t, 0.01);
       V.setTargetAtTime(0, a + secs, 0.02); H.setTargetAtTime(0, a + secs, 0.02);
     }
     // the key goes down (a click, static), the static sinks under the voice, the key comes up
