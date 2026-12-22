@@ -606,7 +606,7 @@ await attack('...and one whose page closed unpaid without a word goes back the m
 });
 await attack('the webhook is down all day and 340 players try to buy: 333 can pay and all of them get a number, seven are told the truth and never pay', async () => {
   const paid = []; let told = 0; await db.q('select 1');
-  for (let b = 0; b < 340; b += 34) { for (const x of await Promise.all(Array.from({ length: 34 }, (_, k) => buy(400 + b + k)))) if (x.page) paid.push(pay(x.page)); else { assert.ok(['all_held', 'sold_out'].includes(x.code), JSON.stringify(x)); told++; } await lapse(); await invariant(); }
+  for (let b = 0; b < 340; b += 34) { for (const x of await Promise.all(Array.from({ length: 34 }, (_, k) => buy(1600 + b + k)))) if (x.page) paid.push(pay(x.page)); else { assert.ok(['all_held', 'sold_out'].includes(x.code), JSON.stringify(x)); told++; } await lapse(); await invariant(); }
   assert.deepEqual([paid.length, told], [333, 7]); const back = stripe.refunds.length, res = []; for (const e of paid.reverse()) res.push(await deliver(e));
   assert.equal(new Set(res.map((x) => x.serial)).size, 333); assert.equal(stripe.refunds.length, back); await invariant();
 });
