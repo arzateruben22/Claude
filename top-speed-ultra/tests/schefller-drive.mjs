@@ -37,8 +37,8 @@ check('drive: its shell is in every preset\'s tile and the fine joinery is close
   return `${S.far} triangles always, ${S.trim} as close-up trim, ${Math.round(S.bytes / 1024)} KiB`;
 });
 check('drive: THE SCHEFLLER in neon tubes, glass that takes the sky', () => { assert(S.tubes >= 52 && S.glass > 100, `${S.tubes} tube faces, ${S.glass} panes`); return `${S.tubes} tube faces, ${S.glass} glazed panes`; });
-check('drive: the big R stands about 30 m, at its place', () => {
-  assert(Math.abs(R.y1 - (R_SIGN.height + 0.3)) < 0.6 && R.x0 > ORIGIN.x + R_SIGN.x - 20 && R.x1 < ORIGIN.x + R_SIGN.x + 20, `top ${R.y1}, x ${R.x0}..${R.x1}`);
+check('drive: the big R spans the plaza at x 46.04..94.11, 41 m to its tip', () => {
+  assert(R_SIGN.height === 41 && Math.abs(R.y1 - R_SIGN.height) < .01 && Math.abs(R.x0 - ORIGIN.x - 46.036) < .01 && Math.abs(R.x1 - ORIGIN.x - 94.111) < .01, `top ${R.y1}, x ${R.x0}..${R.x1}`);
   // (was: lit faces. A lit face takes the street's warm light and the red letter turned peach after dark; the
   // letter and its tube are neon faces now, their own colour)
   assert(R.tubes > 100, `${R.tubes} neon faces`);

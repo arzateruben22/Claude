@@ -43,12 +43,9 @@ export const SCHEFLLER = {
   /** parapet heights: taller blocks at the ends, a lower middle */
   tops: { west: 19.4, middle: 18.4, stair: 18.0, corner: 19.6, north: 19.2, core: 20.4 },
 };
-/** the big R, version 2: in the lot between the building and the ballpark, 30 m to its top, facing 200 degrees (a
- *  little west of south) so it reads from the lawn, from the roof deck and from Orangewood */
-export const R_SIGN = { x: 200, z: -250, bearing: 200, height: 30, plinth: 3, depth: 2.4 };
-/** the ballpark: the mapped bowl's centre and the ellipse the drive has always drawn it on, 32 bays, the main gate
- *  in bay -3 (28 degrees west of south: between the lawn's line of sight and the roof deck's) */
-export const BALLPARK = { x: 233.15, z: -524.55, rx: 102, rz: 94, bays: 32, gateBay: -3, wall: 12, roof: 28.5, towers: 52 };
+/** The sign on the plaza and the bowl behind it, measured from the Diamond Boulevard lawn. */
+export const R_SIGN = { x: 74, z: -108, bearing: 188, height: 41, plinth: 3.6, depth: 3.4 };
+export const BALLPARK = { x: 182, z: -356, rx: 128, rz: 118, bays: 32, gateBay: -5, wall: 12, roof: 50, towers: 82 };
 /** the bays the walking page can ever see (it stays south of z -104): from the south-west round to the south-east */
 export const WALK_BAYS: [number, number] = [-13, 10];
 
@@ -57,15 +54,18 @@ export const schefllerRing = (): [number, number][] => [[SCHEFLLER.x0, SCHEFLLER
 /** is a mapped building's centre on the block? (lot57/data.ts and the drive ask before they draw their own) */
 export const onBlock = (x: number, z: number) => x > SCHEFLLER.x0 && x < SCHEFLLER.x1 && z > SCHEFLLER.z0 && z < SCHEFLLER.z1;
 /** is a point on the ballpark's grounds (the bowl and its plaza)? */
-export const onBallpark = (x: number, z: number) => ((x - BALLPARK.x) / 175) ** 2 + ((z - BALLPARK.z) / 160) ** 2 < 1;
+export const MAPPED_PARK = { x: 233.15, z: -524.55, rx: 175, rz: 160 };
+export const onBallpark = (x: number, z: number) =>
+  ((x - BALLPARK.x) / 175) ** 2 + ((z - BALLPARK.z) / 160) ** 2 < 1 ||
+  ((x - MAPPED_PARK.x) / MAPPED_PARK.rx) ** 2 + ((z - MAPPED_PARK.z) / MAPPED_PARK.rz) ** 2 < 1;
 
 // ---------------------------------------------------------------------------------------------- colours (sRGB)
 const WHITE = 0xf2efe8, GREY = 0x8b9094, GREY_D = 0x6c7175, DARK = 0x1f2327, GLASS = 0x26323c, WARM = 0xffd9a0;
 const PLINTH = 0x9a9a96, SOFFIT = 0xd9d6cf, SLAB = 0x8a8d90, ROOF = 0xb5b2aa;
-const RED = 0xc9252b, YELLOW = 0xecb51f, BLUE = 0x2a62b8, TEAL = 0x1c9a98, MAGENTA = 0xc21550, ORANGE = 0xe06a1c, ORANGE_D = 0xa94d12;
-const TUBE = 0xff3b52, CORE = 0xfff0ee, LETTER = 0xffe2ea;   // (the box's letters are white tubes, as in the owner's picture: they read on the magenta by day)
-const R_RED = 0xd31f2b, NAVY = 0x141d3a, SILVER = 0xcdd2d6, STEEL = 0x2b2f34, BOLT = 0x9aa0a6;
-const STONE = 0xe7dcc0, STONE_D = 0xcdc1a3, GREEN = 0x1f5e40, GREEN_D = 0x174a32, SHADE = 0x23292d, FLAG = 0xcf1f2a;
+const RED = 0xde1921, YELLOW = 0xffb20c, BLUE = 0x0965b9, TEAL = 0x04b4b3, MAGENTA = 0xc31949, ORANGE = 0xff7010, ORANGE_D = 0xbc4412;
+const CORE = 0xfff0ee;
+const R_RED = 0xa50e11, NAVY = 0x141d3a, SILVER = 0xcdd2d6, STEEL = 0x2b2f34, BOLT = 0x9aa0a6;
+const STONE = 0xe7dcc0, STONE_D = 0xcdc1a3, GREEN = 0x1f5e40, GREEN_D = 0x174a32, FLAG = 0xcf1f2a;
 const TRUNK = 0x7a6a55, FROND = 0x3f7a3a;
 
 const mul = (hex: number, k: number) => (Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k) & 0xffffff;
@@ -169,7 +169,11 @@ export function shell(s: Sink, layer: Layer) {
   };
   /** one window: the pane, and on HD its dark frame and mullion */
   const win = (f: Face, a: number, y: number, out = 0, w = 2, h = 1.6) => {
-    if (base) pane(f, a - w / 2, a + w / 2, y, y + h, out + 0.04);
+    if (base) {
+      // The nearest banks of windows need a dark reveal even at distance on Low.
+      if (f === south || (f === east && a < 60)) f.rect('wall', DARK, a - w / 2 - 0.12, a + w / 2 + 0.12, y - 0.09, y + h + 0.15, out + 0.01);
+      pane(f, a - w / 2, a + w / 2, y, y + h, out + 0.04);
+    }
     else if (hd) {
       const t = 0.09, o = out + 0.07, l = a - w / 2, r = a + w / 2;
       f.rect('trim', DARK, l - t, r + t, y + h, y + h + t, o); f.rect('trim', DARK, l - t, r + t, y - t, y, o);
@@ -178,65 +182,119 @@ export function shell(s: Sink, layer: Layer) {
     }
   };
   const column = (f: Face, a: number, out = 0, from = 1) => { for (let i = from; i <= 4; i++) win(f, a, F[i] + 0.95, out); };
-  /** a shopfront bay: kerb, tall glass, the fascia over it; on HD the dark frame, transom and mullions */
+  // Broken skyline and palm silhouettes in the shop windows. Keep these in the pane batch,
+  // between the reflected sky and the mullions. No reflection pass or extra texture on a phone.
+  const palm = (f: Face, a: number, y: number, radius: number) => {
+    const ink = 0x15232b;
+    f.line('trim', ink, [a - 0.12, 0.5, a, y], 0.095, 0.03, 0);
+    for (const side of [-1, 1]) for (let k = 0; k < 4; k++) {
+      const width = side * radius * [0.52, 0.94, 1, 0.68][k], lift = radius * (0.65 - 0.43 * k);
+      const u = a + width * 0.57, v = y + lift * 0.62 + 0.22;
+      f.quad('trim', ink, f.p(u, v - 0.14 * side, 0.03), f.p(a + width, y + lift - 0.13, 0.03),
+        f.p(u, v + 0.14 * side, 0.03), f.p(a, y, 0.03));
+    }
+  };
+  const glazing = (f: Face, l: number, r: number, bottom: number, top: number, lobby = false) => {
+    const transom = 3;
+    if (base) {
+      f.rect('glass', 0x3a6783, l, r, bottom, transom);
+      f.rect(lobby ? 'lit' : 'glass', lobby ? WARM : 0x39586d, l, r, transom, top);
+      f.rect('trim', 0x233839, l, r, bottom, 1.08, 0.01);
+      f.rect('trim', DARK, l, r, transom - 0.065, transom + 0.065, 0.055);
+      f.rect('trim', DARK, l, r, top - 0.12, top, 0.055);
+    } else if (hd) {
+      for (let a = l + 0.4; a < r - 1.5; a += 2.5)
+        f.rect('trim', 0x263c43, a, a + 1.35, 1.08, pick(a, r, 0.4) ? 1.44 : 1.23, 0.02);
+    }
+  };
+  /** A shopfront bay. The side wing's distant mullions are close-up trim. */
   const shop = (f: Face, a0: number, a1: number) => {
-    if (base) { f.rect('wall', PLINTH, a0, a1, 0, 0.4); f.rect('glass', GLASS, a0, a1, 0.4, 4.1); f.rect('wall', WHITE, a0, a1, 4.1, G); }
-    else if (hd) {
-      const o = 0.05, n = Math.max(1, Math.round((a1 - a0) / 1.8));
-      f.rect('trim', DARK, a0, a1, 3.98, 4.1, o); f.rect('trim', DARK, a0, a1, 0.4, 0.5, o); f.rect('trim', DARK, a0, a1, 2.95, 3.03, o);
-      for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; f.rect('trim', DARK, Math.max(a0, a - 0.05), Math.min(a1, a + 0.05), 0.5, 3.98, o); }
+    const near = f === south || (f === east && a0 < 57);
+    if (base) {
+      f.rect('wall', PLINTH, a0, a1, 0, 0.4);
+      f.rect('wall', WHITE, a0, a1, 4.1, G);
+      if (!near) f.rect('glass', GLASS, a0, a1, 0.4, 4.1);
+      if (near && a1 - a0 > 5) palm(f, (a0 + a1) / 2, 2.66, 1.42);
+    }
+    if (near) glazing(f, a0, a1, 0.4, 4.1);
+    if (near ? base : hd) {
+      const o = 0.07, n = Math.max(1, Math.round((a1 - a0) / 1.8));
+      if (!near) {
+        f.rect('trim', DARK, a0, a1, 3.98, 4.1, o);
+        f.rect('trim', DARK, a0, a1, 2.95, 3.03, o);
+      }
+      f.rect('trim', DARK, a0, a1, 0.4, 0.5, o);
+      for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; f.rect('trim', DARK, Math.max(a0, a - 0.06), Math.min(a1, a + 0.06), 0.5, 3.98, o); }
     }
   };
   /** an orange panelled pier (or block) standing proud of the shopfronts */
   const pier = (f: Face, a0: number, a1: number, out = 0.25) => {
     if (base) f.box(ORANGE, a0, a1, 0, G, 0, out, { top: false });
-    else if (hd) {
+    if ((f === south || a0 < 9) ? base : hd) {
       for (const y of [1.6, 3.2]) f.rect('trim', ORANGE_D, a0, a1, y - 0.03, y + 0.03, out + 0.02);
       for (let a = a0 + 2.6; a < a1 - 1; a += 2.6) f.rect('trim', ORANGE_D, a - 0.03, a + 0.03, 0, G, out + 0.02);
     }
   };
-  /** a stack of recessed balconies in one strong colour, floors `from`..5, with dark rails */
+  /** Recessed balconies. Paint returns around each recess and across the dividing slabs. */
   const stack = (f: Face, a0: number, a1: number, hex: number, top: number, from = 1) => {
     for (let i = from; i <= 4; i++) {
-      const y0 = F[i], next = i < 4 ? F[i + 1] : deck, y1 = next - 0.45, mid = (a0 + a1) / 2;
+      const y0 = F[i], next = i < 4 ? F[i + 1] : deck, y1 = next - 0.42, mid = (a0 + a1) / 2;
+      const colour = hex === TEAL && i >= 3 ? BLUE : hex;
+      const halfDoor = Math.min(1.6, (a1 - a0) * 0.28);
       if (base) {
-        f.recess(a0, a1, y0, y1, 1.8, hex, mul(hex, 0.8), SOFFIT, SLAB);
-        f.rect('wall', WHITE, a0, a1, y1, i < 4 ? next : top);                          // the slab's edge (at the top, the parapet)
-        pane(f, a0 + 0.7, a1 - 0.7, y0 + 0.05, y0 + 2.25, -1.76, 0.4);                  // the balcony's sliding door
-        f.rect('wall', DARK, a0, a1, y0 + 1.0, y0 + 1.08, -0.06); f.rect('wall', DARK, a0, a1, y0 + 0.1, y0 + 0.16, -0.06);
+        f.recess(a0, a1, y0, y1, 1.8, colour, mul(colour, 0.83), mul(colour, 0.64), SLAB);
+        f.rect('wall', WHITE, a0, a1, y1, i < 4 ? next : top);
+        pane(f, mid - halfDoor, mid + halfDoor, y0 + 0.05, y0 + 2.22, -1.76, 0.24);
+        f.rect('trim', DARK, mid - halfDoor - 0.09, mid + halfDoor + 0.09, y0 + 2.22, y0 + 2.36, -1.73);
+        f.rect('trim', DARK, mid - 0.05, mid + 0.05, y0 + 0.05, y0 + 2.22, -1.73);
+        // Smoky infill leaves a slit above the slab. The top rail and steel posts stand proud.
+        f.rect('glass', 0x27323a, a0, a1, y0 + 0.15, y0 + 1.02, -0.10);
+        f.rect('wall', DARK, a0, a1, y0 + 1.02, y0 + 1.14, -0.05);
+        f.rect('wall', DARK, a0, a1, y0 + 0.05, y0 + 0.15, -0.05);
+        f.rect('trim', DARK, a0, a1, y1, y1 + 0.07, 0.01);
+        const n = Math.ceil((a1 - a0) / 1.75);
+        for (let k = 1; k < n; k++) {
+          const a = a0 + (a1 - a0) * k / n;
+          f.rect('trim', DARK, a - 0.055, a + 0.055, y0 + 0.15, y0 + 1.02, -0.05);
+        }
       } else if (hd) {
-        const n = Math.max(1, Math.round((a1 - a0) / 1.2));
-        f.rect('wall', DARK, a0, a1, y0 + 0.55, y0 + 0.6, -0.06);
-        for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; f.rect('wall', DARK, Math.max(a0, a - 0.03), Math.min(a1, a + 0.03), y0 + 0.16, y0 + 1.0, -0.06); }
-        f.rect('trim', DARK, a0 + 0.62, a1 - 0.62, y0 + 2.25, y0 + 2.33, -1.73); f.rect('trim', DARK, mid - 0.04, mid + 0.04, y0 + 0.05, y0 + 2.25, -1.73);
+        for (const a of [mid - halfDoor, mid + halfDoor]) f.rect('trim', DARK, a - 0.065, a + 0.065, y0, y0 + 2.22, -1.73);
+        f.rect('trim', SILVER, a0, a1, y0 + 1.12, y0 + 1.15, -0.045);
       }
     }
   };
   const wall = (f: Face, a0: number, a1: number, y0: number, y1: number, hex = WHITE) => { if (base) f.rect('wall', hex, a0, a1, y0, y1); };
 
   // ---- the Orangewood front, west to east
-  wall(south, 0, 2, G, T.west); stack(south, 2, 10, RED, T.west); wall(south, 10, 16, G, T.west); column(south, 13);
-  stack(south, 16, 26, YELLOW, T.middle, 3);                 // its lower two balconies are behind the sign box
-  wall(south, 26, 50, 11.2, T.middle); column(south, 33.5, 0, 3); column(south, 43, 0, 3);
-  wall(south, 58, 59, G, T.corner); stack(south, 59, 63.6, BLUE, T.corner); wall(south, 63.6, 64.4, G, T.corner);
-  stack(south, 64.4, 68, TEAL, T.corner); wall(south, 68, 70, G, T.corner);
+  wall(south, 0, 2, G, T.west);
+  stack(south, 2, 8.1, RED, T.west); wall(south, 8.1, 8.8, G, T.west);
+  stack(south, 8.8, 15, RED, T.west); wall(south, 15, 16, G, T.west);
+  // The yellow pair rises directly above the sign, with one bank of windows to the right.
+  wall(south, 16, 17, G, T.middle);
+  stack(south, 17, 28, YELLOW, T.middle, 3); wall(south, 28, 28.7, 11.2, T.middle, YELLOW);
+  stack(south, 28.7, 39.7, YELLOW, T.middle, 3);
+  wall(south, 39.7, 50, 11.2, T.middle);
+  for (let i = 3; i <= 4; i++) win(south, 44.6, F[i] + 0.67, 0, 3.6, 1.93);
+  wall(south, 58, 59.5, G, T.corner); stack(south, 59.5, 68, TEAL, T.corner); wall(south, 68, 70, G, T.corner);
   // the ground floor: shopfronts between orange piers, the orange block, the lobby's glass front, the corner's panel
   pier(south, 0, 1.2); shop(south, 1.2, 8); pier(south, 8, 9); shop(south, 9, 16);
   pier(south, 16, 22, 0.5);
-  pier(south, 58, 63.5, 0.3); shop(south, 63.5, 69); pier(south, 69, 70);
+  shop(south, 58, 63); pier(south, 63, 70, 0.3);
   const L0 = SCHEFLLER.lobby.x0 - x0, L1 = SCHEFLLER.lobby.x1 - x0, d0 = SCHEFLLER.doors.x0 - x0, d1 = SCHEFLLER.doors.x1 - x0, dt = SCHEFLLER.doors.top;
+  glazing(south, L0, L1, 0.15, 4.5, true);
   if (base) {
     south.rect('wall', PLINTH, L0, L1, 0, 0.15);
-    south.rect('glass', GLASS, L0, L1, 0.15, 3.0); south.rect('lit', WARM, L0, L1, 3.0, 4.5);   // the lobby's lights show in the top lights after dark
+    for (const a of [27.1, 33, 41.2, 47.4]) palm(south, a, a === 33 ? 2.7 : 2.93, 1.74);
     south.rect('wall', DARK, L0, L1, 4.5, G);
     // the sliding doors, shut: a dark frame round two leaves
     south.rect('trim', DARK, d0 - 0.14, d1 + 0.14, dt, dt + 0.16, 0.03);
     south.rect('trim', DARK, d0 - 0.14, d0, 0.15, dt, 0.03); south.rect('trim', DARK, d1, d1 + 0.14, 0.15, dt, 0.03);
-  } else if (hd) {
     const mid = (d0 + d1) / 2;
-    south.rect('trim', DARK, L0, L1, 2.96, 3.04, 0.04); south.rect('trim', DARK, L0, L1, 0.15, 0.27, 0.04);
+    south.rect('trim', DARK, L0, L1, 0.15, 0.27, 0.04);
     for (let a = L0; a <= L1 + 0.01; a += 2.8) if (a < d0 - 0.5 || a > d1 + 0.5) south.rect('trim', DARK, Math.max(L0, a - 0.05), Math.min(L1, a + 0.05), 0.27, 4.5, 0.04);
     south.rect('trim', DARK, mid - 0.05, mid + 0.05, 0.15, dt, 0.05);                             // where the two leaves meet
+  } else if (hd) {
+    const mid = (d0 + d1) / 2;
     for (const a of [d0 + 0.04, mid + 0.05]) south.rect('trim', DARK, a, a + (d1 - d0) / 2 - 0.09, 0.15, 0.33, 0.05);
     for (const a of [mid - 0.22, mid + 0.16]) south.rect('trim', SILVER, a, a + 0.06, 0.95, 1.55, 0.07);   // pull handles
   }
@@ -249,7 +307,9 @@ export function shell(s: Sink, layer: Layer) {
     for (let i = 1; i <= 4; i++) {
       south.rect('wall', WHITE, s0, s1, F[i] - 0.3, F[i]); south.flat('wall', SLAB, s0, s1, F[i], -1.2, 0, true); south.flat('wall', SOFFIT, s0, s1, F[i] - 0.3, -1.2, 0, false);
       south.rect('wall', DARK, s0, s1, F[i] + 1.0, F[i] + 1.08, -0.06); south.rect('wall', DARK, s0, s1, F[i] + 0.1, F[i] + 0.16, -0.06);
-      pane(south, s0 + 4.6, s1 - 0.8, F[i] + 0.5, F[i] + 2.5, -1.16, 0.6);
+      pane(south, s0 + 1.7, s1 - 1.7, F[i] + 0.35, F[i] + 2.48, -1.16, 0.35);
+      south.rect('trim', DARK, s0 + 1.57, s1 - 1.57, F[i] + 2.48, F[i] + 2.63, -1.13);
+      south.rect('trim', DARK, s0 + 3.94, s0 + 4.06, F[i] + 0.35, F[i] + 2.48, -1.13);
     }
   } else if (hd) {
     for (let i = 1; i <= 4; i++) {
@@ -260,27 +320,39 @@ export function shell(s: Sink, layer: Layer) {
   }
   // the sign box and its tube letters: THE over SCHEFLLER
   const B = SCHEFLLER.signBox, b0 = B.x0 - x0, b1 = B.x1 - x0, wide = b1 - b0;
-  if (base) south.box(MAGENTA, b0, b1, B.y0, B.y1, 0, B.out, { under: true, front: 'glow' });
-  else if (hd) {
-    for (let k = 1; k < 8; k++) south.rect('trim', mul(MAGENTA, 0.72), b0 + wide * k / 8 - 0.03, b0 + wide * k / 8 + 0.03, B.y0, B.y1, B.out + 0.02);
-    south.rect('trim', mul(MAGENTA, 0.72), b0, b1, (B.y0 + B.y1) / 2 - 0.03, (B.y0 + B.y1) / 2 + 0.03, B.out + 0.02);
-  }
-  const big = { w: 2.3, h: 2.9, gap: 0.75 }, small = { w: 1.0, h: 1.15, gap: 0.42 };
-  const bigA = b0 + (wide - (9 * big.w + 8 * big.gap)) / 2, smallA = b0 + (wide - (3 * small.w + 2 * small.gap)) / 2;
   if (base) {
-    letters(south, 'neon', LETTER, 'SCHEFLLER', bigA, B.y0 + 0.95, big.w, big.h, big.gap, 0.15, B.out + 0.1);
-    letters(south, 'neon', LETTER, 'THE', smallA, B.y0 + 4.65, small.w, small.h, small.gap, 0.085, B.out + 0.1);
+    south.box(MAGENTA, b0, b1, B.y0, B.y1, 0, B.out, { under: true, front: 'glow' });
+    // The capping runs around three sides of the panel. The narrow return below it is in shade.
+    south.box(WHITE, b0 - 0.88, b1 + 0.88, B.y1, B.y1 + 0.56, 0, B.out + 0.09, { under: true });
+    for (const a of [b0 - 0.88, b1]) south.box(WHITE, a, a + 0.88, B.y0, B.y1, 0, B.out + 0.09, { under: true, top: false });
+    south.rect('wall', 0x751232, b0, b1, B.y1 - 0.12, B.y1, B.out + 0.025);
+    south.rect('wall', DARK, b0, b1, B.y0, B.y0 + 0.12, B.out + 0.025);
   } else if (hd) {
-    letters(south, 'neon', CORE, 'SCHEFLLER', bigA, B.y0 + 0.95, big.w, big.h, big.gap, 0.05, B.out + 0.13);
-    letters(south, 'neon', CORE, 'THE', smallA, B.y0 + 4.65, small.w, small.h, small.gap, 0.03, B.out + 0.13);
+    const seam = 0x94163b;
+    for (let k = 1; k < 12; k++) south.rect('wall', seam, b0 + wide * k / 12 - 0.024, b0 + wide * k / 12 + 0.024, B.y0, B.y1, B.out + 0.01);
+    for (const y of [7, 9.2]) south.rect('wall', seam, b0, b1, y - 0.022, y + 0.022, B.out + 0.01);
   }
+  // A cast shadow and red returns give the two runs of tube depth in the afternoon sun.
+  // Keep the pale run narrow so the sign still reads red under full night exposure.
+  const tubes = (text: string, y: number, w: number, h: number, gap: number, scale: number) => {
+    const x = b0 + (wide - text.length * w - (text.length - 1) * gap) / 2;
+    if (base) {
+      letters(south, 'wall', 0x600e26, text, x + 0.24 * scale, y - 0.26 * scale, w, h, gap, 0.29 * scale, B.out + 0.04);
+      letters(south, 'glow', 0xe40419, text, x, y, w, h, gap, 0.245 * scale, B.out + 0.08);
+      letters(south, 'neon', 0xff916e, text, x - 0.073 * scale, y + 0.073 * scale, w, h, gap, 0.125 * scale, B.out + 0.15);
+    } else if (hd) {
+      letters(south, 'neon', 0xffdbab, text, x + 0.083 * scale, y - 0.083 * scale, w, h, gap, 0.06 * scale, B.out + 0.185);
+    }
+  };
+  tubes('SCHEFLLER', B.y0 + 1.05, 2.22, 2.92, 0.82, 1);
+  tubes('THE', B.y0 + 4.64, 1.09, 1.14, 0.58, 0.62);
 
   // ---- the east wing: the teal corner, then four storeys of windows with grey recessed bays over shopfronts
   wall(east, 0, 2, G, T.corner); stack(east, 2, 7, TEAL, T.corner); wall(east, 7, 8, G, T.corner);
   for (let k = 0; k < 22; k++) { pier(east, k * 8, k * 8 + 1); shop(east, k * 8 + 1, k * 8 + 8); }
   pier(east, 176, 177); wall(east, 177, D, 0, G);
   for (let k = 1; k <= 21; k++) {
-    const a = k * 8, bay = k % 5 === 0, top = a >= 167 ? T.north : T.middle;
+    const a = k * 8, bay = k % 3 === 2, top = a >= 167 ? T.north : T.middle;
     if (bay) {                                                 // a grey recessed bay, its windows set back
       wall(east, a, a + 1, G, top); wall(east, a + 7, a + 8, G, top);
       if (base) { east.recess(a + 1, a + 7, G, deck - 0.35, 0.8, GREY, GREY_D, SOFFIT, SLAB); east.rect('wall', WHITE, a + 1, a + 7, deck - 0.35, top); }
@@ -289,6 +361,25 @@ export function shell(s: Sink, layer: Layer) {
       wall(east, a, k === 21 ? D : a + 8, G, top); column(east, a + 2.5);
       if (a + 6.5 < D - 1) column(east, a + 6.5);
     }
+  }
+  // Crisp coping and shadow lines continue around the corner. Keep the panel joints fine on HD.
+  if (base) {
+    const coping = (f: Face, l: number, r: number, top: number) => {
+      f.rect('trim', DARK, l, r, top - 0.09, top, 0.02);
+      f.rect('trim', GREY_D, l, r, top - 0.8, top - 0.74, 0.02);
+    };
+    coping(south, 0, 16, T.west); coping(south, 16, 50, T.middle); coping(south, 58, W, T.corner);
+    coping(east, 0, 8, T.corner); coping(east, 8, 168, T.middle); coping(east, 168, D, T.north);
+    for (const a of [2, 15, 39.7, 50, 58, 59.5, 68, W - 0.05])
+      south.rect('trim', DARK, a - 0.045, a + 0.045, a === 39.7 ? B.y1 : G, deck, 0.04);
+    east.rect('trim', DARK, 0, D, G - 0.12, G, 0.06);
+    south.rect('trim', DARK, 58, W, G - 0.12, G, 0.06);
+  } else if (hd) {
+    for (let i = 2; i <= 4; i++) {
+      east.rect('trim', 0xbbb8ae, 8, D, F[i], F[i] + 0.038, 0.025);
+      if (i === 4) south.rect('trim', 0xbbb8ae, 39.7, 50, F[i], F[i] + 0.038, 0.025);
+    }
+    for (let a = 8; a < D; a += 8) east.rect('trim', 0xaaa79e, a, a + 0.055, G, deck, 0.025);
   }
   // ---- Rampart Street: windows over a plain base, the car park's entrance, shopfronts at the Orangewood corner
   wall(west, 0, 11, G, T.north); wall(west, 11, 163, G, T.middle); wall(west, 163, D, G, T.west);
@@ -318,67 +409,98 @@ export function shell(s: Sink, layer: Layer) {
 }
 
 // ---------------------------------------------------------------------------------------------- the big R sign
-/**
- * Version 2: a giant italic red R with a long pointed swoosh off its top left, bevelled faces, a dark navy return,
- * a red-white tube round the letter, three silver speed slashes on the stem, on two dark bolted steel plinths. No
- * ring. The letter is drawn in its own upright units (U right, V up) and slanted as it is placed.
- */
+// Two solid shoes shared by the model and the collision map.
+const SHOES = [[-18, -8], [9, 20]], SHOE_DEPTH = 4.4;
+
+/** One continuous routed border, even where the leg meets the stem. The counter has its own closed tube.
+ * Coordinates are measured from the steel base. The paired arcs also divide the enamel into curved facets. */
 export function rSign(s: Sink, layer: Layer) {
-  const { x, z, plinth, depth } = R_SIGN, t = R_SIGN.bearing * Math.PI / 180;
-  const nx = Math.sin(t), nz = -Math.cos(t), ux = nz, uz = -nx;        // it faces n; u is its left-to-right
-  const f = new Face(s, x - ux * 9.6, z - uz * 9.6, ux, uz);
-  const SLANT = 0.22, BEVEL = 0.55, RISE = 0.3, FRONT = depth / 2;
-  const P = (q: number[], out: number) => f.p(q[0] + SLANT * q[1], plinth + q[1], out);
-  const arc = (r: number) => Array.from({ length: 11 }, (_, k) => { const a = (90 - k * 18) * Math.PI / 180; return [9.5 + r * Math.cos(a), 18.75 + r * Math.sin(a)]; });
-  const outer = arc(8.25), inner = arc(4.05);
-  // each stroke as its left and right edges along the way it runs
-  const strokes: [number[][], number[][]][] = [
-    [[[0, 0], [0, 27]], [[4.4, 0], [4.4, 27]]],                                                    // the stem
-    [[[4, 27], ...outer, [4, 10.5]], [[4, 22.8], ...inner, [4, 14.7]]],                            // the bowl
-    [[[12.4, 13], [19.3, 0]], [[7.6, 13], [14.5, 0]]],                                             // the leg
-    [[[0.6, 22.6], [-4, 23.2], [-8, 24.15], [-12, 25.3], [-16.5, 26.85]], [[0.6, 27], [-4, 26.7], [-8, 26.55], [-12, 26.6], [-16.5, 26.95]]],   // the swoosh
-  ];
-  if (layer === 0) {
-    for (const [L, R] of strokes) {
-      const n = L.length - 1, q = (kind: Kind, hex: number, a: number[], b: number[], c: number[], d: number[]) => s.quad(kind, hex, [...a, ...b, ...c, ...d]);
-      const inset = (i: number) => {
-        const l = L[i], r = R[i], k = Math.min(0.5, BEVEL / (Math.hypot(r[0] - l[0], r[1] - l[1]) || 1));
-        return [[l[0] + (r[0] - l[0]) * k, l[1] + (r[1] - l[1]) * k], [r[0] + (l[0] - r[0]) * k, r[1] + (l[1] - r[1]) * k]];
-      };
-      for (let i = 0; i < n; i++) {
-        const [li0, ri0] = inset(i), [li1, ri1] = inset(i + 1), top = FRONT + RISE;
-        q('glow', R_RED, P(ri0, top), P(ri1, top), P(li1, top), P(li0, top));                       // the flat of the face
-        q('glow', R_RED, P(li0, top), P(li1, top), P(L[i + 1], FRONT), P(L[i], FRONT));             // its two bevels
-        q('glow', R_RED, P(R[i], FRONT), P(R[i + 1], FRONT), P(ri1, top), P(ri0, top));
-        q('wall', NAVY, P(L[i], FRONT), P(L[i + 1], FRONT), P(L[i + 1], -FRONT), P(L[i], -FRONT)); // the navy return
-        q('wall', NAVY, P(R[i + 1], FRONT), P(R[i], FRONT), P(R[i], -FRONT), P(R[i + 1], -FRONT));
-        q('wall', NAVY, P(L[i], -FRONT), P(L[i + 1], -FRONT), P(R[i + 1], -FRONT), P(R[i], -FRONT)); // the back
+  if (layer === 2) return;
+  const { x, z, plinth, depth, height } = R_SIGN, t = R_SIGN.bearing * Math.PI / 180;
+  const f = new Face(s, x, z, -Math.cos(t), -Math.sin(t), plinth);
+  const d = depth / 2, rise = 0.54, n = 12;
+  const arc = (rx: number, ry: number) => Array.from({ length: n + 1 }, (_, i) => {
+    const a = Math.PI * i / n;
+    return [6 + rx * Math.sin(a), 24.1 - (ry + .6) * Math.cos(a)];
+  });
+  const outside = [[-17, 0], [-9, 0], [-5.4, 13], [10, 0], [19, 0], ...arc(10.6, 10), [-28, height - plinth], [-9, 28.5]];
+  const hole = [[-4, 18], ...arc(4.6, 4.5), [-1.2, 28.5]];
+  // Miter each corner once, so adjacent facets share their edge. Limit the miter at the sharp point.
+  function rim(poly: number[][], inner: boolean) {
+    const len = poly.length;
+    const normal = (a: number[], b: number[]) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], k = (inner ? -1 : 1) / Math.hypot(dx, dy);
+      return [-dy * k, dx * k];
+    };
+    const inset = poly.map((p, i) => {
+      const a = normal(poly[(i + len - 1) % len], p), b = normal(p, poly[(i + 1) % len]);
+      const m = Math.max(0.03, 1 + a[0] * b[0] + a[1] * b[1]);
+      return [(a[0] + b[0]) / m, (a[1] + b[1]) / m];
+    });
+    const ring = (offset: number, out: number) => poly.map(([u,v], i) => f.p(u + offset * inset[i][0], v + offset * inset[i][1], out));
+    const edge = ring(0, d), back = ring(0, -d), face = ring(1.08, d + rise);
+    const l = ring(.31, d + .33), h = ring(.91, d + .56), lip = ring(.19, d + .14);
+    const c = ring(.49, d + .49), w = ring(.73, d + .58);
+    for (let i = 0; i < len; i++) {
+      const j = (i + 1) % len, a = inner ? j : i, b = inner ? i : j;
+      if (!layer) {
+        f.quad('wall', NAVY, back[a], back[b], edge[b], edge[a]);
+        const k = normal(poly[i],poly[j]);
+        f.quad('glow', mul(R_RED, .82 + .17 * k[0] - .16 * k[1]), edge[a], edge[b], face[b], face[a]);
+        f.quad('neon', 0xff182a, l[a], l[b], h[b], h[a]);
+        f.quad('neon', CORE, c[a], c[b], w[b], w[a]);
+      } else {
+        f.quad('glow', 0x730817, edge[a], edge[b], lip[b], lip[a]);
       }
-      q('wall', NAVY, P(R[0], FRONT), P(L[0], FRONT), P(L[0], -FRONT), P(R[0], -FRONT));
-      q('wall', NAVY, P(L[n], FRONT), P(R[n], FRONT), P(R[n], -FRONT), P(L[n], -FRONT));
     }
-    // three silver speed slashes on the stem
-    for (const v of [3.2, 5.8, 8.4]) s.quad('wall', SILVER, [...P([0.5, v], FRONT + RISE + 0.4), ...P([3.9, v + 0.9], FRONT + RISE + 0.4), ...P([3.9, v + 2.1], FRONT + RISE + 0.4), ...P([0.5, v + 1.2], FRONT + RISE + 0.4)]);
-    // two dark steel plinths, under the stem and under the leg
-    for (const [a0, a1] of [[-0.8, 5.2], [13.9, 19.9]]) f.box(STEEL, a0, a1, 0, plinth, -1.9, 1.9, { back: true });
-  } else if (layer === 1) {
-    for (const [a0, a1] of [[-0.8, 5.2], [13.9, 19.9]]) for (const a of [a0 + 0.35, a1 - 0.6]) for (const y of [0.35, plinth - 0.6]) {
-      f.rect('wall', BOLT, a, a + 0.25, y, y + 0.25, 2.2); f.back('wall', BOLT, a, a + 0.25, y, y + 0.25, -2.2);
+    return { face, back };
+  }
+  const outer = rim(outside, false), inner = rim(hole, true);
+  if (!layer) {
+    for (const front of [true, false]) {
+      const O = front ? outer.face : outer.back, I = front ? inner.face : inner.back;
+      const panel = (shade: number, ...points: number[][]) => {
+        const v = (front ? points : points.reverse()).flat(), kind = front ? 'glow' : 'wall', colour = front ? mul(R_RED, shade) : NAVY;
+        if (points.length === 3) s.tri(kind, colour, v); else s.quad(kind, colour, v);
+      };
+      const shoulder = O[n+7], tip = O[n+6];
+      panel(1.02, O[0], O[1], O[2], shoulder);
+      panel(.89, shoulder, O[2], I[0]);
+      panel(.83, shoulder, I[0], I[n+2]);
+      panel(.81, O[2], O[3], O[4], O[5]);
+      panel(.93, O[2], O[5], I[0]);
+      panel(1.12, I[0], O[5], I[1]);
+      for (let i = 0; i < n; i++) panel(.93 + .13 * Math.cos(i * .68), O[i+5], O[i+6], I[i+2], I[i+1]);
+      panel(.86, I[n+1], O[n+5], I[n+2]);
+      panel(.73, shoulder, I[n+2], tip);
+      panel(1.18, tip, I[n+2], O[n+5]);
+    }
+    for (const y of [12.6,15.2,17.8]) {
+      const a = -17 + y * .28;
+      f.line('wall', NAVY, [a-.55,y,a+6,y+2], .62, d+.72, 0);
+      f.line('wall', SILVER, [a-.68,y+.32,a+6,y+2.32], .28, d+.82, 0);
     }
   }
-  // the tube round the letter: the outline, the two inside edges, the counter
-  const lines: number[][][] = [
-    [[0, 0], [0, 22.6], [-4, 23.2], [-8, 24.15], [-12, 25.3], [-16.5, 26.9], [-12, 26.6], [-8, 26.55], [-4, 26.7], [0, 27], [4.4, 27], ...outer.slice(0, 9), [13.2, 11.35], [19.3, 0]],
-    [[14.5, 0], [8.93, 10.5], [4.4, 10.5], [4.4, 0]],
-    [[4.4, 14.7], ...inner.slice().reverse(), [4.4, 22.8], [4.4, 14.7]],
-  ];
-  const tube = layer === 0 ? { hex: TUBE, half: 0.26, out: FRONT + RISE + 0.45 } : layer === 1 ? { hex: CORE, half: 0.09, out: FRONT + RISE + 0.7 } : null;
-  if (tube) for (const l of lines) f.line('neon', tube.hex, l.flatMap((q) => [q[0] + SLANT * q[1], plinth + q[1]]), tube.half, tube.out, tube.half * 0.5);
+  const front = SHOE_DEPTH / 2;
+  for (const [a,b] of SHOES) {
+    if (!layer) f.box(STEEL, a,b,-plinth,0,-front,front,{back:true});
+    for (const u of [a+1.2,(a+b)/2,b-1.2]) {
+      const y = -1.08;
+      if (!layer) {
+        f.rect('wall', NAVY,u-.52,u+.52,y-.52,y+.52,front+.004);
+        f.rect('wall', BOLT,u-.33,u+.33,y-.33,y+.33,front+.008);
+      } else {
+        f.back('wall', BOLT,u-.34,u+.34,y-.34,y+.34,-front-.008);
+        f.rect('wall', STEEL,u-.2,u+.2,y-.2,y+.2,front+.009);
+      }
+    }
+  }
 }
-/** the two plinths' outlines (centre, size, turn) for colliders: the collider is what is drawn */
-export function rSignPlinths(): { x: number; z: number; w: number; d: number; rot: number }[] {
-  const t = R_SIGN.bearing * Math.PI / 180, nx = Math.sin(t), nz = -Math.cos(t), ux = nz, uz = -nx;
-  return [2.2, 16.9].map((a) => ({ x: R_SIGN.x + ux * (a - 9.6), z: R_SIGN.z + uz * (a - 9.6), w: 6, d: 3.8, rot: Math.atan2(-uz, ux) }));
+
+export function rSignPlinths() {
+  const t = R_SIGN.bearing * Math.PI / 180, ux = -Math.cos(t), uz = -Math.sin(t);
+  return SHOES.map(([a,b]) => ({x:R_SIGN.x + ux*(a+b)/2, z:R_SIGN.z + uz*(a+b)/2,
+    w:b-a, d:SHOE_DEPTH + .018, rot:Math.atan2(-uz,ux)}));
 }
 
 // ------------------------------------------------------------------------------------------------ the ballpark
@@ -402,115 +524,174 @@ export function ballpark(s: Sink, layer: Layer, from = -BALLPARK.bays / 2, to = 
     const da = (b1 - b0) * BAY, dy = y1 - y0, l = Math.hypot(da, dy) || 1, lb = -dy / l * half / BAY, ly = da / l * half;
     s.quad(kind, hex, [...P(b0 - lb, r, y0 - ly), ...P(b1 - lb, r1, y1 - ly), ...P(b1 + lb, r1, y1 + ly), ...P(b0 + lb, r, y0 + ly)]);
   };
-  const tiers = [[0, 7.0, 9.2, 10.5], [11.5, 16.6, 18.8, 23]];   // each tier: foot, the arches' spring line, their crown, the top of its wall
+  if (!base && !hd) return;
+  const H = BALLPARK.roof, cornice = H - 14, lower = 16;
+  const gc = gateBay + 0.84;
+  // The upper stand rakes back into shade. The concourses have a real setback,
+  // with open arches below each deck and columns continuous across both levels.
   for (let i = from; i < to; i++) {
-    if (i === gateBay) continue;
+    // Spend the extra faces on the street side, where the openings are seen head-on.
+    const plaza = i >= gateBay - 2 && i <= gateBay + 7;
     if (base) {
-      // the arcades' shade; the concourse lights show in every other bay after dark
-      band(i % 2 ? 'lit' : 'wall', i % 2 ? WARM : SHADE, i, i + 1, R0 - 1.6, 0, 10.5); band('wall', SHADE, i, i + 1, R0 - 1.6, 11.5, 20.5);
-      band('wash', STONE_D, i, i + 1, R0, 10.5, 11.5);                                             // the string course between the tiers
-      band('wall', GREEN, i, i + 1, R0, 23, 25.4, R0 + 1.2);                                       // green steel flaring out to the roof's edge
-      band('wall', i % 2 ? GREEN : GREEN_D, i, i + 1, R0 + 1.2, 25.4, BALLPARK.roof, R0 - 13);     // the roof
-      band('glow', FLAG, i + 0.46, i + 0.54, R0 + 0.9, 12.4, 17.6);                               // a banner on the column between the arches
-      s.tri('wall', FLAG, [...P(i + 0.5, R0 + 1.2, 31), ...P(i + 0.5, R0 + 1.2, 29.6), ...P(i + 0.59, R0 + 1.2, 30.3)]);   // a pennant
-    } else if (hd) {
-      strip('wall', STEEL, i + 0.5, 25.4, i + 0.5, 31, R0 + 1.2, 0.07);                            // the pennant's pole
-      for (let k = 0; k < 4; k++) strip('wall', GREEN_D, i + k / 4, k % 2 ? 25.2 : 23.2, i + (k + 1) / 4, k % 2 ? 23.2 : 25.2, R0 + (k % 2 ? 1.85 : 0.85), 0.1, R0 + (k % 2 ? 0.85 : 1.85));   // the truss in the green steel
+      band('wall', 0x504b42, i, i+1, R0-6, 0, H);
+      band('wash', STONE_D, i, i+1, R0, lower-2.5, lower);
+      band('wash', STONE, i, i+1, R0, cornice-3, cornice);
+      band('glow', 0xb52027, i, i+1, R0-1, cornice, cornice+4.6, R0-5);
+      if (plaza) band('wall', GREEN_D, i, i+1, R0, H-4.7, H-2.3, R0+1.4);
+      band('wash', GREEN, i, i+1, R0+1.4, plaza ? H-2.3 : H-4.7, H, R0+2.6);
+      // A flagpole and a billowing, forked red pennant.
+      if (plaza || i % 4 === 0) {
+        const f = i+0.5;
+        strip('wall', GREEN_D, f,H, f,H+6.1, R0+1, 0.16);
+        band('glow', FLAG, f,f+0.075, R0+1.1, H+3.9,H+6);
+        s.tri('glow', RED, [...P(f+0.075,R0+1.1,H+3.9),...P(f+0.17,R0+1.8,H+5.1),...P(f+0.075,R0+1.1,H+6)]);
+      }
+    } else {
+      band('wall', 0x8e7e67, i, i+1, R0-6, lower-2.5, lower-2.5, R0);
+      band('wall', 0x756953, i, i+1, R0-6, cornice-3, cornice-3, R0);
+      for (const y of [5, lower+4]) {
+        band('lit', WARM, i+0.08,i+0.92, R0-5.8, y,y+2.4);
+        band('wall', GREEN_D, i,i+1, R0+0.18, y-2.6,y-2.1);
+      }
+      for (let j=1;j<4;j++) band('wall', 0x711623, i,i+1, R0-0.7-j, cornice+j*1.15, cornice+j*1.15+0.24);
+      band('wall', 0x132c21, i,i+1, R0+2.8, H-0.46,H);
+      band('wash', 0x6b9771, i,i+1, R0+1.9, H-2.5,H-2);
+      band('wall', 0x817760, i,i+1, R0+0.2, cornice-3.4,cornice-3);
     }
-    for (const [foot, spring, crown, top] of tiers) {
-      for (const c of [0.25, 0.75]) {
-        const h = 0.19, l = i + c - h, r = i + c + h;
-        if (base) {
-          // an arch's two shoulders
-          s.tri('wash', STONE, [...P(l, R0, spring), ...P(l + h / 2, R0, crown), ...P(l, R0, crown)]);
-          s.tri('wash', STONE, [...P(r, R0, spring), ...P(r, R0, crown), ...P(r - h / 2, R0, crown)]);
-        } else if (hd) {
-          // rounder arches, a keystone, and a rail in the upper openings
-          const m = spring + (crown - spring) * 0.62;
-          s.tri('wash', STONE, [...P(l, R0, spring - 1.1), ...P(l + h * 0.2, R0, m), ...P(l, R0, spring)]);
-          s.tri('wash', STONE, [...P(l + h / 2, R0, crown), ...P(l + h * 0.2, R0, m), ...P(l + h * 0.85, R0, crown + 0.001)]);
-          s.tri('wash', STONE, [...P(r, R0, spring - 1.1), ...P(r, R0, spring), ...P(r - h * 0.2, R0, m)]);
-          s.tri('wash', STONE, [...P(r - h / 2, R0, crown), ...P(r - h * 0.85, R0, crown + 0.001), ...P(r - h * 0.2, R0, m)]);
-          band('wash', STONE_D, i + c - 0.02, i + c + 0.02, R0 + 0.8, crown - 0.7, crown + 0.5);
-          if (foot > 0) band('wall', GREEN_D, l, r, R0 - 0.4, foot + 0.9, foot + 1.05);
+    const cells = plaza ? 2 : 1;
+    for (let j=0;j<cells;j++) {
+      const a = i+j/cells, b = i+(j+1)/cells;
+      const L = a+0.069, R = b-0.069;
+      if (base) {
+        band('wash', STONE, a-0.072,a+0.072, R0+0.22, 0,cornice);
+        if (plaza) {
+          band('wall', GREEN, a-0.025,a+0.025, R0+0.42, cornice,H-4.7, R0+1.1);
+          strip('wall', GREEN_D, a,cornice, b,H-4.5, R0+0.5,0.42);
+          strip('wash', GREEN, b,cornice, a,H-4.5, R0+0.64,0.39);
+          for (const y of [lower-2.5, cornice-3]) {
+            s.tri('wash', STONE_D, [...P(L,R0,y-2.8), ...P(L+0.103,R0,y), ...P(L,R0,y)]);
+            s.tri('wash', STONE_D, [...P(R,R0,y-2.8), ...P(R,R0,y), ...P(R-0.103,R0,y)]);
+          }
         }
       }
-      if (base) {
-        band('wash', STONE, i, i + 1, R0, crown, top);                                             // the wall over the arches
-        band('wash', STONE, i - 0.06, i + 0.06, R0, foot, crown); band('wash', STONE, i + 0.44, i + 0.56, R0, foot, crown);   // the columns
-      } else if (hd) {
-        for (const b of [i, i + 0.5]) band('wash', STONE_D, b - 0.075, b + 0.075, R0 + 0.8, spring - 0.45, spring);   // their capitals
+      for (const side of [-1,1]) {
+        if (base !== (plaza && side===1)) continue;
+        const edge = a + side*0.072;
+        const bottom = P(edge,R0+0.22,0), back = P(edge,R0-6,0);
+        const upper = P(edge,R0+0.22,cornice), inner = P(edge,R0-6,cornice);
+        s.quad('wall', 0xa3947b, side===1 ? [...bottom,...back,...inner,...upper] : [...back,...bottom,...upper,...inner]);
+      }
+      if (hd) {
+        band('wash', STONE_D, a-0.091,a+0.091, R0+0.54, 0,2);
+        band('wash', STONE_D, a-0.084,a+0.084, R0+0.48, cornice-1.7,cornice);
+        strip('wash', 0x457658, a,cornice, a,H-0.4, R0+1.1,0.39,R0+3.0);
+        for (const y of [lower, cornice]) {
+          band('wall', 0x826c52, a-0.07,a+0.07, R0+0.48, y-3,y-2.7);
+          band('wash', STONE, a+0.07,b-0.07, R0+0.18, y-0.52,y);
+        }
       }
     }
+    if (base && Math.abs(i-gc)>1.05 && (plaza || i%2===0)) {
+      band('glow', FLAG, i-0.058,i+0.058, R0+1, 18,32);
+      s.tri('glow', FLAG, [...P(i-0.058,R0+1,15),...P(i,R0+1,18),...P(i-0.058,R0+1,18)]);
+      s.tri('glow', FLAG, [...P(i,R0+1,18),...P(i+0.058,R0+1,15),...P(i+0.058,R0+1,18)]);
+    }
   }
-  // the main gate: a stone portal with a tall arched opening, under a green lattice arch
+
+  // Face the portal and the two caps towards the forecourt. The arch consists
+  // of two distinct chords with real openings between their diagonal struts.
   if (gateBay >= from && gateBay < to) {
-    const g0 = gateBay, g1 = gateBay + 1, gc = gateBay + 0.5, RG = R0 + 5, o0 = gc - 0.28, o1 = gc + 0.28, H = 27;
-    const curve = (k: number, scale: number) => { const u = k / 12; return [gc + (2.2 * u - 1.1) * scale, 34 * 4 * u * (1 - u) * scale]; };
+    const g = P(gc,R0+10,0), a = (gc+1.04)*2*Math.PI/bays;
+    const gate = new Face(s,g[0],g[2],Math.cos(a),-Math.sin(a));
+    const arc = (j: number, r: number) => {
+      const t = j*Math.PI/14;
+      return [-Math.cos(t)*r, 9+Math.sin(t)*r];
+    };
     if (base) {
-      s.quad('wash', STONE, [...P(g0, R0, 0), ...P(g0, RG, 0), ...P(g0, RG, H), ...P(g0, R0, H)]);
-      s.quad('wash', STONE, [...P(g1, RG, 0), ...P(g1, R0, 0), ...P(g1, R0, H), ...P(g1, RG, H)]);
-      s.quad('wall', STONE_D, [...P(g0, R0, H), ...P(g0, RG, H), ...P(g1, RG, H), ...P(g1, R0, H)]);
-      band('wash', STONE, g0, o0, RG, 0, H); band('wash', STONE, o1, g1, RG, 0, H); band('wash', STONE, o0, o1, RG, 18, H);
-      s.tri('wash', STONE, [...P(o0, RG, 14), ...P(o0 + 0.14, RG, 18), ...P(o0, RG, 18)]);
-      s.tri('wash', STONE, [...P(o1, RG, 14), ...P(o1, RG, 18), ...P(o1 - 0.14, RG, 18)]);
-      band('lit', WARM, o0, o1, RG - 1.5, 0, 18);
-      for (let k = 0; k < 12; k++) {
-        const i0 = curve(k, 0.9), i1 = curve(k + 1, 0.9), q0 = curve(k, 1), q1 = curve(k + 1, 1);
-        s.quad('wall', k % 2 ? GREEN : GREEN_D, [...P(i0[0], RG + 1, i0[1]), ...P(i1[0], RG + 1, i1[1]), ...P(q1[0], RG + 1, q1[1]), ...P(q0[0], RG + 1, q0[1])]);
+      gate.rect('wall', GREEN_D,-18,18,0,8,0.3);
+      for (let j=0;j<14;j++) {
+        for (const r of [15,20]) gate.line('wash', GREEN, [...arc(j,r),...arc(j+1,r)],0.7,0.6);
+        gate.line('wash',0x3c7553, [...arc(j,j%2 ? 20 : 15),...arc(j+1,j%2 ? 15 : 20)],0.49,0.98);
       }
-    } else if (hd) {
-      for (let k = 0; k < 12; k++) {
-        const i0 = curve(k, 0.9), i1 = curve(k + 1, 0.9), q0 = curve(k, 1), q1 = curve(k + 1, 1);
-        strip('wall', 0x0f3323, i0[0], i0[1], q1[0], q1[1], RG + 1.9, 0.14); strip('wall', 0x0f3323, q0[0], q0[1], i1[0], i1[1], RG + 1.9, 0.14);
+    } else {
+      for (let j=0;j<14;j++) {
+        gate.line('wash', GREEN_D, [...arc(j,j%2 ? 15 : 20), ...arc(j+1,j%2 ? 20 : 15)],0.36,0.8);
+        gate.line('wash', 0x5c8d57,[...arc(j,15),...arc(j,20)],0.23,1.05);
       }
-      band('wash', STONE_D, o0 - 0.03, o1 + 0.03, RG + 0.8, 18, 18.6);
+      for (let j=-16;j<=16;j++) gate.rect('wall',0x0c231b,j-0.18,j+0.18,0,8.3,0.58);
     }
-    // a giant red cap with our R on a plinth either side of the gate, and palms along the front
-    for (const side of [-1, 1]) {
-      const c = P(gc + side * 1.15, R0 + 17, 0), l = Math.hypot(c[0] - x, c[2] - z), ox = (c[0] - x) / l, oz = (c[2] - z) / l;   // (ox, oz): out from the bowl
-      const f = new Face(s, c[0] - oz * 4 + ox * 4, c[2] + ox * 4 + oz * 4, oz, -ox);
-      const RAD = 5.2, TALL = 4.6, Y = 3;
-      const dome = (az: number, el: number) => { const h = Math.cos(el) * RAD; return [c[0] + oz * Math.cos(az) * h + ox * Math.sin(az) * h, Y + Math.sin(el) * TALL, c[2] - ox * Math.cos(az) * h + oz * Math.sin(az) * h]; };
+    for (const side of [-1,1]) {
       if (base) {
-        f.box(STONE, 0, 8, 0, Y, -8, 0, { back: true });
-        const els = [0, 0.56, 1.08];
-        for (let k = 0; k < 8; k++) {
-          const a0 = k * Math.PI / 4, a1 = (k + 1) * Math.PI / 4;
-          for (let e = 0; e < 2; e++) s.quad('glow', R_RED, [...dome(a1, els[e]), ...dome(a0, els[e]), ...dome(a0, els[e + 1]), ...dome(a1, els[e + 1])]);
-          s.tri('glow', R_RED, [...dome(a1, els[2]), ...dome(a0, els[2]), c[0], Y + TALL, c[2]]);
+        const c = side*15.6;
+        gate.box(STONE,c-4,c+4,0,10,-6,6);
+        gate.rect('wall', GREEN_D,c-4,c+4,9,12,6.3);
+        const dome = (t: number,r: number,y: number) => gate.p(c+r*Math.cos(t),y,3.7+r*Math.sin(t));
+        for (let k=0;k<10;k++) {
+          const p=k*Math.PI/5, q=p+Math.PI/5;
+          const red = mul(R_RED, k<5 ? 0.92+0.06*k : 0.78);
+          s.quad('glow',red,[...dome(q,6.15,10),...dome(p,6.15,10),...dome(p,5.45,15.4),...dome(q,5.45,15.4)]);
+          s.tri('glow',red,[...dome(q,5.45,15.4),...dome(p,5.45,15.4),...gate.p(c,18.2,3.7)]);
         }
-        // the brim, out towards the plaza
-        const brim = [0.35, 0.95, Math.PI / 2, Math.PI - 0.95, Math.PI - 0.35].map((a) => { const k = 1 + 0.85 * Math.sin(a) ** 2; return [c[0] + (oz * Math.cos(a) + ox * Math.sin(a)) * RAD * k, Y + 0.6, c[2] + (-ox * Math.cos(a) + oz * Math.sin(a)) * RAD * k]; });
-        const hub = [c[0], Y + 0.6, c[2]];
-        for (let k = 0; k < 4; k++) { s.tri('wall', mul(R_RED, 0.8), [...hub, ...brim[k + 1], ...brim[k]]); s.tri('wall', mul(R_RED, 0.55), [...hub, ...brim[k], ...brim[k + 1]]); }
-      }
-      // our R on the cap's front, leaning back with the crown
-      const rf = new Face(s, c[0] - oz * 1.25 + ox * 6.0, c[2] + ox * 1.25 + oz * 6.0, oz, -ox, Y + 0.9, 0.65);
-      if (base) letters(rf, 'glow', 0xf6f1e8, 'R', 0, 0, 2.5, 2.7, 0, 0.3, 0);
-    }
-    if (base) for (let k = 0; k < 12; k++) {
-      const b = gc + (k < 6 ? -1 : 1) * (0.72 + 0.62 * (k % 6)), c = P(b, R0 + 23, 0), tall = 10 + ((k * 7) % 4), w = 0.3;
-      const l = Math.hypot(c[0] - x, c[2] - z), ox = (c[0] - x) / l, oz = (c[2] - z) / l;
-      for (const sgn of [-1, 1]) {
-        const tx = (oz + sgn * ox) * w, tz = (-ox + sgn * oz) * w;
-        s.quad('wall', TRUNK, [c[0] - tx, 0, c[2] - tz, c[0] + tx, 0, c[2] + tz, c[0] + tx * 0.6, tall, c[2] + tz * 0.6, c[0] - tx * 0.6, tall, c[2] - tz * 0.6]);
-      }
-      for (let j = 0; j < 6; j++) {
-        const a = j * Math.PI / 3 + k, dx = Math.cos(a) * 3.4, dz = Math.sin(a) * 3.4, tip = [c[0] + dx, tall - 1.3, c[2] + dz], hi = [c[0], tall + 0.55, c[2]], lo = [c[0], tall - 0.45, c[2]];
-        s.tri('wall', j % 2 ? FROND : mul(FROND, 0.8), j % 2 ? [...hi, ...lo, ...tip] : [...hi, ...tip, ...lo]);
+        // Arched, overhanging visor with an oxblood underside.
+        const bill = (k: number,d: number,h: number) => gate.p(c+7.5*k,10.7-1.95*k*k+h,d-4*k*k);
+        for (let k=-2;k<2;k++) {
+          const l=k/2, r=l+0.5;
+          gate.quad('wall',0x571523,bill(l,8,0),bill(r,8,0),bill(r,15,0),bill(l,15,0));
+          gate.quad('glow',R_RED,bill(l,15,0),bill(r,15,0),bill(r,15,0.85),bill(l,15,0.85));
+        }
+        letters(gate,'neon',0xfff6e9,'R',c-1.33,11.9,2.66,3.65,0,0.38,10.23);
       }
     }
   }
-  // four light towers, standing through the roof: a tapering mast and a rack of lamps turned to the field
-  if (base) for (const off of [-4.4, 4.4, -11.5, 11.5]) {
-    const m = P(gateBay + 0.5 + off, R0 - 6, 0), l = Math.hypot(m[0] - x, m[2] - z), ox = (m[0] - x) / l, oz = (m[2] - z) / l, top = BALLPARK.towers;
-    for (const [tx, tz] of [[oz, -ox], [ox, oz]]) for (const sgn of [-1, 1]) {
-      const a = 1.7 * sgn, b = 0.9 * sgn;
-      s.quad('wall', STEEL, [m[0] - tx * a, 20, m[2] - tz * a, m[0] + tx * a, 20, m[2] + tz * a, m[0] + tx * b, top - 3, m[2] + tz * b, m[0] - tx * b, top - 3, m[2] - tz * b]);
+  // The plaza's planters and palms are staggered to keep the cap badges clear.
+  for (const b of [-6,-4.36,-3.1,-2.84,-1.74,-1.49,-0.14,0.14,1.2,1.93]) {
+    if (b < from || b >= to) continue;
+    const m = P(b,R0+9,0), t = b*Math.PI/16;
+    const palm = new Face(s,m[0],m[2],Math.cos(t),-Math.sin(t));
+    const h = 9.4+Math.sin(b*12);
+    if (base) {
+      palm.rect('wall', TRUNK,-0.28,0.28,0,h);
+      palm.rect('wash', 0xb17146,-1.29,1.29,0,2.1,0.36);
+      for (let k=0;k<5;k++) {
+        const a = k*2*Math.PI/5+b;
+        s.tri('wall', k%2 ? FROND : 0x709337, [...palm.p(-0.86,h+1),...palm.p(0.86,h+1),...palm.p(4*Math.cos(a),h-2.5,3*Math.sin(a))]);
+      }
+    } else {
+      palm.box(0xad6c42,-1.3,1.3,0,2.1,-1.1,1.1,{back:true});
+      for (let k=0;k<7;k++) {
+        const a = k*2*Math.PI/7+b, u = Math.cos(a), v = Math.sin(a);
+        const leaf = (d:number,y:number,q:number) => palm.p(d*u-q*v,h+y,d*v+q*u);
+        s.tri('wash', 0x668529,[...leaf(0,0.8,0),...leaf(1.7,1.6,-0.83),...leaf(1.7,1.6,0.83)]);
+        s.tri('wash', 0x466121,[...leaf(1.7,1.6,0.83),...leaf(1.7,1.6,-0.83),...leaf(3.8,-1.8,0)]);
+      }
     }
-    const rack = (d: number, y: number, w: number) => [m[0] + oz * w - ox * d, y, m[2] - ox * w - oz * d];
-    s.quad('lit', 0xfff4d6, [...rack(-0.5, top - 6.5, 6.5), ...rack(-0.5, top - 6.5, -6.5), ...rack(0.9, top + 0.5, -6.5), ...rack(0.9, top + 0.5, 6.5)]);
-    s.quad('wall', STEEL, [...rack(-1.7, top - 6.5, -6.5), ...rack(-1.7, top - 6.5, 6.5), ...rack(-0.3, top + 0.5, 6.5), ...rack(-0.3, top + 0.5, -6.5)]);
+  }
+
+  // Four lattice towers, each with one energised panel and a grid of lamp cells.
+  for (const b of [-6.55,0.85,9.45,-15.15]) {
+    const m = P(b,R0-30,0), t = (b+(b<0 ? 1.6 : -1.6))*2*Math.PI/bays;
+    const tower = new Face(s, m[0], m[2], Math.cos(t), -Math.sin(t));
+    const top = BALLPARK.towers, bot = top-7;
+    if (base) {
+      tower.rect('lit',0xfff6d9,-7.4,7.4,bot,top);
+      tower.rect('neon',0xfffce4,-7.4,7.4,bot,top,0.38);
+      for (const side of [-1,1]) tower.line('wall',GREEN_D,[side*5.1,H-7,side*3.7,bot],0.44,0);
+      for (let j=0;j<4;j++) {
+        const u = j%2 ? 1 : -1;
+        tower.line('wall',GREEN, [u*4.4,bot-(j+1)*7,-u*4.4,bot-j*7],0.42,0.22);
+      }
+    }
+    if (base === (b===-6.55 || b===0.85)) {
+        for (let k=-4;k<=4;k++) tower.rect('wall',STEEL,k*1.85-0.34,k*1.85+0.34,bot,top,1.12);
+        for (let k=0;k<=3;k++) tower.rect('wall',STEEL,-7.6,7.6,bot+k*7/3-0.32,bot+k*7/3+0.32,1.13);
+    }
+    if (hd) {
+      for (let j=0;j<4;j++) {
+        const u = j%2 ? 1 : -1;
+        tower.line('wall',GREEN, [-u*4.4,bot-(j+1)*7,u*4.4,bot-j*7],0.4,0.2);
+        tower.rect('wall',GREEN_D,-4.5,4.5,bot-j*7-0.5,bot-j*7,0.45);
+      }
+      tower.back('wall',STEEL,-7.5,7.5,bot,top,-0.5);
+    }
   }
 }

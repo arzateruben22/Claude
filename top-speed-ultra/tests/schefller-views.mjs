@@ -1,0 +1,50 @@
+// Needs the on-foot build. Run npx vite build --config src/onfoot/vite.config.ts first.
+import { chromium } from 'playwright';
+import { mkdirSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { gpuMemInit } from './gpu-mem.mjs';
+import assert from 'node:assert/strict';
+const [file='dist/onfoot/index.html', out='tests/out/schefller', units='low,ultra', views='sign,near,far', hours='12.5,18.5,20.75'] = process.argv.slice(2);
+assert.ok(existsSync(file), 'Needs the on-foot build. Run npx vite build --config src/onfoot/vite.config.ts first.');
+const cams = {
+  sign:[39.25,1.8,-33,68,21,-108],
+  near:[43,1.8,-44,-4,13,-91],
+  far:[45,1.8,-44.75,4,14,-91],
+  lot:[20,1.7,30,-21,10,-91],
+  ...JSON.parse(process.env.SCHEFLLER_CAMERAS || '{}')
+};
+const width=Number(process.env.WIDTH||390),height=width===390?844:720;
+const args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
+const browser=await chromium.launch({args}).catch(()=>chromium.launch({args,executablePath:'/opt/pw-browsers/chromium'}));
+const errors=[];
+mkdirSync(out,{recursive:true});
+try {
+ for(const q of units.split(',')){
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:width===390,hasTouch:width===390});
+  page.setDefaultTimeout(600000);
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(gpuMemInit);
+  await page.goto(pathToFileURL(resolve(file)).href+'?quality='+q+'&day=Sun&hour=12.5&hint=0');
+  await page.waitForFunction(()=>window.__onfoot?.ready || window.__onfootError,null,{polling:350});
+  assert.equal(await page.evaluate(()=>window.__onfootError??null),null);
+  for(const hour of hours.split(',').map(Number)){
+   await page.evaluate(h=>{let o=window.__onfoot;o.setClock('Sun',h);o.view('first');o.hint(false)},hour);
+   for(const name of views.split(',')){
+    const pose=cams[name];
+    const first=await page.evaluate(([x,y,z,u,v,w])=>{
+      const o=window.__onfoot,dx=x-u,dz=z-w,l=Math.hypot(dx,dz);
+      o.go(x-5100+dx*14/l,z-8350+dz*14/l);
+      o.camera([x-5100,y,z-8350,u-5100,v,w-8350]);return o.frames;
+    },pose);
+    await page.waitForFunction(f=>window.__onfoot.frames>=f+3,first);
+    const label=name+'-'+q+'-'+hour;
+    await page.screenshot({path:resolve(out,label+'.jpg'),quality:80});
+    const stats=await page.evaluate(()=>{let s=window.__onfoot.stats(),m=window.__gpuMem.snap();return {q:s.quality,calls:s.calls,tris:s.triangles??s.tris,tex:m.tex,total:m.total,peak:m.peak,lost:m.lost}});
+    console.log(label,JSON.stringify(stats));assert.equal(stats.lost,0);assert.equal(stats.q,q);
+   }
+  }
+  await page.close();
+ }
+ assert.deepEqual(errors,[]);
+} finally {await browser.close()}

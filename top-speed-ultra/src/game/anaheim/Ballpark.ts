@@ -7,5 +7,7 @@ import { ballpark as plan } from '../../onfoot/schefller/plan';
 import { planSink } from './Schefller';
 
 export function ballpark(b: Batch) {
-  plan(planSink(b, true), 0);
+  const s = planSink(b, true);
+  plan(s, 0);
+  plan(s, 1);
 }

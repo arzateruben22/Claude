@@ -8,6 +8,7 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
+import { rSignPlinths } from './schefller/plan';
 import { sampleFigures, type FigureSample } from './engine/figure-probe';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
 import { lotVisitors } from './engine/lot-visitors';
@@ -176,7 +177,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const prefix = lowShadows.get(m);
     trimVenueBatch(m, prefix === undefined ? undefined : () => quality === 'low' ? prefix : Infinity);
   }
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), mats.ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200, 16, 16), mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
   // the bulbs (emissive, bloom on High and Ultra; a soft additive glow on every preset), the wires, the lamp glows
   const bulbGeoLow = new THREE.OctahedronGeometry(0.06, 0), bulbGeoHigh = new THREE.SphereGeometry(0.05, 6, 4);
@@ -199,13 +200,18 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const lampGlow = new THREE.Points(lampGeo, mats.lampGlow); lampGlow.name = 'lamp-glow'; lampGlow.renderOrder = 5; world.add(lampGlow);
   // the pools of light on the ground under the same heads (a disc about as wide as the pole is tall), one draw call
   {
-    const P: number[] = [], U: number[] = [];
-    for (const [x, y, z] of lampPts) {
-      const r = 0.95 * y, h = 0.17;
+    // Pool the R's reflected light with the existing street lamps, including on Low.
+    const P: number[] = [], U: number[] = [], colours: number[] = [];
+    const lights = [...lampPts, ...rSignPlinths().map(p => [p.x, 14, p.z])];
+    lights.forEach(([x, y, z], i) => {
+      const sign = i >= lampPts.length, r = 0.95 * y, h = sign ? 0.06 : 0.17;
+      for (let v = 0; v < 6; v++) colours.push(...(sign ? [2.3, 0.14, 0.11] : [1, 1, 1]));
       P.push(x - r, h, z - r, x - r, h, z + r, x + r, h, z + r, x - r, h, z - r, x + r, h, z + r, x + r, h, z - r);
       U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0);
-    }
+    });
     const pg = new THREE.BufferGeometry();
+    pg.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+    mats.pool.vertexColors = true;
     pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     pg.computeBoundingSphere();
     const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lamp-pools'; pools.renderOrder = 4; world.add(pools);
@@ -1258,7 +1264,10 @@ function plantTrees(world: THREE.Group, trees: Tree[], quality: Quality) {
       im.castShadow = cast; im.receiveShadow = true; im.userData.cast = cast; im.computeBoundingSphere(); g.add(im);
     }
   };
-  inst(Props.palmTrunk(), Props.mats.bark(), palmT, 'palm-trunks');
+  // Near-black silhouettes along Orangewood. Leave the shared driving material untouched.
+  const bark = Props.mats.bark().clone();
+  bark.color.setHex(0x312d30);
+  inst(Props.palmTrunk(), bark, palmT, 'palm-trunks');
   inst(Props.palmCrown(quality === 'low' ? 0 : 1), Props.mats.frond(), palmC, 'palm-crowns');
   world.add(g);
 }
