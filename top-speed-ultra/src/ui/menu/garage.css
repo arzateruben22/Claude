@@ -1,0 +1,38 @@
+/* The garage in look B: the car on its stage with its name and the count over the stage's foot, four big numbers in one
+   card, then Founders' Road and the detail rows (the owner's picked picture, control/ui/menu-look-2026-12-21/shots/garage-b). */
+html .overlay .panel.garage :is(.car-count b, .car-count span, .car-stats b, .car-stats strong, .carhead b, .style-now b):not(#_) { font-family: var(--f-display); font-style: normal; }
+html .overlay .panel.garage .car-count:not(#_) { font-family: var(--f-display); letter-spacing: 0.06em; }
+html .overlay .panel.garage .car-count b:not(#_), html .overlay .panel.garage .car-count span:not(#_) { font-size: 16px; font-weight: 600; color: #fff; }
+html .overlay .panel.garage .carhead b:not(#_) { text-transform: none; letter-spacing: 0; font-weight: 700; color: #fff; }
+html .overlay .panel.garage .carhead .chip:not(#_) { padding: 6px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.16); color: #fff; font: 600 12px/1.2 var(--f-ui); letter-spacing: 0; text-transform: none; }
+html .overlay .panel.garage .car-stats b:not(#_) { font-size: 28px; font-weight: 700; color: #fff; text-shadow: 0 0 14px rgba(47, 230, 255, 0.45); letter-spacing: 0; }
+html .overlay .panel.garage .car-stats strong:not(#_) { font-size: 14px; font-weight: 500; color: #b3b6c4; letter-spacing: 0; text-transform: none; }
+html .overlay .panel.garage .car-stats em:not(#_) { font: 400 13px/1.3 var(--f-ui); letter-spacing: 0; text-transform: none; color: #b3b6c4; }
+html .overlay .panel.garage .car-stats:not(#_) { border: 0; border-radius: 16px; background: #0a0c17; box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.3); overflow: hidden; }
+html .overlay .panel.garage .car-stats > span:not(#_) { border-color: rgba(255, 255, 255, 0.1); padding: 14px 18px; }
+html .overlay .panel.garage :is(.car-stage, .fe-stage):not(#_) { border-radius: 16px; clip-path: none; }
+html .overlay .panel.garage :is(.car-more, .fe-more) summary:not(#_) { min-height: 54px; padding: 0 16px; border-radius: 14px; background: #0a0c17; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); color: #fff; font: 600 17px/1.2 var(--f-ui); letter-spacing: 0; text-transform: none; }
+html .overlay .panel.garage :is(.car-more, .fe-more) summary:not(#_)::after { color: #b3b6c4; }
+html .overlay .panel.garage .lock-chip:not(#_) { min-height: 44px; border-radius: 12px; clip-path: none; font: 600 15px/1 var(--f-ui); letter-spacing: 0; text-transform: none; }
+html .overlay .panel.garage .garage-cast:not(#_) { background: #0a0c17; border-radius: 16px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); clip-path: none; }
+html .overlay .panel.garage .garage-cast .gc-face:not(#_) { box-shadow: 0 0 0 2px #0a0c17, 0 0 0 3.5px #2fe6ff; clip-path: none; }
+html .overlay .panel.garage .garage-cast .gc-text b:not(#_) { font: 700 19px/1.1 var(--f-display); text-transform: none; letter-spacing: 0; }
+html .overlay .panel.garage .garage-cast .gc-chev:not(#_) { color: #b3b6c4; }
+html .overlay .panel.garage .style-h:not(#_) { color: #6feaff; font-style: normal; }
+
+@media (max-width: 700px) {
+  html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage):not(#_) { margin: 0; }
+  html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage):not(#_)::after { content: ""; display: block; position: absolute; inset: 46% 0 0; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(5, 6, 13, 0.92)); }
+  html .overlay .panel.garage .car-info:not(#_) { justify-items: stretch; text-align: left; }
+  html .overlay .panel.garage .car-info .carhead:not(#_) { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 6px 8px; min-height: 44px; margin: -56px 0 0; padding: 0 158px 0 14px; }
+  html .overlay .panel.garage .car-info .carhead .paint:not(#_) { width: 14px; height: 14px; border-radius: 50%; }
+  html .overlay .panel.garage .car-info .carhead b:not(#_) { font-size: 23px; line-height: 1.05; }
+  html .overlay .panel.garage .car-info .carhead .chip:not(#_) { flex: 0 0 auto; order: 2; }
+  html .overlay .panel.garage .car-rail-head:not(#_) { left: auto; right: 24px; top: calc(7px + (100cqw - 40px) * 0.5625 - 60px); gap: 4px; align-items: center; }
+  html .overlay .panel.garage .car-rail-head .car-count:not(#_) { gap: 5px; align-items: center; }
+  html .overlay .panel.garage .car-arrow:not(#_) { width: 44px; height: 44px; border: 0; background: none; box-shadow: none; clip-path: none; color: #fff; }
+  html .overlay .panel.garage .car-arrow:not(#_)::before { display: none; }
+  html .overlay .panel.garage .car-track .fe-replay.btn:not(#_) { top: 10px; bottom: auto; left: auto; right: 10px; transform: none; font-size: 13px; }
+  html .overlay .panel.garage .gcell.car .row:not(#_) { justify-content: stretch; }
+  html .overlay .panel.garage .gcell.car .row > :is(.btn, .lock-chip, .driving):not(#_) { flex: 1; justify-content: center; }
+}

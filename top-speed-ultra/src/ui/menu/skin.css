@@ -3,6 +3,7 @@
    Scope: .overlay (the menu, the pause and end cards, the Store, Rewards, the World Map, Homes). The driving HUD, the
    touch controls, the loading screen and the chat boxes are not in it. */
 @import "./skin-type.css";
+@import "./garage.css";
 html .overlay.overlay:not(.loading-screen):not(#_) {
   --void: #030308; --night-1: #0a0c17; --night-2: #10121f; --night-3: #171a2b;
   --glass: #0d0f1c; --glass-2: #080a14; --glass-hi: #10121f; --cell: rgba(255, 255, 255, 0.055); --foot: #080a14;
