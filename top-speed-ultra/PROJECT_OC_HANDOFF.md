@@ -7,6 +7,39 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Moving to a new chat (2026-12-22)
 
+## State at 2026-12-22 ~2:50 AM PT (read this first)
+
+- **Anaheim neon pass 4, step 1 (people and shade trees): built** on local branch `claude/anaheim-neon3-2026-12-21`, one
+  commit. Brief `owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md`; README `control/gfx/anaheim-neon4/README.md`;
+  PROGRESS 2026-12-22 ~2:50 AM PT. Left: steps 2 (wet road), 3 (wall to wall), 4 (day and sunset). Open: the passport-pill
+  check at Vega & Vinnie's is intermittent on this build and pass 3's; `anaheim-canopy` fails on pass 3's palms; tile
+  build 1.346x pass 2 (limit 1.25); `anaheim-park` to re-run quiet before merge.
+
+## State at 2026-12-21 ~5:45 PM PT
+
+- **Anaheim neon pass 3: review and repair done** on local branch `claude/anaheim-neon3-2026-12-21` (worktree
+  `.claude/worktrees/neon3`, not pushed). README `control/gfx/anaheim-neon3/README.md` "Review and repair"; PROGRESS
+  2026-12-21 ~5:30 PM PT. Fixed: phone Ultra road speckle (back to pass 2's look), trees (clusters, drooping palms,
+  smaller), day wall palette and big-box walls, bigger awnings/lightboxes/stacks, lit people with contact shadows,
+  people 1.5 m off the kerb and clear of palms, lettered lightboxes, awning stripe aliasing. Left: mirror
+  contact-hardening and tiles in the mirror (Fable-class), glass by day, sunset, moving light, Retro's mirror columns.
+  Open failures: `anaheim-street` Sobel x1.6 (0.96 to 1.16); `anaheim-park` script time (485 to 641 ms at load ~21;
+  re-run quiet before merge); `stream()` 67 ms vs 54 not re-measured. Budgets, transitions, regression boot,venues,
+  anaheim-neon, neon2, neon3 pass.
+
+## State at 2026-12-21 ~11:50 AM PT
+
+- **Anaheim neon pass 3: built in part** on local branch `claude/anaheim-neon3-2026-12-21` (worktree
+  `.claude/worktrees/neon3`, not pushed). Brief `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; README
+  `control/gfx/anaheim-neon3/README.md`; PROGRESS 2026-12-21 ~11:50 AM PT. Done: street kit, people, parked cars, lot
+  frontage, a sharper mirror with the kit's light, filtered road grain. Left: item 2 extras, the rest of the mirror
+  (contact blur, tiles, governor rung, Retro columns), day/sunset palette, trees. Open failures: `anaheim-street`'s
+  wall-band Sobel x1.6 proof (measured 1.01 to 1.11: the kit is too subtle at chase distance); `anaheim-park`
+  script-time limit (237 to 313 ms on a loaded machine, not the kit's draw per a probe; re-run quiet); `stream()`
+  median 67 ms against the brief's 54 (no same-machine START). Next: review, then a repair round on visibility.
+
+## State at 2026-12-21 ~7:35 AM PT (read this first)
+
 The owner wants to move this work to a new chat. **Best moment: after v97 is live.** Nothing new starts in the old chat. Paste this as the first message:
 
 ```

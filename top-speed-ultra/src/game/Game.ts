@@ -41,6 +41,7 @@ import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
 import { GantryGuard } from './anaheim/Gantry';
 import { NEON_HD, neonWarm } from './anaheim/Neon';
+import { leafWarm } from './anaheim/Trees';
 import { RampView } from './anaheim/RampView';
 import { StreetDirections } from './anaheim/StreetDirections';
 import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
@@ -2706,6 +2707,7 @@ export class Game {
     // at a time in idle slices from here on (so entering Anaheim never pays for it)
     NEON_HD.value = !(retroOn(this.settings) && !this.benchQ) && ((this.benchQ ?? this.settings.quality) === 'ultra' || (this.benchQ ?? this.settings.quality) === 'high') && !this.dev.phone;
     neonWarm(NEON_HD.value);
+    leafWarm();                            // (neon pass 4: the shade trees' leaves, the same way)
     // (2026-11-24, the iPhone crash) the old preset's GPU memory goes first, before anything of the new one is made: the
     // composer with every pass's own targets (EffectComposer.dispose frees only its two buffers: the bloom chain and
     // GTAO's three targets were left behind at every switch), and the Retro pass's target when Retro is leaving. Three
@@ -3685,6 +3687,7 @@ export class Game {
       look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
       look.extras.value = extras;
       look.retro.value = this.style ? 1 : 0;
+      look.rain.value = smoothstep(0.5, 1, this.env.wet);
       // The glass and the wet ground reflect the sky's horizon colour; after dark, the city's own glow (a deep
       // blue-violet), so the wet streets still shine at a grazing angle under a black sky.
       if (this.scene.fog) look.sky.value.copy(this.scene.fog.color).lerp(CITY_GLOW, 0.75 * dusk);
@@ -3771,6 +3774,8 @@ export class Game {
     const clipped = streets && (this.benchQ ?? this.settings.quality)==='high' && !this.photo ? streets : null;
     const {sky,stars,mountains}=this.env;
     const skyOrder=sky.renderOrder, starOrder=stars.renderOrder, hillOrder=mountains.renderOrder;
+    // Neon pass 3: the street kit's families hold the tiles in this view (District.kitView: only when that set changes)
+    streets?.kitView(this.camera);
     if (clipped) {
       clipped.clipTiles(this.camera);
       // Fill depth with the road and architecture before the full-screen

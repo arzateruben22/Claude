@@ -1,0 +1,20 @@
+[start] 09:16:35 node tests/anaheim-neon2.mjs
+PASS towers { towers: 219, lowest: 60, tallest: 217, bridges: 24, bridgeLow: 34 }
+PASS names (tests/anaheim-neon.mjs --node)
+names within a tile closer than 150 m: 0 
+sign density per 100 m of road (both sides) {
+  'Katella Avenue': 15.1,
+  'Harbor Boulevard': 17,
+  'Lincoln Avenue': 17.3,
+  'State College Boulevard': 14.6
+} other named streets 7.7 signs 14005
+PASS caps {
+  quadMax: 1394,
+  cap: 1600,
+  streakMax: 710,
+  poolMax: 94,
+  streakCap: 1024
+}
+PASS set pieces { spans: 94, count: { D: 88, A: 6 }, lowestClear: 7 }
+PASS anaheim-neon2
+[exit 0] 09:16:45

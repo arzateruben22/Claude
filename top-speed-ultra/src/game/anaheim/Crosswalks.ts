@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { visitor, COURT_CARS, type Court, type LotArrival } from './VenueLots';
 import { signalPhase, type Approach } from './Signals';
+import { crowdBits, dressCode, nearestIn, PALETTE, shoesFor, wardrobe } from './Crowd';
+import type { Kit } from './Kit';
 
 // Pedestrians are animated scenery only. They enter during the cross-street green,
 // have no collision body and never participate in vehicle damage or scoring.
 export class Crosswalks {
   private readonly material = new THREE.MeshLambertMaterial();
-  readonly mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(),this.material,20*8);
+  // (what is drawn: the crowd's figures once `dress` has run, else eight boxes a person)
+  mesh:THREE.InstancedMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(),this.material,20*8);
   private readonly bone = new THREE.Object3D();
   private readonly color = new THREE.Color();
   constructor() { this.mesh.count = 0; this.mesh.frustumCulled = false; }
@@ -16,7 +19,40 @@ export class Crosswalks {
     const i = this.mesh.count++;
     this.mesh.setMatrixAt(i,b.matrix); this.mesh.setColorAt(i,this.color.setHex(rgb));
   }
-  private person(px:number,pz:number,h:number,theta:number,ground:number,skin:number,shirt:number) {
+  // Neon pass 4, step 1: the same people as on the sidewalks (Crowd.ts): the cast's figure in clothes of their own, by who
+  // they are, one draw as before. Without a page to draw on (the tests) the boxes stay.
+  private figures=false;
+  dress(kit:Kit) {
+    const boxes=this.mesh;
+    this.mesh=kit.figures(20); this.figures=true;
+    boxes.parent?.add(this.mesh);
+    boxes.removeFromParent(); boxes.geometry.dispose(); boxes.dispose();
+  }
+  private get full() { return this.mesh.count >= (this.figures ? 20 : 20*8); }
+  private readonly clothes=new Map<number,[number,number]>();
+  private wear(who:number,skin:number,shirt:number) {
+    let c=this.clothes.get(who);
+    if (!c) {
+      const h=(salt:number)=>{ const v=Math.sin(who%4099*12.9898+salt*78.233)*43758.5453; return v-Math.floor(v); };
+      const d=wardrobe(h,Math.floor(h(3)*8)%8,h(5)<0.25 ? 3 : 0);
+      // (the lots' visitors walk on in the on-foot scene: they keep the skin and the shirt they have there)
+      if (who<0) { d.skin=nearestIn(PALETTE.skin,skin); d.top=nearestIn(PALETTE.top,shirt); d.shoe=shoesFor(d.shoe,d.top); }
+      this.clothes.set(who,c=[dressCode(d),crowdBits(5,h(7)<0.5,true,true,d)]);
+    }
+    return c;
+  }
+  private figure(px:number,pz:number,h:number,theta:number,ground:number,who:number,skin:number,shirt:number) {
+    const f=this.mesh, i=f.count;
+    const m=f.instanceMatrix.array, c=f.instanceColor!.array, k=(f.geometry.getAttribute('kitInfo') as THREE.InstancedBufferAttribute).array;
+    const [code,bits]=this.wear(who,skin,shirt), s=0.94+0.12*(Math.abs(who)*0.61803%1), sn=Math.sin(h)*s, cs=Math.cos(h)*s, o=16*i;
+    m[o]=cs;m[o+1]=0;m[o+2]=-sn;m[o+3]=0; m[o+4]=0;m[o+5]=s;m[o+6]=0;m[o+7]=0; m[o+8]=sn;m[o+9]=0;m[o+10]=cs;m[o+11]=0;
+    m[o+12]=px;m[o+13]=ground+0.004;m[o+14]=pz;m[o+15]=1;
+    c[3*i]=code;c[3*i+1]=0;c[3*i+2]=0;
+    k[4*i]=bits;k[4*i+1]=theta;k[4*i+2]=Math.abs(who)*389%4096;k[4*i+3]=0;
+    f.count++;
+  }
+  private person(px:number,pz:number,h:number,theta:number,ground:number,skin:number,shirt:number,who:number) {
+    if (this.figures) { this.figure(px,pz,h,theta,ground,who,skin,shirt); return; }
     const sn=Math.sin(h), cs=Math.cos(h), y=ground+0.02*Math.abs(theta);
     this.part(px,1.16+y,pz,0.4,0.63,0.24,h,0,shirt);
     this.part(px,1.61+y,pz,0.22,0.27,0.22,h,0,skin);
@@ -42,9 +78,9 @@ export class Crosswalks {
   }
   private arrivals(time:number,density:number,lot:boolean) {
     const site=lot ? 'lot57' : 'stoppage', n=density<4 ? 2 : density<8 ? 4 : 6;
-    for (let i=0;i<n && this.mesh.count<20*8;i++) {
+    for (let i=0;i<n && !this.full;i++) {
       const p=visitor(site,i,time+(this.visits[site]?.elapsed??0));
-      this.person(p.x,p.z,p.h,p.swing,p.ground,p.skin,p.shirt);
+      this.person(p.x,p.z,p.h,p.swing,p.ground,p.skin,p.shirt,-1-i-(lot ? 0 : 50));
       this.counts[site]++;
     }
   }
@@ -53,7 +89,7 @@ export class Crosswalks {
     this.counts.lot57=this.counts.stoppage=0;
     this.mesh.count = 0;
     for (const apps of corners.values()) for (const {path:p,phaseHeading} of apps) {
-      if (this.mesh.count >= 20*8) break;
+      if (this.full) break;
       const pt = p.sample(p.len-14.5);
       if (Math.abs(pt.x-x)>130 || Math.abs(pt.z-z)>130) continue;
       const dir = p.id%2 === 0 ? -1 : 1, pace = 1.8;
@@ -63,7 +99,7 @@ export class Crosswalks {
       const px = pt.x - Math.cos(pt.h)*offset, pz = pt.z + Math.sin(pt.h)*offset;
       const walking = Math.abs(offset)<span, theta = walking ? Math.sin(seconds*7.5) : 0;
       const skin = p.id%3 === 0 ? 0x975f43 : 0xc68b66, shirt = dir < 0 ? 0x3c7b93 : 0xb96247;
-      this.person(px,pz,h,theta,0,skin,shirt);
+      this.person(px,pz,h,theta,0,skin,shirt,Math.abs(p.id));
     }
     // Never activate an empty draw on High. Give crossings first claim
     // on all twenty slots, even when the district is busy at closing time.
@@ -75,6 +111,7 @@ export class Crosswalks {
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    if (this.figures) (this.mesh.geometry.getAttribute('kitInfo') as THREE.InstancedBufferAttribute).needsUpdate = true;
   }
   dispose() { this.material.dispose(); this.mesh.geometry.dispose(); this.mesh.dispose(); }
 }

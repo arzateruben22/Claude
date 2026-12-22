@@ -17161,3 +17161,87 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - Phone 48/50 on a busy machine; the two misses (compass and Minimal map, sky camera) passed when run again alone (5/5).
 - chad-fans 104 of 105: one fan sat back down in another chair (Henry, 2.83 m away); shipped knowingly, the crowd job covers seating.
 - Queue tool: type checks now have their own lane; v96's last checks had waited 24 minutes behind about 50 queued jobs.
+
+## 2026-12-21 ~11:50 AM PT · Anaheim neon pass 3 (street kit, street life, sharper mirror, road grain) · local branch
+
+Brief `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; branch `claude/anaheim-neon3-2026-12-21` (local, not pushed);
+README `control/gfx/anaheim-neon3/README.md` has every number, file:line and frame; `EARLY.md` the items 1-2 check-in.
+
+- Built: item 1 street kit (Kit.ts, KitRules.ts: four instanced families; pilasters, ledges, cornices, deep doors,
+  lightboxes, blade housings, scaffolds, roller doors, AC, pipes, roof plant, per-bay striped awnings); item 2 people
+  (Crowd.ts, walk/idle/talk/phone/wait, umbrellas, still with reduced motion), parked cars in lot bays, lot fences and
+  lamps; item 3 in part (mirror full buffer to 1920 desktop, 0.75 phone; 1 sharp + 4 stretched taps; the kit's light in
+  the mirror, 4 -> 6 mirror calls); item 4 only the filtered road grain. Not done: item 2's extras, contact-hardening,
+  tiles in the mirror, Retro columns, the day palette, glass, sunset, item 5 trees.
+- Cost (desktop 1280x720, START -> final): Ultra +9 to +15 calls, +5.1 to +12.0 % triangles, GPU model +10.2 MB;
+  Retro +5 to +6 calls, +3.0 to +7.9 %, +0.5 to +0.7 MB, no render target. Phone Ultra night 226.2 -> 229.5 MB; overlap
+  peak 266.6 MB (day). Busiest tile window 5,049,626 bytes.
+- Checks (one browser job of mine at a time, slot-gated; machine shared, load ~4.7-5): tsc clean; build ok;
+  anaheim-neon3 (new) PASS; anaheim-neon2 PASS; anaheim-spectacle PASS (stream median 67 ms, over the brief's 54 ms,
+  no START on the same machine); anaheim-budget PASS, --night PASS; anaheim-overlap-budget PASS (266.6); phone-budget
+  exit 0; transitions PASS; anaheim-neon PASS after hiding the walkers for the road-streak pictures (first run failed
+  "ultra day: no streaks on the road ... lit 8", walkers in the band); regression --only=boot,venues 47/47.
+- FAIL: anaheim-street (new) "ultra side-night: wall-band Sobel energy x1.02 with the kit (needs 1.6)" (Ultra 1.02,
+  1.09, 1.04; Retro 1.01, 1.11, 1.05); its other checks pass. anaheim-park: script per tick 250.2, 118.1, 312.7, 72.1
+  then 192.9, 171.7, 273.9, 71.1 (limit 250); with the kit hidden 192.2, 164.7, 237, 126.9, so not the kit's draw;
+  unresolved, re-run on a quiet machine before merge.
+
+## 2026-12-21 ~5:30 PM PT · Review and repair: Anaheim neon pass 3 · local branch claude/anaheim-neon3-2026-12-21
+
+One repair round on the review of c734a444b ("do not show this to the owner as closer to the reference yet"). README
+`control/gfx/anaheim-neon3/README.md`, "Review and repair", has the table, costs and frames; `final/` and `compare/`
+reshot on the last build.
+
+- Fixed: (1) phone Ultra road speckle: the sharp mirror tap is for puddles only, at the first blurred level, no
+  per-pixel jitter; seven stretched taps again with a third-step jitter; phone mirror back to 0.5 (295x639). (2) trees:
+  shade trees are four broken leaf clusters about 2.2 m across, palms eight drooping folded fronds on a 2.5 m crown,
+  half of each in the close-up trim. (3, part) day palette: tagged walls move toward stucco, brick, terracotta, sage
+  or ceramic white by day; big-box walls get plinth, band, coping and (Ultra) pilasters. (5) bigger kit: awnings to
+  2.0 m, shop lightboxes 2.7x the area on 2 shops in 3, stacks on 3 street faces in 4, lit pieces 1.35x at night;
+  blocks capacity 7,168. (6) people lit by the nearest sign and the lamps, contact shadows. (7) people 1.5 m off the
+  kerb. (8) kit lightboxes carry bold lettering (the panel the review named is a pass-2 LED screen, unchanged).
+  (11) walks end 1.6 m before palms and lamp masts. (12) awning stripes antialiased. (4, part) far reflections
+  stretched up to 1.9x.
+- Not done: mirror contact-hardening and tiles in the mirror (Fable-class), glass by day, sunset, moving light (9),
+  Retro's ring 0 on the 5x5 (built, measured +17.8 to +24.9 % Retro triangles against +15 %, reverted), Retro mirror
+  columns, the pre-existing items in 13.
+- Cost (START -> final): desktop Ultra +9 to +36 calls (the live cockpit), +6.6 to +17.4 % triangles, +10.6 to
+  +10.9 MB; Retro +5 to +6 calls, +4.4 to +11.4 %, +0.9 to +1.1 MB. Phone Ultra -21 to +9 calls, -3.9 to +12.7 %,
+  +0.9 to +1.1 MB; Retro +5 calls, +3.8 to +11.3 %. Busiest window blocks 6,209 (Ultra), 2,503 (Retro).
+- Checks (machine shared, load up to 21 on 4 cores; one browser job of mine at a time): tsc clean; build ok;
+  anaheim-neon3 PASS; anaheim-neon2 PASS; anaheim-graph peak 4,829,276 bytes; anaheim-budget PASS (Ultra 224.1 MB,
+  tile window 5,681,354 bytes); --night PASS (227.0 MB); anaheim-overlap-budget PASS (peak 267.3 MB); phone-budget
+  exit 0, no page errors; regression --only=boot,venues 47/47; transitions PASS; anaheim-neon PASS.
+- FAIL: anaheim-park script per tick 485.4, 619.4, 640.6, 231.4, then 675.5, 236.6, 840.9, 293.6 (limit 250; both
+  venues park in place, walk and drive; load ~21-22 on 4 cores, five node tests jobs); re-run quiet before merge.
+  anaheim-street: killed by the 30-minute background limit after its measurements; wall-band Sobel Ultra 0.96 (side
+  night), 1.16 (Lincoln day), 1.07 (Lincoln night); Retro 1.02, 1.15, 1.08 (needs 1.6): still failing.
+
+## 2026-12-22 ~2:50 AM PT · Neon pass 4, step 1: the people and the shade trees · local branch claude/anaheim-neon3-2026-12-21
+
+Step 1 of `owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md` only; steps 2 to 4 not started. README, pictures, cost
+table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shared machine (load 8 to 14); no phone.
+
+- People (`Crowd.ts`): own clothes, skin and hair colours; the nearest sign edges only the side that faces it, gone by 14 m;
+  the lamp on hair and shoulders; faces, garments, hands and shoes in the blocky cast's style; crossings use the same
+  figure; by day on Ultra the near ones throw a shadow. A mint sign added 4.16 times a body's own light in pass 3; now
+  0.137 on the average at 1 m (most 0.329), 0.027 at 6 m, 0 at 15.5 m.
+- Shade trees (`Trees.ts`, new): a trunk that splits, leaf cards with sky between them, one 256 px leaf texture made in
+  code, 382 triangles within 44 m on Ultra and 86 elsewhere; stepped version for Retro. 5,109 planted; 150 of the old
+  5,259 stood inside buildings and are left out. Palms unchanged.
+- Cost against pass 3, plaza rain and Lincoln night, desktop and phone, both looks: +1 call; -666 to +1,992 triangles;
+  -0.1 to +0.1 MB. Over pass 2: at most +13.2 % (desktop Ultra), +9.5 % (phone Ultra), +9.1 % (Retro). Close Ultra day
+  frames: up to +4 calls and +5,686 triangles (shadows).
+- PASS: `tsc --noEmit` (exit 0); `npm run build` (exit 0); anaheim-neon4 (new); anaheim-people (new); anaheim-neon3;
+  anaheim-neon2; anaheim-budget (Ultra 223.9 MB peak); anaheim-overlap-budget (peak 267.1 MB, limit 325); transitions
+  (low, retro, 375 only).
+- **regression --only=boot,venues: 46/47, exit 1.** Failed: "venues phone: on foot, no passport pill at Vega & Vinnie's",
+  `vv: the pill shows over a sheet`. Repeated alone it is intermittent on both builds: this one 3 passes and 1 failure,
+  pass 3's frozen build 3 passes and 1 failure, the same message. The page hides the pill on a 250 ms timer and the check
+  reads it 800 ms after the tap; nothing under `src/onfoot` or `src/ui` changed. Not fixed, and the check is unchanged.
+- **anaheim-canopy: FAIL**, "plant exceeds previous cost", on the palms. Pass 3's own source fails its own copy of the test
+  the same way: pass 3's palms are over that limit. The shade-tree half passes; it now asserts that a shade tree puts
+  nothing in the tile batch (its old shape limits moved to anaheim-neon4).
+- **Tile window build over the brief's limit:** 1.004x pass 3 but 1.346x pass 2 (limit 1.25) in a Node bench. It came with
+  pass 3's street kit. `stream()` in the browser not re-measured; `anaheim-park` and `anaheim-street` not re-run.
+- Still short: a tree a metre from a big sign is mostly teal on the side in view; the palms' flat blades now stand out.
