@@ -2,8 +2,10 @@
 // HD on the main menu as well too when navigating between cars"; owner-refs/briefs/menu-cars-hd-2026-12-21.md, "Proof").
 //
 //   node tests/menu-cars-hd.mjs [game.html]          every check, on dist/top-speed-ultra.html unless named
-//     --only=shipped,swipe,handover,strip,own,body,memory   some of them
+//     --only=shipped,swipe,handover,strip,own,repaint,taps,body,visit,memory   some of them
 //     --numbers       print the numbers and assert nothing (a build from before the pictures is measured this way)
+//     --live=folder   the live full model's frames everything is held against: a build with the full model on every setting keeps
+//                     them there, and a build from before it is then measured against the same ones
 //     --out=folder    keep pictures: the home page, the garage settled, the garage in the middle of a swipe, contact strips
 //
 // An iPhone-sized page (393 x 852, three pixels a point) as a new player has it (Retro Low). The swipe is filmed a 60th of a
@@ -12,17 +14,19 @@
 // own showroom stage at the card's real pixels, in the same place on the same page. `edge`: the edge energy; `fine`: the
 // finest detail, what a stretched picture loses first. Both are shares of the live car's.
 import { chromium } from 'playwright';
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gpuMemInit } from './gpu-mem.mjs';
 import { FILM, png, sharpness, meanColour, difference, sizeChange } from './film-lib.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const opt = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const GAME = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
-const only = (opt('only') ?? '').split(',').filter(Boolean), numbers = process.argv.includes('--numbers'), OUT = opt('out') && path.resolve(opt('out'));
+const only = (opt('only') ?? '').split(',').filter(Boolean), numbers = process.argv.includes('--numbers'), OUT = opt('out') && path.resolve(opt('out')), LIVE = opt('live') && path.resolve(opt('live'));
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}. Run \`npm run build\` first.`); process.exit(2); }
 if (OUT) mkdirSync(OUT, { recursive: true });
+if (LIVE) mkdirSync(LIVE, { recursive: true });
 const DPR = 3, VIEW = { width: 393, height: 852 };
 // a moving card, frame by frame: at least this share of the live car's edge energy and finest detail
 const SHARP = 0.9;
@@ -31,7 +35,7 @@ const JUMP = 0.03;
 // the canvas memory (MB) of the build from before the pictures, 1908419ea (this file with --numbers on it, 2026-12-21): every
 // canvas on the page but the game's own drawing buffer and this test's, and of them those that showed or held the cars; the
 // most in any frame of the swipe, and at rest on the last car. Each is held against its own
-const BEFORE = { swipe: { total: 56.49, cars: 8.29 }, rest: { total: 59.64, cars: 10.06 } };
+const BEFORE = { swipe: { total: 56.49, cars: 8.29 }, rest: { total: 59.64, cars: 10.06 }, visit: { first: { total: 0, cars: 0 }, repainted: { total: 0, cars: 0 } } };
 // the car's box on the stage (left, top, right, bottom, as shares of a 16:9 picture): where a picture with the car differs
 // from the same stage without it
 const BOX = { 'rossini-brio': [0.19, 0.223, 0.849, 0.72], 'rossini-gt': [0.153, 0.22, 0.87, 0.729], 'vela-e': [0.146, 0.223, 0.879, 0.731], 'rossini-corsa': [0.129, 0.197, 0.881, 0.734], 'rossini-scarlatta': [0.14, 0.253, 0.881, 0.736], 'oc-hyper': [0.112, 0.26, 0.881, 0.736] };
@@ -57,10 +61,10 @@ mkdirSync(path.dirname(WARM), { recursive: true }); if (!existsSync(WARM)) write
 // iOS past its total canvas memory: no 2D context for a canvas that has none yet (off until a check turns window.__full on)
 const NO_CANVAS = () => { const gc = HTMLCanvasElement.prototype.getContext, has = new WeakSet(); window.__no = 0; HTMLCanvasElement.prototype.getContext = function (t, o) { if (t === '2d' && window.__full && !has.has(this)) { window.__no++; return null; } const c = gc.call(this, t, o); if (t === '2d' && c) has.add(this); return c; }; };
 /** the game at an iPhone's size, on its menu; `storage`: what an earlier visit left on the phone */
-async function open(storage = {}) {
+async function open(storage = {}, { gpu = false } = {}) {
   const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: DPR, isMobile: true, hasTouch: true });
   await ctx.addInitScript((s) => { if (location.pathname.endsWith('/warm.html') || sessionStorage.getItem('hd')) return; sessionStorage.setItem('hd', '1'); localStorage.setItem('tsu.founderReveal', '1'); for (const k in s) localStorage.setItem(k, typeof s[k] === 'string' ? s[k] : JSON.stringify(s[k])); }, storage);
-  await ctx.addInitScript(NO_CANVAS); await ctx.addInitScript(FILM);
+  await ctx.addInitScript(NO_CANVAS); await ctx.addInitScript(FILM); if (gpu) await ctx.addInitScript(gpuMemInit);
   const page = await ctx.newPage(); page.setDefaultTimeout(600000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(pathToFileURL(WARM).href); await page.goto(pathToFileURL(GAME).href);
@@ -88,6 +92,17 @@ const liveInPage = async ([car, paint, w, h]) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(cv, 0, 0); c.__test = true; keep[car] = c;
   } finally { g.closeReveal(); g.setCovered(was); g.showStills.clear(); for (const [k, s] of had) g.showStills.set(k, s); cv.remove(); }
 };
+/** the same, by way of --live's folder: written there by the build that draws the full model, read from it by one that doesn't */
+async function liveCar(page, car, w, h) {
+  const file = LIVE && path.join(LIVE, `${car}-${w}x${h}.png`), full = await page.evaluate(() => !!window.__game.drawShipped);
+  if (LIVE && !full) {
+    if (!existsSync(file)) throw new Error(`${file} is missing: run the newer build with the same --live first`);
+    await page.evaluate(async ([car, src]) => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); c.__test = true; (window.__live ??= {})[car] = c; }, [car, 'data:image/png;base64,' + readFileSync(file).toString('base64')]);
+    return;
+  }
+  await page.evaluate(liveInPage, [car, PAINT[car], w, h]);
+  if (LIVE) writeFileSync(file, Buffer.from((await page.evaluate((car) => window.__live[car].toDataURL('image/png'), car)).split(',')[1], 'base64'));
+}
 const carsOf = (page) => page.evaluate(() => [...document.querySelectorAll('.mp-car')].map((c) => c.dataset.car));
 const cardIds = (page) => page.evaluate(() => [...document.querySelectorAll('.car-track > .gcell.car')].map((c) => c.dataset.car));
 const picturesReady = (page) => until(page, () => window.__game.showroomQueue === 0 && document.querySelectorAll('.mp-car .car-still').length > 2 && [...document.querySelectorAll('.mp-car .car-still')].every((c) => c.dataset.ready === '1'));
@@ -189,7 +204,7 @@ try {
         const m = await page.evaluate(() => window.__canvasMemory()); peak.rest = m.total; peak.restCars = m.cars;
       }
       // what each frame is held against: the live car in the settled card, drawn at the card's real pixels
-      for (const car of cars) await page.evaluate(liveInPage, [car, PAINT[car], Math.round(g.w * DPR), Math.round(g.h * DPR)]);
+      for (const car of cars) await liveCar(page, car, Math.round(g.w * DPR), Math.round(g.h * DPR));
       const ref = await liveCards(page, g, clip, cars), cx = g.left + (g.right - g.left - g.w) / 2;
       await scrollTo(page, g.xs[1]); await until(page, (car) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === car, cars[1]); await page.waitForTimeout(2500);
       save('garage-settled.png', await shot(page));
@@ -258,7 +273,7 @@ try {
           }
           await window.__film.settle();
         }, on);
-        for (const car of cars) await page.evaluate(liveInPage, [car, PAINT[car], 1200, 675]);
+        for (const car of cars) await liveCar(page, car, 1200, 675);
         await page.evaluate(() => { window.__liveBig = window.__live; });
         await page.evaluate(() => window.__film.start());
         const rows = [], N = 36;
@@ -318,6 +333,100 @@ try {
       return `at first ${at0.filter((c) => c.own).length} of 6 cards had their own picture and the rest the shipped one of the same car; made in the order ${landed.join(', ')}; ${out.join('; ')}; no canvas left holding a car`;
     } finally { await ctx.close(); }
   });
+  // ---- Paint & Wheels: the stage's band, its card's box, and what it shows
+  const paintTab = async (page, on = true) => { await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: on ? 'Paint & Wheels' : 'Vehicles', exact: true }).click(); await until(page, (on) => !!document.querySelector(on ? '.paint-stage canvas' : '.car-track > .gcell.car.centred'), on); };
+  const liveUp = (page) => until(page, () => { const g = window.__game, s = g.revealState; return s.built && s.frames > 0 && !g.rv.dirty; }, null, 300000);
+  // the look's own picture made, the tab left and opened again: the picture stands in and no stage is built
+  const standsIn = async (page) => {
+    await until(page, () => { const i = document.querySelector('.paint-stage .car-under'); return window.__game.showroomQueue === 0 && i?.dataset.own === '1' && i.dataset.ready === '1'; }, null, 300000);
+    await paintTab(page, false); await page.waitForTimeout(600); await paintTab(page); await page.waitForTimeout(1200);
+    const s = await page.evaluate(() => { const g = window.__game, i = document.querySelector('.paint-stage .car-under'), c = document.querySelector('.paint-stage canvas'); return { built: g.revealState.built, own: i.dataset.own, canvas: c.width * c.height }; });
+    if (s.built || s.own !== '1' || s.canvas) throw new Error(`the picture does not stand in for the live car: ${JSON.stringify(s)}`);
+  };
+  await check('repaint', 'Paint & Wheels: a new paint, and new wheels, on a repainted car whose picture stands in: never the factory paint in between', async () => {
+    const { ctx, page, errors } = await open({ 'tsu.settings': { v: 9, paints: { 'rossini-gt': 0x1d4f9c } } });
+    try {
+      await openGarage(page); await paintTab(page); await liveUp(page); await standsIn(page);
+      const s = await page.evaluate(() => { const r = document.querySelector('.paint-stage').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }), k = Math.min(s.w / 16, s.h / 9), W = 16 * k, H = 9 * k, B = BOX['rossini-gt'];
+      const clip = { x: Math.floor(s.x), y: Math.floor(s.y), width: Math.floor(s.w), height: Math.floor(s.h) }, a = [(s.x - clip.x + (s.w - W) / 2 + B[0] * W), (s.y - clip.y + (s.h - H) / 2 + B[1] * H), (B[2] - B[0]) * W, (B[3] - B[1]) * H].map((v) => Math.round(v * DPR));
+      const look = async () => png(await shot(page, clip));
+      // the shipped picture (the factory paint) in the same place
+      const src = await page.evaluate(async () => (await window.__game.shippedImage('rossini-gt')).src);
+      await page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); i.className = 'car-under'; i.id = 'factory'; i.style.zIndex = '5'; document.querySelector('.paint-stage').append(i); }, src); await page.waitForTimeout(100);
+      const factory = await look(); await page.evaluate(() => document.getElementById('factory').remove());
+      const out = [], bad = [];
+      const pick = async (what, sel) => {
+        const was = await look(), film = [];
+        await page.evaluate(() => window.__film.start());
+        await page.evaluate((sel) => [...document.querySelectorAll('.paint-chip')].find((c) => sel.wheel ? c.classList.contains('wheel-chip') && !c.classList.contains('on') : c.querySelector('b').textContent === sel.name).click(), sel);
+        for (let t = 0, more = 0; more < 3; t += 1000 / 60) {
+          await step(page); film.push(await look());
+          if (await page.evaluate(() => { const g = window.__game, s = g.revealState; return s.built && s.frames > 0 && !g.rv.dirty; })) more++;
+          if (t > 20000) throw new Error(`${what}: no live car after 20 s of the film`);
+        }
+        await page.evaluate(() => window.__film.stop());
+        const now = film.at(-1), d = film.map((f) => ({ factory: difference(f, factory, ...a), was: difference(f, was, ...a), now: difference(f, now, ...a) }));
+        const wrong = d.filter((x) => x.factory < Math.min(x.was, x.now)).length, nearest = Math.min(...d.map((x) => x.factory)), far = Math.max(...d.map((x) => Math.min(x.was, x.now)));
+        const mix = d.filter((x) => x.was > 0.002 && x.now > 0.002).length;
+        out.push(`${what}: ${film.length} frames, ${wrong} nearer the factory paint, never closer to it than ${pct(nearest)} (from the old look or the new at most ${pct(far)}), ${mix} frames of fade`);
+        if (wrong || difference(was, factory, ...a) < 0.02 || difference(now, factory, ...a) < 0.02) bad.push(out.at(-1));
+      };
+      await pick('Laguna Blue to Bianco', { name: 'Bianco' });
+      await liveUp(page); await standsIn(page);
+      await pick('the other wheels on it', { wheel: true });
+      expect(!bad.length, bad.join('; '));
+      expect(!errors.length, errors.slice(0, 3).join(' | '));
+      return out.join('; ');
+    } finally { await ctx.close(); }
+  });
+  await check('taps', 'Paint & Wheels: six paints tapped 100 ms apart: only the one the player ends on is made, no car built for the others', async () => {
+    const { ctx, page, errors } = await open();
+    try {
+      await openGarage(page); await paintTab(page); await liveUp(page); await until(page, () => window.__game.showroomQueue === 0); await page.waitForTimeout(800);
+      const r = await page.evaluate(async () => {
+        const g = window.__game, build = g.buildStage, wait = (ms) => new Promise((r) => setTimeout(r, ms)); let built = 0, most = 0; g.buildStage = function (...a) { built++; return build.apply(this, a); };
+        for (const n of ['Sunset Orange', 'Laguna Blue', 'Canyon Bronze', 'Bianco', 'Nero', 'Sunset Orange']) { [...document.querySelectorAll('.paint-chip')].find((c) => c.querySelector('b').textContent === n).click(); await wait(100); }
+        const after = g.showroomQueue, t0 = performance.now();
+        while (performance.now() - t0 < 4000 || g.showroomQueue || g.rv.dirty) { most = Math.max(most, g.showroomQueue); await wait(50); if (performance.now() - t0 > 240000) break; }
+        delete g.buildStage; const i = document.querySelector('.paint-stage .car-under');
+        return { after, most, built, own: i.dataset.own, on: document.querySelector('.paint-chip.on b').textContent };
+      });
+      expect(r.after <= 1 && r.most <= 1 && r.built <= 1 && r.own === '1' && r.on === 'Sunset Orange', JSON.stringify(r));
+      expect(!errors.length, errors.slice(0, 3).join(' | '));
+      return `${r.after} picture waiting after the last tap, at most ${r.most} from then on, ${r.built} cars built; the card has the picture of ${r.on}`;
+    } finally { await ctx.close(); }
+  });
+  // the same state in both builds: every car in the garage rested on until it is up, its live car where the build draws one
+  await check('visit', 'a whole look round the garage, resting on all six cars, in their first paints and all repainted: canvas memory under the old build\'s; the decoded pictures and the graphics memory counted', async () => {
+    const all = { 'rossini-gt': 0x1d4f9c, 'rossini-brio': 0x2fa99a, 'vela-e': 0x6a3fcf, 'rossini-corsa': 0xff6a13, 'rossini-scarlatta': 0x7a4a22, 'oc-hyper': 0x9cc8ff }, notes = [];
+    for (const [what, storage] of [['first', {}], ['repainted', { 'tsu.settings': { v: 9, paints: all } }]]) {
+      const { ctx, page, errors } = await open(storage, { gpu: true });
+      try {
+        const gpu = () => page.evaluate(() => { const s = window.__gpuMem.snap(); return { total: s.total, peak: s.peak }; });
+        const canvases = () => page.evaluate(() => window.__canvasMemory());
+        // (decoded: every picture an <img> on the page shows and every one held, each address once, 4 bytes a pixel)
+        const decoded = () => page.evaluate(() => { const m = new Map(); for (const i of document.querySelectorAll('.car-still, .car-under, .pgx-car img')) if (i.tagName === 'IMG' && i.naturalWidth) m.set(i.src, i.naturalWidth * i.naturalHeight * 4); const on = m.size, p = window.__game.pictureMemory; for (const s of p?.srcs ?? []) if (!m.has(s)) m.set(s, 1200 * 675 * 4); return { on, n: m.size, bytes: [...m.values()].reduce((a, b) => a + b, 0), kept: p?.kept ?? 0, keptBytes: p?.keptBytes ?? 0 }; });
+        await picturesReady(page); await page.waitForTimeout(1500);
+        const home = await gpu(), g = await openGarage(page), cars = await cardIds(page), up = async (car) => {
+          await until(page, (car) => { const g = window.__game, s = g.revealState; return s.open && document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === car && (g.revealShow ? g.revealShow.car === car : car === 'oc-hyper') && (g.rv?.shown ?? 0) > 0 && !g.rv.dirty && (s.live ?? true) && g.showroomQueue === 0; }, car, 300000);
+          await page.waitForTimeout(1200);
+        };
+        const first = await page.evaluate(() => document.querySelector('.car-track > .gcell.car.centred').dataset.car); await up(first);
+        const one = await gpu(); await page.evaluate(() => window.__gpuMem.resetPeak());
+        const each = [];
+        for (const [i, car] of cars.entries()) { await scrollTo(page, g.xs[i]); if (car !== first) await up(car); else await page.waitForTimeout(1500); each.push((await gpu()).total); }
+        const rest = await gpu(), cv = await canvases(), pics = await decoded();
+        await page.locator('.panel.garage').getByRole('button', { name: 'Done', exact: true }).click(); await page.waitForTimeout(3000);
+        const back = await gpu(), was = BEFORE.visit[what];
+        const note = `${what === 'first' ? 'first paints' : 'all repainted'}: canvases ${MB(cv.total)} MB (${MB(cv.cars)} the cars'; before ${was.total} and ${was.cars}); decoded pictures ${pics.n}, ${MB(pics.bytes)} MB (${pics.on} of them on the cards), kept encoded ${pics.kept}, ${MB(pics.keptBytes)} MB; GPU (model) home ${home.total}, the garage at rest on one car ${one.total}, the look round's peak ${rest.peak}, on each car ${each.join('/')}, back on the menu ${back.total} MB`;
+        console.log(`        ${note}`); notes.push(note);
+        expect(MB(cv.total) < was.total && MB(cv.cars) < was.cars, note);
+        expect(numbers || pics.n <= 14, note);
+        expect(!errors.length, errors.slice(0, 3).join(' | '));
+      } finally { await ctx.close(); }
+    }
+    return notes.length + ' visits';
+  });
   await check('body', 'the OC Vespera fitted to the Tempesta shows on its cards, on its live car and on the car behind the menu; on the Paint tab the paint picked shows', async () => {
     const { ctx, page, errors } = await open({ 'oc.ultra.sandbox.v1': { version: 1, revision: 0, clock: Date.now() - 1000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: ['tempesta', 'oc_vespera', 'aurora_wrap', 'aurora_shift_set'], equipped: { body: 'oc_vespera' }, history: [], pinned: '', milestones: 0, projects: {}, cases: [], epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [] } });
     try {
@@ -338,7 +447,7 @@ try {
       save('vespera-card.png', await shot(page));
       expect(pic.up && pic.ship && stage.body && !stage.under && d <= JUMP, `the garage card: ${JSON.stringify({ pic, stage, d: pct(d) })}`);
       await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-      await until(page, () => window.__game.revealShow?.shown > 0 && !!document.querySelector('.paint-stage canvas'));
+      await until(page, () => !!window.__game.cardShows && !!document.querySelector('.paint-stage canvas'));
       const paint = await page.evaluate(() => window.__game.revealShow.body ?? '');
       expect(!paint, `the Paint tab shows the body, not the paint picked: ${paint}`);
       expect(!errors.length, errors.slice(0, 3).join(' | '));
@@ -353,27 +462,47 @@ try {
     try {
       const s = await state(a.page), g = await openGarage(a.page); await a.page.waitForTimeout(3000);
       const clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 };
-      const card = await a.page.evaluate(() => { const c = document.querySelector('.car-track > .gcell.car.centred'), i = c.querySelector('img'); return { car: c.dataset.car, up: i.complete && i.naturalWidth >= 1200, built: window.__game.revealState.built, shown: window.__game.revealShow?.shown ?? 0 }; });
+      const card = await a.page.evaluate(() => { const c = document.querySelector('.car-track > .gcell.car.centred'), i = c.querySelector('img'); return { car: c.dataset.car, up: i.complete && i.naturalWidth >= 1200, built: window.__game.revealState.built, shows: window.__game.cardShows }; });
       const im = png(await shot(a.page, clip)); await a.page.evaluate(liveInPage, [card.car, PAINT[card.car], 963, 542]);
       const ref = await a.page.evaluate((car) => { const s = document.querySelector('.car-track > .gcell.car.centred').querySelector('.car-stage'), c = window.__live[car]; c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;z-index:3'; s.append(c); return true; }, card.car) && png(await shot(a.page, clip));
       const area = carArea(g, clip, card.car, g.left + (g.right - g.left - g.w) / 2), q = [area.x, area.y, area.w, area.h], edge = sharpness(im, ...q).edge / sharpness(ref, ...q).edge;
       short = `with the mark: ${s.model} model (${s.why}), the car behind the menu ${s.hero}, no live car built, the card's picture at ${r2(edge)} of the live car's edge energy`;
-      expect(s.model === 'phone' && s.hero === 'phone' && !card.built && card.shown > 0 && card.up && edge >= SHARP && /died/.test(s.mark ?? ''), `${short} ${JSON.stringify({ s, card })}`);
+      expect(s.model === 'phone' && s.hero === 'phone' && !card.built && card.shows === 'picture' && card.up && edge >= SHARP && /died/.test(s.mark ?? ''), `${short} ${JSON.stringify({ s, card })}`);
       expect(!a.errors.length, a.errors.slice(0, 3).join(' | '));
     } finally { await a.ctx.close(); }
-    const b = await open();
+    const b = await open(); let s, drive, drove;
     try {
-      const s = await state(b.page);
+      s = await state(b.page);
       expect(s.setting === 'low' && s.model === 'high' && s.hero === 'high', `Retro Low: ${JSON.stringify(s)}`);
       await until(b.page, () => !localStorage.getItem('tsu.fullModel'), null, 60000);   // (it held: the mark goes)
       // no canvas to be had (iOS past its canvas memory), and a drive started: the setting's own model goes on, the drive runs
       await b.page.evaluate(() => { window.__full = true; });
       await b.page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
       await until(b.page, () => !window.__game.inAttract && !document.querySelector('.loadbar'), null, 900000, 500);
-      const drive = await b.page.evaluate(() => { const g = window.__game, f = g.frames; return new Promise((r) => setTimeout(() => r({ outside: g.car.config.outside ?? null, quality: g.car.config.quality, frames: g.frames - f, refused: window.__no }), 4000)); });
+      drive = await b.page.evaluate(() => { const g = window.__game, f = g.frames; return new Promise((r) => setTimeout(() => r({ outside: g.car.config.outside ?? null, quality: g.car.config.quality, frames: g.frames - f, refused: window.__no }), 4000)); });
       expect(!drive.outside && drive.quality === 'phone' && drive.frames > 0 && !b.errors.length, `the drive: ${JSON.stringify(drive)} ${b.errors.slice(0, 3).join(' | ')}`);
-      return `Retro Low: ${s.model} model on the menu, its mark gone once it held; ${short}; a drive started with ${drive.refused} canvases refused: the setting's own model, ${drive.frames} frames, no errors`;
+      // the menu's pictures, about 3 MB each decoded, are let go for the drive; back on the menu every card has its car from its first frame
+      const held = await b.page.evaluate(() => window.__game.pictureMemory);
+      expect(held.srcs.length === 0 && held.bytes === 0, `the drive holds ${held.srcs.length} decoded pictures, ${MB(held.bytes)} MB`);
+      await b.page.evaluate(() => { window.__full = false; const seen = window.__back = [], see = () => { const c = document.querySelectorAll('.mp-car'); if (c.length) seen.push([...document.querySelectorAll('.mp-car .car-still')].filter((i) => i.complete && i.naturalWidth > 0).length); if (seen.length < 6) requestAnimationFrame(see); }; requestAnimationFrame(see); window.__game.setPaused(true); });
+      await b.page.getByRole('button', { name: 'Main menu', exact: true }).click();
+      await until(b.page, () => window.__back.length >= 6, null, 120000);
+      const back = await b.page.evaluate(() => window.__back);
+      expect(back.every((k) => k === 6), `back from the drive, cards with a picture frame by frame: ${back.join(', ')} of 6`);
+      drove = `no decoded picture held in it; back on the menu ${back.join(', ')} of 6 cards had their picture, frame by frame`;
     } finally { await b.ctx.close(); }
+    // the graphics context lost just after a full model was built: the simpler model on this visit and on the next one
+    const c = await open(); let lost;
+    try {
+      const m = await openGarage(c.page) && await c.page.evaluate(() => new Promise((done) => { const t = setInterval(() => { if (!window.__game.rv?.stage) return; clearInterval(t); window.__game.renderer.getContext().getExtension('WEBGL_lose_context').loseContext(); setTimeout(() => done({ ...window.__game.menuModel, mark: localStorage.getItem('tsu.fullModel') }), 1500); }, 20); }));
+      await c.page.reload(); await until(c.page, () => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, 900000);
+      const n = await state(c.page);
+      expect(m.model === 'phone' && n.model === 'phone' && n.hero === 'phone' && /graphics memory/.test(n.why), `the context lost with a full model just built: ${JSON.stringify({ m, n })}`);
+      lost = `the context lost just after a full model was built: ${m.model} model, and on the next visit too (${n.why})`;
+    } finally { await c.ctx.close(); }
+    {
+      return `Retro Low: ${s.model} model on the menu, its mark gone once it held; ${short}; a drive started with ${drive.refused} canvases refused: the setting's own model, ${drive.frames} frames, no errors; ${drove}; ${lost}`;
+    }
   });
 } finally { await browser.close(); }
 console.log(`\n${results.filter(Boolean).length} of ${results.length} ${numbers ? 'measured' : 'passed'}`);

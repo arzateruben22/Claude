@@ -161,7 +161,7 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
     applyDensity:noop,leaveVenue:noop,leaveCity:noop,setHyper:noop,syncAtmosphere:noop,
     audio:{start:noop,applyVolumes:noop},menuMusic:{stop:noop},soundtrack:{stop:noop,setVolume:noop,prepare:noop,free:noop},
     govLadder(){throw stop;},car:{configure:noop,planBodywork:v=>calls.push(v)},
-    showStills:new Map(),stillQueue:[],stillSaving:new Set(),revealDead:new Set(),renderer:{compileAsync:async()=>{}},
+    showStills:new Map(),stillQueue:[],stillSaving:new Set(),stillWants:new Map(),stillFails:new Map(),stillRun:0,revealDead:new Set(),renderer:{compileAsync:async()=>{}},
     // (#50's driver wardrobe and #49's showroom map release, which reads the scene, became Game fields in the merge with
     // #51: Object.create skips field initialisers)
     wardrobe:{read:()=>undefined},showroomMaps:new Set(),scene:new M.Group(),
@@ -202,6 +202,18 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
       assert.equal(game.showKey(card)===game.showKey(game.stageShow(DONOR,0x123456,null,undefined,undefined,true,true)),style===VESPERA,'one picture whatever the paint under a body');
     }
   }
+  // a picture whose encoding fails after a drive has started is not made again in the drive (2026-12-22); on the menu it is,
+  // while a card wants it, and a card that goes takes its picture off the queue
+  const noBlob=()=>{let done;const cv={width:16,height:9,toBlob(f){done=()=>f(null);}};return {cv,fail:async()=>{done();await new Promise(r=>setTimeout(r,5));}};};
+  const card=game.stageShow(DONOR,0xabc034),drop=game.wantPicture({car:DONOR,paint:0xabc034});
+  let blob=noBlob();game.keepStill(card,blob.cv);assert.equal(game.showroomQueue,1);
+  game.cancelMenuStills();await blob.fail();assert.equal(game.showroomQueue,0,'nothing waits once a drive has started');
+  blob=noBlob();game.keepStill(card,blob.cv);await blob.fail();
+  assert.equal(game.stillQueue.length,1,'on the menu it is tried again');
+  const drop2=game.wantPicture({car:DONOR,paint:0xabc034});drop();assert.equal(game.stillQueue.length,1,'another card still wants it');
+  drop2();drop2();assert.equal(game.stillQueue.length,0,'nobody wants it any more');
+  game.showroomStill(DONOR,0xabc034);game.wantPicture({car:DONOR,paint:0xabc034})();
+  assert.equal(game.stillQueue.length,1,'what is not a card keeps its own');game.stillQueue.length=0;
   // a body on a car the player doesn't have is not fitted, on the road or on a card; nor on another car
   G.installUltra(()=>({owned,equipped}));
   game.profile.p.vehicles=[];

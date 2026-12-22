@@ -8,14 +8,15 @@
 //   - a mark saved just before a full model is built, and taken away once frames have run with it for HOLD_MS, or as a
 //     drive starts, or the page is hidden or closed (a player leaving is not a crash). A page that finds its own mark at
 //     boot died holding the model: the simpler one for the next REST_MS;
-//   - a WebGL context lost, with the page on screen, within LOST_MS of building one: the simpler one for this visit.
+//   - a WebGL context lost, with the page on screen, within LOST_MS of building one: the simpler one from there on, for
+//     REST_MS too (not for this visit alone: a phone that can't hold it would have its graphics reset on every visit).
 // A phone that fails it keeps the simpler model, and its cards keep their sharp pictures (carPictures.ts): nothing goes
 // soft, and no live car takes over from a picture that shows more than it would.
 import type { DeviceClass } from './render/budget';
 
 const KEY = 'tsu.fullModel';
 const HOLD_MS = 6000, LOST_MS = 10000, FRESH_MS = 30 * 60 * 1000, REST_MS = 14 * 24 * 3600 * 1000;
-interface Mark { trying?: number; died?: number }
+interface Mark { trying?: number; died?: number; lost?: boolean }
 
 let verdict: { ok: boolean; why: string } | null = null, builtAt = -1e9, hold = 0, waiting = false, listening = false;
 const read = (): Mark => { try { return (JSON.parse(localStorage.getItem(KEY) ?? 'null') as Mark | null) ?? {}; } catch { return {}; } };
@@ -28,7 +29,7 @@ function check(): { ok: boolean; why: string } {
     if (now - m.trying < FRESH_MS) { write({ died: now }); return { ok: false, why: 'the page closed while a full model was up' }; }
     write(null);
   } else if (m.died) {
-    if (now - m.died < REST_MS) return { ok: false, why: 'the page closed while a full model was up, on an earlier visit' };
+    if (now - m.died < REST_MS) return { ok: false, why: m.lost ? 'the graphics memory was lost with a full model up, on an earlier visit' : 'the page closed while a full model was up, on an earlier visit' };
     write(null);
   }
   const gb = typeof navigator !== 'undefined' ? (navigator as { deviceMemory?: number }).deviceMemory : undefined;
@@ -64,5 +65,6 @@ export function fullModelOff() { if (waiting || hold) settled(); }
 export function fullModelLost(d: DeviceClass | undefined) {
   if (!d?.phone || (typeof document !== 'undefined' && document.hidden) || performance.now() - builtAt > LOST_MS) return;
   settled();
+  write({ died: Date.now(), lost: true });
   verdict = { ok: false, why: 'the graphics memory was lost with a full model up' };
 }

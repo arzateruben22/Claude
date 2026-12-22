@@ -2,7 +2,7 @@
 // modes, sound, navigation, and the numbers the HUD shows.
 
 import { fitted, fittedBody, wearBody, study, watchBodywork, type Body, type Design, type View } from '../ultra/atelier';
-import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
+import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPictures, releasePictures, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
 import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelUp, fullModelOff, fullModelLost } from './fullModel';
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
@@ -351,8 +351,9 @@ export interface GameEvents {
 /** a store finish on the showroom's car: the paint entitlement's id, its colour, its finish numbers, its calipers */
 export interface StageLook { id: string; hex: number; finish: PaintFinish; caliper?: CaliperLook }
 // (rim: the wheel style the stage's car wears; the garage's Paint & Wheels view shows a rim pick live, 2026-12-02)
-// (body: the body fitted over it, ultra/atelier.ts; near: in the queue of pictures to make, how far its card is from the middle one)
-interface StageShow { trim: CarFinish; car: string; paint: number; std: boolean; look?: StageLook; rim?: WheelStyle; own?: boolean; body?: Body; near?: number }
+// (body: the body fitted over it, ultra/atelier.ts; near: in the queue of pictures to make, how far its card is from the middle one; asked:
+// asked for by something that isn't a card, so no card's going takes it off the queue)
+interface StageShow { trim: CarFinish; car: string; paint: number; std: boolean; look?: StageLook; rim?: WheelStyle; own?: boolean; body?: Body; near?: number; asked?: boolean }
 /** a car in a look, as a card shows it (src/ui/CarPicture.tsx): the garage paint picked for it, a store finish over it, its
  *  rims (its saved ones when unset). `own`: the car you drive shows its equipped garage lighting. `fit`: a body fitted to
  *  it (the OC Vespera) covers it, as it does on the road */
@@ -1260,6 +1261,7 @@ export class Game {
     this.soundtrack.stop(); this.scoreHot = false; this.soundtrack.setVolume(this.settings.pursuitMusic);
     if (mode === 'survival') this.soundtrack.prepare(); else this.soundtrack.free();
     this.mode = mode; this.attract = false; this.over = false;
+    releasePictures();                 // (the menu's pictures, about 3 MB each decoded: the way back asks for them again)
     this.govLadder(true);              // Speed Survival's ladder has no traffic step: the steps taken carry over
     this.syncAtmosphere(true);         // a run opens in the player's own time and weather, behind the loading screen
     const st = STARTS.find((x) => x.label === startLabel) ?? STARTS[0];
@@ -1655,10 +1657,11 @@ export class Game {
   // done). `live`: the live car is what the canvas shows. `pic`: when to keep the car's own picture from the stage. `over`: the
   // canvas lies over the card's picture (src/ui/CarPicture.tsx LiveCar) and is this big once its live car draws; until then,
   // and whenever the picture stands in for the live car, it is empty, holds no memory, and the picture shows through it.
-  // `buildAt`: when to build the live car of a card that has its own picture up already.
+  // `buildAt`: when to build the live car of a card that has its own picture up already. `soon`: a canvas whose picture is all
+  // it needs, still decoding. `shown`: how many times the live car, or a picture in a canvas of its own, has been drawn.
   private rv: { stage: RevealStage | null; canvas: HTMLCanvasElement; t: number; kind: RevealKind; playing: boolean; dirty: boolean; hold: number | null;
     calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; reveal?: StageShow; shown?: number; blank: number;
-    q?: 'high' | 'phone'; live?: boolean; fade?: number; faded?: number; pic?: number; retry?: number; tries?: number; over?: [number, number]; buildAt?: number } | null = null;
+    q?: 'high' | 'phone'; live?: boolean; fade?: number; faded?: number; pic?: number; retry?: number; tries?: number; over?: [number, number]; buildAt?: number; soon?: boolean } | null = null;
   // the pictures made this session, one per car and look: encoded images, never canvases (carPictures.ts)
   private showStills = new Map<string, CarPic>();
   // the looks whose live car has been shown this session: from then on the picture stands in for it (nothing is built twice)
@@ -1732,6 +1735,7 @@ export class Game {
     if (reveal && autoplay && !reducedMotion()) { this.playReveal('reveal'); return 'playing'; }
     const up = this.drawStill();
     if (up && this.pictureStands(sh!)) this.rv.dirty = false;
+    else if (!up && sh && this.pictureStands(sh) && this.hasPicture(sh)) { this.rv.soon = true; this.rv.buildAt = performance.now() + 1500; }   // (drawn once it is decoded: renderReveal; the live car if it never is)
     else if (up && show?.wait) this.rv.buildAt = performance.now() + show.wait;
     else this.buildRevealStage();
     return 'still';
@@ -1800,8 +1804,10 @@ export class Game {
     if (r.stage) {
       restyleCar(r.stage.car, r.q ?? this.revealQuality(), next.car as CarId, { paint: next.paint, finish: next.look?.finish ?? null, caliper: next.look?.caliper ?? null });
       r.dirty = true; r.fade = 0; r.live = true;                    // (a pick shows at once: no fade from the paint before it)
-    } else if (!this.drawStill() || !this.pictureStands(next)) { r.dirty = true; r.live = true; this.buildRevealStage(); }
+    } else if (!this.drawStill() || !this.pictureStands(next)) { r.dirty = true; r.live = false; this.buildRevealStage(); }   // (its picture was up: the new paint fades in over it, as any live car does)
   }
+  /** (tests) what the open car view shows of its car: the live car, its own picture with no live car over it, or neither yet */
+  get cardShows(): 'live' | 'picture' | '' { const r = this.rv, sh = r?.show ?? r?.reveal; return !r ? '' : r.stage && r.live && r.shown ? 'live' : !r.stage && !r.dirty && sh && this.hasPicture(sh) ? 'picture' : ''; }
   /** (tests) the showroom's car and paint, null when the stage is the Founder Edition's reveal or closed */
   get revealShow() { const r = this.rv; return r?.show ? { ...r.show, stills: this.showStills.size, shown: r.shown ?? 0 } : null; }
   // the model the menu shows: the full one whatever the driving setting (owner, 2026-12-21), on a phone while it holds it
@@ -1839,9 +1845,9 @@ export class Game {
   // the car's own picture on the open stage's card: into its canvas, or, under one that lies over it, let through (false: it
   // has none yet, or the canvas can't be drawn on)
   private drawStill(): boolean {
-    const r = this.rv, sh = r?.show ?? r?.reveal, img = sh && this.ownPicture(sh); if (!r || !img) return false;
-    if (r.over) { if (!r.stage && this.pictureStands(sh)) freeCanvas(r.canvas); }
-    else { const g = r.canvas.getContext('2d'); if (!g || !drawPicture(g, img, r.canvas.width, r.canvas.height)) return false; }
+    const r = this.rv, sh = r?.show ?? r?.reveal; if (!r || !sh || !this.hasPicture(sh)) return false;
+    if (r.over) { if (!r.stage && this.pictureStands(sh)) freeCanvas(r.canvas); return true; }
+    const img = this.ownPicture(sh), g = img && r.canvas.getContext('2d'); if (!img || !g || !drawPicture(g, img, r.canvas.width, r.canvas.height)) return false;
     r.shown = (r.shown ?? 0) + 1;
     return true;
   }
@@ -1939,30 +1945,50 @@ export class Game {
     const id = sh.std ? sh.car + '-standard' : sh.car;
     return SHIPPED[id] && sh.paint === this.stagePaint(sh.car, paintForEdition(c, undefined, sh.std ? 'standard' : null)) ? id : '';
   }
-  /** the picture of exactly this look, decoded, or null while there is none (a shipped one still decoding is told to the listeners) */
+  /** is there a picture of exactly this look? */
+  private hasPicture(sh: StageShow) { return !!this.shippedLook(sh) || this.showStills.has(this.showKey(sh)); }
+  /** the picture of exactly this look, decoded, for a canvas, or null: there is none, or it is decoding (the listeners are told) */
   private ownPicture(sh: StageShow): HTMLImageElement | null {
     const id = this.shippedLook(sh);
-    return id ? shippedPicture(id, this.stillLanded) : this.showStills.get(this.showKey(sh))?.img ?? null;
+    return id ? shippedPicture(id, this.stillLanded) : heldPicture(this.showStills.get(this.showKey(sh))?.src ?? '', this.stillLanded);
   }
   /** what a card shows for a car in a look, now: its own picture, else (its own asked for) the shipped one of the same car.
-   *  `near`: how many cards it is from the middle one, 0 the middle itself: the next on each side are made first */
-  carPicture(look: CarLook, near = 9): { src: string; own: boolean } {
-    const sh = this.lookShow(look), id = this.shippedLook(sh), have = id ? undefined : this.showStills.get(this.showKey(sh));
-    if (have) return { src: have.src, own: true };
+   *  `near`: how many cards it is from the middle one, 0 the middle itself: the next on each side are made first. `who`: the
+   *  car, its edition and the body on it: what no paint or wheel changes */
+  carPicture(look: CarLook, near = 9): { src: string; own: boolean; who: string } {
+    const sh = this.lookShow(look), id = this.shippedLook(sh), have = id ? undefined : this.showStills.get(this.showKey(sh)), who = `${sh.car}|${sh.std ? 's' : 'f'}|${sh.body ?? ''}`;
+    if (have) return { src: have.src, own: true, who };
     if (!id) this.askStill(sh, near);
     // (held decoded from here on, so the next card that shows it, another screen's, has it in its first frame)
     const stand = id || (sh.body ?? (sh.std ? sh.car + '-standard' : sh.car));
-    shippedPicture(stand);
-    return { src: SHIPPED[stand] ?? '', own: !!id };
+    if (this.attract) shippedPicture(stand);   // (never in a drive: releasePictures)
+    return { src: SHIPPED[stand] ?? '', own: !!id, who };
   }
   /** which picture that is, as a string: it changes when the car's look does (its paint, finish, wheels, edition, body, lights) */
   pictureKey(look: CarLook) { return this.showKey(this.lookShow(look)); }
   // one more picture to make, or its place in the queue changed (the middle card has moved)
-  private askStill(sh: StageShow, near: number) {
+  private askStill(sh: StageShow, near: number, asked = false) {
     const key = this.showKey(sh);
     if (this.showStills.has(key) || this.stillSaving.has(key) || (this.stillJob && this.showKey(this.stillJob.show) === key)) return;
     const q = this.stillQueue.find((x) => this.showKey(x) === key);
-    if (!q) this.stillQueue.push({ ...sh, near }); else if (near < 9) q.near = near;   // (9: asked by something that is not in the row of cards)
+    if (!q) this.stillQueue.push({ ...sh, near, asked }); else { if (near < 9) q.near = near; q.asked ||= asked; }   // (9: asked by something that is not in the row of cards)
+  }
+  // how many cards want each look's picture
+  private stillWants = new Map<string, number>();
+  /** a card shows this look from now on. What it answers is called when the card goes or its look changes: a picture nobody
+   *  wants any more comes off the queue (each is a whole car built on the main thread, and a player taps through ten paints) */
+  wantPicture(look: CarLook): () => void {
+    const key = this.pictureKey(look); let on = true;
+    this.stillWants.set(key, (this.stillWants.get(key) ?? 0) + 1);
+    return () => {
+      if (!on) return;
+      on = false;
+      const n = this.stillWants.get(key)! - 1;
+      if (n > 0) { this.stillWants.set(key, n); return; }
+      this.stillWants.delete(key);
+      const i = this.stillQueue.findIndex((q) => !q.asked && this.showKey(q) === key);
+      if (i >= 0) this.stillQueue.splice(i, 1);
+    };
   }
   private nextStill(): StageShow | undefined {
     let k = 0;
@@ -1972,7 +1998,7 @@ export class Game {
   /** the decoded picture of a car in a look, for a canvas (a product card, a stage's seed), or null and asked for; `urgent`: made next */
   showroomStill(car: string, hex: number, urgent = false, look: StageLook | null = null, rim?: WheelStyle, own = false): HTMLImageElement | null {
     const sh = this.stageShow(car, hex, look, rim, undefined, own), img = this.ownPicture(sh);
-    if (!img && !this.shippedLook(sh)) this.askStill(sh, urgent ? 0 : 9);
+    if (!img && !this.hasPicture(sh)) this.askStill(sh, urgent ? 0 : 9, true);
     return img;
   }
   // The car view is never black (owner, 2026-11-24 from his iPhone: "fix how it blacks out still when rotating cars"; a
@@ -2018,7 +2044,10 @@ export class Game {
   // A quick start can leave the menu's car pictures queued. Each would build a showroom
   // and an environment map during the drive, even in the middle of Ultra's camera warm-up.
   // Keep the finished pictures. Remounting a card requests its missing picture again.
+  // (one being encoded has its answer still to come: `stillRun` tells keepStill that a drive has started since)
+  private stillRun = 0;
   private cancelMenuStills() {
+    this.stillRun++;
     this.stillQueue.length = 0; this.stillRetryAt = 0;
     const job = this.stillJob;
     if (!job) return;
@@ -2036,11 +2065,11 @@ export class Game {
   private stillFails = new Map<string, number>();
   // a drawn frame kept as the look's picture: encoded off the frame, its canvas handed back, decoded, and only then told
   private keepStill(show: StageShow, cv: HTMLCanvasElement) {
-    const key = this.showKey(show);
+    const key = this.showKey(show), run = this.stillRun;
     this.stillSaving.add(key);
     void encodePicture(cv).then((pic) => {
       this.stillSaving.delete(key);
-      if (!pic) { this.stillFailed(show, null); return; }
+      if (!pic) { if (run === this.stillRun) this.stillFailed(show, null); return; }   // (a drive has started: nothing is built again in it)
       this.showStills.delete(key); this.showStills.set(key, pic);
       this.stillFails.delete(key);
       while (this.showStills.size > 24) this.showStills.delete(this.showStills.keys().next().value!);   // (at most 24, the oldest first)
@@ -2060,10 +2089,12 @@ export class Game {
     const key = this.showKey(show), n = (this.stillFails.get(key) ?? 0) + 1;
     this.stillFails.set(key, n);
     this.stillRetryAt = performance.now() + (n > 8 ? 30000 : Math.min(8000, 500 * 2 ** Math.min(4, n - 1)));   // (each try builds a car on the main thread, and the card has a picture meanwhile)
-    if (!this.stillQueue.some((q) => this.showKey(q) === key)) this.stillQueue.push(show);
+    if ((show.asked || this.stillWants.has(key)) && !this.stillQueue.some((q) => this.showKey(q) === key)) this.stillQueue.push(show);   // (unless no card wants it by now)
   }
   /** (tests) the session's stills, how many attempts drew nothing, and whether the queue is pausing before a retry */
   get stillsInfo() { return { kept: this.showStills.size, failed: [...this.stillFails.values()].reduce((a, b) => a + b, 0), waiting: performance.now() < this.stillRetryAt }; }
+  /** (tests) the cars' own pictures kept, encoded, and every picture held decoded (carPictures.ts) */
+  get pictureMemory() { return { kept: this.showStills.size, keptBytes: [...this.showStills.values()].reduce((s, p) => s + p.src.length, 0), ...heldPictures() }; }
   private renderStills() {
     if (this.benchQ) return;   // (never during the graphics check: a car built on the main thread would be counted in its frames)
     if (performance.now() < this.stillHold && !this.stillJob?.compiled) return;
@@ -2127,6 +2158,7 @@ export class Game {
   private renderReveal(dt: number) {
     const r = this.rv;
     if (!r) return;
+    if (r.soon && this.drawStill()) { r.soon = r.dirty = false; r.buildAt = 0; }
     if (!r.stage) { if (r.dirty && this.liveDue(r)) this.buildRevealStage(); return; }
     if (!r.compiled) return;
     const T = this.studyDuration || (r.kind === 'wake' ? WAKE_ONLY_SECONDS : REVEAL_SECONDS);

@@ -4460,6 +4460,7 @@ await group('progression', async (use) => {
     await ensureMenu(page);
     await game(page, () => { const g = window.__game; window.__updateSettings({ owner: false, paints: {} }); g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
     await page.waitForFunction(() => window.__game.carId === 'rossini-gt' && !window.__game.settings.owner, null, { timeout: 30000 });
+    await game(page, () => window.__game.liveSeen.clear());   // (its live car comes up, as on a first visit: once seen, its picture stands in)
     await page.locator('.mp-carline').click();
     await page.waitForSelector('.panel.profile .car-rail .gcell.car');
     const read = () => game(page, () => {
@@ -4467,20 +4468,20 @@ await group('progression', async (use) => {
       const cast = document.querySelector('.garage-cast'), cb = cast.getBoundingClientRect(), sm = cast.querySelector('small').getBoundingClientRect(), nm = cast.querySelector('b').getBoundingClientRect();
       const tr = document.querySelector('.car-track').getBoundingClientRect(), cr = c.getBoundingClientRect();
       return { order: cards.map((x) => x.dataset.car), n: cards.length, labels: cards.map((x) => x.getAttribute('aria-label')), centred: c?.dataset.car, driving: g.carId, mid: Math.abs((cr.left + cr.right) / 2 - (tr.left + tr.right) / 2),
-        canvas: !!c.querySelector('.car-stage canvas, .fe-stage canvas'), stages: document.querySelectorAll('.car-track .car-stage:not(.car-ph) canvas, .car-track .fe-stage canvas').length, stills: document.querySelectorAll('.car-track .car-still').length, show: g.revealShow, frames: g.revealState.frames,
+        canvas: !!c.querySelector('.car-stage canvas, .fe-stage canvas'), live: g.revealState.live && g.revealState.built && g.cardShows === 'live', px: c.querySelector('.car-stage canvas, .fe-stage canvas')?.width ?? 0, stages: document.querySelectorAll('.car-track .car-stage:not(.car-ph) canvas, .car-track .fe-stage canvas').length, stills: document.querySelectorAll('.car-track .car-still').length, show: g.revealShow, frames: g.revealState.frames,
         locks: Object.fromEntries(cards.filter((x) => x.querySelector('.car-lock')).map((x) => [x.dataset.car, x.querySelector('.car-lock').textContent])),
         owned: [...g.profile.p.vehicles], missing: g.ownerMode ? [] : cards.filter((x) => !g.profile.p.vehicles.includes(x.dataset.car) && !x.querySelector('.car-lock')).map((x) => x.dataset.car), drive: cards.map((x) => [...x.querySelectorAll('button, em')].map((b) => b.textContent.trim()).filter((t) => /^(Drive|Driving it|Locked|Not unlocked)/.test(t)).length),
         cast: { h: cb.height, stacked: sm.bottom <= nm.top + 1, label: cast.getAttribute('aria-label') }, count: document.querySelector('.car-count').textContent, side: document.documentElement.scrollWidth > innerWidth };
     });
     const r0 = await read();
-    await page.waitForFunction(() => window.__game.revealShow?.shown > 0, null, { timeout: 900000, polling: 500 });
+    await page.waitForFunction(() => window.__game.cardShows === 'live', null, { timeout: 900000, polling: 500 });
     const r1 = await read();
     await page.screenshot({ path: path.join(OUT, 'garage-carousel-1280.png') });
     expect(r0.n >= 5 && r0.labels.every((l, i) => new RegExp(`^${i + 1} of ${r0.n}: `).test(l)) && r0.centred === r0.driving && r0.mid < 2 && !r0.side, `the carousel: ${JSON.stringify(r0)}`);
     // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 336 mph)
     expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', 'vela-e', 'rossini-corsa', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
     expect(r0.drive.every((k) => k === 1), `every card has its Drive (or its state): ${JSON.stringify(r0.drive)}`);
-    expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
+    expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0 && r1.live && r1.px > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
     // the neighbours: stills of their own models (owner, 2026-11-24: "make the car selection display the cars"), each drawn
     await page.waitForFunction(() => window.__game.showroomQueue === 0 && [...document.querySelectorAll('.car-track .car-still')].every((c) => c.dataset.ready === '1'), null, { timeout: 900000, polling: 500 });
     // (since 2026-12-21 each is an image, never a canvas of its own: read back at its own size)
@@ -4507,7 +4508,7 @@ await group('progression', async (use) => {
     expect(r3.centred !== r2.centred, `ArrowRight: ${r2.centred} → ${r3.centred}`);
     // the Paint tab: the car on the stage, repainted live by a swatch (the stage's paint follows the pick)
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-    await page.waitForFunction(() => window.__game.revealShow?.shown > 0 && document.querySelector('.paint-stage canvas'), null, { timeout: 600000, polling: 500 })
+    await page.waitForFunction(() => !!window.__game.cardShows && document.querySelector('.paint-stage canvas'), null, { timeout: 600000, polling: 500 })
       .catch(async () => { throw new Error(`the Paint tab's stage: ${await game(page, () => JSON.stringify({ show: window.__game.revealShow, rv: window.__game.revealState, q: window.__game.showroomQueue, canvas: !!document.querySelector('.paint-stage canvas') }))}`); });
     const p0 = await game(page, () => ({ show: window.__game.revealShow, frames: window.__game.revealState.frames }));
     const free = page.locator('.paint-chip:not(.locked):not(.on)').first();
@@ -4516,10 +4517,10 @@ await group('progression', async (use) => {
     const rs = () => game(page, () => JSON.stringify({ show: window.__game.revealShow, rv: window.__game.revealState, q: window.__game.showroomQueue, on: document.querySelector('.paint-chip.on b')?.textContent }));
     await page.waitForFunction((was) => window.__game.revealShow && window.__game.revealShow.paint !== was, p0.show.paint, { timeout: 120000, polling: 250 }).catch(async () => { throw new Error(`the pick did not reach the stage: ${await rs()}`); });
     // (drawn in it: the stage repainted and rendered, or the session's frame of that car in that paint drawn)
-    await page.waitForFunction((n) => { const g = window.__game, sh = g.revealShow; return sh && (sh.shown > n || (sh.shown > 0 && !g.revealState.built)); }, p0.show.shown, { timeout: 600000, polling: 250 }).catch(async () => { throw new Error(`the stage did not draw the new paint: ${await rs()}`); });
-    const p1 = await game(page, () => ({ show: window.__game.revealShow, built: window.__game.revealState.built, saved: JSON.parse(localStorage.getItem('tsu.settings') || '{}').paints }));
+    await page.waitForFunction((n) => { const g = window.__game, sh = g.revealShow; return sh && ((g.cardShows === 'live' && sh.shown > n) || g.cardShows === 'picture'); }, p0.show.shown, { timeout: 600000, polling: 250 }).catch(async () => { throw new Error(`the stage did not draw the new paint: ${await rs()}`); });
+    const p1 = await game(page, () => ({ show: window.__game.revealShow, shows: window.__game.cardShows, built: window.__game.revealState.built, saved: JSON.parse(localStorage.getItem('tsu.settings') || '{}').paints }));
     await page.screenshot({ path: path.join(OUT, 'garage-paint-1280.png') });
-    expect(p0.show.car === r0.driving && p1.show.car === r0.driving && p1.show.paint !== p0.show.paint && p1.show.shown > 0, `the Paint tab's stage: ${JSON.stringify({ p0, p1 })}`);
+    expect(p0.show.car === r0.driving && p1.show.car === r0.driving && p1.show.paint !== p0.show.paint && !!p1.shows, `the Paint tab's stage: ${JSON.stringify({ p0, p1 })}`);
     // back to the factory paint the suite expects
     await game(page, () => window.__updateSettings({ paints: {} }));
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
@@ -4571,7 +4572,7 @@ await group('progression', async (use) => {
       await pg.locator('.mp-carline').click();
       await pg.waitForSelector('.panel.profile .car-rail .gcell.car.centred');
       await game(pg, () => document.querySelector('.car-rail').scrollIntoView({ block: 'start' }));
-      await pg.waitForFunction(() => window.__game.revealShow?.shown > 0, null, { timeout: 900000, polling: 250 });
+      await pg.waitForFunction(() => !!window.__game.cardShows, null, { timeout: 900000, polling: 250 });
       const ids = await game(pg, () => [...document.querySelectorAll('.car-track > .gcell.car')].map((x) => x.dataset.car));
       const at0 = ids.indexOf(await game(pg, () => document.querySelector('.car-track > .gcell.car.centred').dataset.car));
       await phase('swipe');
@@ -4629,7 +4630,7 @@ await group('progression', async (use) => {
         await pg.locator('.mp-carline').click();
         await pg.waitForSelector('.panel.profile');
         await pg.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-        await pg.waitForFunction(() => window.__game.revealShow?.shown > 0 && document.querySelector('.paint-stage canvas'), null, { timeout: 900000, polling: 250 });
+        await pg.waitForFunction(() => !!window.__game.cardShows && document.querySelector('.paint-stage canvas'), null, { timeout: 900000, polling: 250 });
         // a pick, settled: the stage in that paint, drawn, nothing left to draw; the stage's picture at 96 px across
         const settle = async (name) => {
           await pg.locator('.paint-chip', { hasText: name }).click();
@@ -6165,7 +6166,7 @@ await group('phone', async (use) => {
     await centreCar(page, ids[1]);
     await page.waitForFunction((id) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === id, ids[1], { timeout: 30000 });
     await game(page, () => document.querySelector('.car-rail').scrollIntoView({ block: 'start' }));
-    await page.waitForFunction((id) => window.__game.revealShow?.car === id && window.__game.revealShow.shown > 0, ids[1], { timeout: 900000, polling: 500 });
+    await page.waitForFunction((id) => window.__game.revealShow?.car === id && !!window.__game.cardShows, ids[1], { timeout: 900000, polling: 500 });
     await page.screenshot({ path: path.join(OUT, 'phone-garage-carousel.png') });
     const r = await game(page, () => {
       const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
@@ -6184,7 +6185,7 @@ await group('phone', async (use) => {
     expect(snapped < 3, `after the swipe the centred card sits ${snapped} px off the middle`);
     // the Paint tab: the stage and the first row of swatches on screen together (the tab bar at the bottom excluded)
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-    await page.waitForFunction(() => window.__game.revealShow?.shown > 0 && document.querySelector('.paint-stage canvas'), null, { timeout: 900000, polling: 500 });
+    await page.waitForFunction(() => !!window.__game.cardShows && document.querySelector('.paint-stage canvas'), null, { timeout: 900000, polling: 500 });
     await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(OUT, 'phone-garage-paint.png') });
     const pv = await game(page, () => {
@@ -11382,7 +11383,7 @@ const scarCard = (page) => game(page, (id) => {
   return { over, centred: c.classList.contains('centred'), lock: t('.car-lock'), chip: t('.chip.pack'), drive: c.querySelectorAll('.drive-car').length, row: t('.row em'), note: t('.car-pack .fine'), test: t('#garage-pack-test'), stats: t('.car-stats'),
     canvas: !!c.querySelector('.car-stage canvas'), side: document.documentElement.scrollWidth > innerWidth, owned: g.profile.p.vehicles.includes(id), car: g.carId, packTest: g.settings.packTest, slots: g.profile.slotsUsed };
 }, SCAR);
-const scarStage = (page) => page.waitForFunction((id) => window.__game.revealShow?.car === id && window.__game.revealShow.shown > 0, SCAR, { timeout: 900000, polling: 500 })
+const scarStage = (page) => page.waitForFunction((id) => window.__game.revealShow?.car === id && !!window.__game.cardShows, SCAR, { timeout: 900000, polling: 500 })
   .catch(async () => { throw new Error(`the Scarlatta's stage: ${await game(page, () => JSON.stringify({ show: window.__game.revealShow, rv: window.__game.revealState, q: window.__game.showroomQueue }))}`); });
 const scarTop = (page) => game(page, () => { document.querySelector('.car-rail')?.scrollIntoView({ block: 'start' }); });
 

@@ -3,8 +3,10 @@
 //
 //   <CarPicture>  the car's picture on a card: one <img>, sharp at a phone's full resolution from its first frame. It shows
 //                 what Game.carPicture gives: the car's own picture, or the shipped one of the same car until its own is
-//                 made, and swaps only to an image that is already decoded. Never a canvas: iPhone Safari's canvas memory
-//                 is small, and past it the cards had no car in them (owner, v88; v92).
+//                 made, and swaps only to an image that is already decoded. A car that is repainted or re-wheeled on its
+//                 card keeps the look it had until the new one's picture is there, never the shipped picture's factory
+//                 paint in between. Never a canvas: iPhone Safari's canvas memory is small, and past it the cards had no
+//                 car in them (owner, v88; v92).
 //   <LiveCar>     the live car for the one card in the middle, once it has settled: a canvas over the picture that the
 //                 showroom's stage draws into. It is empty, and holds no memory, until the live car is drawn, which then
 //                 takes over from the picture in a short cross-fade (Game.openReveal).
@@ -15,25 +17,33 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Game, CarLook } from '../game/Game';
 import { decodedImage, freeCanvas, stagePixels } from '../game/carPictures';
 
+// what a card shows. `own`: the picture of the very look asked for; `real`: of a look this car was asked for in (its own then),
+// not the shipped one standing in
+interface Shown { src: string; own: boolean; who: string; real: boolean }
+const asShown = (p: { src: string; own: boolean; who: string }): Shown => ({ ...p, real: p.own });
+
 /** `near`: how many cards it is from the middle one (0 the middle): the next on each side are made first. `strict`: only
  *  this very look will do (a product card that names it): nothing until it is made */
 export function CarPicture({ game, look, near = 9, className = 'car-still', strict = false }: { game: Game; look: CarLook; near?: number; className?: string; strict?: boolean }) {
   const now = useRef(look); now.current = look;
   const key = game.pictureKey(look);
-  const [shown, show] = useState(() => game.carPicture(look, near)), up = useRef(shown); up.current = shown;
+  const [shown, show] = useState(() => asShown(game.carPicture(look, near))), up = useRef(shown); up.current = shown;
   useEffect(() => {
     let gone = false, want = '';
+    const done = game.wantPicture(now.current);   // (its picture is made only while a card still wants it)
     const next = () => {
       const p = game.carPicture(now.current, near);
+      // the same car in a look whose picture is still to be made: the look it had stays up
+      if (!p.own && up.current.real && up.current.who === p.who) { want = ''; show((was) => (was.own ? { ...was, own: false } : was)); return; }
       if (p.src === want) return;
       want = p.src;
-      const put = () => { if (!gone && want === p.src) show((was) => (was.src === p.src && was.own === p.own ? was : p)); };
+      const put = () => { if (!gone && want === p.src) show((was) => (was.src === p.src && was.own === p.own ? was : asShown(p))); };
       if (p.src === up.current.src) put();
       else void decodedImage(p.src).then(put, () => { if (want === p.src) want = ''; });   // (it did not load: asked again as the next one lands)
     };
     next();
     const off = game.onShowroomStill(next);
-    return () => { gone = true; off(); };
+    return () => { gone = true; off(); done(); };
   }, [game, key, near]);
   // data-ready: the car's own picture is on the card, loaded (the loading screen and the suite read it)
   const img = useRef<HTMLImageElement>(null);
@@ -41,7 +51,7 @@ export function CarPicture({ game, look, near = 9, className = 'car-still', stri
   useEffect(mark, [shown]);
   if (!shown.src || (strict && !shown.own)) return null;   // (a car with no shipped picture: nothing until its own is made)
   return <img ref={img} className={className} src={shown.src} alt="" decoding="sync" draggable={false} data-own={shown.own ? '1' : '0'}
-    onLoad={mark} onError={() => show(game.carPicture(now.current, near))} />;
+    onLoad={mark} onError={() => show(asShown(game.carPicture(now.current, near)))} />;
 }
 
 const OPEN_MS = 220, LIVE_WAIT_MS = 700;   // (a card the player only passes opens nothing; with the car's own picture up, its live car waits until the player rests on it)

@@ -18,6 +18,11 @@
 // The formats. Its own: JPEG at 0.9. It is what an iPhone can both encode (Safari answers toBlob('image/webp') with a PNG,
 // about ten times the size) and decode fastest (its own hardware-assisted decoder). Shipped: WebP, about a third smaller
 // than a JPEG as sharp, and decoded once, ahead of time (shippedPicture).
+//
+// What they hold. A picture encoded is about 0.1 MB; decoded it is about 3 MB (1,200 x 675 x 4), which counts in a page's
+// memory though not in its canvas memory. So a car's own picture is kept encoded, and decoded by the <img> that shows it;
+// decoded here are only the shipped ones the menu's cards show (`held`, the same bitmaps as the cards'), and the last
+// HELD_OWN a canvas was drawn with. A drive's start lets go of all of them (releasePictures); the menu asks again.
 import gt from '../ui/assets/cars/rossini-gt.webp';
 import brio from '../ui/assets/cars/rossini-brio.webp';
 import corsa from '../ui/assets/cars/rossini-corsa.webp';
@@ -37,8 +42,8 @@ export const SHIPPED_SIZE = [1200, 675] as const;
 export const PICTURE_MAX = [1280, 720] as const;
 const PICTURE_JPEG = 0.9;
 
-/** a picture ready to show: its address, and the same image decoded (for a canvas that is seeded with it) */
-export interface CarPic { src: string; img: HTMLImageElement }
+/** a car's own picture: its address, encoded. (Not an image: 24 of them decoded would be about 72 MB) */
+export interface CarPic { src: string }
 
 /** the size a car's own picture is drawn at: a card as wide as the screen, in real pixels, up to 1,280 x 720 (16:9) */
 export function pictureSize(screenW: number, dpr: number): [number, number] {
@@ -66,19 +71,34 @@ export async function decodedImage(src: string): Promise<HTMLImageElement> {
   return new Promise((ok, no) => { img.onload = () => ok(img); img.onerror = () => no(new Error('a car picture did not load')); });
 }
 
-const shippedReady = new Map<string, HTMLImageElement>(), shippedAsked = new Map<string, Promise<HTMLImageElement | null>>();
-/** a shipped picture's decoded image, or null while it decodes (asked for by this call; `then` runs once it has) */
-export function shippedPicture(id: string, then?: () => void): HTMLImageElement | null {
-  const have = shippedReady.get(id); if (have) return have;
-  const src = SHIPPED[id]; if (!src || typeof Image === 'undefined') return null;
-  let p = shippedAsked.get(id);
+// the pictures held decoded, by address: the shipped ones, and the last few of the cars' own that a canvas was drawn with
+const HELD_OWN = 3, shippedSrc = new Set(Object.values(SHIPPED));
+const held = new Map<string, HTMLImageElement>(), asked = new Map<string, Promise<HTMLImageElement | null>>();
+/** a picture's decoded image, or null while it decodes (asked for by this call; `then` runs once it has) */
+export function heldPicture(src: string, then?: () => void): HTMLImageElement | null {
+  const have = held.get(src);
+  if (have) { held.delete(src); held.set(src, have); return have; }   // (the last used is the last to go)
+  if (!src || typeof Image === 'undefined') return null;
+  let p = asked.get(src);
   if (!p) {
-    p = decodedImage(src).then((img) => { shippedReady.set(id, img); return img; }, () => { shippedAsked.delete(id); return null; });   // (asked again by the next card that wants it)
-    shippedAsked.set(id, p);
+    const mine: Promise<HTMLImageElement | null> = decodedImage(src).then((img) => {
+      if (asked.get(src) !== mine) return img;                        // (let go while it decoded: a drive has started)
+      asked.delete(src); held.set(src, img);
+      const own = [...held.keys()].filter((s) => !shippedSrc.has(s));
+      for (const s of own.slice(0, Math.max(0, own.length - HELD_OWN))) held.delete(s);
+      return img;
+    }, () => { if (asked.get(src) === mine) asked.delete(src); return null; });   // (asked again by the next card that wants it)
+    asked.set(src, p = mine);
   }
   if (then) void p.then((img) => { if (img) then(); });
   return null;
 }
+/** a shipped picture's decoded image, or null while it decodes */
+export function shippedPicture(id: string, then?: () => void): HTMLImageElement | null { return SHIPPED[id] ? heldPicture(SHIPPED[id], then) : null; }
+/** every decoded picture let go: a drive starts (the ones still decoding are not held either) */
+export function releasePictures() { held.clear(); asked.clear(); }
+/** (tests) the pictures held decoded: their addresses, and the memory of them (4 bytes a pixel) */
+export function heldPictures() { return { srcs: [...held.keys()], bytes: [...held.values()].reduce((s, i) => s + i.naturalWidth * i.naturalHeight * 4, 0) }; }
 
 /** a drawn canvas as an encoded picture; the canvas is handed back whatever comes of it (null: it could not be encoded).
  *  (a data address, as every picture of the single-file game is: about 150 KB, and no viewer that shows the game blocks it) */
@@ -88,7 +108,8 @@ export async function encodePicture(cv: HTMLCanvasElement): Promise<CarPic | nul
   if (!blob) return null;
   try {
     const src = await new Promise<string>((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
-    return { src, img: await decodedImage(src) };
+    await decodedImage(src);   // (it shows, or it is no picture)
+    return { src };
   } catch { return null; }
 }
 
