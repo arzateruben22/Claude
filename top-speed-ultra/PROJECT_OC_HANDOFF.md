@@ -29,6 +29,10 @@ Owner: "Also make better clothes and keep making them better depending on rarity
 Owner: "No you fix them". Four fixes in `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; branch `claude/schefller-car-view-2026-12-22` from
 `claude/v97-2026-12-22`; its own chat, "OC Ultra: Schefller from the car", on Fable. Left: everything (just started).
 
+## Stuck-in-traffic fix · December 22, 2026 · 3:15 PM PT
+
+Branch `claude/traffic-deadlock-2026-12-22` (from fb2f9a2d), done, waiting for the merge into v98. Asked for by the main chat after the fault turned up in ultra-loss. Results and what is not known: top of `PROJECT_OC_PROGRESS.md`. Left: driveway cars never give way by themselves (GAS should move them; untested).
+
 ## Stadium and exterior review · December 22, 2026 · 12:19 PT
 
 [PR #63](https://github.com/arzateruben22/Claude/pull/63) is on `codex/stadium-sign-2026-12-22`. [Proof, memory, results and camera commands](control/onfoot/schefller-2026-12-21/22-checks.md). The R, cap gate, palm, exterior and warmer December sunset are shared by the relevant scenes. The corner at the eastern end of the planter shows three piers. The extra view across Dupont shows more of the long wing, with the crosswalk in front. The freeway barrier obscures the stadium base.

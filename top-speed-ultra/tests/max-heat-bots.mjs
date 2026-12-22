@@ -75,7 +75,7 @@ export class Bot {
       // where it may be across the road: one that signals or moves over has both lanes at first and leaves its own as it goes
       // (a person sees it move; the less sure the driver, the longer it is given), a unit cutting in is seen moving
       if (t.path !== path) { o.d0 = td; o.aim = Math.min(td, path.laneCenter(n - 1)); o.rem = 3; }
-      else if (t.t >= 0) { o.d0 = t.d; o.aim = path.laneCenter(t.to) + (t.off ?? 0); o.rem = ((1 - t.t) * (t.cop ? 1.1 : t.bold ? 2 : 3) + Math.max(0, t.sigT)) * (1.6 - 0.6 * k.dare) + 0.2; }
+      else if (t.t >= 0) { o.d0 = t.d; o.aim = path.laneCenter(t.to) + (t.leanBy ?? 0); o.rem = ((1 - t.t) * (t.cop ? 1.1 : t.bold ? 2 : 3) + Math.max(0, t.sigT)) * (1.6 - 0.6 * k.dare) + 0.2; }
       else { o.d0 = t.d; o.aim = t.order ? t.d + clamp(t.order.d - t.d, -1, 1) * 1.8 : t.d; o.rem = 1e9; }
       o.hl = (cl.len + 4.6) / 2 + 0.6 + (ds > 0 ? 0 : 1.5); o.hw = (cl.wid + 1.98) / 2 + 0.28 + (k.dare < 0.3 ? 0.12 : 0);
     }

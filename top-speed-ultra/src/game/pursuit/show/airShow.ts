@@ -257,7 +257,7 @@ export class AirShow {
   private hazards(f: AirFrame, t: number, still: boolean) {
     const T = f.traffic, v = f.view, on = still ? 0.55 : smoothstep(0.2, 0.5, 0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 1.4)); let n = 0;
     for (const c of T.cars) {
-      if (n >= HAZARDS) break; if (c.cop || Math.abs(c.off ?? 0) < 0.35) continue;
+      if (n >= HAZARDS) break; if (c.cop || Math.abs(c.leanBy ?? 0) < 0.35) continue;
       const dx = c.x - v.x, dz = c.z - v.z, ah = dx * Math.sin(v.psi) + dz * Math.cos(v.psi); if (ah < 4 || ah > 260) continue; n++;
       const k = T.classes[c.cls], b = -k.len / 2 - 0.06, sx = Math.sin(c.h), sz = Math.cos(c.h), wd = 0.78;
       for (const e of [1, -1]) { L.set(c.x - ORIGIN.x + sx * b - sz * wd * e, c.y + 0.82, c.z - ORIGIN.z + sz * b + sx * wd * e); this.lamp(L, G, 0.42, 1, 0.42, 0.04, on * 1.1); }
