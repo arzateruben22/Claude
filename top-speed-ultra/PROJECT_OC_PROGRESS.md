@@ -20,9 +20,9 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
-## Cops & Robbers in first person: finished, reviewed and repaired · 2026-12-22 ~11:00 AM PT · `claude/cops-robbers-2026-12-21` (pushed, not merged, not live)
+## Cops & Robbers in first person: finished, reviewed and repaired · 2026-12-22 ~12:00 PM PT · `claude/cops-robbers-2026-12-21` (pushed, not merged, not live)
 
-The car round and the round on foot, one drive with no loading, fade or blackout. Newest `claude/pursuit-one` merged in (904226fa).
+The car round and the round on foot, one drive with no loading, fade or blackout. Newest `claude/pursuit-one` merged in (43020ac5, the Ultra fix: the screen is `Game.stage`'s answer; the menu stays up only while the one-tap seat is made ready).
 
 **The review (fresh eyes, played by touch and looked at): fun 6/10, "does the launcher look like a gun? No".** 14 findings, one repair:
 - A thumb slid from SPLASH to GAS as a round ended left the gas on for good. It lets go now.
@@ -35,14 +35,17 @@ The car round and the round on foot, one drive with no loading, fade or blackout
 
 **Found by the tests before the review:** SPLASH missing on foot, no computer car at some starts, a Cop that looped away from a still player, the venue shut at night with the stash inside, a first throw on foot that fell short, a "gold car" that was black, a rival hard to see at night. All fixed.
 
-**Checked on the final build**
+**Checked on the final build (after that merge)**
 - `cops-robbers.mjs` + `splash.mjs` 37/37. `foot-chase.mjs`, 400 runs: OK. `cops-robbers-play.mjs --rounds=100`: OK, the player wins 55 %, 4 swaps, an idle player always loses (stand-in players, not people).
-- `cops-robbers-foot.mjs`: PASS upright day and night, sideways night, retro. `cops-robbers-stash.mjs`: PASS. `cops-robbers-touch.mjs` (new, real touches): PASS twice.
-- `cops-robbers-spots.mjs` (new): PASS on seeds 1, 2 and 5, the computer's car on the street from 30 of 30 places each.
-- `regression.mjs --only=boot,cops-robbers`: 43/43. `transitions.mjs`: PASS.
-- On the build one spawn line earlier: `modes` 28/28, `venues` 21/21, `cops-robbers-frames.mjs` upright day and sideways night with no overlaps, `phone-budget.mjs` no page errors.
+- `cops-robbers-foot.mjs`: PASS upright day and night, sideways night, retro. `cops-robbers-stash.mjs`: PASS. `cops-robbers-touch.mjs` (new, real touches): PASS.
+- `cops-robbers-loss.mjs` (new): PASS. The 3D picture lost while the seat is made ready, and mid-round: the round waits and goes on from the same second.
+- `cops-robbers-spots.mjs` (new): PASS; before the merge also seeds 2 and 5, the computer's car on the street from 30 of 30 places.
+- `regression.mjs`: `cops-robbers` 16/16, `boot` 27/27, `modes` 28/28, `venues` 21/21. `transitions.mjs`: PASS. `phone-budget.mjs`: no page errors.
+- Before the merge only: `cops-robbers-frames.mjs`, upright day and sideways night, no overlaps.
 
-**Fails, with and without this branch:** `anaheim-park.mjs`. All its journey checks pass; its last two are timings on the software renderer. Script per tick stepping out at Vega & Vinnie's (limit 250 ms), three runs side by side: `pursuit-one` 255.5, 320.4, 307.1; this branch 284.4, 287.7, 389.8. The raw display gap fails on both, as recorded before.
+**Fails, with and without this branch**
+- `anaheim-park.mjs --tag`: all its journey checks pass; its closing timings, on the software renderer, do not. Script per tick stepping out at Vega & Vinnie's (limit 250 ms): 268.3 here. Three runs side by side before the merge: `pursuit-one` 255.5, 320.4, 307.1; this branch 284.4, 287.7, 389.8. The raw display gap is over on both, as recorded before.
+- `ultra-loss.mjs`: 27 of 30, 2 skipped (they need the add-on). "killed in a start" failed 2 of 3 on plain `pursuit-one` and 1 of 3 here; "put away right after Ultra's warm-up" failed every finished run on both. For whoever owns the Ultra fix: the breaker's mark is missing, or marked as left, at the next boot. "Anaheim by day" failed once in the full run ("GAS: 14.8 to 0.0 m/s"), then passed 3 of 3 on both builds; the cause of that one was not found.
 
 **Not checked:** a real phone, or real people playing.
 
