@@ -41,18 +41,19 @@ async function open({ settings = {}, hints = true, ua, init } = {}) {
 const menu = (p) => p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar'), null, { polling: 200 });
 async function drive(p, mode = /Free Drive/) {
   await p.getByRole('radio', { name: mode }).click();
-  await p.getByRole('button', { name: 'Start run', exact: true }).click();
+  await p.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
   await p.waitForFunction(() => !window.__game.inAttract && document.querySelector('.touch') && !document.querySelector('.overlay.menu, .loadbar'), null, { polling: 200 });
 }
 const frames = async (p, n) => { const f = await p.evaluate(() => window.__game.frames); await p.waitForFunction((t) => window.__game.frames >= t, f + n, { polling: 50 }); };
 const mid = async (p, sel) => { const b = await p.locator(sel).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-const read = (p) => p.evaluate(() => { const g = window.__game, t = g.input.touch; return { v: Math.abs(g.phys.vx) * 2.23694, dist: g.prof?.dist ?? 0, paused: g.paused, mark: window.__mark, gas: t.gas, brake: t.brake, hb: t.handbrake, steer: t.steer,
+const read = (p) => p.evaluate(() => { const g = window.__game, t = g.input.touch; return { v: Math.abs(g.phys.vx) * 2.23694, dist: g.distance, paused: g.paused, mark: window.__mark, gas: t.gas, brake: t.brake, hb: t.handbrake, steer: t.steer,
   down: [...document.querySelectorAll('.pedal.down, .pedal.pulled')].map((e) => e.className) }; });
 
 if (want('turn')) {
   console.log('turn: GAS, the steering and BRAKE through a turn');
   const { ctx, p } = await open(), cdp = await ctx.newCDPSession(p);
-  const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  // (the browser hands a move to the page with its next frame: a move waits for two)
+  const touch = async (type, points) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points }); if (type === 'touchMove') await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); };
   await drive(p);
   // counts the drawing buffer's new sizes: a turn should make one
   await p.evaluate(() => {
@@ -128,14 +129,14 @@ if (want('tip')) {
   const quiet = async (label, opt, mode) => { const { ctx, p } = await open(opt); await drive(p, mode); await sleep(WAIT); const s = await seen(p); ok(!s.key && !s.log.includes(TIP), `${label}: no tip in ${WAIT / 1000} s`); await ctx.close(); };
   const first = async () => {
     const { ctx, p } = await open({ hints: false });
-    await drive(p);
+    await drive(p); const t0 = Date.now();
     await p.waitForFunction((t) => window.__notices.current?.text === t, TIP, { timeout: 60000, polling: 100 });
     const s = await p.evaluate((t) => {
       const n = document.querySelector('.notices .notice'), b = n.getBoundingClientRect(), hit = [];
       for (const e of document.querySelectorAll('.app button, .pedal, .touch-steer, .hud-plate, .corner')) { if (n.contains(e)) continue; const r = e.getBoundingClientRect(); if (r.width && Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1) hit.push(e.className); }
       return { hit, box: [b.left, b.top, b.right, b.bottom].map(Math.round), fits: b.left >= 0 && b.right <= innerWidth, live: [...document.querySelectorAll('.notice-live')].map((e) => e.getAttribute('aria-live') + ':' + e.textContent), key: localStorage.getItem('tsu.hint.turn'), n: window.__notices.log.filter((x) => x.text === t).length, gap: window.__notices.log.length > 1 };
     }, TIP);
-    ok(s.key === '1' && s.n === 1 && s.gap, `a new player's first drive: the tip shows once, after the first hint has gone (${JSON.stringify(s.box)})`);
+    ok(s.key === '1' && s.n === 1 && s.gap, `a new player's first drive: the tip shows once, ${((Date.now() - t0) / 1000).toFixed(0)} s in, after the first hint has gone (${JSON.stringify(s.box)})`);
     ok(!s.hit.length && s.fits, `it covers no control, instrument or map${s.hit.length ? ': ' + s.hit.join(', ') : ''}`);
     ok(s.live.includes('polite:' + TIP), 'a screen reader hears it, politely');
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'tip-390x844.png') });
