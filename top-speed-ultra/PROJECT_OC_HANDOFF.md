@@ -13,7 +13,7 @@ then their work exists only on the current session's machine. The new chat shoul
 
 **Live (both private links, test mode): v95** (6:52 PM PT; main `1797907946-be62` seq 93, V&V direct `1797907949-4d82` seq 44):
 talk panel, walking, venue music, the menus pass, the new Founders' Road card, no closing date. Merged since and waiting for v96:
-Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb).
+Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb), Chad's Fan Club emote (a7a2c9451; when Cops and Robbers merges, block it there with `fanClubGate.block('cops-round', true)`).
 
 **Builds in flight, each on its own local branch and worktree (`.claude/worktrees/<name>`):**
 
@@ -26,7 +26,8 @@ Chad's suit and sunglasses (4d72a678d), the engine about half as loud under thro
 | Faster cars | `claude/speed-2026-12-21` (`speed`) | `speed-2026-12-21.md` | tuning, then a review and a repair |
 | Pursuit, crazier (fast heat, spikes, nitro, helicopter, jets, radio) | `claude/pursuit-crazier-2026-12-21` (`heat`) | `pursuit-crazier-2026-12-21.md` | rules being built; bench again after Faster cars merges |
 | Autopilot with gems, the loop track | `claude/pursuit-drops-2026-12-21` (`drops`) | `pursuit-drops-2026-12-21.md` | building; merges with or after the crazier Pursuit |
-| Fan Club emote | `claude/chad-fans-2026-12-21` (`chadfans`) | the same | building; wire its `enabled` gate to Cops and Robbers at the merge |
+| Chat boxes in glass G1, in the game | `claude/chat-glass-2026-12-21` (`glass`) | `chat-glass-2026-12-21.md` | building, then a review and a repair |
+| The crowd without clones; seating at Vega & Vinnie's | `claude/people-variety-2026-12-21` (`people`) | `people-variety-2026-12-21.md` | building, then a review and a repair |
 | Founder Fire and the 1-of-1 emblem | `claude/founder-fire-2026-12-21` (`founder`) | `founder-flames-emblem-2026-12-21.md` | building; the emblem's text becomes "042 / 200" |
 | 200 Founder Editions at $24.99, regular car $9.99 | `claude/founder-200-2026-12-21` (`founder200`) | `founder-200-2026-12-21.md` | building; merges with Founder Fire, never before |
 | HD cars on the main menu | `claude/menu-cars-hd-2026-12-21` (`hdcars`) | `menu-cars-hd-2026-12-21.md` | building; before the look B menu build |
