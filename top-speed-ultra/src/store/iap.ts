@@ -82,7 +82,7 @@ export interface CarServer {
   account(): string;
   signIn(): Promise<boolean>;
   /** a number held for this account, until `until` (ISO time), before anything can be paid; or why not */
-  hold(sku: string): Promise<{ ok: true; until: string } | { ok: false; code: 'refused' | 'auth' | 'network' | 'sold_out'; message: string }>;
+  hold(sku: string): Promise<{ ok: true; until: string } | { ok: false; code: 'refused' | 'auth' | 'network' | 'sold_out' | 'all_held'; message: string }>;
   /** the player closed Apple's sheet: the number goes back */
   release(sku: string): Promise<void>;
   /** Apple's signed receipt, to our server: the same answer however often it is sent */
@@ -92,7 +92,7 @@ export interface CarServer {
   /** what the account owns, and its payments that got no number and that Apple hasn't refunded */
   items(): Promise<{ owned: Owned[]; unnumbered: Unnumbered[] }>;
 }
-export interface CarGrant { edition: 'founder' | 'standard' | null; number: number | null; why?: 'none_left' | 'duplicate' | 'refunded'; test: boolean }
+export interface CarGrant { edition: 'founder' | 'standard' | null; number: number | null; why?: 'none_left' | 'duplicate' | 'refunded' | 'no_account'; test: boolean }
 export interface Unnumbered { id: string; why: 'none_left' | 'duplicate' }
 let cars: CarServer | null = null;
 export const attachCars = (s: CarServer) => { cars = s; };
@@ -104,6 +104,15 @@ export const carSignIn = (): Promise<boolean> => cars?.signIn() ?? Promise.resol
 const UNNUMBERED = 'ocu.store.unnumbered', TOLD = 'ocu.store.unnumbered.told';
 export const unnumbered = (): Unnumbered[] => { const told = load<string[]>(TOLD, []); return load<Unnumbered[]>(UNNUMBERED, []).filter((u) => !told.includes(u.id)); };
 export const toldUnnumbered = (id: string) => save(TOLD, [...load<string[]>(TOLD, []), id].slice(-20));
+
+// a Founder Edition waiting for a parent's OK (Ask to Buy): deleting the account now would leave the payment with nobody to
+// give it to (src/ultra/Account.tsx warns). Apple drops a request nobody answers after a day; three are allowed here.
+const WAITING = 'ocu.store.waiting';
+const waiting = (account: string) => save(WAITING, account ? { account, at: Date.now() } : null);
+export function carWaiting(account: string): boolean {
+  const w = load<{ account: string; at: number } | null>(WAITING, null);
+  return !!account && w?.account === account && Date.now() - w.at < 3 * 86400e3;
+}
 
 /** the ledger: what Apple says this Apple ID owns, with the account's own items over it (our server's rows, which are the
  *  ones with a `serial`, a number or null). With no answer from our server, those this phone already knew stay as they were */
@@ -138,11 +147,13 @@ async function buyNumbered(item: Sku): Promise<CheckoutResult> {
   if (!hold.ok) return hold;
   const t = await b.postMessage({ op: 'purchase', productId, account, price: price.displayPrice, cents: price.cents }).catch(() => null);
   if (t?.status === 'cancelled') { await s.release(item.sku); return { ok: false, code: 'refused', message: 'Purchase cancelled. Nothing was charged.' }; }
-  if (t?.status === 'pending') return { ok: false, code: 'refused', message: `Waiting for a parent\u2019s OK (Ask to Buy). A number is held for you until ${clock(hold.until)}. If they say yes after that and all ${item.limit} are taken, you get the regular OC Hypercar, and we show you how to ask Apple for the money back.` };
+  if (t?.status === 'pending') waiting(account);
+  if (t?.status === 'pending') return { ok: false, code: 'refused', message: `Waiting for a parent\u2019s OK (Ask to Buy). A number is held for you until ${clock(hold.until)}. If they say yes after that and no number is left, you get the regular OC Hypercar, and we show you how to ask Apple for the money back.` };
   // (no clear answer: the hold is left alone, because Apple may have taken the payment)
   if (t?.status !== 'purchased' || t.productId !== productId) return { ok: false, code: 'network', message: 'The App Store didn\u2019t finish. If you were charged, your car arrives by itself in a few minutes, or tap Restore Purchases.' };
   let got: CarGrant;
   try { got = await s.deliver(t.signedTransactionInfo); } catch { return { ok: false, code: 'network', message: 'Apple took your payment, and our server hasn\u2019t answered yet. Your car is safe: it arrives by itself in a few minutes, or tap Restore Purchases.' }; }
+  waiting('');
   await b.postMessage({ op: 'finish', account, id: t.id }).catch(() => undefined);       // (not finished: it is delivered again later, and gets the same answer)
   await syncCars();
   const gave = got.edition === 'founder' ? item : skuById(HYPERCAR_REGULAR_SKU)!;
@@ -247,6 +258,7 @@ async function deliver(b: UltraNative, account: string, t: UltraReceipt, verify:
   if (!t.signedTransactionInfo || !t.id || !PRODUCTS.some(p => ultraId(p.id) === t.productId) && t.productId !== IAP_PRODUCTS[HYPERCAR_SKU])
     throw new Error('Unknown App Store purchase.');
   await verify({op: 'apple', signedTransactionInfo: t.signedTransactionInfo, approval});
+  if (t.productId === IAP_PRODUCTS[HYPERCAR_SKU]) waiting('');
   await b.postMessage({op: 'finish', account, id: t.id});
 }
 

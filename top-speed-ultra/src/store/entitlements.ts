@@ -17,7 +17,8 @@ import { IOS_APP } from '../platform';
 
 // serial: the number the server gave when the payment succeeded (migration 0008), 1 to 333. Test purchases have none:
 // only the server numbers a sale.
-export interface Owned { entitlement: string; sku: string; granted_at: string; serial?: number | null }
+// test: a test purchase gave it (Stripe's test keys, Apple's sandbox). Once the store is live it no longer counts as owned.
+export interface Owned { entitlement: string; sku: string; granted_at: string; serial?: number | null; test?: boolean }
 export interface Receipt {
   id: string;                     // OCU-TEST-… in test mode, the Stripe Checkout Session id live
   sku: string;
@@ -40,7 +41,15 @@ type Book = Record<string, { items: Owned[]; at: number }>;
 
 let book = load<Book>(OWNED_KEY, {});
 // (the app build has no sign-in: what the Apple ID owns is kept in the ledger under IAP_LEDGER; iap.ts grantIap)
-const rows = (): Owned[] => { const s = current(); return s ? book[s.userId]?.items ?? [] : IOS_APP ? book[IAP_LEDGER]?.items ?? [] : []; };
+const ledger = (): Owned[] => { const s = current(); return s ? book[s.userId]?.items ?? [] : IOS_APP ? book[IAP_LEDGER]?.items ?? [] : []; };
+// what the store's server said last: real money, or still its test keys (kept, so the garage opens right without a connection)
+const LIVE_KEY = 'ocu.store.livemode';
+let liveStore = CONFIG.live && load<boolean>(LIVE_KEY, false);
+export function setLiveStore(live: boolean) {
+  if (!CONFIG.live || live === liveStore) return;
+  liveStore = live; save(LIVE_KEY, live); emit();
+}
+const rows = (): Owned[] => (liveStore ? ledger().filter((o) => !o.test) : ledger());
 // (the Founder Edition includes Ultra graphics since 2026-12-21: a founder from before has the plaque and no row for it on
 // this device, until the server's own backfill, migration 0009, is read)
 const mine = (): Owned[] => {
@@ -114,11 +123,12 @@ export async function restore(): Promise<{ ok: boolean; count: number; message: 
   const token = await accessToken();
   if (!token) return { ok: false, count: mine().length, message: 'Sign in again to restore your items.' };
   try {
-    const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/entitlements?select=entitlement,sku,granted_at,serial&revoked_at=is.null&order=granted_at.asc`, { headers: sbHeaders(token, false) });
+    const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/entitlements?select=entitlement,sku,granted_at,serial,test&revoked_at=is.null&order=granted_at.asc`, { headers: sbHeaders(token, false) });
     if (!r.ok) return { ok: false, count: mine().length, message: `Your items could not be loaded (${r.status}). The ones on this device still work.` };
     const rows = await r.json() as Owned[];
     put(s.userId, rows);
-    return { ok: true, count: rows.length, message: rows.length ? `${rows.length} item${rows.length === 1 ? '' : 's'} restored.` : 'No purchases on this account.' };
+    const n = mine().length;
+    return { ok: true, count: n, message: n ? `${n} item${n === 1 ? '' : 's'} restored.` : 'No purchases on this account.' };
   } catch {
     return { ok: false, count: mine().length, message: 'No connection. The items on this device still work offline.' };
   }

@@ -690,7 +690,7 @@ await group('boot', async (use) => {
     const r = await menuCopy(page, 'settings-keys-1280.png');
     expect(r.stale.length === 0, `stale THRUST copy: ${JSON.stringify(r.stale)}`);
     expect(/Left Shift or J/.test(r.keys) && /jump over the traffic ahead/.test(r.keys) && /D-pad up/.test(r.keys), `the keys line: "${r.keys}"`);
-    expect(/^OPTIONAL STORE OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
+    expect(/^OPTIONAL STORE OC Hypercar · Founders package\. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
     return `keys: "${r.keys.replace(/^.*(OC Hypercar in Free Drive)/, '$1')}"; Store tile: "${r.tile}"`;
   });
   await check('network: ten freeways, both directions', async () => {
@@ -6136,7 +6136,7 @@ await group('phone', async (use) => {
     const r = await menuCopy(page, 'phone-settings-keys.png');
     expect(r.stale.length === 0, `stale THRUST copy: ${JSON.stringify(r.stale)}`);
     expect(r.keys === 'OC Hypercar in Free Drive: tap JUMP (over GAS) to hop over the traffic ahead.', `the keys line: "${r.keys}"`);
-    expect(/^OPTIONAL STORE OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
+    expect(/^OPTIONAL STORE OC Hypercar · Founders package\. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
     expect(await noSideScroll(), 'the page scrolls sideways');
     return `keys: "${r.keys}"; Store tile: "${r.tile}"`;
   });
@@ -6195,7 +6195,22 @@ await group('phone', async (use) => {
   });
   // hypercar M6: the Founder Edition's garage card at phone size: its reveal stage sits inside the card at 16:9 and plays,
   // the caption and the Replay button don't collide, and nothing scrolls sideways
+  // (2026-12-22: a player without the car sees the car they can earn: the Founder Edition's stage was there until then)
+  const LOCKED_CARD = 'the hypercar\'s locked garage card at 390 × 844: the free car in Platinum, never the Founder Edition as the prize; one line says what the Store\'s adds';
+  await check(LOCKED_CARD, async () => {
+    const was = await game(page, () => { const g = window.__game, w = g.settings.owner; g.updateSettings({ ...g.settings, owner: false }); return w; });
+    await page.locator('.mp-carline').click();
+    await page.waitForSelector('.gcell.car.founder'); await centreCar(page, 'oc-hyper'); await page.waitForTimeout(800);
+    await page.screenshot({ path: path.join(OUT, 'phone-garage-hypercar-locked.png') });
+    const r = await game(page, () => { const c = document.querySelector('.gcell.car.founder'), t = (q) => c.querySelector(q)?.textContent ?? ''; return { ed: window.__game.hypercarEdition, all: c.textContent, ways: t('.car-ways'), chips: [...c.querySelectorAll('.chip')].map((x) => x.textContent).join('|'), blurb: [...c.querySelectorAll('.car-more p, .blurb')].map((x) => x.textContent).join(' '), stage: !!c.querySelector('.fe-stage, .fe-cap, .fe-replay, .fe-more, .car-plate'), paint: c.querySelector('.carhead .paint').style.background, shown: c.querySelector('.car-ways')?.getBoundingClientRect().height ?? 0, side: document.documentElement.scrollWidth > innerWidth }; });
+    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    if (was) await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); });
+    expect(r.ed === null && !r.stage && !/Founder Edition/i.test(r.chips) && /rgb\(230, 232, 234\)/.test(r.paint), JSON.stringify(r).slice(0, 700));
+    expect(r.ways === 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver and Founder Ice.' && r.shown > 0 && !/Founder Edition/.test(r.all.replace(r.ways, '')) && /Prototype 01\. /.test(r.all) && !r.side, JSON.stringify(r).slice(0, 700));
+    return r.ways;
+  });
   await check('the Founder Edition card at 390 × 844: the reveal stage fits the card at 16:9 and plays; caption and Replay apart; no sideways scroll', async () => {
+    await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); });   // (a Founder Edition's owner)
     await page.locator('.mp-carline').click();
     await page.waitForSelector('.gcell.car.founder');
     await centreCar(page, 'oc-hyper');
@@ -6213,6 +6228,7 @@ await group('phone', async (use) => {
       return { stage: box('.fe-stage'), card: box('.gcell.car.founder'), cap: box('.fe-cap'), capOn, named, btn: box('.fe-replay'), w: innerWidth, side: document.documentElement.scrollWidth > innerWidth, state: window.__game.revealState };
     });
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: false }); });
     const { stage: st, card, cap, btn } = r, hit = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
     expect(st.l >= card.l && st.r <= card.r && st.l >= 0 && st.r <= r.w && Math.abs((st.r - st.l) / (st.b - st.t) - 16 / 9) < 0.03, `stage ${JSON.stringify(st)} in card ${JSON.stringify(card)}`);
     expect((r.capOn ? !hit(cap, btn) && cap.l >= st.l : r.named) && btn.b - btn.t >= 36 && btn.r <= st.r, `caption ${r.capOn ? JSON.stringify(cap) : 'hidden, the edition ' + (r.named ? 'named under the car' : 'NOT named on the card')}, Replay ${JSON.stringify(btn)}`);
@@ -9252,7 +9268,7 @@ await group('store-live', async () => {
   // the numbered item: the OC Hypercar Founder Edition
   const hyper = cat.find((s) => s.sku === 'hypercar-founder');
   // `left`: the live server's own count; `silent`: it answers nothing useful; `hold`: its next answer waits for letGo()
-  const db = { purchases: [], entitlements: [] }, mock = { refuse: false, cancel: false, soldOut: false, silent: false, left: 37, hold: null };
+  const db = { purchases: [], entitlements: [] }, mock = { refuse: false, cancel: false, soldOut: false, held: false, silent: false, left: 37, gone: false, hold: null };
   const reply = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(body) });
   await ctx.route(`${MOCK}/**`, async (route) => {
     const r = route.request(), u = new URL(r.url()), auth = r.headers()['authorization'] ?? '';
@@ -9267,13 +9283,14 @@ await group('store-live', async () => {
     // (a live store's answer, with its count, since 2026-12-21; the mock said livemode false and had no count until then)
     if (u.pathname === '/functions/v1/create-checkout' && r.method() === 'GET') {
       if (mock.hold) await mock.hold;
-      return mock.silent ? reply(route, 503, { error: 'mocked: no answer' }) : reply(route, 200, { livemode: true, on_sale: cat.filter((s) => s.available).map((s) => s.sku), left: { [hyper.sku]: mock.left } });
+      return mock.silent ? reply(route, 503, { error: 'mocked: no answer' }) : reply(route, 200, { livemode: true, on_sale: cat.filter((s) => s.available).map((s) => s.sku), left: { [hyper.sku]: mock.left }, sold_out: { [hyper.sku]: mock.gone } });
     }
     if (u.pathname === '/functions/v1/create-checkout') {
       const b = JSON.parse(r.postData() || '{}');
       if (auth !== 'Bearer at-1') return reply(route, 401, { error: 'Sign in again to buy.' });
       if (b.release) return reply(route, 200, { released: true });
       if (mock.soldOut) return reply(route, 409, { error: 'All 333 are taken. Nothing was charged.', code: 'sold_out' });
+      if (mock.held) return reply(route, 409, { error: 'Every number that is left is being paid for right now. Nothing was charged.', code: 'all_held' });
       if (mock.refuse) return reply(route, 409, { error: 'Not on sale yet: it goes on sale once it is in the game.' });
       return reply(route, 200, { url: `https://checkout.stripe.com/c/pay/cs_test_mock${b.sku === hyper.sku && !mock.cancel ? 'F' : 'X'}` });
     }
@@ -9340,15 +9357,28 @@ await group('store-live', async () => {
     });
 
     await check('live: all 333 taken: said on the card, with no way to pay; the regular car and the free route stay', async () => {
-      mock.left = 0;
+      mock.left = 0; mock.gone = true;
       await reopen(); await founderIs('gone');
       const r = await cards(), free = await page.locator('.store-car[data-sku="hypercar-founder"] .store-car-free').textContent();
       await page.locator('.store-cars').evaluate((el) => el.scrollIntoView({ block: 'start' }));
       await storeShot(page, 'store-live-sold-out-1280.png');
-      mock.left = 37;
+      mock.left = 37; mock.gone = false;
       await reopen(); await founderIs('buy');
       expect(r['hypercar-founder'].run === '333 made, ever' && r['hypercar-founder'].act === 'All 333 are taken' && !r['hypercar-founder'].buttons.length && r['hypercar-regular'].state === 'buy' && /^Free instead: earn the regular OC Hypercar by driving\./.test(free), JSON.stringify({ r, free }));
       return `"${r['hypercar-founder'].act}"; the regular car: ${r['hypercar-regular'].buttons.join()}`;
+    });
+
+    await check('live: the last ones are only being paid for: the card says that, never that they are taken, and Try again brings Buy back', async () => {
+      mock.left = 0;
+      await reopen(); await founderIs('held');
+      const r = (await cards())['hypercar-founder'];
+      await page.locator('.store-cars').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await storeShot(page, 'store-live-held-1280.png');
+      mock.left = 1;
+      await page.locator('.store-car').getByRole('button', { name: 'Try again' }).click(); await founderIs('buy');
+      const one = (await cards())['hypercar-founder'].run; mock.left = 37; await reopen(); await founderIs('buy');
+      expect(/being paid for right now/.test(r.act) && !/taken/.test(r.act) && r.buttons.join() === 'Try again' && one === '1 of 333 left', JSON.stringify({ r, one }));
+      return `"${r.act}", then "${one}"`;
     });
 
     await check('live: the sign-in link is requested from Supabase Auth and comes back to the game', async () => {
@@ -9380,6 +9410,12 @@ await group('store-live', async () => {
       await sheet.getByLabel(/18 or over/).check();
       const held = await sheet.locator('.store-held').textContent();
       expect(/^A number is held for you while you pay, and goes back if you don.t\.$/.test(held), `the hold, before paying: "${held}"`);
+      // every one left is being paid for: said, and the button stays to try again
+      mock.held = true;
+      await sheet.getByRole('button', { name: /^Checkout/ }).click();
+      const busy = await sheet.locator('.store-err').innerText(), on = await sheet.getByRole('button', { name: /^Checkout/ }).isEnabled();
+      expect(/being paid for right now\. Nothing was charged\./.test(busy) && on && !calls.some((c) => c.path.startsWith('stripe:')) && (await cards())['hypercar-founder'].state === 'held', `held at the checkout: "${busy}", the button ${on ? 'on' : 'off'}`);
+      mock.held = false;
       // the last one went to somebody else a moment ago: the server holds nothing, so no payment page opens, and the store says so
       mock.soldOut = true;
       await sheet.getByRole('button', { name: /^Checkout/ }).click();

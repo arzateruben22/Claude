@@ -2053,7 +2053,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .car-track > .gcell.car:not(.centred) { opacity: 0.55; transform: scale(0.94); cursor: pointer; }
 /* a neighbour shows its car, its lock and its name and numbers; the blurb, the unlock bar, the list and DRIVE are the
    centred card's (owner, 2026-11-24: "DRIVE on the centred card"), so the row stays as tall as the centred card */
-.car-track > .gcell.car:not(.centred) .car-info > :is(span:not(.car-lock), .car-slot, .fe-more, .row, .car-swatches, .car-plate) { display: none; }
+.car-track > .gcell.car:not(.centred) .car-info > :is(span:not(.car-lock), .car-slot, .car-ways, .fe-more, .row, .car-swatches, .car-plate) { display: none; }
 .car-track > .gcell.car:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 /* the showroom's stage (Game.openReveal with a car): the reveal stage's dark room, 16:9 */
 .car-stage { position: relative; justify-self: stretch; aspect-ratio: 16 / 9; margin: -2px 0 8px; overflow: hidden;

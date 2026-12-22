@@ -59,25 +59,25 @@ const PLAYERS = { nothing: { plaque: false, car: false, earned: false }, earned:
 console.log('\nthe four players');
 await check('each one\'s edition, paint and garage words: only the plaque makes a Founder Edition; the regular one is the same standard car as the earned one', () => {
   const car = C.carById('oc-hyper'), out = {};
-  for (const [who, p] of Object.entries(PLAYERS)) { const from = F.hypercarFrom(p), ed = F.editionOf(from); out[who] = [from, ed, ed && C.paintForEdition(car, undefined, ed).toString(16), ed && C.blurbFor(car, from).split('.')[0]]; }
-  assert.deepEqual(out, { nothing: [null, null, null, null], earned: ['earned', 'standard', 'e6e8ea', "Prototype 01, earned on Founders' Road"], regular: ['bought', 'standard', 'e6e8ea', 'Prototype 01'], both: ['earned', 'standard', 'e6e8ea', "Prototype 01, earned on Founders' Road"],
+  for (const [who, p] of Object.entries(PLAYERS)) { const from = F.hypercarFrom(p), ed = F.editionOf(from); out[who] = [from, ed, C.paintForEdition(car, undefined, ed).toString(16), C.blurbFor(car, from).split('.')[0]]; }
+  assert.deepEqual(out, { nothing: [null, null, 'e6e8ea', 'Prototype 01'], earned: ['earned', 'standard', 'e6e8ea', "Prototype 01, earned on Founders' Road"], regular: ['bought', 'standard', 'e6e8ea', 'Prototype 01'], both: ['earned', 'standard', 'e6e8ea', "Prototype 01, earned on Founders' Road"],
     founder: ['founder', 'founder', 'c8d3e8', 'Prototype 01, Founder Edition'], 'founder who earned it too': ['founder', 'founder', 'c8d3e8', 'Prototype 01, Founder Edition'] });
   for (const p of Object.values(PLAYERS)) assert.equal(F.editionOf(F.hypercarFrom({ ...p, owner: true })), 'founder', 'owner mode drives the Founder Edition, as TEST');
 });
-const visit = (shop, server = 'asking', told = false, paying = false) => ({ shop, server, told, paying }), says = (left, live = true, onSale = [f.sku, r.sku]) => ({ live, onSale, left });
-const VISITS = { 'test mode': visit('test'), preview: visit('preview'), app: visit('app'), 'live, asking': visit('live'), 'live, silent': visit('live', 'silent'), 'live, 37 left': visit('live', says(37)), 'live, 0 left': visit('live', says(0)), 'live, no count came': visit('live', says(null)),
-  'live, nonsense count': visit('live', says(-1)), 'live build, test keys': visit('live', says(null, false)), 'live, not sold yet': visit('live', says(333, true, [])), 'live, told just now': visit('live', says(1), true), 'live, 0 left, their own page open': visit('live', says(0), false, true), 'app, told just now': visit('app', 'asking', true) };
+const visit = (shop, server = 'asking', told = false, paying = false) => ({ shop, server, told, paying }), says = (left, live = true, onSale = [f.sku, r.sku], soldOut = false) => ({ live, onSale, left, soldOut });
+const VISITS = { 'test mode': visit('test'), preview: visit('preview'), app: visit('app'), 'live, asking': visit('live'), 'live, silent': visit('live', 'silent'), 'live, 37 left': visit('live', says(37)), 'live, 0 left': visit('live', says(0, true, [f.sku, r.sku], true)), 'live, 0 left but not all sold': visit('live', says(0)), 'live, no count came': visit('live', says(null)),
+  'live, nonsense count': visit('live', says(-1)), 'live build, test keys': visit('live', says(null, false)), 'live, not sold yet': visit('live', says(333, true, [])), 'live, told just now': visit('live', says(1), 'gone'), 'live, told that the rest are held': visit('live', says(1), 'held'), 'live, 0 left, their own page open': visit('live', says(0), false, true), 'app, told just now': visit('app', 'asking', 'gone'), 'app, told that the rest are held': visit('app', 'asking', 'held') };
 await check('the cards, for every player and every answer: who may buy which, what is sold out, and never a regular car for somebody who has one', () => {
   const show = (p, v) => { const a = H.founderCard(p, v, f.sku), b = H.regularCard(p, v, r.sku); return `${a.state}${a.left ? ' ' + a.left : ''} | ${b.state}`; };
   const table = Object.fromEntries(Object.entries(PLAYERS).map(([who, p]) => [who, Object.fromEntries(Object.entries(VISITS).map(([w, v]) => [w, show(p, v)]))]));
-  const base = { 'test mode': 'buy', preview: 'soon', app: 'buy', 'live, asking': 'asking', 'live, silent': 'silent', 'live, 37 left': 'buy 37', 'live, 0 left': 'gone', 'live, no count came': 'silent', 'live, nonsense count': 'silent', 'live build, test keys': 'buy', 'live, not sold yet': 'soon', 'live, told just now': 'gone', 'live, 0 left, their own page open': 'buy', 'app, told just now': 'gone' };
+  const base = { 'test mode': 'buy', preview: 'soon', app: 'buy', 'live, asking': 'asking', 'live, silent': 'silent', 'live, 37 left': 'buy 37', 'live, 0 left': 'gone', 'live, 0 left but not all sold': 'held', 'live, no count came': 'silent', 'live, nonsense count': 'silent', 'live build, test keys': 'buy', 'live, not sold yet': 'soon', 'live, told just now': 'gone', 'live, told that the rest are held': 'held', 'live, 0 left, their own page open': 'buy', 'app, told just now': 'gone', 'app, told that the rest are held': 'held' };
   const want = (reg, founder) => Object.fromEntries(Object.keys(VISITS).map((w) => [w, `${founder ?? base[w]} | ${typeof reg === 'function' ? reg(w) : reg}`]));
   assert.deepEqual(table, { nothing: want((w) => (w === 'preview' || w === 'live, not sold yet' ? 'soon' : 'buy')), earned: want('earned'), regular: want('bought'), both: want('bought'), founder: want('hidden', 'yours'), 'founder who earned it too': want('hidden', 'yours') });
   return `${Object.keys(PLAYERS).length} players × ${Object.keys(VISITS).length} answers`;
 });
 await check('"how many are left" shows only from a live store that answered; everywhere else it is "333 made, ever"', () => {
   const line = (w) => H.runLine(H.founderCard(PLAYERS.nothing, VISITS[w], f.sku));
-  assert.equal(line('live, 37 left'), '37 of 333 left'); assert.equal(H.founderStop.gone, 'All 333 are taken');
+  assert.equal(line('live, 37 left'), '37 of 333 left'); assert.equal(H.founderStop.gone, 'All 333 are taken'); assert.match(H.founderStop.held, /being paid for right now.*Try again in a few minutes/); assert.doesNotMatch(H.founderStop.held, /taken|sold/);
   for (const w of Object.keys(VISITS)) if (w !== 'live, 37 left') assert.equal(line(w), '333 made, ever', w);
 });
 await check('the free route is on both cards for whoever hasn\'t the car, and what they have is said to whoever has; no hurry in any of it', () => {
@@ -140,8 +140,23 @@ await check('all 333 taken: the server holds nothing, no payment page opens, and
   const a = await L.payments.checkout(REQ); assert.deepEqual(a, { ok: false, code: 'sold_out', message: 'All 333 are taken. Nothing was charged.' }); assert.deepEqual(L.went, []);
   const body = L.calls.find((c) => c.path.endsWith('create-checkout')).body; assert.ok(!Object.keys(body).some((k) => /price|amount|number|serial|user/i.test(k)), 'the page sends no price, number or account');
 });
+await check('every number left is being paid for: the store is told that, never that they are taken', async () => {
+  const why = 'Every number that is left is being paid for right now. Nothing was charged.';
+  const L = await live('https://play.example/', (x) => (x.pathname.endsWith('create-checkout') ? [409, { error: why, code: 'all_held' }] : [201, {}])); assert.deepEqual(await L.payments.checkout(REQ), { ok: false, code: 'all_held', message: why }); assert.deepEqual(L.went, []);
+});
+await check('a player without the car: the garage card shows the free one, not the Founder Edition, and says what the Store\'s adds', () => {
+  const car = C.carById('oc-hyper'); assert.match(C.blurbFor(car, null), /^Prototype 01\. /); assert.doesNotMatch(C.blurbFor(car, null), /Founder/); assert.equal(C.paintForEdition(car, { 'oc-hyper': 0xc8d3e8 }, null), 0xe6e8ea);
+  assert.equal(H.HYPERCAR_WAYS, 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver and Founder Ice.');
+});
+await check('once the store is live, what a test purchase gave is looked past on this phone; the real one counts; before that both do', async () => {
+  const row = (g, test, serial = null) => ({ entitlement: g, sku: f.sku, granted_at: '2027-01-01', serial, test }); let mode = false, rows = f.grants.map((g) => row(g, true));
+  const L = await live('https://play.example/', (x) => (x.pathname.endsWith('/entitlements') ? [200, rows] : [200, { livemode: mode, on_sale: [f.sku], left: {}, sold_out: {} }]));
+  await L.payments.onSaleFromServer(); await L.ents.restore(); assert.ok(L.ents.has('plaque-founder-edition')); assert.match(L.calls.find((c) => c.path.endsWith('/entitlements')).search, /test/);
+  mode = true; await L.payments.onSaleFromServer(); assert.ok(!L.ents.has('plaque-founder-edition')); assert.ok(!L.ents.storeCars().owned.length);
+  rows = f.grants.map((g) => row(g, false, 9)); await L.ents.restore(); assert.equal(L.ents.serialOf('plaque-founder-edition'), 9);
+});
 await check('the count and what is on sale come from the server; a server that says nothing useful is silent', async () => {
-  const L = await live('https://play.example/', () => [200, { livemode: true, on_sale: [f.sku], left: { [f.sku]: 12 } }]); assert.deepEqual(await L.payments.onSaleFromServer(), { livemode: true, on_sale: [f.sku], left: { [f.sku]: 12 } });
+  const L = await live('https://play.example/', () => [200, { livemode: true, on_sale: [f.sku], left: { [f.sku]: 12 }, sold_out: { [f.sku]: false } }]); assert.deepEqual(await L.payments.onSaleFromServer(), { livemode: true, on_sale: [f.sku], left: { [f.sku]: 12 }, sold_out: { [f.sku]: false } });
   for (const bad of [[500, {}], [200, {}], [200, 'x']]) { const M = await live('https://play.example/', () => bad); assert.equal(await M.payments.onSaleFromServer(), null); }
   // one that never answers is silent too, after a few seconds
   const M = await live('https://play.example/', () => [200, {}]), wait = AbortSignal.timeout; let ms = 0;
@@ -188,13 +203,13 @@ await check('back after paying for real while the items can\'t be read (a droppe
   assert.deepEqual(test.map((s) => s.kind), ['waiting', 'paid']); assert.equal(looks, 1); assert.equal(test[1].receipt.number, null); assert.equal(test[1].receipt.test, true); assert.equal(T.founder.plaqueNumber(test[1].receipt.number), 'No. 0000 · TEST');
 });
 await check('a payment the server refused: each reason in its own words, always with the refund', async () => {
-  for (const [why, re] of [['none_left', /All 333 Founder Editions were taken before this payment/], ['duplicate', /already has an OC Hypercar Founder Edition/], ['owned', /already has the OC Hypercar/], ['window', /no longer sold/], [null, /could not be completed/]]) {
+  for (const [why, re] of [['none_left', /No Founder Edition was left when this payment went through/], ['duplicate', /already has an OC Hypercar Founder Edition/], ['owned', /already has the OC Hypercar/], ['window', /no longer sold/], [null, /could not be completed/]]) {
     const L = await live('https://play.example/?checkout=success&session_id=cs_live_abc', () => [200, [{ sku: f.sku, amount_cents: 2499, currency: 'usd', status: 'refused', refused_why: why, created_at: '2027-01-01' }]]);
     const states = []; await L.payments.confirmReturn((s) => states.push(s)); assert.match(states.at(-1).message, re); assert.match(states.at(-1).message, /refunded in full/);
   }
 });
 await check('...and when Stripe\'s refund has landed before the player is back (the row reads refunded and keeps its reason): the same words, at once, and never "your items will appear"', async () => {
-  for (const [why, re] of [['none_left', /All 333 Founder Editions were taken before this payment/], ['duplicate', /already has an OC Hypercar Founder Edition/], ['owned', /already has the OC Hypercar/], [null, /was refunded in full, so nothing was added/]]) {
+  for (const [why, re] of [['none_left', /No Founder Edition was left when this payment went through/], ['duplicate', /already has an OC Hypercar Founder Edition/], ['owned', /already has the OC Hypercar/], [null, /was refunded in full, so nothing was added/]]) {
     let looks = 0;
     const L = await live('https://play.example/?checkout=success&session_id=cs_live_abc', (x) => { if (x.pathname.endsWith('/purchases')) looks++; return [200, [{ sku: f.sku, amount_cents: 2499, currency: 'usd', status: 'refunded', refused_why: why, created_at: '2027-01-01', settled_at: null }]]; });
     const states = await back(L);
@@ -236,6 +251,16 @@ await check('the order is price, hold, Apple\'s sheet, our server, done: the num
 await check('no number to hold: Apple\'s sheet never opens and the button says all 333 are taken', async () => {
   const A = await app({ hold: { ok: false, code: 'sold_out', message: 'All 333 are taken. Nothing was charged.' } }), res = await A.buy(); assert.deepEqual(A.log, ['price', 'hold']); assert.deepEqual([res.code, res.message], ['sold_out', 'All 333 are taken. Nothing was charged.']);
 });
+await check('...or that every number left is being paid for: no sheet either', async () => {
+  const why = 'Every number that is left is being paid for right now. Nothing was charged.';
+  const A = await app({ hold: { ok: false, code: 'all_held', message: why } }), res = await A.buy(); assert.deepEqual([A.log, res.code, res.message], [['price', 'hold'], 'all_held', why]);
+});
+await check('deleting the account says first that the number goes for good, and that a payment still waiting for a parent would be lost', async () => {
+  assert.deepEqual(H.deletingLoses({ plaque: false, waiting: false }), []); const both = H.deletingLoses({ plaque: true, waiting: true }); assert.equal(both.length, 2);
+  assert.match(both[0], /number, plaque and paint go with this account for good\. They can.t be restored or bought again\./); assert.match(both[1], /waiting for a parent.s OK/);
+  const A = await app({ sheet: 'pending' }); assert.equal(A.iap.carWaiting('u1'), false); await A.buy(); assert.equal(A.iap.carWaiting('u1'), true); assert.equal(A.iap.carWaiting('u2'), false);
+  A.st.sheet = 'purchased'; await A.buy(); assert.equal(A.iap.carWaiting('u1'), false, 'it arrived');
+});
 await check('signed out, no account server, or the App Store still at another price: nothing is held and no sheet opens', async () => {
   const out = await app({ account: '' }); assert.equal((await out.buy()).code, 'auth'); assert.deepEqual(out.log, []); assert.equal(out.iap.carAccount(), ''); await out.iap.carSignIn(); assert.equal(out.iap.carAccount(), 'u1');
   const old = await app({ cents: '999' }), res = await old.buy(); assert.match(res.message, /another price.*Nothing was charged/); assert.deepEqual(old.log, ['price']);
@@ -256,7 +281,7 @@ await check('Apple took the payment and no number was left: the regular car at o
   const res = await A.buy(); assert.equal(res.ok, true); assert.equal(res.receipt.why, 'none_left'); assert.deepEqual(res.receipt.grants, ['car-oc-hyper']);
   assert.ok(A.ents.storeCars().owned.includes('oc-hyper')); assert.ok(!A.ents.has('plaque-founder-edition')); assert.deepEqual(A.iap.unnumbered(), [], 'told on the receipt, so not told twice');
   A.st.items = 'offline'; await A.iap.syncCars(); assert.ok(A.ents.storeCars().owned.includes('oc-hyper'), 'offline, the car stays');
-  assert.match(H.noNumber.what, /no number left to give you\. You have the regular OC Hypercar now/); assert.match(H.noNumber.how.join(' '), /reportaproblem\.apple\.com.*Request a refund.*the car goes back too/); assert.equal(H.APPLE_REFUND_URL, 'https://reportaproblem.apple.com');
+  assert.match(H.noNumber.what, /no number to give you\. You have the regular OC Hypercar now/); assert.match(H.noNumber.how.join(' '), /reportaproblem\.apple\.com.*Request a refund.*the car goes back too/); assert.equal(H.APPLE_REFUND_URL, 'https://reportaproblem.apple.com');
 });
 await check('...and when that payment finished while the app was closed, the store tells them on the next visit, until they close the note or Apple refunds it', async () => {
   const A = await app({ items: { owned: [{ entitlement: 'car-oc-hyper', sku: r.sku, granted_at: '2027-01-01' }], unnumbered: [{ id: '77', why: 'none_left' }] } });

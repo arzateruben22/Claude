@@ -17035,3 +17035,74 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - **v96** built 7:41 PM PT in the release worktree from 19136d8ad (Chad's suit and sunglasses, the engine about half as loud
   under throttle, the Fan Club emote). Checks running; results follow in the next entry.
 
+## 2026-12-22 ~12:47 AM PT · 333 Founder Editions at $24.99, ever, and a regular OC Hypercar at $9.99
+
+Branch `claude/founder-200-2026-12-21` (local, not pushed), from `claude/pursuit-one` at 368600a62. It merges with
+`claude/founder-fire-2026-12-21` (the flames and the emblem), not before it. Brief:
+`owner-refs/briefs/founder-200-2026-12-21.md`. The owner's words: "Yes 200 at that price then!", then,
+at ~8:47 PM PT, "Well also make it 333 instead of 200": the number was changed everywhere in one commit (file and branch
+names, and the owner's quoted words, still say 200). Test mode; nothing is deployed and no outside service was
+called.
+
+**What a player gets.** One car, three ways, driving the same: a Founder Edition ($24.99, one of 333, its number on the plaques,
+Glacier Silver, Founder Ice), the regular OC Hypercar ($9.99, no limit), or free by driving (400 active miles and a 4:00
+Heat 5 chase, no deadline). No date on any of them. The Founders package keeps its own terms and date.
+
+**How the 333 are kept** (`server/supabase/migrations/0008_founder_200.sql`, `functions/_shared/cars.ts`; step by step in
+`server/README.md`):
+- Numbers given out plus live holds never pass 333, checked under one lock. The table refuses a 334th number, and refuses to
+  have its limit edited.
+- A number is held for the player before Stripe's page (or Apple's sheet) opens: one hold and one open page a player, 45
+  minutes against a page that closes after 31 (Stripe allows nothing under 30). It goes back when they return unpaid, when
+  Stripe says the page expired, or by itself.
+- One database transaction uses the hold, gives the number and writes the items, or refuses. Refused on the web means refunded
+  in full (none left, a second one, a regular car they already have). Through Apple, with none left, the player gets the
+  regular car at once, is told so plainly with how to ask Apple for the money back, and the payment is in `apple_no_number`.
+- A refunded number is retired. Test purchases run in a run of their own and carry no number; the plaque reads TEST.
+- The public count is one number, from the server, shown only by a live store that has answered.
+- Live keys don't sell the Founder Edition until both `looks` lines in `catalog.json` (flames, emblem) say `in_game: true`.
+
+**The Store** (`src/store/hypercar.ts` decides, `src/ui/Store.tsx` draws): two cards, side by side or stacked on a phone, the
+free route on both; sold out is a plate where the button was; the server silent says so, with Try again; nobody is sold a
+regular car they have, and a founder isn't offered one. No timers and no hurry.
+
+**Results** (exact; the machine was shared, three jobs at a time; all at 333):
+- `founder-run.mjs` "42/42 passed in 9 s" (333 issued to 333 purchases, the 334th refused at the checkout, in the app and if it
+  pays; 50 parallel connections for the last one: 1 hold, 49 "none left"; 60 players for 25 numbers: never over).
+- `serial-webhook.mjs` "25/25 passed"; `run-local.sh` "PASS: 46 forbidden reads, writes and calls refused, none got through";
+  `ultra-accounts.mjs` exit 0.
+- `founder-200.mjs` "29/29 passed"; `founder-extras.mjs` "all passed"; `apple-iap.mjs` 4 of 4; `progress.mjs` "109 of 109 checks
+  passed"; `npm run store:check` "catalog ok"; `npx tsc --noEmit -p .` clean; `npm run build` ok.
+- `regression.mjs --only=store,store-founders,store-live` "34/34 passed"; the plaque and earned-garage checks "4/4 passed".
+- The hypercar card's reveal check: not run at 333 for the same reason; at 200 it timed out opening the garage on the loaded machine, a step that passed today.
+- `app-build.mjs --only=app,store`: not run at 333: it waited 100 minutes for a machine slot and was stopped. The app build itself is ok. At 200, on the same code (7:14 PM PT), 9 of 10: both OC Hypercar checks passed; "Buy goes to the seam only" fails because it counts a
+  `blob:` address made inside the page (a menu car picture, `stillUrls` in Game.ts, not this branch) as a request.
+
+**Faults the new checks found, all fixed:** two tabs could leave one player two payable pages (a missing lock); a test purchase
+by a player with a real number wiped it off their plaque; a payment for an account deleted meanwhile was retried for ever in
+place of being refunded; offline in the app, the car given in place of a number left the garage; whoever held the last number
+and stepped back from Stripe's page was told all were taken; a payment already refunded waited for items that never come; a real
+purchase's receipt could go out without its number.
+
+**Existing checks changed to the new terms** (none loosened): `serial-webhook.mjs` (prices from the catalog, live events, numbers
+through `settle_purchase`; the window cases now use the old Founder Pack, the one item with a window), `rls-probe.sql` and
+`run-local.sh` (0008, a fixed count of refusals, runs as root), `ultra-accounts.mjs` (its stand-in lacked the table 0006
+added: it failed 12 of 12 before this work), `store-check-catalog.mjs` (exact owner prices, the limit, no date, no hurry),
+`founder-extras.mjs` (the car has no window), `regression.mjs` (garage: 333 made; store: four cards, $24.99 and $9.99, the
+receipt's number; store-live: the live answer with its count), `app-build.mjs` (the fake App Store's prices).
+
+**Not done, or not as the brief says:**
+- The sill and console plates of every numbered car still say "OC Hypercar · Prototype 01" above the number, as before this
+  work: the owner's to decide.
+- Real money in the iPhone app: the server takes Apple's sandbox only and the purchase handler is in debug builds only, as for
+  every app purchase. A Founder Edition bought in the app today is a test and reads TEST.
+- Ask to Buy doesn't extend a hold: a parent's yes after 45 minutes gets a number if one is free, else the regular car.
+- The app doesn't show how many are left (it asks our server only when somebody buys).
+- Added beyond the brief: ten holds a player a day, so nobody can sit on a number.
+- `CLAUDE.md`'s never-sell-power line names only the Founder Edition; the regular car runs under the same two-tune rule and
+  should be named there (the owner's file to change). `PROJECT_OC_HANDOFF.md` is left to the session.
+- `claude/founder-fire-2026-12-21` meets this branch in `PlayerCar.ts` and `App.tsx` (two conflicts to settle by hand; its own
+  code names no number of cars). `claude/pursuit-one` merges cleanly.
+- Nothing ran against a real Stripe, Supabase or Apple, or on a real iPhone; the Swift change (one product id) was not compiled.
+
+Pictures: `control/ui/founder-200-2026-12-21/`.

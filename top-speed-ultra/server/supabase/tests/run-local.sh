@@ -27,7 +27,7 @@ echo "migrations ran twice: $(cd "$here/../migrations" && ls 0*.sql | tr '\n' ' 
 sed '/^$/d; s/^psql:[^E]*ERROR:/  refused:/' "$tmp/probe"
 # every refusal in the probe is one it asks for, and there are this many: a write that got through, or any other error,
 # makes the count come out wrong
-want=46    # 13 on 0001's tables, 14 on 0002's, 19 on 0008's
+want=58    # 13 on 0001's tables, 14 on 0002's, 31 on 0008's
 refused="$(grep -cE 'ERROR:  (permission denied for|new row( for relation "[a-z_]+")? violates)' "$tmp/probe" || true)"
 errors="$(grep -c 'ERROR:' "$tmp/probe" || true)"
 if [ "$refused" != "$want" ] || [ "$errors" != "$want" ]; then echo "FAIL: $refused refused of $errors errors, $want expected"; exit 1; fi

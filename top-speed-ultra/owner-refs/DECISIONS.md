@@ -1901,6 +1901,9 @@ Decided:
 
 Brief: `owner-refs/briefs/founder-200-2026-12-21.md`.
 
+**Changed ~8:47 PM PT: 333, not 200.** The owner: "Well also make it 333 instead of 200". Numbered 1 to 333, "042 / 333", the
+334th refused. The prices stay. Every "200" above that counts Founder Editions now means 333.
+
 ## 2026-12-21 ~4:52 PM PT: v95 goes live when it passes
 
 > push v95 live once it passes

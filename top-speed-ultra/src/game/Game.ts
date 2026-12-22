@@ -1695,7 +1695,7 @@ export class Game {
     own = own && !preview && car === this.carId;
     const trim = carFinish(preview, own ? OWN_STAGE_SLOTS : false);
     if (trim.paint) look = { ...look, ...trim.paint };
-    return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels), ...(own ? { own } : {}) };
+    return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition !== 'founder', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels), ...(own ? { own } : {}) };
   }
   // a stage's car in its show's store look (the finish and the matching calipers), after buildReveal built it in the colour
   private dressStage(stage: RevealStage, sh: StageShow) {

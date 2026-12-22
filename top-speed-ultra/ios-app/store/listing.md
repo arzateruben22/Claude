@@ -96,7 +96,7 @@ Marketing URL optional.
 ## Notes for App Review
 
     Top Speed OC: Ultra is a complete offline driving game: the whole game (3D world, map data, music and fonts) is
-    inside the app, rendered with WebGL. It needs no network and no account.
+    inside the app, rendered with WebGL. Playing needs no network and no account.
 
     How to try it: tap Start run on the menu for Free Drive (touch controls on screen; pull the brake up to drift),
     or choose Pursuit and tap Start run for the police chase mode. Pause is the button at the top left during a drive.
@@ -105,6 +105,10 @@ Marketing URL optional.
     Purchases: TODO (owner, after the Mac step) either "This version offers no In-App Purchases. The Store screen
     shows only Restore Purchases." or the list of non-consumable cosmetic items, each bought with In-App Purchase,
     with Restore Purchases in the Store. The app has no other way to pay and links to no web store.
+
+    TODO (owner, for a build that has accounts; leave it out of one that doesn't): "Sign in with Apple is optional and is
+    never needed to play. It is needed only for cloud saves and for purchases that belong to an account: Ultra Gems, the
+    Starter, the Pass, the Club and the numbered OC Hypercar Founder Edition. Account & saves > Delete account removes it."
 
     The store asks the player's birth month and year before any purchase and is for players 13 and over.
 
@@ -117,4 +121,6 @@ Marketing URL optional.
 
     Contact for review: TODO (owner: name, phone, email in App Store Connect's App Review Information).
 
-The demo account fields stay empty: there is no sign-in.
+The demo account fields: empty for a build without accounts. A build that sells anything tied to an account (see `products.md`)
+has Sign in with Apple, so say there that the reviewer can sign in with their own Apple ID (TODO, owner: or give a test
+account).

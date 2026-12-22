@@ -100,15 +100,16 @@ export function paintFor(c: CarDef, saved?: Record<string, number>) {
   return h !== undefined && (PAINTS[c.id] ?? []).some((p) => p.hex === h) ? h : c.paint;
 }
 
-// the garage card's blurb: the standard OC Hypercar, earned or bought, never says "Founder Edition"
+// the garage card's blurb: only a Founder Edition says so. A player without the car reads about the one they can earn
 export function blurbFor(c: CarDef, from: HypercarFrom) {
-  return c.id === 'oc-hyper' && (from === 'earned' || from === 'bought') ? c.blurb.replace('Prototype 01, Founder Edition.', from === 'earned' ? "Prototype 01, earned on Founders' Road." : 'Prototype 01.') : c.blurb;
+  return c.id === 'oc-hyper' && from !== 'founder' ? c.blurb.replace('Prototype 01, Founder Edition.', from === 'earned' ? "Prototype 01, earned on Founders' Road." : 'Prototype 01.') : c.blurb;
 }
 // the paint a car wears for an edition of the hypercar: the standard car (earned, or the regular one bought) never wears
-// Glacier Silver, which stays the Founder Edition's; it wears Platinum instead
+// Glacier Silver, which stays the Founder Edition's; it wears Platinum instead. A player without the car (null) is shown the
+// one they can earn, so it wears Platinum too
 export function paintForEdition(c: CarDef, saved: Record<string, number> | undefined, edition: 'founder' | 'standard' | null) {
   const h = paintFor(c, saved);
-  return c.id === 'oc-hyper' && edition === 'standard' && h === GLACIER_SILVER.hex ? 0xe6e8ea : h;
+  return c.id === 'oc-hyper' && edition !== 'founder' && h === GLACIER_SILVER.hex ? 0xe6e8ea : h;
 }
 
 // Wheels (U5, the garage's Wheels tab): two rim styles per car, the first the car's own (car-shape.ts), the second a

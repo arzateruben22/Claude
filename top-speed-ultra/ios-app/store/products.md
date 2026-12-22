@@ -89,9 +89,9 @@ product. The historical catalog below retains its own optional bridge contract.
 | Catalog sku | Product id | Type | Reference name | Price (web) | App Store price | In version 1? |
 | --- | --- | --- | --- | --- | --- | --- |
 | `hypercar-founder` | `com.topspeedoc.ultra.hypercar_founder` | Non-Consumable | OC Hypercar Founder Edition | $24.99 | **$24.99** (owner, 2026-12-21; it was $9.99) | **Not before the flames, the emblem and the live server steps below**: 333 made, ever |
-| `hypercar-regular` | `com.topspeedoc.ultra.hypercar_regular` | Non-Consumable | OC Hypercar | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes** |
-| `ultra-graphics` | `com.topspeedoc.ultra.ultra_graphics` | Non-Consumable | Ultra graphics | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes** |
-| `founders-package` | `com.topspeedoc.ultra.founders_package` | Non-Consumable | Founders Package | $4.99 | **$4.99** (owner, 2026-12-15) | **Yes** |
+| `hypercar-regular` | `com.topspeedoc.ultra.hypercar_regular` | Non-Consumable | OC Hypercar | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes, once the `OcStore` plugin is built** (`ios-app/README.md` step 7; see "Open steps" below) |
+| `ultra-graphics` | `com.topspeedoc.ultra.ultra_graphics` | Non-Consumable | Ultra graphics | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes, once the `OcStore` plugin is built** (the same step) |
+| `founders-package` | `com.topspeedoc.ultra.founders_package` | Non-Consumable | Founders Package | $4.99 | **$4.99** (owner, 2026-12-15) | **Yes, once the `OcStore` plugin is built** (the same step) |
 | `cast-pack-duo` | `com.topspeedoc.ultra.chad_pack` | Non-Consumable | Chad Pack | $12.99 (not on sale) | **$12.99** (owner, 2026-12-15) | **No**: not on sale and hidden in the app (`SHOW_COMING_SOON`); owner decision B5 |
 
 Prices: App Store Connect sets a price by choosing from Apple's price points for the base country (the U.S.), and
@@ -99,15 +99,24 @@ Apple fills in the other countries. Pick the point in App Store Connect; nothing
 app shows (`iap.ts` shows the price StoreKit returns, in the player's currency). Apple keeps 15 % under the Small
 Business Program (apply for it; under $1M a year) or 30 %: at 15 %, $24.99 leaves $21.24 and $9.99 leaves $8.49.
 
+### Open steps before any of these can be sold in the app
+
+- **The regular car and the Founders Package: nothing in the iPhone app can sell them yet.** `src/store/iap.ts` buys them
+  through a plugin named `OcStore`, which is only described (`ios-app/README.md`, step 7) and not written. Today Buy says "In-App
+  Purchase is not connected in this build yet". The tests use a stand-in for it. Don't send these products to review before
+  the plugin is built and tried on a phone.
+- **The Founder Edition**: its purchase code exists in debug builds only, for Apple's sandbox (`OCApple.swift`). It also waits for
+  the flames, the emblem and the live server (`server/README.md`, "Not built yet").
+
 ### The 333 Founder Editions: how the app keeps to 333
 
 (Brief: `owner-refs/briefs/founder-200-2026-12-21.md`. Code: `src/store/iap.ts` `buyNumbered`, `src/ultra/cloud.ts`
 `carServer`, `server/supabase/functions/_shared/cars.ts`, migration `0008_founder_200.sql`.)
 
 1. The player signs in with Apple first, because a number belongs to an account. (The regular car and the Founders
-   Package need no account: the Apple ID is enough.)
+   Package need no account: the Apple ID is enough. Gems, the Starter, the Pass and the Club belong to the account too.)
 2. The app asks our server to **hold a number** for that account, for 45 minutes. No number to hold: Apple's sheet never
-   opens, and the button says all 333 are taken.
+   opens, and the app says why: all 333 are taken, or every number that is left is being paid for right now.
 3. Apple's sheet opens, with the account attached to the purchase (`appAccountToken`). If the player closes it, the number
    goes back at once.
 4. The app sends Apple's signed receipt to our server, which checks it and gives the number. Apple's own notification does
@@ -118,6 +127,9 @@ Business Program (apply for it; under $1M a year) or 30 %: at 15 %, $24.99 leave
    (reportaproblem.apple.com), and the payment is listed for the owner in Supabase: SQL Editor,
    `select * from apple_no_number;`.
 6. Apple's refund retires the number. It is never sold again.
+7. Deleting the game account gives the number up for good: Apple's receipt is tied to that account, and a product of this type
+   can't be bought twice on one Apple ID. The app says so before it deletes, and warns when a purchase is still waiting for a
+   parent's OK. A payment Apple takes after the account is gone can't be given to anybody: it is in `apple_no_number` too.
 
 Apple's sandbox purchases go through all of this in a run of their own and never take one of the 333: the plaque reads
 TEST. The server accepts only the sandbox today (`_shared/apple.ts`), and the purchase handler is compiled into debug
@@ -184,16 +196,22 @@ it and change the price; the product ID can't be changed and doesn't need to be.
 - Localization, English (U.S.):
 - Display name (27): `OC Hypercar Founder Edition`
 - Description (44): `One of 333, ever. Your own number, 1 to 333.`
-- Review screenshot: the Store's Founder Edition card, from the app build on a phone
-- Review note: "A limited run: 333 are made, ever, numbered 1 to 333. Our server gives the number and it belongs to the
-  player's account, so this one purchase asks for Sign in with Apple first; no other item needs an account. Before the
-  payment sheet opens, the app asks our server to hold a number for 45 minutes. If none is left, the sheet does not open
-  and the Store says all 333 are taken. If a payment ever goes through with none left, the player gets the regular OC
+- Review screenshot: the Store's Founder Edition card, from the app build on a phone. Attach a second picture to the app's
+  review notes: a numbered plaque (`control/ui/founder-200-2026-12-21/plaques-042-288-333.png`)
+- Review note: "A limited run: 333 are made, ever, numbered 1 to 333. Our server gives the number, so
+  this purchase needs Sign in with Apple: the number belongs to the player's account. The regular OC Hypercar and the
+  Founders Package do not need one, and playing never does. Where: main menu > More > Store > OC Hypercar Founder Edition.
+  Review and sandbox purchases never use one of the 333, so your receipt and plaques read No. 0000 · TEST. A customer's
+  read like 042 / 333 (second picture). The plaques are on the door sill and the center console: choose the car in the
+  Garage, start Free Drive and look from the driver's seat. This item is offered in the United States only. Before the
+  payment sheet opens, the app asks our server to hold a number for 45 minutes. If all 333 are sold, or the last ones are
+  being paid for at that moment, the sheet does not open and the Store says so. If a payment ever goes through with none left, the player gets the regular OC
   Hypercar at once and is shown how to ask Apple for a refund. It grants the OC Hypercar with its number on two plaques,
   Glacier Silver paint and Founder Ice lights. The car is fastest in Free Drive only; in Pursuit, the scored mode, it
   runs a tune at or under the best car you can earn. The same car, without the number and the look, is free to earn by
   driving (400 active miles and a 4:00 Heat 5 Pursuit run, no deadline) or $9.99. Restore Purchases is on the Store
-  screen. Test account: (TODO, owner)."
+  screen; the number comes back after signing in to the same account. Deleting the account (Account & saves) gives up the
+  number for good, and the app says so first. Test account: (TODO, owner)."
 - When the flames and the emblem are in the game, add to the note: "Looks only: flames past 150 mph, and a steering wheel
   emblem drawn from the number."
 

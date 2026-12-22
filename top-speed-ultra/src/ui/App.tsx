@@ -63,6 +63,7 @@ import { BestsRecords, BestsCard, fmtScore } from './BestsCard';
 import { storeReturnPending } from '../store/payments';
 import { equippedPaint, equipPaint } from '../store/locker';
 import { has } from '../store/entitlements';
+import { HYPERCAR_WAYS } from '../store/hypercar';
 import { FoundersCollection } from './Founders';
 import type { StageLook } from '../game/Game';
 import { OcLockup } from './Mark';
@@ -921,7 +922,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // the economy's goals and venue passport (progress.tsx ProgressStrip), and the cast's character picker (CastPicker.tsx)
     { key: 'goals', node: <button type="button" data-goals onClick={() => { setMoreOpen(false); setPanel('goals'); }}><Ico name="career" />Goals</button> },
     { key: 'cast', node: <button type="button" className="cast-pick-btn" onClick={() => { setMoreOpen(false); setPanel('cast'); }}>{castNow ? <img className="ico-portrait" src={PORTRAITS[castNow.id]} alt="" width={22} height={28} /> : <Ico name="driver" />}Character<small>{castNow ? castNow.name : 'Choose'}</small></button> },
-    { key: 'store', node: <button type="button" className="store-open" aria-label="Store" onClick={() => { setMoreOpen(false); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</span></span></button> },
+    { key: 'store', node: <button type="button" className="store-open" aria-label="Store" onClick={() => { setMoreOpen(false); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</span></span></button> },
     { key: 'feedback', node: <button type="button" onClick={() => { setMoreOpen(false); openFeedback(); }}><Ico name="chat" />Feedback</button> },
     { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · an arcade preview, separate from OC</small></a> },  ];
   if (!pursuitOn) moreItems.unshift({ key: 'activities', node:
@@ -1572,7 +1573,9 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
     })()}
     {/* named for its car: the menu's Drive dock stays on screen beside the garage, and is the only plain "Drive" */}
     {tab === 'cars' && <CarCarousel cars={(IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles))} start={game.carId} onMove={() => game.holdStills()} peek={wide ? (c, show) => { const pt = paintForEdition(c, settings.paints, game.hypercarEdition), wn = equippedPaint(c.id); return <button type="button" className="car-peek" onClick={show} aria-label={`Show the ${c.name}`}><span className="car-peek-img"><ShowroomStill game={game} car={c.id} paint={pt} look={wn} /></span><b>{c.name}</b></button>; } : undefined} cls={(c) => (game.carId === c.id ? ' on' : '') + (c.founder ? ' founder' : '') + (c.pack ? ' pack' : '') + (pr.glowing(c.id) ? ' unlocked-now' : '')} card={(c, centred, near) => {
-        const f = figures(c), owned = p.vehicles.includes(c.id), driving = game.carId === c.id, std = !!c.founder && game.hypercarEdition === 'standard', glow = pr.glowing(c.id);
+        const f = figures(c), owned = p.vehicles.includes(c.id), driving = game.carId === c.id, std = !!c.founder && game.hypercarEdition !== 'founder', glow = pr.glowing(c.id);
+        // (std: the standard OC Hypercar. A player who has none sees that one too: it is the car they can earn. Only a Founder
+        // Edition's owner sees the founder look here; the Store shows what it is)
         const locked = !owner && !owned, miles = (CAR_MILES as Record<string, number>)[c.id];
         // a pack's car (the Rossini Scarlatta, castPack.ts): locked until the pack's grant, or a test build's TEST switch
         const pack = c.pack ? packOffer() : null, byTest = !!pack && owned && !packCarOwned();
@@ -1586,7 +1589,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
               : <div className="car-stage car-ph" aria-hidden="true"><ShowroomStill game={game} car={c.id} paint={paint} look={worn} urgent={near} /></div>}
             {locked && <span className="car-lock"><Ico name="lock" />{c.founder ? "Founders' Road · free" : pack ? `${pack.name} · ${pack.age}+` : c.id === TEMPESTA.car ? `After Hours Cases · Epic` : miles ? `Opens at ${miles} mi` : 'Locked'}</span>}
             <div className="car-info">
-            <div className="carhead"><span className="paint" title={worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">{game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : 'From the Store'}</span> : <span className="chip ice">Founder Edition</span>)}{pack && <span className="chip ice pack">{byTest ? 'Pack car · TEST' : 'Pack car'}</span>}</div>
+            <div className="carhead"><span className="paint" title={worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? game.hypercarEdition && <span className="chip ice">{game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : 'From the Store'}</span> : <span className="chip ice">Founder Edition</span>)}{pack && <span className="chip ice pack">{byTest ? 'Pack car · TEST' : 'Pack car'}</span>}</div>
             <small className="car-stats">{([[f.hp.toLocaleString(), 'hp', 'Power'], [String(f.zeroSixty), 's', '0-60 mph'], [String(f.topMph), 'mph', 'Top speed'], [c.mass.toLocaleString(), 'kg', 'Weight']] as const).map(([v, u, l], i, a) => <span key={i}><strong><b>{v}</b> {u}</strong><em>{l}</em>{i < a.length - 1 && <i className="sep"> ·</i>}</span>)}</small>
             {/* the paint it wears (and the Founder Edition's lights), as swatches with their names (the wide garage) */}
             <p className="car-swatches">
@@ -1603,6 +1606,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
                 : <em>Locked: opens by miles driven</em>}
               {!owner && !owned && <span className="lock-chip" aria-hidden="true"><Ico name="lock" />Locked</span>}
             </div>
+            {c.founder && !game.hypercarEdition && <p className="fine car-ways">{HYPERCAR_WAYS}</p>}
             <details className="car-more"><summary>Car details</summary><span>{blurbFor(c, game.hypercarFrom)}</span></details>
             {/* the pack's car: what it is and how it opens; in a test build the same labelled TEST switch as the character picker's */}
             {pack && !owner && <div className="car-pack" data-pack-car={c.id}>
@@ -1618,12 +1622,11 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
             {c.founder && !std && <details className="fe-more"><summary>Founder details</summary>
             <ul className="fe-list">
               <li><b>{GLACIER_SILVER.name}</b> paint and <b>{FOUNDER_ICE.name}</b> lights, on this car only</li>
-              <li>{!game.hypercarEdition ? <>Its own number, 1 to {FOUNDER_LIMIT}, on the door sill and the console</> : <>Your number on the door sill and the console: <b>{plaqueNumber()}</b>{founderSerial() === null ? ' (only the store\u2019s server gives a real one)' : ''}</>}</li>
+              <li>Your number on the door sill and the console: <b>{plaqueNumber()}</b>{founderSerial() === null ? ' (only the store\u2019s server gives a real one)' : ''}</li>
               <li>Its lights wake in a sweep when you choose it and on the start line</li>
               <li>{FOUNDER_LIMIT} made, ever, in the Store</li>
-              {!game.hypercarEdition && <li>The OC Hypercar you earn free by driving drives the same, without the number and this look</li>}
             </ul></details>}
-            {c.founder && !std && <p className="car-plate" aria-hidden="true">{game.hypercarEdition ? plaqueNumber() : `${FOUNDER_LIMIT} made, ever`}</p>}
+            {c.founder && !std && <p className="car-plate" aria-hidden="true">{plaqueNumber()}</p>}
             </div>
         </>);
       }} />}
@@ -1660,7 +1663,7 @@ function FounderStage({ game }: { game: Game }) {
   return (
     <div className="fe-stage">
       <canvas ref={ref} role="img" aria-label="The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake. A procedural model built in code." />
-      <p className="fe-cap" aria-hidden="true"><b>Founder Edition</b><span>{game.hypercarEdition ? plaqueNumber() : `${FOUNDER_LIMIT} made, ever`}</span></p>
+      <p className="fe-cap" aria-hidden="true"><b>Founder Edition</b><span>{plaqueNumber()}</span></p>
       <button className="btn fe-replay" onClick={() => game.playReveal('reveal')}>Replay reveal</button>
     </div>
   );

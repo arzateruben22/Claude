@@ -96,7 +96,7 @@ const rest = createServer(async (req, res) => {
     let sql, status = 200, empty = false;
     if (name.startsWith('rpc/')) {
       if (beforeRpc) { const h = beforeRpc; beforeRpc = null; await h(); }
-      const args = Object.entries(body ?? {}).map(([k, v]) => `${ident(k)} => ${Array.isArray(v) ? `array[${v.map(lit).join(', ')}]::text[]` : lit(v)}`).join(', ');
+      const args = Object.entries(body ?? {}).map(([k, v]) => `${ident(k)} => ${Array.isArray(v) ? `array[${v.map(lit).join(', ')}]::text[]` : v && typeof v === 'object' ? `${lit(JSON.stringify(v))}::jsonb` : lit(v)}`).join(', ');
       sql = `select to_json(public.${ident(name.slice(4))}(${args}))`;
     } else if (req.method === 'GET') {
       const cols = (u.searchParams.get('select') ?? '*').split(',').map((c) => (c === '*' ? c : ident(c))).join(', ');

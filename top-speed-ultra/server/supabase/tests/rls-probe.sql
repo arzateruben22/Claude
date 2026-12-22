@@ -109,6 +109,14 @@ select take_hold(:'C', 'hypercar-founder', 'web', 7200);
 select hold_page('00000000-0000-0000-0000-00000000000a', 'cs_mine');
 select release_hold('00000000-0000-0000-0000-00000000000a');
 select 'A reads the owner''s Apple list: ' || count(*) from apple_no_number;
+select 'A reads the payments without an account: ' || count(*) from apple_no_account;
+select 'A reads the run at a glance: ' || count(*) from founder_watch;
+select late_pages('hypercar-founder');
+select founder_count();
+select give_items(:'A', 'hypercar-founder', array['plaque-founder-edition'], false, 7);
+select take_back((select id from purchases where stripe_session_id = 'cs_test_A2'), array['car-oc-hyper'], '{}');
+select clear_test_items();
+update entitlements set test = false where true;
 update purchases set settled_at = null, status = 'paid' where true;
 reset role;
 -- an anonymous visitor: the count, and nothing else
@@ -118,6 +126,10 @@ select 'anon reads holds: ' || count(*) from serial_holds;
 select take_hold('00000000-0000-0000-0000-000000000000', 'hypercar-founder', 'web', 60);
 select release_hold(null, 'cs_any');
 select 'anon reads the owner''s Apple list: ' || count(*) from apple_no_number;
+select 'anon reads the run at a glance: ' || count(*) from founder_watch;
+select late_pages('hypercar-founder');
+select give_items(:'A', 'hypercar-founder', array['plaque-founder-edition'], false);
+select clear_test_items();
 reset role;
 -- the run is 333, whoever edits it (the owner's own role here): the counter's cap, and a number past it
 update serial_counters set cap = 334 where sku = 'hypercar-founder';
