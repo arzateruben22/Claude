@@ -490,6 +490,7 @@ export class FounderFire {
     this.level = this.lit ? Math.min(1, this.level + dt / 0.12) : Math.max(0, this.level - dt / FIRE.out);
     this.burstT += dt;
     this.throttle = damp(this.throttle, p.throttleOut, 9, dt);
+    this.grow = damp(this.grow, smoothstep(FIRE.on, FIRE.full, mph), 3, dt); this.heat = damp(this.heat, heatAt(mph), 3.2, dt);
     // the rear axle on the road, this step
     const s = Math.sin(p.psi), c = Math.cos(p.psi), x = p.x - s * this.axle, z = p.z - c * this.axle, y = p.y - p.altitude;
     const k = this.head;
@@ -519,8 +520,6 @@ export class FounderFire {
     if (this.level <= 0) { if (this.mesh.visible) { this.mesh.visible = false; this.U.uLevel.value = 0; } return; }
     this.updates++;
     const U = this.U, k = (v: string, x: number) => { U[v].value = x; }, soft = this.reduced;
-    const want = smoothstep(FIRE.on, FIRE.full, this.mph);
-    this.grow = damp(this.grow, want, 3, dt); this.heat = damp(this.heat, heatAt(this.mph), 3.2, dt);
     const g = this.grow, burst = soft ? 0 : clamp(1 - this.burstT / FIRE.burst, 0, 1), b2 = burst * burst * (3 - 2 * burst);
     // the ribbon: as long as the speed asks for, never longer than what has been driven since it lit
     const full = lerp(FIRE.length[0], FIRE.length[1], smoothstep(FIRE.on, 250, this.mph)) * (soft ? 0.5 : 1);

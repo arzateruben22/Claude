@@ -2029,7 +2029,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .car-track > .gcell.car:not(.centred) { opacity: 0.55; transform: scale(0.94); cursor: pointer; }
 /* a neighbour shows its car, its lock and its name and numbers; the blurb, the unlock bar, the list and DRIVE are the
    centred card's (owner, 2026-11-24: "DRIVE on the centred card"), so the row stays as tall as the centred card */
-.car-track > .gcell.car:not(.centred) .car-info > :is(span:not(.car-lock), .car-slot, .fe-more, .row, .car-swatches, .car-plate) { display: none; }
+.car-track > .gcell.car:not(.centred) .car-info > :is(span:not(.car-lock), .car-slot, .fe-more, .fe-crest, .row, .car-swatches, .car-plate) { display: none; }
 .car-track > .gcell.car:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 /* the showroom's stage (Game.openReveal with a car): the reveal stage's dark room, 16:9 */
 .car-stage { position: relative; justify-self: stretch; aspect-ratio: 16 / 9; margin: -2px 0 8px; overflow: hidden;
@@ -2130,6 +2130,12 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .car-stats .sep { display: none; }
 .car-swatches, .car-plate { display: none; }
 .fe-more { width: 100%; }
+/* the Founder Edition's 1-of-1 wheel emblem beside its plaque line (FounderCrest.tsx, 2026-12-21): on every width */
+.fe-crest { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-width: 0; }
+.fe-crest canvas { flex: none; width: 88px; height: 88px; display: block; }
+.fe-crest > div { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.gcell .fe-crest small { font: italic 600 11px/1.2 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); }
+.panel.garage .car-info .fe-crest .car-plate { display: block; justify-self: start; margin: 0; padding: 9px 14px; border-radius: 8px; font: 600 14px/1 var(--f-mono); letter-spacing: 0.14em; white-space: nowrap; }
 .fe-more summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; font: 600 12px/1.2 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .fe-more summary::-webkit-details-marker { display: none; }
 .fe-more summary::after { content: "›"; font: 400 22px/1 var(--f-ui); color: var(--ice-text); transition: transform 160ms ease; }
@@ -2208,6 +2214,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage .car-track > .gcell.car::after { display: none; }
   .sheet-body:has(> .panel.garage) > .back { display: none; }
   .panel.garage .car-info .car-plate { display: block; justify-self: center; margin: 2px 0 0; padding: 12px 44px; font: 600 18px/1 var(--f-mono); letter-spacing: 0.22em; color: var(--ink); background: linear-gradient(180deg, #2a2f38, #161a21); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--amber-line), 0 2px 6px rgba(0, 0, 0, 0.5); }
+  .panel.garage .car-info .fe-crest canvas { width: 80px; height: 80px; }
   .panel.garage .car-track > .gcell.car.centred .fe-stage .fe-cap { display: none; }
   .panel.garage .car-info .car-stats strong { font: italic 600 22px/1 var(--f-display); }
   .panel.garage .car-info .car-stats b { font: italic 500 50px/0.95 "Playfair Display", Georgia, serif; letter-spacing: -0.01em; }
@@ -2394,7 +2401,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage .car-info > * { order: 3; }
   .panel.garage .car-info > .carhead { order: 0; }
   .panel.garage .car-info > .row { order: 1; }
-  .panel.garage .car-info > .car-stats { order: 2; }
+  .panel.garage .car-info > .car-stats, .panel.garage .car-info > .fe-crest { order: 2; }
   .panel.garage .car-info .carhead span.chip.ice.pack { color: var(--amber); }
 }
 

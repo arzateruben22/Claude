@@ -48,6 +48,7 @@ import { HypercarProgress, CarGate, ProgressStrip, RunProgressLine, VenueMembers
 import { TEMPESTA } from '../ultra/rules';
 import { rememberReward } from '../ultra/returnRoute';
 import { GLACIER_SILVER, FOUNDER_ICE, plaqueNumber, founderWindowText } from '../game/founder';
+import { FounderCrest } from './FounderCrest';
 import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
 import { Store } from './Store';
@@ -1563,10 +1564,13 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
             <ul className="fe-list">
               <li><b>{GLACIER_SILVER.name}</b> paint and <b>{FOUNDER_ICE.name}</b> lights, on this car only</li>
               <li>A numbered plaque on the door sill and the console: <b>{plaqueNumber()}</b> until the store assigns real numbers</li>
+              <li>A 1 of 1 emblem on the steering wheel, grown from your number: no two are the same</li>
+              <li>Past 150 mph it runs on fire, hotter the faster you go (the switch is in Settings, Graphics)</li>
               <li>Its lights wake in a sweep when you choose it and on the start line</li>
               <li>{founderWindowText()} (Pacific)</li>
             </ul></details>}
-            {c.founder && !std && <p className="car-plate" aria-hidden="true">{plaqueNumber()}</p>}
+            {/* the plaque line with the wheel's 1-of-1 emblem beside it, flat (FounderCrest.tsx) */}
+            {c.founder && !std && <FounderCrest />}
             </div>
         </>);
       }} />}

@@ -85,6 +85,7 @@ export interface EmblemDesign {
 }
 /** the crest's radii, mm: the edge, the engraved band, the ring's facets (long and short ones' inner ends), the sigil, the gem */
 export const R = { edge: 29, band: [28.5, 26.3], ring: 25.7, long: 21.7, short: 23.9, sigil: [12.7, 20.9], gem: 12.2, mark: 26 } as const;
+const FLAT_R = 35.5;                 // (the flat picture's half-width, mm: the crest and its mist)
 const TAU = Math.PI * 2;
 const polar = (r: number, a: number): [number, number] => [Math.sin(a) * r, Math.cos(a) * r];     // (clockwise from twelve)
 
@@ -154,15 +155,18 @@ const PART = { metal: 0, floor: 1, facet: 2, blade: 3, gem: 4, mark: 5 } as cons
 class Cut {
   pos: number[] = []; nor: number[] = []; P: number[] = [];
   // one flat triangle in mm, counter-clockwise seen from the driver (turned round if it is not); its own normal, or one a corner
-  tri(a: number[], b: number[], c: number[], p: number[], n?: [number[], number[], number[]]) {
+  // (P: the part's four numbers, one set for the triangle, or one a corner)
+  tri(a: number[], b: number[], c: number[], p: number[], n?: [number[], number[], number[]], P?: [number[], number[], number[]]) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz); if (l < 1e-9) return;
     nx /= l; ny /= l; nz /= l;
-    const flip = nz < 0, q = flip ? [a, c, b] : [a, b, c], m = n ? (flip ? [n[0], n[2], n[1]] : n) : null;
-    q.forEach((v, i) => { this.pos.push(v[0] / 1000, v[1] / 1000, v[2] / 1000); const w = m ? m[i] : [flip ? -nx : nx, flip ? -ny : ny, flip ? -nz : nz]; this.nor.push(w[0], w[1], w[2]); this.P.push(...p); });
+    const flip = nz < 0, q = flip ? [a, c, b] : [a, b, c], m = n ? (flip ? [n[0], n[2], n[1]] : n) : null, o = P ? (flip ? [P[0], P[2], P[1]] : P) : null;
+    q.forEach((v, i) => { this.pos.push(v[0] / 1000, v[1] / 1000, v[2] / 1000); const w = m ? m[i] : [flip ? -nx : nx, flip ? -ny : ny, flip ? -nz : nz]; this.nor.push(w[0], w[1], w[2]); this.P.push(...(o ? o[i] : p)); });
   }
-  quad(a: number[], b: number[], c: number[], d: number[], p: number[], n?: [number[], number[], number[], number[]]) { this.tri(a, b, c, p, n && [n[0], n[1], n[2]]); this.tri(a, c, d, p, n && [n[0], n[2], n[3]]); }
+  quad(a: number[], b: number[], c: number[], d: number[], p: number[], n?: [number[], number[], number[], number[]], P?: [number[], number[], number[], number[]]) {
+    this.tri(a, b, c, p, n && [n[0], n[1], n[2]], P && [P[0], P[1], P[2]]); this.tri(a, c, d, p, n && [n[0], n[2], n[3]], P && [P[0], P[2], P[3]]);
+  }
   // a turned surface: the profile [radius, height] from the outside in; each band's own normal, eased into the next where `smooth`
   turn(profile: [number, number][], segs: number, p: number[], smooth: boolean) {
     const N = profile.slice(1).map(([r1, z1], i) => { const [r0, z0] = profile[i], dr = r0 - r1, dz = z1 - z0, l = Math.hypot(dr, dz) || 1; return [dz / l, dr / l]; });   // (outward, up)
@@ -209,14 +213,20 @@ function buildCrest(d: EmblemDesign, high: boolean): THREE.BufferGeometry {
     c.quad(v(R.gem + 0.75, floor, a0), v(R.gem + 0.75, floor, a1), v(R.gem + 0.3, 1.9, a1), v(R.gem + 0.3, 1.9, a0), p);
     c.quad(v(R.gem + 0.3, 1.9, a0), v(R.gem + 0.3, 1.9, a1), v(R.gem - 0.1, 1.5, a1), v(R.gem - 0.1, 1.5, a0), p);
   }
-  // the sigil's blades: a ridge down the middle, a flat facet either side
+  // the sigil's blades: a ridge down the middle and one polished face either side of it, its light running along it unbroken
   for (const b of d.blades) {
-    const { left, right } = bladeEdges(b), n = b.p.length, stride = !high && n > 4 ? 2 : 1, idx: number[] = [];
+    const { left, right } = bladeEdges(b), n = b.p.length, stride = !high && n > 4 ? 2 : 1, idx: number[] = [], z = floor + 0.05;
     for (let i = 0; i < n; i += stride) idx.push(i); if (idx[idx.length - 1] !== n - 1) idx.push(n - 1);
-    for (let k = 0; k < idx.length - 1; k++) {
-      const i = idx[k], j = idx[k + 1], z = floor + 0.05, m = (q: number) => [b.p[q][0], b.p[q][1], z + 0.35 + b.h[q]], l = (q: number) => [left[q][0], left[q][1], z], r = (q: number) => [right[q][0], right[q][1], z];
-      const p = [PART.blade, b.tone, (i + 0.5) / n, 0];
-      c.quad(l(i), m(i), m(j), l(j), p); c.quad(m(i), r(i), r(j), m(j), p);
+    const ridge = (q: number) => [b.p[q][0], b.p[q][1], z + 0.35 + b.h[q]];
+    for (const side of [left, right]) {
+      const face = idx.map((q, k) => {                                // a face's normal at each station: the way along by the way down to the edge
+        const a = ridge(idx[Math.max(0, k - 1)]), e = ridge(idx[Math.min(idx.length - 1, k + 1)]), wide = b.w[q] > 0.05 ? q : idx[k === 0 ? 1 : k - 1], t = [e[0] - a[0], e[1] - a[1], 0], m = ridge(wide), s = [side[wide][0] - m[0], side[wide][1] - m[1], z - m[2]];
+        let x = t[1] * s[2] - t[2] * s[1], y = t[2] * s[0] - t[0] * s[2], w = t[0] * s[1] - t[1] * s[0]; const l = (Math.hypot(x, y, w) || 1) * (w < 0 ? -1 : 1); x /= l; y /= l; w /= l; return [x, y, w];
+      });
+      for (let k = 0; k < idx.length - 1; k++) {
+        const i = idx[k], j = idx[k + 1], lo = (q: number) => [side[q][0], side[q][1], z], p = [PART.blade, b.tone, (i + 0.5) / n, 0], top = [PART.blade, b.tone, (i + 0.5) / n, 1];
+        c.quad(lo(i), ridge(i), ridge(j), lo(j), p, [face[k], face[k], face[k + 1], face[k + 1]], [p, top, top, p]);
+      }
     }
   }
   // the gem: a dark dome with a light travelling in it
@@ -328,7 +338,8 @@ void main() {
     }
   } else if (part < 1.5) {                                            // the dark enamel floor, lit from inside
     vec3 g = mix(uB, uA, smoothstep(13.0, 25.0, r));                  // (a watch dial's sunburst under dark enamel)
-    col = g * (0.018 + 0.07 * slow * slow + 0.20 * fans(vec2(cos(th), -sin(th)), v, 26.0) + 0.10 * uRevs) + vec3(0.002);
+    float up = smoothstep(15.0, 25.5, r);                             // (nearly black under the blades, so they stand out; the ring's light on it at its edge)
+    col = g * (0.006 + up * (0.05 + 0.07 * slow * slow + 0.10 * uRevs) + (0.03 + 0.12 * up) * fans(vec2(cos(th), -sin(th)), v, 26.0)) + vec3(0.002);
   } else if (part < 2.5) {                                            // the ring: the number, written in light
     float at = vPart.z, run = abs(fract(at - pulse + 0.5) - 0.5), lit = exp(-run * run * 90.0);
     vec3 f = film(ph + at * 0.35);
@@ -338,7 +349,10 @@ void main() {
     col = mix(f * (0.08 + 0.60 * e), glow, vPart.w > 0.5 ? 0.80 : 0.34) + tint * pow(e * 0.42, 3.0) * 0.35;
   } else if (part < 3.5) {                                            // the sigil's blades
     vec3 f = film(ph + vPart.y * 0.22 + r * 0.045);
-    col = f * (0.07 + 0.95 * e + 0.26 * slow * slow) + tint * pow(e * 0.44, 3.0) * 0.6;
+    // (its ridge and its edge catch the light, as cut glass does)
+    float ridge = smoothstep(0.84, 1.0, vPart.w), rim = 1.0 - smoothstep(0.0, 0.12, vPart.w);
+    if (uRetro > 0.5) { ridge = step(0.86, vPart.w); rim = 0.0; }
+    col = f * (0.10 + 1.05 * e + 0.34 * slow * slow) + tint * pow(e * 0.44, 3.0) * 0.6 + mix(f, vec3(1.0), 0.35) * (0.40 * ridge + 0.16 * rim) * (0.55 + 0.45 * slow);
   } else if (part < 4.5) {                                            // the gem: noise and a wandering light seen through its depth
     vec2 q = mm.xy / ${R.gem.toFixed(1)}, sink = q - v.xy / max(v.z, 0.3) * 0.34;
     float w = texture2D(uTex, sink * 0.30 + vec2(uClock * 0.006, -uClock * 0.004)).g, w2 = texture2D(uTex, sink * 0.62 - vec2(uClock * 0.009, 0.0) + w * 0.12).b;
@@ -419,7 +433,7 @@ export interface FounderEmblem {
 /** the crest and its mist, for the wheel's mount: centred on the cushion, its foot on the cushion's face (wheel-sport 'plain') */
 export const CREST_AT = new THREE.Vector3(0, 0.0062, 0.0006);
 export function buildEmblem(n: number | null, q: 'phone' | 'high'): FounderEmblem {
-  const design = emblemDesign(n), high = q === 'high', col = ([h, s, l]: [number, number, number]) => { const c = new THREE.Color().setHSL(h, s, l); return new THREE.Vector3(c.r, c.g, c.b); };
+  const design = emblemDesign(n), high = q === 'high', col = (c: [number, number, number]) => new THREE.Vector3(...(light(c) as [number, number, number]));
   const U: Record<string, THREE.IUniform> = {
     uTex: { value: emblemTexture(design.text) }, uA: { value: col(design.a) }, uB: { value: col(design.b) }, uFireA: { value: new THREE.Vector3() }, uFireB: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3(0, 0, 0.5) },
     uClock: { value: 0 }, uDay: { value: 1 }, uRetro: { value: 0 }, uFire: { value: 0 }, uRevs: { value: 0 }, uSpin: { value: 0 }, uTurn: { value: new THREE.Matrix3() },
@@ -447,38 +461,59 @@ export function buildEmblem(n: number | null, q: 'phone' | 'high'): FounderEmble
 }
 
 // ------------------------------------------------------------------------------------------------ the same crest, flat
-const css = ([h, s, l]: [number, number, number], dl = 0, a = 1) => `hsla(${(h * 360).toFixed(1)}, ${(s * 100).toFixed(0)}%, ${Math.max(0, Math.min(100, (l + dl) * 100)).toFixed(1)}%, ${a})`;
-/** the design drawn flat in a square `size` px on a side at (x, y): the garage's Founder card */
+/** a design's pair of colours in scene light (linear RGB): what the metal, the mist and the flat picture all start from */
+const light = ([h, s, l]: [number, number, number]) => { const c = new THREE.Color().setHSL(h, s, l, THREE.LinearSRGBColorSpace); return [c.r, c.g, c.b]; };
+/** the design drawn flat in a square `size` px on a side at (x, y): the garage's Founder card. Its colours are worked out
+ *  as the wheel's are (LIGHT's film() above), so the two match */
 export function drawEmblem(g: CanvasRenderingContext2D, d: EmblemDesign, x: number, y: number, size: number) {
-  const mm = size / (2 * (R.edge + 6)), cx = x + size / 2, cy = y + size / 2;
-  const mix = (t: number): [number, number, number] => { let dh = d.b[0] - d.a[0]; if (dh > 0.5) dh -= 1; if (dh < -0.5) dh += 1; return [(d.a[0] + dh * t + 1) % 1, 0.95, d.a[2] + (d.b[2] - d.a[2]) * t]; };
+  const mm = size / (2 * FLAT_R), A = light(d.a), B = light(d.b);
+  const enc = (v: number) => { const c = Math.max(0, Math.min(1, v)); return Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055)); };
+  const css = (c: number[], k = 1, white = 0, a = 1) => `rgba(${c.map((v) => enc(v * k + white)).join(',')},${a})`;
+  const film = (ph: number) => A.map((a, i) => Math.max(0, (a + (B[i] - a) * (0.5 + 0.5 * Math.cos(TAU * ph))) * (0.86 + 0.28 * Math.cos(TAU * (ph * 2 + i * 0.335)))));
   const poly = (p: number[][]) => { g.beginPath(); p.forEach(([px, py], i) => (i ? g.lineTo(px, -py) : g.moveTo(px, -py))); g.closePath(); };
   const disc = (r: number, fill: string | CanvasGradient) => { g.fillStyle = fill; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); };
-  const rad = (r0: number, r1: number, stops: [number, string][]) => { const k = g.createRadialGradient(0, 0, r0, 0, 0, r1); for (const [t, c] of stops) k.addColorStop(t, c); return k; };
-  g.save(); g.translate(cx, cy); g.scale(mm, mm);
-  // the mist round it, in its two colours
-  disc(R.edge + 6, rad(R.edge - 4, R.edge + 6, [[0, css(d.a, 0, 0.55)], [0.45, css(d.b, 0, 0.28)], [1, css(d.b, 0, 0)]]));
-  // the bezel: metal turned through both colours
-  const sweep = typeof g.createConicGradient === 'function' ? g.createConicGradient(-Math.PI / 2, 0, 0) : g.createLinearGradient(-R.edge, -R.edge, R.edge, R.edge);
-  for (let i = 0; i <= 12; i++) { const t = i / 12, k = 0.5 - 0.5 * Math.cos(t * TAU * 2); sweep.addColorStop(t, css(mix(k), (i % 3 === 1 ? 0.22 : -0.16))); }
-  disc(R.edge, sweep); disc(R.edge - 0.55, '#07080c');
-  g.strokeStyle = sweep; g.lineWidth = 0.35; g.beginPath(); g.arc(0, 0, R.band[1] - 0.1, 0, TAU); g.stroke();
-  // the engraving, twice round
-  g.fillStyle = css(d.a, 0.26); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 1.75px Arial, Helvetica, sans-serif';
-  const line = `${d.text}  ·  ${d.text}  ·  `.toUpperCase().replace(/NO\./g, 'No.'), rt = (R.band[0] + R.band[1]) / 2 - 0.1;
-  for (let i = 0; i < line.length; i++) { g.save(); g.rotate(((i + 0.5) / line.length) * TAU - (line.length / 4 / line.length) * TAU); g.fillText(line[i], 0, -rt); g.restore(); }
-  // the enamel, the ring's stones, the sigil's blades in two tones each, lit from the upper left
-  disc(R.ring + 0.3, rad(R.gem, R.ring, [[0, css(d.b, -0.42)], [1, css(d.a, -0.50)]]));
-  d.ring.forEach((long, k) => { const p = facetCorners(k, long), q = facetCorners(k, long, 0.42); poly(p); g.fillStyle = long ? css(mix(k / RING), -0.10) : css(d.b, -0.34); g.fill(); poly(q); g.fillStyle = long ? css(mix(k / RING * 0.6), 0.30) : css(d.b, -0.18); g.fill(); });
-  for (const b of d.blades) {
-    const { left, right } = bladeEdges(b), m = b.p[Math.floor(b.p.length / 2)], e = b.p[0], z = b.p[b.p.length - 1], tx = z[0] - e[0], ty = z[1] - e[1], l = Math.hypot(tx, ty) || 1, lit = (-ty * -0.6 + tx * 0.8) / l;
-    const t = 0.5 + 0.5 * Math.sin(Math.atan2(m[0], m[1]) * 2 + b.tone * 1.3);
-    for (const [side, s] of [[left, 1], [right, -1]] as [number[][], number][]) { poly([...b.p, ...side.slice().reverse()]); g.fillStyle = css(mix(t), 0.06 + 0.24 * lit * s); g.fill(); }
+  const rad = (r0: number, r1: number, stops: [number, string][], cx = 0, cy = 0) => { const k = g.createRadialGradient(cx, cy, r0, cx, cy, r1); for (const [t, c] of stops) k.addColorStop(t, c); return k; };
+  g.save(); g.translate(x + size / 2, y + size / 2); g.scale(mm, mm);
+  // the mist: wisps in its two colours trailing round the crest, over a soft glow close to its edge
+  disc(FLAT_R, rad(R.edge - 3, FLAT_R, [[0, css(A, 0.55, 0, 0.75)], [0.35, css(B, 0.55, 0, 0.30)], [1, css(B, 0.5, 0, 0)]]));
+  const r = rng(d.n === null ? 5 : d.n * 7919);
+  for (let i = 0; i < 34; i++) {
+    const a0 = r() * TAU, span = 0.5 + r() * 1.0, r0 = R.edge - 0.5 + r() * 2.5, grow = 1 + r() * 3.6, w = 0.25 + r() * 0.75, c = r() < 0.5 ? A : B, dim = 0.16 + r() * 0.34;
+    const out: number[][] = [], back: number[][] = [];                // (a tapered trail, spiralling out)
+    for (let k = 0; k <= 14; k++) { const t = k / 14, at = Math.min(FLAT_R - 0.8, r0 + grow * t), half = w * Math.sin(Math.PI * t), a = a0 + span * t; out.push([Math.cos(a) * (at + half), Math.sin(a) * (at + half)]); back.unshift([Math.cos(a) * (at - half), Math.sin(a) * (at - half)]); }
+    poly([...out, ...back]); g.fillStyle = css(c, 0.95, 0.02, dim); g.fill();
   }
-  g.strokeStyle = css(d.a, 0.2); g.lineWidth = 0.7;
-  { let at = 0; const gs = d.gaps.map((q) => [((q.a - q.half) % TAU + TAU) % TAU, q.half * 2]).sort((p, q) => p[0] - q[0]); gs.forEach(([a, w], i) => { const next = gs[(i + 1) % gs.length][0] + (i === gs.length - 1 ? TAU : 0); at = a + w; g.beginPath(); g.arc(0, 0, R.gem + 0.35, at - Math.PI / 2, next - Math.PI / 2); g.stroke(); }); }
-  // the gem and the mark
-  disc(R.gem, rad(0, R.gem, [[0, css(d.a, -0.28)], [0.55, css(d.b, -0.42)], [1, '#04050a']]));
+  // the bezel: turned metal, two fans of light across it, the film running round
+  const sweep = typeof g.createConicGradient === 'function' ? g.createConicGradient(-Math.PI / 2, 0, 0) : g.createLinearGradient(-R.edge, -R.edge, R.edge, R.edge);
+  for (let i = 0; i <= 24; i++) { const t = i / 24, fan = Math.pow(0.5 + 0.5 * Math.cos((t * 2 - 0.22) * TAU), 5); sweep.addColorStop(t, css(film(t + 0.12), 0.20 + 0.85 * fan, 0.42 * fan)); }
+  disc(R.edge, sweep); disc(R.edge - 0.6, '#05060a');
+  g.strokeStyle = sweep; g.lineWidth = 0.4; g.beginPath(); g.arc(0, 0, R.band[1] - 0.15, 0, TAU); g.stroke();
+  // the engraving, twice round
+  g.fillStyle = css(A, 0.75, 0.22); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 1.75px Arial, Helvetica, sans-serif';
+  const line = `${d.text}  ·  ${d.text}  ·  `, rt = (R.band[0] + R.band[1]) / 2 - 0.1;
+  for (let i = 0; i < line.length; i++) { g.save(); g.rotate(((i + 0.5) / line.length - 0.25) * TAU); g.fillText(line[i], 0, -rt); g.restore(); }
+  // the enamel; the ring's stones, the long ones burning in the first colour, the short ones low in the second
+  disc(R.ring + 0.3, rad(R.gem, R.ring, [[0, css(B, 0.05)], [1, css(A, 0.035)]]));
+  d.ring.forEach((long, k) => {
+    poly(facetCorners(k, long)); g.fillStyle = long ? css(A, 0.34) : css(B, 0.12); g.fill();
+    poly(facetCorners(k, long, 0.4)); g.fillStyle = long ? css(A, 0.92, 0.16) : css(B, 0.36); g.fill();
+  });
+  // the sigil's blades: a facet either side of the ridge, lit from the upper left, the film running along them
+  for (const b of d.blades) {
+    const { left, right } = bladeEdges(b), e = b.p[0], z = b.p[b.p.length - 1], tx = z[0] - e[0], ty = z[1] - e[1], l = Math.hypot(tx, ty) || 1, lean = (ty * 0.6 + tx * 0.8) / l;
+    for (const [side, s] of [[left, 1], [right, -1]] as [number[][], number][]) {
+      const lit = 0.5 + 0.5 * lean * s, along = g.createLinearGradient(e[0], -e[1], z[0], -z[1]);
+      for (const t of [0, 0.5, 1]) { const q = b.p[Math.round(t * (b.p.length - 1))]; along.addColorStop(t, css(film(0.30 + 0.15 * lean * s + b.tone * 0.22 + Math.hypot(q[0], q[1]) * 0.045), 0.16 + 1.05 * lit * lit, 0.22 * Math.pow(lit, 6))); }
+      poly([...b.p, ...side.slice().reverse()]); g.fillStyle = along; g.fill();
+    }
+  }
+  // the collar, broken where the number breaks it
+  g.strokeStyle = css(film(0.1), 0.8, 0.25); g.lineWidth = 0.7;
+  const gaps = d.gaps.map((q) => [((q.a - q.half) % TAU + TAU) % TAU, q.half * 2]).sort((p, q) => p[0] - q[0]);
+  gaps.forEach(([a, w], i) => { const next = gaps[(i + 1) % gaps.length][0] + (i === gaps.length - 1 ? TAU : 0); g.beginPath(); g.arc(0, 0, R.gem + 0.35, a + w - Math.PI / 2, next - Math.PI / 2); g.stroke(); });
+  // the gem, its two colours drifting in the dark, and the mark
+  disc(R.gem, '#04050a');
+  disc(R.gem, rad(0, 10, [[0, css(A, 0.55, 0, 0.9)], [1, css(A, 0.3, 0, 0)]], -5.2, -6.2)); disc(R.gem, rad(0, 10, [[0, css(B, 0.55, 0, 0.9)], [1, css(B, 0.3, 0, 0)]], 5.2, 6.2));
   const chrome = g.createLinearGradient(0, -4.3, 0, 4.3); for (const [t, c] of [[0, '#7f8ea6'], [0.30, '#f7fbff'], [0.48, '#ffffff'], [0.52, '#1c2636'], [0.72, '#8fa3c0'], [1, '#eef4fb']] as [number, string][]) chrome.addColorStop(t, c);
   drawOcMark(g, -R.mark / 2, -4.6, R.mark, 9.2, chrome);
   g.restore();
