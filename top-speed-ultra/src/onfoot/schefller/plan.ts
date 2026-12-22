@@ -438,15 +438,15 @@ export function rSign(s: Sink, layer: Layer) {
       return [(a[0] + b[0]) / m, (a[1] + b[1]) / m];
     });
     const ring = (offset: number, out: number) => poly.map(([u,v], i) => f.p(u + offset * inset[i][0], v + offset * inset[i][1], out));
-    const edge = ring(0, d), back = ring(0, -d), face = ring(1.08, d + rise);
-    const l = ring(.31, d + .33), h = ring(.91, d + .56), lip = ring(.19, d + .14);
-    const c = ring(.49, d + .49), w = ring(.73, d + .58);
+    const edge = ring(0, d), back = ring(0, -d), face = ring(1.4, d + rise);
+    const l = ring(.36, d + .33), h = ring(.98, d + .56), lip = ring(.19, d + .14);
+    const c = ring(.54, d + .49), w = ring(.78, d + .58);
     for (let i = 0; i < len; i++) {
       const j = (i + 1) % len, a = inner ? j : i, b = inner ? i : j;
       if (!layer) {
         f.quad('wall', NAVY, back[a], back[b], edge[b], edge[a]);
         const k = normal(poly[i],poly[j]);
-        f.quad('glow', mul(R_RED, .82 + .17 * k[0] - .16 * k[1]), edge[a], edge[b], face[b], face[a]);
+        f.quad('glow', mul(R_RED, .81 + .28 * k[0] - .25 * k[1]), edge[a], edge[b], face[b], face[a]);
         f.quad('neon', 0xff182a, l[a], l[b], h[b], h[a]);
         f.quad('neon', CORE, c[a], c[b], w[b], w[a]);
       } else {
@@ -483,15 +483,15 @@ export function rSign(s: Sink, layer: Layer) {
   }
   const front = SHOE_DEPTH / 2;
   for (const [a,b] of SHOES) {
-    if (!layer) f.box(STEEL, a,b,-plinth,0,-front,front,{back:true});
+    if (!layer) f.box(STEEL, a,b,-plinth,0,-front,front,{back:true, front:'wash'});
     for (const u of [a+1.2,(a+b)/2,b-1.2]) {
       const y = -1.08;
       if (!layer) {
-        f.rect('wall', NAVY,u-.52,u+.52,y-.52,y+.52,front+.004);
-        f.rect('wall', BOLT,u-.33,u+.33,y-.33,y+.33,front+.008);
+        f.rect('wall', NAVY,u-.52,u+.52,y-.52,y+.52,front+.024);
+        f.rect('wash', BOLT,u-.33,u+.33,y-.33,y+.33,front+.048);
       } else {
-        f.back('wall', BOLT,u-.34,u+.34,y-.34,y+.34,-front-.008);
-        f.rect('wall', STEEL,u-.2,u+.2,y-.2,y+.2,front+.009);
+        f.back('wall', BOLT,u-.34,u+.34,y-.34,y+.34,-front-.072);
+        f.rect('wall', STEEL,u-.2,u+.2,y-.2,y+.2,front+.072);
       }
     }
   }
@@ -500,7 +500,7 @@ export function rSign(s: Sink, layer: Layer) {
 export function rSignPlinths() {
   const t = R_SIGN.bearing * Math.PI / 180, ux = -Math.cos(t), uz = -Math.sin(t);
   return SHOES.map(([a,b]) => ({x:R_SIGN.x + ux*(a+b)/2, z:R_SIGN.z + uz*(a+b)/2,
-    w:b-a, d:SHOE_DEPTH + .018, rot:Math.atan2(-uz,ux)}));
+    w:b-a, d:SHOE_DEPTH + .144, rot:Math.atan2(-uz,ux)}));
 }
 
 // ------------------------------------------------------------------------------------------------ the ballpark

@@ -268,7 +268,7 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
       // the road side of the sidewalk (its left or right, whichever points at Orangewood's centre)
       const nx = q.dz, nz = -q.dx, side = Math.sign(nz) === Math.sign(toRoad) ? 1 : -1;
       // Keep the view of the plaza open. Move the fittings and the pole collider together along the curb.
-      const shift = south && q.x > 45 && q.x < 50 ? -8.0 : !south && q.x > 73 && q.x < 79 ? 8 : 0;
+      const shift = south && q.x > 45 && q.x < 50 ? -4.45 : !south && q.x > 73 && q.x < 79 ? 8 : 0;
       const lx = q.x + nx * side * 0.75 + shift, lz = q.z + nz * side * 0.75 + shift * q.dz / (q.dx || 1);
       lampPoles.cyl(lx, 0.15, lz, 0.09, 0.14, 8.6, 7, 0x6d7177);
       const ax = lx + nx * side * 2.2, az = lz + nz * side * 2.2;

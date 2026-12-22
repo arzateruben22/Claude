@@ -10,7 +10,7 @@ assert.ok(existsSync(file), 'Needs the on-foot build. Run npx vite build --confi
 const cams = {
   sign:[39.25,1.8,-33,68,21,-108],
   near:[43,1.8,-44,-4,13,-91],
-  far:[45,1.8,-44.75,4,14,-91],
+  far:[45.1,1.8,-44.3,2.7,14,-91],
   lot:[20,1.7,30,-21,10,-91],
   ...JSON.parse(process.env.SCHEFLLER_CAMERAS || '{}')
 };
