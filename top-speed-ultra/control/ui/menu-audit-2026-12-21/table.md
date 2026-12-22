@@ -1,15 +1,15 @@
-control/ui/menu-audit-2026-12-21/sheet-portrait-01.jpg
-control/ui/menu-audit-2026-12-21/sheet-portrait-02.jpg
-control/ui/menu-audit-2026-12-21/sheet-portrait-03.jpg
-control/ui/menu-audit-2026-12-21/sheet-portrait-04.jpg
-control/ui/menu-audit-2026-12-21/sheet-portrait-05.jpg
-control/ui/menu-audit-2026-12-21/sheet-portrait-06.jpg
-control/ui/menu-audit-2026-12-21/sheet-portrait-07.jpg
-control/ui/menu-audit-2026-12-21/sheet-landscape-01.jpg
-control/ui/menu-audit-2026-12-21/sheet-landscape-02.jpg
-control/ui/menu-audit-2026-12-21/sheet-landscape-03.jpg
-control/ui/menu-audit-2026-12-21/sheet-landscape-04.jpg
-control/ui/menu-audit-2026-12-21/sheet-landscape-05.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-portrait-01.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-portrait-02.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-portrait-03.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-portrait-04.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-portrait-05.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-portrait-06.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-portrait-07.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-landscape-01.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-landscape-02.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-landscape-03.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-landscape-04.jpg
+/tmp/claude-0/s/578810119474/scratchpad/menu-audit/sheet-landscape-05.jpg
 
 | # | screen | WxH | taps | min px | <12 | <14 | low contrast (over scene/img) | sizes/weights/colours | words | blocks | controls | <44 | overlaps | offside | unsafe zone | h-scroll | scroll length | back |
 | 1 | boot-menu | 390x844 | 0 | 10 | 8 | 10 | 1 (1) | 13/6/9 | 101 | 28 | 17 | 0 | 6 | 1 | 11 | n+1 | 1x | Race @0,778 130x66 |
