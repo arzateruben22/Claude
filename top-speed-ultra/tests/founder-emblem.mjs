@@ -123,6 +123,10 @@ await check('it moves: with the wheel, the clock and the revs; held still while 
   const V = U.uA.value.constructor; e.fire(1, new V(1, 0.2, 0), new V(0.5, 0, 0)); for (let i = 0; i < 120; i++) e.update(1 / 60, wheel, 0.9); expect(U.uFire.value > 0.99 && U.uFireA.value.x === 1, `fire ${U.uFire.value}`); e.fire(0); for (let i = 0; i < 180; i++) e.update(1 / 60, wheel, 0.9); expect(U.uFire.value < 0.001, `still burning: ${U.uFire.value}`);
   return 'yes';
 });
+await check('reduced motion: its light and its mist at a fifth of their speed, the breath held; the colour still turns with the wheel', () => {
+  const run = (calm) => { const e = M.buildEmblem(777, 'phone'), U = e.group.children[1].material.uniforms, wheel = e.group.clone(false); e.calm(calm); wheel.rotation.z = 0.3; for (let i = 0; i < 120; i++) e.update(1 / 60, wheel, 0.6); return { clock: U.uClock.value, calm: U.uCalm.value, spin: U.uSpin.value, fs: e.group.children[1].material.fragmentShader }; }, a = run(false), b = run(true);
+  expect(Math.abs(a.clock - 2) < 1e-6 && Math.abs(b.clock - 0.4) < 1e-6 && a.calm === 0 && b.calm === 1 && b.spin === 0.3, JSON.stringify({ ...a, fs: 0, b: { ...b, fs: 0 } })); expect(/breath = mix\(.*0\.9, uCalm\)/.test(b.fs), 'the mist does not hold its breath'); return `two seconds move it ${a.clock.toFixed(1)} s, ${b.clock.toFixed(1)} s with reduced motion`;
+});
 if (quick) { console.log(fails ? `${fails} failed, ${passes} passed` : `all ${passes} passed (the browser parts not run: --quick)`); process.exit(fails ? 1 : 0); }
 
 // ------------------------------------------------------------------------------------------------ 2. as it is drawn
@@ -131,7 +135,7 @@ const browser = await chromium.launch({ args }).catch(() => chromium.launch({ ex
 const errors = [];
 try {
   console.log('as it is drawn');
-  const js = (await bundle(`import * as THREE from 'three'; import * as E from './src/preview/founder-emblem'; Object.assign(window, { THREE, E });`, ROOT, { format: 'iife', platform: 'browser' })), page = await browser.newPage({ viewport: { width: 512, height: 512 } });
+  const js = (await bundle(`import * as THREE from 'three'; import * as E from './src/preview/founder-emblem'; import { drawOcMark, OC_MARK_BOX } from './src/preview/oc-mark'; Object.assign(window, { THREE, E, drawOcMark, OC_MARK_BOX });`, ROOT, { format: 'iife', platform: 'browser' })), page = await browser.newPage({ viewport: { width: 512, height: 512 } });
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   await page.setContent('<!doctype html><meta charset="utf-8"><body style="margin:0"><canvas id="c" width="512" height="512"></canvas>'); await page.addScriptTag({ content: js });
   // the ring read off a picture: how bright each of the 32 places is where only a long facet reaches, cut half way
@@ -151,6 +155,28 @@ try {
       return out;
     });
     const bad = r.filter(([n, , , q]) => q.n !== n); expect(bad.length === 0, bad.map(([n, d, t, q]) => `${n} (${d ? 'day' : 'night'}, turned ${t}) reads ${q.n} ${q.bits} (nearest ${q.near.toFixed(2)})`).join('; ')); return `${r.length} pictures of 1, 42, 777, 4096 and TEST`;
+  });
+  // the size it is played at: 1.9 device pixels a millimetre, a 390 x 844 phone's own from the driver's seat (the whole crest is
+  // 110 of them across). The letters against the millimetre of dark round them, WCAG's contrast; and the darkest tenth of the
+  // letters' own pixels, so no band across them can cut them in half again. The first version: 1.4 to 2.2, and 0.03 to 0.17
+  await check('from the seat, at the size a phone shows it, OC can be read: Retro and standard, by night and by day, with the fire and without; past 150 mph its mist is wisps with gaps, dimmer than the long stones', async () => {
+    const r = await page.evaluate(() => {
+      const { THREE } = window, N = 512, PX = 1.9, cv = document.createElement('canvas'); cv.width = cv.height = N; const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true }), S = new THREE.Scene(), d = 0.55, cam = new THREE.PerspectiveCamera(2 * Math.atan(N / PX / 2000 / d) * 180 / Math.PI, 1, 0.01, 5), gl = R.getContext(), px = new Uint8Array(N * N * 4), out = [];
+      R.setSize(N, N, false); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.92; cam.position.z = d; const wheel = new THREE.Group(); S.add(wheel);
+      const k = document.createElement('canvas'); k.width = k.height = N; const g = k.getContext('2d', { willReadFrequently: true }), w = E.R.mark * (1 + E.MARK_GROW) * PX, h = w * (OC_MARK_BOX.y1 - OC_MARK_BOX.y0) / (OC_MARK_BOX.x1 - OC_MARK_BOX.x0); drawOcMark(g, N / 2 - w / 2, N / 2 - h / 2, w, h, '#fff');
+      const M = g.getImageData(0, 0, N, N).data, m = (x, y) => M[(y * N + x) * 4 + 3] / 255, lin = Array.from({ length: 256 }, (_, i) => { const s = i / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+      for (const n of [777, 42, null]) for (const retro of [false, true]) for (const day of [0, 1]) for (const fire of [0, 1]) {
+        const e = E.buildEmblem(n, 'phone'); e.group.position.set(0, 0, 0); wheel.add(e.group); e.light(day, retro); e.fire(fire, new THREE.Vector3(1.5, 0.22, 0.02), new THREE.Vector3(1.2, 0.16, 0)); for (let i = 0; i < 60; i++) e.update(0.1, wheel, 0.8);
+        R.render(S, cam); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px); const A = [], B = [], mist = [], stones = [];
+        for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) { const q = ((N - 1 - y) * N + x) * 4, L = 0.2126 * lin[px[q]] + 0.7152 * lin[px[q + 1]] + 0.0722 * lin[px[q + 2]], c = m(x, y), X = (x + 0.5 - N / 2) / PX, Y = (N / 2 - y - 0.5) / PX, r = Math.hypot(X, Y);
+          if (c > 0.95) A.push(L); else if (c < 0.08 && Math.max(m(x - 1, y), m(x + 1, y), m(x, y - 1), m(x, y + 1), m(x - 1, y - 1), m(x + 1, y + 1), m(x + 1, y - 1), m(x - 1, y + 1)) > 0.5) B.push(L); if (r > 30.5 && r < 37 && Y < 20) mist.push(L); if (r > 22 && r < 25.5) stones.push(L); }
+        const by = (a, t) => a.sort((p, q) => p - q)[Math.floor(a.length * t)], av = (a) => a.reduce((p, q) => p + q, 0) / a.length; out.push({ n, retro, day, fire, contrast: (av(A) + 0.05) / (by(B, 0.5) + 0.05), dark: by(A, 0.1), mist: av(mist), gaps: mist.filter((v) => v < 0.05).length / mist.length, stones: by(stones, 0.8), small: e.group.children[0].material.uniforms.uSmall.value }); wheel.remove(e.group);
+      }
+      return out;
+    });
+    const say = (q) => `${q.n ?? 'TEST'} ${q.retro ? 'Retro' : 'standard'} ${q.day ? 'day' : 'night'}${q.fire ? ' on fire' : ''}: contrast ${q.contrast.toFixed(1)}, letters' darkest tenth ${q.dark.toFixed(2)}, mist ${q.mist.toFixed(2)} with ${(q.gaps * 100).toFixed(0)} % gaps, stones ${q.stones.toFixed(2)}`;
+    const bad = r.filter((q) => q.small !== 1 || q.contrast < 5 || q.dark < 0.35 || (q.fire && (q.mist > q.stones * 0.6 || q.gaps < 0.25))); expect(bad.length === 0, bad.map(say).join('; '));
+    const lo = (k, a = r) => Math.min(...a.map((q) => q[k])), lit = r.filter((q) => q.fire); return `${r.length} pictures: contrast at least ${lo('contrast').toFixed(1)}, the letters' darkest tenth at least ${lo('dark').toFixed(2)}; on fire the mist's gaps at least ${(lo('gaps', lit) * 100).toFixed(0)} %, its light at most ${(Math.max(...lit.map((q) => q.mist / q.stones)) * 100).toFixed(0)} % of the long stones'`;
   });
   await page.close();
 

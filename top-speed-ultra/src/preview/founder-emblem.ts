@@ -312,7 +312,7 @@ vec3 film(float ph) {
   vec3 c = mix(uA, uB, 0.5 + 0.5 * cos(6.2832 * ph));
   return max(vec3(0.0), c * (0.86 + 0.28 * cos(6.2832 * (ph * 2.0 + vec3(0.0, 0.33, 0.67)))));
 }`;
-const MARK_GROW = 0.32;               // (26 mm across becomes 34)
+export const MARK_GROW = 0.32;               // (26 mm across becomes 34)
 const CREST_VERT = /* glsl */`
 attribute vec4 aP;
 varying vec3 vPos; varying vec3 vN; varying vec4 vPart;
@@ -418,7 +418,7 @@ void main() {
   if (uRetro > 0.5) m = m > 0.42 ? 0.62 : m > 0.20 ? 0.30 : 0.0;      // (two flat levels, and clear gaps between the wisps)
   vec3 c = mix(uA, uB, smoothstep(0.30, 0.70, a + 0.18 * sin(th * 2.0 + uClock * 0.2)));
   c = mix(c, mix(uFireA, uFireB, 0.75 * smoothstep(0.50, 0.92, b)), uFire);
-  gl_FragColor = vec4(c * m * mix(0.62, 0.85, uDay) * (1.0 - 0.5 * uFire), 1.0);
+  gl_FragColor = vec4(c * m * mix(0.62, 0.85, uDay) * (1.0 - 0.3 * uFire), 1.0);
   #ifdef TONE_MAPPING
     gl_FragColor.rgb = toneMapping(gl_FragColor.rgb);
   #endif

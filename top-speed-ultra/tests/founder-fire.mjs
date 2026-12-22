@@ -35,8 +35,10 @@ const check = async (name, fn) => {
   try { const note = (await fn()) ?? ''; passes++; console.log(`  PASS  ${name}  ${note}  (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
   catch (e) { fails++; console.log(`  FAIL  ${name}  ${e.message}`); }
 };
-// (the limits that tell the first version's faults from their repair; both measured with this test, 2026-12-22)
-const CUT = 0.5, WIDE = 0.05, WANDER = 0.012, THIN = 0.05;
+// (the limits that tell the first version's faults from their repair, 2026-12-22. By the same sums off the game, the shader alone on
+// black: tongue ends in one line 60 to 77 % then, 34 to 44 % now; at 155 mph a ribbon 5.8 % of the view wide with 4.6 % of its rows a
+// wire then, 9.7 % and 1.1 % now)
+const CUT = 0.52, WIDE = 0.07, WANDER = 0.008, THIN = 0.03;
 const expect = (ok, msg) => { if (!ok) throw new Error(msg); };
 
 // ------------------------------------------------------------------------------------------------ 1. the fire by itself
@@ -306,11 +308,15 @@ try {
           g.setPaused(false); window.__put(9000, mph); window.__hold(2.5, mph); g.setPaused(true); g.input.c.lookYaw = g.input.c.lookPitch = 0; window.__look('cockpit'); g.fire.aim(g.camera.position, 0, false); window.__draw();
           const u = g.fire.mesh.material.uniforms, told = { seat: u.uSeat.value, inside: u.uInside.value, off: u.uEye.value.distanceTo(g.camera.position), tier: g.fire.tier };
           let mid = 0, sides = 0, cut = 0, rowsAt = 0; let W = 0, H = 0;
+          // (the tongues along the arches and the side glass by themselves, for where they end: their run of the index)
+          const geo = g.fire.mesh.geometry, kind = geo.attributes.position, ix = geo.index.array; let i0 = ix.length, i1 = 0; for (let i = 0; i < ix.length; i++) if (kind.getZ(ix[i]) === 5) { i0 = Math.min(i0, i); i1 = Math.max(i1, i + 1); }
           window.__alone((read) => { for (let k = 0; k < 6; k++) {   // (six moments of it)
             g.fire.update(0.11, 1, g.phys, g.car, g.env.daylight, style === 'retro'); const q = read(), px = q.px; W = q.W; H = q.H;
             // (cut: of the rows with fire at the left, how many of them have its inner end in the same fiftieth of the view)
             const ends = new Map(); let rows = 0;
-            for (let y = 0; y < H; y++) { let end = -1; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (px[i] + px[i + 1] + px[i + 2] > 0) { const u = Math.abs((x + 0.5) / W * 2 - 1); if (u < 0.6) mid++; else sides++; if (x < W / 2 && px[i] + px[i + 1] + px[i + 2] > 60) end = x; } } if (end >= 0 && end > W * 0.05) { rows++; const b = Math.floor(end / W * 50); ends.set(b, (ends.get(b) ?? 0) + 1); } }
+            for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (px[i] + px[i + 1] + px[i + 2] > 0) { const u = Math.abs((x + 0.5) / W * 2 - 1); if (u < 0.6) mid++; else sides++; } } }
+            geo.setDrawRange(i0, i1 - i0); const only = read().px; geo.setDrawRange(0, Infinity);
+            for (let y = 0; y < H; y++) { let end = -1; for (let x = 0; x < W / 2; x++) { const i = (y * W + x) * 4; if (only[i] + only[i + 1] + only[i + 2] > 60) end = x; } if (end >= 0 && end > W * 0.05) { rows++; const b = Math.floor(end / W * 50); ends.set(b, (ends.get(b) ?? 0) + 1); } }
             const c = rows > H * 0.08 ? Math.max(...ends.values()) / rows : 0; if (c > cut) { cut = c; rowsAt = rows; }
           } });
           out.push({ mph, W, H, mid, sides: Math.round(sides / 6), cut, rowsAt, told });

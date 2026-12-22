@@ -268,16 +268,17 @@ void main() {
     float n = burn(q).r, m = burn(q * vec2(3.0, 3.0) + n * 0.2).b;
     if (uRetro > 0.5) {
       // (Retro: a line of flames that wanders and swells and, further back, parts into separate ones)
+      // (they drift back slowly, as the sheets' tall flames do, and only the heat inside them races: no flicker)
       // the teeth along each side lean back with the wind: the farther from the middle, the later (lean), so each one ends in a tip
-      float c = burn(vec2(vP.z * 1.7, (s - uFlow) * 7.0 / 64.0)).r - 0.5; c *= 0.8 * smoothstep(0.3, 2.5, s); x += c;
+      float c = burn(vec2(vP.z * 1.7, (s * 7.0 - uDrift * 3.0) / 64.0)).r - 0.5; c *= 0.8 * smoothstep(0.3, 2.5, s); x += c;
       // (each side has its own teeth, blended over the middle: no seam down it)
-      float lean = s - uFlow - abs(x) * 0.85, across = smoothstep(-0.22, 0.22, x);
-      vec2 l = burn(vec2(0.77 + vP.z, lean * 19.0 / 64.0)).rg, r = burn(vec2(0.31 + vP.z, lean * 19.0 / 64.0)).rg, e = mix(l, r, across);
-      float part = burn(vec2(vP.z * 0.9 + 0.15, lean * 9.0 / 64.0)).r;    // (further back it parts into separate flames)
+      float lean = s - abs(x) * 0.85, teeth = (lean * 19.0 - uDrift * 8.0) / 64.0, across = smoothstep(-0.22, 0.22, x);
+      vec2 l = burn(vec2(0.77 + vP.z, teeth)).rg, r = burn(vec2(0.31 + vP.z, teeth)).rg, e = mix(l, r, across);
+      float part = burn(vec2(vP.z * 0.9 + 0.15, (lean * 9.0 - uDrift * 4.0) / 64.0)).r;    // (further back it parts into separate flames)
       float wide = 0.30 + 0.62 * smoothstep(0.30, 0.72, e.x) * smoothstep(0.0, 1.2, s) + (e.y - 0.5) * 0.35 - 0.42 * f * f;
       float d = (min(wide, 0.88 - abs(c)) - abs(x)) * 1.9 - (1.0 - smoothstep(0.25, 0.50, part + 0.55 * (1.0 - f))) * 1.1 - er;
       a = smoothstep(0.0, 0.4, d) * (1.0 - smoothstep(0.90, 1.0, abs(vP.x))) * smoothstep(0.0, 0.2, s) * step(f, 0.99);
-      float in3 = burn(vec2(x * 0.26 + vP.z, lean * 23.0 / 64.0)).g;     // (hotter and cooler tongues inside it)
+      float in3 = burn(vec2(x * 0.26 + vP.z, (lean * 23.0 - uFlow * 7.0) / 64.0)).g;     // (hotter and cooler tongues inside it)
       T = clamp(d * 0.78 + (in3 - 0.5) * 0.9, 0.0, 1.0) * mix(1.12, 0.92, smoothstep(0.3, 5.0, s));
     } else {
     float d = (1.0 - abs(x)) * 1.25 + (n - 0.5) * 1.3 + (m - 0.5) * 0.6 - smoothstep(0.0, 7.0, s) * 0.75 - f * 0.5;
@@ -340,8 +341,8 @@ void main() {
     float n = burn(vec2(w * 0.55 * (1.0 + 2.4 * near) + vP.z, y * 0.34 * fine - uRise * 0.80)).r;
     // the driver's clear view: each tongue ends at its own place on the way to it, its heart furthest in and its flanks
     // before that, so it closes in a point (one line for all of them read as a picture cut off)
-    float own = burn(vec2(w * 2.3 + vP.z * 5.0, uDrift * 1.0 / 64.0 + vP.z)).r, E = mix(1.04, 0.60, clamp((own - 0.28) / 0.42, 0.0, 1.0)) + 0.14 * (1.0 - smoothstep(0.42, 0.66, n));
-    float hold = mix(1.0, smoothstep(E, E + 0.14, abs(vClip.x / vClip.z)), vQ.w);
+    float own = burn(vec2(w * 2.3 + vP.z * 5.0, uDrift * 1.0 / 64.0 + vP.z)).r, E = mix(1.04, 0.60, clamp((own - 0.24) / 0.60, 0.0, 1.0)) + 0.14 * (1.0 - smoothstep(0.42, 0.66, n));
+    float hold = mix(1.0, smoothstep(E, E + 0.10, abs(vClip.x / vClip.z)), vQ.w);
     keep = mix(1.0, smoothstep(0.61, 0.65, abs(vClip.x / vClip.z)), vQ.w);
     vec4 k = burn(vec2(w * 1.25 * (1.0 + 2.0 * near) + vP.z * 3.0 + (n - 0.5) * 0.35, y * 0.62 * fine - uRise * 1.55));
     float tip = mix(0.18 - 0.14 * near, 1.0, smoothstep(0.34 + 0.06 * near, 0.66, n));
