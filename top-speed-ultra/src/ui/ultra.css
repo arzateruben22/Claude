@@ -41,6 +41,8 @@
 .u-sheet .u-acts .btn { width: 100%; min-height: 50px; padding: 0 16px; clip-path: none; transform: none; border: 1px solid var(--u-line); border-radius: 12px; font: 700 16px/1.15 var(--f-ui); letter-spacing: 0; text-transform: none; color: #f4f8ff; background: rgba(155, 230, 255, 0.05); box-shadow: none; }
 .u-sheet .u-acts .btn::before, .u-sheet .u-acts .btn::after { content: none; }
 .u-sheet .u-acts .btn.primary { border-color: #9be6ff; color: #06131f; background: #9be6ff; }
+.u-paid { font-size: 14px; line-height: 1.42; color: #f4f8ff; }
+.u-paid small { display: block; font-size: 12px; color: var(--u-dim); }
 .u-small { font-size: 12.5px; line-height: 1.42; color: var(--u-dim); }
 .u-restore { justify-self: start; min-height: 44px; padding: 0; border: 0; cursor: pointer; font: 600 14px/1 var(--f-ui); color: #9be6ff; background: none; text-decoration: underline; text-underline-offset: 3px; }
 .u-restore:disabled { color: var(--u-dim); cursor: default; }

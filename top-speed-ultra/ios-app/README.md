@@ -72,7 +72,9 @@ App Store Connect (B2; needed before anything can be sold, not for TestFlight).
    contract. Write the plugin in Swift with StoreKit 2 in `ios/App/App/` (a `CAPPlugin` subclass registered as
    `OcStore`, or a local Swift package): `Product.products(for:)`, `product.purchase()` (check the
    `VerificationResult`, call `transaction.finish()`), `Transaction.currentEntitlements` and `AppStore.sync()`;
-   also listen to `Transaction.updates` at launch so Ask to Buy approvals and refunds arrive. Test with a StoreKit
+   also listen to `Transaction.updates` at launch so Ask to Buy approvals and refunds arrive: for each, finish it and send the page
+   `window.dispatchEvent(new Event('ocu:storekit'))` (as `OCApple.swift` does), which reads the list again. Give each
+   transaction its `originalId` (`transaction.originalID`) beside `transactionId`. Test with a StoreKit
    Configuration file in Xcode (File > New > StoreKit Configuration File, synced from App Store Connect), then with a
    Sandbox account (Settings > App Store > Sandbox Account on the phone). This step has not been written or compiled
    here: there is no Mac or Swift toolchain on the machine that built this folder.

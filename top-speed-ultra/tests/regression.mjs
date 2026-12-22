@@ -11012,7 +11012,7 @@ await group('perf', async (use) => {
   const s0 = await stopLoop();
   await page.evaluate(`window.__govFeed = ${govFeedInPage.toString()}`);
   const feed = (seconds, model) => game(page, (a) => window.__govFeed(a), { seconds, model });
-  const ULTRA = ['AO off', 'Shadows 2048', 'MSAA off', 'Bloom off', 'Draw distance 1920 m', 'Scenery -25%', 'Traffic Light', 'Resolution 95%', 'Resolution 90%', 'Resolution 85%', 'Resolution 80%', 'Resolution 75%'];
+  const ULTRA = ['AO off', 'Shadows 2048', 'MSAA off', 'Bloom off', 'Draw distance 1920 m', 'Scenery -25%', 'Resolution 95%', 'Resolution 90%', 'Resolution 85%', 'Resolution 80%', 'Resolution 75%'];
   let down = [];
   await check('governor: under slow frames it steps down Ultra\'s ladder in order, one step at a time, to the 0.75 floor, then aims at a steady 30', async () => {
     expect(s0.on && s0.label === 'Ultra · auto' && s0.level === 0 && s0.ao && s0.bloom && s0.msaa === 4 && s0.shadows === 4096 && s0.scale === 1, `start ${JSON.stringify(s0)}`);
@@ -11026,7 +11026,7 @@ await group('perf', async (use) => {
     expect(gaps.every((x) => x >= 1), `a step less than 1 s after the last: ${JSON.stringify(gaps)}`);
     const one = (i, k) => down[i][k];
     expect(!one(0, 'ao') && one(0, 'shadows') === 4096 && one(1, 'shadows') === 2048 && one(1, 'msaa') === 4 && one(2, 'msaa') === 0 && one(2, 'bloom') && !one(3, 'bloom')
-      && one(3, 'draw') === 2400 && one(4, 'draw') === 1920 && one(4, 'props') === 1.25 && one(5, 'props') === 0.9375 && one(5, 'traffic') === 'moderate' && one(6, 'traffic') === 'light' && one(6, 'scale') === 1, `effects per step ${JSON.stringify(down.slice(0, 8))}`);
+      && one(3, 'draw') === 2400 && one(4, 'draw') === 1920 && one(4, 'props') === 1.25 && one(5, 'props') === 0.9375 && one(5, 'scale') === 1 && one(6, 'scale') === 0.95 && down.every((d) => d.traffic === 'moderate'), `effects per step ${JSON.stringify(down.slice(0, 8))}`);
     const minScale = Math.min(...down.map((d) => d.scale)), minPr = Math.min(...down.map((d) => d.pr));
     expect(minScale === 0.75 && minPr >= 0.75 * pr0 - 0.011, `floor: scale ${minScale}, pixel ratio ${minPr} of ${pr0}`);
     const more = await feed(30, '() => [60, 50]');
@@ -11036,7 +11036,7 @@ await group('perf', async (use) => {
   await check('governor: with headroom it steps back up in reverse, at least 4 s apart, to the full preset and 60', async () => {
     const up = await feed(160, '() => [16.7, 6]');
     const texts = up.map((d) => d.last.replace(/: frame.*/, ''));
-    const want = ['Resolution 80%', 'Resolution 85%', 'Resolution 90%', 'Resolution 95%', 'Resolution 100%', 'Traffic Moderate', 'Scenery full', 'Draw distance 2400 m', 'Bloom on', 'MSAA 4x', 'Shadows 4096', 'AO on', '60 fps target'];
+    const want = ['Resolution 80%', 'Resolution 85%', 'Resolution 90%', 'Resolution 95%', 'Resolution 100%', 'Scenery full', 'Draw distance 2400 m', 'Bloom on', 'MSAA 4x', 'Shadows 4096', 'AO on', '60 fps target'];
     expect(up.slice(0, -1).every((d) => d.dir === 1) && up[up.length - 1]?.dir === 2, `directions ${JSON.stringify(up.map((d) => d.dir))}`);
     expect(JSON.stringify(texts) === JSON.stringify(want), `up ${JSON.stringify(texts)}`);
     const gaps = up.slice(1).map((d, i) => d.t - up[i].t);

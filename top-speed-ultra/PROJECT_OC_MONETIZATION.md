@@ -1310,9 +1310,9 @@ Supabase and email
 "that's a free add on". Brief: `owner-refs/briefs/ultra-graphics-addon-2026-12-21.md`.
 
 - **What is sold:** sku `ultra-graphics`, $9.99 once, one entitlement, `graphics-ultra`. The price is one line in
-  `src/store/catalog.json`. Looks only. With the traffic
-  made equally far ahead, one drive is the same number for number in both looks (`tests/ultra-addon-page.mjs`). As built, Ultra's
-  longer view also makes traffic 2,280 m ahead against Retro Low's 855 m: as many cars per kilometre, not the same cars.
+  `src/store/catalog.json`. Looks only: one drive is
+  the same number for number in both looks (`tests/ultra-addon-page.mjs`), its traffic too, which is made the same distance ahead
+  in every look (`tests/traffic-reach.mjs`).
 - **Who has it:** whoever bought it, and every Founder Edition owner, free (founders from before included: migration `0009`
   on the server, and the plaque alone is enough on the device). Nothing else includes it, and gems don't buy it. Refunding
   the Founder Edition takes Ultra away unless it was also bought by itself.
@@ -1324,6 +1324,7 @@ Supabase and email
 - **The free try:** three minutes of Ultra in Free Drive, once a device, before any payment. Then the drive goes on in Retro
   Low with one quiet card, shown once.
 - **Who is offered it:** a device the graphics check passed, or one the free try ran clean on. A phone that ran out of
-  graphics memory in Ultra, or ran it slowly, is told so and never sees Buy.
+  graphics memory in Ultra, or ran it slowly, is told so and never sees Buy, until a later graphics check passes in Ultra. A game that
+  closed once with nobody to see why doesn't count as that; a second time does. Before the free try the sheet says what it costs.
 - **Not yet done:** the App Store product (`ios-app/store/products.md`), and the words "Ultra graphics sold separately" on
   any picture or video made in Ultra (`PROJECT_OC_APP_STORE.md` has the list).

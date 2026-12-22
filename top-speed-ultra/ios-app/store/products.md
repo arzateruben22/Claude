@@ -88,7 +88,7 @@ product. The historical catalog below retains its own optional bridge contract.
 
 | Catalog sku | Product id | Type | Reference name | Price (web) | App Store price | In version 1? |
 | --- | --- | --- | --- | --- | --- | --- |
-| `hypercar-founder` | `com.topspeedoc.ultra.hypercar_founder` | Non-Consumable | OC Hypercar Founder Edition | $24.99 | **$24.99** (owner, 2026-12-21; it was $9.99) | **Not before the flames, the emblem and the live server steps below**: 333 made, ever |
+| `hypercar-founder` | `com.topspeedoc.ultra.hypercar_founder` | Non-Consumable | OC Hypercar Founder Edition | $24.99 | **$24.99** (owner, 2026-12-21; it was $9.99) | **Not before the live server steps below** (the flames and the emblem are in): 333 made, ever |
 | `hypercar-regular` | `com.topspeedoc.ultra.hypercar_regular` | Non-Consumable | OC Hypercar | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes, once the `OcStore` plugin is built** (`ios-app/README.md` step 7; see "Open steps" below) |
 | `ultra-graphics` | `com.topspeedoc.ultra.ultra_graphics` | Non-Consumable | Ultra graphics | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes, once the `OcStore` plugin is built** (the same step) |
 | `founders-package` | `com.topspeedoc.ultra.founders_package` | Non-Consumable | Founders Package | $4.99 | **$4.99** (owner, 2026-12-15) | **Yes, once the `OcStore` plugin is built** (the same step) |
@@ -106,7 +106,7 @@ Business Program (apply for it; under $1M a year) or 30 %: at 15 %, $24.99 leave
   Purchase is not connected in this build yet". The tests use a stand-in for it. Don't send these products to review before
   the plugin is built and tried on a phone.
 - **The Founder Edition**: its purchase code exists in debug builds only, for Apple's sandbox (`OCApple.swift`). It also waits for
-  the flames, the emblem and the live server (`server/README.md`, "Not built yet").
+  the live server (`server/README.md`, "Not built yet").
 
 ### The 333 Founder Editions: how the app keeps to 333
 
@@ -207,13 +207,12 @@ it and change the price; the product ID can't be changed and doesn't need to be.
   payment sheet opens, the app asks our server to hold a number for 45 minutes. If all 333 are sold, or the last ones are
   being paid for at that moment, the sheet does not open and the Store says so. If a payment ever goes through with none left, the player gets the regular OC
   Hypercar at once and is shown how to ask Apple for a refund. It grants the OC Hypercar with its number on two plaques,
-  Glacier Silver paint and Founder Ice lights. The car is fastest in Free Drive only; in Pursuit, the scored mode, it
+  Glacier Silver paint and Founder Ice lights. Ultra graphics included: the same full-detail picture mode that is sold by
+  itself as Ultra graphics. Looks only: flames past 150 mph, and a steering wheel emblem drawn from the number. The car is fastest in Free Drive only; in Pursuit, the scored mode, it
   runs a tune at or under the best car you can earn. The same car, without the number and the look, is free to earn by
   driving (400 active miles and a 4:00 Heat 5 Pursuit run, no deadline) or $9.99. Restore Purchases is on the Store
   screen; the number comes back after signing in to the same account. Deleting the account (Account & saves) gives up the
   number for good, and the app says so first. Test account: (TODO, owner)."
-- When the flames and the emblem are in the game, add to the note: "Looks only: flames past 150 mph, and a steering wheel
-  emblem drawn from the number."
 
 **OC Hypercar** (`com.topspeedoc.ultra.hypercar_regular`)
 
@@ -247,7 +246,7 @@ In App Store Connect: your app → In-App Purchases (under Monetization) → **+
 - Description (41): `The full-detail picture mode. Looks only.`
 - Review screenshot: the Ultra graphics sheet (Settings → Graphics → Ultra) showing the comparison and the price, from the
   app build on a phone
-- Review note: "One purchase, kept for good. It turns on Ultra, the game's full-detail picture mode, in Settings → Graphics.
+- Review note: "One payment, no subscription. It turns on Ultra, the game's full-detail picture mode, in Settings → Graphics.
   It changes looks only: every car, street, mode, reward and score is the same in Retro Low, the free picture mode. To find
   it: Settings → Graphics → tap Ultra. On a phone the game hasn't measured yet, the sheet asks the player to use the free try
   first (three minutes of driving in Free Drive, once a device, no payment) and shows Buy when the try has run well, so

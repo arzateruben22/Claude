@@ -71,7 +71,7 @@ function UltraLocked({ trying, onUltra, onRetro }: { trying: boolean; onUltra: (
     <div className="seg" role="group" aria-label="Graphics" data-n={2} data-ultra="locked" style={{ '--n': 2 } as CSSProperties}>
       <button type="button" aria-pressed={!trying} onClick={onRetro}>{GRAPHICS.retro.label}</button>
       <button type="button" aria-pressed={trying} aria-haspopup="dialog" onClick={onUltra} aria-label={trying ? 'Ultra, your free try' : `Ultra, an add-on${price ? `, ${price} once` : ''}. See what it is`}>
-        <span className="u-seg">{GRAPHICS.ultra.label}{trying ? <small>{clock(left)} left</small> : <><Lock />{price && <small>{price}</small>}</>}</span></button>
+        <span className="u-seg">{GRAPHICS.ultra.label}{trying ? <small>{clock(left)} left</small> : <><Lock /><small>{price || 'Add-on'}</small></>}</span></button>
     </div>
     {!trying && tryUsed() && left > 0 && <p className="help" id="ultra-left">{clock(left)} of your free Ultra try is left. <button type="button" className="u-more" onClick={onUltra}>Carry on</button></p>}
   </>;

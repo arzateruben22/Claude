@@ -259,10 +259,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // Ultra as Retro Low for somebody who doesn't own it (store/ultra.ts graphicsFor). So a purchase applies at once
   const [saved, setSettings] = useState<Settings>(() => {
     const s = loadSettings(), risk = takeGpuRisk(), wasTry = !!risk && tryUsed() && !tryResult() && !ultraAllowed();
-    if (risk) noteCrash();                                        // (remembered: this device isn't offered the add-on)
+    if (risk) noteCrash(false);                                   // (the second time, this device isn't offered the add-on)
     if (risk && !ultraAllowed()) {
       if (!wasTry) return s;
-      bootNote.current = 'Your free Ultra try ran this phone short of graphics memory, so it ends here and the game is on Retro Low. Nothing was charged.';
+      bootNote.current = tryLeft() > 0 ? 'The game closed during your free Ultra try, so it is back on Retro Low. The time you had left is kept. Nothing was charged.'
+        : 'Your free Ultra try ran this phone short of graphics memory, so it ends here and the game is on Retro Low. Nothing was charged.';
       const next = { ...s, ...graphicsPatch('retro') }; saveSettings(next); return next;
     }
     if (!risk || !(risk.quality === 'high' || risk.quality === 'ultra')) return s;   // (the mark says what it died on: the crash can lose the saved setting)

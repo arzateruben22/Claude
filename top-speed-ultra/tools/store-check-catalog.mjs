@@ -16,7 +16,7 @@
 //   - the regular OC Hypercar grants the car alone, costs less than the Founder Edition, and its words claim nothing
 //     that is only the Founder Edition's; both name the free route; nothing on either hurries anybody
 //   - `looks` (what an edition has in the game beyond its grants): a line is switched on (in_game) only when the file that
-//     draws it is in the game
+//     draws it is in the game, and is never left off once that file is
 //   - an entitlement marked `exclusive: X` is granted by sku X only (the Founder Pack's badge, frame, roll and Founders
 //     Sunset; the OC Hypercar Founder Edition's car, plaque and paint), or by X's successor (SUCCEEDS: the Founders
 //     package carries the Founder Pack's badge, frame and roll)
@@ -117,6 +117,8 @@ for (const c of catalog) {
   for (const l of c.looks ?? []) {
     if (typeof l.text !== 'string' || !l.text || typeof l.in_game !== 'boolean') { errs.push(`${s}: each of looks is { text, in_game, file }`); continue; }
     if (l.in_game && !(typeof l.file === 'string' && existsSync(join(root, l.file)))) errs.push(`${s}: "${l.text}" is switched on, but ${l.file ?? 'no file'} is not in the game`);
+    else if (!l.in_game && typeof l.file === 'string' && existsSync(join(root, l.file))) errs.push(`${s}: "${l.text}" is in the game (${l.file}), but its line is switched off`);
+    else if (!l.in_game && !l.file) errs.push(`${s}: "${l.text}" names no file, so nothing would say when it is in the game`);
   }
   if (c.kind === 'tip') {
     const a = c.custom_amount;

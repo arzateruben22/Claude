@@ -139,10 +139,6 @@ const DT = 1 / 120;
 const PARK_SPEED = 2;               // m/s (about 4.5 mph): Park is offered and accepted at a walking pace or less
 const PROBE_HEAVY = 6000;          // an instanced roadside set with more triangles than this is left out of the probe's faces
 const PROBE_FAR = 300;             // how far the world is drawn into the reflection probe's faces (m); the sky's layers beyond it
-// the governor's traffic step (SMOOTH): `steps` density levels lighter, never under Light (no traffic at all would
-// change the drive, not just its cost)
-const DENS_ORDER: Density[] = ['none', 'light', 'moderate', 'heavy', 'expert'];
-const govDensity = (d: Density, steps: number): Density => (steps > 0 && DENS_ORDER.indexOf(d) >= 2 ? DENS_ORDER[DENS_ORDER.indexOf(d) - steps] : d);
 // Auto-drive's cruise: the attract drive's own (31 m/s, about 69 mph, a posted-limit pace), well under every car's top
 // speed in either tune; the autopilot slows from it for traffic and curves
 const AUTO_CRUISE = 31;
@@ -272,7 +268,7 @@ export interface BestsHud {
   cleanMiles: number;
   angle: number; chain: number; chainT: number; chainBest: number; // Drift: the slip angle, the running chain's points and seconds, the run's best chain
   best: number;                                                    // this device's best on the board (before this run)
-  counts: boolean;                                                 // false once Adaptive quality eased the traffic: the run no longer counts
+  counts: boolean;                                                 // false: the run no longer counts (nothing eases a run's traffic since 2026-12-22: TRAFFIC_REACH)
 }
 // what a run's end says about its score (the end-of-run card, App.tsx BestsCard)
 export interface RunBests {
@@ -1193,7 +1189,6 @@ export class Game {
   govFeed = true;                    // the frame loop feeds the governor (a test turns it off to feed it its own frame times)
   private govScale = 1;              // the governor's share of the preset's resolution (GOV_FLOOR..startScale)
   private startScale = 1;            // where it starts: 1, or the graphics check's pick for this preset
-  private govTraffic = 0;            // traffic density steps the governor took off
   private benchPick: BenchPick | null = loadBench();
   // what this device's display showed on earlier visits and in the graphics check's rounds (seeded into the governor in
   // the constructor; saved again when it learns more: adapt)
@@ -1520,13 +1515,13 @@ export class Game {
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group);
     this.terrain = new Terrain(this.net, q, () => this.env.daylight); this.scene.add(this.terrain.group);
     if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); }
-    this.traffic.viewAhead = q.drawDistance * 0.95;
+    this.traffic.drawReach = q.drawDistance * 1.15;     // (what is drawn; which cars there are is the same in every look: TRAFFIC_REACH)
     this.env.setFlareOccluders([this.roads.group, this.traffic.group], [this.terrain.group], (o, d) => this.car.sunBlocked(o, d));
     this.applyDensity();
   }
   private applyDensity() {
-    const d = DENSITY[govDensity(this.density, this.govTraffic)];
-    this.traffic.level = { perKmLane: d.perKmLane, bold: this.govTraffic ? DENSITY[this.density].bold : d.bold, speed: this.govTraffic ? DENSITY[this.density].speed : d.speed };
+    const d = DENSITY[this.density];
+    this.traffic.level = { perKmLane: d.perKmLane, bold: d.bold, speed: d.speed };
   }
 
   // build everything in view before showing it (yielding now and then so the page stays alive). The loading bar runs
@@ -3338,7 +3333,7 @@ export class Game {
     this.camera.far = far; this.camera.updateProjectionMatrix();
     this.env.setFilm(q.post && !(retroOn(this.settings) && !this.benchQ));   // (the Ultra leap: High's and Ultra's own sky and light)
     this.env.setQuality(q.shadows, far);
-    if (this.traffic) this.traffic.viewAhead = this.live.drawDistance * 0.95;
+    if (this.traffic) this.traffic.drawReach = far;
     if (rebuild && this.net) {
       this.configureCar();                 // the car's own quality tier may have changed
       this.buildWorld();
@@ -3519,9 +3514,7 @@ export class Game {
     if (q.post && q.bloom) r.push({ id: 'bloom', text: 'Bloom off', up: 'Bloom on' });
     r.push({ id: 'draw', text: `Draw distance ${Math.round(q.drawDistance * 0.8)} m`, up: `Draw distance ${q.drawDistance} m` });
     r.push({ id: 'props', text: 'Scenery -25%', up: 'Scenery full' });
-    // one traffic step (Moderate and up; Light never goes to none). Never in Speed Survival: its scores stay comparable
-    const dn = govDensity(this.density, 1);
-    if (dn !== this.density && !(this.mode === 'survival' && !this.attract)) r.push({ id: 'traffic', text: `Traffic ${DENSITY[dn].label}`, up: `Traffic ${DENSITY[this.density].label}` });
+    // (no traffic step since 2026-12-22: the cars on the road are the drive, not the picture, and only Ultra ever took it)
     if (!this.dev.phone) for (let k = 1, n = Math.round((this.startScale - floor) / 0.05); k <= n; k++) r.push({ id: 'scale', text: `Resolution ${Math.round((this.startScale - 0.05 * k) * 100)}%`, up: `Resolution ${Math.round((this.startScale - 0.05 * (k - 1)) * 100)}%` });
     return r;
   }
@@ -3541,7 +3534,7 @@ export class Game {
   // put the effects where `level` steps down the ladder has them (from the preset; idempotent: only what changed moves)
   private applyGov(level: number) {
     const q = this.preset(), rungs = this.gov.rungs, world = this.benchQ ? presetFor(this.settings) : q;
-    let ao = q.ao, shadows = q.shadows, msaa = q.msaa, bloom = q.bloom, draw = world.drawDistance, props = world.props, traffic = 0, scale = this.startScale;
+    let ao = q.ao, shadows = q.shadows, msaa = q.msaa, bloom = q.bloom, draw = world.drawDistance, props = world.props, scale = this.startScale;
     for (let i = 0; i < level && i < rungs.length; i++) {
       switch (rungs[i].id) {
         case 'ao': ao = false; break;
@@ -3550,7 +3543,6 @@ export class Game {
         case 'bloom': bloom = false; break;
         case 'draw': draw = world.drawDistance * 0.8; break;
         case 'props': props = world.props * 0.75; break;
-        case 'traffic': traffic = 1; break;
         case 'scale': scale = this.dev.phone ? GOV_FLOOR[this.settings.quality] : scale - 0.05; break;
       }
     }
@@ -3564,10 +3556,9 @@ export class Game {
       const far = draw * 1.15;
       this.camera.far = far; this.camera.updateProjectionMatrix();
       this.env.setQuality(shadows, far);
-      if (this.traffic) this.traffic.viewAhead = draw * 0.95;
+      if (this.traffic) this.traffic.drawReach = far;
     }
     L.ao = ao; L.msaa = msaa; L.bloom = bloom; L.props = props;
-    if (traffic !== this.govTraffic) { this.govTraffic = traffic; if (this.traffic) this.applyDensity(); }
     scale = Math.round(scale * 100) / 100;
     if (scale !== this.govScale) { this.govScale = scale; this.renderScale = q.renderScale * scale; this.resize(); }
     if (this.dev.phone && level > 0 && !this.driveParked && !this.ctxLost) this.releaseDriveTargets(false);   // what is off gives its memory back
@@ -3629,7 +3620,7 @@ export class Game {
     const L = this.live;
     return { level: this.gov.level, levels: this.gov.rungs.length, rungs: this.gov.rungs.map((r) => r.text), target: this.gov.fps, last: this.gov.last, actions: this.gov.actions,
       ao: !!this.gtao?.enabled, bloom: !!this.bloom?.enabled, msaa: this.composer?.renderTarget1.samples ?? 0, shadows: L.shadows, drawDistance: L.drawDistance, props: L.props,
-      traffic: govDensity(this.density, this.govTraffic), scale: this.govScale, floor: GOV_FLOOR[this.settings.quality], startScale: this.startScale, on: this.govOn(), label: this.govLabel() };
+      traffic: this.density, scale: this.govScale, floor: GOV_FLOOR[this.settings.quality], startScale: this.startScale, on: this.govOn(), label: this.govLabel() };
   }
 
   // The first-run graphics check (SMOOTH): about 5 s on the menu, behind its card. It draws the menu's own freeway drive
@@ -4852,7 +4843,7 @@ export class Game {
       if (!this.city || this.autoDrive) this.exitActivity();
       else {
         const red=run.route.kind==='sprint' && !p.airborne && p.speed<.1 && this.city.sprintRed(this.path,p,this.traffic.cars);
-        run.step(dt,p,c.throttle,this.earnCap,this.govTraffic > 0,IOS_APP && adHooks.run.continued,red);
+        run.step(dt,p,c.throttle,this.earnCap,IOS_APP && adHooks.run.continued,red);
         if (run.finished) this.settleActivity(run);
       }
     }
@@ -5124,7 +5115,6 @@ export class Game {
   }
   private scoreStep(dt: number) {
     const b = this.bests, p = this.phys;
-    if (this.govTraffic > 0) b.eased = true;
     let live = 0;
     if (!b.diff) {          // Free Drive: the drift readout and Best drift
       b.drift.step(dt, (Math.atan2(Math.abs(p.vy), Math.max(1, p.vx)) * 180) / Math.PI, Math.max(0, p.vx) * MPH);

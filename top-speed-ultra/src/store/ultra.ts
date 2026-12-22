@@ -50,14 +50,18 @@ export const TRY_S = 180;
 /** ran: to the end, cleanly. slow: to the end, with every effect stepped down and still short of 60. crashed: the phone ran
  *  out of graphics memory */
 export type TryResult = 'ran' | 'slow' | 'crashed';
-interface Rec { v: 1; spent: number; result?: TryResult; told?: true; crash?: true; at?: string }
+/** crashes: how sure it is that Ultra ran this device out of memory. A page that died with the mark up counts one, because a phone can
+ *  also close a game the player swiped away; two of those, or one loss the game saw itself, and it is not sold here. crashAt: when */
+interface Rec { v: 1; spent: number; result?: TryResult; told?: true; crashes?: number; crashAt?: string; at?: string }
 const TRY_KEY = 'tsu.ultraTry';
+// (a record from before 2026-12-22 said only that there was one)
+const crashesOf = (r: Partial<Rec> & { crash?: unknown }) => { const n = Number(r.crashes); return Number.isFinite(n) && n > 0 ? Math.min(2, Math.floor(n)) : r.crash || r.result === 'crashed' ? 1 : 0; };
 const read = (): Rec => {
   const r = load<Partial<Rec> | null>(TRY_KEY, null), n = Number(r?.spent);
   if (!r || typeof r !== 'object') return { v: 1, spent: 0 };
   // (a record that doesn't read as seconds counts as used: an edited one never gives time back)
   const spent = Number.isFinite(n) && n >= 0 ? Math.min(TRY_S, n) : TRY_S;
-  return { v: 1, spent, ...(r.result === 'ran' || r.result === 'slow' || r.result === 'crashed' ? { result: r.result } : {}), ...(r.told ? { told: true } : {}), ...(r.crash ? { crash: true } : {}), ...(r.at ? { at: String(r.at) } : {}) };
+  return { v: 1, spent, ...(r.result === 'ran' || r.result === 'slow' || r.result === 'crashed' ? { result: r.result } : {}), ...(r.told ? { told: true } : {}), ...((n2) => (n2 ? { crashes: n2 } : {}))(crashesOf(r)), ...(r.crashAt ? { crashAt: String(r.crashAt) } : {}), ...(r.at ? { at: String(r.at) } : {}) };
 };
 const write = (p: Partial<Rec>) => { save(TRY_KEY, { ...read(), ...p }); return read(); };
 
@@ -89,20 +93,24 @@ export function spendTry(seconds: number, heavy = false): 'on' | 'over' | null {
   if (ultraAllowed()) { stopTry(); return null; }          // (bought during the try)
   const r = read();
   if (!r.result && r.spent + seconds < TRY_S) { write({ spent: r.spent + seconds }); return 'on'; }
-  write({ spent: TRY_S, result: r.result ?? (heavy ? 'slow' : 'ran') });
+  write({ spent: TRY_S, result: r.result ?? (heavy ? 'slow' : 'ran'), ...(heavy || r.result ? {} : { crashes: 0 }) });   // (a clean run answers an earlier crash)
   trying = false;
   emit();
   return 'over';
 }
-/** Ultra ran this device out of graphics memory (Game's lost context, or the mark a killed page left): a try ends there, and
- *  the device is never offered the add-on */
-export function noteCrash() {
-  const was = trying;
-  write({ crash: true, ...(was || (tryUsed() && !read().result) ? { result: 'crashed' as const, spent: TRY_S } : {}) });
+/** Ultra ran this device out of graphics memory. `seen`: the game lost its picture and was there to see it. Without it, a page died
+ *  with the mark up (render/budget.ts), which is likely memory but may be the player closing the game: the first of those costs no
+ *  try and refuses no sale, and the second does. A free try that ends this way is over; the device is not offered the add-on
+ *  until a later graphics check passes in Ultra */
+export function noteCrash(seen = true) {
+  const was = trying, r = read(), crashes = Math.min(2, (r.crashes ?? 0) + (seen ? 2 : 1));
+  write({ crashes, crashAt: new Date().toISOString(), ...(crashes >= 2 && (was || (tryUsed() && !r.result)) ? { result: 'crashed' as const, spent: TRY_S } : {}) });
   trying = false;
   if (was) emit();
   return was;
 }
+/** the game closed in Ultra once, and nothing since says whether it was memory: a clean try or a passed graphics check would */
+export const crashedOnce = (): boolean => read().crashes === 1 && ultraFit() === 'struggles';
 /** the card at the end of the try is shown once, ever */
 export function tellOnce(): boolean { if (read().told) return false; write({ told: true }); return true; }
 
@@ -111,11 +119,11 @@ export function tellOnce(): boolean { if (read().told) return false; write({ tol
  *  crashed: it ran out of memory. Only `good` is ever shown a price's Buy button */
 export type Fit = 'good' | 'unchecked' | 'struggles' | 'crashed';
 export function ultraFit(): Fit {
-  const r = read();
-  if (r.crash || r.result === 'crashed') return 'crashed';
-  if (r.result === 'ran') return 'good';
+  const r = read(), b = loadBench(), measured = !!b && !b.skipped && !b.inconclusive;
+  const passed = measured && graphicsOf(b) === 'ultra' && b.target === 60, since = passed && Date.parse(b.at) > Date.parse(r.crashAt ?? '');
+  if ((r.crashes || r.result === 'crashed') && !since) return (r.crashes ?? 0) >= 2 ? 'crashed' : 'struggles';
+  if (r.result === 'ran' || since) return 'good';
   if (r.result === 'slow') return 'struggles';
-  const b = loadBench();
-  if (b && !b.skipped && !b.inconclusive) return graphicsOf(b) === 'ultra' && b.target === 60 ? 'good' : 'struggles';
+  if (measured) return passed ? 'good' : 'struggles';
   return deviceClass().phone ? 'unchecked' : 'good';
 }

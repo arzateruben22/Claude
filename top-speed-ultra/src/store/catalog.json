@@ -65,8 +65,8 @@
     "currency": "usd",
     "mode": "payment",
     "grants": ["graphics-ultra"],
-    "line": "The whole county at full detail. Buy it once and it stays yours.",
-    "description": "Turns on Ultra, the full-detail picture: soft light, reflections, finer shadows, denser scenery and 2.4 km of road ahead. Looks only: every car, street, mode, reward, speed and score is the same in Retro Low, which stays free. One purchase, yours for good. Included free with the OC Hypercar Founder Edition.",
+    "line": "The whole county at full detail. One payment, no subscription.",
+    "description": "Turns on Ultra, the full-detail picture: soft light, reflections, finer shadows and denser scenery. Looks only: every car, street, mode, reward, speed and score is the same in Retro Low, which stays free. One payment, no renewal. The OC Hypercar Founder Edition includes it.",
     "available": true,
     "caveat": "2026-12-21 (owner, \"Let's also charge ultra as an add on. Like only for that graphic mode\"; \"9.99 for the price\"; free with the $24.99 Founder Edition: \"that's a free add on\"). This line is the one place its price is written. The gate every route to Ultra asks is src/store/ultra.ts; the brief is owner-refs/briefs/ultra-graphics-addon-2026-12-21.md."
   },

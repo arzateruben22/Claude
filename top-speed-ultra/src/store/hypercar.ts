@@ -62,7 +62,7 @@ export const regularFree = (c: RegularCard) => (c.state === 'earned' ? 'You earn
   : c.state === 'bought' ? 'It\u2019s in your garage. Everyone can also earn it free by driving.'
   : `Free instead: earn it by driving. ${FREE_ROUTE[0].toUpperCase() + FREE_ROUTE.slice(1)}.`);
 /** the garage card of a player who doesn't have the car: what is free and what the Store adds */
-export const HYPERCAR_WAYS = 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver and Founder Ice.';
+export const HYPERCAR_WAYS = 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver, Founder Ice, Founder Fire, a wheel emblem of its own and Ultra graphics.';
 /** in place of the Founder Edition's Buy button */
 export const founderStop: Record<'gone' | 'held' | 'asking' | 'silent', string> = {
   gone: `All ${FOUNDER_LIMIT} are taken`,

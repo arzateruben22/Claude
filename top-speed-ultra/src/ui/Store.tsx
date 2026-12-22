@@ -220,15 +220,15 @@ function Item({ it, locked, onBuy }: { it: Sku; locked: string | null; onBuy: (s
 }
 
 // Ultra graphics (owner, 2026-12-21): the card opens the one sheet about it (UltraSheet.tsx), which has the comparison, the
-// free try, Buy and Restore. No price for somebody who has it (a founder has it with the car), nor on a device that hasn't
-// shown it can run it (src/store/ultra.ts ultraFit)
+// free try, Buy and Restore. No price for somebody who has it (a founder has it with the car). On a device that hasn't
+// shown it can run it (src/store/ultra.ts ultraFit) the card says it is paid, and the sheet has the warning and then the price
 function UltraItem({ it, minor, onOpen }: { it: Sku; minor: boolean; onOpen: () => void }) {
   const owned = ultraOwned(), soon = !owned && (!saleState(it).ok || (!IOS_APP && CONFIG.preview)), priced = !owned && (soon || !ultraGated() || ultraFit() === 'good');
   return (
     <article className={'store-item store-ultra' + (owned ? ' owned' : '') + (soon ? ' is-soon' : '')} data-sku={it.sku} data-soon={soon ? 'true' : undefined}>
       <img src={ultraShot} alt="A wet Anaheim street at night, drawn in Ultra" />
       <div className="store-item-head"><h4>{it.name}</h4>{priced && <Price item={it} soon={soon} />}</div>
-      <p className="store-desc">{it.line} Looks only: Retro Low has every car, street and reward, and stays free.</p>
+      <p className="store-desc">{!owned && <b>Sold separately from the free game. </b>}{it.line} Looks only: Retro Low has every car, street and reward, and stays free.</p>
       <p className="store-act">{owned ? <em className="store-owned">{has('plaque-founder-edition') ? 'Included with your Founder Edition' : 'Owned'}</em>
         : minor ? <em className="store-locked">For players 13 and over</em> : soon ? <em className="store-soon">Coming soon</em>
         : <button className="btn primary" onClick={onOpen} aria-label={priced ? `See Ultra graphics, ${priceLine(it)}` : 'See Ultra graphics'}>See the difference</button>}</p>
@@ -456,7 +456,7 @@ function Terms() {
       <summary>Store terms (draft)</summary>
       <ul>
         <li>You get a licence to use the items in OC Ultra, not ownership of them. A refund takes the items back, and the game can change.</li>
-        <li>Looks only: no item changes speed, grip, handling, score, cash or XP. The one exception is the OC Hypercar, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}). It drives exactly the same however you get it: earned free on Founders' Road, bought as the regular car, or bought as a Founder Edition, which adds its number, Glacier Silver paint and Founder Ice lights and nothing in how it drives. In Pursuit the OC Hypercar runs a race tune at or under the best car you can earn, with its ability off, and its Free Drive earnings are capped at that tune's top speed. Cash is never sold. Ultra Gems and After Hours Cases have their own odds and terms in Rewards.</li>
+        <li>Looks only: no item changes speed, grip, handling, score, cash or XP. The one exception is the OC Hypercar, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}). It drives exactly the same however you get it: earned free on Founders' Road, bought as the regular car, or bought as a Founder Edition, which adds its number, Glacier Silver paint, Founder Ice lights, Founder Fire, its own wheel emblem and Ultra graphics, and nothing in how it drives. In Pursuit the OC Hypercar runs a race tune at or under the best car you can earn, with its ability off, and its Free Drive earnings are capped at that tune's top speed. Cash is never sold. Ultra Gems and After Hours Cases have their own odds and terms in Rewards.</li>
         <li>The Founder Edition: {FOUNDER_LIMIT} are made, ever, numbered 1 to {FOUNDER_LIMIT} by the store's server, one to a player. A number is held for you while you pay and goes back if you don't. A refunded number is retired, never sold again.{IOS_APP ? ' If none is left by the time Apple takes your payment, you get the regular OC Hypercar at once, and you can ask Apple for the money back.' : ' If none is left when a payment arrives, it is refunded in full.'} Deleting your account gives up the number, its plaque and its paint for good: they can’t be restored or bought again.</li>
         <li>For players 13 and over. Under 18, a parent or guardian must say yes first.</li>
         {IOS_APP ? <li>Refunds for purchases in the app are handled by Apple: ask at reportaproblem.apple.com. A refunded item leaves your items.</li> : <li>Refunds: ask within 14 days if you haven't used the item in a drive. An accidental purchase, or a minor's purchase without permission, is refunded any time. Email (TODO: support email).</li>}

@@ -134,6 +134,18 @@ export async function restore(): Promise<{ ok: boolean; count: number; message: 
   }
 }
 
+// The website, live: what the account owns is asked again as the game starts, and when the page comes back to the front after an
+// hour or more, so a refund (or a purchase on another device) shows without a visit to the Store. Quietly: offline, or with the
+// sign-in run out, this device keeps what it knew. (The app's own is src/ultra/cloud.ts drain)
+const AGAIN_MS = 3600e3;
+export function watchOwned() {
+  if (IOS_APP || !CONFIG.live) return;
+  let at = 0;
+  const read = () => { if (!current() || Date.now() - at < AGAIN_MS) return; at = Date.now(); void restore(); };
+  read();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) read(); });
+}
+
 // live: after signing in, load what the account owns
 let lastUser: string | null = current()?.userId ?? null;
 onStoreChange(() => {

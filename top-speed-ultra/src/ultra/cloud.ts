@@ -1,5 +1,5 @@
 import {IOS_APP} from '../platform';
-import {attachCars,CLUB_LINKS,purchaseUltra,restoreUltra,syncCars,ultraPrice,type CarGrant,type Unnumbered} from '../store/iap';
+import {attachCars,CLUB_LINKS,purchaseUltra,readPurchases,restoreUltra,syncCars,ultraPrice,type CarGrant,type Unnumbered} from '../store/iap';
 import type {Owned} from '../store/entitlements';
 import {authority,setAuthority,type Authority} from './authority';
 import {accountId,assertAccount,cloudCall,cloudEnabled,connect,disconnect,readOwn,recordMetric,resumeAccount,requestDeletion,sayAge,storeCall} from './cloudAuth';
@@ -106,8 +106,10 @@ export async function restorePurchases(sync=true){
   }
 }
 function drain(){
-  if(IOS_APP&&accountId()&&!restoring)void restorePurchases(false).catch(()=>{cloudProblem='A receipt is pending. Retry Restore.';notify();})
-    .then(()=>syncCars()).catch(()=>{ /* offline: what this phone knew stays */ });
+  if(!IOS_APP||restoring)return;
+  // (what Apple says is owned is read with or without an account: a refund, or an Ask to Buy approved while the app was closed)
+  const receipts=accountId()?restorePurchases(false).catch(()=>{cloudProblem='A receipt is pending. Retry Restore.';notify();}):Promise.resolve();
+  void receipts.then(()=>readPurchases()).catch(()=>{ /* offline: what this phone knew stays */ });
 }
 // The numbered OC Hypercar in the app (src/store/iap.ts buyNumbered): a number held
 // for this account before Apple's sheet, the signed receipt delivered to the same
@@ -151,11 +153,12 @@ export async function removeAccount(){
   if(deleted)leave();
   return deleted;
 }
-function activate(){
+function activate(read=true){
   const id=accountId();
   setAuthority(null);
   cloudProblem='';notify();
-  if(id){metric('active');drain();}
+  if(id)metric('active');
+  if(read)drain();
 }
 export async function signIn(provider:'apple'|'email',email=''){
   const done=await connect(provider,email);
@@ -163,15 +166,18 @@ export async function signIn(provider:'apple'|'email',email=''){
   return done;
 }
 // Signed out (or deleted): the account's Founder Edition and its number leave this phone with it.
-function leave(){activate();if(IOS_APP)void syncCars().catch(()=>{ /* read again at the next sign-in */ });}
+function leave(){activate(false);if(IOS_APP)void syncCars().catch(()=>{ /* read again at the next sign-in */ });}
 export function signOut(){disconnect();leave();}
 export function startCloud(){
   try{restoreOnBoot(localStorage,sessionStorage);}
   catch{cloudProblem='Save restore paused. Check available storage and retry.';}
-  if(!cloudEnabled)return;
+  if(IOS_APP){
+    window.addEventListener('ocu:storekit',drain);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)drain();});
+  }
+  if(!cloudEnabled){drain();return;}
   attachShowcase({invoke:body=>cloudCall('ultra-showcase',body),connected:()=>!!accountId()});
   if(IOS_APP)attachCars(carServer);
-  window.addEventListener('ocu:storekit',drain);
   window.addEventListener('ocu:funnel',e=>{
     const {stage,product}=(e as CustomEvent).detail;
     const sku=/^(rewards|cases|open|starter|club|ultra_pass_california_nights|gem_pack_[0-9]+|top_up_[0-9]+)$/.test(product)?product:
@@ -179,7 +185,7 @@ export function startCloud(){
     metric(stage,sku);
   });
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden){drain();metric('active');}
+    if(!document.hidden)metric('active');
   });
   void resumeAccount().then(deleted=>{
     if(deleted)leave();else activate();
