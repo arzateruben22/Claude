@@ -1,0 +1,100 @@
+// node shots-drive.mjs <game.html> <outDir> <tag> [views=..] [combos=390x844:low:retro,...] [times=day,night]
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..', '..', '..');   // (this file is control/onfoot/schefller-2026-12-21/scripts/)
+const { chromium } = createRequire(path.join(ROOT, 'package.json'))('playwright');
+const [game, out, tag] = process.argv.slice(2);
+const opt = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) ?? `${k}=${d}`).slice(k.length + 1);
+// at: a game point; the car goes on the nearest street link there, heading toward `to`; yaw: look offset (rad, + left)
+const V = {
+  orangewood: { at: [-5040, -8421], to: [-5200, -8421], yaw: -0.5, pitch: 0.12 },
+  orangewoodW: { at: [-5200, -8421], to: [-5040, -8421], yaw: 0.55, pitch: 0.12 },
+  far: { at: [-4930, -8421], to: [-5200, -8421], yaw: -0.25, pitch: 0.1 },
+  freeway: { at: [-4420, -8380], to: [-4700, -8380], yaw: -0.35, pitch: 0.06 },
+  stadium: { at: [-5040, -8421], to: [-4900, -8421], yaw: 0.9, pitch: 0.1 },
+  sign: { at: [-4950, -8421], to: [-5200, -8421], yaw: -1.2, pitch: 0.2 },
+  ramp: { ramp: [-4306, -8379], down: 110, yaw: 0.5, pitch: 0.05 },
+  ramp2: { ramp: [-4475, -8378], down: 110, yaw: 0.5, pitch: 0.05 },
+};
+const START = opt('start', 'Anaheim: Platinum Triangle').replace(/_/g, ' '), CITY = START.startsWith('Anaheim');
+const views = opt('views', 'orangewood,far,freeway').split(','), times = opt('times', 'day,night').split(',');
+const combos = opt('combos', '390x844:low:retro,390x844:ultra:standard,1280x720:low:retro,1280x720:ultra:standard').split(',').map((c) => { const [s, q, st] = c.split(':'); return { w: +s.split('x')[0], h: +s.split('x')[1], q, st }; });
+mkdirSync(out, { recursive: true });
+const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
+const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
+const stats = {}, errors = [], t0 = Date.now();
+for (const c of combos) {
+  const ctx = await browser.newContext({ viewport: { width: c.w, height: c.h }, deviceScaleFactor: 1, isMobile: c.w < 500, hasTouch: c.w < 500 });
+  const base = { start: START, quality: c.q, style: c.st, v: 6, adaptive: false, density: 'light', time: 'day', weather: 'clear', handling: 0.35, qualityChosen: true };
+  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), base);
+  const page = await ctx.newPage(); page.setDefaultTimeout(1500000);
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(pathToFileURL(game).href);
+  page.on('console', (m) => { if (m.type() === 'error' && errors.length < 20) errors.push('console: ' + m.text().slice(0, 300)); });
+  try { await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 420000 }); }
+  catch (e) { console.log('no boot in 7 min', errors.slice(0, 6).join(' | ')); await browser.close(); process.exit(2); }
+  await page.addStyleTag({ content: '.overlay:has(.panel.paused){display:none!important}' });
+  // through the menu as a player does (the start is the saved setting); if the menu has changed, start by the hook and hide it
+  let how = 'menu';
+  try {
+    await page.getByRole('radio', { name: /Free Drive/ }).click({ timeout: 30000 });
+    await page.getByRole('button', { name: /start run/i }).first().click({ timeout: 30000 });
+  } catch (e) {
+    how = 'hook';
+    await page.evaluate(async (s) => { const g = window.__game; await g.start('free', s, null, { explicitStart: true }); }, START);
+    await page.addStyleTag({ content: '.overlay.menu{display:none!important}' });
+  }
+  console.log('started by', how);
+  await page.waitForFunction((city) => !window.__game.inAttract && !document.querySelector('.loadbar') && (!city || window.__game.inAnaheim), CITY, { timeout: 1500000, polling: 500 });
+  const frames = async (n) => { const f0 = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout: 1500000, polling: 300 }); };
+  for (const time of times) {
+    for (const v of views) {
+      const info = await page.evaluate(({ o, time }) => {
+        const g = window.__game;
+        if (g.settings.time !== time) { g.updateSettings({ ...g.settings, time }); g.env.set(g.settings.time, g.settings.weather, true); g.env.flushEnv?.(); }
+        if (o.ramp) {
+          let near = null;
+          for (const m of g.net.mains) for (let q = 0; q < m.len; q += 25) { const pt = m.sample(q); const dd = Math.hypot(pt.x - o.ramp[0], pt.z - o.ramp[1]); if (!near || dd < near.dd) near = { dd, m, s: q }; }
+          let j = null; for (const q of near.m.out) if (q.kind === 'diverge' && !q.to.main && (!j || Math.abs(q.s - near.s) < Math.abs(j.s - near.s))) j = q;
+          const path = j && Math.abs(j.s - near.s) < 900 ? j.to : near.m, at = path === near.m ? near.s : j.toS + o.down;
+          g.setPaused(true); g.traffic.cars.length = 0;
+          g.placeCar(path, at, 0, 14); g.setCam('hood');
+          g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch; if (g.input.lookTarget) { g.input.lookTarget.yaw = o.yaw; g.input.lookTarget.pitch = o.pitch; }
+          g.setPaused(false); g.fastForward(0.3, {}, 14); g.setPaused(true);
+          g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch;
+          return { main: near.m.label, dd: Math.round(near.dd), s: Math.round(near.s), ramp: path !== near.m, exitS: j ? Math.round(j.s) : null, x: Math.round(g.phys.x), z: Math.round(g.phys.z) };
+        }
+        let best = null;
+        for (const l of g.city.graph.links) {
+          if (!l) continue; const d = l.data;
+          for (let i = 2; i + 1 < d.length; i += 2) { const dd = Math.hypot(d[i] / 10 - o.at[0], d[i + 1] / 10 - o.at[1]); if (!best || dd < best.dd) best = { dd, l, i }; }
+        }
+        const l = best.l, d = l.data, n = d.length;
+        // which way along the link heads toward `to`
+        const fwd = Math.hypot(d[n - 2] / 10 - o.to[0], d[n - 1] / 10 - o.to[1]) < Math.hypot(d[2] / 10 - o.to[0], d[3] / 10 - o.to[1]);
+        const p = l.path(!fwd);
+        let s = 0; for (let i = 4; i <= best.i; i += 2) s += Math.hypot(d[i] - d[i - 2], d[i + 1] - d[i - 1]) / 10;
+        const len = p.length ?? p.len ?? 0; if (!fwd && len) s = len - s;
+        g.setPaused(true); g.traffic.cars.length = 0;
+        g.placeCar(p, Math.max(2, s), 0, 8); g.setCam('hood');
+        g.stream?.(25);
+        g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch; if (g.input.lookTarget) { g.input.lookTarget.yaw = o.yaw; g.input.lookTarget.pitch = o.pitch; }
+        g.setPaused(false); g.fastForward(0.3, {}, 8); g.setPaused(true);
+        g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch;
+        return { link: l.id, label: l.label, dd: Math.round(best.dd), fwd, s: Math.round(s), len: Math.round(len), x: Math.round(g.phys.x), z: Math.round(g.phys.z), twoWay: l.twoWay };
+      }, { o: V[v], time });
+      await frames(6);
+      await page.waitForFunction(() => { const g = window.__game, p = g.phys; return !g.roads?.pending || g.roads.pending(p.x, p.z) === 0; }, null, { timeout: 600000, polling: 500 }).catch(() => {});
+      await frames(4);
+      const name = `${tag}-${v}-${time}-${c.w}x${c.h}-${c.q === 'low' ? 'retro' : c.q}.png`;
+      await page.screenshot({ path: path.join(out, name), timeout: 900000 });
+      stats[name] = info; console.log(name, JSON.stringify(info), Math.round((Date.now() - t0) / 1000) + ' s');
+    }
+  }
+  await ctx.close();
+}
+writeFileSync(path.join(out, `${tag}-drive-stats.json`), JSON.stringify({ errors, stats }, null, 1));
+console.log('errors', errors.length, errors.slice(0, 3).join(' | '));
+await browser.close();
