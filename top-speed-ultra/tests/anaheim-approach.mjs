@@ -21,6 +21,13 @@ try {
       const local = g.approach?.cars.slice() ?? [];
       const world = g.approach?.city.group;
       g.placeCar(r,s-0.04,0,12); g.stream(2);
+      // The old raised Pursuit loop starts on the near side of the
+      // preview plane. Its deck would block the driver's view of town.
+      if (+id===234 || +id===1256) {
+        let loop;
+        g.roads.group.traverse(o=>{ if(o.userData.returnLane===+id) loop=o; });
+        if (!loop || loop.visible) throw Error('Incorrect exit deck on '+id);
+      }
       g.traffic.render(1,0,g.car.root.position,false);
       const onScreen = new Set(g.traffic.renderOrder);
       const origin = world ? Math.hypot(world.matrix.elements[12]+Math.round(g.phys.x),
