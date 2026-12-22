@@ -151,6 +151,16 @@ export async function openDrive(ph, dist, { settings = {}, say = ['Night drive o
   return page;
 }
 
+/** the glass has arrived: its 220 ms rise and its 900 ms sheen have played to the end (a slow machine's frames can take seconds,
+ *  so it waits for the animations themselves, not for a time) */
+export async function settle(page) {
+  // (first the frames already asked for: software drawing can be minutes behind, and the page's own frames wait behind them)
+  await page.evaluate(() => { const c = document.querySelector('canvas'), g = c?.getContext('webgl2') ?? null; if (g) g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); });
+  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.playState === 'running' || a.pending) && a.effect?.target?.closest?.('.cg-glass, .cg-key') && a.effect.getTiming().iterations !== Infinity), null, { polling: 200, timeout: 900000 });
+  await page.waitForTimeout(200);
+}
+
 // ------------------------------------------------------------------------------------------------ measuring
 /** every chat box on the page that blurs the picture behind it, and is shown */
 export const blurs = (page) => page.evaluate(() => {

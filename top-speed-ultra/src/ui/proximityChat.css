@@ -63,12 +63,12 @@
 .pc-row input[type="range"]:focus-visible { outline: 2px solid var(--lg-accent); outline-offset: 2px; }
 .pc-warn { flex-basis: 100%; }
 /* a phone held sideways: the dock ends above the STEER pad. The last two lines, the older one on a single row; with a notice up,
-   or the Nearby list, they give their place to it */
+   or the Nearby list, they give their place to it; the list takes the typing box's too, or it would end under the screen's foot */
 .app[data-hud="pl"] .cg-msg { -webkit-line-clamp: 2; line-clamp: 2; }
 .app[data-hud="pl"] .cg-msg:nth-last-child(2) { -webkit-line-clamp: 1; line-clamp: 1; }
 .app[data-hud="pl"] .cg-msg:nth-last-child(n + 3) { display: none; }
 .app[data-hud="pl"] .pc-dock:has(.pc-notice) .cg-msg { -webkit-line-clamp: 1; line-clamp: 1; }
-.app[data-hud="pl"] .pc-dock:has(.pc-notice) .cg-msg:nth-last-child(n + 2), .app[data-hud="pl"] .pc-dock:has(.pc-panel) .cg-msgs { display: none; }
+.app[data-hud="pl"] .pc-dock:has(.pc-notice) .cg-msg:nth-last-child(n + 2), .app[data-hud="pl"] .pc-dock:has(.pc-panel) :is(.cg-msgs, .pc-box) { display: none; }
 .app[data-hud="pl"] .pc-panel { max-height: max(120px, calc(100vh - var(--pc-top, 0px) - 126px)); }
 @media (prefers-reduced-motion: no-preference) {
   .pc-tag.has-bubble .pc-bubble { animation: pc-pop 160ms ease-out; }

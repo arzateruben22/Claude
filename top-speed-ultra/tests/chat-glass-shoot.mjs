@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
-import { phone, openVenue, promptLot, promptBar, type, untype, openDrive, SHAPES } from './chat-glass-lib.mjs';
+import { phone, openVenue, promptLot, promptBar, type, untype, openDrive, settle, SHAPES } from './chat-glass-lib.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(process.argv[2] ?? join(ROOT, 'dist')), only = (process.argv[3] ?? '').split(',').filter(Boolean);
@@ -19,6 +19,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 /** a picture (the text cursor shown), and beside its twin from the study when there is one */
 async function shoot(page, name, twin) {
   if (!want(name)) return;
+  await settle(page);
   const jpg = await page.screenshot({ type: 'jpeg', quality: 88, caret: 'initial' });
   writeFileSync(join(OUT, name + '.jpg'), jpg);
   const t = twin && join(STUDY, twin + '.jpg');
@@ -107,7 +108,8 @@ async function fans(v, when, s) {
   const ph = await phone(s);
   try {
     log(at, 'fans', s);
-    const page = await openVenue(ph, dist, v, { hour: when === 'night' ? 21 : 12, params: '&char=chad&pack=test' });
+    const page = await openVenue(ph, dist, v, { hour: when === 'night' ? 21 : 16, params: '&char=chad&pack=test' });
+    // (by day at 4 PM: at noon nobody at Diamond Boulevard is there to be a fan, and he has his solo ending)
     await page.evaluate(() => { const o = window.__onfoot; o.stepFrames(30, 1 / 30); o.view('third'); o.fanStage(); o.stepFrames(3, 1 / 30); });
     await shoot(page, `${at}-fans-idle-${s}`);
     const n = await page.evaluate(() => { const o = window.__onfoot; o.fanPress(); let best = 0; for (let i = 0; i < 60; i++) { o.stepFrames(6, 1 / 30); const f = o.fans(); best = Math.max(best, f.bubbles.length); if (f.photos >= 2 && f.bubbles.length >= 2) break; } return { bubbles: o.fans().bubbles, best, photos: o.fans().photos }; });
