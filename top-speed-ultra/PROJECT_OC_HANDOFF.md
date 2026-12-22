@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Private Free Drive · browser verification · December 21, 2026 · 7:39 PM PT
+
+Local tests only. Keep the public switch off. Before testing on devices, confirm the December 9 plan with the owner, provision private accounts and an isolated test host, verify service moderation and exercise two physical phones. #59 closed without merge. Leave #61 unmerged.
+
 ## Owner test · Cloudflare rooms · December 21, 2026 · 6:09 PM PT
 
 Keep rooms off and the public button at Coming soon. Use server/rooms/README.md and server/drive/README.md. The owner must provide private hosting and accounts outside the repository before any live trial. The Dec 9 local venue fixture is test-only. Do not apply #59’s Realtime proposal. Keep #61 as an unmerged reference. Rebake after road changes.

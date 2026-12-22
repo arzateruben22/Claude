@@ -1,5 +1,15 @@
 # Project OC: progress log
 
+## Private Free Drive · browser verification · December 21, 2026 · 7:39 PM PT
+
+Both real-game pages passed the private Free Drive checks in headless Chromium with SwiftShader. Each phone view is 393 × 852 at DPR 3. Day and night captures in `control/gfx/rooms-2026-12-21/` show the other player. The public Online control remained disabled.
+
+The app and Worker type checks passed. The two production builds were identical at 15,096,705 bytes on `19136d8a`. The 12-frame Pursuit checkpoint matched with 86 traffic cars, 374 draws, 802,023 triangles and 95,723,164 tracked bytes. Zero contexts lost.
+
+`npm test -- --only=online-free-drive` passed 7/7 in 288 seconds. Both earlier runs passed 6/7. The crash probe read impacts after the game cleared them. It now checks before consumption, verifies the collision count and confirms the stopped peer after Reset. On the bend one packet sent at 9,900 ms arrived at 10,005 ms. The test now drains those scheduled arrivals while requiring all 100 packets and exactly five downstream losses per driver.
+
+At 100 mph with 10 Hz snapshots, varying delays averaging 150 ms and 5% loss, the real cars recorded p95/maximum errors of 0.2669/0.2712 and 0.2724/0.2913 m over 393 samples each. Bend and slide maxima were 1.1188 and 1.1583 m. The guest saw the same 2.32 m jump. The server refused a 700 m warp and accepted the next honest update. The car hit a wall at 14.16 m/s and reset. CA-55 and CA-57 accepted 96 and 248 updates without ejections. The Anaheim entrances differed by 1.984 m in local elevation. Worst remote road height error was 0.711 mm over 21 samples.
+
 ## Owner test · Cloudflare rooms · December 21, 2026 · 6:09 PM PT
 
 Brought the December 9 Worker onto the current game with a private Free Drive authority, an opt-in test adapter, two-way blocks, reports and host removal. The normal client still has no connection. The vehicle protocol carries a separate travel heading, lift and a common Anaheim deck. A refused update returns a correction. Five consecutive refusals disconnect. The host can rejoin for five minutes. Eight seats include the host. The private account allowlist is narrower. No names or free chat in the car messages. No deployment.
