@@ -1,0 +1,171 @@
+// The Schefller's Rooftop Key (owner, 2026-12-21, "Yes to all"; build plan section 9; CLAUDE.md "Gems and cases").
+// CPU only: node --experimental-strip-types --no-warnings --test tests/rooftop-key.mjs
+// The switch in src/ultra/rules.ts (ROOFTOP_KEY.on) stays off until the roof can be reached, so this file checks the
+// rules as they ship and, when they ship off, the same file with only that one word turned on.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { payForKey } from '../src/ultra/keyCash.ts';
+
+const src = readFileSync(new URL('../src/ultra/rules.ts', import.meta.url), 'utf8');
+const SWITCH = /cash:12000, on:(true|false) as boolean/;
+assert.match(src, SWITCH, 'the one switch');
+const dir = mkdtempSync(join(tmpdir(), 'rooftop-key-'));
+const variant = async (on) => { const f = join(dir, `rules-${on}.ts`); writeFileSync(f, src.replace(SWITCH, `cash:12000, on:${on} as boolean`)); return import(pathToFileURL(f).href); };
+const OFF = await variant(false), R = await variant(true), KEY = R.ROOFTOP_KEY.item, T = R.TEMPESTA.item;
+const US = { now: R.SEASON_START, age: 18, country: 'US', sandbox: true, garage: true, wardrobe: true };
+const queued = (n, pool = R.POOL) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: structuredClone(pool) }));
+const start = (o) => ({ ...R.fresh(US.now), ...o });
+let seq = 0;
+const act = (s, intent, ctx = US, M = R) => M.transact(s, { ...intent, id: 'k' + seq++, revision: s.revision }, ctx);
+function rng(seed) { let a = seed >>> 0; return (max) => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * max); }; }
+const others = R.TIERS.flatMap((t) => R.POOL[t]).filter((i) => i !== KEY);
+
+test('switch off: the key is in no pool, no list and no shop, and today\'s odds are untouched', () => {
+  assert.ok(!OFF.TIERS.some((t) => OFF.POOL[t].includes(KEY)));
+  assert.ok(!OFF.ITEMS.some((i) => i.id === KEY));
+  assert.equal(OFF.available(KEY, US), false);
+  const rich = { ...OFF.fresh(US.now), gems: 9999, earned: 9999, styleCredits: 9999 };
+  for (const type of ['buy', 'redeem', 'cash']) assert.throws(() => act(rich, { type, item: KEY }, US, OFF), /Cosmetic unavailable/, type);
+  const rare = OFF.quote(rich).rows[1];
+  assert.deepEqual([rare.bp / rare.items.length, OFF.keyQuote(rich).bp], [1500, 0]);
+  // turned back off after it was sold: an owner's wallet and an issued case still read
+  const s = { ...OFF.fresh(US.now), owned: [KEY], cases: queued(1) };
+  assert.equal(OFF.quote(s).rows[1].items.length, 2);
+  assert.equal(OFF.item(KEY).name, 'Rooftop Key');
+});
+
+test('odds: Rare holds three items at 10% each; every other row and the Tempesta are exactly as before', () => {
+  let states = 0;
+  for (let mask = 0; mask < 2 ** others.length; mask++) {
+    const owned = others.filter((_, i) => mask & (1 << i)), has = owned.includes(T);
+    for (const [e, u, t] of [[0, 0, 0], [3, 5, 2], [7, 7, 1], [2, 12, 1], [4, 22, 2], [4, 23, 0], [6, 9, 3]]) {
+      if (has && t) continue;
+      const base = { ...R.fresh(US.now), owned, epicMisses: e, ultraMisses: u, tempestaMisses: t };
+      const a = OFF.quote(base), b = R.quote(base), k = R.keyQuote(base);
+      assert.deepEqual(b.tempesta, a.tempesta);
+      assert.deepEqual(b.rows.map((r) => r.bp), a.rows.map((r) => r.bp));
+      for (const i of [0, 2, 3]) assert.deepEqual(b.rows[i], a.rows[i]);
+      assert.equal(b.rows.reduce((n, r) => n + r.bp, 0), 10000);
+      assert.equal(k.bp, b.tempesta.forced ? 0 : b.rows[1].bp / b.rows[1].items.length);
+      const mine = { ...base, owned: [...owned, KEY] };
+      assert.deepEqual(R.quote(mine).rows, a.rows, 'once owned, the table is today\'s again');
+      states++;
+    }
+  }
+  assert.ok(states > 2000);
+  const q = R.quote(R.fresh(US.now));
+  assert.deepEqual(q.rows.map((r) => r.bp), [6000, 3000, 900, 100]);
+  assert.equal(R.keyQuote(R.fresh(US.now)).bp, 1000);
+  assert.equal(R.keyQuote(start({ owned: ['nightwave_bomber'] })).bp, 1500);
+  assert.equal(R.keyQuote(start({ owned: ['nightwave_bomber', 'pacific_tide_underglow'] })).bp, 3000);
+  assert.equal(R.keyQuote(start({ epicMisses: 7, ultraMisses: 7 })).bp, 0, 'a guaranteed Epic holds no Rare');
+});
+
+test('the most it can take: every route from an empty wallet has the key by the stated case, with the credits saved', () => {
+  const by = R.keyQuote(R.fresh(US.now)).in;
+  assert.equal(by, others.length + 10);
+  assert.equal(by, 19, 'nine other items and 100 Style Credits at 10 or more a case');
+  assert.equal(Math.floor(by / 10) * R.CASE_PRICES[10] + Math.min((by % 10) * R.CASE_PRICES[1], R.CASE_PRICES[10]), 2700);
+  const drawn = Array(by + 1).fill(0); let latest = 0;
+  for (let p = 0; p < 12000; p++) {
+    const seeded = rng(p + 1);
+    // half the players at random; the rest dodge the key whenever they can (the longest road there is)
+    const dodge = p % 2 === 1;
+    let s = start({ cases: queued(by) }), at = 0, promised = by;
+    for (let n = 1; n <= by && !at; n++) {
+      const rows = R.quote(s).rows;
+      const random = !dodge ? seeded : (max) => { if (max !== 10000) return seeded(max);
+        let roll; let tries = 0; do { roll = seeded(10000); } while (R.tierAt(rows.map((r) => r.bp), roll) === 'rare' && rows[1].bp < 10000 && tries++ < 99); return roll; };
+      s = act(s, { type: 'open' }, { ...US, random });
+      if (s.reveal.item === KEY) { at = n; if (!dodge) drawn[n]++; }
+      s = act(s, { type: 'dismiss' });
+      const left = R.keyQuote(s).in;
+      assert.ok(left <= promised - 1, `the stated most never grows: ${promised} then ${left}`); promised = left;
+      if (!at && s.styleCredits >= R.item(KEY).credits) { s = act(s, { type: 'redeem', item: KEY }); at = n; }
+    }
+    assert.ok(at && at <= by, `player ${p}: ${at}`); latest = Math.max(latest, at);
+    assert.equal(s.owned.filter((i) => i === KEY).length, 1);
+  }
+  const share = (n) => drawn.slice(1, n + 1).reduce((a, b) => a + b, 0) / 6000;
+  console.log(`# key in hand at the latest seen: case ${latest} of ${by}; drawn (or not redeemed first) by case 6 in ${(share(6) * 100).toFixed(1)}%, by case 16 in ${(share(16) * 100).toFixed(1)}%`);
+  assert.ok(share(6) > 0.4 && share(6) < 0.6);
+  assert.equal(R.keyQuote(start({ styleCredits: 100 })).in, 0);
+});
+
+test('the Tempesta still lands by case 4 for every player with the key in the pool, and its chance is still 3%', () => {
+  for (let p = 0; p < 4000; p++) {
+    const random = rng(7000 + p); let s = start({ cases: queued(R.TEMPESTA.by) }), at = 0;
+    for (let n = 1; n <= R.TEMPESTA.by; n++) { s = act(s, { type: 'open' }, { ...US, random }); if (s.reveal.item === T) at = n; s = act(s, { type: 'dismiss' }); }
+    assert.ok(at >= 1 && at <= R.TEMPESTA.by);
+  }
+  assert.equal(R.quote(R.fresh(US.now)).tempesta.bp, 300);
+});
+
+test('a case issued before the key joined keeps the odds it was issued with', () => {
+  const s = start({ cases: queued(1, OFF.POOL) });
+  assert.deepEqual(R.quote(s).rows, OFF.quote({ ...OFF.fresh(US.now), cases: queued(1, OFF.POOL) }).rows);
+  assert.equal(R.keyQuote(s).bp, 0);
+});
+
+test('the fixed prices: 300 gems (13+), 100 Style Credits or 12,000 cash (any age, any country)', () => {
+  const def = R.item(KEY);
+  assert.deepEqual([def.gems, def.credits, R.ROOFTOP_KEY.cash, def.tier, def.kind, def.caseOnly], [300, 100, 12000, 'rare', 'case', undefined]);
+  const g = act(start({ gems: 300, earned: 300 }), { type: 'buy', item: KEY }, { ...US, age: 13 });
+  assert.deepEqual([g.gems, g.owned], [0, [KEY]]);
+  assert.throws(() => act(start({ gems: 300, earned: 300 }), { type: 'buy', item: KEY }, { ...US, age: 12 }), /Purchases unavailable/);
+  assert.throws(() => act(start({ gems: 299, earned: 299 }), { type: 'buy', item: KEY }), /Insufficient/);
+  for (const ctx of [US, { ...US, age: 1 }, { ...US, country: 'BE', off: ['cases'] }]) {
+    const c = act(start({ styleCredits: 100 }), { type: 'redeem', item: KEY }, ctx);
+    assert.deepEqual([c.styleCredits, c.owned], [0, [KEY]]);
+    const m = act(R.fresh(US.now), { type: 'cash', item: KEY }, ctx), h = m.history.at(-1);
+    assert.deepEqual([m.owned, m.gems, m.styleCredits, h.cents, h.label], [[KEY], 0, 0, 0, 'Rooftop Key for 12,000 cash']);
+  }
+  assert.throws(() => act(start({ styleCredits: 99 }), { type: 'redeem', item: KEY }), /Insufficient/);
+  for (const i of R.ITEMS) if (i.id !== KEY) assert.throws(() => act(R.fresh(US.now), { type: 'cash', item: i.id }), /No cash price/, 'cash buys nothing else here');
+});
+
+test('never twice, never paid back: owned means no route sells it again and no case brings it again', () => {
+  const s = start({ owned: [KEY], gems: 999, earned: 999, styleCredits: 999, cases: queued(40) });
+  for (const type of ['buy', 'redeem', 'cash']) assert.throws(() => act(s, { type, item: KEY }), /Already owned/, type);
+  assert.equal(R.price(s, KEY), 0);
+  let w = s; for (let n = 0; n < 40; n++) { w = act(w, { type: 'open' }, { ...US, random: rng(n) }); assert.notEqual(w.reveal.item, KEY); w = act(w, { type: 'dismiss' }); }
+  assert.equal(w.owned.filter((i) => i === KEY).length, 1);
+  assert.throws(() => act(s, { type: 'equip', item: KEY }), /lift/);
+  assert.throws(() => act(R.fresh(US.now), { type: 'pin', item: KEY }), /Not a project/);
+  // the same request again is the same purchase, not a second one
+  const a = { type: 'cash', item: KEY, id: 'once', revision: 0 }, one = R.transact(R.fresh(US.now), a, US);
+  assert.equal(R.transact(one, a, US), one);
+  assert.ok(R.BUNDLES.every((b) => !b.items.includes(KEY)));
+  for (let k = 0; k < 10; k++) assert.ok(R.featured(US.now + k * 7 * 864e5).every((i) => i.id !== KEY));
+  for (const p of R.PRODUCTS) { let r; try { r = act(R.fresh(US.now), { type: 'payment', product: p.id }, { ...US, signedIn: true }); } catch { continue; } assert.ok(!r.owned.includes(KEY), p.id); }
+});
+
+test('cash is taken once, after the key is granted, and never on a refusal', async () => {
+  const purse = (c) => ({ c, cash() { return this.c; }, take(n) { this.c -= n; } });
+  const p = purse(12500); let s = R.fresh(US.now);
+  const grant = async () => { s = act(s, { type: 'cash', item: KEY }); };
+  await payForKey(12000, p, grant); assert.deepEqual([p.c, s.owned], [500, [KEY]]);
+  const q = purse(30000); await assert.rejects(payForKey(12000, q, grant), /Already owned/); assert.equal(q.c, 30000);
+  const poor = purse(11999); let asked = false; await assert.rejects(payForKey(12000, poor, async () => { asked = true; }), /Not enough cash/); assert.ok(!asked && poor.c === 11999);
+  const d = purse(30000); s = R.fresh(US.now); let free; const slow = () => new Promise((r) => { free = r; });
+  const first = payForKey(12000, d, slow); await assert.rejects(payForKey(12000, d, slow), /Already buying/); free(); await first; assert.equal(d.c, 18000);
+});
+
+test('one rules file for the page and the server, and the server takes the cash request', () => {
+  assert.equal(readFileSync(new URL('../server/supabase/functions/_shared/rules.ts', import.meta.url), 'utf8'), src);
+  const api = readFileSync(new URL('../server/supabase/functions/_shared/ultra.ts', import.meta.url), 'utf8');
+  assert.equal(api.match(/'bundle','cash','equip'\]/g)?.length, 2);
+});
+
+test('disclosure: the key\'s chance and the most it can take sit in the odds block shown before every purchase and open', () => {
+  const ui = readFileSync(new URL('../src/ultra/Rewards.tsx', import.meta.url), 'utf8');
+  const odds = ui.slice(ui.indexOf('function Odds('), ui.indexOf('function offer('));
+  assert.match(odds, /<TempestaOdds[^>]*\/>\s*<KeyOdds s=\{s\} buy=\{buy\}\/>/);
+  assert.match(ui, /\{caseReview&&<Odds s=\{s\} review buy=\{buyCases\}\/>\}/);
+  const key = readFileSync(new URL('../src/ultra/RoofKey.tsx', import.meta.url), 'utf8');
+  for (const part of ['data-key-chance', 'data-key-most', 'if(!ROOFTOP_KEY.on)return null']) assert.ok(key.includes(part), part);
+});

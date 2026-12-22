@@ -34,12 +34,12 @@ function validRevision(revision:unknown):revision is number{
 function validateAction(a?:Action):asserts a is Action{
   check(a && typeof a.id==='string' && /^[a-zA-Z0-9.:_-]{1,160}$/.test(a.id) && validRevision(a.revision));
   // Server-controlled prefixes like apple/ and refund/ cannot collide with caller keys.
-  check(['event','payment','cases','open','dismiss','signIn','pin','buy','redeem','bundle','equip'].includes(a.type));
+  check(['event','payment','cases','open','dismiss','signIn','pin','buy','redeem','bundle','cash','equip'].includes(a.type));
   for(const [key,value] of Object.entries(a)){
     check(['type','id','revision','product','count','item','slot','event'].includes(key));
     if(key!=='revision' && key!=='count')check(typeof value==='string' && value.length<=160);
   }
-  if(['pin','buy','redeem','bundle','equip'].includes(a.type))check('item' in a && typeof a.item==='string');
+  if(['pin','buy','redeem','bundle','cash','equip'].includes(a.type))check('item' in a && typeof a.item==='string');
   if(a.type==='event')check(typeof a.event==='string');
 }
 function validSave(data:unknown){
