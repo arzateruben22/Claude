@@ -2,7 +2,7 @@
   "collections": [
     {
       "id": "tyre-shop",
-      "name": "Tyre Shop"
+      "name": "Tire Shop"
     },
     {
       "id": "diamond-nights",
@@ -65,7 +65,7 @@
     },
     {
       "id": "tyre-shop.tyre-stack-table",
-      "name": "Tyre-Stack Table",
+      "name": "Tire-Stack Table",
       "col": "tyre-shop",
       "r": "R",
       "fam": "decor"

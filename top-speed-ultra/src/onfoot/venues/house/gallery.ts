@@ -53,10 +53,52 @@ function showroom(source: THREE.Group) {
   return display;
 }
 
+// One draw and one small texture for all three brass wall labels. Every
+// newly collected or first-hung print turns on another window in the skyline.
+function studioPlaques(world: THREE.Group) {
+  const canvas=document.createElement('canvas');
+  canvas.width=256; canvas.height=96;
+  const ctx=canvas.getContext('2d')!;
+  const map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.SRGBColorSpace;
+  const plaque=new THREE.InstancedMesh(new THREE.PlaneGeometry(.8,.3),
+    new THREE.MeshBasicMaterial({map,toneMapped:false}),frames.length);
+  plaque.name='studio-level';
+  frames.forEach((f,i)=>{
+    const [x,z]=loc(f.a,f.b);
+    plaque.setMatrixAt(i,new THREE.Matrix4().makeRotationY(f.normal).setPosition(
+      x+.076*Math.sin(f.normal),f.y-f.size/2-.28,z+.076*Math.cos(f.normal)));
+  });
+  world.add(plaque);
+  let level=0;
+  return { map, get level() { return level; }, update(next:number) {
+    if(level===next)return;
+    level=next;
+    ctx.fillStyle='#d7aa63';ctx.fillRect(0,0,256,96);
+    ctx.fillStyle='#0a1724';ctx.fillRect(3,3,250,90);
+    ctx.textAlign='center';
+    ctx.fillStyle='#8bd6ff';ctx.font='bold 16px sans-serif';
+    ctx.fillText('LEVEL',51,31);
+    ctx.fillStyle='#f6fbff';ctx.font='bold 44px sans-serif';
+    ctx.fillText(String(level),51,74);
+    // Five towers, each with four windows on each of eight floors.
+    for(let i=0;i<160;i++) {
+      const column=Math.floor(i/8), row=i%8;
+      ctx.fillStyle=i<level ? (row%3===0?'#ffe6a9':'#8bd6ff') : '#23374a';
+      ctx.fillRect(102+column*7+Math.floor(column/4)*2,74-row*8,5,5);
+    }
+    map.needsUpdate=true;
+  } };
+}
+
 export function installGallery(world: THREE.Group, source: THREE.Group, activeMiles = 0) {
   const book = new HouseBook(activeMiles);
   const display = showroom(source);
   world.add(display);
+  const decor = new THREE.Group();
+  decor.name = 'studio-art';
+  world.add(decor);
+  const badges = studioPlaques(decor);
   const art: Layout = {};
   let desired: Layout = {};
   const surfaces = frames.map(f => {
@@ -67,11 +109,12 @@ export function installGallery(world: THREE.Group, source: THREE.Group, activeMi
     picture.position.set(x + 0.076 * Math.sin(f.normal), f.y, z + 0.076 * Math.cos(f.normal));
     picture.rotation.y = f.normal;
     picture.visible = false;
-    world.add(picture);
+    decor.add(picture);
     return { room: f.room, picture };
   });
   const refresh = () => {
-    const next = book.view().placed;
+    const { placed: next, level } = book.view();
+    badges.update(level);
     const pending: Promise<void>[] = [];
     for (const {room, picture} of surfaces) {
       const id = next[room];
@@ -109,7 +152,7 @@ export function installGallery(world: THREE.Group, source: THREE.Group, activeMi
   // Finish painting the saved prints before compiling the loaded room.
   // Otherwise Three links the untextured variant and stalls on the first view.
   const ready = refresh();
-  const maps = () => surfaces.map(({ picture }) => picture.material.map);
+  const maps = () => [badges.map, ...surfaces.map(({ picture }) => picture.material.map)];
   const off = book.subscribe(refresh);
-  return { book, display, art, ready, maps, dispose() { off(); desired = {}; } };
+  return { book, display, decor, art, ready, maps, badges, dispose() { off(); desired = {}; } };
 }

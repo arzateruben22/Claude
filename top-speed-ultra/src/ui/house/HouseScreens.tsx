@@ -11,16 +11,11 @@ function forRoom(view: BookView, room: RoomId) {
 function Locked({ card, miles }: { card: Print; miles: number }) {
   return <>
     <p>{card.requirement}</p>
-    <p className="h-fine">
-      {card.miles === undefined
-        ? 'Rewards → Cases · 1¢ per gem for comparison. Pack rates vary.'
-        : Math.floor(miles) + ' active miles driven'}
-    </p>
+    <p className="h-fine">{Math.floor(miles)} active miles driven</p>
   </>;
 }
 
-// The studio edits only wall placements. Cases, their review screens and
-// purchases stay in Rewards, with one ledger and no automatic trip to a menu.
+// Decorating never opens an offer or interrupts a drive.
 export function HouseScreens({ book, initialRoom, onClose }: {
   book: HouseBook; initialRoom: RoomId; onClose: () => void;
 }) {
@@ -46,8 +41,8 @@ export function HouseScreens({ book, initialRoom, onClose }: {
     setCollection(id);
     choose((matching.find(c => c.id === placed) ?? matching.find(c => c.owned) ?? matching[0]).id);
   };
-  const next = view.cards.filter(c => !c.owned && c.miles !== undefined)
-    .sort((a, b) => a.miles! - b.miles!)[0];
+  const next = view.cards.filter(c => !c.owned)
+    .sort((a, b) => a.miles - b.miles)[0];
   const apply = () => setError(!book.place(room, onWall ? null : card.id));
   return (
     <Dialog onClose={onClose}>
@@ -68,7 +63,7 @@ export function HouseScreens({ book, initialRoom, onClose }: {
             <Rank card={card} />
             <h3>{card.name}</h3>
             {card.owned ? <>
-              <p className="h-fine">{onWall ? 'On the ' + roomName.toLowerCase() + ' wall' : 'Owned print'}</p>
+              <p className="h-fine">{onWall ? 'On the ' + roomName.toLowerCase() + ' wall' : card.hung ? 'Displayed before' : 'First hanging · +1 level'}</p>
               <button type="button" className="h-apply" data-place={!onWall || undefined} data-remove={onWall || undefined} onClick={apply}>
                 {onWall ? 'Remove print' : placed ? 'Replace print' : 'Place print'}
               </button>

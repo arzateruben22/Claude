@@ -1,14 +1,16 @@
-import {item} from '../../ultra/rules';
-import {CARDS, collections, milePrints, SETS} from './config';
+import {CARDS, legacyPrints, milePrints} from './config';
 
-// One copy is sufficient for every frame. The ledger owns whole print sets.
-export function cardBook(miles:number, owned:readonly string[]) {
+export function cardBook(miles:number, owned:readonly string[], hung:ReadonlySet<string> = new Set()) {
   const cards=CARDS.map(c=>{
-    const at=milePrints.get(c.id);
-    if(at!==undefined)return {...c,miles:at,owned:miles>=at,requirement:at?'Drive '+at+' active miles':'Welcome print'};
-    const set=item(SETS[c.r]);
-    return {...c,miles:undefined,owned:owned.includes(set.id),requirement:set.name+' · '+set.gems+' gems or '+set.credits+' Style Credits'};
+    const at=milePrints.get(c.id)!;
+    const set=legacyPrints.get(c.id);
+    const unlocked=miles>=at || (set!==undefined && owned.includes(set));
+    return {...c,miles:at,owned:unlocked,hung:unlocked && hung.has(c.id),
+      requirement:at?'Drive '+at+' active miles':'Welcome print'};
   });
-  const collectionDone = (col:string) => cards.every(c=>c.col!==col || c.owned);
-  return {cards,level:1+collections.filter(c=>collectionDone(c.id)).length};
+  // The welcome print is level one. Moving, removing or re-hanging the
+  // same print neither farms extra levels nor takes one away.
+  const collected=cards.filter(c=>c.owned).length;
+  const displayed=cards.filter(c=>c.hung).length;
+  return {cards,level:collected+displayed,displayed};
 }

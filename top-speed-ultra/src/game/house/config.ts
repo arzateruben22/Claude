@@ -4,10 +4,16 @@ import type { CardDef, RoomId, Rarity } from './types';
 export const CARDS = raw.cards as readonly CardDef[];
 export const collections = raw.collections;
 export const rooms = raw.rooms as readonly {id:RoomId;name:string}[];
-export const SETS: Record<Rarity,string> = {
+
+// Interleave the eight series, one illustration in each per round. This keeps
+// the original eight milestones at 0–35 miles and finishes the book at 395.
+const series = collections.map(({id}) => CARDS.filter(c=>c.col===id));
+const order = series[0].flatMap((_,n)=>series.map(col=>col[n]));
+export const milePrints = new Map(order.map((c,i)=>[c.id,i*raw.milesPerPrint]));
+
+// Read-only compatibility with the unmerged preview. Nothing issues these
+// ids and the first eight illustrations were never part of the preview sets.
+const legacy: Record<Rarity,string> = {
   C:'studio_steel', R:'studio_blue', E:'studio_violet', L:'studio_gold',
 };
-// Keep the free cards independent of what has already been drawn or bought.
-export const milePrints = new Map(collections.map(({id},n) =>
-  [CARDS.find(c=>c.col===id && c.r==='C')!.id,n*raw.milesPerPrint]));
-export const printsFor = (set:string) => CARDS.filter(c=>!milePrints.has(c.id) && SETS[c.r]===set);
+export const legacyPrints = new Map(order.slice(series.length).map(c=>[c.id,legacy[c.r]]));

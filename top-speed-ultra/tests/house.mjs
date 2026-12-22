@@ -8,19 +8,20 @@ import {POOL,TIERS,SEASON_START,fresh,transact,quote,item} from '../src/ultra/ru
 const bundle=await build({bundle:true,write:false,format:'esm',platform:'node',stdin:{
   resolveDir:process.cwd(),contents:`
     export * from './src/game/house/index';
+    export {legacyPrints} from './src/game/house/config';
     export * from './src/ultra/bridge';
   `}});
-const {HouseBook,printsFor,installUltra,refreshUltra}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+const {HouseBook,legacyPrints,installUltra,refreshUltra}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 const ctx={now:SEASON_START,age:18,country:'US',garage:true,wardrobe:true,sandbox:true};
 const start=()=>fresh(ctx.now);
 const act=(s,a,changes={})=>transact(s,{...a,revision:s.revision,id:'action.'+s.revision},{...ctx,...changes});
 const store=new Map();
 globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
 const sets=['studio_steel','studio_blue','studio_violet','studio_gold'];
-const costs=[150,300,675,1500];
+const printsFor=id=>[...legacyPrints].filter(([,set])=>set===id).map(([id])=>({id}));
 const ownership=(owned,account='')=>installUltra(()=>({owned,account,equipped:{}}));
 
-test('server and client use the identical catalog, active-mile cards and 72 prints have 80 original SVGs',()=>{
+test('server and client use the identical catalog, all 80 active-mile prints have original SVGs',()=>{
   assert.deepEqual(readFileSync('src/ultra/rules.ts'),readFileSync('server/supabase/functions/_shared/rules.ts'));
   ownership([]);
   const book=new HouseBook(35).view();
@@ -70,32 +71,72 @@ test('layouts survive revisits and cannot grant ownership or bleed across accoun
   store.clear();
 });
 
-test('105 five-goal weeks cover every set for free and direct purchase changes neither guarantee',()=>{
+test('an unavailable account cannot erase prints on the other walls',()=>{
+  store.clear();
+  ownership([sets[1]],'member');
+  const b=new HouseBook(0), first='tyre-shop.hubcap-clock';
+  const [a,c]=printsFor(sets[1]);
+  assert(b.place('studio',a.id));
+  assert(b.place('garage',c.id));
+  assert.equal(b.view().level,27);
+  ownership([],'member');
+  assert.deepEqual(b.view().placed,{});
+  assert(!b.place('studio',c.id));
+  assert(b.place('terrace',first));
+  assert.equal(b.view().level,2);
+  ownership([sets[1]],'member');
+  const again=new HouseBook(0).view();
+  assert.deepEqual(again.placed,{studio:a.id,garage:c.id,terrace:first});
+  assert.equal(again.level,28);
+  assert.equal(again.displayed,3);
+  ownership([]);
+  assert.deepEqual(b.view().placed,{});
+  store.clear();
+});
+
+test('each new print and first hanging adds a permanent level, no repeats or paid unlocks',()=>{
+  ownership([]);
+  store.clear();
+  const order=new HouseBook(395).view().cards.sort((a,b)=>a.miles-b.miles);
+  assert.deepEqual(order.map(c=>c.miles),Array.from({length:80},(_,i)=>i*5));
+  for(const [i,c] of order.entries()){
+    const b=new HouseBook(i*5);
+    assert.equal(b.view().level,2*i+1);
+    if(i<79)assert.equal(b.place('garage',order[i+1].id),false);
+    assert(b.place('studio',c.id));
+    assert.equal(b.view().level,2*i+2);
+    assert(b.place('garage',c.id));
+    assert(b.place('studio',null));
+    assert.equal(b.view().level,2*i+2);
+    assert.equal(b.view().displayed,i+1);
+  }
+  assert.equal(new HouseBook(395).view().level,160);
+  assert.equal(new HouseBook(0).view().cards.filter(c=>c.owned).length,1);
+  store.clear();
+});
+
+test('105 five-goal weeks leave all gems available, no Studio transaction can change a guarantee',()=>{
   let s=start();
   for(let week=0;week<105;week++)
     for(const event of ['miles','clean','exit','photo','darts'])
       s=act(s,{type:'event',event},{now:ctx.now+week*7*86400000});
   assert.equal(s.gems,2625);
   assert.equal(s.purchased,0);
-  for(const [i,id] of sets.entries()){
-    assert.equal(item(id).gems,costs[i]);
-    assert.equal(item(id).tier,TIERS[i]);
+  for(const id of sets){
+    assert.throws(()=>item(id),/Unknown cosmetic/);
     const q=quote(s);
-    s=act(s,{type:'buy',item:id},{now:s.clock,age:13});
-    assert.equal(q.epicIn,quote(s).epicIn);
-    assert.equal(q.ultraIn,quote(s).ultraIn);
-    assert.throws(()=>act(s,{type:'buy',item:id},{now:s.clock}));
-    assert.throws(()=>act(s,{type:'equip',item:id},{now:s.clock}));
+    for(const type of ['buy','equip','redeem'])assert.throws(()=>act(s,{type,item:id},{now:s.clock}));
+    assert.deepEqual(quote(s),q);
   }
-  assert.equal(s.gems,0);
+  assert.equal(s.gems,2625);
   ownership(s.owned);
-  const full=new HouseBook(35).view();
-  assert.equal(full.level,9);
+  const full=new HouseBook(395).view();
+  assert.equal(full.level,80);
   assert.equal(full.cards.filter(c=>c.owned).length,80);
   assert.equal(s.owned.includes('oc_vespera'),false);
 });
 
-test('an earned case and a purchased case use identical items, costs and counters, including the last allowed draw and the printed extra',()=>{
+test('an earned case and a purchased case use identical items, costs and counters, including the last allowed draw without printed extras',()=>{
   for(const [i,key] of sets.entries()){
     const initial={...start(),gems:150,earned:150};
     const paid=act(initial,{type:'cases',count:1});
@@ -106,22 +147,21 @@ test('an earned case and a purchased case use identical items, costs and counter
     for(const state of [paid,free]){
       const q=quote(state);
       assert.deepEqual(q.rows.map(r=>r.bp),[6000,3000,900,100]);
-      assert.equal(q.rows[i].print,key);
+      assert.equal(q.rows[i].print,undefined);
+      assert.equal(state.cases[0].prints,undefined);
       const out=act(state,{type:'open'},{random:n=>n===10000?[0,6000,9000,9900][i]:n-1});
       const prize=POOL[TIERS[i]].at(-1);
       assert.equal(out.reveal.item,prize);
-      assert.equal(out.reveal.print,key);
-      assert.deepEqual(out.history.at(-1).grants,[prize,key]);
+      assert.equal(out.reveal.print,undefined);
+      assert.deepEqual(out.history.at(-1).grants,[prize]);
       assert.deepEqual(out.history.at(-1).draw,out.reveal);
-      assert.throws(()=>act(out,{type:'equip',item:key}),/Incompatible slot/);
+      assert.throws(()=>act(out,{type:'equip',item:key}));
       assert.equal(out.epicMisses,i<2?1:0);
       assert.equal(out.ultraMisses,i<3?1:0);
       assert.equal(out.gems,0);
-      assert.equal(out.owned.includes(key),true);
+      assert.equal(out.owned.includes(key),false);
     }
-    const redeemed=act({...start(),styleCredits:item(key).credits},{type:'redeem',item:key});
-    assert.equal(redeemed.styleCredits,0);
-    assert.deepEqual(redeemed.owned,[key]);
+    assert.throws(()=>act({...start(),styleCredits:500},{type:'redeem',item:key}));
   }
   const saved=Object.fromEntries(TIERS.map(t=>[t,POOL[t].slice(0,2)]));
   const old={...start(),cases:[{id:'legacy',version:1,source:'earned',pool:saved,cost:0}],ultraMisses:23,epicMisses:7};
@@ -132,24 +172,30 @@ test('an earned case and a purchased case use identical items, costs and counter
   assert.equal(final.reveal.print,undefined);
   assert.deepEqual(final.history.at(-1).grants,['aurora_shift_set']);
   assert.equal(final.ultraMisses+final.epicMisses,0);
-  for(const changes of [{age:17},{country:'BE'},{age:0},{country:''}])
+  for(const age of [13,17,18]){
+    const bought=act({...start(),gems:150,earned:150},{type:'cases',count:1},{age});
+    assert.equal(bought.cases.length,1);
+    assert.equal(bought.gems,0);
+  }
+  for(const changes of [{age:12},{country:'BE'},{age:0},{country:''}])
     assert.throws(()=>act({...start(),gems:150,earned:150},{type:'cases',count:1},changes),/Paid cases unavailable/);
 });
 
-test('a full tier keeps its Style Credits, adds its print once and never changes the item odds',()=>{
+test('a full tier keeps its Style Credits, issues no prints and never changes the item odds',()=>{
   const paid=act({...start(),gems:1350,earned:1350,owned:[...POOL.common]},{type:'cases',count:10});
   assert.equal(quote(paid).tempesta.bp,300);
   const first=act(paid,{type:'open'},{random:()=>0});
   assert.equal(first.reveal.item,'');
   assert.equal(first.styleCredits,10);
-  assert.deepEqual(first.history.at(-1).grants,['studio_steel']);
+  assert.deepEqual(first.history.at(-1).grants,[]);
   const next=act(first,{type:'dismiss'});
   assert.equal(quote(next).rows[0].print,undefined);
   const second=act(next,{type:'open'},{random:()=>0});
   assert.equal(second.styleCredits,20);
   assert.deepEqual(second.history.at(-1).grants,[]);
-  const bought=act({...start(),gems:300,earned:300},{type:'buy',item:'studio_steel'});
-  assert.deepEqual(bought.owned,['studio_steel']);
+  const bought={...start(),gems:300,earned:300};
+  assert.throws(()=>act(bought,{type:'buy',item:'studio_steel'}));
+  assert.deepEqual(bought.owned,[]);
   const sealed=act(bought,{type:'cases',count:1});
   assert.equal(quote(sealed).rows[0].print,undefined);
   const draw=act(sealed,{type:'open'},{random:()=>0});
@@ -157,11 +203,11 @@ test('a full tier keeps its Style Credits, adds its print once and never changes
   assert.equal(draw.reveal.print,undefined);
 });
 
-test('96 newly sealed cases keep all original outcomes and credits while each matching print arrives once',()=>{
+test('96 newly sealed cases keep all original outcomes and credits without awarding prints',()=>{
   // Take minimum rolls, as in the original ledger guarantee run. The owner already has the car.
   let sealed={...start(),owned:['tempesta'],gems:13500,earned:13500};
   for(let i=0;i<10;i++)sealed=act(sealed,{type:'cases',count:10});
-  let legacy={...sealed,cases:sealed.cases.map(({prints,...c})=>c)};
+  let legacy={...sealed,cases:sealed.cases.map(c=>({...c,prints:true}))};
   const random=()=>0;
   for(let n=1;n<=96;n++){
     for(const t of TIERS){
@@ -175,13 +221,13 @@ test('96 newly sealed cases keep all original outcomes and credits while each ma
     assert.deepEqual(core,legacy.reveal);
     assert.equal(sealed.styleCredits,legacy.styleCredits);
     assert.equal(core.tier,n%24===0?'ultra':n%8===0?'epic':'common');
-    if(n===24)assert.equal(print,'studio_gold');
+    assert.equal(print,undefined);
     if(n===72||n===96)assert.equal(core.bonus,250);
     sealed=act(sealed,{type:'dismiss'});
     legacy=act(legacy,{type:'dismiss'});
   }
   const grants=sealed.history.flatMap(e=>e.grants);
-  assert.deepEqual(grants.filter(i=>sets.includes(i)),['studio_steel','studio_violet','studio_gold']);
+  assert.deepEqual(grants.filter(i=>sets.includes(i)),[]);
   assert.equal(grants.filter(i=>i==='oc_vespera').length,1);
   assert.equal(sealed.epicMisses+sealed.ultraMisses,0);
 });

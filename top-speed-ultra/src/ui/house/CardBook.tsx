@@ -35,7 +35,7 @@ export function CardBook({ view, collection, selected, placed, onCollection, onC
               </span>
             </button>)}
         </div>
-        <p className="h-fine">Complete a collection to gain a house level. Earn prints by driving or look for print sets in Rewards → Cases.</p>
+        <p className="h-fine">Each print adds a level when you collect it and another the first time you hang it. {view.displayed} of {view.cards.length} displayed.</p>
       </div>
     </section>
   );

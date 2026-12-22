@@ -11,12 +11,12 @@ const {outputFiles} = await build({
     export {ART, artMap, svgUrl} from './src/ui/house/art';
     export {HouseScreens} from './src/ui/house/HouseScreens';
     export {CardBook} from './src/ui/house/CardBook';
-    export {CARDS, rooms, collections, SETS} from './src/game/house/config';
+    export {CARDS, rooms, collections} from './src/game/house/config';
     export {cardBook} from './src/game/house/cards';
   `},
   bundle:true, write:false, format:'esm', jsx:'automatic', define:{'process.env.NODE_ENV':'"production"'},
 });
-const {h,render,ART,artMap,svgUrl,HouseScreens,CardBook,CARDS,rooms,collections,SETS,cardBook} =
+const {h,render,ART,artMap,svgUrl,HouseScreens,CardBook,CARDS,rooms,collections,cardBook} =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const raw = {};
 for (const card of CARDS) {
@@ -45,7 +45,11 @@ for (const col of collections) {
     assert.equal(tile.match(/<i>/g)?.length,Object.keys(tiers).indexOf(c.r)+1);
   }
 }
-Object.assign(view,{miles:35,...cardBook(35,Object.values(SETS))});
+assert.match(html,/Level 1</);
+assert.match(html,/First hanging/);
+assert.match(html,/5 active miles/);
+assert.doesNotMatch(html,/gems|Rewards|Style Credits|Cases/i);
+Object.assign(view,{miles:395,...cardBook(395,[])});
 for (const [i,room] of rooms.entries()) {
   const print = view.cards[i*10+3];
   view.placed[room.id] = print.id;
@@ -53,5 +57,8 @@ for (const [i,room] of rooms.entries()) {
   assert.ok(installed.includes('data-remove=') && installed.includes('data-card="'+print.id+'" aria-pressed="true"'));
   assert.ok(installed.includes('On wall'));
 }
-assert.match(panel('studio'),/Level 9/);
+assert.match(panel('studio'),/Level 80</);
+Object.assign(view,cardBook(395,[],new Set(Object.values(view.placed))));
+assert.match(panel('studio'),/Level 83</);
+assert.match(panel('studio'),/3 of 80 displayed/);
 console.log('PASS 80 print faces, 8 collections, four tiers and bar counts, locked art, welcome placement and all three installed walls');

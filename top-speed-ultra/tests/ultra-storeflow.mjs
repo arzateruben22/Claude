@@ -1,22 +1,14 @@
 // Isolate the real React shop and wallet. No payment provider or renderer.
 import {build} from 'esbuild';
-import {globSync,readFileSync} from 'node:fs';
 import {venueBrowser} from './venue-browser.mjs';
 import assert from 'node:assert/strict';
-// The isolated browser bundle runs without Vite. Feed the real print SVGs
-// through the same path parser as its eager import.meta.glob.
-const files=globSync('src/game/house/art/*/*.svg');
-assert.equal(files.length,80);
-const prints=Object.fromEntries(files.map(file=>[file,readFileSync(file,'utf8')]));
 const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'automatic',
-  define:{'import.meta':'{"env":{}}','process.env.NODE_ENV':'"production"'},
+  define:{'import.meta.env':'{}','process.env.NODE_ENV':'"production"'},
   loader:{'.webp':'dataurl'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
     import {createRoot} from 'react-dom/client';
-    import {ART,artMap} from './src/ui/house/art';
     import {Rewards} from './src/ultra/Rewards';
     import {wallet,startWallet,recordAge,adFree} from './src/ultra/wallet';
     import {registerUltra} from './src/ultra/bridge';
-    Object.assign(ART,artMap(${JSON.stringify(prints)}));
     Date.now=()=>Date.parse('2026-12-16T18:30:00Z');
     registerUltra('wardrobe');registerUltra('garage');startWallet();
     Object.assign(window,{wallet,adFree,recordAge});
@@ -48,36 +40,19 @@ try{
       assert.equal(await pg.locator('.ur-scroll').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
       for(const width of [1440,375]){
         await pg.setViewportSize({width,height:812});
-        // The car now has its own fifth percentage outside the four tier columns.
         assert.match(await pg.locator('[data-tempesta-chance]').textContent(),/3% on the next case/);
         assert.match(await pg.locator('[data-tempesta-counter]').textContent(),/Counter 0 \/ 4 · guaranteed by case 4/);
-        const intact=await pg.locator('.ur-odds [data-rank] strong').evaluateAll(items=>items.length===4&&items.every(item=>{
+        assert.ok(await pg.locator('[data-tempesta-chance] em').evaluate(el=>{
+          const range=document.createRange();range.selectNodeContents(el);
+          const box=el.getBoundingClientRect(), parent=el.closest('.ur-tempesta').getBoundingClientRect();
+          return range.getClientRects().length===1&&box.left>=parent.left&&box.right<=parent.right;
+        }),'Tempesta percentage must fit on one line at '+width);
+        assert.equal(await pg.locator('[data-look^="studio_"]').count(),0);
+        const intact=await pg.locator('.ur-odds strong').evaluateAll(items=>items.length===4&&items.every(item=>{
           const r=document.createRange();r.selectNodeContents(item);
           return r.getClientRects().length===1&&item.getBoundingClientRect().right<=item.parentElement.getBoundingClientRect().right+1;
         }));
         assert.ok(intact,'Each percentage fits its rank column at '+width);
-      }
-      const oddsText=await pg.locator('.ur-odds').textContent();
-      assert.match(oddsText,/Tempesta 3%/);
-      assert.match(oddsText,/Studio Steel prints · 60%/);
-      assert.match(oddsText,/Studio Blue prints · 30%/);
-      assert.match(oddsText,/Studio Violet prints · 9%/);
-      assert.match(oddsText,/Studio Gold prints · 1%/);
-      assert.match(oddsText,/Aurora 0\.5%/);
-      for(const [id,n,price] of [['steel',24,150],['blue',24,300],['violet',16,675],['gold',8,1500]]){
-        await pg.locator('[data-look=studio_'+id+']').click();
-        await pg.waitForSelector('.ur-print-set');
-        assert.equal(await pg.locator('.ur-print-set li').count(),n);
-        const art=pg.locator('.ur-print-set img');
-        assert.equal(await art.count(),n);
-        assert.ok(await art.evaluateAll(async imgs=>{
-          await Promise.all(imgs.map(img=>img.decode()));
-          return imgs.every(img=>img.naturalWidth>0&&img.naturalHeight>0);
-        }),'Every print in '+id+' decodes');
-        const cost=await pg.getByRole('button',{name:/Get directly/}).textContent();
-        assert.ok(cost.includes(price.toLocaleString('en-US')+' gems') && cost.includes('$'+(price/100).toFixed(2)),cost);
-        await pg.locator('[data-ultra-back]').click();
-        await pg.waitForSelector('.ur-odds');
       }
       const list=pg.locator('.ur-scroll');
       const tile=pg.locator('[data-look=aurora_shift_set]');
@@ -108,9 +83,7 @@ try{
     await confirm();assert.equal((await read()).gems,500);
     await click('Cases');await click('Review open · Free');
     assert.equal(await pg.locator('.ur-odds>div').count(),4);await confirm();
-    const first=await read();assert.equal(first.cases.length,0);assert.ok(first.reveal.item);
-    assert.ok(first.reveal.print&&first.owned.includes(first.reveal.print));
-    assert.match(await pg.locator('.ur-reveal').textContent(),/Also received Studio (Steel|Blue|Violet|Gold) prints/);
+    const first=await read();assert.equal(first.cases.length,0);assert.ok(first.reveal.item);assert.ok(!first.reveal.print);
     await click('Continue');await pg.getByRole('button',{name:/^1 case ·/}).click();
     assert.equal(await pg.locator('.ur-odds>div').count(),4);await confirm();
     assert.equal((await read()).gems,350);
