@@ -26,7 +26,7 @@ import { facesReady } from './blocky';
 // shot('portrait') the picker's head-and-shoulders portrait, three-quarter on
 const REAL = q0().get('people') === 'real';
 function q0() { return new URLSearchParams(location.search); }
-import { CAST, castPerson, crowdPerson, CastId, CROWD_CAST } from './cast';
+import { CAST, castPerson, staffPerson, crowdPerson, CastId, CROWD_CAST } from './cast';
 import { Toon, RetroPass } from './lot57/retro';
 
 declare global { interface Window { __cast?: Record<string, unknown> } }
@@ -247,7 +247,7 @@ async function main() {
     const id = (q.get('who') ?? 'mateo-reyes') as CastId;
     // ?fh=<facial hair> and ?hair=<style> try another value on the same character (the beard and hair comparisons);
     // ?who=preset-<name> is one of the builder's own presets (the regression heads), &grey= its share of grey strands
-    const o = id.startsWith('preset-') ? preset(id.slice(7) as PresetName) : castPerson(id);
+    const o = id.startsWith('preset-') ? preset(id.slice(7) as PresetName) : q.get('staff') === '1' ? staffPerson(4100, CAST.findIndex((c) => c.id === id), { kind: 'polo', color: 0x2c2758, sleeve: 0.25, neck: 'collar', accent: 0xc3f23a, trousers: 0x1b1b20 }) : castPerson(id);   // (&staff=1: in Vega & Vinnie's uniform)
     if (q.get('grey')) o.look = { ...o.look, grey: Number(q.get('grey')) };
     if (q.get('fh')) o.look = { ...o.look, facialHair: q.get('fh') as typeof o.look.facialHair };
     if (q.get('hair')) o.look = { ...o.look, hair: q.get('hair') as typeof o.look.hair };

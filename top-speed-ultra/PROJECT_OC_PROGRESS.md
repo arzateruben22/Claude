@@ -161,9 +161,19 @@ answer".
   memory is a model. "Never runs out" can't be promised; it asks for less, and a loss no longer strands anyone. The owner's
   phone is the test: Ultra, Anaheim, two minutes; then Ultra again.
 
+## Kate's eyebrows: soft warm brown · 2026-12-22 ~11:31 AM PT · `claude/chad-hair-2026-12-21`
+
+Approved by the owner for v97 with this one change: brows from jet black to #7A4A28, lashes and eyes still black. Made by
+`tools/kate-decal.py` on her face decal, so it is in every expression, at every distance and on the venue busser. New portrait
+(menu and picker) and pictures in `control/onfoot/kate-look-2026-12-21/`, `busser-390x844.png` among them.
+
+- `tests/kate-look.mjs` all passed, with two new checks: brown brows and black eyes in every row; with `--before=<the old decal>`,
+  every other character's face is pixel for pixel the same (the seven matched). Regression `cast,cast-pack` 21/21. Type check clean.
+- Nothing else ran again: only the decal and the portrait changed in the game since the runs below.
+
 ## Kate: straight blonde hair, a plum gym set, fuller lips · 2026-12-22 ~10:45 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
 
-Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, "Kate". Waiting for the owner to see her before she goes in. Pictures:
+Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, "Kate". Pictures:
 `control/onfoot/kate-look-2026-12-21/` (before-after, face-close, full-front, full-back, seated, phone-up, wheel by day and night,
 at the bar, picker, expressions).
 
