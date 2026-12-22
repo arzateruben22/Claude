@@ -100,7 +100,11 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
     const el=wrap.current;
     if (!el) return;
     // Frame the pin in the exposed part of the map, above the phone sheet.
-    const w=el.clientWidth,h=el.clientHeight,r=region(w,h),mpp=6;
+    const w=el.clientWidth,h=el.clientHeight,r=region(w,h);
+    // The studio and taproom share a block. Leave both 44 px tap targets
+    // clear of each other, with a little room for the pin labels.
+    const nearest = Math.min(...PLACES.filter(q => q !== p).map(q => Math.hypot(q.x - p.x, q.z - p.z)));
+    const mpp = Math.max(1.2, Math.min(6, nearest / 56));
     setView({cx:p.x-(r.x+r.w/2-w/2)*mpp,cz:p.z-(r.y+r.h/2-h/2)*mpp,mpp});
     setPlace(p.name); setTab('places');
   };
