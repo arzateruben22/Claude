@@ -5,7 +5,7 @@
 // no other file. Both versions embed the same licensed phone fonts.
 // The chunks the game's dynamic imports produce (the on-foot venues, loaded only when you get out of the car) go in
 // too, without a file or a blob URL each: every one becomes a function in a second module script, registered by name
-// and run on its first import; the entry hands its exports to the chunks that import from it (see foldChunks below).
+// and run on its first import (unpacked first: below); the entry hands its exports to the chunks that import from it (see foldChunks below).
 // Packed (scripts/pack.mjs, 2026-12-22: the artifact page may be 16 MiB at most): text that gets smaller goes in as gzip.
 //   SINGLE_FILE_PACK=none | chunks | all   nothing, the on-demand chunks, or the entry as well (default: DEFAULT_PACK)
 //   SINGLE_FILE_OUT=dir                    write the pages there instead of dist/ (tests/single-file-pack.mjs)
@@ -47,11 +47,12 @@ for (const f of files) {
 // Rollup's ES chunks start with their imports (import{a as b}from"./x.js";) and end with their exports
 // (export{c as d};). A chunk is folded into a function that takes its imports as arguments (a destructuring of each
 // dependency's exports) and returns its exports; import("./x.js") anywhere becomes globalThis.__tsuChunks.load("x.js").
-// The entry keeps running as the page's module script; its export statement becomes a hand-over of the same names.
+// The entry runs as the page's module script (packed: put there by start() below); its export statement becomes a hand-over of the same names.
 // Each chunk's function is its own scope, inside a module script of its own, so no minified name meets another's.
-// A packed chunk's text sits in an inert script element until its first load: unpacked by the browser (off the main
-// thread), then run as an inline script, the only kind every host of the page allows (no eval, no blob address). Its
-// element goes once it has run; a load that failed is forgotten, so the next one tries again.
+// A packed chunk's text sits in an inert script element until its first load: read in slices, unpacked by the browser,
+// then run as an inline script, the only kind every host of the page allows (no eval, no blob address). Its
+// element goes once it has run; a chunk that will not unpack is tried once more half a second later (React.lazy keeps a failure for
+// good), and a load that still failed is forgotten, so the next one tries again.
 const boot = () => {
   const g = globalThis, d = document, defs = {}, mods = {}, wait = {};
   const el = (n) => d.querySelector(`script[data-pack="${n}"]`);
@@ -78,7 +79,7 @@ const boot = () => {
     return defs[n] || new Promise((r) => { wait[n] = () => r(defs[n]); });
   };
   const load = async (n) => {
-    const c = await define(n), x = await Promise.all(c.d.map((m) => g.__tsuChunks.load(m))), a = {};
+    const c = await define(n).catch(() => new Promise((r) => setTimeout(r, 500)).then(() => define(n))), x = await Promise.all(c.d.map((m) => g.__tsuChunks.load(m))), a = {};
     c.d.forEach((m, i) => { a[m] = x[i]; });
     return c.f(a);
   };

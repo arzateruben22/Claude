@@ -7,6 +7,7 @@
 //     renderer.info (geometries, textures, draw calls, triangles) and tests/gpu-mem.mjs's model of the GPU memory.
 // A real iPhone's numbers differ (Safari's JavaScriptCore, a tile GPU, iOS counting canvases): this is the budget's
 // shape, for choosing cuts, not the phone's memory report.
+import { unpackPage } from '../scripts/pack.mjs';
 import { chromium } from 'playwright';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -19,7 +20,7 @@ const graphics = (process.argv.find((a) => a.startsWith('--graphics=')) ?? '').s
 const MB = (b) => Math.round(b / 1048576 * 10) / 10;
 
 // ---- the file
-const html = readFileSync(file, 'utf8');
+const page = readFileSync(file, 'utf8'), html = unpackPage(page);   // (pictures inside packed scripts count too: scripts/pack.mjs)
 const byType = {};
 for (const m of html.matchAll(/data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)/g)) {
   const e = byType[m[1]] ??= { n: 0, b64: 0 };
@@ -28,7 +29,7 @@ for (const m of html.matchAll(/data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([A-Za-z
 const inlined = Object.values(byType).reduce((t, e) => t + e.b64, 0);
 console.log(`file ${path.basename(file)}: ${MB(statSync(file).size)} MB`);
 for (const [t, e] of Object.entries(byType).sort((a, b) => b[1].b64 - a[1].b64)) console.log(`  ${t}: ${e.n} files, ${MB(e.b64)} MB as base64 (${MB(e.b64 * 3 / 4)} MB decoded)`);
-console.log(`  code and styles (everything else): ${MB(html.length - inlined)} MB`);
+console.log(`  code and styles (everything else): ${MB(html.length - inlined)} MB${html.length > page.length ? `, unpacked; packing takes ${MB(html.length - page.length)} MB off the file` : ''}`);
 
 // ---- the page
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'];

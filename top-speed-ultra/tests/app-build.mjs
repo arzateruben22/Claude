@@ -243,7 +243,7 @@ if (want('ads')) {
     expect(!missing.length, `the app build lacks ${missing.join(', ')}`);
     const web = (process.argv.find((a) => a.startsWith('--web=')) ?? '').slice(6);
     if (!web) return 'app build: all marks present (no --web= page given)';
-    const w = fs.readFileSync(path.resolve(web), 'utf8'), found = AD_MARKS.filter((m) => w.includes(m));
+    const w = unpackPage(fs.readFileSync(path.resolve(web), 'utf8')), found = AD_MARKS.filter((m) => w.includes(m));
     expect(!found.length, `the web page has ${found.join(', ')}`);
     return `app build: all ${AD_MARKS.length} marks; ${path.basename(web)}: none`;
   });

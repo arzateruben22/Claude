@@ -54,7 +54,19 @@ try {
   { const { p, ctx } = await open(() => { const D = window.DecompressionStream; window.__fail = false; window.DecompressionStream = function (f) { if (window.__fail) throw new Error('no memory'); return new D(f); }; });
     await p.waitForFunction(() => window.__game, null, { timeout: 600000, polling: 250 });
     const r = await p.evaluate(async (n) => { const C = window.__tsuChunks; window.__fail = true; const a = await C.load(n).then(() => 'loaded', (e) => e.message); window.__fail = false; return [a, typeof await C.load(n)]; }, [...P.keys()].find((k) => k.startsWith('castStage')) ?? [...defs.keys()].find((k) => P.has(k)));
-    assert.deepEqual(r, ['no memory', 'object']); ok('a chunk that fails to load says so and loads on the next try'); await ctx.close(); }
+    assert.deepEqual(r, ['no memory', 'object']); ok('a chunk that fails to load twice says so and loads on the next try');
+    const once = await p.evaluate(async (n) => { const C = window.__tsuChunks; window.__fail = true; setTimeout(() => { window.__fail = false; }, 200); return typeof await C.load(n); }, [...P.keys()].find((k) => k.startsWith('main-')));
+    assert.equal(once, 'object'); ok('one that fails once is tried again by itself'); await ctx.close(); }
+
+  // as an artifact is shown: in a sandboxed frame, inline scripts and nothing else (no eval, no blob scripts, no other host)
+  { const strict = path.join(TMP, 'strict.html'), frame = path.join(TMP, 'frame.html');
+    writeFileSync(strict, tight.replace('<head>', `<head>\n<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src data: blob:; worker-src blob:">`));
+    writeFileSync(frame, '<iframe sandbox="allow-scripts allow-same-origin" src="strict.html" style="width:390px;height:844px;border:0"></iframe>');
+    const { p, ctx } = await open(() => { window.__csp = []; addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); }, frame);
+    const f = p.frames().find((x) => x.url().endsWith('strict.html')); assert.ok(f, 'the frame');
+    await f.waitForFunction(() => window.__game && document.querySelector('.overlay.menu'), null, { timeout: 600000, polling: 250 });
+    const r = await f.evaluate(async (names) => { for (const n of names) await window.__tsuChunks.load(n); return window.__csp.filter((x) => /script/.test(x)); }, [...defs.keys()]);
+    assert.deepEqual(r, []); ok('under a strict content policy, in a sandboxed frame: the menu and every chunk, no script refused'); await ctx.close(); }
 
   { const { p, ctx, errors } = await open(() => { delete window.DecompressionStream; });
     const t = await p.locator('[role=alert]').textContent({ timeout: 30000 }); assert.match(t, /iOS 16\.4/); assert.deepEqual(errors, []);
