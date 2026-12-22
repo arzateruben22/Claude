@@ -41,7 +41,9 @@ export interface Report {
   used:Usage; errors:number;
 }
 
-export const pacificDay=(ms:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(ms);
+const DAY=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'});
+const CLOCK=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit'});
+export const pacificDay=(ms:number)=>DAY.format(ms);
 
 export class Directory {
   private seats=new Map<string,Seat>();
@@ -169,7 +171,7 @@ export class Directory {
   private get awake() { let n=0; for (const r of this.rooms.values()) if (r.live) n++; return n; }
 
   private addRoom(code:string,owner:string) {
-    const room:Room={owner,seats:new Set(),lease:this.clock()+LEASE_MS,live:0};
+    const room:Room={owner,seats:new Set(),lease:this.clock()+TICKET_MS+LEASE_MS,live:0};   // its first driver has a minute to arrive
     this.rooms.set(code,room);
     this.dirty.set('room:'+code,{owner,lease:room.lease});
     return room;
@@ -262,7 +264,7 @@ export class Directory {
 }
 const round=(n:number)=>Math.round(n*100)/100;
 function dayPart(now:number) {
-  const [h,m]=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit'}).format(now).split(':');
+  const [h,m]=CLOCK.format(now).split(':');
   return (Number(h)%24*60+Number(m))/1440;
 }
 /** the brief's rule: past 70% of the cap on three days of the week, or somebody refused two days running */

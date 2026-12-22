@@ -5,7 +5,7 @@ import { access, killed } from './access';
 import type { Env } from './store';
 
 const json = (body: unknown) => Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
-const SWEEP_MS = 10_000, SAFETY_MS = 120_000, STORE_DAY_MS = 60_000;
+const SWEEP_MS = 10_000, SAFETY_MS = 120_000, STORE_DAY_MS = 60_000, ASK_MS = 2000;
 
 export function directoryOf(env: Env) {
   return env.DIRECTORY.get(env.DIRECTORY.idFromName('drive-directory-v1'), { locationHint: 'wnam' });
@@ -22,7 +22,7 @@ export class DirectoryObject {
   private dir: Directory;
   private timer?: ReturnType<typeof setInterval>;
   private armed = false;
-  private off = false; private asked = -Infinity;
+  private off = Promise.resolve(false); private asked = -Infinity;
   private dayStored = -Infinity;
 
   constructor(private state: DurableObjectState, private env: Env) {
@@ -55,9 +55,9 @@ export class DirectoryObject {
     await this.store();
   }
 
-  /** the kill switch, asked at most every ten seconds however many rooms report */
-  private async stopped() {
-    if (Date.now() - this.asked >= SWEEP_MS) { this.asked = Date.now(); this.off = await killed(this.env); }
+  /** the kill switch, asked at most every two seconds however many rooms report */
+  private stopped() {
+    if (Date.now() - this.asked >= ASK_MS) { this.asked = Date.now(); this.off = killed(this.env); }
     return this.off;
   }
   private async store() {
