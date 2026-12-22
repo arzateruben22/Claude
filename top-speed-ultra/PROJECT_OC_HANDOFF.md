@@ -42,6 +42,17 @@ Rules the owner gave in the old chat that are not in `CLAUDE.md`:
 - Owed to the owner: App Store text for the three products; pictures of the Ultra sheet; the online setup guide; police radio lines to record; trailers with captions.
 - Merge order: Ultra fix; v97 (neon step 1, Chad, doors, HD menu cars, glass, crowd); then each as it passes, with speed before Pursuit, and Pursuit benched again after. The Founder branches and the Ultra add-on touch the same store and `App.tsx` lines.
 
+**Faster cars: ready to go in** (12:09 PM PT, 2026-12-22). Branch `claude/speed-2026-12-21`, merged with `claude/pursuit-one` at 904226fa,
+not pushed. Every car pulls from 60 to 150 mph in about 40 % less time in Arcade and Sport (Unleashed 34 to 35 %) and tops out at
+240 to 286 mph, the two paid cars at 402 in Free Drive only. The review's two faults in Simulation (sideways off the line,
+drifting by itself near 100 mph) are fixed and have checks. Exact results on the final build: dynamics 4222 passed, 0 failed; boot and
+survival 35/35; pursuit 21/21; modes and abilities 53/53; progression 18/18; nav-hud 3/3; phone 50/50; scarlatta 14/14; the minute at top
+speed passes on rails (60 and 30 frames) and on the stick; Pursuit runs 6 % shorter at heat 5 and 12 % at heat 3. To know when
+merging: `Physics.ts`, `Game.ts` (camera, police pull, traffic distance), `cars.ts`, `Traffic.ts`; the hotter Pursuit must run
+`node tests/pursuit-bench.mjs --cars=rossini-gt --heat=3,5 --runs=240 --max=300` again after this lands. Left for the owner: Simulation's
+pull is 26 to 34 % quicker, not 40, the price of a car that goes straight; and a drive on a real iPhone. Details:
+`PROJECT_OC_DYNAMICS.md` section 12.
+
 ## State at 9:00 AM PT, 2026-12-22 (jobs started or missing below)
 
 Order from the owner today: everything as soon as possible; The Schefller's outside, R sign and stadium, the neon HUD and hotter Pursuit first after the Ultra fix.
@@ -66,7 +77,7 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | The crowd | `claude/people-variety-2026-12-21` | `owner-refs/DECISIONS.md` | v97; six test jobs left |
 | Neon Anaheim pass 4 | `claude/anaheim-neon-pass4-2026-12-22` (the older `claude/anaheim-neon3-2026-12-21` is behind it) | `owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md` | Commit 6afa78076 (people and trees) is ready for v97; wet road built, walls and day left |
 | Pursuit's helicopters, jets, police, sound | `claude/pursuit-show-2026-12-22` | `owner-refs/briefs/pursuit-crazier-2026-12-21.md` | Being built; joins the tuned rules |
-| Faster cars | `claude/speed-2026-12-21` | `owner-refs/DECISIONS.md` | Built; minute and corsa tests left |
+| Faster cars | `claude/speed-2026-12-21` | `owner-refs/DECISIONS.md` | Reviewed, repaired, **ready to go in** (below) |
 | OC Vespera | `claude/prize-cars-2026-12-21` | `owner-refs/DECISIONS.md` | Built; in tests; merges after doors |
 | Founder flames and emblem | `claude/founder-fire-2026-12-21` | `owner-refs/DECISIONS.md` | In tests; merges with Founder 333, then the Ultra add-on |
 | Trailers T1 to T3 | plans in `control/trailers-2026-12-21/` | same | Film after the merges; say "Ultra graphics sold separately" in T1 and T2 |
@@ -117,7 +128,7 @@ sunglasses, the quieter engine, the Fan Club emote; log `scratchpad/qc96/log.txt
 | Neon pass 3 and 4 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | `anaheim-neon-pass3-2026-12-21.md` (on the branch), `anaheim-neon-pass4-2026-12-21.md` | pass 3 repaired (head a35f880de; budgets, transitions, boot and venues pass; `anaheim-street` x1.6 and `anaheim-park` script time open). Not merged: people glow like cyan ghosts and shade trees look like balloons. Pass 4 fixes those two first (one commit, then merge), then the wet road, wall-to-wall streets, day |
 | Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | driving round built; on-foot stash running; then a review and a repair. Gate before merge: race tune in a round (`applyCar(car, 'tag')`, `setHyper(false)`), held notices |
 | Chad's black hair and diamond watch (done; the owner saw them), then his third take (thick black designer sunglasses, black and white suit, diamond earrings), then Kate (straight blonde hair, gym set, fuller lips) | `claude/chad-hair-2026-12-21` (`chadhair`) | `chad-fans-2026-12-21.md`; DECISIONS 2026-12-21 ~7:00 and ~7:55 PM PT | the character agent is on the third take; each part its own commit |
-| Faster cars | `claude/speed-2026-12-21` (`speed`) | `speed-2026-12-21.md` | tuning, then a review and a repair |
+| Faster cars | `claude/speed-2026-12-21` (`speed`) | `speed-2026-12-21.md` | reviewed and repaired; ready to go in |
 | Pursuit, crazier (fast heat, spikes, nitro, helicopter, jets, radio) | `claude/pursuit-crazier-2026-12-21` (`heat`) | `pursuit-crazier-2026-12-21.md` | rules being built; bench again after Faster cars merges |
 | Autopilot with gems, the loop track | `claude/pursuit-drops-2026-12-21` (`drops`) | `pursuit-drops-2026-12-21.md` | building; merges with or after the crazier Pursuit |
 | The Schefller: outside, sign, ballpark; lobby, lift, stairs, four floors, the cat; the roof deck and its key | `claude/schefller-2026-12-21` (`schefller`) | `schefller-interior-rooftop-2026-12-21.md` (plan phases 1 to 3), `schefller-exterior-2026-12-21.md` | started ~7:46 PM PT (workflow `schefller-build`); the apartment and the roof nights are later phases |

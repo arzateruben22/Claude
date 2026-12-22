@@ -1389,7 +1389,7 @@ the rear there at any speed under 130 mph, so the tail was softer than the nose,
 **What changed** (`Physics.ts`, by the traction control; nothing in Arcade, nothing on the all-wheel-drive cars):
 
 - **The wheel near straight:** the rear gets less than its peak slip. The tyre's curve is flat there, so in Sport three
-  quarters of it (from 50 to 67 mph up) costs 0.00 to 0.02 s from 60 to 150 mph; in Simulation 0.45 of it costs about a
+  quarters of it (from 50 to 67 mph up) costs 0.03 s at most from 60 to 150 mph; in Simulation 0.45 of it costs about a
   sixth of the pull while the tyres are the limit. Custom handling goes smoothly from one to the other.
 - **The wheel turned past a third to a half of its lock:** all the slip there was before, so a power slide is still there
   for a driver who asks for one. The rule that lifts the traction control in a slide asks for the same in Simulation.
@@ -1401,7 +1401,7 @@ the rear there at any speed under 130 mph, so the tail was softer than the nose,
 | The same with 30 % of stick (Vela E) | 5°, 65 | 64°, 16 | 5°, 127 |
 | A two-frame touch at 100 mph, sideways after 6 s (Folata / GT / Vela E / Tempesta) | 1.7 / 4.6 / 7.0 / 11.8 m | 4.8 / 73 / 72 / 80 m | 3.1 / 4.1 / 5.6 / 4.0 m |
 | The same at 130 mph | 1.0 / 1.5 / 1.6 / 2.0 m | 1.7 / 11 / 10 / 51 m | 1.7 / 4.9 / 5.3 / 5.1 m |
-| 0-60 (GT / Tempesta) | 6.57 / 6.30 s | 4.03 / 3.72 s | 3.76 / 3.50 s |
+| 0-60 (GT / Tempesta) | 6.57 / 6.30 s | 3.99 / 3.72 s | 3.76 / 3.50 s |
 | 60 to 150 mph (Tempesta) | 7.90 s | 4.98 s | 5.83 s (-26 %, was -37 %) |
 
 **What it costs, plainly:** Simulation's pull from 60 to 150 mph is 26 to 34 % quicker than the cars of 2026-12-20, not the

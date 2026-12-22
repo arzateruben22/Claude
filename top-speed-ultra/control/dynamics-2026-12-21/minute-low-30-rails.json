@@ -15,14 +15,14 @@
  "groundMedian": 1266.3,
  "streamMs": {
   "median": 0.2,
-  "p95": 8.1,
-  "p99": 17.7,
-  "max": 32.1
+  "p95": 9.7,
+  "p99": 17.8,
+  "max": 33.7
  },
- "carsSeen": 58,
- "carFirstMin": 615.6,
- "carFirstMedian": 722,
- "laneFirstMin": 615.6,
+ "carsSeen": 69,
+ "carFirstMin": 621.8,
+ "carFirstMedian": 730.2,
+ "laneFirstMin": 621.8,
  "geometries": [
   340,
   851,
@@ -33,29 +33,29 @@
   95
  ],
  "heapMB": [
-  224,
-  152
+  153,
+  234
  ],
  "gpu0": {
-  "bytes": 101899304,
-  "bufferBytes": 21334764,
-  "peakBytes": 123654436,
+  "bytes": 101943720,
+  "bufferBytes": 21379180,
+  "peakBytes": 123676444,
   "tex": 71.7,
   "rb": 3,
-  "buf": 20.3,
+  "buf": 20.4,
   "fb": 2.1,
   "total": 97.2,
   "peak": 117.9,
   "peakAt": "bufferData",
   "nTex": 98,
   "nRb": 1,
-  "nBuf": 2745,
+  "nBuf": 2754,
   "lost": 0
  },
  "gpu1": {
   "bytes": 106872896,
   "bufferBytes": 25609304,
-  "peakBytes": 123654436,
+  "peakBytes": 123676444,
   "tex": 72.4,
   "rb": 3,
   "buf": 24.4,
@@ -69,6 +69,7 @@
   "lost": 0
  },
  "offLane": 0,
+ "wide": 0,
  "slow": null,
  "trace": [
   [

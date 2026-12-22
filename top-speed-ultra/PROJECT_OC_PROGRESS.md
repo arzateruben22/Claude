@@ -20,6 +20,46 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Faster cars, reviewed and repaired · 2026-12-22 ~12:09 PM PT · `claude/speed-2026-12-21` (local, not pushed)
+
+Owner (2026-12-21): "I feel like physics need to be faster when accelerating and make a higher speed limit". Brief:
+`owner-refs/briefs/speed-2026-12-21.md`. The model, the tables and the repair: `PROJECT_OC_DYNAMICS.md` section 12. Records:
+`control/dynamics-2026-12-21/`. All headless; no real phone.
+
+- **What a player gets (Arcade, the default):** 60 to 150 mph in 35 to 42 % less time, 0-60 in 2.4 to 2.6 s (Unleashed 1.6), tops
+  of 240 (Folata), 255 (Rossini GT), 271 (Vela E), 286 (Tempesta) and 402 mph (both paid cars, Free Drive only; in every scored
+  mode they are the Tempesta, number for number). Shorter shifts that keep the pull, a pedal that answers in a tenth of a second,
+  a view that widens a little, streaks at the sides, more wind. The engine is no louder.
+- **The review found two real faults, both in Simulation** with the gas down: a floored start with a trace of stick left the
+  rear-drive cars sideways at 16 mph, and near 100 mph a touch grew to 26 m of drift in 4 s with nobody steering. Custom
+  handling from about 0.7 had it too, and Sport in the wet a little.
+- **Fixed** (`Physics.ts`, the traction control): near straight ahead the rear tyres keep part of their grip for holding the car
+  straight; with the wheel turned past a third they give it all, so a power slide is still there. Simulation's pull from 60 to
+  150 mph is now 26 to 34 % quicker than before the change instead of 35 to 40; its 0-60 is quicker than before the repair.
+  Arcade is unchanged to the hundredth; Sport within 0.03 s.
+- **New checks** (`node tests/dynamics.mjs --only=hands`): every car and tune, six handling values, dry and wet, gas down and no
+  hands. 372 of them fail on the physics before the repair, none now. The held-slide check has its old rule back in full up to a
+  slip ratio of 1.1 and a second rule above it.
+- **A fault in our own test:** the stick's minute at top speed set the car down at 394 mph in a bend it can hold at 230, so it ran
+  11 m wide before the count began (its "least 102 mph"). It now starts at 179 mph and is asked what a driver can do there; top
+  speed for a minute is asked on the rails.
+- **"Go to: timed out" in `nav-hud` was the load of the other machine:** on this one it passes (3/3, 195 s) on the same check.
+  The progression failure was a missing artifact page beside the test build.
+
+Results on the final build (merged with `claude/pursuit-one` 904226fa, game file md5 8bc070ed):
+
+- `node tests/dynamics.mjs`: "4222 passed, 0 failed".
+- Regression: boot, survival "35/35 passed"; pursuit "21/21 passed"; modes, abilities "53/53 passed"; progression "18/18 passed";
+  nav-hud "3/3 passed"; phone "50/50 passed"; scarlatta (the two tunes in the game) 14/14. The suite has no group named `corsa`:
+  the Tempesta against the paid cars is `scarlatta` and the dynamics run, and its cases are `tests/tempesta-cases.mjs` (9 of 9).
+- A minute at top speed, `tests/top-speed.mjs`: "all passed" three times. On rails at 60 and 30 frames a second: mean 400 mph,
+  least 396, 10.7 km, no missing road or ground, no car nearer than 616 m when it first appears. On the stick: mean 306, least
+  239, most 357 mph, never more than 2 m from the lane's centre. GPU memory peaks at 117.9 MB on Low.
+- Pursuit bench, Rossini GT, Arcade: heat 5 "a run lasts 129.6 s (±8.7), median 93.9" (before the faster cars 137.5, -6 %), heat 3
+  "379.4 s (±29.6), median 252.9" (430.9, -12 %), heat 1 too few ends to say (2 in 60 runs). The same as before the repair:
+  Arcade did not change. The means are inside the brief's 15 %; the medians are 18 and 16 % shorter.
+- Not done: no real phone; Ultra and HD looks at 400 mph (the minute ran on Low); the streaks' look is from the earlier frames.
+
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 
 Owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
