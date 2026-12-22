@@ -38,6 +38,15 @@ export function engineVoice(s: Pick<AudioState, 'rpm' | 'throttle' | 'limiter'>,
   };
 }
 
+// The wind's level by speed (m/s). To 201 mph (90 m/s) as it always was. From there it used to reach its most (0.605) at
+// 241 mph and stay; the cars of 2026-12-21 run to 240, 286 and 402 mph, so it now climbs the rest of the way to 402
+// (179.7 m/s): the same most as before, and at no speed more than before (owner-refs/briefs/speed-2026-12-21.md: "speed
+// is shown by wind, road and picture"; tests/reverse-sound.mjs holds both)
+export function windLevel(v: number) {
+  const a = clamp(v / 90, 0, 1);
+  return a * a * 0.42 + 0.1848 * clamp((v - 90) / 89.7, 0, 1);
+}
+
 // (owner, 2026-12-07: "make the soundtrack louder and engine noise quieter") the engine's bus sits about 5 dB under
 // what the Engine slider says; the music's own levels went up by about as much (Score.ts, MenuMusic.ts); 0.55 -> 0.46 with
 // the owner's third ask, 2026-12-21
@@ -200,14 +209,14 @@ export class AudioEngine {
   // seconds and wailing once before it fades. One at a time; sirenStop() fades it at once (a skipped intro).
   private sirenG: GainNode | null = null;
   sirens = 0;                        // (tests) how many were asked for
-  siren(rise = 1.4, dur = 2.6) {
+  siren(rise = 1.4, dur = 2.6, level = 1) {
     this.sirens++;
     const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return;
     this.sirenStop();
     const t = ctx.currentTime, g = ctx.createGain(), f = ctx.createBiquadFilter();
     f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.9;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + rise * 0.6); g.gain.linearRampToValueAtTime(0.075, t + rise);
-    g.gain.setValueAtTime(0.075, t + dur - 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * level, t + rise * 0.6); g.gain.linearRampToValueAtTime(0.075 * level, t + rise);
+    g.gain.setValueAtTime(0.075 * level, t + dur - 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
     f.connect(g); g.connect(this.ambientBus);
     for (const [type, mult] of [['sawtooth', 1], ['square', 1.006]] as [OscillatorType, number][]) {
       const o = ctx.createOscillator(); o.type = type;
@@ -224,6 +233,27 @@ export class AudioEngine {
     g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
   }
   pickup() { this.tone(1320, 0.12, 0.07, 'sine', this.engineBus); this.tone(1980, 0.2, 0.045, 'triangle', this.engineBus); }
+  // Cops & Robbers' paint: a soft round "bloop" as the mitt tosses a ball, a wet "splat" where it lands (`count` 1..3
+  // climbs a step for each splash that counts toward the bag), and the bag popping loose. Toy sounds, all of them.
+  private glide(from: number, to: number, dur: number, gain: number, type: OscillatorType = 'sine', delay = 0) {
+    const ctx = this.ctx; if (!ctx || !this.engineBus) return;
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.engineBus); o.start(t); o.stop(t + dur + 0.03);
+  }
+  bloop(k = 1) { this.glide(210, 520, 0.13, 0.22 * k); this.glide(420, 1040, 0.1, 0.05 * k, 'triangle', 0.02); }
+  splat(k = 1, count = 0) {
+    this.burst(0.2, 'lowpass', 1500, 0.4 * k, 0.8, 260, this.engineBus); this.glide(300, 90, 0.16, 0.24 * k);
+    if (count) this.glide(523 * [1, 1.26, 1.5][Math.min(2, count - 1)], 540 * [1, 1.26, 1.5][Math.min(2, count - 1)], 0.24, 0.12, 'triangle', 0.05);
+  }
+  // the round's big moments (the fun pass, 2026-12-22): the bag is yours, the bag is gone, the Cop shaken off; the Cop's
+  // breath on your neck (a low double beat, quicker as it closes) and the last seconds' ticks. All synthesized
+  tagSting(up: boolean) { (up ? [523, 659, 784] : [392, 294]).forEach((f, i) => this.glide(f, f * 1.01, up ? 0.2 : 0.3, 0.16, 'triangle', i * (up ? 0.07 : 0.14))); }
+  shook() { this.glide(330, 990, 0.28, 0.16, 'triangle'); this.burst(0.3, 'bandpass', 900, 0.2, 0.8, 3200, this.engineBus!); }
+  beat(k: number) { this.glide(92, 58, 0.11, 0.2 + 0.18 * k); this.glide(78, 50, 0.12, 0.14 + 0.12 * k, 'sine', 0.13); }
+  tick(k = 0) { this.glide(1180 + 240 * k, 1100 + 240 * k, 0.05, 0.09, 'triangle'); }
+  pop3() { [523, 659, 784, 1047].forEach((f, i) => this.glide(f, f * 1.01, 0.22, 0.13, 'triangle', i * 0.06)); this.glide(140, 60, 0.3, 0.3); }
   // a pickup used (owner's Sunday list, 2026-12-17: effects you can feel): an original sting, all synthesized here, one
   // per item: a rising three-note figure on two detuned voices (a fifth over its root) through a filter that opens, over
   // a low swell and an air whoosh. Clear Path climbs bright and quick, Focus Time is lower and slower with a falling
@@ -288,7 +318,7 @@ export class AudioEngine {
     this.roll.gain.setTargetAtTime(clamp(v / 90, 0, 1) * 0.32, t, 0.1);
     this.rollF.frequency.setTargetAtTime(240 + v * 9, t, 0.1);
     this.screech.gain.setTargetAtTime(clamp((s.slip - 0.09) * 4, 0, 1) * clamp(v / 15, 0, 1) * 0.3, t, 0.05);
-    this.wind.gain.setTargetAtTime(Math.pow(clamp(v / 90, 0, 1.2), 2) * 0.42, t, 0.1);
+    this.wind.gain.setTargetAtTime(windLevel(v), t, 0.1);
     this.windF.frequency.setTargetAtTime(300 + v * 14, t, 0.1);
     this.scrapeG.gain.setTargetAtTime(clamp(s.scrape, 0, 1) * 0.55, t, 0.03);
   }
@@ -318,6 +348,17 @@ export class AudioEngine {
     this.eng.gain.cancelScheduledValues(t); this.eng.gain.setValueAtTime(0.12, t);
     this.tone(70, 0.09, 0.25, 'sine', this.engineBus);
     this.pop(0.25);
+  }
+  // the automatic's own change under power (Game.speedFeel, 2026-12-21: "a small thump on each shift"): the engine's level
+  // drops by a quarter for the moment the drive is cut (update() brings it back in a few hundredths) and a soft, low thud
+  // goes with it: a third of a paddle shift's tone (0.08 against 0.25) and none of its crack. On the engine's bus, so the
+  // Engine slider and ENGINE_TRIM hold it too; the engine itself is never raised. `k`: 0..1, how hard the car was pulling
+  gearThump(k: number) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, g = this.eng.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value * 0.75, t);
+    this.tone(66, 0.08, 0.08 * k, 'sine', this.engineBus);
+    this.burst(0.05, 'lowpass', 380, 0.03 * k, 0.7, undefined, this.engineBus);
   }
   passBy(rel: number, lateral: number, big: boolean) {
     const level = clamp((Math.abs(rel) / 40) * (3 / Math.max(1.5, lateral)), 0, 1) * 0.5;

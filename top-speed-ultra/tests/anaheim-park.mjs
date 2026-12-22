@@ -2,6 +2,9 @@
 // Free Drive on the local streets. Capture every tick from Get out to the first walking frame and back.
 // Run again with --wide for the desktop strip. --staged also records
 // the approach, lets the scene warm while parked, and walks inside.
+// --tag (Cops & Robbers' Diamond Boulevard stash, 2026-12-22): the Lot 57 visit is made inside a live round as its
+// Robber, and on foot walks to the stash, takes it (+$500, +15 s) and walks back to the car before Drive; every check
+// below holds for it unchanged. The round ends before the bar's visit (Park there is not offered in a round).
 //
 // Two timings per direction. maxGap is the raw display gap between browser
 // ticks (limit 250 ms): what a player sees. On the suite's software GPU it
@@ -27,6 +30,7 @@ assert.ok(['retro','standard'].includes(style));
 const out = process.env.PARK_OUT || 'tests/out/r7/park';
 const wide = process.argv.includes('--wide');
 const staged = process.argv.includes('--staged');
+const tagged = process.argv.includes('--tag');
 mkdirSync(out, { recursive: true });
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
@@ -97,6 +101,7 @@ await page.addInitScript(({quality,style}) => {
 
 async function visit(id, link, s, lane) {
   console.log('Visiting', id);
+  const tag = tagged && id === 'lot57';
   const file = name => resolve(out, id + '-' + name + '.jpg');
   if (staged) {
     const approach=await page.evaluate(async ({id,link})=>{
@@ -118,7 +123,7 @@ async function visit(id, link, s, lane) {
     console.log('Street',id,approach);
     await page.screenshot({type:'jpeg',quality:80,path:file('street')});
   }
-  await page.evaluate(async ({ link, s, lane }) => {
+  await page.evaluate(async ({ link, s, lane, tag }) => {
     const g = window.__game;
     await g.warmIdle();
     if (!g.inAnaheim || g.mode !== 'free' || g.settings.quality !== window.expected.quality || g.settings.style !== window.expected.style) throw Error('Expected Free Drive in Anaheim with requested preset and style');
@@ -149,7 +154,13 @@ async function visit(id, link, s, lane) {
     for (let i = 0; i < 40 && g.phys.vx > 1; i++) g.fastForward(.05, { brake: 1 });
     g.input.clear();
     if (g.phys.vx > 1) throw Error('Could not slow for Park: ' + g.phys.vx);
-  }, { link, s, lane });
+    if (tag) {
+      g.tagFirst = 0;
+      if (!g.startTag() || g.tagState().role !== 'robber' || !g.tagState().stashAt) throw Error('No round as the Robber in the lot');
+      // (the Cop held off: this run measures the hand-off frames; the Cop at the entrance is tests/cops-robbers-stash.mjs)
+      g.tag.bot.hold = 1e9;
+    }
+  }, { link, s, lane, tag });
   await page.evaluate(guardJourney);
   await page.tap('.venue-prompt:not(.street-prompt)');
   await page.waitForSelector('.venue-park .getout');
@@ -234,7 +245,20 @@ async function visit(id, link, s, lane) {
     await page.waitForFunction(n=>window.__onfoot.frames>n,walk.frames);
     await page.screenshot({type:'jpeg',quality:80,path:file('door')});
   }
-  if (!ready.nearCar || staged) {
+  let walked = false;
+  if (tag) {
+    const took = await page.evaluate(() => {
+      const g = window.__game, o = window.__onfoot, r = g.tag.rules, st = r.stash, cash = r.cash[0], extra = r.extra;
+      const way = o.tap(st.x, st.z);
+      o.sim(60, true, true);
+      g.footForward(0.05);
+      return { metres: way?.length ?? null, taken: r.stashTaken, cash: r.cash[0] - cash, extra: r.extra - extra, live: !!g.tag && !g.tag.result, strip: !!document.querySelector('[data-tag-foot]') };
+    });
+    console.log('Stash', JSON.stringify(took));
+    assert.ok(took.taken && took.cash === 500 && took.extra === 15 && took.live && took.strip, JSON.stringify(took));
+    walked = true;
+  }
+  if (!ready.nearCar || staged || walked) {
     await page.tap('#onfoot-host #car');
     await page.waitForFunction(() => window.__onfoot.pos().moving || window.__onfoot.actions().includes('Drive'));
     await page.evaluate(() => window.__onfoot.sim(90, true, true));
@@ -292,6 +316,11 @@ async function visit(id, link, s, lane) {
   await page.screenshot({ type: 'jpeg', quality: 80, path: file('return') });
   assert.ok(Math.hypot(...resumed.pose.map((v, i) => v - parked.before[i])) < .02, JSON.stringify({ resumed, before: parked.before }));
   assert.deepEqual(errors, []);
+  if (tag) {
+    const after = await page.evaluate(() => { const g = window.__game, s = g.tagState(); const out = { live: !!s && !s.result, stash: s?.stash, extra: s?.extra, bonus: s?.bonus }; g.endTag(); return out; });
+    assert.ok(after.live && after.stash === 'taken' && after.extra === 15, 'the round goes on in the car: ' + JSON.stringify(after));
+    console.log('PASS lot57 in a round: the stash taken on foot, the round going on after Drive', JSON.stringify(after));
+  }
   console.log('PASS', id, 'park in place, walk and Drive at', resumed.pose.map(n => n.toFixed(3)).join(', '));
 }
 

@@ -59,7 +59,7 @@ export interface HandsOptions {
 export interface HandGrip { turn: number; shift: [number, number, number]; scale?: number }
 /** off-wheel poses for the abilities: the right hand resting on the knee, the left wrist raised to check the watch,
  *  the left hand up at the window waving. 'wheel' puts both hands back. */
-export type HandPose = 'wheel' | 'knee' | 'watch' | 'wave';
+export type HandPose = 'wheel' | 'knee' | 'watch' | 'wave' | 'splash';   // (splash: the right hand up in Cops & Robbers' paint mitt)
 export interface DriverArms {
   group: THREE.Group;
   /** the wheel's angle this frame; dt (s) advances the off-wheel blend and the wave (a paused game passes 0), the
@@ -68,6 +68,10 @@ export interface DriverArms {
   /** blend a hand off the wheel (0.3 s) and back; immediate skips the blend (test pages) */
   setPose(pose: HandPose, immediate?: boolean): void;
   setTone(hex: number): void;
+  /** something worn on the right hand: it follows the hand, square to it in the 'splash' pose; returns how far the hand is
+   *  into that pose now (0..1) */
+  wear?(o: THREE.Object3D | null): void;
+  worn?(): number;
   dispose(): void;
   stats: { buildMs: number; tris: number; calls: number; meshMs: number; accMs: number };
   /** the middle of each grip (between the knuckles and the fingertips), car frame, wheel straight */
@@ -240,7 +244,7 @@ export function buildDriverArms(o: HandsOptions): DriverArms {
     const pos = wrist.clone().sub(wristC[side].clone().sub(WHEEL_AT).applyQuaternion(quat));
     return { side, pos, quat: quat.multiply(qTilt), wave, axis: len.clone() };
   };
-  const POSES: Record<Exclude<HandPose, 'wheel'>, ReturnType<typeof poseFor>> = {
+  const POSES: Record<Exclude<HandPose, 'wheel' | 'splash'>, ReturnType<typeof poseFor>> = {
     knee: poseFor(0, new THREE.Vector3(-0.12, 0.9, -0.42), V(0.1, -0.5, -0.86), V(0.05, 0.86, -0.5), false),       // right hand down on the console, palm down
     watch: poseFor(1, new THREE.Vector3(-0.49, 1.0, -0.33), V(0.8, 0.35, -0.49), V(0.25, 0.34, 0.9), false),       // left wrist up, its back to the eyes
     wave: poseFor(1, new THREE.Vector3(-0.58, 1.02, -0.4), V(-0.1, 0.95, -0.3), V(0.85, 0.2, 0.5), true),          // left hand up at the window, palm out
@@ -404,6 +408,7 @@ export function buildDriverArms(o: HandsOptions): DriverArms {
     group,
     setWheelAngle(rad: number, dt?: number) { pose(rad, false, dt); },
     setPose(p: HandPose, immediate = false) {
+      if (p === 'splash') p = 'wheel';   // (the blocky arms' alone: these are off, arms.ts BLOCKY_HANDS)
       for (const o of off) o.goal = 0;
       if (p !== 'wheel') { const P = POSES[p], o = off[P.side]; o.pos.copy(P.pos); o.quat.copy(P.quat); o.wave = P.wave; o.axis.copy(P.axis); o.goal = 1; }
       if (immediate) for (const o of off) o.t = o.goal;

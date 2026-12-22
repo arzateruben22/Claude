@@ -302,7 +302,7 @@ export class Pickups {
 // ------------------------------------------------------------------------------------------------- the look
 // the disc: a front face and a back face (the icon, read the right way round from either side) and the rim band; one
 // draw call (the band's texture coordinates point at the texture's corner, the ring's colour)
-function discGeometry(R: number, T: number, n: number) {
+export function discGeometry(R: number, T: number, n: number) {
   const P: number[] = [], U: number[] = [], I: number[] = [];
   const face = (z: number, mirror: number) => {
     const c = P.length / 3; P.push(0, 0, z); U.push(0.5, 0.5);
@@ -337,7 +337,10 @@ function discTexture(k: AbilityId) {
 }
 // the glow and the beam, in white (each kind's material tints it): a soft round glow at the disc and a narrow column of
 // light rising 11 m from it, fading as it goes up
-function glowTexture() {
+// (made once and shared: Cops & Robbers' beacons, tagMarks.ts, use the same texture)
+let glowMade: THREE.CanvasTexture | null = null;
+export function glowTexture() {
+  if (glowMade) return glowMade;
   const W = 64, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!, img = x.createImageData(W, H), cy = H * (1 - GLOW_C), sg = W * 0.28;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -350,5 +353,7 @@ function glowTexture() {
   x.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  return (glowMade = t);
 }
+/** the glow quad's centre, up from its foot (tagMarks.ts places its quads the same way) */
+export const GLOW_FOOT = GLOW_C;

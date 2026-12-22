@@ -10,14 +10,15 @@ import { B, BONES, Rig } from '../people/body';
 import { MeshBuild, BoxOpts, V3 } from './geo';
 import type { Look } from './spec';
 import { faceRect, WHITE_UV, eyesOn } from './faces';
+import { shapedBody } from './shape';
+import { sculptedHead, HEAD_PX, HEAD_SHARE } from './sculpt';
+import { slickHair } from './hair';
+import { cutStone, diamondWatch, NEAR, ROOM } from './watch';
+import { longHair } from './long-hair';
+import { farGlasses, SUN_LENS, sunglasses } from './shades';
+import { dinnerJacket, scoop } from './tailor';
 
 const DEG = Math.PI / 180;
-/** the gentleman's cut's two steps (hair 'gent'): the close lower step's and the fuller upper step's thickness over the
- *  head's sides (metres at 1.75 m tall) */
-export const GENT_LOW = 0.008, GENT_UP = 0.017;
-/** worn sunglasses' lens: width and height as shares of the head's width and height (each covers its decal eye with a
- *  margin: Chad's eyes are 0.28 of the head's width and 0.2 of its height; tests/chad-look.mjs checks the cover) */
-export const SUN_LENS: [number, number] = [0.36, 0.25];
 export const ARM_ANGLE = 18 * DEG;
 /** the figures' widths as a share of the sheets' (spec.ts): the sheets' toys are half as wide as they are tall, which
  *  crowds bar stools and benches; 0.9 keeps the look and gives neighbours a little room */
@@ -123,7 +124,7 @@ export function eyePoint(L: Look, y: Layout): V3 { const e = eyesOn(L.id, y.Hh /
 export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | null, bag = false): MeshBuild {
   const M = new MeshBuild(WHITE_UV);
   const s = y.s, H = y.H, skin = L.skin, a = ARM_ANGLE;
-  const { W, Hh, D } = y;
+  const { W, Hh, D } = y, headR = Math.min(W, Hh, D) * 0.16;         // (the head's rounded corners)
   const box = (bone: number, c: V3, size: V3, color: number, kind: Kind, o: BoxOpts = {}) => {
     const n = SEG[kind][lod]; if (n < 0) return;
     M.box(bone, c, size, color, { ...o, seg: o.seg !== undefined ? Math.min(o.seg, n) : n });
@@ -149,21 +150,35 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   const bottom = staff ? { kind: 'trousers' as const, color: uni!.trousers, turnUp: false } : L.bottom;
   const shoes = staff ? { kind: 'sneakers' as const, color: uni!.shoes, sole: uni!.sole, laces: undefined } : L.shoes;
   const skirt = staff ? undefined : L.skirt;
-  const acc = staff ? { ...L.acc, chain: undefined, sunglassesUp: undefined, pocketSquare: undefined } : L.acc;
+  const acc = staff ? { ...L.acc, chain: undefined, sunglassesUp: undefined, pocketSquare: undefined, diamondStuds: undefined, watch: L.acc.watch?.diamonds ? undefined : L.acc.watch } : L.acc;
   const body = outer && outer.kind !== 'shrug' ? outer.color : top.color;
   const tw = y.tw, td = y.td, uTop = y.shoulderTop, uBot = y.waistY - 0.01;
   // (the front's details sit in front of a bust, if there is one)
-  const fz = td / 2 + (L.top.kind !== 'dress' && L.build.torso.bust ? L.build.torso.bust * H + 0.002 : 0);
+  const fz = td / 2 + (!L.pieces?.top && L.top.kind !== 'dress' && L.build.torso.bust ? L.build.torso.bust * H + 0.002 : 0);
+  // (black cloth is cut with a lighter tone along its bevels, and has a little sheen: spec.ts `edge`, `rough`)
+  const cloth: BoxOpts = outer?.edge !== undefined ? { edge: outer.edge, rough: outer.rough } : {}, slacks: BoxOpts = bottom?.edge !== undefined ? { edge: bottom.edge, rough: bottom.rough } : {}, polish: BoxOpts = shoes.edge !== undefined ? { edge: shoes.edge, rough: shoes.rough } : {};
 
   // ---------------------------------------------------------------- the head, with its face decal; ears
-  head([0, Hh / 2, 0], [W, Hh, D], skin, 'head', { r: Math.min(W, Hh, D) * 0.16, decal: { rect: faceRect(L.id), x: [-W / 2, W / 2], y: [-Hh / 2, Hh / 2] } });
+  if (L.sculpt) sculptedHead(M, { head: B.head, neck: B.neck, base: y.headBase, u: (HEAD_SHARE * H) / HEAD_PX }, lod, { skin, hair: L.hair.color, sheen: L.hair.sheen ?? L.hair.color, frame: acc.sunglasses?.frame ?? 0x0b0b0c, lens: acc.sunglasses?.lens ?? 0x0f1115, pin: acc.sunglasses?.pin ?? 0xccd4de, metal: acc.diamondStuds ?? 0xccd4de });
+  else {
+  head([0, Hh / 2, 0], [W, Hh, D], skin, 'head', { r: headR, decal: { rect: faceRect(L.id), x: [-W / 2, W / 2], y: [-Hh / 2, Hh / 2] } });
   side2((sd) => head([sd * (W / 2 + 0.006 * s), Hh * 0.45, -D * 0.04], [0.018 * s, 0.066 * s, 0.046 * s], skin, 'minor', { r: 0.006 * s }));
   box(B.neck, [0, y.shoulderTop + 0.012 * s, -0.01], [W * 0.42, 0.05 * s, D * 0.42], skin, 'minor');
+  }
+
+  if (L.sculpt && outer?.kind === 'suit' && outer.double && bottom?.kind === 'trousers' && shoes.kind === 'oxfords' && !L.gloves) {
+    // (Chad in his own suit: a shaped body under the sculpted head, on the same skeleton; shape.ts)
+    shapedBody(M, { H, a, armX: y.armX, pivY: y.pivY, upper: y.upper, fore: y.fore, hand: y.hand, legX: y.legX, hipY: y.hipY, kneeY: y.kneeY, ankleY: y.ankleY, headBase: y.headBase, footLen: y.footLen }, lod,
+      { cloth: outer.color, satin: outer.satin ?? outer.color, edge: outer.edge ?? outer.color, shirt: top.color, skin, buttons: outer.buttons ?? 0xc3c9d2, shoe: shoes.color, square: acc.pocketSquare, cuff: outer.cuff ?? top.color, rough: outer.rough ?? 0.6, watch: acc.watch?.diamonds ? acc.watch : undefined });
+    details(M,L,y,lod,a,bag);
+    return M;
+  }
 
   // ---------------------------------------------------------------- the torso: the chest to the waist, the hips below
   // (every top hangs to the crotch line on the sheets, so the hips' block wears the top too; a dress its skirt)
   const lowY0 = y.hipY - 0.006 * H, lowY1 = y.waistY + 0.012 * s;
-  const lowC = top.kind === 'dress' && !staff ? (skirt ?? top.color) : body;
+  const sport = top.kind === 'sport' && !outer;
+  const lowC = top.kind === 'dress' && !staff ? (skirt ?? top.color) : sport ? bottom?.color ?? body : body;
   const lowTaper: [number, number] = [1, Math.min(1.12, y.twaist / y.thip + 0.03)];
   if (top.kind === 'dress' && !staff) {
     // the bodice to a square neckline, skin above it; an hourglass: the bust, a narrow waist, round wide hips
@@ -175,13 +190,28 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     if (bust) blobOn(B.chest, [0, nY - 0.045 * H, td / 2 - 0.035 + bust * H], [tw * 0.94, 0.1 * H, 0.1], top.color, 'major', { e: 0.7 });
     box(B.hips, [0, (lowY0 + lowY1) / 2, 0], [y.thip * 0.9, lowY1 - lowY0, td * 0.96], lowC, 'major', { taperX: lowTaper, r: 0.045 });
     blobOn(B.hips, [0, lowY0 + 0.075 * H, -0.01], [y.thip * 1.12, 0.19 * H, td * 1.35], lowC, 'major', { e: 0.62 });
-  } else {
-    box(B.chest, [0, (uBot + uTop) / 2, 0], [tw, uTop - uBot, td], body, 'major', { taperX: [y.twaist / tw, 1] });
+  } else if (sport) {
+    // the body, and over it the top: from the bust to a hem just above the waistband, wide straps on over the shoulders, a
+    // scooped neck between them front and back (skin laid over it: tailor.ts scoop), a soft bust with a seam under it. Then the leggings' hips and waistband
+    const hem = uBot + 0.024 * H, k = (yy: number) => (y.twaist + ((tw - y.twaist) * (yy - uBot)) / (uTop - uBot)) / tw, bind = shade(top.color, 0.76), g = 0.007;
+    box(B.chest, [0, (uBot + uTop) / 2 - 0.004, 0], [tw, uTop - uBot - 0.008, td], skin, 'major', { taperX: [y.twaist / tw, 1] });
+    const pit = uTop - 0.082 * H, sw = 0.205 * H;
+    box(B.chest, [0, (hem + pit) / 2, 0], [tw * k(pit) + g, pit - hem, td + g], top.color, 'major', { taperX: [k(hem) / k(pit), 1], r: 0.018, rough: 0.6 });
+    box(B.chest, [0, (pit - 0.08 + uTop + g / 2) / 2, 0], [sw, uTop + g / 2 - pit + 0.08, td + g], top.color, 'major', { taperX: [1.12, 1], r: Math.min(tw, uTop - uBot, td) * 0.175, rough: 0.6 });
     const bust = L.build.torso.bust ?? 0;
-    if (bust) box(B.chest, [0, uTop - 0.1 * H, td / 2 - 0.03 + bust * H], [tw * 0.72, 0.07 * H, 0.06], body, 'major');
-    box(B.hips, [0, (lowY0 + lowY1) / 2, 0], [Math.max(y.thip, y.twaist), lowY1 - lowY0, td * 0.98], lowC, 'major', { taperX: lowTaper });
+    if (bust) blobOn(B.chest, [0, uTop - 0.112 * H, td / 2 - 0.034 + bust * H], [tw * 0.88, 0.11 * H, 0.09], top.color, 'major', { e: 0.55 });
+    for (const [yy, h, o] of [[hem + 0.007 * H, 0.014 * H, 0.012], [uTop - 0.172 * H, 0.004 * H, 0.0095]]) box(B.chest, [0, yy, 0], [tw * k(yy) + o, h, td + o], bind, 'tiny', { r: 0.004, rough: 0.6 });
+    scoop(M, { chest: B.chest, hips: B.hips, w: tw + g, d: td + g, r: Math.min(tw, uTop - uBot, td) * 0.175, top: uTop + g / 2, bot: uBot, hip0: lowY0, hip1: lowY1, hipZ: td * 0.49, H, sharp: lod === 2 }, skin, bind, lod);
+    const hw = Math.max(y.thip, y.twaist);
+    box(B.hips, [0, (lowY0 + lowY1) / 2, 0], [hw, lowY1 - lowY0, td * 0.98], lowC, 'major', { taperX: lowTaper, rough: 0.6 });
+    if (bottom?.kind === 'leggings') box(B.hips, [0, lowY1 - 0.017 * H, 0], [hw * lowTaper[1] + 0.006, 0.034 * H, td * 0.98 + 0.008], shade(bottom.color, 0.84), 'minor', { r: 0.008, rough: 0.6 });
+  } else {
+    box(B.chest, [0, (uBot + uTop) / 2, 0], [tw, uTop - uBot, td], body, 'major', { taperX: [y.twaist / tw, 1], ...cloth });
+    const bust = L.build.torso.bust ?? 0;
+    if (bust && !L.pieces?.top) box(B.chest, [0, uTop - 0.1 * H, td / 2 - 0.03 + bust * H], [tw * 0.72, 0.07 * H, 0.06], body, 'major');
+    box(B.hips, [0, (lowY0 + lowY1) / 2, 0], [Math.max(y.thip, y.twaist), lowY1 - lowY0, td * 0.98], lowC, 'major', { taperX: lowTaper, ...cloth });
   }
-  if (L.build.torso.belly && !staff) box(B.spine, [0, y.waistY - 0.01 * H, fz - 0.05 + L.build.torso.belly * H], [y.twaist * 0.84, 0.11 * H, 0.1], body, 'major');
+  if (L.build.torso.belly && !staff && !L.pieces?.top) box(B.spine, [0, y.waistY - 0.01 * H, fz - 0.05 + L.build.torso.belly * H], [y.twaist * 0.84, 0.11 * H, 0.1], body, 'major');
 
   // ---------------------------------------------------------------- the front: openings, collars, pockets, buttons
   const panelY0 = lowY0 + 0.004, panelY1 = uTop - 0.004;
@@ -195,8 +225,8 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       box(B.hips, [sd * (w / 2 + edgeW / 2 - 0.002), (panelY0 + lowY1) / 2, fz + 0.006], [edgeW, lowY1 - panelY0, 0.012], edge, 'minor', { r: 0.004 });
     });
   };
-  /** a V opening from the shoulders' line to `vBot`, `vw` wide at the top; lapels along it, notched (or peaked) */
-  const vFront = (inner: number, vBot: number, vw: number, lapel: number | null, peak = false) => {
+  /** a V opening from the shoulders' line to `vBot`, `vw` wide at the top; notched lapels along it */
+  const vFront = (inner: number, vBot: number, vw: number, lapel: number | null) => {
     const h = uTop - vBot;
     box(B.chest, [0, vBot + h / 2, fz + 0.002], [vw, h, 0.008], inner, 'minor', { r: 0.002, taperX: [0.06, 1] });
     if (lapel != null) {
@@ -204,9 +234,8 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       side2((sd) => {
         const mx = sd * vw / 4, my = vBot + h / 2, ox = Math.cos(th) * lw / 2, oy = -Math.sin(th) * lw / 2;
         box(B.chest, [mx + sd * ox, my + oy, fz + 0.007], [lw, L2 + 0.02, 0.012], lapel, 'minor', { q: qz(-sd * th), r: 0.005 });
-        // the notch: a step out near the top; a peak lapel's point instead runs up and out toward the shoulder
-        if (peak) box(B.chest, [sd * (vw / 2 + 0.03 * H), uTop - 0.045 * H, fz + 0.008], [0.05 * H, 0.018 * H, 0.012], lapel, 'minor', { q: qz(sd * 0.6), r: 0.004 });
-        else box(B.chest, [sd * (vw / 2 + 0.03 * H), uTop - 0.03 * H, fz + 0.006], [0.03 * H, 0.022 * H, 0.01], lapel, 'tiny', { q: qz(sd * 0.45), r: 0.004 });
+        // the notch: a step out near the top
+        box(B.chest, [sd * (vw / 2 + 0.03 * H), uTop - 0.03 * H, fz + 0.006], [0.03 * H, 0.022 * H, 0.01], lapel, 'tiny', { q: qz(sd * 0.45), r: 0.004 });
       });
     }
   };
@@ -233,43 +262,34 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       btn(B.hips, bx, lowY1 - 0.04 * H, outer.buttons, fz + 0.013);
     }
   } else if (outer?.kind === 'suit' || outer?.kind === 'blazer') {
-    const suit = outer.kind === 'suit', dbl = suit && !!outer.double;
-    // (double-breasted: the front closed to a short V at the chest; single-breasted: open to the one button at the waist)
-    const vBot = dbl ? uTop - 0.12 * H : y.waistY + (suit ? 0.015 : 0.0) * H, vw = tw * (suit ? 0.42 : 0.44);
-    vFront(top.color, vBot, vw, shade(outer.color, suit ? 1.2 : 1.08), dbl);
-    if (suit) {
-      // the white shirt open at the collar: a V of skin at its top, the collar's points either side
-      box(B.chest, [0, uTop - 0.025 * H, fz + 0.006], [0.045 * H, 0.05 * H, 0.006], skin, 'minor', { r: 0.002, taperX: [0.05, 1] });
-      side2((sd) => box(B.chest, [sd * 0.03 * H, uTop - 0.008 * H, fz + 0.01], [0.026 * H, 0.03 * H, 0.01], top.color, 'minor', { q: qz(sd * 0.5), r: 0.004 }));
-      if (top.buttons != null) btn(B.chest, 0, vBot + 0.04 * H, top.buttons, fz + 0.008);
-      if (acc.pocketSquare != null) box(B.chest, [tw * 0.27, uTop - 0.075 * H, fz + 0.008], [0.032 * H, 0.016 * H, 0.012], acc.pocketSquare, 'tiny', { r: 0.004 });
-      box(B.chest, [tw * 0.27, uTop - 0.084 * H, fz + 0.004], [0.042 * H, 0.007 * H, 0.008], shade(outer.color, 0.8), 'tiny', { r: 0.002 });
+    const suit = outer.kind === 'suit';
+    if (suit && outer.double) {
+      // double-breasted (Chad from 2026-12-21; black, with satin lapels, from that evening): tailor.ts
+      dinnerJacket(M, { chest: B.chest, hips: B.hips, w: tw, d: td, r: Math.min(tw, uTop - uBot, td) * 0.175, top: uTop, bot: uBot, hip0: panelY0, hip1: lowY1, hipZ: td * 0.49, H, sharp: lod === 2 }, lod,
+        { cloth: outer.color, satin: outer.satin ?? shade(outer.color, 1.2), edge: outer.edge ?? shade(outer.color, 1.5), shirt: top.color, skin, buttons: outer.buttons ?? shade(outer.color, 0.7), shirtButton: top.buttons, square: acc.pocketSquare });
+    } else {
+      // (single-breasted: open to the one button at the waist)
+      const vBot = y.waistY + (suit ? 0.015 : 0.0) * H, vw = tw * (suit ? 0.42 : 0.44);
+      vFront(top.color, vBot, vw, shade(outer.color, suit ? 1.2 : 1.08));
+      if (suit) {
+        // the white shirt open at the collar: a V of skin at its top, the collar's points either side
+        box(B.chest, [0, uTop - 0.025 * H, fz + 0.006], [0.045 * H, 0.05 * H, 0.006], skin, 'minor', { r: 0.002, taperX: [0.05, 1] });
+        side2((sd) => box(B.chest, [sd * 0.03 * H, uTop - 0.008 * H, fz + 0.01], [0.026 * H, 0.03 * H, 0.01], top.color, 'minor', { q: qz(sd * 0.5), r: 0.004 }));
+        if (top.buttons != null) btn(B.chest, 0, vBot + 0.04 * H, top.buttons, fz + 0.008);
+        if (acc.pocketSquare != null) box(B.chest, [tw * 0.27, uTop - 0.075 * H, fz + 0.008], [0.032 * H, 0.016 * H, 0.012], acc.pocketSquare, 'tiny', { r: 0.004 });
+        box(B.chest, [tw * 0.27, uTop - 0.084 * H, fz + 0.004], [0.042 * H, 0.007 * H, 0.008], shade(outer.color, 0.8), 'tiny', { r: 0.002 });
+      }
+      if (outer.buttons != null) btn(B.chest, 0, vBot - 0.012 * H, outer.buttons);
     }
-    if (dbl) {
-      // double-breasted, buttoned (Chad from 2026-12-21): six buttons in two columns of three below the V, a little
-      // bigger than a shirt's so the two columns read from across a room; the overlapping front's edge from the V's
-      // point out past the right-hand column and straight down his right side to the hem
-      const bx = tw * 0.16, bs = 0.013 * H, bc = outer.buttons ?? shade(outer.color, 0.7);
-      // (kept at the far level too, as plain blocks: past 8 m on a phone the gold dots are what says double-breasted)
-      for (const sd of [1, -1] as const) for (let k = 0; k < 3; k++) box(B.chest, [sd * bx, vBot - 0.022 * H - k * 0.05 * H, fz + 0.009], [bs, bs, 0.008], bc, lod === 2 ? 'minor' : 'tiny', { r: 0.004, rough: 0.35 });
-      const ex = -(bx + 0.022 * H), ey = vBot - 0.03 * H, ew = 0.004 * H, edge = shade(outer.color, 0.85);
-      box(B.chest, [ex / 2, (vBot + ey) / 2, fz + 0.004], [Math.hypot(ex, ey - vBot), ew, 0.008], edge, 'minor', { q: qz(Math.atan2(ey - vBot, ex)), r: 0.002 });
-      box(B.chest, [ex, (uBot + ey) / 2, fz + 0.004], [ew, ey - uBot, 0.008], edge, 'minor', { r: 0.002 });
-      box(B.hips, [ex, (panelY0 + lowY1) / 2, fz + 0.002], [ew, lowY1 - panelY0, 0.008], edge, 'minor', { r: 0.002 });
-    } else if (outer.buttons != null) btn(B.chest, 0, vBot - 0.012 * H, outer.buttons);
-    if (outer.pockets === 'hips') side2((sd) => box(B.hips, [sd * y.thip * 0.28, lowY1 - 0.03 * H, fz + 0.01], [0.06 * H, 0.014 * H, 0.012], shade(outer.color, 0.86), 'tiny', { r: 0.004 }));
+    if (outer.pockets === 'hips') side2((sd) => box(B.hips, [sd * y.thip * 0.28, lowY1 - 0.03 * H, fz + (cloth.edge ? 0.004 : 0.01)], [0.06 * H, 0.014 * H, 0.012], cloth.edge ? outer.color : shade(outer.color, 0.86), 'tiny', { r: 0.004, ...cloth }));
   } else if (outer?.kind === 'bomber') {
-    const zipped = L.pieces?.top && L.pieces.top !== 'black_crown_bomber';
-    if (zipped) {
-      box(B.chest, [0,(uTop+uBot)/2,fz+0.015], [0.011*H,uTop-uBot,0.01], outer.zip ?? outer.color, 'minor');
-      box(B.hips, [0,(lowY0+lowY1)/2,fz+0.018], [0.011*H,lowY1-lowY0,0.01], outer.zip ?? outer.color, 'minor');
-    } else openFront(top.color, 0.3, outer.zip ?? outer.color, 0.008 * H);
+    openFront(top.color, 0.3, outer.zip ?? outer.color, 0.008 * H);
     // the tank's scoop neck: skin at the top of the opening
-    if (!L.pieces?.top) box(B.chest, [0, uTop - 0.018 * H, fz + 0.006], [tw * 0.24, 0.036 * H, 0.008], skin, 'minor', { r: 0.01 });
+    box(B.chest, [0, uTop - 0.018 * H, fz + 0.006], [tw * 0.24, 0.036 * H, 0.008], skin, 'minor', { r: 0.01 });
     // the ribbed hem at the crotch line and the collar; welt pockets low on the fronts
     const rib = outer.rib ?? outer.color;
     box(B.hips, [0, lowY0 + 0.014 * H, 0], [Math.max(y.thip, y.twaist) + 0.014, 0.028 * H, td + 0.014], rib, 'minor', { r: 0.008 });
-    if (!zipped) box(B.hips, [0, lowY0 + 0.014 * H, fz + 0.012], [tw * 0.3, 0.028 * H, 0.006], top.color, 'tiny', { r: 0.002 });
+    box(B.hips, [0, lowY0 + 0.014 * H, fz + 0.012], [tw * 0.3, 0.028 * H, 0.006], top.color, 'tiny', { r: 0.002 });
     collarBand(rib, 0.022 * H);
     side2((sd) => box(B.hips, [sd * tw * 0.32, lowY1 - 0.02 * H, fz + 0.006], [0.012 * H, 0.05 * H, 0.008], shade(outer.color, 0.7), 'tiny', { q: qz(sd * 0.2), r: 0.003 }));
   } else if (outer?.kind === 'shrug') {
@@ -280,9 +300,9 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     collarBand(top.color);
     box(B.chest, [0, uTop - 0.04 * H, fz + 0.003], [0.026 * H, 0.075 * H, 0.008], shade(top.color, 0.93), 'minor', { r: 0.003 });
     if (top.buttons != null) for (let k = 0; k < 3; k++) btn(B.chest, 0, uTop - 0.016 * H - k * 0.022 * H, top.buttons, fz + 0.009);
-  } else if (top.kind === 'tee') collarBand(top.color);
+  } else if (top.kind === 'tee' && !L.pieces?.top) collarBand(top.color);
 
-  if (acc.chain != null && lod < 2 && L.pieces?.top !== 'black_crown_bomber' && L.pieces?.top !== 'muse_ivory_jacket') {
+  if (acc.chain != null && lod < 2 && !L.pieces?.top) {
     // a thin chain round the neck, hanging in a U on the chest
     const R = 0.05 * H, g = new THREE.TorusGeometry(R, 0.0042, lod === 0 ? 4 : 3, lod === 0 ? 20 : 10, Math.PI);
     M.geo(B.chest, g, new THREE.Matrix4().makeRotationZ(Math.PI).setPosition(0, uTop + 0.004, fz + 0.007), acc.chain, 0.35);
@@ -293,9 +313,11 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   const shrug = outer?.kind === 'shrug';
   const sleeve = outer && !shrug ? outer.sleeve : shrug ? 'upper' : top.sleeve === 'long' ? 'long' : top.sleeve === 'short' ? 'short' : 'none';
   const sleeveC = outer ? outer.color : top.sleeve === 'none' ? skin : top.color;
-  const puffy = outer?.kind === 'bomber' ? 0.012 * H : 0;
+  const puffy = (outer?.kind === 'bomber' ? 0.012 : outer?.puff ?? 0) * H;
   side2((sd) => {
     const arm = sd === 1 ? B.armL : B.armR, fore = sd === 1 ? B.foreL : B.foreR, hand = sd === 1 ? B.handL : B.handR, fing = sd === 1 ? B.fingL : B.fingR, thumb = sd === 1 ? B.thumbL : B.thumbR;
+    // (a diamond watch on this wrist: a long sleeve and its cuff ride up off it, as they do; the bare wrist shows under it)
+    const gems = acc.watch?.diamonds && (acc.watch.side === 'L') === (sd === 1) ? acc.watch : null, up = gems && lod < 2 && sleeve === 'long' ? 0.036 * H : 0;
     if (shrug) {
       // the fur: a big soft puff over the shoulder and the upper arm
       const q = qz(sd * a), mid = (y.upper * 0.82 - 0.045 * H) / 2, off = new THREE.Vector3(0.008 * sd, -mid, 0).applyQuaternion(q);
@@ -303,10 +325,10 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       armBox(sd, arm, y.upper * 0.5, y.upper + 0.004, armW * 0.97, armD * 0.97, skin, 'major');
     } else {
       // the shoulder block, a little wider than the arm
-      armBox(sd, arm, -0.035 * H, 0.04 * H, armW + 0.012 + puffy, armD + 0.012 + puffy, sleeveC, 'major');
+      armBox(sd, arm, -0.035 * H, 0.04 * H, armW + 0.012 + puffy, armD + 0.012 + puffy, sleeveC, 'major', cloth);
       if (sleeve === 'long') {
-        armBox(sd, arm, 0.02 * H, y.upper + 0.004, armW + puffy, armD + puffy, sleeveC, 'major');
-        armBox(sd, fore, y.upper - 0.004, wrist, armW * 0.95 + puffy, armD * 0.95 + puffy, sleeveC, 'major');
+        armBox(sd, arm, 0.02 * H, y.upper + 0.004, armW + puffy, armD + puffy, sleeveC, 'major', cloth);
+        armBox(sd, fore, y.upper - 0.004, wrist - up, armW * 0.95 + puffy, armD * 0.95 + puffy, sleeveC, 'major', cloth);
       } else {
         const cut = y.upper * (sleeve === 'shortRolled' ? 0.66 : sleeve === 'short' ? 0.55 : 0);
         if (cut > 0) armBox(sd, arm, 0.02 * H, cut, armW + 0.004, armD + 0.004, sleeveC, 'major');
@@ -317,16 +339,30 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       }
     }
     // the cuffs: a shirt's under a suit's sleeve, a bomber's ribbing
-    if (outer?.cuff != null) armBox(sd, fore, wrist - 0.006 * H, wrist + 0.01 * H, armW * 0.88, armD * 0.88, outer.cuff, 'minor', { r: 0.005 });
-    if (outer?.kind === 'bomber') armBox(sd, fore, wrist - 0.024 * H, wrist, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
+    if (outer?.cuff != null) armBox(sd, fore, wrist - 0.006 * H - up, wrist + 0.01 * H - up, armW * 0.88, armD * 0.88, outer.cuff, 'minor', { r: 0.005 });
+    if (outer?.kind === 'bomber' || outer?.kind === 'coat' && outer.rib != null) armBox(sd, fore, wrist - 0.024 * H - up, wrist - up, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
     // the hand: a block palm, the fingers curled forward as a block below it, a thumb block at the front
     const glove = L.gloves ?? skin;
     armBox(sd, hand, wrist - 0.004, wrist + y.hand * 0.56, armW * 0.84, armD * 0.95, glove, 'major', { r: armW * 0.18 });
     armBox(sd, fing, wrist + y.hand * 0.5, wrist + y.hand, armW * 0.8, armD * 0.8, glove, 'minor', { r: armW * 0.2, dz: armD * 0.08 });
     armBox(sd, thumb, wrist + y.hand * 0.06, wrist + y.hand * 0.5, armW * 0.38, 0.03 * s, glove, 'minor', { dz: armD * 0.47 + 0.013 * s, dx: -armW * 0.12, r: 0.009 });
-    if (acc.watch && (acc.watch.side === 'L') === (sd === 1)) {
+    if (gems) {
+      const hw = (sleeve === 'long' ? 0.42 : 0.468) * armW + 0.002, hd = 0.476 * armD + 0.002, q = qz(sd * a), t0 = wrist - 0.004 * H;
+      if (up) armBox(sd, fore, wrist - up + 0.002 * H, wrist + 0.004, armW * 0.83, armD * 0.85, glove, 'tiny', { r: armW * 0.1 });
+      // (far away: one icy band, just under the white cuff)
+      if (lod === 2) armBox(sd, fore, wrist + 0.005 * H, wrist + 0.026 * H, armW * 0.88 + 0.02, armD * 0.95 + 0.02, 0xb4cbe6, 'minor', { rough: 0.15 });
+      else {
+        const o = new THREE.Vector3(0, -t0, 0).applyQuaternion(q), n = new THREE.Vector3(sd, 0, 0).applyQuaternion(q), v = (p: THREE.Vector3): V3 => [p.x, p.y, p.z];
+        diamondWatch(M, fore, { o: [sd * y.armX + o.x, y.pivY + o.y, 0], a: v(new THREE.Vector3(0, -1, 0).applyQuaternion(q)), n: v(n), t: [0, 0, 1] }, { hn: hw, ht: hd, r: 0.0255 * H, band: 0.024 * H, thick: 0.005 * H }, lod === 0 ? NEAR : ROOM, gems.band, gems.face);
+      }
+    } else if (acc.watch && (acc.watch.side === 'L') === (sd === 1)) {
       armBox(sd, fore, wrist - 0.026 * H, wrist - 0.008 * H, armW * 0.93 + 0.012, armD * 0.93 + 0.012, acc.watch.band, 'tiny', { r: 0.005, rough: 0.35 });
       armBox(sd, fore, wrist - 0.028 * H, wrist - 0.006 * H, 0.01, 0.02 * H, acc.watch.face, 'tiny', { dx: armW * 0.47 + 0.008, r: 0.003, rough: 0.3 });
+    }
+    if (acc.fitBand && (acc.fitBand.side === 'L') === (sd === 1)) {
+      armBox(sd, fore, wrist - 0.022 * H, wrist - 0.01 * H, armW * 0.93 + 0.008, armD * 0.93 + 0.008, acc.fitBand.band, 'minor', { r: 0.004, rough: 0.5 });
+      armBox(sd, fore, wrist - 0.0235 * H, wrist - 0.0085 * H, 0.006, 0.024 * H, acc.fitBand.band, 'tiny', { dx: armW * 0.465 + 0.005, r: 0.0025, rough: 0.2 });
+      armBox(sd, fore, wrist - 0.021 * H, wrist - 0.011 * H, 0.002, 0.018 * H, acc.fitBand.face, 'tiny', { dx: armW * 0.465 + 0.0085, r: 0.0008, rough: 0.15 });
     }
     if (acc.bangle && (acc.bangle.side === 'L') === (sd === 1)) armBox(sd, fore, wrist - 0.022 * H, wrist - 0.008 * H, armW * 0.93 + 0.014, armD * 0.93 + 0.014, acc.bangle.color, 'tiny', { r: 0.005, rough: 0.35 });
     if (acc.rings != null) armBox(sd, fing, wrist + y.hand * 0.62, wrist + y.hand * 0.62 + 0.008 * H, armW * 0.8 + 0.008, armD * 0.8 + 0.008, acc.rings, 'tiny', { r: 0.004, rough: 0.35, dz: armD * 0.08 });
@@ -338,8 +374,21 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     const thigh = sd === 1 ? B.thighL : B.thighR, shin = sd === 1 ? B.shinL : B.shinR, foot = sd === 1 ? B.footL : B.footR;
     const tTop = y.hipY + 0.02 * H;
     if (bottom && bottom.kind !== 'shorts') {
-      legBox(sd, thigh, y.kneeY - 0.002, tTop, legW, legD, bottom.color, 'major');
-      legBox(sd, shin, y.ankleY - 0.006, y.kneeY + 0.002, legW * 0.98, legD * 0.98, bottom.color, 'major');
+      legBox(sd, thigh, y.kneeY - 0.002, tTop, legW, legD, bottom.color, 'major', slacks);
+      legBox(sd, shin, y.ankleY - 0.006, y.kneeY + 0.002, legW * 0.98, legD * 0.98, bottom.color, 'major', slacks);
+      if (bottom.kind === 'leggings') {
+        // the slim stripe down the outside, over the knee without a break, and a cuff's seam at the ankle
+        if (bottom.stripe !== undefined) { legBox(sd, thigh, y.kneeY + 0.001, y.hipY + 0.006 * H, 0.004, 0.017 * H, bottom.stripe, 'minor', { dx: legW / 2 + 0.0006, r: 0.0015, rough: 0.55 }); legBox(sd, shin, y.ankleY + 0.012 * H, y.kneeY + 0.001, 0.004, 0.017 * H, bottom.stripe, 'minor', { dx: legW * 0.49 + 0.0014, r: 0.0015, rough: 0.55 }); }
+        legBox(sd, shin, y.ankleY + 0.002, y.ankleY + 0.012 * H, legW * 0.98 + 0.005, legD * 0.98 + 0.005, shade(bottom.color, 0.84), 'tiny', { r: 0.004 });
+      } else if (bottom.stripe !== undefined) for (const [bone, y0, y1, k] of [[thigh, y.kneeY - 0.002, tTop, 1], [shin, y.ankleY - 0.006, y.kneeY + 0.002, 0.98]]) {
+        // the dress trousers' satin stripe down the outside, and the crease pressed down the front: a shallow ridge, its
+        // light a soft band (a thin line of it broke into dots across a room)
+        if (lod === 2) continue;
+        const r0 = Math.min(legW * k, legD * k, y1 - y0) * 0.175, a0 = y0 + r0 * 0.8, a1 = y1 - r0 * 0.8, xc = sd * y.legX, xo = xc + sd * ((legW * k) / 2 + 0.0012), zf = (legD * k) / 2 + 0.0008, hw = (legW * k) / 2 - r0, w = 0.0062 * H;
+        M.facet(bone, [[xo, a0, -w], [xo, a0, w], [xo, a1, w], [xo, a1, -w]], [xc, a0, 0], new THREE.Color(bottom.stripe), 0.36);
+        const dull = new THREE.Color(bottom.color), lit = dull.clone().lerp(new THREE.Color(bottom.edge ?? bottom.color), 0.62), col = (dx: number, z: number, c: THREE.Color) => [a0, a1].map((yy) => ({ p: [xc + dx, yy, z] as V3, c, rough: bottom.rough ?? 0.68 }));
+        M.sheet(bone, [col(-hw, zf, dull), col(0, zf + 0.009, lit), col(hw, zf, dull)], { creases: [1], flip: true });
+      }
       if (bottom.kind === 'cargo') {
         // a side pocket on the outside of each thigh, with a flap
         const py = (y.hipY + y.kneeY) / 2 - 0.01 * H;
@@ -372,8 +421,8 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       const chunky = sk === 'chunky', ox = sk === 'oxfords';
       box(foot, [sd * y.legX, y.soleH / 2, zc + 0.004], [fw + (chunky ? 0.016 : 0.006), y.soleH, y.footLen + 0.01], shoes.sole, 'minor', { r: chunky ? 0.012 : 0.005 });
       const upH = y.ankleY - y.soleH + 0.01, toeH = (ox ? 0.028 : chunky ? 0.034 : 0.032) * H;
-      box(foot, [sd * y.legX, y.soleH + upH / 2, zc - y.footLen * 0.2], [fw + (chunky ? 0.008 : 0), upH, y.footLen * 0.6], shoes.color, 'minor', { r: 0.014 });
-      box(foot, [sd * y.legX, y.soleH + toeH / 2, zc + y.footLen * 0.22], [fw - (ox ? 0.006 : 0) + (chunky ? 0.008 : 0), toeH, y.footLen * 0.56], shoes.color, 'minor', { r: ox ? 0.018 : 0.014 });
+      box(foot, [sd * y.legX, y.soleH + upH / 2, zc - y.footLen * 0.2], [fw + (chunky ? 0.008 : 0), upH, y.footLen * 0.6], shoes.color, 'minor', { r: 0.014, ...polish });
+      box(foot, [sd * y.legX, y.soleH + toeH / 2, zc + y.footLen * 0.22], [fw - (ox ? 0.006 : 0) + (chunky ? 0.008 : 0), toeH, y.footLen * 0.56], shoes.color, 'minor', { r: ox ? 0.018 : 0.014, ...polish });
       if (shoes.laces != null) for (let k = 0; k < 3; k++) box(foot, [sd * y.legX, y.soleH + toeH + 0.002, zc + y.footLen * 0.02 + k * 0.018 * H], [legW * 0.5, 0.006, 0.01], shoes.laces, 'tiny', { r: 0.003 });
     }
   });
@@ -390,7 +439,11 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     clump([0, Hh * 0.55, -D / 2 - t * 0.35], [W + 1.6 * t, Hh * 0.95, t * 2.2]);
     side2((sd) => clump([sd * (W / 2 + t * 0.45), Hh * (1 - sideDown / 2), -D / 2 + (D * sideDepth) / 2 - 0.01], [t * 1.9, Hh * sideDown, D * sideDepth]));
   };
-  switch (L.hair.style) {
+  if (!L.sculpt) switch (L.hair.style) {
+    case 'long': {
+      longHair(M, { head: B.head, chest: B.chest }, { W, Hh, D, r: headR, base: y.headBase, s, H, front: fz + (outer ? 0.012 : 0), back: td / 2 + (outer ? 0.012 : 0), top: uTop }, lod, { color: hc, root: L.hair.root ?? shade(hc, 0.72), tip: L.hair.tip ?? hl, sheen: L.hair.sheen ?? hl, scalp: shade(skin, 0.72) });
+      break;
+    }
     case 'kate': {
       const t = 0.042 * s;
       // (the sides run down to the jaw over the ears: shorter round sides read as ear muffs)
@@ -417,22 +470,8 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       break;
     }
     case 'gent': {
-      // (Chad from 2026-12-21) a gentleman's cut: short tapered sides and back in two steps (close to the head from the
-      // nape to the temples, then a fuller step above the ears), a clean side part on his left, the top combed across
-      // to his right and a little back with low volume, a small lift at the front. Rounded blocks, softer on top
-      const tl = GENT_LOW * s, tu = GENT_UP * s, vol = 0.07 * s, part = W * 0.22;
-      // (the lower step: the back and the sides behind the ears down to the nape; over the ears' tops to the temples; a
-      // short sideburn in front of each ear: the ears themselves stay clear)
-      const zEarB = -D * 0.04 - 0.024 * s, zEarF = -D * 0.04 + 0.026 * s, lo = shade(hc, 1.12);
-      head([0, Hh * 0.49, (-D / 2 - tl + zEarB) / 2], [W + 2 * tl, Hh * 0.42, zEarB + D / 2 + tl], lo, 'major', { r: 0.04 });
-      head([0, Hh * 0.6275, (zEarB + D * 0.25) / 2], [W + 2 * tl, Hh * 0.145, D * 0.25 - zEarB], lo, 'major', { r: 0.02 });
-      head([0, Hh * 0.52, (zEarF + D * 0.16) / 2], [W + 2 * tl, Hh * 0.2, D * 0.16 - zEarF], lo, 'minor', { r: 0.012 });
-      const uy0 = Hh * 0.655, uy1 = Hh + 0.025 * s;
-      head([0, (uy0 + uy1) / 2, -D * 0.08 - tu / 2], [W + 2 * tu, uy1 - uy0, D * 0.84 + tu], hc, 'major', { r: 0.045 });
-      // the top: a low cap over the crown, then the combed side rising from the part (the step between them, on his
-      // left) and sweeping across to his right, lighter, tipped up a little at the front (the small lift)
-      clump([0, Hh + vol / 2 - 0.02 * s, -0.012], [W + 2 * tu - 0.03, vol + 0.04 * s, D + tu - 0.02]);
-      clump([(part - W / 2 - tu) / 2, Hh + 0.05 * s, 0.004], [part + W / 2 + tu - 0.01, 0.075 * s, D * 0.96], hl, { q: new THREE.Quaternion().multiplyQuaternions(qz(0.09), qx(-0.1)) });
+      // (Chad from 2026-12-21, second take the same evening) slicked and side-parted, sculpted as one shell of locks: hair.ts
+      slickHair(M, B.head, { W, Hh, D, r: headR, base: y.headBase, s }, lod, { hair: hc, sheen: L.hair.sheen ?? hl, scalp: shade(skin, 0.54) });
       break;
     }
     case 'bald': {
@@ -532,34 +571,31 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     head([0, Hh + 0.018, D / 2 - 0.02 * s], [0.06 * s, 0.014, 0.014], c, 'tiny', { r: 0.004 });
     side2((sd) => head([sd * W * 0.4, Hh + 0.006, -0.02], [0.012, 0.012, D * 0.68], c, 'tiny', { r: 0.004 }));
   }
-  if (acc.sunglasses) {
+  if (acc.sunglasses && !L.sculpt) {
     // (Chad from 2026-12-21) worn sunglasses, placed on the decal's own eyes (faces.ts eyesOn: the eye's middle across
-    // and up the head's front; the other eye mirrors it) and sized to the head, so they cover both eyes at every size:
-    // a thin frame round each dark lens, a bridge, a light streak across each lens, and the arms from the frame's ends
-    // round to the sides of the head and back to above the ears (outside the hair's close lower step, under the fuller
-    // step above it). At the far level one dark bar across both eyes
-    const g = acc.sunglasses, e = eyesOn(L.id, Hh / W);
-    const ex = Math.abs(e.x) * W, ey = e.y * Hh, lw = SUN_LENS[0] * W, lh = SUN_LENS[1] * Hh, zf = D / 2, fr = 0.006 * s;
-    if (lod === 2) head([0, ey, zf + 0.005], [2 * ex + lw + 2 * fr, lh + 2 * fr, 0.01], g.lens, 'minor', { r: 0.004, rough: 0.2 });
-    else {
-      const side = L.hair.style === 'gent' ? GENT_LOW * s : 0.012 * s, ax = W / 2 + side + 0.005, ay = ey + lh * 0.25, zEar = -D * 0.04 - 0.02 * s;
-      side2((sd) => {
-        const cx = sd * ex;
-        head([cx, ey, zf + 0.003], [lw + 2 * fr, lh + 2 * fr, 0.006], g.frame, 'minor', { r: 0.006, rough: 0.3 });
-        head([cx, ey, zf + 0.007], [lw, lh, 0.006], g.lens, 'minor', { r: 0.008, rough: 0.12 });
-        head([cx - lw * 0.12, ey + lh * 0.14, zf + 0.0105], [lw * 0.5, 0.009 * s, 0.002], g.glint, 'tiny', { q: qz(0.5), r: 0.001, rough: 0.1 });
-        const hx = ex + lw / 2 + fr;
-        head([sd * (hx + ax) / 2, ay, zf + 0.003], [ax - hx + 0.006, 0.008, 0.006], g.frame, 'tiny', { r: 0.002, rough: 0.3 });
-        head([sd * ax, ay, (zf + zEar) / 2], [0.006, 0.008, zf - zEar], g.frame, 'tiny', { r: 0.002, rough: 0.3 });
-      });
-      head([0, ey + lh * 0.25, zf + 0.004], [2 * (ex - lw / 2) + 0.01, 0.01 * s, 0.006], g.frame, 'minor', { r: 0.003, rough: 0.3 });
-    }
+    // and up the head's front; the other eye mirrors it) and sized to the head, so they cover both eyes at every size
+    // (shades.ts: a thick black frame from that evening; at the far level two dark lenses, a bridge and the temples)
+    const g = acc.sunglasses, e = eyesOn(L.id, Hh / W), ex = Math.abs(e.x) * W, ey = e.y * Hh, a2 = (SUN_LENS[0] * W) / 2, b2 = (SUN_LENS[1] * Hh) / 2;
+    if (lod === 2) farGlasses(M, B.head, { W, Hh, D, r: headR, base: y.headBase, s, ex, ey, a: a2, b: b2, earTop: Hh * 0.45 + 0.033 * s, earZ: -D * 0.04 }, g);
+    else sunglasses(M, B.head, { W, Hh, D, r: headR, base: y.headBase, s, ex, ey, a: a2, b: b2, earTop: Hh * 0.45 + 0.033 * s, earZ: -D * 0.04 }, lod, g);
   }
   if (acc.glassesArms != null && lod < 2) {
     // the frame is on Danny's decal; its arms run back along the head to the ears, so the glasses read from the side
     const e = eyesOn(L.id, Hh / W), ey = e.y * Hh + 0.02 * s;
     side2((sd) => head([sd * (W / 2 + 0.004), ey, D / 2 - D * 0.3], [0.008, 0.008, D * 0.6], acc.glassesArms!, 'tiny', { r: 0.002, rough: 0.3 }));
   }
+  if (acc.diamondStuds && !L.sculpt) side2((sd) => {
+    // (Chad from 2026-12-21) a cut stone in each ear, the watch's own cut (watch.ts), on the lobe and turned a little to the
+    // front, so that both show from ahead as well as from the side
+    const n = 0.6, up: V3 = [sd * Math.cos(n), 0, Math.sin(n)], along: V3 = [-sd * Math.sin(n), 0, Math.cos(n)], r = 0.0106 * s, c: V3 = [sd * (W / 2 + 0.0156 * s), y.headBase + Hh * 0.45 - 0.018 * s, -D * 0.04 + 0.0125 * s];
+    const at = (k: number, t: number): V3 => [c[0] + up[0] * k, c[1] + up[1] * k, c[2] + up[2] * k].map((v, i) => v + along[i] * t) as V3;
+    if (lod === 2) { const q = r * 0.95, a0 = at(0.004 * s, -q), a1 = at(0.004 * s, q); M.facet(B.head, [[a0[0], a0[1] - q, a0[2]], [a1[0], a1[1] - q, a1[2]], [a1[0], a1[1] + q, a1[2]], [a0[0], a0[1] + q, a0[2]]], [0, c[1], c[2]], new THREE.Color(1.5, 1.62, 1.8), 0.1); return; }
+    const n0 = lod === 0 ? 8 : 6, ring = (k: number, h: number): V3[] => Array.from({ length: n0 }, (_, i) => { const q = (i / n0) * Math.PI * 2, p = at(h, Math.cos(q) * k); return [p[0], p[1] + Math.sin(q) * k, p[2]]; });
+    // (its setting: a low white-metal cup out of the ear)
+    const r0 = ring(r * 0.8, -0.002 * s), r1 = ring(r * 1.1, 0.0022 * s), metal = new THREE.Color(acc.diamondStuds);
+    for (let i = 0; i < n0; i++) { const j = (i + 1) % n0; M.facet(B.head, [r0[i], r0[j], r1[j], r1[i]], c, metal.clone().multiplyScalar(i % 2 ? 0.55 : 0.95), 0.2); }
+    cutStone(M, B.head, at(0.0022 * s, 0), up, along, r, n0, sd > 0 ? 2 : 5, false, lod === 0 ? 2 : 1);
+  });
   if (acc.studs != null) side2((sd) => head([sd * (W / 2 + 0.016 * s), Hh * 0.36, -D * 0.04], [0.008, 0.012, 0.012], acc.studs!, 'tiny', { r: 0.004, rough: 0.3 }));
   if (acc.hoops != null && lod < 2) {
     side2((sd) => {
@@ -567,6 +603,6 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       M.geo(B.head, g, new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(sd * (W / 2 + 0.014 * s), y.headBase + Hh * 0.27, D * 0.16), acc.hoops!, 0.35);
     });
   }
-  details(M,L,y,lod,fz,a,bag);
+  details(M,L,y,lod,a,bag);
   return M;
 }

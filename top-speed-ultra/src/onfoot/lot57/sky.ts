@@ -186,8 +186,11 @@ export class SkyDress {
     // the visible sky: warmer toward the horizon at golden hour
     const sm = env.sky.material as THREE.ShaderMaterial;
     sm.uniforms.uGoldSky = U.uGoldSky;
-    sm.fragmentShader = 'uniform float uGoldSky;\n' + sm.fragmentShader.replace(/gl_FragColor = vec4\( retColor \* skyGain, 1\.0 \);/,
-      'retColor *= mix( vec3( 1.0 ), mix( vec3( 1.34, 1.02, 0.72 ), vec3( 1.0, 0.97, 0.97 ), smoothstep( 0.0, 0.32, direction.y ) ), uGoldSky );\n\t\t\tgl_FragColor = vec4( retColor * skyGain, 1.0 );');
+    // Environment adds the city's low glow after the sky gain. Alter only the daylight
+    // term so that the horizon still gets its warm scattered light with that addition.
+    sm.fragmentShader = 'uniform float uGoldSky;\n' + sm.fragmentShader.replace('retColor * skyGain',
+      `retColor * skyGain + uGoldSky * mix(vec3(0.53,0.21,0.062),vec3(0.042,0.086,0.15),
+        smoothstep(0.0,0.65,direction.y))`);
     sm.needsUpdate = true;
     this.ready = true;
   }

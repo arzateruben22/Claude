@@ -1,0 +1,15 @@
+== node tests/anaheim-neon4.mjs (queued 03:52:01)
+leaf share by level [ 0.326, 0.327, 0.326, 0.326, 0.328, 0.328 ] bytes 174762
+PASS leaves
+triangles a tree { near: 382, far: 86 } reach of a spray 0.9
+lowest leaf (m) 2.65 widest crown (m from the trunk) 3.49
+PASS shape
+shade trees: asked for 5259 planted 5109 left out in buildings 150 digest e0a2a8e4a7f5157d
+on the venues' grounds 9 on Vega & Vinnie's tile 10 | crown to paved width at least 3.23 m | signs kept 4812 lamps 5101
+PASS places, signs and lamps
+busiest window: trees 243 within the close version's reach of one place 10 capacities [ 48, 288 ]
+PASS capacity and sort, bytes 190890
+people 6511 edged by 5146 signs, under a lamp 6483 | busiest 3x3 200 dressed alike 1 | triangles a person 210
+PASS people
+PASS anaheim-neon4
+== exit 0, 407 s with the wait, ended 03:58:48

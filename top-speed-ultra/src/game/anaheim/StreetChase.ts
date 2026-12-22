@@ -10,6 +10,25 @@ export const STREET_CHASES = [
   { label:'Anaheim: Harbor Blvd', name:'Harbor Blvd', metres:1600 },
 ];
 
+// One patrol car `back` metres behind you on your own road (the first of `backs` that works): out of sight (50 m behind
+// the view plane), 22 m clear of other cars, never on a venue road, in the street's travel lane. Shared by the street
+// chase and Cops & Robbers (TagBot.ts).
+export function spawnBehind(district:District, traffic:Traffic, view:PlayerView, backs:readonly number[] = [60,85,110]) {
+  const path = view.path;
+  const road = district.graph.links[Math.floor((-path.id-1)/2)];
+  if (!road) return false;
+  const lane = road.twoWay ? road.lanes/2 : Math.floor((road.lanes-1)/2);
+  for (const back of backs) {
+    const s = view.s - back;
+    if (s < 30 || path.len-s < 35 || isVenueRoad(road.label)) continue;
+    const pt = path.at(s,path.laneCenter(lane));
+    if ((pt.x-view.x)*Math.sin(view.psi)+(pt.z-view.z)*Math.cos(view.psi) > -50) continue;
+    if (traffic.cars.some(c=>Math.hypot(pt.x-c.x,pt.z-c.z)<22)) continue;
+    if (traffic.spawnCop(view,back,lane)) return true;
+  }
+  return false;
+}
+
 // Only an explicit challenge owns one of these. The freeway's squad, pickups and
 // score tables have no role on the surface streets; the heat's ladder does, scaled
 // to them (src/game/pursuit/Street.ts).

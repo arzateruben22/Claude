@@ -2035,6 +2035,10 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .car-stage { position: relative; justify-self: stretch; aspect-ratio: 16 / 9; margin: -2px 0 8px; overflow: hidden;
   background: radial-gradient(60% 55% at 50% 70%, #151a21 0%, #050608 70%, #020305 100%); box-shadow: inset 0 0 0 1px var(--line-2); }
 .car-stage canvas { display: block; width: 100%; height: 100%; }
+/* a card's car (CarPicture.tsx): its picture at its true shape, and the live car's canvas over it. (never picked up, saved or
+   dragged as an image: the card is what a finger is on) */
+.car-still, .car-under, .car-stage .car-live, .fe-stage .car-live { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.car-still, .car-under { object-fit: contain; pointer-events: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .car-ph { display: grid; place-items: center; }
 .car-ph .car-outline { width: 78%; height: auto; opacity: 0.9; }
 .gcell.car .car-lock { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; margin: -2px 0 4px; font: 600 11px/1.2 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line-2); }
@@ -2224,8 +2228,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage .car-peek-wrap { display: flex; order: 3; align-items: center; padding-left: 26px; margin-left: 4px; border-left: 1px solid var(--line-2); }
   .panel.garage .car-peek { position: relative; isolation: isolate; display: grid; grid-template-columns: 120px auto; align-items: center; gap: 16px; height: 64px; padding: 0 26px 0 12px; border: 0; cursor: pointer; color: var(--ink); background: none; font: italic 700 20px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; }
   .panel.garage .car-peek::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--skew)); background: rgba(8, 12, 20, 0.7); box-shadow: inset 0 0 0 1px var(--line-2); }
-  .panel.garage .car-peek-img { width: 120px; height: 52px; overflow: hidden; -webkit-mask-image: radial-gradient(70% 90% at 50% 55%, #000 55%, transparent 100%); mask-image: radial-gradient(70% 90% at 50% 55%, #000 55%, transparent 100%); }
-  .panel.garage .car-peek-img canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .panel.garage .car-peek-img { position: relative; width: 120px; height: 52px; overflow: hidden; -webkit-mask-image: radial-gradient(70% 90% at 50% 55%, #000 55%, transparent 100%); mask-image: radial-gradient(70% 90% at 50% 55%, #000 55%, transparent 100%); }
+  .panel.garage .car-peek-img .car-still { object-fit: cover; }
   .panel.garage .car-peek:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
   @media (hover: hover) { .panel.garage .car-peek:hover::before { box-shadow: inset 0 0 0 1px var(--amber-line); } }
 }
@@ -2236,6 +2240,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* the Paint tab's car: the showroom stage over the swatches (2:1 on a phone, so both fit on screen); compact swatches on a phone */
 .paint-stage.car-stage { margin: 0 0 4px; }   /* (on a phone the tab scrolls the car and the swatches into view together, App.tsx) */
 @media (max-width: 640px) { .paint-stage.car-stage { aspect-ratio: 2 / 1; } }
+/* (the picture is 16:9, so on the 2:1 stage it leaves 5.6 % free at each side, where the live car's wider view goes on: its
+   sides fade into the dark room instead of ending in a hard edge across the lit floor, 2026-12-22. The car is well inside) */
+@media (max-width: 640px) and (orientation: portrait) { .paint-stage .car-under { -webkit-mask-image: linear-gradient(90deg, transparent 5.6%, #000 15%, #000 85%, transparent 94.4%); mask-image: linear-gradient(90deg, transparent 5.6%, #000 15%, #000 85%, transparent 94.4%); } }
 @media (max-width: 640px) {
   .paints .paint-grid:not(.wheel-grid) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .paints .paint-grid:not(.wheel-grid) .paint-chip { flex-direction: column; justify-content: center; gap: 5px; min-height: 76px; padding: 8px 4px; text-align: center; }
@@ -2249,10 +2256,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .gcell.car small.car-stats { letter-spacing: 0.1em; }
 /* (each figure is its value and unit over its label since the garage of 2026-12-01: the grid above lays them out) */
 .gcell.car small.car-stats > span { white-space: nowrap; }
-.car-ph .car-still { display: block; width: 100%; height: 100%; }
-/* a card whose canvas iOS refused (canvas memory full): the car's last good still as an image over it until the canvas draws */
-.car-ph:has(.car-still-img) { position: relative; }
-.car-still-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .gcell.car .row { margin-top: 4px; }
 
 /* Pursuit (2026-11-29): the heat's five pips and the unit count under the score meter; the Busted bar while a stop
@@ -2622,7 +2625,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .mp-home .mp-car .sw { display: none; }
 .mp-home .mp-car-img { order: -1; grid-column: 1; display: block; position: relative; width: 100%; height: 58px; overflow: hidden;
   -webkit-mask-image: radial-gradient(70% 62% at 50% 52%, #000 60%, transparent 100%); mask-image: radial-gradient(70% 62% at 50% 52%, #000 60%, transparent 100%); }
-.mp-home .mp-car-img canvas, .mp-home .mp-car-img .car-still-img { position: absolute; display: block; width: 140%; height: 162%; left: -20%; top: -34%; }
+.mp-home .mp-car-img .car-still { inset: auto; width: 140%; height: 162%; left: -20%; top: -34%; }
 .mp-home .mp-car b { grid-column: 1; display: inline-flex; align-items: center; gap: 6px; font: italic 600 15px/1.15 var(--ms-type); letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--ink); }
 .mp-home .mp-car-check { color: var(--ms-ice); flex: none; }
 .mp-home .mp-car b, .mp-home .mp-car small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

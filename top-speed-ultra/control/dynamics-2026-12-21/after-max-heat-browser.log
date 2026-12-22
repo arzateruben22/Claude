@@ -1,0 +1,20 @@
+cam rossini-gt: {"mph":60,"view":"chase","fov":68.2,"roofY":-0.028,"tail40":0.173,"tail80":0.19,"road25":0.111,"horizonY":0.178}
+cam rossini-gt: {"mph":150,"view":"chase","fov":71.5,"roofY":-0.046,"tail40":0.217,"tail80":0.242,"road25":0.154,"horizonY":0.218}
+cam rossini-gt: {"mph":200,"view":"chase","fov":72.5,"roofY":-0.041,"tail40":0.202,"tail80":0.226,"road25":0.141,"horizonY":0.207}
+run rossini-gt #1: {"secs":4.8,"ended":"Crashed into a big rig","under150":0.4,"dipsOver3s":0,"dipsOver5s":0,"pace5":1.6,"longestDip":0.4,"meanMph":160.8,"minMph":80,"maxMph":165,"laneChanges":1,"wallTouches":0,"hits":1,"slipMax":2.1,"heat":5,"road":"I-405 North","cops":1,"traffic":87}
+run rossini-gt #2: {"secs":20.7,"ended":"Busted (floor)","under150":10.4,"dipsOver3s":1,"dipsOver5s":1,"pace5":1.6,"longestDip":10.4,"meanMph":135,"minMph":58,"maxMph":165,"laneChanges":30,"wallTouches":0,"hits":0,"slipMax":2.9,"heat":5,"road":"I-405 North","cops":3,"traffic":87}
+run rossini-gt #3: {"secs":18.1,"ended":"Busted (unit)","under150":9.7,"dipsOver3s":1,"dipsOver5s":1,"pace5":1.6,"longestDip":7.1,"meanMph":129.8,"minMph":37,"maxMph":165,"laneChanges":2,"wallTouches":0,"hits":0,"slipMax":1,"heat":5,"road":"I-405 North","cops":4,"traffic":89}
+run rossini-gt #4: {"secs":76.5,"ended":null,"under150":2.1,"dipsOver3s":0,"dipsOver5s":0,"pace5":1.6,"longestDip":2.1,"meanMph":164.1,"minMph":130,"maxMph":165,"laneChanges":9,"wallTouches":0,"hits":0,"slipMax":1.5,"heat":5,"road":"I-405 North","cops":5,"traffic":86}
+RUN rossini-gt: {"car":"rossini-gt","driven":120,"runs":4,"crashes":1,"busts":2,"ends":["Crashed into a big rig at 4.8 s","Busted (floor) at 20.7 s","Busted (unit) at 18.1 s"],"under150":22.6,"dipsOver3s":2,"dipsOver5s":2,"longestDip":10.4,"longest":76.5,"wallTouches":0,"hits":1,"laneChanges":42,"meanMph":153.9}
+cam rossini-corsa: {"mph":60,"view":"chase","fov":68.4,"roofY":-0.027,"tail40":0.171,"tail80":0.189,"road25":0.112,"horizonY":0.176}
+cam rossini-corsa: {"mph":150,"view":"chase","fov":71.5,"roofY":-0.047,"tail40":0.219,"tail80":0.243,"road25":0.156,"horizonY":0.22}
+cam rossini-corsa: {"mph":200,"view":"chase","fov":72.5,"roofY":-0.041,"tail40":0.202,"tail80":0.226,"road25":0.141,"horizonY":0.207}
+run rossini-corsa #1: {"secs":4.8,"ended":"Crashed into a big rig","under150":0.5,"dipsOver3s":0,"dipsOver5s":0,"pace5":1.6,"longestDip":0.5,"meanMph":160.6,"minMph":80,"maxMph":165,"laneChanges":1,"wallTouches":0,"hits":1,"slipMax":1.8,"heat":5,"road":"I-405 North","cops":1,"traffic":87}
+run rossini-corsa #2: {"secs":21.1,"ended":"Busted (floor)","under150":10.5,"dipsOver3s":1,"dipsOver5s":1,"pace5":1.6,"longestDip":10.5,"meanMph":132,"minMph":46,"maxMph":165,"laneChanges":43,"wallTouches":0,"hits":0,"slipMax":2.9,"heat":5,"road":"I-405 North","cops":4,"traffic":88}
+run rossini-corsa #3: {"secs":20.8,"ended":"Busted (floor)","under150":10.8,"dipsOver3s":1,"dipsOver5s":1,"pace5":1.6,"longestDip":10.8,"meanMph":133.5,"minMph":62,"maxMph":165,"laneChanges":8,"wallTouches":0,"hits":0,"slipMax":2.8,"heat":5,"road":"I-405 North","cops":4,"traffic":88}
+run rossini-corsa #4: {"secs":73.3,"ended":null,"under150":5.9,"dipsOver3s":1,"dipsOver5s":1,"pace5":1.6,"longestDip":5.9,"meanMph":161.4,"minMph":95,"maxMph":166,"laneChanges":28,"wallTouches":0,"hits":0,"slipMax":1.5,"heat":5,"road":"I-405 North","cops":5,"traffic":86}
+RUN rossini-corsa: {"car":"rossini-corsa","driven":120,"runs":4,"crashes":1,"busts":2,"ends":["Crashed into a big rig at 4.8 s","Busted (floor) at 21.1 s","Busted (floor) at 20.8 s"],"under150":27.7,"dipsOver3s":3,"dipsOver5s":3,"longestDip":10.8,"longest":73.3,"wallTouches":0,"hits":1,"laneChanges":80,"meanMph":151.4}
+
+real	37m49.476s
+user	0m9.077s
+sys	0m2.616s

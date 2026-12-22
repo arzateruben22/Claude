@@ -12,6 +12,7 @@ import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
 import { STATIONS } from '../game/audio/Radio';
 import { DeviceTestAccess } from './DeviceTest';
 import { IOS_APP } from '../platform';
+import { clearGlass, setClearGlass, GLASS_EVENT } from './chatGlass';
 
 // the public website's build (npm run site, scripts/build-site.mjs, VITE_SITE_LINKS=true): Settings' foot links the
 // site's privacy policy and support page, which sit next to the game's index.html. Any other build has no such pages
@@ -68,6 +69,14 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
   const g = graphicsOf(settings), cur = SET_SECTIONS.find(([k]) => k === sec) ?? SET_SECTIONS[0];
   const pct = (v: number) => Math.round(v * 100) + '%';
   const [, bump] = useState(0);
+  // "Clear glass" is this device's own choice (chatGlass.ts), not one of the game's saved settings: the switch reads it, and
+  // follows it when a walking page's pause sheet moves it
+  const [glass, setGlass] = useState(clearGlass);
+  useEffect(() => {
+    const f = (e: Event) => setGlass((e as CustomEvent<boolean>).detail);
+    addEventListener(GLASS_EVENT, f);
+    return () => removeEventListener(GLASS_EVENT, f);
+  }, []);
   // the radio (music composed live in code) is reached from the drive's radio button and the B key, and here: on tunes the first
   // starred station (or the first), off turns it off. It plays while you drive, so on the menu the switch waits.
   const radioOn = !!game && game.radio.station >= 0;
@@ -108,6 +117,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
               <Seg label="Menu theme" value={settings.theme} options={['auto', 'light', 'dark'] as Theme[]} labels={(v) => ({ auto: 'Auto', light: 'Light', dark: 'Dark' })[v]} onChange={(v) => update({ theme: v })} />
               <p className="help">Auto follows this device. Dark is Midnight, light is Velocity. The menu, the pause screen and Settings take it; the drive's HUD stays as it is.</p>
             </div>
+            <Toggle label="Clear glass" help="Chat boxes are see-through. Off: solid and dark, easier to read." value={glass} onChange={setClearGlass} />
             <Toggle label="Show frame rate" help="A small frame counter on the drive's HUD." value={settings.showFps} onChange={(v) => update({ showFps: v })} />
             <Disclosure label="Performance details" id="perf-details">
               <Toggle label="Show performance" help="Frame times and what Adaptive quality is doing, over the drive." value={settings.showPerf} onChange={(v) => update({ showPerf: v })} />
@@ -184,7 +194,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
 // ------------------------------------------------------------------------------------------- credits (the app build)
 // One scrolling panel. What it says is what the game uses: the road data's source (src/data/oc-network.json,
 // tools/oc-network), the elevation the menu's credit line names, Pursuit's two tracks (owner-refs/DECISIONS.md,
-// 2026-12-07), the radio (composed live in code: src/game/audio/Radio.ts), the four font families inside the app's
+// 2026-12-07), the radio (composed live in code: src/game/audio/Radio.ts), the five font families inside the app's
 // page (ios-app/fonts) and the open-source code in package.json and ios-app/package.json. Links open in Safari.
 const LIBS: [string, string, string, string][] = [
   ['three.js', '0.160.1', 'MIT', 'Copyright © 2010-2023 three.js authors'],
@@ -195,6 +205,7 @@ const LIBS: [string, string, string, string][] = [
 const FONTS: [string, string][] = [
   ['Big Shoulders Display', 'Copyright The Big Shoulders Project Authors'],
   ['Chakra Petch', 'Copyright 2018 The Chakra Petch Project Authors'],
+  ['Inter', 'Copyright 2016 The Inter Project Authors'],
   ['JetBrains Mono', 'Copyright 2020 The JetBrains Mono Project Authors'],
   ['Saira Semi Condensed', 'Copyright 2016 The Saira Project Authors, with Reserved Font Name "Saira"'],
 ];

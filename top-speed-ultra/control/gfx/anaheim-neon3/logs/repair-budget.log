@@ -1,0 +1,20 @@
+[slot] waited 600s at 15:03:33, count 2
+[start] 15:03:33 node tests/anaheim-budget.mjs dist/top-speed-ultra.html
+Tile windows 687 {
+  x: -6766.3568189308835,
+  z: -8844.462973167421,
+  i: -43,
+  j: -56,
+  id: 755,
+  label: 'East Gene Autry Way',
+  margin: 44.462973167421296,
+  s: 412,
+  bytes: 5681354
+}
+{"bytes":101382802,"bufferBytes":14744230,"peakBytes":136279658,"tex":60.3,"rb":7,"buf":14.1,"fb":15.3,"total":96.7,"peak":130,"peakAt":"bufferData","nTex":42,"nRb":2,"nBuf":1001,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+{"bytes":234960124,"bufferBytes":21330118,"peakBytes":234960124,"tex":137.3,"rb":57.9,"buf":20.3,"fb":8.6,"total":224.1,"peak":224.1,"peakAt":"bufferData","nTex":93,"nRb":11,"nBuf":1108,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
+{"bytes":108221138,"bufferBytes":17388262,"peakBytes":234970284,"tex":64.3,"rb":7,"buf":16.6,"fb":15.3,"total":103.2,"peak":224.1,"peakAt":"reset","nTex":44,"nRb":2,"nBuf":965,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+{"bytes":234970564,"bufferBytes":21340558,"peakBytes":234970564,"tex":137.3,"rb":57.9,"buf":20.4,"fb":8.6,"total":224.1,"peak":224.1,"peakAt":"bufferData","nTex":93,"nRb":11,"nBuf":1121,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
+{"bytes":108221418,"bufferBytes":17388542,"peakBytes":234970564,"tex":64.3,"rb":7,"buf":16.6,"fb":15.3,"total":103.2,"peak":224.1,"peakAt":"reset","nTex":44,"nRb":2,"nBuf":973,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+PASS Anaheim preset switch and recovery
+[exit] 0 at 15:05:56

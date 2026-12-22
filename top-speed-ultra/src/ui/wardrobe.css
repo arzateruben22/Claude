@@ -113,3 +113,56 @@
 .cast-stage .btn.go-card small { color:#b4c6dc; font:500 12px/1.2 var(--f-ui); letter-spacing:0; text-transform:none; }
 .cast-stage .btn.go-card i { font:600 22px/1 var(--f-ui); font-style:normal; color:#9be6ff; }
 .cast-stage .btn.go-card small { font-size:13px; }
+
+/* Better clothes (owner, 2026-12-22): the look is the picture. Each rarity stands on its own backdrop: quiet at Common, a
+   little more at each step, a slow light of its own at Epic and above. The light is one layer moved by the compositor;
+   with Reduce Motion it stands still. */
+.stage-box { position:relative; overflow:hidden; border-radius:14px; display:grid; min-width:0; }
+.stage-box > i { display:none; position:absolute; inset:-30%; pointer-events:none; }
+.stage-box > canvas { position:relative; }
+.fitting .cast-stage .stage-box,.fit-reveal .stage-box {
+  background:radial-gradient(ellipse at 50% 35%,#617d9e,#2b405e 43%,#131f37 74%,#0d1525); box-shadow:inset 0 0 0 1px #b9e5ff36;
+}
+.fitting .cast-stage .stage-box > canvas,.fit-reveal canvas { background:none; box-shadow:none; }
+[data-tier=common] .stage-box { background:radial-gradient(ellipse at 50% 38%,#66727f,#3a4552 50%,#1b222c)!important; }
+[data-tier=rare] .stage-box { background:linear-gradient(115deg,transparent 58%,#4d9dff30 58% 66%,transparent 66% 70%,#4d9dff20 70% 73%,transparent 73%),radial-gradient(ellipse at 50% 38%,#3c74b8,#1b3a6c 48%,#0a1631)!important; }
+[data-tier=epic] .stage-box { background:conic-gradient(from 180deg at 50% -8%,transparent 152deg,#d79bff3d 166deg,transparent 176deg,transparent 184deg,#8ab4ff3d 194deg,transparent 208deg),radial-gradient(ellipse at 50% 42%,#7b47b8,#3a1f69 48%,#130a2c)!important; }
+[data-tier=silverline] .stage-box { background:repeating-linear-gradient(90deg,transparent 0 22px,#d5f6ff12 22px 24px),radial-gradient(ellipse at 50% 42%,#6f8c9b,#33505f 48%,#0d1a24)!important; }
+[data-tier=nightfall] .stage-box { background:radial-gradient(circle at 78% 20%,#ffd5b8 0 5%,#ffb79a40 5.6%,transparent 22%),linear-gradient(180deg,#2c1838,#7a3a5c 62%,#c26a6b 80%,#2a1226 80.5%)!important; }
+[data-tier=ultra] .stage-box { background:radial-gradient(ellipse at 50% 102%,#ffcf7a8c,transparent 40%),radial-gradient(circle at 50% 36%,transparent 33%,#ffdf9f59 33.6% 34.4%,transparent 35% 37%,#ffdf9f2e 37.4% 37.8%,transparent 38.4%),radial-gradient(ellipse at 50% 40%,#1f7d78,#0f4450 46%,#061720)!important; }
+[data-tier=ultra] .stage-box { box-shadow:inset 0 0 0 1px #f5cf8a88; }
+:is([data-tier=epic],[data-tier=silverline],[data-tier=nightfall],[data-tier=ultra]) .stage-box > i {
+  display:block; background:linear-gradient(105deg,transparent 42%,#ffffff1c 49%,#ffffff2b 50%,#ffffff1c 51%,transparent 58%);
+  animation:stage-sweep 9s ease-in-out infinite alternate; will-change:transform;
+}
+[data-tier=ultra] .stage-box > i { background:linear-gradient(105deg,transparent 36%,#ffe6b030 46%,#fff3d458 50%,#8affea30 54%,transparent 64%); animation-duration:7s; }
+@keyframes stage-sweep { from { transform:translateX(-34%); } to { transform:translateX(34%); } }
+@media(prefers-reduced-motion:reduce){ .stage-box > i { animation:none!important; will-change:auto; } }
+.fitting .cast-stage .btn[aria-pressed=true]::before { background:linear-gradient(120deg,#164860,#182c49); box-shadow:inset 0 0 0 1px var(--wr-ice,#9be6ff); }
+@media(max-width:699px){
+  /* the figure takes the panel's width and the words sit on the backdrop, so the clothes are half again as big; the title
+     moves up into the bar, which already says where this is */
+  .panel.cast:has(> .crumb-bar) .crumb-here { display:none; }
+  .panel.cast:has(> .crumb-bar) .crumb-bar { margin-bottom:0; }
+  .panel.cast:has(> .crumb-bar) .wr-title { margin-top:-54px; min-height:44px; padding:0 4px 0 0; justify-content:flex-end; font-size:26px; pointer-events:none; }
+  .panel.cast:has(> .crumb-bar) .wr-title::after { display:none; }
+  .fitting .cast-stage { position:relative; display:block; }
+  .fitting .cast-stage .stage-box > canvas { width:100%; aspect-ratio:auto; height:clamp(180px,31dvh,300px); }
+  .fitting .cast-stage figcaption { position:absolute; inset:10px; display:flex; flex-direction:column; align-items:flex-start; gap:5px; pointer-events:none; text-shadow:0 1px 3px #000a; }
+  .fitting .cast-stage figcaption b { max-width:32%; }
+  .fitting .cast-stage figcaption > .wr-worn { display:block; max-width:29%; font-size:12px; color:#e2ecf8; }
+  .fitting .cast-stage figcaption em { display:block; }
+  .fitting .cast-stage figcaption .btn { position:absolute; right:0; bottom:0; width:84px; min-height:44px; margin:0; pointer-events:auto; font-size:13px; }
+  .fitting .cast-stage figcaption .btn + .btn { bottom:50px; }
+  .fitting .cast-stage figcaption .btn + .btn + .btn { bottom:100px; }
+}
+
+/* the case's outfit, worn, once the case is open */
+.ur .ur-reveal > .ur-worn { width:min(94%,360px); aspect-ratio:1/1.12; }
+.fit-reveal { position:absolute; inset:0; z-index:1; opacity:0; transform:scale(.94); }
+.fit-reveal.on { opacity:1; transform:none; transition:opacity .35s,transform .5s cubic-bezier(.2,.8,.3,1); }
+.fit-reveal .stage-box,.fit-reveal canvas { width:100%; height:100%; display:block; }
+@media(prefers-reduced-motion:reduce){ .fit-reveal.on { transition:none; } }
+/* (the reveal's case pictures are laid over each other; the badge's own icon stays beside its word) */
+.ur .ur-reveal > .oc-rank > img { position:static; }
+@media(max-width:699px){ .fitting .cast-stage figcaption:has(.btn[aria-pressed=true]) > .wr-worn { visibility:hidden; } }
