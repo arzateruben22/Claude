@@ -14,23 +14,28 @@ export class Tyres {
   cap = 0;                    // m/s: a lower top than the car's share of it, for who keeps hiding (0: none)
   private w = 0;              // the wobble's clock
   private side = 1;
-  reset() { this.flat = this.immune = this.hits = this.w = this.cap = 0; this.side = 1; }
+  private was = -1; private own = 0;                    // the speed at the last step and what this took off it then (m/s2)
+  reset() { this.flat = this.immune = this.hits = this.w = this.cap = 0; this.side = 1; this.was = -1; this.own = 0; }
   /** over a strip: false when nothing happens (already on the rims, or just back) */
   hit(secs = CHASE.spikes.flat, cap = 0) {
     if (this.flat > 0 || this.immune > 0) return false;
-    this.flat = secs; this.cap = cap; this.w = 0; this.hits++; this.side = this.hits % 2 ? 1 : -1;
+    this.flat = secs; this.cap = cap; this.w = 0; this.was = -1; this.own = 0; this.hits++; this.side = this.hits % 2 ? 1 : -1;
     return true;
   }
   tick(dt: number) {
     if (this.flat > 0) { this.flat -= dt; if (this.flat <= 0) { this.flat = 0; this.immune = CHASE.spikes.immune; } }
     else if (this.immune > 0) this.immune = Math.max(0, this.immune - dt);
   }
-  /** one step's forces: drags the car down to `top` of its own top speed, wobbles it, takes some grip */
+  /** One step's forces: slows the car to `top` of its own top speed at up to `drag` whatever its engine does, wobbles it,
+   * takes some grip. What the engine (or a thruster) still gains is measured from the last step and taken off as well:
+   * rims put no power down, in the slowest car and the quickest alike. The brakes and the air are left as they are. */
   drive(dt: number, p: CarPhysics, mass: number, topOwn: number, top = CHASE.spikes.top) {
     if (this.flat <= 0) return;
     const S = CHASE.spikes, cap = this.cap > 0 ? Math.min(this.cap, topOwn * top) : topOwn * top;
     this.w += dt;
-    if (p.vx > cap) p.ext.fx -= mass * Math.min(S.drag + 4, (p.vx - cap) * 1.6 + 3);
+    const pull = this.was >= 0 && dt > 0 ? clamp((p.vx - this.was) / dt + this.own, 0, S.pull) : 0;
+    this.own = p.vx > cap ? Math.min(S.drag, (p.vx - cap) * S.ease) + pull : 0;
+    p.ext.fx -= mass * this.own; this.was = p.vx;
     p.grip *= S.grip;
     // (a beat that comes and goes, so it can be held: it averages to nothing and never grows)
     if (p.vx > 8 && !p.airborne) p.r += this.side * S.wobble * Math.sin(2 * Math.PI * S.wobbleHz * this.w) * Math.min(1, this.flat) * dt;

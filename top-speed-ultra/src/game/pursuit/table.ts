@@ -75,7 +75,8 @@ export const CHASE = {
     deep: 1.2,                       // m: the strip, along the road
     flat: 4,                         // s the tyres are gone
     top: 0.6,                        // the top speed left, of the car's own
-    drag: 6,                         // m/s2: how hard the car slows to it, at most
+    drag: 10, ease: 1.6,             // m/s2: how hard the car slows to it, at most, and per m/s it is still over
+    pull: 25,                        // m/s2: the most an engine can put against it that is taken off too (rims put no power down)
     wobble: 0.55, wobbleHz: 1.7,     // rad/s2 of yaw and its beat: held with the wheel
     grip: 0.84,
     immune: 1.5,                     // s after: the new rubber can't be hit

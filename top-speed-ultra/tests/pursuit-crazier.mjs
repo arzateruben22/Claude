@@ -65,6 +65,15 @@ function run(secs, d, v, each, opts) {
 }
 const events = (X) => { const ev = [], base = X.on; X.on = (e, info) => { base(e, info); ev.push({ t: X.t, e, info }); }; return ev; };
 const laneD = (L) => g.path.laneCenter(L);
+// a lane for the plain driver to be in with cars about: its own while that is open for 4 s, or the one beside it with the most road
+function openLane() {
+  let L = g.path.laneOf(g.phys.d), n = 0;
+  const room = (k) => { let most = 400; for (const o of g.traffic.cars) if (o.path === g.path && (Math.abs(o.d - laneD(k)) < 2.4 || (o.t >= 0 && o.to === k))) { const ds = o.s - g.phys.s; if (ds > -(k === L ? 0 : 14) && ds < most) most = ds < 11 ? 0 : ds; } return most; };
+  return () => {
+    if (n++ % 12 === 0 && Math.abs(g.phys.d - laneD(L)) < 1) { const now = room(L); if (now < g.phys.vx * 4) { let best = now + 15, k = L; for (const j of [L - 1, L + 1]) if (j >= 0 && j < g.path.lanes && room(j) > best) { best = room(j); k = j; } L = k; } }
+    return laneD(L);
+  };
+}
 // a pure view of a car on a road, for the rules that read one
 const view = (path, s, d, v, o = {}) => ({ path, s, d, v, vd: 0, rel: 0, len: 4.6, wid: 1.98, x: 0, z: 0, y: 0, psi: 0, wx: 0, wz: 0, altitude: 0, ...o });
 
@@ -264,7 +273,7 @@ await check('spikes: on the shoulder the strip is across the shoulder; at Heat 4
 });
 await check('spikes: over them the tyres go for 4 s, top speed about 60%, a wobble that can be held; then they come back', () => {
   const X = quietRun({ v: 80, lane: 2, rules: {} }), ev = events(X), top = X.top;
-  run(4, () => laneD(2), 99);                                       // up to speed
+  run(4, () => laneD(2), 80);                                       // up to speed (held at 179 mph: flat out this driver is a metre wide in the curve before the strip)
   const v0 = g.phys.vx;
   X.strips.lay(g.path, g.phys.s + 60, 1 << 2, false, false, 'wave', g.view(), X.t);
   let minV = 1e9, maxOff = 0, vAt4 = 0, hitT = -1, backT = -1, maxYaw = 0;
@@ -299,12 +308,23 @@ await check('spikes: a strip bites only the lanes it lies across, only on the gr
   expect(M.stripAhead(10) === C.spikes.ahead[0] && M.stripAhead(200) === C.spikes.ahead[1] && near(M.stripAhead(65), 65 * C.spikes.lead, 1e-9), 'how far ahead a strip goes down');
   return `a strip bites from ${0.4} m of the car over it; ${C.spikes.immune} s of new rubber after`;
 });
+await check('the rims put no power down: whatever an engine pulls (to 2.2 g), a car is at its share of the speed within the 4 s and stays there; on Anaheim\'s streets too', () => {
+  const out = [];
+  for (const pull of [0, 5, 10, 16, 22]) for (const [v, top, share] of [[71, 114, C.spikes.top], [31, C.street.spikes.mph / MPH, 1]]) {
+    const T = new M.Tyres(), car = { vx: v, r: 0, grip: 1, airborne: false, ext: { fx: 0 } }; T.hit();
+    for (let t = 0; t < C.spikes.flat - 0.5; t += DT) { car.ext.fx = 0; T.drive(DT, car, 1500, top, share); const was = car.vx; car.vx += (pull + car.ext.fx / 1500) * DT; expect(car.vx - was > -(C.spikes.drag + 0.5) * DT - pull * DT * (t < 0.02 ? 1 : 0), `slowed at ${f1((was - car.vx) / DT)} m/s2`); }
+    expect(car.vx < top * share * 1.03 + 0.3, `an engine of ${pull} m/s2: ${f1(car.vx * MPH)} mph where ${f1(top * share * MPH)} is the most`);
+    if (v > 60) out.push(f1(car.vx * MPH));
+  }
+  return `engines of 0/5/10/16/22 m/s2, from 159 mph: ${out.join('/')} mph (the most: ${f1(114 * C.spikes.top * MPH)})`;
+});
 await check('spikes never end a run by themselves: no minimum speed for 7 s, and with a unit on you the Busted meter stops at 62%', () => {
   const X = quietRun({ v: 70, lane: 2, heat: 5, floor: true });
   g.pur.t = 30; X.bar.lost = 0;
   X.strips.lay(g.path, g.phys.s + 40, 1 << 2, false, false, 'wave', g.view(), X.t);
   let under = 0, maxBust = 0, free = 0;
-  run(C.spikes.free - 0.2, () => laneD(2), 99, () => { X.bar.lost = 0; if (X.tyres.hits && g.phys.vx < 150 / MPH) under += DT; if (X.tyres.hits && g.floorState.off) free += DT; maxBust = Math.max(maxBust, g.pur.bust); });
+  // (he drives at 139 mph from here: 60% of a car's own top is over the floor in the cars of 2026-12-21, so flat out it would not be asked)
+  run(C.spikes.free - 0.2, () => laneD(2), 62, () => { X.bar.lost = 0; if (X.tyres.hits && g.phys.vx < 150 / MPH) under += DT; if (X.tyres.hits && g.floorState.off) free += DT; maxBust = Math.max(maxBust, g.pur.bust); });
   expect(X.tyres.hits === 1 && under > 3 && maxBust === 0 && !g.over, `under 150 mph for ${f1(under)} s, meter ${f2(maxBust)}${g.over ? ', over: ' + g.endReason : ''}`);
   expect(free > C.spikes.free - 1, `the floor was off for ${f1(free)} s`);
   // the meter with a unit on you and the tyres gone: it creeps up to its share and stops there
@@ -362,7 +382,7 @@ await check('the far left has a little life: now and then a fast car uses it, an
 // ================================================================================================ 4. nitro
 await check('nitro: swing through the canister and it fires at once: 3 s of push, 60 mph over the car\'s own top', () => {
   const X = quietRun({ v: 90, lane: 2 }), ev = events(X), top = X.top;
-  run(6, () => laneD(2), 999);
+  run(14, () => laneD(2), 999);                                     // (as long as the quicker cars take to their own top)
   const v0 = g.phys.vx; expect(v0 > top * 0.93, `only ${f1(v0 * MPH)} mph before it (top ${f1(top * MPH)})`);
   X.cans.put(g.view(), 50, 2, X.t);
   let fired = -1, out = -1, vmax = 0, a0 = 0;
@@ -423,7 +443,7 @@ await check('nitro feeds the heat bar; with the tyres gone it does not fire; the
 await check('nitro: one comes along every 12 to 16 s, never on a spot a car will be on, and one a car moves onto goes out', () => {
   const X = quietRun({ seed: 11, v: 50, lane: 2, density: { perKmLane: 5, bold: 0.04, speed: 1 }, rules: { nitro: true } });
   const seen = new Map(); let bad = 0;
-  run(150, () => laneD(g.path.laneOf(g.phys.d)), 46, () => {
+  run(150, openLane(), 46, () => {
     for (const c of X.cans.list) if (c.live && c.gone < 0 && !seen.has(c.id)) {
       seen.set(c.id, c.dare);
       // nobody stands on it as it is set down
