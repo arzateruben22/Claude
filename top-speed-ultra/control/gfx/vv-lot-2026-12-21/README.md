@@ -1,5 +1,7 @@
 # Vega & Vinnie’s · walk from the back door
 
+Ultra graphics sold separately. Included with the Founder Edition. These are internal test captures.
+
 Compare each before and after pair. The top row looks out from the back door. The bottom row shows the view from Claudina Court. Day is on the left, night on the right. The original frames are from `e07d412a`. The revised walk uses `3c74d98d` and the revised drive uses `4e92ec76`. The difference between those two revisions is the on-foot light color.
 
 | Preset and width | Relative luminance at 21:00 before | After | Change |
