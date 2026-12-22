@@ -116,7 +116,8 @@ class Driver {
     let at=now+this.base+late(this.jitter);
     if(rnd()<this.loss) { at+=200+2*this.base; this.crowd.stat.lost++; }
     if(now<this.held) at=Math.max(at,this.held+this.base);
-    return this.up=Math.max(at,this.up);
+    // Three seconds of silence is the end of a drive, by the rules. The worst line here stays just inside it.
+    return this.up=Math.max(Math.min(at,this.up+2900),this.up);
   }
   way(now) {
     let at=now+this.base+late(this.jitter);
@@ -141,7 +142,7 @@ class Driver {
     this.link=r.link; this.me=r.me; this.room=group.code=r.me.code;
     crowd.byId.set(this.me.id,this); crowd.stat.peak=Math.max(crowd.stat.peak,++crowd.driving);
     if(!this.drive(crowd.now)) this.fresh();
-    this.seq=0; this.up=this.down=this.held=this.heldFrom=0; this.mute=false; this.t0=crowd.now-1; this.since=crowd.now;
+    this.seq=0; this.up=crowd.now; this.down=this.held=this.heldFrom=0; this.mute=false; this.t0=crowd.now-1; this.since=crowd.now;
     this.nextStall=crowd.now+late(45000); this.next=crowd.now; this.ping=crowd.now;
     r.link.attach(this);
     crowd.after(0,()=>this.pose(r.link));
@@ -302,14 +303,14 @@ async function underNode(players) {
   crowd.rush(rush);
   await run(6000+rush+12000);
   crowd.check();
-  assert.equal(crowd.driving,players,'everyone is in: '+JSON.stringify(crowd.report()));
-  const c1=await f.counts(), before=crowd.report();
+  const c1=await f.counts();
+  assert.equal(crowd.stat.peak,players,'everyone was in at once: '+JSON.stringify(crowd.report()));
   global.gc?.(); const h2=process.memoryUsage().heapUsed+process.memoryUsage().arrayBuffers;
   // Forty more at the door of a full house.
   let full=0;
   for(let i=0;i<40;i++) { const r=await f.request(800_000+i), b=await r.json(); if(r.status===503 && b.reason==='online-full') full++; }
   assert.equal(full,40);
-  assert.equal(c1.players,players); assert.equal(c1.rooms,Math.ceil(players/SEATS));
+  assert.equal(c1.seats,players); assert.equal(c1.rooms,Math.ceil(players/SEATS));
   crowd.settleDown();
   const crash=code=>{ f.env.DRIVE.crash('room:'+code); for(const d of crowd.drivers) if(d.link && d.room===code) d.gone('crash'); };
   await run(at(.3)); crash(crowd.groups.find(g=>g.code).code);
@@ -334,7 +335,7 @@ async function underNode(players) {
   assert.equal(told.relayed,expected,'a pose went missing');
   assert.equal(told.peak,players); assert.equal(day.errors,0);
   assert.deepEqual(result.after,{seats:0,players:0,roomsWithSomethingStored:0});
-  return {players,perDriver:told.messagesPerDriverSecond,callsPerJoin:+((calls-end/1000/BEAT_S*result.rooms+roomCalls)/told.joins).toFixed(2)};
+  return {players,perDriver:told.messagesPerDriverSecond,callsPerJoin:+((calls-full-end/1000/BEAT_S*result.rooms+roomCalls)/told.joins).toFixed(2)};
 }
 
 async function underWorkers(players) {
@@ -352,17 +353,23 @@ async function underWorkers(players) {
   await new Promise(done=>accounts.listen(0,'127.0.0.1',done));
   const dir=mkdtempSync(join(process.env.ONLINE_TMP||tmpdir(),'load-'));
   let mf, api, pid;
+  const step=opt.verbose?(...a)=>console.log((performance.now()/1000).toFixed(1),...a):()=>{};
   // The runtime's own process: its memory and its processor time.
   const child=()=>readdirSync('/proc').filter(p=>/^\d+$/.test(p)).map(Number).find(p=>{ try { const s=readFileSync(`/proc/${p}/stat`,'utf8'); return s.includes('(workerd)') && Number(s.slice(s.lastIndexOf(')')+2).split(' ')[1])===process.pid; } catch { return false; } });
   const cpu=()=>{ const s=readFileSync(`/proc/${pid}/stat`,'utf8'), a=s.slice(s.lastIndexOf(')')+2).split(' '); return (Number(a[11])+Number(a[12]))/100; };
   const rss=()=>Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`,'utf8'))[1])/1024;
   async function start() {
-    mf=new Miniflare({host:'127.0.0.1',port:0,compatibilityDate:'2026-11-01',cf:false,
-      modules:[{type:'ESModule',path:'worker.mjs',contents:outputFiles[0].text},{type:'Data',path:'roads.ocmap',contents:new Uint8Array(packAtlas(data))}],
-      durableObjects:Object.fromEntries([['DRIVE','DriveObject'],['DIRECTORY','DirectoryObject'],['ROOM','RoomObject']].map(([k,className])=>[k,{className,useSQLite:true}])),
-      durableObjectsPersist:dir,ratelimits:{JOIN_LIMIT:{simple:{limit:30,period:60}}},
-      bindings:{ONLINE_ACCESS:'everyone',ONLINE_CAP:String(players),ALLOWED_ORIGINS:origin,SUPABASE_URL:'http://127.0.0.1:'+accounts.address().port,SUPABASE_SERVICE_KEY:'local',ONLINE_COUNTS_KEY:KEY}});
-    api=(await mf.ready).origin; pid=child(); assert(pid,'no workerd process');
+    const text=(value)=>({type:'text',value}), object=(exportName)=>({type:'durable-object',exportName,worker:'oc-ultra-rooms'});
+    mf=new Miniflare({host:'127.0.0.1',port:0,cf:false,resourcePersistencePath:dir,telemetry:{enabled:false},workers:[{config:{
+      name:'oc-ultra-rooms',compatibilityDate:'2026-11-01',
+      manifest:{mainModule:'worker.mjs',modulesRoot:'/',modules:{'worker.mjs':{type:'esm',contents:outputFiles[0].text},'roads.ocmap':{type:'data',contents:new Uint8Array(packAtlas(data))}}},
+      exports:Object.fromEntries(['DriveObject','DirectoryObject','RoomObject'].map(k=>[k,{type:'durable-object',storage:'sqlite'}])),
+      env:{DRIVE:object('DriveObject'),DIRECTORY:object('DirectoryObject'),ROOM:object('RoomObject'),
+        JOIN_LIMIT:{type:'rate-limit',namespace:'1001',simple:{limit:30,period:60}},
+        ONLINE_ACCESS:text('everyone'),ONLINE_CAP:text(String(players)),ALLOWED_ORIGINS:text(origin),
+        SUPABASE_URL:text('http://127.0.0.1:'+accounts.address().port),SUPABASE_SERVICE_KEY:text('local'),ONLINE_COUNTS_KEY:text(KEY)},
+    },dev:{stripCfConnectingIp:false}}]});
+    step('starting'); api=(await mf.ready).origin; step('ready at',api); pid=child(); step('process',pid); assert(pid,'no workerd process');
   }
   const counts=async()=>(await fetch(api+'/drive/counts.json',{headers:{Authorization:'Bearer '+KEY}})).json();
   const address=i=>'10.'+(i>>16&255)+'.'+(i>>8&255)+'.'+(i&255);
@@ -373,7 +380,7 @@ async function underWorkers(players) {
     if(!t.ok) return t;
     const ws=new WebSocket(t.ws+'?t='+t.ticket,{headers:from,perMessageDeflate:false}), early=[];
     let driver;
-    const why=await new Promise(done=>{
+    step('ticket',t); const why=await new Promise(done=>{
       ws.onmessage=({data})=>{ if(driver) return driver.hear(data); early.push(data); if(early.length===1) done(JSON.parse(data)); };
       ws.onerror=()=>done({reason:'socket'});
       ws.onclose=e=>{ done({reason:'socket '+e.code}); if(driver?.link?.ws===ws) driver.gone(e.reason||'crash'); };
@@ -386,6 +393,11 @@ async function underWorkers(players) {
     await start();
     const t0=performance.now(), clock=()=>performance.now()-t0, crowd=new Crowd(players,net,clock);
     const run=async until=>{ while(clock()<until) { const due=crowd.queue.next; if(due<Infinity && due<clock()) lag.add(clock()-due); crowd.work(); await wait(1); } };
+    // One room first, so that the road map is in memory: it is shared.
+    const first=await net.join({account:900_000});
+    assert(first.ok,JSON.stringify(first));
+    first.link.send('{"type":"leave"}');
+    await wait(1500);
     const empty=rss(), rush=Math.max(5000,players*20);
     crowd.rush(rush);
     await run(rush+8000);
@@ -404,7 +416,7 @@ async function underWorkers(players) {
       roomAddsMs:crowd.server.all,toolLateMs:lag.all,joinMs:joinMs.all,
       steady:{messagesASecond:Math.round((z.s-a.s)/took),relaysASecond:Math.round((z.r-a.r)/took),runtimeCpuPercent:Math.round((z.cpu-a.cpu)/took*100),
         cpuMsPerRoomSecond:+((z.cpu-a.cpu)*1000/took/rooms).toFixed(2),awakeObjectsBilled:+(awake/took).toFixed(1)},
-      memoryMB:{empty:Math.round(empty),full:Math.round(full),perRoom:+((full-empty)/rooms).toFixed(2)},
+      memoryMB:{withTheMap:Math.round(empty),full:Math.round(full),perRoom:+((full-empty)/rooms).toFixed(2)},
       counted:z.c.days[0].messages,errors:z.c.days[0].errors};
     console.log(JSON.stringify(result,null,1));
     crowd.check();

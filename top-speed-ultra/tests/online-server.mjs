@@ -282,6 +282,13 @@ test('messages held back buy no more of them: a burst only after a silence, neve
     return passed;
   };
   assert.deepEqual(flood(2500,60,2500),[15,15+24]);
+  // Two holds of two and a half seconds a second and a half apart: ten a second, all of it let through.
+  const {hub,time}=setup();
+  for(let i=0;i<100;i++) {
+    const t=i*100; time(t>=1000&&t<3500 ? 3500 : t>=5000&&t<7500 ? 7500 : t);
+    const ack=hub.submit(host,frame(i,{v:0,z:1}));
+    assert(ack.ok,'message '+i+': '+ack.reason);
+  }
   for(const every of [160,400,1000,1500,2900]) {
     const passed=flood(every,60,30000), sum=passed.reduce((a,b)=>a+b);
     assert(sum<=15*34,`a burst every ${every} ms: ${sum} messages in 30 s`);
