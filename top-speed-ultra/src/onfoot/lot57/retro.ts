@@ -121,7 +121,7 @@ class SurfaceAtlas {
 }
 
 type Lit = THREE.MeshStandardMaterial & Partial<THREE.MeshPhysicalMaterial>;
-interface Entry { orig: Lit; toon: THREE.MeshToonMaterial; atlas: boolean }
+interface Entry { orig: Lit; toon: THREE.MeshToonMaterial; atlas: boolean; off: () => void }
 
 export class Toon {
   private cache = new Map<THREE.Material, Entry>();
@@ -240,12 +240,15 @@ export class Toon {
         .replace('uniform float uRetroPoster;', 'uniform float uRetroPoster;\n#ifdef RETRO_ATLAS\nuniform mat3 uRetroUV;\nuniform vec4 uRetroRect;\n#endif');
     };
     t.customProgramCacheKey = () => 'lot57-retro|' + ownKey + '|' + Object.keys(defines).join(',');
-    const entry: Entry = { orig: s, toon: t, atlas: !!atlasU };
-    this.cache.set(m, entry); this.entries.push(entry); this.mine.add(t); this.counts.materials++;
-    m.addEventListener('dispose', () => {
+    // (the material may outlive this page: your car's paint is the game's own. Its listener is taken off with the look,
+    // or it would hold this page's renderer and scene for as long as the game runs)
+    const off = () => {
       const e = this.cache.get(m); if (!e) return;
       this.cache.delete(m); const k = this.entries.indexOf(e); if (k >= 0) this.entries.splice(k, 1); e.toon.dispose();
-    });
+    };
+    const entry: Entry = { orig: s, toon: t, atlas: !!atlasU, off };
+    this.cache.set(m, entry); this.entries.push(entry); this.mine.add(t); this.counts.materials++;
+    m.addEventListener('dispose', off);
     return t;
   }
   /** a material's own patch carries over only if it touches nothing a toon shader lacks */
@@ -259,7 +262,7 @@ export class Toon {
   }
   dispose() {
     this.unstyle();
-    for (const e of this.entries) e.toon.dispose();
+    for (const e of this.entries) { e.orig.removeEventListener('dispose', e.off); e.toon.dispose(); }
     this.cache.clear(); this.entries.length = 0; this.counts.materials = 0;
   }
 }
