@@ -687,7 +687,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | op | args | returns |
 |---|---|---|
 | `catalog.get` | | `{ shop /* publicConfig */, stock, line, pay: gateway.public() }` |
-| `slots.day` | `{ lines, date, resourceId, partySize, postal or zone, each, all }` | `{ date, slots, reason }` |
+| `slots.day` | `{ lines, date, resourceId, partySize, postal or zone, each, all, moving }` | `{ date, slots, reason }`. `moving`: the manage token of the visit being moved (staff: its id). Its own time does not stand in the way, so a visit can move by half an hour. The same on `slots.days` and `slots.next` |
 | `slots.days` | `{ lines, from, count /* 1 to 42 */, resourceId, partySize, postal or zone }` | `{ days: [{ date, open, left }] }` |
 | `slots.next` | `{ lines, resourceId, partySize, postal or zone, scan /* 1 to 30 */, count /* 1 to 6 */ }` | `{ slots: [{ date, start, end, resourceId }] }` |
 | `quote.get` | request | quote |
@@ -878,6 +878,13 @@ core.parts.account(el, opts)           sign in by emailed link; upcoming, past, 
 core.parts.order(el, token, opts)      order status that updates itself
 core.parts.purchase(el, token, opts)   a gift card or a prepaid code: code, QR, uses left, print
 core.parts.paylink(el, opts)           reads #p=: what it is for, the tip, the payment step
+core.parts.gift(el, opts)              reads #c=: a gift card, for the person who got it
+core.parts.wait(el, opts)              reads #w=: a place on the waiting list, and the openings to take
+core.parts.fromLink(el, opts)          the right one of the above for the link the page was opened with. One page for every emailed link
+core.parts.times(el, query, opts)      the days and the free times. opts.onPick(slot, date), opts.onWait(date)
+core.parts.fields(el, list, opts)      questions or a form from shop.js as fields. -> { read, check, showError }
+core.parts.done(el, result, opts)      what was just booked, ordered or bought
+core.parts.problem(el, error, opts)    a refusal in words, with the next free times as buttons
 ```
 
 Class hooks are `c-<part>` and `c-<part>__<element>`, listed at the top of `parts.js`. Every interactive element is a real `button`, `a`, `input` or `select` with a label. Errors are announced (`role="alert"`), and focus moves to what changed.
@@ -964,4 +971,5 @@ Questions the first builders raised, settled. The rules are in the sections abov
 - `ops-book.js`, `tables.js`, `schema.sql`: `until` on `wait.join` (`waits.until_day`).
 - `ops-staff.js`: `admin.booking.repeat` books with the plan or pack credit when the first visit did, and lists what has no credit left as `no_credit`.
 - `seed.js`: `seed.load` for timed sessions and for tables by the clock, `seed.line`. In a preview of a real shop: past visits at today's prices, sample people by number, notes that begin with "Sample note", and never one of the shop's photos on a sample person.
+- `ops-book.js`, `parts.js`: `moving` on the three `slots` operations, and changing how many people come (`manage.change`) in the manage part.
 - `http.mjs`: a photo's body may be 7 MB (5 MB as it was, a third more as text). Messages that are due are sent right after a sign-in link or a staff code is asked for.
