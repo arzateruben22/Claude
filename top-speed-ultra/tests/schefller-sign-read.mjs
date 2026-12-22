@@ -112,7 +112,9 @@ for (const dir of ['west', 'east']) for (const lane of lanes) for (const cam of 
       g.city.group.updateMatrixWorld(true); const e = g.city.group.matrixWorld.elements;
       const Q = (x, y, z) => P(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
       // the run's score box (top right): the HUD's own, not something planted in front of the sign
-      let hud = null; for (const el of document.querySelectorAll('div,section,aside')) { if (!/^\s*(CLEAN|DRIFT|NEAR|AIR|SPEED)\b/.test(el.textContent ?? '')) continue; const b = el.getBoundingClientRect(); if (b.width > 60 && b.width < 230 && b.height > 30 && b.height < 110 && (!hud || b.width * b.height > (hud[2] - hud[0]) * (hud[3] - hud[1]))) hud = [b.left, b.top, b.right, b.bottom]; }
+      let hud = null; for (const el of document.querySelectorAll('body *')) { if (!/^\s*(clean|drift|near|air|speed|combo)\b/i.test(el.textContent ?? '') || !/goal|best/i.test(el.textContent ?? '')) continue; const b = el.getBoundingClientRect(); if (b.width > 60 && b.width < 230 && b.height > 30 && b.height < 110 && (!hud || b.width * b.height > (hud[2] - hud[0]) * (hud[3] - hud[1]))) hud = [b.left, b.top, b.right, b.bottom]; }
+      // (when the box is not found by its text: its place on the 390 x 844 screen this test runs at)
+      hud ??= [266, 158, 384, 212];
       return { x: g.phys.x, z: g.phys.z, hud, quads: cells.map((c) => [Q(c.x0, c.y0, c.z), Q(c.x1, c.y0, c.z), Q(c.x1, c.y1, c.z), Q(c.x0, c.y1, c.z)]) };
     }, cells);
     const png = await page.screenshot({ type: 'png' });
