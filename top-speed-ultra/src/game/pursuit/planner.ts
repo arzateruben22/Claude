@@ -197,7 +197,7 @@ export class Planner {
       const across = this.free();
       for (let i = 0; i <= N; i++) this.spareX[i] = x[i];
       for (let i = 0; i <= N; i++) x[i] = clamp(d0 + vd0 * 0.35 * (1 - Math.exp((-i * H) / 0.35)), this.dMin, this.dMax);
-      if (this.free() <= across) for (let i = 0; i <= N; i++) x[i] = this.spareX[i];
+      if (this.free() < across) for (let i = 0; i <= N; i++) x[i] = this.spareX[i];
       this.keep(p, this.check(), BLOCK);
     }
     this.ready = true;

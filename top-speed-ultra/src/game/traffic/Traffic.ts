@@ -39,6 +39,7 @@ export interface TrafficLevel { perKmLane: number; bold: number; speed?: number 
 // how hard the patrol cars chase (Game sets it from Pursuit's heat): `close`, m/s over your speed while they catch up;
 // `top`, their own top speed (m/s); `ramEvery`, seconds between a cop's bumper taps; `ease`, m/s slower than you they
 // drive while the Autopilot has your car (0: they chase)
+const COP_CLEAR = 30;                  // m/s
 export interface CopTuning { close: number; top: number; ramEvery: number; ease?: number }
 const BAR_Z = -0.1;                  // the light bar's place along the patrol car
 const COP_PAINT = 0x14171c;          // black (the light bar reads against it)
@@ -384,6 +385,7 @@ export class Traffic {
           v0 = c.stopT > 0 ? 0 : clamp(back > 160 ? player.v + T.close * 1.5 : back > 40 ? player.v + T.close : back > 12 ? player.v + Math.max(4, T.close * 0.45) : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, back > 0 ? Math.max(T.top, player.v + T.close) : T.top);   // (owner, 2026-12-01: "where do the cops show up?": at 200 mph they could never reach you; behind you a unit now always has the pace to close)
         }
         if (c.cop && !c.blockFor && this.cop.ease && playerHere && c.s < player.s) v0 = Math.min(v0, Math.max(0, player.v - this.cop.ease));
+        else if (c.cop && !c.blockFor && this.cop.ease && playerHere) v0 = Math.max(v0, COP_CLEAR);      // (one in front does not slow you to a stop meanwhile)
         if (path instanceof FreewayReturn) v0=Math.min(v0,path.source.main?19:15);
         const aMax = A * (c.cop ? 5 : c.bold ? IDM.boldAccel : 1);
         // (a patrol car drives close: a short headway and hard braking assumed, so a slower car ahead holds it only

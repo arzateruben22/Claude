@@ -20,16 +20,17 @@ try {
   await page.goto(pathToFileURL(GAME).href);
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loading-screen'), null, { polling: 500 });
   await page.addStyleTag({ content: '.overlay:has(.panel.paused){display:none!important}' });
-  await page.locator('.btn.primary.go').click();
+  await page.locator('.mode-cell.pursuit > [role="radio"]').first().evaluate((b) => b.click());
+  await page.locator('.btn.primary.go').first().evaluate((b) => b.click());
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loading-screen,.loadbar'), null, { polling: 500 });
   await page.evaluate(() => {
-    const g = window.__game; g.skipIntro?.(); g.setPaused(true);
+    const g = window.__game; if (g.mode !== 'survival') throw Error('not a Pursuit run: ' + g.mode); g.skipIntro?.(); (g.paused = true);
     let a = 7; Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     g.setCam('cockpit'); g.drops.quietRing = true; g.endRun = () => {};
     const m = g.findMain('CA-91 East'); g.placeCar(m, 5200, 2, 70); g.apLane = 2;
     g.traffic.reseed(12); g.traffic.fill(g.view());
     Object.assign(g.pur, { t: 95, heat: 4, bust: 0, spawnT: 0, free: 99, under: 0 }); g.copTune();
-    g.setPaused(false); g.fastForward(4, {}, 70); g.setPaused(true);
+    (g.paused = false); g.fastForward(4, {}, 70); (g.paused = true);
   });
   const shots = [];
   const shoot = async (name) => {
@@ -42,20 +43,20 @@ try {
     await page.screenshot({ path: path.join(out, file), type: 'jpeg', quality: 84 });
     shots.push({ file, ...st, more: { calls: st.on.calls - st.off.calls, tris: st.on.tris - st.off.tris } }); console.log(JSON.stringify(shots.at(-1)));
   };
-  const drive = (secs) => page.evaluate((secs) => { const g = window.__game; g.setPaused(false); g.fastForward(secs, {}); g.setPaused(true); }, secs);
-  const cam = (c) => page.evaluate((c) => { const g = window.__game; g.setPaused(false); g.setCam(c); g.camBlend = 1; g.setPaused(true); for (let i = 0; i < 90; i++) g.updateCamera(1 / 30); }, c);
+  const drive = (secs) => page.evaluate((secs) => { const g = window.__game; (g.paused = false); g.fastForward(secs, {}); (g.paused = true); }, secs);
+  const cam = (c) => page.evaluate((c) => { const g = window.__game; (g.paused = false); g.setCam(c); g.camBlend = 1; (g.paused = true); for (let i = 0; i < 90; i++) g.updateCamera(1 / 30); }, c);
   await page.evaluate(() => { const g = window.__game, p = g.phys, l = g.path.laneOf(p.d); g.drops.ring.put(g.path, p.s + 110, l, 110); g.drops.ring.t += 2; });
   await shoot('ring-far');
-  await page.evaluate(() => { const g = window.__game; g.setPaused(false); let k = 0; while (g.drops.ring.s - g.phys.s > 24 && k++ < 600) g.fastForward(1 / 120, {}, 70); g.setPaused(true); });
+  await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (g.drops.ring.s - g.phys.s > 24 && k++ < 600) g.fastForward(1 / 120, {}, 70); (g.paused = true); });
   await shoot('ring-near');
-  await page.evaluate(() => { const g = window.__game; g.setPaused(false); let k = 0; while (!g.pilot.on && k++ < 200) g.fastForward(1 / 120, {}, 70); if (!g.pilot.on) g.pilotTake(); g.setPaused(true); });
+  await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (!g.pilot.on && k++ < 200) g.fastForward(1 / 120, {}, 70); if (!g.pilot.on) g.pilotTake(); (g.paused = true); });
   await drive(1.9); await shoot('gem-seat');
   await drive(2.4); await cam('chase'); await shoot('gems-behind');
   await drive(1.2); await shoot('threading-behind');
   await cam('cockpit'); await shoot('wheel-half');
-  await page.evaluate(() => { const g = window.__game; g.setPaused(false); let k = 0; while (g.pilot.on && g.pilot.left > 0.45 && k++ < 1200) g.fastForward(1 / 120, {}); g.setPaused(true); });
+  await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (g.pilot.on && g.pilot.left > 0.45 && k++ < 1200) g.fastForward(1 / 120, {}); (g.paused = true); });
   await shoot('hand-over');
-  await page.evaluate(() => { const g = window.__game; g.setPaused(false); let k = 0; while (g.pilot.on && k++ < 400) g.fastForward(1 / 120, {}); g.fastForward(0.3, { throttle: 1 }); g.setPaused(true); });
+  await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (g.pilot.on && k++ < 400) g.fastForward(1 / 120, {}); g.fastForward(0.3, { throttle: 1 }); (g.paused = true); });
   await shoot('yours');
   writeFileSync(path.join(out, `${preset}-${size}-${hour}.json`), JSON.stringify({ shots, errors }, null, 1));
   if (errors.length) { code = 1; console.log('page errors', errors.slice(0, 5)); }

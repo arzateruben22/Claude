@@ -15,7 +15,8 @@ export const DROPS = {
     more: 1.5,                       // and keeps the wheel at most this much longer while the lane ahead is not clear
     coast: 1.8,                      // the car is yours; until you steer, for at most this long, it goes on holding its lane
     free: 4,                         // s with no minimum speed after it: the car is yours again
-    give: 0.5,                       // touching the brake: the car is yours this soon (straightened first)
+    give: 0.5, giveMore: 0.7,        // touching the brake: the car is yours this soon (straightened first); at most this much later when it is just going round somebody
+    pastIn: 1.3,                     // s: somebody in the way this close is somebody it is going round
     ease: 7,                         // m/s slower than you the police drive meanwhile
     grip: 1.5,                       // the tyres' grip while it drives (Locked In's is 1.35): it is better than you
     handling: 0.2,                   // and the car's handling profile, whatever the player's: his comes back with the wheel

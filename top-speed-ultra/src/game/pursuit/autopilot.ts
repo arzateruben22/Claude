@@ -126,6 +126,7 @@ export class Autopilot {
     if (path !== this.on1) { this.on1 = path; this.plan.ready = false; this.since = 1e9; }      // (another road: another frame)
     if (!this.plan.ready) this.path = v * p.r;
     if (this.since >= P.every) this.replan(p, path, T, scale, vd);
+    this.round = this.giving >= 0 && this.clearAhead(p, path) < A.pastIn; if (this.giving < 0) this.rounded = false; else if (this.round) this.rounded = true;
     if (this.over(p, path, k, rel, vd)) return false;
     this.hold(dt, c, p, v, vd, k);
     return true;
@@ -161,6 +162,7 @@ export class Autopilot {
   }
   /** the same for somebody else's plan (the gem line's scout) */
   scan(plan: Planner, p: CarPhysics, path: Path, T: Traffic, scale: number) { return this.survey(plan, p, path, T, scale, this.vd); }
+  private rounded = false; private round = false;                   // asked for the car back just as it goes round somebody: it finishes that first
   private vd = 0;                          // m/s sideways, to the right
   private on1: Path | null = null;         // the road the plan in force is drawn on
   private replan(p: CarPhysics, path: Path, T: Traffic, scale: number, vd: number) {
@@ -174,8 +176,8 @@ export class Autopilot {
   private over(p: CarPhysics, path: Path, k: number, rel: number, vd: number) {
     const early = this.giving >= 0;
     if (early ? this.giving < 0.12 : this.t < A.secs) return false;
-    const last = early ? this.giving >= A.give : this.t >= A.secs + A.more;
-    if (!last && !this.settled(p, path, k, rel, vd)) return false;
+    const last = early ? this.giving >= A.give + (this.rounded ? A.giveMore : 0) : this.t >= A.secs + A.more;
+    if (!last && !(early ? !this.round && Math.abs(rel) < 0.02 && Math.abs(vd) < 0.6 : this.settled(p, path, k, rel, vd))) return false;
     this.stop(early ? 'brake' : 'done');
     return true;
   }
@@ -209,7 +211,7 @@ export class Autopilot {
     const off = Math.abs(now.d - p.d);
     if (off > this.seen.off) this.seen.off = off;
     // (asked for the car back: no more line, only straight along the road from where it is)
-    if (this.giving >= 0) { soon.d = p.d + vd * A.lead; soon.vd = soon.ad = soon.jd = 0; }
+    if (this.giving >= 0 && !this.round) { soon.d = p.d + vd * A.lead; soon.vd = soon.ad = soon.jd = 0; }
     // sideways, the line's own push, turned in early for its change, and what brings the car back onto it: its place, its speed and
     // its push against the line's, weighed so an error dies away at `firm` a second without a swing
     const w = A.firm, bend = k * v * v, push = soon.ad + lag * soon.jd + lag * w * w * w * (soon.d - p.d - vd * A.lead) + 3 * lag * w * w * (soon.vd - vd) + (3 * lag * w - 1) * (soon.ad - (bend - this.path));
