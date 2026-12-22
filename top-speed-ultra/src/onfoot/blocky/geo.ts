@@ -85,6 +85,12 @@ export class MeshBuild {
   faceVerts: number[] = []; faceUV: number[] = [];
   /** the vertices that follow two bones (long hair, from the head to the body): vertex, second bone, its share */
   mix: [number, number, number][] = [];
+  /** what each vertex is made of and how freely it moves (ultra/wardrobe/cloth.ts): only on a figure that wears an outfit */
+  cloth: number[] = [];
+  /** the vertices from `from` on are of this fabric; `sway` 0..1, one number or by place */
+  tag(from: number, fab: number, sway: number | ((x: number, y: number, z: number) => number) = 0) {
+    for (let v = from; v < this.verts; v++) { this.cloth[v * 2] = fab; this.cloth[v * 2 + 1] = typeof sway === 'number' ? sway : sway(this.pos[v * 3], this.pos[v * 3 + 1], this.pos[v * 3 + 2]); }
+  }
   constructor(private white: [number, number]) {}
   /** where a vertex with no paint of its own samples the atlas */
   get whiteUV() { return this.white; }
@@ -296,6 +302,7 @@ export class MeshBuild {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('aLod', new THREE.Float32BufferAttribute(this.lod, 2));
+    if (this.cloth.length) g.setAttribute('aCloth', new THREE.Float32BufferAttribute(Float32Array.from({ length: n * 2 }, (_, i) => this.cloth[i] ?? 0), 2));
     const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
     for (let v = 0; v < n; v++) { si[v * 4] = this.bone[v]; sw[v * 4] = 1; }
     for (const [v, b, w] of this.mix) { si[v * 4 + 1] = b; sw[v * 4] = 1 - w; sw[v * 4 + 1] = w; }
