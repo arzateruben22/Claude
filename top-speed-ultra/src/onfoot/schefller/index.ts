@@ -1,0 +1,268 @@
+// The Schefller, inside: what the page holds (lot57 main.ts makes one). It builds the building in small slices when you
+// come near its doors and gives everything back when you walk away; draws only the storey you are on; runs the
+// buttons, the lift's panel, the concierge, the cat and the sounds. Where you are is walk.ts; how a room is made and
+// lit is room.ts. Nothing is fetched and nothing covers the screen: the doors stay shut until there is a room.
+import * as THREE from 'three';
+import type { Hud } from '../lot57/hud';
+import type { Player } from '../lot57/player';
+import type { Seat } from '../lot57/venue';
+import type { Collider } from '../lot57/collide';
+import { buildPerson, type Person } from '../people';
+import { staffPerson } from '../cast';
+import { paintAtlas } from './atlas';
+import { Cat, CAT_NAME, SPOTS } from './cat';
+import { ACCENT, cab, LANDING_WINDOW, liftLeaf, shaft, stairCloser, stairLeaf, stairModule } from './core';
+import { BENCH, hall, HALL, HALL_RECTS, neighbours, WINDOW } from './floor';
+import { DESK, doorLeaf, frontFrame, lobby, LOBBY, LOBBY_RECTS, LOBBY_SEATS, PANES } from './lobby';
+import { glassMaterial, GLOSS_LAMPS, LEVEL, Room, roomMaterial, shadowMaterial } from './room';
+import { inStair, levelY, LIFT, STAIR_A, STAIR_B, stairIn, STOREYS, type DrawState, type Level, type LevelId, type Stair } from './levels';
+import { aim, BUDGET, seesEnd, seesFront, seesLanding } from './states';
+import { HouseSound } from './sound';
+import { House, inCab } from './walk';
+
+export { openStreet } from './walk';
+export type { Level } from './levels';
+export type HouseAct = 'Up' | 'Down' | 'Sit' | 'Stand' | 'Pet' | 'Talk';
+export interface HouseCtx {
+  scene: THREE.Scene; camera: THREE.PerspectiveCamera; renderer: THREE.WebGLRenderer; player: Player; hud: Hud;
+  /** the street's front doors (openStreet) and what re-reads the street's walls */
+  door: Collider; refresh: () => void;
+  /** the page's packed world (the shell's panes are in it) */
+  meshes: readonly THREE.Mesh[];
+  quality: () => 'low' | 'hd' | 'ultra'; people: () => 'phone' | 'high'; reduced: () => boolean; paused: () => boolean; volume: () => number; hour: () => number; daylight: () => number;
+  avatar: () => Person | null; hemi: THREE.HemisphereLight | null; toCar: () => void;
+}
+/** build when you are this near the doors; give it all back beyond the second */
+const COME = 48, GO = 66, FADE = [30, 42];
+const row = (id: LevelId) => (id === 'L' ? 0 : id === 'R' ? 1 : Number(id));
+const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+type RoomMesh = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+
+interface Built {
+  atlas: THREE.CanvasTexture; glass: THREE.ShaderMaterial; frontGlass: THREE.ShaderMaterial; under: THREE.InstancedMesh;
+  lobby: RoomMesh; front: RoomMesh; frontPanes: THREE.Mesh; doors: { leaf: RoomMesh; pane: THREE.Mesh; hand: number }[];
+  hall: RoomMesh; stuff: RoomMesh[]; hallPane: THREE.Mesh; cab: RoomMesh; cabLeaves: RoomMesh[]; landLeaves: RoomMesh[]; shaft: RoomMesh;
+  stairs: { tall: THREE.BufferGeometry; a: THREE.BufferGeometry; b: THREE.BufferGeometry }; flights: { s: Stair; k: number; mesh: RoomMesh; pane: THREE.Mesh | null; leaf: RoomMesh }[];
+  closeL: RoomMesh; close2: RoomMesh; close5A: RoomMesh; close5B: RoomMesh; shade: THREE.Mesh; cat: Cat; host: Person; spots: [number, number][]; tris: Record<string, number>;
+}
+
+export class Schefller {
+  readonly house: House; readonly root = new THREE.Group(); readonly sound = new HouseSound();
+  private built: Built | null = null; private work: Generator<void> | null = null; private shell: { mesh: THREE.Mesh; at: number[]; was: number[] }[] = [];
+  private panel: HTMLElement; private keys = (e: KeyboardEvent) => { const k = e.key.toUpperCase(); if (!e.repeat && this.house.inLift && (k === 'L' || k === '1' || /^[2-5R]$/.test(k))) this.press(k === '1' ? 'L' : k as LevelId); };
+  private sayT = 0; private lineI = 0; private hidden: THREE.Object3D[] = []; private hemi = 1; private clock = 0; private visit = 0; private path: THREE.Mesh | null = null;
+  state: DrawState = 'street'; /** nothing of the street is in view */ blind = false; buildMs = 0; private slices = 0; longest = 0;
+  constructor(private c: HouseCtx) {
+    this.root.name = 'schefller-inside'; c.scene.add(this.root);
+    const h = this.house = new House(c.player);
+    h.onFront = (open) => { if (open) this.sound.start(); this.sound.doors(true); }; h.onLiftDoors = () => { if (h.cur) this.sound.doors(); }; h.onStairDoor = () => this.sound.doors(true); h.lift.onDing = (up) => { if (h.cur) this.sound.ding(up); }; h.onCar = c.toCar;
+    h.onLevel = (to, from) => this.arrived(to, from);
+    this.panel = this.makePanel(); addEventListener('keydown', this.keys);
+    this.pave();
+  }
+  get inside() { return this.house.cur !== null; }
+  /** (the rooftop) one more storey: see levels.ts */
+  addLevel(level: Level) { this.house.addLevel(level); this.fillPanel(); }
+
+  // ----------------------------------------------------------------------------------------------- the buttons
+  private makePanel() {
+    const p = document.createElement('div'); p.id = 'liftPanel'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Lift');
+    const css = document.createElement('style'); css.textContent = '#liftPanel{position:absolute;right:calc(12px + var(--safe-r));bottom:calc(214px + var(--safe-b));display:none;flex-direction:column-reverse;gap:8px;padding:8px;border-radius:34px;background:var(--panel);border:1px solid var(--line)}#liftPanel.on{display:flex}#liftPanel button{width:50px;height:50px;border-radius:50%;border:3px solid var(--c);background:rgba(12,18,22,.86);color:#fff6e2;font:800 22px var(--cond);padding:0;transition:background .15s}#liftPanel button[aria-current=true]{background:var(--c);color:#fff;box-shadow:0 0 0 2px rgba(255,246,226,.85)}#liftPanel button.going{background:#ffe2a8;color:#2a1d10}@media (max-height:520px){#liftPanel{flex-direction:row;right:auto;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b))}}#hud.typing #liftPanel{display:none}';
+    p.append(css); document.getElementById('hud')?.append(p); this.fillPanel(p); return p;
+  }
+  private fillPanel(p = this.panel) {
+    p.querySelectorAll('button').forEach((b) => b.remove());
+    STOREYS.forEach((id, i) => { if (!this.house.levels.has(id)) return; const b = document.createElement('button'); b.type = 'button'; b.textContent = id; b.dataset.level = id; b.style.setProperty('--c', '#' + ACCENT[i].toString(16).padStart(6, '0')); b.setAttribute('aria-label', this.house.levels.get(id)!.name); b.onclick = () => this.press(id); p.append(b); });
+  }
+  press(id: LevelId) {
+    const l = this.house.levels.get(id), why = l?.open() ?? null; if (why) { this.c.hud.toast(why, 3); return false; }
+    const ok = this.house.press(id); if (ok) this.sound.press(); return ok;
+  }
+  private pair: [HouseAct | null, HouseAct | null] = [null, null]; private seat: Seat | null = null;
+  private catNear() { const b = this.built, s = b?.cat.spot, p = this.c.player; return !!b && !!s && s.level === this.house.id && b.cat.petting <= 0 && Math.hypot(p.x - s.x, p.z - s.z) < 1.45; }
+  private seats(id = this.house.id): Seat[] { return id === 'L' ? LOBBY_SEATS : id === 'street' || id === 'R' ? [] : BENCH; }
+  private taken(s: Seat) { const c = this.built?.cat.spot; return !!c && c.level === this.house.id && Math.hypot(c.x - s.x, c.z - s.z) < 0.5; }
+  /** what the two action buttons offer in here; null on the street (the page's own) */
+  actions(): [HouseAct | null, HouseAct | null] | null {
+    const h = this.house, p = this.c.player, a = this.pair; a[0] = a[1] = null; this.seat = null; if (!h.cur) return null;
+    const put = (l: HouseAct) => { if (!a[0]) a[0] = l; else if (!a[1]) a[1] = l; };
+    if (p.seat) { put('Stand'); if (this.catNear()) put('Pet'); return a; }
+    if (h.inLift) { if (h.lift.mode !== 'moving') { if (h.next(1)) put('Up'); if (h.next(-1)) put('Down'); } return a; }
+    if (this.catNear()) put('Pet');
+    const st = h.stairHere; if (st) { const [up, dn] = h.flights(st.stair); if (up) put('Up'); if (dn) put('Down'); return a; }
+    for (const s of this.seats()) if (!this.taken(s) && Math.hypot(p.x - s.ax, p.z - s.az) < 1 && (!this.seat || Math.hypot(p.x - s.ax, p.z - s.az) < Math.hypot(p.x - this.seat.ax, p.z - this.seat.az))) this.seat = s;
+    if (this.seat) put('Sit'); if (h.id === 'L' && Math.hypot(p.x - DESK.x, p.z - DESK.z - 1.1) < 1.7 && p.z > DESK.z) put('Talk');
+    return a;
+  }
+  act(label: string | null): string | null {
+    const h = this.house, p = this.c.player, b = this.built; if (!label || !b || !h.cur) return null;
+    if (label === 'Stand') p.stand(true);
+    else if (label === 'Sit') { this.actions(); if (!this.seat) return null; const s = this.seat; p.sit(s, true); if (BENCH.includes(s)) p.look(-1.35, 0.02); }
+    else if (label === 'Pet') { b.cat.pet(); if (b.cat.pets % 3 === 1) this.sound.meow(); this.c.hud.caption(CAT_NAME, ['Prrrp.', 'She leans into your hand.', 'Purring, at length.', 'She shows you the other cheek.'][(b.cat.pets - 1) % 4], 2.6); }
+    else if (label === 'Talk') this.talk();
+    else if (label === 'Up' || label === 'Down') { const d = label === 'Up' ? 1 : -1; if (h.inLift) { const n = h.next(d); if (!n || !this.press(n)) return null; } else if (!h.climb(d)) return null; }
+    else return null;
+    return label.toLowerCase();
+  }
+  private talk() {
+    const b = this.built!, hr = this.c.hour(), hello = hr < 5 ? 'Up late, or up early?' : hr < 12 ? 'Good morning.' : hr < 18 ? 'Good afternoon.' : 'Good evening.', s = b.cat.spot;
+    const lines = [`${hello} Welcome to The Schefller. The halls are open, have a wander.`, `Looking for ${CAT_NAME}? She was ${s.where}. She likes the cheek, not the belly.`, 'Red is two, yellow three, blue four, teal five. The lift knows them all; so do the stairs.', 'Every landing on the front stairs has a window. Four at sunset is the one I would pick.', 'The bench at the end of each hall is for sitting. People forget they are allowed to.'];
+    const l = lines[this.lineI++ % lines.length], sec = 2.2 + l.length * 0.05; this.c.hud.caption('Odette', l, sec); b.host.say(l, sec); this.sayT = sec;
+  }
+  /** a tap: what of the building it lands on, if anything nearer than `far`. Returns the walk, or undefined (not ours) */
+  tap(ray: THREE.Raycaster, far: number) {
+    const b = this.built, h = this.house, p = this.c.player; if (!b) return undefined;
+    const was = ray.far, hit = ray.intersectObjects([b.lobby, b.hall, b.cab, ...b.stuff, ...b.flights.map((f) => f.mesh)].filter((m) => m.visible), false)[0]; ray.far = was;
+    if (!h.cur) { if (!hit || hit.distance > far + 0.5 || hit.point.z > -91.3) return undefined; return h.enterFor(hit.point.x, Math.max(-103, Math.min(-92.4, hit.point.z))); }
+    const s = b.cat.spot, v = new THREE.Vector3(s.x, h.cur.y + s.y + 0.18, s.z);
+    if (s.level === h.id && ray.ray.distanceToPoint(v) < 0.3 && v.distanceTo(ray.ray.origin) < (hit?.distance ?? 60) + 0.6) { const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < 1.45) { this.act('Pet'); return [[p.x, p.z]] as [number, number][]; } return p.goTo(s.x + ((p.x - s.x) / d) * 0.95, s.z + ((p.z - s.z) / d) * 0.95); }
+    if (!hit) { const d = ray.ray.direction; if (d.z > 0.1 && h.id === 'L' && ray.ray.origin.z + d.z * 40 > -91) return p.goTo(-20, -89.2); return null; }
+    const seat = this.seats().find((q) => !this.taken(q) && Math.hypot(hit.point.x - q.x, hit.point.y - h.cur!.y - q.y, hit.point.z - q.z) < 0.55); if (seat) return p.goTo(seat.ax, seat.az, { seat });
+    const n = hit.face!.normal, back = n.y < 0.6 ? 0.5 : 0; return p.goTo(hit.point.x + n.x * back, hit.point.z + n.z * back);
+  }
+
+  // ----------------------------------------------------------------------------------------------- building it
+  private material(id: LevelId, atlas: THREE.Texture, rects: number[][] = [], ceil = 3) {
+    const m = roomMaterial(atlas), u = m.uniforms; if (this.c.quality() !== 'low') m.defines = { GLOSSY: 1 };
+    this.dress(m, id); u.uCeil.value = ceil; rects.slice(0, GLOSS_LAMPS).forEach((r, i) => u.uRects.value[i].set(r[0], r[1], r[2], r[3])); return m;
+  }
+  private dress(m: THREE.ShaderMaterial, id: LevelId) { m.uniforms.uFloor.value = row(id); m.uniforms.uAccent.value.setHex(ACCENT[STOREYS.indexOf(id)]); }
+  private *build(): Generator<void> {
+    const q = this.c.quality(), group = this.root, tris: Record<string, number> = {}, glass = glassMaterial(), frontGlass = glassMaterial(); frontGlass.uniforms.uShut.value = 1;
+    const atlas = paintAtlas(q === 'low' ? 512 : 1024); yield; this.c.renderer.initTexture(atlas); yield;
+    const mesh = (g: THREE.BufferGeometry, id: LevelId, name: string, o: { rects?: number[][]; ceil?: number } = {}): RoomMesh => { const m = new THREE.Mesh(g, this.material(id, atlas, o.rects, o.ceil)); m.name = 'schefller-' + name; m.visible = false; group.add(m); tris[name] = (g.index?.count ?? 0) / 3; return m; };
+    const bake = function* (r: Room) { yield; yield* r.bake(10); const g = r.geometry(); yield; return g; };
+    const pane = (P: number[][], mat: THREE.Material, name: string) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); g.setIndex(P.flatMap((_, i) => (i % 4 ? [] : [i, i + 1, i + 2, i, i + 2, i + 3]))); g.computeVertexNormals(); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = 'schefller-' + name; m.visible = false; m.renderOrder = 3; group.add(m); return m; };
+    const L0 = levelY('L');
+    // the lobby and its front
+    const rl = lobby(), spots: [number, number][] = SPOTS.map(() => [1, 0.3]); SPOTS.forEach((s, i) => { if (s.level === 'L') spots[i] = rl.lightAt([s.x, s.y + 0.2, s.z], [0, 1, 0]); });
+    const lob = mesh(yield* bake(rl), 'L', 'lobby', { rects: LOBBY_RECTS, ceil: LOBBY.ceiling }); lob.position.y = L0;
+    const front = mesh(yield* bake(frontFrame()), 'L', 'front'); front.position.y = L0;
+    const frontPanes = pane(PANES.flatMap(([a, b, y0, y1]) => [[a, L0 + y0, -91], [b, L0 + y0, -91], [b, L0 + y1, -91], [a, L0 + y1, -91]]), frontGlass, 'front-glass');
+    const doors: Built['doors'] = []; for (const hand of [-1, 1] as const) { const leaf = mesh(yield* bake(doorLeaf(hand)), 'L', 'door'); const a = hand > 0 ? 0.06 : -1.54, b = hand > 0 ? 1.54 : -0.06; doors.push({ hand, leaf, pane: pane([[a, 0.12, 0], [b, 0.12, 0], [b, LOBBY.doorTop - 0.08, 0], [a, LOBBY.doorTop - 0.08, 0]], frontGlass, 'door-glass') }); }
+    // the lift
+    const cb = mesh(yield* bake(cab()), 'L', 'cab'), cabLeaves: RoomMesh[] = [], landLeaves: RoomMesh[] = []; for (const hand of [-1, 1] as const) { cabLeaves.push(mesh(yield* bake(liftLeaf(hand, true)), 'L', 'cab-leaf')); landLeaves.push(mesh(yield* bake(liftLeaf(hand, false)), 'L', 'lift-leaf')); }
+    const sh = mesh(yield* bake(shaft()), 'L', 'shaft');
+    // the stairs
+    const [y0, y1] = [levelY('L'), levelY('2')], tall = yield* bake(stairModule(STAIR_A, y1 - y0, true)), a = yield* bake(stairModule(STAIR_A, 3.2, true)), bb = yield* bake(stairModule(STAIR_B, 3.2, false)), leafG = yield* bake(stairLeaf()), flights: Built['flights'] = [];
+    const zw = STAIR_A.door + STAIR_A.entry + STAIR_A.run + STAIR_A.half + 1.36, LW = LANDING_WINDOW;
+    for (const s of [STAIR_A, STAIR_B]) for (const k of [-1, 0, 1]) flights.push({ s, k, mesh: mesh(s === STAIR_A ? a : bb, '2', `stair-${s.id}`), leaf: mesh(leafG, '2', 'stair-door'), pane: s === STAIR_A ? pane([[STAIR_A.mid - LW.half, LW.sill, zw], [STAIR_A.mid + LW.half, LW.sill, zw], [STAIR_A.mid + LW.half, LW.head, zw], [STAIR_A.mid - LW.half, LW.head, zw]], glass, 'landing-glass') : null });
+    const closeL = mesh(yield* bake(stairCloser(STAIR_A, -1, y1 - y0)), 'L', 'closer'), close2 = mesh(yield* bake(stairCloser(STAIR_B, -1, 3.2)), '2', 'closer'), close5A = mesh(yield* bake(stairCloser(STAIR_A, 1, 3.2)), '5', 'closer'), close5B = mesh(yield* bake(stairCloser(STAIR_B, 1, 3.2)), '5', 'closer');
+    // the hallway and what each storey keeps outside its doors
+    const rh = hall(); SPOTS.forEach((s, i) => { if (s.level !== 'L') spots[i] = rh.lightAt([Math.min(s.x, 13.9), s.y + 0.2, s.z], [0, 1, 0]); });
+    const stuff: RoomMesh[] = []; for (const n of [2, 3, 4, 5]) stuff.push(mesh(yield* bake(neighbours(n, rh)), String(n) as LevelId, 'neighbours'));
+    const hl = mesh(yield* bake(rh), '2', 'hall', { rects: HALL_RECTS, ceil: HALL.ceiling });
+    const hallPane = pane([[14.33, WINDOW.sill, WINDOW.z0], [14.33, WINDOW.sill, WINDOW.z1], [14.33, WINDOW.head, WINDOW.z1], [14.33, WINDOW.head, WINDOW.z0]], glass, 'hall-glass');
+    // Mezz, Odette, the soft dark under feet, and a lid that keeps the sun off whoever is indoors
+    const cat = new Cat(); cat.mesh.visible = false; group.add(cat.mesh); tris.cat = cat.triangles; yield;
+    const host = buildPerson({ ...staffPerson(5151, 4, { kind: 'polo', color: 0x8e1040, accent: 0xf2efe8, trousers: 0x22252a }), quality: this.c.people(), lod: 1 }); host.group.name = 'odette'; host.group.visible = false; host.group.position.set(DESK.x + 0.1, L0, DESK.staffZ); host.play('idle'); group.add(host.group); tris.host = host.stats().tris; yield;
+    const under = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadowMaterial(), 3); under.name = 'schefller-under'; under.visible = false; under.frustumCulled = false; under.renderOrder = 2; group.add(under);
+    const lid = new THREE.BoxGeometry(50, 0.1, 50), shade = new THREE.Mesh(lid, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); shade.name = 'schefller-lid'; shade.castShadow = true; shade.visible = false; shade.position.set(-10, 0, -116.2); group.add(shade);
+    this.built = { atlas, glass, frontGlass, under, lobby: lob, front, frontPanes, doors, hall: hl, stuff, hallPane, cab: cb, cabLeaves, landLeaves, shaft: sh, stairs: { tall, a, b: bb }, flights, closeL, close2, close5A, close5B, shade, cat, host, spots, tris };
+    this.moveCat(); this.openShell(true); this.house.ready = true; this.c.door.on = false; this.c.refresh();
+  }
+  /** finish the building now, whatever it takes (the tests) */
+  buildNow() { if (this.built) return this.buildMs; this.work ??= this.build(); const t = performance.now(); while (!this.work.next().done); this.buildMs += performance.now() - t; this.work = null; return this.buildMs; }
+  /** the shell's painted-on lobby glass goes (its triangles are folded flat) and comes back with the page's own */
+  private openShell(open: boolean) {
+    if (!open) { for (const s of this.shell) { const ix = s.mesh.geometry.index!; s.at.forEach((i, k) => ix.setX(i, s.was[k])); ix.needsUpdate = true; } this.shell = []; return; }
+    if (this.shell.length) return;
+    for (const mesh of this.c.meshes) {
+      if (!/schefller-panes$/.test(mesh.name) || !mesh.geometry.index) continue; const ix = mesh.geometry.index, p = mesh.geometry.attributes.position, at: number[] = [], was: number[] = [];
+      for (let i = 0; i < ix.count; i += 3) { let ours = true; for (let k = 0; k < 3 && ours; k++) { const v = ix.getX(i + k), x = p.getX(v), y = p.getY(v), z = p.getZ(v); ours = x > -34.03 && x < -5.97 && y < 4.53 && z > -91.05 && z < -90.88; } if (ours) for (let k = 0; k < 3; k++) { at.push(i + k); was.push(ix.getX(i + k)); } }
+      for (let i = 0; i < at.length; i += 3) { ix.setX(at[i + 1], was[i]); ix.setX(at[i + 2], was[i]); } if (at.length) { ix.needsUpdate = true; this.shell.push({ mesh, at, was }); }
+    }
+  }
+  /** the paving from the pavement to the doors, in the pavement's own material */
+  private pave() {
+    const walk = this.c.meshes.find((m) => m.name === 'sidewalks'); if (!walk) return; const src = walk.geometry, g = new THREE.BufferGeometry(), P = [[-24, -87.2], [-16, -87.2], [-16, -91], [-24, -91]];
+    for (const [name, a] of Object.entries(src.attributes) as [string, THREE.BufferAttribute][]) { const n = a.itemSize, out = new Float32Array(4 * n); for (let v = 0; v < 4; v++) for (let k = 0; k < n; k++) out[v * n + k] = name === 'position' ? [P[v][0], 0.153, P[v][1]][k] : name === 'uv' ? [P[v][0] / 3, P[v][1] / 3][k] : name === 'normal' ? [0, 1, 0][k] : [a.getX(0), a.getY(0), a.getZ(0), a.getW(0)][k]; g.setAttribute(name, new THREE.BufferAttribute(out, n)); }
+    g.setIndex([0, 1, 2, 0, 2, 3]); const m = this.path = new THREE.Mesh(g, walk.material); m.name = 'schefller-path'; m.receiveShadow = true; this.root.add(m);
+  }
+  release() {
+    this.work = null; const b = this.built; if (!b) return; this.built = null; this.house.ready = false; this.house.toStreet(); this.openShell(false); this.c.door.on = true; this.c.refresh();
+    this.sound.dispose(); b.host.dispose(); b.cat.dispose(); b.atlas.dispose(); const seen = new Set<unknown>();
+    for (const o of [...this.root.children]) { if (o === this.path) continue; this.root.remove(o); o.traverse((k) => { const m = k as THREE.Mesh; if (!m.isMesh) return; for (const d of [m.geometry, ...[m.material].flat()]) if (d && !seen.has(d)) { seen.add(d); d.dispose(); } }); } b.under.dispose();
+  }
+  /** the preset changed: build it again to suit, at once if it was standing */
+  setQuality() { const b = this.built; if (!b && !this.work) return; const id = this.house.id, p = this.c.player, at = [p.x, p.z]; this.release(); this.buildNow(); if (id !== 'street') this.house.put(id, at[0], at[1]); }
+  dispose() { this.release(); this.path?.geometry.dispose(); removeEventListener('keydown', this.keys); this.panel.remove(); this.sound.dispose(); this.c.scene.remove(this.root); }
+
+  // ----------------------------------------------------------------------------------------------- living in it
+  private lit(i: number): [number, number] { return this.built!.spots[i]; }
+  /** Mezz takes another of her places, never on the storey you are on */
+  private moveCat(to?: number) {
+    const b = this.built; if (!b) return; let i = to ?? -1; if (i < 0) { const free = SPOTS.map((_, k) => k).filter((k) => SPOTS[k].level !== this.house.id && k !== b.cat.spotI); i = free[(this.visit * 5 + Math.floor(this.c.hour()) * 3 + 2) % free.length]; } b.cat.place(i, levelY(SPOTS[i].level), this.lit(i));
+  }
+  private arrived(to: LevelId, from: LevelId) {
+    const b = this.built; if (!b) return; if (from === 'street') { this.sound.start(); this.visit++; } if (to === 'street') return;
+    // one hallway, stood on this storey: nobody can see it move (you are in the cab with the doors shut, or on a half
+    // landing with the stair doors shut)
+    if (to !== 'L') { b.hall.position.y = b.hallPane.position.y = levelY(to); this.dress(b.hall.material, to); }
+    b.stuff.forEach((m, i) => { m.position.y = levelY(String(i + 2) as LevelId); });
+    if (this.visit % 2 === 0 && this.clock > 90 && b.cat.spot.level !== to && b.cat.spot.level !== from) { this.clock = 0; this.moveCat(); }
+  }
+  /** every fixed step, after yours */
+  step(held: boolean) {
+    const h = this.house, p = this.c.player, near = Math.hypot(p.x + 20, p.z + 91); h.step(held);
+    const g = h.guiding; if (g && p.path === g && !this.c.reduced() && p.speed > 0.2) { const d = Math.atan2(p.vx, p.vz) - p.yaw; p.look(Math.max(-2.4, Math.min(2.4, 4 * Math.atan2(Math.sin(d), Math.cos(d)))) / 60, (0.02 - p.pitch) * 0.02); }
+    if (!h.cur && near > GO && (this.built || this.work)) this.release(); else if (!this.built && !this.work && near < COME) this.work = this.build();
+  }
+  /** once a frame, before the camera is placed */
+  frame(dt: number) {
+    if (this.work) { const t = performance.now(), slice = 4; do { const a = performance.now(); if (this.work.next().done) { this.work = null; break; } this.longest = Math.max(this.longest, performance.now() - a); } while (performance.now() - t < slice); this.buildMs += performance.now() - t; this.slices++; }
+    const b = this.built, h = this.house, p = this.c.player; const on = h.inLift; this.panel.classList.toggle('on', on && !this.c.paused());
+    if (!b) return; this.clock += dt;
+    if (on) for (const k of this.panel.querySelectorAll('button')) { const id = k.dataset.level; k.setAttribute('aria-current', String(id === h.lift.shows)); k.classList.toggle('going', h.lift.to === id); }
+    const still = this.c.reduced(), cs = b.cat.spot, seen = cs.level === h.id;
+    if (seen) b.cat.update(dt, p, still);
+    if (h.id === 'L' || !h.cur) { b.host.play(this.sayT > 0 ? 'talk' as never : 'idle'); this.sayT -= dt; const d = Math.hypot(p.x - DESK.x, p.z - DESK.staffZ); if (b.host.group.visible) { b.host.lookAt(d < 7 ? p.eyePos(this.v) : null); b.host.group.rotation.y += ((d < 7 ? Math.max(-0.6, Math.min(0.6, Math.atan2(p.x - DESK.x, p.z - DESK.staffZ))) : 0) - b.host.group.rotation.y) * Math.min(1, dt * 3); b.host.update(dt); } }
+    this.sound.update(this.c.paused() ? 0 : this.c.volume(), h.cur ? h.lift.speed : 0, seen && h.cur ? b.cat.joy * Math.max(0, 1 - Math.hypot(p.x - cs.x, p.z - cs.z) / 4) : 0, !!h.cur);
+  }
+  private v = new THREE.Vector3(); private m4 = new THREE.Matrix4();
+  /** the frame's lights for the bodies in here (HD and Ultra's own few): one over you, one at the desk */
+  lights(ls: THREE.PointLight[]) {
+    const b = this.built, h = this.house; if (!b || !h.cur) return; const p = this.c.player, top = h.cur.y + 2.35;
+    ls.forEach((l, i) => { if (i === 0) { l.position.set(p.x + 0.7, top, p.z + 0.5); l.intensity = 5; } else if (i === 1 && h.id === 'L') { l.position.set(DESK.x, top + 0.6, DESK.z + 0.6); l.intensity = 7; } else { l.intensity = 0; return; } l.color.setHex(0xffe2bd); });
+  }
+  /** what is drawn from where the camera is; before the draw. `after` puts the street back */
+  before() {
+    const b = this.built, h = this.house, cam = this.c.camera, c = cam.position; this.blind = false; if (!b) { this.state = 'street'; return; }
+    aim(cam); const id = h.id, n = h.cur, y = n?.y ?? levelY('L'), L = h.lift, deepA = !!n && inStair(STAIR_A, c.x, c.z) && stairIn(STAIR_A, c.z) > 0.1, deepB = !!n && id !== 'L' && inStair(STAIR_B, c.x, c.z) && stairIn(STAIR_B, c.z) > 0.1, incab = !!n && inCab(c.x, c.z, 0.05), moving = L.mode === 'moving';
+    const away = Math.hypot(Math.max(-34 - c.x, 0, c.x + 6), c.z + 91), shut = n ? 0 : smooth(FADE[0], FADE[1], away), cabHere = !!n && L.at === id && !moving, opened = cabHere ? L.open : 0;
+    this.state = !n ? 'street' : incab ? 'lift' : deepA || deepB ? 'stairs' : id === 'L' ? 'lobby' : id === 'R' ? 'roof' : 'floor';
+    // the room you are in, unless a shut door is between you and it
+    const room = !!n && (incab ? opened > 0 : deepA ? h.doorA > 0 : deepB ? h.doorB > 0 : true), onL = n ? id === 'L' && room : shut < 1 && c.z > -91, onF = room && id !== 'L' && id !== 'R', u = LEVEL;
+    b.lobby.visible = onL; b.front.visible = n ? onL : true; b.frontPanes.visible = b.front.visible; for (const d of b.doors) { d.leaf.visible = d.pane.visible = b.front.visible; const x = LOBBY.door0 / 2 + LOBBY.door1 / 2 + d.hand * smooth(0, 1, h.front) * 1.5, z = -91 - 0.075; d.leaf.position.set(x, levelY('L'), z); d.pane.position.set(x, levelY('L'), z); }
+    b.frontGlass.uniforms.uShut.value = shut; b.hall.visible = b.hallPane.visible = onF; b.stuff.forEach((m, i) => { m.visible = onF && id === String(i + 2); });
+    // the lift: the cab while its doors are open or you are in it, the landing's leaves on your storey
+    b.cab.visible = !!n && (incab || opened > 0); b.shaft.visible = incab && moving; const s = smooth(0, 1, L.open), mx = (LIFT.dx0 + LIFT.dx1) / 2; b.cab.position.y = L.y; this.dress(b.cab.material, L.shows); b.shaft.position.y = 0;
+    b.cabLeaves.forEach((m, i) => { m.visible = b.cab.visible; m.position.set(mx + (i ? 1 : -1) * s * 0.57, L.y, LIFT.z0 + 0.03); }); b.landLeaves.forEach((m, i) => { m.visible = !!n && (onL || onF); m.position.set(mx + (i ? 1 : -1) * smooth(0, 1, opened) * 0.57, y, LIFT.door + 0.07); if (n) this.dress(m.material, id); });
+    // the stairs: three storeys of the one you are in or can see into
+    const at = STOREYS.indexOf(id); for (const f of b.flights) {
+      const A = f.s === STAIR_A, deep = A ? deepA : deepB, open = A ? h.doorA : h.doorB, k = at + f.k, ok = !!n && k >= 0 && k < 6 && (A || k >= 1), show = ok && (deep || open > 0) && (f.k < 1 || k < 6);
+      f.mesh.visible = show; f.leaf.visible = ok && (f.k === 0 ? (A ? onL || onF || deep : (onF && c.z < -100) || deep) : deep); if (f.pane) f.pane.visible = show; if (!ok) continue;
+      const fy = levelY(STOREYS[k]); if (A) { const g = k === 0 ? b.stairs.tall : b.stairs.a; if (f.mesh.geometry !== g) f.mesh.geometry = g; } f.mesh.position.y = fy; this.dress(f.mesh.material, STOREYS[k]); if (f.pane) f.pane.position.y = fy + (k === 0 ? (levelY('2') - levelY('L')) / 2 : 1.6);
+      const d = f.k === 0 ? smooth(0, 1, open) * 1.36 : 0; f.leaf.rotation.y = A ? 0 : Math.PI; f.leaf.position.set(f.s.mid + d * f.s.dir, fy, f.s.door); this.dress(f.leaf.material, STOREYS[k]);
+    }
+    const roof = h.levels.has('R'), inA = deepA || h.doorA > 0, inB = deepB || h.doorB > 0; for (const [m, on, yy] of [[b.closeL, inA && at <= 1, levelY('L')], [b.close2, inB && at <= 2, levelY('2')], [b.close5A, inA && at >= 4 && !roof, levelY('5')], [b.close5B, inB && at >= 4 && !roof, levelY('5')]] as [RoomMesh, boolean, number][]) { m.visible = !!n && on; m.position.y = yy; }
+    // which windows are in view, and so whether the street is
+    let out = !n || cam.position.z > -91; if (n && !out) { if (onL && !incab && !deepA) out = seesFront(c, y); if (onF && !incab && !deepA && !deepB) out = out || seesEnd(c, y); if (deepA) { const [up, dn] = h.flights(STAIR_A); out = (up > 0 && seesLanding(c, y + up / 2)) || (dn > 0 && seesLanding(c, y - dn / 2)); } }
+    this.blind = !out; const cat = b.cat, person = this.c.avatar(); cat.mesh.visible = cat.spot.level === 'L' ? onL : onF && cat.spot.level === id; b.host.group.visible = onL && (!!n || away < 24);
+    b.shade.visible = !!n && c.z < -91; b.shade.position.y = y + (id === 'L' ? 4.7 : 2.95);
+    { let k = 0; const put = (x: number, yy: number, z: number, w: number, d: number, r = 0) => b.under.setMatrixAt(k++, this.m4.makeRotationY(r).scale(this.v.set(w, 1, d)).setPosition(x, yy + 0.012, z)); if (n && person?.group.visible && this.c.player.view === 'third' && !this.c.player.seat) put(this.c.player.x, this.c.player.y, this.c.player.z, 0.8, 0.7); if (b.host.group.visible) put(DESK.x + 0.1, levelY('L'), DESK.staffZ, 0.9, 0.7); if (cat.mesh.visible) put(cat.mesh.position.x, cat.mesh.position.y - 0.008, cat.mesh.position.z, 0.5, 0.72, cat.spot.turn); b.under.count = k; b.under.visible = k > 0; if (k) b.under.instanceMatrix.needsUpdate = true; }
+    // the light: the lamps are always on; the daylight is the hour's; both read the same whatever the page's exposure
+    const day = this.c.daylight(); u.uGain.value = 0.98 / this.c.renderer.toneMappingExposure; u.uLamp.value.setRGB(0.98, 0.86, 0.69).multiplyScalar(1 - 0.14 * day); u.uDay.value.setRGB(0.95, 0.98, 1).multiplyScalar(day * 0.9); u.uSky.value.setRGB(0.02 + 0.5 * day, 0.03 + 0.68 * day, 0.06 + 0.86 * day); u.uGloss.value = 1;
+    if (this.c.hemi) { this.hemi = this.c.hemi.intensity; if (n) this.c.hemi.intensity = Math.max(this.hemi, this.c.quality() === 'low' ? (this.blind ? 1.15 : 0.62) : 0.5); }
+    // nothing of the street in view: none of it is drawn, sky and shadows included
+    this.hidden.length = 0; if (this.blind) for (const o of this.c.scene.children) if (o.visible && o !== this.root && o !== person?.group && o !== cam && !(o as THREE.Light).isLight && o.name !== 'path-dots') { o.visible = false; this.hidden.push(o); } if (this.path) this.path.visible = !this.blind;
+  }
+  after() { for (const o of this.hidden) o.visible = true; this.hidden.length = 0; if (this.built && this.c.hemi) this.c.hemi.intensity = this.hemi; }
+  /** the most the whole frame may take in the place you are in, or null on the street (the page's own limit) */
+  budget() { return this.state === 'street' ? null : BUDGET[this.state][this.c.quality() === 'low' ? 'low' : 'hd']; }
+  stats() {
+    const b = this.built, h = this.house; return { built: !!b, building: !!this.work, buildMs: Math.round(this.buildMs), slices: this.slices, longest: +this.longest.toFixed(1), id: h.id, state: this.state, blind: this.blind, budget: this.budget(), front: +h.front.toFixed(2), lift: { at: h.lift.at, to: h.lift.to, mode: h.lift.mode, open: +h.lift.open.toFixed(2), y: +h.lift.y.toFixed(3) }, doors: [+h.doorA.toFixed(2), +h.doorB.toFixed(2)], errand: h.errand, cat: b && { ...b.cat.spot, i: b.cat.spotI, pets: b.cat.pets, joy: +b.cat.joy.toFixed(2) }, tris: b?.tris ?? null, sounds: this.sound.played, levels: [...h.levels.keys()] };
+  }
+  /** (the tests) put the cat at a spot; stand on a storey */
+  test = { cat: (i: number) => { this.moveCat(i); return SPOTS[i]; }, put: (id: LevelId, x?: number, z?: number) => { this.buildNow(); if (id === 'street') this.house.toStreet(); else this.house.put(id, x, z); return this.stats(); } };
+}
