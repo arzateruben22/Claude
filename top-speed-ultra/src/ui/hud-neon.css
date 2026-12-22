@@ -69,6 +69,10 @@
 .nx-glow { position: absolute; left: -6px; top: 2px; width: 178px; height: 60px; opacity: 0; background: radial-gradient(closest-side, rgba(255, 45, 70, 0.5), rgba(255, 63, 208, 0.18) 60%, transparent); }
 @media (prefers-reduced-motion: no-preference) { .nx-cut, .nx-lit, .nx-tip { transition: transform 100ms linear; } .nx-glow { transition: opacity 100ms linear; } }
 
+/* a narrow phone's plate is under 166 px inside: the arc shrinks with it */
+@media (max-width: 389px) { .app[data-hud="pp"] .nx-arc { transform: scale(0.9); transform-origin: 0 0; } }
+@media (max-width: 369px) { .app[data-hud="pp"] .nx-arc { transform: scale(0.8); } }
+
 /* the phone's plate: the arc with the number tucked under it, the revs a hairline, the mode's numbers */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate { padding: 8px 12px 7px; gap: 3px; }
 .app[data-skin="ultra"][data-hud="pp"] .hud-plate { width: calc(100% - var(--sa-l) - var(--sa-r) - 10px - 14px - (var(--map) + 24px) - 10px - 44px - 10px); }
@@ -209,7 +213,7 @@
 .app[data-skin] .hud-heat { gap: 6px 8px; padding: 9px 10px; font: 600 12px/1.2 var(--hud-sans); text-transform: none; color: var(--nx-ink); }
 .app[data-skin] .hud-heat b { font: 700 16px/1 var(--f-ui); color: #fff; }
 .app[data-skin] .hud-heat .heat-pips { align-items: flex-end; gap: 3px; height: calc(22px * var(--ph, 1)); }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat .heat-pips { grid-column: 1 / -1; }
+.app[data-skin][data-hud="pp"] .hud-heat .heat-pips { grid-column: 1 / -1; }
 .app[data-skin] .hud-heat .heat-pips i { flex: 1; max-width: none; border-radius: 2px; transform: skewX(-12deg); }
 .app[data-skin] .hud-heat .heat-pips i:nth-child(1) { height: 36%; --hc: #ffc14d; } .app[data-skin] .hud-heat .heat-pips i:nth-child(2) { height: 50%; --hc: #ff9a3d; } .app[data-skin] .hud-heat .heat-pips i:nth-child(3) { height: 66%; --hc: #ff6a3a; }
 .app[data-skin] .hud-heat .heat-pips i:nth-child(4) { height: 82%; --hc: #ff4040; } .app[data-skin] .hud-heat .heat-pips i:nth-child(5) { height: 100%; --hc: #ff2d46; }
@@ -227,7 +231,7 @@
 .app[data-skin][data-heat="3"] .hud-heat { background: rgba(46, 7, 19, 0.9); box-shadow: 0 0 16px -2px rgba(255, 45, 70, 0.5); }
 .app[data-skin][data-heat="4"] .hud-heat { background: rgba(88, 8, 26, 0.94); box-shadow: 0 0 24px rgba(255, 45, 70, 0.65); }
 .app[data-skin][data-heat="5"] .hud-heat { background: linear-gradient(180deg, #c20f2d, #6d0719); box-shadow: 0 0 34px 5px rgba(255, 45, 70, 0.85); }
-.app[data-skin][data-heat="5"] .hud-heat b { font-size: 19px; }
+.app[data-skin][data-heat="5"] .hud-heat b { font-size: 17px; letter-spacing: -0.01em; white-space: nowrap; }
 .app[data-skin][data-heat="5"] .hud-heat .heat-pips i.on { background: linear-gradient(0deg, #ff8a3d, #ffe9d6 60%, #fff); box-shadow: 0 0 12px #ff7a5c; animation: nx-pip 0.9s ease-in-out infinite; }
 .app[data-skin][data-heat="5"] .hud-heat :is(em, .heat-bust small) { color: #fff; }
 .app[data-skin][data-heat="5"] .hud-heat .heat-bust s { background: #fff; }
@@ -235,20 +239,19 @@
 
 /* the hotter Pursuit's slots (claude/pursuit-crazier-2026-12-21; the same class names, so its markup lands dressed):
    .heat-haz the next danger's lanes, left to right: closed ones a red cross-hatch, the open ones a green arrow to take;
-   .heat-radio the police radio's one line under the meter; .heat-pilot (claude/pursuit-drops) the Autopilot's row;
-   .hud-nitro a nitro key over GAS, if nitro ever becomes one you hold (today it fires on the road, with no button) */
+   .heat-radio the police radio's one line under the meter; .heat-pilot (claude/pursuit-drops) the Autopilot's row.
+   (Nitro has no button there: a can on the road fires it, and the box's line says "Nitro ×2") */
 .app[data-skin] .heat-haz { grid-column: 1 / -1; display: flex; gap: 3px; height: 16px; }
 .app[data-skin] .heat-haz:is([hidden]), .app[data-skin] .heat-haz i[hidden], .app[data-skin] .heat-radio[hidden] { display: none; }
 .app[data-skin] .heat-haz i { flex: 1; height: 16px; border-radius: 3px; background: linear-gradient(135deg, transparent 0 50%, rgba(93, 255, 196, 0) 0), rgba(93, 255, 196, 0.16); position: relative; }
 .app[data-skin] .heat-haz i::before { content: ""; position: absolute; inset: 0; background: var(--nx-good); clip-path: polygon(50% 18%, 82% 62%, 62% 62%, 62% 86%, 38% 86%, 38% 62%, 18% 62%); }
 .app[data-skin] .heat-haz i.on { background: repeating-linear-gradient(135deg, #ff2d46 0 3px, #7d0a1c 3px 6px); }
 .app[data-skin] .heat-haz i.on::before { display: none; }
-.app[data-skin] .heat-radio { position: absolute; top: calc(100% + 5px); right: 0; width: max-content; max-width: calc(100vw - var(--sa-l) - var(--sa-r) - 2 * var(--edge)); padding: 4px 9px; border-radius: 8px;
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .heat-radio { position: fixed; right: auto; left: calc(var(--sa-l) + 10px); top: calc(var(--plate-b, 118px) + 8px); }   /* on a phone: the left column, over the sky, never over the road or a key */
+.app[data-skin][data-hud="pp"] .heat-radio { top: calc(var(--plate-b, 118px) + 104px); }   /* (under the rear view) */
+.app[data-skin] .heat-radio { position: absolute; top: calc(100% + 5px); right: 0; width: max-content; max-width: 206px; padding: 5px 9px; border-radius: 8px;
   font: 600 12px/1.25 var(--hud-sans); letter-spacing: 0; text-transform: none; white-space: normal; color: #fff; background: rgba(7, 9, 18, 0.82); box-shadow: inset 2px 0 0 var(--nx-blue); }
 .app[data-skin] .hud-heat .heat-pilot small { font-size: 12px; letter-spacing: 0; color: var(--nx-tint); }
-.app[data-skin] .hud-nitro { --k: var(--nx-c); --p: 1; position: absolute; right: calc(var(--sa-r) + 22px); bottom: calc(var(--ctl-b) + var(--nh-gas-h) + 10px); width: var(--nh-key); height: var(--nh-key); padding: 0; border: 0; border-radius: 50%; pointer-events: auto;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 700 13px/1 var(--f-ui); color: #04121a; background: radial-gradient(circle at 50% 30%, #d9fbff, var(--nx-c) 62%, #1796d8); box-shadow: 0 0 22px rgba(47, 230, 255, 0.6); }
-.app[data-skin] .hud-nitro[hidden] { display: none; }
 
 /* the minimum speed: a tag by the unit; under it, a red band over the plate's second line (the same box, no new one) and
    the mark on the arc (NeonSpeed.tsx) */
@@ -285,7 +288,7 @@
 /* ---------------------------------------------------------------- the route's lines, and what hangs on the plate */
 .app[data-skin] .hud-nav-arrow path:not(.thru) { stroke: var(--nx-c); }
 .app[data-skin] .hud-nav-dist b { font-family: var(--f-ui); letter-spacing: 0; }
-.app[data-skin] .hud-nav-dist span, .app[data-skin] .hud-nav-exit i, .app[data-skin] .hud-dest small { font: 500 12px/1 var(--hud-sans); letter-spacing: 0; text-transform: none; color: var(--nx-dim); }
+.app[data-skin] .hud-nav-dist span, .app[data-skin] .hud-nav-exit i, .app[data-skin] .hud-dest small { font: 500 12px/1.35 var(--hud-sans); letter-spacing: 0; text-transform: none; color: var(--nx-dim); }
 .app[data-skin] .hud-nav-lanes i.on { background: var(--nx-c); box-shadow: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-nav-sign { font-size: 12px; border-width: 1px; border-radius: 6px; letter-spacing: 0.02em; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-dest, .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-dest :is(b, em) { font-size: 12px; line-height: 15px; }
@@ -303,7 +306,7 @@
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-thr { height: 15px; gap: 6px; font-size: 12px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-thr b { display: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-thr em { font-size: 12px; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-thr .hud-hop::after { font-size: 12px; letter-spacing: 0; text-transform: capitalize; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-thr .hud-hop::after { font-size: 12px; line-height: 15px; letter-spacing: 0; text-transform: capitalize; }
 
 /* ---------------------------------------------------------------- the quick menu */
 .app[data-skin] .radial::before { background: radial-gradient(circle, rgba(4, 5, 12, 0.82) 0 38%, rgba(4, 5, 12, 0.6) 62%, rgba(4, 5, 12, 0) 72%); }
@@ -314,6 +317,11 @@
 .app[data-skin] .radial-w.on .ico { color: #05060a; }
 
 /* ---------------------------------------------------------------- the small cards over a drive */
+/* a phone on its side: low between the pad and BRAKE, as upright (it lay across the road ahead) */
+.app[data-skin][data-hud="pl"] .notices[data-place="drive"]:not([data-spot="side"]):has(.notice) { top: auto; bottom: calc(var(--sa-b) + 12px); transform: none; width: auto; justify-items: center;
+  left: calc(var(--sa-l) + 14px + 230px + 12px); right: calc(var(--sa-r) + 14px + var(--nh-pedals) + 12px); }
+.app[data-skin][data-hud="pl"]:has(.venue-prompt) .notices[data-place="drive"]:not([data-spot="side"]):has(.notice) { bottom: calc(var(--sa-b) + 74px); }
+.app[data-skin][data-hud="pl"] .venue-prompt { bottom: calc(var(--sa-b) + 12px); left: calc(50% + (var(--sa-l) - var(--sa-r) + 230px - var(--nh-pedals)) / 2); max-width: calc(100vw - var(--sa-l) - var(--sa-r) - 28px - 230px - var(--nh-pedals) - 20px); }
 .app[data-skin] .notices[data-place="drive"] .notice::before { border: 0; border-radius: 10px; background: rgba(7, 9, 18, 0.82); box-shadow: inset 2px 0 0 var(--n-edge); }
 .app[data-skin] .notices[data-place="drive"] .notice { opacity: 1; padding: 6px 12px; }
 .app[data-skin] .notices[data-place="drive"] .notice[data-prio="info"] { --n-edge: var(--nx-c); }
@@ -351,6 +359,24 @@
 .app[data-skin][data-hud="desk"] .tbar .tbtn { font: 600 12px/1 var(--f-ui); letter-spacing: 0.02em; text-transform: none; color: var(--nx-ink); }
 .app[data-skin][data-hud="desk"] .tbar .tbtn::before { transform: none; clip-path: none; border-radius: 12px; background: var(--nx-glass); box-shadow: inset 0 0 0 1px var(--nx-hair); }
 .app[data-skin][data-hud="desk"].hud-idle .tbtn.menu::before { border-radius: 50%; }
+
+/* ---------------------------------------------------------------- a phone on its side (owner, 2026-12-22: "vertical or
+   sideways"): its own layout. Everything keeps to the two top corners and the two bottom ones; the middle, from the pad to
+   BRAKE and from under the rear view down, is road. The right column is the map, then Pursuit's heat under it, a low wide
+   box (name and bars on one line); the police radio is under the speed. The controls are bigger than upright (hud-layout.css)
+   and more see-through, for the road shows through these corners */
+.app[data-skin][data-hud="pl"] .touch-steer, .app[data-skin][data-hud="pl"] .pedal::before { background: rgba(6, 8, 19, 0.62); box-shadow: none; }
+.app[data-skin][data-hud="pl"] .pedal.gas.down::before { background: linear-gradient(0deg, #ff93e4, #b6a6ff 50%, #7af0ff); }
+.app[data-skin][data-hud="pl"] .pedal.brake.down::before { background: #ff9aa6; }
+.app[data-skin][data-hud="pl"] .touch-hint { color: #fff; }
+.app[data-skin][data-hud="pl"] .hud-bests { right: calc(var(--sa-r) + var(--edge)); top: calc(var(--sa-t) + 8px + var(--map) + 14px); }
+.app[data-skin][data-hud="pl"] .hud-heat { right: calc(var(--sa-r) + var(--edge)); top: calc(var(--sa-t) + 8px + var(--map) + 14px); width: 194px; padding: 7px 11px; gap: 5px 10px; --ph: 0.85; }
+.app[data-skin][data-hud="pl"][data-heat="5"] .hud-heat { --ph: 1; }
+.app[data-skin][data-hud="pl"] .hud-heat .heat-pips { justify-self: end; width: 100%; max-width: 84px; }
+.app[data-skin][data-hud="pl"] .heat-bust { flex-wrap: nowrap; gap: 8px; }
+.app[data-skin][data-hud="pl"] .heat-bust i { flex: 1 1 0; }
+/* the police light comes up from the bottom corners, behind the hands, and leaves the road's sides clear */
+.app[data-skin][data-hud="pl"] .hud-siren::before, .app[data-skin][data-hud="pl"] .hud-siren::after { width: calc(var(--wash) * 1.2); -webkit-mask: linear-gradient(rgba(0, 0, 0, 0) 28%, #000 70%); mask: linear-gradient(rgba(0, 0, 0, 0) 28%, #000 70%); }
 
 @media (prefers-reduced-motion: reduce) {
   .app[data-skin] :is(.hud-plate, .hud-heat, .hud-speed, .hud-siren)::before, .app[data-skin] :is(.hud-plate, .hud-heat, .hud-speed, .hud-siren)::after,

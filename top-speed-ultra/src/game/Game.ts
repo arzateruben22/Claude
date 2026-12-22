@@ -3687,8 +3687,8 @@ export class Game {
     // column. Leave it clear even on the frame before the HUD fades in.
     // Fit the mirror to the right of it, clear of the 156 px button rail.
     const desk = !portrait && sx >= 960 && !!document.querySelector('.app[data-hud="desk"]');
-    const w = Math.round(portrait ? Math.min(200, sx * 0.52) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
-    const h = Math.round(w * 0.42), x = portrait ? 14 : desk ? Math.round(sx / 2) + 140 : Math.round((sx - w) / 2) - 30;
+    let w = Math.round(portrait ? Math.min(200, sx * 0.52) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
+    let h = Math.round(w * 0.42), x = portrait ? 14 : desk ? Math.round(sx / 2) + 140 : Math.round((sx - w) / 2) - 30;
     const cv = this.renderer.domElement.getBoundingClientRect(), G = 8;
     const boxes: { l: number; r: number; t: number; b: number }[] = [];
     try {
@@ -3701,6 +3701,12 @@ export class Game {
     } catch { /* no page (a test without one): the corner */ }
     // Do not cache a measurement made while changing screens.
     if (!boxes.length) this.rearAt = -1e9;
+    // a phone on its side with a notch: the speed box sits further in and pushed the view down over the road. It takes the
+    // gap between that box and what is on the right instead, a little smaller if it must
+    if (!portrait && !desk) {
+      const near = boxes.filter((q) => q.t < 10 + h + G), l = Math.max(0, ...near.filter((q) => q.r < sx * 0.5).map((q) => q.r)) + G, r = Math.min(sx, ...near.filter((q) => q.l > sx * 0.5).map((q) => q.l)) - G;
+      if (l > x && r - l >= 150) { w = Math.round(Math.min(w, r - l)); h = Math.round(w * 0.42); x = Math.ceil(l); }
+    }
     let top = 10;
     for (let k = 0; k < 8; k++) {
       const hit = boxes.filter((q) => q.l < x + w + G && q.r > x - G && q.t < top + h + G && q.b > top - G);
