@@ -1,5 +1,29 @@
 # Project OC: progress log
 
+## Private rooms · reproducible solo checkpoint · PR #62 · December 21, 2026 · 11:04 PM PT
+
+After merging through `ca5c7f9f`, TypeScript, both production builds and byte comparison passed. Both HTML files are 15,096,724 bytes. The first solo rerun failed on track position by 0.5952 m despite identical files. Its first frame included variable setup time. The comparison now starts the clock after streaming and requires exactly 48 physics ticks in 12 frames. Two consecutive repeats passed with 86 cars, 374 draw calls, 801,335 triangles, 95,723,164 tracked bytes and zero context losses on both builds.
+
+The updated online group passed **7/7** in 124 seconds. The real browser pair recorded the same 0.2712 m and 0.2913 m maximum errors at 100 mph. The 700 m warp was rejected, and the invite, block, report, removal and kill-switch tests passed. These are local results. The separate 100-player capacity brief is follow-up work. No public or hosted service was activated.
+
+## Private Free Drive · browser verification · December 21, 2026 · 7:39 PM PT
+
+Both real-game pages passed the private Free Drive checks in headless Chromium with SwiftShader. Each phone view is 393 × 852 at DPR 3. Day and night captures in `control/gfx/rooms-2026-12-21/` show the other player. The public Online control remained disabled.
+
+The app and Worker type checks passed. The two production builds were identical at 15,096,705 bytes on `19136d8a`. The 12-frame Pursuit checkpoint matched with 86 traffic cars, 374 draws, 802,023 triangles and 95,723,164 tracked bytes. Zero contexts lost.
+
+`npm test -- --only=online-free-drive` passed 7/7 in 288 seconds. Both earlier runs passed 6/7. The crash probe read impacts after the game cleared them. It now checks before consumption, verifies the collision count and confirms the stopped peer after Reset. On the bend one packet sent at 9,900 ms arrived at 10,005 ms. The test now drains those scheduled arrivals while requiring all 100 packets and exactly five downstream losses per driver.
+
+At 100 mph with 10 Hz snapshots, varying delays averaging 150 ms and 5% loss, the real cars recorded p95/maximum errors of 0.2669/0.2712 and 0.2724/0.2913 m over 393 samples each. Bend and slide maxima were 1.1188 and 1.1583 m. The guest saw the same 2.32 m jump. The server refused a 700 m warp and accepted the next honest update. The car hit a wall at 14.16 m/s and reset. CA-55 and CA-57 accepted 96 and 248 updates without ejections. The Anaheim entrances differed by 1.984 m in local elevation. Worst remote road height error was 0.711 mm over 21 samples.
+
+## Owner test · Cloudflare rooms · December 21, 2026 · 6:09 PM PT
+
+Brought the December 9 Worker onto the current game with a private Free Drive authority, an opt-in test adapter, two-way blocks, reports and host removal. The normal client still has no connection. The vehicle protocol carries a separate travel heading, lift and a common Anaheim deck. A refused update returns a correction. Five consecutive refusals disconnect. The host can rejoin for five minutes. Eight seats include the host. The private account allowlist is narrower. No names or free chat in the car messages. No deployment.
+
+TypeScript passed on the application and Worker, including server/drive. Node client 9/9, server 25/25, Worker 5/5. The local PGlite replay applied all eight migrations twice. Four room tables enforce row-level security, 18 client permission checks were refused as expected, and account deletion removed the block. Roads 10/10 on the base and 10/10 against #60 via DRIVE_GAME_ROOT. Zero misses in 1,926,127 freeway probes on each map, 214,031 or 420,293 city probes and 24 or 10,414 flare probes. Checked heights for 462 or 1,190 ordered exit pairs. All results here are local. The deployed Worker, an actual phone network and two-device operation have not been tested.
+
+The private clients' fixed-delay drive at 100 mph, 10 Hz, 150 ms round trip and 5% packet loss each way passed. For 394 samples per driver, mean / p95 / worst errors were 0.0077 / 0.0130 / 0.0327 m and 0.0078 / 0.0143 / 0.0356 m. The original host could be ejected on returning before a friend. The empty-room interval now pauses the solo timer. A failed report or unsaved block is visible in the private panel. Three targeted checks reproduced these issues. All 52 client, server, road, Worker and migration tests now pass. Both TypeScript projects passed again. The 15,042,699-byte game matched its merged base byte for byte.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
