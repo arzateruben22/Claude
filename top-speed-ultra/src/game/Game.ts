@@ -357,6 +357,8 @@ export interface GameEvents {
   intro?: (phase: IntroPhase) => void;
 }
 
+const UNDER_COVER_MS = 600;   // the menu's settling time before the covered scene's programs and its one frame (drawUnderCover): past the loading screen's fade
+
 /** a store finish on the showroom's car: the paint entitlement's id, its colour, its finish numbers, its calipers */
 export interface StageLook { id: string; hex: number; finish: PaintFinish; caliper?: CaliperLook }
 // (rim: the wheel style the stage's car wears; the garage's Paint & Wheels view shows a rim pick live, 2026-12-02)
@@ -844,10 +846,8 @@ export class Game {
   switches = 0;                      // how many times you've moved from one road to another (for tests)
   visited = new Set<string>();       // freeways driven this session (for tests and the profile)
 
-  // `menuCar: false`: the page opens on something else than the menu (a venue's direct link, the graphics check)
-  constructor(private host: HTMLElement, settings: Settings, private ev: GameEvents, opts: { menuCar?: boolean } = {}) {
+  constructor(private host: HTMLElement, settings: Settings, private ev: GameEvents) {
     this.settings = settings;
-    this.menuCar = opts.menuCar ?? true;
     this.seedDisplay();
     const canvas = document.createElement('canvas');
     canvas.className = 'game-canvas';
@@ -1292,7 +1292,7 @@ export class Game {
     this.runDiff = mode === 'survival' ? (diff ?? 'medium') : null;   // a timed run always has a difficulty: Medium's normal rule when none is named
     this.applyDensity();
     this.leaveVenue(); this.leaveCity();
-    this.menuCar = false; fullModelOff();
+    fullModelOff();
     this.applyCarChoice(mode);
     this.releaseShowroomMaps();
     // the car's own ability comes with its tune (tuneFor): the hypercar's Unleashed tune in Free Drive has it, its race
@@ -1550,7 +1550,7 @@ export class Game {
     this.ev.intro?.('off');
   }
 
-  quitToMenu() { this.starts++; if (this.starting) this.ev.loading(false); this.endIntro('quit'); this.bankRun(); this.runDiff = null; this.applyDensity(); this.leaveVenue(); this.errand = null; this.profile.save(); this.radio.stop(); this.radio.station = -1; this.setPaused(false); this.startAttract(); this.dressMenuCar(); }
+  quitToMenu() { this.starts++; if (this.starting) this.ev.loading(false); this.endIntro('quit'); this.bankRun(); this.runDiff = null; this.applyDensity(); this.leaveVenue(); this.errand = null; this.profile.save(); this.radio.stop(); this.radio.station = -1; this.setPaused(false); this.startAttract(); }
   cycleRadio() { if (this.attract) return; this.audio.start(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info', 'result'); }   // ('result': the answer to the player's own press, never rationed: notices.ts quiet)
   // tune a station directly (the radio card), -1 for off
   tuneRadio(i: number) { if (this.attract) return; this.audio.start(); this.audio.setMusicVolume(this.settings.music); this.radio.tune(i); }
@@ -1895,7 +1895,7 @@ export class Game {
   // the model the menu shows: the full one whatever the driving setting (owner, 2026-12-21), on a phone while it holds it
   private revealQuality(): 'high' | 'phone' { return this.settings.quality === 'high' || this.settings.quality === 'ultra' || fullModelOk(this.dev) ? 'high' : 'phone'; }
   /** (tests) the model the menu shows, why, and the one the car behind the menu wears */
-  get menuModel() { return { model: this.revealQuality(), why: fullModelWhy(this.dev).why, hero: this.car.config?.outside ?? this.car.config?.quality ?? '' }; }
+  get menuModel() { return { model: this.revealQuality(), why: fullModelWhy(this.dev).why, hero: this.car.config?.quality ?? '' }; }
   revealHold(t: number | null) { if (this.rv) { this.rv.hold = t; this.rv.dirty = true; this.rv.fade = 0; } }
   get revealState() {
     const r = this.rv;
@@ -2333,16 +2333,6 @@ export class Game {
   private readonly offBodywork=watchBodywork(()=>{
     this.configureCar();
   });
-  // the car behind the menu has the full model's shape whatever the driving setting (owner, 2026-12-21; fullModel.ts): a
-  // drive's start puts the setting's own back, behind its loading screen, and the way back to the menu the full one. Its
-  // materials stay the setting's (Retro Low draws them in its own flat style, and their textures would cost a phone 9 MB).
-  // (Not while the graphics check measures: its frames are a drive's)
-  private menuCar = true;
-  dressMenuCar(on = true) {
-    if (this.menuCar === on || (on && (!!this.benchQ || !this.attract))) return;
-    this.menuCar = on; this.configureCar();
-  }
-
   private configureCar(mode: string = this.mode) {
     const s = this.settings, c = carById(this.driving), d = DRIVERS.find((x) => x.id === s.driver) ?? DRIVERS[0];
     const store = equippedPaint(c.id);                          // a paint from the store (src/store), if you put one on
@@ -2352,18 +2342,17 @@ export class Game {
     const character = playableCharacter(s)?.id;
     const { look, presentation } = characterLook(d.id, character ?? '', s.presentation, s.skin);
     const high = s.quality === 'high' || s.quality === 'ultra';
-    const full = this.menuCar && !high && this.revealQuality() === 'high';   // (the menu's car: the full model's shape, in the setting's own materials)
-    if (full && (this.car.config?.outside !== 'high' || this.car.config.car !== c.id)) fullModelBuilding(this.dev);
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
     this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
     this.car.configure({
-      car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', ...(full ? { outside: 'high' as const } : {}), mirrors: high && desktop ? 'live' : 'env',
+      car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
       wardrobe: BLOCKY_HANDS ? this.wardrobe.read(character) : undefined,
       character: character ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
     });
     this.style?.restyle(this.car.root);
+    this.underStale = true;
   }
 
   // the round key: the item in hand; with none, the effect used last while it runs (its ring); else nothing (hidden)
@@ -3044,7 +3033,6 @@ export class Game {
     let pick: [Quality, number, 60 | 30] | null = null, aborted = false, stopped = false;
     const token = cancel ?? { cancelled: false };
     this.benchCancel = token;
-    this.dressMenuCar(false);
     try {
       for (let i = 0; i < rounds.length; i++) {
         const [q, sc] = rounds[i];
@@ -3065,7 +3053,6 @@ export class Game {
     } finally {
       this.bench.on = false; this.benchQ = null; this.benchScale = 1;
       if (this.benchCancel === token) this.benchCancel = null;
-      this.dressMenuCar();
     }
     if (stopped) return null;                                // whoever stopped it has the player's preset in force
     if (aborted) { this.applyQuality(); if (this.attract) void this.warmUp(null); return null; }
@@ -3281,7 +3268,6 @@ export class Game {
     this.applyQuality();
     // the garage's reveal stage, if one is open: its own environment map was GPU-only too
     const r = this.rv;
-    if (this.car.config?.outside === 'high' && this.revealQuality() !== 'high') this.configureCar();   // (the full model did not fit: fullModel.ts)
     if (r?.stage) { r.stage = null; r.compiled = false; r.fade = 0; this.buildRevealStage(); r.dirty = true; }
     // (its canvas keeps the picture it had until the rebuilt stage draws a real frame: renderReveal; the stills are 2D
     // canvases and survive, and a still being built goes back to the head of the queue, built again)
@@ -3665,7 +3651,28 @@ export class Game {
   private covered = false;
   private coverClean = false;
   private stageDrew = false;
-  setCovered(on: boolean) { if (on !== this.covered) { this.covered = on; this.coverClean = false; } }
+  setCovered(on: boolean) { if (on !== this.covered) { this.covered = on; this.coverClean = false; this.underStale = true; } }
+  // (2026-12-22) A scene never drawn has its buffers, textures and programs to hand over on its first frame, and that was
+  // the drive's first one: Start got slower when the menu began to cover the freeway. So one frame of it is drawn under
+  // the cover once the menu has settled, and again after the car or the preset changed; the cover's own clear follows.
+  // (High and Ultra have a warm-up of their own, warmUp, which draws it: nothing more is drawn for them here)
+  private underStale = true;
+  private underDue = 0;
+  private underLinked = false;
+  private drawUnderCover(now: number, dt: number) {
+    if (this.underStale) { this.underStale = false; this.underDue = now + UNDER_COVER_MS; this.underLinked = false; }
+    if (!this.underDue || now < this.underDue || this.stillJob || this.rv?.stage || !this.attract || this.benchQ) return;
+    if (this.warmNeeded()) { this.underDue = 0; return; }
+    // its programs first, linked on the browser's own time, then the frame that uses them
+    if (!this.underLinked) {
+      this.underLinked = true; this.underDue = now + UNDER_COVER_MS / 2;
+      if (this.style) this.style.precompile(this.scene, this.camera); else this.renderer.compile(this.scene, this.camera);
+      return;
+    }
+    this.underDue = 0;
+    this.covered = false;
+    try { this.draw(now, dt); } finally { this.covered = true; this.coverClean = false; }
+  }
   get isCovered() { return this.covered; }
   private draw(now: number, dt: number) {
     const streets = this.city ?? this.departure?.city ?? (this.approach?.visible ? this.approach.city : null);
@@ -3738,6 +3745,7 @@ export class Game {
         L.car.value.set(CAR_P.x, CAR_P.z, CAR_D.x, CAR_D.z);
       }
     }
+    if (this.covered) this.drawUnderCover(now, dt);
     if (this.covered) {
       this.stageDrew = false;
       this.probe.apply(false);

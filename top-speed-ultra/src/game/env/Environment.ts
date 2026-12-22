@@ -60,6 +60,13 @@ const ENV_LAMP = new THREE.Color(1, 0.86, 0.66), ENV_LAMP_I = 6;
 
 interface State { alt: number; az: number; turb: number; sun: number; sky: number; cloud: number; cloudDark: number; fogNear: number; fogFar: number; haze: THREE.Color; wet: number; grip: number }
 
+// how far apart two skies are, as update() measures its easing
+const apart = (a: State, b: State) => {
+  let d = Math.abs(Math.atan2(Math.sin(a.az - b.az), Math.cos(a.az - b.az)));
+  for (const k of ['alt', 'turb', 'sun', 'sky', 'cloud', 'cloudDark', 'fogNear', 'fogFar', 'wet', 'grip'] as const) d += Math.abs(a[k] - b[k]);
+  return d;
+};
+
 export class Environment {
   readonly sun: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
@@ -281,8 +288,11 @@ export class Environment {
     this.time = time; this.weather = weather;
     this.tgt = this.targetFor(new Date());
     if (instant) { this.cur = { ...this.tgt, haze: this.tgt.haze.clone() }; this.apply(); }
-    this.envDirty = true;
+    // (2026-12-22) the same sky as the environment map holds: nothing to make again. A drive started under the menu's own
+    // sky used to remake it anyway, on one of its first frames: a long one
+    if (!this.baked || apart(this.baked, this.tgt) > 0.02) this.envDirty = true;
   }
+  private baked: State | null = null;          // the sky the environment map was made from
 
   // the weather that's in force now ("Changing" moves through a cycle on the clock, about 4 minutes a step)
   currentWeather(now = new Date()): Sky5 {
@@ -497,7 +507,7 @@ export class Environment {
     this.scene.environment = rt.texture;
     this.envRT?.dispose();                 // the target with its texture (the texture alone left the framebuffer behind)
     this.envRT = rt;
-    this.envTex = rt.texture;
+    this.envTex = rt.texture; this.baked = { ...this.cur };
     // The drive probe reuses the scratch target frequently. A venue only bakes on clock changes.
     // Keep its output, free the filter before warming any lot maps alongside the driving renderer.
     if (this.venue) { this.pm?.dispose(); this.pm = null; }

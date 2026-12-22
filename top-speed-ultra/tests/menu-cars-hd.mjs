@@ -474,7 +474,9 @@ try {
     const b = await open(); let s, drive, drove;
     try {
       s = await state(b.page);
-      expect(s.setting === 'low' && s.model === 'high' && s.hero === 'high', `Retro Low: ${JSON.stringify(s)}`);
+      // (2026-12-22, the neon menu: its pictures and the garage's live car show the full model; the live scene behind it is
+      // covered, so its car stays the drive's own and Start has nothing to rebuild)
+      expect(s.setting === 'low' && s.model === 'high' && s.hero === 'phone', `Retro Low: ${JSON.stringify(s)}`);
       await until(b.page, () => !localStorage.getItem('tsu.fullModel'), null, 60000);   // (it held: the mark goes)
       // no canvas to be had (iOS past its canvas memory), and a drive started: the setting's own model goes on, the drive runs
       await b.page.evaluate(() => { window.__full = true; });

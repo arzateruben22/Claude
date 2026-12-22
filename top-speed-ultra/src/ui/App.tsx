@@ -405,7 +405,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         intro: (phase) => setIntroUi(phase),
         corner: (c) => update({ corner: c }),
         foot: () => { setRadial(null); setRadioOpen(false); setPanel(null); },
-      }, { menuCar: !DEVICE_TEST && !DIRECT_LINK && !benchBoot });
+      });
     } catch (e) {
       setError('This game needs WebGL 2, and this browser or device has it turned off. ' + String((e as Error).message || ''));
       return;
@@ -474,7 +474,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const inMenu = screen === 'menu' && !directTitle && !busy && !error;
   // the menu has its own picture, so the live freeway behind it isn't drawn (not while the graphics check measures it)
   useMenuCover(game, screen === 'menu' && !error && !loadingOn && !bench && !benchBoot);
-  useEffect(() => { if (inMenu) game.current?.dressMenuCar(); }, [inMenu]);   // (a page that opened on something else: the menu's car takes the full model now)
   // in a drive the queue rations rewards and tips (notices.ts quiet)
   useEffect(() => { notices.quiet = !inMenu; }, [notices, inMenu]);
   // The graphics check: on this device's first run it starts on its own on the menu (about 5 s, Skip on its card); Settings
