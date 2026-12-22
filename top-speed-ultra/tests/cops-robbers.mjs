@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const { outputFiles } = await build({
-  stdin: { contents: "export * from './src/game/copsRobbers'; export { StreetGraph } from './src/game/anaheim/StreetGraph'; export { LocalTraffic } from './src/game/anaheim/LocalTraffic'; export { TagBot, walk, BOT, lotDoor } from './src/game/anaheim/TagBot'; export { CITY_STARTS } from './src/game/settings'; export { LOT_START } from './src/onfoot/lot57/coords'; export { isVenueRoad, LOT57_ROAD, BAR_ROAD } from './src/game/venue-names'; export { rng } from './src/game/util'; export { COURTS } from './src/game/anaheim/LotSurface'", loader: 'ts', resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/game/copsRobbers'; export { StreetGraph } from './src/game/anaheim/StreetGraph'; export { LocalTraffic } from './src/game/anaheim/LocalTraffic'; export { TagBot, walk, BOT, lotDoor } from './src/game/anaheim/TagBot'; export { CITY_STARTS } from './src/game/settings'; export { LOT_START } from './src/onfoot/lot57/coords'; export { isVenueRoad, LOT57_ROAD, BAR_ROAD } from './src/game/venue-names'; export { rng } from './src/game/util'; export { COURTS } from './src/game/anaheim/LotSurface'; export { Player, WALK, JOG } from './src/onfoot/lot57/player'; export { WalkGrid } from './src/onfoot/lot57/walkgrid'; export { ColliderSet } from './src/onfoot/lot57/collide'", loader: 'ts', resolveDir: process.cwd() },
   define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
 });
@@ -269,6 +269,23 @@ test('Diamond Boulevard\'s lot is no hideout: nothing banked in it, and 20 s the
 
 test('on foot: the Cop\'s trip and its wait leave a prompt player time for the stash and back', () => {
   assert.equal(TAG.DOOR_TRIP + TAG.DOOR_S, 25);
+});
+
+test('on foot: a tap to the stash and back at a jog fits the Cop\'s 25 s; at a walk it does not (why a round sets tapPace)', () => {
+  // (open ground and one corner over the 29.32 m the walking page measured from the bay to the stash; the real page, its
+  // fence and people are tests/cops-robbers-stash.mjs)
+  const there = (pace) => {
+    const grid = new M.WalkGrid(-40, -40, 40, 40); grid.region.fill(1); grid.free.fill(1);
+    const p = new M.Player(new M.ColliderSet(), grid, () => false);
+    p.x = -5; p.z = 8; p.tapPace = pace;
+    p.path = [[-5, 8], [-5, 24], [-18.32, 24]]; p.pathI = 1; p.lastProgress = Infinity;   // (as goTo() starts a walk)
+    let n = 0; while (p.path && n < 6000) { p.step({ x: 0, y: 0, run: false }); n++; }
+    assert.ok(!p.lastGaveUp && Math.hypot(p.x + 18.32, p.z - 24) < 0.3, `arrived: ${p.x}, ${p.z}`);
+    return n / 60;
+  };
+  const jog = there(M.JOG), walk = there(M.WALK), cop = TAG.DOOR_TRIP + TAG.DOOR_S;
+  console.log(`# stash one way: jog ${jog.toFixed(1)} s, walk ${walk.toFixed(1)} s`);
+  assert.ok(jog * 2 < cop - 2, `jog ${jog}`); assert.ok(walk < cop && walk * 2 > cop, `walk ${walk}`);
 });
 
 test('the stash and the lot entrance on the real graph: the stash in the arena, the entrance on a street', () => {

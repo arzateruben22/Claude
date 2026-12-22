@@ -16534,3 +16534,28 @@ handover (`handsOver` in `src/game/copsRobbers.ts`).
   to 232), Rovente 341/232/341, Tempesta 232, Rossini GT 211/211/211; break reminder raised twice mid-round: held once,
   shown once at the result card. On that build: unit 14/14, tsc clean, transitions PASS. The 65/65
   `boot,cops-robbers,modes` run above was on the build before these two fixes; boot and modes were not re-run.
+
+## 2026-12-22 ~12:15 AM PT · Cops & Robbers step 7: the Diamond Boulevard stash (on foot) · local branch `claude/cops-robbers-2026-12-21`, not pushed · BROWSER PROOF NOT DONE
+
+Built: once a round the Robber (you only) can park at Diamond Boulevard, get out, walk to the stash and drive on: +$500 and
++15 s, once. The round keeps running on the drive side while you walk (`Game.tagFootTick`); a strip over the walking page
+shows the clock, the score, the stash's metres and the Cop. No stash or Park for you as the Cop. Arena: the 500 m ring.
+The stash stands in the yard 12 m inside the gate, 29.3 m on foot from the bay.
+
+- Rules added beyond the brief: (1) the Cop's trip to the entrance is a fixed 20 s, then its 5 s wait; it counts only
+  while you have control on foot; (2) nothing is banked in the lot, and 20 s there in the car hands the bag over (the
+  computer's car cannot follow you in, so the lot was a safe place to bank cash); (3) in a round a tap on the walking page
+  jogs outdoors (3 m/s, `Player.tapPace`), because the usual tap walk is 1.4 m/s; (4) the strip counts the Cop after the
+  stash is taken too.
+- **A failure found and changed, the change not yet seen in a browser:** `tests/cops-robbers-stash.mjs` on commit
+  b76b7e4b2 FAILED part A: the tap walk took 21.3 s one way and the Cop took the bag at the gate before the stash
+  (+$0, no extra time). The code comment had said the round trip was "measured" at 20 s; nothing recorded supports that.
+  Commit 24b9d6a46 has (1) "only with control" and (3). Unit check on open ground, same length: jog 10.5 s, walk 21.1 s
+  one way, so about 21 s of the 25 s for the round trip: a margin of about 4 s, without the fence, the gate or people.
+- Run on the final source: `npx tsc --noEmit -p .` clean; unit `tests/cops-robbers.mjs` 20/20.
+- Run on b76b7e4b2 only (before the fix): `npm run build`, the on-foot build and the sports-bar build, all exit 0.
+- **Not run on the final source** (the queue of about 50 jobs for the machine slots gave none in 2 h, and the chain was then
+  stopped by its time limit): the three builds; `cops-robbers-stash.mjs` (so parts B, the Cop at the entrance, and C, no
+  stash for the Cop, have never been reached here in this run); regression `--only=cops-robbers,venues`; transitions;
+  anaheim-park with and without `--tag`; the four stash frames (none exist). `dist/` is the b76b7e4b2 build: rebuild first.
+  One regression run was started on that build and stopped by me before a result.

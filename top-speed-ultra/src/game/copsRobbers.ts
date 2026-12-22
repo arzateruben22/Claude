@@ -38,10 +38,10 @@ export const TAG = {
   DOOR_S: 5,          // s the Cop waits at the lot entrance while the Robber is on foot before it takes the bag
   // (tuning, 2026-12-22) the Cop's drive to the lot entrance once you are on foot: a fixed time on the round's clock,
   // because the drive is held while you walk and its patrol car is not simulated. 20 s, so with the 5 s at the entrance
-  // you have 25 s on foot: a jog from the bay by the gate to the stash and back is 20 s (measured, tests/
-  // cops-robbers-stash.mjs), so a prompt player keeps the bag, and one who strolls still reaches the stash first. The
-  // first build measured the Cop's straight line at street pace with 4 s at least, which gave 9 s: under the 10 s jog
-  // to the stash, so the bag went a moment before you got there
+  // you have 25 s on foot. The way from the bay by the gate to the stash is 29.3 m: about 21 s there and back at a jog
+  // (tests/cops-robbers.mjs, open ground), 43 s at a walk, so in a round a tap jogs (Player.tapPace). A prompt player
+  // keeps the bag; one who strolls still reaches the stash, not the car. The first build took the Cop's straight line at
+  // street pace with 4 s at least
   DOOR_TRIP: 20,
   // the lot itself (2026-12-22). The computer's car cannot drive into Diamond Boulevard's lot, and the Robber may be
   // there (the stash), so without a limit the lot was a place to bank cash where no Cop could ever touch you. In the
