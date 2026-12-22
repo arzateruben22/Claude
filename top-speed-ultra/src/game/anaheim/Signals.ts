@@ -14,7 +14,33 @@ const aspect=(phase:number)=>phase<14 ? 0 : phase<17 ? 1 : 2;
 export const lampPhase=(time:number)=>3*aspect(signalPhase(0,time))+aspect(signalPhase(Math.PI/2,time));
 export const canDrive = (h:number, time:number) => signalPhase(h,time) < 14;
 export const redSignal = (h:number, time:number) => aspect(signalPhase(h,time))===2;
-export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; }
+interface Mast { s:number; d:number }
+export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; mast:Mast }
+
+// Only site a signal when its approach streams in. The edge of an ordinary
+// lane does not include the flare, or a neighbouring carriageway at a skew
+// junction. Put the mast on the sidewalk, keeping the head over its lane.
+const masts=new WeakMap<Path,Mast>();
+function signalMast(graph:StreetGraph,road:Link,path:Path,back:boolean) {
+  const cached=masts.get(path);
+  if(cached) return cached;
+  let best=-Infinity, mast={s:path.len-11,d:path.edgeR+1.25};
+  // Prefer the normal right-hand curb. A divided crossing may occupy that
+  // corner: try the other sidewalk or a little closer to the stop line
+  // before reaching across a parallel road on a longer cantilever.
+  search: for(const limit of [1.5,12.5]) for(let left=11;left<=15.5;left+=.5) {
+    const s=path.len-left, edge=road.halfWidth(back ? left : s);
+    for(let extra=limit===1.5 ? 0 : 2;extra<=limit;extra+=.5) for(const side of [1,-1]) {
+      const d=side*(edge+.65+extra), pt=path.at(s,d);
+      let gap=Infinity;
+      for(const other of graph.near(pt.x,pt.z)) gap=Math.min(gap,other.gap(pt.x,pt.z,true));
+      if(gap>best) { best=gap; mast={s,d}; }
+      if(gap>.5) break search;
+    }
+  }
+  masts.set(path,mast);
+  return mast;
+}
 export function approaches(graph:StreetGraph, road:Link) {
   const approaches:Approach[] = [];
   if (road.departure || road.path().len < STOP + 7 || isVenueRoad(road.label)) return approaches;
@@ -53,7 +79,7 @@ export function approaches(graph:StreetGraph, road:Link) {
       if (alignment>0.9) { phaseHeading = angle; break; }
       if (alignment<0.57) { phaseHeading = angle+Math.PI/2; break; }
     }
-    approaches.push({path:p,cross:cross.label,phaseHeading,stopLeft:road.twoWay ? 0 : p.edgeL});
+    approaches.push({path:p,cross:cross.label,phaseHeading,stopLeft:road.twoWay ? 0 : p.edgeL,mast:signalMast(graph,road,p,back)});
   }
   return approaches;
 }
@@ -64,18 +90,19 @@ const HEAD = -3.63, LEFT = -3.08, RIGHT = 0.48;
 const FRONT = [0,2,1,0,3,2]; // top left, bottom right, top right. Never mirror text behind a sign.
 
 export function junctionMesh(b:Batch,a:Approach) {
-  const p = a.path, h = p.heading(p.len-11);
+  const p = a.path, {s,d} = a.mast, h = p.heading(s);
   b.strip(p,p.len-STOP+0.35,p.len-STOP+0.72,a.stopLeft,p.edgeR,0.021,0xf4f1e6);
   for (let d=p.edgeL; d<p.edgeR-0.15; d+=0.96) {
     b.strip(p,p.len-16,p.len-13,d,Math.min(d+0.52,p.edgeR),0.022,0xf0efe7);
   }
-  const pole = p.at(p.len-11,p.edgeR+1.25), lens = p.at(p.len-11,p.edgeR+HEAD);
+  const pole = p.at(s,d), lens = p.at(s,p.edgeR+HEAD);
   b.box(pole.x,2.9,pole.z,0.21,6,0.21,h,0x777e80);
-  const arm = p.at(p.len-11,p.edgeR-1.5);
-  b.box(arm.x,5.8,arm.z,5.65,0.15,0.16,h,0x818b8c);
+  const lo=Math.min(d-.075,p.edgeR-4.325), hi=Math.max(d+.075,p.edgeR+RIGHT);
+  const arm = p.at(s,(lo+hi)/2);
+  b.box(arm.x,5.8,arm.z,hi-lo,0.15,0.16,h,0x818b8c);
   b.box(lens.x,5.1,lens.z,0.64,1.52,0.34,h,0x252c2f);
   if (a.cross) {
-    const l = p.at(p.len-11,p.edgeR+LEFT), r = p.at(p.len-11,p.edgeR+RIGHT);
+    const l = p.at(s,p.edgeR+LEFT), r = p.at(s,p.edgeR+RIGHT);
     b.quad(0x687674,l.x,5.79,l.z,r.x,5.79,r.z,r.x,5.01,r.z,l.x,5.01,l.z);
   }
 }
@@ -207,9 +234,9 @@ export class StreetLights {
     this.lastPhase = -1;
     const pos:number[] = [], uv:number[] = [];
     for (const [id,group] of apps) for (const a of group) {
-      const p = a.path, s = p.len-11;
+      const p = a.path, s = a.mast.s;
       // Tile ownership must match StreetMesh.tile, independent of the mast span.
-      const anchor = p.at(s-0.24,p.edgeR-2.4);
+      const anchor = p.at(p.len-11.24,p.edgeR-2.4);
       if (key(anchor.x,anchor.z) !== id || this.active.length >= 128) continue;
       const lens = p.at(s,p.edgeR+HEAD), sn = Math.sin(lens.h), cs = Math.cos(lens.h);
       this.matrix.makeRotationY(lens.h+Math.PI);

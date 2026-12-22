@@ -56,8 +56,8 @@ for(const road of graph.links) {
   }
   // Survey signals are often in mid-lane. Match them to actual junction
   // masts for the pedestrian cabinet and button, never a second signal.
-  for(const {path} of approaches(graph,road)) {
-    const pole=path.at(path.len-11,path.edgeR+1.25);
+  for(const {path,mast} of approaches(graph,road)) {
+    const pole=path.at(mast.s,mast.d);
     occupied.push({...pole,type:4});
     if(signals.some(q=>distance(q,pole)<19) && !nearBed(pole)) place(4,pole);
   }
