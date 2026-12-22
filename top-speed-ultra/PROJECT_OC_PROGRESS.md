@@ -1,5 +1,68 @@
 # Project OC: progress log
 
+## The crowd: everybody is somebody, and nobody jumps into a chair · December 22, 2026 · 10:40 AM PT · `claude/people-variety-2026-12-21` (local, not pushed)
+
+Brief: `owner-refs/briefs/people-variety-2026-12-21.md`. Pictures: `control/onfoot/people-variety-2026-12-21/`. All runs in
+headless Chromium (SwiftShader); no phone was tested.
+
+**How a guest's look is made** (`src/onfoot/guests/`, `src/onfoot/blocky/guest-*.ts`)
+1. A guest is a first name and a number. Everything about them is worked out from those two, so the near body, the far body,
+   the far painting and the next visit always agree.
+2. The number draws their family, age (21 to 75), build and skin, then an outfit type (jersey fan, vaquero, auntie, office,
+   sundress and so on) that picks top, layer, legs, shoes, hat, bag and jewellery; then hair that suits all of it.
+3. The face is laid from parts on one 2048 x 867 sheet: 9 brows, 27 eyes, 18 mouths, 12 beards and marks, 8 glasses. Every
+   pair of eyes has its blink and hearts, every mouth its talking shape.
+4. Each newcomer is cast against whoever is near: ten takes of the name are tried and the least alike wins. Light eyes on
+   nobody darker than honey unless the family is white; no sunglasses; none of the eight characters' looks; no 69 jersey.
+5. At V&V each far figure is painted from that person's own body (five directions, one pass, the rest mirrored).
+Staff are their own people too, in the venue's uniform.
+
+**The walk.** V&V guests get up, turn, walk and sit by their own way in; no card slides. The first whole run on the final
+bodies was 66 of 69: feet slid up to 0.355 where a path bends twice the same way. They now aim 0.8 m ahead when that line is
+clear, so a run of bends is one curve (`engine/stride.ts`): 0 of 2,957 simulated walks over 0.3; 4 of 2,640 on much sharper
+paths (bends to 110 degrees), 0.36 at worst.
+
+**Tests, final build**
+- `onfoot-talkwalk`: "69 passed, 0 failed". Worst foot slide 0.243. Its checks are untouched.
+- `crowd-variety` (new): "31 of 31 checks pass" (60 cast guests per venue in the core; 33 guests on the page at Diamond
+  Boulevard, 62 at V&V).
+- `chad-fans --shots`: "105 passed, 0 failed". `onfoot-social`: 21 pass, 0 fail. `onfoot-walkers`: 12 of 12.
+- Regression `--only=cast`: "12/12 passed".
+- `sportsbar-s4 --only=budgets --presets=low,hd`: "6 of 16 passed", as before this work: Low tv-east and overhead 123, 123 and
+  122 calls against 118, HD "live 67 of 70". Calls are unchanged.
+- `sportsbar-s3a --only=spares,builds,switch`: "9 of 14 passed". The same five `switch` checks fail with the same messages on
+  the old build ("live 67 of 100"; "reading 'people'").
+- `venue-guests after`: stops at Diamond Boulevard, 375 px, second question (the speech label isn't wholly on screen); the old
+  build stops at the same assertion. So its V&V half did not run.
+- Not run: `transitions`, `venue-world`, the full suite.
+
+**Budgets, before -> after** (main pass calls / triangles, same views)
+
+| | Low | HD | Ultra |
+|---|---|---|---|
+| V&V door | 114/149k -> 114/140k | 155/288k -> 155/254k | 168/456k -> 168/374k |
+| V&V overhead | 121/141k -> 121/135k | 189/453k -> 189/427k | 204/645k -> 204/568k |
+| V&V graphics memory (peak), MB | 100.6 (115.1) -> 100.1 (115.1) | 227.5 (241.3) -> 218.8 (232.2) | 386.7 (401.7) -> 372.9 (387.9) |
+| Lot 57, heaviest view | 94/156k -> 94/146k | 162/482k -> 162/458k | 529/2,410k -> 529/2,309k |
+| Lot 57 memory (peak), MB | 105.1 (106.2) -> 95.2 (99.0) | 205.0 (205.6) -> 195.1 (197.8) | 352.4 (353.2) -> 342.5 (345.8) |
+
+Every other view measured is also equal in calls and lower in triangles.
+
+**Missed: build time at V&V on Low.** All bodies and paintings, median of three: Low 382 -> 511 ms, HD 711 -> 561 ms (runs vary a
+lot on a busy machine; a repeat with a trial painting method gave Low 455 -> 751, HD 651 -> 634, and that trial was taken out).
+The 29 far guests at Low now each need their own body built and painted, where they used to share eight. Lot 57's crowd build was
+2,324 -> 1,037 ms at Low, 2,351 -> 1,741 at HD, 798 -> 776 at Ultra (single runs).
+
+**Changed expectations**
+- `regression.mjs` (cast-venues, cast-pack) and `cast-pack-venues-shoot.mjs`: "everyone there is one of the eight characters" is
+  now "nobody else there is one of the eight".
+- `chad-fans.mjs`: a fan was one of the cast's women; now a woman, 21 or over, not staff, not a character. A fan first noted once
+  she's already standing is checked against her own seat (two back in their seats read as 0.6 m off).
+- `sportsbar-s3a.mjs` spares: a stranger took a sent-home body; now a far guest keeps their name and takes their own body.
+
+**Known limits.** A far figure without a cheering painting yet stays at rest during a goal. Someone who left comes back only once
+every name has been in that night.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
