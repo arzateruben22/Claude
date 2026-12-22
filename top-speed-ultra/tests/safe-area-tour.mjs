@@ -39,7 +39,7 @@ export async function safeAreaTour(page, insets, log = () => {}) {
   // the garage (the menu's Garage tab)
   await page.getByRole('button', { name: 'Garage', exact: true }).first().click();
   await audit('garage');
-  await page.getByRole('button', { name: 'Garage', exact: true }).first().click();
+  await page.locator('.nx-t [data-tab="race"]').click();   // (the Race tab goes back; until 2026-12-22 Garage toggled)
   await atMenu();
   // the store
   await more(); await page.getByRole('button', { name: 'Store', exact: true }).click();
