@@ -2175,8 +2175,11 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   `owner-refs/briefs/better-clothes-2026-12-22.md`; its own chat.
 
 - 2026-12-22 2:24 PM PT: shown four new outfit designs, Orange Grove (Common), Pier Club (Rare), Santa Ana (Epic) and High Tide (Ultra), and asked whether
-  to build them. **No answer yet: nothing is built.** Designs: `control/onfoot/outfit-designs-2026-12-22/` on `claude/v98-2026-12-22`. The six
+  to build them. Approved 2:40 PM PT (below). Designs: `control/onfoot/outfit-designs-2026-12-22/` on `claude/v98-2026-12-22`. The six
   remade sets were shown at 2:16 PM and are in v98 unless the owner objects.
+
+- 2026-12-22 2:40 PM PT: the owner: "Yes and merge everything from every chat and tell me what's left". Yes = build Orange Grove, Pier Club, Santa Ana and
+  High Tide into the Wardrobe and the cases. Merge = every chat's finished, tested work goes into v98; unfinished work is listed, not forced in.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
