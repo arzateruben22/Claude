@@ -608,7 +608,7 @@ export function plaqueTex(number: string, w = 1024): THREE.Texture {
         let cx = x + dx; for (const ch of s) { g.fillText(ch, cx, y + dy); cx += g.measureText(ch).width + spacing * k; }
       });
     };
-    text('OC HYPERCAR · PROTOTYPE 01', x0, h * 0.32, h * 0.13, 600, h * 0.03);
+    text('OC HYPERCAR', x0, h * 0.32, h * 0.13, 600, h * 0.06);   // no "Prototype 01" (owner, 2026-12-22): the only number here is the player's own
     text('FOUNDER EDITION', x0, h * 0.6, h * 0.25, 800, h * 0.018);
     // the Founder Ice enamel line
     g.fillStyle = '#2f8fe8'; g.fillRect(x0, h * 0.665, w - x0 - h * 0.25, h * 0.026);

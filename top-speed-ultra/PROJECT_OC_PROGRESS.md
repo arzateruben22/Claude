@@ -16918,3 +16918,10 @@ its once-only items need `settled: isSettled(s)` where `takeBack` in `cars.ts` s
   --only=store,store-founders,store-live`, the garage checks (with the new one for the locked card), the card's reveal check and
   `app-build.mjs --only=app,store`. They waited in the machine's queue for more than two hours, twice, and never got a turn. Their
   new and changed lines have therefore never been executed. **Run them before this merges.**
+
+## 2026-12-22, ~7:55 AM PT: no "Prototype 01" on the Founder Edition plaque
+
+Owner: "Yes take off Prototype 01". `plaqueTex` (`src/preview/car-tex.ts`) now reads OC HYPERCAR / FOUNDER EDITION / the player's
+number. Checked by drawing 042, 288 and 333 with the game's own code and fonts
+(`control/ui/founder-200-2026-12-21/plaques-042-288-333.png`); not yet seen on the door sill in the game. The founder-run server
+test was also run whole after the repair: 54/54 passed. The car's description in the garage still says "Prototype 01".
