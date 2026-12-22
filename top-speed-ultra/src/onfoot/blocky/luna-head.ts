@@ -33,9 +33,9 @@ export function put(M: MeshBuild, f: Frame, P: V3[][], o: SurfO) {
 
 // ------------------------------------------------------------------------------------------------ the face
 /** the mask's rings: y; half its width; how far forward its front is */
-const MASK = [[-2, 1, 26], [-1, 7, 42], [0, 11.5, 50], [3, 17.5, 58], [8, 25, 63.4], [14, 31, 64.4], [20, 35.8, 65], [28, 40.8, 66.2], [36, 44.2, 67.2], [46, 47.4, 67.6], [58, 49.2, 67], [70, 50, 66.4], [84, 50, 67.6], [96, 48.8, 68.4], [108, 46.6, 67.4], [120, 43, 63.8], [130, 38, 58], [142, 28, 46]];
+const MASK = [[-2, 1, 26], [-1, 6, 42], [0, 10, 50], [1.4, 14.6, 55], [3, 18.6, 58.6], [8, 27, 63.4], [14, 32.6, 64.4], [20, 37, 65], [28, 43, 66.2], [36, 46.6, 67.2], [46, 49.2, 67.6], [58, 50.3, 67], [70, 50.4, 66.4], [84, 50, 67.6], [96, 48.8, 68.4], [108, 46.6, 67.4], [120, 43, 63.8], [130, 38, 58], [142, 28, 46]];
 /** the nose: y; how far it stands out; half its width */
-const NOSE = [[35.5, 0, 9], [38, 1.6, 9], [40, 5, 9.6], [42.5, 9.4, 9.8], [46, 11.6, 9.8], [49, 11.2, 9], [54, 8.8, 7.6], [60, 6.8, 6.8], [66, 4.8, 6.6], [74, 2.6, 7.2], [82, 1, 8.5], [92, 0, 10]];
+const NOSE = [[35.5, 0, 9], [38, 1.6, 9], [40, 4.8, 8.8], [42.5, 8.8, 9], [46, 10.8, 8.8], [49, 10.3, 8.2], [54, 8, 7.2], [60, 6.8, 6.8], [66, 4.8, 6.6], [74, 2.6, 7.2], [82, 1, 8.5], [92, 0, 10]];
 const P_FACE = 2.35;
 /** how far a place on the face stands out from its ring: the nose, the lips, the lids, the cheekbones */
 function relief(x: number, y: number): number {
@@ -43,7 +43,7 @@ function relief(x: number, y: number): number {
   if (y > 35.5 && y < 92) {
     const h = at(NOSE, y, 1), w = at(NOSE, y, 2), k = X / w;
     z += h * Math.pow(Math.max(0, 1 - smooth(0.1, 1.06, k)), 0.9);
-    z += 3.7 * G(X - 7.3, 2.7) * G(y - 43.2, 3.4);                                       // the wings
+    z += 3 * G(X - 6.9, 2.5) * G(y - 43.2, 3.4);                                       // the wings
     z -= 1.5 * G(X - 11.2, 1.3) * G(y - 43.6, 3.6) + 1.6 * G(X - 4.4, 1.7) * G(y - 39.9, 1.1); // the crease round them, the nostrils
   }
   z -= 0.9 * G(X, 1.5) * smooth(34.5, 36.5, y) * smooth(41, 38.5, y);
@@ -82,20 +82,20 @@ function face(M: MeshBuild, f: Frame, lod: Lod, bone: number, skin: RGB) {
   const P = cols.map((c) => ys.map((y): V3 => {
     const s = c / 50, x = s * at(MASK, y, 1), p = faceAt(x, y), side = 1 - p[2] / Math.max(1, at(MASK, y, 2));
     // (the jaw climbs toward the ear)
-    return [p[0], y + (y < 0 ? -y * 2.4 : 0) + 15 * smooth(0.12, 0.95, side) * smooth(34, 2, y), y < 0 ? p[2] : p[2]];
+    return [p[0], y + (y < 0 ? -y * 2.4 : 0) + 10 * smooth(0.12, 0.95, side) * smooth(34, 2, y), y < 0 ? p[2] : p[2]];
   }));
   const box = (i: number, j: number, t: (x: number, y: number) => boolean) => { for (const [a, b] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) if (!t(P[a][b][0], P[a][b][1])) return false; return true; };
   const kind = P.map((c, i) => c.map((_, j) => (i > P.length - 2 || j > ys.length - 2 ? 0 : box(i, j, inEye) ? 1 : box(i, j, inNose) ? 3 : box(i, j, inMouth) ? 2 : 0)));
   const map = [faceUV.front, faceUV.eye, faceUV.mouth, faceUV.nose].map((g) => (p: V3) => g(p[0], p[1]));
   put(M, f, P, { bone, soft: 1, about: [0, 60, 0], color: () => [1, 1, 1], uv: (i, j) => map[kind[i][j]], face: (i, j) => kind[i][j] === 1 || kind[i][j] === 2,
-    rough: (i, j) => { const [x, y] = P[i][j], X = Math.abs(x); if (X < 22 && y > at(LIPS, Math.min(21.8, X), 3) && y < at(LIPS, Math.min(21.8, X), 1)) return y > at(LIPS, Math.min(21.8, X), 2) ? 0.5 : 0.4; if (X > 13 && X < 40 && y > at(EYE, X, 1) && y < at(EYE, X, 2)) return 0.3; return 0.55 - 0.08 * G(X - 34, 9) * G(y - 56, 7) - 0.06 * G(X, 5) * G(y - 50, 12); } });
+    rough: (i, j) => { const [x, y] = P[i][j], X = Math.abs(x); if (X < 22 && y > at(LIPS, Math.min(21.8, X), 3) && y < at(LIPS, Math.min(21.8, X), 1)) return y > at(LIPS, Math.min(21.8, X), 2) ? 0.5 : 0.4; if (X > 13 && X < 40 && y > at(EYE, X, 1) && y < at(EYE, X, 2)) return 0.7; return 0.55 - 0.08 * G(X - 34, 9) * G(y - 56, 7) - 0.06 * G(X, 5) * G(y - 50, 12); } });
   // the beauty mark, on her left cheek
   if (lod < 2) { const c = faceAt(39.4, 51.4, 0.16), n = lod ? 5 : 9, q = (r: number, o: number) => Array.from({ length: n + 1 }, (_, i): V3 => { const t = (i / n) * Math.PI * 2, x = 39.4 + Math.cos(t) * r, y = 51.4 + Math.sin(t) * r; return faceAt(x, y, o); }), a = q(0.95, 0.12), b = a.map((): V3 => [c[0], c[1], c[2] + 0.12]); put(M, f, a.map((p, i) => [p, b[i]]), { bone, faces: [0, 0, 1], rough: 0.5, color: () => rgb(0x3c1d16) }); }
   // the lashes: along the upper lid, longer and further out toward the wing
   const ink = rgb(0x0d0a0b), nl = [34, 9, 0][lod];
   for (const sd of [1, -1]) for (let i = 0; i < nl; i++) {
-    const s = (i + 0.5) / nl, x = lerp(14, 44.5, Math.pow(s, 0.85)), k = Math.min(41, x), y = x > 41 ? 71.8 + (x - 41) * 0.72 : at(EYE, k, 2) + 0.9, p = faceAt(sd * x, y, 0.1);
-    const len = (lerp(2, 8.6, smooth(0, 0.85, s)) * (1 - 0.25 * smooth(0.88, 1, s))) * (0.72 + 0.5 * ((i * 7) % 5) / 4), out = lerp(-0.2, 1.05, s), w = lod ? 0.9 : lerp(0.3, 0.5, s), up = lerp(0.95, 0.62, s), jx = (((i * 13) % 7) / 7 - 0.5) * 0.22;
+    const s = (i + 0.5) / nl, x = lerp(14, 44.5, Math.pow(s, 0.85)), k = Math.min(41, x), y = x > 41 ? 72.6 + (x - 41) * 0.72 : at(EYE, k, 2) + lerp(1.3, 2.2, s), p = faceAt(sd * x, y, 0.1);
+    const len = (lerp(3.2, 10.4, smooth(0, 0.8, s)) * (1 - 0.2 * smooth(0.88, 1, s))) * (0.72 + 0.5 * ((i * 7) % 5) / 4), out = lerp(-0.2, 1.05, s), w = lod ? 0.95 : lerp(0.42, 0.66, s), up = lerp(0.95, 0.62, s), jx = (((i * 13) % 7) / 7 - 0.5) * 0.22;
     const rows = lod ? [0, 0.5, 1] : [0, 0.3, 0.62, 1], L = rows.map((t): V3 => { const c = Math.sin(t * 1.35); return [p[0] + sd * (out + jx) * len * 0.72 * t, y + up * len * (0.72 * t * t + 0.22 * t), p[2] + len * 0.62 * c * (1 - 0.45 * s)]; });
     const e = (g: number) => L.map((q, j): V3 => { const h = w * (1 - rows[j] ** 1.6) * g; return [q[0] + sd * h * up, q[1] - h * out * 0.8, q[2]]; });
     const g = [e(-1), e(1)]; put(M, f, g, { bone, flip: sd < 0, rough: 0.5, color: () => ink }); put(M, f, g, { bone, flip: sd > 0, rough: 0.5, color: () => ink });
@@ -117,11 +117,11 @@ const slerp = (a: V3, b: V3, t: number): V3 => { const w = Math.acos(clamp(a[0] 
 /** the hair's edge round the face, from the parting down: x, y (it lies on the skin) */
 const EDGE = [[0, 0.7, 127.4], [0.1, 8, 126.6], [0.22, 18, 122.6], [0.36, 28.5, 115], [0.5, 36.5, 105], [0.64, 42, 93.5], [0.8, 46, 80], [1, 48, 66]];
 /** the front tress, side by side with the picture: y; its middle; half its width; how far forward (from the chest up) */
-const TRESS_R = [[-168, 40, 5, 71], [-150, 42, 13, 72], [-120, 44, 19, 76], [-90, 44, 22, 77], [-60, 43, 24, 68], [-34, 47, 26, 52], [-8, 49, 26, 44], [20, 56, 27, 40], [44, 64, 25, 34], [66, 66, 22, 30]];
-const TRESS_L = [[-160, 71, 5, 60], [-144, 70, 12, 62], [-120, 70, 18, 66], [-90, 71, 21, 69], [-60, 68, 23, 62], [-34, 63, 25, 50], [-8, 57, 26, 43], [20, 59, 27, 40], [44, 64, 25, 34], [66, 66, 22, 30]];
+const TRESS_R = [[-168, 40, 5, 71], [-150, 42, 13, 72], [-120, 44, 19, 76], [-90, 44, 22, 77], [-60, 43, 24, 55], [-34, 47, 26, 41], [-8, 49, 26, 32], [20, 56, 27, 27], [44, 64, 25, 27], [66, 66, 22, 30]];
+const TRESS_L = [[-160, 71, 5, 60], [-144, 70, 12, 62], [-120, 70, 18, 66], [-90, 71, 21, 69], [-60, 68, 23, 50], [-34, 63, 25, 40], [-8, 57, 26, 32], [20, 59, 27, 27], [44, 64, 25, 27], [66, 66, 22, 30]];
 const SPLIT = 0.36, Y1 = 66;
 /** the wave the whole head of hair shares: how far sideways and how far out at a height */
-const wave = (y: number, ph: number): [number, number] => { const g = smooth(92, 28, y), w = ((y - 6) / 79) * Math.PI * 2 + ph; return [g * 7.4 * Math.sin(w), g * 5 * Math.cos(w + 0.5)]; };
+const wave = (y: number, ph: number): [number, number] => { const g = smooth(68, 14, y), w = ((y - 6) / 79) * Math.PI * 2 + ph; return [g * 7.4 * Math.sin(w), g * 5 * Math.cos(w + 0.5)]; };
 
 export interface HairBones { head: number; chest: number; front: [number, number]; back: [number, number, number] }
 export interface HairTones { hair: number; sheen: number }
@@ -137,7 +137,7 @@ function hair(M: MeshBuild, f: Frame, lod: Lod, b: HairBones, t: HairTones) {
     const grid = cols.map(({ e, lock, q }) => {
       const E = front ? e * SPLIT : SPLIT + e * (1 - SPLIT), seed = (lock * 37 + (front ? 11 : 5) + (sd > 0 ? 3 : 0)) % 17, r1 = ((seed * 7) % 17) / 17 - 0.5, r2 = ((seed * 11) % 17) / 17 - 0.5;
       // the parting: from the hairline to the crown, then every lock from one place at the back
-      const z0 = lerp(60, -56, Math.min(1, E / 0.62)), d0 = unit([sd * 0.9 * smooth(1, 0.7, E), (z0 > 20 ? lerp(171, 129, ((z0 - 20) / 40) ** 1.6) : z0 < -28 ? lerp(174, 164, (-28 - z0) / 28) : 174) - C0[1], z0 - C0[2]]);
+      const z0 = lerp(60, -56, Math.min(1, E / 0.62)), d0 = unit([sd * 0.55 * smooth(1, 0.7, E), (z0 > 20 ? lerp(171, 129, ((z0 - 20) / 40) ** 1.6) : z0 < -28 ? lerp(174, 164, (-28 - z0) / 28) : 174) - C0[1], z0 - C0[2]]);
       const az = (front ? lerp(50, 92, e) : lerp(92, 180, e)) * (Math.PI / 180), endY = front ? (sd > 0 ? -150 : -158) + 20 * r1 : lerp(-166, -178, e) + 26 * r1 * (1 - 0.6 * e), info1: typeof info[0] = [];
       const lobe = Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)), fine = lobe * Math.sin(q * Math.PI * (front ? 5 : 4) + seed);
       const d1 = unit([sd * Math.sin(az) * at(HULL, Y1, 1), Y1 - C0[1], hullAt(az, Y1)[2] - C0[2]]), phase = 0.5 * r2 + (front ? 0 : 0.9 * (1 - e)) + (sd > 0 ? 0.35 : 0);
@@ -150,13 +150,13 @@ function hair(M: MeshBuild, f: Frame, lod: Lod, b: HairBones, t: HairTones) {
         info1.push({ y: o[1], crest: 0, q }); return o;
       });
       for (let j = 0; j <= fall; j++) {
-        const s = j / fall, y = lerp(inner ? 58 : Y1, endY, s), tip = smooth(0.84, 1, s) ** 1.6, [wx, wo] = wave(y, phase), g = smooth(70, 6, y), keep = 1 - 0.74 * tip;
+        const s = j / fall, y = lerp(inner ? 58 : Y1, endY, s), tip = smooth(0.86, 1, s) ** 1.8, [wx, wo] = wave(y, phase), g = smooth(70, 6, y), keep = 1 - 0.58 * tip;
         const qc = lerp(0.5, q, keep), ec = (lock + qc) / locks, lift = (lerp(0.9, front ? 5.4 : 7.5, g) * lobe + 0.7 * fine * (1 - tip)) * (1 - 0.3 * tip) * (inner ? -0.6 : 1), out = wo + lift - (inner ? lerp(8, 3, tip) : 0) - 5 * tip;
-        const A = (front ? lerp(50, 92, ec) : lerp(92 - 27 * smooth(66, 24, y) * smooth(-80, -24, y), 180, ec)) * (Math.PI / 180); let o = hullAt(A, y); o = [sd * o[0], y, o[2]];
+        const A = (front ? lerp(50, 92, ec) : lerp(92 - 46 * smooth(66, 18, y) * smooth(-84, -24, y), 180, ec)) * (Math.PI / 180); let o = hullAt(A, y); o = [sd * o[0], y, o[2]];
         const m = mid(y), nn = unit([o[0], 0, o[2] - m]);
         if (front) {
           // (into the tress in front of the shoulder: half round, its face forward)
-          const a = lerp(0.12, 1, ec) * Math.PI * 0.94, cx = at(T, Math.max(-168, y), 1), hw = at(T, Math.max(-168, y), 2), cz = at(T, Math.max(-168, y), 3), to: V3 = [sd * (cx - Math.cos(a) * hw), y, cz + Math.sin(a) * hw * 0.66], k = smooth(64, 14, y), n2: V3 = [sd * -Math.cos(a) * 0.75, 0, Math.max(0.35, Math.sin(a))];
+          const a = lerp(0.12, 1, ec) * Math.PI * 0.94, cx = at(T, Math.max(-168, y), 1), hw = at(T, Math.max(-168, y), 2), cz = at(T, Math.max(-168, y), 3), to: V3 = [sd * (cx - Math.cos(a) * hw), y, cz + Math.sin(a) * hw * 0.66 - 24 * Math.max(0, -Math.cos(a)) * smooth(-90, -20, y)], k = smooth(64, 14, y), n2: V3 = [sd * -Math.cos(a) * 0.75, 0, Math.max(0.35, Math.sin(a))];
           const ed = Math.min(1, E / 0.1), sk: V3 = [sd * at([[-40, 40], [0, 44], [30, 47], [66, 48]], clamp(y, -40, 66), 1), y, faceAt(47, Math.max(20, y), 1.2)[2]]; if (ed < 1) { const v = 1 - (1 - ed) ** 1.6, c = Math.sqrt(1 - (1 - ed) ** 2); o = [lerp(sk[0], o[0], v), y, lerp(sk[2], o[2], c)]; }
           o = [lerp(o[0], to[0], k), y, lerp(o[2], to[2], k)]; const n = unit([lerp(nn[0], n2[0], k), 0, lerp(nn[2], n2[2], k)]);
           o = [o[0] + n[0] * out + sd * wx * 0.95, o[1], o[2] + n[2] * out];
@@ -190,7 +190,7 @@ export function daisy(M: MeshBuild, f: Frame, lod: Lod, bone: number, c: V3, loo
   const n = new THREE.Vector3(...look).normalize(), a = new THREE.Vector3(0, 1, 0); if (Math.abs(n.y) > 0.9) a.set(0, 0, 1);
   const x = new THREE.Vector3().crossVectors(a, n).normalize(), y = new THREE.Vector3().crossVectors(n, x);
   const P = (u: number, v: number, o: number): V3 => [c[0] + x.x * u + y.x * v + n.x * o, c[1] + x.y * u + y.y * v + n.y * o, c[2] + x.z * u + y.z * v + n.z * o];
-  const white = rgb(0xfbf6ec), warm = rgb(0xe6d3b4), gold = rgb(0xe09a1c), deep = rgb(0x9c5a10), petals = lod === 2 ? 0 : 9;
+  const white = rgb(0xf6ecdd), warm = rgb(0xe2cba8), gold = rgb(0xe09a1c), deep = rgb(0x9c5a10), petals = lod === 2 ? 0 : 9;
   if (!petals) { const R = Array.from({ length: 7 }, (_, i) => { const q = (i / 6) * Math.PI * 2; return [P(Math.cos(q) * r, Math.sin(q) * r, 0), P(Math.cos(q) * r * 0.36, Math.sin(q) * r * 0.36, r * 0.25), P(0, 0, r * 0.3)] as V3[]; }); put(M, f, R, { bone, rough: 0.6, faces: look, color: (_i, j) => (j ? gold : white) }); return; }
   const us = lod ? [-1, 0, 1] : [-1, -0.55, 0, 0.55, 1], vs = lod ? [0.2, 0.62, 1] : [0.2, 0.42, 0.66, 0.86, 0.97, 1];
   for (let k = 0; k < petals; k++) {
@@ -208,10 +208,10 @@ export function lunaHead(M: MeshBuild, f: Frame, lod: Lod, b: HairBones, t: Head
   const skin = rgb(t.skin);
   face(M, f, lod, b.head, skin);
   // the parting's line of skin
-  if (lod < 2) { const L = [[60, 128], [52, 140], [40, 153], [22, 165], [0, 171.4], [-20, 172.6]]; put(M, f, [-1, 1].map((s) => L.map(([z, y]): V3 => [s * 1.5, y - 1.2, z + 1.2])), { bone: b.head, soft: 1, rough: 0.6, about: [0, 60, 0], color: (_i, j) => mulc(skin, 0.9 - 0.09 * j) }); }
+  if (lod < 2) { const L = [[60, 128], [52, 140], [40, 153], [22, 165], [0, 171.4], [-20, 172.6]]; put(M, f, [-1, 1].map((s) => L.map(([z, y]): V3 => [s * 0.95, y - 1.3, z + 1.2])), { bone: b.head, soft: 1, rough: 0.6, about: [0, 60, 0], color: (_i, j) => mulc(skin, 0.8 - 0.14 * j) }); }
   const h0 = M.verts; hair(M, f, lod, b, t); const h1 = M.verts;
   // the daisies: over each ear, and three in the front lengths
-  const D: [V3, V3, number, number][] = [[[80, 90, 13], [1, 0.12, 0.42], 14.4, 0.1], [[-80, 86, 13], [-1, 0.1, 0.42], 14.4, 0.4], [[-60, -10, 63], [-0.3, 0.1, 1], 11.2, 0.2], [[-31, -55, 87], [0.12, 0.05, 1], 11, 0.5], [[62, -37, 72], [0.2, 0.08, 1], 11, 0.8]];
+  const D: [V3, V3, number, number][] = [[[78.5, 90, 13], [1, 0.12, 0.42], 14.4, 0.1], [[-78.5, 86, 13], [-1, 0.1, 0.42], 14.4, 0.4], [[-60, -10, 56], [-0.3, 0.1, 1], 11.2, 0.2], [[-32, -55, 76], [0.12, 0.05, 1], 11, 0.5], [[62, -37, 62], [0.2, 0.08, 1], 11, 0.8]];
   const d0 = M.verts; for (const [c, n, r, q] of D) daisy(M, f, lod, b.head, c, n, r, q);
   return { hair: [h0, h1] as [number, number], daisies: [d0, M.verts] as [number, number] };
 }

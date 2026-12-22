@@ -41,8 +41,12 @@ function lunaRig() {
 
 /** the material: the figures' own, with her face's page as its map and the lace's tile over it (luna-paint.ts KIND says which is where) */
 export function lunaMaterial() {
-  const m = lodMaterial(), own = m.onBeforeCompile; let key = m.customProgramCacheKey;
-  m.map = lunaPage(TONES.skin); m.name = 'blocky'; m.userData.retroKeepMap = true;
+  const m = lodMaterial(); m.map = lunaPage(TONES.skin); m.name = 'blocky'; return laced(m);
+}
+/** a material that draws her lace, her border and her hair where a point's paint says so (the arms at the wheel use it too: arms.ts,
+ *  which have the tile itself as their map and nothing on the page) */
+export function laced<M extends THREE.MeshStandardMaterial>(m: M): M {
+  const own = m.onBeforeCompile; let key = m.customProgramCacheKey; m.userData.retroKeepMap = true;
   const lin = (h: number) => new THREE.Color(h);
   const tile = { value: lunaTile() }, thread = { value: lin(TONES.lace) };
   m.onBeforeCompile = (sh, r) => {
@@ -59,8 +63,8 @@ export function lunaMaterial() {
     // lace: the thread stands on what is under it, and shades it a little at its edge
     float bord = step( 2.5, lk ) * step( lk, 3.5 ), lm = mix( lt.r, smoothstep( 0.02, 0.4, lt.a ), bord ), lh = mix( lt.g, max( 0.0, lt.a * 1.6 - 0.6 ), bord );
     float ls = min( 1.1, vColor.r / ( lk < 1.5 ? LUNA_SKIN : LUNA_LINING ) );
-    diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.34 * smoothstep( 0.0, 0.5, lm ) ), uThread * ls * ( 0.7 + 0.36 * lh ), smoothstep( 0.3, 0.75, lm ) );
-    lunaH = lm * ( 0.0006 + 0.0011 * lh );
+    diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.2 * smoothstep( 0.0, 0.5, lm ) ), uThread * ls * ( 0.74 + 0.3 * lh ) * ( 1.0 - 0.1 * bord ), smoothstep( 0.3, 0.75, lm ) );
+    lunaH = lm * ( 0.0004 + 0.0009 * lh );
   } else if ( lk < 2.5 ) { diffuseColor.rgb *= 0.6 + 0.8 * lt.b; lunaH = 0.0005 * lt.b; lunaR = 1.18 - 0.36 * lt.b; }
 }
 #endif`)
@@ -99,7 +103,7 @@ const rnd = (seed: number) => { let a = (seed * 2654435761) >>> 0 || 1; return (
 export function buildLuna(o: PersonOptions): Person {
   const t0 = performance.now(), rig = lunaRig(), sk = makeSkeleton(rig), group = new THREE.Group();
   group.name = o.name ?? `person-${o.seed}`; group.userData.blocky = 'luna'; group.add(sk.root);
-  const J = rig.joints, mo = new LunaMotion(sk, { belt: FIT.belt, hem: FIT.hem, hips: J[B.hips], chest: J[B.chest], chin: FIT.chinY, u: PX, thighL: J[B.thighL], shinL: J[B.shinL] });
+  const J = rig.joints, mo = new LunaMotion(sk, { belt: FIT.belt, hem: FIT.hem, hips: J[B.hips], chest: J[B.chest], chin: FIT.chinY, u: PX, thighL: J[B.thighL], shinL: J[B.shinL], armR: J[B.armR] });
   const skeleton = new THREE.Skeleton([...sk.bones, ...mo.bones]);
   group.updateMatrixWorld(true); skeleton.calculateInverses();
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) }, anim = new Animator(rig, o.body, o.seed);
@@ -141,6 +145,7 @@ export function buildLuna(o: PersonOptions): Person {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
       mo.walk(dt, anim.gait, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
+      mo.stand(dt, anim.anim === 'idle' && !anim.gait.moving && anim.seated < 0.01 && !anim.transit && anim.talkAmount < 0.1, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
       mo.step(dt, anim.seated); face(dt);
     },
     setLod(n) { if (n === lod) return; if (!lods[n]) lods[n] = buildLod(n); lods.forEach((m, i) => { if (m) m.visible = i === n; }); lod = n; const k = row; row = -1; setRow(k); },

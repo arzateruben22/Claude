@@ -28,6 +28,10 @@ import { fitted } from '../../ultra/wardrobe/fit';
 import type { Selection } from '../../ultra/wardrobe/outfits';
 import { LOOKS } from './spec';
 import type { FaceId } from './faces';
+import { laced } from './luna';
+import { put, rgb, mulc } from './luna-head';
+import { TONES } from './luna-body';
+import { KIND, lunaTile, PLAIN_UV } from './luna-paint';
 
 /** what each arm wears, from a character's sheet (or, without a character, the archetype's look) */
 export interface ArmLook {
@@ -41,12 +45,15 @@ export interface ArmLook {
   gloves?: number | null;
   /** (Chad from his fourth take) hands with fingers and round sleeves, to go with his sculpted head (sculpt.ts, shape.ts) */
   shaped?: boolean;
+  /** (Luna, 2026-12-22) slim hands with nails, and sheer lace to the wrist with a scalloped cuff (luna-paint.ts's tile) */
+  lace?: boolean;
   /** 0.9: the female presentation's smaller hands */
   scale: number;
 }
 
 /** the arms' look for a character (cast.ts id) from its sheet; without one, from the archetype's DriverLook */
 export function armLookOf(character: string | null | undefined, d: DriverLook, outfit?: Selection): ArmLook {
+  if (character === 'luna') return { skin: TONES.skin, sleeve: { kind: 'long', color: TONES.lace, rough: 0.7 }, gloves: null, shaped: true, lace: true, scale: d.scale };
   const base = character ? LOOKS[character as FaceId] : undefined;
   const L = base && fitted(base, outfit);
   if (L) {
@@ -63,6 +70,9 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
     sleeve: d.sleeve === null ? { kind: 'rolled', color: 0x5b6640 } : { kind: 'long', color: d.sleeve, rib: d.outfit === 'suit' ? d.sleeve : undefined },
   };
 }
+
+/** a table read between its rows */
+const at2 = (T: number[][], v: number) => { let i = 0; while (i < T.length - 2 && v > T[i + 1][0]) i++; const f = Math.min(1, Math.max(0, (v - T[i][0]) / (T[i + 1][0] - T[i][0]))); return T[i][1] + (T[i + 1][1] - T[i][1]) * f; };
 
 /** the driving view's arms are the blocky ones (false: the realistic arms, src/preview/hands.ts, which stay in the code) */
 export const BLOCKY_HANDS = true;
@@ -123,7 +133,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const group = new THREE.Group();
   group.name = 'driver-arms';
   group.userData.blocky = true;                      // (the suite's checks read it: block arms have fewer vertices)
-  const skinM = new MeshBuild([0, 0]), clothM = new MeshBuild([0, 0]), metalM = new MeshBuild([0, 0]);
+  const skinM = new MeshBuild([0, 0]), clothM = new MeshBuild(look.lace ? PLAIN_UV : [0, 0]), metalM = new MeshBuild([0, 0]);
 
   // ---- the fist, in the rim's frame (S along it, X across it, outward positive, Z toward the driver), then bent
   const r0 = rim(0), A0 = r0.a, B0 = r0.b, gap = 0.0006;
@@ -132,7 +142,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // (the Rovente keeps the old width along the rim and the old thumb: its bronze castings meet the rim under the grip,
   // and the wider fist reached 19 mm into them; scarlatta check, 2026-12-07)
   const scarRim = o.rim === 'scarlatta';
-  const HW = (scarRim ? 0.043 : 0.048) * k, tB = 0.029 * k, tO = 0.025 * k, tF = 0.017 * k, tP = 0.017 * k;
+  const slim = look.lace ? 0.8 : 1, HW = (scarRim ? 0.043 : look.lace ? 0.042 : 0.048) * k, tB = 0.029 * k * slim, tO = 0.025 * k * slim, tF = 0.017 * k * slim, tP = 0.017 * k * slim;
   const xi = A0 + gap, zi = B0 + gap;                 // the inner faces: the box round the section, a hair off it
   /** the block coordinates of a point to the wheel's frame: along the rim to S, the section's size followed */
   const bend = (S: number, X: number, Z: number, nrm?: [number, number, number]) => {
@@ -187,19 +197,31 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const scar = o.rim === 'scarlatta', palmZ0 = scar ? 0.003 : -zi - tF + 0.002, tipX0 = scar ? -xi : -xi - tP * 0.4;
   for (const side of [0, 1]) {
     const bone = side * 3 + 2;
-    if (look.shaped && !scarRim) {
+    if (look.shaped && (!scarRim || look.lace)) {
       // (Chad's hands, from his fourth take: the same grip and reach, every part a rounded form that runs into the next: the
       // back of the hand, the palm's heel, four fingers side by side round the rim with a knuckle's rise on each, the thumb)
       const P = (s: [number, number], x: [number, number], z: [number, number], e = 3) => fistBlock(skinM, bone, side, s, x, z, handC, 0.002 * k, 0.68, 1, [(s[1] - s[0]) / 6, (x[1] - x[0]) / 6, (z[1] - z[0]) / 5], e);
-      P([-HW * 0.98, HW * 0.98], [-xi - tP * 1.1, xi + tO * 0.64], [zi - 0.014 * k, zi + tB], 3.4);
+      // (hers: the back of the hand stops at the knuckles, and her fingers can be seen side by side from there over the rim)
+      const kn = look.lace ? xi * 0.35 : xi + tO * 0.64;
+      P([-HW * 0.98, HW * 0.98], [-xi - tP * 1.1, kn], [zi - 0.014 * k, zi + tB], look.lace ? 2.8 : 3.4);
       P([-HW * 0.96, HW * 0.96], [-xi - tP * 1.15, -xi + 0.001], [palmZ0, zi + tB * 0.8], 3.2);
       const fw = (2 * HW) / 4;
       for (let q = 0; q < 4; q++) {
         // (the little finger, at the end away from the thumb, thinner and shorter; each a touch wider than its share, so that
         // neighbours meet in a crease)
         const s0 = -HW + q * fw - 0.0007, s1 = s0 + fw + 0.0014, sm = [0.0036, 0.001, 0, 0.0012][q] * k;
-        P([s0, s1], [xi - 0.016 * k, xi + tO - sm], [-zi - tF * 0.8 + sm, zi + tB - 0.0004 * k - sm], 2.9);
+        P([s0, s1], [look.lace ? -xi * 0.35 : xi - 0.016 * k, xi + tO - sm], [-zi - tF * 0.8 + sm, zi + tB - (look.lace ? 0.0022 : 0.0004) * k - sm], look.lace ? 2.5 : 2.9);
         P([s0 + 0.0008, s1 - 0.0008], [tipX0 + sm * 2, xi + tO - 0.002 - sm], [-zi - tF, -zi + 0.0005], 2.6);
+      }
+      if (look.lace) {
+        // (her thumb: its base in the palm, the slimmer end lying along the rim, a short pink nail toward her eyes)
+        P([HW - 0.044 * k, HW + 0.004 * k], [-xi - 0.0195 * k, -xi], [-0.003, zi + 0.0165 * k], 2.6);
+        if (!scarRim) {
+          P([HW - 0.012 * k, HW + 0.03 * k], [-xi - 0.0165 * k, -xi], [-0.001, zi + 0.0135 * k], 2.4);
+          const v0 = skinM.verts; P([HW + 0.0135 * k, HW + 0.0285 * k], [-xi - 0.0138 * k, -xi - 0.0026 * k], [zi + 0.0085 * k, zi + 0.0146 * k], 2.4);
+          const n = rgb(TONES.nails), c = rgb(TONES.skin); for (let v = v0; v < skinM.verts; v++) for (let i = 0; i < 3; i++) skinM.col[v * 3 + i] = n[i] / c[i];
+        }
+        continue;
       }
       P([HW - 0.042 * k, HW + 0.027 * k], [-xi - 0.0225 * k, -xi], [-0.004, zi + 0.0165 * k], 2.6);
       continue;
@@ -342,6 +364,19 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       M.col[i * 3] *= f; M.col[i * 3 + 1] *= f; M.col[i * 3 + 2] *= f;
     }
   };
+  /** her lace along a straight part of the arm: places down it (m from a), half its width and its depth at each */
+  const laceTube = (bone: number, a: THREE.Vector3, dir: THREE.Vector3, up: THREE.Vector3, rows: [number, number, number][], shade: (t: number) => number, cuff = false) => {
+    const z = up.clone().addScaledVector(dir, -up.dot(dir)).normalize(), x = new THREE.Vector3().crossVectors(dir, z), F = { base: 0, u: 1 }, n = high ? 28 : 16, c = rgb(TONES.skin), lace = rgb(TONES.lace);
+    const at = (t: number, w: number, d: number, q: number): V3 => { const p = a.clone().addScaledVector(dir, t).addScaledVector(x, Math.cos(q) * w).addScaledVector(z, Math.sin(q) * d); return [p.x, p.y, p.z]; };
+    const axis = (p: V3): V3 => { const o = a.clone().addScaledVector(dir, new THREE.Vector3(...p).sub(a).dot(dir)); return [o.x, o.y, o.z]; };
+    const under = (j: number, m: number) => 1 - 0.2 * Math.max(0, -Math.sin((j / m) * Math.PI * 2));
+    put(clothM, F, rows.map(([t, w, d]) => Array.from({ length: n + 1 }, (_, j) => at(t, w, d, ((j % n) / n) * Math.PI * 2))), { bone, wrapJ: true, about: axis, rough: 0.7, uvij: (i, j) => [KIND.lace + j / n, rows[i][0] * 6.3], color: (i, j) => mulc(c, shade(rows[i][0]) * under(j, n)) });
+    if (!cuff) return;
+    // the cuff: a corded edge and, past it over the hand, the scallops
+    const [t1, w, d] = rows[rows.length - 1], sc = high ? 14 : 8, m = sc * 4, foot = (u: number) => 0.02 + 0.26 * (1 - Math.sqrt(Math.max(0, 1 - (u * 0.98) ** 2))), end = (j: number) => 1 - foot(j % 4 === 0 ? 1 : 2 * ((j / 4) % 1) - 1), vs = [0, 0.35, 1];
+    put(clothM, F, vs.map((v) => Array.from({ length: m + 1 }, (_, j) => at(t1 + 0.021 * k * v * end(j), w + 0.0012 + 0.0016 * v, d + 0.0012 + 0.0016 * v, ((j % m) / m) * Math.PI * 2))), { bone, wrapJ: true, about: axis, rough: 0.7, uvij: (i, j) => [KIND.border + j / 16, vs[i] * end(j) + 0.004], color: (_i, j) => mulc(c, 0.9 * under(j, m)) });
+    put(clothM, F, ([[-0.003, 0.0006], [-0.0016, 0.0034], [0.0016, 0.0034], [0.003, 0.0012]] as const).map(([v, o]) => Array.from({ length: n + 1 }, (_, j) => at(t1 + v * k, w + o, d + o, ((j % n) / n) * Math.PI * 2))), { bone, wrapJ: true, about: axis, rough: 0.7, color: (i, j) => mulc(lace, (i === 0 || i === 3 ? 0.78 : 1) * under(j, n)) });
+  };
   const sl = look.sleeve, foreW = 0.054 * k, foreD = 0.05 * k, upW = 0.072 * k, upD = 0.068 * k;
   // (the forearm's long block is cut across every 3 cm: at full lock one forearm lies across the wheel's face, and the
   // suite's wheel-centre check reads the arms' vertices over the centre; uncut, the block had none between its ends)
@@ -364,7 +399,13 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // (a diamond watch on this wrist: the sleeve and its cuff ride up the arm off it, as they do on a reach for the wheel)
     const gems = look.watch?.diamonds && (look.watch.side === 'L') === sideL ? look.watch : null, up = gems && sl.kind === 'long' ? 0.052 * k : 0;
     // the forearm: the sleeve to the wrist, or skin
-    if (sl.kind === 'long') {
+    if (look.lace) {
+      // (her forearm: rounded at the elbow, fullest a little below it, slim at the wrist)
+      const L = lenF - 0.012 * k, R = (s: number) => at2([[-0.1, 0.012], [-0.08, 0.022], [-0.04, 0.029], [0.05, 0.031], [0.25, 0.0315], [0.5, 0.0285], [0.75, 0.0235], [1, 0.0205]], s) * k, n = high ? 13 : 9;
+      const rows = [-0.1, -0.08, -0.04, ...Array.from({ length: n }, (_, i) => i / (n - 1))].map((s): [number, number, number] => [s * L, R(s), R(s) * 0.92]);
+      laceTube(fb, s.E0, fd, s.up, rows, (t) => 0.72 + 0.26 * Math.min(1, Math.max(0, t / (0.6 * L))), true);
+      limb(skinM, fb, at(L - 0.012 * k), at(lenF + 0.02 * k), 0.0385 * k, 0.035 * k, s.up, armSkin, 0.009 * k);
+    } else if (sl.kind === 'long') {
       const v0 = clothM.verts;
       limb(clothM, fb, E1, at(lenF - 0.006 * k - up), sleeveW, sleeveD, s.up, sl.color, 0.011 * k, 0.72, foreCut, taper, sl.edge, -1);
       foldShade(clothM, v0, E1, fd, lenF, s.up);
@@ -375,7 +416,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // the upper arm: the sleeve's length on it (the shoulder end is out of view from the seat)
     const S1 = s.S0.clone().addScaledVector(ud, -0.03), E2 = s.E0.clone().addScaledVector(ud, 0.035 * k), lenU = S1.distanceTo(E2);
     const atU = (t: number) => S1.clone().addScaledVector(ud, t);
-    if (sl.kind === 'long') {
+    if (look.lace) {
+      const n = high ? 9 : 6, rows = [...Array.from({ length: n }, (_, i) => i / (n - 1)).map((v): [number, number] => [v * (lenU - 0.03 * k), (0.038 - 0.0075 * v) * k]), [lenU - 0.014 * k, 0.0265 * k], [lenU - 0.004 * k, 0.017 * k]] as [number, number][];
+      laceTube(ub, S1, ud, s.up, rows.map(([t, w]) => [t, w, w * 0.96]), (t) => 0.96 - 0.24 * Math.min(1, Math.max(0, t / lenU)));
+    } else if (sl.kind === 'long') {
       const u0 = clothM.verts;
       limb(clothM, ub, S1, E2, upW + 0.008, upD + 0.008, s.up, sl.color, 0.012 * k, 0.72, 0, look.shaped ? [1, 0.8] : undefined, sl.edge, 1);
       foldShade(clothM, u0, E2, ud.clone().negate(), lenU, s.up);              // (the elbow's fold, from the other side)
@@ -422,7 +466,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const bindIdentity = new THREE.Matrix4();
   const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform();
   const skinMat = new THREE.MeshStandardMaterial({ color: look.gloves ?? look.skin, vertexColors: true, roughness: look.gloves != null ? 0.55 : 0.66, envMapIntensity: 0.6 });
-  const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: sl.rough ?? 0.82, envMapIntensity: 0.5 });
+  const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: sl.rough ?? 0.82, envMapIntensity: 0.5, map: look.lace ? lunaTile() : null });
+  if (look.lace) laced(clothMat);
   const metalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.3, metalness: 0.85 });
   // (a near-black sleeve keeps the dark cloth's fill: hands-sun.ts paleOf reads the material's albedo)
   if (sl.kind !== 'none') clothMat.userData.albedo = new THREE.Color(sl.color);
