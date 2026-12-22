@@ -37,8 +37,8 @@
     "grants": ["car-oc-hyper", "plaque-founder-edition", "paint-oc-founder-silver", "graphics-ultra"],
     "line": "The OC Hypercar with your own number, 1 to 333. Nobody else ever gets yours.",
     "looks": [
-      { "text": "Founder Fire: flames that follow the car past 150 mph", "in_game": false, "file": "src/game/vehicle/FounderFire.ts" },
-      { "text": "A steering wheel emblem drawn from your number: 1 of 1", "in_game": false, "file": null }
+      { "text": "Founder Fire: flames that follow the car past 150 mph", "in_game": true, "file": "src/game/vehicle/FounderFire.ts" },
+      { "text": "A steering wheel emblem drawn from your number: 1 of 1", "in_game": true, "file": "src/preview/founder-emblem.ts" }
     ],
     "description": "The OC Hypercar in a run of 333. No more will ever be made. When your payment goes through, the store's server gives you the next number, from 1 to 333: the plaques on the door sill and the console read like 042 / 333. It also has Glacier Silver paint and Founder Ice lights, on this car only. Ultra graphics are included. A refunded number is retired and never sold again. It drives exactly like the regular OC Hypercar: Unleashed in Free Drive only (no clock, your Free Drive bests stay on your device, and its Unleashed runs rank on their own board), and a race tune at or under the Tempesta in Pursuit, with its ability off. It takes no garage slot and can't be sold for cash. The regular OC Hypercar is free by driving: 400 active miles and a 4:00 Heat 5 chase, with no deadline.",
     "available": true,

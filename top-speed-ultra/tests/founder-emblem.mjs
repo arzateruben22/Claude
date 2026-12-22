@@ -140,7 +140,7 @@ try {
   await page.setContent('<!doctype html><meta charset="utf-8"><body style="margin:0"><canvas id="c" width="512" height="512"></canvas>'); await page.addScriptTag({ content: js });
   // the ring read off a picture: how bright each of the 32 places is where only a long facet reaches, cut half way
   // between the darkest and the brightest of them
-  const reader = `window.readOff = (px, W, H, mm, turn, up) => { const { R, RING, readRing } = E, r = (R.long + R.short) / 2 + 0.1, L = []; for (let k = 0; k < RING; k++) { const a = k / RING * Math.PI * 2 + turn, x = Math.round(W / 2 + Math.sin(a) * r * mm), y = Math.round(H / 2 - Math.cos(a) * r * mm * up); let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = ((y + j) * W + x + i) * 4; s += Math.max(px[q], px[q + 1], px[q + 2]); } L.push(s / 9); } const lo = Math.min(...L), hi = Math.max(...L), cut = (lo + hi) / 2, near = Math.min(...L.map((v) => Math.abs(v - cut))) / (hi - lo); return { n: readRing(L.map((v) => v > cut)), bits: L.map((v) => (v > cut ? 1 : 0)).join(''), near }; };`;
+  const reader = `window.readOff = (px, W, H, mm, turn, up) => { const { R, RING, readRing } = E, r = (R.long + R.short) / 2 + 0.1, L = []; for (let k = 0; k < RING; k++) { const a = k / RING * Math.PI * 2 + turn, x = Math.round(W / 2 + Math.sin(a) * r * mm), y = Math.round(H / 2 - Math.cos(a) * r * mm * up); let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = ((y + j) * W + x + i) * 4; s += Math.max(px[q], px[q + 1], px[q + 2]); } L.push(s / 9); } const lo = Math.min(...L), hi = Math.max(...L), cut = (lo + hi) / 2, near = Math.min(...L.map((v) => Math.abs(v - cut))) / (hi - lo); const o = [...L].sort((a, b) => a - b); let w = 0, at = 0; for (let k = 1; k < RING; k++) if (o[k] - o[k - 1] > w) { w = o[k] - o[k - 1]; at = (o[k] + o[k - 1]) / 2; } return { split: readRing(L.map((v) => v > at)), gap: w / (hi - lo), n: readRing(L.map((v) => v > cut)), bits: L.map((v) => (v > cut ? 1 : 0)).join(''), near }; };`;
   await page.addScriptTag({ content: reader });
   await check('the flat picture\'s ring reads back off its pixels: every number from 1 to 333, 57 above them, and TEST reads as none', async () => {
     const r = await page.evaluate(() => { const c = document.getElementById('c'), g = c.getContext('2d', { willReadFrequently: true }), out = []; for (const n of [...Array.from({ length: 333 }, (_, i) => i + 1), 777, 9999, 10000, null, ...Array.from({ length: 54 }, (_, i) => 355 + i * 178)]) { g.fillStyle = '#0c0f15'; g.fillRect(0, 0, 512, 512); E.drawEmblem(g, E.emblemDesign(n), 0, 0, 512); out.push([n, window.readOff(g.getImageData(0, 0, 512, 512).data, 512, 512, 512 / 71, 0, 1)]); } return out; });
@@ -156,20 +156,22 @@ try {
     });
     const bad = r.filter(([n, , , q]) => q.n !== n); expect(bad.length === 0, bad.map(([n, d, t, q]) => `${n} (${d ? 'day' : 'night'}, turned ${t}) reads ${q.n} ${q.bits} (nearest ${q.near.toFixed(2)})`).join('; ')); return `${r.length} pictures of 1, 42, 777, 4096 and TEST`;
   });
-  // (owner's brief: every founder's own. The 333 that exist, each on the wheel as the car has it, by day and by night in turn and
-  // the wheel turned another way for each)
+  // (owner's brief: every founder's own. The 333 that exist, each on the wheel by day and by night with the wheel at eight turns. The
+  // light that travels round the ring whitens the stones it passes, so half way to the brightest is a poor place to cut: 14 of
+  // these 5,328 pictures had a place within 1 % of it. The cut here is the widest gap between the 32 places, whatever they
+  // read as, and that gap has to be wide)
   await check('all 333 Founder Editions: each number\'s crest on the wheel reads back as that number, no two pictures are the same', async () => {
     const r = await page.evaluate(() => {
       const { THREE } = window, cv = document.createElement('canvas'); cv.width = cv.height = 512; const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true }), S = new THREE.Scene(), cam = new THREE.OrthographicCamera(-0.032, 0.032, 0.032, -0.032, 0.01, 2), gl = R.getContext(), px = new Uint8Array(512 * 512 * 4), bad = [], seen = new Map(), same = [];
-      R.setSize(512, 512, false); R.toneMapping = THREE.ACESFilmicToneMapping; cam.position.z = 0.7; const wheel = new THREE.Group(); S.add(wheel); let near = 1;
-      for (let n = 1; n <= 333; n++) { const e = E.buildEmblem(n, n % 3 ? 'phone' : 'high'), turn = ((n * 37) % 101) / 101 * 2.4 - 1.2; e.group.position.set(0, 0, 0); wheel.add(e.group);
+      R.setSize(512, 512, false); R.toneMapping = THREE.ACESFilmicToneMapping; cam.position.z = 0.7; const wheel = new THREE.Group(); S.add(wheel); let near = 1, seenN = 0;
+      for (let n = 1; n <= 333; n++) { const e = E.buildEmblem(n, n % 3 ? 'phone' : 'high'), u = e.group.children[0].material; e.group.position.set(0, 0, 0); wheel.add(e.group);
         // (upright first, for one picture against another; the mist off for the reading, as above)
         e.group.children[1].visible = false; wheel.rotation.z = 0; e.light(1, false); for (let i = 0; i < 10; i++) e.update(0.1, wheel, 0.4); R.render(S, cam); gl.readPixels(0, 0, 512, 512, gl.RGBA, gl.UNSIGNED_BYTE, px); let h = 2166136261; for (let i = 0; i < px.length; i += 4) h = Math.imul(h ^ (px[i] >> 4 | px[i + 1] >> 4 << 4 | px[i + 2] >> 4 << 8), 16777619); if (seen.has(h)) same.push([n, seen.get(h)]); seen.set(h, n);
-        wheel.rotation.z = turn; e.light(n % 2, false); for (let i = 0; i < 20; i++) e.update(0.1, wheel, 0.4); R.render(S, cam); gl.readPixels(0, 0, 512, 512, gl.RGBA, gl.UNSIGNED_BYTE, px); const q = window.readOff(px, 512, 512, 512 / 64, -turn, -1); near = Math.min(near, q.near); if (q.n !== n) bad.push(`${n} reads ${q.n} (nearest ${q.near.toFixed(2)})`);
-        const u = e.group.children[0].material; if (e.design.text !== `No. ${String(n).padStart(4, '0')} \u00b7 1 OF 1`) bad.push(`${n} says ${e.design.text}`); wheel.remove(e.group); e.group.children[0].geometry.dispose(); u.uniforms.uTex.value.dispose(); u.dispose(); }
-      R.dispose(); return { bad, same, near, all: seen.size };
+        for (let t = 0; t < 8; t++) for (const day of [0, 1]) { const turn = -1.2 + t * 0.34; wheel.rotation.z = turn; e.light(day, false); for (let i = 0; i < 3; i++) e.update(0.7, wheel, 0.4); R.render(S, cam); gl.readPixels(0, 0, 512, 512, gl.RGBA, gl.UNSIGNED_BYTE, px); const q = window.readOff(px, 512, 512, 512 / 64, -turn, -1); seenN++; near = Math.min(near, q.gap); if (q.split !== n) bad.push(`${n} (${day ? 'day' : 'night'}, turned ${turn.toFixed(2)}) reads ${q.split} (gap ${q.gap.toFixed(2)})`); }
+        if (e.design.text !== `No. ${String(n).padStart(4, '0')} \u00b7 1 OF 1`) bad.push(`${n} says ${e.design.text}`); wheel.remove(e.group); e.group.children[0].geometry.dispose(); u.uniforms.uTex.value.dispose(); u.dispose(); }
+      R.dispose(); return { bad, same, near, all: seen.size, pics: seenN };
     });
-    expect(r.bad.length === 0 && r.same.length === 0 && r.all === 333, `${r.bad.length} wrong: ${r.bad.slice(0, 5).join('; ')}; the same picture: ${r.same.slice(0, 5).join('; ')}`); return `333 of 333, the nearest facet ${(r.near * 100).toFixed(0)} % of the range from the cut`;
+    expect(r.bad.length === 0 && r.same.length === 0 && r.all === 333 && r.near > 0.2, `${r.bad.length} wrong: ${r.bad.slice(0, 5).join('; ')}; the same picture: ${r.same.slice(0, 5).join('; ')}; the narrowest gap ${r.near.toFixed(2)}`); return `333 of 333 in ${r.pics.toLocaleString()} pictures; between the long stones and the rest at least ${(r.near * 100).toFixed(0)} % of the range`;
   });
   // the size it is played at: 1.9 device pixels a millimetre, a 390 x 844 phone's own from the driver's seat (the whole crest is
   // 110 of them across). The letters against the millimetre of dark round them, WCAG's contrast; and the darkest tenth of the

@@ -8917,8 +8917,8 @@ await group('store', async (use) => {
       sess: localStorage.getItem('ocu.store.session'),
     }));
     r.pre = pre;
-    // (no regular card for the owner of a Founder Edition, bought above)
-    expect(r.cards.join(', ') === 'cast-pack-duo, founders-package, hypercar-founder' && !r.cards.includes('founder-pack-2026') && r.paints.includes('paint-founders-sunset') && r.who.includes("Founder '26") && /Your Founder Pack does not include this car/.test(r.not), JSON.stringify(r));
+    // (no regular card for the owner of a Founder Edition, bought above; the Ultra card is there, and says it is included)
+    expect(r.cards.join(', ') === 'cast-pack-duo, founders-package, hypercar-founder, ultra-graphics' && !r.cards.includes('founder-pack-2026') && r.paints.includes('paint-founders-sunset') && r.who.includes("Founder '26") && /Your Founder Pack does not include this car/.test(r.not), JSON.stringify(r));
     return `${before.length} storage keys kept over the reload; cards ${r.cards.join(', ')}; Your items: ${r.paints.length} paints (${r.paints.slice(0, 3).join(', ')}…); "${r.who.slice(0, 80)}"; the hypercar card: "${r.not.slice(0, 60)}…"`;
   });
 

@@ -49,7 +49,7 @@
         "graphics-ultra"
       ],
       "available": true,
-      "grants_ready": false,
+      "grants_ready": true,
       "while_subscribed": []
     },
     {
