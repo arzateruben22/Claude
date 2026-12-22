@@ -186,3 +186,25 @@ test('the computer driver: its button only with you in reach, about every 0.8 s 
   assert.ok(Math.abs(c - 120 / TUNE.copEvery) < 15, `${c}`); assert.ok(Math.abs(r - 120 / TUNE.robberEvery) < 8, `${r}`);
   const w = bot('cop'); w.hold = 1e9; assert.equal(count(w, 20), 0);
 });
+
+test('on foot: a wall stops the ball, the bag lands where you can stand, and only the two sides are ever splashed', () => {
+  const foot = (x, z, h = 0) => body(x, z, 0, h, { foot: true });
+  // a wall across the line at 3 m
+  const s = make(0, 0.5); s.scatter[0] = 0; s.rules.grace = 0; s.wall = (ax, az, bx, bz) => (az < 3 && bz > 3 ? (3 - az) / (bz - az) : 1);
+  s.tap(0); const ev = run(s, 2, [foot(0, 0), foot(0, 8, Math.PI)]);
+  assert.equal(ev.filter((e) => e.kind === 'splash').length, 0); assert.equal(ev.filter((e) => e.kind === 'land').length, 1);
+  assert.ok(s.marks[s.lastMark].z <= 3.01, `it lands at the wall, ${s.marks[s.lastMark].z}`);
+  // no wall: the same lob lands on the other side
+  const o = make(0, 0.5); o.scatter[0] = 0; o.rules.grace = 0; o.tap(0);
+  assert.equal(run(o, 2, [foot(0, 0), foot(0, 8, Math.PI)]).filter((e) => e.kind === 'splash').length, 1);
+  // three splashes on the holder: the bag goes to the nearest place you can stand
+  const b = make(1, 0.5); b.scatter[0] = 0; b.rules.grace = 0; b.stand = () => [40, 41];
+  for (let i = 0; i < 3; i++) { b.tank[0] = 4; b.tap(0); run(b, 1.2, [foot(0, 0), foot(0, 8, Math.PI)]); b.rules.grace = 0; }
+  assert.ok(b.bag.on); assert.deepEqual([b.bag.x, b.bag.z], [40, 41]);
+});
+
+test('getting out and in keeps the splash count and the tanks; only the paint left behind goes', () => {
+  const s = make(0); s.rules.grace = 0; s.count = 2; s.tank[0] = 1.5; s.balls[0].on = true; s.marks[0].life = 3;
+  s.fresh();
+  assert.equal(s.count, 2); assert.equal(s.tank[0], 1.5); assert.ok(s.balls.every((b) => !b.on)); assert.ok(s.marks.every((m) => m.life <= 0));
+});

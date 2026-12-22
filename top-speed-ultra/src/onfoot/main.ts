@@ -46,6 +46,8 @@ import { serveBuilds } from './lot57/crowd-worker';
 import { Embed, MountOptions, mountPage, optionsToParams } from './embed';
 import { PatioSound } from './lot57/ambience';
 import { Look } from './lot57/look';
+import { TagChase } from './lot57/tagChase';
+import { rivalCar } from './lot57/tagSpot';
 
 // (P1d: three presets, the owner's: Low the retro look at full resolution, HD the realistic one, Ultra the most;
 // how each frame is drawn is lot57/look.ts)
@@ -218,6 +220,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const nearCars = (qq: Quality) => (qq === 'low' ? 12 : qq === 'hd' ? 24 : 40);
   let parked = new ParkedCars(lot.stalls, carQuality(quality), nearCars(quality), quality === 'ultra', arrival);
   let parkedFill: [number, number] = [0, 0];
+  // (Cops & Robbers: the computer driver's car, one more in the parked cars' own instances)
+  const rival = embed?.round ? { ...rivalCar(lot.mine, parked.placed()), paint: 0x1f5fc4 } : null;
+  parked.extra = rival;
   world.add(parked.group);
   venueInstances(scene, camera, (pack) => {
     pack(parked.group);
@@ -490,7 +495,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (parked.quality !== carQuality(qq) || parked.farDetail !== (qq === 'ultra')) {
       // the same cars in the same stalls (same seed), built from the other set of models
       world.remove(parked.group); parked.dispose();
-      parked = new ParkedCars(lot.stalls, carQuality(qq), nearCars(qq), qq === 'ultra', arrival); world.add(parked.group);
+      parked = new ParkedCars(lot.stalls, carQuality(qq), nearCars(qq), qq === 'ultra', arrival); parked.extra = rival; world.add(parked.group);
       parked.fill(...parkedFill); refreshDynamic();
     }
     parked.near = nearCars(qq); parked.nearDist = qq === 'low' ? 45 : Infinity; parked.update(player.x, player.z, true);
@@ -540,6 +545,16 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     return { tick(dt: number) { t += dt; g.visible = at.live(); bag.position.y = 0.32 + Math.sin(t * 2.4) * 0.06; bag.rotation.y = t * 0.8; } };
   })() : null;
 
+  // Cops & Robbers on foot (lot57/tagChase.ts): the mitt, the computer driver, the paint. First person for the round.
+  const lotSoft: { x: number; z: number; r: number }[] = [];
+  const chase = embed?.round && rival ? new TagChase({
+    round: embed.round, scene, camera, player, set, grid, car: rival, sleeve: personOpts.outfit[0]?.color ?? 0x2b3440,
+    people: (out) => { crowd.soft(out); if (visitors) { visitors.soft(lotSoft, 0); for (let i = 0; i < lotSoft.length; i++) out.push(lotSoft[i]); } return out.length; },
+    bus: () => patioSound.bus, reduced: () => reduced, night: () => night,
+  }) : null;
+  const inRound = () => !!embed?.round?.live();
+  if (chase) player.view = 'first';
+
   // ------------------------------------------------------------------------------------------ input, HUD, actions
   const input = track(() => new Input(canvas, { stick: hud.stick, knob: hud.knob, car: hud.car }));
   const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.075, 12).rotateX(-Math.PI / 2), mats.dots, 200);
@@ -555,7 +570,13 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     dots.instanceMatrix.needsUpdate = true;
   };
   /** what the action buttons offer here (lot57/doings.ts: Pick up, Leave, Stand, Drive, Order, Join, Sit) */
-  const available = () => doings.available();
+  const onlyDrive: [ActLabel | null, ActLabel | null] = [null, null];
+  const available = () => {
+    const a = doings.available();
+    if (!inRound() || player.seat) return a;
+    onlyDrive[0] = a[0] === 'Drive' || a[1] === 'Drive' ? 'Drive' : null;   // (in a round: the way back to your car, nothing else)
+    return onlyDrive;
+  };
   const doAction = (which: 1 | 2): string | null => { const a = available()[which - 1]; if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; } return doings.act(a); };
   // From the hall, walk out through the double doors, along the pavers and through the lot gate.
   // A second tap only skips this walk. Tapping elsewhere or taking the stick gives up the route.
@@ -580,7 +601,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     else if (returning()) hud.toast('Walking to your car · tap Car again to skip', 3);
     return !!p;
   };
-  const setView = (v?: View) => { player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
+  const setView = (v?: View) => { if (inRound()) v = 'first'; player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
   hud.setView(player.view); hud.setMotion(reduced);
   hud.onAct = (w) => { doAction(w); canvas.focus(); };
   hud.onView = (v) => setView(v);
@@ -616,7 +637,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     // what the ray hits first (its own stool or bench, at most)
     let seat: Seat | null = null, sd = 0.45, st = Infinity;
     for (const s of venue.seats) {
-      if (crowd.taken.has(s.id)) continue;
+      if (crowd.taken.has(s.id) || inRound()) continue;
       v.set(s.x - o.x, s.y + 0.15 - o.y, s.z - o.z); const t = v.dot(d); if (t < 0.3 || t > 40 || t > tWorld + 0.45) continue;
       const dist = v.addScaledVector(d, -t).length(), k = 1 + t * 0.02;
       const onIt = h ? Math.hypot(h.point.x - s.x, h.point.y - s.y - 0.15, h.point.z - s.z) < 0.7 : false;
@@ -624,7 +645,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     }
     // a person, also in front of the first hit
     const who = crowd.hit(ray.ray, Math.min(tWorld + 0.2, 60));
-    if (who && (!seat || who.t < st)) {
+    if (who && !inRound() && (!seat || who.t < st)) {
       const g = who.npc.group;
       if (g && !g.seated && g.ready) {
         lastTap = { kind: 'group', id: g.id };
@@ -640,7 +661,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     }
     if (seat) { lastTap = { kind: 'seat', id: seat.id }; return tapGo(seat.ax, seat.az, { seat }); }
     // the bar or a truck's window
-    if (h) { const cs = counterAt(h.point); if (cs && open) return walkToCounter(cs); }
+    if (h) { const cs = counterAt(h.point); if (cs && open && !inRound()) return walkToCounter(cs); }
     // the ground, or the foot of whatever wall the ray hits first
     let gx: number, gz: number;
     if (h && h.face && h.face.normal.y < 0.6) { const back = h.point.clone().addScaledVector(d, -0.5); gx = back.x; gz = back.z; }
@@ -687,6 +708,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       rankIdx[j] = i; rankD[j] = d;
     }
   };
+  let padHeld = false, stillAt = false;
   let fixedCam: { p: THREE.Vector3; t: THREE.Vector3 } | null = null;
   const camQ = q.get('cam')?.split(',').map(Number);
   if (camQ && camQ.length === 6) { const [a, b] = [toLocal(camQ[0], camQ[2]), toLocal(camQ[3], camQ[5])]; fixedCam = { p: new THREE.Vector3(a[0], camQ[1], a[1]), t: new THREE.Vector3(b[0], camQ[4], b[1]) }; }
@@ -819,21 +841,23 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
     if (!frames) buffer.activate(onResize);
     if (resources !== renderer.properties) { restore(); lastT = now; }
-    const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    const dt = stillAt ? 1e-5 : Math.min(0.1, (now - lastT) / 1000); lastT = now;
     if (!hud.paused) visitors?.advance(dt, player, parkingCall);
     const tf = performance.now();
     const look = input.poll(dt);
     for (let i = 0; i < input.actions.length; i++) handleAction(input.actions[i]);
     input.actions.length = 0;
-    for (let i = 0; i < input.taps.length; i++) if (!hud.paused) tapScreen(input.taps[i].x, input.taps[i].y);
+    for (let i = 0; i < input.taps.length; i++) if (!hud.paused) { if (input.taps[i].mouse && inRound()) { embed!.round!.press(true); embed!.round!.press(false); } else tapScreen(input.taps[i].x, input.taps[i].y); }
     input.taps.length = 0;
+    if (inRound() && !input.splashHeld && padHeld) embed!.round!.press(false);
+    padHeld = input.splashHeld;
     if (!hud.paused) {
       if (look.dyaw || look.dpitch) followWalk = false;
       player.look(look.dyaw, look.dpitch);
       const ts = performance.now();
       acc += dt;
       let n = 0;
-      while (acc >= STEP && n < 6) { simStep(input.stick); acc -= STEP; n++; }
+      while (acc >= STEP && n < 6) { simStep(input.stick); chase?.step(STEP); acc -= STEP; n++; }
       if (n === 6) acc = 0;
       simMs = performance.now() - ts;
       if (Math.hypot(input.stick.x, input.stick.y) > 0.2 || Math.abs(look.dyaw) > 0.02) { if (hintT > 0 && hud.hintVisible) { hintT = 0; hud.fadeHint(); } }
@@ -866,6 +890,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (person && hideAvatar && player.view === 'third') person.group.visible = false;
     // what you hold, in the corner of the first-person view; and the light on it (the string lights after dark,
     // the Shed's pendants inside), as the venue's baked night light does
+    chase?.frame(hud.paused ? 0 : dt, player.view === 'first' && !fixedCam);
     doings.placeFirst(player.view === 'first' && !fixedCam, reduced, dt);
     { const k = lampLevel(player.x, player.z); items.lamp.value.setRGB(1.0 * k, 0.72 * k, 0.45 * k); }
     // the sky, the sun's shadow box round you, the flare
@@ -902,6 +927,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const handleAction = (a: Action) => {
     if (a === 'pause') { hud.pause(!hud.paused); return; }
     if (hud.paused) return;
+    if (a === 'splash') { if (inRound()) { embed!.round!.press(true); if (!input.splashHeld) embed!.round!.press(false); } return; }
     if (a === 'act') doAction(1); else if (a === 'act2') doAction(2);
     else if (a === 'view') setView();
     else if (a === 'car') walkToCar(false); else if (a === 'carSkip') walkToCar(true);
@@ -1111,6 +1137,18 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
         weather: env.weather, wet: env.wet, hour: clock.hour, streaks: !!env.rainLines?.visible,
         driver: { ...G(mine.group.position.x, mine.group.position.z), face: mine.group.rotation.y } };
     },
+    /** Cops & Robbers on foot: the computer driver, the paint and your mitt (null outside a round) */
+    chase() { return chase ? chase.report() : null; },
+    /** draw on, with time standing still (a staged moment, for the pictures) */
+    still(on: boolean) { stillAt = on; return on; },
+    /** what the chase costs to draw in this view, every pass: the frame with it and again without it */
+    chaseCalls() {
+      if (!chase) return null;
+      const draw = () => { renderer.info.reset(); look.render(); return renderer.info.render.calls; };
+      const all = draw(), on = chase.drawn().filter((o) => o.visible); for (const o of on) o.visible = false;
+      const without = draw(); for (const o of on) o.visible = true; draw();
+      return { all, without, chase: all - without };
+    },
     yourCar() { return { stall: G(lot.mine.x, lot.mine.z), door: G(lot.door.x, lot.door.z) }; },
     /** triangles by mesh (instanced meshes count every instance), biggest first: for the budgets */
     /** what's under a ground point (game coordinates): the meshes a ray straight down from 60 m hits, nearest first */
@@ -1170,7 +1208,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
 
   // in the game: what dispose releases (embed.ts)
   const em = embed;
-  if (em) em.cleanup = () => { warmup?.finish(); unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); env.parkSky(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
+  if (em) em.cleanup = () => { warmup?.finish(); unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); env.parkSky(); em.release(renderer, scene, [chase, visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
   hud.show();
   loading(0.98, 'Drawing the lot…');
   hooks.buildMs = Math.round(performance.now() - t0);

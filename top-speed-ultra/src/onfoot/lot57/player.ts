@@ -58,6 +58,8 @@ export class Player {
   briskInside = false;
   /** the pace of a tap-to-go walk outdoors: a walk, or JOG for Cops & Robbers' stash, where the round's clock runs */
   tapPace = WALK;
+  /** your pace, 1 but for a second after a splash in Cops & Robbers (splash.ts SLOW) */
+  pace = 1;
   /** the last thing that held you, for the toasts: 'edge' (the end of the hangout area), 'kerb', or a collider tag */
   lastBlock = '';
   rescues = 0;
@@ -191,6 +193,7 @@ export class Player {
       }
     }
     // accelerate toward the wanted velocity (reach it in about 0.25 s, stop in 0.15 s)
+    want *= this.pace;
     const wx = tx * want, wz = tz * want;
     let ex = wx - this.vx, ez = wz - this.vz;
     const el = Math.hypot(ex, ez), lim = (want > this.speed ? ACCEL : DECEL) * dt;

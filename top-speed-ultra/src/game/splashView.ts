@@ -10,7 +10,7 @@ import { NEST_R, PAINT } from './splasher';
 import { SPLASH, type Body, type Splash } from './splash';
 import { TAG_GOLD } from './tagMarks';
 
-const DROPS = 28, BALL_R = 0.17;
+const DROPS = 28, BALL_R = 0.17, FOOT_BALL_R = 0.1;
 // a ball: its paint lit from inside, a bright soft edge and one highlight, the same by day and night
 const BALL_VS = `varying vec3 vN; varying vec3 vV; varying vec3 vC;
 void main(){ vC = instanceColor; vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.); vN = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`;
@@ -54,7 +54,8 @@ export class SplashView {
   private readonly turn = new THREE.Quaternion(); private readonly up = new THREE.Vector3(0, 1, 0); private readonly out = new THREE.Vector3(0, 0, 1);
   private readonly tone = [new THREE.Color(), new THREE.Color()];
   private readonly blue = new THREE.Color(PAINT.cop); private readonly gold = new THREE.Color(PAINT.robber);
-  constructor() {
+  /** `origin`: what is taken off a game coordinate to draw it (the drive's own, or the walking page's) */
+  constructor(private readonly origin: { x: number; z: number } = ORIGIN) {
     const mat = (vertexShader: string, fragmentShader: string, more: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, toneMapped: false, ...more });
     this.balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), mat(BALL_VS, BALL_FS), SPLASH.BALLS + 1 + DROPS);
     const quad = new THREE.PlaneGeometry(1, 1);
@@ -91,7 +92,7 @@ export class SplashView {
   frame(cam: THREE.Camera, dt: number, splash: Splash, bodies: readonly [Body, Body | null], nest: THREE.Object3D | null) {
     this.t += dt;
     cam.getWorldPosition(this.eye); cam.getWorldQuaternion(this.face);
-    const robber = splash.rules.holder;
+    const robber = splash.rules.holder, foot = !!bodies[0].foot, full = foot ? FOOT_BALL_R : BALL_R;
     this.tone[robber].copy(this.gold); this.tone[1 - robber].copy(this.blue);
     let n = 0;
     const put = (x: number, y: number, z: number, r: number, c: THREE.Color, stretch = 1) => {
@@ -102,7 +103,7 @@ export class SplashView {
     for (const b of splash.balls) if (b.on) {
       // it leaves the scoop at the size it sat there and is full size a quarter second out (the computer's: at once)
       const k = b.by === 0 ? Math.min(1, b.t / 0.25) : 1;
-      put(b.x - ORIGIN.x, b.y, b.z - ORIGIN.z, NEST_R + (BALL_R - NEST_R) * k, this.tone[b.by], 1 + 0.08 * Math.sin(b.t * 30));
+      put(b.x - this.origin.x, b.y, b.z - this.origin.z, NEST_R + (full - NEST_R) * k, this.tone[b.by], 1 + 0.08 * Math.sin(b.t * 30));
     }
     if (nest && splash.tank[0] >= 1 && !splash.rules.done) {
       nest.getWorldPosition(this.p);
@@ -111,7 +112,7 @@ export class SplashView {
     }
     for (const d of this.drops) if (d.t < d.life) {
       d.t += dt; d.vy -= 9.8 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
-      put(d.x - ORIGIN.x, d.y, d.z - ORIGIN.z, d.r * Math.max(0, 1 - d.t / d.life), this.tone[d.by]);
+      put(d.x - this.origin.x, d.y, d.z - this.origin.z, d.r * Math.max(0, 1 - d.t / d.life), this.tone[d.by]);
     }
     this.balls.count = n; this.balls.visible = n > 0;
     if (n) { this.balls.instanceMatrix.needsUpdate = true; this.balls.instanceColor!.needsUpdate = true; }
@@ -122,9 +123,19 @@ export class SplashView {
       const age = SPLASH.MARK_S - m.life, grow = Math.min(1, 0.45 + age * 6), size = m.size * grow;
       if (m.on === 1) {
         const b = bodies[1]; if (!b) continue;
+        if (b.foot) {
+          // on a person: at the chest where it landed, turned to you, just off the clothes
+          const fx = Math.sin(b.h), fz = Math.cos(b.h);
+          this.p.set(b.x + 0.5 * (fz * m.x + fx * m.z) - this.origin.x, b.y + 1.12 + 0.22 * Math.sin(m.turn), b.z + 0.5 * (-fx * m.x + fz * m.z) - this.origin.z);
+          this.dir.subVectors(this.eye, this.p).normalize(); this.p.addScaledVector(this.dir, 0.3);
+          this.q.copy(this.face).multiply(this.turn.setFromAxisAngle(this.out, m.turn)); this.s.setScalar(size * 0.42);
+          this.marks.setMatrixAt(k, this.m.compose(this.p, this.q, this.s)); this.marks.setColorAt(k, this.tone[m.by]);
+          this.look.setXY(k, Math.min(1, m.life / 2) * 0.95, m.turn); k++;
+          continue;
+        }
         // on the car: at the box's side nearest where it landed, turned to you, a hand's width off the bodywork
         const fx = Math.sin(b.h), fz = Math.cos(b.h);
-        this.p.set(b.x + fz * m.x + fx * m.z - ORIGIN.x, b.y + 0.85, b.z - fx * m.x + fz * m.z - ORIGIN.z);
+        this.p.set(b.x + fz * m.x + fx * m.z - this.origin.x, b.y + 0.85, b.z - fx * m.x + fz * m.z - this.origin.z);
         this.dir.subVectors(this.eye, this.p).normalize();
         const along = Math.abs(this.dir.x * fx + this.dir.z * fz), side = Math.abs(this.dir.x * fz - this.dir.z * fx);
         const reach = Math.min((SPLASH.HALF_L - Math.sign(this.dir.x * fx + this.dir.z * fz) * m.z) / Math.max(0.05, along), (SPLASH.HALF_W - Math.sign(this.dir.x * fz - this.dir.z * fx) * m.x) / Math.max(0.05, side));
@@ -132,9 +143,9 @@ export class SplashView {
         this.q.copy(this.face).multiply(this.turn.setFromAxisAngle(this.out, m.turn));
         this.s.setScalar(size * 1.15);
       } else {
-        this.p.set(m.x - ORIGIN.x, m.y, m.z - ORIGIN.z);
+        this.p.set(m.x - this.origin.x, m.y, m.z - this.origin.z);
         this.q.setFromAxisAngle(this.up, m.turn).multiply(this.flat);
-        this.s.setScalar(size * 1.7);
+        this.s.setScalar(size * (foot ? 0.8 : 1.7));
       }
       this.marks.setMatrixAt(k, this.m.compose(this.p, this.q, this.s));
       this.marks.setColorAt(k, this.tone[m.by]);
@@ -147,9 +158,14 @@ export class SplashView {
     this.bag.visible = g.on;
     if (g.on) {
       const hop = Math.abs(Math.sin(Math.min(g.t, 0.9) * 5.2)) * Math.max(0, 0.9 - g.t) * 1.6;
-      this.bag.position.set(g.x - ORIGIN.x, g.y + 0.1 + hop + 0.06 * Math.sin(this.t * 5), g.z - ORIGIN.z);
-      this.bag.rotation.y = this.t * 2.4; this.bag.scale.setScalar(1.7);
+      this.bag.position.set(g.x - this.origin.x, g.y + 0.1 + hop + 0.06 * Math.sin(this.t * 5), g.z - this.origin.z);
+      this.bag.rotation.y = this.t * 2.4; this.bag.scale.setScalar(foot ? 0.85 : 1.7);
     }
+  }
+  /** on foot: the bag on the back of the computer while it has it (after frame(); page coordinates) */
+  carry(x: number, y: number, z: number, h: number) {
+    this.bag.visible = true; this.bag.position.set(x - Math.sin(h) * 0.3, y + 0.82, z - Math.cos(h) * 0.3);
+    this.bag.rotation.y = h; this.bag.scale.setScalar(0.62);
   }
   hide() {
     this.balls.visible = this.marks.visible = this.bag.visible = false;

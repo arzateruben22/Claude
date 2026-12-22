@@ -16,7 +16,8 @@ const CREAM = 0xf3e6d0, CREAM2 = 0xe2d0b2, CORAL = 0xff6b4a, MINT = 0x3fdcc0, SU
 export const NEST = new THREE.Vector3(0, 0.099, -0.108), NEST_R = 0.034;
 const GLOBE = new THREE.Vector3(0, 0.098, -0.004), GLOBE_R = 0.049;
 
-function merged(): THREE.BufferGeometry {
+/** `sleeve`: on foot there is no arm behind it, so a forearm in your jacket's colour runs from the cuff out of the view */
+function merged(sleeve?: number): THREE.BufferGeometry {
   const pos: number[] = [], nrm: number[] = [], col: number[] = [], idx: number[] = [];
   const add = (g: THREE.BufferGeometry, m: THREE.Matrix4, hex: number, shade?: (x: number, y: number, z: number) => number) => {
     g.applyMatrix4(m);
@@ -54,6 +55,10 @@ function merged(): THREE.BufferGeometry {
   add(bowl(0.05, false), dish, SUN); add(bowl(0.0485, true), dish, SUN, () => 0.92);
   const rim = new THREE.TorusGeometry(0.0475, 0.0085, 5, 14); rim.rotateX(Math.PI / 2);
   add(rim, dish, CORAL);
+  if (sleeve !== undefined) {
+    const arm = new THREE.CylinderGeometry(0.05, 0.075, 0.6, 12, 1, true); arm.rotateX(-Math.PI / 2);
+    add(arm, at(0.02, -0.03, 0.42, 1, 0.94, 1, 0.12, 0.06), sleeve);
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
@@ -89,8 +94,8 @@ export class Splasher {
   private readonly mitt: THREE.MeshStandardMaterial;
   private toss = 9; private level = 1; private up = 0;
   readonly tris: number;
-  constructor() {
-    const g = merged(), globe = new THREE.SphereGeometry(GLOBE_R, 16, 10);
+  constructor(sleeve?: number) {
+    const g = merged(sleeve), globe = new THREE.SphereGeometry(GLOBE_R, 16, 10);
     this.mitt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, envMapIntensity: 0.5, emissive: 0xffffff, emissiveIntensity: 0 });
     // (a little of its own light at night, in its own colours, so the toy reads in a dark cabin)
     this.mitt.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor;'); };

@@ -40,6 +40,8 @@ export interface MountOptions {
   /** Cops & Robbers' Diamond Boulevard stash (game coordinates; Lot 57 only): a gold bag and beam while `live()` says
    *  it is there to take. The game decides when it is taken (it reads the walker's place from passport()). */
   stash?: { x: number; z: number; live: () => boolean };
+  /** ... and the round itself, which goes on while you walk (src/game/footRound.ts) */
+  round?: import('../game/footRound').FootRound;
 }
 export interface Mounted { present(): void; ready: Promise<void>; dispose(): void }
 
@@ -55,6 +57,7 @@ export class Embed {
   weather?: MountOptions['weather'];
   keep?: ReadonlySet<unknown>;
   stash?: MountOptions['stash'];
+  round?: MountOptions['round'];
   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
@@ -167,7 +170,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   e.crossing = o.crossing;
   let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
-  e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep; e.stash = o.stash;
+  e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep; e.stash = o.stash; e.round = o.round;
   let restore: (() => void) | null = null;
   if (o.html) {
     const doc = new DOMParser().parseFromString(o.html, 'text/html');

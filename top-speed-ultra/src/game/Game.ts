@@ -102,11 +102,13 @@ import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
 import { LOT_START } from '../onfoot/lot57/coords';
 import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad, isVenueRoad as isVenueRoadLabel } from './venue-names';
-import { ARENA, ARENA_START, STASH_AT, TAG, TagRules, handsOver, saveTagRecord, tagRecord, tagTaught, type Ring, type Side, type TagEvent } from './copsRobbers';
+import { ARENA, ARENA_START, STASH_AT, TAG, TagRules, handsOver, saveTagRecord, tagRecord, tagTaught, type Actor, type Ring, type Side, type TagEvent } from './copsRobbers';
 import { FIRST_TUNE, TUNE, TagBot, lotDoor } from './anaheim/TagBot';
-import { SPLASH, Splash, type Body as SplashBody } from './splash';
+import { SPLASH, Splash, type Body as SplashBody, type SplashEvent } from './splash';
 import { SplashView } from './splashView';
 import { mountTagFoot, type TagFoot } from '../ui/tagFoot';
+import type { FootRound } from './footRound';
+import { FOOT } from '../onfoot/lot57/footBot';
 import { travelLane } from './anaheim/Turnaround';
 import { TagMarks } from './tagMarks';
 
@@ -487,8 +489,18 @@ export class Game {
     visit: null | {
       door: ReturnType<typeof lotDoor>; from: { x: number; z: number }; eta: number; t: number;
       took: boolean; lost: boolean;
+      /** the round for the walking page, and whether the computer has got out there */
+      round: FootRound | null; arrived: boolean; showT: number;
+      /** the computer played on foot (not the wait at the lot entrance), and how far it is from its car (s) as you sit back in */
+      walked: boolean; back: number;
     };
+    /** the computer is on its way back to its car after a chase on foot: seconds until it is on the street again */
+    back: number; backAt: ReturnType<typeof lotDoor>;
   } | null = null;
+  /** (tests) no way in for the computer on foot: the Cop waits at the lot entrance, as before 2026-12-22 */
+  tagNoPath = false;
+  /** your own camera, given back once you are in the car again (a round that ended while you walked) */
+  private tagCam: CamMode | null = null;
   private tagFirst: Side = 1;   // (the first round opens as Cop: the first splash comes sooner)
   // notices held while a round is live (critical, result and the break reminder), shown when its result card is up
   private tagHeld: [string, 'good' | 'bad' | 'info' | undefined, 'critical' | 'result' | 'reward' | 'tip' | undefined][] = [];
@@ -618,7 +630,7 @@ export class Game {
     const paint = new Splash(rules, random);
     paint.scatter[1] = bot.tune.scatter;
     this.tag = { rules, bot, ring, first, paint, lesson, line: '', lineT: 0, step: 0, onMe: 0, onIt: 0, cap: 0, cam: own, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null,
-      stashY: lot ? lot.at(lot.len / 2, 0).y : 45, bonus: 0, visit: null };
+      stashY: lot ? lot.at(lot.len / 2, 0).y : 45, bonus: 0, visit: null, back: 0, backAt: null };
     this.tagNotices = [];
     this.tagTune(true);
     // from the seat for the whole round, on the camera's own half-second blend; the mitt comes up with it
@@ -646,7 +658,7 @@ export class Game {
     this.tagFootStop();
     this.tagMarks.hide(); this.splashView.hide();
     this.car.setGuard(null); this.input.splashLive = false;
-    if (this.cam === 'cockpit' && t.cam !== 'cockpit' && !this.venueState) this.setCam(t.cam, true);   // (your own view back, on the same blend)
+    if (this.cam === 'cockpit' && t.cam !== 'cockpit') { if (this.venueState) this.tagCam = t.cam; else this.setCam(t.cam, true); }   // (your own view back, on the same blend)
     this.tagTune(false);
     this.tagFlush();
   }
@@ -681,20 +693,21 @@ export class Game {
   private tagEvent(e: TagEvent) {
     const t = this.tag;
     if (!t) return;
+    const loud = !!this.raf;   // (on foot the drive's sound sleeps, and what is asked of it then would all play at once later: the walking page plays its own)
     if (e.kind === 'tag' || e.kind === 'handover') {
       this.hudT = 0; t.paint.clear();
       t.bot.setRole(t.rules.holder === 1 ? 'robber' : 'cop');
-      this.audio.thump(e.kind === 'tag' ? 6 : 3);
-      if (e.kind === 'tag' && e.by === 0) this.audio.pickup();
+      if (loud) this.audio.thump(e.kind === 'tag' ? 6 : 3);
+      if (loud && e.kind === 'tag' && e.by === 0) this.audio.pickup();
       haptic([16]);
       t.rules.drop = null; this.tagDrop();   // a new drop for the new Robber
       if (e.kind === 'tag' && e.door && t.visit) t.visit.lost = true;
     } else if (e.kind === 'drop') {
-      this.audio.pickup();
+      if (loud) this.audio.pickup();
       this.tagDrop();
     } else if (e.kind === 'stash') {
       if (t.visit) t.visit.took = true;
-      this.audio.pickup();
+      if (loud) this.audio.pickup();
       haptic([12, 40, 12]);
     } else if (e.kind === 'last') {
       this.tagSay('Last 15: double cash', 3);
@@ -712,7 +725,7 @@ export class Game {
       this.car.setGuard(null); this.input.splashLive = false;   // (both hands back on the wheel; the view stays in the seat)
       t.line = '';
       this.tagFlush();
-      this.audio.thump(5);
+      if (loud) this.audio.thump(5);
     }
   }
   private tagStep(dt: number) {
@@ -726,7 +739,8 @@ export class Game {
     if (t.result) { t.result.left -= dt; if (t.result.left <= 0) this.endTag(); return; }   // ignored for 8 s: back to Free Drive
     const p = this.phys, view = this.view(), r = t.rules;
     if (this.manualPlay) t.manual += dt;
-    t.bot.step(dt, view, r.cash[0] - r.cash[1], r.drop, r.noBag > TAG.MERCY_S, t.paint.slow[1] > 0);
+    if (t.back > 0) { t.back -= dt; if (t.back <= 0 && t.backAt) t.bot.enterAt(t.backAt.path, t.backAt.s); }
+    else t.bot.step(dt, view, r.cash[0] - r.cash[1], r.drop, r.noBag > TAG.MERCY_S, t.paint.slow[1] > 0);
     t.lineT = Math.max(0, t.lineT - dt); if (t.lineT <= 0) t.line = '';
     if (!t.visit && !this.venueState) { this.tagPaint(dt); if (!this.tag || t.result) return; }
     const u = t.bot.unit;
@@ -747,10 +761,11 @@ export class Game {
   // still there. The Park, Get out, walk and Drive on are the venue's own (no loading, no fade, no pause). While you are
   // parked the drive runs as ever (the round, the Cop). Once the walking page takes the view the drive's loop is held
   // (Game.hold), so the round is stepped here instead, on the drive side, by a timer (tagFootTick): the clock runs, no
-  // cash is banked, the stash is taken by walking up to it (the page's passport() gives where you are), and the
-  // computer Cop drives to the lot entrance (kept simple: a fixed trip of TAG.DOOR_TRIP seconds, as the bot cannot route
-  // into the lot) and, after 5 s there with you still on foot, takes the bag. Back in the car the Cop is put at that
-  // entrance if it got there. The lot is no hideout: nothing is banked in it, and TAG.LOT_S seconds there in the car
+  // cash is banked, the stash is taken by walking up to it (the page's passport() gives where you are). Since 2026-12-22
+  // the computer gets out as well and plays the round on foot (tagRoundFor, lot57/tagChase.ts), stepped by the walking
+  // page. Only where it has no way in does it wait at the lot entrance as in the first build: a fixed trip of
+  // TAG.DOOR_TRIP seconds and, after 5 s there with you still on foot, it takes the bag (tagFootStep). Back in the car
+  // the computer comes off that entrance. The lot is no hideout: nothing is banked in it, and TAG.LOT_S seconds there in the car
   // hand the bag over.
   get tagCanPark() {
     const t = this.tag;
@@ -762,9 +777,9 @@ export class Game {
   private tagVisit() {
     const t = this.tag, u = t?.bot.unit;
     if (!t || !this.city) return;
-    t.paint.clear(); this.splashView.hide();   // (the paint is the drive's; the round on foot is stepped below)
+    this.splashView.hide(); t.paint.fresh();
     const door = lotDoor(this.city.graph, LOT57_ROAD, { x: this.phys.x, z: this.phys.z });
-    t.visit = { door, from: u ? { x: u.x, z: u.z } : { x: this.phys.x + 150, z: this.phys.z }, eta: door ? TAG.DOOR_TRIP : 0, t: 0, took: false, lost: false };
+    t.visit = { door, from: u ? { x: u.x, z: u.z } : { x: this.phys.x + 150, z: this.phys.z }, eta: door ? TAG.DOOR_TRIP : 0, t: 0, took: false, lost: false, round: null, arrived: false, showT: 0, walked: false, back: 0 };
     clearInterval(this.tagFootTimer);
     this.tagFootLast = performance.now();
     this.tagFootTimer = window.setInterval(this.tagFootTick, 100);
@@ -779,6 +794,7 @@ export class Game {
     const hook = (window as unknown as { __onfoot?: { passport?: () => { paused: boolean; x: number; z: number } } }).__onfoot?.passport;
     let at: { paused: boolean; x: number; z: number } | null = null;
     try { at = typeof hook === 'function' ? hook() : null; } catch { at = null; }
+    if (t.visit.round?.page) return;                         // (the walking page runs the round, step for step with the walk)
     if (at?.paused) return;                                  // the walking page's pause holds the round, as the game's does
     this.tagFootStep(dt, at);
   };
@@ -787,7 +803,9 @@ export class Game {
   /** (tests) run the round on foot for `seconds`, as the timer would, with the walker where the page says */
   footForward(seconds: number) {
     const hook = (window as unknown as { __onfoot?: { passport?: () => { x: number; z: number } } }).__onfoot?.passport;
-    for (let s = 0; s < seconds - 1e-9; s += DT) this.tagFootStep(DT, typeof hook === 'function' ? hook() : null);
+    const page = this.tag?.visit?.round?.page;
+    for (let s = 0; s < seconds - 1e-9; s += DT) if (page) page.step(DT); else this.tagFootStep(DT, typeof hook === 'function' ? hook() : null);
+    this.tagFootShow();
     this.tagFootLast = performance.now();
     return this.tagState();
   }
@@ -809,13 +827,65 @@ export class Game {
       for (const e of r.takeStash(0)) this.tagEvent(e);
     this.tagFootShow(walker);
   }
-  private tagFootShow(walker?: { x: number; z: number } | null) {
+  // The round on foot, for the walking page (src/game/footRound.ts; lot57/tagChase.ts): the same clock, rules and paint,
+  // stepped with the walk. The computer gets out of its own car a few seconds after you (its distance on the street at
+  // 16 m/s, 2 to 6 s) and plays them on foot. Nothing is banked by either side while you walk (v is 0 in the rules).
+  private tagRoundFor(): FootRound | undefined {
+    const t = this.tag, v = t?.visit;
+    if (!t || !v) return undefined;
+    const ev: SplashEvent[] = [], me = this.tagMe, bodies: [SplashBody, SplashBody | null] = [me, null], hold: [boolean, boolean] = [false, false];
+    const actors: [Actor, Actor] = [{ x: 0, z: 0, y: 0, v: 0, venue: false }, { x: 0, z: 0, y: 0, v: 0, venue: false }];
+    const round: FootRound = {
+      splash: t.paint, page: null, get held() { return hold[0]; },
+      live: () => this.tag === t && t.visit === v && !t.result,
+      out: () => this.venueState?.phase === 'foot',
+      eta: () => { const u = t.bot.unit, d = u ? Math.hypot(u.x - this.phys.x, u.z - this.phys.z) : 60; return clamp(d / 16, FOOT.ETA0, FOOT.ETA1); },
+      press: (down) => { hold[0] = down && round.live(); if (down && round.live() && round.out()) t.paint.tap(0); },
+      step: (dt, you, it, here, clear, gate) => {
+        ev.length = 0;
+        if (!round.live()) return ev;
+        const r = t.rules, out = round.out();
+        t.lineT = Math.max(0, t.lineT - dt); if (t.lineT <= 0) t.line = '';
+        if (gate || this.tagNoPath) { if (!v.arrived) v.walked = false; this.tagFootStep(dt, you); return ev; }
+        v.walked = true;
+        if (out) v.t += dt;
+        if (round.page) v.back = round.page.away();
+        if (it && !v.arrived) { v.arrived = true; t.bot.leave(); this.city?.traffic.release(); }   // (its car is in this lot now)
+        bodies[0] = you; bodies[1] = here ? it : null;
+        if (!out) hold[0] = false;
+        for (const e of t.paint.step(dt, bodies, hold, clear && out)) { ev.push(e); this.tagFootEvent(e); if (!round.live()) return ev; }
+        const a = actors[0], b = actors[1];
+        a.x = this.phys.x; a.z = this.phys.z; b.x = it ? it.x : v.from.x; b.z = it ? it.z : v.from.z;
+        for (const e of r.step(dt, actors)) { ev.push(e); this.tagEvent(e); }
+        if (round.live() && out && r.canStash(0) && Math.hypot(you.x - r.stash!.x, you.z - r.stash!.z) < TAG.STASH_M)
+          for (const e of r.takeStash(0)) { ev.push(e); this.tagEvent(e); }
+        v.showT -= dt;
+        if (v.showT <= 0 || ev.length) { v.showT = 0.1; this.tagFootShow(you, it && v.arrived ? it : null, you.h); }
+        return ev;
+      },
+    };
+    t.paint.scatter[0] = SPLASH.FOOT_SCATTER; t.paint.scatter[1] = t.lesson ? FOOT.EASY : FOOT.SCATTER;
+    return (v.round = round);
+  }
+  private tagFootEvent(e: SplashEvent) {
+    const t = this.tag!;
+    if (e.kind === 'launch') { if (e.by === 0) haptic([8]); }
+    else if (e.kind === 'splash') { if (e.by === 0) { t.onIt++; haptic([14]); } else { t.onMe++; haptic([22]); } }
+    else if (e.kind === 'pop') haptic([10, 30, 20]);
+    else if (e.kind !== 'land' && e.kind !== 'back') this.tagEvent(e);
+  }
+  private tagFootShow(walker?: { x: number; z: number } | null, rival: { x: number; z: number } | null = null, yaw = 0) {
     const t = this.tag, v = t?.visit, f = this.tagFoot;
     if (!t || !v || !f) return;
     const r = t.rules;
-    f.update({ you: r.cash[0], rival: r.cash[1], left: r.left, last: r.last, robber: r.holder === 0,
+    const s = t.paint, at = s.bag.on ? s.bag : rival, res = t.result;
+    const dx = at && walker ? at.x - walker.x : 0, dz = at && walker ? at.z - walker.z : 0, rel = yaw - Math.atan2(dx, dz);
+    f.update({ count: s.count, tank: s.tank[0], fair: s.fair[0], loose: s.bag.on, byMe: s.bag.by === 0, onMe: t.onMe, slow: s.slow[0] > 0, line: t.line,
+      to: at && walker ? { metres: Math.round(Math.hypot(dx, dz)), turn: Math.atan2(Math.sin(rel), Math.cos(rel)) } : null, chase: v.arrived, walking: !!v.round && !(this.tagNoPath || !v.round.page), phase: v.round?.page?.phase() ?? '',
+      result: res ? { win: res.win, you: res.you, rival: res.rival, text: res.credits ? '+' + res.credits + ' credits' : res.why, streak: res.streak, newBest: res.newBest } : null,
+      you: r.cash[0], rival: r.cash[1], left: r.left, last: r.last, robber: r.holder === 0,
       stash: walker && r.canStash(0) ? Math.hypot(walker.x - r.stash!.x, walker.z - r.stash!.z) : null, took: v.took,
-      copEta: v.door && r.holder === 0 ? Math.max(0, v.eta - v.t) : null, door: r.door, lost: v.lost, over: !!t.result });
+      copEta: v.round?.page && !this.tagNoPath && !v.arrived ? null : v.door && r.holder === 0 && !v.arrived ? Math.max(0, v.eta - v.t) : null, door: r.door, lost: v.lost, over: !!t.result });
   }
   /** Drive on: the round goes on in the car; the Cop at the lot entrance if it got there while you walked */
   private tagBackInCar() {
@@ -823,9 +893,15 @@ export class Game {
     if (!t || !v) return;
     t.visit = null;
     this.tagFootStop();
-    if (v.door && v.eta && v.t >= v.eta) t.bot.enterAt(v.door.path, v.door.s);
+    // the paint you left behind stays there; a bag on the ground lies by your car now, at the lot's height
+    t.paint.fresh(); t.paint.scatter[0] = SPLASH.SCATTER; t.paint.scatter[1] = t.bot.tune.scatter;
+    if (t.paint.bag.on) t.paint.bag.y = this.phys.y;
+    // the computer: it runs back to its car as you do to yours, and comes off the lot entrance a moment later
+    if (v.arrived) { t.back = Math.max(0.05, v.back); t.backAt = v.door; }
+    else if (v.door && v.eta && v.t >= v.eta && !v.walked) t.bot.enterAt(v.door.path, v.door.s);
     if (v.took) t.bonus = 6;
   }
+  private tagCamBack() { const c = this.tagCam; this.tagCam = null; if (c && !this.tag && this.cam === 'cockpit') this.setCam(c, true); }
   private tagFootStop() {
     clearInterval(this.tagFootTimer); this.tagFootTimer = 0;
     this.tagFoot?.dispose(); this.tagFoot = null;
@@ -5445,6 +5521,7 @@ export class Game {
       loadFrom: this.handoff?.from,
       keep: this.driveListeners(),
       stash: vid === 'lot57' ? this.tagStashFor() : undefined,
+      round: vid === 'lot57' ? this.tagRoundFor() : undefined,
     });
   }
   // The driving renderer's own 'dispose' listeners, read off your car (drawn
@@ -5504,7 +5581,7 @@ export class Game {
     this.input.detach(); this.input.clear(); this.input.takeActions();
     const host = st?.host ?? this.footHostFor();
     this.footHost = host;
-    if (this.tag?.visit) { this.tagFoot?.dispose(); this.tagFoot = mountTagFoot(host); this.tagFootShow(); }
+    if (this.tag?.visit) { this.tagFoot?.dispose(); this.tagFoot = mountTagFoot(host, (down) => this.tag?.visit?.round?.press(down), REDUCED_MOTION); this.tagFootShow(); }
     this.ev.foot?.(true);
     try {
       const mounted = await (st?.mounted ?? this.mountFor(vs, host, cross));
@@ -5540,7 +5617,7 @@ export class Game {
     this.resize(!this.city);
   }
   // a quit or a new drive while parked or on foot: no fade, nothing to drive back to
-  private leaveVenue() { this.dropStaged(); if (!this.venueState) return; const foot = !!this.footHost || !!this.crossing || this.venueState.phase === 'foot'; this.venueState = null; if (foot) { this.leaveFoot(); this.hold(false); } }
+  private leaveVenue() { this.dropStaged(); if (!this.venueState) return; const foot = !!this.footHost || !!this.crossing || this.venueState.phase === 'foot'; this.venueState = null; if (foot) { this.leaveFoot(); this.hold(false); } this.tagCamBack(); }
   // The venue passport while you walk (progress.ts): once a second the venue page's `passport()` hook says where you are, whether you
   // sit, order or talk and whether it is paused; the game turns that into stamps, active time, Road Points and (at Vega &
   // Vinnie's, for members) marketer cash. Standing still for 30 s counts as idle; sitting or talking counts for up to 10 min.
@@ -5592,7 +5669,7 @@ export class Game {
       // (unreachable today: every walk has a crossing) Never leave Drive doing nothing. Take the walking page down and
       // sit in the same bay, the drive held still behind it, with no fade (review 2026-12-16).
       this.leaveFoot(); this.hold(false);
-      this.venueState = null;
+      this.venueState = null; this.tagCamBack();
       this.audio.start(); this.navNow(); return true;
     }
     if (!fromFoot) this.dropStaged();
@@ -5604,7 +5681,7 @@ export class Game {
       this.crossing = null;
       this.ev.foot?.(false);
     }
-    this.venueState = null;
+    this.venueState = null; this.tagCamBack();
     this.audio.start(); this.navNow(); return true;
   }
 

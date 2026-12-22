@@ -5,7 +5,10 @@
 //   A. a round as the Robber: park at Diamond Boulevard, get out, walk to the stash, take it, walk back, Drive on and
 //      finish the round: +$500 and +15 s, exactly once (walked in step with the round's clock: a prompt player is back
 //      in the car before the Cop's 25 s are up). Left standing in the lot after that, the bag goes at 20 s;
-//   B. the Cop at the lot entrance: on foot for the Cop's trip there and 5 s more, the Cop takes the bag (+$100, roles
+//      Since 2026-12-22 the walking page steps the round with the walk and the computer gets out as well
+//      (tests/cops-robbers-foot.mjs, tests/foot-chase.mjs): here its lobs are sent wide, so what is measured stays the
+//      clock and the cash;
+//   B. the Cop at the lot entrance, now only where the computer has no way in (g.tagNoPath): on foot for the Cop's trip there and 5 s more, the Cop takes the bag (+$100, roles
 //      flip), the stash goes, and back in the car the Cop is at that entrance;
 //   C. the player as the Cop: no stash on the HUD, no Park in the round, nothing to take.
 // With --frames, afterwards (the guard closed: frames may place the car) four proof frames at 390 x 844, deviceScaleFactor
@@ -48,12 +51,13 @@ try {
     const before = pose();
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
     out.got = await g.getOut();
+    g.tag.paint.scatter[1] = 40;
     out.phase = g.venue()?.phase; out.held = !g.raf; out.liveFoot = !!g.tag;
     const o = window.__onfoot, r = g.tag.rules, st = r.stash;
     out.stripShown = !!document.querySelector('[data-tag-foot]');
     const cash0 = r.cash[0], rival0 = r.cash[1], left0 = r.left, t0 = r.t;
     // the round's own timer runs on foot (nothing here steps it)
-    await new Promise((f) => setTimeout(f, 700));
+    for (let i = 0; i < 100 && r.t - t0 < 0.25; i++) await new Promise((f) => setTimeout(f, 100));   // (the page's own frames: a slow machine draws few)
     out.timerRan = +(r.t - t0).toFixed(3); out.strip0 = document.querySelector('[data-tag-foot]')?.textContent;
     // from here the walk and the round are stepped together, 0.1 s at a time (the timer held, so a slow machine's wall
     // clock is not the measure): how long a prompt player is out of the car
@@ -122,7 +126,7 @@ try {
   // ---------------------------------------------------------------------------------------- B. the Cop at the gate
   const B = await page.evaluate(async () => {
     const g = window.__game, out = {};
-    g.tagFirst = 0;
+    g.tagFirst = 0; g.tagNoPath = true;
     out.started = g.startTag();
     out.parked = g.arriveVenue();
     out.got = await g.getOut();
@@ -150,7 +154,7 @@ try {
     const u = g.tag.bot.unit;
     out.botRole = g.tag.bot.role;
     out.botFromDoor = u ? +Math.hypot(u.x - door.x, u.z - door.z).toFixed(2) : null;
-    g.endTag();
+    g.endTag(); g.tagNoPath = false;
     return out;
   });
   console.log('B', JSON.stringify(B));
