@@ -16487,3 +16487,40 @@ Both links updated: main `1797886492-d632` (seq 89), V&V direct `1797886496-b658
 - Run 2, with the wall fix, final build: regression `boot,venues,venues-trips` 52/52, transitions PASS, vv-title all passed.
 - Not re-run on the final build: store, phone, modes, economy groups (run 1 covered them before the wall merge); anaheim-park; the full suite.
 - Owner decision 2026-12-21: sign-in for cases in a live build is accepted. Open: the age for paid cases (18+ now; 16+ or 13+ offered).
+
+## 2026-12-21 ~4:20 PM PT · Cops & Robbers, steps 1-6 (the driving round) · local branch `claude/cops-robbers-2026-12-21`, not pushed
+
+Owner: "let's make the 3rd game - cops and robbers and make it super easy and fast paced and fun to play", then "Go with
+ur suggestion of all 3 and make it where you have to step off on foot as well too or have a bonus loot etc inside diamond
+boulevard". Brief: `owner-refs/briefs/cops-and-robbers-2026-12-21.md`. Built: steps 1-6 (rules, the computer as Cop and
+as Robber, swaps and re-entry, HUD, beacons, result card, AGAIN, credits, the third menu card, "Cops & Robbers here",
+the cash drop, mercy, tests, frames, one tuning pass). **Not built: step 7, the on-foot stash in Diamond Boulevard.**
+The seams for it: `TagRules.extra` (seconds added to the round) and Lot 57 inside the arena, exempt from the venue-road
+handover (`handsOver` in `src/game/copsRobbers.ts`).
+
+- Files: `src/game/copsRobbers.ts` (rules), `src/game/anaheim/TagBot.ts` (the computer's car), `src/game/tagMarks.ts`
+  (roof beacon, "$" disc, drop glow: 3 meshes, one new 128 px texture; the glow reuses the pickups' texture),
+  `src/ui/TagHud.tsx` + `src/ui/tag-hud.css`; changes in `Game.ts`, `LocalTraffic.ts` (flee, hunt, steerBy, chaser and
+  passer rules), `Traffic.ts` (`lightsOff`, `addPatrol`), `StreetChase.ts` (`spawnBehind` extracted, same loop),
+  `pickups.ts` (exports), `App.tsx`, `Activities.tsx`. Tests: `tests/cops-robbers.mjs` (unit),
+  `tests/cops-robbers-play.mjs` (headless fun check), `tests/cops-robbers-frames.mjs`, regression group `cops-robbers`,
+  a Cops & Robbers case in `tests/transitions.mjs`.
+- Results on the final build (all run here, headless Chromium with SwiftShader where a browser is used):
+  - `npx tsc --noEmit -p .`: clean. `node --experimental-strip-types --no-warnings --test tests/cops-robbers.mjs`: 14/14.
+    `npm run build`: passed.
+  - `GAME_HTML=$PWD/dist/top-speed-ultra.html node tests/regression.mjs --only=boot,cops-robbers,modes`: **65/65**
+    (boot 27, cops-robbers 10, modes 28).
+  - `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (starts 2, veils 0, loading 0, no placement calls; the
+    round in place, its result, AGAIN and the exit moved the car 0 m).
+  - `node tests/street-chase.mjs`: exit 0. `node tests/anaheim-pursuit.mjs dist/top-speed-ultra.html after`: PASS
+    (2 street escapes). `node tests/phone-budget.mjs`: exit 0, no page errors (it measures the menu and Pursuit only,
+    not a round).
+- Fun check (`node tests/cops-robbers-play.mjs --seed=1`): the player's seat is a scripted stand-in on the same lanes,
+  not the physics car. Runner: player $1,281, computer $662, 6 swaps, longest quiet 25.3 s (over the 20 s mark).
+  Chaser: $819 to $919, 7 swaps, 17.9 s. Idle: $0 to $1,238, the idle player loses. Seeds 1-20 (40 rounds where both
+  sides try): every round 2 or more swaps (mean 6.1), the player won 18 of 40, median longest quiet 17.8 s, 27 of 40
+  at or under 20 s. Before the tuning pass: 0-4 swaps and 30-60 s quiet stretches.
+- Frames, deviceScaleFactor 2, 390 x 844 and 844 x 390: `control/ui/cops-robbers-2026-12-21/` (menu, robber, hot,
+  cop, last15, result). Checked by eye; the script's overlap check against the speed, map, pedals, buttons and notices
+  is clear in all 12 after two fixes (the score pill crowding its clock, and the drift chip behind the result card).
+- Not measured: a real phone; draw calls during a round on the phone budget script.
