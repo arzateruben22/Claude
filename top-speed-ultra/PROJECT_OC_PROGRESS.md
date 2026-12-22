@@ -82,6 +82,34 @@ run again. Picture: `small-touches.jpg`; the older sheets show the sets before t
 (`tools/outfit-designs/`, `control/onfoot/outfit-designs-2026-12-22/`): their ids are in neither build. Close-up triangles 15,206 to
 48,170, one draw; far versions, walking and Retro not checked yet.
 
+## v97: what is in it and how it was checked · 2026-12-22 2:30 PM PT · `claude/v97-2026-12-22` merged into `claude/pursuit-one`
+
+**In it:** Cops and Robbers (third game mode); cars in full detail on the menu; the stadium, the R sign and The Schefller's outside; Chad's fourth
+take and Kate's new look; clear glass chat boxes; new Anaheim people and trees; the Ultra sky, water and haze (eb0fc987); a crash note that trusts
+the saved mark, not the setting.
+
+**Run on 7ee0b51a3** (before the last small fixes): regression boot 27/27, venues 21/21, modes 28, cast, store, cops-robbers all pass; phone 42 passed, then
+my 50 minute limit; chad-look 23/23; kate-look; menu-cars-hd 9/10. **On the final code** (c0291abcc, tests only since): boot 27/27; the phone group's
+remaining checks 9/9; menu-cars-hd "memory" 1/1; chat-glass 191/191; transitions pass; phone-budget Ultra: no page errors, GPU model 257.7 MB in a
+Pursuit run; anaheim-canopy, anaheim-neon4, ultra-garage 8/8; type check. **By the graphics chat on eb0fc987:** ultra-loss 28 of 30, 2 skipped, and the
+three render checks that had failed; render 31/34 before that; on 019718fa perf 23/23 and ultra-sky 4/4.
+
+**Fixed on the way:** the menu's full model answers for a lost picture from its first frame, not from the start of its build (`fullModel.ts`); that check
+dropped the picture too late on a loaded machine; Kate's blonde and plum took the place of the nearest street colours (the record has no room for more,
+and `anaheim-neon4` now checks that); the garage unit test stopped `start`, which now handles a failed start itself.
+
+**Failing, and why it did not hold v97 back:**
+- `chat: voice with the fake microphone`, twice: no sound at all, then sound at the right gain for the distance (0.551 of 0.551) but peaking at 0.031
+  against a floor of 0.05. The voice code is the same as in v96.1; online play is off. Run it once more on a quiet machine.
+- `anaheim-park` timing: 289 / 237 / 755 / 172 ms a tick against 250. The live v96.1 on the same machine: 578 / 243 / 788 / 374. Not new.
+- ultra-loss "killed in the menu's warm-up": the crash mark is sometimes lost with the page. Known.
+- ultra-loss "Anaheim by day": nose to nose with a street car, neither moves again. **A real fault, live since before v97**; being fixed on
+  `claude/traffic-deadlock-2026-12-22`.
+**Not run:** the full suite in one go, a real iPhone.
+
+**Live 2:35 PM PT**, both links: main version `1797978912-dad2`, Vega & Vinnie's direct `1797978915-c627` (merge 770cf47ef). Both pages opened once
+from the finished files first: no page errors; `vv-title` passes; phone-budget passes on normal and Ultra; artifact 16,070,658 bytes.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.

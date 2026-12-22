@@ -11,6 +11,24 @@ Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/be
 `control/onfoot/better-clothes-2026-12-22/` and the PROGRESS entry of the same time. Done: the six sets, the wheel, the Wardrobe, the case reveal, one review, one repair.
 Left: merge and release (the joining chat); new sets, one per rarity, only after the owner says yes to the designs in `control/onfoot/outfit-designs-2026-12-22/` (Orange Grove, Pier Club, Santa Ana, High Tide, both fits, front and back; sent 2026-12-22, no answer yet). They are drawn by `tools/outfit-designs/` (`node tools/outfit-designs/shoot.mjs --row`) on the real figure and nothing in `src/` imports them. Left after a yes: the plainer far versions, the wheel cuffs, moving parts checked walking, wardrobe, case, direct-buy and server lists, tests.
 
+
+
+
+## v98 (tonight, 2026-12-22) · `claude/v98-2026-12-22`
+Joined, not yet built or tested together: v97, Cops and Robbers' fun pass, the Ultra graphics steps 2 to 4, the six remade outfits, faster cars. Still to join:
+neon HUD and menus (`claude/neon-ui-2026-12-22`), stuck street cars (`claude/traffic-deadlock-2026-12-22`), The Schefller from the car
+(`claude/schefller-car-view-2026-12-22`), car doors, the crowd. After hotter Pursuit joins: `node tests/pursuit-bench.mjs --cars=rossini-gt
+--heat=3,5 --runs=240 --max=300`. **Size:** the one-file page has a 16,777,216 byte limit; a three-file page (index.html, game.js, parts.js) was accepted
+on a private test page and waits for the owner to open it on a phone. If it fails, resume `claude/smaller-file-2026-12-22`.
+
+## In flight: better clothes by rarity (2026-12-22)
+Owner: "Also make better clothes and keep making them better depending on rarity". Brief `owner-refs/briefs/better-clothes-2026-12-22.md`; branch
+`claude/better-clothes-2026-12-22` from `claude/v97-2026-12-22`; its own chat, "OC Ultra: better clothes". Left: everything (just started).
+
+## In flight: The Schefller, stadium and R from the car (2026-12-22)
+Owner: "No you fix them". Four fixes in `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; branch `claude/schefller-car-view-2026-12-22` from
+`claude/v97-2026-12-22`; its own chat, "OC Ultra: Schefller from the car", on Fable. Left: everything (just started).
+
 ## Stadium and exterior review · December 22, 2026 · 12:19 PT
 
 [PR #63](https://github.com/arzateruben22/Claude/pull/63) is on `codex/stadium-sign-2026-12-22`. [Proof, memory, results and camera commands](control/onfoot/schefller-2026-12-21/22-checks.md). The R, cap gate, palm, exterior and warmer December sunset are shared by the relevant scenes. The corner at the eastern end of the planter shows three piers. The extra view across Dupont shows more of the long wing, with the crosswalk in front. The freeway barrier obscures the stadium base.

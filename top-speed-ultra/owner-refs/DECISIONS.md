@@ -2166,6 +2166,18 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 
 - 2026-12-22 12:22 PM PT: the owner says ChatGPT finished ("ChatGPT said it furnished"): the stadium and R sign with the seven fixes (draft PR #63). To check against the three target pictures and the fix list, then merge.
 
+- 2026-12-22 1:03 PM PT: shown The Schefller's outside with four weak points (trees over the sign from the car, too dark at night, plain side wall,
+  stadium and R small or hidden from the CA-57) and asked if ChatGPT should do them, the owner said "No you fix them". Brief:
+  `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`, on Fable (the owner's rule for this outside), in its own chat.
+
+- 2026-12-22 1:06 PM PT: the owner: "Also make better clothes and keep making them better depending on rarity". Every outfit remade, with a clear step up in
+  shape, material and life at each rarity (Common, Rare, Epic, Ultra); then new sets, whose designs the owner sees first. Brief:
+  `owner-refs/briefs/better-clothes-2026-12-22.md`; its own chat.
+
+- 2026-12-22 2:24 PM PT: shown four new outfit designs, Orange Grove (Common), Pier Club (Rare), Santa Ana (Epic) and High Tide (Ultra), and asked whether
+  to build them. **No answer yet: nothing is built.** Designs: `control/onfoot/outfit-designs-2026-12-22/` on `claude/v98-2026-12-22`. The six
+  remade sets were shown at 2:16 PM and are in v98 unless the owner objects.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
