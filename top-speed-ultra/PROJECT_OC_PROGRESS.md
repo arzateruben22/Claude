@@ -16871,3 +16871,19 @@ Not done or open:
 - Chad's own face under heart eyes (`faces.ts`, the other build), which is hidden behind the lenses anyway;
 - the store's words for the pack;
 - the realistic Chad in `cast.ts`.
+
+## 2026-12-21 ~6:30 PM PT: the engine under throttle about half as loud (owner: "lower the acceleration volume still")
+
+The owner's third ask. The cut in v89 took only 2.4 dB off full throttle, and most of what is left was brightness: the
+throttle opened the engine's filter by 3,600 Hz, right where a phone's speaker is strongest.
+
+- `src/game/audio/AudioEngine.ts`: the throttle's share of the level 0.24 -> 0.02, the revs' 0.18 -> 0.06, the base 0.18 ->
+  0.15; the filter opens by 500 Hz with the throttle (was 3,600) and 0.22 a rev (was 0.32); intake noise 0.05-0.17 ->
+  0.03-0.05; exhaust pops 0.18-0.48 -> 0.10-0.26; the engine bus's trim 0.55 -> 0.46.
+- Calculated from the game's own sound graph, A-weighted with a phone speaker's low cut (a numpy copy of the graph, not a
+  recording on a phone): full throttle -10.0, -9.8 and -9.7 dB at 4,000, 6,000 and 7,800 rpm; a cruise -7.1 to -7.6 dB; idle
+  -4.8 dB; lift-off -6.2 dB.
+- `tests/reverse-sound.mjs` 5 of 5, with a new check that a hard pull is not much louder or brighter than a cruise. Two
+  numbers in it moved with the forward voice: reverse must stay under 1,200 Hz (1,800 before) and under half the forward
+  voice's brightness (0.3 when that voice was 2.5 times as bright). The regression suite's sound level check expects the new
+  trim. Not heard on a real iPhone.

@@ -2753,7 +2753,8 @@ await group('modes', async (use) => {
     });
     const before = { engine: 0.9 * 0.55, radio: 0.6 * 0.55 }, db = (x) => 20 * Math.log10(x);
     const gap0 = db(before.radio) - db(before.engine), gap1 = db(a.radio) - db(a.engine);
-    expect(Math.abs(a.engine - 0.6 * 0.55) < 0.01 && Math.abs(a.radio - 0.85 * 0.8) < 0.01, `graph gains engine ${a.engine.toFixed(3)}, radio ${a.radio.toFixed(3)} (context ${a.ctx})`);
+    // (the engine bus's trim 0.55 -> 0.46 with the owner's third ask, 2026-12-21: "lower the acceleration volume still")
+    expect(Math.abs(a.engine - 0.6 * 0.46) < 0.01 && Math.abs(a.radio - 0.85 * 0.8) < 0.01, `graph gains engine ${a.engine.toFixed(3)}, radio ${a.radio.toFixed(3)} (context ${a.ctx})`);
     expect(gap1 - gap0 > 8, `radio over engine ${gap0.toFixed(1)} dB before, ${gap1.toFixed(1)} dB after`);
     return `defaults engine 0.6 / radio 0.85 (bus 0.8) / Music 0.75; untouched old defaults move, moved sliders kept, a v7 save (engine 0.9, radio 0.45) loads engine 0.6, radio 0.45; graph: engine bus ${before.engine.toFixed(3)} → ${a.engine.toFixed(3)} (${(db(a.engine) - db(before.engine)).toFixed(1)} dB), radio bus ${before.radio.toFixed(3)} → ${a.radio.toFixed(3)} (+${(db(a.radio) - db(before.radio)).toFixed(1)} dB); radio over engine ${gap0.toFixed(1)} → ${gap1.toFixed(1)} dB`;
   });

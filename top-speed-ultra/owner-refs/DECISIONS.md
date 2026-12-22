@@ -1948,6 +1948,14 @@ Decided: every car pulls harder, off the line and above all from 60 mph up, and 
 the cars, the two-tune rule (the paid cars race at or under the Tempesta) and the steering's calm at high speed stay. Brief:
 `owner-refs/briefs/speed-2026-12-21.md`.
 
+## 2026-12-21 ~6:26 PM PT: the acceleration still too loud
+
+> And lower the acceleration volume still
+
+The third time (after the Sunday list and "make the acceleration less loud"). Decided: a real cut, about half as loud at full
+throttle on a phone's speaker (about 10 dB; the last cut was 2.4 dB), about 7 dB off a cruise, so the music and the road sit on
+top. Players can still raise the Engine slider.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
