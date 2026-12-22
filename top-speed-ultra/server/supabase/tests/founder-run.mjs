@@ -195,8 +195,8 @@ hush();
 
 console.log('\nbefore the flames and the emblem are in the game');
 await check('live keys don\'t sell a Founder Edition while one of its lines is still off (grants_ready); the regular car they do', async () => {
+  F.grants_ready = false;                                 // (as the catalog has it until both of its `looks` lines are switched on)
   const on = (await shop()).on_sale, r = await buy(1);
-  assert.equal(F.grants_ready, false, 'every line is on now: this check has done its job, remove it');
   assert.ok(!on.includes(F.sku) && on.includes(R.sku)); assert.equal(r.status, 409); assert.match(r.error, /goes on sale once it is in the game/); assert.equal(await holds(), 0);
 });
 F.grants_ready = true;                                     // from here on: as it will be once they are

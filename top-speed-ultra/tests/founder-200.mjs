@@ -41,11 +41,12 @@ await check('$24.99 and 200 of them, ever; $9.99 with no limit; neither has an e
   for (const s of [f, r]) assert.ok(K.saleState(s, Date.parse('2030-01-01')).ok); assert.equal(F.FOUNDER_LIMIT, root200);
   assert.deepEqual(K.STORE_LIST.map((s) => s.sku), ['cast-pack-duo', 'founders-package', 'hypercar-founder', 'hypercar-regular']);
 });
-await check('the words are true and no more: both name the free route with no deadline; only the Founder Edition claims a number, the paint and the lights; nothing hurries; the flames and the emblem are written and off', () => {
+await check('the words are true and no more: both name the free route with no deadline; only the Founder Edition claims a number, the paint and the lights; nothing hurries; the flames and the emblem are written, and the car isn\'t sold for real money until both are on', () => {
   for (const s of [f, r]) { const t = [s.line, s.description].join(' '); assert.match(t, /free by driving: 400 active miles and a 4:00 Heat 5 chase, with no deadline/); assert.doesNotMatch(t, HURRY); assert.doesNotMatch(t, /20\d\d|flame|emblem|fire/i); }
   assert.match(r.description, /no number, no Glacier Silver paint and no Founder Ice lights/);
-  assert.deepEqual(f.looks.map((l) => l.in_game), [false, false]); assert.match(f.looks.map((l) => l.text).join(' '), /150 mph.*1 of 1/);
-  assert.equal(K.grantsReady(f), false, 'not sold for real money until they are on'); assert.equal(K.grantsReady({ ...f, looks: f.looks.map((l) => ({ ...l, in_game: true })) }), true); assert.equal(K.grantsReady(r), true);
+  assert.equal(f.looks.length, 2); assert.match(f.looks.map((l) => l.text).join(' '), /150 mph.*1 of 1/);
+  const set = (...on) => K.grantsReady({ ...f, looks: f.looks.map((l, i) => ({ ...l, in_game: on[i] })) }); assert.deepEqual([set(false, false), set(true, false), set(false, true), set(true, true)], [false, false, false, true]);
+  assert.equal(K.grantsReady(f), f.looks.every((l) => l.in_game)); assert.equal(K.grantsReady(r), true);
 });
 await check('the plaque: "FOUNDER EDITION · 042 / 200"; no number, or one the server could never give, reads TEST; none is made up', () => {
   const line = (n) => { F.setFounderSerial(n); return F.plaqueLine(); };

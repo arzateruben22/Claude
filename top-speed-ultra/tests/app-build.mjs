@@ -171,6 +171,7 @@ if (want('store')) {
     localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', adaptive: false }));
     localStorage.setItem('ocu.ads.consent', JSON.stringify({ tracking: 'unavailable', personalized: false, umpRequired: false }));   // (the ads' pre-prompt answered)
     const owned = JSON.parse(sessionStorage.getItem('fake.owned') ?? '[]');
+    window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null; };
     window.__iapCalls = [];
     window.Capacitor = { Plugins: { OcStore: {
       products: async ({ ids }) => { window.__iapCalls.push('products'); return { products: ids.map((id) => ({ id, displayPrice: id.endsWith('founders_package') ? '4,99 €' : id.endsWith('hypercar_founder') ? '24,99 €' : '9,99 €' })) }; },
@@ -222,6 +223,25 @@ if (want('store')) {
     const mine = await p2.evaluate(() => window.__game.hypercarEdition), b = await cards();
     expect(/It's yours/i.test(yes.msg) && mine === 'standard' && b['hypercar-regular'].state === 'bought' && b['hypercar-founder'].state === 'buy', JSON.stringify({ yes, mine, b }));
     return `${f.act} and ${g.act}; the Founder Edition: "${no.msg}"; the regular car: ${mine}, "${b['hypercar-regular'].act}"`;
+  });
+  // (Apple can take a payment after the number's hold ran out: an Ask to Buy approved the next day. Our server then gives the
+  // regular car; what the account's server rows say is written here as syncCars leaves it)
+  await check('a payment that found no number left: the store says so plainly, shows how to ask Apple for the money back and opens Apple\'s page; closed, it stays closed', async () => {
+    await closeStore(p2);
+    await p2.evaluate(() => localStorage.setItem('ocu.store.unnumbered', JSON.stringify([{ id: '91', why: 'none_left' }])));
+    await openStore(p2);
+    const note = p2.locator('.store-nonumber'), t = (await note.innerText()).replace(/\s+/g, ' ');
+    const low = await note.evaluate((el) => [...el.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 44).length + [...el.querySelectorAll('h2, p, li')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).length);
+    await note.scrollIntoViewIfNeeded();
+    await p2.screenshot({ path: path.join(ROOT, 'tests', 'out', 'app-store-no-number-393x852.png'), timeout: 600000 });
+    await note.getByRole('button', { name: 'Ask Apple for a refund' }).click();
+    const opened = await p2.evaluate(() => window.__opened);
+    await note.getByRole('button', { name: 'OK', exact: true }).click();
+    const gone = await note.count();
+    await closeStore(p2); await openStore(p2);
+    expect(/All 200 were taken before your payment went through/i.test(t) && /You have the regular OC Hypercar now: the same car, without the number and the founder look/.test(t) && /reportaproblem\.apple\.com/.test(t) && low === 0, `${t} (${low} too small)`);
+    expect(opened.join() === 'https://reportaproblem.apple.com' && gone === 0 && await note.count() === 0, JSON.stringify({ opened, gone }));
+    return t.slice(0, 160);
   });
   await check('no page errors (bridge)', () => { expect(e2.length === 0, e2.slice(0, 3).join(' | ')); });
   await fake.close();

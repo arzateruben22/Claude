@@ -8496,10 +8496,14 @@ const CARD_FLOORS = `(() => {
   const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
   const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  // every plain colour behind an element, from the page up; a gradient counts at each of its colours, the worst one wins
+  // a gradient's colours as far as they are drawn: its stops from 0 to 100 %, and what it has reached at both ends
+  const drawn = (img) => { const st = [...img.matchAll(/(rgba?\\([^)]+\\))\\s*(-?[\\d.]+(?=%))?/g)].map((m, i, l) => ({ c: rgba(m[1]), at: m[2] === undefined ? (l.length > 1 ? 100 * i / (l.length - 1) : 0) : Number(m[2]) }));
+    const at = (p) => { const b = st.findIndex((x) => x.at >= p); if (b <= 0) return st.at(b).c; const u = st[b - 1], v = st[b], k = (p - u.at) / (v.at - u.at || 1); return u.c.map((x, i) => x + (v.c[i] - x) * k); };
+    return st.length ? [at(0), ...st.filter((x) => x.at > 0 && x.at < 100).map((x) => x.c), at(100)] : []; };
+  // every colour behind an element, from the page up; a gradient counts at each of its colours, the worst one wins
   // (a .btn is painted by its ::before)
   const behind = (e) => { let all = [[0, 0, 0, 1]]; const up = []; for (let n = e; n; n = n.parentElement) up.unshift(n);
-    for (const n of up) { const cs = getComputedStyle(n, n.matches('.btn') ? '::before' : null), flat = rgba(cs.backgroundColor), grad = cs.backgroundImage === 'none' ? [] : (cs.backgroundImage.match(/rgba?\\([^)]+\\)/g) ?? []).map(rgba);
+    for (const n of up) { const cs = getComputedStyle(n, n.matches('.btn') ? '::before' : null), flat = rgba(cs.backgroundColor), grad = cs.backgroundImage === 'none' ? [] : drawn(cs.backgroundImage);
       all = all.map((b) => over(flat, b)); if (grad.length) all = all.flatMap((b) => grad.map((g) => over(g, b))); if (all.length > 24) all = all.sort((a, b) => lum(a) - lum(b)).filter((_, i, l) => i < 6 || i >= l.length - 6); }
     return all; };
   const el = document.querySelector('.store-cars'), bad = []; let worst = 99;
@@ -8780,7 +8784,7 @@ await group('store', async (use) => {
     for (const c of [f, g]) expect(/^Free instead: .*by driving\. 400 active miles and a 4:00 Heat 5 chase, with no deadline\.$/.test(c.free), `the free route: "${c.free}"`);
     // (the Founder Pack isn't in the store: the cards name it only to someone who has it)
     expect(!r.all.includes('Founder Pack does not include'), `the cards name the Founder Pack to a player without it: ${r.all.slice(0, 300)}`);
-    expect(f.grants.some((x) => /numbered plaque/i.test(x)) && f.grants.some((x) => /Glacier Silver paint/.test(x) && /Founder Ice lights/.test(x)), `the Founder Edition's grants: ${f.grants.join(' | ')}`);
+    expect(f.grants.some((x) => /Founder Edition plaque, with your own number/.test(x)) && f.grants.some((x) => /Glacier Silver paint/.test(x) && /Founder Ice lights/.test(x)), `the Founder Edition's grants: ${f.grants.join(' | ')}`);
     expect(regular.grants.join() === 'car-oc-hyper' && g.grants.length === 0 && /without the number and the founder look/.test(g.text), `the regular car grants the car alone: ${regular.grants.join(' | ')}; "${g.text.slice(0, 200)}"`);
     // the flames and the emblem are written in the catalog and off until they are in the game: nothing on the card claims them
     expect(hyper.looks.length === 2 && hyper.looks.every((l) => l.in_game || !r.all.includes(l.text)), `a look not in the game yet is on the card: ${r.all.slice(0, 400)}`);
