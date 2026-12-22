@@ -1,0 +1,1426 @@
+{
+ "trailer": "T3 Friday Night in OC",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "frames": 1077,
+ "seconds": 35.9,
+ "beats": {
+  "track": "Halftime Strut",
+  "bpm": 118,
+  "beat_s": 0.508475,
+  "beat_frames": 15.2542,
+  "grids": [
+   {
+    "from": 0,
+    "what": "beats 0 to 7: shots 1 and 2",
+    "frame_of_beat": [
+     0,
+     15,
+     31,
+     46,
+     61,
+     76,
+     92,
+     107
+    ]
+   },
+   {
+    "from": 311,
+    "what": "beats 0 to 29.5: from inside the bar to the siren",
+    "frame_of_beat": [
+     311,
+     326,
+     342,
+     357,
+     372,
+     387,
+     403,
+     418,
+     433,
+     448,
+     464,
+     479,
+     494,
+     509,
+     525,
+     540,
+     555,
+     570,
+     586,
+     601,
+     616,
+     631,
+     647,
+     662,
+     677,
+     692,
+     708,
+     723,
+     738,
+     753
+    ]
+   },
+   {
+    "from": 850,
+    "what": "beats 0 to 6: the jog and the getaway",
+    "frame_of_beat": [
+     850,
+     865,
+     881,
+     896,
+     911,
+     926,
+     942
+    ]
+   },
+   {
+    "from": 994,
+    "what": "beats 0 to 4: the card",
+    "frame_of_beat": [
+     994,
+     1009,
+     1025,
+     1040,
+     1055
+    ]
+   }
+  ],
+  "note": "A cut is on the nearest frame to its beat, never more than 16.7 ms off. Shots 3, 4, 17 to 20 and 24 are timed by the jokes, not by a beat: there is no beat there"
+ },
+ "captures": [
+  {
+   "id": "fn1-wing",
+   "frames": 61
+  },
+  {
+   "id": "fn2-hero",
+   "frames": 77
+  },
+  {
+   "id": "fn4-door",
+   "frames": 71
+  },
+  {
+   "id": "fn5-fans",
+   "frames": 107
+  },
+  {
+   "id": "fn7-photos",
+   "frames": 4
+  },
+  {
+   "id": "fn7b-bomb",
+   "frames": 3
+  },
+  {
+   "id": "fn8a-table",
+   "frames": 76
+  },
+  {
+   "id": "fn8b-you",
+   "frames": 87
+  },
+  {
+   "id": "fn9a-cheer",
+   "frames": 39
+  },
+  {
+   "id": "fn9b-screen",
+   "frames": 40
+  },
+  {
+   "id": "fn10-siren",
+   "frames": 24
+  },
+  {
+   "id": "fn11-face",
+   "frames": 40
+  },
+  {
+   "id": "fn13-jog",
+   "frames": 30
+  },
+  {
+   "id": "fn12a-run",
+   "frames": 31
+  },
+  {
+   "id": "fn12b-picture",
+   "frames": 31
+  }
+ ],
+ "rules": {
+  "src": "capture frames, both ends counted",
+  "step": "how many frames each captured frame is shown for: 1, 2 (\"on twos\": it was captured with twice the time in it, so it plays at real speed), 0 a still, or [[from capture frame, step], ...]",
+  "speed": "No speed change in the edit: slow motion and double speed are captured (`pace`)",
+  "flash": "White over the picture at 70 %, 34 % and 12 % on the first three frames of a photo. Never more than two in any second",
+  "photo": "The still at 90 %, a 22 px white border, tilted `tilt` degrees, over itself blurred 40 px and at 35 % brightness; lands from 106 % to 100 % in 4 frames",
+  "missing": "A capture that is not there yet is a dark card with its name, as cut_promo.py does"
+ },
+ "segments": [
+  {
+   "n": 1,
+   "name": "WING",
+   "shot": "fn1-wing",
+   "out": [
+    0,
+    60
+   ],
+   "out_s": [
+    0.0,
+    2.033
+   ],
+   "frames": 61,
+   "src": [
+    0,
+    60
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "Harbor Boulevard at sunset. The Rovente rolls its last metre at us and stops; its door goes up like a wing, into the orange blossom over the plaza"
+  },
+  {
+   "n": 2,
+   "name": "HERO",
+   "shot": "fn2-hero",
+   "out": [
+    61,
+    106
+   ],
+   "out_s": [
+    2.033,
+    3.567
+   ],
+   "frames": 46,
+   "src": [
+    0,
+    45
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "The diamond watch on his wrist, held; then up to Chad's face. His hand to his sunglasses. The lens glints"
+  },
+  {
+   "n": 3,
+   "name": "ALONE",
+   "shot": "fn2-hero",
+   "out": [
+    107,
+    168
+   ],
+   "out_s": [
+    3.567,
+    5.633
+   ],
+   "frames": 62,
+   "src": [
+    46,
+    76
+   ],
+   "step": 2,
+   "transition": "cut",
+   "fx": [
+    {
+     "fx": "push",
+     "from": 1.0,
+     "to": 1.035,
+     "at": [
+      531,
+      1010
+     ]
+    }
+   ],
+   "what": "The same moment from seven metres. An empty car park. He holds the pose. Nobody. \"...Tough crowd.\""
+  },
+  {
+   "n": 4,
+   "name": "DOOR",
+   "shot": "fn4-door",
+   "out": [
+    169,
+    310
+   ],
+   "out_s": [
+    5.633,
+    10.367
+   ],
+   "frames": 142,
+   "src": [
+    0,
+    70
+   ],
+   "step": 2,
+   "transition": "cut",
+   "fx": [],
+   "what": "The back door at dusk. Security has not heard of him"
+  },
+  {
+   "n": 5,
+   "name": "WAIT",
+   "shot": "fn5-fans",
+   "out": [
+    311,
+    356
+   ],
+   "out_s": [
+    10.367,
+    11.9
+   ],
+   "frames": 46,
+   "src": [
+    0,
+    45
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "Inside. The nearest woman turns, slow motion; her eyes become hearts"
+  },
+  {
+   "n": 6,
+   "name": "STAMPEDE",
+   "shot": "fn5-fans",
+   "out": [
+    357,
+    417
+   ],
+   "out_s": [
+    11.9,
+    13.933
+   ],
+   "frames": 61,
+   "src": [
+    46,
+    106
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "From just behind his eyes, double speed: all of them"
+  },
+  {
+   "n": 7,
+   "name": "PHOTO 1",
+   "shot": "fn7-photos",
+   "out": [
+    418,
+    432
+   ],
+   "out_s": [
+    13.933,
+    14.433
+   ],
+   "frames": 15,
+   "src": [
+    1,
+    1
+   ],
+   "step": 0,
+   "still": true,
+   "transition": "flash",
+   "fx": [
+    {
+     "fx": "photo",
+     "tilt": -3.0
+    }
+   ],
+   "what": "A still: the hand to the sunglasses"
+  },
+  {
+   "n": 8,
+   "name": "PHOTO 2",
+   "shot": "fn7-photos",
+   "out": [
+    433,
+    447
+   ],
+   "out_s": [
+    14.433,
+    14.933
+   ],
+   "frames": 15,
+   "src": [
+    3,
+    3
+   ],
+   "step": 0,
+   "still": true,
+   "transition": "flash",
+   "fx": [
+    {
+     "fx": "photo",
+     "tilt": 2.5
+    }
+   ],
+   "what": "A still: the lapel"
+  },
+  {
+   "n": 9,
+   "name": "PHOTO 3",
+   "shot": "fn7b-bomb",
+   "out": [
+    448,
+    478
+   ],
+   "out_s": [
+    14.933,
+    15.967
+   ],
+   "frames": 31,
+   "src": [
+    1,
+    1
+   ],
+   "step": 0,
+   "still": true,
+   "transition": "flash",
+   "fx": [
+    {
+     "fx": "photo",
+     "tilt": -1.5
+    }
+   ],
+   "what": "A still: the party guest is in the picture"
+  },
+  {
+   "n": 10,
+   "name": "TABLE",
+   "shot": "fn8a-table",
+   "out": [
+    479,
+    554
+   ],
+   "out_s": [
+    15.967,
+    18.5
+   ],
+   "frames": 76,
+   "src": [
+    0,
+    75
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "The party guest dances up to the wrong table. Hands go to heads"
+  },
+  {
+   "n": 11,
+   "name": "YOU",
+   "shot": "fn8b-you",
+   "out": [
+    555,
+    615
+   ],
+   "out_s": [
+    18.5,
+    20.533
+   ],
+   "frames": 61,
+   "src": [
+    0,
+    60
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "The party guest dances up to Chad. The game asks for an answer (\"Nice moves!\"). None comes"
+  },
+  {
+   "n": 12,
+   "name": "NOTHING",
+   "shot": "fn11-face",
+   "out": [
+    616,
+    630
+   ],
+   "out_s": [
+    20.533,
+    21.033
+   ],
+   "frames": 15,
+   "src": [
+    0,
+    7
+   ],
+   "step": 2,
+   "transition": "cut",
+   "fx": [
+    {
+     "fx": "push",
+     "from": 1.0,
+     "to": 1.02,
+     "at": [
+      620,
+      760
+     ]
+    }
+   ],
+   "what": "Chad's face. Nothing happens. A cricket"
+  },
+  {
+   "n": 13,
+   "name": "NO REPLY",
+   "shot": "fn8b-you",
+   "out": [
+    631,
+    668
+   ],
+   "out_s": [
+    21.033,
+    22.3
+   ],
+   "frames": 38,
+   "src": [
+    61,
+    79
+   ],
+   "step": 2,
+   "transition": "cut",
+   "fx": [],
+   "what": "\"Tough crowd!\""
+  },
+  {
+   "n": 14,
+   "name": "CHEER",
+   "shot": "fn9a-cheer",
+   "out": [
+    669,
+    707
+   ],
+   "out_s": [
+    22.3,
+    23.6
+   ],
+   "frames": 39,
+   "src": [
+    0,
+    38
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "Chad in a ring of light. Behind him the whole bar throws its arms up. He touches his sunglasses for them"
+  },
+  {
+   "n": 15,
+   "name": "SCREEN",
+   "shot": "fn9b-screen",
+   "out": [
+    708,
+    737
+   ],
+   "out_s": [
+    23.6,
+    24.6
+   ],
+   "frames": 30,
+   "src": [
+    9,
+    38
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [
+    {
+     "fx": "push",
+     "from": 1.12,
+     "to": 1.2,
+     "at": [
+      560,
+      900
+     ]
+    }
+   ],
+   "what": "The big screen: GOAL. They were not cheering for him"
+  },
+  {
+   "n": 16,
+   "name": "SIREN",
+   "shot": "fn10-siren",
+   "out": [
+    738,
+    760
+   ],
+   "out_s": [
+    24.6,
+    25.367
+   ],
+   "frames": 23,
+   "src": [
+    0,
+    22
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "Outside: one patrol car goes past under the bar's lit sign, red and blue"
+  },
+  {
+   "n": 17,
+   "name": "STARE",
+   "shot": "fn9b-screen",
+   "out": [
+    761,
+    778
+   ],
+   "out_s": [
+    25.367,
+    25.967
+   ],
+   "frames": 18,
+   "src": [
+    0,
+    8
+   ],
+   "step": 2,
+   "transition": "cut",
+   "fx": [
+    {
+     "fx": "push",
+     "from": 1.0,
+     "to": 1.03,
+     "at": [
+      540,
+      900
+     ]
+    }
+   ],
+   "what": "Quiet. Everybody is looking at him. They breathe"
+  },
+  {
+   "n": 18,
+   "name": "FROZEN",
+   "shot": "fn8b-you",
+   "out": [
+    779,
+    789
+   ],
+   "out_s": [
+    25.967,
+    26.333
+   ],
+   "frames": 11,
+   "src": [
+    81,
+    86
+   ],
+   "step": 2,
+   "transition": "cut",
+   "fx": [
+    {
+     "fx": "push",
+     "from": 1.0,
+     "to": 1.02,
+     "at": [
+      540,
+      860
+     ]
+    }
+   ],
+   "what": "Even the party guest"
+  },
+  {
+   "n": 19,
+   "name": "BEAT",
+   "shot": "fn11-face",
+   "out": [
+    790,
+    807
+   ],
+   "out_s": [
+    26.333,
+    26.933
+   ],
+   "frames": 18,
+   "src": [
+    0,
+    8
+   ],
+   "step": 2,
+   "transition": "cut",
+   "fx": [],
+   "what": "Chad's face. Nothing"
+  },
+  {
+   "n": 20,
+   "name": "GOTTA RUN",
+   "shot": "fn11-face",
+   "out": [
+    808,
+    849
+   ],
+   "out_s": [
+    26.933,
+    28.333
+   ],
+   "frames": 42,
+   "src": [
+    9,
+    39
+   ],
+   "step": [
+    [
+     9,
+     1
+    ],
+    [
+     29,
+     2
+    ]
+   ],
+   "transition": "continuous",
+   "fx": [],
+   "what": "His hand, the glint. \"Alright, gotta run.\""
+  },
+  {
+   "n": 21,
+   "name": "JOG",
+   "shot": "fn13-jog",
+   "out": [
+    850,
+    879
+   ],
+   "out_s": [
+    28.333,
+    29.333
+   ],
+   "frames": 30,
+   "src": [
+    0,
+    29
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "He jogs across the car park to the Rovente. The wing goes up for him"
+  },
+  {
+   "n": 22,
+   "name": "RUN",
+   "shot": "fn12a-run",
+   "out": [
+    880,
+    910
+   ],
+   "out_s": [
+    29.333,
+    30.367
+   ],
+   "frames": 31,
+   "src": [
+    0,
+    30
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "The street of the first shot, the last of the light: the Rovente, and one patrol car behind it"
+  },
+  {
+   "n": 23,
+   "name": "PICTURE",
+   "shot": "fn12b-picture",
+   "out": [
+    911,
+    941
+   ],
+   "out_s": [
+    30.367,
+    31.4
+   ],
+   "frames": 31,
+   "src": [
+    0,
+    30
+   ],
+   "step": 1,
+   "transition": "cut",
+   "fx": [],
+   "what": "From the front: the car, the patrol car beside its shoulder, bar lit"
+  },
+  {
+   "n": 24,
+   "name": "PHOTO 4",
+   "shot": "fn12b-picture",
+   "out": [
+    942,
+    993
+   ],
+   "out_s": [
+    31.4,
+    33.133
+   ],
+   "frames": 52,
+   "src": [
+    30,
+    30
+   ],
+   "step": 0,
+   "still": true,
+   "transition": "flash",
+   "fx": [
+    {
+     "fx": "photo",
+     "tilt": 2.0
+    }
+   ],
+   "what": "A flash: the police took one too"
+  },
+  {
+   "n": 25,
+   "name": "END",
+   "shot": "end-card",
+   "out": [
+    994,
+    1076
+   ],
+   "out_s": [
+    33.133,
+    35.9
+   ],
+   "frames": 83,
+   "src": [
+    0,
+    82
+   ],
+   "step": 1,
+   "transition": "fade-up",
+   "fx": [],
+   "what": "The owner's OC ULTRA card"
+  }
+ ],
+ "transitions": {
+  "cut": "hard cut",
+  "continuous": "the same capture runs on",
+  "flash": "hard cut under the flash (rules.flash)",
+  "fade-up": "cut_promo.py's EndCard: his card's own fade up (the v60 trailer's frames 600-749), re-set at 9:16"
+ },
+ "fx": {
+  "push": "a slow zoom in the edit, from `from` to `to` about the point `at` in the frame, linear, resampled with Lanczos",
+  "photo": "rules.photo"
+ },
+ "end_card": {
+  "from": "control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4, frames 600 to 749 (cut_promo.py class EndCard)",
+  "out": [
+   994,
+   1076
+  ],
+  "fade_out": [
+   1069,
+   1076
+  ],
+  "words": [
+   "coming-soon",
+   "on-iphone",
+   "sold-separately"
+  ]
+ },
+ "captions": "captions.json",
+ "audio": {
+  "rate": 48000,
+  "length_s": 35.9,
+  "made_by": "sound.py (this folder): it reads this file and writes the whole track; venue_music.py renders the two tunes",
+  "music": [
+   {
+    "id": "strut-1",
+    "track": "halftime-strut",
+    "frame": 0,
+    "to_frame": 106,
+    "in_s": 16.2712,
+    "from": "bar 9, beat 1: the riff",
+    "chain": "clean",
+    "db": -3,
+    "out": "stops dead",
+    "what": "his theme",
+    "duck": [
+     {
+      "frames": [
+       14,
+       28
+      ],
+      "db": -6,
+      "lp": 9000,
+      "what": "the door"
+     }
+    ]
+   },
+   {
+    "id": "patio",
+    "track": "patio-lights",
+    "frame": 169,
+    "to_frame": 310,
+    "in_s": 20.0,
+    "from": "bar 9, beat 1: the bell tune",
+    "chain": "small",
+    "db": -13,
+    "out": "cut off by the next tune",
+    "what": "hold music: the world when he is not the hero"
+   },
+   {
+    "id": "strut-2",
+    "track": "halftime-strut",
+    "frame": 311,
+    "to_frame": 737,
+    "in_s": 48.8136,
+    "from": "bar 25, beat 1: the last chorus",
+    "chain": "room",
+    "db": -3,
+    "out": "runs on behind the wall",
+    "what": "inside, with every cut on its beat",
+    "duck": [
+     {
+      "frames": [
+       521,
+       545
+      ],
+      "db": -6,
+      "lp": 7000,
+      "what": "the groan"
+     },
+     {
+      "frames": [
+       616,
+       630
+      ],
+      "db": -20,
+      "lp": 500,
+      "what": "Chad does not answer"
+     }
+    ]
+   },
+   {
+    "id": "strut-3",
+    "track": "halftime-strut",
+    "frame": 738,
+    "to_frame": 760,
+    "in_s": 63.0469,
+    "from": "where it was, running on",
+    "chain": "street",
+    "db": -8,
+    "out": "stops dead",
+    "what": "heard through the bar's wall, 22 m away"
+   },
+   {
+    "id": "strut-4",
+    "track": "halftime-strut",
+    "frame": 835,
+    "to_frame": 941,
+    "in_s": 15.7627,
+    "from": "bar 8, beat 4: the drum fill, so bar 9 lands on the cut",
+    "chain": "clean",
+    "db": -3,
+    "out": "winds down like a tape over the next 9 frames",
+    "tape_stop": 9,
+    "what": "the getaway"
+   },
+   {
+    "id": "strut-5",
+    "track": "halftime-strut",
+    "frame": 994,
+    "to_frame": 1054,
+    "in_s": 16.2712,
+    "from": "bar 9, four beats",
+    "chain": "clean",
+    "db": -5,
+    "out": "into the last chord",
+    "what": "the card"
+   }
+  ],
+  "cues": [
+   {
+    "id": "roll-in",
+    "frame": 0,
+    "t": 0.0,
+    "to_frame": 30,
+    "to_t": 1.033,
+    "sound": "engine",
+    "db": -21,
+    "rpm": [
+     [
+      0,
+      2300
+     ],
+     [
+      0.55,
+      1000
+     ],
+     [
+      1,
+      850
+     ]
+    ],
+    "throttle": 0.0,
+    "what": "the Rovente rolls in and settles"
+   },
+   {
+    "id": "door",
+    "frame": 15,
+    "t": 0.5,
+    "sound": "latch-butterfly",
+    "db": -5,
+    "what": "the latch, then the gas strut breathing out"
+   },
+   {
+    "id": "air-1",
+    "frame": 0,
+    "t": 0.0,
+    "to_frame": 60,
+    "to_t": 2.033,
+    "sound": "street-air",
+    "db": -34,
+    "what": "the evening, very low"
+   },
+   {
+    "id": "glint-1",
+    "frame": 84,
+    "t": 2.8,
+    "sound": "chime",
+    "db": -9,
+    "what": "the glint, half a beat after beat 5"
+   },
+   {
+    "id": "lot-air",
+    "frame": 107,
+    "t": 3.567,
+    "to_frame": 168,
+    "to_t": 5.633,
+    "sound": "freeway-hum",
+    "db": -32,
+    "what": "an empty car park: only the freeway, far off"
+   },
+   {
+    "id": "cricket-1",
+    "frame": 115,
+    "t": 3.833,
+    "sound": "cricket",
+    "db": -20,
+    "what": "one cricket"
+   },
+   {
+    "id": "cricket-2",
+    "frame": 139,
+    "t": 4.633,
+    "sound": "cricket",
+    "db": -20,
+    "what": "and again, under the line"
+   },
+   {
+    "id": "pop-tough",
+    "frame": 126,
+    "t": 4.2,
+    "sound": "pop",
+    "db": -20,
+    "pitch": 0.8,
+    "what": "his bubble pops up"
+   },
+   {
+    "id": "door-air",
+    "frame": 169,
+    "t": 5.633,
+    "to_frame": 310,
+    "to_t": 10.367,
+    "sound": "freeway-hum",
+    "db": -34,
+    "what": "outside the back door"
+   },
+   {
+    "id": "door-crowd",
+    "frame": 169,
+    "t": 5.633,
+    "to_frame": 310,
+    "to_t": 10.367,
+    "sound": "murmur",
+    "db": -33,
+    "what": "the bar behind the door"
+   },
+   {
+    "id": "pop-who",
+    "frame": 171,
+    "t": 5.7,
+    "sound": "pop",
+    "db": -16,
+    "pitch": 0.8,
+    "what": "his bubble"
+   },
+   {
+    "id": "cricket-2b",
+    "frame": 236,
+    "t": 7.867,
+    "sound": "cricket",
+    "db": -24,
+    "what": "the guard thinks about it"
+   },
+   {
+    "id": "pop-ask",
+    "frame": 251,
+    "t": 8.367,
+    "sound": "pop",
+    "db": -15,
+    "pitch": 0.65,
+    "what": "Security's bubble"
+   },
+   {
+    "id": "room",
+    "frame": 311,
+    "t": 10.367,
+    "to_frame": 737,
+    "to_t": 24.6,
+    "sound": "murmur",
+    "db": -27,
+    "what": "the bar at nine"
+   },
+   {
+    "id": "glint-2",
+    "frame": 311,
+    "t": 10.367,
+    "sound": "chime",
+    "db": -14,
+    "what": "somewhere across the room, his glint"
+   },
+   {
+    "id": "hearts",
+    "frame": 322,
+    "t": 10.733,
+    "sound": "spark",
+    "db": -13,
+    "what": "her eyes turn to hearts"
+   },
+   {
+    "id": "pop-wait",
+    "frame": 317,
+    "t": 10.567,
+    "sound": "pop",
+    "db": -15,
+    "pitch": 1.25,
+    "what": "her bubble"
+   },
+   {
+    "id": "feet",
+    "frame": 357,
+    "t": 11.9,
+    "to_frame": 403,
+    "to_t": 13.467,
+    "sound": "stampede",
+    "db": -9,
+    "grow": true,
+    "what": "all of them, coming"
+   },
+   {
+    "id": "pop-omg",
+    "frame": 358,
+    "t": 11.933,
+    "sound": "pop",
+    "db": -14,
+    "pitch": 1.4,
+    "what": "the fans' bubble, the big one"
+   },
+   {
+    "id": "shutter-1",
+    "frame": 418,
+    "t": 13.933,
+    "sound": "shutter",
+    "db": -7,
+    "what": "a photo, on the beat"
+   },
+   {
+    "id": "shutter-2",
+    "frame": 433,
+    "t": 14.433,
+    "sound": "shutter",
+    "db": -7,
+    "what": "a photo, on the beat"
+   },
+   {
+    "id": "shutter-3",
+    "frame": 448,
+    "t": 14.933,
+    "sound": "shutter",
+    "db": -7,
+    "what": "a photo, on the beat"
+   },
+   {
+    "id": "pop-table",
+    "frame": 483,
+    "t": 16.1,
+    "sound": "pop",
+    "db": -14,
+    "pitch": 1.05,
+    "what": "the party guest's bubble"
+   },
+   {
+    "id": "groan",
+    "frame": 521,
+    "t": 17.367,
+    "sound": "groan",
+    "db": -5,
+    "what": "somebody at the table"
+   },
+   {
+    "id": "pop-not",
+    "frame": 519,
+    "t": 17.3,
+    "sound": "pop",
+    "db": -12,
+    "pitch": 0.75,
+    "what": "the table's bubble"
+   },
+   {
+    "id": "panel",
+    "frame": 561,
+    "t": 18.7,
+    "sound": "tick",
+    "db": -15,
+    "what": "the talk panel comes up"
+   },
+   {
+    "id": "pop-ayyy",
+    "frame": 556,
+    "t": 18.533,
+    "sound": "pop",
+    "db": -13,
+    "pitch": 1.05,
+    "what": "the party guest's bubble"
+   },
+   {
+    "id": "cricket-3",
+    "frame": 619,
+    "t": 20.633,
+    "sound": "cricket",
+    "db": -17,
+    "what": "the same cricket, indoors"
+   },
+   {
+    "id": "pop-out",
+    "frame": 632,
+    "t": 21.067,
+    "sound": "pop",
+    "db": -14,
+    "pitch": 1.05,
+    "what": "the party guest's bubble"
+   },
+   {
+    "id": "cheer",
+    "frame": 675,
+    "t": 22.5,
+    "sound": "cheer",
+    "db": -6,
+    "k": 14,
+    "what": "the whole floor"
+   },
+   {
+    "id": "glint-3",
+    "frame": 675,
+    "t": 22.5,
+    "sound": "chime",
+    "db": -13,
+    "what": "his hand to his sunglasses, for them"
+   },
+   {
+    "id": "tv",
+    "frame": 708,
+    "t": 23.6,
+    "to_frame": 737,
+    "to_t": 24.6,
+    "sound": "broadcast",
+    "db": -25,
+    "what": "the commentary on the screen, no words"
+   },
+   {
+    "id": "siren-far",
+    "frame": 723,
+    "t": 24.1,
+    "to_frame": 737,
+    "to_t": 24.6,
+    "sound": "siren",
+    "db": -24,
+    "gain_to": -17,
+    "what": "far off, under the cheer"
+   },
+   {
+    "id": "siren-near",
+    "frame": 738,
+    "t": 24.6,
+    "to_frame": 760,
+    "to_t": 25.367,
+    "sound": "siren",
+    "db": -13,
+    "phase": 0.5,
+    "pan": [
+     -0.6,
+     0.6
+    ],
+    "what": "past the sign, left to right"
+   },
+   {
+    "id": "clink",
+    "frame": 779,
+    "t": 25.967,
+    "sound": "clink",
+    "db": -22,
+    "what": "somebody puts a glass down"
+   },
+   {
+    "id": "glint-4",
+    "frame": 808,
+    "t": 26.933,
+    "sound": "chime",
+    "db": -10,
+    "what": "the last glint"
+   },
+   {
+    "id": "pop-gotta",
+    "frame": 811,
+    "t": 27.033,
+    "sound": "pop",
+    "db": -19,
+    "pitch": 0.8,
+    "what": "his bubble"
+   },
+   {
+    "id": "steps",
+    "frame": 850,
+    "t": 28.333,
+    "to_frame": 879,
+    "to_t": 29.333,
+    "sound": "steps",
+    "db": -15,
+    "every": 0.29,
+    "what": "his shoes on the asphalt, jogging"
+   },
+   {
+    "id": "siren-jog",
+    "frame": 850,
+    "t": 28.333,
+    "to_frame": 879,
+    "to_t": 29.333,
+    "sound": "siren",
+    "db": -27,
+    "gain_to": -20,
+    "what": "the siren, a street away"
+   },
+   {
+    "id": "door-2",
+    "frame": 863,
+    "t": 28.767,
+    "sound": "latch-butterfly",
+    "db": -8,
+    "what": "the wing goes up for him"
+   },
+   {
+    "id": "engine-run",
+    "frame": 877,
+    "t": 29.233,
+    "to_frame": 941,
+    "to_t": 31.4,
+    "sound": "engine",
+    "db": -17,
+    "rpm": [
+     [
+      0,
+      3600
+     ],
+     [
+      0.45,
+      6700
+     ],
+     [
+      0.47,
+      4900
+     ],
+     [
+      1,
+      6900
+     ]
+    ],
+    "throttle": 1.0,
+    "what": "the Rovente, flat out"
+   },
+   {
+    "id": "siren-run",
+    "frame": 880,
+    "t": 29.333,
+    "to_frame": 941,
+    "to_t": 31.4,
+    "sound": "siren",
+    "db": -17,
+    "what": "one unit, right behind"
+   },
+   {
+    "id": "pass",
+    "frame": 906,
+    "t": 30.2,
+    "sound": "whoosh",
+    "db": -8,
+    "what": "the camera goes round to the front"
+   },
+   {
+    "id": "shutter-4",
+    "frame": 942,
+    "t": 31.4,
+    "sound": "shutter",
+    "db": -5,
+    "what": "the police's photo"
+   },
+   {
+    "id": "siren-down",
+    "frame": 943,
+    "t": 31.433,
+    "to_frame": 981,
+    "to_t": 32.733,
+    "sound": "siren-down",
+    "db": -13,
+    "what": "the siren runs out of breath"
+   },
+   {
+    "id": "last-chord",
+    "frame": 1055,
+    "t": 35.167,
+    "sound": "strut-button",
+    "db": -3,
+    "what": "one last hit on the tune's own instruments: kick, bass, organ, lead, A minor"
+   },
+   {
+    "id": "cricket-4",
+    "frame": 1059,
+    "t": 35.3,
+    "sound": "cricket",
+    "db": -24,
+    "what": "the cricket has the last word"
+   }
+  ],
+  "chains": {
+   "clean": "as venue-music.ts plays it",
+   "room": "the bar's jukebox speaker (audio.ts:142: highpass 170, peak 1300 +4 dB, lowpass 5200) mixed half and half with the clean tune, and the bar's own 0.8 s room (audio.ts impulse) at -14 dB",
+   "small": "highpass 260, lowpass 3400: a small speaker by a door",
+   "street": "the jukebox speaker with leak 0.31, 22 m from the door (audio.ts:283: lowpass 640 + 4560 x leak)"
+  },
+  "silence": [
+   {
+    "frames": [
+     761,
+     807
+    ],
+    "bed": {
+     "sound": "murmur",
+     "rms_db": -45
+    },
+    "what": "after the siren: no music, no siren. One glass, and the room at about -45 dB, so it reads as a pause and not as a fault"
+   }
+  ],
+  "master": {
+   "lufs": -14,
+   "true_peak_db": -1.5,
+   "note": "sound.py does this: a 4 ms look-ahead limiter and one plain gain. Mux it as it is (-c:a aac), with no loudnorm after it: loudnorm would ride the level and lift the quiet"
+  }
+ },
+ "encode": "H.264 High, CRF 18, yuv420p, bt709, 30 fps; AAC 256 kb/s 48 kHz (the promo cut's own settings)",
+ "swaps": {
+  "the doors branch is not in the build": "--swap=fn1-wing:fn1b-wing-shut"
+ }
+}
