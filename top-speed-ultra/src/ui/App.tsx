@@ -1230,11 +1230,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {/* (over everything, the pause screen and a "Preparing Ultra" sheet too: a loss mid-switch must be seen) */}
 {/* (a walk has its own page and context: this waits until the player is back at the car) */}
       {gfx !== 'ok' && screen !== 'foot' && (
-        <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Graphics reset">
+        <div className="overlay center gfx-ov"><div className="panel narrow" role="alertdialog" aria-label="Graphics reset">
           <h2>Graphics reset</h2>
           <p>{gfx === 'back' ? 'The 3D picture is back.' : gfx === 'stuck' ? 'The 3D picture did not come back. Reload to carry on: your progress is saved.' : 'The phone or browser dropped the 3D picture. Bringing it back…'}</p>
           {gfxNote && <p>{gfxNote}</p>}
-          {gfx === 'back' && <button className="btn primary" onClick={() => { setPanel(null); game.current?.resumeGraphics(); }}>{screen === 'playing' || screen === 'paused' ? 'Resume' : 'OK'}</button>}
+          {gfx === 'back' && <button className="btn primary" onClick={() => { setPanel(null); setUltraOpen(false); game.current?.resumeGraphics(); }}>{screen === 'playing' || screen === 'paused' ? 'Resume' : 'OK'}</button>}
           {gfx === 'stuck' && <button className="btn primary" onClick={() => location.reload()}>Reload the game</button>}
         </div></div>
       )}

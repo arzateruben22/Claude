@@ -121,7 +121,7 @@ export function UltraSheet({ game, from, onWant, onDrive, onClose }: UltraSheetP
                 {sell && <button type="button" className={'btn' + (offerTry && !used ? '' : ' primary')} onClick={buy} aria-label={`Buy ${it.name}, ${price}, one time`}>Buy · {price}</button>}
               </div>
               {offerTry && !used && <p className="u-small">The try is one Free Drive on this device. No payment, no account.</p>}
-              {canTry() && from === 'pursuit' && <p className="u-small">Your free {used ? `${clock(left)} of Ultra is` : `${TRY_S / 60} minutes of Ultra are`} for Free Drive. End this run and they\u2019ll be waiting here.</p>}
+              {canTry() && from === 'pursuit' && <p className="u-small">Your free {used ? `${clock(left)} of Ultra is` : `${TRY_S / 60} minutes of Ultra are`} for Free Drive. End this run and {used ? 'it' : 'they'}{'\u2019'}ll be waiting here.</p>}
               {minor ? <p className="u-small">Buying is for players 13 and over.</p> : closed ? <p className="u-small">The store opens later. Nothing is for sale yet.</p>
                 : sell && <p className="u-small">13 and over. Under 18, a parent or guardian says yes first. Also included free with the {skuById(HYPERCAR_SKU)!.name}.</p>}
               {signin && !IOS_APP && <div className="store"><SignIn onDone={() => { setSignin(false); void doRestore(); }} /></div>}

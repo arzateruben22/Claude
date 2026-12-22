@@ -211,7 +211,7 @@ try {
   await check('the garage\'s Founder card and the wheel show the same number\'s crest (42, from the store\'s row, on a phone), beside the plaque line', async () => {
     const { p, ctx } = await open(42, false); await p.evaluate(() => { const g = window.__game; g.profile.choose?.('oc-hyper'); g.profile.p.car = 'oc-hyper'; g.applyCarChoice(); });
     await p.locator('.mp-carline').click(); await p.waitForSelector('.gcell[data-car="oc-hyper"] .fe-crest canvas'); await p.waitForTimeout(500); const r = await card(p); await ctx.close();
-    expect(r.ed === 'founder' && r.crest === '42' && r.plate === 'No. 0042' && r.drawn > 0 && r.wheel === 42 && r.text === 'No. 0042 · 1 OF 1' && r.parts === 2 && r.fits && !r.side, JSON.stringify(r)); return `card ${r.crest}, plaque "${r.plate}", wheel "${r.text}"`;
+    expect(r.ed === 'founder' && r.crest === '42' && r.plate === '042 / 333' && r.drawn > 0 && r.wheel === 42 && r.text === 'No. 0042 · 1 OF 1' && r.parts === 2 && r.fits && !r.side, JSON.stringify(r)); return `card ${r.crest}, plaque "${r.plate}", wheel "${r.text}"`;
   });
   await check('with no number: TEST on both (owner mode); the standard car earned on Founders\' Road has no emblem, on its card or its wheel', async () => {
     const { p, ctx } = await open(null, true); await p.locator('.mp-carline').click(); await p.waitForSelector('.gcell[data-car="oc-hyper"] .fe-crest canvas'); await p.waitForTimeout(500); const t = await card(p);

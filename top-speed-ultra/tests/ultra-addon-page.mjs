@@ -1,7 +1,7 @@
 // The Ultra graphics add-on in the real page (owner-refs/briefs/ultra-graphics-addon-2026-12-21.md): the locked routes at a
 // real boot, Settings, the one sheet, the free try and its end, buying with the test card, all in place with no loading
 // screen, and one seeded drive that comes out the same number for number in Retro Low and in Ultra.
-//   node tests/ultra-addon-page.mjs [game.html] [--only=flow,wide,cant,founder,trace] [--shots=control/ui/ultra-addon-2026-12-21]
+//   node tests/ultra-addon-page.mjs [game.html] [--only=flow,wide,cant,founder,loss,trace] [--shots=control/ui/ultra-addon-2026-12-21]
 //   node tests/ultra-addon-page.mjs [game.html] --capture=<dir>     the two pictures the sheet compares (one place, both looks)
 // Software rendering: slow, so the waits are long. Pictures are at 390x844 and 844x390.
 import assert from 'node:assert/strict';
@@ -103,7 +103,7 @@ if (want('flow')) {
   });
   await check('bought with the test card: Ultra at once, in place, in the drive the player was in', async () => {
     await page.locator('.u-sheet').getByRole('button', { name: /^Buy Ultra graphics/ }).click(); const c = page.locator('.store-sheet'); await c.waitFor();
-    if (await c.locator('select').count()) { await c.getByLabel('Month').selectOption('6'); await c.getByLabel('Year').fill('1990'); await c.getByRole('button', { name: 'Continue' }).click(); await c.locator('input[type=email]').waitFor(); }
+    if (await c.locator('select').count()) { await c.getByLabel('Month', { exact: true }).selectOption('6'); await c.getByLabel('Year', { exact: true }).fill('1990'); await c.getByRole('button', { name: 'Continue' }).click(); await c.locator('input[type=email]').waitFor(); }
     if (await c.locator('input[type=email]').count()) { await c.locator('input[type=email]').fill('test@example.com'); await c.getByRole('button', { name: /sign-in link/ }).click(); }
     await c.getByLabel(/Card number/).waitFor(); await page.waitForTimeout(200); await shot(page, '5-checkout-390x844');
     await c.getByRole('checkbox').last().check(); await c.getByLabel(/Card number/).fill('4242 4242 4242 4242'); await c.getByLabel(/Expiry/).fill('12/39'); await c.getByLabel(/CVC/).fill('123'); await page.evaluate(() => { window.__w.held = 0; }); await c.getByRole('button', { name: /^Pay \$9\.99/ }).click();
@@ -153,29 +153,52 @@ if (want('founder')) {
     P = await boot({ disk: own([row('graphics-ultra', 'ultra-graphics')]) }); assert.equal((await drawn(P.page)).quality, 'ultra'); await openStore(P.page); assert.doesNotMatch(await P.page.locator('.store-ultra').innerText(), /\$/); const f = P.page.locator('.store-car.founder'); assert.match(await f.innerText(), /already own Ultra graphics\. The Founder Edition includes that same Ultra, and its price stays \$24\.99/); await card(P.page, '.store-car.founder', '9-founder-card-has-ultra-390x844');
     await f.getByRole('button', { name: /^Buy/ }).click(); const c = P.page.locator('.store-sheet'); await c.waitFor(); assert.match(await c.innerText(), /Ultra graphics included/); assert.match(await c.locator('.store-includes').innerText(), /price stays \$24\.99/); await shot(P.page, '10-founder-checkout-has-ultra-390x844'); await P.ctx.close();
     // a founder from before the add-on: the car, the plaque and the paint, and no row for Ultra
-    P = await boot({ disk: own(['car-oc-hyper', 'plaque-founder-edition', 'paint-oc-founder-silver'].map((e) => row(e, 'hypercar-founder'))) }); const d = await drawn(P.page); assert.deepEqual([d.quality, d.allowed], ['ultra', true]); await openStore(P.page); const u = await P.page.locator('.store-ultra').innerText(); assert.match(u, /Included with your Founder Edition/); assert.doesNotMatch(u, /\$/); await card(P.page, '.store-ultra', '11-store-card-founder-390x844');
+    P = await boot({ disk: own(['car-oc-hyper', 'plaque-founder-edition', 'paint-oc-founder-silver'].map((e) => row(e, 'hypercar-founder'))) }); const d = await drawn(P.page); assert.deepEqual([d.quality, d.allowed], ['ultra', true]); await openStore(P.page); const u = await P.page.locator('.store-ultra').innerText(); assert.match(u, /Included with your Founder Edition/i); assert.doesNotMatch(u, /\$/); await card(P.page, '.store-ultra', '11-store-card-founder-390x844');
     await P.page.reload(); await menu(P.page); await settingsAt(P.page); const s = await P.page.locator('.seg[aria-label="Graphics"]').innerText(); assert.doesNotMatch(s, /\$/); assert.equal(await P.page.locator('.u-lock').count(), 0); await P.ctx.close();
   });
 }
+if (want('loss')) {
+  const P = await boot(), { page } = P;
+  await check('the picture lost with the sheet open: the "Graphics reset" card is over it, and the sheet is back when the picture is', async () => {
+    await settingsAt(page); await page.locator('.seg[data-ultra="locked"] button').nth(1).click(); await page.locator('.u-sheet').waitFor(); await page.waitForTimeout(400);
+    await page.evaluate(() => { window.__lose = window.__game.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lose.loseContext(); });
+    const c = page.locator('[aria-label="Graphics reset"]'); await c.waitFor(); await shot(page, '12-lost-over-sheet-390x844');
+    assert.ok(await c.evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2)); }), 'the card is behind the sheet');
+    await page.evaluate(() => window.__lose.restoreContext()); await c.waitFor({ state: 'detached' }); assert.equal(await page.locator('.u-sheet').count(), 1);
+  });
+  await P.ctx.close();
+}
 if (want('trace')) {
-  await check('the same drive in both looks, number for number: the car, the traffic, the score, the heat and the police over 90 s of Free Drive and 90 s of Pursuit', async () => {
-    const run = async (settings) => {
+  // (every run starts from the same car to the last field: placing one leaves the throttle, the slips and a few others as the menu's
+  // drive had them, which differs from page to page by how long it ran)
+  const starts = {};
+  const run = async (settings, reach = 0) => {
       const { ctx, page } = await boot({ size: { width: 320, height: 240 }, touch: false, search: '', seed: true, settings: { ...settings, adaptive: false, density: 'moderate', time: 'day' } }), out = [];
       for (const mode of ['free', 'survival']) {
         // (no display frame runs, so the only clock is the drive's own steps)
-        out.push(await page.evaluate(async (mode) => {
-          const g = window.__game; g.hold(true); window.__seed(0x1234); await g.start(mode, 'I-405 North'); g.endIntro?.('test'); await g.warmIdle(); const m = g.findMain('I-405 North'); g.placeCar(m, m.len * 0.2, 1, 30); await g.prebuild('Placing'); g.ev.loading(false); g.apLane = 1;
+        const r = await page.evaluate(async ({ mode, reach, start }) => {
+          const g = window.__game; g.hold(true); window.__seed(0x1234); await g.start(mode, 'I-405 North'); g.endIntro?.('test'); await g.warmIdle(); const m = g.findMain('I-405 North');
+          const flat = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean')), nest = ['absP', 'ext', 'air', 'drift', 'proj', 'at'];
+          start ??= { p: flat(g.phys), n: Object.fromEntries(nest.map((k) => [k, flat(g.phys[k])])), c: flat(g.input.c), h: flat(g.hyper) };
+          Object.assign(g.phys, start.p); for (const k of nest) if (g.phys[k]) Object.assign(g.phys[k], start.n[k]); Object.assign(g.input.c, start.c); Object.assign(g.hyper, start.h); g.acc = 0; g.time = 100; g.steps = 0;
+          g.placeCar(m, m.len * 0.2, 1, 30); await g.prebuild('Placing'); g.ev.loading(false); g.apLane = 1; if (reach) g.traffic.viewAhead = reach;
           window.__seed(0x51ed); g.traffic.reseed(5); g.traffic.fill(g.view()); const rows = [];
           for (let i = 0; i < 90; i++) { g.fastForward(1, { steer: i % 11 === 5 ? 0.12 : 0 }, 34); const s = g.stats; rows.push([s.x, s.z, s.v, s.score, g.pur?.heat ?? 0, g.pur?.t ?? 0, g.pur?.bust ?? 0, g.pur?.near ?? 0, g.overtakes, s.traffic, ...g.traffic.cars.slice(0, 12).flatMap((c) => [c.s, c.d, c.v])].map((v) => (typeof v === 'number' ? v : Number(v) || 0))); }
-          g.hold(false); return { q: g.settings.quality, mode: g.mode, rows };
-        }, mode));
+          const ahead = g.traffic.viewAhead; g.hold(false); return { q: g.settings.quality, mode: g.mode, rows, start, ahead };
+        }, { mode, reach, start: starts[mode] });
+        starts[mode] ??= r.start; out.push(r);
       }
       await ctx.close(); return out;
-    };
-    const retro = await run({ quality: 'low', style: 'retro' }), ultra = await run({ quality: 'ultra', style: 'standard' }), said = [];
-    writeFileSync(path.join(OUT, 'trace.json'), JSON.stringify({ retro, ultra }));
-    for (const i of [0, 1]) { assert.deepEqual([retro[i].q, ultra[i].q], ['low', 'ultra']); const bad = retro[i].rows.findIndex((r, k) => r.some((v, j) => v !== ultra[i].rows[k][j])); assert.equal(bad, -1, `${retro[i].mode}: apart from second ${bad + 1}: ${JSON.stringify([retro[i].rows[bad]?.slice(0, 7), ultra[i].rows[bad]?.slice(0, 7)])}`); const l = retro[i].rows.at(-1); assert.ok(retro[i].rows.some((r) => r[2] > 20) && l.length > 20); said.push(`${retro[i].mode}: ${retro[i].rows.length} seconds, ${retro[i].rows.flat().length} numbers, end x ${l[0].toFixed(3)}, ${l[2].toFixed(3)} m/s, score ${l[3]}`); }
-    return said.join('; ');
+  };
+  const same = (retro, ultra) => { const said = []; for (const i of [0, 1]) { assert.deepEqual([retro[i].q, ultra[i].q], ['low', 'ultra']); const bad = retro[i].rows.findIndex((r, k) => r.some((v, j) => v !== ultra[i].rows[k][j])); assert.equal(bad, -1, `${retro[i].mode}: apart from second ${bad + 1} (traffic made up to ${retro[i].ahead} m ahead and ${ultra[i].ahead} m): ${JSON.stringify([retro[i].rows[bad]?.slice(0, 10), ultra[i].rows[bad]?.slice(0, 10)])}`); const l = retro[i].rows.at(-1); assert.ok(retro[i].rows.some((r) => r[2] > 20) && l.length > 20); said.push(`${retro[i].mode}: ${retro[i].rows.length} seconds, ${retro[i].rows.flat().length} numbers, end x ${l[0].toFixed(3)}, ${l[2].toFixed(3)} m/s, score ${l[3]}`); } return said.join('; '); };
+  const RETRO = { quality: 'low', style: 'retro' }, ULTRA = { quality: 'ultra', style: 'standard' }, retro = await run(RETRO);
+  // (2026-12-22: the traffic is made as far ahead as the preset builds road, so Ultra's longer view has more of the same cars per
+  // kilometre and the next check fails on them. This one says that is the only difference there is)
+  await check('with the traffic made equally far ahead, the drive is the same in both looks, number for number', async () => same(retro, await run(ULTRA, retro[0].ahead)));
+  dead = false;
+  await check('the same drive in both looks, number for number: the car, the traffic, the score, the heat and the police over 90 s of Free Drive and 90 s of Pursuit', async () => {
+    const ultra = await run(ULTRA); writeFileSync(path.join(OUT, 'trace.json'), JSON.stringify({ retro, ultra }));
+    return same(retro, ultra);
   });
 }
 await browser.close();

@@ -1,6 +1,10 @@
 /* The Ultra graphics add-on's sheet and the card at the end of its free try (UltraSheet.tsx), on the style guide's night:
    #060d19 under slate outlines #30445c, ice #9be6ff for the choice, mint #84efd7 for what is yours. One picture, one line, one
    price. Contrast on #0a1424 (WCAG): #f4f8ff 17.3:1, #b7c4d6 10.4:1, #9be6ff 13.4:1, #84efd7 13.4:1, #ffd9a1 13.8:1. */
+/* (its checkout opens over it: until 2026-12-22 it opened behind, and Buy led nowhere) */
+.overlay.ultra-ov + .store.store-sheet { z-index: 46; }
+/* a lost picture's card, over whatever is open */
+.overlay.gfx-ov { z-index: 47; }
 .overlay.ultra-ov { z-index: 45; background: radial-gradient(120% 90% at 50% 45%, rgba(3, 7, 14, 0.62) 0%, rgba(3, 7, 14, 0.86) 100%); }
 .overlay.center .panel.u-sheet { --u-dim: #b7c4d6; --u-line: #30445c; position: relative; display: grid; gap: 0; width: min(440px, 100%); padding: 0; overflow: hidden; clip-path: none; border-radius: 16px;
   color: #f4f8ff; background: linear-gradient(180deg, #0d192b 0%, #060d19 70%); border: 1px solid var(--u-line); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); backdrop-filter: none; -webkit-backdrop-filter: none; }
