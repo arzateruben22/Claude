@@ -108,7 +108,7 @@ export class Ring {
         const at = p.at(s, d);
         if (pickups.onOtherRoad(p, at, net)) { W.other++; continue; }
         if (pickups.laneBusy(p, s, lane, at, v, T)) { W.busy++; continue; }
-        if (!cleanStretch(net, p, s, R.room)) { W.clean++; return false; }        // (no other lane here will do either)
+        if (!cleanStretch(net, p, s, Math.max(R.room, (v.v + 25) * 12.5))) { W.clean++; return false; }        // (no other lane here will do either)
         this.put(p, s, lane, ahead);
         return true;
       }

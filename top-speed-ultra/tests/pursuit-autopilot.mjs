@@ -1,4 +1,4 @@
-// node tests/pursuit-autopilot.mjs [--n=500] [--heats=2,3,4,5] [--seed=1] [--only=drives,rings,rules]
+// node tests/pursuit-autopilot.mjs [--n=500] [--heats=2,3,4,5] [--seed=1] [--only=drives,rings,rules] [--kind=free|lean|brake]
 // The Autopilot's proof (owner-refs/briefs/pursuit-drops-2026-12-21.md), in the real game without a browser (headless-game.mjs):
 //   drives  n seeded activations at each heat, on every freeway a ring can stand on, four cars, the police on you: hands off,
 //           leaning, braking out, and (from Heat 3) spike strips across the lanes. No crash, no touch, no spike, no other road;
@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { headlessGame } from './headless-game.mjs';
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const N = +arg('n', 500), HEATS = arg('heats', '2,3,4,5').split(',').map(Number), SEED = +arg('seed', 1), ONLY = arg('only', 'drives,rings,rules').split(','), WHY = process.argv.includes('--why'), ONE = +arg('one', -1);
+const N = +arg('n', 500), HEATS = arg('heats', '2,3,4,5').split(',').map(Number), SEED = +arg('seed', 1), ONLY = arg('only', 'drives,rings,rules').split(','), WHY = process.argv.includes('--why'), ONE = +arg('one', -1), KIND = arg('kind', '');
 const MPH = 2.236936, DT = 1 / 120;
 const { M } = await headlessGame({ extra: `export { cleanStretch } from './src/game/pursuit/ring'; export { DROPS } from './src/game/pursuit/drops-table';` });
 const D = M.DROPS, A = D.autopilot;
@@ -53,7 +53,7 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
     const seed = SEED * 1000003 + heat * 100000 + n, r = await chase(heat, seed, CARS[n % 4]);
     if (g.over || !g.path.main || g.path.lanes < D.ring.lanes) { skipped++; if (ONE >= 0) break; continue; }
     done++;
-    const p = g.phys, road = g.path, kind = n % 10 < 5 ? 'free' : n % 10 < 9 ? 'lean' : 'brake', K = kinds[kind];
+    const p = g.phys, road = g.path, kind = KIND || (n % 10 < 5 ? 'free' : n % 10 < 9 ? 'lean' : 'brake'), K = kinds[kind];
     used.add(road.label);
     // spikes: from Heat 3, on half the drives, a strip or two across all but one or two of the lanes (the crazier Pursuit's)
     const P = g.drops.pilot; P.hazards.length = 0; const strips = [];

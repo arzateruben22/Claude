@@ -191,6 +191,8 @@ export class Autopilot {
     const t = this.since, now = this.plan.at(t, this.now), soon = this.plan.at(t + A.lead, this.soon), lag = Autopilot.lag(v, p.handling);
     const off = Math.abs(now.d - p.d);
     if (off > this.seen.off) this.seen.off = off;
+    // (asked for the car back: no more line, only straight along the road from where it is)
+    if (this.giving >= 0) { soon.d = p.d + vd * A.lead; soon.vd = soon.ad = soon.jd = 0; }
     // sideways, the line's own push, turned in early for its change, and what brings the car back onto it: its place, its speed and
     // its push against the line's, weighed so an error dies away at `firm` a second without a swing
     const w = A.firm, bend = k * v * v, push = soon.ad + lag * soon.jd + lag * w * w * w * (soon.d - p.d - vd * A.lead) + 3 * lag * w * w * (soon.vd - vd) + (3 * lag * w - 1) * (soon.ad - (bend - this.path));
@@ -202,6 +204,7 @@ export class Autopilot {
     const need = (this.plan.at(t + 0.2, this.soon).v - p.vx) / 0.2, spare = Math.sqrt(1 - Math.min(0.96, (left / (p.fastG * 1.05)) ** 2));
     c.brake = need < -1.2 ? Math.min(spare, clamp(-need / (SPEC.brakeG * G * 0.8), 0, 1)) : 0;
     c.throttle = c.brake > 0 ? 0 : need > -0.4 ? 1 : 0.25;
+    if (this.giving >= 0) { c.throttle = 0; c.brake = Math.max(c.brake, 0.4 * spare); }      // (he touched the brake: it slows as it straightens)
     c.handbrake = false; c.noLine = true;
   }
 }
