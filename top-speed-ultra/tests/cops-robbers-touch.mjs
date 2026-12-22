@@ -53,7 +53,7 @@ try {
   // the Robber sees where the Cop is; its siren
   await page.evaluate(() => { const g = window.__game; g.endTag(); g.tagFirst = 0; const at = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(at.path, at.s, 0, 0); g.startTag(); });
   const s0 = (await S()).sirens;
-  const hud = await page.evaluate(async () => { const g = window.__game; let to = null; for (let i = 0; i < 60; i++) { g.fastForward(0.5, { brake: 1 }); if (g.tagState().role !== 'robber') break; to = g.tagState().rivalAt; if (to && to.metres < 60) break; }
+  const hud = await page.evaluate(async () => { const g = window.__game, sirens = g.audio.sirens; let to = null; for (let i = 0; i < 60; i++) { g.fastForward(0.5, { brake: 1 }); if (g.tagState().role !== 'robber') break; to = g.tagState().rivalAt; if (to && to.metres < 60 && g.audio.sirens > sirens) break; }   // (it sets off after its start delay)
     g.sendHud(); for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame); const q = document.querySelector('[data-tag-rival]');
     return { role: g.tagState().role, m: to?.metres, text: q?.textContent, title: q?.getAttribute('title'), drop: document.querySelector('[data-tag-drop]')?.textContent, had: !!g.tag.rules.drop, wide: document.querySelector('.tag-row').scrollWidth <= document.querySelector('.tag-row').clientWidth }; });
   check(hud.role === 'robber' && /Cop \d+ m/.test(hud.text) && hud.title === 'The Cop' && hud.wide, `the Robber's HUD: "${hud.text}"`);

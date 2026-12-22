@@ -20,6 +20,32 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Cops & Robbers in first person: finished, reviewed and repaired · 2026-12-22 ~11:00 AM PT · `claude/cops-robbers-2026-12-21` (pushed, not merged, not live)
+
+The car round and the round on foot, one drive with no loading, fade or blackout. Newest `claude/pursuit-one` merged in (904226fa).
+
+**The review (fresh eyes, played by touch and looked at): fun 6/10, "does the launcher look like a gun? No".** 14 findings, one repair:
+- A thumb slid from SPLASH to GAS as a round ended left the gas on for good. It lets go now.
+- The Robber sees where the Cop is (a blue arrow with metres, filled when it is right on you) and hears its siren. The cash drop has its own line.
+- The computer's car stops for the result card; AGAIN keeps a held GAS; Restart starts the same round again in place; pause is titled Cops & Robbers.
+- Walking and splashing on foot count toward the 60 s for credits (`TAG.PLAYED_S`). Sitting parked runs the lot's clock twice as fast (`TAG.PARKED`).
+- The first line says to drive ("Hold GAS: catch the gold car"), the second how to splash, once in reach.
+- No outside view under the result on foot; AGAIN is greyed where no round can start; nothing new is allocated each frame for the marks and rules.
+- Not done, on purpose: music in a round. The brief had cut it, and Pursuit's two tracks decode to 87 MB on a phone (`tests/phone-budget.mjs`).
+
+**Found by the tests before the review:** SPLASH missing on foot, no computer car at some starts, a Cop that looped away from a still player, the venue shut at night with the stash inside, a first throw on foot that fell short, a "gold car" that was black, a rival hard to see at night. All fixed.
+
+**Checked on the final build**
+- `cops-robbers.mjs` + `splash.mjs` 37/37. `foot-chase.mjs`, 400 runs: OK. `cops-robbers-play.mjs --rounds=100`: OK, the player wins 55 %, 4 swaps, an idle player always loses (stand-in players, not people).
+- `cops-robbers-foot.mjs`: PASS upright day and night, sideways night, retro. `cops-robbers-stash.mjs`: PASS. `cops-robbers-touch.mjs` (new, real touches): PASS twice.
+- `cops-robbers-spots.mjs` (new): PASS on seeds 1, 2 and 5, the computer's car on the street from 30 of 30 places each.
+- `regression.mjs --only=boot,cops-robbers`: 43/43. `transitions.mjs`: PASS.
+- On the build one spawn line earlier: `modes` 28/28, `venues` 21/21, `cops-robbers-frames.mjs` upright day and sideways night with no overlaps, `phone-budget.mjs` no page errors.
+
+**Fails, with and without this branch:** `anaheim-park.mjs`. All its journey checks pass; its last two are timings on the software renderer. Script per tick stepping out at Vega & Vinnie's (limit 250 ms), three runs side by side: `pursuit-one` 255.5, 320.4, 307.1; this branch 284.4, 287.7, 389.8. The raw display gap fails on both, as recorded before.
+
+**Not checked:** a real phone, or real people playing.
+
 ## Cops & Robbers in first person: the car part, built, not yet seen in a browser · 2026-12-22 · `claude/cops-robbers-2026-12-21` (local, not pushed)
 
 Owner, 2026-12-21: "a pov type of video game pursuit with ultra seamless menu and pov navigation ... the gun isn't actually a gun".
