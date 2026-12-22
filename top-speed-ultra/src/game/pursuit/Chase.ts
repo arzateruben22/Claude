@@ -21,6 +21,8 @@ import { Strips, stripAhead, type Strip } from './Strips';
 import { Cans, type Can } from './Cans';
 import { Squad, type Row } from './Squad';
 import { Jets, Searchlight } from './Air';
+import { StreetSquad } from './Street';
+import type { StreetChase } from '../anaheim/StreetChase';
 import { RadioLine, type LineId } from './radio';
 
 export type ChaseEvent = 'heat' | 'cooled' | 'losing' | 'found' | 'spikes' | 'hit' | 'tyres' | 'nitro' | 'chain' | 'can' | 'call' | 'boom' | 'light' | 'dark' | 'wave' | 'row' | 'fast';
@@ -36,6 +38,7 @@ export class Chase {
   readonly strips = new Strips();
   readonly cans = new Cans();
   readonly squad = new Squad();
+  readonly streets = new StreetSquad();
   readonly light = new Searchlight();
   readonly jets = new Jets();
   readonly radio = new RadioLine();
@@ -48,6 +51,8 @@ export class Chase {
   private fastT = 0;
   private r = rng(1);
   private side = 0; private sideT = 9; private sideGap = 9;
+  private city = false; private fired = 0;          // on Anaheim's streets; the speed you had when the nitro there fired
+  private cityPath: unknown = null; private cityD = 0;
   private warned = false;
   private was = 0;                                  // the light's state last step
 
@@ -55,6 +60,7 @@ export class Chase {
     this.t = 0; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
     this.bar.reset(o.heat); this.far.reset(); this.tyres.reset(); this.burn.reset(); this.strips.reset(); this.cans.reset(o.seed + 3);
     this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset();
+    this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.cans.strict = true;
     if (o.heat >= 5) this.jets.arm(0, true);
     this.fastT = CHASE.fast.every[0] * 0.6; this.side = 0; this.sideT = 9; this.warned = false; this.was = 0;
   }
@@ -67,6 +73,12 @@ export class Chase {
 
   /** before the physics, after the car's own systems have written its forces */
   drive(dt: number, p: CarPhysics) {
+    if (this.city) {
+      const S = CHASE.street;
+      this.tyres.drive(dt, p, this.mass, S.spikes.mph / MPH, 1);
+      if (this.tyres.flat <= 0) this.burn.drive(p, this.mass, this.fired, S.nitro.push, S.nitro.mph);
+      return;
+    }
     this.tyres.drive(dt, p, this.mass, this.topOwn);
     if (this.tyres.flat <= 0) this.burn.drive(p, this.mass, this.topOwn);
   }
@@ -98,13 +110,9 @@ export class Chase {
     const went = bar.tick(dt, t, v.v - floor, this.squad.near);
     if (went) {
       this.squad.setHeat(bar.heat, went > 0);
-      this.jets.arm(t, bar.heat >= 5 && R.jets);
-      this.warned = false;
-      this.radio.say(went > 0 ? (`heat${bar.heat}` as LineId) : 'lost', t, true);
-      this.on(went > 0 ? 'heat' : 'cooled', String(bar.heat));
+      this.went(went, t);
     }
-    if (bar.losing >= 0 && !this.warned) { this.warned = true; this.on('losing', bar.losing.toFixed(0)); this.radio.say('losing', t); }
-    else if (this.warned && bar.lost === 0) { this.warned = false; this.on('found', ''); }
+    this.losing(t);
 
     // the tyres, the nitro
     const flat = this.tyres.flat; this.tyres.tick(dt); this.burn.tick(dt);
@@ -125,8 +133,7 @@ export class Chase {
 
     // the searchlight, and what it does to the units
     if (R.light) this.light.tick(dt, held ? 0 : bar.heat, v, T, net);
-    const lit = this.light.state === 'locked' ? 1 : this.light.state === 'lost' ? 2 : 0;
-    if (lit !== this.was) { this.was = lit; if (lit === 1) this.on('light', ''); else if (lit === 2) { this.on('dark', this.light.why); this.radio.say('dark', t); } }
+    this.lit(t);
     T.cop.hang = this.squad.air > 0 && bar.heat >= 2 ? CHASE.hang : 0;
     T.cop.cap = bar.heat >= 5 ? this.topOwn * CHASE.hold.outrun : 0;
     T.cop.mul = this.light.close; T.cop.tapFrom = 6.5;
@@ -166,8 +173,64 @@ export class Chase {
     return went;
   }
 
+  // the heat went up or down: its line on the radio, the jets booked or called off
+  private went(went: number, t: number) {
+    const bar = this.bar;
+    this.jets.arm(t, bar.heat >= 5 && this.rules.jets);
+    this.warned = false;
+    this.radio.say(went > 0 ? (`heat${bar.heat}` as LineId) : 'lost', t, true);
+    this.on(went > 0 ? 'heat' : 'cooled', String(bar.heat));
+  }
+  private losing(t: number) {
+    const bar = this.bar;
+    if (bar.losing >= 0 && !this.warned) { this.warned = true; this.on('losing', bar.losing.toFixed(0)); this.radio.say('losing', t); }
+    else if (this.warned && bar.lost === 0) { this.warned = false; this.on('found', ''); }
+  }
+  private lit(t: number) {
+    const lit = this.light.state === 'locked' ? 1 : this.light.state === 'lost' ? 2 : 0;
+    if (lit !== this.was) { this.was = lit; if (lit === 1) this.on('light', ''); else if (lit === 2) { this.on('dark', this.light.why); this.radio.say('dark', t); } }
+  }
+
+  /**
+   * One step of the run on Anaheim's streets: the same ladder, scaled (Street.ts). `canSpawn`: a unit may join out of your
+   * sight now; `held`: the police held off (a test). Returns +1 when the heat rose, -1 when it cooled.
+   */
+  tickStreet(dt: number, v: PlayerView, T: Traffic, net: Network, roads: Pickups, city: StreetChase, canSpawn: boolean, held: boolean): number {
+    this.t += dt; const t = this.t, bar = this.bar, R = this.rules, S = CHASE.street, Q = this.streets;
+    if (!this.city) { this.city = true; this.cans.strict = false; }
+    const went = bar.tick(dt, t, v.v - S.floor / MPH, Q.near);
+    if (went) { Q.setHeat(went > 0); this.went(went, t); }
+    this.losing(t);
+    const flat = this.tyres.flat; this.tyres.tick(dt); this.burn.tick(dt);
+    if (flat > 0 && this.tyres.flat <= 0) this.on('tyres', 'back');
+    if (city.braking && this.burn.left > 0) { this.burn.left = 0; this.burn.cold = 0; }      // (a red light has the brakes)
+
+    const jets = R.jets && bar.heat >= 5 && !held, soon = jets ? this.jets.in(t) : 1e9;
+    if (soon < CHASE.jets.warn + CHASE.radio.gap && !this.jets.called) this.radio.reserve(0.2);
+    if (jets) {
+      const e = this.jets.tick(dt, t, this.radio.wait > 0);
+      if (e === 'call') { this.radio.say('jets', t, false, true); this.on('call', ''); }
+      else if (e === 'boom') { this.jets.open = S.jets.open; city.district.traffic.part(S.jets.open, S.jets.pull); Q.air = Math.max(Q.air, S.jets.open); this.on('boom', String(this.jets.passes)); }
+    } else if (this.jets.open > 0) this.jets.open = Math.max(0, this.jets.open - dt);
+
+    // (round a corner the offsets are another street's: the light comes round with you)
+    if (this.cityPath !== v.path) { if (this.cityPath) this.light.shift(v.d - this.cityD); this.cityPath = v.path; }
+    this.cityD = v.d;
+    if (R.light) this.light.tick(dt, held ? 0 : bar.heat, v, T, null, S.light.r, S.light.shake);
+    this.lit(t);
+
+    const what = Q.tick(dt, t, bar.heat, v, T, city, this.strips, this.cans, this.light.close, canSpawn, held || !R.waves || (jets && soon < 5));
+    if (what) { this.radio.say(what === 'truck' ? 'truck' : 'spikes', t); this.on('row', what); }
+    const hit = this.strips.tick(v);
+    if (hit && this.tyres.hit(S.spikes.flat)) { this.burn.left = 0; this.burn.link = 0; this.radio.say('hit', t); this.on('hit', hit.why); }
+    const can = this.cans.tick(t, v, T, net, roads, this.strips, this.squad.closed, true);
+    if (can) { if (this.burn.left <= 0) this.fired = v.v; this.take(can); }
+    this.radio.tick(dt);
+    return went;
+  }
+
   private take(c: Can) {
-    const chained = this.tyres.flat > 0 ? false : this.burn.fire();
+    const chained = this.tyres.flat > 0 ? false : this.burn.fire(this.city ? CHASE.street.nitro.burn : undefined);
     this.bar.feat(chained ? 'chain' : 'nitro');
     this.on(chained ? 'chain' : 'nitro', c.dare);
   }
@@ -191,12 +254,17 @@ export class Chase {
   hazard(v: PlayerView): Hazard | null {
     const p = v.path; let k: Strip | null = this.strips.next(v), row: Row | null = this.squad.next;
     if (row && row.kind === 'strip') row = null;
+    const front = this.city ? this.streets.truck : null;
+    if (front && !k && front.path === p && front.s > v.s) {
+      let l = ''; for (let i = this.streets.first; i < p.lanes; i++) l += i === front.lane ? '1' : '0';
+      return { kind: 'truck', lanes: l, left: false, dist: front.s - v.s, secs: (front.s - v.s) / Math.max(4, v.v - front.v) };
+    }
     const ds = k ? k.s - v.s : 1e9;
     let dr = 1e9; if (row) for (const u of row.units) dr = Math.min(dr, u.s - v.s);
     if (ds === 1e9 && dr === 1e9) return null;
     const useStrip = ds <= dr, mask = useStrip ? k!.mask : row!.mask, dist = Math.max(0, Math.min(ds, dr));
     if (dist > 420) return null;
-    let lanes = ''; for (let i = 0; i < p.lanes; i++) lanes += mask & (1 << i) ? '1' : '0';
+    let lanes = ''; for (let i = this.city ? this.streets.first : 0; i < p.lanes; i++) lanes += mask & (1 << i) ? '1' : '0';
     return { kind: useStrip ? 'strip' : (row!.kind as Hazard['kind']), lanes, left: useStrip ? k!.left : false, dist, secs: useStrip ? ds / Math.max(8, v.v) : row!.eta };
   }
 }

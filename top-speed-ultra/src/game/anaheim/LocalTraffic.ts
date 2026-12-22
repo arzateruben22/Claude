@@ -25,6 +25,7 @@ interface Driver {
   phaseHeading?: number;
   turn?: { path:Path; street:Link; lane:number; begin:number; end:number; angle:number; loop?:Turnaround };
   crossing?: boolean;
+  aim?: Path;                       // (a patrol unit) the road it was last planned toward: each unit has its own
 }
 const paints = [0xc2c6c8, 0x365268, 0x9f4740, 0x1e2531, 0xe0dac7, 0x505358];
 
@@ -110,12 +111,13 @@ export class LocalTraffic {
 
   pursue(c:TrafficCar, target:Path) {
     const driver = this.drivers.get(c);
-    if (driver && this.target === target) return;
+    if (driver && driver.aim === target) { this.target = target; return; }
     this.target = target;
     // Commit to the lane arc for the final eight metres. transfer plans the next
     // turn against the latest destination once the car is out of the junction.
     if (!driver || (!driver.crossing && c.path.len-c.s > 8)) {
       this.plan(c,driver?.street ?? this.graph.links[Math.floor((-c.path.id-1)/2)]);
+      this.drivers.get(c)!.aim = target;
     }
   }
 
@@ -136,6 +138,7 @@ export class LocalTraffic {
           a.x,a.z,a.y, a.x+Math.sin(a.h)*lead,a.z+Math.cos(a.h)*lead,a.y+(b.y-a.y)/3,
           b.x-Math.sin(b.h)*lead,b.z-Math.cos(b.h)*lead,b.y+(a.y-b.y)/3, b.x,b.z,b.y,
         ]));
+        c.off = 0;                                                    // (the arc ends in the lane's middle)
         c.ps = c.s = Math.max(0,c.s-q.begin); c.pd = c.d = 0; driver.crossing = true;
         if (Math.abs(q.angle)>0.65) this.turns++;
         return true;
@@ -143,9 +146,24 @@ export class LocalTraffic {
     }
     c.lane = c.to = c.from = q.lane;
     const residual = q.loop ? c.s-c.path.len : 0;
-    c.path = q.path; c.ps = c.s = q.end + residual; c.pd = c.d = c.path.laneCenter(q.lane);
+    c.off = 0; c.path = q.path; c.ps = c.s = q.end + residual; c.pd = c.d = c.path.laneCenter(q.lane);
     c.sig = 0; this.plan(c,q.street);
     return true;
+  }
+
+  // The jets' low pass (Pursuit, 2026-12-21; src/game/pursuit/Street.ts): for `secs` the street's own traffic pulls `pull` m
+  // toward its curb where nothing is parked and you are not beside it, slows, and goes back to its line after.
+  private partT = 0; private partPull = 0;
+  part(secs:number, pull:number) { this.partT = secs; this.partPull = pull; }
+  private lean(c:TrafficCar, cars:TrafficCar[], x:number, z:number, dt:number) {
+    const off = c.off ?? 0, want = this.partT > 0 ? this.partPull : 0;
+    if (want === off) return;
+    for (let j=-1;j<cars.length;j++) {
+      const o = cars[j]; if (o === c || (want < off && j >= 0)) continue;
+      if (Math.hypot((o ? o.x : x)-c.x,(o ? o.z : z)-c.z) < (o ? 9 : 7)) return;
+    }
+    const step = clamp(want-off,-1.2*dt,1.2*dt);
+    c.off = off+step; c.d += step;
   }
 
   private seed(cars:TrafficCar[], x:number,z:number, density:number, first:boolean, outing?:ActivityRoute) {
@@ -213,6 +231,7 @@ export class LocalTraffic {
   step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true,
        entering?:{psi:number;vx:number},outing?:ActivityRoute) {
     this.density=density;
+    if (this.partT > 0) this.partT = Math.max(0,this.partT-dt);
     if (allowSeed && time >= this.seedAt) {
       this.seed(cars,x,z,density,this.seedAt === 0, outing);
       this.seedAt = time+0.85;
@@ -234,6 +253,7 @@ export class LocalTraffic {
       const far = driver.turn?.begin ?? c.path.len;
       if (decide) {
         let target = bus && !driver.crossing ? this.shuttles.speed(c) : c.v0;
+        if (this.partT > 0 && !c.cop) target *= 0.45;
         const turn = driver.turn;
         if (turn?.loop && (driver.crossing || left<27)) target=Math.min(target,10);
         else if (turn && Math.abs(turn.angle)>0.45 && left < 27) {
@@ -275,6 +295,7 @@ export class LocalTraffic {
         c.acc = clamp((target-c.v)*4,-6.5,2.2);
       }
       c.v = Math.max(0,c.v+c.acc*dt); c.s += c.v*dt; c.spin += c.v*dt/(bus?0.37:0.34);
+      if (!c.cop && !bus && !driver.crossing && (c.off || this.partT > 0)) this.lean(c,cars,x,z,dt);
       const line = c.path.len-STOP-2.5;
       if (!driver.crossing && driver.phaseHeading !== undefined && c.ps <= line && c.s > line && !canDrive(driver.phaseHeading,time)) {
         c.s = line; c.v = 0;

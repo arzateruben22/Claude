@@ -28,7 +28,7 @@ export async function bundle(file = FILE) {
     define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false, logLevel: 'error', loader: empty,
     plugins: [{ name: 'raw', setup(b) {
       b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' }));
-      b.onResolve({ filter: /\?(raw|url|inline)$/ }, (a) => ({ path: a.path, namespace: 'q' })); b.onLoad({ filter: /.*/, namespace: 'q' }, () => ({ contents: 'export default ""', loader: 'js' }));
+      b.onResolve({ filter: /\?(raw|url|inline)$/ }, (a) => (/drive\.json/.test(a.path) ? undefined : { path: a.path, namespace: 'q' })); b.onLoad({ filter: /.*/, namespace: 'q' }, () => ({ contents: 'export default ""', loader: 'js' }));
     } }],
   });
   writeFileSync(file, r.outputFiles[0].text);
@@ -79,7 +79,7 @@ const PUR = () => ({ on: true, heat: 1, t: 0, bust: 0, spawnT: 3, near: -1, tail
 export function startRun(M, g, { seed = 7, start = 'I-405 North', at = 0.12, heat = 1, v = 30, lane = 1, density = { perKmLane: 5, bold: 0.04, speed: 1 } } = {}) {
   const T = g.traffic, m = g.net.mains.find((p) => p.label === start), b = g.bests;
   Object.assign(g, { over: false, steps: 0, time: 0, distance: 0, score: 0, combo: 1, comboT: 0, overtakes: 0, top: 0, pace: 0, streak: 0, bestStreak: 0, nearMisses: 0, collisions: 0, scrape: 0, shake: 0, switches: 0, held: null, worldScale: 1, gripBoost: 1,
-    abilityEndHeld: false, focusOnLand: false, wrongWay: false, endReason: '', endCause: '', path: m, lastMain: m, highlights: new M.RunHighlights(), route: [], routeTarget: null, scoreHot: false });
+    abilityEndHeld: false, focusOnLand: false, wrongWay: false, endReason: '', endCause: '', path: m, lastMain: m, city: null, streetChase: undefined, highlights: new M.RunHighlights(), route: [], routeTarget: null, scoreHot: false });
   g.notices.length = 0; g.fx.reset(); b.minute.reset(); Object.assign(b, { forgiven: 0, forgiveUntil: 0, crashes: 0, eased: false });
   Object.assign(g.input.c, { throttle: 1, brake: 0, steer: 0, handbrake: false });
   const p = g.phys; p.impacts.length = 0;
@@ -90,6 +90,22 @@ export function startRun(M, g, { seed = 7, start = 'I-405 North', at = 0.12, hea
   g.copTune(); g.beginChase();
   g.chase.reset({ seed, heat, top: M.topSpeed(g.carDef), mass: g.carDef.mass });
   g.pickups.reset(true, seed + 1);
+  return g;
+}
+/** a chase on Anaheim's streets from the state Game.start gives it: `route` 0 Platinum Triangle, 1 Harbor Blvd */
+export function startStreet(M, g, { seed = 7, route = 0, heat = 1, density = { perKmLane: 5, bold: 0.04, speed: 1 } } = {}) {
+  startRun(M, g, { seed, heat, density });
+  const R = M.STREET_CHASES[route], T = g.traffic, doc = globalThis.document;
+  globalThis.document = undefined;                         // (the district then builds its streets and traffic only, no pictures)
+  let city; try { city = new M.District(); } finally { globalThis.document = doc; }
+  let n = seed * 7919 | 0; city.traffic.random = () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  T.clear();
+  const at = city.start(M.CITY_STARTS.find((a) => a.label === R.label));
+  g.city = city; g.path = at.path; g.lastMain = null; g.phys.placeAt(at.path, at.s, at.path.laneCenter(at.lane), 0); g.phys.handling = 0.15;
+  g.input.c.throttle = 0;
+  g.streetChase = new M.StreetChase(city, R);
+  g.chase.reset({ seed, heat, top: M.topSpeed(g.carDef), mass: g.carDef.mass });
+  g.streetChase.patrol(T, g.view(), heat, true);
   return g;
 }
 /** one 1/120 s step of the game with the controls in g.input.c */

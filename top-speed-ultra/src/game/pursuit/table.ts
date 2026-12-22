@@ -115,11 +115,16 @@ export const CHASE = {
   radio: { show: 2, gap: 8 },
   // ---- Anaheim's streets: the same ladder, scaled to them
   street: {
-    units: [0, 1, 2, 3, 3, 4],
-    spikes: { ahead: [45, 75] as [number, number], every: [11, 15] as [number, number], from: 3, top: 0.6, flat: 3 },
-    nitro: { every: [18, 24] as [number, number], burn: 1.6, push: 5, mph: 25, ahead: [45, 90] as [number, number] },
+    floor: 30,                       // mph: over it the bar fills faster, as over the freeway's floor (nothing is lost under it)
+    units: [0, 1, 2, 3, 3, 4],       // units on you; from Heat 3 some are SUVs (`suv` above)
+    every: 4, back: [60, 85, 110],   // s between them; m behind you, out of sight
+    quicker: 1.4,                    // m/s a unit's cruise gains with each heat
+    spikes: { ahead: [45, 75] as [number, number], every: [11, 15] as [number, number], from: 3, mph: 21, flat: 3, clear: 24 },   // one of your two lanes, the other clear of cars for `clear` m
+    nitro: { first: 8, every: [18, 24] as [number, number], burn: 1.6, push: 5, mph: 25, ahead: [45, 90] as [number, number], after: 45 },   // (mph more than you had when you took it; at least `after` m of street behind it before the next stop line)
+    truck: { from: 4, every: [16, 22] as [number, number], ahead: [80, 60, 100], mph: 17, secs: 9 },   // the armoured truck in front of you in your lane; the other lane is free
     light: { r: 6, shake: 2.6 },
-    jets: { open: 5, pull: 2.2 },     // the traffic pulls to the curb this far (m)
+    jets: { open: 5, pull: 1.5 },    // the traffic pulls to the curb this far (m) and slows
+    breath: 4,                       // s between two of these, at least
   },
 };
 export type ChaseTable = typeof CHASE;

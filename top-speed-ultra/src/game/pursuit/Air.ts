@@ -27,6 +27,8 @@ export class Searchlight {
   private t = 0; private on = 0; private shade = 0; private seen = 0; private check = 0; private under = false;
 
   reset() { this.state = 'off'; this.d = this.ds = this.r = 0; this.why = ''; this.locks = this.shakes = this.lockedS = 0; this.t = this.on = this.shade = this.seen = this.check = 0; this.under = false; }
+  /** the road under it changed (a street corner): its offsets with it */
+  shift(d: number) { this.d += d; this.seen += d; }
   /** the units' closing speed against their own */
   get close() { return this.state === 'locked' ? CHASE.light.close : this.state === 'lost' ? CHASE.light.dark : 1; }
 

@@ -79,6 +79,7 @@ import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers
 import { Pickups } from './pickups';
 import { Chase, type ChaseEvent, type Hazard } from './pursuit/Chase';
 import { CHASE } from './pursuit/table';
+import { ChaseMarks } from './pursuit/marks';
 import { Score } from './audio/Score';
 import { MenuMusic } from './audio/MenuMusic';
 import { INTRO, copGap, introCam, type IntroCam, type IntroKind, type IntroPhase } from './pursuitIntro';
@@ -136,7 +137,7 @@ const OWNER_CAR = 'tsu.ownerCar';  // owner mode's car (localStorage), never par
 const FAST = 100 / MPH;            // 100 mph: where Speed Survival starts counting
 // Pursuit: the starting heat per difficulty, seconds per heat step, the Busted rule, and what each heat brings
 // (the owner, 2026-12-01: "one difficulty mode that's temple run style": the menu offers one Pursuit, Medium's rules,
-// starting calm at Heat 1 and climbing every 30 s; Easy and Extreme stay in the engine for old saves and the suite)
+// starting calm at Heat 1, its bar filling to Heat 5 inside about a minute (src/game/pursuit/); Easy and Extreme stay in the engine for old saves and the suite)
 const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 };
 // (owner, 2026-12-01, from the seat in Pursuit: "make it where the cop catches up to you too and you cant go to slow or
 // you get caught". The Busted rule is the pace: once a unit has caught up (within BUST_M on your road), driving under
@@ -695,7 +696,7 @@ export class Game {
     // sets (a tile's trees and shrubs: 0.5 M triangles a face). The road, its walls, decks, signs and lamps, the
     // ground and the buildings stay.
     const hide = this.probeHide; hide.length = 0;
-    hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.jets.mesh, this.traffic.group);
+    hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.chaseMarks.group, this.jets.mesh, this.traffic.group);
     if (this.shadows) hide.push(this.shadows.mesh);
     if (e.rainLines) hide.push(e.rainLines);
     for (const tile of this.terrain.group.children) for (const o of tile.children) {
@@ -758,6 +759,7 @@ export class Game {
   // Pursuit, crazier with every heat (owner, 2026-12-21; src/game/pursuit/): the heat bar, the waves, spikes, nitro, the
   // searchlight and the jets. Its rules are its own; Game runs it (pursuitTick) and makes its noise (chaseEvent)
   readonly chase = new Chase();
+  readonly chaseMarks = new ChaseMarks();              // (placeholders: plain shapes for the strips, the nitro, the light)
   private beginChase() {
     const car = tuneFor(carById(this.driving), 'survival');
     this.chase.on = (e, info) => this.chaseEvent(e, info);
@@ -860,7 +862,7 @@ export class Game {
     this.car = new PlayerCar();
     this.scene.add(this.car.root);
     this.scene.add(this.chevrons.mesh);
-    this.scene.add(this.pickups.group);
+    this.scene.add(this.pickups.group, this.chaseMarks.group);
     this.jets = new ThrustJets(settings.quality === 'high' || settings.quality === 'ultra' ? 24 : 12);
     this.scene.add(this.jets.mesh);
     this.driving = this.carId;
@@ -3300,6 +3302,7 @@ export class Game {
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
+    this.chaseMarks.frame(this.chase, this.view(), this.pur.on && !this.attract);
     this.weatherTick(dt);
     this.realism(dt);
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
@@ -3932,7 +3935,10 @@ export class Game {
     P.spawnT -= dt;
     const held = P.spawnT > 20;
     if (P.heat !== X.heat) X.setHeat(P.heat);
-    const went = X.tick(dt, view, this.traffic, this.net, this.pickups, FLOOR_MPH[P.heat] / MPH, held || !!street, this.floorRoadEnd);
+    // (on Anaheim's streets the same ladder, scaled: a unit joins only out of the player's sight, never in a camera that looks back)
+    const unseen = !this.input.c.lookBack && this.cam !== 'free' && this.cam !== 'cinematic' && this.camBlend >= 1;
+    const went = street ? X.tickStreet(dt, view, this.traffic, this.net, this.pickups, street, unseen && P.spawnT <= 0, held)
+      : X.tick(dt, view, this.traffic, this.net, this.pickups, FLOOR_MPH[P.heat] / MPH, held, this.floorRoadEnd);
     // Founders' Road's chase (progress.ts): your own driving only, never Auto-drive or a run an ad continued. The heat it
     // reached counts, not the one it cooled to since
     if (!this.autoDrive && !this.attract && !(IOS_APP ? adHooks.run.continued : false)) this.progress.chase(P.t, X.bar.peak);
@@ -3942,11 +3948,6 @@ export class Game {
       if (went > 0) { P.free = Math.max(P.free, FLOOR_HEAT_UP_S); this.audio.thump(4); }
     }
     const cops = this.traffic.cops;
-    if (street) {
-      const spawn = P.spawnT <= 0 && !this.input.c.lookBack && this.cam !== 'free' && this.cam !== 'cinematic' && this.camBlend >= 1;
-      street.patrol(this.traffic, view, P.heat, spawn);
-      if (spawn) P.spawnT = 2;
-    }
     P.block = 0;
     for (const c of cops) if (c.blockFor && c.path === view.path && c.s > view.s) {
       P.block = c.s - view.s; P.lane = c.lane + 1;
@@ -3957,7 +3958,7 @@ export class Game {
     P.near = near < 1e8 ? near : -1;
     if (this.highlights.evade(dt, P.near, !this.wrongWay && view.v > 10)) {
       // A short breather before reinforcements. Existing units still drive normally.
-      X.squad.spawnT = Math.max(X.squad.spawnT, 4);
+      X.squad.spawnT = Math.max(X.squad.spawnT, 4); X.streets.spawnT = Math.max(X.streets.spawnT, 4);
       if (this.manualPlay) played('escape');
       this.ev.toast('Lost the tail', 'good');
     }

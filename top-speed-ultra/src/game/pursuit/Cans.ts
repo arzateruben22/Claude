@@ -31,6 +31,7 @@ export class Cans {
   comes: number[] = [];                    // (tests) when each came along, at your speed when it was placed (pairs count once)
   private r = rng(1);
   private check = 0;
+  strict = true;                           // false on the streets: they are placed by Street.ts, by its own rule
   private fs = 0; private fl = -1; private fd: Dare = 'open';   // seek()'s find
 
   reset(seed: number) {
@@ -79,7 +80,7 @@ export class Cans {
       const sp = Math.max(8, v.v), eta = (c.s - v.s) / sp;
       let on = false;
       for (const o of T.cars) if (o.path === c.path && Math.abs(o.d - c.d) < 2.2 && Math.abs(o.s - c.s) < T.classes[o.cls].len / 2 + 1.2) { on = true; break; }
-      if (!on && eta > 1) on = (eta < 2.6 && busy(T, c.path!, c.lane, c.s, eta, 1.5)) || !!(this.shut(closed, eta) & (1 << c.lane)) || !this.after(T, c.path!, c.lane, c.s, eta, sp);
+      if (!on && eta > 1 && this.strict) on = (eta < 2.6 && busy(T, c.path!, c.lane, c.s, eta, 1.5)) || !!(this.shut(closed, eta) & (1 << c.lane)) || !this.after(T, c.path!, c.lane, c.s, eta, sp);
       if (on) { c.gone = t; this.stats.out++; }
     }
   }
@@ -97,7 +98,7 @@ export class Cans {
         // not under a strip, and not so close behind one that the spikes come first
         let before = 1e9, under = false;
         for (const q of strips.list) if (q.live && q.path === p && (q.mask & (1 << lane))) { const gap = s - q.s; if (gap > -14 && gap < 34) under = true; else if (gap > 0) before = Math.min(before, gap); }
-        if (under || busy(T, p, lane, s, eta, 7)) continue;
+        if (under || busy(T, p, lane, s, eta, 7) || busy(T, p, lane, s, 0, 4)) continue;
         // the road after it, at the speed it gives: open in its lane, or in the one beside it
         if (!this.after(T, p, lane, s, eta, sp)) continue;
         let score = this.r() * 1.2 - Math.abs(lane - mine) * 0.35 + (lane === mine ? -1.2 : 0), why: Dare = 'open', near = 0, truck = false;

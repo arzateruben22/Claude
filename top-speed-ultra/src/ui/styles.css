@@ -2262,8 +2262,22 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .hud-heat b { color: #ffb08d; white-space: nowrap; }
 .heat-pips { display: flex; gap: 4px; }
 .heat-pips i { flex: 1; max-width: 15px; height: 8px; background: #455068; transform: skew(var(--skew)); }
+.heat-pips i:not(.on) { background: linear-gradient(90deg, #b8603a calc(var(--f, 0) * 100%), #455068 0); }
+/* (crazier Pursuit, 2026-12-21) the next danger's lanes, left to right, red where closed; the radio's one line under the box */
+.heat-haz { grid-column: 1 / -1; display: flex; gap: 3px; }
+.heat-haz[hidden], .heat-haz i[hidden], .heat-radio[hidden] { display: none; }
+.heat-haz i { flex: 1; height: 7px; border-radius: 2px; background: #7de0b4; }
+.heat-haz i.on { background: #ff4a36; }
+.heat-radio { position: absolute; top: calc(100% + 4px); right: 0; padding: 2px 7px; border-radius: 5px; background: rgba(10, 14, 22, 0.72); color: #dfe8f7; font-size: 11px; line-height: 15px; letter-spacing: 0; white-space: nowrap; }
 .heat-pips i.on { background: linear-gradient(90deg, #ff3b2f, #ff8a3d); box-shadow: 0 0 8px rgba(255, 59, 47, 0.6); }
-.hud-heat[data-heat="5"] .heat-pips i.on { animation: heat-pulse 0.6s steps(2) infinite; }
+.hud-heat[data-heat="5"] .heat-pips i:not(.on) { background: linear-gradient(90deg, #b8603a calc(var(--f, 0) * 100%), #455068 0); }
+/* (crazier Pursuit, 2026-12-21) the next danger's lanes, left to right, red where closed; the radio's one line under the box */
+.heat-haz { grid-column: 1 / -1; display: flex; gap: 3px; }
+.heat-haz[hidden], .heat-haz i[hidden], .heat-radio[hidden] { display: none; }
+.heat-haz i { flex: 1; height: 7px; border-radius: 2px; background: #7de0b4; }
+.heat-haz i.on { background: #ff4a36; }
+.heat-radio { position: absolute; top: calc(100% + 4px); right: 0; padding: 2px 7px; border-radius: 5px; background: rgba(10, 14, 22, 0.72); color: #dfe8f7; font-size: 11px; line-height: 15px; letter-spacing: 0; white-space: nowrap; }
+.heat-pips i.on { animation: heat-pulse 0.6s steps(2) infinite; }
 @keyframes heat-pulse { 50% { opacity: 0.45; } }
 .hud-heat em { color: #e4efff; font-style: normal; letter-spacing: 0; white-space: nowrap; }
 .hud-heat[data-block] em { color: #ffbf8b; }
@@ -2281,7 +2295,14 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .app:is([data-hud="pp"], [data-hud="pl"]) .heat-bust i { flex: 1 0 100%; height: 5px; }
 .hud-siren { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 30px 0 44px -22px rgba(255, 40, 30, 0.8), inset -30px 0 44px -22px rgba(40, 90, 255, 0.8); animation: siren-swap 0.5s steps(2) infinite; }
 @keyframes siren-swap { 50% { box-shadow: inset 30px 0 44px -22px rgba(40, 90, 255, 0.8), inset -30px 0 44px -22px rgba(255, 40, 30, 0.8); } }
-@media (prefers-reduced-motion: reduce) { .hud-siren, .hud-heat[data-heat="5"] .heat-pips i.on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hud-siren, .hud-heat[data-heat="5"] .heat-pips i:not(.on) { background: linear-gradient(90deg, #b8603a calc(var(--f, 0) * 100%), #455068 0); }
+/* (crazier Pursuit, 2026-12-21) the next danger's lanes, left to right, red where closed; the radio's one line under the box */
+.heat-haz { grid-column: 1 / -1; display: flex; gap: 3px; }
+.heat-haz[hidden], .heat-haz i[hidden], .heat-radio[hidden] { display: none; }
+.heat-haz i { flex: 1; height: 7px; border-radius: 2px; background: #7de0b4; }
+.heat-haz i.on { background: #ff4a36; }
+.heat-radio { position: absolute; top: calc(100% + 4px); right: 0; padding: 2px 7px; border-radius: 5px; background: rgba(10, 14, 22, 0.72); color: #dfe8f7; font-size: 11px; line-height: 15px; letter-spacing: 0; white-space: nowrap; }
+.heat-pips i.on { animation: none; } }
 /* phones: the heat takes the score meter's place under the map (the meter steps aside in a Pursuit), so the HUD's cover
    stays what it was */
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat { left: auto; right: calc(var(--sa-r) + var(--edge)); transform: none; width: max(var(--map), 132px); padding: 6px 7px; top: calc(var(--sa-t) + 8px + var(--map) + 8px + 34px); grid-template-columns: auto 1fr; gap: 4px 6px; }

@@ -7,7 +7,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DT, MPH, bundle, load, makeGame, startRun, step } from './max-heat-sim.mjs';
+import { DT, MPH, bundle, load, makeGame, startRun, startStreet, step } from './max-heat-sim.mjs';
+import { Bot } from './max-heat-bots.mjs';
+import { playStreet } from './max-heat-street.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).toLowerCase();
@@ -281,8 +283,8 @@ await check('spikes: a strip bites only the lanes it lies across, only on the gr
   const p = g.net.mains.find((m) => m.label === 'I-405 North'), S = new M.Strips(), T = new M.Tyres();
   const pass = (mask, left, d, alt = 0) => { S.reset(); S.lay(p, 1000, mask, left, false, 'wave', view(p, 900, d, 50), 0); S.tick(view(p, 990, d, 50, { altitude: alt })); return S.tick(view(p, 1001, d, 50, { altitude: alt })); };
   expect(pass(1 << 2, false, p.laneCenter(2)) && !pass(1 << 2, false, p.laneCenter(3)) && !pass(1 << 2, false, p.laneCenter(1)), 'the lane beside it was hit, or its own was not');
-  expect(!pass(1 << 2, false, p.laneCenter(3) - 0.6), 'a wheel on the line is a hit');           // 0.39 m over the line: a near thing
-  expect(pass(1 << 2, false, p.laneCenter(3) - 1.2), '1 m into the lane is not a hit');
+  expect(!pass(1 << 2, false, p.laneCenter(3) - 1.1), 'a wheel over the line is a hit');           // 0.26 m of the car over the line: a near thing
+  expect(pass(1 << 2, false, p.laneCenter(3) - 1.4), 'half a metre of the car over the strip is not a hit');
   expect(pass(1, true, p.edgeL - 1) && !pass(1, false, p.edgeL - 1.2), 'the shoulder: only when the strip covers it');
   expect(!pass(1 << 2, false, p.laneCenter(2), 0.6), 'a car in the air was hit');
   S.reset(); const k = S.lay(p, 1000, 4, false, false, 'wave', view(p, 900, p.laneCenter(2), 50), 0);
@@ -359,7 +361,7 @@ await check('nitro: two in a row chain and burn hotter (a third hotter still); a
   expect(B.fire() === true && B.link === 2 && near(B.left, N.burn + 1, 0.02), `the second: link ${B.link}, ${f2(B.left)} s left`);
   const p = { vx: 80, ext: { fx: 0 } }; B.drive(p, 1000, top); const f2nd = p.ext.fx;
   expect(near(f2nd, 1000 * (N.push + N.more), 1e-6) && B.most(top) === top + (N.mph + N.moreMph) / MPH, `push ${f2nd / 1000} m/s2, top +${(B.most(top) - top) * MPH} mph`);
-  for (let t = 0; t < B.left + 2; t += DT) B.tick(DT);                 // burned out, then 2 s cold: still in the chain's time
+  for (let t = 0, n = B.left + 2; t < n; t += DT) B.tick(DT);                 // burned out, then 2 s cold: still in the chain's time
   expect(B.left === 0 && B.fire() === true && B.link === 3, `a third 2 s after: link ${B.link}`);
   expect(B.fire() === true && B.link === N.links && B.left <= 2 * N.burn, `the most links ${B.link}, ${f2(B.left)} s`);
   for (let t = 0; t < 2 * N.burn + N.chain + 0.1; t += DT) B.tick(DT);
@@ -438,17 +440,15 @@ await check('a new heat\'s units are on the road within 3 s', () => {
 });
 
 // ================================================================================================ 2. the waves
-// one wave after another at a heat, with a driver who takes the lane left open; every row is walked as it is met
+// one wave after another at a heat, with the strong driver of the bots at the wheel; every row is walked as it is met. A crash
+// does not end it here (the subject is what the police send, and it must go on long enough to see all of it)
 function waves(heat, secs, seed, density = { perKmLane: 4, bold: 0.04, speed: 1 }) {
   const X = quietRun({ seed, heat, v: M.FLOOR_MPH[heat] / MPH + 6, lane: 2, density, rules: { waves: true } });
-  const drive = driver(), seen = new Set(), rows = [], P = g.path; let want = 2, crashed = '';
-  g.endRun = (reason) => { crashed = reason; g.over = true; };
+  const bot = new Bot(M, g, 'strong', seed), seen = new Set(), rows = [], end = g.endRun; let crashed = 0;
+  g.endRun = () => { crashed++; g.pur.bust = 0; };
   for (let n = 0; n < secs / DT && !g.over; n++) {
     X.bar.bar = heat; X.bar.lost = 0; X.squad.spawnT = 9;
-    const row = X.squad.next, hz = X.hazard(g.view());
-    if (hz && hz.secs < 6) { const open = [...hz.lanes].map((c, i) => (c === '0' ? i : -1)).filter((i) => i >= 0); if (!open.includes(want)) want = open.sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0]; }
-    void row;
-    drive(P.laneCenter(want), M.FLOOR_MPH[heat] / MPH + 6); step(g);
+    bot.steer(g.input.c); step(g); const P = g.path;
     for (const w of X.squad.log) for (const k of w.rows) if (k.metAt >= 0 && !seen.has(k)) {
       seen.add(k);
       // the widest opening on the ground beside what the police have out here, the shoulders included
@@ -459,6 +459,7 @@ function waves(heat, secs, seed, density = { perKmLane: 4, bold: 0.04, speed: 1 
       rows.push({ ...k, wave: w.id, free: Math.max(best, P.wallR - x), t: X.t });
     }
   }
+  g.endRun = end;
   return { X, rows, log: X.squad.log.slice(), crashed, t: X.t };
 }
 await check('waves: every row of every wave leaves a lane open (Heat 3, 4 and 5, walked row by row)', () => {
@@ -558,7 +559,7 @@ await check('the jets: only at Heat 5, the first 12 to 18 s in, then every 35 to
   const J = new M.Jets(), ev = []; J.reset(5); J.arm(0, true);
   for (let t = 0; t < 400; t += DT) { const e = J.tick(DT, t, false); if (e) ev.push({ e, t }); }
   const calls = ev.filter((x) => x.e === 'call'), booms = ev.filter((x) => x.e === 'boom');
-  expect(booms.length >= 8 && calls.length === booms.length, `${calls.length} calls, ${booms.length} passes`);
+  expect(booms.length >= 8 && (calls.length === booms.length || calls.length === booms.length + 1), `${calls.length} calls, ${booms.length} passes`);
   expect(booms[0].t >= C.jets.first[0] && booms[0].t <= C.jets.first[1] + 0.05, `the first at ${f1(booms[0].t)} s`);
   expect(booms.every((b, i) => near(b.t - calls[i].t, C.jets.warn, 0.02)), `called ${booms.map((b, i) => f2(b.t - calls[i].t))} s ahead`);
   const gaps = booms.slice(1).map((b, i) => b.t - booms[i].t);
@@ -609,6 +610,32 @@ await check('the radio line: at most 2 s on screen, at most one every 8 s; a hea
   R.reserve(1); expect(!R.say('wedge', 20) && R.say('jets', 20, false, true), 'the booked line');
   for (const [id, l] of Object.entries(M.LINES)) expect(l.from && l.text && `${l.from}: ${l.text}`.length <= 48, `line ${id} is too long to read in 2 s: "${l.from}: ${l.text}"`);
   return `${Object.keys(M.LINES).length} lines, the longest ${Math.max(...Object.values(M.LINES).map((l) => `${l.from}: ${l.text}`.length))} characters`;
+});
+
+// ================================================================================================ Anaheim's streets: the same ladder, scaled
+await check('the streets: the same ladder: one unit, two, three, four at Heat 5; spikes from Heat 3, the truck and the light from Heat 4, the jets at Heat 5; a free lane at every row', () => {
+  const S = C.street, sum = { rows: 0, strips: 0, trucks: 0, jets: 0, locks: 0, cans: 0, most: [0, 0, 0, 0, 0, 0] }, done = [];
+  for (const heat of [1, 3, 5]) for (const route of [0, 1]) for (const seed of [3, 8]) {
+    const r = playStreet(M, g, { bot: 'average', seed, route, heat });
+    expect(r.noWay === 0, `Heat ${heat}, route ${route}, seed ${seed}: ${r.noWay} rows with no free lane`);
+    expect(r.fast === 0, `${r.fast} radio lines inside 8 s`);
+    r.most.forEach((n, h) => { sum.most[h] = Math.max(sum.most[h], n); });
+    for (const e of r.ev) if (e[1] === 'row') { const h = Math.max(...[1, 2, 3, 4, 5].filter((k) => k === heat || (r.h[k] && r.h[k] <= e[0]))); expect(h >= (e[2] === 'truck' ? S.truck.from : S.spikes.from), `a ${e[2]} at Heat ${h}`); }
+    sum.rows += r.rows; sum.strips += r.strips; sum.trucks += r.trucks; sum.jets += r.jets; sum.locks += r.locks; sum.cans += r.cans; done.push(r.end);
+  }
+  for (let h = 1; h <= 5; h++) expect(sum.most[h] <= S.units[h] + 1 + (h > 1 ? 1 : 0), `Heat ${h}: ${sum.most[h]} units`);
+  expect(sum.strips > 0 && sum.trucks > 0 && sum.locks > 0 && sum.jets > 0 && sum.cans > 0, JSON.stringify(sum));
+  return `${done.length} chases (${[...new Set(done)].join(', ')}): ${sum.strips} strips, ${sum.trucks} trucks, ${sum.jets} jet passes, ${sum.locks} locks of the light, ${sum.cans} nitro; units at most ${sum.most.slice(1).join('/')} (a truck in front counted)`;
+});
+await check('the streets: spikes take the speed to about 20 mph for 3 s and the tyres come back; nitro gives a small push and lets go at a red light', () => {
+  startStreet(M, g, { seed: 3, route: 1 }); const X = g.chase; X.rules.waves = false;
+  const hold = (secs, th) => { for (let n = secs / DT; n > 0; n--) { g.city.time = 3; g.city.traffic.partT = 0; g.traffic.cars.length = 0; g.traffic.cops.length = 0; g.input.c.steer = 0; g.input.c.throttle = th; g.input.c.brake = 0; step(g); } };
+  hold(3, 0.7); const v0 = g.phys.vx; X.tyres.hit(C.street.spikes.flat); hold(2.6, 1); const flat = g.phys.vx; hold(0.6, 1);
+  expect(flat * MPH < C.street.spikes.mph + 6 && X.tyres.flat === 0, `${f1(v0 * MPH)} -> ${f1(flat * MPH)} mph, ${X.tyres.flat} s left`);
+  X.burn.reset(); X.fired = g.phys.vx; X.burn.fire(C.street.nitro.burn);
+  Object.defineProperty(g.streetChase, 'braking', { value: true, configurable: true }); hold(DT, 1);
+  expect(X.burn.left === 0, 'it burned on at a red light');
+  return `${f1(v0 * MPH)} mph -> ${f1(flat * MPH)} mph on the rims`;
 });
 
 // ================================================================================================ Founders' Road

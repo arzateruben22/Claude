@@ -8,7 +8,7 @@ export interface Line { from: string; text: string }
 export const LINES = {
   heat1: { from: 'Unit 12', text: "I've got a speeder." },
   heat2: { from: 'Unit 12', text: "Suspect isn't stopping. Send backup." },
-  heat3: { from: 'Dispatch', text: 'Spikes are going down. Everybody clear.' },
+  heat3: { from: 'Unit 7', text: 'Spikes are going down. Everybody clear.' },
   heat4: { from: 'Air One', text: 'Eyes on the suspect.' },
   heat5: { from: 'Dispatch', text: 'Every unit in the county, move in.' },
   jets: { from: 'Falcon flight', text: 'You are cleared for a low pass.' },

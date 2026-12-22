@@ -1,5 +1,6 @@
 import { isVenueRoad } from '../venue-names';
-import type { PlayerView, Traffic } from '../traffic/Traffic';
+import type { PlayerView, Traffic, UnitKind } from '../traffic/Traffic';
+import { CHASE } from '../pursuit/table';
 import type { Path } from '../world/Path';
 import type { District } from './District';
 import { STOP, approaches, canDrive } from './Signals';
@@ -9,8 +10,9 @@ export const STREET_CHASES = [
   { label:'Anaheim: Harbor Blvd', name:'Harbor Blvd', metres:1600 },
 ];
 
-// Only an explicit challenge owns one of these. The freeway pursuer, pickups,
-// roadblocks and score tables have no role on the surface streets.
+// Only an explicit challenge owns one of these. The freeway's squad, pickups and
+// score tables have no role on the surface streets; the heat's ladder does, scaled
+// to them (src/game/pursuit/Street.ts).
 export class StreetChase {
   private path?: Path;
   private readonly signals: {heading:number; line:number}[] = [];
@@ -100,23 +102,39 @@ export class StreetChase {
     return Math.max(0,Math.ceil(this.route.metres-distance)) + " m left";
   }
 
-  // One marked unit. Preload the first behind the player, never across opposing
-  // lanes. Replacements must be out of sight, clear of traffic and off junctions.
-  patrol(traffic:Traffic, view:PlayerView, heat:number, allowSpawn:boolean) {
+  /** the stop assist has the pedal: a light ahead is red, or will be */
+  get braking() { return this.brakingFor >= 0; }
+  /** the first lane of your own direction on this street, and the lanes there are in it */
+  first(path:Path) {
+    const road = this.district.graph.links[Math.floor((-path.id-1)/2)];
+    return road.twoWay ? road.lanes/2 : 0;
+  }
+  /** m of street from `s` to where the junction's stop line is; 0 where nothing of the chase may lie (a venue's own road) */
+  room(path:Path, s:number) {
+    const road = this.district.graph.links[Math.floor((-path.id-1)/2)];
+    return !road || isVenueRoad(road.label) ? 0 : path.len-STOP-6-s;
+  }
+
+  // The marked units: `most` of them, the next one `kind`. The first is there at the start, behind the player, never across
+  // opposing lanes. The others must be out of sight, clear of traffic and off junctions. True when one joined.
+  // `quick`: how much of their catching up they use (the searchlight's doing); `cruise`: m/s more with the heat.
+  patrol(traffic:Traffic, view:PlayerView, heat:number, allowSpawn:boolean, most=1, kind:UnitKind='patrol', quick=1, cruise=heat) {
     const local = this.district.traffic;
-    if (traffic.cops.length && !traffic.cars.includes(traffic.cops[0])) traffic.cops.length = 0;
-    if (!traffic.cops.length && allowSpawn && Math.abs(view.rel) < 0.4) {
+    for (let i=traffic.cops.length-1;i>=0;i--) if (!traffic.cars.includes(traffic.cops[i])) traffic.cops.splice(i,1);
+    let joined = false;
+    if (traffic.cops.length < most && allowSpawn && Math.abs(view.rel) < 0.4) {
       const path = view.path;
       const road = this.district.graph.links[Math.floor((-path.id-1)/2)];
       const lane = road.twoWay ? road.lanes/2 : Math.floor((road.lanes-1)/2);
-      for (const back of [60,85,110]) {
+      for (const back of CHASE.street.back) {
         const s = view.s - back;
         if (s < 30 || path.len-s < 35 || isVenueRoad(road.label)) continue;
         const pt = path.at(s,path.laneCenter(lane));
         if ((pt.x-view.x)*Math.sin(view.psi)+(pt.z-view.z)*Math.cos(view.psi) > -50) continue;
         if (traffic.cars.some(c=>Math.hypot(pt.x-c.x,pt.z-c.z)<22)) continue;
-        if (traffic.spawnCop(view,back,lane)) {
-          const c = traffic.cops[0];
+        const c = traffic.addKind(kind,path,s,lane,Math.max(0,view.v*0.97));
+        if (c) {
+          joined = true;
           // The initial tail is already driving down the street. Later
           // arrivals still enter at the player's pace, capped at 14 m/s.
           c.v = this.district.time === 0 ? 10 : Math.min(c.v,14);
@@ -124,14 +142,15 @@ export class StreetChase {
         }
       }
     }
-    const unit = traffic.cops[0];
-    if (unit) {
+    for (const unit of traffic.cops) {
       local.pursue(unit,view.path);
+      if (unit.order) { unit.v0 = unit.order.v; continue; }      // (in front of you, under orders: Street.ts)
       // Keep a distant patrol in the chase, then ease it back to its heat
       // speed over the last 80–30 m. The ordinary signal and gap limits
       // still apply. No catch-up when the patrol is alongside or ahead.
       const behind = (view.x-unit.x)*Math.sin(view.psi) + (view.z-unit.z)*Math.cos(view.psi);
-      unit.v0 = 15 + heat + Math.max(0,Math.min(4,(behind-30)*0.08));
+      unit.v0 = 15 + cruise + Math.max(0,Math.min(4,(behind-30)*0.08))*quick;
     }
+    return joined;
   }
 }

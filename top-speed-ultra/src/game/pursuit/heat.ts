@@ -45,8 +45,8 @@ export class HeatBar {
     return Math.min(to, h + (this.since < min ? 0.999 : 1));
   }
 
-  /** a feat: the bar jumps (never past this heat's own end before its shortest time is up) */
-  feat(f: Feat) { if (this.heat < 5) this.bar = Math.max(this.bar, this.cap(this.bar + CHASE.bar[f])); }
+  /** a feat: the bar jumps, up to a hair short of the next heat: the step itself is always tick's, so nobody misses it */
+  feat(f: Feat) { const h = this.heat; if (h < 5) this.bar = Math.max(this.bar, Math.min(h + 0.999, this.bar + CHASE.bar[f])); }
 
   /**
    * One step. `over`: m/s over the floor (negative under it), `floorOn` false where no floor applies (it then counts as
