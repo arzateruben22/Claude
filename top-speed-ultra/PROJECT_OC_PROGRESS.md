@@ -1,16 +1,24 @@
 # Project OC: progress log
 
-## The Schefller, phase 1 (outside): shell, R sign version 2, ballpark · December 22, 2026 · 4:40 AM PT
+## The Schefller, phase 1 (outside): shell, R sign version 2, ballpark · December 22, 2026 · 6:40 AM PT
 
 Branch `claude/schefller-2026-12-21` (local, not pushed; from `claude/pursuit-one`). Plan section 12 phase 1 of
 `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`; brief `owner-refs/briefs/schefller-exterior-2026-12-21.md`.
 Pictures and how each was made: [control/onfoot/schefller-2026-12-21/README.md](control/onfoot/schefller-2026-12-21/README.md).
 
-**Read first: the drive scene has no screenshot yet.** The machine ran fifteen jobs on four cores with three browser
-slots. Most of this job's browser runs waited two hours and were stopped without a slot. The walking page was looked at
-in the game's renderer; the drive was checked by its tile geometry (a Node test and drawings of the real triangles),
-not in a browser. The tests below that need a browser ran on the build of commit `31f2b91ab`; two later commits
-changed one colour constant (the sign box's letters) and added the roof parapet's inner faces.
+**Read first: what was and was not seen in a browser.** The machine ran fifteen jobs on four cores with three browser
+slots. Most of this job's browser runs waited two hours and were stopped without a slot.
+
+- Seen in the game's renderer: the walking page (day and night, both sizes, Retro and Ultra) and the drive at
+  390x844 on Retro (Orangewood both ways, toward the sign, toward the ballpark; day and night).
+- **Not seen:** the drive on Ultra or at 1280x720 (the one attempt ended with the page closed during its first frame;
+  cause not established), the drive from the freeway, and the building's sign box at night after the last change.
+- The tests below that need a browser ran on the build of commit `31f2b91ab`. Three later commits changed the sign
+  box's letters to white tubes, added the roof parapet's inner faces, and made sign faces neon in the drive.
+- **One fix came from the first night frames of the drive:** the R and the sign box showed peach, not red and magenta
+  (a lit or floodlit face takes the street's warm light whatever its paint). The R's letter and the sign box's front
+  now carry the neon code. Seen after the change: the R is red at night from Orangewood
+  (`drive-neon-stadium-night-390x844-retro.jpg`). The sign box after the change was not seen.
 
 **Built**
 
@@ -37,7 +45,7 @@ changed one colour constant (the sign box's letters) and added the roof parapet'
 | `npm run build` | `31f2b91ab` | exit 0 |
 | `npx vite build --config src/onfoot/vite.config.ts` | `31f2b91ab`, then `b090e2d16` | exit 0 both |
 | `node tests/schefller-budget.mjs` (new, no browser) | HEAD | 20 of 20. Shell 1,840 triangles on Low (allowance 4,000), 6,992 on HD (25,000). Sign 438. Ballpark on foot 1,078 Low, 2,140 HD |
-| `node tests/schefller-drive.mjs` (new, no browser) | HEAD | 8 of 8. Building 1,944 triangles always and 5,048 close-up trim, 396 KiB. R 438 triangles. Ballpark 1,641 triangles, 96 KiB. 25 tiles round Orangewood 2,122,162 bytes |
+| `node tests/schefller-drive.mjs` (new, no browser) | HEAD | 8 of 8 (two checks changed to the new truth: the R check counts neon faces, was lit faces; the one-tile check also asks for glazing). Building 1,944 triangles always and 5,048 close-up trim, 396 KiB. R 438 triangles. Ballpark 1,641 triangles, 96 KiB. 25 tiles round Orangewood 2,122,162 bytes |
 | `node tests/anaheim-budget.mjs` | build of `31f2b91ab` | PASS, exit 0. Heaviest 25-tile window 5,052,294 bytes (limit 12 MiB). GPU model Low 95.7 MB, peak 129.8; Ultra 222.7 MB (limit 350) |
 | `node tests/transitions.mjs` | build of `31f2b91ab` | PASS, exit 0 (Low, Retro, 375 wide: veils 0, loading 0, 97 frames) |
 | `npm test -- --only=boot,venues` | build of `31f2b91ab` | 48 of 48, exit 0 |
@@ -58,14 +66,14 @@ calls and 123,007 triangles; car park 126 and 183,432 (limits 150 and 250,000). 
 - Walking page, day and night, 390x844 and 1280x720, Retro and Ultra, from the lawn, the corner, the car park and the
   door: the building reads as the one in the owner's images; the R stands above the palms beside the ballpark and is
   lit at night.
-- Drive, geometry drawings only: the building stands on Orangewood's north side with the sign box facing the street;
-  the R and the ballpark show from Orangewood and from the freeway's height.
+- Drive, 390x844 Retro, the game's renderer: the building stands on Orangewood's north side with the sign box facing
+  the street, windows lit at night; the R and the ballpark show from Orangewood, the ballpark's rim lit at night.
+- Drive, geometry drawings (not the renderer): the same, and the R and the ballpark from the freeway's height.
 
 **Left**
 
-- Screenshots of the drive scene (Orangewood both ways, toward the sign, the freeway), day and night, both sizes,
-  Retro and Ultra: `control/onfoot/schefller-2026-12-21/scripts/shots-drive.mjs` is written and has never run to the end.
-  Until someone looks, the sign box's colour, the glazing and the night light in the drive are unverified.
+- Drive screenshots still missing: Ultra, 1280x720, the freeway, and the sign box at night after the neon change
+  (`control/onfoot/schefller-2026-12-21/scripts/shots-drive.mjs`). Find out why the Ultra page closed.
 - Before and after frames from the same camera spots in the built pages.
 - `tests/onfoot.mjs`, the sportsbar build, a main build of HEAD, the park test on the unchanged page.
 - No collider at the plinths for the car in the drive (the sign stands on the ballpark's car park, off the streets).

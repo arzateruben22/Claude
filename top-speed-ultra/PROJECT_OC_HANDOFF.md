@@ -106,14 +106,14 @@ The session judges the pictures; one repair round. When Cops and Robbers merges,
 Sun Dec 27, 2 PM PT. Fable-class steps (design judging, adversarial review) run on Opus until then; say so in their
 results.
 
-**The Schefller, phase 1 (outside), December 22 ~4:40 AM PT:** built and committed on the local branch
+**The Schefller, phase 1 (outside), December 22 ~6:40 AM PT:** built and committed on the local branch
 `claude/schefller-2026-12-21` (worktree `.claude/worktrees/schefller`, not pushed, no pull request). Owner's request:
 `owner-refs/briefs/schefller-exterior-2026-12-21.md`; plan: section 12 of
 `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`; images: `owner-refs/images/schefller-2026-12-21/`.
 Done: the shell, the R sign version 2 (30 m, local (200, -250)) and the ballpark backdrop from one shared plan
 (`src/onfoot/schefller/plan.ts`) in both scenes; doors shut; the grey stair bay at x -6..2. Checked: see the
-December 22 entry in `PROJECT_OC_PROGRESS.md`. **Left before phase 2:** screenshots of the drive scene (none exist; the
-drive was checked by geometry only), `tests/onfoot.mjs`, the sportsbar build, before and after frames from the built
+December 22 entry in `PROJECT_OC_PROGRESS.md`. **Left before phase 2:** drive screenshots on Ultra, at 1280x720 and from the freeway (only 390x844 Retro was
+seen; one Ultra attempt ended with the page closed), the sign box at night after the neon change, `tests/onfoot.mjs`, the sportsbar build, before and after frames from the built
 pages, and `tests/anaheim-park.mjs` on the unchanged page (its 250 ms timing line failed here, as it did on December 20).
 Scripts and pictures: `control/onfoot/schefller-2026-12-21/`. Shared files with hooks: `src/onfoot/lot57/data.ts`,
 `src/game/anaheim/Blocks.ts`, `src/game/anaheim/StreetMesh.ts` (expect small merge conflicts with the neon city job).

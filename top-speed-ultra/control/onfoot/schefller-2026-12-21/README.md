@@ -10,11 +10,12 @@ phase 1. Brief: `owner-refs/briefs/schefller-exterior-2026-12-21.md`. The full l
 |---|---|---|
 | `walk-*.jpg`, `walk-sheet-*.jpg`, `walk-stats.json` | The walking page in headless Chromium (SwiftShader), the game's own renderer | A quick esbuild bundle of the source at commit `31f2b91ab` (not `vite build`). The sign letters were red tubes then; they are white tubes since `b090e2d16`, and the roof parapet gained its inner faces |
 | `drive-geometry-*.jpg` | **Not the game's renderer.** A small painter's-algorithm drawing (`scripts/preview-drive.py`) of the drive's real street-tile triangles, exported in Node (`scripts/export-drive.mjs`) at commit `b090e2d16` | Shows shape, position, size and which faces are lit. Does not show the game's glazing, fog, bloom, sky or neon shader |
-| `after-*.jpg`, `before-*.jpg`, `drive-*.jpg` (if present) | The built pages in headless Chromium | See the list at the end of this file |
+| `drive-first-*.jpg`, `drive-first-sheet-390x844-retro.jpg` | The drive in headless Chromium (SwiftShader), the game's own renderer, 390x844 Retro | A quick esbuild bundle of the source at commit `b090e2d16`. At night the R and the sign box show peach here; that was the fault fixed in `f1ffd7950` |
+| `drive-neon-*.jpg` | The same, after `f1ffd7950` (sign faces are neon in the drive) | A quick esbuild bundle of `f1ffd7950` |
 
 The machine ran fifteen jobs on four cores with three browser slots; most of this job's browser runs waited two
-hours and were stopped without getting a slot. That is why the drive has geometry drawings and not screenshots.
-**No screenshot of the drive scene with the new building exists yet.**
+hours and were stopped without getting a slot. That is why the drive has few screenshots: none on Ultra, none at
+1280x720, none from the freeway (the geometry drawings stand in for those).
 
 ## Cameras (game coordinates, x east, y up, z south)
 
@@ -38,7 +39,8 @@ Drive geometry drawings (`scripts/preview-drive.py <tiles.json> <out.png> <camer
   the game (seconds, no slot). Not the build of record.
 - `scripts/shots-onfoot.mjs <page> <outdir> <tag> [views=] [night=] [combos=]`: walking frames.
 - `scripts/shots-drive.mjs <page> <outdir> <tag> [views=] [combos=] [start=]`: drive frames (Orangewood both ways,
-  toward the sign, off-ramp views with `start=CA-57_North`). Written, checked for syntax, **never run to the end**.
+  toward the sign, off-ramp views with `start=CA-57_North`). The 390x844 Retro pass ran; the Ultra pass ended with
+  the page closed; the off-ramp views have never run.
 - `scripts/export-faces.mjs`, `scripts/preview.py`: the shared plan's faces, drawn without a browser.
 - `scripts/export-drive.mjs`, `scripts/preview-drive.py`: the drive's street tiles, drawn without a browser.
 
