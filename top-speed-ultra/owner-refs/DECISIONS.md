@@ -2181,6 +2181,9 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - 2026-12-22 2:40 PM PT: the owner: "Yes and merge everything from every chat and tell me what's left". Yes = build Orange Grove, Pier Club, Santa Ana and
   High Tide into the Wardrobe and the cases. Merge = every chat's finished, tested work goes into v98; unfinished work is listed, not forced in.
 
+- 2026-12-22 2:47 PM PT: the owner: "push v98 live once it passes". A go for v98 on both links after its checks, no further question needed. What is already
+  joined goes live first; the neon HUD and menus follow the same night when they pass.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
