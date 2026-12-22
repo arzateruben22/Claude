@@ -19,8 +19,8 @@ export interface Can {
   live: boolean; path: Path | null; s: number; lane: number; d: number; x: number; y: number; z: number;
   born: number; gone: number; was: number; dare: Dare; id: number;       // gone: when it left the road, -1 while on it
 }
-/** the lanes police hardware will be in when you are this many seconds on (Squad.closed) */
-export type Closed = (secs: number) => number;
+/** the lanes police hardware will be in when you are between `a` and `b` s on (Squad.closed) */
+export type Closed = (a: number, b: number, follow?: boolean) => number;
 const POP = 0.35;
 const SPOT = { x: 0, y: 0, z: 0, h: 0 };
 
@@ -45,7 +45,7 @@ export class Cans {
   /** One step. `t`: the run's time; `quiet`: no new ones now (off the freeway, the police held off). Returns the one you just swung through. */
   tick(t: number, v: PlayerView, T: Traffic, net: Network, roads: Pickups, strips: Strips, closed: Closed, quiet: boolean): Can | null {
     let got: Can | null = null;
-    if (t >= this.check) { this.check = t + 0.25; this.recheck(t, v, T); }
+    if (t >= this.check) { this.check = t + 0.25; this.recheck(t, v, T, closed); }
     if (!quiet && t >= this.next) this.place(t, v, T, net, roads, strips, closed);
     for (const c of this.list) {
       if (!c.live) continue;
@@ -62,25 +62,36 @@ export class Cans {
     return got;
   }
 
-  // one a car has moved into, or will be in as you get there, goes out (not in the last second: then it is yours to judge)
-  private recheck(t: number, v: PlayerView, T: Traffic) {
+  // the lanes a canister may not be in, `eta` s on: where police hardware is as you get to it, and where taking it would
+  // carry you into hardware while it burns (a truck that still follows your lane: any lane)
+  private shut(closed: Closed, eta: number) { return closed(eta - 1.3, eta + 1.3) | closed(eta, eta + CHASE.nitro.burn + 1.5, true); }
+  // the road after a canister at `s` in `lane`, `eta` s on, at the speed it gives from `sp`: open in its lane, or in one beside it
+  private after(T: Traffic, p: Path, lane: number, s: number, eta: number, sp: number) {
+    const N = CHASE.nitro, fast = sp + N.fast, o = open(T, p, lane, s, eta, fast);
+    if (o < 1) return false;
+    return o >= N.clear || Math.max(lane > 0 ? open(T, p, lane - 1, s - 12, eta, fast) : 0, lane < p.lanes - 1 ? open(T, p, lane + 1, s - 12, eta, fast) : 0) >= N.clear;
+  }
+  // one a car has moved into, or will be in as you get there, goes out; so does one the road has closed behind: police
+  // hardware in its lane, or no open road after it any more (not in the last second: then it is yours to judge)
+  private recheck(t: number, v: PlayerView, T: Traffic, closed: Closed) {
     for (const c of this.list) {
       if (!c.live || c.gone >= 0 || c.path !== v.path) continue;
-      const eta = (c.s - v.s) / Math.max(8, v.v);
+      const sp = Math.max(8, v.v), eta = (c.s - v.s) / sp;
       let on = false;
       for (const o of T.cars) if (o.path === c.path && Math.abs(o.d - c.d) < 2.2 && Math.abs(o.s - c.s) < T.classes[o.cls].len / 2 + 1.2) { on = true; break; }
-      if (on || (eta > 1 && eta < 2.6 && busy(T, c.path!, c.lane, c.s, eta, 1.5))) { c.gone = t; this.stats.out++; }
+      if (!on && eta > 1) on = (eta < 2.6 && busy(T, c.path!, c.lane, c.s, eta, 1.5)) || !!(this.shut(closed, eta) & (1 << c.lane)) || !this.after(T, c.path!, c.lane, c.s, eta, sp);
+      if (on) { c.gone = t; this.stats.out++; }
     }
   }
 
   // the best dare round `s0` (reached in `eta0` s at `sp` m/s): spots 24 m apart, every lane (`by`: only the lanes next to it)
   private seek(v: PlayerView, T: Traffic, net: Network, roads: Pickups, strips: Strips, closed: Closed, s0: number, eta0: number, sp: number, by: number) {
-    const p = v.path, mine = p.laneOf(v.d), clear = CHASE.nitro.clear;
+    const p = v.path, mine = p.laneOf(v.d);
     let best = -1e9; this.fl = -1;
     for (let k = -3; k <= 3; k++) {
       const s = s0 + k * 24, eta = eta0 + (k * 24) / sp;
       if (s < 80 || s > p.end - 420 || s < v.s + 90 || roads.byJunction(p, s)) continue;
-      const shut = closed(eta), past = closed(eta - 1.2) | closed(eta - 0.6);
+      const shut = this.shut(closed, eta), past = closed(eta - 2.5, eta - 0.1);
       for (let lane = 0; lane < p.lanes; lane++) {
         if ((shut & (1 << lane)) || (by >= 0 && Math.abs(lane - by) !== 1)) continue;
         // not under a strip, and not so close behind one that the spikes come first
@@ -88,9 +99,7 @@ export class Cans {
         for (const q of strips.list) if (q.live && q.path === p && (q.mask & (1 << lane))) { const gap = s - q.s; if (gap > -14 && gap < 34) under = true; else if (gap > 0) before = Math.min(before, gap); }
         if (under || busy(T, p, lane, s, eta, 7)) continue;
         // the road after it, at the speed it gives: open in its lane, or in the one beside it
-        const fast = sp + 16, o = open(T, p, lane, s, eta, fast);
-        if (o < 1) continue;
-        if (o < clear && Math.max(lane > 0 ? open(T, p, lane - 1, s - 12, eta, fast) : 0, lane < p.lanes - 1 ? open(T, p, lane + 1, s - 12, eta, fast) : 0) < clear) continue;
+        if (!this.after(T, p, lane, s, eta, sp)) continue;
         let score = this.r() * 1.2 - Math.abs(lane - mine) * 0.35 + (lane === mine ? -1.2 : 0), why: Dare = 'open', near = 0, truck = false;
         for (const c of T.cars) {
           if (c.path !== p || c.cop || (Math.abs(c.lane - lane) !== 1 && Math.abs(c.to - lane) !== 1)) continue;

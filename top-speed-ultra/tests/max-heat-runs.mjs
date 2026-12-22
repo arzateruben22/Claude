@@ -26,16 +26,18 @@ export async function playRun(M, g, { bot, seed, camp = '', campHeat = 1, secs =
   const B = new Bot(M, g, bot, seed, { camp, campHeat });
   const R = { bot, seed, camp, t: 0, h: [0, 0, 0, 0, 0, 0], arrive: [], near60: 0, under: 0, gaps: [], tight: 0, rows: 0, noWay: 0, vsum: 0, vmax: 0, nitroCrash: 0, spikeEnd: 0, kinds: {}, fail: '', near: '' };
   let n = 0, heat = X.heat, came = 0, nitroAt = -1e9, hitAt = -1e9; const N = Math.round(secs / DT), log = [], rowsSeen = new Set(), had = new Set();
-  let firstUnit = -1;
+  let firstUnit = -1; const ids = [];
   for (; n < N && !g.over; n++) {
+    ids.length = 0; for (const c of T.cops) ids.push(c.id);        // (who is out before this step: a heat's own unit may join in the step the heat comes)
     B.steer(g.input.c); step(g);
     const p = g.phys, h = X.heat;
     if (h !== heat) {
-      if (h > heat) { R.h[h] = R.h[h] || +X.t.toFixed(2); came = X.t; firstUnit = -1; had.clear(); for (const c of T.cops) had.add(c.id); }
+      if (h > heat) { R.h[h] = R.h[h] || +X.t.toFixed(2); came = X.t; firstUnit = -1; had.clear(); for (const id of ids) had.add(id); }
       heat = h;
     }
     // each new heat's first new unit: when it is on the road
     if (came && firstUnit < 0) for (const c of T.cops) if (!had.has(c.id)) { firstUnit = X.t - came; R.arrive.push(+firstUnit.toFixed(2)); came = 0; break; }
+    if (came && firstUnit < 0 && (g.over || n === N - 1) && X.t - came > 3) R.arrive.push(+(X.t - came).toFixed(2));   // (one that never came counts as late)
     if (h >= 5 && X.squad.near >= 0 && X.squad.near <= 60) R.near60 += DT;
     R.vsum += p.vx; R.vmax = Math.max(R.vmax, p.vx);
     // walk every row of every wave: as you meet it, is there a way through on the ground, whatever the plan said?

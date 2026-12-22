@@ -55,9 +55,9 @@ export const CHASE = {
     clear: 170,                      // m before it: its open lane is kept clear of traffic this far back
     lock: 3.5,                       // s before: the open lane no longer changes
     stripGap: 2.6,                   // s from one row to a spike strip after it, at least
-    // the armoured truck keeps to your lane (at truckTrack m/s) until you are truckLead s from it, then holds its own and
-    // brakes at truckG m/s2 for truckS s; the wedge closes its middle wedgeLead s before you are there, at wedgeRate m/s
-    truckLead: [0, 0, 0, 0, 3, 2.7], truckG: 6.5, truckS: 2.2, truckTrack: 2.4,
+    // the armoured truck keeps to your lane (at truckTrack m/s) until truckSet s out, then stays in the one it is in and
+    // brakes there at truckG m/s2 for truckS s once you are truckLead s from it; the wedge closes its middle wedgeLead s before you are there, at wedgeRate m/s
+    truckSet: [0, 0, 0, 0, 4.6, 4.2], truckLead: [0, 0, 0, 0, 3, 2.7], truckG: [0, 0, 0, 0, 5.5, 6.5], truckS: 2.2, truckTrack: 2.4,
     wedgeLead: [0, 0, 0, 0, 3, 2.7], wedgeRate: 2.6,
   },
   // ---- 3. spikes
@@ -89,6 +89,7 @@ export const CHASE = {
     mph: 60, moreMph: 25,            // mph over the car's own top speed; each link of a chain adds
     chain: 2.5, links: 3,            // s after a burn that the next still chains; the most links
     pair: 0.3, pairS: 2.1,           // how often two come in a row, and s between them
+    fast: 16,                        // m/s: how much faster you are taken to be after one, when the road behind it is judged
     clear: 2.4,                      // s of open road (or an open lane beside it) after taking one
   },
   // ---- the searchlight and the jets (their rules; the pictures come later)

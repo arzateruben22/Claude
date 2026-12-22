@@ -61,7 +61,7 @@ export class Squad {
 
   reset(seed: number, heat = 1) {
     this.r = rng(seed); this.phase = 'free'; this.air = 0; this.wait = 0; this.brakeT = 0; this.near = -1; this.tail = 0; this.spawnT = 2.5; this.waves = 0; this.joined = 0; this.heat = heat; this.first = true;
-    this.log = []; this.deck.length = 0; this.freshT = -1; this.freshAt = -1; this.easy = 0; this.on = true; this.turnT = 0; this.mate = -1;
+    this.log = []; this.deck.length = 0; this.freshT = -1; this.freshAt = -1; this.easy = 0; this.on = true; this.turnT = 0; this.mate = -1; this.pick = 0;
     for (const k of this.rows) this.clearRow(k);
   }
   private clearRow(k: Row) {
@@ -79,8 +79,13 @@ export class Squad {
   }
   /** a breath from outside: the jets */
   breathe(secs: number) { this.air = Math.max(this.air, secs); this.wait = Math.max(this.wait, secs - 1); }
-  /** the lanes hardware will be in when you are `secs` s on (the nitro asks) */
-  readonly closed = (secs: number) => { let m = 0; for (const k of this.rows) if (k.live && !k.met && Math.abs(k.eta - secs) < 1.3) m |= k.mask; return m; };
+  /** the lanes hardware will be in when you are between `a` and `b` s on (the nitro asks); `follow`: a truck that still
+   * keeps to your lane counts as every lane */
+  readonly closed = (a: number, b: number, follow = false) => {
+    let m = 0;
+    for (const k of this.rows) if (k.live && !k.met && k.eta > a && k.eta < b) m |= follow && k.kind === 'truck' && k.phase === 0 ? -1 : k.mask;
+    return m;
+  };
   /** the row you meet next, or null */
   get next(): Row | null { let b: Row | null = null; for (const k of this.rows) if (k.live && k.out && !k.met && (!b || k.eta < b.eta)) b = k; return b; }
 
@@ -121,12 +126,14 @@ export class Squad {
     this.spawnT -= dt;
     if (this.freshT >= 0) { this.freshT += dt; if (this.freshT > 6) this.freshT = -1; }
     this.easy = T.cop.cap && v.v > T.cop.cap * 0.97 ? 0 : this.easy + dt;
-    const fresh = this.freshT >= 0, want = CHASE.tail[h] + (fresh ? 1 : 0);
+    const fresh = this.freshT >= 0;
+    // a new heat's own unit comes whatever is out already, in the first free place behind you (the last of the old ones
+    // peels off behind, as ever); the others while the tail is short of its number
     // (at Heat 5 nobody new turns up behind you while they are losing you, until you have been slow enough for 2 s)
-    if (!quiet && this.spawnT <= 0 && tail < want && cops.length < CHASE.units[h] + (fresh ? 1 : 0) && (losing < 1 || this.easy > 2)) {
+    if (!quiet && this.spawnT <= 0 && (fresh ? cops.length < CHASE.units[h] + 2 : tail < CHASE.tail[h] && cops.length < CHASE.units[h] && (losing < 1 || this.easy > 2))) {
       const [a, b] = fresh || !cops.length ? CHASE.first : CHASE.behind, kind: UnitKind = this.r() < CHASE.suv[h] || (fresh && h === 3) ? 'suv' : 'patrol';
-      if (this.join(kind, v, T, lerp(a, b, this.r()) + (losing >= 1 ? 25 : 0))) { this.spawnT = CHASE.every[h]; if (fresh) { this.freshAt = t; this.freshT = -1; } }
-      else this.spawnT = 0.4;
+      if (this.join(kind, v, T, lerp(a, b, this.r()) + (losing >= 1 && !fresh ? 25 : 0), fresh)) { this.spawnT = CHASE.every[h]; if (fresh) { this.freshAt = t; this.freshT = -1; } }
+      else this.spawnT = fresh ? 0.1 : 0.4;
     }
 
     // the waves
@@ -137,12 +144,17 @@ export class Squad {
   }
 
   private drop(c: TrafficCar) { c.v = -1; c.order = null; }     // (Traffic.step takes it off the road at its next step)
-  private join(kind: UnitKind, v: PlayerView, T: Traffic, back: number) {
-    const p = v.path, s = v.s - back; if (s < 5) return false;
-    const mine = p.laneOf(v.d), a = this.r(), lane = clamp(mine + (a < 0.4 ? 0 : a < 0.7 ? -1 : 1), 0, p.lanes - 1);
-    const c = T.addKind(kind, p, s, lane, Math.max(0, v.v * 0.98)); if (!c) return false;
-    this.joined++;
-    return true;
+  // `sure`: any lane will do, and a little further back if it must be (a new heat's own unit)
+  private join(kind: UnitKind, v: PlayerView, T: Traffic, back: number, sure = false) {
+    const p = v.path, n = p.lanes, mine = p.laneOf(v.d), a = this.r(), first = clamp(mine + (a < 0.4 ? 0 : a < 0.7 ? -1 : 1), 0, n - 1);
+    for (let k = 0; k < (sure ? 3 : 1); k++) {
+      const s = v.s - back - k * 22; if (s < 5) return false;
+      for (let i = 0; i < (sure ? 2 * n : 1); i++) {
+        const lane = first + (i % 2 ? (i + 1) >> 1 : -(i >> 1)); if (lane < 0 || lane >= n) continue;
+        if (T.addKind(kind, p, s, lane, Math.max(0, v.v * 0.98))) { this.joined++; return true; }
+      }
+    }
+    return false;
   }
 
   // ------------------------------------------------------------------------------------------------ a wave
@@ -321,19 +333,22 @@ export class Squad {
     for (const u of k.units) {
       const o = u.order; if (!o || u.path !== p) continue;
       const gap = u.s - v.s - (T.classes[u.cls].len + v.len) / 2;
-      if (k.kind !== 'truck' || k.phase === 0) { if (gap > 30) o.v = clamp(v.v - clamp(gap / Math.max(0.6, k.eta), lo, hi), 7, 46); }
+      if (k.kind !== 'truck' || k.phase < 2) { if (gap > 30) o.v = clamp(v.v - clamp(gap / Math.max(0.6, k.eta), lo, hi), 7, 46); }
       if (k.kind === 'truck') {
+        const away = Math.max(8, v.v - u.v), lane = p.laneOf(u.d);
         if (k.phase === 0) {
-          // it keeps to your lane as well as a truck can
+          // it keeps to your lane as well as a truck can, until it has picked the one it will brake in (truckSet s out):
+          // from then on the lane it is in is the one to be out of
           o.d = clamp(v.d, p.laneCenter(0), p.laneCenter(p.lanes - 1)); o.lat = W.truckTrack;
-          const away = Math.max(8, v.v - u.v);
+          if (k.eta < W.truckSet[this.heat] || gap < away * W.truckLead[this.heat]) { k.phase = 1; o.d = p.laneCenter(lane); k.n = p.lanes; k.mask = 1 << lane; if (k.rec) k.rec.mask = k.mask; }
+        } else if (k.phase === 1) {
+          k.mask = 1 << lane;
           if (gap < away * W.truckLead[this.heat]) {
-            const lane = p.laneOf(u.d);
             const l = beside(T, v, lane - 1, 7, 26 + away), r = beside(T, v, lane + 1, 7, 26 + away);
-            if (l || r) { k.phase = 1; k.n = p.lanes; o.d = p.laneCenter(lane); k.mask = 1 << lane; k.open = l && (!r || lane - 1 === k.open) ? lane - 1 : lane + 1; if (k.rec) { k.rec.mask = k.mask; k.rec.open = k.open; } k.age = Math.max(k.age, 0); this.brakeT = W.truckS; }
+            if (l || r) { k.phase = 2; k.open = l && (!r || lane - 1 === k.open) ? lane - 1 : lane + 1; if (k.rec) { k.rec.mask = k.mask; k.rec.open = k.open; } this.brakeT = W.truckS; }
             else o.v = Math.max(o.v, v.v - 5);                   // (boxed in on both sides: it holds off until there is a way round)
           }
-        } else if (this.brakeT > 0) { this.brakeT -= dt; o.v = Math.max(6, u.v / Math.pow(1 + W.truckG / 8, 0.25)); }   // (the driver model's own braking law, solved for truckG)
+        } else if (this.brakeT > 0) { this.brakeT -= dt; o.v = Math.max(6, u.v / Math.pow(1 + W.truckG[this.heat] / 8, 0.25)); }   // (the driver model's own braking law, solved for truckG)
       } else if (k.kind === 'wedge') {
         if (k.phase === 0 && gap < Math.max(8, v.v - u.v) * W.wedgeLead[this.heat]) k.phase = 1;
         if (k.phase === 1) { let m = 0; while (!(k.mask & (1 << m))) m++; const mid = p.laneCenter(m); o.d = u === k.units[0] ? mid - 1.25 : mid + 1.25; o.lat = W.wedgeRate; }
