@@ -50,8 +50,8 @@ for (let i = 0; i < 4096; i++) { const v = i / 4095; SRGB[i] = Math.round(255 * 
 const toSrgb = (v: number) => SRGB[clamp(Math.round(v * 4095), 0, 4095)];
 
 // ------------------------------------------------------------------------------------------------ texture plumbing
-function dataTex(data: Uint8Array, w: number, h: number, srgb: boolean) {
-  const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+function dataTex(data: Uint8Array, w: number, h: number, srgb: boolean, format: THREE.PixelFormat = THREE.RGBAFormat) {
+  const t = new THREE.DataTexture(data, w, h, format);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.generateMipmaps = true;
@@ -89,19 +89,19 @@ function normals(h: Float32Array, w: number, hh: number, strength: number) {
 }
 // a grey (or tinted) albedo and a roughness map from per-pixel callbacks
 function maps(n: number, fn: (x: number, y: number, o: { a: number; r: number; g: number; b: number; rough: number; h: number }) => void, strength: number, wantAlbedo = true, wantRough = true) {
-  const alb = new Uint8Array(n * n * 4), rough = new Uint8Array(n * n * 4), height = new Float32Array(n * n);
+  const alb = new Uint8Array(n * n * 4), rough = new Uint8Array(n * n * 2), height = new Float32Array(n * n);
   const o = { a: 0, r: -1, g: 0, b: 0, rough: 0.5, h: 0 };
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     o.r = -1; fn(x, y, o);
     const i = (y * n + x) * 4;
     if (o.r < 0) { const v = toSrgb(o.a); alb[i] = alb[i + 1] = alb[i + 2] = v; } else { alb[i] = toSrgb(o.r); alb[i + 1] = toSrgb(o.g); alb[i + 2] = toSrgb(o.b); }
     alb[i + 3] = 255;
-    rough[i] = rough[i + 2] = 0; rough[i + 1] = clamp(o.rough, 0, 1) * 255; rough[i + 3] = 255;
+    rough[i / 2 + 1] = clamp(o.rough, 0, 1) * 255;                 // (two channels: three reads green)
     height[y * n + x] = o.h;
   }
   return {
     map: wantAlbedo ? dataTex(alb, n, n, true) : undefined,
-    roughnessMap: wantRough ? dataTex(rough, n, n, false) : undefined,
+    roughnessMap: wantRough ? dataTex(rough, n, n, false, THREE.RGFormat) : undefined,
     normalMap: normals(height, n, n, strength),
   };
 }
