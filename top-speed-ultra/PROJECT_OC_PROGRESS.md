@@ -40,15 +40,15 @@ Build plan steps 2 to 5 (the merging doors, step 6, and the chase on foot, step 
 - The race tune in a round (`tagTune`) was already on this branch and is unchanged.
 
 **Checked**
-- `tests/splash.mjs`: 14 of 14. `tests/cops-robbers.mjs`: 20 of 20 (both in Node, before the browser wiring).
+- `tests/splash.mjs`: 14 of 14. `tests/cops-robbers.mjs`: 20 of 20 (both in Node, run again on the final code).
 - `tests/cops-robbers-play.mjs --rounds=100` (Node, 410 rounds with stand-in players, not people): the player wins 55 % opening as
   Robber and 56 % as Cop (56 % together, 50 to 70 wanted); swaps 4 in the middle case; two or more swaps in 96 % of rounds; first round:
   first splash within 10 s in 100 %, a slower stand-in wins 60 %, the average one 96 % (it is meant to be easy). An idle player always loses.
-- `npm run build` (with its type check): passed. Two small edits came after the splasher's trim and the build's start: a comment only.
+- `npm run build` (with its type check): passed. `dist/` (06:03 AM PT) holds all of this work.
 - The real Splasher from eight sides and as black outlines: `control/ui/cops-robbers-2026-12-21/pov/splasher-8-angles.png`, taken before
-  the trim from 2,676 triangles. No tube, handle or trigger from any side.
+  the trim (2,676 triangles then; the count after it is worked out, not printed: retake it with `tools/splasher-angles.mjs`). No tube, handle or trigger from any side.
 
-**Not run (the shared machine's line was longer than a job may wait, 2 hours; three jobs were stopped in it)**
+**Not run (the shared machine's line was longer than a job may wait, 2 hours; builds, the regression group and the frames timed out in it)**
 - Every browser check of this work: the `cops-robbers` regression group, `transitions`, `cops-robbers-stash`, `anaheim-park --tag`,
   the phone budget. No picture of the round, the HUD, the button or the menu has been taken, so none of it has been looked at.
 
