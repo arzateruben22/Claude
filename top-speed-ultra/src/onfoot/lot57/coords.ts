@@ -13,6 +13,15 @@ export const GROUND_M = 45.1;
 export const toLocal = (gx: number, gz: number): [number, number] => [gx - ORIGIN.x, gz - ORIGIN.z];
 export const toGame = (lx: number, lz: number): [number, number] => [lx + ORIGIN.x, lz + ORIGIN.z];
 
+// The old bowl's footprint is a horseshoe around the pitch. A common apron
+// covers both, leaving the outer 25 m of the grounds to the mapped parking.
+export function ballparkApron(park: { x: number; z: number; rx: number; rz: number }): [number, number][] {
+  return Array.from({ length: 24 }, (_, i) => {
+    const a = i * Math.PI / 12;
+    return [park.x + (park.rx - 25) * Math.sin(a), park.z + (park.rz - 25) * Math.cos(a)];
+  });
+}
+
 /** what the page draws from the Anaheim slice (local metres): the stadium, the 57 and the business park. The page's
  *  Vite config trims the slice to this box at build time, so only what's drawn ships. */
 export const DATA_VIEW = { x0: -620, x1: 740, z0: -720, z1: 260 };

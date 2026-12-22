@@ -14,17 +14,16 @@ import { mulberry, hash32 } from '../engine/sim/rng';
 import * as THREE from 'three';
 import type { Player } from './player';
 import type { Venue, Seat, CounterSpot } from './venue';
-import type { Collider, ColliderSet } from './collide';
+import type { ColliderSet } from './collide';
 import type { Hud } from './hud';
 import { Items, ItemId, MENUS, Counter, itemName, isDrink, formOf } from './items';
 import { Crowd, Group, Npc, holdPose, placeHeld } from './npcs';
+import { blocksSight } from './sight';
 import type { Person } from '../people';
 
 export type ActLabel = 'Studio' | 'Decorate' | 'Pick up' | 'Leave' | 'Stand' | 'Drive' | 'Order' | 'Join' | 'Sit';
 
-const SIGHT = new Set(['wall', 'fence', 'gate', 'glass', 'door', 'building', 'truck', 'tank', 'sign', 'cage', 'generator']);
-/** what you can't act through: walls and the like (thin poles and posts don't count, a tank does) */
-export const blocksSight = (o: Collider) => SIGHT.has(o.tag) || (o.tall && !(o.k === 'circ' && o.r < 0.5));
+export { blocksSight };
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const RANGE = { seat: 1.4, counter: 1.5, join: 2.2, pick: 1.8 };

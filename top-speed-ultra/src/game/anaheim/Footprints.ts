@@ -4,6 +4,7 @@ import type { StreetGraph } from './StreetGraph';
 import type { Batch } from './StreetMesh';
 import type { Banner } from './Banners';
 import { fascia, parapet, storefront } from './Shopfronts';
+import { kitFace, bladeHousing, roofScaffold } from './KitRules';
 import { blade, boardFor, cornerTube, crown, fasciaFor, litWindow, look as cyber, sign } from './Cyber';
 
 // tools/anaheim/footprints.mjs selects visible lots already carried by the
@@ -68,6 +69,15 @@ function cap(b:Batch,p:Vector2[],eave:number,top:number,colour:number) {
 
 // (a lot drawn from its measured outline, not as the extract's rectangle)
 export const hasPlan = (lot:number[]) => plans.has(key(lot[0],lot[1]));
+// (neon pass 3) a measured outline's corners in metres, for the kit's and the people's clearance (KitRules.inBuilding)
+const outlines = new Map<number,number[]>();
+export function outlineOf(lot:number[]) {
+  const k = key(lot[0],lot[1]), row = plans.get(k);
+  if (!row) return null;
+  let o = outlines.get(k);
+  if (!o) { o = []; for (let i=7;i<row.length;i+=2) o.push((row[0]+row[i])/10,(row[1]+row[i+1])/10); outlines.set(k,o); }
+  return o;
+}
 export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []) {
   const row=plans.get(key(lot[0],lot[1]));
   if (!row) return false;
@@ -138,16 +148,23 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     }
     if (!glaze) continue;
     const span=half-Math.min(0.65,half*0.13), lit=(seed+i)%3===0;
+    // (neon pass 3) the street kit on this face (KitRules.kitFace)
+    const kit=kitFace(b,g,{cx,cz,nx:dz,nz:-dx,half,span,height:h,floors,step,main,shop:shop && (main || corner),tall:top>=14,
+      industrial:false,flats:look===HOTEL || look===OFFICE || look===FLATS,house:look===HOUSE || look===DECK,near,entry:0,depth:Math.min(8,length/3),
+      seed:seed+i,rim:neon || cy.second});
     if (main && returning) parapet(b,cx,cz,dz,-dx,span,h,top,seed,trim);
     if (shop && (main || corner)) storefront(signs,cx,cz,dz,-dx,span,Math.min(h,step+.85),seed+i);
     // Hotels' names on their roofs, other low and mid roofs now and then; a holographic panel or (on the tallest)
     // the game's own billboard on the edge after the front. A shop's blade sign stays under a roof sign.
     const roofSign = main && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1));
+    const before=b.neon.length;
     if (shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h,half,
       fascia(span,Math.min(h,step+.85)),roofSign ? top+0.05 : Infinity);
+    if (b.neon.length>before) bladeHousing(b,g,b.neon[before],dz,-dx);
     if (roofSign) {
       const sw=Math.min(7.5,w*0.7), t=sw/4;
       sign(b.neon,b.glints,cx-dz*0.5,cz+dx*0.5,Math.atan2(dz,-dx),top+0.18+t/2,sw,t,fasciaFor(cy,look===HOTEL),true,cy.phase,near,2.9);
+      if (near) roofScaffold(b,cx-dz*0.5,cz+dx*0.5,dz,-dx,top+0.18,sw,t);
     }
     if (i===(front+1)%p.length && !main && w>=6 && look!==HOUSE && look!==DECK && (top>=16 || (top>=9 && cy.hash%2===0))) {
       const holo=top<16, sw=Math.min(holo ? 6 : 14,w*(holo ? 0.55 : 0.75)), t=sw/2;
@@ -254,8 +271,10 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
           b.tone(1,1,0.45,0.45);
           const colour=look===SHOP ? canvas[(seed+j)%canvas.length] : accent;
           const rise=shop ? .24 : district===0 ? 0.55 : district===1 ? 0.33 : 0.17;
-          panel(u-width,u+width,y-(shop ? .39 : .2),y+rise,colour,shop ? 1.34 : 1.06,0.04);
-          b.tone(1.12,1.12,0.62,0.62);
+          if (!(shop && kit.awning)) {
+            panel(u-width,u+width,y-(shop ? .39 : .2),y+rise,colour,shop ? 1.34 : 1.06,0.04);
+            b.tone(1.12,1.12,0.62,0.62);
+          }
           if (look!==SHOP) panel(u-width,u+width,y-0.34,y-0.2,colour,1.06);
           else if (j) {
             const joint=u-span/bays;

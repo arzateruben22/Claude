@@ -6,22 +6,25 @@
 //          action, V the view, C the car, Esc to pause.
 //   Gamepad: left stick to walk, right stick to look, A the action, X the second, Y the view, B to stand or leave,
 //          Back the car, Start to pause.
+//   In a Cops & Robbers round (Game's FootRound): F, Enter or the right bumper lobs paint, and so does a mouse click.
 import type { Stick } from './player';
 
-export type Action = 'act' | 'act2' | 'view' | 'car' | 'carSkip' | 'pause' | 'stand';
+export type Action = 'act' | 'act2' | 'view' | 'car' | 'carSkip' | 'pause' | 'stand' | 'splash';
 
 /** standard-mapping buttons: A the action, B stand or leave, X the second action, Y the view, Back the car, Start pause */
 const NO_PADS: (Gamepad | null)[] = [];
-const PAD_ACTIONS: (Action | undefined)[] = ['act', 'stand', 'act2', 'view', undefined, undefined, undefined, undefined, 'car', 'pause'];
+const PAD_ACTIONS: (Action | undefined)[] = ['act', 'stand', 'act2', 'view', undefined, 'splash', undefined, undefined, 'car', 'pause'];
 
 interface Touch { id: number; kind: 'stick' | 'look'; x0: number; y0: number; x: number; y: number; t0: number; moved: number }
 
 export class Input {
   stick: Stick = { x: 0, y: 0, run: false };
   lookDX = 0; lookDY = 0;
-  taps: { x: number; y: number }[] = [];
+  taps: { x: number; y: number; mouse?: boolean }[] = [];
   actions: Action[] = [];
   enabled = true;
+  /** F, Enter or the pad's right bumper is down */
+  get splashHeld() { return this.enabled && (this.keys.has('f') || this.keys.has('Enter') || !!this.padPrev[5]); }
   lastKind: 'touch' | 'mouse' | 'keys' | 'pad' | null = null;
   private keys = new Set<string>();
   private touches = new Map<number, Touch>();
@@ -73,7 +76,7 @@ export class Input {
     this.touches.delete(e.pointerId);
     if (performance.now() - t.t0 < 220 && t.moved < 12) {
       const r = this.el.getBoundingClientRect();
-      this.taps.push({ x: t.x0 - r.left, y: t.y0 - r.top });
+      this.taps.push({ x: t.x0 - r.left, y: t.y0 - r.top, mouse: e.pointerType === 'mouse' });
     }
     if (t.kind === 'stick') this.hideStick();
   };
@@ -103,6 +106,7 @@ export class Input {
         else if (k === 'q') this.actions.push('act2');
         else if (k === 'v') this.actions.push('view');
         else if (k === 'c') this.actions.push('car');
+        else if (k === 'f' || k === 'Enter') this.actions.push('splash');
         else if (k === 'Escape') this.actions.push('pause');
       }
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(k) && this.enabled) e.preventDefault();

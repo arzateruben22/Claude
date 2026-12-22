@@ -9,6 +9,7 @@ import { walkingPhone, walkingLean } from '../game/render/budget';
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
+import { rSignPlinths } from './schefller/plan';
 import { sampleFigures, type FigureSample } from './engine/figure-probe';
 import { venueBuffers, venueRatio } from './engine/venue-resolution';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
@@ -16,6 +17,7 @@ import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
+import { PLAZA_PALM } from './schefller/plan';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Environment } from '../game/env/Environment';
 import { configureTextures } from '../game/textures';
@@ -38,7 +40,7 @@ import { buildHouse, frame as houseFrame, HouseGrid, whereIs } from './venues/ho
 import { DEST, buildFrames, installGallery, roomAt } from './venues/house/gallery';
 import { HALF_W, DEPTH, HOUSE_NAME } from './venues/house/def';
 import { mountStudio } from '../ui/house';
-import { Player, STEP, View, Goal } from './lot57/player';
+import { JOG, Player, STEP, View, Goal } from './lot57/player';
 import { Input, Action } from './lot57/input';
 import { Hud, loading, doneLoading } from './lot57/hud';
 import { readDriver, driverPerson, eyeHeight } from './lot57/driver';
@@ -51,8 +53,11 @@ import { Doings, ActLabel } from './lot57/doings';
 import { useWorkers } from './lot57/crowdview';
 import { serveBuilds } from './lot57/crowd-worker';
 import { Embed, MountOptions, mountPage, optionsToParams } from './embed';
+import { glassLight } from '../ui/chatGlass';
 import { PatioSound } from './lot57/ambience';
 import { Look } from './lot57/look';
+import { TagChase } from './lot57/tagChase';
+import { rivalCar } from './lot57/tagSpot';
 import { LotFans } from './lot57/fans';
 import { fanClubGate, arcPlaces, FAN } from './engine/fan-club';
 
@@ -268,18 +273,23 @@ async function main(page: Embed, o: MountOptions) {
   const lampGeo = new THREE.BufferGeometry(); lampGeo.setAttribute('position', new THREE.Float32BufferAttribute(lampPts.flat(), 3));
   const lampGlow = new THREE.Points(lampGeo, mats.lampGlow); lampGlow.name = 'lamp-glow'; lampGlow.renderOrder = 5; world.add(lampGlow);
   // the pools of light on the ground under the same heads (a disc about as wide as the pole is tall), one draw call
+  const pg = new THREE.BufferGeometry();
   {
-    const P: number[] = [], U: number[] = [];
-    for (const [x, y, z] of lampPts) {
-      const r = 0.95 * y, h = 0.17;
+    // Pool the R's reflected light with the existing street lamps, including on Low.
+    const P: number[] = [], U: number[] = [], colours: number[] = [];
+    const lights = [...lampPts, ...rSignPlinths().map(p => [p.x, 14, p.z])];
+    lights.forEach(([x, y, z], i) => {
+      const sign = i >= lampPts.length, r = 0.95 * y, h = sign ? 0.06 : 0.17;
+      for (let v = 0; v < 6; v++) colours.push(...(sign ? [2.3, 0.14, 0.11] : [1, 1, 1]));
       P.push(x - r, h, z - r, x - r, h, z + r, x + r, h, z + r, x - r, h, z - r, x + r, h, z + r, x + r, h, z - r);
       U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0);
-    }
-    const pg = new THREE.BufferGeometry();
+    });
+    pg.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+    mats.pool.vertexColors = true;
     pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     pg.computeBoundingSphere();
-    const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lamp-pools'; pools.renderOrder = 4; world.add(pools);
   }
+  const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lamp-pools'; pools.renderOrder = 4; world.add(pools);
   // palms along Orangewood (the game's own models), instanced
   const trees: Tree[] = [...venue.trees, ...lot.trees, ...streets.palms.map((p) => ({ x: p.x, z: p.z, y: 0.15, s: p.h, kind: 'palm' as const }))];
   plantTrees(world, trees, quality);
@@ -292,6 +302,9 @@ async function main(page: Embed, o: MountOptions) {
   let parked = new ParkedCars(lot.stalls, carQuality(quality), nearCars(quality), quality === 'ultra', arrival);
   building.push(parked);
   let parkedFill: [number, number] = [0, 0];
+  // (Cops & Robbers: the computer driver's car, one more in the parked cars' own instances)
+  const rival = embed?.round ? { ...rivalCar(lot.mine, parked.placed()), paint: 0x1f5fc4 } : null;
+  parked.extra = rival;
   world.add(parked.group);
   venueInstances(scene, camera, (pack) => {
     pack(parked.group);
@@ -438,7 +451,9 @@ async function main(page: Embed, o: MountOptions) {
   let open = false, night = 0, share = 0, level: C.CrowdLevel = 'Closed', liveT = 0;
   // the frame at each preset (lot57/look.ts): the retro pass on Low, the composer on HD and Ultra; bloom is tuned to
   // the lights after dark there
-  const look = new Look(renderer, scene, camera, env.sun, env.flare, [env.mountains, env.sky, env.clouds], env);
+  // GTAO replaces every mesh material with opaque normals, even when the lamp lights are off.
+  // The additive pool quads have no normals and would paint black rectangles across the road.
+  const look = new Look(renderer, scene, camera, env.sun, env.flare, [env.mountains, env.sky, env.clouds, pools], env);
   building.push(look);
   look.spotSources = venue.lightSpots;
   const tuneBloom = () => look.setNight(night, open);
@@ -527,13 +542,16 @@ async function main(page: Embed, o: MountOptions) {
     place.textContent = (atHouse ? HOUSE_NAME : LOT57_NAME).toUpperCase();
     crowdChip.hidden = atHouse;
     hud.setPlace(C.fmtClock(clock), atHouse ? label[0].toUpperCase() + label.slice(1) :
-      open ? 'Open till ' + C.closesAt(clock.day, clock.hour) : 'Closed · opens ' + C.opensAt(clock.day, clock.hour));
+      open && embed?.round && !C.isOpen(clock.day, clock.hour) ? 'Open late' : open ? 'Open till ' + C.closesAt(clock.day, clock.hour) : 'Closed · opens ' + C.opensAt(clock.day, clock.hour));
   };
   const applyClock = (firstTime = false, settle = true) => {
     simDate = live ? new Date() : C.anaheimDate(clock.day, clock.hour);
     if (live) clock = C.liveClock();
     const wasOpen = open;
-    open = C.isOpen(clock.day, clock.hour); share = C.crowdShare(clock.day, clock.hour); level = C.crowdLevel(clock.day, clock.hour);
+    // (a Cops & Robbers round's stash is in the yard, so the place stays open late for one: the evening's lights and
+    // guests under tonight's sky. Out of a round the hours are the hours)
+    const late = !!embed?.round && !C.isOpen(clock.day, clock.hour), hrs = late ? C.lastOpen(clock.day, clock.hour) : clock;
+    open = C.isOpen(hrs.day, hrs.hour); share = C.crowdShare(hrs.day, hrs.hour); level = C.crowdLevel(hrs.day, hrs.hour);
     // (open or closed changed: a toast that said it was closed is out of date, so it goes; a new one may follow below)
     if (!firstTime && open !== wasOpen) hud.clearToast(/closed|opens/i);
     env.setVenueTime(simDate);
@@ -547,8 +565,8 @@ async function main(page: Embed, o: MountOptions) {
     // the simulated crowd: the parties the hour calls for (settled at once when the clock is set, arriving and leaving
     // over the minutes on the live clock), the staff, the walkers; nobody inside when it's closed
     if (!open) { doings.cancelAll(); fans?.cancel(); }
-    crowd.setCrowd(open, share, night > 0.5, clock.hour, settle);
-    mats.readerTex.draw(open ? `OPEN TILL ${C.closesAt(clock.day, clock.hour)}` : 'CLOSED', open ? 'Taproom · Yard · Trucks' : `Opens ${C.opensAt(clock.day, clock.hour)}`, open);
+    crowd.setCrowd(open, share, night > 0.5, hrs.hour, settle);
+    mats.readerTex.draw(late ? 'OPEN LATE' : open ? `OPEN TILL ${C.closesAt(clock.day, clock.hour)}` : 'CLOSED', open ? 'Taproom · Yard · Trucks' : `Opens ${C.opensAt(clock.day, clock.hour)}`, open);
     // parked cars: a few overnight, more as the simulated crowd grows (seeded by the day and hour)
     parkedFill = [open ? clamp(0.12 + share * 0.92, 0, 0.96) : 0.05, clock.day * 100 + Math.floor(clock.hour)];
     parked.fill(...parkedFill);
@@ -581,10 +599,11 @@ async function main(page: Embed, o: MountOptions) {
     const mobileUltra = walkingPhone() && qq === 'ultra';
     const { shadowLimit } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, 2, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
+    const densePhone = mobileUltra && devicePixelRatio > 1;   // (a dense phone's sun shadow covers 72 m, not 88: sharper at the memory fix's 2048)
     if (mobileUltra) {
-      // Keep Ultra's full 88 m span. Environment normally chooses HD's narrower box for a sub-4K map.
+      const half = densePhone ? 36 : 44;
       const sc = env.sun.shadow.camera;
-      sc.left = sc.bottom = -44; sc.right = sc.top = 44;
+      sc.left = sc.bottom = -half; sc.right = sc.top = half;
       sc.updateProjectionMatrix();
     }
     renderer.shadowMap.enabled = P.shadows > 0;
@@ -628,12 +647,12 @@ async function main(page: Embed, o: MountOptions) {
     if (parked.quality !== carQuality(qq) || parked.farDetail !== (qq === 'ultra')) {
       // the same cars in the same stalls (same seed), built from the other set of models
       world.remove(parked.group); parked.dispose();
-      parked = new ParkedCars(lot.stalls, carQuality(qq), nearCars(qq), qq === 'ultra', arrival); world.add(parked.group);
+      parked = new ParkedCars(lot.stalls, carQuality(qq), nearCars(qq), qq === 'ultra', arrival); parked.extra = rival; world.add(parked.group);
       parked.fill(...parkedFill); refreshDynamic();
     }
     parked.near = nearCars(qq); parked.nearDist = qq === 'low' ? 45 : Infinity; parked.update(player.x, player.z, true);
     hud.setQuality(qq);
-    look.apply(qq, pr);
+    look.apply(qq, pr, densePhone);
     compileVenue(renderer, scene, camera);
   };
   // The actual garage material, house sign and placed prints must be in
@@ -666,6 +685,34 @@ async function main(page: Embed, o: MountOptions) {
     return false;
   });
 
+  // Cops & Robbers' stash (the game passes it during a round, Lot 57 only): a gold bag on the ground with a tall gold
+  // beam over it, so it reads from the car. Two draw calls, no texture, no shadow; nothing at all outside a round.
+  const stash = embed?.stash ? (() => {
+    const at = embed.stash!, [sx, sz] = toLocal(at.x, at.z);
+    const hits = new THREE.Raycaster(new THREE.Vector3(sx, 60, sz), new THREE.Vector3(0, -1, 0), 0, 70).intersectObjects(world.children, true), hit = hits[hits.length - 1];   // (the lowest hit: the ground, not the string lights over it)
+    const g = new THREE.Group(); g.name = 'tag-stash'; g.position.set(sx, hit ? hit.point.y : 0, sz);
+    const gold = new THREE.MeshBasicMaterial({ color: 0xffcf4a, toneMapped: false, fog: false });
+    const bag = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), gold); bag.scale.set(1, 0.85, 1); bag.position.y = 0.32; bag.name = 'tag-stash-bag';
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 7, 16, 1, true).translate(0, 3.5, 0),
+      new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    beam.name = 'tag-stash-beam'; beam.renderOrder = 5;
+    for (const m of [bag, beam]) { m.castShadow = m.receiveShadow = false; m.userData.retroSkip = true; }
+    g.add(bag, beam); scene.add(g);
+    player.tapPace = JOG;   // (a tap jogs: walking there and back is 43 s, longer than the Cop gives you)
+    let t = 0;
+    return { tick(dt: number) { t += dt; g.visible = at.live(); bag.position.y = 0.32 + Math.sin(t * 2.4) * 0.06; bag.rotation.y = t * 0.8; } };
+  })() : null;
+
+  // Cops & Robbers on foot (lot57/tagChase.ts): the mitt, the computer driver, the paint. First person for the round.
+  const lotSoft: { x: number; z: number; r: number }[] = [];
+  const chase = embed?.round && rival ? new TagChase({
+    round: embed.round, scene, camera, player, set, grid, car: rival, sleeve: personOpts.outfit[0]?.color ?? 0x2b3440,
+    people: (out) => { crowd.soft(out); if (visitors) { visitors.soft(lotSoft, 0); for (let i = 0; i < lotSoft.length; i++) out.push(lotSoft[i]); } return out.length; },
+    bus: () => patioSound.bus, reduced: () => reduced, night: () => night,
+  }) : null;
+  const inRound = () => !!embed?.round?.live();
+  if (chase) player.view = 'first';
+
   // ------------------------------------------------------------------------------------------ input, HUD, actions
   const input = track(() => new Input(canvas, { stick: hud.stick, knob: hud.knob, car: hud.car }));
   const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.075, 12).rotateX(-Math.PI / 2), mats.dots, 200);
@@ -683,8 +730,13 @@ async function main(page: Embed, o: MountOptions) {
   /** what the action buttons offer here (lot57/doings.ts: Pick up, Leave, Stand, Drive, Order, Join, Sit) */
   let editor: (() => void) | undefined;
   let studioWalk: Player['path'] = null;
+  const onlyDrive: [ActLabel | null, ActLabel | null] = [null, null];
   const available = () => {
     const av = doings.available();
+    if (inRound() && !player.seat) {
+      onlyDrive[0] = av[0] === 'Drive' || av[1] === 'Drive' ? 'Drive' : null;   // (in a round: the way back to your car, nothing else)
+      return onlyDrive;
+    }
     if (!editor && !hud.orderOpen && !player.seat && !doings.joined && !doings.pending) {
       const room = roomAt(player.x, player.z);
       if (room) av[0] = 'Decorate';
@@ -743,7 +795,7 @@ async function main(page: Embed, o: MountOptions) {
     else if (returning()) hud.toast('Walking to your car · tap Car again to skip', 3);
     return !!p;
   };
-  const setView = (v?: View) => { player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
+  const setView = (v?: View) => { if (inRound()) v = 'first'; player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
   hud.setView(player.view); hud.setMotion(reduced);
   hud.onAct = (w) => { doAction(w); if (!editor) canvas.focus(); };
   hud.onView = (v) => setView(v);
@@ -779,7 +831,7 @@ async function main(page: Embed, o: MountOptions) {
     // what the ray hits first (its own stool or bench, at most)
     let seat: Seat | null = null, sd = 0.45, st = Infinity;
     for (const s of venue.seats) {
-      if (crowd.taken.has(s.id)) continue;
+      if (crowd.taken.has(s.id) || inRound()) continue;
       v.set(s.x - o.x, s.y + 0.15 - o.y, s.z - o.z); const t = v.dot(d); if (t < 0.3 || t > 40 || t > tWorld + 0.45) continue;
       const dist = v.addScaledVector(d, -t).length(), k = 1 + t * 0.02;
       const onIt = h ? Math.hypot(h.point.x - s.x, h.point.y - s.y - 0.15, h.point.z - s.z) < 0.7 : false;
@@ -787,7 +839,7 @@ async function main(page: Embed, o: MountOptions) {
     }
     // a person, also in front of the first hit
     const who = crowd.hit(ray.ray, Math.min(tWorld + 0.2, 60));
-    if (who && (!seat || who.t < st)) {
+    if (who && !inRound() && (!seat || who.t < st)) {
       const g = who.npc.group;
       if (g && !g.seated && g.ready) {
         lastTap = { kind: 'group', id: g.id };
@@ -803,7 +855,7 @@ async function main(page: Embed, o: MountOptions) {
     }
     if (seat) { lastTap = { kind: 'seat', id: seat.id }; return tapGo(seat.ax, seat.az, { seat }); }
     // the bar or a truck's window
-    if (h) { const cs = counterAt(h.point); if (cs && open) return walkToCounter(cs); }
+    if (h) { const cs = counterAt(h.point); if (cs && open && !inRound()) return walkToCounter(cs); }
     // the ground, or the foot of whatever wall the ray hits first
     let gx: number, gz: number;
     if (h && h.face && h.face.normal.y < 0.6) { const back = h.point.clone().addScaledVector(d, -0.5); gx = back.x; gz = back.z; }
@@ -850,6 +902,7 @@ async function main(page: Embed, o: MountOptions) {
       rankIdx[j] = i; rankD[j] = d;
     }
   };
+  let padHeld = false, stillAt = false;
   let fixedCam: { p: THREE.Vector3; t: THREE.Vector3 } | null = null;
   const camQ = q.get('cam')?.split(',').map(Number);
   if (camQ && camQ.length === 6) { const [a, b] = [toLocal(camQ[0], camQ[2]), toLocal(camQ[3], camQ[5])]; fixedCam = { p: new THREE.Vector3(a[0], camQ[1], a[1]), t: new THREE.Vector3(b[0], camQ[4], b[1]) }; }
@@ -958,7 +1011,7 @@ async function main(page: Embed, o: MountOptions) {
     renderer.info.autoReset = false;
     env.restore();
     env.restoreShadows();
-    look.apply(quality, renderer.getPixelRatio());
+    look.apply(quality, renderer.getPixelRatio(), quality === 'ultra' && walkingPhone() && devicePixelRatio > 1);
     // The distant crowd uses a painted atlas, unlike the CPU-backed venue maps.
     for (const n of crowd.npcs) crowd.view.paint(n);
     crowd.view.finishMips();
@@ -983,7 +1036,7 @@ async function main(page: Embed, o: MountOptions) {
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
     if (!frames) buffer.activate(onResize);
     if (resources !== renderer.properties) { restore(); lastT = now; }
-    const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    const dt = stillAt ? 1e-5 : Math.min(0.1, (now - lastT) / 1000); lastT = now;
     frameBody(dt, now);
   };
   /** one frame after its time step: the world, the camera, the draw (the frame loop, and stepFrames() for the checks
@@ -994,15 +1047,17 @@ async function main(page: Embed, o: MountOptions) {
     const look = input.poll(dt);
     for (let i = 0; !editor && i < input.actions.length; i++) handleAction(input.actions[i]);
     input.actions.length = 0;
-    for (let i = 0; i < input.taps.length; i++) if (!editor && !hud.paused) tapScreen(input.taps[i].x, input.taps[i].y);
+    for (let i = 0; i < input.taps.length; i++) if (!editor && !hud.paused) { if (input.taps[i].mouse && inRound()) { embed!.round!.press(true); embed!.round!.press(false); } else tapScreen(input.taps[i].x, input.taps[i].y); }
     input.taps.length = 0;
+    if (inRound() && !input.splashHeld && padHeld) embed!.round!.press(false);
+    padHeld = input.splashHeld;
     if (!hud.paused) {
       if (look.dyaw || look.dpitch) followWalk = false;
       player.look(look.dyaw, look.dpitch);
       const ts = performance.now();
       acc += dt;
       let n = 0;
-      while (acc >= STEP && n < 6) { simStep(stickNow ?? input.stick); acc -= STEP; n++; }
+      while (acc >= STEP && n < 6) { simStep(stickNow ?? input.stick); chase?.step(STEP); acc -= STEP; n++; }
       if (n === 6) acc = 0;
       simMs = performance.now() - ts;
       if (Math.hypot(input.stick.x, input.stick.y) > 0.2 || Math.abs(look.dyaw) > 0.02) { if (hintT > 0 && hud.hintVisible) { hintT = 0; hud.fadeHint(); } }
@@ -1020,6 +1075,7 @@ async function main(page: Embed, o: MountOptions) {
     crowdMs = 0;
     if (!hud.paused) { const tw = performance.now(); worldStep(dt, camera); crowdMs = performance.now() - tw; }
     updateAvatar(dt);
+    stash?.tick(dt);
     parked.update(player.x, player.z);
     // the camera
     const fov = innerHeight > innerWidth ? 78 : 62;
@@ -1034,11 +1090,13 @@ async function main(page: Embed, o: MountOptions) {
     }
     embed?.crossing?.walk(camera, lot.door, dt);
     showGallery(camera.position.x, camera.position.z);
+    glassLight(night > 0.5 || shedLight(camera.position.x, camera.position.z) > 0.5);      // the chat boxes: less light behind them at night and in the Shed
     person?.signature?.(!hideAvatar && player.view === 'third');
     if (person) person.group.visible = true;
     if (person && hideAvatar && player.view === 'third') person.group.visible = false;
     // what you hold, in the corner of the first-person view; and the light on it (the string lights after dark,
     // the Shed's pendants inside), as the venue's baked night light does
+    chase?.frame(hud.paused ? 0 : dt, player.view === 'first' && !fixedCam);
     doings.placeFirst(player.view === 'first' && !fixedCam, reduced, dt);
     // (Chad's "Fan Club": his move, the phones, flashes, bubbles and the button, after the animation and the camera)
     fans?.post(dt);
@@ -1078,6 +1136,7 @@ async function main(page: Embed, o: MountOptions) {
   const handleAction = (a: Action) => {
     if (a === 'pause') { hud.pause(!hud.paused); return; }
     if (hud.paused) return;
+    if (a === 'splash') { if (inRound()) { embed!.round!.press(true); if (!input.splashHeld) embed!.round!.press(false); } return; }
     if (a === 'act') doAction(1); else if (a === 'act2') doAction(2);
     else if (a === 'view') setView();
     else if (a === 'car') walkToCar(false); else if (a === 'carSkip') walkToCar(true);
@@ -1339,6 +1398,18 @@ async function main(page: Embed, o: MountOptions) {
         weather: env.weather, wet: env.wet, hour: clock.hour, streaks: !!env.rainLines?.visible,
         driver: { ...G(mine.group.position.x, mine.group.position.z), face: mine.group.rotation.y } };
     },
+    /** Cops & Robbers on foot: the computer driver, the paint and your mitt (null outside a round) */
+    chase() { return chase ? chase.report() : null; },
+    /** draw on, with time standing still (a staged moment, for the pictures) */
+    still(on: boolean) { stillAt = on; return on; },
+    /** what the chase costs to draw in this view, every pass: the frame with it and again without it */
+    chaseCalls() {
+      if (!chase) return null;
+      const draw = () => { renderer.info.reset(); look.render(); return renderer.info.render.calls; };
+      const all = draw(), on = chase.drawn().filter((o) => o.visible); for (const o of on) o.visible = false;
+      const without = draw(); for (const o of on) o.visible = true; draw();
+      return { all, without, chase: all - without };
+    },
     yourCar() { return { stall: G(lot.mine.x, lot.mine.z), door: G(lot.door.x, lot.door.z) }; },
     /** triangles by mesh (instanced meshes count every instance), biggest first: for the budgets */
     /** what's under a ground point (game coordinates): the meshes a ray straight down from 60 m hits, nearest first */
@@ -1400,7 +1471,7 @@ async function main(page: Embed, o: MountOptions) {
   // in the game: what dispose releases (embed.ts)
   building.length = 0;
   const em = embed;
-  if (em) em.cleanup = () => { if (editor) closeEditor(); gallery.dispose(); warmup?.finish(); unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); env.parkSky(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
+  if (em) em.cleanup = () => { if (editor) closeEditor(); gallery.dispose(); warmup?.finish(); unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); env.parkSky(); em.release(renderer, scene, [chase, visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
   hud.show();
   loading(0.98, 'Drawing the lot…');
   hooks.buildMs = Math.round(performance.now() - t0);
@@ -1424,9 +1495,10 @@ function plantTrees(world: THREE.Group, trees: Tree[], quality: Quality) {
   for (const t of trees) {
     if (t.kind !== 'palm') continue;
     const isFar = Math.hypot(t.x, t.z) > 120;
-    const lean = new THREE.Matrix4().makeRotationZ((r() - 0.5) * 0.08), base = new THREE.Matrix4().makeTranslation(t.x, t.y, t.z).multiply(lean);
-    put(palmT, base.clone().multiply(new THREE.Matrix4().makeScale(1, t.s, 1)), isFar);
-    const cs = 1 + r() * 0.2;
+    const scale = t.x === PLAZA_PALM.x && t.z === PLAZA_PALM.z ? PLAZA_PALM.spread : 1;
+    const lean = new THREE.Matrix4().makeRotationZ((r() - 0.5) * 0.08 / scale), base = new THREE.Matrix4().makeTranslation(t.x, t.y, t.z).multiply(lean);
+    put(palmT, base.clone().multiply(new THREE.Matrix4().makeScale(scale, t.s, scale)), isFar);
+    const cs = (1 + r() * 0.2) * scale;
     put(palmC, base.clone().multiply(new THREE.Matrix4().makeTranslation(0, t.s, 0)).multiply(new THREE.Matrix4().makeRotationY(r() * 6)).multiply(new THREE.Matrix4().makeScale(cs, cs, cs)), isFar);
   }
   const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, all: THREE.Matrix4[], name: string) => {
@@ -1437,7 +1509,10 @@ function plantTrees(world: THREE.Group, trees: Tree[], quality: Quality) {
       im.castShadow = cast; im.receiveShadow = true; im.userData.cast = cast; im.computeBoundingSphere(); g.add(im);
     }
   };
-  inst(Props.palmTrunk(), Props.mats.bark(), palmT, 'palm-trunks');
+  // Near-black silhouettes along Orangewood. Leave the shared driving material untouched.
+  const bark = Props.mats.bark().clone();
+  bark.color.setHex(0x312d30);
+  inst(Props.palmTrunk(), bark, palmT, 'palm-trunks');
   inst(Props.palmCrown(quality === 'low' ? 0 : 1), Props.mats.frond(), palmC, 'palm-crowns');
   world.add(g);
 }

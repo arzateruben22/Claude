@@ -84,7 +84,7 @@ export function makeMats(board: Parameters<typeof T.labelsAtlas>[0]) {
     turf: offset(std({ map: turfMap, roughness: 0.97 }), -2),
     grass: offset(std({ map: turfMap, roughness: 1 }), -1),
     // the block's landscaped setbacks: the same turf, under everything else (a weaker offset than the paving's), over
-    // the recessed ground plane
+    // the subdivided, recessed ground plane (long triangles lose depth precision at grazing angles)
     parkway: offset(std({ map: turfMap, roughness: 1 }), -0.5),
     dirt: offset(std({ map: T.dirtTex(), roughness: 1 }), -1),
     marking: offset(std({ roughness: 0.65 }), -4),

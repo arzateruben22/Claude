@@ -36,7 +36,7 @@ import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP, B
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
 import { TALK_MAX, type BarHud } from './hud';
-import { Speech, Speaker, SPEECH_MAX, SPEECH_MAX_LOW } from './speech';
+import { Speech, Speaker, SPEECH_MAX } from './speech';
 import type { BarView } from './views';
 import type { BarVenue } from './venue';
 import type { BarMats } from './mats';
@@ -251,9 +251,10 @@ export class BarLife {
       camera: ctx.camera, canvas: ctx.canvas,
       firstPerson: () => ctx.avatarDrawn() === 0 && ctx.view() !== 'overhead',
       npcHead: (id, out) => !!this.crowd && this.crowd.social.headPoint(id, out),
+      npcBody: (id) => this.crowd?.social.bodyOf(id) ?? null,
       youHead: (out) => { const p = ctx.person(); if (p && ctx.avatarDrawn() > 0) p.eyes(out); else out.set(ctx.player.x, ctx.player.y + 1.55, ctx.player.z); },
       walled: (x, z) => ctx.view() !== 'overhead' && !!this.crowd && this.crowd.indoorXZ(x, z) !== this.crowd.indoorXZ(ctx.player.x, ctx.player.z),
-      topBottom: () => ctx.barHud.topBottom, footTop: () => (this.chat?.open ? Math.min(ctx.barHud.footTop || innerHeight, this.chat.top) : ctx.barHud.footTop),
+      topBottom: (x) => ctx.barHud.topAt(x), footTop: () => (this.chat?.open ? Math.min(ctx.barHud.footTop || innerHeight, this.chat.top) : ctx.barHud.footTop),
       lowTop: () => { const ch = document.getElementById('chips'); if (ch && ch.classList.contains('on')) { const r = ch.getBoundingClientRect(); if (r.height > 0) return r.top; } return 0; },
     });
     // (owner, 2026-12-08) the guard's ID card and the free-text box
@@ -560,7 +561,12 @@ export class BarLife {
     if (this.cheerT > 0) { this.cheerT -= dt; if (this.cheerT <= 0) c.barHud.cheer(false); }
     this.refreshHud();
     // the speech bubbles first (a speaker's chat icon stays down while they speak), then the chat icons
-    if (this.speech) { this.speech.max = c.quality() === 'low' ? SPEECH_MAX_LOW : SPEECH_MAX; this.speech.frame(!c.hud.paused && !c.barHud.anySheet()); }
+    // (at most three glass boxes blur at once, chatGlass.css rule 5: the bubbles take what the HUD's slab and the fans' lines
+    // leave; the caption strip, when it shows, takes one more off them in the layout itself)
+    if (this.speech) {
+      this.speech.max = SPEECH_MAX - c.hud.slab - this.fanLines(); this.speech.only = c.hud.repliesShown ? 'talk' : this.fanBusy() ? 'yours' : 'all';
+      this.speech.frame(!c.hud.paused && !c.barHud.anySheet());
+    }
     this.talkHeads();
     if (this.dirty && realNow - this.savedAt > 5) this.persist();
   }
@@ -1518,6 +1524,9 @@ export class BarLife {
    *  party guest and the visits wait while it does) */
   fanHello: ((members: readonly Npc[], by: Npc) => { by: Npc; line: string } | null) | null = null;
   fanBusy: () => boolean = () => false;
+  /** the fans' bubbles on the screen (fans.ts), and everything else of glass up now: the HUD's slabs and the speech bubbles */
+  fanLines: () => number = () => 0;
+  slabs() { return this.ctx.hud.slabs + (this.speech?.up ?? 0); }
   private socialFree() {
     const c = this.ctx;
     if (this.fanBusy()) return false;
@@ -1933,8 +1942,16 @@ export class BarLife {
       /** (owner, 2026-12-08) the speech bubbles over heads now: name, text and box ({name, text, x, y, w, h}), the live
        *  region's text, whether the caption strip stepped aside */
       speech() { return self.speech.report(); },
+      /** (the checks) a guest's eyes on the screen and the pixels a metre is there, their bubble up or not; null when not in view */
+      headAt(id: number) { return self.speech.faceOf(`n${id}`); },
       /** (the checks) hold the bubbles' clocks while a slow browser reads them (false lets them run on) */
       speechHold(on: boolean) { return self.speech.hold(on); },
+      /** (the checks) a guest says this line now: near you, as the talk around you (their bubble only), or to you */
+      guestSay(id: number, text: string, toYou = false) {
+        const n = self.crowd.byId(id); if (!n) return false;
+        if (toYou) self.sayCaption(n.name, text, 3, { kind: 'npc', id }); else self.sayBubble({ kind: 'npc', id }, n.name, text, false);
+        return true;
+      },
       /** (owner, 2026-12-08) the guard at the back door: on duty, where (game x, z and frame u, v), the shirt and its
        *  lettering, whether he's seen your ID, the card's fields */
       guard() {

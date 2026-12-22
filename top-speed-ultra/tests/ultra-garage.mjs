@@ -161,7 +161,7 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
     applyDensity:noop,leaveVenue:noop,leaveCity:noop,setHyper:noop,syncAtmosphere:noop,
     audio:{start:noop,applyVolumes:noop},menuMusic:{stop:noop},soundtrack:{stop:noop,setVolume:noop,prepare:noop,free:noop},
     govLadder(){throw stop;},car:{configure:noop,planBodywork:v=>calls.push(v)},
-    showStills:new Map(),stillQueue:[],revealDead:new Set(),renderer:{compileAsync:async()=>{}},
+    showStills:new Map(),stillQueue:[],stillSaving:new Set(),stillWants:new Map(),stillFails:new Map(),stillRun:0,revealDead:new Set(),renderer:{compileAsync:async()=>{}},
     // (#50's driver wardrobe and #49's showroom map release, which reads the scene, became Game fields in the merge with
     // #51: Object.create skips field initialisers)
     wardrobe:{read:()=>undefined},showroomMaps:new Set(),scene:new M.Group(),
@@ -170,7 +170,7 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
     G.installUltra(()=>({owned,equipped:style===AURORA?{paint:AURORA}:equipped}));
     for(const mode of ['survival','free']){
       calls.length=0;
-      await assert.rejects(game.start(mode),e=>e===stop);
+      await assert.rejects(game.prepareRun(mode),e=>e===stop);   // (start() itself catches a failed start and goes back to the menu)
       assert.equal(game.mode,mode);
       game.configureCar();
       const expected=mode==='free'?style:'';
@@ -184,14 +184,52 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
         for(const k of ['paint','mirrorPaint']){
           const m=stage.car.getObjectByName(k);
           assert.equal(m.visible,true);
-          assert.ok(m.material===G.carPaint(hex,'phone',DONOR,look?.finish??null,k==='mirrorPaint'),k+' material');
+          // (2026-12-21: the menu shows the full model on Low too; it was the phone's until then)
+          assert.ok(m.material===G.carPaint(hex,'high',DONOR,look?.finish??null,k==='mirrorPaint'),k+' material');
         }
       };
+      assert.equal(game.settings.quality,'low');
+      assert.equal(game.revealQuality(),'high','the menu shows the full model whatever the driving setting');
       game.rv={stage:null,show:sh};game.buildRevealStage();check(game.rv.stage);
       game.rv=null;game.stillQueue.push(sh);game.renderStills();check(game.stillJob.stage);
       game.stillJob=null;
+      // the menu's and the garage's cards (2026-12-21, `fit`) show the body fitted to the car, over whatever it wears
+      const card=game.stageShow(DONOR,hex,look,undefined,undefined,true,true);
+      assert.equal(card.body,style===VESPERA?VESPERA:undefined);
+      const {car}=game.buildStage(card);
+      assert.equal(!!car.getObjectByName(VESPERA),style===VESPERA,'the card shows the fitted body');
+      assert.equal(car.getObjectByName('paint').visible,style!==VESPERA,'and not the car under it');
+      assert.equal(game.showKey(card)===game.showKey(game.stageShow(DONOR,0x123456,null,undefined,undefined,true,true)),style===VESPERA,'one picture whatever the paint under a body');
     }
   }
+  // a picture whose encoding fails after a drive has started is not made again in the drive (2026-12-22); on the menu it is,
+  // while a card wants it, and a card that goes takes its picture off the queue
+  const noBlob=()=>{let done;const cv={width:16,height:9,toBlob(f){done=()=>f(null);}};return {cv,fail:async()=>{done();await new Promise(r=>setTimeout(r,5));}};};
+  const card=game.stageShow(DONOR,0xabc034),drop=game.wantPicture({car:DONOR,paint:0xabc034});
+  let blob=noBlob();game.keepStill(card,blob.cv);assert.equal(game.showroomQueue,1);
+  game.cancelMenuStills();await blob.fail();assert.equal(game.showroomQueue,0,'nothing waits once a drive has started');
+  blob=noBlob();game.keepStill(card,blob.cv);await blob.fail();
+  assert.equal(game.stillQueue.length,1,'on the menu it is tried again');
+  const drop2=game.wantPicture({car:DONOR,paint:0xabc034});drop();assert.equal(game.stillQueue.length,1,'another card still wants it');
+  drop2();drop2();assert.equal(game.stillQueue.length,0,'nobody wants it any more');
+  game.showroomStill(DONOR,0xabc034);game.wantPicture({car:DONOR,paint:0xabc034})();
+  assert.equal(game.stillQueue.length,1,'what is not a card keeps its own');game.stillQueue.length=0;
+  // a body on a car the player doesn't have is not fitted, on the road or on a card; nor on another car
+  G.installUltra(()=>({owned,equipped}));
+  game.profile.p.vehicles=[];
+  assert.equal(game.stageShow(DONOR,0xabc034,null,undefined,undefined,true,true).body,undefined);
+  game.profile.p.vehicles=[DONOR];
+  assert.equal(game.stageShow('rossini-gt',0xabc034,null,undefined,undefined,true,true).body,undefined);
+  // the simpler model where a phone could not hold the full one (its mark, left by a page that closed while one was up)
+  const keep=globalThis.localStorage,kept=new Map([['tsu.fullModel',JSON.stringify({trying:Date.now()-5000})]]);
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v),removeItem:k=>kept.delete(k)}});
+  game.dev={phone:true,why:'test'};
+  assert.equal(game.revealQuality(),'phone','a phone that died holding the full model keeps the simpler one');
+  assert.ok(JSON.parse(kept.get('tsu.fullModel')).died,'and remembers it');
+  game.settings.quality='ultra';assert.equal(game.revealQuality(),'high','the player\'s own Ultra still draws it');
+  game.settings.quality='low';game.dev=undefined;
+  assert.equal(game.revealQuality(),'high','a desktop always does');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:keep});
   // Prism garage lighting is sold (an Epic case prize, also 675 gems directly) and only the reveal stage draws it, so
   // the garage stage of the car you drive must show it once owned and equipped. Product cards, paint picks and stills
   // stay stock, and the own stage never takes the equipped wrap over the garage paint (review 2026-12-16).

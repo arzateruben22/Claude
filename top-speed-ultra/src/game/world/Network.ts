@@ -735,6 +735,30 @@ export class Network {
     return held;
   }
 
+  /** the sea floor for the water's colour (world/water.ts): how far out from the shore, 6 m a step, at half
+   *  the map's spacing (the map has the sea as one flat sheet, so its depth is made from this) */
+  private floor?: { data: Uint8Array; nx: number; nz: number; x0: number; z0: number; dx: number };
+  seaFloor() {
+    if (this.floor) return this.floor;
+    const nx = this.tnx >> 1, nz = this.tnz >> 1, data = new Uint8Array(nx * nz), H = this.heights, n = this.tnx;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const k = j * 2 * n + i * 2, h = (H[k] + H[k + 1] + H[k + n] + H[k + n + 1]) / 4;
+      data[j * nx + i] = h < -0.3 ? 255 : 0;
+    }
+    // (two sweeps of a chamfer distance)
+    const c = this.tdx * 2 / 6, g = c * 1.414, at = (i: number, j: number) => (i < 0 || j < 0 || i >= nx || j >= nz ? 255 : data[j * nx + i]);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (data[k]) data[k] = Math.min(data[k], at(i - 1, j) + c, at(i, j - 1) + c, at(i - 1, j - 1) + g, at(i + 1, j - 1) + g); }
+    for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i; if (data[k]) data[k] = Math.min(data[k], at(i + 1, j) + c, at(i, j + 1) + c, at(i + 1, j + 1) + g, at(i - 1, j + 1) + g); }
+    return (this.floor = { data, nx, nz, x0: this.tx0 - this.tdx / 2, z0: this.tz0 - this.tdx / 2, dx: this.tdx * 2 });
+  }
+  /** whether any sea lies within r of (x, z) */
+  nearSea(x: number, z: number, r: number) {
+    const f = this.seaFloor(), i0 = Math.max(0, Math.floor((x - r - f.x0) / f.dx)), i1 = Math.min(f.nx - 1, Math.ceil((x + r - f.x0) / f.dx));
+    const j0 = Math.max(0, Math.floor((z - r - f.z0) / f.dx)), j1 = Math.min(f.nz - 1, Math.ceil((z + r - f.z0) / f.dx));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (f.data[j * f.nx + i] > 3) return true;
+    return false;
+  }
+
   // bare-earth height (metres above sea level), bilinear
   ground(x: number, z: number) {
     const fx = clamp((x - this.tx0) / this.tdx, 0, this.tnx - 1.001), fz = clamp((z - this.tz0) / this.tdx, 0, this.tnz - 1.001);

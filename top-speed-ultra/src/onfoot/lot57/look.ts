@@ -121,7 +121,7 @@ export class Look {
   }
 
   /** build the frame for a preset; pr is the pixel ratio the page chose */
-  apply(qq: Quality, pr: number) {
+  apply(qq: Quality, pr: number, densePhone = false) {
     const P = PIPE[qq], r = this.renderer;
     this.quality = qq;
     this.releasePasses();
@@ -201,7 +201,8 @@ export class Look {
     });
     // sharper surfaces at a glancing angle: 16x anisotropic filtering on Ultra (where the GPU has it)
     setAnisotropy(this.scene, Math.min(P.aniso, r.capabilities.getMaxAnisotropy()));
-    this.setSpots(P);
+    // Four short-range 12 m yard cones. Halving map width saves 24 MiB of colour and depth.
+    this.setSpots(densePhone ? { ...P, spotMap: 512 } : P);
     // Ultra: the Shed's glass reflects the yard.
     if (P.mirror) {
       this.mirror = new ShedMirror();

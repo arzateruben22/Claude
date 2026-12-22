@@ -1,0 +1,185 @@
+{
+ "errors": [],
+ "stats": {
+  "a1-lawn-day-390x844-retro.png": {
+   "calls": 76,
+   "tris": 92907,
+   "q": "low"
+  },
+  "a1-corner-day-390x844-retro.png": {
+   "calls": 49,
+   "tris": 65703,
+   "q": "low"
+  },
+  "a1-sign-day-390x844-retro.png": {
+   "calls": 67,
+   "tris": 87116,
+   "q": "low"
+  },
+  "a1-lot-day-390x844-retro.png": {
+   "calls": 85,
+   "tris": 130950,
+   "q": "low"
+  },
+  "a1-door-day-390x844-retro.png": {
+   "calls": 43,
+   "tris": 61857,
+   "q": "low"
+  },
+  "a1-east-day-390x844-retro.png": {
+   "calls": 32,
+   "tris": 48543,
+   "q": "low"
+  },
+  "a1-lawn-night-390x844-retro.png": {
+   "calls": 76,
+   "tris": 93305,
+   "q": "low"
+  },
+  "a1-sign-night-390x844-retro.png": {
+   "calls": 67,
+   "tris": 82156,
+   "q": "low"
+  },
+  "a1-corner-night-390x844-retro.png": {
+   "calls": 48,
+   "tris": 59815,
+   "q": "low"
+  },
+  "a1-lawn-day-390x844-ultra.png": {
+   "calls": 253,
+   "tris": 913459,
+   "q": "ultra"
+  },
+  "a1-corner-day-390x844-ultra.png": {
+   "calls": 212,
+   "tris": 835485,
+   "q": "ultra"
+  },
+  "a1-sign-day-390x844-ultra.png": {
+   "calls": 237,
+   "tris": 841423,
+   "q": "ultra"
+  },
+  "a1-lot-day-390x844-ultra.png": {
+   "calls": 373,
+   "tris": 1312964,
+   "q": "ultra"
+  },
+  "a1-door-day-390x844-ultra.png": {
+   "calls": 189,
+   "tris": 753253,
+   "q": "ultra"
+  },
+  "a1-east-day-390x844-ultra.png": {
+   "calls": 173,
+   "tris": 750951,
+   "q": "ultra"
+  },
+  "a1-lawn-night-390x844-ultra.png": {
+   "calls": 253,
+   "tris": 1066733,
+   "q": "ultra"
+  },
+  "a1-sign-night-390x844-ultra.png": {
+   "calls": 197,
+   "tris": 923243,
+   "q": "ultra"
+  },
+  "a1-corner-night-390x844-ultra.png": {
+   "calls": 167,
+   "tris": 761601,
+   "q": "ultra"
+  },
+  "a1-lawn-day-1280x720-retro.png": {
+   "calls": 96,
+   "tris": 123007,
+   "q": "low"
+  },
+  "a1-corner-day-1280x720-retro.png": {
+   "calls": 59,
+   "tris": 77881,
+   "q": "low"
+  },
+  "a1-sign-day-1280x720-retro.png": {
+   "calls": 70,
+   "tris": 91083,
+   "q": "low"
+  },
+  "a1-lot-day-1280x720-retro.png": {
+   "calls": 126,
+   "tris": 183432,
+   "q": "low"
+  },
+  "a1-door-day-1280x720-retro.png": {
+   "calls": 40,
+   "tris": 72847,
+   "q": "low"
+  },
+  "a1-east-day-1280x720-retro.png": {
+   "calls": 42,
+   "tris": 65477,
+   "q": "low"
+  },
+  "a1-lawn-night-1280x720-retro.png": {
+   "calls": 96,
+   "tris": 124321,
+   "q": "low"
+  },
+  "a1-sign-night-1280x720-retro.png": {
+   "calls": 70,
+   "tris": 91199,
+   "q": "low"
+  },
+  "a1-corner-night-1280x720-retro.png": {
+   "calls": 58,
+   "tris": 71993,
+   "q": "low"
+  },
+  "a1-lawn-day-1280x720-ultra.png": {
+   "calls": 426,
+   "tris": 1172832,
+   "q": "ultra"
+  },
+  "a1-corner-day-1280x720-ultra.png": {
+   "calls": 232,
+   "tris": 868315,
+   "q": "ultra"
+  },
+  "a1-sign-day-1280x720-ultra.png": {
+   "calls": 242,
+   "tris": 871913,
+   "q": "ultra"
+  },
+  "a1-lot-day-1280x720-ultra.png": {
+   "calls": 488,
+   "tris": 1578957,
+   "q": "ultra"
+  },
+  "a1-door-day-1280x720-ultra.png": {
+   "calls": 187,
+   "tris": 779937,
+   "q": "ultra"
+  },
+  "a1-east-day-1280x720-ultra.png": {
+   "calls": 196,
+   "tris": 817277,
+   "q": "ultra"
+  },
+  "a1-lawn-night-1280x720-ultra.png": {
+   "calls": 439,
+   "tris": 1566498,
+   "q": "ultra"
+  },
+  "a1-sign-night-1280x720-ultra.png": {
+   "calls": 202,
+   "tris": 953731,
+   "q": "ultra"
+  },
+  "a1-corner-night-1280x720-ultra.png": {
+   "calls": 187,
+   "tris": 802999,
+   "q": "ultra"
+  }
+ }
+}
