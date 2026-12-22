@@ -35,6 +35,14 @@ export function lotVisitors(a: LotArrival, [ox, oz]: readonly [number, number], 
   advance(0);
   return {
     advance,
+    /** where they are (page coordinates), written after `out`'s first `k` entries: returns the new count */
+    soft(out: { x: number; z: number; r: number }[], k: number) {
+      for (const {body} of people) {
+        const o = out[k] ?? (out[k] = {x: 0, z: 0, r: 0.26}), p = body.group.position;
+        o.x = p.x; o.z = p.z; o.r = 0.26; k++;
+      }
+      return k;
+    },
     dispose() { for (const {body} of people) { scene.remove(body.group); body.dispose(); } },
     report() {
       return {time: time(), people: people.map(({body: {group: g}, shirt, skin}) =>

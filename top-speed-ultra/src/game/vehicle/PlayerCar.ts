@@ -20,6 +20,7 @@ import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../prev
 import type { PaintFinish, CaliperLook } from '../../preview/car';
 import { buildCockpit, Cockpit } from '../../preview/cockpit';
 import type { DashReadout } from '../../preview/car-dash';
+import { Splasher } from '../splasher';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
 import { sameOutfit, type Selection } from '../../ultra/wardrobe/outfits';
 import { buildBlockyArms, armLookOf, BLOCKY_HANDS } from '../../onfoot/blocky/arms';
@@ -498,6 +499,8 @@ export class PlayerCar {
     noRetroCast(this.arms.group);
     this.arms.group.position.copy(this.armsAt);
     this.arms.setWheelAngle(this.wheelAngle);
+    this.arms.wear?.(this.splasher.group);
+    if (this.guard) this.arms.setPose(this.guard, true);
   }
 
   // A new colour or finish: swap the body paint material for the cached one of that colour and finish, on every mesh
@@ -530,7 +533,14 @@ export class PlayerCar {
   setLook(look: DriverLook) { if (this.cfg) this.configure({ ...this.cfg, look }); }
   // the ability's hand animation: the left hand waves (Clear Path), the left wrist comes up for a watch check (Focus
   // Time), the right hand rests on the console (Locked In); null puts both hands back on the rim. Blended in 0.3 s.
-  setPose(pose: HandPose | null) { this.arms?.setPose(pose ?? 'wheel'); }
+  setPose(pose: HandPose | null) { this.arms?.setPose(pose ?? this.guard ?? 'wheel'); }
+  /** the pose the hands go back to (Cops & Robbers: the right hand up in its paint mitt for the round; null: both on the rim) */
+  setGuard(pose: HandPose | null) { this.guard = pose; this.setPose(null); }
+  private guard: HandPose | null = null;
+  /** Cops & Robbers' mitt (splasher.ts), on the right hand; hidden while the hand is on the wheel */
+  readonly splasher = new Splasher();
+  /** how far the right hand is up in the mitt (0..1) */
+  get guarding() { return this.arms?.worn?.() ?? 0; }
   flickPaddle(_dir: 1 | -1) { /* the preview's paddles are fixed */ }
   // from outside the car the tinted glass and the cabin silhouette show; from the seat they would be in the way.
   // The live mirrors only render from the seat: from outside they are a few pixels behind the glass.

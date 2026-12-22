@@ -136,6 +136,87 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Cops & Robbers in first person: finished, reviewed and repaired · 2026-12-22 ~12:00 PM PT · `claude/cops-robbers-2026-12-21` (pushed, not merged, not live)
+
+The car round and the round on foot, one drive with no loading, fade or blackout. Newest `claude/pursuit-one` merged in (43020ac5, the Ultra fix: the screen is `Game.stage`'s answer; the menu stays up only while the one-tap seat is made ready).
+
+**The review (fresh eyes, played by touch and looked at): fun 6/10, "does the launcher look like a gun? No".** 14 findings, one repair:
+- A thumb slid from SPLASH to GAS as a round ended left the gas on for good. It lets go now.
+- The Robber sees where the Cop is (a blue arrow with metres, filled when it is right on you) and hears its siren. The cash drop has its own line.
+- The computer's car stops for the result card; AGAIN keeps a held GAS; Restart starts the same round again in place; pause is titled Cops & Robbers.
+- Walking and splashing on foot count toward the 60 s for credits (`TAG.PLAYED_S`). Sitting parked runs the lot's clock twice as fast (`TAG.PARKED`).
+- The first line says to drive ("Hold GAS: catch the gold car"), the second how to splash, once in reach.
+- No outside view under the result on foot; AGAIN is greyed where no round can start; nothing new is allocated each frame for the marks and rules.
+- Not done, on purpose: music in a round. The brief had cut it, and Pursuit's two tracks decode to 87 MB on a phone (`tests/phone-budget.mjs`).
+
+**Found by the tests before the review:** SPLASH missing on foot, no computer car at some starts, a Cop that looped away from a still player, the venue shut at night with the stash inside, a first throw on foot that fell short, a "gold car" that was black, a rival hard to see at night. All fixed.
+
+**Checked on the final build (after that merge)**
+- `cops-robbers.mjs` + `splash.mjs` 37/37. `foot-chase.mjs`, 400 runs: OK. `cops-robbers-play.mjs --rounds=100`: OK, the player wins 55 %, 4 swaps, an idle player always loses (stand-in players, not people).
+- `cops-robbers-foot.mjs`: PASS upright day and night, sideways night, retro. `cops-robbers-stash.mjs`: PASS. `cops-robbers-touch.mjs` (new, real touches): PASS.
+- `cops-robbers-loss.mjs` (new): PASS. The 3D picture lost while the seat is made ready, and mid-round: the round waits and goes on from the same second.
+- `cops-robbers-spots.mjs` (new): PASS; before the merge also seeds 2 and 5, the computer's car on the street from 30 of 30 places.
+- `regression.mjs`: `cops-robbers` 16/16, `boot` 27/27, `modes` 28/28, `venues` 21/21. `transitions.mjs`: PASS. `phone-budget.mjs`: no page errors.
+- Before the merge only: `cops-robbers-frames.mjs`, upright day and sideways night, no overlaps.
+
+**Fails, with and without this branch**
+- `anaheim-park.mjs --tag`: all its journey checks pass; its closing timings, on the software renderer, do not. Script per tick stepping out at Vega & Vinnie's (limit 250 ms): 268.3 here. Three runs side by side before the merge: `pursuit-one` 255.5, 320.4, 307.1; this branch 284.4, 287.7, 389.8. The raw display gap is over on both, as recorded before.
+- `ultra-loss.mjs`: 27 of 30, 2 skipped (they need the add-on). "killed in a start" failed 2 of 3 on plain `pursuit-one` and 1 of 3 here; "put away right after Ultra's warm-up" failed every finished run on both. For whoever owns the Ultra fix: the breaker's mark is missing, or marked as left, at the next boot. "Anaheim by day" failed once in the full run ("GAS: 14.8 to 0.0 m/s"), then passed 3 of 3 on both builds; the cause of that one was not found.
+
+**Not checked:** a real phone, or real people playing.
+
+## Cops & Robbers in first person: the car part, built, not yet seen in a browser · 2026-12-22 · `claude/cops-robbers-2026-12-21` (local, not pushed)
+
+Owner, 2026-12-21: "a pov type of video game pursuit with ultra seamless menu and pov navigation ... the gun isn't actually a gun".
+Build plan steps 2 to 5 (the merging doors, step 6, and the chase on foot, step 7, are not in this).
+
+**Built**
+- The Splasher (`splasher.ts`): a padded cream mitt with coral fingers, a globe of paint on the back of the hand and an open scoop
+  with the next ball in it. Under 2,000 triangles, two draw calls.
+- The paint rules (`splash.ts`): both sides lob, four balls refill themselves, three splashes pop the bag, a grab pays $100 and
+  flips the roles. A touch between the cars does nothing. `copsRobbers.ts` got `mode: 'splash'`; the touch rules are still there.
+- The computer driver lobs back; the first round ever (until one is finished on the device) has an easier driver and opens as Cop.
+- The round is in the seat from start to result: the camera key, the View button and looking back do nothing; the player's own view
+  returns after it. AGAIN stays in the seat.
+- SPLASH: a 76 px button 12 px over GAS that also holds the gas, F or Enter, or the pad's right bumper. Three drops on the HUD, one
+  line at a time on the windscreen (3 a round at most), paint on the outer fifth of the view when splashed (none with reduced motion).
+- One tap: the menu's card plays at once and the menu stays up, with a progress bar on the card, until the seat is ready. The arrow
+  keys only select it; the big button then says "Play".
+- The race tune in a round (`tagTune`) was already on this branch and is unchanged.
+
+**Checked**
+- `tests/splash.mjs`: 14 of 14. `tests/cops-robbers.mjs`: 20 of 20 (both in Node, run again on the final code).
+- `tests/cops-robbers-play.mjs --rounds=100` (Node, 410 rounds with stand-in players, not people): the player wins 55 % opening as
+  Robber and 56 % as Cop (56 % together, 50 to 70 wanted); swaps 4 in the middle case; two or more swaps in 96 % of rounds; first round:
+  first splash within 10 s in 100 %, a slower stand-in wins 60 %, the average one 96 % (it is meant to be easy). An idle player always loses.
+- `npm run build` (with its type check): passed. `dist/` (06:03 AM PT) holds all of this work.
+- The real Splasher from eight sides and as black outlines: `control/ui/cops-robbers-2026-12-21/pov/splasher-8-angles.png`, taken before
+  the trim (2,676 triangles then; the count after it is worked out, not printed: retake it with `tools/splasher-angles.mjs`). No tube, handle or trigger from any side.
+
+**Not run (the shared machine's line was longer than a job may wait, 2 hours; builds, the regression group and the frames timed out in it)**
+- Every browser check of this work: the `cops-robbers` regression group, `transitions`, `cops-robbers-stash`, `anaheim-park --tag`,
+  the phone budget. No picture of the round, the HUD, the button or the menu has been taken, so none of it has been looked at.
+
+**Tests changed because the owner changed the rule** (`tests/regression.mjs`, group `cops-robbers`; written, not yet run)
+- Menu card: selected with the arrow keys now (a tap plays), also checks that selecting starts nothing; "Start round" became "Play".
+- "Start round lands on Anaheim's streets": now one tap, no loading screen on the way, in the seat from the first frame, Cop first.
+- "A touch moves the bag": now bumping does nothing, three splashes pop it, the grab pays and swaps, with the volume at 0.
+- The still player, the ring, the full round: same checks, each now starts its own side, as rounds open as Cop.
+- New: never leaves the seat; paint on the view's edges only and none with reduced motion; F and Enter, and the banned words.
+- `tests/cops-robbers-frames.mjs` rewritten for the first-person round, day and night, into `pov/`.
+
+## Cops & Robbers in first person: the build plan · 2026-12-22 12:59 AM PT · `claude/cops-robbers-2026-12-21` (local, not pushed)
+
+Plan only, no game code: "Build plan" at the end of [the brief](owner-refs/briefs/cops-robbers-pov-2026-12-21.md); sketches and two
+small simulators in `control/ui/cops-robbers-2026-12-21/pov/`.
+
+- Car rules with the final numbers, 80 simulated rounds: player wins 57.5 %; opening as Cop, first splash 6.8 s in the middle case
+  and 9.2 s in 9 of 10; 4 to 6 swaps. A slower stand-in won only 3 to 4 of 10, so the first driver must be easier.
+- Foot chase, open-ground sketch without guests, 200 runs a case: a prompt player keeps the bag 89.5 %, one who waits 4 s 73 %.
+- Not run: the 200-round set (no machine slot came free), any build, browser or regression test. The stash browser test is still
+  unproven on the current code; it is step 1 of the plan.
+- The simulators ran directly, not through the machine-slot tool (up to about 25 s a run).
+
 ## The frozen Ultra iPhone (v96) · 2026-12-22 ~7:15 AM PT · `claude/ultra-freeze-2026-12-21` (local, not pushed)
 
 Owner (2026-12-21): "When using ultra mode, it seems to be glitchy and it automagically loaded this screen and the buttons
@@ -16691,6 +16772,78 @@ Both links updated: main `1797886492-d632` (seq 89), V&V direct `1797886496-b658
 - Run 2, with the wall fix, final build: regression `boot,venues,venues-trips` 52/52, transitions PASS, vv-title all passed.
 - Not re-run on the final build: store, phone, modes, economy groups (run 1 covered them before the wall merge); anaheim-park; the full suite.
 - Owner decision 2026-12-21: sign-in for cases in a live build is accepted. Open: the age for paid cases (18+ now; 16+ or 13+ offered).
+
+## 2026-12-21 ~4:20 PM PT · Cops & Robbers, steps 1-6 (the driving round) · local branch `claude/cops-robbers-2026-12-21`, not pushed
+
+Owner: "let's make the 3rd game - cops and robbers and make it super easy and fast paced and fun to play", then "Go with
+ur suggestion of all 3 and make it where you have to step off on foot as well too or have a bonus loot etc inside diamond
+boulevard". Brief: `owner-refs/briefs/cops-and-robbers-2026-12-21.md`. Built: steps 1-6 (rules, the computer as Cop and
+as Robber, swaps and re-entry, HUD, beacons, result card, AGAIN, credits, the third menu card, "Cops & Robbers here",
+the cash drop, mercy, tests, frames, one tuning pass). **Not built: step 7, the on-foot stash in Diamond Boulevard.**
+The seams for it: `TagRules.extra` (seconds added to the round) and Lot 57 inside the arena, exempt from the venue-road
+handover (`handsOver` in `src/game/copsRobbers.ts`).
+
+- Files: `src/game/copsRobbers.ts` (rules), `src/game/anaheim/TagBot.ts` (the computer's car), `src/game/tagMarks.ts`
+  (roof beacon, "$" disc, drop glow: 3 meshes, one new 128 px texture; the glow reuses the pickups' texture),
+  `src/ui/TagHud.tsx` + `src/ui/tag-hud.css`; changes in `Game.ts`, `LocalTraffic.ts` (flee, hunt, steerBy, chaser and
+  passer rules), `Traffic.ts` (`lightsOff`, `addPatrol`), `StreetChase.ts` (`spawnBehind` extracted, same loop),
+  `pickups.ts` (exports), `App.tsx`, `Activities.tsx`. Tests: `tests/cops-robbers.mjs` (unit),
+  `tests/cops-robbers-play.mjs` (headless fun check), `tests/cops-robbers-frames.mjs`, regression group `cops-robbers`,
+  a Cops & Robbers case in `tests/transitions.mjs`.
+- Results on the final build (all run here, headless Chromium with SwiftShader where a browser is used):
+  - `npx tsc --noEmit -p .`: clean. `node --experimental-strip-types --no-warnings --test tests/cops-robbers.mjs`: 14/14.
+    `npm run build`: passed.
+  - `GAME_HTML=$PWD/dist/top-speed-ultra.html node tests/regression.mjs --only=boot,cops-robbers,modes`: **65/65**
+    (boot 27, cops-robbers 10, modes 28).
+  - `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (starts 2, veils 0, loading 0, no placement calls; the
+    round in place, its result, AGAIN and the exit moved the car 0 m).
+  - `node tests/street-chase.mjs`: exit 0. `node tests/anaheim-pursuit.mjs dist/top-speed-ultra.html after`: PASS
+    (2 street escapes). `node tests/phone-budget.mjs`: exit 0, no page errors (it measures the menu and Pursuit only,
+    not a round).
+- Fun check (`node tests/cops-robbers-play.mjs --seed=1`): the player's seat is a scripted stand-in on the same lanes,
+  not the physics car. Runner: player $1,281, computer $662, 6 swaps, longest quiet 25.3 s (over the 20 s mark).
+  Chaser: $819 to $919, 7 swaps, 17.9 s. Idle: $0 to $1,238, the idle player loses. Seeds 1-20 (40 rounds where both
+  sides try): every round 2 or more swaps (mean 6.1), the player won 18 of 40, median longest quiet 17.8 s, 27 of 40
+  at or under 20 s. Before the tuning pass: 0-4 swaps and 30-60 s quiet stretches.
+- Frames, deviceScaleFactor 2, 390 x 844 and 844 x 390: `control/ui/cops-robbers-2026-12-21/` (menu, robber, hot,
+  cop, last15, result). Checked by eye; the script's overlap check against the speed, map, pedals, buttons and notices
+  is clear in all 12 after two fixes (the score pill crowding its clock, and the drift chip behind the result card).
+- Not measured: a real phone; draw calls during a round on the phone budget script.
+- Addendum ~5:15 PM PT: the brief's two must-fix items (added to the brief at 3:05 PM PT, during this build) are fixed.
+  (1) The two-tune rule: a round applies the race tune to the OC Hypercar and the Rovente (no thrust; the speed is capped to
+  the race tune's top on the way in), and `endTag` gives the Free Drive tune back without adding speed. Round bests: a round
+  keeps only `oc.tag.best.v1` (cash), so no Unleashed board is involved. (2) Other notices are held: while a round is
+  live, critical and result notices and the hourly break reminder are queued (once each) and shown when the result card
+  comes up or the round is left; tips and rewards are still dropped. Two new checks in the `cops-robbers` group:
+  `--only=cops-robbers` **12/12**: top speed Free Drive / round / after: Hypercar 341/232/341 mph (entered at 268, held
+  to 232), Rovente 341/232/341, Tempesta 232, Rossini GT 211/211/211; break reminder raised twice mid-round: held once,
+  shown once at the result card. On that build: unit 14/14, tsc clean, transitions PASS. The 65/65
+  `boot,cops-robbers,modes` run above was on the build before these two fixes; boot and modes were not re-run.
+
+## 2026-12-22 ~12:15 AM PT · Cops & Robbers step 7: the Diamond Boulevard stash (on foot) · local branch `claude/cops-robbers-2026-12-21`, not pushed · BROWSER PROOF NOT DONE
+
+Built: once a round the Robber (you only) can park at Diamond Boulevard, get out, walk to the stash and drive on: +$500 and
++15 s, once. The round keeps running on the drive side while you walk (`Game.tagFootTick`); a strip over the walking page
+shows the clock, the score, the stash's metres and the Cop. No stash or Park for you as the Cop. Arena: the 500 m ring.
+The stash stands in the yard 12 m inside the gate, 29.3 m on foot from the bay.
+
+- Rules added beyond the brief: (1) the Cop's trip to the entrance is a fixed 20 s, then its 5 s wait; it counts only
+  while you have control on foot; (2) nothing is banked in the lot, and 20 s there in the car hands the bag over (the
+  computer's car cannot follow you in, so the lot was a safe place to bank cash); (3) in a round a tap on the walking page
+  jogs outdoors (3 m/s, `Player.tapPace`), because the usual tap walk is 1.4 m/s; (4) the strip counts the Cop after the
+  stash is taken too.
+- **A failure found and changed, the change not yet seen in a browser:** `tests/cops-robbers-stash.mjs` on commit
+  b76b7e4b2 FAILED part A: the tap walk took 21.3 s one way and the Cop took the bag at the gate before the stash
+  (+$0, no extra time). The code comment had said the round trip was "measured" at 20 s; nothing recorded supports that.
+  Commit 24b9d6a46 has (1) "only with control" and (3). Unit check on open ground, same length: jog 10.5 s, walk 21.1 s
+  one way, so about 21 s of the 25 s for the round trip: a margin of about 4 s, without the fence, the gate or people.
+- Run on the final source: `npx tsc --noEmit -p .` clean; unit `tests/cops-robbers.mjs` 20/20.
+- Run on b76b7e4b2 only (before the fix): `npm run build`, the on-foot build and the sports-bar build, all exit 0.
+- **Not run on the final source** (the queue of about 50 jobs for the machine slots gave none in 2 h, and the chain was then
+  stopped by its time limit): the three builds; `cops-robbers-stash.mjs` (so parts B, the Cop at the entrance, and C, no
+  stash for the Cop, have never been reached here in this run); regression `--only=cops-robbers,venues`; transitions;
+  anaheim-park with and without `--tag`; the four stash frames (none exist). `dist/` is the b76b7e4b2 build: rebuild first.
+  One regression run was started on that build and stopped by me before a result.
 
 ## Paid cases 13+ (2026-12-21 ~1:30 PM PT; owner: "13+ for paid cases")
 

@@ -3,7 +3,7 @@
 //
 //   npm run build && npm test             every group
 //   npm test -- --only=modes,survival     some groups (boot, interchanges, survival, modes, abilities,
-//                                         progression, render, phone, nav-hud, launch, store, store-founders, store-live, venues,
+//                                         progression, render, phone, cops-robbers, nav-hud, launch, store, store-founders, store-live, venues,
 //                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
@@ -3148,6 +3148,241 @@ await group('modes', async (use) => {
     await page.waitForSelector('.sheet.home .modes');
     expect(r.menu && g.cards > 0 && g.slots === g.cards, `slots: ${JSON.stringify([r, g])}`);
     return `menu slot present; ${g.slots} of ${g.cards} garage cards have an unlock slot`;
+  });
+});
+
+// Cops & Robbers (2026-12-21, owner-refs/briefs/cops-and-robbers-2026-12-21.md): the menu's third card, a 90 s round of tag
+// for a bag of cash against the computer in Anaheim. The rules themselves are unit-tested (tests/cops-robbers.mjs) and
+// played headless (tests/cops-robbers-play.mjs); these checks drive the built game.
+await group('cops-robbers', async (use) => {
+  const { page } = await use({ size: [1440, 900] });
+  const banned = /online|multiplayer|\brivals\b|\bRaces?\b|Time Trial/i;
+  const menu = async (w, h) => {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500);
+    return game(page, () => {
+      // (the layout boxes, before the cards' slant: a slanted card's bounding box reaches over its neighbour's)
+      const R = (e) => { const b = e.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight, cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2; return { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 }; };
+      const cells = [...document.querySelectorAll('.modes > .mode-cell, .modes > .tag-cell')].map(R);
+      const radios = [...document.querySelectorAll('.modes [role="radio"]')].map((b) => b.querySelector('.mode-text b')?.textContent);
+      const overlap = cells.some((a, i) => cells.some((c, j) => j > i && a.l < c.r - 2 && c.l < a.r - 2 && a.t < c.b - 2 && c.t < a.b - 2));
+      return { radios, overlap, cells: cells.length, inside: cells.every((c) => c.l >= 0 && c.r <= innerWidth) };
+    });
+  };
+  await check('cops-robbers: the menu has three cards (Free Drive, Pursuit, Cops & Robbers) at 1440 and 375, none overlapping; picked, it says "vs the computer" and nothing of online play', async () => {
+    const wide = await menu(1440, 900), narrow = await menu(375, 812);
+    for (const r of [wide, narrow]) expect(r.radios.join() === 'Free Drive,Pursuit,Cops & Robbers' && !r.overlap && r.inside && r.cells === 3, JSON.stringify(r));
+    // (owner, 2026-12-21, "ultra seamless menu": a tap on the card plays at once, so this check selects it with the arrow keys)
+    await page.locator('.mode-cell [role="radio"]').first().focus();
+    for (let i = 0; i < 3 && await page.locator('.tag-cell [aria-checked="true"]').count() === 0; i++) await page.keyboard.press('ArrowDown');
+    const r = await game(page, () => ({ selected: window.__game.inAttract && !window.__game.tagState(), checked: document.querySelector('.tag-cell [role="radio"]')?.getAttribute('aria-checked'), others: [...document.querySelectorAll('.mode-cell [aria-checked="true"]')].length,
+      net: document.querySelectorAll('.mp-net').length, go: document.querySelector('.mp-go .go')?.textContent, text: document.querySelector('.overlay.menu')?.innerText ?? '', modes: document.querySelector('.mp-modes')?.innerText ?? '' }));
+    await page.screenshot({ path: path.join(OUT, 'cops-robbers-menu-375.png') });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    expect(r.checked === 'true' && r.others === 0 && r.net === 0 && r.selected && r.go === 'Play' && /vs the computer/i.test(r.text), JSON.stringify({ ...r, text: undefined }));
+    // (the whole menu: nothing of online play; the modes: no race either. A phone's tab bar has always had a "Race" tab)
+    expect(!/online|multiplayer|\brivals\b|Time Trial/i.test(r.text) && !banned.test(r.modes), `the menu says: ${(/.{0,40}(online|multiplayer|rivals|Time Trial).{0,40}/i.exec(r.text) ?? /.{0,40}(Races?).{0,40}/i.exec(r.modes) ?? [''])[0]}`);
+    return `${wide.radios.join(' / ')} at 1440 and 375; picked: "${r.go}", no connection switch`;
+  });
+  // one tap (2026-12-21): no second button, no loading screen over the menu, and the first picture of the drive is from the seat
+  await check('cops-robbers: one tap on the card plays: no loading screen on the way, in the seat from the first frame, the mitt on your hand, you the Cop and the gold car ahead; the first line says what to do', async () => {
+    await page.evaluate(() => { try { localStorage.removeItem('oc.tag.taught.v1'); } catch { /* fine */ }
+      window.__tagWay = { load: 0, frames: 0, outside: 0, first: null }; const w = window.__tagWay, g = window.__game;
+      const see = () => { if (w.stop) return; if (document.querySelector('.loadbar, .loading-screen')) w.load++; if (!g.inAttract && g.tag) { w.frames++; const d = Math.hypot(g.camera.position.x - g.car.root.position.x, g.camera.position.z - g.car.root.position.z); w.first ??= { cam: g.cam, d: +d.toFixed(2) }; if (g.cam !== 'cockpit' || d > 3) w.outside++; } requestAnimationFrame(see); }; see(); });
+    await page.locator('.tag-cell > [role="radio"]').click();
+    await page.waitForFunction(() => !window.__game.inAttract && window.__game.tagState() && document.querySelector('.tag-hud') && window.__tagWay.frames > 4, null, { timeout: 900000, polling: 500 });
+    // (every credit reward with no XP, as paid: driving itself earns fractions of a credit, so the profile's total can't say)
+    await page.evaluate(() => { const g = window.__game, r = g.profile.reward; window.__tagWay.stop = true; window.__tagPays = []; g.profile.reward = function (xp, c) { if (!xp) window.__tagPays.push(c); return r.call(this, xp, c); }; });
+    const r = await game(page, () => { const g = window.__game, s = g.tagState(), u = g.tag?.bot.unit;
+      return { way: window.__tagWay, s: s && { role: s.role, swaps: s.swaps, line: s.line, lesson: s.lesson, ring: s.ring }, guard: g.car.guard, mode: g.mode, city: !!g.city, bot: g.tag?.bot.role, d: u ? Math.round(Math.hypot(u.x - g.phys.x, u.z - g.phys.z)) : -1 }; });
+    expect(r.way.load === 0 && r.way.outside === 0 && r.way.first?.cam === 'cockpit', JSON.stringify(r.way));
+    expect(r.s && r.s.role === 'cop' && r.bot === 'robber' && r.s.lesson && r.guard === 'splash' && r.mode === 'free' && r.city && /Hold (GAS|W): catch the gold car/.test(r.s.line), JSON.stringify(r));
+    return `menu to seat with no loading screen (${r.way.frames} frames watched, all from the seat), Cop first, the gold car ${r.d} m away, "${r.s.line}"`;
+  });
+  await check('cops-robbers: a round never leaves the seat: the camera key, the View button and looking back all do nothing, and the player\'s own view comes back after it', async () => {
+    const r = await game(page, async () => { const g = window.__game, out = [], frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+      g.endTag(); g.setCam('chase'); g.camBlend = 1; g.startTag(); const at = () => Math.hypot(g.camera.position.x - g.car.root.position.x, g.camera.position.y - g.car.root.position.y, g.camera.position.z - g.car.root.position.z);
+      const cam0 = g.cam; g.fastForward(1, { throttle: 0.4 }); await frames(4); g.camBlend = 1; await frames(2);
+      for (const what of ['chase', 'hood', 'free']) { g.setCam(what); await frames(2); out.push([what, g.cam, +at().toFixed(2)]); }
+      g.input.c.lookBack = true; await frames(2); out.push(['back', g.cam, +at().toFixed(2)]); g.input.c.lookBack = false;
+      const view = [...document.querySelectorAll('.tbtn.view')].some((e) => e.getBoundingClientRect().width > 0);
+      g.endTag(); const after = g.cam; g.startTag(); return { cam0, out, view, after }; });
+    expect(r.cam0 === 'cockpit' && r.out.every(([, c, d]) => c === 'cockpit' && d < 3) && !r.view && r.after === 'chase', JSON.stringify(r));
+    return `asked for chase, hood, free and look back: the seat each time; after the round: ${r.after}`;
+  });
+  await check('cops-robbers: the computer\'s Cop closes on a player who sits still (20 s)', async () => {
+    // (as the Robber: the first round opens as Cop now, so the bag is handed to the player first)
+    const r = await game(page, () => { const g = window.__game, d = []; if (g.tagState().role === 'cop') g.forceTag(); const w0 = g.tagState().swaps, s0 = g.tagState();
+      for (let i = 0; i < 20; i++) { g.fastForward(1, { throttle: 0, brake: 1, steer: 0 }); const s = g.tagState(); d.push(s?.rivalAt?.metres ?? -1); if (s?.swaps > w0) break; }
+      return { d0: s0.rivalAt?.metres ?? -1, d, swaps: (g.tagState()?.swaps ?? 0) - w0 }; });
+    expect(r.swaps >= 1 || Math.min(...r.d.filter((x) => x >= 0)) < r.d0 - 20, JSON.stringify(r));
+    return `from ${r.d0} m: ${r.d.join(', ')} m; swaps ${r.swaps}`;
+  });
+  // (owner, 2026-12-21: the paint replaces the touch. This check was "a touch moves the bag"; it now plays the whole swap)
+  await check('cops-robbers: driving into the other car does nothing; three splashes pop the bag, a grab takes it: +$100, the sides swap and the computer\'s car turns its lights on as Cop; every step shows with the sound off', async () => {
+    const r = await game(page, async () => { const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, out = { drops: [] };
+      const vol = g.settings.volume; g.updateSettings({ ...g.settings, volume: 0 });
+      g.endTag(); g.tagFirst = 1; const at = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(at.path, at.s, 0, 0); g.startTag(); const t = g.tag, u = t.bot.unit, still = { throttle: 0, brake: 0, steer: 0 };
+      t.bot.hold = 1e9; const near = (m) => { const q = t.bot.unit; g.placeCar(q.path, q.s - m, q.path.laneOf(q.d), 0); };
+      // bumper to bumper for four seconds (past the 3 s at a round's start when no splash counts): no swap, no splash
+      near(4.5); g.fastForward(4, { throttle: 0.3 }); out.touch = { swaps: g.tagState().swaps, count: g.tagState().splash.count };
+      near(16); g.fastForward(0.4, still); out.fair = g.tagState().splash.fair;
+      for (let i = 0; i < 3; i++) { if (i) near(16);   /* (it drives off once splashed: you keep up) */ g.splashTap(); g.fastForward(1.2, still); g.sendHud?.(); await frames(3); out.drops.push([g.tagState().splash.count, document.querySelectorAll('.tag-drops i[data-on]').length, g.tagState().splash.loose]); }
+      out.loose = g.tagState().splash.loose; out.role = document.querySelector('.tag-role')?.textContent; out.splash = g.splash(); const cash = g.tagState().you;
+      for (let i = 0; i < 40 && g.tagState().splash.loose; i++) g.fastForward(0.2, { throttle: 0.5 });
+      g.fastForward(0.1, still); g.sendHud?.(); await frames(3);
+      const s = g.tagState(); out.after = { role: s.role, swaps: s.swaps, gain: Math.round(s.you - cash), off: !!t.bot.unit?.lightsOff, bot: t.bot.role, hud: document.querySelector('.tag-role')?.textContent };
+      out.notices = g.tagNotices.slice(); g.updateSettings({ ...g.settings, volume: vol }); return out; });
+    expect(r.touch.swaps === 0 && r.touch.count === 0 && r.fair, JSON.stringify(r));
+    expect(r.drops[0][0] === 1 && r.drops[0][1] === 1 && r.drops[1][0] === 2 && r.drops[1][1] === 2 && r.loose && /Grab the bag/i.test(r.role), JSON.stringify(r));
+    expect(r.after.role === 'robber' && r.after.swaps === 1 && r.after.gain >= 100 && r.after.bot === 'cop' && !r.after.off && /Robber/.test(r.after.hud), JSON.stringify(r));
+    return `4 s of bumping: 0 swaps; drops 1, 2, then "${r.role}"; grabbed: +$${r.after.gain}, you Robber, the computer Cop (lights on)`;
+  });
+  await check('cops-robbers: splashed three times by the computer\'s Cop you lose the bag: the edges of your view show paint and never its middle; with reduced motion none, and nothing pulses', async () => {
+    const r = await game(page, async () => { const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, out = {};
+      g.endTag(); g.tagFirst = 0; const at = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(at.path, at.s, 0, 0); g.startTag();
+      for (let i = 0; i < 240 && !g.tag.onMe; i++) g.fastForward(0.25, { throttle: 0, brake: 0 });
+      g.sendHud?.(); await frames(2); out.onMe = g.tag.onMe; const v = document.querySelector('.tag-view'); out.view = !!v;
+      out.mid = v ? [...v.children].map((e) => [e.offsetLeft, e.offsetLeft + e.offsetWidth]).every(([l, r]) => r <= innerWidth * 0.2 || l >= innerWidth * 0.8) : null; return out; });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const still = await game(page, () => { const d = document.createElement('div'); d.className = 'tag-view'; document.querySelector('.app').append(d); const b = document.createElement('button'); b.className = 'tag-splash'; b.dataset.fair = ''; document.querySelector('.app').append(b);
+      const o = { view: getComputedStyle(d).display, pulse: getComputedStyle(b).animationName }; d.remove(); b.remove(); return o; });
+    await page.emulateMedia({ reducedMotion: null });
+    expect(r.onMe >= 1 && r.view && r.mid && still.view === 'none' && still.pulse === 'none', JSON.stringify({ ...r, still }));
+    return `splashed ${r.onMe}: paint on the outer fifth only; reduced motion: no view paint, no pulse`;
+  });
+  await check('cops-robbers: F, Enter and a held key each lob; the thrust and ability keys stay out of it; the HUD never says shoot, gun, kill, weapon, ammo, target, online or multiplayer; at most 5 more draw calls', async () => {
+    await game(page, () => { const g = window.__game; g.endTag(); g.tagFirst = 1; g.startTag(); g.tag.bot.hold = 1e9; const q = g.tag.bot.unit; g.placeCar(q.path, q.s - 60, q.path.laneOf(q.d), 0); });
+    const n = () => game(page, () => window.__game.tag.paint.launched[0]);
+    const n0 = await n(); await page.keyboard.press('KeyF'); await page.waitForTimeout(300); await game(page, () => window.__game.fastForward(0.6, {}));
+    const n1 = await n(); await page.keyboard.press('Enter'); await page.waitForTimeout(300); await game(page, () => window.__game.fastForward(0.6, {})); const n2 = await n();
+    const r = await game(page, async () => { const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, calls = () => { let c = 0; const seen = (o) => { if (!o.visible) return; if (o.isMesh && (!o.isInstancedMesh || o.count > 0)) c++; o.children.forEach(seen); }; [g.splashView.group, g.car.splasher.group, g.tagMarks.group].forEach(seen); return c; };
+      g.splashTap(); g.fastForward(0.3, {}); await frames(3); return { calls: calls(), text: document.querySelector('.app').innerText, aria: [...document.querySelectorAll('.tag-hud [aria-label], .tag-splash')].map((e) => e.getAttribute('aria-label')).join(' '), tris: g.car.splasher.tris }; });
+    const bad = /\b(shoot|gun|kill|weapon|ammo|target|online|multiplayer)/i;
+    expect(n1 === n0 + 1 && n2 === n1 + 1, `lobs ${n0} ${n1} ${n2}`);
+    expect(r.calls <= 9, `${r.calls} meshes for the round (5 for the paint: mitt, globe, balls, marks, bag; 4 for the marks of the driving round)`);
+    expect(!bad.test(r.text) && !bad.test(r.aria), `says: ${bad.exec(r.text + ' ' + r.aria)?.[0]}`);
+    return `F and Enter: one ball each; ${r.calls} meshes for the mitt, paint and marks together (mitt ${r.tris} triangles)`;
+  });
+  await check('cops-robbers: the computer\'s Robber stays inside the ring for 30 s', async () => {
+    const r = await game(page, () => { const g = window.__game, ring = g.tagState().ring, far = [];
+      g.endTag(); g.tagFirst = 1; g.startTag();   // (the player as Cop, sitting still)
+      for (let i = 0; i < 30; i++) { g.fastForward(1, { brake: 1 }); const u = g.tag?.bot.unit; if (u) far.push(Math.round(Math.hypot(u.x - ring.x, u.z - ring.z))); }
+      return { far, r: ring.r, role: g.tagState()?.role, re: g.tag?.bot.reentries }; });
+    expect(r.far.length >= 25 && Math.max(...r.far) <= r.r + 30, JSON.stringify(r));
+    return `furthest ${Math.max(...r.far)} m of ${r.r} m (re-entries ${r.re})`;
+  });
+  await check('cops-robbers: a full round to the result card pays 40 or 20 credits once after 60 s of driving, and at most 3 notices', async () => {
+    // (its own round, the player holding the bag first, so AGAIN below hands it to the computer)
+    const r = await game(page, () => { const g = window.__game; g.endTag(); g.tagFirst = 0; g.startTag(); window.__tagPays.length = 0; g.tag.manual = 61;
+      for (let i = 0; i < 120 && !g.tagState()?.result; i++) g.fastForward(1, { brake: 1 });
+      const s = g.tagState(), n = window.__tagPays.length; g.fastForward(1, { brake: 1 });
+      return { res: s?.result && { win: s.result.win, credits: s.result.credits, you: s.result.you, rival: s.result.rival }, paid: window.__tagPays.slice(0, n).reduce((a, b) => a + b, 0), pays: n, again: window.__tagPays.length - n, notices: g.tagNotices.slice() }; });
+    await page.waitForSelector('.tag-result', { timeout: 240000 });
+    const card = await page.locator('.tag-result').innerText();
+    expect(r.res && r.pays === 1 && r.paid === (r.res.win ? 40 : 20) && r.res.credits === r.paid && r.again === 0, JSON.stringify(r));
+    expect(r.notices.length <= 3 && !r.notices.some((n) => banned.test(n)), r.notices.join(' | '));
+    expect(/Again/i.test(card) && /credits/.test(card), card);
+    return `${r.res.win ? 'won' : 'lost'} $${r.res.you} to $${r.res.rival}, +${r.paid} credits once; notices: ${r.notices.join(' | ')}`;
+  });
+  await check('cops-robbers: AGAIN starts the next round from the same spot with no loading screen, the computer holding the bag first', async () => {
+    const before = await game(page, () => ({ x: window.__game.phys.x, z: window.__game.phys.z }));
+    await page.locator('.tag-result').getByRole('button', { name: 'Again' }).click();
+    const r = await game(page, () => { const g = window.__game, s = g.tagState(); return { s: s && { role: s.role, result: !!s.result }, x: g.phys.x, z: g.phys.z, load: !!document.querySelector('.loadbar'), city: !!g.city }; });
+    const moved = Math.hypot(r.x - before.x, r.z - before.z);
+    expect(r.s && !r.s.result && r.s.role === 'cop' && moved < 2 && !r.load && r.city, JSON.stringify({ ...r, moved }));
+    return `moved ${moved.toFixed(2)} m, you start as Cop`;
+  });
+  await check('cops-robbers: a player who sits still as Cop loses; under 60 s of driving pays nothing; the card goes and Free Drive goes on', async () => {
+    // (no input at all: a held brake is the driver's own input and counts toward the 60 s)
+    const r = await game(page, () => { const g = window.__game, none = { throttle: 0, brake: 0, steer: 0, handbrake: false }; window.__tagPays.length = 0;
+      for (let i = 0; i < 120 && !g.tagState()?.result; i++) g.fastForward(1, none);
+      const s = g.tagState(); const res = s?.result && { win: s.result.win, credits: s.result.credits, why: s.result.why, you: s.result.you, rival: s.result.rival, manual: Math.round(g.tag.manual) };
+      g.fastForward(9, none);
+      return { res, paid: window.__tagPays.length, after: g.tagState(), mode: g.mode, city: !!g.city }; });
+    expect(r.res && !r.res.win && r.res.credits === 0 && /60 s/.test(r.res.why) && r.paid === 0, JSON.stringify(r));
+    expect(r.after === null && r.mode === 'free' && r.city, JSON.stringify(r));
+    return `lost $${r.res.you} to $${r.res.rival}, "${r.res.why}"; back to Free Drive in Anaheim`;
+  });
+  await check('cops-robbers: Auto-drive ends a round unscored; the pause screen offers "Cops & Robbers here" on a street', async () => {
+    const r = await game(page, () => { const g = window.__game; const ok = g.startTag(); window.__tagPays.length = 0; g.autoDrive = true; g.fastForward(0.2, {}); const s = g.tagState(); g.autoDrive = false;
+      return { ok, s, paid: window.__tagPays.length, here: g.tagHere }; });
+    expect(r.ok && r.s === null && r.paid === 0, JSON.stringify(r));
+    await game(page, () => window.__game.setPaused(true));
+    await page.waitForSelector('.panel.paused', { timeout: 60000 });
+    const has = await page.locator('.panel.paused [data-tag-here]').count();
+    await page.locator('.panel.paused [data-tag-here]').click();
+    const s = await game(page, () => ({ s: !!window.__game.tagState(), paused: window.__game.paused, load: !!document.querySelector('.loadbar') }));
+    await game(page, () => window.__game.endTag());
+    expect(has === 1 && s.s && !s.paused && !s.load, JSON.stringify({ has, ...s }));
+    return 'Auto-drive: round over, 0 credits; pause → "Cops & Robbers here" starts a round in place';
+  });
+  // the brief's must-fix 1 (the two-tune rule, CLAUDE.md "Never sell power"): a round is scored, so the two paid cars run
+  // their race tune in it and get their Free Drive tune back after; every other car is unchanged
+  await check('cops-robbers: the OC Hypercar and the Rovente run their race tune in a round (at or under the Tempesta, no thrust) and their Free Drive tune after it; the Rossini GT is unchanged', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, s0 = { ...g.settings }, out = {}, mph = (v) => Math.round(v * 2.236936);
+      g.updateSettings({ ...s0, owner: true });
+      const read = () => ({ top: mph(g.carTop()), hyper: !!g.hyper.live, thrust: !!g.input.thrustLive, v: mph(g.phys.vx) });
+      for (const id of ['rossini-corsa', 'oc-hyper', 'rossini-scarlatta', 'rossini-gt']) {
+        g.endTag(); g.chooseOwnerCar(id); g.applyCarChoice('free'); g.setHyper(id === 'oc-hyper' || id === 'rossini-scarlatta');
+        if (id === 'oc-hyper') g.phys.vx = 120;   // (flat out on the way in: capped to the race tune's top, not above)
+        const free = read(), ok = g.startTag(), round = read(); g.endTag(); const after = read();
+        out[id] = { car: g.carId, ok, free, round, after };
+      }
+      g.chooseOwnerCar('rossini-gt'); g.applyCarChoice('free'); g.updateSettings({ ...g.settings, owner: s0.owner });
+      return out;
+    });
+    const temp = r['rossini-corsa'].round.top;
+    for (const id of ['oc-hyper', 'rossini-scarlatta']) {
+      const c = r[id];
+      expect(c.car === id && c.ok && c.free.top > temp && c.round.top <= temp && !c.round.hyper && !c.round.thrust && c.after.top === c.free.top && c.round.v <= c.round.top, `${id}: ${JSON.stringify(c)}`);
+    }
+    const gt = r['rossini-gt'];
+    expect(gt.ok && gt.round.top === gt.free.top && gt.after.top === gt.free.top && !gt.round.hyper, `rossini-gt: ${JSON.stringify(gt)}`);
+    return `top speed Free Drive / round / after: Hypercar ${r['oc-hyper'].free.top}/${r['oc-hyper'].round.top}/${r['oc-hyper'].after.top} mph (into the round at ${r['oc-hyper'].free.v}, held to ${r['oc-hyper'].round.v}), Rovente ${r['rossini-scarlatta'].free.top}/${r['rossini-scarlatta'].round.top}/${r['rossini-scarlatta'].after.top}, Tempesta ${temp}, Rossini GT ${gt.free.top}/${gt.round.top}/${gt.after.top}`;
+  });
+  // the brief's must-fix 2: other notices are held while a round is live, not dropped
+  await check('cops-robbers: the hourly break reminder raised mid-round is held and appears once when the result card is up', async () => {
+    const r = await game(page, () => {
+      // (the round's gate is inside g.ev.toast, so a spy on it sees each call: the reminder's own call, held, then the
+      // one that shows it; the held list says which was shown)
+      const g = window.__game, calls = []; const o = g.ev.toast; g.ev.toast = (m, k, p) => { if (/Time for a break/.test(m)) calls.push(m); o(m, k, p); };
+      const brk = () => g.tagHeld.filter((h) => /Time for a break/.test(h[0])).length;
+      const ok = g.startTag(); g.onProgress({ type: 'break' }); g.onProgress({ type: 'break' }); g.fastForward(0.5, { brake: 1 });
+      const during = { calls: calls.length, held: brk() };
+      g.tag.rules.t = 89.95; g.fastForward(0.3, { brake: 1 });
+      const result = !!g.tagState()?.result, after = { calls: calls.length, held: brk() };
+      g.fastForward(1, { brake: 1 }); g.endTag();
+      const end = { calls: calls.length, held: brk() };
+      g.ev.toast = o;
+      return { ok, during, result, after, end };
+    });
+    // two raised mid-round: both calls held as one; the result card shows it once (one more call), the exit adds none
+    expect(r.ok && r.during.held === 1 && r.result && r.after.held === 0 && r.after.calls === r.during.calls + 1 && r.end.calls === r.after.calls, JSON.stringify(r));
+    return `raised twice mid-round: held ${r.during.held}, shown 0 times; at the result card shown once; after the round no more`;
+  });
+  // step 7 (2026-12-22): the Diamond Boulevard stash. The walk itself (park, get out, take it, Drive on, the Cop at the
+  // entrance) is played in tests/cops-robbers-stash.mjs and tests/anaheim-park.mjs --tag; this checks the drive's side.
+  await check('cops-robbers: the stash is marked for the Robber only (a gold beam over Diamond Boulevard, a "Stash · Diamond Blvd" line with metres), Park is for the stash only, and the marks stay within 4 draw calls', async () => {
+    const r = await game(page, async () => {
+      const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+      g.endTag(); g.tagFirst = 0;
+      // (on the round's own start street, in the Platinum Triangle's arena, which holds the lot: the checks above leave
+      // the car wherever their chases ended, and an in-place ring elsewhere need not hold Diamond Boulevard)
+      const at = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(at.path, at.s, 0, 0);
+      const ok = g.startTag(); g.fastForward(0.3, { throttle: 0.3 }); g.sendHud?.(); await frames(3);
+      const beam = () => g.tagMarks.group.children.find((m) => m.name === 'tag-stash')?.visible ?? null;
+      const robber = { role: g.tagState().role, at: g.tagState().stashAt, line: document.querySelector('[data-tag-stash]')?.textContent ?? '', beam: beam(), park: g.tagCanPark, stash: g.tagState().stash };
+      g.forceTag(); g.fastForward(0.1, { throttle: 0.3 }); g.sendHud?.(); await frames(3);
+      const cop = { role: g.tagState().role, at: g.tagState().stashAt, line: !!document.querySelector('[data-tag-stash]'), beam: beam(), park: g.tagCanPark };
+      const meshes = g.tagMarks.group.children.length;
+      g.endTag();
+      return { ok, robber, cop, meshes };
+    });
+    expect(r.ok && r.robber.role === 'robber' && r.robber.at && r.robber.at.metres > 0 && /Stash · Diamond Blvd/i.test(r.robber.line) && r.robber.beam === true && r.robber.park === true && r.robber.stash === 'open', JSON.stringify(r));
+    expect(r.cop.role === 'cop' && r.cop.at === null && !r.cop.line && r.cop.beam === false && r.cop.park === false, JSON.stringify(r));
+    expect(r.meshes <= 4, 'marks: ' + r.meshes + ' meshes');
+    return `Robber: stash ${r.robber.at.metres} m, beam on, Park allowed there; Cop: none; ${r.meshes} marks meshes`;
   });
 });
 

@@ -41,6 +41,11 @@ export interface MountOptions {
   /** the driving renderer's own 'dispose' listeners (Game.driveListeners): on the materials the game lends the page
    *  (your car's), release() leaves these on */
   keep?: ReadonlySet<unknown>;
+  /** Cops & Robbers' Diamond Boulevard stash (game coordinates; Lot 57 only): a gold bag and beam while `live()` says
+   *  it is there to take. The game decides when it is taken (it reads the walker's place from passport()). */
+  stash?: { x: number; z: number; live: () => boolean };
+  /** ... and the round itself, which goes on while you walk (src/game/footRound.ts) */
+  round?: import('../game/footRound').FootRound;
 }
 export interface Mounted { present(): void; ready: Promise<void>; dispose(): void }
 
@@ -55,6 +60,8 @@ export class Embed {
   lotArrival?: MountOptions['lotArrival'];
   weather?: MountOptions['weather'];
   keep?: ReadonlySet<unknown>;
+  stash?: MountOptions['stash'];
+  round?: MountOptions['round'];
   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
@@ -167,14 +174,14 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   e.crossing = o.crossing;
   let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
-  e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep;
+  e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep; e.stash = o.stash; e.round = o.round;
   let restore: (() => void) | null = null;
   applyGlass(clearGlass());
   if (!o.html) { const st = document.createElement('style'); st.dataset.glass = ''; st.textContent = glassCss; document.head.appendChild(st); }
   else {
     const doc = new DOMParser().parseFromString(o.html, 'text/html');
     const off: (HTMLStyleElement | HTMLLinkElement)[] = [];
-    for (const s of Array.from(document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]'))) if (!s.disabled && s.dataset.fonts === undefined) off.push(s);
+    for (const s of Array.from(document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]'))) if (!s.disabled && s.dataset.fonts === undefined && !host.contains(s)) off.push(s);   // (what the game put in the host itself, as a round's strip and SPLASH button, stays on)
     const style = document.createElement('style'); style.dataset.onfoot = '';
     style.textContent = [...Array.from(doc.querySelectorAll('style:not([data-fonts])')).map((s) => s.textContent ?? ''), glassCss].join('\n');
     document.head.appendChild(style);
