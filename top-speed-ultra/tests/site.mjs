@@ -94,7 +94,8 @@ await check('390x844: the head carries the share card, manifest and icons, and e
   return `title "${r.title}", ${r.codes.length} assets 200`;
 });
 await check('390x844: the game\'s fonts come from this site (fonts/)', async () => {
-  const r = await P.page.evaluate(async () => { await document.fonts.ready; return ['Chakra Petch', 'Big Shoulders Display'].map((f) => document.fonts.check(`700 16px "${f}"`) || document.fonts.check(`800 16px "${f}"`)); });
+  const r = await P.page.evaluate(async () => { await Promise.all(['700 16px "Chakra Petch"', '800 16px "Big Shoulders Display"'].map((f) => document.fonts.load(f)));   // (the neon menu draws nothing in the second face at the start: asked for, it must still come from here)
+    await document.fonts.ready; return ['Chakra Petch', 'Big Shoulders Display'].map((f) => document.fonts.check(`700 16px "${f}"`) || document.fonts.check(`800 16px "${f}"`)); });
   const fonts = (await P.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.endsWith('.woff2'))));
   expect(r.every(Boolean) && fonts.length > 0, JSON.stringify({ r, fonts }));
   expect(fonts.every((u) => new URL(u).origin === new URL(P.page.url()).origin), `off-site fonts: ${fonts.join(', ')}`);

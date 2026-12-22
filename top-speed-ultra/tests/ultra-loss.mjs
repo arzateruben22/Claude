@@ -7,7 +7,7 @@
 // Half a pixel per point (the picture's size changes nothing tested here; it is what makes this bearable in software).
 // Software rendering: it proves the order of events, not an iPhone's memory limit.
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -39,19 +39,20 @@ async function open(set = ULTRA, { wait = true, fresh = false } = {}) {
   if (kept) { await kept.context().close(); kept = null; }
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 0.5, userAgent: UA });
   await ctx.addInitScript((s) => {
-    if (localStorage.getItem('seeded')) return;
+    if (location.pathname.endsWith('/warm.html') || localStorage.getItem('seeded')) return;
     localStorage.setItem('seeded', '1'); localStorage.setItem('tsu.settings', JSON.stringify(s));
     localStorage.setItem('tsu.hint.retrotbar', '1'); localStorage.setItem('tsu.hint.radial', '1');
   }, { v: 6, density: 'light', tile: 'free', ...set });
   // (every WebGL context the page makes: a walk has its own)
   await ctx.addInitScript(() => { window.__mark = localStorage.getItem('tsu.gpuRisk'); const o = HTMLCanvasElement.prototype.getContext; window.__gls = []; HTMLCanvasElement.prototype.getContext = function (k, ...a) { const c = o.call(this, k, ...a); if (c && /webgl/.test(k) && !window.__gls.includes(c)) window.__gls.push(c); return c; }; });
-  return load(ctx, wait);
+  return load(ctx, wait, true);
 }
-async function load(ctx, wait = true) {
+async function load(ctx, wait = true, first = false) {
   const p = await ctx.newPage(); p.setDefaultTimeout(WAIT); p.errs = [];
   p.on('pageerror', (e) => p.errs.push(String(e).slice(0, 200)));
   p.on('console', (m) => { if (/corrected|context restore|warm-up|^start /.test(m.text())) p.errs.push(m.text().slice(0, 200)); });
   p.cdp = await ctx.newCDPSession(p);
+  if (first) { writeFileSync(path.join(OUT, 'warm.html'), '<!doctype html><title>warm</title>'); await p.goto(pathToFileURL(path.join(OUT, 'warm.html')).href); }   // (a blank page first: Chromium can lose what a context's first file:// page saves, tests/regression.mjs)
   await p.goto(GAME); await hooks(p);
   if (wait) await menuUp(p);
   return p;

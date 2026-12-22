@@ -1,5 +1,44 @@
 # Project OC: progress log
 
+## Neon driving HUD and neon menus · 2026-12-22 @@TIME@@ PT · `claude/neon-ui-2026-12-22` (v98 da50972e merged in)
+
+The owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!". Skin B from `control/ui/menu-look-2026-12-21/`.
+
+**Built**
+- One HUD for Retro Low and Ultra (`hud-neon.css`, `NeonSpeed.tsx`): the speed's arc, glass keys, Pursuit in red and blue by heat. Only opacity and
+  transform move; nothing blurs the moving picture. The two old style sheets are gone.
+- Five tabs: Race, Garage, Driver, Rewards, More (`src/ui/menu/`). Every older page wears the look; one way back.
+- The menu is a still picture of the street with the picked car in its paint. No live 3D street behind it: the freeway is covered
+  (`Game.setCovered`), and its programs are made while the menu is open so Start is not slower.
+- Sideways: a HUD and menu laid out for 844x390, a tip shown once, and Settings: Auto, Vertical, Sideways. Turning in a drive keeps the drive.
+- Cops & Robbers: a picture card on Race (one tap, vs the computer), and the round's strip, big moments and result card on the neon glass.
+- START RUN is in the first view at 390x844, 375x667 and 844x390 with all three modes.
+
+**Fixed on the way**
+- The graphics notices lay under the phone's tab bar, so their one button could not be tapped.
+- The garage sideways: the car's name lay over its Drive button.
+- The character in Driver faced sideways at first.
+
+**Speed and memory** (this machine, software rendering)
+- Start, median of 5: 1.52 s, against 1.67 s on `claude/pursuit-one`. Tapping within a second of the menu opening can be a little slower.
+- Graphics memory at its peak: Retro Low 112.0 MB (`pursuit-one` 129.8), Ultra 261.4.
+- The HUD's own update: 1.3 to 1.4 ms, ten times a second (it was 0.6 to 0.7); 4.5 to 11.5 ms when the heat changes.
+- Artifact: @@SIZE@@ bytes (the limit is 16.78 MB).
+
+**Checks, all on the final build**
+@@RESULTS@@
+
+**Checks that were changed, because the menu changed**
+- `ultra-loss.mjs`: the freeway is not drawn under the menu's picture, so the check lifts the cover for one frame to read it, and asks for the street
+  picture too. `menu-cars-hd.mjs`: the garage's own order; its memory case expects `hero === 'phone'`. `showcase.mjs`: the way out is the tab bar.
+  `regression.mjs`: Settings' own Done; the errand helper.
+
+**Not done, not proven**
+- The garage's neon plaza and the Collection tab (phase 2). Spike lanes, the police radio and the Heat 5 clock have a style but wait for hotter Pursuit.
+- The iPhone app needs `@capacitor/screen-orientation@8.0.3` for the screen setting (`ios-app/README.md`, step 11).
+- Not tried on a real phone. On Android the screen lock needs full screen.
+- The phone's Back from Wardrobe leaves the game when Driver was opened by its tab.
+
 ## Cops and Robbers: the fun pass · 2026-12-22 ~1:15 PM PT
 
 On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the review's 6/10; no new modes.

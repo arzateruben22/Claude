@@ -6,6 +6,7 @@
 //   node tests/turn-phone.mjs setting   Settings > HUD & Map > Screen: kept, its words on an iPhone and where a lock works
 // No part named: all three. GAME_HTML: another build; TURN_SHOTS: a folder for pictures.
 import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { IPHONE_INSETS, setInsets, insetOffenders } from './safe-areas.mjs';
@@ -13,6 +14,7 @@ import { IPHONE_INSETS, setInsets, insetOffenders } from './safe-areas.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAME = pathToFileURL(process.env.GAME_HTML ? path.resolve(process.env.GAME_HTML) : path.join(ROOT, 'dist', 'top-speed-ultra.html')).href;
 const parts = process.argv.slice(2), want = (p) => !parts.length || parts.includes(p), SHOTS = process.env.TURN_SHOTS;
+const OUT = path.join(ROOT, 'tests', 'out'), WARM = pathToFileURL(path.join(OUT, 'warm.html')).href; mkdirSync(OUT, { recursive: true }); writeFileSync(path.join(OUT, 'warm.html'), '<!doctype html><meta charset="utf-8"><title>warm</title>');
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1';
@@ -35,7 +37,7 @@ async function open({ settings = {}, hints = true, ua, init } = {}) {
   if (init) await ctx.addInitScript(init);
   const p = await ctx.newPage(); p.setDefaultTimeout(60000);
   p.on('pageerror', (e) => errors.push(String(e)));
-  await p.goto(GAME); await menu(p);
+  await p.goto(WARM); await p.goto(GAME); await menu(p);   // (a blank page first: Chromium can lose what a context's first file:// page saves, tests/regression.mjs)
   return { ctx, p };
 }
 const menu = (p) => p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar'), null, { polling: 200 });
@@ -143,7 +145,7 @@ if (want('tip')) {
     await p.waitForFunction((t) => window.__notices.current?.text !== t, TIP, { timeout: 15000 });
     ok(true, 'it goes by itself');
     await p.reload(); await menu(p); await drive(p); await sleep(WAIT);
-    const r = await seen(p); ok(r.key === '1' && !r.log.includes(TIP), 'not again after a reload');
+    const r = await seen(p); ok(r.key === '1' && !r.log.includes(TIP), `not again after a reload${r.key === '1' && !r.log.includes(TIP) ? '' : ': ' + JSON.stringify(r)}`);
     await ctx.close();
   };
   await Promise.all([first(), quiet('Pursuit', {}, /Pursuit/), quiet('Screen set to Vertical', { settings: { screen: 'vertical' } })]);
