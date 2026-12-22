@@ -466,6 +466,8 @@ export class FanClub<N extends FanBody> {
     if (this.phase === 'wrap') this.coolLeft = Math.max(0, this.coolLeft - dt);
   }
   private poseEasyAt = -1;
+  /** her hearts should be on now (a venue that rebuilds a body puts them back on) */
+  heartsOn(f: { stage: string }) { return f.stage !== 'gone' && !(this.phase === 'wrap' && this.t >= this.wrapT + FAN.heartsAfter); }
 
   report() {
     const P = this.room.player;
