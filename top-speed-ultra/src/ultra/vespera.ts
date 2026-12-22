@@ -39,7 +39,7 @@ class Bin extends Kit {
 const shade = (p: V3, n: V3) => {
   let a = 0.6 + 0.4 * sstep(0.06, 0.6, p.y);
   a *= 1 - 0.45 * sstep(-0.2, -0.7, n.y);
-  for (const z of [A.zF, A.zR]) if (Math.abs(p.x) > 0.45 && Math.abs(p.x) < 0.94 && Math.hypot(p.z - z, p.y - A.r) < 0.39 && p.y > 0.4) a *= 0.35 + 0.65 * sstep(0.7, 0.4, p.y);
+  for (const z of [A.zF, A.zR]) if (Math.abs(p.x) > 0.45 && Math.abs(p.x) < 0.94 && Math.hypot(p.z - z, p.y - A.r) < 0.39 && p.y > 0.4 && n.y < 0.3) a *= 0.35 + 0.65 * sstep(0.7, 0.4, p.y);
   return clamp(a, 0.15, 1);
 };
 const cabinShade = (p: V3, n: V3) => (p.y < canY(p.x, p.z) - 0.015 && Math.abs(p.x) < 0.8 && p.z > -1.05 && p.z < 0.75 ? 0.35 + 0.65 * sstep(0.15, 0.95, p.y) : shade(p, n));
