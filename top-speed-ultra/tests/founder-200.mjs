@@ -39,7 +39,7 @@ await check('$24.99 and 333 of them, ever; $9.99 with no limit; neither has an e
   assert.deepEqual([f.name, f.price_cents, f.limit, f.serial, f.window], ['OC Hypercar Founder Edition', 2499, 333, true, undefined]);
   assert.deepEqual([r.name, r.price_cents, r.limit, r.serial, r.window, r.grants], ['OC Hypercar', 999, undefined, undefined, undefined, ['car-oc-hyper']]);
   for (const s of [f, r]) assert.ok(K.saleState(s, Date.parse('2030-01-01')).ok); assert.equal(F.FOUNDER_LIMIT, owners333);
-  assert.deepEqual(K.STORE_LIST.map((s) => s.sku), ['cast-pack-duo', 'founders-package', 'hypercar-founder', 'hypercar-regular']);
+  assert.deepEqual(K.STORE_LIST.map((s) => s.sku), ['cast-pack-duo', 'founders-package', 'hypercar-founder', 'hypercar-regular', 'ultra-graphics']);
 });
 await check('the words are true and no more: both name the free route with no deadline; only the Founder Edition claims a number, the paint and the lights; nothing hurries; the flames and the emblem are written, and the car isn\'t sold for real money until both are on', () => {
   for (const s of [f, r]) { const t = [s.line, s.description].join(' '); assert.match(t, /free by driving: 400 active miles and a 4:00 Heat 5 chase, with no deadline/); assert.doesNotMatch(t, HURRY); assert.doesNotMatch(t, /20\d\d|flame|emblem|fire/i); }

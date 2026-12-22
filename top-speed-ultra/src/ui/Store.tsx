@@ -124,7 +124,7 @@ export function Store({ game, onClose, onUltra }: { game: Game; onClose: () => v
           {IOS_APP
             ? <div className="store-mode" role="note"><b>Test mode</b><span>Purchases in the app go through Apple's In-App Purchase, which this build doesn't connect yet: nothing can be bought and nothing is charged.</span></div>
             : CONFIG.preview
-            ? <div className="store-mode" role="note"><b>Coming soon</b><span>The store opens later. Nothing is for sale yet, and everything in the game today stays free.</span></div>
+            ? <div className="store-mode" role="note"><b>Coming soon</b><span>The store opens later. Nothing is for sale yet. Every freeway, every mode and every car you can earn stays free.</span></div>
             : CONFIG.live
             ? <div className="store-mode live" role="note"><b>Secure checkout</b><span>Stripe's own page takes your card, Apple Pay or Google Pay. We never see your card.</span></div>
             : <div className="store-mode" role="note"><b>Test mode</b><span>Nothing is charged. Use 4242 4242 4242 4242.</span></div>}

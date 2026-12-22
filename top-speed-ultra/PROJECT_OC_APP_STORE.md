@@ -17,7 +17,7 @@ Brief for the work in part A: `owner-refs/briefs/app-store-prep-2026-12-07.md`. 
 | A5 | A payment seam: the store asks one interface to buy and to restore, with Stripe behind it on the web and a slot for Apple's In-App Purchase in the app. No Stripe page can open in the app build | done 2026-12-07 (`PAYMENTS`: Stripe on the web, `APPLE_IAP` in the app; a stub until C3) | `src/store/payments.ts` |
 | A6 | "Restore Purchases" in the store (Apple requires it) | done 2026-12-07 (app build: Restore Purchases asks Apple through the seam) | `src/ui/Store.tsx` |
 | A7 | Coming-soon items hidden in the app build (Apple rejects placeholders): the Chad Pack and its locked car | done 2026-12-07 (also hidden: Online, Loop Lab, the Rovente in the garage) | `src/store/`, the garage |
-| A8 | The product list for App Store Connect: each item's product id, type (non-consumable), name, description and price tier | drafted 2026-12-07; updated 2026-12-21: OC Hypercar Founder Edition $24.99 (333, ever), OC Hypercar $9.99, with every field to type | `ios-app/store/products.md` |
+| A8 | The product list for App Store Connect: each item's product id, type (non-consumable), name, description and price tier | drafted 2026-12-07; updated 2026-12-21: OC Hypercar Founder Edition $24.99 (333, ever), OC Hypercar $9.99, Ultra graphics $9.99, with every field to type | `ios-app/store/products.md` |
 | A9 | A credits and licences screen in the game: the map (OpenStreetMap, ODbL), elevation, the music, fonts, code libraries | done 2026-12-07 (Settings, Credits; the app build only) | Settings |
 | A10 | A privacy policy and a support page, as plain web pages ready to host | drafted 2026-12-07 (contact details TODO; hosting is B4) | `ios-app/pages/` |
 | A11 | Answers for Apple's privacy label, written from what the game really stores and sends | drafted 2026-12-07 ("Data Not Collected", from the code) | `ios-app/store/privacy-label.md` |
@@ -46,6 +46,24 @@ Brief for the work in part A: `owner-refs/briefs/app-store-prep-2026-12-07.md`. 
 | B7 | AdMob account, payments profile (tax form, bank), the iOS app and one Rewarded ad unit; blocking controls (Teen, sensitive categories) and the consent messages (`PROJECT_OC_ADS.md` part 5) | owner |
 | B8 | `app-ads.txt` on the root of the developer website named in App Store Connect | owner: needs the AdMob publisher id, then `npm run site -- --admob-pub=pub-…` (`PROJECT_OC_WEBSITE.md`); a domain root only |
 | B9 | Decide: the Remove ads price ($2.99 proposed); whether to sell billboards to local sponsors; whether alcohol ads stay blocked | owner |
+
+## Where "Ultra graphics sold separately" has to be said (2026-12-21)
+
+Ultra is a paid add-on since 2026-12-21 (`PROJECT_OC_MONETIZATION.md`, the last section). Apple's rule 2.3.2 asks a listing
+to say when something it shows has to be bought, and the same words are owed to anybody who sees an ad. What was made in Ultra:
+
+| Where | Shows Ultra? | What it needs |
+| --- | --- | --- |
+| App Store screenshots taken in Ultra (`tests/store-screenshots.mjs`, `ios-app/store/screenshots/`, A14) | yes, the scenes the script takes with its `ULTRA` settings | the line on each picture, or those scenes retaken in Retro Low |
+| App Store preview videos, if cut from the trailers | yes | the line on the video, at least 3 seconds |
+| Trailers T1 After Dark, T2 Heat 5, T3 Friday Night (`control/trailers-2026-12-21/*/captions.json`; all filmed with `quality: 'ultra'`) | yes | one more caption on the end card of each: "Ultra graphics sold separately"; and the line in each `post.md` |
+| Older trailers (`tools/trailer/shots.mjs`, `control/trailer-v60-2026-12-14/`) | yes | the same line, if any is posted again |
+| The store page's text (`ios-app/store/listing.md`) | in words | done: "Ultra graphics is sold separately" |
+| The website's share picture (`site/og-image.jpg`, cropped from an App Store screenshot) | as its source | the line, or a crop of a Retro Low picture |
+| The mode pictures and the loading screen in the game (`src/ui/assets/banner-*.webp`, `loading-oc.webp`) | game art, composed | nothing: they name no graphics mode; the Ultra sheet beside them says what each mode is |
+| The support page (`ios-app/pages/support.html`) | in words | done: names Ultra graphics as an optional item |
+| The launch kit's "Nothing costs money" (`PROJECT_OC_LAUNCH_KIT.md`, seven places listed in `PROJECT_OC_MARKETING.md`) | in words | change when the store opens, as for every other item |
+| Menu, garage and case pictures of cars | full quality for everybody | nothing: the add-on isn't needed to see them |
 
 ## C. Needs a Mac and the account
 

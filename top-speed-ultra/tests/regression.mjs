@@ -5655,7 +5655,7 @@ await group('render', async (use) => {
       if (slow && q !== 'low') await shot(`quality-${q}`);
       out.push(`${q}: ${s.roads} chunks, ${s.tiles} tiles, post ${s.post ? 'on' : 'off'}, mirrors ${s.live ? 'live' : 'env'}, palm crowns ${s.crown} triangles, ${s.plans} house plans${slow || q === 'low' ? `, 3 frames in ${((Date.now() - t0) / 1000).toFixed(0)} s` : ''}`);
     }
-    await game(page, () => window.__game.warmIdle());       // a switch's warm-up (Game.prepareSwitch) done before the next check
+    await game(page, () => window.__game.warmIdle());       // a switch's warm-up (Game.swapUnder) done before the next check
     return out.join('; ');
   });
   // hypercar M6: the Founder Edition's lights wake on the start line (a run's start; Races were removed): dark, then
@@ -7726,14 +7726,15 @@ await group('phone', async (use) => {
       await pg.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
       pg.on('load', () => loads++);                                // (a reload from here on would be the page dying)
       await pg.getByRole('button', { name: 'Start run', exact: true }).click();
-      const idle = () => pg.waitForFunction(() => !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
+      // (a change of preset is in place since 2026-12-21, with no loading screen: Game.switching says when it is over)
+      const idle = () => pg.waitForFunction(() => !document.querySelector('.loadbar') && !window.__game.switching, null, { timeout: 900000, polling: 500 });
       await pg.waitForFunction(() => !window.__game.inAttract, null, { timeout: 900000 }); await idle();
       await frames(pg, 3, 600000);
       const snap = () => game(pg, () => ({ ...window.__gpuMem.snap(), pr: window.__game.renderer.getPixelRatio(), q: window.__game.settings.quality }));
       const baseline = await snap(), rounds = [];
       for (let k = 0; k < 2; k++) {
         await game(pg, () => { window.__game.setPaused(true); window.__gpuMem.resetPeak(); window.__updateSettings({ quality: 'ultra', style: 'standard', adaptive: true, qualityChosen: true, look: 'hd' }); });
-        await pg.waitForSelector('.loadbar', { timeout: 30000 }).catch(() => {});
+        await game(pg, () => window.__game.warmIdle()); expect(!(await pg.locator('.loadbar').count()), 'a loading screen on a change of preset');
         await idle();
         await game(pg, () => { const g = window.__game; g.setPaused(false); g.fastForward(5, { throttle: 1 }); });
         await frames(pg, 3, 600000);
@@ -8715,14 +8716,14 @@ await group('store', async (use) => {
     const merged = ids([...listed.filter((s) => s.sku !== 'cast-pack-duo'), { sku: 'cast-pack-duo', kind: 'pack' }]);
     const two = ids([{ sku: 'some-livery', kind: 'livery' }, { sku: 'hypercar-regular', kind: 'pack' }, { sku: 'hypercar-founder', kind: 'pack' }, { sku: 'pack-b', kind: 'pack' }, { sku: 'founders-package', kind: 'pack' }, { sku: 'pack-a', kind: 'pack' }]);
     // (the hypercar's two items since 2026-12-21, the Founder Edition first, whichever the catalog lists first)
-    expect(now === 'cast-pack-duo, founders-package, hypercar-founder, hypercar-regular', `this tree's list: ${now} (catalog order ${catOrder})`);
-    expect(without === 'founders-package, hypercar-founder, hypercar-regular', `without a character pack: ${without}`);
-    expect(merged === 'cast-pack-duo, founders-package, hypercar-founder, hypercar-regular', `with a character pack: ${merged}`);
+    expect(now === 'cast-pack-duo, founders-package, hypercar-founder, hypercar-regular, ultra-graphics', `this tree's list: ${now} (catalog order ${catOrder})`);
+    expect(without === 'founders-package, hypercar-founder, hypercar-regular, ultra-graphics', `without a character pack: ${without}`);
+    expect(merged === 'cast-pack-duo, founders-package, hypercar-founder, hypercar-regular, ultra-graphics', `with a character pack: ${merged}`);
     expect(two === 'pack-b, pack-a, founders-package, hypercar-founder, hypercar-regular, some-livery', `two packs: ${two}`);
     return `this tree: ${now} (catalog order ${catOrder}); without the pack: ${without}; a pack appended: ${merged}; two packs keep their order: ${two}`;
   });
 
-  await check('the store lists exactly the Chad pack (coming soon, 18+), the Founders package (on sale: its five finishes as cards, its three perks, the test-mode notice under its price), then the OC Hypercar two ways (the Founder Edition, the regular car), nothing else', async () => {
+  await check('the store lists exactly the Chad pack (coming soon, 18+), the Founders package (on sale: its five finishes as cards, its three perks, the test-mode notice under its price), then the OC Hypercar two ways (the Founder Edition, the regular car), then the Ultra graphics add-on, nothing else', async () => {
     await holdGame(page);
     await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click();
     await page.waitForSelector('.store-panel');
@@ -8730,12 +8731,14 @@ await group('store', async (use) => {
     expect(/test mode/i.test(banner) && banner.includes('Nothing is charged. Use 4242 4242 4242 4242.'), `banner: ${banner}`);
     const shown = await page.$$eval('.store-panel [data-sku]', (els) => els.map((e) => ({ sku: e.getAttribute('data-sku'), soon: e.getAttribute('data-soon'), price: e.querySelector('.store-price')?.textContent?.trim(), tag: !!e.querySelector('.store-test-tag'), buttons: e.querySelectorAll('button').length, text: e.textContent.replace(/\s+/g, ' ') })));
     // the owner's list (2026-11-17 with claude/cast merged; the regular car since 2026-12-21): the Chad pack, the Founders
-    // package, the hypercar's two cards
-    expect(shown.map((x) => x.sku).join(', ') === 'cast-pack-duo, founders-package, hypercar-founder, hypercar-regular', `shown: ${shown.map((x) => x.sku).join(', ')}`);
+    // package, the hypercar's two cards; the Ultra graphics add-on (owner, 2026-12-21) last
+    expect(shown.map((x) => x.sku).join(', ') === 'cast-pack-duo, founders-package, hypercar-founder, hypercar-regular, ultra-graphics', `shown: ${shown.map((x) => x.sku).join(', ')}`);
     const d = shown[0], c = shown[1], h = shown[2], g = shown[3], duo = cat.find((s) => s.sku === 'cast-pack-duo');
     // the pack: coming soon at its planned price, 18+, no way to pay and no test-mode notice (nothing pre-sold)
     expect(!duo.available && duo.min_age === 18 && d.soon === 'true' && d.price === storePrice(duo) && !d.tag && d.buttons === 0 && /Coming soon/.test(d.text) && /No pre-orders/.test(d.text) && /18 and over/.test(d.text), `the Chad pack: ${JSON.stringify(d)}`);
     expect(h.soon === null && h.price === storePrice(hyper) && h.tag && h.buttons === 1, `the Founder Edition: ${JSON.stringify(h).slice(0, 200)}`);
+    const x = shown[4], addon = cat.find((s) => s.sku === 'ultra-graphics');
+    expect(addon.price_cents === 999 && x.soon === null && x.price === storePrice(addon) && x.tag && x.buttons === 1 && /Looks only/.test(x.text) && /Retro Low.*stays free/.test(x.text), `the Ultra graphics add-on: ${JSON.stringify(x).slice(0, 300)}`);
     expect(g.soon === null && g.price === storePrice(regular) && g.tag && g.buttons === 1, `the regular OC Hypercar: ${JSON.stringify(g).slice(0, 200)}`);
     // the Founders package (owner's mockup, 2026-11-17 and 2026-11-30): on sale now that its five finishes are in the
     // game, one Buy, the test-mode notice under its price; the five finishes as cards in the owner's order, each with
@@ -8788,6 +8791,7 @@ await group('store', async (use) => {
     for (const c of [f, g]) expect(/^Free instead: .*by driving\. 400 active miles and a 4:00 Heat 5 chase, with no deadline\.$/.test(c.free), `the free route: "${c.free}"`);
     // (the Founder Pack isn't in the store: the cards name it only to someone who has it)
     expect(!r.all.includes('Founder Pack does not include'), `the cards name the Founder Pack to a player without it: ${r.all.slice(0, 300)}`);
+    expect(f.grants.includes('Ultra graphics included'), `the Founder Edition includes Ultra: ${f.grants.join(' | ')}`);
     expect(f.grants.some((x) => /Founder Edition plaque, with your own number/.test(x)) && f.grants.some((x) => /Glacier Silver paint/.test(x) && /Founder Ice lights/.test(x)), `the Founder Edition's grants: ${f.grants.join(' | ')}`);
     expect(regular.grants.join() === 'car-oc-hyper' && g.grants.length === 0 && /without the number and the founder look/.test(g.text), `the regular car grants the car alone: ${regular.grants.join(' | ')}; "${g.text.slice(0, 200)}"`);
     // the flames and the emblem are written in the catalog and off until they are in the game: nothing on the card claims them

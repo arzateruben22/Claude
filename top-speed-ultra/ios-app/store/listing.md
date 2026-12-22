@@ -47,13 +47,14 @@ before each submission. Character counts are measured (Apple's limits in bracket
     MADE FOR YOUR PHONE
     • Plays offline: everything is inside the app.
     • Touch controls built for a phone, upright or sideways.
-    • Graphics presets from a light retro look to Ultra, with a built-in check that suggests one for your phone.
+    • Two picture modes: Retro Low, free, and Ultra, the full-detail one. Ultra graphics is sold separately, once, after a
+      free three-minute try. It changes looks only.
     • No pop-up ads, ever. A few freeway billboards in Free Drive carry ads, and after a bust in Pursuit you can
       choose to watch one to keep the chase going. Remove ads with one purchase.
     • No account needed. Your progress stays on your phone.
 
-    Traffic and weather are simulated, not live. Everything in the game today is free to play; optional cosmetic items
-    may be offered in the store.
+    Traffic and weather are simulated, not live. Every freeway, mode and score is free to play. Optional purchases are
+    looks, the OC Hypercar (also free by driving) and Ultra graphics.
 
     Map data © OpenStreetMap contributors, via Overture Maps, ODbL.
 
@@ -64,8 +65,9 @@ don't call the billboards "real" ads while they carry only our own house ads.
 **Check before submitting (TODO):** each feature named above against the build on the phone: the twelve starts are
 `src/game/settings.ts` STARTS; Auto-drive needs a destination (`Game.setAutoDrive`); the earnable cars are
 `src/game/progress.ts` CAR_MILES (the Vela E may be hidden from new players: `catalog.json` caveat, so it is not named);
-"Ultra" graphics is unlocked for everyone in a test-mode build (`entitlements.ts ultraUnlocked`): if it becomes a paid
-tier, the description must say so. The last sentence of "Traffic and weather" stays as long as the store sells
+Ultra graphics is a paid add-on ($9.99 once, owner, 2026-12-21; `products.md`), so the description says "sold separately".
+If any App Store screenshot or preview video was taken in Ultra, put "Ultra graphics sold separately" on it: Apple's rule
+2.3.2 asks a listing to say when what it shows must be bought. The last sentence of "Traffic and weather" stays as long as the store sells
 anything; if version 1 has no products, drop "optional cosmetic items may be offered in the store".
 
 ## Keywords (100, commas, no spaces needed): 97 characters

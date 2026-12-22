@@ -328,6 +328,7 @@ Everything that exists today, and the free customisation the UI pass is adding:
   check its hexes against `cosmetics.json` and rename any clash.
 - The three drivers, both presentations, five skin tones, their looks and watches.
 - The three abilities: Clear Path, Focus Time and Locked In.
+- Retro Low, the free picture mode. (Ultra, the full-detail one, is a paid add-on since 2026-12-21: the last section.)
 - The radio, the weather and time of day, Ultra Realism, run cards, the local leaderboard, the achievements.
 - Visiting the on-foot hangout (Lot 57), whenever it ships.
 
@@ -1089,12 +1090,9 @@ findings with file and line, the fixes for severity 4–5, and the store's regre
 - (Decided, owner, 2026-12-21.) The OC Hypercar Founder Edition's promise is 333, ever: the numbered edition and its
   exclusives are never made again once the 333 numbers are given out. The car itself stays: the regular OC Hypercar has no
   limit and no end date, and it can be earned free.
-- Ultra graphics as the paid tier (decision 15, 2026-10-21; `PROJECT_OC_DECISIONS.md` in the main checkout): only
-  the flag exists, `ultraUnlocked()` and `ULTRA_ENTITLEMENT = 'graphics-ultra'` in `src/store/entitlements.ts`, with
-  no sku, no price and no entry in `catalog.json` or `cosmetics.json`. A test-mode build unlocks it for everyone and
-  owner mode unlocks it anywhere. The Ultra preset is in the game for free today, so `CLAUDE.md`'s "everything the
-  game has today stays free" needs the owner's edit before Ultra is ever sold, as rule 3a does for "never sell
-  power"; the price, and whether players who had Ultra before keep it, are the owner's.
+- (Decided, owner, 2026-12-21.) Ultra graphics is a paid add-on: see "Ultra graphics, the add-on" below. Still the owner's:
+  whether somebody who played in Ultra before a live store opens keeps it (nobody has bought anything, and every build so
+  far is a test build, so today the answer is that they get the free try like everybody else).
 - Optional hardening before live mode (from the 2026-10-19 review, not built):
   - In live mode, call `restore()` at boot when a player is signed in. Today a locally edited entitlement cache can
     keep `oc-hyper`, or show a made-up number, on that device until the next Restore (the server's rows are right;
@@ -1305,3 +1303,25 @@ Supabase and email
 [ab2426-gg]: https://www.greenbergglusker.com/publications/new-california-law-ab-2426-licensing-disclosures-for-digital-goods
 [ab2426-gt]: https://www.gtlaw.com/en/insights/2024/12/ab-2426-new-california-law-requires-clear-licensing-disclosures-for-digital-goods
 [ab2426-fasken]: https://fasken.com/en/knowledge/2025/02/new-california-law-requires-digital-stores-to-disclose-license-only-purchases
+
+## Ultra graphics, the add-on (owner, 2026-12-21)
+
+"Let's also charge ultra as an add on. Like only for that graphic mode", "9.99 for the price", and, of the Founder Edition,
+"that's a free add on". Brief: `owner-refs/briefs/ultra-graphics-addon-2026-12-21.md`.
+
+- **What is sold:** sku `ultra-graphics`, $9.99 once, one entitlement, `graphics-ultra`. The price is one line in
+  `src/store/catalog.json`. Looks only: the same drive is the same, number for number, in both looks (`tests/ultra-addon-page.mjs`).
+- **Who has it:** whoever bought it, and every Founder Edition owner, free (founders from before included: migration `0009`
+  on the server, and the plaque alone is enough on the device). Nothing else includes it, and gems don't buy it. Refunding
+  the Founder Edition takes Ultra away unless it was also bought by itself.
+- **What stays free:** Retro Low, every car, street, mode, reward and score, and the cars' pictures in the menus and the
+  garage at full quality. HD, the walking pages' middle setting, stays free too.
+- **The gate:** `src/store/ultra.ts`, one function for every route. Locked, the game draws Retro Low and keeps the choice.
+  Every build today is a test build, open to everybody. Settings > Testing > "Show Ultra locked", or `?ultra=locked`, shows
+  the locked state.
+- **The free try:** three minutes of Ultra in Free Drive, once a device, before any payment. Then the drive goes on in Retro
+  Low with one quiet card, shown once.
+- **Who is offered it:** a device the graphics check passed, or one the free try ran clean on. A phone that ran out of
+  graphics memory in Ultra, or ran it slowly, is told so and never sees Buy.
+- **Not yet done:** the App Store product (`ios-app/store/products.md`), and the words "Ultra graphics sold separately" on
+  any picture or video made in Ultra (`PROJECT_OC_APP_STORE.md` has the list).
