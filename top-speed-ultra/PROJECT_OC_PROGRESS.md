@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## The Schefller, stadium and R · December 22, 2026 · 12:19 PT
+
+[PR #63](https://github.com/arzateruben22/Claude/pull/63) · `codex/stadium-sign-2026-12-22` · [day, sunset, night and driving sheets with measurements](control/onfoot/schefller-2026-12-21/22-checks.md)
+
+Moved the 41 m R and stadium into the lawn view. The sign now has a pointed red face, a deep navy back, silver cuts, tube lighting and matching steel foot colliders. The stadium has tan arcades, recessed windows, a green entrance and both red caps. The palm sits behind the R. The old site is paved. The street, walking and freeway meshes share one plan. The Schefller has raised lettering, dark reflective bays and an orange colonnade on the long wing. The planter angle still shows less of that wing than the reference. See the extra view across Dupont.
+
+The lamp pools had no normals and left solid black shapes in Ultra's occlusion pass. Leaving them in the light pass alone fixed both street views. The new road image test went from 44 and 52 bad rows to zero in both images. The venue now keeps the warm sky and direct light while the December 20 sun is still above the horizon at 16:38.
+
+- TypeScript, the single-file build and the separate walking build exited 0. Schefller drive 8/8, budget 21/21, clearance 11/11, venue warmup 12/12, road light 2/2. Anaheim art, neon2, graph, driveways and lot arrival exited 0. Neon needed the tower generator restored in the sparse checkout.
+- `tests/regression.mjs --only=boot,venues` passed 48/48 on the merged baseline and 48/48 on the final build. One intermediate run timed out clicking Back from the map (47/48). The final run passed that check. `tests/transitions.mjs` passed, zero veils and zero loading frames. Anaheim budget passed at 222.6 MiB, overlap budget passed at 265.9 MiB.
+- `tests/phone-budget.mjs` default and `--graphics=ultra` both exited 0. Menu / Pursuit peaks were 106.6 / 129.8 MiB on Retro Low and 315.9 / 322.8 on Ultra. An explicit preset now survives settings migration and the test verifies it. On foot at 393 × 852 DPR 3, the smaller dense-phone shadow maps cut the Ultra peak from 353.9 to 322.4 MiB at noon and from 387.7 to 337.3 MiB at night. Local shadow edges may soften and the sun shadow span falls from 88 to 72 m. These are Chromium SwiftShader estimates. No physical iPhone test.
+- `tests/anaheim-park.mjs` failed on the baseline (traffic sample absent during one held tick) and on the revision (raw display gap). The revision returned both cars correctly, zero held, repeated or covered frames, live traffic and zero blackouts or fades. Diamond Boulevard out/back then Vega & Vinnie's out/back, callbacks in ms were 163.8 / 177.1 / 201.2 / 130.7 and gaps were 2,033.3 / 2,149.9 / 3,883.2 / 1,550.0. The extra `--staged` run also failed the raw 250 ms limit. Its callbacks were 57.5 / 146.1 / 56.2 / 135.6 and gaps were 2,299.8 / 2,766.5 / 1,499.8 / 1,333.3. The tests include GPU readback time. No exemptions.
+
 ## The Schefller, phase 1 (outside): shell, R sign version 2, ballpark · December 22, 2026 · 8:45 AM PT
 
 Branch `claude/schefller-2026-12-21` (local, not pushed; from `claude/pursuit-one`). Plan section 12 phase 1 of

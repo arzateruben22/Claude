@@ -134,3 +134,19 @@ The drive shots use the same scripted starting distance, speed and look angle. T
 | Retro Low Pursuit | 378 | 806k | 56.6 | 91.3 | 129.8 |
 | Ultra menu | 854 | 2,689k | 222.6 | 312.6 | 315.9 |
 | Ultra Pursuit | 823 | 3,402k | 202.6 | 300.3 | 322.8 |
+
+### Regression, memory and parking
+
+`node tests/regression.mjs --only=boot,venues` passed 48/48 on the starting build and 48/48 on the final build, including all thirteen loop ramps. One intermediate run timed out on the map's Back button (47/48). The final suite passed the unchanged check. `node tests/anaheim-budget.mjs` passed across 687 windows, heaviest 5,052,294 bytes. The modeled GPU peak was 222.6 MiB. `node tests/anaheim-overlap-budget.mjs` passed at 265.9 MiB.
+
+Each cell below lists Diamond Boulevard out and back, followed by Vega & Vinnie's out and back. All timings are milliseconds. The runs used 375 px Retro Low with traffic and no competing browser tests. Pixel readback waits for SwiftShader. It stays in the display time and the limit is unchanged.
+
+| Run | Peak callbacks | Largest display gap | Longest pixel read | Minimum traffic samples | Held frames |
+| --- | --- | --- | --- | --- | --- |
+| Merged baseline | 152.3, 161.7, 195.2, 98.5 | 4083.1, 1616.5, 1700, 1499.9 | 4025.1, 1610.6, 1493.3, 1474.2 | 0, 32, 18, 32 | 1, 0, 0, 0 |
+| Revised | 163.8, 177.1, 201.2, 130.7 | 2033.3, 2149.9, 3883.2, 1550 | 1867.4, 2121.4, 3815, 1525.2 | 25, 32, 17, 32 | 0, 0, 0, 0 |
+| Revised staged | 57.5, 146.1, 56.2, 135.6 | 2299.8, 2766.5, 1499.8, 1333.3 | 2238.9, 2741.7, 1445.2, 1193.1 | 31, 32, 32, 32 | 0, 0, 0, 0 |
+
+The baseline `tests/anaheim-park.mjs` returned 1 at the traffic assertion. One outgoing tick had no rendered sample. A concurrent intermediate run also failed there. The isolated revised run returned 1 at the 250 ms raw display limit. All four callback peaks passed the 250 ms limit. Both cars returned in place, with no held, repeated or covered frames, blackouts, fades or loading panels. See the [Diamond Boulevard strip](22-park-taproom.jpg) and [Vega & Vinnie's strip](22-park-bar.jpg). Each row reads left to right. Unused slots after the last frame of each direction are dark blue.
+
+The extra `--staged` run returned 1 on the same raw display limit. The four script peaks passed. Both visits returned the correct parked pose with traffic and no held, repeated, covered or black frames. The longest staged gap was 2,766.5 ms and the longest pixel read 2,741.7 ms. These software results cannot establish device frame pacing.
