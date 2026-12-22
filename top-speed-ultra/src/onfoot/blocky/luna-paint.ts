@@ -1,7 +1,7 @@
 // Luna's paint (owner, 2026-12-22: "That's the girl version and the name will be be Luna"; brief owner-refs/briefs/
 // luna-2026-12-22.md), all computed here, no picture files, and only made when she is first drawn:
 //   the page   1024 x 512: one half of her face (the other half is its mirror): the skin with its make-up, the eye and brow
-//              open, closed and with a heart, the mouth closed and open
+//              open, closed and with a heart, the mouth closed and open; and how wet each place is (a)
 //   the tile   256 x 256, repeating both ways: the lace's threads (r) and how far they stand up (g), the hair's strands (b)
 //              and the eyelet border of the hems (a)
 // Every number is in the pixels of the owner's picture of her: x out from the middle of the face, y up from the chin.
@@ -20,6 +20,8 @@ export const CELLS = {
 };
 /** what a vertex's paint is, told by its u (64 to a kind): the page; lace over skin; hair; the eyelet border; plain; lace over the lining */
 export const KIND = { page: 0, lace: 64, hair: 128, border: 192, plain: 256, lined: 320 } as const;
+/** plain colour's second number: which stuff it is (a metre or two of room for each: what is painted there moves within it) */
+export const STUFF = { plain: 0.5, pearl: 2, gold: 4.5, satin: 6.5 } as const;
 export const PLAIN_UV: [number, number] = [KIND.plain + 0.5, 0.5];
 const uvIn = (r: Rect) => (x: number, y: number): [number, number] => { const a = Math.max(0, Math.min(1, (Math.abs(x) - r.x0) / (r.x1 - r.x0))), b = Math.max(0, Math.min(1, (y - r.y0) / (r.y1 - r.y0))); return [(r.x + a * r.w) / PAGE.w, (r.y + (1 - b) * r.h) / PAGE.h]; };
 export const faceUV = { front: uvIn(CELLS.front), eye: uvIn(CELLS.open), mouth: uvIn(CELLS.mouth), nose: uvIn(CELLS.nose) };
@@ -54,55 +56,75 @@ const hexC = (h: number): C => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 /** 1 inside a line's half width, soft by `s` */
 const band = (d: number, w: number, s = 0.35) => smooth(w + s, w - s, Math.abs(d));
 
+/** how wet skin is on the page (luna.ts) */
+export const DRY = 0.4;
 type State = 'open' | 'shut' | 'heart' | 'talk';
 function painter(skinHex: number) {
-  const skin = hexC(skinHex), INK: C = [17, 12, 13];
+  const skin = hexC(skinHex), INK: C = [15, 11, 12];
+  // how wet the last point drawn is (the page's fourth number: 0 ink, DRY skin, 0.72 lips, 1 the eye): luna.ts lights it by this
+  let wet = DRY; const damp = (k: number, f: number) => { wet = lerp(wet, k, Math.max(0, Math.min(1, f))); };
   const base = (x: number, y: number): C => {
-    // (even skin: the light does the modelling. A little blush on the cheeks, warmth at the nose and the chin, no contour)
-    let c = skin; const X = Math.abs(x);
-    c = mix(c, [226, 118, 88], 0.36 * G(X - 41, 11) * G(y - 47 - (X - 41) * 0.3, 10));
-    c = mix(c, [228, 132, 98], 0.12 * G(x, 9) * G(y - 41, 4) + 0.1 * smooth(110, 126, y));
-    c = mix(c, [255, 188, 146], 0.2 * G(x, 6) * G(y - 48, 5)); c = mix(c, [228, 136, 92], 0.42 * G(x, 5) * G(y - 63, 11));
+    // (even skin: the light does the modelling. Blush on the cheeks, warmth at the nose, the chin and the hairline, no contour)
+    let c = skin; const X = Math.abs(x); wet = DRY;
+    c = mix(c, [232, 116, 88], 0.3 * G(X - 40, 11) * G(y - 47 - (X - 41) * 0.3, 10));
+    c = mix(c, [226, 124, 92], 0.14 * G(x, 9) * G(y - 41, 4) + 0.12 * smooth(110, 127, y) + 0.16 * smooth(38, 47, X) * smooth(58, 78, y));
+    c = mix(c, [255, 190, 156], 0.24 * G(x, 5) * G(y - 49, 5) + 0.12 * G(x, 5) * G(y - 66, 14));
     // (what faces down gets light back from below, as in the picture: her jaw and the nose's underside are never brown)
-    c = mix(c, [255, 196, 155], 0.9 * smooth(42, 10, y) * smooth(4, 26, X + y) + 0.85 * G(x, 9) * G(y - 41, 2.6));
+    c = mix(c, [250, 172, 132], 0.5 * smooth(30, 8, y) * smooth(4, 26, X + y) + 0.6 * G(x, 9) * G(y - 41, 2.6));
     // the nostrils, the wings' soft crease, the shade under the lower lip
-    c = mix(c, [134, 66, 44], 0.75 * smooth(1.1, 0.45, Math.hypot((X - 5.4 - (y - 41.6) * 0.5) / 2.5, (y - 41.7 - (X - 5.4) * 0.12) / 1.25)));
-    c = mix(c, [196, 112, 78], 0.3 * G(Math.hypot(X - 6.6, (y - 44) * 0.95) - 3.9, 0.9) * smooth(7, 9.6, X) * smooth(40, 42, y) + 0.22 * G(X - 4, 5) * G(y - 39.2, 1.1));
-    c = mix(c, [196, 112, 80], 0.26 * G(x, 10) * G(y - 14.6, 1.9));
+    c = mix(c, [132, 62, 44], 0.72 * smooth(1.15, 0.3, Math.hypot((X - 5.4 - (y - 41.6) * 0.5) / 2.5, (y - 41.7 - (X - 5.4) * 0.12) / 1.25)));
+    c = mix(c, [198, 106, 76], 0.36 * G(Math.hypot(X - 6.6, (y - 44) * 0.95) - 3.9, 1) * smooth(7, 9.6, X) * smooth(40, 42, y) + 0.26 * G(X - 4, 5) * G(y - 39.2, 1.1));
+    c = mix(c, [200, 108, 80], 0.3 * G(x, 9) * G(y - 14.4, 1.9) + 0.1 * G(x, 1.6) * smooth(34.6, 36, y) * smooth(40, 38, y));
     return c;
   };
   const lids = (x: number) => { const k = Math.max(EX[0], Math.min(EX[1], x)); return [at(EYE, k, 1), at(EYE, k, 2)]; };
   const brow = (x: number, y: number, c: C): C => {
-    if (x < 8.6 || x > 48.4) return c;
-    const k = Math.max(9.6, Math.min(47.4, x)), b = at(BROW, k, 1), t = at(BROW, k, 2), u = (y - b) / Math.max(0.2, t - b);
-    // single hairs: they lie out along it, up at its start, down at its tail
-    const lean = lerp(1.6, -0.5, smooth(12, 42, x)), hair = noise((x * 0.25 + 50) * 2.4 - (y - b) * lean * 0.5, (y - b) * 2.1 - x * 0.45), edge = 0.07;
-    const inside = smooth(-edge, edge, u + (hair - 0.5) * 0.07) * smooth(1 + edge, 1 - edge, u + (hair - 0.5) * 0.07) * smooth(9.8, 10.8, x - 2.4 * Math.max(0, Math.abs(u - 0.5) - 0.28)) * smooth(47.6, 45.6, x);
-    return mix(c, mix(mix([60, 43, 39], [46, 33, 31], hair), [74, 48, 40], 0.35 * G(u - 0.35, 0.3) * smooth(20, 11, x)), inside * 0.98);
+    if (x < 7.6 || x > 49.6 || y < 77 || y > 99) return c;
+    const k = Math.max(9.6, Math.min(47.4, x)), b = at(BROW, k, 1), t = at(BROW, k, 2), u = (y - b) / Math.max(0.5, t - b);
+    // single hairs: they stand up at its start, lie out along it, and come down over its tail; how many there are thins to nothing at
+    // its edges and its two ends, so no edge of it is cut
+    const an = lerp(1.15, -0.42, smooth(9, 34, x)) + 0.35 * (0.5 - u), ca = Math.cos(an), sa = Math.sin(an), p = -x * sa + y * ca, q = x * ca + y * sa;
+    const hair = 0.62 * noise(p * 1.9 + 60, q * 0.24 + 40) + 0.38 * noise(p * 3.3 + 160, q * 0.4 + 90);
+    const full = smooth(-0.17, 0.2, u) * smooth(1.17, 0.82, u) * smooth(8.2, 13.4, x + 1.6 * G(u - 0.35, 0.4)) * smooth(49.4, 43.5, x);
+    const inside = smooth(0.02, 0.5, full * 1.4 - hair * 0.55) * smooth(0, 0.1, full); damp(0.12, inside);
+    return mix(c, mix([40, 29, 28], [60, 44, 41], 0.8 * smooth(0.4, 0.9, hair) + 0.3 * smooth(20, 10, x)), inside * 0.97);
+  };
+  /** lashes drawn on the skin: `n` of them along the lid between two places, each a fine curve that thins to nothing */
+  const fringe = (x: number, y: number, root: (x: number) => number, down: number, x0: number, x1: number, step: number, len: (x: number) => number): number => {
+    let k = 0; const i0 = Math.floor((x - 5 - x0) / step), i1 = Math.ceil((x + 2 - x0) / step);
+    for (let i = Math.max(0, i0); i <= i1; i++) {
+      const r = hash(i, 71), rx = x0 + (i + 0.7 * (r - 0.5)) * step; if (rx > x1) break;
+      const l = len(rx) * (0.62 + 0.6 * hash(i, 37)), t = (down * (y - root(rx))) / l; if (t < -0.05 || t > 1) continue;
+      const out = (0.25 + 0.75 * smooth(14, 36, rx)) * l * (0.35 * t + 0.6 * t * t) + (r - 0.5) * 1.1 * t, d = Math.abs(x - rx - out);
+      k = Math.max(k, smooth(0.42 * (1 - t) + 0.22, 0.05, d) * smooth(1, 0.7, t));
+    }
+    return k;
   };
   const eye = (x: number, y: number, st: State): C => {
-    let c = base(x, y); const [lo, up] = lids(x), out = smooth(12, 41, x);
-    // the lid: warm over the liner, a fine crease above it; soft shade beside the nose and under the eye
-    const lt = linerTop(x), crease = lt + lerp(2.2, 3.4, smooth(13, 26, x)), over = smooth(11, 16, x) * smooth(49, 42, x);
-    c = mix(c, [176, 98, 62], over * (0.42 * smooth(lt + 9, lt + 1, y) * smooth(lo - 1, lo + 1, y) + 0.5 * G(y - crease, 0.75)));
-    c = mix(c, [250, 184, 136], over * 0.35 * G(x - 25, 9) * G(y - lt - 1.3, 0.9));
-    c = mix(c, [182, 104, 70], 0.42 * G(x - 11.4, 3.6) * G(y - 73, 6.5) + 0.07 * G(y - lo + 2.2, 2) * smooth(12, 17, x) * smooth(43, 36, x));
+    let c = base(x, y); const [lo, up] = lids(x);
+    // the lid: warm shadow over the liner that melts up to the brow, a fine crease in it, a little light on its middle
+    const lt = linerTop(x), crease = lt + lerp(2, 3.2, smooth(13, 26, x)), over = smooth(11, 17, x) * smooth(50, 41, x);
+    c = mix(c, [168, 84, 58], over * (0.44 * smooth(lt + 10, lt, y) * smooth(lo - 1, lo + 1, y) + (st === 'shut' ? 0.2 * smooth(41, 34, x) : 0.42) * G(y - crease, st === 'shut' ? 1.3 : 0.8)));
+    c = mix(c, [255, 190, 150], (st === 'shut' ? 0 : over * 0.4) * G(x - 24, 8) * G(y - lt - 1.1, 0.8) + 0.24 * over * G(x - 34, 9) * G(y - lt - 9, 2.6));
+    c = mix(c, [186, 100, 70], 0.4 * G(x - 11, 3.8) * G(y - 74, 7) + 0.1 * G(y - lo + 2.4, 1.6) * smooth(12, 18, x) * smooth(43, 36, x));
     const wing = () => {
       // the liner: thin at the inner corner, thick over the eye, drawn on past the outer corner to a point
-      let k = x > 10.4 && x < 41.4 ? smooth(up - 0.5, up - 0.1, y) * smooth(lt + 0.35, lt - 0.25, y) * smooth(10.4, 11.4, x) * smooth(41.4, 40.6, x) : 0;
-      if (x > 37) k = Math.max(k, band(y - WING(x), lerp(2.9, 0.2, smooth(38.5, 50.5, x)), 0.35) * smooth(50.6, 49.6, x) * smooth(37, 39.4, x));
+      let k = x > 10.4 && x < 41.4 ? smooth(up - 0.5, up - 0.05, y) * smooth(lt + 0.45, lt - 0.4, y) * smooth(10.4, 11.6, x) * smooth(41.4, 40.6, x) : 0;
+      if (x > 37) k = Math.max(k, band(y - WING(x), lerp(2.8, 0.1, smooth(38.5, 50.5, x)), 0.45) * smooth(50.6, 49, x) * smooth(37, 39.4, x));
       return k;
     };
+    const ink = (k: number) => { damp(0, k); c = mix(c, INK, k); };
     if (st === 'shut') {
-      // (the lid down: the liner lies along the lower lid)
-      const l = lo + 1.2 + 0.6 * smooth(30, 41, x), w = lerp(0.9, 2, out);
-      if (x > 11 && x < 43) c = mix(c, [218, 134, 96], 0.3 * smooth(l, l + 1, y) * smooth(up + 1, up - 2, y));
-      c = mix(c, INK, Math.max(x > 11.4 && x < 42 ? band(y - l, w) : 0, wing() * smooth(40, 42, x)));
+      // (the lid down: round and full over the eye, its liner along the lower lid's line in one soft curve, the lashes under it)
+      const X = Math.max(11, Math.min(43, x)), l = 65.4 - 3.4 * Math.sin(((X - 11) / 32) * Math.PI) ** 0.8 + 6.4 * smooth(26, 43, X), full = smooth(11, 15, x) * smooth(44, 40, x);
+      c = mix(c, [206, 116, 84], full * 0.34 * smooth(l + 5.5, l, y) * smooth(l - 0.4, l + 0.4, y));
+      c = mix(c, [255, 188, 148], full * 0.4 * G(x - 25, 8) * G(y - l - 6.4, 2.4));
+      ink(Math.max(x > 10.6 && x < 44 ? band(y - l, lerp(0.45, 1.5, smooth(12, 32, x)) * smooth(44, 41, x) * smooth(10.6, 12.5, x), 0.4) * smooth(10.6, 12.4, x) * smooth(44, 43, x) : 0, x > 41 ? band(y - lerp(l, WING(x), smooth(41, 45, x)), lerp(1.6, 0.1, smooth(41, 50, x)), 0.4) * smooth(50, 48.6, x) : 0));
       return brow(x, y, c);
     }
     if (st === 'heart') {
       const hx = Math.abs(x - 25.6) / 10.4, hy = (y - 66.6) / 9.6, h = Math.hypot(hx, hy - 0.72 * Math.sqrt(hx + 0.02) + 0.06) - 0.92, k = smooth(0.02, -0.04, h);
-      c = mix(c, INK, wing() * 0.9);
+      ink(wing() * 0.9); damp(0.9, k);
       c = mix(c, [120, 12, 36], smooth(0.13, 0.07, h)); c = mix(c, mix([214, 26, 66], [255, 92, 122], smooth(-0.6, 0.8, hy)), k);
       c = mix(c, [255, 255, 255], 0.92 * smooth(1.2, 0.8, Math.hypot((x - 21) / 1.9, (y - 72.4) / 1.2)));
       return brow(x, y, c);
@@ -110,49 +132,57 @@ function painter(skinHex: number) {
     if (x > 10.6 && x < 40.6) {
       const inside = smooth(lo - 0.25, lo + 0.25, y) * smooth(up + 0.25, up - 0.25, y);
       if (inside > 0) {
-        let e: C = mix([226, 214, 210], [196, 176, 170], 0.7 * G(x - 12, 2.6) + 0.6 * smooth(32, 40, x));
-        e = mix(e, [196, 112, 100], 0.6 * smooth(13, 11.2, x));
+        // the white: a ball, so it goes warm and dim toward its corners and under the lid
+        let e: C = mix([238, 228, 224], [186, 158, 152], Math.min(1, 0.8 * G(x - 11.5, 3) + 0.75 * smooth(33, 40.5, x) + 0.25 * smooth(4.2, 0, y - lo)));
+        e = mix(e, [206, 122, 108], 0.75 * smooth(13.4, 11.4, x));
         const dx = x - IRIS.x, dy = y - IRIS.y, r = Math.hypot(dx, dy) / IRIS.r, an = Math.atan2(dy, dx);
-        if (r < 1.12) {
-          const ray = noise(an * 7 + 40, r * 2.2) * 0.6 + noise(an * 17 + 90, r * 3) * 0.4;
-          let i: C = mix([52, 25, 11], [104, 54, 22], smooth(0.3, 0.75, r) * (0.65 + 0.5 * ray) * (1 - 0.7 * smooth(-0.1, 0.9, dy / IRIS.r)));
-          i = mix(i, [138, 78, 34], 0.5 * smooth(0.25, -0.8, dy / IRIS.r) * smooth(0.45, 0.7, r) * smooth(1, 0.8, r) * (0.5 + 0.6 * ray));
-          i = mix(i, [18, 9, 7], smooth(0.8, 0.95, r)); i = mix(i, [4, 3, 3], smooth(0.52, 0.45, r));
-          e = mix(e, i, smooth(1.05, 0.96, r));
+        e = mix(e, [120, 92, 88], 0.45 * smooth(1.35, 1, r));
+        if (r < 1.14) {
+          // the iris: fibres from the pupil out, dark where the light comes in, glowing where it comes through (below), a soft dark rim
+          const ray = noise(an * 6 + 40, r * 1.6) * 0.45 + noise(an * 15 + 90, r * 2.4) * 0.35 + noise(an * 31 + 190, 3) * 0.2, low = smooth(0.45, -0.85, dy / IRIS.r + 0.12 * (dx / IRIS.r));
+          let i: C = mix([62, 29, 13], [100, 53, 23], smooth(0.4, 0.8, r) * (0.55 + 0.7 * ray));
+          i = mix(i, [150, 84, 36], low * smooth(0.42, 0.66, r) * smooth(1.02, 0.72, r) * (0.35 + 0.95 * ray));
+          i = mix(i, [58, 27, 13], 0.8 * smooth(0.1, 0.95, dy / IRIS.r));
+          i = mix(i, [22, 10, 8], smooth(0.78, 0.97, r)); i = mix(i, [5, 3, 4], smooth(0.56, 0.43, r));
+          e = mix(e, i, smooth(1.09, 0.95, r));
         }
-        // the lid's shadow over the eye; the wet light in it
-        e = mix(e, [24, 12, 10], 0.75 * smooth(up - 4, up - 0.2, y));
-        e = mix(e, [255, 255, 255], 0.98 * smooth(1.25, 0.75, Math.hypot((x - IRIS.x + 1.3) / 1.4, (y - IRIS.y - 2.9) / 1.35)) + 0.12 * smooth(1.3, 0.6, Math.hypot((x - IRIS.x - 2.4) / 1.3, (y - IRIS.y + 3.6) / 0.9)));
-        e = mix(e, [226, 178, 160], 0.7 * smooth(lo + 0.75, lo + 0.1, y));
-        c = mix(c, e, inside);
+        // the lid's shadow over the eye; the wet light in it: a window's, high on the pupil's edge, its glow below on the other side
+        e = mix(e, [20, 11, 11], 0.82 * smooth(up - 4.6, up - 0.1, y) ** 1.4);
+        const cx = x - IRIS.x + 1.7, cy = y - IRIS.y - 2.9;
+        e = mix(e, [255, 255, 255], 0.99 * smooth(1.2, 0.8, ((Math.abs(cx + cy * 0.12) / 1.55) ** 2.6 + (Math.abs(cy) / 1.5) ** 2.6) ** (1 / 2.6)) + 0.3 * smooth(1.5, 0.3, Math.hypot((x - IRIS.x - 2.9) / 1.1, (y - IRIS.y + 3.1) / 0.8)));
+        e = mix(e, [255, 226, 214], 0.38 * G(y - lo - 0.55, 0.3) * smooth(13, 16, x) * smooth(37, 32, x) + 0.6 * G(x - 12.4, 0.5) * G(y - 62.6, 0.4));
+        c = mix(c, e, inside); damp(1, inside * smooth(up, up - 1.6, y));
       }
-      // the lower lid's line and its fine lashes
-      c = mix(c, INK, (0.55 + 0.45 * smooth(18, 30, x)) * band(y - lo + 0.3, 0.42 + 1.15 * smooth(27, 39, x), 0.4) * smooth(11.5, 15, x));
-      // (in small clumps, longer outward)
-      const q = (x - 0.7 * (lo - y)) * 0.36, f = Math.abs(q - Math.round(q)) / 0.36, d = lo - y, l = lerp(1.6, 3.4, smooth(22, 36, x)); if (d > 0 && d < 4 && x > 18) c = mix(c, INK, 0.9 * smooth(0.25, -0.1, f - 0.95 * (1 - d / l)) * smooth(l, l * 0.8, d) * smooth(20, 27, x));
+      // the lower lid's line: fine and brown inside, dark and thicker outward
+      ink((0.35 + 0.65 * smooth(17, 30, x)) * band(y - lo + 0.3, 0.3 + 1.05 * smooth(26, 39, x), 0.45) * smooth(11.5, 16, x));
     }
-    c = mix(c, INK, wing());
+    if (y < lo + 0.6 && y > lo - 6 && x > 15 && x < 46) ink(0.9 * fringe(x, y, (v) => lids(v)[0], -1, 18, 39.5, 1.25, (v) => lerp(1.3, 3.6, smooth(19, 35, v))));
+    ink(wing());
     return brow(x, y, c);
   };
   const mouth = (x: number, y: number, st: State): C => {
     let c = base(x, y); const k = Math.min(22.6, x), talk = st === 'talk';
     let top = at(LIPS, k, 1), m = at(LIPS, k, 2), bot = at(LIPS, k, 3); const e = Math.max(0, 1 - (k / 22.6) ** 2.2);
-    const gap = talk ? 6.2 * Math.sqrt(e) : 0, u0 = m + gap * 0.12, l0 = m - gap; if (talk) { top += 0.5 * e; bot -= 2.6 * e; }
-    // the corner's shade and the smile's line past it
-    c = mix(c, [158, 78, 54], 0.4 * G(x - 23.2, 1) * G(y - 33.5 - (x - 22.6) * 0.8, 0.9));
-    const deep: C = [104, 22, 22], up: C = [134, 38, 34], low: C = [196, 72, 65], wide = smooth(22.9, 22.1, x);
-    const inUp = smooth(top + 0.3, top - 0.35, y) * smooth(u0 - 0.2, u0 + 0.2, y) * wide, inLow = smooth(bot - 0.35, bot + 0.3, y) * smooth(l0 + 0.2, l0 - 0.2, y) * wide;
-    const fine = 0.5 + 0.5 * noise(x * 1.5, y * 0.16 + 9);
-    c = mix(c, mix(mix(up, deep, 0.8 * smooth(u0 + 2.6, u0, y) + 0.25 * smooth(15, 21, x)), [206, 92, 82], 0.3 * G(y - top + 1.1, 0.8) * G(x - 5, 5)), inUp);
-    const lm = (l0 + bot) / 2; let lc = mix(mix(low, [206, 74, 68], 0.65 * G(y - lm - 0.5, 3) * G(x, 12)), deep, 0.35 * smooth(l0 - 1.4, l0, y) + 0.2 * smooth(bot + 2, bot, y) + 0.2 * smooth(14, 21, x) + 0.08 * fine);
-    lc = mix(lc, [255, 214, 206], 0.75 * G(y - lm - 1.7, 1) * G(x - 5, 2.6) + 0.14 * G(y - lm - 0.8, 1.8) * G(x, 9)); c = mix(c, lc, inLow);
+    const gap = talk ? 5.6 * Math.sqrt(e) * smooth(22, 17, k) : 0, u0 = m + gap * 0.16, l0 = m - gap; if (talk) { top += 0.5 * e; bot -= 2.8 * e; }
+    // the corner's shade and the smile's line past it; the light on the edge over the upper lip
+    c = mix(c, [168, 84, 60], 0.42 * G(x - 23.2, 1.1) * G(y - 33.5 - (x - 22.6) * 0.8, 1)); c = mix(c, [255, 196, 160], 0.1 * G(y - top - 0.9, 0.7) * smooth(22, 14, x));
+    const deep: C = [112, 20, 26], up: C = [158, 44, 42], low: C = [182, 54, 52], wide = smooth(22.9, 21.9, x);
+    const inUp = smooth(top + 0.35, top - 0.4, y) * smooth(u0 - 0.2, u0 + 0.2, y) * wide, inLow = smooth(bot - 0.4, bot + 0.35, y) * smooth(l0 + 0.2, l0 - 0.2, y) * wide;
+    // satin: fine creases that run over the lips, a soft light along the bow and a fuller one on the lower lip
+    const fine = noise(x * 1.7 + 0.06 * x * (y - m), y * 0.13 + 9) * 0.6 + noise(x * 3.6 + 40, y * 0.2 + 5) * 0.4, lm = (l0 + bot) / 2;
+    c = mix(c, mix(mix(up, deep, 0.62 * smooth(u0 + 2.8, u0, y) + 0.3 * smooth(14, 22, x) + 0.16 * (fine - 0.4)), [222, 104, 92], 0.34 * G(y - top + 1.3, 0.9) * G(x - 6, 6)), inUp);
+    let lc = mix(low, deep, 0.5 * smooth(l0 - 1.8, l0, y) + 0.34 * smooth(bot + 2.4, bot, y) + 0.32 * smooth(12, 22, x) + 0.2 * (fine - 0.35));
+    lc = mix(lc, [226, 108, 98], 0.36 * G(y - lm - 0.8, 2) * G(x, 11)); lc = mix(lc, [255, 226, 218], 0.8 * G(y - lm - 1.9, 0.75) * G(x - 4.6, 2.5) * (0.55 + 0.6 * fine)); c = mix(c, lc, inLow);
+    damp(0.72, Math.max(inUp, inLow));
     if (talk) {
-      const ins = smooth(l0 - 0.1, l0 + 0.4, y) * smooth(u0 + 0.1, u0 - 0.4, y) * smooth(21.4, 19.5, x);
-      c = mix(c, mix(mix([46, 14, 16], [168, 76, 74], 0.8 * G(x, 10) * G(y - l0 - 0.6, 1.9)), [242, 236, 226], smooth(u0 - 2.7, u0 - 2.2, y) * smooth(16.4, 14.6, x)), ins);
-    } else c = mix(c, [66, 10, 14], 0.85 * band(y - m, 0.35 + 0.15 * G(x, 5), 0.45) * smooth(24, 21.6, x));
+      // (the teeth: one soft row, rounder to the sides, in the lip's shade; the tongue under them)
+      const ins = smooth(l0 - 0.1, l0 + 0.4, y) * smooth(u0 + 0.1, u0 - 0.4, y) * smooth(21.2, 19, x), q = (x + 1.75) / 3.5, tq = Math.abs(q - Math.round(q)) * 2, tl = u0 - (2.7 - 0.022 * x * x * 0.4) * (1 - 0.1 * (1 - tq) ** 4);
+      const tooth = mix([246, 238, 228], [176, 140, 130], Math.min(1, 0.55 * smooth(u0 - 1.3, u0, y) + 0.8 * smooth(9, 16, x) + 0.22 * smooth(0.22, 0, tq)));
+      c = mix(c, mix(mix([44, 12, 15], [186, 84, 84], 0.85 * G(x, 9) * smooth(l0 + 2.6, l0 + 0.4, y)), tooth, smooth(tl - 0.25, tl + 0.25, y) * smooth(16.6, 14.6, x)), ins); damp(0.8, ins);
+    } else c = mix(c, [64, 9, 14], 0.85 * band(y - m, 0.3 + 0.15 * G(x, 5), 0.5) * smooth(24, 21.4, x));
     return c;
   };
-  return { base, eye, mouth };
+  return { base, eye, mouth, wet: () => wet };
 }
 
 /** the page, a few rows at a time (`null` between them, for whoever wants to let a frame through); `step`: a quick first coat */
@@ -164,7 +194,8 @@ export function* pagePaint(out: Uint8Array, skinHex: number, step = 1): Generato
     for (let i = r.x - PAD; i < r.x + r.w + PAD; i += step) {
       // (past the cell's edge its own paint goes on: nothing bleeds in when she is small)
       const c = f(Math.max(0, r.x0 + ((i + step / 2 - r.x) / r.w) * (r.x1 - r.x0)), r.y1 - ((j + step / 2 - r.y) / r.h) * (r.y1 - r.y0));
-      for (let b = 0; b < step; b++) for (let a = 0; a < step; a++) { const k = ((j + b) * PAGE.w + i + a) * 4; if (i + a < PAGE.w && j + b < PAGE.h) { out[k] = px(c[0]); out[k + 1] = px(c[1]); out[k + 2] = px(c[2]); out[k + 3] = 255; } }
+      const w = px(P.wet() * 255);
+      for (let b = 0; b < step; b++) for (let a = 0; a < step; a++) { const k = ((j + b) * PAGE.w + i + a) * 4; if (i + a < PAGE.w && j + b < PAGE.h) { out[k] = px(c[0]); out[k + 1] = px(c[1]); out[k + 2] = px(c[2]); out[k + 3] = w; } }
     }
   }
 }
