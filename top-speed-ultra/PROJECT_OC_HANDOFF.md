@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Orangewood Studio round trips · PR #57 · December 21, 2026 · 8:31 PM PT
+
+The journey checks route, cancellation, placement and the retained car. Check timing, ground color, memory and repeat visits independently. Retain the current per-visit cancellation logic in both pages on integration.
+
 ## Studio review · #57 · December 21, 2026 · 6:09 PM PT
 
 Verify the Studio curb from the phone by day and night. Keep all three decorating trips, the new color flash check and the original memory limit. Recheck city start counts when the grid lands. The level can reach 160 after collecting and hanging every picture.

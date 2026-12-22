@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Orangewood Studio round trips · PR #57 · December 21, 2026 · 8:31 PM PT
+
+On `f1324094` the final Studio journey passed in 27 min 19 s on SwiftShader. Reviewed the four pairs in `control/gfx/house-studio/` at 375 and 1440. A cancelled Retro build followed by a second Park reached the car stage at 22 parked frames (121 s here), down from 81 (292 s). The 1440 Ultra run that previously hit the 900 s setup limit completed. Retro day at 375 recorded 189 ticks, 27 out and 30 back. Ultra night at 1440 recorded 125 ticks, 27 out and 26 back. Both returned to their parked pose with zero pauses, loading covers, veils, relocations, restarts or stray taproom stamps. The early curb stills had no traffic yet. Walking garage samples at 375/1440 were 62/71 calls, 80,410/97,130 triangles on Retro and 209/231 calls, 637,815/689,449 triangles on Ultra. These measurements do not establish phone frame pacing.
+
+TypeScript and production build passed at 15,325,791 bytes. Both integrated store flow and rewards runs passed. The initial standalone on-foot suite finished with 98 passes and 1 failure at the lawn table. The corrected standalone build passed. The full suite is being repeated on it.
+
 ## Studio review · #57 · December 21, 2026 · 6:09 PM PT
 
 Granted the Studio from the start. Previous owners get 8,000 cash back once, with the marker in the same save. The World Map and driving map now identify the curb. House pictures unlock at active-mile milestones. Hanging each for the first time advances the lighted level plaques. Restored the base Ultra and server files. No new case extras or gem items. Reworked title, action boundary, staged cleanup, ground depth, sign lighting and shared materials. The Lifestyle purchase and resale check now uses a paid Craftsman. The Tempesta percentage keeps a separate fit check.
