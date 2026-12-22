@@ -41,6 +41,17 @@ export interface TrafficLevel { perKmLane: number; bold: number; speed?: number 
 // how hard the patrol cars chase (Game sets it from Pursuit's heat): `close`, m/s over your speed while they catch up;
 // `top`, their own top speed (m/s); `ramEvery`, seconds between a cop's bumper taps
 export interface CopTuning { close: number; top: number; ramEvery: number }
+// a patrol car's hardest pull, x IDM.accel: 8.0 m/s² (x 5) on your tail, as it always was, and up to 13.3 (x 8.3) once it
+// has dropped back 30 to 60 m and is not yet faster than you. The player's cars got 1.6 times their pull on 2026-12-21.
+// Measured (tests/pursuit-bench.mjs --runs=0): a unit 45 m behind a flat-out run from 60 to 150 mph drops to 46 m back at
+// most behind the Folata, 51 m the Rossini GT, 54 m the Vela E and 57 m the Tempesta (heats 1 and 2; 2 m more at Heat 3,
+// up to 4 m less at heats 4 and 5): 1 to 5 m more than behind the same cars before (45, 47, 51, 54 m); with the old pull
+// everywhere it is 75 m. Only while it is losing ground: when the harder pull also closed the gap, units hit the bench's
+// bot at speed and a Heat 5 run lasted 90 s against 137 s before (control/dynamics-2026-12-21/).
+const COP_ACCEL = 5, COP_CATCH = 8.3;
+// how far ahead a driver in your lane notices you coming up fast and moves over: 140 m, or three seconds of the closing
+// speed when that is more (over about 105 mph of it, where only the cars of 2026-12-21 get)
+const NOTICE_M = 140, NOTICE_S = 3;
 const BAR_Z = -0.1;                  // the light bar's place along the patrol car
 const COP_PAINT = 0x14171c;          // black (the light bar reads against it)
 
@@ -357,6 +368,7 @@ export class Traffic {
           if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to)) continue;
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
+        let copA = COP_ACCEL;
         // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows
         if (c.cop && !c.blockFor && lead && !lead.cop && gap < 170 && lead.t < 0 && lead.stopT <= 0) {
           const lc = this.classes[lead.cls];
@@ -384,10 +396,11 @@ export class Traffic {
           if (c.ramT !== undefined) c.ramT -= dt;
           if ((c.ram ?? 0) > 0) c.ram! -= dt;
           const T = this.cop, back = playerHere ? player.s - c.s : -1;
+          copA = COP_ACCEL + (COP_CATCH - COP_ACCEL) * smoothstep(30, 60, back) * (1 - smoothstep(0, 3, c.v - player.v));
           v0 = c.stopT > 0 ? 0 : clamp(back > 160 ? player.v + T.close * 1.5 : back > 40 ? player.v + T.close : back > 12 ? player.v + Math.max(4, T.close * 0.45) : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, back > 0 ? Math.max(T.top, player.v + T.close) : T.top);   // (owner, 2026-12-01: "where do the cops show up?": at 200 mph they could never reach you; behind you a unit now always has the pace to close)
         }
         if (path instanceof FreewayReturn) v0=Math.min(v0,path.source.main?19:15);
-        const aMax = A * (c.cop ? 5 : c.bold ? IDM.boldAccel : 1);
+        const aMax = A * (c.cop ? copA : c.bold ? IDM.boldAccel : 1);
         // (a patrol car drives close: a short headway and hard braking assumed, so a slower car ahead holds it only
         // at the last moment, while it pulls aside or goes round)
         // (a patrol car tails you close, about a car and a half back at 30 m/s, so the chase camera shows it on your bumper)
@@ -440,7 +453,7 @@ export class Traffic {
           }
         } else if (c.stopT <= 0) {
           c.decide -= dt;
-          const behind = playerHere && pLane === c.lane && player.s < c.s && c.s - player.s < 140 && player.v > c.v + 8;
+          const behind = playerHere && pLane === c.lane && player.s < c.s && c.s - player.s < Math.max(NOTICE_M, (player.v - c.v) * NOTICE_S) && player.v > c.v + 8;
           if (c.decide <= 0 || (behind && c.decide < 1.5 && c.lane < path.lanes - 1)) {
             c.decide = (c.bold ? 1.5 : 3) + this.r() * (c.bold ? 3 : 6);
             const slow = gap < 70 && vl < c.v0 - 2;

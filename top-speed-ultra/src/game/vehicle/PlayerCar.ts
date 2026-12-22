@@ -482,6 +482,9 @@ export class PlayerCar {
     const s = this.sus;
     s.hv -= Math.min(2.4, 0.3 * vz); s.pv -= Math.min(0.4, 0.04 * vz);
   }
+  // a gear change under power (Game.speedFeel, 2026-12-21): the drive is cut for a sixteenth of a second, the nose dips a
+  // quarter of a degree and the springs bring it back, in every view (the seat's eye rides on the body). `k`: rad/s
+  nod(k: number) { this.sus.pv -= k; }
 
   private buildHands(c: CarConfig) {
     if (this.arms) { this.arms.dispose(); this.arms.group.parent?.remove(this.arms.group); }

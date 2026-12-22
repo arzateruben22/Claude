@@ -26,7 +26,16 @@ export const SPEC = {
   kx: 40, IwF: 2.2, IwR: 2.6, Ieng: 0.25, brakeG: 1.6, brakeBias: 0.66,
   // the hypercar's knobs; these defaults change nothing for the earnable cars
   steerGain: 1, driveFront: 0, vector: 0, steerRate: 2.4, csRate: 2.0, hbKick: 0,
+  // the pull (owner, 2026-12-21: "physics need to be faster when accelerating"; PROJECT_OC_DYNAMICS.md section 12): how
+  // much more a driven tyre holds along the road under power than across it (the friction ellipse's long axis; 1 is the
+  // circle that braking, cornering and a rolling wheel keep), how long a gear change takes (s), and the share of the
+  // drive the twin-clutch box keeps through it (one clutch hands over to the other, so the pull never drops to nothing)
+  traction: 1, shiftTime: 0.06, shiftFill: 0.6,
 };
+// top gear has nothing left to change up to: from TOP_KEEP + TOP_EASE revs under the redline the engine eases its torque
+// off instead of cutting it, so a car geared to its top speed sits there on a steady engine, not on the limiter's stutter
+// (cars.ts topSpeed reads them)
+export const TOP_EASE = 80, TOP_KEEP = 15;
 const L = SPEC.a + SPEC.b, G = 9.81, RHO = 1.225;
 const U0 = 2.0;              // floor of the slip-ratio denominator (m/s)
 const W_STICK = 1.0;         // below this wheel speed (rad/s) a brake that can hold the wheel does
@@ -66,18 +75,19 @@ export interface Impact { kind: 'wall' | 'car' | 'land'; speed: number; side: nu
 // of the wheel), normalised by the friction limit so the ellipse is a circle: F = mu Fz tanh(s) fall(s), shared between
 // x and y in the direction of the slip. A locked or spinning wheel spends the circle on x and gives almost no lateral
 // force, which is what makes the steering go dead under a lock-up and lets the handbrake and power-over swing the tail.
-// K is the local slope dFx/dkappa for the implicit wheel update; s the normalised slip for the re-grip guard.
-interface TyreOut { fx: number; fy: number; K: number; s: number }
-const TF: TyreOut = { fx: 0, fy: 0, K: 0, s: 0 }, TR: TyreOut = { fx: 0, fy: 0, K: 0, s: 0 }, TT: TyreOut = { fx: 0, fy: 0, K: 0, s: 0 };
-function tyre(kappa: number, alpha: number, Fz: number, mu: number, Ck: number, Ca: number, fallP: number, out: TyreOut) {
-  const Fmax = mu * Fz;
-  const sx = (Ck * kappa) / Fmax, sy = (Ca * alpha) / Fmax, s = Math.sqrt(sx * sx + sy * sy);   // not Math.hypot: it allocates
-  out.s = s;
+// K is the local slope dFx/dkappa for the implicit wheel update; s the normalised slip for the re-grip guard; m the most
+// the tyre can give along the road at all. `tx` is the ellipse's long axis under power (SPEC.traction).
+interface TyreOut { fx: number; fy: number; K: number; s: number; m: number }
+const TF: TyreOut = { fx: 0, fy: 0, K: 0, s: 0, m: 0 }, TR: TyreOut = { fx: 0, fy: 0, K: 0, s: 0, m: 0 }, TT: TyreOut = { fx: 0, fy: 0, K: 0, s: 0, m: 0 };
+function tyre(kappa: number, alpha: number, Fz: number, mu: number, Ck: number, Ca: number, fallP: number, tx: number, out: TyreOut) {
+  const Fmax = mu * Fz, Fx = kappa > 0 ? Fmax * tx : Fmax;
+  const sx = (Ck * kappa) / Fx, sy = (Ca * alpha) / Fmax, s = Math.sqrt(sx * sx + sy * sy);   // not Math.hypot: it allocates
+  out.s = s; out.m = Fx;
   if (s < 1e-9) { out.fx = 0; out.fy = 0; out.K = Ck; return; }
   const fall = 1 - fallP * smoothstep(2.0, 4.5, s);          // past the peak the rubber slides and gives less
-  const th = Math.tanh(s), F = Fmax * th * fall;
+  const th = Math.tanh(s), F = th * fall;
   const cx = sx / s, cy = sy / s;
-  out.fx = F * cx; out.fy = -F * cy;
+  out.fx = Fx * F * cx; out.fy = -Fmax * F * cy;
   out.K = Math.max(0, Ck * (((th * fall) / s) * (1 - cx * cx) + (1 - th * th) * fall * cx * cx));
 }
 // tyre load sensitivity: an axle's peak friction coefficient falls a little with the load it carries above its static
@@ -90,20 +100,24 @@ function loadMu(mu: number, Fz: number, Fz0: number, d: number, k: number) {
 // stops a wheel at zero rather than reversing it, and a re-grip guard for a sliding wheel coming back to zero slip.
 // T.fx leaves as the force the implicit step solved for (the linearised force at the end of the substep), so the body
 // sees the same impulse the wheel did: with the stale start-of-substep force a free-rolling axle would drag the car by
-// the slip the body's own acceleration gave it since the last update, kilonewtons at walking pace
+// the slip the body's own acceleration gave it since the last update, kilonewtons at walking pace. Two bounds keep that
+// honest in a hard launch (2026-12-21: at 120 Hz it got a fifth more push out of its first 5 mph than at 480): never more
+// than the tyre has (T.m; a straight line drawn from the steep part of the curve runs over its top), and a wheel the guard
+// puts back on zero slip gave the road only what turned it (a free front wheel overshooting for one substep pushed the car)
 function wheelStep(w: number, v: number, u: number, Td: number, Tcap: number, I: number, T: TyreOut, R: number, h: number) {
   const Tnet = Td - R * T.fx;
-  let w1 = 0;
+  let w1 = 0, landed = false;
   if (!(Tcap > 0 && Math.abs(w) < W_STICK && Math.abs(Tnet) <= Tcap)) {
     const Tb = Tcap * Math.tanh(w / 0.5);
     w1 = w + (h * (Tnet - Tb)) / (I + (h * R * R * T.K) / u);
     if (Tcap > 0 && w !== 0 && Math.sign(w1) !== Math.sign(w) && Math.abs(Tnet) <= Tcap) w1 = 0;
     else {
       const k0 = (w * R - v) / u, k1 = (w1 * R - v) / u;
-      if (T.s > 1.5 && k0 !== 0 && Math.sign(k1) !== Math.sign(k0)) w1 = v / R;
+      if (T.s > 1.5 && k0 !== 0 && Math.sign(k1) !== Math.sign(k0)) { w1 = v / R; landed = true; T.fx = (Td - Tb - (I * (w1 - w)) / h) / R; }
     }
   }
-  T.fx += (T.K * R * (w1 - w)) / u;
+  if (!landed) T.fx += (T.K * R * (w1 - w)) / u;
+  T.fx = clamp(T.fx, -T.m, T.m);
   return w1;
 }
 
@@ -117,6 +131,7 @@ export class CarPhysics {
   gear = 1;                   // -1 reverse, 1..7
   auto = true;
   shiftT = 0;
+  private fill = 1;           // the share of the drive kept through the change under way (SPEC.shiftFill; none into or out of reverse)
   revBlip = 0;
   limiter = false;
   wheelRot = 0; wheelRotR = 0;
@@ -163,7 +178,7 @@ export class CarPhysics {
   // (what the tyres can use: past ~100 mph a fraction of a degree already asks for more than the grip there is)
   // Past 80 mph that rule fades into fastLock(): under it nothing changes.
   maxDelta(v = Math.abs(this.vx)) {
-    const low = clamp((L * 13.5) / (v * v + 1) + 0.03 * (1 - smoothstep(18, 55, v)) + 0.0065, 0.0065, 0.52) * (1 + this.handling * 0.35) * SPEC.steerGain;
+    const low = clamp((L * 13.5) / (v * v + 1) + 0.03 * (1 - smoothstep(18, 55, v)) + 0.0065 + 0.001 * smoothstep(50, 75, v), 0.0065, 0.52) * (1 + this.handling * 0.35) * SPEC.steerGain;
     const w = this.fastWeight(v);
     return w > 0 ? lerp(low, this.fastLock(v), w) : low;
   }
@@ -240,19 +255,20 @@ export class CarPhysics {
   // the axle the engine is geared to (signed, so reverse reads negative)
   private wheelRpm() { return ((SPEC.driveFront > 0.5 ? this.wF : this.wR) * 30) / Math.PI; }
 
-  shift(dir: 1 | -1) {
+  shift(dir: 1 | -1, to = 0) {
     if (this.shiftT > 0) return false;
     const spd = this.vx;
     if (dir > 0) {
-      if (this.gear === -1) { this.gear = 1; this.shiftT = 0.25; return true; }
+      if (this.gear === -1) { this.gear = 1; this.shiftT = 0.25; this.fill = 0; return true; }
       if (this.gear >= SPEC.gears.length) return false;
-      this.gear++; this.shiftT = 0.09; return true;
+      this.gear++; this.shiftT = SPEC.shiftTime; this.fill = SPEC.shiftFill; return true;
     }
-    if (this.gear === 1) { if (spd < 1.5) { this.gear = -1; this.shiftT = 0.3; return true; } return false; }
+    if (this.gear === 1) { if (spd < 1.5) { this.gear = -1; this.shiftT = 0.3; this.fill = 0; return true; } return false; }
     if (this.gear <= 1) return false;
-    const next = (this.wheelRpm() * SPEC.gears[this.gear - 2] * SPEC.final);
+    const g = to > 0 && to < this.gear ? to : this.gear - 1;
+    const next = (this.wheelRpm() * SPEC.gears[g - 1] * SPEC.final);
     if (next > SPEC.redline + 150) return false;                 // would over-rev: refuse
-    this.gear--; this.shiftT = 0.12; this.revBlip = 0.18; return true;
+    this.gear = g; this.shiftT = SPEC.shiftTime + 0.02; this.fill = SPEC.shiftFill; this.revBlip = 0.18; return true;
   }
 
   // Thrust Hop: a ballistic arc of the given peak height and air time, bound to the road. Refused while airborne, under
@@ -291,21 +307,28 @@ export class CarPhysics {
     // reverse the arcade way: hold brake at a standstill to back up
     const spd = this.vx;
     if (this.auto && !this.hold) {
-      if (Math.abs(spd) < 0.6 && brake > 0.5 && throttle < 0.1) { this.stillT += dt; if (this.stillT > 0.45 && this.gear > 0) { this.gear = -1; this.shiftT = 0.25; } }
+      if (Math.abs(spd) < 0.6 && brake > 0.5 && throttle < 0.1) { this.stillT += dt; if (this.stillT > 0.45 && this.gear > 0) { this.gear = -1; this.shiftT = 0.25; this.fill = 0; } }
       else this.stillT = 0;
-      if (this.gear === -1 && throttle > 0.1 && spd > -0.6) { this.gear = 1; this.shiftT = 0.2; }
+      if (this.gear === -1 && throttle > 0.1 && spd > -0.6) { this.gear = 1; this.shiftT = 0.2; this.fill = 0; }
     }
     if (this.gear === -1) { const t = throttle; throttle = brake; brake = t; }
 
     // automatic: shift up near the redline (earlier when cruising), down when the revs sag or you brake hard; the gear
     // holds while the handbrake is pulled (a locked rear reads as a standstill)
     if (this.auto && this.shiftT <= 0 && this.gear > 0 && !c.handbrake) {
-      const up = 5200 + 2700 * clamp(throttle, 0, 1);
+      // `foot`: what the driver asks for (Controls.gas, the pad or key: down or up), ahead of the pedal the game eases
+      // toward it. Floored, the box goes straight to the highest gear with the engine on full power (the revs where its
+      // torque meets its power), however many gears down that is: the pull is there in a tenth of a second instead of
+      // after one gear change per gear. The autopilot's pulses of throttle (noLine) keep the lazier rule
+      const foot = c.noLine || c.gas === undefined ? throttle : Math.max(throttle, c.gas), floored = foot > 0.9;
+      const up = 5200 + 2700 * clamp(foot, 0, 1);
       if (this.rpm > up && this.gear < SPEC.gears.length && this.vx > 3) this.shift(1);
       else if (this.gear > 1) {
-        const down = 2200 + 2200 * throttle + 1600 * brake;
-        const lower = this.wheelRpm() * SPEC.gears[this.gear - 2] * SPEC.final;
-        if (this.rpm < down && lower < 7300) this.shift(-1);
+        const down = floored ? clamp((SPEC.power / SPEC.peakTorque) * (30 / Math.PI) + 100, 4400, 5800) : 2200 + 2200 * throttle + 1600 * brake;
+        const at = this.wheelRpm() * SPEC.final;
+        let g = this.gear;
+        while (g > 1 && at * SPEC.gears[g - 1] < down && at * SPEC.gears[g - 2] < 7300) g--;
+        if (g < this.gear && this.rpm < down && this.shift(-1, g) && floored) this.revBlip = 0;   // (under power the engine climbs by itself: a blip on top would bounce it straight back up a gear)
       }
     }
 
@@ -376,9 +399,11 @@ export class CarPhysics {
     this.limiter = this.rpm >= SPEC.redline;
     if (this.rpm > SPEC.limiter) this.rpm = SPEC.limiter - 60;
     let torque = 0;
-    if (!shifting && !this.limiter) torque = engineTorque(this.rpm) * throttle;
+    if (!this.limiter) torque = engineTorque(this.rpm) * throttle;
+    if (this.gear === SPEC.gears.length) torque *= clamp((SPEC.redline - TOP_KEEP - this.rpm) / TOP_EASE, 0, 1);
+    if (this.gear < 0) torque *= 0.5;                                       // backing out of a bay needs no more than it ever did
     if (throttle < 0.05 && !slipping) torque = -(28 + this.rpm * 0.0085);   // engine braking
-    if (shifting) torque *= 0.15;
+    if (shifting) torque *= this.fill;
     const Tdrive = torque * ratio * SPEC.eff * this.clutch;                     // at the axles, before the split
     // brakes as torques; the handbrake is enough rear torque to lock the axle, and the tyre law takes the grip away.
     // It is a separate torque: the ABS modulates the pedal's share of the rear only, so a pull with the foot on the
@@ -408,8 +433,19 @@ export class CarPhysics {
     const race = (1 - assist) * smoothstep(0.06, 0.16, beta) * smoothstep(8, 20, v);
     const counter = clamp((delta * Math.sign(betaS)) / Math.max(0.03, base), 0, 1) * smoothstep(0.05, 0.14, beta);
     const flick = c.handbrake ? Math.min(1, Math.abs(c.steer) * 1.5) * 0.8 : 0;
-    const power = throttle * smoothstep(0.35, 0.9, this.handling) * smoothstep(0.06, 0.16, beta);
-    const holding = Math.max(counter, flick, power) * (0.82 + 0.18 * this.handling) * (1 - 0.6 * smoothstep(40, 65, v));
+    // (the pedal counted in watts a kilo, 360 to the full: the half throttle that holds a car of 2026-12-21 in a corner is
+    // the full throttle of the car it was)
+    const push = Math.min(1, (throttle * SPEC.power) / (SPEC.mass * 360));
+    // Past the sport point it also takes a turned wheel (`ask`, from a third to half of the lock at this speed, read from the stick, not from the wheel still on its way): a car that
+    // steps out under full gas with the hands near straight is not being held in a slide, and lifting its traction control
+    // there kept it sideways at 16 mph for as long as the gas was down (review, 2026-12-22)
+    const ask = smoothstep(0.35, 0.5, Math.abs(want) / Math.max(0.01, base)), sim = smoothstep(0.5, 0.7, this.handling);
+    const power = push * smoothstep(0.35, 0.9, this.handling) * smoothstep(0.06, 0.16, beta) * lerp(1, ask, sim);
+    const give = (0.82 + 0.18 * this.handling) * (1 - 0.6 * smoothstep(40, 65, v)), holding = Math.max(counter, flick, power) * give;
+    // For the traction control the power's part goes from 67 to 94 mph (a flat-out lane change is not a drift, and since
+    // 2026-12-21 every engine can spin its tyres there), and for a car that drives its front wheels too, which is built
+    // to grip
+    const awd = smoothstep(0, 0.3, SPEC.driveFront), df = SPEC.driveFront * (1 - 0.6 * Math.max(counter, flick) * give), sliding = Math.max(counter, flick, power * (1 - smoothstep(30, 42, v)) * (1 - awd)) * give;
 
     // the wheels: two substeps, the body held. ABS holds each axle at the tyre's peak (a normalised slip, so the target
     // follows the road's grip and the axle's load) and TC holds the driven axle at the profile's slip (the peak in
@@ -423,20 +459,42 @@ export class CarPhysics {
     // the tyre's falloff past its peak (saturating at the Sim profile, h = 0.9: the last tenth of the slider takes the
     // remaining assist away, not more rubber), and the controllers' targets in normalised slip: ABS at the peak; TC at
     // the peak through arcade (h <= 0.35), then a visible flare in sport (3.9 at 0.5) and a spin-catcher in sim (5.15
-    // at 0.9 and above)
+    // at 0.9 and above). The flare is for corners and launches: from 56 to 85 mph it closes to nearly the peak, now that
+    // the engines can spin the tyres at freeway speed (2026-12-21)
     const fallP = 0.02 + 0.18 * Math.min(this.handling, 0.9), sAbs = 2.0 + 0.5 * assist;
-    const sTc = 2.5 + 2.65 * Math.sqrt(clamp((this.handling - 0.35) / 0.55, 0, 1));
+    const sTc = 2.5 + 2.65 * Math.sqrt(clamp((this.handling - 0.35) / 0.55, 0, 1)) * (1 - 0.85 * smoothstep(25, 38, v)) * (1 - awd);
     const vF = this.vx * cd + (this.vy + SPEC.a * this.r) * sd, vR = this.vx;
     const uF = Math.max(Math.abs(vF), U0), uR = Math.max(Math.abs(vR), U0);
     // the engine's inertia reaches the driven axle through the gearing as far as the clutch is in: not during a shift,
     // and not with the handbrake pulled, so the rear locks at once and spins back up on its own inertia when it is let go
     const Ieng = shifting ? 0 : SPEC.Ieng * ratio * ratio * this.clutch;
-    const IF = SPEC.IwF + Ieng * SPEC.driveFront, IR = SPEC.IwR + Ieng * (1 - SPEC.driveFront);
+    const IF = SPEC.IwF + Ieng * df, IR = SPEC.IwR + Ieng * (1 - df);
     const CkF = SPEC.kx * Fzf, CkR = SPEC.kx * Fzr;
-    const absOn = this.abs && brake > 0.02, tcOn = this.tc && Tdrive > 0 && !kick && throttle > 0.02;   // on the start line the TC stays on: the rear is held, not spun against the brakes
+    const absOn = this.abs && brake > 0.02, tcOn = Tdrive > 0 && !kick && throttle > 0.02;   // on the start line the TC stays on: the rear is held, not spun against the brakes
     // on the start line the TC asks for zero slip: the driven wheels stay still against the brakes with the throttle
     // pinned, and the launch at GO starts from a held car
-    const kTc = (sTc * muR) / SPEC.kx, kTcEff = this.hold ? 0 : kTc + (1.5 - kTc) * holding;
+    const tx = SPEC.traction, kPeak = (sTc * muR * tx) / SPEC.kx;
+    // At speed the traction control keeps the rear tyres for the corner first. A tyre at its peak slip under power holds the
+    // tail with a third of its stiffness, and a car whose tail is softer than its nose turns itself round; so as the rear
+    // starts to work sideways (`q`, the share of its grip that the turn takes) the slip it may spend on the engine comes
+    // down, to a third by a third of the grip. Straight ahead it is all for the pull; under 56 mph a corner exit on full
+    // gas still leans on the tyres
+    const q = (SPEC.mass * Math.abs(this.ay) * SPEC.a) / (L * muR * Fzr), bend = 1 - smoothstep(25, 38, v) * (1 - clamp(1.15 - 2.5 * q, 0.33, 1));
+    // With the traction control off (the Simulation profile) a phone's GAS pad is still all or nothing, and the engines
+    // have twice the torque their tyres can take at 60 mph: unlimited, the wheels spun to 130 mph in fifth and the tail
+    // went at any touch of the wheel. So the foot on the pad is a good driver's. In a street corner it still lights the
+    // tyres and brings the tail round (`flare`: the wheels at twice the road's speed off the line, eased by 65 mph)
+    const flare = this.tc ? kPeak : lerp(lerp(1.2, 0.4, awd), kPeak, smoothstep(6, 29, v));
+    // With the wheel near straight it is `ahead` (2026-12-22). A tyre at its peak slip keeps two fifths of its sideways
+    // stiffness, the tail is then softer than the nose, and with little stability control any touch grew by itself: 25 m
+    // sideways in 4 s at 100 mph with nobody steering. The tyre's curve is flat near its peak, so three quarters of that
+    // slip gives 97 % of the pull and a quarter more stiffness (Sport, from 50 to 67 mph up), and 0.45 of it 82 % and
+    // nearly twice the stiffness (Simulation, with next to no stability control). Arcade's control holds the car at the peak
+    const peak = (2.5 * muR * tx) / SPEC.kx, fast = smoothstep(22, 30, v);
+    // (at a crawl the Simulation launch still lights the tyres, gone by 20 mph: longer than that they never gripped again)
+    const launch = this.tc ? 0.55 * peak : lerp(0.6, 0.55 * peak, smoothstep(4, 9, v));
+    const ahead = lerp(lerp(flare, launch, sim), peak * lerp(1, lerp(0.75, 0.45, smoothstep(0.5, 0.9, this.handling)), smoothstep(0.35, 0.5, this.handling)), fast);
+    const kTc = lerp(lerp(ahead, flare, ask), flare, awd), kTcEff = this.hold ? 0 : kTc * bend + (1.5 - kTc) * sliding;
     // the ABS target follows the road speed's sign: braking in reverse is a positive slip ratio, and the pressure
     // that lands the wheel there comes out with the sign of the wheel's speed (the brake torque opposes it)
     const sgnF = vF < 0 ? -1 : 1, sgnR = vR < 0 ? -1 : 1;
@@ -449,41 +507,42 @@ export class CarPhysics {
     // of it. Limit the transfer to 3% of the front target to keep steering.
     const kAbsF = ((-sAbs * muF) / SPEC.kx) * sgnF * (1 + 0.18 * reserve);
     const kAbsR = ((-sAbs * muR) / SPEC.kx) * sgnR * (1 - reserve);
-    const TdF0 = Tdrive * SPEC.driveFront, TdR0 = Tdrive * (1 - SPEC.driveFront);
-    let wF = this.wF, wR = this.wR, Pf = this.absP.f, Pr = this.absP.r, M = 1;
+    const TdF0 = Tdrive * df, TdR0 = Tdrive * (1 - df);
+    let wF = this.wF, wR = this.wR, Pf = this.absP.f, Pr = this.absP.r, M = 1, MF = 1;
     let fxF = 0, fyF = 0, fxR = 0, fyR = 0;
     for (let i = 0; i < 2; i++) {
       const kR = (wR * R - vR) / uR, kF = (wF * R - vF) / uF;
       if (tcOn) {
-        // the rear's share of the torque that holds the target slip; with a driven front, the tighter of the two
-        tyre(kTcEff, aR, Fzr, muR, CkR, SPEC.Cr, fallP, TT);
+        // the share of the rear's torque that holds the target slip; a driven front has its own (2026-12-21: the tighter of
+        // the two used to rule both axles, so the light front of an all-wheel-drive car under power held its rear back)
+        tyre(kTcEff, aR, Fzr, muR, CkR, SPEC.Cr, fallP, tx, TT);
         M = TdR0 > 1e-6 ? clamp((R * TT.fx + (IR * ((kTcEff * uR + vR) / R - wR)) / hs) / TdR0, 0.05, 1) : 1;
         if (TdF0 > 1e-6) {
-          tyre(kTcEff, aF, Fzf, muF, CkF, SPEC.Cf, fallP, TT);
-          M = Math.min(M, clamp((R * TT.fx + (IF * ((kTcEff * uF + vF) / R - wF)) / hs) / TdF0, 0.05, 1));
+          tyre(kTcEff, aF, Fzf, muF, CkF, SPEC.Cf, fallP, tx, TT);
+          MF = clamp((R * TT.fx + (IF * ((kTcEff * uF + vF) / R - wF)) / hs) / TdF0, 0.05, 1);
         }
       }
       if (absOn && Math.abs(vR) > U0 && TbR > 1e-6) {
-        tyre(kAbsR, aR, Fzr, muR, CkR, SPEC.Cr, fallP, TT);
+        tyre(kAbsR, aR, Fzr, muR, CkR, SPEC.Cr, fallP, tx, TT);
         const Pd = clamp((sgnR * (TdR0 * M - R * TT.fx - (IR * ((kAbsR * uR + vR) / R - wR)) / hs)) / TbR, 0.05, 1);
         Pr = Pd < Pr ? Pd : Math.min(Pd, Pr + 8 * hs);
       } else Pr = 1;
-      tyre(kR, aR, Fzr, muR, CkR, SPEC.Cr, fallP, TR);
+      tyre(kR, aR, Fzr, muR, CkR, SPEC.Cr, fallP, tx, TR);
       wR = wheelStep(wR, vR, uR, TdR0 * M, TbR * Pr + Thb, IR, TR, R, hs);
       fxR += TR.fx * 0.5; fyR += TR.fy * 0.5;
       if (absOn && Math.abs(vF) > U0 && TbF > 1e-6) {
-        tyre(kAbsF, aF, Fzf, muF, CkF, SPEC.Cf, fallP, TT);
-        const Pd = clamp((sgnF * (TdF0 * M - R * TT.fx - (IF * ((kAbsF * uF + vF) / R - wF)) / hs)) / TbF, 0.05, 1);
+        tyre(kAbsF, aF, Fzf, muF, CkF, SPEC.Cf, fallP, tx, TT);
+        const Pd = clamp((sgnF * (TdF0 * MF - R * TT.fx - (IF * ((kAbsF * uF + vF) / R - wF)) / hs)) / TbF, 0.05, 1);
         Pf = Pd < Pf ? Pd : Math.min(Pd, Pf + 8 * hs);
       } else Pf = 1;
-      tyre(kF, aF, Fzf, muF, CkF, SPEC.Cf, fallP, TF);
-      wF = wheelStep(wF, vF, uF, TdF0 * M, TbF * Pf, IF, TF, R, hs);
+      tyre(kF, aF, Fzf, muF, CkF, SPEC.Cf, fallP, tx, TF);
+      wF = wheelStep(wF, vF, uF, TdF0 * MF, TbF * Pf, IF, TF, R, hs);
       fxF += TF.fx * 0.5; fyF += TF.fy * 0.5;
     }
-    this.wF = wF; this.wR = wR; this.absP.f = Pf; this.absP.r = Pr; this.tcM = M;
+    this.wF = wF; this.wR = wR; this.absP.f = Pf; this.absP.r = Pr; this.tcM = Math.min(M, MF);
     this.kF = (wF * R - vF) / uF; this.kR = (wR * R - vR) / uR;
     this.spin = Math.max(0, this.kR);
-    this.throttleOut = torque > 0 ? throttle * M * (shifting ? 0.15 : 1) : 0;
+    this.throttleOut = torque > 0 ? throttle * (M * (1 - df) + MF * df) * (shifting ? this.fill : 1) : 0;
     // low speed: the lateral forces fade and the car simply follows its front wheels
     const lowSpeed = smoothstep(1.5, 6, v);
     fyF *= lowSpeed; fyR *= lowSpeed;

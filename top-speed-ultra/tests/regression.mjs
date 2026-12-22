@@ -1801,8 +1801,9 @@ await group('survival', async (use) => {
   });
   // the OC Hypercar in Speed Survival (owner mode for the test): its race tune, never Unleashed in a scored mode, on the
   // first check's mark in the same seeded heavy traffic, at the suite's handling (SUITE_HANDLING runs it per profile).
-  // carTop() is the game's flat-out estimate from gearing and drag (the rivals' pace): 234 mph for the race tune, 341
-  // for Unleashed
+  // carTop() is the game's flat-out estimate from gearing and drag (the rivals' pace): 292 mph for the race tune, 405
+  // for Unleashed (232 and 341 until the faster cars of 2026-12-21, when this asked for under 240 and a grip of 1.04:
+  // the race tune is the Tempesta's numbers field for field, and the Tempesta's grip is 1.06 now)
   // (The patrol is off here as it is for the first check, since 2026-12-21: g.start() switches Pursuit's patrol back on,
   // and what ended this run was never the driving: the end reason is "Busted". With the patrol on, the autopilot is
   // busted in 1 of 8 seeded runs (seeds 3 to 10) on the build before the max-heat steering and on the one after, and
@@ -1824,7 +1825,7 @@ await group('survival', async (use) => {
       g.endRun = end;
       return { why, car: g.driving, live: g.hyper.live, grip: g.carGrip, carTop: g.carTop(), h: g.phys.handling, score: g.score, best: g.bestStreak, passes: g.overtakes, near: g.nearMisses, over: g.over, top: g.top };
     });
-    expect(r.car === 'oc-hyper' && !r.live && r.grip === 1.04 && r.carTop * MPH < 240, `not the race tune: ${JSON.stringify(r)}`);
+    expect(r.car === 'oc-hyper' && !r.live && r.grip === 1.06 && r.carTop * MPH < 300, `not the race tune: ${JSON.stringify(r)}`);
     expect(r.h === HANDLING, `the run drove at handling ${r.h}, not the suite's ${HANDLING}`);
     expect(!r.over, `the run ended (${r.why})`);
     expect(r.score > 0 && r.best > 5, `score ${fmt(r.score)}, best streak ${fmt(r.best)} s`);
@@ -2592,6 +2593,7 @@ await group('modes', async (use) => {
     return `survival with a route (${r.routed ? 'set' : 'none'}): offered ${r.offered}, setAutoDrive ${r.took}, HUD offer ${r.hudOffer}`;
   });
   // the hypercar's two tunes: Unleashed in Free Drive, its race tune (the scored one) in Speed Survival
+  // (2026-12-21: the race tune is the Tempesta's 286 mph; carTop's own estimate of it is 292, 229 before: under 300, was 240)
   await check('the hypercar: Unleashed in Free Drive, its race tune in Speed Survival', async () => {
     const r = await game(page, async () => {
       const g = window.__game, s = { ...g.settings, owner: true };
@@ -2602,7 +2604,7 @@ await group('modes', async (use) => {
       g.chooseOwnerCar('rossini-gt'); g.updateSettings({ ...g.settings, owner: false });
       return out;
     });
-    expect(r.free.car === 'oc-hyper' && r.survival.car === 'oc-hyper' && r.free.top > r.survival.top + 20 && r.survival.top <= 240, JSON.stringify(r));
+    expect(r.free.car === 'oc-hyper' && r.survival.car === 'oc-hyper' && r.free.top > r.survival.top + 20 && r.survival.top < 300, JSON.stringify(r));
     return `flat out: Free Drive ${r.free.top} mph (Unleashed), Speed Survival ${r.survival.top} mph (race tune)`;
   });
   // ------------------------------------------------------------------------------------------------- the Midnight Performance menu
@@ -4246,7 +4248,7 @@ await group('abilities', async (use) => {
       const key = await game(page, () => { const g = window.__game; const k = { c: g.input.c.thrust, fx: g.phys.ext.fx, jets: g.jets.live }; g.setPaused(true); return k; });
       await page.keyboard.up('ShiftLeft');
       const dom = await game(page, () => ({ btn: !document.querySelector('.hud-thrustbtn').hidden, strip: !document.querySelector('.hud-thr').hidden, box: !!document.querySelector('.hud-thrust'), chip: [...document.querySelectorAll('.hud-chips i')].map((e) => e.textContent).find((t) => t === 'Unleashed' || t === 'Race tune') }));
-      expect(!r.live && !r.keys && r.car === 'oc-hyper' && r.grip === 1.04, `${mode}: ${JSON.stringify(r)}`);
+      expect(!r.live && !r.keys && r.car === 'oc-hyper' && r.grip === 1.06, `${mode}: ${JSON.stringify(r)}`);
       expect(run.fx === 0 && run.tank === 1 && run.hop === 'off' && !run.air && key.c === 0 && key.fx === 0 && key.jets === 0, `${mode}: ${JSON.stringify(run)} key ${JSON.stringify(key)}`);
       expect(!dom.btn && !dom.strip && !dom.box, `${mode}: THRUST on screen ${JSON.stringify(dom)}`);
       out.push(`${mode}: race tune (grip ${r.grip}), chip "${dom.chip}", no button, THRUST held: 0 N, no jets`);
@@ -4623,8 +4625,10 @@ await group('progression', async (use) => {
     await drive(page, 'Free Drive');
     await frames(page, 2);
     const free = await chips();
-    // 30 s each at 150 m/s (the plan's test speed: no road here lets the autopilot hold it, so the car is put back on
-    // its lane at that speed every quarter second and coasts) and at 90 m/s, both Unleashed: what each paid. The
+    // 30 s each at 178 m/s (the car's top speed, as the plan's 150 m/s was until the faster cars of 2026-12-21, when the
+    // cap went from 103.5 to 127.6 m/s and 150 was no longer a quarter over it: no road here lets the autopilot hold it,
+    // so the car is put back on its lane at that speed every quarter second and coasts) and at 90 m/s, both Unleashed:
+    // what each paid. The
     // economy (progress.ts, v27) pays on the same capped speed: its active miles, Road Points and speed-bonus cash.
     // The cash goes to the same wallet (the profile's credits), so the run reads the economy's own cash from its run
     // tally and takes it off: what is left is the distance pay. Today's goals and the weekly are held done meanwhile (a
@@ -4646,7 +4650,7 @@ await group('progression', async (use) => {
         const e1 = pr.runDelta(), bonus = e1.cash - e0.cash;
         return { credits: p.credits - c0 - bonus, all: p.credits - c0, bonus, miles: pr.s.miles - m0, points: e1.points - e0.points, xp: p.xp - x0, profileDist: p.distance - d0, driven: g.distance - s0, t: (g.steps - n0) / 120 };
       };
-      const out = { driving: g.driving, mode: g.mode, cap: g.earnCap, fast: run(150), slow: run(90) };
+      const out = { driving: g.driving, mode: g.mode, cap: g.earnCap, fast: run(178), slow: run(90) };
       d.goals.forEach((x, i) => { x.done = held.goals[i]; }); d.bonus = held.bonus; if (w) w.done = held.weekly;
       return out;
     });
@@ -4667,25 +4671,25 @@ await group('progression', async (use) => {
     const paidFast = r.fast.credits * 200, paidSlow = r.slow.credits * 200;
     expect(r.driving === 'oc-hyper' && r.mode === 'free' && free.includes('Unleashed') && !free.includes('Race tune'), `Free Drive in ${r.driving}: chips ${free.join(', ')}`);
     expect(race.driving === 'oc-hyper' && race.mode === 'survival' && scored.includes('Race tune') && !scored.includes('Unleashed') && race.cap === 0, `Survival in ${race.driving}: chips ${scored.join(', ')}, cap ${race.cap}`);
-    expect(r.cap > 100 && r.cap < 106, `cap ${fmt(r.cap)} m/s`);
+    expect(r.cap > 125 && r.cap < 131, `cap ${fmt(r.cap)} m/s`);
     // (t: the simulated seconds, about 31.5: earnings are flushed every half second, so the window pays for between
     // t - 0.5 and t seconds at the cap, plus what was left over from before it, a few metres)
     const capM = r.cap * r.fast.t;
-    expect(r.fast.driven > capM * 1.25, `at 150 m/s drove ${Math.round(r.fast.driven)} m in ${fmt(r.fast.t)} s, not over the cap's ${Math.round(capM)} m`);
-    expect(paidFast <= capM + 20 && paidFast >= r.cap * (r.fast.t - 0.5) - 1 && Math.abs(r.fast.xp - 2 * r.fast.credits) < 1, `at 150 m/s paid for ${Math.round(paidFast)} m in ${fmt(r.fast.t)} s (cap ${Math.round(capM)} m), ${fmt(r.fast.xp)} XP for ${fmt(r.fast.credits)} credits`);
+    expect(r.fast.driven > capM * 1.25, `at 178 m/s drove ${Math.round(r.fast.driven)} m in ${fmt(r.fast.t)} s, not over the cap's ${Math.round(capM)} m`);
+    expect(paidFast <= capM + 20 && paidFast >= r.cap * (r.fast.t - 0.5) - 1 && Math.abs(r.fast.xp - 2 * r.fast.credits) < 1, `at 178 m/s paid for ${Math.round(paidFast)} m in ${fmt(r.fast.t)} s (cap ${Math.round(capM)} m), ${fmt(r.fast.xp)} XP for ${fmt(r.fast.credits)} credits`);
     expect(Math.abs(r.fast.profileDist - r.fast.driven) < 160, `the profile counted ${Math.round(r.fast.profileDist)} m of ${Math.round(r.fast.driven)} m driven`);
     expect(r.slow.driven < r.cap * r.slow.t && Math.abs(paidSlow - r.slow.driven) < 160, `at 90 m/s it paid for ${Math.round(paidSlow)} m of ${Math.round(r.slow.driven)} m`);
-    // the economy under the same cap: at 150 m/s its active miles (and Free Drive's 1 Road Point a mile) are the cap's
+    // the economy under the same cap: at 178 m/s its active miles (and Free Drive's 1 Road Point a mile) are the cap's
     // metres, not the metres driven, and its speed bonus (6 + 10 cash a mile above 200 mph) is on those capped miles;
     // at 90 m/s (under the cap) the miles are the metres driven
     const mFast = r.fast.miles * 1609.344, mSlow = r.slow.miles * 1609.344;
-    expect(mFast <= capM + 20 && mFast >= r.cap * (r.fast.t - 0.5) - 1 && Math.abs(r.fast.points - r.fast.miles) < 0.01, `at 150 m/s the economy counted ${Math.round(mFast)} m (cap ${Math.round(capM)} m), ${fmt(r.fast.points)} Road Points for ${fmt(r.fast.miles)} mi`);
-    expect(r.fast.bonus <= r.fast.miles * 16 + 0.01 && r.fast.bonus >= r.fast.miles * 16 - 0.5, `at 150 m/s the speed bonus paid ${fmt(r.fast.bonus)} cash for ${fmt(r.fast.miles)} capped miles`);
+    expect(mFast <= capM + 20 && mFast >= r.cap * (r.fast.t - 0.5) - 1 && Math.abs(r.fast.points - r.fast.miles) < 0.01, `at 178 m/s the economy counted ${Math.round(mFast)} m (cap ${Math.round(capM)} m), ${fmt(r.fast.points)} Road Points for ${fmt(r.fast.miles)} mi`);
+    expect(r.fast.bonus <= r.fast.miles * 16 + 0.01 && r.fast.bonus >= r.fast.miles * 16 - 0.5, `at 178 m/s the speed bonus paid ${fmt(r.fast.bonus)} cash for ${fmt(r.fast.miles)} capped miles`);
     expect(Math.abs(mSlow - r.slow.driven) < 160, `at 90 m/s the economy counted ${Math.round(mSlow)} m of ${Math.round(r.slow.driven)} m`);
-    return `Free Drive chips ${free.join(', ')}; Survival chips ${scored.join(', ')} (cap off); cap ${fmt(r.cap)} m/s; ${fmt(r.fast.t)} s at 150 m/s: drove ${Math.round(r.fast.driven)} m, `
+    return `Free Drive chips ${free.join(', ')}; Survival chips ${scored.join(', ')} (cap off); cap ${fmt(r.cap)} m/s; ${fmt(r.fast.t)} s at 178 m/s: drove ${Math.round(r.fast.driven)} m, `
       + `paid ${fmt(r.fast.credits)} credits / ${fmt(r.fast.xp)} XP (${Math.round(paidFast)} m; the cap allows ${Math.round(capM)}); ${fmt(r.slow.t)} s at 90 m/s: drove ${Math.round(r.slow.driven)} m, `
       + `paid ${Math.round(r.slow.credits)} credits / ${Math.round(r.slow.xp)} XP; profile distance ${Math.round(r.fast.profileDist)} m flat out; `
-      + `economy at 150 m/s: ${fmt(r.fast.miles)} mi (${Math.round(mFast)} m), ${fmt(r.fast.points)} Road Points, speed bonus ${fmt(r.fast.bonus)} cash`;
+      + `economy at 178 m/s: ${fmt(r.fast.miles)} mi (${Math.round(mFast)} m), ${fmt(r.fast.points)} Road Points, speed bonus ${fmt(r.fast.bonus)} cash`;
   });
   // the Founder Edition's exclusives (hypercar M6, PROJECT_OC_HYPERCAR.md section 7): no serial until the store assigns
   // one, so every plaque reads No. 0000 · TEST; Glacier Silver and the Founder Ice LEDs on the hypercar only
@@ -4732,7 +4736,7 @@ await group('progression', async (use) => {
     const r1 = await read();
     await page.screenshot({ path: path.join(OUT, 'garage-carousel-1280.png') });
     expect(r0.n >= 5 && r0.labels.every((l, i) => new RegExp(`^${i + 1} of ${r0.n}: `).test(l)) && r0.centred === r0.driving && r0.mid < 2 && !r0.side, `the carousel: ${JSON.stringify(r0)}`);
-    // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 336 mph)
+    // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 402 mph, 336 until 2026-12-21)
     expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', 'vela-e', 'rossini-corsa', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
     expect(r0.drive.every((k) => k === 1), `every card has its Drive (or its state): ${JSON.stringify(r0.drive)}`);
     expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0 && r1.live && r1.px > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
@@ -11621,16 +11625,22 @@ mkdirSync(SCAR_OUT, { recursive: true });
 // grip], each one's own six paints and two wheels. Names: the owner's of 2026-12-01 (every car its own name,
 // owner-refs/briefs/car-names-2026-12-01.md): the Rossini Brio is the Folata and the Rossini Corsa the Tempesta, a
 // deliberate change. Rule 3a now also puts the Hypercar on the Tempesta's numbers in scored play.
+// (2026-12-21, the owner's "physics need to be faster when accelerating and make a higher speed limit",
+// owner-refs/briefs/speed-2026-12-21.md) the machines are the faster ones: power, torque, drag, downforce and final drive
+// of every car moved, on purpose, and the Tempesta's grip with them (1.04 to 1.06, for the downforce it gave up); mass,
+// redline, the other cars' grip, names, paints and wheels did not. Before: GT 530000 W, 770 Nm, 0.62, 0.5, 4.44; Folata
+// 350000, 520, 0.57, 0.55, 5.0; Tempesta 611000, 820, 0.68, 1.0, 1.04, 4.3; Vela E 760000, 1400, 0.6, 0.45, 4.7; OC
+// Hypercar 1500000, 2000, 0.62, 2.2, 3.0 and the Tempesta's old numbers as its race tune.
 const CARS_BEFORE = {
-  'rossini-gt': { name: 'Rossini GT', paint: 0xa80d10, spec: [1480, 530000, 770, 8000, 0.62, 0.5, 1, 4.44], race: null, ability: null,
+  'rossini-gt': { name: 'Rossini GT', paint: 0xa80d10, spec: [1480, 872500, 1580, 8000, 0.65, 0.7, 1, 3.59], race: null, ability: null,
     paints: [['Rossini Red', 0xa80d10], ['Sunset Orange', 0xe5620b], ['Laguna Blue', 0x1d4f9c], ['Canyon Bronze', 0x8a5a2b], ['Bianco', 0xf1f0ec], ['Nero', 0x111214]], wheels: [['Forged Twin', 'twin5'], ['Cross Lace', 'mesh']] },
-  'rossini-brio': { name: 'Folata', paint: 0x1d4f9c, spec: [1250, 350000, 520, 8600, 0.57, 0.55, 1.07, 5.0], race: null, ability: null,
+  'rossini-brio': { name: 'Folata', paint: 0x1d4f9c, spec: [1250, 552000, 980, 8600, 0.6, 0.65, 1.07, 4.1], race: null, ability: null,
     paints: [['Coast Blue', 0x1d4f9c], ['Seafoam', 0x2fa99a], ['Dune', 0xd8c7a0], ['Rossini Red', 0xa80d10], ['Pearl', 0xeeeae2], ['Nero', 0x111214]], wheels: [['Classic Five', 'five'], ['Cross Lace', 'mesh']] },
-  'rossini-corsa': { name: 'Tempesta', paint: 0xf5c518, spec: [1410, 611000, 820, 8500, 0.68, 1.0, 1.04, 4.3], race: null, ability: null,
+  'rossini-corsa': { name: 'Tempesta', paint: 0xf5c518, spec: [1410, 1014000, 1800, 8500, 0.67, 0.85, 1.06, 3.4], race: null, ability: null,
     paints: [['Track Yellow', 0xf5c518], ['Pit Orange', 0xff6a13], ['Graphite', 0x3a3d42], ['Rossini Red', 0xa80d10], ['Bianco', 0xf1f0ec], ['Matte Black', 0x161616]], wheels: [['Centre Lock Ten', 'cl10'], ['Turbine Blade', 'blade']] },
-  'vela-e': { name: 'Vela E', paint: 0xf3f1ec, spec: [2150, 760000, 1400, 9000, 0.6, 0.45, 1.0, 4.7], race: null, ability: null,
+  'vela-e': { name: 'Vela E', paint: 0xf3f1ec, spec: [2150, 1290000, 2350, 9000, 0.61, 0.6, 1.0, 3.83], race: null, ability: null,
     paints: [['Glacier White', 0xf3f1ec], ['Volt Violet', 0x6a3fcf], ['Electric Blue', 0x2a6fdc], ['Silver', 0xb9bfc8], ['Graphite', 0x3a3d42], ['Nero', 0x111214]], wheels: [['Aero Disc', 'aero'], ['Turbine Blade', 'blade']] },
-  'oc-hyper': { name: 'OC Hypercar', paint: 0xc8d3e8, spec: [1690, 1500000, 2000, 9000, 0.62, 2.2, 1.3, 3.0], race: [1410, 611000, 820, 4.3, 0.68, 1.0, 1.04], ability: 'hyper',
+  'oc-hyper': { name: 'OC Hypercar', paint: 0xc8d3e8, spec: [1690, 2401000, 4100, 9000, 0.595, 2.2, 1.3, 2.55], race: [1410, 1014000, 1800, 3.4, 0.67, 0.85, 1.06], ability: 'hyper',
     paints: [['Glacier Silver', 0xc8d3e8], ['Ice Blue', 0x9cc8ff], ['Platinum', 0xe6e8ea], ['Titanium', 0x7d828a], ['Midnight', 0x111a33], ['Obsidian', 0x0e1116]], wheels: [['Split Five', 'multi'], ['Aero Disc', 'aero']] },
 };
 // in the page: the garage card of a car, as text
@@ -12006,9 +12016,9 @@ await group('scarlatta', async (use) => {
       if (mode === 'survival') {
         for (const car of [s, h]) expect(!car.hyper && car.t60 === c.t60 && car.t100 === c.t100 && car.mph === c.mph && car.grip === c.grip, `Pursuit: ${JSON.stringify(car)}, the Corsa ${JSON.stringify(c)}`);
       }
-      // Free Drive: the hypercar's machine without the hypercar's ability. Measured 2026-12-01: the same top speed
-      // (334.3 mph, within 1%) on the same grip, and a launch between the two (0-60 2.26 s against the hypercar's 1.34 s
-      // and the Corsa's 3.24 s): the hypercar's fan launch is its own, live only on it (h.hyper), and stays that way
+      // Free Drive: the hypercar's machine without the hypercar's ability. Measured 2026-12-22: the same top speed
+      // (398.4 mph, within 1%; 334.3 until 2026-12-21) on the same grip, and a launch between the two (0-60 1.67 s against
+      // the hypercar's 1.08 s and the Corsa's 2.52 s; 2.26, 1.34 and 3.24 s until then): the hypercar's fan launch is its own, live only on it (h.hyper), and stays that way
       else expect(h.hyper && Math.abs(s.mph - h.mph) <= h.mph * 0.01 && s.grip === h.grip && s.mph > c.mph + 50 && s.t60 < c.t60 - 0.5 && s.t100 < c.t100 - 1 && s.t60 >= h.t60 && s.t100 >= h.t100, `Free Drive: the Scarlatta ${JSON.stringify(s)}, the hypercar ${JSON.stringify(h)}, the Corsa ${JSON.stringify(c)}`);
       rows.push(`${mode === 'free' ? 'Free Drive' : 'Pursuit'}: Scarlatta 0-60 ${s.t60} s, 0-100 ${s.t100} s, ${s.mph} mph after 40 s flat out; OC Hypercar ${h.t60} s, ${h.t100} s, ${h.mph} mph; Corsa ${c.t60} s, ${c.t100} s, ${c.mph} mph`);
     }

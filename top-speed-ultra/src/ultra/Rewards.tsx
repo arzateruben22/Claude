@@ -32,6 +32,9 @@ const amount=(n:number)=>n.toLocaleString('en-US');
 const gems=(n:number)=>n.toLocaleString('en-US')+' gems · ≈'+dollars(n);
 const pt=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Los_Angeles'});
 const goalList=Object.keys(GOALS) as Goal[];
+// a car's power and top speed as its garage card has them (cars.ts figures(), worked out from the physics): "819 hp, 232 mph"
+// stood here as text until 2026-12-21, when the cars got quicker and the line did not
+const cardLine=(game:Game,id:string)=>{const f=game.garageInfo.find(c=>c.id===id)?.figures;return f?amount(f.hp)+' hp, '+f.topMph+' mph':'';};
 const terms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetic licences only. No cash value or trading.';
 const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action.type);
 const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
@@ -333,7 +336,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   function detail(i:Item){
     if(i.caseOnly)return <>
       <div className="ur-kicker"><Rarity tier={i.tier}/><small>car</small></div><h2>{i.name}</h2>
-      <p>{owned(i.id)||game.profile.p.vehicles.includes(TEMPESTA.car)?'In your garage. It’s yours for good.':'The fastest car you can earn: 819 hp, 232 mph. It comes only from After Hours Cases, at Epic, and every player gets it free by case '+TEMPESTA.by+'.'}</p>
+      <p>{owned(i.id)||game.profile.p.vehicles.includes(TEMPESTA.car)?'In your garage. It’s yours for good.':'The fastest car you can earn: '+cardLine(game,TEMPESTA.car)+'. It comes only from After Hours Cases, at Epic, and every player gets it free by case '+TEMPESTA.by+'.'}</p>
       <TempestaOdds s={s} buy={buyCases} review/>
       <button onClick={()=>go('Cases')}>Cases</button>
       <button onClick={()=>go(tab)}>Back to {tab}</button>

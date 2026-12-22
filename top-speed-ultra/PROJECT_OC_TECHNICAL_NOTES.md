@@ -781,8 +781,9 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
 - **Feedback report.** `Game.report()` gathers the device and drive numbers (`Report`); `src/ui/feedback.ts` formats
   them and copies to the clipboard (falling back to select-and-`execCommand('copy')`). `VERSION` in `settings.ts`
   must be bumped with `package.json`.
-- **`cars.ts`.** `applyCar()` writes a car's numbers into the physics `SPEC`. `figures()` gives the showroom's
-  estimates, calibrated to the GT's measured 3.3 s and 211 mph.
+- **`cars.ts`.** `applyCar()` writes a car's numbers into the physics `SPEC`. `figures()` gives the garage card's
+  numbers. Since 2026-12-21 they are what the physics does, not estimates: 0-60 is a real standing start in Arcade, the
+  top speed is solved from the same drag, slip and gearing (Rossini GT: 1,170 hp, 2.6 s, 255 mph).
 - **The `modes` group** (2026-11-08) checks the two modes: the menu's cards are exactly 01 Free Drive and 02 Speed
   Survival; a saved mode `'race'` (first load) and `'time'` (second load, with an old profile's `racesWon`, Time Trial
   and race runs and bests) both open on Free Drive, and the old keys are dropped or ignored; `start('race')` and

@@ -62,6 +62,19 @@ from real brands; the crown sits on Marcus's head; Nightfall's belt shows across
 - `tsc`: clean. `dist/artifact.html`: 16,125,498 bytes (v97: 16,070,150; the limit is 16.78 million).
 - Not run: the full suite, `transitions`, a real iPhone.
 
+## Faster cars, joined with v97 and tested again · 2026-12-22 2:20 PM PT · `claude/speed-2026-12-21` (pushed)
+
+Joined with `claude/v97-2026-12-22` twice: f60ca037 (ac3c7113), then 7ee0b51a (9462b87a). `dist/artifact.html` 16,075,598 bytes; v97 alone at 7ee0b51a 16,070,150.
+
+- On 9462b87a: dynamics "4222 passed, 0 failed"; `max-heat-bench.mjs --check` "414/414 checks passed"; Cops and Robbers and splash Node tests 37 pass, 0 fail;
+  store:check in sync; regression boot, modes "55/55 passed"; cops-robbers "16/16 passed"; nav-hud "3/3 passed"; `progression --check="owner test build"` "2/2 passed".
+- On ac3c7113 only: boot, survival, pursuit 56/56; modes, abilities 53/53; nav-hud, progression 19/21. The two failures: "owner test build" (my test copy had no
+  `artifact.html` beside it) and the phone check of nav-hud, "Go to: timed out". The same timeout was seen once earlier. On 9462b87a it passed, and on v97 alone
+  too (3/3 each, run after one another). **Cause not found**; it comes and goes.
+- Cops and Robbers, computer-played rounds: the player wins 58 % (goal 50 to 70). With stand-in cars 10 % faster 65 %, passes; 20 % faster 74 %, fails (too easy).
+  The stand-in is not the car's own physics. Measured in the game's physics, 13 to 34 m/s takes 1.9 to 2.1 s, was 2.6 to 2.9.
+- Not tested: a real iPhone; HD or Ultra at 400 mph; Pursuit's balance with the hotter Pursuit.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.
@@ -292,6 +305,47 @@ Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Rou
 Newest first. Every claim names how it was checked. "Verified" means it was run in headless Chromium (SwiftShader,
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
+
+## Faster cars, reviewed and repaired · 2026-12-22 ~12:09 PM PT · `claude/speed-2026-12-21` (local, not pushed)
+
+Owner (2026-12-21): "I feel like physics need to be faster when accelerating and make a higher speed limit". Brief:
+`owner-refs/briefs/speed-2026-12-21.md`. The model, the tables and the repair: `PROJECT_OC_DYNAMICS.md` section 12. Records:
+`control/dynamics-2026-12-21/`. All headless; no real phone.
+
+- **What a player gets (Arcade, the default):** 60 to 150 mph in 35 to 42 % less time, 0-60 in 2.4 to 2.6 s (Unleashed 1.6), tops
+  of 240 (Folata), 255 (Rossini GT), 271 (Vela E), 286 (Tempesta) and 402 mph (both paid cars, Free Drive only; in every scored
+  mode they are the Tempesta, number for number). Shorter shifts that keep the pull, a pedal that answers in a tenth of a second,
+  a view that widens a little, streaks at the sides, more wind. The engine is no louder.
+- **The review found two real faults, both in Simulation** with the gas down: a floored start with a trace of stick left the
+  rear-drive cars sideways at 16 mph, and near 100 mph a touch grew to 26 m of drift in 4 s with nobody steering. Custom
+  handling from about 0.7 had it too, and Sport in the wet a little.
+- **Fixed** (`Physics.ts`, the traction control): near straight ahead the rear tyres keep part of their grip for holding the car
+  straight; with the wheel turned past a third they give it all, so a power slide is still there. Simulation's pull from 60 to
+  150 mph is now 26 to 34 % quicker than before the change instead of 35 to 40; its 0-60 is quicker than before the repair.
+  Arcade is unchanged to the hundredth; Sport within 0.03 s.
+- **New checks** (`node tests/dynamics.mjs --only=hands`): every car and tune, six handling values, dry and wet, gas down and no
+  hands. 372 of them fail on the physics before the repair, none now. The held-slide check has its old rule back in full up to a
+  slip ratio of 1.1 and a second rule above it.
+- **A fault in our own test:** the stick's minute at top speed set the car down at 394 mph in a bend it can hold at 230, so it ran
+  11 m wide before the count began (its "least 102 mph"). It now starts at 179 mph and is asked what a driver can do there; top
+  speed for a minute is asked on the rails.
+- **"Go to: timed out" in `nav-hud` was the load of the other machine:** on this one it passes (3/3, 195 s) on the same check.
+  The progression failure was a missing artifact page beside the test build.
+
+Results on the final build (merged with `claude/pursuit-one` 904226fa, game file md5 8bc070ed):
+
+- `node tests/dynamics.mjs`: "4222 passed, 0 failed".
+- `node tests/max-heat-bench.mjs --check`: "414/414 checks passed".
+- Regression: boot, survival "35/35 passed"; pursuit "21/21 passed"; modes, abilities "53/53 passed"; progression "18/18 passed";
+  nav-hud "3/3 passed"; phone "50/50 passed"; scarlatta (the two tunes in the game) 14/14. The suite has no group named `corsa`:
+  the Tempesta against the paid cars is `scarlatta` and the dynamics run, and its cases are `tests/tempesta-cases.mjs` (9 of 9).
+- A minute at top speed, `tests/top-speed.mjs`: "all passed" three times. On rails at 60 and 30 frames a second: mean 400 mph,
+  least 396, 10.7 km, no missing road or ground, no car nearer than 616 m when it first appears. On the stick: mean 306, least
+  239, most 357 mph, never more than 2 m from the lane's centre. GPU memory peaks at 117.9 MB on Low.
+- Pursuit bench, Rossini GT, Arcade: heat 5 "a run lasts 129.6 s (±8.7), median 93.9" (before the faster cars 137.5, -6 %), heat 3
+  "379.4 s (±29.6), median 252.9" (430.9, -12 %), heat 1 too few ends to say (2 in 60 runs). The same as before the repair:
+  Arcade did not change. The means are inside the brief's 15 %; the medians are 18 and 16 % shorter.
+- Not done: no real phone; Ultra and HD looks at 400 mph (the minute ran on Low); the streaks' look is from the earlier frames.
 
 ## Cops & Robbers in first person: finished, reviewed and repaired · 2026-12-22 ~12:00 PM PT · `claude/cops-robbers-2026-12-21` (pushed, not merged, not live)
 
