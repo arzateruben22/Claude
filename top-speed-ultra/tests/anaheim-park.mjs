@@ -204,18 +204,19 @@ async function visit(id, link, s, lane) {
     const parked=ctx.getImageData(0,0,w,h);
     // WebGL can discard the parked pixels once this callback returns.
     if (!parked.data.some((value,i)=>i%4!==3 && value>32)) throw Error('Blank parked capture');
-    // A tap arrives as a task, outside the animation callback batch.
-    // Otherwise this promise resumes after the drive already rendered, but
-    // before the other callbacks for that same timestamp. Arming here would
-    // count the tail of the parked tick as a fresh, undrawn crossing frame.
-    await new Promise(resolve => setTimeout(resolve, 0));
+    // Arm the recorder before yielding to the tap task. The parked
+    // callback batch completes with no simulated tap in the middle of it.
     t.film={w,h,ctx,parked,out:[],back:[]};
     t.curtain = new MutationObserver(records => {
       for (const r of records) for (const node of r.addedNodes)
         if (node.nodeType===1 && node.hasAttribute('data-arrival')) audit.surfaces++;
     });
     t.curtain.observe(document.body,{childList:true});
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const pressed=performance.now();
     document.querySelector('.venue-park .getout').click();
+    audit.pressMs=performance.now()-pressed;
+    if(audit.pressMs>250) throw Error('Get out button blocked for '+audit.pressMs+' ms');
     // While the venue warms, a CSS resize must not clear the buffer.
     const width=g.applied.w;
     g.applied.w=0;

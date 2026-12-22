@@ -1,3 +1,6 @@
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
+import { deviceClass } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
 // fictional sports bar at the real spot on South Claudina Way in Anaheim, built in code; the streets, the I-5 and the
 // rest of the block from OpenStreetMap through Overture (ODbL, credited on screen). You walk it as your driver from the
@@ -12,7 +15,7 @@ import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
 import { venueRatio } from '../../engine/venue-resolution';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
-import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
+import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
 import * as THREE from 'three';
@@ -538,10 +541,10 @@ async function main() {
     quality = qq;
     applyDetail(qq);
     lotFolk.setQuality(qq); refreshDynamic();
-    const mobileUltra = coarse && qq === 'ultra';
-    env.setQuality(mobileUltra ? 2560 : P.shadows, 2600);
+    const mobileUltra = deviceClass().phone && qq === 'ultra';
+    env.setQuality(mobileUltra ? 2048 : P.shadows, 2600);
     if (mobileUltra) {
-      // Keep the entire 88 m sun box at 3.44 cm per texel. The pool table maps stay at 1024.
+      // Keep the entire 88 m sun box at 4.30 cm per texel. The pool table maps stay at 1024.
       const sc = env.sun.shadow.camera;
       sc.left = sc.bottom = -44; sc.right = sc.top = 44;
       sc.updateProjectionMatrix();
@@ -553,12 +556,15 @@ async function main() {
     renderer.shadowMap.enabled = P.shadows > 0;
     if (composer) releaseVenueComposer(composer, gtao, bloom, barLook.grade);
     composer = null; bloom = null; gtao = null;
-    const pr = venueRatio('stoppage', quality, coarse, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
+    const pr = venueRatio('stoppage', quality, deviceClass().phone, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
     buffer.resize(innerWidth, innerHeight, pr);
     firstReflection = !!embed?.crossing && !embed.crossing.presented;
     if (P.post) {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: P.msaa });
+      // A second full multisampled HDR surface at phone density costs
+      // 61 MiB at 393×852. Resolve edges in display space instead.
+      const screenAA = deviceClass().phone && pr > 1.25;
+      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: screenAA ? 0 : P.msaa });
       const c = new EffectComposer(renderer, rt);
       // The cloned target, rt2, receives the 3D scene. Only fullscreen passes write to rt1.
       c.renderTarget1.samples = 0;
@@ -586,6 +592,7 @@ async function main() {
         // Both filters read depth from the normal pass's depth texture.
         g.gtaoRenderTarget.depthBuffer = g.pdRenderTarget.depthBuffer = false;
         if (pr > 1) compactVenueAO(g, renderer);
+        if (mobileUltra) phoneOcclusion(g);
         g.overrideVisibility = () => {
           base();
           scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.visible) return; const mt = m.material; if (!m.geometry.attributes.normal || (!Array.isArray(mt) && !mt.depthWrite)) m.visible = false; });
@@ -599,6 +606,11 @@ async function main() {
         tuneBloom(); c.addPass(bloom);
       }
       c.addPass(new OutputPass());
+      if (screenAA) {
+        const fxaa = new ShaderPass(FXAAShader);
+        fxaa.setSize = (w, h) => fxaa.uniforms.resolution.value.set(1 / w, 1 / h);
+        c.addPass(fxaa);
+      }
       if (!barLook.disposed) c.addPass(barLook.grade);                         // S4: the grade, in display space (look.ts)
       c.setPixelRatio(pr); c.setSize(innerWidth, innerHeight);
       composer = c;
@@ -639,7 +651,7 @@ async function main() {
   const _near = { x: 0, z: 0 };
   const nearPoint = () => { if (view === 'overhead') { _near.x = overhead.target.x; _near.z = overhead.target.z; } else { _near.x = camera.position.x; _near.z = camera.position.z; } return _near; };
   const onResize = () => {
-    const P = PRESET[quality], pr = venueRatio('stoppage', quality, coarse, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
+    const P = PRESET[quality], pr = venueRatio('stoppage', quality, deviceClass().phone, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
     buffer.resize(innerWidth, innerHeight, pr);
     composer?.setPixelRatio(pr); composer?.setSize(innerWidth, innerHeight); barLook.resize();
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();

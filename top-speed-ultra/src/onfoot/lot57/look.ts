@@ -1,3 +1,4 @@
+import { deviceClass } from '../../game/render/budget';
 // How Lot 57 is drawn at each of the three graphics presets (the owner, 2026-10-21: "let's just stick with 3"):
 //   Low    the retro look (lot57/retro.ts): full resolution and crisp, cel-shaded, saturated simplified colour, a
 //          limited palette with a fine ordered dither, dark outlines, hard one-step sun shadows, a banded sky; no
@@ -12,7 +13,7 @@
 // umbrellas' undersides lit (mats.ts CANOPY).
 // The page (main.ts) keeps its presets' other settings (people, parked cars, pixel ratio); this owns the frame.
 import * as THREE from 'three';
-import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../engine/venue-targets';
+import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom } from '../engine/venue-targets';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -154,6 +155,7 @@ export class Look {
         // Ambient occlusion reads the normal pass's depth texture. Both filters draw fullscreen.
         g.gtaoRenderTarget.depthBuffer = g.pdRenderTarget.depthBuffer = false;
         if (pr > 1) compactVenueAO(g, r);
+        if (deviceClass().phone) phoneOcclusion(g);
         // strong in the yard's contact areas: under the tables and benches, round the planters' and the Shed's feet,
         // between the chairs, under the canopies (nearly two metres' reach, weighted to what's close, the occluders
         // taken as thick, no fall-off with distance along a sample's path, the result raised to 2.2: three's
