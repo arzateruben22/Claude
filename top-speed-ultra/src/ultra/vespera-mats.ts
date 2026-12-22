@@ -6,6 +6,7 @@ import * as M from '../preview/car-mats';
 import { TREAD_V } from '../preview/car-wheel';
 import { drawOcMark } from '../preview/oc-mark';
 import { withAO, type Kit } from '../preview/car-kit';
+import { cabinFill } from '../preview/cabin-light';
 import type { ShutLine } from '../preview/car-mats';
 
 export type Cell = keyof typeof CELLS;
@@ -94,3 +95,33 @@ function make(high: boolean) {
 }
 const cache = new Map<boolean, VesperaMats>();
 export function vesperaMats(high: boolean) { let m = cache.get(high); if (!m) cache.set(high, m = make(high)); return m; }
+
+// figured walnut under lacquer: long wavering grain with darker lines (a small made map, no file)
+function walnut() {
+  const W = 256, H = 128, d = new Uint8Array(W * H * 4), wave = (x: number, y: number, f: number, p: number) => Math.sin(Math.PI * 2 * (x * f / W) + p + 1.7 * Math.sin(Math.PI * 2 * y / H + p));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const g = y / H * 9 + 0.5 * wave(x, y, 1, 0.4) + 0.22 * wave(x, y, 3, 2.1), line = Math.pow(0.5 + 0.5 * Math.sin(Math.PI * 2 * g), 3), pore = ((x * 73 + y * 151 + ((x >> 3) * y) % 17) % 29) / 29;
+    const k = 0.62 + 0.3 * line + 0.08 * pore, j = (y * W + x) * 4;
+    d[j] = 112 * k; d[j + 1] = 58 * k * (0.9 + 0.1 * line); d[j + 2] = 30 * k * (0.85 + 0.15 * line); d[j + 3] = 255;
+  }
+  const t = new T.DataTexture(d, W, H); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true;
+  return t;
+}
+const seat: Record<string, Record<string, T.Material>> = {};
+/** the seat view on the Vespera is the Tempesta's cockpit retrimmed to match the cabin seen from outside: ivory seats,
+ *  oxblood dash and doors, walnut where the Tempesta has carbon, champagne metal, a wood-toned rim. By mesh name */
+export function retrim(cockpit: T.Object3D, high: boolean) {
+  const q = high ? 'high' as const : 'phone' as const, two = <M extends T.Material>(m: M) => { m.side = T.DoubleSide; return m; };
+  const M_ = seat[q] ??= (() => {
+    // (clones: the shared leathers of these colours may be another car's)
+    const hide = (hex: number, o = {}) => { const src = M.leather(q, hex, { tile: 0.12, sheen: 0.4, ...o }), m = src.clone(); m.onBeforeCompile = src.onBeforeCompile; m.customProgramCacheKey = src.customProgramCacheKey; return two(m); };
+    const ivory = hide(0xd9c5a0), ivoryP = hide(0xcdb78f, { perforated: true }), ox = hide(0x4a0a16), dark = hide(0x2c070d);
+    const wood = two(withAO(Object.assign(new T.MeshPhysicalMaterial({ map: walnut(), roughness: 0.36, clearcoat: 0.7, clearcoatRoughness: 0.12, envMapIntensity: 0.5 }), { name: 'vespera-walnut' })));
+    const metal = two(withAO(Object.assign(new T.MeshStandardMaterial({ color: 0xd8b07e, metalness: 0.9, roughness: 0.32, envMapIntensity: 0.7 }), { name: 'vespera-champagne-in' })));
+    const all = { tan: ivory, tanPerf: ivoryP, alc: ox, nappa: ox, doorLow: dark, dashTop: dark, carbon: wood, band: wood, wheelNappa: wood, alcW: dark, stitch: metal, stitchDark: metal, alu: metal, spokeW: metal, 'wheel-stripe': metal, anod: metal };
+    const g = new T.Group(); for (const m of new Set(Object.values(all))) g.add(new T.Mesh(undefined, m));
+    cabinFill(g, new Set());   // (the cabin's light by night and by day, as on the materials they stand in for)
+    return all;
+  })();
+  cockpit.traverse((o) => { const m = o as T.Mesh; if (m.isMesh && m.name in M_) m.material = M_[m.name]; });
+}

@@ -49,7 +49,7 @@ import { clamp, damp, lerp, smoothstep } from '../util';
 import { profileOf } from '../settings';
 import { applyPearl } from '../../ultra/pearl';
 import { AURORA, type CustomerStyle } from '../../ultra/atelier';
-import { buildVespera, cabinPalette, vesperaWheel, VESPERA } from '../../ultra/vespera';
+import { buildVespera, retrim, vesperaWheel, VESPERA } from '../../ultra/vespera';
 import { buildCarDoor, type CarDoor, type DoorKind } from '../../preview/car-doors';
 
 export type CarQuality = 'phone' | 'high';
@@ -331,10 +331,7 @@ export class PlayerCar {
         const shadow=this.exterior.getObjectByName('contact-shadow');
         if(shadow)this.cherry.group.add(shadow);
         fitPlate(this.cherry.group,c.car,trim.tag);
-        this.interior?.group.traverse(obj=>{
-          const m=obj as THREE.Mesh;
-          if(m.isMesh && Object.hasOwnProperty.call(cabinPalette,m.name))m.material=cabinPalette[m.name];
-        });
+        if(this.interior)retrim(this.interior.group,c.quality==='high');
       }
     }
     if (carChanged || (this.door && this.door.kind !== this.doorKind)) this.fitDoor(c);

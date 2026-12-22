@@ -11,17 +11,15 @@ import { shapeFor } from '../preview/car-shape';
 import { addWheel } from '../preview/car-wheel';
 import type { CarDoor } from '../preview/car-doors';
 import { butterflyPose } from './door-pose';
-import { solid } from './coachGeometry';
 import { gridGeo, two } from './surf';
 import { bodySide, bodyTop, buildShell, canY, DONOR, FACE_LAMP, SIDES, TAIL_LAMP, v } from './vespera-body';
 import { buildCabin, doorCard, wheel, WHEEL } from './vespera-cabin';
 import { tone, vesperaMats, type Cell } from './vespera-mats';
 
 export { DONOR };
+export { retrim } from './vespera-mats';
 export const VESPERA = 'oc_vespera';
 const A = shapeFor(DONOR).axle;
-const ivory = solid(0xecd6af, .08, .44), ruby = solid(0x500c1a, .14, .40), satin = solid(0xe4bc82, .77, .23);
-export const cabinPalette: Record<string, T.Material> = { tan: ivory, tanPerf: ivory, alc: ruby, stitch: satin };
 /** the doors' hinge line: at the foot of the A-pillar, clear of the front arch */
 export const HINGE = { x: 0.86, y: 0.79, z: -0.8 };
 
