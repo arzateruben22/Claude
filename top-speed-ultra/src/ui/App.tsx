@@ -59,6 +59,7 @@ import { StreetHero, CarFigures, RoadRings } from './menu/Home';
 import { MorePage } from './menu/More';
 import { DriverRows } from './menu/Driver';
 import { NxIco } from './menu/icons';
+import splashPic from './menu/art/splash.webp';
 import { isRoot, parentOf, tabOf, TAB_PANEL, type MenuTab } from './menu/nav';
 import { TAB_WORD, FREE_LINE } from './menu/words';
 // the app build's garage (src/platform.ts): a pack's car shows only when it is yours or on sale, not as a locked
@@ -871,6 +872,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           {/* the third mode (2026-12-21): Cops & Robbers, a 90 s round of tag for a bag of cash against the computer in
               Anaheim. A tap plays it at once (the arrow keys only select it, Enter plays). Its own wide card under the two (a .tag-cell, so the two modes' cards keep their own rules) */}
           <div className={'tag-cell' + (tagPick ? ' on' : '')} data-tile="tag">
+            <span className="tag-pic" aria-hidden="true"><img src={splashPic} alt="" width={500} height={244} decoding="async" /></span>
             <button type="button" className="mode" role="radio" aria-checked={tagPick} tabIndex={tagPick ? 0 : -1} aria-describedby="tag-line"
               aria-busy={tagWait}
               onClick={() => { setTagPick(true); if (tile !== 'free') update({ tile: 'free' }); drive('free', undefined, undefined, true); }}>
