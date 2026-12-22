@@ -40,11 +40,11 @@ copy "$repo/sites/md-cleaning"    "$out/work/md-cleaning"
 # Lumevina is not copied: its site is large and lives on another branch.
 # Its card says "Live demo shown on request" until it has a link.
 
-# Same rule as everywhere else: nothing here is listed in search yet.
-# Copies only: the originals are left as they are.
-for f in $(grep -L 'noindex' $(find "$out" -name '*.html') || true); do
-  sed -i '0,/<head>/s//<head>\n<meta name="robots" content="noindex, nofollow">/' "$f"
-done
-left=$(grep -L 'noindex' $(find "$out" -name '*.html') || true)
-[ -z "$left" ] || { echo "Still without noindex:"; echo "$left"; exit 1; }
+# Same rule as everywhere else: nothing here is listed in search yet. Every page
+# must carry the full line itself, so a copy put online by hand is safe too.
+left=""
+while IFS= read -r -d '' f; do
+  grep -qiE '<meta[^>]*name="robots"[^>]*content="noindex, *nofollow"' "$f" || left="$left  ${f#$out/}"$'\n'
+done < <(find "$out" -name '*.html' -print0)
+[ -z "$left" ] || { printf 'These pages need <meta name="robots" content="noindex, nofollow">:\n%s' "$left"; exit 1; }
 echo "Built $(find "$out" -type f | wc -l) files, $(du -sh "$out" | cut -f1) in $out"
