@@ -1874,6 +1874,14 @@ few minutes before Apple's payment sheet opens, so nobody can pay for a 201st; t
 the server's real count and only once live; a refunded number is retired, never resold (as migration 0002 already
 does); test purchases take no number. The plaque and the emblem read "042 / 200".
 
+## 2026-12-21 ~4:45 PM PT: the Cases screen gets the Neon look too
+
+With a picture of the tidied Cases screen in the old look (`images/menus-2026-12-21/owner-sent-cases-screen-neon-question.png`):
+
+> Also this will have the new neon design correct ? That you showed in comparison with the glass style ?
+
+Yes: the tidied layout ships first (v95), and the menu system build puts every menu, this one included, in look B, "Neon".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
