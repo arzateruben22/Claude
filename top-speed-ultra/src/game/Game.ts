@@ -695,12 +695,13 @@ export class Game {
     // the Cop's trip to the lot entrance: TAG.DOOR_TRIP seconds from where it is when you step out (it kept chasing while
     // you sat parked)
     if (!v.t && t.bot.unit) v.from = { x: t.bot.unit.x, z: t.bot.unit.z };
-    v.t += dt;
+    const foot = this.venueState?.phase === 'foot';   // (only while you can move: not through the step out or back in)
+    if (foot) v.t += dt;
     const k = v.door && v.eta ? Math.min(1, v.t / v.eta) : 0;
     const bx = v.door ? v.from.x + (v.door.x - v.from.x) * k : v.from.x, bz = v.door ? v.from.z + (v.door.z - v.from.z) * k : v.from.z;
     const me = { x: p.x, z: p.z, y: p.y - p.altitude, v: 0, venue: false };
     const it = { x: bx, z: bz, y: me.y, v: k < 1 ? 16 : 0, venue: false };
-    for (const e of r.footStep(dt, [me, it], 0, !!v.door && k >= 1 && r.holder === 0)) this.tagEvent(e);
+    for (const e of r.footStep(dt, [me, it], 0, foot && !!v.door && k >= 1 && r.holder === 0)) this.tagEvent(e);
     if (walker && this.tag && r.canStash(0) && Math.hypot(walker.x - r.stash!.x, walker.z - r.stash!.z) < TAG.STASH_M)
       for (const e of r.takeStash(0)) this.tagEvent(e);
     this.tagFootShow(walker);

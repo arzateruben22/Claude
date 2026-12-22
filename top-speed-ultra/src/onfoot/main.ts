@@ -31,7 +31,7 @@ import { buildTrees } from './lot57/trees';
 import { ColliderSet, Collider, exportColliders, rayHit } from './lot57/collide';
 import { truckWheel } from './lot57/wheels';
 import { WalkGrid, RADIUS } from './lot57/walkgrid';
-import { Player, STEP, View, Goal } from './lot57/player';
+import { JOG, Player, STEP, View, Goal } from './lot57/player';
 import { Input, Action } from './lot57/input';
 import { Hud, loading, doneLoading } from './lot57/hud';
 import { readDriver, driverPerson, eyeHeight } from './lot57/driver';
@@ -535,6 +535,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     beam.name = 'tag-stash-beam'; beam.renderOrder = 5;
     for (const m of [bag, beam]) { m.castShadow = m.receiveShadow = false; m.userData.retroSkip = true; }
     g.add(bag, beam); scene.add(g);
+    player.tapPace = JOG;   // (a tap jogs: walking there and back is 43 s, longer than the Cop gives you)
     let t = 0;
     return { tick(dt: number) { t += dt; g.visible = at.live(); bag.position.y = 0.32 + Math.sin(t * 2.4) * 0.06; bag.rotation.y = t * 0.8; } };
   })() : null;
