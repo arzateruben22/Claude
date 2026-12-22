@@ -132,9 +132,9 @@ function shot(a: string) {
     renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); draw();
     return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   }
-  // (Kate's gym set, 2026-12-21) sit<deg> / hold<deg>: the whole figure seated, or with a phone's two-handed hold in front of the
+  // (Kate's gym set, 2026-12-21) stand<deg> / sit<deg> / hold<deg>: the whole figure standing, seated, or with a phone's two-handed hold in front of the
   // face, from that many degrees round to the right (what long hair and bare arms do in them)
-  const ps = /^(sit|hold)(-?\d+)$/.exec(a);
+  const ps = /^(stand|sit|hold)(-?\d+)$/.exec(a);
   if (ps) {
     p.group.position.z = 0; p.play(ps[1] === 'sit' ? 'sit' : 'idle'); for (let i = 0; i < 150; i++) p.update(1 / 60);
     if (ps[1] === 'hold') { const j = (n: string) => p.group.getObjectByName(n)!; for (const [u, f, sd] of [['armL', 'foreL', 1], ['armR', 'foreR', -1]] as const) { j(u).rotateX(-1.25); j(f).rotateX(-1.1); j(u).rotateZ(-0.25 * sd); } j('head').rotateX(0.15); }

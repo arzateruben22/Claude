@@ -20,6 +20,23 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Kate: straight blonde hair, a plum gym set, fuller lips · 2026-12-22 ~10:45 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
+
+Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, "Kate". Waiting for the owner to see her before she goes in. Pictures:
+`control/onfoot/kate-look-2026-12-21/` (before-after, face-close, full-front, full-back, seated, phone-up, wheel by day and night,
+at the bar, picker, expressions).
+
+- Long straight centre-parted hair on two bones (`long-hair.ts`), so a turned or bowed head never swings it into the chest; a
+  sports top, high-waist leggings with a side stripe, white trainers, a fitness band, bare arms at the wheel; full rose lips in
+  every expression (`faces.ts`); a new portrait for the menu and the picker. Face, skin, build and freckles as before.
+- Triangles 17,418 / 5,310 / 988 (were 17,412 / 6,004 / 924), one draw call, no new texture.
+- Checked on one build with Chad's fourth take, the paint's first coat and the hands fix: `tests/kate-look.mjs` all passed;
+  regression `cast,cast-pack` 21/21, `boot,venues` 48/48; `tests/chad-fans.mjs` 105/105. Type check clean.
+- Known: she is also a busser in the venues, in the staff uniform with the new hair. Her arms look paler at the wheel than on
+  foot, as every driver's do.
+- Fallback: `claude/chad-without-kate-2026-12-22` (cut from d0cf46be7) has her earlier look, identical to before in every
+  triangle at all three distances, and everything else the same. Compared and type-checked only; no browser run.
+
 ## Chad's fourth take: a sculpted head after the owner's picture · 2026-12-22 ~7:35 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
 
 Owner (2026-12-21): "Make Chad resemble this more" (`owner-refs/images/chad-look-2026-12-21/chad-target-head-eight-views.png`),
