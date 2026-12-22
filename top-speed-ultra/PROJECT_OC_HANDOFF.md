@@ -18,7 +18,7 @@ Continue Project OC (OC Ultra) in the repo arzateruben22/claude, branch claude/p
 `founder`), Ultra add-on (`ultraaddon`), OC Vespera (`vespera`), Pursuit drops (`drops`), online rooms (`online`), neon pass 4 (`neon3`). Still running in the
 old chat: the Ultra fix, v97's pieces, hotter Pursuit, neon HUD and menus, Cops and Robbers, ChatGPT's three pull requests.
 
-**Five chats from 9:45 AM PT, 2026-12-22**, each on its own machine (owner: "Yes start the second chat now", then "Speed this project up!!"):
+**Six chats from 9:45 AM PT, 2026-12-22**, each on its own machine (owner: "Yes start the second chat now", then "Speed this project up!!"):
 
 | Chat | Jobs |
 |---|---|
@@ -27,6 +27,7 @@ old chat: the Ultra fix, v97's pieces, hotter Pursuit, neon HUD and menus, Cops 
 | Neon HUD and menus | `claude/neon-ui-2026-12-22` |
 | Hotter Pursuit | `claude/pursuit-crazier-2026-12-21` (rules, tuning) and `claude/pursuit-show-2026-12-22` (what you see and hear) |
 | Cops and Robbers | `claude/cops-robbers-2026-12-21` |
+| Ultra graphics leap | `claude/ultra-leap-2026-12-22`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md` |
 
 **Only the main chat lands work on `claude/pursuit-one` and updates the two live links**, until the owner says it has ended; then the second machine's chat does both.
 Test and picture scripts from the main chat's machine: `tools/session-kit/bench/<name>/`.

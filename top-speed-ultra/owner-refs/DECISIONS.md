@@ -2146,6 +2146,10 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   (`owner-refs/images/speed-comparison-2026-12-22/`): "This is ridiculous!!! Speed this project up!!" The neon HUD and menus, hotter Pursuit,
   and Cops and Robbers each move to a chat with its own machine.
 
+- **2026-12-22, ~9:41 AM PT: graphics leap.** Owner, with a picture of a browser surf game: "Graphics like this are insane too ... get me this
+  quality ASAP ... GET IT DONE!!" Targets in `owner-refs/images/graphics-target-2026-12-22/`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md`,
+  own chat and machine, branch `claude/ultra-leap-2026-12-22`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
