@@ -132,6 +132,8 @@ async function live(url, server, keep) {
   localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true }));
   return { ...(await game({ env: LIVE })), calls, ...p };
 }
+/** back from Stripe's page: every state the store went through (the 1.5 s between two looks at the server shortened) */
+async function back(L) { const wait = globalThis.setTimeout, states = []; globalThis.setTimeout = (fn, ms, ...a) => wait(fn, Math.min(ms, 5), ...a); try { await L.payments.confirmReturn((s) => states.push(s)); } finally { globalThis.setTimeout = wait; } return states; }
 const REQ = { sku: f.sku, adultOrGuardian: true, garage: [] };
 await check('all 200 taken: the server holds nothing, no payment page opens, and the store is told so', async () => {
   const L = await live('https://play.example/', (x) => (x.pathname.endsWith('create-checkout') ? [409, { error: 'All 200 are taken. Nothing was charged.', code: 'sold_out' }] : [201, {}]));
@@ -167,10 +169,37 @@ await check('back after paying: it waits until the number and the grants are wri
   const states = []; await L.payments.confirmReturn((s) => states.push(s)); assert.deepEqual(states.map((s) => s.kind), ['waiting', 'paid']); assert.equal(looks, 2);
   assert.equal(states[1].receipt.number, 42); assert.equal(L.founder.plaqueNumber(states[1].receipt.number), '042 / 200'); assert.equal(L.ents.serialOf('plaque-founder-edition'), 42);
 });
+await check('back after paying for real while the items can\'t be read (a dropped connection): no receipt goes out without its number, so a real payment never reads TEST; the next look has it, and if none does the store says to tap Restore', async () => {
+  const rows = f.grants.map((g) => ({ entitlement: g, sku: f.sku, granted_at: '2027-01-01', serial: 42 })), paid = [{ sku: f.sku, amount_cents: 2499, currency: 'usd', status: 'paid', created_at: '2027-01-01', refused_why: null, settled_at: '2027-01-01' }];
+  // the first read of the items fails, the second works
+  let looks = 0, reads = 0;
+  const L = await live('https://play.example/?checkout=success&session_id=cs_live_abc', (x) => (x.pathname.endsWith('/purchases') ? (looks++, [200, paid]) : ++reads > 1 ? [200, rows] : [503, {}]));
+  const states = await back(L);
+  assert.deepEqual(states.map((s) => s.kind), ['waiting', 'paid']); assert.equal(looks, 2); assert.equal(states[1].receipt.number, 42); assert.equal(states[1].receipt.test, false);
+  // the items can't be read at all: no receipt, and no number made up; the payment is acknowledged and Restore named
+  looks = 0;
+  const M = await live('https://play.example/?checkout=success&session_id=cs_live_abc', (x) => (x.pathname.endsWith('/purchases') ? (looks++, [200, paid]) : [503, {}]));
+  const quiet = await back(M);
+  assert.deepEqual(quiet.map((s) => s.kind), ['waiting', 'slow']); assert.ok(looks > 2, String(looks)); assert.match(quiet[1].message, /Your payment went through.*Restore purchases/); assert.equal(M.ents.serialOf('plaque-founder-edition'), null);
+  // Stripe's test keys: a test purchase has no number to wait for, and its receipt reads TEST at the first look
+  looks = 0;
+  const T = await live('https://play.example/?checkout=success&session_id=cs_test_abc', (x) => (x.pathname.endsWith('/purchases') ? (looks++, [200, paid]) : [200, rows.map((o) => ({ ...o, serial: null }))]));
+  const test = await back(T);
+  assert.deepEqual(test.map((s) => s.kind), ['waiting', 'paid']); assert.equal(looks, 1); assert.equal(test[1].receipt.number, null); assert.equal(test[1].receipt.test, true); assert.equal(T.founder.plaqueNumber(test[1].receipt.number), 'No. 0000 · TEST');
+});
 await check('a payment the server refused: each reason in its own words, always with the refund', async () => {
   for (const [why, re] of [['none_left', /All 200 Founder Editions were taken before this payment/], ['duplicate', /already has an OC Hypercar Founder Edition/], ['owned', /already has the OC Hypercar/], ['window', /no longer sold/], [null, /could not be completed/]]) {
     const L = await live('https://play.example/?checkout=success&session_id=cs_live_abc', () => [200, [{ sku: f.sku, amount_cents: 2499, currency: 'usd', status: 'refused', refused_why: why, created_at: '2027-01-01' }]]);
     const states = []; await L.payments.confirmReturn((s) => states.push(s)); assert.match(states.at(-1).message, re); assert.match(states.at(-1).message, /refunded in full/);
+  }
+});
+await check('...and when Stripe\'s refund has landed before the player is back (the row reads refunded and keeps its reason): the same words, at once, and never "your items will appear"', async () => {
+  for (const [why, re] of [['none_left', /All 200 Founder Editions were taken before this payment/], ['duplicate', /already has an OC Hypercar Founder Edition/], ['owned', /already has the OC Hypercar/], [null, /was refunded in full, so nothing was added/]]) {
+    let looks = 0;
+    const L = await live('https://play.example/?checkout=success&session_id=cs_live_abc', (x) => { if (x.pathname.endsWith('/purchases')) looks++; return [200, [{ sku: f.sku, amount_cents: 2499, currency: 'usd', status: 'refunded', refused_why: why, created_at: '2027-01-01', settled_at: null }]]; });
+    const states = await back(L);
+    assert.equal(looks, 1, 'told on the first look, not after fourteen of them');
+    assert.deepEqual(states.map((s) => s.kind), ['waiting', 'slow']); assert.match(states.at(-1).message, re); assert.match(states.at(-1).message, /refunded in full/); assert.doesNotMatch(states.at(-1).message, /will appear|Restore purchases/);
   }
 });
 await check('a second phone, or the game deleted and put back: signing in brings the same car and the same number; a refund since then takes both away', async () => {

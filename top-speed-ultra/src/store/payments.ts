@@ -228,13 +228,21 @@ export async function confirmReturn(onState: (s: ReturnState) => void): Promise<
         const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/purchases?select=sku,amount_cents,currency,status,created_at,refused_why,settled_at&stripe_session_id=eq.${encodeURIComponent(sessionId)}`, { headers: sbHeaders(token, false) });
         const rows = r.ok ? await r.json() as { sku: string; amount_cents: number; currency: string; status: string; created_at: string; refused_why?: string | null; settled_at?: string | null }[] : [];
         if (rows[0]?.status === 'refused') { onState({ kind: 'slow', message: REFUSED[rows[0].refused_why ?? ''] ?? `This purchase could not be completed, ${REFUNDED}` }); return; }
+        // Stripe's refund can land before the player is back: the row then reads 'refunded' (and keeps the reason it was
+        // refused for, if it was). Say so at once: nothing will "appear in a minute or two" for a payment that went back.
+        if (rows[0]?.status === 'refunded') { onState({ kind: 'slow', message: REFUSED[rows[0].refused_why ?? ''] ?? 'This payment was refunded in full, so nothing was added. Stripe emails you about the refund.' }); return; }
         const item = rows[0] ? skuById(rows[0].sku) : null;
         // (the OC Hypercar's number and grants land together, a moment after the payment is written down: settled_at)
         if (rows[0]?.status === 'paid' && (rows[0].settled_at || !item?.grants.includes('car-oc-hyper'))) {
           await restore();
-          onState({ kind: 'paid', receipt: { id: sessionId, sku: rows[0].sku, name: item?.name ?? rows[0].sku, amount_cents: rows[0].amount_cents, currency: rows[0].currency, at: rows[0].created_at, test: sessionId.startsWith('cs_test_'), grants: item?.grants ?? [],
-            ...(item?.serial ? { number: serialOf('plaque-founder-edition') } : {}) } });
-          return;
+          const test = sessionId.startsWith('cs_test_'), number = item?.serial ? serialOf('plaque-founder-edition') : undefined;
+          // A real Founder Edition's receipt never goes out without its number. If the items couldn't be read just now (a
+          // dropped connection), look again: "No. 0000 · TEST" is for test purchases, never for a payment that was real.
+          if (number !== null || test) {
+            onState({ kind: 'paid', receipt: { id: sessionId, sku: rows[0].sku, name: item?.name ?? rows[0].sku, amount_cents: rows[0].amount_cents, currency: rows[0].currency, at: rows[0].created_at, test, grants: item?.grants ?? [],
+              ...(item?.serial ? { number } : {}) } });
+            return;
+          }
         }
       } catch { /* offline for a moment: keep trying */ }
     }
