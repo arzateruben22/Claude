@@ -84,25 +84,50 @@ certificate verification, consent records and cancellation review.
 Existing device-only entitlements and entitlement IDs remain separate. Never reissue an old SKU as a gem
 product. The historical catalog below retains its own optional bridge contract.
 
-## The three items the store lists
+## The four items the store lists
 
-| Catalog sku | Product id | Type | Reference name | Price (web) | Proposed App Store price | In version 1? |
+| Catalog sku | Product id | Type | Reference name | Price (web) | App Store price | In version 1? |
 | --- | --- | --- | --- | --- | --- | --- |
-| `hypercar-founder` | `com.topspeedoc.ultra.hypercar_founder` | Non-Consumable | OC Hypercar Founder Edition | $9.99 | **$9.99** (owner, 2026-12-15) | **Only if the app is on sale before the founder window closes (see below)** |
-| `founders-package` | `com.topspeedoc.ultra.founders_package` | Non-Consumable | Founders Package | $4.99 | **$4.99** (owner, 2026-12-15) | **Same as above** |
+| `hypercar-founder` | `com.topspeedoc.ultra.hypercar_founder` | Non-Consumable | OC Hypercar Founder Edition | $24.99 | **$24.99** (owner, 2026-12-21; it was $9.99) | **Not before the flames, the emblem and the live server steps below**: 200 made, ever |
+| `hypercar-regular` | `com.topspeedoc.ultra.hypercar_regular` | Non-Consumable | OC Hypercar | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes** |
+| `founders-package` | `com.topspeedoc.ultra.founders_package` | Non-Consumable | Founders Package | $4.99 | **$4.99** (owner, 2026-12-15) | **Yes** |
 | `cast-pack-duo` | `com.topspeedoc.ultra.chad_pack` | Non-Consumable | Chad Pack | $12.99 (not on sale) | **$12.99** (owner, 2026-12-15) | **No**: not on sale and hidden in the app (`SHOW_COMING_SOON`); owner decision B5 |
 
 Prices: App Store Connect sets a price by choosing from Apple's price points for the base country (the U.S.), and
 Apple fills in the other countries. Pick the point in App Store Connect; nothing in the game hard-codes the price the
 app shows (`iap.ts` shows the price StoreKit returns, in the player's currency). Apple keeps 15 % under the Small
-Business Program (apply for it; under $1M a year) or 30 %.
+Business Program (apply for it; under $1M a year) or 30 %: at 15 %, $24.99 leaves $21.24 and $9.99 leaves $8.49.
 
-### The founder window: the decision this table depends on
+### The 200 Founder Editions: how the app keeps to 200
 
-**Decided 2026-12-15 (owner, option A):** the Founders Package ($4.99, and in the app no ads) is on sale with no end
-date; its founder extras (badge, frame, roll) come only with a purchase made by March 31, 2027, 11:59:59 PM Pacific,
-and the OC Hypercar Founder Edition is sold until that moment. So **version 1 sells both products**. The text below is
-the earlier reasoning, kept for the record.
+(Brief: `owner-refs/briefs/founder-200-2026-12-21.md`. Code: `src/store/iap.ts` `buyNumbered`, `src/ultra/cloud.ts`
+`carServer`, `server/supabase/functions/_shared/cars.ts`, migration `0008_founder_200.sql`.)
+
+1. The player signs in with Apple first, because a number belongs to an account. (The regular car and the Founders
+   Package need no account: the Apple ID is enough.)
+2. The app asks our server to **hold a number** for that account, for 45 minutes. No number to hold: Apple's sheet never
+   opens, and the button says all 200 are taken.
+3. Apple's sheet opens, with the account attached to the purchase (`appAccountToken`). If the player closes it, the number
+   goes back at once.
+4. The app sends Apple's signed receipt to our server, which checks it and gives the number. Apple's own notification does
+   the same if the app was closed. Both get the same answer.
+5. **The last line of defence.** Apple can take a payment after the hold ran out (Ask to Buy approved the next day, a phone
+   that lost its connection). If a number is free, it is given. If all 200 are gone, our server gives the regular OC
+   Hypercar at once, the app says so plainly and shows how to ask Apple for the money back
+   (reportaproblem.apple.com), and the payment is listed for the owner in Supabase: SQL Editor,
+   `select * from apple_no_number;`.
+6. Apple's refund retires the number. It is never sold again.
+
+Apple's sandbox purchases go through all of this in a run of their own and never take one of the 200: the plaque reads
+TEST. The server accepts only the sandbox today (`_shared/apple.ts`), and the purchase handler is compiled into debug
+builds only (`OCApple.swift`), so nothing can be sold in the app yet.
+
+### The founder window (the Founders Package's extras only)
+
+**Decided 2026-12-21 (owner):** the OC Hypercar has no date any more: 200 Founder Editions, ever, and the regular car for
+as long as the game sells it. **Decided 2026-12-15 (owner, option A), unchanged:** the Founders Package ($4.99, and in the
+app no ads) is on sale with no end date; its founder extras (badge, frame, roll) come only with a purchase made by March
+31, 2027, 11:59:59 PM Pacific. The text below is the earlier reasoning, kept for the record.
 
 `src/store/founder.json`: both founder items are sold **until December 31, 2026, 11:59:59 PM Pacific**, and the
 Founder Pack's promise is "then never again" (the Founders Package carries the same promise for its badge, frame and
@@ -130,7 +155,7 @@ founder extras, and no ads." The table below is kept for the record.
 | `remove-ads` (`src/store/catalog-app.ts`, the app's own items; not in `catalog.json`, not on the web) | `com.topspeedoc.ultra.remove_ads` | Non-Consumable | Remove Ads | not sold on the web (the web has no ads) | **$2.99 proposed, TODO (owner decides)** | **Yes, if version 1 has ads**: it does not depend on the founder window |
 
 - Display name (10): `Remove Ads`
-- Description (44): `Turns off billboard ads and the ad continue`
+- Description (43): `Turns off billboard ads and the ad continue`
 - Review note: "Turns off the app's ads: Free Drive's billboards show the game's own art instead of ads, and Pursuit's
   optional watch-an-ad-to-continue card no longer appears (so there is no continue at all; nothing is given instead).
   Changes nothing about driving or scoring; gives no in-game currency."
@@ -145,22 +170,55 @@ Apple's limits: display name up to 30 characters, description up to 45 character
 the item in the game's store (take it from the app build on the phone) and a short review note.
 
 **OC Hypercar Founder Edition** (`com.topspeedoc.ultra.hypercar_founder`)
+
+In App Store Connect: your app → In-App Purchases (under Monetization) → **+**. (If you made this product at $9.99 already, open
+it and change the price; the product ID can't be changed and doesn't need to be.)
+
+- Type: **Non-Consumable**
+- Reference Name: `OC Hypercar Founder Edition`
+- Product ID: `com.topspeedoc.ultra.hypercar_founder` (exactly; it can never be changed or used again)
+- Availability: **United States only** for now (the app's purchase handler sells account-bound items there only)
+- Price: **$24.99** (United States as the base). The app refuses to sell it while Apple has any other price
+- Family Sharing: **off** (a number belongs to one player)
+- Localization, English (U.S.):
 - Display name (27): `OC Hypercar Founder Edition`
-- Description (43): `The hypercar now, with its own silver paint`
-- Review note: "Grants the OC Hypercar (fastest in Free Drive only; in the scored mode it runs a tune at or under
-  the best car you can earn), Glacier Silver paint and Founder Ice lights. The same car is free to earn by driving
-  (400 active miles and a 4:00 Heat 5 Pursuit run); this is the skip-the-drive version. Sold until March 31, 2027."
-- **Not yet backed in the app: the number.** On the web the server numbers each Founder Edition sale (the plaque's
-  "No. 0001"). The app has no server step, so an App Store purchase would get no number. Until the server records App
-  Store transactions (README.md "Accounts"), the app's copy of this item must not promise a number. The catalog's
-  description, which the store shows, does say "numbered by the server when you buy it": **TODO before selling it in
-  the app** (either number App Store sales on the server or give the app its own wording).
+- Description (44): `One of 200, ever. Your own number, 1 to 200.`
+- Review screenshot: the Store's Founder Edition card, from the app build on a phone
+- Review note: "A limited run: 200 are made, ever, numbered 1 to 200. Our server gives the number and it belongs to the
+  player's account, so this one purchase asks for Sign in with Apple first; no other item needs an account. Before the
+  payment sheet opens, the app asks our server to hold a number for 45 minutes. If none is left, the sheet does not open
+  and the Store says all 200 are taken. If a payment ever goes through with none left, the player gets the regular OC
+  Hypercar at once and is shown how to ask Apple for a refund. It grants the OC Hypercar with its number on two plaques,
+  Glacier Silver paint and Founder Ice lights. The car is fastest in Free Drive only; in Pursuit, the scored mode, it
+  runs a tune at or under the best car you can earn. The same car, without the number and the look, is free to earn by
+  driving (400 active miles and a 4:00 Heat 5 Pursuit run, no deadline) or $9.99. Restore Purchases is on the Store
+  screen. Test account: (TODO, owner)."
+- When the flames and the emblem are in the game, add to the note: "Looks only: flames past 150 mph, and a steering wheel
+  emblem drawn from the number."
+
+**OC Hypercar** (`com.topspeedoc.ultra.hypercar_regular`)
+
+- Type: **Non-Consumable**
+- Reference Name: `OC Hypercar`
+- Product ID: `com.topspeedoc.ultra.hypercar_regular` (exactly; it can never be changed or used again)
+- Availability: every country the app is in
+- Price: **$9.99** (United States as the base)
+- Family Sharing: **off**
+- Localization, English (U.S.):
+- Display name (11): `OC Hypercar`
+- Description (39): `The hypercar now. Also free by driving.`
+- Review screenshot: the Store's OC Hypercar card, from the app build on a phone
+- Review note: "Grants the OC Hypercar. It is fastest in Free Drive only; in Pursuit, the scored mode, it runs a tune at or
+  under the best car you can earn. The same car is free to earn by driving (400 active miles and a 4:00 Heat 5 Pursuit
+  run), with no deadline; this is the skip-the-drive version. No account needed. Restore Purchases is on the Store
+  screen."
 
 **Founders Package** (`com.topspeedoc.ultra.founders_package`)
 - Display name (16): `Founders Package`
 - Description (41): `Five finishes for every car, badge, frame`
 - Review note: "Cosmetic only: five paint finishes with matching brake calipers for every car, a badge and a
-  run-card frame. Changes nothing about how any car drives or scores. Sold until December 31, 2026."
+  run-card frame. Changes nothing about how any car drives or scores. The badge and the frame come with a purchase made by
+  March 31, 2027; the finishes stay on sale."
 - **Not yet backed in the app: the name on the Founders roll.** On the web the buyer can type a name for the roll
   (the owner approves each). The app's checkout has no name field and sends nothing anywhere. Either add the field
   with a way to send it (that would change the privacy label) or say in the app's copy that the roll is web only:
@@ -185,5 +243,6 @@ consumable), `kit-rossini-gt-coast-aero`, `kit-rossini-brio-street`, `kit-rossin
 
 ## Rules that hold (CLAUDE.md)
 
-The OC Hypercar Founder Edition and the Rovente in the Chad Pack retain the owner's two-tune exceptions.
+The OC Hypercar (a Founder Edition or the regular one: one car, the same two tunes) and the Rovente in the Chad Pack
+retain the owner's two-tune exceptions.
 Preserve every earlier purchase and save. Keep the store sandboxed until the owner authorizes live checkout.
