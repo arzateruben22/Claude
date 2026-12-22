@@ -5,7 +5,45 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 2026-12-21 ~3:45 PM PT (read this first)
+## State at 2026-12-21 ~5:26 PM PT (read this first)
+
+**The owner wants to move to a new conversation as soon as it is safe** ("Lmk when to transfer into a different
+conversation"). It is safe when every branch below is either merged into `claude/pursuit-one` or pushed to GitHub; until
+then their work exists only on the current session's machine. The new chat should do the merging and testing.
+
+**Live (both private links, test mode): v93.** **v95** (commit c9e9e2779: talk panel, walking, venue music, the menus pass,
+the new Founders' Road card, no closing date) is built in the main checkout's `dist/`; its checks (phone, store, economy,
+rewards, transitions, V&V title, cast) are running, and the owner said "push v95 live once it passes".
+
+**Builds in flight, each on its own local branch and worktree (`.claude/worktrees/<name>`):**
+
+| Work | Branch (worktree) | Brief | State |
+|---|---|---|---|
+| Get out, park, butterfly doors | `claude/getout-doors-2026-12-21` (`doors`) | DECISIONS 2026-12-21 | review done (5/10 smooth, 4/10 doors), repair running |
+| Neon pass 3 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | `anaheim-neon-pass3-2026-12-21.md` (on the branch) | review done (not yet "closer to the reference"), repair running |
+| Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | driving round built; on-foot stash running; then a review and a repair. Gate before merge: race tune in a round (`applyCar(car, 'tag')`, `setHyper(false)`), held notices |
+| Chad's look | `claude/chad-look-2026-12-21` (`chadlook`) | `chad-fans-2026-12-21.md` | building |
+| Fan Club emote | `claude/chad-fans-2026-12-21` (`chadfans`) | the same | building; wire its `enabled` gate to Cops and Robbers at the merge |
+| Founder Fire and the 1-of-1 emblem | `claude/founder-fire-2026-12-21` (`founder`) | `founder-flames-emblem-2026-12-21.md` | building; the emblem's text becomes "042 / 200" |
+| 200 Founder Editions at $24.99, regular car $9.99 | `claude/founder-200-2026-12-21` (`founder200`) | `founder-200-2026-12-21.md` | building; merges with Founder Fire, never before |
+| HD cars on the main menu | `claude/menu-cars-hd-2026-12-21` (`hdcars`) | `menu-cars-hd-2026-12-21.md` | building; before the look B menu build |
+
+**Plans being finished (no code):** the menu system spec in look B (becomes `owner-refs/briefs/menu-system-2026-12-21.md`);
+the Liquid Glass G1 chat boxes (`control/ui/chat-glass-2026-12-21/`, `g1.css` is what the game lifts, after Fan Club merges);
+three trailers (`control/trailers-2026-12-21/`; captures after the merges, Pursuit shots first).
+
+**Next in line:** look B menu build (whole game); the OC Vespera to paid-car standard with its old-school cockpit, then the
+OC Halo (ultra simple) and OC Monarch (ambient light) as floating cars (`prize-cars-2026-12-21.md`, after the doors merge);
+the Cops and Robbers fun pass; The Schefller outside, then inside, roof and Rooftop Key; the Vega & Vinnie's walking
+leftovers (guests snap about 1 m when they sit; six of 17 checks).
+
+**ChatGPT's pull requests** were reviewed and are not merged. Its fix list is `codex-prompts/pr-fixes-2026-12-21.md` (one-line
+prompt beside it; given to the owner ~4:52 PM PT). When the owner says "ready": check the fixes, merge #60, #58, #57 in that
+order; #59 and #61 stay out (the December 9 server plan stands).
+
+**The Fable limit** resets Sun Dec 27, 2 PM PT; until then every step runs on Opus.
+
+## State at 2026-12-21 ~3:45 PM PT
 
 **Live (both private links, test mode): v93** (updated 3:41 PM PT). Main `1797896512-da58` (seq 92), V&V direct
 `1797896515-2090` (seq 43). New in v93: no map credit paragraph on the home page (the credit lives in Settings >
