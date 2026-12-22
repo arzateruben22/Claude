@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Studio review · #57 · December 21, 2026 · 5:22 PM PT
+
+Granted the Studio from the start. Previous owners get 8,000 cash back once, with the marker in the same save. The World Map and driving map now identify the curb. House pictures unlock at active-mile milestones. Hanging each for the first time advances the lighted level plaques. Restored the base Ultra and server files. No new case extras or gem items. Reworked title, action boundary, staged cleanup, ground depth, sign lighting and shared materials. The Lifestyle purchase and resale check now uses a paid Craftsman. The Tempesta percentage keeps a separate fit check.
+
+TypeScript, game build (15,270,377 bytes) and both walking builds passed. Combined house, UI, walking, Tempesta and ledger checks passed 45/45. Progress passed 114/114. Story passed. Navigation passed 100 standard routes, five Studio routes and ten expected refusals. Archived color replay caught both known flashes in 28 directions. House walk covered 364 legs with maximum step 0.0152 m.
+
 ## Orangewood Studio · December 21, 2026 · 7:02 AM PT · #57
 
 * Adapted the December 16 design, card book, two art branches, venue and editor to `e07d412a`. Go to guides you to the shop on South Dupont. Walk through the garage, upstairs studio and terrace in the existing district. The garage displays the player's car while the drivable car stays where you parked. Entering only the studio does not earn a taproom visit.
