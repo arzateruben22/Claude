@@ -97,6 +97,8 @@ for (const dir of ['west', 'east']) for (const lane of lanes) for (const cam of 
       // (a two-way street's path carries every lane, the oncoming ones first: this side's are the upper half)
       const own = l.twoWay ? p.lanes / 2 : 0, ln = lane === 'kerb' ? p.lanes - 1 : own;
       g.placeCar(p, Math.max(2, Math.min(p.len - 2, pr.s - 1.6)), ln, V); g.setCam(cam, true);
+      // (across a junction no link carries the station: the street is straight and level here, so the car is slid along its lane to it)
+      if (Math.abs(g.phys.x - x) > 2.5) g.phys.x = x;
       g.stream?.(25);
       g.traffic.clear();
       g.setPaused(false); g.fastForward(0.1, {}, V); g.traffic.clear();
@@ -114,7 +116,7 @@ for (const dir of ['west', 'east']) for (const lane of lanes) for (const cam of 
       // the run's score box (top right): the HUD's own, not something planted in front of the sign
       let hud = null; for (const el of document.querySelectorAll('body *')) { if (!/^\s*(clean|drift|near|air|speed|combo)\b/i.test(el.textContent ?? '') || !/goal|best/i.test(el.textContent ?? '')) continue; const b = el.getBoundingClientRect(); if (b.width > 60 && b.width < 230 && b.height > 30 && b.height < 110 && (!hud || b.width * b.height > (hud[2] - hud[0]) * (hud[3] - hud[1]))) hud = [b.left, b.top, b.right, b.bottom]; }
       // (when the box is not found by its text: its place on the 390 x 844 screen this test runs at)
-      hud ??= [266, 158, 384, 212];
+      hud ??= [278, 158, 384, 212];
       return { x: g.phys.x, z: g.phys.z, hud, quads: cells.map((c) => [Q(c.x0, c.y0, c.z), Q(c.x1, c.y0, c.z), Q(c.x1, c.y1, c.z), Q(c.x0, c.y1, c.z)]) };
     }, cells);
     const png = await page.screenshot({ type: 'png' });
@@ -122,33 +124,43 @@ for (const dir of ['west', 'east']) for (const lane of lanes) for (const cam of 
     //    (not a tree, a palm, a banner or a pylon; the part under the HUD's score box is left out and reported)
     // 2. legible: also every letter on screen, 9 px tall or more (THE 4 px) and 4 px wide or more
     const L = at.quads.slice(0, 12), B = at.quads[12];
-    let ok = false, legible = false, why = '', px = 0, w = 0, area = 0, share = 0, under = 0;
+    let ok = false, legible = false, why = '', px = 0, w = 0, area = 0, share = 0, under = 0, seen = false;
     if (!B.every(Boolean)) why = 'behind';
     else {
       const [n, hit, u] = (await scan(png, [B], at.hud))[0]; area = n; share = n ? hit / n : 0; under = n + u ? u / (n + u) : 0;
       if (n < 250) why = 'off screen or small'; else if (share < CLEAR) why = 'covered ' + Math.round(share * 100) + '%'; else ok = true;
+      seen = ok && n + u >= 250 && hit / (n + u) >= CLEAR;   // (as the player sees it: what the score box covers is not the sign)
       if (L.every((q) => q.every(Boolean))) {
         px = Math.round(Math.abs(L[4][3][1] - L[4][0][1]) * 10) / 10; w = Math.round(Math.abs(L[4][1][0] - L[4][0][0]) * 10) / 10;
         legible = ok && L.every((q, i) => { const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
           return Math.min(...xs) >= 0 && Math.max(...xs) <= W && Math.min(...ys) >= 0 && Math.abs(q[3][1] - q[0][1]) >= (i > 8 ? 4 : 9) && Math.abs(q[1][0] - q[0][0]) >= (i > 8 ? 2 : 4); });
       }
     }
-    rows.push({ x: at.x, z: at.z, ok, legible, why, px, w, area, share: Math.round(share * 100), hud: Math.round(under * 100), board: B.every(Boolean) ? B.map((p) => p.map(Math.round)) : null });
+    rows.push({ x: at.x, z: at.z, ok, seen, legible, why, px, w, area, share: Math.round(share * 100), hud: Math.round(under * 100), board: B.every(Boolean) ? B.map((p) => p.map(Math.round)) : null });
     if (keep && (keep === 'all' || k % +keep === 0)) writeFileSync(path.join(out, `${dir}-${lane}-${cam}-${String(k).padStart(3, '0')}${ok ? '-ok' : ''}.png`), png);
     if (k === 0) console.log(dir, lane, cam, JSON.stringify(info));
   }
   // the longest run of stations in a row, in clear view and legible
-  const longest = (f) => { let best = 0, i0 = -1; rows.forEach((r, i) => { if (f(r)) { if (i0 < 0) i0 = i; best = Math.max(best, Math.abs(rows[i].x - rows[i0].x) + STEP); } else i0 = -1; }); return best; };
-  const clear = longest((r) => r.ok), read = longest((r) => r.legible), inView = rows.filter((r) => r.area >= 250).length * STEP, hidden = rows.filter((r) => r.area >= 250 && !r.ok).length * STEP;
+  // (a station the car did not reach, the same place as the one before it, adds nothing to a run)
+  const longest = (f) => { let best = 0, run = 0; rows.forEach((r, i) => { const same = i > 0 && Math.abs(r.x - rows[i - 1].x) < 1; if (f(r)) { if (!same) run += STEP; best = Math.max(best, run); } else run = 0; }); return best; };
+  const clear = longest((r) => r.ok), asSeen = longest((r) => r.seen), read = longest((r) => r.legible), inView = rows.filter((r) => r.area >= 250).length * STEP, hidden = rows.filter((r) => r.area >= 250 && !r.ok).length * STEP;
   const sec = (m) => Math.round(m / V * 10) / 10;
-  runs.push({ dir, lane, cam, seconds: sec(clear), legibleSeconds: sec(read), inViewSeconds: sec(inView), coveredSeconds: sec(hidden), rows });
-  console.log(`${dir} ${lane} lane ${cam}: in clear view ${sec(clear)} s in a row at 35 mph (in view ${sec(inView)} s, covered for ${sec(hidden)} s of it); every letter legible ${sec(read)} s`);
-  console.log('   ' + rows.map((r) => r.legible ? '#' : r.ok ? '+' : r.why.startsWith('cov') ? 'c' : r.why.startsWith('off') ? '.' : '-').join(''));
+  runs.push({ dir, lane, cam, seconds: sec(clear), seenSeconds: sec(asSeen), unreached: rows.filter((r, i) => i > 0 && Math.abs(r.x - rows[i - 1].x) < 1).length, legibleSeconds: sec(read), inViewSeconds: sec(inView), coveredSeconds: sec(hidden), rows });
+  console.log(`${dir} ${lane} lane ${cam}: clear of planting ${sec(clear)} s in a row at 35 mph, ${sec(asSeen)} s as seen with the HUD's score box (in view ${sec(inView)} s, covered for ${sec(hidden)} s of it); every letter legible ${sec(read)} s`);
+  console.log('   ' + rows.map((r) => r.legible ? '#' : r.seen ? '+' : r.ok ? 'h' : r.why.startsWith('cov') ? 'c' : r.why.startsWith('off') ? '.' : '-').join(''));
   console.log('   board px / sign share % / under the score box % / letter px tall x wide: ' + rows.map((r) => `${r.area}/${r.share}/${r.hud}/${r.px}x${r.w}`).join(' '));
 }
 writeFileSync(path.join(out, `sign-read-${quality}.json`), JSON.stringify({ quality, step: STEP, runs, errors }, null, 1));
 await browser.close();
 let failed = 0;
-for (const r of runs) { if (r.seconds < MIN) { failed++; console.log(`FAIL  ${r.dir} ${r.lane} ${r.cam}: ${r.seconds} s < ${MIN} s`); } else console.log(`PASS  ${r.dir} ${r.lane} ${r.cam}: ${r.seconds} s`); }
+// A run passes when the name is clear for MIN seconds as the player sees it. Clear of planting but under the HUD's
+// score box is its own verdict: it fails, and says whose it is.
+for (const r of runs) {
+  const id = `${r.dir} ${r.lane} ${r.cam}`;
+  if (r.seconds < MIN) { failed++; console.log(`FAIL  ${id}: clear of planting ${r.seconds} s < ${MIN} s`); }
+  else if (r.seenSeconds < MIN) { failed++; console.log(`HUD   ${id}: clear of planting ${r.seconds} s, but ${r.seenSeconds} s as seen: the score box lies over the name`); }
+  else console.log(`PASS  ${id}: ${r.seenSeconds} s as seen (clear of planting ${r.seconds} s)`);
+  if (r.unreached) console.log(`      (${r.unreached} stations not reached and not counted)`);
+}
 if (errors.length) { console.log('page errors', errors.slice(0, 3)); failed++; }
 process.exit(failed ? 1 : 0);

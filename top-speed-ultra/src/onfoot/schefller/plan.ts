@@ -49,7 +49,7 @@ export const SCHEFLLER = {
   /** parapet heights: taller blocks at the ends, a lower middle */
   tops: { west: 19.4, middle: 18.4, stair: 18.0, corner: 19.6, north: 19.2, core: 20.4, wing: 20.0 },
   /** the east wing's balcony stacks (fix 3 of schefller-from-the-car-2026-12-22.md): metres north of the corner */
-  wingStacks: [40, 88, 136],
+  wingStacks: [] as number[],   // (none: the long east wing stays as the owner's target 2 shows it; the colour stacks are Dupont's)
   /** and the Dupont Drive side's (the west face): metres south of the north-west corner */
   dupontStacks: [56, 136],
 };
@@ -302,7 +302,7 @@ export function shell(s: Sink, layer: Layer) {
       if (base) {
         f.recess(a0, a1, y0, y1, 1.8, colour, mul(colour, 0.83), mul(colour, 0.64), SLAB, 'warm');
         f.rect('wall', side && i === 4 ? colour : WHITE, a0, a1, y1, i < 4 ? next : top);   // (a side stack's parapet block in its colour)
-        f.rect('line', LINE, a0, a1, y1 - 0.12, y1, -0.03);        // a strip of light under the slab's edge
+        f.rect('line', LINE, a0, a1, y1 - 0.3, y1, -0.03);        // a strip of light under the slab's edge
         pane(f, mid - halfDoor, mid + halfDoor, y0 + 0.05, y0 + 2.22, -1.76, 0.52);
         if (!side) {
           f.rect('trim', DARK, mid - halfDoor - 0.09, mid + halfDoor + 0.09, y0 + 2.22, y0 + 2.36, -1.73);
@@ -457,12 +457,12 @@ export function shell(s: Sink, layer: Layer) {
     const coping = (f: Face, l: number, r: number, top: number) => {
       f.rect('trim', DARK, l, r, top - 0.09, top, 0.02);
       f.rect('trim', GREY_D, l, r, top - 0.8, top - 0.74, 0.02);
-      if (f !== east || r - l < 9 || l < 1) f.rect('line', LINE, l, r, top - 0.25, top - 0.11, 0.03);   // the parapet's line of light
+      if (f !== east || r - l < 9 || l < 1) f.rect('line', LINE, l, r, top - 0.42, top - 0.11, 0.03);   // the parapet's line of light
     };
     coping(south, 0, 16, T.west); coping(south, 16, 50, T.middle); coping(south, 58, W, T.corner);
     coping(east, 0, 8, T.corner); coping(east, 8, 168, T.middle); coping(east, 168, D, T.north);
     for (const a of stacks) coping(east, a, a + 8, T.wing);
-    { let a = 8; for (const q of [...stacks, 168]) { east.rect('line', LINE, a, q, T.middle - 0.25, T.middle - 0.11, 0.03); a = q + 8; } }
+    { let a = 8; for (const q of [...stacks, 168]) { east.rect('line', LINE, a, q, T.middle - 0.42, T.middle - 0.11, 0.03); a = q + 8; } }
     for (const a of [2, 15, 39.7, 50, 58, 59.5, 68, W - 0.05])
       south.rect('trim', DARK, a - 0.045, a + 0.045, a === 39.7 ? B.y1 : G, deck, 0.04);
     east.rect('trim', DARK, 0, D, G - 0.12, G, 0.06);

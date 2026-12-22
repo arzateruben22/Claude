@@ -37,7 +37,7 @@ export function planSink(b: Batch, far = false, only?: (kind: Kind) => boolean):
     else if ((kind === 'neon' || kind === 'glow' || kind === 'line') && !far) b.code(1, (seed++ * 37) % 1024);   // its own light, in its own colour
     // (a recess under its own lamp: the tube's light at a share of its strength, Batch.SOFT; paint by day)
     else if (kind === 'warm') b.code(1, SOFT + Math.round(1024 * (q[1] === q[4] && q[4] === q[7] ? 0.95 : 0.62)));
-    else if (kind === 'flood') b.uplight(235, 96);
+    else if (kind === 'flood') b.code(1, SOFT + 470);   // (washed in its own orange: the street's warm light would turn it cream)
     else if (kind === 'glow') b.uplight(190, 190);
     else if (kind === 'wash') b.uplight(96, 70);
   };
