@@ -16911,3 +16911,74 @@ replaced it.
 - **Not run:** the full suite; a real iPhone.
 - **Not in it yet** (on `claude/pursuit-one` since): Chad's suit and sunglasses, the engine about half as loud under throttle.
 
+## 2026-12-21 ~6:56 PM PT: Chad's emote, "Fan Club", at both walking venues (branch `claude/chad-fans-2026-12-21`)
+
+The owner's "unique emote (that's also seamless on the hud menu) that has girls like 4-7 and say omgggg can I get a
+picture etc and have heart eyes when they talk to him"; brief `owner-refs/briefs/chad-fans-2026-12-21.md`, Part 2.
+Chad's new look (Part 1) is another branch; the pictures here show the crowd's current Chad.
+
+What was built:
+- **Heart eyes** (`blocky/faces.ts`, `blocky/person.ts`): two new atlas rows for every face (hearts, hearts while
+  talking); `setExpression('hearts', w)` is its own switch, so the mouth still moves. The face atlas was 2048x1024
+  (8 MB, about 11 MB with mips) and is now 2048x1536 (12 MB, about 17 MB with mips), inside the phones' 4096 px limit.
+  Diamond Boulevard's level-1 crowd bodies are copies built off the main thread that the face rows never reached (they
+  don't blink or talk either); `lot57/fans.ts` moves their face decal to the hearts row and back.
+- **The shared core** `src/onfoot/engine/fan-club.ts` (pure, seeded): who can be a fan (a woman among the guests, free,
+  never staff, never someone talking with you or in your group), 18 m, then 35 m, then whoever there is; nobody means
+  the solo "…Tough crowd."; an arc 1.4 to 2.1 m in front of him (two rows for 6 or 7, 0.7 m apart, within 78 degrees);
+  the brief's lines with no repeats; phones up; at most 3 flashes a second; Chad's moves on the first flashes; the
+  three endings (14 s timer, walking 5 m off, a second press); goodbyes; hearts off 6 s into the wrap-up; a 40 s
+  cooldown. Its view `engine/fan-club-view.ts`: the button, ring and chip, three pooled speech bubbles (class
+  `fanSay`, in `#fanSays`, the same at both venues), the phones (one instanced box mesh, one draw call), flashes and the
+  lens sparkle (one Points draw call), arm poses, a synthesized chime and shutter (Web Audio, the venue's effects level),
+  and the lifetime picture count (`fanPhotos`, a number in `tsu.profile`; `saveProfile` keeps the larger count).
+- **The gate for Cops and Robbers** (and any timed on-foot task): `fanClubGate` in `src/onfoot/engine/fan-club.ts`. A
+  mode blocks it with one line, `fanClubGate.block('cops-round', true)` (false lifts it). While blocked the button is
+  hidden, a press does nothing and a running emote wraps up. V&V also blocks it during your own game.
+- **The button** on both pages (`#fanBtn`, `#fanChip`): shown only as Chad; sunglasses icon; 54 px; above the action
+  buttons; a ring that drains while it runs and refills in the cooldown; "Photos N"; F; labelled "Fan Club (Chad's
+  emote)". All its CSS sits in one block per page under `/* Fan Club (Chad's emote) */`. Its colours, radius, border,
+  shadow and blur come from the `--fan-*` variables at the top of that block (for the coming glass look). Hidden while
+  the talk panel or the chat box is up. The existing `#talkPanel`, `#caption` and `#chips` rules are untouched.
+- **Diamond Boulevard** (`lot57/fans.ts`; `npcs.ts` fanOn/fanMove/fanOff on the party guest's `away` path; a seated
+  fan stands from her seat and sits again after).
+- **Vega & Vinnie's** (`venues/sportsbar/fans.ts`; `crowd.ts` fan state). Fans are kept out of groups, visits, the
+  party, decisions and chat icons, and the chat icons are off while the fans are over.
+- **Heart eyes when they talk to him**: a woman opening a talk with Chad (Lot 57's join opener; V&V's join and talk)
+  says one of the brief's greetings with hearts for 2.5 s. The walk-by hello (`engine/onfoot-social.ts` Greeter `fan`
+  hook): a woman greets him the same way, at most once a guest a visit and one every 20 s.
+- Test hooks on both pages: `fans()`, `fanPress()`, `fanEligible()`, `fanStage()`, `fanGate()`, `fanCool()`,
+  `fanCast()`, `fanWhere()`.
+
+Checks (machine shared, 4 cores):
+- `npx tsc --noEmit -p .` clean; `npm run build` and both walking pages built.
+- `node tests/chad-fans.mjs --shots` (new): **105 passed, 0 failed** (`control/onfoot/chad-fans-2026-12-21/emote/run.log`).
+  - core: 25 checks.
+  - Lot 57: 6 fans, all women (cast jas-cruz, leila-farahani, kate-morgan), each 1.5 to 2.1 m away facing within 0.4
+    degrees. Foot slide 0.09 to 0.11 on 6 walks. Low frame 69 calls / 128.2k; HD 128 calls / 443.8k.
+  - V&V: 7 fans; foot slide 0.12 to 0.17 on 7 walks. Low 88 calls / 119.2k; HD 192 calls / 323.1k.
+  - Other characters: no button, and the press does nothing.
+- After the chat-icon change, `--only=vv,other --shots`: 41 passed, 0 failed (`run-vv-other-2.log`).
+- `tests/onfoot-walkers.mjs` 12/12. `tests/onfoot-social.mjs` 21/21. `tests/transitions.mjs dist/top-speed-ultra.html` PASS.
+- `tests/phone-budget.mjs` (measures only): 14.4 MB file; menu 403 calls / 562k; Pursuit 379 / 806k; no page errors.
+- `tests/onfoot-talkwalk.mjs dist after`: 63 passed, 6 failed. All six are the known V&V walk failures listed this
+  evening:
+  - cards jumping 0.91 m onto a seat (Luis, Camila);
+  - Elisa and Will 0.33 m at 17 m;
+  - foot slide Luis 0.341, Joe 0.31, Vanessa 0.302.
+  The frames it rewrote were restored.
+- `tests/sportsbar-s4.mjs --only=budgets --presets=low,hd`: 6 of 16. These are the known pursuit-one failures (Low
+  pass 123 and 122 > 118 calls, HD "live 67 of 70"). They run as the default character, so the emote is not involved.
+
+Not done, or different from the brief:
+- The walk-by hello is proven by the core's rate-limit checks only. No page check walks Chad past a group.
+- Chad's sunglasses touch is an arm pose on the people builder's bones. The pictures are taken from behind his shoulder,
+  so they don't show whether the hand reaches the lenses. In first person his moves are skipped and the sparkle shows
+  at the top of the view.
+- The "walking away" check moves Chad 5.7 m with `go()` (a step, not a walk).
+- Pre-existing, not changed: crowd names don't follow the body (women called Marco, Tomás or Kenji), and the crowd
+  includes Chad look-alikes.
+
+Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
+- per venue: `*-1-press` to `*-6-goodbye`, `*-first-person`, `*-close-heart-eyes`, `*-talk-opener-hearts`;
+- the HUD: `*-hud-{idle,running}-{390x844,844x390}`.

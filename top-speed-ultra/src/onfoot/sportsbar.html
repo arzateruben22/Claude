@@ -492,6 +492,36 @@
   #viewTag.on { opacity: 1; transition: none; }   /* (shown at once; it fades out) */
   /* (owner, 2026-12-15: "Take off … the text at the bottom") the on-screen map credit goes; the full credit stays in the info sheet */
   #credit { display: none !important; }
+  /* Fan Club (Chad's emote) (2026-12-21; engine/fan-club-view.ts): one round button with the action buttons, shown only
+     when you play Chad; a ring that drains while it runs and refills in the cooldown; the "Photos N" chip over it; the
+     fans' speech bubbles. Every colour, the radius, the border and the shadow come from the variables here (the glass
+     material can be dropped on by changing them). Hidden while the talk panel or the chat box is up (no emote then). */
+  :root {
+    --fan-size: 54px; --fan-radius: 50%; --fan-border: 1px solid rgba(255, 255, 255, 0.22); --fan-bg: rgba(18, 16, 24, 0.8); --fan-bg-hover: rgba(32, 29, 42, 0.92);
+    --fan-fg: #ffffff; --fan-fg-cool: rgba(255, 255, 255, 0.5); --fan-glint: #C3F23A; --fan-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); --fan-blur: blur(10px);
+    --fan-ring: #ff6f8e; --fan-ring-cool: #C3F23A; --fan-ring-off: rgba(255, 255, 255, 0.16);
+    --fan-say-bg: rgba(18, 16, 24, 0.9); --fan-say-tail: rgba(18, 16, 24, 0.9); --fan-say-radius: 16px;
+  }
+  #fanBtn { position: absolute; display: none; width: var(--fan-size); height: var(--fan-size); padding: 0; border-radius: var(--fan-radius); border: var(--fan-border); background: var(--fan-bg); color: var(--fan-fg); box-shadow: var(--fan-shadow); -webkit-backdrop-filter: var(--fan-blur); backdrop-filter: var(--fan-blur); align-items: center; justify-content: center; z-index: 2; }
+  #fanBtn.on { display: flex; }
+  #fanBtn svg { width: 30px; height: 30px; position: relative; z-index: 1; }
+  #fanBtn::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; pointer-events: none; opacity: 0; background: conic-gradient(var(--fan-ring) calc(var(--fan-k, 1) * 1turn), var(--fan-ring-off) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); }
+  #fanBtn.run::before { opacity: 1; }
+  #fanBtn.cool::before { opacity: 1; background: conic-gradient(var(--fan-ring-cool) calc(var(--fan-k, 0) * 1turn), var(--fan-ring-off) 0); }
+  #fanBtn.cool { color: var(--fan-fg-cool); }
+  #fanBtn:hover { background: var(--fan-bg-hover); }
+  #fanBtn:focus-visible { outline: 3px solid var(--fan-ring); outline-offset: 5px; }
+  #fanChip { position: absolute; display: none; min-width: 78px; padding: 4px 10px; border-radius: 999px; border: var(--fan-border); background: var(--fan-bg); color: var(--fan-fg); font-size: 13px; font-weight: 800; letter-spacing: 0.02em; text-align: center; white-space: nowrap; pointer-events: none; box-shadow: var(--fan-shadow); z-index: 2; }
+  #fanChip.on { display: block; }
+  #hud:has(#talkPanel.on) #fanBtn, #hud:has(#talkPanel.on) #fanChip, #hud.typing #fanBtn, #hud.typing #fanChip, #hud.chatting #fanBtn, #hud.chatting #fanChip { display: none; }
+  #fanSays { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+  #fanSays .fanSay { position: absolute; left: 0; top: 0; display: none; max-width: min(230px, 62vw); padding: 7px 12px; border-radius: var(--fan-say-radius); background: var(--fan-say-bg); border: var(--fan-border); color: var(--fan-fg); font-size: 15px; font-weight: 700; line-height: 1.25; box-shadow: var(--fan-shadow); will-change: transform; }
+  #fanSays .fanSay.on { display: block; }
+  #fanSays .fanSay::after { content: ""; position: absolute; left: calc(50% - 7px); bottom: -7px; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 7px solid var(--fan-say-tail); }
+  /* with the action buttons: above Drive (and clear of Cheer), upright and sideways */
+  #fanBtn { right: calc(29px + var(--safe-r)); bottom: calc(188px + var(--safe-b)); }
+  #fanChip { right: calc(17px + var(--safe-r)); bottom: calc(250px + var(--safe-b)); }
+  @media (max-height: 480px) { #fanBtn { right: calc(21px + var(--safe-r)); bottom: calc(162px + var(--safe-b)); } #fanChip { right: calc(9px + var(--safe-r)); bottom: calc(224px + var(--safe-b)); } }
 </style>
 </head>
 <body>
@@ -510,6 +540,8 @@
   <div id="stick" aria-hidden="true"><div id="knob"></div></div>
   <button id="act2" aria-label="Second action"></button>
   <button id="act" aria-label="Action"></button>
+  <div id="fanChip" aria-hidden="true">Photos 0</div>
+  <button id="fanBtn" type="button" aria-label="Fan Club (Chad's emote)" aria-keyshortcuts="F"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 11.5h26" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.2 11.6c0 4.6 1.6 7.2 5.4 7.2 3.4 0 4.8-2.6 5-6.2l.1-1z" fill="currentColor"/><path d="M27.8 11.6c0 4.6-1.6 7.2-5.4 7.2-3.4 0-4.8-2.6-5-6.2l-.1-1z" fill="currentColor"/><path d="M14.6 12.2c.8-.7 2-.7 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7 13.6l2.6 3.2M21.6 13.4l2.4 3" stroke="var(--fan-glint)" stroke-width="1.3" stroke-linecap="round"/></svg></button>
   <div id="hint" class="bubble" role="note">Drag left to walk (to the edge to go faster) · drag right to look · tap to go</div>
   <div id="toast" class="panel" role="status" aria-live="polite"></div>
   <div id="talkPanel" role="group" aria-label="Conversation: answer, type your own, or close">
