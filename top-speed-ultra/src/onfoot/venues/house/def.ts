@@ -88,7 +88,7 @@ export const L = {
   /** the foot of the stair */
   gate: [8.15, -0.75] as P2,
   mailbox: [6.8, -3.35] as P2,
-  /** the dark neon spot over the side door (the Restored TYRES Neon is a later Legendary card) */
+  /** the dark neon spot over the side door (the Restored TIRES Neon is an Ultra card) */
   neon: { a0: 3.6, a1: 6.2, y: 3.0 },
   /** the sign board over the bays */
   sign: { a: -7.6, w: 8.4, y: 4.47, h: 1.3 },

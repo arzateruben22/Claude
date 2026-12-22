@@ -26,6 +26,7 @@ test('server and client use the identical catalog, all 80 active-mile prints hav
   ownership([]);
   const book=new HouseBook(35).view();
   assert.equal(book.cards.length,80);
+  assert.equal(book.cards.find(c=>c.id==='tyre-shop.restored-tyres-neon')?.name,'Restored TIRES Neon');
   assert.equal(book.collections.length,8);
   const free=book.cards.filter(c=>c.owned);
   assert.equal(free.length,8);
