@@ -7,6 +7,11 @@
 Said right after the talk menu was tidied (one answer plus "Type your own"). An hour earlier the owner picked menu
 look B, "Neon" (`owner-refs/briefs/menu-look-2026-12-21.md`).
 
+## The owner's pick: G1, "Clear" (2026-12-21 ~4:08 PM PT)
+
+"Let's do G1 for the chat boxes", from the description in chat. G2 is dropped; the study draws G1 only. The rest of
+this brief stands.
+
 ## What "chat boxes" covers
 
 1. **The talk panel** on foot, both venues (`#talkPanel` in `src/onfoot/index.html` and `sportsbar.html`,

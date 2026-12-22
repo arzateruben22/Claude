@@ -1761,6 +1761,17 @@ first as pictures over real frames of the two venues, in two takes, and the owne
 It sits with the menu look the owner picked an hour earlier (B, "Neon"): the same two type faces, the same gradient for
 the one main action. Brief: `owner-refs/briefs/chat-glass-2026-12-21.md`.
 
+## 2026-12-21 ~4:08 PM PT: the chat boxes are Liquid Glass G1, "Clear"
+
+The owner, from the written description of the two takes (the pictures were not finished yet):
+
+> Let's do G1 for the chat boxes
+
+Decided: the talk panel, the typing field, the speech bubbles and the drive's chat panel are drawn in take G1: light,
+see-through glass closest to Apple's own look, a white rim, a bright white capsule for the main answer. Take G2 ("Neon
+glass") is dropped before it was drawn. The menus stay look B, "Neon". Brief: `owner-refs/briefs/chat-glass-2026-12-21.md`.
+The owner has not seen G1 as pictures: they get the pictures before or with the update that carries it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
