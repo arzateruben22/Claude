@@ -23,6 +23,7 @@ import { HeatSky, type MoodTarget } from './airSky';
 const MAX = 84, PUFFS = 22, HAZARDS = 8;
 const M4 = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), L = new THREE.Vector3(), W = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), F = new THREE.Vector3(), G = new THREE.Vector3();
 const A = { x: 0, y: 0, z: 0, h: 0 }, B = { x: 0, y: 0, z: 0, h: 0 }, ONE = new THREE.Vector3(1, 1, 1), Q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
+const V2 = new THREE.Color();
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export interface AirWorld extends MoodTarget { readonly sunDir: THREE.Vector3; readonly cloudDark: number }
@@ -114,10 +115,10 @@ export class AirShow {
     u.uSky.value.copy(env.hemi.color).multiplyScalar(0.1 + 0.42 * day);
     u.uGround.value.copy(env.hemi.groundColor).multiplyScalar(0.34 * day);
     const cg = u.uGround.value as THREE.Color;                                                    // (the city under it at night: sodium on the freeway, neon in Anaheim)
-    if (f.street) { cg.r += 0.05 * night; cg.g += 0.028 * night; cg.b += 0.085 * night; } else { cg.r += 0.052 * night; cg.g += 0.034 * night; cg.b += 0.02 * night; }
+    if (f.street) { cg.r += 0.12 * night; cg.g += 0.07 * night; cg.b += 0.2 * night; } else { cg.r += 0.15 * night; cg.g += 0.1 * night; cg.b += 0.065 * night; }
     u.uFog.value.copy(fog.color); u.uFogR.value.set(fog.near, fog.far); u.uFlat.value = f.retro ? 1 : 0;
     k.uHdr.value = f.hdr ? 1 : 0; k.uFlat.value = f.retro ? 1 : 0; k.uFogR.value.set(fog.near, fog.far);
-    (k.uAir.value as THREE.Color).copy(fog.color).lerp(u.uSky.value, 0.4).multiplyScalar(0.55 + 0.5 * day);
+    (k.uAir.value as THREE.Color).copy(fog.color).lerp(V2.setRGB(0.85, 0.87, 0.9), 0.12 + 0.6 * day).multiplyScalar(0.45 + 0.4 * day);
     const me = f.camera.matrixWorld.elements; R.set(me[0], me[1], me[2]); U.set(me[4], me[5], me[6]); G.set(me[12], me[13], me[14]);
     this.n = 0;
 
@@ -154,7 +155,7 @@ export class AirShow {
     F.set(px - lx, py - ly, pz - lz); const len = F.length(); F.multiplyScalar(1 / Math.max(1e-3, len)); Q.setFromUnitVectors(Z, F); lamp.compose(L.set(lx, ly, lz), Q, ONE);
     if (this.lit < 0.01) return;
     // by night it lifts the asphalt many times over; by day it is a pale ring you can still find
-    const a = this.lit * lerp(0.75, 7.5, night) * lerp(0.8, 1.15, this.tight);
+    const a = this.lit * lerp(0.75, 5.2, night) * lerp(0.8, 1.15, this.tight);
     this.lie(K.pool, S.ds, S.d, S.r * 1.7, S.r, lift, 0.86, 0.94, 1, a, 0, this.tight);
     L.set(lx, ly, lz); this.lamp(L, G, 1.5, 0.85, 0.93, 1, this.lit * (0.5 + 1.3 * smoothstep(0.86, 1, -F.dot(V.copy(L).sub(G).normalize()))));
     // the beam: a flat ribbon turned to you, from the lamp to the pool
@@ -201,7 +202,7 @@ export class AirShow {
     const wet = out ? 0.42 * smoothstep(4.2, 1.2, u) : 0.3 * smoothstep(-2.4, -0.4, u), tl = 55;
     for (const k of [1, -1]) { this.pose2(m, JET.tip.x * k, JET.tip.y, JET.tip.z).addScaledVector(F, tl); W.copy(F).multiplyScalar(tl); V.copy(L).sub(G).cross(W); const vl = V.length(); V.multiplyScalar(0.5 / Math.max(1e-3, vl)); this.quad(K.trail, L, V, W, 1, 1, 1, wet, k * 3); }
     const cone = Math.exp(-(((u - 0.12) / 0.2) ** 2));
-    if (cone > 0.02) { this.pose2(m, 0, 0.1, -1.2); W.copy(F).multiplyScalar(4.6); V.copy(L).sub(G).cross(W).normalize().multiplyScalar(6.4); this.quad(K.cone, L, V, W, 1, 1, 1, 0.6 * cone, u); }
+    if (cone > 0.02) { this.pose2(m, 0, 0.1, -1.2); W.copy(F).multiplyScalar(4.6); V.copy(L).sub(G).cross(W).normalize().multiplyScalar(6.4); this.quad(K.cone, L, V, W, 1, 1, 1, 0.72 * cone, u); }
     // on the road under it: its shadow by day, its fire's light by night
     const ds = (o.x - this.car.x) * P.hx + (o.z - this.car.z) * P.hz, high = o.y - this.car.y;
     if (Math.abs(ds) < 420 && high < 160) {

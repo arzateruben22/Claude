@@ -2,7 +2,7 @@
 //   Heat 1  the sky as it is        Heat 2  a little amber in the haze        Heat 3  dust and amber along the horizon
 //   Heat 4  the sky goes down, ember low, violet high        Heat 5  a dark crimson horizon under an indigo sky
 // It is laid over the hour and the weather (day, sunset, night, rain), never in their place, and it takes little from the
-// road: the light on it falls by a seventh at most at Heat 5 while the sky falls by half, so the road stands out more.
+// road: the light on it falls by a fifth at most at Heat 5 while the sky falls by two thirds, so the road stands out more.
 // It eases over about 3 s, in steps, through Environment's own colours (its `mood`): no pass, no texture, no draw call, and
 // the reflection map is not made again.
 
@@ -14,7 +14,7 @@ const N = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const DAY = [N(1, 1, 1), N(1, 1, 1), N(1.12, 0.96, 0.8), N(1.24, 0.92, 0.62), N(1.25, 0.72, 0.5), N(1.32, 0.52, 0.36)];
 const NIGHT = [N(0, 0, 0), N(0.004, 0.006, 0.013), N(0.016, 0.011, 0.014), N(0.034, 0.018, 0.013), N(0.052, 0.016, 0.02), N(0.085, 0.014, 0.018)];
 const HIGH = [N(1, 1, 1), N(1, 1, 1), N(1, 0.97, 0.97), N(0.98, 0.9, 0.92), N(0.72, 0.56, 0.84), N(0.52, 0.34, 0.66)];
-const INTO = [0, 0, 0.35, 0.62, 0.8, 0.92], SKY = [1, 1, 0.97, 0.9, 0.7, 0.5], ROAD = [1, 1, 0.99, 0.97, 0.92, 0.87];
+const INTO = [0, 0, 0.35, 0.62, 0.8, 0.92], SKY = [1, 1, 0.94, 0.82, 0.56, 0.36], ROAD = [1, 1, 0.99, 0.97, 0.92, 0.87];
 
 export interface MoodTarget {
   readonly daylight: number; readonly hemi: THREE.HemisphereLight; readonly sun: THREE.DirectionalLight; readonly sky: THREE.Mesh; readonly clouds: THREE.Mesh; readonly mountains: THREE.Mesh;
@@ -53,9 +53,9 @@ export class HeatSky {
     fog.color.lerp(this.at(NIGHT, this.c), k * (1 - day));
     (scene.background as THREE.Color).copy(fog.color);
     const u = (e.sky.material as THREE.ShaderMaterial).uniforms;
-    u.skyGain.value *= sky; u.skySat.value *= 1 - 0.25 * k * day;
+    u.skyGain.value *= sky; u.skySat.value *= 1 - 0.55 * k * day;
     // low down it burns: by day too, once it is dark enough to see it
-    const low = this.c.copy(fog.color).multiplyScalar(0.9 * k * (1 - day) + 0.32 * Math.max(0, k - 0.5) * day);
+    const low = this.c.copy(fog.color).multiplyScalar(0.9 * k * (1 - day) + 0.75 * Math.max(0, k - 0.4) * day);
     const g = u.skyGlow.value as THREE.Color; g.r = Math.max(g.r, low.r); g.g = Math.max(g.g, low.g); g.b = Math.max(g.b, low.b);
     this.at(HIGH, m.high); m.dark = sky;
     // the clouds are lit from under: ember on their bases, less of the day on their tops

@@ -116,8 +116,8 @@ void main() {
     a = 1.0 + l * uHdr; c = vC.rgb * l * mix(0.05, 0.011, uHdr) + vC.rgb * vec3(1.0, 0.75, 0.5) * 0.02 * smoothstep(0.08, 0.0, abs(r - 0.95)) * vC.a * 0.2;
   } else if (k < 2.5) {                                               // its beam in the air: thin, brighter by the lamp, dust turning in it
     float t = vQ.y * 0.5 + 0.5, x = abs(vQ.x), edge = smoothstep(1.0, 0.35, x), d = 0.8 + 0.4 * noise(vec2(vQ.x * 2.0 + s, t * 7.0 - s * 3.0));
-    float l = edge * mix(1.0, 0.16, smoothstep(0.0, 0.55, t)) * smoothstep(1.0, 0.8, t) * d * smoothstep(12.0, 42.0, vD);
-    c = vC.rgb * vC.a * steps(l, 7.0);
+    float l = edge * mix(1.0, 0.16, smoothstep(0.0, 0.55, t)) * smoothstep(1.0, 0.45, t) * d * smoothstep(12.0, 42.0, vD);
+    c = vC.rgb * vC.a * l;
   } else if (k < 3.5) {                                               // a turning rotor: a grey blur, the blades' smears in it, a pale rim
     float an = atan(vQ.y, vQ.x), b = pow(abs(cos(0.5 * s * (an - p))), 26.0 * (0.35 + r)), in1 = smoothstep(1.0, 0.96, r) * smoothstep(0.03, 0.08, r);
     a = 1.0 - in1 * (0.14 + 0.62 * b) * vC.a; c = uAir * in1 * vC.a * (0.05 + 0.10 * b + 0.12 * smoothstep(0.05, 0.0, abs(r - 0.96)));
@@ -138,7 +138,7 @@ void main() {
     float t = vQ.y * 0.5 + 0.5, d = exp(-vQ.x * vQ.x * 5.0) * smoothstep(0.0, 0.04, t) * (1.0 - t) * (0.75 + 0.5 * noise(vec2(vQ.x, t * 30.0 + s))) * vC.a;
     d = steps(d, 4.0) * far; a = 1.0 - d; c = uAir * d;
   } else if (k < 8.5) {                                               // the cloud that forms round a jet in the shock
-    float t = vQ.y * 0.5 + 0.5, d = smoothstep(1.0, 0.55, r) * smoothstep(0.0, 0.5, t) * (0.55 + 0.6 * smoothstep(0.35, 0.95, abs(vQ.x))) * (0.8 + 0.4 * noise(vQ * 5.0 + s)) * vC.a;
+    float t = vQ.y * 0.5 + 0.5, x = abs(vQ.x), d = smoothstep(0.0, 0.16, t) * smoothstep(1.0, 0.45, t) * smoothstep(1.0, 0.8, x / (0.45 + 0.55 * t)) * (0.45 + 0.75 * smoothstep(0.3, 0.95, x)) * (0.8 + 0.4 * noise(vQ * 5.0 + s)) * vC.a;
     a = 1.0 - d; c = uAir * 1.15 * d;
   } else if (k < 9.5) {                                               // light on your own car, from outside it
     float l = steps(smoothstep(1.0, 0.45, r), 4.0) * vC.a; a = 1.0 + l * uHdr; c = vC.rgb * l * mix(0.06, 0.008, uHdr);

@@ -80,6 +80,7 @@ import { Pickups } from './pickups';
 import { Chase, type ChaseEvent, type Hazard } from './pursuit/Chase';
 import { CHASE } from './pursuit/table';
 import { ChaseMarks } from './pursuit/marks';
+import { AirShow, type AirFrame } from './pursuit/show/airShow';
 import type { GroundCtx } from './pursuit/show/ground';
 import { Score } from './audio/Score';
 import { MenuMusic } from './audio/MenuMusic';
@@ -697,7 +698,7 @@ export class Game {
     // sets (a tile's trees and shrubs: 0.5 M triangles a face). The road, its walls, decks, signs and lamps, the
     // ground and the buildings stay.
     const hide = this.probeHide; hide.length = 0;
-    hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.chaseMarks.group, this.jets.mesh, this.traffic.group);
+    hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.chaseMarks.group, this.airShow.group, this.jets.mesh, this.traffic.group);
     if (this.shadows) hide.push(this.shadows.mesh);
     if (e.rainLines) hide.push(e.rainLines);
     for (const tile of this.terrain.group.children) for (const o of tile.children) {
@@ -768,6 +769,15 @@ export class Game {
     o.psi = p.psi; o.vx = p.vx; o.vy = p.vy; o.traffic = this.traffic;
     return o;
   }
+  // the air show (src/game/pursuit/show/airShow.ts): the helicopters, the searchlight, the jets, the sky of each heat
+  readonly airShow = new AirShow();
+  private airAt: AirFrame | null = null;
+  private airFrame(dt: number) {
+    const view = this.view3(), at = this.view(), o = this.airAt ??= { chase: this.chase, view: at, traffic: this.traffic, env: this.env, scene: this.scene, camera: this.camera, root: this.car.root.position, show: false, street: false, high: false, retro: false, hdr: false, still: REDUCED_MOTION, outside: false };
+    o.view = at; o.traffic = this.traffic; o.show = this.pur.on && !this.attract; o.street = !!this.city; o.high = this.live.post; o.retro = !!this.style; o.hdr = !!this.style || !!this.composer;
+    o.outside = view === 'chase' || view === 'cinematic' || this.introOutside;
+    if (this.airShow.frame(o, this.paused ? 0 : dt)) this.env.touch();
+  }
   private beginChase() {
     const car = tuneFor(carById(this.driving), 'survival');
     this.chase.on = (e, info) => this.chaseEvent(e, info);
@@ -775,16 +785,6 @@ export class Game {
     if (this.mode === 'survival') this.audio.beginPursuit(); else this.audio.endPursuit();
     this.chase.reset({ seed: 1 + Math.floor(Math.random() * 1e6), heat: this.pur.heat, top: topSpeed(car), mass: car.mass });
   }
-  private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
-  rearDraws = 0;                                       // frames the rear view was drawn (the suite reads it)
-  deviceRun?: import('./DriveSoak').DriveSoak;
-  private measuring = false;
-  beginMeasurement() {
-    (window as Window & { __gpuMem?: import('./render/gpu-memory.mjs').GpuEstimate }).__gpuMem?.resetPeak();
-    this.lastDrawn = 0;
-    this.measuring = true;
-  }
-  private get density(): Density { return this.deviceRun ? 'moderate' : this.runDiff ? DIFFICULTY[this.runDiff].density : this.settings.density; }
   // what the chase sounds like now (audio/pursuitSound.ts); a new line on the police radio is said once
   private readonly ears = { heat: 1, near: -1, side: 0, units: 0, calm: false, light: 0, jets: -1, flat: 0, nitro: 0, link: 0, v: 0 };
   private heardLine: unknown = null;
@@ -797,6 +797,16 @@ export class Game {
     if (last !== this.heardLine) { this.heardLine = last; const l = X.radio.line; if (last && l) this.audio.radioSay(last.id, l.from, l.text, CHASE.radio.show); }
     return e;
   }
+  private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
+  rearDraws = 0;                                       // frames the rear view was drawn (the suite reads it)
+  deviceRun?: import('./DriveSoak').DriveSoak;
+  private measuring = false;
+  beginMeasurement() {
+    (window as Window & { __gpuMem?: import('./render/gpu-memory.mjs').GpuEstimate }).__gpuMem?.resetPeak();
+    this.lastDrawn = 0;
+    this.measuring = true;
+  }
+  private get density(): Density { return this.deviceRun ? 'moderate' : this.runDiff ? DIFFICULTY[this.runDiff].density : this.settings.density; }
   private streak = 0; private bestStreak = 0; private nearMisses = 0; private collisions = 0; private wrongWay = false;
   private scrape = 0;
   private ctxLost = false;
@@ -884,7 +894,8 @@ export class Game {
     this.car = new PlayerCar();
     this.scene.add(this.car.root);
     this.scene.add(this.chevrons.mesh);
-    this.scene.add(this.pickups.group, this.chaseMarks.group);
+    this.scene.add(this.pickups.group, this.chaseMarks.group, this.airShow.group);
+    this.env.mood = this.airShow.sky;
     this.jets = new ThrustJets(settings.quality === 'high' || settings.quality === 'ultra' ? 24 : 12);
     this.scene.add(this.jets.mesh);
     this.driving = this.carId;
@@ -3326,6 +3337,7 @@ export class Game {
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
     this.chaseMarks.frame(this.chase, this.view(), this.pur.on && !this.attract, this.showCtx(dt));
     this.weatherTick(dt);
+    this.airFrame(dt);
     this.realism(dt);
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
     this.car.updateSunShade(this.env.sunDir, dt, false, this.renderer.shadowMap.enabled ? this.net : undefined);     // the sun on the driver's arms through the cabin's glass and under bridges' decks where the world casts shadows (hands-sun.ts)
@@ -3334,6 +3346,7 @@ export class Game {
     if (!this.photo) this.renderCorner(dt);
     if (!this.attract) {
       this.audio.update(dt, { rpm: this.phys.rpm, throttle: this.phys.throttleOut, speed: Math.abs(this.phys.vx), slip: Math.max(this.phys.slipR, this.phys.slipF) + (this.input.c.handbrake ? 0.2 : 0), limiter: this.phys.limiter, scrape: this.scrape, cockpit: this.cam === 'cockpit' || this.cam === 'free', reverse: this.phys.gear < 0 || this.phys.vx < -0.3 });
+      this.audio.hearPursuit(dt, this.pur.on && !this.over && !this.paused ? this.listen() : null);
       const h = this.hyper;
       this.audio.setThrust(h.fan, h.live && h.charging);
       if (h.fulls !== this.fulls) { this.fulls = h.fulls; if (h.live) this.audio.tankFull(); }
@@ -3346,7 +3359,6 @@ export class Game {
   };
 
   // the frame's pictures, from the state the frame has set up: the loop's, and once more at once after the stage's
-      this.audio.hearPursuit(dt, this.pur.on && !this.over && !this.paused ? this.listen() : null);
   // ResizeObserver resized (and so cleared) the drawing buffer (onStageResize)
   // (owner, 2026-12-02: "when clicking the arrow fast between cars ... it tends to stutter / lag") a screen that covers the
   // whole menu (the garage and Bests on a phone, App) hides the scene behind it, so the scene isn't drawn: only the
@@ -3475,6 +3487,7 @@ export class Game {
     // render only, and only from the seat or the hood camera: not the intro's outside shots, the look back, a venue's
     // crossing or Photo Mode (whose view is the chase's); off again below, before the Pursuit rear view
     EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !this.input.c.lookBack && !this.crossing?.active ? 1 : 0;
+    if (EYE.value && this.env.daylight < 0.3 && this.driving !== 'vela-e') EYE.value += 3 * this.airShow.onCar;   // (Air One's searchlight on the hood in front of you; the Vela E's paint reads this by day and in its bloom too)
     // Neon pass 2: the wet street's mirror (the lights turned over about the ground), on the composer presets while
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
@@ -4051,6 +4064,7 @@ export class Game {
       if (!REDUCED_MOTION) this.fovKickT = 0;
       this.audio.pickup(); this.audio.chaseSound('fire', this.chase.burn.link);
     } else if (e === 'boom') {
+      this.audio.chaseSound('boom');
       if (!REDUCED_MOTION) this.shake = Math.max(this.shake, CHASE.jets.shake);
       p.r += (this.chase.jets.passes % 2 ? 1 : -1) * CHASE.jets.kick;
       this.audio.thump(16);
@@ -4064,7 +4078,6 @@ export class Game {
   private startErrand(m: Path, s0: number) {
     const j = this.pendingErrand; this.pendingErrand = null; this.errand = null;
     if (!j || j.road !== m.label) return;
-      this.audio.chaseSound('boom');
     const want = j.exit.toLowerCase();
     const sign = this.net.signs.filter((g) => g.path === m && g.s > s0 + 200 && g.text.join(' / ').toLowerCase().includes(want)).sort((a, b) => a.s - b.s)[0];
     if (!sign) { this.ev.toast(`No ${j.exit} exit ahead on ${m.label}`, 'bad'); return; }
