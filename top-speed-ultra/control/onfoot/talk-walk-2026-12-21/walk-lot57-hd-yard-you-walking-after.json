@@ -9,16 +9,16 @@
   {
    "id": "b:00505f99",
    "who": "you",
-   "ratio": 0.073,
+   "ratio": 0.094,
    "walked": 5.5,
-   "slideMs": 0.095
+   "slideMs": 0.122
   },
   {
-   "id": "b:f4c906c2",
+   "id": "b:340d62e9",
    "who": "Busser busser/crew walk m2",
-   "ratio": 0.086,
+   "ratio": 0.082,
    "walked": 5.21,
-   "slideMs": 0.111
+   "slideMs": 0.107
   }
  ]
 }

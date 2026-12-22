@@ -2,49 +2,56 @@
  "figures": 72,
  "bodies": 43,
  "flats": 29,
- "moved": 9,
- "walkers": 6,
+ "moved": 7,
+ "walkers": 7,
  "glides": [],
  "slides": [
   {
-   "id": "b:08f83373",
+   "id": "b:50a82c03",
    "ratio": 0.083,
-   "walked": 2.38,
+   "walked": 2.8,
    "slideMs": 0.108
   },
   {
-   "id": "b:20b8cf90",
-   "ratio": 0.082,
-   "walked": 4.49,
-   "slideMs": 0.106
+   "id": "b:5c86286a",
+   "ratio": 0.097,
+   "walked": 4.5,
+   "slideMs": 0.126
   },
   {
    "id": "b:481869a3",
    "who": "you",
-   "ratio": 0.068,
-   "walked": 5.52,
-   "slideMs": 0.089
+   "ratio": 0.093,
+   "walked": 5.53,
+   "slideMs": 0.121
   },
   {
-   "id": "b:546b823e",
+   "id": "b:586521fe",
+   "who": "Alma live lod2",
+   "ratio": 0.105,
+   "walked": 1.9,
+   "slideMs": 0.136
+  },
+  {
+   "id": "b:c8a0200d",
    "who": "Justin live lod2 party",
-   "ratio": 0.012,
-   "walked": 1.04,
-   "slideMs": 0.015
+   "ratio": 0.039,
+   "walked": 1.1,
+   "slideMs": 0.051
   },
   {
-   "id": "b:94c82198",
-   "who": "Ruby live lod1",
-   "ratio": 0.092,
-   "walked": 1.26,
-   "slideMs": 0.119
-  },
-  {
-   "id": "b:74928be5",
-   "who": "Joe live lod1",
+   "id": "b:302cb56f",
+   "who": "Vanessa live lod1",
    "ratio": 0.148,
-   "walked": 3.18,
-   "slideMs": 0.193
+   "walked": 1.57,
+   "slideMs": 0.192
+  },
+  {
+   "id": "b:c87c1af4",
+   "who": "Joe live lod1 walking",
+   "ratio": 0.09,
+   "walked": 2.61,
+   "slideMs": 0.117
   }
  ]
 }

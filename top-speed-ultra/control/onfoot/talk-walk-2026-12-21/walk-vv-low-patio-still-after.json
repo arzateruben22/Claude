@@ -1,78 +1,52 @@
 {
- "figures": 88,
- "bodies": 23,
+ "figures": 87,
+ "bodies": 22,
  "flats": 65,
  "moved": 7,
- "walkers": 7,
- "glides": [
-  {
-   "id": "f:npc13",
-   "who": "Luis live sit/do built",
-   "kind": "flat",
-   "t": 4.4333,
-   "moved": 0.91,
-   "dist": 8.4,
-   "legChange": 0
-  },
-  {
-   "id": "f:npc12",
-   "who": "Henry live interact/do built",
-   "kind": "flat",
-   "t": 4.6,
-   "moved": 1.71,
-   "dist": 8,
-   "legChange": 0
-  }
- ],
+ "walkers": 6,
+ "glides": [],
  "slides": [
   {
-   "id": "b:e4335610",
-   "who": "Vanessa live lod1",
-   "ratio": 0.102,
-   "walked": 3.82,
-   "slideMs": 0.132
-  },
-  {
-   "id": "b:c415a892",
-   "who": "Henry live lod1 walking",
-   "ratio": 0.147,
-   "walked": 1,
-   "slideMs": 0.192
-  },
-  {
-   "id": "b:a48763c3",
+   "id": "b:8821e4fc",
    "who": "Kevin live lod1 walking",
-   "ratio": 0.159,
-   "walked": 3.33,
-   "slideMs": 0.206
+   "ratio": 0.11,
+   "walked": 1.99,
+   "slideMs": 0.143
   },
   {
-   "id": "b:f4036f6b",
-   "who": "Luis live lod1 walking",
-   "ratio": 0.341,
-   "walked": 1.92,
-   "slideMs": 0.444
+   "id": "b:18ec475b",
+   "who": "Luis live lod2 walking",
+   "ratio": 0.068,
+   "walked": 1.04,
+   "slideMs": 0.088
   },
   {
-   "id": "b:74928be5",
-   "who": "Joe live lod1 walking",
-   "ratio": 0.119,
-   "walked": 9.14,
-   "slideMs": 0.155
+   "id": "b:302cb56f",
+   "who": "Vanessa live lod2",
+   "ratio": 0.09,
+   "walked": 3.8,
+   "slideMs": 0.116
   },
   {
-   "id": "b:94c82198",
-   "who": "Ruby live lod1 walking",
-   "ratio": 0.129,
-   "walked": 4.44,
-   "slideMs": 0.168
+   "id": "b:c87c1af4",
+   "who": "Joe live lod2 walking",
+   "ratio": 0.087,
+   "walked": 5.96,
+   "slideMs": 0.113
   },
   {
-   "id": "b:546b823e",
-   "who": "Justin live lod1 party",
-   "ratio": 0.132,
-   "walked": 2.51,
-   "slideMs": 0.172
+   "id": "b:c8a0200d",
+   "who": "Justin live lod2 party",
+   "ratio": 0.21,
+   "walked": 3.44,
+   "slideMs": 0.273
+  },
+  {
+   "id": "b:586521fe",
+   "who": "Alma live lod2 walking",
+   "ratio": 0.189,
+   "walked": 2.41,
+   "slideMs": 0.245
   }
  ]
 }
