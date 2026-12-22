@@ -3237,6 +3237,24 @@ await group('cops-robbers', async (use) => {
     expect(r.after.role === 'robber' && r.after.swaps === 1 && r.after.gain >= 100 && r.after.bot === 'cop' && !r.after.off && /Robber/.test(r.after.hud), JSON.stringify(r));
     return `4 s of bumping: 0 swaps; drops 1, 2, then "${r.role}"; grabbed: +$${r.after.gain}, you Robber, the computer Cop (lights on)`;
   });
+  await check('cops-robbers: the big moments show for about a second in the one line\'s place, are no notices and pay as they say: the Cop shaken off +$50, the bag won and lost', async () => {
+    const r = await game(page, async () => { const g = window.__game, t = g.tag, out = [], n0 = g.tagState().notices, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const show = async () => { g.sendHud?.(); await wait(350); return { text: document.querySelector('.tag-moment')?.textContent ?? '', line: !!document.querySelector('.tag-line-ws'), good: document.querySelector('.tag-moment')?.hasAttribute('data-good') }; };
+      if (g.tagState().role === 'cop') g.forceTag(); out.push(await show());
+      const cash = t.rules.cash[0], run = (d) => t.rules.step(1 / 60, [{ x: 0, z: 0, y: 0, v: 20, venue: false }, { x: d, z: 0, y: 0, v: 20, venue: false }]);
+      const ring = { x: t.rules.ring?.x ?? 0, z: t.rules.ring?.z ?? 0 }; void ring;
+      const ev = []; run(10); for (let d = 10; d < 40; d += 0.4) ev.push(...run(d)); for (const e of ev) if (e.kind === 'shake') g.tagEvent(e);
+      out.push({ ...await show(), n: ev.filter((e) => e.kind === 'shake').length, paid: t.rules.cash[0] - cash });
+      g.forceTag(); out.push(await show());
+      g.fastForward(1.4, { throttle: 0, brake: 0 }); const after = await show();
+      return { out, after, notices: g.tagState().notices - n0 }; });
+    const [won, shook, lost] = r.out;
+    expect(/You got the bag! Run!\+\$100/.test(won.text) && won.good && !won.line, JSON.stringify(won));
+    expect(/Shook the Cop!\+\$50/.test(shook.text) && shook.n === 1 && shook.paid >= 50, JSON.stringify(shook));
+    expect(/Bag gone! Get it back/.test(lost.text) && !lost.good, JSON.stringify(lost));
+    expect(!r.after.text && r.notices === 0, JSON.stringify(r));
+    return r.out.map((o) => o.text).join(' / ');
+  });
   await check('cops-robbers: splashed three times by the computer\'s Cop you lose the bag: the edges of your view show paint and never its middle; with reduced motion none, and nothing pulses', async () => {
     const r = await game(page, async () => { const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, out = {};
       g.endTag(); g.tagFirst = 0; const at = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(at.path, at.s, 0, 0); g.startTag();

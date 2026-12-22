@@ -172,7 +172,7 @@ function playRound(script, seed) {
       if (e.kind === 'pop') log.push(rules.t.toFixed(1) + ' pop by ' + e.by);
     }
     for (const e of [...happened, ...rules.step(DT, actors)]) {
-      if (e.kind === 'drop' || e.kind === 'handover' || e.kind === 'end') { quiet = Math.max(quiet, rules.t - quietAt); quietAt = rules.t; }
+      if (e.kind === 'drop' || e.kind === 'shake' || e.kind === 'handover' || e.kind === 'end') { quiet = Math.max(quiet, rules.t - quietAt); quietAt = rules.t; }
       if (e.kind === 'handover') paint.clear();
       const ru = rules.holder === 0 ? bot.unit : player;   // (the side that just lost the bag, for a handover)
       if (process.env.TRACE && e.kind === 'handover' && ru) console.log('   handover from', Math.round(Math.hypot(ru.x - ring.x, ru.z - ring.z)), ru.path.label, ru === player ? 'player' : 'bot');
@@ -180,7 +180,7 @@ function playRound(script, seed) {
       if (e.kind === 'tag' || e.kind === 'handover') { bot.setRole(rules.holder === 1 ? 'robber' : 'cop'); setMine(); rules.drop = null; }   // (a new drop for the new Robber, as Game)
     }
   }
-  return { script, cash: rules.cash.map(Math.round), swaps: rules.swaps, quiet: +quiet.toFixed(1), firstSplash, hits, pops: paint.pops, winner: rules.winner === 0 ? 'player' : 'bot', reentries: bot.reentries, why: bot.why, log, samples };
+  return { script, cash: rules.cash.map(Math.round), swaps: rules.swaps, quiet: +quiet.toFixed(1), shakes: [...rules.shakes], events: log.length - 1, firstSplash, hits, pops: paint.pops, winner: rules.winner === 0 ? 'player' : 'bot', reentries: bot.reentries, why: bot.why, log, samples };
 }
 
 let bad = 0;
@@ -196,6 +196,7 @@ for (const script of scripts) {
     if (process.argv.includes('--log')) console.log(`${script} player ${money(o.cash[0])} bot ${money(o.cash[1])} ${o.winner} swaps ${o.swaps} quiet ${o.quiet}\n      ` + o.log.join(' | '));
     if (process.env.WHO) console.log('      ' + o.samples.join(' '));
   }
+  console.log(`     ${script.padEnd(6)} something happens ${med(R.map((r) => r.events))} times a round; the Cop shaken off ${med(R.map((r) => r.shakes[0]))} by you, ${med(R.map((r) => r.shakes[1]))} by it (middle case)`);
   const mean = (g) => R.reduce((a, r) => a + g(r), 0) / R.length;
   console.log(`     ${script.padEnd(6)} ${R.length} rounds: player wins ${Math.round(100 * mean((r) => r.winner === 'player'))} %, cash ${Math.round(mean((r) => r.cash[0]))} to ${Math.round(mean((r) => r.cash[1]))}, swaps ${med(R.map((r) => r.swaps))} (min ${Math.min(...R.map((r) => r.swaps))}), first splash ${med(R.map((r) => r.firstSplash)).toFixed(1)} s, 9 in 10 by ${p90(R.map((r) => r.firstSplash)).toFixed(1)} s, longest quiet ${med(R.map((r) => r.quiet))} s, splashes ${mean((r) => r.hits[0]).toFixed(1)} to ${mean((r) => r.hits[1]).toFixed(1)}, re-entries ${mean((r) => r.reentries).toFixed(1)}`);
 }
