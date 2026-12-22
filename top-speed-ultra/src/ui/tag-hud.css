@@ -50,7 +50,12 @@
 .tag-line-ws { position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); margin: 0; padding: 7px 14px 8px; width: max-content; max-width: calc(100vw - 28px); box-sizing: border-box;
   border-radius: 999px; text-align: center; font: 800 16px/1.15 var(--hud-sans); color: #fff; background: #081321e0; box-shadow: 0 0 0 1.5px var(--tag-side); animation: tag-line-in 220ms ease-out; }
 @keyframes tag-line-in { from { transform: translate(-50%, 8px); } }
-.app[data-hud="pp"] .tag-line-ws { left: calc(50vw - var(--sa-l) - 10px); }
+.tag-moment { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); margin: 0; padding: 8px 16px 9px; width: max-content; max-width: calc(100vw - 28px); box-sizing: border-box; border-radius: 14px; text-align: center;
+  font: 900 21px/1.1 var(--hud-sans); color: #fff; background: #0b3f8c; box-shadow: 0 0 0 2px #7ab8ff; animation: tag-moment-in 260ms cubic-bezier(.2, 1.7, .4, 1); }
+.tag-moment[data-good] { color: #1c1200; background: #ffc02e; box-shadow: 0 0 0 2px #fff3c4, 0 0 22px #ffb51f99; }
+.tag-moment b { margin-left: 8px; font: 900 21px/1.1 var(--f-mono); }
+@keyframes tag-moment-in { from { transform: translateX(-50%) scale(.6); } }
+.app[data-hud="pp"] .tag-moment, .app[data-hud="pp"] .tag-line-ws { left: calc(50vw - var(--sa-l) - 10px); }
 
 /* SPLASH: the right thumb, 12 px over GAS */
 .tag-splash { position: absolute; right: calc(var(--sa-r) + 15px); bottom: calc(var(--ctl-b) + var(--nh-gas-h, 132px) + 12px); z-index: 4; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%;
@@ -108,7 +113,7 @@
 /* (a round has no drift score: the drift and bests chips step aside on a narrow screen, as for the activity recap) */
 @media (max-width: 689px) { .app:has(.tag-result, .tag-hud) :is(.hud-road, .hud-drift, .hud-bests) { visibility: hidden; } }
 @keyframes tag-pulse { 50% { filter: brightness(1.25); } }
-@media (prefers-reduced-motion: reduce) { .tag-hud[data-last] .tag-pill time, .tag-splash, .tag-splash[data-fair], .tag-line-ws, .tag-drops i[data-on] { animation: none; } .tag-view { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tag-hud[data-last] .tag-pill time, .tag-splash, .tag-splash[data-fair], .tag-line-ws, .tag-moment, .tag-drops i[data-on] { animation: none; } .tag-view { display: none; } }
 
 /* the menu's third card: wide under the two slanted ones, the bag's gold when picked */
 .tag-cell { grid-column: 1 / -1; position: relative; border-radius: 10px; color: var(--dim);

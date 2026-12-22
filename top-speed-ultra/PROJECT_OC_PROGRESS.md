@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## Cops and Robbers: the fun pass · 2026-12-22 ~1:15 PM PT
+
+On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the review's 6/10; no new modes.
+- **Shake the Cop off:** within 14 m, then past 26 m inside 5 s: +$50 to the Robber, at most 4 a side (`TAG.SHAKE*`).
+- **Big moments** (`Game.tagMoment`): bag won, bag gone, Cop shaken, cash drop. Words and money on the windscreen for 1.2 s, a flash in the side's colour, a sting, a buzz, and a small kick for the two best. No flash or kick with reduced motion.
+- **Tension** (`Game.tagTension`): a heartbeat while the Cop is within 25 m, quicker as it closes; ticks in the last 10 s. The Cop sets off after 1 s, was 1.5.
+- **Bug fixed** (`Game.tagClear`): a wide street's two sides are separate links, and the paint counted the far side as out of sight at 17 m. Neither side could splash across the median. Two streets of the same name are now in reach of each other.
+- **Looks:** in a round at night the cabin's own light is 4 times as strong (`ROUND_FILL`; other drives unchanged). The stash beam on foot is a soft glow.
+- **Tried and dropped:** nearer cash drops (the player wins 42 to 44 %), a Cop with no wait (45 %), a Cop that slows beside you (41 to 48 %).
+- **Not checked:** a real phone, how the sounds are to the ear, or how fun it is to people. Nobody has scored it since the 6/10.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.

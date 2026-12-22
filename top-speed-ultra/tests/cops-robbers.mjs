@@ -302,3 +302,16 @@ test('the stash and the lot entrance on the real graph: the stash in the arena, 
   assert.ok(d > 15 && d < 140, `entrance ${d.toFixed(0)} m from the bay`);
   console.log(`  lot entrance: ${link.label}, ${d.toFixed(0)} m from the bay; stash ${Math.hypot(M.STASH_AT.x - LOT_START.x, M.STASH_AT.z - LOT_START.z).toFixed(0)} m from it`);
 });
+
+test('shaking the Cop off: right on you, then well behind inside 5 s pays the Robber once; slowly, on foot, by a jump or past the limit it does not', () => {
+  const go = (r, far, v = 20) => { const ev = []; for (let d = 10; d < far; d += v / 60) ev.push(...r.step(1 / 60, [actor(0, 0, 20), actor(d, 0, 20)])); return ev.filter((e) => e.kind === 'shake'); };
+  const a = new TagRules(0, ring); a.mode = 'splash';
+  assert.deepEqual(go(a, 40), [{ kind: 'shake', by: 0 }]); assert.equal(a.shakes[0], 1);
+  for (let i = 0; i < 9; i++) go(a, 40);
+  assert.equal(a.shakes[0], TAG.SHAKES, 'at most this many a round');
+  const pay = (v, lot) => { const r = new TagRules(0, ring); r.mode = 'splash'; r.step(1 / 60, [actor(0, 0, 20, { lot, parked: lot }), actor(10, 0, 20)]); const n = go(r, 40, v).length; return n; };
+  assert.equal(pay(2), 0, 'drifting apart over 6 s is no shake'); assert.equal(pay(20), 1);
+  const j = new TagRules(0, ring); j.mode = 'splash';
+  assert.equal([...j.step(1 / 60, [actor(0, 0, 20), actor(10, 0, 20)]), ...j.step(1 / 60, [actor(0, 0, 20), actor(90, 0, 20)]), ...j.step(1 / 60, [actor(0, 0, 20), actor(30, 0, 20)])].filter((e) => e.kind === 'shake').length, 0, 'the computer car coming back from another street is no shake');
+  const c = new TagRules(1, ring); c.mode = 'splash'; assert.equal(go(c, 40)[0].by, 1, 'the same rule for the computer');
+});

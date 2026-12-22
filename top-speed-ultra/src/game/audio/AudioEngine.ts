@@ -224,6 +224,12 @@ export class AudioEngine {
     this.burst(0.2, 'lowpass', 1500, 0.4 * k, 0.8, 260, this.engineBus); this.glide(300, 90, 0.16, 0.24 * k);
     if (count) this.glide(523 * [1, 1.26, 1.5][Math.min(2, count - 1)], 540 * [1, 1.26, 1.5][Math.min(2, count - 1)], 0.24, 0.12, 'triangle', 0.05);
   }
+  // the round's big moments (the fun pass, 2026-12-22): the bag is yours, the bag is gone, the Cop shaken off; the Cop's
+  // breath on your neck (a low double beat, quicker as it closes) and the last seconds' ticks. All synthesized
+  tagSting(up: boolean) { (up ? [523, 659, 784] : [392, 294]).forEach((f, i) => this.glide(f, f * 1.01, up ? 0.2 : 0.3, 0.16, 'triangle', i * (up ? 0.07 : 0.14))); }
+  shook() { this.glide(330, 990, 0.28, 0.16, 'triangle'); this.burst(0.3, 'bandpass', 900, 0.2, 0.8, 3200, this.engineBus!); }
+  beat(k: number) { this.glide(92, 58, 0.11, 0.2 + 0.18 * k); this.glide(78, 50, 0.12, 0.14 + 0.12 * k, 'sine', 0.13); }
+  tick(k = 0) { this.glide(1180 + 240 * k, 1100 + 240 * k, 0.05, 0.09, 'triangle'); }
   pop3() { [523, 659, 784, 1047].forEach((f, i) => this.glide(f, f * 1.01, 0.22, 0.13, 'triangle', i * 0.06)); this.glide(140, 60, 0.3, 0.3); }
   // a pickup used (owner's Sunday list, 2026-12-17: effects you can feel): an original sting, all synthesized here, one
   // per item: a rising three-note figure on two detuned voices (a fifth over its root) through a filter that opens, over

@@ -511,6 +511,8 @@ export class Game {
     result: null | { win: boolean; you: number; rival: number; streak: number; best: number; newBest: boolean; credits: number; why: string; left: number };
     /** the stash's beacon height (the lot's ground); the "+$500 · +0:15" chip's seconds left back in the car */
     stashY: number; bonus: number;
+    /** the big moment on the windscreen (tagMoment), its seconds left, and the clocks of the beat and the ticks */
+    moment: { n: number; text: string; cash: number; good: boolean } | null; momentT: number; beatT: number; tickAt: number;
     /** a stop at Diamond Boulevard (parked, on foot, back): where the Cop waits, its trip there while you walk */
     visit: null | {
       door: ReturnType<typeof lotDoor>; from: { x: number; z: number }; eta: number; t: number;
@@ -584,6 +586,9 @@ export class Game {
   private tagClear(other: Path) {
     const g = this.city?.graph; if (!g) return false;
     const a = g.links[Math.floor((-this.path.id - 1) / 2)], b = g.links[Math.floor((-other.id - 1) / 2)];
+    // (one street by name: a wide one is two one-way links, a carriageway each, that share no junction, and across the
+    // median nothing is in the way; the Cop drove by at 17 m and neither side could splash, 2026-12-22)
+    if (a && b && a.label && a.label === b.label) return true;
     return !!a && !!b && (a === b || a.from === b.from || a.from === b.to || a.to === b.from || a.to === b.to);
   }
   private tagBodies() {
@@ -666,7 +671,7 @@ export class Game {
     const paint = new Splash(rules, random);
     paint.scatter[1] = bot.tune.scatter;
     this.tag = { rules, bot, ring, first, paint, lesson, line: '', lineT: 0, step: 0, onMe: 0, onIt: 0, cap: 0, siren: 0, cam: own, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null,
-      stashY: lot ? lot.at(lot.len / 2, 0).y : 45, bonus: 0, visit: null, back: 0, backAt: null };
+      stashY: lot ? lot.at(lot.len / 2, 0).y : 45, bonus: 0, moment: null, momentT: 0, beatT: 0, tickAt: 10, visit: null, back: 0, backAt: null };
     this.tagNotices = [];
     this.tagTune(true);
     // from the seat for the whole round, on the camera's own half-second blend; the mitt comes up with it
@@ -726,6 +731,29 @@ export class Game {
     }
   }
   private tagDropY = 0;
+  // The round's big moments (the fun pass, 2026-12-22): the bag won or lost, the Cop shaken off, a cash drop. A few words
+  // and the money on the windscreen for 1.2 s (in the one line's place, not a notice), the screen's flash in the side's
+  // colour, the pickups' field-of-view kick for the two best, a sting and a buzz. With reduced motion: no flash, no kick.
+  readonly tagMoments: string[] = [];
+  private tagFlash = '';
+  private tagMoment(text: string, cash: number, good: boolean, kick = false) {
+    const t = this.tag; if (!t || t.visit) return;   // (on foot the walking page shows its own)
+    t.moment = { n: (t.moment?.n ?? this.tagMoments.length) + 1, text, cash, good }; t.momentT = 1.2; this.hudT = 0;
+    this.tagMoments.push(text); if (this.tagMoments.length > 40) this.tagMoments.shift();
+    this.tagFlash = good ? '#ffb51f' : '#2f8dff'; this.abilityFlash++;
+    if (kick && !REDUCED_MOTION) this.fovKickT = 0;
+  }
+  // what you hear closing in: the Robber's heart while the Cop is within TAG.HOT_M, quicker as it gets nearer, and a tick
+  // for each of the last ten seconds
+  private tagTension(dt: number, d: number) {
+    const t = this.tag!, r = t.rules;
+    t.beatT -= dt;
+    if (r.holder === 0 && !t.paint.bag.on && d < TAG.HOT_M && this.phys.vx > TAG.MOVING) {
+      if (t.beatT <= 0) { const k = clamp(1 - (d - 6) / (TAG.HOT_M - 6), 0, 1); t.beatT = 0.8 - 0.38 * k; this.audio.beat(k); }
+    } else t.beatT = Math.min(t.beatT, 0);
+    if (r.left > 10) t.tickAt = 10;   // (the stash adds time: the count starts again)
+    else if (r.left <= t.tickAt && r.left > 0) { t.tickAt = Math.ceil(r.left) - 1; this.audio.tick(t.tickAt < 3 ? 1 : 0); }
+  }
   private tagEvent(e: TagEvent) {
     const t = this.tag;
     if (!t) return;
@@ -734,13 +762,18 @@ export class Game {
       this.hudT = 0; t.paint.clear();
       t.bot.setRole(t.rules.holder === 1 ? 'robber' : 'cop');
       if (loud) this.audio.thump(e.kind === 'tag' ? 6 : 3);
-      if (loud && e.kind === 'tag' && e.by === 0) this.audio.pickup();
-      haptic([16]);
+      const mine = t.rules.holder === 0, bonus = e.kind === 'tag' ? TAG.TAG_BONUS : 0;
+      if (loud) this.audio.tagSting(mine);
+      this.tagMoment(mine ? 'You got the bag! Run!' : 'Bag gone! Get it back', mine ? bonus : 0, mine, mine);
+      haptic(mine ? [30, 40, 60] : [40]);
       t.rules.drop = null; this.tagDrop();   // a new drop for the new Robber
       if (e.kind === 'tag' && e.door && t.visit) t.visit.lost = true;
     } else if (e.kind === 'drop') {
       if (loud) this.audio.pickup();
+      if (t.rules.holder === 0) { this.tagMoment('Cash!', TAG.DROP, true); haptic([12]); }
       this.tagDrop();
+    } else if (e.kind === 'shake') {
+      if (e.by === 0) { if (loud) this.audio.shook(); this.tagMoment('Shook the Cop!', TAG.SHAKE, true, true); haptic([12, 30, 12]); }
     } else if (e.kind === 'stash') {
       if (t.visit) t.visit.took = true;
       if (loud) this.audio.pickup();
@@ -771,6 +804,7 @@ export class Game {
     if (!this.city || this.mode !== 'free' || (this.venueState && !t.visit)) { this.endTag(); return; }
     if (t.visit && !this.venueState) this.tagBackInCar();
     t.bonus = Math.max(0, t.bonus - dt);
+    if (t.moment && (t.momentT -= dt) <= 0) t.moment = null;
     if (this.autoDrive && !t.result) { t.auto = true; this.endTag(); return; }   // Auto-drive ends a round, unscored
     if (t.result) { t.bot.rest(); t.result.left -= dt; if (t.result.left <= 0) this.endTag(); return; }   // ignored for 8 s: back to Free Drive
     const p = this.phys, view = this.view(), r = t.rules;
@@ -791,6 +825,7 @@ export class Game {
     // out of bounds with the bag: one notice a round
     if (r.holder === 0 && !t.outSaid && (r.out > 0.4 || r.lot > 0.4)) { t.outSaid = true; this.tagSay('Back inside the ring in 3 s or the bag goes', 3); }
     if (!r.drop && !t.result) this.tagDrop();
+    if (!t.visit && !t.result) this.tagTension(dt, u ? Math.hypot(u.x - p.x, u.z - p.z) : 1e6);
     // the computer Cop's siren while it is after you: soft from 90 m, louder as it closes (a wail at a time)
     t.siren -= dt;
     if (r.holder === 0 && u && !t.visit && t.bot.hold <= 0 && !t.result) {
@@ -986,7 +1021,7 @@ export class Game {
       // the paint: splashes on the bag holder, your tank, the other side in reach, the bag loose on the road
       splash: { count: t.paint.count, tank: t.paint.tank[0], fair: t.paint.fair[0], loose: t.paint.bag.on, byMe: t.paint.bag.by === 0, bagAt: t.paint.bag.on ? bearing(t.paint.bag.x, t.paint.bag.z) : null,
         onMe: t.onMe, onIt: t.onIt, slow: t.paint.slow[0] > 0 },
-      line: t.line, lesson: t.lesson,
+      line: t.line, lesson: t.lesson, moment: t.moment,
       ring: t.ring, t: r.t, notices: t.notices, manual: t.manual, paid: t.paid, reentries: t.bot.reentries,
       result: t.result ? { ...t.result, left: Math.max(0, t.result.left) } : null,
     };
@@ -2920,7 +2955,7 @@ export class Game {
 
   // the round key: the item in hand; with none, the effect used last while it runs (its ring); else nothing (hidden)
   private abilityKey(): { ability: string; abilityOn: number; abilityHeld: boolean; abilityLeft: number; abilityFlash: number; abilityColor: string } {
-    const flash = { abilityFlash: this.abilityFlash, abilityColor: this.abilityFlashId ? ABILITIES[this.abilityFlashId].color : '' };
+    const flash = { abilityFlash: this.abilityFlash, abilityColor: this.tag ? this.tagFlash : this.abilityFlashId ? ABILITIES[this.abilityFlashId].color : '' };
     if (this.held) return { ability: ABILITIES[this.held].name, abilityOn: 0, abilityHeld: true, abilityLeft: 0, ...flash };
     const l = this.fx.last, on = l !== null && (this.fx.on(l) || (l === 'focus' && this.abilityEndHeld));
     return on && l ? { ability: ABILITIES[l].name, abilityOn: Math.max(0.01, this.fx.frac(l)), abilityHeld: false, abilityLeft: this.fx.left[l], ...flash } : { ability: '', abilityOn: 0, abilityHeld: false, abilityLeft: 0, ...flash };
