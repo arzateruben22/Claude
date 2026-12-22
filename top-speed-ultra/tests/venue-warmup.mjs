@@ -7,8 +7,8 @@ import { build } from 'esbuild';
 const { outputFiles } = await build({
   stdin: { resolveDir: process.cwd(), contents: `
     export * from './src/onfoot/engine/lot-warmup';
-    export { disposeTree } from './src/onfoot/embed';
     export { Toon } from './src/onfoot/lot57/retro';
+    export { disposeTree, Embed } from './src/onfoot/embed';
     export { Environment } from './src/game/env/Environment';
     export * as T from 'three';
     export { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -21,11 +21,47 @@ const { outputFiles } = await build({
     export { WebGLLights } from 'three/src/renderers/webgl/WebGLLights.js';` },
   bundle: true, write: false, format: 'esm',
 });
-const { compileVenue, lotBuffer, warmLot, casterStandIns, postSteps, disposeTree, Toon, T, WebGLPrograms, WebGLLights, Environment,
+const { compileVenue, lotBuffer, warmLot, uploadAhead, casterStandIns, postSteps, disposeTree, Embed, Toon, T, WebGLPrograms, WebGLLights, Environment,
   GTAOPass, UnrealBloomPass, OutputPass, ShaderPass, RenderPass, CopyShader } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const map = (size = 512) => new T.Texture({ width: size, height: size });
 const mats = () => ({ asphalt: { map: map(), normalMap: map() }, concrete: { map: map(), normalMap: map() } });
+
+test('upload visible car and venue maps once before rendering, leaving hidden maps and GPU targets alone', () => {
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(), uploads = [];
+  const renderer = { initTexture(texture) { uploads.push(texture); } };
+  const paint = map(), other = map(), uniform = map(), target = new T.WebGLRenderTarget(1, 1);
+  const basic = new T.MeshBasicMaterial({ map: paint });
+  function mesh(material) {
+    const m = new T.Mesh(new T.BoxGeometry(), material);
+    m.position.z = -5;
+    scene.add(m);
+    return m;
+  }
+  mesh(basic);
+  mesh(basic);
+  mesh(new T.MeshBasicMaterial({ map: paint }));
+  mesh(new T.ShaderMaterial({ uniforms: { sign: { value: uniform }, probe: { value: target.texture } } }));
+  mesh(new T.MeshBasicMaterial({ map: other })).position.x = 40;
+  mesh(new T.MeshBasicMaterial({ map: other })).visible = false;
+  mesh(new T.MeshBasicMaterial({ map: other })).layers.set(1);
+  mesh(new T.MeshBasicMaterial({ map: other, visible: false }));
+  assert.equal(uploadAhead(renderer, scene, camera), 2);
+  assert.deepEqual(uploads, [paint, uniform]);
+});
+
+test('the last walking image survives early scene retirement until unmount', () => {
+  const embed = new Embed(), canvas = { width: 375, height: 812 };
+  let count = 0;
+  const renderer = { domElement: canvas, dispose() { count++; }, forceContextLoss() {} };
+  embed.cleanup = () => embed.release(renderer, new T.Scene());
+  embed.retireScene();
+  assert.equal(count, 1);
+  assert.deepEqual(canvas, { width: 375, height: 812 });
+  embed.stop();
+  assert.equal(count, 1);
+  assert.deepEqual(canvas, { width: 1, height: 1 });
+});
 
 test('a hidden phone viewport stays tiny through resize and gets the current full buffer before the first draw', () => {
   const sizes = [];
@@ -202,6 +238,26 @@ for (const first of ['venue', 'source']) {
     }
   });
 }
+test('saved Studio print and sign use the parked map budget and textured shader before entry', () => {
+  const { scene, camera, renderer, uploads, programs } = setup(false);
+  const sign = new T.Texture({ width:256, height:40 }), print = map(240);
+  const board = new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicMaterial({ map:print }));
+  scene.add(board);
+  const lot = warmLot(renderer, scene, camera, mats(), undefined, [], [sign, null, print, print]);
+  lot.step();
+  assert.equal(programs.length, 1);
+  assert.equal(programs[0].params[1].map, true, 'compile the textured print');
+  assert.equal(uploads.length, 0);
+  lot.step();
+  assert.deepEqual(uploads, [sign]);
+  lot.step();
+  assert.deepEqual(uploads, [sign, print]);
+  for (let i=0; i<8; i++) lot.step();
+  assert.equal(uploads.filter(m => m===print).length, 1);
+  const bytes = uploads.reduce((sum, m) => sum + Math.ceil(m.image.width * m.image.height * 4 * 4/3), 0);
+  assert(bytes <= 5.5*1024*1024, 'art must not expand the parked memory allowance');
+  lot.finish();
+});
 
 test('one map per parked frame, no duplicates or large targets, honours context loss', () => {
   const { scene, camera, renderer, uploads, programs } = setup(false);
@@ -335,3 +391,33 @@ test('the post chain compiles while parked with the keys its first frame asks fo
   }
   assert.equal(gtao.copyMaterial.blending, T.NoBlending);
 });
+
+for (const first of ['venue', 'source']) {
+  test(`three Retro visits leave only the drive's listener on shared paint (${first} disposed first)`, () => {
+    const paint = new T.MeshStandardMaterial();
+    let driveCalls = 0;
+    const drive = () => driveCalls++;
+    paint.addEventListener('dispose', drive);
+    for (let visit = 1; visit <= 3; visit++) {
+      const toon = new Toon({});
+      const door = new T.Mesh(new T.BufferGeometry(), paint), hood = new T.Mesh(door.geometry, paint);
+      assert.ok(toon.one(door) && toon.one(hood));
+      assert.ok(door.material.isMeshToonMaterial);
+      assert.equal(door.material, hood.material);
+      assert.equal(paint._listeners.dispose.length, 2, 'one listener per visit, not per panel');
+      let released = 0;
+      door.material.addEventListener('dispose', () => released++);
+      if (first === 'source') {
+        paint.dispose();
+        assert.deepEqual(paint._listeners.dispose, [drive], 'source disposal must detach the venue immediately');
+        assert.equal(released, 1);
+      }
+      toon.dispose();
+      assert.equal(door.material, paint);
+      assert.equal(hood.material, paint);
+      assert.deepEqual(paint._listeners.dispose, [drive], `listener leak on visit ${visit}`);
+      assert.equal(released, 1, 'each shared toon material is disposed exactly once');
+      assert.equal(driveCalls, first === 'source' ? visit : 0);
+    }
+  });
+}

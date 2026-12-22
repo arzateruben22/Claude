@@ -39,6 +39,56 @@ On fb20bbb2, TypeScript and production build passed (15,128,360 bytes). The firs
 
 The first 390 × 844 Free Drive matrix passed 224/224 frames with moving traffic. It covered 56 lane approaches per condition in Retro Low and Ultra by day and night. See control/gfx/anaheim-grid-2026-12-21/. The wider pavement revealed 114 masts inside the new edge. With the masts and their cabinets relocated, all 695 corner checks passed with at least 0.381 m clearance rounded, both with and without ramps. TypeScript passed, production build 15,128,828 bytes. The full CPU suite passed 35/35 again. The original browser regression on the older build passed 93/95. A reverse out of the lot and the exit prompt failed. The repeat uses a fresh traffic seed for each venue, verifies traffic presence, and synchronizes the route after placement. Both existing pacing limits remain, with a further 250 ms tap-handler check.
 
+## Vega & Vinnie’s phone and repeat visits · PR #58 · December 22, 2026 · 6:20 AM PT
+
+`npm test -- --only=boot,phone,venues,venue-phone` passed **101/101** in 110 min 22 s on the 15,115,641-byte build. At 393 × 852 DPR 3, the drive switched to Ultra twice, with 266.5 and 266.9 MB peaks. On foot, each Ultra run drew at 786 × 1704 and retained its peak through Drive back. No lost contexts. SwiftShader estimates in MiB follow.
+
+| Site | Day | Night | Rain at night |
+| --- | ---: | ---: | ---: |
+| Vega & Vinnie’s | 287.5 | 290.6 | 290.2 |
+| Diamond Boulevard | 291.0 | 293.2 | 293.2 |
+
+This leaves only 2.8 MiB of headroom on the busiest sample. The owner’s v96 iPhone freeze remains a device risk. The subsequent visit cleanup also drops fan button listeners and releases shared paint and worker references. The new material tests failed in both disposal orders before the fix. Warmup passed 17/17 with the fix. TypeScript, both walking builds and production build passed at 15,116,124 bytes for the game.
+
+### Fan Club · December 22 PT
+
+`node tests/chad-fans.mjs dist` passed **104/105** on the standalone builds after the visit cleanup. A standing guest was 2.65 m from her spot when the last fan returned. The 0.5 m limit remains unchanged. A short walk home triggered another errand after two seconds while the others were still walking. Returning guests now use the regular 20-second interval for a continuous rest activity.
+
+The new CPU check uses the observed 2.67 m and 12.09 m walks since the live roster can vary. `node tests/chad-fans.mjs --only=core` went from **25/26** on `f0142deb` to **26/26** after the fix. TypeScript, the standalone bar build (3,379,196 bytes) and the production build (15,116,125 bytes) passed. The first isolated invocation exited 2 because the folder lacked the taproom build. With both frozen pages present, `node tests/chad-fans.mjs tests/out/settled --only=vv` passed **39/39**, no page errors. All seven returned to their own spots. Low recorded 109 calls and 141.4k triangles, HD 193 and 333.5k. This was a targeted rerun.
+
+### Repeat visits · December 22 PT
+
+On the 15,116,124-byte cleanup build, `npm test -- --only=venues-trips` passed **4/4** with zero page errors. After three Diamond Boulevard round trips the JS heap went from 123.0 MB before to **129.4 → 129.7 → 130.1 MB**. Scene geometry stayed at 190, textures at 68 and programs at 239. As in #60, each reverse check starts its own normal Free Drive with live traffic instead of inheriting cars and clock time from the heap test. Neither the distances nor the maneuver durations changed. South Claudina reversed 8.8 m and drove 47.8 m forward. South Dupont reversed 62.2 m and drove 57.0 m forward. Zero ticks off pavement. The prompt checks now require exit 209 at 900 m and a route back to I-5 South. Both passed.
+
+Merged through `208230c7`. The raw parking display-gap test is still red on SwiftShader. Recheck timing, the reported Ultra freeze and night detail at native DPR on a physical iPhone. The door branch is absent from this base, so both door styles still need a combined run.
+
+## Vega & Vinnie’s · isolated parking timings · PR #58 · December 21, 2026 · 9:10 PM PT
+
+Both isolated 375 px staged parking runs on `3c74d98d` passed the script limit and **failed the raw display-gap limit**. All 196 handoff frames had 31–32 traffic cars and zero holds, repeats, blackouts, covers or fades. Both sites returned to the parked pose. Peak tap time was 6.4 ms. The largest synchronous pixel read on SwiftShader took 13,514.1 ms. Neither 250 ms gate has a software exemption. [Strips and measurements](https://github.com/arzateruben22/Claude/tree/codex/vv-lot/top-speed-ultra/control/gfx/vv-lot-2026-12-21/staged).
+
+| Preset and venue | Peak callbacks out / back (ms) | Peak display gaps out / back (ms) |
+|---|---:|---:|
+| Retro Low · Diamond Boulevard | 63.6 / 34.0 | 2116.6 / 3749.8 |
+| Retro Low · Vega & Vinnie’s | 53.9 / 31.9 | 1516.6 / 1216.6 |
+| Ultra · Diamond Boulevard | 205.5 / 91.6 | 10316.3 / 13549.4 |
+| Ultra · Vega & Vinnie’s | 164.0 / 81.4 | 8333.1 / 5266.5 |
+
+## Vega & Vinnie’s parked cars and crowd · PR #58 · December 21, 2026 · 8:31 PM PT
+
+After the Fan Club merge the standalone bar passed 20/20 in `sportsbar-s4 --only=budgets,look --presets=low,hd` and 7/7 in `sportsbar --only=cars,steady`. All 18 parked cars retained their stall, colour and model on the HD to Ultra change. `transitions.mjs` passed at 375 Retro Low with all six traffic samples at 32, zero contact and no loading cards.
+
+## Doorway light and mobile buffers · #58 · December 21, 2026 · 7:47 PM PT
+
+Reviewed 16 matched phone and wide views in `control/gfx/vv-lot-2026-12-21/`. The first 375 px Retro comparison measured 0.07620 against 0.08025 at 21:00. Increasing wall fixture radius still failed at 0.07546. The final warm-white spill keeps the original radii, 0.5 pool opacity and 0.55 halos. Pavement luminance increased 13.2% at 375 and 13.8% at 1440 on Low, 18.0% and 19.6% on Ultra. No extra calls for the color change. TypeScript and both builds passed. The game measured 15,115,606 bytes. Focused Node suites passed 39/39. The earlier frozen 393 × 852 DPR 3 venue-phone group passed 3/3 across six Ultra trips. Peaks for day, clear night and rain were 282.0, 284.8, 284.8 MiB at the bar and 285.5, 287.8, 287.8 MiB at the taproom including Drive back. Zero lost contexts. Software estimates only.
+
+## Court review · #58 · December 21, 2026 · 6:09 PM PT
+
+Restored the doorway pools and original halos. Updated parking signs, trim material changes, the accessible bay shadow, player car lighting and Low repairs. Kept Ultra at the same 2× phone resolution as HD and Low. Saved space with smaller indirect-light targets, a 2048 sun map and screen-space edge smoothing on the high-density bar view. Delayed parked preparation 500 ms while keeping immediate Get out. Natural population is checked separately from forced maximum load.
+
+TypeScript passed, game build 15,060,737 bytes and standalone bar build passed. Cabin-step, warmup, resolution, batches, court geometry and Anaheim world passed 37/37. Previous concurrent software run on the older code failed the staged script limit at 906.0/221.7 ms for the taproom and 497.3/486.2 ms at the bar. The new trip test covers day, night and wet night and the Drive return.
+
+The 393 × 852 DPR 3 night capture at the bar used 786 × 1704 on both presets and 18 parked cars. HD measured 175 calls, 465,865 triangles and 236 MiB peak. Ultra measured 316 calls, 934,161 triangles and 285.2 MiB peak. The first two daytime round trips peaked at 282.0 MiB at the bar and 285.5 MiB at the taproom, each with no lost context. SwiftShader estimates. Larger mobile buffers above 1.4 million pixels now use FXAA, and the bar's largest mobile views use a 1536 sun map. TypeScript and the revised game (15,061,591 bytes) and bar builds passed. The same six suites with tablet coverage passed 39/39.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
@@ -58,6 +108,29 @@ Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Rou
 Newest first. Every claim names how it was checked. "Verified" means it was run in headless Chromium (SwiftShader,
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
+
+## Vega & Vinnie's parking court · December 21, 2026 · 7:02 AM PT · #58
+
+* Reworked the parking court on `e07d412a` with worn paving, a marked crossing, accessible stalls, lit signs and ground lighting. Added wheel, glass and lamp details to parked cars. The crossing and signs share one layout between the road and the walk. The reduced lot footprint stays in place.
+* `npm run build` including the game TypeScript check passed. Single-file artifact 14,902,167 bytes. `tests/vv-court-geometry.mjs` passed 2/2. `tests/venue-batches.mjs` passed 7/7 before and 7/7 after. The captures use the build before moving the lamp sync below the approach check to coexist with #57. That change left the artifact size unchanged.
+* **7:50 AM PT.** Full TypeScript passed. The standalone bar comparison completed 8/8 captures on each build. At 375, night resident estimates were flat at 90.6 MiB on Retro and 271.1 MiB on Ultra. Low cost one extra call, Ultra two. In that stand-alone Ultra sequence the cumulative peak was 379 MiB on both builds including the wide view. The actual phone simulation is separate. `tests/phone-budget.mjs --graphics=retro` at 393 × 852 DPR 3 passed without page errors on both builds. Menu peak 104.2 → 102.3 MiB with a variable attract scene. Pursuit 377 → 377 calls, 802k → 807k triangles, 94.8 → 94.8 MiB resident and 130 → 130 MiB peak. At the bar, the Retro step measured 120 → 120 MiB parked, 136.7 → 136.7 MiB on foot and peak. All memory figures are SwiftShader estimates. The driving fixture initially failed on both builds because 0.25 s did not allow the first district spawn. It now waits through two 0.85 s seed intervals and still requires live traffic.
+* **9:10 AM PT.** `tests/transitions.mjs` passed at 375 on Retro, 32 vehicles in six samples, zero forbidden calls, veils or loading screens across 18 ticks. The frozen baseline failed the Store catalog check. Both branches generated the server settings ceiling from the existing v8 client. Only `settings-version.ts` changed from 7 to 8 during sync. `npm run store:check` passed for all 24 SKUs and 52 entitlements. `node tests/cloud-save.mjs` passed. No price, catalog or checkout change.
+* [Lot comparison](control/gfx/vv-lot-2026-12-21/README.md) has all 16 driving and walking pairs. The driving rerun passed with 20 to 32 live cars. At 375, adds 450 triangles on Retro and 900 on Ultra. The 1440 Retro day pair has five extra cars after. **393 × 852 DPR 3 Ultra exceeded the 296 MiB test cap on both builds.** Both step tests exited 1. Parked 248.1 → 248.1 MiB, walking 372.5 → 372.5 MiB, peak 375.6 → 375.6 MiB. This is a separate measurement from the driving-only phone test. No reduction in visual quality or relaxation of the limit.
+* **10:22 AM PT.** At the original 375 × 812 DPR 1 Ultra benchmark both steps passed. Peak 274.5 → 274.5 MiB (287,862,713 → 287,826,843 bytes). Parked 207.3 → 207.4, on foot 271.4 → 271.4 MiB. `sportsbar.mjs --only=cars` passed 3/3 twice. All 18 parked cars kept their models, positions and colors. Three sunset views each at 393 passed with 34 parked cars. Low/HD/Ultra resident estimates held at 84.3/202.8/273.9 MiB.
+* **S4 budgets 5/16 before and after.** The same 11 checks failed. Low patio 34/36 guests and all seven HD rows 67/70. Low TV 123 → 123 calls and Low overhead 123 → 124 landscape, 122 → 123 portrait against 118. Full Low frame maximum rose from 124 to 125 calls and 168,273 to 168,495 triangles, inside 150 and 250k. No limits or crowd checks changed.
+* **Parking timing failed.** On `tests/anaheim-park.mjs --staged --quality=low --style=retro` at 375 both venues returned to their parked poses. 603 ticks, 94 handoff frames, 31–32 vehicles, zero forbidden calls, loading screens, veils, held, covered or repeated frames. Exit 1 on the 250 ms gate. Maximum callback times were 243.5/311.4 ms at the taproom and 294.9/434.4 ms at the bar. Worst gap 9,583 ms. Shared software rendering does not establish hardware speed.
+* **10:44 AM PT.** `npm test -- --only=boot,phone,store,venues` passed 106/106 (27 boot, 41 phone, 18 store, 20 venues), up from 105/106 on the original build. The phone driving switch peaked at 266.9 MiB versus 266.8 MiB before, below the test's 350 MiB ceiling.
+* A temporary integration of both PRs with `bc12022d` passed full TypeScript, build (15,202,057 bytes), catalog check and 40/40 focused checks. The initial export omitted the app fonts and migration files. Repeated with them present. The target independently synced settings v8. At 375 Retro the combined studio trip passed 142 ticks with no covers, interruptions or pose change. The combined staged venue test completed both trips with 602 observed ticks, 94 handoff frames, 31–32 vehicles and no held, repeated or covered frames. Exit 1 on timing, 517.4 ms maximum callback and 7,149.7 ms maximum gap. The full suites and paired images use the two separate branches based on `e07d412a`. Nothing deployed.
+
+### Vega & Vinnie’s · #58 · December 21, 2026 · 12:01 PM PT
+
+* Rebased on `da63733a`, preserving settings v9, notices, mode-card pictures and Free Drive’s disabled Online switch. The last drive draw and the first walk draw have separate ticks. On return, the final walking image stays in the live canvas while the walking resources are released and driving textures and sky are prepared. No fade or new load card.
+* On small touch screens only, Ultra caps the 3D target area at 500,000 pixels at the bar and 720,000 at the taproom and Studio. At 393 × 852 DPR 3 this reduces internal 3D ratios from 2 to approximately 1.22 and 1.47. Retro, HD, the HUD, lighting, shadow maps, 4× MSAA and post effects retain their settings. The bar’s uncapped trace included 40.9 MiB multisample HDR colour, 20.4 MiB multisample depth and 30.7 MiB in three full-resolution HDR textures. Its 393 Ultra phone check went from 375.6 to 294.4 MiB on the first capped build. Software GPU estimates only.
+* `node --test tests/cabin-step.mjs tests/venue-warmup.mjs tests/venue-resolution.mjs` passed 23/23. Full TypeScript and production single-file build passed.
+* The sports bar S4 Low/HD budgets moved from 5/16 to 16/16. Compatible Retro room surfaces now share batches. Low peak pass calls 124 → 115, frame calls 125 → 116, peak triangles 168,495 → 168,643. The stress fixture now fills the real crowd to the required 36 and 70 even when steady service would leave seats open. No assertion or ceiling was relaxed. HD at 70 instead of 67 live guests used 197 vs 194 pass calls, 270 vs 267 frame calls and 730,065 vs 725,155 triangles. The normal steady-service policy remains unchanged. `tests/sportsbar.mjs --only=steady` passed 4/4.
+* **3:21 PM PT.** Rebased on `3b8b1492`, retaining settings v9, notices, mode-card images and the target’s account policy. TypeScript, single-file build (15,005,270 bytes) and 23/23 cabin, warmup and resolution checks passed. Ultra peaked at 294.5 MiB in `tests/vv-court.mjs --view=step --q=ultra` on the earlier v9 build at 393 × 852 DPR 3, down from 375.6.
+* [Staged frame strips](control/gfx/vv-lot-2026-12-21/staged/README.md) from `node tests/anaheim-park.mjs --staged --quality=low --style=retro`, 375 px. Script peaks before → after in ms out/back were taproom 243.5/311.4 → 85.6/61.7 and bar 294.9/434.4 → 116.3/58.8. All four met the 250 ms script ceiling. Exit 1 on raw display gaps of 2,733.3/7,649.7 and 2,549.9/4,533.1 ms including up to 7,632.1 ms of pixel readback. 624 ticks, 98 handoff frames, 31–32 live cars, no holds, repeats or covers and both parked poses restored. The test captures the parked image before discard and sends Get out as a new input task so it cannot count the tail of an already drawn tick. The pavement still changes texture. The final run used three reserved cores. No device or controlled speedup claim.
+* **3:42 PM PT.** The final `node tests/venue-step-memory.mjs --venue=stoppage --roundtrip` check passed on the rebased build at 393 × 852 DPR 3 Ultra. Parked 248.1 MiB, walking 291.4, peak **294.8 MiB** (309,107,355 bytes), 197.2 on return, zero context losses. Internal 3D ratio 1.222 with AO active. The 296 MiB ceiling has about 1.2 MiB to spare in this software estimate.
 
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 

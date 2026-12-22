@@ -37,6 +37,7 @@ import { Path, Junction, ORIGIN, STEP } from './world/Path';
 import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
+import { syncCourt } from './courtDetails';
 import { GantryGuard } from './anaheim/Gantry';
 import { NEON_HD, neonWarm } from './anaheim/Neon';
 import { RampView } from './anaheim/RampView';
@@ -3594,6 +3595,7 @@ export class Game {
         if (next || !this.approach.inView(p.x,p.z,this.camera,ultra)) this.clearApproach();
         else this.approach.rebase();
       }
+      syncCourt(this.city, ultra || (this.settings.quality === 'low' && this.settings.style === 'retro'));
       if (this.city.graph.ramps.length) this.streamDeparture(budget);
       return;
     }
@@ -4935,7 +4937,10 @@ export class Game {
     this.lastVenueToast = 'Parked in Anaheim';
     if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
     const vs = this.venueState;
-    setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400);
+    // Leave the first half second to the car settling on its springs.
+    // An earlier Get out starts the walk immediately. Drive on or a second
+    // visit invalidates this specific park, even at the same venue.
+    setTimeout(() => { if (this.venueState === vs && vs.phase === 'parked') this.stageVenue(vs); }, 500);
     return true;
   }
   lastVenueToast = '';

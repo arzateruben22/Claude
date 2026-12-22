@@ -460,6 +460,11 @@ if (want('budgets')) {
         const ms = await ensureGames();
         await frames(page, 2);
         await H(page, 'window.__onfoot.freeze(true)');
+        // Check the normal room before adding any stress guests. The Dec 8
+        // steady rule is 60 plus staff. Low must fill its live cap unaided.
+        const natural = await H(page, 'window.__onfoot.peopleBrief()');
+        // Only HD/Ultra have spare seats above normal Saturday attendance.
+        if (q !== 'low') await H(page, 'window.__onfoot.crowdAtCap()');
         await H(page, 'window.__onfoot.itemsAtCap(true)');
         await H(page, 'window.__onfoot.render()');
         const s = await H(page, 'window.__onfoot.stats()'), v = await H(page, 'window.__onfoot.vis()'), p = await H(page, 'window.__onfoot.peopleBrief()'), L = await H(page, 'window.__onfoot.lookInfo()');
@@ -471,7 +476,10 @@ if (want('budgets')) {
         const post = s.frame.calls - s.pass.calls - mapCalls - (s.ao ? s.ao.calls : 0), postTris = s.frame.tris - s.pass.tris - mapTris - (s.ao ? s.ao.tris : 0);
         const empty = {};
         for (const [k, m] of Object.entries(s.maps)) empty[k] = m.calls;
-        summary.budgets[`${q}-${pose}-${size.join('x')}`] = { state: st, pass: s.pass, frame: s.frame, maps: s.maps, ao: s.ao, post: { calls: post, tris: postTris }, people: { meshes: v.people.meshes, lod1: v.people.lod1, cards: v.people.cards }, live: p.live, matches: ms.map((m) => `${m.spot} ${m.mode}`), simMs: s.simMs, frameMs: s.frameMs, crowdFrameMs: s.crowdFrameMs, decideMs: s.decideMs, look: { grade: L.grade, cube: L.cube, dance: L.dance }, textures: s.textures, programs: s.programs };
+        summary.budgets[`${q}-${pose}-${size.join('x')}`] = { state: st, pass: s.pass, frame: s.frame, maps: s.maps, ao: s.ao, post: { calls: post, tris: postTris }, people: { meshes: v.people.meshes, lod1: v.people.lod1, cards: v.people.cards }, natural: { live: natural.live, guests: natural.liveGuests, staff: natural.staff }, live: p.live, matches: ms.map((m) => `${m.spot} ${m.mode}`), simMs: s.simMs, frameMs: s.frameMs, crowdFrameMs: s.crowdFrameMs, decideMs: s.decideMs, look: { grade: L.grade, cube: L.cube, dance: L.dance }, textures: s.textures, programs: s.programs };
+        const staff = q === 'low' ? 5 : 7, guests = Math.min(60, CAP[q] - staff);
+        expect(natural.target === 60 && natural.staff === staff && natural.liveGuests === guests && natural.live === staff + guests,
+          `unassisted crowd ${natural.liveGuests} guests + ${natural.staff} staff, expected ${guests} + ${staff} at target 60`);
         expect(p.live === CAP[q], `live ${p.live} of ${CAP[q]}`);
         expect(s.pass.calls <= pc && s.pass.tris <= pt, `pass ${s.pass.calls}/${fmt(s.pass.tris)} > ${pc}/${fmt(pt)}`);
         expect(s.frame.calls <= fc && s.frame.tris <= ft, `frame ${s.frame.calls}/${fmt(s.frame.tris)} > ${fc}/${fmt(ft)}`);
@@ -485,7 +493,7 @@ if (want('budgets')) {
         if (st === 'outside') expect(v.people.meshes <= OUTSIDE_MESHES[q], `${v.people.meshes} people meshes outside (count ${OUTSIDE_MESHES[q]})`);
         expect(v.people.lod0Npcs === 0, 'an NPC at LOD 0');
         const mapTxt = Object.entries(s.maps).map(([k, m]) => `${k} ${m.calls}/${fmt(m.tris)}${m.frozen ? ' frozen' : ''}`).join(', ');
-        return `${st}: pass ${s.pass.calls}/${fmt(s.pass.tris)} of ${pc}/${fmt(pt)}; frame ${s.frame.calls}/${fmt(s.frame.tris)} of ${fc}/${fmt(ft)}; maps [${mapTxt}]; AO ${s.ao ? s.ao.calls + '/' + fmt(s.ao.tris) : '-'}; post ${post} calls/${postTris} tris; people ${v.people.meshes} meshes (LOD 1 ${v.people.lod1}), ${v.people.cards} cards, live ${p.live}; games ${ms.length}; dance lights ${L.dance}; frame CPU ${s.frameMs} ms, crowd frame ${s.crowdFrameMs} ms, decisions ${s.decideMs} ms; textures ${s.textures}, programs ${s.programs}`;
+        return `${st}: pass ${s.pass.calls}/${fmt(s.pass.tris)} of ${pc}/${fmt(pt)}; frame ${s.frame.calls}/${fmt(s.frame.tris)} of ${fc}/${fmt(ft)}; maps [${mapTxt}]; AO ${s.ao ? s.ao.calls + '/' + fmt(s.ao.tris) : '-'}; post ${post} calls/${postTris} tris; people ${v.people.meshes} meshes (LOD 1 ${v.people.lod1}), ${v.people.cards} cards, live ${natural.live} natural, ${p.live} at cap; games ${ms.length}; dance lights ${L.dance}; frame CPU ${s.frameMs} ms, crowd frame ${s.crowdFrameMs} ms, decisions ${s.decideMs} ms; textures ${s.textures}, programs ${s.programs}`;
       });
     }
     await page.setViewportSize({ width: 844, height: 390 });

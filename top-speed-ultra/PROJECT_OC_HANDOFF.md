@@ -21,6 +21,26 @@ Keep the mapped streets open at 234 and 1256 in Free Drive. Compare the isolated
 
 Ball Road has a 397 m gap and Orangewood a 275 m gap. Use signed returns or the mapped detours pending approved Overture data. The counts are estimates. Auto-drive can hand back at Brookhurst. Repeat neon3 and Cops and Robbers when those branches land. Verify all apparent stalls on device.
 
+## Vega & Vinnie’s phone and repeat visits · PR #58 · December 22, 2026 · 6:20 AM PT
+
+Keep the live-traffic reverse check and shared renderer cleanup when bringing the street and Studio changes together. Recheck the two car doors when available, and repeat the HD/Ultra curb view and parking timing on an iPhone. Ultra stayed under 296 MiB here but the worst margin is just 2.8 MiB. Raw SwiftShader display gaps exceeded 250 ms.
+
+## Vega & Vinnie’s · isolated parking timings · PR #58 · December 21, 2026 · 9:10 PM PT
+
+Check display gaps on a real phone. The isolated 375 px runs passed the callback limits on both presets and failed raw gaps. When combining the Studio, keep its per-visit cancellation and retain every parking gate, including the Studio ground flash check.
+
+## Vega & Vinnie’s parked cars and crowd · PR #58 · December 21, 2026 · 8:31 PM PT
+
+Recheck the parking callbacks separately from other rendering workloads. Keep the 250 ms script and display limits.
+
+## Doorway light and mobile buffers · #58 · December 21, 2026 · 7:47 PM PT
+
+Compare the 21:00 sheets with the reference in control/gfx/vv-lot-2026-12-21/. The fixed lighting comparison does not cover timing. Repeat memory on the merged Fan Club build and verify parking on the owner's device.
+
+## Court review · #58 · December 21, 2026 · 6:09 PM PT
+
+Do not carry over the old reduced-resolution memory result. Recheck parking under live traffic on a phone. Verify the door animation and crowd checks with the doors and fan branches when available. The two parking signs use their own renderers.
+
 ## State at 2026-12-21 ~5:26 PM PT (read this first)
 
 **The owner wants to move to a new conversation as soon as it is safe** ("Lmk when to transfer into a different
@@ -585,7 +605,9 @@ house's crates are After Hours Cases, earned and bought for gems under the same 
 Belgium); house decor joins the case pools and the gem catalog later. Revise
 `PROJECT_OC_HOUSE.md` to the package's ledger before the house resumes (section above).
 
-## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in progress
+## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in review
+
+**December 21 · PR #58** Supersedes the local lot workflow below. The new crossing and signs use shared coordinates, and parked-car detail stays local to the venue. Keep the small lot layout. See `control/gfx/vv-lot-2026-12-21/` and the log for coverage. Check the night lighting and thermal load on hardware before release. S4 Low and HD now pass 16/16, steady service 4/4. The first capped 393 Ultra check measured 294.4 MiB, with little margin. Recheck the whole walk and return on hardware before release.
 
 "Keep rendering the outside parking lot for Vega and vinnies too." Brief `owner-refs/briefs/vv-lot-graphics-2026-12-16.md`
 (on foot and from the car; day, sunset, busy night; Low/HD/Ultra and Retro Low/Ultra; car models out of bounds while

@@ -1,3 +1,4 @@
+import { deviceClass } from '../../game/render/budget';
 // How Lot 57 is drawn at each of the three graphics presets (the owner, 2026-10-21: "let's just stick with 3"):
 //   Low    the retro look (lot57/retro.ts): full resolution and crisp, cel-shaded, saturated simplified colour, a
 //          limited palette with a fine ordered dither, dark outlines, hard one-step sun shadows, a banded sky; no
@@ -12,7 +13,8 @@
 // umbrellas' undersides lit (mats.ts CANOPY).
 // The page (main.ts) keeps its presets' other settings (people, parked cars, pixel ratio); this owns the frame.
 import * as THREE from 'three';
-import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../engine/venue-targets';
+import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../engine/venue-targets';
+import { venueBuffers } from '../engine/venue-resolution';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -142,9 +144,10 @@ export class Look {
     } else {
       this.toon.unstyle();
       this.lowCasters(false);
-      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: P.msaa });
+      const { screenAA } = venueBuffers('lot57', deviceClass().phone, innerWidth, innerHeight, pr);
+      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: screenAA ? 0 : P.msaa });
       const c = new EffectComposer(r, rt);
-      // Only the scene uses 4x MSAA and depth. The cloned target (rt2) is the RenderPass destination.
+      // Only the scene uses depth and optional MSAA. The clone (rt2) is the RenderPass destination.
       c.renderTarget1.samples = 0;
       c.renderTarget1.depthBuffer = false;
       const names: string[] = [];
@@ -154,6 +157,7 @@ export class Look {
         // Ambient occlusion reads the normal pass's depth texture. Both filters draw fullscreen.
         g.gtaoRenderTarget.depthBuffer = g.pdRenderTarget.depthBuffer = false;
         if (pr > 1) compactVenueAO(g, r);
+        if (deviceClass().phone) phoneOcclusion(g);
         // strong in the yard's contact areas: under the tables and benches, round the planters' and the Shed's feet,
         // between the chairs, under the canopies (nearly two metres' reach, weighted to what's close, the occluders
         // taken as thick, no fall-off with distance along a sample's path, the result raised to 2.2: three's
@@ -181,8 +185,9 @@ export class Look {
         c.addPass(this.bloom); names.push('bloom (UnrealBloom)');
       }
       c.addPass(new OutputPass()); names.push('output (tone map, sRGB)');
+      if (screenAA) { c.addPass(venueFXAA()); names.push('FXAA'); }
       if (P.grade) { this.grade = new ShaderPass(GradeShader); this.grade.uniforms.uPunch.value = P.ao ? 1 : 0; c.addPass(this.grade); names.push('grade (vignette, split tone, golden hour)'); }
-      if (P.msaa) names[0] += `, MSAA ${P.msaa}x`;
+      if (c.renderTarget2.samples) names[0] += `, MSAA ${c.renderTarget2.samples}x`;
       this.passNames = names;
       c.setPixelRatio(pr); c.setSize(innerWidth, innerHeight);
       this.composer = c;
@@ -217,6 +222,11 @@ export class Look {
   warmRetro() { this.retro?.warm(); }
   /** the window changed size */
   resize(pr: number) {
+    const { screenAA } = venueBuffers('lot57', deviceClass().phone, innerWidth, innerHeight, pr);
+    if (this.composer && this.composer.renderTarget2.samples !== (screenAA ? 0 : PIPE[this.quality].msaa)) {
+      this.apply(this.quality, pr);
+      return;
+    }
     this.composer?.setPixelRatio(pr); this.composer?.setSize(innerWidth, innerHeight);
     if (this.retro) { const s = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.retro.setSize(s.x, s.y); }
   }
@@ -396,7 +406,7 @@ export class Look {
       passes: [...this.passNames],
       sunAlt: this.sunAlt, gold: +this.gold.toFixed(3), mirror: !!this.mirror?.mesh.visible,
       rimGain: [RIM_GAIN.value.x, RIM_GAIN.value.y],
-      msaa: P.msaa, shadowMap: { size: this.sun.shadow.mapSize.x, type: r.shadowMap.type === THREE.BasicShadowMap ? 'hard (basic)' : 'soft (PCF soft)' },
+      msaa: this.composer?.renderTarget2.samples ?? 0, shadowMap: { size: this.sun.shadow.mapSize.x, type: r.shadowMap.type === THREE.BasicShadowMap ? 'hard (basic)' : 'soft (PCF soft)' },
       anisotropy: Math.min(P.aniso, r.capabilities.getMaxAnisotropy()),
       shadowSpots: this.spots.length, spotsLit: this.spots.filter((s) => s.intensity > 0).length,
       toon: { ...this.toon.counts },

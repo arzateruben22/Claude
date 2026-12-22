@@ -1,3 +1,4 @@
+import { deviceClass } from '../game/render/budget';
 // Lot 57 on foot: Phase 1 of PROJECT_OC_ON_FOOT.md, a standalone page (not yet the game). Our own fictional taproom
 // and yard at the real spot on East Orangewood Avenue in Anaheim, built in code; the rest of the block and the
 // Orangewood frontage from OpenStreetMap through Overture (ODbL, credited on screen). You walk it as your driver from
@@ -9,6 +10,7 @@
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
 import { sampleFigures, type FigureSample } from './engine/figure-probe';
+import { venueRatio } from './engine/venue-resolution';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
 import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
@@ -107,13 +109,22 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
 
   // ------------------------------------------------------------------------------------------ build the world
   const steps: [string, number][] = [['Painting the textures', 0.08], ['Laying out Orangewood and the block', 0.2], ['Building the Shed and the yard', 0.38], ['Striping the lot', 0.46], ['Baking the night lights', 0.6], ['Mapping where you can walk', 0.72], ['Your driver', 0.78], ['Your driver, up close', 0.84], ['The regulars and the staff', 0.9], ['Parking cars', 0.96]];
-  let si = 0; const stage = async () => { loading(steps[si][1], steps[si][0] + '…'); si++; await nextFrame(); await nextFrame(); };
+  let si = 0;
+  const stage = async () => {
+    loading(steps[si][1], steps[si][0] + '…');
+    si++;
+    // A hidden lot has no progress card to repaint. Keep yielding between
+    // work chunks, reserving the extra paint only for direct landings.
+    await nextFrame();
+    if (!embed?.crossing) await nextFrame();
+  };
   const t0 = performance.now();
   await stage();
   // the screen in the Shed shows the game's own local leaderboard (Speed Survival), labelled as the game does
   const runs = (() => { try { return localBoard('survival'); } catch { return []; } })();
   const board = { title: 'Pursuit · best runs', rows: runs.slice(0, 6).map((r) => ({ name: r.road || 'Run', value: Math.round(r.score).toLocaleString('en-US') })), empty: 'No runs on this device yet. Go drive.' };
   const mats = makeMats(board);
+  const arrivalMaps: (THREE.Texture | null)[] = [];
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
   await stage();
   const kit = new Kit();
@@ -133,7 +144,15 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const treeTris = buildTrees(kit, mats, [...venue.trees, ...lot.trees]);
   await stage();
   const world = new THREE.Group(); world.name = 'world'; scene.add(world);
-  const worldMeshes = kit.finish(world, kit.emitters, true);
+  const worldMeshes: THREE.Mesh[] = [];
+  let sliceStart = performance.now();
+  for (const mesh of kit.batches(world)) {
+    worldMeshes.push(mesh);
+    if (embed?.crossing && performance.now() - sliceStart >= 4) {
+      await nextFrame();
+      sliceStart = performance.now();
+    }
+  }
   // Join only matching materials after the bake. The outer pavement stays
   // separate from venue-concrete so the tap-wall occluder can still hide it.
   // On Low the lamp poles and shed walls cast, but the street metal and
@@ -456,8 +475,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const applyQuality = (qq: Quality, rebuildPeople: boolean) => {
     const P = PRESET[qq];
     quality = qq;
-    const mobileUltra = coarse && qq === 'ultra';
-    env.setQuality(mobileUltra ? 3072 : P.shadows, 2600);
+    const mobileUltra = deviceClass().phone && qq === 'ultra';
+    env.setQuality(mobileUltra ? 2048 : P.shadows, 2600);
     if (mobileUltra) {
       // Keep Ultra's full 88 m span. Environment normally chooses HD's narrower box for a sub-4K map.
       const sc = env.sun.shadow.camera;
@@ -466,7 +485,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     }
     renderer.shadowMap.enabled = P.shadows > 0;
     world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = P.shadows > 0 && !!m.userData.cast && (qq === 'ultra' || !m.name.endsWith('venue-plants')); });
-    const pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
+    const pr = venueRatio('lot57', quality, deviceClass().phone, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR));
     buffer.resize(innerWidth, innerHeight, pr);
     // a few real lights near you on High and Ultra (the yard's strings and heaters), so your driver is lit by them
     while (pointLights.length > P.lights) { const l = pointLights.pop()!; scene.remove(l); l.dispose(); }
@@ -515,7 +534,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   };
   applyQuality(quality, false);
   const onResize = () => {
-    const P = PRESET[quality], pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
+    const P = PRESET[quality], pr = venueRatio('lot57', quality, deviceClass().phone, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR));
     buffer.resize(innerWidth, innerHeight, pr);
     look.resize(pr);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -809,7 +828,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
-      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead]);
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead], arrivalMaps);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;

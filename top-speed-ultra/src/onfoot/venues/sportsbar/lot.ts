@@ -4,6 +4,7 @@
 // aisle 415, the ride-share pick-up box opposite the door, and 6 m pole lights (ours; no lamps are mapped here). The
 // parked cars are the bar's own ParkedCars (parked.ts, Lot 57's idea) on the bar's own stalls (local metres, every one facing 0 or pi) and your car is
 // Lot 57's yourCar, plus our own 152-triangle stand-in of it, built the way Lot 57's stand-in is built (L5).
+import { courtMarks } from '../../../game/venueCourt';
 import { BAR_POLES } from '../../../game/anaheim/VenueLots';
 import * as THREE from 'three';
 import { Batch, Kit, P2, offsetLine, rand } from '../../engine/geom';
@@ -13,7 +14,7 @@ import type { Frame } from '../../engine/frame';
 import type { BarMats } from './mats';
 import { decodeGame, SliceJson } from './def';
 import { AISLE416_TAIL, FRONT, fd } from './layout';
-import { lod } from './lod';
+import { lod, lodPart } from './lod';
 
 export interface BarLot { colliders: Collider[]; aisle: P2[]; aisleRibbon: P2[]; door: { x: number; z: number }; spawn: { x: number; z: number } }
 
@@ -103,6 +104,27 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
     if (s.mine) for (let z = s.z - D / 2 + 0.6; z < s.z + D / 2 - 0.4; z += 1.1)
       mark.ribbon([[s.x - 0.25, z], [s.x + 0.25, z]], 0.12, 0.031, 0xc3f23a);
   }
+  // Paint the same crossing and lit wayfinding blades that a driver sees.
+  // The lot is world aligned here, so its local origin is the only transform.
+  const corner = ([gx, y, gz]: number[]) => {
+    const [x, z] = F.toLocal(gx, gz);
+    return [x, y || 0.038, z];
+  };
+  courtMarks((colour, lit, a, b, c, d) => {
+    mark.emit = lit ? [0, 2.15, 0] : null;
+    mark.quad(corner(a), corner(b), corner(c), corner(d), colour);
+  });
+  mark.emit = null;
+
+  // A cut and repaved utility trench across the drive. Let the aggregate
+  // show through the sealant and break up the tiled ground at a long scale.
+  const trench = [[-6618.2,-9355.3],[-6616.7,-9358.5],[-6614.1,-9363.7],[-6613.8,-9366]] as P2[];
+  // Keep Low's banded shadows clean. The tinted aggregate and thin joints
+  // are only distinct in the continuous shading of HD and Ultra.
+  const joints = trench.map(toL), repair = lodPart(asphalt, 'fine');
+  repair.ribbon(joints, 0.96, 0.018, 0xced3d5);
+  for (const side of [-1, 1]) repair.ribbon(offsetLine(joints, side * 0.46), 0.045, 0.02, 0x989491);
+
   // 6 m pole lights round the courtyard and by the front (ours)
   // (2026-12-09, the lot 30% smaller: it ends at LOT_CUT_X, -6640) the median's fourth pole (-6644) is gone with the
   // west end, and the drive's west pole moved in from -6645 to the end of the stall row, 4 m short of the bed's kerb
@@ -112,11 +134,13 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
     // more HD): a site-cast base with a chamfered top and its anchor bolts, a tapered round pole in dark bronze with
     // a hand-hole cover, a mast arm (two, back to back, on the courtyard's median) and flat LED shoebox heads, their
     // lens underneath. Same light, same collider
-    concLo.cyl(x, 0, z, 0.24, 0.24, 0.45, 10, 0xb9b3a7);
+    concLo.cyl(x, 0, z, 0.3, 0.3, 0.45, 8, 0xb9b3a7);
+    mark.cyl(x, 0.25, z, 0.306, 0.304, 0.13, 10, 0xf0ac39, false);
     steelLo.cyl(x, 0.45, z, 0.08, 0.06, 5.6, 8, 0x3a3d40, false);
-    headsLo.box(x, 6.1, z, 0.5, 0.12, 0.5, 0xffffff);
-    concHi.cyl(x, 0, z, 0.3, 0.29, 0.62, 16, 0xbdb7ab);
-    concHi.cyl(x, 0.62, z, 0.29, 0.21, 0.08, 16, 0xc4beb2);
+    steelLo.box(x, 6.04, z, 1.85, 0.105, 0.34, 0x2b323a);
+    headsLo.box(x, 5.97, z, 1.7, 0.06, 0.32, 0xffffff);
+    concHi.cyl(x, 0, z, 0.3, 0.29, 0.62, 12, 0xbdb7ab, false);
+    concHi.cyl(x, 0.62, z, 0.29, 0.21, 0.08, 12, 0xc4beb2);
     for (const [bx, bz] of [[0.13, 0.13], [-0.13, 0.13], [0.13, -0.13], [-0.13, -0.13]]) steelHi.cyl(x + bx, 0.62, z + bz, 0.022, 0.018, 0.09, 6, 0x56524c);
     steelHi.box(x, 0.715, z, 0.34, 0.03, 0.34, 0x34302b);
     steelHi.cyl(x, 0.73, z, 0.105, 0.07, 5.27, 14, 0x34302b, false);
@@ -129,7 +153,7 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
       steelHi.box(x + sx * 0.92, 6.01, z, 0.56, 0.035, 0.3, 0x3a3631);
       headsHi.box(x + sx * 0.92, 5.9, z, 0.56, 0.018, 0.32, 0xffffff);
     }
-    kit.light({ x, y: 6.0, z, i: 110, ch: 1, reach: 26, down: 2.0 });
+    kit.light({ x, y: 6.0, z, i: 142, ch: 1, reach: 24, down: 1.65 });
     col.push(circ(x, z, 0.3, 'pole', true));
   }
   // your car's driver door and the spawn, turned with your stall (the module map's lot.ts row, from L7 and L8)
