@@ -1,0 +1,176 @@
+/* Chat boxes in Liquid Glass (2026-12-21): the shared LAYOUT for the two takes (g1.css "Clear", g2.css "Neon glass").
+
+   This file is layout only: places, grid, gaps, sizes and type. It draws NO material (no backgrounds, borders,
+   shadows, filters or colours beyond plain white text). Everything a slab looks like belongs to the take.
+   The places and sizes copy the game's own rules (inventory.md has the file and line of each):
+     - the talk panel: src/onfoot/index.html #talkPanel.on (Diamond Boulevard) and sportsbar.html (Vega & Vinnie's)
+     - the typing box: #chatBox / .cbw / .cbm / .cbr / #chatInput / #chatSend / .x (both pages, same rules)
+     - the speech bubbles: sportsbar.html #speech .say (Vega & Vinnie's only; Diamond Boulevard has none)
+     - the drive's chat dock: src/ui/proximityChat.css .pc-dock (owner mode + Settings > Testing only)
+
+   ---------------------------------------------------------------------------------------------------------------
+   CLASS LIST (what a take styles)
+   ---------------------------------------------------------------------------------------------------------------
+   html.no-glass      the phone asked for less transparency (&fallback=1): a take draws its solid ~88% tint here
+   .cg                root of the phone screen (one per page); data-scene, data-state, data-venue (lot|vv|drive),
+                      data-shape (p|l), data-light (day|dim: dim is night or indoors on foot) on it
+   .cg-bg             the backdrop picture (a real game frame, HUD hidden)
+   .cg-hud            the game's own buttons, laid in from its own frame (&hud=1; not for the takes)
+   .cg-glass          on EVERY slab that should be glass: the talk panel, the typing box, each bubble, and the drive's
+                      chat dock (one slab for the whole dock)
+   .cg-stage          the layer the chat boxes sit in (over .cg-bg)
+   .cg-panel          a chat panel: the talk panel is .cg-panel.cg-talk, the typing box .cg-panel.cg-type
+   .cg-talk           the talk panel (with .cg-panel)
+   .cg-typewrap       the strip holding the typing box, fixed directly over the keyboard (layout only, not glass)
+   .cg-row            the typing box's row: cancel, field, Send
+   .cg-type           the typing box (with .cg-panel)
+   .cg-meta           the typing box's top row ("Say something to Dani" ... "31/80")
+   .cg-count          the character count in .cg-meta (and in the drive's field row)
+   .cg-name           the speaker's name (Chakra Petch, small capitals). Inside .cg-panel, .cg-bubble, .cg-msg
+   .cg-line           the spoken line (Inter). Inside .cg-panel, .cg-bubble, .cg-msg
+   .cg-cap            the talk panel's caption block (name + line), grid area "line"
+   .cg-chips          the talk panel's answer row, grid area "chips"
+   .cg-btn            a capsule button. With .primary (the main answer) or .ghost ("Type your own"; the drive's
+                      dock buttons are .cg-btn.ghost too, .cg-btn.on for a pressed one)
+   .cg-btn small      the little label over a button's words ("Answer", "Or")
+   .cg-x              the talk panel's close (a 44 px circle)
+   .cg-field          the text field (typing box; drive dock); .caret inside it is the text cursor (currentColor)
+   .cg-send           Send
+   .cg-cancel         the typing box's cancel (a 44 px circle, an x)
+   .cg-kb             the grey block standing in for the phone's keyboard (not glass; not for the takes)
+   .cg-bubble         a speech bubble over a head; .far for a farther (smaller) one; .below when under the head;
+                      .you for your own line (first person: low in the middle, tail down at you)
+   .cg-tail           the bubble's small tail toward the head (a 10 px square turned 45 degrees, half under the slab)
+   .cg-chat           the drive's chat dock (one slab, top left; the parts below sit on it)
+   .cg-chat-test      the dock's "Proximity chat · test" label
+   .cg-msgs           the dock's list of lines
+   .cg-msg            one line in the dock (.mine for yours)
+   .cg-chat-box       the dock's field row (field, count, Send)
+   .cg-quick          the dock's row of buttons (Chat, Voice off, Nearby, Hide). The drive has no quick-reply chips
+                      today (inventory.md); this row is what sits there
+   .cg-chrome         the study's own label (hidden with &bare=1; not part of the game)
+
+   Custom properties a take may read: --cg-sa-t/-r/-b/-l (the safe areas, &notch=1 forces a 34 px bottom).
+   Every tappable thing here is 44 px or larger. Type: Chakra Petch for .cg-name, Inter for everything else;
+   nothing under 12 px; the talk panel's line 16 px upright, 15 px sideways (the game's own sizes).
+*/
+
+@font-face { font-family: "Chakra Petch"; src: url("../menu-look-2026-12-21/fonts/chakra-petch-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Chakra Petch"; src: url("../menu-look-2026-12-21/fonts/chakra-petch-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Chakra Petch"; src: url("../menu-look-2026-12-21/fonts/chakra-petch-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "Inter"; src: url("../menu-look-2026-12-21/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+
+:root {
+  --cg-sa-t: env(safe-area-inset-top, 0px); --cg-sa-r: env(safe-area-inset-right, 0px);
+  --cg-sa-b: env(safe-area-inset-bottom, 0px); --cg-sa-l: env(safe-area-inset-left, 0px);
+  --cg-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --cg-cond: "Chakra Petch", "Inter", system-ui, sans-serif;
+}
+html.notch { --cg-sa-b: max(34px, env(safe-area-inset-bottom, 0px)); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+body { font-family: var(--cg-sans); color: #fff; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; margin: 0; }
+/* a take draws its own buttons and field: the browser's own look is cleared here, nothing added */
+button, input { -webkit-appearance: none; appearance: none; background: none; border: 0; padding: 0; }
+button { cursor: pointer; }
+svg { display: block; }
+
+.cg { position: fixed; inset: 0; overflow: hidden; }
+.cg-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.cg-hud { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cg-stage { position: absolute; inset: 0; }
+.cg [hidden] { display: none !important; }
+
+/* ------------------------------------------------------------------------------------------------ the talk panel
+   (index.html #talkPanel.on: a grid "line x" / "chips chips", 44 px close, the default answer and "Type your own"
+   side by side; upright 200 px over the foot (Vega & Vinnie's 196), sideways 12 px. The game has it 76 px up at Vega &
+   Vinnie's, over its chat button and over the speaker's face: here it is at the foot, and that button steps aside) */
+.cg-panel.cg-talk {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(132px + var(--cg-sa-b));
+  width: min(560px, calc(100% - 24px - var(--cg-sa-l) - var(--cg-sa-r)));
+  display: grid; grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "line x" "chips chips";
+  column-gap: 8px; row-gap: 8px; align-items: start;
+  padding: 10px 10px 10px 14px; border-radius: 16px;
+}
+.cg-cap { grid-area: line; padding: 3px 0 0; min-height: 22px; text-align: left; }
+.cg-name { display: block; font-family: var(--cg-cond); font-weight: 600; font-size: 13px; line-height: 1.25; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 2px; }
+.cg-talk .cg-line { display: block; font-size: 16px; line-height: 1.35; font-weight: 500; }
+.cg-x { grid-area: x; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.cg-x svg, .cg-cancel svg { width: 20px; height: 20px; }
+.cg-chips { grid-area: chips; display: flex; flex-direction: row; gap: 8px; }
+.cg-btn { display: block; text-align: left; border-radius: 999px; }
+.cg-chips .cg-btn { flex: 1 1 0; min-width: 0; min-height: 50px; padding: 6px 16px; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.cg-btn small { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; line-height: 1.2; }
+
+.cg[data-venue="lot"][data-shape="p"] .cg-talk { bottom: calc(200px + var(--cg-sa-b)); }
+.cg[data-venue="vv"][data-shape="p"] .cg-talk { bottom: calc(196px + var(--cg-sa-b)); }
+.cg[data-shape="l"] .cg-talk { padding: 8px 8px 8px 12px; row-gap: 6px; }
+.cg[data-venue="lot"][data-shape="l"] .cg-talk { bottom: calc(12px + var(--cg-sa-b)); width: min(480px, calc(100% - 360px)); }
+.cg[data-venue="vv"][data-shape="l"] .cg-talk { bottom: calc(12px + var(--cg-sa-b)); width: min(460px, calc(100% - 380px)); }
+.cg[data-shape="l"] .cg-talk .cg-line { font-size: 15px; }
+.cg[data-shape="l"] .cg-chips .cg-btn { min-height: 46px; font-size: 14px; }
+
+/* ------------------------------------------------------------------------------------------------ the typing box
+   (#chatBox: fixed to the visual viewport's bottom, so it rides directly on top of the phone's keyboard; .cbw at most
+   560 px wide, centred; .cbm the "Say something to Dani" row; .cbr cancel, the field, Send) */
+.cg-kb { position: absolute; left: 0; right: 0; bottom: 0; height: 291px; background: #8a8d93; }
+.cg[data-shape="l"] .cg-kb { height: 200px; }
+.cg-typewrap { position: absolute; left: 0; right: 0; bottom: 291px;
+  padding: 6px calc(10px + var(--cg-sa-r)) calc(10px + var(--cg-sa-b)) calc(10px + var(--cg-sa-l)); }
+.cg[data-shape="l"] .cg-typewrap { bottom: 200px; }
+.cg-panel.cg-type { max-width: 560px; margin: 0 auto; padding: 8px 8px 8px 10px; border-radius: 22px; }
+.cg-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 4px 6px; font-size: 12px; line-height: 1.3; }
+.cg-meta .cg-name { display: inline; font-size: 12px; margin: 0; letter-spacing: 0.06em; }
+.cg-count { font-size: 12px; font-variant-numeric: tabular-nums; }
+.cg-row { display: flex; align-items: center; gap: 8px; }
+.cg-cancel { flex: none; width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.cg-field { flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 16px; font-weight: 500; line-height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
+.cg-field .caret { display: inline-block; width: 2px; height: 20px; margin-left: 1px; background: currentColor; }
+.cg-send { flex: none; min-width: 64px; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 800; }
+
+/* ------------------------------------------------------------------------------------------------ speech bubbles
+   (sportsbar.html #speech .say: at most 300 px (upright 28ch + 26 px), padding 6 12 7, radius 14, name then at most
+   two lines, a tail 10 px down to the head point; the box sits 10 px over the head. The game's name is 10.5 px and
+   its line 13.5-14 px: raised here to the brief's 12 px floor (name) and 15 px (every line, near or far)) */
+.cg-bubble { position: absolute; left: 0; top: 0; max-width: min(300px, calc(100vw - 16px)); padding: 6px 12px 7px; border-radius: 16px; }
+.cg[data-shape="p"] .cg-bubble { max-width: calc(28ch + 26px); }
+.cg-bubble .cg-name { font-size: 12px; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.cg-bubble .cg-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.3; }
+.cg-bubble.far { padding: 5px 10px 6px; border-radius: 14px; max-width: min(258px, calc(100vw - 16px)); }      /* 258: at 15 px its lines break where they did at 14 in 240 */
+.cg-bubble.far .cg-line { font-size: 15px; }
+.cg-tail { position: absolute; left: var(--cx, 50%); bottom: -5px; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); }
+.cg-bubble.below .cg-tail { bottom: auto; top: -5px; }
+
+/* ------------------------------------------------------------------------------------------------ the drive's chat
+   (proximityChat.css .pc-dock: top left under the HUD's top-left cluster (--pc-top + 10 px), min(320 px, 100vw -
+   24 px) wide, a column of slabs 6 px apart: the test label, the last lines (6 while the box is open), the box, the
+   buttons; on a phone (.pc-coarse) the buttons are 44 px) */
+.cg-chat { position: absolute; left: calc(var(--cg-sa-l) + 12px); top: calc(max(var(--pc-top, 0px), var(--cg-sa-t)) + 10px);
+  width: min(320px, calc(100vw - 24px - var(--cg-sa-l) - var(--cg-sa-r))); display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px;
+  font-size: 13px; line-height: 1.35; font-weight: 500; }
+.cg-chat-test { margin: 0; padding: 5px 10px; border-radius: 12px; font-size: 12px; line-height: 1.3; }
+.cg-chat-test .cg-name { display: inline; font-size: 12px; margin: 0 4px 0 0; }
+.cg-msgs { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; justify-items: start; }
+.cg-msg { padding: 5px 12px; border-radius: 14px; overflow-wrap: anywhere; max-width: 100%; }
+.cg-msg .cg-name { display: inline; font-size: 12px; margin: 0 6px 0 0; }
+.cg-msg .cg-line { font-size: 15px; }
+.cg-chat-box { display: flex; gap: 6px; align-items: center; padding: 4px; border-radius: 999px; }
+.cg-chat-box .cg-field { font-size: 15px; min-height: 44px; }
+.cg-chat-box .cg-count { flex: none; }
+.cg-quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.cg-quick .cg-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.cg-quick .cg-btn i { font-style: normal; font-variant-numeric: tabular-nums; }
+/* measured in the drive (assets/README.md): upright the phone HUD's rule (.app[data-hud="pp"]) makes the dock 250 px
+   wide, 8 px in, under a 104 px HUD cluster; sideways 320 px wide, 12 px in, under a 73 px cluster (assets/today-drive-l.jpg
+   has the dock at 83 px) */
+.cg[data-shape="p"] .cg-chat { --pc-top: 104px; left: calc(var(--cg-sa-l) + 8px); width: min(250px, calc(100vw - 140px)); }      /* the game's own rule: 100vw - the 100 px map - 40 */
+.cg[data-shape="l"] .cg-chat { --pc-top: 73px; }
+/* the daytime drive is the game's Retro look (what a new player gets): upright its map is 112 px, so its dock is 238 px wide,
+   and it sits under a 148 px cluster */
+.cg[data-scene="drive-day"][data-shape="p"] .cg-chat { --pc-top: 148px; width: min(250px, calc(100vw - 152px)); }
+
+/* ------------------------------------------------------------------------------------------------ the study's label */
+.cg-chrome { position: absolute; right: 6px; top: 50%; transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; font: 600 12px/1 var(--cg-sans); color: #fff; opacity: 0.7; pointer-events: none; text-shadow: 0 1px 2px #000; }
+html.bare .cg-chrome { display: none; }

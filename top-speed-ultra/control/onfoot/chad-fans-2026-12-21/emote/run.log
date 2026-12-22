@@ -1,0 +1,109 @@
+PASS core: a woman among the guests, free, is eligible
+PASS core: never a man, staff, someone talking with you, your group, or someone busy
+PASS core: 18 m first (six within 10 m, seven wanted: the six): {"r":18,"n":6}
+PASS core: fewer than four within 18 m: 35 m (two near, five at 30 m, five wanted): {"r":35,"n":5}
+PASS core: still fewer: whoever there is within 35 m (two): 2
+PASS core: nobody eligible: nobody picked (the solo ending)
+PASS core: the arc has room for 4 to 7, at least 0.7 m apart, 1.4 to 2.1 m out, within 78 degrees: 4: 4 places, gap 0.82 m, 1.55-1.55 m, 46 deg; 5: 5 places, gap 0.82 m, 1.55-1.55 m, 61 deg; 6: 6 places, gap 0.70 m, 1.50-2.10 m, 46 deg; 7: 7 places, gap 0.73 m, 1.50-2.10 m, 48 deg
+PASS core: the press starts it
+PASS core: 4 to 7 come, all women: 4: 5,6,10,0
+PASS core: each ends 1.1 to 2.4 m from him, facing him within 25 degrees: [[1.55,0],[1.55,0],[1.55,0],[1.55,0.5]]
+PASS core: hearts on while she is out
+PASS core: no arriving line twice: 4 lines
+PASS core: at most 3 flashes in any second: 12 flashes, worst second 3
+PASS core: it ends on the timer (14 s), Chad says his line: timer
+PASS core: hearts off after
+PASS core: everyone handed back in her place (within 0.5 m)
+PASS core: the cooldown holds (a press in it does nothing): cool
+PASS core: after 40 s it can run again
+PASS core: a second press wraps it up: button
+PASS core: walking 5 m off wraps it up: walked
+PASS core: nobody eligible: the solo ending ("…Tough crowd."), nobody moves: ["…Tough crowd."]
+PASS core: the gate blocks it (a Cops and Robbers round): nothing starts, and it opens again: press while blocked: off
+PASS core: a mode that starts mid-emote wraps it up: blocked
+PASS core: walk-by hello at most once a guest a visit, at most one every 20 s: [true,false,false,true]
+PASS core: hello lines are the brief's greetings, none of the last three again: Sorry. I'm being normal. I'm normal. | Hi! Wow. Hi. | I love the suit. Sorry. Hi. | Oh my gosh, hi. You're Chad, right? | Sorry. I'm being normal. I'm normal. | Hi! Wow. Hi. | I love the suit. Sorry. Hi. | Oh my gosh, hi. You're Chad, right?
+PASS lot57 HUD idle 390x844: the button is 44 px or more, inside the screen with an 8 px margin: 54x54 at 307,592
+PASS lot57 HUD idle 390x844: the button overlap nothing else on the HUD: 7 others
+PASS lot57 HUD idle 390x844: labelled "Fan Club (Chad's emote)" for a screen reader, F on a keyboard: Fan Club (Chad's emote) / F
+PASS lot57 HUD idle 844x390: the button is 44 px or more, inside the screen with an 8 px margin: 54x54 at 761,216
+PASS lot57 HUD idle 844x390: the button overlap nothing else on the HUD: 7 others
+PASS lot57 HUD idle 844x390: labelled "Fan Club (Chad's emote)" for a screen reader, F on a keyboard: Fan Club (Chad's emote) / F
+lot57 stage {"x":-5093.26,"z":-8360.875,"yaw":2.681,"room":7,"near":7}
+PASS lot57: the press starts it: start
+PASS lot57: 4 to 7 fans come: 6: Dani, Sam, Tomás, Marco, Tomás, Marco
+PASS lot57: every fan is a woman among the guests (cast presentation f), none on staff: [{"id":20,"name":"Dani","cast":"jas-cruz","staff":false},{"id":19,"name":"Sam","cast":"leila-farahani","staff":false},{"id":15,"name":"Tomás","cast":"kate-morgan","staff":false},{"id":14,"name":"Marco","cast":"jas-cruz","staff":false},{"id":8,"name":"Tomás","cast":"kate-morgan","staff":false},{"id":7,"name":"Marco","cast":"jas-cruz","staff":false}]
+PASS lot57: each ends 1.1 to 2.4 m from him, facing him within 25 degrees: [["Dani",1.5,0],["Sam",1.5,0],["Tomás",2.05,0],["Marco",2.05,0.1],["Tomás",2.1,0],["Marco",1.5,0]]
+PASS lot57: no fan within 40 m moves 0.3 m with still legs: []
+PASS lot57: walking fans' planted feet keep to the ground (foot slide 0.3 or under; 6 walks measured): [{"id":"8:b:b2b0cec3","who":"Tomás regular/circle idle m1 fan#8","ratio":0.091,"walked":11.77},{"id":"7:b:f2cb307a","who":"Marco regular/circle idle m1 fan#7","ratio":0.107,"walked":14.05},{"id":"20:b:522fefb5","who":"Dani regular/seat idle m1 fan#20","ratio":0.115,"walked":2.53},{"id":"19:b:6a5f4cd2","who":"Sam regular/seat idle m1 fan#19","ratio":0.111,"walked":3.58},{"id":"15:b:ba3b537c","who":"Tomás regular/seat idle m1 fan#15","ratio":0.083,"walked":1.49},{"id":"14:b:fabe693c","who":"Marco regular/seat idle m1 fan#14","ratio":0.109,"walked":2.26}]
+PASS lot57: hearts on every fan while they're with him
+PASS lot57: no line said twice: 6 lines
+PASS lot57: at most 3 flashes in any second: 12 flashes, worst second 3
+PASS lot57: at most 3 speech bubbles on screen: 3
+PASS lot57: it ends on the timer, with Chad's line: timer
+PASS lot57: the pictures go on the lifetime count in the profile (a number only): 12 this time, 12 kept
+PASS lot57 HUD running 390x844: the button is 44 px or more, inside the screen with an 8 px margin: 54x54 at 307,592
+PASS lot57 HUD running 390x844: the button and its Photos chip overlap nothing else on the HUD: 6 others
+PASS lot57 HUD running 390x844: labelled "Fan Club (Chad's emote)" for a screen reader, F on a keyboard: Fan Club (Chad's emote): running, press to wrap up / F
+PASS lot57 HUD running 844x390: the button is 44 px or more, inside the screen with an 8 px margin: 54x54 at 761,216
+PASS lot57 HUD running 844x390: the button and its Photos chip overlap nothing else on the HUD: 6 others
+PASS lot57 HUD running 844x390: labelled "Fan Club (Chad's emote)" for a screen reader, F on a keyboard: Fan Club (Chad's emote): running, press to wrap up / F
+PASS lot57: the ring drains while it runs; the Photos chip shows: on run --fan-k 0.29
+PASS lot57: Low frame with the emote running within 150 calls and 250k triangles: 69 calls, 128.2k
+PASS lot57: the ring refills in the cooldown: cool
+PASS lot57: hearts off after (none of them): []
+PASS lot57: every fan back within 0.5 m of where she was, or in her seat again: [{"id":20,"name":"Dani","d":0,"seated":true,"ok":true},{"id":19,"name":"Sam","d":0,"seated":true,"ok":true},{"id":15,"name":"Tomás","d":0,"seated":true,"ok":true},{"id":14,"name":"Marco","d":0,"seated":true,"ok":true},{"id":8,"name":"Tomás","d":0,"seated":false,"ok":true},{"id":7,"name":"Marco","d":0,"seated":false,"ok":true}]
+PASS lot57: the cooldown holds (a press in it does nothing)
+PASS lot57: walking 5 m off wraps it up: start walked wrap
+PASS lot57: reduced motion: no flash sprites, no sparkle; the fans still come (and the shutter still sounds): {"rm0":{"flashes":12,"sparkles":2},"rm1":{"flashes":12,"sparkles":2,"fans":6,"taken":13}}
+PASS lot57: a second press wraps it up: start wrap button
+PASS lot57: during a Cops and Robbers round (the gate) the button is gone and the press does nothing: {"shown":false,"p":"off","back":true}
+PASS lot57: nobody eligible within 35 m: the solo ending ("…Tough crowd."), nobody comes: {"p":"start","solo":true,"fans":0,"log":[{"t":0,"kind":"press","who":"Chad","text":""},{"t":0.43,"kind":"pick","who":"","text":"0 within 35 m"},{"t":1.03,"kind":"solo","who":"Chad","text":"…Tough crowd."}]}
+PASS lot57: a woman opening a talk with Chad greets him with a fan line and heart eyes: {"tried":"Kenji","cap":"KenjiHi! Wow. Hi.","greet":true,"hearts":1,"panel":true,"fanBtn":"none","top":[true,true,true]}
+PASS lot57: the talk panel came up with its reply: true
+PASS lot57: with the talk panel up the Fan Club button is hidden and the panel's buttons are on top: {"fanBtn":"none","top":[true,true,true]}
+PASS lot57: HD frame with the emote running within 350 calls and 700k triangles: 128 calls, 443.8k
+PASS vv HUD idle 390x844: the button is 44 px or more, inside the screen with an 8 px margin: 54x54 at 307,602
+PASS vv HUD idle 390x844: the button overlap nothing else on the HUD: 7 others
+PASS vv HUD idle 390x844: labelled "Fan Club (Chad's emote)" for a screen reader, F on a keyboard: Fan Club (Chad's emote) / F
+PASS vv HUD idle 844x390: the button is 44 px or more, inside the screen with an 8 px margin: 54x54 at 769,174
+PASS vv HUD idle 844x390: the button overlap nothing else on the HUD: 7 others
+PASS vv HUD idle 844x390: labelled "Fan Club (Chad's emote)" for a screen reader, F on a keyboard: Fan Club (Chad's emote) / F
+vv stage {"x":-6630.905,"z":-9344.023,"yaw":-2.93,"room":7,"near":14}
+PASS vv: the press starts it: start
+PASS vv: 4 to 7 fans come: 7: Henry, Peter, Ruby, Ray, Ryan, Fernando, Sean
+PASS vv: every fan is a woman among the guests (cast presentation f), none on staff: [{"id":12,"name":"Henry","cast":"kate-morgan","staff":false},{"id":39,"name":"Peter","cast":"kate-morgan","staff":false},{"id":30,"name":"Ruby","cast":"kate-morgan","staff":false},{"id":17,"name":"Ray","cast":"jas-cruz","staff":false},{"id":16,"name":"Ryan","cast":"kate-morgan","staff":false},{"id":19,"name":"Fernando","cast":"leila-farahani","staff":false},{"id":11,"name":"Sean","cast":"jas-cruz","staff":false}]
+PASS vv: each ends 1.1 to 2.4 m from him, facing him within 25 degrees: [["Henry",2.05,0],["Peter",2.1,0],["Ruby",1.5,0.1],["Ray",2.1,0],["Ryan",1.5,0],["Fernando",1.5,0],["Sean",1.9,0]]
+PASS vv: no fan within 40 m moves 0.3 m with still legs: []
+PASS vv: walking fans' planted feet keep to the ground (foot slide 0.3 or under; 7 walks measured): [{"id":"17:b:33d1de0e","who":"Ray live lod1 fan#17","ratio":0.134,"walked":4.05},{"id":"12:b:4bd9c0df","who":"Henry live lod2 fan#12","ratio":0.155,"walked":4.41},{"id":"30:b:7b2a9f52","who":"Ruby live lod2 fan#30","ratio":0.17,"walked":12.11},{"id":"39:b:2ba48248","who":"Peter live lod2 fan#39","ratio":0.121,"walked":2.66},{"id":"16:b:f3c82066","who":"Ryan live lod2 fan#16","ratio":0.151,"walked":5.12},{"id":"19:b:53f76a81","who":"Fernando live lod1 fan#19","ratio":0.122,"walked":6.65},{"id":"11:b:9f324c99","who":"Sean live lod1 fan#11","ratio":0.093,"walked":3.26}]
+PASS vv: hearts on every fan while they're with him
+PASS vv: no line said twice: 7 lines
+PASS vv: at most 3 flashes in any second: 21 flashes, worst second 3
+PASS vv: at most 3 speech bubbles on screen: 3
+PASS vv: it ends on the timer, with Chad's line: timer
+PASS vv: the pictures go on the lifetime count in the profile (a number only): 21 this time, 21 kept
+PASS vv HUD running 390x844: the button is 44 px or more, inside the screen with an 8 px margin: 54x54 at 307,602
+PASS vv HUD running 390x844: the button and its Photos chip overlap nothing else on the HUD: 9 others
+PASS vv HUD running 390x844: labelled "Fan Club (Chad's emote)" for a screen reader, F on a keyboard: Fan Club (Chad's emote): running, press to wrap up / F
+PASS vv HUD running 844x390: the button is 44 px or more, inside the screen with an 8 px margin: 54x54 at 769,174
+PASS vv HUD running 844x390: the button and its Photos chip overlap nothing else on the HUD: 10 others
+PASS vv HUD running 844x390: labelled "Fan Club (Chad's emote)" for a screen reader, F on a keyboard: Fan Club (Chad's emote): running, press to wrap up / F
+PASS vv: the ring drains while it runs; the Photos chip shows: on run --fan-k 0.36
+PASS vv: Low frame with the emote running within 150 calls and 250k triangles: 88 calls, 119.2k
+PASS vv: the ring refills in the cooldown: cool
+PASS vv: hearts off after (none of them): []
+PASS vv: every fan back within 0.5 m of where she was, or in her seat again: [{"id":12,"name":"Henry","d":0,"seated":true,"ok":true},{"id":39,"name":"Peter","d":0.44,"seated":false,"ok":true},{"id":30,"name":"Ruby","d":0,"seated":true,"ok":true},{"id":17,"name":"Ray","d":0,"seated":false,"ok":true},{"id":16,"name":"Ryan","d":0,"seated":false,"ok":true},{"id":19,"name":"Fernando","d":0,"seated":false,"ok":true},{"id":11,"name":"Sean","d":0,"seated":true,"ok":true}]
+PASS vv: the cooldown holds (a press in it does nothing)
+PASS vv: walking 5 m off wraps it up: start walked wrap
+PASS vv: reduced motion: no flash sprites, no sparkle; the fans still come (and the shutter still sounds): {"rm0":{"flashes":21,"sparkles":2},"rm1":{"flashes":21,"sparkles":2,"fans":6,"taken":22}}
+PASS vv: a second press wraps it up: start wrap button
+PASS vv: during a Cops and Robbers round (the gate) the button is gone and the press does nothing: {"shown":false,"p":"off","back":true}
+PASS vv: a woman opening a talk with Chad greets him with a fan line and heart eyes: {"tried":"Brenda","cap":"BrendaDo you come here a lot? Please say yes.","greet":true,"hearts":1,"panel":true,"fanBtn":"none","top":[true,true,true]}
+PASS vv: the talk panel came up with its reply: true
+PASS vv: with the talk panel up the Fan Club button is hidden and the panel's buttons are on top: {"fanBtn":"none","top":[true,true,true]}
+PASS vv: HD frame with the emote running within 294 calls and 880k triangles: 192 calls, 323.1k
+PASS lot57: as any other character (mateo-reyes) there's no Fan Club button and the press does nothing: {"cast":"mateo-reyes","shown":false,"display":"none","press":"off"}
+PASS vv: as any other character (mateo-reyes) there's no Fan Club button and the press does nothing: {"cast":"mateo-reyes","shown":false,"display":"none","press":"off"}
+PASS no page errors
+
+105 passed, 0 failed

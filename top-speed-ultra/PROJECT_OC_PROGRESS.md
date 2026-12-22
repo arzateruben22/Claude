@@ -16887,3 +16887,133 @@ throttle opened the engine's filter by 3,600 Hz, right where a phone's speaker i
   numbers in it moved with the forward voice: reverse must stay under 1,200 Hz (1,800 before) and under half the forward
   voice's brightness (0.3 when that voice was 2.5 times as bright). The regression suite's sound level check expects the new
   trim. Not heard on a real iPhone.
+
+## 2026-12-21 ~6:53 PM PT: v95 live (menus pass, Founders' Road card, talk menu, venue music, walking)
+
+Both private links updated at 6:52 PM PT, test mode: main `1797907946-be62` (seq 93), V&V direct `1797907949-4d82` (seq 44; its
+known download-link warning is unchanged). Built from commit c9e9e2779. v94 was built and checked but never sent out: v95
+replaced it.
+
+- **In it since v93:** the menus pass (Rewards, the Founders' Road card with the car's picture, "Skip animation", Garage and
+  Wardrobe navigation); no closing date on Founders' Road; the two-choice talk panel; walkers that step; one track a venue; the
+  passport card hides the moment a sheet opens.
+- **Checks on the v95 code** (3:48 to 6:52 PM PT, machine load 10 to 25):
+  - `onfoot-talkwalk` 63 passed, 6 failed: the six known walking leftovers at Vega & Vinnie's (cards that move about a metre when a
+    guest settles; foot slide just over 0.3 on three short walks). `onfoot-walkers` 12/12, `venue-sound` 2/2, `onfoot-social` 21/21 on
+    the branch.
+  - Regression `boot,venues` 47/48 on v94: "the pill shows over a sheet", real and small (the card hid on a 250 ms timer); fixed with an
+    observer (c9e9e2779) and 3/3 on the final build at load 22.
+  - Regression `phone` 49/50: the notices check read a 1.6 s notice after it had gone; the check now catches it in the page and asserts
+    more (373dd961c), 2/2 on the final build.
+  - Regression `store,economy,economy-phone,economy-hyper` 38/38. `cast` 12/12 on the final build.
+  - `transitions` PASS, `vv-title` all passed, `ultra-rewards` without a failure (it prints no pass line), `ultra-storeflow` PASS after its
+    ages were brought to the 13+ rule. `progress` 109/109, `founder-extras` all passed, `store:check` ok.
+- **Not run:** the full suite; a real iPhone.
+- **Not in it yet** (on `claude/pursuit-one` since): Chad's suit and sunglasses, the engine about half as loud under throttle.
+
+## 2026-12-21 ~6:56 PM PT: Chad's emote, "Fan Club", at both walking venues (branch `claude/chad-fans-2026-12-21`)
+
+The owner's "unique emote (that's also seamless on the hud menu) that has girls like 4-7 and say omgggg can I get a
+picture etc and have heart eyes when they talk to him"; brief `owner-refs/briefs/chad-fans-2026-12-21.md`, Part 2.
+Chad's new look (Part 1) is another branch; the pictures here show the crowd's current Chad.
+
+What was built:
+- **Heart eyes** (`blocky/faces.ts`, `blocky/person.ts`): two new atlas rows for every face (hearts, hearts while
+  talking); `setExpression('hearts', w)` is its own switch, so the mouth still moves. The face atlas was 2048x1024
+  (8 MB, about 11 MB with mips) and is now 2048x1536 (12 MB, about 17 MB with mips), inside the phones' 4096 px limit.
+  Diamond Boulevard's level-1 crowd bodies are copies built off the main thread that the face rows never reached (they
+  don't blink or talk either); `lot57/fans.ts` moves their face decal to the hearts row and back.
+- **The shared core** `src/onfoot/engine/fan-club.ts` (pure, seeded): who can be a fan (a woman among the guests, free,
+  never staff, never someone talking with you or in your group), 18 m, then 35 m, then whoever there is; nobody means
+  the solo "…Tough crowd."; an arc 1.4 to 2.1 m in front of him (two rows for 6 or 7, 0.7 m apart, within 78 degrees);
+  the brief's lines with no repeats; phones up; at most 3 flashes a second; Chad's moves on the first flashes; the
+  three endings (14 s timer, walking 5 m off, a second press); goodbyes; hearts off 6 s into the wrap-up; a 40 s
+  cooldown. Its view `engine/fan-club-view.ts`: the button, ring and chip, three pooled speech bubbles (class
+  `fanSay`, in `#fanSays`, the same at both venues), the phones (one instanced box mesh, one draw call), flashes and the
+  lens sparkle (one Points draw call), arm poses, a synthesized chime and shutter (Web Audio, the venue's effects level),
+  and the lifetime picture count (`fanPhotos`, a number in `tsu.profile`; `saveProfile` keeps the larger count).
+- **The gate for Cops and Robbers** (and any timed on-foot task): `fanClubGate` in `src/onfoot/engine/fan-club.ts`. A
+  mode blocks it with one line, `fanClubGate.block('cops-round', true)` (false lifts it). While blocked the button is
+  hidden, a press does nothing and a running emote wraps up. V&V also blocks it during your own game.
+- **The button** on both pages (`#fanBtn`, `#fanChip`): shown only as Chad; sunglasses icon; 54 px; above the action
+  buttons; a ring that drains while it runs and refills in the cooldown; "Photos N"; F; labelled "Fan Club (Chad's
+  emote)". All its CSS sits in one block per page under `/* Fan Club (Chad's emote) */`. Its colours, radius, border,
+  shadow and blur come from the `--fan-*` variables at the top of that block (for the coming glass look). Hidden while
+  the talk panel or the chat box is up. The existing `#talkPanel`, `#caption` and `#chips` rules are untouched.
+- **Diamond Boulevard** (`lot57/fans.ts`; `npcs.ts` fanOn/fanMove/fanOff on the party guest's `away` path; a seated
+  fan stands from her seat and sits again after).
+- **Vega & Vinnie's** (`venues/sportsbar/fans.ts`; `crowd.ts` fan state). Fans are kept out of groups, visits, the
+  party, decisions and chat icons, and the chat icons are off while the fans are over.
+- **Heart eyes when they talk to him**: a woman opening a talk with Chad (Lot 57's join opener; V&V's join and talk)
+  says one of the brief's greetings with hearts for 2.5 s. The walk-by hello (`engine/onfoot-social.ts` Greeter `fan`
+  hook): a woman greets him the same way, at most once a guest a visit and one every 20 s.
+- Test hooks on both pages: `fans()`, `fanPress()`, `fanEligible()`, `fanStage()`, `fanGate()`, `fanCool()`,
+  `fanCast()`, `fanWhere()`.
+
+Checks (machine shared, 4 cores):
+- `npx tsc --noEmit -p .` clean; `npm run build` and both walking pages built.
+- `node tests/chad-fans.mjs --shots` (new): **105 passed, 0 failed** (`control/onfoot/chad-fans-2026-12-21/emote/run.log`).
+  - core: 25 checks.
+  - Lot 57: 6 fans, all women (cast jas-cruz, leila-farahani, kate-morgan), each 1.5 to 2.1 m away facing within 0.4
+    degrees. Foot slide 0.09 to 0.11 on 6 walks. Low frame 69 calls / 128.2k; HD 128 calls / 443.8k.
+  - V&V: 7 fans; foot slide 0.12 to 0.17 on 7 walks. Low 88 calls / 119.2k; HD 192 calls / 323.1k.
+  - Other characters: no button, and the press does nothing.
+- After the chat-icon change, `--only=vv,other --shots`: 41 passed, 0 failed (`run-vv-other-2.log`).
+- `tests/onfoot-walkers.mjs` 12/12. `tests/onfoot-social.mjs` 21/21. `tests/transitions.mjs dist/top-speed-ultra.html` PASS.
+- `tests/phone-budget.mjs` (measures only): 14.4 MB file; menu 403 calls / 562k; Pursuit 379 / 806k; no page errors.
+- `tests/onfoot-talkwalk.mjs dist after`: 63 passed, 6 failed. All six are the known V&V walk failures listed this
+  evening:
+  - cards jumping 0.91 m onto a seat (Luis, Camila);
+  - Elisa and Will 0.33 m at 17 m;
+  - foot slide Luis 0.341, Joe 0.31, Vanessa 0.302.
+  The frames it rewrote were restored.
+- `tests/sportsbar-s4.mjs --only=budgets --presets=low,hd`: 6 of 16. These are the known pursuit-one failures (Low
+  pass 123 and 122 > 118 calls, HD "live 67 of 70"). They run as the default character, so the emote is not involved.
+
+Not done, or different from the brief:
+- The walk-by hello is proven by the core's rate-limit checks only. No page check walks Chad past a group.
+- Chad's sunglasses touch is an arm pose on the people builder's bones. The pictures are taken from behind his shoulder,
+  so they don't show whether the hand reaches the lenses. In first person his moves are skipped and the sparkle shows
+  at the top of the view.
+- The "walking away" check moves Chad 5.7 m with `go()` (a step, not a walk).
+- Pre-existing, not changed: crowd names don't follow the body (women called Marco, Tomás or Kenji), and the crowd
+  includes Chad look-alikes.
+
+Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
+- per venue: `*-1-press` to `*-6-goodbye`, `*-first-person`, `*-close-heart-eyes`, `*-talk-opener-hearts`;
+- the HUD: `*-hud-{idle,running}-{390x844,844x390}`.
+
+## 2026-12-21 ~7:43 PM PT: machine restart; every build restarted; v96 built
+
+- The session's machine restarted at about 7:30 PM PT (load 35 with eleven builds and my door checks running). All branches,
+  worktrees and scratch files survived. Restarted at ~7:40 PM PT: Cops and Robbers (on-foot stash onward; the driving round's
+  result reused), the trailer plans (critic onward), Founder Fire, the 200 Founder Editions, HD menu cars, neon pass 4, faster
+  cars, the crazier Pursuit, the Pursuit drops, glass and the crowd; the character agent (Chad's hair and watch, then Kate).
+- A slot tool (`scratchpad/bin/slot`, three slots) now queues every build and browser run.
+- **Doors:** the merged branch's check on the OC Hypercar at load 35 failed its brightness checks ("a frame went dark: mean 75.9
+  (floor 90)", "brightness stepped 23.4 at the swap (limit 15)", camera 3.52 m/s against 3.5). Not merged; a final polish with a
+  fresh-eyes review is running (workflow `doors-polish`).
+- **v96** built 7:41 PM PT in the release worktree from 19136d8ad (Chad's suit and sunglasses, the engine about half as loud
+  under throttle, the Fan Club emote). Checks running; results follow in the next entry.
+
+## 2026-12-21 ~8:43 PM PT: three trailers planned; the dark line round cars on wet streets
+
+- Plans, shots, captions, cuts, posts and capture patches: `control/trailers-2026-12-21/` (T1 After Dark, 30.0 s, 735 frames; T2 Heat 5,
+  23.2 s, 639 frames; T3 Friday Night in OC, 35.9 s, 721 frames). Checked in Node, on wireframes and stand-ins only: nothing has been
+  captured and nobody has listened to a sound mix.
+- Waits: T1 on neon pass 4 and the doors; T2 on speed and Pursuit, crazier (`t2-h1` needs nothing); T3 on Chad's third look, the crowd and
+  the doors. T2's street-steal shot assumes touch-to-steal: with the first-person Cops and Robbers use `t2-steal-b` or reshoot it.
+- All three show Ultra graphics: every end card and post needs "Ultra graphics sold separately" (T3 has it; check T1 and T2).
+- To check when the doors merge: T1's planner reports that the Founder Edition's number plate is fixed to the cabin, so it would hang
+  in the open doorway when the door rises.
+- Game fix from two of the planners: `contactPatch` in `src/preview/car.ts` now sets `userData.noAO`, so ambient occlusion no longer
+  sees the shadow patch under a car. Not yet seen in a browser; check a wet street in Ultra on the next build.
+
+## 2026-12-21 9:17 PM PT: v96 live on both links
+
+- Contents: Chad's double-breasted suit and sunglasses, his Fan Club emote, the engine about half as loud under throttle.
+- Checks on this build: boot and venues 48/48; cast passed; chad-look passed; V&V title page passed; transitions PASS (run from the main
+  checkout: the release worktree lacks a helper it imports); progress 109/109; reverse sound 5/5; store:check ok.
+- Phone 48/50 on a busy machine; the two misses (compass and Minimal map, sky camera) passed when run again alone (5/5).
+- chad-fans 104 of 105: one fan sat back down in another chair (Henry, 2.83 m away); shipped knowingly, the crowd job covers seating.
+- Queue tool: type checks now have their own lane; v96's last checks had waited 24 minutes behind about 50 queued jobs.

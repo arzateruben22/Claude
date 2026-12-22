@@ -1,0 +1,1 @@
+node tests/max-heat-runs.mjs --runs=120 '--sweep=waves.gapTwo=0.9;waves.gapTwo=0.9,thin.5=0.8;waves.gapTwo=0.5,thin.5=0.8;waves.gapTwo=0.9,nitro.clear=4,nitro.fast=28'

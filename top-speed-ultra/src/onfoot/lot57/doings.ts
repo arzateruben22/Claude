@@ -81,6 +81,10 @@ export class Doings {
   /** (owner, 2026-12-16) talking groups notice you, and the party guest (engine/onfoot-social.ts) */
   readonly greet: Greeter<Npc>;
   readonly party: PartyGuest<Npc>;
+  /** (2026-12-21, Chad's "Fan Club", lot57/fans.ts) the walk-by hello's fan greeting, and the emote running (the
+   *  greeting, the party guest and the visits wait while it does) */
+  fanHello: ((members: readonly Npc[], by: Npc) => { by: Npc; line: string } | null) | null = null;
+  fanBusy: () => boolean = () => false;
   constructor(private c: DoCtx) {
     const { player, hud } = c;
     this.visits = new GuestVisits<Npc>({
@@ -116,6 +120,7 @@ export class Doings {
       chips: (pair) => hud.replies(pair),
       attend: (n, to) => crowd().attend(n, to),
       hush: (id, on) => { const g = groupOf(id); if (g) crowd().hush(g, 1, on); },
+      fan: (members, by) => this.fanHello?.(members, by) ?? null,
     }, mulberry(hash32('greet', 57)));
     this.party = new PartyGuest<Npc>({
       player, venue: 'lot',
@@ -416,7 +421,7 @@ export class Doings {
    *  the pause sheet or the chat box */
   private socialFree() {
     const P = this.c.player;
-    return this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen && !this.joined && !this.pending && !P.path && !P.seat && !this.chat?.open;
+    return !this.fanBusy() && this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen && !this.joined && !this.pending && !P.path && !P.seat && !this.chat?.open;
   }
   /** a greeting's or the party guest's line: the mouth always; the caption when it's said to you, or near you (8 m, in
    *  sight) with the caption free (Lot 57 has no bubbles over heads) */
@@ -465,7 +470,7 @@ export class Doings {
   // ------------------------------------------------------------------------------------------ the frame
   tick(dt: number) {
     const P = this.c.player;
-    if (!this.chat?.open) this.visits.tick(dt, this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen &&
+    if (!this.chat?.open) this.visits.tick(dt, !this.fanBusy() && this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen &&
       !this.joined && !this.pending && !P.path && !P.seat && !this.order);
     // (2026-12-16) the greeting (held while you type your answer) and the party guest
     const C = this.c.crowd(); C.reduced = this.c.reduced(); C.partyFacing = this.party.phase === 'crash' || this.party.phase === 'you';

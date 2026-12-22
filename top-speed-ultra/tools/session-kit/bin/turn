@@ -1,0 +1,5 @@
+#!/bin/bash
+# turn <name>: run the next waiting job of one build: $S/<name>/jobs/NN-what.cmd -> .run -> .done, with NN-what.log ending "exit N"
+S=/tmp/claude-0/s/578810119474/scratchpad; cd $S/$1/jobs || exit 0
+for f in $(ls *.cmd 2>/dev/null | sort); do n=${f%.cmd}; mv $f $n.run 2>/dev/null || continue
+  bash $n.run > $n.log 2>&1; echo "exit $?" >> $n.log; mv $n.run $n.done; exit 0; done

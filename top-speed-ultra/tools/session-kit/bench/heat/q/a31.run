@@ -1,0 +1,1 @@
+node tests/max-heat-runs.mjs --runs=80 '--sweep=waves.eta.5=7.8,waves.lane.5=2.1,waves.wedgeLead.5=3;thin.5=0.6,thin.4=0.75;bust.5=2.2,bust.4=1.6;bust.5=2.2,bust.4=1.6,waves.eta.5=7.8,waves.lane.5=2.1,waves.wedgeLead.5=3,waves.wedgeRate=2.2'

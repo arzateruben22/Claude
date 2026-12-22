@@ -62,6 +62,19 @@ No game code changes. Real frames of the two venues with the HUD hidden are the 
 daytime frame at each venue, upright 390 x 844 and sideways 844 x 390). The chat boxes are drawn over them from the
 game's own markup, in both takes. Pictures in `shots/`; contrast numbers and the iPhone support list in `report.md`.
 
+## The study is finished (2026-12-21 ~7:00 PM PT)
+
+`control/ui/chat-glass-2026-12-21/`: `g1.css` is what the game lifts (variables at the top, a table from the study's classes to the
+game's elements, four rules that keep Safari right); `report-g1.md` has the numbers, the Safari list and every change the game
+needs. Pictures to look at first, with the game's own buttons round the glass: `shots/g1-vv-night-talk-p-hud.jpg`,
+`g1-lot-bright-talk-p-hud.jpg`, `g1-drive-day-drivechat-l-hud.jpg`. Checked in Chromium and in WebKit, not on an iPhone.
+
+- Lowest contrast 4.98:1; every line 15 px or larger; at most three blurs on screen.
+- What the game must add: `data-light="dim"` at night and indoors; a setting that puts `no-glass` on the page (iPhone never tells a web
+  page about Reduce Transparency), and the Low graphics setting may use it if the blur costs frame time; in `speech.ts` at most
+  three blurred bubbles, and a far speaker's bubble that never lands on the near speaker's face; the drive's chat keeps the last
+  three lines upright and two sideways.
+
 ## After the owner picks
 
 - Apply the pick to the game: both walking pages, the speech bubbles and the drive's chat panel. This waits for the
