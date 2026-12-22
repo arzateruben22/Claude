@@ -47,7 +47,7 @@ simple = { limit = 30, period = 60 }
 # The dashboard can change these at once, but the next deploy puts the values below back: change both.
 [vars]
 ONLINE_ACCESS = "off"       # who may drive online: off, owner, testers, everyone
-ONLINE_CAP = "128"          # players online at once. Load-tested to 1000; more counts as 1000
+ONLINE_CAP = "128"          # players online at once. Load-tested to 300 in Cloudflare's runtime, to 1000 under Node only; more counts as 1000
 ONLINE_IDLE_MIN = "5"       # minutes a parked car keeps its place
 ROOM_TUNE = "race"          # race: paid cars run their race tune beside others. unleashed: they do not, and the room says so
 FRIENDS_CAP = "16"
