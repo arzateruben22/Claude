@@ -93,7 +93,9 @@ export function buildCabin(k: Kit, high: boolean) {
   const roll = lin(nx).map((t) => { const x = (2 * t - 1) * W, y = top(x), z = -0.6 + 0.05 * (x / W) ** 2; return lin(prof).map((q) => { const a = -0.35 + 2.5 * q; return v(x, y - 0.055 + 0.055 * Math.sin(Math.PI - a), z - 0.07 + 0.075 * Math.cos(a) - 0.22 * Math.max(0, q - 0.6)); }); });
   // (kept under the glass)
   for (const r of roll) for (const p of r) p.y = Math.min(p.y, Math.max(0.62, canY(p.x, p.z) - 0.02));
-  c(k, 'oxblood', facing(gridGeo(roll), v(0, 1, 0.6)));
+  c(k, 'oxblood', two(gridGeo(roll)));
+  // the scuttle: from the dash's front edge forward under the windscreen to the cowl, and down, so nothing shows behind it
+  c(k, 'oxDark', two(gridGeo(roll.filter((_r, i) => i % 2 === 0).map((r) => { const p = r[prof]; return [p.clone(), v(p.x * 0.96, Math.min(p.y - 0.01, 0.69), -0.93), v(p.x * 0.93, 0.6, -1.07), v(p.x * 0.93, 0.36, -1.02)]; }))));
   const faceY = (x: number) => top(x) - 0.066;
   c(k, 'walnut', facing(gridGeo(lin(nx).map((t) => { const x = (2 * t - 1) * W, z = -0.6 + 0.05 * (x / W) ** 2; return [v(x, faceY(x) + 0.012, z - 0.004), v(x, faceY(x) - 0.05, z + 0.006), v(x, faceY(x) - 0.118, z - 0.006)]; })), v(0, 0, 1)));
   c(k, 'champagne', tubeGeo(lin(nx).map((t) => { const x = (2 * t - 1) * W; return v(x, faceY(x) - 0.119, -0.598 + 0.05 * (x / W) ** 2); }), () => 0.0045, high ? 6 : 4));

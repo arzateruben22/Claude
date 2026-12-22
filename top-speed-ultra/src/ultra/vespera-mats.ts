@@ -88,7 +88,7 @@ function make(high: boolean) {
   const lit = (hex: number, k: number, name: string) => Object.assign(new T.MeshBasicMaterial({ color: new T.Color(hex).multiplyScalar(k), toneMapped: false }), { name });
   return {
     paint, shell, carbon, trim, print, champ,
-    glass: M.glass('vespera', 0.5, { env: 0.9 }), mesh: high ? M.hexMeshOC(0.11, 0x2b2627) : null,
+    glass: M.glass('vespera', 0.66, { env: 0.9 }), mesh: high ? M.hexMeshOC(0.11, 0x2b2627) : null,
     tyre: M.tyre(q, TREAD_V), disc: M.disc(q),
     ice: lit(0xe6f6ff, 2.1, 'ice'), tail: lit(0xff1a38, 1.35, 'tail'), amber: lit(0xff9a20, 2.1, 'amber'), white: lit(0xf4f7ff, 1.7, 'reverse'),
   };

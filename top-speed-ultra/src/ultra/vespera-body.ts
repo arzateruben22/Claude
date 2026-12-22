@@ -73,7 +73,7 @@ const doorSkin = (p: V3) => (Math.abs(p.x) < 0.45 ? 1 : smax(smax(dF(p.y) - p.z,
 const doorGlass = (p: V3) => { const s = canS(p); return smax(smax(zA(s) + 0.004 - p.z, p.z - zB(s), 0.03), (s - CANT) * 0.7, 0.05); };
 const FACE = loop([[.135, .325], [.36, .375], [.63, .5], [.905, .66], [.888, .52], [.835, .375], [.7, .255], [.44, .205], [.2, .222]], [0, 3]);
 const TAIL = loop([[.105, .762], [.34, .79], [.62, .793], [.8, .752], [.87, .66], [.856, .555], [.775, .478], [.53, .447], [.28, .44], [.045, .452]], [0, 6, 9]);
-const TUNNEL = loop([[.525, .6], [.61, .715], [.77, .74], [.9, .65], [.912, .49], [.84, .35], [.7, .285], [.575, .292], [.518, .42]], []);
+const TUNNEL = loop([[.535, .46], [.62, .625], [.765, .728], [.895, .69], [.922, .54], [.865, .385], [.735, .295], [.59, .275], [.512, .335]], []);
 const DECK = loop([[-.0, 1.2], [.2, 1.2], [.33, 1.27], [.36, 1.55], [.33, 1.83], [.2, 1.9], [0, 1.9], [-.2, 1.9], [-.33, 1.83], [-.36, 1.55], [-.33, 1.27], [-.2, 1.2]], []);
 
 const lin = (n: number) => Array.from({ length: n + 1 }, (_, i) => i / n);
@@ -250,11 +250,12 @@ export function buildShell(high: boolean): Shell {
   }
   // --- the flying buttresses: from the roof's edge down to the haunch, clear air underneath
   for (const s of SIDES) {
-    const bt = high ? 44 : 18, half = (t: number) => 0.012 + 0.03 * sm(0, 0.2, t) + 0.034 * sm(0.3, 0.55, t) + 0.045 * sm(0.72, 1, t), thick = (t: number) => 0.007 + 0.006 * sm(0, 0.2, t) + 0.014 * sm(0.3, 0.55, t) + 0.006 * sm(0.75, 1, t);
-    // (it is the roof's cant rail first, lying on the glass over the door, and leaves it behind the seats)
+    const bt = high ? 48 : 22, half = (t: number) => 0.017 + 0.022 * sm(0.3, 0.45, t) + 0.034 * sm(0.5, 0.68, t) + 0.045 * sm(0.78, 1, t), thick = (t: number) => 0.0085 + 0.005 * sm(0.3, 0.45, t) + 0.013 * sm(0.5, 0.68, t);
+    // (it is the windscreen pillar first, then the roof's cant rail over the door, and leaves the glass behind the seats)
     const on = (z: number): Pt => { const p = canPt(0.63 * Math.PI / 2, z); return [s * p.x, p.y + 0.002, p.z]; };
-    const path = spline([on(-.47), on(-.36), on(-.15), on(.1), on(.36), [s * .605, 1.112, .66], [s * .676, 1.056, 1], [s * .738, .982, 1.36], [s * .775, .907, 1.7], [s * .785, .852, 1.95]], bt);
-    body.add('shell', tubeGeo(path, (i) => thick(i / bt), high ? 18 : 8, { rb: (i) => half(i / bt), up: v(s * 0.28, 1, 0).normalize() }));
+    const pillar = (u: number): Pt => { const p = canPt(u * Math.PI / 2, zA(u) - 0.006); return [s * p.x, p.y + 0.001, p.z]; };
+    const path = spline([pillar(.16), pillar(.26), pillar(.36), pillar(.46), on(-.17), on(.08), on(.36), [s * .605, 1.112, .66], [s * .676, 1.056, 1], [s * .738, .982, 1.36], [s * .775, .907, 1.7], [s * .785, .852, 1.95]], bt);
+    body.add('shell', tubeGeo(path, (i) => thick(i / bt), high ? 14 : 7, { rb: (i) => half(i / bt), up: v(s * 0.28, 1, 0).normalize() }));
     // (a champagne hairline along its inner edge)
     cell(body, 'champagne', pipe([[s * .53, 1.115, .5], [s * .565, 1.09, .76], [s * .612, 1.032, 1.08], [s * .665, .955, 1.42]], 0.0032, high ? 26 : 10, high ? 6 : 4));
   }
@@ -287,12 +288,12 @@ function under(k: Kit, K: Skin, high: boolean) {
     cell(k, 'matt', two(gridGeo(rows)));
   }
   // the tail's lower half: the carbon shelf under the ruby lamps, the venturi, its fins, the plate
-  const lip = (t: number) => { const x = 0.915 * t, z = 2.262 - 0.035 * t - 0.16 * t ** 5; return v(x, 0.385 - 0.02 * t, z); };
-  const rows = lin(high ? 30 : 12).map((q) => { const t = 2 * q - 1, p = lip(Math.abs(t)), s = Math.sign(t) || 1, x = s * p.x; return [v(x * 0.98, p.y + 0.055, p.z - 0.085), v(x, p.y + 0.02, p.z + 0.012), v(x, p.y, p.z + 0.03), v(x, p.y - 0.022, p.z + 0.018), v(x * 0.97, 0.27, p.z - 0.16), v(x * 0.95, 0.115, 1.76)]; });
+  const lip = (t: number) => { const x = 0.893 * t, z = 2.262 - 0.035 * t - 0.185 * t ** 5; return v(x, 0.385 - 0.02 * t, z); };
+  const rows = lin(high ? 30 : 12).map((q) => { const t = 2 * q - 1, p = lip(Math.abs(t)), s = Math.sign(t) || 1, x = s * p.x, o = 1 - 0.8 * Math.abs(t) ** 8; return [v(x * 0.98, p.y + 0.055, p.z - 0.085), v(x, p.y + 0.02 * o, p.z + 0.012 * o), v(x, p.y, p.z + 0.03 * o), v(x, p.y - 0.022, p.z + 0.018 * o), v(x * 0.97, 0.27, p.z - 0.16), v(x * 0.95, 0.115, 1.76)]; });
   k.add('carbon', two(gridGeo(rows)), null, 0.15);
-  cell(k, 'champagne', tubeGeo(lin(high ? 50 : 18).map((q) => { const t = 2 * q - 1, p = lip(Math.abs(t)); return v((Math.sign(t) || 1) * p.x, p.y + 0.004, p.z + 0.0305); }), () => 0.0036, high ? 6 : 4));
+  cell(k, 'champagne', tubeGeo(lin(high ? 50 : 18).map((q) => { const t = 2 * q - 1, p = lip(Math.abs(t)); return v((Math.sign(t) || 1) * p.x, p.y + 0.004, p.z + 0.0305 * (1 - 0.8 * Math.abs(t) ** 8)); }), () => 0.0036, high ? 6 : 4));
   for (const x of high ? [.27, .46, .65, .835] : [.27, .55, .835]) for (const s of SIDES) {
-    const p = lip(x / 0.915), f = lin(high ? 8 : 4).map((t) => { const y = p.y - 0.02 - 0.255 * t, z1 = p.z + 0.016 - 0.075 * t * t, lean = s * (0.02 * (1 - t)); return [v(s * x + lean, y, z1), v(s * x + lean, y, 1.95), v(s * x + lean, Math.max(y, 0.13), 1.8)]; });
+    const p = lip(x / 0.893), f = lin(high ? 8 : 4).map((t) => { const y = p.y - 0.02 - 0.255 * t, z1 = p.z + 0.016 - 0.075 * t * t, lean = s * (0.02 * (1 - t)); return [v(s * x + lean, y, z1), v(s * x + lean, y, 1.95), v(s * x + lean, Math.max(y, 0.13), 1.8)]; });
     k.add('carbon', two(gridGeo(f)), null, 0.15);
     cell(k, 'champagne', tubeGeo(f.map((r) => r[0]), () => 0.0032, high ? 6 : 4));
   }
