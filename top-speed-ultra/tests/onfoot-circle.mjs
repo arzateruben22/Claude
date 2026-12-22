@@ -60,4 +60,37 @@ crowd.partyOn(guest);
 crowd.place(g);
 assert.deepEqual(g.members,roster);
 assert.equal(guest.away,null);
+// Two guests can go for photos together while their friend is dancing.
+// Keep each place, and never let an old turn override an emote's gaze.
+const [a,b] = roster;
+crowd.partyOn(guest);
+g.speaker = 0; a.speaking = true; g.lookAt = 1; g.turnT = 1;
+crowd.fanOn(a);
+crowd.fanOn(b);
+crowd.partyLook(a,'you');
+function paused() {
+  for(let i=0;i<180;i++) {
+    crowd.update(1/30,null,{x:0,z:0});
+    assert.equal(g.speaker,-1);
+    assert.ok(roster.every(m=>!m.speaking));
+  }
+}
+paused();
+assert.equal(a.look,crowd.you);
+assert.deepEqual(g.members,[a,b]);
+crowd.fanOff(b);
+crowd.partyOff(guest);
+paused();
+assert.equal(a.look,crowd.you);
+assert.deepEqual(g.members,roster);
+crowd.hush(g,1,true);
+crowd.fanOff(a);
+assert.equal(g.hush,1);
+crowd.hush(g,1,false);
+sample('after photos');
+crowd.fanOn(a);
+crowd.place(g);
+assert.equal(g.hush,0);
+assert.equal(a.fan,undefined);
+assert.equal(a.away,null);
 for(const m of roster) m.p.dispose();

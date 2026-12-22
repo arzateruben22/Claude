@@ -488,12 +488,12 @@ async function main(page: Embed, o: MountOptions) {
     return (open ? lit : 0.04 * night) * (pointLights.length ? 0.55 : 1);
   };
   wireCrowd(crowd);
-  fans = new LotFans({
+  fans = track(() => new LotFans({
     player, hud, doings, crowd: () => crowd, camera, canvas, scene, isChad: choice.character === 'chad', avatar: () => person,
     route: (ax, az, bx, bz) => (grid.clear(ax, az, bx, bz) ? [[ax, az], [bx, bz]] : grid.path(ax, az, bx, bz, 40000)),
     walkable: (x, z) => grid.isFree(x, z), open: () => open, reduced: () => reduced,
     volume: () => (hud.paused ? 0 : patioSound.effectsVolume()), refreshPeople: () => grid.computeFree(set, true, peopleNow()),
-  });
+  }));
   doings.fanHello = (members, by) => fans?.greeting(members, by, true) ?? null;
   doings.fanBusy = () => !!fans?.club.busy;
   embed?.onDispose(() => fans?.sound.dispose());

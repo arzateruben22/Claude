@@ -81,6 +81,7 @@ export interface Npc extends ViewNpc {
    *  too, so her group, the greeting and the visits leave her be); undefined otherwise */
   fan?: 'walk' | 'stand';
 }
+const FAN_VISIT = 4;
 /** a party of guests: when they're here and how long they stay */
 export interface Party { roster: Npc[]; size: number; state: 'away' | 'in' | 'here' | 'out'; stay: number; from: 'lot' | 'street'; order: number; out: number }
 export interface Group {
@@ -103,7 +104,7 @@ export interface Group {
   /** everyone's in place (their own talk runs only then) */
   ready: boolean;
   party: Party;
-  /** (2026-12-16) their own talk paused: 1 while a greeting to you runs, 2 while the party guest crashes it */
+  /** (2026-12-16) their own talk paused: 1 while a greeting to you runs, 2 while the party guest crashes it, 4 during fan photos */
   hush: number;
 }
 /** the short conversation you're in (talk.ts) */
@@ -804,7 +805,7 @@ export class Crowd {
     if (g.talk && g.talk.stage !== 'done') { this.stepTalk(g, dt); return; }
     const M = g.members, n = M.length;
     if (n < 2) return;
-    // Pause their conversation during a greeting or a visit from the dancer.
+    // Pause their conversation during a greeting, a visit from the dancer or fan photos.
     if (g.hush) {
       if (g.speaker >= 0) { const s = M[g.speaker]; s.speaking = false; if (s.anim === 'talk') this.setAnim(s, 'idle'); g.prev = g.speaker; g.speaker = -1; }
       g.pauseT = Math.max(g.pauseT, 0.6);
@@ -841,6 +842,7 @@ export class Crowd {
     // where everyone looks: the speaker at a listener (or at you), listeners at the speaker, with glances
     for (let i = 0; i < n; i++) {
       const m = M[i];
+      if (m.fan) continue; // The photo routine owns her gaze until she returns.
       if (m.att) { if (m.att === 'you' || m.att === 'glance') { if (m.look !== this.you) this.lookYou(m); } else if (m.lookN !== m.att) this.lookTo(m, m.att); continue; }
       if (g.speaker === i) { if (g.you !== null && g.lookT > 2.6) this.lookYou(m); else this.lookTo(m, M[g.lookAt]); continue; }
       m.glanceT -= dt;
@@ -862,7 +864,7 @@ export class Crowd {
     if (to === null) { if (n.look === this.you) this.lookOff(n); }
     else if (to === 'you' || to === 'glance') this.lookYou(n); else this.lookTo(n, to);
   }
-  /** a group's own talk paused (bit 1: a greeting; bit 2: the party guest) or picked up again */
+  /** Pause or resume one reason independently of the others. */
   hush(g: Group, bit: number, on: boolean) { g.hush = on ? g.hush | bit : g.hush & ~bit; if (!g.hush) g.pauseT = Math.min(g.pauseT, 0.5); }
   /** a line said outside their group's talk: the mouth and (standing) the talk gesture for its length */
   sayLine(n: Npc, text: string, seconds: number) {
@@ -925,6 +927,12 @@ export class Crowd {
   /** a fan (lot57/fans.ts): out of her circle or her seat (her seat stays hers), her drink set down till she's back;
    *  the engine moves her body and the crowd animates it here (update(): the `away` branch) */
   fanOn(n: Npc) {
+    // Keep the seats and the dancer's return slot. More than one member
+    // can leave for the same photo, and they may return in any order.
+    if (n.group) {
+      this.hush(n.group, FAN_VISIT, true);
+      for (const m of n.group.members) if (!m.fan && m.lookN === n) this.lookOff(m);
+    }
     n.away = 'dance'; n.fan = 'stand'; n.speaking = false; n.att = null; n.sayT = 0; this.stowHeld(n); this.lookOff(n);
     n.x += n.ox; n.z += n.oz; n.ox = 0; n.oz = 0;
     if (n.pose === 'sit' && n.seat) { const s = n.seat; n.x = s.ax; n.z = s.az; n.y = this.ctx ? this.ctx.height(n.x, n.z) : 0; n.pose = 'stand'; n.sitK = 0; }
@@ -935,6 +943,7 @@ export class Crowd {
   fanOff(n: Npc) {
     if (!n.fan) return;
     n.away = null; n.fan = undefined; n.sayT = 0; this.lookOff(n); this.settleHeld(n);
+    if (n.group && !n.group.party.roster.some(m => m.fan)) this.hush(n.group, FAN_VISIT, false);
     if (n.mode === 'seat' && n.seat) this.seatNow(n);
     else { n.x = n.tx; n.z = n.tz; n.heading = n.th; n.ox = 0; n.oz = 0; this.setAnim(n, 'idle'); }
     n.p.setExpression('smile', 0.5);

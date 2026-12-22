@@ -188,7 +188,7 @@ export class Doings {
     let best: Group | null = null, bd = RANGE.join * this.reach;
     for (const g of this.c.crowd().groups) {
       // (standing circles that are all here: a seated group stays at its table, a party walking in isn't one yet)
-      if (!g.active || g.seated || !g.ready) continue;
+      if (!g.active || g.seated || !g.ready || !g.members.some(m => !m.away)) continue;
       const d = Math.hypot(p.x - g.cx, p.z - g.cz) - g.r;
       if (d < bd && this.canSee(g.cx, g.cz, p)) { bd = d; best = g; }
     }
@@ -312,6 +312,7 @@ export class Doings {
 
   // ------------------------------------------------------------------------------------------ joining
   join(g: Group): boolean {
+    if (!g.members.some(m => !m.away)) return false;
     const P = this.c.player, crowd = this.c.crowd();
     if (P.seat) P.stand();
     const s = crowd.slotFor(g, P.x, P.z);
