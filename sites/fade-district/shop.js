@@ -121,5 +121,5 @@ window.SHOP = {
       }
     }
   },
-  console: { ground: "#F4F4F3", ink: "#16181B", accent: "#FF5B2E" }
+  console: { ground: "#F8FAFB", ink: "#0A1020", accent: "#1F4FD8" }
 };

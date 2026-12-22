@@ -19,7 +19,7 @@
   const bands = Array.from(rack.querySelectorAll(".band"));
   const bare = document.querySelector("[data-guard=none]");
   const giftBox = document.querySelector("[data-gift]");
-  const wideScreen = window.matchMedia("(min-width: 64rem)");
+  const wideScreen = window.matchMedia("(min-width: 72rem)");
   const EASE = "cubic-bezier(.2, .7, .2, 1)";
   const curve = Kit.curve(0.2, 0.7, 0.2, 1);
   const QUICK = 160;
@@ -204,9 +204,8 @@
         if (service && service.guard === g && !choice.slot) { if (!justChanged) close(); }
         else openGuard(g, 0);
       });
-      const label = el("label", {}, [input]);
-      label.append.apply(label, Array.from(head.childNodes));
-      head.append(label);
+      // The guard is the button. Its picture reaches further than what can be pressed, so it stays outside.
+      head.prepend(el("label", {}, [input, head.querySelector(".n")]));
     });
   }
 
@@ -216,13 +215,12 @@
   function openGuard(g, wait) {
     const first = shown().find(function (one) { return one.guard === g; });
     if (!first) return;
-    if (isConfirming()) { bands[guard].querySelector("input").checked = true; return settle(); }
+    if (isConfirming()) { bands[guard].querySelector("input").checked = true; return; }
     if (depth()) return unwind(function () { openGuard(g, wait); });
     justChanged = true;
     window.setTimeout(function () { justChanged = false; }, 0);
     choose({ service: first.id });
     guard = g;
-    remember();
     window.clearTimeout(pause);
     paint({ ask: false });
     bring(bands[g]);
@@ -237,16 +235,16 @@
   }
 
   function openAt(id, from, old) {
-    const grow = from ? from.querySelector(".what").getBoundingClientRect() : null;
+    const words = from ? from.querySelector(".what") : null;
+    const grow = words ? words.getBoundingClientRect() : null, small = words ? parseFloat(getComputedStyle(words).fontSize) : 0;
     choose({ service: id });
-    remember();
     paint({});
     if (old && old.service.id !== id) carry(old);
     const head = document.querySelector("[data-key=head]");
     if (!head) return;
     head.focus({ preventScroll: true });
     if (grow && !Kit.still()) {
-      const to = head.getBoundingClientRect(), k = 20 / parseFloat(getComputedStyle(head).fontSize);
+      const to = head.getBoundingClientRect(), k = small / parseFloat(getComputedStyle(head).fontSize);
       head.animate([{ transform: "translate(" + (grow.left - to.left) + "px," + (grow.top - to.top) + "px) scale(" + k + ")" }, { transform: "none" }], { duration: 220, easing: EASE });
     }
     bring(head.closest(".band, .open"));
@@ -832,16 +830,23 @@
       const rest = inside.filter(function (one) { return one !== service; });
       band.classList.toggle("is-open", isOpen);
       const parts = isOpen ? openPart(service) : [];
-      if (rest.length) parts.push(el("ul", { class: "rows" }, rest.map(row)));
+      const others = rest.length ? el("ul", { class: "rows" }, rest.map(row)) : null;
       if (band === bare) {
-        const body = el("div", { class: "body" }, isOpen ? [el("div", { class: "open" }, parts.splice(0, parts.length - 1))].concat(parts) : parts);
+        const body = el("div", { class: "body" }, isOpen ? [el("div", { class: "open" }, parts), others] : [others]);
         if (band.children[1] !== giftBox) band.children[1].remove();
         giftBox.before(body);
-      } else {
-        // The number stays where it is: a radio button that is taken out of the page loses the keyboard.
-        while (band.children.length > 1) band.lastElementChild.remove();
-        band.append.apply(band, parts);
+        return;
       }
+      // What is open stays the same box while its guard is open, so that its light spreads once and is not cut short.
+      let light = band.querySelector(":scope > .open");
+      band.querySelectorAll(":scope > .rows").forEach(function (one) { one.remove(); });
+      if (!isOpen) {
+        if (light) light.remove();
+        return band.append(others);
+      }
+      if (others) parts.splice(parts.length - 1, 0, others);
+      if (!light) band.append(light = el("div", { class: "open" }));
+      light.replaceChildren.apply(light, parts);
     });
     if (service && service.guard !== null) rack.dataset.open = service.guard;
     else delete rack.dataset.open;
@@ -853,7 +858,6 @@
       if (again && cursor) again.setSelectionRange(cursor[0], cursor[1]);
     }
     slide(before, about.calm);
-    settle();
     if (about.ask !== false) fetchTimes();
   }
 
@@ -877,9 +881,12 @@
   /* Scrolls only as far as needed to see the whole of it, or to its top. */
   function bring(node, toTop) {
     if (!node) return;
-    let top = 0, height = node.offsetHeight;
+    const bar = document.querySelector(".top").offsetHeight + (toTop ? 12 : 0);
+    // A form starts at its light. Otherwise the guard belongs to the picture: on a wide screen all five do, when there is room.
+    const band = node.closest(".band"), light = band && band.querySelector(":scope > .open");
+    if (light) node = toTop ? light : !wideScreen.matches ? band : rack.offsetHeight + bar < window.innerHeight ? rack : light;
+    let top = 0, height = node.offsetHeight + (node.matches(".open") ? 60 : 0);   // with the tab that hangs from it
     for (let one = node; one; one = one.offsetParent) top += one.offsetTop;
-    const bar = document.querySelector(".top").offsetHeight;
     const high = top - bar, low = top + height - window.innerHeight + 8;
     let to = window.scrollY;
     if (toTop || to > high) to = high;
@@ -887,135 +894,24 @@
     if (Math.abs(to - window.scrollY) > 2) window.scrollTo({ top: to, behavior: Kit.still() || toTop ? "auto" : "smooth" });
   }
 
-  /* ---------- 9. the comb ---------- */
+  /* ---------- 9. the guards lift ---------- */
 
-  const nameBox = document.querySelector("[data-name]");
-  const lettering = window.Guard.lettering();
-  const handle = el("i");
-  const comb = rack.querySelector("[data-comb]");
-  const combPath = comb.querySelector("path");
-  let isSeen = true, cutAt = null, at = 0, starts = [], stopMoving = null, held = null;
-
-  function buildComb() {
-    comb.append(handle);
-    handle.addEventListener("pointerdown", grab);
-    handle.addEventListener("pointermove", drag);
-    handle.addEventListener("pointerup", letGo);
-    handle.addEventListener("pointercancel", letGo);
-  }
-
-  /* Where each band starts, along the way the comb travels: down on a phone, across on a wide screen. */
-  function measure() {
-    starts = bands.map(function (band) { return wideScreen.matches ? band.offsetLeft : band.offsetTop; });
-  }
-
-  function guardAt(where) {
-    for (let g = starts.length - 1; g > 0; g -= 1) {
-      if (where >= starts[g]) return g;
-      if (where >= starts[g - 1]) return g - 1 + (where - starts[g - 1]) / (starts[g] - starts[g - 1]);
-    }
-    return 0;
-  }
-
-  /* The comb, its teeth and the name, all from one number. */
-  function place(where) {
-    at = Math.max(0, Math.min(starts[starts.length - 1], where));
-    const g = guardAt(at);
-    comb.style.transform = wideScreen.matches ? "translateX(" + at + "px)" : "translateY(" + at + "px)";
-    comb.classList.toggle("on-dark", g >= 2.5);
-    combPath.setAttribute("d", window.Guard.comb(g));
-    if (held) mark(Math.round(g));
-    cutName(g);
-  }
-
-  function cutName(g) {
-    if ((!isSeen && cutAt !== null) || (cutAt !== null && Math.abs(cutAt - g) < 0.004)) return;
-    cutAt = g;
-    lettering.cut(g);
-  }
-
-  function mark(g) {
-    bands.forEach(function (band, i) { band.classList.toggle("under", i === g); });
-  }
-
-  /* To the top edge of its band. */
-  function settle() {
-    if (held) return;
-    measure();
-    const from = at, to = starts[guard];
-    if (stopMoving) stopMoving();
-    stopMoving = null;
-    if (from === to) return place(to);
-    stopMoving = Kit.ease(QUICK, function (part) { place(from + (to - from) * part); }, curve);
-  }
-
-  function along(event) { return wideScreen.matches ? event.clientX : event.clientY + window.scrollY; }
-
-  function grab(event) {
-    if (event.button) return;
-    if (stopMoving) stopMoving();
-    stopMoving = null;
-    window.clearTimeout(hinting);
-    measure();
-    held = { from: along(event), at: at, moved: false };
-    handle.setPointerCapture(event.pointerId);
-    rack.classList.add("held");
-    mark(Math.round(guardAt(at)));
-  }
-
-  function drag(event) {
-    if (!held) return;
-    const way = along(event) - held.from;
-    if (Math.abs(way) > 5) held.moved = true;
-    if (held.moved) place(held.at + way);
-  }
-
-  function letGo(event) {
-    if (!held) return;
-    const wasMoved = held.moved;
-    held = null;
-    rack.classList.remove("held");
-    if (event.type === "pointercancel") return settle();
-    const g = Math.round(guardAt(at));
-    const service = find(choice.service);
-    if (!wasMoved && service && service.guard === g) return choice.slot ? settle() : close();
-    // Back where it started, with the band already open: nothing was asked for.
-    if (service && service.guard === g) return settle();
-    openGuard(g, 0);
-  }
-
-  /* Once, for someone who has not touched it: the comb slips a little and the name answers. */
-  let hinting = 0;
-  function hint() {
-    if (Kit.still() || core.recall("slid")) return;
-    hinting = window.setTimeout(function () {
-      if (held || choice.service || window.scrollY > 40) return;
-      measure();
-      const room = (starts[1] - starts[0]) * 0.62, from = starts[guard];
-      if (guard !== 0) return;
-      stopMoving = Kit.ease(900, function (part) { place(from + (part === 1 ? 0 : Math.sin(part * Math.PI) * room)); }, function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(2 - 2 * t, 2) / 2; });
-    }, 1300);
-  }
-
-  function remember() {
-    window.clearTimeout(hinting);
-    core.remember("slid", true);
-  }
-
-  function prepareName() {
-    new IntersectionObserver(function (seen) {
-      isSeen = seen[seen.length - 1].isIntersecting;
-      if (isSeen) cutName(guardAt(at));
-    }, { rootMargin: "200px" }).observe(nameBox);
-  }
-
-  function relayout() {
-    if (stopMoving) stopMoving();
-    measure();
-    at = starts[guard];
-    lettering.measure();
-    cutAt = null;
-    place(at);
+  /* Each guard has a second picture, lifted out of the hair, with its light a little further down. They are fetched when
+     the page is quiet, and one is used only once it is there: until then a guard simply stays where it stands. */
+  function fetchLifted() {
+    bands.forEach(function (band) {
+      const down = band.querySelector(".pic"), up = down.cloneNode();
+      up.className = "pic up";
+      up.removeAttribute("fetchpriority");
+      up.srcset = down.srcset.replace(/(g\d)/g, "$1-up");
+      up.src = down.getAttribute("src").replace(/(g\d)/, "$1-up");
+      up.decode().then(function () {
+        down.after(up);
+        up.getBoundingClientRect();
+        up.classList.add("is-in");
+        down.classList.add("is-out");
+      }, function () { /* no second picture: the first one stays */ });
+    });
   }
 
   /* ---------- 10. hours and people ---------- */
@@ -1395,11 +1291,9 @@
 
   window.Guard.times(document.querySelector("main"));
   prepareHeads();
-  buildComb();
   paint({});
   paintHours();
   paintOpen();
-  prepareName();
   const wanted = window.Guard.pressed(), early = shown().find(function (one) { return one.name === wanted; });
   if (early) openAt(early.id, null, null);
 
@@ -1431,7 +1325,6 @@
     else if (choice.service) shut();
   });
   window.addEventListener("popstate", onBack);
-  window.addEventListener("resize", relayout);
   core.on("catalog", function () { refresh(); paintHours(); paintOpen(); });
   core.on("booking", forgetTimes);
   core.on("account", function () { if (!sending) knowMe(); });
@@ -1467,5 +1360,7 @@
     checkMine();
   });
   // The first band's times are waiting before anyone presses it.
-  core.ready().then(function () { const first = shown().find(function (one) { return one.guard === guard; }); if (first && !choice.service) askNext(first.id, null); hint(); }, hint);
+  core.ready().then(function () { const first = shown().find(function (one) { return one.guard === guard; }); if (first && !choice.service) askNext(first.id, null); });
+  if (document.readyState === "complete") fetchLifted();
+  else window.addEventListener("load", fetchLifted);
 })();

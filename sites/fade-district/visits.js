@@ -1,6 +1,6 @@
 /* "Your visits": the page behind every link the shop sends. A visit, the waiting list, a gift card, a payment, and the
    page of someone who is signed in. The shared parts draw what is on it and do the work. This file gives a visit the
-   grey and the number of its guard, and says what the guard was last time. */
+   picture and the light of its guard, and says what the guard was last time. */
 (function () {
   "use strict";
 
@@ -8,7 +8,6 @@
   const mine = window.Guard.mine(core);
   const main = document.querySelector("[data-mine]");
   const place = document.querySelector("[data-place]");
-  const SVG = "http://www.w3.org/2000/svg";
   let regular = null;    // the demo's way in for someone who has not booked anything
 
   function el(tag, more, kids) {
@@ -29,22 +28,19 @@
 
   /* ---------- the guard a visit belongs to ---------- */
 
-  function comb(guard) {
-    const svg = document.createElementNS(SVG, "svg"), path = document.createElementNS(SVG, "path");
-    svg.setAttribute("viewBox", "0 0 78 38");
-    path.setAttribute("d", window.Guard.comb(guard));
-    svg.append(path);
-    return el("div", { cls: "comb" + (guard >= 3 ? " on-dark" : ""), "aria-hidden": "true" }, [svg]);
-  }
-
-  /* The page takes the grey of that guard. null: plain steel, as under "No guard". */
+  /* The visit stands in the light of that guard. null: on plain paper, as under "No guard". */
   function dress(guard) {
-    const old = main.querySelector(".mark");
+    const old = main.querySelector(":scope > .mark");
     if (old) old.remove();
     main.className = "mine";
     if (guard === null || guard === undefined) return;
     main.classList.add("g" + guard, "has-mark");
-    main.prepend(el("div", { cls: "mark" }, [comb(guard), el("span", { cls: "n", text: String(guard), "aria-hidden": "true" }), el("span", { cls: "leaves", text: core.shop.guards[guard].leaves })]));
+    main.prepend(mark(guard));
+  }
+
+  /* A guard on the paper, with what it leaves. What it lights stands below it. */
+  function mark(guard) {
+    return el("div", { cls: "mark" }, [window.Guard.picture(guard), el("span", { cls: "leaves", text: core.shop.guards[guard].leaves })]);
   }
 
   /* ---------- last time ---------- */
@@ -79,13 +75,13 @@
       error.textContent = answer.ok ? answer.message : answer.error.message;
       error.hidden = false;
     } });
-    return el("section", { cls: "last" + (guard === null ? " g0" : " g" + guard), "aria-labelledby": "last-title" }, [
-      guard === null ? null : comb(guard), guard === null ? null : el("span", { cls: "n", text: String(guard), "aria-hidden": "true" }),
+    const box = el("section", { cls: "last" + (guard === null ? " g0" : " g" + guard), "aria-labelledby": "last-title" }, [
       el("h2", { id: "last-title", text: "Last time" }),
       el("p", { cls: "chosen", text: cut.words || name }),
       el("p", { text: (cut.words ? name + who : (who.slice(1, 2).toUpperCase() + who.slice(2)) || name) + ", " + day + "." }),
       error, again
     ]);
+    return guard === null ? [box] : [mark(guard), box];
   }
 
   /* The page with the prices opens at this cut, with this barber. */
@@ -94,17 +90,12 @@
     location.href = "index.html";
   }
 
-  /* ---------- a gift card's worth, cut like the name over the door ---------- */
+  /* ---------- a gift card's worth, as large as it goes ---------- */
 
-  function cutWorth() {
+  function showWorth() {
     const line = place.querySelector(".c-gift__worth, .c-purchase__worth");
     const amount = line && /\$[\d,.]+/.exec(line.textContent);
-    if (!amount) return;
-    const canvas = el("canvas", { "aria-hidden": "true" });
-    line.before(el("div", { cls: "worth" }, [canvas]));
-    const lettering = window.Guard.name(canvas, [amount[0]]);
-    lettering.measure();
-    lettering.cut(1.5);
+    if (amount) line.before(el("div", { cls: "worth", "aria-hidden": "true", text: amount[0] }));
   }
 
   /* ---------- the parts ---------- */
@@ -119,7 +110,7 @@
     if (isAccount()) {
       if (detail.account) {
         const last = (detail.account.past || []).find(function (one) { return !["cancelled", "no_show"].includes(one.status); });
-        if (last) place.querySelector(".c-account__title").after(lastTime(last));
+        if (last) place.querySelector(".c-account__title").after.apply(place.querySelector(".c-account__title"), lastTime(last));
         dress(null);
       }
       return showRegular();
@@ -127,7 +118,7 @@
     if (what === "loaded") {
       const service = serviceOf(detail.booking || detail.wait);
       dress(service ? service.guard : null);
-      cutWorth();
+      showWorth();
       nextStep(detail.booking);
     } else if (what === "nolink") dress(null);
     else if (what === "cancelled") nextStep(detail.booking);

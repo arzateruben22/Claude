@@ -6,12 +6,11 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Low Guard Barbers, Orange, California (demo)</title>
 <meta name="description" content="Prices by clipper guard, hours and booking for a sample two-barber shop. A demo site with made-up facts.">
-<meta name="theme-color" content="#111315">
+<meta name="theme-color" content="#f8fafb">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/mplus-rounded-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="look.css">
 <script src="guard.js"></script>
 <script defer src="shop.js"></script>
 <script defer src="../core/engine.js"></script>
@@ -22,7 +21,7 @@
 <body>
 <a class="skip" href="#prices">Skip to prices</a>
 <header class="top">
-  <p class="demo">Demo site: sample prices, hours and photos</p>
+  <p class="demo">Demo site: sample prices and hours</p>
   <div class="bar">
     <p class="open-now" data-open></p>
     <nav aria-label="Main">
@@ -37,50 +36,48 @@
 <main>
   <div data-next></div>
   <div class="hero">
-    <picture class="pass" aria-hidden="true"><source media="(min-aspect-ratio: 1/1)" srcset="img/chair-wide.webp" width="1920" height="1100"><img src="img/chair-tall.webp" width="900" height="1333" alt="" fetchpriority="high"></picture>
-    <i class="blade" aria-hidden="true"></i>
-    <div class="name" data-name>
-      <h1><span>Low</span> <span>Guard</span> <span class="vh">Barbers</span></h1>
+    <h1>Low Guard<span class="vh"> Barbers</span></h1>
+    <div>
+      <p class="lead"><span>Barbers in Orange,&nbsp;California.</span> <span class="open-now" data-open></span></p>
+      <p class="how"><span>Priced by clipper guard: 0 is skin, 4 leaves half an&nbsp;inch.</span> <span>Pick a cut to see its&nbsp;times.</span></p>
     </div>
-    <p class="lead"><span>Barbers in Orange,&nbsp;California.</span> <span class="open-now" data-open></span></p>
-    <p class="how"><span>Priced by clipper guard: 0 is skin, 4 leaves half an&nbsp;inch.</span> <span>Pick a cut to see its&nbsp;times.</span></p>
   </div>
   <script>Guard.first();</script>
 
   <div class="rack" id="prices" data-rack>
-    <div class="comb" data-comb aria-hidden="true"><svg viewBox="0 0 78 38"><path d="M1 1H77V11H1ZM3 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM11.25 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM19.5 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM27.75 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM36 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM44.25 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM52.5 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM60.75 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM69 11h6l-1.4 4.5q-1.6 1.5-3.2 0z"/></svg></div>
     <section class="band g0" data-guard="0">
-      <h2 class="head"><span class="n">0</span> <span class="leaves">Skin</span></h2>
+      <h2 class="head"><img class="pic" src="img/g0.webp" srcset="img/g0-560.webp 560w, img/g0.webp 969w" sizes="(min-width:72rem) 30vw, (min-width:40rem) 50vw, 76vw" width="969" height="1500" alt="" fetchpriority="high"><span class="n">0</span> <span class="leaves">Skin</span></h2>
       <ul class="rows">
         <li class="row"><span class="what">Skin fade</span> <span class="mins">45 min</span> <span class="cost">$45</span></li>
       </ul>
     </section>
     <section class="band g1" data-guard="1">
-      <h2 class="head"><span class="n">1</span> <span class="leaves">1/8 inch</span></h2>
+      <h2 class="head"><img class="pic" src="img/g1.webp" srcset="img/g1-560.webp 560w, img/g1.webp 969w" sizes="(min-width:72rem) 30vw, (min-width:40rem) 50vw, 76vw" width="969" height="1500" alt="" fetchpriority="high"><span class="n">1</span> <span class="leaves">1/8 inch</span></h2>
       <ul class="rows">
         <li class="row"><span class="what">Low, mid or high fade</span> <span class="mins">40 min</span> <span class="cost">$40</span></li>
         <li class="row"><span class="what">Fade and beard</span> <span class="mins">60 min</span> <span class="cost">$55</span></li>
       </ul>
     </section>
     <section class="band g2" data-guard="2">
-      <h2 class="head"><span class="n">2</span> <span class="leaves">1/4 inch</span></h2>
+      <h2 class="head"><img class="pic" src="img/g2.webp" srcset="img/g2-560.webp 560w, img/g2.webp 969w" sizes="(min-width:72rem) 30vw, (min-width:40rem) 50vw, 76vw" width="969" height="1500" alt=""><span class="n">2</span> <span class="leaves">1/4 inch</span></h2>
       <ul class="rows">
         <li class="row"><span class="what">Taper</span> <span class="mins">35 min</span> <span class="cost">$38</span></li>
         <li class="row"><span class="what">Kids cut</span> <span class="mins">30 min</span> <span class="cost">$30</span></li>
       </ul>
     </section>
     <section class="band g3" data-guard="3">
-      <h2 class="head"><span class="n">3</span> <span class="leaves">3/8 inch</span></h2>
+      <h2 class="head"><img class="pic" src="img/g3.webp" srcset="img/g3-560.webp 560w, img/g3.webp 969w" sizes="(min-width:72rem) 30vw, (min-width:40rem) 50vw, 76vw" width="969" height="1500" alt=""><span class="n">3</span> <span class="leaves">3/8 inch</span></h2>
       <ul class="rows">
         <li class="row"><span class="what">Guard 3 all over</span> <span class="mins">25 min</span> <span class="cost">$28</span></li>
       </ul>
     </section>
     <section class="band g4" data-guard="4">
-      <h2 class="head"><span class="n">4</span> <span class="leaves">1/2 inch</span></h2>
+      <h2 class="head"><img class="pic" src="img/g4.webp" srcset="img/g4-560.webp 560w, img/g4.webp 969w" sizes="(min-width:72rem) 30vw, (min-width:40rem) 50vw, 76vw" width="969" height="1500" alt=""><span class="n">4</span> <span class="leaves">1/2 inch</span></h2>
       <ul class="rows">
         <li class="row"><span class="what">Scissors on top</span> <span class="mins">45 min</span> <span class="cost">$42</span></li>
       </ul>
     </section>
+    <div class="sixth"><img src="img/shears-tall.webp" width="827" height="2400" alt="" loading="lazy"></div>
   </div>
 
   <div class="after" data-after>
@@ -93,6 +90,7 @@
         <li class="row"><span class="what">Hot towel shave</span> <span class="mins">40 min</span> <span class="cost">$40</span></li>
       </ul></div>
       <div class="gift" data-gift><p>Gift cards, from $15.</p></div>
+      <img class="shears" src="img/shears.webp" width="2040" height="1360" alt="" loading="lazy">
     </section>
 
     <div class="shop">
@@ -125,7 +123,7 @@
 </main>
 
 <footer class="foot">
-  <p>Low Guard Barbers is a made-up shop. Its prices, hours, barbers, phone number and photos are samples.</p>
+  <p>Low Guard Barbers is a made-up shop. Its prices, hours, barbers and phone number are samples. The guards and the shears are 3D models, not photos.</p>
   <p><a href="account.html">Your visits</a> <a href="owner.html">Owner</a></p>
 </footer>
 </body>
