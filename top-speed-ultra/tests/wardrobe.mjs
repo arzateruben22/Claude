@@ -24,7 +24,7 @@ globalThis.matchMedia = () => ({matches:false});
 globalThis.localStorage = {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
 const mod = {};
 new Function('module',js.text)(mod);
-const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
+const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitsOf,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
 assert.equal(IDS.length,6);
 {
   // each set's backdrop is its case rarity's; a mix takes its highest piece's; every top has its own trims at the wheel
@@ -85,6 +85,24 @@ globalThis.localStorage.setItem=original;
 assert(await equip(id,defaults()));
 assert.deepEqual(saved(id),defaults());
 console.log('PASS private preview, stale ledger, invalid slot/fit/id, mixed fits, v0 Classic migration, failed write, reset');
+{
+  // Muse is the women's only: never previewed, equipped or kept on a man; one saved before the rule becomes Classic
+  const muse = change(defaults(),CROWN,'muse'), kept = store.get(legacy);
+  for (const who of Object.keys(base)) {
+    // (Chadaline is retired: cast.ts builds nobody by her id)
+    const woman = who === 'chadaline' || castPerson(who).body.sex === 'f';
+    assert.deepEqual([...fitsOf(who)],woman?['classic','muse']:['classic']);
+    assert(fitsOf(who).includes(firstFit(who)));
+    assert.equal(!!resolve(who,muse,true),woman);
+    store.set(legacy,JSON.stringify({[who]:muse}));
+    for (const s of ['top','bottom','shoes']) assert.equal(saved(who).fits[s],woman?'muse':'classic');
+    assert.equal(JSON.parse(store.get(legacy))[who].fits.top,woman?'muse':'classic');
+    assert.equal(await equip(who,muse),woman);
+  }
+  assert.equal(Object.keys(base).filter(k=>fitsOf(k).length===2).length,4);
+  store.set(legacy,kept);
+  console.log('PASS Muse on the four women only, an old one on a man becomes Classic');
+}
 assert.equal(pose(0).spread,0.18);
 assert.equal(pose(840).spread,0);
 assert.equal(pose(840).crown,0);
@@ -112,15 +130,15 @@ function mix(id,look,pieces,index=0) {
   for (const item of IDS) {
     const piece = LOOKS[item].panels[slot];
     if (piece) mix(id,change(look,item,'classic',slot),{...pieces,[slot]:piece},index+1);
-    if (item===CROWN && MUSE[slot]) mix(id,change(look,item,'muse',slot),{...pieces,[slot]:MUSE[slot]},index+1);
+    if (item===CROWN && MUSE[slot] && fitsOf(id).includes('muse')) mix(id,change(look,item,'muse',slot),{...pieces,[slot]:MUSE[slot]},index+1);
   }
 }
 for(const id of Object.keys(base)) mix(id,defaults(),{});
-assert.equal(combinations,8*8*6*6*2);
+assert.equal(combinations,4*8*6*6*2+4*7*5*5*2);
 console.log('PASS',combinations,'slot configurations including defaults on 8 rigs');
 let levels=0, fits=0, maxTris=[0,0,0];
 for(const id of Object.keys(base)) {
-  for (const key of IDS) for (const fit of key===CROWN?['classic','muse']:['classic']) {
+  for (const key of IDS) for (const fit of key===CROWN?fitsOf(id):['classic']) {
     const selection=change(defaults(),key,fit);
     assert(await equip(id,selection));
     const style=fitted(base[id],saved(id));
@@ -173,13 +191,13 @@ for(const id of Object.keys(base)) {
     p.dispose();
     fits++;
   }
-  const pants = change(change(defaults(),CROWN,'muse'),'coastline_tee','classic','top');
+  const pants = change(change(defaults(),CROWN,fitsOf(id).at(-1)),'coastline_tee','classic','top');
   assert.equal(resolve(id,pants).top,'ivory_tee_steel_wave');
-  assert.equal(resolve(id,pants).bottom,'muse_wrap_skirt_tights');
+  assert.equal(resolve(id,pants).bottom,fitsOf(id).includes('muse')?'muse_wrap_skirt_tights':'onyx_trousers');
   assert.equal(fitted(base[id],defaults()),base[id]);
 }
 assert.equal(JSON.stringify(base),before);
-assert.equal(levels,168);
+assert.equal(levels,156);
 console.log('PASS',fits,'fitted looks on 8 rigs,',levels,'meshes, 1 draw each, max triangles LOD 0/1/2',maxTris.join('/'));
 
 // The same event shape as the rewards adapter. Reject a stale response even
@@ -241,7 +259,7 @@ assert.equal(refits,1);
 assert.equal(driver.read(id).fits.top,'muse');
 assert(await equip(id,missing));
 assert.equal(refits,1);
-assert(await equip('marcus-bell',missing));
+assert(await equip('leila-farahani',missing));
 assert.equal(refits,1);
 owned=[]; publish(); assert.equal(refits,2);
 owned=[CROWN]; publish(); assert.equal(refits,3);

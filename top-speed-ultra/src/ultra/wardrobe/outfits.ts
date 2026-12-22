@@ -40,6 +40,10 @@ export type Tier = typeof TIERS[Outfit];
 const TIER_ORDER:Tier[] = ['common','rare','epic','silverline','nightfall','ultra'];
 /** the highest of the pieces worn; none: undefined */
 export const tierOf = (s:Selection):Tier|undefined => Object.values(s.slots).map(k=>TIERS[k]).sort((a,b)=>TIER_ORDER.indexOf(b)-TIER_ORDER.indexOf(a))[0];
+// Muse is for the women of the cast only (owner, 2026-12-22: "Make muse only selectable with girl characters").
+// tests/wardrobe.mjs checks this list against cast.ts's own.
+const WOMEN:readonly FaceId[] = ['jas-cruz','kate-morgan','leila-farahani','chadaline'];
+export const fitsOf = (id:FaceId):readonly Fit[] => WOMEN.includes(id) ? ['classic','muse'] : ['classic'];
 export const firstFit = (id:FaceId): Fit => id === 'jas-cruz' ? 'muse' : 'classic';
 export const slotsOf = (item:Outfit) => SLOTS.filter(s => s in LOOKS[item].panels);
 export function change(base:Selection, item:Outfit | null, fit:Fit, slot?:Slot): Selection {
@@ -65,7 +69,7 @@ export function resolve(id:FaceId, look:Selection, preview=false):Pieces | null 
     const slot = key as Slot;
     if (!SLOTS.includes(slot) || !isOutfit(item) || (!preview && !ownsUltra(item))) return null;
     const fit = fits[slot];
-    if (item === CROWN && fit !== 'classic' && fit !== 'muse') return null;
+    if (item === CROWN && (!fit || !fitsOf(id).includes(fit))) return null;
     const panels:Pieces = fit === 'muse' ? MUSE : LOOKS[item].panels;
     if (!panels[slot]) return null;
     pieces[slot] = panels[slot];
@@ -98,8 +102,9 @@ export function saved(id:FaceId):Selection {
     if (!map(raw) || !map(raw.slots) || (raw.fits !== undefined && !map(raw.fits))) return defaults();
     const look = {slots:{...raw.slots}, fits:{...(raw.fits || {})}} as Selection;
     // v0 only stored slots. An old Classic stays Classic, even on Jessica.
+    // A Muse saved on a man before it was the women's only becomes Classic: he keeps the outfit.
     let migrated = false;
-    for (const s of SLOTS) if (look.slots[s] === CROWN && look.fits[s] === undefined) {
+    for (const s of SLOTS) if (look.slots[s] === CROWN && (look.fits[s] === undefined || look.fits[s] === 'muse' && !fitsOf(id).includes('muse'))) {
       migrated = true; look.fits[s] = 'classic';
     }
     if (!resolve(id,look)) return defaults();

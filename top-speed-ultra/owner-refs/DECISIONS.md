@@ -2178,6 +2178,10 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   to build them. **No answer yet: nothing is built.** Designs: `control/onfoot/outfit-designs-2026-12-22/` on `claude/v98-2026-12-22`. The six
   remade sets were shown at 2:16 PM and are in v98 unless the owner objects.
 
+- **2026-12-22, ~2:30 PM PT: Muse is for the women only.** Owner: "Make muse only selectable with girl characters". The Muse fit is offered on Jessica,
+  Kate, Leila and Chadaline (hidden, not in the picker), never on Jordy, Danny, Tyrone or Chad, who wear Classic. A Muse already saved on one of the men becomes Classic; he keeps the
+  outfit. The same rule holds for any new outfit with a Muse fit.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

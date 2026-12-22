@@ -110,6 +110,12 @@ and `anaheim-neon4` now checks that); the garage unit test stopped `start`, whic
 **Live 2:35 PM PT**, both links: main version `1797978912-dad2`, Vega & Vinnie's direct `1797978915-c627` (merge 770cf47ef). Both pages opened once
 from the finished files first: no page errors; `vv-title` passes; phone-budget passes on normal and Ultra; artifact 16,070,658 bytes.
 
+**Muse for the women only, 2026-12-22 (owner: "Make muse only selectable with girl characters").** `fitsOf` in `outfits.ts`: Jessica, Kate and Leila
+(and Chadaline, retired) choose Classic or Muse; the men get no fit buttons, and Muse can't be previewed, equipped or kept on them. An old Muse
+on a man becomes Classic. Passed: `tsc`, `wardrobe` (new check), `wardrobe-show`, `wardrobe-menu`, `wardrobe-wallet`, `wardrobe-stage --live`
+(Retro and Ultra). `wardrobe` and `wardrobe-stage` were changed to expect the new rule. Seen in the built game with an old Muse save: Tyrone no
+fit buttons, Kate both (`muse-women-only.jpg`). `dist/artifact.html` 16,125,854 bytes. Regression groups not run again.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.
