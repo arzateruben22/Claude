@@ -114,7 +114,7 @@ alter table core.staff
   add column if not exists resource_id text,
   add column if not exists active      boolean default true,
   drop constraint if exists staff_role_check,
-  add constraint staff_role_check check (role in ('owner', 'staff'));
+  add constraint staff_role_check check (role in ('owner', 'staff', 'station'));
 create unique index if not exists staff_email_key
   on core.staff (shop_id, email) where email is not null;
 
@@ -403,6 +403,7 @@ create table if not exists core.waits (
   constraint waits_pkey primary key (shop_id, id)
 );
 alter table core.waits
+  add column if not exists kind        text default 'visit',
   add column if not exists client_id   text,
   add column if not exists contact     jsonb,
   add column if not exists lines       jsonb,
@@ -417,6 +418,8 @@ alter table core.waits
   add column if not exists idem        text,
   add column if not exists idem_args   text,
   add column if not exists sample      boolean default false,
+  drop constraint if exists waits_kind_check,
+  add constraint waits_kind_check check (kind in ('visit', 'stock')),
   drop constraint if exists waits_status_check,
   add constraint waits_status_check check (status in ('waiting', 'told', 'booked', 'gone'));
 create unique index if not exists waits_idem_key
@@ -864,13 +867,14 @@ create table if not exists core.sessions (
   constraint sessions_pkey primary key (shop_id, id)
 );
 alter table core.sessions
-  add column if not exists kind       text,
-  add column if not exists subject_id text,
-  add column if not exists token_hash text,
-  add column if not exists expires_at timestamptz,
-  add column if not exists used_at    timestamptz,
-  add column if not exists seen_at    timestamptz,
-  add column if not exists tries      integer default 0;
+  add column if not exists kind         text,
+  add column if not exists subject_id   text,
+  add column if not exists token_hash   text,
+  add column if not exists expires_at   timestamptz,
+  add column if not exists used_at      timestamptz,
+  add column if not exists seen_at      timestamptz,
+  add column if not exists idle_minutes integer,
+  add column if not exists tries        integer default 0;
 create unique index if not exists sessions_token_hash_key
   on core.sessions (shop_id, token_hash) where token_hash is not null;
 create index if not exists sessions_subject_idx

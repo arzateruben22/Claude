@@ -184,10 +184,11 @@
     waits: {
       prefix: "wt",
       fields: {
-        client_id: "text", contact: "json", lines: "json", day: "date", resource_id: "text", party_size: "int", zone: "text",
+        kind: "text", client_id: "text", contact: "json", lines: "json", day: "date", resource_id: "text", party_size: "int", zone: "text",
         status: "text", told_at: "time", token_hash: "text", link_v: "int", idem: "text", idem_args: "text", sample: "bool"
       },
-      defaults: { status: "waiting", party_size: 1, link_v: 1, sample: false },
+      // kind: "visit" (a free time on a day) or "stock" (an item that is sold out; its id is in lines).
+      defaults: { kind: "visit", status: "waiting", party_size: 1, link_v: 1, sample: false },
       unique: [["idem"], ["token_hash"]]
     },
     messages: {
@@ -205,7 +206,7 @@
     },
     sessions: {
       prefix: "ss",
-      fields: { kind: "text", subject_id: "text", token_hash: "text", expires_at: "time", used_at: "time", seen_at: "time", tries: "int" },
+      fields: { kind: "text", subject_id: "text", token_hash: "text", expires_at: "time", used_at: "time", seen_at: "time", idle_minutes: "int", tries: "int" },
       defaults: { tries: 0 },
       unique: [["token_hash"]]
     },
