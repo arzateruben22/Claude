@@ -40,6 +40,14 @@ try{
       assert.equal(await pg.locator('.ur-scroll').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
       for(const width of [1440,375]){
         await pg.setViewportSize({width,height:812});
+        assert.match(await pg.locator('[data-tempesta-chance]').textContent(),/3% on the next case/);
+        assert.match(await pg.locator('[data-tempesta-counter]').textContent(),/Counter 0 \/ 4 · guaranteed by case 4/);
+        assert.ok(await pg.locator('[data-tempesta-chance] em').evaluate(el=>{
+          const range=document.createRange();range.selectNodeContents(el);
+          const box=el.getBoundingClientRect(), parent=el.closest('.ur-tempesta').getBoundingClientRect();
+          return range.getClientRects().length===1&&box.left>=parent.left&&box.right<=parent.right;
+        }),'Tempesta percentage must fit on one line at '+width);
+        assert.equal(await pg.locator('[data-look^="studio_"]').count(),0);
         const intact=await pg.locator('.ur-odds strong').evaluateAll(items=>items.length===4&&items.every(item=>{
           const r=document.createRange();r.selectNodeContents(item);
           return r.getClientRects().length===1&&item.getBoundingClientRect().right<=item.parentElement.getBoundingClientRect().right+1;
@@ -86,7 +94,7 @@ try{
     await confirm();assert.equal((await read()).gems,500);
     await click('Cases');await click('Review open · Free');
     assert.equal(await pg.locator('.ur-odds>div').count(),4);await confirm();
-    const first=await read();assert.equal(first.cases.length,0);assert.ok(first.reveal.item);
+    const first=await read();assert.equal(first.cases.length,0);assert.ok(first.reveal.item);assert.ok(!first.reveal.print);
     await click('Continue');await pg.getByRole('button',{name:/^1 case ·/}).click();
     assert.equal(await pg.locator('.ur-odds>div').count(),4);await confirm();
     assert.equal((await read()).gems,350);

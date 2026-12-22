@@ -39,7 +39,7 @@ export class Input {
     addEventListener('pointercancel', this.up);
     addEventListener('keydown', this.key(true));
     addEventListener('keyup', this.key(false));
-    addEventListener('blur', () => { this.keys.clear(); this.touches.clear(); this.hideStick(); });
+    addEventListener('blur', () => this.releaseControls());
     // "Car": tap walks you back to your car; a long press skips the walk
     ui.car.addEventListener('pointerdown', () => { this.carHold = performance.now(); });
     ui.car.addEventListener('pointerup', () => { const held = this.carHold !== null && performance.now() - this.carHold > 550; this.carHold = null; this.actions.push(held ? 'carSkip' : 'car'); });
@@ -87,6 +87,11 @@ export class Input {
   }
   private hideStick() { this.stickEl.style.display = 'none'; }
 
+  releaseControls() {
+    this.keys.clear(); this.touches.clear(); this.hideStick();
+    this.actions.length = this.taps.length = 0;
+    this.lookDX = this.lookDY = 0;
+  }
   private key = (down: boolean) => (e: KeyboardEvent) => {
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;

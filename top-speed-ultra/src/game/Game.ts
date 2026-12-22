@@ -93,7 +93,10 @@ import { equippedPaint } from '../store/locker';
 import { carFinish, watchFinish, OWN_STAGE_SLOTS, type CarFinish } from '../ultra/finish';
 import { onStoreChange } from '../store/bus';
 import { serialOf } from '../store/entitlements';
-import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
+import { FORECOURT } from '../onfoot/venues/house/def';
+import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
+import { streamDistrict } from './house-street';
+import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
 import { CabinStep } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
@@ -102,7 +105,7 @@ import { dailyComplete, DriveEvents, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
-import { LOT_START } from '../onfoot/lot57/coords';
+import { LOT_START, ORIGIN as TAPROOM_ORIGIN, SITE as TAPROOM_SITE } from '../onfoot/lot57/coords';
 import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad } from './venue-names';
 
 export type CamMode = 'cockpit' | 'hood' | 'chase' | 'free' | 'cinematic';
@@ -188,7 +191,7 @@ const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
 const VENUE_PINS = [
-  { ...LOT_START, label: 'DB' }, { ...BAR_AISLE, label: 'V&V' },
+  { ...LOT_START, label: 'DB' }, { ...BAR_AISLE, label: 'V&V' }, { ...FORECOURT, label: 'OS' },
 ];
 // the seat view on a portrait screen: its horizontal field of view (degrees), the cap on its vertical base (degrees,
 // before the player's setting and the speed's widening) and where the horizon sits (from the top)
@@ -541,7 +544,7 @@ export class Game {
     this.lastMain=null; this.city=null;
     this.traffic.cars=v.depart(this.traffic.cars);
     v.roadLift=this.roads.group.position.y=this.terrain.group.position.y=0;
-    city.stream(v.anchor.x,v.anchor.z,1);
+    streamDistrict(city,v.anchor.x,v.anchor.z,1);
     // Build freeway guidance from the ramp actually taken, at the
     // player's station. The street navigator never controls the car.
     if (this.streetRoute) {
@@ -580,7 +583,7 @@ export class Game {
     if (!ready) return;
     // Fill the trailing edge before clipping. A tile border can be less
     // than a metre from the handoff (Chapman Avenue, ramp 1055).
-    city.stream(a.x,a.z,25);
+    streamDistrict(city,a.x,a.z,25);
     v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
     const local=this.traffic.cars;
     this.traffic.fill(this.view());
@@ -2311,7 +2314,8 @@ export class Game {
     if (this.city) {
       const target=venueByName(label) ?? this.net.mains.find(m=>m.label===label);
       if (!target) return false;
-      const nav=new StreetDirections(this.city.graph,this.net,target);
+      const nav=target===STUDIO ? new StudioDirections(this.city.graph,this.net) :
+        new StreetDirections(this.city.graph,this.net,target);
       if (nav.plan(this.path,this.phys.s)) {
         leave();
         this.setRoute(null);
@@ -3588,7 +3592,7 @@ export class Game {
       if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
       // Keep the window fixed across the cut, including the chase camera.
       const centre=this.departure?.anchor ?? this.approach?.anchor ?? p;
-      this.city.stream(centre.x,centre.z,budget);
+      streamDistrict(this.city,centre.x,centre.z,budget);
       if (this.approach) {
         // A new entrance takes the preview slot, even during a look back.
         const next=this.city.graph.links[(-this.path.id-1)>>1]?.departure;
@@ -3612,7 +3616,7 @@ export class Game {
     if (this.approach && (!canPreview || this.approach.ramp !== ramp)) this.clearApproach();
     if (this.approach?.visible) {
       const v = this.approach;
-      v.city.stream(v.anchor.x,v.anchor.z,budget);
+      streamDistrict(v.city,v.anchor.x,v.anchor.z,budget);
       v.rebase();
       return;
     }
@@ -3629,7 +3633,7 @@ export class Game {
     if (canPreview) {
       const v = this.approach ??= new RampView(ramp,station,this.net);
       const left = station-p.s;
-      v.city.stream(v.anchor.x,v.anchor.z,left < 20 ? 25 : budget*(left<70 ? 4 : 2));
+      streamDistrict(v.city,v.anchor.x,v.anchor.z,left < 20 ? 25 : budget*(left<70 ? 4 : 2));
       if (v.city.ready && left<=100 && this.previewRoads(v,left<20 ? Infinity : budget*2)) {
         this.style?.restyle(v.city.group);
         v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
@@ -4913,7 +4917,12 @@ export class Game {
     if (!this.city) return undefined;
     const p = this.phys;
     // The radius also touches Dupont and Anaheim Way. Only offer Park on
-    // the two actual aisles and the marked curb on the cantina frontage.
+    // the actual aisles and the marked curbs at the cantina and studio.
+    if (studioCurb(this.path,p.x,p.z)) {
+      return { venue: STUDIO, path: this.path, sTerm: Infinity, exit: {
+        ramps: [], street: STUDIO_ROAD, from: this.cityMain, sign: STUDIO.name, x:p.x, z:p.z,
+      } };
+    }
     const road = this.path.label;
     const ramp = road === LOT57_ROAD && Math.hypot(p.x+5140,p.z+8340) < 48 ? 1142 :
       (road === BAR_ROAD || road === 'South Claudina Way') && Math.hypot(p.x+6621,p.z+9343) < 65 ? 124 : null;
@@ -4925,7 +4934,7 @@ export class Game {
   arriveVenue(vr = this.localVenue()) {
     if (!vr || this.localVenue()?.venue !== vr.venue || this.venueState || !this.venueAllowed || this.paused || !this.parkSlow()) return false;
     const auto = this.autoDrive;
-    this.rewardsDrive.park(!!this.city && this.manualPlay);
+    this.rewardsDrive.park(vr.venue !== STUDIO && !!this.city && this.manualPlay);
     this.venueState = { vr, phase: 'parked' };
     this.setRoute(null);
     this.input.clear();
@@ -5094,6 +5103,7 @@ export class Game {
       car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       lotArrival: this.city?.lotArrival(vid, this.phys),
+      houseMiles: this.progress.s.miles,
       weather: this.env.currentWeather(),
       loadFrom: this.handoff?.from,
       keep: this.driveListeners(),
@@ -5166,7 +5176,7 @@ export class Game {
       await mounted.ready;
       if (!current()) return false;
       await cross.entered;
-      if (this.venueState === vs) { vs.phase = 'foot'; this.startFootPoll(vs.vr.venue.id); }
+      if (this.venueState === vs) { vs.phase = 'foot'; this.startFootPoll(vs.vr.venue); }
       return true;
     } catch (e) {
       if (!current()) return false;
@@ -5196,19 +5206,35 @@ export class Game {
   // sit, order or talk and whether it is paused; the game turns that into stamps, active time, Road Points and (at Vega &
   // Vinnie's, for members) marketer cash. Standing still for 30 s counts as idle; sitting or talking counts for up to 10 min.
   private footPoll = 0; private footCard: VenueCard | null = null;
-  private startFootPoll(id: VenueId) {
+  private startFootPoll(venue: Venue) {
     this.stopFootPoll();
+    const id = venue.id;
     const pv = passportVenue(id), host = this.footHost; if (!pv || !host) return;
-    const pr = this.progress; pr.venueEnter(id);
-    if (!this.deviceRun && !this.attract) played(id);
-    const card = this.footCard = mountVenueCard(host, id, pr);
-    this.footMsg = (t) => card.say(t);
+    const pr = this.progress;
+    // A single walk includes the studio, the taproom and their connecting
+    // sidewalk. Stamp a visit only after actually reaching the taproom site.
+    const enter = () => {
+      pr.venueEnter(id);
+      if (!this.deviceRun && !this.attract) played(id);
+      const card = this.footCard = mountVenueCard(host, id, pr);
+      this.footMsg = (t) => card.say(t);
+      return card;
+    };
+    let card = venue === STUDIO ? null : enter();
     let last = performance.now(), clock = 0, lastAct = 0, holdFrom = -1e9, px = NaN, pz = NaN, spot = '', sat = false, talked = false, orders = 0;
     const step = () => {
       const now = performance.now(); let dt = (now - last) / 1000; last = now; dt = Math.min(dt, 2);
       const hook = (window as unknown as { __onfoot?: { passport?: () => { spot: string | null; sitting: boolean; moving: boolean; talking: boolean; orders: number; paused: boolean; x: number; z: number } } }).__onfoot?.passport;
       if (typeof hook !== 'function') return;
       let s: ReturnType<NonNullable<typeof hook>>; try { s = hook(); } catch { return; }
+      if (id === 'lot57') {
+        const x = s.x - TAPROOM_ORIGIN.x, z = s.z - TAPROOM_ORIGIN.z;
+        if (x > TAPROOM_SITE.x1 || (!card && (x < TAPROOM_SITE.x0 || z < TAPROOM_SITE.z0 || z > TAPROOM_SITE.z1))) {
+          card?.update(false);
+          return;
+        }
+      }
+      card ??= enter();
       clock += dt;
       if (s.spot && s.spot !== spot) { pr.venueSpot(id, s.spot); lastAct = clock; }
       spot = s.spot ?? '';

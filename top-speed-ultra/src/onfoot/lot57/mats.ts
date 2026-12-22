@@ -75,14 +75,16 @@ export function makeMats(board: Parameters<typeof T.labelsAtlas>[0]) {
   const storefront = T.storefrontLitTex();
   const offset = <M extends THREE.Material>(m: M, f: number): M => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f * 2; return m; };
   const m = {
-    ground: new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, color: 0xa8a27e, roughness: 1 }),
+    // As at the bar, bias the underlay away from the shallow pavement
+    // layers. Retro copies the same offset to its cel-shaded materials.
+    ground: offset(new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, color: 0xa8a27e, roughness: 1 }), 4),
     asphalt: offset(std({ map: T.asphaltTex(), roughness: 0.9 }), -1),
     concrete: std({ map: concreteMap, roughness: 0.86 }),
     pavers: offset(std({ map: T.paverTex(), roughness: 0.8 }), -2),
     turf: offset(std({ map: turfMap, roughness: 0.97 }), -2),
     grass: offset(std({ map: turfMap, roughness: 1 }), -1),
     // the block's landscaped setbacks: the same turf, under everything else (a weaker offset than the paving's), over
-    // the ground plane (whose two 3.2 km triangles lose depth precision far off)
+    // the recessed ground plane
     parkway: offset(std({ map: turfMap, roughness: 1 }), -0.5),
     dirt: offset(std({ map: T.dirtTex(), roughness: 1 }), -1),
     marking: offset(std({ roughness: 0.65 }), -4),

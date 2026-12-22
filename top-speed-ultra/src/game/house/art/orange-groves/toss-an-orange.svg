@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="og-toss-an-orange-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F5A04A"/></linearGradient>
+<path id="og-toss-an-orange-h" d="M116 250L120 158M104 148Q92 140 84 124M110 130Q104 112 100 92M121 126Q122 106 124 84M132 130Q138 112 144 94M140 140Q150 126 158 114"/></defs>
+<rect width="240" height="240" fill="url(#og-toss-an-orange-bg)"/>
+<rect y="172" width="240" height="68" fill="#5A2E14" opacity=".12"/>
+<path d="M0 172.5h240" stroke="#FFF4DC" stroke-opacity=".5"/>
+<ellipse cx="118" cy="198" rx="56" ry="8" fill="#5A2E14" opacity=".35"/>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M124 74q4-30 26-40M106 76q-2-10 2-18M164 66q10-2 16-10" stroke="#2F7A3E" stroke-width="5"/>
+<g transform="rotate(-10 120 150)">
+<use href="#og-toss-an-orange-h" stroke="#5A2E14" stroke-width="15"/>
+<path d="M116 250L120 158" stroke="#5A2E14" stroke-width="38"/>
+<ellipse cx="122" cy="142" rx="22" ry="20" fill="#5A2E14" stroke="#5A2E14" stroke-width="4"/>
+<use href="#og-toss-an-orange-h" stroke="#2F7A3E" stroke-width="11"/>
+<path d="M116 250L120 158" stroke="#2F7A3E" stroke-width="34"/>
+<ellipse cx="122" cy="142" rx="22" ry="20" fill="#2F7A3E"/>
+<path d="M128 250l3-90M138 136q2 10-6 18M144 98l-4 14M154 118l-8 10" stroke="#22602F" stroke-width="8"/>
+<path d="M106 102l3 14M86 126l6 8M104 156q12 6 26 0" stroke="#4E9A50" stroke-width="3"/>
+<path d="M112 128q2 4 2 8M126 126v8M134 132l-2 6" stroke="#5A2E14" stroke-width="2"/>
+</g>
+<g stroke="#5A2E14" stroke-width="2">
+<circle cx="164" cy="42" r="17" fill="#F26A12"/>
+<path d="M178 50a17 17 0 0 1-24 7a17 17 0 0 0 24-7z" fill="#CC4F0B" stroke="none"/>
+<circle cx="158" cy="36" r="4" fill="#FFB36B" stroke="none"/>
+<path d="M164 25q6-8 15-5q-6 8-15 5z" fill="#4E9A50"/>
+</g>
+</g>
+</svg>

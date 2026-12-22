@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="og-crate-label-print-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F5A04A"/></linearGradient>
+<clipPath id="og-crate-label-print-art"><rect x="52" y="46" width="136" height="88"/></clipPath></defs>
+<rect width="240" height="240" fill="url(#og-crate-label-print-bg)"/>
+<rect y="172" width="240" height="68" fill="#5A2E14" opacity=".12"/>
+<path d="M0 172.5h240" stroke="#FFF4DC" stroke-opacity=".5"/>
+<ellipse cx="120" cy="192" rx="66" ry="9" fill="#5A2E14" opacity=".35"/>
+<g stroke="#5A2E14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="70" y="140" width="100" height="50" fill="#B9703A"/>
+<path d="M76 146h88v38H76z" fill="#C98A4B"/>
+<path d="M77 158h86M77 171h86" stroke-width="1.5"/>
+<path d="M72 188v-46h96" fill="none" stroke="#DE9A5C" stroke-width="2"/>
+<path d="M165 143v45H74" fill="none" stroke="#8E5027" stroke-width="3"/>
+<rect x="42" y="36" width="156" height="108" rx="3" fill="#6B3A1C"/>
+<path d="M44 140V38h152" fill="none" stroke="#9A5E34" stroke-width="3"/>
+<g clip-path="url(#og-crate-label-print-art)">
+<rect x="52" y="46" width="136" height="88" fill="#2B4F8A"/>
+<path d="M120 92L40 40h30zM120 92l-6-60h28zM120 92l52-60h26zM120 92l90 8v26zM120 92L30 108v-24zM120 92l-20 60H72zM120 92l46 60h-30z" fill="#3B64A6" stroke="none"/>
+<path d="M52 122h136v12H52z" fill="#B8402E"/>
+<path d="M52 122h136" stroke="#E8B54A" stroke-width="2"/>
+</g>
+<path d="M96 70c-10-14-4-24 8-28c6 10 2 22-8 28z" fill="#2F7A3E"/>
+<path d="M140 72c10-10 22-10 30-2c-8 8-20 10-30 2z" fill="#4E9A50"/>
+<circle cx="120" cy="92" r="28" fill="#F26A12"/>
+<path d="M146 100a28 28 0 0 1-48 10a28 28 0 0 0 48-10z" fill="#CC4F0B" stroke="none"/>
+<path d="M102 82a20 20 0 0 1 14-10" fill="none" stroke="#FFB36B" stroke-width="5"/>
+<path d="M118 64q0-8 6-12" fill="none" stroke-width="3"/>
+<rect x="52" y="46" width="136" height="88" fill="none" stroke="#E8B54A" stroke-width="3"/>
+</g>
+</svg>

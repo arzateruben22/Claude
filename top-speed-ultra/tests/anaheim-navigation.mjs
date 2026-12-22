@@ -9,7 +9,9 @@ const result=await build({
     export { StreetDirections } from './src/game/anaheim/StreetDirections';
     export { Network } from './src/game/world/Network';
     export { CITY_STARTS } from './src/game/settings';
-    export { VENUES, venueRoute } from './src/game/venues';
+    export { StudioDirections, studioCurb } from './src/game/studio-route';
+    export { streamDistrict } from './src/game/house-street';
+    export { STUDIO, VENUES, venueRoute, venueByName } from './src/game/venues';
     export { BAR_ROAD, LOT57_ROAD } from './src/game/venue-names';
     export { COURT_GUIDES } from './src/game/anaheim/Claudina';`,resolveDir:process.cwd()},
   define:{'import.meta.env':'{}'},format:'esm',platform:'node',bundle:true,write:false,
@@ -17,15 +19,16 @@ const result=await build({
     b.onLoad({filter:/drive\.json$/},async ({path})=>({contents:await readFile(path,'utf8'),loader:'text'}));
   }}],
 });
-const {Network,District,CITY_STARTS,StreetDirections,VENUES,venueRoute,BAR_ROAD,LOT57_ROAD,COURT_GUIDES}=
+const {Network,District,CITY_STARTS,StreetDirections,StudioDirections,studioCurb,streamDistrict,STUDIO,venueByName,VENUES,venueRoute,BAR_ROAD,LOT57_ROAD,COURT_GUIDES}=
   await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
 const net=await Network.load(),city=new District(undefined,undefined,net),graph=city.graph;
 const edge=p=>graph.links[(-p.id-1)>>1];
 const starts=CITY_STARTS.map(at=>city.start(at));
 const gaps=new Set(['CA-73 North','CA-261 North']);
-let routes=0,turns=0,unreachable=0;
-for(const target of [...net.mains,...VENUES]) {
-  const nav=new StreetDirections(graph,net,target);
+let routes=0,studioRoutes=0,turns=0,unreachable=0;
+assert.equal(venueByName('Orangewood Studio'),STUDIO);
+for(const target of [...net.mains,...VENUES,STUDIO]) {
+  const nav=target===STUDIO ? new StudioDirections(graph,net) : new StreetDirections(graph,net,target);
   for(const {path,s} of starts) {
     if(gaps.has(target.label)) {
       assert(!nav.plan(path,s));
@@ -66,19 +69,27 @@ for(const target of [...net.mains,...VENUES]) {
       assert(net.route(ramp,rampStation,target)?.length);
     } else {
       const {x,z}=last.path.sample(last.end);
+      if(target===STUDIO) {
+        assert(studioCurb(last.path,x,z));
+        assert(Math.hypot(x+5031.6,z+8358)<1);
+        assert(!studioCurb(last.path,x,z+18));
+        studioRoutes++;
+        continue;
+      }
       assert.equal(last.path.label,target.id==='lot57' ? LOT57_ROAD : BAR_ROAD);
       assert(target.id==='lot57' ? Math.hypot(x+5140,z+8340)<48 : Math.hypot(x+6621,z+9343)<65);
     }
     routes++;
   }
 }
-assert.equal(starts.length,7);
-// Seven starts, 20 directed mainlines (two disconnected) and two venues.
+assert.equal(starts.length,8);
+assert.equal(studioRoutes,8);
+// Eight starts (the Studio curb is one), 20 directed mainlines (two disconnected) and two venues.
 // Guard the inventory independently of the data the planner iterates.
 assert.equal(net.mains.length,20);
 assert.deepEqual(VENUES.map(v=>v.id),['lot57','stoppage']);
-assert.equal(routes,140);
-assert.equal(unreachable,14);
+assert.equal(routes,160);
+assert.equal(unreachable,16);
 
 // Both directions must take the direct exit, including I-5 South's second ramp.
 const freeway=[];
@@ -92,6 +103,16 @@ for (const [venue,main,ramp] of [[0,9,1142],[0,8,562],[0,0,1264],[1,0,124],[1,1,
   const entry=street.graph.entry.path(), nav=new StreetDirections(street.graph,net,VENUES[venue]);
   assert(nav.plan(entry,1));
   assert.equal(nav.legs.at(-1).path.label,venue ? BAR_ROAD : LOT57_ROAD);
+  if (venue===0) {
+    const drive=venueRoute(net,p,j.s-500,STUDIO);
+    assert.equal(drive.target,plan.target,'the studio shares the mapped off-ramp');
+    const towards=new StudioDirections(street.graph,net);
+    assert(towards.plan(entry,1));
+    const {path:road,end}=towards.legs.at(-1), q=road.sample(end);
+    assert(studioCurb(road,q.x,q.z));
+    assert(towards.follow(road,end+18),'route around a missed curb');
+    assert(towards.legs[0].end>end+18);
+  }
   // A freeway target must survive these same entrances. Confirm the
   // street plan ends on an actual on-ramp with a route in that direction.
   const east=net.mains.find(m=>m.label==='CA-91 East');
@@ -140,4 +161,36 @@ assert(nav.follow(harbor,mouth+18),'missed a mid-block ramp');
 assert(nav.legs[0].end>mouth+18,'must turn ahead, not behind');
 assert.equal(nav.label,north.label);
 assert(nav.plan(path,s),'a later selection can start afresh');
-console.log({routes,turns,unreachable,freeway,guides:COURT_GUIDES.length,missed:'Harbor Blvd',parking:'Lot 57'});
+console.log({routes,studioRoutes,turns,unreachable,freeway,guides:COURT_GUIDES.length,missed:'Harbor Blvd',parking:'Lot 57'});
+
+// The street and the walking page share the shop's footprint. Streaming it
+// twice must add no draw call, overlapping warehouse or retained tile.
+const curb=graph.links[632];
+for (const reversed of [false,true]) {
+  const p=curb.path(reversed), guide=new StudioDirections(graph,net);
+  assert(guide.plan(p,3));
+  assert.equal(guide.legs.length,1);
+  const q=p.at(guide.legs[0].end,p.laneCenter(1));
+  assert(studioCurb(p,q.x,q.z));
+}
+const block=()=>city.group.children.filter(child=>child.userData.studio);
+const raw=new District(undefined,undefined,net);
+raw.stream(-5032,-8358,25);
+for(let i=0;i<2;i++) {
+  streamDistrict(city,-5032,-8358,25);
+  assert.equal(block().length,1);
+  assert.equal(city.group.children.length,raw.group.children.length);
+  assert(![...graph.lots.values()].flat().some(r=>r[0]===-49686 && r[1]===-83552));
+  const geo=block()[0].geometry;
+  assert(geo.userData.farCount>0 && geo.userData.farCount<=geo.index.count);
+  assert(geo.attributes.position.array.every(Number.isFinite));
+  streamDistrict(city,-5030,-8350,1);
+  assert.equal(block()[0].geometry,geo);
+  let released=false;
+  geo.addEventListener('dispose',()=>{released=true;});
+  streamDistrict(city,-6620,-9345,25);
+  assert.equal(block().length,0);
+  assert(released);
+}
+raw.dispose(); city.dispose();
+console.log('PASS studio curb from both directions, three approaches, tile eviction and reload');

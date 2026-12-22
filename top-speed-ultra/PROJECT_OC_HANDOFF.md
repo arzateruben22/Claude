@@ -41,6 +41,22 @@ Compare the 21:00 sheets with the reference in control/gfx/vv-lot-2026-12-21/. T
 
 Do not carry over the old reduced-resolution memory result. Recheck parking under live traffic on a phone. Verify the door animation and crowd checks with the doors and fan branches when available. The two parking signs use their own renderers.
 
+## Studio map and repeated decorating · PR #57 · December 22, 2026 · 5:35 AM PT
+
+All three original failures passed on rerun. Preserve the phone map test, both live-traffic reverse starts and the two walking-frame check when combining #57 with the streets branch. Recheck route guidance after #60 and both door styles after the door merge. Raw display gaps are still over 250 ms on SwiftShader. The v96 freeze, the Studio curb and HD versus Ultra need a device check.
+
+## Studio on foot and parking · PR #57 · December 21, 2026 · 10:45 PM PT
+
+Recheck Ultra on a device including the reported v96 context loss. Script limits passed on the frozen Studio build. Display gaps still failed with software rendering.
+
+## Orangewood Studio round trips · PR #57 · December 21, 2026 · 8:31 PM PT
+
+The journey checks route, cancellation, placement and the retained car. Check timing, ground color, memory and repeat visits independently. Retain the current per-visit cancellation logic in both pages on integration.
+
+## Studio review · #57 · December 21, 2026 · 6:09 PM PT
+
+Verify the Studio curb from the phone by day and night. Keep all three decorating trips, the new color flash check and the original memory limit. Recheck city start counts when the grid lands. The level can reach 160 after collecting and hanging every picture.
+
 ## State at 2026-12-21 ~5:26 PM PT (read this first)
 
 **The owner wants to move to a new conversation as soon as it is safe** ("Lmk when to transfer into a different
@@ -586,7 +602,9 @@ client save, so they can be faked), 13 starred should-fixes (Apple-charged renew
 functions import outside `server/`, no account deletion, configureCar on every ledger publish mid-drive, pass badges
 shown nowhere, ranking by spending …). Fix prompt for Codex given to the owner; QC and merge after its fixes.
 
-## The house, near Diamond Boulevard; chests and gems · owner 2026-12-16 ~5:30 AM PT · in progress
+## The house, near Diamond Boulevard; chests and gems · owner 2026-12-16 ~5:30 AM PT · in review
+
+**December 21 · PR #57** Supersedes the paused plan below. See `PROJECT_OC_HOUSE.md`. Follow Go to → Orangewood Studio. It shares the taproom walking world. Park at the curb, step out and use the wall in each room. Per-account wall choices are local and checked against the active Ultra ledger. The 80 illustrations are wall prints, with no wearable or drivable unlock implied. The existing Lifestyle property, store test mode and review requirement before live sales remain. Check the street-to-stair trip and heat on an actual iPhone before release. Both studio trips passed the continuity guard. The separate staged parking test still exceeds 250 ms in SwiftShader. Check the night garage lighting and real-device step timing. Review the revised prize pool before enabling real checkout.
 
 Brief `owner-refs/briefs/house-2026-12-16.md`; rule change in CLAUDE.md and DECISIONS. Fable-class core (business-rule
 design: the economy, chests, gems, compliance) dispatched to `fable` agents from this session; the routine build on Opus.

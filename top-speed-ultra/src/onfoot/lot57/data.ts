@@ -66,7 +66,9 @@ const ROAD_W = (cls: string, sub: string, ow: boolean): number => {
   return 0;
 };
 
-export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
+/** (drop: more real footprints and parking areas to leave out, by their centroid in local metres: the house's page
+ *  builds its own shop and forecourt on its spot, a block east) */
+export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) => boolean = () => false): StreetWorld {
   const D = S.dict;
   const road = kit.get('roads', mats.asphalt, { uv: 6, ao: false }), walk = kit.get('sidewalks', mats.concrete, { uv: 4 });
   const mark = kit.get('markings', mats.marking, { ao: false }), grassB = kit.get('landuse-grass', mats.grass, { uv: 8, ao: false }), dirtB = kit.get('landuse-dirt', mats.dirt, { uv: 8, ao: false });
@@ -150,7 +152,7 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
     const ring = decode(b.p);
     if (!inBox(ring, VIEW)) return;
     const [cx, cz] = centroid(ring);
-    if (inSite(cx, cz)) { counts.buildingsDropped++; return; }
+    if (inSite(cx, cz) || drop(cx, cz)) { counts.buildingsDropped++; return; }
     const cls = b.c !== undefined ? D.bcls[b.c] : '';
     const holes = (b.hl ?? []).map(decode);
     const h = b.h ?? (cls === 'stadium' ? 22 : cls === 'office' ? 14 : cls === 'apartments' ? 14 : cls === 'hotel' ? 24 : cls === 'roof' ? 4.5 : cls === 'parking' ? 4.5 : cls === 'house' ? 6 : 7.5);
@@ -211,7 +213,7 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
     const ring = decode(a.p);
     if (!inBox(ring, VIEW)) continue;
     const [cx, cz] = centroid(ring);
-    if (inSite(cx, cz)) continue;
+    if (inSite(cx, cz) || drop(cx, cz)) continue;
     road.cap(ring, 0.02, 0xffffff, (a.hl ?? []).map(decode)); counts.parking++;
   }
   for (const a of S.landuse) {

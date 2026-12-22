@@ -20,6 +20,7 @@ export interface MountOptions {
   onContextRestored?: (rebuild: () => void) => () => void;
   /** the car you drove there (a game car id) and its paint (a hex colour); else the page reads the game's profile */
   car?: string; paint?: number;
+  houseMiles?: number;
   lotArrival?: import('../game/anaheim/VenueLots').LotArrival;
   quality?: VenueQuality;
   weather?: Exclude<import('../game/env/Environment').Weather, 'changing'>;
@@ -48,6 +49,7 @@ export class Embed {
   dead = false;
   onDrive: (() => void) | null = null;
   paint: number | undefined;
+  houseMiles?: number;
   lotArrival?: MountOptions['lotArrival'];
   weather?: MountOptions['weather'];
   keep?: ReadonlySet<unknown>;
@@ -55,6 +57,24 @@ export class Embed {
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
   onDispose(fn: () => void) { this.undo.push(fn); }
+
+  /** A parked build can be cancelled at any yield. Never resume it on a
+   * later visit's canvas or register another animation loop. */
+  async buildFrame() {
+    // Visible loading steps should always get a paint. While parked the new
+    // scene is hidden. Prefer the next paint there too, but a busy GPU may
+    // delay it for many scheduler turns. Allow one more slice after 50 ms
+    // without queuing up callbacks or advancing either world's clock.
+    await new Promise<void>(resolve => {
+      if (!this.crossing || this.crossing.presented || document.hidden) {
+        requestAnimationFrame(() => resolve());
+        return;
+      }
+      const frame = requestAnimationFrame(() => { clearTimeout(task); resolve(); });
+      const task = setTimeout(() => { cancelAnimationFrame(frame); resolve(); }, 50);
+    });
+    if (this.dead) throw new Error('disposed while loading');
+  }
 
   /** run f (a constructor that puts listeners on window or document), keeping each listener so dispose takes it off */
   track<T>(f: () => T): T {
@@ -173,6 +193,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   e.crossing = o.crossing;
   let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
+  e.houseMiles = o.houseMiles;
   e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep;
   let restore: (() => void) | null = null;
   if (o.html) {
@@ -234,6 +255,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
     ready, present,
     retireScene() { e.retireScene(); },
     dispose() {
+      if (e.dead) return;
       try { e.stop(); } finally {
         delete w.__onfoot;
         restore?.(); restore = null;

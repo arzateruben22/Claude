@@ -77,27 +77,13 @@ import { crowdTarget } from './steady';
 import { BarFans } from './fans';
 import { fanClubGate, arcPlaces, FAN } from '../../engine/fan-club';
 
-let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Ultra is an entitlement flag only (decision 15): owner mode and the test build unlock it; there's no price and no
-// purchase path anywhere. Until RS2's shared entitlement lands (S4), the flag is the page's own: ?ultra=1, the owner
-// flag on this device, or the test hooks.
-// S4: ultra.ts reads the flags that exist until RS2's shared entitlement lands (O29)
-let entitlement = ultraEntitlement(q);
-let ultraUnlocked = entitlement.unlocked;
-let quality: Quality = asQuality(q.get('quality')) ?? (coarse ? 'low' : 'hd');
-if (quality === 'ultra' && !ultraUnlocked) quality = 'hd';
-let reduced = q.get('motion') === 'reduced' || sysReduced;
-/** mounted in the game (mount, below): its hooks to stop, release and drive; null on the page's own */
-let embed: Embed | null = null;
-const track = <T>(f: () => T): T => (embed ? embed.track(f) : f());
 
 declare global { interface Window { __onfoot?: Record<string, unknown>; __onfootError?: string } }
 addEventListener('error', (e) => { window.__onfootError = String(e.message || e); });
 addEventListener('unhandledrejection', (e) => { window.__onfootError = String((e as PromiseRejectionEvent).reason); });
 
-const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 const THING: Record<string, string> = {
   car: 'A parked car', door: 'The door', table: 'A table', bench: 'A booth', stool: 'A stool', counter: 'The bar', wall: 'A wall', glass: 'The glass',
   fence: 'The fence', pole: 'A pole', planter: 'A planter', heater: 'A heater', building: 'A building', edge: 'The edge of the area', rail: 'A rail',
@@ -114,7 +100,16 @@ const AVATAR_HAND_STEP = 0.016;
 let s4Release: () => void = () => {};
 export function releaseS4() { s4Release(); }
 
-async function main() {
+async function main(page: Embed, options: MountOptions) {
+  // A cancelled visit must never continue on a fresh Park's host or settings.
+  const embed = options.html ? page : null;
+  const track = <T>(f: () => T) => embed ? embed.track(f) : f();
+  const q = optionsToParams(options, options.html ? '' : location.search);
+  const entitlement = ultraEntitlement(q);
+  let ultraUnlocked = entitlement.unlocked;
+  let quality: Quality = asQuality(q.get('quality')) ?? (coarse ? 'low' : 'hd');
+  if (quality === 'ultra' && !ultraUnlocked) quality = 'hd';
+  let reduced = q.get('motion') === 'reduced' || sysReduced;
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   // Both retro and the composer finish on a fullscreen quad. Keep MSAA on the HD/Ultra scene itself.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
@@ -132,6 +127,13 @@ async function main() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 2600);
   const env = new Environment(scene, renderer);
+  // Park can be cancelled at any build yield, before the complete cleanup
+  // below exists. Record each part as soon as we own it.
+  const building: Parameters<Embed['release']>[2] = [];
+  if (embed) embed.cleanup = () => {
+    env.parkSky();
+    embed.release(renderer, scene, building);
+  };
   env.set('live', embed?.weather ?? 'clear', true);
   for (const o of [env.sky, env.clouds, env.mountains, env.stars]) o.userData.group = 'sky';
 
@@ -149,12 +151,13 @@ async function main() {
     si++;
     // A hidden lot has no progress card to repaint. Keep yielding between
     // work chunks, reserving the extra paint only for direct landings.
-    await nextFrame();
-    if (!embed?.crossing) await nextFrame();
+    await page.buildFrame();
+    if (!embed?.crossing) await page.buildFrame();
   };
   const t0 = performance.now();
   await stage();
   const site = await loadSite();
+  if (embed?.dead) return;
   const { def, frame: F, slice } = site;
   const L = (u: number, v: number): P2 => F.fromFrame(u, v);
   const G = (lx: number, lz: number) => { const [x, z] = F.toGame(lx, lz); return { x: +x.toFixed(3), z: +z.toFixed(3) }; };
@@ -209,6 +212,7 @@ async function main() {
   const byName = (n: string) => worldMeshes.find((m) => m.name === n) ?? null;
   // S4: the look at each mode (look.ts): the materials' upgrades, the relief, the reflection cube, the grade, the dance lights
   const barLook = new BarLook(renderer, scene, mats, F);
+  building.push(barLook);
   const sound = new BarAudio();                                             // S4: the sound (audio.ts), attached below
   barLook.bind([...worldMeshes, ...venue.pool.map((p) => p.table)] as THREE.Mesh[]);
   const cubeAt = (() => { const c = L(15, 7.5); return new THREE.Vector3(c[0], 1.6, c[1]); })();
@@ -288,6 +292,7 @@ async function main() {
   lightParkedPlayer(mine.group);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
   const visitors = arrival && lotVisitors(arrival, F.origin, scene);
+  building.push(parked, visitors);
   const carBox = new THREE.Box3().setFromObject(mine.group), carSize = carBox.getSize(new THREE.Vector3());
   const paintHex = (() => { let c = 0xb8b8b8; mine.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if ((o as THREE.Mesh).isMesh && mm && o.name.includes('paint') && mm.color) c = mm.color.getHex(); }); return c; })();
   const standinMat = mats.standin.clone(); standinMat.color.setHex(paintHex);
@@ -321,6 +326,7 @@ async function main() {
   // (2026-12-08, two doors) the lot's walkers head for the back door, the lot's own way in
   const lotFolk = new LotFolk(grid, def.parking.stalls, [lot.spawn], L(...BACK_OUT), () => parked.colliders);
   scene.add(lotFolk.group);
+  building.push(lotFolk);
   // (owner, 2026-12-08) the security guard beside the back door while the bar is open: a body you walk round, as the lot's
   // standers are (guard.ts)
   const guardCol = (() => { const [x, z] = L(GUARD_AT[0], GUARD_AT[1]); return circ(x, z, 0.3, 'person', true, true); })();
@@ -356,7 +362,7 @@ async function main() {
   };
   const buildLod0 = () => { const p = person; if (!p || lod0Ready) return; p.setLod(0); markRetroSkip(p); p.setLod(1); lod0Ready = true; avDirty = true; };
   const markRetroSkip = (p: Person) => p.group.traverse((o) => { if (o.name === 'hair-cap' || o.name === 'hair-cards') o.userData.retroSkip = true; });
-  buildAvatar(quality);
+  building.push(buildAvatar(quality));
   await stage();
   if (wantsLod0(quality)) buildLod0();
   await stage();
@@ -665,7 +671,7 @@ async function main() {
     composer?.setPixelRatio(pr); composer?.setSize(innerWidth, innerHeight); barLook.resize();
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   };
-  addEventListener('resize', onResize);
+  track(() => addEventListener('resize', onResize));
   env.setFlareOccluders([], [], (o, d) => {
     const flat = Math.hypot(d.x, d.z); if (flat < 1e-3) return false;
     const Lr = 80, bx = o.x + (d.x / flat) * Lr, bz = o.z + (d.z / flat) * Lr;
@@ -760,7 +766,7 @@ async function main() {
     // behind it); your avatar's close-up at Ultra too, never mid-walk
     const ultraNow = qq === 'ultra' && (rebuild || !lod0Ready);
     preparingUltra = true; barHud.busy(ultraNow ? 'Preparing Ultra…' : `Switching to ${LABEL[qq]}…`);
-    requestAnimationFrame(() => requestAnimationFrame(() => { applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); barHud.busy(null); preparingUltra = false; }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); barHud.busy(null); preparingUltra = false; }));
   };
   hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast('Ultra is locked on this device.', 3); return; } switchQuality(qq); };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
@@ -1186,7 +1192,7 @@ async function main() {
   // S4's repair: leaving the venue releases what S4's look and sound made (look.ts, audio.ts dispose()). The page today
   // is left only by closing it (pagehide, not kept in the back-forward cache); the live game's mount layer calls the
   // same release when it takes the venue down. The rest of the page's release paths are unchanged
-  s4Release = () => {
+  const releaseVisit = () => {
     retroRoom?.dispose();
     retroRoom = undefined;
     lotFolk.dispose();
@@ -1194,8 +1200,8 @@ async function main() {
     if (composer) composer.passes = composer.passes.filter((p) => p !== barLook.grade);   // the grade out of the chain first
     barLook.dispose();
   };
-  // (in the game this listener is tracked, so it comes off with the venue; the mount layer's cleanup calls releaseS4)
-  track(() => addEventListener('pagehide', (e) => { if (!(e as PageTransitionEvent).persisted) releaseS4(); }));
+  s4Release = releaseVisit;
+  track(() => addEventListener('pagehide', (e) => { if (!(e as PageTransitionEvent).persisted) releaseVisit(); }));
 
   // ------------------------------------------------------------------------------------------ measuring (the budgets)
   /** the scene drawn once from the camera: one plain render between info resets, the maps not updating, no composer */
@@ -1682,7 +1688,7 @@ async function main() {
     /** S4's repair: release S4's look and sound as leaving the venue does, and report the renderer's memory before and
      *  just after (then one plain draw: at Low that uploads the standard materials' own maps the toon look had kept off
      *  the GPU, as the page would if it stayed; a test hook, the last call of a check) */
-    releaseS4() { renderer.renderLists.dispose(); const before = { ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }; releaseS4(); const ctxState = sound.ctx ? 'open' : 'closed'; const after = { ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }; renderer.render(scene, camera); return { before, after, afterDraw: { ...renderer.info.memory }, look: barLook.disposed, sound: ctxState, inScene: ['dance-lights', 'pendant-cones', 'pendant-dust'].filter((n) => !!scene.getObjectByName(n)) }; },
+    releaseS4() { renderer.renderLists.dispose(); const before = { ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }; releaseVisit(); const ctxState = sound.ctx ? 'open' : 'closed'; const after = { ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }; renderer.render(scene, camera); return { before, after, afterDraw: { ...renderer.info.memory }, look: barLook.disposed, sound: ctxState, inScene: ['dance-lights', 'pendant-cones', 'pendant-dust'].filter((n) => !!scene.getObjectByName(n)) }; },
     /** S4's repair: the people's rim and fill gains, to see what they do to a near body (null leaves one as it is;
      *  the next change of graphics sets the rim back to the mode's) */
     peopleLight(rim: number | null, fill: number | null) { if (rim !== null) RIM_GAIN.value = rim; if (fill !== null) FILL_GAIN.value = fill; return { rim: RIM_GAIN.value, fill: FILL_GAIN.value }; },
@@ -1880,11 +1886,13 @@ async function main() {
   window.__onfoot = hooks as unknown as Record<string, unknown>;
 
   // in the game: what dispose releases (embed.ts)
+  building.length = 0;
   const em = embed;
   if (em) em.cleanup = () => {
     warmup?.finish();
     removeEventListener('resize', onResize);
-    releaseS4(); s4Release = () => {};
+    releaseVisit();
+    if (s4Release === releaseVisit) s4Release = () => {};
     // The driving renderer is returning now. Free the offscreen targets
     // explicitly, even if the browser delays dropping the old canvas.
     if (composer) releaseVenueComposer(composer, gtao, bloom, barLook.grade);
@@ -1959,14 +1967,8 @@ function plantTrees(trees: { x: number; z: number; y: number; s: number; kind: s
  * clock and onDrive; the page's own boot below passes nothing (the markup is there, the options are the address).
  */
 export function mount(host: HTMLElement, o: MountOptions = {}) {
-  q = optionsToParams(o, o.html ? '' : location.search);
-  // S4: the quality ids are low, hd and ultra (asQuality still reads the game's 'high' as HD); Ultra from ultra.ts
-  entitlement = ultraEntitlement(q); ultraUnlocked = entitlement.unlocked;
-  quality = asQuality(q.get('quality')) ?? (coarse ? 'low' : 'hd');
-  if (quality === 'ultra' && !ultraUnlocked) quality = 'hd';
-  reduced = q.get('motion') === 'reduced' || sysReduced;
   setLoadBase(o.loadFrom ?? 0);
-  return mountPage(host, o, (e) => { embed = o.html ? e : null; return main(); });
+  return mountPage(host, o, (page) => main(page, o));
 }
 
 if (!(globalThis as { __onfootEmbed?: boolean }).__onfootEmbed) mount(document.body).ready.catch((e) => { window.__onfootError = String((e as Error)?.stack ?? e); const st = document.getElementById('status'); if (st) st.textContent = 'Something went wrong building the page: ' + String((e as Error)?.message ?? e); });

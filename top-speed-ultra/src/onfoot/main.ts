@@ -33,14 +33,18 @@ import { buildLot, ParkedCars, yourCar, yourCarId } from './lot57/lot';
 import { buildTrees } from './lot57/trees';
 import { ColliderSet, Collider, exportColliders, rayHit } from './lot57/collide';
 import { truckWheel } from './lot57/wheels';
-import { WalkGrid, RADIUS } from './lot57/walkgrid';
+import { RADIUS } from './lot57/walkgrid';
+import { buildHouse, frame as houseFrame, HouseGrid, whereIs } from './venues/house/build';
+import { DEST, buildFrames, installGallery, roomAt } from './venues/house/gallery';
+import { HALF_W, DEPTH, HOUSE_NAME } from './venues/house/def';
+import { mountStudio } from '../ui/house';
 import { Player, STEP, View, Goal } from './lot57/player';
 import { Input, Action } from './lot57/input';
 import { Hud, loading, doneLoading } from './lot57/hud';
 import { readDriver, driverPerson, eyeHeight } from './lot57/driver';
 import { castOf } from './cast';
 import * as C from './lot57/clock';
-import { ORIGIN, EDGE, PLAN, inVenue, shedLight, toLocal, toGame } from './lot57/coords';
+import { ORIGIN, EDGE, PLAN, inVenue, offerStudio, shedLight, toLocal, toGame } from './lot57/coords';
 import { Items, ItemId, MENUS, formOf } from './lot57/items';
 import { Crowd, StaffPost, CrowdCtx, Npc } from './lot57/npcs';
 import { Doings, ActLabel } from './lot57/doings';
@@ -60,23 +64,15 @@ const PRESET: Record<Quality, { shadows: number; post: boolean; bloom: boolean; 
   hd: { shadows: 2048, post: true, bloom: true, ao: false, msaa: 4, maxPR: 2, scale: 1, lights: 4, people: 'high', tex: 1024 },
   ultra: { shadows: 4096, post: true, bloom: true, ao: true, msaa: 4, maxPR: 2, scale: 1, lights: 8, people: 'high', tex: 1024 },
 };
-let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** the preset's name for the crowd and the held items (theirs are low, high, ultra); 'high' is still read as HD */
 const tier = (qq: Quality) => (qq === 'hd' ? 'high' : qq) as 'low' | 'high' | 'ultra';
 const asQuality = (v: string | null) => (v === 'high' ? 'hd' : v) as Quality | null;
-let quality: Quality = (['low', 'hd', 'ultra'].includes(asQuality(q.get('quality')) ?? '') ? asQuality(q.get('quality')) : coarse ? 'low' : 'hd') as Quality;
-let reduced = q.get('motion') === 'reduced' || sysReduced;
-/** mounted in the game (mount, below): its hooks to stop, release and drive; null on the page's own */
-let embed: Embed | null = null;
-const track = <T>(f: () => T): T => (embed ? embed.track(f) : f());
-
 declare global { interface Window { __onfoot?: Record<string, unknown>; __onfootError?: string } }
 addEventListener('error', (e) => { window.__onfootError = String(e.message || e); });
 addEventListener('unhandledrejection', (e) => { window.__onfootError = String((e as PromiseRejectionEvent).reason); });
 
-const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 /** what held a tap-to-go walk, in words for the toast (collider tags and the walk grid's edges) */
 const THING: Record<string, string> = {
   car: 'A parked car', gate: 'The gate', door: 'A door', table: 'A table', bench: 'A bench', stool: 'A stool', chair: 'A chair',
@@ -88,7 +84,16 @@ const THING: Record<string, string> = {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
-async function main(registerRestore?: MountOptions['onContextRestored']) {
+async function main(page: Embed, o: MountOptions) {
+  // A quick Drive on → Park can start a second page while this one's
+  // builders are yielding. The callbacks must always see their own host.
+  const embed = o.html ? page : null;
+  const q = optionsToParams(o, o.html ? '' : location.search);
+  const requested = asQuality(q.get('quality'));
+  let quality: Quality = requested && Object.prototype.hasOwnProperty.call(PRESET, requested) ? requested : coarse ? 'low' : 'hd';
+  let reduced = q.get('motion') === 'reduced' || sysReduced;
+  const track = <T>(f: () => T) => embed ? embed.track(f) : f();
+  const nextFrame = () => page.buildFrame();
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   // Every preset resolves the scene offscreen. The canvas gets a fullscreen pass and soft flare sprites.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
@@ -103,7 +108,17 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 2600);
   camera.layers.enable(0);
   const env = new Environment(scene, renderer);
-  env.rainShelter = (x, z) => shedLight(x, z) > 0.5;
+  // Install cleanup *before* the first yield. The complete scene replaces it
+  // at the end of the build, after all of the controls are wired.
+  const building: Parameters<Embed['release']>[2] = [];
+  if (embed) embed.cleanup = () => {
+    env.parkSky();
+    embed.release(renderer, scene, building);
+  };
+  env.rainShelter = (x, z) => {
+    const room = roomAt(x, z);
+    return room === 'studio' || room === 'garage' || shedLight(x, z) > 0.5;
+  };
   env.set('live', embed?.weather ?? 'clear', true);
   env.sun.shadow.camera.layers.enable(1);            // your own body casts a shadow in first person (layer 1)
 
@@ -128,7 +143,21 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
   await stage();
   const kit = new Kit();
-  const streets = buildStreets(kit, mats);
+  const streets = buildStreets(kit, mats, (x, z) => {
+    const [a, b] = houseFrame(x, z);
+    return Math.abs(a) < HALF_W + 1 && b > -43 && b < DEPTH + 1;
+  });
+  // A privately lit bay above Dupont. No extra shadow maps, lights or scene.
+  const glazing = mats.glazing.clone();
+  const bay = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+  bay.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += 0.34 * diffuseColor.rgb * vec3(1., .96, .9);');
+  };
+  bay.customProgramCacheKey = () => 'studio-bay';
+  const house = await buildHouse(kit, mats, { shop: bay, glass: mats.glass, lit: glazing }, embed?.crossing ? nextFrame : undefined);
+  if (embed?.dead) return;
+  buildFrames(kit, mats);
   await stage();
   const venue = buildVenue(kit, mats);
   await stage();
@@ -159,6 +188,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   // neighbouring walls do not. Put those casters first in the joined ranges.
   const lowShadows = new Map<THREE.Mesh, number>();
   const detailRanges: { mesh: THREE.Mesh; low: number }[] = [];
+  world.add(house.sign);
+  if (house.key) world.add(house.key);
   function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail') {
     const mesh = worldMeshes.find(m => m.name === base);
     if (!mesh) return false;
@@ -182,7 +213,12 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   append('roads', ['lot-asphalt'], 'all');
   append('sidewalks', ['lot-concrete'], 'all');
   append('shed-walls', ['buildings-tilt'], 'shadow');
-  const joinedSteel = append('lamp-poles', ['street-steel', 'venue-steel'], 'shadow');
+  // The house shares these materials after its own UV and lighting bake.
+  // Append before HQ detail so the building is still complete on Low. Keep
+  // the original sun-caster prefix on Low and full shadows on HD and Ultra.
+  const joinedSteel = append('lamp-poles', ['street-steel', 'venue-steel', 'house-steel'], 'shadow');
+  append('venue-wood', ['house-wood'], 'shadow');
+  append('venue-paint', ['house-paint'], 'shadow');
   append(joinedSteel ? 'lamp-poles' : 'venue-steel', ['hq-steel'], 'detail');
   append('venue-wood', ['hq-wood'], 'detail');
   append('venue-paint', ['hq-paint'], 'detail');
@@ -195,7 +231,19 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const prefix = lowShadows.get(m);
     trimVenueBatch(m, prefix === undefined ? undefined : () => quality === 'low' ? prefix : Infinity);
   }
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), mats.ground);
+  // The underlay used to be just two triangles stretching to the horizon.
+  // Clipping either against a low moving eye could put it *above* Dupont's
+  // asphalt for a frame. Keep small faces under the full walk grid, with one
+  // outer ring to the old horizon and exactly the same 8 m texture repeats.
+  const groundX = [-1600, -448, -368, -288, -208, -128, -48, 32, 112, 192, 272, 352, 1600];
+  const groundZ = [-1600, -160, -96, -32, 32, 96, 160, 224, 1600];
+  const underlay = new THREE.PlaneGeometry(3200, 3200, groundX.length - 1, groundZ.length - 1);
+  let vertex = 0;
+  for (const z of groundZ) for (const x of groundX) {
+    underlay.attributes.position.setXY(vertex, x, -z);
+    underlay.attributes.uv.setXY(vertex++, 0.5 + x / 3200, 0.5 - z / 3200);
+  }
+  const ground = new THREE.Mesh(underlay, mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
   // the bulbs (emissive, bloom on High and Ultra; a soft additive glow on every preset), the wires, the lamp glows
   const bulbGeoLow = new THREE.OctahedronGeometry(0.06, 0), bulbGeoHigh = new THREE.SphereGeometry(0.05, 6, 4);
@@ -239,6 +287,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   // (High: 24, so third person with the close-up driver stays inside 700k triangles; Ultra: 40, and the rest detailed)
   const nearCars = (qq: Quality) => (qq === 'low' ? 12 : qq === 'hd' ? 24 : 40);
   let parked = new ParkedCars(lot.stalls, carQuality(quality), nearCars(quality), quality === 'ultra', arrival);
+  building.push(parked);
   let parkedFill: [number, number] = [0, 0];
   world.add(parked.group);
   venueInstances(scene, camera, (pack) => {
@@ -249,14 +298,39 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const carId = yourCarId(choice.car);
   const mine = yourCar(lot.mine, carId, embed?.paint, PRESET[quality].people);
   world.add(mine.group);
+  if (embed?.crossing) await nextFrame();
+  const gallery = installGallery(world, mine.group, embed?.houseMiles);
+  building.push(gallery);
+  // Inside details behind the shopfront are smaller than a pixel from the taproom.
+  // The shop itself and the staircase remain in view from either side of Dupont.
+  const furnishings = worldMeshes.filter(m => ['house-fabric','house-tyres'].includes(m.name));
+  const showGallery = (x: number, z: number) => {
+    const near = Math.hypot(x - DEST.garage[0], z - DEST.garage[1]) < 72;
+    // The upstairs floor spans the entire shop. Even an eye at the open
+    // terrace door cannot see through it to the parked model below.
+    const room = near ? whereIs(x, z) : null;
+    gallery.display.visible = near && room !== 'studio' && room !== 'terrace';
+    gallery.decor.visible = near;
+    for (const part of furnishings) part.visible = near;
+    if (house.key) house.key.visible = near;
+  };
+  showGallery(lot.door.x, lot.door.z);
   const visitors = arrival && lotVisitors(arrival, [ORIGIN.x, ORIGIN.z], scene);
+  building.push(visitors);
   await stage();
 
   // ------------------------------------------------------------------------------------------ colliders, walk grid
   const set = new ColliderSet();
   set.add(...streets.colliders, ...venue.colliders, ...lot.colliders, mine.collider, ...venue.closedOnly, ...venue.openOnly);
-  const grid = new WalkGrid(-392, -104, 304, 192);
+  set.add(...house.colliders);
+  const grid = new HouseGrid(-392, -104, 304, 192);
   grid.fillPoly(grid.region, streets.blockRing);
+  for (const ring of house.region) grid.fillPoly(grid.region, ring);
+  // The crosswalk and the east-side pavement. Open the immediate door area of
+  // a curbside arrival so either direction of travel can join the pavement.
+  grid.rect(grid.region, 61, -10, 77, -6);
+  grid.rect(grid.region, 73, -28, 77, 12);
+  if (pose && lot.mine.x > 63) grid.rect(grid.region, 61, lot.door.z - 4, 77, lot.door.z + 4);
   const corridor = { x0: EDGE.x0, x1: EDGE.x1, z0: EDGE.z0, z1: EDGE.z1 };
   for (const sw of streets.sidewalks) grid.stroke(grid.region, sw, 1.0, 1, corridor);
   for (const cw of streets.crosswalks) grid.stroke(grid.region, cw, 1.6, 1, corridor);
@@ -297,10 +371,16 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     p.setLod(0); p.setLod(1);
     lod0Ready = true; avatarKey = -1;
   };
-  buildAvatar(quality);
+  building.push(buildAvatar(quality));
   await stage();
   if (wantsLod0(quality)) buildLod0();
-  const player = new Player(set, grid, (x, z) => grid.isRoad(x, z));
+  class DistrictPlayer extends Player {
+    get indoors() {
+      const r = roomAt(this.x, this.z);
+      return super.indoors || r === 'studio' || r === 'garage';
+    }
+  }
+  const player = new DistrictPlayer(set, grid, (x, z) => grid.isRoad(x, z));
   player.eye = eyeHeight(personOpts);
   player.reducedMotion = reduced;
   player.person = person;
@@ -309,7 +389,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   if (startAt && startAt.length >= 2) { const [lx, lz] = toLocal(startAt[0], startAt[1]); player.place(lx, lz); }
   else if (pose) player.place(pose.spawn.x, pose.spawn.z);
   else player.place(lot.door.x, lot.door.z - 0.2);
-  player.yaw = q.has('yaw') ? (Number(q.get('yaw')) * Math.PI) / 180 : Math.atan2(-5 - player.x, 10 - player.z);
+  player.yaw = q.has('yaw') ? (Number(q.get('yaw')) * Math.PI) / 180 :
+    player.x > 62 ? Math.atan2(DEST.garage[0] - player.x, DEST.garage[1] - player.z) : Math.atan2(-5 - player.x, 10 - player.z);
   player.pitch = q.has('pitch') ? (Number(q.get('pitch')) * Math.PI) / 180 : 0.02;
   player.view = q.get('view') === 'third' ? 'third' : 'first';
   await stage();
@@ -338,10 +419,13 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
    *  switch (the page freezes for it, as before) */
   const makeCrowd = async (qq: Quality, progress?: (k: number, n: number) => Promise<void>) => {
     const c = new Crowd(items, PRESET[qq].people, qq === 'ultra', renderer, tier(qq));
+    if (progress) building.push(c);
     await c.build(posts, crowdCtx, clock.hour >= 18 || clock.hour < 7, progress);
+    if (embed?.dead) { if (!progress) c.dispose(); return c; }
     c.car = choice.car; scene.add(c.root); wireCrowd(c); return c;
   };
   let crowd = await makeCrowd(quality, async (k, n) => { loading(0.9 + 0.06 * (k / n), `The regulars and the staff (${k} of ${n})…`); await nextFrame(); });
+  if (embed?.dead) return;
   scene.add(camera);                                   // the first-person held item rides on the camera
   const peopleBlock: { x: number; z: number; r: number }[] = [];
   await stage();
@@ -352,6 +436,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   // the frame at each preset (lot57/look.ts): the retro pass on Low, the composer on HD and Ultra; bloom is tuned to
   // the lights after dark there
   const look = new Look(renderer, scene, camera, env.sun, env.flare, [env.mountains, env.sky, env.clouds], env);
+  building.push(look);
   look.spotSources = venue.lightSpots;
   const tuneBloom = () => look.setNight(night, open);
   const hud = track(() => new Hud());
@@ -417,7 +502,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const wantCloseUps = (qq: Quality) => {
     if (qq !== 'ultra' || crowd.groups.slice(0, 2).every((g) => g.members[0]?.closeUp) || closeUpsPending) return;
     closeUpsPending = true; hud.toast('Building the regulars up close…', 3);
-    requestAnimationFrame(() => requestAnimationFrame(() => { crowd.buildCloseUps(); closeUpsPending = false; }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; crowd.buildCloseUps(); closeUpsPending = false; }));
   };
   if (quality === 'ultra') crowd.buildCloseUps();
   const stateMeshes = (prefix: string) => world.children.filter((o) => o.name.startsWith(prefix));
@@ -427,6 +512,19 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     for (const o of stateMeshes('when-closed')) o.visible = !unlocked;
     for (const c of venue.closedOnly) c.on = !unlocked;
     for (const c of venue.openOnly) c.on = unlocked;
+  };
+  const place = hud.root.querySelector<HTMLElement>('#place b')!;
+  const crowdChip = hud.root.querySelector<HTMLElement>('#crowd')!;
+  let lastPlace = '';
+  const updatePlace = (clockChanged = false) => {
+    const atHouse = player.x >= 63 && player.z > -48 && player.z < 15;
+    const label = atHouse ? whereIs(player.x, player.z) : '';
+    if (!clockChanged && label === lastPlace) return;
+    lastPlace = label;
+    place.textContent = (atHouse ? HOUSE_NAME : LOT57_NAME).toUpperCase();
+    crowdChip.hidden = atHouse;
+    hud.setPlace(C.fmtClock(clock), atHouse ? label[0].toUpperCase() + label.slice(1) :
+      open ? 'Open till ' + C.closesAt(clock.day, clock.hour) : 'Closed · opens ' + C.opensAt(clock.day, clock.hour));
   };
   const applyClock = (firstTime = false, settle = true) => {
     simDate = live ? new Date() : C.anaheimDate(clock.day, clock.hour);
@@ -438,6 +536,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     env.setVenueTime(simDate);
     night = Math.pow(1 - env.daylight, 0.75);
     setNight(mats, night, open);
+    glazing.emissiveIntensity = 0.05 + 1.25 * night;
+    house.sign.material.emissiveIntensity = 0.08 + 0.95 * night;
     tuneBloom();
     const closing = lastCall.closing(wasOpen, open);
     setAccess(open || lastCall.active);
@@ -452,11 +552,11 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     parked.update(player.x, player.z, true);
     dynamic = [...venue.closedOnly, ...venue.openOnly];
     refreshDynamic();
-    hud.setPlace(C.fmtClock(clock), open ? `Open till ${C.closesAt(clock.day, clock.hour)}` : `Closed · opens ${C.opensAt(clock.day, clock.hour)}`);
+    updatePlace(true);
     hud.setCrowd(level);
     hud.setClockMode(live, clock.day, clock.hour);
     if (closing) {
-      const path = lastCall.walk(lot.door.x, lot.door.z, player.indoors ? backWalk : undefined);
+      const path = lastCall.walk(lot.door.x, lot.door.z, inVenue(player.x,player.z) && player.indoors ? backWalk : undefined);
       showPath(path);
       followWalk = !reduced;
       hud.toast(`Last call · ${LOT57_NAME} is closed · ${path ? 'Walking to your car' : 'Leave through the lot gate'}`, 5);
@@ -469,7 +569,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   // ------------------------------------------------------------------------------------------ rendering
   const pointLights: THREE.PointLight[] = [];
   // (and a light under each truck's awning, so the cook at the window is lit for you, as the baked light lights the truck)
-  const lightCandidates = [...venue.lightSpots.map((s) => ({ ...s, c: 0xffb56a, k: 0.9, inside: false })), ...venue.heaters.map((h) => ({ x: h.x, y: h.y, z: h.z, i: 6, c: 0xff8a40, k: 0.6, inside: false })),
+  const lightCandidates = [...house.spots.map(s => ({ ...s, k: 1, inside: false })), ...venue.lightSpots.map((s) => ({ ...s, c: 0xffb56a, k: 0.9, inside: false })), ...venue.heaters.map((h) => ({ x: h.x, y: h.y, z: h.z, i: 6, c: 0xff8a40, k: 0.6, inside: false })),
     ...venue.counters.filter((c) => c.id !== 'bar').map((c) => ({ x: c.x - 0.25, y: 2.7, z: (c.z0 + c.z1) / 2, i: 8, c: 0xffd2a0, k: 1.0, inside: false })),
     ...venue.insideLights.map((s) => ({ ...s, c: 0xffc58a, k: 0.8, inside: true }))];
   const applyQuality = (qq: Quality, rebuildPeople: boolean) => {
@@ -496,7 +596,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       doings.cancelAll(); fans?.cancel();
       scene.remove(crowd.root); crowd.dispose();
       // (no progress callback: the build runs straight through, so the new crowd is in place before the next frame)
-      void makeCrowd(qq).then((c) => { crowd = c; crowd.setCrowd(open, share, night > 0.5, clock.hour, true); if (qq === 'ultra') crowd.buildCloseUps(); refreshDynamic(); });
+      void makeCrowd(qq).then((c) => { if (embed?.dead) return; crowd = c; crowd.setCrowd(open, share, night > 0.5, clock.hour, true); if (qq === 'ultra') crowd.buildCloseUps(); refreshDynamic(); });
       buildAvatar(qq); player.person = person;
       for (const o of [...world.children]) if (o.name === 'trees') world.remove(o);
       plantTrees(world, trees, qq);
@@ -506,7 +606,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (wantsLod0(qq) && !lod0Ready && !lod0Pending) {
       // the close-up body isn't built yet (you came from Low): say so, let the toast paint, then build it
       lod0Pending = true; hud.toast('Building your driver up close…', 3);
-      requestAnimationFrame(() => requestAnimationFrame(() => { buildLod0(); lod0Pending = false; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; buildLod0(); lod0Pending = false; }));
     }
     // detail tiers: 'lo-' meshes on Low and High, 'ultra-' meshes on Ultra (venue.ts); Ultra's normal maps
     // ('phone-' on Low only, 'high-' on High only, 'hq-' on High and Ultra: the trees' densities, trees.ts)
@@ -532,6 +632,12 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     look.apply(qq, pr);
     compileVenue(renderer, scene, camera);
   };
+  // The actual garage material, house sign and placed prints must be in
+  // the same shader sweep as the rest of the walk, before the first draw.
+  await gallery.ready;
+  if (embed?.dead) return;
+  if (gallery.display.visible) arrivalMaps.push(house.sign.material.map, ...gallery.maps());
+  if (embed?.crossing) await nextFrame();
   applyQuality(quality, false);
   const onResize = () => {
     const P = PRESET[quality], pr = venueRatio('lot57', quality, deviceClass().phone, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR));
@@ -571,8 +677,45 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     dots.instanceMatrix.needsUpdate = true;
   };
   /** what the action buttons offer here (lot57/doings.ts: Pick up, Leave, Stand, Drive, Order, Join, Sit) */
-  const available = () => doings.available();
-  const doAction = (which: 1 | 2): string | null => { const a = available()[which - 1]; if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; } return doings.act(a); };
+  let editor: (() => void) | undefined;
+  let studioWalk: Player['path'] = null;
+  const available = () => {
+    const av = doings.available();
+    if (!editor && !hud.orderOpen && !player.seat && !doings.joined && !doings.pending) {
+      const room = roomAt(player.x, player.z);
+      if (room) av[0] = 'Decorate';
+      else if (!player.path && offerStudio(player.x, player.z)) {
+        if (!av[0]) av[0] = 'Studio';
+        else if (av[0] === 'Drive' && !av[1]) av[1] = 'Studio';
+      }
+    }
+    return av;
+  };
+  const closeEditor = () => {
+    editor?.(); editor = undefined;
+    input.enabled = !hud.paused && !hud.orderOpen;
+    if (!embed?.dead) canvas.focus();
+  };
+  const doAction = (which: 1 | 2): string | null => {
+    if (editor) return null;
+    const a = available()[which - 1];
+    if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; }
+    if (a === 'Studio') {
+      const path = tapGo(...DEST.studio, null);
+      studioWalk = player.path; followWalk = !reduced;
+      return path ? 'studio' : null;
+    }
+    if (a === 'Decorate') {
+      const room = roomAt(player.x, player.z);
+      if (!room) return null;
+      player.path = null; showPath(null);
+      input.releaseControls();
+      input.enabled = false;
+      editor = mountStudio(canvas.parentElement!, gallery.book, closeEditor, room, quality === 'low');
+      return 'decorate';
+    }
+    return doings.act(a);
+  };
   // From the hall, walk out through the double doors, along the pavers and through the lot gate.
   // A second tap only skips this walk. Tapping elsewhere or taking the stick gives up the route.
   const backWalk: P2[] = [
@@ -588,7 +731,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       showPath(null); hud.clearToast(/to skip/i);
       return true;
     }
-    const via = player.indoors && open ? backWalk : undefined;
+    const via = inVenue(player.x, player.z) && player.indoors && open ? backWalk : undefined;
     const p = player.goTo(lot.door.x, lot.door.z, { spot: 'car' }, via);
     followWalk = !reduced;
     showPath(p);
@@ -598,7 +741,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   };
   const setView = (v?: View) => { player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
   hud.setView(player.view); hud.setMotion(reduced);
-  hud.onAct = (w) => { doAction(w); canvas.focus(); };
+  hud.onAct = (w) => { doAction(w); if (!editor) canvas.focus(); };
   hud.onView = (v) => setView(v);
   hud.onQuality = (qq) => { if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
@@ -710,7 +853,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const simStep = (stick: { x: number; y: number; run: boolean }) => {
     player.step(stick);
     if (lastCall.left()) { setAccess(false); refreshDynamic(); }
-    if (followWalk && !reduced && (returning() || lastCall.guiding) && player.speed > 0.2) {
+    if (followWalk && !reduced && (returning() || lastCall.guiding || (!!studioWalk && studioWalk === player.path)) && player.speed > 0.2) {
       const d = Math.atan2(player.vx, player.vz) - player.yaw;
       player.look(clamp(4 * Math.atan2(Math.sin(d), Math.cos(d)), -2.1, 2.1) * STEP, 0);
     }
@@ -817,7 +960,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     crowd.view.finishMips();
     restores++;
   };
-  const unregister = registerRestore?.(restore);
+  const unregister = o.onContextRestored?.(restore);
   if (!embed) canvas.addEventListener('webglcontextrestored', restore);
   let frozen = false;
   let warmup: ReturnType<typeof warmLot> | null = null;
@@ -845,9 +988,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (!hud.paused) visitors?.advance(dt, player, parkingCall);
     const tf = performance.now();
     const look = input.poll(dt);
-    for (let i = 0; i < input.actions.length; i++) handleAction(input.actions[i]);
+    for (let i = 0; !editor && i < input.actions.length; i++) handleAction(input.actions[i]);
     input.actions.length = 0;
-    for (let i = 0; i < input.taps.length; i++) if (!hud.paused) tapScreen(input.taps[i].x, input.taps[i].y);
+    for (let i = 0; i < input.taps.length; i++) if (!editor && !hud.paused) tapScreen(input.taps[i].x, input.taps[i].y);
     input.taps.length = 0;
     if (!hud.paused) {
       if (look.dyaw || look.dpitch) followWalk = false;
@@ -881,7 +1024,12 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     let hideAvatar = player.view === 'first';
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hideAvatar = false; }
     else { const c = player.camera(camera); hideAvatar = c.hide; }
+    if (!fixedCam && player.view === 'third' && player.x > 95) {
+      const r = roomAt(player.x, player.z);
+      if (r) camera.position.y = clamp(camera.position.y, player.y + 0.25, r === 'studio' ? 6.55 : r === 'garage' ? 3.38 : 12);
+    }
     embed?.crossing?.walk(camera, lot.door, dt);
+    showGallery(camera.position.x, camera.position.z);
     person?.signature?.(!hideAvatar && player.view === 'third');
     if (person) person.group.visible = true;
     if (person && hideAvatar && player.view === 'third') person.group.visible = false;
@@ -905,10 +1053,11 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
         const l = pointLights[i], ci = rankIdx[i];
         if (ci === undefined) { l.intensity = 0; continue; }
         const c = lightCandidates[ci], d = Math.hypot(c.x - eye.x, c.z - eye.z);
-        const lit = !open ? 0 : c.inside ? (0.35 + 0.65 * night) * inside : night * (1 - inside);
+        const lit = ci < house.spots.length ? (house.spots[ci].when === 'night' ? night : 0.52 + 0.48 * night) : !open ? 0 : c.inside ? (0.35 + 0.65 * night) * inside : night * (1 - inside);
         l.position.set(c.x, c.y, c.z); l.color.setHex(c.c); l.intensity = lit * c.k * clamp(c.i / 10, 0.4, 2.5) * 9 * clamp(1.4 - d / 30, 0, 1);
       }
     }
+    updatePlace();
     const av = available();
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
@@ -938,6 +1087,11 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     get contextRestores() { return restores; },
     ready: false,
     sound: () => patioSound.stats(),
+    house: () => ({
+      room: whereIs(player.x, player.z), car: carId, showroom: gallery.display.visible && gallery.display.children.length > 0,
+      targets: Object.fromEntries(Object.entries(DEST).map(([name, pt]) => [name, G(pt[0], pt[1])])),
+      placed: gallery.book.view().placed, artwork: { ...gallery.art }, level: gallery.badges.level, plaqueVersion: gallery.badges.map.version,
+    }),
     guestVisit: (s = 0) => doings.visits.report(frozen ? s : 0),
     /** (2026-12-16) the greeting and the party guest (engine/onfoot-social.ts); frozen, their clocks run `s` first. The
      *  party guest's place is in game coordinates, as go() takes them */
@@ -1233,14 +1387,16 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       path.push(+g[0].toFixed(4), +g[1].toFixed(4));
       if (player.lastBlock) blocks[player.lastBlock] = (blocks[player.lastBlock] ?? 0) + 1;
     }
+    showGallery(player.x, player.z);
     return { path, blocks, end: hooks.pos() };
   };
   Object.defineProperty(hooks, 'frames', { get: () => frames });
   window.__onfoot = hooks as unknown as Record<string, unknown>;
 
   // in the game: what dispose releases (embed.ts)
+  building.length = 0;
   const em = embed;
-  if (em) em.cleanup = () => { warmup?.finish(); unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); env.parkSky(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
+  if (em) em.cleanup = () => { if (editor) closeEditor(); gallery.dispose(); warmup?.finish(); unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); env.parkSky(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
   hud.show();
   loading(0.98, 'Drawing the lot…');
   hooks.buildMs = Math.round(performance.now() - t0);
@@ -1287,10 +1443,7 @@ function plantTrees(world: THREE.Group, trees: Tree[], quality: Quality) {
  * clock and onDrive; the page's own boot below passes nothing (the markup is there, the options are the address).
  */
 export function mount(host: HTMLElement, o: MountOptions = {}) {
-  q = optionsToParams(o, o.html ? '' : location.search);
-  quality = (['low', 'hd', 'ultra'].includes(asQuality(q.get('quality')) ?? '') ? asQuality(q.get('quality')) : coarse ? 'low' : 'hd') as Quality;
-  reduced = q.get('motion') === 'reduced' || sysReduced;
-  return mountPage(host, o, (e) => { embed = o.html ? e : null; return main(o.onContextRestored); });
+  return mountPage(host, o, (page) => main(page, o));
 }
 
 // The same script runs twice: as the page, and as the worker that builds the people's patio bodies (no document

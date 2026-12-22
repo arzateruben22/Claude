@@ -20,6 +20,7 @@ const suites = {
     'navigation','neon2','network','probe','resort','routes','shoulders','side-streets','tapers',
     'turnarounds','world',
   ].map(id=>'anaheim-'+id),
+  'house': ['house','house-ui','house-walk','onfoot-circle','house-journey'],
   'ultra-rewards': ['ultra-ledger','ultra-events','ultra-rarity','ultra-sim','ultra-preview','ultra-finish','ultra-storeflow','ultra-rewards'],
   'venue-phone': ['venue-resolution','vv-court-geometry','venue-step-memory'],
   'ultra-wardrobe': ['wardrobe','wardrobe-menu','wardrobe-wallet','wardrobe-stage'],
