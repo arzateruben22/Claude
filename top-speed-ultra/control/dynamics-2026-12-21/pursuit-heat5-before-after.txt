@@ -1,0 +1,5 @@
+# the Rossini GT at Heat 5, 240 runs of the bench's bot, up to 300 s each: before (commit 046d49f9e's source), then after
+rossini-gt         heat 5: a run lasts  137.5 s (±9.3), median 114.5; 219 ends in 30116 s (137 crashes, 82 busts); mean 162 mph, under the floor 8.6 %, 7.6 lane changes a minute, slip 88.6°; a unit within 60 m 88 %, 25 m 57 % of the time; a pull to 150 (7.9 s) leaves a unit 45 m back, on you again at 7.9 s  [298 s]
+    ends: 126 patrol car, 63 bust (floor), 16 bust (unit), 3 bust (both), 3 van, 2 SUV, 2 sedan, 2 box truck, 1 pickup, 1 sports car
+rossini-gt         heat 5: a run lasts  129.6 s (±8.7), median 93.9; 220 ends in 28507 s (136 crashes, 84 busts); mean 162 mph, under the floor 8.4 %, 8.6 lane changes a minute, slip 88.8°; a unit within 60 m 91 %, 25 m 60 % of the time; a pull to 150 (4.7 s) leaves a unit 48 m back, on you again at 5.7 s  [263 s]
+    ends: 126 patrol car, 71 bust (floor), 11 bust (unit), 4 sedan, 3 SUV, 2 bust (both), 1 pickup, 1 sports car, 1 big rig

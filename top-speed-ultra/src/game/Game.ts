@@ -3880,7 +3880,9 @@ export class Game {
   private copTune() {
     const h = this.pur.heat;
     // (`top` is 1.22 times what it was until 2026-12-21, as the cars' own: 62 + 8 a heat, 158 to 228 mph, now 192 to 278)
-    this.traffic.cop = { close: 10 + 3 * h, top: 76 + 9.7 * h, ramEvery: Math.max(4, 14 - 2 * h) };
+    // (`close` is 10 + 3 a heat as it was, but 17 at Heat 3, not 19: with the units' harder pull of 2026-12-21 a Heat 3 run
+    // of the bench's bot lasted 299 s against 431 s before; at 17 it lasts 379 s, at 15 611 s)
+    this.traffic.cop = { close: h === 3 ? 17 : 10 + 3 * h, top: 76 + 9.7 * h, ramEvery: Math.max(4, 14 - 2 * h) };
   }
   private get manualPlay() {
     return !this.deviceRun && !this.attract && !this.paused && !this.autoDrive && !this.wrongWay &&
