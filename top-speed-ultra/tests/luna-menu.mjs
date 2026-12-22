@@ -25,16 +25,15 @@ async function open(html, ledger, { age = 18, country = 'US', settings = {} } = 
     localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'luna-check', email: '', since: Date.now() }));
     for (const x of [guest, user]) localStorage.setItem(x, JSON.stringify(l));
     localStorage.setItem(k + '.eligibility', JSON.stringify(a));
-    localStorage.setItem('ocu.store.age', JSON.stringify(a.age >= 13 ? { ok: true } : { ok: false }));
+    localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: a.age >= 13 }));
     if (st) localStorage.setItem('tsu.settings', JSON.stringify(st));
   }, [KEY, ledger, { age, country }, { v: 9, quality: 'low', ...settings }]);
   await pg.goto(pathToFileURL(resolve(html)).href);
-  await pg.waitForFunction(() => window.__game && document.querySelector('.mp-more, .mp-who-face'), null, { timeout: 600000 });
+  await pg.waitForFunction(() => window.__game && [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'More' || b.getAttribute('aria-label') === 'More'), null, { timeout: 600000 });
   return pg;
 }
 const picker = async (pg) => {
-  if (!await pg.locator('.mp-more .cast-pick-btn').isVisible().catch(() => false)) await pg.locator('.mp-more > button, .mp-more-btn, [aria-controls="mp-more"]').first().click().catch(() => {});
-  await pg.evaluate(() => document.querySelector('.cast-pick-btn').click());
+  await pg.getByRole('button', { name: 'More', exact: true }).click(); await pg.locator('.mp-more .cast-pick-btn').click();
   await pg.waitForSelector('.cast-card');
 };
 const wallet = (pg) => pg.evaluate((k) => JSON.parse(localStorage.getItem(k + '.luna-check') ?? localStorage.getItem(k)), KEY);
@@ -79,7 +78,7 @@ try {
   assert.equal(await pg.locator('[data-cast=luna] .lock').count(), 0); await pg.locator('.cast-case').scrollIntoViewIfNeeded(); await shot(pg, '4-menu-owned');
   await drive.click();
   assert.equal(await pg.evaluate(() => window.__game.settings.character), 'luna');
-  await pg.reload(); await pg.waitForFunction(() => window.__game && document.querySelector('.mp-more, .mp-who-face'), null, { timeout: 600000 });
+  await pg.reload(); await pg.waitForFunction(() => window.__game && [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'More' || b.getAttribute('aria-label') === 'More'), null, { timeout: 600000 });
   await picker(pg); assert.match(await pg.locator('[data-cast=luna]').innerText(), /Driving now/);
   await pg.context().close();
   console.log('PASS on: locked card and its figures, her page and back, both odds tables on a case purchase, one purchase at 675 gems, chosen, kept after a reload');
@@ -89,11 +88,12 @@ try {
   await p2.getByRole('button', { name: 'Cases', exact: true }).last().click(); assert.match(await p2.locator('.ur-odds').innerText(), /Luna\s+2\.25%/);
   assert.equal(await p2.locator('[data-new-case],[data-older-case]').count(), 0); assert.ok(await wide(p2)); await p2.locator('.ur-odds').scrollIntoViewIfNeeded(); await shot(p2, '5-cases-odds');
   await p2.context().close();
-  const p3 = await open(on, { ...base, owned: ['luna'], reveal: { tier: 'epic', item: 'luna', bonus: 0 } });
-  await picker(p3); await p3.evaluate(() => 0); assert.equal(await p3.locator('[data-luna=owned]').count(), 1);
-  await p3.locator('.cast-pick ~ .row').getByRole('button', { name: 'Back' }).click();
+  // the reveal (the wallet as a case left it, before Continue)
+  const p3 = await open(on, { ...base, reveal: { tier: 'epic', item: 'luna', bonus: 0 } });
+  await picker(p3); await p3.locator('#luna-ways').click(); await p3.getByRole('button', { name: 'Cases', exact: true }).last().click();
+  assert.match(await p3.locator('.ur-reveal').innerText(), /Epic[\s\S]*Luna[\s\S]*yours for good/); await p3.waitForTimeout(1500); await shot(p3, '6-reveal');
   await p3.context().close();
-  console.log('PASS on: 2.25% on the card and in the table; owned card');
+  console.log('PASS on: 2.25% on the card and in the table; the reveal');
   assert.deepEqual(errors, []);
   console.log('pictures in ' + OUT);
 } finally { await browser.close(); }
