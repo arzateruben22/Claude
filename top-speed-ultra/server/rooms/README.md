@@ -109,7 +109,7 @@ Cloudflare's own runtime on this machine, in real time:
 
 - **128 players in 16 rooms, two and a half minutes: 188,700 messages in, 1,209,379 passed on, none refused.** The room added 1.2 ms at the median, 6.5 ms at the 95th percentile and 43 ms at the 99th. It took 18 ms of processor time a room each second, and 17.3 objects were billed as awake (16 rooms and the directory). The runtime was then killed: all 126 seats held at that moment came back and everyone was driving again after 26 seconds.
 - **300 players: none refused, but the wait grew to 0.6 seconds at the median.** Here every room shares one process and one thread, on a machine others were using. Cloudflare runs objects on many machines, so this is a limit of the test, and also the reason it proves nothing about delay above 128.
-- **500 and 1,000 players: not run in this runtime.** The first try at 500 stopped on a fault in the load tool, since fixed. Those two sizes rest on the Node runs alone.
+- **500 players: failed here.** The wait reached 1.2 seconds at the median and 2.9 at the 95th percentile, 95 joins got an error, and 1,071 messages were refused, because messages that late break the rules on rate and distance and the three-second limit. The likely cause is that same single process, already waiting at 300; that was not proven. **So 500 and 1,000 rest on the Node runs alone.** It also shows what an overloaded server does: it puts honest drivers out. Before a step above 300, a test on Cloudflare itself is needed. 1,000 was not tried here.
 
 What this does not prove: Cloudflare's own machines and network, real phones, real mobile lines, or a room shared between cities. Under Node, storage and sockets are stand-ins, and sending to a phone costs nothing.
 
@@ -128,6 +128,7 @@ For each step, in this order:
 
 1. Look up both price pages and put any change in `PRICE` in [cost.ts](../drive/cost.ts).
 2. Run `node --expose-gc tests/online-load.mjs --steps=<the new number>`. It has to say PASS.
+   Above 300, also run the load against a test copy on Cloudflare first. The tool cannot do that yet.
 3. Change `ONLINE_CAP` in [wrangler.toml](wrangler.toml), deploy, and read "Room for" on the counts page. The dashboard can change it at once too, but the next deploy puts the file's number back, so change both.
 4. Raise the billing alert to twice the month expected.
 

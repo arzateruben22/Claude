@@ -86,4 +86,4 @@ Only when the counts page says so. Tell Claude first: the bigger size gets teste
 | `128` → `300` | $52 to $112 | $246 to $721 |
 | `300` → `1000` | $115 to $314 | $744 to $2,335 |
 
-Pick a quiet hour: any change of settings drops everybody once, and they join again with the same code. **Tell Claude the new number**, so it goes into `wrangler.toml` as well. Otherwise the next update puts the old one back. More than 1,000 needs new work, not a setting.
+Pick a quiet hour: any change of settings drops everybody once, and they join again with the same code. **Tell Claude the new number**, so it goes into `wrangler.toml` as well. Otherwise the next update puts the old one back. Above 300, Claude first has to test on Cloudflare itself: our own machine could not prove it. More than 1,000 needs new work, not a setting.

@@ -4,7 +4,7 @@
 
 The second half of the brief: proof, costs, the steps up, the setup page. **Nothing is deployed and online is still off.**
 
-**128 players at once hold, on this machine.** In Cloudflare's own runtime 128 drivers in 16 rooms sent 188,700 messages; none was refused and the room added 1.2 ms at the median (6.5 ms at the 95th percentile). The same code under Node passed at 128, 300, 500 and 1,000 with no honest message refused and no position lost. Every number, and what the runs don't prove, is in [server/rooms/README.md](server/rooms/README.md), "The load run".
+**128 players at once hold, on this machine.** In Cloudflare's own runtime 128 drivers in 16 rooms sent 188,700 messages; none was refused and the room added 1.2 ms at the median (6.5 ms at the 95th percentile). The same code under Node passed at 128, 300, 500 and 1,000 with no honest message refused and no position lost. **In Cloudflare's runtime 300 passed with a 0.6 second wait, and 500 failed** (1,071 messages refused, late by a second or more). That is one process on a busy machine, so it is probably the test's limit and not Cloudflare's, but nothing proves it. 500 and 1,000 rest on the Node runs alone. Every number, and what the runs don't prove, is in [server/rooms/README.md](server/rooms/README.md), "The load run".
 
 **The load run found real faults, now fixed.** All of them hit honest drivers on a bad phone line:
 
@@ -32,6 +32,7 @@ The second half of the brief: proof, costs, the steps up, the setup page. **Noth
 - A phone that comes back within three seconds of its last message is refused until those three seconds are over. The game's client does not reconnect by itself, so this was left.
 - Each phone takes in 367 bytes for each position: about 85 MB an hour in a full room before network overhead. Shorter messages would cut that.
 - Not tested: real phones, real mobile lines, Cloudflare's own network.
+- Before the ceiling goes above 300: a load run against a test copy on Cloudflare. The tool cannot do that yet.
 - At merge: two files are numbered `0009` on other branches. Run `node server/drive/limits.mjs` after the faster cars merge.
 
 ## Online rooms ready for 100 at once: the server side · December 22, 2026 · 2:43 AM PT · `claude/online-100-2026-12-21` (local, not pushed)
