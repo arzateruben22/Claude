@@ -175,9 +175,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       M.pos[v * 3] = p.x; M.pos[v * 3 + 1] = p.y; M.pos[v * 3 + 2] = p.z;
       M.nrm[v * 3] = n.x; M.nrm[v * 3 + 1] = n.y; M.nrm[v * 3 + 2] = n.z;
     }
-    // (the block frame is left-handed, so it is the right hand's triangles that need turning to face outward. The plain blocks
-    // turn the left's: they show their inner faces, and are left as they are here because every other driver's hands are drawn so)
-    if (round ? !side : side) for (let i = i0; i < M.idx.length; i += 3) { const t = M.idx[i + 1]; M.idx[i + 1] = M.idx[i + 2]; M.idx[i + 2] = t; }
+    // (the block frame is left-handed, so it is the right hand's triangles that need turning to face outward; until 2026-12-22 the
+    // left's were turned instead, and every hand on the wheel was drawn inside out)
+    if (!side) for (let i = i0; i < M.idx.length; i += 3) { const t = M.idx[i + 1]; M.idx[i + 1] = M.idx[i + 2]; M.idx[i + 2] = t; }
   };
   const handC = look.gloves ?? 0xffffff;          // (the skin's colour is its material's: setTone changes it)
   // (the Rovente: its bronze castings meet the rim's inner side under the grip, in the wheel's face, their fronts at

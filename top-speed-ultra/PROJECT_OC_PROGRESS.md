@@ -31,12 +31,14 @@ owner's, full body and one metre before and after, the seat by day and night, wa
   (`shape.ts`), rounded hands and elbows on the wheel (`arms.ts`). Crowd people drawn from him keep the block head.
 - **Cost, third take to fourth.** Close 17,680 to 34,448 triangles, phone level 5,802 to 11,226, far 775 to 2,178 (limits
   90,000 / 14,000 / 2,500). One draw call on foot, two for the driving arms, as before. No new or larger texture.
-- **Checked.** `tests/chad-look.mjs` 23/23; regression `cast,cast-pack` 21/21 (run before the elbow and back-seam change);
-  the arms checks in `render,phone` 6/6; `boot,venues` 48/48; `tests/chad-fans.mjs` 105/105. Type check clean.
+- **Checked.** `tests/chad-look.mjs` 23/23; regression `cast,cast-pack` 21/21 and the arms checks in `render,phone`
+  6/6, all on the final build with the hands fix below; `boot,venues` 48/48 and `tests/chad-fans.mjs` 105/105 on the build before
+  the paint's first coat and the hands fix. Type check clean.
 - **Checks changed.** The older look's checks run on the block head the crowd wears. "No gold on him" had a fixed limit of 3
   times as red as blue; his warmer skin is 3.1, so the limit is now his own skin's tone (the old gold was 5.4).
-- **Found and fixed on the way.** The hand blocks on the wheel are wound inside out. Corrected for Chad's hands here; the other
-  drivers' are a separate commit for the owner to decide.
+- **Found and fixed on the way.** The hand blocks on the wheel were wound inside out for every driver (their inner faces
+  showed, like folded paper): fixed in its own commit, before and after in `control/onfoot/hands-on-wheel-2026-12-22/`. The back
+  of his head was bare skin for his first seconds in a venue, while its paint was drawn: a quick first coat goes on at once.
 - **Still short of the picture.** The crown and back locks are smaller and busier than its long sweeps; the lower jaw is a
   little warmer; a soft line shows under the nose from above. In other wardrobe outfits he keeps the block body under this
   head, and in the Rovente the block hands. No real phone was used; frame rate is not measured.
