@@ -292,7 +292,7 @@ export class Squad {
           }
         } else {
           const ds = k.strip!.s - v.s; k.eta = ds / Math.max(6, v.v);
-          if (k.strip!.passed || !k.strip!.live) this.meet(k, t, v, T);
+          if (k.strip!.passed) this.meet(k, t, v, T); else if (!k.strip!.live) k.met = true;   // (another road: it was never met)
         }
         continue;
       }
@@ -301,7 +301,8 @@ export class Squad {
       // the open lane is kept clear of traffic
       if (!keep.path && k.eta < 7) { keep.path = p; keep.lane = k.open; keep.a = v.s + 6; keep.b = v.s + 60 + Math.max(0, k.eta) * Math.max(10, v.v); }
       let front = -1e9; for (const u of k.units) front = Math.max(front, u.s - v.s);
-      if (!k.units.length || front < 2) this.meet(k, t, v, T);
+      if (!k.units.length) k.met = true;                           // (gone: another road took them, nobody met them)
+      else if (front < 2) this.meet(k, t, v, T);
     }
     if (!live) {
       const rec = this.log[this.log.length - 1]; if (rec && rec.ended < 0) rec.ended = t;

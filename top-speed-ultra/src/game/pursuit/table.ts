@@ -11,11 +11,11 @@ export const CHASE = {
   // ---- 1. the heat bar: 1.0 at the start, 5.0 is Heat 5
   bar: {
     slow: 75,                        // s from Heat 1 to Heat 5 on time alone: never slower than this
-    over: 0.018,                     // more a second for being over the floor ...
-    overMore: 0.022, overMph: 30,    // ... and up to this much again at this many mph over it
-    pass: 0.025, near: 0.06,         // a clean pass, a near miss
-    thread: 0.1, threadGap: 2.6, threadS: 0.5,   // passing close between two cars: both sides under threadGap m within threadS s
-    nitro: 0.14, chain: 0.22,        // taking a nitro; one that chains
+    over: 0.0115,                    // more a second for being over the floor ...
+    overMore: 0.012, overMph: 30,    // ... and up to this much again at this many mph over it
+    pass: 0.015, near: 0.045,        // a clean pass, a near miss
+    thread: 0.08, threadGap: 2.6, threadS: 0.5,   // passing close between two cars: both sides under threadGap m within threadS s
+    nitro: 0.1, chain: 0.16,        // taking a nitro; one that chains
     minHeat: 7.5,                    // s a heat lasts at least, however well you drive (each step has to be felt)
     back: 10,                        // s back from Heat 4 to Heat 5 on time alone, after it cooled
     backFrom: 4.0,                   // the bar just after cooling
@@ -28,7 +28,7 @@ export const CHASE = {
     lose: 150,                       // m: nobody within this behind you (or beside you) and they are losing you ...
     cool: 12, warn: 4,               // ... for this long it cools to Heat 4; the warning shows after `warn` s
     points: 8,                       // points a second for each heat (as before)
-    outrun: 0.92,                    // at Heat 5 a unit's own top speed, as a share of your car's: faster than that and they fall back
+    outrun: 1,                    // at Heat 5 a unit's own top speed, as a share of your car's: faster than that and they fall back
   },
   // ---- 2. the police, by heat
   units: [0, 1, 3, 5, 6, 8],         // the most units out at once, front and back
@@ -39,16 +39,19 @@ export const CHASE = {
   every: [0, 5, 4, 4, 3.5, 3],       // s between reinforcements on your tail
   behind: [55, 95] as [number, number],   // m behind: where reinforcements join (the first of a heat: 40 to 55)
   first: [40, 55] as [number, number],
+  bust: [0, 1, 1, 1, 1.25, 1.5],     // how fast the Busted meter fills: at Heat 5 a second's hesitation with a unit on you costs more
+  bustM: [0, 25, 25, 25, 28, 32],    // m: a unit this close is on you
   drop: 260,                         // m: a unit this far behind gives up
   hang: 48,                          // m: how far back the tail hangs in a breath
   // the traffic's speed at each heat (Heat 4 and 5 as before, x1.3 and x1.6); it eases in over the last `paceIn` of a heat's bar
   paceIn: 0.7,
+  thin: [0, 1, 1, 1, 0.85, 0.7],          // the traffic left on the road, as a share of the run's own: people get out of the way
   waves: {
     breath: [4, 6] as [number, number],   // s of air after a hard moment
-    eta: [0, 0, 0, 9, 8, 7],         // s from a formation showing up ahead to meeting it
+    eta: [0, 0, 0, 9, 8.4, 7.8],         // s from a formation showing up ahead to meeting it
     etaHard: 1.2,                    // ... less this much once Heat 5 has been held for `hardAt` s
     hardAt: 150,
-    lane: [0, 0, 0, 2.4, 2.1, 1.8],  // s a driver is given for each lane to the way through
+    lane: [0, 0, 0, 2.4, 2.2, 2.1],  // s a driver is given for each lane to the way through
     read: 2.4,                       // s from the end of the air to the next hard moment, at least: time to read it
     ahead: 360, slowest: 18,         // m: where a formation shows up (its lights come on); m/s: the slowest it drives in front of you
     close: [16, 58] as [number, number],  // m/s: how fast you may close on it
@@ -58,7 +61,7 @@ export const CHASE = {
     // the armoured truck keeps to your lane (at truckTrack m/s) until truckSet s out, then stays in the one it is in and
     // brakes there at truckG m/s2 for truckS s once you are truckLead s from it; the wedge closes its middle wedgeLead s before you are there, at wedgeRate m/s
     truckSet: [0, 0, 0, 0, 4.6, 4.2], truckLead: [0, 0, 0, 0, 3, 2.7], truckG: [0, 0, 0, 0, 5.5, 6.5], truckS: 2.2, truckTrack: 2.4,
-    wedgeLead: [0, 0, 0, 0, 3, 2.7], wedgeRate: 2.6,
+    wedgeLead: [0, 0, 0, 0, 3.2, 3], wedgeRate: 2.6,
   },
   // ---- 3. spikes
   spikes: {
@@ -86,6 +89,7 @@ export const CHASE = {
     take: 1.85,                      // m either side of its middle: swing through it
     burn: 3,                         // s
     push: 9.5, more: 2.2,            // m/s2 of push; each link of a chain adds
+    grip: 1.3,                       // the tyres' grip while it burns: at that speed the wheel still answers
     mph: 60, moreMph: 25,            // mph over the car's own top speed; each link of a chain adds
     chain: 2.5, links: 3,            // s after a burn that the next still chains; the most links
     pair: 0.3, pairS: 2.1,           // how often two come in a row, and s between them

@@ -151,7 +151,14 @@ async function main() {
     return;
   }
   for (const b of bots) for (const [, camp] of camps) for (let i = 0; i < runs; i++) jobs.push({ bot: b, seed: seed0 + i, camp, secs, off });
-  const res = await pool(jobs, Number(arg('jobs', 3)), { set, car });
+  // --sweep="a.b=1,c.d=2;a.b=3": the same runs with each of these changes to the table, one line of result each, and no proofs
+  const sweep = arg('sweep', '');
+  if (sweep) for (const w of ['', ...sweep.split(';')]) {
+    const o = Object.fromEntries(w.split(',').filter(Boolean).map((x) => { const [k, v] = x.split('='); return [k, Number(v)]; })), r = await pool(jobs, Number(arg('jobs', 2)), { set: { ...set, ...o }, car });
+    for (const b of bots) { const s = report(r.filter((x) => x.bot === b)); console.log(`${(w || 'as it is').padEnd(40)} ${b.padEnd(8)} h5 ${f1(s.h5)} (${pct(s.reached)}) held ${f1(s.held)} (${s.heldq.map((x) => x.toFixed(0)).join('/')}) run ${f1(s.run)} | ${Object.entries(s.ends).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${pct(v / s.n)}`).join(' ')} | at ${Object.entries(s.at).sort().map(([k, v]) => k + ' ' + pct(v / s.n)).join(' ')} | nitro end ${pct(s.nitroCrash)} spike end ${pct(s.spikeEnd)} hits ${s.hits.toFixed(2)} cans ${s.cans.toFixed(1)} follow ${pct(s.follow)} cools ${s.cools.toFixed(2)} noway ${s.noWay} late ${s.arrive.toFixed(1)}`); }
+  }
+  if (sweep) return;
+  const res = await pool(jobs, Number(arg('jobs', 2)), { set, car });
   const S = {}, C = {};
   for (const b of bots) { S[b] = report(res.filter((r) => r.bot === b && !r.camp)); print(b, S[b]); for (const [name, camp] of camps) if (camp) { (C[b] ??= {})[name] = report(res.filter((r) => r.bot === b && r.camp === camp)); print(`${b}, hiding ${name}`, C[b][name]); } }
   const P = proofs(S, C); console.log(`\nProofs (${car}, ${runs} runs each${Object.keys(set).length ? ', ' + JSON.stringify(set) : ''}${off.length ? ', off: ' + off : ''}):`);

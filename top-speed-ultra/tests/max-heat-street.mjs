@@ -70,7 +70,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!flag('nobuild')) await bundle();
   const M = await load(), g = await makeGame(M), runs = Number(arg('runs', 100)), bots = arg('bots', 'weak,average,strong').split(',');
   if (arg('runlog', '')) {
-    let at = 0; const r = playStreet(M, g, { bot: bots[0], seed: Number(arg('runlog')), route: Number(arg('route', 0)), each: (X, B) => { if (X.t < at) return; at += 2; console.log(`${X.t.toFixed(0).padStart(3)} ${(g.phys.vx * MPH).toFixed(0).padStart(3)} mph lane ${B.lane} of ${g.path.lanes} ${g.path.label} H${X.bar.bar.toFixed(2)} units ${g.traffic.cops.length} near ${X.streets.near.toFixed(0)} ${g.streetChase.waiting ? 'signal' : ''} ${X.light.state} ${X.tyres.flat > 0 ? 'FLAT' : ''}${X.burn.left > 0 ? 'NITRO' : ''} ${g.distance.toFixed(0)} m`); } });
+    let at = 0; const r = playStreet(M, g, { bot: bots[0], seed: Number(arg('runlog')), route: Number(arg('route', 0)), heat: Number(arg('heat', 1)), secs: Number(arg('secs', 240)), each: (X, B) => { if (X.t < at) return; at += 2; console.log(`${X.t.toFixed(0).padStart(3)} ${(g.phys.vx * MPH).toFixed(0).padStart(3)} mph lane ${B.lane} of ${g.path.lanes} ${g.path.label} H${X.bar.bar.toFixed(2)} units ${g.traffic.cops.length} near ${X.streets.near.toFixed(0)} ${g.streetChase.waiting ? 'signal' : ''} ${X.light.state} ${X.tyres.flat > 0 ? 'FLAT' : ''}${X.burn.left > 0 ? 'NITRO' : ''} ${g.distance.toFixed(0)} m`); } });
     console.log(r.ev.map((e) => e.filter(Boolean).join(' ')).join('\n')); console.log(JSON.stringify({ ...r, ev: undefined })); process.exit(0);
   }
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0); let bad = 0;

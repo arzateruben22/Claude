@@ -4,14 +4,18 @@
 // tests/pursuit-crazier.mjs (the rules one by one). About 0.1 ms of CPU a step here.
 //   import { bundle, load, makeGame, startRun, step } from './max-heat-sim.mjs'
 import { build } from 'esbuild';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const DT = 1 / 120, MPH = 2.236936;
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'tests', 'out');
-export const FILE = join(out, 'heat-sim.bundle.mjs');
+// (each command builds its own copy and removes it, so that several can run at once and an edit meanwhile changes none of them;
+// its worker processes inherit the name)
+const own = !process.env.HEAT_FILE && !process.argv.includes('--nobuild');
+export const FILE = (process.env.HEAT_FILE ??= join(out, own ? `heat-sim.${process.pid}.mjs` : 'heat-sim.bundle.mjs'));
+if (own) process.on('exit', () => rmSync(FILE, { force: true }));
 
 export async function bundle(file = FILE) {
   mkdirSync(out, { recursive: true });
@@ -89,6 +93,7 @@ export function startRun(M, g, { seed = 7, start = 'I-405 North', at = 0.12, hea
   g.pur = Object.assign(g.pur ?? {}, PUR(), { heat });
   g.copTune(); g.beginChase();
   g.chase.reset({ seed, heat, top: M.topSpeed(g.carDef), mass: g.carDef.mass });
+  for (const k of Object.keys(g.chase.rules)) g.chase.rules[k] = true;
   g.pickups.reset(true, seed + 1);
   return g;
 }
@@ -105,6 +110,7 @@ export function startStreet(M, g, { seed = 7, route = 0, heat = 1, density = { p
   g.input.c.throttle = 0;
   g.streetChase = new M.StreetChase(city, R);
   g.chase.reset({ seed, heat, top: M.topSpeed(g.carDef), mass: g.carDef.mass });
+  for (const k of Object.keys(g.chase.rules)) g.chase.rules[k] = true;
   g.streetChase.patrol(T, g.view(), heat, true);
   return g;
 }

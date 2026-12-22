@@ -72,15 +72,15 @@ export class Chase {
   get rate() { return this.bar.rate; }
 
   /** before the physics, after the car's own systems have written its forces */
-  drive(dt: number, p: CarPhysics) {
+  drive(dt: number, p: CarPhysics, brake = 0) {
     if (this.city) {
       const S = CHASE.street;
       this.tyres.drive(dt, p, this.mass, S.spikes.mph / MPH, 1);
-      if (this.tyres.flat <= 0) this.burn.drive(p, this.mass, this.fired, S.nitro.push, S.nitro.mph);
+      if (this.tyres.flat <= 0) this.burn.drive(p, this.mass, this.fired, S.nitro.push, S.nitro.mph, brake);
       return;
     }
     this.tyres.drive(dt, p, this.mass, this.topOwn);
-    if (this.tyres.flat <= 0) this.burn.drive(p, this.mass, this.topOwn);
+    if (this.tyres.flat <= 0) this.burn.drive(p, this.mass, this.topOwn, undefined, undefined, brake);
   }
 
   /** a pass that counted (Game's own rule): it feeds the bar; one on each side within half a second is threading them */
@@ -93,6 +93,8 @@ export class Chase {
     return f;
   }
 
+  /** how much of the run's own traffic is still on the road */
+  get thin() { return CHASE.thin[this.bar.heat]; }
   // the traffic's own pace: as fast as the heat needs (Game's Heat 4 and Heat 5 numbers), easing in before the heat comes
   pace(p4: number, p5: number) {
     const b = this.bar.bar, k = CHASE.paceIn, u4 = clamp((b - (4 - k)) / k, 0, 1), u5 = clamp((b - (5 - k)) / k, 0, 1);

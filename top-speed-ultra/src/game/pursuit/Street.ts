@@ -79,7 +79,7 @@ export class StreetSquad {
       }
     }
     if (this.air > 0 || own < 2 || !straight || this.truck) return '';
-    if (heat >= S.truck.from && this.truckT <= 0) {
+    if (heat >= S.truck.from && this.truckT <= 0 && T.cops.length <= S.units[heat]) {
       this.truckT = 0.5;
       for (const ahead of S.truck.ahead) {
         const s = v.s + ahead;
