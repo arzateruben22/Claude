@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Arterial review · #60 · December 21, 2026 · 5:22 PM PT
+
+Retained all 971 original lane counts and removed the median-width inference. Tapered collision and painted edges over 40 m. Rebuilt furniture, aprons, towers and footprints, restored activity coordinates and adjusted traffic when a stationary car obstructs the street. Streamed sign work by tile. Reinstated strict ramp-mouth measurements and fixed route totals. The older browser build failed two venue checks. Each lot now starts with independent populated traffic, and direct exit fixture placement refreshes navigation before checking the UI.
+
+On fb20bbb2, TypeScript and production build passed (15,128,360 bytes). The first CPU sweep passed 32/35. Fixed apron clearance, a stripe crossing and a stale tower bake. The full rerun passed 35/35 including all eight reported failures. All 634 lanes across 270 width changes at 20 m/s stayed below crash strength. Peak wall contact 5.88 m/s, minimum speed 14.14 m/s. The 28 directional drives covered 904/904 links. The estimated 14-exit median CPU setup and first tile update fell from 162.41 to 75.79 ms with canvas drawing mocked. These are software checks.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
