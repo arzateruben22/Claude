@@ -125,7 +125,7 @@ export class GroundShow {
       const fx = AT.x - ORIGIN.x, fy = AT.y + this.lift + 0.05, fz = AT.z - ORIGIN.z, sd = (seed * 0.31 + k * 0.23) % 1;
       if (near < 170) F.add(POOL, fx, fy, fz, 0, 0, 3.6, 3.6, 0, 1.15 - 0.75 * day, 0.13, 0.05);
       F.add(FIRE, fx, fy, fz, 0.1 * (sd - 0.5), 0.62, 0.06, 0.4, 3.4, 2.6, 0.34, 0.1, 0.5 + 0.4 * day, 0, sd);
-      F.add(GLOW, fx, fy + 0.16, fz, 0, 0, 0, 0.95, 6.5, 1.5, 0.12, 0.05, 0.2 + 0.5 * day);
+      F.add(GLOW, fx, fy + 0.16, fz, 0, 0, 0, 0.95, 6.5, 1.6, 0.1, 0.04, 0.15 + 0.7 * day);
       if (near < 95 && k % 2) F.add(PLUME, fx, fy + 0.35, fz, 0.5, 2.7, 0.3, 1.5, 0, 0.5, 0.05, 0.02, 0.36, 0, sd);
     }
     return i + 1;
@@ -135,7 +135,7 @@ export class GroundShow {
   frame(X: Chase, v: PlayerView, show: boolean, c: GroundCtx) {
     const F = this.fx, day = c.day, night = 1 - day, dt = Math.min(c.dt, 0.05);
     this.time = c.time; this.still = c.still;
-    F.u.uTime.value = c.still ? c.time * 0.2 : c.time % 600; F.u.uH.value = Math.max(200, c.height); F.u.uSky.value = 0.12 + 0.78 * day; F.u.uBands.value = c.retro ? 1 : 0;
+    F.u.uTime.value = c.still ? c.time * 0.2 : c.time % 600; F.u.uH.value = Math.max(200, c.height); F.u.uSky.value = 0.26 + 0.64 * day; F.u.uBands.value = c.retro ? 1 : 0;
     F.begin();
     let nStrip = 0, nCan = 0;
     if (show) {
@@ -165,7 +165,7 @@ export class GroundShow {
         P.set(x, y + 1.12 + bob, z); E.set(0.2, c.still ? 0.6 : this.time * 1.9 + o.id, 0.16); Q.setFromEuler(E); S.setScalar(up); this.can.setMatrixAt(nCan++, M.compose(P, Q, S));
         F.add(POOL, x, y + 0.05, z, 0, 0, 3.4, 3.4, 0, 0.05 * up, (0.5 - 0.2 * day) * up, (1.3 - 0.5 * day) * up);
         F.add(LINE, x, y + 0.2, z, 0, 7.5 * up, 0, 0.62, 2.2, 0.06, 0.55, 1.5, 0.25 * day);
-        F.add(GLOW, x, y + 1.12 + bob, z, 0, 0, 0, 3.1 * up, 11, 0.05, 0.5, 1.35, 0.12 * day);
+        F.add(GLOW, x, y + 1.12 + bob, z, 0, 0, 0, 3.1 * up, 11, 0.03, 0.4, 1.4, 0.45 * day);
       }
       this.lights(c, night, v);
     } else { this.open = this.lean = 0; }
@@ -222,7 +222,7 @@ export class GroundShow {
     for (const o of c.traffic.cars) {
       if (o.stopT <= 0 || n >= 3 || Math.abs(o.x - v.x) > 130 || Math.abs(o.z - v.z) > 130) continue;
       n++; const L = c.traffic.classes[o.cls].len * 0.36, sn = Math.sin(o.h), cs = Math.cos(o.h);
-      this.puff(o.x + sn * L, o.y + 1, o.z + cs * L, sn * o.v * 0.4 + 0.6, cs * o.v * 0.4, 0.6, 3.1, 1.9, 0.62, 0.3 + 0.2 * Math.random());
+      this.puff(o.x + sn * L, o.y + 1, o.z + cs * L, sn * o.v * 0.4 + 0.6, cs * o.v * 0.4, 0.6, 3.1, 1.9, 0.72, (0.2 + 0.2 * Math.random()) * (1.6 - 0.6 * c.day));
     }
   }
 
@@ -267,7 +267,7 @@ export class GroundShow {
     const lick = c.still ? 0 : 0.12 * (Math.sin(this.time * 31) * 0.6 + Math.sin(this.time * 47) * 0.4);          // (its length licks a little; its light is steady)
     for (let e = -1; e <= 1; e += 2) {
       const nx = c.root.x - fx * half + fz * e * 0.3, ny = y + 0.42, nz = c.root.z - fz * half - fx * e * 0.3, l = len * (1 + lick * e);
-      F.add(JET, nx, ny, nz, -fx * l, 0.05, -fz * l, 0.5, 5, 0.25 * hot, 0.75 * hot, 2.3 * hot, 0.35 * day, 0, e > 0 ? 0.3 : 0.7);
+      F.add(JET, nx, ny, nz, -fx * l, 0.05, -fz * l, 0.5, 5, 0.25 * hot, 0.75 * hot, 2.3 * hot, 0.75 * day, 0, e > 0 ? 0.3 : 0.7);
       F.add(GLOW, nx - fx * 0.12, ny, nz - fz * 0.12, 0, 0, 0, 0.95 + 0.1 * link, 0, 0.3 * hot, 0.8 * hot, 2.2 * hot, 0.25 * day);
     }
     F.add(POOL, c.root.x - fx * (half + 1.6), y + 0.05, c.root.z - fz * (half + 1.6), fx * 7, 0, fz * 7, 4.4, 0, 0.1 * k, (0.65 - 0.4 * day) * k, (1.7 - 1.1 * day) * k);

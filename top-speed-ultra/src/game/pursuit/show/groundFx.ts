@@ -59,7 +59,7 @@ void main() {
   vec3 light = vec3( 0.0 ); float cover = 0.0;
   if ( k < 0.5 ) {                                          // GLOW
     float s = max( 0.0, 1.0 - r ), i = band( s * s * 0.55 + smoothstep( 0.72, 1.0, s ) * 0.9, 4.0 );
-    light = vC.rgb * i + vec3( smoothstep( 0.8, 1.0, s ) ) * max( vC.r, vC.b ) * 0.45; cover = vC.a * smoothstep( 0.62, 0.9, s );
+    light = vC.rgb * i + vec3( smoothstep( 0.8, 1.0, s ) ) * max( vC.r, vC.b ) * 0.4; cover = vC.a * smoothstep( 0.12, 0.7, s );
   } else if ( k < 1.5 ) {                                   // POOL
     float s = max( 0.0, 1.0 - r ); light = vC.rgb * band( s * s, 5.0 );
   } else if ( k < 2.5 ) {                                   // FIRE: a body that narrows, licked by rising noise
@@ -67,7 +67,7 @@ void main() {
     float x = vQ.x + ( n - 0.5 ) * 1.3 * y, w = 0.78 * pow( max( 0.0, 1.0 - y ), 0.62 ) * smoothstep( -0.04, 0.14, y ) + 0.001;
     float b = clamp( 1.0 - abs( x ) / w, 0.0, 1.0 ), h = clamp( b * ( 1.35 - y ) * ( 0.55 + 0.9 * n ), 0.0, 1.0 );
     h = band( smoothstep( 0.06, 0.75, h ), 4.0 );
-    light = vC.rgb * h * 1.25 + vec3( 1.0, 0.72, 0.42 ) * smoothstep( 0.55, 1.0, h ) * vC.r; cover = vC.a * smoothstep( 0.1, 0.55, h );
+    light = vC.rgb * h * 1.25 + vec3( 1.0, 0.62, 0.3 ) * smoothstep( 0.72, 1.0, h ) * vC.r; cover = vC.a * smoothstep( 0.1, 0.55, h );
   } else if ( k < 3.5 ) {                                   // JET: a hard core with shock diamonds, a blue sheath torn at its edge
     float n = fbm( vec2( vQ.x * 2.2 + seed * 9.0, y * 5.0 - uTime * 9.0 ) );
     float w = mix( 0.42, 0.9, smoothstep( 0.0, 0.35, y ) ) * pow( max( 0.0, 1.0 - y ), 0.55 ) + 0.001;
@@ -77,19 +77,19 @@ void main() {
     light = vC.rgb * b * ( 1.15 - y ) + vec3( 0.8, 0.93, 1.0 ) * core * 2.2; cover = vC.a * min( 1.0, b * 0.5 + core );
   } else if ( k < 4.5 ) {                                   // SMOKE
     float n = fbm( vQ * 1.5 + vec2( seed * 31.0, seed * 13.0 - age * 1.3 ) );
-    float d = smoothstep( 1.0, 0.25, r + ( n - 0.5 ) * 0.9 );
+    float d = ( 1.0 - smoothstep( 0.25, 1.0, r + ( n - 0.5 ) * 0.9 ) ) * ( 1.0 - smoothstep( 0.78, 1.0, r ) );
     float a = band( d * vC.a, 5.0 ) * smoothstep( 1.4, 5.0, vP.w );
     light = vC.rgb * uSky * ( 0.62 + 0.5 * n + 0.22 * vQ.y ) * a; cover = a;
   } else if ( k < 5.5 ) {                                   // PLUME
     float n = fbm( vec2( vQ.x * 1.2 + seed * 11.0, y * 2.2 - uTime * 0.9 ) );
     float w = mix( 0.12, 0.85, y ), x = vQ.x + ( n - 0.5 ) * 1.1 * y - 0.25 * y * y;
-    float a = band( smoothstep( 1.0, 0.1, abs( x ) / w ) * smoothstep( 0.0, 0.12, y ) * ( 1.0 - y ) * ( 0.4 + n ) * vC.a, 4.0 ) * smoothstep( 1.4, 5.0, vP.w );
+    float a = band( ( 1.0 - smoothstep( 0.1, 1.0, abs( x ) / w ) ) * smoothstep( 0.0, 0.12, y ) * ( 1.0 - y ) * ( 0.4 + n ) * vC.a, 4.0 ) * smoothstep( 1.4, 5.0, vP.w );
     light = ( vec3( 0.72, 0.7, 0.7 ) * uSky + vC.rgb * ( 1.0 - y ) * ( 1.0 - y ) ) * a; cover = a;
   } else if ( k < 6.5 ) {                                   // SPARK: white hot, then yellow, then red
-    float b = ( 1.0 - abs( vQ.x ) ) * smoothstep( 0.0, 0.7, y ) * smoothstep( 1.0, 0.86, y ), f = 1.0 - age;
+    float b = ( 1.0 - abs( vQ.x ) ) * smoothstep( 0.0, 0.7, y ) * ( 1.0 - smoothstep( 0.86, 1.0, y ) ), f = 1.0 - age;
     light = mix( vC.rgb * vec3( 1.0, 0.45, 0.3 ), vC.rgb + vec3( 0.5 ), f * f ) * b * f * 2.2; cover = vC.a * b * f;
   } else {                                                  // LINE
-    float e = smoothstep( 0.0, 0.12, y ) * smoothstep( 1.0, 0.88, y ), s = 1.0 - abs( vQ.x );
+    float e = smoothstep( 0.0, 0.12, y ) * ( 1.0 - smoothstep( 0.88, 1.0, y ) ), s = 1.0 - abs( vQ.x );
     light = vC.rgb * band( s * s * 0.45 + smoothstep( 0.7, 0.95, s ), 4.0 ) * e; cover = vC.a * smoothstep( 0.6, 0.9, s ) * e;
   }
   if ( cover < 0.003 && light.r + light.g + light.b < 0.006 ) discard;
