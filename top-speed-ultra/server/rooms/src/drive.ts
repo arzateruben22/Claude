@@ -33,7 +33,7 @@ export class DriveObject {
   private timer?:ReturnType<typeof setInterval>;
   private saved='';                                 // the stored copy, so an unchanged room writes nothing
   private gone=new Set<string>();
-  private count={messages:0,awakeS:0,errors:0};
+  private count={requests:0,messages:0,awakeS:0,errors:0};
   private woke=0;
   private beat=0;
   private reporting=false;
@@ -54,6 +54,7 @@ export class DriveObject {
 
   // The binding is private: only the Worker calls it, after the sign-in, the age, the standing and the seat.
   async fetch(req:Request) {
+    this.count.requests++;
     const url=new URL(req.url);
     if (url.pathname==='/give-up') {
       const {uid,code}=await req.json() as {uid:string;code:string};
@@ -136,7 +137,7 @@ export class DriveObject {
         const sent={...this.count}, gone=[...this.gone], live=this.hub.live, uids=this.hub.accounts;
         const reply=await ask<{off:boolean;evict:string[]}>(this.env,'report',{
           code:this.code,owner:this.owner,uids,gone,live,waitMs:live||!uids.length?0:RESERVE_MS,
-          used:{requests:0,messages:sent.messages,awakeS:sent.awakeS},errors:sent.errors,
+          used:{requests:sent.requests,messages:sent.messages,awakeS:sent.awakeS},errors:sent.errors,
         } satisfies Report);
         if (!reply) {
           // Driving goes on without the directory. The kill switch must not depend on it.
@@ -144,7 +145,7 @@ export class DriveObject {
           if (await killed(this.env)) this.stop();
           return;
         }
-        this.count.messages-=sent.messages; this.count.awakeS-=sent.awakeS; this.count.errors-=sent.errors;
+        this.count.requests-=sent.requests; this.count.messages-=sent.messages; this.count.awakeS-=sent.awakeS; this.count.errors-=sent.errors;
         for (const uid of gone) this.gone.delete(uid);
         if (reply.off) { if (this.hub.hasRooms) { this.stop(); this.again=true; } }
         else for (const uid of reply.evict) this.evict(uid);

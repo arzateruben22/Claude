@@ -311,6 +311,15 @@ test('a false phone clock and every trick with silence gain three seconds of roa
   }
 });
 
+test('standing still while claiming speed saves up three seconds, not more',()=>{
+  const long=new Roads({version:1,strips:[[5,5,...Array.from({length:301},(_,i)=>[0,0,i*1000]).flat()]]});
+  const {hub,time}=setup(long);
+  let seq=0, z=0;
+  for(let i=0;i<=200;i++) { time(i*100); assert(hub.submit(host,frame(seq++,{v:50,z:0})).ok); }
+  for(let i=1;i<=20;i++) { time(20000+i*100); if(hub.submit(host,frame(seq++,{v:50,z:z+25})).ok) z+=25; }
+  assert(z>=200 && z<=50*(2+3)+5.5,z+' m in two seconds');
+});
+
 test('an early tick borrows once, never half a metre or another tick per message',()=>{
   const {send}=setup();
   assert(send(0,{v:10}).ok);
