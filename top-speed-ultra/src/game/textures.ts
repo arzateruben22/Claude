@@ -24,6 +24,16 @@ function tex(c: HTMLCanvasElement, srgb: boolean, rx = 1, ry = 1) {
   t.anisotropy = ANISO;
   return t;
 }
+// a roughness map keeps two channels (three reads green), half a canvas's GPU memory and half its own; the canvas goes
+function roughTex(c: HTMLCanvasElement) {
+  const w = c.width, h = c.height, d = c.getContext('2d')!.getImageData(0, 0, w, h).data, rg = new Uint8Array(w * h * 2);
+  for (let i = 0; i < rg.length; i += 2) { rg[i] = d[i * 2]; rg[i + 1] = d[i * 2 + 1]; }
+  c.width = c.height = 1;
+  const t = new THREE.DataTexture(rg, w, h, THREE.RGFormat);
+  t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO;
+  t.flipY = true; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
 // a tangent-space normal map from a height field (wraps at the edges)
 function normalMap(h: Float32Array, w: number, hh: number, strength: number) {
   const [c, g] = mk(w, hh), img = g.createImageData(w, hh), d = img.data;
@@ -81,7 +91,7 @@ export function asphalt(): PBR {
       for (let s = 0; s < 40; s++) { a += (r() - 0.5) * 0.6; x += Math.cos(a) * 8 * q; y += Math.sin(a) * 8 * q; g.lineTo(x, y); rg.lineTo(x, y); }
       g.stroke(); rg.stroke();
     }
-    return { map: tex(c, true), normalMap: normalMap(height, n, n, 2.2), roughnessMap: tex(rc, false) };
+    return { map: tex(c, true), normalMap: normalMap(height, n, n, 2.2), roughnessMap: roughTex(rc) };
   });
 }
 
@@ -159,7 +169,7 @@ export function pcc(): PBR {
       for (let s = 0; s < 30; s++) { a += (r() - 0.5) * 0.8; x += Math.cos(a) * 6 * q; y += Math.sin(a) * 6 * q; g.lineTo(x, y); }
       g.stroke();
     }
-    return { map: tex(c, true), normalMap: normalMap(height, n, n, 1.6), roughnessMap: tex(rc, false) };
+    return { map: tex(c, true), normalMap: normalMap(height, n, n, 1.6), roughnessMap: roughTex(rc) };
   });
 }
 
@@ -452,7 +462,7 @@ function finish(cs: HTMLCanvasElement[], n: number, H: number, bump: number, wit
     for (let i = 0; i < h.length; i++) h[i] = hd[i * 4] / 255;
     normal = normalMap(h, n, H, bump); normal.wrapT = THREE.ClampToEdgeWrapping;
   }
-  if (withRough) { rough = tex(rc, false); rough.wrapT = THREE.ClampToEdgeWrapping; } else rc.width = 1;
+  if (withRough) { rough = roughTex(rc); rough.wrapT = THREE.ClampToEdgeWrapping; } else rc.width = 1;
   mc.width = hc.width = c.width = 1;                               // free the canvases the textures don't keep
   return { map, normalMap: normal, roughnessMap: rough };
 }

@@ -128,7 +128,7 @@ async function throughMenu(page) {
     // Draw exactly one frame at four seconds without advancing simulation.
     await page.evaluate(()=>{
       const g = window.__game;
-      g.paused=true; g.hudT=0; g.last=performance.now()-16;
+      g.testHold = true; g.paused=true; g.hudT=0; g.last=performance.now()-16;
       g.frame(performance.now()); g.hold(true);
     });
     await page.waitForTimeout(1600);
