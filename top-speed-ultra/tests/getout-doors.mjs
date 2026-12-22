@@ -75,7 +75,11 @@ const errors = [], shaderErrors = [];   // (a program that does not compile draw
 page.on('pageerror', (e) => { errors.push(e.message); console.log('  page error:', e.message); });
 page.on('console', (m) => { if (m.type() !== 'error') return; if (/Shader Error|WebGLProgram/.test(m.text())) shaderErrors.push(m.text().match(/ERROR: [^\n]*/)?.[0] ?? m.text().slice(0, 160)); console.log('  console error:', m.text().slice(0, 300)); });
 await page.addInitScript(({ car, kit, vespera }) => {
-  if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify(kit ? { owned: ['butterfly_doors'], equipped: { doors: 'butterfly_doors' } } : { owned: ['oc_vespera'], equipped: { body: 'oc_vespera' } }));
+  if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
+    // (a whole test ledger: ultra/wallet.ts refuses a partial one, and then nothing is equipped)
+    version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
+    epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [],
+    owned: [kit ? 'butterfly_doors' : 'oc_vespera'], equipped: kit ? { doors: 'butterfly_doors' } : { body: 'oc_vespera' } }));
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality: 'low', style: 'retro', adaptive: false, qualityChosen: true, owner: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
   // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
@@ -353,14 +357,16 @@ async function visit(id, link, s, lane) {
     bay = await page.evaluate(async () => {
       const o = window.__onfoot, g = window.__game, yaw = g.car.root.rotation.y, cx = g.phys.x, cz = g.phys.z;
       const W = (x, y, z) => [cx + x * Math.cos(yaw) + z * Math.sin(yaw), y, cz - x * Math.sin(yaw) + z * Math.cos(yaw)];
-      const r = o.neighbour(0.9);
+      // (a butterfly's leaf goes up inside a 0.9 m bay with room to spare, so that bay need not limit it: it must stay
+      // clear there, and be limited, and still clear, with the neighbour 0.15 m off)
+      const tight = o.neighbour(0.15), r = o.neighbour(0.9);
       o.posedDoor(1);
       o.camera([...W(-1.9, 3.6, -4.6), ...W(-1.3, 0.6, -0.2)]);
       for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame);
-      return { ...r, door: o.carDoor() };
+      return { ...r, tight, kind: o.carDoor().kind, door: o.carDoor() };
     });
     await page.screenshot({ type: 'jpeg', quality: 82, path: resolve(out, `${name}-${id}-neighbour.jpg`) });
-    await page.evaluate(async () => { const o = window.__onfoot; o.camera(null); o.posedDoor(null); for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame); });
+    await page.evaluate(async () => { const o = window.__onfoot; o.camera(null); o.posedDoor(null); o.neighbour(null); for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame); });
   }
   // 3. a few steps away from the car and back to its door
   const steps = await record('A few steps, then back to the door', async () => {
@@ -486,7 +492,7 @@ try {
       if (third) expect(r.clear?.avatar === true, `${id}: the character is drawn and in view after Get out (third person)`);
       const au = r.away?.audio;
       expect(!au || !au.held || au.game !== 'running', `${id}: the game's sound woke while the walk held it ${JSON.stringify(au)}`);
-      if (neighbour) expect(r.bay && r.bay.limit < 1 && r.bay.inside === 0, `${id}: the bay with a neighbour ${JSON.stringify(r.bay)} (limited, no leaf point in it)`);
+      if (neighbour) expect(r.bay && (r.bay.kind === 'butterfly' || r.bay.limit < 1) && r.bay.inside === 0 && r.bay.tight.limit < 1 && r.bay.tight.inside === 0, `${id}: the bay with a neighbour ${JSON.stringify(r.bay)} (limited, no leaf point in it)`);
       expect(r.park.carMoved < 0.02, `${id} park: the car moved ${r.park.carMoved} m after the tap`);
       const butterfly = butterflyCar;
       const kinds = [r.getout.doorKind, r.back.doorKind];

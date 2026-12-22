@@ -4176,19 +4176,20 @@ export class Game {
   // the sun and sky as the cabin's daylight takes them (cabin-light.ts setCabinDay; the cockpit interiors pass, 2026-12-07)
   private cabinSunO = { dir: null as unknown as THREE.Vector3, color: null as unknown as THREE.Color, intensity: 0, sky: null as unknown as THREE.Color, skyIntensity: 0 };
   private cabinSun() { const o = this.cabinSunO, e = this.env; o.dir = e.sunDir; o.color = e.sun.color; o.sky = e.hemi.color; o.intensity = e.sun.intensity; o.skyIntensity = e.hemi.intensity; return o; }
-  // (Drive on with the chase camera: the rig keeps settling behind the car while you are on foot, so the step ends beside
-  // it, not on it. What is left between the two is eased away on top of the live rig, driving or not)
-  private chaseHome: { p: THREE.Vector3; q: THREE.Quaternion; fov: number; t: number; from: boolean } | null = null;
+  // (Drive on with the chase camera: the rig stands where it stopped while you are on foot, and swings in behind the car
+  // again as it wakes, 9 m/s at first; so the step ends beside it, not on it. The view leaves the step's last place, kept
+  // with the car, for the live rig over a second, driving or not)
+  private chaseHome: { p: THREE.Vector3; q: THREE.Quaternion; car: THREE.Vector3; fov: number; t: number } | null = null;
   private updateCamera(dt: number) {
     this.placeCamera(dt);
-    const j = this.chaseHome, c = this.camera;
+    const j = this.chaseHome, c = this.camera, car = this.car.root.position;
     if (!j || this.crossing?.active) return;
-    if (this.view3() !== 'chase' || this.photo) { this.chaseHome = null; return; }
-    if (j.from) { j.from = false; j.p.sub(c.position); j.q.multiply(this.tmpQ.copy(c.quaternion).invert()); j.fov -= c.fov; if (j.p.length() > 12) { this.chaseHome = null; return; } }
-    j.t = Math.min(1, j.t + dt / 0.9);
-    const k = 1 - j.t * j.t * (3 - 2 * j.t);
-    c.position.addScaledVector(j.p, k); c.quaternion.premultiply(this.tmpQ.identity().slerp(j.q, k));
-    c.fov += j.fov * k; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    if (this.view3() !== 'chase' || this.photo || j.p.distanceToSquared(c.position) > 400) { this.chaseHome = null; return; }
+    j.t = Math.min(1, j.t + Math.min(dt, 1 / 16));
+    const k = j.t * j.t * (3 - 2 * j.t);
+    j.p.add(car).sub(j.car); j.car.copy(car);                       // (it goes along with the car)
+    c.position.lerpVectors(j.p, c.position, k); c.quaternion.slerpQuaternions(j.q, c.quaternion, k);
+    c.fov = j.fov + (c.fov - j.fov) * k; c.updateProjectionMatrix(); c.updateMatrixWorld();
     if (j.t === 1) this.chaseHome = null;
   }
   private placeCamera(dt: number) {
@@ -5296,7 +5297,7 @@ export class Game {
       await cross.returnToSeat();
       if (this.venueState !== vs) return false;
       this.crossing = null;
-      if (this.view3() === 'chase') this.chaseHome = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), fov: this.camera.fov, t: 0, from: true };
+      if (this.view3() === 'chase') this.chaseHome = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), car: this.car.root.position.clone(), fov: this.camera.fov, t: 0 };
       if (cross.doorBusy) this.doorTail = cross;
       this.ev.foot?.(false);
     }

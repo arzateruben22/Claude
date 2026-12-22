@@ -1348,13 +1348,16 @@ async function main() {
     /** the leaf's least distance over its travel to a person standing at the spawn point (and where you stand now) */
     doorClear: () => { const s = lot.spawn; return { spawn: s ? carDoor.clearOf(s.x, s.z) : null, here: carDoor.clearOf(player.x, player.z) }; },
     /** a neighbour parked close on the driver's side (a stand-in box, drawn, and its collider): the bay's limit again */
-    neighbour: (gap = 0.9) => {
+    neighbour: (gap: number | null = 0.9) => {
+      const was = scene.getObjectByName('test-neighbour');   // (one at a time; null takes it away)
+      if (was) { set.all.splice(set.all.indexOf(was.userData.col), 1); set.rebuild(); was.removeFromParent(); }
+      if (gap === null) return carDoor.neighbour();
       const g = mine.group, yaw = g.rotation.y, c = Math.cos(yaw), sn = Math.sin(yaw);
       // the car's left (-x in its frame) at 1.0 m half-width + gap + the neighbour's own 0.95 m half-width
       const off = 1.0 + gap + 0.95, x = g.position.x - off * c, z = g.position.z + off * sn;
       const col = box(x, z, 1.9, 4.6, yaw, 'car', true, false); set.add(col); set.rebuild();
       const m = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.25, 4.6), new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.6 }));
-      m.position.set(x, 0.625, z); m.rotation.y = yaw; m.name = 'test-neighbour'; scene.add(m);
+      m.position.set(x, 0.625, z); m.rotation.y = yaw; m.name = 'test-neighbour'; m.userData.col = col; scene.add(m);
       return carDoor.neighbour();
     },
     ready: false, frames: 0, buildMs: 0,

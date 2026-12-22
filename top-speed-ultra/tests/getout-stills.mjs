@@ -31,7 +31,11 @@ page.setDefaultTimeout(1500000);
 page.on('pageerror', (e) => console.log('  page error:', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.log('  console error:', m.text().slice(0, 300)); });
 await page.addInitScript(({ car, kit, vespera, time }) => {
-  if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify(kit ? { owned: ['butterfly_doors'], equipped: { doors: 'butterfly_doors' } } : { owned: ['oc_vespera'], equipped: { body: 'oc_vespera' } }));
+  if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
+    // (a whole test ledger: ultra/wallet.ts refuses a partial one, and then nothing is equipped)
+    version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
+    epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [],
+    owned: [kit ? 'butterfly_doors' : 'oc_vespera'], equipped: kit ? { doors: 'butterfly_doors' } : { body: 'oc_vespera' } }));
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality: 'low', style: 'retro', adaptive: false, qualityChosen: true, owner: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time, weather: 'clear' }));
   // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
