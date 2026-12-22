@@ -1,0 +1,99 @@
+// Luna in the real menus: the built game at 390 x 844. Make the pages first:  node tests/luna-build.mjs <folder> [--off]
+//   LUNA_HTML=<on>/dist/top-speed-ultra.html [LUNA_OFF_HTML=<off>/dist/top-speed-ultra.html] [LUNA_OUT=<folder>] node --experimental-strip-types --no-warnings tests/luna-menu.mjs
+// On: the locked card and its figures, Rewards from the card, her page, Cases and its review with an older case waiting,
+// the purchase, choosing her, owned after a reload, no second purchase, the case reveal. Off: she is nowhere.
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { venueBrowser } from './venue-browser.mjs';
+import { fresh } from '../src/ultra/rules.ts';
+const OUT = resolve(process.env.LUNA_OUT || 'tests/out/luna'); mkdirSync(OUT, { recursive: true });
+const OLD = { common: ['coastal_plate_frame', 'coastline_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber'], epic: ['prism_garage_lighting', 'prism_street_set', 'tempesta'], ultra: ['aurora_wrap', 'aurora_shift_set'] };
+const NEW = { ...OLD, epic: [...OLD.epic, 'luna'] };
+const box = (pool) => ({ id: 'box/1', version: 1, cost: 0, source: 'earned', pool });
+const KEY = 'oc.ultra.sandbox.v1';
+const browser = await venueBrowser(), errors = [];
+async function open(html, ledger, { age = 18, country = 'US', settings = {} } = {}) {
+  const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  const pg = await cx.newPage(); pg.setDefaultTimeout(180000);
+  pg.on('pageerror', (e) => errors.push(String(e)));
+  await pg.addInitScript(([k, l, a, st]) => {
+    if (localStorage.getItem('luna.seeded')) return;
+    localStorage.setItem('luna.seeded', '1');
+    const guest = k, user = k + '.luna-check';
+    localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'luna-check', email: '', since: Date.now() }));
+    for (const x of [guest, user]) localStorage.setItem(x, JSON.stringify(l));
+    localStorage.setItem(k + '.eligibility', JSON.stringify(a));
+    localStorage.setItem('ocu.store.age', JSON.stringify(a.age >= 13 ? { ok: true } : { ok: false }));
+    if (st) localStorage.setItem('tsu.settings', JSON.stringify(st));
+  }, [KEY, ledger, { age, country }, { v: 9, quality: 'low', ...settings }]);
+  await pg.goto(pathToFileURL(resolve(html)).href);
+  await pg.waitForFunction(() => window.__game && document.querySelector('.mp-more, .mp-who-face'), null, { timeout: 600000 });
+  return pg;
+}
+const picker = async (pg) => {
+  if (!await pg.locator('.mp-more .cast-pick-btn').isVisible().catch(() => false)) await pg.locator('.mp-more > button, .mp-more-btn, [aria-controls="mp-more"]').first().click().catch(() => {});
+  await pg.evaluate(() => document.querySelector('.cast-pick-btn').click());
+  await pg.waitForSelector('.cast-card');
+};
+const wallet = (pg) => pg.evaluate((k) => JSON.parse(localStorage.getItem(k + '.luna-check') ?? localStorage.getItem(k)), KEY);
+const shot = (pg, name) => pg.screenshot({ path: join(OUT, name + '.png') });
+const base = { ...fresh(Date.now() - 60000), gems: 1000, earned: 1000 };
+const wide = (pg) => pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+try {
+  if (process.env.LUNA_OFF_HTML) {
+    const pg = await open(process.env.LUNA_OFF_HTML, { ...base, owned: ['luna'], cases: [box(NEW)] }, { settings: { character: 'luna' } });
+    await picker(pg);
+    assert.equal(await pg.locator('.cast-case, [data-cast=luna], .luna-gate').count(), 0);
+    assert.doesNotMatch(await pg.locator('.panel').first().innerText(), /Luna/);
+    await pg.context().close(); console.log('PASS off: she is not in the character menu, even for a save that names her');
+  }
+  const on = process.env.LUNA_HTML; assert.ok(on, 'LUNA_HTML');
+  const pg = await open(on, { ...base, cases: [box(OLD)] });
+  await picker(pg);
+  const card = pg.locator('[data-cast=luna]'); await card.scrollIntoViewIfNeeded(); await card.click();
+  assert.match(await card.innerText(), /Luna[\s\S]*26 · 170 cm[\s\S]*Locked/);
+  let gate = await pg.locator('.luna-gate').innerText();
+  assert.match(gate, /Not in your next case: it was issued before she joined/); assert.match(gate, /675 gems, or 225 Style Credits/);
+  const drive = pg.locator('.cast-pick ~ .row .btn.primary');
+  assert.equal(await drive.innerText(), 'Luna is locked'); assert.equal(await drive.isDisabled(), true);
+  assert.ok(await wide(pg), 'no sideways scroll'); await pg.locator('.cast-case').scrollIntoViewIfNeeded(); await shot(pg, '1-menu-locked');
+  await pg.locator('#luna-ways').click(); await pg.waitForSelector('[data-luna-chance]'); await shot(pg, '2-her-page');
+  // her page to the character menu and back
+  await pg.getByRole('button', { name: 'See her in the Character menu' }).click(); await pg.waitForSelector('[data-cast=luna][aria-checked=true]');
+  await pg.locator('.cast-pick ~ .row').getByRole('button', { name: 'Back' }).click(); await pg.waitForSelector('[data-luna-chance]');
+  // the case purchase: the old case's odds and today's, both from the table
+  await pg.getByRole('button', { name: 'Cases', exact: true }).last().click(); await pg.getByRole('button', { name: /^1 case ·/ }).click();
+  const review = await pg.locator('.ur-odds').innerText();
+  assert.match(review, /Tempesta\s+3%/); assert.match(await pg.locator('[data-new-case]').innerText(), /Epic 9% \(Prism lighting 2\.25%, Prism Street 2\.25%, Tempesta 2\.25%, Luna 2\.25%\)/);
+  await pg.locator('[data-older-case]').scrollIntoViewIfNeeded(); await shot(pg, '3-review-older-case');
+  assert.equal(await pg.locator('[data-confirm]').count(), 1);
+  await pg.getByRole('button', { name: 'Cancel', exact: true }).click();
+  // direct purchase, once
+  await pg.locator('[data-look=luna]').first().click(); await pg.getByRole('button', { name: /^Get directly · 675 gems/ }).click(); await pg.locator('[data-confirm]').click();
+  await pg.waitForFunction(() => /Yours for good/.test(document.querySelector('.ur-scroll')?.textContent ?? ''));
+  let s = await wallet(pg); assert.deepEqual([s.gems, s.owned], [325, ['luna']]);
+  assert.equal(await pg.getByRole('button', { name: /Get directly|Redeem/ }).count(), 0);
+  await pg.getByRole('button', { name: 'See her in the Character menu' }).click(); await pg.waitForSelector('[data-cast=luna][aria-checked=true]');
+  assert.equal(await pg.locator('[data-cast=luna] .lock').count(), 0); await pg.locator('.cast-case').scrollIntoViewIfNeeded(); await shot(pg, '4-menu-owned');
+  await drive.click();
+  assert.equal(await pg.evaluate(() => window.__game.settings.character), 'luna');
+  await pg.reload(); await pg.waitForFunction(() => window.__game && document.querySelector('.mp-more, .mp-who-face'), null, { timeout: 600000 });
+  await picker(pg); assert.match(await pg.locator('[data-cast=luna]').innerText(), /Driving now/);
+  await pg.context().close();
+  console.log('PASS on: locked card and its figures, her page and back, both odds tables on a case purchase, one purchase at 675 gems, chosen, kept after a reload');
+  // the next case can hold her: 2.25% on the card and the table
+  const p2 = await open(on, { ...base, cases: [box(NEW)] });
+  await picker(p2); assert.match(await p2.locator('.luna-gate').innerText(), /2\.25% on your next case/); await p2.locator('#luna-ways').click();
+  await p2.getByRole('button', { name: 'Cases', exact: true }).last().click(); assert.match(await p2.locator('.ur-odds').innerText(), /Luna\s+2\.25%/);
+  assert.equal(await p2.locator('[data-new-case],[data-older-case]').count(), 0); assert.ok(await wide(p2)); await p2.locator('.ur-odds').scrollIntoViewIfNeeded(); await shot(p2, '5-cases-odds');
+  await p2.context().close();
+  const p3 = await open(on, { ...base, owned: ['luna'], reveal: { tier: 'epic', item: 'luna', bonus: 0 } });
+  await picker(p3); await p3.evaluate(() => 0); assert.equal(await p3.locator('[data-luna=owned]').count(), 1);
+  await p3.locator('.cast-pick ~ .row').getByRole('button', { name: 'Back' }).click();
+  await p3.context().close();
+  console.log('PASS on: 2.25% on the card and in the table; owned card');
+  assert.deepEqual(errors, []);
+  console.log('pictures in ' + OUT);
+} finally { await browser.close(); }

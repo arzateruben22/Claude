@@ -6,9 +6,10 @@
 import * as THREE from 'three';
 import { saved, type Selection } from '../ultra/wardrobe/outfits';
 import { buildPerson, Person } from '../onfoot/people';
-import { castPerson, crowdPerson, CastId, CAST_IDS, CAST, CAST_PACK, CROWD_CAST } from '../onfoot/cast';
-import { packUnlocked, packOwned, packTestOffered, packOffer } from '../game/castPack';
+import { castPerson, crowdPerson, CastId, CAST_IDS, CAST, CAST_PACK, CASE_CAST, CROWD_CAST } from '../onfoot/cast';
+import { packUnlocked, packOwned, packTestOffered, packOffer, caseUnlocked } from '../game/castPack';
 import { saleState, skuById, forSale } from '../store/catalog';
+import { LUNA } from '../ultra/rules';
 
 export interface Stage { show(id: CastId, selection?:Selection): void; skip():void; rotate():void; dispose(): void; readonly state: { id: string | null; lod: number; tris: number; ms: number; turn: number; hold: number | null; settled:boolean; effect:string } }
 
@@ -143,7 +144,7 @@ export function castBudget(levels: (0 | 1 | 2)[] = [2, 1, 0], pack = false) {
 const pick = (s: { tris: number; calls: number }) => ({ tris: s.tris, calls: s.calls });
 /** the catalog as the checks see it: each character's id, unlock category, skin and arms; the future pack's scaffold */
 /** (the pack: its identities, its store entry, and its lock as the saved settings `s` see it) */
-export const castInfo = (s: { packTest?: boolean } = {}) => ({ packIds: CAST_PACK.identities.map((c) => ({ id: c.id, ref: c.ref, unlock: c.unlock, presentation: c.presentation, skin: c.look.skin, arms: c.arms, height: c.body.height })), lock: { unlocked: packUnlocked(s), owned: packOwned(), testOffered: packTestOffered(), offer: packOffer(), price_cents: skuById(CAST_PACK.sku)?.price_cents ?? null }, cast: CAST.map((c) => ({ id: c.id, ref: c.ref, unlock: c.unlock, presentation: c.presentation, skin: c.look.skin, arms: c.arms, height: c.body.height,
+export const castInfo = (s: { packTest?: boolean } = {}) => ({ caseIds: LUNA.on ? CASE_CAST.map((c) => ({ id: c.id, ref: c.ref, unlock: c.unlock, owned: caseUnlocked(c.id) })) : [], packIds: CAST_PACK.identities.map((c) => ({ id: c.id, ref: c.ref, unlock: c.unlock, presentation: c.presentation, skin: c.look.skin, arms: c.arms, height: c.body.height })), lock: { unlocked: packUnlocked(s), owned: packOwned(), testOffered: packTestOffered(), offer: packOffer(), price_cents: skuById(CAST_PACK.sku)?.price_cents ?? null }, cast: CAST.map((c) => ({ id: c.id, ref: c.ref, unlock: c.unlock, presentation: c.presentation, skin: c.look.skin, arms: c.arms, height: c.body.height,
   // (2026-11-15) what the looks check reads: the hair, the facial hair, the wardrobe's kinds and colours, the accessories
   hair: c.look.hair, facialHair: c.look.facialHair, acc: c.wardrobe.acc, wear: { top: c.wardrobe.top, outer: c.wardrobe.outer, bottom: c.wardrobe.bottom, shoes: c.wardrobe.shoes }, fat: c.body.fat, sheets: c.sheets })),
   // (2026-11-15) crowd members built on 01 (slots 0, 6, 12, ...): they follow his new appearance, with the tints' variety

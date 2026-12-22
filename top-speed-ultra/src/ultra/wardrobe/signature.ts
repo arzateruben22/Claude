@@ -76,10 +76,10 @@ export function pose(ms:number) {
 }
 // Hair or cap socket in head widths relative to the top of each hairstyle.
 // The front tie sits above the bangs. The tails drape behind the left edge.
-const sockets:Record<Look['id'],[number,number]> = {
+const sockets:Record<Look['id']|'luna',[number,number]> = {
   'jas-cruz':[-0.21,0.02], 'mateo-reyes':[-0.03,0.11], 'marcus-bell':[-0.02,0.04],
   'danny-tran':[-0.06,0.21], 'kate-morgan':[-0.06,0.06], 'leila-farahani':[-0.08,0.14],
-  chad:[-0.06,0.11], chadaline:[-0.06,0.14],
+  chad:[-0.06,0.11], chadaline:[-0.06,0.14], luna:[-0.06,0.14],
 };
 export function signature(m:MeshBuild, l:Look, y:Layout, preview:boolean, lod:number) {
   const muse = l.pieces?.top === 'muse_ivory_jacket';

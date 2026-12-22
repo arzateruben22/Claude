@@ -12,6 +12,8 @@ import { CONFIG } from '../store/config';
 import { has } from '../store/entitlements';
 import { skuById } from '../store/catalog';
 import { CAST_PACK, playable, CastEntry } from '../onfoot/cast';
+import { LUNA } from '../ultra/rules';
+import { ownsUltra } from '../ultra/bridge';
 
 /** a test-mode build: the TEST unlock is offered (never in a live build) */
 export const packTestOffered = (): boolean => !CONFIG.live && !CONFIG.preview;   // test builds only, never the public build
@@ -29,8 +31,12 @@ export const packCarOwned = (): boolean => has(PACK_CAR.entitlement);
 export function packCarUnlocked(s: { packTest?: boolean } | null | undefined): boolean {
   return packCarOwned() || (packTestOffered() && s?.packTest === true);
 }
-/** the character a save plays as: null for no character, or for a pack character while the pack is locked */
-export const playableCharacter = (s: { character?: string; packTest?: boolean }): CastEntry | null => playable(s.character, packUnlocked(s));
+// The case characters (Luna, 2026-12-22): playable while the Ultra wallet owns her, from a case or bought directly, and
+// only while her switch is on (src/ultra/rules.ts LUNA.on: her model is in the game). No TEST unlock: the test wallet is one.
+export const caseUnlocked = (id: string): boolean => LUNA.on && id === LUNA.character && ownsUltra(LUNA.item);
+/** the character a save plays as: null for no character, for a pack character while the pack is locked, or for a case
+ *  character not owned */
+export const playableCharacter = (s: { character?: string; packTest?: boolean }): CastEntry | null => playable(s.character, packUnlocked(s), caseUnlocked);
 /** the pack's price as the store's catalog has it ("$12.99"), its age rule, and whether it is on sale */
 export function packOffer() {
   const sku = skuById(CAST_PACK.sku);

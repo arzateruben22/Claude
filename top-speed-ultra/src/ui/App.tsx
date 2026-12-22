@@ -45,7 +45,7 @@ import { isPackId } from '../onfoot/cast';
 import { carById, figures, garageCars, blurbFor, PAINTS, paintForEdition, cosmeticId, WHEELS, wheelFor } from '../game/cars';
 import { CAR_MILES } from '../game/progress';
 import { HypercarProgress, CarGate, ProgressStrip, RunProgressLine, VenueMembership, TempestaGate, tempestaLine } from './progress';
-import { TEMPESTA } from '../ultra/rules';
+import { LUNA, TEMPESTA } from '../ultra/rules';
 import { rememberReward } from '../ultra/returnRoute';
 import { GLACIER_SILVER, FOUNDER_ICE, plaqueNumber, founderWindowText } from '../game/founder';
 import { HUD, HudHandle } from './HUD';
@@ -325,16 +325,20 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   }, [fade]);
   const setExitRoad = useCallback((r: string | null) => { if (r !== roadNow.current) { fade(); roadNow.current = r; } setExitRoadState(r); }, [fade]);
   const [wardrobeFrom, setWardrobeFrom] = useState<{panel:Panel; item:Outfit} | null>(null);
+  // Rewards' "See her in the Character menu" (Luna): the picker opens on her, and closing it goes back to Rewards
+  const [castFrom, setCastFrom] = useState<Panel>(null);
   useEffect(() => watchUltraPreview(item => {
+    if (LUNA.on && item === LUNA.item) { setCastFrom(panelNow.current); setPanel('cast'); return; }
     if (!isOutfit(item)) return;
     setWardrobeFrom({panel:panelNow.current, item});
     setPanel('cast');
   }),[setPanel]);
-  useEffect(() => { if (panel !== 'cast') setWardrobeFrom(null); },[panel]);
+  useEffect(() => { if (panel !== 'cast') { setWardrobeFrom(null); setCastFrom(null); } },[panel]);
   // A preview is a detour. Equip, Cancel, Back and Escape all restore the
   // same Rewards tab, item and scroll position if it supplied the outfit.
   const wardrobeRoute = panel === 'cast' ? wardrobeFrom : null;
   const closeSheet = () => {
+    if (panel === 'cast' && castFrom) { setPanel(returnToRewards() ? 'store' : castFrom); return; }
     if (wardrobeRoute) setPanel(returnToRewards() ? 'store' : wardrobeRoute.panel);
     else setPanel(null);
   };
@@ -738,7 +742,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         game.current?.setErrand(j.kind === 'errand' ? j : null);   // an errand rides on the next Free Drive
         setPanel(null);
       }} /> } : null;
-      case 'cast': return { cls: 'wide cast', body: <CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} onClose={closeSheet} /> };
+      case 'cast': return { cls: 'wide cast', body: <CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} who={castFrom ? LUNA.character : undefined} onRewards={(item) => { rememberReward({ tab: 'Cases', item, from: 0, scroll: 0 }); returnToRewards(); setPanel('store'); }} onClose={closeSheet} /> };
       case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} settings={settings} update={update} ui={slots} onClose={() => setPanel(null)} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => setPanel('store')} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /><div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div></> } : null;
       // (the Driver panel is gone: owner, 2026-12-07, "remove it"; the look is the character, the abilities Pursuit's pickups)

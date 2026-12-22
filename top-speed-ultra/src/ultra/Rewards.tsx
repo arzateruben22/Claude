@@ -5,8 +5,8 @@ import {CONFIG} from '../store/config';
 import {onUltra,previewUltra} from './bridge';
 import {authority,funnel} from './authority';
 import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
-import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
-  GOALS,GUARANTEE,item,ITEMS,PASS,price,PRODUCTS,quote,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
+import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,chance,chanceNew,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
+  GOALS,GUARANTEE,item,ITEMS,LUNA,newerItems,PASS,price,PRODUCTS,quote,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
   type Goal,type Intent,type Item,type Ledger,type Product} from './rules';
 import {FinishPreview} from './FinishPreview';
 import closed from './after-hours-closed.webp';
@@ -18,6 +18,8 @@ import './rewards.css';
 
 import {NightDrive,ClubCrest,WalletGem} from './WalletArt';
 import {Rarity} from './Rarity';
+import lunaFace from '../ui/assets/cast/luna.webp';
+import {lunaChance,pct} from './LunaGate';
 import {rememberReward,rewardTabs as tabs,type RewardRoute} from './returnRoute';
 type Tab=typeof tabs[number];
 type Review={action:Intent;label:string;rev:number;cost:number;product?:Product};
@@ -28,7 +30,6 @@ const pt=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'
 const goalList=Object.keys(GOALS) as Goal[];
 const terms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetic licences only. No cash value or trading.';
 const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action.type);
-const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
 // The Tempesta's disclosure (owner, 2026-12-17, the middle route; CLAUDE.md "Never sell power"): before every case
 // purchase and open, its exact chance on the next case, its own counter, the case that guarantees it, the real-money
 // cost and the most it can take. `buy`: this player may buy cases (US, 13+, checkout open); otherwise earned cases only.
@@ -101,9 +102,12 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
     </details>
   </section>;
 }
-function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}){
+function Odds({s,review=false,buy=false,buying=false}:{s:Ledger;review?:boolean;buy?:boolean;buying?:boolean}){
   const {rows,epicIn,ultraIn}=quote(s);
   const next=s.cases[0];
+  // A waiting case keeps the pool it was issued with. While an older one is next in line, a purchase buys cases with today's
+  // pool, so its review shows that table too: never the older case's odds alone.
+  const newer=newerItems(s), joined=newer.filter(i=>i!==TEMPESTA.item) /* (the Tempesta's card has its own note) */, today=newer.length?quote({...s,cases:[]}).rows:[];
   // One guarantee row: the counter as segments, "at most" as the right-hand figure with its gem and dollar cost, and the
   // pack line short underneath (same figures and wording as before the menus pass, 2026-12-21; no row is review-only now).
   const guarantee=(name:string,key:'epic'|'ultra',missed:number,n:number)=>{
@@ -121,7 +125,9 @@ function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}
   return <section className="ur-odds">
     <small className="ur-label">Exact odds · next case</small>
     {rows.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
-      <span>{r.bonus?r.bonus+' Style Credits':r.items.map((i,k)=><span key={i}>{k?' ':''}<i className={'ur-item'+(i===TEMPESTA.item?' ur-item-star':'')}>{item(i).name+' '}<em>{pct(r.bp/r.items.length)}</em></i></span>)}</span></div>)}
+      <span>{r.bonus?r.bonus+' Style Credits':r.items.map((i,k)=><span key={i}>{k?' ':''}<i className={'ur-item'+(i===TEMPESTA.item?' ur-item-star':'')}>{item(i).name+' '}<em>{pct(chance(s,i))}</em></i></span>)}</span></div>)}
+    {joined.length>0&&<p className="ur-fine" data-older-case>Your next case was issued before {joined.map(i=>item(i).name).join(' and ')} joined: it can{'\u2019'}t bring {joined.length>1?'them':joined[0]===LUNA.item?'her':'it'}, and the odds above are its own.</p>}
+    {buying&&newer.length>0&&<p className="ur-fine" data-new-case>Exact odds on a case issued now, at your counters today: {today.map(r=>r.tier[0].toUpperCase()+r.tier.slice(1)+' '+pct(r.bp)+' ('+(r.bonus?r.bonus+' Style Credits':r.items.map(i=>item(i).name+' '+pct(chanceNew(s,i))).join(', ')||'none')+')').join(' · ')}.</p>}
     <TempestaOdds s={s} buy={buy} review={review}/>
     <aside className="ur-guarantees" aria-label="Guarantees">
       <small className="ur-label">Guarantees</small>
@@ -294,7 +300,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
       {p?<p>Test only. No real charge. {terms}</p>:paid&&<p>{terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
-      {caseReview&&<Odds s={s} review buy={buyCases}/>}
+      {caseReview&&<Odds s={s} review buy={buyCases} buying={r.action.type!=='open'}/>}
       {caseReview&&paid&&<p>Paid cases require a US account, ages 13+; under 18 a parent or guardian must agree. Cases can also be earned without a purchase.</p>}
       {renew&&<section><p>Apple bills $4.99 at confirmation and monthly until cancelled. Renews automatically at the same price within 24 hours of the end of the term. Cancel at least 24 hours before renewal under Settings → Apple Account → Subscriptions. Access continues through the paid term. In this test, cancel in Wallet. No real renewal.</p>
         {links?.privacy&&<p><a href={links.terms}>Terms of use</a> <a href={links.privacy}>Privacy</a> <a href={links.manage}>Manage membership</a></p>}
@@ -330,6 +336,18 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <p>{owned(i.id)||game.profile.p.vehicles.includes(TEMPESTA.car)?'In your garage. It’s yours for good.':'The fastest car you can earn: 819 hp, 232 mph. It comes only from After Hours Cases, at Epic, and every player gets it free by case '+TEMPESTA.by+'.'}</p>
       <TempestaOdds s={s} buy={buyCases} review/>
       <button onClick={()=>go('Cases')}>Cases</button>
+      <button onClick={()=>go(tab)}>Back to {tab}</button>
+    </>;
+    if(i.slot==='character')return <>
+      <div className="ur-kicker"><Rarity tier={i.tier}/><small>character</small></div><h2>{i.name}</h2>
+      <img className="ur-face" src={lunaFace} alt=""/>
+      <button onClick={()=>preview(i)}>See her in the Character menu</button>
+      {owned(i.id)?<p>Yours for good. Choose her in the Character menu.</p>:<>
+        <p data-luna-chance>From After Hours Cases, Epic, tier 3 of 4. {lunaChance()}. The Epic guarantee covers the tier, never her alone. Or get her directly.</p>
+        <button className="ur-main" onClick={()=>ask({type:'buy',item:i.id},i.name,price(s,i.id))}>Get directly · {gems(price(s,i.id))}</button>
+        <button disabled={s.styleCredits<i.credits} onClick={()=>ask({type:'redeem',item:i.id},i.name+' for '+i.credits+' Style Credits')}>Redeem · {i.credits} Style Credits</button>
+        <button onClick={()=>go('Cases')}>Cases</button></>}
+      <p className="ur-fine">Looks only: she drives the same as everyone.</p>
       <button onClick={()=>go(tab)}>Back to {tab}</button>
     </>;
     const have=owned(i.id),on=s.equipped[i.slot]===i.id,amount=price(s,i.id);
@@ -407,7 +425,8 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         return <section className="ur-reveal"><Rarity tier={r.tier}/>
           <div><img src={opened} alt=""/><img src={closed} alt=""/></div>
           <h2>{r.item?item(r.item).name:r.bonus+' Style Credits'}</h2>
-          <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
+          {r.item===LUNA.item&&<img className="ur-face" style={{position:'static'}} src={lunaFace} alt=""/>}
+          <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item===LUNA.item?'Luna is yours for good. Choose her in the Character menu.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
           <button className="ur-main" onClick={()=>void act({type:'dismiss'})}>Continue</button>
           {r.item&&<button onClick={async()=>{await act({type:'dismiss'});if(!wallet().reveal)go('Projects',r.item);}}>View reward</button>}
         </section>;
