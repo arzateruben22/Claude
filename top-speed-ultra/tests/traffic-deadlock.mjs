@@ -13,17 +13,18 @@ const drive = async (at) => {
   await page.evaluate(() => {
     const g = window.__game; g.autoDrive = false; g.setPaused(true);
     // the one car (and `queue` more behind it, `cop`, `parked`) facing you on a long street, you stopped `gap` m from its bumper
-    window.__meet = ({ seed = 0, queue = 0, parked = false, cop = false, gap = 0.3, side = 0, same = false, behind = false }) => {
+    window.__meet = ({ seed = 0, queue = 0, parked = false, cop = false, gap = 0.3, side = 0, same = false, behind = false, bus = false, junction = false, turn = 0 }) => {
       const L = g.city.traffic, graph = g.city.graph, cars = g.traffic.cars, C = g.traffic.classes[0].len;
-      const streets = graph.links.filter((e) => e.path().len > 130 && !e.departure && e !== graph.entry && e.path().lanes > 1 && !/venue|lot/i.test(e.label));
-      const link = streets[(seed * 37) % streets.length], p = link.path(), s = p.len * 0.55;
+      const streets = graph.links.filter((e) => e.path().len > 130 && !e.departure && e !== graph.entry && e.path().lanes > 1 && !/venue|lot/i.test(e.label) && (!bus || L.shuttles.stops.has(e.path())));
+      const link = streets[(seed * 37) % streets.length], p = link.path(), s = junction ? p.len - 9 : bus ? L.shuttles.stops.get(p)[0].s - 6 : p.len * 0.55;
       const lane = p.lanes - 1, model = cars.find((c) => !c.cop) ?? window.__model; window.__model = model;
       cars.length = 0;
       const put = (s, extra = {}) => { const d = p.laneCenter(lane), at = p.at(s, d), c = { ...model, cls: 0, path: p, s, ps: s, d, pd: d, v: 0, v0: 12, lane, from: lane, to: lane, t: -1, sig: 0, acc: 0, hitT: 0, stopT: 0, pin: 0, off: false, cop: false, id: 9000 + cars.length, x: at.x, y: at.y, z: at.z, h: at.h, ...extra }; cars.push(c); if (!extra.parked && !extra.cop) L.plan(c, link); return c; };
-      const c = put(s, parked ? { parked, v0: 0 } : cop ? { cop: true } : {});
+      const c = put(s, bus ? { cls: 4 } : parked ? { parked, v0: 0 } : cop ? { cop: true } : {});
+      if (bus) { L.shuttles.pullIn(c); c.pd = c.d; const at = p.at(c.s, c.d); c.x = at.x; c.z = at.z; }     // (where a shuttle by its stop stands)
       for (let i = 1; i <= queue; i++) put(s - i * 6.4);
-      const q = p.at(s + (same ? -1 : 1) * (C / 2 + g.view().len / 2 + gap), p.laneCenter(lane) + side), P = g.phys;
-      g.path = p; P.placeAt(p, p.project(q.x, q.z, s).s, p.laneCenter(lane) + side, 0); if (!same) P.psi = P.ppsi = q.h + Math.PI;
+      const q = p.at(s + (same ? -1 : 1) * ((bus ? g.traffic.classes[4].len : C) / 2 + g.view().len / 2 + gap), p.laneCenter(lane) + side), P = g.phys;
+      g.path = p; P.placeAt(p, p.project(q.x, q.z, s).s, p.laneCenter(lane) + side, 0); if (!same) P.psi = P.ppsi = q.h + Math.PI + turn;
       if (behind) { const b = p.at(s + C + g.view().len + 0.9, p.laneCenter(lane) + side), o = put(s, { parked: true, v0: 0 }); o.parked = true; const w = link.twoWay ? link.path(true) : p, r = w.project(b.x, b.z, w.len / 2), at = w.at(r.s, r.d); Object.assign(o, { path: w, s: r.s, ps: r.s, d: r.d, pd: r.d, x: at.x, z: at.z, y: at.y, h: at.h }); if (link.twoWay) { o.v0 = 12; L.plan(o, link); } }
       L.density = 0; window.__c = c; window.__link = { len: p.len, lanes: p.lanes, two: link.twoWay, label: link.label };
       return window.__link;
@@ -69,6 +70,21 @@ const CASES = {
       r.input = input; must(r.a.done >= 0 && r.went.every((w, i) => w > 25 || r.still.cars[i] > 3 || !r.left[i]), `jammed: ${JSON.stringify(r)}`); must(r.a.jump < 0.06, `a car jumped: ${JSON.stringify(r)}`);
     }
     return `${N} streets, hands off and with GAS: every car drove on`;
+  },
+  'a shuttle by its stop': async () => `hands off ${await each({ bus: true }, 45, {}, 'past', 40)}; GAS ${await each({ bus: true }, 25, GAS, 'past', 18)}`,
+  'at the mouth of a junction': async () => `hands off ${await each({ junction: true }, 60, {}, 'past', 55)}; GAS ${await each({ junction: true }, 25, GAS, 'past', 18)}`,
+  'you stand at an angle: round you without a touch': async () => {
+    const n = () => page.evaluate(() => window.__game.collisions), a = await n(), t = [];
+    for (const turn of [0.7, -0.7, 1.1, -1.1]) t.push(await each({ turn, gap: 1 }, 45, {}, 'past', 40));
+    must(await n() === a, `${await n() - a} collisions`); return t.join('; ');
+  },
+  'a pushed parked car is drawn where it stands; a queued car you leaned on leaves': async () => {
+    const r = await page.evaluate(() => {
+      window.__meet({ parked: true }); window.__run(4, { throttle: 1 }, 'never'); const c = window.__c, drawn = Math.hypot(c.s - c.ps, c.d - c.pd);
+      window.__meet({ same: true, gap: 0.05 }); const q = window.__c; q.v0 = 0.001; window.__run(3, { throttle: 1 }, 'never'); q.v0 = 12; const s = q.s; window.__run(5, { throttle: 0.3 }, 'never');
+      return { drawn, left: +(q.s - s).toFixed(1), v: q.v };
+    });
+    must(r.drawn < 0.02 && r.left > 12, JSON.stringify(r)); return JSON.stringify(r);
   },
   'a queue ahead of you is not shoved, a patrol car never': async () => {
     const r = await page.evaluate(() => {

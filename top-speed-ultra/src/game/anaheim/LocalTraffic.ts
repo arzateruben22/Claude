@@ -214,6 +214,7 @@ export class LocalTraffic {
     if (!q) return false;
     if (!driver.crossing) {
       if(q.loop) {
+        if (driver.give) driver.give.want-=q.loop.start;
         c.path=q.loop; c.ps=c.s=Math.max(0,c.s-q.begin); c.pd=c.d=c.d-q.loop.start;
         driver.crossing=true; this.turns++;
         return true;
@@ -222,6 +223,7 @@ export class LocalTraffic {
       const lead = Math.min(3,0.25*Math.hypot(b.x-a.x,b.z-a.z));
       if (lead > 0.15) {
         const Turn = c.cop ? PatrolTurn : Path;
+        if (driver.give) driver.give.want-=c.d;            // (the arc starts from where it stands)
         c.path = new Turn(-1,'m',1,new Float64Array([
           a.x,a.z,a.y, a.x+Math.sin(a.h)*lead,a.z+Math.cos(a.h)*lead,a.y+(b.y-a.y)/3,
           b.x-Math.sin(b.h)*lead,b.z-Math.cos(b.h)*lead,b.y+(a.y-b.y)/3, b.x,b.z,b.y,
@@ -231,11 +233,12 @@ export class LocalTraffic {
         return true;
       }
     }
+    const was = driver.crossing ? 0 : c.path.laneCenter(c.lane);
     c.lane = c.to = c.from = q.lane;
     const residual = q.loop ? c.s-c.path.len : 0;
-    // (a car shoved off its line in the junction stays where it stands, and drifts back)
-    const aside = c.off && driver.crossing && !q.loop ? c.d : 0;
-    c.path = q.path; c.ps = c.s = q.end + residual; c.pd = c.d = c.path.laneCenter(q.lane) + aside;
+    // (a car shoved off its line stays where it stands, on the new road's own width, and drifts back)
+    const mid = q.path.laneCenter(q.lane), aside = c.off ? clamp(mid+c.d-was,q.path.paveL+1,q.path.paveR-1)-mid : 0;
+    c.path = q.path; c.ps = c.s = q.end + residual; c.pd = c.d = mid + aside;
     c.sig = 0; this.plan(c,q.street);
     return true;
   }
@@ -315,12 +318,12 @@ export class LocalTraffic {
     }
     return room;
   }
-  private sideOf(c:TrafficCar, driver:Driver, cars:TrafficCar[], across:number, sn:number, cs:number) {
+  private sideOf(c:TrafficCar, driver:Driver, cars:TrafficCar[], across:number, wide:number, sn:number, cs:number) {
     // the side of you with room: the smaller move, the oncoming lanes last, never into another car
     const p=c.path, lo=driver.crossing ? -4 : p.edgeL+1, hi=driver.crossing ? 4 : p.paveR-1;
     const mid=driver.street.twoWay && !driver.crossing ? p.laneCenter(inLane(driver.street))-1.9 : -Infinity;
     let top=100, best:number|undefined;
-    for (const side of [2.7,-2.7]) {
+    for (const side of [wide+1.7,-wide-1.7]) {
       const want=c.d+across+side;
       if (want<lo || want>hi) continue;
       let cost=Math.abs(want-c.d)+(want<mid ? 4 : 0);
@@ -339,9 +342,11 @@ export class LocalTraffic {
   private giveWay(c:TrafficCar, driver:Driver, cars:TrafficCar[], x:number, z:number, you:{psi:number;vx:number}, target:number) {
     const sn=Math.sin(c.path.heading(c.s)), cs=Math.cos(c.path.heading(c.s)), dx=x-c.x, dz=z-c.z;
     const ahead=sn*dx+cs*dz, across=dz*sn-dx*cs, long=c.cls===SHUTTLE ? 1.6 : 0;
-    const met=ahead>0 && ahead<9+long && Math.abs(across)<2.2 && sn*Math.sin(you.psi)+cs*Math.cos(you.psi)<-0.2 && Math.abs(you.vx)<1.7;
+    // (how much of the road you take up, across it and along it: you may stand at an angle)
+    const co=Math.abs(sn*Math.sin(you.psi)+cs*Math.cos(you.psi)), si=Math.sqrt(1-Math.min(1,co*co)), wide=2.3*si+co, deep=2.3*co+si;
+    const met=ahead>0 && ahead<9+long && Math.abs(across)<wide+1.2 && sn*Math.sin(you.psi)+cs*Math.cos(you.psi)<-0.2 && Math.abs(you.vx)<1.7;
     let g=driver.give;
-    if ((c.pin ?? 0)>0.3) { driver.give=undefined; driver.wait=0; return 0; }     // (you are pushing it aside: Traffic.shove)
+    if (c.pinTo) { driver.give=undefined; driver.wait=0; return 0; }     // (you are pushing it aside: Traffic.shove)
     if (!g) {
       driver.wait = met && c.v<0.3 ? (driver.wait ?? 0)+0.1 : 0;
       if (driver.wait<2) return target;
@@ -354,17 +359,17 @@ export class LocalTraffic {
       const room=this.roomBehind(c,cars,sn,cs);
       if ((room || g.stuck<3) && ahead<9.5+long && g.moved<6) {
         g.hold=!room;
-        if (g.moved>1 && ahead<5.8+long) g.want=this.sideOf(c,driver,cars,across,sn,cs) ?? g.want;      // (you follow it: it backs to the side)
+        if (g.moved>1 && ahead<5.8+long) g.want=this.sideOf(c,driver,cars,across,wide,sn,cs) ?? g.want;      // (you follow it: it backs to the side)
         return 0;
       }
-      const want=this.sideOf(c,driver,cars,across,sn,cs);
+      const want=this.sideOf(c,driver,cars,across,wide,sn,cs);
       if (want===undefined) { driver.give=undefined; return target; }       // (nowhere yet: it waits, and looks again)
       g.want=want; g.back=false; g.stuck=0; c.sig=g.want>c.d ? 1 : -1;
     }
     // (held again before it is round: back once more, from the place it has won)
     g.stuck=met && c.v<0.15 ? g.stuck+0.1 : 0;
     if (g.stuck>1) { g.back=true; g.moved=0; g.stuck=0; g.want=c.d; }
-    return Math.min(target, 2.5, Math.abs(across)<2.2 && ahead>0 ? Math.max(0,(ahead-4.9-long)*0.9) : 2.5);
+    return Math.min(target, 2.5, Math.abs(across)<wide+1.2 && ahead>-2 ? Math.max(0,(ahead-deep-2.6-long)*0.9) : 2.5);
   }
   private giving(c:TrafficCar, g:NonNullable<Driver['give']>, dt:number) {
     c.off=true;
@@ -386,6 +391,7 @@ export class LocalTraffic {
       const c = cars[i], driver = this.drivers.get(c);
       if (Math.abs(c.x-x)>330 || Math.abs(c.z-z)>330 || (!density && !c.cop)) { cars.splice(i,1); continue; }
       if (!driver) {
+        c.ps=c.s; c.pd=c.d;                                 // (parked, yet it can be pushed)
         if (!this.drives.step(c,cars,x,z,dt,time)) c.v=0; // parked
         continue;
       }
@@ -449,7 +455,11 @@ export class LocalTraffic {
         c.v=0;
         if (driver.backOk) { const m=Math.min(c.s,1.2*dt); c.s-=m; c.spin-=m/0.34; }
       }
-      else if (c.off && !driver.crossing && !c.pin && Math.hypot(x-c.x,z-c.z)>9) homeward(c,dt);     // (not back into you)
+      else if (c.off && !driver.crossing && !c.pin && Math.hypot(x-c.x,z-c.z)>9) {
+        let to=c.path.laneCenter(c.lane);
+        if (bus) { const d=c.d; c.d=to; this.shuttles.pullIn(c); to=c.d; c.d=d; }
+        homeward(c,dt,to);
+      }     // (not back into you)
       if (c === this.passer && !driver.crossing) {
         const home = c.path.laneCenter(c.lane), side = c.lane > 0 ? c.lane-1 : c.lane+1;
         let want = time < this.passT && side < c.path.lanes ? c.path.laneCenter(side) : home;
@@ -470,7 +480,7 @@ export class LocalTraffic {
       }
       if (c.s >= (driver.crossing ? c.path.len : far) && !this.transfer(c,driver)) { cars.splice(i,1); continue; }
       if (driver.crossing && driver.turn?.loop) c.d*=clamp(1-c.v*dt/Math.max(2,18-c.s),0,1);
-      if (bus && !driver.crossing) this.shuttles.pullIn(c);
+      if (bus && !driver.crossing && !c.off) this.shuttles.pullIn(c);
       // Enter the bulb at the true end of a partial Path sample.
       let station=c.s;
       if (driver.turn?.loop && !driver.crossing) {
