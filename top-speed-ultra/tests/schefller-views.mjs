@@ -14,14 +14,14 @@ const cams = {
   lot:[20,1.7,30,-21,10,-91],
   ...JSON.parse(process.env.SCHEFLLER_CAMERAS || '{}')
 };
-const width=Number(process.env.WIDTH||390),height=width===390?844:720;
+const width=Number(process.env.WIDTH||390),height=width===390?844:width===393?852:720;
 const args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
 const browser=await chromium.launch({args}).catch(()=>chromium.launch({args,executablePath:'/opt/pw-browsers/chromium'}));
 const errors=[];
 mkdirSync(out,{recursive:true});
 try {
  for(const q of units.split(',')){
-  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:width===390,hasTouch:width===390});
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:width===393?3:1,isMobile:width<500,hasTouch:width<500});
   page.setDefaultTimeout(600000);
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(gpuMemInit);
@@ -32,6 +32,7 @@ try {
    await page.evaluate(h=>{let o=window.__onfoot;o.setClock('Sun',h);o.view('first');o.hint(false)},hour);
    for(const name of views.split(',')){
     const pose=cams[name];
+    assert.ok(pose, 'Unknown view '+name);
     const first=await page.evaluate(([x,y,z,u,v,w])=>{
       const o=window.__onfoot,dx=x-u,dz=z-w,l=Math.hypot(dx,dz);
       o.go(x-5100+dx*14/l,z-8350+dz*14/l);
