@@ -20,6 +20,46 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Cops & Robbers in first person: the car part, built, not yet seen in a browser · 2026-12-22 · `claude/cops-robbers-2026-12-21` (local, not pushed)
+
+Owner, 2026-12-21: "a pov type of video game pursuit with ultra seamless menu and pov navigation ... the gun isn't actually a gun".
+Build plan steps 2 to 5 (the merging doors, step 6, and the chase on foot, step 7, are not in this).
+
+**Built**
+- The Splasher (`splasher.ts`): a padded cream mitt with coral fingers, a globe of paint on the back of the hand and an open scoop
+  with the next ball in it. Under 2,000 triangles, two draw calls.
+- The paint rules (`splash.ts`): both sides lob, four balls refill themselves, three splashes pop the bag, a grab pays $100 and
+  flips the roles. A touch between the cars does nothing. `copsRobbers.ts` got `mode: 'splash'`; the touch rules are still there.
+- The computer driver lobs back; the first round ever (until one is finished on the device) has an easier driver and opens as Cop.
+- The round is in the seat from start to result: the camera key, the View button and looking back do nothing; the player's own view
+  returns after it. AGAIN stays in the seat.
+- SPLASH: a 76 px button 12 px over GAS that also holds the gas, F or Enter, or the pad's right bumper. Three drops on the HUD, one
+  line at a time on the windscreen (3 a round at most), paint on the outer fifth of the view when splashed (none with reduced motion).
+- One tap: the menu's card plays at once and the menu stays up, with a progress bar on the card, until the seat is ready. The arrow
+  keys only select it; the big button then says "Play".
+- The race tune in a round (`tagTune`) was already on this branch and is unchanged.
+
+**Checked**
+- `tests/splash.mjs`: 14 of 14. `tests/cops-robbers.mjs`: 20 of 20 (both in Node, before the browser wiring).
+- `tests/cops-robbers-play.mjs --rounds=100` (Node, 410 rounds with stand-in players, not people): the player wins 55 % opening as
+  Robber and 56 % as Cop (56 % together, 50 to 70 wanted); swaps 4 in the middle case; two or more swaps in 96 % of rounds; first round:
+  first splash within 10 s in 100 %, a slower stand-in wins 60 %, the average one 96 % (it is meant to be easy). An idle player always loses.
+- `npm run build` (with its type check): passed. Two small edits came after the splasher's trim and the build's start: a comment only.
+- The real Splasher from eight sides and as black outlines: `control/ui/cops-robbers-2026-12-21/pov/splasher-8-angles.png`, taken before
+  the trim from 2,676 triangles. No tube, handle or trigger from any side.
+
+**Not run (the shared machine's line was longer than a job may wait, 2 hours; three jobs were stopped in it)**
+- Every browser check of this work: the `cops-robbers` regression group, `transitions`, `cops-robbers-stash`, `anaheim-park --tag`,
+  the phone budget. No picture of the round, the HUD, the button or the menu has been taken, so none of it has been looked at.
+
+**Tests changed because the owner changed the rule** (`tests/regression.mjs`, group `cops-robbers`; written, not yet run)
+- Menu card: selected with the arrow keys now (a tap plays), also checks that selecting starts nothing; "Start round" became "Play".
+- "Start round lands on Anaheim's streets": now one tap, no loading screen on the way, in the seat from the first frame, Cop first.
+- "A touch moves the bag": now bumping does nothing, three splashes pop it, the grab pays and swaps, with the volume at 0.
+- The still player, the ring, the full round: same checks, each now starts its own side, as rounds open as Cop.
+- New: never leaves the seat; paint on the view's edges only and none with reduced motion; F and Enter, and the banned words.
+- `tests/cops-robbers-frames.mjs` rewritten for the first-person round, day and night, into `pov/`.
+
 ## Cops & Robbers in first person: the build plan · 2026-12-22 12:59 AM PT · `claude/cops-robbers-2026-12-21` (local, not pushed)
 
 Plan only, no game code: "Build plan" at the end of [the brief](owner-refs/briefs/cops-robbers-pov-2026-12-21.md); sketches and two
