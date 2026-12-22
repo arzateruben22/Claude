@@ -80,6 +80,7 @@ import { Pickups } from './pickups';
 import { Chase, type ChaseEvent, type Hazard } from './pursuit/Chase';
 import { CHASE } from './pursuit/table';
 import { ChaseMarks } from './pursuit/marks';
+import type { GroundCtx } from './pursuit/show/ground';
 import { Score } from './audio/Score';
 import { MenuMusic } from './audio/MenuMusic';
 import { INTRO, copGap, introCam, type IntroCam, type IntroKind, type IntroPhase } from './pursuitIntro';
@@ -759,10 +760,18 @@ export class Game {
   // Pursuit, crazier with every heat (owner, 2026-12-21; src/game/pursuit/): the heat bar, the waves, spikes, nitro, the
   // searchlight and the jets. Its rules are its own; Game runs it (pursuitTick) and makes its noise (chaseEvent)
   readonly chase = new Chase();
-  readonly chaseMarks = new ChaseMarks();              // (placeholders: plain shapes for the strips, the nitro, the light)
+  readonly chaseMarks = new ChaseMarks();              // what it all looks like on the road (src/game/pursuit/show/)
+  private showAt: GroundCtx | null = null;
+  private showCtx(dt: number): GroundCtx {
+    const p = this.phys, o = this.showAt ??= { dt: 0, time: 0, day: 1, retro: false, low: false, still: REDUCED_MOTION, height: 800, root: this.car.root.position, psi: 0, vx: 0, vy: 0, traffic: this.traffic, eye: this.camera.position };
+    o.dt = this.paused ? 0 : dt; o.time = this.time; o.day = this.env.daylight; o.retro = !!this.style; o.low = this.settings.quality === 'low'; o.height = this.renderer.getSize(this.tmpSize).y;
+    o.psi = p.psi; o.vx = p.vx; o.vy = p.vy; o.traffic = this.traffic;
+    return o;
+  }
   private beginChase() {
     const car = tuneFor(carById(this.driving), 'survival');
     this.chase.on = (e, info) => this.chaseEvent(e, info);
+    this.chaseMarks.ground.reset(); this.traffic.dress = this.chaseMarks.ground;
     this.chase.reset({ seed: 1 + Math.floor(Math.random() * 1e6), heat: this.pur.heat, top: topSpeed(car), mass: car.mass });
   }
   private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
@@ -3302,7 +3311,7 @@ export class Game {
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
-    this.chaseMarks.frame(this.chase, this.view(), this.pur.on && !this.attract);
+    this.chaseMarks.frame(this.chase, this.view(), this.pur.on && !this.attract, this.showCtx(dt));
     this.weatherTick(dt);
     this.realism(dt);
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
@@ -4305,6 +4314,9 @@ export class Game {
       this.tmpQ.setFromEuler(this.tmpE.set(c.lookPitch * 0.5, c.lookYaw, 0)); this.wantQ.multiply(this.tmpQ);
       fov = (portrait ? 80 : 60) + this.settings.fov * 0.5 + speedK * 6;
     }
+    // (Pursuit) the view opens while a nitro burns and leans with the wobble of lost tyres; both 0 with reduced motion
+    fov += this.chaseMarks.ground.fov;
+    if (this.chaseMarks.ground.roll) this.wantQ.multiply(this.tmpQ.setFromEuler(this.tmpE.set(0, 0, this.chaseMarks.ground.roll)));
     if (this.intro) fov = this.introCamera(fov);
     // Seat-relative road vibration so a bend never changes its apparent
     // direction. Keep all components below 12 Hz even on a 30 fps phone.

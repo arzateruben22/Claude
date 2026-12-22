@@ -187,6 +187,8 @@ export class Traffic {
   private ghost: TrafficCar | null = null;
   rewind = 0; rewindPath: Path | null = null; rewindV = 0;
   barsSteady = false;
+  // (Pursuit's ground show, src/game/pursuit/show/ground.ts) it draws every unit's light bar and gear in place of the plain bars here
+  dress: { begin(): void; unit(c: TrafficCar, at: THREE.Matrix4, roof: number, barZ: number, steady: boolean): void } | null = null;
   setGhost(path: Path | null, s = 0, d = 0, v = 0) {
     if (!path) { this.ghost = null; return; }
     const at = path.at(clamp(s, 0, path.len), d, AT2), g = this.ghost ?? (this.ghost = { cls: 0, path, s, d, v, v0: v, lane: 0, from: 0, to: 0, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
@@ -710,7 +712,7 @@ export class Traffic {
   render(alpha: number, time: number, near?: THREE.Vector3, nearR = 60, eye?:THREE.Camera) {
     const counts = this.counts.fill(0);
     const blinkOn = Math.floor(time * 2.6) % 2 === 0, flash = Math.floor(time * 7) % 2 === 0;
-    let nb = 0;
+    let nb = 0; this.dress?.begin();
     const order = this.order; order.length = 0;
     const cars = this.rampView?.forRender(this.cars,eye) ?? this.cars;
     let nNear = 0;
@@ -757,7 +759,8 @@ export class Traffic {
         this.w4.compose(V.set(hub[0], hub[1], hub[2]), this.wq, S);
         m.wheels.setMatrixAt(i * cl.wheels.length + w, this.w4.premultiply(this.m4));
       }
-      if (c.cop && nb < 12) {
+      if (c.cop && this.dress) this.dress.unit(c, this.m4, this.barYs[c.cls], BAR_Z, this.barsSteady);
+      else if (c.cop && nb < 12) {
         // the light bar on the roof: red on the left, blue on the right, in turn
         const y = this.barYs[c.cls];
         this.w4.compose(V.set(-0.36, y, BAR_Z), IDQ, flash || this.barsSteady ? ONE : ZERO); this.bars.red.setMatrixAt(nb, this.w4.premultiply(this.m4));

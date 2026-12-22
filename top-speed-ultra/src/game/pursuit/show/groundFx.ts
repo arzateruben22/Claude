@@ -1,0 +1,177 @@
+// The ground show's fire, light and smoke (Pursuit, crazier, 2026-12-22): one instanced draw call of small quads, every
+// kind made in the shader (no texture, so no memory for one). A sprite is one of:
+//   GLOW   a round light facing you          POOL   light lying on the road
+//   FIRE   a flame from its foot to its tip  JET    the nitro's blue-white flame, with its shock diamonds
+//   SMOKE  a rolling puff, lit by the sky    PLUME  a flare's thin rising smoke
+//   SPARK  a hot streak                      LINE   a bar of light (the strip's edge, a rush of air)
+// Premultiplied blend, one for two looks: a sprite's `over` is how much it covers what is behind it (smoke, a flame's
+// body by day), the rest of its light adds. A sprite never gets smaller on screen than its `px`, so a flare 250 m off is
+// a point you can see and not a flicker. Particles (sparks, smoke, streaks) come from a fixed pool, kept in world
+// metres so they stay where they were and survive the origin's moves. Nothing is allocated while driving.
+
+import * as THREE from 'three';
+import { ORIGIN } from '../../world/Path';
+
+export const GLOW = 0, POOL = 1, FIRE = 2, JET = 3, SMOKE = 4, PLUME = 5, SPARK = 6, LINE = 7;
+
+const VERT = /* glsl */`
+attribute vec3 aPos;
+attribute vec4 aAxis;       // the way it stands, lies or flies, as long as it is (m); w: a seed
+attribute vec4 aP;          // kind, width (m), age 0..1, least size on screen (CSS px)
+attribute vec4 aC;          // light, and how much it covers
+uniform float uH;
+varying vec2 vQ;
+varying vec4 vC;
+varying vec4 vP;            // kind, age, seed, distance
+void main() {
+  vQ = position.xy * 2.0; vC = aC;
+  vec4 mv = viewMatrix * vec4( aPos, 1.0 );
+  float dist = max( 0.05, -mv.z ), px = 2.0 * dist / ( projectionMatrix[1][1] * uH );
+  float w = max( aP.y, aP.w * px );
+  vP = vec4( aP.x, aP.z, aAxis.w, dist );
+  if ( aP.x > 0.5 && aP.x < 1.5 ) {
+    vec3 f = aAxis.xyz, r = normalize( vec3( f.z, 0.0, -f.x ) );
+    mv = viewMatrix * vec4( aPos + r * position.x * w + f * position.y, 1.0 );
+    mv.xyz *= 0.985;                                        // (drawn a touch nearer, so it never fights the asphalt)
+  } else if ( dot( aAxis.xyz, aAxis.xyz ) > 1e-6 ) {
+    vec3 a = ( viewMatrix * vec4( aAxis.xyz, 0.0 ) ).xyz, s = cross( a, mv.xyz );
+    s = dot( s, s ) > 1e-9 ? normalize( s ) : vec3( 1.0, 0.0, 0.0 );
+    a *= max( 1.0, aP.w * px / length( a ) );
+    mv.xyz += a * ( position.y + 0.5 ) + s * position.x * w;
+  } else mv.xy += position.xy * w;
+  gl_Position = projectionMatrix * mv;
+}`;
+
+const FRAG = /* glsl */`
+uniform float uTime;
+uniform float uSky;         // the light on smoke: 1 by day
+uniform float uBands;       // Retro: flat steps of light
+varying vec2 vQ;
+varying vec4 vC;
+varying vec4 vP;
+float hash( vec2 p ) { p = fract( p * vec2( 123.34, 345.45 ) ); p += dot( p, p + 34.345 ); return fract( p.x * p.y ); }
+float noise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( hash( i ), hash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( hash( i + vec2( 0.0, 1.0 ) ), hash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
+float fbm( vec2 p ) { return noise( p ) * 0.6 + noise( p * 2.1 + 7.3 ) * 0.4; }
+float band( float x, float n ) { return uBands > 0.5 ? floor( x * n + 0.5 ) / n : x; }
+void main() {
+  float k = vP.x, age = vP.y, seed = vP.z, r = length( vQ ), y = vQ.y * 0.5 + 0.5;
+  vec3 light = vec3( 0.0 ); float cover = 0.0;
+  if ( k < 0.5 ) {                                          // GLOW
+    float s = max( 0.0, 1.0 - r ), i = band( s * s * 0.55 + smoothstep( 0.72, 1.0, s ) * 0.9, 4.0 );
+    light = vC.rgb * i + vec3( smoothstep( 0.8, 1.0, s ) ) * max( vC.r, vC.b ) * 0.45; cover = vC.a * smoothstep( 0.62, 0.9, s );
+  } else if ( k < 1.5 ) {                                   // POOL
+    float s = max( 0.0, 1.0 - r ); light = vC.rgb * band( s * s, 5.0 );
+  } else if ( k < 2.5 ) {                                   // FIRE: a body that narrows, licked by rising noise
+    float n = fbm( vec2( vQ.x * 1.6 + seed * 17.0, y * 2.4 - uTime * 3.4 ) );
+    float x = vQ.x + ( n - 0.5 ) * 1.3 * y, w = 0.78 * pow( max( 0.0, 1.0 - y ), 0.62 ) * smoothstep( -0.04, 0.14, y ) + 0.001;
+    float b = clamp( 1.0 - abs( x ) / w, 0.0, 1.0 ), h = clamp( b * ( 1.35 - y ) * ( 0.55 + 0.9 * n ), 0.0, 1.0 );
+    h = band( smoothstep( 0.06, 0.75, h ), 4.0 );
+    light = vC.rgb * h * 1.25 + vec3( 1.0, 0.72, 0.42 ) * smoothstep( 0.55, 1.0, h ) * vC.r; cover = vC.a * smoothstep( 0.1, 0.55, h );
+  } else if ( k < 3.5 ) {                                   // JET: a hard core with shock diamonds, a blue sheath torn at its edge
+    float n = fbm( vec2( vQ.x * 2.2 + seed * 9.0, y * 5.0 - uTime * 9.0 ) );
+    float w = mix( 0.42, 0.9, smoothstep( 0.0, 0.35, y ) ) * pow( max( 0.0, 1.0 - y ), 0.55 ) + 0.001;
+    float b = clamp( 1.0 - abs( vQ.x + ( n - 0.5 ) * 0.9 * y ) / w, 0.0, 1.0 );
+    float dia = 0.6 + 0.4 * cos( y * 26.0 - 1.0 ), core = smoothstep( 0.55, 1.0, b ) * ( 1.0 - y ) * ( 1.0 - y ) * dia;
+    b = band( b * ( 0.5 + 0.9 * n ), 4.0 ); core = band( core, 3.0 );
+    light = vC.rgb * b * ( 1.15 - y ) + vec3( 0.8, 0.93, 1.0 ) * core * 2.2; cover = vC.a * min( 1.0, b * 0.5 + core );
+  } else if ( k < 4.5 ) {                                   // SMOKE
+    float n = fbm( vQ * 1.5 + vec2( seed * 31.0, seed * 13.0 - age * 1.3 ) );
+    float d = smoothstep( 1.0, 0.25, r + ( n - 0.5 ) * 0.9 );
+    float a = band( d * vC.a, 5.0 ) * smoothstep( 1.4, 5.0, vP.w );
+    light = vC.rgb * uSky * ( 0.62 + 0.5 * n + 0.22 * vQ.y ) * a; cover = a;
+  } else if ( k < 5.5 ) {                                   // PLUME
+    float n = fbm( vec2( vQ.x * 1.2 + seed * 11.0, y * 2.2 - uTime * 0.9 ) );
+    float w = mix( 0.12, 0.85, y ), x = vQ.x + ( n - 0.5 ) * 1.1 * y - 0.25 * y * y;
+    float a = band( smoothstep( 1.0, 0.1, abs( x ) / w ) * smoothstep( 0.0, 0.12, y ) * ( 1.0 - y ) * ( 0.4 + n ) * vC.a, 4.0 ) * smoothstep( 1.4, 5.0, vP.w );
+    light = ( vec3( 0.72, 0.7, 0.7 ) * uSky + vC.rgb * ( 1.0 - y ) * ( 1.0 - y ) ) * a; cover = a;
+  } else if ( k < 6.5 ) {                                   // SPARK: white hot, then yellow, then red
+    float b = ( 1.0 - abs( vQ.x ) ) * smoothstep( 0.0, 0.7, y ) * smoothstep( 1.0, 0.86, y ), f = 1.0 - age;
+    light = mix( vC.rgb * vec3( 1.0, 0.45, 0.3 ), vC.rgb + vec3( 0.5 ), f * f ) * b * f * 2.2; cover = vC.a * b * f;
+  } else {                                                  // LINE
+    float e = smoothstep( 0.0, 0.12, y ) * smoothstep( 1.0, 0.88, y ), s = 1.0 - abs( vQ.x );
+    light = vC.rgb * band( s * s * 0.45 + smoothstep( 0.7, 0.95, s ), 4.0 ) * e; cover = vC.a * smoothstep( 0.6, 0.9, s ) * e;
+  }
+  if ( cover < 0.003 && light.r + light.g + light.b < 0.006 ) discard;
+  gl_FragColor = vec4( light, cover );
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+export class GroundFx {
+  readonly mesh: THREE.Mesh;
+  readonly u = { uH: { value: 800 }, uTime: { value: 0 }, uSky: { value: 1 }, uBands: { value: 0 } };
+  n = 0;                                     // sprites this frame
+  dropped = 0;                               // (tests) sprites there was no room for, ever
+  sparks = 0; smokes = 0;                    // particles alive
+  private readonly pos: Float32Array; private readonly axis: Float32Array; private readonly par: Float32Array; private readonly col: Float32Array;
+  private readonly attrs: THREE.InstancedBufferAttribute[]; private readonly ranges: { start: number; count: number }[];
+  private readonly geo: THREE.InstancedBufferGeometry;
+  // the particles: kind (-1: free), place and speed (world, m), age and life (s), width at birth and at the end, colour, cover
+  private readonly N: number;
+  private readonly k: Int8Array; private readonly q: Float32Array; private readonly w: Float64Array;
+  private next = 0;
+
+  /** `cap` sprites at most in one frame; `parts` of them particles */
+  constructor(readonly cap = 300, parts = 120) {
+    this.N = parts;
+    this.pos = new Float32Array(cap * 3); this.axis = new Float32Array(cap * 4); this.par = new Float32Array(cap * 4); this.col = new Float32Array(cap * 4);
+    this.k = new Int8Array(parts).fill(-1); this.q = new Float32Array(parts * 13); this.w = new Float64Array(parts * 3);
+    const base = new THREE.PlaneGeometry(1, 1), g = this.geo = new THREE.InstancedBufferGeometry();
+    g.index = base.index; g.setAttribute('position', base.getAttribute('position'));
+    const at = (name: string, a: Float32Array, n: number) => { const x = new THREE.InstancedBufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, x); return x; };
+    this.attrs = [at('aPos', this.pos, 3), at('aAxis', this.axis, 4), at('aP', this.par, 4), at('aC', this.col, 4)];
+    this.ranges = this.attrs.map(() => ({ start: 0, count: 0 }));
+    g.instanceCount = 0;
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.name = 'ground-fx'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 6; this.mesh.userData.retroSkip = true;
+  }
+
+  clear() { this.k.fill(-1); this.n = this.sparks = this.smokes = 0; }
+  begin() { this.n = 0; }
+  /** one sprite, in the scene's metres (relative to ORIGIN) */
+  add(kind: number, x: number, y: number, z: number, ax: number, ay: number, az: number, width: number, px: number, r: number, g: number, b: number, over = 0, age = 0, seed = 0) {
+    const i = this.n; if (i >= this.cap) { this.dropped++; return; }
+    this.n++;
+    const p = this.pos, a = this.axis, q = this.par, c = this.col, i3 = i * 3, i4 = i * 4;
+    p[i3] = x; p[i3 + 1] = y; p[i3 + 2] = z; a[i4] = ax; a[i4 + 1] = ay; a[i4 + 2] = az; a[i4 + 3] = seed;
+    q[i4] = kind; q[i4 + 1] = width; q[i4 + 2] = age; q[i4 + 3] = px; c[i4] = r; c[i4 + 1] = g; c[i4 + 2] = b; c[i4 + 3] = over;
+  }
+  /** one particle, in world metres. The oldest place in the pool is reused when it is full. */
+  emit(kind: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, w0: number, w1: number, r: number, g: number, b: number, over: number, len = 0) {
+    const i = this.next; this.next = (i + 1) % this.N;
+    const q = this.q, o = i * 13; this.k[i] = kind; this.w[i * 3] = x; this.w[i * 3 + 1] = y; this.w[i * 3 + 2] = z;
+    q[o] = vx; q[o + 1] = vy; q[o + 2] = vz; q[o + 3] = 0; q[o + 4] = life; q[o + 5] = w0; q[o + 6] = w1; q[o + 7] = r; q[o + 8] = g; q[o + 9] = b; q[o + 10] = over; q[o + 11] = len; q[o + 12] = (i * 0.618034) % 1;
+  }
+  /** move the particles on and write them. `cx`, `cz`: your car's own speed (a spark's streak is what a camera beside you sees) */
+  particles(dt: number, cx: number, cz: number, floor: number) {
+    let sparks = 0, smokes = 0; const q = this.q, W = this.w;
+    for (let i = 0; i < this.N; i++) {
+      const k = this.k[i]; if (k < 0) continue;
+      const o = i * 13; q[o + 3] += dt; const life = q[o + 4], age = q[o + 3] / life;
+      if (age >= 1) { this.k[i] = -1; continue; }
+      if (k === SPARK) {
+        q[o + 1] -= 9.8 * dt;
+        if (W[i * 3 + 1] < floor + 0.03 && q[o + 1] < 0) q[o + 1] *= -0.45;                  // (they skip on the road)
+      } else if (k === SMOKE) { const f = Math.exp(-dt * 1.8); q[o] *= f; q[o + 2] *= f; q[o + 1] += (0.9 - q[o + 1]) * dt; }
+      W[i * 3] += q[o] * dt; W[i * 3 + 1] += q[o + 1] * dt; W[i * 3 + 2] += q[o + 2] * dt;
+      const x = W[i * 3] - ORIGIN.x, y = W[i * 3 + 1], z = W[i * 3 + 2] - ORIGIN.z, w = q[o + 5] + (q[o + 6] - q[o + 5]) * age, over = q[o + 10];
+      if (k === SPARK) {
+        sparks++; const e = 0.02;
+        this.add(SPARK, x, y, z, (q[o] - cx) * e, q[o + 1] * e + 0.02, (q[o + 2] - cz) * e, w, 1.6, q[o + 7], q[o + 8], q[o + 9], over, age, q[o + 12]);
+      } else if (k === SMOKE) {
+        smokes++; const a = over * Math.min(1, age * 8) * (1 - age) * (1 - age * 0.4);
+        this.add(SMOKE, x, y, z, 0, 0, 0, w, 0, q[o + 7], q[o + 8], q[o + 9], a, age, q[o + 12]);
+      } else {                                                                              // a rush of air: a line along the road
+        const v = Math.hypot(cx, cz) || 1, l = q[o + 11], a = Math.min(1, age * 5) * Math.min(1, (1 - age) * 4);
+        this.add(LINE, x, y, z, (cx / v) * l, 0, (cz / v) * l, w, 1, q[o + 7] * a, q[o + 8] * a, q[o + 9] * a, 0, age, 0);
+      }
+    }
+    this.sparks = sparks; this.smokes = smokes;
+  }
+  end() {
+    this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; if (!this.n) return;
+    for (let i = 0; i < this.attrs.length; i++) { const a = this.attrs[i], r = this.ranges[i]; r.count = this.n * a.itemSize; a.updateRanges[0] = r; a.needsUpdate = true; }
+  }
+}
