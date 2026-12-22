@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Private rooms · reproducible solo checkpoint · PR #62 · December 21, 2026 · 11:04 PM PT
+
+After merging through `ca5c7f9f`, TypeScript, both production builds and byte comparison passed. Both HTML files are 15,096,724 bytes. The first solo rerun failed on track position by 0.5952 m despite identical files. Its first frame included variable setup time. The comparison now starts the clock after streaming and requires exactly 48 physics ticks in 12 frames. Two consecutive repeats passed with 86 cars, 374 draw calls, 801,335 triangles, 95,723,164 tracked bytes and zero context losses on both builds.
+
+The updated online group passed **7/7** in 124 seconds. The real browser pair recorded the same 0.2712 m and 0.2913 m maximum errors at 100 mph. The 700 m warp was rejected, and the invite, block, report, removal and kill-switch tests passed. These are local results. The separate 100-player capacity brief is follow-up work. No public or hosted service was activated.
+
 ## Private Free Drive · browser verification · December 21, 2026 · 7:39 PM PT
 
 Both real-game pages passed the private Free Drive checks in headless Chromium with SwiftShader. Each phone view is 393 × 852 at DPR 3. Day and night captures in `control/gfx/rooms-2026-12-21/` show the other player. The public Online control remained disabled.

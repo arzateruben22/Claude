@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Private rooms · reproducible solo checkpoint · PR #62 · December 21, 2026 · 11:04 PM PT
+
+Use the owner’s online-100 brief for later capacity work. This PR is the owner-only local foundation. Check slot 0008 against the pending Founder migration at integration and retain all existing migration assertions. No service was deployed.
+
 ## Private Free Drive · browser verification · December 21, 2026 · 7:39 PM PT
 
 Local tests only. Keep the public switch off. Before testing on devices, confirm the December 9 plan with the owner, provision private accounts and an isolated test host, verify service moderation and exercise two physical phones. #59 closed without merge. Leave #61 unmerged.

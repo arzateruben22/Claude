@@ -46,13 +46,22 @@ async function sample(file) {
     g.fastForward(1,{},45);
     g.stream(300);
     window.__gpuMem.resetPeak();
-    const start=g.frames, time=performance.now();
-    for(let i=0;i<12;i++) {
+    // Start the measured clock after both the warm-up and the tile build.
+    // The first delta otherwise includes their variable wall time, even
+    // with byte-identical builds. Each run must advance 48 physics ticks.
+    const start=g.frames, time=Math.ceil(performance.now());
+    g.last=g.lastDrawn=time;
+    g.acc=0;
+    let ticks=0;
+    const simulate=g.simulate;
+    g.simulate=function(dt){ ticks++; return simulate.call(this,dt); };
+    for(let i=1;i<=12;i++) {
       g.frame(time+i*1000/30);
       g.hold(true);
     }
+    g.simulate=simulate;
     const gpu=window.__gpuMem.snap(),r=g.renderer.info;
-    return {frames:g.frames-start,mode:g.mode,path:g.path.id,s:g.phys.s,traffic:g.traffic.cars.length,
+    return {frames:g.frames-start,ticks,mode:g.mode,path:g.path.id,s:g.phys.s,traffic:g.traffic.cars.length,
       peak:gpu.peakBytes,bytes:gpu.bytes,lost:gpu.lost,geometries:r.memory.geometries,textures:r.memory.textures,
       calls:r.render.calls,triangles:r.render.triangles};
   });
@@ -60,6 +69,7 @@ async function sample(file) {
   assert.deepEqual(errors,[]);
   assert.equal(sample.lost,0);
   assert.equal(sample.frames,12);
+  assert.equal(sample.ticks,48);
   // settings.ts uses the stable save id 'survival' for Pursuit.
   assert(sample.traffic>0 && sample.bytes>0 && sample.mode==='survival');
   await page.close();
