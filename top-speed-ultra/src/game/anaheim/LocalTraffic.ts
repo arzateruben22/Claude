@@ -2,7 +2,7 @@ import { travelLane as inLane, type Turnaround } from './Turnaround';
 import { isVenueRoad } from '../venue-names';
 import * as THREE from 'three';
 import { Path, STEP, type RoadPoint } from '../world/Path';
-import type { TrafficCar } from '../traffic/Traffic';
+import { homeward, type TrafficCar } from '../traffic/Traffic';
 import { rng, clamp } from '../util';
 import { StreetGraph, Link, key } from './StreetGraph';
 import { STOP, approaches, canDrive } from './Signals';
@@ -31,6 +31,11 @@ interface Driver {
   phaseHeading?: number;
   turn?: { path:Path; street:Link; lane:number; begin:number; end:number; angle:number; loop?:Turnaround };
   crossing?: boolean;
+  /** nose to nose with you: seconds of it, and what the driver does about it (LocalTraffic.giveWay) */
+  wait?: number;
+  /** asked by the car ahead, which is backing off you, for a little room: seconds left of it */
+  backT?: number; backOk?: boolean;
+  give?: { back:boolean; hold?:boolean; moved:number; want:number; stuck:number; t:number };
 }
 const paints = [0xc2c6c8, 0x365268, 0x9f4740, 0x1e2531, 0xe0dac7, 0x505358];
 
@@ -228,7 +233,9 @@ export class LocalTraffic {
     }
     c.lane = c.to = c.from = q.lane;
     const residual = q.loop ? c.s-c.path.len : 0;
-    c.path = q.path; c.ps = c.s = q.end + residual; c.pd = c.d = c.path.laneCenter(q.lane);
+    // (a car shoved off its line in the junction stays where it stands, and drifts back)
+    const aside = c.off && driver.crossing && !q.loop ? c.d : 0;
+    c.path = q.path; c.ps = c.s = q.end + residual; c.pd = c.d = c.path.laneCenter(q.lane) + aside;
     c.sig = 0; this.plan(c,q.street);
     return true;
   }
@@ -295,8 +302,78 @@ export class LocalTraffic {
     }
   }
 
+  // Room for `c` to back up a little: none with a car close behind, but that one is asked to back up too (and asks the next).
+  private roomBehind(c:TrafficCar, cars:TrafficCar[], sn:number, cs:number) {
+    let room=c.s>1;
+    for (const o of cars) {
+      if (o===c) continue;
+      const ox=o.x-c.x, oz=o.z-c.z, behind=-(sn*ox+cs*oz)-(c.cls===SHUTTLE ? 1.6 : 0)-(o.cls===SHUTTLE ? 1.6 : 0);
+      if (behind<=0 || behind>=6.2 || Math.abs(oz*sn-ox*cs)>=2) continue;
+      room=false;
+      const d=this.drivers.get(o);
+      if (d && !d.give && !o.cop && o!==this.passer && o!==this.chaser && sn*Math.sin(o.h)+cs*Math.cos(o.h)>0.5) d.backT=0.25;
+    }
+    return room;
+  }
+  private sideOf(c:TrafficCar, driver:Driver, cars:TrafficCar[], across:number, sn:number, cs:number) {
+    // the side of you with room: the smaller move, the oncoming lanes last, never into another car
+    const p=c.path, lo=driver.crossing ? -4 : p.edgeL+1, hi=driver.crossing ? 4 : p.paveR-1;
+    const mid=driver.street.twoWay && !driver.crossing ? p.laneCenter(inLane(driver.street))-1.9 : -Infinity;
+    let top=100, best:number|undefined;
+    for (const side of [2.7,-2.7]) {
+      const want=c.d+across+side;
+      if (want<lo || want>hi) continue;
+      let cost=Math.abs(want-c.d)+(want<mid ? 4 : 0);
+      for (const o of cars) {
+        if (o===c) continue;
+        const ox=o.x-c.x, oz=o.z-c.z, on=sn*ox+cs*oz;
+        if (on>-6 && on<(want<mid ? 26 : 15) && Math.abs(c.d+oz*sn-ox*cs-want)<2.1) cost+=200;
+      }
+      if (cost<top) { top=cost; best=want; }
+    }
+    return best;
+  }
+  // Nose to nose with you, a driver used to wait for ever for you to go (2026-12-22, the owner's stuck car). After two
+  // seconds it backs off as far as the car behind it allows, then goes round you on the side with room, a few times over
+  // if it takes that. Asked each tenth of a second; returns the pace it may go forward at.
+  private giveWay(c:TrafficCar, driver:Driver, cars:TrafficCar[], x:number, z:number, you:{psi:number;vx:number}, target:number) {
+    const sn=Math.sin(c.path.heading(c.s)), cs=Math.cos(c.path.heading(c.s)), dx=x-c.x, dz=z-c.z;
+    const ahead=sn*dx+cs*dz, across=dz*sn-dx*cs, long=c.cls===SHUTTLE ? 1.6 : 0;
+    const met=ahead>0 && ahead<9+long && Math.abs(across)<2.2 && sn*Math.sin(you.psi)+cs*Math.cos(you.psi)<-0.2 && Math.abs(you.vx)<1.7;
+    let g=driver.give;
+    if ((c.pin ?? 0)>0.3) { driver.give=undefined; driver.wait=0; return 0; }     // (you are pushing it aside: Traffic.shove)
+    if (!g) {
+      driver.wait = met && c.v<0.3 ? (driver.wait ?? 0)+0.1 : 0;
+      if (driver.wait<2) return target;
+      g=driver.give={back:true,moved:0,want:c.d,stuck:0,t:0}; driver.wait=0;
+    }
+    g.t+=0.1;
+    if (ahead<-5 || ahead>25 || g.t>30) { driver.give=undefined; c.off=true; c.sig=0; return target; }
+    if (g.back) {
+      g.stuck+=0.1;
+      const room=this.roomBehind(c,cars,sn,cs);
+      if ((room || g.stuck<3) && ahead<9.5+long && g.moved<6) {
+        g.hold=!room;
+        if (g.moved>1 && ahead<5.8+long) g.want=this.sideOf(c,driver,cars,across,sn,cs) ?? g.want;      // (you follow it: it backs to the side)
+        return 0;
+      }
+      const want=this.sideOf(c,driver,cars,across,sn,cs);
+      if (want===undefined) { driver.give=undefined; return target; }       // (nowhere yet: it waits, and looks again)
+      g.want=want; g.back=false; g.stuck=0; c.sig=g.want>c.d ? 1 : -1;
+    }
+    // (held again before it is round: back once more, from the place it has won)
+    g.stuck=met && c.v<0.15 ? g.stuck+0.1 : 0;
+    if (g.stuck>1) { g.back=true; g.moved=0; g.stuck=0; g.want=c.d; }
+    return Math.min(target, 2.5, Math.abs(across)<2.2 && ahead>0 ? Math.max(0,(ahead-4.9-long)*0.9) : 2.5);
+  }
+  private giving(c:TrafficCar, g:NonNullable<Driver['give']>, dt:number) {
+    c.off=true;
+    if (g.back) { const m=g.hold ? 0 : Math.min(c.s,1.2*dt); c.v=0; c.s-=m; g.moved+=m; c.spin-=m/0.34; c.d+=clamp(g.want-c.d,-0.6*m,0.6*m); }
+    else c.d+=clamp(g.want-c.d,-0.6*c.v*dt,0.6*c.v*dt);
+  }
+
   step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true,
-       entering?:{psi:number;vx:number},outing?:ActivityRoute) {
+       entering?:{psi:number;vx:number},outing?:ActivityRoute,you?:{psi:number;vx:number}) {
     this.density=density;
     if (allowSeed && time >= this.seedAt) {
       this.seed(cars,x,z,density,this.seedAt === 0, outing);
@@ -349,7 +426,7 @@ export class LocalTraffic {
         }
         for (let j=-1;j<cars.length;j++) {
           const o = cars[j];
-          if (o === c || (!o && c === this.chaser)) continue;
+          if (o === c || (!o && (c === this.chaser || driver.give && !driver.give.back))) continue;
           const dx = (o ? o.x : x)-c.x, dz = (o ? o.z : z)-c.z;
           const gap = sn*dx + cs*dz - (bus || o?.cls===SHUTTLE ? 7.5 : 6);
           if (gap < -4 || gap > (c.cop ? 65 : 27) || Math.abs(cs*dx-sn*dz)>2) continue;
@@ -361,9 +438,18 @@ export class LocalTraffic {
           // there is) rather than wait behind it for the round
           if (o && c === this.passer && gap < 30 && o.v < 4 && !driver.crossing) this.passT = time + 2.5;
         }
+        if (you && !c.cop && c !== this.chaser && c !== this.passer) target = this.giveWay(c,driver,cars,x,z,you,target);
         c.acc = clamp((target-c.v)*4,-6.5,c === this.chaser ? 3.6 : 2.2);   // (the computer Cop pulls away from a junction harder)
       }
       c.v = Math.max(0,c.v+c.acc*dt); c.s += c.v*dt; c.spin += c.v*dt/(bus?0.37:0.34);
+      if (driver.give) this.giving(c,driver.give,dt);
+      else if (driver.backT) {
+        driver.backT=Math.max(0,driver.backT-dt);
+        if (decide) driver.backOk=this.roomBehind(c,cars,Math.sin(c.h),Math.cos(c.h));
+        c.v=0;
+        if (driver.backOk) { const m=Math.min(c.s,1.2*dt); c.s-=m; c.spin-=m/0.34; }
+      }
+      else if (c.off && !driver.crossing && !c.pin && Math.hypot(x-c.x,z-c.z)>9) homeward(c,dt);     // (not back into you)
       if (c === this.passer && !driver.crossing) {
         const home = c.path.laneCenter(c.lane), side = c.lane > 0 ? c.lane-1 : c.lane+1;
         let want = time < this.passT && side < c.path.lanes ? c.path.laneCenter(side) : home;

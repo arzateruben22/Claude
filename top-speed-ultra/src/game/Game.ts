@@ -4579,7 +4579,7 @@ export class Game {
       // Include the tick on which trackPath handed off the approach.
       this.city.time += dt*this.worldScale;
       this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,
-        true,this.departure ? p : undefined,this.outing?.route);
+        true,this.departure ? p : undefined,this.outing?.route,p);
     }
   }
 
@@ -4698,6 +4698,9 @@ export class Game {
         p.s = clamp(p.s + (contact.nx * sinH + contact.nz * cosH) * contact.depth, 0, this.path.len);
         p.d += (-contact.nx * cosH + contact.nz * sinH) * contact.depth;
       }
+      // (stopped against a car with the pedal held toward it: it gives way, and you go no faster than it does)
+      const gives = p.airborne ? 0 : this.traffic.shove(contact, view, p.gear < 0 ? -c.brake : c.throttle, dt, this.city?.traffic.passer ?? this.city?.traffic.chaser);
+      if (gives) { const over = contact.speed - gives; if (over > 0) p.push(contact.nx * over, contact.nz * over, 0); continue; }
       if (contact.speed <= 0) continue;
       const cl = this.traffic.classes[contact.car.cls];
       const J = (1.2 * contact.speed) / (1 / SPEC.mass + 1 / cl.mass);
