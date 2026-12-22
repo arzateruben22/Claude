@@ -3,7 +3,7 @@
 // moment it can go, on a phone's page on Ultra, and each case must end in one of the honest states: the menu; a drive
 // whose BRAKE, GAS, STEER and Pause all answer; the pause screen; or the end card. Never one's picture under another's
 // buttons, never a dead or black screen.
-//   node tests/ultra-loss.mjs [game.html] [case ...]      (no case: all; v96 fails 11 or more of them)
+//   node tests/ultra-loss.mjs [game.html] [case ...]      (no case: all; v96 fails 17 of the 22)
 // Half a pixel per point (the picture's size changes nothing tested here; it is what makes this bearable in software).
 // Software rendering: it proves the order of events, not an iPhone's memory limit.
 import { chromium } from 'playwright';
