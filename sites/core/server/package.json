@@ -1,0 +1,12 @@
+{
+  "name": "core-server",
+  "private": true,
+  "type": "module",
+  "description": "The business core, server side: Postgres schema and store. Never served to a browser.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "postgres": "^3.4.11"
+  }
+}
