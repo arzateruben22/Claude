@@ -323,11 +323,24 @@ function networkTick({i,t,inbox,hop,landed,reset,trial}) {
   if(reset && jumping)g.resetCar();
   else {
     if(jumping && !hop)g.thrustHop();
-    for(let j=0;j<12;j++) {
-      if(jumping && landed)g.fastForward(1/120,{steer:-1,throttle:.2,handbrake:false,brake:0});
-      else g.fastForward(1/120,{},trial==='jump'?44.704:12);
-      for(const hit of p.impacts)if(hit.kind==='wall')impact=Math.max(impact,hit.speed);
+    // Game.simulate processes and clears impacts before fastForward returns.
+    // Observe the actual physics output in that same step, including soft
+    // contacts on the ramps, and leave every hit for the game to handle.
+    const advance=p.step, collisions=g.collisions;
+    p.step=function(...args) {
+      const result=advance.apply(this,args);
+      for(const hit of this.impacts)if(hit.kind==='wall')impact=Math.max(impact,hit.speed);
+      return result;
+    };
+    try {
+      for(let j=0;j<12;j++) {
+        if(jumping && landed)g.fastForward(1/120,{steer:-1,throttle:.2,handbrake:false,brake:0});
+        else g.fastForward(1/120,{},trial==='jump'?44.704:12);
+      }
+    } finally {
+      delete p.step; // restore CarPhysics.prototype.step
     }
+    if(impact>6 && !(g.collisions>collisions))throw Error('game did not register the wall crash');
   }
   g.car.update(.1,1,p,false,g.time,g.path);
   g.updateCamera(.1);
@@ -341,6 +354,7 @@ function networkTick({i,t,inbox,hop,landed,reset,trial}) {
 
 async function hopCrashReset() {
   const link=unevenLink();
+  let resetPose;
   let apex=0, crash=0, received=false, landing=false, restarted=false,corrected=false,seen=0;
   for(let n=0;n<90;n++) {
     const t=time;
@@ -353,6 +367,7 @@ async function hopCrashReset() {
     if(n===1)received=true;
     if(crash) {
       assert.equal(event.packets[0].packet.v,0);
+      resetPose=event;
       restarted=true;
       await both((page,i)=>render(page,i,true,t));
       break;
@@ -363,6 +378,10 @@ async function hopCrashReset() {
   }
   const accepted=await link.finish();
   assert(received && corrected && landing && crash>6 && restarted && seen>1.25,JSON.stringify({received,corrected,apex,seen,crash,restarted}));
+  const returned=await pages[1].evaluate(t=>window.room.client.sample(t)[0],time);
+  assert.equal(returned.id,members[0].id);
+  assert.equal(returned.v,0);
+  assert(distance(returned,resetPose)<.001,'guest missed the game Reset');
   console.log('PASS rejected 700 m warp, recovered next tick, jump apex m',apex.toFixed(2),'seen by guest',seen.toFixed(2),
     'wall impact m/s',crash.toFixed(2),'and Reset, 60–90 ms uplink, accepted',accepted);
 }
