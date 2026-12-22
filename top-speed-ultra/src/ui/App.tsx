@@ -196,6 +196,8 @@ const HINT_RADIAL = 'tsu.hint.radial';   // the one-time "Hold Pause for the qui
 const HINT_RETRO_TBAR = 'tsu.hint.retrotbar';
 const RETRO_HINT_MS = 4000;
 
+// (outside the component: React may run a first render twice, and only the first finds the breaker's mark)
+const bootNote = { current: '' };
 export function App({ slots }: { slots?: AppSlots } = {}) {
   const host = useRef<HTMLDivElement>(null);
   const game = useRef<Game | null>(null);
@@ -232,7 +234,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [loadProgress, setLoadProgress] = useState<number | null>(null);
   // the crash-loop breaker (render/budget.ts): a phone whose last page died on High or Ultra (no event; the viewer
   // reloaded it) starts on Retro Low, saved, and is told why once the menu is up
-  const bootNote = useRef('');
   const [bootShown, setBootShown] = useState('');
   const [settings, setSettings] = useState<Settings>(() => {
     const s = loadSettings(), risk = takeGpuRisk();
