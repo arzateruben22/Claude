@@ -77,9 +77,11 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
   round(50, (f) => [[0.007, between(1.45, 1.47, f)], [0.0085, between(1.468, 1.508, f)], [0.014, between(1.469, 1.51, f)], [0.022, between(1.458, 1.497, f)], [between(0.034, 0.04, f), between(1.44, 1.456, f)], [between(0.034, 0.041, f), between(1.43, 1.444, f)]], (j) => (j === 0 ? mul(cloth, 0.5) : mix(cloth, edge, [0, 0.3, 0.5, 0.22, 0.4, 0.1][j])), 0.5);
 
   // ---- the front: its edge down his right side, six silver buttons, flap pockets, the breast pocket's white square; the back seam
-  const line = (P: number[][], w: number, c: RGB, back = false) => { const f = poly(P), m = far ? 2 : 8; if (!far) lay((v) => { const p = f(v); return [p[0] - w * k, p[1]]; }, (v) => { const p = f(v); return [p[0] + w * k, p[1]]; }, 1, steps(m), 0.0012, () => c, t.rough, { back }); };
+  const line = (P: number[][], w: number, c: RGB, back = false, vs?: number[]) => { const f = poly(P), m = far ? 2 : 8; if (!far) lay((v) => { const p = f(v); return [p[0] - w * k, p[1]]; }, (v) => { const p = f(v); return [p[0] + w * k, p[1]]; }, 1, vs ?? steps(m), 0.0012, () => c, t.rough, { back }); };
   line([[0, -0.006, 1.15], [0.12, -0.062, 1.118], [0.2, -0.078, 1.08], [1, -0.082, 0.704]], 0.0013, mul(edge, 0.7));
-  line([[0, 0, 1.44], [1, 0, 0.71]], 0.001, mul(cloth, 0.45), true);
+  // (the back seam is cut at the coat's own rows, so it lies along them and never dips under)
+  const by = ys.filter((v) => v > 0.704 * k && v < 1.445 * k).reverse(), b0 = by[0], b1 = by[by.length - 1];
+  line([[0, 0, b0 / k], [1, 0, b1 / k]], 0.001, mul(cloth, 0.45), true, by.map((v) => (b0 - v) / (b0 - b1)));
   for (const sd of [1, -1]) {
     if (!far) for (const [x, yy] of [[0.066, 1.105], [0.062, 1.02], [0.062, 0.935]]) { const p = front(sd * x * k, yy * k, 0.001); M.button(yy > 0.96 ? B.chest : B.hips, p, 0.0105 * k, 0.005, near ? 12 : 8, t.buttons); }
     lay(poly([[0, sd * 0.1, 0.868], [1, sd * 0.182, 0.878]]), poly([[0, sd * 0.1, 0.842], [1, sd * 0.183, 0.852]]), 1, steps(far ? 1 : 3), 0.0045, (u) => (u < 0.1 ? mul(cloth, 0.6) : mix(cloth, edge, u > 0.9 ? 0.5 : 0.16)), t.rough);

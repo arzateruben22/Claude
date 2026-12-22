@@ -389,7 +389,7 @@ function studs(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
       if (lod === 2) continue;
       M.facet(f.head, [r1[i], r1[j], mid], ins, W(tones[(i * 2 + (sd > 0 ? 1 : 0)) % 8]), 0.08); M.facet(f.head, [r1[i], mid, r2[i]], ins, W(tones[(i * 2 + 3) % 8]), 0.08); M.facet(f.head, [r1[j], r2[j], mid], ins, W(tones[(i * 2 + 6) % 8]), 0.08);
     }
-    if (lod === 2) M.facet(f.head, r1, ins, W(1.25), 0.1); else { M.facet(f.head, [r2[0], r2[1], r2[2]], ins, W(1.5), 0.05); M.facet(f.head, [r2[0], r2[2], r2[3]], ins, W(0.62), 0.05); }
+    if (lod === 2) M.facet(f.head, r1, ins, W(1.25), 0.08); else { M.facet(f.head, [r2[0], r2[1], r2[2]], ins, W(1.5), 0.05); M.facet(f.head, [r2[0], r2[2], r2[3]], ins, W(0.62), 0.05); }
   });
 }
 

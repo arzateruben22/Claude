@@ -343,7 +343,9 @@ try {
     for (const h of H.out) {
       expect(h.satin > 0 && h.satinTone > 1.5 * h.clothTone && h.clothN > 0, `LOD ${h.lod}: ${h.satin} satin vertices, tone ${h.satinTone} over the cloth's ${h.clothTone}`);
       expect(h.lod === 2 || h.edge > 5 * h.clothTone, `LOD ${h.lod}: the bevels' tone ${h.edge} over the cloth's ${h.clothTone}`);
-      expect(h.gold < 3, `LOD ${h.lod}: something on him is ${h.gold.toFixed(1)} times as red as blue (the old buttons' gold: 5.4; his skin 1.7)`);
+      // (nothing on him warmer than his own skin: its tone, warmer from the fourth take on, is the limit; the old buttons' gold was 5.4)
+      const li = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, skinRB = li((L.skin >> 16) & 255) / li(L.skin & 255);
+      expect(skinRB < 4 && h.gold <= skinRB * 1.01, `LOD ${h.lod}: something on him is ${h.gold.toFixed(2)} times as red as blue (his skin ${skinRB.toFixed(2)}, the old buttons' gold 5.4)`);
     }
     return H.out.map((h) => `LOD ${h.lod}: satin ${(h.satinTone / h.clothTone).toFixed(1)}x the cloth's tone, bevels ${(h.edge / h.clothTone).toFixed(1)}x, the warmest tone on him ${h.gold.toFixed(1)}`).join('; ');
   });
