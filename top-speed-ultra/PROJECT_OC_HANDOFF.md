@@ -66,7 +66,7 @@ old chat: the Ultra fix, v97's pieces, hotter Pursuit, neon HUD and menus, Cops 
 | Neon HUD and menus | `claude/neon-ui-2026-12-22` |
 | Hotter Pursuit | `claude/pursuit-crazier-2026-12-21` (rules, tuning) and `claude/pursuit-show-2026-12-22` (what you see and hear) |
 | Cops and Robbers | `claude/cops-robbers-2026-12-21` |
-| Ultra graphics leap | `claude/ultra-leap-2026-12-22`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md` |
+| Ultra graphics leap | `claude/ultra-leap-2026-12-22`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md`. All five steps built and tested: sky and water go in with v97 (eb0fc987); hills, road and Anaheim by day ready to merge after it. Left: a real iPhone, the full regression. Results at the top of the progress log |
 
 **Only the main chat lands work on `claude/pursuit-one` and updates the two live links**, until the owner says it has ended; then the second machine's chat does both.
 Test and picture scripts from the main chat's machine: `tools/session-kit/bench/<name>/`.

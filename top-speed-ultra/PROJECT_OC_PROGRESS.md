@@ -1,5 +1,27 @@
 # Project OC: progress log
 
+## The Ultra leap: sky, hills, road, Anaheim by day, water · 2026-12-22 2:30 PM PT · `claude/ultra-leap-2026-12-22` (pushed, not live)
+
+Brief `owner-refs/briefs/ultra-leap-2026-12-22.md`; pictures `control/gfx/ultra-leap-2026-12-22/`; how it works: technical notes, "The Ultra leap".
+Ultra and High only. Everything below ran in software on a 4-core machine: real iPhone speed is unmeasured.
+
+**Steps 1 and 5 (sky, water), for v97: eb0fc987 on 7ee0b51a**
+- ultra-sky 4 of 4 and perf 23 of 23, both on 019718fa (one commit earlier).
+- render 31 of 34; the three failures pass on eb0fc987 (the clouds are now whole before the first frame after a lost context).
+- ultra-loss on eb0fc987: 28 of 30, 2 skipped. The two are not from this work, both also seen on the build before it (`claude/pursuit-one` with the memory fix):
+  - "killed in the menu's warm-up", no note: the crash mark is sometimes lost with the killed page. Comes and goes.
+  - "Anaheim by day", GAS: the car had come to rest against another car, nose to nose, and neither moves again. **Open, a real traffic fault**: on the old
+    build 2 of 2 automatic drives ended so.
+
+**Steps 2, 3 and 4 (hills, road, Anaheim by day), joined with v97: 0195303e**
+- render 34 of 34, perf 23 of 23, ultra-sky 4 of 4, anaheim-budget, overlap-budget and visibility pass. Of 17 Anaheim node tests 15 passed; canopy and
+  neon4 (failing on v97 itself) pass since v97's own fixes were merged.
+- ultra-loss 29 of 30, 2 skipped; "put away right after Ultra's warm-up" (the same lost mark) passed run alone.
+- After these runs only v97's small commits up to 5bbd9b1d were merged (Crowd.ts colours, fullModel.ts, tests): type-check, build, canopy and neon4 re-run, the rest not.
+- Graphics memory (model, Ultra): menu 211.3 MB, run 228.5 MB, peak 228.5; before the leap 273, 261.7 and 294.7. Page 16,146,576 bytes of 16.78 MB.
+
+**Not done:** the full regression; a real iPhone; the freeway lanes' road detail starts again every 3.66 km.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.
