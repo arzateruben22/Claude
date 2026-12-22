@@ -148,6 +148,8 @@ export interface SunDecks {
 // cabin, and the arms keep their own sun test (updateSunShade).
 function noRetroCast(root: THREE.Object3D) { root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.userData.retroNoCast = true; }); }
 
+const ROUND_FILL = 4;   // the cabin's own light at night in a Cops & Robbers round, times every other drive's
+
 export class PlayerCar {
   readonly root = new THREE.Group();          // position, heading, the road's grade
   readonly body = new THREE.Group();          // sprung: pitch, roll, heave, vibration
@@ -480,6 +482,9 @@ export class PlayerCar {
     const s = this.sus;
     s.hv -= Math.min(2.4, 0.3 * vz); s.pv -= Math.min(0.4, 0.04 * vz);
   }
+  // a gear change under power (Game.speedFeel, 2026-12-21): the drive is cut for a sixteenth of a second, the nose dips a
+  // quarter of a degree and the springs bring it back, in every view (the seat's eye rides on the body). `k`: rad/s
+  nod(k: number) { this.sus.pv -= k; }
 
   private buildHands(c: CarConfig) {
     if (this.arms) { this.arms.dispose(); this.arms.group.parent?.remove(this.arms.group); }
@@ -573,7 +578,10 @@ export class PlayerCar {
   setCabinLight(day: number, sun?: CabinSun | null) {
     // (the cars and cabins at night, 2026-12-07: every cabin's faint light of its own after dusk, cabin-light.ts; the
     // realistic looks only, nothing by day or at sunset)
-    setCabinFill(1 - smoothstep(0.1, 0.45, day), this.interior?.group);
+    // (in a Cops & Robbers round the seat is the whole view and on a phone the cabin is half of it: its own light comes up
+    // with the mitt, ROUND_FILL times, and goes with it; every other drive as it was)
+    this.roundFill += ((this.guard === 'splash' ? ROUND_FILL : 1) - this.roundFill) * 0.06;
+    setCabinFill((1 - smoothstep(0.1, 0.45, day)) * this.roundFill, this.interior?.group);
     // (the cockpit interiors pass, 2026-12-07: the cabin's daylight, the sky's through the glass and the sun's bounced
     // round the cabin by the car's heading, cabin-light.ts setCabinDay; the realistic looks only, from the seat only)
     setCabinDay(smoothstep(0.02, 0.4, day), this.interior?.group, sun);
@@ -595,6 +603,7 @@ export class PlayerCar {
     for (const key of ['alc', 'alcW', 'nappa', 'carbon', 'plastic', 'head', 'white', 'doorLow']) set(key, null, lerp(1.0, 0.6, k));
   }
   private scarLit = false;
+  private roundFill = 1;
   private restoreCabinLight() {
     setCabinFill(0); setCabinDay(0);
     for (const [m, b] of this.cabinBase) { m.emissiveIntensity = b.e; m.envMapIntensity = b.env; }

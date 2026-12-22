@@ -26,6 +26,9 @@ export interface TrafficCar {
   cop?: boolean; ram?: number; ramT?: number; blockFor?: number;   // rolling roadblock, seconds left
   // Cops & Robbers: the patrol car while it holds the bag (it is the Robber): its light bar dark
   lightsOff?: boolean;
+  // held against your bumper by your own pedal, seconds (Traffic.shove); and out of its lane since it was shoved or gave
+  // way: it drifts back as it drives on
+  pin?: number; pinTo?: number; pinT?: number; off?: boolean;   // (pinTo: the side of its road it goes to, picked once, 0 until it gives; pinT: seconds since you last touched)
   x: number; z: number; y: number; h: number;          // world pose, refreshed every step
 }
 export interface PlayerView {
@@ -41,6 +44,17 @@ export interface TrafficLevel { perKmLane: number; bold: number; speed?: number 
 // how hard the patrol cars chase (Game sets it from Pursuit's heat): `close`, m/s over your speed while they catch up;
 // `top`, their own top speed (m/s); `ramEvery`, seconds between a cop's bumper taps
 export interface CopTuning { close: number; top: number; ramEvery: number }
+// a patrol car's hardest pull, x IDM.accel: 8.0 m/s² (x 5) on your tail, as it always was, and up to 13.3 (x 8.3) once it
+// has dropped back 30 to 60 m and is not yet faster than you. The player's cars got 1.6 times their pull on 2026-12-21.
+// Measured (tests/pursuit-bench.mjs --runs=0): a unit 45 m behind a flat-out run from 60 to 150 mph drops to 46 m back at
+// most behind the Folata, 51 m the Rossini GT, 54 m the Vela E and 57 m the Tempesta (heats 1 and 2; 2 m more at Heat 3,
+// up to 4 m less at heats 4 and 5): 1 to 5 m more than behind the same cars before (45, 47, 51, 54 m); with the old pull
+// everywhere it is 75 m. Only while it is losing ground: when the harder pull also closed the gap, units hit the bench's
+// bot at speed and a Heat 5 run lasted 90 s against 137 s before (control/dynamics-2026-12-21/).
+const COP_ACCEL = 5, COP_CATCH = 8.3;
+// how far ahead a driver in your lane notices you coming up fast and moves over: 140 m, or three seconds of the closing
+// speed when that is more (over about 105 mph of it, where only the cars of 2026-12-21 get)
+const NOTICE_M = 140, NOTICE_S = 3;
 const BAR_Z = -0.1;                  // the light bar's place along the patrol car
 const COP_PAINT = 0x14171c;          // black (the light bar reads against it)
 
@@ -48,6 +62,15 @@ const A = IDM.accel, B = IDM.comfort;
 interface TrafficWindow { path: Path; start: number; end: number; count: number }
 const byStation = (a: TrafficCar, b: TrafficCar) => a.s - b.s;
 
+const SHOVE = 1.5;                                    // m/s: how fast a held pedal moves a stopped car out of the way
+/** out of its own lane (shoved), and in the way in this one */
+const astride = (o: TrafficCar, lane: number) => Math.abs(o.path.laneCenter(lane) - o.d) < 2.7;
+/** back to its lane's middle as it drives (never sideways on the spot) */
+export function homeward(c: TrafficCar, dt: number, to = c.path.laneCenter(c.lane)) {
+  const step = 0.25 * c.v * dt;
+  c.d += clamp(to - c.d, -step, step);
+  if (Math.abs(to - c.d) < 0.01) { c.d = to; c.off = false; }
+}
 export class Traffic {
   readonly group = new THREE.Group();
   readonly classes: CarClass[] = buildClasses();
@@ -308,10 +331,10 @@ export class Traffic {
       const nx = c.path.next;
       const j = c.path.out.find((o) => o.to === nx && o.s >= c.path.len - 1);
       if (nx && (nx.main || c.cop) && j) {
-        const over = c.s - c.path.len;
+        const over = c.s - c.path.len, aside = c.off ? c.d - c.path.laneCenter(c.lane) : 0;
         c.path = nx; c.s = c.ps = j.toS + over;
         c.lane = c.from = c.to = Math.min(c.lane, nx.lanes - 1); c.t = -1; c.sig = 0;
-        c.d = c.pd = nx.laneCenter(c.lane);
+        c.d = c.pd = nx.laneCenter(c.lane) + aside;
       } else c.v = -1;
     }
     // a cop on another road than yours (you took a ramp or a fork) moves onto yours where it already stands on it
@@ -354,9 +377,10 @@ export class Traffic {
         let gap = 1e9, vl = 0, lead: TrafficCar | null = null;
         for (let j = i + 1; j < list.length; j++) {
           const o = list[j];
-          if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to)) continue;
+          if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to || o.off && (astride(o, c.lane) || astride(o, c.to)))) continue;
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
+        let copA = COP_ACCEL;
         // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows
         if (c.cop && !c.blockFor && lead && !lead.cop && gap < 170 && lead.t < 0 && lead.stopT <= 0) {
           const lc = this.classes[lead.cls];
@@ -384,10 +408,11 @@ export class Traffic {
           if (c.ramT !== undefined) c.ramT -= dt;
           if ((c.ram ?? 0) > 0) c.ram! -= dt;
           const T = this.cop, back = playerHere ? player.s - c.s : -1;
+          copA = COP_ACCEL + (COP_CATCH - COP_ACCEL) * smoothstep(30, 60, back) * (1 - smoothstep(0, 3, c.v - player.v));
           v0 = c.stopT > 0 ? 0 : clamp(back > 160 ? player.v + T.close * 1.5 : back > 40 ? player.v + T.close : back > 12 ? player.v + Math.max(4, T.close * 0.45) : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, back > 0 ? Math.max(T.top, player.v + T.close) : T.top);   // (owner, 2026-12-01: "where do the cops show up?": at 200 mph they could never reach you; behind you a unit now always has the pace to close)
         }
         if (path instanceof FreewayReturn) v0=Math.min(v0,path.source.main?19:15);
-        const aMax = A * (c.cop ? 5 : c.bold ? IDM.boldAccel : 1);
+        const aMax = A * (c.cop ? copA : c.bold ? IDM.boldAccel : 1);
         // (a patrol car drives close: a short headway and hard braking assumed, so a slower car ahead holds it only
         // at the last moment, while it pulls aside or goes round)
         // (a patrol car tails you close, about a car and a half back at 30 m/s, so the chase camera shows it on your bumper)
@@ -407,8 +432,9 @@ export class Traffic {
           if (c.sigT > 0) c.sigT -= dt;
           else {
             c.t += dt / (c.cop ? 1.1 : c.bold ? 2.0 : 3.0);
-            c.d = path.laneCenter(c.from) + (path.laneCenter(c.to) - path.laneCenter(c.from)) * smoothstep(0, 1, c.t);
-            if (c.t >= 1) { c.lane = c.to; c.from = c.to; c.t = -1; c.sig = 0; c.d = path.laneCenter(c.lane); }
+            const d = path.laneCenter(c.from) + (path.laneCenter(c.to) - path.laneCenter(c.from)) * smoothstep(0, 1, c.t);
+            c.d = c.off ? c.d + clamp(d - c.d, -2.5 * dt, 2.5 * dt) : d;     // (from where it was shoved to, never a jump)
+            if (c.t >= 1) { c.lane = c.to; c.from = c.to; c.t = -1; c.sig = 0; if (!c.off) c.d = path.laneCenter(c.lane); }
           }
         } else if (c.blockFor) {
           c.decide = 1.25;
@@ -439,8 +465,9 @@ export class Traffic {
             }
           }
         } else if (c.stopT <= 0) {
+          if (c.off) homeward(c, dt);
           c.decide -= dt;
-          const behind = playerHere && pLane === c.lane && player.s < c.s && c.s - player.s < 140 && player.v > c.v + 8;
+          const behind = playerHere && pLane === c.lane && player.s < c.s && c.s - player.s < Math.max(NOTICE_M, (player.v - c.v) * NOTICE_S) && player.v > c.v + 8;
           if (c.decide <= 0 || (behind && c.decide < 1.5 && c.lane < path.lanes - 1)) {
             c.decide = (c.bold ? 1.5 : 3) + this.r() * (c.bold ? 3 : 6);
             const slow = gap < 70 && vl < c.v0 - 2;
@@ -515,7 +542,7 @@ export class Traffic {
     const cl = this.classes[c.cls];
     const k = c.bold ? 0.55 : 1;
     for (const o of list) {
-      if (o === c || !(o.lane === to || o.to === to)) continue;
+      if (o === c || !(o.lane === to || o.to === to || o.off && astride(o, to))) continue;
       const ahead = o.s - c.s, half = (this.classes[o.cls].len + cl.len) / 2;
       if (ahead > 0 && ahead - half < Math.max(12, c.v * 0.9) * k) return false;
       if (ahead <= 0 && -ahead - half < Math.max(10, (o.v - c.v) * 3.5 + 8) * k) return false;
@@ -534,6 +561,7 @@ export class Traffic {
   readonly contacts: Contact[] = [];
   collide(player: PlayerView, dt: number, dtCar = dt) {
     let n = 0;
+    for (const c of this.cars) if (c.pin) { c.pin = Math.max(0, c.pin - 0.5 * dt); c.pinT = (c.pinT ?? 0) + dt; if (!c.pin || c.pinT > 1) c.pin = c.pinTo = 0; }
     const cars = this.cars, reach = 25 + Math.abs(player.v) * dt;
     for (let i = 0; i < cars.length && n < 8; i++) {
       const c = cars[i];
@@ -547,6 +575,46 @@ export class Traffic {
       if (sweptContact(player, c, cl.len, cl.wid, cl.height, dtCar, out)) { out.car = c; n++; }
     }
     return n;
+  }
+
+  // A stopped car against your bumper with your pedal held toward it. A hit never moves a car backward along its lane,
+  // and a driver nose to nose with you waited for you, so neither ever moved again (2026-12-22). Now the car gives: after
+  // a moment it slides back and to the side it already stands on, at a walking pace, taking any car behind it along.
+  // A car ahead that faces your way moves off by itself (a light, a queue), so that takes a long hold; a parked one not.
+  // Patrol cars and Cops & Robbers' car (`keep`) hold their ground: boxing you in is their job.
+  // Returns the pace it gives at, 0 when it doesn't.
+  shove(k: Contact, player: PlayerView, drive: number, dt: number, keep?: TrafficCar): number {
+    const c = k.car, fx = Math.sin(player.psi) * Math.sign(drive), fz = Math.cos(player.psi) * Math.sign(drive);
+    if (c.cop || c === keep || c.v > 0.5 || Math.abs(drive) < 0.1 || -(k.nx * fx + k.nz * fz) < 0.25 || Math.abs(player.v) > 3) { c.pin = 0; c.pinTo = 0; return 0; }
+    if (!c.pin) c.pinTo = 0;
+    c.pinT = 0; c.pin = Math.min(9, (c.pin ?? 0) + 1.5 * dt);                                             // (collide takes half of that back)
+    const queue = drive > 0 && c.v0 > 0 && Math.sin(c.h) * fx + Math.cos(c.h) * fz > 0.5;
+    if (!c.pinTo && c.pin < (queue ? 8 : 0.5)) return 0;                                        // (once it gives it goes on giving: contact comes and goes)
+    const rate = SHOVE * clamp(Math.abs(drive) * 1.5, 0.4, 1), tx = -k.nz, tz = k.nx;     // (along the contact face)
+    const h = c.path.heading(clamp(c.s, 0, c.path.len)), across = -Math.cos(h) * tx + Math.sin(h) * tz;
+    if (!c.pinTo) {
+      // the side it already stands on; dead centre, the side of its road with more room (a parked car: the kerb, out of the way)
+      const off = (c.x - player.x) * -Math.cos(h) + (c.z - player.z) * Math.sin(h);
+      c.pinTo = Math.abs(off) > (c.v0 ? 0.35 : 1) ? Math.sign(off) : !c.v0 ? 1 : c.path.paveR - c.d > c.d - c.path.paveL ? 1 : -1;
+    }
+    const w = 0.75 * (Math.sign(across * c.pinTo) || 1);
+    this.slide(c, (-k.nx + tx * w) * rate * dt, (-k.nz + tz * w) * rate * dt, 6, keep);
+    return rate;
+  }
+  private slide(c: TrafficCar, mx: number, mz: number, depth: number, keep?: TrafficCar) {
+    const p = c.path, h = p.heading(clamp(c.s, 0, p.len)), sn = Math.sin(h), cs = Math.cos(h), half = this.classes[c.cls].wid / 2;
+    const lo = Math.min(c.d, p.paveL + half), hi = Math.max(c.d, p.paveR - half), x = c.x, z = c.z;
+    c.s = clamp(c.s + mx * sn + mz * cs, 0, p.len); c.d = clamp(c.d - mx * cs + mz * sn, lo, hi); c.off = true;
+    const at = p.at(c.s, c.d, AT); c.x = at.x; c.z = at.z; c.y = at.y;
+    if (!depth) return;
+    const dx = c.x - x, dz = c.z - z, len = this.classes[c.cls].len, wid = this.classes[c.cls].wid;
+    for (const o of this.cars) {
+      if (o === c || o === keep || o.cop || Math.abs(o.y - c.y) > 2.5) continue;
+      const rx = o.x - c.x, rz = o.z - c.z;
+      if (rx * dx + rz * dz <= 0) continue;                                                   // (only what it slides toward)
+      const oc = this.classes[o.cls], along = Math.abs(rx * sn + rz * cs), across = Math.abs(-rx * cs + rz * sn);
+      if (along < (len + oc.len) / 2 && across < (wid + oc.wid) / 2) this.slide(o, dx, dz, depth - 1, keep);
+    }
   }
 
   bump(c: TrafficCar, dv: number, time: number) {

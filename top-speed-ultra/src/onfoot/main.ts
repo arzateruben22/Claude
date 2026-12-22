@@ -568,8 +568,11 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const g = new THREE.Group(); g.name = 'tag-stash'; g.position.set(sx, hit ? hit.point.y : 0, sz);
     const gold = new THREE.MeshBasicMaterial({ color: 0xffcf4a, toneMapped: false, fog: false });
     const bag = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), gold); bag.scale.set(1, 0.85, 1); bag.position.y = 0.32; bag.name = 'tag-stash-bag';
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 7, 16, 1, true).translate(0, 3.5, 0),
-      new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    // (a soft column of light, 2026-12-22: fades up its height and to nothing at its edges; the flat tint read as a slab)
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 7, 24, 1, true).translate(0, 3.5, 0),
+      new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+        vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vH; void main() { vec4 p = modelViewMatrix * vec4( position, 1.0 ); vN = normalMatrix * normal; vV = - p.xyz; vH = position.y / 7.0; gl_Position = projectionMatrix * p; }',
+        fragmentShader: 'varying vec3 vN; varying vec3 vV; varying float vH; void main() { float f = abs( dot( normalize( vN.xz ), normalize( vV.xz ) ) ); float a = 0.42 * f * f * f * pow( max( 1.0 - vH, 0.0 ), 1.4 ); gl_FragColor = vec4( 1.0, 0.62, 0.12, a );\n#include <colorspace_fragment>\n}' }));
     beam.name = 'tag-stash-beam'; beam.renderOrder = 5;
     for (const m of [bag, beam]) { m.castShadow = m.receiveShadow = false; m.userData.retroSkip = true; }
     g.add(bag, beam); scene.add(g);

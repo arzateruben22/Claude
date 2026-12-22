@@ -1,7 +1,9 @@
 // The max-heat scenarios on the bare physics (Node, no browser): bundles Physics.ts and cars.ts with esbuild and runs
 // tests/max-heat-lib.mjs on a 30 km straight with no barriers, so a held 0.7 g turn can run its full 4 s. Also each
 // car's top speed and 100-150 mph time in its Pursuit (race) tune.
-//   node tests/max-heat-bench.mjs [--cars=rossini-gt,...] [--h=0.15] [--only=turn,low,lane,doublet,flick,keys,jitter,brake,impulse,spin,arc,bend,perf] [--grip=0.8] [--tune=free] [--json=path] [--src=dir]
+//   node tests/max-heat-bench.mjs [--cars=rossini-gt,...] [--h=0.15] [--only=turn,low,lane,doublet,flick,keys,jitter,brake,impulse,spin,arc,bend,perf] [--grip=0.8] [--tune=free] [--mph=200,300,400] [--json=path] [--src=dir]
+// --mph: these speeds for the turns, lane changes, doublets, flicks, keys, thumb noise and spins (since 2026-12-21 the two
+// Unleashed cars do 400 mph in Free Drive, the race tunes 286).
 // --src: another checkout's top-speed-ultra (a START worktree), for the before column.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -15,6 +17,7 @@ mkdirSync(out, { recursive: true });
 const arg = (k, d) => { const a = process.argv.find((a) => a.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const src = resolve(arg('src', root)), H = Number(arg('h', 0.15)), ONLY = arg('only', 'turn,low,lane,doublet,flick,keys,jitter,brake,impulse,spin,arc,bend,perf').split(',');
 const TUNE = arg('tune', 'race');                                     // race (Pursuit) or free (the two Unleashed cars differ)
+const MPHS = arg('mph', '') ? arg('mph', '').split(',').map(Number) : undefined;
 const GRIP = Number(arg('grip', 1));                                  // the road: 0.8 is the rain
 const tag = src === root ? 'cur' : 'src';
 const entry = join(out, `max-heat.${tag}.entry.mjs`), file = join(out, `max-heat.${tag}.bundle.mjs`);
@@ -35,7 +38,7 @@ for (const id of ids) {
     place: (mph, lane) => { p.placeAt(road, 2000, road.laneCenter(lane), mph / MPH); const top = M.SPEC.gears.length; for (let g = 1; g <= top; g++) { p.gear = g; if (((p.vx / M.SPEC.wheelR) * 30 / Math.PI) * M.SPEC.gears[g - 1] * M.SPEC.final < 7200) break; } p.rpm = ((p.vx / M.SPEC.wheelR) * 30 / Math.PI) * p.ratio * M.SPEC.final; },
     step: (k) => { c.steer = k.steer; c.throttle = k.throttle; c.brake = k.brake; p.step(DT, c, road, net); },
   };
-  const r = maxHeatScenarios(env, { only: ONLY });
+  const r = maxHeatScenarios(env, { only: ONLY, mph: MPHS });
   if (ONLY.includes('perf')) {
     // flat out from 60 mph: 100-150, and the top speed (no change over 3 s)
     env.place(60, 1); let t = 0, t100 = -1, t150 = -1, last = 0, still = 0, vmax = 0;

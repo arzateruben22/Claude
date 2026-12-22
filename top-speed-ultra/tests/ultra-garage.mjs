@@ -170,7 +170,7 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
     G.installUltra(()=>({owned,equipped:style===AURORA?{paint:AURORA}:equipped}));
     for(const mode of ['survival','free']){
       calls.length=0;
-      await assert.rejects(game.start(mode),e=>e===stop);
+      await assert.rejects(game.prepareRun(mode),e=>e===stop);   // (start() itself catches a failed start and goes back to the menu)
       assert.equal(game.mode,mode);
       game.configureCar();
       const expected=mode==='free'?style:'';

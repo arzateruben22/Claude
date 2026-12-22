@@ -161,7 +161,9 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    tune, which is the Tempesta's (the Rossini Corsa's until 2026-12-01) numbers field for field. The regression suite's `scarlatta` group measures
    both (2026-12-01, alone on the road: Free Drive 334.3 mph after 40 s flat out, the hypercar's 334.3; 0-60 in 2.26 s
    and 0-100 in 3.83 s, against the hypercar's 1.34 s and 2.63 s and the Tempesta's 3.24 s and 5.66 s, the fan launch
-   being the hypercar's own; Pursuit identical to the Tempesta). The pack's store text says so; the pack is still marked coming soon (not on sale).
+   being the hypercar's own; Pursuit identical to the Tempesta. Since the faster cars of 2026-12-21: Free Drive 398.4 mph
+   after 40 s flat out, the hypercar's 398.4; 0-60 in 1.67 s and 0-100 in 2.73 s, against the hypercar's 1.08 s and 1.84 s
+   and the Tempesta's 2.52 s and 4.19 s). The pack's store text says so; the pack is still marked coming soon (not on sale).
    - **In Free Drive it runs Unleashed:** the highest top speed, the quickest launch and the most grip, downforce
      and braking in the game, and its own ability (Cold Thrust, Ground Lock, Thrust Hop).
    - **In every other mode** (Speed Survival, Races, Time Trial) **it runs the race tune**, with its ability off.
@@ -177,12 +179,16 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
      | Lateral grip at 25 / 40 / 80 m/s | 1.07 / 1.20 / 0.77 g | 1.25 / 1.21 / 0.79 g |
      | Simulation handling (1.0): 0-60, 100-0, lateral g at 40 / 80 m/s | 4.19 s, 90.8 m, 1.07 / 1.18 g | 4.18 s, 90.6 m, 1.10 / 1.19 g |
 
+     **Since 2026-12-21 (the faster cars):** both paid cars' race tune is the Tempesta's numbers field for field, so the two
+     columns are the same: 1,360 hp, 286 mph, 0-60 in 2.4 s, 60 to 150 mph in 4.0 s, 100-0 in 70 m (Arcade;
+     `PROJECT_OC_DYNAMICS.md` section 12). `tests/dynamics.mjs` fails if either ever beats it anywhere.
+
      Those are the plan's measurements: the tune run through the game's `CarPhysics.step` at 120 Hz, outside the
      game. A physics test checks them in the game at both handling extremes (milestone M3 on the hypercar branch; it
      isn't built yet). If any measurement in the game puts the race tune over the Tempesta, the race tune becomes the
      Tempesta's numbers. Races set rivals against your car's own top speed, so a race in the race tune is the same race
      as in a Tempesta.
-   - **Free Drive's distance earnings are capped at the race tune's top speed** (231 mph), so the paid car doesn't
+   - **Free Drive's distance earnings are capped at the race tune's top speed** (286 mph; 231 before 2026-12-21), so the paid car doesn't
      earn credits or XP faster.
    - Its Free Drive runs and run cards are marked "Unleashed". **Before `available: true`:** the Free Drive board
      must show that mark on every Unleashed run (or keep those runs off the board), and so must the run card. It
