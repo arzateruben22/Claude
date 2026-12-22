@@ -462,7 +462,7 @@ function hatOn(hat: GuestLook['hat'], y: Layout, t: Pick<Tools, 'head' | 'lump' 
       // (repair, 2026-12-22) a block over the crown first, as the cap has: a rounded lump alone left the head's square
       // corners out in the knit; the lump on it is the soft top
       head([0, Hh * 0.93, -0.004], [W + 0.042 * s, Hh * 0.4, D + 0.042 * s], c, 'major', { r: 0.05 * s, taperX: [1, 0.94], taperZ: [1, 0.95] });
-      lump([0, Hh * 1.03, -0.008 * s], [W + 0.05 * s, Hh * 0.52, D + 0.046 * s], c, 'big', { e: 0.62 }); head([0, Hh * 0.8, -0.004], [W + 0.048 * s, 0.062 * s, D + 0.048 * s], d, 'major', { r: 0.014 * s }); return;
+      lump([0, Hh * 1.02, -0.008 * s], [W + 0.018 * s, Hh * 0.56, D + 0.014 * s], c, 'big', { e: 0.62 }); head([0, Hh * 0.8, -0.004], [W + 0.048 * s, 0.062 * s, D + 0.048 * s], d, 'major', { r: 0.014 * s }); return;
     case 'bucket': head([0, Hh * 0.98, -0.004], [cw, Hh * 0.38, cd], c, 'major', { r: 0.03 * s, taperX: [1, 0.9], taperZ: [1, 0.9] }); head([0, Hh * 0.8, 0], [W + 0.15 * s, 0.062 * s, D + 0.15 * s], c, 'major', { r: 0.012 * s, taperX: [1, 0.8], taperZ: [1, 0.8] }); head([0, Hh * 0.845, 0], [cw + 0.006, 0.02 * s, cd + 0.006], d, 'flat'); return;
     case 'cowboy':
       head([0, Hh * 1.04, -0.004], [W * 0.98, Hh * 0.5, D * 1.02], c, 'major', { r: 0.05 * s, taperX: [1.04, 0.74], taperZ: [1, 0.92] }); head([0, Hh * 1.285, -0.004], [W * 0.16, 0.02 * s, D * 0.78], shade(c, 0.7), 'tiny'); head([0, Hh * 0.855, -0.004], [W * 1.0 + 0.02 * s, 0.032 * s, D * 1.02 + 0.02 * s], d, 'flat');

@@ -1681,13 +1681,20 @@ export class Crowd {
   /** the camera's view this frame (it has moved already) */
   private lookNow() { const cam = this.c.camera; cam.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this._pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
   private inView(x: number, y: number, z: number) { this._ball.center.set(x, y + 0.9, z); return this.frustum.intersectsSphere(this._ball); }
+  /** whether this view can really show them: from outside, the walls hide whoever is indoors and not close to the camera
+   *  (through the door's glass across the car park they come in with the first second or two's background work) */
+  private canShow(x: number, y: number, z: number) {
+    if (!this.inView(x, y, z)) return false;
+    if (this.stats.state !== 'outside' || !this.indoorAt(x, z)) return true;
+    const P = this.c.camera.position; return Math.hypot(x - P.x, z - P.z) < 16;
+  }
   /** the painted unit someone is drawn from as a card: theirs in this pose, else theirs at rest; -1 when there's none yet.
    *  Painted now behind a cover (if the view can show them), or from a body that's there when nothing else was this frame */
   private cardOf(opts: PersonOptions, p: Person | null, pose: CardPose, rest: CardPose, x: number, y: number, z: number): number {
     const C = this.cards, who = opts.name!, u = C.unitOf(who, pose); if (u >= 0) return u;
     const at = C.unitOf(who, rest), other = at >= 0 ? at : C.unitOf(who, rest === SEATED ? STANDING : SEATED);
     if (this.paintFree) {
-      if (at >= 0 || !this.inView(x, y, z)) return other;
+      if (at >= 0 || !this.canShow(x, y, z)) return other;
       let body = p ?? this.bodyOf(who);
       if (!body) this.sched.run({ who: -200, level: 2, quality: this.pq, reason: this.pendingSwitch ? 'switch' : 'fill', run: () => { body = this.buildTemp(opts); } }, -1, true);
       const v = this.paintFrom(body!, opts, rest); this.keepTemp();
@@ -1702,8 +1709,8 @@ export class Crowd {
   private need: { opts: PersonOptions; pose: CardPose } = { opts: {} as PersonOptions, pose: SEATED };
   private cardNeed() {
     const C = this.cards, P = this.camPoint(); let bd = Infinity;
-    for (const f of this.fillers.values()) { if (C.unitOf(f.opts.name!, f.pose) >= 0) continue; const d = Math.hypot(f.x - P.x, f.z - P.z) + (this.inView(f.x, f.y, f.z) ? 0 : 1000); if (d < bd) { bd = d; this.need.opts = f.opts; this.need.pose = f.pose; } }
-    for (const n of this.npcs) { if (n.mode !== 'held' || (n.p && n.q === this.pq)) continue; const r = this.restPose(n); if (C.unitOf(n.opts.name!, r) >= 0) continue; const d = Math.hypot(n.x - P.x, n.z - P.z) + (this.inView(n.x, n.y, n.z) ? 0 : 1000); if (d < bd) { bd = d; this.need.opts = n.opts; this.need.pose = r; } }
+    for (const f of this.fillers.values()) { if (C.unitOf(f.opts.name!, f.pose) >= 0) continue; const d = Math.hypot(f.x - P.x, f.z - P.z) + (this.canShow(f.x, f.y, f.z) ? 0 : 1000); if (d < bd) { bd = d; this.need.opts = f.opts; this.need.pose = f.pose; } }
+    for (const n of this.npcs) { if (n.mode !== 'held' || (n.p && n.q === this.pq)) continue; const r = this.restPose(n); if (C.unitOf(n.opts.name!, r) >= 0) continue; const d = Math.hypot(n.x - P.x, n.z - P.z) + (this.canShow(n.x, n.y, n.z) ? 0 : 1000); if (d < bd) { bd = d; this.need.opts = n.opts; this.need.pose = r; } }
     return bd < Infinity && C.fits ? this.need : null;
   }
   /** a filler who can see a screen and has no cheering picture yet, the nearest first, while the atlas has a place nobody
@@ -1991,11 +1998,12 @@ export class Crowd {
   }
   /** how high (m) a far figure with no cheering picture is off their seat or the floor now: three or four little jumps, each
    *  person at their own moment (they start at their own time), none with reduced motion */
-  private hop(from: number, until: number, reduced: boolean) { return reduced ? 0 : 0.085 * Math.abs(Math.sin((until - this.T) * Math.PI * 2.2)) * Math.min(1, (this.T - from) * 6); }
+  private hop(from: number, until: number, reduced: boolean) { return reduced ? 0 : 0.085 * Math.abs(Math.sin((until - this.drawnT) * Math.PI * 2.2)) * Math.min(1, (this.drawnT - from) * 6); }
+  private drawnT = 0;
   private drawBodies(dt: number) {
     const C = this.cards, night = this.c.clock().night;
     C.begin();
-    const now = this.T;
+    const now = this.drawnT = this.T;
     // pending reaction clips start at their staggered time
     for (let i = this.pendingClips.length - 1; i >= 0; i--) { const pc = this.pendingClips[i]; if (now >= pc.at + pc.seconds) { this.pendingClips.splice(i, 1); this.clipLog.push({ t: +(now / SECS).toFixed(3), npc: pc.n.key, clip: pc.clip, missed: true }); continue; } if (now >= pc.at) { this.pendingClips.splice(i, 1); if (pc.n.p && (pc.n.draw === 'lod1' || pc.n.draw === 'lod2')) { const seated = !!pc.n.slot && this.slots.get(pc.n.slot)?.seatId !== undefined; this.life.clips.play(pc.n.p, pc.clip, { upper: seated, seconds: pc.seconds, jump: pc.jump }); this.clipLog.push({ t: +(now / SECS).toFixed(3), npc: pc.n.key, clip: pc.clip, lod: pc.n.p.stats().lod, draw: pc.n.draw }); } } }
     const realNow = performance.now() / 1000, reduced = this.c.reduced();
@@ -2006,7 +2014,7 @@ export class Crowd {
       let u = -1, cheers = false;
       if (n.draw === 'card') {
         const own = n.p && n.q === this.pq ? n.p : null, rest: CardPose = seated ? SEATED : STANDING; cheers = now >= n.cheerCardAt && n.cheerCardUntil > now;
-        if (this.paintFree && n.mode === 'live' && !own && this.inView(n.x, n.y, n.z)) this.sched.run(this.bodyJob(n, 2, 'fill'), -1, true);
+        if (this.paintFree && n.mode === 'live' && !own && this.canShow(n.x, n.y, n.z)) this.sched.run(this.bodyJob(n, 2, 'fill'), -1, true);
         const p = n.p && n.q === this.pq ? n.p : null;
         // (someone who has just come and has no body yet, off at the door or the car park, is drawn once they have one)
         u = p || n.mode === 'held' ? this.cardOf(n.opts, p, cheers ? CHEERING : rest, rest, n.x, n.y, n.z) : C.unitOf(n.opts.name!, rest);
@@ -2316,7 +2324,7 @@ export class Crowd {
     const nw = this.life.now(), gn = this.life.tv.gameNight(this.life.weekNow(), nw.day, nw.hour);
     return (u: Unit) => u.fillerOk && !(gn && u.slots.some((id) => DANCE_SET.has(id))) && !u.slots.some((s) => { const h = this.life.res.holder(s); return !!h || (this.slotTaken(s) && !this.fillers.has(s)); }) && u.slots.every((s) => { const sl = this.slots.get(s)!; return Math.hypot(sl.x - P.x, sl.z - P.z) >= minD; });
   }
-  fillerList() { const P = this.viewPoint(); return [...this.fillers.values()].map((f) => ({ slot: f.slot, unit: f.unit, name: f.name, body: this.spares.find((s) => s.opts.name === f.opts.name)?.p.group.uuid ?? null, pose: f.pose, shown: f.shown, as: f.as, dy: +f.dy.toFixed(4), cheers: this.T >= f.cheerAt && f.cheerUntil > this.T, cheersFor: +(f.cheerUntil - this.T).toFixed(2), screen: !!this.sees.get(f.slot)?.length, picture: this.cards.unitOf(f.opts.name!, CHEERING) >= 0, seen: this.inView(f.x, f.y, f.z), d: +Math.hypot(f.x - P.x, f.z - P.z).toFixed(2) })); }
+  fillerList() { const P = this.viewPoint(); return [...this.fillers.values()].map((f) => ({ slot: f.slot, unit: f.unit, name: f.name, body: this.spares.find((s) => s.opts.name === f.opts.name)?.p.group.uuid ?? null, pose: f.pose, shown: f.shown, as: f.as, dy: +f.dy.toFixed(4), cheers: this.drawnT >= f.cheerAt && f.cheerUntil > this.drawnT, screen: !!this.sees.get(f.slot)?.length, picture: this.cards.unitOf(f.opts.name!, CHEERING) >= 0, seen: this.inView(f.x, f.y, f.z), d: +Math.hypot(f.x - P.x, f.z - P.z).toFixed(2) })); }
   /** (2026-12-21) everyone here for the checks: who they are, how they look, where, how they're drawn, and whether the far
    *  card they'd be drawn as is painted from them */
   people() {

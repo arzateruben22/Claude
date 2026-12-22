@@ -157,8 +157,8 @@ if (pages.length) {
   const stroll = (page) => page.evaluate(() => {
     const o = window.__onfoot; o.freeze(true);
     const f = o.frame(), P = o.areas().patioBox, G = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]], made = () => o.builds(1e9).builds.length, painted = () => o.peopleBrief().atlasWork.painted;
-    const out = { frames: 0, inFrame: 0, most: 0, painted: 0, popped: [], walked: 0 }; let was = null;
-    const go = (n, watch) => { for (let i = 0; i < n; i++) { const b = made(), p = painted(); o.stepFrames(1, 1 / 30); out.frames++; out.inFrame += made() - b; const d = painted() - p; out.most = Math.max(out.most, d); out.painted += d; const now = new Map(o.fillers().map((x) => [x.slot + x.name, x])); if (watch && was) for (const [k, x] of now) { const w = was.get(k); if (x.as !== 'none' && x.seen && (w ? w.as === 'none' && w.seen : true)) out.popped.push(x.name); } was = now; } };
+    const out = { frames: 0, inFrame: 0, most: 0, painted: 0, popped: [], gone: [], walked: 0 }; let was = null;
+    const go = (n, watch) => { for (let i = 0; i < n; i++) { const b = made(), p = painted(); o.stepFrames(1, 1 / 30); out.frames++; out.inFrame += made() - b; const d = painted() - p; out.most = Math.max(out.most, d); out.painted += d; const now = new Map(); for (const x of o.guests()) if (x.kind === 'guest' && x.draw !== 'off') now.set(x.name, 'live'); for (const x of o.fillers()) { now.set(x.name, x.as !== 'none' ? 'far' : x.seen ? 'missing' : 'away'); if (watch && was && x.seen) { const w = was.get(x.name); if (x.as !== 'none' && (w === undefined || w === 'missing')) out.popped.push(x.name); if (x.as === 'none' && (w === 'live' || w === 'far')) out.gone.push(x.name); } } was = now; } };
     o.go(...G(10.9, 1.2)); go(60, false);
     for (const q of [G(P.u0 + 1, -2.75), G(P.u1 - 1, -2.75)]) { const t = o.tap(...q); out.walked += t ? t.length : 0; for (let g = 0; g < 700 && (g < 3 || o.pos().moving); g++) go(1, true); }
     out.left = o.fillers().filter((x) => x.as === 'none').length; out.fillers = o.fillers().length; return out;
@@ -205,7 +205,7 @@ if (pages.length) {
     page = await open(v, { reduce: v === 'vv', asLoaded: v === 'vv' });
     if (v === 'vv') {
       const w = await stroll(page);
-      check(`${at}: straight after the load, no body is built outside the time budget, one far painting a frame at most, and nobody pops up in front of you`, w.walked > 15 && w.inFrame === 0 && w.most <= 1 && w.painted > 0 && w.popped.length === 0, `${w.frames} frames, ${w.walked.toFixed(1)} m from the door to the patio's far end; ${w.painted} painted, ${w.most} at most in a frame, ${w.inFrame} bodies built in a drawn frame, ${w.popped.length} popped up ${w.popped.slice(0, 5).join(', ')}; ${w.left} of ${w.fillers} still to come into sight`);
+      check(`${at}: straight after the load, no body is built outside the time budget, one far painting a frame at most, and nobody pops up or vanishes in front of you`, w.walked > 15 && w.inFrame === 0 && w.most <= 1 && w.painted > 0 && w.popped.length === 0 && w.gone.length === 0, `${w.frames} frames, ${w.walked.toFixed(1)} m from the door to the patio's far end; ${w.painted} painted, ${w.most} at most in a frame, ${w.inFrame} bodies built in a drawn frame, ${w.popped.length} popped up ${w.popped.slice(0, 5).join(', ')}, ${w.gone.length} vanished ${w.gone.slice(0, 5).join(', ')}; ${w.left} of ${w.fillers} still to come into sight`);
       const g = await goal(page);
       check(`${at}: with reduced motion nobody hops`, g.cheered >= 3 && g.moved === 0, `${g.cheered} cheered, ${g.picture} in their own cheering picture, ${g.moved} moved`);
     }
