@@ -2142,6 +2142,10 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 
 - **2026-12-22, ~9:12 AM PT: a second chat.** Owner: "Yes start the second chat now". It takes the nine paused jobs on its own machine.
 
+- **2026-12-22, ~9:38 AM PT: speed it up.** Owner, with a post about 100+ agents rebuilding Manhattan
+  (`owner-refs/images/speed-comparison-2026-12-22/`): "This is ridiculous!!! Speed this project up!!" The neon HUD and menus, hotter Pursuit,
+  and Cops and Robbers each move to a chat with its own machine.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

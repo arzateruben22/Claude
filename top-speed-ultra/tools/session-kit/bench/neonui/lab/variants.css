@@ -1,0 +1,16 @@
+.app:is([data-v="B"],[data-v="C"]) .nx-arc{display:none}.app:is([data-v="B"],[data-v="C"]) .hud-plate>.hud-speed{height:auto}.app[data-skin][data-hud][data-v="C"] .hud-plate>.hud-speed{position:absolute;height:96px}
+.app:is([data-v="B"],[data-v="C"]) .hud-rpm{display:none}
+/* B rim: the plate's own edge is the gauge */
+.app[data-skin][data-hud][data-v="B"] .hud-plate { padding: 12px 14px 10px 16px; border-radius: 22px; }
+.app[data-skin][data-hud][data-v="B"] .hud-plate::before { padding: 4px; opacity: 1; background: conic-gradient(from 270deg at 50% 100%, #2fe6ff 0, #8a63ff calc(var(--f) * 90deg), #ff3fd0 calc(var(--f) * 135deg), #ff2d46 calc(var(--f) * 180deg), rgba(255,255,255,.2) 0 180deg, transparent 0); }
+.app[data-skin][data-hud][data-v="B"] .hud-row { height: 44px; } .app[data-skin][data-hud][data-v="B"] .hud-mph { font-size: 50px; line-height: 44px; } .app[data-skin][data-hud][data-v="B"] .hud-unit { font-size: 12px; } .app[data-skin][data-hud][data-v="B"] .hud-gear { font-size: 22px; }
+/* C dial: a round twin of the map, the rest beside it with no box */
+.app[data-skin][data-hud][data-v="C"] .hud-plate { height: 100px; padding: 0; display: block; background: linear-gradient(90deg, rgba(7,9,18,.8) 60%, rgba(7,9,18,.62)); border-radius: 50px 18px 18px 50px; box-shadow: none; }
+.app[data-skin][data-hud][data-v="C"] .hud-plate::before { display: none; }
+.app[data-skin][data-hud][data-v="C"] .hud-speed { position: absolute; left: 2px; top: 2px; width: 96px; height: 96px; }
+.app[data-skin][data-hud][data-v="C"] .lab-arc { position: absolute; left: 0; top: 0; }
+.app[data-skin][data-hud][data-v="C"] .hud-row { position: absolute; inset: 24px 0 auto; height: 44px; display: block; text-align: center; }
+.app[data-skin][data-hud][data-v="C"] .hud-mph { display: block; font-size: 38px; line-height: 38px; text-align: center; } .app[data-skin][data-hud][data-v="C"] .hud-unit { display: block; font-size: 12px; margin-top: 4px; }
+.app[data-skin][data-hud][data-v="C"] .hud-gear { position: absolute; left: 104px; top: -14px; font-size: 24px; min-width: 0; }
+.app[data-skin][data-hud][data-v="C"] .hud-floor { position: absolute; left: 124px; top: -6px; }
+.app[data-skin][data-hud][data-v="C"] .hud-stats { position: absolute; left: 106px; top: 46px; display: grid; max-height: none; gap: 2px; } .app[data-skin][data-hud][data-v="C"] .hud-stats div::before { content: none !important; }

@@ -18,9 +18,18 @@ Continue Project OC (OC Ultra) in the repo arzateruben22/claude, branch claude/p
 `founder`), Ultra add-on (`ultraaddon`), OC Vespera (`vespera`), Pursuit drops (`drops`), online rooms (`online`), neon pass 4 (`neon3`). Still running in the
 old chat: the Ultra fix, v97's pieces, hotter Pursuit, neon HUD and menus, Cops and Robbers, ChatGPT's three pull requests.
 
-**Two chats from 9:15 AM PT, 2026-12-22** (owner: "Yes start the second chat now"). The first chat finishes the Ultra fix, v97, hotter Pursuit, the neon HUD and
-menus, Cops and Robbers and ChatGPT's pull requests. The second chat has the nine paused jobs. **Only the first chat lands work on `claude/pursuit-one` and updates
-the two live links**, until the owner says it has ended; then the second chat does both.
+**Five chats from 9:45 AM PT, 2026-12-22**, each on its own machine (owner: "Yes start the second chat now", then "Speed this project up!!"):
+
+| Chat | Jobs |
+|---|---|
+| Main ("Project OC continuation") | Ultra freeze fix; v97 (Chad and Kate, doors, HD menu cars, glass chat, crowd); ChatGPT's pull requests and stadium; all merging, both live links |
+| Second machine | The Schefller's inside and roof, Luna, faster cars, Founder 333 with flames, Ultra add-on, Vespera, Pursuit drops, neon pass 4, online rooms |
+| Neon HUD and menus | `claude/neon-ui-2026-12-22` |
+| Hotter Pursuit | `claude/pursuit-crazier-2026-12-21` (rules, tuning) and `claude/pursuit-show-2026-12-22` (what you see and hear) |
+| Cops and Robbers | `claude/cops-robbers-2026-12-21` |
+
+**Only the main chat lands work on `claude/pursuit-one` and updates the two live links**, until the owner says it has ended; then the second machine's chat does both.
+Test and picture scripts from the main chat's machine: `tools/session-kit/bench/<name>/`.
 
 Rules the owner gave in the old chat that are not in `CLAUDE.md`:
 
