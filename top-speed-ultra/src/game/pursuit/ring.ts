@@ -100,6 +100,9 @@ export class Ring {
       const ahead = lead + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 45, s = v.s + ahead;
       if (ahead < R.near * 0.8 || pickups.byJunction(p, s)) { W.junction++; continue; }
       if (pickups.list.some((o) => o.gone < 0 && o.path === p && Math.abs(o.s - s) < R.apart)) { W.near++; continue; }
+      // (not in a bend you are already at the tyres' limit in: it would take over a car that is sliding)
+      const turn = (p.heading(Math.min(p.len, s + 40)) - p.heading(Math.max(0, s - 40))) / 80;
+      if (Math.abs(turn) * v.v * v.v > R.push) { W.clean++; continue; }
       const first = Math.floor(this.r() * p.lanes);
       for (let i = 0; i < p.lanes; i++) {
         const lane = (first + i) % p.lanes, d = p.laneCenter(lane);

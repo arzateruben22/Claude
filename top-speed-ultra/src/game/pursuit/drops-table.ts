@@ -71,6 +71,7 @@ export const DROPS = {
     own: 3,                          // s the player must have steered for himself since the last ride
     lead: 5.5, near: 200, far: 520,  // it shows itself about this many s ahead, within these metres
     retry: 1,                        // no spot now: tries again this soon
+    push: 7.5,                       // m/s2: the most the bend it stands in may ask of the tyres at your speed
     lanes: 3, room: 1500, bend: 500, // the road it needs: lanes, metres of clean stretch after it, the tightest bend's radius
     apart: 70,                       // m from any other pickup, or anything lying on the road
     take: 2.3, behind: 30, lift: 1.75,   // m: swing through it; passed by; its middle over the road
