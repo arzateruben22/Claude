@@ -4393,7 +4393,7 @@ export class Game {
     // Restrict only the main High view. Mirrors, the sky inset, photo mode
     // and reflections use their own cameras. Never share a visibility mask.
     const clipped = streets && (this.benchQ ?? this.settings.quality)==='high' && !this.photo ? streets : null;
-    const {sky,stars,mountains}=this.env;
+    const {sky,stars,mountains}=this.env, hills=this.env.hills?.mesh, filmOrder=hills?.renderOrder ?? 0;
     const skyOrder=sky.renderOrder, starOrder=stars.renderOrder, hillOrder=mountains.renderOrder;
     // Neon pass 3: the street kit's families hold the tiles in this view (District.kitView: only when that set changes)
     streets?.kitView(this.camera);
@@ -4402,7 +4402,7 @@ export class Game {
       // Fill depth with the road and architecture before the full-screen
       // atmospheric shader. Keep the sky, stars and ridge in their original
       // order relative to one another, ahead of transparent cloud sprites.
-      sky.renderOrder=100; stars.renderOrder=101; mountains.renderOrder=102;
+      sky.renderOrder=100; stars.renderOrder=101; mountains.renderOrder=102; if (hills) hills.renderOrder=103;
     }
     // the paint's near-eye terms (car-mats.ts EYE: the Vela E's sky in its clear coat, the free cars' night lift) for this
     // render only, and only from the seat or the hood camera: not the intro's outside shots, the look back, a venue's
@@ -4426,7 +4426,7 @@ export class Game {
     EYE.value = 0;
     if(clipped) {
       clipped.clipTiles(null);
-      sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder;
+      sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder; if (hills) hills.renderOrder=filmOrder;
     }
     // (with the probe's step this frame: its face or its filter is this frame's work too)
     this.perfCalls = info.render.calls + this.probe.frameCalls; this.perfTris = info.render.triangles + this.probe.frameTris;
