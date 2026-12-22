@@ -173,10 +173,12 @@ export class PlayerCar {
   private fitDoor(c: CarConfig) {
     if (this.door) { this.door.dispose(); this.door = null; }
     if (!this.exterior) return;
-    // (on the Vespera body the stock exterior and the Vespera swap with the view: the door rides on the sprung body, and
-    // the stock mirror stays on the stock exterior)
+    // (on the Vespera body the stock exterior and the Vespera swap with the view: the door rides on the sprung body. The
+    // Vespera has no door mirrors, so the stock one, which you see from the seat, rides on the leaf and shows only there:
+    // left on the stock body, the rising leaf cut through it)
     const host = this.cherry ? this.body : this.exterior;
-    const mirror = this.cherry ? null : (this.exterior.userData.doorMirror as THREE.Object3D | undefined) ?? null;
+    const mirror = (this.exterior.userData.doorMirror as THREE.Object3D | undefined) ?? null;
+    if (this.cherry && mirror) mirror.visible = this.exterior.visible;
     this.door = buildCarDoor(c.car, this.doorKind, this.mats, c.quality, mirror, this.exterior, this.cherry?.group ?? this.exterior);
     host.add(this.door.group);
     // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
@@ -345,6 +347,7 @@ export class PlayerCar {
   }
 
   private buildCarAndCockpit(c: CarConfig) {
+    if (this.door) { this.door.dispose(); this.door = null; }   // (its mirror goes back on the old body, and out with it)
     this.releaseBodywork();
     if (this.exterior) disposeGeometry(this.exterior);
     this.restoreCabinLight();
@@ -572,6 +575,7 @@ export class PlayerCar {
       // Group visibility preserves every lamp's actual individual on/off state.
       this.cherry.group.visible=v;
       this.exterior.visible=!v;
+      const dm=this.exterior.userData.doorMirror as THREE.Object3D|undefined; if(dm)dm.visible=!v;
     }
     if (this.interior) for (const m of this.interior.mirrors) m.active = !v;
   }

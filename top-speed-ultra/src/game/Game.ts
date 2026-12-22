@@ -4178,14 +4178,14 @@ export class Game {
   private cabinSun() { const o = this.cabinSunO, e = this.env; o.dir = e.sunDir; o.color = e.sun.color; o.sky = e.hemi.color; o.intensity = e.sun.intensity; o.skyIntensity = e.hemi.intensity; return o; }
   // (Drive on with the chase camera: the rig stands where it stopped while you are on foot, and swings in behind the car
   // again as it wakes, 9 m/s at first; so the step ends beside it, not on it. The view leaves the step's last place, kept
-  // with the car, for the live rig over a second, driving or not)
+  // with the car, for the live rig over a second and a half, driving or not)
   private chaseHome: { p: THREE.Vector3; q: THREE.Quaternion; car: THREE.Vector3; fov: number; t: number } | null = null;
   private updateCamera(dt: number) {
     this.placeCamera(dt);
     const j = this.chaseHome, c = this.camera, car = this.car.root.position;
     if (!j || this.crossing?.active) return;
     if (this.view3() !== 'chase' || this.photo || j.p.distanceToSquared(c.position) > 400) { this.chaseHome = null; return; }
-    j.t = Math.min(1, j.t + Math.min(dt, 1 / 16));
+    j.t = Math.min(1, j.t + Math.min(dt, 1 / 16) / 1.5);
     const k = j.t * j.t * (3 - 2 * j.t);
     j.p.add(car).sub(j.car); j.car.copy(car);                       // (it goes along with the car)
     c.position.lerpVectors(j.p, c.position, k); c.quaternion.slerpQuaternions(j.q, c.quaternion, k);

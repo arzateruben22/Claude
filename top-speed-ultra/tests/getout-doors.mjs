@@ -358,8 +358,9 @@ async function visit(id, link, s, lane) {
       const o = window.__onfoot, g = window.__game, yaw = g.car.root.rotation.y, cx = g.phys.x, cz = g.phys.z;
       const W = (x, y, z) => [cx + x * Math.cos(yaw) + z * Math.sin(yaw), y, cz - x * Math.sin(yaw) + z * Math.cos(yaw)];
       // (a butterfly's leaf goes up inside a 0.9 m bay with room to spare, so that bay need not limit it: it must stay
-      // clear there, and be limited, and still clear, with the neighbour 0.15 m off)
-      const tight = o.neighbour(0.15), r = o.neighbour(0.9);
+      // clear there, and be limited, and still clear, with the neighbour 0.3 m off. Its leaf needs 0.25 m to open the
+      // least it may, 0.35 of the way: nobody gets out of a car through less)
+      const tight = o.neighbour(0.3), r = o.neighbour(0.9);
       o.posedDoor(1);
       o.camera([...W(-1.9, 3.6, -4.6), ...W(-1.3, 0.6, -0.2)]);
       for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame);
