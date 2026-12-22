@@ -265,6 +265,7 @@ button { -webkit-tap-highlight-color: var(--clear); }
 .overlay { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 130px;   /* keep scrolled-to controls above the sticky dock and panel footers */
   padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 .overlay.center { display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 45%, var(--scrim) 0%, var(--scrim-2) 100%); }
+.overlay:has(> .panel[role="alertdialog"]) { z-index: 70; }   /* "Graphics reset" and "Started on Retro Low" lie over everything: on a phone the menu's tab bar (38) covered their one button */
 
 /* a panel: smoked violet glass, a chrome hairline frame with a sunset edge along the top, two corners cut. The last
    row (Done, Back) stays in reach. */

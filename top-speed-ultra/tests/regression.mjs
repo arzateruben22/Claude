@@ -4496,7 +4496,7 @@ await group('progression', async (use) => {
       await settingsSection(page, 'testing');
       const t = page.getByLabel(LABEL);
       if (on) await t.check(); else await t.uncheck();
-      await done();
+      await page.locator('.panel.settings').getByRole('button', { name: 'Done', exact: true }).click(); await toMenu();   // (Settings has no tab bar: its own Done)
     };
     const state = () => game(page, () => {
       const g = window.__game; g.profile.save();

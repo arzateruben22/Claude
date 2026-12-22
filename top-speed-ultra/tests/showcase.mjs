@@ -12,7 +12,7 @@ const browser=await venueBrowser();
 try {
   for (const [quality,style] of [['low','retro'],['ultra','standard']]) {
     const p=await browser.newPage({viewport:{width:375,height:812}});
-    p.setDefaultTimeout(900000);
+    p.setDefaultTimeout(Number(process.env.WAIT)||900000);
     const errors=[];
     p.on('pageerror',e=>{errors.push(e.message); console.log(e.message.slice(0,180));});
     await p.addInitScript(({quality,style})=>{
@@ -70,8 +70,9 @@ try {
       await view.getByText(/This link is unavailable/).waitFor();
       assert.equal(await view.locator('canvas').count(),0);
       assert.doesNotMatch(await view.textContent(),/Rossini GT|First Light|Vela E/);
-      await view.getByRole('button',{name:'Open game'}).click();
+      await p.locator('.nx-t [data-tab="race"]').click();   // (the menu's tab bar is the way out to the game, 2026-12-22)
       await view.waitFor({state:'detached'});
+      assert.ok(await p.getByRole('button',{name:/^Start (run|pursuit)$/}).isVisible());
       console.log('Passed showroom, device board, private defaults and unavailable public card', quality);
     }
     assert.deepEqual(errors,[]);

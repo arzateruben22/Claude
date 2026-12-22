@@ -179,13 +179,15 @@ try {
   if (!only.length || ['swipe', 'handover', 'strip'].some((k) => only.includes(k))) {
     const { ctx, page, errors } = await open();
     try {
-      const cars = await carsOf(page);
+      let cars = await carsOf(page);
       const first = await page.evaluate(() => [...document.querySelectorAll('.mp-car .car-still')].map((c) => ({ ready: c.dataset.ready === '1', up: c.tagName === 'IMG' ? c.complete && c.naturalWidth > 0 : false })));
       const waited = await picturesReady(page);
       const home = await page.evaluate(() => window.__canvasMemory());
       console.log(`  (cards with their car's picture as the menu came up: ${first.filter((c) => c.ready).length} of ${first.length}; all of them ${(waited / 1000).toFixed(1)} s later here; canvases on the home page: ${MB(home.total)} MB, ${MB(home.cars)} of them the cars')`);
       save('home.png', await shot(page));
       const g = await openGarage(page), clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 }, opened = await page.evaluate(() => window.__opened);
+      // (Home's row starts with the car you drive, the garage's order is its own, 2026-12-22: g.xs follows the garage's)
+      const row = await cardIds(page); if ([...row].sort().join() !== [...cars].sort().join()) throw new Error(`Home shows ${cars.join()}, the garage ${row.join()}`); cars = row;
       // the swipe: from the first car to the last, 0.4 s a card with the least of a rest between, as a player flicks through
       const film = []; let peak = { total: 0, cars: 0 };
       if (!only.length || only.includes('swipe') || only.includes('handover')) {
