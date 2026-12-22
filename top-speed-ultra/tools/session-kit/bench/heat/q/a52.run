@@ -1,0 +1,1 @@
+node tests/max-heat-runs.mjs --runs=80 --bots=average,strong '--sweep=hold.see=170,hold.look=0;nitro.push=8;thin.5=0.6'

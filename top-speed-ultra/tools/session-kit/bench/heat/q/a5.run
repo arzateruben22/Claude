@@ -1,0 +1,1 @@
+for i in 1 2; do for b in weak average strong; do node tests/max-heat-runs.mjs --bots=$b --runlog=$i > /tmp/claude-0/s/578810119474/scratchpad/heat/log-$b-$i.txt; done; done

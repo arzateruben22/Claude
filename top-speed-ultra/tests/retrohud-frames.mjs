@@ -45,7 +45,7 @@ async function boot(skin, opts) {
     window.setup = (cam) => {
       const m = g.findMain('I-405 North'); let best = null;
       for (let s0 = 3000; s0 < m.len - 1000; s0 += 100) { let k = 0; for (let s = s0; s < s0 + 700; s += 25) k = Math.max(k, Math.abs(m.sample(s).k)); if (!best || k < best.k) best = { s0, k }; if (k < 1 / 3000) break; }
-      g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800); g.placeCar(m, best.s0 + 100, 1, 30); g.apLane = 1; g.phys.handling = 0.5; g.input.clear(); g.setCam(cam);
+      g.testHold = true; g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800); g.placeCar(m, best.s0 + 100, 1, 30); g.apLane = 1; g.phys.handling = 0.5; g.input.clear(); g.setCam(cam);
     };
   });
   const frames = async (n) => { const f0 = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout: 300000 }); };
