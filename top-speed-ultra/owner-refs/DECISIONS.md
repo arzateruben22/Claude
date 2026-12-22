@@ -1972,6 +1972,17 @@ top. Players can still raise the Engine slider.
 
 Brief: `owner-refs/briefs/pursuit-crazier-2026-12-21.md`.
 
+## 2026-12-21 ~6:41 PM PT: an auto-drive power-up that collects gems, and an ultra-rare drop onto the loop track
+
+> Make a power up to have auto drive as well too for like 10 seconds and let's you collect some gems too etc. And make an ultra
+> rare drop where it loads the hot wheels like track that we designed a while ago and you just collect gems too. It's to go
+> super fast and seamlessly drive going on a crazy track. But this should be very rare to have this drop as well too.
+
+Decided: two more things to find in Pursuit. (1) **Autopilot**: about 10 seconds in which the car drives itself, fast and clean,
+down a line of gems. (2) **The loop track** (our own "Loop Lab", designed earlier; never named after a toy brand): an ultra-rare
+drop that sends you, with no loading screen, onto a crazy looping track at huge speed to collect gems, then back into the chase.
+Brief: `owner-refs/briefs/pursuit-drops-2026-12-21.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
