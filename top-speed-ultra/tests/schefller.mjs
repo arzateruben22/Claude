@@ -85,8 +85,7 @@ if (only.includes('rooms')) {
   const { gpuMemInit } = await import('./gpu-mem.mjs'), { browser, page, errors } = await open(`${PAGE}?hint=0&quality=${quality}`, [[gpuMemInit]]);
   try {
     await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { polling: 300 }); assert.equal(await page.evaluate(() => window.__onfootError ?? null), null);
-    // (what the street uploads the first time it comes into view is the street's own: it is all looked at before this)
-    const before = await page.evaluate(([d, h]) => { const f = window.__onfoot; f.freeze(true); f.setClock(d, h); f.view('first'); for (const x of [-5172, -5085]) { f.go(x, x < -5100 ? -8436 : -8395); for (let a = 0; a < 360; a += 45) { f.look(a, 0); f.stepFrames(3, 1 / 30, null, 99); } } f.go(-5172, -8436); f.look(180, 2); f.stepFrames(4, 1 / 30, null, 99); if (f.schefller().built) throw Error('it was built too soon'); const s = f.stats(); return { mb: window.__gpuMem.snap().total ?? window.__gpuMem.snap(), tex: s.textures, geo: s.geometries }; }, [day, +hour]);
+    await page.evaluate(([d, h]) => { const f = window.__onfoot; f.freeze(true); f.setClock(d, h); }, [day, +hour]);
     const seen = [];
     for (const [name, v] of Object.entries(VIEWS)) await check(`rooms ${quality} ${W}x${H}: ${name} is inside its budget`, async () => {
       const r = await page.evaluate(([l, x, z, yaw, pitch, view, cat, pre]) => {
@@ -97,10 +96,16 @@ if (only.includes('rooms')) {
       assert(r.calls <= b[0] && r.triangles <= b[1], `${r.state}: ${r.calls} calls, ${r.triangles} triangles; it may take ${b.join(' and ')}`); return `${r.state}: ${r.calls}/${b[0]} calls, ${r.triangles}/${b[1]} triangles${r.blind ? ', street not drawn' : ''}`;
     });
     await check(`rooms ${quality}: at most 12 MB more on the GPU, all of it back when you walk away`, async () => {
-      const mb = (s) => s.total ?? s, inb = await page.evaluate(() => ({ mb: window.__gpuMem.snap().total ?? window.__gpuMem.snap(), geo: window.__onfoot.stats().geometries }));
-      const after = await page.evaluate(() => { const f = window.__onfoot; f.go(-5172, -8436); f.look(180, 2); f.stepFrames(10, 1 / 30, null, 99); f.stepFrames(4, 1 / 30, null, 99); const s = f.stats(); return { mb: window.__gpuMem.snap().total ?? window.__gpuMem.snap(), tex: s.textures, geo: s.geometries, built: f.schefller().built }; });
-      const more = mb(inb.mb) - mb(before.mb), left = mb(after.mb) - mb(before.mb); assert.equal(after.built, false); assert(quality !== 'low' || more <= 12, `${more.toFixed(1)} MB more`); assert(left < 1.5 + (quality === 'low' ? 0 : 4), `${left.toFixed(1)} MB not given back`);
-      return `${more.toFixed(1)} MB more inside, ${left.toFixed(1)} MB left after; geometries ${before.geo}, ${inb.geo}, ${after.geo}; textures ${before.tex}, then ${after.tex}`;
+      // At four in the morning, with nobody about: Diamond Boulevard's guests bring their own bodies as they come, building
+      // or no building. The street is all looked at first, so what it uploads on first sight is not counted here either.
+      // Two visits, so anything kept from each one shows.
+      const away = () => page.evaluate(() => { const f = window.__onfoot; f.view('first'); f.go(-5100, -8360); f.look(180, 2); f.stepFrames(14, 1 / 30, null, 99); const s = window.__gpuMem.snap(10), k = f.stats(); return { mb: s.total, of: [s.tex, s.rb, s.buf, s.fb, s.nTex, s.nBuf], geo: k.geometries, tex: k.textures, built: f.schefller().built }; });
+      await page.evaluate(() => { const f = window.__onfoot; f.setClock('Sun', 4); f.view('third'); f.stepFrames(4, 1 / 30, null, 99); f.view('first'); for (const [x, z] of [[-5172, -8436], [-5085, -8395], [-5100, -8360]]) { f.go(x, z); for (let a = 0; a < 360; a += 45) { f.look(a, 0); f.stepFrames(3, 1 / 30, null, 99); } } });
+      const look = async () => { for (const v of Object.values(VIEWS)) await page.evaluate(([l, x, z, yaw, pitch, view, cat]) => { const f = window.__onfoot, T = f.schefllerTest; if (l === 'street') { T.put('L'); f.go(x - 5100, z - 8350); } else T.put(l, x, z); if (cat != null) T.cat(cat); f.view(view ?? 'first'); f.look(yaw, pitch); f.stepFrames(6, 1 / 30, null, 99); }, v); return page.evaluate(() => window.__gpuMem.snap().total); };
+      await look(); const before = await away(), most = await look(), after = await away(), again = (await look(), await away()), more = most - before.mb, left = after.mb - before.mb, second = again.mb - after.mb;
+      assert.equal(before.built || after.built || again.built, false, 'it stood on after you left'); assert(quality !== 'low' || more <= 12, `${more.toFixed(1)} MB more`);
+      for (const k of [left, second]) assert(k < 1.5 + (quality === 'low' ? 0 : 4), `${k.toFixed(1)} MB not given back: ${JSON.stringify([before, after, again])}`);
+      return `${more.toFixed(1)} MB more inside; left after a visit ${left.toFixed(1)} MB, after the next ${second.toFixed(1)}; geometries ${before.geo}, ${after.geo}, ${again.geo}; textures ${before.tex}, ${after.tex}, ${again.tex}`;
     });
     await check(`rooms ${quality}: no errors on the page`, () => assert.deepEqual(errors, []));
   } finally { await browser.close(); }

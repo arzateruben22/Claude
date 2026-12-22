@@ -34,6 +34,17 @@ export interface HouseCtx {
   avatar: () => Person | null; hemi: THREE.HemisphereLight | null; sun: THREE.DirectionalLight; toCar: () => void;
 }
 /** build when you are this near the doors; give it all back beyond the second */
+/** a far car as a body and a cabin, 20 triangles, the size of the one it stands for */
+function boxCar(like: THREE.BufferGeometry) {
+  like.computeBoundingBox(); const b = like.boundingBox!, w = b.max.x, H = b.max.y, P: number[] = [], N: number[] = [], C: number[] = [], L = b.max.z - b.min.z;
+  const put = (x: number, y0: number, y1: number, z0: number, z1: number, t: number, top: number) => {
+    const q = (a: number[], u: number[], c: number[], d: number[], n: number[], k: number) => { P.push(...a, ...u, ...c, ...a, ...c, ...d); for (let i = 0; i < 6; i++) { N.push(...n); C.push(k, k, k); } };
+    q([-x, y1, z1], [x, y1, z1], [x, y1, z0], [-x, y1, z0], [0, 1, 0], top); q([x, y0, z1], [x, y0, z0], [x, y1, z0], [x, y1, z1], [1, 0, 0], t); q([-x, y0, z0], [-x, y0, z1], [-x, y1, z1], [-x, y1, z0], [-1, 0, 0], t);
+    q([-x, y0, z1], [x, y0, z1], [x, y1, z1], [-x, y1, z1], [0, 0, 1], t); q([x, y0, z0], [-x, y0, z0], [-x, y1, z0], [x, y1, z0], [0, 0, -1], t);
+  };
+  put(w, 0.2, H * 0.6, b.min.z, b.max.z, 0.9, 1); put(w * 0.84, H * 0.6, H, b.min.z + L * 0.27, b.max.z - L * 0.14, 0.12, 1);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
+}
 const COME = 48, GO = 66, FADE = [30, 42];
 const row = (id: LevelId) => (id === 'L' ? 0 : id === 'R' ? 1 : Number(id));
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -193,9 +204,9 @@ export class Schefller {
     g.setIndex([0, 1, 2, 0, 2, 3]); const m = this.path = new THREE.Mesh(g, walk.material); m.name = 'schefller-path'; m.receiveShadow = true; this.root.add(m);
   }
   release() {
-    this.work = null; this.small = null; this.c.sun.shadow.autoUpdate = true; this.shadeAt = null; const b = this.built; if (!b) return; this.built = null; this.house.ready = false; this.house.toStreet(); this.openShell(false); this.c.door.on = true; this.c.refresh();
-    this.sound.dispose(); b.host.dispose(); b.cat.dispose(); b.atlas.dispose(); const seen = new Set<unknown>();
-    for (const o of [...this.root.children]) { if (o === this.path) continue; this.root.remove(o); if (o === this.far) this.far = null; o.traverse((k) => { const m = k as THREE.Mesh; if (!m.isMesh) return; for (const d of [m.geometry, ...[m.material].flat()]) if (d && !seen.has(d)) { seen.add(d); d.dispose(); } }); } b.under.dispose();
+    this.work = null; this.small = null; if (this.lots) for (const l of this.lots) l.box.dispose(); this.lots = null; this.far?.dispose(); if (this.far) this.root.remove(this.far); this.far = null; this.c.sun.shadow.autoUpdate = true; this.shadeAt = null; const b = this.built; if (!b) return; this.built = null; this.house.ready = false; this.house.toStreet(); this.openShell(false); this.c.door.on = true; this.c.refresh();
+    this.sound.dispose(); for (const g of [b.stairs.tall, b.stairs.a, b.stairs.b]) g.dispose(); b.host.group.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose()); b.host.dispose(); b.cat.dispose(); b.atlas.dispose(); const seen = new Set<unknown>();
+    for (const o of [...this.root.children]) { if (o === this.path) continue; this.root.remove(o); o.traverse((k) => { const m = k as THREE.Mesh; if (!m.isMesh) return; for (const d of [m.geometry, ...[m.material].flat()]) if (d && !seen.has(d)) { seen.add(d); d.dispose(); } }); } b.under.dispose();
   }
   /** the preset changed: build it again to suit, at once if it was standing */
   setQuality() { const b = this.built; if (!b && !this.work) return; const id = this.house.id, p = this.c.player, at = [p.x, p.z]; this.release(); this.buildNow(); if (id !== 'street') this.house.put(id, at[0], at[1]); }
@@ -269,31 +280,34 @@ export class Schefller {
     this.shades();
     // the light: the lamps are always on; the daylight is the hour's; both read the same whatever the page's exposure
     const day = this.c.daylight(); u.uGain.value = 0.98 / this.c.renderer.toneMappingExposure; u.uLamp.value.setRGB(0.98, 0.86, 0.69).multiplyScalar(1 - 0.14 * day); u.uDay.value.setRGB(0.95, 0.98, 1).multiplyScalar(day * 0.9); u.uSky.value.setRGB(0.02 + 0.5 * day, 0.03 + 0.68 * day, 0.06 + 0.86 * day); u.uGloss.value = 1;
-    if (this.c.hemi) { this.hemi = this.c.hemi.intensity; if (n) this.c.hemi.intensity = Math.max(this.hemi, this.c.quality() === 'low' ? (this.blind ? 1.15 : 0.62) : 0.5); }
+    if (this.c.hemi) { this.hemi = this.c.hemi.intensity; if (n) this.c.hemi.intensity = Math.max(this.hemi, this.c.quality() === 'low' ? (this.blind ? 1.15 : 0.62) : this.blind ? 0.95 : 0.5); }
     // nothing of the street in view: none of it is drawn, sky and shadows included
     this.hidden.length = 0; if (this.blind) for (const o of this.c.scene.children) if (o.visible && o !== this.root && o !== person?.group && o !== cam && !(o as THREE.Light).isLight && o.name !== 'path-dots') { o.visible = false; this.hidden.push(o); } if (this.path) this.path.visible = !this.blind;
     if (n && !this.blind) this.thin(); else if (this.far) this.far.visible = false;
   }
-  after() { for (const o of this.hidden) o.visible = true; this.hidden.length = 0; if (this.built && this.c.hemi) this.c.hemi.intensity = this.hemi; }
+  after() { for (const o of this.hidden) o.visible = true; if (this.lots) for (const l of this.lots) l.m.geometry = l.own; this.hidden.length = 0; if (this.built && this.c.hemi) this.c.hemi.intensity = this.hemi; }
   /** a street seen through a window: your car, over a hundred metres off behind the Shed (some forty pixels of it), is a
    *  small stand-in in its own paint, and from the landings what is a few pixels in the yard is left out. Ultra, and
    *  the roof on High, draw it all. after() puts everything back */
-  private far: THREE.Mesh | null = null; private small: THREE.Object3D[] | null = null;
+  private far: THREE.InstancedMesh | null = null; private small: THREE.Object3D[] | null = null; private lots: { m: THREE.InstancedMesh; own: THREE.BufferGeometry; box: THREE.BufferGeometry }[] | null = null;
   private thin() {
     const q = this.c.quality(), scene = this.c.scene; if (this.far) this.far.visible = false; if (q === 'ultra' || (q === 'hd' && this.state === 'roof')) return;
     const car = scene.getObjectByName('your-car'); if (car && car.visible && Math.hypot(car.position.x - this.c.player.x, car.position.z - this.c.player.z) > 60) {
-      if (!this.far) {
+      const like = scene.getObjectByName('parked-sedan-far') as THREE.InstancedMesh | undefined;
+      if (!this.far && like) {   // (the lot's own far sedan and its material, so nothing new is compiled)
         let paint = 0x888888, most = 0; car.traverse((o) => { const m = o as THREE.Mesh, k = m.isMesh ? m.geometry.attributes.position.count : 0, c = (m.material as THREE.MeshStandardMaterial)?.color; if (k > most && c) { most = k; paint = c.getHex(); } });
-        const P: number[] = [], C: number[] = [], c = new THREE.Color(), put = (w: number, y0: number, y1: number, z0: number, z1: number, hex: number) => { const g = new THREE.BoxGeometry(w, y1 - y0, z1 - z0).toNonIndexed(); g.translate(0, (y0 + y1) / 2, (z0 + z1) / 2); P.push(...g.attributes.position.array); c.set(hex); for (let i = 0; i < g.attributes.position.count; i++) C.push(c.r, c.g, c.b); g.dispose(); };
-        put(1.84, 0.08, 0.34, -1.95, 1.95, 0x14161a); put(1.96, 0.34, 0.78, -2.25, 2.25, paint); put(1.5, 0.78, 1.16, -1.15, 0.75, 0x1b2126);
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
-        this.far = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.2 })); this.far.name = 'schefller-your-car'; this.root.add(this.far);
+        const f = this.far = new THREE.InstancedMesh(like.geometry, like.material, 1); f.setMatrixAt(0, this.m4.identity()); f.setColorAt(0, new THREE.Color(paint)); f.name = 'schefller-your-car'; f.frustumCulled = false; f.receiveShadow = true; this.root.add(f);
       }
+      if (!this.far) return;
       this.far.visible = true; this.far.position.copy(car.position); this.far.rotation.copy(car.rotation); car.visible = false; this.hidden.push(car);
     }
     if (this.state !== 'stairs') return;
-    if (!this.small) { const names = new Set(['bulbs', 'truck-windows', 'venue-kegs', 'venue-stainless', 'shed-floor', 'shed-enamel', 'shed-skylight', 'heater-flames', 'fire-gravel', 'phone-steel', 'when-open-steel']); this.small = []; scene.traverse((o) => { if (names.has(o.name)) this.small!.push(o); }); }
+    if (!this.small) { const names = new Set(['bulbs', 'truck-windows', 'venue-kegs', 'venue-stainless', 'shed-floor', 'shed-enamel', 'shed-skylight', 'heater-flames', 'fire-gravel', 'phone-steel', 'when-open-steel', 'truck-tyres', 'truck-rims']); this.small = []; scene.traverse((o) => { if (names.has(o.name)) this.small!.push(o); }); }
     for (const o of this.small) if (o.visible) { o.visible = false; this.hidden.push(o); }
+    // Low: the parked cars behind the Shed, a hundred and more of them after dark, as a body and a cabin each
+    if (q !== 'low') return;
+    if (!this.lots) { this.lots = []; scene.getObjectByName('parked-cars')?.traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh && /^parked-[a-z]+-far$/.test(m.name)) this.lots!.push({ m, own: m.geometry, box: boxCar(m.geometry) }); }); }
+    for (const l of this.lots) l.m.geometry = l.box;
   }
   /** the most the whole frame may take in the place you are in, or null on the street (the page's own limit) */
   budget() { const q = this.c.quality(); return this.state === 'street' || q === 'ultra' ? null : BUDGET[this.state][q]; }

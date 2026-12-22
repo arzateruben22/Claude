@@ -100,6 +100,10 @@ export function stairModule(s: Stair, h: number, view: boolean) {
     wall(r, 'z', 0.13 + e, 1, -W, W, 0, K, 0xffffff, [[-0.7, 0.7, 0, STAIR_DOOR]], P); wall(r, 'z', D - e, -1, -W, W, mid, mid + K, 0xffffff, view ? [[-L.half, L.half, w0 - 0.07, h]] : [], P);
     // the storey's numeral on the wall by the door, the next one's by the half landing's lamp
     r.quad([W - 0.012, 1.15, 0.22], [W - 0.012, 1.15, 0.9], [W - 0.012, 2.15, 0.9], [W - 0.012, 2.15, 0.22], 0xffffff, { kind: NUMERAL, uv: UV.numeral, accent: 1 });
+    // beside the door, where a climb ends and you face the wall: the numeral on a plate of its colour one side, a picture
+    // the other
+    r.quad([0.82, 1.08, 0.142], [1.68, 1.08, 0.142], [1.68, 2.37, 0.142], [0.82, 2.37, 0.142], 0xffffff, { kind: NUMERAL, uv: UV.numeral, accent: 1, emit: 0.1 });
+    r.box(-1.76, 1.26, 0.13, -0.8, 2.0, 0.16, OAK, { faces: 'udew', light: false }); r.quad([-1.73, 1.29, 0.162], [-0.83, 1.29, 0.162], [-0.83, 1.965, 0.162], [-1.73, 1.965, 0.162], 0xffffff, { kind: PICTURE, uv: view ? UV.pictureB : UV.pictureA, emit: 0.08 });
     // lamps: a round one on each landing's ceiling, a bracket over each flight
     const lamp = (x: number, y: number, z: number, i: number) => { r.cyl(x, z, y - 0.07, y, 0.17, 0.2, 10, 0xffffff, { emit: 1, cap: false, light: false }); r.flat(x - 0.12, z - 0.12, x + 0.12, z + 0.12, y - 0.071, 0xffffff, { emit: 1 }, false); r.lampAt(x, y - 0.25, z, i, 6); };
     lamp(0, h - T, 0.62, 1.4); lamp(0, h + mid - T - (h > 4 ? 0.75 : 0), E + R + 0.65, 1.6);
