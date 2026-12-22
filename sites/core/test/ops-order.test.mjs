@@ -854,7 +854,7 @@ test("an order's own place, and what the public line says", async () => {
   await move(rig, one.id, "ready");
   assert.deepEqual([await ahead(one), await ahead(two)], [0, 0]);
   const line = await rig.ok("queue.get", {});
-  assert.deepEqual([line.serving, line.next, line.ahead], [41, 44, 2]);
+  assert.deepEqual([line.serving, line.next, line.ahead], [41, 44, 1], "tonight's order does not make a lunch wait");
   const unpaid = await begin(rig);
   assert.equal((await rig.ok("order.get", { token: unpaid.token })).line, null);
   await rig.check();
@@ -1059,7 +1059,9 @@ test("tell me when it is back: once, today, and not more people than pieces", as
   await rig.ok("admin.stock.set", { id: "concha", left: 2 }, rig.staff);
   assert.deepEqual((await queued(rig, "stock_back")).map((row) => row.to_email).sort(), [people[0].email, people[1].email]);
   await rig.sweep();
-  assert.equal(rig.mail.filter((mail) => /back today/i.test(mail.subject + mail.text)).length, 2);
+  const told = rig.mail.filter((mail) => /back today/i.test(mail.subject + mail.text));
+  assert.equal(told.length, 2);
+  for (const mail of told) assert.match(mail.text, /concha is back today\./i);
   await rig.ok("admin.stock.set", { id: "concha", left: 24 }, rig.staff);
   await rig.sweep();
   assert.equal((await queued(rig, "stock_back")).length, 3);
@@ -1156,6 +1158,227 @@ test("staff may pick any five minutes, and sell what is not sold online", async 
   await rig.check();
 });
 
+/* ---------- what the contract added after the first build ---------- */
+
+test("counted after closing it is for tomorrow: whoever asked late hears it when the shop opens", async () => {
+  const rig = await kitchen({ at: "2027-01-05 21:30", stock: { concha: 0, menudo: 0 } });
+  const early = rig.someone(), late = rig.someone();
+  const ask = (id, client) => rig.ok("stock.wait", { id, client, idem: rig.idem() });
+  await ask("concha", early);
+  rig.clock.set("2027-01-05 22:10");
+  await ask("concha", late);
+  await ask("menudo", late); // only on weekends
+  assert.deepEqual((await rig.rows("waits")).map((row) => row.day).sort(), ["2027-01-05", "2027-01-06", "2027-01-09"]);
+  await rig.ok("admin.stock.set", { id: "concha", left: 24 }, rig.staff);
+  await rig.ok("admin.stock.set", { id: "menudo", left: 24 }, rig.staff);
+  await rig.sweep();
+  assert.equal((await queued(rig, "stock_back")).length, 0, "nothing is back today any more");
+  rig.clock.set("2027-01-06 00:10");
+  await rig.sweep();
+  assert.equal(rig.mail.filter((mail) => /back today/i.test(mail.subject)).length, 0, "not in the middle of the night");
+  rig.clock.set("2027-01-06 11:01");
+  await rig.sweep();
+  assert.deepEqual(rig.mail.filter((mail) => /back today/i.test(mail.subject)).map((mail) => mail.to), [late.email]);
+  await rig.check();
+});
+
+test("the amount the person saw is not owed any more: nothing is taken, but a second press is no mistake", async () => {
+  const rig = await kitchen();
+  const args = want(rig, { pay: "link" });
+  const made = await rig.ok("admin.order.new", args, rig.staff);
+  const handle = await rig.ok("pay.link.start", { token: made.link.token });
+  await rig.pay(handle.payment);
+  // Paid on the phone a moment ago, and the person at the counter has cash in hand.
+  const late = await rig.refused("admin.order.status", { id: made.order.id, status: "received", pay: "cash", expectCents: 485 }, "conflict", rig.staff);
+  assert.equal(late.cents, 0);
+  assert.match(late.message, /already paid/);
+  assert.equal(await taken(rig), 485);
+
+  const other = await rig.ok("admin.order.new", want(rig, { pay: "none" }), rig.staff);
+  const press = { id: other.order.id, status: "making", pay: "cash", expectCents: 485 };
+  await rig.ok("admin.order.status", press, rig.staff);
+  assert.equal((await rig.ok("admin.order.status", press, rig.staff)).order.status, "making", "the same press again");
+  await rig.refused("admin.order.status", Object.assign({}, press, { pay: "reader" }), "conflict", rig.staff);
+  assert.equal(await taken(rig), 970);
+  await rig.check();
+});
+
+test("a sale at the counter says what it was told: another price, and nothing happens", async () => {
+  const rig = await kitchen();
+  const wrong = await rig.refused("admin.order.new", want(rig, { pay: "cash", expectCents: 450 }), "conflict", rig.staff);
+  assert.equal(wrong.cents, 485);
+  assert.equal((await rig.rows("orders")).length, 0);
+  await rig.ok("admin.order.new", want(rig, { pay: "cash", expectCents: 485 }), rig.staff);
+  assert.equal(await taken(rig), 485);
+  await rig.check();
+});
+
+test("orders before this one: the page before, the order after and the pickup time all count the same", async () => {
+  const rig = await kitchen({ shop: (shop) => { shop.order.perAheadMinutes = 5; shop.order.perSlot = 10; } });
+  // Tonight's dinner, and one from last night that nobody closed. Neither makes a lunch wait.
+  const ghost = await rig.ok("admin.order.new", want(rig, { pay: "cash" }), rig.staff);
+  await rig.store.update("orders", ghost.order.id, { day: "2027-01-04", pickup_at: rig.at("2027-01-04 21:50") });
+  await paid(rig, { pickup: rig.at("2027-01-05 19:00") });
+  let line = await rig.ok("queue.get", {});
+  assert.deepEqual([line.ahead, line.readyAt], [0, rig.at("2027-01-05 12:50")]);
+  const first = await paid(rig);
+  assert.deepEqual((await rig.ok("order.get", { token: first.token })).line, { ahead: 0, readyAt: rig.at("2027-01-05 12:50") });
+
+  for (const [ahead, at] of [[1, "12:50"], [2, "13:00"], [3, "13:00"]]) {
+    line = await rig.ok("queue.get", {});
+    const told = await rig.ok("order.times", { lines: [taco()] });
+    rig.ip = "203.0.113." + (20 + ahead);
+    const next = await paid(rig);
+    const seen = (await rig.ok("order.get", { token: next.token })).line;
+    assert.deepEqual([line.ahead, line.readyAt, told.readyAt], [ahead, rig.at("2027-01-05 " + at), rig.at("2027-01-05 " + at)]);
+    assert.deepEqual(seen, { ahead, readyAt: rig.at("2027-01-05 " + at) }, "number " + ahead);
+  }
+  await rig.check();
+});
+
+test("messages that are not true any more are not sent", async () => {
+  const rig = await kitchen();
+  const made = await paid(rig);
+  await move(rig, made.id, "making");
+  await rig.ok("admin.order.time", { id: made.id, minutes: 10 }, rig.staff);
+  await move(rig, made.id, "ready");
+  assert.equal((await queued(rig, "order_late")).length, 0, "it is ready after all");
+  await move(rig, made.id, "picked_up");
+  assert.equal((await queued(rig, "order_ready")).length, 0, "they have it in their hands");
+
+  const other = await paid(rig);
+  await rig.ok("admin.order.time", { id: other.id, minutes: 10 }, rig.staff);
+  await rig.ok("admin.order.cancel", { id: other.id }, rig.owner);
+  assert.equal((await queued(rig, "order_late")).length, 0);
+  assert.equal((await queued(rig, "order_cancelled")).length, 1);
+  await rig.check();
+});
+
+test("a shop without online orders still sells across the counter", async () => {
+  const shop = (one) => { one.order = null; one.items.push({ id: "wax", name: "Beard wax", group: "Shelf", priceCents: 1800, sell: false }); };
+  const rig = await kitchen({ shop, stock: { wax: 2 } });
+  await rig.refused("order.start", want(rig, { lines: [{ id: "wax", qty: 1 }] }), "not_ready");
+  const sale = await rig.ok("admin.order.new", { lines: [{ id: "wax", qty: 2 }], client: { name: "Kim" }, pay: "cash", idem: rig.idem() }, rig.staff);
+  assert.deepEqual([sale.order.status, sale.order.number, sale.order.due, sale.order.pickupAt], ["received", 1, 0, rig.clock.now()]);
+  assert.equal(await left(rig, "wax"), 0);
+  assert.deepEqual(numbers((await board(rig)).received), [1]);
+  await rig.refused("admin.order.new", { lines: [{ id: "wax", qty: 1 }], client: { name: "Kim" }, pay: "cash", idem: rig.idem() }, "sold_out", rig.staff);
+  await rig.ok("admin.order.cancel", { id: sale.order.id }, rig.owner);
+  assert.equal(await left(rig, "wax"), 2);
+  assert.equal(await taken(rig), 0);
+  await rig.check();
+});
+
+test("staff sell what is not sold online, a customer can not, signed in or not", async () => {
+  const rig = await kitchen({ shop: (shop) => { shop.items.push({ id: "mole", name: "Mole by the jar", group: "Shelf", priceCents: 1500, sell: false }); }, stock: { mole: 1 } });
+  const lines = [{ id: "mole", qty: 1 }];
+  const person = rig.someone();
+  await paid(rig, { client: person });
+  const me = await rig.asClient(person.email);
+  for (const who of [undefined, me, rig.staff, rig.owner]) {
+    await rig.refused("order.start", want(rig, { lines }), "bad_request", who);
+    await rig.refused("order.times", { lines }, "bad_request", who);
+  }
+  await rig.refused("stock.wait", { id: "mole", client: person, idem: rig.idem() }, "not_found");
+  const sale = await rig.ok("admin.order.new", want(rig, { lines, pay: "reader" }), rig.staff);
+  assert.equal(sale.quote.totalCents, 1616);
+  assert.equal(await left(rig, "mole"), 0);
+  await rig.check();
+});
+
+/* ---------- stations ---------- */
+
+const FOR_STATIONS = ["admin.orders", "admin.order.new", "admin.order.get", "admin.order.status", "admin.order.time", "admin.order.number", "admin.stock", "admin.stock.set",
+  "admin.queue", "admin.queue.add", "admin.queue.step", "admin.queue.remove", "admin.queue.pause"];
+
+/* The kitchen screen, signed in by the owner the way it is in the shop. */
+async function station(rig) {
+  const opened = await rig.ok("admin.station.open", { name: "Kitchen" }, rig.owner);
+  const auth = await Ops.whoIs(rig.ctx(), opened.session.token);
+  assert.equal(auth.staff.role, "station");
+  return auth;
+}
+
+test("a station works the orders, the stock and the line, and nothing else", async () => {
+  const rig = await kitchen({ shop: (shop) => { shop.queue = { lanes: [{ id: "door", name: "Door" }], perItemMinutes: 5 }; } });
+  const screen = await station(rig);
+  const made = await rig.ok("admin.order.new", want(rig, { pay: "cash", client: { name: "Kim" } }), screen);
+  await rig.ok("admin.orders", {}, screen);
+  await rig.ok("admin.order.get", { id: made.order.id }, screen);
+  await rig.ok("admin.order.time", { id: made.order.id, minutes: 5 }, screen);
+  await rig.ok("admin.order.status", { id: made.order.id, status: "making" }, screen);
+  await rig.ok("admin.order.number", {}, screen);
+  await rig.ok("admin.stock", {}, screen);
+  await rig.ok("admin.stock.set", { id: "concha", left: 3 }, screen);
+  const added = await rig.ok("admin.queue.add", { label: "Blue Civic" }, screen);
+  await rig.ok("admin.queue.step", { id: added.entry.id, status: "working" }, screen);
+  await rig.ok("admin.queue.remove", { id: added.entry.id }, screen);
+  await rig.ok("admin.queue.pause", { on: true, minutes: 5 }, screen);
+  await rig.ok("admin.queue", {}, screen);
+
+  await rig.refused("admin.order.cancel", { id: made.order.id }, "not_allowed", screen);
+  await rig.refused("admin.order.cancel", { id: made.order.id }, "not_allowed", rig.staff);
+  const elsewhere = ["admin.voucher.look", "admin.voucher.redeem", "admin.voucher.raincheck", "staff.me", "staff.out"];
+  for (const op of Ops.list()) {
+    const isOpen = FOR_STATIONS.includes(op.name) || elsewhere.includes(op.name);
+    if (!isOpen) assert.equal(op.station, false, op.name);
+    if (isOpen || op.who === "public") continue;
+    const result = await rig.call(op.name, {}, screen);
+    assert.equal(result.ok, false, op.name);
+    assert.ok(["not_allowed", "sign_in"].includes(result.error.code), op.name + ": " + result.error.code);
+  }
+  for (const name of FOR_STATIONS) assert.equal(Ops.list().find((op) => op.name === name).station, true, name);
+  await rig.check();
+});
+
+test("a station sees who an order is for and how to reach them, and nothing more of the person", async () => {
+  const rig = await kitchen();
+  const screen = await station(rig);
+  const person = rig.someone();
+  const made = await paid(rig, { client: person, note: "I park in front" });
+  const client = (await rig.rows("clients", { email_lc: person.email }))[0];
+  await rig.store.update("clients", client.id, { summary: "SECRET summary", tags: ["SECRET tag"], address: { line1: "9 SECRET Lane" }, prefs: { "SECRET-pref": true } });
+
+  const views = [(await board(rig)).received[0]].concat((await rig.ok("admin.orders", {}, screen)).received);
+  const seen = await rig.ok("admin.order.get", { id: made.id }, screen);
+  views.push(seen.order, (await rig.ok("admin.order.time", { id: made.id, minutes: 5 }, screen)).order, (await rig.ok("admin.order.status", { id: made.id, status: "making" }, screen)).order);
+  const [forStaff, ...forStation] = views;
+  assert.ok(forStaff.clientId && forStaff.receipts.length, "a person on the staff goes on to the client book");
+  for (const view of forStation) {
+    assert.deepEqual([view.name, view.contact.email, view.contact.phone, view.note], [person.name, person.email, person.phone, "I park in front"]);
+    assert.equal(view.due, 0);
+    assert.ok(!("clientId" in view) && !("receipts" in view));
+  }
+  assert.equal(seen.client, null);
+  assert.deepEqual(seen.payments.map((row) => [row.status, row.amountCents]), [["succeeded", 485]]);
+  assert.ok(seen.timeline.length >= 2);
+  assert.doesNotMatch(JSON.stringify(seen), /SECRET|last4|clientId|cl_/);
+
+  // The next day the order is history, and a tablet on the counter is no address book.
+  await move(rig, made.id, "ready");
+  await move(rig, made.id, "picked_up");
+  const open = await paid(rig);
+  rig.clock.forward("1d");
+  const past = await rig.ok("admin.orders", { date: "2027-01-05" }, screen);
+  assert.deepEqual([past.done[0].name, past.done[0].contact], [person.name, { name: person.name, firstName: "Pat", email: null, phone: null }]);
+  assert.ok((await rig.ok("admin.order.get", { id: open.id }, screen)).order.contact.phone, "one that is still here can still be called about");
+  assert.ok((await board(rig, "2027-01-05")).done[0].contact.email, "the staff can still look it up");
+  await rig.check();
+});
+
+test("staff and stations taking the same order twice get one, and the pay link again", async () => {
+  const rig = await kitchen();
+  const screen = await station(rig);
+  const args = want(rig, { pay: "link" });
+  const one = await rig.ok("admin.order.new", args, screen);
+  const two = await rig.ok("admin.order.new", args, screen);
+  assert.equal(two.link.token, one.link.token);
+  assert.equal(two.order.number, one.order.number);
+  assert.ok(!("clientId" in one.order) && !("clientId" in two.order));
+  assert.equal((await rig.rows("orders")).length, 1);
+  await rig.check();
+});
+
 /* ---------- who may see and do what ---------- */
 
 test("public answers carry no private field", async () => {
@@ -1185,4 +1408,376 @@ test("who may call what", async () => {
   const list = Ops.list();
   for (const name of ["catalog.get", "queue.get", "order.start", "order.times", "stock.wait", "order.get", "order.cancel"]) assert.equal(list.find((op) => op.name === name).who, "public");
   assert.equal(list.find((op) => op.name === "admin.order.cancel").who, "owner");
+});
+
+/* ---------- only the line waits ---------- */
+
+test("paused and closed: codes, packs, plans and gift cards stay on sale, and only the line and the kitchen wait", async () => {
+  const shop = carcare();
+  Object.assign(shop.links, { gift: "gift.html" });
+  shop.gift = { amountsCents: [5000], minCents: 1000, maxCents: 50000, services: [], designs: [], expiresDays: null };
+  shop.packs = [{ id: "five-washes", name: "Five washes", priceCents: 12000, serviceId: "inside", count: 5, expiresDays: 180 }];
+  shop.order = { leadMinutes: 0, slotMinutes: 10, perSlot: 5, baseMinutes: 5, perItemMinutes: 0, aheadDays: 0 };
+  const rig = await startRig(shop, { at: "2027-01-05 10:00" });
+  const member = rig.someone();
+  const wash = [{ id: "wash-best", qty: 1 }];
+
+  const buyEverything = async () => {
+    rig.clock.forward("20m"); // so that the limit on starts is not what is tested here
+    const bought = [
+      await rig.ok("code.start", { lines: wash, client: rig.someone(), idem: rig.idem() }),
+      await rig.ok("pack.start", { packId: "five-washes", client: member, postal: "90501", idem: rig.idem() }),
+      await rig.ok("gift.start", { amountCents: 5000, from: rig.someone(), idem: rig.idem() })
+    ];
+    for (const one of bought) {
+      assert.equal((await rig.pay(one.payment)).status, "succeeded");
+      assert.equal((await rig.ok("purchase.get", { token: one.token })).purchase.status, "paid");
+    }
+    return bought;
+  };
+
+  await buyEverything(); // open, nothing paused: the member is in the client book now
+  await rig.ok("admin.queue.pause", { on: true, reason: "Pump repair", minutes: 240 }, rig.staff);
+  assert.equal((await rig.ok("catalog.get", {})).line.paused, true);
+  await rig.refused("order.start", want(rig, { lines: wash }), "paused");
+  await rig.refused("order.times", { lines: wash }, "paused");
+  const [code] = await buyEverything();
+  const me = await rig.asClient(member.email);
+  const plan = await rig.ok("plan.start", { planId: "club", idem: rig.idem() }, me);
+  assert.equal((await rig.pay(plan.payment)).status, "succeeded");
+  const pass = await rig.ok("admin.purchase.new", { packId: "five-washes", client: rig.someone(), pay: "cash", idem: rig.idem() }, rig.staff);
+  assert.equal(pass.purchase.status, "paid");
+
+  // Bought during the pause, it is a place in the line as soon as someone at the counter takes it.
+  const shown = (await rig.ok("purchase.get", { token: code.token })).vouchers[0].shown;
+  await rig.ok("admin.voucher.redeem", { code: shown, lane: "paid", idem: rig.idem() }, rig.staff);
+  assert.equal((await rig.ok("queue.get", {})).lanes[0].cars, 1);
+
+  rig.clock.set("2027-01-05 23:00"); // closed, and the pause is over
+  assert.equal((await rig.ok("queue.get", {})).paused, false);
+  await rig.refused("order.start", want(rig, { lines: wash }), "closed");
+  await buyEverything();
+  rig.clock.set("2027-01-10 12:00"); // Sunday, closed all day
+  await buyEverything();
+  await rig.check();
+});
+
+/* ---------- four whole days ---------- */
+
+const show = (cents) => "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0 });
+const mailTo = (rig, person) => rig.mail.filter((mail) => mail.to === person.email).map((mail) => mail.subject);
+
+test("a day at the car wash: two lanes, codes bought at home and taken at the gate", async () => {
+  const shop = carcare();
+  shop.items.push({ id: "towel", name: "Drying towel", group: "Extras", priceCents: 1200, sell: false });
+  const rig = await startRig(shop, { at: "2027-01-05 07:15" });
+  await rig.store.insert("stock", { id: "towel", left: 3 });
+  const gate = await station(rig);
+  const lanes = async () => (await rig.ok("queue.get", {})).lanes.map((lane) => [lane.id, lane.cars, lane.waitMinutes]);
+  const redeem = (code, more, who) => rig.call("admin.voucher.redeem", Object.assign({ code, lane: "paid", idem: rig.idem() }, more), who || gate);
+
+  // 7:15, before opening: two washes for later today, bought from the sofa.
+  const ana = rig.someone();
+  const washes = await rig.ok("code.start", { lines: [{ id: "wash-best", qty: 2 }], client: ana, idem: rig.idem() });
+  assert.equal(washes.payment.amountCents, 5600);
+  await rig.pay(washes.payment);
+  await rig.sweep();
+  const mine = () => rig.ok("purchase.get", { token: washes.token });
+  const codes = (await mine()).vouchers;
+  assert.equal(codes.reduce((sum, one) => sum + one.usesLeft, 0), 2);
+  assert.equal(mailTo(rig, ana).length, 1);
+  assert.deepEqual(await lanes(), [["paid", 0, 0], ["walk", 0, 0]]);
+
+  // 9:00: two drive up. 9:05: Ana scans her code and is first in the other lane.
+  rig.clock.set("2027-01-05 09:00");
+  const first = (await rig.ok("admin.queue.add", { lane: "walk", itemId: "wash-basic", label: "Red Civic" }, gate)).entry;
+  await rig.ok("admin.queue.add", { lane: "walk", itemId: "wash-best", label: "White van" }, gate);
+  rig.clock.set("2027-01-05 09:05");
+  const one = await redeem(codes[0].shown);
+  assert.equal(one.ok, true, JSON.stringify(one.error));
+  assert.deepEqual([one.entry.lane, one.entry.itemId, one.entry.status], ["paid", "wash-best", "in_line"]);
+  assert.deepEqual(await lanes(), [["paid", 1, 6], ["walk", 2, 12]]);
+  assert.deepEqual((await mine()).vouchers[0].place, { status: "in_line", lane: "paid", ahead: 0, waitMinutes: 0 });
+  assert.equal((await redeem(codes[0].shown)).error.code, "conflict", "the scanner beeps twice: one wash");
+  assert.equal((await lanes())[0][1], 1);
+
+  // Her friend follows with the second one.
+  rig.clock.set("2027-01-05 09:08");
+  const second = codes[1] ? codes[1].shown : codes[0].shown;
+  assert.equal((await redeem(second)).ok, true);
+  assert.deepEqual(await lanes(), [["paid", 2, 12], ["walk", 2, 12]]);
+  const line = await rig.ok("admin.queue", {}, gate);
+  assert.deepEqual(line.entries.filter((entry) => entry.lane === "paid").map((entry) => entry.ahead), [0, 1]);
+  assert.equal(line.entries.find((entry) => entry.id === first.id).itemName, "Basic wash");
+  rig.clock.forward("5m");
+  assert.equal((await redeem(second)).ok, false, "both are used");
+  assert.equal((await redeem("TST-AAAA-BBBB-CCCC-DDDD")).ok, false);
+  assert.ok(!JSON.stringify(await rig.ok("queue.get", {})).includes("Civic"), "the public sees counts, not cars");
+
+  // The cars move through. A towel is sold across the counter with the reader.
+  const step = (id, status) => rig.ok("admin.queue.step", { id, status }, gate);
+  await step(first.id, "working");
+  assert.deepEqual((await lanes())[1], ["walk", 2, 12], "a car being washed still takes its time");
+  await step(first.id, "ready");
+  await step(one.entry.id, "working");
+  await step(one.entry.id, "ready");
+  assert.deepEqual(await lanes(), [["paid", 1, 6], ["walk", 1, 6]]);
+  const towel = await rig.ok("admin.order.new", { lines: [{ id: "towel", qty: 2 }], client: { name: "Red Civic" }, pay: "reader", idem: rig.idem() }, gate);
+  assert.deepEqual([towel.order.number, towel.order.paid, towel.order.due, await left(rig, "towel")], [1, 2400, 0, 1]);
+
+  // 11:30, the pump stops for half an hour. The line waits, the site keeps selling.
+  rig.clock.set("2027-01-05 11:30");
+  await rig.ok("admin.queue.pause", { on: true, minutes: 30, reason: "Pump" }, gate);
+  assert.equal((await rig.ok("queue.get", {})).paused, true);
+  const ben = rig.someone();
+  const later = await rig.ok("code.start", { lines: [{ id: "wash-basic", qty: 1 }], client: ben, idem: rig.idem() });
+  await rig.pay(later.payment);
+  rig.clock.set("2027-01-05 12:01");
+  assert.equal((await rig.ok("queue.get", {})).paused, false);
+  await rig.sweep();
+  assert.deepEqual((await rig.ok("admin.queue", {}, gate)).entries.map((entry) => entry.status), ["in_line", "in_line"], "the two that were ready have driven off");
+
+  // Ben changes his mind and gets everything back. Then his code opens nothing.
+  const benCode = (await rig.ok("purchase.get", { token: later.token })).vouchers[0].shown;
+  assert.equal((await rig.ok("purchase.cancel", { token: later.token })).refundedCents, 1500);
+  assert.equal((await redeem(benCode)).ok, false);
+  await rig.refused("purchase.cancel", { token: washes.token }, "not_allowed");
+
+  assert.equal(await taken(rig), 5600 + 2400);
+  await rig.check();
+});
+
+test("a day at the lunch counter: pickup times that fill up, a phone order, one cancelled, one late", async () => {
+  const shop = restaurant();
+  shop.order.perAheadMinutes = 0;
+  const rig = await startRig(shop, { at: "2027-01-05 10:40" });
+  await rig.store.insert("stock", { id: "rolls", left: 6 });
+  const slot = (time) => rig.at("2027-01-05 " + time);
+  const noon = slot("12:20");
+  const free = async () => ((await rig.ok("order.times", { lines: [taco()] })).slots.find((one) => one.start === noon) || { left: 0 }).left;
+  const everyone = [];
+  const lunch = async (more) => {
+    rig.ip = "198.51.100." + (everyone.length + 1);
+    const person = rig.someone();
+    const made = await paid(rig, Object.assign({ client: person }, more));
+    everyone.push(Object.assign(made, { person }));
+    return everyone[everyone.length - 1];
+  };
+
+  // 10:40, before opening: as soon as possible is not possible, a time at noon is.
+  const closed = await rig.refused("order.start", want(rig), "closed");
+  assert.equal(closed.opensAt, slot("11:00"));
+  const early = await lunch({ pickup: noon, lines: [torta(2)] });
+  rig.clock.set("2027-01-05 12:01");
+  assert.equal(await free(), 2);
+  await lunch({ pickup: noon, lines: [torta(1), taco(2)], tipPercent: 15 });
+
+  // The third place is taken by someone who is still looking for a card.
+  rig.ip = "198.51.100.50";
+  const slow = await begin(rig, { pickup: noon, lines: [torta(3)] });
+  assert.equal(await free(), 0);
+  assert.equal(await left(rig, "rolls"), 0);
+  const full = await rig.refused("order.start", want(rig, { pickup: noon }), "slot_taken");
+  assert.equal(full.slots[0].start, slot("12:30"));
+  assert.match((await rig.refused("order.start", want(rig, { lines: [torta()] }), "sold_out")).message, /Torta is sold out/);
+  const soon = await lunch();
+  assert.equal(soon.order.pickupAt, slot("12:30"), "as soon as possible goes past the full one");
+
+  // They give up. Five minutes later the place and the rolls are back.
+  rig.clock.set("2027-01-05 12:07");
+  await rig.sweep();
+  assert.equal((await rig.ok("order.get", { token: slow.token })).order.status, "expired");
+  assert.equal(await left(rig, "rolls"), 3);
+  const phone = await rig.ok("admin.order.new", { lines: [torta(1)], pickup: noon, client: { name: "Kim", email: "kim@example.com" }, pay: "link", idem: rig.idem() }, rig.staff);
+  assert.equal(phone.order.due, 1401);
+  await rig.refused("admin.order.new", { lines: [taco()], pickup: noon, client: { name: "Lou" }, pay: "none", idem: rig.idem() }, "slot_taken", rig.staff);
+  assert.deepEqual(numbers((await board(rig)).received).concat(numbers((await board(rig)).later)).sort(), [41, 42, 43, 44]);
+
+  // One is cancelled in time: money, place and roll come back. The kitchen starts on the others.
+  await rig.ok("order.cancel", { token: everyone[1].token });
+  assert.equal(await left(rig, "rolls"), 3);
+  assert.equal(await taken(rig), early.quote.totalCents + soon.quote.totalCents);
+  await move(rig, early.id, "making");
+  await rig.refused("order.cancel", { token: early.token }, "not_allowed");
+  await rig.ok("admin.order.time", { id: early.id, minutes: 10, from: noon }, rig.staff);
+  rig.clock.forward("1m");
+  await rig.sweep();
+  await move(rig, early.id, "ready");
+  rig.clock.set("2027-01-05 12:31");
+  await rig.sweep();
+  await move(rig, early.id, "picked_up");
+  assert.deepEqual(mailTo(rig, early.person), ["Order 41 at Test Kitchen", "Your order 41 at Test Kitchen needs a little longer", "Order 41 is ready at Test Kitchen"]);
+  assert.deepEqual(mailTo(rig, everyone[1].person).sort(), ["A refund from Test Kitchen: " + show(everyone[1].quote.totalCents), "Order 42 at Test Kitchen", "Order 42 at Test Kitchen is cancelled"]);
+
+  // Kim never opened the link and pays at the window. The link is of no use after that.
+  const kim = phone.order.id;
+  for (const status of ["making", "ready"]) await move(rig, kim, status);
+  await rig.refused("admin.order.status", { id: kim, status: "picked_up" }, "conflict", rig.staff);
+  await move(rig, kim, "picked_up", { pay: "cash", expectCents: 1401 });
+  assert.equal((await rig.call("pay.link.start", { token: phone.link.token })).ok, false);
+  for (const status of ["making", "ready", "picked_up"]) await move(rig, soon.id, status);
+
+  rig.clock.set("2027-01-05 22:05");
+  await rig.sweep();
+  const end = await board(rig);
+  assert.deepEqual([end.later, end.received, end.making, end.ready].map((list) => list.length), [0, 0, 0, 0]);
+  assert.deepEqual([numbers(end.done).sort(), numbers(end.cancelled)], [[41, 43, 44], [42]]);
+  assert.equal(await taken(rig), early.quote.totalCents + soon.quote.totalCents + 1401);
+  assert.equal(await left(rig, "rolls"), 3);
+  assert.equal((await rig.rows("messages", { status: "queued" })).length, 0);
+  await rig.check();
+});
+
+/* Three bakes a day. The case holds what the last one brought. */
+function bakery() {
+  const shop = restaurant();
+  Object.assign(shop, {
+    id: "test-bakery", name: "Test Bakery", resources: [], services: [], options: [], pools: [], deals: [], codes: [],
+    hours: { 0: null, 1: ["06:30", "18:00"], 2: ["06:30", "18:00"], 3: ["06:30", "18:00"], 4: ["06:30", "18:00"], 5: ["06:30", "18:00"], 6: ["06:30", "18:00"] },
+    items: [
+      { id: "concha", name: "Concha", group: "Pan dulce", priceCents: 300, stock: 12, showLeft: true, bakes: ["07:00", "11:00", "15:00"] },
+      { id: "oreja", name: "Oreja", group: "Pan dulce", priceCents: 300 },
+      { id: "cake", name: "Tres leches", group: "Cakes", priceCents: 4200, stock: 1, sell: true }
+    ],
+    order: { leadMinutes: 5, slotMinutes: 10, perSlot: 20, baseMinutes: 5, perItemMinutes: 0, maxQty: 50, holdMinutes: 5, aheadDays: 1 }
+  });
+  return shop;
+}
+
+test("a day at the bakery: three bakes, and things that sell out while someone is paying", async () => {
+  const rig = await startRig(bakery(), { at: "2027-01-05 06:40" });
+  for (const [id, count] of [["concha", 0], ["cake", 1]]) await rig.store.insert("stock", { id, left: count });
+  const shelf = async (id) => (await rig.ok("catalog.get", {})).stock[id || "concha"];
+  const bake = (count) => rig.ok("admin.stock.set", { id: "concha", left: count }, rig.staff);
+  const of = (id, qty) => ({ lines: [{ id, qty }] });
+
+  // 6:40: the first tray is in the oven. Gus asks to be told.
+  let seen = await shelf();
+  assert.deepEqual([seen.soldOut, seen.nextAt], [true, rig.at("2027-01-05 07:00")]);
+  const gus = rig.someone();
+  await rig.ok("stock.wait", { id: "concha", client: gus, idem: rig.idem() });
+  rig.clock.set("2027-01-05 07:02");
+  await bake(12);
+  await rig.sweep();
+  assert.equal(mailTo(rig, gus).filter((subject) => /back today/i.test(subject)).length, 1);
+  seen = await shelf();
+  assert.deepEqual([seen.soldOut, seen.left, seen.countedAt], [false, 12, rig.clock.now()]);
+
+  // 8:00: Ida takes ten to the payment step, Joe wants four. She pays, and there are two for Joe.
+  rig.clock.set("2027-01-05 08:00");
+  const ida = await begin(rig, of("concha", 10));
+  const joe = rig.someone();
+  const short = await rig.refused("order.start", want(rig, Object.assign({ client: joe }, of("concha", 4))), "sold_out");
+  assert.deepEqual([short.message, short.items[0].left], ["Only 2 left of Concha.", 2]);
+  await rig.pay(ida.payment);
+  await paid(rig, Object.assign({ client: joe }, of("concha", 2)));
+  seen = await shelf();
+  assert.deepEqual([seen.soldOut, seen.nextAt], [true, rig.at("2027-01-05 11:00")]);
+
+  // 9:00: one cake. Kay holds it, falls asleep over the card, Lou buys it, and then Kay pays.
+  rig.clock.set("2027-01-05 09:00");
+  const kay = await begin(rig, of("cake", 1));
+  await rig.refused("order.start", want(rig, of("cake", 1)), "sold_out");
+  rig.clock.set("2027-01-05 09:06");
+  const lou = await paid(rig, of("cake", 1));
+  const late = await rig.pay(kay.payment);
+  assert.equal(late.order.status, "expired");
+  assert.equal(late.message, "Tres leches sold out before your payment came through. Your money is on its way back.");
+  assert.equal(await left(rig, "cake"), 0);
+  const paidFor = async () => (await rig.rows("orders")).filter((order) => ["received", "making", "ready", "picked_up"].includes(order.status)).reduce((sum, order) => sum + order.quote.totalCents, 0);
+  assert.equal(await taken(rig), await paidFor(), "what is in the till is what was sold, to the cent");
+
+  // Lou cancels: the cake is back on the shelf at once.
+  await rig.ok("order.cancel", { token: lou.token });
+  assert.equal((await shelf("cake")).left, 1);
+
+  // 11:00, the second bake. At the counter two go out of the same count, a tray is dropped, and staff count again.
+  rig.clock.set("2027-01-05 11:01");
+  await bake(24);
+  await rig.ok("admin.order.new", want(rig, Object.assign({ pay: "cash", client: { name: "Counter" } }, of("concha", 2))), rig.staff);
+  assert.equal(await left(rig, "concha"), 22);
+  await bake(16);
+  await rig.ok("admin.stock.set", { id: "concha", soldOut: true }, rig.staff);
+  assert.equal((await shelf()).nextAt, rig.at("2027-01-05 15:00"), "the third bake is still to come");
+  await rig.refused("order.start", want(rig, of("concha", 1)), "sold_out");
+
+  // 15:00, the third. After the last one is gone, the next is tomorrow morning.
+  rig.clock.set("2027-01-05 15:01");
+  await bake(6);
+  await paid(rig, of("concha", 6));
+  assert.equal((await shelf()).nextAt, rig.at("2027-01-06 07:00"));
+  const list = (await rig.ok("admin.stock", {}, rig.staff)).items;
+  assert.equal(list.find((item) => item.id === "concha").soldToday, 10 + 2 + 2 + 6);
+  assert.equal(list.find((item) => item.id === "cake").soldToday, 0, "it was cancelled");
+  await rig.ok("admin.stock.set", { id: "oreja", soldOut: true }, rig.staff);
+  assert.equal((await shelf("oreja")).nextAt, null, "nobody said when");
+
+  rig.clock.set("2027-01-05 18:30");
+  await rig.sweep();
+  assert.equal(await taken(rig), await paidFor());
+  assert.equal(mailTo(rig, gus).length, 1, "told once, not at every bake");
+  await rig.check();
+});
+
+test("a day at the caterer: a deposit, more guests, and the rest on the day", async () => {
+  const shop = restaurant();
+  shop.services.find((service) => service.id === "catering").policy = { type: "deposit", depositPercent: 25, cancelHours: 72, lateFee: "deposit", noShow: "deposit" };
+  const rig = await startRig(shop, { at: "2027-01-05 12:00" });
+  const home = { line1: "12 Sample Court", city: "Anaheim", region: "CA", postal: "92805" };
+  const party = (qty) => [{ id: "catering", qty, options: ["chafing"] }];
+  const person = rig.someone();
+  const feast = (more) => Object.assign({ lines: party(40), slot: { start: rig.at("2027-01-16 00:00") }, address: home, client: person, agreed: true, idem: rig.idem() }, more);
+  const placesLeft = async () => (await rig.ok("slots.days", { lines: party(40), from: "2027-01-16", count: 1 })).days[0];
+
+  // Forty guests at $24 and one set of trays: $1,005, a quarter of it now.
+  assert.equal((await placesLeft()).left, 2);
+  const made = await rig.ok("book.start", feast());
+  assert.deepEqual([made.quote.totalCents, made.quote.dueNowCents, made.quote.dueLaterCents], [100500, 25125, 75375]);
+  await rig.pay(made.payment);
+  assert.equal((await placesLeft()).left, 1);
+  await rig.sweep();
+  assert.equal(mailTo(rig, person).length, 1);
+
+  // The other place that day goes to a customer on the phone. A third party has to pick another day.
+  const other = await rig.ok("admin.booking.new", feast({ client: { name: "Office lunch" }, lines: party(20), pay: "cash" }), rig.staff);
+  assert.equal((await placesLeft()).open, false);
+  await rig.refused("book.start", feast({ client: rig.someone() }), "slot_taken");
+
+  // Sixty are coming. From fifty on it is $22 each: $1,320 and the trays. Nothing is charged for it now.
+  const more = await rig.ok("manage.change", { token: made.token, lines: party(60) });
+  assert.equal(more.quote.totalCents, 60 * 2200 + 4500);
+  const seen = await rig.ok("manage.get", { token: made.token });
+  assert.deepEqual([seen.booking.paid, seen.booking.due], [25125, 136500 - 25125]);
+  assert.equal((await rig.rows("reservations", { active: true })).length, 2, "still one place a party");
+
+  // Two days before, it is too late to change it online. Five more on the phone still can.
+  rig.clock.set("2027-01-14 09:00");
+  await rig.sweep();
+  assert.equal((await rig.call("manage.change", { token: made.token, lines: party(20) })).ok, false);
+  const id = (await rig.rows("bookings", { client_id: (await rig.rows("clients", { email_lc: person.email }))[0].id }))[0].id;
+  const last = await rig.ok("admin.booking.change", { id, lines: party(65) }, rig.staff);
+  assert.equal(last.quote.totalCents, 65 * 2200 + 4500);
+  assert.equal(await taken(rig), 25125 + (await rig.rows("payments", { booking_id: other.booking.id })).reduce((sum, row) => sum + row.captured_cents, 0), "nobody was charged in between");
+
+  // On the day: trays of tacos from the menu on top, for the kitchen, then the balance with the reader and a tip.
+  rig.clock.set("2027-01-16 09:30");
+  const extra = await rig.ok("admin.order.new", { lines: [taco(60)], pickup: rig.at("2027-01-16 12:00"), client: { name: person.name, email: person.email }, pay: "none", idem: rig.idem() }, rig.staff);
+  assert.equal(extra.order.due, extra.quote.totalCents);
+  await rig.ok("admin.booking.status", { id, status: "arrived" }, rig.staff);
+  const bill = await rig.ok("admin.checkout.get", { bookingId: id }, rig.staff);
+  assert.equal(bill.dueCents, 65 * 2200 + 4500 - 25125);
+  await rig.refused("admin.checkout.pay", { bookingId: id, method: "reader", expectCents: 100, idem: rig.idem() }, "conflict", rig.staff);
+  await rig.ok("admin.checkout.pay", { bookingId: id, method: "reader", tipCents: 10000, idem: rig.idem() }, rig.staff);
+  assert.equal((await rig.ok("admin.checkout.get", { bookingId: id }, rig.staff)).dueCents, 0);
+  await rig.ok("admin.booking.status", { id, status: "done" }, rig.staff);
+  for (const status of ["making", "ready"]) await move(rig, extra.order.id, status);
+  await move(rig, extra.order.id, "picked_up", { pay: "reader", expectCents: extra.quote.totalCents });
+  await rig.sweep();
+
+  const paidBy = async (where) => (await rig.rows("payments", where)).reduce((sum, row) => sum + row.captured_cents - row.refunded_cents, 0);
+  assert.equal(await paidBy({ booking_id: id }), 65 * 2200 + 4500 + 10000);
+  assert.equal(await paidBy({ order_id: extra.order.id }), extra.quote.totalCents);
+  const receipts = mailTo(rig, person).filter((subject) => /^Receipt/.test(subject)).sort();
+  assert.deepEqual(receipts, ["Receipt from Test Kitchen: $1,323.75", "Receipt from Test Kitchen: " + show(extra.quote.totalCents)].sort());
+  await rig.check();
 });

@@ -33,6 +33,8 @@
            except: a booking id, to leave out its own time. For a member of the staff the rules of the counter apply.
      await CoreOps.book.forms(ctx, row)                                          -> [{ id, name, done }]
      CoreOps.book.can(ctx, row)                                                  -> { cancel, move, change, card }
+     await CoreOps.book.waitSlots(ctx, wait)                                     -> [{ date, start, end, ... }]
+           the free times for a row of "waits" now, on every day it still waits for, 100 at most.
 
    Two things kept inside the stored quote that no view shows
      quote.offer     a booking the shop made with a pay link: the terms the customer has not agreed to yet. Until they
@@ -62,7 +64,9 @@
   const MAX_MARKS = 40;                  // on a question that names its places
   const MAX_POINTS = 30;                 // on a picture the site draws itself
   const MARK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-  const MAX_WAIT_DAYS = 3;
+  const MAX_WAITS = 3;                   // places on the waiting list one customer may have at a time
+  const MAX_WAIT_SPAN = 60;              // days one of them may reach
+  const MAX_OPENINGS = 100;              // free times in one answer about several days
   const WAIT_TURN = 2 * HOUR;            // how long the first person told has before the next one hears of it
   const REF_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -113,6 +117,10 @@
 
   function servicesOf(config, lines) {
     return unique((lines || []).map((line) => line.id)).map((id) => serviceOf(config, id)).filter(Boolean);
+  }
+
+  function daysBetween(from, to) {
+    return Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / DAY);
   }
 
   /* The lock ops-pay.js takes for everything that touches the money of one booking. */
@@ -259,6 +267,8 @@
     const counted = mode === "session" || mode === "day";
     const out = { start: slot.start, end: slot.end, resourceId: slot.resourceId, left: counted || slot.left === 0 ? slot.left : null, label: slot.label };
     if (slot.name) out.name = slot.name;
+    // A session: which line of the schedule it is, and what a place costs then.
+    ["kind", "priceCents"].forEach((name) => { if (slot[name] !== undefined) out[name] = slot[name]; });
     return out;
   }
 
@@ -623,7 +633,8 @@
 
   async function chosenCard(ctx, cardId) {
     const card = await ctx.store.get("cards", cardId);
-    if (!card || card.client_id !== ctx.auth.client.id) Ops.stop("not_found", "We could not find that card. Please use another one.", "cardId");
+    // A guest card was saved by someone who only typed this email. It may be a stranger's.
+    if (!card || card.client_id !== ctx.auth.client.id || card.guest === true) Ops.stop("not_found", "We could not find that card. Please use another one.", "cardId");
     return card;
   }
 
@@ -826,13 +837,25 @@
     }
   }
 
-  /* They have a time on that day now, so they are not waiting any more. */
+  /* The days a start may be listed on: a table after midnight belongs to the evening before. */
+  function listedOn(ctx, start) {
+    const at = Engine.time.parts(start, ctx.config.tz);
+    return at.minutes < 6 * 60 ? [at.date, Engine.time.addDays(at.date, -1)] : [at.date];
+  }
+
+  /* The last day that will do for someone on the waiting list. */
+  function lastDay(wait) {
+    return wait.until_day || wait.day;
+  }
+
+  /* They have a time on that day now, so they are not waiting any more. Someone who waits for weeks for one thing
+     still waits when they come for another. */
   async function endWaits(ctx, tx, row) {
     if (!row.client_id) return;
-    const at = Engine.time.parts(row.start_at, ctx.config.tz);
-    // A table after midnight belongs to the evening before.
-    const days = at.minutes < 6 * 60 ? [at.date, Engine.time.addDays(at.date, -1)] : [at.date];
-    for (const wait of await tx.find("waits", { kind: "visit", client_id: row.client_id, day: { in: days }, status: { in: OPEN_WAITS } })) {
+    const days = listedOn(ctx, row.start_at);
+    const same = (wait) => wait.lines.some((line) => row.lines.some((one) => one.id === line.id));
+    for (const wait of await tx.find("waits", { kind: "visit", client_id: row.client_id, status: { in: OPEN_WAITS } })) {
+      if (!days.some((day) => wait.day <= day && day <= lastDay(wait)) || (wait.until_day && !same(wait))) continue;
       await tx.update("waits", wait.id, { status: "booked" }, { status: OPEN_WAITS });
     }
   }
@@ -950,6 +973,16 @@
     return policy.cancelHours || 0;
   }
 
+  /* In the minutes after booking in which it can be cancelled for free a visit can also be moved, however close it is:
+     cancelling and booking again would do the same. Not when the shop set its own limit for moving. */
+  function inTimeToMove(ctx, row) {
+    const now = ctx.now();
+    if (now < row.start_at - moveHours(ctx, row) * HOUR) return true;
+    const policy = (row.quote && row.quote.policy) || {};
+    if (given(ctx.config.booking.moveHours) || !policy.graceMinutes || !given(policy.cancelBy)) return false;
+    return now <= Math.min(policy.cancelBy, row.created_at + policy.graceMinutes * MINUTE);
+  }
+
   function can(ctx, row) {
     const before = ctx.now() < row.start_at;
     const policy = (row.quote && row.quote.policy) || {};
@@ -957,7 +990,7 @@
     const waitsForLink = !!offer && offer.dueNowCents > 0;
     return {
       cancel: before && ["pending", "confirmed"].includes(row.status),
-      move: before && row.status === "confirmed" && row.moves < ctx.config.booking.moves && ctx.now() < row.start_at - moveHours(ctx, row) * HOUR,
+      move: before && row.status === "confirmed" && row.moves < ctx.config.booking.moves && inTimeToMove(ctx, row),
       change: before && row.status === "confirmed" && (policy.type === "none" || !given(policy.cancelBy) || ctx.now() <= policy.cancelBy),
       card: before && row.status === "confirmed" && policy.needsCard === true && !waitsForLink
     };
@@ -1072,7 +1105,8 @@
     return text.replace(/Your card is saved now\. On [^.]+?, \S+ is held on it, not charged\./, () => to).replace(now, () => to);
   }
 
-  /* The last moment to cancel for free, by the hours that were agreed. */
+  /* The last moment to cancel for free, by the hours that were agreed. The minutes after booking are counted from the
+     booking and never from a move, so nobody gets them twice. */
   function freeUntil(policy, start, bookedAt) {
     const before = start - (policy.cancelHours || 0) * HOUR;
     return policy.graceMinutes ? Math.min(start, Math.max(before, bookedAt + policy.graceMinutes * MINUTE)) : before;
@@ -1085,7 +1119,10 @@
     // Until its time to cancel has passed, a customer could have cancelled for free and booked again. After that the
     // old limit stays, so that moving a visit is not a way out of the fee.
     const isNew = move.byShop || ctx.now() <= policy.cancelBy;
-    const cancelBy = given(policy.cancelBy) && isNew ? freeUntil(policy, move.start, move.bookedAt) : policy.cancelBy;
+    let cancelBy = given(policy.cancelBy) && isNew ? freeUntil(policy, move.start, move.bookedAt) : policy.cancelBy;
+    // A customer who moves a visit closer picks its new limit with it. When the shop does, the moment they agreed to
+    // stays good, up to the start.
+    if (move.byShop && given(policy.cancelBy) && ctx.now() <= policy.cancelBy) cancelBy = Math.max(cancelBy, Math.min(policy.cancelBy, move.start));
     const sentences = Object.assign({}, policy.sentences);
     const out = { balanceAt: shift(part.balanceAt), holdAt: part.holdAt, holdWhen: part.holdWhen };
     if (policy.type === "hold" && part.holdWhen) {
@@ -1122,12 +1159,50 @@
     return same.ok ? same : Engine.place(config, request, state, nowMs);
   }
 
-  /* A price depends on who does it and when. For the customer it has to stay the same. */
+  /* A price depends on who does it and when. What the customer pays has to stay the same. A credit pays for the
+     visit whatever it costs that day, so its part is left out. */
   function samePrice(ctx, config, row, slot) {
-    const total = (at) => quoteFor(config, requestFrom(row, at), { nowMs: ctx.now() }).totalCents;
+    const used = row.quote.creditUsed;
+    const credit = used ? { useCredit: true } : {};
+    const facts = { nowMs: ctx.now(), credits: used ? [{ serviceId: used.serviceId, left: used.count }] : [] };
+    const total = (at) => {
+      const quote = quoteFor(config, Object.assign(requestFrom(row, at), credit), facts);
+      return quote.totalCents - quote.creditCents;
+    };
     const next = total(slot);
-    if (next === row.quote.totalCents) return true;
+    if (next === row.quote.totalCents - (row.quote.creditCents || 0)) return true;
     return next === total({ start: row.start_at, resourceId: row.resource_id });
+  }
+
+  /* How many visits each booking took from one plan and has not given back. A plan without a limit in a month has
+     nothing to count down: its rows say 0 and are counted by their number. */
+  function visitsByBooking(moves) {
+    const out = new Map();
+    moves.filter((one) => one.booking_id).forEach((one) => {
+      const count = one.delta ? -one.delta : one.reason === "returned" ? -1 : 1;
+      out.set(one.booking_id, (out.get(one.booking_id) || 0) + count);
+    });
+    return out;
+  }
+
+  /* A plan pays for so many visits a day (its perDay). That was checked for the day that was booked, and holds for
+     the new one too, whoever moves the visit. */
+  async function checkPlanDay(ctx, tx, row, start) {
+    const date = dateOf(ctx, start);
+    if (!row.quote.creditUsed || !row.client_id || date === dateOf(ctx, row.start_at)) return;
+    const own = unique((await tx.find("credits", { booking_id: row.id })).map((one) => one.membership_id).filter(Boolean));
+    if (!own.length) return; // from a pack, which has no such rule
+    await tx.lock("credits:" + row.client_id); // two visits moved, or booked, at once
+    for (const plan of (await Ops.value.plans(ctx, tx, row.client_id)).filter((one) => own.includes(one.id) && one.perDay)) {
+      const visits = visitsByBooking(await tx.find("credits", { membership_id: plan.id }));
+      const others = Array.from(visits.keys()).filter((id) => id !== row.id && visits.get(id) > 0);
+      const there = (others.length ? await tx.find("bookings", { id: { in: others } }) : []).filter((one) => given(one.start_at) && dateOf(ctx, one.start_at) === date);
+      const count = there.reduce((sum, one) => sum + visits.get(one.id), 0);
+      if (!count || count + (visits.get(row.id) || 0) <= plan.perDay) continue;
+      const some = (number) => (number === 1 ? "one" : String(number));
+      Ops.stop("conflict", "This visit is paid with a plan that covers " + some(plan.perDay) + " visit" + (plan.perDay === 1 ? "" : "s") + " a day, and there " +
+        (count === 1 ? "is one" : "are " + count) + " on " + Engine.time.label(start, ctx.config.tz, ctx.config.locale, "day") + " already. Please pick another day.", "slot");
+    }
   }
 
   async function move(ctx, row, slot, options) {
@@ -1164,6 +1239,7 @@
     if (!place.ok) refusePlace(place);
     if (!plan.byShop && !samePrice(ctx, plan.config, row, { start: place.start_at, resourceId: place.resource_id })) Ops.stop("not_allowed", SAY.otherPrice, "slot");
 
+    await checkPlanDay(ctx, tx, row, place.start_at);
     const payments = await Ops.pay.forSubject(tx, { booking_id: row.id });
     const tooShort = holdTooShort(ctx, payments, place.start_at);
     const shift = { by: place.start_at - row.start_at, start: place.start_at, bookedAt: row.created_at, byShop: plan.byShop, holdAt: tooShort ? place.start_at - holdLead(plan.config, row) : undefined };
@@ -1449,45 +1525,96 @@
     not_that_day: "We are not in your area that day. Please pick another day."
   };
 
+  /* From when until when. The days before today are over, so a wait for several days starts today at the earliest. */
+  function waitSpan(ctx, args) {
+    const until = args.until && args.until !== args.date ? args.until : null;
+    if (!until) return { from: args.date, until: null };
+    if (until < args.date) Ops.stop("bad_request", "The last day is before the first one. Please pick the days again.", "until");
+    if (daysBetween(args.date, until) >= MAX_WAIT_SPAN) Ops.stop("bad_request", "Please pick " + MAX_WAIT_SPAN + " days at most.", "until");
+    const today = Engine.time.today(ctx.config.tz, ctx.now());
+    if (args.date >= today || until < today) return { from: args.date, until: until };
+    return { from: today, until: until === today ? null : until };
+  }
+
+  /* The free times on these days, each with its date, and why there are none on the others. */
+  async function openingsOn(ctx, args, from, last) {
+    const config = isStaff(ctx) ? deskConfig(ctx.config) : ctx.config;
+    const request = requestOf(args);
+    const need = needOf(config, request);
+    const state = await stateBetween(ctx, ctx.store, need, from, last);
+    const slots = [];
+    const reasons = [];
+    for (let date = from; date <= last && slots.length < MAX_OPENINGS; date = Engine.time.addDays(date, 1)) {
+      const found = Engine.slots(config, Object.assign({}, request, { date: date, resourceId: args.resourceId }), state, ctx.now());
+      if (found.error) stopWith(found.error);
+      found.slots.forEach((slot) => slots.push(Object.assign({ date: date }, slotView(slot, need.mode))));
+      if (!found.slots.length) reasons.push(found.reason);
+    }
+    return { slots: from === last ? slots : slots.slice(0, MAX_OPENINGS), reasons: reasons };
+  }
+
   async function waitJoin(ctx, args) {
     const idem = await Ops.idem(ctx, ctx.store, "waits", args.idem, args);
     if (idem.row) return waitAnswer(ctx, idem.row);
     const by = ctx.auth && ctx.auth.kind === "client" ? "client" : "public";
     const person = await readPerson(ctx, args, by);
     if (!person.contact.email && ctx.config.texts !== true) Ops.stop("bad_request", "Please give an email address, so that we can tell you.", "client.email");
-    const found = await slotsFor(ctx, args);
-    if (found.slots.length) Ops.stop("conflict", "There are free times on that day. You can book one now.", "date", { slots: found.slots });
-    if (found.reason !== "full") Ops.stop(found.reason === "not_that_day" ? "out_of_area" : found.reason, NO_WAIT[found.reason], "date");
-    const row = await ctx.store.tx((tx) => insertWait(ctx, tx, args, person, idem));
+    const span = waitSpan(ctx, args);
+    const found = await openingsOn(ctx, args, span.from, span.until || span.from);
+    if (found.slots.length) Ops.stop("conflict", "There are free times on " + (span.until ? "those days" : "that day") + ". You can book one now.", "date", { slots: found.slots });
+    if (!found.reasons.includes("full")) {
+      const reason = found.reasons.includes("too_far") ? "too_far" : found.reasons[0];
+      Ops.stop(reason === "not_that_day" ? "out_of_area" : reason, NO_WAIT[reason], "date");
+    }
+    const row = await ctx.store.tx((tx) => insertWait(ctx, tx, args, person, idem, span));
     return waitAnswer(ctx, row);
   }
 
-  async function insertWait(ctx, tx, args, person, idem) {
+  async function insertWait(ctx, tx, args, person, idem, span) {
     const client = await Ops.client(ctx, tx, person.contact);
     await tx.lock("waits:" + client.id);
     const twin = (await tx.find("waits", { idem: idem.hash }, { limit: 1 }))[0];
     if (twin) return twin;
     const today = Engine.time.today(ctx.config.tz, ctx.now());
-    const open = await tx.find("waits", { kind: "visit", client_id: client.id, status: { in: OPEN_WAITS }, day: { gte: today } });
-    if (open.some((row) => row.day === args.date)) Ops.stop("conflict", "You are on the list for that day already. We will tell you when a time opens.", "date");
-    if (open.length >= MAX_WAIT_DAYS) Ops.stop("not_allowed", "You are on the list for three days already. Leave one of them first.", "date");
+    const open = (await tx.find("waits", { kind: "visit", client_id: client.id, status: { in: OPEN_WAITS } })).filter((row) => lastDay(row) >= today);
+    if (open.some((row) => row.day <= span.from && lastDay(row) >= (span.until || span.from))) {
+      Ops.stop("conflict", "You are on the list for " + (span.until ? "those days" : "that day") + " already. We will tell you when a time opens.", "date");
+    }
+    if (open.length >= MAX_WAITS) Ops.stop("not_allowed", "You are on the list three times already. Leave one of them first.", "date");
     const id = ctx.id("wt");
     const token = await Ops.token(ctx, "wait", { id: id, link_v: 1 });
     const need = needOf(ctx.config, requestOf(args));
     return tx.insert("waits", {
-      id: id, kind: "visit", client_id: client.id, contact: person.contact, lines: args.lines, day: args.date, resource_id: args.resourceId || null,
+      id: id, kind: "visit", client_id: client.id, contact: person.contact, lines: args.lines, day: span.from, until_day: span.until, resource_id: args.resourceId || null,
       party_size: args.partySize || 1, zone: need.zone, token_hash: token.hash, link_v: 1, idem: idem.hash, idem_args: idem.argsHash
     });
   }
 
+  function waitView(ctx, row) {
+    return Object.assign({}, Ops.view.wait(row, "public", { config: ctx.config }), { until: row.until_day || null });
+  }
+
   async function waitAnswer(ctx, row) {
     const open = OPEN_WAITS.includes(row.status);
-    return Ops.ok({ wait: Ops.view.wait(row, "public", { config: ctx.config }), token: open ? (await Ops.token(ctx, "wait", row)).token : null });
+    return Ops.ok({ wait: waitView(ctx, row), token: open ? (await Ops.token(ctx, "wait", row)).token : null });
   }
 
   /* What someone waits for, as a request. A party of 1 may simply be "not said". */
   function waitArgs(row) {
-    return { lines: row.lines, partySize: row.party_size, zone: row.zone, date: row.day, resourceId: row.resource_id };
+    return { lines: row.lines, partySize: row.party_size, zone: row.zone, resourceId: row.resource_id };
+  }
+
+  /* What is free for someone on the list now, on every day that will do. */
+  async function waitSlots(ctx, row) {
+    if (row.kind !== "visit" || !OPEN_WAITS.includes(row.status)) return [];
+    const today = Engine.time.today(ctx.config.tz, ctx.now());
+    if (lastDay(row) < today) return [];
+    try {
+      return (await openingsOn(ctx, waitArgs(row), row.until_day && row.day < today ? today : row.day, lastDay(row))).slots;
+    } catch (err) {
+      if (!err || !err.coreStop) throw err; // the shop does not offer it any more: there is nothing to pick from
+      return [];
+    }
   }
 
   async function byWait(ctx, token) {
@@ -1498,15 +1625,7 @@
 
   async function waitGet(ctx, args) {
     const row = await byWait(ctx, args.token);
-    let slots = [];
-    if (row.kind === "visit" && OPEN_WAITS.includes(row.status)) {
-      try {
-        slots = (await slotsFor(ctx, waitArgs(row))).slots;
-      } catch (err) {
-        if (!err || !err.coreStop) throw err; // the shop does not offer it any more: there is nothing to pick from
-      }
-    }
-    return Ops.ok({ wait: Ops.view.wait(row, "public", { config: ctx.config }), slots: slots });
+    return Ops.ok({ wait: waitView(ctx, row), slots: await waitSlots(ctx, row) });
   }
 
   async function waitLeave(ctx, args) {
@@ -1517,50 +1636,77 @@
 
   /* ---------- the sweep: who hears about an opening ---------- */
 
-  /* Days that have passed, then each day that someone waits for. */
+  /* Who has waited past their last day, then who can be told. */
   async function sweepWaits(ctx) {
     const today = Engine.time.today(ctx.config.tz, ctx.now());
     let count = 0;
     for (const old of await ctx.store.find("waits", { kind: "visit", status: { in: OPEN_WAITS }, day: { lt: today } }, { limit: 500 })) {
-      if (await ctx.store.update("waits", old.id, { status: "gone" }, { status: OPEN_WAITS })) count += 1;
+      // A wait for several days goes on with the days that are left. Everything that asks for its day (the lifetime of
+      // its link, the shop's list) then sees one that is still to come.
+      const isOver = lastDay(old) < today;
+      const updated = await ctx.store.update("waits", old.id, isOver ? { status: "gone" } : { day: today }, { status: OPEN_WAITS });
+      if (updated && isOver) count += 1;
     }
     const rows = await ctx.store.find("waits", { kind: "visit", status: { in: OPEN_WAITS }, day: { gte: today } }, { order: "created_at", limit: 1000 });
-    const waiting = rows.filter((row) => row.status === "waiting");
-    for (const day of unique(waiting.map((row) => row.day)).sort()) {
-      count += await tellDay(ctx, day, rows.filter((row) => row.day === day));
+    return count + (await tellWaiting(ctx, rows, today));
+  }
+
+  /* Whoever has waited longest is told first, about the first opening that fits. What they were told about, and the
+     other openings of that day, are theirs to take for two hours: they do not count for the next person until then. */
+  async function tellWaiting(ctx, rows, today) {
+    const farthest = Engine.time.addDays(today, ctx.config.booking.horizonDays); // nothing can be booked after it
+    const asked = rows.map((row) => ({ row: row, request: requestOf(waitArgs(row)), last: lastDay(row) < farthest ? lastDay(row) : farthest }));
+    asked.forEach((one) => { one.need = Engine.need(ctx.config, one.request); });
+    const known = asked.filter((one) => one.need.ok && one.row.day <= one.last);
+    const waiting = known.filter((one) => one.row.status === "waiting");
+    if (!waiting.length) return 0;
+    const all = { mode: known.some((one) => one.need.mode === "days") ? "days" : "", resourceIds: unique(known.reduce((ids, one) => ids.concat(one.need.resourceIds), [])) };
+    const first = known.reduce((day, one) => (one.row.day < day ? one.row.day : day), known[0].row.day);
+    const last = known.reduce((day, one) => (one.last > day ? one.last : day), known[0].last);
+    const state = await stateBetween(ctx, ctx.store, all, first, last);
+
+    const seen = new Map(); // many people wait for the same thing
+    const openings = (one, day) => {
+      const key = JSON.stringify([one.request, one.row.resource_id, day]);
+      if (!seen.has(key)) seen.set(key, Engine.slots(ctx.config, Object.assign({}, one.request, { date: day, resourceId: one.row.resource_id, each: true }), state, ctx.now()).slots);
+      return seen.get(key).map((slot) => Object.assign({ who: one.row.id, units: one.need.units, mode: one.need.mode, day: day }, slot));
+    };
+    let promised = [];
+    const recent = known.filter((one) => one.row.status === "told" && one.row.told_at > ctx.now() - WAIT_TURN);
+    const daysTold = await whichDays(ctx, recent.map((one) => one.row));
+    for (const one of recent) for (const day of daysTold.get(one.row.id)) promised = promised.concat(openings(one, day));
+    let count = 0;
+    for (const one of waiting) {
+      for (let day = one.row.day; day <= one.last; day = Engine.time.addDays(day, 1)) {
+        const free = openings(one, day);
+        const opening = free.find((slot) => isUnpromised(slot, promised));
+        if (!opening) continue;
+        if (await tell(ctx, one.row, opening)) {
+          promised = promised.concat(free);
+          count += 1;
+        }
+        break;
+      }
     }
     return count;
   }
 
-  /* Whoever has waited longest is told first. An opening they were told about is theirs to take for two hours: it
-     does not count for the next person until then. */
-  async function tellDay(ctx, day, rows) {
-    const asked = rows.map((row) => ({ row: row, request: requestOf(waitArgs(row)) }));
-    asked.forEach((one) => { one.need = Engine.need(ctx.config, one.request); });
-    const known = asked.filter((one) => one.need.ok);
-    if (!known.length) return 0;
-    const all = { mode: known.some((one) => one.need.mode === "days") ? "days" : "", resourceIds: unique(known.reduce((ids, one) => ids.concat(one.need.resourceIds), [])) };
-    const state = await stateBetween(ctx, ctx.store, all, day, day);
-    const openings = (one) => {
-      const found = Engine.slots(ctx.config, Object.assign({}, one.request, { date: day, resourceId: one.row.resource_id, each: true }), state, ctx.now());
-      return found.slots.map((slot) => Object.assign({ who: one.row.id, units: one.need.units, mode: one.need.mode }, slot));
-    };
-    let promised = [];
-    for (const one of known.filter((entry) => entry.row.status === "told" && entry.row.told_at > ctx.now() - WAIT_TURN)) promised = promised.concat(openings(one));
-    let count = 0;
-    for (const one of known.filter((entry) => entry.row.status === "waiting")) {
-      const free = openings(one);
-      const opening = free.find((slot) => isUnpromised(slot, promised));
-      if (!opening || !(await tell(ctx, one.row, opening))) continue;
-      promised = promised.concat(free);
-      count += 1;
-    }
-    return count;
+  /* The day each of them was told about. For a wait of several days the message says when it was. */
+  async function whichDays(ctx, rows) {
+    const out = new Map(rows.map((row) => [row.id, [row.day]]));
+    const long = rows.filter((row) => row.until_day);
+    if (!long.length) return out;
+    const sent = await ctx.store.find("messages", { once: { in: long.map((row) => "wait_open:" + row.id) } });
+    sent.forEach((message) => {
+      const row = message.data && long.find((one) => one.id === message.data.wait_id);
+      if (row && given(message.data.when)) out.set(row.id, listedOn(ctx, message.data.when).filter((day) => row.day <= day && day <= row.until_day));
+    });
+    return out;
   }
 
   function isUnpromised(slot, promised) {
     // The hours of a day share its places, so any of them counts against the others.
-    const meets = (other) => slot.mode === "day" || (other.start < slot.end && slot.start < other.end);
+    const meets = (other) => (slot.mode === "day" ? other.day === slot.day : other.start < slot.end && slot.start < other.end);
     const same = promised.filter((other) => other.resourceId === slot.resourceId && meets(other));
     if (slot.mode !== "session" && slot.mode !== "day") return !same.length;
     const units = new Map(same.map((other) => [other.who, other.units]));
@@ -1607,7 +1753,7 @@
 
   Ops.book = {
     make: make, cancel: cancel, move: move, change: change, outcome: outcome, slots: slotsFor,
-    forms: forms, can: can, days: daysFor, next: nextFor, quoteView: quoteView
+    forms: forms, can: can, days: daysFor, next: nextFor, quoteView: quoteView, waitSlots: waitSlots
   };
 
   Ops.register({
@@ -1638,7 +1784,7 @@
     "manage.form": { who: "public", limit: "token", writes: true, args: { token: "token", formId: "id", answers: "json:20000", signedName: "name?" }, run: manageForm },
     "wait.join": {
       who: "public", limit: "start", writes: true, run: waitJoin,
-      args: Object.assign({ date: "date", client: "person?", idem: "uuid" }, QUERY)
+      args: Object.assign({ date: "date", until: "date?", client: "person?", idem: "uuid" }, QUERY)
     },
     "wait.get": { who: "public", limit: "token", args: { token: "token" }, run: waitGet },
     "wait.leave": { who: "public", limit: "token", writes: true, args: { token: "token" }, run: waitLeave }

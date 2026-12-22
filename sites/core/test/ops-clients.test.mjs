@@ -474,8 +474,9 @@ test("merge: everything moves over, the money still adds up, and the old record 
 test("merge: a plan keeps running on the joined record and is billed again", async () => {
   const rig = await open(spa());
   const keep = await add(rig, DAN);
-  await buy(rig, "plan.start", { planId: "monthly" });
+  await add(rig, ROSA);
   const rosa = await rig.asClient("rosa@example.com");
+  await buy(rig, "plan.start", { planId: "monthly" }, rosa);
   await sauna(rig, "2027-01-06 10:00", { useCredit: true }, rosa);
   const old = rosa.client.id;
   await rig.ok("admin.client.save", { id: keep.id, mergeId: old }, rig.owner);
@@ -1021,7 +1022,7 @@ test("a whole life of a client: pack, visits, gift card, tip, late cancel, two c
   }
 
   // A pack for $300: three visits.
-  await buy(rig, "pack.start", { packId: "three" }, rosa);
+  await buy(rig, "pack.start", { packId: "three", postal: "90501" }, rosa);
   await adds({ money: 30000, visits: 3 }, "the pack");
 
   // Dan gives her $15.

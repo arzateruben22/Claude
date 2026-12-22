@@ -58,6 +58,7 @@
   const READY_LIFE = 2 * HOUR;                                    // a car that is ready leaves the line after this
   const ENTRY_LIFE = 14 * HOUR;
   const UNDO_TIME = 20 * 1000;                                    // a status message waits this long, in case it was a mistap
+  const STATION_LOOK = 12 * HOUR;                                 // so long after an order is over a counter tablet still shows how to reach the person
   const EARLY_LOOK = 3 * HOUR;                                    // orders just after midnight show on the screen the evening before
 
   /* ---------- small helpers ---------- */
@@ -87,9 +88,15 @@
     return Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / DAY);
   }
 
-  /* The shop's order rules. A shop that takes no orders has none, and still has a stock list and a live line. */
+  /* A shop that takes no online orders has no order rules. It still has a stock list and a live line, and it sells
+     across the counter: whatever is bought there is ready at once. */
+  const COUNTER_ONLY = {
+    leadMinutes: 0, slotMinutes: 10, perSlot: 1000, baseMinutes: 0, perItemMinutes: 0, perAheadMinutes: 0, minCents: 0, maxCents: 0, maxQty: 0,
+    holdMinutes: 5, aheadDays: 0, firstNumber: null, hours: null
+  };
+
   function rulesOf(config) {
-    return config.order || { leadMinutes: 0, slotMinutes: 10, perSlot: 0, baseMinutes: 0, perItemMinutes: 0, aheadDays: 0, firstNumber: null, hours: null };
+    return config.order || COUNTER_ONLY;
   }
 
   function itemOf(ctx, id) {
@@ -279,7 +286,7 @@
 
   function refusePickup(plan) {
     const more = {};
-    for (const name of ["slots", "items", "days", "opensAt", "until"]) if (plan[name] !== undefined) more[name] = plan[name];
+    for (const name of ["slots", "items", "days", "dates", "opensAt", "until"]) if (plan[name] !== undefined) more[name] = plan[name];
     Ops.stop(plan.code, plan.message, plan.field, more);
   }
 
@@ -295,12 +302,11 @@
   }
 
   function withOrder(config, changes) {
-    return Object.assign({}, config, { order: Object.assign({}, config.order, changes) });
+    return Object.assign({}, config, { order: Object.assign({}, rulesOf(config), changes) });
   }
 
   /* The shop's rules as they are at the counter: also what is not sold online, in any amount, with no lead time. */
   function deskConfig(config, changes) {
-    if (!config.order) return config;
     return Object.assign(withOrder(config, Object.assign({ maxQty: STAFF_MAX_PIECES, maxCents: STAFF_MAX_CENTS, minCents: 0, leadMinutes: 0 }, changes)), { counter: true });
   }
 
@@ -311,10 +317,19 @@
     return Math.max(rules.baseMinutes + rules.perItemMinutes * pieces, ...longest);
   }
 
-  /* The kitchen is open at that moment, by its own hours when it has them. */
+  /* The shop with the kitchen's own hours, when it has them. */
+  function kitchenConfig(ctx) {
+    const hours = rulesOf(ctx.config).hours;
+    return hours ? Object.assign({}, ctx.config, { hours }) : ctx.config;
+  }
+
   function kitchenIsOpen(ctx, at) {
-    const own = rulesOf(ctx.config).hours ? Object.assign({}, ctx.config, { hours: ctx.config.order.hours }) : ctx.config;
-    return Engine.open(own, at).open === true;
+    return Engine.open(kitchenConfig(ctx), at).open === true;
+  }
+
+  /* When the kitchen is open on a date: [{ start, end }]. The end may be after midnight. */
+  function openingsOn(ctx, date) {
+    return Engine.hoursOn(kitchenConfig(ctx), date).map((range) => ({ start: Engine.time.toMs(date, range[0], ctx.config.tz), end: Engine.time.toMs(date, range[1], ctx.config.tz) }));
   }
 
   /* At the counter there is no lead time and a pause does not count. */
@@ -326,7 +341,10 @@
     const plan = Engine.pickup(deskConfig(ctx.config), lines, state, ctx.now(), "asap");
     if (plan.ok) return plan.readyAt;
     // Minutes before closing no pickup time is left on the grid. The person at the counter can still say yes.
-    if (plan.code === "closed" && kitchenIsOpen(ctx, ctx.now())) return ctx.now() + makingMinutes(ctx.config, lines) * MINUTE;
+    if (plan.code === "closed" && kitchenIsOpen(ctx, ctx.now())) {
+      const busy = state.live_queue ? state.live_queue.addMinutes : 0;
+      return ctx.now() + (makingMinutes(ctx.config, lines) + busy) * MINUTE;
+    }
     return refusePickup(plan);
   }
 
@@ -380,6 +398,19 @@
     return orderView(ctx, order, audience, await Ops.pay.forSubject(ctx.store, { order_id: order.id }));
   }
 
+  function isStation(ctx) {
+    return ctx.auth.kind === "staff" && !!ctx.auth.staff && ctx.auth.staff.role === "station";
+  }
+
+  /* A tablet on the counter is in anybody's reach. It shows who an order is for and how to reach them, not the way into
+     the client book or what they pay with, and of an order that is long over only the name. */
+  function forStation(ctx, view) {
+    const { clientId, receipts, ...out } = view;
+    const over = view.doneAt || view.cancelledAt;
+    if (over && over < ctx.now() - STATION_LOOK && out.contact) out.contact = Object.assign({}, out.contact, { email: null, phone: null });
+    return out;
+  }
+
   /* An order as the kitchen reads it: the choices of each line in one piece of text, and when to start. */
   function kitchenView(ctx, order, payments) {
     const view = orderView(ctx, order, "staff", payments);
@@ -388,7 +419,7 @@
     for (const line of view.lines) {
       line.text = (line.variants || []).concat(line.options || []).map((choice) => choice.name).filter(Boolean).join(", ");
     }
-    return view;
+    return isStation(ctx) ? forStation(ctx, view) : view;
   }
 
   /* ---------- making an order ---------- */
@@ -437,6 +468,12 @@
       cancel: quote.policy.sentences.cancel
     };
     return Object.assign({}, quote, { dueNowCents: 0, dueLaterCents: cents, policy });
+  }
+
+  /* The amount the person at the counter was shown. When it is another one now, nothing happens. */
+  function checkSeen(ctx, expectCents, cents) {
+    if (!given(expectCents) || expectCents === cents) return;
+    Ops.stop("conflict", "It is " + show(ctx, cents) + " now. Please check and try again.", "expectCents", { cents });
   }
 
   /* An unpaid order ends: the status first, and only whoever moved it gives things back. */
@@ -558,6 +595,7 @@
     if (!isStaff) checkContact(ctx, person);
     const request = requestOf(args, person);
     const quote = await quoteFor(ctx, request, isStaff);
+    if (pay !== "none") checkSeen(ctx, args.expectCents, quote.dueNowCents);
     const id = ctx.id("od");
     const token = await Ops.token(ctx, "order", { id, link_v: 1 });
     const made = await ctx.store.tx((tx) => insertOrder(ctx, tx, { args, person, request, quote, isStaff, pay, idem: known, id, token }));
@@ -668,6 +706,11 @@
 
   /* ---------- cancelling ---------- */
 
+  /* Status messages wait a moment before they go out. One that is not true any more is taken back. */
+  async function dropQueued(tx, orderId, templates) {
+    for (const message of await tx.find("messages", { order_id: orderId, template: { in: templates }, status: "queued", tries: 0 })) await tx.remove("messages", message.id);
+  }
+
   /* What the customer paid and has not had back, by payment. A gift card used online is not in here: it has no payment
      row and goes back through CoreOps.value. One used at the counter has a row, and refunding that fills the card again. */
   function refundable(payments) {
@@ -703,6 +746,7 @@
     // Once the kitchen has started, the pieces are used.
     if (order.status === "received") await tx.giveStock(stockOfOrder(ctx, order));
     if (refund) await Ops.value.giveBack(ctx, tx, { order_id: id });
+    await dropQueued(tx, id, ["order_late", "order_ready"]);
     // The sweep reads this row to know whether money still has to go back (see sweepRefunds).
     await Ops.audit(ctx, tx, "order.cancelled", id, { by: how.by, refund });
 
@@ -789,12 +833,21 @@
     return { order: await viewOf(ctx, made.order, by), quote: made.quote, payment: made.payment, token: made.token };
   }
 
+  /* From when on orders count as before one that is due at this moment: from midnight, and in a kitchen open past
+     midnight from the start of that evening. The same as in engine.line, so that the number a customer reads before they
+     order is the one they read after. An order that nobody closed last night makes no one wait. */
+  function countsFrom(ctx, at) {
+    const date = dateOf(ctx, at);
+    const evening = openingsOn(ctx, Engine.time.addDays(date, -1)).find((range) => range.start <= at && at < range.end);
+    return Math.min(dayStart(ctx, date), evening ? evening.start : Infinity);
+  }
+
   /* Where this order stands: how many are made before it, and when it is ready. */
   async function placeOf(ctx, order) {
     if (!ACTIVE.includes(order.status)) return null;
     const readyAt = order.ready_at || order.pickup_at;
     if (order.status === "ready") return { ahead: 0, readyAt };
-    const others = await ctx.store.find("orders", { status: { in: ["received", "making"] }, pickup_at: { gte: order.pickup_at - DAY, lte: order.pickup_at } });
+    const others = await ctx.store.find("orders", { status: { in: ["received", "making"] }, pickup_at: { gte: countsFrom(ctx, order.pickup_at), lte: order.pickup_at } });
     const isBefore = (row) => row.pickup_at < order.pickup_at || (row.day === order.day && row.number < order.number);
     return { ahead: others.filter((row) => row.id !== order.id && isBefore(row)).length, readyAt };
   }
@@ -824,7 +877,28 @@
     return [item.id, item.pool].every((id) => !id || leftIn(stock, id) !== 0);
   }
 
-  /* One message, today, when a sold-out item can be ordered again. Asking twice is asking once. */
+  function isSoldOn(item, date) {
+    const dow = new Date(date + "T00:00:00Z").getUTCDay();
+    const span = item.dates || {};
+    return (!item.days || item.days.includes(dow)) && (!span.from || span.from <= date) && (!span.until || date <= span.until);
+  }
+
+  /* The kitchen is still open at some time of this date, and the item is sold then. */
+  function canBeBackOn(ctx, item, date) {
+    return isSoldOn(item, date) && openingsOn(ctx, date).some((range) => range.end > ctx.now());
+  }
+
+  /* The day somebody waits for: today, or after closing and for something not sold today the next day it can be had. */
+  function waitDay(ctx, item) {
+    const today = dateOf(ctx, ctx.now());
+    for (let ahead = 0; ahead <= 7; ahead += 1) {
+      const date = Engine.time.addDays(today, ahead);
+      if (canBeBackOn(ctx, item, date)) return date;
+    }
+    return today;
+  }
+
+  /* One message, that day, when a sold-out item can be ordered again. Asking twice is asking once. */
   async function stockWaitOp(ctx, args) {
     const item = itemOf(ctx, args.id);
     if (!item || item.hidden || item.sell === false) Ops.stop("not_found", "We could not find that.", "id");
@@ -837,10 +911,10 @@
     await ctx.store.tx(async (tx) => {
       if (isBack((await Ops.state(ctx, tx, {})).stock, item)) Ops.stop("not_allowed", item.name + " is not sold out. You can order it now.", "id");
       const client = await Ops.client(ctx, tx, person, {});
-      const day = dateOf(ctx, ctx.now());
+      const day = waitDay(ctx, item);
       const same = await tx.find("waits", { kind: "stock", client_id: client.id, day, status: "waiting" });
       if (same.some((row) => row.lines[0].id === item.id)) return;
-      if (same.length >= MAX_STOCK_WAITS) Ops.stop("rate_limited", "You are already waiting for " + MAX_STOCK_WAITS + " things today.");
+      if (same.length >= MAX_STOCK_WAITS) Ops.stop("rate_limited", "You are already waiting for " + MAX_STOCK_WAITS + " things that day.");
       await tx.insert("waits", { id, kind: "stock", client_id: client.id, contact: person, lines: [{ id: item.id, name: item.name, qty: 1 }], day, token_hash: token.hash, idem: known.hash, idem_args: known.argsHash });
     });
     return Ops.ok();
@@ -849,13 +923,15 @@
   /* Tells who has waited longest first, and not more people than there are pieces. Runs when staff change the count,
      and in the sweep for what comes back by itself. ops-book.js closes the waits of days that have passed. */
   async function tellStockBack(ctx) {
-    const mine = { kind: "stock", day: dateOf(ctx, ctx.now()), sample: false };
+    const today = dateOf(ctx, ctx.now());
+    const mine = { kind: "stock", day: today, sample: false };
     const rows = await ctx.store.find("waits", Object.assign({ status: "waiting" }, mine), { order: "created_at", limit: 200 });
     if (!rows.length) return 0;
     const state = await Ops.state(ctx, ctx.store, {});
     const lately = await ctx.store.find("waits", Object.assign({ status: "told", told_at: { gt: ctx.now() - STOCK_TURN } }, mine));
     let count = 0;
-    for (const item of ctx.config.items.filter((one) => isBack(state.stock, one))) {
+    // Counted after closing it is for tomorrow, and "back today" would not be true.
+    for (const item of ctx.config.items.filter((one) => isBack(state.stock, one) && canBeBackOn(ctx, one, today))) {
       const isFor = (row) => row.lines[0].id === item.id;
       const lefts = [item.id, item.pool].map((id) => (id ? leftIn(state.stock, id) : null)).filter(given);
       const places = Math.max(0, Math.min(200, ...lefts) - lately.filter(isFor).length);
@@ -868,7 +944,9 @@
     return ctx.store.tx(async (tx) => {
       if (!(await tx.update("waits", row.id, { status: "told", told_at: ctx.now() }, { status: "waiting" }))) return false;
       const to = { email: row.contact.email || null, phone: row.contact.phone || null };
-      await Ops.say(ctx, tx, "stock_back", { client_id: row.client_id }, { to, once: "stock_back:" + row.id, data: { wait_id: row.id, service: item.id } });
+      // Counted the evening before, it is told when the shop opens and not in the middle of the night.
+      const opens = Math.min(...openingsOn(ctx, row.day).map((range) => range.start));
+      await Ops.say(ctx, tx, "stock_back", { client_id: row.client_id }, { to, once: "stock_back:" + row.id, sendAfter: Math.max(ctx.now(), opens), data: { wait_id: row.id, service: item.id } });
       return true;
     });
   }
@@ -950,20 +1028,26 @@
     return patch;
   }
 
-  /* "Your order is ready" goes out once. A mistap that is undone before it was sent takes it back. */
+  /* "Your order is ready" goes out once. A mistap that is undone before it was sent takes it back, and so does a
+     customer who has the order in hand by then. */
   async function readyMessage(ctx, tx, order, from) {
-    const once = "order_ready:" + order.id;
-    if (order.status === "ready" && from === "making") await Ops.say(ctx, tx, "order_ready", { order_id: order.id }, { once, sendAfter: ctx.now() + UNDO_TIME });
-    if (order.status !== "making" || from !== "ready") return;
-    for (const message of await tx.find("messages", { once, status: "queued", tries: 0 })) await tx.remove("messages", message.id);
+    if (order.status === "ready" || order.status === "picked_up") await dropQueued(tx, order.id, ["order_late"]);
+    if (order.status === "picked_up" || from === "ready") await dropQueued(tx, order.id, ["order_ready"]);
+    if (order.status === "ready" && from === "making") await Ops.say(ctx, tx, "order_ready", { order_id: order.id }, { once: "order_ready:" + order.id, sendAfter: ctx.now() + UNDO_TIME });
   }
 
   /* What is still to pay, taken at the counter. */
   async function payAtCounter(ctx, tx, order, mode, expectCents) {
     const cents = stillDue(order, await tx.find("payments", { order_id: order.id }));
-    if (!cents) return; // pressed twice, or paid by link a moment ago
-    if (given(expectCents) && expectCents !== cents) Ops.stop("conflict", "It is " + show(ctx, cents) + " now. Please check and try again.", "expectCents", { cents });
     const payments = await tx.find("payments", { order_id: order.id, status: "succeeded" });
+    if (!cents) {
+      // The same button pressed twice, or paid by link a moment ago. In the second case the person at the counter may
+      // have taken the money already and has to hear it.
+      const again = payments.some((row) => row.mode === mode && row.amount_cents === expectCents);
+      if (expectCents && !again) Ops.stop("conflict", "This order is already paid. Nothing more is owed.", "expectCents", { cents: 0 });
+      return;
+    }
+    checkSeen(ctx, expectCents, cents);
     const tipLeft = Math.max(0, ((order.quote || {}).tipCents || 0) - sum(payments, (row) => row.tip_cents));
     const payment = await Ops.pay.record(ctx, tx, { kind: "order", mode, amountCents: cents, tipCents: Math.min(tipLeft, cents), order_id: order.id });
     await Ops.say(ctx, tx, "receipt", { payment_id: payment.id, order_id: order.id }, { once: "receipt:" + payment.id, data: { cents, tipCents: payment.tip_cents, reason: "order" } });
@@ -1006,10 +1090,12 @@
     const isOwner = ctx.auth.staff && ctx.auth.staff.role === "owner";
     if (["pending", "expired"].includes(order.status) && !isOwner) Ops.stop("not_found", "We could not find that order.");
     const payments = await Ops.pay.forSubject(ctx.store, { order_id: order.id });
-    const client = order.client_id ? await ctx.store.get("clients", order.client_id) : null;
+    const onTablet = isStation(ctx);
+    const client = order.client_id && !onTablet ? await ctx.store.get("clients", order.client_id) : null;
+    const paymentView = (row) => (onTablet ? Object.assign(Ops.view.payment(row, "public"), { card: null }) : Ops.view.payment(row, "staff"));
     return {
       order: kitchenView(ctx, order, payments), client: client ? Ops.view.client(client, "staff") : null,
-      payments: payments.map((row) => Ops.view.payment(row, "staff")), timeline: await timelineOf(ctx, order, payments)
+      payments: payments.map(paymentView), timeline: await timelineOf(ctx, order, payments)
     };
   }
 
@@ -1052,7 +1138,7 @@
     if (!updated) Ops.stop("conflict");
     await Ops.audit(ctx, tx, "order.late", order.id, { from: order.pickup_at, to });
     // Two changes in a row make one message, with the last time.
-    for (const message of await tx.find("messages", { order_id: order.id, template: "order_late", status: "queued", tries: 0 })) await tx.remove("messages", message.id);
+    await dropQueued(tx, order.id, ["order_late"]);
     await Ops.say(ctx, tx, "order_late", { order_id: order.id }, { once: "order_late:" + order.id + ":" + to, sendAfter: ctx.now() + UNDO_TIME });
     return updated;
   }
@@ -1305,21 +1391,22 @@
     return queueView(ctx, queue);
   }
 
+  // station: a tablet on the counter or the kitchen screen works with these. Cancelling sends money back, so it is not one of them.
   Ops.register({
-    "admin.orders": { who: "staff", args: { date: "date?" }, run: ordersOp },
-    "admin.order.new": { who: "staff", writes: true, args: Object.assign({ pay: "enum:none|cash|reader|link" }, START_ARGS), run: newOp },
-    "admin.order.get": { who: "staff", args: { id: "id" }, run: oneOp },
-    "admin.order.time": { who: "staff", writes: true, args: { id: "id", minutes: "int:1:240", from: "ms?" }, run: timeOp },
-    "admin.order.number": { who: "staff", writes: true, args: {}, run: numberOp },
-    "admin.order.status": { who: "staff", writes: true, args: { id: "id", status: "enum:received|making|ready|picked_up", pay: "enum:cash|reader?", expectCents: "cents:0:5000000?" }, run: statusOp },
+    "admin.orders": { who: "staff", station: true, args: { date: "date?" }, run: ordersOp },
+    "admin.order.new": { who: "staff", station: true, writes: true, args: Object.assign({ pay: "enum:none|cash|reader|link", expectCents: "cents:0:5000000?" }, START_ARGS), run: newOp },
+    "admin.order.get": { who: "staff", station: true, args: { id: "id" }, run: oneOp },
+    "admin.order.time": { who: "staff", station: true, writes: true, args: { id: "id", minutes: "int:1:240", from: "ms?" }, run: timeOp },
+    "admin.order.number": { who: "staff", station: true, writes: true, args: {}, run: numberOp },
+    "admin.order.status": { who: "staff", station: true, writes: true, args: { id: "id", status: "enum:received|making|ready|picked_up", pay: "enum:cash|reader?", expectCents: "cents:0:5000000?" }, run: statusOp },
     "admin.order.cancel": { who: "owner", writes: true, args: { id: "id", refund: "bool?", reason: "text:200?", expectCents: "cents:0:5000000?" }, run: ownerCancelOp },
-    "admin.stock": { who: "staff", args: {}, run: stockOp },
-    "admin.stock.set": { who: "staff", writes: true, args: { id: "id", left: "int:0:100000?", soldOut: "bool?", nextAt: "ms?" }, run: stockSetOp },
-    "admin.queue": { who: "staff", args: {}, run: adminQueueOp },
-    "admin.queue.add": { who: "staff", writes: true, args: { lane: "id?", itemId: "id?", label: "text:60?", note: "text:200?", idem: "uuid?" }, run: queueAddOp },
-    "admin.queue.step": { who: "staff", writes: true, args: { id: "id", status: "enum:in_line|working|ready" }, run: queueStepOp },
-    "admin.queue.remove": { who: "staff", writes: true, args: { id: "id" }, run: queueRemoveOp },
-    "admin.queue.pause": { who: "staff", writes: true, args: { on: "bool", reason: "text:200?", minutes: "int:1:1440?", addMinutes: "int:0:240?" }, run: pauseOp }
+    "admin.stock": { who: "staff", station: true, args: {}, run: stockOp },
+    "admin.stock.set": { who: "staff", station: true, writes: true, args: { id: "id", left: "int:0:100000?", soldOut: "bool?", nextAt: "ms?" }, run: stockSetOp },
+    "admin.queue": { who: "staff", station: true, args: {}, run: adminQueueOp },
+    "admin.queue.add": { who: "staff", station: true, writes: true, args: { lane: "id?", itemId: "id?", label: "text:60?", note: "text:200?", idem: "uuid?" }, run: queueAddOp },
+    "admin.queue.step": { who: "staff", station: true, writes: true, args: { id: "id", status: "enum:in_line|working|ready" }, run: queueStepOp },
+    "admin.queue.remove": { who: "staff", station: true, writes: true, args: { id: "id" }, run: queueRemoveOp },
+    "admin.queue.pause": { who: "staff", station: true, writes: true, args: { on: "bool", reason: "text:200?", minutes: "int:1:1440?", addMinutes: "int:0:240?" }, run: pauseOp }
   });
 
   /* ---------- the sweep ---------- */

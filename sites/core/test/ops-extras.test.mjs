@@ -810,7 +810,141 @@ test("a tablet on the counter may look at a code and use it, by the code alone, 
   await rig.refused("admin.purchase.new", { packId: "five", client: rig.someone(), pay: "cash", idem: rig.idem() }, "not_allowed", station);
   await rig.refused("admin.plans", {}, "not_allowed", station);
   await rig.refused("admin.vouchers", {}, "not_allowed", station);
-  assert.deepEqual(Ops.list().filter((op) => op.station && /^admin\.(voucher|purchase|plan|credit)/.test(op.name)).map((op) => op.name).sort(), ["admin.voucher.look", "admin.voucher.redeem"]);
+  assert.deepEqual(Ops.list().filter((op) => op.station && /^admin\.(voucher|purchase|plan|credit)/.test(op.name)).map((op) => op.name).sort(), ["admin.voucher.look", "admin.voucher.raincheck", "admin.voucher.redeem"]);
+  await books(rig);
+});
+
+test("one more wash after the rain: on the same code, once for each use, for two days", async () => {
+  const rig = await shopOf(carcare);
+  const made = await pays(rig, "code.start", { client: rig.someone(), lines: [{ id: "wash-basic", qty: 2 }] });   // two for $30
+  const voucher = await voucherOf(rig);
+  const code = await codeOf(rig, voucher);
+  const station = await rig.asStaff("station", "Tablet");
+  const again = (more) => Object.assign({ code, reason: "rain", idem: rig.idem() }, more);
+  const uses = async () => (await rig.store.get("vouchers", voucher.id)).uses_left;
+  assert.match((await rig.refused("admin.voucher.raincheck", again(), "not_allowed", rig.staff)).message, /not used in the last 48 hours/);
+  await rig.ok("admin.voucher.redeem", { code, uses: 2, idem: rig.idem() }, rig.staff);
+  assert.deepEqual([await uses(), (await voucherOf(rig)).status], [0, "used"]);
+
+  rig.clock.forward("20h");
+  const args = again();
+  const first = await rig.ok("admin.voucher.raincheck", args, station);
+  assert.deepEqual(Object.keys(first).sort(), ["left", "ok", "voucher"]);
+  assert.deepEqual([await uses(), first.voucher.works, (await voucherOf(rig)).status], [1, true, "active"], "the same code works again");
+  assert.match(first.left, /1 use is left/);
+  assert.deepEqual(await rig.ok("admin.voucher.raincheck", args, station), first, "pressed twice");
+  await rig.refused("admin.voucher.raincheck", Object.assign({}, args, { reason: "again" }), "conflict", station);
+  assert.equal(await uses(), 1);
+  const log = await rig.rows("audit", { action: "voucher.raincheck" });
+  assert.deepEqual([log.length, log[0].target, log[0].detail.reason, log[0].staff_id], [1, voucher.id, "rain", station.staff.id]);
+
+  // Two washes were taken, so there is one more, and then no more.
+  await rig.ok("admin.voucher.raincheck", { voucherId: voucher.id, reason: "again", idem: rig.idem() }, rig.staff);
+  await rig.refused("admin.voucher.raincheck", { voucherId: voucher.id, reason: "again", idem: rig.idem() }, "not_allowed", station);
+  assert.match((await rig.refused("admin.voucher.raincheck", again(), "not_allowed", rig.staff)).message, /already/);
+  assert.equal(await uses(), 2);
+
+  // Free washes are not money: both that were paid for are used, so nothing goes back for the two on the code now.
+  assert.equal((await rig.ok("purchase.get", { token: made.token })).canCancel, false);
+  await rig.refused("purchase.cancel", { token: made.token }, "not_allowed");
+  const payment = (await rig.rows("payments"))[0];
+  await rig.refused("admin.refund", { paymentId: payment.id, amountCents: 3000, idem: rig.idem() }, "not_allowed", rig.owner);
+  await rig.ok("admin.voucher.redeem", { code, idem: rig.idem() }, station);
+  assert.equal(await uses(), 1);
+  await books(rig);
+});
+
+test("one more wash: not for a use from three days ago, and not on a code that is over", async () => {
+  const rig = await shopOf(carcare);
+  await pays(rig, "code.start", { client: rig.someone(), lines: [{ id: "wash-basic", qty: 2 }] });
+  const voucher = await voucherOf(rig);
+  const code = await codeOf(rig, voucher);
+  const ask = () => ({ code, reason: "rain", idem: rig.idem() });
+  await rig.ok("admin.voucher.redeem", { code, idem: rig.idem() }, rig.staff);
+  rig.clock.forward("49h");
+  await rig.refused("admin.voucher.raincheck", ask(), "not_allowed", rig.staff);
+  await rig.ok("admin.voucher.redeem", { code, idem: rig.idem() }, rig.staff);
+  await rig.ok("admin.voucher.raincheck", ask(), rig.staff);
+  // One of the two that were paid for was used today and one three days ago: the one that is left is the free one.
+  const payment = (await rig.rows("payments"))[0];
+  await rig.refused("admin.refund", { paymentId: payment.id, amountCents: 1500, idem: rig.idem() }, "not_allowed", rig.owner);
+  await rig.ok("admin.voucher.void", { id: voucher.id, reason: "other" }, rig.owner);
+  rig.clock.forward("1h");
+  await rig.refused("admin.voucher.raincheck", ask(), "not_allowed", rig.staff);
+  await rig.refused("admin.voucher.raincheck", { code: "AAAA-BBBB-CCCC-DDDD", reason: "rain", idem: rig.idem() }, "gift_invalid", rig.staff);
+
+  // Money on a gift card is not a use.
+  const shop = await shopOf(barber);
+  const gift = await card(shop, 5000);
+  await shop.ok("admin.voucher.redeem", { code: gift.code, amountCents: 1000, idem: shop.idem() }, shop.staff);
+  await shop.refused("admin.voucher.raincheck", { code: gift.code, reason: "again", idem: shop.idem() }, "not_allowed", shop.staff);
+  assert.equal(await gift.balance(), 4000);
+  await books(rig);
+  await books(shop);
+});
+
+test("one more wash on a pass: a second one on that day, and the client sees it too", async () => {
+  const rig = await shopOf(carcare);
+  const buyer = rig.someone();
+  await pays(rig, "plan.start", { planId: "club", client: buyer, vehicle: { make: "Kia", plate: "8ABC123" } });
+  const pass = await voucherOf(rig, { kind: "pass" });
+  const code = await codeOf(rig, pass);
+  await rig.ok("admin.voucher.redeem", { code, idem: rig.idem() }, rig.staff);
+  rig.clock.forward("2h");
+  await rig.refused("admin.voucher.redeem", { code, idem: rig.idem() }, "not_allowed", rig.staff);
+  const more = await rig.ok("admin.voucher.raincheck", { code, reason: "rain", idem: rig.idem() }, rig.staff);
+  assert.match(more.left, /1 more visit today/);
+  const me = await rig.asClient(buyer.email);
+  assert.equal((await rig.ok("account.me", {}, me)).plan.left.today, 1);
+  await rig.ok("admin.voucher.redeem", { code, idem: rig.idem() }, rig.staff);
+  rig.clock.forward("1h");
+  await rig.refused("admin.voucher.redeem", { code, idem: rig.idem() }, "not_allowed", rig.staff);
+  assert.equal((await rig.ok("account.me", {}, me)).plan.left.today, 0);
+  await books(rig);
+});
+
+test("one more visit after one that was booked and paid with a code, and not for one that was cancelled or is still to come", async () => {
+  const rig = await shopOf(spa);
+  await pays(rig, "pack.start", { packId: "book", client: rig.someone() });
+  const voucher = await voucherOf(rig);
+  const code = await codeOf(rig, voucher);
+  const visit = (at) => rig.ok("book.start", { lines: [{ id: "session" }], slot: { start: rig.at(at) }, client: rig.someone(), giftCode: code, agreed: true, idem: rig.idem() });
+  const ask = () => ({ code, reason: "again", idem: rig.idem() });
+  const early = await visit("2027-01-06 18:00");
+  await visit("2027-01-06 10:00");
+  await rig.refused("admin.voucher.raincheck", ask(), "not_allowed", rig.staff);
+  await rig.ok("manage.cancel", { token: early.token });
+  rig.clock.set("2027-01-05 20:00");
+  await rig.refused("admin.voucher.raincheck", ask(), "not_allowed", rig.staff);
+  rig.clock.set("2027-01-07 09:00");
+  await rig.ok("admin.voucher.raincheck", ask(), rig.staff);
+  await rig.refused("admin.voucher.raincheck", ask(), "not_allowed", rig.staff);
+  assert.equal((await voucherOf(rig)).uses_left, 5);
+  await books(rig);
+});
+
+test("a pack or a plan for visits at the customer's place is only sold where the van goes", async () => {
+  const rig = await shopOf(carcare, { shop: (shop) => {
+    shop.packs = [
+      { id: "three", name: "Three insides", priceCents: 30000, serviceId: "inside", count: 3, expiresDays: 365 },
+      { id: "shop", name: "Two paint jobs", priceCents: 90000, serviceId: "paint", count: 2, expiresDays: 365 }
+    ];
+    shop.plans.push({ id: "monthly-inside", name: "Inside every month", priceCents: 10000, interval: "month", serviceId: "inside", perPeriod: 1, perDay: 1, includes: [] });
+  } });
+  const buy = (more) => Object.assign({ client: rig.someone(), idem: rig.idem() }, more);
+  for (const [op, what] of [["pack.start", { packId: "three" }], ["plan.start", { planId: "monthly-inside" }]]) {
+    assert.equal((await rig.refused(op, buy(what), "bad_request")).field, "postal", op);
+    assert.equal((await rig.refused(op, buy(Object.assign({ postal: "10001" }, what)), "out_of_area")).field, "postal", op);
+    assert.equal((await rig.rows("purchases")).length, 0);
+    assert.equal((await rig.rows("clients")).length, 0);
+  }
+  await pays(rig, "pack.start", { packId: "three", postal: "90501", client: rig.someone() });
+  await pays(rig, "plan.start", { planId: "monthly-inside", postal: "90802", client: rig.someone() });
+  // At the shop, for the pass, and for washes there is nothing to ask.
+  await rig.ok("pack.start", buy({ packId: "shop" }));
+  await rig.ok("plan.start", buy({ planId: "club" }));
+  rig.clock.forward("11m");
+  await rig.ok("code.start", buy({ lines: [{ id: "wash-basic", qty: 1 }], postal: "10001" }));
   await books(rig);
 });
 
@@ -1285,7 +1419,7 @@ test("a stranger gets nothing: other tokens, operations for staff, someone else'
   await rig.refused("code.start", Object.assign({ vehicle: { id: car.id }, idem: rig.idem() }, washes), "bad_request", them);
   await rig.refused("code.start", Object.assign({ vehicle: { id: car.id }, client: rig.someone(), idem: rig.idem() }, washes), "bad_request");
   const names = Ops.list().filter((op) => /^admin\.(voucher|purchase|plan|credit)/.test(op.name));
-  assert.equal(names.length, 12);
+  assert.equal(names.length, 13);
   for (const op of names) for (const auth of [rig.visitor, them]) assert.equal((await rig.call(op.name, {}, auth)).ok, false, op.name);
   const text = JSON.stringify(await rig.ok("purchase.get", { token: made.token }));
   assert.ok(!/client_id|clientId|token_hash|code_hash|by_staff|idem|membership/i.test(text), text);

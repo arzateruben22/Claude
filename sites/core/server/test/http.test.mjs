@@ -196,7 +196,10 @@ test("a sign-in link arrives, opens the account, and the account opens nothing e
   assert.deepEqual(await shop.ok("account.link", { email: "nobody@example.com" }), { ok: true, sent: true });
   await Promise.all(shop.later);
   assert.equal(shop.sent.filter((one) => one.to[0] === "nobody@example.com").length, 0);
-  const token = /#in=([\w-]+)/.exec(shop.sent.filter((one) => one.to[0] === email).pop().text)[1];
+  // The confirmation of the visit goes to the same address at about the same time.
+  const tokens = shop.sent.filter((one) => one.to[0] === email).map((one) => /#in=([\w-]+)/.exec(one.text)).filter(Boolean);
+  assert.equal(tokens.length, 1);
+  const token = tokens[0][1];
   const opened = await shop.ok("account.open", { token });
   const me = await shop.ok("account.me", {}, { token: opened.session.token || opened.session });
   assert.equal(me.upcoming.length, 1);
@@ -445,7 +448,7 @@ test("a body that is too large is stopped on its way in, whoever sends it and ho
   // Just under the limit is read, and answered as what it is.
   const note = "x".repeat(63 * KB);
   assert.equal((await shop.api("quote.get", { note })).body.error.code, "bad_request");
-  const claimed = await shop.post("/api", "{}" + " ".repeat(7 * KB * KB));
+  const claimed = await shop.post("/api", "{}" + " ".repeat(8 * KB * KB));
   assert.equal(claimed.status, 413);
 
   // Only a photo may be larger, and only for somebody who is signed in to the console.
@@ -456,7 +459,7 @@ test("a body that is too large is stopped on its way in, whoever sends it and ho
   const staff = { authorization: "Bearer " + await shop.session("staff", shop.rig.staff.staff.id) };
   const taken = await sendInPieces(shop, flood(photo, 40).concat(["\"}}}"]), staff);
   assert.deepEqual([taken.status, taken.body.error.code], [200, "not_ready"], "read to the end. This shop has no storage for photos");
-  assert.equal((await sendInPieces(shop, flood(photo, 420), staff)).status, 413, "6 MB is the end for a photo too");
+  assert.equal((await sendInPieces(shop, flood(photo, 490), staff)).status, 413, "7 MB is the end for a photo too");
   // The name at the start is a photo, the one that counts is not.
   const second = await sendInPieces(shop, flood(photo, 40).concat(["\"}},\"op\":\"book.start\"}"]), staff);
   assert.equal(second.status, 413);
@@ -477,7 +480,7 @@ test("a photo goes through storage, and its address comes back", async () => {
   };
   const client = await shop.rig.store.insert("clients", { name: "Cleo Sample", email: "cleo@example.com", email_lc: "cleo@example.com" });
   const token = await shop.session("staff", shop.rig.staff.staff.id);
-  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]), Buffer.from("IHDR"), Buffer.from([0, 0, 0, 40, 0, 0, 0, 30, 8, 6, 0, 0, 0]), Buffer.alloc(200 * KB)]);
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]), Buffer.from("IHDR"), Buffer.from([0, 0, 0, 40, 0, 0, 0, 30, 8, 6, 0, 0, 0]), Buffer.alloc(5 * KB * KB - 29)]); // as large as a photo may be
   const added = await shop.ok("admin.client.photo.add", { clientId: client.id, kind: "after", file: { type: "image/png", base64: png.toString("base64") } }, { token });
   const [row] = await shop.rig.rows("photos");
   assert.deepEqual([...kept], [["core-private/" + row.path, png.length]]);

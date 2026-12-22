@@ -59,7 +59,7 @@ const Ops = globalThis.CoreOps;
 
 const KB = 1024;
 const BODY_MAX = 64 * KB;
-const PHOTO_BODY_MAX = 6 * KB * KB;
+const PHOTO_BODY_MAX = 7 * KB * KB; // 5 MB as it was, a third more as text
 const EVENT_MAX = 256 * KB;
 const PHOTO_OP = "admin.client.photo.add";
 const ROUTES = ["api", "stripe-webhook", "cron"];
@@ -416,7 +416,9 @@ async function api(request, env, deps, job) {
   const mayBeLarger = async (sofar) => {
     const start = new TextDecoder().decode(sofar.subarray(0, 200));
     const isPhoto = /^\s*\{\s*"op"\s*:\s*"admin\.client\.photo\.add"\s*,/.test(start);
-    return isPhoto && (await enter()).auth.kind === "staff" ? PHOTO_BODY_MAX : BODY_MAX;
+    if (!isPhoto) return BODY_MAX;
+    const { auth } = await enter();
+    return auth.kind === "staff" && auth.staff.role !== "station" ? PHOTO_BODY_MAX : BODY_MAX;
   };
   const bytes = await readBody(request, BODY_MAX, mayBeLarger);
   if (!bytes) return no(413, "bad_request", "That is too much at once.");

@@ -49,7 +49,7 @@
   const FEE_KINDS = ["fee_late_cancel", "fee_no_show"];
   const KEPT = ["confirmed", "arrived"];                 // a visit that is agreed and not finished
   const RUNNING = ["active", "past_due", "stopping"];    // a plan that is not over
-  const COUNTER_USE = ["redeemed", "redeemed_worth"];    // ops-extras.js: a pass shown at the counter
+  const COUNTER_USE = ["redeemed", "redeemed_worth", "raincheck"];    // ops-extras.js: a pass shown at the counter, and one given again
   const OPEN_ORDERS = ["received", "making", "ready"];
 
   /* ---------- small helpers ---------- */

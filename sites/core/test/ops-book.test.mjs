@@ -766,12 +766,18 @@ test("late with a gift card: it is taken again when it still has the money, othe
 
 /* ---------- a signed-in client ---------- */
 
+/* Someone who paid for a haircut signed in, so that the card is theirs. */
+async function withCard(rig) {
+  const client = rig.someone();
+  await booked(rig, kids(rig, { client: client, slot: { start: rig.at("2027-01-07 16:00"), resourceId: "ana" } }));
+  const auth = await rig.asClient(client.email);
+  const made = await booked(rig, cut(rig, { client: undefined }), auth);
+  return { client: client, auth: auth, card: await rig.store.get("cards", made.row.card_id) };
+}
+
 test("a signed-in client pays with a saved card, or gets a plain refusal", async () => {
   const rig = await start(barber());
-  const client = rig.someone();
-  await booked(rig, cut(rig, { client: client }));
-  const auth = await rig.asClient(client.email);
-  const card = (await rig.rows("cards"))[0];
+  const { auth, card } = await withCard(rig);
   const next = (time, more) => cut(rig, Object.assign({ client: undefined, cardId: card.id, slot: { start: rig.at("2027-01-08 " + time), resourceId: "ana" } }, more));
   const made = await rig.ok("book.start", next("10:00"), auth);
   assert.equal(made.booking.status, "confirmed");
@@ -790,10 +796,7 @@ test("a signed-in client pays with a saved card, or gets a plain refusal", async
 
 test("a saved card that is declined frees the time at once", async () => {
   const rig = await start(barber());
-  const client = rig.someone();
-  await booked(rig, cut(rig, { client: client }));
-  const auth = await rig.asClient(client.email);
-  const card = (await rig.rows("cards"))[0];
+  const { auth, card } = await withCard(rig);
   const slot = { start: rig.at("2027-01-08 10:00"), resourceId: "ana" };
   for (const [which, code] of [["declined", "payment_failed"], ["needsBank", "needs_action"]]) {
     await useCard(rig, card, which);
@@ -1224,6 +1227,175 @@ test("the words about cancelling stay true wherever a visit is moved", async () 
   const far = await booked(rig, cut(rig, { slot: to(rig, "2027-01-08 15:00") }));
   assert.equal(await words(far, "2027-01-05 17:00"), close.quote.policy.sentences.cancel);
   await rig.check();
+});
+
+/* ---------- a plan's visits a day ---------- */
+
+/* A client who pays for a plan every month, signed in. */
+async function withPlan(rig, planId) {
+  const client = rig.someone();
+  const made = await rig.ok("plan.start", { planId: planId, client: client, idem: rig.idem() });
+  await rig.pay(made.payment);
+  return { client: client, auth: await rig.asClient(client.email) };
+}
+
+function member(rig, who, time, more) {
+  return booked(rig, sauna(rig, Object.assign({ client: undefined, useCredit: true, slot: { start: rig.at(time) } }, more)), who.auth);
+}
+
+test("a visit paid by a plan can not be moved to a day the plan has already paid for", async () => {
+  for (const planId of ["monthly", "unlimited"]) {
+    const rig = await start(spa());
+    const who = await withPlan(rig, planId);
+    const thursday = await member(rig, who, "2027-01-07 10:00");
+    const friday = await member(rig, who, "2027-01-08 10:00");
+    const before = await creditsLeft(rig);
+    const slot = { start: rig.at("2027-01-07 18:00") };
+    const error = await rig.refused("manage.move", { token: friday.token, slot: slot }, "conflict");
+    assert.equal(error.message, "This visit is paid with a plan that covers one visit a day, and there is one on Thu, Jan 7 already. Please pick another day.");
+    const move = (made, time) => globalThis.CoreOps.book.move(rig.ctx(rig.staff), made.row, { start: rig.at(time) }, { by: "shop" });
+    await stopped(move(friday, "2027-01-07 18:00"), "conflict");
+    assert.deepEqual([(await rowOf(rig, friday)).start_at, (await rowOf(rig, friday)).moves], [friday.row.start_at, 0], "nothing changed");
+    // Another hour of its own day, and a day without a visit, are fine.
+    await rig.ok("manage.move", { token: friday.token, slot: { start: rig.at("2027-01-08 18:00") } });
+    await rig.ok("manage.move", { token: friday.token, slot: { start: rig.at("2027-01-11 18:00") } });
+    // Cancelled in time, Thursday is free for the plan again.
+    await rig.ok("manage.cancel", { token: thursday.token });
+    assert.equal((await move(friday, "2027-01-07 18:00")).booking.start_at, slot.start);
+    assert.equal(await creditsLeft(rig), planId === "monthly" ? before + 1 : before);
+    await rig.check();
+  }
+});
+
+test("two visits of one plan moved to the same day at once: one gets there", async () => {
+  const rig = await start(spa());
+  const who = await withPlan(rig, "monthly");
+  const made = [await member(rig, who, "2027-01-07 10:00"), await member(rig, who, "2027-01-08 10:00")];
+  const answers = await Promise.all(made.map((one, i) => rig.call("manage.move", { token: one.token, slot: { start: rig.at("2027-01-11 " + ["10:00", "18:00"][i]) } })));
+  assert.deepEqual(answers.map((one) => one.ok || one.error.code).sort(), ["conflict", true]);
+  await rig.check();
+});
+
+test("visits from a pack may share a day, and a visit a credit pays for may move to a dearer day", async () => {
+  const rig = await start(spa());
+  const who = await withPack(rig, "five");
+  await member(rig, who, "2027-01-08 10:00");
+  const other = await member(rig, who, "2027-01-07 10:00");
+  await rig.ok("manage.move", { token: other.token, slot: { start: rig.at("2027-01-08 10:00") } });
+  // Saturday costs $45 and not $35. The credit pays for the visit, whatever it costs.
+  const moved = await rig.ok("manage.move", { token: other.token, slot: { start: rig.at("2027-01-09 10:00") } });
+  assert.equal(moved.booking.due, 0);
+  assert.equal(await creditsLeft(rig), 3);
+  const paid = await booked(rig, sauna(rig));
+  await rig.refused("manage.move", { token: paid.token, slot: { start: rig.at("2027-01-09 10:00") } }, "not_allowed");
+  await rig.check();
+});
+
+/* ---------- free to cancel for a while after booking, and moving ---------- */
+
+/* $40 with Ana, free to cancel until a day before, and always for half an hour after booking. */
+async function withGrace(at) {
+  const shop = barber();
+  shop.policy.graceMinutes = 30;
+  return start(shop, { at: at });
+}
+
+test("booked late and moved to a later date: the new date has its own rule, and no second half hour", async () => {
+  const rig = await withGrace("2027-01-07 11:00");
+  const made = await booked(rig, cut(rig));
+  assert.equal(made.quote.policy.cancelBy, rig.at("2027-01-07 11:30"));
+  rig.clock.set("2027-01-07 11:20");
+  assert.equal((await rig.ok("manage.get", { token: made.token })).can.move, true, "it could be cancelled for free and booked again");
+  const moved = await rig.ok("manage.move", { token: made.token, slot: to(rig, "2027-01-14 14:00") });
+  assert.equal(moved.booking.quote.policy.cancelBy, rig.at("2027-01-13 14:00"));
+  assert.equal(moved.booking.quote.policy.sentences.cancel, "Free to cancel until Wed, Jan 13 at 2:00 PM. After that the deposit is kept.");
+  // Back to today after the half hour: today's own rule, and the half hour is over.
+  rig.clock.set("2027-01-07 11:40");
+  const back = await rig.ok("manage.move", { token: made.token, slot: to(rig, "2027-01-07 16:00") });
+  assert.ok(back.booking.quote.policy.cancelBy <= rig.clock.now());
+  assert.ok(back.booking.quote.policy.sentences.cancel.startsWith("Your visit is less than 24 hours away"), back.booking.quote.policy.sentences.cancel);
+  assert.equal((await rig.ok("manage.cancel", { token: made.token })).outcome.feeCents, 2000);
+  await rig.check();
+});
+
+test("booked late and moved to another late time: what is left of the half hour stays, never past the start", async () => {
+  const rig = await withGrace("2027-01-07 11:00");
+  const made = await booked(rig, cut(rig));
+  rig.clock.set("2027-01-07 11:20");
+  const moved = await rig.ok("manage.move", { token: made.token, slot: to(rig, "2027-01-07 13:00") });
+  assert.equal(moved.booking.quote.policy.cancelBy, rig.at("2027-01-07 11:30"));
+  assert.equal(moved.booking.quote.policy.sentences.cancel, "Free to cancel until Thu, Jan 7 at 11:30 AM. After that the deposit is kept.");
+  rig.clock.set("2027-01-07 11:31");
+  await rig.refused("manage.move", { token: made.token, slot: to(rig, "2027-01-14 14:00") }, "not_allowed");
+  assert.equal((await rig.ok("manage.cancel", { token: made.token })).outcome.feeCents, 2000);
+
+  // The shop says by itself how long a visit can be moved: then that is the rule.
+  const shop = barber();
+  shop.policy.graceMinutes = 30;
+  shop.booking.moveHours = 12;
+  const strict = await start(shop, { at: "2027-01-07 11:00" });
+  assert.equal((await strict.ok("manage.get", { token: (await booked(strict, cut(strict))).token })).can.move, false);
+  await rig.check();
+});
+
+test("moved closer by the shop, a customer keeps the time to cancel they had agreed to", async () => {
+  const rig = await start(barber());
+  const made = await booked(rig, cut(rig, { slot: to(rig, "2027-01-08 14:00") }));   // free until Thursday at 2
+  const move = async (time) => (await globalThis.CoreOps.book.move(rig.ctx(rig.staff), await rowOf(rig, made), to(rig, time), { by: "shop" })).booking.quote.policy;
+  assert.equal((await move("2027-01-05 17:00")).cancelBy, rig.at("2027-01-05 17:00"), "free until it starts");
+  assert.equal((await rig.ok("manage.get", { token: made.token })).cancelOutcome.feeCents, 0);
+  const far = await move("2027-01-15 14:00");
+  assert.equal(far.cancelBy, rig.at("2027-01-14 14:00"));
+  assert.equal(far.sentences.cancel, "Free to cancel until Thu, Jan 14 at 2:00 PM. After that the deposit is kept.");
+  // Closer, but the old moment is still before the visit: that one holds.
+  const near = await move("2027-01-14 18:00");
+  assert.equal(near.cancelBy, rig.at("2027-01-14 14:00"));
+  await rig.check();
+});
+
+/* ---------- small things from the contract ---------- */
+
+test("the language of a customer is kept on the booking and on the waiting list, and nothing else changes", async () => {
+  const run = async (lang) => {
+    const rig = await start(barber());
+    const client = Object.assign({ name: "Pat Sample", email: "pat@example.com" }, lang ? { lang: lang } : {});
+    const made = await booked(rig, cut(rig, { client: client }));
+    await rig.store.insert("reservations", { resource_id: "ana", start_at: rig.at("2027-01-12 00:00"), end_at: rig.at("2027-01-13 00:00"), kind: "block", units: 1, capacity: 1 });
+    const joined = await rig.ok("wait.join", { lines: [LINE("shave")], date: "2027-01-12", client: client, idem: rig.idem() });
+    await rig.sweep();
+    const plain = (view) => Object.assign({}, view, { ref: null });
+    const person = (await rig.rows("clients"))[0];
+    await rig.check();
+    return {
+      booking: made.row.contact, wait: (await rig.rows("waits"))[0].contact,
+      same: JSON.stringify([plain(made.booking), made.quote, joined.wait, person.name, person.email, Object.keys(person).sort(), rig.mail.map((mail) => [mail.to, mail.subject.replace(made.row.ref, ""), mail.text.replaceAll(made.row.ref, "").replace(/#\S+/g, "")]).sort()])
+    };
+  };
+  const spanish = await run("es");
+  const none = await run(null);
+  assert.equal(spanish.booking.lang, "es");
+  assert.equal(spanish.wait.lang, "es");
+  assert.equal("lang" in none.booking || "lang" in none.wait, false);
+  assert.equal(spanish.same, none.same);
+  const rig = await start(barber());
+  await rig.refused("book.start", cut(rig, { client: rig.someone({ lang: "a b" }) }), "bad_request");
+});
+
+test("a card saved by someone who was not signed in pays for its own booking only", async () => {
+  const rig = await start(barber());
+  const first = await booked(rig, cut(rig));
+  const auth = await rig.asClient(first.row.contact.email);
+  assert.equal((await rig.store.get("cards", first.row.card_id)).guest, true);
+  await rig.refused("book.start", cut(rig, { client: undefined, cardId: first.row.card_id, slot: to(rig, "2027-01-08 14:00") }), "not_found", auth);
+  await rig.check();
+});
+
+test("a session's free times say which kind they are and what they cost", async () => {
+  const rig = await start(spa());
+  const Engine = globalThis.CoreEngine;
+  const day = await rig.ok("slots.day", { lines: [LINE("session")], date: "2027-01-09" });
+  const raw = Engine.slots(rig.config, { lines: [LINE("session")], date: "2027-01-09" }, { reservations: [] }, rig.clock.now()).slots[0];
+  for (const name of ["kind", "priceCents"]) assert.equal(day.slots[0][name], raw[name], name);
 });
 
 /* ---------- other services, size or party ---------- */
@@ -1753,6 +1925,150 @@ test("someone waiting for a sold-out item is left alone here", async () => {
   await rig.store.insert("waits", { kind: "stock", client_id: "cl_x", contact: { name: "Pat Sample", email: "pat@example.com" }, lines: [{ id: "pomade", qty: 1 }], day: "2027-01-04" });
   await rig.sweep();
   assert.equal((await rig.rows("waits"))[0].status, "waiting");
+});
+
+/* Ana is away from the 7th to the 30th, so that nobody can book a shave. */
+async function anaAway(rig, from, until) {
+  return rig.store.insert("reservations", { resource_id: "ana", start_at: rig.at((from || "2027-01-07") + " 00:00"), end_at: rig.at((until || "2027-01-30") + " 00:00"), kind: "block", units: 1, capacity: 1 });
+}
+
+/* Some hours of Ana's come free: the block ends, and others stand around the gap. */
+async function openUp(rig, block, times) {
+  await rig.store.update("reservations", block.id, { active: false });
+  const cuts = [block.start_at].concat(...times.map((time) => [rig.at(time), rig.at(time) + 40 * 60000]), [block.end_at]);
+  for (let i = 0; i < cuts.length; i += 2) {
+    await rig.store.insert("reservations", { resource_id: "ana", start_at: cuts[i], end_at: cuts[i + 1], kind: "block", units: 1, capacity: 1 });
+  }
+}
+
+test("waiting for any day until a date: one entry, told once about the first opening that fits", async () => {
+  const rig = await start(barber());
+  const block = await anaAway(rig);
+  const args = wish(rig, { until: "2027-01-22" });
+  const joined = await rig.ok("wait.join", args);
+  assert.deepEqual([joined.wait.date, joined.wait.until], ["2027-01-07", "2027-01-22"]);
+  noPrivate(joined.wait);
+  assert.equal((await rig.ok("wait.join", args)).token, joined.token);
+  assert.deepEqual((await rig.rows("waits")).map((row) => [row.day, row.until_day]), [["2027-01-07", "2027-01-22"]]);
+  await rig.sweep();
+  const mails = () => rig.mail.filter((one) => one.to === args.client.email);
+  assert.equal(mails().length, 0);
+
+  await openUp(rig, block, ["2027-01-14 12:00", "2027-01-19 15:00", "2027-01-26 15:00"]);
+  await rig.sweep();
+  await rig.sweep();
+  assert.equal(mails().length, 1, "told once");
+  assert.ok(mails()[0].text.includes("Thu, Jan 14 at 12:00 PM"), mails()[0].text);
+  const open = await rig.ok("wait.get", { token: joined.token });
+  assert.deepEqual(open.slots.map((slot) => [slot.date, slot.start]), [["2027-01-14", rig.at("2027-01-14 12:00")], ["2027-01-19", rig.at("2027-01-19 15:00")]]);
+  assert.equal(open.wait.status, "told");
+  noPrivate(open.wait);
+
+  await booked(rig, shave(rig, { client: args.client, slot: { start: open.slots[1].start, resourceId: "ana" } }));
+  assert.equal((await rig.rows("waits"))[0].status, "booked");
+  assert.deepEqual((await rig.ok("wait.get", { token: joined.token })).slots, []);
+  await rig.check();
+});
+
+test("waiting for several days ends when the last one has passed, and the link works until then", async () => {
+  const rig = await start(barber());
+  await anaAway(rig);
+  const joined = await rig.ok("wait.join", wish(rig, { until: "2027-01-14" }));
+  for (const date of ["2027-01-08", "2027-01-11", "2027-01-14"]) {
+    rig.clock.set(date + " 20:00");
+    await rig.sweep();
+    const now = await rig.ok("wait.get", { token: joined.token });
+    assert.equal(now.wait.status, "waiting", date);
+    assert.equal(now.wait.until, "2027-01-14");
+  }
+  rig.clock.set("2027-01-15 00:01");
+  await rig.sweep();
+  assert.equal((await rig.rows("waits"))[0].status, "gone");
+  await rig.check();
+});
+
+test("wait.join until a date: 60 days at most, a free time is offered at once, and a day before the first is refused", async () => {
+  const rig = await start(barber());
+  const error = await rig.refused("wait.join", wish(rig, { date: "2027-01-08", until: "2027-01-12" }), "conflict");
+  assert.equal(error.slots[0].date, "2027-01-08");
+  await anaAway(rig, "2027-01-05", "2027-04-01");
+  await rig.refused("wait.join", wish(rig, { until: "2027-01-06" }), "bad_request");
+  await rig.refused("wait.join", wish(rig, { until: "2027-03-08" }), "bad_request");
+  await rig.ok("wait.join", wish(rig, { until: "2027-03-07" }));                       // the 60th day
+  await rig.refused("wait.join", wish(rig, { date: "2027-01-10", until: "2027-01-11" }), "closed"); // a Sunday and a Monday
+  await rig.refused("wait.join", wish(rig, { date: "2027-03-02", until: "2027-03-20" }), "too_far");
+  await rig.ok("wait.join", wish(rig, { date: "2027-01-10", until: "2027-01-12" }));   // the Tuesday is full
+  const one = await rig.ok("wait.join", wish(rig, { until: "2027-01-07" }));
+  assert.equal(one.wait.until, null, "one day is one day");
+  await rig.check();
+});
+
+test("the limit counts entries, not days", async () => {
+  const rig = await start(barber());
+  await anaAway(rig);
+  const client = rig.someone();
+  const join = (date, until) => wish(rig, { client: client, date: date, until: until });
+  const first = await rig.ok("wait.join", join("2027-01-07", "2027-01-20"));
+  const error = await rig.refused("wait.join", join("2027-01-12"), "conflict");
+  assert.ok(error.message.includes("on the list"));
+  await rig.refused("wait.join", join("2027-01-08", "2027-01-20"), "conflict");
+  await rig.ok("wait.join", join("2027-01-19", "2027-01-23"));
+  await rig.ok("wait.join", join("2027-01-26", "2027-01-29"));
+  await rig.refused("wait.join", join("2027-01-22", "2027-01-28"), "not_allowed");
+  // Days that have passed are not counted against the ones to come, also before the sweep has run.
+  rig.clock.set("2027-01-16 09:00");
+  await rig.refused("wait.join", join("2027-01-22", "2027-01-28"), "not_allowed");
+  await rig.ok("wait.leave", { token: first.token }).catch(() => null);
+  rig.clock.set("2027-01-21 09:00");
+  await rig.ok("wait.join", join("2027-01-22", "2027-01-28"));
+  await rig.check();
+});
+
+test("two people waiting for weeks and two openings: each hears about one of them", async () => {
+  const rig = await start(barber());
+  const block = await anaAway(rig);
+  const people = [];
+  for (let n = 0; n < 3; n += 1) {
+    people.push(wish(rig, { until: "2027-01-29" }));
+    await rig.ok("wait.join", people[n]);
+    rig.clock.forward("1m");
+  }
+  await openUp(rig, block, ["2027-01-14 12:00", "2027-01-19 15:00"]);
+  await rig.sweep();
+  const told = () => people.map((one) => rig.mail.filter((mail) => mail.to === one.client.email).map((mail) => /Jan \d+/.exec(mail.text)[0]).join());
+  assert.deepEqual(told(), ["Jan 14", "Jan 19", ""]);
+  rig.clock.forward("1h");
+  await rig.sweep();
+  assert.deepEqual(told(), ["Jan 14", "Jan 19", ""], "both are still somebody's to take");
+  rig.clock.forward("61m");
+  await rig.sweep();
+  assert.deepEqual(told(), ["Jan 14", "Jan 19", "Jan 14"]);
+  await rig.check();
+});
+
+test("a visit for something else does not end a wait of several days", async () => {
+  const rig = await start(spa());
+  await rig.store.insert("reservations", { resource_id: "mia", start_at: rig.at("2027-01-07 00:00"), end_at: rig.at("2027-01-20 00:00"), kind: "block", units: 1, capacity: 1 });
+  const client = rig.someone();
+  await rig.ok("wait.join", { lines: [LINE("massage", { variants: { length: "60" } })], date: "2027-01-07", until: "2027-01-19", resourceId: "mia", client: client, idem: rig.idem() });
+  await booked(rig, sauna(rig, { client: client }));
+  assert.equal((await rig.rows("waits"))[0].status, "waiting");
+  await booked(rig, massage(rig, { client: client, slot: { start: rig.at("2027-01-08 11:00"), resourceId: "noa" } }));
+  assert.equal((await rig.rows("waits"))[0].status, "booked");
+  await rig.check();
+});
+
+test("many people waiting for many days are looked at quickly", async () => {
+  const rig = await start(barber());
+  await anaAway(rig, "2027-01-05", "2027-03-30");
+  for (let n = 0; n < 300; n += 1) {
+    await rig.store.insert("waits", { kind: "visit", client_id: "cl_" + n, contact: { name: "Pat Sample", email: "pat" + n + "@example.com" }, lines: [LINE("shave")], day: "2027-01-07", until_day: "2027-03-06" });
+  }
+  const before = performance.now();
+  await rig.sweep();
+  const took = performance.now() - before;
+  console.log("the sweep with 300 people waiting for 59 days: " + took.toFixed(0) + " ms");
+  assert.ok(took < 1500, "it took " + took + " ms");
 });
 
 /* ---------- everything at once ---------- */

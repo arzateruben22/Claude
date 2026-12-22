@@ -1190,6 +1190,12 @@
     config.trade = check.oneOf("trade", config.trade, ["barber", "carcare", "restaurant", "spa"], null);
     config.demo = check.bool("demo", config.demo, false);
     config.preview = check.bool("preview", config.preview, false);
+    // What the shop itself has not said yes to yet. Until it has, the site stays a preview.
+    config.confirm = Object.assign({}, check.object("confirm", config.confirm, {}));
+    for (const what of Object.keys(config.confirm)) {
+      config.confirm[what] = check.bool("confirm." + what, config.confirm[what], false);
+      if (!config.confirm[what] && !config.preview) wrong("confirm." + what, "must be true before preview can be false: the shop still has to say yes to it");
+    }
     config.texts = check.bool("texts", config.texts, false);
     check.needText("tz", config.tz);
     try {
@@ -2479,7 +2485,7 @@
     const mode = first.mode;
     const each = lines.map((line) => minutesOfLine(line, request));
     const work = {
-      mode: mode, services: unique(services), lineMinutes: each, resourceKind: first.resourceKind,
+      mode: mode, lines: lines, services: unique(services), lineMinutes: each, resourceKind: first.resourceKind,
       minutes: mode === "appointment" ? sum(each, (minutes) => minutes) : Math.max(...each),
       before: Math.max(...services.map((service) => service.buffer.before)), after: Math.max(...services.map((service) => service.buffer.after)),
       units: 1, days: 0, zone: null, resources: [], places: [], party: given(request.partySize) ? request.partySize : 1, outOfArea: false
@@ -2798,6 +2804,13 @@
     return words(entry.start, "time");
   }
 
+  /* What one place at this start costs, before options. Two different sessions at one start are paid for together.
+     null while the shop has not set a price. */
+  function sessionPrice(config, work, start) {
+    const prices = work.services.map((service) => basePrice(config, work.lines.find((line) => line.thing === service), null, start));
+    return prices.every(isWhole) ? sum(prices, (price) => price) : null;
+  }
+
   /* wants.each: one slot for every person or table at a start. wants.all: also what is taken or full, with left 0.
      Starts too close to now are never listed: nobody can have them, so they are neither. */
   function slotsOn(config, work, date, taken, nowMs, resources, named, wants) {
@@ -2810,6 +2823,7 @@
       const add = (resourceId, left) => {
         const slot = { start: entry.start, end: entry.end, resourceId: resourceId, left: left, label: slotLabel(config, work, entry) };
         if (entry.name) slot.name = entry.name;
+        if (work.mode === "session") Object.assign(slot, { kind: entry.name || null, priceCents: sessionPrice(config, work, entry.start) });
         slotList.push(slot);
       };
       if (!wants || !wants.each || work.places.length) add(entry.resourceId, entry.isFree ? entry.left : 0);

@@ -27,6 +27,8 @@
       is still one request to Stripe, and a refusal from earlier can never be
       replayed once the intent has moved on. When Stripe refuses, the thing is
       read back: if the work was already done, the call answers as done.
+      The one exception is paying an open bill with a new card: its key is the
+      bill and the card, so the page, the webhook and the sweep are one try.
    3. A failure never looks like success. A declined card is a state with a
       reason; everything else throws { code: "gateway", status, message }.
       A status from 400 to 499 means that nothing was done, except 409 and 429.
@@ -295,6 +297,14 @@ function refundedOf(intent, charge) {
   return Math.min(taken, refunded >= letGo ? refunded - letGo : refunded);
 }
 
+/* Which try a state is about. A charge is made for every one, so its id says it. If the bank did
+   not approve there may be no charge, and then the id in latest_charge is from the try before:
+   the card says it instead. Stripe's card field makes a new one of those each time. */
+function attemptOf(intent, error) {
+  const card = error && !error.charge ? idOf(error.payment_method) : null;
+  return card || idOf(intent.latest_charge);
+}
+
 function paymentState(intent) {
   const saved = (intent.metadata || {}).core_flow === "saved";
   let status = (saved ? NOT_PRESENT : ON_THE_PAGE)[intent.status];
@@ -315,6 +325,8 @@ function paymentState(intent) {
     // After a failed attempt Stripe clears the method from the intent and keeps it on the error.
     card: cardOf(intent.payment_method || (error && error.payment_method)),
     chargeId: idOf(intent.latest_charge),
+    attemptId: attemptOf(intent, error),
+    paymentId: word((intent.metadata || {}).payment_id),
     disputed: !!(charge && charge.disputed),
     failure: failureOf(status, error, givenUp || intent.status === "requires_action")
   };
@@ -334,6 +346,8 @@ function setupState(intent) {
     captureBefore: null,
     card: cardOf(intent.payment_method || (error && error.payment_method)),
     chargeId: null,
+    attemptId: idOf(intent.latest_attempt),
+    paymentId: word((intent.metadata || {}).payment_id),
     disputed: false,
     failure: failureOf(status, error, false)
   };
@@ -631,7 +645,7 @@ export function makeGateway(options = {}) {
     }
     return {
       intentId: null, status: "failed", amountCents, capturableCents: 0, capturedCents: 0, refundedCents: 0, captureBefore: null,
-      card: cardOf(error.payment_method), chargeId: word(error.charge), disputed: false, failure: reasonOf(error)
+      card: cardOf(error.payment_method), chargeId: word(error.charge), attemptId: word(error.charge), paymentId: null, disputed: false, failure: reasonOf(error)
     };
   }
 
@@ -816,6 +830,23 @@ export function makeGateway(options = {}) {
     return { status: planStatus(sub), periodEnd: periodEndOf(sub), invoices: settled.map(invoiceView) };
   }
 
+  /* The open bill of a plan that is past due, charged to its new card now instead of on Stripe's next
+     try, which can be days away. A card that is refused is not an error: the plan stays past due. */
+  async function payOpenBill(subscriptionId, pm) {
+    const open = await ask("GET", "/v1/invoices", { subscription: subscriptionId, status: "open", limit: 1 });
+    const invoice = open.data[0];
+    if (!invoice) return;
+    const path = "/v1/invoices/" + needPathId(invoice.id, "The invoice id");
+    try {
+      await ask("POST", path + "/pay", { payment_method: pm, off_session: true }, "pay:" + invoice.id + ":" + pm);
+    } catch (refusal) {
+      if (!wasRefused(refusal)) throw refusal;
+      if (refusal.status === 402 || refusal.detail.code === "invoice_payment_intent_requires_action") return;
+      const seen = await look(path, {});
+      if (!seen || seen.status !== "paid") throw refusal;
+    }
+  }
+
   async function changeSubscription(subscriptionId, { plan, pm } = {}) {
     const path = planPath(subscriptionId);
     if (!plan && !pm) throw refuse("There is nothing to change.");
@@ -836,6 +867,10 @@ export function makeGateway(options = {}) {
       params.proration_behavior = "none";
     }
     const changed = await ask("POST", path, params, "change:" + subscriptionId + ":" + callMark());
+    if (pm && status === "past_due") {
+      await payOpenBill(subscriptionId, pm);
+      return { subscriptionId, status: planStatus(await ask("GET", path, {})) };
+    }
     return { subscriptionId: changed.id, status: planStatus(changed) };
   }
 

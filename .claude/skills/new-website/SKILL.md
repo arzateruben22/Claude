@@ -1,100 +1,65 @@
 ---
 name: new-website
-description: Run the studio's full website build process for a new client or project. Use when the user says things like "let's build another website", "new $5k website", "new client site", "start a new site", or names a new business to build for. Runs the intake questionnaire, generates a unique design system, reuses proven code from the Los Güeros build, verifies in a real browser, and ships a preview + deploy plan.
+description: Run the studio's full website process for a new client or project. Use when the user says things like "let's build another website", "new $5k website", "new client site", "start a new site", or names a new business to build for. Starts from one of the studio's twenty styles or a new one, collects the facts, builds on the shared booking and payment core, checks it in a real browser and hands over a private preview.
 ---
 
-# New Website — Studio Process
+# A new website, start to finish
 
-This repo doubles as the studio template: the Los Güeros taqueria site at the
-repo root is the reference implementation. Follow this process start to finish.
+Read `sites/CLAUDE.md` first: the owner's standing rules win over anything below (private until approved, real facts only, no template look, never ask for a key in chat). Then `sites/BUILDING.md`, which says how a site is built here, and `sites/README.md`, which lists what exists.
 
-Read `sites/CLAUDE.md` first. The owner's standing rules there (private until
-approved, real facts only, the master prompt, the 21st.dev library) win over
-anything below.
+Every site stands on the same three things, and shares nothing else with its neighbours:
 
-## Step 0 — Where does the new site live?
-
-Ask the user (or infer from context):
-- **Real client project** → its own GitHub repo. Ask the user to create an empty
-  repo and add it to the session (`add_repo`), then build there and copy
-  reusable pieces from this repo.
-- **Quick build / demo** → a subfolder in this repo (`sites/<client>/`), then
-  added to the studio showcase (see `sites/studio/README.md`).
-
-## Step 1 — Intake questionnaire (always, before building)
-
-Use AskUserQuestion. Adapt wording to the business, but always cover these four:
-
-1. **Business & brand** — Real business with name/address/hours/assets, or
-   invent placeholder branding? Collect: name, location, phone, socials,
-   existing logo/colors, any reference images.
-2. **Art direction** — Offer 3 distinct directions grounded in the subject's
-   own world (never generic templates). If reference images were provided,
-   anchor the options to them. One option gets "(Recommended)".
-3. **Scope** — multiSelect: menu/services/products section, online ordering or
-   booking, catering/inquiry form, gallery, bilingual touches, rewards/PWA app,
-   social links. Note budget tier if given ($1.5k = brochure page, $5k = adds
-   ordering/booking + animations, $10k = adds PWA/rewards/payments).
-4. **Tech & deploy** — Default and recommend: single static page, custom CSS +
-   self-hosted GSAP, zero build step (host anywhere). Next.js only if the user
-   asks or needs routes/backend.
-
-## Step 2 — Design plan (before any code)
-
-- Read the owner's master prompt (`sites/CLAUDE.md` says where it is) and pick
-  the one customer question this site leads with.
-- Load the `frontend-design` skill and follow its process: token system
-  (4–6 named colors, 2 typefaces, layout concept, one signature element).
-- Optionally run `ui-ux-pro-max` search for the industry:
-  `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<industry> <tone>" --design-system`
-- **Every client gets a unique palette and type pairing.** Never reuse the
-  Los Güeros look (espresso/amber/Cormorant) for another client — reuse the
-  *quality bar and machinery*, not the identity.
-- State the plan to the user in 4–5 lines before building.
-
-## Step 3 — Reuse map (copy, then re-skin)
-
-Proven pieces in this repo — copy the pattern, swap tokens/content:
-
-| Feature | Where | Notes |
+| What | Where | What it does |
 |---|---|---|
-| Token system & section scaffolding | `css/styles.css` (top) | Replace every color/font value from the new design plan |
-| Self-hosted fonts | `fonts/` + `@font-face` block | Fetch new faces via `npm pack @fontsource/<font>` |
-| GSAP + ScrollTrigger, self-hosted | `js/vendor/`, motion block in `js/main.js` | Hero timeline, `[data-reveal]` sections, stagger lists; respects reduced-motion |
-| Nav + mobile menu + Connect dropdown | `index.html` header, `.nav-drop` | Includes `[hidden]` display:none fix |
-| Hero video treatment | `.hero-media` + scrim CSS, ffmpeg crop/compress flow | 1080p CRF 28, poster frame, pause on reduced-motion/data-saver |
-| Ordering drawer (cart, qty, quick-add) | ordering IIFE in `js/main.js` + panel markup | Menu items carry `data-name/price/ingredients` in HTML |
-| Add-on popover (qty, options, remove-ingredients) | `.addon-pop` markup + logic | Cap logic (e.g. 3 salsa cups) is generic |
-| Delivery gate ($ minimum + progress bar) | `DELIVERY_MIN` in ordering IIFE | |
-| Mandatory payment + test-mode card form | `PAYMENT_LINKS`, `payMethods`, `validateCard` | Only ever accepts the 4242 test card until a real processor link is set |
-| Time-slot scheduler | `OPEN_HOURS`, `slotsFor` | Keep in sync with displayed hours |
-| Catering/inquiry form → mailto | `.catering-form` | Swap email; suggest Formspree for real inboxes |
-| PWA kit (installable app) | `manifest.webmanifest`, `sw.js`, `icons/`, install block in `js/main.js` | Regenerate icons from the new brand mark; bump `CACHE` per deploy |
-| Points/rewards system | Puntos block in ordering IIFE + `#rewards` section | Weight cheap rewards toward high-margin items; earn preview in cart; on-device order history |
-| Membership (log in / sign up + welcome bonus) | member block in ordering IIFE + `.member-pop` markup | `SIGNUP_BONUS` config; on-device until a backend (Supabase/POS) exists — swap the storage layer, keep the UI |
-| App Store coming-soon card | `.appstore-badge` card in `#rewards` | Home-screen installs still grant `INSTALL_BONUS` |
-| Clear-all with two-tap confirm | `.order-clear` | |
+| The core | `sites/core/` (`API.md` is the contract) | booking, orders, deposits, card holds, charges, refunds, gift cards, packs, plans, the client book, messages |
+| The owner's console | `sites/core/console/` | one back office for every shop: `owner.html` loads it |
+| The checks | `sites/tools/qa.js`, `sites/core/tools/check-static.mjs` | six sizes, doubled text, no script, contrast, targets, facts that agree |
 
-## Step 4 — Build standards (non-negotiable)
+## 1. Which kind of job is it?
 
-- English-first with optional second-language accents (`lang` attributes).
-- Readable with JS disabled; entrance states set from JS only.
-- Relative asset paths (works under GitHub Pages subpaths).
-- Contrast ≥ 4.5:1, visible focus states, 44px touch targets,
-  `prefers-reduced-motion` respected, no emoji as icons.
-- Never collect real card numbers without a payment processor.
-- Verify in Chromium via Playwright (`playwright-core`,
-  executablePath `/opt/pw-browsers/chromium`) at every width and check listed in
-  `sites/CLAUDE.md`; drive the key flows, screenshot, and fix what you see before
-  showing the user.
+- **A client who picked a style** in the showcase (`sites/studio/`, five per trade): copy that site's folder to `sites/<client>/` and go to step 2. The bones stay; the look has to become theirs (step 3).
+- **A client who wants something of their own**, or a trade the studio has no style for: a new folder and a new design (step 3, second half).
+- **A real client whose site will go live** gets their own private repo at the end (step 6). Until then the work may stand in a folder here. This repo is public: no private details, ever.
 
-## Step 5 — Deliver
+## 2. The facts
 
-1. Screenshots to the user + a private artifact preview, visible to the owner only.
-2. Commit with clear messages; push; open a PR only when the user asks or the
-   repo's flow expects it.
-3. Don't deploy. Merging into `main`, GitHub Pages, Netlify and public links all
-   wait for the owner's explicit OK.
-4. Launch checklist to the user: real phone/hours/prices, ordering or payment
-   link (Stripe/PayPal/Venmo), catering email, socials, custom domain,
-   Google Business profile link.
+Ask once, before designing, with AskUserQuestion where a choice is needed:
+
+1. **The business.** Name, address, hours, phone, email, social pages, logo and colours if they have them, photos they own.
+2. **What it sells.** Services or dishes with prices and minutes, options, who does what, how far ahead people may book.
+3. **How it takes money.** Deposit, card on file, hold, pay in full, or nothing until the visit. The cancellation rule in their words. Tips, gift cards, packs, plans, tax.
+4. **The art direction.** The style they picked, or three directions drawn from the business with one marked recommended.
+
+Everything goes into one file, `shop.js` (`sites/core/API.md`, section 4), with ids that never change. A fact nobody has confirmed is `null`; a stand-in goes into `sample` and the page says so. Set `preview: true` until the owner approves. Nothing is ever invented for a real business: no review, rating, person, award, policy or price.
+
+## 3. The look
+
+**From a style:** keep what makes it work (its question, its one great moment, the way a choice is made) and change what makes it recognisable: ground colour, typeface, the drawing, the wording, the order of the sections where their business asks for it. Two clients who bought the same style must not look like two copies. Take the first screens of both, side by side, in grey, with the names covered.
+
+**From nothing:** find the one question this customer comes with, and the one real detail of this business that can carry the page. Sketch three directions as real first screens at 390 px, put them next to the first screens of the other sites, throw out whatever looks related, then write a short brief before any code: palette, type, first screen on a phone and on a desktop, the signature interaction, the small states, every word of the copy. The owner's master prompt (`sites/CLAUDE.md` says where it is) has the questions to answer.
+
+Either way, "Cut on sight" in `sites/BUILDING.md` applies, and a saved 21st.dev prompt may be ported only when it passes the library's four checks.
+
+## 4. Build
+
+`sites/BUILDING.md` sections 1 to 7. In short: plain HTML, CSS and JavaScript, no framework, nothing from another host; the page is complete before a script runs; text goes on the page as text; every payment goes through `core.parts.pay` or `core.pay.mount`; `account.html` answers the emailed links; `owner.html` loads the console. In a demo and in a preview everything works on the device, says that nothing is sent, booked or charged, and never asks for a card number.
+
+## 5. Check
+
+Section 8 of `sites/BUILDING.md`, all of it: the two scripts, the five customer tasks with the tap counts written down, the whole money path with a declined card, the same booking in the owner's console, and every screenshot looked at next to the other sites. Never place a real booking, send a message or charge a card while testing.
+
+Then show it: `bash sites/studio/build.sh`, an entry in `sites/studio/work.js` (`sites/studio/README.md`, "Add a site"), and a private preview only the owner can see.
+
+## 6. Going live
+
+Nothing goes live, is merged into `main` or gets a public link before the owner says so for that site.
+
+1. The client confirms every fact in `shop.js`; `sample` empties, `preview` goes, `noindex` stays until the day itself.
+2. `sites/core/README.md` lists the steps on the server side: a database of the client's own, Stripe in test mode first, the webhook, the mail sender's domain, the first owner's sign-in.
+3. Keys are typed by the owner into the host's settings or a secure form. Never into chat, never into a file of the site.
+4. One full pass in Stripe's test mode with the client looking on: book, decline, book again, move, cancel, charge the rest, refund.
+5. Then the real keys, the domain, `noindex` off, and one real booking by the client, refunded.
+
+## 7. Hand over
+
+Phone and desktop screenshots, tap counts, what is confirmed and what is missing and who supplies it, the photos to take, and where to change prices, hours, photos and people: most of that is in the console, the rest in `shop.js`.

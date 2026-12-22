@@ -184,34 +184,35 @@
     withCredit: fields([], { lateFee: FEE, noShow: FEE })
   });
   const ADDS = mapped(ID_SHAPE, fields(["addCents", "addMinutes", "addDays"]));
-  const FORM_FIELD = fields(["label", "type", "required", "choices", "toClient"], { parts: list(fields(["name"])), marks: list(fields(["name"])) });
+  const FORM_FIELD = fields(["label", "type", "required", "choices", "toClient", "figure"], { parts: list(fields(["name"])), marks: list(fields(["name"])) });
   const QTY = fields(["min", "max", "step", "label"]);
   const DATES = fields(["from", "until"]);
   const GROUPS = list(fields(["name", "min", "max", "options"]));
 
-  const TREE = fields(["name", "phone", "phoneLabel", "email", "mapsUrl", "privacyUrl", "reviewUrl", "texts", "closed", "locale"], {
+  const TREE = fields(["name", "phone", "phoneLabel", "email", "mapsUrl", "privacyUrl", "reviewUrl", "texts", "closed", "locale", "room"], {
+    confirm: mapped(/^[a-z]{1,20}$/, leaf),
     address: fields(["line1", "line2", "city", "region", "postal"]),
     hours: WEEK,
     hoursOn: mapped(DATE_SHAPE, leaf),
-    resources: list(fields(["kind", "name", "services", "off", "color"], {
+    resources: list(fields(["kind", "name", "services", "off", "color", "plan"], {
       hours: WEEK, priceCents: mapped(ID_SHAPE, leaf), seats: fields(["min", "max"]), zoneDays: mapped(WEEKDAY, leaf)
     })),
     zones: list(fields(["name", "zips"])),
     variants: list(fields(["name"], { choices: list(fields(["name", "addCents", "addMinutes", "addDays"])) })),
     services: list(fields(["name", "group", "desc", "includes", "minutes", "priceCents", "from", "mode", "resourceKind", "resources", "options", "variants",
       "tiers", "vehicle", "address", "forms", "againDays", "hidden", "minutesByParty", "partyMin", "partyMax", "lastStart", "capacity", "schedule",
-      "perDay", "leadDays", "dayPool", "times", "days", "dropOff", "pickUp"], {
+      "perDay", "leadDays", "dayPool", "times", "days", "dropOff", "pickUp", "prep"], {
       buffer: fields(["before", "after"]), groups: GROUPS, variantAdds: ADDS, qty: QTY, only: fields(["days", "from", "to", "outside"]), dates: DATES,
       questions: list(FORM_FIELD), policy: POLICY
     })),
     options: list(fields(["name", "priceCents", "minutes", "addDays", "desc", "flat", "hidden"])),
     items: list(fields(["name", "group", "desc", "priceCents", "options", "variants", "taxable", "prepMinutes", "stock", "pool", "showLeft", "bakes",
-      "tiers", "days", "tags", "sell", "hidden"], { groups: GROUPS, variantAdds: ADDS, qty: QTY, dates: DATES })),
+      "tiers", "days", "tags", "sell", "hidden", "prep"], { groups: GROUPS, variantAdds: ADDS, qty: QTY, dates: DATES })),
     pools: list(fields(["name", "stock", "showLeft"])),
     order: fields(["leadMinutes", "slotMinutes", "perSlot", "baseMinutes", "perItemMinutes", "perAheadMinutes", "minCents", "maxCents", "maxQty", "holdMinutes", "aheadDays",
       "firstNumber"], { hours: WEEK }),
     tax: fields(["percent", "on"]),
-    tips: fields(["percents"]),
+    tips: fields(["percents", "goesTo"]),
     booking: fields(["slotMinutes", "leadMinutes", "horizonDays", "holdMinutes", "moveHours", "moves", "travelMinutes", "contact", "maxUpcoming"]),
     policy: POLICY,
     gift: fields(["amountsCents", "minCents", "maxCents", "services", "expiresDays"], { designs: list(fields(["name"])) }),
@@ -731,6 +732,10 @@
     return JSON.stringify(value).length > 1000 ? "(long)" : copy(value);
   }
 
+  function isYesOrNo(answers) {
+    return isObject(answers) && Object.values(answers).every((value) => typeof value === "boolean");
+  }
+
   async function catalogSave(ctx, args) {
     const sets = args.set || {};
     const adds = args.add || {};
@@ -751,6 +756,7 @@
       for (const path of Object.keys(sets)) {
         const parts = readPath(path, middle);
         checkNames(nodeAt(parts), sets[path], readAt(middle, parts), path);
+        if (parts[0] === "confirm" && !isYesOrNo(parts.length === 1 ? sets[path] : { one: sets[path] })) refusePath(path, "Say yes or no.");
         log.push({ path, was: shortValue(readAt(before, parts)), now: shortValue(sets[path]) });
         recordSet(changes, parts, sets[path]);
       }
@@ -1095,7 +1101,8 @@
   /* What a change of a voucher means for the books. Everything not named here (issued, a new period, taken off before
      a refund, voided, corrected) is neither a sale nor a refund. ops-extras.js lists all the reasons. */
   const USED = ["used", "redeemed"];
-  const RETURNED = ["returned", "redeem_returned"];
+  // A rain check gives the same wash once more: the one that went wrong counts no longer, the next one does.
+  const RETURNED = ["returned", "redeem_returned", "raincheck"];
 
   /* What the customer paid for a purchase, without tax and tip. */
   function priceOf(purchase) {
@@ -1610,8 +1617,13 @@
     "admin.order.time": "Changed when an order is ready", "admin.order.number": "Gave out a number", "admin.stock.set": "Changed the stock", "admin.queue.add": "Added someone to the line",
     "admin.queue.step": "Moved the line on", "admin.queue.remove": "Took someone off the line", "admin.queue.pause": "Paused or opened the line", "admin.wait.remove": "Removed someone from the waiting list",
     "admin.voucher.redeem": "Used a gift card or a code", "admin.voucher.issue": "Made a gift card", "admin.voucher.adjust": "Corrected a gift card", "admin.voucher.void": "Cancelled a gift card",
-    "admin.voucher.resend": "Sent a gift card again", "admin.purchase.new": "Sold a pack or a prepaid code", "admin.credit.adjust": "Corrected someone's credits",
-    "admin.plan.stop": "Stopped a plan", "admin.plan.cardLink": "Sent a link to change a card", "staff.open": "Signed in", "staff.pin": "Signed in", "staff.out": "Signed out"
+    "admin.voucher.resend": "Sent a gift card again", "admin.voucher.raincheck": "Gave a rain check", "admin.purchase.new": "Sold a pack or a prepaid code", "admin.credit.adjust": "Corrected someone's credits",
+    "admin.plan.stop": "Stopped a plan", "admin.plan.cardLink": "Sent a link to change a card", "staff.open": "Signed in", "staff.pin": "Signed in", "staff.out": "Signed out",
+    // Written by the operations themselves, with more detail than the row every operation gets.
+    "booking.edited": "Corrected a booking", "booking.sent": "Sent a booking message again", "booking.status": "Changed the status of a booking", "booking.told": "Told a customer something",
+    "order.cancelled": "Cancelled an order", "order.late": "Told a customer an order is late", "credit.adjusted": "Corrected someone's credits", "plan.stopped": "Stopped a plan",
+    "voucher.frozen": "Stopped a gift card because of a dispute", "voucher.raincheck": "Gave a rain check", "account.card.forget": "Removed a saved card",
+    "account.plan.change": "Changed a plan", "account.plan.stop": "Stopped a plan"
   };
 
   const TARGETS = { bk: "bookings", od: "orders", py: "payments", cl: "clients", sf: "staff", pu: "purchases" };
@@ -1884,6 +1896,8 @@
       payments: { mode, lastAt: lastPaid ? lastPaid.settled_at : null, lastEventAt: eventAt, message: says[mode] + (!ctx.demo && lastPaid && eventAt === null ? " No event has come from Stripe yet, so check the webhook." : "") },
       email: await channelStatus(ctx, "email"),
       texts: await channelStatus(ctx, "sms"),
+      // What the shop still has to say yes to before it opens, by the names in shop.js: ["prices", "hours"].
+      confirm: Object.keys(ctx.config.confirm || {}).filter((name) => ctx.config.confirm[name] === false),
       sweep: {
         lastAt: sweptAt, late: isLate,
         message: isLate ? (sweptAt === null ? "The regular check has never run. Reminders, holds and messages wait for it." : "The regular check has not run for a while. Reminders, holds and messages wait for it.") : "Runs every few minutes."

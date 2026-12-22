@@ -171,6 +171,8 @@
       captureBefore: held ? intent.captureBefore : null,
       card: intent.card ? Object.assign({}, intent.card) : null,
       chargeId: intent.chargeId,
+      attemptId: intent.tries ? "try_" + intent.tries : null,
+      paymentId: intent.paymentId || null,
       disputed: intent.disputed,
       failure: intent.failure ? Object.assign({}, intent.failure) : null
     };
@@ -190,6 +192,8 @@
       captureBefore: null,
       card: null,
       chargeId: null,
+      tries: 0,
+      paymentId: typeof given.paymentId === "string" ? given.paymentId : null,
       disputed: false,
       failure: null,
       planId: given.planId || null,
@@ -217,8 +221,20 @@
     return card;
   }
 
+  /* Every try has a number, so that whoever reads one twice knows it is the same one. */
+  function countTry(intent) {
+    intent.tries = (intent.tries || 0) + 1;
+  }
+
+  /* A try that did not go through. */
+  function fall(intent, failure) {
+    countTry(intent);
+    intent.failure = Object.assign({}, failure);
+  }
+
   /* The payment went through, the hold was placed, or the card was saved. */
   function succeed(intent, card, holdFor, at) {
+    countTry(intent);
     intent.card = cardFacts(card);
     intent.failure = null;
     if (intent.mode === "setup") {
@@ -243,7 +259,7 @@
       return true;
     }
     intent.card = card ? cardFacts(card) : intent.card;
-    intent.failure = Object.assign({}, card && card.kind === "needsBank" ? FAILURES.needsBank : FAILURES.declined);
+    fall(intent, card && card.kind === "needsBank" ? FAILURES.needsBank : FAILURES.declined);
     return false;
   }
 
@@ -468,7 +484,7 @@
         customerId: args.customerId, savesCard
       };
       return once("open", args.id, asked, () => {
-        const intent = makeIntent(record, { mode: asked.mode, savesCard, customerId: asked.customerId, amountCents: asked.amountCents, at });
+        const intent = makeIntent(record, { mode: asked.mode, savesCard, customerId: asked.customerId, amountCents: asked.amountCents, paymentId: args.meta && args.meta.payment_id, at });
         return { intentId: intent.id, clientSecret: secretOf(intent), status: intent.status };
       });
     }
@@ -485,7 +501,7 @@
       if (intent.status !== "open" && intent.status !== "needs_action") throw refuse("This payment can not be completed any more.");
       if (outcome === "declined") {
         intent.status = "open";
-        intent.failure = Object.assign({}, FAILURES.declined);
+        fall(intent, FAILURES.declined);
         return stateOf(intent);
       }
       if (outcome === "needs_bank") {
@@ -517,7 +533,7 @@
       // Asked again after the card was forgotten, the first answer still stands. So the card is checked inside.
       return once("charge", args.id, asked, () => {
         const card = needSavedCard(asked.pm, asked.customerId);
-        const intent = makeIntent(record, { mode: asked.hold ? "hold" : "pay", customerId: asked.customerId, amountCents: asked.amountCents, at });
+        const intent = makeIntent(record, { mode: asked.hold ? "hold" : "pay", customerId: asked.customerId, amountCents: asked.amountCents, paymentId: args.meta && args.meta.payment_id, at });
         if (!trySavedCard(intent, card, at)) intent.status = "failed";
         return stateOf(intent);
       });
@@ -617,6 +633,8 @@
       if (terms && terms.interval !== plan.terms.interval) throw refuse("A plan can only be changed to one that renews as often.");
       if (args.pm) plan.pm = needSavedCard(args.pm, plan.customerId).pm;
       if (terms) plan.nextTerms = terms;
+      // The open bill is not left waiting for the next daily try.
+      if (args.pm && plan.status === "past_due") tryInvoice(record, plan, plan.invoices[0], at);
       return subscription(at, subscriptionId);
     }
 

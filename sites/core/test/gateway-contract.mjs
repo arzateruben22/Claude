@@ -66,14 +66,22 @@
   14. subscribe() answers status "incomplete" until the first payment is made.
       That payment is given up by canceling its intent or by unsubscribe(),
       and either way the customer can no longer pay it.
-  15. changeSubscription() charges nothing at the time. The next bill has the
-      new price. A plan that renews by another interval is refused: Stripe would
+  15. changeSubscription() charges nothing at the time, with one exception: a
+      new card on a plan that is past due is charged for the open bill at once.
+      A new card that fails too is not an error: the card is changed and the
+      plan stays past due. The next bill has a changed plan's price. A plan that renews by another interval is refused: Stripe would
       start a new period and bill at once, which is not "from the next bill on".
       What it returns is not pinned; read subscription() afterwards.
   16. unsubscribe() ends the plan now; { atPeriodEnd: true } ends it when the
       paid period is over, with no further bill. Either may be sent again. With
       atPeriodEnd a plan that was never paid for has no period, so it ends now.
-  17. public() answers at once (not a promise). */
+  17. public() answers at once (not a promise).
+  18. attemptId says which try a state is about. It is null until the first try,
+      the same however often the state is read, and another one after every try
+      that went through or was declined. While the customer's bank is being asked
+      it may be either. The operations count declines by it.
+  19. paymentId is meta.payment_id as it was given to open() or charge(), or
+      null. It finds the payment of a charge whose answer was lost. */
 
 import { strict as assert } from "node:assert";
 
@@ -204,7 +212,7 @@ function refused(call, label) {
 
 /* What a fresh intent looks like before the customer does anything. */
 function fresh(intentId, amountCents) {
-  return { intentId, status: "open", amountCents, capturableCents: 0, capturedCents: 0, refundedCents: 0, captureBefore: null, card: null, chargeId: null, disputed: false, failure: null };
+  return { intentId, status: "open", amountCents, capturableCents: 0, capturedCents: 0, refundedCents: 0, captureBefore: null, card: null, chargeId: null, attemptId: null, disputed: false, failure: null };
 }
 
 /* What a completed payment step looks like in each mode. */
@@ -292,6 +300,7 @@ export default async function gatewayContract(t, makeGateway) {
       isId(it.clientSecret, "clientSecret");
       assert.equal(it.status, "open");
       check(await gateway.get(it.intentId), fresh(it.intentId, it.amountCents), "fresh " + mode);
+      assert.equal((await gateway.get(it.intentId)).paymentId, it.id, "whose it is");
     });
   }
 
@@ -400,6 +409,22 @@ export default async function gatewayContract(t, makeGateway) {
   }
 
   for (const mode of MODES) {
+    await run("attemptId, " + mode + ": another one for every try, the same one however often it is read", async (h) => {
+      const it = await openIntent(h.gateway, mode);
+      const seen = [];
+      for (const outcome of ["declined", "declined", "needs_bank", "ok"]) {
+        await h.finish(it.intentId, outcome);
+        const state = await h.gateway.get(it.intentId);
+        assert.equal((await h.gateway.get(it.intentId)).attemptId, state.attemptId, "read twice");
+        if (outcome === "needs_bank") continue;
+        isId(state.attemptId, mode + " " + outcome + ": attemptId");
+        seen.push(state.attemptId);
+      }
+      assert.equal(new Set(seen).size, 3, "three tries that ended: " + seen.join(" "));
+    });
+  }
+
+  for (const mode of MODES) {
     await run("finish needs_bank, " + mode + ": needs_action until the bank approves", async (h) => {
       const it = await openIntent(h.gateway, mode);
       await h.finish(it.intentId, "needs_bank");
@@ -456,6 +481,9 @@ export default async function gatewayContract(t, makeGateway) {
       const seen = await h.gateway.get(state.intentId);
       check(seen, { intentId: state.intentId, status: "failed", amountCents: 2500, capturableCents: 0, capturedCents: 0 }, "declined charge, read again");
       checkFailure(seen, "card_declined", "declined charge, read again");
+      isId(state.attemptId, "declined charge: attemptId");
+      assert.equal(seen.attemptId, state.attemptId, "the same try, read again");
+      isId(seen.paymentId, "declined charge: paymentId");
     }
   });
 
@@ -855,7 +883,22 @@ export default async function gatewayContract(t, makeGateway) {
     check(state, { status: "open", amountCents: PLAN.priceCents, capturedCents: 0 }, "the payment that failed");
     checkFailure(state, "card_declined", "the payment that failed");
 
-    await h.gateway.changeSubscription(sub.subscriptionId, { pm: working }); // a past due plan can be given another card
+    // Another card that fails: it is the plan's card now, and the bill is still open.
+    await h.gateway.changeSubscription(sub.subscriptionId, { pm: await h.saveCard(sub.customerId, "declined") });
+    const still = await h.gateway.subscription(sub.subscriptionId);
+    assert.equal(still.status, "past_due");
+    checkInvoice(still.invoices[0], { id: failed.invoices[0].id, paid: false }, "still open");
+    assert.notEqual((await h.gateway.get(still.invoices[0].intentId)).attemptId, state.attemptId, "the new card was tried");
+
+    // One that works pays the open bill at once, and only that one, however often it is sent.
+    await h.gateway.changeSubscription(sub.subscriptionId, { pm: working });
+    await h.gateway.changeSubscription(sub.subscriptionId, { pm: working });
+    const paidNow = await h.gateway.subscription(sub.subscriptionId);
+    assert.equal(paidNow.status, "active");
+    assert.equal(paidNow.invoices.length, failed.invoices.length, "no new bill");
+    checkInvoice(paidNow.invoices[0], { id: failed.invoices[0].id, paid: true, amountCents: PLAN.priceCents }, "the same bill, paid");
+    check(await h.gateway.get(paidNow.invoices[0].intentId), { status: "succeeded", capturedCents: PLAN.priceCents }, "the bill's payment");
+    assert.equal(paidNow.periodEnd, failed.periodEnd);
   });
 
   await run("changeSubscription: refused with nothing to change, a card that is not the customer's, a plan never paid for, or one that ended", async (h) => {

@@ -124,6 +124,7 @@ async function contractHarness(stubOptions) {
 
 test("gateway contract", (t) => gatewayContract(t, () => contractHarness()));
 test("gateway contract, if Stripe does not count a released hold as refunded", (t) => gatewayContract(t, () => contractHarness({ letGoIsRefund: false })));
+test("gateway contract, if a bank's no leaves no charge behind", (t) => gatewayContract(t, () => contractHarness({ bankNoHasCharge: false })));
 
 /* ---------- what is sent ---------- */
 
@@ -329,6 +330,61 @@ withRig("subscription: one read of the plan and one of its newest five invoices 
   ]);
   assert.equal(seen.periodEnd, Date.UTC(2027, 1, 5, 18, 0, 0));
   assert.deepEqual(Object.keys(seen).sort(), ["invoices", "periodEnd", "status"]);
+});
+
+withRig("changeSubscription: a new card on a past due plan pays the open bill, and is asked once however often it is sent", async (r) => {
+  const sub = await runningPlan(r);
+  const pays = () => r.stub.requests.filter((one) => /\/pay$/.test(one.path));
+  const good = await saveCard(r, sub.customerId);
+  await r.gateway.changeSubscription(sub.subscriptionId, { pm: good });
+  assert.equal(pays().length, 0, "nothing is open, so nothing is paid");
+
+  r.stub.renew(sub.subscriptionId, "failed");
+  const bill = (await r.gateway.subscription(sub.subscriptionId)).invoices[0];
+  const bad = await saveCard(r, sub.customerId, "pm_card_chargeCustomerFail");
+  await Promise.all([1, 2, 3].map(() => r.gateway.changeSubscription(sub.subscriptionId, { pm: bad })));
+  assert.equal(pays().length, 3);
+  assert.equal(new Set(pays().map((one) => one.headers["idempotency-key"])).size, 1, "the page, the webhook and the sweep are one try");
+  assert.deepEqual(pays()[0].body, { payment_method: bad, off_session: "true" });
+  assert.equal(pays()[0].path, "/v1/invoices/" + bill.id + "/pay");
+
+  // The next period has begun and its bill is still a draft: the open one is the one to pay.
+  r.stub.renew(sub.subscriptionId, "draft");
+  await r.gateway.changeSubscription(sub.subscriptionId, { pm: good });
+  const now = await r.gateway.subscription(sub.subscriptionId);
+  assert.deepEqual([now.status, now.invoices[0].id, now.invoices[0].paid], ["active", bill.id, true]);
+});
+
+withRig("changeSubscription: a bill that was paid in the same second is not an error, and is not paid again", async (r) => {
+  const sub = await runningPlan(r);
+  r.stub.renew(sub.subscriptionId, "failed");
+  const bill = (await r.gateway.subscription(sub.subscriptionId)).invoices[0];
+  const pm = await saveCard(r, sub.customerId);
+  const late = makeGateway({ secretKey: SECRET, apiBase: r.stub.url, testMode: true, now: r.stub.now,
+    fetch: (url, init) => {
+      if (/\/pay$/.test(String(url))) r.stub.confirm(bill.intentId, "pm_card_visa");
+      return fetch(url, init);
+    } });
+  assert.equal((await late.changeSubscription(sub.subscriptionId, { pm })).status, "active");
+  assert.equal((await r.gateway.get(bill.intentId)).capturedCents, PLAN.priceCents);
+});
+
+withRig("changeSubscription: when it is not known whether the open bill was paid, it says so, and sending it again pays once", async (r) => {
+  const sub = await runningPlan(r);
+  r.stub.renew(sub.subscriptionId, "failed");
+  const pm = await saveCard(r, sub.customerId);
+  const real = r.gateway;
+  let cut = 4;
+  const shaky = makeGateway({ secretKey: SECRET, apiBase: r.stub.url, testMode: true, now: r.stub.now, sleep: async () => {},
+    fetch: async (url, init) => {
+      const answer = await fetch(url, init);
+      if (/\/pay$/.test(String(url)) && cut > 0) { cut -= 1; throw new Error("cut off"); }
+      return answer;
+    } });
+  assert.equal((await caught(shaky.changeSubscription(sub.subscriptionId, { pm }))).status, 0);
+  await shaky.changeSubscription(sub.subscriptionId, { pm });
+  const now = await real.subscription(sub.subscriptionId);
+  assert.deepEqual([now.status, now.invoices[0].paid, now.invoices.length], ["active", true, 2]);
 });
 
 withRig("changeSubscription: the item is replaced, not added to, with no proration", async (r) => {
@@ -636,6 +692,27 @@ withRig("a decline reads in Stripe's words for customers, and a bank's no can be
   assert.deepEqual([state.status, state.failure.code], ["open", "payment_intent_authentication_failure"]);
   assert.equal(state.card.last4, "3184", "the card that failed is named");
 });
+
+for (const bankNoHasCharge of [true, false]) {
+  withRig("attemptId: a decline and a bank's no are two tries, " + (bankNoHasCharge ? "with" : "without") + " a charge for the second", async (r) => {
+    const customerId = await customerOf(r);
+    for (const mode of ["pay", "setup"]) {
+      const it = await r.gateway.open(payArgs(customerId, { id: "py_" + mode, mode, saveCard: true }));
+      const tries = [];
+      const look = async () => { tries.push((await r.gateway.get(it.intentId)).attemptId); };
+      r.stub.confirm(it.intentId, "pm_card_chargeDeclined");
+      await look();
+      r.stub.confirm(it.intentId, "pm_card_authenticationRequired", { approve: false });
+      await look();
+      r.stub.confirm(it.intentId, "pm_card_authenticationRequired", { approve: false });
+      await look();
+      r.stub.confirm(it.intentId, "pm_card_visa");
+      await look();
+      assert.equal(new Set(tries).size, 4, mode + ": " + tries.join(" "));
+      assert.ok(tries.every((one) => typeof one === "string" && one.length > 0));
+    }
+  }, { bankNoHasCharge });
+}
 
 /* ---------- holds, and what happens in Stripe's dashboard ---------- */
 

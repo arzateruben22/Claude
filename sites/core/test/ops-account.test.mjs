@@ -49,6 +49,12 @@ async function buy(rig, op, args, auth) {
   return made;
 }
 
+/* Someone the shop knows, signed in from the start: a card they save is theirs. One saved by a visitor is not. */
+async function known(rig, person) {
+  await rig.ok("admin.client.save", person, rig.owner);
+  return rig.asClient(person.email);
+}
+
 const me = (rig, client) => rig.ok("account.me", {}, client);
 const keys = (object) => Object.keys(object).sort();
 
@@ -226,8 +232,9 @@ test("a guest who booked twice with the same email signs in and sees both", asyn
 
 test("me: the exact names of everything in the answer, and nothing private anywhere in it", async () => {
   const rig = await startRig(barber());
-  const done = await cut(rig, "2027-01-05 11:00", { note: "Mind the ear" });
-  await cut(rig, "2027-01-07 10:00");
+  const rosa = await known(rig, ROSA);
+  const done = await cut(rig, "2027-01-05 11:00", { note: "Mind the ear" }, rosa);
+  await cut(rig, "2027-01-07 10:00", {}, rosa);
   rig.clock.set("2027-01-05 12:00");
   await rig.ok("admin.booking.status", { id: done.id, status: "done" }, rig.staff);
   await rig.ok("admin.visit.save", { bookingId: done.id, notes: "SECRET talks a lot", data: { guard: "Two", private: "SECRET next time" } }, rig.staff);
@@ -452,9 +459,9 @@ test("vehicles: add, change, remove, and nobody else's", async () => {
 
 test("card.forget: refused while a visit needs it, with the day of the visit; gone at the provider afterwards", async () => {
   const rig = await startRig(barber());
-  const visit = await cut(rig, "2027-01-08 10:00");
+  const rosa = await known(rig, ROSA);
+  const visit = await cut(rig, "2027-01-08 10:00", {}, rosa);
   await cut(rig, "2027-01-08 14:00", { client: OTHER });
-  const rosa = await rig.asClient("rosa@example.com");
   const dan = await rig.asClient("dan@example.com");
   const card = (await me(rig, rosa)).cards[0];
   await rig.refused("account.card.forget", { id: card.id }, "not_found", dan);
@@ -478,11 +485,11 @@ test("card.forget: refused while a visit needs it, with the day of the visit; go
 
 test("card.forget: a provider that does not answer leaves the card in the list", async () => {
   const rig = await startRig(barber());
-  const visit = await cut(rig, "2027-01-05 11:00");
+  const rosa = await known(rig, ROSA);
+  const visit = await cut(rig, "2027-01-05 11:00", {}, rosa);
   rig.clock.set("2027-01-05 13:00");
   await rig.ok("admin.checkout.pay", { bookingId: visit.id, method: "cash", idem: rig.idem() }, rig.staff);
   await rig.ok("admin.booking.status", { id: visit.id, status: "done" }, rig.staff);
-  const rosa = await rig.asClient("rosa@example.com");
   const real = rig.gateway;
   const id = (await me(rig, rosa)).cards[0].id;
   rig.gateway = new Proxy(real, { get: (target, name) => (name === "forget" || name === "forgetCard" || name === "detach" ? async () => { throw Object.assign(new Error("down"), { code: "gateway", status: 500 }); } : target[name]) });
@@ -523,8 +530,8 @@ test("a card that someone saved without signing in is not in the account, and no
 
 test("plan: uses left this period and today, a stop that says the date, and a last day that comes", async () => {
   const rig = await startRig(spa());
-  await buy(rig, "plan.start", { planId: "monthly" });
-  const rosa = await rig.asClient("rosa@example.com");
+  const rosa = await known(rig, ROSA);
+  await buy(rig, "plan.start", { planId: "monthly" }, rosa);
   let plan = (await me(rig, rosa)).plan;
   sameKeys(plan, "id planId name priceCents interval includes serviceId status nextBillAt nextBillCents endsAt nextPlan left card vehicleId");
   assert.deepEqual([plan.name, plan.status, plan.nextBillCents, plan.endsAt], ["Monthly", "active", 8900, null]);
@@ -592,8 +599,8 @@ test("plan.change: from the next bill on, taken back before that, and billed at 
 
 test("plan.card: another card for the plan, and the old one can go", async () => {
   const rig = await startRig(spa());
-  await buy(rig, "plan.start", { planId: "monthly" });
-  const rosa = await rig.asClient("rosa@example.com");
+  const rosa = await known(rig, ROSA);
+  await buy(rig, "plan.start", { planId: "monthly" }, rosa);
   const old = (await me(rig, rosa)).plan.card;
   const step = await rig.ok("account.plan.card", {}, rosa);
   assert.ok(step.payment.id);

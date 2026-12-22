@@ -214,17 +214,22 @@
 
   /* One household or phone gets a whole /64 of IPv6 addresses, so the last half says nothing about who is calling. */
   function cutIp(ip) {
-    const text = String(ip).trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "").replace(/\/\d+$/, "");
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(text);
-    if (mapped) return mapped[1];
+    const text = String(ip).trim().toLowerCase()
+      // Some platforms add the port, which is another one for every connection.
+      .replace(/^\[([^\]]*)\](?::\d+)?$/, "$1").replace(/^(\d+\.\d+\.\d+\.\d+):\d+$/, "$1")
+      .replace(/%.*$/, "").replace(/\/\d+$/, "")
+      // ::ffff:203.0.113.7 and ::ffff:cb00:7107 are one address: the last part is put in hexadecimal first.
+      .replace(/:(\d+)\.(\d+)\.(\d+)\.(\d+)$/, function (all, a, b, c, d) { return ":" + (a * 256 + +b).toString(16) + ":" + (c * 256 + +d).toString(16); });
     if (!text.includes(":")) return text.slice(0, 64);
     const halves = text.split("::");
     const head = halves[0] ? halves[0].split(":") : [];
     const tail = halves.length > 1 && halves[1] ? halves[1].split(":") : [];
     const missing = halves.length > 1 ? Math.max(0, 8 - head.length - tail.length) : 0;
-    const groups = head.concat(new Array(missing).fill("0"), tail);
-    const network = groups.slice(0, 4).map(function (group) { return (parseInt(group, 16) || 0).toString(16); });
-    return network.join(":") + "::/64";
+    const groups = head.concat(new Array(missing).fill("0"), tail).map(function (group) { return parseInt(group, 16) || 0; });
+    if (groups.length === 8 && groups.slice(0, 6).join(":") === "0:0:0:0:0:65535") {
+      return [groups[6] >> 8, groups[6] & 255, groups[7] >> 8, groups[7] & 255].join(".");
+    }
+    return groups.slice(0, 4).map(function (group) { return group.toString(16); }).join(":") + "::/64";
   }
 
   /* What a row keeps so that pending bookings can be counted per address without keeping the address. */
@@ -237,9 +242,15 @@
   const CARD_MESSAGE = "Please don't type card numbers here. Send a pay link instead.";
 
   // Names no operation takes at any depth: card details never reach this code, not even by mistake.
-  const CARD_NAMES = ["card", "number", "cvc", "cvv", "exp", "cardnumber"];
+  // engine.js refuses the same names for a shop's own questions.
+  const CARD_NAMES = ["card", "number", "cvc", "cvv", "exp", "expiry", "cardnumber"];
   // Keys that would reach an object's own machinery.
   const UNSAFE_KEYS = ["__proto__", "constructor", "prototype"];
+
+  // The text as somebody sees it: one form for every letter, and without the characters that show nothing.
+  function seen(text) {
+    return text.normalize("NFKC").replace(/\p{Cf}/gu, "");
+  }
 
   function luhn(digits) {
     let sum = 0;
@@ -262,7 +273,7 @@
      A card typed right after a phone number makes one long run, so the ways cards are printed
      (4-4-4-4, 4-4-4-4-3, 4-6-5, or in one piece) are also looked for inside a run. */
   function hasCardNumber(text) {
-    const plain = text.normalize("NFKC").replace(/[\u2010-\u2015\u2212]/g, "-");
+    const plain = seen(text).replace(/[\u2010-\u2015\u2212]/g, "-");
     const runs = plain.match(/\d(?:[\s-]{0,3}\d){12,}/g) || [];
     return runs.some(function (run) {
       const groups = run.split(/[\s-]+/);
@@ -283,7 +294,7 @@
   const WEB_ADDRESS = new RegExp("https?:|://|\\bwww\\.|[\\p{L}\\p{N}-]\\.(?:" + WEB_ENDINGS + ")(?![\\p{L}\\p{N}])|[\\p{L}\\p{N}-]\\.\\p{L}{2,}/", "iu");
 
   function hasWebAddress(text) {
-    return WEB_ADDRESS.test(text.normalize("NFKC").replace(/[\u3002\uff61]/g, "."));
+    return WEB_ADDRESS.test(seen(text).replace(/[\u3002\uff61]/g, "."));
   }
 
   // Characters that turn the reading direction around can make a name look like another one.
@@ -366,13 +377,18 @@
     if (!text) missing(path);
     if (text.length > 80) bad("Please keep the name under 80 characters.", path);
     if (/[\p{Cc}\p{Surrogate}\u2028\u2029<>]/u.test(text) || text.search(DIRECTION) !== -1) bad("Please use only letters in the name.", path);
+    // A name of invisible characters or dots would be an empty line in the shop's list.
+    if (!/[\p{L}\p{N}]/u.test(text)) missing(path);
     if (hasWebAddress(text)) bad("Please leave web addresses out of the name.", path);
     if (hasCardNumber(text)) bad(CARD_MESSAGE, path);
     return text;
   }
 
   function checkEmail(value, path) {
-    const text = needString(value, path).trim();
+    // One spelling for one mailbox. Some letters only turn into plain ones when the address is looked up in small
+    // letters: the record of one person would be found while the message went to the address of another.
+    const typed = needString(value, path).trim();
+    const text = typed.length > 254 ? typed : typed.normalize("NFKC");
     const shape = /^[^\s@<>(),;:"\\[\]\p{C}]{1,64}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/iu;
     if (text.length > 254 || !shape.test(text) || /^\.|\.\.|\.@/.test(text)) bad("Please check the email address.", path);
     return text;
@@ -426,11 +442,18 @@
 
   /* Free data, such as the answers to a shop's own questions: any plain JSON up to a size, cleaned the way text is. */
   function checkJson(max) {
-    function clean(value, path, depth) {
+    // The size is added up on the way, so that something far too large is not read to its end.
+    function count(tally, size, path) {
+      tally.size += size + 1;
+      if (tally.size > max + 1) bad("That is too long. Please shorten it.", path);
+    }
+    function clean(value, path, depth, tally) {
       if (depth > 10) bad("Something in the form is not right. Please check it and try again.", path);
+      count(tally, 0, path);
       if (value === null || typeof value === "boolean") return value;
       if (typeof value === "string") {
         const text = cleanText(value);
+        count(tally, text.length, path);
         if (hasCardNumber(text)) bad(CARD_MESSAGE, path);
         return text;
       }
@@ -441,18 +464,18 @@
         return value;
       }
       if (Array.isArray(value)) {
-        return value.map(function (item, at) { return clean(item === undefined ? null : item, join(path, at), depth + 1); });
+        return value.map(function (item, at) { return clean(item === undefined ? null : item, join(path, at), depth + 1, tally); });
       }
       if (typeof value !== "object") bad("Something in the form is not right. Please check it and try again.", path);
       const out = {};
       Object.keys(value).forEach(function (key) {
         if (key.length > 80 || hasCardNumber(key) || cleanText(key) !== key.trim()) bad("Something in the form is not right. Please check it and try again.", join(path, key));
-        if (value[key] !== undefined) out[key] = clean(value[key], join(path, key), depth + 1);
+        if (value[key] !== undefined) out[key] = clean(value[key], join(path, key), depth + 1, tally);
       });
       return out;
     }
     return function (value, path) {
-      const out = clean(value, path, 0);
+      const out = clean(value, path, 0, { size: 0 });
       if (JSON.stringify(out).length > max) bad("That is too long. Please shorten it.", path);
       return out;
     };
@@ -601,23 +624,35 @@
     return part.run(value, path);
   }
 
-  /* Before anything else: no card details and no unsafe keys, at any depth, wherever they were put. */
-  function refuseNames(value, path, depth) {
+  // More values than any request has. The largest is a list of 200 people to import.
+  const MOST_VALUES = 50000;
+
+  /* Before anything else: no card details and no unsafe keys, at any depth, wherever they were put.
+     trail: the keys on the way down, made into the name of the field only when something is refused. */
+  function refuseNames(value, trail, tally) {
     if (value === null || typeof value !== "object") return;
-    if (depth > 20) bad("Something in the form is not right. Please check it and try again.", path);
-    Object.keys(value).forEach(function (key) {
-      const at = join(path, key);
-      if (!Array.isArray(value)) {
-        if (CARD_NAMES.includes(key.toLowerCase().replace(/[^a-z]/g, ""))) bad(CARD_MESSAGE, at);
-        if (UNSAFE_KEYS.includes(key)) bad("There is something here we did not expect. Please reload the page and try again.", at);
+    if (trail.length > 20) bad("Something in the form is not right. Please check it and try again.", trail.reduce(join, ""));
+    const list = Array.isArray(value);
+    const keys = list ? null : Object.keys(value);
+    const count = list ? value.length : keys.length;
+    tally.count += count;
+    if (tally.count > MOST_VALUES) bad("That is too long. Please shorten it.", trail.reduce(join, ""));
+    for (let i = 0; i < count; i++) {
+      const key = list ? i : keys[i];
+      trail.push(key);
+      if (!list) {
+        // A shop's own question may be called card-2, so only what is written between the letters is left out.
+        if (CARD_NAMES.includes(key.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""))) bad(CARD_MESSAGE, trail.reduce(join, ""));
+        if (UNSAFE_KEYS.includes(key)) bad("There is something here we did not expect. Please reload the page and try again.", trail.reduce(join, ""));
       }
-      refuseNames(value[key], at, depth + 1);
-    });
+      refuseNames(value[key], trail, tally);
+      trail.pop();
+    }
   }
 
   function runCheck(part, value) {
     try {
-      refuseNames(value, "", 0);
+      refuseNames(value, [], { count: 0 });
       return { ok: true, value: check(part, value, "") };
     } catch (err) {
       if (err instanceof BadArgument) return { ok: false, message: err.message, field: err.field };
@@ -834,8 +869,8 @@
       return allowed ? { refused: null, guessKey: guessKey } : { refused: fail("rate_limited"), guessKey: null };
     } catch (err) {
       const failure = unexpected(ctx, op.name + " (limits)", err);
-      // Reading the menu goes on without a limiter. Anything that writes does not.
-      if (!op.writes) return none;
+      // Reading the menu goes on without a limiter. Anything that writes does not, nor anything a code can be guessed with.
+      if (!op.writes && !givesCode(op, args)) return none;
       return { refused: fail("rate_limited", "We can not take this right now. Please try again in a minute.", null, { requestId: failure.error.requestId }), guessKey: null };
     }
   }
@@ -844,7 +879,7 @@
     const values = {
       ip: ctx.ip || "none",
       session: sessionOf(ctx),
-      contact: contactIn(args),
+      contact: contactIn(ctx, args),
       email: lowerText(args, "email"),
       token: rawText(args, "token")
     };
@@ -876,13 +911,14 @@
   }
 
   function lowerText(args, name) {
-    return rawText(args, name).toLowerCase();
+    return rawText(args, name).normalize("NFKC").toLowerCase(); // as checkEmail will read it
   }
 
-  function contactIn(args) {
+  function contactIn(ctx, args) {
     if (!isObject(args)) return "";
     const person = isObject(args.client) ? args.client : args.from; // a gift is bought by "from"
-    return lowerText(person, "email") || rawText(person, "phone").replace(/\D/g, "");
+    const phone = rawText(person, "phone");
+    return lowerText(person, "email") || phoneDigits(ctx, phone) || phone.replace(/\D/g, "");
   }
 
   function givesCode(op, args) {
@@ -934,6 +970,8 @@
     const hash = await ctx.hash(text);
     const row = (await store.find(where.table, { [where.field]: hash }, { limit: 1 }))[0];
     if (!row) return null;
+    // Sessions and staff codes are rows of the same table as sign-in links.
+    if (kind === "sign_in" && row.kind !== "sign_in") return null;
     // Raising link_v is enough to void a link, even if the old hash was left on the row.
     if ((await token(ctx, kind, row)).hash !== hash) return null;
     const over = tokenOver(ctx, kind, row, options || {});
@@ -1437,6 +1475,7 @@
   }
 
   async function idem(ctx, store, table, key, args) {
+    if (typeof key !== "string" || !key) throw new Error("CoreOps.idem: needs the key the page made");
     const hash = await ctx.hash(key);
     const rest = Object.assign({}, args);
     delete rest.idem;
@@ -1990,7 +2029,8 @@
     }), pick(row, STAMPS));
   }
 
-  /* The balance of a gift card is shown to whoever holds the code. Without extra.code the public view has only the hint. */
+  /* What a gift card is worth, and whether it was used, is for whoever holds the code. Without extra.code the public
+     view has only the hint. */
   function voucherView(row, audience, extra) {
     if (!row) return null;
     const more = extra || {};
@@ -2001,7 +2041,7 @@
     out.code = code ? code.code : null;
     out.shown = code ? code.shown : null;
     out.balanceCents = code || audienceOf(audience) !== "public" ? row.balance_cents : null;
-    if (audience === "public") return out;
+    if (audience === "public") return code ? out : Object.assign(out, { status: null, usesLeft: null });
     Object.assign(out, pick(row, { id: "id", initialCents: "initial_cents", perDay: "per_day", design: "design", lastUsedAt: "last_used_at", createdAt: "created_at" }));
     if (audience === "client") return out;
     out.recipient = pickJson(row.recipient, ["name", "email"]);

@@ -22,7 +22,8 @@
    - A preview of a real shop (config.preview) gets "Sample client 1" and so on, and
      no note, message or reason that reads as if the shop had written it.
 
-   shop.js may give hints: seed: { busy, clients, gifts, waits }. */
+   shop.js may give hints: seed: { busy, clients, gifts, waits, load, line, first }.
+   API.md section 4 says what each of them means. */
 (function (root) {
   "use strict";
 
@@ -33,9 +34,10 @@
   const DAYS_BACK = 120;           // four months of visits
   const DAYS_AHEAD = 18;
   const FULL_DAYS = 7;             // the last days before today are as busy as today. Before that it was quieter
-  const MOST_PAST = 240;           // visits, so that a demo stays light on a phone
-  const MOST_A_DAY = 26;
+  const MOST_PAST = 200;           // visits, so that a demo stays light on a phone
+  const MOST_A_DAY = 22;
   const MOST_PAST_ORDERS = 170;
+  const MOST_TODAY = 70;           // orders made for the hint about the line
   const LINK_DAY = DAY;            // a manage link works until a day after the visit
 
   const ID_LETTERS = "abcdefghijklmnopqrstuvwxyz234567";
@@ -88,7 +90,11 @@
       extra: ["Hot stones", 2000], reason: "The visit started late", field: ["Shoulders and neck", "Lower back"], long: ["Shorter on the legs, longer on the back.", "Ask about the left shoulder first.", "Likes the towel warmer."]
     }
   };
-  const PLAIN = { visit: ["Sample note"], client: ["Sample note"], tags: ["sample"], booking: ["Sample note"], extra: ["Sample extra", 1000], reason: "Sample reason", field: ["Sample answer"], long: ["Sample note"] };
+  // For the preview of a real shop: nothing here may read as if the shop or a customer had written it.
+  const PLAIN = {
+    visit: ["Sample note. What you write after a visit shows here."], client: ["Sample note. What your staff should know about a client shows here."], tags: ["sample"],
+    booking: ["Sample note. What a customer types when booking shows here."], extra: ["Sample extra", 1000], reason: "Sample reason", field: ["Sample answer"], long: ["Sample note"]
+  };
 
   // Make, model, body, and the first year there was one, where that is not long ago.
   const CARS = [
@@ -222,7 +228,8 @@
   function makeName(world, number) {
     if (world.isPreview) return "Sample client " + number;
     // Two lists of different steps, so no full name comes twice before all are used.
-    const from = numberFrom(world.config.id) % FIRST.length;
+    const { first } = world.hints;
+    const from = Number.isInteger(first) && first >= 0 ? (first * 3) % FIRST.length : numberFrom(world.config.id) % FIRST.length;
     return FIRST[(from + number * 7) % FIRST.length] + " " + LAST[(from * 3 + number * 11 + Math.floor(number / LAST.length)) % LAST.length];
   }
 
@@ -252,7 +259,7 @@
     const pace = kind === "regular" ? dice.pick([14, 21, 28, 28, 35]) : dice.whole(35, 80);
     const person = {
       row, kind, pace, due: kind === "new" ? addDays(world, world.today, -dice.whole(0, 14)) : addDays(world, world.today, dice.whole(-DAYS_BACK, -DAYS_BACK + pace)),
-      card: null, vehicle: null, address: null, zone: null, lots: [], choice: {}, visits: 0, last: ""
+      card: null, vehicle: null, address: null, zone: null, lots: [], choice: {}, visits: 0, orders: 0, last: ""
     };
     world.people.push(person);
     return person;
@@ -381,13 +388,22 @@
     return line;
   }
 
-  function quantityFor(world, service) {
+  /* most: how many places a session still has for sample people. */
+  function quantityFor(world, service, most) {
     const range = service.qty;
-    if (service.mode === "session") return clamp(world.dice.pick([1, 1, 2, 2, 3]), 1, Math.max(1, Math.min(service.capacity || 1, range && range.max ? range.max : 10)));
+    if (service.mode === "session") return clamp(world.dice.pick([1, 1, 2, 2, 3]), 1, Math.max(1, Math.min(service.capacity || 1, most || 10, range && range.max ? range.max : 10)));
     if (!range || !(range.min > 1)) return 1;
     const step = range.step || 1;
     const steps = Math.floor((Math.min(range.max || range.min * 3, range.min * 4) - range.min) / step);
     return range.min + step * world.dice.whole(0, Math.max(0, steps));
+  }
+
+  /* A party that belongs at this table: nobody books the big one for two when they can help it. */
+  function partyFor(world, service, resource) {
+    const seats = (resource && resource.seats) || {};
+    const least = Math.max(service.partyMin || 1, seats.min || 1);
+    const most = Math.max(least, Math.min(service.partyMax || 8, seats.max || 8));
+    return clamp(world.dice.pick([2, 2, 2, 3, 4, 4, 5, 6]), least, most);
   }
 
   /* An answer to a question of a form, by its type. */
@@ -452,8 +468,11 @@
     if (fate && fate.kind === "no_show") return world.people.find((person) => person.kind === "missing" && !seen.has(person)) || null;
     const can = world.people.filter((person) => !seen.has(person) && canCome(world, person, service)).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
     const due = can.filter((person) => person.due <= date);
-    // On a quiet day someone comes a little early, but nobody twice in twelve days.
-    const free = due.length ? due : can.filter((person) => person.visits > 0 && person.kind === "regular" && person.last < addDays(world, date, -11));
+    if (due.length) return due[dice.whole(0, Math.min(2, due.length - 1))];
+    // Someone may come a little early: to a sauna twice in a week, to a chair not twice in twelve days.
+    const isSession = service.mode === "session";
+    const before = addDays(world, date, isSession ? -2 : -11);
+    const free = can.filter((person) => person.visits > 0 && person.last < before && (person.kind === "regular" || (isSession && person.kind === "casual")));
     return free.length ? free[dice.whole(0, Math.min(2, free.length - 1))] : null;
   }
 
@@ -486,7 +505,7 @@
       const place = Engine.place(config, request, state, at);
       return place.ok ? place : null;
     };
-    if (options.start) return ask(options.start, null);
+    if (options.start) return ask(options.start, options.resource ? options.resource.id : null);
     if (options.resource && options.resource.kind !== "van" && ["appointment", "table"].includes(service.mode)) {
       const gaps = gapsOn(world, date, options.resource, service, state);
       if (!gaps.length) return null;
@@ -526,10 +545,10 @@
     const at = bookedAt(world, date, service);
     const car = person && service.vehicle ? carOf(world, person, at) : null;
     const address = person && service.address ? addressOf(world, person) : null;
-    const qty = quantityFor(world, service);
+    const qty = quantityFor(world, service, options.most);
     const lines = [lineFor(world, service, person, qty)];
     const request = { kind: "booking", lines };
-    if (service.mode === "table") request.partySize = clamp(dice.pick([2, 2, 2, 3, 4, 4, 5, 6]), service.partyMin || 1, service.partyMax || 8);
+    if (service.mode === "table") request.partySize = partyFor(world, service, options.resource);
     if (address) request.postal = address.postal;
     const state = stateOn(world, date, service.mode === "days" ? 14 : 1);
     const place = findPlace(world, date, service, request, state, at, options);
@@ -903,6 +922,7 @@
       const line = lineFor(world, item, person, Math.max(least, dice.pick([1, 1, 2, 3])));
       const purchase = buy(world, person, { kind: "code", lines: [line] }, (quote) => ({ lines: quote.lines, vehicle: null }), at);
       if (!purchase) continue;
+      person.orders += 1;
       const bought = purchase.quote.lines[0];
       const voucher = issue(world, purchase, {
         kind: "code", uses_left: bought.qty, client_id: person.row.id, recipient: contactOf(person),
@@ -974,8 +994,10 @@
     const pools = poolsOf(world);
     const sessions = config.services.filter((service) => !service.hidden && service.mode === "session");
     const rare = config.services.filter((service) => !service.hidden && ["day", "days"].includes(service.mode));
-    const usual = sum(pools, (pool) => (openMinutesUsually(world, pool.resource) * busy) / (sum(pool.services, lengthOf) / pool.services.length));
-    const usualSessions = sum(sessions, (service) => 3 * ((service.capacity || 8) * busy) / 1.8);
+    const curves = clockCurves(world, pools);
+    const curveOf = (pool) => curves.find((one) => one.pools.includes(pool)) || null;
+    const usual = sum(pools, (pool) => (openMinutesUsually(world, pool.resource) * (curveOf(pool) ? averageLoad(world, curveOf(pool)) : busy)) / (sum(pool.services, lengthOf) / pool.services.length));
+    const usualSessions = sum(sessions, (service) => (startsUsually(service) * (service.capacity || 8) * (averageOf(loadOn(world, service.id, 3)) || busy)) / 1.8);
     const perDay = usual + usualSessions;
     const size = perDay > MOST_A_DAY ? MOST_A_DAY / perDay : 1;
     const curve = curveFor(perDay * size);
@@ -986,10 +1008,88 @@
     const last = Math.min(DAYS_AHEAD, config.booking.horizonDays - 1);
     for (let ahead = -DAYS_BACK; ahead <= last; ahead += 1) {
       const date = addDays(world, world.today, ahead);
-      const day = { date, ahead, share: busy * size * shareOn(ahead, curve), seen: new Set(), fates: fates.filter((fate) => !fate.done && ahead < 0 && -ahead <= fate.back) };
-      for (const pool of pools) fillPool(world, day, pool);
+      // Today and tomorrow are what the owner looks at first, so they are never thinned out.
+      const part = (ahead === 0 || ahead === 1 ? 1 : size) * shareOn(ahead, curve);
+      const day = { date, ahead, part, share: busy * part, seen: new Set(), fates: fates.filter((fate) => !fate.done && ahead < 0 && -ahead <= fate.back) };
+      for (const one of curves) fillByClock(world, day, one);
+      for (const pool of pools) if (!curveOf(pool)) fillPool(world, day, pool);
       for (const service of sessions) fillSessions(world, day, service);
       for (const service of rare) fillRare(world, day, service);
+    }
+  }
+
+  /* ---- seed.load: how full the day is, start by start ---- */
+
+  /* What shop.js says about a service on this weekday: a list for a session, times of day for the rest. */
+  function loadOn(world, serviceId, weekday) {
+    const load = (world.hints.load || {})[serviceId];
+    if (!load) return null;
+    const isWeekend = weekday === 0 || weekday === 6;
+    return (isWeekend ? load.weekend || load.weekday : load.weekday || load.weekend) || null;
+  }
+
+  function averageOf(list) {
+    return Array.isArray(list) && list.length ? sum(list, Number) / list.length : 0;
+  }
+
+  function minutesOf(clock) {
+    const [hours, minutes] = clock.split(":").map(Number);
+    return hours * 60 + minutes;
+  }
+
+  /* The share of the chairs or tables taken at a minute of the day. Between two times it goes evenly from one to the other. */
+  function shareAt(points, minute) {
+    const known = Object.keys(points).map((clock) => [minutesOf(clock), clamp(Number(points[clock]) || 0, 0, 1)]).sort((a, b) => a[0] - b[0]);
+    if (!known.length || minute < known[0][0] || minute > known[known.length - 1][0]) return 0;
+    const next = known.findIndex((point) => point[0] >= minute);
+    if (known[next][0] === minute) return known[next][1];
+    const [from, low] = known[next - 1];
+    const [to, high] = known[next];
+    return low + ((high - low) * (minute - from)) / (to - from);
+  }
+
+  /* The services with such a curve, each with the people or tables that do it. */
+  function clockCurves(world, pools) {
+    const taken = new Set();
+    return Object.keys(world.hints.load || {}).map((serviceId) => {
+      const mine = pools.filter((pool) => !taken.has(pool) && pool.services.some((service) => service.id === serviceId));
+      mine.forEach((pool) => taken.add(pool));
+      return { serviceId, pools: mine };
+    }).filter((curve) => curve.pools.length);
+  }
+
+  /* The share of a whole day that is taken, on a Wednesday. */
+  function averageLoad(world, curve) {
+    const points = loadOn(world, curve.serviceId, 3) || {};
+    let total = 0;
+    for (let minute = 0; minute < 24 * 60; minute += 30) total += shareAt(points, minute) * 30;
+    return total / Math.max(1, openMinutesUsually(world, null));
+  }
+
+  function startsUsually(service) {
+    return sum(service.schedule || [], (entry) => entry.days.length * entry.starts.length) / 7;
+  }
+
+  /* Walks through the day and seats people until as many chairs or tables are taken as the curve says. */
+  function fillByClock(world, day, curve) {
+    const { config, dice } = world;
+    const points = loadOn(world, curve.serviceId, weekdayOf(day.date));
+    const ranges = openRanges(world, day.date, null);
+    if (!points || Array.isArray(points)) return;
+    for (const [from, to] of ranges) {
+      for (let minute = from; minute < to; minute += config.booking.slotMinutes) {
+        const start = dayAt(world, day.date, minute);
+        const rows = stateOn(world, day.date, 0).reservations.filter((row) => row.start_at <= start && row.end_at > start);
+        const isFree = (pool) => !rows.some((row) => row.resource_id === pool.resource.id);
+        const wanted = curve.pools.length * shareAt(points, minute) * day.part;
+        // A half table is a table every other time.
+        let missing = Math.floor(wanted) + (dice.chance(wanted % 1) ? 1 : 0) - curve.pools.filter((pool) => !isFree(pool)).length;
+        for (const pool of dice.shuffle(curve.pools.filter(isFree))) {
+          if (missing <= 0) break;
+          const service = weightedService(world, pool.services, day.date);
+          if (service && (tryVisit(world, day, service, { resource: pool.resource, start, walkIn: dice.chance(0.3) }) || tryVisit(world, day, service, { resource: pool.resource, start, walkIn: true }))) missing -= 1;
+        }
+      }
     }
   }
 
@@ -1031,14 +1131,16 @@
     if (!isOffered(service, day.date) || !config.hours) return;
     const at = dayAt(world, day.date, 0) - Math.max(2, Math.ceil(config.booking.leadMinutes / 1440)) * DAY;
     const found = world.Engine.slots(config, { date: day.date, lines: [{ id: service.id, qty: 1 }] }, stateOn(world, day.date, 1), at);
-    for (const slot of found.slots) {
-      let places = Math.round((service.capacity || 1) * day.share * (0.4 + dice.whole(0, 100) / 90));
-      for (let tries = 0; places > 0 && tries < 8; tries += 1) {
-        const booking = tryVisit(world, day, service, { start: slot.start, walkIn: dice.chance(0.25) });
-        if (!booking) continue;
-        places -= booking.row.lines[0].qty;
+    const load = loadOn(world, service.id, weekdayOf(day.date));
+    found.slots.forEach((slot, i) => {
+      // With a hint the day looks as it says. Without one every start is a little different.
+      const share = Array.isArray(load) ? clamp(Number(load[i]) || 0, 0, 1) * day.part : day.share * (0.4 + dice.whole(0, 100) / 90);
+      let places = Math.round((service.capacity || 1) * Math.min(1, share));
+      for (let tries = 0; places > 0 && tries < 20; tries += 1) {
+        const booking = tryVisit(world, day, service, { start: slot.start, most: places, walkIn: dice.chance(0.25) || tries > 9 });
+        if (booking) places -= booking.row.lines[0].qty;
       }
-    }
+    });
   }
 
   /* Catering and jobs of several days: a few in a month, and one or two to come. */
@@ -1115,13 +1217,14 @@
     }
     if (person) {
       if (!given(person.row.created_at) || at < person.row.created_at) person.row.created_at = at;
+      person.orders += 1;
       if (row.status === "picked_up") person.row.last_visit_at = Math.max(person.row.last_visit_at || 0, pickupAt);
     }
     return row;
   }
 
-  function doneOrder(world, date, pickupAt) {
-    return apart(world, "order|" + pickupAt, () => {
+  function doneOrder(world, date, pickupAt, number) {
+    return apart(world, "order|" + pickupAt + "|" + (number || 0), () => {
       const at = pickupAt - world.dice.whole(12, 40) * MINUTE;
       return takeOrder(world, date, pickupAt, { status: "picked_up", at, startedAt: at + 3 * MINUTE, readyAt: pickupAt - MINUTE, doneAt: pickupAt + world.dice.whole(0, 8) * MINUTE });
     });
@@ -1141,32 +1244,60 @@
       left -= orders.length;
       numberOrders(world, orders, date);
     }
-    const today = world.today;
+    makeToday(world, usual);
+  }
+
+  function makeToday(world, usual) {
+    const { config, dice, now, today } = world;
     const times = pickupTimes(world, today);
-    const chosen = dice.shuffle(times).slice(0, usual);
-    // The day so far, and at least two once there was time for them. What is due around now is made below, minute by minute.
     const isOver = (at) => at < now - 20 * MINUTE;
-    const over = chosen.filter(isOver);
-    const orders = (over.length < 2 ? times.filter(isOver).slice(0, 2) : over).map((at) => doneOrder(world, today, at));
+    const line = isKitchenOpen(world, times) ? lineHint(world) : null;
+    const board = ordersNow(world, times, line);
+    const chosen = dice.shuffle(times).slice(0, usual);
+    let over = chosen.filter(isOver);
+    let later = chosen.filter((at) => at > now + 75 * MINUTE).slice(0, 3);
+    if (over.length < 2) over = times.filter(isOver).slice(0, 2);
+    if (line) {
+      // As many before it as the number of the order being made says.
+      const before = line.serving - (config.order.firstNumber || 1) - board.filter((order) => order.status === "ready").length;
+      later = later.slice(0, Math.max(0, before));
+      const past = times.filter(isOver);
+      over = [];
+      for (let i = 0; past.length && i < Math.min(MOST_TODAY, before - later.length); i += 1) over.push(past[(i * 7) % past.length] + Math.floor(i / past.length) * MINUTE);
+    }
+    const orders = over.map((at, i) => doneOrder(world, today, at, i));
     // Ordered this morning for later today.
-    for (const at of chosen.filter((time) => time > now + 75 * MINUTE).slice(0, 3)) orders.push(takeOrder(world, today, at, { status: "received", at: Math.min(now - 5 * MINUTE, at - 2 * HOUR), asap: false }));
-    orders.push(...ordersNow(world, times));
-    numberOrders(world, orders.filter(Boolean), today);
+    later.forEach((at, i) => orders.push(takeOrder(world, today, at, { status: "received", at: now - (100 + i * 25) * MINUTE, asap: false })));
+    numberOrders(world, orders.concat(board).filter(Boolean), today, line ? line.serving + line.waiting : null);
+  }
+
+  /* seed.line: the number being made when the demo opens, and how many wait behind it. */
+  function lineHint(world) {
+    const line = world.hints.line;
+    const first = world.config.order.firstNumber || 1;
+    if (!line || !(line.serving >= first)) return null;
+    return { serving: Math.floor(line.serving), waiting: clamp(Math.floor(line.waiting) || 0, 0, 20) };
+  }
+
+  function isKitchenOpen(world, times) {
+    return times.length > 0 && world.now >= times[0] - world.config.order.leadMinutes * MINUTE && world.now <= times[times.length - 1];
   }
 
   /* What is on the board at the moment the demo is opened: some waiting, some being made, some ready.
      At night there are orders for the next opening, and one nobody came for. */
-  function ordersNow(world, times) {
+  function ordersNow(world, times, line) {
     const { config, dice, now } = world;
     const slot = config.order.slotMinutes * MINUTE;
-    const isOpen = times.length > 0 && now >= times[0] - config.order.leadMinutes * MINUTE && now <= times[times.length - 1];
     const orders = [];
-    if (isOpen) {
+    if (isKitchenOpen(world, times)) {
       const next = Math.ceil(now / slot) * slot;
-      [2, 9].forEach((minutes) => orders.push(takeOrder(world, world.today, now - minutes * MINUTE, { status: "ready", at: now - (minutes + dice.whole(16, 24)) * MINUTE, startedAt: now - (minutes + 12) * MINUTE, readyAt: now - minutes * MINUTE })));
-      [0, 1].forEach((step) => orders.push(takeOrder(world, world.today, next + step * slot, { status: "making", at: now - dice.whole(10, 15) * MINUTE, startedAt: now - (6 - step * 3) * MINUTE })));
-      [1, 2, 3].forEach((step) => orders.push(takeOrder(world, world.today, next + step * slot, { status: "received", at: now - (8 - step * 2) * MINUTE })));
-      return orders;
+      const steps = (count) => Array.from({ length: count }, (none, i) => i);
+      const ready = line ? Math.min(2, line.serving - (config.order.firstNumber || 1)) : 2;
+      [2, 9].slice(0, ready).forEach((minutes) => orders.push(takeOrder(world, world.today, now - minutes * MINUTE, { status: "ready", at: now - (minutes + dice.whole(16, 24)) * MINUTE, startedAt: now - (minutes + 12) * MINUTE, readyAt: now - minutes * MINUTE })));
+      steps(line ? 1 : 2).forEach((step) => orders.push(takeOrder(world, world.today, next + step * slot, { status: "making", at: now - dice.whole(10, 15) * MINUTE, startedAt: now - (6 - step * 3) * MINUTE })));
+      const waiting = line ? line.waiting : 3;
+      steps(waiting).forEach((step) => orders.push(takeOrder(world, world.today, next + (1 + Math.floor(step / 2)) * slot, { status: "received", at: now - Math.round((8 * MINUTE * (waiting - step)) / (waiting + 1)) })));
+      return orders.filter(Boolean);
     }
     const last = times.filter((at) => at < now).pop();
     if (last) orders.push(takeOrder(world, world.today, last, { status: "ready", at: last - 25 * MINUTE, startedAt: last - 14 * MINUTE, readyAt: last - 2 * MINUTE }));
@@ -1182,10 +1313,12 @@
     return orders;
   }
 
-  function numberOrders(world, orders, date) {
+  /* In the order they came in. last: the number of the last one, when the hint says it. */
+  function numberOrders(world, orders, date, last) {
     const first = world.config.order.firstNumber || 1;
-    orders.sort((a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : 1)).forEach((order, i) => { order.number = first + i; });
-    if (date >= world.today && orders.length) (world.rows.counters = world.rows.counters || []).push({ id: "order:" + date, value: orders.length });
+    const from = last ? last - orders.length + 1 : first;
+    orders.sort((a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : 1)).forEach((order, i) => { order.number = from + i; });
+    if (date >= world.today && orders.length) (world.rows.counters = world.rows.counters || []).push({ id: "order:" + date, value: from + orders.length - first });
   }
 
   /* What is left on the shelf: the count in shop.js less what was sold today, and one thing sold out. */
@@ -1203,9 +1336,10 @@
     }
     const share = clamp((now - world.start) / DAY, 0.15, 0.85) * 0.6;
     counted.forEach((thing, i) => {
-      const gone = Math.max(sold.get(thing.id) || 0, Math.round(thing.stock * share * (0.6 + dice.whole(0, 40) / 100)));
+      // A shop bakes again before the tray is empty, so a fifth is always left.
+      const gone = Math.min(Math.floor(thing.stock * 0.8), Math.max(sold.get(thing.id) || 0, Math.ceil(thing.stock * share * (0.6 + dice.whole(0, 40) / 100))));
       const isOut = counted.length > 3 && i === counted.length - 1;
-      (world.rows.stock = world.rows.stock || []).push({ id: thing.id, left: isOut ? 0 : Math.max(1, thing.stock - gone), sold_out: false });
+      (world.rows.stock = world.rows.stock || []).push({ id: thing.id, left: isOut ? 0 : thing.stock - gone, sold_out: false });
     });
   }
 
@@ -1232,13 +1366,14 @@
   function makeNotes(world) {
     const { dice, words } = world;
     const sentences = world.isPreview ? new Array(12).fill(words.client[0]) : dice.shuffle(words.client);
+    const missed = new Set((world.rows.bookings || []).filter((row) => row.status === "no_show").map((row) => row.client_id));
     for (const person of world.people) {
       if (!given(person.row.created_at)) person.row.created_at = person.kind === "new" ? somewhen(world, 1, 20) : somewhen(world, 20, 110);
       if (dice.chance(0.4)) Object.assign(person.row, { marketing_ok: true, marketing_at: person.row.created_at, marketing_source: "booking" });
-      if (person.kind === "missing") {
-        person.row.tags = world.isPreview ? ["sample"] : ["missed visits"];
-        note(world, person, world.isPreview ? "Sample note" : "Did not come twice this season. Ask for a deposit before booking again.", true);
-      } else if (person.visits > 1 && dice.chance(0.45)) {
+      if (missed.has(person.row.id)) {
+        person.row.tags = world.isPreview ? ["sample"] : ["missed a visit"];
+        note(world, person, world.isPreview ? "Sample note. A client who missed a visit." : "Did not show up last time. Ask for a deposit before booking again.", true);
+      } else if ((person.visits > 1 || person.orders > 0) && dice.chance(0.45)) {
         // Each sentence once: the same words under two people would give the game away.
         const body = sentences.pop();
         if (body) note(world, person, body, dice.chance(0.3));
@@ -1252,18 +1387,16 @@
     add(world, "client_notes", "nt", { client_id: person.row.id, body, pinned, by_staff: world.owner.id, created_at: Math.max(at, person.row.created_at) });
   }
 
-  /* Forms people filled in before their first visit that asks for one. A few of the coming visits still wait for theirs. */
+  /* Every visit that asks for a form has its own. One in five of the coming visits still waits for it. */
   function makeForms(world) {
     const { config, dice } = world;
-    const filled = new Set();
-    for (const booking of (world.rows.bookings || []).filter((row) => row.client_id && ["done", "arrived", "confirmed"].includes(row.status))) {
+    const since = world.start - 60 * DAY; // older ones only make the demo heavier
+    for (const booking of (world.rows.bookings || []).filter((row) => row.client_id && row.start_at > since && ["done", "arrived", "confirmed"].includes(row.status))) {
       const ids = new Set();
       for (const line of booking.lines) for (const id of (config.services.find((service) => service.id === line.id) || {}).forms || []) ids.add(id);
       for (const id of ids) {
         const form = config.forms.find((one) => one.id === id);
-        const key = booking.client_id + "|" + id;
-        if (!form || filled.has(key) || (booking.status === "confirmed" && dice.chance(0.4))) continue;
-        filled.add(key);
+        if (!form || (booking.status === "confirmed" && dice.chance(0.2))) continue;
         const at = Math.min(booking.created_at + 20 * MINUTE, world.now);
         add(world, "form_answers", "fa", { client_id: booking.client_id, booking_id: booking.id, form_id: id, version: form.version, answers: answersTo(world, form.fields, 0.6) || {}, signed_name: form.sign ? booking.contact.name : null, signed_at: form.sign ? at : null, created_at: at });
       }

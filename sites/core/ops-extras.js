@@ -21,6 +21,7 @@
      refunded, refund_undone                     taken off before the money for it went back
      cancelled, reopened                         a buyer cancelled an unused code, and that refund was refused
      period, period_end                          a pass that has a number of uses for each period
+     raincheck                                   one more, for a use of the last 48 hours that went wrong
      voided:<why>, goodwill, correction, replaced, other     by the owner
 
    A voucher for one visit has no balance, but what it paid must be known when a booking is cancelled late and only
@@ -62,6 +63,7 @@
 
   const HOLD = 30 * MINUTE;          // how long a purchase waits for its payment
   const PASS_GRACE = 5 * DAY;        // a pass whose bill failed works this long
+  const RAINCHECK = 2 * DAY;         // how long after a use there may be one more for it
   const DOUBLE_SCAN = 10 * SECOND;   // the same code again this soon is the same person's second tap
   const SIGN_POINTS = 800;           // of a signature drawn with a finger
   const LINK_LIFE = 7 * DAY;         // a pay link from the shop, as in ops-pay.js
@@ -74,6 +76,8 @@
   // booking can have both and they come back by different ways.
   const ONLINE = { out: "used", worth: "used_worth", back: "returned", kept: "used_kept" };
   const COUNTER = { out: "redeemed", worth: "redeemed_worth", back: "redeem_returned", kept: null };
+  const USES = [ONLINE.out, ONLINE.worth, COUNTER.out, COUNTER.worth];
+  const FREE_USE = "raincheck";
 
   /* ---------- small helpers ---------- */
 
@@ -729,6 +733,19 @@
 
   /* ---------- value.takeBack: before a refund ---------- */
 
+  /* How many uses on a code were given for one that went wrong. They are used first, and are worth no money. */
+  function freeLeft(moves) {
+    let given = 0;
+    let used = 0;
+    // In the same moment the use comes first: one more is only ever given for a use that is there already.
+    const isFree = (row) => Number(row.reason === FREE_USE);
+    for (const row of moves.slice().sort((a, b) => a.created_at - b.created_at || isFree(a) - isFree(b))) {
+      if (isFree(row)) given += row.delta_uses;
+      else if (USES.includes(row.reason)) used = Math.max(0, Math.min(given, used - row.delta_uses));
+    }
+    return given - used;
+  }
+
   /* What a purchase bought by the piece (visits, washes), with what each lot cost. count: how many there were,
      out: how many went back to the shop in earlier refunds, left: how many are still there. */
   async function lotsBought(ctx, tx, purchase) {
@@ -740,7 +757,7 @@
       const count = voucher.kind === "pass" ? 0 : usesFor(["issued"]);
       lots.push({
         voucher, count, price: (voucher.item && voucher.item.paidCents) || 0, out: -usesFor(["refunded", "refund_undone"]),
-        left: count ? Math.min(voucher.uses_left || 0, count) : 0,
+        left: count ? Math.max(0, Math.min((voucher.uses_left || 0) - freeLeft(moves), count)) : 0,
         moneyOut: -sum(moves.filter((row) => ["refunded", "refund_undone"].includes(row.reason)), (row) => row.delta_cents)
       });
     }
@@ -1234,12 +1251,28 @@
     };
   }
 
+  /* Visits at the customer's place are only sold where the shop goes. Asked before any money, by the rules of the engine
+     for a booking there: a van without days of its own goes everywhere. */
+  function checkArea(ctx, serviceIds, postal) {
+    const config = ctx.config;
+    for (const service of serviceIds.map((id) => known(ctx, "services", id)).filter(Boolean)) {
+      const vans = config.resources.filter((one) => one.kind === "van" && one.kind === service.resourceKind &&
+        (!service.resources || service.resources.includes(one.id)) && (!one.services || one.services.includes(service.id)));
+      if (!(config.zones || []).length || vans.every((van) => !van.zoneDays)) continue;
+      if (!postal) Ops.stop("bad_request", "Enter your ZIP code so we can check that we come to you.", "postal");
+      const zone = engine().zoneFor(config, postal);
+      const goes = (van) => !van.zoneDays || (zone !== null && Object.values(van.zoneDays).some((zones) => zones.includes(zone)));
+      if (!vans.some(goes)) Ops.stop("out_of_area", null, "postal");
+    }
+  }
+
   async function packStart(ctx, args) {
     const pack = known(ctx, "packs", args.packId);
     const contact = buyerOf(ctx, args.client, "client");
     const vehicle = await carOf(ctx, args.vehicle);
     return sell(ctx, args, {
       request: { kind: "pack", packId: args.packId, tipCents: args.tipCents || 0, code: args.code || null, giftCode: args.giftCode || null }, contact,
+      check: () => checkArea(ctx, [pack && pack.serviceId], args.postal),
       detail: () => packDetail(pack, vehicle)
     });
   }
@@ -1251,7 +1284,10 @@
     const vehicle = await carOf(ctx, args.vehicle);
     return sell(ctx, args, {
       request: { kind: "plan", planId: args.planId, tipCents: args.tipCents || 0, code: args.code || null, giftCode: args.giftCode || null }, contact,
-      check: () => checkOnePlan(ctx, plan),
+      check: () => {
+        checkArea(ctx, [plan && plan.serviceId], args.postal);
+        return checkOnePlan(ctx, plan);
+      },
       detail: () => planDetail(plan, vehicle)
     });
   }
@@ -1270,6 +1306,7 @@
     const vehicle = await carOf(ctx, args.vehicle);
     return sell(ctx, args, {
       request: { kind: "code", lines: args.lines, tipCents: args.tipCents || 0, code: args.code || null, giftCode: args.giftCode || null }, contact,
+      check: () => checkArea(ctx, args.lines.map((line) => line.id), args.postal),
       detail: (quote) => ({ lines: quote.lines, vehicle })
     });
   }
@@ -1332,7 +1369,7 @@
     for (const voucher of vouchers) {
       const moves = await store.find("voucher_moves", { voucher_id: voucher.id });
       const issued = moves.find((row) => row.reason === "issued");
-      if (voucher.status !== "active" || !issued || voucher.uses_left !== issued.delta_uses || voucher.balance_cents > 0) return "A part of this was used, so it can not be cancelled here. Please ask the shop.";
+      if (voucher.status !== "active" || !issued || moves.some((row) => row.reason === FREE_USE) || voucher.uses_left !== issued.delta_uses || voucher.balance_cents > 0) return "A part of this was used, so it can not be cancelled here. Please ask the shop.";
       if (shop && shop.live_queue && (await root.CoreOps.line.place(ctx, shop.live_queue, voucher.id))) return "You are in line now. Please talk to the person at the counter.";
     }
     return null;
@@ -1430,15 +1467,15 @@
     "gift.check": { who: "public", limit: "guess", args: { code: "code" }, run: giftCheck },
     "pack.start": {
       who: "public", limit: "start", writes: true, run: packStart,
-      args: { packId: "id", client: "person?", vehicle: "vehicle?", tipCents: "cents:0:5000000?", code: "code?", giftCode: "code?", idem: "uuid" }
+      args: { packId: "id", client: "person?", vehicle: "vehicle?", tipCents: "cents:0:5000000?", code: "code?", giftCode: "code?", postal: "postal?", idem: "uuid" }
     },
     "plan.start": {
       who: "public", limit: "start", writes: true, run: planStart,
-      args: { planId: "id", client: "person?", vehicle: "vehicle?", tipCents: "cents:0:5000000?", code: "code?", giftCode: "code?", idem: "uuid" }
+      args: { planId: "id", client: "person?", vehicle: "vehicle?", tipCents: "cents:0:5000000?", code: "code?", giftCode: "code?", postal: "postal?", idem: "uuid" }
     },
     "code.start": {
       who: "public", limit: "start", writes: true, run: codeStart,
-      args: { lines: "lines", client: "person?", vehicle: "vehicle?", tipCents: "cents:0:5000000?", code: "code?", giftCode: "code?", idem: "uuid" }
+      args: { lines: "lines", client: "person?", vehicle: "vehicle?", tipCents: "cents:0:5000000?", code: "code?", giftCode: "code?", postal: "postal?", idem: "uuid" }
     },
     "purchase.get": { who: "public", limit: "token", args: { token: "token" }, run: purchaseGet },
     "purchase.cancel": { who: "public", limit: "token", writes: true, args: { token: "token" }, run: purchaseCancel }
@@ -1453,7 +1490,7 @@
     const from = time.toMs(today, 0, ctx.config.tz);
     const to = time.toMs(time.addDays(today, 1), 0, ctx.config.tz);
     const moves = await store.find("voucher_moves", { voucher_id: voucher.id, created_at: { gte: from, lt: to } });
-    return Math.max(0, -sum(moves.filter((row) => [COUNTER.out, COUNTER.worth].includes(row.reason)), (row) => row.delta_uses));
+    return Math.max(0, -sum(moves.filter((row) => [COUNTER.out, COUNTER.worth, FREE_USE].includes(row.reason)), (row) => row.delta_uses));
   }
 
   /* One voucher in words: { what, left, works, why, usedToday, plan }. */
@@ -1597,6 +1634,66 @@
     const spent = await spend(ctx, tx, Object.assign({ id, voucher_id: voucher.id, uses: args.uses, maxCents: Math.min(due, args.amountCents || due) }, ids));
     const payment = await Ops.pay.record(ctx, tx, Object.assign({ kind: "balance", mode: "gift", amountCents: spent.cents, voucher_id: spent.voucher_id }, ids));
     return { cents: spent.cents, uses: spent.uses, payment };
+  }
+
+  /* ---- one more, for one that went wrong ---- */
+
+  /* What was used on this code in the last two days, the newest first: { key, count }. A visit counts from the time it
+     began, so one that is still to come has not gone wrong yet, and one that was cancelled was never used. */
+  async function usedLately(ctx, tx, moves) {
+    const uses = new Map();
+    for (const row of moves.filter((one) => USES.includes(one.reason) && one.delta_uses)) {
+      const key = row.booking_id || row.order_id || row.id;
+      const one = uses.get(key) || { key, count: 0, at: row.created_at, bookingId: row.booking_id, orderId: row.order_id };
+      one.count -= row.delta_uses;
+      uses.set(key, one);
+    }
+    const out = [];
+    for (const one of uses.values()) {
+      if (one.count <= 0) continue;
+      const booking = one.bookingId ? await tx.get("bookings", one.bookingId) : null;
+      const order = one.orderId ? await tx.get("orders", one.orderId) : null;
+      if (booking && !["confirmed", "arrived", "done"].includes(booking.status)) continue;
+      if (order && ["pending", "expired", "cancelled"].includes(order.status)) continue;
+      const at = booking ? booking.start_at : one.at;
+      if (at <= ctx.now() && at > ctx.now() - RAINCHECK) out.push(Object.assign(one, { at }));
+    }
+    return out.sort((a, b) => b.at - a.at);
+  }
+
+  /* It rained an hour later, or the machine stopped. The row in the ledger has an id made from the use it is for, so
+     there can only be one for each, whoever presses. */
+  async function voucherRaincheck(ctx, args) {
+    const seen = await counterVoucher(ctx, ctx.store, args);
+    const hash = await ctx.hash("raincheck|" + args.idem);
+    await ctx.store.tx(async (tx) => {
+      const voucher = await lockVoucher(tx, seen.id);
+      const before = (await tx.find("audit", { action: "voucher.raincheck", created_at: { gte: ctx.now() - RAINCHECK } })).find((row) => row.detail.idem === hash);
+      if (before) {
+        if (before.target !== voucher.id || before.detail.reason !== args.reason) Ops.stop("conflict", SENT_BEFORE, "idem");
+        return;
+      }
+      if (voucher.status === "void" || voucher.status === "frozen" || isOver(voucher, ctx.now())) Ops.stop("not_allowed", whyNot(ctx, voucher), "code");
+      const plan = (await voucherState(ctx, tx, voucher)).plan;
+      if (plan && plan.why) Ops.stop("not_allowed", plan.why, "code");
+      const moves = await tx.find("voucher_moves", { voucher_id: voucher.id });
+      const lately = await usedLately(ctx, tx, moves);
+      if (!lately.length) Ops.stop("not_allowed", "This code was not used in the last 48 hours, so there is nothing to give again.", "code");
+      const given = new Set(moves.map((row) => row.id));
+      let id = null;
+      for (const use of lately) {
+        for (let n = 0; n < use.count && !id; n += 1) {
+          const next = await moveId(ctx, voucher.id, "raincheck|" + use.key + "|" + n);
+          if (!given.has(next)) id = next;
+        }
+      }
+      if (!id) Ops.stop("not_allowed", "There was one more for that already.", "code");
+      await move(ctx, tx, voucher, { id, uses: 1, reason: FREE_USE });
+      await Ops.audit(ctx, tx, "voucher.raincheck", voucher.id, { reason: args.reason, move: id, idem: hash });
+    });
+    const voucher = await ctx.store.get("vouchers", seen.id);
+    const view = await staffVoucher(ctx, ctx.store, voucher);
+    return { voucher: view, left: "One more given. " + leftAfter(voucher, view) };
   }
 
   async function joinLine(ctx, tx, voucher, lane) {
@@ -1967,6 +2064,9 @@
     "admin.voucher.redeem": {
       who: "staff", station: true, writes: true, run: voucherRedeem,
       args: { code: "code?", voucherId: "id?", uses: "int:1:50?", amountCents: "cents:1:5000000?", bookingId: "id?", orderId: "id?", lane: "id?", idem: "uuid?" }
+    },
+    "admin.voucher.raincheck": {
+      who: "staff", station: true, writes: true, run: voucherRaincheck, args: { code: "code?", voucherId: "id?", reason: "enum:rain|again", idem: "uuid" }
     },
     "admin.purchase.new": {
       who: "staff", writes: true, run: purchaseNew,

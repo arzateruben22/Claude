@@ -1536,6 +1536,7 @@ describe("slots: tables", () => {
 });
 
 describe("slots: sessions", () => {
+  const rawSauna = { id: "sauna", name: "Sauna", mode: "session", minutes: 60, priceCents: 3000, capacity: 8, schedule: [{ days: [2], starts: ["07:00"], label: "Quiet" }] };
   const c = shop({
     services: [{ id: "sauna", name: "Sauna", mode: "session", minutes: 60, priceCents: 3000, capacity: 8, buffer: { after: 15 },
       schedule: [{ days: [2], starts: ["07:00", "11:00", "12:00"], label: "Quiet" }, { days: [2, 3], starts: ["18:00"] }] },
@@ -1549,6 +1550,22 @@ describe("slots: sessions", () => {
     assert.deepEqual([r.slots[0].left, r.slots[0].resourceId, r.slots[0].name], [8, "session:sauna", "Quiet"]);
     assert.deepEqual(times(ask(1, [], "2027-01-06")), ["18:00"]);
     assert.equal(ask(1, [], "2027-01-07").reason, "closed");
+  });
+  test("what kind of session it is and what a place costs", () => {
+    const priced = shop({ ...c, services: [
+      { ...rawSauna, schedule: [{ days: [2], starts: ["07:00"], label: "Quiet", priceCents: 2200 }, { days: [2], starts: ["18:00"] }] },
+      { id: "plunge", name: "Plunge", mode: "session", minutes: 30, priceCents: 1000, capacity: 3, schedule: [{ days: [2], starts: ["18:00"] }] }] });
+    const of = (config, lines, more) => free(config, { lines, date: "2027-01-05", ...more }, []).slots.map((slot) => [slot.kind, slot.priceCents]);
+    assert.deepEqual(of(priced, [{ id: "sauna" }]), [["Quiet", 2200], [null, 3000]]);
+    assert.deepEqual(of(priced, [{ id: "sauna", qty: 8 }], { all: true }), [["Quiet", 2200], [null, 3000]]); // for one place
+    assert.deepEqual(of(priced, [{ id: "sauna" }, { id: "plunge" }]), [[null, 4000]]);
+    assert.deepEqual(of(E.publicConfig(priced), [{ id: "sauna" }]), [["Quiet", 2200], [null, 3000]]);
+    // What the slot says is what the quote charges.
+    const start = at("2027-01-05", "07:00");
+    assert.equal(good(priced, { kind: "booking", lines: [{ id: "sauna", qty: 2 }], slot: { start } }).totalCents, 4400);
+    const unset = shop({ demo: false, services: [{ ...rawSauna, priceCents: null }] });
+    assert.deepEqual(of(unset, [{ id: "sauna" }])[0], ["Quiet", null]);
+    assert.ok(!("priceCents" in free(shop(), { lines: [{ id: "cut" }], date: "2027-01-05" }).slots[0]));
   });
   test("places left, and a party that does not fit", () => {
     const taken = [seats("11:00", "12:00", 3), seats("11:00", "12:00", 3)];
@@ -2845,4 +2862,14 @@ test("the drawing of a map question reaches the page, a note next to it does not
   const open = E.publicConfig(c);
   assert.deepEqual(open.services[0].questions[0].figure, { views: [{ id: "front", name: "Front", viewBox: "0 0 10 10", outline: "M0 0", parts: [{ id: "neck", name: "Neck", d: "M1 1" }] }], marks: [{ id: "sore", name: "Sore", fill: "#f00", rings: 2 }] });
   assert.deepEqual(E.publicConfig(E.normalize(open)), open);
+});
+
+test("a shop that has not said yes to its prices stays a preview", () => {
+  assert.deepEqual(shop().confirm, {});
+  const real = (over) => ({ demo: false, preview: true, confirm: { prices: false, hours: true }, ...over });
+  assert.deepEqual(shop(real()).confirm, { prices: false, hours: true });
+  says(real({ preview: false }), "confirm.prices must be true before preview can be false");
+  assert.equal(shop(real({ preview: false, confirm: { prices: true, hours: true } })).preview, false);
+  says(real({ confirm: { prices: "no" } }), "confirm.prices must be true or false");
+  assert.ok(!("confirm" in E.publicConfig(shop(real()))));
 });

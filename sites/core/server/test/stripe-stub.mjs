@@ -11,7 +11,8 @@
        webhookSecret: "whsec_stub", apiBase: stub.url, testMode: true, now: stub.now });
 
    Options: port, webhookSecret, now (a function giving milliseconds), secretKey
-   (default "sk_test_stub") and letGoIsRefund (see "What could not be confirmed").
+   (default "sk_test_stub"), letGoIsRefund and bankNoHasCharge (see "What could not
+   be confirmed").
 
    What it gives back
 
@@ -47,6 +48,9 @@
    - Whether charge.amount_refunded counts the part of a hold that was let go.
      The comments call it "automatically refunded", so the stub counts it.
      letGoIsRefund: false gives the other behaviour, and both are tested.
+   - Whether a try that the cardholder's bank did not approve leaves a failed
+     charge behind. On the error the charge is optional. Here it does;
+     bankNoHasCharge: false gives the other behaviour, and both are tested.
    - Ending an unpaid subscription is not said to close its first invoice, so
      here it stays open and payable until it is voided. */
 
@@ -133,6 +137,7 @@ const PARAMS = {
     proration_behavior: { is: ["always_invoice", "create_prorations", "none"] }
   },
   subscriptionCancel: { invoice_now: "bool", prorate: "bool", expand: EXPAND },
+  invoicePay: { payment_method: "id", off_session: "bool", expand: EXPAND },
   invoiceList: { subscription: "id", customer: "id", status: { is: ["draft", "open", "paid", "uncollectible", "void"] }, limit: "int", expand: EXPAND },
   invoicePaymentList: { invoice: "id", payment: { type: { is: ["payment_intent", "payment_record"] }, payment_intent: "id" }, status: { is: ["open", "paid", "canceled"] }, limit: "int", expand: EXPAND }
 };
@@ -236,7 +241,7 @@ export function signBody(body, secret, seconds) {
 /* ---------- the server ---------- */
 
 export async function startStripeStub(options = {}) {
-  const { port = 0, webhookSecret = "whsec_stub", now: outsideNow = Date.now, secretKey = "sk_test_stub", letGoIsRefund = true } = options;
+  const { port = 0, webhookSecret = "whsec_stub", now: outsideNow = Date.now, secretKey = "sk_test_stub", letGoIsRefund = true, bankNoHasCharge = true } = options;
   if (!secretKey.startsWith("sk_test_")) throw new Error("stripe-stub: only test keys");
 
   let moved = 0;
@@ -378,13 +383,13 @@ export async function startStripeStub(options = {}) {
     }, fields));
   }
 
-  function failIntent(intent, method, error) {
-    const charge = newCharge(intent, method, { ok: false, held: false });
+  function failIntent(intent, method, error, { charged = true } = {}) {
+    const charge = charged ? newCharge(intent, method, { ok: false, held: false }) : null;
     intent.status = "requires_payment_method";
     intent.payment_method = null;
     intent.next_action = null;
-    intent.latest_charge = charge.id;
-    intent.last_payment_error = Object.assign({ charge: charge.id }, error);
+    if (charge) intent.latest_charge = charge.id;
+    intent.last_payment_error = Object.assign(charge ? { charge: charge.id } : {}, error);
     return intent.last_payment_error;
   }
 
@@ -508,14 +513,16 @@ export async function startStripeStub(options = {}) {
     if (!testCard && !waiting) throw new Error("stripe-stub: which card?");
     const method = testCard ? newMethod(testCard) : all.get(intent.payment_method);
     const how = method._how.onPage;
+    // The answer to a waiting try is the end of that try, not another one.
+    if (setup && (testCard || !intent.latest_attempt)) intent.latest_attempt = newId("setatt");
 
     const pass = () => {
       if (!setup) return passIntent(intent, method);
       Object.assign(intent, { status: "succeeded", payment_method: method.id, next_action: null, last_setup_error: null });
       return attach(method, intent.customer);
     };
-    const refuse = (error) => {
-      if (!setup) return failIntent(intent, method, error);
+    const refuse = (error, left) => {
+      if (!setup) return failIntent(intent, method, error, left);
       return Object.assign(intent, { status: "requires_payment_method", payment_method: null, next_action: null, last_setup_error: error });
     };
 
@@ -525,7 +532,7 @@ export async function startStripeStub(options = {}) {
       Object.assign(intent, { status: "requires_action", payment_method: method.id, next_action: { type: "use_stripe_sdk", use_stripe_sdk: {} } });
       intent[setup ? "last_setup_error" : "last_payment_error"] = null;
     } else if (how === "bank" && approve === false) {
-      refuse(cardError(setup ? "setup_intent_authentication_failure" : "payment_intent_authentication_failure", "We are unable to authenticate your payment method. Please choose a different payment method and try again.", { payment_method: show(method) }));
+      refuse(cardError(setup ? "setup_intent_authentication_failure" : "payment_intent_authentication_failure", "We are unable to authenticate your payment method. Please choose a different payment method and try again.", { payment_method: show(method) }), { charged: bankNoHasCharge });
     } else {
       pass();
     }
@@ -651,6 +658,23 @@ export async function startStripeStub(options = {}) {
       endIntent(all.get(row.payment.payment_intent), "void_invoice");
     }
     return invoice;
+  }
+
+  /* An open bill, paid now with a card that is on the customer. */
+  function payInvoice(invoice, params) {
+    if (invoice.status === "paid") throw badState(undefined, "Invoice is already paid");
+    if (invoice.status !== "open") throw badState("invoice_not_editable", "This invoice can not be paid. It is " + invoice.status + ".");
+    if (params.off_session === false) throw badParam("parameter_invalid", "stripe-stub: only off_session=true is covered.", "off_session");
+    const sub = all.get(invoice.parent.subscription_details.subscription);
+    const method = savedMethod(params.payment_method || sub.default_payment_method, invoice.customer);
+    const intent = intentOfInvoice(invoice);
+    const how = method._how.later;
+    if (how === "ok") {
+      passIntent(intent, method);
+      return invoice;
+    }
+    const error = failIntent(intent, method, declineOf(how, method));
+    throw new StripeError(402, Object.assign({}, error, { payment_intent: show(intent) }));
   }
 
   function createSubscription(params) {
@@ -835,6 +859,8 @@ export async function startStripeStub(options = {}) {
       const rows = each("invoice").filter((row) => (!p.subscription || row.parent.subscription_details.subscription === p.subscription) && (!p.customer || row.customer === p.customer) && (!p.status || row.status === p.status));
       return page(rows, p, "/v1/invoices");
     }],
+    ["GET", "/v1/invoices/:id", PARAMS.read, (id) => lookUp("invoice", id, "invoice", "invoice")],
+    ["POST", "/v1/invoices/:id/pay", PARAMS.invoicePay, (id, p) => payInvoice(lookUp("invoice", id, "invoice", "invoice"), p)],
     ["POST", "/v1/invoices/:id/void", PARAMS.read, (id) => voidInvoice(lookUp("invoice", id, "invoice", "invoice"))],
     ["GET", "/v1/invoice_payments", PARAMS.invoicePaymentList, (id, p) => {
       if (p.payment) need(p.payment, "type");

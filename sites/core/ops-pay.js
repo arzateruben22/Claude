@@ -43,6 +43,8 @@
   const LINK_LIFE = 7 * DAY;
   const IN_FLIGHT = MINUTE;              // how long the sweep leaves a row alone, because someone may be working on it
   const KEY_LIFE = 23 * HOUR;            // the gateway remembers our ids for a day. After that a resend could charge twice
+  const GUEST_LIFE = 60 * DAY;           // a guest's card is kept this long after what it was for is over
+  const MESSAGE_LIFE = 90 * DAY;
   const RETRY_GAPS = [4 * HOUR, 20 * HOUR]; // wait after the first and the second failed hold or balance. Then stop
 
   const FEE_KINDS = ["fee_late_cancel", "fee_no_show"];
@@ -219,6 +221,48 @@
     return payment.kind === "deposit" || !!((quote && quote.policy) || {}).needsCard;
   }
 
+  /* ---- whose card it is ----
+
+     Anyone can type a client's email. So the card a payment step leaves behind is
+     the client's own only when they opened that step signed in, and nobody else
+     has opened it since (a manage link can be passed on, and the step with it).
+     Who opened it is known here and not when the news of the payment comes in, so
+     it is written down in the events table, which keeps what may happen once.
+     Without a word there the card is a guest's. */
+  const ownStep = (paymentId) => "own_step:" + paymentId;
+  const sharedStep = (paymentId) => "shared_step:" + paymentId;
+
+  function isSignedInAs(ctx, clientId) {
+    return !!clientId && !!ctx.auth && ctx.auth.kind === "client" && !!ctx.auth.client && ctx.auth.client.id === clientId;
+  }
+
+  async function note(tx, id, type) {
+    if (!(await tx.get("events", id))) await tx.insert("events", { id, type });
+  }
+
+  /* Before the step exists: the client is the first to open it. */
+  async function noteOwnStep(ctx, payment, subjectRow) {
+    if (payment.intent_id || !isSignedInAs(ctx, payment.client_id) || !keepsCard(payment, quoteOnLink(subjectRow))) return;
+    await ctx.store.tx(async (tx) => {
+      // Changes nothing, but keeps anyone else from opening it until this is written.
+      const isFirst = await tx.update("payments", payment.id, { intent_id: null }, { status: "open", intent_id: null });
+      if (isFirst) await note(tx, ownStep(payment.id), "own_step");
+    });
+  }
+
+  /* Before the step is handed out to someone else. */
+  async function noteSharedStep(ctx, payment) {
+    if (isSignedInAs(ctx, payment.client_id) || !(await ctx.store.get("events", ownStep(payment.id)))) return;
+    await ctx.store.tx(async (tx) => {
+      await lockMoney(tx, payment);
+      await note(tx, sharedStep(payment.id), "shared_step");
+    });
+  }
+
+  async function isGuestStep(tx, payment) {
+    return !(await tx.get("events", ownStep(payment.id))) || !!(await tx.get("events", sharedStep(payment.id)));
+  }
+
   function describe(ctx, payment, subjectRow) {
     const shop = (ctx.config && ctx.config.name) || "";
     if (payment.booking_id && subjectRow && subjectRow.ref) return shop + ", booking " + subjectRow.ref;
@@ -313,6 +357,7 @@
     if (payment.sample) Ops.stop("not_allowed", "Sample payments are not sent to the payment service.");
     const subjectRow = await readSubject(ctx.store, payment);
     let opened;
+    await noteOwnStep(ctx, payment, subjectRow);
     try {
       opened = await openAtGateway(ctx, payment, subjectRow, payment.id);
     } catch (err) {
@@ -327,6 +372,7 @@
       await cancelIntent(ctx, opened.intentId);
       Ops.stop("expired", "This took too long and was closed. Nothing was charged. Please start again.");
     }
+    await noteSharedStep(ctx, saved);
     return handleOf(ctx, saved, quote || quoteOf(subjectRow), opened.clientSecret);
   }
 
@@ -371,16 +417,21 @@
     return undo;
   }
 
-  /* Save the card a payment left behind. Two payments may bring the same card at once. */
+  /* Save the card a payment left behind. Two payments may bring the same card at once.
+     A guest's card is never the client's usual one. When the client saves the same card
+     signed in it becomes theirs, and what is theirs stays theirs whoever uses it. */
   async function saveCard(tx, payment, card) {
     if (!card || !card.pm || !payment.client_id) return null;
     const where = { client_id: payment.client_id, pm: card.pm };
     const known = (await tx.find("cards", where))[0];
-    if (known) return known;
-    const others = await tx.find("cards", { client_id: payment.client_id }, { limit: 1 });
+    const guest = await isGuestStep(tx, payment);
+    if (known && (guest || !known.guest)) return known;
+    const own = (await tx.find("cards", { client_id: payment.client_id })).filter((row) => !row.guest);
+    const isDefault = !guest && !own.some((row) => row.is_default);
+    if (known) return tx.update("cards", known.id, { guest: false, is_default: isDefault });
     try {
       return await tx.insert("cards", Object.assign({
-        brand: card.brand, last4: card.last4, exp_month: card.expMonth, exp_year: card.expYear, is_default: others.length === 0
+        brand: card.brand, last4: card.last4, exp_month: card.expMonth, exp_year: card.expYear, is_default: isDefault, guest
       }, where));
     } catch (err) {
       if (err.code !== "conflict") throw err;
@@ -502,23 +553,26 @@
   }
 
   /* The customer's card was declined on the page. The same decline is seen by
-     the page, the webhook and the sweep, and counts once: every attempt has a
-     charge id of its own. Without one, only the page's own call counts. */
+     the page, the webhook and the sweep, and counts once: every try has an id
+     of its own (attemptId), and the last one seen is kept in charge_id. If
+     someone else noted a try while we were asking the gateway, our answer may
+     be the older one, so it is left to the next look. Without an id only the
+     page's own call counts. */
   async function noteTry(ctx, tx, payment, state, info, out) {
     if (state.status === "needs_action" || !state.failure) {
       const clear = payment.failure_code || payment.status !== "open";
       return clear ? tx.update("payments", payment.id, { status: "open", failure_code: null, failure_message: null }, { status: LIVE }) : payment;
     }
     const mark = state.attemptId || state.chargeId || null;
-    const isNew = mark ? mark !== payment.charge_id : info.fromPage === true;
+    const isOvertaken = info.lastTry !== undefined && info.lastTry !== (payment.charge_id || null);
+    const isNew = mark ? mark !== payment.charge_id && !isOvertaken : info.fromPage === true;
     if (!isNew && payment.failure_code) return payment;
     const failure = plainFailure(state.failure);
     const updated = await tx.update("payments", payment.id, {
-      status: "open", tries: payment.tries + (isNew ? 1 : 0), charge_id: mark || payment.charge_id, failure_code: failure.code, failure_message: failure.message
+      status: "open", tries: payment.tries + (isNew ? 1 : 0), charge_id: isNew && mark ? mark : payment.charge_id, failure_code: failure.code, failure_message: failure.message
     }, { status: LIVE });
     if (!updated) return payment;
     out.changed = true;
-    out.declined = true;
     return updated;
   }
 
@@ -646,13 +700,14 @@
   async function settleWith(ctx, payment, state, info) {
     const moved = await movePlanToCard(ctx, payment, state);
     const plan = await planInfo(ctx, payment, state);
-    const out = await applyState(ctx, payment.id, state, Object.assign({ plan }, info));
+    const out = await applyState(ctx, payment.id, state, Object.assign({ plan, lastTry: payment.charge_id || null }, info));
     await carryOut(ctx, out);
     // A plan that was past due is charged for the open bill as soon as it has a new card. Bring that in now.
     if (moved) await syncPlan(ctx, moved).catch((err) => log(ctx, "movePlanToCard", err));
-    if (out.declined && out.payment.status === "open" && out.payment.tries >= MAX_DECLINES) {
+    // Looked at every time: the call that counted the last try may not have reached the gateway.
+    if (out.payment && out.payment.status === "open" && out.payment.tries >= MAX_DECLINES) {
       const ended = await cancelIntent(ctx, payment.intent_id);
-      if (ended) Object.assign(out, await applyState(ctx, payment.id, ended, {}), { declined: true });
+      if (ended) Object.assign(out, await applyState(ctx, payment.id, ended, {}));
     }
     out.payment = await ctx.store.get("payments", payment.id);
     return out;
@@ -982,16 +1037,27 @@
 
   /* ---------- a saved card, the customer not present ---------- */
 
+  /* A guest's card may be a stranger's. It serves the booking or the order whose own
+     payment step it was saved in, and nothing else. */
+  async function serves(store, card, ids) {
+    if (!card.guest) return true;
+    const subject = subjectOf(ids);
+    if (!subject) return false;
+    const steps = await store.find("payments", { [subject.key]: ids[subject.key], card_id: card.id, off_session: false, settled_at: { ne: null } }, { limit: 1 });
+    return steps.length > 0;
+  }
+
   /* The card named by the booking, or one that the signed-in client chose. Nothing else, ever. */
   async function cardFor(ctx, tx, row, args) {
     const own = row.card_id || null;
     const wanted = args.card_id || own;
     if (!wanted) return null;
     const card = await tx.get("cards", wanted);
-    if (wanted === own) return card ? card.id : null;
+    // One that may not be used here is the same as none: the customer gets a pay link.
+    if (wanted === own) return card && (await serves(tx, card, args)) ? card.id : null;
     const client = ctx.auth && ctx.auth.kind === "client" ? ctx.auth.client : null;
-    const chosen = card && client && card.client_id === client.id && row.client_id === client.id;
-    const usedHere = card && args.order_id && (await tx.find("payments", { order_id: args.order_id, card_id: card.id }, { limit: 1 })).length > 0;
+    const chosen = card && !card.guest && client && card.client_id === client.id && row.client_id === client.id;
+    const usedHere = card && args.order_id && (await serves(tx, card, args)) && (await tx.find("payments", { order_id: args.order_id, card_id: card.id }, { limit: 1 })).length > 0;
     if (!chosen && !usedHere) Ops.stop("not_allowed", SAY.wrongCard, "cardId");
     return card.id;
   }
@@ -1080,7 +1146,8 @@
     }
     const card = payment.card_id ? await ctx.store.get("cards", payment.card_id) : null;
     const client = card ? await ctx.store.get("clients", card.client_id) : null;
-    if (!card || !client || !client.customer_id) return noCardState();
+    // Asked again here, because the fees and the sweep name the booking's card without choosing one.
+    if (!card || !client || !client.customer_id || !(await serves(ctx.store, card, payment))) return noCardState();
     const row = await readSubject(ctx.store, payment);
     try {
       return await ctx.gateway.charge({
@@ -1102,7 +1169,20 @@
     const out = await applyState(ctx, paymentId, state, {});
     await carryOut(ctx, out);
     const now = await ctx.store.get("payments", paymentId);
-    return { payment: now, state, link: out.link, message: out.undone || chargeMessage(now, out.link) };
+    // The webhook may have brought the same answer a moment earlier. Then the link was made there.
+    const made = out.link || (out.changed ? null : await linkInstead(ctx, now));
+    return { payment: now, state, link: made, message: out.undone || chargeMessage(now, made) };
+  }
+
+  /* The pay link that was made because this charge failed. */
+  async function linkInstead(ctx, payment) {
+    const subject = subjectOf(payment);
+    if (!subject || payment.status !== "failed") return null;
+    const rows = await ctx.store.find("payments", {
+      [subject.key]: payment[subject.key], kind: payment.kind, mode: "pay", status: "open", amount_cents: payment.amount_cents, tip_cents: payment.tip_cents
+    });
+    const row = rows.filter(isLink).sort(newest)[0];
+    return row ? { payment: row, token: (await Ops.token(ctx, "pay", row)).token } : null;
   }
 
   function chargeMessage(payment, link) {
@@ -1329,6 +1409,7 @@
      amount comes back after its intent was cancelled. */
   async function openLink(ctx, payment, row) {
     let opened = null;
+    await noteOwnStep(ctx, payment, row);
     try {
       for (let n = 0; n < 12 && !opened; n += 1) {
         const made = await openAtGateway(ctx, payment, row, payment.id + "." + payment.amount_cents + (n ? "." + n : ""));
@@ -1350,6 +1431,7 @@
       await cancelIntent(ctx, opened.intentId);
       Ops.stop("conflict", "This link was just opened in another window. Try again.");
     }
+    await noteSharedStep(ctx, saved);
     const handle = await handleOf(ctx, saved, null, opened.clientSecret);
     handle.summary = linkSummary(saved, row);
     handle.sentences = linkSentences(saved, row);
@@ -1875,8 +1957,9 @@
 
   /* Too late to be of use: the sentence that says why, or null. */
   async function tooLate(ctx, message) {
+    // These two are never planned ahead: their send_after is only the next try after one that failed.
+    if (["sign_in", "staff_code"].includes(message.template) && ctx.now() - message.created_at > 15 * MINUTE) return "too old to use";
     const age = ctx.now() - Math.max(message.created_at, message.send_after || 0);
-    if (["sign_in", "staff_code"].includes(message.template) && age > 15 * MINUTE) return "too old to use";
     if (age > 2 * DAY) return "older than 48 hours";
     if (message.template !== "booking_reminder" || !message.booking_id) return null;
     const booking = await ctx.store.get("bookings", message.booking_id);
@@ -1918,21 +2001,74 @@
 
   /* ---- tidying up ---- */
 
-  /* Made by a visitor who never finished anything. */
+  /* The provider first, our row second. If it stops in between, the next sweep does it again. */
+  async function forgetCard(ctx, card) {
+    const client = card.client_id ? await ctx.store.get("clients", card.client_id) : null;
+    if (card.pm && !(client && client.sample)) await forget(ctx, card.pm);
+    await ctx.store.remove("cards", card.id);
+  }
+
+  /* When a booking was over, or null while it is still to come. */
+  function overAt(booking) {
+    if (booking.status === "pending") return null;
+    if (booking.status === "cancelled" || booking.status === "expired") return booking.cancelled_at || booking.updated_at;
+    return booking.end_at;
+  }
+
+  /* When everything a guest's card was for was over, or null while something still needs it. */
+  async function lastUseOf(ctx, card) {
+    const payments = await ctx.store.find("payments", { card_id: card.id });
+    if (payments.some((row) => LIVE.includes(row.status) || row.status === "authorized")) return null;
+    const plans = await ctx.store.find("memberships", { card_id: card.id });
+    if (plans.some((row) => row.status !== "ended")) return null;
+    const bookings = await ctx.store.find("bookings", { card_id: card.id });
+    // Its own booking may have been given another card since.
+    const ids = new Set(payments.map((row) => row.booking_id).filter((id) => id && !bookings.some((row) => row.id === id)));
+    for (const id of ids) bookings.push(await ctx.store.get("bookings", id));
+    const over = bookings.filter(Boolean).map(overAt);
+    if (over.includes(null)) return null;
+    const plain = payments.filter((row) => !row.booking_id).map((row) => row.settled_at || row.created_at);
+    return Math.max(card.created_at, ...over, ...plain, ...plans.map((row) => row.ends_at || row.updated_at));
+  }
+
+  /* Guests' cards that have served. Each is looked at once a day at most: writing guest
+     again moves updated_at, so those still in use do not stand in the way of the others. */
+  async function sweepGuestCards(ctx) {
+    const now = ctx.now();
+    const rows = await ctx.store.find("cards", { guest: true, created_at: { lte: now - GUEST_LIFE }, updated_at: { lte: now - DAY } }, { order: "updated_at", limit: 200 });
+    return each(ctx, "guestCards", rows, async (card) => {
+      const last = await lastUseOf(ctx, card);
+      if (last === null || last > now - GUEST_LIFE) {
+        await ctx.store.update("cards", card.id, { guest: true }, { guest: true });
+        return false;
+      }
+      await forgetCard(ctx, card);
+      return true;
+    });
+  }
+
+  async function isNobody(store, clientId) {
+    const client = await store.get("clients", clientId);
+    if (!client || !client.provisional) return false;
+    for (const subject of SUBJECTS) {
+      const theirs = await store.find(subject.table, { client_id: clientId });
+      if (theirs.some((row) => row.status !== subject.over)) return false;
+    }
+    return !(await store.find("waits", { client_id: clientId, status: { in: ["waiting", "told"] } }, { limit: 1 })).length;
+  }
+
+  /* Made by a visitor who never finished anything. A card can be there: they paid, the time was gone, and the money went back. */
   async function sweepClients(ctx) {
     const rows = await ctx.store.find("clients", { provisional: true, created_at: { lte: ctx.now() - DAY } }, BATCH);
-    return each(ctx, "clients", rows, (client) => ctx.store.tx(async (tx) => {
-      const now = await tx.get("clients", client.id);
-      if (!now || !now.provisional) return false;
-      for (const subject of SUBJECTS) {
-        const theirs = await tx.find(subject.table, { client_id: client.id });
-        if (theirs.some((row) => row.status !== subject.over)) return false;
-      }
-      if ((await tx.find("waits", { client_id: client.id, status: { in: ["waiting", "told"] } }, { limit: 1 })).length) return false;
-      for (const card of await tx.find("cards", { client_id: client.id })) await tx.remove("cards", card.id);
-      await tx.remove("clients", client.id);
-      return true;
-    }));
+    return each(ctx, "clients", rows, async (client) => {
+      if (!(await isNobody(ctx.store, client.id))) return false;
+      for (const card of await ctx.store.find("cards", { client_id: client.id })) await forgetCard(ctx, card);
+      return ctx.store.tx(async (tx) => {
+        if (!(await isNobody(tx, client.id)) || (await tx.find("cards", { client_id: client.id }, { limit: 1 })).length) return false;
+        await tx.remove("clients", client.id);
+        return true;
+      });
+    });
   }
 
   async function removeOld(ctx, table, where) {
@@ -1944,7 +2080,10 @@
     const now = ctx.now();
     let count = await removeOld(ctx, "sessions", { expires_at: { lte: now - DAY } });
     count += await removeOld(ctx, "rate", { window_start: { lte: now - 2 * DAY } });
-    count += await removeOld(ctx, "messages", { created_at: { lte: now - 90 * DAY } });
+    // One that is still to be sent stays, however long ago it was written. Its age counts from the day it was due.
+    const old = { status: { ne: "queued" }, created_at: { lte: now - MESSAGE_LIFE } };
+    count += await removeOld(ctx, "messages", Object.assign({ send_after: null }, old));
+    count += await removeOld(ctx, "messages", Object.assign({ send_after: { lte: now - MESSAGE_LIFE } }, old));
     return count;
   }
 
@@ -1966,6 +2105,7 @@
   Ops.onSweep("pay.plans", 45, sweepPlans);
   Ops.onSweep("pay.abandoned", 50, sweepAbandoned);
   Ops.onSweep("messages.send", 90, sweepMessages);
+  Ops.onSweep("clean.cards", 94, sweepGuestCards);
   Ops.onSweep("clean.clients", 95, sweepClients);
   Ops.onSweep("clean.old", 96, sweepOld);
   Ops.onSweep("clean.addresses", 97, sweepAddresses);

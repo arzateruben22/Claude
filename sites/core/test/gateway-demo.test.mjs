@@ -323,7 +323,7 @@ test("a device that was away for months has every bill it missed", async () => {
   assert.equal(seen.periodEnd, Date.UTC(2027, 4, 1));
 });
 
-test("past due: a new card is tried within a day, and the plan runs on", async () => {
+test("past due: a new card is tried at once, a working one keeps the plan running", async () => {
   const h = harness();
   const sub = await runningPlan(h);
   await h.gateway.changeSubscription(sub.subscriptionId, { pm: await h.saveCard(sub.customerId, "needsBank") });
@@ -332,9 +332,17 @@ test("past due: a new card is tried within a day, and the plan runs on", async (
   assert.equal(late.status, "past_due");
   assert.equal((await h.gateway.get(late.invoices[0].intentId)).failure.code, "authentication_required");
 
+  await h.gateway.changeSubscription(sub.subscriptionId, { pm: await h.saveCard(sub.customerId, "declined") });
+  assert.equal((await h.gateway.get(late.invoices[0].intentId)).failure.code, "card_declined", "tried, and it is still past due");
+  assert.equal((await h.gateway.subscription(sub.subscriptionId)).status, "past_due");
+  // The daily try goes on from there.
+  const tried = (await h.gateway.get(late.invoices[0].intentId)).attemptId;
+  h.advance(DAY - 1);
+  assert.equal((await h.gateway.get(late.invoices[0].intentId)).attemptId, tried);
+  h.advance(1);
+  assert.notEqual((await h.gateway.get(late.invoices[0].intentId)).attemptId, tried);
+
   await h.gateway.changeSubscription(sub.subscriptionId, { pm: await h.saveCard(sub.customerId, "good") });
-  assert.equal((await h.gateway.subscription(sub.subscriptionId)).status, "past_due", "nothing is charged at the time");
-  h.advance(DAY);
   const paid = await h.gateway.subscription(sub.subscriptionId);
   assert.equal(paid.status, "active");
   assert.equal(paid.invoices[0].id, late.invoices[0].id, "the same bill");

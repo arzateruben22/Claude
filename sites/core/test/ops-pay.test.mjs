@@ -1,12 +1,14 @@
 /* The money (ops-pay.js), on the real engine, the device store and the demo
-   gateway, with a gateway in front that can be told to fail, and small
+   gateway, with a switch in front that can make the gateway fail, and small
    stand-ins for the hooks that ops-book.js, ops-order.js and ops-extras.js bring.
 
    Run: node --test sites/core/test/ops-pay.test.mjs
    The random walk prints its seed when it fails. CORE_WALK_SEED=<seed> runs that one again,
    CORE_WALK_RUNS=<number> makes it shorter or longer.
    CORE_TEST_PG=1 runs everything on Postgres (see server/test/pg.mjs), where two
-   transactions really do meet. */
+   transactions really do meet.
+   CORE_TEST_STRIPE=1 runs everything through the Stripe adapter, against the
+   stand-in in server/test/stripe-stub.mjs. Both together is how it runs live. */
 
 import test, { after } from "node:test";
 import { strict as assert } from "node:assert";
@@ -50,6 +52,53 @@ if (process.env.CORE_TEST_PG) {
   const db = await freshDatabase("pay");
   after(() => db.drop());
   openStore = (shopId, now) => makeStore(db.app, shopId, { now });
+}
+
+/* The payment service for each test: the demo gateway, or the Stripe adapter on a stand-in of its own.
+   finish, saveCard and dispute play the customer and the cardholder on either. */
+let openGateway = async (now) => globalThis.CoreGatewayDemo.open("test-shop", { memory: true, now });
+if (process.env.CORE_TEST_STRIPE) {
+  const { startStripeStub } = await import("../server/test/stripe-stub.mjs");
+  const { makeGateway } = await import("../server/gateway-stripe.mjs");
+  const ON_THE_PAGE = { ok: "pm_card_visa", declined: "pm_card_chargeDeclined", needs_bank: "pm_card_authenticationRequired" };
+  const LATER = { good: "pm_card_visa", declined: "pm_card_chargeCustomerFail", needsBank: "pm_card_authenticationRequired" };
+  let last = null;
+  after(() => last && last.close());
+  openGateway = async (now) => {
+    if (last) await last.close();
+    const stub = last = await startStripeStub({ now });
+    const real = makeGateway({ secretKey: "sk_test_stub", publishableKey: "pk_test_stub", webhookSecret: "whsec_stub", apiBase: stub.url, testMode: true, now, sleep: async () => {} });
+    // The page can not finish a payment that is over. The demo gateway says so the same way.
+    const confirm = (...args) => {
+      try {
+        return stub.confirm(...args);
+      } catch (err) {
+        throw Object.assign(err, { code: "gateway", status: 400 });
+      }
+    };
+    let saves = 0;
+    const more = {
+      finish: async (intentId, outcome) => {
+        const status = stub.find(intentId).status;
+        if (outcome === "ok" && (status === "succeeded" || status === "requires_capture")) return real.get(intentId);
+        if (outcome === "ok" && status === "requires_action") confirm(intentId, null, { approve: true });
+        else confirm(intentId, ON_THE_PAGE[outcome]);
+        return real.get(intentId);
+      },
+      saveCard: async (customerId, which) => {
+        const step = await real.open({ id: "py_saves_" + (saves += 1), mode: "setup", customerId, meta: {} });
+        return stub.confirm(step.intentId, LATER[which], { approve: true }).payment_method;
+      },
+      dispute: async (intentId) => stub.dispute(intentId)
+    };
+    const all = Object.assign({}, real, more);
+    // A test moves the clock by itself. What fell due since is done before anybody looks.
+    for (const name of Object.keys(all)) {
+      const fn = all[name];
+      if (name !== "public") all[name] = async (...args) => { stub.advance(0); return fn(...args); };
+    }
+    return all;
+  };
 }
 
 /* ---------- stand-ins for the other files ---------- */
@@ -103,7 +152,7 @@ Ops.onExpired("purchase", async (ctx, tx, row) => { world.hooks.push(["expired",
 
 /* ---------- the harness ---------- */
 
-/* The demo gateway, with switches. fail[name]: "refuse" (says no), "lost" (does
+/* The gateway, with switches. fail[name]: "refuse" (says no), "lost" (does
    it, and the answer never comes) or "down" (never gets there). */
 function brittle(gateway, w) {
   const out = {};
@@ -122,12 +171,12 @@ function brittle(gateway, w) {
   return out;
 }
 
-function makeWorld() {
+async function makeWorld() {
   const w = { t: T0, hooks: [], calls: [], fail: {}, plans: [], given: [], frozen: [], sent: [], mail: { ok: true }, logs: [], crashInHook: false, n: 0 };
   w.now = () => w.t;
   w.config = Object.assign({}, config, { id: "test-shop-" + (++shops) });
   w.store = openStore(w.config.id, w.now);
-  w.demo = globalThis.CoreGatewayDemo.open("test-shop", { memory: true, now: w.now });
+  w.demo = await openGateway(w.now);   // the gateway itself, without the switches
   w.gateway = brittle(w.demo, w);
   w.ctx = (auth) => Ops.context({
     config: w.config, store: w.store, gateway: w.gateway, now: w.now, auth: auth || { kind: "public" }, demo: true,
@@ -159,7 +208,7 @@ async function book(w, type, more) {
   const plan = POLICIES[type];
   const opts = more || {};
   const client = opts.client || (await makeClient(w));
-  const ctx = w.ctx();
+  const ctx = w.ctx(opts.signedIn ? { kind: "client", client } : undefined);
   const start = opts.start || T0 + 4 * DAY;
   const resource = opts.resource || "ana";
   const cancelBy = start - DAY;
@@ -267,7 +316,7 @@ async function invariants(w, label, midway) {
 /* ---------- settle ---------- */
 
 test("settle: a paid deposit confirms the booking once, however many times and from wherever it is asked", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   assert.equal(made.handle.mode, "pay");
   assert.equal(made.handle.amountCents, 4500);
@@ -296,7 +345,7 @@ test("settle: a paid deposit confirms the booking once, however many times and f
 });
 
 test("settle: a crash inside the hook leaves nothing half done, and the next settle finishes it", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   await finish(w, made.payment.id, "ok");
   w.crashInHook = true;
@@ -311,12 +360,12 @@ test("settle: a crash inside the hook leaves nothing half done, and the next set
 });
 
 test("settle: something that is not there", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   assert.equal((await Pay.settle(w.ctx(), "py_nothing")).payment, null);
 });
 
 test("pay.settle: only for someone with the payment's or the booking's own link", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   const other = await book(w, "deposit", { start: T0 + 5 * DAY });
   const ask = (token) => Ops.call(w.ctx(), "pay.settle", { paymentId: made.payment.id, token });
@@ -329,7 +378,7 @@ test("pay.settle: only for someone with the payment's or the booking's own link"
 });
 
 test("pay.settle: says so when the gateway does not answer", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   w.fail.get = "down";
   const answer = await settleAsPage(w, made);
@@ -338,7 +387,7 @@ test("pay.settle: says so when the gateway does not answer", async () => {
 });
 
 test("a decline can be tried again on the same intent", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   const intent = await intentOf(w, made.payment.id);
   await finish(w, made.payment.id, "declined");
@@ -358,7 +407,7 @@ test("a decline can be tried again on the same intent", async () => {
 });
 
 test("a decline seen by the webhook and the sweep does not use up the customer's tries", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   await finish(w, made.payment.id, "declined");
   const intentId = await intentOf(w, made.payment.id);
@@ -370,12 +419,12 @@ test("a decline seen by the webhook and the sweep does not use up the customer's
   assert.equal((await payment(w, made)).status, "open");
 });
 
-test("with a charge id for each attempt, one decline counts once whoever reports it", async () => {
-  const w = makeWorld();
+test("with an id for each attempt, one decline counts once whoever reports it", async () => {
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   const get = w.gateway.get;
   let attempt = "ch_one";
-  w.gateway.get = async (id) => Object.assign(await get(id), { chargeId: attempt });
+  w.gateway.get = async (id) => Object.assign(await get(id), { attemptId: attempt });
   await finish(w, made.payment.id, "declined");
   await settleAsPage(w, made);
   await Pay.settle(w.ctx(), made.payment.id);
@@ -387,7 +436,7 @@ test("with a charge id for each attempt, one decline counts once whoever reports
 });
 
 test("after three declines the intent is cancelled and the booking expires", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   let answer;
   for (let n = 0; n < 3; n += 1) {
@@ -406,8 +455,51 @@ test("after three declines the intent is cancelled and the booking expires", asy
   assert.equal(hooks(w, "expired"), 1);
 });
 
+test("the third decline: when the cancel does not get through, the next look closes it", async () => {
+  const w = await makeWorld();
+  const made = await book(w, "deposit");
+  w.fail.cancel = "down";
+  for (let n = 0; n < 3; n += 1) {
+    await finish(w, made.payment.id, "declined");
+    await settleAsPage(w, made);
+  }
+  assert.deepEqual([(await payment(w, made)).status, (await payment(w, made)).tries], ["open", 3]);
+  w.fail.cancel = null;
+  assert.equal((await settleAsPage(w, made)).status, "canceled");
+  assert.equal((await booking(w, made)).status, "expired");
+});
+
+test("tries: the page, the webhook and the sweep see each decline at the same moment, and an old answer is not a new try", async () => {
+  const w = await makeWorld();
+  const made = await book(w, "deposit");
+  const intentId = await intentOf(w, made.payment.id);
+  const tries = async () => (await payment(w, made)).tries;
+  for (let n = 1; n < 3; n += 1) {
+    await finish(w, made.payment.id, "declined");
+    await Promise.all([settleAsPage(w, made), Pay.settle(w.ctx(), made.payment.id),
+      Ops.call(w.ctx(SYSTEM), "sys.event", { id: "evt_try_" + n, type: "payment_intent.payment_failed", intentId })]);
+    assert.equal(await tries(), n);
+  }
+  const slow = await book(w, "deposit", { start: T0 + 5 * DAY });
+  await finish(w, slow.payment.id, "declined");
+  const get = w.gateway.get;
+  let release;
+  const waits = new Promise((resolve) => { release = resolve; });
+  w.gateway.get = async (id) => { const state = await get(id); await waits; return state; };
+  const late = Pay.settle(w.ctx(), slow.payment.id);   // has the first decline in hand, and is held up
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  w.gateway.get = get;
+  await Pay.settle(w.ctx(), slow.payment.id);
+  await finish(w, slow.payment.id, "declined");
+  await Pay.settle(w.ctx(), slow.payment.id);
+  release();
+  await late;
+  await Pay.settle(w.ctx(), slow.payment.id);
+  assert.deepEqual([(await payment(w, slow)).tries, (await payment(w, slow)).status], [2, "open"]);
+});
+
 test("paid after the time ran out: the hook takes the time again", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   // Another booking needed the place, looked, and expired this one. Its intent is still open on the customer's screen.
   await w.store.update("bookings", made.booking.id, { status: "expired" });
@@ -419,7 +511,7 @@ test("paid after the time ran out: the hook takes the time again", async () => {
 });
 
 test("paid after the time was given to someone else: the money goes back at once, and the page is told every time it asks", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   await w.store.update("bookings", made.booking.id, { status: "expired" });
   await w.store.release(made.booking.id);
@@ -437,7 +529,7 @@ test("paid after the time was given to someone else: the money goes back at once
 });
 
 test("the same with a hold: it is let go, never captured", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "hold");
   await w.store.update("bookings", made.booking.id, { status: "expired" });
   await w.store.release(made.booking.id);
@@ -450,7 +542,7 @@ test("the same with a hold: it is let go, never captured", async () => {
 });
 
 test("a crash between the undo and the refund: the sweep sends the money back, once", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   await w.store.update("bookings", made.booking.id, { status: "cancelled" });
   await finish(w, made.payment.id, "ok");
@@ -467,7 +559,7 @@ test("a crash between the undo and the refund: the sweep sends the money back, o
 });
 
 test("open: the gateway does not answer: nothing can be paid, and the time is free again", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit", { unopened: true });
   w.fail.open = "down";
   await stops("payment_failed", Pay.open(w.ctx(), made.payment, made.quote));
@@ -477,7 +569,7 @@ test("open: the gateway does not answer: nothing can be paid, and the time is fr
 });
 
 test("open: asked again it is the same intent; after the row was closed it can not be paid", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   const again = await Pay.open(w.ctx(), await payment(w, made), made.quote);
   assert.equal(again.clientSecret, made.handle.clientSecret);
@@ -491,7 +583,7 @@ test("open: asked again it is the same intent; after the row was closed it can n
 });
 
 test("start: whole cents, 50 or more, and a card setup needs no amount", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const client = await makeClient(w);
   const start = (more) => w.store.tx((tx) => Pay.start(w.ctx(), tx, Object.assign({ kind: "deposit", mode: "pay", client }, more)));
   await stops("bad_request", start({ amountCents: 49 }));
@@ -508,7 +600,7 @@ test("start: whole cents, 50 or more, and a card setup needs no amount", async (
 const STAFF = { kind: "staff", staff: { id: "st_one", role: "staff", active: true } };
 
 test("charge: the balance on the booking's own card, once, with one receipt", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 5400, tipCents: 900, booking_id: made.booking.id });
   assert.equal(done.payment.status, "succeeded");
@@ -526,7 +618,7 @@ test("charge: the balance on the booking's own card, once, with one receipt", as
 });
 
 test("charge: two people press the button at the same moment, and the customer pays once", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const press = () => Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
   const both = await Promise.allSettled([press(), press()]);
@@ -536,7 +628,7 @@ test("charge: two people press the button at the same moment, and the customer p
 });
 
 test("charge: the caps hold", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "card");
   const id = made.booking.id;
   const over = [
@@ -560,7 +652,7 @@ test("charge: the caps hold", async () => {
 });
 
 test("charge: only the booking's own card, or one the signed-in client chose", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const mine = await w.store.get("clients", made.client.id);
   const pm = await w.demo.saveCard(mine.customer_id, "good");
@@ -578,7 +670,7 @@ test("charge: only the booking's own card, or one the signed-in client chose", a
 
 for (const [which, code] of [["declined", "card_declined"], ["needsBank", "authentication_required"]]) {
   test("charge: a card that is " + (which === "declined" ? "declined" : "stopped by the bank") + " makes a pay link and tells the customer", async () => {
-    const w = makeWorld();
+    const w = await makeWorld();
     const made = await confirmed(w, "deposit");
     await useCard(w, made, which);
     const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
@@ -598,7 +690,7 @@ for (const [which, code] of [["declined", "card_declined"], ["needsBank", "authe
 }
 
 test("charge: a card that is gone makes a pay link, and no other card is tried", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const mine = await w.store.get("clients", made.client.id);
   await w.store.insert("cards", { client_id: mine.id, pm: await w.demo.saveCard(mine.customer_id, "good"), brand: "visa", last4: "1111", is_default: true });
@@ -610,7 +702,7 @@ test("charge: a card that is gone makes a pay link, and no other card is tried",
 });
 
 test("charge: the answer is lost: nothing is guessed, and the sweep finds out without charging twice", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   w.fail.charge = "lost";
   const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
@@ -627,7 +719,7 @@ test("charge: the answer is lost: nothing is guessed, and the sweep finds out wi
 });
 
 test("charge: still unknown after a day: it is not sent again, and the shop is told to look", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   w.fail.charge = "down";
   const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
@@ -641,26 +733,203 @@ test("charge: still unknown after a day: it is not sent again, and the shop is t
 });
 
 test("a charge whose answer was lost is found again by the webhook", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   let state;
   const real = w.gateway.charge;
   w.gateway.charge = async (args) => {
-    state = Object.assign(await real(args), { paymentId: args.id });
+    state = await real(args);
     throw Object.assign(new Error("lost"), { code: "gateway", status: 0 });
   };
   const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
   const get = w.gateway.get;
-  w.gateway.get = async (id) => (id === state.intentId ? state : get(id));
+  w.gateway.get = async (id) => { assert.equal(id, state.intentId); return get(id); };
   const answer = await Ops.call(w.ctx(SYSTEM), "sys.event", { id: "evt_found", type: "payment_intent.succeeded", intentId: state.intentId });
   assert.equal(answer.known, true);
   assert.equal((await w.store.get("payments", done.payment.id)).status, "succeeded");
 });
 
+test("charge: the webhook brings the decline before our own answer does: one pay link, and the console still gets it", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit");
+  await useCard(w, made, "declined");
+  const real = w.gateway.charge;
+  w.gateway.charge = async (args) => {
+    const state = await real(args);
+    await Ops.call(w.ctx(SYSTEM), "sys.event", { id: "evt_quick", type: "payment_intent.payment_failed", intentId: state.intentId });
+    return state;
+  };
+  const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
+  assert.equal(done.payment.status, "failed");
+  assert.match(done.message, /link/);
+  assert.equal((await Ops.call(w.ctx(), "pay.link", { token: done.link.token })).ok, true);
+  assert.equal((await messages(w, "payment_link")).length, 1);
+  assert.equal((await w.store.find("payments", { booking_id: made.booking.id, status: "open" })).length, 1);
+});
+
+/* ---------- whose card it is ---------- */
+
+const cardOf = async (w, made) => w.store.get("cards", (await payment(w, made)).card_id);
+const asClient = async (w, made) => ({ kind: "client", client: await w.store.get("clients", made.client.id) });
+
+/* The demo gateway makes a new card every time. Here the same one comes back, as it does when a wallet is used again. */
+function sameCard(w, pm) {
+  const get = w.gateway.get;
+  w.gateway.get = async (id) => {
+    const state = await get(id);
+    return state.card ? Object.assign(state, { card: Object.assign({}, state.card, { pm }) }) : state;
+  };
+}
+
+test("guest cards: a card saved by someone who is not signed in is a guest's, and never the client's usual one", async () => {
+  const w = await makeWorld();
+  const visitor = await confirmed(w, "deposit");
+  assert.deepEqual([(await cardOf(w, visitor)).guest, (await cardOf(w, visitor)).is_default], [true, false]);
+
+  const own = await confirmed(w, "card", { client: visitor.client, start: T0 + 5 * DAY, signedIn: true });
+  assert.deepEqual([(await cardOf(w, own)).guest, (await cardOf(w, own)).is_default], [false, true], "a guest's card does not take the place of the usual one");
+  const second = await confirmed(w, "card", { client: visitor.client, start: T0 + 6 * DAY, signedIn: true });
+  assert.deepEqual([(await cardOf(w, second)).guest, (await cardOf(w, second)).is_default], [false, false]);
+});
+
+test("guest cards: someone else who is signed in is a guest too, and so is the shop", async () => {
+  const w = await makeWorld();
+  for (const auth of [{ kind: "client", client: await makeClient(w) }, STAFF]) {
+    const made = await book(w, "deposit", { unopened: true, start: T0 + (w.n + 4) * DAY });
+    await Pay.open(w.ctx(auth), made.payment, made.quote);
+    await finish(w, made.payment.id, "ok");
+    await Pay.settle(w.ctx(await asClient(w, made)), made.payment.id);   // who asks how it went does not matter
+    assert.equal((await cardOf(w, made)).guest, true, auth.kind);
+  }
+});
+
+test("guest cards: a step the client opened and someone else opened after is a guest's, the other way round too", async () => {
+  const w = await makeWorld();
+  for (const order of [["client", "public"], ["public", "client"], ["client", "public", "client"]]) {
+    const made = await book(w, "deposit", { unopened: true, start: T0 + (w.n + 4) * DAY });
+    for (const who of order) await Pay.open(w.ctx(who === "client" ? await asClient(w, made) : undefined), made.payment, made.quote);
+    await finish(w, made.payment.id, "ok");
+    await Pay.settle(w.ctx(await asClient(w, made)), made.payment.id);
+    assert.equal((await cardOf(w, made)).guest, true, order.join(", "));
+  }
+  const twice = await book(w, "deposit", { unopened: true, start: T0 + 40 * DAY });
+  for (let n = 0; n < 2; n += 1) await Pay.open(w.ctx(await asClient(w, twice)), twice.payment, twice.quote);
+  await finish(w, twice.payment.id, "ok");
+  await Pay.settle(w.ctx(SYSTEM), twice.payment.id);
+  assert.equal((await cardOf(w, twice)).guest, false, "the client, both times; the webhook brought the news");
+});
+
+test("guest cards: the client's own card stays theirs, and a guest's becomes theirs when they save it signed in", async () => {
+  const w = await makeWorld();
+  const own = await confirmed(w, "card", { signedIn: true });
+  const mine = await cardOf(w, own);
+  sameCard(w, mine.pm);
+  const again = await confirmed(w, "card", { client: own.client, start: T0 + 5 * DAY });
+  assert.equal((await cardOf(w, again)).id, mine.id);
+  assert.deepEqual([(await cardOf(w, again)).guest, (await cardOf(w, again)).is_default], [false, true], "saved signed out, still theirs");
+
+  const other = await confirmed(w, "card", { start: T0 + 6 * DAY });
+  const guest = await cardOf(w, other);
+  assert.equal(guest.guest, true, "the same card on another client's row is a row of its own");
+  await confirmed(w, "card", { client: other.client, start: T0 + 7 * DAY, signedIn: true });
+  const now = await w.store.get("cards", guest.id);
+  assert.deepEqual([now.guest, now.is_default], [false, true]);
+  assert.equal((await w.store.find("cards", { client_id: other.client.id })).length, 1);
+});
+
+test("guest cards: charged for their own booking, whatever it is for", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit");
+  const guest = await cardOf(w, made);
+  const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
+  assert.deepEqual([done.payment.status, done.payment.card_id], ["succeeded", guest.id]);
+  const tip = await Pay.charge(w.ctx(STAFF), { kind: "tip", amountCents: 900, booking_id: made.booking.id });
+  assert.equal(tip.payment.status, "succeeded");
+
+  const later = await confirmed(w, "later", { start: T0 + 5 * DAY });
+  w.t += 2 * DAY + MIN;
+  await sweep(w);
+  const hold = (await w.store.find("payments", { booking_id: later.booking.id, kind: "hold" }))[0];
+  assert.equal(hold.status, "authorized");
+
+  const missed = await confirmed(w, "card", { start: w.t + 5 * DAY });
+  const fee = await Pay.apply(w.ctx(), missed.booking, outcome({ feeCents: 3000, chargeCents: 3000 }), "late_cancel", {});
+  assert.equal(fee.payments.find((row) => row.kind === "fee_late_cancel").status, "succeeded");
+});
+
+test("guest cards: refused for anything else, by name and by way of a booking", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit");
+  const guest = await cardOf(w, made);
+  const other = await confirmed(w, "deposit", { client: made.client, start: T0 + 5 * DAY, signedIn: true });
+  const mine = await asClient(w, made);
+  const before = count(w, "charge");
+  for (const auth of [mine, STAFF, { kind: "public" }]) {
+    await stops("not_allowed", Pay.charge(w.ctx(auth), { kind: "balance", amountCents: 1000, booking_id: other.booking.id, card_id: guest.id }));
+  }
+  // Another file, or a mistake, puts it on a booking it was not saved for: nothing is charged, there or by the sweep.
+  await w.store.update("bookings", other.booking.id, { card_id: guest.id });
+  const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 1000, booking_id: other.booking.id });
+  assert.equal(done.payment.failure_code, "no_card");
+  assert.ok(done.link, "the customer gets a link instead");
+  const fee = await Pay.apply(w.ctx(), other.booking, outcome({ feeCents: 3000, chargeCents: 3000 }), "late_cancel", {});
+  assert.equal(fee.payments.find((row) => row.kind === "fee_late_cancel" && row.off_session).failure_code, "no_card");
+  assert.equal(count(w, "charge"), before, "it never got to the gateway");
+});
+
+test("guest cards: an order", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit");
+  const guest = await cardOf(w, made);
+  const order = await w.store.insert("orders", { client_id: made.client.id, number: 7, status: "received", quote: { totalCents: 3000 } });
+  const ask = async (auth) => Pay.charge(w.ctx(auth), { kind: "order", amountCents: 3000, order_id: order.id, card_id: guest.id });
+  await stops("not_allowed", ask(await asClient(w, made)));
+  await stops("not_allowed", ask(STAFF));
+});
+
+test("guest cards: the sweep forgets one 60 days after its booking is over, at the provider first", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit", { start: T0 + 30 * DAY });
+  const own = await confirmed(w, "card", { signedIn: true, start: T0 + 5 * DAY });
+  const guest = await cardOf(w, made);
+  const forgotten = () => w.calls.filter((call) => call[0] === "forget").map((call) => call[1]);
+  const still = async () => !!(await w.store.get("cards", guest.id));
+  w.t = made.booking.end_at + 60 * DAY - MIN;
+  await sweep(w);
+  assert.equal(await still(), true, "a minute early");
+  w.t += 2 * DAY;
+  w.fail.forget = "down";
+  await sweep(w);
+  assert.equal(await still(), true, "the provider still has it, so we do not lose sight of it");
+  w.fail.forget = null;
+  assert.equal((await sweep(w)).counts["clean.cards"], 1);
+  assert.equal(await still(), false);
+  assert.deepEqual(forgotten(), [guest.pm, guest.pm]);
+  assert.ok(await cardOf(w, own), "the client's own card is theirs to remove");
+  await assert.rejects(w.demo.charge({ id: "py_after", amountCents: 1000, currency: "usd", customerId: (await w.store.get("clients", made.client.id)).customer_id, pm: guest.pm, meta: {} }), { code: "gateway" });
+});
+
+test("guest cards: one that is still needed is kept; a cancelled booking counts from the day it was cancelled", async () => {
+  const w = await makeWorld();
+  const cancelled = await confirmed(w, "card", { start: T0 + 200 * DAY });
+  const guest = await cardOf(w, cancelled);
+  const held = await confirmed(w, "deposit", { start: T0 + 5 * DAY });
+  await w.store.insert("payments", { kind: "balance", mode: "saved", status: "processing", off_session: true, amount_cents: 100, booking_id: held.booking.id, card_id: (await cardOf(w, held)).id, sample: false, intent_id: "pi_waiting" });
+  w.t = T0 + 70 * DAY;
+  await w.store.update("bookings", cancelled.booking.id, { status: "cancelled", cancelled_at: w.t, cancelled_by: "client", fee_done: true });
+  w.gateway.get = async () => ({ status: "processing", capturedCents: 0, refundedCents: 0 });
+  await sweep(w);
+  assert.ok(await w.store.get("cards", guest.id), "just cancelled");
+  w.t += 61 * DAY;
+  await sweep(w);
+  assert.equal(await w.store.get("cards", guest.id), null);
+  assert.ok(await cardOf(w, held), "money is still on its way from this one");
+});
+
 /* ---------- holds ---------- */
 
 test("capture: part of a hold, once, with a receipt; more than the hold or than what is due is refused", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "hold");
   const id = made.payment.id;
   assert.equal((await payment(w, made)).status, "authorized");
@@ -679,7 +948,7 @@ test("capture: part of a hold, once, with a receipt; more than the hold or than 
 });
 
 test("capture: a crash after the gateway took it is finished by the sweep", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "hold");
   w.fail.capture = "lost";
   const done = await Pay.capture(w.ctx(STAFF), made.payment.id, 3000);
@@ -693,7 +962,7 @@ test("capture: a crash after the gateway took it is finished by the sweep", asyn
 });
 
 test("capture: the hold has ended", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "hold");
   w.t += 8 * DAY;
   const done = await Pay.capture(w.ctx(STAFF), made.payment.id, 3000);
@@ -703,7 +972,7 @@ test("capture: the hold has ended", async () => {
 });
 
 test("release: the hold goes, a second time changes nothing, and the shop is not alarmed", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "hold");
   assert.equal((await Pay.release(w.ctx(STAFF), made.payment.id)).payment.status, "canceled");
   assert.equal((await Pay.release(w.ctx(STAFF), made.payment.id)).payment.status, "canceled");
@@ -714,7 +983,7 @@ test("release: the hold goes, a second time changes nothing, and the shop is not
 });
 
 test("a hold that ends by itself, or is taken on Stripe's own site, is brought in", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const lapsed = await confirmed(w, "hold");
   const taken = await confirmed(w, "hold", { start: T0 + 5 * DAY });
   await w.demo.capture(await intentOf(w, taken.payment.id), 2500);
@@ -732,7 +1001,7 @@ test("a hold that ends by itself, or is taken on Stripe's own site, is brought i
 /* ---------- cancelling and no-shows ---------- */
 
 test("apply: free: the deposit goes back in full", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const out = await Pay.apply(w.ctx(), made.booking, outcome({ refundCents: 4500 }), "late_cancel", { by: "client" });
   assert.equal(out.refunds.length, 1);
@@ -746,7 +1015,7 @@ test("apply: free: the deposit goes back in full", async () => {
 });
 
 test("apply: part of the deposit is the fee, the rest goes back, and calling it again changes nothing", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const late = outcome({ free: false, feeCents: 3000, fromDepositCents: 3000, refundCents: 1500 });
   await Promise.all([1, 2, 3].map(() => Pay.apply(w.ctx(), made.booking, late, "late_cancel", { by: "client" })));
@@ -760,7 +1029,7 @@ test("apply: part of the deposit is the fee, the rest goes back, and calling it 
 });
 
 test("apply: the hold first, then the refund, then the charge", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "hold");
   await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 1000, booking_id: made.booking.id });
   w.calls.length = 0;
@@ -778,7 +1047,7 @@ test("apply: the hold first, then the refund, then the charge", async () => {
 test("apply: the fee is taken once, even after a crash at every step", async () => {
   for (const step of ["capture", "refund", "charge"]) {
     for (const how of ["down", "lost"]) {
-      const w = makeWorld();
+      const w = await makeWorld();
       const made = await confirmed(w, "hold");
       await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 1000, booking_id: made.booking.id });
       const fee = outcome({ free: false, feeCents: 5000, fromHoldCents: 3000, chargeCents: 2000, refundCents: 1000 });
@@ -801,7 +1070,7 @@ test("apply: the fee is taken once, even after a crash at every step", async () 
 });
 
 test("apply: a fee that fails makes a pay link, and calling it again gives the same link", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "card");
   await useCard(w, made, "declined");
   const fee = outcome({ free: false, feeCents: 3000, chargeCents: 3000 });
@@ -823,7 +1092,7 @@ test("apply: a fee that fails makes a pay link, and calling it again gives the s
 });
 
 test("apply: no card at all goes straight to a pay link", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "card");
   await w.store.update("bookings", made.booking.id, { card_id: null });
   const out = await Pay.apply(w.ctx(), made.booking, outcome({ free: false, feeCents: 3000, chargeCents: 3000 }), "late_cancel", {});
@@ -832,7 +1101,7 @@ test("apply: no card at all goes straight to a pay link", async () => {
 });
 
 test("apply: the hold ended before the fee could be taken from it: the card pays instead, once", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "hold");
   w.t += 8 * DAY;
   const fee = outcome({ free: false, feeCents: 5000, fromHoldCents: 5000 });
@@ -846,7 +1115,7 @@ test("apply: the hold ended before the fee could be taken from it: the card pays
 });
 
 test("apply: never above the fee the customer agreed to, and below 50 cents nothing is charged", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "card");
   await stops("not_allowed", Pay.apply(w.ctx(), made.booking, outcome({ feeCents: 3001, chargeCents: 3001 }), "late_cancel", {}));
   assert.equal((await booking(w, made)).fee_done, false);
@@ -857,7 +1126,7 @@ test("apply: never above the fee the customer agreed to, and below 50 cents noth
 });
 
 test("apply: a waived decision releases the hold, and no fee comes later", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "hold");
   await Pay.apply(w.ctx(), made.booking, outcome({}), "no_show", { by: "shop" });
   assert.equal((await payment(w, made)).status, "canceled");
@@ -867,7 +1136,7 @@ test("apply: a waived decision releases the hold, and no fee comes later", async
 });
 
 test("apply: gift card money and credits go back through CoreOps.value, cash is told to the shop, and a balance link is closed", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "card");
   const ids = { booking_id: made.booking.id };
   await w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "gift", amountCents: 2000, booking_id: ids.booking_id }));
@@ -886,7 +1155,7 @@ test("apply: gift card money and credits go back through CoreOps.value, cash is 
 });
 
 test("a booking cancelled just before a crash gets its money back from the sweep; a fee is left to a person", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const free = await confirmed(w, "deposit");
   const late = await confirmed(w, "deposit", { start: T0 + 5 * DAY });
   const shop = await confirmed(w, "deposit", { start: T0 + 6 * DAY });
@@ -908,7 +1177,7 @@ test("a booking cancelled just before a crash gets its money back from the sweep
 });
 
 test("a cancellation that was written down with its outcome is carried out by the sweep, the fee included, once", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "card");
   const toApply = outcome({ free: false, feeCents: 3000, chargeCents: 3000 });
   await w.store.update("bookings", made.booking.id, { status: "cancelled", cancelled_at: w.t, cancelled_by: "client", quote: Object.assign({}, made.quote, { toApply }) });
@@ -923,7 +1192,7 @@ test("a cancellation that was written down with its outcome is carried out by th
 });
 
 test("waive: a fee that was taken goes back, one that was not is closed", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "card");
   const out = await Pay.apply(w.ctx(), made.booking, outcome({ feeCents: 3000, chargeCents: 3000 }), "late_cancel", {});
   const fee = out.payments.find((row) => row.kind === "fee_late_cancel");
@@ -947,7 +1216,7 @@ test("waive: a fee that was taken goes back, one that was not is closed", async 
 /* ---------- refunds ---------- */
 
 test("refund: never more than what is left, even with several at the same time", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const ask = (cents) => Pay.refund(w.ctx(STAFF), made.payment.id, cents, "Sorry about the wait");
   const all = await Promise.allSettled([ask(3000), ask(3000), ask(2000), ask(1500)]);
@@ -963,7 +1232,7 @@ test("refund: never more than what is left, even with several at the same time",
 });
 
 test("refund: the row's id is the key, and the shop's own words stay out of the message", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "Ana was unhappy with the fade");
   const sent = w.calls.find((call) => call[0] === "refund")[1];
@@ -974,7 +1243,7 @@ test("refund: the row's id is the key, and the shop's own words stay out of the 
 });
 
 test("refund: the gateway refuses: the amount is given back to what is left, and the shop is told", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   w.fail.refund = "refuse";
   const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
@@ -990,7 +1259,7 @@ test("refund: the gateway refuses: the amount is given back to what is left, and
 
 test("refund: the answer is lost: the money stays reserved, and the sweep finishes it once, even days later", async () => {
   for (const [how, wait] of [["lost", 2 * MIN], ["down", 2 * MIN], ["lost", 2 * DAY], ["down", 2 * DAY]]) {
-    const w = makeWorld();
+    const w = await makeWorld();
     const made = await confirmed(w, "deposit");
     w.fail.refund = how;
     const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 3000, "x");
@@ -1009,7 +1278,7 @@ test("refund: the answer is lost: the money stays reserved, and the sweep finish
 });
 
 test("refund: a day later the gateway has forgotten our id, and the money still goes back only once", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const refund = w.gateway.refund;
   // After a day the same id is a new refund.
@@ -1025,7 +1294,7 @@ test("refund: a day later the gateway has forgotten our id, and the money still 
 });
 
 test("refund: only a payment that went through; cash and gift cards never reach the gateway", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   await stops("not_allowed", Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x"));
   const held = await confirmed(w, "hold", { start: T0 + 5 * DAY });
@@ -1040,7 +1309,7 @@ test("refund: only a payment that went through; cash and gift cards never reach 
 });
 
 test("a refund and a dispute made on Stripe's own site are brought in once", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const intentId = await intentOf(w, made.payment.id);
   await w.demo.refund({ id: "rf_elsewhere", intentId, amountCents: 1200, reason: "dashboard" });
@@ -1062,7 +1331,7 @@ test("a refund and a dispute made on Stripe's own site are brought in once", asy
 });
 
 test("refunded on Stripe's own site while ours is refused for that reason: both sides agree afterwards", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   await w.demo.refund({ id: "rf_elsewhere", intentId: await intentOf(w, made.payment.id), amountCents: 4500, reason: "dashboard" });
   const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 4500, "x");
@@ -1074,7 +1343,7 @@ test("refunded on Stripe's own site while ours is refused for that reason: both 
 /* ---------- record ---------- */
 
 test("record: cash and the shop's reader, with a receipt, and whole cents only", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const row = await w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "cash", amountCents: 5000, tipCents: 500, booking_id: made.booking.id }));
   assert.equal(row.status, "succeeded");
@@ -1093,7 +1362,7 @@ async function balanceLink(w, made, cents) {
 }
 
 test("pay link: shows the amount, what it is for and the tip choices; a tip opens the step for the new amount", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const link = await balanceLink(w, made);
   assert.equal((await balanceLink(w, made)).payment.id, link.payment.id, "asked again: the same link");
@@ -1126,7 +1395,7 @@ test("pay link: shows the amount, what it is for and the tip choices; a tip open
 });
 
 test("pay link: opened twice, with one tip or another, never leaves two ways to pay", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const link = await balanceLink(w, made);
   const open = (tipCents) => Ops.call(w.ctx(), "pay.link.start", { token: link.token, tipCents });
@@ -1148,7 +1417,7 @@ test("pay link: opened twice, with one tip or another, never leaves two ways to 
   assert.notEqual(back.payment.clientSecret, a.payment.clientSecret);
   const racing = await Promise.all([open(500), open(700), open(500), open(0)]);
   for (const one of racing) if (!one.ok) assert.ok(["conflict", "payment_failed"].includes(one.error.code), JSON.stringify(one));
-  for (const one of racing) if (one.ok) seen.add(one.payment.clientSecret.replace("_secret_demo", ""));
+  for (const one of racing) if (one.ok) seen.add(one.payment.clientSecret.split("_secret_")[0]);
   assert.equal(await payable(), 1);
   await finish(w, link.payment.id, "ok");
   assert.equal((await open(900)).paid, true);
@@ -1160,7 +1429,7 @@ test("pay link: opened twice, with one tip or another, never leaves two ways to 
 });
 
 test("pay link: a webhook about the replaced intent does not close the link", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const link = await balanceLink(w, made);
   await Ops.call(w.ctx(), "pay.link.start", { token: link.token });
@@ -1172,7 +1441,7 @@ test("pay link: a webhook about the replaced intent does not close the link", as
 });
 
 test("pay link: paid another way in the meantime, changed, too old, too large a tip, or not a link", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const link = await balanceLink(w, made);
   assert.equal((await Ops.call(w.ctx(), "pay.link.start", { token: link.token, tipCents: 9001 })).error.code, "bad_request");
@@ -1191,7 +1460,7 @@ test("pay link: paid another way in the meantime, changed, too old, too large a 
 });
 
 test("pay link: the shop charges the card while the customer has the link open: the link is closed first", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const link = await balanceLink(w, made);
   const step = await Ops.call(w.ctx(), "pay.link.start", { token: link.token });
@@ -1219,7 +1488,7 @@ test("pay link: the shop charges the card while the customer has the link open: 
 });
 
 test("pay link: cash at the counter ends a link for more, and paying both ways is told to the shop", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const link = await balanceLink(w, made);
   const step = await Ops.call(w.ctx(), "pay.link.start", { token: link.token });
@@ -1238,7 +1507,7 @@ test("pay link: cash at the counter ends a link for more, and paying both ways i
 });
 
 test("pay link: a new amount closes the older link", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const first = await balanceLink(w, made, 4500);
   const second = await balanceLink(w, made, 4000);
@@ -1248,7 +1517,7 @@ test("pay link: a new amount closes the older link", async () => {
 });
 
 test("pay link: three declines close it, the booking stands and the shop is told", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const link = await balanceLink(w, made);
   const step = await Ops.call(w.ctx(), "pay.link.start", { token: link.token });
@@ -1262,7 +1531,7 @@ test("pay link: three declines close it, the booking stands and the shop is told
 });
 
 test("pay link: for a booking whose terms are an offer, the page shows the terms and the card is kept", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "card");
   const terms = POLICIES.deposit.quote.policy;
   const sentences = { now: "You pay $45.00 now.", later: "You pay $45.00 at the visit.", cancel: "Free until the day before." };
@@ -1278,7 +1547,7 @@ test("pay link: for a booking whose terms are an offer, the page shows the terms
 });
 
 test("pay link: for a pack sold at the counter; it ends when the pack is paid another way", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const client = await makeClient(w);
   const sell = () => w.store.tx(async (tx) => {
     const purchase = await tx.insert("purchases", { client_id: client.id, contact: { name: client.name, email: client.email }, kind: "pack", detail: {}, quote: { totalCents: 20000, dueNowCents: 20000 }, hold_until: w.t + 7 * DAY });
@@ -1305,7 +1574,7 @@ test("pay link: for a pack sold at the counter; it ends when the pack is paid an
 });
 
 test("pay link: once the bill is paid in full, the other links for it end", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const link = await balanceLink(w, made);
   await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
@@ -1331,7 +1600,7 @@ async function joinPlan(w) {
 }
 
 test("plans: the first payment, a renewal counted once, and a failed one that is told once", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await joinPlan(w);
   const seen = async () => w.store.get("memberships", made.membership.id);
   assert.ok((await seen()).subscription_id);
@@ -1388,7 +1657,7 @@ test("plans: the first payment, a renewal counted once, and a failed one that is
 });
 
 test("plans: a renewal bill that names no payment is still counted once", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await joinPlan(w);
   await finish(w, made.payment.id, "ok");
   await Pay.settle(w.ctx(), made.payment.id);
@@ -1405,7 +1674,7 @@ test("plans: a renewal bill that names no payment is still counted once", async 
 });
 
 test("plans: a dispute freezes what was bought; a refund on Stripe's own site is brought in", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await joinPlan(w);
   await finish(w, made.payment.id, "ok");
   await Pay.settle(w.ctx(), made.payment.id);
@@ -1422,7 +1691,7 @@ test("plans: a dispute freezes what was bought; a refund on Stripe's own site is
 });
 
 test("plans: another card for the plan is told to the provider, and the membership remembers it", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await joinPlan(w);
   await finish(w, made.payment.id, "ok");
   await Pay.settle(w.ctx(), made.payment.id);
@@ -1437,8 +1706,30 @@ test("plans: another card for the plan is told to the provider, and the membersh
   assert.equal(count(w, "changeSubscription"), 1);
 });
 
+test("plans: a new card on a plan that is past due pays the open bill at once, and the next thing the client sees is an active plan", async () => {
+  const w = await makeWorld();
+  const made = await joinPlan(w);
+  await finish(w, made.payment.id, "ok");
+  await Pay.settle(w.ctx(), made.payment.id);
+  const customerId = (await w.store.get("clients", made.client.id)).customer_id;
+  const subscriptionId = (await w.store.get("memberships", made.membership.id)).subscription_id;
+  await w.demo.changeSubscription(subscriptionId, { pm: await w.demo.saveCard(customerId, "declined") });
+  w.t += 32 * DAY;
+  await Ops.call(w.ctx(SYSTEM), "sys.event", { id: "evt_late", type: "invoice.payment_failed", subscriptionId });
+  assert.equal((await w.store.get("memberships", made.membership.id)).status, "past_due");
+
+  const ctx = w.ctx({ kind: "client", client: made.client });
+  const setup = await w.store.tx((tx) => Pay.start(ctx, tx, { kind: "card_setup", mode: "setup", client: made.client, purchase_id: made.purchase.id }));
+  await Pay.open(ctx, setup, null);
+  await finish(w, setup.id, "ok");
+  await Promise.all([Pay.settle(ctx, setup.id), Pay.settle(w.ctx(SYSTEM), setup.id)]);
+  assert.equal((await w.store.get("memberships", made.membership.id)).status, "active");
+  assert.equal((await w.store.find("payments", { purchase_id: made.purchase.id, kind: "plan", status: "succeeded" })).length, 2, "the first month and the bill that was open");
+  await invariants(w, "past due, then paid");
+});
+
 test("plans: a plan that costs something else than what the customer saw is never opened", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const client = await makeClient(w);
   const ctx = w.ctx();
   const row = await w.store.tx(async (tx) => {
@@ -1452,7 +1743,7 @@ test("plans: a plan that costs something else than what the customer saw is neve
 /* ---------- sys.event ---------- */
 
 test("sys.event: a replay changes nothing, an unknown one changes nothing, and it is for the system only", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   await finish(w, made.payment.id, "ok");
   const intentId = await intentOf(w, made.payment.id);
@@ -1471,7 +1762,7 @@ test("sys.event: a replay changes nothing, an unknown one changes nothing, and i
 });
 
 test("sys.event: the event is written with the result or not at all, so a failure can be sent again", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   await finish(w, made.payment.id, "ok");
   const event = { id: "evt_one", type: "payment_intent.succeeded", intentId: await intentOf(w, made.payment.id) };
@@ -1489,7 +1780,7 @@ test("sys.event: the event is written with the result or not at all, so a failur
 /* ---------- the sweep ---------- */
 
 test("sweep: a pending booking past its time expires, one that was paid is confirmed, and the address hash is cleared", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const left = await book(w, "deposit");
   const paid = await book(w, "deposit", { start: T0 + 5 * DAY });
   const failing = await book(w, "deposit", { start: T0 + 6 * DAY });
@@ -1515,7 +1806,7 @@ test("sweep: a pending booking past its time expires, one that was paid is confi
 });
 
 test("sweep: orders and purchases expire too", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const ctx = w.ctx();
   const client = await makeClient(w);
   const made = await w.store.tx(async (tx) => {
@@ -1532,7 +1823,7 @@ test("sweep: orders and purchases expire too", async () => {
 });
 
 test("sweep: a payment the bank is still thinking about keeps its place, then settles", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "deposit");
   const get = w.gateway.get;
   w.gateway.get = async (id) => Object.assign(await get(id), { status: "processing" });
@@ -1550,7 +1841,7 @@ test("sweep: a payment the bank is still thinking about keeps its place, then se
 });
 
 test("sweep: a hold that is due is placed once", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "later");
   await sweep(w);
   assert.equal(count(w, "charge"), 0, "not before it is due");
@@ -1568,7 +1859,7 @@ test("sweep: a hold that is due is placed once", async () => {
 });
 
 test("sweep: a balance that is due is charged once", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "balance");
   w.t = T0 + 3 * DAY;
   await Promise.all([sweep(w), sweep(w)]);
@@ -1581,7 +1872,7 @@ test("sweep: a balance that is due is charged once", async () => {
 
 for (const [type, kind, template, at] of [["later", "hold", "hold_failed", 2 * DAY], ["balance", "balance", "balance_failed", 3 * DAY]]) {
   test("sweep: a " + kind + " that fails is told once, tried three times at most, and starts again with another card", async () => {
-    const w = makeWorld();
+    const w = await makeWorld();
     const made = await confirmed(w, type, { start: T0 + 6 * DAY });
     await useCard(w, made, "declined");
     w.t = T0 + at;
@@ -1606,7 +1897,7 @@ for (const [type, kind, template, at] of [["later", "hold", "hold_failed", 2 * D
 }
 
 test("a store that runs a transaction again after a collision changes nothing about the result", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const real = w.store.tx.bind(w.store);
   // Postgres does this: the first run is thrown away, and the function runs again.
   w.store.tx = async (fn) => {
@@ -1628,7 +1919,7 @@ test("a store that runs a transaction again after a collision changes nothing ab
 });
 
 test("sweep: messages are sent once, late ones are dropped, and failures are tried three times", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const add = (row) => w.store.insert("messages", Object.assign({ template: "receipt", to_email: "ana@example.com", data: { cents: 100 }, booking_id: made.booking.id, payment_id: made.payment.id }, row));
   const now = await add({});
@@ -1646,6 +1937,9 @@ test("sweep: messages are sent once, late ones are dropped, and failures are tri
   assert.equal(await status(reminder), "sent");
   assert.equal(await status(sample), "held");
   assert.equal(w.sent.filter((one) => one.to === "ana@example.com").length, 2);
+  const link = await add({ template: "sign_in", booking_id: null, payment_id: null, created_at: w.t - 16 * MIN, send_after: w.t - MIN, tries: 1 });
+  await sweep(w);
+  assert.equal(await status(link), "dropped", "tried before and now too old, however short ago the last try was");
 
   const gone = await add({ template: "booking_reminder", payment_id: null });
   await w.store.update("bookings", made.booking.id, { status: "cancelled", cancelled_at: w.t, cancelled_by: "client", fee_done: true });
@@ -1664,8 +1958,53 @@ test("sweep: messages are sent once, late ones are dropped, and failures are tri
   assert.equal((await w.store.get("messages", failing.id)).tries, 3);
 });
 
+test("sweep: a message waits for its day, however far ahead that is, and is kept for 90 days after it", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit", { start: T0 + 200 * DAY });
+  const due = T0 + 199 * DAY;
+  const reminder = await w.store.insert("messages", { template: "booking_reminder", booking_id: made.booking.id, to_email: "ana@example.com", data: {}, send_after: due });
+  const status = async () => ((await w.store.get("messages", reminder.id)) || {}).status;
+  w.t = T0 + 120 * DAY;
+  await sweep(w);
+  assert.equal(await status(), "queued");
+  w.t = due + MIN;
+  await sweep(w);
+  assert.equal(await status(), "sent");
+  w.t = due + 89 * DAY;
+  await sweep(w);
+  assert.equal(await status(), "sent", "its age counts from the day it went out");
+  w.t = due + 91 * DAY;
+  await sweep(w);
+  assert.equal(await status(), undefined);
+});
+
+test("sweep: the card of a visitor who never finished is forgotten at the provider too, before the row goes", async () => {
+  const w = await makeWorld();
+  const client = await makeClient(w, { provisional: true });
+  const made = await book(w, "deposit", { client });
+  await finish(w, made.payment.id, "ok");
+  w.t += 11 * MIN;
+  // Someone else has the time when the payment comes in, so the money goes back. The card was saved.
+  await w.store.update("bookings", made.booking.id, { status: "expired" });
+  await w.store.release(made.booking.id);
+  await confirmed(w, "card");
+  await settleAsPage(w, made);
+  assert.equal((await payment(w, made)).refunded_cents, 4500);
+  const card = await cardOf(w, made);
+  assert.ok(card);
+  w.t += DAY;
+  w.fail.forget = "down";
+  await sweep(w);
+  assert.ok(await w.store.get("clients", client.id), "tried again next time");
+  w.fail.forget = null;
+  await sweep(w);
+  assert.equal(await w.store.get("clients", client.id), null);
+  assert.equal(await w.store.get("cards", card.id), null);
+  assert.equal(count(w, "forget"), 2);
+});
+
 test("sweep: tidies up provisional clients, old sessions, limiter rows and old messages, and nothing else", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "deposit");
   const visitor = await makeClient(w, { provisional: true, created_at: w.t - 2 * DAY });
   const fresh = await makeClient(w, { provisional: true });
@@ -1687,7 +2026,7 @@ test("sweep: tidies up provisional clients, old sessions, limiter rows and old m
 });
 
 test("sweep: a card change that was left half way is closed after a day, and the booking keeps its card", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "card");
   const card = (await booking(w, made)).card_id;
   const ctx = w.ctx();
@@ -1703,7 +2042,7 @@ test("sweep: a card change that was left half way is closed after a day, and the
 });
 
 test("a different card for a booking takes over", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await confirmed(w, "card");
   const card = (await booking(w, made)).card_id;
   const ctx = w.ctx();
@@ -1720,7 +2059,7 @@ test("a different card for a booking takes over", async () => {
 /* ---------- samples ---------- */
 
 test("sample rows never reach the gateway and are never mailed", async () => {
-  const w = makeWorld();
+  const w = await makeWorld();
   const made = await book(w, "hold", { sample: true });
   assert.equal(made.payment.sample, true);
   await stops("not_allowed", Pay.open(w.ctx(), made.payment, made.quote));
@@ -1768,7 +2107,7 @@ async function allowed(promise) {
 async function walk(seed, sequence) {
   const random = randomFrom(seed * 1000 + sequence);
   const pick = (list) => list[Math.floor(random() * list.length)];
-  const w = makeWorld();
+  const w = await makeWorld();
   const all = [];
   const over = async (made, kind, status, by) => {
     const row = await booking(w, made);
