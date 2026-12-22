@@ -27,7 +27,9 @@ export const SPLASH = {
 } as const;
 
 /** one side this step. `v` is along `h`. sx/sy/sz: where its mitt is (left out: over the car, or at the shoulder) */
-export interface Body { x: number; y: number; z: number; v: number; h: number; foot?: boolean; sx?: number; sy?: number; sz?: number }
+export interface Body { x: number; y: number; z: number; v: number; h: number; foot?: boolean; sx?: number; sy?: number; sz?: number;
+  /** its velocity where that is not `v` along `h` (on foot you can walk one way and look another) */
+  vx?: number; vz?: number }
 export interface Ball { on: boolean; by: Side; t: number; T: number; x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; x: number; y: number; z: number }
 /** paint left behind: on the ground (`on` -1, world coordinates) or on a side's car or body (its own frame: x right, z ahead) */
 export interface Mark { life: number; by: Side; on: -1 | Side; x: number; y: number; z: number; turn: number; size: number }
@@ -63,6 +65,8 @@ export class Splash {
   lastMark = 0;
   private readonly out: SplashEvent[] = [];
   constructor(readonly rules: TagRules, private readonly random: () => number) {}
+  /** on foot: how far of the way from a to b a ball gets before something solid (1: all of it). Set by the walking page */
+  wall: ((ax: number, az: number, bx: number, bz: number) => number) | null = null;
 
   /** a tap: lobs now, or as soon as the next ball is ready (within SPLASH.BUFFER) */
   tap(side: Side) { this.want[side] = SPLASH.BUFFER; }
@@ -95,12 +99,15 @@ export class Splash {
     if (b && !foot && (b.x - a.x) * fx + (b.z - a.z) * fz < 0) { ball.x0 = a.x - fx * 0.8; ball.y0 = a.y + 1.6; ball.z0 = a.z - fz * 0.8; }
     if (b) {
       const T = Splash.flight(Math.hypot(b.x - a.x, b.z - a.z), foot);
-      ball.T = T; ball.x1 = b.x + Math.sin(b.h) * b.v * T + this.gauss() * s; ball.z1 = b.z + Math.cos(b.h) * b.v * T + this.gauss() * s;
+      ball.T = T; ball.x1 = b.x + (b.vx ?? Math.sin(b.h) * b.v) * T + this.gauss() * s; ball.z1 = b.z + (b.vz ?? Math.cos(b.h) * b.v) * T + this.gauss() * s;
       ball.y1 = b.y + (b.foot ? 1.1 : 0.85);
     } else {
       const d = foot ? SPLASH.FOOT_LOB : SPLASH.LOB, T = Splash.flight(d, foot);
-      ball.T = T; ball.x1 = a.x + fx * (d + a.v * T); ball.z1 = a.z + fz * (d + a.v * T); ball.y1 = a.y + 0.05;
+      ball.T = T; ball.x1 = a.x + fx * d + (a.vx ?? fx * a.v) * T; ball.z1 = a.z + fz * d + (a.vz ?? fz * a.v) * T; ball.y1 = a.y + 0.05;
     }
+    // (on foot a ball stops at the first wall, fence or truck: it never lands on the far side of one)
+    const k = foot && this.wall ? this.wall(ball.x0, ball.z0, ball.x1, ball.z1) : 1;
+    if (k < 1) { const q = k * 0.95; ball.x1 = ball.x0 + (ball.x1 - ball.x0) * q; ball.z1 = ball.z0 + (ball.z1 - ball.z0) * q; ball.T = Math.max(0.12, ball.T * q); }
     ball.on = true; ball.by = by; ball.t = 0; ball.x = ball.x0; ball.y = ball.y0; ball.z = ball.z0;
     this.tank[by]--; this.cool[by] = SPLASH.GAP; this.want[by] = 0; this.launched[by]++;
     this.out.push({ kind: 'launch', by, fair: !!b });
@@ -112,6 +119,10 @@ export class Splash {
   }
   /** the bag left its holder some other way (out of bounds, the lot): the count and a loose bag start over */
   clear() { this.count = 0; this.since = 0; this.bag.on = false; this.rules.loose = false; }
+
+  /** you stepped out of the car, or back in: the paint in the air and on things stays with the page it was on. The count
+   *  on the bag and the tanks carry over */
+  fresh() { for (const q of this.balls) q.on = false; for (const m of this.marks) m.life = 0; }
 
   /**
    * one step. `bodies[1]` may be null (the computer's car is between streets). `hold`: that side keeps its button down,
