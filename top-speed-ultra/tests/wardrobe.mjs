@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 const {outputFiles:[js]} = await build({
-  bundle:true,write:false,platform:'node',format:'cjs',loader:{'.webp':'dataurl','.glb':'dataurl'},
+  bundle:true,write:false,platform:'node',format:'cjs',loader:{'.webp':'dataurl','.glb':'dataurl','.css':'empty'},
   stdin:{resolveDir:process.cwd(),contents:`
     export * from './src/ultra/wardrobe/outfits';
     export * from './src/ultra/wardrobe/fit';
@@ -12,6 +12,8 @@ const {outputFiles:[js]} = await build({
     export {armLookOf} from './src/onfoot/blocky/arms';
     export {buildBlocky} from './src/onfoot/blocky/person';
     export {castPerson} from './src/onfoot/cast';
+    export {rankOf} from './src/ultra/Rarity';
+    export {sleeveTrims} from './src/ultra/wardrobe/sleeves';
     export {installUltra} from './src/ultra/bridge';
   `},
 });
@@ -22,6 +24,15 @@ const mod = {};
 new Function('module',js.text)(mod);
 const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
 assert.equal(IDS.length,6);
+{
+  // each set's backdrop is its case rarity's; a mix takes its highest piece's; every top has its own trims at the wheel
+  const {TIERS,tierOf,rankOf,sleeveTrims} = mod.exports;
+  for (const k of IDS) assert.equal(TIERS[k], rankOf(k) ?? {nightfall_tailoring:'nightfall',silverline_racing:'silverline'}[k]);
+  assert.equal(tierOf(change(change(defaults(),'coastline_tee','classic'),CROWN,'classic','shoes')),'ultra');
+  assert.equal(tierOf(defaults()),undefined);
+  for (const top of [...IDS.filter(k=>k!=='coastline_tee').map(k=>LOOKS[k].panels.top),MUSE.top]) for (const t of sleeveTrims(top)) assert(t.grow<=0.007 && t.from<0.13);
+  console.log('PASS backdrops match the rarities, trims at the wheel stay within 7 mm of the sleeve');
+}
 assert.deepEqual(Object.keys(RIGS).sort(),Object.keys(base).sort());
 assert.equal(Object.keys(base).length,8);
 let owned = [];

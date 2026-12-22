@@ -26,6 +26,7 @@ import { MeshBuild, V3 } from './geo';
 import { diamondWatch, DRIVE } from './watch';
 import { fitted } from '../../ultra/wardrobe/fit';
 import type { Selection } from '../../ultra/wardrobe/outfits';
+import { sleeveTrims, type Trim } from '../../ultra/wardrobe/sleeves';
 import { LOOKS } from './spec';
 import type { FaceId } from './faces';
 
@@ -39,6 +40,8 @@ export interface ArmLook {
   bangle?: { color: number; side: 'L' | 'R' };
   rings?: number;
   gloves?: number | null;
+  /** an outfit's own cuffs, bands and studs over the long sleeves (ultra/wardrobe/sleeves.ts) */
+  trims?: Trim[];
   /** (Chad from his fourth take) hands with fingers and round sleeves, to go with his sculpted head (sculpt.ts, shape.ts) */
   shaped?: boolean;
   /** 0.9: the female presentation's smaller hands */
@@ -54,7 +57,7 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
     const sleeve: ArmLook['sleeve'] = o?.kind === 'shrug' ? { kind: 'fur', color: o.color }
       : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : o.kind === 'coat' ? o.rib : undefined, edge: o.edge, rough: o.rough }
       : { kind: t.sleeve === 'long' ? 'long' : t.sleeve === 'short' ? 'short' : 'none', color: t.color };
-    return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, shaped: L.sculpt, scale: d.scale };
+    return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, trims: sleeveTrims(L.pieces?.top), shaped: L.sculpt, scale: d.scale };
   }
   const watch = d.watch === 'gold' ? { band: 0xd4af37, face: 0xf3ead2, side: 'L' as const } : d.watch === 'steel' ? { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' as const } : d.watch === 'smart' ? { band: 0x15171a, face: 0x1d3a2a, side: 'L' as const } : undefined;
   return {
@@ -404,6 +407,19 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       limb(clothM, ub, S1, atU(cut), upW + 0.006, upD + 0.006, s.up, sl.color, 0.011 * k);
       limb(clothM, ub, atU(cut - (sl.kind === 'rolled' ? 0.03 : 0.018) * k), atU(cut + 0.004), upW + 0.016, upD + 0.016, s.up, sl.color, 0.012 * k);
       limb(skinM, ub, atU(cut - 0.01), E2, upW - 0.002, upD - 0.002, s.up, armSkin, 0.011 * k);
+    }
+    // an outfit's trims: rings round the sleeve, and a pair of studs on the back of it, toward the driver's eyes
+    if (sl.kind === 'long') for (const t of look.trims ?? []) {
+      const fore = t.part === 'fore', dir = fore ? fd : ud, M = t.metal ? metalM : clothM;
+      const p = (x: number) => fore ? at(lenF - x * k - up) : s.E0.clone().addScaledVector(ud, -x * k);
+      const mid = (t.from + t.to) / 2, f = 1 + ((taper?.[1] ?? 1) - 1) * Math.min(1, Math.max(0, 1 - (mid * k + up) / lenF));
+      const w = (fore ? sleeveW * f : upW + 0.008) + t.grow, d = (fore ? sleeveD * f : upD + 0.008) + t.grow;
+      if (!t.studs) { const [a, b] = fore ? [p(t.from), p(t.to)] : [p(t.to), p(t.from)]; limb(M, fore ? fb : ub, a, b, w, d, s.up, t.color, Math.min(0.006, a.distanceTo(b) * 0.3), t.metal ? 0.3 : 0.6); continue; }
+      const n = s.up.clone().addScaledVector(dir, -s.up.dot(dir)).normalize(), x = new THREE.Vector3().crossVectors(dir, n);
+      for (const e of [-1, 1]) {
+        const c = p(t.from).addScaledVector(n, d / 2 + 0.0008).addScaledVector(x, e * 0.0105 * k);
+        limb(M, fore ? fb : ub, c.clone().addScaledVector(dir, -0.0042 * k), c.clone().addScaledVector(dir, 0.0042 * k), 0.0084 * k, 0.004, s.up, t.color, 0.0018, 0.2);
+      }
     }
     // the watch and the bangle at the wrist (the watch's face on the back of the wrist, toward the driver's eyes), sized
     // over what is under them: on a long sleeve the band was the sleeve's own size, its faces in the sleeve's planes, and

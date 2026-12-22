@@ -33,6 +33,13 @@ export function outfitSource(id:Outfit) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('ocu:outfit-source',{detail}));
   return detail.source || 'Not owned yet';
 }
+// The backdrop and light an outfit is shown on (ui/castStage.ts, ui/wardrobe.css): its case rarity, or its project's own.
+// tests/wardrobe.mjs checks the four rarities against the catalog's.
+export const TIERS = { coastline_tee:'common', nightwave_bomber:'rare', prism_street_set:'epic', nightfall_tailoring:'nightfall', silverline_racing:'silverline', aurora_shift_set:'ultra' } as const satisfies Record<Outfit,string>;
+export type Tier = typeof TIERS[Outfit];
+const TIER_ORDER:Tier[] = ['common','rare','epic','silverline','nightfall','ultra'];
+/** the highest of the pieces worn; none: undefined */
+export const tierOf = (s:Selection):Tier|undefined => Object.values(s.slots).map(k=>TIERS[k]).sort((a,b)=>TIER_ORDER.indexOf(b)-TIER_ORDER.indexOf(a))[0];
 export const firstFit = (id:FaceId): Fit => id === 'jas-cruz' ? 'muse' : 'classic';
 export const slotsOf = (item:Outfit) => SLOTS.filter(s => s in LOOKS[item].panels);
 export function change(base:Selection, item:Outfit | null, fit:Fit, slot?:Slot): Selection {
