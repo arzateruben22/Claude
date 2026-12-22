@@ -16733,3 +16733,83 @@ Frames: `control/onfoot/talk-walk-2026-12-21/`:
 - `lot57-talk-*-{before,after}.png` and `vv-talk-*-{before,after}.png`;
 - `lot57-stride-1..6.png` (the busser at 15 m) and `vv-stride-1..6.png` (Vanessa at 4.5 m), with legs and feet in
   `stride-strip.txt`.
+
+## 2026-12-21 ~4:40 PM PT · Menus pass: Rewards (Cases first), the Founders' Road card, Skip animation, Garage and Wardrobe navigation, a 12 px floor
+
+Branch `claude/menus-aesthetic-2026-12-21` (local, not pushed), merged with `claude/pursuit-one` at c791570b7. Asks covered:
+- the owner's "Make the menus more aesthetic";
+- "make the homepage oc hypercar loading progress more aesthetic";
+- "What's the skip button for ? Also make sure the wardrobe navigation and car navigation etc is easy to find";
+- "Go full overdrive with making the menu layout and navigation as aesthetic as possible ... without feeling
+  overstimulating";
+- "Founders road still needs to look way more better ... take off the eta for days".
+
+The look is the present one. The skin B ("Neon") restyle comes later, on top of this branch.
+
+What changed:
+- **Rewards > Cases** (`src/ultra/Rewards.tsx`, `rewards.css`). Every figure is on screen without a tap; only
+  explanations sit in "How it works" `<details>`.
+  - The Tempesta card: a "3% on the next case" figure, 4 counter pips, "Counter 0 / 4 · guaranteed by case 4", a "Most
+    it can take" tile with the gem and ≈$ cost, and "Guaranteed by" and "Free route" tiles.
+  - The odds table: tier chips, right-aligned tabular %, item chips.
+  - Guarantee rows: a segment meter, "x/8 misses", "At most N more" and the cost.
+  - Review price tiles.
+  - The other four tabs got section heads and fine-print styling only.
+  - No number, odds, price or rule changed; `rules.ts` and the store logic are untouched. The paid-case age text follows
+    pursuit-one's 13+ (one visual line, "paid cases are US only, ages 13+", replaced "stay US, 18+").
+- **Founders' Road card** (`src/ui/progress.tsx`, `progress.css`, `Game.founderStillUrl()`).
+  - The OC Hypercar's kept showroom still is an `<img>`, never a canvas: it sits on the right ~48%, fades into the
+    card and is dimmed until earned.
+  - Eyebrow, "OC Hypercar", "Free by driving".
+  - Two meters, "ACTIVE MILES 87 / 400 mi" and "HEAT 5 CHASE 3:10 / 4:00": side by side on the home card, stacked in the
+    full card. 6 px bars, ice, mint with ✓ when done.
+  - No days-left chip anywhere; "Unlocked" and "Closed" chips stay.
+  - The goal line stays in `data-pg="hypercar-text"`, visually hidden while the road is open.
+  - The garage's card is now the full card (`App.tsx`: `compact` dropped there).
+  - Sizes and colours are `--pgx-*` variables.
+- **Skip animation** (`CollectionStage.tsx`, `atelier.css`, `Game.studyPlaying` getter). The pill sits on the stage
+  corner and shows only while the camera move plays; never under reduced motion.
+- **Navigation** (`styles.css`, `CastPicker.tsx`, `wardrobe.css`):
+  - the garage Vehicles / Paint & Wheels tabs are a 44 px segmented control;
+  - one rounded "‹ Menu" back style;
+  - the Wardrobe has a "‹ Character / WARDROBE" crumb, and the sheet's own back control steps aside;
+  - a labelled Wardrobe entry card;
+  - 44 px car arrows.
+- **12 px floor** on the home page, garage, Paint & Wheels, Ultra collection, character, wardrobe and every Rewards tab.
+  The logo's "Top Speed" lockup and the 405 shield number are left as graphics.
+
+Checks (merged build, times PT; the machine was overloaded, load ~16 with four other suites):
+- `npx tsc --noEmit -p .`: clean. `npm run build`: exit 0.
+- `node --experimental-strip-types --no-warnings --test tests/tempesta-cases.mjs`: 9 pass, 0 fail.
+- `GAME_HTML=… node tests/regression.mjs --only=store,economy,economy-phone,economy-hyper,boot,phone,progression,cast`
+  (~3:20 to ~4:35 PM PT). The run did not finish:
+  - **boot 27/27 passed, progression 18/18 passed** ("owner test build" now passes after the merge).
+  - **phone**: "phone: no page errors" passed. Its first check, "menu fits a 390 × 844 phone", failed with
+    "page.screenshot: Target page, context or browser has been closed". Every later phone check then failed with the
+    same closed-browser error.
+  - **store**: the group could not open a browser ("store stopped: browser.newContext: Target page, context or browser
+    has been closed"), and the run exited.
+  - The browser died; no assertion failed. The cause is not established. An earlier run on this branch (before the card
+    picture, ~1:55 PM PT) also lost its browser inside the phone group, at "new HUD controls". The phone group passed
+    on the baseline build before these changes (with its then-known "follow the route" and "notices" failures).
+- Before the final merge, on the Rewards plus readability build (~2:45 PM PT): `--only=store,economy` **28/28 passed**,
+  including the new store assertion that at 390 px the Cases tab shows the odds (60/30/9/1%), "3% on the next case",
+  the counter, 4 pips, the most-it-can-take tile and both guarantee rows without opening any disclosure.
+- **Not run on the merged build** (left for the coordinator's post-merge run): phone (all but its page-error check),
+  store, economy, economy-phone, economy-hyper and cast. This includes "menu fits a 390 × 844 phone", "375 px menu
+  gives the full progress card a 44 px or larger Goals target", "menu: START RUN is fully above the tab bar" and the
+  econMenu card check. Also not run: `tests/ultra-storeflow.mjs`, `tests/ultra-rewards.mjs`, `tests/transitions.mjs`.
+- Frame scripts (in `control/ui/menus-2026-12-21/`, before the last pursuit-one merge, which brought no menu CSS):
+  - no horizontal scroll on any frame; page errors 0;
+  - nav screens: no button under 44 px, no text under 12 px but the logo lockup and the shield;
+  - Rewards: no text under 12 px, except the Projects tab's two rank chips, which were fixed after their frame (not
+    reshot);
+  - the Founders' Road card: picture on, no label wraps, nothing clipped, START RUN 186 px above the tab bar at 390;
+  - lowest measured text contrast over the card's real pixels: 8.84:1 (home), 8.26:1 (garage) and 8.82:1 (844 × 390).
+    The earned card measured 1.00:1 on "Unlocked": the chip's own 1 px mint ring falls inside the text box. The text is
+    mint on the chip's dark fill.
+- Frames: `control/ui/menus-2026-12-21/`, `before-*` and `after-*`:
+  - Rewards: tonight, projects, cases-*, pass, wallet;
+  - `after-home-hypercar-part-390x844`, `after-garage-hypercar-390x844`, `after-home-hypercar-earned-390x844`,
+    `after-home-hypercar-844x390` and `-1280x720`;
+  - nav-*: home, garage cars, paint & wheels, Ultra collection moving and still, character, wardrobe and its tab.

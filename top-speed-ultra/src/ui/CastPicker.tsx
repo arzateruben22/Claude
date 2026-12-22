@@ -80,6 +80,8 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
   const locked = c.unlock === 'pack' && !unlocked;
   const packLine = `Chad pack: coming soon, ${offer.price}, ${offer.age}+`;
   return <>
+    {/* where am I, and one way back (menus pass, owner 2026-12-21): the Wardrobe names its way back to the character */}
+    {draft && <div className="crumb-bar"><button type="button" className="crumb-back" onClick={()=>preview?onClose():show(undefined)}><i aria-hidden="true">‹</i>{preview ? 'Back' : 'Character'}</button><span className="crumb-here">Wardrobe</span></div>}
     <h2 className={draft?'wr-title':undefined}>{draft ? 'Wardrobe' : 'Character'}</h2>
     {!draft && (SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>)}
     <div className={draft?'cast-pick fitting':'cast-pick'}>
@@ -90,7 +92,7 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
           <button className="btn" onClick={()=>stage.current?.rotate()}>Rotate</button>
           {showSkip && <button className="btn" onClick={()=>{ stage.current?.skip(); setShowSkip(false); }}>Skip reveal</button>}
         </> : <><span>{c.age} · {c.heightCm} cm · {c.build}</span><span>{c.from}</span>
-          <button id="wardrobe-open" type="button" className="btn" onClick={()=>show(saved(sel))}>Wardrobe</button></>}{err && <span className="fine">The 3D view couldn't start here ({err}).</span>}</figcaption>
+          <button id="wardrobe-open" type="button" className="btn go-card" aria-label="Wardrobe" onClick={()=>show(saved(sel))}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 9"/></svg><span>Wardrobe<small>Outfits and sets</small></span><i aria-hidden="true">›</i></button></>}{err && <span className="fine">The 3D view couldn't start here ({err}).</span>}</figcaption>
       </figure>
       {draft ? <Wardrobe id={sel} initial={preview} locked={locked} selection={draft} show={show} close={()=>preview?onClose():show(undefined)} /> : <>
       <div className="cast-grid" role="radiogroup" aria-label="Character">

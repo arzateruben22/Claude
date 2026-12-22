@@ -56,7 +56,9 @@ here, then read:
   - Gems and cases (owner, 2026-12-16; replaces "no random paid rewards (no loot boxes), no premium currency"; ~1:12 PM
     PT, "the whole point of a game is to be profitable"): Ultra Gems are the one premium currency, for cosmetics and
     cases anywhere (`owner-refs/briefs/oc-ultra-rewards-2026-12-16.md`). Gems buy cosmetics, cosmetic project
-    completion, themes and After Hours Cases (the house's crates are the same cases); never power, never credits
+    completion, themes, After Hours Cases (the house's crates are the same cases) and one place key, The Schefller's
+    Rooftop Key (300 gems; owner, 2026-12-21, "Yes to all"; also a Rare case item, 12,000 in-game cash, 100 Style
+    Credits, or free with the apartment; on offer only once the roof exists); never power, never credits
     (cash), never better odds on a case. Bought and earned cases share one odds table and one guarantee counter. Before
     every case purchase and open: the exact odds, the guarantee counters, the real-money cost and the most it can take
     to reach the next guarantee (App Store 3.1.1). Every case item is also buyable directly, except the Tempesta, the
