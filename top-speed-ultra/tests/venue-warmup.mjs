@@ -7,6 +7,7 @@ import { build } from 'esbuild';
 const { outputFiles } = await build({
   stdin: { resolveDir: process.cwd(), contents: `
     export * from './src/onfoot/engine/lot-warmup';
+    export { Toon } from './src/onfoot/lot57/retro';
     export { disposeTree, Embed } from './src/onfoot/embed';
     export { Environment } from './src/game/env/Environment';
     export * as T from 'three';
@@ -20,7 +21,7 @@ const { outputFiles } = await build({
     export { WebGLLights } from 'three/src/renderers/webgl/WebGLLights.js';` },
   bundle: true, write: false, format: 'esm',
 });
-const { compileVenue, lotBuffer, warmLot, uploadAhead, casterStandIns, postSteps, disposeTree, Embed, T, WebGLPrograms, WebGLLights, Environment,
+const { compileVenue, lotBuffer, warmLot, uploadAhead, casterStandIns, postSteps, disposeTree, Embed, Toon, T, WebGLPrograms, WebGLLights, Environment,
   GTAOPass, UnrealBloomPass, OutputPass, ShaderPass, RenderPass, CopyShader } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const map = (size = 512) => new T.Texture({ width: size, height: size });
@@ -361,3 +362,33 @@ test('the post chain compiles while parked with the keys its first frame asks fo
   }
   assert.equal(gtao.copyMaterial.blending, T.NoBlending);
 });
+
+for (const first of ['venue', 'source']) {
+  test(`three Retro visits leave only the drive's listener on shared paint (${first} disposed first)`, () => {
+    const paint = new T.MeshStandardMaterial();
+    let driveCalls = 0;
+    const drive = () => driveCalls++;
+    paint.addEventListener('dispose', drive);
+    for (let visit = 1; visit <= 3; visit++) {
+      const toon = new Toon({});
+      const door = new T.Mesh(new T.BufferGeometry(), paint), hood = new T.Mesh(door.geometry, paint);
+      assert.ok(toon.one(door) && toon.one(hood));
+      assert.ok(door.material.isMeshToonMaterial);
+      assert.equal(door.material, hood.material);
+      assert.equal(paint._listeners.dispose.length, 2, 'one listener per visit, not per panel');
+      let released = 0;
+      door.material.addEventListener('dispose', () => released++);
+      if (first === 'source') {
+        paint.dispose();
+        assert.deepEqual(paint._listeners.dispose, [drive], 'source disposal must detach the venue immediately');
+        assert.equal(released, 1);
+      }
+      toon.dispose();
+      assert.equal(door.material, paint);
+      assert.equal(hood.material, paint);
+      assert.deepEqual(paint._listeners.dispose, [drive], `listener leak on visit ${visit}`);
+      assert.equal(released, 1, 'each shared toon material is disposed exactly once');
+      assert.equal(driveCalls, first === 'source' ? visit : 0);
+    }
+  });
+}
