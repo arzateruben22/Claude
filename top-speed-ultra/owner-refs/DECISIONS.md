@@ -2038,6 +2038,26 @@ Every other build, review and repair runs on Opus, The Schefller's inside, roof 
 Brief: `briefs/cops-robbers-pov-2026-12-21.md`. Decided by the session, the owner can change it: the "gun" is a toy paint launcher
 worn on the hand (working name: the Splasher); three splashes pop the bag loose; first person in the car and on foot; nobody is hurt.
 
+## 2026-12-21 ~8:36 PM PT: Ultra graphics become a paid add-on
+
+> Let's also charge ultra as an add on. Like only for that graphic mode
+
+Brief: `briefs/ultra-graphics-addon-2026-12-21.md`. One purchase, only the Ultra graphics mode; Retro Low and everything else stays
+free. This is the owner's exception to "Everything the game has today stays free". Decided by the session, open to change: $4.99 once
+(a working figure in test mode), a free 3-minute try, not bundled with any car or pack.
+
+## 2026-12-21 ~8:37 PM PT: the Ultra graphics add-on costs $9.99
+
+> 9.99 for the price
+
+Replaces the $4.99 working figure. The Founder Edition question is answered below.
+
+## 2026-12-21 ~8:38 PM PT: the Founder Edition includes Ultra graphics free
+
+> And yes that's that's a free add on
+
+Answers "should the $24.99 Founder Edition come with Ultra included?". Only the Founder Edition; the regular OC Hypercar does not.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
