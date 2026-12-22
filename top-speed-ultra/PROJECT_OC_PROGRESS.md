@@ -8,7 +8,11 @@ From fb2f9a2d; code at 65b8ee02. Closes the "real traffic fault" in the entry be
 - **New test** `tests/traffic-deadlock.mjs`, 14 of 14 on 65b8ee02; its first 10 cases passed 1 of 10 on the build before. Hands off about 12 to 13 s mid-block (up to 52 s at a junction's mouth), GAS about 3 to 8 s mid-block (up to 14 s at a junction), REVERSE about 3 s (5 to 8 with a car behind).
 - One review (9 findings), one repair. The freeway repair (traffic counts a pushed car as in the lane it stands in) and shoved driveway cars have no test of their own.
 - Also on 65b8ee02: cops-robbers rules, play (50 rounds) and touch pass; regression cops-robbers, modes, survival 52 of 52; street-chase, patrol-lanes, freeway-turnarounds and nine Anaheim street tests pass. Max heat (one car, 60 s): every number the same as before the fix.
-- ultra-loss "Anaheim by day": 11 of 12 on 65b8ee02 (5 of 5 on the build before). The failure: GAS, 9.3 to 4.2 m/s; the first version failed once the same way (1 of 2). Moving, not stuck; it did not come back in 8 traced runs, so **its cause is not known**.
+- ultra-loss "Anaheim by day": 18 of 21 on 65b8ee02; 14 of 15 on the build before. Nobody steers while the test holds GAS, so the car can run into things. No push (`Traffic.shove`) was active in the two traced failures:
+  - 36.1 to 20.4 m/s: a plain hit on a car ahead doing 6 m/s (Harbor Boulevard), then it picks up speed again. The same kind of hit, 37 to 0 m/s, came out the same on both builds in a simulated drive.
+  - 0.5 to 0.9 m/s: nosed into the street's edge at the end of a Harbor Boulevard block, no car touched; brake backs it out. The one failure on the build before is this same case.
+  - The first one (9.3 to 4.2 m/s) had no trace and did not come back: most likely a hit too, not proven.
+  - A GAS failure now says what the car was touching (53750271); what passes and fails is unchanged, so these ordinary hits still fail the test now and then.
 - Not run: the full regression; a real iPhone. anaheim-moving, -activities and -drivethrough cannot run as called here (arguments, Node version, browser path), the same before the fix.
 
 ## The Ultra leap: sky, hills, road, Anaheim by day, water · 2026-12-22 2:30 PM PT · `claude/ultra-leap-2026-12-22` (pushed, not live)
