@@ -771,7 +771,8 @@ export class Game {
   private beginChase() {
     const car = tuneFor(carById(this.driving), 'survival');
     this.chase.on = (e, info) => this.chaseEvent(e, info);
-    this.chaseMarks.ground.reset(); this.traffic.dress = this.chaseMarks.ground;
+    if (this.chaseMarks) { this.chaseMarks.ground.reset(); this.traffic.dress = this.chaseMarks.ground; }   // (none in the Node runs, tests/max-heat-sim.mjs)
+    if (this.mode === 'survival') this.audio.beginPursuit(); else this.audio.endPursuit();
     this.chase.reset({ seed: 1 + Math.floor(Math.random() * 1e6), heat: this.pur.heat, top: topSpeed(car), mass: car.mass });
   }
   private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
@@ -784,6 +785,18 @@ export class Game {
     this.measuring = true;
   }
   private get density(): Density { return this.deviceRun ? 'moderate' : this.runDiff ? DIFFICULTY[this.runDiff].density : this.settings.density; }
+  // what the chase sounds like now (audio/pursuitSound.ts); a new line on the police radio is said once
+  private readonly ears = { heat: 1, near: -1, side: 0, units: 0, calm: false, light: 0, jets: -1, flat: 0, nitro: 0, link: 0, v: 0 };
+  private heardLine: unknown = null;
+  private listen() {
+    const X = this.chase, e = this.ears, p = this.phys, log = X.radio.log, last = log.length ? log[log.length - 1] : null;
+    let d = 1e9; e.side = 0;
+    for (const c of this.traffic.cops) { const dx = c.x - p.x, dz = c.z - p.z, m = Math.hypot(dx, dz); if (m < d) { d = m; e.side = (dz * Math.sin(p.psi) - dx * Math.cos(p.psi)) / Math.max(4, m); } }
+    e.near = d < 400 ? d : -1; e.heat = X.heat; e.units = this.traffic.cops.length; e.calm = X.squad.air > 0; e.light = X.light.state === 'off' ? 0 : X.light.state === 'locked' ? 2 : 1;
+    e.jets = X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1; e.flat = X.tyres.flat; e.nitro = X.burn.left; e.link = X.burn.link; e.v = Math.abs(p.vx);
+    if (last !== this.heardLine) { this.heardLine = last; const l = X.radio.line; if (last && l) this.audio.radioSay(last.id, l.from, l.text, CHASE.radio.show); }
+    return e;
+  }
   private streak = 0; private bestStreak = 0; private nearMisses = 0; private collisions = 0; private wrongWay = false;
   private scrape = 0;
   private ctxLost = false;
@@ -3333,6 +3346,7 @@ export class Game {
   };
 
   // the frame's pictures, from the state the frame has set up: the loop's, and once more at once after the stage's
+      this.audio.hearPursuit(dt, this.pur.on && !this.over && !this.paused ? this.listen() : null);
   // ResizeObserver resized (and so cleared) the drawing buffer (onStageResize)
   // (owner, 2026-12-02: "when clicking the arrow fast between cars ... it tends to stutter / lag") a screen that covers the
   // whole menu (the garage and Bests on a phone, App) hides the scene behind it, so the scene isn't drawn: only the
@@ -4032,10 +4046,10 @@ export class Game {
       P.free = Math.max(P.free, CHASE.spikes.free); P.under = 0;
       this.combo = 1; this.comboT = 0; this.streak = 0;
       if (!REDUCED_MOTION) this.shake = Math.max(this.shake, 0.6);
-      this.audio.thump(12); this.scrape = 1;
+      this.audio.thump(12); this.audio.chaseSound('burst'); this.scrape = 1;
     } else if (e === 'nitro' || e === 'chain') {
       if (!REDUCED_MOTION) this.fovKickT = 0;
-      this.audio.pickup();
+      this.audio.pickup(); this.audio.chaseSound('fire', this.chase.burn.link);
     } else if (e === 'boom') {
       if (!REDUCED_MOTION) this.shake = Math.max(this.shake, CHASE.jets.shake);
       p.r += (this.chase.jets.passes % 2 ? 1 : -1) * CHASE.jets.kick;
@@ -4050,6 +4064,7 @@ export class Game {
   private startErrand(m: Path, s0: number) {
     const j = this.pendingErrand; this.pendingErrand = null; this.errand = null;
     if (!j || j.road !== m.label) return;
+      this.audio.chaseSound('boom');
     const want = j.exit.toLowerCase();
     const sign = this.net.signs.filter((g) => g.path === m && g.s > s0 + 200 && g.text.join(' / ').toLowerCase().includes(want)).sort((a, b) => a.s - b.s)[0];
     if (!sign) { this.ev.toast(`No ${j.exit} exit ahead on ${m.label}`, 'bad'); return; }

@@ -129,14 +129,14 @@ export function truckGeometry() {
 }
 
 /** A spike strip one lane wide (x from -0.5 to 0.5, scaled to its width) and `deep` m along the road: a dark ribbed mat,
- * three rows of steel teeth standing 0.2 m, and an orange edge on the side you come from (+z). */
+ * two rows of steel teeth standing 0.24 m, and an orange edge on the side you come from (+z). */
 export function stripGeometry(deep: number) {
   const b = new Build(), h = deep / 2, N = 12;
   b.box(-0.5, 0.5, 0, 0.045, -h, h, DARK, 0.004, 0.05);
   b.box(-0.5, 0.5, 0, 0.075, h - 0.02, h + 0.1, [0.95, 0.24, 0.02], 0, 0.02);
   b.box(-0.5, 0.5, 0, 0.075, -h - 0.1, -h + 0.02, [0.95, 0.24, 0.02], 0, 0.02);
-  for (let r = 0; r < 3; r++) for (let i = 0; i < N; i++) {
-    const x = -0.5 + (i + (r % 2 ? 0.75 : 0.25)) / N, z = (r - 1) * deep * 0.29, w = 0.3 / N, t = 0.055, top = [x, 0.24, z + 0.03];
+  for (let r = 0; r < 2; r++) for (let i = 0; i < N; i++) {
+    const x = -0.5 + (i + (r % 2 ? 0.75 : 0.25)) / N, z = (r - 0.5) * deep * 0.42, w = 0.3 / N, t = 0.055, top = [x, 0.24, z + 0.03];
     const a = [x - w, 0.04, z - t], c = [x + w, 0.04, z - t], d = [x + w, 0.04, z + t], e = [x - w, 0.04, z + t];
     b.tri(a, top, c, EDGE); b.tri(c, top, d, WHITE); b.tri(d, top, e, WHITE); b.tri(e, top, a, EDGE);
   }
