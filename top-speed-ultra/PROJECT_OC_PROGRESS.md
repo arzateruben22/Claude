@@ -16327,3 +16327,7 @@ reshot on the last build.
   anaheim-neon3 PASS; anaheim-neon2 PASS; anaheim-graph peak 4,829,276 bytes; anaheim-budget PASS (Ultra 224.1 MB,
   tile window 5,681,354 bytes); --night PASS (227.0 MB); anaheim-overlap-budget PASS (peak 267.3 MB); phone-budget
   exit 0, no page errors; regression --only=boot,venues 47/47; transitions PASS; anaheim-neon PASS.
+- FAIL: anaheim-park script per tick 485.4, 619.4, 640.6, 231.4, then 675.5, 236.6, 840.9, 293.6 (limit 250; both
+  venues park in place, walk and drive; load ~21-22 on 4 cores, five node tests jobs); re-run quiet before merge.
+  anaheim-street: killed by the 30-minute background limit after its measurements; wall-band Sobel Ultra 0.96 (side
+  night), 1.16 (Lincoln day), 1.07 (Lincoln night); Retro 1.02, 1.15, 1.08 (needs 1.6): still failing.

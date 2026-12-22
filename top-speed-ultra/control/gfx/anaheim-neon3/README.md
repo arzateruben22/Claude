@@ -326,6 +326,7 @@ afternoon. One browser job of mine at a time, slot-gated.
 | `node tests/transitions.mjs` | PASS (Low retro 375) | `repair-transitions.log` |
 | `node tests/anaheim-neon.mjs` | PASS (first run) | `repair-neon.log` |
 | `node tests/anaheim-park.mjs` | **exit 1 on the script-time limit**: "Taproom and bar, out/back: 485.4, 619.4, 640.6, 231.4" (limit 250); both venues park in place, walk and drive ("PASS lot57 …", "PASS stoppage …"). Run at load ~21 with five `node tests/` jobs. | `repair-park.log` |
+| `node tests/anaheim-park.mjs` (re-run, 5:49 PM) | **exit 1 again**: "675.5, 236.6, 840.9, 293.6"; both venues PASS park in place, walk and drive. Load ~22. | `repair-park2.log` |
 | `node tests/anaheim-street.mjs` | **not passed**: killed by the 30-minute background limit after its six measurements, before its assertions. Wall-band Sobel with the kit against without: Ultra side night **0.96**, Lincoln day 1.16, Lincoln night 1.07; Retro 1.02, 1.15, 1.08 (needs 1.6). | `repair-street.log` |
 
 **The Sobel proof still fails, and the repair did not move it much** (Lincoln day 1.09 -> 1.16, side night 1.02 ->
