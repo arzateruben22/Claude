@@ -16996,113 +16996,26 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - **v96** built 7:41 PM PT in the release worktree from 19136d8ad (Chad's suit and sunglasses, the engine about half as loud
   under throttle, the Fan Club emote). Checks running; results follow in the next entry.
 
-## 2026-12-21 ~7:10 PM PT: Chad's hair, second take (black, slicked, side-parted), and his diamond watch
+## 2026-12-21 ~8:43 PM PT: three trailers planned; the dark line round cars on wet streets
 
-Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, "Hair, second take". Branch `claude/chad-hair-2026-12-21`. The owner: "The
-hair needs too look better and have black hair - the hair should give Bruce Wayne vibes"; then "Also make Chad have a diamond
-watch".
+- Plans, shots, captions, cuts, posts and capture patches: `control/trailers-2026-12-21/` (T1 After Dark, 30.0 s, 735 frames; T2 Heat 5,
+  23.2 s, 639 frames; T3 Friday Night in OC, 35.9 s, 721 frames). Checked in Node, on wireframes and stand-ins only: nothing has been
+  captured and nobody has listened to a sound mix.
+- Waits: T1 on neon pass 4 and the doors; T2 on speed and Pursuit, crazier (`t2-h1` needs nothing); T3 on Chad's third look, the crowd and
+  the doors. T2's street-steal shot assumes touch-to-steal: with the first-person Cops and Robbers use `t2-steal-b` or reshoot it.
+- All three show Ultra graphics: every end card and post needs "Ultra graphics sold separately" (T3 has it; check T1 and T2).
+- To check when the doors merge: T1's planner reports that the Founder Edition's number plate is fixed to the cabin, so it would hang
+  in the open doorway when the door rises.
+- Game fix from two of the planners: `contactPatch` in `src/preview/car.ts` now sets `userData.noAO`, so ambient occlusion no longer
+  sees the shadow patch under a car. Not yet seen in a browser; check a wet street in Ultra on the next build.
 
-The hair:
-- `src/onfoot/blocky/hair.ts` (new): the hair is one sculpted shell instead of stacked blocks. Guide lines run from the
-  hairline over the crown to the nape; the hair stands off the head's rounded box by a thickness read along them. Long locks
-  are laid over one another away from the part, each with a lip over the next; they end in one soft layer over the back of
-  the crown. Under them the sides and the nape are short and matte, clipped down to the skin in two thin steps.
-- A crisp part on his left with a thin line of scalp, a roll up off it, a small widow's peak, short sideburns, clear ears.
-- Colour `#0D0E12`, the crest of each strand `#2A3140` (`hair.sheen`, new in `spec.ts`). The shine is in the roughness: soft
-  on the lift and the sides, matte on the flat of the crown, which is only seen edge-on and turned pale there.
-- Three sculpts were tried (`sculpts.png`): long combed-back strands, a fuller side sweep, a tight slick-back. The side sweep
-  was chosen and refined over about ten more rounds.
-- `case 'gent'` in `figure.ts` is now this; the old `'chad'` style and the single-breasted suit are still in the code.
-- `geo.ts`: two new primitives, `sheet` (a smooth sheet of points with crisp seams) and `facet` (a flat facet).
-- The face decal `decals/chad.webp`: brows black, the beard's 92 dots finer and fainter, nothing else touched (same size,
-  framing and transparency; `tools/chad-decal.py` makes it from the brown one). `faces.ts` was not edited.
-- The sunglasses' arms wrap the head's corners and rest on the ears, 6.3 mm outside the head's sides at most (they stood
-  17 mm out).
+## 2026-12-21 9:17 PM PT: v96 live on both links
 
-The watch:
-- `src/onfoot/blocky/watch.ts` (new), one builder for the figure's wrist and the driving arm: a round white-metal case, a ring
-  of cut stones, a pale icy dial with hour marks and two dark hands, and a bracelet of polished bars paved with stones either
-  side of the case. Our own design, no mark on it.
-- The stones are flat facets, bright beside dark, some brighter than white, so they read as cut stones in any light.
-- `acc.watch` in `spec.ts` has a `diamonds` flag; only Chad's look sets it. On that arm a long sleeve and its cuff ride up off
-  the watch. In the wardrobe's Black Crown outfit, which brings its own watch, he keeps his.
-- On the driving arm it is part of the sleeves' mesh (its own metal and roughness per vertex), so his arms are still two draw
-  calls. As the wheel turns a glint runs over the stones; it stays still with reduced motion.
-
-Triangles (`tests/chad-look.mjs`):
-
-| | LOD 0 | LOD 1 | LOD 2 | Driving arm |
-|---|---|---|---|---|
-| Head, before → after | 5,088 → 8,058 (+2,970 of 4,000) | 1,744 → 2,348 (+604 of 700) | 240 → 290 (+50 of 60) | |
-| Watch | +1,190 of 1,500 | +246 of 300 | +12 of 12 | 1,622 of 3,000 |
-| The whole figure | 17,676 → 21,836 | 5,980 → 6,830 | 768 → 830 | |
-
-Still one draw call on foot and no new texture. The other seven characters' figures (every level) and driving arms are
-byte-identical to before, checked by a fingerprint of every vertex (a scratch script, not committed).
-
-Checks:
-- `node tests/chad-look.mjs`: 15 passed, 0 failed. `npm run build` and both walking pages: exit 0.
-- `node tests/regression.mjs --only=cast,cast-pack`: 21/21 passed.
-- The cockpit visibility check, Chad only: "PASS 180 poses, 5 lenses, ±0.62 rad".
-
-Frames: `control/onfoot/chad-fans-2026-12-21/hair/` (`sculpts.png`, `compare-*.png`, `drive.png`, the menu and the picker).
-
-Seen and left alone:
-- On the wheel every character's hands take their tone from `cast.ts` (the realistic list: Chad's `#C4876A`), not from the
-  blocky look (`#F3D7C1`), so Chad's hands are tanner in the car than on foot. It was so before this change, for all eight.
-- At Vega & Vinnie's after dark the venue's warm rim light, which falls on everyone, warms the edge of his hair.
+- Contents: Chad's double-breasted suit and sunglasses, his Fan Club emote, the engine about half as loud under throttle.
+- Checks on this build: boot and venues 48/48; cast passed; chad-look passed; V&V title page passed; transitions PASS (run from the main
+  checkout: the release worktree lacks a helper it imports); progress 109/109; reverse sound 5/5; store:check ok.
+- Phone 48/50 on a busy machine; the two misses (compass and Minimal map, sky camera) passed when run again alone (5/5).
+- chad-fans 104 of 105: one fan sat back down in another chair (Henry, 2.83 m away); shipped knowingly, the crowd job covers seating.
+- Queue tool: type checks now have their own lane; v96's last checks had waited 24 minutes behind about 50 queued jobs.
 
 
-## 2026-12-21 ~11:20 PM PT: Chad, third take: thick black sunglasses, black and white suit, diamond earrings
-
-The owner, who kept the hair and the watch: "Make the [sunglasses] have a thicker sunglass frame and black like on some designer
-type of sunshades. Also make the suit black and white and have diamond earrings". Same brief, "Third take".
-
-- **Sunglasses** (`src/onfoot/blocky/shades.ts`, new): a thick glossy black frame, a heavy brow line, square-ish rims, thick
-  temples that turn the head's corner and rest on the ears, near-black lenses with two streaks of light, a tiny plain pin on
-  each temple. Black is drawn by its bevels, which take the light. Our own shape, no mark.
-- **Suit** (`src/onfoot/blocky/tailor.ts`, new): a deep black double-breasted jacket, satin peak lapels glossier than the
-  cloth, six silver buttons, white shirt, cuffs and pocket square, black trousers with a satin stripe, black shoes. No gold on
-  him. Black buttons were tried: they vanish into the cloth (`buttons.png`).
-- **Earrings**: one cut diamond stud in each ear, built and lit as the watch's stones are.
-- **Never a black blob**: every bevel of the cloth runs to a lighter tone, and his figure has a faint light of its own (`fill`
-  in `spec.ts`, on his own material; no draw call, no texture). Four strengths were compared at Diamond Boulevard at 9 PM
-  and 1 PM, High and Low (`night-fill.png`: none, the weakest, and two stronger); the weakest was kept, a touch more
-  neutral: black by day, his shape readable in the unlit car park.
-- Everywhere he is drawn: on foot at all three levels, the picker, the menu and garage portrait (rendered again), the sleeves
-  and cuffs at the wheel. Crowd look-alikes built from his look wear it too.
-- Triangles, the whole figure: 21,836 / 6,830 / 830 before, 17,680 / 5,802 / 775 now. One draw call. The other seven
-  characters are byte-identical at every level and on the driving arms (the same scratch fingerprint).
-
-`tests/chad-look.mjs`, expectations changed to the new truth: the cover of the eyes is measured on the lenses' own triangles
-(81 points an eye, every level) instead of the lens boxes; suit #1E2A49 to #17171A; buttons #C9A45C to #C3C9D2, read from the
-round buttons; the V read from the white shirt; the glasses' reach from every vertex the figure loses without them; the old
-portrait added to the ones it must not be; the ear studs kept apart from the watch's stones. New: a thick black frame; black
-and white with no gold; a stud in each ear at every level; black sleeves with white cuffs; the fill light. The first run
-failed two of the new checks: the lens left one corner point of the eyes' boxes uncovered (the lenses were made larger and
-squarer) and the sleeve count took the white cuffs for cloth (the check was corrected).
-
-Checks:
-- First full run, before the two corrections above and the fill light: `tests/chad-look.mjs` 16 passed, 2 failed (those two);
-  `tests/chad-fans.mjs --only=lot57 --shots` 40 passed, 0 failed; `npm run build` and both walking pages exit 0.
-- After them: `tsc` clean; the two failed checks measured again outside the browser on the real builders (every point of both
-  eyes under a lens at every level with 3 mm to spare; 608 black, 384 white and no other vertex on the sleeve and cuff).
-- Not run again yet, the machine's queue being about 45 jobs long: the full `chad-look`, the `cast` groups, the arms checks
-  and the portrait and frames with the larger lenses. The result follows in the next entry.
-
-Frames: `control/onfoot/chad-fans-2026-12-21/take3/` (`venues.png` and `compare-*` are from before the last two touches: slightly smaller lenses, no fill light).
-
-Seen and left alone: from the front in Diamond Boulevard's car park at night no light reaches anyone, so faces and white cloth are dark
-there as well.
-
-## 2026-12-22 11:41 PM PT: Kate: straight blonde hair, a gym set, fuller lips (not finished)
-
-Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, "Kate". In the code: the hair (`long-hair.ts`, hung on two bones so a turned
-or bowed head never swings it into the chest), the sports top, leggings, trainers and band, the bare arms with the band at the
-wheel, the lips in every face row (`faces.ts`), the shoot scripts' `--who`, and `tests/kate-look.mjs`.
-
-- Triangles: 17,418 / 5,310 / 988 (were 17,412 / 6,004 / 924), one draw call, no new texture.
-- Run outside the browser on the real builders: every geometry, budget, gym-set, driving-arm and wardrobe check of
-  `tests/kate-look.mjs`, all passing; `tsc` clean; every other character byte-identical.
-- **Not run yet**: `tests/kate-look.mjs` in a browser (the lips' check above all), the `cast` groups. **Not made yet**: her portrait (the
-  menu and the picker still show the old one), and the browser pictures (the ones here are from the scratch software renderer).

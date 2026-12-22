@@ -2030,6 +2030,77 @@ the branch's head). Backups only: nothing is merged by this and no pull request 
 
 Every other build, review and repair runs on Opus, The Schefller's inside, roof and key included.
 
+## 2026-12-21 ~8:19 PM PT: Cops and Robbers becomes a first-person splash chase
+
+> Make cops and robbers a pov type of video game pursuit with ultra seamless menu and pov navigation. It's a simple shooter game but
+> the gun isn't actually a gun and keeps this within a non restricted type of game.
+
+Brief: `briefs/cops-robbers-pov-2026-12-21.md`. Decided by the session, the owner can change it: the "gun" is a toy paint launcher
+worn on the hand (working name: the Splasher); three splashes pop the bag loose; first person in the car and on foot; nobody is hurt.
+
+## 2026-12-21 ~8:36 PM PT: Ultra graphics become a paid add-on
+
+> Let's also charge ultra as an add on. Like only for that graphic mode
+
+Brief: `briefs/ultra-graphics-addon-2026-12-21.md`. One purchase, only the Ultra graphics mode; Retro Low and everything else stays
+free. This is the owner's exception to "Everything the game has today stays free". Decided by the session, open to change: $4.99 once
+(a working figure in test mode), a free 3-minute try, not bundled with any car or pack.
+
+## 2026-12-21 ~8:37 PM PT: the Ultra graphics add-on costs $9.99
+
+> 9.99 for the price
+
+Replaces the $4.99 working figure. The Founder Edition question is answered below.
+
+## 2026-12-21 ~8:38 PM PT: the Founder Edition includes Ultra graphics free
+
+> And yes that's that's a free add on
+
+Answers "should the $24.99 Founder Edition come with Ultra included?". Only the Founder Edition; the regular OC Hypercar does not.
+
+## 2026-12-21 ~8:47 PM PT: 333 Founder Editions, not 200
+
+> Well also make it 333 instead of 200
+
+Still $24.99, still never more once they are gone, numbered 1 to 333, Ultra graphics included. Nothing has been sold, so no number
+changes for anyone.
+
+## 2026-12-21 ~9:08 PM PT: get online ready for 100 players at once, grow with demand
+
+> Let's get ready for the plan of 100 players online at once and push into a better plan if the demand calls for it
+
+Brief: `briefs/online-100-2026-12-21.md`. This takes ChatGPT's pull request #62 off hold as the base. Still off by default and not
+deployed: opening the Cloudflare and Supabase accounts, paying, and turning it on are the owner's steps.
+
+## 2026-12-21 ~9:41 PM PT: bug: Ultra glitches, drops to a frozen screen, buttons dead (v96, iPhone)
+
+> When using ultra mode, it seems to be glitchy and it automagically loaded this screen and the buttons won't work either
+
+Screenshot: `bugs/2026-12-21-ultra-freeze/iphone-v96.png` (upright iPhone, Retro picture, I-405 North, 70 mph, 0.00 mi, the camera low
+behind the car and looking at the road). First priority: fixed before v97's features.
+
+## 2026-12-21 ~10:00 PM PT: a story pack for a YouTube video about making the game
+
+The owner sent a prompt asking for `AppStoreGame_StoryPack.zip` (true story, numbers, timeline, old versions, clips, art and sound) for
+another session that edits the video. Built outside the repo, on copies; nothing in the game changes and nothing is published. No
+real name, email, address, keys, bank or tax details.
+
+## 2026-12-21 ~11:32 PM PT: Chad's fourth take, from the owner's picture
+
+> Make Chad resemble this more
+
+Picture: `images/chad-look-2026-12-21/chad-target-head-eight-views.png` (one head from eight sides), sent after seeing the third take.
+What it shows: a sculpted head with a strong square jaw, a real nose, ears and a thick neck; swept, wavy black hair in thick locks with
+one curl on the forehead and a soft skin fade at the sides and back; slim, wide black rectangular sunglasses with a small silver bar on
+each arm; thick, low brows; a small closed smirk; light stubble; square-cut diamond studs; black suit, open white collar.
+It replaces the third take's hair, glasses, face and studs. The suit and the diamond watch stay.
+
+## 2026-12-21 ~11:38 PM PT: Chad stays realistic and stands out from the blocky cast
+
+> Keep him realistic, I want him to stand out
+
+The answer to whether his new head should blend in with the rest of the cast. It should not: match the target picture fully.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
