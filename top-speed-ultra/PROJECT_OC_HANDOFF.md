@@ -24,7 +24,7 @@ rewards, transitions, V&V title, cast) are running, and the owner said "push v95
 | Work | Branch (worktree) | Brief | State |
 |---|---|---|---|
 | Get out, park, butterfly doors | `claude/getout-doors-2026-12-21` (`doors`) | DECISIONS 2026-12-21 | review done (5/10 smooth, 4/10 doors), repair running |
-| Neon pass 3 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | `anaheim-neon-pass3-2026-12-21.md` (on the branch) | review done (not yet "closer to the reference"), repair running |
+| Neon pass 3 and 4 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | `anaheim-neon-pass3-2026-12-21.md` (on the branch), `anaheim-neon-pass4-2026-12-21.md` | pass 3 repaired (head a35f880de; budgets, transitions, boot and venues pass; `anaheim-street` x1.6 and `anaheim-park` script time open). Not merged: people glow like cyan ghosts and shade trees look like balloons. Pass 4 fixes those two first (one commit, then merge), then the wet road, wall-to-wall streets, day |
 | Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | driving round built; on-foot stash running; then a review and a repair. Gate before merge: race tune in a round (`applyCar(car, 'tag')`, `setHyper(false)`), held notices |
 | Chad's look | `claude/chad-look-2026-12-21` (`chadlook`) | `chad-fans-2026-12-21.md` | building |
 | Fan Club emote | `claude/chad-fans-2026-12-21` (`chadfans`) | the same | building; wire its `enabled` gate to Cops and Robbers at the merge |
