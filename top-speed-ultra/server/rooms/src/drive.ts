@@ -2,7 +2,7 @@
 // and the invite codes the directory's. It is awake while somebody drives in it. With nobody driving it stores who was
 // sitting where, sets an alarm and stops, so an empty room costs nothing, and it wipes itself once the seats lapse.
 // Stored: the seats' account ids, the host's removals and in-room blocks. Never a position, a sign-in or a message.
-import { DriveHub, CODE, RESERVE_MS, type Principal, type SavedRoom } from '../../drive/hub';
+import { DriveHub, Meter, CODE, RESERVE_MS, type Principal, type SavedRoom } from '../../drive/hub';
 import type { Report } from '../../drive/directory';
 import { BEAT_S } from '../../drive/cost';
 import { Roads } from '../../drive/roads';
@@ -21,7 +21,7 @@ const closed = (socket:WebSocket, why:string) => {
   try { socket.close(4000,why); } catch { /* already closed */ }
 };
 const said = (why:string) => Response.json({ok:false,reason:why},{status:403});
-interface Seat { socket:WebSocket; uid:string; seen:Set<string>; times:number[]; blockAt:number }
+interface Seat { socket:WebSocket; uid:string; seen:Set<string>; meter:Meter; blockAt:number }
 /** what the Worker hands over with a socket, all of it checked there */
 export interface Entry { code:string; owner:string; principal:Principal; blocks:string[] }
 
@@ -76,7 +76,7 @@ export class DriveObject {
     if (joined.ok) {
       const id=joined.id;
       this.gone.delete(uid);
-      this.seats.set(id,{socket,uid,seen:new Set(),times:[],blockAt:-Infinity});
+      this.seats.set(id,{socket,uid,seen:new Set(),meter:new Meter(29,Date.now()),blockAt:-Infinity});
       socket.addEventListener('message',e=>{void this.message(id,e.data).catch(()=>{ this.count.errors++; this.drop(id,'server'); });});
       socket.addEventListener('close',()=>this.drop(id,'closed'));
       socket.addEventListener('error',()=>this.drop(id,'error'));
@@ -215,9 +215,7 @@ export class DriveObject {
     this.count.messages++;
     // Count every attempt before parsing. DriveHub separately meters positions.
     const at=Date.now();
-    seat.times=seat.times.filter(t=>at-t<1000);
-    seat.times.push(at);
-    if (seat.times.length>=30) return this.drop(id,'rate');
+    if (!seat.meter.take(at)) return this.drop(id,'rate');
     if (typeof raw!=='string' || raw.length>512 || encoder.encode(raw).length>512) return this.drop(id,'size');
     const refuse=(reason:string)=>this.send(id,{type:'error',ok:false,reason});
     let m:Record<string,unknown>;

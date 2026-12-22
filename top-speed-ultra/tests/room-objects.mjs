@@ -8,22 +8,25 @@ import { packAtlas } from '../server/rooms/src/atlas.ts';
 
 // A straight kilometre, 10 m across, starting at 0,0,0 toward +z.
 export const testRoad={version:1,strips:[[5,5,...Array.from({length:101},(_,i)=>[0,0,i*1000]).flat()]]};
-const packed=packAtlas(testRoad);
-const {outputFiles}=await build({
-  entryPoints:['server/rooms/src/worker.ts'], format:'esm', platform:'browser', bundle:true, write:false,
-  plugins:[{name:'straight',setup(b){
-    b.onResolve({filter:/\/roads\.ocmap$/},()=>({path:'road',namespace:'fixture'}));
-    b.onLoad({filter:/.*/,namespace:'fixture'},()=>({loader:'js',
-      contents:'export default new Uint8Array('+JSON.stringify([...new Uint8Array(packed)])+').buffer;'}));
-  }}],
-});
-const code='data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64');
+/** the Worker as one module, with this road map in it. The load run (online-load.mjs) passes the game's own */
+export async function workerCode(map) {
+  const {outputFiles}=await build({
+    entryPoints:['server/rooms/src/worker.ts'], format:'esm', platform:'browser', bundle:true, write:false,
+    plugins:[{name:'map',setup(b){
+      b.onResolve({filter:/\/roads\.ocmap$/},()=>({path:'road',namespace:'fixture'}));
+      b.onLoad({filter:/.*/,namespace:'fixture'},()=>({loader:'js',
+        contents:'export default Uint8Array.from(atob("'+Buffer.from(packAtlas(map)).toString('base64')+'"),c=>c.charCodeAt(0)).buffer;'}));
+    }}],
+  });
+  return 'data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64');
+}
+const straight=await workerCode(testRoad);
 export const origin='https://owner.invalid', api='https://rooms.invalid';
 export const account=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
 export const frame=(i,change={})=>({seq:i,t:i*100,x:0,y:0,z:4*i,h:0,travel:0,lift:0,v:40,car:'rossini-gt',paint:1,plate:'OC1234',character:'marcus-bell',...change});
 export const settle=async()=>{ for(let i=0;i<12;i++) await tick(); };
 
-class Socket extends EventTarget {
+export class Socket extends EventTarget {
   sent=[]; closed=null;
   accept(){}
   send(s){ if(this.closed!==null) throw Error('closed'); this.sent.push(JSON.parse(s)); }
@@ -38,7 +41,7 @@ class Socket extends EventTarget {
 }
 
 let epoch=0;
-export async function online(t,{env:settings={},failWrites=false}={}) {
+export async function online(t,{env:settings={},failWrites=false,code=straight,Line=Socket}={}) {
   // A fresh copy of the Worker for each test: its brakes live in the module.
   const {default:worker,DriveObject,DirectoryObject}=await import(code+'#'+(++epoch));
   t.mock.timers.enable({apis:['Date','setInterval'],now:Date.UTC(2026,11,21,20)+epoch*1e6});   // noon in Anaheim
@@ -49,7 +52,7 @@ export async function online(t,{env:settings={},failWrites=false}={}) {
       super(body,opts);
     }
   };
-  globalThis.WebSocketPair=class {constructor(){this[0]=this[1]=new Socket();}};
+  globalThis.WebSocketPair=class {constructor(){this[0]=this[1]=new Line();}};
   const db={policy:new Map(),bans:[],blocks:[],reports:[],testers:new Set(),down:false,calls:0};
   let killed=false;
   const env={
@@ -158,12 +161,15 @@ export async function online(t,{env:settings={},failWrites=false}={}) {
       for(let left=ms;left>0;left-=1000) {
         t.mock.timers.tick(Math.min(1000,left));
         await settle();
-        for(const ns of [env.DRIVE,env.DIRECTORY]) for(const o of ns.objects.values()) if(o.alarm!==null && o.alarm<=Date.now()) {
-          o.alarm=null;
-          await (await ns.wake(o)).alarm();
-          await settle();
-        }
+        await f.alarms();
         await each?.();
+      }
+    },
+    async alarms() {
+      for(const ns of [env.DRIVE,env.DIRECTORY]) for(const o of ns.objects.values()) if(o.alarm!==null && o.alarm<=Date.now()) {
+        o.alarm=null;
+        await (await ns.wake(o)).alarm();
+        await settle();
       }
     },
     async counts(){

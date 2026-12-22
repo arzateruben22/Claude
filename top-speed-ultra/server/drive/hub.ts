@@ -2,7 +2,7 @@
 // each room's own object holds one of these with that one room in it (server/rooms/src/drive.ts); the total across rooms
 // is the directory's (directory.ts). A trusted socket adapter supplies account id, age band, social permission and block
 // list. A snapshot never can.
-import { identity, motion, validSnapshot, type Relay, type Tune } from './protocol.ts';
+import { BANK_SECONDS, identity, motion, validSnapshot, type Relay, type Tune } from './protocol.ts';
 import type { Roads } from './roads.ts';
 
 export interface Principal {
@@ -22,6 +22,29 @@ export function makeCode() {
   return Array.from(bytes,b=>ALPHABET[b%ALPHABET.length]).join('');
 }
 
+/** So many messages in any second. A phone line that was held up lets go of everything it kept at once, so each tenth of a
+ *  second of silence lets one more through later (three seconds' worth at most), as long as the last four seconds together
+ *  stay within the same rate. So nobody can send more over time this way. */
+export class Meter {
+  private times:number[]=[];
+  private owed=0;
+  private last:number;
+  private max:number;
+  constructor(max:number,now:number) { this.max=max; this.last=now; }
+  take(now:number) {
+    const gap=now-this.last, {times,max}=this;
+    this.last=now;
+    if (gap>150) this.owed=Math.min(SILENT_MS/100,this.owed+Math.floor(gap/100));
+    while (times.length && now-times[0]>=4000) times.shift();
+    if (times.length>=max && now-times[times.length-max]<1000) {
+      if (!this.owed || times.length>=4*max) return false;
+      this.owed--;
+    }
+    times.push(now);
+    return true;
+  }
+}
+
 interface Member {
   accountId:string;
   code:string;
@@ -32,11 +55,14 @@ interface Member {
   // Where the car was when it last got anywhere, and when.
   parked:{x:number;z:number;since:number};
   live:boolean;
-  attempts:number[];
+  meter:Meter;
   refusals:number;
   lastReset:number;
   lastReport:number;
   balance:number;
+  // The quickest message so far, phone clock to server clock in ms, and the time given for slower ones before it, s.
+  quickest:number;
+  given:number;
   last?:Relay;
   airborneAt?:number;
   restarting?:boolean;
@@ -128,7 +154,7 @@ export class DriveHub {
   private newSeat(accountId:string,code:string,label:string,host:boolean):Member {
     const now=this.clock();
     return {accountId,code,id:crypto.randomUUID(),label,host,active:now,parked:{x:NaN,z:NaN,since:now},live:true,
-      attempts:[],refusals:0,lastReset:-Infinity,lastReport:-Infinity,balance:0};
+      meter:new Meter(15,now),refusals:0,lastReset:-Infinity,lastReport:-Infinity,balance:0,quickest:Infinity,given:0};
   }
 
   join(principal:Principal, code?:string, blocked:readonly string[]=[]) {
@@ -177,7 +203,7 @@ export class DriveHub {
       // rapid reconnect must not buy another free starting position.
       user.id=crypto.randomUUID();
       if (now-user.active>=SILENT_MS) {
-        user.last=undefined; user.balance=0; user.refusals=0; user.airborneAt=undefined;
+        user.last=undefined; user.balance=0; user.given=0; user.refusals=0; user.airborneAt=undefined;
       } else if (user.last) {
         user.last={...user.last,id:user.id};
         user.restarting=true;
@@ -235,18 +261,14 @@ export class DriveHub {
       }
       return result;
     };
-    // Sliding second, before parsing the pose or looking up the road. Cap the
-    // queue itself so a flood cannot create unbounded accounting overhead.
-    const attempts=user.attempts;
-    while (attempts.length && now-attempts[0]>=1000) attempts.shift();
-    if (attempts.length>=15) return reject('rate');
-    attempts.push(now);
+    // Counted before parsing the pose or looking up the road.
+    if (!user.meter.take(now)) return reject('rate');
     if (!validSnapshot(value,this.tune)) return reject('packet');
     const packet=Object.freeze({...value,id:user.id,label:user.label,at:now});
     // A new socket starts numbering again. Retain the trusted physical
     // anchor and previous valid sequence on corrections until it succeeds.
     const previous=user.restarting && user.last ? {...user.last,seq:-1,t:-1} : user.last;
-    let balance=0;
+    let balance=0, late=0;
     if (reset) {
       const bad=identity(previous,packet,this.tune);
       if (bad) return reject(bad);
@@ -257,7 +279,10 @@ export class DriveHub {
           !this.roads.covers(packet) || !this.roads.reset?.(user.last,packet)) return reject('reset');
       user.lastReset=now;
     } else {
-      const result=motion(previous,packet,now,user.balance,this.tune);
+      // Two messages' own times show when the earlier one was held up on its way: a drive that starts on a bad line. The
+      // phone's clock is only a claim, so all of it together never comes to more than the time a car may have in hand.
+      if (previous && !user.restarting) late=Math.min(BANK_SECONDS-user.given,Math.max(0,user.quickest-now+packet.t)/1000);
+      const result=motion(previous,packet,now,user.balance,this.tune,late);
       if (typeof result==='string') return reject(result);
       if (!this.roads.covers(packet) || (user.last && !this.roads.permits(user.last,packet))) return reject('road');
       balance=result;
@@ -269,6 +294,8 @@ export class DriveHub {
       if (now-user.airborneAt>2600) return reject('lift');
     } else user.airborneAt=undefined;
     user.active=now;
+    user.quickest=Math.min(user.restarting||!user.last ? Infinity : user.quickest,now-packet.t);
+    user.given+=late;
     user.restarting=false;
     user.refusals=0;
     user.balance=balance;

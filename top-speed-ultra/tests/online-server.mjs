@@ -252,6 +252,65 @@ test('the largest single move is 0.6 seconds, even with two seconds of banked cr
   assert(hub.submit(host,frame(2,{v:50,z:30.5})).ok);
 });
 
+test('a line held up for two and a half seconds, then everything at once: nothing honest refused, no speed gained',()=>{
+  const long=new Roads({version:1,strips:[[5,5,...Array.from({length:301},(_,i)=>[0,0,i*1000]).flat()]]});
+  // Pulling away, steady, and stopped dead by a wall in the middle of it. The phone skips a pose now and then.
+  const cars={away:s=>[4*s*s,8*s],steady:s=>[60*s,60],wall:s=>s<4?[60*s,60]:[240+4*(s-4)**2,8*(s-4)]};
+  for (const [name,car] of Object.entries(cars)) for (const from of [0,200,2500]) {
+    const {hub,time}=setup(long);
+    let at=0;
+    for (let i=0;i<60;i++) {
+      if (i%9===4) continue;
+      const t=i*100, held=t>=from && t<from+2500;
+      at=Math.max(at,(held?from+2500:t)+50);
+      time(at);
+      const [z,v]=car(t/1000), ack=hub.submit(host,frame(i,{t,z,v}));
+      assert(ack.ok,`${name}, held from ${from} ms, message ${i}: ${ack.reason}`);
+    }
+  }
+});
+test('messages held back buy no more of them: a burst only after a silence, never over fifteen a second for long',()=>{
+  const flood=(every,count,ms)=>{
+    const {hub,time}=setup();
+    let n=0; const passed=[];
+    for(let at=0;at<=ms;at+=every) {
+      time(at);
+      let k=0;
+      while(k<count && hub.submit(host,frame(n++,{v:0,z:1})).ok) k++;
+      passed.push(k);
+    }
+    return passed;
+  };
+  assert.deepEqual(flood(2500,60,2500),[15,40]);
+  for(const every of [160,400,1000,1500,2900]) {
+    const passed=flood(every,60,30000), sum=passed.reduce((a,b)=>a+b);
+    assert(sum<=15*34,`a burst every ${every} ms: ${sum} messages in 30 s`);
+  }
+});
+test('a false phone clock and every trick with silence gain three seconds of road once, never speed',()=>{
+  const long=new Roads({version:1,strips:[[5,5,...Array.from({length:1001},(_,i)=>[0,0,i*1000]).flat()]]});
+  const v=50;
+  for (const lie of [0,300,5000]) {
+    const {hub,time}=setup(long);
+    let z=0, seq=0, t=0;
+    assert(hub.submit(host,frame(seq++,{v,z,t})).ok);
+    for (let ms=0;ms<60000;) {
+      const silence=ms%6000===0 && ms>0;
+      ms+=silence ? 2000 : 200;
+      time(ms);
+      // A step that is too long first, of every size, then the honest one.
+      for (const step of [10+(seq*7%31)*.8,10]) {
+        t+=100+lie;
+        const ack=hub.submit(host,frame(seq++,{v,z:z+step,t}));
+        if (ack.ok) { z+=step; break; }
+        assert.notEqual(ack.disconnect,true,'at '+ms);
+      }
+      assert(z<=v*(ms/1000+3)+.5+v*.1+1e-6,`${z} m after ${ms} ms, clock +${lie}`);
+    }
+    assert(z>v*50);
+  }
+});
+
 test('an early tick borrows once, never half a metre or another tick per message',()=>{
   const {send}=setup();
   assert(send(0,{v:10}).ok);

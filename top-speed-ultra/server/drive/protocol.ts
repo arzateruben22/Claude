@@ -42,27 +42,30 @@ export function identity(previous:Relay|undefined, p:Snapshot, tune:Tune) {
 }
 
 export const STEP_SECONDS = .6;
-const BANK_SECONDS = 2, JITTER_SECONDS = .1;
+/** the time a car may have in hand, s: as long as a line may be silent (hub.ts) */
+export const BANK_SECONDS = 3;
+const JITTER_SECONDS = .1;
 
-export function motion(previous:Relay|undefined, p:Snapshot, now:number, balance:number, tune:Tune) {
+/** The car's balance after this move, or why not. Below 0: seconds in hand, for messages a bad line held back and now
+ *  brings together. Above 0: metres ahead of its time. `late` is time the last message is now known to have lost on the way. */
+export function motion(previous:Relay|undefined, p:Snapshot, now:number, balance:number, tune:Tune, late=0) {
   const bad=identity(previous,p,tune);
   if (bad) return bad;
   if (!previous) return 0;
   const a=previous;
-  // Budget only server time. A late message can leave up to two seconds of
-  // credit. An early one can borrow a single tick, not one tick per packet.
+  // Budget only server time. An early message can borrow a single tick, not one tick per packet.
   // The half-metre quantisation tolerance is also cumulative, even at rest.
   const elapsed=Math.max(0,(now-a.at)/1000);
-  const dt=Math.min(elapsed+JITTER_SECONDS,STEP_SECONDS);
   const before=Math.abs(a.v), after=Math.abs(p.v), speed=Math.max(before,after);
+  const dx=p.x-a.x, dz=p.z-a.z, distance=Math.hypot(dx,dz), travelled=Math.max(0,balance)+distance;
+  // Time in hand is kept as time. Kept as metres at the speed of the moment, a car that hit a wall or pulled away while
+  // its line was held up had none left, and its next honest messages were refused.
+  const have=elapsed+Math.max(0,-balance)+late, over=travelled-speed*have;
+  // A pose the phone skipped inside a held-up bunch is a longer step, paid from the time in hand.
+  const dt=Math.min(Math.max(elapsed,speed>0 ? Math.min(have,distance/speed) : 0)+JITTER_SECONDS,STEP_SECONDS);
   // A wall hit can stop a car immediately. Accelerating away is still bounded.
   if (after-before>35*dt+.5) return 'speed';
-  const dx=p.x-a.x, dz=p.z-a.z, distance=Math.hypot(dx,dz);
-  const next=Math.max(-speed*BANK_SECONDS,balance+distance-speed*elapsed);
-  // Messages held up together arrive with no time between them. A pose the phone skipped inside such a bunch is a longer
-  // step, paid from the time already banked. The total above is unchanged, and so is the longest step.
-  const step=Math.min(elapsed+JITTER_SECONDS+Math.max(0,-balance)/Math.max(speed,1),STEP_SECONDS);
-  if (next>.5+speed*JITTER_SECONDS || distance>.5+speed*step ||
+  if (over>.5+speed*JITTER_SECONDS || distance>.5+speed*dt ||
       Math.abs(p.y-a.y)>.5+25*dt || Math.abs(p.lift-a.lift)>.5+20*dt) return 'teleport';
   // Compare against the velocity vector, not the direction of the bonnet.
   const side=dx*Math.cos(a.travel)-dz*Math.sin(a.travel);
@@ -70,5 +73,5 @@ export function motion(previous:Relay|undefined, p:Snapshot, now:number, balance
   if (Math.abs(side)>.5+14*dt || along*Math.sign(a.v+p.v)<-.5-5*dt) return 'teleport';
   // A wall impact may spend the last borrowed tick while stopping.
   // Scale the carry to the new speed so a stationary follow-up can settle.
-  return Math.max(-after*BANK_SECONDS,Math.min(.5+after*JITTER_SECONDS,next));
+  return over>0 ? Math.min(.5+after*JITTER_SECONDS,over) : -Math.min(BANK_SECONDS,have-(speed>0 ? travelled/speed : 0));
 }
