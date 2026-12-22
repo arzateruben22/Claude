@@ -30,7 +30,7 @@ export function ActivityChooser({ game, onStart, onTag, onBack }: {
         <span>
           <small>Cops &amp; Robbers · vs the computer · 90 s</small>
           <b>{here ? 'Cops & Robbers here' : 'Cops & Robbers'}</b>
-          <span>Got the bag? Run. No bag? Touch them to steal it.</span>
+          <span>Got the bag? Run. No bag? Splash them till it pops.</span>
         </span>
         <span className="activity-pay">+40<small>credits</small></span>
       </button>}

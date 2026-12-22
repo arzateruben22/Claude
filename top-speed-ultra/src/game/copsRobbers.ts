@@ -238,3 +238,9 @@ export function saveTagRecord(cash: number, win: boolean) {
   try { localStorage.setItem(BEST, String(out.best)); localStorage.setItem(STREAK, String(out.streak)); } catch { /* storage is optional */ }
   return out;
 }
+
+// The first round ever on this device teaches (three lines on the windscreen, an easier driver) until one is finished
+const TAUGHT = 'oc.tag.taught.v1';
+export function tagTaught(set?: true) {
+  try { if (set) localStorage.setItem(TAUGHT, '1'); return localStorage.getItem(TAUGHT) === '1'; } catch { return false; }
+}

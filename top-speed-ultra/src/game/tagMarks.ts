@@ -61,20 +61,22 @@ export class TagMarks {
 
   /** each frame: the rival's roof (null: none on the street) and its role; the drop (null: none); `night` 0..1 */
   frame(cam: THREE.Camera, dt: number, rival: { x: number; y: number; z: number } | null, robber: boolean,
-        drop: { x: number; y: number; z: number } | null, night: number, stash: { x: number; y: number; z: number } | null = null) {
+        drop: { x: number; y: number; z: number } | null, night: number, stash: { x: number; y: number; z: number } | null = null,
+        /** `drop` is the loose bag (splashView.ts draws the bag itself: no disc); `near`: the rival is in reach of your paint */
+        loose = false, near = false) {
     this.t += dt;
     cam.getWorldPosition(this.eye); cam.getWorldQuaternion(this.face);
     const lift = 0.7 + 0.3 * clamp(night, 0, 1);
     this.beacon.visible = !!rival;
     if (rival) {
       this.beaconMat.color.set(robber ? TAG_GOLD : TAG_BLUE);
-      this.beaconMat.opacity = lift * (0.85 + 0.15 * Math.sin(this.t * 6));
+      this.beaconMat.opacity = near ? 1 : lift * (0.72 + 0.13 * Math.sin(this.t * 6));
       this.beacon.position.set(rival.x - ORIGIN.x, rival.y + 1.9, rival.z - ORIGIN.z);
       this.beacon.quaternion.copy(this.face);
-      this.beacon.scale.set(2.6, 10.4, 1);
+      this.beacon.scale.set(near ? 3.6 : 2.6, near ? 14.4 : 10.4, 1);   // (in reach: the roof light swells)
     }
     const on = !!drop;
-    this.disc.visible = this.glow.visible = on;
+    this.glow.visible = on; this.disc.visible = on && !loose;
     if (drop) {
       const x = drop.x - ORIGIN.x, z = drop.z - ORIGIN.z, y = drop.y + 1.3 + Math.sin(this.t * 2.2) * 0.1;
       this.disc.position.set(x, y, z); this.glow.position.set(x, y, z);

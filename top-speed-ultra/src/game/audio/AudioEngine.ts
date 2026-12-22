@@ -206,6 +206,21 @@ export class AudioEngine {
     g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
   }
   pickup() { this.tone(1320, 0.12, 0.07, 'sine', this.engineBus); this.tone(1980, 0.2, 0.045, 'triangle', this.engineBus); }
+  // Cops & Robbers' paint: a soft round "bloop" as the mitt tosses a ball, a wet "splat" where it lands (`count` 1..3
+  // climbs a step for each splash that counts toward the bag), and the bag popping loose. Toy sounds, all of them.
+  private glide(from: number, to: number, dur: number, gain: number, type: OscillatorType = 'sine', delay = 0) {
+    const ctx = this.ctx; if (!ctx || !this.engineBus) return;
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.engineBus); o.start(t); o.stop(t + dur + 0.03);
+  }
+  bloop(k = 1) { this.glide(210, 520, 0.13, 0.22 * k); this.glide(420, 1040, 0.1, 0.05 * k, 'triangle', 0.02); }
+  splat(k = 1, count = 0) {
+    this.burst(0.2, 'lowpass', 1500, 0.4 * k, 0.8, 260, this.engineBus); this.glide(300, 90, 0.16, 0.24 * k);
+    if (count) this.glide(523 * [1, 1.26, 1.5][Math.min(2, count - 1)], 540 * [1, 1.26, 1.5][Math.min(2, count - 1)], 0.24, 0.12, 'triangle', 0.05);
+  }
+  pop3() { [523, 659, 784, 1047].forEach((f, i) => this.glide(f, f * 1.01, 0.22, 0.13, 'triangle', i * 0.06)); this.glide(140, 60, 0.3, 0.3); }
   // a pickup used (owner's Sunday list, 2026-12-17: effects you can feel): an original sting, all synthesized here, one
   // per item: a rising three-note figure on two detuned voices (a fifth over its root) through a filter that opens, over
   // a low swell and an air whoosh. Clear Path climbs bright and quick, Focus Time is lower and slower with a falling

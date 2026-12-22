@@ -223,6 +223,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [panel, setPanelState] = useState<Panel>(() => (storeReturnPending() ? 'store' : null));   // back from Stripe or a sign-in link
   const [mapHome, setMapHome] = useState<string | undefined>(undefined);   // the World Map opened from Lifestyle, on a home
   const [busy, setBusy] = useState(true);
+  // Cops & Robbers from the menu: one tap, and the menu stays up (its card says so) until the seat is ready, so there is
+  // no second screen on the way in. The city still has to be built once
+  const [tagWait, setTagWait] = useState(false);
   const [loadingText, setLoadingText] = useState('Starting the engine');
   // the loading bar's share done (0..1) while the game measures its work (the build, the warm-up); null: it runs on its own
   const [loadProgress, setLoadProgress] = useState<number | null>(null);
@@ -442,7 +445,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadingOn = (screen === 'loading' || busy || benchBoot || !!stillsBoot) && !error;
+  const loadingOn = (screen === 'loading' || (busy && !tagWait) || benchBoot || !!stillsBoot) && !error;
   // the menu's car pictures: once the menu is up (under the loading screen) and the graphics check is done, wait for every
   // card's still (ShowroomStill marks its canvas data-ready) or STILLS_MAX_MS, whichever comes first
   useEffect(() => {
@@ -463,7 +466,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     return () => clearTimeout(t);
   }, [loadingOn]);
 
-  const inMenu = screen === 'menu' && !directTitle && !busy && !error;
+  const inMenu = screen === 'menu' && !directTitle && (!busy || tagWait) && !error;
   // in a drive the queue rations rewards and tips (notices.ts quiet)
   useEffect(() => { notices.quiet = !inMenu; }, [notices, inMenu]);
   // The graphics check: on this device's first run it starts on its own on the menu (about 5 s, Skip on its card); Settings
@@ -544,13 +547,16 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // Restart and Drive again repeat the trip without overwriting the player's saved start or exit.
   const clubTrip = useRef<ClubDrive>();
   const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current, activity?: string, tag = false) => {
+    if (tagWait) return;
+    const fromMenu = tag && screen === 'menu';
     if (activity || tag) club = undefined;
     clubTrip.current = club;
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
-    setScreen('playing');
+    if (fromMenu) setTagWait(true); else setScreen('playing');
     if (club || activity) game.current?.setErrand(null);
     // (Cops & Robbers lands on the Platinum Triangle's streets, the menu's "start at" landing, then the round starts in the drive)
-    void game.current?.start(t === 'free' || tag ? 'free' : 'survival', tag ? 'Anaheim: Platinum Triangle' : club?.start ?? settings.start, t === 'free' || tag ? null : t, { intro: true, explicitStart: !!club || !!activity || tag, ghost: club?.ghost, activity, tag });
+    const going = game.current?.start(t === 'free' || tag ? 'free' : 'survival', tag ? 'Anaheim: Platinum Triangle' : club?.start ?? settings.start, t === 'free' || tag ? null : t, { intro: true, explicitStart: !!club || !!activity || tag, ghost: club?.ghost, activity, tag });
+    if (fromMenu) void Promise.resolve(going).finally(() => { setTagWait(false); setScreen((s) => (s === 'menu' ? 'playing' : s)); });
     if (activity || tag) return;
     // the new HUD on a phone (hud-layout.css): View and Go to left the top bar for the quick menu; say so once
     if (layout !== 'desk') {
@@ -843,16 +849,17 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             );
           })}
           {/* the third mode (2026-12-21): Cops & Robbers, a 90 s round of tag for a bag of cash against the computer in
-              Anaheim. Its own wide card under the two (a .tag-cell, so the two modes' cards keep their own rules) */}
+              Anaheim. A tap plays it at once (the arrow keys only select it, Enter plays). Its own wide card under the two (a .tag-cell, so the two modes' cards keep their own rules) */}
           <div className={'tag-cell' + (tagPick ? ' on' : '')} data-tile="tag">
             <button type="button" className="mode" role="radio" aria-checked={tagPick} tabIndex={tagPick ? 0 : -1} aria-describedby="tag-line"
-              onClick={() => { setTagPick(true); if (tile !== 'free') update({ tile: 'free' }); }}>
+              aria-busy={tagWait}
+              onClick={() => { setTagPick(true); if (tile !== 'free') update({ tile: 'free' }); drive('free', undefined, undefined, true); }}>
               <svg className="tag-ico" viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">
                 <path d="M8 3h8l-2.2 4h-3.6zM9.5 8h5c3.2 2.4 5.5 6 5.5 9.2 0 2.6-2 3.8-4.5 3.8h-7C6 21 4 19.8 4 17.2 4 14 6.3 10.4 9.5 8z" fill="currentColor" />
                 <path d="M12 11v7M14 12.4c-.6-.6-1.3-.8-2-.8-1.2 0-2 .6-2 1.5 0 2 4 1 4 3 0 .9-.8 1.5-2 1.5-.8 0-1.6-.3-2.1-.9" stroke="#0b0f1a" strokeWidth="1.5" fill="none" />
               </svg>
-              <span className="mode-text"><i>03</i><b>Cops &amp; Robbers</b><span>Got the bag? Run. No bag? Touch them to steal it.</span></span>
-              <span className="tag-sub">vs the computer · 90 s</span>
+              <span className="mode-text"><i>03</i><b>Cops &amp; Robbers</b><span>{tagWait ? 'Getting your seat ready' : 'Got the bag? Run. No bag? Splash them till it pops.'}</span></span>
+              <span className="tag-sub">{tagWait ? <span className="tag-wait" style={{ '--k': loadProgress ?? 0 } as CSSProperties} /> : 'Tap to play · vs the computer'}</span>
             </button>
           </div>
         </div>
@@ -868,10 +875,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>}
         {/* Free Drive runs light traffic with no picker (owner, 2026-11-24); Pursuit says what its run is */}
         {pursuitOn && <div className="mp-brief mode-line" id="mode-line">{DIFFICULTY[tile as Difficulty].line}</div>}
-        {tagPick && <div className="mp-brief mode-line" id="tag-line">Anaheim's Platinum Triangle. The Robber banks cash while moving; the Cop steals the bag with a touch. Most cash at 0:00 wins.</div>}
+        {tagPick && <div className="mp-brief mode-line" id="tag-line">Anaheim's Platinum Triangle. The Robber banks cash while moving; three splashes of paint pop the bag loose, and whoever grabs it runs. Most cash at 0:00 wins.</div>}
       </section>
       <div className="mp-go">
-        <button type="button" className={'btn primary go' + (pursuitOn ? ' pursuit' : tagPick ? ' tag' : '')} onClick={() => drive(undefined, undefined, undefined, tagPick)}><span>{pursuitOn ? 'Start pursuit' : tagPick ? 'Start round' : 'Start run'}</span></button>
+        <button type="button" disabled={tagWait} className={'btn primary go' + (pursuitOn ? ' pursuit' : tagPick ? ' tag' : '')} onClick={() => drive(undefined, undefined, undefined, tagPick)}><span>{pursuitOn ? 'Start pursuit' : tagPick ? 'Start round' : 'Start run'}</span></button>
         <div className="mp-side">
           <button type="button" className="mp-pb" onClick={openBoard} aria-label={`${tile === 'free' ? 'Best drift' : 'Personal best'} ${pb > 0 ? fmtScore(pbKind, pb) : 'none yet'}. Open Bests`}>
             <small>{tile === 'free' ? 'Best drift' : 'Personal best'}</small><b>{pb > 0 ? fmtScore(pbKind, pb) : '—'}</b>
@@ -908,7 +915,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {playing && mode === 'free' && !busy && !lost && !panel && game.current && !tagOn &&
         <ActivityHUD ref={activityHud} game={game.current} />}
       {playing && mode === 'free' && !busy && !lost && !panel && game.current &&
-        <TagHud ref={tagHud} game={game.current} />}
+        <TagHud ref={tagHud} game={game.current} touch={coarse || settings.showTouch} />}
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its
           square frame and says it is a live view. Tap cycles map, sky camera, off. */}
       {playing && settings.corner !== 'off' && (

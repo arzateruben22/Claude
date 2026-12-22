@@ -57,7 +57,7 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   useEffect(() => () => {
     // A pause can unmount the controls before the browser sends pointerup.
     start.current = null; slideRef.current = null; gasId.current = null;
-    input.touch.gas = input.touch.brake = input.touch.handbrake = false;
+    input.touch.gas = input.touch.brake = input.touch.handbrake = input.touch.splash = false;
     input.touch.steer = 0;
   }, [input]);
   // the one-time hint: the first time BRAKE is pressed on this device (when the drive is surely on screen and the thumb is
@@ -84,12 +84,20 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
     if (which === 'gas') {
       if (on ? gasId.current !== null : gasId.current !== e.pointerId) return;
       gasId.current = on ? e.pointerId : null;
+      if (!on) input.setSplash(false);
     }
     input.touch[which] = on;
     (e.currentTarget as HTMLElement).classList.toggle('down', on);
     if (on) try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* fine */ }
   };
 
+  // Cops & Robbers: a thumb slid from GAS up onto the SPLASH button splashes, still on the gas (TagHud.tsx has the button)
+  const gasMove = (e: React.PointerEvent) => {
+    if (!input.splashLive || gasId.current !== e.pointerId) return;
+    const b = document.querySelector('[data-splash]')?.getBoundingClientRect();
+    const on = !!b && e.clientX >= b.left - 8 && e.clientX <= b.right + 8 && e.clientY <= b.bottom + 4;
+    if (on !== input.touch.splash) input.setSplash(on);
+  };
   // the handbrake on or off (the brake the other way while the thumb is down)
   const pull = (on: boolean, held = true) => {
     if (input.touch.handbrake === on) return;
@@ -143,7 +151,7 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
             onContextMenu={(e) => e.preventDefault()}
             aria-label="Brake. Slide up from it and hold for the handbrake, to drift"><BrakeEmblem /><span>BRAKE</span></div>
         </div>
-        <div className="pedal gas" onPointerDown={pedal('gas', true)} onPointerUp={pedal('gas', false)} onPointerCancel={pedal('gas', false)} onLostPointerCapture={pedal('gas', false)} role="button" aria-label="Accelerate"><Ico name="speed" /><span>GAS</span></div>
+        <div className="pedal gas" onPointerDown={pedal('gas', true)} onPointerMove={gasMove} onPointerUp={pedal('gas', false)} onPointerCancel={pedal('gas', false)} onLostPointerCapture={pedal('gas', false)} role="button" aria-label="Accelerate"><Ico name="speed" /><span>GAS</span></div>
       </div>
     </div>
   );

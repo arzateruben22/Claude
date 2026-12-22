@@ -8,6 +8,8 @@
   font: 600 12px/1.15 var(--hud-sans); --tag-side: #ffcf4a;
 }
 .tag-hud[data-role="cop"] { --tag-side: #5aa9ff; }
+.app[data-hud="pl"] .tag-line-ws { font-size: 15px; }
+.app[data-hud="desk"] .tag-line-ws { font-size: 19px; }
 .app[data-hud="desk"] .tag-hud { left: 50%; transform: translateX(-50%); top: calc(var(--sa-t) + 54px); width: 300px; }
 .app[data-hud="pl"] .tag-hud {
   top: calc(var(--sa-t) + 10px); left: calc(var(--sa-l) + 254px);
@@ -34,6 +36,41 @@
 .tag-stash { min-height: 18px; padding-top: 3px; border-top: 1px solid #2a3a52; color: #ffcf4a; font: 700 11px/1.1 var(--f-mono); text-transform: uppercase; }
 .tag-stash .tag-to { color: #ffcf4a; font-size: 12px; }
 .tag-stash b { font: 800 12px/1.1 var(--f-mono); }
+
+/* three splashes on the bag holder: the paint of the side doing the splashing */
+.tag-drops { display: inline-flex; gap: 4px; }
+.tag-drops i { width: 12px; height: 12px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; box-shadow: inset 0 0 0 1.5px #5aa9ff; }
+.tag-drops i[data-on] { background: #5aa9ff; box-shadow: 0 0 7px #5aa9ffcc; animation: tag-drop-in 260ms cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes tag-drop-in { from { transform: scale(2.2); } }
+/* the one line on the windscreen: under the pill, over the sky, one at a time */
+.tag-line-ws { position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); margin: 0; padding: 7px 14px 8px; width: max-content; max-width: calc(100vw - 28px); box-sizing: border-box;
+  border-radius: 999px; text-align: center; font: 800 16px/1.15 var(--hud-sans); color: #fff; background: #081321e0; box-shadow: 0 0 0 1.5px var(--tag-side); animation: tag-line-in 220ms ease-out; }
+@keyframes tag-line-in { from { transform: translate(-50%, 8px); } }
+.app[data-hud="pp"] .tag-line-ws { left: calc(50vw - var(--sa-l) - 10px); }
+
+/* SPLASH: the right thumb, 12 px over GAS */
+.tag-splash { position: absolute; right: calc(var(--sa-r) + 15px); bottom: calc(var(--ctl-b) + var(--nh-gas-h, 132px) + 12px); z-index: 4; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  --p: #2f8dff; --ink: #fff; color: var(--ink); font: 800 12.5px/1 var(--hud-sans); letter-spacing: .03em; text-transform: uppercase;
+  background: radial-gradient(circle at 36% 26%, #ffffff4d, transparent 42%), radial-gradient(circle, var(--p) 0 62%, transparent 63%), conic-gradient(#fff var(--tank), #0b1626 0); box-shadow: 0 0 0 2px #06101dcc, 0 5px 14px #0007; }
+.tag-splash[data-role="cop"] { --p: #1564d6; }
+.tag-splash[data-role="robber"] { --p: #ffb51f; --ink: #241500; }
+.tag-splash svg { display: block; }
+.tag-splash[data-fair] { box-shadow: 0 0 0 3px #fff, 0 0 22px 6px var(--p); animation: tag-ready .7s ease-in-out infinite; }
+.tag-splash[data-empty] svg { opacity: .55; }
+.tag-splash:active { transform: scale(.93); }
+@keyframes tag-ready { 50% { transform: scale(1.05); } }
+
+/* splashed: paint on the outer 18 % of the view for a second, clear of the middle */
+.tag-view { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --p: #2f8dff; animation: tag-view-out 1.05s ease-in forwards; }
+.tag-view[data-by="robber"] { --p: #ffb51f; }
+.tag-view i { position: absolute; width: 22%; aspect-ratio: 1; border-radius: 48% 52% 60% 40% / 55% 42% 58% 45%; background: radial-gradient(circle at 35% 28%, #ffffffb0 0 7%, transparent 9%), var(--p); box-shadow: 0 0 18px var(--p); max-width: 15vh; }
+.tag-view i:nth-child(-n+3) { left: -5%; } .tag-view i:nth-child(n+4) { right: -5%; }
+.tag-view i:nth-child(1) { top: 26%; } .tag-view i:nth-child(2) { top: 41%; width: 13%; left: 1%; transform: rotate(60deg); } .tag-view i:nth-child(3) { top: 52%; transform: rotate(140deg); }
+.tag-view i:nth-child(4) { top: 22%; transform: rotate(200deg); } .tag-view i:nth-child(5) { top: 36%; width: 12%; right: 2%; } .tag-view i:nth-child(6) { top: 46%; transform: rotate(300deg); }
+@keyframes tag-view-out { 0% { transform: scale(1.12); } 12% { transform: none; } 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(2%); } }
+/* a round has one view, no drift score and no ability: those keys and boxes step aside */
+.app:has(.tag-hud) :is(.tbtn.view, .hud-road, .hud-drift, .hud-bests, .hud-ability, .hud-thrustbtn) { display: none !important; }
 
 /* The result: the AGAIN and Free Drive buttons are the only things that take touches. */
 .tag-result {
@@ -62,7 +99,7 @@
 /* (a round has no drift score: the drift and bests chips step aside on a narrow screen, as for the activity recap) */
 @media (max-width: 689px) { .app:has(.tag-result, .tag-hud) :is(.hud-road, .hud-drift, .hud-bests) { visibility: hidden; } }
 @keyframes tag-pulse { 50% { filter: brightness(1.25); } }
-@media (prefers-reduced-motion: reduce) { .tag-hud[data-last] .tag-pill time { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tag-hud[data-last] .tag-pill time, .tag-splash, .tag-splash[data-fair], .tag-line-ws, .tag-drops i[data-on] { animation: none; } .tag-view { display: none; } }
 
 /* the menu's third card: wide under the two slanted ones, the bag's gold when picked */
 .tag-cell { grid-column: 1 / -1; position: relative; border-radius: 10px; color: var(--dim);
@@ -87,3 +124,8 @@
 :root[data-theme="light"] .themed .tag-cell:not(.on) .mode-text b { color: var(--ink); }
 .btn.primary.go.tag { background: linear-gradient(90deg, #ffcf4a, #ff9b3d); color: #1a1000; }
 .pause-tag { width: 100%; margin-top: 8px; color: #1a1000 !important; background: #ffcf4a !important; border-color: #ffe08a !important; }
+
+.tag-cell .mode[aria-busy="true"] { cursor: progress; }
+.tag-wait { display: block; width: 92px; height: 5px; border-radius: 3px; overflow: hidden; background: #ffffff2e; }
+.tag-wait::after { content: ""; display: block; height: 100%; background: linear-gradient(90deg, #ffcf4a, #5aa9ff); transform-origin: left; transform: scaleX(calc(.06 + .94 * var(--k))); transition: transform 200ms linear; }
+.app:has(.tag-cell .mode[aria-busy="true"]) .overlay.menu { pointer-events: none; }

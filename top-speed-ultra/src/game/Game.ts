@@ -102,8 +102,10 @@ import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
 import { LOT_START } from '../onfoot/lot57/coords';
 import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad, isVenueRoad as isVenueRoadLabel } from './venue-names';
-import { ARENA, ARENA_START, STASH_AT, TAG, TagRules, handsOver, saveTagRecord, tagRecord, type Ring, type Side, type TagEvent } from './copsRobbers';
-import { TagBot, lotDoor } from './anaheim/TagBot';
+import { ARENA, ARENA_START, STASH_AT, TAG, TagRules, handsOver, saveTagRecord, tagRecord, tagTaught, type Ring, type Side, type TagEvent } from './copsRobbers';
+import { FIRST_TUNE, TUNE, TagBot, lotDoor } from './anaheim/TagBot';
+import { SPLASH, Splash, type Body as SplashBody } from './splash';
+import { SplashView } from './splashView';
 import { mountTagFoot, type TagFoot } from '../ui/tagFoot';
 import { travelLane } from './anaheim/Turnaround';
 import { TagMarks } from './tagMarks';
@@ -459,8 +461,23 @@ export class Game {
   // Drive, same car, same street. Credits: a win 40, a loss 20, paid once a round, and only after 60 s of your own
   // driving with no Auto-drive and no ad-continued run. The on-foot stash at Diamond Boulevard is the brief's step 7:
   // the arena already holds that lot, and its lot is exempt from the venue-road handover (copsRobbers.ts handsOver).
+  // First person and paint (owner, 2026-12-21: "a pov type of video game pursuit ... the gun isn't actually a gun";
+  // owner-refs/briefs/cops-robbers-pov-2026-12-21.md): the whole round is seen from the seat, both sides lob paint from a
+  // mitt (splash.ts, splasher.ts, splashView.ts), three splashes pop the bag and a grab flips the roles. A touch does
+  // nothing. The first round ever opens as Cop against an easier driver and teaches with three lines on the windscreen.
   private tag: {
     rules: TagRules; bot: TagBot; ring: Ring; first: Side;
+    paint: Splash;
+    /** the first round ever on this device: the easier driver and the three lines */
+    lesson: boolean;
+    /** the line on the windscreen (one at a time) and its seconds left */
+    line: string; lineT: number; step: number;
+    /** counts for the HUD: splashes on you, splashes you landed */
+    onMe: number; onIt: number;
+    /** your speed limit while splashed as Cop (m/s) */
+    cap: number;
+    /** the player's own view, given back after the round */
+    cam: CamMode;
     manual: number; auto: boolean; notices: number; outSaid: boolean; paid: number;
     random: () => number;
     result: null | { win: boolean; you: number; rival: number; streak: number; best: number; newBest: boolean; credits: number; why: string; left: number };
@@ -472,8 +489,7 @@ export class Game {
       took: boolean; lost: boolean;
     };
   } | null = null;
-  private tagFirst: Side = 0;
-  private tagSaying = false;
+  private tagFirst: Side = 1;   // (the first round opens as Cop: the first splash comes sooner)
   // notices held while a round is live (critical, result and the break reminder), shown when its result card is up
   private tagHeld: [string, 'good' | 'bad' | 'info' | undefined, 'critical' | 'result' | 'reward' | 'tip' | undefined][] = [];
   private tagFlush() {
@@ -505,12 +521,77 @@ export class Game {
     const link = this.city.graph.links[Math.floor((-this.path.id - 1) / 2)];
     return !!link && !handsOver(link.label);
   }
-  private tagSay(text: string, kind: 'good' | 'bad' | 'info' = 'info') {
+  // a round's own notice: one line on the windscreen (TagHud.tsx), at most TAG.NOTICES a round
+  private tagSay(text: string, seconds = 4) {
     const t = this.tag;
     if (!t || t.notices >= TAG.NOTICES) return;
     t.notices++; this.tagNotices.push(text);
-    this.tagSaying = true;
-    try { this.ev.toast(text, kind); } finally { this.tagSaying = false; }
+    t.line = text; t.lineT = seconds; this.hudT = 0;
+  }
+  /** the paint in the world (three draw calls) and each side's body for it, made once */
+  readonly splashView = new SplashView();
+  private readonly tagMe: SplashBody = { x: 0, y: 0, z: 0, v: 0, h: 0 };
+  private readonly tagIt: SplashBody = { x: 0, y: 0, z: 0, v: 0, h: 0 };
+  private readonly tagSides: [SplashBody, SplashBody | null] = [this.tagMe, null];
+  private readonly tagHold: [boolean, boolean] = [false, false];
+  private readonly tagNest = new THREE.Vector3();
+  /** the SPLASH button (or F, Enter, the pad's right bumper) went down: one ball */
+  splashTap() { const t = this.tag; if (t && !t.result && !t.visit && !this.paused) t.paint.tap(0); }
+  /** the two drivers can lob at each other: on the same street or two that meet, so never through a building */
+  private tagClear(other: Path) {
+    const g = this.city?.graph; if (!g) return false;
+    const a = g.links[Math.floor((-this.path.id - 1) / 2)], b = g.links[Math.floor((-other.id - 1) / 2)];
+    return !!a && !!b && (a === b || a.from === b.from || a.from === b.to || a.to === b.from || a.to === b.to);
+  }
+  private tagBodies() {
+    const t = this.tag!, p = this.phys, u = t.bot.unit, me = this.tagMe, it = this.tagIt, n = this.tagNest;
+    me.x = p.x; me.z = p.z; me.y = p.y - p.altitude; me.v = p.vx; me.h = p.psi;
+    // (the scoop's place as last drawn; none yet, or the car has since moved on without a frame: over the car)
+    if (n.lengthSq() > 0 && Math.hypot(n.x - p.x, n.z - p.z) < 4) { me.sx = n.x; me.sy = n.y; me.sz = n.z; } else me.sx = me.sy = me.sz = undefined;
+    if (u) { it.x = u.x; it.z = u.z; it.y = u.y; it.v = u.v; it.h = u.h; }
+    this.tagSides[1] = u ? it : null;
+    return this.tagSides;
+  }
+  private tagPaint(dt: number) {
+    const t = this.tag!, s = t.paint, u = t.bot.unit;
+    const bodies = this.tagBodies();
+    this.tagHold[0] = this.input.splashHeld;
+    if (t.bot.splash(dt, s.fair[1])) s.tap(1);
+    for (const e of s.step(dt, bodies, this.tagHold, !!u && this.tagClear(u.path))) {
+      if (e.kind === 'launch') {
+        if (e.by === 0) { this.car.splasher.flick(); haptic([8]); if (t.lesson && t.step === 0) t.lineT = Math.min(t.lineT, 6); }
+        this.audio.bloop(e.by === 0 ? 1 : 0.35);
+      } else if (e.kind === 'land') {
+        const m = s.marks[(s.lastMark)]; this.splashView.burst(m.x, m.y, m.z, e.by, 0, 0, 7);
+        this.audio.splat(e.by === 0 ? 0.35 : 0.25);
+      } else if (e.kind === 'splash') {
+        this.hudT = 0;
+        const b = bodies[e.by === 0 ? 1 : 0]!;
+        if (e.by === 0) {
+          t.onIt++; t.bot.splashed = true;
+          this.splashView.burst(b.x, b.y + 0.9, b.z, 0, Math.sin(b.h) * b.v, Math.cos(b.h) * b.v, 14);
+          this.audio.splat(1, e.count); haptic([14]);
+          if (t.lesson && t.step === 0) { t.step = 1; this.tagSay('3 splashes pop the bag', 5); }
+        } else {
+          t.onMe++; this.audio.splat(0.8); haptic([22]);
+          if (e.slow) t.cap = Math.max(4, this.phys.vx * SPLASH.SLOW);
+        }
+      } else if (e.kind === 'pop') {
+        this.hudT = 0; this.audio.pop3(); haptic([10, 30, 20]);
+        if (t.lesson && e.by === 0 && t.step < 2) { t.step = 2; this.tagSay('Grab the bag, then run', 5); }
+      } else if (e.kind === 'back') { this.hudT = 0; this.audio.thump(3); }
+      else this.tagEvent(e);
+      if (this.tag !== t) return;
+    }
+    // splashed as the Cop: 80 % of the speed you had, for a second (a limit in the round, never the car's handling)
+    if (s.slow[0] > 0 && this.phys.vx > t.cap) this.phys.vx = Math.max(t.cap, this.phys.vx - 16 * dt);
+  }
+  /** (tests) what the paint is doing: the count on the bag, the tank, whether you have the other side in reach */
+  splash() {
+    const t = this.tag; if (!t) return null;
+    const s = t.paint;
+    return { count: s.count, tank: s.tank[0], fair: s.fair[0], fairOnYou: s.fair[1], loose: s.bag.on, bag: s.bag.on ? { x: s.bag.x, z: s.bag.z } : null, launched: [...s.launched], landed: [...s.landed],
+      balls: s.balls.filter((b) => b.on).length, marks: s.marks.filter((m) => m.life > 0).length, slow: [...s.slow], pops: s.pops, worn: this.car.splasher.worn, tris: this.car.splasher.tris };
   }
   /** start a round where you are (the activities panel's "Cops & Robbers here", AGAIN); false where it cannot */
   startTag() {
@@ -524,20 +605,31 @@ export class Game {
     const first = this.tagFirst;
     this.tagFirst = first === 0 ? 1 : 0;
     const rules = new TagRules(first, ring);
-    const bot = new TagBot({ graph: this.city.graph, traffic: this.city.traffic }, this.traffic, first === 0 ? 'cop' : 'robber', ring);
+    rules.mode = 'splash';
+    const lesson = !tagTaught();
+    const bot = new TagBot({ graph: this.city.graph, traffic: this.city.traffic }, this.traffic, first === 0 ? 'cop' : 'robber', ring, lesson ? FIRST_TUNE : TUNE);
     let seed = (this.starts * 7919 + Math.floor(this.time * 1000)) >>> 0;
     const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
     // the Diamond Boulevard stash (step 7): once a round, where the ring holds it
     if (rules.inRing(STASH_AT.x, STASH_AT.z)) rules.stash = { ...STASH_AT };
     const lot = this.city.graph.links.find((l) => l.label === LOT57_ROAD)?.path();
-    this.tag = { rules, bot, ring, first, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null,
+    const paint = new Splash(rules, random);
+    paint.scatter[1] = bot.tune.scatter;
+    this.tag = { rules, bot, ring, first, paint, lesson, line: '', lineT: 0, step: 0, onMe: 0, onIt: 0, cap: 0, cam: this.cam, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null,
       stashY: lot ? lot.at(lot.len / 2, 0).y : 45, bonus: 0, visit: null };
     this.tagNotices = [];
     this.tagTune(true);
+    // from the seat for the whole round, on the camera's own half-second blend; the mitt comes up with it
+    this.setCam('cockpit', true);
+    this.tagNest.set(0, 0, 0);
+    this.endAbility(); this.car.setGuard('splash');
+    this.input.splashLive = true; this.input.clear();
     bot.enter(this.view(), true);
     this.tagDrop();
     this.audio.thump(3);
-    this.tagSay(first === 0 ? 'Cops & Robbers · You have the bag: run!' : 'Cops & Robbers · Touch the Robber to steal the bag', first === 0 ? 'good' : 'info');
+    const key = this.input.touch.active || matchMedia?.('(pointer: coarse)').matches ? 'Tap SPLASH' : 'Press F';
+    this.tagSay(first === 0 ? 'You have the bag: run!' : lesson ? `${key} to paint the gold car` : '3 splashes pop the bag', lesson && first === 1 ? 14 : 4);
+    if (lesson && first === 0) this.tag.step = 1;
     return true;
   }
   /** the result card's AGAIN: the next round from where you are (the other side holds the bag first) */
@@ -550,7 +642,9 @@ export class Game {
     this.city?.traffic.release();
     this.tag = null;
     this.tagFootStop();
-    this.tagMarks.hide();
+    this.tagMarks.hide(); this.splashView.hide();
+    this.car.setGuard(null); this.input.splashLive = false;
+    if (this.cam === 'cockpit' && t.cam !== 'cockpit' && !this.venueState) this.setCam(t.cam, true);   // (your own view back, on the same blend)
     this.tagTune(false);
     this.tagFlush();
   }
@@ -559,7 +653,7 @@ export class Game {
     const t = this.tag;
     if (!t || t.result) return false;
     const by = t.rules.cop;
-    t.rules.cash[by] += TAG.TAG_BONUS; t.rules.holder = by; t.rules.grace = TAG.GRACE; t.rules.swaps++;
+    t.rules.cash[by] += TAG.TAG_BONUS; t.rules.holder = by; t.rules.grace = TAG.GRACE; t.rules.swaps++; t.paint.clear();
     this.tagEvent({ kind: 'tag', by });
     return true;
   }
@@ -586,6 +680,7 @@ export class Game {
     const t = this.tag;
     if (!t) return;
     if (e.kind === 'tag' || e.kind === 'handover') {
+      this.hudT = 0; t.paint.clear();
       t.bot.setRole(t.rules.holder === 1 ? 'robber' : 'cop');
       this.audio.thump(e.kind === 'tag' ? 6 : 3);
       if (e.kind === 'tag' && e.by === 0) this.audio.pickup();
@@ -600,7 +695,7 @@ export class Game {
       this.audio.pickup();
       haptic([12, 40, 12]);
     } else if (e.kind === 'last') {
-      this.tagSay('Last 15: double cash', 'bad');
+      this.tagSay('Last 15: double cash', 3);
     } else if (e.kind === 'end') {
       const win = e.winner === 0, you = Math.round(t.rules.cash[0]), rival = Math.round(t.rules.cash[1]);
       // credits once a round: 60 s of your own driving, never with Auto-drive or on an ad-continued run
@@ -611,6 +706,9 @@ export class Game {
       const rec = why ? { ...tagRecord(), newBest: false } : saveTagRecord(you, win);
       t.result = { win, you, rival, streak: rec.streak, best: rec.best, newBest: rec.newBest, credits, why, left: 8 };   // (s on the simulation's clock: a pause holds it)
       t.bot.setRole('cop'); t.bot.hold = 1e9;   // (the patrol car pulls over while the card is up)
+      if (t.lesson && !t.auto) tagTaught(true);
+      this.car.setGuard(null); this.input.splashLive = false;   // (both hands back on the wheel; the view stays in the seat)
+      t.line = '';
       this.tagFlush();
       this.audio.thump(5);
     }
@@ -626,7 +724,9 @@ export class Game {
     if (t.result) { t.result.left -= dt; if (t.result.left <= 0) this.endTag(); return; }   // ignored for 8 s: back to Free Drive
     const p = this.phys, view = this.view(), r = t.rules;
     if (this.manualPlay) t.manual += dt;
-    t.bot.step(dt, view, r.cash[0] - r.cash[1], r.drop, r.noBag > TAG.MERCY_S);
+    t.bot.step(dt, view, r.cash[0] - r.cash[1], r.drop, r.noBag > TAG.MERCY_S, t.paint.slow[1] > 0);
+    t.lineT = Math.max(0, t.lineT - dt); if (t.lineT <= 0) t.line = '';
+    if (!t.visit && !this.venueState) { this.tagPaint(dt); if (!this.tag || t.result) return; }
     const u = t.bot.unit;
     const link = this.city.graph.links[Math.floor((-this.path.id - 1) / 2)];
     // (Diamond Boulevard's lot: nothing banked in it and a limit to a stay, TAG.LOT_S; held while you step out or back in)
@@ -636,7 +736,7 @@ export class Game {
     for (const e of r.step(dt, [me, it])) this.tagEvent(e);
     if (!this.tag) return;
     // out of bounds with the bag: one notice a round
-    if (r.holder === 0 && !t.outSaid && (r.out > 0.4 || r.lot > 0.4)) { t.outSaid = true; this.tagSay('Back inside the ring in 3 s or the bag goes', 'bad'); }
+    if (r.holder === 0 && !t.outSaid && (r.out > 0.4 || r.lot > 0.4)) { t.outSaid = true; this.tagSay('Back inside the ring in 3 s or the bag goes', 3); }
     if (!r.drop && !t.result) this.tagDrop();
     this.soundtrack.setIntensity(r.hot ? 1 : 0);
   }
@@ -660,6 +760,7 @@ export class Game {
   private tagVisit() {
     const t = this.tag, u = t?.bot.unit;
     if (!t || !this.city) return;
+    t.paint.clear(); this.splashView.hide();   // (the paint is the drive's; the round on foot is stepped below)
     const door = lotDoor(this.city.graph, LOT57_ROAD, { x: this.phys.x, z: this.phys.z });
     t.visit = { door, from: u ? { x: u.x, z: u.z } : { x: this.phys.x + 150, z: this.phys.z }, eta: door ? TAG.DOOR_TRIP : 0, t: 0, took: false, lost: false };
     clearInterval(this.tagFootTimer);
@@ -758,6 +859,10 @@ export class Game {
       stashAt: r.canStash(0) && !t.result ? bearing(r.stash!.x, r.stash!.z) : null,
       stash: r.stash ? (r.stashTaken ? 'taken' as const : 'open' as const) : null, extra: r.extra, bonus: t.bonus,
       foot: t.visit ? { phase: this.venueState?.phase ?? null, copEta: t.visit.door ? Math.max(0, t.visit.eta - t.visit.t) : null, door: r.door, took: t.visit.took, lost: t.visit.lost } : null,
+      // the paint: splashes on the bag holder, your tank, the other side in reach, the bag loose on the road
+      splash: { count: t.paint.count, tank: t.paint.tank[0], fair: t.paint.fair[0], loose: t.paint.bag.on, byMe: t.paint.bag.by === 0, bagAt: t.paint.bag.on ? bearing(t.paint.bag.x, t.paint.bag.z) : null,
+        onMe: t.onMe, onIt: t.onIt, slow: t.paint.slow[0] > 0 },
+      line: t.line, lesson: t.lesson,
       ring: t.ring, t: r.t, notices: t.notices, manual: t.manual, paid: t.paid, reentries: t.bot.reentries,
       result: t.result ? { ...t.result, left: Math.max(0, t.result.left) } : null,
     };
@@ -1143,13 +1248,13 @@ export class Game {
 
   constructor(private host: HTMLElement, settings: Settings, private ev: GameEvents) {
     this.settings = settings;
-    // Cops & Robbers: pop-ups stay rare while a round is live (at most 3 a round, its own: tagSay). The game's other
+    // Cops & Robbers: pop-ups stay rare while a round is live (its own at most 3 lines go on the windscreen: tagSay). The game's other
     // notices (a clean mile, Rerouting...) wait for the round to end.
     const toast = ev.toast;
     // Held, not dropped (the brief's must-fix 2): critical and result notices, and the hourly break reminder, show when
     // the round's result card is up (or the round is left); tips and rewards are dropped as before
     this.ev = { ...ev, toast: (text, kind, prio) => {
-      if (this.tag && !this.tag.result && !this.tagSaying) {
+      if (this.tag && !this.tag.result) {
         if ((prio === 'critical' || prio === 'result' || text === GOAL_COPY.breakNote) && !this.tagHeld.some((h) => h[0] === text)) this.tagHeld.push([text, kind, prio]);
         return;
       }
@@ -1178,7 +1283,7 @@ export class Game {
     this.scene.add(this.car.root);
     this.scene.add(this.chevrons.mesh);
     this.scene.add(this.pickups.group);
-    this.scene.add(this.tagMarks.group);
+    this.scene.add(this.tagMarks.group, this.splashView.group);
     this.jets = new ThrustJets(settings.quality === 'high' || settings.quality === 'ultra' ? 24 : 12);
     this.scene.add(this.jets.mesh);
     this.driving = this.carId;
@@ -1641,7 +1746,7 @@ export class Game {
     if (this.driving === FOUNDER_CAR) this.wakeFounder();          // the Founder Edition's lights wake on the line
     this.last = performance.now();
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
-    if (tagStart) { this.tagFirst = 0; this.startTag(); }
+    if (tagStart) { this.tagFirst = 1; this.startTag(); }
     else if (outing) this.ev.toast(outing.points[0].label, 'info');
     else if (challenge) this.ev.toast(`Escape in ${challenge.metres} m · Braking assist at lights`, 'info');
     else if (this.ghostRun) this.ev.toast('Standing mile · Stay on I-405 North', 'info');
@@ -3205,6 +3310,7 @@ export class Game {
       if (a === 'hud') { this.hudOn = !this.hudOn; this.ev.hudToggle(this.hudOn); }
       if (a === 'corner') this.cycleCorner();
       if (a === 'ability') this.useAbility();
+      if (a === 'splash') this.splashTap();
       if (a === 'hop') this.thrustHop();
       if (a === 'radio') this.cycleRadio();
       if (a === 'shiftUp' || a === 'shiftDown') {
@@ -3222,13 +3328,13 @@ export class Game {
     this.settings = { ...this.settings, corner: next };
     this.ev.corner(next);
   }
-  setCam(c: CamMode) {
-    if (c === this.cam) return;
+  setCam(c: CamMode, quiet = false) {
+    if (c === this.cam || (this.tag && !quiet)) return;   // (a round is first person throughout: Cops & Robbers)
     this.camFrom.p.copy(this.camera.position); this.camFrom.q.copy(this.camera.quaternion);
     this.camBlend = 0; this.cam = c;
     this.input.freeLook = c === 'free';
     if (c === 'chase') this.chasePos.copy(this.camera.position);
-    this.ev.toast(CAM_LABEL[c], 'info');
+    if (!quiet) this.ev.toast(CAM_LABEL[c], 'info');
   }
   cycleCam() { this.setCam(CAMS[(CAMS.indexOf(this.cam) + 1) % CAMS.length]); }
   // a manual hold: automatic steps aside for MANUAL_HOLD_S (every shift renews it), then takes back over (actions())
@@ -3533,11 +3639,17 @@ export class Game {
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
     if (this.tag) {
-      const u = this.tag.bot.unit, d = this.tag.rules.drop, live = !this.tag.result;
-      this.tagMarks.frame(this.camera, this.paused ? 0 : dt, u ? { x: u.x, y: u.y, z: u.z } : null, this.tag.rules.holder === 1,
-        live && d ? { x: d.x, y: this.tagDropY, z: d.z } : null, 1 - this.env.daylight,
-        live && this.tag.rules.canStash(0) ? { x: this.tag.rules.stash!.x, y: this.tag.stashY, z: this.tag.rules.stash!.z } : null);
-    }
+      const t = this.tag, u = t.bot.unit, live = !t.result, bag = t.paint.bag, d = bag.on ? null : t.rules.drop, night = 1 - this.env.daylight, step = this.paused ? 0 : dt;
+      this.car.splasher.frame(step, this.car.guarding, t.rules.holder === 0, t.paint.tank[0], night, REDUCED_MOTION);
+      this.tagMarks.frame(this.camera, step, u ? { x: u.x, y: u.y, z: u.z } : null, t.rules.holder === 1,
+        live && bag.on ? bag : live && d ? { x: d.x, y: this.tagDropY, z: d.z } : null, night,
+        live && t.rules.canStash(0) ? { x: t.rules.stash!.x, y: t.stashY, z: t.rules.stash!.z } : null, bag.on, live && t.paint.fair[0]);
+      if (!t.visit) {
+        const worn = this.car.guarding > 0.02;
+        this.splashView.frame(this.camera, step, t.paint, this.tagBodies(), worn ? this.car.splasher.nest : null);
+        if (worn) { this.car.splasher.nest.getWorldPosition(this.tagNest); this.tagNest.x += ORIGIN.x; this.tagNest.z += ORIGIN.z; }
+      }
+    } else if (this.car.guarding > 0) this.car.splasher.frame(this.paused ? 0 : dt, this.car.guarding, false, 4, 1 - this.env.daylight, REDUCED_MOTION);
     this.weatherTick(dt);
     this.realism(dt);
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
@@ -3687,7 +3799,7 @@ export class Game {
     // the paint's near-eye terms (car-mats.ts EYE: the Vela E's sky in its clear coat, the free cars' night lift) for this
     // render only, and only from the seat or the hood camera: not the intro's outside shots, the look back, a venue's
     // crossing or Photo Mode (whose view is the chase's); off again below, before the Pursuit rear view
-    EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !this.input.c.lookBack && !this.crossing?.active ? 1 : 0;
+    EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !(this.input.c.lookBack && !this.tag) && !this.crossing?.active ? 1 : 0;
     // Neon pass 2: the wet street's mirror (the lights turned over about the ground), on the composer presets while
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
@@ -4431,7 +4543,7 @@ export class Game {
     const speedK = this.attract ? clamp(Math.abs(p.vx) / 90, 0, 1) : smoothstep(0, 90, Math.abs(p.vx));
     let fov = 60;
     this.car.root.updateMatrixWorld(true);
-    const lookBack = c.lookBack && !this.attract;
+    const lookBack = c.lookBack && !this.attract && !this.tag;   // (a round never leaves the seat: the mirror shows what is behind)
     if (lookBack) {
       this.car.rear.getWorldPosition(this.wantP); this.car.rear.getWorldQuaternion(this.wantQ);
       this.tmpQ.setFromEuler(this.tmpE.set(-0.08, 0, 0)); this.wantQ.multiply(this.tmpQ);
@@ -5003,7 +5115,7 @@ export class Game {
       navAct, navTo, exitText: exit?.text ?? '', exitMine: !!exit && exit.ramp === this.route[0]?.to, onSign: routed && !exit && !this.path.main ? this.rampSign(this.path) : '',
       dest: routed || this.streetRoute ? this.routeName : '', destDist, eta: (routed || this.streetRoute) && this.pace > 4.5 ? destDist / this.pace : -1,
       traffic: DENSITY[this.density].label,
-      view: this.input.c.lookBack && !this.attract ? 'back' : this.view3(), liveCluster: this.car.clusterInView,
+      view: this.input.c.lookBack && !this.attract && !this.tag ? 'back' : this.view3(), liveCluster: this.car.clusterInView,
       brake: this.input.c.brake, clock: this.env.clockText(), tempNote: 'simulated',
       autoOffer: this.autoDriveOffered, autoOn: this.autoDrive, lanes: this.laneHint(turn, nextDist),
       venuePrompt: !this.venueState && !this.routeVenue && this.venueOk(this.localVenue()?.venue.id) && this.parkSlow() ? this.localVenue()?.venue.name ?? '' : '',

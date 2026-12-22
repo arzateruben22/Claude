@@ -59,6 +59,8 @@ export class Splash {
   private readonly cool: [number, number] = [0, 0];
   private readonly want: [number, number] = [0, 0];
   private nextMark = 0;
+  /** the mark made last (where the last ball landed) */
+  lastMark = 0;
   private readonly out: SplashEvent[] = [];
   constructor(readonly rules: TagRules, private readonly random: () => number) {}
 
@@ -89,6 +91,8 @@ export class Splash {
     if (!ball) return false;
     const foot = !!a.foot, s = this.scatter[by], fx = Math.sin(a.h), fz = Math.cos(a.h);
     ball.x0 = a.sx ?? a.x; ball.y0 = a.sy ?? a.y + 1.35; ball.z0 = a.sz ?? a.z;
+    // (behind you: over the car's roof, not through the cabin)
+    if (b && !foot && (b.x - a.x) * fx + (b.z - a.z) * fz < 0) { ball.x0 = a.x - fx * 0.8; ball.y0 = a.y + 1.6; ball.z0 = a.z - fz * 0.8; }
     if (b) {
       const T = Splash.flight(Math.hypot(b.x - a.x, b.z - a.z), foot);
       ball.T = T; ball.x1 = b.x + Math.sin(b.h) * b.v * T + this.gauss() * s; ball.z1 = b.z + Math.cos(b.h) * b.v * T + this.gauss() * s;
@@ -103,7 +107,7 @@ export class Splash {
     return true;
   }
   private mark(by: Side, on: -1 | Side, x: number, y: number, z: number) {
-    const m = this.marks[this.nextMark]; this.nextMark = (this.nextMark + 1) % SPLASH.MARKS;
+    const m = this.marks[this.lastMark = this.nextMark]; this.nextMark = (this.nextMark + 1) % SPLASH.MARKS;
     m.life = SPLASH.MARK_S; m.by = by; m.on = on; m.x = x; m.y = y; m.z = z; m.turn = this.random() * 6.283; m.size = 0.85 + 0.4 * this.random();
   }
   /** the bag left its holder some other way (out of bounds, the lot): the count and a loose bag start over */
