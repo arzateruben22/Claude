@@ -68,20 +68,24 @@ window.SHOP = {
   groupNotes: { "Hair unit systems": "A hair unit is a non-surgical hair system, fitted and blended into your own hair." },
 
   /* The shop's own photos, from its Instagram, in their own color. The files are photos/<id>-480.jpg and -960.jpg.
-     The first one opens the page. Take one out here and its frame is gone from the sheet.
+     The first one opens the page. Take one out here and it is gone from the chart.
+       sides     the name of the cut as it stands to the left and the right of the head
+       cut       there is a copy with the room cut away: cut/<id>-240.webp, -720 and -1200. The four numbers say how far the head reaches
+                 from its middle, in parts of the picture's height: left and right beside the name, left and right below it.
+                 A photo without a cut stands on the line as a print, and everything else works the same
        finish    what to ask for
        options   the services that could make this cut, best fit first
        shopTile  the service the shop itself showed this photo with. It is the first option
        focus     the part of the photo to keep in view when it is cropped */
   photos: [
-    { id: "waves-taper", look: "Waves + Taper", finish: "360 waves on top, taper at the temple and nape, sharp front line, full beard lined up.", tags: ["waves", "taper", "beard"], options: ["haircut-beard", "haircut"], focus: "55% 38%" },
-    { id: "high-fade", look: "High Skin Fade", finish: "Skin fade high on the sides, short textured top, squared front line.", tags: ["fade"], options: ["haircut-beard", "haircut"], shopTile: "haircut-beard", focus: "50% 45%" },
-    { id: "taper-lineup", look: "Low Taper", finish: "Taper at the sideburn and nape, sponge texture on top, crisp line up.", tags: ["taper", "line-up"], options: ["full-service", "haircut"], shopTile: "full-service", focus: "45% 45%" },
-    { id: "lineup-waves", look: "Line Up", finish: "Hard corner at the temple and a crisp front hairline on a wave set.", tags: ["line-up", "waves"], options: ["line-up", "haircut"], focus: "50% 50%" },
-    { id: "mullet-burst", look: "Burst Fade, Length Kept", finish: "Burst fade around the ear, curls left long on top and at the back.", tags: ["fade", "longer"], options: ["scissor", "haircut"], shopTile: "scissor", focus: "50% 40%" },
-    { id: "braids-fade", look: "Fade Around Braids", finish: "Fade and line up cut clean around braids.", tags: ["fade", "line-up"], options: ["haircut"], note: "The menu doesn't list braiding. If you need the braids done too, say so in the note when you book.", focus: "45% 45%" },
-    { id: "drop-fade", look: "Drop Fade", finish: "Fade that drops behind the ear, short even top, shape-up at the temple.", tags: ["fade", "line-up"], options: ["haircut", "kids"], focus: "55% 40%" },
-    { id: "low-taper", look: "Taper + Beard", finish: "Soft taper, short even top, beard trimmed close to match.", tags: ["taper", "beard"], options: ["haircut-beard", "haircut"], focus: "50% 40%" }
+    { id: "waves-taper", look: "Waves + Taper", sides: ["Waves", "Taper"], cut: [0.42, 0.42, 0.35, 0.38], finish: "360 waves on top, taper at the temple and nape, sharp front line, full beard lined up.", tags: ["waves", "taper", "beard"], options: ["haircut-beard", "haircut"], focus: "55% 38%" },
+    { id: "high-fade", look: "High Skin Fade", sides: ["High skin", "Fade"], cut: [0.43, 0.42, 0.33, 0.47], finish: "Skin fade high on the sides, short textured top, squared front line.", tags: ["fade"], options: ["haircut-beard", "haircut"], shopTile: "haircut-beard", focus: "50% 45%" },
+    { id: "taper-lineup", look: "Low Taper", sides: ["Low", "Taper"], cut: [0.46, 0.43, 0.38, 0.47], finish: "Taper at the sideburn and nape, sponge texture on top, crisp line up.", tags: ["taper", "line-up"], options: ["full-service", "haircut"], shopTile: "full-service", focus: "45% 45%" },
+    { id: "lineup-waves", look: "Line Up", sides: ["Line", "Up"], finish: "Hard corner at the temple and a crisp front hairline on a wave set.", tags: ["line-up", "waves"], options: ["line-up", "haircut"], focus: "50% 50%" },
+    { id: "mullet-burst", look: "Burst Fade, Length Kept", sides: ["Burst", "Fade"], cut: [0.36, 0.37, 0.30, 0.43], finish: "Burst fade around the ear, curls left long on top and at the back.", tags: ["fade", "longer"], options: ["scissor", "haircut"], shopTile: "scissor", focus: "50% 40%" },
+    { id: "braids-fade", look: "Fade Around Braids", sides: ["Fade around", "Braids"], cut: [0.44, 0.43, 0.33, 0.42], finish: "Fade and line up cut clean around braids.", tags: ["fade", "line-up"], options: ["haircut"], note: "The menu doesn't list braiding. If you need the braids done too, say so in the note when you book.", focus: "45% 45%" },
+    { id: "drop-fade", look: "Drop Fade", sides: ["Drop", "Fade"], cut: [0.43, 0.43, 0.40, 0.28], finish: "Fade that drops behind the ear, short even top, shape-up at the temple.", tags: ["fade", "line-up"], options: ["haircut", "kids"], focus: "55% 40%" },
+    { id: "low-taper", look: "Taper + Beard", sides: ["Taper", "Beard"], cut: [0.35, 0.35, 0.31, 0.48], finish: "Soft taper, short even top, beard trimmed close to match.", tags: ["taper", "beard"], options: ["haircut-beard", "haircut"], focus: "50% 40%" }
   ],
 
   // What a tag is called above the sheet, in this order.
@@ -123,5 +127,5 @@ window.SHOP = {
   // How full the made-up calendar of the preview is. Half full leaves room for the two hours an installation takes.
   seed: { busy: 0.5 },
   links: { manage: "account.html", account: "account.html", order: "", gift: "", pass: "", pay: "account.html" },
-  console: { ground: "#F2F1EC", ink: "#0D0D0E", accent: "#3355FF" }
+  console: { ground: "#EDEFF0", ink: "#0B0B0C", accent: "#0B0B0C" }
 };

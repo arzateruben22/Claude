@@ -41,13 +41,13 @@ window.STUDIO = {
      Pictures: shots/<id>-390.webp, -768, -1024, -1440, -strip and -slice, all taken by tools/shoot.mjs.
      Linen's were made by hand: there is no copy of it here to photograph. */
   styles: [
-    { id: "cut-index", style: "Cut Index", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "client", off: true, // until its new look is in
-      note: "Cut Index, made for UPSCALE", asks: "What should I ask for?", at: "11:20",
-      leads: "The shop’s own cuts on a contact sheet. Ring one and it says what to ask for.",
-      try: "Pick a cut, then See times",
+    { id: "cut-index", style: "Haircut Chart", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "client",
+      note: "Haircut Chart, made for UPSCALE", asks: "What should I ask for?", at: "11:20",
+      leads: "The shop’s own cuts, numbered like the chart on the wall. Pick one and it says what to ask for.",
+      try: "Pick a cut, then a time",
       built: ["Books on the page and keeps a card", "Every cut says what to ask for", "Move or cancel from the emailed link", "Past cuts, and the same again"],
-      palette: ["#0D0D0E", "#F2F1EC", "#3355FF"], type: ["Big Shoulders", "Familjen Grotesk"],
-      light: "#5F7BFF", ground: "#0D0D0E", strip: 448, mid: 684, slice: 486, band: 145,
+      palette: ["#DFE2E4", "#0B0B0C", "#FFFFFF", "#76B900"], type: ["Big Shoulders", "Familjen Grotesk"],
+      light: "#DFE2E4", ground: "#DFE2E4", strip: 330, mid: 340, slice: 590, band: 205,
       pages: [["site", "work/upscale-site/index.html"], ["client", "work/upscale-site/account.html", "Book first, then find it here"], ["owner", "work/upscale-site/owner.html", "Check in the next one"]] },
 
     { id: "timetable", style: "Timetable", trade: "barbers", client: "Layover Barbers", short: "Layover", status: "sample", off: true, // until its new look is in
