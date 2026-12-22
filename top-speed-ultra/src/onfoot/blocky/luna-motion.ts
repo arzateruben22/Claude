@@ -22,7 +22,7 @@ export interface MotionFit { belt: number; hem: number; hips: V3; chest: V3; chi
  *  and how far over the hips' joints (m). It lies on her legs, falls at their sides and is tucked under her behind */
 const LAP = [[0.14, 0, 0.088, 0.395, 0, 0.05], [0.125, 0.105, 0.084, 0.385, 0.112, 0.045], [0.02, 0.172, 0.03, 0.28, 0.16, -0.004], [-0.075, 0.135, -0.03, 0.17, 0.125, -0.078], [-0.125, 0, -0.03, 0.12, 0, -0.088]];
 /** the hand on her hip: where the wrist is, which way the elbow, the fingers and the hand's back point (her right; metres) */
-const HIP = { at: [-0.142, 1.09, 0.036] as V3, elbow: [-1, -0.05, -0.28] as V3, fingers: [0.62, -0.3, 0.52] as V3, back: [-0.55, 0.25, 0.7] as V3 };
+const HIP = { at: [-0.15, 1.066, 0.05] as V3, elbow: [-1, -0.05, -0.28] as V3, fingers: [0.88, 0.1, 0.42] as V3, back: [-0.42, 0.42, 0.8] as V3 };
 interface Weight { p: THREE.Vector3; v: THREE.Vector3; rest: THREE.Vector3; to: THREE.Vector3 }
 const weight = (p: V3): Weight => ({ p: V(), v: V(), rest: new THREE.Vector3(...p), to: V() });
 

@@ -9,7 +9,7 @@ import { facesReady, lunaReady } from './blocky';
 import { castPerson, CastId } from './cast';
 import { Toon } from './lot57/retro';
 
-export interface LunaView { who?: string; lod?: 0 | 1 | 2; yaw?: number; pitch?: number; y?: number; dist?: number; fov?: number; pose?: string; t?: number; w?: number; h?: number; retro?: boolean; warm?: boolean }
+export interface LunaView { who?: string; lod?: 0 | 1 | 2; yaw?: number; pitch?: number; y?: number; dist?: number; fov?: number; pose?: string; t?: number; w?: number; h?: number; retro?: boolean; warm?: boolean; /** her head from its own front, at `ruler` pixels to one of the owner's picture, the middle of the view this far up from her chin: laid over the picture */ ruler?: number; up?: number; aside?: number }
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.domElement.style.cssText = 'position:fixed;left:0;top:0;display:block'; document.body.appendChild(renderer.domElement);
 renderer.setPixelRatio(1); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.72; renderer.shadowMap.enabled = true;
@@ -39,6 +39,10 @@ async function view(v: LunaView) {
   const w = v.w ?? 480, h = v.h ?? 900, r = -(v.yaw ?? 0) * Math.PI / 180, e = (v.pitch ?? 0) * Math.PI / 180, D = v.dist ?? 7.4, x = p.group.position.x, z = p.group.position.z, y = v.y ?? 0.89;
   renderer.setSize(w, h, true); camera.fov = v.fov ?? 14.5; camera.aspect = w / h; camera.updateProjectionMatrix();
   camera.position.set(x + Math.sin(r) * D * Math.cos(e), y + D * Math.sin(e), z + Math.cos(r) * D * Math.cos(e)); camera.lookAt(x, y, z);
+  if (v.ruler) {
+    const U = 1.76 / 970, d = 7, hb = p.group.getObjectByName('head')!, q = hb.getWorldQuaternion(new THREE.Quaternion()), at = p.eyes().add(new THREE.Vector3(0, ((v.up ?? 45) - 68) * U, -30 * U).applyQuaternion(q)), out = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)).applyQuaternion(q), rt = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)).applyQuaternion(q); at.addScaledVector(rt, (v.aside ?? 0) * U);
+    camera.fov = 2 * Math.atan(h / v.ruler * U / 2 / d) * 180 / Math.PI; camera.updateProjectionMatrix(); camera.position.copy(at).addScaledVector(out, d); camera.up.set(0, 1, 0).applyQuaternion(q); camera.lookAt(at); camera.up.set(0, 1, 0);
+  }
   const c = Math.cos(r), s = Math.sin(r); key.position.set(x + 1.6 * c + 5 * s, 4.5, z - 1.6 * s + 5 * c); key.target.position.set(x, 0.8, z); fill.position.set(x - 4 * c - 3 * s, 2, z + 4 * s - 3 * c); fill.target.position.set(x, 0.8, z); scene.add(key.target, fill.target);
   if (v.retro) { toon ??= new Toon(renderer); toon.style(p.group); } else toon?.unstyle();
   renderer.render(scene, camera);

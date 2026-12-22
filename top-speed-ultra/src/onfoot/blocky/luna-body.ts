@@ -11,13 +11,15 @@ import { put, daisy, rgb, mixc, mulc, clamp, Lod, SurfO } from './luna-head';
 
 export interface LunaFit { a: number; armX: number; pivY: number; upper: number; fore: number; hand: number; hipX: number; kneeX: number; footX: number; hipY: number; kneeY: number; ankleY: number; chinY: number; belt: number; hem: number }
 export interface LunaTones { skin: number; lace: number; lining: number; satin: number; pearl: number; sole: number; gold: number; nails: number }
-export const TONES: LunaTones = { skin: 0xe18e6b, lace: 0xf8d8bf, lining: 0xd8a583, satin: 0xebceb7, pearl: 0xd9b9a3, sole: 0xa0683a, gold: 0xbd8433, nails: 0xf0c3b0 };
+export const TONES: LunaTones = { skin: 0xf09b76, lace: 0xfde4d0, lining: 0xe6bb9b, satin: 0xf2dac7, pearl: 0xe6cbb8, sole: 0xa0683a, gold: 0xbd8433, nails: 0xf0c3b0 };
+/** plain, and pearl: a sheen that turns from cream to a little rose at its edges (luna.ts) */
+const PEARL = () => [KIND.plain + 0.5, 2.5] as [number, number];
 const F = { base: 0, u: 1 }, G = (v: number, s: number) => Math.exp(-((v / s) ** 2)), TAU = Math.PI * 2;
 /** away from her middle */
 const AX = (p: V3): V3 => [0, p[1], 0];
 const pw = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
-/** the tile's repeats a metre: a flower is about 3 cm */
-const LACE = 7;
+/** the tile's repeats a metre: a flower is about 4 cm */
+const LACE = 5.4;
 
 // ---- the torso: y; half its width; its front; its back
 const TORSO = [[1.06, 0.094, 0.07, -0.07], [1.105, 0.0825, 0.063, -0.058], [1.14, 0.0845, 0.066, -0.058], [1.18, 0.092, 0.074, -0.064], [1.22, 0.099, 0.081, -0.071], [1.26, 0.105, 0.084, -0.077], [1.3, 0.113, 0.077, -0.08], [1.33, 0.122, 0.065, -0.077], [1.35, 0.121, 0.055, -0.071], [1.366, 0.103, 0.047, -0.063], [1.38, 0.077, 0.042, -0.055], [1.395, 0.055, 0.04, -0.048], [1.415, 0.0435, 0.04, -0.041], [1.44, 0.0405, 0.0405, -0.038], [1.475, 0.0405, 0.044, -0.036], [1.51, 0.041, 0.046, -0.036]];
@@ -37,7 +39,7 @@ function torso(M: MeshBuild, lod: Lod, t: LunaTones) {
   const n = [56, 24, 10][lod], lace = rgb(t.lace), lining = rgb(t.lining), skin = rgb(t.skin), satin = rgb(t.satin), qs = Array.from({ length: n + 1 }, (_, i) => (i / n) * TAU);
   // the bodice, waist to neckline
   const m = [22, 9, 4][lod], bod = qs.map((q) => Array.from({ length: m + 1 }, (_, j) => torsoAt(q, lerp(1.1, neckline(q), j / m), 0.0022)));
-  put(M, F, bod, { bone: B.chest, wrap: true, about: AX, soft: 0.25, rough: 0.72, uvij: (i, _j, p) => [KIND.lined + (i / n) * 4, p[1] * LACE], color: (i, _j, p) => { const k = 1 - 0.2 * smooth(0.55, 1, Math.abs(Math.sin(qs[i]))) * smooth(1.14, 1.2, p[1]) - 0.05 * G(p[1] - 1.196, 0.018) * Math.max(0, Math.cos(qs[i])) - 0.1 * smooth(1.13, 1.11, p[1]); return mulc(mixc(lining, lace, 0.35), k); } });
+  put(M, F, bod, { bone: B.chest, wrap: true, about: AX, soft: 0.25, rough: 0.72, uvij: (i, _j, p) => [KIND.lined + (i / n) * 3, p[1] * LACE], color: (i, _j, p) => { const k = 1 - 0.2 * smooth(0.55, 1, Math.abs(Math.sin(qs[i]))) * smooth(1.14, 1.2, p[1]) - 0.05 * G(p[1] - 1.196, 0.018) * Math.max(0, Math.cos(qs[i])) - 0.1 * smooth(1.13, 1.11, p[1]); return mulc(mixc(lining, lace, 0.35), k); } });
   // its edge: a cord, and the little loops that stand up from it
   if (lod < 2) {
     const N = lod ? 48 : 150, ring = Array.from({ length: N + 1 }, (_, i) => { const q = (i / N) * TAU, y = neckline(q), a = torsoAt(q, y - 0.007, 0.0028), b = torsoAt(q, y - 0.0035, 0.0052), c = torsoAt(q, y, 0.0036), d = torsoAt(q, y + 0.001, 0.0006); return [a, b, c, d]; });
@@ -48,7 +50,7 @@ function torso(M: MeshBuild, lod: Lod, t: LunaTones) {
   const ys = [[-0.03, -0.006, 0.006, 0.02, 0.034], [-0.03, 0, 0.026], [-0.02, 0.02]][lod], up = [[1.4, 1.415, 1.435, 1.46, 1.49], [1.405, 1.43, 1.485], [1.42, 1.48]][lod];
   put(M, F, qs.map((q) => { const y = neckline(q); return [...ys.map((d) => torsoAt(q, Math.min(1.392, y + d), d < 0 ? -0.002 : 0)), ...up.map((v) => torsoAt(q, Math.max(v, 1.393), 0))]; }), { bone: B.chest, wrap: true, about: AX, soft: 1, rough: 0.56,
     mix: (p) => (p[1] < 1.385 ? null : p[1] < 1.43 ? [B.neck, smooth(1.385, 1.43, p[1])] : null),
-    color: (i, _j, p) => { const c = Math.cos(qs[i]), x = Math.abs(p[0]), front = Math.max(0, c); const collar = G(p[1] - (1.352 + 0.12 * Math.max(0, x - 0.02)), 0.006) * smooth(0.012, 0.03, x) * front, throat = G(x, 0.012) * G(p[1] - 1.362, 0.012) * front; return mulc([skin[0], skin[1] * 0.96, skin[2] * 0.92], 0.95 + 0.05 * collar - 0.12 * throat - 0.4 * smooth(1.415, 1.455, p[1]) - 0.12 * smooth(0.06, 0.1, x)); } });
+    color: (i, _j, p) => { const c = Math.cos(qs[i]), x = Math.abs(p[0]), front = Math.max(0, c); const collar = G(p[1] - (1.352 + 0.12 * Math.max(0, x - 0.02)), 0.006) * smooth(0.012, 0.03, x) * front, throat = G(x, 0.012) * G(p[1] - 1.362, 0.012) * front; return mulc(skin, 1 + 0.02 * collar - 0.05 * throat - 0.34 * smooth(1.4, 1.45, p[1])); } });
   // the satin belt
   const bn = [48, 20, 10][lod], prof = lod === 2 ? [[1.099, 0.009], [1.133, 0.008]] : [[1.0985, 0.002], [1.099, 0.0058], [1.1055, 0.0066], [1.1265, 0.0062], [1.1325, 0.0052], [1.133, 0.0015]];
   put(M, F, Array.from({ length: bn + 1 }, (_, i) => { const q = (i / bn) * TAU; return prof.map(([y, o]) => torsoAt(q, y, o)); }), { bone: B.spine, wrap: true, about: AX, rough: 0.34, color: (_i, j) => mulc(satin, lod === 2 ? 1 : [0.6, 0.86, 1, 1, 0.9, 0.6][j]) });
@@ -66,9 +68,9 @@ function skirt(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones) {
   const lining = rgb(t.lining), H = y.belt - y.hem, per = [8, 4, 2][lod], n = PLEATS * per, band = 0.043, body = H - band;
   const ds = [[0, 0.006, 0.016, 0.03, 0.05, 0.075, 0.105, 0.14, 0.18, 0.22, 0.26, 0.3, 0.34, 0.38], [0, 0.015, 0.05, 0.1, 0.17, 0.25, 0.33], [0, 0.06, 0.2]][lod].filter((d) => d < body - 0.012).concat(body);
   const valley = (q: number) => { const w = (q / TAU) * PLEATS, f = w - Math.floor(w); return 1 - Math.pow(Math.abs(Math.sin(Math.PI * f)), 0.5); };
-  const shadeAt = (q: number, d: number) => 1 - 0.62 * valley(q) * smooth(0, 0.05, d) - 0.2 * smooth(0.03, 0, d);
+  const shadeAt = (q: number, d: number) => 1 - 0.36 * valley(q) * smooth(0, 0.05, d) - 0.12 * smooth(0.03, 0, d);
   const g = Array.from({ length: n + 1 }, (_, i) => ds.map((d) => skirtAt((i / n) * TAU, d, y.belt)));
-  put(M, F, g, { bone: B.hips, wrap: true, about: AX, soft: 0.25, rough: 0.74, uvij: (i, _j, p) => [KIND.lined + (i / n) * 9, p[1] * LACE], color: (i, j) => mulc(lining, shadeAt((i / n) * TAU, ds[j])) });
+  put(M, F, g, { bone: B.hips, wrap: true, about: AX, soft: 0.25, rough: 0.74, uvij: (i, _j, p) => [KIND.lined + (i / n) * 7, p[1] * LACE], color: (i, j) => mulc(lining, shadeAt((i / n) * TAU, ds[j])) });
   // the border: eyelets, a cord over them, and the scallops themselves cut in the cloth
   const scal = lod === 0 ? 72 : lod === 1 ? 36 : 0, sp = lod === 0 ? 5 : 4, bn = scal ? scal * sp : n, foot = (u: number) => 0.02 + 0.26 * (1 - Math.sqrt(Math.max(0, 1 - (u * 0.98) ** 2)));
   const rows = scal ? [0, 0.12, 0.55, 1] : [0, 1], bg = Array.from({ length: bn + 1 }, (_, i) => { const q = (i / bn) * TAU, u = scal ? 2 * ((i / sp) % 1) - 1 : 0, end = scal ? foot(i % sp === 0 ? 1 : u) : 0.1; return rows.map((r): V3 => skirtAt(q, body + band * (1 - end) * r, y.belt, r === 0 ? 0.0006 : 0.0016)); });
@@ -138,21 +140,21 @@ export function lunaHand(M: MeshBuild, A: ArmAt, lod: Lod, wr: number, b: { hand
 const unit3 = (p: V3): V3 => { const l = Math.hypot(...p) || 1; return [p[0] / l, p[1] / l, p[2] / l]; };
 
 // ---- the leg: y; half its width; half its depth; forward
-const LEG = [[0.12, 0.024, 0.031, -0.004], [0.165, 0.0245, 0.0325, -0.005], [0.2, 0.0255, 0.0335, -0.008], [0.25, 0.0315, 0.039, -0.013], [0.31, 0.0395, 0.0475, -0.0175], [0.36, 0.0425, 0.051, -0.017], [0.41, 0.0415, 0.0495, -0.011], [0.46, 0.0415, 0.0465, -0.003], [0.495, 0.0435, 0.0475, 0.002], [0.53, 0.046, 0.0495, 0.002], [0.6, 0.0525, 0.0575, 0], [0.7, 0.061, 0.068, -0.002], [0.8, 0.068, 0.077, -0.005], [0.88, 0.07, 0.08, -0.008]];
+const LEG = [[0.12, 0.0266, 0.0375, 0.0035], [0.14, 0.0262, 0.037, 0.001], [0.165, 0.0258, 0.0335, -0.005], [0.2, 0.0285, 0.0365, -0.008], [0.25, 0.0375, 0.0445, -0.013], [0.31, 0.0482, 0.0555, -0.0185], [0.36, 0.0528, 0.0595, -0.0195], [0.41, 0.0522, 0.0575, -0.0135], [0.46, 0.0498, 0.0535, -0.004], [0.495, 0.0498, 0.053, 0.001], [0.53, 0.0518, 0.0545, 0.002], [0.6, 0.0575, 0.061, 0], [0.7, 0.0645, 0.07, -0.002], [0.8, 0.07, 0.078, -0.005], [0.88, 0.072, 0.081, -0.008]];
 function leg(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number) {
   const skin = rgb(t.skin), L = sd > 0, th = L ? B.thighL : B.thighR, sh = L ? B.shinL : B.shinR, X = (v: number) => (v > y.kneeY ? lerp(y.kneeX, y.hipX, (v - y.kneeY) / (y.hipY - y.kneeY)) : lerp(y.footX, y.kneeX, (v - y.ankleY) / (y.kneeY - y.ankleY)));
-  const ys = [[0.1, 0.13, 0.165, 0.19, 0.22, 0.26, 0.3, 0.34, 0.38, 0.42, 0.45, 0.475, 0.495, 0.515, 0.54, 0.58, 0.64, 0.7, 0.78, 0.86], [0.11, 0.165, 0.21, 0.27, 0.34, 0.41, 0.46, 0.495, 0.53, 0.6, 0.72, 0.85], [0.12, 0.2, 0.34, 0.45, 0.54, 0.72]][lod], m = [22, 11, 6][lod];
+  const ys = [[0.1, 0.12, 0.13, 0.145, 0.165, 0.19, 0.22, 0.26, 0.3, 0.34, 0.38, 0.42, 0.45, 0.475, 0.495, 0.515, 0.54, 0.58, 0.64, 0.7, 0.78, 0.86], [0.11, 0.165, 0.21, 0.27, 0.34, 0.41, 0.46, 0.495, 0.53, 0.6, 0.72, 0.85], [0.12, 0.2, 0.34, 0.45, 0.54, 0.72]][lod], m = [22, 11, 6][lod];
   const S = ys.map((v): Sec => ({ c: [sd * X(v), v, at(LEG, Math.max(0.12, v), 3)], u: [sd, 0, 0], w: [0, 0, 1], a: at(LEG, Math.max(0.12, v), 1), b: at(LEG, Math.max(0.12, v), 2), p: 2.05 }));
   tube(M, S, m, { bone: sh, flip: sd < 0, soft: 1, rough: 0.5, mix: (p) => (p[1] > y.kneeY - 0.05 ? [th, smooth(y.kneeY - 0.045, y.kneeY + 0.045, p[1])] : p[1] < y.ankleY + 0.02 ? [L ? B.footL : B.footR, smooth(y.ankleY + 0.02, y.ankleY - 0.02, p[1])] : null),
     bump: lod === 2 ? undefined : (q, i) => { const v = ys[i], f = Math.max(0, Math.sin(q)), bk = Math.max(0, -Math.sin(q)); return 0.045 * f * G(v - 0.497, 0.022) - 0.03 * f * G(v - 0.462, 0.016) - 0.05 * bk * G(v - 0.49, 0.03) + 0.05 * bk * Math.max(0, Math.cos(q * 2 - Math.PI)) * G(v - 0.34, 0.05) + 0.07 * G(Math.abs(Math.cos(q)) - 1, 0.25) * G(v - 0.168, 0.012) - 0.06 * G(Math.abs(Math.sin(q)) - 0.75, 0.2) * bk * G(v - 0.17, 0.03); },
-    color: (_i, _j, p) => { const f = smooth(-0.02, 0.05, p[2]); return mulc(mixc(skin, [skin[0] * 1.02, skin[1] * 0.93, skin[2] * 0.88], 0.3 * f * G(p[1] - 0.49, 0.03)), 1 - 0.1 * f * (G(p[1] - 0.46, 0.012) + 0.5 * G(p[1] - 0.527, 0.012)) - 0.45 * smooth(0.64, 0.76, p[1])); } });
+    color: (_i, _j, p) => { const f = smooth(-0.02, 0.05, p[2]); return mulc(skin, 1 - 0.04 * f * G(p[1] - 0.46, 0.014) - 0.4 * smooth(0.66, 0.78, p[1])); } });
 }
 
 // ---- the shoe, on the foot's own bone. z from the heel's back (-0.05) to the toe (0.165)
 /** the sole's line: z; its height; half its width */
 const SOLE = [[-0.05, 0.071, 0.005], [-0.044, 0.07, 0.0185], [-0.03, 0.068, 0.0255], [-0.008, 0.0625, 0.0275], [0.015, 0.052, 0.026], [0.035, 0.0375, 0.027], [0.055, 0.0215, 0.031], [0.07, 0.0125, 0.0345], [0.085, 0.0082, 0.0372], [0.102, 0.0068, 0.0385], [0.122, 0.0066, 0.0375], [0.14, 0.0074, 0.0338], [0.154, 0.0088, 0.0268], [0.163, 0.0102, 0.0165], [0.1665, 0.0112, 0.005]];
 /** the foot's top inside it: z; height; half its width there */
-const FOOT = [[-0.047, 0.15, 0.01], [-0.03, 0.168, 0.021], [0, 0.163, 0.026], [0.02, 0.143, 0.026], [0.04, 0.119, 0.0265], [0.06, 0.092, 0.028], [0.08, 0.068, 0.031], [0.1, 0.05, 0.033], [0.125, 0.036, 0.03], [0.15, 0.024, 0.018]];
+const FOOT = [[-0.047, 0.15, 0.01], [-0.03, 0.15, 0.021], [0, 0.146, 0.025], [0.02, 0.134, 0.0268], [0.04, 0.112, 0.028], [0.06, 0.088, 0.029], [0.08, 0.066, 0.031], [0.1, 0.05, 0.033], [0.125, 0.036, 0.03], [0.15, 0.024, 0.018]];
 /** the opening's rim, half of it, heel to throat: x, y, z */
 const RIM = [[0, 0, 0.138, -0.046], [0.12, 0.0145, 0.135, -0.0415], [0.24, 0.0225, 0.126, -0.029], [0.38, 0.0262, 0.111, -0.004], [0.52, 0.0268, 0.0945, 0.022], [0.66, 0.0272, 0.0755, 0.046], [0.78, 0.0272, 0.0605, 0.065], [0.88, 0.0225, 0.0535, 0.0795], [0.95, 0.0135, 0.0525, 0.0875], [1, 0, 0.0525, 0.0905]];
 function shoe(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number) {
@@ -171,7 +173,7 @@ function shoe(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number) {
       const p = [0, 1, 2].map((d) => q * q * a[d] + 2 * q * v * [mx, my, mz][d] + v * v * c[d]) as V3; return [X(p[0], p[2]), p[1], p[2]];
     }));
   }
-  put(M, F, ring, { bone, about: (p) => [x0, Math.min(p[1], 0.03), Math.min(p[2], 0.1)], rough: 0.27, color: (_i, j) => mulc(pearl, (vs[j] > 0.95 ? 0.92 : 1) * lerp(0.86, 1, smooth(0, 0.14, vs[j]))) });
+  put(M, F, ring, { bone, about: (p) => [x0, Math.min(p[1], 0.03), Math.min(p[2], 0.1)], rough: 0.36, uvij: PEARL, color: (_i, j) => mulc(pearl, (vs[j] > 0.95 ? 0.92 : 1) * lerp(0.86, 1, smooth(0, 0.14, vs[j]))) });
   const RP = (s: number, k: number): V3 => { const z = at(RIM, s, 3); return [X(k * at(RIM, s, 1), z), at(RIM, s, 2), z]; };
   if (lod < 2) {
     // the piping round the opening, the tan inside of it, the scallops across the toes
@@ -181,20 +183,23 @@ function shoe(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number) {
   }
   // the foot in it
   const fs = [[-0.03, -0.012, 0.005, 0.02, 0.034, 0.048, 0.062, 0.076, 0.09, 0.104, 0.118], [-0.02, 0.015, 0.045, 0.075, 0.11], [0, 0.05, 0.1]][lod], fm = [14, 7, 4][lod];
-  put(M, F, fs.map((z) => Array.from({ length: fm + 1 }, (_, j): V3 => { const q = (j / fm) * Math.PI, w = at(FOOT, z, 2) - 0.0015, h = at(FOOT, z, 1), b = zf(z) + 0.004; return [X(-Math.cos(q) * w, z), b + pw(Math.sin(q), 0.95) * (h - b), z]; })), { bone, about: (p) => [x0, 0.02, p[2]], soft: 1, rough: 0.52, color: (_i, _j, p) => mulc(skin, 1 - 0.16 * smooth(0.07, 0.1, p[2])) });
+  put(M, F, fs.map((z) => Array.from({ length: fm + 1 }, (_, j): V3 => { const q = (j / fm) * Math.PI, w = at(FOOT, z, 2) - 0.0015, h = at(FOOT, z, 1), b = zf(z) + 0.004; return [X(-Math.cos(q) * w, z), b + pw(Math.sin(q), 0.82) * (h - b), z]; })), { bone, about: (p) => [x0, 0.02, p[2]], soft: 1, rough: 0.52, color: (_i, _j, p) => mulc(skin, 1 - 0.16 * smooth(0.07, 0.1, p[2])) });
   // the strap over the instep, its gold buckle and the daisy on her outer side
-  const sm = [22, 8, 4][lod], st = (q: number, dz: number, o: number): V3 => { const c = Math.cos(q), s = Math.sin(q), z = 0.037 + dz * 0.75 + 0.004 * (1 - s), h = at(FOOT, z, 1) + 0.0008 + o, w = 0.0275 + o; return [X(-sd * c * w, z), 0.083 + s * (h - 0.083), z]; };
+  const sm = [22, 8, 4][lod], st = (q: number, dz: number, o: number): V3 => { const c = Math.cos(q), s = Math.sin(q), z = 0.049 + dz * 0.8 - 0.004 * (1 - s), h = at(FOOT, z, 1) + 0.0014 + o, w = 0.0288 + o; return [X(-sd * c * w, z), 0.073 + pw(s, 0.82) * (h - 0.073), z]; };
   const q0 = 0.02, q1 = Math.PI - 0.02;
-  put(M, F, Array.from({ length: sm + 1 }, (_, i) => { const q = lerp(q0, q1, i / sm); return lod === 2 ? [st(q, -0.007, 0.0025), st(q, 0.007, 0.0025)] : [st(q, -0.0072, 0), st(q, -0.0068, 0.0022), st(q, -0.005, 0.0028), st(q, 0.005, 0.0028), st(q, 0.0068, 0.0022), st(q, 0.0072, 0)]; }), { bone, about: [x0, 0.09, 0.03], rough: 0.3, color: (_i, j) => mulc(pearl, lod === 2 ? 1 : [0.7, 0.86, 1, 1, 0.86, 0.7][j]) });
-  const qb = Math.PI - 0.3, c0 = st(qb, 0, 0.004), n0 = unit3([sd * 0.9, 0.36, 0.22]), c = st(qb - 0.42, 0, 0.0036);
+  put(M, F, Array.from({ length: sm + 1 }, (_, i) => { const q = lerp(q0, q1, i / sm); return lod === 2 ? [st(q, -0.007, 0.0025), st(q, 0.007, 0.0025)] : [st(q, -0.0072, 0), st(q, -0.0068, 0.0022), st(q, -0.005, 0.0028), st(q, 0.005, 0.0028), st(q, 0.0068, 0.0022), st(q, 0.0072, 0)]; }), { bone, about: [x0, 0.08, 0.045], rough: 0.36, uvij: PEARL, color: (_i, j) => mulc(pearl, lod === 2 ? 1 : [0.7, 0.86, 1, 1, 0.86, 0.7][j]) });
+  const qb = Math.PI - 0.26, c0 = st(qb, 0, 0.0036), n0 = unit3([sd * 0.88, 0.42, 0.22]), c = st(qb - 0.5, 0, 0.0034), nb = unit3([sd * 0.72, 0.62, 0.3]);
   if (lod < 2) {
-    const up = unit3([-n0[0] * n0[1], 1 - n0[1] * n0[1], -n0[2] * n0[1]]), sdw: V3 = [up[1] * n0[2] - up[2] * n0[1], up[2] * n0[0] - up[0] * n0[2], up[0] * n0[1] - up[1] * n0[0]], P = (u: number, v: number, o: number): V3 => [0, 1, 2].map((d) => c[d] + up[d] * u + sdw[d] * v + n0[d] * o) as V3;
-    const fr = (k: number, o: number) => [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b]) => P(a * 0.0082 * k, b * 0.0092 * k, o)); put(M, F, fr(1, -0.002).map((_, i) => [fr(1.08, -0.002)[i], fr(1.08, 0.001)[i], fr(0.98, 0.002)[i], fr(0.72, 0.002)[i], fr(0.68, -0.001)[i]]), { bone, faces: n0, rough: 0.18, color: (_i, j) => mulc(gold, [0.55, 0.85, 1.25, 1.1, 0.5][j]) });
+    // (a small frame with round corners, thin and round in section, and its pin)
+    const up = unit3([-nb[0] * nb[1], 1 - nb[1] * nb[1], -nb[2] * nb[1]]), sdw: V3 = [up[1] * nb[2] - up[2] * nb[1], up[2] * nb[0] - up[0] * nb[2], up[0] * nb[1] - up[1] * nb[0]], P = (u: number, v: number, o: number): V3 => [0, 1, 2].map((d) => c[d] + up[d] * u + sdw[d] * v + nb[d] * o) as V3;
+    const bn = lod ? 8 : 28, fr = (i: number, k: number, o: number) => { const q = ((i + 0.5) / bn) * TAU; return P(pw(Math.cos(q), 0.5) * (0.0056 + k), pw(Math.sin(q), 0.5) * (0.0084 + k), o); };
+    put(M, F, Array.from({ length: bn + 1 }, (_, i) => [fr(i, 0.0012, -0.0012), fr(i, 0.0013, 0.0004), fr(i, 0.0004, 0.0014), fr(i, -0.0006, 0.0004), fr(i, -0.0006, -0.0012)]), { bone, wrap: true, faces: nb, rough: 0.25, color: (_i, j) => mulc(gold, [0.6, 0.95, 1.3, 1, 0.5][j]) });
+    if (!lod) put(M, F, [-0.0008, 0, 0.0008].map((v) => [-0.0056, 0, 0.0058].map((u) => P(u, v, v ? 0.0006 : 0.0015))), { bone, faces: nb, rough: 0.25, color: () => gold });
   }
-  daisy(M, F, lod, bone, [c0[0] + n0[0] * 0.0034, c0[1] + n0[1] * 0.0034, c0[2] + n0[2] * 0.0034], n0, 0.0145, 0.2);
+  daisy(M, F, lod, bone, [c0[0] + n0[0] * 0.0034, c0[1] + n0[1] * 0.0034, c0[2] + n0[2] * 0.0034], n0, 0.0128, 0.2);
   // the block heel, a little flared, its tip tan; the sole's tan edge and its underside
   const H = [[0.069, -0.0475, 0.001, 0.0245], [0.054, -0.045, -0.007, 0.0215], [0.038, -0.0435, -0.0108, 0.02], [0.021, -0.0438, -0.0105, 0.0202], [0.0062, -0.0455, -0.0075, 0.0212]], tip = [[0.0062, -0.0462, -0.0068, 0.0218], [0.0004, -0.0462, -0.0068, 0.0218]], hh = (R: number[][]) => { const m = [16, 8, 4][lod]; return Array.from({ length: m + 1 }, (_, i) => R.map(([yy, zb, zfr, w]): V3 => { const q = ((i + 0.5) / m) * TAU, e = 2 / 5, cz = (zb + zfr) / 2, dz = (zfr - zb) / 2, lift = yy > 0.065 ? (pw(Math.cos(q), e) > 0 ? -0.004 : 0.002) : 0; return [X(pw(Math.sin(q), e) * w, 0), yy + lift, cz + pw(Math.cos(q), e) * dz]; })); };
-  put(M, F, hh(lod === 2 ? [H[0], H[2], H[4]] : H), { bone, about: (p) => [x0, p[1], -0.026], wrap: true, rough: 0.3, color: (_i, j) => mulc(pearl, j === 0 ? 0.72 : 0.97) });
+  put(M, F, hh(lod === 2 ? [H[0], H[2], H[4]] : H), { bone, about: (p) => [x0, p[1], -0.026], wrap: true, rough: 0.36, uvij: PEARL, color: (_i, j) => mulc(pearl, j === 0 ? 0.72 : 0.97) });
   put(M, F, hh(tip), { bone, about: (p) => [x0, p[1], -0.026], wrap: true, rough: 0.5, color: () => sole });
   put(M, F, hh([[0.0004, -0.0462, -0.0068, 0.0218], [0.0004, -0.027, -0.0265, 0.0005]]), { bone, faces: [0, -1, 0], wrap: true, rough: 0.7, color: () => mulc(sole, 0.6) });
   const us = lod === 2 ? [0, 0.4, 0.7, 1] : Array.from({ length: (lod ? 10 : 24) + 1 }, (_, i) => i / (lod ? 10 : 24)); const g: V3[][] = us.map((s) => { const e = half(s), w = (s === 1 ? 0 : e.w + 0.0012), z = e.z + (s > 0.9 ? 0.0012 * (s - 0.9) * 10 : 0), th = lerp(0.0025, 0.0062, smooth(0.045, 0.09, e.z)), yb = Math.max(0.0005, e.h - th); return [[-w, e.h + 0.0008], [-w, yb + 0.0008], [-w * 0.94, yb], [w * 0.94, yb], [w, yb + 0.0008], [w, e.h + 0.0008]].map(([x, yy]): V3 => [X(x, z), yy, z]); });
