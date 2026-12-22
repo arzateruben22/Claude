@@ -44,7 +44,7 @@ type C = [number, number, number];
 const mix = (a: C, b: C, f: number): C => [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
 const tableOf = (T: [number, number][], x: number) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < x) i++; const [a, b] = [T[i], T[i + 1]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]))); };
 /** where the fade is skin and where it is full hair (y), by how far round from straight ahead */
-const FADE0: [number, number][] = [[45, 170], [58, 162], [78, 154], [95, 138], [112, 106], [130, 76], [148, 54], [165, 43], [180, 40]], FADE1: [number, number][] = [[45, 214], [58, 212], [78, 208], [95, 204], [112, 188], [130, 162], [148, 144], [165, 134], [180, 132]];
+const FADE0: [number, number][] = [[45, 176], [58, 162], [78, 150], [95, 138], [112, 106], [130, 76], [148, 54], [165, 43], [180, 40]], FADE1: [number, number][] = [[45, 196], [58, 190], [78, 194], [95, 204], [112, 188], [130, 162], [148, 144], [165, 134], [180, 132]];
 /** the stubble: how thick at (degrees round, y) */
 const beard = (th: number, y: number) => {
   const side = 1 - smooth(70, 84, th), top = lerp(92, 128, smooth(20, 62, th));
@@ -54,8 +54,8 @@ const px = (v: number) => clamp(Math.round(v), 0, 255);
 /** a face colour with its stubble: a faint grey cast and fine dots, `k` texels to a picture pixel */
 function stubbled(c: C, th: number, y: number, X: number, Y: number): C {
   const b = beard(th, y); if (b <= 0) return c;
-  let o = mix(c, [c[0] * 0.8, c[1] * 0.79, c[2] * 0.79], b * 0.62);
-  const h = hash(X, Y * 7 + 3); if (h < 0.1 * b) o = mix(o, [96, 74, 62], 0.1 + 0.2 * hash(X + 9, Y));
+  let o = mix(c, [c[0] * 0.78, c[1] * 0.82, c[2] * 0.87], b * 0.7);
+  const h = hash(X, Y * 7 + 3); if (h < 0.1 * b) o = mix(o, [92, 80, 72], 0.1 + 0.2 * hash(X + 9, Y));
   return o;
 }
 const hexC = (h: number): C => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
@@ -86,7 +86,7 @@ export function* skinPaint(skinHex: number, hairHex: number): Generator<Patch | 
     const line = 241.5 + 5 * Math.exp(-(((Math.abs(x - 8) - 60) / 26) ** 2)) - 7 * Math.exp(-(((x - 8) / 26) ** 2));
     return mix(stubbled(c, th, y, X, Y), [hair[0] * 0.6, hair[1] * 0.6, hair[2] * 0.6], smooth(line - 0.8, line + 0.8, y));
   };
-  const lipLine = (x: number) => 69.4 + 0.012 * x + 4 * smooth(32, 54, x) + 0.9 * smooth(-36, -50, x);
+  const lipLine = (x: number) => 69.4 + 0.012 * x + 5.8 * smooth(30, 54, x) + 0.9 * smooth(-36, -50, x);
   const mouth = (open: boolean) => (a: number, b: number, X: number, Y: number): C => {
     const x = -MX + a * 2 * MX, y = MY[0] + b * (MY[1] - MY[0]); let c = face(x, y, X, Y);
     const w = 47, e = clamp(1 - (Math.abs(x - 1) / w) ** 2.4), m = lipLine(x), ends = smooth(w + 3, w - 5, Math.abs(x - 1));
@@ -112,7 +112,7 @@ export function* skinPaint(skinHex: number, hairHex: number): Generator<Patch | 
     const th = THETA0 + a * (180 - THETA0), y = SY[0] + b * (SY[1] - SY[0]); let c: C = stubbled(skin, th * 0.9, y, X >> 1, Y);
     // the ear's shade on the skin behind it
     c = mix(c, [c[0] * 0.8, c[1] * 0.68, c[2] * 0.6], 0.5 * Math.exp(-(((th - 90) / 7) ** 2)) * smooth(92, 104, y) * (1 - smooth(150, 172, y)));
-    const y0 = tableOf(FADE0, th), y1 = tableOf(FADE1, th), front = smooth(46.2, 47.6, th);
+    const y0 = tableOf(FADE0, th), y1 = tableOf(FADE1, th), front = smooth(44.4, 45.8, th);
     // the clippers' fade: thicker and thicker short hairs, lying back and down
     const lay = noise((X + Y * 0.55) * 0.55, (Y - X * 0.18) * 0.12) - 0.5, d = clamp((y - y0) / (y1 - y0) + lay * 0.13 * smooth(y0, y0 + 30, y)), k = (d * d * (3 - 2 * d)) * front;
     const st = 0.8 + 0.5 * noise((X + Y * 0.55) * 0.8 + 40, (Y - X * 0.18) * 0.1);

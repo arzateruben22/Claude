@@ -95,9 +95,11 @@ const MASK = [[0, 74, 160], [5, 88, 166], [14, 100, 169.5], [28, 108, 170], [42,
 const NOSE = [[90, 0, 25], [95, 16, 26], [99, 24, 26], [106, 22.5, 24.5], [120, 18, 21], [135, 13.5, 16.5], [152, 9.5, 13.5], [168, 5.5, 12.5], [184, 1.5, 12], [200, 0, 12]];
 const P_FACE = 3.9;
 /** the mask's surface straight ahead at (x, y) */
+/** how square the face is across at y: the forehead flatter than the cheeks */
+const square = (y: number) => S.faceSquare + 2.6 * smooth(140, 178, y);
 function faceZ(x: number, y: number): number {
   const a = at(S.mask, y, 1), zf = at(S.mask, y, 2), k = Math.min(0.999, Math.abs(x) / a);
-  let z = zf * Math.pow(1 - Math.pow(k, S.faceSquare), 1 / S.faceSquare);
+  let z = zf * Math.pow(1 - Math.pow(k, square(y)), 1 / square(y));
   const w = at(S.nose, clamp(y, 90, 200), 2), h = y > 90 && y < 200 ? at(S.nose, y, 1) : 0;
   if (h > 0) z += h * (1 - smooth(0.36, 1.04, Math.abs(x) / w));
   // the lips, a shade forward, a line between them; the hollow over the chin and the cleft in it
@@ -110,7 +112,7 @@ function faceZ(x: number, y: number): number {
   return z;
 }
 const FRONT_X: Record<Lod, number[]> = { 0: [0, 5, 10, 14.5, 19, 23.5, 28, 33, 40, 50, 62, 76, 94], 1: [0, 9, 16, 23, 31, 45, 62, 76, 94], 2: [0, 20, 34, 62, 94] };
-const SIDE_Z: Record<Lod, number[]> = { 0: [121, 111, 101.5, 96.5, 80, 55, 28, 0], 1: [118, 101.5, 96.5, 55, 0], 2: [100, 40, 0] };
+const SIDE_Z: Record<Lod, number[]> = { 0: [121, 111, 101.5, 96.5, 80, 55, 32, 14, 0, -12, -24], 1: [118, 101.5, 96.5, 55, 16, -4, -22], 2: [100, 40, -14] };
 const ROWS: Record<Lod, number[]> = {
   0: [-1, 0, 2, 5, 9, 14, 21, 30, 40, 50, 58, 64, 68, 71.5, 75, 79, 84, 90, 93, 95.5, 99, 104, 111, 120, 131, 144, 158, 170, 179, 187, 197, 210, 226, 242, 258],
   1: [-1, 0, 5, 14, 30, 48, 62, 71.5, 80, 90, 95.5, 99.5, 110, 128, 150, 170, 182, 200, 224, 244, 258], 2: [-1, 1, 14, 45, 90, 99, 135, 180, 242, 258],
@@ -128,20 +130,24 @@ function mask(M: MeshBuild, f: SculptFit, lod: Lod, _t: SculptTones) {
   const P = cols.map((c) => rows.map((y0): V3 => {
     const under = y0 < 0, y = Math.max(0, y0), a = at(S.mask, y, 1), zf = at(S.mask, y, 2), k = Math.min(1, a / 111);
     let x: number, z: number;
-    if (c.x !== undefined) { x = c.s * c.x * k; z = faceZ(x, y); } else { z = c.z! * (zf / 165); x = c.s * a * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z) / zf, S.faceSquare)), 1 / S.faceSquare); }
+    if (c.x !== undefined) { x = c.s * c.x * k; z = faceZ(x, y); } else { z = c.z! * (zf / 165); x = c.s * a * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z) / zf, square(y))), 1 / square(y)); }
     // the jaw's line: level under the chin, rising to its corner under the ear
     const back = clamp((92 - z) / 82), w = Math.pow(1 - clamp(y / 118), 1.2);
     let yy = y + w * (26 * back * back + 34 * smooth(34, -14, z));
     if (under) { x *= 0.62; z = lerp(z, 70, 0.4); yy += 5; }
+    // behind the jaw's corner the cheek rolls in to the neck (no edge there)
+    if (z < 26 && c.x === undefined) x = lerp(x, c.s * (at(S.hull, yy, 1) - 5), smooth(24, -20, z));
     // the cropped hair at the temples stands a little off the skin
     if (z < 99 && y > 186) x += c.s * 2.4 * smooth(186, 205, y);
     return [x, yy, z];
   }));
   const nx = FRONT_X[lod].length, i0 = SIDE_Z[lod].length, i1 = i0 + 2 * nx - 1, W: RGB = [1, 1, 1];
   const inMouth = (i: number, j: number) => { const x = Math.max(Math.abs(cols[i].x ?? 999), Math.abs(cols[i + 1].x ?? 999)); return x <= MOUTH.x && rows[j] >= MOUTH.y0 && rows[j + 1] <= MOUTH.y1; };
+  // (the clippers' fade runs on over the temple into the skull's, which is wider there: painted as if on it)
+  const temple = (p: V3) => cellUV.side([p[0] * lerp(1, Math.max(1, at(S.hull, p[1], 1) / Math.max(60, at(S.mask, clamp(p[1], 0, 260), 1))), smooth(100, 66, p[2]) * smooth(118, 150, p[1])), p[1], p[2]]);
   surf(M, f, P, {
     bone: f.head, rough: 0.56, color: (_i, _j, p) => mul(W, 1 - 0.34 * smooth(12, -2, p[1]) * smooth(150, 90, p[2]) - 0.16 * smooth(100, 88, p[1]) * smooth(82, 90, p[1]) * (1 - smooth(16, 30, Math.abs(p[0])))),
-    uv: (i, j) => (inMouth(i, j) ? cellUV.mouth : i > i0 && i + 2 < i1 ? cellUV.front : cellUV.side), face: inMouth,
+    uv: (i, j) => (inMouth(i, j) ? cellUV.mouth : i > i0 && i + 2 < i1 ? cellUV.front : temple), face: inMouth,
   });
 }
 
@@ -166,7 +172,7 @@ function onHull(p: V3, off = 0): { p: V3; n: V3 } {
 
 function skull(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
   const n = [48, 26, 14][lod], ys = lod === 0 ? [-34, -16, 0, 20, 42, 62, 80, 96, 112, 128, 145, 163, 182, 202, 222, 238, 246, 256, 272, 290, 308, 324, 337, 346, 350] : lod === 1 ? [-34, 0, 42, 80, 105, 130, 157, 182, 210, 236, 247, 262, 285, 310, 332, 348] : [-34, 60, 110, 160, 205, 238, 250, 285, 325, 352];
-  const inset = lod === 2 ? 3 : 8;
+  const inset = lod === 2 ? 2 : 5;
   const P = Array.from({ length: n + 1 }, (_, i) => ys.map((y): V3 => {
     const q = (i / n) * Math.PI * 2, s = Math.sin(q), c = -Math.cos(q), pw = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), 2 / S.hairSquare);
     const g = inset * smooth(168, 215, y), a = Math.max(4, at(S.hull, y, 1) - g), zb = at(S.hull, y, 3) + g; let zf = at(S.hull, y, 2) - g, yy = y;
@@ -238,7 +244,7 @@ const LOCKS: Lock[] = [
   { w: 13, off: 6, p: [['r', 346, 520], ['r', 300, 500], ['r', 256, 486], ['r', 210, 474], ['r', 166, 481], ['r', 130, 506], ['r', 98, 534]] },
   { w: 13, off: 8, p: [['r', 356, 532], ['r', 322, 531], ['r', 282, 526], ['r', 240, 508], ['r', 196, 493], ['r', 150, 501], ['r', 110, 526], ['r', 76, 562], ['r', 54, 604]] },
   { w: 12.5, off: 10, p: [['r', 360, 548], ['r', 326, 553], ['r', 286, 556], ['r', 250, 545], ['r', 214, 521], ['r', 170, 511], ['r', 126, 521], ['r', 82, 553], ['r', 54, 602], ['r', 54, 642]] },
-  { w: 9, off: 7, p: [['r', 344, 566], ['r', 306, 569], ['r', 268, 570], ['r', 236, 562], ['r', 204, 545]] },
+  { w: 9, off: 7, p: [['r', 344, 566], ['r', 306, 569], ['r', 268, 570], ['r', 236, 562, -2], ['r', 206, 550, -10]] },
   { w: 12, off: 7, p: [['r', 226, 552], ['r', 176, 548], ['r', 130, 560], ['r', 92, 588], ['r', 68, 632], ['r', 66, 672]] },
   { w: 10.5, off: 8, p: [['r', 300, 581], ['r', 240, 575], ['r', 184, 577], ['r', 138, 593], ['r', 106, 622], ['r', 94, 662]] },
   { w: 9, off: 2, tip: 0.04, p: [['r', 288, 591], ['r', 240, 591], ['r', 192, 597], ['r', 150, 612, -4], ['r', 122, 634, -9]] },
@@ -274,7 +280,7 @@ function locks(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
     for (let i = 0; i <= n; i++) {
       const s = i / n, a = St[Math.max(0, i - 1)].p, b = St[Math.min(n, i + 1)].p, N = St[i].n, T: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...T) || 1;
       let B: V3 = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]]; const l = Math.hypot(...B) || 1; B = [B[0] / l, B[1] / l, B[2] / l]; void L;
-      const w = w0 * lerp(root, 1, smooth(0, 0.28, s)) * lerp(tip, 1, Math.pow(1 - smooth(0.5, 1, s), 0.8)), h = Math.min(w, w0) * 0.54;
+      const w = w0 * lerp(root, 1, smooth(0, 0.28, s)) * lerp(tip, 1, Math.pow(1 - smooth(0.5, 1, s), 0.8)), h = Math.min(w, w0) * 0.5;
       grid.push(arcs.map((v) => { const c = Math.pow(Math.max(0, 1 - v * v), 0.62), o = h * c * (1 + 0.16 * v) - h * 0.42; return [St[i].p[0] + B[0] * w * v + N[0] * o, St[i].p[1] + B[1] * w * v + N[1] * o, St[i].p[2] + B[2] * w * v + N[2] * o]; }));
       ks.push(arcs.map(() => s));
     }
@@ -292,8 +298,8 @@ function locks(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
     if (lod === 2 && q % 3 !== 0) return;
     const pts = k.p.map(traced), P = pts.map((p) => p.p), O = pts.map((p): V3 => [p.off, 0, 0]);
     let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]);
-    const n = lod === 0 ? clamp(Math.round(len / 11), 8, 26) : lod === 1 ? clamp(Math.round(len / 24), 5, 12) : 4, off = (k.off ?? 4) * 1.15 - 5.5;
-    lock(n, (s) => onHull(crv(P, s), off + crv(O, s)[0] - 9 * (1 - smooth(0, 0.14, s)) - (k.tip === undefined ? 10 * smooth(0.68, 1, s) : 0)), k.w * (lod === 2 ? 1.7 : 1.58), k.tip ?? 0.16, 0.55, q + 1, k.lit ?? 1);
+    const n = lod === 0 ? clamp(Math.round(len / 11), 8, 26) : lod === 1 ? clamp(Math.round(len / 24), 5, 12) : 4, off = (k.off ?? 4) * 0.85 - 3.6;
+    lock(n, (s) => onHull(crv(P, s), off + crv(O, s)[0] - (k.p[0][0] === 'f' ? 9 : 16) * (1 - smooth(0, 0.16, s)) - (k.tip === undefined ? 9 * smooth(0.6, 1, s) : 0)), k.w * (lod === 2 ? 1.75 : 1.72), k.tip ?? 0.1, k.p[0][0] === 'f' ? 0.55 : 0.3, q + 1, k.lit ?? 1);
   });
   if (S.curl) lock([22, 11, 5][lod], (s) => { const p = crv(S.curl!, s), n: V3 = [-0.25 * (1 - s), 0.12, 0.96]; return { p, n }; }, 12.5, 0.06, 0.6, 5, 0.6);
 }
@@ -305,7 +311,7 @@ function brows(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
   const B = S.brows, st = lod === 0 ? B : lod === 1 ? [B[0], B[1], B[3], B[4], B[6], B[7]] : [B[0], B[3], B[5], B[7]];
   const sec = lod === 0 ? [[0, -3], [0.02, 3.5], [0.16, 6.6], [0.5, 7.6], [0.84, 6.2], [0.98, 3], [1, -3]] : lod === 1 ? [[0, -3], [0.1, 6], [0.9, 6], [1, -3]] : [[0, 0], [0.5, 7], [1, 0]];
   const dark = rgb(t.hair), lit = mix(dark, rgb(t.sheen), 0.2);
-  sides((sd) => surf(M, f, st.map(([x, y0, y1], i) => sec.map(([v, h]): V3 => { const y = lerp(y0, y1, v), e = i === 0 || i === st.length - 1 ? 0.35 : 1; return [sd * x, y, faceZ(x, y) + h * e + (x > 88 ? 1.5 : 0)]; })), { bone: f.head, flip: sd === 1 ? false : true, rough: 0.55, color: (_i, j) => mix(dark, lit, sec[j][0] > 0.4 ? 0.8 : 0.1) }));
+  sides((sd) => surf(M, f, st.map(([x, y0, y1], i) => sec.map(([v, h]): V3 => { const y = lerp(y0, y1, v), e = i === 0 || i === st.length - 1 ? 0.35 : 1; return [sd * x, y, lerp(faceZ(x, y), faceZ(45, y), h > 0 ? 0.4 * smooth(50, 95, x) : 0) + h * e]; })), { bone: f.head, flip: sd === 1 ? false : true, rough: 0.55, color: (_i, j) => mix(dark, lit, sec[j][0] > 0.4 ? 0.8 : 0.1) }));
 }
 
 /** the frame's half outline (x, y; anticlockwise from its top inner corner) with rounded corners, `n` points a corner */
