@@ -1901,6 +1901,12 @@ Decided:
 
 Brief: `owner-refs/briefs/founder-200-2026-12-21.md`.
 
+## 2026-12-21 ~4:52 PM PT: v95 goes live when it passes
+
+> push v95 live once it passes
+
+Decided: both private links are updated with v95 as soon as its checks pass, without asking again.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

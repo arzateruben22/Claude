@@ -59,6 +59,10 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
   };
   const placeT = window.setInterval(place, 250);
   addEventListener('resize', place);
+  // a sheet opening or closing is answered at once: until 2026-12-21 the card waited for the next quarter second, and on a
+  // busy phone longer, so a stamp's message could sit over the pause sheet for a moment
+  const sheets = new MutationObserver(place);
+  for (const e of host.querySelectorAll('.sheet')) sheets.observe(e, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
   place();
   // a tap on the card is not a tap on the venue behind it
   for (const t of ['pointerdown', 'pointerup', 'touchstart', 'mousedown', 'click', 'keydown']) root.addEventListener(t, (e) => e.stopPropagation());
@@ -133,6 +137,6 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
   return {
     update(active) { if (idle === !active && !open) return; idle = !active; render(); },
     say(text) { msg.textContent = text; msg.style.display = 'block'; clearTimeout(msgT); msgT = window.setTimeout(() => { msg.style.display = 'none'; }, 4200); render(); },
-    dispose() { clearTimeout(msgT); clearInterval(placeT); removeEventListener('resize', place); root.remove(); row?.remove(); },
+    dispose() { clearTimeout(msgT); clearInterval(placeT); sheets.disconnect(); removeEventListener('resize', place); root.remove(); row?.remove(); },
   };
 }
