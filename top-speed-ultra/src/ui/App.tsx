@@ -9,7 +9,7 @@ import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
 import { Atelier } from '../ultra/CollectionStage';
-import { AURORA,isAppearance,type Design } from '../ultra/atelier';
+import { AURORA,BODY_PAINT,isAppearance,type Design } from '../ultra/atelier';
 import { watchUltraPreview as watchStudio } from '../ultra/bridge';
 import { returnToRewards as leaveStudio } from '../ultra/returnRoute';
 import garageMap from './assets/loading-oc.webp';
@@ -1527,6 +1527,8 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
         // chosen: the Founder Edition's lights wake, on its stage and on the car (Game.applyCarChoice)
         const chosen = () => { if (c.founder && !std) game.playReveal('wake'); };
         const paint = paintForEdition(c, settings.paints, game.hypercarEdition), worn = equippedPaint(c.id), fe = !!c.founder && !std;
+        // (a fitted body's own colour: the paint is under it)
+        const body = game.bodyOn(c.id), cover = body ? BODY_PAINT[body] : null, swatch = '#' + (cover?.hex ?? worn?.hex ?? paint).toString(16).padStart(6, '0');
         return (<>
             {/* every card shows its car's picture, sharp while it moves; the centred one's live car takes over from it once it
                 has settled (the Founder Edition on its own reveal stage). One element whatever the card is, so the picture
@@ -1539,11 +1541,11 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
             </div>
             {locked && <span className="car-lock"><Ico name="lock" />{c.founder ? "Founders' Road · free" : pack ? `${pack.name} · ${pack.age}+` : c.id === TEMPESTA.car ? `After Hours Cases · Epic` : miles ? `Opens at ${miles} mi` : 'Locked'}</span>}
             <div className="car-info">
-            <div className="carhead"><span className="paint" title={worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">Earned · Founders' Road</span> : <span className="chip ice">Founder Edition</span>)}{pack && <span className="chip ice pack">{byTest ? 'Pack car · TEST' : 'Pack car'}</span>}</div>
+            <div className="carhead"><span className="paint" title={cover ? cover.name : worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: swatch }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">Earned · Founders' Road</span> : <span className="chip ice">Founder Edition</span>)}{pack && <span className="chip ice pack">{byTest ? 'Pack car · TEST' : 'Pack car'}</span>}</div>
             <small className="car-stats">{([[f.hp.toLocaleString(), 'hp', 'Power'], [String(f.zeroSixty), 's', '0-60 mph'], [String(f.topMph), 'mph', 'Top speed'], [c.mass.toLocaleString(), 'kg', 'Weight']] as const).map(([v, u, l], i, a) => <span key={i}><strong><b>{v}</b> {u}</strong><em>{l}</em>{i < a.length - 1 && <i className="sep"> ·</i>}</span>)}</small>
             {/* the paint it wears (and the Founder Edition's lights), as swatches with their names (the wide garage) */}
             <p className="car-swatches">
-              <span><i style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} />{worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : (PAINTS[c.id] ?? []).find((x) => x.hex === paint)?.name ?? 'Paint'}</span>
+              <span><i style={{ background: swatch }} />{cover ? cover.name : worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : (PAINTS[c.id] ?? []).find((x) => x.hex === paint)?.name ?? 'Paint'}</span>
               {c.founder && !std && <span><i style={{ background: '#' + FOUNDER_ICE.core.toString(16).padStart(6, '0') }} />{FOUNDER_ICE.name}</span>}
             </p>
             {/* DRIVE right under the name and numbers: on a phone's first screen with the car (owner, 2026-11-24) */}

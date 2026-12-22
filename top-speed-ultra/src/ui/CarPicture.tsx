@@ -20,7 +20,7 @@ import { decodedImage, freeCanvas, stagePixels } from '../game/carPictures';
 export function CarPicture({ game, look, near = 9, className = 'car-still', strict = false }: { game: Game; look: CarLook; near?: number; className?: string; strict?: boolean }) {
   const now = useRef(look); now.current = look;
   const key = game.pictureKey(look);
-  const [shown, show] = useState(() => game.carPicture(look, near));
+  const [shown, show] = useState(() => game.carPicture(look, near)), up = useRef(shown); up.current = shown;
   useEffect(() => {
     let gone = false, want = '';
     const next = () => {
@@ -28,20 +28,23 @@ export function CarPicture({ game, look, near = 9, className = 'car-still', stri
       if (p.src === want) return;
       want = p.src;
       const put = () => { if (!gone && want === p.src) show((was) => (was.src === p.src && was.own === p.own ? was : p)); };
-      void decodedImage(p.src).then(put, () => { if (want === p.src) want = ''; });   // (it did not load: asked again as the next one lands)
+      if (p.src === up.current.src) put();
+      else void decodedImage(p.src).then(put, () => { if (want === p.src) want = ''; });   // (it did not load: asked again as the next one lands)
     };
     next();
     const off = game.onShowroomStill(next);
     return () => { gone = true; off(); };
   }, [game, key, near]);
+  // data-ready: the car's own picture is on the card, loaded (the loading screen and the suite read it)
+  const img = useRef<HTMLImageElement>(null);
+  const mark = () => { const i = img.current; if (!i) return; if (shown.own && i.complete && i.naturalWidth) i.dataset.ready = '1'; else delete i.dataset.ready; };
+  useEffect(mark, [shown]);
   if (!shown.src || (strict && !shown.own)) return null;   // (a car with no shipped picture: nothing until its own is made)
-  // (data-ready: the car's own picture is on the card, loaded; the loading screen and the suite read it)
-  return <img className={className} src={shown.src} alt="" decoding="sync" draggable={false} data-own={shown.own ? '1' : '0'}
-    onLoad={(e) => { const i = e.currentTarget; if (i.dataset.own === '1' && i.naturalWidth) i.dataset.ready = '1'; else delete i.dataset.ready; }}
-    onError={() => show(game.carPicture(now.current, near))} />;
+  return <img ref={img} className={className} src={shown.src} alt="" decoding="sync" draggable={false} data-own={shown.own ? '1' : '0'}
+    onLoad={mark} onError={() => show(game.carPicture(now.current, near))} />;
 }
 
-const LIVE_AFTER_MS = 500, ASKED_AFTER_MS = 220;   // (a picture is up already: the live car waits for the player to rest on it)
+const OPEN_MS = 220, LIVE_WAIT_MS = 700;   // (a card the player only passes opens nothing; with the car's own picture up, its live car waits until the player rests on it)
 const REVEAL_SEEN = 'tsu.founderReveal';
 /** the live car on the stage, over its picture. One at a time: the card in the middle, or the Paint tab's car. A new paint
  *  repaints it live (Game.setRevealPaint). `reveal`: the Founder Edition's stage, which plays its reveal the first time on
@@ -63,13 +66,14 @@ export function LiveCar({ game, look, label, reveal = false }: { game: Game; loo
     // live car it has until the re-wheeled one has drawn, 2026-12-02)
     if (was.current !== look.car + box) freeCanvas(cv);
     was.current = look.car + box;
+    game.warmFullModel();
     let seen = true;
     if (reveal) try { seen = localStorage.getItem(REVEAL_SEEN) === '1'; } catch { /* a convenience */ }
     const id = window.setTimeout(() => {
       const css = getComputedStyle(cv);
-      game.openReveal(cv, reveal && !seen, { ...now.current, reveal, over: stagePixels(parseFloat(css.width) || cv.clientWidth, parseFloat(css.height) || cv.clientHeight) });
+      game.openReveal(cv, reveal && !seen, { ...now.current, reveal, wait: LIVE_WAIT_MS, over: stagePixels(parseFloat(css.width) || cv.clientWidth, parseFloat(css.height) || cv.clientHeight) });
       if (!seen) try { localStorage.setItem(REVEAL_SEEN, '1'); } catch { /* a convenience */ }
-    }, !seen ? 60 : game.carPicture(now.current, 0).own ? LIVE_AFTER_MS : ASKED_AFTER_MS);
+    }, reveal ? 60 : OPEN_MS);
     return () => { window.clearTimeout(id); game.closeReveal(); };
   }, [game, look.car, look.rim, reveal, box]);
   // (its canvas memory handed back as the card goes: iOS counts a canvas until it is collected)

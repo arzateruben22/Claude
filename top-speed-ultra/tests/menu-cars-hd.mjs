@@ -88,11 +88,13 @@ const liveInPage = async ([car, paint, w, h]) => {
   } finally { g.closeReveal(); g.setCovered(was); g.showStills.clear(); for (const [k, s] of had) g.showStills.set(k, s); cv.remove(); }
 };
 const carsOf = (page) => page.evaluate(() => [...document.querySelectorAll('.mp-car')].map((c) => c.dataset.car));
-const carsOf2 = (page) => page.evaluate(() => [...document.querySelectorAll('.car-track > .gcell.car')].map((c) => c.dataset.car));
+const cardIds = (page) => page.evaluate(() => [...document.querySelectorAll('.car-track > .gcell.car')].map((c) => c.dataset.car));
 const picturesReady = (page) => until(page, () => window.__game.showroomQueue === 0 && document.querySelectorAll('.mp-car .car-still').length > 2 && [...document.querySelectorAll('.mp-car .car-still')].every((c) => c.dataset.ready === '1'));
 
 // ---- the garage's carousel
 async function openGarage(page) {
+  // (the garage's first frames: every card's picture is there before the first of them is painted)
+  await page.evaluate(() => { const seen = window.__opened = []; const see = () => { const t = document.querySelector('.car-track'); if (t) seen.push([...t.querySelectorAll('.car-still, .car-under')].filter((i) => i.tagName === 'IMG' && i.complete && i.naturalWidth > 0).length); if (seen.length < 4) requestAnimationFrame(see); }; requestAnimationFrame(see); });
   await page.locator('.mp-carline').click();
   await until(page, () => !!document.querySelector('.panel.garage .car-rail .gcell.car.centred') && window.__game.revealState.open);
   await page.waitForTimeout(700);   // (the panel's own entrance)
@@ -167,10 +169,7 @@ try {
       const home = await page.evaluate(() => window.__canvasMemory());
       console.log(`  (cards with their car's picture as the menu came up: ${first.filter((c) => c.ready).length} of ${first.length}; all of them ${(waited / 1000).toFixed(1)} s later here; canvases on the home page: ${MB(home.total)} MB, ${MB(home.cars)} of them the cars')`);
       save('home.png', await shot(page));
-      const L = { w: 963, h: 542 };
-      for (const car of cars) await page.evaluate(liveInPage, [car, PAINT[car], L.w, L.h]);
-
-      const g = await openGarage(page), clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 };
+      const g = await openGarage(page), clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 }, opened = await page.evaluate(() => window.__opened);
       // the swipe: from the first car to the last, 0.4 s a card with the least of a rest between, as a player flicks through
       const film = []; let peak = { total: 0, cars: 0 };
       if (!only.length || only.includes('swipe') || only.includes('handover')) {
@@ -184,8 +183,12 @@ try {
           if (n === 40) save('garage-mid-swipe.png', await shot(page));
         }
         await page.evaluate(() => window.__film.stop());
+        // (and at rest on the last car, once its live car is up)
+        await until(page, () => { const g = window.__game, s = g.revealState; return s.open && !g.revealShow && (g.rv?.shown ?? 0) > 0 && !g.rv.dirty && (s.live ?? true); }, null, 300000);
+        const m = await page.evaluate(() => window.__canvasMemory()); peak.rest = m.total; peak.restCars = m.cars;
       }
-      // what each frame is held against: the live car in the settled card
+      // what each frame is held against: the live car in the settled card, drawn at the card's real pixels
+      for (const car of cars) await page.evaluate(liveInPage, [car, PAINT[car], Math.round(g.w * DPR), Math.round(g.h * DPR)]);
       const ref = await liveCards(page, g, clip, cars), cx = g.left + (g.right - g.left - g.w) / 2;
       await scrollTo(page, g.xs[1]); await until(page, (car) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === car, cars[1]); await page.waitForTimeout(2500);
       save('garage-settled.png', await shot(page));
@@ -201,11 +204,12 @@ try {
         }
         const worst = (k) => rows.reduce((m, r) => (r[k] < m[k] ? r : m)), mean = (k) => rows.reduce((s, r) => s + r[k], 0) / rows.length, say = (r, k) => `${r2(r[k])} (frame ${r.n}, ${r.car} at ${r.op} opacity)`;
         const st = Object.entries(ref.settled).map(([car, im]) => { const a = carArea(g, clip, car, cx), s = sharpness(im, a.x, a.y, a.w, a.h), r = sharpness(ref.live[car], a.x, a.y, a.w, a.h); return `${car} ${r2(s.edge / r.edge)}/${r2(s.fine / r.fine)}`; });
-        const blank = rows.filter((r) => r.edge < 0.1).length, note = `${film.length} frames, ${rows.length} cards in them: edge mean ${r2(mean('edge'))}, least ${say(worst('edge'), 'edge')}; fine mean ${r2(mean('fine'))}, least ${say(worst('fine'), 'fine')}; blank ${blank}; settled cards edge/fine: ${st.join(', ')}; canvas memory at its most ${MB(peak.total)} MB in ${peak.n} canvases, ${MB(peak.cars)} MB of it the cars' (before: ${BEFORE.total} and ${BEFORE.cars})`;
+        const blank = rows.filter((r) => r.edge < 0.1).length, note = `cards with their car as the garage opens, frame by frame: ${opened.join(', ')} of ${cars.length}; ${film.length} frames, ${rows.length} cards in them: edge mean ${r2(mean('edge'))}, least ${say(worst('edge'), 'edge')}; fine mean ${r2(mean('fine'))}, least ${say(worst('fine'), 'fine')}; blank ${blank}; settled cards edge/fine: ${st.join(', ')}; canvas memory at its most ${MB(peak.total)} MB in ${peak.n} canvases, ${MB(peak.cars)} MB of it the cars'; at rest on the last one ${MB(peak.rest)} and ${MB(peak.restCars)} MB (before: ${BEFORE.total} and ${BEFORE.cars} throughout)`;
         if (OUT) writeFileSync(path.join(OUT, 'swipe.json'), JSON.stringify({ rows, peak }));
         expect(film.length > 100 && rows.length > 150, `too little filmed: ${note}`);
+        expect(opened.length && opened.every((k) => k === cars.length), `an empty card as the garage opened: ${note}`);
         expect(!blank && worst('edge').edge >= SHARP && worst('fine').fine >= SHARP, note);
-        expect(MB(peak.total) < BEFORE.total && MB(peak.cars) < BEFORE.cars, note);
+        expect(MB(Math.max(peak.total, peak.rest)) < BEFORE.total && MB(Math.max(peak.cars, peak.restCars)) < BEFORE.cars, note);
         return note;
       });
       // the hand-over: the first car again from the start of a visit (the page's looks forgotten), filmed as the live car comes
@@ -216,20 +220,20 @@ try {
           await until(page, (car) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car !== car && !window.__game.rv?.dirty, car);
           await page.evaluate(() => { window.__game.liveSeen?.clear(); window.__film.start(); });
           await scrollTo(page, g.xs[i]);
-          let before = null, fade = 0, t = 0, last = null, most = 0;
+          let before = null, fade = 0, t = 0, last = null, most = 0, built = false;
           for (;;) {
             await step(page); t += 1000 / 60;
-            const s = await page.evaluate((car) => { const g = window.__game, r = g.rv, c = document.querySelector('.car-track > .gcell.car.centred'); const mine = c?.dataset.car === car && !!r && (r.show ?? r.reveal)?.car === car; return { op: c ? Number(getComputedStyle(c).opacity) : 0, fade: mine ? (r.fade ?? 0) : 0, live: mine && !!r.live }; }, car);
-            if (!s.fade && !s.live) { if (s.op > 0.999 && (!before || t > 800)) before = png(await shot(page, clip)); }
+            const s = await page.evaluate((car) => { const g = window.__game, r = g.rv, c = document.querySelector('.car-track > .gcell.car.centred'); const mine = c?.dataset.car === car && !!r && ((r.show ?? r.reveal)?.car ?? 'oc-hyper') === car; return { op: c?.dataset.car === car ? Number(getComputedStyle(c).opacity) : 0, fade: mine ? (r.fade ?? 0) : 0, live: mine && !!(g.revealState.live ?? (r.shown ?? 0) > 0) }; }, car);   // (revealState.live: false until the live car is what the card shows; a build from before it has a still there and nothing else)
+            if (!s.fade && !s.live) { if (s.op > 0.999 && !before) before = png(await shot(page, clip)); }
             else { const im = png(await shot(page, clip)), a = carArea(g, clip, car, cx); most = Math.max(most, last || before ? difference(last ?? before, im, a.x, a.y, a.w, a.h) : 0); last = im; fade++; }
-            if (s.live) break;
+            if (s.live) { built = await page.evaluate(() => { const r = window.__game.revealState; return r.built && r.frames > 0; }); break; }
             if (t > 20000) throw new Error(`${car}: no live car after ${Math.round(t / 1000)} s of the film`);
           }
           await page.evaluate(() => window.__film.stop());
           const a = carArea(g, clip, car, cx), z = sizeChange(before, last, a.x, a.y, a.w, a.h), c0 = meanColour(before, a.x, a.y, a.w, a.h), c1 = meanColour(last, a.x, a.y, a.w, a.h);
           const col = Math.max(...c0.map((v, k) => Math.abs(v - c1[k]) / Math.max(1, (c0[0] + c0[1] + c0[2]) / 3))), d = difference(before, last, a.x, a.y, a.w, a.h);
           out.push(`${car}: size ${pct(z.across)}/${pct(z.down)}, colour ${pct(col)} of its own, difference ${pct(d)}, ${fade} frames, at most ${pct(most)} between two`);
-          if (Math.abs(z.across) > JUMP || Math.abs(z.down) > JUMP || col > JUMP || d > JUMP || most > JUMP || fade < 3) bad.push(out.at(-1));
+          if (Math.abs(z.across) > JUMP || Math.abs(z.down) > JUMP || col > JUMP || d > JUMP || most > JUMP || fade < 3 || !built) bad.push(out.at(-1) + (built ? '' : ' (no live car was built)'));
           if (OUT && i === 1) { save('handover-picture.png', await shot(page, clip)); }
         }
         expect(!bad.length, bad.join('; '));
@@ -314,7 +318,7 @@ try {
     } finally { await ctx.close(); }
   });
   await check('body', 'the OC Vespera fitted to the Tempesta shows on its cards, on its live car and on the car behind the menu; on the Paint tab the paint picked shows', async () => {
-    const { ctx, page, errors } = await open({ 'oc.ultra.sandbox.v1': { owned: ['tempesta', 'oc_vespera', 'aurora_wrap', 'aurora_shift_set'], equipped: { body: 'oc_vespera' } } });
+    const { ctx, page, errors } = await open({ 'oc.ultra.sandbox.v1': { version: 1, revision: 0, clock: Date.now() - 1000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: ['tempesta', 'oc_vespera', 'aurora_wrap', 'aurora_shift_set'], equipped: { body: 'oc_vespera' }, history: [], pinned: '', milestones: 0, projects: {}, cases: [], epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [] } });
     try {
       const c = (await strip(page)).find((x) => x.car === 'rossini-corsa');
       const ship = await page.evaluate(async () => (await window.__game.shippedImage('oc_vespera')).src);
@@ -322,7 +326,7 @@ try {
       await page.evaluate(() => { const g = window.__game; g.profile.choose('rossini-corsa'); g.applyCarChoice(); });
       const hero = await page.evaluate(() => { const g = window.__game; return { car: g.carId, body: !!g.car.root.getObjectByName('oc_vespera'), model: g.menuModel.hero }; });
       expect(hero.car === 'rossini-corsa' && hero.body, `the car behind the menu: ${JSON.stringify(hero)}`);
-      const g = await openGarage(page), clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 }, i = (await carsOf2(page)).indexOf('rossini-corsa');
+      const g = await openGarage(page), clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 }, i = (await cardIds(page)).indexOf('rossini-corsa');
       await scrollTo(page, g.xs[i]);
       await until(page, () => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === 'rossini-corsa' && Number(getComputedStyle(document.querySelector('.car-track > .gcell.car.centred')).opacity) > 0.999);
       const pic = await page.evaluate((ship) => { const i = document.querySelector('.car-track > .gcell.car.centred img'); return { up: i.complete && i.naturalWidth > 0, ship: i.src === ship }; }, ship);

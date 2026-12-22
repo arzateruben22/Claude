@@ -3,7 +3,7 @@
 
 import { fitted, fittedBody, wearBody, study, watchBodywork, type Body, type Design, type View } from '../ultra/atelier';
 import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
-import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelLost } from './fullModel';
+import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelUp, fullModelOff, fullModelLost } from './fullModel';
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
@@ -59,7 +59,7 @@ const LIVE_FADE_MS = 160, KEEP_LOOK_MS = 500;
 const PLAIN_TRIM = '//0/0/0';   // (ultra/finish.ts carFinish: nothing on the car)
 import { WAKE } from '../preview/car-wake';
 import { EYE } from '../preview/car-mats';
-import { restyleCar } from '../preview/car';
+import { restyleCar, FULL_MODEL_MAPS } from '../preview/car';
 import type { PaintFinish, CaliperLook } from '../preview/car';
 import { scarlattaRimDepth } from '../preview/scarlatta-wheel';
 import { FOUNDER_CAR, FOUNDER_UNTIL, GLACIER_SILVER, FOUNDER_ICE, founderSerial, setFounderSerial, plaqueLine, plaqueNumber, finishesFor, paintFor as founderPaint } from './founder';
@@ -1246,7 +1246,7 @@ export class Game {
     this.runDiff = mode === 'survival' ? (diff ?? 'medium') : null;   // a timed run always has a difficulty: Medium's normal rule when none is named
     this.applyDensity();
     this.leaveVenue(); this.leaveCity();
-    this.menuCar = false;
+    this.menuCar = false; fullModelOff();
     this.applyCarChoice(mode);
     this.releaseShowroomMaps();
     // the car's own ability comes with its tune (tuneFor): the hypercar's Unleashed tune in Free Drive has it, its race
@@ -1655,9 +1655,10 @@ export class Game {
   // done). `live`: the live car is what the canvas shows. `pic`: when to keep the car's own picture from the stage. `over`: the
   // canvas lies over the card's picture (src/ui/CarPicture.tsx LiveCar) and is this big once its live car draws; until then,
   // and whenever the picture stands in for the live car, it is empty, holds no memory, and the picture shows through it.
+  // `buildAt`: when to build the live car of a card that has its own picture up already.
   private rv: { stage: RevealStage | null; canvas: HTMLCanvasElement; t: number; kind: RevealKind; playing: boolean; dirty: boolean; hold: number | null;
     calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; reveal?: StageShow; shown?: number; blank: number;
-    q?: 'high' | 'phone'; live?: boolean; fade?: number; faded?: number; pic?: number; retry?: number; tries?: number; over?: [number, number] } | null = null;
+    q?: 'high' | 'phone'; live?: boolean; fade?: number; faded?: number; pic?: number; retry?: number; tries?: number; over?: [number, number]; buildAt?: number } | null = null;
   // the pictures made this session, one per car and look: encoded images, never canvases (carPictures.ts)
   private showStills = new Map<string, CarPic>();
   // the looks whose live car has been shown this session: from then on the picture stands in for it (nothing is built twice)
@@ -1693,21 +1694,24 @@ export class Game {
     const trim = carFinish(preview, own ? OWN_STAGE_SLOTS : false);
     if (trim.paint) look = { ...look, ...trim.paint };
     // (`fit`: the garage's cards and the menu's show the body fitted to the car; a paint pick or a try-on shows what is picked)
-    const body = fit && !preview ? fittedBody(car, this.profile.p.vehicles.includes(car)) : '';
+    const body = fit && !preview ? this.bodyOn(car) : '';
     return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels), ...(own ? { own } : {}), ...(body ? { body } : {}) };
   }
+  /** the body fitted to a car, '' for none (its card's swatch: ultra/atelier.ts BODY_PAINT) */
+  bodyOn(car: string): Body | '' { return fittedBody(car, this.profile.p.vehicles.includes(car)); }
   private lookShow(l: CarLook, preview?: string) { return this.stageShow(l.car, l.paint, l.look, l.rim, preview, l.own, l.fit); }
-  // the showroom's stage with a show's car on it: built in its colour, then its store look (the finish and the matching
-  // calipers) and its fitted body. Every car view and every picture is this stage
+  // the showroom's stage with a show's car on it, built in its colour and dressed. Every car view and every picture is this
   private buildStage(sh: StageShow, q = this.revealQuality()): RevealStage {
     if (q === 'high') fullModelBuilding(this.dev);
     const stage = buildReveal(this.renderer, q, sh.car as CarId, { paint: sh.paint, edition: sh.std ? 'standard' : 'founder', rim: sh.rim ?? wheelFor(carById(sh.car), this.settings.wheels) }, sh.trim);
-    try {
-      if (sh.look) restyleCar(stage.car, q, sh.car as CarId, { paint: sh.paint, finish: sh.look.finish, caliper: sh.look.caliper ?? null });
-      if (sh.body) wearBody(stage, sh.body, q);
-      for (const map of this.sceneTextures(false, stage.car)) this.showroomMaps.add(map);
-    } catch (e) { try { stage.dispose(); } catch { /* half built */ } throw e; }
+    try { this.dressStage(stage, sh, q); } catch (e) { try { stage.dispose(); } catch { /* half built */ } throw e; }
     return stage;
+  }
+  // a stage's car in its show's store look (the finish and the matching calipers) and its fitted body
+  private dressStage(stage: RevealStage, sh: StageShow, q = this.revealQuality()) {
+    if (sh.look) restyleCar(stage.car, q, sh.car as CarId, { paint: sh.paint, finish: sh.look.finish, caliper: sh.look.caliper ?? null });
+    if (sh.body) wearBody(stage, sh.body, q);
+    for (const map of this.sceneTextures(false, stage.car)) this.showroomMaps.add(map);
   }
   // the paint a car shows in the garage for a garage paint pick (as configureCar paints the player's car)
   stagePaint(carId: string, hex: number) { return founderPaint(carId, hex, shapeFor(carId as CarId).paint); }
@@ -1718,15 +1722,26 @@ export class Game {
   }
   // the live car on a card's canvas: a car in a look (`show`), or the Founder Edition's reveal (`reveal`: the same car in its
   // look, played once if `autoplay`). The card has the car's picture first, under the canvas (`over`) or drawn into it; the
-  // live car takes over from it once a look a session (after that the picture is that very car, and nothing is built again)
-  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: CarLook & { preview?: string; reveal?: boolean; over?: [number, number] }): 'playing' | 'still' {
+  // live car takes over from it once a look a session (after that the picture is that very car, and nothing is built again).
+  // `wait`: with the car's own picture up there is no hurry: its live car is built once the player has rested on it this long
+  // (ms), and after the pictures of the cars beside it
+  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: CarLook & { preview?: string; reveal?: boolean; over?: [number, number]; wait?: number }): 'playing' | 'still' {
     this.closeReveal();
     const sh = show ? this.lookShow(show, show.preview) : undefined, reveal = !show || !!show.reveal;
     this.rv = { stage: null, canvas, t: reveal ? REVEAL_SECONDS : WAKE_ONLY_SECONDS, kind: reveal ? 'reveal' : 'wake', playing: false, dirty: true, hold: null, calls: 0, tris: 0, frames: 0, buildMs: 0, compiled: false, blank: 0, over: show?.over, ...(reveal ? { reveal: sh } : { show: sh }) };
     if (reveal && autoplay && !reducedMotion()) { this.playReveal('reveal'); return 'playing'; }
-    if (this.drawStill() && this.pictureStands(sh!)) { this.rv.dirty = false; return 'still'; }
-    this.buildRevealStage();
+    const up = this.drawStill();
+    if (up && this.pictureStands(sh!)) this.rv.dirty = false;
+    else if (up && show?.wait) this.rv.buildAt = performance.now() + show.wait;
+    else this.buildRevealStage();
     return 'still';
+  }
+  // the live car of a card whose picture is up: its turn has come (never while the carousel moves; the pictures of the cars
+  // on each side go first, for 4 s at the most)
+  private liveDue(r: NonNullable<Game['rv']>) {
+    const now = performance.now(), at = r.buildAt || r.retry || 0;
+    if (!at || now < at || now < this.stillHold) return false;
+    return now >= at + 4000 || !(this.stillJob || this.stillQueue.some((q) => (q.near ?? 9) <= 1));
   }
   // the car's own picture is all a card needs: its live car has been shown this session, or this phone keeps the simpler
   // model, which would take over from a picture that shows more (fullModel.ts)
@@ -1746,6 +1761,15 @@ export class Game {
     this.rv = null;
     this.studyDuration = undefined;
     freeCanvas(this.stageScratch); this.stageScratch = null;
+  }
+  // the garage is open on a car's picture: what its live car shares with every other (the full model's surface maps, about
+  // half a second of work on a slow core) is made now, one map at a time in the gaps, never while the carousel moves
+  private warmed = false;
+  warmFullModel() {
+    if (this.warmed || this.revealQuality() !== 'high') return;
+    this.warmed = true;
+    const left = [...FULL_MODEL_MAPS], next = () => { if (!this.attract) { this.warmed = false; return; } if (performance.now() >= this.stillHold) left.shift()?.(); if (left.length) window.setTimeout(next, 24); };
+    window.setTimeout(next, 200);
   }
   private studyDuration: number | undefined;
   openStudy(canvas:HTMLCanvasElement,car:CarId,design:Design,view:View) {
@@ -1793,6 +1817,7 @@ export class Game {
   }
   private buildRevealStage() {
     const r = this.rv; if (!r || r.stage) return;
+    r.buildAt = r.retry = 0;
     const q = r.q = this.revealQuality(), sh = r.show ?? r.reveal;
     // (a stage that can't be built, its lamp and lettering canvases refused by iOS when the canvas memory is full: the card
     // keeps the car's picture, and the live car is tried again after a pause, three times: renderReveal)
@@ -1922,12 +1947,13 @@ export class Game {
   /** what a card shows for a car in a look, now: its own picture, else (its own asked for) the shipped one of the same car.
    *  `near`: how many cards it is from the middle one, 0 the middle itself: the next on each side are made first */
   carPicture(look: CarLook, near = 9): { src: string; own: boolean } {
-    const sh = this.lookShow(look), id = this.shippedLook(sh);
-    if (id) return { src: SHIPPED[id], own: true };
-    const have = this.showStills.get(this.showKey(sh));
+    const sh = this.lookShow(look), id = this.shippedLook(sh), have = id ? undefined : this.showStills.get(this.showKey(sh));
     if (have) return { src: have.src, own: true };
-    this.askStill(sh, near);
-    return { src: SHIPPED[sh.body ?? (sh.std ? sh.car + '-standard' : sh.car)] ?? '', own: false };
+    if (!id) this.askStill(sh, near);
+    // (held decoded from here on, so the next card that shows it, another screen's, has it in its first frame)
+    const stand = id || (sh.body ?? (sh.std ? sh.car + '-standard' : sh.car));
+    shippedPicture(stand);
+    return { src: SHIPPED[stand] ?? '', own: !!id };
   }
   /** which picture that is, as a string: it changes when the car's look does (its paint, finish, wheels, edition, body, lights) */
   pictureKey(look: CarLook) { return this.showKey(this.lookShow(look)); }
@@ -2004,7 +2030,8 @@ export class Game {
   // (owner, 2026-12-21 from his iPhone, v88: "Figure out why the cars wont display there - they do majority of the time
   // but sometimes they don't") A still is kept only when it really shows the car: never a frame that drew nothing (a
   // canvas iOS gave no memory, a stage whose maps were not ready, a context on its way out). Such an attempt is thrown
-  // away and the car goes to the back of the queue, tried again after a pause that grows to 8 s; it is never given up.
+  // away and the car goes to the back of the queue, tried again after a pause that grows to 8 s (to 30 s
+  // after eight tries: each builds a car, and its card has a picture meanwhile); it is never given up.
   private stillRetryAt = 0;
   private stillFails = new Map<string, number>();
   // a drawn frame kept as the look's picture: encoded off the frame, its canvas handed back, decoded, and only then told
@@ -2042,10 +2069,10 @@ export class Game {
     if (performance.now() < this.stillHold && !this.stillJob?.compiled) return;
     if (!this.stillJob && performance.now() < this.stillRetryAt) return;
     const r = this.rv;
-    if (r && (r.dirty || r.playing || r.pic || (r.stage && !r.compiled))) return;   // the live stage first (it keeps its own picture: renderReveal)
+    if (r && ((r.dirty && !r.buildAt) || r.playing || r.pic || (r.stage && !r.compiled))) return;   // the live stage first (it keeps its own picture: renderReveal), unless it waits its turn (liveDue)
     if (!this.stillJob) {
       const next = this.nextStill(); if (!next) return;
-      if (this.showStills.has(this.showKey(next))) return;
+      if (this.showStills.has(this.showKey(next)) || this.stillSaving.has(this.showKey(next))) return;   // (the live stage kept it meanwhile)
       // (a stage that can't be built, its lamp and lettering canvases refused by iOS when the canvas memory is full, threw
       // here with the car already taken off the queue: its card then waited for a still nobody would make. It goes back
       // in the queue, tried again after a pause; 2026-12-21)
@@ -2089,6 +2116,7 @@ export class Game {
   // frame's own render (the menu's live scene behind the car's name)
   private stageWarned = false;
   private stageFrame(dt: number) {
+    fullModelUp();
     for (const step of [() => this.renderReveal(dt), () => this.renderStills(), () => this.showroomTidy()]) {
       try { step(); } catch (e) {
         if (!this.stageWarned) { this.stageWarned = true; console.warn('showroom stage', e); }
@@ -2099,7 +2127,7 @@ export class Game {
   private renderReveal(dt: number) {
     const r = this.rv;
     if (!r) return;
-    if (!r.stage) { if (r.dirty && r.retry && performance.now() >= r.retry) { r.retry = 0; this.buildRevealStage(); } return; }
+    if (!r.stage) { if (r.dirty && this.liveDue(r)) this.buildRevealStage(); return; }
     if (!r.compiled) return;
     const T = this.studyDuration || (r.kind === 'wake' ? WAKE_ONLY_SECONDS : REVEAL_SECONDS);
     if (r.playing && r.hold === null) { r.t += dt; if (r.t >= T) { r.t = T; r.playing = false; r.dirty = true; } }
@@ -2191,9 +2219,10 @@ export class Game {
   private readonly offBodywork=watchBodywork(()=>{
     this.configureCar();
   });
-  // the car behind the menu wears the full model whatever the driving setting (owner, 2026-12-21; fullModel.ts), from
-  // outside: a drive's start puts the setting's own back, behind its loading screen, and the way back to the menu the full
-  // one. (Not while the graphics check measures: its frames are a drive's)
+  // the car behind the menu has the full model's shape whatever the driving setting (owner, 2026-12-21; fullModel.ts): a
+  // drive's start puts the setting's own back, behind its loading screen, and the way back to the menu the full one. Its
+  // materials stay the setting's (Retro Low draws them in its own flat style, and their textures would cost a phone 9 MB).
+  // (Not while the graphics check measures: its frames are a drive's)
   private menuCar = true;
   dressMenuCar(on = true) {
     if (this.menuCar === on || (on && (!!this.benchQ || !this.attract))) return;
@@ -2209,12 +2238,10 @@ export class Game {
     const character = playableCharacter(s)?.id;
     const { look, presentation } = characterLook(d.id, character ?? '', s.presentation, s.skin);
     const high = s.quality === 'high' || s.quality === 'ultra';
-    const full = this.menuCar && !high && this.revealQuality() === 'high';   // (the menu's: the full model from outside)
+    const full = this.menuCar && !high && this.revealQuality() === 'high';   // (the menu's car: the full model's shape, in the setting's own materials)
     if (full && (this.car.config?.outside !== 'high' || this.car.config.car !== c.id)) fullModelBuilding(this.dev);
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
-    // (the menu's full model coming or going: the other one's textures leave the graphics memory with it)
-    const swap = this.car.config && (this.car.config.outside ?? this.car.config.quality) !== (full || high ? 'high' : 'phone') ? this.sceneTextures(false, this.car.root) : null;
     this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', ...(full ? { outside: 'high' as const } : {}), mirrors: high && desktop ? 'live' : 'env',
@@ -2223,7 +2250,6 @@ export class Game {
       character: character ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
     });
     this.style?.restyle(this.car.root);
-    if (swap) { const live = this.sceneTextures(), on = this.rv?.stage ? this.sceneTextures(false, this.rv.stage.car) : null; for (const t of swap) if (!live.has(t) && !on?.has(t)) t.dispose(); }
   }
 
   // the round key: the item in hand; with none, the effect used last while it runs (its ring); else nothing (hidden)

@@ -27,6 +27,8 @@ export function fitted(car:string,earned=true,free=true){
 // The body a car wears in its pictures (the garage card and its live car, the menu's cards; owner, 2026-12-21): a fitted,
 // earned one, or ''. A wrap is not a body. The OC Halo and the OC Monarch join here and in wearBody once they can be fitted.
 export type Body = typeof VESPERA;
+/** its colour as a card's swatch shows it (the paint under it is not what the player sees) */
+export const BODY_PAINT:Record<Body,{name:string;hex:number}>={[VESPERA]:{name:'Black cherry',hex:0x710b21}};
 export function fittedBody(car:string,earned=true):Body|'' {
   const style=fitted(car,earned);
   return style===VESPERA?style:'';

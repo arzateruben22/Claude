@@ -55,7 +55,7 @@ export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
 // finish: a store paint's finish (gloss, metallic, satin, pearl); null or absent is the car's factory metallic flake
 // wheel: the garage's rim style (cars.ts WHEELS); absent, the car's own
-export interface CarConfig { wardrobe?: Selection; car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; /** what is seen from outside (the body and the wheels) in its own quality: the menu's car wears the full model whatever the driving setting; absent: `quality` */ outside?: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; /** the chosen character (cast.ts id; the blocky hands' sleeves, watch and rings are its sheet's), null without one */ character?: string | null }
+export interface CarConfig { wardrobe?: Selection; car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; /** the shape seen from outside (the body and the wheels) in its own quality: the menu's car has the full model's whatever the driving setting; absent: `quality`, which its materials keep */ outside?: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; /** the chosen character (cast.ts id; the blocky hands' sleeves, watch and rings are its sheet's), null without one */ character?: string | null }
 // paused: the game is paused (the hands' off-wheel blend and wave hold still)
 // handling, tank and tcs feed the sport steering wheel's displays: the handling value (its profile on the left dial),
 // the hypercar's Thrust tank (0..1) and whether the traction control is on (the right dial)
@@ -291,7 +291,7 @@ export class PlayerCar {
     if (handsChanged) this.buildHands(c);
     else if (toneChanged && this.arms) { this.arms.setTone(c.look.skin); this.armsTone = c.look.skin; }
     if (rebuilt && this.exterior) {
-      if(this.custom===AURORA)this.pearl=applyPearl(this.exterior,c.car,outsideOf(c),true);
+      if(this.custom===AURORA)this.pearl=applyPearl(this.exterior,c.car,c.quality,true);
       if(this.custom===VESPERA){
         this.setPaint(0x710b21);
         this.cherry=buildVespera(outsideOf(c)==='high',true);
@@ -323,7 +323,7 @@ export class PlayerCar {
     this.restoreCabinLight();
     if (cabin && this.interior) { for (const m of this.interior.mirrors) m.dispose(); disposeGeometry(this.interior.group); }
     let t = performance.now();
-    const ext = buildCar({ car: c.car, paint: c.paint, quality: outsideOf(c), cabin: 'full', wheels: false, edition: c.edition });
+    const ext = buildCar({ car: c.car, paint: c.paint, quality: outsideOf(c), materials: c.quality, cabin: 'full', wheels: false, edition: c.edition });
     this.stats.carMs = Math.round(performance.now() - t);
     this.exterior = ext; this.body.add(ext);
     // (and the body's low trims, wholly under the cabin's floor: the Brio's carbon sills and splitter drew leaf-shaped
@@ -508,9 +508,9 @@ export class PlayerCar {
   setPaint(hex: number, finish: PaintFinish | null = null) {
     const old = this.mats.paint, c = this.cfg;
     if (!old || !c || this.cherry) return;
-    const next = carPaint(hex, outsideOf(c), c.car, finish);
+    const next = carPaint(hex, c.quality, c.car, finish);
     // the door mirrors wear the same paint without the shut lines, swapped the same way
-    const oldM = this.mats.mirrorPaint, nextM = oldM ? carPaint(hex, outsideOf(c), c.car, finish, true) : undefined;
+    const oldM = this.mats.mirrorPaint, nextM = oldM ? carPaint(hex, c.quality, c.car, finish, true) : undefined;
     if (next === old && nextM === oldM) return;
     for (const g of [this.exterior, this.interior?.group]) g?.traverse((o) => {
       const m = o as THREE.Mesh;

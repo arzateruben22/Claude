@@ -5,9 +5,9 @@
 // iOS tells a page nothing about its memory, and ends it without any event when it takes too much, so the check is what
 // the page can know (the same idea as render/budget.ts's crash-loop breaker for High and Ultra):
 //   - the device's own word where a browser gives one (navigator.deviceMemory: Android): under 3 GB, the simpler model;
-//   - a mark saved just before a full model is built, and taken away once it has been on screen for HOLD_MS, or as the
-//     page is hidden or closed (a player leaving is not a crash). A page that finds its own mark at boot died holding
-//     the model: the simpler one for the next REST_MS;
+//   - a mark saved just before a full model is built, and taken away once frames have run with it for HOLD_MS, or as a
+//     drive starts, or the page is hidden or closed (a player leaving is not a crash). A page that finds its own mark at
+//     boot died holding the model: the simpler one for the next REST_MS;
 //   - a WebGL context lost, with the page on screen, within LOST_MS of building one: the simpler one for this visit.
 // A phone that fails it keeps the simpler model, and its cards keep their sharp pictures (carPictures.ts): nothing goes
 // soft, and no live car takes over from a picture that shows more than it would.
@@ -17,10 +17,10 @@ const KEY = 'tsu.fullModel';
 const HOLD_MS = 6000, LOST_MS = 10000, FRESH_MS = 30 * 60 * 1000, REST_MS = 14 * 24 * 3600 * 1000;
 interface Mark { trying?: number; died?: number }
 
-let verdict: { ok: boolean; why: string } | null = null, builtAt = -1e9, hold = 0, listening = false;
+let verdict: { ok: boolean; why: string } | null = null, builtAt = -1e9, hold = 0, waiting = false, listening = false;
 const read = (): Mark => { try { return (JSON.parse(localStorage.getItem(KEY) ?? 'null') as Mark | null) ?? {}; } catch { return {}; } };
 const write = (m: Mark | null) => { try { if (m) localStorage.setItem(KEY, JSON.stringify(m)); else localStorage.removeItem(KEY); } catch { /* storage off: no mark, no breaker */ } };
-const settled = () => { if (typeof window !== 'undefined') window.clearTimeout(hold); hold = 0; if (read().trying) write(null); };
+const settled = () => { if (typeof window !== 'undefined') window.clearTimeout(hold); hold = 0; waiting = false; if (read().trying) write(null); };
 
 function check(): { ok: boolean; why: string } {
   const m = read(), now = Date.now();
@@ -44,15 +44,22 @@ export function fullModelWhy(d: DeviceClass | undefined) { return d?.phone ? { .
 /** a full model is about to be built on the menu: a phone's mark is saved first */
 export function fullModelBuilding(d: DeviceClass | undefined) {
   if (!d?.phone) return;
-  builtAt = performance.now();
+  builtAt = performance.now(); waiting = true;
+  if (typeof window !== 'undefined') window.clearTimeout(hold);
   write({ trying: Date.now() });
   if (!listening && typeof window !== 'undefined') {
     listening = true;
     window.addEventListener('pagehide', settled);
     document.addEventListener('visibilitychange', () => { if (document.hidden) settled(); });
   }
-  if (typeof window !== 'undefined') { window.clearTimeout(hold); hold = window.setTimeout(settled, HOLD_MS); }
 }
+/** a frame of the menu with it up (every frame says so): its HOLD_MS begin */
+export function fullModelUp() {
+  if (!waiting) return;
+  waiting = false; hold = window.setTimeout(settled, HOLD_MS);
+}
+/** a drive starts: the menu's full model goes, and what happens from here on is not its doing */
+export function fullModelOff() { if (waiting || hold) settled(); }
 /** the WebGL context was lost: with a full model just built and the page on screen, it did not fit */
 export function fullModelLost(d: DeviceClass | undefined) {
   if (!d?.phone || (typeof document !== 'undefined' && document.hidden) || performance.now() - builtAt > LOST_MS) return;
