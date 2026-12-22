@@ -70,6 +70,8 @@ export interface RetroWorld {
   clouds?: THREE.Mesh | null;   // the cloud deck: cut out with hard edges while this style shows
   flare?: THREE.Object3D | null; // a lens flare drawn over the finished frame: a camera's artefact, kept off here
   sun?: THREE.DirectionalLight | null;  // the light that casts the shadows (its shadow camera's depth range)
+  // (Pursuit, crazier) the heat's own turn of the sky, laid over the hour and the weather (src/game/pursuit/show/airSky.ts)
+  mood?: { mood: { k: number; high: THREE.Color; cloud: THREE.Color; dark: number } } | null;
 }
 
 // ------------------------------------------------------------------------------------------------ shared GLSL
@@ -785,6 +787,12 @@ void main() {
       u.uCloud.value.lerp(SKY.rainCloud, Math.min(1, rain * 1.3)).lerp(u.uHigh.value, murk);
       u.uCloudShade.value.lerp(SKY.rainBase, Math.min(1, rain * 1.3)).lerp(u.uHigh.value, murk);
       u.uFar.value.lerp(horizon, murk);
+    }
+    const heat = w.mood?.mood;
+    if (heat && heat.k > 0) {
+      for (const c of [u.uZenith.value, u.uHigh.value]) c.multiply(heat.high).multiplyScalar(heat.dark);
+      u.uHigh.value.lerp(horizon, 0.25 * heat.k);                       // (the glow climbs a band or two)
+      for (const c of [u.uCloud.value, u.uCloudShade.value]) c.multiply(heat.cloud);
     }
     // (night: the moonlit rim and the soft base come in after the sun is down; the cover hides the stars behind the
     // clouds while the stars can be out, Environment: from about a degree under the horizon, daylight 0.3)

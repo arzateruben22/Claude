@@ -164,7 +164,7 @@ function jet(B: Build, part: number, fine: boolean) {
     { z: 7.9, y: -0.12, w: 0.03, up: 0.03, dn: 0.03 }, { z: 7.1, y: -0.1, w: 0.2, up: 0.19, dn: 0.17 }, { z: 6.0, y: -0.05, w: 0.39, up: 0.38, dn: 0.34 }, { z: 4.4, y: 0, w: 0.58, up: 0.56, dn: 0.5, sq: 1.05 },
     { z: 2.9, y: 0, w: 1.02, up: 0.58, dn: 0.66, sq: 1.5 }, { z: 1.0, y: 0, w: 1.3, up: 0.62, dn: 0.66, sq: 1.7 }, { z: -3.0, y: 0.02, w: 1.36, up: 0.56, dn: 0.55, sq: 1.8 }, { z: -6.3, y: 0.02, w: 1.15, up: 0.46, dn: 0.44, sq: 1.7 },
   ];
-  B.loft(fine ? st : st.filter((_, i) => i !== 1 && i !== 5), fine ? 16 : 10, (z, a, y) => (z > 6.3 ? C.dark : y < -0.12 ? C.pale : C.grey));
+  B.loft(fine ? st : st.filter((_, i) => i !== 1 && i !== 5), fine ? 16 : 10, (z, _a, y) => (z > 6.3 ? C.dark : y < -0.12 ? C.pale : C.grey));
   // the canopy, and a spine behind it
   B.kind = KIND.canopy;
   B.loft([{ z: 5.35, y: 0.3, w: 0.06, up: 0.05, dn: 0.1 }, { z: 4.7, y: 0.4, w: 0.34, up: 0.36, dn: 0.2 }, { z: 3.8, y: 0.45, w: 0.41, up: 0.5, dn: 0.2 }, { z: 2.7, y: 0.42, w: 0.34, up: 0.34, dn: 0.2 }], fine ? 10 : 6, () => C.ink);

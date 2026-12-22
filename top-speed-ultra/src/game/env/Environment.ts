@@ -365,6 +365,10 @@ export class Environment {
     this.cityAmount = amount; this.cityColour.copy(colour);
     this.apply();
   }
+  // (Pursuit, crazier) a mood laid over whatever the hour and the weather have set (src/game/pursuit/show/airSky.ts); touch():
+  // it changed, set the sky again
+  mood: { over(e: Environment, scene: THREE.Scene): void; mood: { k: number; high: THREE.Color; cloud: THREE.Color; dark: number } } | null = null;
+  touch() { this.apply(); }
   private apply() {
     const c = this.cur, day = this.daylight;
     dirFrom(c.alt, c.az, this.sunDir);
@@ -467,6 +471,7 @@ export class Environment {
     // exposure set for the outside: under cloud the camera opens up a little, as a real one would, so the sky
     // reads bright and the road mid-grey while the cockpit stays the darker thing in frame
     this.renderer.toneMappingExposure = lerp(1.25, 0.92, day) * (1 + 0.2 * overcast * c.sky);
+    this.mood?.over(this, this.scene);
   }
 
   // One generator for the session (2026-11-24, the Ultra warm-up's measurements): a new generator each rebuild compiled
