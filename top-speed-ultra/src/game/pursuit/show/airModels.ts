@@ -22,8 +22,8 @@ export const JET = { nozzle: { x: 0.62, y: 0.02, z: -7.45 }, tip: { x: 5.25, y: 
 type V3 = [number, number, number];
 type RGB = [number, number, number];
 const C = {
-  white: [0.86, 0.87, 0.88] as RGB, red: [0.62, 0.05, 0.04] as RGB, ink: [0.018, 0.021, 0.027] as RGB, navy: [0.02, 0.035, 0.075] as RGB,
-  steel: [0.24, 0.25, 0.27] as RGB, dark: [0.03, 0.032, 0.036] as RGB, grey: [0.27, 0.3, 0.33] as RGB, pale: [0.4, 0.43, 0.46] as RGB, amber: [0.75, 0.28, 0.03] as RGB, nozzle: [0.09, 0.08, 0.078] as RGB,
+  white: [0.86, 0.87, 0.88] as RGB, red: [0.62, 0.05, 0.04] as RGB, ink: [0.018, 0.021, 0.027] as RGB, navy: [0.022, 0.034, 0.07] as RGB,
+  steel: [0.24, 0.25, 0.27] as RGB, dark: [0.03, 0.032, 0.036] as RGB, grey: [0.33, 0.36, 0.4] as RGB, pale: [0.5, 0.53, 0.56] as RGB, amber: [0.75, 0.28, 0.03] as RGB, nozzle: [0.09, 0.08, 0.078] as RGB,
 };
 
 class Build {
@@ -111,7 +111,7 @@ class Build {
 
 // a light helicopter: an egg of a cabin mostly glass, the engine's hump behind the mast, a thin boom, a fin, skids
 function helicopter(B: Build, part: number, tail: number, fine: boolean, police: boolean) {
-  const body = police ? C.ink : C.white, n = fine ? 16 : 10;
+  const body = police ? C.navy : C.white, n = fine ? 16 : 10;
   B.part = part; B.kind = KIND.heli;
   const st = [
     { z: 3.18, y: -0.22, w: 0.12, up: 0.1, dn: 0.1 }, { z: 2.98, y: -0.2, w: 0.46, up: 0.36, dn: 0.3 }, { z: 2.45, y: -0.12, w: 0.8, up: 0.74, dn: 0.52 },

@@ -38,6 +38,10 @@ await page.addScriptTag({ content: lib.outputFiles[0].text });
 await page.locator('.mode-cell.pursuit > [role="radio"]').click();
 await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
 await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { polling: 300 });
+if (city) {      // (the menu's Pursuit starts on a freeway; a street start is asked for by name, as tests/anaheim-pursuit.mjs does)
+  await page.evaluate((at) => window.__game.start('survival', at, 'medium', { explicitStart: true }), at);
+  await page.waitForFunction(() => window.__game.city && !document.querySelector('.loadbar'), null, { polling: 300 });
+}
 await page.evaluate(([city, seed]) => {
   const g = window.__game; g.skipIntro?.();
   cancelAnimationFrame(g.raf); const raf = window.requestAnimationFrame; let off = true;
@@ -58,7 +62,7 @@ await page.evaluate(([city, seed]) => {
     const ox = g.phys.x - g.car.root.position.x, oz = g.phys.z - g.car.root.position.z; let n = 0;
     for (const c of g.traffic.cars) if (c.cop || c.order) { const d = Math.hypot(c.x - g.phys.x, c.z - g.phys.z); if (d < 90 && on(c.x - ox, g.car.root.position.y + 1, c.z - oz)) n += Math.min(1, 16 / d); }
     const s = X.strips.next(g.view()), ds = s ? s.s - g.phys.s : 999;
-    const has = { units: n > 0.5, jets: A.jets.state === 'in' ? A.jets.u > -0.7 : A.jets.state === 'out' && A.jets.u < 0.8, light: X.light.state === 'locked' && X.light.lockedS > 0.6, strip: ds > 25 && ds < 95, row: !!X.squad.next && X.squad.next.eta < 2.6 && X.squad.next.eta > 1, can: X.cans.list.some((c) => c.live && c.s - g.phys.s > 20 && c.s - g.phys.s < 60), burn: X.burn.left > 1 && X.burn.left < 2.4, heli: true, flat: X.tyres.flat > 2 && X.tyres.flat < 3.4 };
+    const has = { units: n > 0.5, jets: A.jets.state === 'out' && A.jets.u > (g.cam === 'chase' ? 1.5 : 2.6) && A.jets.u < 3.7, light: X.light.state === 'locked' && X.light.lockedS > 0.6, strip: ds > 25 && ds < 95, row: !!X.squad.next && X.squad.next.eta < 2.6 && X.squad.next.eta > 1, can: X.cans.list.some((c) => c.live && c.s - g.phys.s > 20 && c.s - g.phys.s < 60), burn: X.burn.left > 1 && X.burn.left < 2.4, heli: true, flat: X.tyres.flat > 2 && X.tyres.flat < 3.4 };
     return { n, ok: has[what], score: n + (has.light ? 0.5 : 0) + (has.strip ? 0.4 : 0) + (has.jets ? 0.5 : 0) + (has.row ? 0.6 : 0) };
   };
 }, [city, +opt('seed', 3)]);

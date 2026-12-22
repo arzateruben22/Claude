@@ -10,12 +10,12 @@
 import * as THREE from 'three';
 import { PARTS } from './airModels';
 
-export const K = { glow: 0, pool: 1, beam: 2, rotor: 3, smoke: 4, burner: 5, shadow: 6, trail: 7, cone: 8, gleam: 9, wash: 10 } as const;
+export const K = { glow: 0, pool: 1, beam: 2, rotor: 3, smoke: 4, burner: 5, shadow: 6, trail: 7, cone: 8, gleam: 9, wash: 10, far: 11, haze: 12 } as const;
 
 export const airUniforms = () => ({
   uM: { value: Array.from({ length: PARTS }, () => new THREE.Matrix4()) },
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uGround: { value: new THREE.Color() },
-  uFog: { value: new THREE.Color() }, uFogR: { value: new THREE.Vector2(200, 1500) }, uFlat: { value: 0 }, uLamp: { value: 0 }, uBurn: { value: 0 },
+  uFog: { value: new THREE.Color() }, uFogR: { value: new THREE.Vector2(200, 1500) }, uFlat: { value: 0 }, uLamp: { value: 0 }, uBurn: { value: 0 }, uRim: { value: new THREE.Color() }, uPool: { value: 0 },
 });
 
 export function airframeMaterial() {
@@ -33,7 +33,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fragmentShader: /* glsl */ `
-uniform vec3 uSun, uSunC, uSky, uGround, uFog; uniform vec2 uFogR; uniform float uFlat, uLamp, uBurn;
+uniform vec3 uSun, uSunC, uSky, uGround, uFog, uRim; uniform vec2 uFogR; uniform float uFlat, uLamp, uBurn, uPool;
 varying vec3 vO, vN, vW, vC; varying float vKind, vPart;
 float in01(float d, float w) { return clamp(d / w + 0.5, 0.0, 1.0); }
 void main() {
@@ -75,6 +75,11 @@ void main() {
   vec3 r = reflect(-v, n); float f = pow(1.0 - max(0.0, dot(n, v)), 4.0);
   vec3 env = mix(uGround, uSky * 1.35, smoothstep(-0.25, 0.35, r.y));
   col += env * mix(shine * (0.05 + 0.45 * f), 0.16 + 0.7 * f, glass) + uSunC * pow(max(0.0, dot(r, uSun)), mix(28.0, 160.0, glass)) * mix(shine * 0.5, 1.6, glass);
+  // the edge the city's glow draws round it against a dark sky; and Air One's belly, lit by its own pool on the road
+  float rim = pow(1.0 - abs(dot(n, v)), 2.0); if (uFlat > 0.5) rim = rim > 0.42 ? 0.8 : rim > 0.2 ? 0.25 : 0.0;
+  col += uRim * rim * (1.0 - 0.6 * glass);
+  col += c * uRim * (vPart < 4.5 ? 0.45 : 1.1);
+  if (vPart > 1.5 && vPart < 4.5) col += (c * 0.8 + 0.012) * vec3(0.8, 0.9, 1.0) * uPool * max(0.0, -n.y);
   col = mix(col, uFog, 0.8 * smoothstep(uFogR.x, uFogR.y, dist));
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -91,32 +96,35 @@ export function lightMaterial() {
     polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     vertexShader: /* glsl */ `
 attribute vec4 iAt; attribute vec4 iX; attribute vec4 iY; attribute vec4 iC;
-varying vec2 vQ; varying vec4 vC; varying vec3 vK; varying float vD;
+varying vec2 vQ; varying vec4 vC; varying vec3 vK; varying float vD; varying vec2 vW;
 void main() {
   vQ = position.xy; vC = iC; vK = vec3(iAt.w, iX.w, iY.w);
-  float t = position.y * 0.5 + 0.5, w = iAt.w > 1.5 && iAt.w < 2.5 ? mix(0.03, 1.0, t) : 1.0;           // (the beam opens from its lamp)
-  vec4 mv = viewMatrix * vec4(iAt.xyz + iX.xyz * position.x * w + iY.xyz * position.y, 1.0);
+  float t = position.y * 0.5 + 0.5, w = iAt.w > 1.5 && iAt.w < 2.5 ? mix(0.05, 1.0, t) : iAt.w > 10.5 && iAt.w < 11.5 ? mix(0.12, 1.0, t) : 1.0;           // (the beam opens from its lamp)
+  vec3 at = iAt.xyz + iX.xyz * position.x * w + iY.xyz * position.y; vW = at.xz; vec4 mv = viewMatrix * vec4(at, 1.0);
   vD = -mv.z; gl_Position = projectionMatrix * mv;
 }`,
     fragmentShader: /* glsl */ `
 uniform float uHdr, uFlat; uniform vec2 uFogR; uniform vec3 uAir;
-varying vec2 vQ; varying vec4 vC; varying vec3 vK; varying float vD;
+varying vec2 vQ; varying vec4 vC; varying vec3 vK; varying float vD; varying vec2 vW;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-float steps(float x, float n) { return uFlat > 0.5 ? floor(x * n + 0.5) / n : x; }
+// Retro's levels, each one's edge broken up by the same 4x4 ordered dither the pass uses: never a hard ring
+float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+float steps(float x, float n) { return uFlat > 0.5 ? floor(x * n + bayer2(0.5 * gl_FragCoord.xy) * 0.25 + bayer2(gl_FragCoord.xy)) / n : x; }
 void main() {
   float k = vK.x, s = vK.y, p = vK.z, r = length(vQ), a = 1.0; vec3 c = vec3(0.0);
   float far = 1.0 - 0.75 * smoothstep(uFogR.x, uFogR.y, vD);
   if (k < 0.5) {                                                      // a lamp: a hot middle in a soft halo
     float h = max(0.0, 1.0 - r); c = vC.rgb * vC.a * (h * h * h * 0.55 + smoothstep(0.22, 0.05, r) * 2.2) * far;
-  } else if (k < 1.5) {                                               // the searchlight on the road: even, ringed by its mirror, a clean edge
-    float e = smoothstep(1.0, mix(0.74, 0.9, p), r), rings = 1.0 + 0.1 * sin(r * 26.0) * smoothstep(0.2, 0.6, r), core = exp(-r * r * 3.0);
-    float l = steps(e * (0.62 + 0.55 * core) * rings, 5.0) * vC.a;
-    a = 1.0 + l * uHdr; c = vC.rgb * l * mix(0.05, 0.011, uHdr) + vC.rgb * vec3(1.0, 0.75, 0.5) * 0.02 * smoothstep(0.08, 0.0, abs(r - 0.95)) * vC.a * 0.2;
+  } else if (k < 1.5) {                                               // the searchlight on the road: a bright even pool with a clear edge (p: how much of the quad), its spill dying away round it
+    float q = r / p, core = smoothstep(1.0, mix(0.6, 0.86, s), q) * (1.0 - 0.3 * q * q), spill = max(0.0, 1.0 - r); spill *= spill * (3.0 - 2.0 * spill);
+    float grit = 0.72 + 0.36 * noise(vW * 5.3) + 0.2 * noise(vW * 1.1);  // (the asphalt's own grain, picked out by a hard light)
+    float l = (core + 0.2 * spill) * vC.a;
+    a = 1.0 + l * uHdr; c = vC.rgb * l * grit * mix(0.09, 0.02, uHdr);   // (most of it lifts what is there: the lane lines and the cars stay themselves)
   } else if (k < 2.5) {                                               // its beam in the air: thin, brighter by the lamp, dust turning in it
-    float t = vQ.y * 0.5 + 0.5, x = abs(vQ.x), edge = smoothstep(1.0, 0.35, x), d = 0.8 + 0.4 * noise(vec2(vQ.x * 2.0 + s, t * 7.0 - s * 3.0));
-    float l = edge * mix(1.0, 0.16, smoothstep(0.0, 0.55, t)) * smoothstep(1.0, 0.45, t) * d * smoothstep(12.0, 42.0, vD);
+    float t = vQ.y * 0.5 + 0.5, x = abs(vQ.x), edge = smoothstep(1.0, 0.72, x) * (0.65 + 0.35 * x), d = 0.75 + 0.5 * noise(vec2(vQ.x * 2.0 + s, t * 7.0 - s * 3.0));
+    float l = edge * mix(1.0, 0.3, smoothstep(0.0, 0.5, t)) * smoothstep(1.0, 0.5, t) * d * smoothstep(5.0, 22.0, vD);
     c = vC.rgb * vC.a * l;
   } else if (k < 3.5) {                                               // a turning rotor: a grey blur, the blades' smears in it, a pale rim
     float an = atan(vQ.y, vQ.x), b = pow(abs(cos(0.5 * s * (an - p))), 26.0 * (0.35 + r)), in1 = smoothstep(1.0, 0.96, r) * smoothstep(0.03, 0.08, r);
@@ -141,7 +149,12 @@ void main() {
     float t = vQ.y * 0.5 + 0.5, x = abs(vQ.x), d = smoothstep(0.0, 0.16, t) * smoothstep(1.0, 0.45, t) * smoothstep(1.0, 0.8, x / (0.45 + 0.55 * t)) * (0.45 + 0.75 * smoothstep(0.3, 0.95, x)) * (0.8 + 0.4 * noise(vQ * 5.0 + s)) * vC.a;
     a = 1.0 - d; c = uAir * 1.15 * d;
   } else if (k < 9.5) {                                               // light on your own car, from outside it
-    float l = steps(smoothstep(1.0, 0.45, r), 4.0) * vC.a; a = 1.0 + l * uHdr; c = vC.rgb * l * mix(0.06, 0.008, uHdr);
+    vec2 g = vQ * vQ; float l = smoothstep(1.0, 0.1, dot(g, g)) * vC.a; a = 1.0 + l * uHdr; c = vC.rgb * l * mix(0.05, 0.006, uHdr);
+  } else if (k > 11.5) {                                              // the glow over the county behind the ranges, ragged along its top
+    float y = vQ.y * 0.5 + 0.5, az = atan(vQ.x * 1.3) + s, n = noise(vec2(az * 5.0, p * 0.05)) * 0.6 + noise(vec2(az * 17.0, y * 6.0 - p * 0.1)) * 0.4;
+    float l = pow(max(0.0, 1.0 - y / (0.55 + 0.45 * n)), 2.2) * vC.a; c = mix(vC.rgb, vec3(1.0, 0.45, 0.14), 0.55 * l) * l;
+  } else if (k > 10.5) {                                              // a searchlight far off over the skyline
+    float t = vQ.y * 0.5 + 0.5, x = abs(vQ.x); c = vC.rgb * vC.a * smoothstep(1.0, 0.3, x) * pow(1.0 - t, 1.6) * smoothstep(0.0, 0.03, t);
   } else {                                                            // a soft wash on the road: the light bars behind you, a jet's fire
     float l = max(0.0, 1.0 - r); l = steps(l * l * (3.0 - 2.0 * l), 6.0) * vC.a; a = 1.0 + 0.6 * l * uHdr; c = vC.rgb * l;
   }

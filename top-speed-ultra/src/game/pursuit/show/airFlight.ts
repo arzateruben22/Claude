@@ -5,7 +5,7 @@
 import type { Path } from '../../world/Path';
 import { clamp, lerp } from '../../util';
 
-export interface Car { x: number; y: number; z: number; psi: number; v: number; path: Path; s: number }
+export interface Car { x: number; y: number; z: number; psi: number; v: number; path: Path; s: number; d: number }
 const P = { x: 0, y: 0, z: 0, h: 0 };
 /** a place over the road `ahead` of you, `d` across it; past the road's end it runs straight on */
 export function over(c: Car, ahead: number, d: number, out: { x: number; y: number; z: number; h: number }) {
@@ -18,8 +18,8 @@ const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export interface Station { ahead: number; side: number; up: number; sway: number; crab: number }
 /** where each helicopter flies: metres ahead of you, across the road, over it; how far it swings; how it stands across its way */
 export const STATIONS: Record<'road' | 'street', { news: Station; news4: Station; cop: Station }> = {
-  road: { news: { ahead: 210, side: -64, up: 58, sway: 26, crab: -1.0 }, news4: { ahead: 300, side: -105, up: 84, sway: 30, crab: -1.0 }, cop: { ahead: 84, side: 9, up: 27, sway: 10, crab: 0.85 } },
-  street: { news: { ahead: 170, side: -16, up: 74, sway: 10, crab: -1.0 }, news4: { ahead: 230, side: -20, up: 92, sway: 10, crab: -1.0 }, cop: { ahead: 72, side: 3, up: 27, sway: 5, crab: 0.8 } },
+  road: { news: { ahead: 122, side: -30, up: 32, sway: 9, crab: -1.0 }, news4: { ahead: 160, side: -42, up: 40, sway: 10, crab: -1.0 }, cop: { ahead: 46, side: 3, up: 13.8, sway: 4, crab: 1.2 } },
+  street: { news: { ahead: 122, side: -8, up: 36, sway: 5, crab: -1.0 }, news4: { ahead: 160, side: -11, up: 46, sway: 5, crab: -1.0 }, cop: { ahead: 46, side: 1.5, up: 15, sway: 3, crab: 1.15 } },
 };
 
 export class Heli {
@@ -29,7 +29,8 @@ export class Heli {
   private t = 0; private gone = 0;
   constructor(private seed: number, private from: { ahead: number; side: number; up: number }) {}
   clear() { this.on = this.here = false; this.gone = 0; }
-  tick(dt: number, want: boolean, c: Car, st: Station) {
+  /** `aside` 0..1: out of the jets' way, up and to the right */
+  tick(dt: number, want: boolean, c: Car, st: Station, aside = 0) {
     if (want && !this.here) {                         // it joins from where it was waiting
       over(c, this.from.ahead, this.from.side, P);
       this.rx = P.x - c.x; this.ry = P.y - c.y + this.from.up; this.rz = P.z - c.z; this.vx = this.vy = this.vz = 0; this.yaw = c.psi; this.pitch = this.roll = 0; this.here = true; this.gone = 0;
@@ -39,8 +40,8 @@ export class Heli {
     this.gone = want ? 0 : this.gone + dt;            // called off: up, back and away, then gone
     if (this.gone > 4.5) { this.here = false; return; }
     const g = this.gone, swing = Math.sin(t * 0.31) * 0.7 + Math.sin(t * 0.17 + 1.3) * 0.3;
-    over(c, st.ahead + 9 * Math.sin(t * 0.23) + g * 40, st.side + st.sway * swing + g * 22 * Math.sign(st.side || 1), P);
-    const wx = P.x - c.x, wz = P.z - c.z, wy = Math.max(P.y, c.y) - c.y + st.up + 1.6 * Math.sin(t * 0.7) + g * g * 9;
+    over(c, st.ahead * (1 + 0.09 * Math.sin(t * 0.23)) + g * 40, st.side + st.sway * swing + g * 22 * Math.sign(st.side || 1) + aside * 17, P);
+    const wx = P.x - c.x, wz = P.z - c.z, wy = Math.max(P.y, c.y) - c.y + st.up + aside * 9 + 1.6 * Math.sin(t * 0.7) + g * g * 9;
     // critically damped, 1.1 rad/s: settled in about 4 s, never past its place. In small steps, so a slow frame is no jolt
     const w = 1.5, n = Math.max(1, Math.ceil(dt / 0.034)), h = dt / n; let ax = 0, az = 0;
     for (let i = 0; i < n; i++) {
@@ -56,50 +57,46 @@ export class Heli {
   }
 }
 
-export const PASS = { own: 175, faster: 150, up: { road: 34, street: 66 }, leadB: 26, sideA: -7, sideB: 11, after: 4.2 };
+// The pass. They come from behind and go away in front of you, every time: two jets this fast coming at you are over your
+// roof within a second of being big enough to know, where two going your way, held back for a moment, stand in the
+// windscreen for three and more. So: over you on the boom, down low over the road ahead, their fire toward you; then up and apart.
+export const PASS = { up: { road: 27, street: 34 }, low: { road: 13, street: 20 }, side: { road: 10.5, street: 9.5 }, leadB: 13, apart: 3.8, after: 5.2, size: 1.6 };
+/** metres they are ahead of you, `u` s from the boom: quick over the roof, then held in front of you, then gone */
+export const lead = (u: number) => (u < 0 ? 80 * u : 36 * u + 27.5 * (1 - Math.exp(-1.6 * u)) + (u > PASS.apart ? 55 * (u - PASS.apart) ** 2 : 0));
+const ON: Car = { x: 0, y: 0, z: 0, psi: 0, v: 0, path: null as unknown as Path, s: 0, d: 0 }, N2 = { x: 0, y: 0, z: 0, h: 0 };
 /** the pair: each has its place and its attitude; `u`: s from the boom (negative: still coming) */
 export class Pair {
   state: 'none' | 'in' | 'out' = 'none';
-  u = 0; dir = 1;                                     // 1: over you from behind, going your way; -1: at you from ahead
-  y0 = 0; hx = 0; hz = 1; psi = 0;
+  u = 0;
   readonly a = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }; readonly b = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   boomed = false;                                     // true for the one frame of the boom
-  private passes = 0; private vx = 0; private vz = 0; private ox = 0; private oy = 0; private oz = 0; private up = 34;
+  private passes = 0;
   clear(passes = 0) { this.state = 'none'; this.passes = passes; this.boomed = false; }
   /** `called`, `left`, `passes`: the rules' own clock (Jets.called, Jets.in, Jets.passes) */
   tick(dt: number, called: boolean, left: number, passes: number, c: Car, street: boolean) {
     this.boomed = false;
-    if (called && this.state !== 'in') {
-      // the first comes at you from ahead (you see it all the way in), the next from behind (you see its fire go): in turn
-      this.state = 'in'; this.dir = passes % 2 === 0 ? -1 : 1; this.u = -left; this.psi = c.psi; this.up = PASS.up[street ? 'street' : 'road']; this.passes = passes;
-    }
+    if (called && this.state !== 'in') { this.state = 'in'; this.u = -left; this.passes = passes; }
     if (this.state === 'none') return;
     this.u += dt;
     if (this.state === 'in') {
       if (called) this.u = Math.min(-0.001, this.u + (-left - this.u) * Math.min(1, dt * 8));   // (the frames' clock kept on the rules')
-      const h = c.path.heading(clamp(c.s, 0, c.path.len));
-      this.psi += turn(h - this.psi) * (1 - Math.exp(-dt * 3));
-      this.hx = Math.sin(this.psi); this.hz = Math.cos(this.psi);
-      this.ox = c.x; this.oy = c.y; this.oz = c.z;
-      const go = this.dir > 0 ? c.v + PASS.faster : -PASS.own; this.vx = this.hx * go; this.vz = this.hz * go;
+      ON.path = c.path; ON.s = c.s; ON.d = street ? 0 : c.d;
       if (passes > this.passes) { this.passes = passes; this.state = 'out'; this.u = 0; this.boomed = true; }
-      else if (!called) { this.state = 'out'; this.u = 1.2; this.ox -= this.vx * 1.2; this.oz -= this.vz * 1.2; }        // (called off: they pull up and go)
+      else if (!called) { this.state = 'none'; return; }                                      // (called off while still behind you: they never come)
+    } else {
+      // over the road as it was under you at the boom, wherever you turn off; measured from you, so braking or a nitro does not lose them
+      ON.s += c.v * dt;
+      if (this.u > PASS.after) { this.state = 'none'; return; }
     }
-    if (this.state === 'out' && this.u > PASS.after) { this.state = 'none'; return; }
-    this.place(this.a, 0, PASS.sideA, c, street); this.place(this.b, PASS.leadB, street ? 4 : PASS.sideB, c, street);
+    this.place(this.a, 0, -1, street); this.place(this.b, PASS.leadB, 1, street);
   }
-  private place(o: Pair['a'], lag: number, side: number, c: Car, street: boolean) {
-    const D = this.dir, u = this.u, out = this.state === 'out';
-    // on the way in: measured from you, so they are over you on the beat; after it: at their own speed
-    const rel = D > 0 ? PASS.faster : PASS.own + c.v, sd = street ? side * 0.5 : side;
-    const along = out ? -D * lag : D * (rel * u - lag);
-    o.x = this.ox + (out ? this.vx * u : 0) + this.hx * along - this.hz * sd; o.z = this.oz + (out ? this.vz * u : 0) + this.hz * along + this.hx * sd;
-    const climb = out ? 5 * u * u + 2.2 * u * u * u : 0, dive = out ? 0 : 5.5 * u * u;
-    o.y = this.oy + this.up + (side > 0 ? 3 : 0) + climb + dive;
-    o.yaw = this.psi + (D > 0 ? 0 : Math.PI);
-    o.pitch = out ? -Math.min(0.5, 0.06 + 0.13 * u) : lerp(0, 0.16, clamp(-u / 3, 0, 1));    // (nose down is +)
-    const s = side > 0 ? 1 : -1;
-    o.roll = out ? s * D * Math.min(1.25, Math.max(0, u - 0.5) * 0.9) : 0.05 * Math.sin(u * 5 + side);   // (they break away from each other)
-    if (out && u > 0.5) { const w = (u - 0.5) ** 2 * 14 * s; o.x -= this.hz * w; o.z += this.hx * w; }
+  private place(o: Pair['a'], lag: number, side: number, street: boolean) {
+    const u = this.u, k = street ? 'street' : 'road', w = Math.max(0, u - PASS.apart), at = lead(u) - lag * (u > 0 ? 1 : 0.4) , down = clamp(u / 0.95, 0, 1);
+    over(ON, at, ON.d + side * (PASS.side[k] + w * w * 16), N2); const h = N2.h; over(ON, at + 45, 0, P); const bend = turn(P.h - h);
+    o.x = N2.x; o.z = N2.z;
+    o.y = N2.y + lerp(PASS.up[k], PASS.low[k], down * down * (3 - 2 * down)) + (u < 0 ? 5 * u * u : 0) + (side > 0 ? 1.8 : 0) + 0.35 * Math.sin(u * 3.1 + side) + 13 * w * w + 9 * w * w * w;
+    o.yaw = h + bend * 0.4 - side * Math.min(0.5, w * 0.5);
+    o.pitch = -0.05 + 0.1 * Math.sin(Math.PI * down) - Math.min(0.5, w * 0.55);              // (nose down is +)
+    o.roll = clamp(-bend * 2.2, -0.5, 0.5) + 0.05 * Math.sin(u * 2.3 + side) + side * Math.min(1.2, w * 1.5);   // (into the bend; then away from each other)
   }
 }

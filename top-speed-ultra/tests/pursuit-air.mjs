@@ -48,16 +48,20 @@ check('Air One is over the road ahead of you within 3 s of Heat 4, and gone with
   const w = world(); w.X.setHeat(4); let t = 0; while ((!w.air.cop.here || w.ahead(w.air.cop) < 25) && t < 10) { w.step(1 / 60); t += 1 / 60; }
   expect(t < 3, `${f1(t)} s`); for (let i = 0; i < 300; i++) w.step(1 / 60); w.X.setHeat(3); let g = 0; while (w.air.cop.here && g < 10) { w.step(1 / 60); g += 1 / 60; } expect(g < 6, `gone after ${f1(g)} s`); return `${f1(t)} s to come, ${f1(g)} s to go`;
 });
-check('the jets are over you on the boom, first from ahead, then from behind, and never before it', () => {
-  const w = world({ v: 60 }); w.X.setHeat(5); const res = []; let min = 1e9, seen = 0;
-  for (let i = 0; i < 60 * 130 && res.length < 3; i++) {
+check('the jets come from behind, are over you on the boom and never before it, then stand in front of you for over 3 s, 35 px wide or more', () => {
+  const w = world({ v: 60 }); w.X.setHeat(5); const res = []; let first = 0, seen = null;
+  for (let i = 0; i < 60 * 130 && (res.length < 3 || seen); i++) {
     const n = w.X.jets.passes; w.step(1 / 60); const P = w.air.jets;
-    if (P.state === 'in') { min = Math.min(min, w.elev(P.a)); seen = Math.max(seen, Math.abs(w.ahead(P.a))); }
-    if (w.X.jets.passes > n) { expect(P.boomed, 'the boom without them'); res.push([P.dir, w.ahead(P.a), P.a.y - w.view.y]); }
+    if (P.state === 'in') { const a = w.ahead(P.a); expect(a < 0, `ahead of you ${f1(a)} m before the boom`); first = Math.min(first, a); }
+    if (w.X.jets.passes > n) { expect(P.boomed, 'the boom without them'); res.push([w.ahead(P.a), P.a.y - w.view.y, 0]); seen = res.at(-1); }
+    else if (seen && P.state === 'out') {                    // from the chase camera (3.4 m up, 9.6 m back; a 390 x 844 picture, 415 px to the radian): both in the picture's width, under the readouts, over the road
+      const ok = [P.a, P.b].every((o) => { const a = w.ahead(o) + 9.6, up = o.y - w.view.y - 3.4, side = Math.hypot(o.x - w.view.x, o.z - w.view.z) ** 2 - w.ahead(o) ** 2; return a > 20 && up / a * 415 < 135 && up / a * 415 > 15 && Math.sqrt(Math.max(0, side)) / a * 415 < 195 && 16.8 / a * 415 >= 35; });
+      if (ok) seen[2] += 1 / 60;
+    } else seen = null;
   }
-  expect(res.length === 3, `${res.length} passes`); expect(res.map((x) => x[0]).join() === '-1,1,-1', res.map((x) => x[0]).join());
-  for (const x of res) { expect(Math.abs(x[1]) < 6, `${f1(x[1])} m off at the boom`); expect(x[2] > 25 && x[2] < 45, `${f1(x[2])} m up`); }
-  expect(seen > 400, `first seen at ${f1(seen)} m`); return `${res.map((x) => `${f1(x[1])} m along, ${f1(x[2])} m up`).join(' · ')}; first drawn ${Math.round(seen)} m out`;
+  expect(res.length === 3, `${res.length} passes`);
+  for (const x of res) { expect(Math.abs(x[0]) < 6, `${f1(x[0])} m off at the boom`); expect(x[1] > 25 && x[1] < 45, `${f1(x[1])} m up`); expect(x[2] > 3, `in clear view ${f1(x[2])} s`); }
+  expect(first < -150, `first behind you at ${f1(first)} m`); return `${res.map((x) => `${f1(x[0])} m along, ${f1(x[1])} m up, in view ${f1(x[2])} s`).join(' · ')}`;
 });
 check('nothing stands in front of the road: every aircraft keeps well over the horizon, on bends too', () => {
   let cop = 90, news = 90, jet = 90;

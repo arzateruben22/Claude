@@ -1,10 +1,11 @@
 // The air show of a Pursuit (the brief's section 2, "in the air"): what the rules in pursuit/Air.ts mean, seen.
-//   Heat 3  a news helicopter far off by the freeway, its lamps winking
+//   Heat 3  a news helicopter off by the freeway, its lamps winking; it stays to film what follows
 //   Heat 4  "Air One" comes over your roof and holds ahead of you, its searchlight on the road where the rules have it:
 //           hunting (wide, moving), locked (tighter, brighter, on your car too), lost (dim, wandering)
-//   Heat 5  two jets low over the road every time the rules call them: seen coming, over you on the boom with a burst of
-//           vapour, their shadows and their fire running along the road, dust lifting off both shoulders behind them, the
-//           parted traffic with its hazard lights on
+//   Heat 5  two jets low over the road every time the rules call them: over your roof on the boom in a burst of vapour,
+//           then down in front of you for three seconds, their fire toward you, their shadows and its light running along
+//           the road, dust lifting off both shoulders behind them, the parted traffic with its hazard lights on
+//   and by night, from Heat 4, far searchlights sweep over the skyline in front of the county's glow
 //   and with every heat the sky and the light on the road turn (airSky.ts); the light bars' own red and blue on the road
 //   are the ground show's (ground.ts)
 // Two draw calls, no texture, no render target; both buffers are made with the game and nothing is allocated or loaded
@@ -17,13 +18,15 @@ import type { Chase } from '../Chase';
 import { clamp, lerp, rng, smoothstep } from '../../util';
 import { airGeometry, HELI, JET, PART, type AirGeometry } from './airModels';
 import { airframeMaterial, K, lightMaterial } from './airShader';
-import { Heli, over, Pair, STATIONS, type Car } from './airFlight';
+import { Heli, lead, over, Pair, PASS, STATIONS, type Car } from './airFlight';
 import { HeatSky, type MoodTarget } from './airSky';
 
-const MAX = 84, PUFFS = 22, HAZARDS = 8;
+const MAX = 100, PUFFS = 22, HAZARDS = 8;
 const M4 = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), L = new THREE.Vector3(), W = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), F = new THREE.Vector3(), G = new THREE.Vector3();
-const A = { x: 0, y: 0, z: 0, h: 0 }, B = { x: 0, y: 0, z: 0, h: 0 }, ONE = new THREE.Vector3(1, 1, 1), Q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
+const A = { x: 0, y: 0, z: 0, h: 0 }, B = { x: 0, y: 0, z: 0, h: 0 }, Q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
 const V2 = new THREE.Color();
+const BIG = { news: 1.25, cop: 1.25 }, SZ = new THREE.Vector3(), POOL = 3.9;           // (the size they are drawn; the bright pool's half width, m)
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export interface AirWorld extends MoodTarget { readonly sunDir: THREE.Vector3; readonly cloudDark: number }
@@ -48,7 +51,7 @@ export class AirShow {
   private at: Float32Array; private ax: Float32Array; private ay: Float32Array; private col: Float32Array;
   private bufs: THREE.InstancedBufferAttribute[]; private range = { start: 0, count: 0 };
   private n = 0; private t = 0; private lit = 0; private tight = 0;
-  private car: Car = { x: 0, y: 0, z: 0, psi: 0, v: 0, path: null as unknown as Car['path'], s: 0 };
+  private car: Car = { x: 0, y: 0, z: 0, psi: 0, v: 0, path: null as unknown as Car['path'], s: 0, d: 0 };
   // the dust along both shoulders: where each puff stands (world metres), when it lifts
   private dust = { t: 1e9, x: new Float32Array(PUFFS), y: new Float32Array(PUFFS), z: new Float32Array(PUFFS), at: new Float32Array(PUFFS), side: new Float32Array(PUFFS), hx: 0, hz: 1 };
   private was: Chase | null = null; private wasT = 0;
@@ -102,10 +105,10 @@ export class AirShow {
     const again = this.sky.tick(dt, heat, on, f.street);
     this.group.visible = on; if (!on) { this.onCar = 0; this.news.clear(); this.cop.clear(); this.jets.clear(X.jets.passes); this.dust.t = 1e9; return again; }
     this.t += dt; const t = this.t, v = f.view, c = this.car, still = f.still;
-    c.x = f.root.x + ORIGIN.x; c.y = v.y - v.altitude; c.z = f.root.z + ORIGIN.z; c.psi = v.psi; c.v = v.v; c.path = v.path;
+    c.x = f.root.x + ORIGIN.x; c.y = v.y - v.altitude; c.z = f.root.z + ORIGIN.z; c.psi = v.psi; c.v = v.v; c.path = v.path; c.d = v.d;
     c.s = v.s + (c.x - v.x) * Math.sin(v.psi) + (c.z - v.z) * Math.cos(v.psi);
     const lift = c.y - v.path.at(v.s, v.d, A).y, st = STATIONS[f.street ? 'street' : 'road'];
-    this.news.tick(dt, heat >= 3, c, heat >= 4 ? st.news4 : st.news); this.cop.tick(dt, heat >= 4, c, st.cop);
+    this.news.tick(dt, heat >= 3, c, heat >= 4 ? st.news4 : st.news); this.cop.tick(dt, heat >= 4, c, st.cop, this.jets.state !== 'none' ? 1 : 0);
     this.jets.tick(dt, X.jets.called, X.jets.in(X.t), X.jets.passes, c, f.street);
     if (this.jets.boomed) this.kick(c, v, f.street);
 
@@ -117,14 +120,16 @@ export class AirShow {
     const cg = u.uGround.value as THREE.Color;                                                    // (the city under it at night: sodium on the freeway, neon in Anaheim)
     if (f.street) { cg.r += 0.12 * night; cg.g += 0.07 * night; cg.b += 0.2 * night; } else { cg.r += 0.15 * night; cg.g += 0.1 * night; cg.b += 0.065 * night; }
     u.uFog.value.copy(fog.color); u.uFogR.value.set(fog.near, fog.far); u.uFlat.value = f.retro ? 1 : 0;
+    (u.uRim.value as THREE.Color).setRGB(lerp(0.26, 0.2, day), lerp(0.25, 0.22, day), lerp(0.36, 0.26, day)); u.uPool.value = this.lit * night * 0.22;
     k.uHdr.value = f.hdr ? 1 : 0; k.uFlat.value = f.retro ? 1 : 0; k.uFogR.value.set(fog.near, fog.far);
     (k.uAir.value as THREE.Color).copy(fog.color).lerp(V2.setRGB(0.85, 0.87, 0.9), 0.12 + 0.6 * day).multiplyScalar(0.45 + 0.4 * day);
     const me = f.camera.matrixWorld.elements; R.set(me[0], me[1], me[2]); U.set(me[4], me[5], me[6]); G.set(me[12], me[13], me[14]);
     this.n = 0;
 
+    if (night > 0.3) this.county(f, night, t, still);
     this.searchlight(f, dt, v, lift, night);
-    if (this.cop.here) this.helicopter(this.cop, PART.cop, PART.copTail, 4, t, still, night); else { u.uM.value[PART.cop].copy(GONE); u.uM.value[PART.copTail].copy(GONE); u.uM.value[PART.lamp].copy(GONE); }
-    if (this.news.here) this.helicopter(this.news, PART.news, PART.newsTail, 3, t, still, night); else { u.uM.value[PART.news].copy(GONE); u.uM.value[PART.newsTail].copy(GONE); }
+    if (this.cop.here) this.helicopter(this.cop, PART.cop, PART.copTail, 4, t, still, night, BIG.cop); else { u.uM.value[PART.cop].copy(GONE); u.uM.value[PART.copTail].copy(GONE); u.uM.value[PART.lamp].copy(GONE); }
+    if (this.news.here) this.helicopter(this.news, PART.news, PART.newsTail, 3, t, still, night, BIG.news); else { u.uM.value[PART.news].copy(GONE); u.uM.value[PART.newsTail].copy(GONE); }
     const jets = this.jets.state !== 'none';
     if (jets) { this.jet(this.jets.a, PART.jetA, v, lift, night, day, env); this.jet(this.jets.b, PART.jetB, v, lift, night, day, env); }
     u.uBurn.value = jets ? 5 : 0;
@@ -152,73 +157,89 @@ export class AirShow {
     // the lamp turns to its light
     const m = this.pose(h, HELI.lamp.x, HELI.lamp.y, HELI.lamp.z), lamp = this.body.uniforms.uM.value[PART.lamp] as THREE.Matrix4;
     over(this.car, S.ds, S.d, B); const px = B.x - ORIGIN.x, py = B.y + lift, pz = B.z - ORIGIN.z, lx = m.x, ly = m.y, lz = m.z;
-    F.set(px - lx, py - ly, pz - lz); const len = F.length(); F.multiplyScalar(1 / Math.max(1e-3, len)); Q.setFromUnitVectors(Z, F); lamp.compose(L.set(lx, ly, lz), Q, ONE);
+    F.set(px - lx, py - ly, pz - lz); const len = F.length(); F.multiplyScalar(1 / Math.max(1e-3, len)); Q.setFromUnitVectors(Z, F); lamp.compose(L.set(lx, ly, lz), Q, SZ.setScalar(BIG.cop * 1.5));
     if (this.lit < 0.01) return;
-    // by night it lifts the asphalt many times over; by day it is a pale ring you can still find
-    const a = this.lit * lerp(0.75, 5.2, night) * lerp(0.8, 1.15, this.tight);
-    this.lie(K.pool, S.ds, S.d, S.r * 1.7, S.r, lift, 0.86, 0.94, 1, a, 0, this.tight);
+    // the bright pool is what the lamp throws; the rules' whole circle (S.r) is its spill. A little ahead of you, so its far edge shows from the seat
+    const a = this.lit * lerp(0.55, f.outside ? 2.1 : 1.35, night) * lerp(0.75, 1, this.tight), wide = POOL * lerp(1.25, 1, this.tight);
+    this.lie(K.pool, S.ds + 3.4 * this.tight, S.d, S.r * 2.1, S.r, lift, 0.84, 0.93, 1, a, this.tight, wide / S.r);
     L.set(lx, ly, lz); this.lamp(L, G, 1.5, 0.85, 0.93, 1, this.lit * (0.5 + 1.3 * smoothstep(0.86, 1, -F.dot(V.copy(L).sub(G).normalize()))));
     // the beam: a flat ribbon turned to you, from the lamp to the pool
-    W.set(px - lx, py - ly, pz - lz).multiplyScalar(0.5); L.set((px + lx) / 2, (py + ly) / 2, (pz + lz) / 2); V.copy(L).sub(G).cross(W).normalize().multiplyScalar(S.r * 0.95);
-    const haze = lerp(0.028, 0.085, night) * (1 + 0.7 * f.env.cloudDark);
+    W.set(px - lx, py - ly, pz - lz).multiplyScalar(0.5); L.set((px + lx) / 2, (py + ly) / 2, (pz + lz) / 2); V.copy(L).sub(G).cross(W).normalize().multiplyScalar(wide * 0.9);
+    const haze = lerp(0.05, 0.15, night) * (1 + 0.7 * f.env.cloudDark);
     this.quad(K.beam, L, V, W, 0.8, 0.9, 1, this.lit * haze * lerp(0.85, 1.2, this.tight), f.still ? 0 : (this.t * 0.35) % 40, 0);
-    if (this.onCar > 0.02 && f.outside) { L.copy(f.root); L.y += 0.75; V.copy(G).sub(L).normalize(); L.addScaledVector(V, 2.9); V.copy(R).multiplyScalar(2.6); W.copy(U).multiplyScalar(1.55); this.quad(K.gleam, L, V, W, 0.86, 0.94, 1, this.onCar * lerp(0.5, 3.2, night)); }
+    if (this.onCar > 0.02 && f.outside) { L.copy(f.root); L.y += 0.75; V.copy(G).sub(L).normalize(); L.addScaledVector(V, 2.7); V.copy(R).multiplyScalar(1.02); W.copy(U).multiplyScalar(0.72); this.quad(K.gleam, L, V, W, 0.86, 0.94, 1, this.onCar * lerp(0.25, 1.5, night)); }
   }
 
   // a place on an aircraft, in the scene
   private pose(o: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number }, x: number, y: number, z: number) {
-    E.set(o.pitch, o.yaw, o.roll); Q.setFromEuler(E); return L.set(x, y, z).applyQuaternion(Q).add(V.set(o.x - ORIGIN.x, o.y, o.z - ORIGIN.z));
+    E.set(o.pitch, o.yaw, o.roll); Q.setFromEuler(E); return L.set(x, y, z).multiplyScalar(BIG.cop).applyQuaternion(Q).add(V.set(o.x - ORIGIN.x, o.y, o.z - ORIGIN.z));
   }
-  private helicopter(h: Heli, part: number, tail: number, blades: number, t: number, still: boolean, night: number) {
+  private helicopter(h: Heli, part: number, tail: number, blades: number, t: number, still: boolean, night: number, big: number) {
     const M = this.body.uniforms.uM.value as THREE.Matrix4[]; E.set(h.pitch, h.yaw, h.roll); Q.setFromEuler(E);
-    M[part].compose(L.set(h.x - ORIGIN.x, h.y, h.z - ORIGIN.z), Q, ONE);
+    M[part].compose(L.set(h.x - ORIGIN.x, h.y, h.z - ORIGIN.z), Q, SZ.setScalar(big));
     M[tail].copy(M[part]).multiply(M4.makeTranslation(HELI.tail.x, HELI.tail.y, HELI.tail.z));
     // the discs: the blades' smears go round slowly enough never to flicker (under 3 a second past one spot)
     const spin = still ? 0.4 : (t * (2.7 / blades) * Math.PI * 2) % (Math.PI * 2);
-    W.set(HELI.rotor.r, 0, 0).applyQuaternion(Q); V.set(0, 0, HELI.rotor.r).applyQuaternion(Q); this.quad(K.rotor, this.pose2(M[part], 0, HELI.rotor.y + 0.08, HELI.rotor.z), W, V, 1, 1, 1, 0.8, blades, spin);
-    W.set(0, HELI.tail.r, 0).applyQuaternion(Q); V.set(0, 0, HELI.tail.r).applyQuaternion(Q); this.quad(K.rotor, this.pose2(M[part], HELI.tail.x + 0.1, HELI.tail.y, HELI.tail.z), W, V, 1, 1, 1, 0.75, 2, spin * 1.5);
+    W.set(HELI.rotor.r * big, 0, 0).applyQuaternion(Q); V.set(0, 0, HELI.rotor.r * big).applyQuaternion(Q); this.quad(K.rotor, this.pose2(M[part], 0, HELI.rotor.y + 0.08, HELI.rotor.z), W, V, 1, 1, 1, 0.8, blades, spin);
+    W.set(0, HELI.tail.r * big, 0).applyQuaternion(Q); V.set(0, 0, HELI.tail.r * big).applyQuaternion(Q); this.quad(K.rotor, this.pose2(M[part], HELI.tail.x + 0.1, HELI.tail.y, HELI.tail.z), W, V, 1, 1, 1, 0.75, 2, spin * 1.5);
     // its lamps: red left, green right, a white wink on the tail and a red one under it, once a second each
-    const d = 0.35 + 0.65 * night, ease = (x: number) => (still ? 0.6 : smoothstep(0.0, 0.05, x) * smoothstep(0.24, 0.1, x));
+    const d = 0.5 + 0.7 * night, ease = (x: number) => (still ? 0.6 : smoothstep(0.0, 0.05, x) * smoothstep(0.24, 0.1, x));
     this.lamp(this.pose2(M[part], HELI.side.x, HELI.side.y, HELI.side.z), G, 0.5, 1, 0.06, 0.03, 0.8 * d); this.lamp(this.pose2(M[part], -HELI.side.x, HELI.side.y, HELI.side.z), G, 0.5, 0.05, 1, 0.25, 0.7 * d);
     this.lamp(this.pose2(M[part], 0, HELI.beacon.y, HELI.beacon.z), G, 0.9, 1, 1, 1, 1.5 * d * ease(t % 1)); this.lamp(this.pose2(M[part], 0, HELI.belly.y, HELI.belly.z), G, 0.9, 1, 0.05, 0.03, 1.6 * d * ease((t + 0.5) % 1));
   }
   private pose2(m: THREE.Matrix4, x: number, y: number, z: number) { return L.set(x, y, z).applyMatrix4(m); }
 
+  // the sky behind it all: the glow over the county and the searchlights far off in it, fixed to the compass, behind the ranges
+  private county(f: AirFrame, night: number, t: number, still: boolean) {
+    const me = f.camera.matrixWorld.elements, psi = Math.atan2(-me[8], -me[10]), far = (f.camera as THREE.PerspectiveCamera).far * 0.84, h = this.sky.level, k = night * (f.street ? 0.6 : 1), hot = smoothstep(2.6, 5, h) * k, on = smoothstep(3.4, 5, h) * k;
+    const s = Math.sin(psi), c = Math.cos(psi);
+    if (hot > 0.02) { L.set(G.x + s * far, G.y + far * 0.1, G.z + c * far); V.set(-c * far * 1.3, 0, s * far * 1.3); W.set(0, far * 0.12, 0); this.quad(K.haze, L, V, W, 0.62, 0.17, 0.06, hot * (f.retro ? 0.85 : 0.2), psi, still ? 0 : t % 1000); }
+    if (on < 0.02) return;
+    const gap = 0.23, i0 = Math.round(psi / gap);
+    for (let i = i0 - 3; i <= i0 + 3; i++) {
+      const j = ((i % 27) + 27) % 27, az = (i + 0.35 * Math.sin(j * 7.3)) * gap, rel = wrap(az - psi), fade = smoothstep(0.75, 0.6, Math.abs(rel)); if (fade <= 0) continue;
+      const lean = 0.5 * Math.sin((still ? 0 : t * (0.22 + 0.05 * Math.sin(j * 3.1))) + j * 2.4), z = far / Math.max(0.3, Math.cos(rel)), len = far * (0.17 + 0.05 * Math.sin(j * 5.7)), sl = Math.sin(lean) * len, cl = Math.cos(lean) * len;
+      L.set(G.x + Math.sin(az) * z - c * sl, G.y + cl, G.z + Math.cos(az) * z + s * sl); W.set(-c * sl, cl, s * sl); V.set(-c * cl, -sl, s * cl).multiplyScalar(0.075); this.quad(K.far, L, V, W, 0.72, 0.82, 1, on * fade * (f.retro ? 0.34 : 0.05));
+    }
+  }
+
   private jet(o: Pair['a'], part: number, v: PlayerView, lift: number, night: number, day: number, env: AirWorld) {
-    const P = this.jets, m = (this.body.uniforms.uM.value as THREE.Matrix4[])[part], u = P.u, out = P.state === 'out';
-    E.set(o.pitch, o.yaw, o.roll); Q.setFromEuler(E); m.compose(L.set(o.x - ORIGIN.x, o.y, o.z - ORIGIN.z), Q, ONE);
+    const P = this.jets, m = (this.body.uniforms.uM.value as THREE.Matrix4[])[part], u = P.u, out = P.state === 'out', big = PASS.size, hard = 1 + 0.35 * smoothstep(PASS.apart - 0.4, PASS.apart + 0.2, u);
+    E.set(o.pitch, o.yaw, o.roll); Q.setFromEuler(E); m.compose(L.set(o.x - ORIGIN.x, o.y, o.z - ORIGIN.z), Q, SZ.setScalar(big));
     F.set(0, 0, -1).applyQuaternion(Q);
     // the burners, turned to you about their own length
-    const len = 5.4;
+    const len = 7.5 * hard;
     for (const k of [1, -1]) {
       this.pose2(m, JET.nozzle.x * k, JET.nozzle.y, JET.nozzle.z).addScaledVector(F, len * 0.96); W.copy(F).multiplyScalar(len); V.copy(L).sub(G).cross(W); const vl = V.length();
-      V.multiplyScalar((vl > 1e-3 ? 1 : 0) / Math.max(1e-3, vl) * 1.0); this.quad(K.burner, L, V, W, 1, 1, 1, 0.55 + 0.6 * night);
+      V.multiplyScalar(1.5 / Math.max(1e-3, vl)); this.quad(K.burner, L, V, W, 1, 1, 1, (1 + 0.35 * night) * hard);
     }
-    // seen from behind the fire is a pair of white-hot discs; from ahead, the landing light
-    const look = V.copy(L).sub(G).normalize().dot(F), back = Math.max(0, -look), front = Math.max(0, look);
-    if (back > 0.3) for (const k of [1, -1]) this.lamp(this.pose2(m, JET.nozzle.x * k, JET.nozzle.y, JET.nozzle.z - 0.1), G, 1.7, 1, 0.55, 0.25, back * (0.8 + 0.7 * night));
-    if (front > 0.5 && !out) this.lamp(this.pose2(m, 0, JET.land.y, JET.land.z), G, 1.4, 1, 0.96, 0.86, front * 1.6);
+    // seen from behind the fire is a pair of white-hot discs in one orange glow
+    for (const k of [1, -1]) this.lamp(this.pose2(m, JET.nozzle.x * k, JET.nozzle.y, JET.nozzle.z - 0.1), G, 1.5 * hard, 1, 0.62, 0.3, 0.9 + 0.7 * night);
+    this.lamp(this.pose2(m, 0, JET.nozzle.y, JET.nozzle.z - 0.6), G, 4.6 * hard, 1, 0.34, 0.09, 0.34 + 0.1 * night);
+    // its lamps: red left, green right, steady
+    this.lamp(this.pose2(m, JET.tip.x, JET.tip.y, JET.tip.z), G, 0.6, 1, 0.06, 0.03, 0.4 + 0.6 * night); this.lamp(this.pose2(m, -JET.tip.x, JET.tip.y, JET.tip.z), G, 0.6, 0.05, 1, 0.3, 0.35 + 0.5 * night);
     // vapour streaming off the wingtips, and the cloud that jumps round them in the shock
-    const wet = out ? 0.42 * smoothstep(4.2, 1.2, u) : 0.3 * smoothstep(-2.4, -0.4, u), tl = 55;
-    for (const k of [1, -1]) { this.pose2(m, JET.tip.x * k, JET.tip.y, JET.tip.z).addScaledVector(F, tl); W.copy(F).multiplyScalar(tl); V.copy(L).sub(G).cross(W); const vl = V.length(); V.multiplyScalar(0.5 / Math.max(1e-3, vl)); this.quad(K.trail, L, V, W, 1, 1, 1, wet, k * 3); }
-    const cone = Math.exp(-(((u - 0.12) / 0.2) ** 2));
-    if (cone > 0.02) { this.pose2(m, 0, 0.1, -1.2); W.copy(F).multiplyScalar(4.6); V.copy(L).sub(G).cross(W).normalize().multiplyScalar(6.4); this.quad(K.cone, L, V, W, 1, 1, 1, 0.72 * cone, u); }
-    // on the road under it: its shadow by day, its fire's light by night
-    const ds = (o.x - this.car.x) * P.hx + (o.z - this.car.z) * P.hz, high = o.y - this.car.y;
+    const wet = (out ? 0.5 * smoothstep(PASS.after, 1.6, u) : 0.3 * smoothstep(-2.4, -0.4, u)) * lerp(0.55, 1, day), tl = 24;
+    for (const k of [1, -1]) { this.pose2(m, JET.tip.x * k, JET.tip.y, JET.tip.z).addScaledVector(F, tl); W.copy(F).multiplyScalar(tl); V.copy(L).sub(G).cross(W); const vl = V.length(); V.multiplyScalar(0.55 / Math.max(1e-3, vl)); this.quad(K.trail, L, V, W, 1, 1, 1, wet, k * 3); }
+    const cone = Math.max(Math.exp(-(((u - 0.12) / 0.2) ** 2)), 0.75 * Math.exp(-(((u - 1.15) / 0.35) ** 2)));
+    if (cone > 0.02) { this.pose2(m, 0, 0.1, -1.2); W.copy(F).multiplyScalar(4.6 * big); V.copy(L).sub(G).cross(W).normalize().multiplyScalar(5.6 * big); this.quad(K.cone, L, V, W, 1, 1, 1, 0.6 * cone, u); }
+    // on the road under it: its shadow by day, its fire's light
+    const c = this.car, sp = Math.sin(c.psi), cp = Math.cos(c.psi), ds = (o.x - c.x) * sp + (o.z - c.z) * cp, high = o.y - c.y;
     if (Math.abs(ds) < 420 && high < 160) {
-      const side = clamp(-(o.x - this.car.x) * P.hz + (o.z - this.car.z) * P.hx + v.d, v.path.paveL, v.path.paveR), low = smoothstep(150, 30, high);
-      if (day > 0.4 && env.sunDir.y > 0.2) this.lie(K.shadow, ds, side, 8, 7.4, lift, 0, 0, 0, 0.5 * low * day * (1 - env.cloudDark), 0, 1);
-      this.lie(K.wash, ds - P.dir * 10, side, 26, 9, lift, 1, 0.42, 0.14, low * lerp(0.05, 0.3, night));
+      const side = clamp(-(o.x - c.x) * cp + (o.z - c.z) * sp + v.d, v.path.paveL, v.path.paveR), low = smoothstep(130, 25, high);
+      if (day > 0.4 && env.sunDir.y > 0.2) this.lie(K.shadow, ds, side, 8 * big, 7.4 * big, lift, 0, 0, 0, 0.55 * low * day * (1 - env.cloudDark), 0, 1);
+      this.lie(K.wash, ds - 12, side, 26, 8, lift, 1, 0.42, 0.14, low * lerp(0.05, 0.24, night));
     }
   }
 
   // the boom: where each puff of dust will lift, along both shoulders the way the jets went
   private kick(c: Car, v: PlayerView, street: boolean) {
-    const D = this.dust, dir = this.jets.dir; D.t = 0; D.hx = this.jets.hx * dir; D.hz = this.jets.hz * dir;
+    const D = this.dust; D.t = 0; D.hx = Math.sin(c.psi); D.hz = Math.cos(c.psi);
     for (let i = 0; i < PUFFS; i++) {
-      const side = i % 2 ? 1 : -1, ahead = 14 + (i >> 1) * (street ? 17 : 27) + this.r() * 9, d = side > 0 ? v.path.paveR + (street ? 1.6 : 3.4) : v.path.paveL - (street ? 1.6 : 3.4);
+      const side = i % 2 ? 1 : -1, ahead = 30 + (i >> 1) * (street ? 20 : 34) + this.r() * 12, d = side > 0 ? v.path.paveR + (street ? 1.6 : 3) : v.path.paveL - (street ? 1.6 : 3);
       over(c, ahead, d, A); D.x[i] = A.x; D.y[i] = A.y; D.z[i] = A.z; D.side[i] = side;
-      D.at[i] = dir > 0 ? ahead / 190 : Math.max(0, (200 - ahead) / 700);                           // (gone over from ahead: that dust is already up)
+      let u = 0; while (u < 4 && lead(u) + c.v * u < ahead + 12) u += 0.05;                       // (it lifts as they have just gone over)
+      D.at[i] = u;
     }
   }
   private dustUp(dt: number, night: number, day: number, env: AirWorld) {
@@ -226,10 +247,10 @@ export class AirShow {
     const s = 0.13 + 0.62 * day, w = env.sun.color;
     for (let i = 0; i < PUFFS; i++) {
       const a = D.t - D.at[i]; if (a < 0 || a > 3.6) continue;
-      const g = 1 - Math.exp(-a * 1.5), z = 1.1 + 4.6 * g; L.set(D.x[i] - ORIGIN.x + D.hx * 9 * g, D.y[i] + z * 0.55 + a * 0.5, D.z[i] - ORIGIN.z + D.hz * 9 * g);
+      const g = 1 - Math.exp(-a * 1.5), z = 1.3 + 5.4 * g; L.set(D.x[i] - ORIGIN.x + D.hx * 9 * g, D.y[i] + z * 0.55 + a * 0.5, D.z[i] - ORIGIN.z + D.hz * 9 * g);
       V.copy(R).multiplyScalar(z * 1.25); W.copy(U).multiplyScalar(z);
       const near = smoothstep(6, 20, L.distanceTo(G));                                             // (one you drive past never fills the screen)
-      this.quad(K.smoke, L, V, W, s * (0.55 + 0.35 * w.r) * 0.86, s * (0.55 + 0.35 * w.g) * 0.7, s * (0.55 + 0.35 * w.b) * 0.52 + 0.02 * night, 0.5 * smoothstep(0, 0.25, a) * smoothstep(3.6, 1.2, a) * near, i * 0.37, a * 0.25);
+      this.quad(K.smoke, L, V, W, s * (0.55 + 0.35 * w.r) * 0.86, s * (0.55 + 0.35 * w.g) * 0.7, s * (0.55 + 0.35 * w.b) * 0.52 + 0.02 * night, 0.62 * smoothstep(0, 0.25, a) * smoothstep(3.6, 1.2, a) * near, i * 0.37, a * 0.25);
     }
   }
   // the cars that have pulled over blink amber together, a little under one and a half times a second
