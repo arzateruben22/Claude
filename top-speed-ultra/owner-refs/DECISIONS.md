@@ -1829,6 +1829,23 @@ goes past 150 mph, and a **1-of-1 logo emblem** in the centre of the steering wh
 means no two founders have the same one, so it is drawn from the founder's own number. Brief:
 `owner-refs/briefs/founder-flames-emblem-2026-12-21.md`.
 
+## 2026-12-21 ~4:35 PM PT: every new car gets its own cockpit
+
+> And give you the new cars a unique cockpit as well too - whether ultra super simplistic, or one has ambient lighting,
+> one looks old school with widgets and buttons, etc.
+
+Read as: "give all the new cars a unique cockpit". The new cars are the prize bodies (the OC Vespera, and the floating
+OC Halo and OC Monarch), which today borrow another car's cockpit or have none. The owner named three styles and there
+are three cars, so each gets one:
+
+- **OC Halo: ultra simple.** Almost nothing: a slim yoke, one line of light, one pane of glass.
+- **OC Monarch: ambient lighting.** A lounge that glows: light lines through the doors and dash that follow the hour and
+  the music, a ceiling of small stars, quilted leather, gold trim.
+- **OC Vespera: old school.** Round dials with real needles, toggle switches, knobs, a wood-rimmed wheel, a radio with a
+  tuning needle.
+
+Looks only: same speed, grip and score as the car underneath. Added to `owner-refs/briefs/prize-cars-2026-12-21.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
