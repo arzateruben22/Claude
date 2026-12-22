@@ -43,6 +43,17 @@ the 0.3 limit on three short walks). It is merged into `claude/pursuit-one` afte
 The session judges the pictures; one repair round. When Cops and Robbers merges, wire the emote's `enabled` gate to
 "off during a round".
 
+**Since ~4:05 PM PT the session runs on Opus 5.6** (the owner switched it): the Fable usage limit is reached and resets
+Sun Dec 27, 2 PM PT. Fable-class steps (design judging, adversarial review) run on Opus until then; say so in their
+results.
+
+**The design run is finished:** The Schefller's build plan is in `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`
+("Build plan"; its open questions and the unlock need the owner's yes) and the Cops and Robbers fun pass is in that brief.
+The menu system's judge step did not run; its audit and two proposals are in `control/ui/menu-audit-2026-12-21/`, and the
+spec in look B is being written (draft, two checks, final) to become `owner-refs/briefs/menu-system-2026-12-21.md`.
+
+**The chat boxes: the owner picked G1, "Clear"** (~4:08 PM PT, from the description). The study below draws G1 only.
+
 **Started ~3:58 PM PT, a picture study (no game code): the chat boxes in Liquid Glass** (owner: "Make the chat boxes
 more aesthetic too, maybe try Liquid Glass design ?"). Brief `owner-refs/briefs/chat-glass-2026-12-21.md`; the study
 is `control/ui/chat-glass-2026-12-21/` (clean venue frames, a shared page, two takes: G1 "Clear" and G2 "Neon glass",
