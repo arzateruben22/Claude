@@ -16,7 +16,7 @@ import { truckWheel } from './wheels';
 import type { Mats } from './mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
-import { carDoorKind, parkedBody } from '../../ultra/atelier';
+import { carDoorKind, parkedBody, parkedVespera } from '../../ultra/atelier';
 import { addCarDoor, type DoorKind } from '../../preview/car-doors';
 
 /** low: only a sedan or a coupe parks here, never a taller car (something behind the stall has to stay in view) */
@@ -384,6 +384,26 @@ function proxyGeometry(S: { len: number; wid: number; belt: number; roof: number
  *  parked as a Rossini GT while the venues held their own list of five, cars pass 1), else the Rossini GT */
 export const yourCarId = (id: string): CarId => ((CAR_IDS as string[]).includes(id) ? id as CarId : 'rossini-gt');
 
+/** parked and locked: every lamp off (2026-12-21: also the LED strips and the plain glowing parts, which stayed lit).
+ *  The builder's lamp materials are lit for driving, and shared, so the parked car gets its own dark copies */
+export function lampsOff(g: THREE.Object3D) {
+  const off = new Map<THREE.Material, THREE.Material>();
+  g.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || m.name === 'contact-shadow') return;
+    const mat = m.material as THREE.MeshStandardMaterial, basic = (mat as THREE.Material as THREE.MeshBasicMaterial).isMeshBasicMaterial;
+    if (basic && mat.blending === THREE.AdditiveBlending) { m.visible = false; return; }   // (a lamp's haze)
+    const glow = mat.emissive ? mat.emissiveIntensity * Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b) : 0;
+    if (!basic && glow <= PARKED_GLOW) return;
+    let c = off.get(mat);
+    if (!c) {
+      const cc = mat.clone(); cc.name = mat.name + '-off'; c = cc; off.set(mat, c);
+      if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else cc.emissiveIntensity *= PARKED_GLOW / glow;
+    }
+    m.material = c;
+  });
+}
+export const PARKED_GLOW = 0.03;
+
 /** your own car in your stall, with its paint (the game's car builder) */
 export function yourCar(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high', doors?: DoorKind) {
   // (P1d repair: on Low, the phone, a cheaper car: its body as before but four plain wheels, the food trucks' Low
@@ -391,9 +411,10 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   // discs: about 28k of the car's 62k triangles, and the lot's views were within 1% of the phone's budget)
   const low = quality === 'phone';
   const trim = carFinish();
-  const g = buildCar({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low, doorMirror: true });
-  if (trim.paint) restyleCar(g, quality, car, { paint: trim.paint.hex, finish: trim.paint.finish });
-  if (low) {
+  const coach = parkedVespera(car, quality);
+  const g = coach ?? buildCar({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low, doorMirror: true });
+  if (trim.paint && !coach) restyleCar(g, quality, car, { paint: trim.paint.hex, finish: trim.paint.finish });
+  if (low && !coach) {
     const A = shapeFor(car).axle, mats = g.userData.materials as Record<string, THREE.Material>, w = truckWheel(0), s = A.r / 0.41;
     const tyre = mats.tyre ?? new THREE.MeshStandardMaterial({ color: 0x1b1b1c, roughness: 0.9 }), rim = mats.machined ?? mats.rimPaint ?? new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.3, metalness: 0.8 });
     for (const [z, track, wd] of [[A.zF, A.trackF, A.wF], [A.zR, A.trackR, A.wR]]) for (const out of [1, -1]) {
@@ -404,20 +425,11 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
       }
     }
   }
-  parkedBody(g,car,quality);
+  if (!coach) parkedBody(g,car,quality);
   g.position.set(stall.x, 0, stall.z - 0.15);
   g.rotation.y = stall.face;
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  // parked and locked: its lamps are off (the builder's lamp and tail materials are lit for driving, and shared, so
-  // this car gets its own unlit copies)
-  const off = new Map<THREE.Material, THREE.Material>();
-  g.traverse((o) => {
-    const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material)) return;
-    const mat = m.material as THREE.MeshStandardMaterial;
-    if (!mat.emissiveMap || !(mat.emissiveIntensity > 1)) return;
-    let c = off.get(mat); if (!c) { const cc = mat.clone(); cc.emissiveIntensity = 0.03; c = cc; off.set(mat, c); }
-    m.material = c;
-  });
+  lampsOff(g);
   parkedTrim(g, car, trim);
   // (repair round, 2026-12-21) the Rovente's factory paint (candy, flop and the two-tone masks, lit by the drive's own
   // Retro style) drew as a black silhouette on both walking pages, its raised butterfly door a black wedge: here the

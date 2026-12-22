@@ -58,6 +58,8 @@ export interface CarDoor {
   /** hand the carried mirror back to the body and release the door's own geometry and materials */
   dispose(): void;
   readonly pivot: THREE.Vector3;
+  /** a coach-built body's own clipping report, against its own shape (src/ultra/vespera.ts): doorClearance returns it */
+  clearance?(): Clearance;
 }
 // the door card's leather and the opening behind the leaf (the cabin's side seen from outside): lit, warm tones, so the
 // step never looks into a black slab (sRGB: a cognac-grey card, a darker cabin shade)
@@ -352,6 +354,8 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
 export function addCarDoor(g: THREE.Group, car: CarId, kind: DoorKind, quality: 'phone' | 'high' = 'phone') {
   const mats = g.userData.materials as Record<string, THREE.Material> | undefined;
   if (!mats) return null;
+  // (a coach-built body brings its own leaf: src/ultra/vespera.ts)
+  if (g.userData.coachDoor) return g.userData.coachDoor as CarDoor;
   const d = buildCarDoor(car, kind, mats, quality, (g.userData.doorMirror as THREE.Object3D | undefined) ?? null, g);
   g.add(d.group);
   return d;
@@ -383,7 +387,9 @@ export function bayLimit(door: CarDoor, blocked: (x: number, z: number) => boole
  *     already has (the stalk's root in the door's shoulder) are not counted;
  *   - fixedMirrorHits: the same against a mirror left on the body (what the door would cut without carrying it).
  */
-export function doorClearance(car: CarId, door: CarDoor) {
+export interface Clearance { inside: number; mirrorInside: number; where: string[]; roofClear: number | null; mirrorCarried: boolean; mirrorHits: number; fixedMirrorHits: number; samples: number }
+export function doorClearance(car: CarId, door: CarDoor): Clearance {
+  if (door.clearance) return door.clearance();
   const O = doorOutline(car), P = O.P, GB = curve(P.GB);
   const zF = Math.min(O.fb[0], O.ft[0]) - 0.03, zR = Math.max(O.rb[0], O.rt[0]) + 0.03, card = P.cabinW - 0.06;
   const B = bodyFor(car), MS = P.mirrorScale ?? 1, L = P.mirrorStalk ?? 1, A = B.MIRROR.at;

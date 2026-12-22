@@ -1,200 +1,177 @@
 // OC Vespera. A replacement exterior in the Tempesta's local coordinates.
-// The game owns the original steering pivots, spring animation, lights, brakes,
-// displacements, glass and seat cameras. No new car, physics or economy entry.
+// The game owns the original steering pivots, spring animation, lights, brakes, displacements and seat cameras. No new
+// car, physics or economy entry.
+// (prize cars at full detail, 2026-12-21, owner-refs/briefs/prize-cars-2026-12-21.md build 1) The body is
+// vespera-body.ts, the cabin vespera-cabin.ts, the materials vespera-mats.ts, the surface tools surf.ts. Here: the
+// parts merged into as few draws as they need, the wheels, the lamps, and the two butterfly doors, which are the body's
+// own panels on real hinges (the driver's one drives Get out and Drive on through preview/car-doors.ts's CarDoor).
 import * as T from 'three';
-import { Kit, curve, mat } from '../preview/car-kit';
+import { Kit, clamp, mat, sstep, type V3 } from '../preview/car-kit';
 import { shapeFor } from '../preview/car-shape';
+import { addWheel } from '../preview/car-wheel';
+import { STEP_PATCH } from '../game/CabinStep';
+import type { CarDoor } from '../preview/car-doors';
 import { butterflyPose } from './door-pose';
-import { box, cabin, enamel, led, line, point, range, skin, solid } from './coachGeometry';
+import { gridGeo, two } from './surf';
+import { bodySide, bodyTop, buildShell, canY, DONOR, FACE_LAMP, SIDES, TAIL_LAMP, v } from './vespera-body';
+import { buildCabin, doorCard, wheel, WHEEL } from './vespera-cabin';
+import { tone, vesperaMats, type Cell } from './vespera-mats';
 
-export const DONOR = 'rossini-corsa';
+export { DONOR };
+export { retrim } from './vespera-mats';
 export const VESPERA = 'oc_vespera';
-const P = shapeFor(DONOR), A = P.axle;
-const width = curve(P.WP);
-const crest = curve([[-2.42,.26],[-2.17,.48],[-1.73,.724],[-1.33,.808],[-.85,.78],
-  [-.3,.74],[.44,.785],[1.31,.933],[1.82,.885],[2.36,.91]]);
-const deck = curve([[-2.42,.198],[-2.13,.383],[-1.45,.56],[-1,.696],[-.4,.76],[.6,.73],[1.2,.724],[2.36,.778]]);
-const belt = curve([[-1.06,.7],[-.38,.754],[.34,.766],[1.31,.765]]);
-const roof = curve([[-1.06,.718],[-.67,.967],[-.29,1.208],[.04,1.281],[.43,1.263],[.77,1.175],[1.55,.79]]);
-const glassW = curve([[-1.06,.59],[-.74,.737],[.12,.79],[.76,.708],[1.55,.391]]);
-const satin = solid(0xe4bc82,.77,.23);
-const ruby = solid(0x500c1a,.14,.40), ivory=solid(0xecd6af,.08,.44);
-const glass = new T.MeshPhysicalMaterial({color:0x142338,roughness:.108,metalness:.32,transparent:true,
-  opacity:.56,side:T.DoubleSide,depthWrite:false,clearcoat:.86});
-const cherry = enamel(0x710b21);
-cherry.sheen=.36; cherry.sheenColor.setHex(0xfa1846); cherry.sheenRoughness=.28;
-const mats = {cherry,satin,ruby,ivory,glass,carbon:solid(0x11111a,.44,.29),air:solid(0x040509,.07,.62),
-  ice:led(0xe2f8ff,2.1),tyre:solid(0x13151a,.15,.66),tail:led(0xff183c,1.24)};
-export const cabinPalette:Record<string,T.Material> = {tan:ivory,tanPerf:ivory,alc:ruby,stitch:satin};
-const SLOTS = [-1,1] as const;
-const BUCK = [-.781,.625]; // hinges are clear of both wheel arches
+const A = shapeFor(DONOR).axle;
+/** the doors' hinge line: at the foot of the A-pillar, clear of the front arch */
+export const HINGE = { x: 0.86, y: 0.79, z: -0.8 };
 
-function arch(z:number) {
-  const dz=Math.min(Math.abs(z-A.zF),Math.abs(z-A.zR));
-  return dz<.405?A.r+Math.sqrt(.405**2-dz**2):P.YSILL;
-}
-function upper(k:Kit,s:number,z0:number,z1:number,tess:number,door=false) {
-  const along=(t:number)=>z0+(z1-z0)*t;
-  // The front corners turn back to expose the dark channels under the fender lips.
-  skin(k,'cherry',tess,t=>{
-    const z=along(t), w=width(z),f=crest(z),c=deck(z), j=Math.max(0,(-z-1.77)/.65)**2;
-    const tuck=Math.max(0,(z-1.77)/.59)**2;
-    const cut=door?.775:.0001;
-    const edge=(x:number,y:number)=>point(s*w*x, y, z+j*(x**1.65)*.265-tuck*(x**2)*.095);
-    return [edge(cut,c),edge(door?.836:.28,c+.009),edge(door?.896:.58,c+.013),
-      edge(door?.941:.766,f-.037),edge(.968,f),edge(.998,f-.041)];
-  },s===1,11);
-  const count=Math.max(tess,door?12:42);
-  skin(k,'cherry',count,t=>{
-    const z=along(t),w=width(z), f=crest(z),bottom=arch(z);
-    const j=Math.max(0,(-z-1.77)/.65)**2, tuck=Math.max(0,(z-1.77)/.59)**2;
-    const rel=Math.sin(Math.PI*t);
-    const scoop=door?rel*(.16+.11*t):0;
-    const side=(x:number,y:number)=>point(s*w*x,y,z+j*.265-tuck*.095);
-    return [side(.998,f-.041),side(.994,.85*(f-.04)+.15*bottom),side(.955-scoop,.64*(f-.04)+.36*bottom),
-      side(.95-scoop,.29*(f-.04)+.71*bottom),side(.942,bottom),side(.812,bottom+.003)];
-  },s===1,11);
-}
-function windscreen(k:Kit,s:number,z0:number,z1:number,windowOnly:boolean){
-  skin(k,'glass',16,t=>{
-    const z=z0+(z1-z0)*t, w=glassW(z),a=belt(z),b=roof(z);
-    if(windowOnly)return [point(s*w*.76,b-(b-a)*.055,z),point(s*w*.891,b-(b-a)*.36,z),point(s*w,a,z)];
-    return [point(0,b,z),point(s*w*.41,b-(b-a)*.01,z),point(s*w*.76,b-(b-a)*.055,z),
-      point(s*w*.891,b-(b-a)*.36,z),point(s*w,a,z)];
-  },s===1,12);
-}
-function sculpt(k:Kit,d:Kit,s:number,high:boolean){
-  const n=high?40:23;
-  upper(k,s,P.ZF,BUCK[0],n);upper(k,s,BUCK[1],P.ZR,n);
-  upper(d,s,BUCK[0]+.003,BUCK[1]-.004,n,true);
-  windscreen(k,s,-1.06,BUCK[0],false);windscreen(d,s,BUCK[0],BUCK[1],true);
-  windscreen(k,s,BUCK[1],1.55,false);
-  for(const [material,start,end] of [['glass',BUCK[0],-.233],['carbon',-.233,BUCK[1]]] as const){
-    skin(k,material,Math.ceil(n/2),t=>{
-      const z=start+t*(end-start),h=roof(z);
-      return [point(0,h,z),point(s*glassW(z)*.41,h-(h-belt(z))*.01,z),point(s*glassW(z)*.76,h-(h-belt(z))*.055,z)];
-    },s===1,7);
-  }
-  // Swept buttress across the rear shoulder, with daylight between it and the canopy.
-  line(k,'cherry',[[s*.52,1.221,.40],[s*.65,1.177,.86],[s*.79,1.106,1.38],[s*.87,.963,1.748],[s*.91,.877,1.931]],.039,.061);
-  line(k,'satin',[[s*.49,1.183,.59],[s*.62,1.133,.97],[s*.756,1.052,1.42],[s*.815,.943,1.73]],.005);
-  line(k,'cherry',[[s*.745,.702,-1.03],[s*.639,.95,-.67],[s*.568,1.175,-.29],[s*.526,1.245,.13],[s*.52,1.221,.40]],.022,.037);
-  line(d,'satin',[[s*.742,.741,-.775],[s*.78,.758,-.25],[s*.79,.754,.21],[s*.735,.768,.62]],.005);
-  line(d,'ruby',[[s*.743,.681,-.765],[s*.72,.638,-.25],[s*.72,.636,.33],[s*.708,.675,.61]],.043);
-  box(d,'cherry',.131,.072,.152,[s*.956,.862,-.591],.033,0,s*.15);
-  line(d,'carbon',[[s*.816,.748,-.635],[s*.886,.793,-.601],[s*.949,.861,-.591]],.016);
-  line(k,'satin',[[s*.951,.131,-.81],[s*.947,.152,-.165],[s*.947,.196,.41],[s*.94,.293,.73]],.009);
-  box(k,'air',.115,.51,.117,[s*.823,.417,.702],.051,.24,s*.27);
-  // Deep air channels with a rounded champagne lip, white crescent and pointed nose.
-  skin(k,'air',19,t=>{
-    const w=.055+.79*t,z=P.ZF+.259*t**1.42;
-    return [point(s*w,.124,z+.028),point(s*w,.19,z+.16),point(s*w,.245+t*.19,z+.102),
-      point(s*w,.255+t*.226,z)];
-  },s===1,8);
-  line(k,'cherry',[[s*.004,.19,-2.414],[s*.185,.296,-2.378],[s*.51,.408,-2.3],[s*.787,.512,-2.21],[s*.934,.578,-1.975]],.022,.049);
-  line(k,'ice',[[s*.196,.298,-2.405],[s*.55,.405,-2.342],[s*.768,.478,-2.272],[s*.865,.555,-2.155]],.005,.017);
-  line(k,'ice',[[s*.812,.496,-2.235],[s*.807,.411,-2.235],[s*.715,.256,-2.273],[s*.592,.179,-2.32]],.01,.004);
-  line(k,'carbon',[[0,.109,-2.388],[s*.574,.112,-2.367],[s*.865,.108,-2.231],[s*.897,.129,-1.895]],.036,.024);
-  line(k,'satin',[[s*.05,.121,-2.417],[s*.618,.136,-2.378],[s*.838,.137,-2.286]],.005);
-  // Split rear ruby arcs. A separate strip carries the parked reveal, never a brake.
-  const loop:[number,number,number][]=[[s*.074,.752,2.359],[s*.419,.834,2.35],[s*.799,.849,2.301],
-    [s*.926,.761,2.265],[s*.93,.611,2.257],[s*.814,.47,2.289]];
-  line(k,'tail',loop,.009,.015);
-  line(k,'carbon',[[s*.017,.476,2.339],[s*.591,.475,2.329],[s*.832,.432,2.272],[s*.934,.329,2.219]],.029);
-  line(k,'satin',[[s*.018,.47,2.368],[s*.586,.477,2.356],[s*.874,.405,2.297]],.007);
-  skin(k,'air',16,t=>{
-    const x=.017+.91*t,dz=.113*t**2;
-    return [point(s*x,.153,2.15-dz),point(s*x,.44,2.282-dz),point(s*x,.535,2.305-dz),
-      point(s*x,.743+.107*Math.sin(2*t),2.304-dz)];
-  },s===-1,9);
-  for(const x of [.18,.39,.598])box(k,'carbon',.021,.189,.365,[s*x,.273,2.147],.01,-.13);
-  k.add('satin',new T.TorusGeometry(.068,.009,6,18),mat(s*.344,.59,2.335));
-  k.add('air',new T.CylinderGeometry(.062,.059,.091,18),mat(s*.344,.59,2.293,Math.PI/2));
-  box(k,'satin',.126,.013,.012,[s*.75,.648,2.277],.005);
-}
-function turbine(k:Kit,s:number,offset:number,y=0,z=0){
-  k.add('satin',new T.TorusGeometry(.246,.011,7,32),mat(s*offset,y,z,0,Math.PI/2));
-  k.add('satin',new T.CylinderGeometry(.062,.066,.049,16),mat(s*(offset-.019),y,z,0,0,Math.PI/2));
-  k.add('ruby',new T.CylinderGeometry(.038,.039,.009,12),mat(s*(offset+.007),y,z,0,0,Math.PI/2));
-  for(let j=0;j<12;j++){
-    const a=j*Math.PI/6;
-    skin(k,'satin',6,t=>{
-      const p=a+t*.281, r=.044+t*.199;
-      return range(3).map(u=>point(s*(offset+.012*Math.sin(t*Math.PI)-.022*u),
-        y+r*Math.cos(p+u*.214),z+r*Math.sin(p+u*.214)));
-    },s<0,4);
+/** a kit that files some parts' keys elsewhere: under the palette (a draw saved) or another key */
+class Bin extends Kit {
+  constructor(private to: Record<string, { cell: Cell } | { key: string }>) { super(); }
+  add(key: string, g: T.BufferGeometry, m?: T.Matrix4 | null, uv: 'keep' | number = 'keep') {
+    const t = this.to[key];
+    if (!t) return super.add(key, g, m, uv);
+    if ('key' in t) return super.add(t.key, g, m, uv);
+    tone(this, t.cell, g, m); return this;
   }
 }
-export function turbineWheel(spin:T.Group,s:number,front:boolean){
-  const k=new Kit();
-  turbine(k,s,(front?A.wF:A.wR)*.5+.006);
-  k.build(mats,spin);
+// what the light can't reach: under the car, in the arches and the channels
+const shade = (p: V3, n: V3) => {
+  let a = 0.6 + 0.4 * sstep(0.06, 0.6, p.y);
+  a *= 1 - 0.45 * sstep(-0.2, -0.7, n.y);
+  for (const z of [A.zF, A.zR]) if (Math.abs(p.x) > 0.45 && Math.abs(p.x) < 0.94 && Math.hypot(p.z - z, p.y - A.r) < 0.39 && p.y > 0.4 && n.y < 0.3) a *= 0.35 + 0.65 * sstep(0.7, 0.4, p.y);
+  return clamp(a, 0.15, 1);
+};
+const cabinShade = (p: V3, n: V3) => (p.y < canY(p.x, p.z) - 0.015 && Math.abs(p.x) < 0.8 && p.z > -1.05 && p.z < 0.75 ? 0.35 + 0.65 * sstep(0.15, 0.95, p.y) : shade(p, n));
+
+// (lean: the drive scene on a phone, whose wheels are parts of their own: one draw each for what turns and what doesn't)
+const WHEEL_KEYS = (high: boolean, lean = false) => ({ ...(lean ? { tyre: { cell: 'rubber' as Cell }, disc: { cell: 'steel' as Cell } } : {}), machined: high ? { key: 'champ' } : { cell: 'champagne' as Cell }, rimPaint: { cell: 'champDark' as Cell }, dark: { cell: 'matt' as Cell }, nut: { cell: 'champDark' as Cell }, chrome: { cell: 'chrome' as Cell }, caliper: { cell: 'caliper' as Cell } });
+const TRACKS = [[A.zF, A.trackF, A.wF, true], [A.zR, A.trackR, A.wR, false]] as [number, number, number, boolean][];
+/** one wheel in the drive scene: `hub` holds what does not turn, `spin` what does */
+export function vesperaWheel(high: boolean, out: 1 | -1, front: boolean, hub: T.Group, spin: T.Group) {
+  const M = vesperaMats(high), a = new Bin(WHEEL_KEYS(high, !high)), b = new Bin(WHEEL_KEYS(high, !high)), o = { shadow: (k: string) => k === (high ? 'tyre' : 'trim') };
+  addWheel(a, { q: high ? 'high' : 'phone', front, style: 'turbine', w: front ? A.wF : A.wR, brand: 'oc', plain: !high }, new T.Matrix4(), out, b);
+  a.build({ ...M, calText: undefined } as Record<string, T.Material | undefined>, hub, o); b.build(M as unknown as Record<string, T.Material>, spin, o);
 }
-export function buildVespera(high:boolean, drive=false, parked=false){
-  const group=new T.Group(); group.name=VESPERA;
-  const k=new Kit(), hinges:T.Group[]=[];
-  const tail=parked?mats.tail:mats.tail.clone();
-  let last=-1;
-  if (!drive){
-    cabin(k,'coupe');
-    box(k,'carbon',1.5,.392,.121,[0,.394,.585],.056);
-    for(const s of SLOTS){
-      box(k,'carbon',.479,.171,.489,[s*.37,.253,.16],.038);
-      box(k,'ruby',.119,.12,1.52,[s*.825,.182,-.03],.044);
-      line(k,'satin',[[s*.861,.236,-.678],[s*.861,.236,-.012],[s*.861,.236,.552]],.006);
-    }
+
+/** drive: the drive scene's body (its wheels are the car's own, vesperaWheel). parked: the walking pages' (the lamps off).
+ *  Both keep the driver's door a leaf of its own; the showroom's opens both */
+export function buildVespera(high: boolean, drive = false, parked = false) {
+  const M = vesperaMats(high), group = new T.Group(); group.name = VESPERA;
+  group.userData.plateAt = [0.312, 2.2905, -0.06];
+  const sh = buildShell(high);
+  for (const s of SIDES) doorCard(s, sh, high);
+  const to: Record<string, { cell: Cell } | { key: string }> = { shell: { key: 'paint' }, ...(drive && !high ? { carbon: { cell: 'weave' as Cell } } : {}), ...(parked ? { ice: { cell: 'iceOff' as Cell }, tail: { cell: 'rubyDark' as Cell } } : {}) };
+  const k = new Bin(to), leaf = { [-1]: new Bin(to), 1: new Bin(to) } as Record<-1 | 1, Bin>;
+  k.ao = cabinShade;
+  sh.body.pour(k);
+  buildCabin(k, high);
+  for (const s of SIDES) { leaf[s].ao = shade; sh.leaf[s].pour(leaf[s]); }
+  if (!drive) {
+    wheel(k, high, WHEEL());
+    const w = new Bin(WHEEL_KEYS(high));
+    for (const [z, track, wd, front] of TRACKS) for (const s of SIDES) addWheel(w, { q: high ? 'high' : 'phone', front, style: 'turbine', w: wd, brand: 'oc', plain: !high }, mat(s * track, A.r, z), s);
+    w.pour(k);
   }
-  box(k,'carbon',1.74,.104,2.01,[0,.165,0],.047);
-  line(k,'cherry',[[0,.897,2.062],[0,.766,2.349],[0,.698,2.363],[0,.453,2.345]],.026,.014);
-  for(const s of SLOTS){
-    const d=new Kit();
-    sculpt(k,d,s,high);
-    if(drive||parked){
-      d.build(mats,group);
-    }else{
-      const leaf=new T.Group(), hinge=new T.Group();
-      hinge.position.set(s*.795,.737,BUCK[0]);
-      leaf.position.copy(hinge.position).negate();
-      hinge.add(leaf); group.add(hinge); d.build(mats,leaf);
-      hinge.name=s<0?'left-butterfly':'right-butterfly'; hinges.push(hinge);
-    }
-    if(!drive){
-      for(const [z,track,w] of [[A.zF,A.trackF,A.wF],[A.zR,A.trackR,A.wR]]){
-        k.add('tyre',new T.TorusGeometry(.292,.053,10,high?52:27),mat(s*track,A.r,z,0,Math.PI/2,0,point(1,1,w/.123)));
-        k.add('carbon',new T.CylinderGeometry(.255,.253,w*.86,24),mat(s*track,A.r,z,0,0,Math.PI/2));
-        turbine(k,s,track+w*.5,A.r,z);
-      }
-    }
+  // only the doors that open are parts of their own: the driver's everywhere, both in the showroom
+  const live = drive || parked ? [-1] as const : SIDES;
+  if (live.length === 1) leaf[1].pour(k);
+  const tail = M.tail.clone();
+  const mats = { ...M, tail } as unknown as Record<string, T.Material>, shadow = (id: string) => id === 'paint' || id === 'tyre' || id === 'carbon' || id === 'champ';
+  const built = k.build(mats, group, { shadow });
+  let steering: T.Group | null = null;
+  if (drive) {
+    // the rim the driver's hands turn, seen through the glass
+    steering = new T.Group(); steering.name = 'vespera-wheel'; const h = new T.Group(), wk = new Kit();
+    WHEEL().decompose(h.position, h.quaternion, h.scale); wheel(wk, high, new T.Matrix4()); wk.build(mats, steering); h.add(steering); group.add(h);
   }
-  const built=k.build({...mats,tail},group,{shadow:id=>id==='cherry'||id==='tyre'});
-  // Direction indicators and reverse lights live separately from the decorative sweep.
-  const signals=parked?[]:SLOTS.map(s=>{
-    const indicator=new T.Mesh(new T.BoxGeometry(.135,.024,.026),led(0xffaa20,2.1));
-    indicator.position.set(s*.735,.685,2.281);indicator.visible=false;group.add(indicator);return indicator;
+  const hinges = live.map((s) => {
+    const hinge = new T.Group(), g = new T.Group();
+    hinge.name = s < 0 ? 'left-butterfly' : 'right-butterfly'; hinge.position.set(s * HINGE.x, HINGE.y, HINGE.z); g.position.copy(hinge.position).negate();
+    leaf[s].build(mats, g, { shadow }); hinge.add(g); group.add(hinge);
+    return hinge;
   });
-  const reverse=new T.Mesh(new T.BoxGeometry(.24,.017,.016),mats.ice);
-  reverse.position.set(0,.41,2.313);reverse.visible=false;group.add(reverse);
-  const poly=built.tail.geometry.getAttribute('position');
-  const rgb=new T.BufferAttribute(new Float32Array(poly.count*3).fill(1),3);
-  built.tail.geometry.setAttribute('color',rgb);
-  if(!parked)tail.vertexColors=true;
-  return {group,
-    doors(up:number) {
-      hinges.forEach((h,i)=>butterflyPose(h,up,i===0));
-    },
-    lamps(brake:boolean,blink:number,rev:boolean,elapsed=Infinity){
-      if(parked)return;
-      reverse.visible=rev;signals[0].visible=blink<0;signals[1].visible=blink>0;
-      tail.color.copy(mats.tail.color).multiplyScalar(brake?2.9:1);
-      const t=brake||blink||rev||elapsed<0||elapsed>=900?-1:elapsed/900;
-      if(t===last)return;
-      last=t;
-      for(let i=0;i<poly.count;i++){
-        const flash=t<0?0:Math.max(0,1-Math.abs(Math.abs(poly.getX(i))-t)/.225)*Math.sin(t*Math.PI);
-        rgb.setXYZ(i,1+flash,1+flash*28,1+flash*10);
-      }
-      rgb.needsUpdate=true;
-    },
-    dispose(){if(!parked)tail.dispose();for(const s of signals)s.material.dispose();},
+  // the switched lamps: turn signals front and rear, the reversing lamp under the spine (hidden until lit: no draws)
+  const lamp = (key: 'amber' | 'white', parts: (T.BufferGeometry | null)[]) => {
+    const kk = new Kit(); for (const p of parts) if (p) kk.add(key, p);
+    const m = kk.build(mats, group)[key]; m.visible = false; m.castShadow = false; return m;
   };
+  const signals = parked ? [] : SIDES.map((s) => lamp('amber', [FACE_LAMP(high, s), TAIL_LAMP(high, s)]));
+  const reverse = parked ? null : lamp('white', [two(gridGeo([0, 1].map((y) => [-1, 0, 1].map((x) => v(x * 0.11, 0.438 + y * 0.012, 2.322 - 0.012 * Math.abs(x))))))]);
+  const lit = built.tail as T.Mesh | undefined, poly = lit?.geometry.getAttribute('position'), rgb = poly && new T.BufferAttribute(new Float32Array(poly.count * 3).fill(1), 3);
+  if (lit && rgb) { lit.geometry.setAttribute('color', rgb); tail.vertexColors = true; tail.needsUpdate = true; }
+  let last = -1;
+  const door = driverDoor(group, hinges[0], leaf[-1]);
+  return { group, door, steering,
+    doors(up: number) { hinges.forEach((h, i) => butterflyPose(h, up, i === 0)); },
+    lamps(brake: boolean, blink: number, rev: boolean, elapsed = Infinity) {
+      if (parked || !poly || !rgb) return;
+      reverse!.visible = rev; signals[0].visible = blink < 0; signals[1].visible = blink > 0;
+      // (brakes: hotter and warmer; more of the running light's own crimson turns pink once the picture clips it)
+      if (brake) tail.color.setRGB(M.tail.color.r * 2.9, M.tail.color.r * 0.16, M.tail.color.r * 0.06); else tail.color.copy(M.tail.color);
+      const t = brake || blink || rev || elapsed < 0 || elapsed >= 900 ? -1 : elapsed / 900;
+      if (t === last) return;
+      last = t;
+      for (let i = 0; i < poly.count; i++) {
+        const flash = t < 0 ? 0 : Math.max(0, 1 - Math.abs(Math.abs(poly.getX(i)) - t) / .225) * Math.sin(t * Math.PI);
+        rgb.setXYZ(i, 1 + flash, 1 + flash * 28, 1 + flash * 10);
+      }
+      rgb.needsUpdate = true;
+    },
+    dispose() { tail.dispose(); },
+  };
+}
+export type Vespera = ReturnType<typeof buildVespera>;
+
+/** the driver's leaf as the door system's CarDoor: Get out, Drive on, the bay's limit and the clipping checks read it */
+function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor & { partner: CarDoor | null } {
+  const pivot = hinge.position.clone(), pose = new T.Object3D(), followers: T.Object3D[] = [];
+  const at = (p: V3, a: number) => { pose.position.copy(pivot); butterflyPose(pose, a, true); pose.updateMatrix(); return p.clone().sub(pivot).applyMatrix4(pose.matrix); };
+  let pts: { panel: V3[]; mirror: V3[] } | null = null;
+  // every corner of the leaf's mesh, about one a centimetre; the mirror's (outside the skin, ahead of the glass) apart
+  const samples = () => {
+    if (pts) return pts;
+    const seen = new Set<string>(), out = { panel: [] as V3[], mirror: [] as V3[] };
+    for (const g of leaf.geometries()) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = new T.Vector3().fromBufferAttribute(p, i), key = q.toArray().map((x) => Math.round(x * 90)).join(); if (seen.has(key)) continue; seen.add(key); (q.x < -0.855 && q.y > 0.84 ? out.mirror : out.panel).push(q); } }
+    return pts = out;
+  };
+  let amount = 0;
+  const corner = v(-0.93, 0.2, 0.4);
+  // the soft patch under the car (PlayerCar moves it onto this body, the walking pages build it there): eased for the step
+  let patch: { m: T.MeshBasicMaterial; o: number } | null = null;
+  const d: CarDoor & { partner: CarDoor | null } = {
+    /** the donor's own door on the donor's body, which only the seat sees (PlayerCar): it moves with this one */
+    partner: null,
+    kind: 'butterfly', group, hinge, pivot, limit: 1, mirror: true,
+    get amount() { return amount; },
+    set(a: number) {
+      a = clamp(a, 0, 1) * d.limit; if (a === amount) return;
+      amount = a; butterflyPose(hinge, a, true); for (const f of followers) butterflyPose(f, a, true); d.partner?.set(a);
+    },
+    lighten(k: number) {
+      if (!patch) { const m = (group.getObjectByName('contact-shadow') as T.Mesh | undefined)?.material as T.MeshBasicMaterial | undefined; if (!m) return; patch = { m, o: m.opacity }; }
+      patch.m.opacity = patch.o * (1 - (1 - STEP_PATCH) * k);
+    },
+    state() { const p = at(corner, amount); return { kind: 'butterfly', amount: +(amount / (d.limit || 1)).toFixed(4), limit: +d.limit.toFixed(3), degrees: +(1.165 * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - Math.max(0, bodySide(p.z, Math.min(p.y, 0.9)))).toFixed(3), shown: amount > 1e-4, mirror: true }; },
+    pointsAt(a) { return samples().panel.filter((_p, i) => i % 6 === 0).map((p) => at(p, a)); },
+    surfaceAt(a) { return samples().panel.map((p) => at(p, a)); },
+    denseAt(a) { return samples().panel.map((p) => at(p, a)); },
+    mirrorAt(a) { return samples().mirror.map((p) => at(p, a)); },
+    follow(obj, parent) { const f = new T.Group(); f.name = 'door-follow'; f.position.copy(pivot); obj.position.copy(pivot).negate(); f.add(obj); parent.add(f); followers.push(f); butterflyPose(f, amount, true); },
+    /** the leaf against the body it belongs to (the donor's numbers in preview/car-doors.ts don't describe this one) */
+    clearance() {
+      const s = samples(), rest = [...s.panel, ...s.mirror], where: string[] = []; let inside = 0, mirrorInside = 0, roofMin = Infinity;
+      for (let i = 1; i <= 20; i++) rest.forEach((r, n) => {
+        const a = i / 20, p = at(r, a); if (p.distanceTo(r) < 0.03) return;
+        const x = -p.x, top = Math.max(bodyTop(x, p.z), -1), can = canY(p.x, p.z), side = bodySide(p.z, p.y);
+        // the doorway itself is the leaf's to move through
+        const own = (p.z > -0.86 && p.z < 0.54 && x > 0.5 && p.y > 0.15 && p.y < 1.12) || p.distanceTo(pivot) < 0.16;
+        if (can > 0 && !own) roofMin = Math.min(roofMin, p.y - can);
+        const under = (p.y < top - 0.012 && x < side - 0.012) || (p.y < can - 0.012);
+        if (!own && under) { inside++; if (n >= s.panel.length) mirrorInside++; if (where.length < 6) where.push(`${a} ${p.toArray().map((q) => q.toFixed(2)).join()} from ${r.toArray().map((q) => q.toFixed(2)).join()}`); }
+      });
+      return { inside, mirrorInside, where, roofClear: roofMin === Infinity ? null : +roofMin.toFixed(3), mirrorCarried: true, mirrorHits: 0, fixedMirrorHits: 0, samples: rest.length };
+    },
+    dispose() { d.lighten(0); d.partner?.dispose(); d.partner = null; for (const f of followers) { const o = f.children[0]; if (o) { o.position.set(0, 0, 0); f.parent?.add(o); } f.removeFromParent(); } followers.length = 0; amount = 0; butterflyPose(hinge, 0, true); },
+  };
+  return d;
 }
