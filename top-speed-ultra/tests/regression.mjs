@@ -11450,7 +11450,7 @@ await group('scarlatta', async (use) => {
     await page.locator(`.gcell.car[data-car="${SCAR}"] .drive-car`).click();
     await page.waitForFunction((id) => window.__game.carId === id && window.__game.driving === id && window.__game.car.config?.car === id, SCAR, { timeout: 600000, polling: 250 });
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-    await page.waitForFunction((id) => { const sh = window.__game.revealShow; return sh?.car === id && sh.shown > 0 && !!document.querySelector('.paint-stage canvas'); }, SCAR, { timeout: 900000, polling: 500 });
+    await page.waitForFunction((id) => { const sh = window.__game.revealShow; return sh?.car === id && !!window.__game.cardShows && !!document.querySelector('.paint-stage canvas'); }, SCAR, { timeout: 900000, polling: 500 });
     await frames(page, 3);
     await page.screenshot({ path: path.join(SCAR_OUT, 'garage-paint-390x844.png') });
     const p = await game(page, () => ({ chips: [...document.querySelectorAll('.paint-chip b')].map((b) => b.textContent), on: document.querySelector('.paint-chip.on b')?.textContent, show: window.__game.revealShow, side: document.documentElement.scrollWidth > innerWidth }));

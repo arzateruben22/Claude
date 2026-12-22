@@ -2240,6 +2240,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* the Paint tab's car: the showroom stage over the swatches (2:1 on a phone, so both fit on screen); compact swatches on a phone */
 .paint-stage.car-stage { margin: 0 0 4px; }   /* (on a phone the tab scrolls the car and the swatches into view together, App.tsx) */
 @media (max-width: 640px) { .paint-stage.car-stage { aspect-ratio: 2 / 1; } }
+/* (the picture is 16:9, so on the 2:1 stage it leaves 5.6 % free at each side, where the live car's wider view goes on: its
+   sides fade into the dark room instead of ending in a hard edge across the lit floor, 2026-12-22. The car is well inside) */
+@media (max-width: 640px) and (orientation: portrait) { .paint-stage .car-under { -webkit-mask-image: linear-gradient(90deg, transparent 5.6%, #000 15%, #000 85%, transparent 94.4%); mask-image: linear-gradient(90deg, transparent 5.6%, #000 15%, #000 85%, transparent 94.4%); } }
 @media (max-width: 640px) {
   .paints .paint-grid:not(.wheel-grid) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .paints .paint-grid:not(.wheel-grid) .paint-chip { flex-direction: column; justify-content: center; gap: 5px; min-height: 76px; padding: 8px 4px; text-align: center; }
