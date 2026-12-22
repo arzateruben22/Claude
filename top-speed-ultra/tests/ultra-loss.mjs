@@ -58,10 +58,11 @@ async function load(ctx, wait = true) {
 }
 // the phone kills the page (no event, unlike a reload), and the viewer opens it again
 async function killed(p) {
-  const ctx = p.context(), gone = p.waitForEvent('crash', { timeout: 30000 });
+  const ctx = p.context();
   await sleep(8000);                                            // (Chromium keeps a page's newest writes for up to 5 s before they are safe from a crash)
   const t0 = Date.now(), was = await p.evaluate(() => { const g = window.__game; return { mark: localStorage.getItem('tsu.gpuRisk'), armed: g.riskArmed, frames: g.riskFrames, warming: g.warming, since: g.riskAt && Math.round(performance.now() - g.riskAt) }; });
-  p.cdp.send('Page.crash').catch(() => {}); await gone; p.was = JSON.stringify({ ...was, ms: Date.now() - t0 }); console.log('  killed', p.was);
+  const gone = p.waitForEvent('crash', { timeout: 120000 }); p.cdp.send('Page.crash').catch(() => {}); await gone;   // (a page busy building Ultra takes the order late)
+  p.was = JSON.stringify({ ...was, ms: Date.now() - t0 }); console.log('  killed', p.was);
   const n = await load(ctx); await p.close().catch(() => {}); return n;
 }
 // what the next boot says about it

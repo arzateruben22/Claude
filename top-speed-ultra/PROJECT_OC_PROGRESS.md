@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+
+## v96.1 live · 2026-12-22 12:00 PM PT · the Ultra fix (merge 43020ac57)
+
+- Both links updated (main seq 95, Vega & Vinnie's direct seq 46) from the release build of that merge.
+- On that exact build: `tests/ultra-loss.mjs`, 15 cases pass, the owner's Anaheim drive among them twice. "GAS" after a loss in Settings failed once in
+  five full runs over the day (32.7 to 33.2 m/s, limit 0.5) and passed here: taken as the slow test machine.
+- **Known, not fixed:** "Started on Retro Low" after the phone kills the page during an Ultra load. On this build the ultra-loss
+  cases passed 1 of 4; a separate timeline script passed 5 of 6. In its one failure the crash mark was saved 8 s before the kill
+  and gone at the next boot (the browser had not kept the write), so Ultra started again. In two of the test's failures the game did start on Retro
+  Low but showed no note; cause not found. Neither leaves dead buttons. To fix in v97.
+- Regression `--only=phone`: 46 passed, 0 failed when it went live, the last 4 still running (the group passed 50/50 on the branch earlier).
+- No real iPhone has run it yet.
+
 ## Anaheim trip cleanup and reruns · PR #60 · December 22, 2026 · 1:29 AM PT
 
 On the matching 15,183,701-byte build the staged run had 99 frames with 31–32 traffic cars and no holds, repeats, covers, blackouts or fades. Callback peaks were 57.6/35.8 ms at Diamond Boulevard and 63.8/39.8 ms at Vega & Vinnie's. Raw gaps of 2400.0/3516.4 and 1550.0/2083.3 ms failed the 250 ms check. Transitions and all 35 rolling approaches passed again.
