@@ -3428,8 +3428,8 @@ export class Game {
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
     // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
     // back or from outside sees all of it)
-    const lk = this.input.c, ahead = seat && !lk.lookBack && !this.crossing?.active ? 1 - smoothstep(0.35, 1.1, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
-    this.fire?.aim(this.camera.position, ahead, this.car.liveDoorMirror);
+    const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.35, 0.9, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
+    this.fire?.aim(this.camera.position, ahead, this.car.liveDoorMirror, inside);
     if (this.outputSat) this.outputSat.value = this.env.saturation;
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
     this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)

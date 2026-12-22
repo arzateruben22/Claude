@@ -402,7 +402,7 @@ void main() {
   if (k < 0.5) m += 0.26 * exp(-pow((r - 29.2) / 2.6, 2.0)) * breath * (0.8 + 0.5 * uRevs);
   if (uRetro > 0.5) m = floor(m * 4.0 + 0.45) / 4.0 * 0.85;
   vec3 c = mix(uA, uB, smoothstep(0.30, 0.70, a + 0.18 * sin(th * 2.0 + uClock * 0.2)));
-  c = mix(c, mix(uFireA, uFireB, smoothstep(0.35, 0.65, b)), uFire);
+  c = mix(c, mix(uFireA, uFireB, 0.75 * smoothstep(0.50, 0.92, b)), uFire);
   gl_FragColor = vec4(c * m * mix(0.62, 0.85, uDay) * (1.0 + 0.5 * uFire), 1.0);
   #ifdef TONE_MAPPING
     gl_FragColor.rgb = toneMapping(gl_FragColor.rgb);

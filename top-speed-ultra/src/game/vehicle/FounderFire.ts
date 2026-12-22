@@ -26,9 +26,11 @@
 //   Retro (uRetro): the same shapes cut hard into three flat colours, as the rest of that look is.
 // FROM THE SEAT (aim): nothing is drawn over the middle of the view: every pixel fades to nothing inside GUARD of the
 //   half-width, in the driver's own view only (a mirror's or the rear view's camera is another eye and sees it whole).
-//   Two thin tongues run back off each front arch past the screen's corners, the light plays along the door tops and
-//   the bonnet's edges, and where the mirrors have no live picture (phones) the fire is drawn in the glass.
-// No Math.random anywhere here: the game's own draws (the traffic's) come out the same with the fire on or off.
+//   Small tongues curl over the crown of each front arch, past the screen's lower corners, and thin ones run back
+//   along the side glass; a flame that reaches the clear part of the view closes in a tip there, it is not cut off. The
+//   light plays along the door tops and the bonnet's edges, and where the mirrors have no live picture (phones) the
+//   fire is drawn in the glass.
+// No Math.random in a drive: the game's own draws (the traffic's) come out the same with the fire on or off.
 
 import * as THREE from 'three';
 import { ORIGIN } from '../world/Path';
@@ -43,7 +45,7 @@ export const FIRE = {
   length: [12, 30] as const,              // m: a ribbon at 150 mph and past 250
 };
 /** the share of the view's half-width with nothing drawn over it from the seat (the middle 60 %), and where the fire is whole */
-export const GUARD = [0.62, 0.84] as const;
+export const GUARD = [0.61, 0.76] as const;
 const PN = 16;                            // points of the path the shader gets
 const RN = 80;                            // points of the path kept (at least 0.5 m apart: 40 m)
 const NEAR_STEP = 0.5;
@@ -97,11 +99,11 @@ export function fireNoise(n = 128): THREE.DataTexture {
 }
 
 // ------------------------------------------------------------------------------------------- the shaders
-const K = { glow: 0, bed: 1, sheet: 2, lick: 3, jet: 4, tongue: 5, ember: 6, halo: 7, sheen: 8, glass: 9 } as const;
+const K = { glow: 0, bed: 1, sheet: 2, lick: 3, jet: 4, tongue: 5, ember: 6, halo: 7, sheen: 8, glass: 9, corner: 10 } as const;
 const VERT = /* glsl */`
 #define PN ${PN}
 uniform vec4 uPath[PN];                     // the rear axle's path in the scene, uStep m apart: x, the road's y, z, the heading (+ 100: off the ground there)
-uniform float uStep, uLen, uHigh, uFlow, uPhase, uPhaseE, uClock, uLevel, uBurst, uTrack, uJet, uLean, uGlowLen, uSeat, uEmber;
+uniform float uStep, uLen, uHigh, uFlow, uPhase, uPhaseE, uClock, uLevel, uBurst, uTrack, uJet, uLean, uGlowLen, uSeat, uInside, uEmber;
 uniform vec2 uGlass;                          // the door mirrors with no live picture (left, right): the fire is painted in those
 uniform mat4 uCar, uBody;
 uniform vec3 uEye;
@@ -130,7 +132,9 @@ void main() {
   float side = aA.x, seed = aA.z, size = aA.w;
   vec3 up = vec3(0.0, 1.0, 0.0), back, right, p;
   float live = 1.0, strength = 1.0, heat = 0.0, pull = 0.0;
-  float eye = distance(cameraPosition, uEye) < 0.02 ? 1.0 : 0.0, inSeat = uSeat * eye;
+  // inSeat: the driver's own view, looking ahead (the middle of it kept clear); near: the driver's own view, any look but
+  // back; mir: a mirror's camera while the driver is in the seat (the fire fills the glass: taller there, and a little out)
+  float eye = distance(cameraPosition, uEye) < 0.02 ? 1.0 : 0.0, inSeat = uSeat * eye, near = uInside * eye, mir = uInside * (1.0 - eye), high = uHigh * (1.0 + 0.55 * mir);
   vP = vec4(u, v, seed, 0.0);
   if (kind < 0.5) {                                                  // the glow on the road, under the car and behind it
     float s = mix(-3.9, uGlowLen, v), w = 2.1 + 0.5 * v;
@@ -143,16 +147,16 @@ void main() {
   } else if (kind < 2.5) {                                           // the leaning sheets
     float s = uLen * v * (0.35 + 0.65 * v), f = s / uLen;
     // low and tight where it leaves the tyre, standing up over the next metre or two, sinking as it burns out
-    float h = uHigh * (0.34 + 0.66 * smoothstep(0.1, 2.6, s)) * (1.0 - 0.6 * f);
+    float h = high * (0.34 + 0.66 * smoothstep(0.1, 2.6, s)) * (1.0 - 0.6 * f);
     float sway = sin(TAU * (s * 9.0 - uFlow * 9.0) / 64.0 + seed * TAU) * 0.13 + sin(TAU * (s * 23.0 - uFlow * 23.0) / 64.0 + seed * 9.0) * 0.06;
     float off = size * (0.02 + u * h * 0.42) + sway * u * smoothstep(0.3, 3.0, s);
-    p = trail(s, side * uTrack + off, back, right, live) + up * (0.01 + u * h) + back * (u * u * h * uLean * mix(1.25, 0.6, f));
+    p = trail(s, side * (uTrack + 0.16 * mir) + off, back, right, live) + up * (0.01 + u * h) + back * (u * u * h * uLean * mix(1.25, 0.6, f));
     vP = vec4(s, u, seed, f); heat = f;
   } else if (kind < 3.5) {                                           // the licks that ride back along the ribbon
     float ph = aA.y + uPhase, c = floor(ph), f = ph - c, sd = h1(seed + c * 0.37), se = h1(seed * 1.9 + c * 0.61);
     float s = 0.15 + uLen * f * (0.3 + 0.7 * f);
-    float h = uHigh * (0.45 + 1.05 * sd * sd) * smoothstep(0.0, 1.8, s) * (1.0 - 0.6 * f);
-    vec3 base = trail(s, side * (uTrack + (se - 0.42) * 0.42 * smoothstep(0.2, 2.5, s)), back, right, live);
+    float h = high * (0.45 + 1.05 * sd * sd) * smoothstep(0.0, 1.8, s) * (1.0 - 0.6 * f);
+    vec3 base = trail(s, side * (uTrack + 0.16 * mir + (se - 0.45) * 0.28 * smoothstep(0.2, 2.5, s)), back, right, live);
     vec3 toCam = normalize(cameraPosition - base);
     vec3 r = normalize(cross(up, toCam) + vec3(1e-4, 0.0, 0.0));
     vec3 camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -194,18 +198,27 @@ void main() {
     vP = vec4(u, v * 2.0 - 1.0, seed, 0.0); strength = aA.y;
     // (drawn as light in the air between the car and the eye, so neither the road nor the tail cuts it off in a line)
     pull = 0.15;
+  } else if (kind > 9.5) {                                           // the seat's own: small tongues over the crown of each front arch (drawn as licks are)
+    vec3 base = (uBody * vec4(aB.xyz, 1.0)).xyz, aft = (uBody * vec4(0.0, 0.0, 1.0, 0.0)).xyz, outw = (uBody * vec4(side, 0.0, 0.0, 0.0)).xyz;
+    vec3 r = normalize(cross(up, cameraPosition - base) + vec3(1e-4, 0.0, 0.0));
+    float h = size * (0.72 + 0.28 * sin(uClock * 5.3 + seed * 17.0)) * (0.75 + 0.45 * clamp(uHigh, 0.0, 1.0));
+    // (one that stands close to the clear part of the view is a small one, none stands in it: a whole flame, never the top of one)
+    vec4 foot = projectionMatrix * viewMatrix * vec4(base, 1.0);
+    h *= smoothstep(${GUARD[0].toFixed(3)} + 0.03, ${GUARD[1].toFixed(3)} + 0.08, abs(foot.x / max(foot.w, 0.05)));
+    p = base + r * u * h * 0.52 + up * (v * h - 0.05 * h) + aft * (v * v * h * 0.95) - outw * (v * v * h * 0.25);
+    vP = vec4(u, v, seed * 7.0, 1.2); heat = 0.15 + 0.5 * v; strength = step(0.5, near) * aA.y; kind = 3.0;
   } else {                                                           // the seat's own: light on the door tops and the bonnet's edges, fire in the mirrors' glass
     p = (uBody * vec4(aB.xyz, 1.0)).xyz;
-    strength = step(0.001, inSeat) * (kind < 8.5 ? 1.0 : side < 0.0 ? uGlass.x : uGlass.y); pull = kind < 8.5 ? 0.03 : 0.006;
+    strength = step(0.5, near) * (kind < 8.5 ? 1.0 : side < 0.0 ? uGlass.x : uGlass.y); pull = kind < 8.5 ? 0.03 : 0.006;
     vP = vec4(u, v, seed, aB.w);
   }
   float on = strength * live * uLevel;
   vec4 mv = viewMatrix * vec4(p, 1.0);
   // (no fire in the lens: what comes within 2 m of a camera thins out, gone at 0.7 m; the driver's own tongues and light are nearer than that)
-  if (kind > 0.5 && kind < 7.5 && inSeat < 0.001) on *= smoothstep(0.7, 2.1, -mv.z);
+  if (kind > 0.5 && kind < 7.5 && near < 0.5) on *= smoothstep(0.7, 2.1, -mv.z);
   vQ = vec4(kind, heat, on, inSeat);
   vec4 q = projectionMatrix * vec4(mv.xyz * (1.0 - pull), 1.0);
-  vClip = q.xyw;
+  vClip = vec3(q.x, near, q.w);
   gl_Position = on > 0.001 ? q : vec4(2.0, 2.0, 2.0, 1.0);          // (nothing to draw: off the screen, no pixels)
 }`;
 const FRAG = /* glsl */`
@@ -227,6 +240,8 @@ float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 void main() {
   float kind = vQ.x, on = vQ.z, a = 0.0, T = 0.0, occl = uOccl, gain = uGain, heat = clamp(vQ.y, 0.0, 1.0);
   vec3 col;
+  // the driver's view: nothing over the middle of it (keep: 0 there, 1 toward its sides)
+  float keep = mix(1.0, smoothstep(${GUARD[0].toFixed(3)}, ${GUARD[1].toFixed(3)}, abs(vClip.x / vClip.z)), vQ.w);
   if (kind < 0.5) {
     // the road's glow: two lobes under the tyre lines and one behind the exhaust, breathing slowly with the fire's own noise
     float x = vP.x, s = vP.y;
@@ -270,9 +285,10 @@ void main() {
     #else
       float m = n, fil = 0.55;
     #endif
-    float w = mix(0.86, 0.08, pow(y, 0.7)), xs = x + (n - 0.5) * 1.15 * y;
-    float d = (w - abs(xs)) / max(w, 0.2) - y * 0.42 + (m - 0.5) * (0.5 + 1.1 * y);
-    a = smoothstep(0.0, 0.5, d) * smoothstep(0.0, 0.10, y) * (1.0 - smoothstep(0.80, 1.0, max(abs(x), y))) * 0.85;
+    // (narrow at its foot, widest a fifth of the way up, and the foot itself soft: it stands in the ribbon, no edge of it on the road)
+    float w = mix(0.86, 0.08, pow(y, 0.7)) * (0.55 + 0.45 * smoothstep(0.0, 0.24, y)), xs = x + (n - 0.5) * 1.15 * y;
+    float d = (w - abs(xs)) / max(w, 0.2) - y * 0.42 + (m - 0.5) * (0.5 + 1.1 * y) - (1.0 - keep) * 1.1;
+    a = smoothstep(0.0, 0.5, d) * smoothstep(0.03, 0.26, y) * (1.0 - smoothstep(0.80, 1.0, max(abs(x), y))) * 0.85;
     T = clamp(d * 1.05 * (1.0 - 0.5 * y), 0.0, 1.0) * mix(0.35, 1.10, smoothstep(0.34, 0.86, fil)) * mix(1.0, 0.85, smoothstep(1.0, 5.0, vP.w));
   } else if (kind < 4.5) {
     // a jet: a hot inner cone with faint shock diamonds, a torn sheath round it
@@ -285,13 +301,14 @@ void main() {
     T = clamp(d * 0.7 * (1.0 - 0.5 * y) + inner * 0.75, 0.0, 1.0);
   } else if (kind < 5.5) {
     // an arch's fire: tongues of different lengths running back off its edge into one another, torn toward their tips
-    float y = vP.y, w = vP.w;                                         // w: metres round the arch
-    float n = burn(vec2(w * 0.55 + vP.z, y * 0.34 - uRise * 0.80)).r;
-    vec4 k = burn(vec2(w * 1.25 + vP.z * 3.0 + (n - 0.5) * 0.35, y * 0.62 - uRise * 1.55));
+    // (from the seat they pass half a metre away: finer, so they stay thin tongues and not one broad band)
+    float y = vP.y, w = vP.w, near = vClip.y, fine = 1.0 + 1.6 * near;   // w: metres round the arch
+    float n = burn(vec2(w * 0.55 * (1.0 + 2.4 * near) + vP.z, y * 0.34 * fine - uRise * 0.80)).r;
+    vec4 k = burn(vec2(w * 1.25 * (1.0 + 2.0 * near) + vP.z * 3.0 + (n - 0.5) * 0.35, y * 0.62 * fine - uRise * 1.55));
     float tip = mix(0.18, 1.0, smoothstep(0.34, 0.66, n));
-    float d = tip - y + (k.g - 0.5) * (0.25 + 0.95 * y);
+    float d = tip - y + (k.g - 0.5) * (0.25 + 0.95 * y) - (1.0 - keep) * 1.3 - near * 0.12;
     float ends = smoothstep(0.0, 0.14, vP.x) * (1.0 - smoothstep(0.86, 1.0, vP.x));
-    a = smoothstep(0.0, 0.36, d) * smoothstep(0.0, 0.05, y) * ends * (0.35 + 0.65 * smoothstep(0.18, 0.55, k.b + d * 0.4)) * 0.92;
+    a = smoothstep(0.0, 0.36, d) * smoothstep(0.0, 0.05 + 0.10 * near, y + (n - 0.5) * 0.12 * near) * ends * (0.35 + 0.65 * smoothstep(0.18, 0.55, k.b + d * 0.4)) * 0.92;
     T = clamp(d * 1.25 * (1.0 - 0.4 * y), 0.0, 1.0) * mix(0.30, 1.10, smoothstep(0.34, 0.86, k.b)) * (0.6 + 0.4 * ends);
     a *= 1.0 - smoothstep(0.82, 1.0, y);
   } else if (kind < 6.5) {
@@ -308,7 +325,7 @@ void main() {
     // the light of the fire on the door tops and the bonnet's edges: soft patches moving back along them
     float n = burn(vec2(vP.y * 0.24 - uFlow * 6.0 / 64.0 + vP.z, vP.z * 1.7 + uRise * 6.0 / 64.0)).r;
     a = pow(max(0.0, 1.0 - vP.x * vP.x), 1.6) * smoothstep(0.0, 0.18, vP.y) * (1.0 - smoothstep(0.72, 1.0, vP.y)) * (0.35 + 0.9 * smoothstep(0.3, 0.75, n)) * vP.w;
-    T = 0.45; occl = 0.0; gain = uGlow * 1.1; heat = 0.25;
+    T = 0.45; occl = 0.0; gain = max(uGlow, 0.24) * 1.15; heat = 0.25;
     if (uRetro > 0.5) a = floor(a * 3.0 + bayer4(gl_FragCoord.xy)) / 3.0;
   } else {
     // the fire as the door mirror's glass shows it: the ribbon behind, running from the lower inner corner to the horizon
@@ -325,8 +342,7 @@ void main() {
     a = smoothstep(0.0, 0.5, body) * smoothstep(0.0, 0.05, min(min(x, 1.0 - x), min(y, 1.0 - y))) * 0.92; T = clamp(body * 0.95, 0.0, 1.0); heat = 0.3;
     occl = max(occl, 0.75);
   }
-  // the driver's view: nothing over the middle of it
-  a *= on * mix(1.0, smoothstep(${GUARD[0].toFixed(3)}, ${GUARD[1].toFixed(3)}, abs(vClip.x / vClip.z)), vQ.w);
+  a *= on * keep;
   if (uRetro > 0.5 && occl > 0.0) { a = step(kind > 5.5 && kind < 6.5 ? 0.25 : 0.30, a); T = clamp(T * 1.12, 0.0, 1.0); occl = 1.0; }
   if (a < 0.004) discard;
   col = ramp(T, heat);
@@ -343,9 +359,9 @@ void main() {
 export type FireTier = 'low' | 'high';
 // how much of each there is: rows of the ribbons' strips, sheets a side and their rows up, licks a side, segments of a
 // jet, sheets an arch with their rows round it and back, embers
-const TIER: Record<FireTier, { glow: number; bed: number; sheet: number; sheets: number; tall: number; licks: number; jet: number; arch: number; archRound: number; archLen: number; embers: number }> = {
-  low: { glow: 8, bed: 14, sheet: 20, sheets: 2, tall: 2, licks: 10, jet: 4, arch: 1, archRound: 5, archLen: 3, embers: 34 },
-  high: { glow: 16, bed: 32, sheet: 48, sheets: 3, tall: 3, licks: 30, jet: 8, arch: 2, archRound: 10, archLen: 6, embers: 150 },
+const TIER: Record<FireTier, { glow: number; bed: number; sheet: number; sheets: number; tall: number; licks: number; jet: number; arch: number; archRound: number; archLen: number; corner: number; embers: number }> = {
+  low: { glow: 8, bed: 14, sheet: 20, sheets: 2, tall: 2, licks: 10, jet: 4, arch: 1, archRound: 5, archLen: 3, corner: 4, embers: 34 },
+  high: { glow: 16, bed: 32, sheet: 48, sheets: 3, tall: 3, licks: 30, jet: 8, arch: 2, archRound: 10, archLen: 6, corner: 6, embers: 150 },
 };
 class Build {
   pos: number[] = []; A: number[] = []; B: number[] = []; idx: number[] = [];
@@ -408,6 +424,11 @@ function buildGeometry(tier: FireTier): THREE.BufferGeometry {
       g.v(u, v, K.tongue, [side, 0.9, seed, 0.03], [side * x, y, z, w * 1.6]);
     });
   }
+  // the seat's corner tongues: over the crown of each front arch, from its front back to the screen's lower corner
+  for (const side of [-1, 1]) for (let k = 0; k < N.corner; k++) {
+    const t = k / (N.corner - 1), z = lerp(-1.80, -1.12, t), x = lerp(0.84, 0.70, t) + (r() - 0.5) * 0.05, h = 0.17 + 0.11 * r(), seed = r();
+    g.strip(3, 1, -1, 1, (u, v) => g.v(u, v, K.corner, [side, 0.95, seed, h], [side * x, S.body.top(z, x), z, 0]));
+  }
   // the seat's light: along each door's top (the foot of the side glass) and each front fender's crest
   const pt = new THREE.Vector3();
   for (const side of [-1, 1] as const) {
@@ -463,7 +484,7 @@ export class FounderFire {
     this.U = {
       uPath: { value: Array.from({ length: PN }, () => new THREE.Vector4()) },
       uStep: f(1), uLen: f(12), uHigh: f(0.5), uFlow: f(0), uRise: f(0), uPhase: f(0), uPhaseE: f(0), uClock: f(0), uLevel: f(0), uBurst: f(0), uTrack: f(P.axle.trackR), uJet: f(0.8), uLean: f(1), uGlowLen: f(6),
-      uSeat: f(0), uGlass: { value: new THREE.Vector2(1, 1) }, uEmber: f(1), uCar: { value: new THREE.Matrix4() }, uBody: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3(1e9, 0, 0) },
+      uSeat: f(0), uInside: f(0), uGlass: { value: new THREE.Vector2(1, 1) }, uEmber: f(1), uCar: { value: new THREE.Matrix4() }, uBody: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3(1e9, 0, 0) },
       uNoise: { value: fireNoise() }, uHot: { value: this.hot }, uCool: { value: this.cool }, uGain: f(1), uOccl: f(0.5), uGlow: f(0.4), uRetro: f(0), uFlick: f(1),
     };
     const mat = new THREE.ShaderMaterial({
@@ -571,12 +592,12 @@ export class FounderFire {
   }
 
   /** just before the frame's own view is drawn. seat: from the driver's seat, looking ahead (0 as the look turns away);
-   *  live: that mirror's glass has a live picture (it needs no fire painted on it) */
-  aim(eye: THREE.Vector3, seat: number, liveLeft = false) {
+   *  live: that mirror's glass has a live picture (it needs no fire painted on it); inside: from the seat, any look but back */
+  aim(eye: THREE.Vector3, seat: number, liveLeft = false, inside = seat > 0) {
     if (!this.mesh.visible) return;
-    this.U.uSeat.value = this.seat = clamp(seat, 0, 1);
+    this.U.uSeat.value = this.seat = clamp(seat, 0, 1); this.U.uInside.value = inside ? 1 : 0;
     (this.U.uGlass.value as THREE.Vector2).set(liveLeft ? 0 : 1, 1);
-    (this.U.uEye.value as THREE.Vector3).copy(seat > 0 ? eye : this.buf.set(1e9, 0, 0));
+    (this.U.uEye.value as THREE.Vector3).copy(inside ? eye : this.buf.set(1e9, 0, 0));
   }
   /** (tests) what it is doing now */
   get state() {
