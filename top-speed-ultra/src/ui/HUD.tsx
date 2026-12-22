@@ -118,7 +118,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const bm = useRef<HTMLDivElement>(null), bmKey = useRef<HTMLElement>(null), bmVal = useRef<HTMLElement>(null), bmSub = useRef<HTMLElement>(null), bmBest = useRef<HTMLElement>(null), bmFill = useRef<HTMLElement>(null);
   // Pursuit: the heat's five pips, the Busted bar and the siren's wash at the screen's edges (a unit within 60 m)
   const heat = useRef<HTMLDivElement>(null), heatLabel = useRef<HTMLElement>(null), heatPips = useRef<HTMLElement>(null), heatT = useRef<HTMLElement>(null), bust = useRef<HTMLElement>(null), bustT = useRef<HTMLElement>(null), siren = useRef<HTMLDivElement>(null);
-  const neon = useRef<NeonHandle>(null);   // the speed's arc, and the heat on .app (NeonSpeed.tsx, hud-neon.css)
+  const rear = useRef<HTMLElement>(null), neon = useRef<NeonHandle>(null);   // the speed's arc, and the heat on .app (NeonSpeed.tsx, hud-neon.css)
   const last: Record<string, string> = {};
   const put = (el: HTMLElement | null, key: string, text: string) => { if (el && last[key] !== text) { el.textContent = text; last[key] = text; } };
   // a line-2 slot: its key (the long form for a desktop plate, `data-s` the short one a phone shows) and its value
@@ -193,7 +193,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           put(heatT.current, 'heatT', info);
           attr(heat.current, 'data-block', pu.block > 0);
           attr(heat.current, 'data-bust', urgent || pu.bust > 0.05 || gap || graceOn);
-          attr(heat.current, 'data-clear', !urgent);
+          attr(heat.current, 'data-clear', !urgent && !graceOn);   // (too slow is a warning, not the green of a tail being lost)
           attr(heat.current, 'data-target', gap && !escaping);
           const guide = pu.bust >= 1 ? 'Busted'
             : urgent ? (danger ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
@@ -205,7 +205,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }
         }
       }
-      if (siren.current) { const on = !!pu && pu.near >= 0 && pu.near < 60; attr(siren.current, 'data-on', on); const o = on ? Math.max(0.25, 1 - pu!.near / 60).toFixed(2) : '0'; if (last.siren !== o) { last.siren = o; siren.current.style.opacity = o; } }
+      if (siren.current) { const on = !!pu && pu.near >= 0 && pu.near < 60; attr(siren.current, 'data-on', on); const o = on ? Math.max(0.25 + 0.12 * pu!.heat, 1 - pu!.near / 60).toFixed(2) : '0'; if (last.siren !== o) { last.siren = o; siren.current.style.opacity = o; } }
       // the road as a guide sign: the route shield (blue Interstate, white state route) then the direction
       const rm = /^(I|CA)-(\d+)\s*(\w+)?/.exec(h.road);
       if (shield.current) { shield.current.hidden = !rm; if (rm) { put(shield.current, 'shieldNo', rm[2]); const cls = 'shield ' + (rm[1] === 'I' ? 'i' : 'ca'); if (last.shieldCls !== cls) { last.shieldCls = cls; shield.current.className = cls; } } }
@@ -397,7 +397,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         <div className="hud-plate" ref={plate}>
           {/* line 1: the speed and the gear, the revs as a slanted bar; on a desktop the speed block bottom right with the
               rev lights and the chips (handling profile, assists, the hypercar's tune) */}
-          <div className="hud-speed"><NeonSpeed ref={neon} />
+          <div className="hud-speed"><NeonSpeed ref={neon} rear={rear as El} />
             <div className="hud-rpm"><div ref={bar} /></div>
             <div className="hud-main">
               <div className="hud-revs" ref={revs}>{[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <i key={k} />)}</div>
@@ -463,6 +463,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           <b ref={heatLabel as El}>Heat</b><span className="heat-pips" ref={heatPips as El}><i /><i /><i /><i /><i /></span><em ref={heatT as El} />
           <span className="heat-bust"><small ref={bustT as El}>Too slow</small><i><s ref={bust as El} /></i></span>
         </div>
+        <i className="hud-rear" ref={rear} hidden />
         <div className="hud-wrong" ref={wrong} hidden>WRONG WAY</div>
       </div>
       <div className="hud-siren" ref={siren} aria-hidden="true" />

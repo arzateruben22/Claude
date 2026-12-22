@@ -32,7 +32,7 @@ import { FrameGovernor, Rung, T60, T30, STEP as GOV_STEP, capPeriod } from './re
 import { RetroStyle, GAME_RETRO } from './render/style';
 import { Input, Controls } from './input';
 import { configureTextures, leanTextures } from './textures';
-import { deviceClass, capPreset, armGpuRisk, clearGpuRisk } from './render/budget';
+import { deviceClass, capPreset, armGpuRisk, clearGpuRisk, markLean, leanUltra } from './render/budget';
 import type { DeviceClass } from './render/budget';
 import { Network, Hit, Sign, Overpass, GANTRY_AHEAD, GANTRY_MIN_S } from './world/Network';
 import { Path, Junction, ORIGIN, STEP } from './world/Path';
@@ -204,6 +204,7 @@ const SEAT_FOV_FLAT_OUT = 14;
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export interface Hud {
+  rear: { x: number; top: number; w: number; h: number } | null;   // where the rear view is drawn (the HUD frames it)
   speed: number; gear: string; rpm: number; rpmFrac: number; distance: number; score: number; combo: number;
   fps: number; mode: Mode; auto: boolean; cam: string; best: number; overtakes: number;
   road: string; next: string; nextDist: number; wrongWay: boolean; streak: number; bestStreak: number; nearMisses: number; top: number;
@@ -326,17 +327,25 @@ export interface Result {
   pursuit?: { heat: number; time: number; goals: number; combo: number; evaded: number; goal: string };      // a Pursuit run: the heat it reached and how long you stayed ahead (s)
   adContinued?: boolean;                         // the app build: continued with an ad after a bust (no board, no bests)
 }
+/** Where the player is. Derived from the game's own state (Game.stage), never set. 'menu': the attract drive, the
+ *  controls do nothing. 'playing': a drive that obeys the controls (or one being prepared behind the loading screen). */
+export type Stage = 'menu' | 'playing' | 'paused' | 'over' | 'foot';
+/** The 3D context: fine; lost, coming back; lost and not back after GFX_WAIT_MS (only a reload helps); back, with a
+ *  note the player has not answered yet. */
+export type Graphics3D = 'ok' | 'lost' | 'stuck' | 'back';
+const GFX_WAIT_MS = 6000;
 export interface GameEvents {
   hud: (h: Hud) => void;
   // a pop-up notice (src/ui/notices.ts): kind good / bad / info; prio orders it in the one queue (critical > result >
   // reward > tip), and when left out follows the kind (bad is critical, good a reward, info a tip)
   toast: (text: string, kind?: 'good' | 'bad' | 'info', prio?: 'critical' | 'result' | 'reward' | 'tip') => void;
   over: (r: Result) => void;
-  pause: (on: boolean) => void;
+  /** where the player is: the one source of truth for the interface (Game.stage). The App shows this, never its own guess */
+  stage: (s: Stage) => void;
   /** the loading screen on or off; `progress` (0..1) when the work is measured, else the bar runs on its own */
   loading: (on: boolean, text?: string, progress?: number) => void;
-  /** the 3D context lost (true) or back; `note` says what the game did about it (a step down to Retro Low) */
-  context: (lost: boolean, note?: string) => void;
+  /** the 3D context (Game.context3D); `note` says what the game did about a loss (a step down to Retro Low) */
+  graphics: (g: Graphics3D, note: string) => void;
   /** the game changes a setting the way Settings does (the App's state and the save): a lost context's step down */
   settings?: (patch: Partial<Settings>) => void;
   hudToggle: (show: boolean) => void;
@@ -935,6 +944,7 @@ export class Game {
     const warm = this.warmNeeded();
     await this.prebuild('Building the freeway', 0, warm ? 0.6 : 1);
     await this.warmUp('Building the freeway', 0.6, 1);           // High and Ultra: the menu's drive ready before it shows
+    this.ready = true; this.publish();
     this.ev.loading(false);
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
@@ -1004,7 +1014,7 @@ export class Game {
     const text = `Preparing ${presetFor(this.settings).label}`, run = this.starts;
     this.ev.loading(true, text, 0);
     await this.warmUp(text, 0, 1);
-    if (run === this.starts) this.ev.loading(false);
+    if (run === this.starts || !this.starting) this.ev.loading(false);
   }
   private warmChain: Promise<void> = Promise.resolve();
   // the crash-loop breaker (render/budget.ts): when the last phone warm-up finished (0: none pending), frames since
@@ -1031,8 +1041,8 @@ export class Game {
   private async warmJob(text: string | null, from: number, to: number, views: CamMode[]) {
     if (this.ctxLost || !this.net || !this.roads) return;
     const world = this.roads, composer = this.composer;
-    const stale = () => this.ctxLost || world !== this.roads || composer !== this.composer;
-    const r = this.renderer, gl = r.getContext(), t0 = performance.now(), p0 = r.info.programs?.length ?? 0;
+    const r = this.renderer, gl = r.getContext(), stale = () => this.ctxLost || gl.isContextLost() || world !== this.roads || composer !== this.composer;
+    const t0 = performance.now(), p0 = r.info.programs?.length ?? 0;
     const say = (k: number) => { if (text) this.ev.loading(true, text, from + (to - from) * k); };
     // on a phone (2026-11-24, the iPhone crash) the work is staged: the yields wait for a display frame (the browser
     // composites, and frees what was let go, between the steps), textures go up four at a time, and only those of parts
@@ -1084,9 +1094,9 @@ export class Game {
       // 2. programs, for the target the main view draws into (the composer's; the live mirrors draw into the same kind)
       const prev = r.getRenderTarget();
       r.setRenderTarget(this.composer ? this.composer.renderTarget1 : null);
-      let compiled: Promise<unknown>;
-      try { compiled = r.compileAsync(this.scene, this.camera); } finally { r.setRenderTarget(prev); }
-      await compiled;
+      let made: Set<THREE.Material>;
+      try { made = r.compile(this.scene, this.camera) as unknown as Set<THREE.Material>; } finally { r.setRenderTarget(prev); }
+      await this.compiled(made);
       if (stale()) return;
       // Split the six cube faces and PMREM filter over display turns. Never
       // yield with a hidden mesh or shifted sky still installed.
@@ -1128,12 +1138,34 @@ export class Game {
         this.chasePos.copy(keep.chase); this.chaseFwd.copy(keep.fwd); this.cineT = keep.cineT; this.cineShot = keep.cineShot; this.dip.t = keep.dip;
         const v = this.view3(); this.car.setOutsideView(!(v === 'cockpit' || v === 'free'));
       }
+      // the driver's own word that it ran short (a phone's warm-up is where the memory is asked for): Ultra's lighter
+      // version from here on, prepared at once behind the same screen, rather than losing the context a minute later
+      if (phone && !leanUltra()) {
+        let short = false;
+        for (let i = 0; i < 8; i++) { const e = gl.getError(); if (e === gl.NO_ERROR) break; if (e === gl.OUT_OF_MEMORY) short = true; }
+        if (short && !this.ctxLost) { markLean(); this.applyQuality(); await this.warmJob(text, from, to, views); return; }
+      }
       this.warmLog = { why: text ?? 'quiet', ms: Math.round(performance.now() - t0), programs: [p0, r.info.programs?.length ?? 0], textures: tex.size, views: list };
       if (phone) this.riskAt = performance.now();                // the breaker's clock starts: riskTick clears the mark
     } finally {
       this.warming--;
       this.lastDrawn = 0;                                        // the next frame's interval isn't the loading screen's
       this.last = performance.now();
+    }
+  }
+
+  // Wait for a compile's programs. three's compileAsync never settles once the context is lost (the programs are never
+  // ready), so a loss there left `warming` up and the page black and dead for good (2026-12-22). This one ends on a
+  // loss, and after 30 s in any case: a program not ready by then is finished by its first draw.
+  private async compiled(made: Set<THREE.Material>) {
+    const end = performance.now() + 30000, props = this.renderer.properties, seen = this.losses;
+    for (;;) {
+      for (const m of made) {
+        const p = (props.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram;
+        if (!p || p.isReady()) made.delete(m);
+      }
+      if (!made.size || this.ctxLost || seen !== this.losses || performance.now() > end) return;
+      await new Promise((res) => setTimeout(res, 10));
     }
   }
 
@@ -1215,7 +1247,8 @@ export class Game {
     this.soundtrack?.stop(); this.soundtrack?.free();
     addEventListener('pointerdown', this.menuTouch, true); addEventListener('keydown', this.menuTouch, true);
     if (this.audio?.ready && this.settings) { this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play(); }
-    this.attract = true; this.over = false; this.mode = 'free';
+    this.attract = true; this.over = false; this.endCard = false; this.starting = false; this.mode = 'free';
+    this.publish();
     this.held = null; this.pickups.reset(false);
     if (this.gov.rungs.length) this.govLadder(true);
     this.syncAtmosphere();
@@ -1234,11 +1267,23 @@ export class Game {
   // player's own traffic (settings.density). A difficulty sets its own traffic for the run, never the saved setting.
   // `opts.intro`: the player's own start (App's Start run, Restart, Drive again): a Pursuit run opens with its intro
   // (introPlan). A start without it (the suite's, restart()) has none.
-  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; explicitStart?: boolean; ghost?: Ghost | null; activity?: string } = {}) {
+  // Every start ends in a drive that obeys the controls or on the menu, whatever fails (2026-12-22).
+  async start(...a: Parameters<Game['prepareRun']>): Promise<void> {
+    const run = this.starts + 1;
+    try { await this.prepareRun(...a); } catch (e) {
+      console.warn('start', e);
+      if (run !== this.starts) return;                           // (a newer start has the screen)
+      try { this.quitToMenu(); } catch (err) { console.warn('back to the menu', err); this.paused = false; this.starting = false; this.over = false; this.attract = true; }
+      this.ev.loading(false); this.publish();
+      this.ev.toast('That drive could not start. Try again', 'bad');
+    }
+  }
+  private async prepareRun(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; explicitStart?: boolean; ghost?: Ghost | null; activity?: string } = {}) {
     mode = modeOf(mode);
     this.exitActivity();
     this.endIntro('start');               // only Free Drive and Speed Survival exist; anything older starts Free Drive
-    this.starts++;
+    const run = ++this.starts;
+    this.starting = true;
     this.cancelMenuStills();
     // a graphics check still running on the menu ends here, and the player's preset is back before the warm-up prepares
     // it (the check would otherwise put it back mid-drive, a new composer and its targets on a driven frame)
@@ -1260,7 +1305,8 @@ export class Game {
     this.menuMusic.stop(0.6);
     this.soundtrack.stop(); this.scoreHot = false; this.soundtrack.setVolume(this.settings.pursuitMusic);
     if (mode === 'survival') this.soundtrack.prepare(); else this.soundtrack.free();
-    this.mode = mode; this.attract = false; this.over = false;
+    this.mode = mode; this.attract = false; this.over = false; this.endCard = false;
+    this.publish();
     releasePictures();                 // (the menu's pictures, about 3 MB each decoded: the way back asks for them again)
     this.govLadder(true);              // Speed Survival's ladder has no traffic step: the steps taken carry over
     this.syncAtmosphere(true);         // a run opens in the player's own time and weather, behind the loading screen
@@ -1303,17 +1349,30 @@ export class Game {
     this.endAbility(); this.held = null;
     this.pickups.reset(mode === 'survival' && !challenge);   // Pursuit's pickups; Free Drive has none
     this.input.recenter();
-    const run = this.starts, intro = this.introPlan(mode, !challenge && !!opts.intro);
+    const intro = this.introPlan(mode, !challenge && !!opts.intro);
     this.introPrewarm(intro);
-    const warm = this.warmNeeded();
-    // Yielding in a busy interchange must not run the race clock or draw
-    // unfinished chunks under the menu before the player has control.
-    this.warming++;
-    try {
-      await this.prebuild(district ? district.label : 'Merging onto ' + m.label, 0, warm ? 0.5 : 1);
-    } finally { this.warming--; }
-    await this.warmUp(`Preparing ${presetFor(this.settings).label}`, 0.5, 1);   // High and Ultra: every camera ready before you drive
-    this.setPaused(false);
+    // A context lost while this ran (2026-12-22): the same start is prepared again once it is back, on Retro Low if the
+    // game stepped down. The loading screen stays up meanwhile, under the "Graphics reset" card.
+    for (;;) {
+      const seen = this.losses, warm = this.warmNeeded();
+      // Yielding in a busy interchange must not run the race clock or draw
+      // unfinished chunks under the menu before the player has control.
+      this.warming++;
+      try {
+        await this.prebuild(district ? district.label : 'Merging onto ' + m.label, 0, warm ? 0.5 : 1);
+      } finally { this.warming--; }
+      this.trimTextures();                                       // (before the warm-up adds this place's own)
+      await this.warmUp(`Preparing ${presetFor(this.settings).label}`, 0.5, 1);   // High and Ultra: every camera ready before you drive
+      if (run !== this.starts) return;                           // (a newer start, or the menu, has the screen)
+      if (seen === this.losses && !this.ctxLost) break;
+      await this.graphicsBack();
+      if (run !== this.starts) return;
+    }
+    this.starting = false;
+    // (a lost context's card still up: the drive waits, paused, under it; its Resume starts it)
+    const wait = this.gfx !== 'ok';
+    this.setPaused(wait);
+    this.publish();
     this.ev.loading(false);
     if (this.driving === FOUNDER_CAR) this.wakeFounder();          // the Founder Edition's lights wake on the line
     this.last = performance.now();
@@ -1322,8 +1381,8 @@ export class Game {
     else if (challenge) this.ev.toast(`Escape in ${challenge.metres} m · Braking assist at lights`, 'info');
     else if (this.ghostRun) this.ev.toast('Standing mile · Stay on I-405 North', 'info');
     else this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
-    if (run === this.starts) this.beginIntro(intro); else this.traffic.setGhost(null);
-    if (run === this.starts && this.pur.on && !this.intro) this.soundtrack.play();   // (with the two shots up: from the second, introStep)
+    if (!wait) this.beginIntro(intro); else this.traffic.setGhost(null);
+    if (this.pur.on && !this.intro) this.soundtrack.play();   // (with the two shots up: from the second, introStep)
   }
   // ------------------------------------------------------------------------------------------ Pursuit's intro
   // (pursuitIntro.ts; owner, 2026-12-07.) The run is already made when it plays: start() has placed the car, filled
@@ -1491,7 +1550,7 @@ export class Game {
     this.ev.intro?.('off');
   }
 
-  quitToMenu() { this.endIntro('quit'); this.bankRun(); this.runDiff = null; this.applyDensity(); this.leaveVenue(); this.errand = null; this.profile.save(); this.radio.stop(); this.radio.station = -1; this.setPaused(false); this.startAttract(); this.dressMenuCar(); }
+  quitToMenu() { this.starts++; if (this.starting) this.ev.loading(false); this.endIntro('quit'); this.bankRun(); this.runDiff = null; this.applyDensity(); this.leaveVenue(); this.errand = null; this.profile.save(); this.radio.stop(); this.radio.station = -1; this.setPaused(false); this.startAttract(); this.dressMenuCar(); }
   cycleRadio() { if (this.attract) return; this.audio.start(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info', 'result'); }   // ('result': the answer to the player's own press, never rationed: notices.ts quiet)
   // tune a station directly (the radio card), -1 for off
   tuneRadio(i: number) { if (this.attract) return; this.audio.start(); this.audio.setMusicVolume(this.settings.music); this.radio.tune(i); }
@@ -1511,16 +1570,39 @@ export class Game {
     else void this.start(this.mode);
   }
 
+  // ------------------------------------------------------------------- driving or menu: one answer (2026-12-22)
+  // (the owner's iPhone, v96: the menu's self-driving car with the driving controls over it, and none of them worked.
+  // The App kept its own idea of the screen and "Resume" on the lost-context card set it to driving on the menu.) The
+  // screen is now read off the game's state, and told to the App whenever it changes: at every transition, and on every
+  // display frame in case something changed the state without saying so.
+  private ready = false;                                       // init() is done
+  private starting = false;                                    // a run is being prepared behind the loading screen
+  private onFoot = false;
+  private endCard = false;                                     // the finished run's result has been handed to the App
+  private told: Stage | null = null;
+  testHold = false;                                            // a test holds the world with `paused` and keeps the driving screen
+  get stage(): Stage { return this.onFoot ? 'foot' : this.attract ? 'menu' : this.over && this.endCard ? 'over' : this.paused && !this.starting && !this.testHold ? 'paused' : 'playing'; }
+  private publish() {
+    if (!this.ready) return;
+    const s = this.stage;
+    if (s !== this.told) { this.told = s; this.ev.stage(s); }
+  }
+  private setFoot(on: boolean) {
+    this.onFoot = on; this.ev.foot?.(on);
+    clearInterval(this.walkWatch); this.walkWatch = on ? window.setInterval(() => this.checkWalk(), 500) : 0;
+    if (!on && this.gfx !== 'ok' && !this.attract) this.setPaused(true);   // (a loss while walking is answered back at the car)
+    this.publish();
+  }
   setPaused(on: boolean) {
     if (this.attract && on) return;
     if (this.paused === on) return;
     if (on && this.measuring) this.deviceRun?.stop('Paused');
     if (on) this.endIntro('pause');                              // a pause (or a hidden tab) ends the intro: control, then the pause
     if (!on) this.photoMode(false);
-    this.paused = on;
+    this.paused = on; this.testHold = false;
     // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
     if (on) { this.audio.suspend(); this.input.clear(); this.profile.save(); this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); }
-    this.ev.pause(on);
+    this.publish();
   }
   get isPaused() { return this.paused; }
   private photo: PhotoRig | null = null;
@@ -2732,7 +2814,7 @@ export class Game {
       const now = this.sceneTextures();
       for (const t of before) if (!now.has(t)) t.dispose();
       for (const t of this.warmTex) if (!now.has(t) && !before.has(t)) t.dispose();
-      this.warmTex.clear();
+      this.warmTex.clear(); this.awayTex.clear();
     }
     this.govLadder(false);                 // the preset's ladder, from the top: the effects as the preset has them
     this.resize(true);                     // a new composer (and grade) takes the size even when the canvas kept it
@@ -2756,6 +2838,9 @@ export class Game {
     if (!r.shadowMap.enabled || !sun.castShadow || shadow.map) return false;
     const size = Math.min(shadow.mapSize.x, r.capabilities.maxTextureSize);
     const target = new THREE.WebGLRenderTarget(size, size, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    // (a phone) its depth buffer only sorts the casters while the map is drawn, 4 mm a step at 16 bits over the sun's
+    // 259 m; the depth the shader reads is packed in the colour, in full. 8 MB, not 16, at 2048
+    if (this.dev.phone) target.depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedShortType);
     target.texture.name = sun.name + '.shadowMap';
     const prev = r.getRenderTarget();
     try {
@@ -2812,6 +2897,10 @@ export class Game {
   private govRungs(): Rung[] {
     const q = this.preset(), r: Rung[] = [];
     if (!this.govOn()) return r;
+    const floor = GOV_FLOOR[this.settings.quality];
+    // a phone (2026-12-22): the resolution first and in one step (it frees the most memory and makes the screen's targets
+    // again once, not five times), then the costly effects, each giving its memory back (applyGov)
+    if (this.dev.phone && this.startScale > floor) r.push({ id: 'scale', text: `Resolution ${Math.round(floor * 100)}%`, up: `Resolution ${Math.round(this.startScale * 100)}%` });
     if (q.post && q.ao) r.push({ id: 'ao', text: 'AO off', up: 'AO on' });
     if (q.shadows >= 1024) r.push({ id: 'shadow', text: `Shadows ${q.shadows / 2}`, up: `Shadows ${q.shadows}` });
     if (q.post && q.msaa > 0) r.push({ id: 'msaa', text: 'MSAA off', up: `MSAA ${q.msaa}x` });
@@ -2821,8 +2910,7 @@ export class Game {
     // one traffic step (Moderate and up; Light never goes to none). Never in Speed Survival: its scores stay comparable
     const dn = govDensity(this.density, 1);
     if (dn !== this.density && !(this.mode === 'survival' && !this.attract)) r.push({ id: 'traffic', text: `Traffic ${DENSITY[dn].label}`, up: `Traffic ${DENSITY[this.density].label}` });
-    const floor = GOV_FLOOR[this.settings.quality];
-    for (let k = 1, n = Math.round((this.startScale - floor) / 0.05); k <= n; k++) r.push({ id: 'scale', text: `Resolution ${Math.round((this.startScale - 0.05 * k) * 100)}%`, up: `Resolution ${Math.round((this.startScale - 0.05 * (k - 1)) * 100)}%` });
+    if (!this.dev.phone) for (let k = 1, n = Math.round((this.startScale - floor) / 0.05); k <= n; k++) r.push({ id: 'scale', text: `Resolution ${Math.round((this.startScale - 0.05 * k) * 100)}%`, up: `Resolution ${Math.round((this.startScale - 0.05 * (k - 1)) * 100)}%` });
     return r;
   }
   // a new ladder: `keep` holds the steps already taken that the new ladder still has (a run's start keeps them; a new
@@ -2834,6 +2922,7 @@ export class Game {
     // the check's steady-30 lock, set before the reset so its target applies from the first frame
     const b = this.benchPick;
     this.gov.lock30 = !!b && !b.skipped && !b.inconclusive && b.target === 30;
+    this.gov.gentle = this.dev.phone;
     this.gov.reset(rungs, level, keep);
     this.applyGov(level);
   }
@@ -2850,7 +2939,7 @@ export class Game {
         case 'draw': draw = world.drawDistance * 0.8; break;
         case 'props': props = world.props * 0.75; break;
         case 'traffic': traffic = 1; break;
-        case 'scale': scale -= 0.05; break;
+        case 'scale': scale = this.dev.phone ? GOV_FLOOR[this.settings.quality] : scale - 0.05; break;
       }
     }
     if (this.gtao) this.gtao.enabled = ao;
@@ -2869,6 +2958,7 @@ export class Game {
     if (traffic !== this.govTraffic) { this.govTraffic = traffic; if (this.traffic) this.applyDensity(); }
     scale = Math.round(scale * 100) / 100;
     if (scale !== this.govScale) { this.govScale = scale; this.renderScale = q.renderScale * scale; this.resize(); }
+    if (this.dev.phone && level > 0 && !this.driveParked && !this.ctxLost) this.releaseDriveTargets(false);   // what is off gives its memory back
   }
   // what this device's display showed before (earlier visits, the graphics check's rounds: any round faster than a
   // cap's interval rules that cap out), into the governor
@@ -2967,7 +3057,7 @@ export class Game {
         await wait(650);
         b.on = false;
         if (this.benchQ !== q) { aborted = stopped = true; break; }
-        if (token.cancelled || document.hidden || !this.attract) { aborted = true; break; }
+        if (token.cancelled || document.hidden || !this.attract || this.ctxLost) { aborted = true; break; }
         const ms = b.n ? b.sum / b.n : 999;
         out.push({ quality: q, scale: sc, ms: Math.round(ms * 10) / 10, work: b.n ? Math.round((b.work / b.n) * 10) / 10 : 0, slow: b.n ? Math.round((b.slow / b.n) * 100) / 100 : 1 });
         if (b.n >= 3 && ms <= T60 * GOV_STEP.over && b.slow / b.n <= 0.1) { pick = [q, sc, 60]; break; }
@@ -3040,7 +3130,8 @@ export class Game {
     a.w = w; a.h = h; a.pr = pr;
     if (this.renderer.getPixelRatio() !== pr) this.renderer.setPixelRatio(pr);   // it calls setSize too: one reallocation, not two
     this.renderer.setSize(w, h, false);
-    this.composer?.setPixelRatio(pr); this.composer?.setSize(w, h);
+    // (setPixelRatio would size every pass once at the old size first; set with the size, each target is made once)
+    if (this.composer) { (this.composer as unknown as { _pixelRatio: number })._pixelRatio = pr; this.composer.setSize(w, h); }
     if (this.grade) this.grade.resolution.value.set(w * pr, h * pr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -3075,41 +3166,87 @@ export class Game {
     this.restorers.add(fn);
     return () => { this.restorers.delete(fn); };
   }
-  // A loss is never answered with a reload (the page keeps its state: the drive waits, paused, under "Graphics reset").
+  // A loss is never answered with a reload (the page keeps its state: the drive waits, paused, under "Graphics reset")
+  // unless the context is not back after GFX_WAIT_MS: then the card's one button reloads the page.
   // On a phone on High or Ultra, or anywhere in the middle of a warm-up (a preset switch), a loss is most likely the
   // memory running out, so the game comes back on Retro Low (graphicsPatch('retro'), set as Settings does, so it is
-  // saved and the next boot starts there too) and says so; the player can pick Ultra again. Elsewhere (the app went to
-  // the background, a desktop driver reset) it comes back as it was.
+  // saved and the next boot starts there too) and says so; the player can pick Ultra again, and gets its lighter
+  // version on this phone from then on (render/budget.ts leanUltra). Elsewhere (the app went to the background, a
+  // desktop driver reset) it comes back as it was.
+  // The menu stays the menu and an end card stays an end card: only a drive is paused, and only a drive is resumed.
   lossNote = '';
+  /** how many times the context has been lost this session */
+  losses = 0;
+  private gfx: Graphics3D = 'ok';
+  get context3D(): Graphics3D { return this.gfx; }
+  private gfxTimer = 0;
+  private gfxWaits: (() => void)[] = [];
+  private tellGraphics(g: Graphics3D) { this.gfx = g; this.publish(); this.ev.graphics(g, this.lossNote); }
+  // (or gone with its event still on the way: a frame drawn then would only throw inside three)
+  private gpuGone() { return this.ctxLost || this.renderer.getContext().isContextLost(); }
+  private graphicsBack(): Promise<void> { return this.ctxLost ? new Promise((res) => this.gfxWaits.push(res)) : Promise.resolve(); }
+  private watchGraphics() {
+    clearTimeout(this.gfxTimer);
+    this.gfxTimer = window.setTimeout(() => {
+      if (!this.ctxLost) return;
+      if (document.hidden) this.watchGraphics(); else this.tellGraphics('stuck');   // (a hidden page gets it back when it shows)
+    }, GFX_WAIT_MS);
+  }
+  /** the card's button: the player has read it. A drive goes on; the menu, an end card and a walk stay as they are.
+   *  False while the context is still lost (nothing could be drawn). */
+  resumeGraphics(): boolean {
+    if (this.ctxLost) return false;
+    this.lossNote = '';
+    this.tellGraphics('ok');
+    if (!this.attract && !this.starting) this.setPaused(false);
+    this.publish();
+    return true;
+  }
   private onContextLost = (e: Event) => {
     e.preventDefault();                                         // or the browser never offers it back
     if (this.ctxLost) return;
     this.deviceRun?.stop('Graphics context lost');
-    this.ctxLost = true;
+    this.ctxLost = true; this.losses++;
+    const answered = this.gfx === 'ok';                         // (lost again before the last one was read: its note stays)
+    this.gfx = 'lost';
     fullModelLost(this.dev);
-    this.setPaused(true);
+    if (!this.over && !this.onFoot) this.setPaused(true);       // (nothing moves while it is lost, so the rest need no pause)
     const q = this.preset();
-    this.lossNote = '';
+    if (answered) this.lossNote = '';
     if (q.post && !this.benchQ && !this.retroDown && !document.hidden && (this.dev.phone || this.warming > 0)) {   // (hidden: the app went to the background, not memory)
-      this.lossNote = `${q.label} needed more graphics memory than this ${this.dev.phone ? 'phone' : 'device'} gave it, so the game comes back on Retro Low. You can pick Ultra again in Settings.`;
+      if (this.dev.phone) markLean();
+      this.lossNote = `${q.label} needed more graphics memory than this ${this.dev.phone ? 'phone' : 'device'} gave it, so the game comes back on Retro Low. You can pick Ultra again in Settings${this.dev.phone ? '; it will run a lighter version' : ''}.`;
       this.riskArmed = false; this.riskAt = 0; clearGpuRisk();
       this.retroDown = true;
       // (the world is rebuilt for Retro Low now, while nothing can be drawn; the restore then makes Retro's targets only)
       try { if (this.ev.settings) this.ev.settings(graphicsPatch('retro')); else this.updateSettings({ ...this.settings, ...graphicsPatch('retro') }); } catch (err) { console.warn('step down', err); }
       this.retroDown = false;
     }
-    this.ev.context(true, this.lossNote);
+    this.tellGraphics('lost');
+    this.watchGraphics();
   };
   private retroDown = false;
   private onContextRestore = () => {
     if (!this.ctxLost) return;                                  // one restore per loss
-    this.ctxLost = false;
+    this.ctxLost = false; clearTimeout(this.gfxTimer);
     const n = ++this.contextRestores;
-    try { this.restoreGpu(); } catch (e) { console.warn('context restore', e); }
+    let ok = true;
+    try { this.restoreGpu(); } catch (e) { ok = false; console.warn('context restore', e); }
+    // (lost again while it was being rebuilt: that loss's own event follows)
+    if (!ok && !this.renderer.getContext().isContextLost()) {
+      // once more from a clean slate; a second failure leaves nothing to draw with: the card offers the reload
+      try { this.restoreGpu(); ok = true; } catch (e) { console.warn('context restore, again', e); }
+      if (!ok) { this.ctxLost = true; this.tellGraphics('stuck'); return; }
+    }
     for (const fn of [...this.restorers]) { try { fn(n); } catch (e) { console.warn('context restore hook', e); } }
-    this.ev.context(false, this.lossNote);
+    this.tellGraphics(this.lossNote ? 'back' : 'ok');
+    for (const res of this.gfxWaits.splice(0)) res();
   };
   private restoreGpu() {
+    // A frame drawn between the loss and its event throws inside three and leaves the renderer aimed at a target of the
+    // old context (seen: the shadow map). Retro's pass puts back the target it found and drew there: a black screen.
+    this.renderer.setRenderTarget(null);
+    (this.gtao as unknown as { restoreVisibility?(): void } | null)?.restoreVisibility?.();   // (likewise what a cut-short ambient occlusion pass had hidden)
     // the environment map, drawn again now; any material holding the old map as its own envMap takes the new one
     const { from, to } = this.env.restore();
     // every texture with a CPU source (canvas, ImageData, data) uploaded again: three would on first use anyway, as its
@@ -3429,14 +3566,20 @@ export class Game {
 
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
+    this.publish();
     if (this.warming > 0) return;                                  // the warm-up draws its own hidden frames behind the loading screen
     // a steady 30 where the governor aims at it: every other display frame at 60 Hz (rendering only ever on rAF)
     if (!this.crossing && this.gov.target === T30 && this.govOn() && now - this.lastDrawn < T30 - 4) return;
     const t0 = performance.now();
     const interval = this.lastDrawn > 0 ? now - this.lastDrawn : 0; this.lastDrawn = now;
     this.frames++;
-    if (this.ctxLost) return;
+    if (this.gpuGone()) {
+      // (nothing can be drawn, but a step out of or into the car goes on, or the player is left between the two with no button)
+      if (this.crossing?.active) this.crossing.drive(this.camera, interval / 1000);
+      return;
+    }
     this.riskTick();
+    this.reloadAway();
     let dt = (now - this.last) / 1000; this.last = now;
     if (!(dt > 0)) dt = 1 / 60;
     dt = Math.min(dt, 0.1);
@@ -3686,8 +3829,8 @@ export class Game {
     // column. Leave it clear even on the frame before the HUD fades in.
     // Fit the mirror to the right of it, clear of the 156 px button rail.
     const desk = !portrait && sx >= 960 && !!document.querySelector('.app[data-hud="desk"]');
-    const w = Math.round(portrait ? Math.min(200, sx * 0.52) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
-    const h = Math.round(w * 0.42), x = portrait ? 14 : desk ? Math.round(sx / 2) + 140 : Math.round((sx - w) / 2) - 30;
+    let w = Math.round(portrait ? Math.min(200, sx * 0.52) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
+    let h = Math.round(w * 0.42), x = portrait ? 14 : desk ? Math.round(sx / 2) + 140 : Math.round((sx - w) / 2) - 30;
     const cv = this.renderer.domElement.getBoundingClientRect(), G = 8;
     const boxes: { l: number; r: number; t: number; b: number }[] = [];
     try {
@@ -3700,6 +3843,12 @@ export class Game {
     } catch { /* no page (a test without one): the corner */ }
     // Do not cache a measurement made while changing screens.
     if (!boxes.length) this.rearAt = -1e9;
+    // a phone on its side with a notch: the speed box sits further in and pushed the view down over the road. It takes the
+    // gap between that box and what is on the right instead, a little smaller if it must
+    if (!portrait && !desk) {
+      const near = boxes.filter((q) => q.t < 10 + h + G), l = Math.max(0, ...near.filter((q) => q.r < sx * 0.5).map((q) => q.r)) + G, r = Math.min(sx, ...near.filter((q) => q.l > sx * 0.5).map((q) => q.l)) - G;
+      if (l > x && r - l >= 150) { w = Math.round(Math.min(w, r - l)); h = Math.round(w * 0.42); x = Math.ceil(l); }
+    }
     let top = 10;
     for (let k = 0; k < 8; k++) {
       const hit = boxes.filter((q) => q.l < x + w + G && q.r > x - G && q.t < top + h + G && q.b > top - G);
@@ -3732,7 +3881,7 @@ export class Game {
     r.setRenderTarget(null);
     r.setScissorTest(true);
     // a dark frame, then the view inside it
-    r.setScissor(x - 3, y - 3, w + 6, h + 6); r.setViewport(x - 3, y - 3, w + 6, h + 6);
+    r.setScissor(x - 1, y - 1, w + 2, h + 2); r.setViewport(x - 1, y - 1, w + 2, h + 2);   // (the HUD's rounded frame lies over its edge)
     const cc = r.getClearColor(this.tmpColor), ca = r.getClearAlpha();
     r.setClearColor(0x0b0e14, 1); r.clear(true, true, false); r.setClearColor(cc, ca);
     r.setScissor(x, y, w, h); r.setViewport(x, y, w, h);
@@ -4245,7 +4394,7 @@ export class Game {
 
   private endRun(reason: string) {
     this.stopMile();
-    this.over = true; this.autoDrive = false;
+    this.over = true; this.endCard = false; this.autoDrive = false;
     this.soundtrack.stop(1.5);
     this.profile.endRun();
     const score = Math.round(this.score);
@@ -4281,7 +4430,9 @@ export class Game {
       ...highlights, ...(cont ? { adContinued: true } : {}), ...this.runCar(),
     };
     setTimeout(() => {
-      if (this.starts === id && this.over && !this.attract) this.ev.over(result);
+      if (this.starts !== id || !this.over || this.attract) return;
+      this.ev.over(result);
+      this.endCard = true; this.publish();
     }, 1200);
   }
 
@@ -4968,6 +5119,7 @@ export class Game {
       hop: this.hopState(),
       driftAngle: p.drift.angle, driftOn: p.drift.active, driftTime: p.drift.time,
       bests: this.hudBests(),
+      rear: this.pur.on && !this.attract && !this.over && this.pur.tail >= 0 ? this.rearRect : null,
       pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, left: this.pur.left, block: this.pur.block, lane: this.pur.lane, tail: this.pur.tail, street: !!this.streetChase,
         escapeLeft: this.highlights.escapeLeft, escapeProgress: this.highlights.escapeProgress,
         goal: this.streetChase ? this.streetChase.goal(this.distance, p.s) : this.highlights.goal(this.overtakes, this.streak), time: this.pur.t, pace: this.pursuitPace, ...this.hudFloor() } : null,
@@ -5170,16 +5322,36 @@ export class Game {
   // so a cancelled step or a camera turn needs no replacement street maps.
   private prepareWalkMemory() {
     if (!this.dev.phone || !this.city || this.approach || this.departure || this.ctxLost || this.warming || this.driveParked) return;
-    if (this.warmTex.size) {
-      const live = this.sceneTextures();
-      for (const t of this.warmTex) {
-        if (live.has(t) || t === this.scene.background || t === this.scene.environment || t.isRenderTargetTexture) continue;
-        // The CPU image remains cached for three to upload on a later ramp.
-        t.dispose();
-        this.warmTex.delete(t);
-      }
-    }
+    this.trimTextures();
     this.releaseDriveTargets(false);
+  }
+  // (2026-12-22, the owner's iPhone ran out on Ultra in Anaheim) the freeway's own atlases stayed on the GPU in town,
+  // about 76 MB nothing drew. On a phone they go once the streets stand alone (a street start, before its warm-up; a
+  // drive in, once the ramp is out of sight), and come back one a frame from the entrance's own street on (awayTex:
+  // reloadAway), before the freeway is on screen. The CPU images stay, so three uploads each again as it is asked for.
+  private awayTex = new Set<THREE.Texture>();
+  private trimTextures() {
+    if (!this.dev.phone || !this.city || this.approach || this.departure || this.ctxLost || this.driveParked || !this.warmTex.size) return;
+    const live = this.sceneTextures();
+    for (const t of this.warmTex) {
+      if (live.has(t) || t === this.scene.background || t === this.scene.environment || t.isRenderTargetTexture) continue;
+      t.dispose();
+      this.warmTex.delete(t); this.awayTex.add(t);
+    }
+  }
+  private townAlone = false;
+  private reloadAway() {
+    const alone = !!this.city && !this.approach && !this.departure;
+    if (alone && !this.townAlone) this.trimTextures();
+    this.townAlone = alone;
+    if (alone || !this.awayTex.size) return;
+    if (!this.warmNeeded() || (!this.city && !this.departure)) { this.awayTex.clear(); return; }   // (another preset, or back on the freeway: uploaded as drawn)
+    for (const t of this.awayTex) {
+      this.awayTex.delete(t);
+      if (!t.image) continue;
+      this.renderer.initTexture(t); this.warmTex.add(t);
+      break;
+    }
   }
   // Settings and the governor can leave the targets of disabled passes
   // allocated. Active passes keep theirs through the last driving draw.
@@ -5263,11 +5435,28 @@ export class Game {
       // Draw before the browser can present the newly exposed canvas.
       this.frames++;
       this.updateCamera(1/60);
-      this.draw(performance.now(), 1/60);
+      if (!this.gpuGone()) this.draw(performance.now(), 1/60);
     }, () => { if (current()) this.hold(true); });
     return cross;
   }
-  private footHostFor() { const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host); return host; }
+  private footHostFor() {
+    const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host);
+    // the walking page has a 3D context of its own; when it went (data-lost), for checkWalk
+    host.addEventListener('webglcontextlost', () => { host.dataset.lost = String(performance.now()); }, true);
+    host.addEventListener('webglcontextrestored', () => { delete host.dataset.lost; }, true);
+    return host;
+  }
+  private walkWatch = 0;
+  // The step between the car and the lot is drawn half by each page. With the walking page's context gone its half never
+  // ends: on the way back the player is put in the seat at once; on the way out, once it has had its time to come back.
+  private checkWalk() {
+    const at = Number(this.footHost?.dataset.lost ?? 0), vs = this.venueState;
+    if (!at || !vs || !(vs.phase === 'returning' || (vs.phase === 'leaving' && !document.hidden && performance.now() - at > GFX_WAIT_MS))) return;
+    this.venueState = null;
+    this.leaveFoot(); this.hold(false);
+    if (this.paused) this.audio.suspend(); else this.audio.start();
+    this.navNow();
+  }
   private mountFor(vs: NonNullable<Game['venueState']>, host: HTMLElement, cross: CabinStep | undefined) {
     const vid = vs.vr.venue.id;
     // Shared by staging at Park and an immediate Get out before its timer.
@@ -5340,7 +5529,7 @@ export class Game {
     this.input.detach(); this.input.clear(); this.input.takeActions();
     const host = st?.host ?? this.footHostFor();
     this.footHost = host;
-    this.ev.foot?.(true);
+    this.setFoot(true);
     try {
       const mounted = await (st?.mounted ?? this.mountFor(vs, host, cross));
       if (!current()) {
@@ -5371,7 +5560,7 @@ export class Game {
     this.footHost?.remove(); this.footHost = null;
     const app = this.host.parentElement; if (app) app.style.display = '';
     configureTextures(capPreset(QUALITY[this.settings.quality], this.dev).texture, this.renderer.capabilities.getMaxAnisotropy());
-    if (!stepping) this.ev.foot?.(false);
+    if (!stepping) this.setFoot(false);
     this.resize(!this.city);
   }
   // a quit or a new drive while parked or on foot: no fade, nothing to drive back to
@@ -5437,10 +5626,11 @@ export class Game {
       await cross.returnToSeat();
       if (this.venueState !== vs) return false;
       this.crossing = null;
-      this.ev.foot?.(false);
+      this.setFoot(false);
     }
     this.venueState = null;
-    this.audio.start(); this.navNow(); return true;
+    if (!this.paused) this.audio.start();                         // (paused: a lost picture's card is up)
+    this.navNow(); return true;
   }
 
   // testing aids: run the simulation ahead with fixed controls (or the autopilot), without waiting for frames
@@ -5465,6 +5655,7 @@ export class Game {
   }
 
   dispose() {
+    clearTimeout(this.gfxTimer);
     this.leaveCity();
     this.stopMile();
     removeEventListener('pointerdown', this.menuTouch, true); removeEventListener('keydown', this.menuTouch, true); this.menuMusic.stop();
