@@ -54,12 +54,12 @@ to say when something it shows has to be bought, and the same words are owed to 
 
 | Where | Shows Ultra? | What it needs |
 | --- | --- | --- |
-| App Store screenshots taken in Ultra (`tests/store-screenshots.mjs`, `ios-app/store/screenshots/`, A14) | yes, every scene (the script takes them all with its `ULTRA` settings) | the line on each picture, or all of them retaken in Retro Low |
+| App Store screenshots taken in Ultra (`tests/store-screenshots.mjs`, `ios-app/store/screenshots/`, A14) | yes, every scene (the script takes them all with its `ULTRA` settings) | the script writes the line on every picture it takes in Ultra (2026-12-22). The 24 in the folder are from 2026-12-08 and don't have it: **retake them before any submission** (their menus are old too) |
 | App Store preview videos, if cut from the trailers | yes | the line on the video, at least 3 seconds |
-| Trailers T1 After Dark, T2 Heat 5, T3 Friday Night (`control/trailers-2026-12-21/*/captions.json`; all filmed with `quality: 'ultra'`) | yes | one more caption on the end card of each: "Ultra graphics sold separately"; and the line in each `post.md` |
+| Trailers T1 After Dark, T2 Heat 5, T3 Friday Night (`control/trailers-2026-12-21/*/captions.json`; all filmed with `quality: 'ultra'`) | yes | the line is in each `post.md` (2026-12-22). Still to do when each is cut: the same words on its end card |
 | Older trailers (`tools/trailer/shots.mjs`, `control/trailer-v60-2026-12-14/`) | yes | the same line, if any is posted again |
 | The store page's text (`ios-app/store/listing.md`) | in words | done: "Ultra graphics is sold separately" |
-| The website's share picture (`site/og-image.jpg`, cropped from an App Store screenshot) | as its source | the line, or a crop of a Retro Low picture |
+| The website's share picture (`site/og-image.jpg`, cropped from an App Store screenshot) | as its source | done: the line is on it (2026-12-22) |
 | The mode pictures and the loading screen in the game (`src/ui/assets/banner-*.webp`, `loading-oc.webp`) | game art, composed | nothing: they name no graphics mode; the Ultra sheet beside them says what each mode is |
 | The support page (`ios-app/pages/support.html`) | in words | done: names Ultra graphics as an optional item |
 | The launch kit's "Nothing costs money" (`PROJECT_OC_LAUNCH_KIT.md`, seven places listed in `PROJECT_OC_MARKETING.md`) | in words | change when the store opens, as for every other item |

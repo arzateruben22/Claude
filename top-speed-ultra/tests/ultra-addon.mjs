@@ -4,7 +4,10 @@
 // bundled, with the server and Apple answered here. The server's own proofs are server/supabase/tests/founder-run.mjs; the
 // screens and the same-drive trace are tests/ultra-addon-page.mjs.   Run: node tests/ultra-addon.mjs
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -18,7 +21,7 @@ const bundles = new Map();
 async function load({ ios = false, env = {} } = {}) {
   const key = JSON.stringify([ios, env]);
   if (!bundles.has(key)) {
-    const names = { ultra: 'store/ultra', ents: 'store/entitlements', payments: 'store/payments', iap: 'store/iap', account: 'store/account', catalog: 'store/catalog', settings: 'game/settings', venues: 'game/venues', budget: 'game/render/budget', bar: 'onfoot/venues/sportsbar/ultra', bus: 'store/bus' };
+    const names = { ultra: 'store/ultra', ents: 'store/entitlements', payments: 'store/payments', iap: 'store/iap', account: 'store/account', catalog: 'store/catalog', settings: 'game/settings', venues: 'game/venues', budget: 'game/render/budget', bar: 'onfoot/venues/sportsbar/ultra', bus: 'store/bus', cloud: 'ultra/cloud' };
     const r = await build({ stdin: { contents: Object.entries(names).map(([k, p]) => `export * as ${k} from './src/${p}';`).join('\n'), resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
       define: { 'import.meta.env': JSON.stringify({ VITE_PUBLIC_BUILD: 'false', ...env }), __IOS_APP__: String(ios) }, external: ['three'], loader: { '.webp': 'empty', '.png': 'empty', '.css': 'empty' } });
     bundles.set(key, r.outputFiles[0].text);
@@ -90,7 +93,17 @@ await check('coming back after a phone ran out of memory: the mark is read once,
   const d = device(true); let G = await d.open(); globalThis.document = { hidden: false };   // (the mark notes whether the page was in front of the player)
   try { G.budget.armGpuRisk('ultra', 'test'); G = await d.open('?ultra=locked'); let r = G.budget.takeGpuRisk(); assert.equal(r.quality, 'ultra'); assert.ok(!r.left); G.ultra.noteCrash(); assert.equal(G.ultra.ultraFit(), 'crashed'); assert.equal(G.budget.takeGpuRisk(), null);
   G.budget.armGpuRisk('ultra', 'test'); G.budget.leaveGpuRisk(true); assert.equal(G.budget.takeGpuRisk(), null, 'a page the player put away'); G.budget.armGpuRisk('ultra', 'test'); G.budget.leaveGpuRisk(true); G.budget.leaveGpuRisk(false); assert.equal(G.budget.takeGpuRisk().quality, 'ultra', 'put away, then back in front of the player when it died'); } finally { delete globalThis.document; }
-  d.put('tsu.bench', { v: 1, quality: 'ultra', scale: 1, target: 60, at: '', rounds: [] }); assert.equal((await d.open('?ultra=locked')).ultra.ultraFit(), 'crashed', 'a later check doesn\'t undo it');
+  for (const [at, fit, why] of [['', 'crashed', 'a check with no date proves nothing'], ['2026-01-01T00:00:00Z', 'crashed', 'an earlier check doesn\'t undo it'], [new Date(Date.now() + 1000).toISOString(), 'good', 'a later one that passes in Ultra does']]) { d.put('tsu.bench', { v: 1, quality: 'ultra', scale: 1, target: 60, at, rounds: [] }); assert.equal((await d.open('?ultra=locked')).ultra.ultraFit(), fit, why); }
+});
+await check('a page that died once with the mark up may be the player closing the game: the free try keeps its seconds and nothing is refused; the second time is a crash; a clean try answers the first', async () => {
+  const die = async (d) => { const G = await d.open('?ultra=locked'); globalThis.document = { hidden: false }; try { G.budget.armGpuRisk('ultra', 'test'); const H = await d.open('?ultra=locked'); if (H.budget.takeGpuRisk()) H.ultra.noteCrash(false); return H.ultra; } finally { delete globalThis.document; } };
+  const d = device(true); let U = (await d.open('?ultra=locked')).ultra; U.startTry(); U.spendTry(60); U = await die(d); assert.deepEqual([U.ultraFit(), U.crashedOnce(), Math.round(U.tryLeft()), U.canTry(), U.tryResult()], ['struggles', true, 120, true, null]);
+  U.startTry(); U.spendTry(400); assert.deepEqual([U.ultraFit(), U.crashedOnce()], ['good', false], 'the rest of the try ran clean'); U = await die(d); assert.equal(U.ultraFit(), 'struggles'); U = await die(d); assert.equal(U.ultraFit(), 'crashed');
+  const e = device(true); U = (await e.open('?ultra=locked')).ultra; U.startTry(); U.spendTry(60); await die(e); U = await die(e); assert.deepEqual([U.ultraFit(), U.tryLeft(), U.tryResult(), U.canTry()], ['crashed', 0, 'crashed', false]);
+  // the game put in the background and then swiped away: the page is told it is hidden, and nothing after that
+  const f = device(true), G = await f.open('?ultra=locked'); globalThis.document = { hidden: false }; try { G.budget.armGpuRisk('ultra', 'test'); globalThis.document.hidden = true; G.budget.leaveGpuRisk(document.hidden); const H = await f.open('?ultra=locked'); assert.equal(H.budget.takeGpuRisk(), null); assert.equal(H.ultra.ultraFit(), 'unchecked'); } finally { delete globalThis.document; }
+  assert.match(readFileSync(root + 'src/ui/App.tsx', 'utf8'), /seen = \(\) => leaveGpuRisk\(document\.hidden\);[\s\S]{0,160}addEventListener\('visibilitychange', seen\)/);
+  f.put('tsu.ultraTry', { v: 1, spent: 180, result: 'crashed', crash: true }); assert.equal((await f.open('?ultra=locked')).ultra.ultraFit(), 'struggles', 'a record from before counts one');
 });
 await check('today\'s builds: open to everybody; the test switch locks it (saved, or in the address), and unlocks it again; a public build has neither the switch nor the lock', async () => {
   const d = device(); d.put('tsu.settings', { v: 9, quality: 'ultra', style: 'standard', qualityChosen: true });
@@ -132,6 +145,21 @@ await check('test purchases with the Founder Edition, both orders: Ultra then fo
   }
 });
 
+/** the page's own events, for what the game does by itself as it starts and comes back */
+function events() {
+  const doc = new EventTarget(), win = new EventTarget(); doc.hidden = false; const had = {};
+  for (const [k, v] of Object.entries({ document: doc, window: win })) { had[k] = Object.getOwnPropertyDescriptor(globalThis, k); Object.defineProperty(globalThis, k, { configurable: true, writable: true, value: v }); }
+  return { doc, win, off() { for (const k of ['document', 'window']) { delete globalThis[k]; if (had[k]) Object.defineProperty(globalThis, k, had[k]); } } };
+}
+const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 1)); };
+await check('on the web, with no visit to the Store: a refund is seen the next time the game starts, and so is a purchase made elsewhere; offline, or with nobody signed in, nothing changes', async () => {
+  const d = device(), rows = { v: [row(U, ADDON)] }; d.put('tsu.settings', { v: 9, quality: 'ultra', style: 'standard', qualityChosen: true });
+  const start = async () => { const e = events(); try { const G = await live(d, rows); G.ents.watchOwned(); await settle(); return drawn(G); } finally { e.off(); } };
+  assert.equal(await start(), ULTRA); rows.v = 'offline'; assert.equal(await start(), ULTRA); rows.v = []; assert.equal(await start(), RETRO, 'refunded'); rows.v = [row(U, ADDON)]; assert.equal(await start(), ULTRA, 'bought elsewhere');
+  let asked = 0; globalThis.fetch = async () => { asked++; return Response.json([]); }; const e = events(); try { const G = await device().open('', LIVE); G.ents.watchOwned(); await settle(); assert.equal(asked, 0); } finally { e.off(); }
+  assert.match(readFileSync(root + 'src/main.tsx', 'utf8'), /startCloud\(\);\nwatchOwned\(\);/);
+});
+
 console.log('\nwith the Founder Edition, as the server\'s rows have it');
 await check('a founder owns Ultra, from the server\'s row and, for one from before the add-on, from the plaque alone; the regular OC Hypercar and every other item don\'t have it', async () => {
   const f = ['car-oc-hyper', 'plaque-founder-edition', 'paint-oc-founder-silver'].map((e) => row(e, FOUNDER, 7));
@@ -148,7 +176,7 @@ async function app(d = device(true), { account = '', items = [] } = {}) {
     globalThis.Capacitor = { Plugins: { OcStore: { products: async ({ ids }) => ({ products: ids.map((id) => ({ id, displayPrice: id.endsWith('ultra_graphics') ? '9,99 \u20ac' : '$1' })) }), sync: async () => {}, currentEntitlements: async () => { if (st.bought === 'offline') throw new Error('offline'); return { transactions: st.bought }; },
       purchase: async ({ id }) => { st.log.push(id); if (st.sheet !== 'purchased') return { status: st.sheet }; const t = { productId: id, transactionId: String(st.log.length), purchaseDate: '2027-01-01' }; st.bought.push(t); return { status: 'purchased', transaction: t }; } } } };
     const G = await d.open('', APP); G.account.answerAge(1990, 6);
-    G.iap.attachCars({ account: () => st.account, signIn: async () => true, hold: async () => ({ ok: false }), release: async () => {}, deliver: async () => { throw new Error(); }, redeem: async () => {}, items: async () => { if (st.items === 'offline') throw new Error('offline'); return { owned: st.items, unnumbered: [] }; } });
+    G.iap.attachCars({ account: () => st.account, signIn: async () => true, hold: async () => ({ ok: false }), release: async () => {}, deliver: async () => { throw new Error(); }, redeem: async () => {}, items: async () => { if (st.items === 'offline') throw new Error('offline'); return { owned: st.items, unnumbered: st.unnumbered ?? [] }; } });
     return G;
   };
   return { st, d, open: mk, G: await mk() };
@@ -174,6 +202,37 @@ await check('with the Founder Edition: signed out, Apple\'s word is enough for t
   A.st.bought = [tx('hypercar_founder', { revoked: true }), tx('ultra_graphics')]; A.st.items = []; await restore(); assert.equal(G.ultra.ultraAllowed(), true); assert.ok(!G.ents.has('car-oc-hyper'));
   A.st.bought = [tx('hypercar_founder'), tx('ultra_graphics', { revoked: true })]; A.st.items = full; await restore(); assert.equal(G.ultra.ultraAllowed(), true, 'the add-on refunded, the Founder Edition kept');
   A.st.bought = []; A.st.items = []; await restore(); assert.equal(G.ultra.ultraAllowed(), false);
+});
+
+await check('our server silent at the very first sign-in: a founder keeps the Ultra Apple says was paid for', async () => {
+  const A = await app(); A.st.bought = [tx('hypercar_founder')]; await A.G.payments.PAYMENTS.restore(); assert.equal(A.G.ultra.ultraAllowed(), true);
+  A.st.account = 'u1'; A.st.items = 'offline'; await A.G.iap.syncCars(); assert.ok(A.G.ents.has('car-oc-hyper')); assert.equal(A.G.ultra.ultraAllowed(), true);
+});
+await check('a Founder Edition payment that got no number, or was a second one: the regular car without Ultra, signed in, signed out, and after a restart; signing out never adds an item', async () => {
+  for (const why of ['none_left', 'duplicate']) for (const id of [{ transactionId: '900' }, { transactionId: '901', originalId: '900' }]) {
+    const A = await app(); A.st.bought = [tx('hypercar_founder', id)]; A.st.account = 'u1'; A.st.items = [row('car-oc-hyper', REGULAR)]; A.st.unnumbered = [{ id: '900', why }]; await A.G.iap.syncCars(); assert.equal(A.G.ultra.ultraAllowed(), false, why);
+    A.st.account = ''; await A.G.iap.syncCars(); assert.ok(A.G.ents.has('car-oc-hyper')); assert.equal(A.G.ultra.ultraAllowed(), false, why + ', signed out');
+    const G = await A.open(); await G.iap.readPurchases(); assert.equal(G.ultra.ultraAllowed(), false, why + ', restarted'); await G.payments.PAYMENTS.restore(); assert.equal(G.ultra.ultraAllowed(), false, why + ', restored');
+  }
+});
+await check('the app reads what Apple says as it starts, when it comes back to the front and when StoreKit speaks, with no account and no visit to the Store: a refund, an Ask to Buy approved while it was closed; offline keeps what it knew', async () => {
+  const A = await app(), start = async (then) => { const e = events(); try { const G = await A.open(); G.cloud.startCloud(); await settle(); const was = G.ultra.ultraAllowed(); if (then) { await then(e, G); await settle(); } return [was, G.ultra.ultraAllowed()]; } finally { e.off(); } };
+  assert.deepEqual(await start(), [false, false]); A.st.bought = [tx('ultra_graphics')]; assert.deepEqual(await start(), [true, true], 'approved while closed');
+  const had = A.st.bought; A.st.bought = 'offline'; assert.deepEqual(await start(), [true, true], 'offline'); A.st.bought = had;
+  assert.deepEqual(await start((e) => { A.st.bought = []; e.doc.hidden = true; e.doc.dispatchEvent(new Event('visibilitychange')); e.doc.hidden = false; e.doc.dispatchEvent(new Event('visibilitychange')); }), [true, false], 'refunded behind the game');
+  assert.deepEqual(await start((e) => { A.st.bought = [tx('ultra_graphics')]; e.win.dispatchEvent(new Event('ocu:storekit')); }), [false, true], 'approved while playing');
+  A.st.bought = [tx('ultra_graphics', { revoked: true })]; assert.deepEqual(await start(), [false, false], 'refunded while closed');
+});
+await check('closing the app ends the sign-in: a founder\'s number stays on the phone until the account is asked again, unless Apple has refunded it', async () => {
+  const full = ['car-oc-hyper', 'plaque-founder-edition', 'paint-oc-founder-silver', U].map((e) => row(e, FOUNDER, 9)), A = await app(); A.st.bought = [tx('hypercar_founder')]; A.st.account = 'u1'; A.st.items = full; await A.G.iap.syncCars(); assert.equal(A.G.ents.serialOf('plaque-founder-edition'), 9);
+  A.st.account = ''; let G = await A.open(); await G.iap.readPurchases(); assert.equal(G.ents.serialOf('plaque-founder-edition'), 9); await G.payments.PAYMENTS.restore(); assert.equal(G.ents.serialOf('plaque-founder-edition'), 9);
+  A.st.bought = []; G = await A.open(); await G.iap.readPurchases(); assert.deepEqual([G.ents.has('plaque-founder-edition'), G.ents.has('car-oc-hyper'), G.ultra.ultraAllowed()], [false, false, false], 'refunded');
+  // bought with another Apple ID: this one never listed it, so nothing says it was refunded
+  const B = await app(); B.st.account = 'u1'; B.st.items = full; await B.G.iap.syncCars(); B.st.account = ''; G = await B.open(); await G.iap.readPurchases(); assert.equal(G.ents.serialOf('plaque-founder-edition'), 9);
+});
+await check('an answer that was already on its way when something was bought doesn\'t take it back', async () => {
+  const A = await app(), G = A.G, S = globalThis.Capacitor.Plugins.OcStore, real = S.currentEntitlements; let go; S.currentEntitlements = () => new Promise((r) => { go = () => r({ transactions: [] }); }); const late = G.iap.readPurchases(); S.currentEntitlements = real;
+  assert.equal((await G.payments.checkout({ sku: ADDON, adultOrGuardian: true, garage: [] })).ok, true); go(); await late; assert.equal(G.ultra.ultraAllowed(), true);
 });
 
 console.log('\nthe free try');
@@ -208,6 +267,24 @@ await check('a phone nothing is known about tries first; the check that found Ul
 });
 
 console.log('\nwords');
+await check('what is said where it is sold: no "yours for good", no distance to see, a test build says so in the app too, the price before the free try, and the Founder Edition by its price while one can be bought', async () => {
+  const sheet = readFileSync(root + 'src/ui/UltraSheet.tsx', 'utf8'), G = await device().open(), it = G.catalog.skuById(ADDON), said = [sheet, it.line, it.description, readFileSync(root + 'ios-app/store/products.md', 'utf8').split('**Ultra graphics**')[1].split('**Founders Package**')[0]].join('\n');
+  assert.doesNotMatch(said, /for good|stays yours|2\.4 km|longer view|further/i); assert.match(sheet, /one payment, no subscription/); assert.match(sheet, /!CONFIG\.live && 'Test mode \u00b7 nothing is charged', IOS_APP && 'Paid with your Apple ID'/);
+  assert.match(sheet, /founderSale && saleState\(car\)\.ok && ` The \$\{money\(car\.price_cents\)\} Founder Edition includes it\.`/); assert.doesNotMatch(sheet, /included free/i);
+});
+await check('store:check fails when a founder\'s flames or emblem is in the game with its line off, on with no file, or names no file', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'ocu-catalog-')); try {
+    // (the real checker over the real tree, with only the catalog changed)
+    for (const f of readdirSync(root)) if (!['src', 'tools', '.git', 'dist'].includes(f)) symlinkSync(root + f, path.join(dir, f));
+    cpSync(root + 'tools', path.join(dir, 'tools'), { recursive: true }); cpSync(root + 'src/store', path.join(dir, 'src/store'), { recursive: true });
+    for (const f of readdirSync(root + 'src')) if (f !== 'store') symlinkSync(root + 'src/' + f, path.join(dir, 'src', f));
+    const file = path.join(dir, 'src/store/catalog.json'), was = readFileSync(file, 'utf8');
+    const run = (change) => { const c = JSON.parse(was), k = (Array.isArray(c) ? c : c.skus).find((x) => x.sku === FOUNDER); change?.(k.looks); if (change) writeFileSync(file, JSON.stringify(c, null, 2)); const r = spawnSync('node', [path.join(dir, 'tools/store-check-catalog.mjs')], { encoding: 'utf8' }); writeFileSync(file, was); return [r.status, r.stdout + r.stderr]; };
+    const ok = run(); assert.equal(ok[0], 0, ok[1]);
+    for (const i of [0, 1]) { const [code, said] = run((l) => { l[i].in_game = false; }); assert.equal(code, 1); assert.match(said, /is in the game \(src\/.*its line is switched off/); }
+    assert.match(run((l) => { l[0].file = 'src/none.ts'; })[1], /is switched on, but src\/none\.ts is not in the game/); assert.match(run((l) => { l[0].in_game = false; l[0].file = null; })[1], /names no file/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 await check('what the owner types into App Store Connect, inside Apple\'s limits, at the catalogue\'s price', () => {
   const doc = readFileSync(root + 'ios-app/store/products.md', 'utf8'), at = doc.indexOf('com.topspeedoc.ultra.ultra_graphics'); assert.ok(at > 0); assert.ok(doc.split('\n').some((l) => l.includes('com.topspeedoc.ultra.ultra_graphics') && l.includes('$9.99')));
   const typed = [...doc.matchAll(/^- (Display name|Description) \((\d+)\): `([^`]+)`/gm)]; assert.ok(typed.some((m) => m[3] === 'Ultra graphics')); for (const [, f, n, t] of typed) { assert.equal(t.length, Number(n), t); assert.ok(t.length <= (f === 'Description' ? 45 : 30), t); }

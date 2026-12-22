@@ -6449,7 +6449,7 @@ await group('phone', async (use) => {
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
     if (was) await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); });
     expect(r.ed === null && !r.stage && !/Founder Edition/i.test(r.chips) && /rgb\(230, 232, 234\)/.test(r.paint), JSON.stringify(r).slice(0, 700));
-    expect(r.ways === 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver and Founder Ice.' && r.shown > 0 && !/Founder Edition/.test(r.all.replace(r.ways, '')) && /Prototype 01\. /.test(r.all) && !r.side, JSON.stringify(r).slice(0, 700));
+    expect(r.ways === 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver, Founder Ice, Founder Fire, a wheel emblem of its own and Ultra graphics.' && r.shown > 0 && !/Founder Edition/.test(r.all.replace(r.ways, '')) && /Unleashed in Free Drive/.test(r.all) && !/Prototype/.test(r.all) && !r.side, JSON.stringify(r).slice(0, 700));
     return r.ways;
   });
   await check('the Founder Edition card at 390 × 844: the reveal stage fits the card at 16:9 and plays; caption and Replay apart; no sideways scroll', async () => {

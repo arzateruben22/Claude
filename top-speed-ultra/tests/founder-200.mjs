@@ -60,8 +60,8 @@ console.log('\nthe four players');
 await check('each one\'s edition, paint and garage words: only the plaque makes a Founder Edition; the regular one is the same standard car as the earned one', () => {
   const car = C.carById('oc-hyper'), out = {};
   for (const [who, p] of Object.entries(PLAYERS)) { const from = F.hypercarFrom(p), ed = F.editionOf(from); out[who] = [from, ed, C.paintForEdition(car, undefined, ed).toString(16), C.blurbFor(car, from).split('.')[0]]; }
-  assert.deepEqual(out, { nothing: [null, null, 'e6e8ea', 'Prototype 01'], earned: ['earned', 'standard', 'e6e8ea', "Prototype 01, earned on Founders' Road"], regular: ['bought', 'standard', 'e6e8ea', 'Prototype 01'], both: ['earned', 'standard', 'e6e8ea', "Prototype 01, earned on Founders' Road"],
-    founder: ['founder', 'founder', 'c8d3e8', 'Prototype 01, Founder Edition'], 'founder who earned it too': ['founder', 'founder', 'c8d3e8', 'Prototype 01, Founder Edition'] });
+  assert.deepEqual(out, { nothing: [null, null, 'e6e8ea', 'Unleashed in Free Drive: 2,012 hp, all-wheel drive and fan downforce'], earned: ['earned', 'standard', 'e6e8ea', "Earned on Founders' Road"], regular: ['bought', 'standard', 'e6e8ea', 'Unleashed in Free Drive: 2,012 hp, all-wheel drive and fan downforce'], both: ['earned', 'standard', 'e6e8ea', "Earned on Founders' Road"],
+    founder: ['founder', 'founder', 'c8d3e8', 'Founder Edition'], 'founder who earned it too': ['founder', 'founder', 'c8d3e8', 'Founder Edition'] });
   for (const p of Object.values(PLAYERS)) assert.equal(F.editionOf(F.hypercarFrom({ ...p, owner: true })), 'founder', 'owner mode drives the Founder Edition, as TEST');
 });
 const visit = (shop, server = 'asking', told = false, paying = false) => ({ shop, server, told, paying }), says = (left, live = true, onSale = [f.sku, r.sku], soldOut = false) => ({ live, onSale, left, soldOut });
@@ -145,8 +145,8 @@ await check('every number left is being paid for: the store is told that, never 
   const L = await live('https://play.example/', (x) => (x.pathname.endsWith('create-checkout') ? [409, { error: why, code: 'all_held' }] : [201, {}])); assert.deepEqual(await L.payments.checkout(REQ), { ok: false, code: 'all_held', message: why }); assert.deepEqual(L.went, []);
 });
 await check('a player without the car: the garage card shows the free one, not the Founder Edition, and says what the Store\'s adds', () => {
-  const car = C.carById('oc-hyper'); assert.match(C.blurbFor(car, null), /^Prototype 01\. /); assert.doesNotMatch(C.blurbFor(car, null), /Founder/); assert.equal(C.paintForEdition(car, { 'oc-hyper': 0xc8d3e8 }, null), 0xe6e8ea);
-  assert.equal(H.HYPERCAR_WAYS, 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver and Founder Ice.');
+  const car = C.carById('oc-hyper'); assert.match(C.blurbFor(car, null), /^Unleashed in Free Drive/); assert.doesNotMatch(C.blurbFor(car, null) + car.blurb, /Prototype/); assert.doesNotMatch(C.blurbFor(car, null), /Founder/); assert.equal(C.paintForEdition(car, { 'oc-hyper': 0xc8d3e8 }, null), 0xe6e8ea);
+  assert.equal(H.HYPERCAR_WAYS, 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver, Founder Ice, Founder Fire, a wheel emblem of its own and Ultra graphics.');
 });
 await check('once the store is live, what a test purchase gave is looked past on this phone; the real one counts; before that both do', async () => {
   const row = (g, test, serial = null) => ({ entitlement: g, sku: f.sku, granted_at: '2027-01-01', serial, test }); let mode = false, rows = f.grants.map((g) => row(g, true));
