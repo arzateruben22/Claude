@@ -146,7 +146,7 @@ function mask(M: MeshBuild, f: SculptFit, lod: Lod, _t: SculptTones) {
   // (the clippers' fade runs on over the temple into the skull's, which is wider there: painted as if on it)
   const temple = (p: V3) => cellUV.side([p[0] * lerp(1, Math.max(1, at(S.hull, p[1], 1) / Math.max(60, at(S.mask, clamp(p[1], 0, 260), 1))), smooth(100, 66, p[2]) * smooth(118, 150, p[1])), p[1], p[2]]);
   surf(M, f, P, {
-    bone: f.head, rough: 0.56, color: (_i, _j, p) => mul(W, 1 - 0.34 * smooth(12, -2, p[1]) * smooth(150, 90, p[2]) - 0.16 * smooth(100, 88, p[1]) * smooth(82, 90, p[1]) * (1 - smooth(16, 30, Math.abs(p[0])))),
+    bone: f.head, rough: (i, j) => (rows[j] > 60 && rows[j] < 82 && Math.abs(cols[i].x ?? 999) < 62 ? 1 : 0.6), color: (_i, _j, p) => mul(W, 1 - 0.16 * smooth(12, -2, p[1]) * smooth(150, 90, p[2]) - 0.05 * smooth(100, 88, p[1]) * smooth(82, 90, p[1]) * (1 - smooth(16, 30, Math.abs(p[0])))),
     uv: (i, j) => (inMouth(i, j) ? cellUV.mouth : i > i0 && i + 2 < i1 ? cellUV.front : temple), face: inMouth,
   });
 }
@@ -208,9 +208,9 @@ function traced([v, a, b, off]: Tr): { p: V3; off: number } {
 }
 const LOCKS: Lock[] = [
   // the front, up out of the parting and across to his right in long waves
-  { w: 18, off: 9, p: [['f', 236, 138], ['f', 252, 104], ['f', 240, 62], ['f', 200, 36], ['f', 158, 38], ['f', 122, 60]] },
-  { w: 16, off: 8, p: [['f', 226, 140], ['f', 236, 102], ['f', 208, 62], ['f', 166, 52], ['f', 124, 66], ['f', 94, 80]] },
-  { w: 12, off: 9, tip: 0.3, p: [['f', 222, 141], ['f', 222, 108], ['f', 194, 82], ['f', 152, 84], ['f', 112, 91], ['f', 88, 91, 2], ['f', 74, 84, 4], ['f', 74, 70, 8]] },
+  { w: 18, off: 9, p: [['f', 236, 138], ['f', 252, 104], ['f', 240, 62], ['f', 200, 36], ['f', 158, 38], ['f', 122, 60, -10]] },
+  { w: 16, off: 8, p: [['f', 226, 140], ['f', 236, 102], ['f', 208, 62], ['f', 166, 52], ['f', 124, 66], ['f', 94, 80, -10]] },
+  { w: 12, off: 9, tip: 0.05, p: [['f', 222, 141], ['f', 222, 108], ['f', 194, 82], ['f', 152, 84], ['f', 112, 91], ['f', 88, 91, 2], ['f', 74, 84, 4], ['f', 74, 70, 5]] },
   { w: 12, off: 7, p: [['f', 214, 141], ['f', 196, 108], ['f', 160, 98], ['f', 124, 106], ['f', 90, 116], ['f', 62, 106]] },
   { w: 12.5, off: 8, p: [['f', 200, 140], ['f', 170, 114], ['f', 134, 114], ['f', 100, 127], ['f', 70, 134], ['f', 50, 124]] },
   { w: 11, off: 6, p: [['f', 176, 138], ['f', 140, 126], ['f', 106, 136], ['f', 74, 149], ['f', 50, 146]] },
@@ -286,7 +286,7 @@ function locks(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
     }
     const shift = (seed * 0.37) % 1;
     surf(M, f, grid, {
-      bone: f.head, flip: true, rough: 0.4,
+      bone: f.head, flip: true, rough: 0.46,
       color: (i, j) => {
         const v = arcs[j], s = ks[i][0], crest = Math.pow(clamp(1 - Math.abs(v - 0.12) / 0.95), 0.9), sheen = 0.28 + 0.72 * Math.exp(-(((s - 0.42 - 0.18 * (shift - 0.5)) / 0.26) ** 2));
         return mul(mix(dark, lit, crest * sheen * glow), 0.5 + 0.5 * Math.min(1, crest * 2.4));

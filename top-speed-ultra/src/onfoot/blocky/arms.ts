@@ -158,9 +158,15 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const HF = [handFrame(0), handFrame(1)];
 
   /** a block of the fist: S, X, Z ranges in the block frame; added to M on the hand's bone, bent and (left) mirrored */
-  const fistBlock = (M: MeshBuild, bone: number, side: number, s: [number, number], x: [number, number], z: [number, number], color: number, r: number, rough = 0.68, sg = seg, dv = div) => {
+  const fistBlock = (M: MeshBuild, bone: number, side: number, s: [number, number], x: [number, number], z: [number, number], color: number, r: number, rough = 0.68, sg = seg, dv = div, round = 0) => {
     const v0 = M.verts, i0 = M.idx.length;
     M.box(bone, [(s[0] + s[1]) / 2, (x[0] + x[1]) / 2, (z[0] + z[1]) / 2], [s[1] - s[0], x[1] - x[0], z[1] - z[0]], color, { r, seg: sg, div: dv, rough });
+    // (`round`: the block drawn in to a rounded form, a superellipsoid of that power, inside the same box)
+    if (round) for (let v = v0; v < M.verts; v++) {
+      const h = [(s[1] - s[0]) / 2, (x[1] - x[0]) / 2, (z[1] - z[0]) / 2], c = [s[0] + h[0], x[0] + h[1], z[0] + h[2]], u = h.map((hh, i) => (M.pos[v * 3 + i] - c[i]) / hh);
+      const m = Math.max(...u.map(Math.abs)), g = m / Math.pow(u.reduce((t, q) => t + Math.abs(q) ** round, 0), 1 / round), w = u.map((q) => q * g), n = w.map((q, i) => (Math.sign(q) * Math.abs(q) ** (round - 1)) / h[i]), l = Math.hypot(...n) || 1;
+      for (let i = 0; i < 3; i++) { M.pos[v * 3 + i] = +(c[i] + w[i] * h[i]).toFixed(6); M.nrm[v * 3 + i] = n[i] / l; }
+    }
     for (let v = v0; v < M.verts; v++) {
       const b = bend(M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2], [M.nrm[v * 3], M.nrm[v * 3 + 1], M.nrm[v * 3 + 2]]);
       const p = b.p, n = b.n!;
@@ -169,7 +175,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       M.pos[v * 3] = p.x; M.pos[v * 3 + 1] = p.y; M.pos[v * 3 + 2] = p.z;
       M.nrm[v * 3] = n.x; M.nrm[v * 3 + 1] = n.y; M.nrm[v * 3 + 2] = n.z;
     }
-    if (side) for (let i = i0; i < M.idx.length; i += 3) { const t = M.idx[i + 1]; M.idx[i + 1] = M.idx[i + 2]; M.idx[i + 2] = t; }
+    // (the block frame is left-handed, so it is the right hand's triangles that need turning to face outward. The plain blocks
+    // turn the left's: they show their inner faces, and are left as they are here because every other driver's hands are drawn so)
+    if (round ? !side : side) for (let i = i0; i < M.idx.length; i += 3) { const t = M.idx[i + 1]; M.idx[i + 1] = M.idx[i + 2]; M.idx[i + 2] = t; }
   };
   const handC = look.gloves ?? 0xffffff;          // (the skin's colour is its material's: setTone changes it)
   // (the Rovente: its bronze castings meet the rim's inner side under the grip, in the wheel's face, their fronts at
@@ -180,18 +188,20 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   for (const side of [0, 1]) {
     const bone = side * 3 + 2;
     if (look.shaped && !scarRim) {
-      // (Chad's hands, from his fourth take: the same grip, the same reach, with the back of the hand rounded and four fingers
-      // side by side round the rim, a knuckle's rise on each)
-      fistBlock(skinM, bone, side, [-HW, HW], [-xi - tP, xi + tO * 0.45], [zi, zi + tB], handC, 0.013 * k);
-      fistBlock(skinM, bone, side, [-HW + 0.002, HW - 0.002], [-xi - tP, -xi], [palmZ0, zi + tB - 0.002], handC, 0.008 * k);
-      const fw = (2 * HW) / 4, FD: V3 = [0.007, 0.03, 0.03];   // (cut along the rim only: each finger is short)
+      // (Chad's hands, from his fourth take: the same grip and reach, every part a rounded form that runs into the next: the
+      // back of the hand, the palm's heel, four fingers side by side round the rim with a knuckle's rise on each, the thumb)
+      const P = (s: [number, number], x: [number, number], z: [number, number], e = 3) => fistBlock(skinM, bone, side, s, x, z, handC, 0.002 * k, 0.68, 1, [(s[1] - s[0]) / 6, (x[1] - x[0]) / 6, (z[1] - z[0]) / 5], e);
+      P([-HW * 0.98, HW * 0.98], [-xi - tP * 1.1, xi + tO * 0.64], [zi - 0.014 * k, zi + tB], 3.4);
+      P([-HW * 0.96, HW * 0.96], [-xi - tP * 1.15, -xi + 0.001], [palmZ0, zi + tB * 0.8], 3.2);
+      const fw = (2 * HW) / 4;
       for (let q = 0; q < 4; q++) {
-        // (the little finger, at the end away from the thumb, thinner and shorter)
-        const s0 = -HW + q * fw + 0.0004, s1 = s0 + fw - 0.0008, sm = [0.0028, 0.0008, 0, 0.001][q] * k;
-        fistBlock(skinM, bone, side, [s0, s1], [xi - 0.002, xi + tO - sm], [-zi - tF + 0.001 + sm, zi + tB - 0.001 - sm * 0.5], handC, 0.0098 * k, 0.68, seg, FD);
-        fistBlock(skinM, bone, side, [s0 + 0.0006, s1 - 0.0006], [tipX0 + sm * 2, xi + tO - 0.003 - sm], [-zi - tF, -zi], handC, 0.0074 * k, 0.68, seg - 1, FD);
+        // (the little finger, at the end away from the thumb, thinner and shorter; each a touch wider than its share, so that
+        // neighbours meet in a crease)
+        const s0 = -HW + q * fw - 0.0007, s1 = s0 + fw + 0.0014, sm = [0.0036, 0.001, 0, 0.0012][q] * k;
+        P([s0, s1], [xi - 0.016 * k, xi + tO - sm], [-zi - tF * 0.8 + sm, zi + tB - 0.0004 * k - sm], 2.9);
+        P([s0 + 0.0008, s1 - 0.0008], [tipX0 + sm * 2, xi + tO - 0.002 - sm], [-zi - tF, -zi + 0.0005], 2.6);
       }
-      fistBlock(skinM, bone, side, [HW - 0.02 * k, HW + 0.027 * k], [-xi - 0.0215 * k, -xi], [-0.003, zi + 0.0155 * k], handC, 0.0084 * k);
+      P([HW - 0.042 * k, HW + 0.027 * k], [-xi - 0.0225 * k, -xi], [-0.004, zi + 0.0165 * k], 2.6);
       continue;
     }
     // the back of the hand over the driver's side of the rim
@@ -304,7 +314,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       const P3 = new THREE.Vector3(M.pos[v * 3] - c.x, M.pos[v * 3 + 1] - c.y, M.pos[v * 3 + 2] - c.z), y0 = P3.dot(dir), f = taper ? taper[0] + (taper[1] - taper[0]) * (y0 / len + 0.5) : 1, a = (w / 2) * f, b = (d / 2) * f, u = P3.dot(x) / a, vv = P3.dot(z) / b;
       const m = Math.max(Math.abs(u), Math.abs(vv)), pn = Math.pow(Math.abs(u) ** 2.5 + Math.abs(vv) ** 2.5, 1 / 2.5); if (m < 1e-4) continue;
       const g = m / pn, p = c.clone().addScaledVector(dir, y0).addScaledVector(x, u * g * a).addScaledVector(z, vv * g * b);
-      M.pos[v * 3] = p.x; M.pos[v * 3 + 1] = p.y; M.pos[v * 3 + 2] = p.z;
+      [p.x, p.y, p.z].forEach((q, i) => { M.pos[v * 3 + i] = +q.toFixed(6); });
       const e = Math.abs(M.nrm[v * 3] * dir.x + M.nrm[v * 3 + 1] * dir.y + M.nrm[v * 3 + 2] * dir.z); if (e > 0.9) continue;
       const nn = x.clone().multiplyScalar((Math.sign(u) * Math.abs(u) ** 1.5) / a).addScaledVector(z, (Math.sign(vv) * Math.abs(vv) ** 1.5) / b).normalize();
       M.nrm[v * 3] = nn.x; M.nrm[v * 3 + 1] = nn.y; M.nrm[v * 3 + 2] = nn.z;
@@ -359,7 +369,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const atU = (t: number) => S1.clone().addScaledVector(ud, t);
     if (sl.kind === 'long') {
       const u0 = clothM.verts;
-      limb(clothM, ub, S1, E2, upW + 0.008, upD + 0.008, s.up, sl.color, 0.012 * k, 0.72, 0, undefined, sl.edge);
+      limb(clothM, ub, S1, E2, upW + 0.008, upD + 0.008, s.up, sl.color, 0.012 * k, 0.72, 0, look.shaped ? [1, 0.84] : undefined, sl.edge);
       foldShade(clothM, u0, E2, ud.clone().negate(), lenU, s.up);              // (the elbow's fold, from the other side)
     }
     else if (sl.kind === 'fur') {

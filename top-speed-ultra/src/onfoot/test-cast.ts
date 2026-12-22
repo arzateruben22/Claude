@@ -49,7 +49,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg')!, 16) : 0x9fa1a6);   // the sheets' neutral grey (&bg=<hex>: the portraits' lighter grey)
 const pm = new THREE.PMREMGenerator(renderer);
 scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8680, 0.6));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8680, 0.6); scene.add(hemi);
 const key = new THREE.DirectionalLight(0xfff4e8, 2.0); key.position.set(2, 4, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
 Object.assign(key.shadow.camera, { left: -6, right: 6, top: 3, bottom: -1, near: 0.5, far: 20 });
 scene.add(key);
@@ -126,9 +126,10 @@ function shot(a: string) {
   if (tm) {
     const [deg, up, cx] = [[0, 0, 208], [35, 0, 197], [-35, 0, 229], [-90, 0, 252], [90, 0, 194], [180, 0, 228], [145, 0, 219], [0, 42, 223]][Number(tm[1])], u = (0.4 / 1.88) * h / 355, base = h - 0.21 * h, y = base + 158.5 * u;
     p.update(0); for (const n of ['hips', 'spine', 'chest', 'neck', 'head']) p.group.getObjectByName(n)?.quaternion.identity();
-    const r = -deg * Math.PI / 180, e = up * Math.PI / 180, fov = 10, D = (443 * u) / 2 / Math.tan((fov / 2) * Math.PI / 180), dx = (221.5 - cx) * u, x = dx * Math.cos(r), z = -dx * Math.sin(r);
+    const r = -deg * Math.PI / 180, e = up * Math.PI / 180, fov = 10, D = (443 * u) / 2 / Math.tan((fov / 2) * Math.PI / 180), dx = (221.5 - cx) * u, hp = new THREE.Vector3().setFromMatrixPosition((p.group.updateMatrixWorld(true), p.group.getObjectByName('head')!.matrixWorld)), x = hp.x + dx * Math.cos(r), z = -dx * Math.sin(r);
     camera.fov = fov; camera.position.set(x + Math.sin(r) * D * Math.cos(e), y + D * Math.sin(e), z + Math.cos(r) * D * Math.cos(e)); camera.lookAt(x, y, z);
     const c = Math.cos(r), s = Math.sin(r); key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c); floor.visible = false;
+    key.intensity = 1.35; hemi.intensity = 1.9;   // (the picture's soft light: nearly even all round)
     renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); draw();
     return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   }
