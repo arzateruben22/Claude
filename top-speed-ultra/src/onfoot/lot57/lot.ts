@@ -17,6 +17,7 @@ import type { Mats } from './mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
 import { carDoorKind, parkedBody } from '../../ultra/atelier';
+import { VESPERA } from '../../ultra/vespera';
 import { addCarDoor, type DoorKind } from '../../preview/car-doors';
 
 /** low: only a sedan or a coupe parks here, never a taller car (something behind the stall has to stay in view) */
@@ -420,6 +421,9 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
     g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !Array.isArray(m.material)) { const n = swap.get(m.material); if (n) m.material = n; } });
     g.userData.materials = { ...mats, paint: plain, mirrorPaint: plain };
   }
+  // (the OC Vespera's body goes over the donor's: its door wears the Vespera's cherry, not the donor's own yellow)
+  const vespera = g.getObjectByName(VESPERA)?.getObjectByName('cherry') as THREE.Mesh | undefined;
+  if (vespera) g.userData.materials = { ...g.userData.materials, paint: vespera.material, mirrorPaint: vespera.material };
   // the driver's door that opens at Get out and Drive on (2026-12-21; preview/car-doors.ts, engine/car-door-walk.ts)
   const door = addCarDoor(g, car, doors ?? carDoorKind(car), quality);
   g.name = 'your-car';
