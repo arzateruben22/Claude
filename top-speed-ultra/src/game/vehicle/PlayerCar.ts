@@ -177,7 +177,7 @@ export class PlayerCar {
     // the stock mirror stays on the stock exterior)
     const host = this.cherry ? this.body : this.exterior;
     const mirror = this.cherry ? null : (this.exterior.userData.doorMirror as THREE.Object3D | undefined) ?? null;
-    this.door = buildCarDoor(c.car, this.doorKind, this.mats, c.quality, mirror);
+    this.door = buildCarDoor(c.car, this.doorKind, this.mats, c.quality, mirror, this.exterior, this.cherry?.group ?? this.exterior);
     host.add(this.door.group);
     // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
     // open from the seat (repair round, 2026-12-21)

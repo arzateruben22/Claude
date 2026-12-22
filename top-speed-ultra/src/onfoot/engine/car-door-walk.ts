@@ -72,6 +72,7 @@ export function walkDoor(door: CarDoor | null, car: THREE.Object3D, o: {
       else if (shown > 0 && a === 0) o.sound?.(false);
       shown = a;
       door.set(a);
+      if (c) door.lighten(c.sky);   // (the patch under the car as the drive scene had it at the swap)
     },
     state() { return door ? { ...door.state(), hold: +hold.toFixed(3) } : null; },
     /** test hook: the leaf's least distance over its travel to a person standing at (x, z) in the page's frame */

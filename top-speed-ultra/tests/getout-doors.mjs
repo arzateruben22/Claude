@@ -57,9 +57,13 @@ const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.e
 // game's clocks are at 1/16 s): 0.08 m (4.8 m/s), 6 degrees (360 degrees/s) and 1.5 degrees of field of view; a cut
 // or a pop is a move with no time behind it and lands far over these
 // (repair round: limits in game time, tight enough that the before build fails; the old per-frame numbers are logged)
-const CAM_MS = 3.5, CAM_DPS = 240, FOV_DPS = 30, SCRIPT_MS = 250;
+// (--chase, 2026-12-22: the camera starts 6 to 7 m behind the car, not in the seat, so an eye's 3.5 m/s and 1.8 s cannot
+// both hold; it comes round to the door as a crane does, under 9 m/s and 2.4 s. The turn, the swap, the brightness and
+// the door's own times keep their limits)
+const CAM_MS = chase ? 9 : 3.5, CAM_DPS = 240, FOV_DPS = 30, SCRIPT_MS = 250;
 const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = 40, LUMA_DIP = 15, DARK_RISE = 0.12;
-const STEP_MAX = 1.8, DOOR_TOL = 0.15, PITCH_MIN = 0.008, PITCH_DPS = 0.2, SPAWN_CLEAR = 0.35;
+// (--third: the camera ends 2.4 m behind you, so at the same 3.5 m/s the step needs longer)
+const STEP_MAX = chase || third ? 2.4 : 1.8, DOOR_TOL = 0.15, PITCH_MIN = 0.008, PITCH_DPS = 0.2, SPAWN_CLEAR = 0.35;
 const DOOR_T = { butterfly: { open: 0.9, close: 0.7 }, swing: { open: 0.5, close: 0.45 } };
 mkdirSync(out, { recursive: true });
 
@@ -67,9 +71,9 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: reduced ? 'reduce' : 'no-preference' });
 page.setDefaultTimeout(1500000);
-const errors = [];
+const errors = [], shaderErrors = [];   // (a program that does not compile draws its part as nothing: the OC Hypercar's paint on foot, 2026-12-22)
 page.on('pageerror', (e) => { errors.push(e.message); console.log('  page error:', e.message); });
-page.on('console', (m) => { if (m.type() === 'error') console.log('  console error:', m.text().slice(0, 300)); });
+page.on('console', (m) => { if (m.type() !== 'error') return; if (/Shader Error|WebGLProgram/.test(m.text())) shaderErrors.push(m.text().match(/ERROR: [^\n]*/)?.[0] ?? m.text().slice(0, 160)); console.log('  console error:', m.text().slice(0, 300)); });
 await page.addInitScript(({ car, kit, vespera }) => {
   if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify(kit ? { owned: ['butterfly_doors'], equipped: { doors: 'butterfly_doors' } } : { owned: ['oc_vespera'], equipped: { body: 'oc_vespera' } }));
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality: 'low', style: 'retro', adaptive: false, qualityChosen: true, owner: true,
@@ -436,6 +440,7 @@ try {
   assert.deepEqual(errors, []);
   if (!measure) {
     const fails = [];
+    if (shaderErrors.length) fails.push(`${shaderErrors.length} shader programs did not compile: ${[...new Set(shaderErrors)].slice(0, 3).join('; ')}`);
     const expect = (ok, msg) => { if (!ok) fails.push(msg); };
     for (const [id, r] of Object.entries(results)) {
       for (const k of ['park', 'getout', 'steps', 'back']) {
@@ -461,7 +466,7 @@ try {
       expect(near(r.getout.doorOpenS, T.open), `${id} get-out: the door opened in ${r.getout.doorOpenS} s (want ${T.open} +- ${DOOR_TOL})`);
       expect(near(r.back.doorCloseS, T.close), `${id} drive-on: the door shut in ${r.back.doorCloseS} s (want ${T.close} +- ${DOOR_TOL})`);
       if (!butterflyCar) expect(near(r.getout.doorCloseS, T.close), `${id} get-out: the door shut in ${r.getout.doorCloseS} s (want ${T.close} +- ${DOOR_TOL})`);
-      expect(r.getout.doorAtLeave !== null && r.getout.doorAtLeave >= 0.45, `${id} get-out: the eye left the seat with the door ${r.getout.doorAtLeave} open (at least half)`);
+      if (!chase) expect(r.getout.doorAtLeave !== null && r.getout.doorAtLeave >= 0.45, `${id} get-out: the eye left the seat with the door ${r.getout.doorAtLeave} open (at least half)`);
       expect(r.park.bodyDip >= PITCH_MIN && r.park.pitchRate <= PITCH_DPS, `${id} park: nose dip ${r.park.bodyDip} rad (at least ${PITCH_MIN}), pitch rate ${r.park.pitchRate} rad/s (limit ${PITCH_DPS})`);
       expect(r.park.tapSpeed > 1.5, `${id} park: tapped at ${r.park.tapSpeed} m/s (from a roll, over 1.5)`);
       expect(r.clear?.spawn !== null && r.clear.spawn >= SPAWN_CLEAR, `${id}: the leaf passes ${r.clear?.spawn} m from a person at the spawn point (at least ${SPAWN_CLEAR})`);

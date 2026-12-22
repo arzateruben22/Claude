@@ -15,21 +15,31 @@
 //              across any plane, so walls and paving stay clean), the sky in flat luminance bands, and the palette
 //              (16-bit colour, 5-6-5) with a 4x4 Bayer dither.
 import * as THREE from 'three';
+import { STEP_SHADE } from '../../game/CabinStep';
+import { RetroSkyOver, type RetroWorld } from '../../game/render/style';
 
 const PBR_ONLY = /\b(roughnessFactor|metalnessFactor|specularIntensityFactor|specularColorFactor|sheenSpecular\w*|clearcoatSpecular\w*|iridescence\w*|computeSpecularOcclusion)\b|\bmaterial\.(?!diffuseColor\b)[A-Za-z_]+/;
 const DEFAULT_HOOK = THREE.Material.prototype.onBeforeCompile;
 
 /** shared by every toon material: the shade side's skylight gain, the albedo's posterize levels */
+const SHADE = 3.6;
 const U = {
-  uRetroAmbient: { value: 3.6 },
+  uRetroAmbient: { value: SHADE },
   uRetroPoster: { value: 9 },
+  // (2026-12-22) the drive's night floor light, which the car paints' own patches read (car-mats.ts): zero here. Without
+  // it the OC Hypercar's paint did not compile on this page and its body drew as nothing.
+  uRetroFloor: { value: new THREE.Color(0, 0, 0) },
 };
+/** the step out of the car and back in (2026-12-22): how much of the drive's light and sky the page wears this frame
+ *  (CabinStep.sky; the pages set it), 0 on foot */
+export const STEP_LOOK = { k: 0, world: null as RetroWorld | null };
 // the toon light: the gradient's steps for the sun, and the skylight lifted (a toon material has no environment map,
 // which on HD lights a shaded wall to about half its sunlit side)
 const LIGHTS_PARS = /* glsl */ `
 varying vec3 vViewPosition;
 uniform float uRetroAmbient;
 uniform float uRetroPoster;
+uniform vec3 uRetroFloor;
 struct ToonMaterial { vec3 diffuseColor; };
 void RE_Direct_Toon( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
   vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;
@@ -178,6 +188,7 @@ export class Toon {
   }
   /** follow what the page changes on the originals as it runs (the night lights, the neon, opacities) */
   sync() {
+    U.uRetroAmbient.value = SHADE * (1 + (STEP_SHADE - 1) * STEP_LOOK.k);
     const E = this.entries;
     for (let i = 0; i < E.length; i++) {
       const o = E[i].orig, t = E[i].toon;
@@ -262,6 +273,8 @@ export class RetroPass {
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mat: THREE.ShaderMaterial;
   gold = 0;
+  /** the drive's sky over this page's, during the step (made with the warm-up, while parked) */
+  private over: RetroSkyOver | null = null;
   readonly options = { ink: 0.022, inkFar: 140, saturation: 0.18, levels: [32, 64, 32] as [number, number, number], skyBands: 12, dither: 1 };
   constructor(private renderer: THREE.WebGLRenderer) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -356,10 +369,11 @@ void main() {
     r.render(scene, camera);
     r.setRenderTarget(prev);
     r.render(this.quad as unknown as THREE.Object3D, this.cam);
+    if (STEP_LOOK.k > 0.002 && STEP_LOOK.world && scene.fog) (this.over ??= new RetroSkyOver()).render(r, camera, STEP_LOOK.world, scene.fog.color, this.rt.depthTexture!, STEP_LOOK.k);
   }
   /** (2026-12-20) the pass's own program, compiled ahead against the screen it draws to (lot-warmup.ts runs it while
    *  parked): it linked inside the first walking frame on Low, a 55 ms wait there at Vega & Vinnie's on the suite's
    *  software GPU (tests/_park-trace.mjs --quality=low --style=retro). Nothing is drawn. */
-  warm() { const r = this.renderer, prev = r.getRenderTarget(); try { r.setRenderTarget(null); r.compile(this.quad as unknown as THREE.Object3D, this.cam); } finally { r.setRenderTarget(prev); } }
-  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); }
+  warm() { const r = this.renderer, prev = r.getRenderTarget(); try { r.setRenderTarget(null); r.compile(this.quad as unknown as THREE.Object3D, this.cam); (this.over ??= new RetroSkyOver()).warm(r, this.cam as unknown as THREE.PerspectiveCamera); } finally { r.setRenderTarget(prev); } }
+  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); this.over?.dispose(); this.over = null; STEP_LOOK.k = 0; STEP_LOOK.world = null; }
 }
