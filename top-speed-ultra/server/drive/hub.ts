@@ -23,7 +23,7 @@ export function makeCode() {
 }
 
 /** So many messages in any second. A phone line that was held up lets go of everything it kept at once, so each tenth of a
- *  second of silence lets one more through later (three seconds' worth at most), as long as the last four seconds together
+ *  second a message is overdue lets one more through later (three seconds' worth at most), as long as the last four seconds together
  *  stay within the same rate. So nobody can send more over time this way. */
 export class Meter {
   private times:number[]=[];
@@ -34,10 +34,10 @@ export class Meter {
   take(now:number) {
     const gap=now-this.last, {times,max}=this;
     this.last=now;
-    if (gap>150) this.owed=Math.min(SILENT_MS/100,this.owed+Math.floor(gap/100));
+    if (gap>120) this.owed=Math.min(SILENT_MS/100,this.owed+gap/100-1);
     while (times.length && now-times[0]>=4000) times.shift();
     if (times.length>=max && now-times[times.length-max]<1000) {
-      if (!this.owed || times.length>=4*max) return false;
+      if (this.owed<1 || times.length>=4*max) return false;
       this.owed--;
     }
     times.push(now);

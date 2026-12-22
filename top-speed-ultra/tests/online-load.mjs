@@ -321,7 +321,7 @@ async function underNode(players) {
   // Everybody goes home: nothing may be left behind.
   crowd.over=true; crowd.churn=false;
   for(const d of crowd.drivers) if(d.link) { const {link}=d; link.send('{"type":"leave"}'); }
-  await run(crowd.now+400_000);
+  await run(crowd.now+700_000);                                                          // a room cut off with its seats taken waits twice: five minutes, and the alarm
   const left=await f.counts(), stored=[...f.env.DRIVE.objects.values()].filter(o=>o.disk.size||o.alarm!==null||o.live?.timer!==undefined).length;
   const result={players,rooms:Math.ceil(players/SEATS),simulatedMin:minutes,realS:Math.round((performance.now()-real)/1000),load:+loadavg()[0].toFixed(1),
     ...told,expectedRelays:expected,roomMicrosPer100ms:slices.all,sweepMicros:sweeps.all,directoryMicrosPerCall:asks.all,

@@ -281,7 +281,7 @@ test('messages held back buy no more of them: a burst only after a silence, neve
     }
     return passed;
   };
-  assert.deepEqual(flood(2500,60,2500),[15,40]);
+  assert.deepEqual(flood(2500,60,2500),[15,15+24]);
   for(const every of [160,400,1000,1500,2900]) {
     const passed=flood(every,60,30000), sum=passed.reduce((a,b)=>a+b);
     assert(sum<=15*34,`a burst every ${every} ms: ${sum} messages in 30 s`);
