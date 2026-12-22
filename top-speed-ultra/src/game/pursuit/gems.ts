@@ -52,6 +52,8 @@ export class Gems {
     const a = path.at(clamp(s, 0, path.len), d, this.at);
     return this.lay(a.x, a.y + G.lift, a.z, gold, side, path, s, d);
   }
+  /** one driven past: gone, not taken */
+  miss(g: Stone) { g.gone = this.t; }
   /** they let go (a ride that ended): what is left fades where it is */
   drop() { for (const g of this.list) if (g.gone < 0) g.gone = this.t; this.threadAt = -1; }
 

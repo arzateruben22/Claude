@@ -65,6 +65,8 @@ export class Input {
   // either one takes the car back from Auto-drive (Game)
   steerAsked = false;
   brakeAsked = false;
+  // and which way (-1..1, before any smoothing): what the Autopilot takes for a lean (pursuit/Drops.ts)
+  steerWant = 0;
   // how much gas the driver asks for (0..1, keys, touch or a pad's trigger): under Auto-drive the car speeds up with it
   // while the autopilot keeps steering (owner, 2026-12-07)
   gasAsked = 0;
@@ -194,6 +196,7 @@ export class Input {
     if (this.hbHold > 0) { if (!this.touch.handbrake) { hb = true; this.hbHold -= dt; } }
 
     this.steerAsked = steerT !== 0 || (analogSteer !== null && analogSteer !== 0);
+    this.steerWant = steerT || analogSteer || 0;
     this.brakeAsked = brkT > 0 || (analogBrk ?? 0) > 0.05 || hb;
     this.gasAsked = Math.max(thrT, analogThr ?? 0);
     // ease toward the targets

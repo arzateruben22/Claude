@@ -42,7 +42,7 @@ export class Autopilot {
   readonly seen = { off: 0, blind: 0 };
 
   take() {
-    this.on = true; this.t = 0; this.giving = -1; this.since = 1e9; this.ended = '';
+    this.on = true; this.t = 0; this.giving = -1; this.since = 1e9; this.ended = ''; this.on1 = null;
     this.wish.lean = 0; this.wish.gems.length = 0; this.plan.ready = false;
     this.seen.off = this.seen.blind = 0;
   }
@@ -105,7 +105,8 @@ export class Autopilot {
     const h = (path.sample(clamp(p.s - 7, 0, path.len), this.rp).h + path.sample(clamp(p.s, 0, path.len), this.rp).h + path.sample(clamp(p.s + 7, 0, path.len), this.rp).h) / 3;
     const rel = Math.atan2(Math.sin(p.psi - h), Math.cos(p.psi - h));
     const v = Math.max(3, p.vx), k = sweep(path, p.s + v * (A.lead + Autopilot.lag(v, p.handling)), Math.max(8, v * 0.16), this.rp), vd = -p.vx * Math.sin(rel) - p.vy * Math.cos(rel);
-    this.wish.left = this.left;
+    this.wish.left = this.left; this.vd = vd;
+    if (path !== this.on1) { this.on1 = path; this.plan.ready = false; this.since = 1e9; }      // (another road: another frame)
     if (!this.plan.ready) this.path = v * p.r;
     if (this.since >= P.every) this.replan(p, path, T, scale, vd);
     if (this.over(p, path, k, rel, vd)) return false;
@@ -128,6 +129,10 @@ export class Autopilot {
     this.look(plan, p, path, T, scale);
     return n;
   }
+  /** the same for somebody else's plan (the gem line's scout) */
+  scan(plan: Planner, p: CarPhysics, path: Path, T: Traffic, scale: number) { return this.survey(plan, p, path, T, scale, this.vd); }
+  private vd = 0;                          // m/s sideways, to the right
+  private on1: Path | null = null;         // the road the plan in force is drawn on
   private replan(p: CarPhysics, path: Path, T: Traffic, scale: number, vd: number) {
     const n = this.survey(this.plan, p, path, T, scale, vd);
     this.wish.at = p.s;

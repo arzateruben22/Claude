@@ -13,6 +13,7 @@ export const DROPS = {
     secs: 10,                        // it drives this long,
     end: 1,                          // hands over softly in the last of them,
     more: 1.5,                       // and keeps the wheel at most this much longer while the lane ahead is not clear
+    free: 4,                         // s with no minimum speed after it: the car is yours again
     give: 0.5,                       // touching the brake: the car is yours this soon (straightened first)
     ease: 7,                         // m/s slower than you the police drive meanwhile
     grip: 1.5,                       // the tyres' grip while it drives (Locked In's is 1.35): it is better than you

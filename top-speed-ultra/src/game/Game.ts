@@ -65,7 +65,7 @@ import * as P from './road/props';
 import { Radio } from './audio/Radio';
 import { RouteChevrons } from './road/chevrons';
 import { clamp, damp, lerp, smoothstep, MPH } from './util';
-import { ultraSlot, ownsUltra, onUltra } from '../ultra/bridge';
+import { ultraSlot, ownsUltra, onUltra, findsLeft } from '../ultra/bridge';
 import { TEMPESTA } from '../ultra/rules';
 import { Leaderboard, Run, recordRun, board as savedBoard } from './records';
 // the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): every use below is inside `if (IOS_APP)` or `IOS_APP ? ... : false` (a bare `IOS_APP && x` as a value kept
@@ -77,7 +77,7 @@ import { driverWardrobe } from '../ultra/wardrobe/outfits';
 import { BLOCKY_HANDS } from '../onfoot/blocky/arms';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
-import { Autopilot } from './pursuit/autopilot';
+import { Drops, type DropEvent, type PilotHud } from './pursuit/Drops';
 import { DROPS } from './pursuit/drops-table';
 import { Score } from './audio/Score';
 import { MenuMusic } from './audio/MenuMusic';
@@ -98,7 +98,7 @@ import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, 
 import { mountVenue, prepareVenue } from './onfoot';
 import { CabinStep } from './CabinStep';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
-import { dailyComplete, DriveEvents, played } from '../ultra/events';
+import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
@@ -224,7 +224,7 @@ export interface Hud {
   view: CamMode | 'back'; liveCluster: boolean;
   // Pursuit (the scored run since 2026-11-29): the heat (1..5), the patrol cars on you, the nearest one's distance (m;
   // -1 with none), how close you are to being busted (0..1) and the time you've stayed ahead (s); null in Free Drive
-  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; escapeLeft: number; escapeProgress: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number; floor: number; floorOff: boolean; floorUnder: boolean; floorGrace: number } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
+  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; escapeLeft: number; escapeProgress: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number; floor: number; floorOff: boolean; floorUnder: boolean; floorGrace: number; pilot: PilotHud | null } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -321,6 +321,7 @@ export interface Result {
   streetGoal?: number;
   bestClean?: number;
   pursuit?: { heat: number; time: number; goals: number; combo: number; evaded: number; goal: string };      // a Pursuit run: the heat it reached and how long you stayed ahead (s)
+  found?: { gems: number; cash: number };        // gems and silver ones found on the road (pursuit/finds.ts)
   adContinued?: boolean;                         // the app build: continued with an ad after a bust (no board, no bests)
 }
 export interface GameEvents {
@@ -693,7 +694,7 @@ export class Game {
     // sets (a tile's trees and shrubs: 0.5 M triangles a face). The road, its walls, decks, signs and lamps, the
     // ground and the buildings stay.
     const hide = this.probeHide; hide.length = 0;
-    hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.jets.mesh, this.traffic.group);
+    hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.drops.group, this.jets.mesh, this.traffic.group);
     if (this.shadows) hide.push(this.shadows.mesh);
     if (e.rainLines) hide.push(e.rainLines);
     for (const tile of this.terrain.group.children) for (const o of tile.children) {
@@ -783,7 +784,9 @@ export class Game {
   readonly fx = new Effects();
   private fxEnded: AbilityId[] = [];
   readonly pickups = new Pickups();
-  readonly pilot = new Autopilot();  // Pursuit's Autopilot (pursuit/autopilot.ts): ten seconds at the wheel
+  // Pursuit's two finds (pursuit/Drops.ts): the Autopilot, the gems, and what the run has found
+  readonly drops = new Drops(typeof localStorage === 'undefined' ? null : localStorage, found, findsLeft, (cash) => { this.profile.reward(0, cash); });
+  get pilot() { return this.drops.pilot; }
   private worldScale = 1;            // Focus Time slows the world (not you)
   // an item's Focus Time never changes the world's pace while the car is in a hop: the hop's arc is planned for the
   // traffic at the pace it took off in, so a Focus Time that runs out in the air holds the world at 0.7x until
@@ -851,7 +854,8 @@ export class Game {
     this.car = new PlayerCar();
     this.scene.add(this.car.root);
     this.scene.add(this.chevrons.mesh);
-    this.scene.add(this.pickups.group);
+    this.scene.add(this.pickups.group, this.drops.group);
+    this.drops.on = (e, n) => this.dropEvent(e, n);
     this.jets = new ThrustJets(settings.quality === 'high' || settings.quality === 'ultra' ? 24 : 12);
     this.scene.add(this.jets.mesh);
     this.driving = this.carId;
@@ -909,7 +913,7 @@ export class Game {
       continueChase: () => {
         const r = adHooks.run, P = this.pur;
         if (!r.hold || this.over) return;
-        r.hold = false; r.continued = true;
+        r.hold = false; r.continued = true; this.drops.close();
         // back to where the car last was clear of the Busted meter, at the speed it had there; the units drop back
         // behind and come again as the heat sends them; the meter starts empty and can't fill for 8 s
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
@@ -922,6 +926,7 @@ export class Game {
       },
       endBusted: () => { const r = adHooks.run; if (!r.hold || this.over) return; r.hold = false; this.audio.resume(); this.endRun('Busted'); },
     };
+    this.drops.finds.flush();                                    // gems an earlier page found and could not write yet
     const warm = this.warmNeeded();
     await this.prebuild('Building the freeway', 0, warm ? 0.6 : 1);
     await this.warmUp('Building the freeway', 0.6, 1);           // High and Ultra: the menu's drive ready before it shows
@@ -1168,7 +1173,7 @@ export class Game {
   private ghostRun: MileRun | null = null;
   private stopMile() { this.ghostRun?.dispose(); this.ghostRun = null; }
   private placeCar(path: Path, s: number, lane: number, speed: number) {
-    this.stopMile();
+    this.stopMile(); this.drops.off();
     this.bests.minute.broken();                                 // a reset or a teleport breaks the 60 s stretch
     this.apPush = 0;                                            // (and Auto-drive's gas-held speed)
     this.path = path;
@@ -1206,7 +1211,7 @@ export class Game {
     addEventListener('pointerdown', this.menuTouch, true); addEventListener('keydown', this.menuTouch, true);
     if (this.audio?.ready && this.settings) { this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play(); }
     this.attract = true; this.over = false; this.mode = 'free';
-    this.held = null; this.pickups.reset(false);
+    this.held = null; this.pickups.reset(false); this.drops.begin(false);
     if (this.gov.rungs.length) this.govLadder(true);
     this.syncAtmosphere();
     this.setHyper(false);
@@ -1290,6 +1295,7 @@ export class Game {
     this.beginScores();
     this.endAbility(); this.held = null;
     this.pickups.reset(mode === 'survival' && !challenge);   // Pursuit's pickups; Free Drive has none
+    this.drops.begin(mode === 'survival' && !challenge && !this.deviceRun);
     this.input.recenter();
     const run = this.starts, intro = this.introPlan(mode, !challenge && !!opts.intro);
     this.introPrewarm(intro);
@@ -2852,7 +2858,7 @@ export class Game {
   private onStageResize = () => {
     if (this.resize() && this.raf && !this.ctxLost) this.draw(performance.now(), 0);
   };
-  private onVisibility = () => { if (document.hidden && !this.attract && !this.foot) this.setPaused(true); };
+  private onVisibility = () => { if (document.hidden) this.drops.settle(); if (document.hidden && !this.attract && !this.foot) this.setPaused(true); };
 
   // ----------------------------------------------------------------------------------------- a lost WebGL context
   // iOS drops a page's WebGL context when the app goes to the background or memory runs short, and the browser hands
@@ -3253,14 +3259,14 @@ export class Game {
     else if (!this.paused && !(IOS_APP ? adHooks.run.hold : false)) {
       this.input.update(dt, Math.abs(this.phys.vx));
       if (this.attract) this.autopilot(this.input.c);
-      else this.takeOver(this.input.steerAsked, this.input.brakeAsked);
+      else { this.takeOver(this.input.steerAsked, this.input.brakeAsked); this.drops.ask(this.input.steerWant, this.input.brakeAsked); }
       this.acc += dt;
       let steps = 0;
       // Auto-drive steers every step, as fastForward's autopilot does, so a slow frame doesn't leave it unsteered
       while (this.acc >= DT && steps < 12) {
         if (this.deviceRun) this.autopilot(this.input.c, this.deviceRun.cruise);
         else if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, this.input.gasAsked);
-        else if (this.pilot.on) this.pilotStep();
+        else this.drops.wheel(DT, this.input.c, this.phys, this.path, this.traffic, this.worldScale);
         this.simulate(DT); this.acc -= DT; steps++;
       }
       if (steps === 12) this.acc = 0;
@@ -3291,6 +3297,7 @@ export class Game {
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
+    this.dropsFrame();
     this.weatherTick(dt);
     this.realism(dt);
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
@@ -3824,7 +3831,7 @@ export class Game {
     if (!this.attract && !this.deviceRun) {
       const v = Math.max(0, view.v);
       const pin = this.pin;                                       // one object reused every step: nothing allocated on the drive path
-      pin.mps = v; pin.paid = this.earnCap > 0 ? Math.min(v, this.earnCap) : undefined; pin.driving = playing; pin.auto = this.autoDrive; pin.wrongWay = this.wrongWay; pin.controls = c; pin.tier = this.trafficTier;
+      pin.mps = v; pin.paid = this.earnCap > 0 ? Math.min(v, this.earnCap) : undefined; pin.driving = playing; pin.auto = this.autoDrive || this.pilot.on; pin.wrongWay = this.wrongWay; pin.controls = c; pin.tier = this.trafficTier;
       if (!(IOS_APP ? adHooks.run.continued : false)) {
         const s = this.progress.s, before = s.miles;
         this.progress.tick(dt, pin);
@@ -3872,7 +3879,7 @@ export class Game {
     this.traffic.cop = { close: 10 + 3 * h, top: 62 + 8 * h, ramEvery: Math.max(4, 14 - 2 * h), ease: this.pilot.on ? DROPS.autopilot.ease : 0 };
   }
   private get manualPlay() {
-    return !this.deviceRun && !this.attract && !this.paused && !this.autoDrive && !this.wrongWay &&
+    return !this.deviceRun && !this.attract && !this.paused && !this.autoDrive && !this.pilot.on && !this.wrongWay &&
       !(IOS_APP && adHooks.run.continued) && this.progress.recentDriverInput;
   }
   // the speed shown to hold: the heat's floor on the freeway (over it, neither rule fills the meter); the street chase's own pace
@@ -3900,14 +3907,15 @@ export class Game {
   }
   private get floorOff() {
     const P = this.pur;
-    return !this.floorRule || P.t < (IOS_APP ? Math.max(FLOOR_START_S, adHooks.run.graceUntil) : FLOOR_START_S) || P.free > 0 || this.fx.on();
+    return !this.floorRule || P.t < (IOS_APP ? Math.max(FLOOR_START_S, adHooks.run.graceUntil) : FLOOR_START_S) || P.free > 0 || this.fx.on() || this.pilot.on;
   }
   private pursuitTick(dt: number, view: PlayerView) {
     const P = this.pur, p = this.phys, street = this.streetChase;
     P.t += dt;
     const h = Math.min(5, HEAT_START[this.runDiff ?? 'medium'] + Math.floor(P.t / HEAT_STEP));
     // Founders' Road's chase (progress.ts): your own driving only, never Auto-drive or a run an ad continued
-    if (!this.autoDrive && !this.attract && !(IOS_APP ? adHooks.run.continued : false)) this.progress.chase(P.t, Math.max(P.heat, h));
+    // (nor the Autopilot's seconds: they are taken off the clock)
+    if (!this.autoDrive && !this.pilot.on && !this.attract && !(IOS_APP ? adHooks.run.continued : false)) this.progress.chase(P.t - this.drops.driven, Math.max(P.heat, h));
     if (h > P.heat) {
       if (this.manualPlay && view.v > 0) played('heat');
       P.heat = h; P.free = Math.max(P.free, FLOOR_HEAT_UP_S); P.under = 0; this.copTune(); this.ev.toast(street ? `Heat ${h} · Keep moving above ${this.pursuitPace} mph` : `Heat ${h}: ${HEAT_LINE[h]}`, 'bad'); this.audio.thump(4); }
@@ -3947,7 +3955,7 @@ export class Game {
     // in half that); over it, or clear of the unit, it drains
     // (with the floor, 2026-12-20: the unit's pace is never over the floor, so over the floor shown, nothing fills it)
     const pace = (street ? this.pursuitPace : Math.min(PACE_MPH[P.heat], FLOOR_MPH[P.heat])) / MPH, v = Math.abs(p.vx);
-    const copSlow = !street?.waiting && near < (street ? 16 : BUST_M) && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
+    const copSlow = !street?.waiting && !this.pilot.on && near < (street ? 16 : BUST_M) && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
     // the floor (FLOOR_MPH): time under it counts while it applies; past the heat's grace, the meter fills
     P.free = Math.max(0, P.free - dt);
     // Heat 5's traffic (HEAT5_TRAFFIC): faster, from HEAT5_LEAD_S before Heat 5 (the time it comes: HEAT_START, HEAT_STEP)
@@ -3977,7 +3985,7 @@ export class Game {
     if (P.bust >= BUST_S) {
       P.bust = BUST_S;
       // the app build: the opt-in continue card, once per run (src/ads/AdLayer.tsx); the game holds until it is answered
-      if (IOS_APP && !adHooks.run.offered && adHooks.bust?.()) { adHooks.run.offered = true; adHooks.run.hold = true; this.audio.suspend(); return; }
+      if (IOS_APP && !adHooks.run.offered && adHooks.bust?.()) { this.drops.settle(); adHooks.run.offered = true; adHooks.run.hold = true; this.audio.suspend(); return; }
       this.endRun('Busted'); return;
     }
     // the music: the second track while a unit is within 60 m or the meter is up; back to the first once clear of 110 m
@@ -3988,23 +3996,30 @@ export class Game {
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already
     const took = this.pickups.tick(dt, view, this.traffic, this.net, this.held !== null);
     if (took) { this.held = took; this.audio.pickup(); this.ev.toast(`${ABILITIES[took].name}: tap the round key or F to use it`, 'good'); }
+    this.drops.tick(dt, p, view, this.traffic, this.net, this.pickups, P.heat);
   }
 
-  // ------------------------------------------------------------------------------------------ Autopilot (pursuit/autopilot.ts)
-  /** it takes the wheel (its ring driven through) */
-  pilotTake() {
-    this.pilot.T = this.traffic; this.pilot.take();
-    this.phys.handling = DROPS.autopilot.handling;
+  // ------------------------------------------------------------------------------------------ the two finds (pursuit/Drops.ts)
+  /** (tests) the Autopilot takes the wheel here and now, without its ring */
+  pilotTake() { this.drops.take(this.traffic); }
+  // what the finds just did: its sound, and what the car is while the Autopilot drives it
+  private dropEvent(e: DropEvent, n: number) {
+    if (e === 'take') {
+      this.phys.handling = DROPS.autopilot.handling;
+      if (!REDUCED_MOTION) this.fovKickT = 0;
+      this.audio.autopilot(true);
+    } else if (e === 'gem' || e === 'silver') { this.audio.gem(n, e === 'gem'); return; }
+    else if (e === 'hand') { this.audio.autopilot(false); return; }
+    else if (e) {
+      this.phys.handling = this.settings.handling;
+      if (this.pur.on) { this.pur.free = Math.max(this.pur.free, DROPS.autopilot.free); this.pur.under = 0; }
+      if (e === 'brake') this.audio.autopilot(false);
+    }
     this.copTune();
   }
-  private pilotStep() {
-    const P = this.pilot;
-    P.calm(this.traffic, this.path, this.phys.s);
-    if (!P.drive(DT, this.input.c, this.phys, this.path, this.traffic, this.worldScale)) this.pilotEnd();
-  }
-  private pilotEnd() {
-    this.phys.handling = this.settings.handling;
-    this.copTune();
+  private dropsFrame() {
+    const seat = (this.cam === 'cockpit' || this.cam === 'free') && !this.photo;
+    this.drops.frame(this.camera, 1 - this.env.daylight, !this.attract && this.mode === 'survival' && !this.city, REDUCED_MOTION, this.phys.s, seat ? this.car.steeringWheel : null);
   }
 
   // the phone's "Set it up" on an errand: the next Free Drive on its freeway carries it
@@ -4061,6 +4076,7 @@ export class Game {
 
   private endRun(reason: string) {
     this.stopMile();
+    this.drops.off(); this.drops.settle();
     this.over = true; this.autoDrive = false;
     this.soundtrack.stop(1.5);
     this.profile.endRun();
@@ -4097,7 +4113,8 @@ export class Game {
       ...highlights, ...(cont ? { adContinued: true } : {}), ...this.runCar(),
     };
     setTimeout(() => {
-      if (this.starts === id && this.over && !this.attract) this.ev.over(result);
+      // (what the wallet took of the run's gems is known by now)
+      if (this.starts === id && this.over && !this.attract) { const f = this.drops.finds.run; if (f.gems || f.cash) result.found = { ...f }; this.ev.over(result); }
     }, 1200);
   }
 
@@ -4786,7 +4803,7 @@ export class Game {
       bests: this.hudBests(),
       pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, left: this.pur.left, block: this.pur.block, lane: this.pur.lane, tail: this.pur.tail, street: !!this.streetChase,
         escapeLeft: this.highlights.escapeLeft, escapeProgress: this.highlights.escapeProgress,
-        goal: this.streetChase ? this.streetChase.goal(this.distance, p.s) : this.highlights.goal(this.overtakes, this.streak), time: this.pur.t, pace: this.pursuitPace, ...this.hudFloor() } : null,
+        goal: this.streetChase ? this.streetChase.goal(this.distance, p.s) : this.highlights.goal(this.overtakes, this.streak), time: this.pur.t, pace: this.pursuitPace, ...this.hudFloor(), pilot: this.drops.hud } : null,
     };
     this.ev.hud(h);
     // the car's own cluster shows the same facts (cockpit.ts / car-dash.ts): one object, filled in place
@@ -5270,7 +5287,7 @@ export class Game {
       if (IOS_APP && adHooks.run.hold) break;                     // (the app build: held at a bust while the continue card is up)
       if (cruise > 0) this.autopilot(this.input.c, cruise);
       else if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, gas);
-      else if (this.pilot.on) this.pilotStep();
+      else this.drops.wheel(DT, this.input.c, this.phys, this.path, this.traffic, this.worldScale);
       this.simulate(DT);
       if (this.steps % 24 === 0) this.stream(1);
     }

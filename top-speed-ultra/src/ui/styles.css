@@ -2263,6 +2263,16 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .heat-pips { display: flex; gap: 4px; }
 .heat-pips i { flex: 1; max-width: 15px; height: 8px; background: #455068; transform: skew(var(--skew)); }
 .heat-pips i.on { background: linear-gradient(90deg, #ff3b2f, #ff8a3d); box-shadow: 0 0 8px rgba(255, 59, 47, 0.6); }
+.heat-pilot { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.heat-pilot[hidden] { display: none; }
+.heat-pilot > i { --p: 1; flex: none; width: 15px; height: 15px; border-radius: 50%; background: conic-gradient(#e8f5ff calc(var(--p) * 1turn), rgba(200, 225, 255, 0.2) 0); -webkit-mask: radial-gradient(closest-side, transparent 70%, #000 74%); mask: radial-gradient(closest-side, transparent 70%, #000 74%); }
+.heat-pilot small { flex: 1; min-width: 0; font: inherit; color: #e8f5ff; letter-spacing: 0; }
+.heat-pilot[data-hand] small { color: #fff; }
+.heat-pilot > span { display: flex; gap: 3px; }
+.heat-pilot > span[hidden] { display: none; }
+.heat-pilot u { width: 6px; height: 9px; clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%); background: #4a566e; }
+.heat-pilot u.g { background: #57c4ff; }
+.heat-pilot u.s { background: #dfe5ee; }
 .hud-heat[data-heat="5"] .heat-pips i.on { animation: heat-pulse 0.6s steps(2) infinite; }
 @keyframes heat-pulse { 50% { opacity: 0.45; } }
 .hud-heat em { color: #e4efff; font-style: normal; letter-spacing: 0; white-space: nowrap; }

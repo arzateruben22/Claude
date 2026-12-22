@@ -1,0 +1,160 @@
+// node tests/pursuit-autopilot.mjs [--n=500] [--heats=2,3,4,5] [--seed=1] [--only=drives,rings,rules]
+// The Autopilot's proof (owner-refs/briefs/pursuit-drops-2026-12-21.md), in the real game without a browser (headless-game.mjs):
+//   drives  n seeded activations at each heat, on every freeway a ring can stand on, four cars, the police on you: hands off,
+//           leaning, braking out, and (from Heat 3) spike strips across the lanes. No crash, no touch, no spike, no other road;
+//           the hand-over straight, in a lane, clear ahead; and nothing hit in the second and a half after with no hand on it
+//   rings   whole runs: when rings come, where, that they come after another pickup and never to a player who stopped steering
+//   rules   Founders' Road's clock, the police floor, gems and silver, restarts, a run an ad continued, Free Drive
+import assert from 'node:assert/strict';
+import { headlessGame } from './headless-game.mjs';
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
+const N = +arg('n', 500), HEATS = arg('heats', '2,3,4,5').split(',').map(Number), SEED = +arg('seed', 1), ONLY = arg('only', 'drives,rings,rules').split(','), WHY = process.argv.includes('--why'), ONE = +arg('one', -1);
+const MPH = 2.236936, DT = 1 / 120;
+const { M } = await headlessGame({ extra: `export { cleanStretch } from './src/game/pursuit/ring'; export { DROPS } from './src/game/pursuit/drops-table';` });
+const D = M.DROPS, A = D.autopilot;
+const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const toasts = [], ev = new Proxy({}, { get: (_t, k) => (x) => { if (k === 'toast') toasts.push(x); } });
+const host = document.createElement('div'); host.parentElement = document.createElement('div');
+const g = new M.Game(host, { ...M.loadSettings(), quality: 'low', style: 'standard', adaptive: false, owner: true }, ev);
+await g.init();
+// a wallet that has room, or not: what finds.ts asks of the real one (tests/pursuit-gems.mjs proves that one)
+const purse = { road: 1e9, ride: 40, wallet: 'w', claims: [], cash: 0 };
+g.drops.finds.left = () => ({ road: purse.road, ride: purse.ride, wallet: purse.wallet });
+g.drops.finds.send = (c, done) => { purse.claims.push(c); done(Math.min(c.gems, purse.road)); };
+g.drops.finds.pay = (n) => { purse.cash += n; };
+let touches = 0; { const T = g.traffic, col = T.collide.bind(T); T.collide = (...a) => { const n = col(...a); touches += n; return n; }; }
+const MAINS = g.net.mains.filter((m) => m.lanes >= D.ring.lanes), CARS = ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e'];
+const events = []; { const on = g.drops.on; g.drops.on = (e, n) => { events.push(e); on(e, n); }; }
+
+async function chase(heat, seed, car) {
+  const r = rng(seed); Math.random = rng(seed + 7);
+  localStorage.setItem('tsu.ownerCar', car); g.ownerPick = car;
+  await g.start('survival', 'I-405 North', 'medium');
+  delete g.endRun; g.why = ''; g.endRun = (why) => { g.over = true; g.why = why; };
+  g.drops.quietRing = true; g.floorRule = false;
+  let m, s; do { m = MAINS[Math.floor(r() * MAINS.length)]; s = 300 + r() * (m.end - 2000); } while (!M.cleanStretch(g.net, m, s, D.ring.room + 450));
+  const v0 = (g.api.FLOOR_MPH[heat] + r() * 60) / MPH, lane = Math.floor(r() * m.lanes);
+  g.placeCar(m, s, lane, v0); g.apLane = lane;
+  g.traffic.reseed(seed); g.traffic.fill(g.view());
+  const hp = heat >= 5 ? g.heat5Traffic : heat === 4 ? g.heat4Traffic : 1; for (const c of g.traffic.cars) c.v = c.v0 * hp;
+  Object.assign(g.pur, { t: heat >= 5 ? 120 : (heat - 1) * 30 + 1, heat, bust: 0, spawnT: 0, free: 99, under: 0 }); g.copTune();
+  g.fastForward(5, {}, Math.max(30, v0 * 0.8));                 // the chase finds the car
+  g.phys.vx = Math.max(g.phys.vx, v0);
+  return r;
+}
+
+if (ONLY.includes('drives')) for (const heat of HEATS) {
+  const bad = [], sum = { v: 0, near: 0, pass: 0, lc: 0, off: 0, clear: 99, rel: 0, blind: 0, touch: 0, none: 0, more: 0, over: 0, strips: 0, room: 9 };
+  const kinds = { free: { n: 0, got: 0, laid: 0 }, lean: { n: 0, got: 0, laid: 0, branch: 0, branchGot: 0 }, brake: { n: 0, got: 0, laid: 0 } };
+  const t0 = performance.now(); let done = 0, skipped = 0, used = new Set();
+  for (let n = 0; done < (ONE >= 0 ? 1 : N) && skipped < 200; n++) {
+    if (ONE >= 0) n = ONE;
+    const seed = SEED * 1000003 + heat * 100000 + n, r = await chase(heat, seed, CARS[n % 4]);
+    if (g.over || !g.path.main || g.path.lanes < D.ring.lanes) { skipped++; if (ONE >= 0) break; continue; }
+    done++;
+    const p = g.phys, road = g.path, kind = n % 10 < 5 ? 'free' : n % 10 < 9 ? 'lean' : 'brake', K = kinds[kind];
+    used.add(road.label);
+    // spikes: from Heat 3, on half the drives, a strip or two across all but one or two of the lanes (the crazier Pursuit's)
+    const P = g.drops.pilot; P.hazards.length = 0; const strips = [];
+    if (heat >= 3 && n % 2) for (const at of [3.5, 7.5]) {
+      const s = p.s + p.vx * at, open = Math.floor(r() * road.lanes), wide = 1 + (r() < 0.5 && road.lanes > 3);
+      for (let l = 0; l < road.lanes; l++) if (l < open || l >= open + wide) strips.push({ path: road, s, d: road.laneCenter(l), hl: 0.4, hw: 1.83 });
+    }
+    const hits0 = g.collisions, near0 = g.nearMisses, over0 = g.overtakes, touch0 = touches, brakeAt = kind === 'brake' ? 1 + r() * 8 : 99;
+    let lean = 0, leanT = 0, k = 0, vs = 0, last = road.laneOf(p.d), lc = 0, spike = 0, ps = p.s, wrong = '';
+    g.pilotTake(); if (heat < 5) g.pur.t = (heat - 1) * 30 + 5;
+    while (P.on && !g.over && k < 13 * 120) {
+      if (kind === 'lean' && (leanT -= DT) <= 0) { lean = [-1, 0, 1, g.drops.line.side || 0][Math.floor(r() * 4)]; leanT = 0.6 + r() * 1.6; }
+      // (a strip goes down 2.6 s ahead at the least, as stripAhead does)
+      while (strips.length && strips[0].s - p.s < p.vx * 3) P.hazards.push(strips.shift());
+      if (heat < 5 && g.pur.t > (heat - 1) * 30 + 20) g.pur.t = (heat - 1) * 30 + 5;
+      g.fastForward(DT, { steer: lean, brake: k * DT > brakeAt ? 1 : 0 }); k++; vs += p.vx;
+      for (const h of P.hazards) if (ps < h.s && p.s >= h.s) { sum.strips++; if (Math.abs(p.d - h.d) < h.hw + M.SPEC.halfW - 0.4) spike++; }
+      ps = p.s; const l = g.path.laneOf(p.d); if (l !== last) { lc++; last = l; }
+      if (g.path !== road && g.path !== road.next) wrong = g.path.label || 'a ramp';
+    }
+    const rel = Math.abs(Math.atan2(Math.sin(p.psi - g.path.heading(p.s)), Math.cos(p.psi - g.path.heading(p.s)))) * 57.3, clear = P.clearAhead(p, g.path, g.traffic), secs = k * DT, L = g.drops.line;
+    const mid = Math.abs(p.d - g.path.laneCenter(g.path.laneOf(p.d)));
+    const why = g.why;
+    if (!g.over) g.fastForward(1.5, { steer: 0, throttle: 1, brake: 0 });        // nobody at the wheel
+    const hits = g.collisions - hits0, touch = touches - touch0, over = g.over;
+    const say = [over && 'over: ' + (why || g.why + ' after it'), hits && hits + ' hits', touch && touch + ' touches', spike && 'spikes', wrong && 'wrong road ' + wrong, P.on && 'still on', !over && rel > 2 && 'crooked ' + rel.toFixed(1), !over && kind !== 'brake' && clear < 1.5 && 'not clear ' + clear.toFixed(1)].filter(Boolean).join(', ');
+    if (say) bad.push(`#${n} ${road.label} ${kind}: ${say}`);
+    if (WHY && (say || ONE >= 0)) console.log(`  #${n} ${road.label} ${CARS[n % 4]} ${kind} ${secs.toFixed(1)} s ${(vs / k * MPH).toFixed(0)} mph: ${say} (blind ${P.seen.blind}, off ${P.seen.off.toFixed(2)})`);
+    K.n++; K.got += L.taken; K.laid += L.laid; if (kind === 'lean' && L.side) { K.branch++; }
+    sum.v += vs / k; sum.near += g.nearMisses - near0; sum.pass += g.overtakes - over0; sum.lc += lc; sum.off = Math.max(sum.off, P.seen.off); sum.blind += P.seen.blind; sum.touch += touch; sum.rel = Math.max(sum.rel, rel);
+    if (kind !== 'brake') { sum.clear = Math.min(sum.clear, clear); sum.more = Math.max(sum.more, secs - A.secs); } sum.mid = Math.max(sum.mid ?? 0, mid);
+    P.hazards.length = 0;
+  }
+  const f = (x) => `${(x.got / x.n).toFixed(2)} of ${(x.laid / x.n).toFixed(2)}`;
+  console.log(`Heat ${heat}: ${done} activations on ${used.size} carriageways, ${bad.length} bad; mean ${(sum.v / done * MPH).toFixed(0)} mph, ${(sum.pass / done).toFixed(1)} passes, ${(sum.near / done).toFixed(1)} near misses, ${(sum.lc / done).toFixed(1)} lanes changed; spike rows crossed clean ${sum.strips}; plans with no clear way ${sum.blind}; `
+    + `gems taken hands off ${f(kinds.free)}, leaning ${f(kinds.lean)}, braked out ${f(kinds.brake)}; hand-over: at most ${sum.rel.toFixed(2)} degrees off, ${sum.mid.toFixed(2)} m off its lane, at least ${sum.clear.toFixed(1)} s clear, at most ${sum.more.toFixed(1)} s late; ${skipped} starts wrecked before it; ${((performance.now() - t0) / done).toFixed(0)} ms each`);
+  for (const b of bad.slice(0, 40)) console.log('   ' + b);
+  if (bad.length) process.exitCode = 1;
+}
+
+let fails = 0; const test = async (name, fn) => { try { const more = await fn(); console.log(`ok - ${name}${more ? ': ' + more : ''}`); } catch (e) { fails++; process.exitCode = 1; console.log(`NOT OK - ${name}: ${e.message}`); } };
+if (ONLY.includes('rings')) {
+  // whole runs at a steady heat, driven by the game's own lane follower with its steering counted as the player's
+  const run = async (seed, secs, steers, want = 'ring') => {
+    await chase(5, seed, CARS[seed % 4]); g.drops.quietRing = false;
+    const R = g.drops.ring; R.reset(true, seed); g.collisions = 0; let last = null; const out = [];
+    for (let k = 0; k < secs * 120 && true; k++) {
+      if (g.over) { g.over = false; g.traffic.clearAround(g.phys.x, g.phys.z); }        // (the lane follower is no hero: the clock is what is looked at)
+      g.pur.bust = 0;
+      const ring = R.live && R.path === g.path ? R : null; if (ring && want === 'ring') g.apLane = ring.lane;
+      if (g.drops.pilot.on) g.fastForward(DT, {}); else { g.fastForward(DT, {}, 62); g.drops.ownSteer = steers; }
+      const l = R.log[R.log.length - 1]; if (l && l !== last) { last = l; out.push(l); }
+    }
+    return { log: out, why: { ...R.why }, others: g.pickups.stats };
+  };
+  await test('a ring about every 60 to 75 s for a player who drives', async () => {
+    const gaps = [], first = []; let taken = 0, rings = 0;
+    for (let i = 0; i < 12; i++) {
+      const o = await run(9000 + i, 300, true); rings += o.log.length;
+      o.log.forEach((l, j) => { if (l.end === 'taken') taken++; if (!j) first.push(l.placedT); else if (o.log[j - 1].end !== 'car') gaps.push(l.placedT - o.log[j - 1].reachedT - (o.log[j - 1].end === 'taken' ? A.secs : 0)); });
+    }
+    gaps.sort((a, b) => a - b); const q = (x) => gaps[Math.floor(x * (gaps.length - 1))].toFixed(0);
+    assert.ok(rings > 20 && gaps[0] > 53, `soonest ${q(0)}`);
+    return `${rings} rings in 12 runs of 5 minutes, ${taken} driven through; from the end of one to the next: ${q(0)} s at least, half within ${q(0.5)} s, nine in ten within ${q(0.9)} s; the first at ${Math.min(...first).toFixed(0)} s at the soonest`;
+  });
+  await test('never a second one for a player who stopped steering', async () => {
+    let second = 0, rode = 0;
+    for (let i = 0; i < 6; i++) { const o = await run(9100 + i, 240, false); const t = o.log.findIndex((l) => l.end === 'taken'); if (t >= 0) { rode++; second += o.log.length - t - 1; } }
+    assert.ok(rode > 0); assert.equal(second, 0); return `${rode} rides in 6 runs, ${second} rings after them`;
+  });
+}
+if (ONLY.includes('rules')) {
+  const ride = (secs = 13, c = {}) => { let k = 0; g.pilotTake(); while (g.drops.pilot.on && !g.over && k++ < secs * 120) { if (g.pur.t > 200) g.pur.t = 150; g.fastForward(DT, c); } };
+  const fresh = async (seed) => { for (let i = 0; ; i++) { await chase(5, seed + i * 17, 'rossini-gt'); if (!g.over) return; } };
+  await test("Founders' Road's 4:00 leaves out the seconds it drove", async () => {
+    await fresh(42); const pr = g.progress, was = pr.chase.bind(pr), seen = []; pr.chase = (t, h) => { seen.push(t); was(t, h); };
+    g.pur.t = 100; g.fastForward(1, {}, 60); const a = seen.at(-1), n = seen.length; g.pilotTake(); let k = 0; while (g.drops.pilot.on) { g.fastForward(DT, {}); k++; }
+    assert.equal(seen.length, n, 'not credited while it drives'); g.fastForward(1, {}, 60); pr.chase = was; delete pr.chase;
+    const d = seen.at(-1) - a; assert.ok(Math.abs(d - 1) < 0.05, `the clock moved ${d}`); return `${(k * DT).toFixed(1)} s driven by it, the clock moved ${d.toFixed(2)} s for the 1 s after`;
+  });
+  await test('hands off: the path\'s gems are taken, written once when the run ends', async () => {
+    await fresh(43); purse.claims.length = 0; ride(); const F = g.drops.finds, L = g.drops.line; g.fastForward(1, {}, 60);
+    const n = L.taken; assert.ok(n >= 3, `${n}`); assert.equal(purse.claims.length, 0, 'nothing written on the way'); assert.equal(F.run.gems, n);
+    g.drops.settle(); g.drops.settle(); assert.deepEqual(purse.claims.map((c) => [c.from, c.gems]), [['road', n]]); return `${n} of ${L.laid}`;
+  });
+  await test('past the day\'s limit the same line is silver, and pays cash', async () => {
+    await fresh(44); purse.road = 2; purse.claims.length = 0; purse.cash = 0; g.drops.finds.begin(true); events.length = 0; ride(); const n = g.drops.line.taken; g.drops.settle(); purse.road = 1e9;
+    const gold = events.filter((e) => e === 'gem').length, silver = events.filter((e) => e === 'silver').length;
+    assert.equal(gold + silver, n); assert.ok(gold <= 2 && silver >= 1); assert.equal(purse.cash, silver * 10); return `${gold} gems, ${silver} silver, ${purse.cash} cash`;
+  });
+  await test('a run an ad continued, Free Drive and a street chase lay no gems', async () => {
+    await fresh(45); g.drops.close(); ride(); assert.equal(g.drops.line.laid, 0); assert.equal(g.drops.ring.on, true);
+    await g.start('free', 'I-405 North'); assert.equal(g.drops.ring.on, false); assert.equal(g.drops.finds.open, false);
+  });
+  await test('the brake gives the car back within half a second', async () => {
+    let worst = 0; for (let i = 0; i < 20; i++) { await fresh(500 + i * 1000); g.pilotTake(); g.fastForward(1 + i * 0.4, {}); if (!g.drops.pilot.on) continue; let k = 0; while (g.drops.pilot.on && k < 240) { g.fastForward(DT, { brake: 1 }); k++; } worst = Math.max(worst, k * DT); assert.equal(g.drops.pilot.ended, 'brake'); assert.equal(g.phys.handling, g.settings.handling); }
+    assert.ok(worst <= A.give + 0.02, `${worst}`); return `${worst.toFixed(2)} s at most`;
+  });
+  await test('a reset, a crash or a new run takes it off and leaves nothing behind', async () => {
+    await fresh(47); g.pilotTake(); g.fastForward(1, {}); g.resetCar(); assert.equal(g.drops.pilot.on, false); assert.equal(g.phys.handling, g.settings.handling);
+    await fresh(48); g.pilotTake(); g.fastForward(1, {}); await fresh(49); assert.equal(g.drops.pilot.on, false); assert.equal(g.drops.driven, 0); assert.equal(g.drops.gems.list.length, 0); assert.equal(g.traffic.cop.ease, 0);
+  });
+}
+console.log(process.exitCode ? 'FAILED' : 'PASS pursuit-autopilot');
+process.exit(process.exitCode ?? 0);

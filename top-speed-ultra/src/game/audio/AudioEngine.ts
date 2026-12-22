@@ -210,6 +210,28 @@ export class AudioEngine {
     g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
   }
   pickup() { this.tone(1320, 0.12, 0.07, 'sine', this.engineBus); this.tone(1980, 0.2, 0.045, 'triangle', this.engineBus); }
+  // the Autopilot (pursuit/Drops.ts): taking the wheel, three clear notes climbing over a soft swell of air; handing it back, the
+  // same three falling to a chime that hangs
+  autopilot(takes: boolean) {
+    if (takes) this.burst(0.7, 'bandpass', 500, 0.28, 0.8, 2600, this.engineBus);
+    const n = takes ? [659.26, 987.77, 1318.5] : [1318.5, 987.77, 1567.98];
+    n.forEach((f, i) => { this.bell(f, takes ? 0.5 : i === 2 ? 1.3 : 0.6, 0.09, i * (takes ? 0.075 : 0.16)); });
+  }
+  // a gem taken: a bright double ping, a step higher for each in the line (a pentatonic, so any order sings); silver, lower and short
+  gem(k: number, gold: boolean) {
+    const f = (gold ? 1046.5 : 698.46) * Math.pow(2, [0, 2, 4, 7, 9][(k - 1) % 5] / 12);
+    this.bell(f, gold ? 0.55 : 0.25, 0.085, 0); if (gold) this.bell(f * 1.5, 0.7, 0.06, 0.07);
+  }
+  // a struck note that keeps its pitch
+  private bell(freq: number, dur: number, gain: number, wait: number) {
+    const ctx = this.ctx; if (!ctx) return;
+    const t = ctx.currentTime + wait;
+    for (const [m, k] of [[1, 1], [2.76, 0.22]] as const) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = freq * m; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain * k, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur * (m > 1 ? 0.4 : 1));
+      o.connect(g); g.connect(this.engineBus); o.start(t); o.stop(t + dur + 0.02);
+    }
+  }
   // a pickup used (owner's Sunday list, 2026-12-17: effects you can feel): an original sting, all synthesized here, one
   // per item: a rising three-note figure on two detuned voices (a fifth over its root) through a filter that opens, over
   // a low swell and an air whoosh. Clear Path climbs bright and quick, Focus Time is lower and slower with a falling
