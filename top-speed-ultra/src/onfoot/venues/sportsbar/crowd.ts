@@ -1337,7 +1337,9 @@ export class Crowd {
     this.unfan(n);
     const s = n.slot ? this.slots.get(n.slot) : null;
     if (s) { this.placeAt(n, s); n.act = this.restAct(n, s); }
-    n.decideAt = this.T + 2;
+    // Give a returning guest the usual continuous-action interval. A short
+    // walk back used to send her off again while the others were still returning.
+    n.decideAt = this.T + 20;
   }
   /** where she goes back to: her slot's stand point (her seat's front for a seat) and the way it faces */
   fanHome(n: Npc) {
