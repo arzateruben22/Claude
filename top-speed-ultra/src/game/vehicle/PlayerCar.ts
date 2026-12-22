@@ -49,7 +49,7 @@ import { clamp, damp, lerp, smoothstep } from '../util';
 import { profileOf } from '../settings';
 import { applyPearl } from '../../ultra/pearl';
 import { AURORA, type CustomerStyle } from '../../ultra/atelier';
-import { buildVespera, cabinPalette, turbineWheel, VESPERA } from '../../ultra/vespera';
+import { buildVespera, cabinPalette, vesperaWheel, VESPERA } from '../../ultra/vespera';
 import { buildCarDoor, type CarDoor, type DoorKind } from '../../preview/car-doors';
 
 export type CarQuality = 'phone' | 'high';
@@ -173,12 +173,16 @@ export class PlayerCar {
   private fitDoor(c: CarConfig) {
     if (this.door) { this.door.dispose(); this.door = null; }
     if (!this.exterior) return;
-    // (on the Vespera body the stock exterior and the Vespera swap with the view: the door rides on the sprung body, and
-    // the stock mirror stays on the stock exterior)
-    const host = this.cherry ? this.body : this.exterior;
-    const mirror = this.cherry ? null : (this.exterior.userData.doorMirror as THREE.Object3D | undefined) ?? null;
+    // (the Vespera's door is a leaf of its own body, already under it (src/ultra/vespera.ts); the stock mirror stays on
+    // the stock exterior, which only the seat sees)
+    if (this.cherry) {
+      this.door = this.cherry.door;
+      if (this.interior?.door) this.door.follow(this.interior.door, this.interior.group);
+      return;
+    }
+    const mirror = (this.exterior.userData.doorMirror as THREE.Object3D | undefined) ?? null;
     this.door = buildCarDoor(c.car, this.doorKind, this.mats, c.quality, mirror);
-    host.add(this.door.group);
+    this.exterior.add(this.door.group);
     // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
     // open from the seat (repair round, 2026-12-21)
     if (this.interior?.door) this.door.follow(this.interior.door, this.interior.group);
@@ -313,6 +317,7 @@ export class PlayerCar {
     if (carChanged) { this.buildCarAndCockpit(c); if (c.finish) this.setPaint(c.paint, c.finish); }
     else if (paintChanged) this.setPaint(c.paint, c.finish ?? null);
     if (this.exterior) fitPlate(this.exterior, c.car, trim.tag);
+    if (!carChanged && this.cherry) fitPlate(this.cherry.group, c.car, trim.tag);
     if (caliperChanged) this.setCaliper(c);   // (the calipers are on the wheels: rebuilt just below)
     if (wheelsChanged) this.buildWheels(c);   // the garage's Wheels tab, or new calipers: only the four wheels are rebuilt
     if (handsChanged) this.buildHands(c);
@@ -325,6 +330,7 @@ export class PlayerCar {
         this.body.add(this.cherry.group);
         const shadow=this.exterior.getObjectByName('contact-shadow');
         if(shadow)this.cherry.group.add(shadow);
+        fitPlate(this.cherry.group,c.car,trim.tag);
         this.interior?.group.traverse(obj=>{
           const m=obj as THREE.Mesh;
           if(m.isMesh && Object.hasOwnProperty.call(cabinPalette,m.name))m.material=cabinPalette[m.name];
@@ -415,12 +421,18 @@ export class PlayerCar {
     for (const [z, track, front] of [[A.zF, A.trackF, true], [A.zR, A.trackR, false]] as [number, number, boolean][]) {
       const r = front ? A.r : rearR(P), k = r / 0.345, scale = new THREE.Matrix4().makeScale(1, k, k);
       for (const out of [1, -1] as const) {
+        if (this.custom === VESPERA) {
+          // (the Vespera's own turbine wheels, its brakes behind them)
+          const steer = new THREE.Group(), spin = new THREE.Group();
+          vesperaWheel(c.quality === 'high', out, front, steer, spin);
+          steer.position.set(out * track, r, z); steer.add(spin); this.root.add(steer);
+          this.wheels.push({ steer, spin, front, r }); continue;
+        }
         const hub = new Kit(), spinKit = new Kit();
         addWheel(hub, { q: c.quality, front, style: c.wheel ?? P.wheel, w: front ? A.wF : A.wR, sidewall: P.sidewall, brand: P.brand }, scale, out, spinKit);
         const steer = new THREE.Group(), spin = new THREE.Group();
         hub.build(this.mats, steer, { shadow: () => false });
         spinKit.build(this.mats, spin, { shadow: (key) => key === 'tyre' || key === 'rimPaint' });
-        if(this.custom===VESPERA)turbineWheel(spin,out,front);
         steer.position.set(out * track, r, z); steer.add(spin);
         this.root.add(steer);
         this.wheels.push({ steer, spin, front, r });
@@ -561,7 +573,8 @@ export class PlayerCar {
   // The live mirrors only render from the seat: from outside they are a few pixels behind the glass.
   /** the cockpit and the arms off while the eye steps out past the door card (Game.stepSide) */
   setCabinHidden(h: boolean) {
-    if (this.interior) this.interior.group.visible = !h;
+    // (from outside the Vespera its own cabin shows, not the donor's cockpit)
+    if (this.interior) this.interior.group.visible = !h && !(this.cherry && this.cherry.group.visible);
     if (this.arms) this.arms.group.visible = !h;
   }
   setOutsideView(v: boolean) {
@@ -790,6 +803,7 @@ export class PlayerCar {
     this.wheelAngle = damp(this.wheelAngle, target, 30, dt);
     if (this.interior) {
       this.interior.wheel.rotation.z = this.wheelAngle;
+      if (this.cherry?.steering) this.cherry.steering.rotation.z = this.wheelAngle;
       // the tach's needle and every car's live cluster (cockpit.ts setInstruments): the speed, the gear, the revs, the
       // power in use (the throttle's share of the power the engine makes at these revs, a display figure), the tune's
       // word, the handling profile, TCS and ABS, and the body's acceleration in g (x right, y forward; the physics' ay is

@@ -5,6 +5,9 @@ import { IOS_APP } from '../platform';
 import { onUltra, registerUltra, ultraSlot } from './bridge';
 import { applyPearl,reduced } from './pearl';
 import { buildVespera, DONOR, VESPERA } from './vespera';
+import { setPlate } from './finish';
+import { contactPatch } from '../preview/car';
+import { shapeFor } from '../preview/car-shape';
 import { buildHover,hoverPose,type Study } from './hoverStudy';
 import type { RevealStage } from '../preview/reveal';
 import { WAKE_ONLY_SECONDS } from '../preview/reveal';
@@ -51,6 +54,17 @@ const KEEP=new Set(['contact-shadow','parked-trim','ultra-plate','pacific-tide']
 export function replaceExterior(g:T.Group,next:T.Group){
   for(const o of g.children)if(!KEEP.has(o.name))o.visible=false;
   g.add(next);
+  // the player's plate moves to the new body's own recess
+  if(next.userData.plateAt){g.userData.plateAt=next.userData.plateAt;const p=g.getObjectByName('ultra-plate');if(p)setPlate(p,g.userData.plateAt);}
+}
+/** the equipped Vespera as the walking pages park it, without building the donor under it (null: not fitted). Its door
+ *  is the body's own (g.userData.coachDoor, read by car-doors.ts addCarDoor) */
+export function parkedVespera(id:CarId,q:Quality){
+  if(fitted(id)!==VESPERA)return null;
+  const g=new T.Group(),A=shapeFor(id).axle,v=buildVespera(q==='high',false,true);
+  g.add(contactPatch(4.78,2.09,[[-A.trackF,A.zF],[A.trackF,A.zF],[-A.trackR,A.zR],[A.trackR,A.zR]],-.03),v.group);
+  g.userData.materials={};g.userData.plateAt=v.group.userData.plateAt;g.userData.coachDoor=v.door;
+  return g;
 }
 export function parkedBody(g:T.Group,id:CarId,q:Quality,earned=true){
   const style=fitted(id,earned);

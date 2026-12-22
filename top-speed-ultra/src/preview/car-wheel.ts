@@ -9,6 +9,8 @@
 //   mesh  (garage option) twenty slim spokes laced in crossing pairs (each pair crosses halfway out), machined faces
 //   blade (garage option) seven blades swept toward the rim like a turbine's (mirrored on the left, as directional
 //                         wheels are)
+//   turbine (OC Vespera)  fourteen thin blades swept and pitched like a turbine's, a dark hub, all in the rim's metal
+//                         (the body's own wheel, src/ultra/vespera.ts; not offered in the garage)
 // The garage's Wheels tab (cars.ts WHEELS) offers each car its own style and one second style.
 // Spoke faces are crowned (a highlight runs along each spoke); the five-bolt styles sit on a boss a third of the
 // rim's radius with chamfered hex nuts in dark recesses, and every open style has a valve stem at the barrel.
@@ -63,15 +65,15 @@ function tyre(w: number, segs: number, grooves: boolean) {
   return lathe(prof, vs, segs, true);
 }
 
-export type WheelStyle = 'twin5' | 'five' | 'cl10' | 'aero' | 'multi' | 'mesh' | 'blade';
+export type WheelStyle = 'twin5' | 'five' | 'cl10' | 'aero' | 'multi' | 'mesh' | 'blade' | 'turbine';
 // sidewall: the tyre's sidewall height as a share of the standard one; below 1 the rim, spokes, hub and brake grow
 // to meet it (a low-profile tyre on a bigger rim, the same outside diameter)
 // brand: whose mark the caliper carries (car-shape's P.brand), which sets the wordmark strip's aspect; absent, the OC
 // Hypercar is known by its low sidewall (no other car has one) or its own rim (multi, offered to no other car)
-export interface WheelOptions { q: 'phone' | 'high'; front: boolean; style?: WheelStyle; w?: number; sidewall?: number; brand?: 'rossini' | 'vela' | 'oc' }
+export interface WheelOptions { q: 'phone' | 'high'; front: boolean; style?: WheelStyle; w?: number; sidewall?: number; brand?: 'rossini' | 'vela' | 'oc'; /** a parked car on a phone: fewer turns round, no inner tyre wall */ plain?: boolean }
 // add one wheel (built for the right side) to a kit; m places it, out = -1 mirrors it for the left
 export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -1, spin?: Kit) {
-  const high = o.q === 'high', segs = high ? 120 : 56, style = o.style ?? 'twin5';
+  const high = o.q === 'high', segs = high ? (o.style === 'turbine' ? 80 : 120) : o.plain ? 32 : 56, style = o.style ?? 'twin5';
   const w = o.w ?? (o.front ? WHEEL.wF : WHEEL.wR), hw = w / 2;
   const S = spin ?? kit;                 // spinning parts can go to their own kit
   const sw = o.sidewall ?? 1, R0 = WHEEL.R, bead = 0.256, sRim = (R0 - (R0 - bead) * sw) / bead;
@@ -99,7 +101,7 @@ export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -
   const lip: [number, number][] = [[0.257, hw - 0.01], [0.268, hw - 0.002], [0.2705, hw + 0.006], [0.2665, hw + 0.0118], [0.256, hw + 0.0132], [0.245, hw + 0.0105], [0.2385, hw + 0.003]];
   put(S, style === 'multi' ? 'rimPaint' : 'machined', lathe(lip, lip.map((p) => p[0] * 6), segs, false));
   const barrel: [number, number][] = [[0.2385, hw + 0.003], [0.236, hw - 0.016], [0.236, -hw + 0.01], [0.246, -hw - 0.004], [0.256, -hw - 0.006]];
-  put(S, 'rimPaint', lathe(barrel, barrel.map((p) => p[1] * 4), high ? 72 : 40, false));
+  put(S, 'rimPaint', lathe(barrel, barrel.map((p) => p[1] * 4), high ? 72 : o.plain ? 20 : 40, false));
 
   // spokes: (centre angle, splay sign) for each spoke, and how each style shapes them. The five-bolt styles' spokes
   // grow from a boss of r 0.082 (34 % of the rim, as forged five-bolt wheels are); the Corsa's centre-lock boss is bigger
@@ -169,6 +171,30 @@ export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -
     for (let i = 0; i <= nR; i++) backRows.push([sideR[i][2], sideL[i][0]]);
     put(S, 'rimPaint', gridGeo(backRows, { flip: false }));
   }
+  if (style === 'turbine') {
+    // each blade is a thin aerofoil: its leading edge stands proud, its trailing edge drops back into the wheel, so the
+    // light slides along it; it sweeps back toward the rim and broadens where it joins the lip
+    const n = high ? 14 : 10, nB = high ? 12 : o.plain ? 6 : 9, nC = high ? 4 : 3, tk = 0.0042;
+    for (let k = 0; k < n; k++) {
+      const pc = (k / n) * Math.PI * 2, front: V3[][] = [], back: V3[][] = [], le: V3[][] = [], te: V3[][] = [];
+      for (let i = 0; i <= nB; i++) {
+        const f = i / nB, r = 0.046 + (0.2375 - 0.046) * f, sweep = pc + 0.82 * Math.pow(f, 1.25);
+        const chord = 0.018 + 0.03 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.86 * f)) + 0.012 * Math.pow(f, 6);
+        const xf = xh + 0.012 + (xr - xh - 0.012) * Math.pow(f, 0.62), pitch = 0.03 * (1 - 0.6 * f) + 0.004;
+        const A: V3[] = [], Bk: V3[] = [];
+        for (let j = 0; j <= nC; j++) {
+          const c = j / nC, a = sweep + (c - 0.5) * chord / r, x = xf - pitch * c * c + 0.0035 * Math.sin(Math.PI * c), t = tk * (0.35 + Math.sin(Math.PI * c));
+          A.push(v3(x, Math.cos(a) * r, Math.sin(a) * r)); Bk.push(v3(x - t - 0.0015, Math.cos(a) * r, Math.sin(a) * r));
+        }
+        front.push(A); back.push(Bk.filter((_p, j) => j % 2 === 0 || j === nC).reverse()); le.push([Bk[0], A[0]]); te.push([A[nC], Bk[nC]]);
+      }
+      put(S, 'machined', gridGeo(front, { flip: false })); if (!o.plain) put(S, 'rimPaint', gridGeo(back, { flip: false }));
+      put(S, 'machined', gridGeo(le, { flip: false })); if (!o.plain) put(S, 'rimPaint', gridGeo(te, { flip: false }));
+    }
+    const hub: [number, number][] = [[0, xh + 0.021], [0.022, xh + 0.0205], [0.03, xh + 0.017], [0.034, xh + 0.012], [0.052, xh + 0.009], [0.056, xh - 0.004], [0.058, xh - 0.034]];
+    put(S, 'dark', lathe(hub, hub.map((p) => p[0] * 6), high ? 36 : o.plain ? 12 : 24, true));
+    put(S, 'machined', lathe([[0.0335, xh + 0.0132], [0.036, xh + 0.0146], [0.0385, xh + 0.0128]], [0, 0.1, 0.2], high ? 36 : o.plain ? 12 : 24, true));
+  }
   if (style === 'aero') {
     // a dished cover from the hub to the rim with five curved turbine slots; behind it, the spokes' shadows.
     // The dish: x = h(r), proud at the rim and 28 mm in at the hub. Slot k runs from t = 0 (r 0.115) to t = 1
@@ -237,12 +263,12 @@ export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -
   // hub: machined face with a centre-cap ring, five bolts in recesses, the badge; the Corsa's is a centre lock
   if (style === 'cl10') {
     const hub: [number, number][] = [[0.0, xh + 0.004], [0.06, xh + 0.004], [0.084, xh - 0.002], [0.098, xh - 0.034]];
-    put(S, 'rimPaint', lathe(hub, hub.map((p) => p[0] * 6), high ? 48 : 24, true));
+    put(S, 'rimPaint', lathe(hub, hub.map((p) => p[0] * 6), high ? 36 : o.plain ? 12 : 24, true));
     const nut = new THREE.CylinderGeometry(0.044, 0.046, 0.028, 6); nut.rotateZ(-Math.PI / 2); nut.translate(xh + 0.016, 0, 0);
     put(S, 'nut', nut.toNonIndexed());
     const cone = latheGeo([[0.0, xh + 0.046], [0.018, xh + 0.044], [0.03, xh + 0.03]], 24, 'x', { flip: true }); put(S, 'chrome', cone);
     const peg = new THREE.CylinderGeometry(0.005, 0.005, 0.012, 8); peg.rotateZ(-Math.PI / 2); peg.translate(xh + 0.006, 0.07, 0); put(S, 'chrome', peg);
-  } else if (style !== 'aero') {
+  } else if (style !== 'aero' && style !== 'turbine') {
     // the boss: a centre-cap ring, a flat bolt face (the bolt circle at r 0.056, its recesses out to 0.0715) and a
     // bevel down to the bell at r 0.082; the mesh style's is machined like its laces
     const hub: [number, number][] = [[0.0, xh + 0.0075], [0.031, xh + 0.0075], [0.0345, xh + 0.0095], [0.038, xh + 0.006], [0.062, xh + 0.004], [0.074, xh + 0.001], [0.0805, xh - 0.008], [hb, xh - 0.034]];
@@ -257,7 +283,7 @@ export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -
       put(S, 'chrome', hex(0.006, 0.0095, 0.003, xh + 0.0195, false));
     }
   }
-  if (style !== 'cl10') {
+  if (style !== 'cl10' && style !== 'turbine') {
     // the badge reads upright: CircleGeometry's u runs to -z (forward), which is right as seen from outboard
     const cap = new THREE.CircleGeometry(style === 'multi' ? 0.042 : 0.0295, 32); cap.rotateY(Math.PI / 2); cap.translate(style === 'aero' ? xr - 0.031 : style === 'multi' ? xh + 0.0105 : xh + 0.0078, 0, 0);
     put(S, 'badge', cap);
@@ -266,7 +292,7 @@ export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -
   // the valve: a rubber stem out of the barrel between two spokes, leaning 25 deg outboard, under a chrome cap (the
   // aero cover hides the barrel, so that style has none). The stem is 'dark' (the recesses' near-black), not 'rubber':
   // in the game every key is a mesh per wheel, and a key of its own would cost four draw calls a car
-  if (style !== 'aero') {
+  if (style !== 'aero' && style !== 'turbine') {
     const av = Math.PI / 2 + (style === 'cl10' || style === 'mesh' ? Math.PI / 10 : style === 'blade' ? 0.6 + Math.PI / 7 : Math.PI / 5);
     const Rv = v3(0, Math.cos(av), Math.sin(av)), dir = Rv.clone().multiplyScalar(-Math.cos(0.436)).setX(Math.sin(0.436));
     const base = Rv.clone().multiplyScalar(0.238).setX(hw - 0.02), tip = base.clone().addScaledVector(dir, 0.028);
@@ -279,7 +305,7 @@ export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -
   // brake: drilled carbon-ceramic friction ring on an anodised bell
   const Rd = o.front ? 0.2 : 0.19, td = o.front ? 0.036 : 0.032, xd = xh - 0.052, xo = xd + td / 2, xi = xd - td / 2, ri = 0.128;
   const ringRows: V3[][] = [];
-  const dsegs = high ? 96 : 48;
+  const dsegs = high ? 96 : o.plain ? 24 : 48;
   for (let i = 0; i <= 3; i++) { const r = ri + (Rd - ri) * (i / 3), row: V3[] = []; for (let j = 0; j <= dsegs; j++) { const a = (j / dsegs) * Math.PI * 2; row.push(v3(xo, Math.cos(a) * r, Math.sin(a) * r)); } ringRows.push(row); }
   const ring = gridGeo(ringRows, { flip: false });
   const ruv = ring.attributes.uv as THREE.BufferAttribute;
@@ -293,7 +319,7 @@ export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -
   // is a mesh per wheel (four draw calls a car)
   put(S, 'dark', lathe([[Rd, xi], [Rd, xo]], [0, 1], dsegs, false));
   const bell: [number, number][] = [[ri + 0.004, xo + 0.0005], [ri - 0.004, xo + 0.016], [hb + 0.002, xo + 0.026], [hb, xh - 0.034]];
-  put(S, 'rimPaint', lathe(bell, bell.map((p) => p[0] * 6), high ? 48 : 24, false));
+  put(S, 'rimPaint', lathe(bell, bell.map((p) => p[0] * 6), high ? 48 : o.plain ? 14 : 24, false));
 
   // caliper (does not spin): a U round the disc edge, rear-top of the disc
   const thc = o.front ? 1.2 : 1.35, span = 0.44;
