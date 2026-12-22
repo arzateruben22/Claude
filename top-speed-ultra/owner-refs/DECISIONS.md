@@ -1933,6 +1933,13 @@ Decided: Chad's hair becomes jet black, slicked and side-parted, smooth and well
 our own blocky style. The brows and the shadow of his beard go black with it. It is a mood, not a copy: no character's face,
 name or symbol appears anywhere. The rest of the look (sunglasses, suit) stands.
 
+## 2026-12-21 ~5:52 PM PT: Chad wears a diamond watch
+
+> Also make Chad have a diamond watch
+
+Decided: a diamond watch on his left wrist, on foot and on his arms on the steering wheel. Our own design, no maker's look or
+logo. Being built with his hair (`claude/chad-hair-2026-12-21`).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
