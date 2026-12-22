@@ -33,6 +33,8 @@ export const CHASE = {
   // ---- 2. the police, by heat
   units: [0, 1, 3, 5, 6, 8],         // the most units out at once, front and back
   tail: [0, 1, 3, 2, 2, 3],          // of them, how many stay on your tail
+  level: [0, 1, 1, 1, 2, 2],         // of the tail, how many come right up to you at once: to your bumper, or beside you to box you in
+  turn: [0, 0, 7, 7, 8, 8], rest: [0, 0, 5, 4, 3, 2.5],   // s a unit has its turn; s nobody does after it
   suv: [0, 0, 0, 0.5, 0.7, 0.8],     // how many of the tail are the heavy SUVs that nudge
   every: [0, 5, 4, 4, 3.5, 3],       // s between reinforcements on your tail
   behind: [55, 95] as [number, number],   // m behind: where reinforcements join (the first of a heat: 40 to 55)

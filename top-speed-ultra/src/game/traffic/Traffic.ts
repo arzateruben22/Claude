@@ -27,7 +27,8 @@ export interface TrafficCar {
   // (Pursuit, crazier, 2026-12-21: src/game/pursuit/) a unit under orders drives at `v` toward the offset `d`, sideways at
   // `lat` m/s at most, in place of the chase below; `off`: how far a car stands out of its lane while the jets go over
   // (Traffic.part); `fast`: the fast car that uses the far left lane now and then, and keeps it
-  order?: UnitOrder | null; off?: number; fast?: boolean;
+  // `wait`: a unit of the tail that hangs back while another has its turn beside you (Squad.ts)
+  order?: UnitOrder | null; off?: number; fast?: boolean; wait?: boolean;
   x: number; z: number; y: number; h: number;          // world pose, refreshed every step
 }
 export interface UnitOrder { v: number; d: number; lat: number }
@@ -49,8 +50,10 @@ export interface TrafficLevel { perKmLane: number; bold: number; speed?: number 
 // `top`, their own top speed (m/s); `ramEvery`, seconds between a cop's bumper taps
 // (Pursuit, crazier) `hang`: m the tail hangs back, no box and no tap, in a breath between waves (0: none); `cap`: the
 // units' own top speed (m/s; 0: none, they always have the pace to close), which only Heat 5 sets: faster and they lose you
+// `tapFrom`: a bumper tap starts from this far back at least (m; 0: from beside you too);
 // `mul`: how much of `close` they use now (the searchlight's doing: quicker inside it, slower while it is lost)
-export interface CopTuning { close: number; top: number; ramEvery: number; hang?: number; cap?: number; mul?: number }
+export interface CopTuning { close: number; top: number; ramEvery: number; hang?: number; cap?: number; mul?: number; tapFrom?: number }
+const WAIT_M = 36;                   // m: how far back a unit waits for its turn beside you
 const BAR_Z = -0.1;                  // the light bar's place along the patrol car
 const COP_PAINT = 0x14171c;          // black (the light bar reads against it)
 
@@ -461,7 +464,7 @@ export class Traffic {
           const T = this.cop, close = T.close * (T.mul || 1), back = playerHere ? player.s - c.s : -1;
           v0 = c.stopT > 0 ? 0 : clamp(back > 160 ? player.v + close * 1.5 : back > 40 ? player.v + close : back > 12 ? player.v + Math.max(4, close * 0.45) : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, back > 0 ? Math.max(T.top, player.v + close) : T.top);   // (owner, 2026-12-01: "where do the cops show up?": at 200 mph they could never reach you; behind you a unit now always has the pace to close)
           // (Pursuit, crazier) a breath: the tail hangs back `hang` m; Heat 5: past the units' own top they lose you
-          const hang = T.hang ?? 0;
+          const hang = c.wait ? Math.max(T.hang ?? 0, WAIT_M) : T.hang ?? 0;
           if (hang > 0 && back > -30 && back < hang + 12) v0 = Math.max(0, player.v + clamp((back - hang) * 0.5, -9, 6));
           if (T.cap) v0 = Math.min(v0, T.cap);
         }
@@ -504,9 +507,9 @@ export class Traffic {
           if (c.decide <= 0) {
             c.decide = 0.5;
             let want = c.lane, flank: number | undefined;
-            if (playerHere && !(this.cop.hang ?? 0)) {
+            if (playerHere && !(this.cop.hang ?? 0) && !c.wait) {
               const back = player.s - c.s, blocked = gap < 90 && vl < v0 - 3;
-              const tap = back > 0 && back <= 32 && (c.ramT ?? 1) <= 0;
+              const tap = back > (this.cop.tapFrom ?? 0) && back <= 32 && (c.ramT ?? 1) <= 0;
               flank = tap ? undefined : this.flankLane(c, list, player, pLane, back);
               if (flank !== undefined) want = flank;
               else if (back > 32) {

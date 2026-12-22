@@ -56,11 +56,12 @@ export class Squad {
   private deck: Card[][] = [];
   private r = rng(1);
   private freshT = -1;                     // s since the heat rose, until its first unit is out
+  private on = true; private turnT = 0; private mate = -1;   // a turn beside you is running; s left of it (or of the rest); whose it was
   private easy = 0;                        // s you have been slow enough for a lost tail to catch up
 
   reset(seed: number, heat = 1) {
     this.r = rng(seed); this.phase = 'free'; this.air = 0; this.wait = 0; this.brakeT = 0; this.near = -1; this.tail = 0; this.spawnT = 2.5; this.waves = 0; this.joined = 0; this.heat = heat; this.first = true;
-    this.log = []; this.deck.length = 0; this.freshT = -1; this.freshAt = -1; this.easy = 0;
+    this.log = []; this.deck.length = 0; this.freshT = -1; this.freshAt = -1; this.easy = 0; this.on = true; this.turnT = 0; this.mate = -1;
     for (const k of this.rows) this.clearRow(k);
   }
   private clearRow(k: Row) {
@@ -104,6 +105,17 @@ export class Squad {
     // the ones that fell too far back give up, and past the tail's number the last one peels off once it is out of the mirror
     if (last && (back > CHASE.drop || (tail > CHASE.tail[h] && back > 130))) this.drop(last);
     for (const c of cops) if (c.path !== v.path && !c.order && Math.hypot(c.x - v.x, c.z - v.z) > 520) this.drop(c);
+
+    // whose turn it is beside you: the nearest `level` of them, for `turn` s, then a rest; the others wait behind
+    this.turnT -= dt;
+    if (this.turnT <= 0) { this.on = !this.on || !CHASE.rest[h]; this.turnT = this.on ? CHASE.turn[h] || 1e9 : CHASE.rest[h]; }
+    let left = this.on ? CHASE.level[h] : 0;
+    for (const c of cops) if (!c.order) c.wait = true;
+    for (; left > 0; left--) {
+      let n: TrafficCar | null = null, d = 1e9;
+      for (const c of cops) { if (c.order || !c.wait || c.path !== v.path) continue; const ds = Math.abs(v.s - c.s) - (c.id === this.mate ? 14 : 0); if (ds < d) { d = ds; n = c; } }
+      if (!n) break; n.wait = false; if (left === 1) this.mate = n.id;
+    }
 
     // reinforcements on the tail
     this.spawnT -= dt;

@@ -129,7 +129,7 @@ export class Chase {
     if (lit !== this.was) { this.was = lit; if (lit === 1) this.on('light', ''); else if (lit === 2) { this.on('dark', this.light.why); this.radio.say('dark', t); } }
     T.cop.hang = this.squad.air > 0 && bar.heat >= 2 ? CHASE.hang : 0;
     T.cop.cap = bar.heat >= 5 ? this.topOwn * CHASE.hold.outrun : 0;
-    T.cop.mul = this.light.close;
+    T.cop.mul = this.light.close; T.cop.tapFrom = 6.5;
 
     // the police
     const waves = this.squad.waves, hard = bar.heat >= 5 ? clamp(bar.held / CHASE.waves.hardAt, 0, 1) : 0;
