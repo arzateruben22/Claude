@@ -74,17 +74,18 @@ async function reveal() {
 async function older() {
   // a case keeps the items it was issued with: with an older one in stock, a new case's own odds are printed too
   const {POOL} = mod.exports, old = {common:['coastal_plate_frame','coastline_tee'],rare:['pacific_tide_underglow','nightwave_bomber'],epic:['prism_garage_lighting','prism_street_set','tempesta'],ultra:['aurora_wrap','aurora_shift_set']};
-  for (const pool of [old,POOL]) {
-    const p = await open(true,{owned:[],cases:[{id:'fixture/0',version:1,cost:0,source:'earned',pool}]});
+  // (near a guarantee the older case uses it up: the new case's table never promises it)
+  for (const [pool,misses,first] of [[old,{},'3%'],[POOL,{},''],[old,{tempestaMisses:3,epicMisses:3,ultraMisses:3},'100%'],[old,{tempestaMisses:1,epicMisses:7,ultraMisses:7},'33%']]) {
+    const p = await open(true,{owned:[],...misses,cases:[{id:'fixture/0',version:1,cost:0,source:'earned',pool}]});
     if (!await p.locator('.store-open').count()) await click(p,'button[aria-label=More]');
     await click(p,'.store-open'); await click(p,'.ur-enter');
     await p.locator('.ur nav button').filter({hasText:'Cases'}).evaluate(b=>b.click());
     await p.waitForSelector('.ur-odds');
     const item = await p.locator('.ur-odds .ur-item-star').allTextContents();
-    assert.deepEqual(item,pool===old?['Tempesta 3%','Tempesta 2.25%']:['Tempesta 2.25%']);
+    assert.deepEqual(item,pool===old?['Tempesta '+first,'Tempesta 2.25%']:['Tempesta 2.25%']);
     assert.equal(await p.locator('[data-new-case]').count(),pool===old?1:0);
     assert(await p.locator('.ur').evaluate(b=>b.scrollWidth<=b.clientWidth+1));
-    if (out && pool===old) { await p.locator('.ur-odds').screenshot({path:`${out}/odds-older-case.png`}); }
+    if (out && first==='3%') { await p.locator('.ur-odds').screenshot({path:`${out}/odds-older-case.png`}); }
     assert.deepEqual(p.errors,[]); await p.close();
   }
   console.log('PASS odds of an older case and of a new one');

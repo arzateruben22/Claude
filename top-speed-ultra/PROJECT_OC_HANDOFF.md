@@ -9,7 +9,8 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/better-clothes-2026-12-22.md` on `claude/pursuit-one`; pictures and checks in
 `control/onfoot/better-clothes-2026-12-22/` and the PROGRESS entry of the same time. Done: the six sets, the wheel, the Wardrobe, the case reveal, one review, one repair.
-Left: merge and release (the joining chat); new sets, one per rarity, only after the owner says yes to the designs in `control/onfoot/outfit-designs-2026-12-22/` (Orange Grove, Pier Club, Santa Ana, High Tide, both fits, front and back; sent 2026-12-22, no answer yet). They are drawn by `tools/outfit-designs/` (`node tools/outfit-designs/shoot.mjs --row`) on the real figure and nothing in `src/` imports them. Left after a yes: the plainer far versions, the wheel cuffs, moving parts checked walking, wardrobe, case, direct-buy and server lists, tests.
+Also done after the owner's yes: Orange Grove, Pier Club, Santa Ana and High Tide in the game, both fits (Muse for the women only), one review, one repair (PROGRESS, same entry; pictures `control/onfoot/new-outfits-2026-12-22/`).
+Left: merge and release (the joining chat; redeploy the Supabase functions with it, the item list is shared); a look at High Tide's cape on a seated player in a venue; a real iPhone.
 
 ## Stadium and exterior review · December 22, 2026 · 12:19 PT
 

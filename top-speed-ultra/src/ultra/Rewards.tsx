@@ -132,8 +132,8 @@ function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}
     <small className="ur-label">Exact odds · next case</small>
     {table(rows)}
     {older&&<><small className="ur-label" data-new-case>Exact odds · a new case</small>
-      <p className="ur-t-note">Your next case is an older one and keeps the items it came with. A case you get now has these odds.</p>
-      {table(quote({...s,cases:[]}).rows)}</>}
+      <p className="ur-t-note">Your next case is an older one and keeps the items it came with. A new case holds the items below. These are its odds with no guarantee or Ultra boost due; your counters on the day you open it apply, and this screen shows its exact odds again before you do.</p>
+      {table(quote({...s,cases:[],epicMisses:0,ultraMisses:0,tempestaMisses:0}).rows)}</>}
     <TempestaOdds s={s} buy={buy} review={review}/>
     <aside className="ur-guarantees" aria-label="Guarantees">
       <small className="ur-label">Guarantees</small>

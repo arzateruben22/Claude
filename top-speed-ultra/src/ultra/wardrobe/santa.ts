@@ -9,7 +9,7 @@ import { shoe } from './crown';
 
 const SAND = 0xb98a56, SAND_E = 0xe0b982, HIDE = 0x4a2c1a, HIDE_E = 0x87583a, STRAP = 0x24150c, SCARLET = 0xd23a22, AMBER = 0xf0a52e, RUST = 0x9c3f22, RUST_E = 0xd57a50, BRASS = 0xdcae5c;
 
-export function santaTop(k: Kit, muse: boolean, preview: boolean) {
+export function santaTop(k: Kit, muse: boolean, preview: boolean, skirted: boolean) {
   const { H, fz, near, far } = k, f = front(k), C = muse ? RUST : SAND, E = muse ? RUST_E : SAND_E, SC = muse ? AMBER : SCARLET, waist = k.half(0.5) / H, sh = k.half(0.77) / H;
   // ---- the fronts, left over right; the storm flap and the yoke behind in leather
   k.plate(B.chest, [[-waist + 0.012, 0.492], [0.02, 0.492], [0.02, 0.77], [-sh + 0.014, 0.77]], 0, 0.008, C, FAB.wool, { edge: E });
@@ -22,8 +22,8 @@ export function santaTop(k: Kit, muse: boolean, preview: boolean) {
   if (!far) for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.2832; k.leaf(B.chest, [Math.cos(a) * 0.026, O + Math.sin(a) * 0.026], a + 0.6, 0.021, 0.009, 0.001, BRASS, true); }
   // ---- the skirts: open in front, split behind, lined in the scarf's colour
   const long = muse ? 0.215 : 0.14;
-  k.sides((sd) => k.drape(sd, (u, v) => { const a = mixN((muse ? 0.42 : 0.2) + 0.14 * v, 1 - 0.02 * v, u), yy = mixN(0.505, long + (1 - u) * (muse ? 0.09 : 0.03), v), wave = 0.012 * v * Math.sin(u * 15 + sd); return k.round(sd, a, 0.011 + 0.075 * v * v * (0.3 + 0.7 * u) + 0.018 * v + wave, yy); },
-    near ? 24 : far ? 4 : 10, near ? 12 : far ? 2 : 5, (u, v) => col(C, 0.95 + 0.14 * Math.sin(u * 15 + sd) * v), FAB.wool, { lining: SC, liningFab: FAB.satin, follow: 0.5, sway: (_u, v) => v * v * 0.6, band: far ? undefined : [0.93, 0.985, HIDE, FAB.leather], facing: far ? undefined : [0.08, HIDE, FAB.leather] }));
+  k.sides((sd) => k.drape(sd, (u, v) => { const a = mixN((muse ? 0.42 : 0.2) + 0.14 * v, 1 - 0.02 * v, u), yy = mixN(0.505, long + (1 - u) * (muse ? 0.09 : 0.03), v), wave = 0.012 * v * Math.sin(u * 15 + sd); return k.round(sd, a, 0.011 + 0.075 * v * v * (0.3 + 0.7 * u) + 0.018 * v + (skirted ? 0.016 * step(0, 0.12, v) : 0) + wave, yy); },
+    near ? 24 : far ? 4 : 10, near ? 12 : far ? 2 : 5, (u, v) => col(C, 0.95 + 0.14 * Math.sin(u * 15 + sd) * v), FAB.wool, { lining: SC, liningFab: FAB.satin, follow: skirted ? 0.55 : 0.5, sway: (_u, v) => v * v * 0.6, band: far ? undefined : [0.93, 0.985, HIDE, FAB.leather], facing: far ? undefined : [0.08, HIDE, FAB.leather] }));
   // ---- the belt, its pouches, the slung strap
   k.belt(0.497, 0.028, 0.0165, HIDE, FAB.leather, { bone: B.hips, edge: HIDE_E, side: 0.012 }); k.plate(B.hips, [[-0.026, 0.478], [0.026, 0.478], [0.026, 0.516], [-0.026, 0.516]], 0.018, 0.006, BRASS, FAB.metal);
   if (!far) k.plate(B.hips, [[-0.016, 0.486], [0.016, 0.486], [0.016, 0.508], [-0.016, 0.508]], 0.0205, 0.0055, HIDE, FAB.leather);
@@ -60,7 +60,7 @@ export function santaBottom(k: Kit, muse: boolean) {
   const { H, y, near, far } = k, kn = y.kneeY / H, b = B.hips;
   if (muse) { // a wrap in two layers, longer on one side
     k.belt(0.489, 0.024, 0.01, HIDE, FAB.leather, { bone: b, edge: HIDE_E });
-    for (const [hem, c, off] of [[0.262, 0x6b2a1a, 0.008], [0.33, AMBER, 0.013]]) k.sides((sd) => k.drape(sd, (u, v) => { const yy = mixN(0.488, hem + (sd > 0 ? 0.045 * (1 - u) : -0.02 * (1 - u)), v); return k.round(sd, u * 0.6 + 0.0001, off + 0.026 * v + 0.005 * v * Math.sin(u * 26), yy); },
+    for (const [hem, c, off] of far ? [[0.275, AMBER, 0.013]] : [[0.262, 0x6b2a1a, 0.008], [0.33, AMBER, 0.013]]) k.sides((sd) => k.drape(sd, (u, v) => { const yy = mixN(0.488, hem + (sd > 0 ? 0.045 * (1 - u) : -0.02 * (1 - u)), v); return k.round(sd, u * 0.6 + 0.0001, off + 0.026 * v + 0.005 * v * Math.sin(u * 26), yy); },
       near ? 18 : far ? 3 : 8, near ? 6 : far ? 1 : 3, (u) => col(c, 0.92 + 0.14 * Math.sin(u * 26)), FAB.wool, { lining: 0x3a1810, follow: 0.55, sway: (_u, v) => v * v * 0.3, band: far ? undefined : [0.9, 0.97, BRASS, FAB.thread] }));
     return;
   }

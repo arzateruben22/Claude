@@ -54,6 +54,7 @@ export function details(m:MeshBuild, l:Look, y:Layout, lod:number, armAngle:numb
     case 'santa_ana_boots': case 'muse_santa_ana_boots': santaShoes(k); break;
     case 'high_tide_shoes': case 'muse_high_tide_shoes': tideShoes(k); break;
   }
+  const skirted = /skirt|wrap/.test(bottom ?? '');
   switch (top) {
     case 'black_crown_bomber': crownTop(k); break;
     case 'muse_ivory_jacket': museTop(k,bag,bottom==='muse_wrap_skirt_tights'); break;
@@ -62,9 +63,9 @@ export function details(m:MeshBuild, l:Look, y:Layout, lod:number, armAngle:numb
     case 'prism_moto': motoTop(k); break;
     case 'plum_double_breasted': plumTop(k); break;
     case 'silver_race_jacket': raceTop(k); break;
-    case 'orange_grove_tee': case 'muse_orange_grove_tee': groveTop(k,top.startsWith('muse')); break;
-    case 'pier_club_jacket': case 'muse_pier_club_jacket': pierTop(k,top.startsWith('muse')); break;
-    case 'santa_ana_coat': case 'muse_santa_ana_coat': santaTop(k,top.startsWith('muse'),bag); break;
+    case 'orange_grove_tee': case 'muse_orange_grove_tee': groveTop(k,top.startsWith('muse'),skirted); break;
+    case 'pier_club_jacket': case 'muse_pier_club_jacket': pierTop(k,top.startsWith('muse'),skirted); break;
+    case 'santa_ana_coat': case 'muse_santa_ana_coat': santaTop(k,top.startsWith('muse'),bag,skirted); break;
     case 'high_tide_coat': case 'muse_high_tide_jacket': tideTop(k,top.startsWith('muse')); break;
   }
   if (gloves === 'santa_ana_gloves') santaGloves(k); else if (gloves) raceGloves(k);
