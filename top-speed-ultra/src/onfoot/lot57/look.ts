@@ -34,6 +34,8 @@ const PIPE: Record<Quality, Pipe> = {
   hd: { retro: false, msaa: 4, bloom: true, ao: false, grade: true, aniso: 8, spots: 0, spotMap: 0, mirror: false, rim: 1.1, fill: 1.05 },
   ultra: { retro: false, msaa: 4, bloom: true, ao: true, grade: true, aniso: 16, spots: 4, spotMap: 1024, mirror: true, rim: 2.1, fill: 1.7 },
 };
+// (a phone: 2x, as in the drive; the page's own caps are main.ts's)
+if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) for (const p of [PIPE.hd, PIPE.ultra]) p.msaa = Math.min(p.msaa, 2);
 /** the golden hour's light: the sun a deeper amber, the sky's light warmer (render time only; Environment keeps its own) */
 const SUN_GOLD = new THREE.Color(1.0, 0.8, 0.56), HEMI_GOLD = new THREE.Color(1.08, 0.94, 0.8);
 

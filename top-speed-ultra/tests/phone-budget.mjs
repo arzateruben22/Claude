@@ -36,7 +36,7 @@ const browser = await chromium.launch({ args }).catch(() => chromium.launch({ ex
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
 await ctx.addInitScript(gpuMemInit);
 await ctx.addInitScript((g) => {
-  if (!sessionStorage.getItem('pb')) { sessionStorage.setItem('pb', '1'); if (g) localStorage.setItem('tsu.settings', JSON.stringify({ quality: g === 'retro' ? 'low' : g, style: g === 'retro' ? 'retro' : 'standard', adaptive: false })); }
+  if (!sessionStorage.getItem('pb')) { sessionStorage.setItem('pb', '1'); if (g) localStorage.setItem('tsu.settings', JSON.stringify({ quality: g === 'retro' ? 'low' : g, style: g === 'retro' ? 'retro' : 'standard', adaptive: false, qualityChosen: true })); }
   // count every decoded buffer (Web Audio keeps float32 samples: 4 bytes a frame a channel)
   window.__audio = { n: 0, bytes: 0, secs: 0 };
   const P = (window.BaseAudioContext || window.AudioContext)?.prototype;
