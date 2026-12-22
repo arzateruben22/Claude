@@ -17017,3 +17017,69 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - Phone 48/50 on a busy machine; the two misses (compass and Minimal map, sky camera) passed when run again alone (5/5).
 - chad-fans 104 of 105: one fan sat back down in another chair (Henry, 2.83 m away); shipped knowingly, the crowd job covers seating.
 - Queue tool: type checks now have their own lane; v96's last checks had waited 24 minutes behind about 50 queued jobs.
+
+## 2026-12-22 ~1:02 AM PT · The menu's cars in HD, also while you swipe (branch claude/menu-cars-hd-2026-12-21, local)
+
+Owner: "And make sure they look HD on the main menu as well too when navigating between cars". Brief:
+`owner-refs/briefs/menu-cars-hd-2026-12-21.md`. From `claude/pursuit-one` 1908419ea. A machine restart cut the job in
+two at ~7:30 PM PT; the build is the same one throughout (commit 93689892c, `dist` of 7:27 PM PT).
+
+How it works now (three small parts the menu rebuild can reuse):
+- `src/game/carPictures.ts`: every card's car is an encoded image, never a canvas. 8 pictures ship with the game (six cars,
+  the earned OC Hypercar, the OC Vespera; WebP 1,200 x 675), made by the game's own stage with
+  `node tools/car-pictures.mjs`. A repainted car's own picture is drawn at the phone's real pixels, encoded as JPEG 0.9
+  (Safari cannot encode WebP), decoded, then swapped in; its canvas is freed at once.
+- `src/ui/CarPicture.tsx`: `CarPicture` (the image), `LiveCar` (the live car, cross-fading over it in 160 ms), `CarView`
+  (both). The pictures of the cars beside the middle one are made first.
+- `src/game/fullModel.ts`: the menu shows the full model whatever the driving setting, with a memory check for phones. A
+  phone that failed it keeps the simpler model and the sharp pictures.
+- The OC Vespera, when fitted, shows on the home card, the garage card, the live car and the car behind the menu.
+
+Before (v93's code) and after, 393 x 852 at 3 pixels a point, Retro Low, headless Chromium:
+
+| | before | after |
+|---|---|---|
+| garage swipe, 145 frames, 184 cards: edge energy against the live full model at real pixels | mean 0.53, least 0.46 | mean 1.02, least 0.95 |
+| the same, finest detail | mean 0.14, least 0.10 | mean 1.06, least 0.91 |
+| settled card, edge energy | 0.49 to 0.55 (OC Hypercar 0.80) | 1.00 |
+| home strip swipe, 37 frames, 119 cards: edge / finest detail, least | 0.64 / 0.25 | 1.00 / 0.99 |
+| cards with their car's image as the garage opens | 0 of 6 | 6 of 6 |
+| own pictures ready as the menu comes up | 3 of 6, the rest 39.3 s later here | 6 of 6 |
+| canvas memory, swipe / at rest | 56.49 / 59.64 MB | 34.67 / 41.57 MB |
+| of it the cars' | 8.29 / 10.06 MB | 0 / 1.99 MB |
+| hand-over to the live car | a still stayed up, no fade | size 0.0 %, colour at most 2.3 %, 11 frames |
+| menu, `phone-budget`: GPU (model) / its peak | 106.6 / 121.8 MB | 93.4 / 93.4 MB |
+| menu, `phone-budget`: JS heap | 103.9 MB | 101.3 MB |
+| Pursuit, `phone-budget`: GPU / peak / heap | 95.5 / 129.8 / 177.5 MB | 95.5 / 104.5 / 173.1 MB |
+
+The "before" `0 of 6` counts images, and that build used canvases, so it does not mean its cards were empty; blank cards
+in the swipe were 0 in both. The single file grew from 15,042,534 to 15,568,665 bytes (+526 KB): the 8 pictures are
+380 KB, 506 KB once encoded in the page.
+
+Checks:
+- `npx tsc --noEmit -p .`: exit 0. `npm run build`: ok.
+- `node tests/menu-cars-hd.mjs` (new): 7 of 7 passed.
+- `tests/regression.mjs --only=phone --check=...` (cars, cards, carousel, safe areas, the v92 "menu cars" checks): 14/14.
+- `tests/regression.mjs --only=modes,progression,launch,store,store-founders,economy-garage,economy-phone,scarlatta
+  --check=...`: 24/28. The four failures were in store-founders (2) and economy-phone (2). `--check` had skipped the
+  earlier checks in those groups, which buy the finishes and drive the miles. Both groups run whole,
+  without `--check`: 12/12, those four included.
+- `node tests/phone-budget.mjs`: exit 0, no page errors.
+- `node --test tests/ultra-garage.mjs`: 7 of 8, then 8 of 8 after its hand-made Game was given the new `stillSaving` field.
+
+Three existing tests were changed: `regression.mjs` reads a card as an image, not a canvas; `ultra-garage.mjs` expects the
+full model on Low; and the new field above.
+
+Not done, or not as the brief says:
+- No real iPhone. Decode speed, memory and the smoothness of the swipe on a phone are not measured.
+- Picture sizes: 40 to 52 KB, so three are a little over "about 50 KB". At their own size they hold 95 to 97 % of the live
+  car's edge energy but 82 to 87 % of its finest detail; on a card, scaled down, the least is 91 %.
+- The car behind the menu has the full model's shape in the setting's own materials (the full textures cost about 9 MB).
+- After a car's live view has been seen once, its picture stands in for it for the rest of the visit.
+- The OC Halo and OC Monarch are not in: they cannot be fitted yet. `BODY_PAINT` and `wearBody` in `atelier.ts` are where
+  they join.
+- `claude/pursuit-one` has moved on; this branch is not merged with it. If a merged change alters a car or the stage, run
+  `node tools/car-pictures.mjs` again (the `shipped` check fails until then).
+
+Pictures: `control/ui/menu-cars-hd-2026-12-21/`. Look first at `compare-moving-vs-settled-zoom.png`,
+`compare-home-strip.png` and `compare-garage-mid-swipe.png`.

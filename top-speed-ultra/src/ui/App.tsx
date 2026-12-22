@@ -9,7 +9,7 @@ import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
 import { Atelier } from '../ultra/CollectionStage';
-import { AURORA,isAppearance,type Design } from '../ultra/atelier';
+import { AURORA,BODY_PAINT,isAppearance,type Design } from '../ultra/atelier';
 import { watchUltraPreview as watchStudio } from '../ultra/bridge';
 import { returnToRewards as leaveStudio } from '../ultra/returnRoute';
 import garageMap from './assets/loading-oc.webp';
@@ -64,7 +64,8 @@ import { storeReturnPending } from '../store/payments';
 import { equippedPaint, equipPaint } from '../store/locker';
 import { has } from '../store/entitlements';
 import { FoundersCollection } from './Founders';
-import type { StageLook } from '../game/Game';
+import type { CarLook } from '../game/Game';
+import { CarPicture, CarView } from './CarPicture';
 import { OcLockup } from './Mark';
 import {ProfileMedal} from '../ultra/Rewards';
 import {returnToRewards as returnAfterPreview, forgetReward} from '../ultra/returnRoute';
@@ -391,7 +392,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         intro: (phase) => setIntroUi(phase),
         corner: (c) => update({ corner: c }),
         foot: (on) => { setRadial(null); setRadioOpen(false); setPanel(null); setScreen(on ? 'foot' : 'playing'); },
-      });
+      }, { menuCar: !DEVICE_TEST && !DIRECT_LINK && !benchBoot });
     } catch (e) {
       setError('This game needs WebGL 2, and this browser or device has it turned off. ' + String((e as Error).message || ''));
       return;
@@ -437,15 +438,16 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   }, []);
 
   const loadingOn = (screen === 'loading' || busy || benchBoot || !!stillsBoot) && !error;
-  // the menu's car pictures: once the menu is up (under the loading screen) and the graphics check is done, wait for every
-  // card's still (ShowroomStill marks its canvas data-ready) or STILLS_MAX_MS, whichever comes first
+  // the menu's car pictures: once the menu is up (under the loading screen) and the graphics check is done, wait until every
+  // card shows its car's own picture (CarPicture marks it data-ready: the shipped ones at once, a repainted car's when it is
+  // made) or STILLS_MAX_MS, whichever comes first
   useEffect(() => {
     if (!stillsBoot || benchBoot || screen !== 'menu' || busy || error) return;
     const t0 = performance.now();
     const id = window.setInterval(() => {
-      const cv = [...document.querySelectorAll<HTMLCanvasElement>('.mp-car .car-still')], ready = cv.filter((c) => c.dataset.ready === '1').length;
-      if ((cv.length > 0 && ready === cv.length) || performance.now() - t0 > STILLS_MAX_MS) { window.clearInterval(id); setStillsBoot(null); return; }
-      setStillsBoot((s) => (s && (s.ready !== ready || s.total !== cv.length) ? { ready, total: cv.length } : s));
+      const pics = [...document.querySelectorAll<HTMLElement>('.mp-car .car-still')], ready = pics.filter((c) => c.dataset.ready === '1').length;
+      if ((pics.length > 0 && ready === pics.length) || performance.now() - t0 > STILLS_MAX_MS) { window.clearInterval(id); setStillsBoot(null); return; }
+      setStillsBoot((s) => (s && (s.ready !== ready || s.total !== pics.length) ? { ready, total: pics.length } : s));
     }, 150);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -458,6 +460,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   }, [loadingOn]);
 
   const inMenu = screen === 'menu' && !directTitle && !busy && !error;
+  useEffect(() => { if (inMenu) game.current?.dressMenuCar(); }, [inMenu]);   // (a page that opened on something else: the menu's car takes the full model now)
   // in a drive the queue rations rewards and tips (notices.ts quiet)
   useEffect(() => { notices.quiet = !inMenu; }, [notices, inMenu]);
   // The graphics check: on this device's first run it starts on its own on the menu (about 5 s, Skip on its card); Settings
@@ -1375,9 +1378,10 @@ function useMedia(q: string) {
 // the garage, where its card says what opens it. The garage keeps the rest (paints, wheels, the car's numbers).
 function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Settings['paints']; onPick: () => void; onLocked: () => void }) {
   const book = game.profile, owner = game.ownerMode, p = book.p;
+  const cars = IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles), at = cars.findIndex((c) => c.id === game.carId);
   return (
-    <div className="mp-cars" role="radiogroup" aria-label="Your car">
-      {(IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles)).map((c) => {
+    <div className="mp-cars" role="radiogroup" aria-label="Your car" onScroll={() => game.holdStills()}>
+      {cars.map((c, i) => {
         const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
         const miles = (CAR_MILES as Record<string, number>)[c.id];
         const tl = c.id === TEMPESTA.car ? tempestaLine() : null;
@@ -1395,9 +1399,9 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
             <i className="sw" aria-hidden="true" style={{ background: '#' + hex.toString(16).padStart(6, '0') }} />
             <b>{c.name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
             {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
-            {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its showroom still, built behind the
-                loading screen (App: stillsBoot) and kept for the session */}
-            <span className="mp-car-img" aria-hidden="true"><ShowroomStill game={game} car={c.id} paint={paint} look={worn} /></span>
+            {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
+                repainted car's own is made behind the loading screen (App: stillsBoot), the ones by the car you drive first */}
+            <span className="mp-car-img" aria-hidden="true"><CarPicture game={game} look={{ car: c.id, paint, look: worn, fit: true }} near={Math.abs(i - Math.max(0, at))} /></span>
           </button>
         );
       })}
@@ -1474,7 +1478,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
           {/* (owner, 2026-11-24: "when changing the paint have the car be displayed as well") the car on the showroom stage,
               repainted and re-wheeled live as a pick is made; on a phone it stays at the top while the picks scroll */}
           <div className="style-stage">
-            <div className="paint-stage car-stage"><ShowroomStage game={game} car={car.id} paint={now} look={st} rim={rim} label={`The ${car.name} in ${wearing} on ${rimName}, on the garage's showroom stage`} /></div>
+            <div className="paint-stage car-stage"><CarView game={game} look={{ car: car.id, paint: now, look: st, rim, own: true }} live label={`The ${car.name} in ${wearing} on ${rimName}, on the garage's showroom stage`} /></div>
             <p className="style-now"><b>{car.name}</b><span>{wearing}{st?.caliper ? ' · matching calipers' : ''} · {rimName}</span></p>
           </div>
           <button type="button" className="oc-studio-go" onClick={()=>setStudio(AURORA)}>Ultra collection · Aurora &amp; Vespera ›</button>
@@ -1515,26 +1519,33 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
       );
     })()}
     {/* named for its car: the menu's Drive dock stays on screen beside the garage, and is the only plain "Drive" */}
-    {tab === 'cars' && <CarCarousel cars={(IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles))} start={game.carId} onMove={() => game.holdStills()} peek={wide ? (c, show) => { const pt = paintForEdition(c, settings.paints, game.hypercarEdition), wn = equippedPaint(c.id); return <button type="button" className="car-peek" onClick={show} aria-label={`Show the ${c.name}`}><span className="car-peek-img"><ShowroomStill game={game} car={c.id} paint={pt} look={wn} /></span><b>{c.name}</b></button>; } : undefined} cls={(c) => (game.carId === c.id ? ' on' : '') + (c.founder ? ' founder' : '') + (c.pack ? ' pack' : '') + (pr.glowing(c.id) ? ' unlocked-now' : '')} card={(c, centred, near) => {
+    {tab === 'cars' && <CarCarousel cars={(IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles))} start={game.carId} onMove={() => game.holdStills()} peek={wide ? (c, show) => { const pt = paintForEdition(c, settings.paints, game.hypercarEdition), wn = equippedPaint(c.id); return <button type="button" className="car-peek" onClick={show} aria-label={`Show the ${c.name}`}><span className="car-peek-img"><CarPicture game={game} look={{ car: c.id, paint: pt, look: wn, own: true, fit: true }} near={1} /></span><b>{c.name}</b></button>; } : undefined} cls={(c) => (game.carId === c.id ? ' on' : '') + (c.founder ? ' founder' : '') + (c.pack ? ' pack' : '') + (pr.glowing(c.id) ? ' unlocked-now' : '')} card={(c, centred, away) => {
         const f = figures(c), owned = p.vehicles.includes(c.id), driving = game.carId === c.id, std = !!c.founder && game.hypercarEdition === 'standard', glow = pr.glowing(c.id);
         const locked = !owner && !owned, miles = (CAR_MILES as Record<string, number>)[c.id];
         // a pack's car (the Rossini Scarlatta, castPack.ts): locked until the pack's grant, or a test build's TEST switch
         const pack = c.pack ? packOffer() : null, byTest = !!pack && owned && !packCarOwned();
         // chosen: the Founder Edition's lights wake, on its stage and on the car (Game.applyCarChoice)
         const chosen = () => { if (c.founder && !std) game.playReveal('wake'); };
-        const paint = paintForEdition(c, settings.paints, game.hypercarEdition), worn = equippedPaint(c.id);
+        const paint = paintForEdition(c, settings.paints, game.hypercarEdition), worn = equippedPaint(c.id), fe = !!c.founder && !std;
+        // (a fitted body's own colour: the paint is under it)
+        const body = game.bodyOn(c.id), cover = body ? BODY_PAINT[body] : null, swatch = '#' + (cover?.hex ?? worn?.hex ?? paint).toString(16).padStart(6, '0');
         return (<>
-            {/* the centred car on its stage (the Founder Edition's own reveal, or the showroom); a neighbour shows a still of its
-                own model in its paint (Game.showroomStill, rendered once per car and paint) */}
-            {centred ? (c.founder && !std ? <FounderStage game={game} /> : <div className="car-stage"><ShowroomStage game={game} car={c.id} paint={paint} look={worn} label={`The ${c.name} on the garage's showroom stage. A model built in code.`} /></div>)
-              : <div className="car-stage car-ph" aria-hidden="true"><ShowroomStill game={game} car={c.id} paint={paint} look={worn} urgent={near} /></div>}
+            {/* every card shows its car's picture, sharp while it moves; the centred one's live car takes over from it once it
+                has settled (the Founder Edition on its own reveal stage). One element whatever the card is, so the picture
+                stays put as the live car comes and goes (CarPicture.tsx) */}
+            <div className={!centred ? 'car-stage car-ph' : fe ? 'fe-stage' : 'car-stage'} aria-hidden={centred ? undefined : true}>
+              <CarView game={game} look={{ car: c.id, paint, look: worn, own: true, fit: true } satisfies CarLook} near={away} live={centred} reveal={fe}
+                label={fe ? 'The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake. A procedural model built in code.' : `The ${c.name} on the garage's showroom stage. A model built in code.`} />
+              {centred && fe && <><p className="fe-cap" aria-hidden="true"><b>Founder Edition</b><span>{plaqueNumber()}</span></p>
+                <button className="btn fe-replay" onClick={() => game.playReveal('reveal')}>Replay reveal</button></>}
+            </div>
             {locked && <span className="car-lock"><Ico name="lock" />{c.founder ? "Founders' Road · free" : pack ? `${pack.name} · ${pack.age}+` : c.id === TEMPESTA.car ? `After Hours Cases · Epic` : miles ? `Opens at ${miles} mi` : 'Locked'}</span>}
             <div className="car-info">
-            <div className="carhead"><span className="paint" title={worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">Earned · Founders' Road</span> : <span className="chip ice">Founder Edition</span>)}{pack && <span className="chip ice pack">{byTest ? 'Pack car · TEST' : 'Pack car'}</span>}</div>
+            <div className="carhead"><span className="paint" title={cover ? cover.name : worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: swatch }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">Earned · Founders' Road</span> : <span className="chip ice">Founder Edition</span>)}{pack && <span className="chip ice pack">{byTest ? 'Pack car · TEST' : 'Pack car'}</span>}</div>
             <small className="car-stats">{([[f.hp.toLocaleString(), 'hp', 'Power'], [String(f.zeroSixty), 's', '0-60 mph'], [String(f.topMph), 'mph', 'Top speed'], [c.mass.toLocaleString(), 'kg', 'Weight']] as const).map(([v, u, l], i, a) => <span key={i}><strong><b>{v}</b> {u}</strong><em>{l}</em>{i < a.length - 1 && <i className="sep"> ·</i>}</span>)}</small>
             {/* the paint it wears (and the Founder Edition's lights), as swatches with their names (the wide garage) */}
             <p className="car-swatches">
-              <span><i style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} />{worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : (PAINTS[c.id] ?? []).find((x) => x.hex === paint)?.name ?? 'Paint'}</span>
+              <span><i style={{ background: swatch }} />{cover ? cover.name : worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : (PAINTS[c.id] ?? []).find((x) => x.hex === paint)?.name ?? 'Paint'}</span>
               {c.founder && !std && <span><i style={{ background: '#' + FOUNDER_ICE.core.toString(16).padStart(6, '0') }} />{FOUNDER_ICE.name}</span>}
             </p>
             {/* DRIVE right under the name and numbers: on a phone's first screen with the car (owner, 2026-11-24) */}
@@ -1578,143 +1589,12 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
   </>;
 }
 
-// the OC Hypercar's reveal stage, at the top of its garage card (Game.openReveal: the car on a turntable in a dark
-// showroom while its lights wake and a light sweeps over it). It plays by itself the first time on this device, then
-// shows its last frame with a button to play it again; with reduced motion it shows the last frame and nothing moves.
-const REVEAL_SEEN = 'tsu.founderReveal';
-function FounderStage({ game }: { game: Game }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  // (a layout effect: the canvas is sized and seeded with the car's frame before the browser first paints it, never an
-  // empty box; Game.seedStage)
-  useLayoutEffect(() => {
-    const cv = ref.current; if (!cv) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.max(16, Math.round(cv.clientWidth * dpr)); cv.height = Math.max(9, Math.round(cv.clientHeight * dpr));
-    game.seedStage(cv);
-    let seen = false;
-    try { seen = localStorage.getItem(REVEAL_SEEN) === '1'; } catch { /* a convenience */ }
-    // a moment for the panel to paint first: building the stage takes a beat
-    const id = window.setTimeout(() => {
-      game.openReveal(cv, !seen);
-      if (!seen) try { localStorage.setItem(REVEAL_SEEN, '1'); } catch { /* a convenience */ }
-    }, 60);
-    return () => { window.clearTimeout(id); game.closeReveal(); };
-  }, [game]);
-  return (
-    <div className="fe-stage">
-      <canvas ref={ref} role="img" aria-label="The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake. A procedural model built in code." />
-      <p className="fe-cap" aria-hidden="true"><b>Founder Edition</b><span>{plaqueNumber()}</span></p>
-      <button className="btn fe-replay" onClick={() => game.playReveal('reveal')}>Replay reveal</button>
-    </div>
-  );
-}
-
-// The garage's showroom (owner, 2026-11-24): any car on the reveal stage's turntable, still at its hero angle, in the
-// paint asked for; a new paint repaints it live (Game.openReveal with a car, Game.setRevealPaint). One stage at a time:
-// the Vehicles carousel's centred card or the Paint tab's car. The stage is built a beat after it is asked for, so
-// swiping past a car builds nothing.
-function ShowroomStage({ game, car, paint, look = null, rim, label }: { game: Game; car: string; paint: number; look?: StageLook | null; rim?: ReturnType<typeof wheelFor>; label: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const paintNow = useRef(paint), lookNow = useRef(look), shown = useRef('');
-  paintNow.current = paint; lookNow.current = look;
-  // (a layout effect: the new canvas is sized and shows the car's still, or the empty showroom while the car is built,
-  // before the browser first paints it; the live stage replaces it only with a real frame: Game.seedStage, renderReveal)
-  // (the same car on other wheels, 2026-12-02: the canvas keeps the car's picture until the re-wheeled car has drawn)
-  // (`own`: the car you drive shows its equipped garage lighting and underglow here, Game.stageShow)
-  useLayoutEffect(() => {
-    const cv = ref.current; if (!cv) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(16, Math.round(cv.clientWidth * dpr)), h = Math.max(9, Math.round(cv.clientHeight * dpr));
-    const own = car === game.carId;
-    if (shown.current !== car || cv.width !== w || cv.height !== h) {
-      cv.width = w; cv.height = h;
-      game.seedStage(cv, { car, paint: paintNow.current, look: lookNow.current, rim, own });
-    }
-    shown.current = car;
-    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current, look: lookNow.current, rim, own }), 220);
-    return () => { window.clearTimeout(id); game.closeReveal(); };
-  }, [game, car, rim]);
-  useEffect(() => { game.setRevealPaint(paint, lookNow.current); }, [game, paint, look?.id]);
-  return <canvas ref={ref} role="img" aria-label={label} />;
-}
-// a neighbour in the carousel: a still of the car's own model in its paint (Game.showroomStill renders it once, on the
-// showroom stage at its hero angle, and keeps it; the live stage is the centred card's alone)
-// (`urgent`: the card the carousel is settling on, whose still goes to the head of the queue; until a still lands the
-// canvas shows the empty showroom, never a black box: Game.seedStage)
-// (owner, 2026-12-21 from his iPhone, v88: the Race menu with no car in any card, after a session of driving. iOS Safari
-// past its total canvas memory gives a new canvas no 2D context, and this card drew nothing into it yet said it was
-// ready, for good. A card is ready only once its picture is really on it: a canvas with no context is swapped for a new
-// one and tried again, with a pause that grows to 4 s; a card first laid out at no size draws again once it has one;
-// and a card that goes hands its canvas's memory back at once.)
-function stillDrawn(cv: HTMLCanvasElement, g: CanvasRenderingContext2D) {
-  try {
-    const y = Math.floor(cv.height / 2), d = g.getImageData(0, y, cv.width, 1).data;
-    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
-    return false;
-  } catch { return true; }   // (a canvas that can't be read back: the draw is taken as done)
-}
-function ShowroomStill({ game, car, paint, look = null, urgent = false }: { game: Game; car: string; paint: number; look?: StageLook | null; urgent?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [gen, setGen] = useState(0);   // (a new canvas element, when the last one could not be drawn on)
-  const [backup, setBackup] = useState<string | null>(null);   // (meanwhile, the car's last good still as an image)
-  const tries = useRef(0);
-  useLayoutEffect(() => {
-    let done = false, retry = 0, drawnAt = '';
-    const target = (cv: HTMLCanvasElement) => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      return [Math.max(16, Math.round(cv.clientWidth * dpr)), Math.max(9, Math.round(cv.clientHeight * dpr))] as const;
-    };
-    const size = (cv: HTMLCanvasElement) => { const [w, h] = target(cv); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };
-    // the canvas can't be drawn on: a fresh element after a pause (the memory may be back by then)
-    const again = () => {
-      if (retry || done) return;
-      setBackup(game.showroomStillUrl(car, paint, look));
-      const wait = Math.min(4000, 250 * 2 ** Math.min(4, tries.current++));
-      retry = window.setTimeout(() => { retry = 0; const cv = ref.current; if (cv) { delete cv.dataset.ready; cv.width = 0; cv.height = 0; } setGen((n) => n + 1); }, wait);
-    };
-    const draw = () => {
-      const cv = ref.current; if (!cv) return false;
-      const still = game.showroomStill(car, paint, urgent, look); if (!still) return false;
-      size(cv);
-      const g = cv.getContext('2d');
-      if (!g) { again(); return true; }   // (true: stop listening; `again` mounts a new canvas, whose effect listens afresh)
-      g.clearRect(0, 0, cv.width, cv.height);
-      g.drawImage(still, 0, 0, cv.width, cv.height);
-      if (!stillDrawn(cv, g)) { again(); return true; }
-      cv.dataset.ready = '1'; tries.current = 0; drawnAt = `${cv.width}x${cv.height}`;
-      setBackup(null);
-      return true;
-    };
-    let off = () => {};
-    if (!draw()) {
-      const cv = ref.current;
-      if (cv) { size(cv); if (cv.getContext('2d')) game.seedStage(cv, { car, paint, look }, urgent); else again(); }
-      off = game.onShowroomStill(() => { if (draw()) off(); });
-    }
-    // drawn at one size and now laid out at another (first laid out with no width, under a sheet or a hidden menu): again
-    const cv0 = ref.current;
-    const ro = cv0 && typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
-      const cv = ref.current; if (!cv || !cv.dataset.ready) return;
-      const [w, h] = target(cv); if (`${w}x${h}` !== drawnAt) draw();
-    }) : null;
-    if (cv0) ro?.observe(cv0);
-    return () => {
-      done = true; off(); ro?.disconnect(); if (retry) window.clearTimeout(retry);
-      // (the card's canvas memory handed back as it goes, iOS counts a canvas until it is collected; a card that stays
-      // draws again at once in the next run of this effect, before the browser paints)
-      if (cv0) { delete cv0.dataset.ready; cv0.width = 0; cv0.height = 0; }
-    };
-  }, [game, car, paint, urgent, look?.id, gen]);
-  return <>
-    <canvas key={gen} ref={ref} className="car-still" />
-    {backup && <img className="car-still-img" src={backup} alt="" decoding="async" />}
-  </>;
-}
 // The Vehicles tab as a carousel (owner, 2026-11-24: "make a carousel effect for the car selection"): one card centred
 // and large with its car on the stage, the neighbours peeking at the edges; a swipe (scroll-snap), the arrows, or the
 // arrow keys move it. Every card stays in the page (a screen reader and the Tab key reach each, with its name and "n of
 // m"; focusing a card centres it), and each card keeps its own Drive. The garage opens on the car you drive.
 type GarageCar = ReturnType<typeof garageCars>[number];
-function CarCarousel({ cars, start, card, cls, peek, onMove }: { cars: GarageCar[]; start: string; card: (c: GarageCar, centred: boolean, near: boolean) => ReactNode; cls: (c: GarageCar) => string; peek?: (c: GarageCar, show: () => void) => ReactNode; onMove?: () => void }) {
+function CarCarousel({ cars, start, card, cls, peek, onMove }: { cars: GarageCar[]; start: string; card: (c: GarageCar, centred: boolean, away: number) => ReactNode; cls: (c: GarageCar) => string; peek?: (c: GarageCar, show: () => void) => ReactNode; onMove?: () => void }) {
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(() => Math.max(0, cars.findIndex((c) => c.id === start)));
   // the stage follows the centred card once it has settled (a fast swipe past three cars, or three quick taps of an
@@ -1772,7 +1652,7 @@ function CarCarousel({ cars, start, card, cls, peek, onMove }: { cars: GarageCar
         {cars.map((c, i) => (
           <div key={c.id} className={'gcell driver car' + cls(c) + (i === at ? ' centred' : '')} data-car={c.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${n}: ${c.name}`}
             tabIndex={-1} onFocus={(e) => { if (i !== at && (e.target as HTMLElement).matches(':focus-visible')) go(i); }} onClick={() => { if (i !== at) go(i); }}>
-            {card(c, i === shown && i === at, i === at)}
+            {card(c, i === shown && i === at, Math.abs(i - at))}
           </div>
         ))}
       </div>
