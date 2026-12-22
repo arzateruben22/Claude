@@ -64,7 +64,7 @@ const lines=data.strips.map((row,id)=>{
   // lane would swing about at every point.
   for(let i=0,a=0,b=0;i<n;i++) { while(at[i]-at[a]>10) a++; while(b<n-1 && at[b]-at[i]<10) b++; h[i]=Math.atan2(X(b)-X(a),Z(b)-Z(a)); }
   return {row,at,h,len:at[n-1],right:row[0],left:row[1],taper:!!data.widths[id]};
-}).filter(l=>!l.taper && l.len>1000);
+}).filter((l,id)=>id<data.openings && !l.taper && l.len>1000);   // the bare strips at an opening are crossed, not driven along
 const freeways=lines.filter(l=>l.len>20000), streets=lines.filter(l=>l.len<=5000);
 function place(line,s,lat) {
   const {at,h,row}=line; let lo=0, hi=at.length-1;
@@ -83,7 +83,7 @@ class Driver {
     this.car=CARS[i%CARS.length]; this.top=CAR_LIMITS[this.car].top.race*.99;
     this.look={car:this.car,paint:i*7919&0xffffff,plate:'OC'+String(i%10000).padStart(4,'0'),character:CAST_IDS[i%CAST_IDS.length]};
     this.base=between(15,110); this.loss=between(0,.03); this.jitter=between(3,25);
-    this.poseAt=new Float64Array(256); this.v256=new Float64Array(256); this.wireAt=new Float64Array(256);
+    this.poseAt=new Float64Array(256); this.v256=new Float64Array(256); this.wireAt=new Float64Array(256); this.spot=[];
     this.fresh();
   }
   fresh() {
@@ -178,6 +178,7 @@ class Driver {
     if(now-this.ping>=5000) { this.ping=now; this.say('{"type":"ping","sent":'+now+'}'); }
     const {p}=this;
     this.poseAt[++this.seq&255]=now; this.v256[this.seq&255]=this.speed;
+    this.spot[this.seq&255]=[p.x,p.y,p.z,turned(this.travel)].map(n=>+n.toFixed(2));
     this.say(JSON.stringify({type:'state',packet:{seq:this.seq,t:now-this.t0,...this.look,x:p.x,y:p.y,z:p.z,h:turned(p.h),travel:turned(this.travel),v:this.speed,lift:0}}),this.seq);
     this.next=Math.max(now,this.next)+100;
     if(rnd()<.008) { this.next+=100*Math.ceil(between(0,4)); crowd.stat.skipped++; }     // the phone hitched
@@ -209,8 +210,8 @@ class Driver {
       return;
     }
     const m=JSON.parse(text);
-    if(m.type==='error') { crowd.stat.refused++; if(crowd.refusals.length<12) { const at=n=>n===undefined?null:{n,phone:Math.round(this.poseAt[n&255]),server:Math.round(this.wireAt[n&255]),mps:+this.v256[n&255].toFixed(1)};
-      crowd.refusals.push({reason:m.reason,car:this.car,refused:at(this.sending),accepted:at(m.correction?.seq)}); } }
+    if(m.type==='error') { crowd.stat.refused++; if(crowd.refusals.length<12) { const at=n=>n===undefined?null:{n,phone:Math.round(this.poseAt[n&255]),server:Math.round(this.wireAt[n&255]),mps:+this.v256[n&255].toFixed(1),spot:this.spot[n&255]};
+      crowd.refusals.push({reason:m.reason,road:this.line.row===undefined?0:lines.indexOf(this.line),lat:+this.lat.toFixed(2),width:[this.line.right,this.line.left],car:this.car,refused:at(this.sending),accepted:at(m.correction?.seq)}); } }
   }
 }
 class Crowd {
