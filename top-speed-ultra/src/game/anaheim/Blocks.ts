@@ -2,7 +2,7 @@ import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
 import { ORIGIN as LOT57, inVenue } from '../../onfoot/lot57/coords';
-import { onBallpark } from '../../onfoot/schefller/plan';
+import { onBallpark, PLAZA_PALM } from '../../onfoot/schefller/plan';
 import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
 import { schefller } from './Schefller';
@@ -255,7 +255,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   }
 }
 
-export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false) {
+export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false,spread=1) {
   // A dark soil inset in a warm stone surround, just above the -5 cm walk.
   // The base flares into the bed. Vary the lean of the narrower shaft.
   const u=Math.cos(seed), v=Math.sin(seed);
@@ -270,14 +270,14 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     const a=seed-i*2*Math.PI/3;
     return [px+r*Math.cos(a),y,pz+r*Math.sin(a)];
   });
-  const foot=ring(x,-0.1,z,0.47), waist=ring(x,1.1,z,0.31), crown=ring(cx,h,cz,0.22);
+  const foot=ring(x,-0.1,z,0.47*spread), waist=ring(x,1.1,z,0.31*spread), crown=ring(cx,h,cz,0.22*spread);
   for (let i=0;i<3;i++) {
     const j=(i+1)%3;
     b.quad(0x69503a,...foot[i],...foot[j],...waist[j],...waist[i]);
     b.tone(0.54,0.68,1.16,0.94);
     b.rings(-0.1,1.1);
     if (resort) b.uplight(66,29);
-    b.quad(seed%2 ? 0xa68a6c : 0x95775b,...waist[i],...waist[j],...crown[j],...crown[i]);
+    b.quad(spread>1 ? 0x261c20 : seed%2 ? 0xa68a6c : 0x95775b,...waist[i],...waist[j],...crown[j],...crown[i]);
     b.tone(0.86,1.10,0.76,0.59);
     b.rings(1.1,h);
     if (resort) b.uplight(29,1);
@@ -289,7 +289,7 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
   for (let i=0;i<10;i++) {
     const a=seed+(i<6 ? i*Math.PI/3 : (i-6)*Math.PI/2+0.45);
     const dx=Math.cos(a), dz=Math.sin(a);
-    const at=(r:number,side:number,y:number) => [cx+dx*r-dz*side,h+y,cz+dz*r+dx*side];
+    const at=(r:number,side:number,y:number) => [cx+(dx*r-dz*side)*spread,h+y*spread,cz+(dz*r+dx*side)*spread];
     if (i<6) {
       const span=3.11+0.13*dz, tip=(i%2 ? -0.62 : -1.41)+0.2*dx;
       const rise=1.16+0.29*Math.sin(2*a);
@@ -517,6 +517,8 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
 }
 export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
   ballparkLots(b,id);
+  const px=LOT57.x+PLAZA_PALM.x, pz=LOT57.z+PLAZA_PALM.z;
+  if (id===key(px,pz)) palm(b,px,pz,PLAZA_PALM.height,7,false,PLAZA_PALM.spread);
   // (the venues' grounds stay dry at night: Batch.venue)
   if (id === CLAUDINA) b.venue(()=>cantina(b));
   if (id === key(-5141,-8388)) b.venue(()=>lot57(b));

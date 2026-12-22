@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 const { outputFiles } = await build({
   stdin: { contents: `
+    export { Environment, sunPosition } from './src/game/env/Environment';
+    export { anaheimDate } from './src/onfoot/lot57/clock';
     export { District } from './src/game/anaheim/District';
     export { freewayBowl, stadiumX, stadiumZ } from './src/game/anaheim/FreewayBowl';
     export { CityFx } from './src/game/anaheim/CityFx';
@@ -23,7 +25,7 @@ const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[
 const { ORIGIN, EDGE, R_SIGN, BALLPARK, MAPPED_PARK, LOT_START, SCHEFLLER } = M;
 const district = new M.District(), graph = district.graph;
 const kit = new M.Kit(), mat = new M.MeshBasicMaterial();
-const { colliders, sidewalks } = M.buildStreets(kit, { paint: mat, bldGlass: mat });
+const { colliders, sidewalks, palms } = M.buildStreets(kit, { paint: mat, bldGlass: mat });
 const feet = M.rSignPlinths();
 assert.equal(feet.length, 2);
 const solids = feet.map(({ x, z, w, d, rot }) => {
@@ -75,6 +77,19 @@ for (const [label, draw] of Object.entries({ R: M.rSign, ballpark: M.ballpark, s
   assert(points > 0 && Number.isFinite(gap) && gap > 1, label + ' into the street, gap ' + gap);
   console.log('PASS', label, points, 'vertices, minimum road gap', gap.toFixed(2), 'm');
 }
+
+const palm = M.PLAZA_PALM;
+assert(palms.some(p => p.x===palm.x && p.z===palm.z && p.h===palm.height));
+assert(colliders.some(c => c.on && c.ax===palm.x && c.az===palm.z));
+const palmGap = Math.min(...localRoads.map(r=>r.gap(ORIGIN.x+palm.x, ORIGIN.z+palm.z))) - palm.spread * .47;
+assert(palmGap>1);
+assert(palm.z < R_SIGN.z - 6 && palm.height > R_SIGN.height);
+for (const p of palms) {
+  if (p.z >= -33 || p.z <= R_SIGN.z) continue;
+  const t = (p.z+33)/(palm.z+33);
+  assert(Math.abs(p.x - (39.25 + (palm.x-39.25)*t))>1, 'a second foreground palm crosses the west shoe');
+}
+console.log('PASS landmark palm behind the sign, collider and road clearance',palmGap.toFixed(2),'m');
 
 let samples = 0, orange = 0;
 const free = (x, z) => {
@@ -175,3 +190,17 @@ assert.equal(distant.castShadow,false);
 assert.equal(distant.geometry.index.count/3,1658);
 console.log('PASS freeway silhouette',i,'shared corners, 1658 triangles, no maps or shadow pass');
 distant.geometry.dispose(); distant.material.dispose();
+
+// Real local time in the reference week. The moon must not replace a sun still above the horizon.
+const env = Object.create(M.Environment.prototype);
+env.venue = true;
+const light = h => {
+  const utc = M.anaheimDate(0, h, new Date('2026-12-22T20:30:00Z'));
+  env.cur = M.sunPosition(utc);
+  return env.daylight;
+};
+const golden = light(16+38/60), degrees = env.cur.alt * 180 / Math.PI;
+assert(degrees > 0 && degrees < 2 && golden > .8 && golden < 1);
+assert.equal(light(12.5),1);
+assert.equal(light(20.75),0);
+console.log('PASS 2026-12-20 16:38 PT, sun',degrees.toFixed(2),'degrees up, daylight',golden.toFixed(3));

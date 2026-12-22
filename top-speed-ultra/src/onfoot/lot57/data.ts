@@ -5,7 +5,7 @@
 // where the data has none (PROJECT_OC_ON_FOOT.md, "The street world around it"). No names are drawn. The real
 // footprints and lot features inside our site (coords.ts SITE) are dropped and replaced by our own layout.
 import sliceJson from '../../data/anaheim/slice.json';
-import { MAPPED_PARK } from '../schefller/plan';
+import { MAPPED_PARK, PLAZA_PALM } from '../schefller/plan';
 import { ORIGIN, SITE, EDGE, DATA_VIEW, PLAN, ballparkApron } from './coords';
 import { ballparkTower, buildSchefller, claimed } from '../schefller/shell';
 import { Batch, Kit, P2, offsetLine, along, polyLen, pointInPoly, rand } from './geom';
@@ -268,7 +268,7 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
       // the road side of the sidewalk (its left or right, whichever points at Orangewood's centre)
       const nx = q.dz, nz = -q.dx, side = Math.sign(nz) === Math.sign(toRoad) ? 1 : -1;
       // Keep the view of the plaza open. Move the fittings and the pole collider together along the curb.
-      const shift = south && q.x > 45 && q.x < 50 ? -4.45 : !south && q.x > 73 && q.x < 79 ? 8 : 0;
+      const shift = south && q.x > 45 && q.x < 50 ? -30 : !south && q.x > 73 && q.x < 79 ? 8 : 0;
       const lx = q.x + nx * side * 0.75 + shift, lz = q.z + nz * side * 0.75 + shift * q.dz / (q.dx || 1);
       lampPoles.cyl(lx, 0.15, lz, 0.09, 0.14, 8.6, 7, 0x6d7177);
       const ax = lx + nx * side * 2.2, az = lz + nz * side * 2.2;
@@ -282,8 +282,14 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
       if (q.z < -100 || q.z > -45 || inSite(q.x, q.z) || q.x < EDGE.x0 - 20 || q.x > EDGE.x1 + 20) continue;
       const nx = q.dz, nz = -q.dx, side = Math.sign(nz) === Math.sign(toRoad) ? -1 : 1;   // the property side
       // Stagger the palms at the two sign faces, keeping the entry and path gaps below.
-      const shift = south ? (q.x > 43 && q.x < 46 ? -0.6 : 0)
-        : q.x > 55 && q.x < 61 ? -6 : q.x > 76 && q.x < 82 ? 5 : q.x > -30 && q.x < -24 ? -12 : 0;
+      if (south && q.x > 43 && q.x < 46) {
+        const { x, z, height, spread } = PLAZA_PALM;
+        palms.push({ x, z, h: height });
+        colliders.push(circ(x, z, 0.33 * spread, 'tree', true));
+        continue;
+      }
+      const shift = south ? 0
+        : q.x > 55 && q.x < 61 ? -17.8 : q.x > 76 && q.x < 82 ? 5 : q.x > -30 && q.x < -24 ? -12 : 0;
       const px = q.x + nx * side * 3.1 + shift, pz = q.z + nz * side * 3.1 + shift * q.dz / (q.dx || 1);
       if (onRoad(px, pz, 1.0) || inBuilding(px, pz)) continue;
       // keep our corner sign clear from the south sidewalk and the crosswalk: no palm within 30 m of it on that side

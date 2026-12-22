@@ -84,18 +84,23 @@ const R = P.R_SIGN, sign = [0, 1, 2].map((l) => run(P.rSign, l));
   check('R sign: lit by a tube round the letter', sign[0].kinds.neon > 40 && sign[0].kinds.glow > 100, `${sign[0].kinds.neon / 2} tube faces, ${sign[0].kinds.glow / 2} lit letter faces`);
   // Opposite directed edges must cancel, including where the tapered leg and counter join.
   const edges = new Map();
+  let deepest = 0;
   for (const {kind,v} of sign[0].tris) {
     if (!['glow','wall'].includes(kind) || Math.min(v[1],v[4],v[7]) < R.plinth - .001) continue;
     const depth = (i) => (v[i]-R.x)*Math.sin(R.bearing*Math.PI/180)-(v[i+2]-R.z)*Math.cos(R.bearing*Math.PI/180);
-    if ([0,3,6].some(i => depth(i) > R.depth/2 + .55 || depth(i) < -R.depth/2 - .001)) continue; // separately mounted silver slashes
+    // Only the two horizontal shoe lids extend aft of the foot at the base.
+    // Above the foot, include every triangle of the deeper, raked navy back.
+    if ([0,3,6].some(i => Math.abs(v[i+1]-R.plinth)<.001 && depth(i)<-R.depth/2-.001)) continue;
+    if ([0,3,6].some(i => depth(i) > R.depth/2 + .55)) continue; // separately mounted silver slashes
     for (const i of [0,3,6]) {
+      deepest = Math.max(deepest, -depth(i));
       const a = v.slice(i,i+3).join(','), j = (i+3)%9, b = v.slice(j,j+3).join(',');
       const key = [a,b].sort().join('|'), edge = edges.get(key) ?? {count:0, balance:0};
       edge.count++; edge.balance += a < b ? 1 : -1; edges.set(key,edge);
     }
   }
   const open = [...edges.values()].filter(e => e.count !== 2 || e.balance);
-  check('R sign: closed enamel and navy return', edges.size>200 && !open.length, `${open.length} open or reversed edges of ${edges.size}`);
+  check('R sign: closed enamel and navy return', edges.size === 315 && Math.abs(deepest - 4.3) < .001 && !open.length, `${open.length} open or reversed edges of ${edges.size}`);
   // its two plinths: the colliders cover the steel that is drawn, with a hand's width to spare at most
   const plinths = P.rSignPlinths(), steel = sign.flatMap(l => l.tris).filter((t) => (t.kind === 'wall' || t.kind === 'wash') && Math.max(t.v[1], t.v[4], t.v[7]) <= R.plinth + 0.01);
   let outside = 0;

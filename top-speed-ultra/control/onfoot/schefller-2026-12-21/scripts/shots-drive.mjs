@@ -72,7 +72,7 @@ for (const c of combos) {
           g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch; if (g.input.lookTarget) { g.input.lookTarget.yaw = o.yaw; g.input.lookTarget.pitch = o.pitch; }
           g.setPaused(false); g.fastForward(0.3, {}, 14); g.stream?.(100);
           g.input.c.lookYaw = o.yaw; g.input.c.lookPitch = o.pitch;
-          return { main: near.m.label, yaw:o.yaw, bowl:!!g.terrain.group.getObjectByName('Orangewood bowl'), dd: Math.round(near.dd), s: Math.round(near.s), ramp: path !== near.m, exitS: j ? Math.round(j.s) : null, x: Math.round(g.phys.x), z: Math.round(g.phys.z) };
+          return { main: near.m.label, yaw:o.yaw, dd: Math.round(near.dd), s: Math.round(near.s), ramp: path !== near.m, exitS: j ? Math.round(j.s) : null, x: Math.round(g.phys.x), z: Math.round(g.phys.z) };
         }
         let best = null;
         for (const l of g.city.graph.links) {
@@ -96,6 +96,9 @@ for (const c of combos) {
       await frames(3);
       await page.waitForFunction(() => { const g = window.__game, p = g.phys; return !g.roads?.pending || g.roads.pending(p.x, p.z) === 0; }, null, { timeout: 25000, polling: 500 }).catch(() => {});
       await frames(2);
+      if (V[v].main) {
+        await page.waitForFunction(() => !!window.__game.terrain.group.getObjectByName('Orangewood bowl'),null,{timeout:120000,polling:500});
+      }
       Object.assign(info,await page.evaluate(() => {
         const g = window.__game, r = g.renderer.info.render, m = window.__gpuMem.snap();
         // On Ultra, renderer.info may already describe only the last fullscreen pass.

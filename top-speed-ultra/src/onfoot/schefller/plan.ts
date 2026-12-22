@@ -45,6 +45,8 @@ export const SCHEFLLER = {
 };
 /** The sign on the plaza and the bowl behind it, measured from the Diamond Boulevard lawn. */
 export const R_SIGN = { x: 74, z: -108, bearing: 188, height: 41, plinth: 3.6, depth: 3.4 };
+// Landmark fan palm rooted in the plaza behind the west shoe, clear of the curb and entrance arch.
+export const PLAZA_PALM = { x: 59.9, z: -116.4, height: 58, spread: 3.75 };
 export const BALLPARK = { x: 182, z: -356, rx: 128, rz: 118, bays: 32, gateBay: -5, wall: 12, roof: 50, towers: 82 };
 /** the bays the walking page can ever see (it stays south of z -104): from the south-west round to the south-east */
 export const WALK_BAYS: [number, number] = [-13, 10];
@@ -65,7 +67,7 @@ const PLINTH = 0x9a9a96, SOFFIT = 0xd9d6cf, SLAB = 0x8a8d90, ROOF = 0xb5b2aa;
 const RED = 0xde1921, YELLOW = 0xffb20c, BLUE = 0x0965b9, TEAL = 0x04b4b3, MAGENTA = 0xc31949, ORANGE = 0xff7010, ORANGE_D = 0xbc4412;
 const CORE = 0xfff0ee;
 const R_RED = 0xa50e11, NAVY = 0x141d3a, SILVER = 0xcdd2d6, STEEL = 0x2b2f34, BOLT = 0x9aa0a6;
-const STONE = 0xe7dcc0, STONE_D = 0xcdc1a3, GREEN = 0x1f5e40, GREEN_D = 0x174a32, FLAG = 0xcf1f2a;
+const STONE = 0xc5a67b, STONE_D = 0xb09069, GREEN = 0x205939, GREEN_D = 0x133b2a, FLAG = 0xcf1f2a;
 const TRUNK = 0x7a6a55, FROND = 0x3f7a3a;
 
 const mul = (hex: number, k: number) => (Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k) & 0xffffff;
@@ -181,7 +183,13 @@ export function shell(s: Sink, layer: Layer) {
       f.rect('trim', DARK, a - 0.035, a + 0.035, y, y + h, o);
     }
   };
-  const column = (f: Face, a: number, out = 0, from = 1) => { for (let i = from; i <= 4; i++) win(f, a, F[i] + 0.95, out); };
+  const column = (f: Face, a: number, out = 0, from = 1) => {
+    for (let i = from; i <= 4; i++) {
+      // The paired windows running away from the corner need a readable reveal even on the far bays.
+      if (f === east) win(f, a, F[i] + 0.67, out, 2.18, 1.96);
+      else win(f, a, F[i] + 0.95, out);
+    }
+  };
   // Broken skyline and palm silhouettes in the shop windows. Keep these in the pane batch,
   // between the reflected sky and the mullions. No reflection pass or extra texture on a phone.
   const palm = (f: Face, a: number, y: number, radius: number) => {
@@ -209,11 +217,11 @@ export function shell(s: Sink, layer: Layer) {
   };
   /** A shopfront bay. The side wing's distant mullions are close-up trim. */
   const shop = (f: Face, a0: number, a1: number) => {
-    const near = f === south || (f === east && a0 < 57);
+    const near = f === south || (f === east && a0 < 100);
     if (base) {
       f.rect('wall', PLINTH, a0, a1, 0, 0.4);
       f.rect('wall', WHITE, a0, a1, 4.1, G);
-      if (!near) f.rect('glass', GLASS, a0, a1, 0.4, 4.1);
+      if (!near) f.rect('glass', f === east ? 0x345266 : GLASS, a0, a1, 0.4, 4.1);
       if (near && a1 - a0 > 5) palm(f, (a0 + a1) / 2, 2.66, 1.42);
     }
     if (near) glazing(f, a0, a1, 0.4, 4.1);
@@ -332,24 +340,41 @@ export function shell(s: Sink, layer: Layer) {
     for (let k = 1; k < 12; k++) south.rect('wall', seam, b0 + wide * k / 12 - 0.024, b0 + wide * k / 12 + 0.024, B.y0, B.y1, B.out + 0.01);
     for (const y of [7, 9.2]) south.rect('wall', seam, b0, b1, y - 0.022, y + 0.022, B.out + 0.01);
   }
-  // A cast shadow and red returns give the two runs of tube depth in the afternoon sun.
-  // Keep the pale run narrow so the sign still reads red under full night exposure.
+  // Raised channel letters. Extrude each stroke from the panel, with burgundy metal returns
+  // behind the solid red face. Both scenes reuse these in the wall batch, even on Low.
+  const casing = new Face({
+    tri: (kind, hex, v) => s.tri(kind, hex, v),
+    quad(kind, hex, v) {
+      s.quad(kind, hex, v);
+      const back = z1 + B.out + 0.025;
+      for (let i = 0; i < 12; i += 3) {
+        const j = (i + 3) % 12;
+        s.quad('wall', 0x5b0916, [v[i], v[i+1], v[i+2], v[i], v[i+1], back,
+          v[j], v[j+1], back, v[j], v[j+1], v[j+2]]);
+      }
+    },
+  }, x0, z1, 1, 0);
   const tubes = (text: string, y: number, w: number, h: number, gap: number, scale: number) => {
     const x = b0 + (wide - text.length * w - (text.length - 1) * gap) / 2;
     if (base) {
-      letters(south, 'wall', 0x600e26, text, x + 0.24 * scale, y - 0.26 * scale, w, h, gap, 0.29 * scale, B.out + 0.04);
-      letters(south, 'glow', 0xe40419, text, x, y, w, h, gap, 0.245 * scale, B.out + 0.08);
-      letters(south, 'neon', 0xff916e, text, x - 0.073 * scale, y + 0.073 * scale, w, h, gap, 0.125 * scale, B.out + 0.15);
+      letters(south, 'wall', 0x47071d, text, x + 0.23 * scale, y - 0.31 * scale, w, h, gap, 0.345 * scale, B.out + 0.02);
+      letters(casing, 'glow', 0xcd0016, text, x, y, w, h, gap, 0.315 * scale, B.out + 0.15);
+      letters(south, 'neon', 0xff6040, text, x, y, w, h, gap, 0.224 * scale, B.out + 0.17);
     } else if (hd) {
-      letters(south, 'neon', 0xffdbab, text, x + 0.083 * scale, y - 0.083 * scale, w, h, gap, 0.06 * scale, B.out + 0.185);
+      letters(south, 'neon', 0xffe2be, text, x, y, w, h, gap, 0.115 * scale, B.out + 0.19);
     }
   };
-  tubes('SCHEFLLER', B.y0 + 1.05, 2.22, 2.92, 0.82, 1);
-  tubes('THE', B.y0 + 4.64, 1.09, 1.14, 0.58, 0.62);
+  tubes('SCHEFLLER', B.y0 + 1.05, 1.93, 2.92, 1.16, 1);
+  tubes('THE', B.y0 + 4.64, 0.97, 1.22, 0.81, 0.59);
 
   // ---- the east wing: the teal corner, then four storeys of windows with grey recessed bays over shopfronts
   wall(east, 0, 2, G, T.corner); stack(east, 2, 7, TEAL, T.corner); wall(east, 7, 8, G, T.corner);
-  for (let k = 0; k < 22; k++) { pier(east, k * 8, k * 8 + 1); shop(east, k * 8 + 1, k * 8 + 8); }
+  // Closer shopfront rhythm at the corner, larger storefronts down the rest of the block.
+  for (let a = 0; a < 176;) {
+    const end = a + (a === 0 ? 1.2 : 1.85), next = Math.min(176, a + (a < 48 ? 9.6 : 16));
+    pier(east, a, end, 0.32); shop(east, end, next);
+    a = next;
+  }
   pier(east, 176, 177); wall(east, 177, D, 0, G);
   for (let k = 1; k <= 21; k++) {
     const a = k * 8, bay = k % 3 === 2, top = a >= 167 ? T.north : T.middle;
@@ -419,6 +444,8 @@ export function rSign(s: Sink, layer: Layer) {
   const { x, z, plinth, depth, height } = R_SIGN, t = R_SIGN.bearing * Math.PI / 180;
   const f = new Face(s, x, z, -Math.cos(t), -Math.sin(t), plinth);
   const d = depth / 2, rise = 0.54, n = 12;
+  // Deep lacquer on the large enamel panels. Leave the cap fabric and neon at their own brightness.
+  const enamel = 0x7c0509;
   const arc = (rx: number, ry: number) => Array.from({ length: n + 1 }, (_, i) => {
     const a = Math.PI * i / n;
     return [6 + rx * Math.sin(a), 24.1 - (ry + .6) * Math.cos(a)];
@@ -438,7 +465,9 @@ export function rSign(s: Sink, layer: Layer) {
       return [(a[0] + b[0]) / m, (a[1] + b[1]) / m];
     });
     const ring = (offset: number, out: number) => poly.map(([u,v], i) => f.p(u + offset * inset[i][0], v + offset * inset[i][1], out));
-    const edge = ring(0, d), back = ring(0, -d), face = ring(1.4, d + rise);
+    const edge = ring(0, d), face = ring(1.4, d + rise);
+    // The navy return widens above the shoes, then tapers into the needle tip.
+    const back = poly.map(([u,v]) => u === -28 ? f.p(u+2, v-.7, d-.4) : f.p(u, v * .967, -d - Math.min(2.6, v * .23)));
     const l = ring(.36, d + .33), h = ring(.98, d + .56), lip = ring(.19, d + .14);
     const c = ring(.54, d + .49), w = ring(.78, d + .58);
     for (let i = 0; i < len; i++) {
@@ -446,7 +475,7 @@ export function rSign(s: Sink, layer: Layer) {
       if (!layer) {
         f.quad('wall', NAVY, back[a], back[b], edge[b], edge[a]);
         const k = normal(poly[i],poly[j]);
-        f.quad('glow', mul(R_RED, .81 + .28 * k[0] - .25 * k[1]), edge[a], edge[b], face[b], face[a]);
+        f.quad('glow', mul(enamel, .77 + .34 * k[0] - .32 * k[1]), edge[a], edge[b], face[b], face[a]);
         f.quad('neon', 0xff182a, l[a], l[b], h[b], h[a]);
         f.quad('neon', CORE, c[a], c[b], w[b], w[a]);
       } else {
@@ -460,7 +489,7 @@ export function rSign(s: Sink, layer: Layer) {
     for (const front of [true, false]) {
       const O = front ? outer.face : outer.back, I = front ? inner.face : inner.back;
       const panel = (shade: number, ...points: number[][]) => {
-        const v = (front ? points : points.reverse()).flat(), kind = front ? 'glow' : 'wall', colour = front ? mul(R_RED, shade) : NAVY;
+        const v = (front ? points : points.reverse()).flat(), kind = front ? 'glow' : 'wall', colour = front ? mul(enamel, shade) : NAVY;
         if (points.length === 3) s.tri(kind, colour, v); else s.quad(kind, colour, v);
       };
       const shoulder = O[n+7], tip = O[n+6];
@@ -473,7 +502,7 @@ export function rSign(s: Sink, layer: Layer) {
       for (let i = 0; i < n; i++) panel(.93 + .13 * Math.cos(i * .68), O[i+5], O[i+6], I[i+2], I[i+1]);
       panel(.86, I[n+1], O[n+5], I[n+2]);
       panel(.73, shoulder, I[n+2], tip);
-      panel(1.18, tip, I[n+2], O[n+5]);
+      panel(1.04, tip, I[n+2], O[n+5]);
     }
     for (const y of [12.6,15.2,17.8]) {
       const a = -17 + y * .28;
@@ -526,17 +555,19 @@ export function ballpark(s: Sink, layer: Layer, from = -BALLPARK.bays / 2, to = 
   };
   if (!base && !hd) return;
   const H = BALLPARK.roof, cornice = H - 14, lower = 16;
-  const gc = gateBay + 0.84;
+  const gc = gateBay + 0.91;
   // The upper stand rakes back into shade. The concourses have a real setback,
   // with open arches below each deck and columns continuous across both levels.
   for (let i = from; i < to; i++) {
     // Spend the extra faces on the street side, where the openings are seen head-on.
-    const plaza = i >= gateBay - 2 && i <= gateBay + 7;
+    // At the ellipse's tangents the two arches overlap in projection. Spend
+    // those faces on the recessed glazing along the eight bays facing the lawn.
+    const plaza = i >= gateBay - 1 && i <= gateBay + 6;
     if (base) {
-      band('wall', 0x504b42, i, i+1, R0-6, 0, H);
+      band('wall', 0x897761, i, i+1, R0-6, 0, H);
       band('wash', STONE_D, i, i+1, R0, lower-2.5, lower);
       band('wash', STONE, i, i+1, R0, cornice-3, cornice);
-      band('glow', 0xb52027, i, i+1, R0-1, cornice, cornice+4.6, R0-5);
+      band('glow', 0x961728, i, i+1, R0-1, cornice, cornice+4.6, R0-5);
       if (plaza) band('wall', GREEN_D, i, i+1, R0, H-4.7, H-2.3, R0+1.4);
       band('wash', GREEN, i, i+1, R0+1.4, plaza ? H-2.3 : H-4.7, H, R0+2.6);
       // A flagpole and a billowing, forked red pennant.
@@ -547,21 +578,33 @@ export function ballpark(s: Sink, layer: Layer, from = -BALLPARK.bays / 2, to = 
         s.tri('glow', RED, [...P(f+0.075,R0+1.1,H+3.9),...P(f+0.17,R0+1.8,H+5.1),...P(f+0.075,R0+1.1,H+6)]);
       }
     } else {
-      band('wall', 0x8e7e67, i, i+1, R0-6, lower-2.5, lower-2.5, R0);
-      band('wall', 0x756953, i, i+1, R0-6, cornice-3, cornice-3, R0);
-      for (const y of [5, lower+4]) {
-        band('lit', WARM, i+0.08,i+0.92, R0-5.8, y,y+2.4);
-        band('wall', GREEN_D, i,i+1, R0+0.18, y-2.6,y-2.1);
-      }
+      band('wall', 0x635444, i, i+1, R0-6, lower-2.5, lower-2.5, R0);
+      band('wall', 0x564837, i, i+1, R0-6, cornice-3, cornice-3, R0);
       for (let j=1;j<4;j++) band('wall', 0x711623, i,i+1, R0-0.7-j, cornice+j*1.15, cornice+j*1.15+0.24);
       band('wall', 0x132c21, i,i+1, R0+2.8, H-0.46,H);
       band('wash', 0x6b9771, i,i+1, R0+1.9, H-2.5,H-2);
       band('wall', 0x817760, i,i+1, R0+0.2, cornice-3.4,cornice-3);
     }
+    // Bronze-framed windows set into the concourse, then a parapet and
+    // handrail partway back from the stone arches. Only one row lights up.
+    for (const y of [2, lower+3]) {
+      if (base === plaza) {
+        band(y < lower ? 'wall' : 'lit', y < lower ? 0x334542 : WARM, i,i+1, R0-5.8, y,y+7);
+      }
+      if (hd) {
+        band('wall', 0x453c30, i,i+1, R0-5.58, y+4.3,y+4.9);
+        band('wash', 0x9e8865, i,i+1, R0-2.7, y-1.8,y-0.28);
+        band('wall', GREEN_D, i,i+1, R0-2.64, y-0.28,y+0.16);
+      }
+    }
     const cells = plaza ? 2 : 1;
     for (let j=0;j<cells;j++) {
       const a = i+j/cells, b = i+(j+1)/cells;
       const L = a+0.069, R = b-0.069;
+      // At either end the narrow mullions merge with the piers at Low.
+      if (plaza && base === (i >= gateBay && i < gateBay+6)) {
+        band('wall', 0x735f45, a+0.226,a+0.274, R0-5.42, 0,cornice-3);
+      }
       if (base) {
         band('wash', STONE, a-0.072,a+0.072, R0+0.22, 0,cornice);
         if (plaza) {
@@ -579,9 +622,17 @@ export function ballpark(s: Sink, layer: Layer, from = -BALLPARK.bays / 2, to = 
         const edge = a + side*0.072;
         const bottom = P(edge,R0+0.22,0), back = P(edge,R0-6,0);
         const upper = P(edge,R0+0.22,cornice), inner = P(edge,R0-6,cornice);
-        s.quad('wall', 0xa3947b, side===1 ? [...bottom,...back,...inner,...upper] : [...back,...bottom,...upper,...inner]);
+        s.quad('wall', 0x8c7250, side===1 ? [...bottom,...back,...inner,...upper] : [...back,...bottom,...upper,...inner]);
       }
       if (hd) {
+        for (const f of [0.27,0.73]) {
+          const u = a + f*(b-a);
+          band('wall', 0x392f27, u-0.008,u+0.008, R0-5.4, 0,cornice-3);
+        }
+        if (plaza) for (const y of [lower-2.5,cornice-3]) {
+          band('wall', 0x655443, a,b, R0-5.6, y-2.3,y);
+          band('wash', 0xc1a67f, a,b, R0-2.66, y-2.4,y-1.48);
+        }
         band('wash', STONE_D, a-0.091,a+0.091, R0+0.54, 0,2);
         band('wash', STONE_D, a-0.084,a+0.084, R0+0.48, cornice-1.7,cornice);
         strip('wash', 0x457658, a,cornice, a,H-0.4, R0+1.1,0.39,R0+3.0);
@@ -601,45 +652,53 @@ export function ballpark(s: Sink, layer: Layer, from = -BALLPARK.bays / 2, to = 
   // Face the portal and the two caps towards the forecourt. The arch consists
   // of two distinct chords with real openings between their diagonal struts.
   if (gateBay >= from && gateBay < to) {
-    const g = P(gc,R0+10,0), a = (gc+1.04)*2*Math.PI/bays;
+    // Turn the portal independently of the tangent of this bay, so the
+    // arch opens towards the lawn and its cap badges sit either side of it.
+    const g = P(gc,R0+10,0), a = (gc+2.07)*2*Math.PI/bays;
     const gate = new Face(s,g[0],g[2],Math.cos(a),-Math.sin(a));
     const arc = (j: number, r: number) => {
       const t = j*Math.PI/14;
-      return [-Math.cos(t)*r, 9+Math.sin(t)*r];
+      return [-Math.cos(t)*r, 11+Math.sin(t)*r];
     };
     if (base) {
-      gate.rect('wall', GREEN_D,-18,18,0,8,0.3);
+      // Set the lobby glazing behind the truss. Warm bands behind the green
+      // lattice separate the openwork from the verticals of the upper stand.
+      gate.rect('wall', 0x7c6850,-18,18,0,22,-1.6);
+      gate.rect('wall', 0x37483d,-14,14,0,10,-1.35);
+      for (const u of [-7,0,7]) gate.rect('wash', STONE_D,u-0.52,u+0.52,0,21,-1.1);
+      for (const h of [10,17,21]) gate.rect('wash', STONE_D,-15,15,h,h+1.3,-0.9);
       for (let j=0;j<14;j++) {
-        for (const r of [15,20]) gate.line('wash', GREEN, [...arc(j,r),...arc(j+1,r)],0.7,0.6);
-        gate.line('wash',0x3c7553, [...arc(j,j%2 ? 20 : 15),...arc(j+1,j%2 ? 15 : 20)],0.49,0.98);
+        for (const r of [14,20]) gate.line('wash', GREEN_D, [...arc(j,r),...arc(j+1,r)],0.8,0.6);
+        gate.line('wash',0x296342, [...arc(j,j%2 ? 20 : 14),...arc(j+1,j%2 ? 14 : 20)],0.53,0.98);
       }
     } else {
       for (let j=0;j<14;j++) {
-        gate.line('wash', GREEN_D, [...arc(j,j%2 ? 15 : 20), ...arc(j+1,j%2 ? 20 : 15)],0.36,0.8);
-        gate.line('wash', 0x5c8d57,[...arc(j,15),...arc(j,20)],0.23,1.05);
+        gate.line('wash', GREEN, [...arc(j,j%2 ? 14 : 20), ...arc(j+1,j%2 ? 20 : 14)],0.36,0.8);
+        gate.line('wash', 0x5c8d57,[...arc(j,14),...arc(j,20)],0.23,1.05);
+        for (const r of [14.45,20.45]) gate.line('wash', 0x52815b,[...arc(j,r),...arc(j+1,r)],0.24,1.18);
       }
       for (let j=-16;j<=16;j++) gate.rect('wall',0x0c231b,j-0.18,j+0.18,0,8.3,0.58);
     }
     for (const side of [-1,1]) {
       if (base) {
         const c = side*15.6;
-        gate.box(STONE,c-4,c+4,0,10,-6,6);
-        gate.rect('wall', GREEN_D,c-4,c+4,9,12,6.3);
+        gate.box(STONE,c-4,c+4,0,12,-6,6);
+        gate.rect('wall', GREEN_D,c-4,c+4,11,13,6.3);
         const dome = (t: number,r: number,y: number) => gate.p(c+r*Math.cos(t),y,3.7+r*Math.sin(t));
         for (let k=0;k<10;k++) {
           const p=k*Math.PI/5, q=p+Math.PI/5;
-          const red = mul(R_RED, k<5 ? 0.92+0.06*k : 0.78);
-          s.quad('glow',red,[...dome(q,6.15,10),...dome(p,6.15,10),...dome(p,5.45,15.4),...dome(q,5.45,15.4)]);
-          s.tri('glow',red,[...dome(q,5.45,15.4),...dome(p,5.45,15.4),...gate.p(c,18.2,3.7)]);
+          const red = mul(0xb51a1e, k<5 ? 0.89+0.06*k : 0.75);
+          s.quad('glow',red,[...dome(q,6.3,11.4),...dome(p,6.3,11.4),...dome(p,5.65,18.2),...dome(q,5.65,18.2)]);
+          s.tri('glow',red,[...dome(q,5.65,18.2),...dome(p,5.65,18.2),...gate.p(c,20.9,3.7)]);
         }
         // Arched, overhanging visor with an oxblood underside.
-        const bill = (k: number,d: number,h: number) => gate.p(c+7.5*k,10.7-1.95*k*k+h,d-4*k*k);
+        const bill = (k: number,d: number,h: number) => gate.p(c+7.5*k,12.2-1.95*k*k+h,d-4*k*k);
         for (let k=-2;k<2;k++) {
           const l=k/2, r=l+0.5;
           gate.quad('wall',0x571523,bill(l,8,0),bill(r,8,0),bill(r,15,0),bill(l,15,0));
           gate.quad('glow',R_RED,bill(l,15,0),bill(r,15,0),bill(r,15,0.85),bill(l,15,0.85));
         }
-        letters(gate,'neon',0xfff6e9,'R',c-1.33,11.9,2.66,3.65,0,0.38,10.23);
+        letters(gate,'neon',0xfff6e9,'R',c-1.55,13.9,3.1,4.35,0,0.41,10.23);
       }
     }
   }

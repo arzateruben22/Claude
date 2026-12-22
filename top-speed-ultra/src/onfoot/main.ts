@@ -15,6 +15,7 @@ import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
+import { PLAZA_PALM } from './schefller/plan';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Environment } from '../game/env/Environment';
 import { configureTextures } from '../game/textures';
@@ -199,6 +200,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const lampGeo = new THREE.BufferGeometry(); lampGeo.setAttribute('position', new THREE.Float32BufferAttribute(lampPts.flat(), 3));
   const lampGlow = new THREE.Points(lampGeo, mats.lampGlow); lampGlow.name = 'lamp-glow'; lampGlow.renderOrder = 5; world.add(lampGlow);
   // the pools of light on the ground under the same heads (a disc about as wide as the pole is tall), one draw call
+  const pg = new THREE.BufferGeometry();
   {
     // Pool the R's reflected light with the existing street lamps, including on Low.
     const P: number[] = [], U: number[] = [], colours: number[] = [];
@@ -209,13 +211,12 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       P.push(x - r, h, z - r, x - r, h, z + r, x + r, h, z + r, x - r, h, z - r, x + r, h, z + r, x + r, h, z - r);
       U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0);
     });
-    const pg = new THREE.BufferGeometry();
     pg.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
     mats.pool.vertexColors = true;
     pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     pg.computeBoundingSphere();
-    const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lamp-pools'; pools.renderOrder = 4; world.add(pools);
   }
+  const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lamp-pools'; pools.renderOrder = 4; world.add(pools);
   // palms along Orangewood (the game's own models), instanced
   const trees: Tree[] = [...venue.trees, ...lot.trees, ...streets.palms.map((p) => ({ x: p.x, z: p.z, y: 0.15, s: p.h, kind: 'palm' as const }))];
   plantTrees(world, trees, quality);
@@ -338,7 +339,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   let open = false, night = 0, share = 0, level: C.CrowdLevel = 'Closed', liveT = 0;
   // the frame at each preset (lot57/look.ts): the retro pass on Low, the composer on HD and Ultra; bloom is tuned to
   // the lights after dark there
-  const look = new Look(renderer, scene, camera, env.sun, env.flare, [env.mountains, env.sky, env.clouds], env);
+  // GTAO replaces every mesh material with opaque normals, even when the lamp lights are off.
+  // The additive pool quads have no normals and would paint black rectangles across the road.
+  const look = new Look(renderer, scene, camera, env.sun, env.flare, [env.mountains, env.sky, env.clouds, pools], env);
   look.spotSources = venue.lightSpots;
   const tuneBloom = () => look.setNight(night, open);
   const hud = track(() => new Hud());
@@ -1255,9 +1258,10 @@ function plantTrees(world: THREE.Group, trees: Tree[], quality: Quality) {
   for (const t of trees) {
     if (t.kind !== 'palm') continue;
     const isFar = Math.hypot(t.x, t.z) > 120;
-    const lean = new THREE.Matrix4().makeRotationZ((r() - 0.5) * 0.08), base = new THREE.Matrix4().makeTranslation(t.x, t.y, t.z).multiply(lean);
-    put(palmT, base.clone().multiply(new THREE.Matrix4().makeScale(1, t.s, 1)), isFar);
-    const cs = 1 + r() * 0.2;
+    const scale = t.x === PLAZA_PALM.x && t.z === PLAZA_PALM.z ? PLAZA_PALM.spread : 1;
+    const lean = new THREE.Matrix4().makeRotationZ((r() - 0.5) * 0.08 / scale), base = new THREE.Matrix4().makeTranslation(t.x, t.y, t.z).multiply(lean);
+    put(palmT, base.clone().multiply(new THREE.Matrix4().makeScale(scale, t.s, scale)), isFar);
+    const cs = (1 + r() * 0.2) * scale;
     put(palmC, base.clone().multiply(new THREE.Matrix4().makeTranslation(0, t.s, 0)).multiply(new THREE.Matrix4().makeRotationY(r() * 6)).multiply(new THREE.Matrix4().makeScale(cs, cs, cs)), isFar);
   }
   const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, all: THREE.Matrix4[], name: string) => {

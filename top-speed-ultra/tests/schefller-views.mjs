@@ -5,12 +5,15 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gpuMemInit } from './gpu-mem.mjs';
 import assert from 'node:assert/strict';
-const [file='dist/onfoot/index.html', out='tests/out/schefller', units='low,ultra', views='sign,near,far', hours='12.5,16.65,20.75'] = process.argv.slice(2);
+const [file='dist/onfoot/index.html', out='tests/out/schefller', units='low,ultra', views='sign,near,far', hours='12.5,16.645,20.75'] = process.argv.slice(2);
 assert.ok(existsSync(file), 'Needs the on-foot build. Run npx vite build --config src/onfoot/vite.config.ts first.');
 const cams = {
   sign:[39.25,1.8,-33,68,21,-108],
-  near:[43,1.8,-44,-4,13,-91],
-  far:[45.1,1.8,-44.3,2.7,14,-91],
+  near:[43,1.8,-44,-4,14.4,-91],
+  // The far view is from the east end of the same planter. The extra side view
+  // continues past Dupont to show the wing beyond the planter's field of view.
+  far:[51.5,1.8,-45,6.3,16.5,-91],
+  side:[80,1.8,-45.6,14.8,20.3,-91],
   lot:[20,1.7,30,-21,10,-91],
   ...JSON.parse(process.env.SCHEFLLER_CAMERAS || '{}')
 };

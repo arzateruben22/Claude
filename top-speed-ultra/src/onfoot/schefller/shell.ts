@@ -36,6 +36,8 @@ function paneMaterial(mats: Mats, pull: number) {
 function bothSides(mats: Mats) {
   const m = mats.paint.clone();
   m.onBeforeCompile = mats.paint.onBeforeCompile; m.customProgramCacheKey = mats.paint.customProgramCacheKey;
+  // Keep the sky reflection off the lacquer's dark bevels at noon.
+  m.envMapIntensity = 0.57;
   m.side = THREE.DoubleSide;
   return m;
 }
