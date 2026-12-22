@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## Anaheim trip cleanup and reruns · PR #60 · December 22, 2026 · 1:29 AM PT
+
+On the matching 15,183,701-byte build the staged run had 99 frames with 31–32 traffic cars and no holds, repeats, covers, blackouts or fades. Callback peaks were 57.6/35.8 ms at Diamond Boulevard and 63.8/39.8 ms at Vega & Vinnie's. Raw gaps of 2400.0/3516.4 and 1550.0/2083.3 ms failed the 250 ms check. Transitions and all 35 rolling approaches passed again.
+
+`npm test -- --only=boot,venues,venues-trips,phone` passed **101/102** in 67 min 18 s. Both prior failures passed. South Claudina reversed 9.6 m and South Dupont 62.1 m with zero ticks off pavement. The I-5 South prompt routed through the exit and back toward an entrance. Phone switches peaked at 266.5 and 266.9 MB. The one failure measured heap at 123.7 → 179.7 → 228.8 → 277.6 MB. The new Fan Club listener was keeping the previous walking scene alive. Both venues now register it through the visit’s cleanup scope as on #57. TypeScript and build passed on this correction at 15,183,717 bytes.
+
+The first correction was insufficient. `npm test -- --only=venues,venues-trips` passed 24/25. The same check still failed at 123.9 → 179.7 → 228.8 → 277.6 MB. A browser heap snapshot showed two live references after Drive. The shared car paint held a material listener and the retired canvas. The crowd worker kept its old completion callback. The latest build detaches both, releases the fan button and removes completed or cancelled worker priorities. Two new material regression cases failed on the prior code and passed after this change.
+
+On `a4ba7848` TypeScript and build passed (15,184,200 bytes). Warmup tests passed 14/14. `npm test -- --only=venues-trips` passed **4/4**. Heap before the trips was 123.7 MB. Afterward it was **131.1 → 131.7 → 131.8 MB**. All three returns used 178 renderer geometries, 190 scene geometries, 68 textures and 248 programs. Both reverse maneuvers stayed on pavement. The exit and entrance prompts worked, with zero page errors. This was a targeted rerun of the failing group.
+
+Remaining verification is the raw display timing on physical hardware. No software exemption was added. The Overture gaps and pending integrations described above remain.
+
 ## Anaheim parking handoff · PR #60 · December 21, 2026 · 10:17 PM PT
 
 Both direct-entry and rolling-approach tests passed on the repaired ramps. 35/35 entry poses, 48/48 returns, 816 return frames and 4,092 retained drivers. `anaheim-pursuit` passed both street escapes. `transitions` passed on Retro Low 375 with six counts of 32 live cars. The overlap budget passed at 95.9 MiB initially, 266.1 MiB peak and 102.4 MiB on recovery.
