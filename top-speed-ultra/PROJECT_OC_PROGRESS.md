@@ -17026,3 +17026,12 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
   in the open doorway when the door rises.
 - Game fix from two of the planners: `contactPatch` in `src/preview/car.ts` now sets `userData.noAO`, so ambient occlusion no longer
   sees the shadow patch under a car. Not yet seen in a browser; check a wet street in Ultra on the next build.
+
+## 2026-12-21 9:17 PM PT: v96 live on both links
+
+- Contents: Chad's double-breasted suit and sunglasses, his Fan Club emote, the engine about half as loud under throttle.
+- Checks on this build: boot and venues 48/48; cast passed; chad-look passed; V&V title page passed; transitions PASS (run from the main
+  checkout: the release worktree lacks a helper it imports); progress 109/109; reverse sound 5/5; store:check ok.
+- Phone 48/50 on a busy machine; the two misses (compass and Minimal map, sky camera) passed when run again alone (5/5).
+- chad-fans 104 of 105: one fan sat back down in another chair (Henry, 2.83 m away); shipped knowingly, the crowd job covers seating.
+- Queue tool: type checks now have their own lane; v96's last checks had waited 24 minutes behind about 50 queued jobs.
