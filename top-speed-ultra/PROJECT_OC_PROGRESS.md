@@ -1,5 +1,35 @@
 # Project OC: progress log
 
+## Online rooms ready for 100 at once: the server side · December 22, 2026 · 2:43 AM PT · `claude/online-100-2026-12-21` (local, not pushed)
+
+Owner: "Let's get ready for the plan of 100 players online at once and push into a better plan if the demand calls for it." The brief is [owner-refs/briefs/online-100-2026-12-21.md](owner-refs/briefs/online-100-2026-12-21.md). This is items 1 to 4, 6 and 7. The load runs and the setup guide are separate. **Nothing is deployed, no account was used, and online stays off by default.** The public Online button still says "Coming soon".
+
+**Was ChatGPT's pull request (#62) sound enough to build on? Yes for the rules, no for the shape.** Its own client, server and Worker tests passed 41 of 41 and its road test 10 of 10 before anything changed. The good part, kept: the server decides everything, messages have a closed format, movement has a time budget on the server's clock, blocks work both ways, and tickets work once. What could not carry 100 players, and is now fixed: every room lived in one Cloudflare object (32 rooms, one crash ends them all); a restart lost every seat and every removal; one brake of 24 joins a minute was shared by everybody; a phone whose app closed locked its owner out for five minutes; nobody parked was ever dropped; the player never heard why a join failed; car speeds were a hand-made copy that faster cars would have broken; paid cars ran Unleashed against others, against our fairness rule; and its database file had the number of another one. A test against the real car physics also found that one skipped position during a bad moment on the line put a player out of the room for good. That is fixed without raising how far a car may go in a given time.
+
+**What it is now**
+
+- One object per room. One small directory gives out seats, holds one seat per account and the total. No positions pass through it.
+- `ONLINE_CAP` 128. The 129th reads "Online is full right now. Try again in a few minutes." and keeps driving solo. A setting raises it, to 1,000 at most.
+- A room that dies gives its seats back by itself within a minute. A room or the directory can restart in mid-drive: same invite, same host, removals remembered.
+- Spending: empty rooms sleep, parked players go back to solo after 5 minutes, joins, rooms and messages are capped. The worst month at 128 full day and night is about $123, with every player at the flood limit about $173. Cost table, settings and what those figures leave out: [server/rooms/README.md](server/rooms/README.md).
+- `/drive/counts` for the owner, behind a key: counts only, no accounts. It also says when it is time to go bigger.
+- `ONLINE_ACCESS`: off, owner, testers, everyone 13+. Age, the social setting and bans are checked at every step.
+- Paid cars run their race tune in a room, the server holds them to it, the room says so, and leaving gives the solo car back.
+- One file of car limits, written from the game's cars. The room server will not build with an old copy.
+- The rooms' database file is `0011_rooms.sql`. **To sort out at merge:** `0009` is used twice on other branches (`0009_found_gems.sql` and `0009_ultra_graphics.sql`).
+
+**Checked**
+
+- **The game's bytes did not change:** built before and after, both 15,096,724 bytes and identical (`cmp`). None of the changed files is loaded by the game.
+- Rules, unit and Worker tests: 71 of 71 (client 11, server 26, Worker 6, directory 10, capacity 17, cars 1). They cover the 129th player, a full room, two devices on one account, a flood, a room and the directory restarting, a room dying for good, the kill switch, wrong ages and bans, every access step, parked and empty rooms. 20,000 random joins, leaves and crashes leaked no seat. Thirteen rules were broken on purpose, one at a time, and the tests caught all thirteen.
+- Cars: every car in both tunes, flat out and braking with the game's own physics, is accepted. Also with the faster cars of the speed branch (up to 399 mph).
+- Cloudflare's own runtime on this machine: 32 players in 4 rooms for 18 seconds. All 40,544 relayed positions arrived, 59 ms delay at the 95th percentile on a busy machine. The runtime was then killed: all 32 seats, the room and its host came back. Counted messages matched the sent ones, 5,792 of 5,792.
+- Roads 10 of 10, two private clients passed with the same errors as before, database replay passed (8 files twice, 5 locked tables, 22 refusals). App and Worker type checks clean.
+- **Two real game pages in one room: not passed yet.** Driving, the jump, the crash, the ramps, blocking and removal all passed. The new last step, the race tune, failed on its own strict comparison: the paid car went from 253 to 186 mph in the room as it should, and came back to 113.1438 m/s instead of 113.1436. The check now compares with a second solo sprint and allows 0.01 m/s. That version has **not been run**: it waited two hours for a machine slot. Run `node tests/online-drive-pages.mjs`.
+- The counts page passed in a browser at 390 and 1440 px. The table was then made to fit a phone, and that version has **not been run** either. The pictures in `control/ui/online-100-2026-12-21/` show the version before. Run `node tests/online-counts-page.mjs control/ui/online-100-2026-12-21`.
+
+**Not checked:** a real phone, a real network, Cloudflare's own servers. The two calls a joining player makes were not measured under load (the load runs do that). The room does not check that a player owns the paid car they show; with the race tune that changes looks only.
+
 ## Private Free Drive · browser verification · December 21, 2026 · 7:39 PM PT
 
 Both real-game pages passed the private Free Drive checks in headless Chromium with SwiftShader. Each phone view is 393 × 852 at DPR 3. Day and night captures in `control/gfx/rooms-2026-12-21/` show the other player. The public Online control remained disabled.
