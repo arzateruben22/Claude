@@ -12,6 +12,12 @@ import type { Look } from './spec';
 import { faceRect, WHITE_UV, eyesOn } from './faces';
 
 const DEG = Math.PI / 180;
+/** the gentleman's cut's two steps (hair 'gent'): the close lower step's and the fuller upper step's thickness over the
+ *  head's sides (metres at 1.75 m tall) */
+export const GENT_LOW = 0.008, GENT_UP = 0.017;
+/** worn sunglasses' lens: width and height as shares of the head's width and height (each covers its decal eye with a
+ *  margin: Chad's eyes are 0.28 of the head's width and 0.2 of its height; tests/chad-look.mjs checks the cover) */
+export const SUN_LENS: [number, number] = [0.36, 0.25];
 export const ARM_ANGLE = 18 * DEG;
 /** the figures' widths as a share of the sheets' (spec.ts): the sheets' toys are half as wide as they are tall, which
  *  crowds bar stools and benches; 0.9 keeps the look and gives neighbours a little room */
@@ -189,8 +195,8 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       box(B.hips, [sd * (w / 2 + edgeW / 2 - 0.002), (panelY0 + lowY1) / 2, fz + 0.006], [edgeW, lowY1 - panelY0, 0.012], edge, 'minor', { r: 0.004 });
     });
   };
-  /** a V opening from the shoulders' line to `vBot`, `vw` wide at the top; lapels along it */
-  const vFront = (inner: number, vBot: number, vw: number, lapel: number | null) => {
+  /** a V opening from the shoulders' line to `vBot`, `vw` wide at the top; lapels along it, notched (or peaked) */
+  const vFront = (inner: number, vBot: number, vw: number, lapel: number | null, peak = false) => {
     const h = uTop - vBot;
     box(B.chest, [0, vBot + h / 2, fz + 0.002], [vw, h, 0.008], inner, 'minor', { r: 0.002, taperX: [0.06, 1] });
     if (lapel != null) {
@@ -198,8 +204,9 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       side2((sd) => {
         const mx = sd * vw / 4, my = vBot + h / 2, ox = Math.cos(th) * lw / 2, oy = -Math.sin(th) * lw / 2;
         box(B.chest, [mx + sd * ox, my + oy, fz + 0.007], [lw, L2 + 0.02, 0.012], lapel, 'minor', { q: qz(-sd * th), r: 0.005 });
-        // the notch: a step out near the top
-        box(B.chest, [sd * (vw / 2 + 0.03 * H), uTop - 0.03 * H, fz + 0.006], [0.03 * H, 0.022 * H, 0.01], lapel, 'tiny', { q: qz(sd * 0.45), r: 0.004 });
+        // the notch: a step out near the top; a peak lapel's point instead runs up and out toward the shoulder
+        if (peak) box(B.chest, [sd * (vw / 2 + 0.03 * H), uTop - 0.045 * H, fz + 0.008], [0.05 * H, 0.018 * H, 0.012], lapel, 'minor', { q: qz(sd * 0.6), r: 0.004 });
+        else box(B.chest, [sd * (vw / 2 + 0.03 * H), uTop - 0.03 * H, fz + 0.006], [0.03 * H, 0.022 * H, 0.01], lapel, 'tiny', { q: qz(sd * 0.45), r: 0.004 });
       });
     }
   };
@@ -226,9 +233,10 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       btn(B.hips, bx, lowY1 - 0.04 * H, outer.buttons, fz + 0.013);
     }
   } else if (outer?.kind === 'suit' || outer?.kind === 'blazer') {
-    const suit = outer.kind === 'suit';
-    const vBot = y.waistY + (suit ? 0.015 : 0.0) * H, vw = tw * (suit ? 0.42 : 0.44);
-    vFront(top.color, vBot, vw, shade(outer.color, suit ? 1.2 : 1.08));
+    const suit = outer.kind === 'suit', dbl = suit && !!outer.double;
+    // (double-breasted: the front closed to a short V at the chest; single-breasted: open to the one button at the waist)
+    const vBot = dbl ? uTop - 0.12 * H : y.waistY + (suit ? 0.015 : 0.0) * H, vw = tw * (suit ? 0.42 : 0.44);
+    vFront(top.color, vBot, vw, shade(outer.color, suit ? 1.2 : 1.08), dbl);
     if (suit) {
       // the white shirt open at the collar: a V of skin at its top, the collar's points either side
       box(B.chest, [0, uTop - 0.025 * H, fz + 0.006], [0.045 * H, 0.05 * H, 0.006], skin, 'minor', { r: 0.002, taperX: [0.05, 1] });
@@ -237,7 +245,18 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       if (acc.pocketSquare != null) box(B.chest, [tw * 0.27, uTop - 0.075 * H, fz + 0.008], [0.032 * H, 0.016 * H, 0.012], acc.pocketSquare, 'tiny', { r: 0.004 });
       box(B.chest, [tw * 0.27, uTop - 0.084 * H, fz + 0.004], [0.042 * H, 0.007 * H, 0.008], shade(outer.color, 0.8), 'tiny', { r: 0.002 });
     }
-    if (outer.buttons != null) btn(B.chest, 0, vBot - 0.012 * H, outer.buttons);
+    if (dbl) {
+      // double-breasted, buttoned (Chad from 2026-12-21): six buttons in two columns of three below the V, a little
+      // bigger than a shirt's so the two columns read from across a room; the overlapping front's edge from the V's
+      // point out past the right-hand column and straight down his right side to the hem
+      const bx = tw * 0.16, bs = 0.013 * H, bc = outer.buttons ?? shade(outer.color, 0.7);
+      // (kept at the far level too, as plain blocks: past 8 m on a phone the gold dots are what says double-breasted)
+      for (const sd of [1, -1] as const) for (let k = 0; k < 3; k++) box(B.chest, [sd * bx, vBot - 0.022 * H - k * 0.05 * H, fz + 0.009], [bs, bs, 0.008], bc, lod === 2 ? 'minor' : 'tiny', { r: 0.004, rough: 0.35 });
+      const ex = -(bx + 0.022 * H), ey = vBot - 0.03 * H, ew = 0.004 * H, edge = shade(outer.color, 0.85);
+      box(B.chest, [ex / 2, (vBot + ey) / 2, fz + 0.004], [Math.hypot(ex, ey - vBot), ew, 0.008], edge, 'minor', { q: qz(Math.atan2(ey - vBot, ex)), r: 0.002 });
+      box(B.chest, [ex, (uBot + ey) / 2, fz + 0.004], [ew, ey - uBot, 0.008], edge, 'minor', { r: 0.002 });
+      box(B.hips, [ex, (panelY0 + lowY1) / 2, fz + 0.002], [ew, lowY1 - panelY0, 0.008], edge, 'minor', { r: 0.002 });
+    } else if (outer.buttons != null) btn(B.chest, 0, vBot - 0.012 * H, outer.buttons);
     if (outer.pockets === 'hips') side2((sd) => box(B.hips, [sd * y.thip * 0.28, lowY1 - 0.03 * H, fz + 0.01], [0.06 * H, 0.014 * H, 0.012], shade(outer.color, 0.86), 'tiny', { r: 0.004 }));
   } else if (outer?.kind === 'bomber') {
     const zipped = L.pieces?.top && L.pieces.top !== 'black_crown_bomber';
@@ -397,6 +416,25 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       side2((sd) => clump([sd * W * 0.36, Hh + 0.04 * s, D * 0.28], [W * 0.32, 0.09 * s, D * 0.34], hc, { q: qz(sd * 0.3), kind: 'minor' }));
       break;
     }
+    case 'gent': {
+      // (Chad from 2026-12-21) a gentleman's cut: short tapered sides and back in two steps (close to the head from the
+      // nape to the temples, then a fuller step above the ears), a clean side part on his left, the top combed across
+      // to his right and a little back with low volume, a small lift at the front. Rounded blocks, softer on top
+      const tl = GENT_LOW * s, tu = GENT_UP * s, vol = 0.07 * s, part = W * 0.22;
+      // (the lower step: the back and the sides behind the ears down to the nape; over the ears' tops to the temples; a
+      // short sideburn in front of each ear: the ears themselves stay clear)
+      const zEarB = -D * 0.04 - 0.024 * s, zEarF = -D * 0.04 + 0.026 * s, lo = shade(hc, 1.12);
+      head([0, Hh * 0.49, (-D / 2 - tl + zEarB) / 2], [W + 2 * tl, Hh * 0.42, zEarB + D / 2 + tl], lo, 'major', { r: 0.04 });
+      head([0, Hh * 0.6275, (zEarB + D * 0.25) / 2], [W + 2 * tl, Hh * 0.145, D * 0.25 - zEarB], lo, 'major', { r: 0.02 });
+      head([0, Hh * 0.52, (zEarF + D * 0.16) / 2], [W + 2 * tl, Hh * 0.2, D * 0.16 - zEarF], lo, 'minor', { r: 0.012 });
+      const uy0 = Hh * 0.655, uy1 = Hh + 0.025 * s;
+      head([0, (uy0 + uy1) / 2, -D * 0.08 - tu / 2], [W + 2 * tu, uy1 - uy0, D * 0.84 + tu], hc, 'major', { r: 0.045 });
+      // the top: a low cap over the crown, then the combed side rising from the part (the step between them, on his
+      // left) and sweeping across to his right, lighter, tipped up a little at the front (the small lift)
+      clump([0, Hh + vol / 2 - 0.02 * s, -0.012], [W + 2 * tu - 0.03, vol + 0.04 * s, D + tu - 0.02]);
+      clump([(part - W / 2 - tu) / 2, Hh + 0.05 * s, 0.004], [part + W / 2 + tu - 0.01, 0.075 * s, D * 0.96], hl, { q: new THREE.Quaternion().multiplyQuaternions(qz(0.09), qx(-0.1)) });
+      break;
+    }
     case 'bald': {
       // the beard round the jaw in 3D (its front is the decal): the sides from the ear down, under the chin
       const bc = L.hair.beard ?? hc;
@@ -493,6 +531,29 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     side2((sd) => head([sd * 0.07 * s, Hh + 0.012, D / 2 - 0.04 * s], [0.1 * s, 0.06 * s, 0.014], c, 'minor', { q, r: 0.01, rough: 0.2 }));
     head([0, Hh + 0.018, D / 2 - 0.02 * s], [0.06 * s, 0.014, 0.014], c, 'tiny', { r: 0.004 });
     side2((sd) => head([sd * W * 0.4, Hh + 0.006, -0.02], [0.012, 0.012, D * 0.68], c, 'tiny', { r: 0.004 }));
+  }
+  if (acc.sunglasses) {
+    // (Chad from 2026-12-21) worn sunglasses, placed on the decal's own eyes (faces.ts eyesOn: the eye's middle across
+    // and up the head's front; the other eye mirrors it) and sized to the head, so they cover both eyes at every size:
+    // a thin frame round each dark lens, a bridge, a light streak across each lens, and the arms from the frame's ends
+    // round to the sides of the head and back to above the ears (outside the hair's close lower step, under the fuller
+    // step above it). At the far level one dark bar across both eyes
+    const g = acc.sunglasses, e = eyesOn(L.id, Hh / W);
+    const ex = Math.abs(e.x) * W, ey = e.y * Hh, lw = SUN_LENS[0] * W, lh = SUN_LENS[1] * Hh, zf = D / 2, fr = 0.006 * s;
+    if (lod === 2) head([0, ey, zf + 0.005], [2 * ex + lw + 2 * fr, lh + 2 * fr, 0.01], g.lens, 'minor', { r: 0.004, rough: 0.2 });
+    else {
+      const side = L.hair.style === 'gent' ? GENT_LOW * s : 0.012 * s, ax = W / 2 + side + 0.005, ay = ey + lh * 0.25, zEar = -D * 0.04 - 0.02 * s;
+      side2((sd) => {
+        const cx = sd * ex;
+        head([cx, ey, zf + 0.003], [lw + 2 * fr, lh + 2 * fr, 0.006], g.frame, 'minor', { r: 0.006, rough: 0.3 });
+        head([cx, ey, zf + 0.007], [lw, lh, 0.006], g.lens, 'minor', { r: 0.008, rough: 0.12 });
+        head([cx - lw * 0.12, ey + lh * 0.14, zf + 0.0105], [lw * 0.5, 0.009 * s, 0.002], g.glint, 'tiny', { q: qz(0.5), r: 0.001, rough: 0.1 });
+        const hx = ex + lw / 2 + fr;
+        head([sd * (hx + ax) / 2, ay, zf + 0.003], [ax - hx + 0.006, 0.008, 0.006], g.frame, 'tiny', { r: 0.002, rough: 0.3 });
+        head([sd * ax, ay, (zf + zEar) / 2], [0.006, 0.008, zf - zEar], g.frame, 'tiny', { r: 0.002, rough: 0.3 });
+      });
+      head([0, ey + lh * 0.25, zf + 0.004], [2 * (ex - lw / 2) + 0.01, 0.01 * s, 0.006], g.frame, 'minor', { r: 0.003, rough: 0.3 });
+    }
   }
   if (acc.glassesArms != null && lod < 2) {
     // the frame is on Danny's decal; its arms run back along the head to the ears, so the glasses read from the side
