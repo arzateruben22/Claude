@@ -16791,7 +16791,7 @@ Checks (merged build, times PT; the machine was overloaded, load ~16 with four o
     `after-home-hypercar-844x390` and `-1280x720`;
   - nav-*: home, garage cars, paint & wheels, Ultra collection moving and still, character, wardrobe and its tab.
 
-## 2026-12-21 ~12:47 AM PT · 333 Founder Editions at $24.99, ever, and a regular OC Hypercar at $9.99
+## 2026-12-22 ~12:47 AM PT · 333 Founder Editions at $24.99, ever, and a regular OC Hypercar at $9.99
 
 Branch `claude/founder-200-2026-12-21` (local, not pushed), from `claude/pursuit-one` at 368600a62. It merges with
 `claude/founder-fire-2026-12-21` (the flames and the emblem), not before it. Brief:
