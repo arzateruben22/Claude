@@ -48,7 +48,8 @@ const sizes = (page, sel, safe) => page.evaluate(({ sel, safe }) => {
   }
   return { bad, n };
 }, { sel, safe });
-async function sized(at, page, sel, safe) { const s = await sizes(page, sel, safe); check(`${at}: targets 44 px, words 12, lines 15, inside the safe areas, in the two typefaces`, !s.bad.length && s.n.words > 0, s.bad.length ? s.bad.slice(0, 6).join('; ') : j(s.n)); }
+/** (`icon`: a button with no words in it) */
+async function sized(at, page, sel, safe, icon = false) { const s = await sizes(page, sel, safe); check(`${at}: targets 44 px, words 12, lines 15, inside the safe areas, in the two typefaces`, !s.bad.length && (icon ? s.n.targets : s.n.words) > 0, s.bad.length ? s.bad.slice(0, 6).join('; ') : j(s.n)); }
 /** words 4.5:1, icons 3:1 */
 async function read(at, page, pieces) {
   const rows = await contrast(page, pieces), low = lowest(rows), bad = rows.filter((r) => r.ratio < (r.name.startsWith('icon') ? 3 : 4.5));
@@ -196,7 +197,7 @@ async function fans(s) {
   try {
     const page = await openVenue(ph, dist, 'vv', { hour: 21, insets: safe, params: '&char=chad&pack=test' });
     await page.evaluate(() => { const o = window.__onfoot; o.stepFrames(30, 1 / 30); o.view('third'); o.fanStage(); o.stepFrames(3, 1 / 30); });
-    await settle(page); await sized(`${at}: the button`, page, '#fanBtn', safe); await read(`${at}: the button`, page, { 'icon fan': '#fanBtn svg' });
+    await settle(page); await sized(`${at}: the button`, page, '#fanBtn', safe, true); await read(`${at}: the button`, page, { 'icon fan': '#fanBtn svg' });
     let most = 0, over = null; const lies = []; const ids = await page.evaluate(() => { const o = window.__onfoot; o.fanPress(); return o.npcs().filter((n) => n.kind === 'guest' && n.mode === 'live' && !n.hidden).sort((a, b) => a.dist - b.dist).slice(0, 6).map((n) => n.id); });
     for (let i = 0; i < 24; i++) {
       await page.evaluate(({ i, ids }) => { const o = window.__onfoot; if (i % 3 === 0) { o.guestSay(ids[i % ids.length], 'You two know each other?', true); o.say('One at a time!'); } o.stepFrames(8, 1 / 30); }, { i, ids });

@@ -285,6 +285,8 @@
      while its line's bubble is up. */
   #speech { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   #speech .say { position: absolute; left: 0; top: 0; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s linear 0.3s; }
+  /* (2026-12-22) one fading out has stopped blurring: the next bubbles are up already, and at most three blur at once */
+  #speech .say:not(.on) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   #speech .say.on { opacity: 1; visibility: visible; transition: none; }
   .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   /* a person's menu: a bottom sheet (their name, a close X, a row for each thing to do, View profile last) */
