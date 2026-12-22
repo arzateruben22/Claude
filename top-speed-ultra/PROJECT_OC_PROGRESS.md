@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## Faster cars, joined with v97 and tested again · 2026-12-22 2:20 PM PT · `claude/speed-2026-12-21` (pushed)
+
+Joined with `claude/v97-2026-12-22` twice: f60ca037 (ac3c7113), then 7ee0b51a (9462b87a). `dist/artifact.html` 16,075,598 bytes; v97 alone at 7ee0b51a 16,070,150.
+
+- On 9462b87a: dynamics "4222 passed, 0 failed"; `max-heat-bench.mjs --check` "414/414 checks passed"; Cops and Robbers and splash Node tests 37 pass, 0 fail;
+  store:check in sync; regression boot, modes "55/55 passed"; cops-robbers "16/16 passed"; nav-hud "3/3 passed"; `progression --check="owner test build"` "2/2 passed".
+- On ac3c7113 only: boot, survival, pursuit 56/56; modes, abilities 53/53; nav-hud, progression 19/21. The two failures: "owner test build" (my test copy had no
+  `artifact.html` beside it) and the phone check of nav-hud, "Go to: timed out". The same timeout was seen once earlier. On 9462b87a it passed, and on v97 alone
+  too (3/3 each, run after one another). **Cause not found**; it comes and goes.
+- Cops and Robbers, computer-played rounds: the player wins 58 % (goal 50 to 70). With stand-in cars 10 % faster 65 %, passes; 20 % faster 74 %, fails (too easy).
+  The stand-in is not the car's own physics. Measured in the game's physics, 13 to 34 m/s takes 1.9 to 2.1 s, was 2.6 to 2.9.
+- Not tested: a real iPhone; HD or Ultra at 400 mph; Pursuit's balance with the hotter Pursuit.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.

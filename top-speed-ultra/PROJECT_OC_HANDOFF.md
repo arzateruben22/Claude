@@ -81,12 +81,12 @@ Rules the owner gave in the old chat that are not in `CLAUDE.md`:
 - Owed to the owner: App Store text for the three products; pictures of the Ultra sheet; the online setup guide; police radio lines to record; trailers with captions.
 - Merge order: Ultra fix; v97 (neon step 1, Chad, doors, HD menu cars, glass, crowd); then each as it passes, with speed before Pursuit, and Pursuit benched again after. The Founder branches and the Ultra add-on touch the same store and `App.tsx` lines.
 
-**Faster cars: ready to go in** (12:09 PM PT, 2026-12-22). Branch `claude/speed-2026-12-21`, merged with `claude/pursuit-one` at 904226fa,
-not pushed. Every car pulls from 60 to 150 mph in about 40 % less time in Arcade and Sport (Unleashed 34 to 35 %) and tops out at
+**Faster cars: ready to go in** (2:20 PM PT, 2026-12-22). Branch `claude/speed-2026-12-21`, pushed, joined with `claude/v97-2026-12-22` at 7ee0b51a (artifact 16,075,598 bytes);
+the joined build's results are at the top of `PROJECT_OC_PROGRESS.md` (all pass; one phone navigation check timed out twice before and is not explained). Every car pulls from 60 to 150 mph in about 40 % less time in Arcade and Sport (Unleashed 34 to 35 %) and tops out at
 240 to 286 mph, the two paid cars at 402 in Free Drive only. The review's two faults in Simulation (sideways off the line,
-drifting by itself near 100 mph) are fixed and have checks. Exact results on the final build: dynamics 4222 passed, 0 failed; boot and
+drifting by itself near 100 mph) are fixed and have checks. Exact results before joining: dynamics 4222 passed, 0 failed; boot and
 survival 35/35; pursuit 21/21; modes and abilities 53/53; progression 18/18; nav-hud 3/3; phone 50/50; scarlatta 14/14; the minute at top
-speed passes on rails (60 and 30 frames) and on the stick; Pursuit runs 6 % shorter at heat 5 and 12 % at heat 3. To know when
+speed passes on rails (60 and 30 frames) and on the stick; Pursuit runs 6 % shorter at heat 5 and 12 % at heat 3 on average (the medians: 16 to 18 % shorter). To know when
 merging: `Physics.ts`, `Game.ts` (camera, police pull, traffic distance), `cars.ts`, `Traffic.ts`; the hotter Pursuit must run
 `node tests/pursuit-bench.mjs --cars=rossini-gt --heat=3,5 --runs=240 --max=300` again after this lands. Left for the owner: Simulation's
 pull is 26 to 34 % quicker, not 40, the price of a car that goes straight; and a drive on a real iPhone. Details:
