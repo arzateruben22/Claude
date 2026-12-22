@@ -17002,10 +17002,10 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - per venue: `*-1-press` to `*-6-goodbye`, `*-first-person`, `*-close-heart-eyes`, `*-talk-opener-hearts`;
 - the HUD: `*-hud-{idle,running}-{390x844,844x390}`.
 
-## 2026-12-21 ~7:50 PM PT: machine restart; every build restarted; v96 built
+## 2026-12-21 ~7:43 PM PT: machine restart; every build restarted; v96 built
 
 - The session's machine restarted at about 7:30 PM PT (load 35 with eleven builds and my door checks running). All branches,
-  worktrees and scratch files survived. Restarted at ~7:45 PM PT: Cops and Robbers (on-foot stash onward; the driving round's
+  worktrees and scratch files survived. Restarted at ~7:40 PM PT: Cops and Robbers (on-foot stash onward; the driving round's
   result reused), the trailer plans (critic onward), Founder Fire, the 200 Founder Editions, HD menu cars, neon pass 4, faster
   cars, the crazier Pursuit, the Pursuit drops, glass and the crowd; the character agent (Chad's hair and watch, then Kate).
 - A slot tool (`scratchpad/bin/slot`, three slots) now queues every build and browser run.
