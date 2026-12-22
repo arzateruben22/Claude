@@ -496,7 +496,7 @@ async function main(page: Embed, o: MountOptions) {
   }));
   doings.fanHello = (members, by) => fans?.greeting(members, by, true) ?? null;
   doings.fanBusy = () => !!fans?.club.busy;
-  embed?.onDispose(() => fans?.sound.dispose());
+  embed?.onDispose(() => { fans?.button.dispose(); fans?.sound.dispose(); });
   // Ultra: the first of each group up close (lot57/npcs.ts buildCloseUps), built now rather than mid-play
   let closeUpsPending = false;
   const wantCloseUps = (qq: Quality) => {

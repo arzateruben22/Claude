@@ -1176,7 +1176,7 @@ async function main(page: Embed, options: MountOptions) {
     busy: () => hud.orderOpen || barHud.anySheet() || barHud.radialOpen || life.chat.open || life.idCard.open,
     volume: () => (hud.paused ? 0 : sound.mix.effects),
   }));
-  embed?.onDispose?.(() => fans.sound.dispose());
+  embed?.onDispose?.(() => { fans.button.dispose(); fans.sound.dispose(); });
   // S4: the sound, made in code (audio.ts); it starts on the first tap or key
   track(() => sound.attach({ life, F, camera, quality: () => quality, indoor: indoorAt, open: () => open, night: () => night, dance: () => open && night > 0.2 && life.gameNightNow(), freeway: streams.paths }));
   // S4's repair: leaving the venue releases what S4's look and sound made (look.ts, audio.ts dispose()). The page today
