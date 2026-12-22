@@ -5639,7 +5639,8 @@ await group('render', async (use) => {
         // the live rear-view (a render target on the glass) comes with High and Ultra on a desktop; Low keeps the environment map
         let live = false; g.scene.traverse((o) => { if (o.name === 'rear-view-mirror' && o.target) live = true; });
         // the palm crowns' triangles at this tier (alpha-tested frond cards; fewer fronds below High)
-        let crown = 0; g.terrain.group.traverse((o) => { if (o.isInstancedMesh && o.material.alphaTest > 0) crown = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+        // (High and Ultra have leaf-card trees, bushes and grass too, so there the palms are the ones marked as palms)
+        let crown = 0; g.terrain.group.traverse((o) => { if (o.isInstancedMesh && o.material.alphaTest > 0 && (qq === 'low' || o.userData.crown === 'palm')) crown = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
         // the house plans built (W1): four on High and Ultra, two on Low
         const plans = new Set(); g.terrain.group.traverse((o) => { if (o.isInstancedMesh && /^house-/.test(o.geometry.name)) plans.add(o.geometry.name); });
         return { ...g.stats, post: !!g.composer, live, crown, plans: plans.size };
