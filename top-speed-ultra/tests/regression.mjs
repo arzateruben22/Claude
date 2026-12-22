@@ -9660,6 +9660,13 @@ await group('venues-trips', async (use) => {
   await check('venues: Drive on stays in the bay, reverse stays on pavement and forward drives on', async () => {
     const r = [];
     for (const id of ['stoppage', 'lot57']) {
+      // Start each lot with its own normal Free Drive traffic. Reusing the
+      // previous trip's clock and cars made the blind 15 s reverse run into
+      // different oncoming cars on Dupont depending on heap-test duration.
+      await game(page, id => {
+        const g=window.__game;
+        return g.start('free', 'Anaheim: ' + g.venues[id==='lot57' ? 0 : 1], null, {explicitStart:true});
+      }, id);
       await atLot(page, id);
       await frames(page, 2);
       const back = await driveBack(page);
@@ -9688,10 +9695,10 @@ await group('venues-trips', async (use) => {
         const from = [p.x,p.z];
         run(4,{throttle:1,brake:0});
         g.input.clear();
-        return { label:g.path.label, city:g.inAnaheim, shift, reverse, minV, maxV, off, fwd:distance(from) };
+        return { label:g.path.label, city:g.inAnaheim, shift, reverse, minV, maxV, off, fwd:distance(from), cars:g.traffic.cars.length };
       }));
     }
-    expect(r.every(x => x.city && x.off === 0 && x.shift < 480 && x.reverse > 1 && x.minV < -1 && x.fwd > 20 && x.maxV > 1), JSON.stringify(r));
+    expect(r.every(x => x.city && x.cars > 0 && x.off === 0 && x.shift < 480 && x.reverse > 1 && x.minV < -1 && x.fwd > 20 && x.maxV > 1), JSON.stringify(r));
     return r.map(x => x.label+' reversed '+x.reverse.toFixed(1)+' m, 0 ticks off the road, then '+x.fwd.toFixed(1)+' m forward').join(', ');
   });
   // (owner, 2026-12-15: "how do i drive on streets? make that option appear to naturally get off on the freeway and where
@@ -9702,8 +9709,15 @@ await group('venues-trips', async (use) => {
     const set = await game(page, () => {
       const g = window.__game, ramp = g.net.paths[209], j = ramp.inc.find((k) => k.to.main);
       g.leaveCity();
-      g.placeCar(j.to, Math.max(5, j.toS - 900), 1, 26); return { main: j.to.label, ramp: ramp.id };
+      g.placeCar(j.to, Math.max(5, j.toS - 900), 1, 26);
+      // Direct placement bypasses start()'s navigation refresh. Publish the new
+      // approach on the next game frame, without carrying the lot's HUD timer.
+      g.navNow();
+      const next = g.streetExitAhead();
+      return { main: j.to.label, ramp: ramp.id, next: next?.ramp.id, metres: next?.dist, prompt: g.streetPrompt() };
     });
+    expect(set.main === 'I-5 South' && set.next === 209 && Math.abs(set.metres - 900) < .001 &&
+      set.prompt?.kind === 'exit' && set.prompt.label === 'Anaheim streets', 'Wrong freeway approach: ' + JSON.stringify(set));
     await page.waitForSelector('.street-prompt.exit', { timeout: 60000 });
     const ex = await page.evaluate(() => document.querySelector('.street-prompt.exit').innerText.replace(/\s+/g, ' '));
     await page.locator('.street-prompt.exit').click();
@@ -9715,7 +9729,7 @@ await group('venues-trips', async (use) => {
     const en = await page.evaluate(() => document.querySelector('.street-prompt.entrance').innerText.replace(/\s+/g, ' '));
     await page.locator('.street-prompt.entrance').click();
     const back = await game(page, () => ({ name: window.__game.routeName }));
-    expect(back.name && /back to the freeway/i.test(en), `entrance prompt "${en}", route "${back.name}"`);
+    expect(back.name === set.main && /back to the freeway/i.test(en), `entrance prompt "${en}", route "${back.name}", expected ${set.main}`);
     await game(page, () => window.__game.navigateTo(null));
     return `on ${set.main}: "${ex}"; tap routed to the exit, streets reached in ${city.t} s; then "${en}" routed to ${back.name}`;
   });
