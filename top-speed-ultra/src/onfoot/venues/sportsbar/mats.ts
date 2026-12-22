@@ -78,7 +78,9 @@ export function makeBarMats() {
     // warm after dark by their own baked glow (venue.ts), not one flat emissive for every pane
     window: std({ roughness: 0.07, metalness: 0.7, envMapIntensity: 1.25 }),
     glow: new THREE.PointsMaterial({ map: T.glowTex(), size: 2.4, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xfff0d8, opacity: 0 }),
-    pool: new THREE.MeshBasicMaterial({ map: T.poolTex(), color: 0xffdbad, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
+    // Warm-white spill on asphalt. Keep the half-strength falloff and amber
+    // lamp cores, with enough green and blue for the door crossing at night.
+    pool: new THREE.MeshBasicMaterial({ map: T.poolTex(), color: 0xffedc4, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
     blob: new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: T.blobTex(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }),
     dots: new THREE.MeshBasicMaterial({ color: 0xc3f23a, transparent: true, opacity: 0.7, depthWrite: false }),
     // the I-5's lamps: soft streaks (S4's repair; their brightness by mode is look.ts's)
