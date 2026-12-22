@@ -61,7 +61,18 @@ export class Embed {
   /** A parked build can be cancelled at any yield. Never resume it on a
    * later visit's canvas or register another animation loop. */
   async buildFrame() {
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    // Visible loading steps should always get a paint. While parked the new
+    // scene is hidden. Prefer the next paint there too, but a busy GPU may
+    // delay it for many scheduler turns. Allow one more slice after 50 ms
+    // without queuing up callbacks or advancing either world's clock.
+    await new Promise<void>(resolve => {
+      if (!this.crossing || this.crossing.presented || document.hidden) {
+        requestAnimationFrame(() => resolve());
+        return;
+      }
+      const frame = requestAnimationFrame(() => { clearTimeout(task); resolve(); });
+      const task = setTimeout(() => { cancelAnimationFrame(frame); resolve(); }, 50);
+    });
     if (this.dead) throw new Error('disposed while loading');
   }
 

@@ -27,6 +27,30 @@ const canvas = { getContext: () => ({ fillRect(){}, strokeRect(){}, fillText(nam
 const pending = [];
 new Function('module', 'document', 'requestAnimationFrame', js.text)(mod, { createElement: () => canvas }, cb => pending.push(cb));
 const { Embed, PLAN, offerStudio } = mod.exports;
+// A slow GPU can defer every paint. Use a separate loader with deterministic
+// scheduler hooks and verify each completed or aborted slice retires its peer.
+{
+  const frames=new Map(), tasks=new Map(), child={};
+  let token=0;
+  const enqueue=(list,cb)=>{ list.set(++token,cb); return token; };
+  const run=list=>{ assert.equal(list.size,1); const [[id,cb]]=list; list.delete(id); cb(); };
+  new Function('module','document','requestAnimationFrame','cancelAnimationFrame','setTimeout','clearTimeout',js.text)(
+    child,{createElement:()=>canvas,hidden:false},cb=>enqueue(frames,cb),id=>frames.delete(id),
+    (cb,ms)=>{assert.equal(ms,50);return enqueue(tasks,cb);},id=>tasks.delete(id));
+  const host=new child.exports.Embed();
+  host.crossing={held:true,presented:false};
+  const slow=host.buildFrame();
+  run(tasks); await slow; assert.equal(frames.size,0);
+  const painted=host.buildFrame();
+  run(frames); await painted; assert.equal(tasks.size,0);
+  host.crossing.presented=true;
+  const visible=host.buildFrame();
+  assert.equal(tasks.size,0); run(frames); await visible;
+  host.crossing.presented=false;
+  const dropped=assert.rejects(host.buildFrame(), /disposed while loading/);
+  host.stop(); run(tasks); await dropped; assert.equal(frames.size,0);
+}
+
 // Stop the first staged visit while it is yielding. Only the second visit
 // may advance, and each visit releases its own scene exactly once.
 const first = new Embed(), second = new Embed(), releases = [];
