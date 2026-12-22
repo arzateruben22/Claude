@@ -1360,7 +1360,7 @@ export class Game {
     const p = this.phys, o = this.showAt ??= { dt: 0, time: 0, day: 1, retro: false, low: false, still: REDUCED_MOTION, height: 800, root: this.car.root.position, psi: 0, vx: 0, vy: 0, traffic: this.traffic, eye: this.camera.position, net: this.net, streets: null };
     o.dt = this.paused ? 0 : dt; o.time = this.time; o.day = this.env.daylight; o.retro = !!this.style; o.low = this.settings.quality === 'low'; o.height = this.renderer.getSize(this.tmpSize).y;
     o.psi = p.psi; o.vx = p.vx; o.vy = p.vy; o.traffic = this.traffic; o.net = this.net; o.streets = this.city?.graph ?? null;
-    const view = this.view3(); o.wide = this.camera.aspect > 1.1; o.seat = (view === 'cockpit' || view === 'free' || view === 'hood') && !this.input.c.lookBack && !this.introOutside;
+    const view = this.view3(); o.wide = this.camera.aspect > 1.1; o.side = Math.tan((this.camera.fov / 2) * DEG) * this.camera.aspect; o.seat = (view === 'cockpit' || view === 'free' || view === 'hood') && !this.input.c.lookBack && !this.introOutside;
     return o;
   }
   // the air show (src/game/pursuit/show/airShow.ts): the helicopters, the searchlight, the jets, the sky of each heat
