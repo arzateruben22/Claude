@@ -4442,7 +4442,7 @@ await group('progression', async (use) => {
       return { ...f, buy: g.profile.buy('oc-hyper'), sell: g.profile.sell('oc-hyper'), owned: g.profile.p.vehicles.includes('oc-hyper') };
     });
     expect(r.serial === null && r.number === 'No. 0000 · TEST' && r.plaque === 'FOUNDER EDITION · No. 0000 · TEST', `serial ${r.serial}, plaque "${r.plaque}"`);
-    expect(r.paint.name === 'Glacier Silver' && r.led.name === 'Founder Ice' && r.made === 200 && !('until' in r), `${r.paint.name}, ${r.led.name}, ${r.made} made, until ${r.until}`);
+    expect(r.paint.name === 'Glacier Silver' && r.led.name === 'Founder Ice' && r.made === 333 && !('until' in r), `${r.paint.name}, ${r.led.name}, ${r.made} made, until ${r.until}`);
     const wrong = Object.entries(r.finishes).filter(([id, names]) => names.includes('Glacier Silver') !== (id === 'oc-hyper'));
     expect(!wrong.length, `Glacier Silver offered on: ${JSON.stringify(r.finishes)}`);
     expect(r.ledCars.join() === 'oc-hyper', `cars with the Founder Ice LED strips: ${r.ledCars.join(', ')}`);
