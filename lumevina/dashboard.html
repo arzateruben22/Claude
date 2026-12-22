@@ -1825,7 +1825,7 @@
   <script src="js/studio-plan-prices.js"></script>
   <script src="js/flash.js"></script>
   <script src="js/studio-services.js"></script>
-  <script src="js/studio-orders.js?v=20261222pkg"></script>
+  <script src="js/studio-orders.js?v=20261222sync"></script>
   <script src="js/studio-product-requests.js"></script>
   <script src="js/studio-visits.js"></script>
   <script src="js/studio-analytics.js?v=20261219an"></script>
@@ -3745,7 +3745,7 @@
     };
     /* the same change on the server; the screen already shows it, and a failure puts back what the server has */
     var send = function (body, ok) {
-      return studio(body).then(function (j) { if (ok) ok(j); pull(); return j; },
+      return studio(body).then(function (j) { if (ok) ok(j); pull(); document.dispatchEvent(new CustomEvent("lumevina:orders-changed", { detail: "shipping" })); return j; },
         function (e) { say(e && e.reason === "tracking" ? "Add the tracking number first." : "Didn't save. Check the connection and try again."); pull(); });
     };
     var cents = function (v) { var n = parseFloat(String(v == null ? "" : v).replace(/[$,\s]/g, "")); return isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
@@ -4005,6 +4005,7 @@
     /* new orders come in while it's open: look again when she comes back to it, and every few minutes */
     document.addEventListener("visibilitychange", function () { if (!document.hidden) pull(); });
     setInterval(function () { if (!document.hidden) pull(); }, 180000);
+    document.addEventListener("lumevina:orders-changed", function (e) { if (e.detail !== "shipping") pull(); });
     /* signed in after the page opened */
     window.addEventListener("storage", function (e) { if (e.key === SH.KEY) paint(); if (e.key === "lumevina_studio_key") pull(); });
   })();

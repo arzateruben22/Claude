@@ -233,7 +233,7 @@
   var act = function (body, said) {
     if (busy) return; busy = true;
     msg.textContent = "Saving…";
-    studio(body).then(function (j) { busy = false; openForm = null; told = { key: body.id, text: said(j) }; load(told.text); }, function (e) {
+    studio(body).then(function (j) { busy = false; openForm = null; told = { key: body.id, text: said(j) }; load(told.text); document.dispatchEvent(new CustomEvent("lumevina:orders-changed", { detail: "orders" })); }, function (e) {
       busy = false;
       var why = e && (e.reason === "address" ? "Check the " + (FIELD[e.field] || "address") + "." : OFTEN[e.reason] || OFTEN[e.error]);
       say(why || "Didn't save. Check the connection and try again.");
@@ -528,5 +528,7 @@
   load();
   window.addEventListener("storage", function (e) { if (e.key === "lumevina_orders") load(); });
   document.addEventListener("lumevina:studio-key", function () { load(); });
+  /* Shipping (dashboard.html) marked one shipped: show it here too, right away; and the other way round */
+  document.addEventListener("lumevina:orders-changed", function (e) { if (e.detail !== "orders" && !openForm && !busy) load(); });
   if (LIVE) setInterval(function () { if (!document.hidden && !openForm && !busy) load(); }, 120000);
 })();
