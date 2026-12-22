@@ -5783,7 +5783,7 @@ await group('render', async (use) => {
     await game(page, () => { window.__lose = window.__game.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lose.loseContext(); });
     await page.getByText('Graphics reset').waitFor({ timeout: 10000 });
     await game(page, () => window.__lose.restoreContext());
-    await page.waitForFunction(() => !window.__game.renderer.getContext().isContextLost(), null, { timeout: 15000 });
+    await page.waitForFunction(() => !window.__game.renderer.getContext().isContextLost(), null, { timeout: 120000 });   // (the page answers once its scene is drawn again: 28 s seen on a crowded machine; the context's own time is checked in 'recovers from a lost WebGL context')
     await page.getByRole('button', { name: 'Resume' }).first().click();
     await frames(page, 4, 400000);
     await game(page, () => window.__game.setPaused(true));
