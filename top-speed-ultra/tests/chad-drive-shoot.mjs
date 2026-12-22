@@ -22,7 +22,7 @@ let bad = 0;
 try {
   for (const time of arg('times', 'day,night').split(',')) {
     const t0 = Date.now(), ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-    await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { quality, style: 'standard', v: 6, adaptive: false, density: 'none', time, weather: 'clear', handling: 0.35, character: 'chad', presentation: 'm', packTest: true, start: 'I-405 North' });
+    await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { quality, style: 'standard', v: 6, adaptive: false, density: 'none', time, weather: 'clear', handling: 0.35, character: arg('who', 'chad'), presentation: 'm', packTest: true, start: 'I-405 North' });
     const page = await ctx.newPage(), errors = [];
     page.setDefaultTimeout(900000);
     page.on('pageerror', (e) => errors.push(String(e)));

@@ -49,13 +49,15 @@ export function faceRect(id: FaceId): [number, number, number, number] {
  * a share of the head's height from the bottom: set from the sheets), and its eyes and mouth (the crop's own 0..1
  * coordinates, y down: measured from the image, tests' scratch decals2.py) for the blink and talk overlays.
  */
-interface Decal { url: string; aspect: number; w: number; cy: number; eyes: [number, number, number, number][]; mouth: [number, number, number, number]; lips?: [number, number] }
+interface Decal { url: string; aspect: number; w: number; cy: number; eyes: [number, number, number, number][]; mouth: [number, number, number, number]; lips?: [number, number];
+  /** full lips drawn over the decal's thin smile in every row: the upper's colour, the lower's, the line between them */
+  full?: [number, number, number] }
 const DECALS: Partial<Record<FaceId, Decal>> = {
   chad: { url: chadUrl, aspect: 414 / 512, w: 0.92, cy: 0.43, eyes: [[0.1074, 0.1787, 0.4121, 0.4662], [0.5938, 0.1787, 0.9023, 0.4662]], mouth: [0.3164, 0.628, 0.707, 0.7343] },
   chadaline: { url: chadalineUrl, aspect: 314 / 512, w: 0.9, cy: 0.47, eyes: [[0.0195, 0.2325, 0.4238, 0.5955], [0.5781, 0.2325, 0.9805, 0.5955]], mouth: [0.3242, 0.7675, 0.6777, 0.9682], lips: [0x5e1418, 0xb8312e] },
   'danny-tran': { url: dannyUrl, aspect: 292 / 512, w: 0.94, cy: 0.5, eyes: [[0.1621, 0.3425, 0.3789, 0.6678], [0.6211, 0.3425, 0.8398, 0.6678]], mouth: [0.3438, 0.8322, 0.6562, 0.9658] },
   'jas-cruz': { url: jasUrl, aspect: 313 / 512, w: 0.9, cy: 0.48, eyes: [[0.0195, 0.2524, 0.3965, 0.6454], [0.6094, 0.2524, 0.9805, 0.6454]], mouth: [0.3027, 0.8243, 0.6992, 0.9649] },
-  'kate-morgan': { url: kateUrl, aspect: 345 / 512, w: 0.9, cy: 0.47, eyes: [[0.0254, 0.2261, 0.3984, 0.6348], [0.6016, 0.2261, 0.9746, 0.6348]], mouth: [0.3027, 0.7942, 0.7012, 0.971] },
+  'kate-morgan': { url: kateUrl, aspect: 345 / 512, w: 0.9, cy: 0.47, eyes: [[0.0254, 0.2261, 0.3984, 0.6348], [0.6016, 0.2261, 0.9746, 0.6348]], mouth: [0.3027, 0.7942, 0.7012, 0.971], full: [0xbd5563, 0xd6737d, 0x5e1f2a] },
   'leila-farahani': { url: leilaUrl, aspect: 346 / 512, w: 0.9, cy: 0.47, eyes: [[0.0215, 0.2514, 0.3828, 0.6387], [0.6172, 0.2514, 0.9805, 0.6387]], mouth: [0.3086, 0.8295, 0.6875, 0.9711] },
   'marcus-bell': { url: marcusUrl, aspect: 452 / 512, w: 0.98, cy: 0.45, eyes: [[0.1621, 0.2345, 0.416, 0.4867], [0.584, 0.2345, 0.8379, 0.4867]], mouth: [0.3418, 0.677, 0.6582, 0.7522] },
 };
@@ -103,7 +105,39 @@ function talk(g: Ctx, d: Decal, r: { x: number; y: number; w: number; h: number 
   const m = d.mouth, x0 = r.x + m[0] * r.w, y0 = r.y + m[1] * r.h, x1 = r.x + m[2] * r.w, y1 = r.y + m[3] * r.h;
   const mw = x1 - x0, mh = Math.max(y1 - y0, r.w * 0.07);
   g.fillStyle = hex(skin); rrect(g, x0 - 2, y0 - 2, mw + 4, (y1 - y0) + 4, 4); g.fill();
-  openMouth(g, (x0 + x1) / 2, y0 + mh * 0.05, mw * 0.62, mh * 1.05, d.lips);
+  if (d.full) fullLips(g, (x0 + x1) / 2, y0 + mh * 0.44, mw * 0.36, mh * 0.94, d.full, true);
+  else openMouth(g, (x0 + x1) / 2, y0 + mh * 0.05, mw * 0.62, mh * 1.05, d.lips);
+}
+/** Kate's lips at rest (owner, 2026-12-21: "Bigger lips too"): the mouth's area back to skin, the full lips there */
+function smile(g: Ctx, d: Decal, r: { x: number; y: number; w: number; h: number }, skin: number) {
+  const m = d.mouth, x0 = r.x + m[0] * r.w, y0 = r.y + m[1] * r.h, mw = (m[2] - m[0]) * r.w, mh = (m[3] - m[1]) * r.h;
+  g.fillStyle = hex(skin); rrect(g, x0 - 2, y0 - 2, mw + 4, mh + 4, 4); g.fill();
+  fullLips(g, x0 + mw / 2, y0 + mh * 0.44, mw * 0.4, mh * 0.98, d.full!, false);
+}
+/** full lips round (cx, cy), half as wide as `hw` either side, `h` high: the upper with its bow, a fuller lower one with a
+ *  small highlight, a darker line between them that turns up at the corners (half a smile); `open`: the line parted, teeth
+ *  and tongue between the same two lips */
+function fullLips(g: Ctx, cx: number, cy: number, hw: number, h: number, c: [number, number, number], open: boolean) {
+  const up = cy - h * (open ? 0.18 : 0.26), X = (u: number) => cx + u * hw, Y = (v: number) => cy + v * h, low = open ? 0.86 : 0.6, top = open ? 0.56 : 0.42;
+  /** the line the lips meet on, a corner to the other; `sag` its middle */
+  const line = (sag: number, back = false) => { const a = back ? 1 : -1; g.quadraticCurveTo(X(a * -0.02), up + (Y(sag) - up) * 2, X(-a), up); };
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  // the lower lip, then the upper over it
+  g.beginPath(); g.moveTo(X(-1), up); g.bezierCurveTo(X(-0.72), Y(low * 1.12), X(-0.3), Y(low), X(0), Y(low)); g.bezierCurveTo(X(0.3), Y(low), X(0.72), Y(low * 1.12), X(1), up); g.closePath();
+  g.fillStyle = hex(c[1]); g.fill(); g.lineWidth = 1.6; g.strokeStyle = hex(c[2]); g.globalAlpha = 0.55; g.stroke(); g.globalAlpha = 1;
+  g.beginPath(); g.moveTo(X(-1), up); g.bezierCurveTo(X(-0.7), Y(-top * 0.86), X(-0.42), Y(-top * 1.12), X(-0.2), Y(-top)); g.quadraticCurveTo(X(-0.08), Y(-top * 0.94), X(0), Y(-top * 0.7));
+  g.quadraticCurveTo(X(0.08), Y(-top * 0.94), X(0.2), Y(-top)); g.bezierCurveTo(X(0.42), Y(-top * 1.12), X(0.7), Y(-top * 0.86), X(1), up); line(open ? 0.02 : 0.12, true); g.closePath();
+  g.fillStyle = hex(c[0]); g.fill(); g.globalAlpha = 0.55; g.stroke(); g.globalAlpha = 1;
+  if (open) {
+    g.beginPath(); g.moveTo(X(-0.82), up + h * 0.04); g.quadraticCurveTo(cx, Y(0.02) + (Y(0.02) - up) * 0.6, X(0.82), up + h * 0.04); g.bezierCurveTo(X(0.6), Y(0.5), X(0.3), Y(0.52), X(0), Y(0.52)); g.bezierCurveTo(X(-0.3), Y(0.52), X(-0.6), Y(0.5), X(-0.82), up + h * 0.04); g.closePath();
+    g.fillStyle = '#3a1218'; g.fill(); g.lineWidth = 2.4; g.strokeStyle = hex(c[2]); g.stroke();
+    g.save(); g.clip(); g.fillStyle = '#f6f3ee'; g.fillRect(X(-0.7), up, hw * 1.4, h * 0.27); g.fillStyle = '#c4555a'; g.beginPath(); g.ellipse(cx, Y(0.54), hw * 0.42, h * 0.17, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  } else {
+    // the line, past the corners by a touch, up
+    g.beginPath(); g.moveTo(X(-1.09), up - h * 0.1); g.lineTo(X(-1), up); line(0.12); g.lineTo(X(1.09), up - h * 0.1); g.lineWidth = 2.6; g.strokeStyle = hex(c[2]); g.stroke();
+  }
+  g.fillStyle = 'rgba(255, 236, 232, 0.8)'; g.beginPath(); g.ellipse(X(-0.22), Y(open ? 0.69 : 0.36), hw * 0.17, h * 0.045, -0.08, 0, Math.PI * 2); g.fill();
+  g.restore();
 }
 function openMouth(g: Ctx, cx: number, top: number, w: number, h: number, lips?: [number, number]) {
   g.save();
@@ -215,6 +249,7 @@ export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }
         g.save(); g.beginPath(); g.rect(col * CELL, row * CELL, CELL, CELL); g.clip();
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
         g.drawImage(img, r.x, r.y, r.w, r.h);
+        if (d.full && row !== 2 && row !== 4) smile(g, d, r, specs[id].skin);
         if (row === 1) blink(g, d, r, specs[id].skin);
         if (row === 2 || row === 4) talk(g, d, r, specs[id].skin);
         if (row === 3 || row === 4) hearts(g, d, r, specs[id].skin);

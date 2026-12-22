@@ -164,3 +164,17 @@ export function dinnerJacket(M: MeshBuild, T: Torso, lod: 0 | 1 | 2, tones: Suit
     for (const sd of [1, -1]) seam(T.hips, sd * 0.088 * H, hy0, hy0 + 0.05 * H, -hz, ew, line);
   }
 }
+
+/** a sports top's scooped neck, as skin laid on it: a U at the front, over the shoulders to a shallower one behind, its edge
+ *  bound. What is left either side are its wide straps */
+export function scoop(M: MeshBuild, T: Torso, skin: number, bind: number, lod: 0 | 1 | 2) {
+  const { H, r, d } = T, arc = (Math.PI / 2) * r, back = 2 * arc + d - 2 * r, near = lod === 0, S = new THREE.Color(skin), E = new THREE.Color(bind), m = near ? 6 : lod === 1 ? 3 : 2, a = near ? 4 : lod === 1 ? 2 : 1;
+  const qF = -0.047 * H, qB = back + 0.02 * H, range = (n: number, x0: number, x1: number) => Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n);
+  // (down the front the scoop is a U: half as wide as the chord at that depth; the same behind)
+  const w0 = 0.052 * H, u = (q: number, end: number, from: number) => w0 * Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs((q - from) / (end - from))) ** 2.6));
+  const qs = [...Array.from({ length: m + 1 }, (_, i) => qF * Math.cos((i / m) * (Math.PI / 2))), ...range(a, 0, arc).slice(1), ...range(a, back - arc, back), ...Array.from({ length: m }, (_, i) => back + (qB - back) * Math.sin(((i + 1) / m) * (Math.PI / 2)))];
+  const half = (q: number) => (q < 0 ? u(q, qF, 0) : q > back ? u(q, qB, back) : w0);
+  const lay = (f: (q: number, k: number) => number, list: number[], lift: number, c: THREE.Color, flip: boolean) => M.sheet(T.chest, [-1, 0, 1].map((k) => list.map((q): SheetPoint => ({ p: onTorso(T, f(q, k), q, lift).p, c, rough: 0.66 }))), { flip });
+  if (lod < 2) lay((q, k) => k * (half(q) + 0.0032 * H), [qF - 0.0032 * H, ...qs.slice(1, -1), qB + 0.0032 * H], 0.0012, E, true);
+  lay((q, k) => k * half(q), qs, lod === 2 ? 0.003 : 0.0024, S, true);
+}

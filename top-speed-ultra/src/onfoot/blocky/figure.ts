@@ -12,8 +12,9 @@ import type { Look } from './spec';
 import { faceRect, WHITE_UV, eyesOn } from './faces';
 import { slickHair } from './hair';
 import { cutStone, diamondWatch, NEAR, ROOM } from './watch';
+import { longHair } from './long-hair';
 import { farGlasses, SUN_LENS, sunglasses } from './shades';
-import { dinnerJacket } from './tailor';
+import { dinnerJacket, scoop } from './tailor';
 
 const DEG = Math.PI / 180;
 export const ARM_ANGLE = 18 * DEG;
@@ -163,7 +164,8 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   // ---------------------------------------------------------------- the torso: the chest to the waist, the hips below
   // (every top hangs to the crotch line on the sheets, so the hips' block wears the top too; a dress its skirt)
   const lowY0 = y.hipY - 0.006 * H, lowY1 = y.waistY + 0.012 * s;
-  const lowC = top.kind === 'dress' && !staff ? (skirt ?? top.color) : body;
+  const sport = top.kind === 'sport' && !outer;
+  const lowC = top.kind === 'dress' && !staff ? (skirt ?? top.color) : sport ? bottom?.color ?? body : body;
   const lowTaper: [number, number] = [1, Math.min(1.12, y.twaist / y.thip + 0.03)];
   if (top.kind === 'dress' && !staff) {
     // the bodice to a square neckline, skin above it; an hourglass: the bust, a narrow waist, round wide hips
@@ -175,6 +177,21 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     if (bust) blobOn(B.chest, [0, nY - 0.045 * H, td / 2 - 0.035 + bust * H], [tw * 0.94, 0.1 * H, 0.1], top.color, 'major', { e: 0.7 });
     box(B.hips, [0, (lowY0 + lowY1) / 2, 0], [y.thip * 0.9, lowY1 - lowY0, td * 0.96], lowC, 'major', { taperX: lowTaper, r: 0.045 });
     blobOn(B.hips, [0, lowY0 + 0.075 * H, -0.01], [y.thip * 1.12, 0.19 * H, td * 1.35], lowC, 'major', { e: 0.62 });
+  } else if (sport) {
+    // the body, and over it the top: from the bust to a hem just above the waistband, wide straps on over the shoulders, a
+    // scooped neck between them front and back (skin laid over it: tailor.ts scoop), a soft bust with a seam under it. Then the leggings' hips and waistband
+    const hem = uBot + 0.024 * H, k = (yy: number) => (y.twaist + ((tw - y.twaist) * (yy - uBot)) / (uTop - uBot)) / tw, bind = shade(top.color, 0.76), g = 0.007;
+    box(B.chest, [0, (uBot + uTop) / 2 - 0.004, 0], [tw, uTop - uBot - 0.008, td], skin, 'major', { taperX: [y.twaist / tw, 1] });
+    const pit = uTop - 0.082 * H, sw = 0.205 * H;
+    box(B.chest, [0, (hem + pit) / 2, 0], [tw * k(pit) + g, pit - hem, td + g], top.color, 'major', { taperX: [k(hem) / k(pit), 1], r: 0.018, rough: 0.6 });
+    box(B.chest, [0, (pit - 0.08 + uTop + g / 2) / 2, 0], [sw, uTop + g / 2 - pit + 0.08, td + g], top.color, 'major', { taperX: [1.12, 1], r: Math.min(tw, uTop - uBot, td) * 0.175, rough: 0.6 });
+    const bust = L.build.torso.bust ?? 0;
+    if (bust) blobOn(B.chest, [0, uTop - 0.112 * H, td / 2 - 0.034 + bust * H], [tw * 0.88, 0.11 * H, 0.09], top.color, 'major', { e: 0.55 });
+    for (const [yy, h, o] of [[hem + 0.007 * H, 0.014 * H, 0.012], [uTop - 0.172 * H, 0.004 * H, 0.0095]]) box(B.chest, [0, yy, 0], [tw * k(yy) + o, h, td + o], bind, 'tiny', { r: 0.004, rough: 0.6 });
+    scoop(M, { chest: B.chest, hips: B.hips, w: tw + g, d: td + g, r: Math.min(tw, uTop - uBot, td) * 0.175, top: uTop + g / 2, bot: uBot, hip0: lowY0, hip1: lowY1, hipZ: td * 0.49, H, sharp: lod === 2 }, skin, bind, lod);
+    const hw = Math.max(y.thip, y.twaist);
+    box(B.hips, [0, (lowY0 + lowY1) / 2, 0], [hw, lowY1 - lowY0, td * 0.98], lowC, 'major', { taperX: lowTaper, rough: 0.6 });
+    if (bottom?.kind === 'leggings') box(B.hips, [0, lowY1 - 0.017 * H, 0], [hw * lowTaper[1] + 0.006, 0.034 * H, td * 0.98 + 0.008], shade(bottom.color, 0.84), 'minor', { r: 0.008, rough: 0.6 });
   } else {
     box(B.chest, [0, (uBot + uTop) / 2, 0], [tw, uTop - uBot, td], body, 'major', { taperX: [y.twaist / tw, 1], ...cloth });
     const bust = L.build.torso.bust ?? 0;
@@ -333,6 +350,11 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       armBox(sd, fore, wrist - 0.026 * H, wrist - 0.008 * H, armW * 0.93 + 0.012, armD * 0.93 + 0.012, acc.watch.band, 'tiny', { r: 0.005, rough: 0.35 });
       armBox(sd, fore, wrist - 0.028 * H, wrist - 0.006 * H, 0.01, 0.02 * H, acc.watch.face, 'tiny', { dx: armW * 0.47 + 0.008, r: 0.003, rough: 0.3 });
     }
+    if (acc.fitBand && (acc.fitBand.side === 'L') === (sd === 1)) {
+      armBox(sd, fore, wrist - 0.022 * H, wrist - 0.01 * H, armW * 0.93 + 0.008, armD * 0.93 + 0.008, acc.fitBand.band, 'minor', { r: 0.004, rough: 0.5 });
+      armBox(sd, fore, wrist - 0.0235 * H, wrist - 0.0085 * H, 0.006, 0.024 * H, acc.fitBand.band, 'tiny', { dx: armW * 0.465 + 0.005, r: 0.0025, rough: 0.2 });
+      armBox(sd, fore, wrist - 0.021 * H, wrist - 0.011 * H, 0.002, 0.018 * H, acc.fitBand.face, 'tiny', { dx: armW * 0.465 + 0.0085, r: 0.0008, rough: 0.15 });
+    }
     if (acc.bangle && (acc.bangle.side === 'L') === (sd === 1)) armBox(sd, fore, wrist - 0.022 * H, wrist - 0.008 * H, armW * 0.93 + 0.014, armD * 0.93 + 0.014, acc.bangle.color, 'tiny', { r: 0.005, rough: 0.35 });
     if (acc.rings != null) armBox(sd, fing, wrist + y.hand * 0.62, wrist + y.hand * 0.62 + 0.008 * H, armW * 0.8 + 0.008, armD * 0.8 + 0.008, acc.rings, 'tiny', { r: 0.004, rough: 0.35, dz: armD * 0.08 });
   });
@@ -345,7 +367,11 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     if (bottom && bottom.kind !== 'shorts') {
       legBox(sd, thigh, y.kneeY - 0.002, tTop, legW, legD, bottom.color, 'major', slacks);
       legBox(sd, shin, y.ankleY - 0.006, y.kneeY + 0.002, legW * 0.98, legD * 0.98, bottom.color, 'major', slacks);
-      if (bottom.stripe !== undefined) for (const [bone, y0, y1, k] of [[thigh, y.kneeY - 0.002, tTop, 1], [shin, y.ankleY - 0.006, y.kneeY + 0.002, 0.98]]) {
+      if (bottom.kind === 'leggings') {
+        // the slim stripe down the outside, over the knee without a break, and a cuff's seam at the ankle
+        if (bottom.stripe !== undefined) { legBox(sd, thigh, y.kneeY + 0.001, y.hipY + 0.006 * H, 0.004, 0.017 * H, bottom.stripe, 'minor', { dx: legW / 2 + 0.0006, r: 0.0015, rough: 0.55 }); legBox(sd, shin, y.ankleY + 0.012 * H, y.kneeY + 0.001, 0.004, 0.017 * H, bottom.stripe, 'minor', { dx: legW * 0.49 + 0.0014, r: 0.0015, rough: 0.55 }); }
+        legBox(sd, shin, y.ankleY + 0.002, y.ankleY + 0.012 * H, legW * 0.98 + 0.005, legD * 0.98 + 0.005, shade(bottom.color, 0.84), 'tiny', { r: 0.004 });
+      } else if (bottom.stripe !== undefined) for (const [bone, y0, y1, k] of [[thigh, y.kneeY - 0.002, tTop, 1], [shin, y.ankleY - 0.006, y.kneeY + 0.002, 0.98]]) {
         // the dress trousers' satin stripe down the outside, and the crease pressed down the front: a shallow ridge, its
         // light a soft band (a thin line of it broke into dots across a room)
         if (lod === 2) continue;
@@ -405,6 +431,10 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     side2((sd) => clump([sd * (W / 2 + t * 0.45), Hh * (1 - sideDown / 2), -D / 2 + (D * sideDepth) / 2 - 0.01], [t * 1.9, Hh * sideDown, D * sideDepth]));
   };
   switch (L.hair.style) {
+    case 'long': {
+      longHair(M, { head: B.head, chest: B.chest }, { W, Hh, D, r: headR, base: y.headBase, s, H, front: fz + (outer ? 0.012 : 0), back: td / 2 + (outer ? 0.012 : 0), top: uTop }, lod, { color: hc, root: L.hair.root ?? shade(hc, 0.72), tip: L.hair.tip ?? hl, sheen: L.hair.sheen ?? hl, scalp: shade(skin, 0.72) });
+      break;
+    }
     case 'kate': {
       const t = 0.042 * s;
       // (the sides run down to the jaw over the ears: shorter round sides read as ear muffs)

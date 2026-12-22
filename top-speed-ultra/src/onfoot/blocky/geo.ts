@@ -38,7 +38,8 @@ export interface BoxOpts {
 
 /** a point of a sheet (MeshBuild.sheet): where it is (rest frame), its colour, its roughness; `n`: the way out there (a
  *  wall's normal); `m`: the second number of the `aLod` attribute (0 on the figures; the driving arms' watch: how metal) */
-export interface SheetPoint { p: V3; c: THREE.Color; rough: number; n?: V3; m?: number }
+/** (`w`: the share of the sheet's second bone, `bone2`, in moving it) */
+export interface SheetPoint { p: V3; c: THREE.Color; rough: number; n?: V3; m?: number; w?: number }
 
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
@@ -82,6 +83,8 @@ export class MeshBuild {
   pos: number[] = []; nrm: number[] = []; col: number[] = []; uv: number[] = []; lod: number[] = []; bone: number[] = []; idx: number[] = [];
   /** the vertices carrying the face decal and their base uvs (the expressions shift them a row down the atlas) */
   faceVerts: number[] = []; faceUV: number[] = [];
+  /** the vertices that follow two bones (long hair, from the head to the body): vertex, second bone, its share */
+  mix: [number, number, number][] = [];
   constructor(private white: [number, number]) {}
 
   get verts() { return this.pos.length / 3; }
@@ -187,7 +190,7 @@ export class MeshBuild {
    * in the wall's colour and lit as the surface it cuts (its points' `n`): seen edge-on, a step with its own normal takes
    * the venues' rim light and draws a bright dashed line. `hide` leaves a quad out, `flip` turns the faces over
    */
-  sheet(bone: number, P: SheetPoint[][], o: { creases?: number[]; wall?: { c: THREE.Color; rough: number }; hide?: (i: number, j: number) => boolean; flip?: boolean } = {}) {
+  sheet(bone: number, P: SheetPoint[][], o: { creases?: number[]; wall?: { c: THREE.Color; rough: number }; hide?: (i: number, j: number) => boolean; flip?: boolean; bone2?: number } = {}) {
     const nc = P.length, nr = P[0].length, last = nc - 1;
     const cuts = [...new Set(o.creases ?? [])].filter((c) => c > 0 && c < last).sort((a, b) => a - b).concat(last);
     let a = 0;
@@ -210,6 +213,7 @@ export class MeshBuild {
         if (wall && v.n) _v.set(v.n[0], v.n[1], v.n[2]); else _v.set(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]).normalize();
         this.pos.push(v.p[0], v.p[1], v.p[2]); this.nrm.push(_v.x, _v.y, _v.z); this.col.push(c.r, c.g, c.b);
         this.uv.push(this.white[0], this.white[1]); this.lod.push(wall ? wall.rough : v.rough, v.m ?? 0); this.bone.push(bone);
+        if (o.bone2 !== undefined && v.w) this.mix.push([this.verts - 1, o.bone2, v.w]);
         return (at[k] = this.verts - 1);
       };
       for (let k = 0; k < quads.length; k += 4) {
@@ -282,7 +286,7 @@ export class MeshBuild {
     this.facet(bone, Array.from({ length: n }, (_, i) => at(dish ? 0.5 : 0.74, dish ? h * 0.66 : h, i)), inside, cl.clone().multiplyScalar(dish ? 0.55 : 0.82), rough);
   }
 
-  /** the mesh's geometry: skinned rigidly (one bone a vertex) */
+  /** the mesh's geometry: skinned rigidly (one bone a vertex), but for `mix` */
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry(), n = this.verts;
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -292,6 +296,7 @@ export class MeshBuild {
     g.setAttribute('aLod', new THREE.Float32BufferAttribute(this.lod, 2));
     const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
     for (let v = 0; v < n; v++) { si[v * 4] = this.bone[v]; sw[v * 4] = 1; }
+    for (const [v, b, w] of this.mix) { si[v * 4 + 1] = b; sw[v * 4] = 1 - w; sw[v * 4 + 1] = w; }
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     g.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));

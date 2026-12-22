@@ -17094,3 +17094,15 @@ Frames: `control/onfoot/chad-fans-2026-12-21/take3/` (`venues.png` and `compare-
 
 Seen and left alone: from the front in Diamond Boulevard's car park at night no light reaches anyone, so faces and white cloth are dark
 there as well.
+
+## 2026-12-22 11:41 PM PT: Kate: straight blonde hair, a gym set, fuller lips (not finished)
+
+Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, "Kate". In the code: the hair (`long-hair.ts`, hung on two bones so a turned
+or bowed head never swings it into the chest), the sports top, leggings, trainers and band, the bare arms with the band at the
+wheel, the lips in every face row (`faces.ts`), the shoot scripts' `--who`, and `tests/kate-look.mjs`.
+
+- Triangles: 17,418 / 5,310 / 988 (were 17,412 / 6,004 / 924), one draw call, no new texture.
+- Run outside the browser on the real builders: every geometry, budget, gym-set, driving-arm and wardrobe check of
+  `tests/kate-look.mjs`, all passing; `tsc` clean; every other character byte-identical.
+- **Not run yet**: `tests/kate-look.mjs` in a browser (the lips' check above all), the `cast` groups. **Not made yet**: her portrait (the
+  menu and the picker still show the old one), and the browser pictures (the ones here are from the scratch software renderer).

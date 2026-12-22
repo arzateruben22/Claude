@@ -209,7 +209,7 @@ export const CAST: CastEntry[] = [
     anim: { walkSpeed: 1.4, idles: ['idle', 'talk', 'laugh'], gait: 'easy' },
     arms: { sleeve: 0x7f98b4, outfit: 'work', watch: null, bracelet: false, ring: false, nails: null, missing: null },
     crowd: { tops: [0xefede6, 0x2a3a5c, 0x5a7891, 0x161616], outers: [0x7f98b4, 0x3a4a3a, 0xc9a77a], bottoms: [0x9a8a68, 0x2a3a5c, 0x3c5070], shoes: [0x2c3a58, 0xf0eee8], dropOuter: true, optional: [] },
-    notes: ['The brief leaves the rest of her outfit to the sheet: white tee, faded denim shirt rolled up, khaki cargo trousers rolled at the ankle, navy deck shoes (as drawn).'],
+    notes: ['Her look in the game is the blocky figure\'s (blocky/spec.ts): long straight blonde hair, a plum gym set, white trainers (owner, 2026-12-21). The body, wardrobe and arms above are the older realistic builder\'s.'],
   },
 ];
 
