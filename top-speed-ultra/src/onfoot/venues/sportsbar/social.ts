@@ -1061,6 +1061,8 @@ export class Social {
     const c = this.c, p = c.player, cam = c.camera, W = c.canvas.clientWidth, H = c.canvas.clientHeight;
     const y0 = bh.topBottom + 50, y1 = (bh.footTop || H) - 6, inside = this.crowd.indoorXZ(p.x, p.z);
     max = Math.min(max, 16);
+    // (2026-12-21, Chad's "Fan Club") none while the fans are over: their lines are the bubbles then
+    if (this.life.fanBusy()) return 0;
     let k = 0;
     for (const n of this.crowd.npcs) {
       // (a party that's settling up still talks: its menu offers Talk; one walking out of the door doesn't)
