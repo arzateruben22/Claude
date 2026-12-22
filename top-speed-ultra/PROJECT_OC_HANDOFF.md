@@ -28,7 +28,11 @@ rewards, transitions, V&V title, cast) are running, and the owner said "push v95
 | 200 Founder Editions at $24.99, regular car $9.99 | `claude/founder-200-2026-12-21` (`founder200`) | `founder-200-2026-12-21.md` | building; merges with Founder Fire, never before |
 | HD cars on the main menu | `claude/menu-cars-hd-2026-12-21` (`hdcars`) | `menu-cars-hd-2026-12-21.md` | building; before the look B menu build |
 
-**Plans being finished (no code):** the menu system spec in look B (becomes `owner-refs/briefs/menu-system-2026-12-21.md`);
+**The menu system plan in look B is finished:** `owner-refs/briefs/menu-system-2026-12-21.md` (nine sections; phase 1 is
+written step by step). It starts when HD cars and neon pass 3 are merged, and not while Cops and Robbers, Founder Fire or
+the 200 Founder Editions are being merged (same lines of `App.tsx`).
+
+**Plans being finished (no code):**
 the Liquid Glass G1 chat boxes (`control/ui/chat-glass-2026-12-21/`, `g1.css` is what the game lifts, after Fan Club merges);
 three trailers (`control/trailers-2026-12-21/`; captures after the merges, Pursuit shots first).
 
