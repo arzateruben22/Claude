@@ -39,6 +39,7 @@ import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
 import { GantryGuard } from './anaheim/Gantry';
 import { NEON_HD, neonWarm } from './anaheim/Neon';
+import { leafWarm } from './anaheim/Trees';
 import { RampView } from './anaheim/RampView';
 import { StreetDirections } from './anaheim/StreetDirections';
 import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
@@ -2323,6 +2324,7 @@ export class Game {
     // at a time in idle slices from here on (so entering Anaheim never pays for it)
     NEON_HD.value = !(retroOn(this.settings) && !this.benchQ) && ((this.benchQ ?? this.settings.quality) === 'ultra' || (this.benchQ ?? this.settings.quality) === 'high') && !this.dev.phone;
     neonWarm(NEON_HD.value);
+    leafWarm();                            // (neon pass 4: the shade trees' leaves, the same way)
     // (2026-11-24, the iPhone crash) the old preset's GPU memory goes first, before anything of the new one is made: the
     // composer with every pass's own targets (EffectComposer.dispose frees only its two buffers: the bloom chain and
     // GTAO's three targets were left behind at every switch), and the Retro pass's target when Retro is leaving. Three

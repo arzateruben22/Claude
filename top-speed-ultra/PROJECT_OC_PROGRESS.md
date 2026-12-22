@@ -16331,3 +16331,32 @@ reshot on the last build.
   venues park in place, walk and drive; load ~21-22 on 4 cores, five node tests jobs); re-run quiet before merge.
   anaheim-street: killed by the 30-minute background limit after its measurements; wall-band Sobel Ultra 0.96 (side
   night), 1.16 (Lincoln day), 1.07 (Lincoln night); Retro 1.02, 1.15, 1.08 (needs 1.6): still failing.
+
+## 2026-12-22 ~2:50 AM PT · Neon pass 4, step 1: the people and the shade trees · local branch claude/anaheim-neon3-2026-12-21
+
+Step 1 of `owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md` only; steps 2 to 4 not started. README, pictures, cost
+table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shared machine (load 8 to 14); no phone.
+
+- People (`Crowd.ts`): own clothes, skin and hair colours; the nearest sign edges only the side that faces it, gone by 14 m;
+  the lamp on hair and shoulders; faces, garments, hands and shoes in the blocky cast's style; crossings use the same
+  figure; by day on Ultra the near ones throw a shadow. A mint sign added 4.16 times a body's own light in pass 3; now
+  0.137 on the average at 1 m (most 0.329), 0.027 at 6 m, 0 at 15.5 m.
+- Shade trees (`Trees.ts`, new): a trunk that splits, leaf cards with sky between them, one 256 px leaf texture made in
+  code, 382 triangles within 44 m on Ultra and 86 elsewhere; stepped version for Retro. 5,109 planted; 150 of the old
+  5,259 stood inside buildings and are left out. Palms unchanged.
+- Cost against pass 3, plaza rain and Lincoln night, desktop and phone, both looks: +1 call; -666 to +1,992 triangles;
+  -0.1 to +0.1 MB. Over pass 2: at most +13.2 % (desktop Ultra), +9.5 % (phone Ultra), +9.1 % (Retro). Close Ultra day
+  frames: up to +4 calls and +5,686 triangles (shadows).
+- PASS: `tsc --noEmit` (exit 0); `npm run build` (exit 0); anaheim-neon4 (new); anaheim-people (new); anaheim-neon3;
+  anaheim-neon2; anaheim-budget (Ultra 223.9 MB peak); anaheim-overlap-budget (peak 267.1 MB, limit 325); transitions
+  (low, retro, 375 only).
+- **regression --only=boot,venues: 46/47, exit 1.** Failed: "venues phone: on foot, no passport pill at Vega & Vinnie's",
+  `vv: the pill shows over a sheet`. Repeated alone it is intermittent on both builds: this one 3 passes and 1 failure,
+  pass 3's frozen build 3 passes and 1 failure, the same message. The page hides the pill on a 250 ms timer and the check
+  reads it 800 ms after the tap; nothing under `src/onfoot` or `src/ui` changed. Not fixed, and the check is unchanged.
+- **anaheim-canopy: FAIL**, "plant exceeds previous cost", on the palms. Pass 3's own source fails its own copy of the test
+  the same way: pass 3's palms are over that limit. The shade-tree half passes; it now asserts that a shade tree puts
+  nothing in the tile batch (its old shape limits moved to anaheim-neon4).
+- **Tile window build over the brief's limit:** 1.004x pass 3 but 1.346x pass 2 (limit 1.25) in a Node bench. It came with
+  pass 3's street kit. `stream()` in the browser not re-measured; `anaheim-park` and `anaheim-street` not re-run.
+- Still short: a tree a metre from a big sign is mostly teal on the side in view; the palms' flat blades now stand out.

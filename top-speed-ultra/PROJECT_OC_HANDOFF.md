@@ -5,7 +5,15 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 2026-12-21 ~5:45 PM PT (read this first)
+## State at 2026-12-22 ~2:50 AM PT (read this first)
+
+- **Anaheim neon pass 4, step 1 (people and shade trees): built** on local branch `claude/anaheim-neon3-2026-12-21`, one
+  commit. Brief `owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md`; README `control/gfx/anaheim-neon4/README.md`;
+  PROGRESS 2026-12-22 ~2:50 AM PT. Left: steps 2 (wet road), 3 (wall to wall), 4 (day and sunset). Open: the passport-pill
+  check at Vega & Vinnie's is intermittent on this build and pass 3's; `anaheim-canopy` fails on pass 3's palms; tile
+  build 1.346x pass 2 (limit 1.25); `anaheim-park` to re-run quiet before merge.
+
+## State at 2026-12-21 ~5:45 PM PT
 
 - **Anaheim neon pass 3: review and repair done** on local branch `claude/anaheim-neon3-2026-12-21` (worktree
   `.claude/worktrees/neon3`, not pushed). README `control/gfx/anaheim-neon3/README.md` "Review and repair"; PROGRESS

@@ -14,13 +14,15 @@
 import * as THREE from 'three';
 import type { CityLook } from './StreetMesh';
 import { MIRROR_LAYER } from './Mirror';
-import { crowdGeometry, CROWD_VERTEX, CROWD_PARS, mergeParts } from './Crowd';
+import { crowdDepth, crowdGeometry, crowdMaterial, crowdTarget, mergeParts } from './Crowd';
 
 export const REC_M = 16, REC_C = 3, REC_I = 4;
 export const FAMILIES = ['blocks', 'awnings', 'crowd', 'parked'] as const;
 export const F_BLOCK = 0, F_AWNING = 1, F_CROWD = 2, F_PARKED = 3;
 // capacities (records drawn at once); the busiest window measured is logged by tests/anaheim-neon3.mjs
 export const KIT_CAP = [7168, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; +0.19 MB)
+/** (pass 4) metres within which a person throws a shadow by day */
+export const CROWD_NEAR = 40;
 // K1's kinds (the first number of a record's kind data); the shader draws each one's detail
 export const K = {
   LEDGE: 0, CORNICE: 1, PILASTER: 2, REVEAL: 3, DOOR: 4, LIGHTBOX: 5, HOUSING: 6, BRACKET: 7, AC: 8, METER: 9,
@@ -33,6 +35,11 @@ export const K = {
 export class KitBuilder {
   readonly rec: number[][][] = FAMILIES.map(() => [[], [], []]);
   private col = new THREE.Color();
+  /** (pass 4) a person: its walk's start, height and heading, its size (1 = 1.75 m), and the seven codes of Crowd.ts */
+  person(ring:number, x:number, y:number, z:number, size:number, yaw:number, dress:number, signA:number, signB:number, bits:number, len:number, phase:number, lamp:number) {
+    const c = Math.cos(yaw) * size, s = Math.sin(yaw) * size;
+    this.rec[F_CROWD][ring].push(c, 0, -s, 0, 0, size, 0, 0, s, 0, c, 0, x, y, z, 1, dress, signA, signB, bits, len, phase, lamp);
+  }
   /** a box-like piece: centre, size along its own x (w), y (h) and z (d), turned `yaw` about y (Batch.box's angle) */
   put(f:number, ring:number, x:number, y:number, z:number, w:number, h:number, d:number, yaw:number, colour:number, kind:number, emit = 0, seed = 0, rim = 0) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
@@ -261,39 +268,25 @@ const KIT_MIRROR = { value: 0 };
 const MIRROR_MASK = 1 << MIRROR_LAYER;
 export interface KitUniforms { night:{value:number}; detail:{value:boolean}; look:CityLook; }
 function kitMaterial(family:number, u:KitUniforms) {
+  if (family === F_CROWD) return crowdMaterial(u);   // (pass 4: the people's own light, faces and clothes: Crowd.ts)
   const mat = new THREE.MeshLambertMaterial({ side: family === F_AWNING ? THREE.DoubleSide : THREE.FrontSide });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.urbanNight = u.night; sh.uniforms.urbanRetro = u.look.retro; sh.uniforms.urbanClock = u.look.clock;
     sh.uniforms.urbanMotion = u.look.motion; sh.uniforms.urbanRain = u.look.rain; sh.uniforms.urbanDetail = u.detail;
     sh.uniforms.urbanKitMirror = KIT_MIRROR;
-    const crowd = family === F_CROWD;
     sh.vertexShader = `attribute vec4 kitInfo; varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL; varying float vPart;
       uniform float urbanClock, urbanMotion, urbanNight, urbanRain;
-      ${crowd ? CROWD_PARS : family === F_PARKED ? 'attribute float part;' : ''}\n` + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', crowd ? '#include <beginnormal_vertex>\n' + CROWD_VERTEX.normal : '#include <beginnormal_vertex>')
+      ${family === F_PARKED ? 'attribute float part;' : ''}\n` + sh.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vKit = kitInfo; vKitN = normal; vKitL = position;
         vKitS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
         vKitP = position * vKitS;
-        ${family === F_PARKED || crowd ? 'vPart = part;' : 'vPart = 0.;'}
-        ${crowd ? CROWD_VERTEX.position : ''}`);
+        ${family === F_PARKED ? 'vPart = part;' : 'vPart = 0.;'}`);
     sh.fragmentShader = `uniform float urbanNight, urbanRetro, urbanClock, urbanMotion, urbanKitMirror; uniform bool urbanDetail;
       varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL; varying float vPart;
-      ${crowd ? 'varying vec3 vCrowdC; varying float vCrowdGlow; varying vec3 vCrowdRim; varying float vCrowdUp;' : ''}
       ${COMMON}\n` + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${family === F_BLOCK ? BLOCK_DETAIL : family === F_AWNING ? AWNING_DETAIL : family === F_PARKED ? PARKED_DETAIL : `
-          diffuseColor.rgb = vCrowdC;
-          float kNight = urbanNight;
-          // (review repair) the contact shadow: a dark disc, its edge broken by an ordered dither (no blending)
-          if (vPart > 5.5) {
-            float r = length(vKitL.xz) / 0.42;
-            float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-            if (r > 1. || r * r > 0.55 + 0.45 * dth) discard;
-            diffuseColor.rgb = vec3(0.012);
-          }
-          vec3 kSpill = (diffuseColor.rgb * 0.10 + vCrowdRim * 0.55 * vCrowdGlow + vec3(1., 0.8, 0.56) * 0.16 * vCrowdUp * (0.5 + diffuseColor.rgb)) * kNight * step(vPart, 5.5);
-          vec3 kGlow = vec3(0.);`}`)
+        ${family === F_BLOCK ? BLOCK_DETAIL : family === F_AWNING ? AWNING_DETAIL : PARKED_DETAIL}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill + kGlow;\n diffuseColor.rgb *= 1. - urbanKitMirror;');
   };
   mat.customProgramCacheKey = () => 'anaheim-kit-' + family;
@@ -306,6 +299,29 @@ export class Kit {
   private readonly info:THREE.InstancedBufferAttribute[] = [];
   private readonly mats:THREE.Material[] = [];
   readonly visible = [0, 0, 0, 0];
+  private depth:THREE.Material | null = null;
+  /** (pass 4) how many of the people drawn are near enough to throw a shadow (they come first in the buffer) */
+  crowdNear = 0;
+  /** the near people throw the sun's shadow: Ultra, by day (one draw more in the shadow pass) */
+  set crowdShadows(on:boolean) { this.meshes[F_CROWD].castShadow = on; for (const m of this.others) m.castShadow = on; }
+  private readonly others:THREE.InstancedMesh[] = [];
+  /**
+   * (pass 4) A second, small draw of the same figure for people somebody else moves (Crosswalks): its own instance
+   * buffers, the crowd's geometry, material, light and shadow.
+   */
+  figures(cap:number) {
+    const src = this.meshes[F_CROWD], geo = new THREE.BufferGeometry();
+    for (const n of ['position', 'normal', 'cSign', 'cHalf', 'cPart']) geo.setAttribute(n, src.geometry.getAttribute(n));
+    geo.setIndex(src.geometry.index);
+    const mesh = new THREE.InstancedMesh(geo, src.material, cap), info = new THREE.InstancedBufferAttribute(new Float32Array(cap * REC_I), REC_I);
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * REC_C), REC_C);
+    for (const a of [mesh.instanceMatrix, mesh.instanceColor, info]) a.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('kitInfo', info);
+    mesh.name = 'anaheim-crossing-people'; mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true;
+    mesh.userData.noAO = true; mesh.customDepthMaterial = src.customDepthMaterial; mesh.onBeforeRender = src.onBeforeRender;
+    this.others.push(mesh);
+    return mesh;
+  }
   clipFrom:(() => THREE.Plane[] | null) | null = null;
   /** how many compactions and records copied (tests) */
   readonly stats = { compactions: 0, copied: 0, dropped: 0 };
@@ -325,13 +341,20 @@ export class Kit {
       geos[f].setAttribute('kitInfo', info);
       mesh.count = 0; mesh.frustumCulled = false;
       // the blocks, awnings and parked shells cast and take the sun's shadow (Ultra's shadow map); the people are animated
-      // in the vertex shader, so they are kept out of the shadow and the occlusion passes (which draw the rest pose)
-      mesh.castShadow = f === F_BLOCK || f === F_AWNING; mesh.receiveShadow = f !== F_CROWD;
-      if (f === F_CROWD) mesh.userData.noAO = true;
+      // in the vertex shader, so they are kept out of the occlusion pass (which draws the rest pose), and by day the near
+      // ones cast through a depth material that knows the pose (pass 4; `crowdShadows`, the first `crowdNear` records)
+      mesh.castShadow = f === F_BLOCK || f === F_AWNING; mesh.receiveShadow = true;
+      if (f === F_CROWD) {
+        mesh.userData.noAO = true;
+        mesh.customDepthMaterial = this.depth = crowdDepth(u);
+        mesh.onBeforeShadow = () => { mesh.count = this.crowdNear; };
+        mesh.onAfterShadow = () => { mesh.count = this.visible[F_CROWD]; };
+      }
       // (pass 3, item 3) the blocks and awnings are in the mirror, as light only (KIT_MIRROR)
       const mirrored = f === F_BLOCK || f === F_AWNING;
       if (mirrored) mesh.layers.enable(MIRROR_LAYER);
-      mesh.onBeforeRender = (_r, _s, cam) => {
+      mesh.onBeforeRender = (r, _s, cam) => {
+        if (f === F_CROWD) crowdTarget(r);
         const p = this.clipFrom?.() ?? null; if (mat.clippingPlanes !== p) mat.clippingPlanes = p;
         if (mirrored) { KIT_MIRROR.value = cam.layers.mask === MIRROR_MASK ? 1 : 0; }   // (uploaded: each family is its own material, so every draw refreshes its uniforms)
       };
@@ -352,6 +375,7 @@ export class Kit {
     for (const [id, kit] of tiles) {
       const inner = near(id);
       for (let f = 0; f < FAMILIES.length; f++) {
+        if (f === F_CROWD) continue;   // (people() below: the near ones first)
         const r = kit[f];
         // ring 0 everywhere on Ultra and on the inner tiles elsewhere; ring 1 on the inner tiles; ring 2 Ultra's inner
         // (review repair: Retro's ring 0 on the whole window was tried and put Retro's triangles over its +15 % budget)
@@ -367,21 +391,51 @@ export class Kit {
         n[f] += room; copied += room;
       }
     }
-    for (let f = 0; f < FAMILIES.length; f++) {
-      const m = this.meshes[f];
-      m.count = n[f]; this.visible[f] = n[f];
-      for (const [a, k] of [[m.instanceMatrix, REC_M], [m.instanceColor!, REC_C], [this.info[f], REC_I]] as [THREE.InstancedBufferAttribute, number][]) {
-        a.clearUpdateRanges?.(); a.addUpdateRange?.(0, Math.max(1, n[f]) * k); a.needsUpdate = true;
-      }
-      m.visible = n[f] > 0;
-    }
+    for (let f = 0; f < FAMILIES.length; f++) if (f !== F_CROWD) this.show(f, n[f]);
     this.stats.compactions++; this.stats.copied = copied; this.stats.dropped = dropped;
+  }
+  private show(f:number, n:number) {
+    const m = this.meshes[f];
+    m.count = n; this.visible[f] = n;
+    for (const [a, k] of [[m.instanceMatrix, REC_M], [m.instanceColor!, REC_C], [this.info[f], REC_I]] as [THREE.InstancedBufferAttribute, number][]) {
+      a.clearUpdateRanges?.(); a.addUpdateRange?.(0, Math.max(1, n) * k); a.needsUpdate = true;
+    }
+    m.visible = n > 0;
+  }
+  /**
+   * (pass 4) The people of the tiles in view, those within CROWD_NEAR metres of the eye first (their walk's nearest point),
+   * so the shadow pass can stop at them. Again whenever the tiles in view change or the eye has moved a few metres.
+   */
+  people(tiles:Iterable<[number, TileKit]>, near:(id:number) => boolean, ultra:boolean, x:number, z:number) {
+    const mesh = this.meshes[F_CROWD], M = mesh.instanceMatrix.array as Float32Array, C = mesh.instanceColor!.array as Float32Array, I = this.info[F_CROWD].array as Float32Array;
+    const cap = KIT_CAP[F_CROWD];
+    let n = 0, left = 0;
+    for (let pass = 0; pass < 2; pass++) {
+      for (const [id, kit] of tiles) {
+        const r = kit[F_CROWD], take = near(id) ? r.n[0] + r.n[1] + (ultra ? r.n[2] : 0) : ultra ? r.n[0] : 0;
+        for (let k = 0; k < take; k++) {
+          const a = k * REC_M, s = Math.hypot(r.m[a + 8], r.m[a + 10]) || 1, dx = r.m[a + 8] / s, dz = r.m[a + 10] / s;
+          const px = x - r.m[a + 12], pz = z - r.m[a + 14], t = Math.max(0, Math.min(r.i[k * REC_I + 1], px * dx + pz * dz));
+          const close = (px - dx * t) ** 2 + (pz - dz * t) ** 2 < CROWD_NEAR * CROWD_NEAR;
+          if (close !== (pass === 0)) continue;
+          if (n >= cap) { left++; continue; }
+          for (let j = 0; j < REC_M; j++) M[n * REC_M + j] = r.m[a + j];
+          for (let j = 0; j < REC_C; j++) C[n * REC_C + j] = r.c[k * REC_C + j];
+          for (let j = 0; j < REC_I; j++) I[n * REC_I + j] = r.i[k * REC_I + j];
+          n++;
+        }
+      }
+      if (pass === 0) this.crowdNear = n;
+    }
+    this.show(F_CROWD, n);
+    this.stats.dropped += left;
   }
   /** GPU bytes of the instance buffers (the memory model counts them as buffers) */
   get bytes() { return KIT_CAP.reduce((s, c) => s + c * (REC_M + REC_C + REC_I) * 4, 0); }
   dispose() {
     this.group.removeFromParent();
-    for (const m of this.meshes) { m.geometry.dispose(); m.dispose(); }
+    for (const m of [...this.others, ...this.meshes]) { m.geometry.dispose(); m.dispose(); }
     for (const m of this.mats) m.dispose();
+    this.depth?.dispose();
   }
 }
