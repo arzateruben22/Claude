@@ -4,7 +4,7 @@
 //   npm run build && npm test             every group
 //   npm test -- --only=modes,survival     some groups (boot, interchanges, survival, modes, abilities,
 //                                         progression, render, phone, nav-hud, launch, store, store-founders, store-live, venues,
-//                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
+//                                         venues-trips, venues-map, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
 //                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone,
@@ -9512,32 +9512,46 @@ async function backState(page, f0) {
     Math.hypot(...r.pose.map((v,i) => v-parked.pose[i])) < .02, JSON.stringify({r,parked}));
   return r;
 }
-await group('venues', async (use) => {
-  const { page } = await use({ settings: { time: 'sunset' } });
-  await check('venues: both lot markers open Places and offer a Free Drive start', async () => {
-    await openMore(page);
-    await page.getByRole('button', { name: 'World Map', exact: true }).click();
-    const map=page.locator('.worldmap');
-    try {
-      await map.getByRole('button', {name:'Places',exact:true}).click();
-      const venues=await game(page,()=>window.__game.venues);
-      expect(venues.length===2,venues.join());
-      const places=[...venues,'Orangewood Studio'];
-      expect(await map.locator('.wm-item.place').filter({hasText:places[2]}).count()===1,'duplicated or missing Studio');
-      for (const name of places) {
-        await map.locator('.wm-item.place').filter({hasText:name}).click();
-        const box=await map.locator('.wm-canvas').boundingBox();
-        const x=box.x+(box.width>760 ? (box.width-290)/2 : box.width/2);
-        const y=box.y+(84+box.height*(box.width>760 ? 1 : .54))/2;
-        // Switch tabs without moving the view. A tap 20 px off the
-        // marker must select it again within a 44 px touch target.
+async function checkPlacePins(page, phone) {
+  await openMore(page);
+  await page.getByRole('button', { name: 'World Map', exact: true }).click();
+  const map=page.locator('.worldmap');
+  try {
+    await map.getByRole('button', {name:'Places',exact:true}).click();
+    const venues=await game(page,()=>window.__game.venues);
+    expect(venues.length===2,venues.join());
+    const places=[...venues,'Orangewood Studio'];
+    expect(await map.locator('.wm-item.place').filter({hasText:places[2]}).count()===1,'duplicated or missing Studio');
+    const rows=await map.locator('.wm-list .wm-item.place').evaluateAll(items => items.map(row => {
+      const r=row.getBoundingClientRect(), text=row.querySelector('small').getBoundingClientRect();
+      return {height:r.height, spill:text.bottom-r.bottom, label:row.querySelector('b').innerText};
+    }));
+    expect(rows.every(r=>r.height>=44 && r.spill<=0),JSON.stringify(rows));
+    for (const name of places) {
+      await map.locator('.wm-item.place').filter({hasText:name}).click();
+      const box=await map.locator('.wm-canvas').boundingBox();
+      const x=box.x+(box.width>760 ? (box.width-290)/2 : box.width/2);
+      const y=box.y+(84+box.height*(box.width>760 ? 1 : .54))/2;
+      // Switch tabs without moving the view. A tap 20 px off the
+      // marker must select it again within a 44 px touch target.
+      if (phone) await page.screenshot({ path:path.join(OUT,'worldmap-place-'+places.indexOf(name)+'.jpg'), quality:80, scale:'css' });
+      for (const dx of phone ? [20,-20] : [20]) {
         await map.getByRole('button',{name:'Freeways',exact:true}).click();
-        await page.mouse.click(x+20,y);
+        if (phone) await page.touchscreen.tap(x+dx,y);
+        else await page.mouse.click(x+dx,y);
         await map.getByRole('button',{name:'Start at '+name,exact:true}).waitFor({state:'visible'});
       }
-      return places.join(', ');
-    } finally { await map.getByRole('button',{name:'Back',exact:true}).click(); }
-  });
+    }
+    return places.join(', ');
+  } finally { await map.getByRole('button',{name:'Back',exact:true}).click(); }
+}
+await group('venues-map', async (use) => {
+  const { page } = await use({ phone: true, settings: { time: 'sunset' } });
+  await check('venues: phone map descriptions fit and both edges of each pin open the right place', () => checkPlacePins(page, true));
+});
+await group('venues', async (use) => {
+  const { page } = await use({ settings: { time: 'sunset' } });
+  await check('venues: both lot markers open Places and offer a Free Drive start', () => checkPlacePins(page, false));
   await drive(page, 'Free Drive');
   await check('venues: both venues and the studio are places in the Go to sheet', async () => {
     await page.getByRole('button', { name: 'Go to', exact: true }).click();
