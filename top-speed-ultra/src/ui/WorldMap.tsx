@@ -5,6 +5,7 @@
 // exists: navigate to a freeway or a place while driving; on the menu, start on a freeway or at a real exit.
 // Houses and characters are roadmap and say so. It opens from the menu's rail and the pause screen, so the game is on
 // the menu or paused while it is up.
+import { HOUSE_NAME, FORECOURT } from '../onfoot/venues/house/def';
 import { HOMES, homeById, homeXZ } from '../game/homes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Game } from '../game/Game';
@@ -28,9 +29,11 @@ const CITIES: [string, number, number][] = [
   ['Brea', 33.9167, -117.9001], ['Placentia', 33.8722, -117.8703], ['Dana Point', 33.4669, -117.6981],
 ];
 // our own places (fictional), at their real spots
+const OTHER_HOMES = HOMES.filter(h => h.id !== 'orangewood');
 const PLACES = [
   { id: 'lot57', name: LOT57_NAME, blurb: 'Our own taproom and yard on Orangewood Avenue, Anaheim. Park in the lot and get out.', ...LOT_START },
   { id: 'stoppage', name: BAR_NAME, blurb: 'Our own sports bar and cantina on South Claudina Way, Anaheim. Park in the court and get out.', ...BAR_AISLE },
+  { id: 'orangewood', name: HOUSE_NAME, blurb: 'Your studio above the tire shop on South Dupont Drive.', ...FORECOURT },
 ];
 
 type Tab = 'freeways' | 'places';
@@ -69,7 +72,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
   const cv = useRef<HTMLCanvasElement>(null), wrap = useRef<HTMLDivElement>(null);
   const fh = focusHome ? homeById(focusHome) : undefined, fxz = fh ? homeXZ(fh) : null;
   const [tab, setTab] = useState<Tab>(fh ? 'places' : 'freeways');
-  const [place, setPlace] = useState<string | null>(null);   // a venue picked on the Places tab (navigate there while driving)
+  const [place, setPlace] = useState<string | null>(fh?.id === 'orangewood' ? HOUSE_NAME : null);   // a venue picked on the Places tab (navigate there while driving)
   const [sel, setSel] = useState<string | null>(navTarget ?? (driving ? game.path.label || null : null));
   const [view, setView] = useState<View | null>(fxz ? { cx: fxz.x, cz: fxz.z, mpp: 14 } : null);
   const owned = game.profile.p.homes, home = game.profile.p.home;
@@ -191,7 +194,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
     const free = (x0: number, y0: number, x1: number, y1: number) => { if (boxes.some(([a, b, c, d]) => x0 < c && x1 > a && y0 < d && y1 > b)) return false; boxes.push([x0, y0, x1, y1]); return true; };
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const pl of PLACES) { const X = sx(pl.x), Y = sy(pl.z); free(X - 9, Y - 9, X + 9, Y + 9); }
-    for (const hm of HOMES) { const q = homeXZ(hm), X = sx(q.x), Y = sy(q.z); free(X - 7, Y - 8, X + 7, Y + 6); }
+    for (const hm of OTHER_HOMES) { const q = homeXZ(hm), X = sx(q.x), Y = sy(q.z); free(X - 7, Y - 8, X + 7, Y + 6); }
     // route shields: one per route, at the point of it nearest the middle of the view
     const done = new Set<string>();
     for (const p of mains) {
@@ -212,7 +215,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
     }
     // homes (Lifestyle): a small house, filled in the accent if it's yours (the one you live in ringed), outlined if not;
     // the names of yours, or of any when zoomed in, where they fit
-    for (const hm of HOMES) {
+    for (const hm of OTHER_HOMES) {
       const q = homeXZ(hm), X = sx(q.x), Y = sy(q.z); if (X < 0 || Y < 0 || X > w || Y > h) continue;
       const mine = owned.includes(hm.id);
       g.beginPath(); g.moveTo(X - 6, Y - 1); g.lineTo(X, Y - 7); g.lineTo(X + 6, Y - 1); g.lineTo(X + 4.5, Y - 1); g.lineTo(X + 4.5, Y + 5); g.lineTo(X - 4.5, Y + 5); g.lineTo(X - 4.5, Y - 1); g.closePath();
@@ -271,7 +274,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
           </>}
           {tab === 'places' && <>
             {PLACES.map((p) => <button key={p.id} type="button" className="wm-item place" aria-pressed={place===p.name} onClick={() => pickPlace(p)}><b>{p.name}</b><small>{p.blurb}</small></button>)}
-            {[...HOMES].sort((a, b) => Number(owned.includes(b.id)) - Number(owned.includes(a.id))).map((hm) => {
+            {[...OTHER_HOMES].sort((a, b) => Number(owned.includes(b.id)) - Number(owned.includes(a.id))).map((hm) => {
               const q = homeXZ(hm), mine = owned.includes(hm.id);
               return <button key={hm.id} type="button" className={'wm-item place' + (focusHome === hm.id ? ' on' : '')} onClick={() => setView({ cx: q.x, cz: q.z, mpp: 8 })}>
                 <b>{hm.name}{hm.id === home ? ' · home' : ''}</b><small>{hm.area} · {mine ? 'yours' : `${hm.price.toLocaleString()} cash, Lifestyle`}</small>
@@ -294,7 +297,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
           {tab === 'places' && place && driving && (navTarget === place
             ? <button type="button" className="btn" onClick={() => onNavigate(null)}>Clear route</button>
             : <button type="button" className="btn primary" onClick={() => onNavigate(place)}>Navigate to {place}</button>)}
-          {tab === 'places' && fh && fxz && owned.includes(fh.id) && !driving && (() => { const ex = game.nearestExit(fxz.x, fxz.z); return ex && <button type="button" className="btn primary" onClick={() => onStartExit(ex.exit.key)}>Start from {fh.name}</button>; })()}
+          {tab === 'places' && fh && fh.id !== 'orangewood' && fxz && owned.includes(fh.id) && !driving && (() => { const ex = game.nearestExit(fxz.x, fxz.z); return ex && <button type="button" className="btn primary" onClick={() => onStartExit(ex.exit.key)}>Start from {fh.name}</button>; })()}
           {driving && onGoTo && <button type="button" className="btn wm-goto" onClick={onGoTo}><Ico name="nav" />Go to a freeway</button>}
           <button type="button" className="btn" onClick={onClose}>Back</button>
         </div>

@@ -331,9 +331,21 @@ function drive(pr, secs, mph, o = {}) {
   // (judge r2) a migrated level-1 player who had bought the Brio and a home, at 0 miles: the home still sells, and the car
   // refusal no longer claims it opened by miles
   store.clear();
-  const h = new ProfileBook(); h.p.vehicles = ['gt', 'brio']; h.p.homes = ['orangewood']; h.p.home = 'orangewood'; h.p.credits = 0; h.save();
-  const hs = h.sellHome('orangewood');
-  ok(hs === null && h.p.homes.length === 0 && h.p.credits === 4800, `a home sells with a bought car in the garage (${hs ?? 'sold'}, ${h.p.credits} cash)`);
+  const initial = new ProfileBook();
+  ok(initial.p.homes.join() === 'orangewood' && initial.p.credits === 0, 'a fresh profile owns the Studio without any cash grant');
+  initial.save();
+  ok(new ProfileBook().p.credits === 0, 'a free grant never pays a refund');
+  const legacy = homes => store.set('tsu.profile', JSON.stringify({v:1,credits:123.25,homes,home:homes[0]}));
+  legacy(['legacy']);
+  const prior = new ProfileBook();
+  ok(prior.p.home === 'legacy' && prior.p.homes.join() === 'legacy,orangewood' && prior.p.credits === 123.25, 'other owners keep their home and receive only the Studio');
+  legacy(['legacy','orangewood']);
+  const buyer = new ProfileBook();
+  ok(buyer.p.home === 'legacy' && buyer.p.credits === 8123.25 && new ProfileBook().p.credits === 8123.25, 'previous Studio purchase refunded exactly once across reload');
+  ok(buyer.sellHome('orangewood') && buyer.buyHome('orangewood') && buyer.p.credits === 8123.25, 'free Studio cannot be sold or repurchased');
+  const h = new ProfileBook(); h.p.vehicles = ['gt', 'brio']; h.p.homes = ['orangewood','old-towne']; h.p.home = 'old-towne'; h.p.credits = 0; h.save();
+  const hs = h.sellHome('old-towne');
+  ok(hs === null && h.p.homes.join() === 'orangewood' && h.p.credits === 13200, `a home sells with a bought car in the garage (${hs ?? 'sold'}, ${h.p.credits} cash)`);
   const cs = h.sell('brio');
   ok(!/miles/.test(cs ?? ''), `a bought car's refusal doesn't say it opened by miles ("${cs}")`);
   // and Game's constructor keeps the right order, in the file itself

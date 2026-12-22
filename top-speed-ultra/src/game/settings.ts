@@ -3,6 +3,7 @@
 import { CONFIG } from '../store/config';
 import { isCastId } from '../onfoot/cast';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
+import { HOUSE_NAME, DUPONT_X, FORECOURT } from '../onfoot/venues/house/def';
 import { BAR_AISLE, LOT57_START, LOT57_START_OLD } from './venue-names';
 import { LOT_START } from '../onfoot/lot57/coords';
 
@@ -292,6 +293,7 @@ export const CITY_STARTS = [
   { label: 'Anaheim: Harbor Blvd', blurb: 'Resort district · northbound', x: -7891, z: -9390, h: Math.PI },
   { label: LOT57_START, blurb: 'Parked off Orangewood', ...LOT_START },
   { label: `Anaheim: ${BAR_NAME}`, blurb: 'Parked off South Claudina Way', ...BAR_AISLE },
+  { label: `Anaheim: ${HOUSE_NAME}`, blurb: 'Your home on South Dupont', x: DUPONT_X, z: FORECOURT.z + 6, h: Math.PI },
 ];
 
 // Free Drive starting points: a carriageway, and how far along it (0..1)

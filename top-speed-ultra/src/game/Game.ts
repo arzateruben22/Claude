@@ -92,6 +92,7 @@ import { equippedPaint } from '../store/locker';
 import { carFinish, watchFinish, OWN_STAGE_SLOTS, type CarFinish } from '../ultra/finish';
 import { onStoreChange } from '../store/bus';
 import { serialOf } from '../store/entitlements';
+import { FORECOURT } from '../onfoot/venues/house/def';
 import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
@@ -189,7 +190,7 @@ const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
 const VENUE_PINS = [
-  { ...LOT_START, label: 'DB' }, { ...BAR_AISLE, label: 'V&V' },
+  { ...LOT_START, label: 'DB' }, { ...BAR_AISLE, label: 'V&V' }, { ...FORECOURT, label: 'OS' },
 ];
 // the seat view on a portrait screen: its horizontal field of view (degrees), the cap on its vertical base (degrees,
 // before the player's setting and the speed's widening) and where the horizon sits (from the top)

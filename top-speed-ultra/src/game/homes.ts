@@ -5,7 +5,7 @@
 // Positions are a neighbourhood's middle (lat, lon), projected like the road data (Game: LAT0 33.72, LON0 -117.83).
 import { slotsFor } from './cars';
 import { LOT57_NAME } from './venue-names';
-import { HOUSE_NAME } from '../onfoot/venues/house/def';
+import { HOUSE_NAME, FORECOURT } from '../onfoot/venues/house/def';
 
 export type HomeStyle = 'studio' | 'craftsman' | 'loft' | 'bungalow' | 'modern' | 'ranch' | 'retreat' | 'penthouse' | 'clifftop';
 export interface Home {
@@ -17,8 +17,8 @@ export interface Home {
 }
 
 export const HOMES: Home[] = [
-  { id: 'orangewood', name: HOUSE_NAME, area: 'Anaheim', style: 'studio', lat: 33.79556, lon: -117.88366, price: 8000, level: 1, slots: 1,
-    blurb: `Above the tyre shop on South Dupont Drive, a block from ${LOT57_NAME}. Find the studio in Go to.` },
+  { id: 'orangewood', name: HOUSE_NAME, area: 'Anaheim', style: 'studio', lat: 33.79556, lon: -117.88366, price: 0, level: 1, slots: 1,
+    blurb: `Above the tire shop on South Dupont Drive, a block from ${LOT57_NAME}. Find the studio in Go to.` },
   { id: 'old-towne', name: 'Old Towne Craftsman', area: 'Orange', style: 'craftsman', lat: 33.787, lon: -117.853, price: 22000, level: 3, slots: 1,
     blurb: 'A 1920s craftsman with a deep porch and a detached garage, off the Plaza. The 55 and the 22 are minutes away.' },
   { id: 'legacy', name: 'Legacy Loft', area: 'Tustin', style: 'loft', lat: 33.705, lon: -117.826, price: 32000, level: 4, slots: 1,
@@ -40,7 +40,7 @@ export const homeById = (id: string) => HOMES.find((h) => h.id === id);
 
 // the road data's projection (Game.ts, the network's LAT0/LON0)
 const LAT0 = 33.72, LON0 = -117.83, KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KZ = 110574;
-export function homeXZ(h: Home) { return { x: (h.lon - LON0) * KX, z: -(h.lat - LAT0) * KZ }; }
+export function homeXZ(h: Home) { if (h.id === 'orangewood') return { x: FORECOURT.x, z: FORECOURT.z }; return { x: (h.lon - LON0) * KX, z: -(h.lat - LAT0) * KZ }; }
 
 // garage slots: the level's (1 + level/4, at most 6) plus what your homes add, at most 12
 export const GARAGE_MAX = 12;

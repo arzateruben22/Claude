@@ -82,10 +82,11 @@ for(const target of [...net.mains,...VENUES,STUDIO]) {
     routes++;
   }
 }
-assert.equal(routes,80); // four street starts, including the cantina aisle
-assert.equal(unreachable,8);
+assert.equal(routes,100); // five street starts including the Studio curb
+assert.equal(unreachable,10);
 
-assert.equal(studioRoutes,starts.length);
+assert.equal(starts.length,5);
+assert.equal(studioRoutes,5);
 
 // Both directions must take the direct exit, including I-5 South's second ramp.
 const freeway=[];

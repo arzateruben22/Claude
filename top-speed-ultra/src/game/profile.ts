@@ -25,7 +25,8 @@ export interface Profile {
   freeways: string[];                // carriageways driven, e.g. 'CA-55 North'
   vehicles: string[];
   car: string;                       // the one you drive
-  homes: string[];                   // homes owned (homes.ts), bought with credits
+  homes: string[];                   // the free Studio plus homes bought with credits
+  studioGranted?: true;              // the grant and any refund were saved together
   home: string;                      // the one you live in ('' for none yet)
   story: { done: string[]; read: string[] };   // story.ts: jobs done and messages read
   achievements: string[];
@@ -57,7 +58,7 @@ export function levelOf(xp: number) { let l = 1; while (xpFor(l + 1) <= xp) l++;
 
 function fresh(): Profile {
   return { v: PROFILE_VERSION, username: 'Driver', avatar: 0, xp: 0, credits: 0, timeDriven: 0, distance: 0, topSpeed: 0, bestStreak: 0,
-    nearMisses: 0, cleanPasses: 0, collisions: 0, interchanges: 0, runs: 0, freeways: [], vehicles: ['rossini-gt'], car: 'rossini-gt', homes: [], home: '', story: { done: [], read: [] }, achievements: [], created: Date.now() };
+    nearMisses: 0, cleanPasses: 0, collisions: 0, interchanges: 0, runs: 0, freeways: [], vehicles: ['rossini-gt'], car: 'rossini-gt', homes: ['orangewood'], home: 'orangewood', studioGranted: true, story: { done: [], read: [] }, achievements: [], created: Date.now() };
 }
 
 // older saves come in through here, one version at a time
@@ -75,8 +76,13 @@ function migrate(raw: Record<string, unknown>): Profile {
   if (!Array.isArray(p.vehicles) || !p.vehicles.length) p.vehicles = ['rossini-gt'];
   if (typeof p.car !== 'string' || !p.vehicles.includes(p.car)) p.car = p.vehicles[0];
   if (!Array.isArray(p.achievements)) p.achievements = [];
-  // homes arrived after v1 shipped: a save without them simply owns none (no version bump needed, the field defaults)
-  p.homes = Array.isArray(p.homes) ? p.homes.filter((h): h is string => typeof h === 'string' && !!homeById(h)) : [];
+  // Read the original inventory before applying free defaults. The marker
+  // lives in the same profile as cash and follows account save/restore.
+  p.homes = Array.isArray(raw.homes) ? raw.homes.filter((h): h is string => typeof h === 'string' && !!homeById(h)) : [];
+  if (p.homes.includes('orangewood')) {
+    if (raw.studioGranted !== true) p.credits += 8000;
+  } else p.homes.push('orangewood');
+  p.studioGranted = true;
   if (typeof p.home !== 'string' || !p.homes.includes(p.home)) p.home = p.homes[0] ?? '';
   const st = (p.story ?? {}) as { done?: unknown; read?: unknown }, strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
   p.story = { done: strs(st.done), read: strs(st.read) };
@@ -86,7 +92,13 @@ function migrate(raw: Record<string, unknown>): Profile {
 }
 
 export function loadProfile(): Profile {
-  try { const raw = localStorage.getItem(KEY); return raw ? migrate(JSON.parse(raw)) : fresh(); } catch { return fresh(); }
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return fresh();
+    const data = JSON.parse(raw), profile = migrate(data);
+    if (data.studioGranted !== true) saveProfile(profile);
+    return profile;
+  } catch { return fresh(); }
 }
 export function saveProfile(p: Profile) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* a convenience */ } }
 
@@ -189,7 +201,7 @@ export class ProfileBook {
   buyHome(id: string): string | null {
     const h = homeById(id), p = this.p;
     if (!h) return 'No such home';
-    if (p.homes.includes(id)) return 'Already yours';
+    if (id === 'orangewood' || p.homes.includes(id)) return 'Already yours';
     if (this.level < h.level) return `Opens at level ${h.level}`;
     if (p.credits < h.price) return `${Math.ceil(h.price - p.credits).toLocaleString()} more credits needed`;
     p.credits -= h.price; p.homes.push(id); if (!p.home) p.home = id; this.save();
@@ -200,6 +212,7 @@ export class ProfileBook {
   sellHome(id: string): string | null {
     const h = homeById(id), p = this.p;
     if (!h || !p.homes.includes(id)) return 'Not yours';
+    if (id === 'orangewood') return 'The Studio is always yours';
     const left = p.homes.filter((x) => x !== id);
     p.homes = left; p.credits += Math.round(h.price * 0.6);
     if (p.home === id) p.home = left[0] ?? '';
