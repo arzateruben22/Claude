@@ -263,7 +263,7 @@ export class FanClub<N extends FanBody> {
   press(): 'start' | 'wrap' | 'cooling' | 'off' {
     if (this.running) { this.wrap('button'); return 'wrap'; }
     if (this.phase === 'wrap' || this.phase === 'cool') return 'cooling';
-    if (!this.room.allowed()) return 'off';
+    if (!fanClubGate.enabled || !this.room.allowed()) return 'off';
     const R = this.room;
     this.phase = 'glint'; this.t = 0; this.fans = []; this.photos = 0; this.solo = false; this.endedBy = null; this.soloAt = -1;
     this.start = { x: R.player.x, z: R.player.z };
@@ -381,7 +381,7 @@ export class FanClub<N extends FanBody> {
     // the fans the venue lost (a rebuilt crowd, someone leaving): forgotten, not moved
     for (const f of this.fans) if (f.stage !== 'gone' && !R.alive(f.n)) { f.stage = 'gone'; }
     if (this.running) {
-      if (!R.allowed()) this.wrap('blocked');
+      if (!fanClubGate.enabled || !R.allowed()) this.wrap('blocked');
       else if (Math.hypot(R.player.x - this.start.x, R.player.z - this.start.z) > FAN.walkAway) this.wrap('walked');
       else if (this.t >= FAN.timer) this.wrap('timer');
     }

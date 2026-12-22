@@ -1107,6 +1107,12 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     fans() { if (!fans) return null; const r = fans.report(); return { ...r, you: G(player.x, player.z), fans: r.fans.map((f) => ({ ...f, ...G(f.x, f.z), place: f.place ? G(f.place.x, f.place.z) : null })), people: crowd.npcs.filter((n) => n.shown && (n.fan || n.p.group.userData.hearts)).map((n) => ({ id: n.id, hearts: !!n.p.group.userData.hearts, fan: n.fan ?? null })) }; },
     fanPress() { return fans?.press() ?? null; },
     fanEligible() { return fans ? fans.eligibleNow().map((e) => ({ ...e, ...G(e.x, e.z) })) : []; },
+    /** (for the checks) the cooldown's last `s` seconds only, so a check needn't wait the 40 s out */
+    fanCool(s = 0.05) { const c = fans?.club; if (c && c.phase === 'cool') c.coolLeft = Math.min(c.coolLeft, s); return c?.coolLeft ?? null; },
+    /** (for the checks) who each of these people is built from (the cast), and whether they're on staff */
+    fanCast(ids: number[]) { return ids.map((id) => { const n = crowd.npcs.find((m) => m.id === id); return n ? { id, name: n.name, cast: castOf(n.opts), staff: n.role !== 'regular' && n.role !== 'walker' } : { id, cast: null, staff: null }; }); },
+    /** (for the checks) where these people are now (game coordinates) and whether they're seated */
+    fanWhere(ids: number[]) { return ids.map((id) => { const n = crowd.npcs.find((m) => m.id === id); return n ? { id, ...G(n.x, n.z), seated: n.pose === 'sit' } : { id, x: NaN, z: NaN, seated: false }; }); },
     fanGate(reason: string, on: boolean) { fanClubGate.block(reason, on); return fanClubGate.enabled; },
     /** stand Chad near the most women who could be fans (within 16 m), facing them, with room in front for the arc */
     fanStage(min = 4) {
@@ -1138,8 +1144,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       const who = new Map<THREE.Object3D, string>(), seated = new Map<THREE.Object3D, () => number>();
       for (let i = 0; i < n; i++) {
         t += dt * 1000; frameBody(dt, t, st);
-        if (i % 15 === 0) { who.clear(); seated.clear(); for (const m of crowd.npcs) { who.set(m.p.group, `${m.name} ${m.role}/${m.mode} ${m.anim} ${m.rep}${m.away ? ' party' : ''}`); const p = m.p; if (p.seated) seated.set(p.group, () => p.seated!()); } if (person) who.set(person.group, 'you'); }
-        if ((i + 1) % every === 0) out.push({ t: +((i + 1) * dt).toFixed(4), figs: sampleFigures(scene, camera, crowd.npcs.filter((m) => m.shown && m.rep === 'imp').map((m) => ({ id: m.id, x: m.x + m.ox, z: m.z + m.oz, who: `${m.name} ${m.role}/${m.mode} ${m.anim}${m.away ? ' party' : ''}` })), who, seated) });
+        if (i % 15 === 0) { who.clear(); seated.clear(); for (const m of crowd.npcs) { who.set(m.p.group, `${m.name} ${m.role}/${m.mode} ${m.anim} ${m.rep}${m.fan ? ' fan#' + m.id : m.away ? ' party' : ''}`); const p = m.p; if (p.seated) seated.set(p.group, () => p.seated!()); } if (person) who.set(person.group, 'you'); }
+        if ((i + 1) % every === 0) out.push({ t: +((i + 1) * dt).toFixed(4), figs: sampleFigures(scene, camera, crowd.npcs.filter((m) => m.shown && m.rep === 'imp').map((m) => ({ id: m.id, x: m.x + m.ox, z: m.z + m.oz, who: `${m.name} ${m.role}/${m.mode} ${m.anim}${m.fan ? ' fan#' + m.id : m.away ? ' party' : ''}` })), who, seated) });
       }
       return { dt, quality, samples: out };
     },
