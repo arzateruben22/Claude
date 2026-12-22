@@ -51,6 +51,7 @@ const WX: Record<Sky5,{ turb: number; sun: number; sky: number; cloud: number; c
 
 // the light under an overcast sky: a near-neutral, slightly cool sky light, a grey ground bounce, a cool sun. Red sits
 // a touch above green in each: the asphalt and concrete maps lean green and went cyan under a plain cool light.
+const GOLDEN_FILL = new THREE.Color(0xffc489);
 const OVERCAST_SKY = new THREE.Color(0.88, 0.86, 0.93), OVERCAST_GROUND = new THREE.Color(0.44, 0.42, 0.45), OVERCAST_SUN = new THREE.Color(0.93, 0.93, 1);
 // (freeway pass 4) the environment map at night, for the game (Environment.nightLights): its ground by day, the tan
 // it always was; at night a dark neutral grey (a tenth of a mid grey: the lit road and verge, not a sunlit tan); and
@@ -297,7 +298,12 @@ export class Environment {
   // how much rain is on the road (0..1), and the grip that leaves
   get wet() { return this.cur.wet; }
   get grip() { return this.cur.grip; }
-  get daylight() { return smoothstep(-0.1, 0.14, this.cur.alt); }
+  // During civil twilight the western sky still lights the plaza. Previously the moon took
+  // over at +1.15 degrees, while the winter sun was still above the Anaheim horizon.
+  private ambientDay(alt: number) {
+    return this.venue ? smoothstep(-0.105, 0.044, alt) : smoothstep(-0.1, 0.14, alt);
+  }
+  get daylight() { return this.ambientDay(this.cur.alt); }
   get visibility() { return this.cur.fogFar; }
   // how dark the weather's cloud is (clear 0, mist 0.15, fog 0.3, cloudy 0.5, rain 0.65): the Retro sky's rain cloud
   get cloudDark() { return this.cur.cloudDark; }
@@ -345,7 +351,7 @@ export class Environment {
     if (this.time === 'live') { const p = sunPosition(now); alt = p.alt; az = p.az; }
     else { const p = PRESETS[this.time]; alt = (p.alt * Math.PI) / 180; az = (p.az * Math.PI) / 180; }
     // the haze: blue by day, gold at the ends of the day, deep blue at night, greyed by the weather
-    const day = smoothstep(-0.1, 0.14, alt), golden = smoothstep(0.35, 0.02, alt) * day;
+    const day = this.ambientDay(alt), golden = smoothstep(0.35, 0.02, alt) * day;
     const haze = new THREE.Color(w.haze);
     haze.lerp(new THREE.Color(az < Math.PI ? 0xe2b896 : 0xe0a07c), golden * 0.55 * (w.sun > 0.5 ? 1 : 0.4));
     haze.lerp(new THREE.Color(0x0b111c), 1 - day);
@@ -444,13 +450,19 @@ export class Environment {
     const low = 1 - smoothstep(0.05, 0.6, c.alt);
     if (day > 0.02) {
       this.sun.color.setRGB(1, lerp(0.95, 0.66, low), lerp(0.86, 0.42, low)).lerp(OVERCAST_SUN, overcast);
-      this.sun.intensity = 3.1 * lerp(c.sun, direct, day) * smoothstep(-0.02, 0.12, c.alt);
+      const beam = this.venue ? smoothstep(-0.015, 0.035, c.alt) : smoothstep(-0.02, 0.12, c.alt);
+      this.sun.intensity = 3.1 * lerp(c.sun, direct, day) * beam;
     }
     const moon = 1 - day;
     if (moon > 0.5) { this.sun.color.setRGB(0.55, 0.66, 1); this.sun.intensity = 0.32 * c.sun + 0.08; dirFrom(0.7, 2.8, this.sunDir); }
     this.hemi.color.setRGB(lerp(0.12, 0.74, day), lerp(0.16, 0.82, day), lerp(0.28, 0.93, day)).lerp(OVERCAST_SKY, overcast);
     this.hemi.groundColor.setRGB(lerp(0.03, 0.48, day), lerp(0.03, 0.42, day), lerp(0.04, 0.33, day)).lerp(OVERCAST_GROUND, overcast);
     this.hemi.intensity = lerp(0.25, 0.55, day) * (1 + (1 - c.sun) * lerp(0.15, 1.6 * c.sky, day)) * (1 - 0.2 * deck);
+    if (this.venue) {
+      const gold = day * (1 - smoothstep(0.03, 0.19, c.alt)) * c.sun;
+      this.hemi.color.lerp(GOLDEN_FILL, gold * 0.78);
+      this.hemi.intensity *= 1 + 1.65 * gold;
+    }
     const fog = this.scene.fog as THREE.Fog;
     fog.color.copy(c.haze); (this.scene.background as THREE.Color).copy(c.haze);
     // (Anaheim neon pass 2) over the district after dark the haze is the city's own light, a deep blue-violet, not
@@ -541,7 +553,13 @@ export class Environment {
   private pmKeep: THREE.MeshBasicMaterial | null = null;
   // the environment map now if the sky has moved since it was made (the warm-up: behind the loading screen, not on
   // the run's first seconds)
-  flushEnv() { if (this.film?.tick(0, true)) this.envDirty = true; if (this.envDirty || !this.envTex) { this.envDirty = false; this.envT = 4; this.rebuildEnv(); } }
+  // `quick` (back from a walk): never the clouds in one go. Those already drawn, if for a sun a little lower, do, and the drive's own frames bring them up to it
+  flushEnv(quick = false) {
+    if (!quick && this.film?.tick(0, Infinity)) this.envDirty = true;
+    if (this.envDirty || !this.envTex) { this.envDirty = false; this.envT = 4; this.rebuildEnv(); }
+  }
+  /** the film sky's share of the loading screen, a little between breaths (the rest of flushEnv is then short) */
+  async warmSky(breathe: () => Promise<void>, stop: () => boolean) { if (await this.film?.warm(breathe, stop)) this.envDirty = true; }
   private rebuildEnv() {
     const r = this.renderer;
     if (!this.pmKeep) {
@@ -571,7 +589,7 @@ export class Environment {
     const from = this.envTex;
     this.envDirty = false; this.envT = 4;
     this.envRT = null; this.envTex = null;
-    this.film?.release(true); this.film?.tick(0, true);
+    this.film?.release(true);      // (the clouds come back a slice a frame and fade in: all at once is a stall on a phone that has just run short)
     this.pm = null; this.pmKeep = null;    // (their GPU side went with the old context: made again on the new one)
     this.rebuildEnv();
     return { from, to: this.envTex! };
@@ -580,6 +598,7 @@ export class Environment {
   // The walking page has its own sky. Keep the CPU scene and rebuild the
   // driving sky map once, before the next visible drive frame.
   parkSky() {
+    this.film?.park();
     this.scene.environment = null;
     this.envRT?.dispose(); this.envRT = null; this.envTex = null;
     // Free the filter's 6 MiB scratch target but keep the generator itself.
