@@ -36,8 +36,9 @@ try {
   const shoot = async (name) => {
     const f0 = await page.evaluate(() => { const g = window.__game; g.hudT = 0; g.camBlend = 1; g.stream(1); return g.frames; });
     await page.waitForFunction((f) => { const g = window.__game, p = g.phys; return g.frames >= f + 4 && g.roads.pending(p.x, p.z) === 0; }, f0, { polling: 200 });
-    const st = await page.evaluate(async () => { const g = window.__game, cost = () => ({ calls: g.perfCalls, tris: g.perfTris }), wait = () => new Promise((r) => { const f = g.frames; const t = () => (g.frames >= f + 2 ? r() : setTimeout(t, 50)); t(); });
-      const on = cost(), show = g.dropsFrame; g.dropsFrame = () => { g.drops.group.visible = false; if (g.drops.light) g.drops.light.mesh.visible = false; }; await wait(); const off = cost(); delete g.dropsFrame; void show; await wait();
+    const st = await page.evaluate(async () => { const g = window.__game, wait = (n = 2) => new Promise((r) => { const f = g.frames; const t = () => (g.frames >= f + n ? r() : setTimeout(t, 50)); t(); }),
+        cost = async () => { let b = null; for (let i = 0; i < 4; i++) { await wait(1); if (!b || g.perfCalls < b.calls) b = { calls: g.perfCalls, tris: g.perfTris }; } return b; };      // (the least of four frames: the shadows are not drawn on every one)
+      const on = await cost(), show = g.dropsFrame; g.dropsFrame = () => { g.drops.group.visible = false; if (g.drops.light) g.drops.light.mesh.visible = false; }; await wait(); const off = await cost(); delete g.dropsFrame; void show; await wait();
       return { on, off, t: +g.pilot.t.toFixed(2), left: +g.pilot.left.toFixed(2), mph: Math.round(g.phys.vx * 2.237), gems: g.drops.gems.list.length, hud: g.drops.hud }; });
     const file = `${preset}-${size}-${hour}-${shots.length + 1}-${name}.jpg`;
     await page.screenshot({ path: path.join(out, file), type: 'jpeg', quality: 84 });
@@ -50,8 +51,10 @@ try {
   await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (g.drops.ring.s - g.phys.s > 24 && k++ < 600) g.fastForward(1 / 120, {}, 70); (g.paused = true); });
   await shoot('ring-near');
   await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (!g.pilot.on && k++ < 200) g.fastForward(1 / 120, {}, 70); if (!g.pilot.on) g.pilotTake(); (g.paused = true); });
-  await drive(1.9); await shoot('gem-seat');
-  await drive(2.4); await cam('chase'); await shoot('gems-behind');
+  // on to the moment the next gem of the line is this near (a few tenths past it, never past the ride)
+  const near = (m) => page.evaluate((m) => { const g = window.__game; (g.paused = false); let k = 0; const ahead = () => g.drops.gems.list.some((q) => q.gone < 0 && q.s - g.phys.s > m * 0.5 && q.s - g.phys.s < m); while (g.pilot.on && g.pilot.left > 1.6 && !ahead() && k++ < 480) g.fastForward(1 / 120, {}); (g.paused = true); }, m);
+  await drive(1.2); await near(34); await shoot('gem-seat');
+  await drive(0.6); await cam('chase'); await near(26); await shoot('gems-behind');
   await drive(1.2); await shoot('threading-behind');
   await cam('cockpit'); await shoot('wheel-half');
   await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (g.pilot.on && g.pilot.left > 0.45 && k++ < 1200) g.fastForward(1 / 120, {}); (g.paused = true); });
