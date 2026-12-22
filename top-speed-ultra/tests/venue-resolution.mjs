@@ -1,9 +1,22 @@
 // CPU-only. No build or browser required.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { venueRatio } from '../src/onfoot/engine/venue-resolution.ts';
+import { venueBuffers, venueRatio } from '../src/onfoot/engine/venue-resolution.ts';
 
 for (const venue of ['stoppage','lot57']) {
+  test(venue+' keeps handset AA and sun quality and avoids 4x HDR on capped iPads', () => {
+    // Both venues pass their preset's maxPR 2 into venueRatio.
+    const buffers = (w,h,dpr,phone=true) => venueBuffers(venue,phone,w,h,venueRatio(venue,'ultra',phone,w,h,Math.min(2,dpr)));
+    assert.deepEqual(buffers(375,812,1),{screenAA:false,shadowLimit:2048});
+    assert.deepEqual(buffers(1440,810,2,false),{screenAA:false,shadowLimit:4096});
+    for (const [w,h] of [[375,812],[393,852],[852,393]]) {
+      assert.deepEqual(buffers(w,h,3),{screenAA:venue==='stoppage',shadowLimit:2048});
+    }
+    for (const [w,h] of [[430,932],[440,956],[820,1180],[1024,1366]]) {
+      assert.deepEqual(buffers(w,h,2),{screenAA:true,shadowLimit:venue==='stoppage'?1536:2048});
+      assert.deepEqual(buffers(h,w,2),buffers(w,h,2));
+    }
+  });
   test(venue+' preserves desktop, HD, Retro, DPR 1 and native-sized targets', () => {
     for (const q of ['hd','low','ultra']) {
       assert.equal(venueRatio(venue,q,true,393,852,2),2);

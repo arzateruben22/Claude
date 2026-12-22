@@ -1,9 +1,18 @@
 import { RedFormat } from 'three';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import type { WebGLRenderer } from 'three';
 import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import type { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+
+// Resolve after tone mapping, reusing the composer's existing ping-pong buffers.
+export function venueFXAA() {
+  const pass = new ShaderPass(FXAAShader);
+  pass.setSize = (w, h) => pass.uniforms.resolution.value.set(1 / w, 1 / h);
+  return pass;
+}
 
 // Three r160's first blur reads bright into horizontal[0]. From then on it
 // reads horizontal[0] into vertical[0]. Bright is dead at that point, so

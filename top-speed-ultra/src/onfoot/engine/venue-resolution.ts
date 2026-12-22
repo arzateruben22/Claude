@@ -7,3 +7,15 @@ export function venueRatio(_venue: 'stoppage' | 'lot57', _quality: 'low' | 'hd' 
   if (!phone || requested <= 1) return requested;
   return Math.min(requested, Math.max(1, Math.sqrt(tabletPixels / Math.max(1, width * height))));
 }
+
+// A 4x HDR scene with depth adds 48 bytes per pixel. A tablet at the
+// pixel limit can have a ratio as low as 1.1 and still cost 78 MiB extra.
+// Use the intended buffer area even while a staged canvas is only 1x1.
+export function venueBuffers(venue: 'stoppage' | 'lot57', phone: boolean, width: number, height: number, ratio: number) {
+  const large = phone && Math.floor(width * ratio) * Math.floor(height * ratio) > 1_400_000;
+  const bar = venue === 'stoppage';
+  return {
+    screenAA: large || (phone && bar && ratio > 1.25),
+    shadowLimit: !phone ? 4096 : large && bar ? 1536 : 2048,
+  };
+}
