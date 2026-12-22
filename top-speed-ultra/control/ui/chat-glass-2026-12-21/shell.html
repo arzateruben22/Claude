@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat boxes in Liquid Glass: study shell</title>
+<!-- Chat boxes in Liquid Glass (2026-12-21), the shared page. Layout from base.css; the material from the take
+     (g1.css or g2.css) through <link id="take">. Query:
+       ?scene=lot-night|lot-bright|vv-night|vv-bright|drive|drive-day   the backdrop (upright or sideways by the window's shape)
+       &state=talk|typing|bubbles|drivechat                    what is shown (drivechat belongs to the two drive scenes)
+       &take=g1|g2                                             the material (a missing file leaves the bare layout)
+       &fallback=1                                             html.no-glass: a phone that asks for less transparency
+       &hud=1                                                  the game's own buttons laid in (state=talk or drivechat)
+       &bare=1                                                 hide the study's own label
+       &notch=1                                                a 34 px bottom safe area
+     The words are the game's own lines (inventory.md, assets/README.md). -->
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" id="take" href="data:text/css,">
+<script>
+  // set the classes before the first paint (no flash of the wrong state)
+  (function () {
+    var q = new URLSearchParams(location.search), h = document.documentElement;
+    if (q.get('fallback') === '1') h.classList.add('no-glass');
+    if (q.get('bare') === '1') h.classList.add('bare');
+    if (q.get('notch') === '1') h.classList.add('notch');
+    var take = q.get('take');
+    if (take && /^[a-z0-9-]+$/.test(take)) document.getElementById('take').href = take + '.css';
+  })();
+</script>
+</head>
+<body>
+<main class="cg" id="cg" aria-label="Phone screen">
+  <img class="cg-bg" id="bg" alt="">
+  <img class="cg-hud" id="hud" alt="" hidden>
+  <div class="cg-stage">
+
+    <!-- talk: index.html / sportsbar.html #talkPanel (caption, chips, close) -->
+    <section class="cg-panel cg-talk cg-glass" data-for="talk" role="group" aria-label="Conversation: answer, type your own, or close" hidden>
+      <div class="cg-cap" role="status"><b class="cg-name" data-t="who">Dani</b><span class="cg-line" data-t="line">I park at the back so nobody dings it.</span></div>
+      <div class="cg-chips" role="group" aria-label="Your reply">
+        <button type="button" class="cg-btn primary" data-t="answer-btn"><small>Answer</small><span data-t="answer">Smart. I'm right by the gate.</span></button>
+        <button type="button" class="cg-btn ghost" aria-label="Type your own reply"><small>Or</small>Type your own</button>
+      </div>
+      <button type="button" class="cg-x" aria-label="Not now (close)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </section>
+
+    <!-- typing: #chatBox (.cbw: .cbm meta row, .cbr: cancel, field, Send), on top of the keyboard -->
+    <div class="cg-typewrap" data-for="typing" hidden>
+      <section class="cg-panel cg-type cg-glass" role="dialog" aria-label="Say something">
+        <div class="cg-meta"><span><b class="cg-name">Say something</b> <span data-t="to">to Dani</span></span><span class="cg-count" data-t="count">0/80</span></div>
+        <div class="cg-row">
+          <button type="button" class="cg-cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <div class="cg-field" role="textbox" aria-label="Your line, 80 characters at most"><span data-t="typed">Door dings are the worst</span><i class="caret" aria-hidden="true"></i></div>
+          <button type="button" class="cg-send">Send</button>
+        </div>
+      </section>
+    </div>
+    <div class="cg-kb" data-for="typing" aria-hidden="true" hidden></div>
+
+    <!-- bubbles: sportsbar.html #speech .say (name, line, tail), placed by script from the head points -->
+    <div data-for="bubbles" id="bubbles" hidden></div>
+
+    <!-- drivechat: proximityChat.css .pc-dock, open (the box up), on a phone -->
+    <section class="cg-chat cg-glass" data-for="drivechat" aria-label="Proximity chat (test)" hidden>
+      <p class="cg-chat-test"><b class="cg-name">Proximity chat · test</b> Test: only between tabs on this device. Nothing goes online.</p>
+      <ol class="cg-msgs" aria-label="Chat lines">
+        <li class="cg-msg"><b class="cg-name">Bot1</b><span class="cg-line">Nice car. What is it?</span></li>
+        <li class="cg-msg mine"><b class="cg-name">You</b><span class="cg-line">Night drive on the 405, anyone near?</span></li>
+      </ol>
+      <form class="cg-chat-box" onsubmit="return false">
+        <div class="cg-field" role="textbox" aria-label="Message to players near you"><span>on my way</span><i class="caret" aria-hidden="true"></i></div>
+        <small class="cg-count" aria-hidden="true">111</small>
+        <button type="button" class="cg-send">Send</button>
+      </form>
+      <div class="cg-quick">
+        <button type="button" class="cg-btn ghost on" aria-expanded="true">Chat</button>
+        <button type="button" class="cg-btn ghost">Voice off</button>
+        <button type="button" class="cg-btn ghost" aria-expanded="false">Nearby <i>2</i></button>
+        <button type="button" class="cg-btn ghost">Hide</button>
+      </div>
+    </section>
+  </div>
+  <div class="cg-chrome" id="chrome"></div>
+</main>
+
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var SCENES = ['lot-night', 'lot-bright', 'vv-night', 'vv-bright', 'drive', 'drive-day'];
+  var scene = SCENES.indexOf(q.get('scene')) >= 0 ? q.get('scene') : 'lot-night';
+  var venue = scene.slice(0, scene.indexOf('-') > 0 ? scene.indexOf('-') : scene.length);
+  var state = q.get('state') || (venue === 'drive' ? 'drivechat' : 'talk');
+  var cg = document.getElementById('cg');
+  cg.dataset.scene = scene; cg.dataset.state = state; cg.dataset.venue = venue;
+  cg.dataset.light = /-night$/.test(scene) ? 'dim' : 'day';      // the game would set it from its clock and place: dim at night and indoors, on foot
+
+  // the game's own lines at each venue (assets/README.md: who says what in the "today" frames)
+  var LINES = {
+    lot: { who: 'Dani', line: 'I park at the back so nobody dings it.', answer: "Smart. I'm right by the gate.", typed: 'Door dings are the worst' },
+    vv: { who: 'Aisha', line: 'Good timing. We were just arguing about the offside rule.', answer: 'Same here. Good crowd tonight.', typed: 'Offside is offside' },
+    'vv-bright': { who: 'Eli', line: "Hey! Pull up a spot, there's room.", answer: "Love that. I'll have to try it.", typed: 'Thanks! Who is playing?' }
+  };
+  var L = LINES[scene] || LINES[venue] || LINES.lot;
+  var set = function (k, v) { document.querySelectorAll('[data-t="' + k + '"]').forEach(function (e) { e.textContent = v; }); };
+  set('who', L.who); set('line', L.line); set('answer', L.answer); set('typed', L.typed);
+  set('to', 'to ' + L.who); set('count', L.typed.length + '/80');
+  document.querySelector('[data-t="answer-btn"]').setAttribute('aria-label', 'Answer: ' + L.answer);
+
+  // the head points (CSS px, top of the head: where a bubble's tail points), from assets/README.md
+  //   near: the speaker; far: people farther off. "you": your own line in first person (low in the middle, tail down at
+  //   you), the game's rule for your bubble; used where a far head is right behind the speaker's (Diamond Boulevard, and
+  //   both venues sideways: with no room above, that person's bubble would drop onto the speaker's face)
+  var HEADS = {
+    'lot-p': [{ x: 195, y: 352, who: 'Dani', line: 'I park at the back so nobody dings it.' }, { x: 289, y: 385, far: 1, who: 'Marco', line: 'okay but the noodles though' }, { you: 1, far: 1, who: 'You', line: 'Door dings are the worst' }],
+    'lot-l': [{ x: 422, y: 150, who: 'Dani', line: 'I park at the back so nobody dings it.' }, { you: 1, far: 1, who: 'You', line: 'Door dings are the worst' }],
+    'vv-night-p': [{ x: 190, y: 288, who: 'Aisha', line: 'Good timing. We were just arguing about the offside rule.' }, { x: 288, y: 352, far: 1, who: 'Vanessa', line: "That's a yellow all day. All day!" }, { x: 338, y: 352, far: 1, who: 'Will', line: "Hey! Pull up a spot, there's room." }],
+    'vv-night-l': [{ x: 419, y: 122, who: 'Aisha', line: 'Good timing. We were just arguing about the offside rule.' }, { x: 141, y: 143, far: 1, who: 'Frank', line: 'Hey! Pull up a spot.' }, { you: 1, far: 1, who: 'You', line: 'Offside is offside' }],
+    'vv-bright-p': [{ x: 218, y: 320, who: 'Eli', line: "Hey! Pull up a spot, there's room." }, { x: 365, y: 370, far: 1, who: 'Megan', line: "That's a yellow all day. All day!" }, { x: 118, y: 385, far: 1, who: 'Angela', line: 'Slow afternoon, huh?' }],
+    'vv-bright-l': [{ x: 435, y: 134, who: 'Eli', line: "Hey! Pull up a spot, there's room." }, { x: 665, y: 150, far: 1, who: 'Luis', line: 'Slow afternoon, huh?' }, { you: 1, far: 1, who: 'You', line: 'Thanks! Who is playing?' }],
+    'drive-p': [], 'drive-l': []
+  };
+
+  // &hud=1: the game's own buttons. They are cut out of the game's own frame of the same moment (assets/today-*.jpg) and laid
+  // over the backdrop, so nothing is redrawn: [x, y, width, height, corner] in CSS px. Today's chat boxes stay behind, and so
+  // does Vega & Vinnie's chat button (bottom middle), which steps aside while the talk panel is up
+  var HUD = {
+    'lot-p': [[0, 0, 390, 112], [280, 706, 110, 138]], 'lot-l': [[0, 0, 844, 62], [738, 268, 106, 122]],
+    'vv-night-p': [[0, 0, 390, 120], [246, 762, 144, 82]], 'vv-night-l': [[0, 0, 140, 118], [772, 0, 72, 66], [700, 312, 144, 78]],
+    'vv-bright-p': [[0, 0, 390, 120], [284, 668, 106, 94], [246, 762, 144, 82]], 'vv-bright-l': [[0, 0, 140, 118], [772, 0, 72, 66], [700, 240, 144, 150]],
+    // (the night drive's two frames are 5 seconds apart, so there each control is cut along its own edge)
+    'drive-p': [[9, 9, 192, 65, 14], [233, 9, 46, 46, 13], [233, 59, 46, 46, 13], [268, 138, 112, 47], [13, 764, 184, 67, 17], [205, 756, 90, 75, 17], [303, 732, 68, 99, 17]],
+    'drive-l': [[9, 9, 237, 65, 14], [635, 9, 46, 46, 13], [687, 9, 46, 46, 13], [590, 91, 144, 48], [13, 310, 221, 67, 17], [659, 302, 90, 75, 17], [757, 278, 68, 99, 17]],
+    'drive-day-p': [[0, 0, 390, 118], [262, 152, 128, 66], [0, 716, 390, 128]],
+    'drive-day-l': [[0, 0, 260, 82], [620, 0, 130, 72], [582, 84, 160, 62], [0, 306, 250, 84], [648, 268, 196, 122]]
+  };
+  var bg = document.getElementById('bg'), hud = document.getElementById('hud'), chrome = document.getElementById('chrome');
+  var shape = function () { return innerWidth >= innerHeight ? 'l' : 'p'; };
+  var hasDrive = true;
+
+  function show() {
+    var s = shape(); cg.dataset.shape = s;
+    var src = 'assets/bg-' + scene + '-' + s + '.jpg';
+    if (bg.getAttribute('src') !== src) bg.src = src;
+    var cut = q.get('hud') === '1' && HUD[(venue === 'lot' ? 'lot' : scene) + '-' + s];
+    hud.hidden = !cut;
+    if (cut) {
+      hud.src = 'assets/today-' + scene + '-' + s + '.jpg';
+      hud.style.clipPath = 'path("' + cut.map(function (c) { var x = c[0], y = c[1], w = c[2], h = c[3], r = c[4] || 0, a = 'a' + r + ' ' + r + ' 0 0 1 '; return 'M' + (x + r) + ' ' + y + 'h' + (w - 2 * r) + a + r + ' ' + r + 'v' + (h - 2 * r) + a + -r + ' ' + r + 'h' + (2 * r - w) + a + -r + ' ' + -r + 'v' + (2 * r - h) + a + r + ' ' + -r + 'z'; }).join('') + '")';
+    }
+    // (with its buttons in, Vega & Vinnie's shows what the game shows: the speaker's bubble as well as the panel)
+    var both = cut && venue === 'vv' && state === 'talk';
+    document.querySelectorAll('[data-for]').forEach(function (e) { e.hidden = e.dataset.for !== state && !(both && e.id === 'bubbles'); });
+    chrome.textContent = scene + ' · ' + state + ' · ' + (q.get('take') || 'base') + (document.documentElement.classList.contains('no-glass') ? ' · fallback' : '');
+    if (state === 'bubbles' || both) bubbles(s, both ? 1 : 3);
+  }
+
+  // place the bubbles as speech.ts does: the box 10 px over the head point, kept 8 px inside the sides (and, unlike the
+  // game, inside a notched phone's side safe areas) and under the top row; nearer first, a farther one moves up over a bubble it would cover (or below it, with no room up), and one
+  // that would still lie on a nearer one is not shown. Two numbers are the glass's own (speech.ts needs them too):
+  //   GAP 14 (the game has 6): stacked bubbles leave room for the 10 px tail between them
+  //   TAIL 34 (the game has 14): half the 26 px tail and the 21 px corner, so the tail always hangs from the straight edge
+  var GAP = 14, TAIL = 34;
+  function bubbles(s, most) {
+    var host = document.getElementById('bubbles'); host.innerHTML = '';
+    var key = (venue === 'lot' ? 'lot' : scene) + '-' + s;
+    var list = (HEADS[key] || []).slice(0, most), W = innerWidth, H = innerHeight, placed = [];
+    var top = (s === 'p' ? 70 : 60), bot = H - (s === 'p' ? 120 : 80), root = getComputedStyle(document.documentElement);
+    var left = 8 + (parseFloat(root.getPropertyValue('--cg-sa-l')) || 0), right = W - 8 - (parseFloat(root.getPropertyValue('--cg-sa-r')) || 0);
+    list.forEach(function (h) {
+      var el = document.createElement('div'); el.className = 'cg-bubble cg-glass' + (h.far ? ' far' : '') + (h.you ? ' you' : '');
+      el.setAttribute('role', 'note');
+      var b = document.createElement('b'); b.className = 'cg-name'; b.textContent = h.who;
+      var sp = document.createElement('span'); sp.className = 'cg-line'; sp.textContent = h.line;
+      var t = document.createElement('i'); t.className = 'cg-tail'; t.setAttribute('aria-hidden', 'true');
+      el.append(b, sp, t); host.append(el);
+      var w = el.offsetWidth, hh = el.offsetHeight;
+      var hx = h.you ? W / 2 : h.x, hy = h.you ? bot - 4 : h.y;
+      var x = Math.max(left, Math.min(right - w, hx - w / 2)), y = hy - 10 - hh;
+      y = Math.max(top, Math.min(bot - hh, y));
+      for (var tries = 0; tries < 4; tries++) {
+        var hit = null;
+        placed.forEach(function (p) { if (!hit && x < p.x + p.w + 4 && p.x < x + w + 4 && y < p.y + p.h + GAP - 2 && p.y < y + hh + GAP - 2) hit = p; });
+        if (!hit) break;
+        var up = hit.y - hh - GAP; y = up >= top ? up : hit.y + hit.h + GAP;
+      }
+      if (placed.some(function (p) { return x < p.x + p.w && p.x < x + w && y < p.y + p.h && p.y < y + hh; })) { el.remove(); return; }
+      el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+      el.style.setProperty('--cx', Math.round(Math.max(TAIL, Math.min(w - TAIL, hx - x))) + 'px');
+      if (y > hy) el.classList.add('below');
+      placed.push({ x: x, y: y, w: w, h: hh });
+    });
+  }
+
+  addEventListener('resize', show);
+  show();
+  // (for shoot.cjs) everything drawn: fonts, the backdrop, the take
+  window.__ready = function () {
+    var take = document.getElementById('take');
+    var sheet = new Promise(function (r) { if (take.sheet || !q.get('take')) r(); else { take.addEventListener('load', r); take.addEventListener('error', r); setTimeout(r, 3000); } });
+    var img = Promise.all([bg, hud].map(function (i) { return i.hidden || i.complete ? 0 : new Promise(function (r) { i.addEventListener('load', r); i.addEventListener('error', r); }); }));
+    var fonts = Promise.all(['600 13px "Chakra Petch"', '700 13px "Chakra Petch"', '500 16px Inter', '700 15px Inter', '800 15px Inter'].map(function (f) { return document.fonts.load(f); })).then(function () { return document.fonts.ready; });
+    return Promise.all([fonts, img, sheet]).then(function () { show(); return { bg: bg.naturalWidth > 0 && (hud.hidden || hud.naturalWidth > 0), src: bg.getAttribute('src') }; });
+  };
+})();
+</script>
+</body>
+</html>

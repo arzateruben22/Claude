@@ -15,9 +15,9 @@ Keep rooms off and the public button at Coming soon. Use server/rooms/README.md 
 conversation"). It is safe when every branch below is either merged into `claude/pursuit-one` or pushed to GitHub; until
 then their work exists only on the current session's machine. The new chat should do the merging and testing.
 
-**Live (both private links, test mode): v93.** **v95** (commit c9e9e2779: talk panel, walking, venue music, the menus pass,
-the new Founders' Road card, no closing date) is built in the main checkout's `dist/`; its checks (phone, store, economy,
-rewards, transitions, V&V title, cast) are running, and the owner said "push v95 live once it passes".
+**Live (both private links, test mode): v95** (6:52 PM PT; main `1797907946-be62` seq 93, V&V direct `1797907949-4d82` seq 44):
+talk panel, walking, venue music, the menus pass, the new Founders' Road card, no closing date. Merged since and waiting for v96:
+Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb).
 
 **Builds in flight, each on its own local branch and worktree (`.claude/worktrees/<name>`):**
 
@@ -26,7 +26,10 @@ rewards, transitions, V&V title, cast) are running, and the owner said "push v95
 | Get out, park, butterfly doors | `claude/getout-doors-2026-12-21` (`doors`) | DECISIONS 2026-12-21 | review done (5/10 smooth, 4/10 doors), repair running |
 | Neon pass 3 and 4 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | `anaheim-neon-pass3-2026-12-21.md` (on the branch), `anaheim-neon-pass4-2026-12-21.md` | pass 3 repaired (head a35f880de; budgets, transitions, boot and venues pass; `anaheim-street` x1.6 and `anaheim-park` script time open). Not merged: people glow like cyan ghosts and shade trees look like balloons. Pass 4 fixes those two first (one commit, then merge), then the wet road, wall-to-wall streets, day |
 | Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | driving round built; on-foot stash running; then a review and a repair. Gate before merge: race tune in a round (`applyCar(car, 'tag')`, `setHyper(false)`), held notices |
-| Chad's look | `claude/chad-look-2026-12-21` (`chadlook`) | `chad-fans-2026-12-21.md` | building |
+| Chad's black hair and diamond watch | `claude/chad-hair-2026-12-21` (`chadhair`) | `chad-fans-2026-12-21.md`, "Hair, second take" | building (his suit and sunglasses are merged) |
+| Faster cars | `claude/speed-2026-12-21` (`speed`) | `speed-2026-12-21.md` | tuning, then a review and a repair |
+| Pursuit, crazier (fast heat, spikes, nitro, helicopter, jets, radio) | `claude/pursuit-crazier-2026-12-21` (`heat`) | `pursuit-crazier-2026-12-21.md` | rules being built; bench again after Faster cars merges |
+| Autopilot with gems, the loop track | `claude/pursuit-drops-2026-12-21` (`drops`) | `pursuit-drops-2026-12-21.md` | building; merges with or after the crazier Pursuit |
 | Fan Club emote | `claude/chad-fans-2026-12-21` (`chadfans`) | the same | building; wire its `enabled` gate to Cops and Robbers at the merge |
 | Founder Fire and the 1-of-1 emblem | `claude/founder-fire-2026-12-21` (`founder`) | `founder-flames-emblem-2026-12-21.md` | building; the emblem's text becomes "042 / 200" |
 | 200 Founder Editions at $24.99, regular car $9.99 | `claude/founder-200-2026-12-21` (`founder200`) | `founder-200-2026-12-21.md` | building; merges with Founder Fire, never before |

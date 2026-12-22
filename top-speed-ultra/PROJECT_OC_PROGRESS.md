@@ -16895,3 +16895,27 @@ throttle opened the engine's filter by 3,600 Hz, right where a phone's speaker i
   numbers in it moved with the forward voice: reverse must stay under 1,200 Hz (1,800 before) and under half the forward
   voice's brightness (0.3 when that voice was 2.5 times as bright). The regression suite's sound level check expects the new
   trim. Not heard on a real iPhone.
+
+## 2026-12-21 ~6:53 PM PT: v95 live (menus pass, Founders' Road card, talk menu, venue music, walking)
+
+Both private links updated at 6:52 PM PT, test mode: main `1797907946-be62` (seq 93), V&V direct `1797907949-4d82` (seq 44; its
+known download-link warning is unchanged). Built from commit c9e9e2779. v94 was built and checked but never sent out: v95
+replaced it.
+
+- **In it since v93:** the menus pass (Rewards, the Founders' Road card with the car's picture, "Skip animation", Garage and
+  Wardrobe navigation); no closing date on Founders' Road; the two-choice talk panel; walkers that step; one track a venue; the
+  passport card hides the moment a sheet opens.
+- **Checks on the v95 code** (3:48 to 6:52 PM PT, machine load 10 to 25):
+  - `onfoot-talkwalk` 63 passed, 6 failed: the six known walking leftovers at Vega & Vinnie's (cards that move about a metre when a
+    guest settles; foot slide just over 0.3 on three short walks). `onfoot-walkers` 12/12, `venue-sound` 2/2, `onfoot-social` 21/21 on
+    the branch.
+  - Regression `boot,venues` 47/48 on v94: "the pill shows over a sheet", real and small (the card hid on a 250 ms timer); fixed with an
+    observer (c9e9e2779) and 3/3 on the final build at load 22.
+  - Regression `phone` 49/50: the notices check read a 1.6 s notice after it had gone; the check now catches it in the page and asserts
+    more (373dd961c), 2/2 on the final build.
+  - Regression `store,economy,economy-phone,economy-hyper` 38/38. `cast` 12/12 on the final build.
+  - `transitions` PASS, `vv-title` all passed, `ultra-rewards` without a failure (it prints no pass line), `ultra-storeflow` PASS after its
+    ages were brought to the 13+ rule. `progress` 109/109, `founder-extras` all passed, `store:check` ok.
+- **Not run:** the full suite; a real iPhone.
+- **Not in it yet** (on `claude/pursuit-one` since): Chad's suit and sunglasses, the engine about half as loud under throttle.
+
