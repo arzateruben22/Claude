@@ -651,9 +651,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   };
   schefller = new Schefller({
     scene, camera, renderer, player, hud, door: schefllerDoor, refresh: () => refreshDynamic(), meshes: worldMeshes, quality: () => quality, people: () => PRESET[quality].people,
-    reduced: () => reduced, paused: () => hud.paused, volume: () => patioSound.effectsVolume(), hour: () => clock.hour, daylight: () => env.daylight, avatar: () => person, hemi: env.hemi, sun: env.sun, toCar: () => { walkToCar(false); }, round: inRound,
+    reduced: () => reduced, paused: () => hud.paused, volume: () => patioSound.effectsVolume(), hour: () => clock.hour, daylight: () => env.daylight, avatar: () => person, hemi: env.hemi, sun: env.sun, toCar: () => { walkToCar(false); }, round: inRound, wear: (o) => look.wear(o),
     roof: makeRoof({ scene, mats, quality: () => quality, sun: env.sun, hemi: env.hemi, clock: () => clock, key: () => roofKey(ownsUltra), warm: (o) => schefller?.warm(o),
-      bar: { hud, player, people: () => PRESET[quality].people, make: (id) => items.make(id, 'served'), hold: (id) => doings.hold(id), input: (on) => { input.enabled = on; } } }),
+      bar: { hud, player, people: () => PRESET[quality].people, make: (id) => { const o = items.make(id, 'served'); look.wear(o); return o; }, hold: (id) => doings.hold(id), input: (on) => { input.enabled = on; } } }),
   });
   embed?.onDispose(() => schefller?.dispose());
   const setView = (v?: View) => { if (inRound()) v = 'first'; player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
@@ -780,9 +780,11 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     }
   };
   /** the world's own time: the regulars, the staff, the order and the conversation (rendered or not) */
+  let dressed = 0;
   const worldStep = (dt: number, cam: THREE.Camera | null) => {
     player.eyePos(crowd.you);
     crowd.update(dt, cam, player);
+    if (crowd.view.stats.lod1Built !== dressed) { dressed = crowd.view.stats.lod1Built; look.wear(crowd.view.root); }   // (a body that has just come: Low's look on it before its first frame, not after)
     doings.tick(dt);
     fans?.tick(dt);
     player.soft = crowd.soft(player.soft);
@@ -890,11 +892,13 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const postChain = () => look.composer;   // (frame() has its own `look`: the stick's)
   const flareAhead = () => { if (postChain()) env.compileFlare(); };
   const retroAhead = () => look.warmRetro();
+  // (your own body, drawn once unseen: everyone out walking wears its shaders, and the first of them comes by mid-walk)
+  const peopleAhead = () => { if (person) schefller?.warm(person.group); };
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
-      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead]);
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead]);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
@@ -1335,7 +1339,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   canvas.focus();
   requestAnimationFrame((t) => { lastT = t; frame(t); });
   // ready after a couple of frames have drawn
-  const waitReady = () => { if (frames >= 2) hooks.ready = true; else if (!embed?.dead) requestAnimationFrame(waitReady); };
+  const waitReady = () => { if (frames >= 2) { if (!embed) peopleAhead(); hooks.ready = true; } else if (!embed?.dead) requestAnimationFrame(waitReady); };
   waitReady();
 }
 

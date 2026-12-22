@@ -19,6 +19,7 @@ import { inStair, levelY, ROOF_Y, LIFT, STAIR_A, STAIR_B, stairIn, STOREYS, type
 import { SCHEFLLER } from './plan';
 import { aim, BUDGET, seesDeck, seesEnd, seesFront, seesLanding } from './states';
 import type { Roof } from './roof';
+import { drawAhead } from './warm';
 import { glassLeaf, LEAF_PANE, stairHead } from './roof/head';
 import { DECK, floorAt as deckFloor, LAMPS, wade } from './roof/plan';
 import { HouseSound } from './sound';
@@ -35,6 +36,8 @@ export interface HouseCtx {
   meshes: readonly THREE.Mesh[];
   quality: () => 'low' | 'hd' | 'ultra'; people: () => 'phone' | 'high'; reduced: () => boolean; paused: () => boolean; volume: () => number; hour: () => number; daylight: () => number;
   avatar: () => Person | null; hemi: THREE.HemisphereLight | null; sun: THREE.DirectionalLight; toCar: () => void;
+  /** Low's look on something new, before it is drawn (lot57/look.ts) */
+  wear: (o: THREE.Object3D) => void;
   /** the deck (roof/index.ts) */
   roof: Roof;
   /** a round of Cops & Robbers is on: the front doors stay shut until it is over (the other driver can't follow you in) */
@@ -187,12 +190,12 @@ export class Schefller {
     const host = buildPerson({ ...staffPerson(5151, 4, { kind: 'polo', color: 0x8e1040, accent: 0xf2efe8, trousers: 0x22252a }), quality: this.c.people(), lod: 1 }); host.group.name = 'odette'; host.group.visible = false; host.group.position.set(DESK.x + 0.1, L0, DESK.staffZ); host.play('idle'); group.add(host.group); tris.host = host.stats().tris; yield;
     const under = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadowMaterial(), 3); under.name = 'schefller-under'; under.visible = false; under.frustumCulled = false; under.renderOrder = 2; group.add(under);
     const lid = new THREE.BoxGeometry(50, 0.1, 50), shade = new THREE.Mesh(lid, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); shade.name = 'schefller-lid'; shade.castShadow = true; shade.visible = false; shade.position.set(-10, 0, -116.2); group.add(shade);
-    for (const m of [lob, frontPanes, under, host.group]) { this.warm(m); yield; }
+    for (const m of [...lob.children, lob, front, frontPanes, under, shade, cat.mesh, host.group, hl, cb]) { this.warm(m); yield; }
     this.built = { atlas, glass, frontGlass, under, lobby: lob, front, frontPanes, doors, hall: hl, stuff, hallPane, cab: cb, cabLeaves, landLeaves, shaft: sh, stairs: { tall, a, b: bb }, flights, heads, closeL, close2, shade, cat, host, spots, tris };
     this.moveCat(); this.openShell(true); this.house.ready = true; this.c.door.on = this.barred; this.c.refresh();
   }
-  /** link a mesh's programs into the kind of target the page draws to, before it is first seen */
-  warm = (o: THREE.Object3D) => { const { renderer: r, scene, camera } = this.c, was = r.getRenderTarget(), px = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }); try { r.setRenderTarget(px); r.compile(o, camera, scene); } finally { r.setRenderTarget(was); px.dispose(); } };
+  /** draw a thing once, alone and unseen, so its first real frame isn't the one that waits for its shaders (warm.ts) */
+  warm = (o: THREE.Object3D) => { this.c.wear(o); drawAhead(this.c.renderer, this.c.scene, this.c.camera, o, this.c.quality() === 'low' ? 0 : matchMedia('(pointer: coarse)').matches ? 2 : 4); };
   /** the deck too, now (the tests, and a preset changed up there) */
   roofNow() { const w = this.roofWork ?? this.c.roof.level.prepare(); while (w && !w.next().done); this.roofWork = null; }
   /** the deck is made once you are in the building and may go up, or are near enough to see it through its doors */
@@ -305,7 +308,7 @@ export class Schefller {
     b.cabLeaves.forEach((m, i) => { m.visible = b.cab.visible; m.position.set(mx + (i ? 1 : -1) * s * 0.57, L.y, LIFT.z0 + 0.03); }); b.landLeaves.forEach((m, i) => { m.visible = !!n && (onL || onF || onR || (incab && !moving)); m.position.set(mx + (i ? 1 : -1) * smooth(0, 1, opened) * 0.57, y, LIFT.door + 0.07); if (n) this.dress(m.material, id); });
     // the stairs: three storeys of the one you are in or can see into
     const at = STOREYS.indexOf(id); for (const f of b.flights) {
-      const A = f.s === STAIR_A, deep = A ? deepA : deepB, open = A ? h.doorA : h.doorB, k = at + f.k, ok = !!n && k >= 0 && k < 5 && (A || k >= 1), show = ok && (deep || open > 0) && (f.k < 1 || k < 6);
+      const A = f.s === STAIR_A, deep = A ? deepA : deepB, open = A ? h.doorA : h.doorB, k = at + f.k, ok = !!n && k >= 0 && k < 5 && (A || k >= 1), show = ok && (deep || open > 0 || (onR && Math.hypot(c.x - f.s.mid, c.z - f.s.door) < 5)) && (f.k < 1 || k < 6);
       f.mesh.visible = show; f.leaf.visible = ok && (f.k === 0 ? (A ? onL || onF || deep : (onF && c.z < -100) || deep) : deep); if (f.pane) f.pane.visible = show; if (!ok) continue;
       const fy = levelY(STOREYS[k]); if (A) { const g = k === 0 ? b.stairs.tall : b.stairs.a; if (f.mesh.geometry !== g) f.mesh.geometry = g; } f.mesh.position.y = fy; this.dress(f.mesh.material, STOREYS[k]); if (f.pane) { const up = k === 0 ? levelY('2') - levelY('L') : 3.2; f.pane.position.y = fy + up / 2 + LANDING_WINDOW.sill; f.pane.scale.y = up / 2 + LANDING_WINDOW.over - LANDING_WINDOW.sill; }
       const d = f.k === 0 ? smooth(0, 1, open) * 1.36 : 0; f.leaf.rotation.y = A ? 0 : Math.PI; f.leaf.position.set(f.s.mid + d * f.s.dir, fy, f.s.door); this.dress(f.leaf.material, STOREYS[k]);

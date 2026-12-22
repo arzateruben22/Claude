@@ -49,9 +49,9 @@ test('the odds table sums to exactly 100% in every collection and counter state,
       states++;
     }
   }
-  // the published table: nothing owned, no guarantee due
+  // the published table: nothing owned, no guarantee due (three Rares since 2026-12-22, with the Rooftop Key)
   const q = quote(fresh(US.now));
-  assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 2], ['rare', 3000, 2], ['epic', 900, 3], ['ultra', 100, 2]]);
+  assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 2], ['rare', 3000, 3], ['epic', 900, 3], ['ultra', 100, 2]]);
   assert.deepEqual([q.tempesta.bp, q.tempesta.misses, q.tempesta.in], [300, 0, TEMPESTA.by]);
   assert.equal(quote(start({ epicMisses: 7, ultraMisses: 7 })).tempesta.bp, 3300, 'on the Epic guarantee the Tempesta is 33%');
   assert.ok(states > 100000, `${states} states`);

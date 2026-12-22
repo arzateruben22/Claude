@@ -26,11 +26,13 @@ const MENU: Counter = {
     { id: 'pretzel', name: 'Soft pretzel', note: 'Salted, with house mustard', kind: 'food' },
   ],
 };
+/** the sheet's small print is Diamond Boulevard's; up here it is the building's (and back again as it shuts) */
+const NOTE = 'On the house: the roof’s menu is fictional and free. Nothing here costs money or credits, and it is alcohol-free (you drove here).';
 const S = B.staff;
 
 export class RoofBar {
   person: Person | null = null; order: { stage: 'choosing' | 'making' | 'ready'; item: ItemId | null; t: number; dur: number; z: number; cup: THREE.Object3D | null } | null = null;
-  served = 0; private x = S.x; private z = S.z; private turn = S.face; private sayT = 0; private back: [Hud['onOrderPick'], Hud['onOrderClose']] | null = null; private step = -1; private v = new THREE.Vector3();
+  served = 0; private x = S.x; private z = S.z; private turn = S.face; private sayT = 0; private back: [Hud['onOrderPick'], Hud['onOrderClose']] | null = null; private step = -1; private note: (() => void) | null = null; private v = new THREE.Vector3();
   constructor(private d: BarDeps, private group: THREE.Group) {}
   build() {
     const p = this.person = buildPerson({ ...staffPerson(5160, 2, { kind: 'tee', color: 0xf3efe6, accent: 0xc21550, trousers: 0x22252a }), quality: this.d.people(), lod: 1 });
@@ -46,10 +48,10 @@ export class RoofBar {
     const { hud, player: p } = this.d; if (this.offer() !== 'Order') return false; p.path = null;
     this.order = { stage: 'choosing', item: null, t: 0, dur: 0, z: Math.max(S.z0, Math.min(S.z1, p.z)), cup: null };
     this.back = [hud.onOrderPick, hud.onOrderClose]; hud.onOrderPick = (id) => { this.pick(id); }; hud.onOrderClose = () => this.shut(true);
-    hud.openOrder(MENU, BARTENDER); this.d.input(false); return true;
+    hud.openOrder(MENU, BARTENDER); const n = document.getElementById('menuItems')?.parentElement?.querySelector('.note'); if (n) { const was = n.textContent; this.note = () => { n.textContent = was; this.note = null; }; n.textContent = NOTE; } this.d.input(false); return true;
   }
   private shut(away: boolean) {
-    const { hud } = this.d; hud.closeOrder(); if (this.back) [hud.onOrderPick, hud.onOrderClose] = this.back; this.back = null; this.d.input(true); document.getElementById('view')?.focus({ preventScroll: true });
+    const { hud } = this.d; hud.closeOrder(); this.note?.(); if (this.back) [hud.onOrderPick, hud.onOrderClose] = this.back; this.back = null; this.d.input(true); document.getElementById('view')?.focus({ preventScroll: true });
     if (away) { this.order = null; this.say('No rush.'); }
   }
   pick(id: ItemId) { const o = this.order; if (o?.stage !== 'choosing' || !MENU.items.some((i) => i.id === id)) return false; o.item = id; o.stage = 'making'; o.dur = 3.5 + (id.length % 3) * 0.7; this.step = -1; this.shut(false); this.say('Coming right up.'); return true; }
