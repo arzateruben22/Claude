@@ -1,5 +1,19 @@
 # Project OC: progress log
 
+## A smaller single-file page · 2026-12-22 ~3:15 PM PT
+
+On `claude/smaller-file-2026-12-22`, from `claude/v98-2026-12-22` (da50972e). No gameplay or look changes.
+- **What:** `scripts/single-file.mjs` puts the entry and 11 of the 13 on-demand chunks in as gzip in base64 (`scripts/pack.mjs`), unpacked in the browser and run as inline scripts (no eval, no blob scripts). `SINGLE_FILE_PACK=none|chunks|all`, default `all`.
+- **Sizes (bytes), before to after:** artifact.html 16,074,315 to 12,857,512; top-speed-ultra.html 16,074,474 to 12,857,671; vv-artifact.html 16,076,810 to about 12,857,500. `chunks` alone: about 14.93 MB.
+- **Start, 11 runs each:** first picture 608 to 496 ms; menu 10,989 to 11,298 ms (+2.8 %, run-to-run spread about 900 ms); peak memory 569 to 569 MB.
+- **Driving up to a venue, processor slowed 4 times:** longest pause about 145 ms before, 136 ms packed; packed adds a second pause of about 80 to 150 ms. The code comes in 200 m before the door, not at it.
+- **Text checks:** anything that looks for words in a built page must call `unpackPage()`, or a packed script hides them. Done for `regression`, `app-build`, `site`, `ios-device`, `phone-budget`, `web-build-diff.py`, `build-site.mjs` and the iPhone shell's two scripts. Old evidence scripts under `control/gfx/` are not changed.
+- **Failures:** a chunk that will not unpack is tried again once by itself, then on the next request. No DecompressionStream: a full-screen message naming iOS 16.4.
+- **Passed:** `single-file-pack` 7/7 (new; one check under a strict content policy in a sandboxed frame); `regression` boot + modes, venues, phone 50/50, store + store-founders, cops-robbers 17/17; `transitions`; `vv-title` on vv-artifact.html; `phone-budget`; `app-build` on the iPhone build 44/44; iPhone shell 20/20. After the review only the loader changed (`web-build-diff.py`: entry and chunks the same); boot 27/27, `transitions`, `single-file-pack` and `phone-budget` were run again on that build, the rest were not.
+- **Fails, with and without packing:** `anaheim-park`, script per tick, limit 250 ms: 231 to 369 before, 220 to 405 packed (3 runs each).
+- **`ultra-loss`:** 29 of 30, 2 skipped. "Anaheim by day" failed once (GAS: 0.5 to 0.7 m/s), then passed 3 of 3 packed and 3 of 3 not; the cause was not found.
+- **Not proven:** the real claude.ai page, Safari, a real iPhone. The Xcode project still says iOS 15.0; the game already needed DecompressionStream (16.4) for its terrain.
+
 ## Cops and Robbers: the fun pass · 2026-12-22 ~1:15 PM PT
 
 On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the review's 6/10; no new modes.

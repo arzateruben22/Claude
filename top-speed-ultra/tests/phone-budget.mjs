@@ -20,7 +20,7 @@ const graphics = (process.argv.find((a) => a.startsWith('--graphics=')) ?? '').s
 const MB = (b) => Math.round(b / 1048576 * 10) / 10;
 
 // ---- the file
-const page = readFileSync(file, 'utf8'), html = unpackPage(page);   // (pictures inside packed scripts count too: scripts/pack.mjs)
+const raw = readFileSync(file, 'utf8'), html = unpackPage(raw);   // (pictures inside packed scripts count too: scripts/pack.mjs)
 const byType = {};
 for (const m of html.matchAll(/data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)/g)) {
   const e = byType[m[1]] ??= { n: 0, b64: 0 };
@@ -29,7 +29,7 @@ for (const m of html.matchAll(/data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([A-Za-z
 const inlined = Object.values(byType).reduce((t, e) => t + e.b64, 0);
 console.log(`file ${path.basename(file)}: ${MB(statSync(file).size)} MB`);
 for (const [t, e] of Object.entries(byType).sort((a, b) => b[1].b64 - a[1].b64)) console.log(`  ${t}: ${e.n} files, ${MB(e.b64)} MB as base64 (${MB(e.b64 * 3 / 4)} MB decoded)`);
-console.log(`  code and styles (everything else): ${MB(html.length - inlined)} MB${html.length > page.length ? `, unpacked; packing takes ${MB(html.length - page.length)} MB off the file` : ''}`);
+console.log(`  code and styles (everything else): ${MB(html.length - inlined)} MB${html.length > raw.length ? `, unpacked; packing takes ${MB(html.length - raw.length)} MB off the file` : ''}`);
 
 // ---- the page
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'];
