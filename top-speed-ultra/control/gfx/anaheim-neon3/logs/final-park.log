@@ -1,0 +1,43 @@
+[slot] waited 0s at 10:27:49
+[start] 10:27:49 node tests/anaheim-park.mjs dist/top-speed-ultra.html
+Visiting lot57
+Parked lot57 low 375
+lot57 {"elapsed":0.8583333333333303,"moved":21,"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"maxGap":2183.300000000003,"maxScript":250.2,"maxRead":1929.1,"traffic":32,"n":41,"drive":30,"walk":11,"held":0,"repeated":0,"covered":0,"min":14.13,"travel":766.4},"back":{"maxGap":400,"maxScript":118.1,"maxRead":284.7,"traffic":32,"n":23,"drive":14,"walk":9,"held":0,"repeated":0,"covered":0,"min":17.41,"travel":618.1}}
+Journey {
+  calls: [],
+  starts: 0,
+  menuExitTicks: 0,
+  veils: 0,
+  loading: 0,
+  frames: 107
+}
+PASS lot57 park in place, walk and Drive at -5102.619, -8320.987, 1.481
+Visiting stoppage
+Parked stoppage low 375
+stoppage {"elapsed":0.7166666666666259,"moved":13,"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"maxGap":1583.2000000000044,"maxScript":312.7,"maxRead":1264.8,"traffic":24,"n":39,"drive":28,"walk":11,"held":0,"repeated":0,"covered":0,"min":30.11,"travel":909.1},"back":{"maxGap":366.6999999999971,"maxScript":72.1,"maxRead":283.8,"traffic":32,"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":30.43,"travel":752.4}}
+Journey {
+  calls: [],
+  starts: 0,
+  menuExitTicks: 0,
+  veils: 0,
+  loading: 0,
+  frames: 104
+}
+PASS stoppage park in place, walk and Drive at -6597.877, -9382.146, -0.082
+Main-thread script per tick (ms), taproom and bar, out/back: 250.2, 118.1, 312.7, 72.1 | raw display gap: 2183.300000000003, 400, 1583.2000000000044, 366.6999999999971
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Each tick's frame callbacks must take <= 250 ms. Taproom and bar, out/back: 250.2, 118.1, 312.7, 72.1
+    at file:///home/user/Claude/.claude/worktrees/neon3/top-speed-ultra/tests/anaheim-park.mjs:335:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.23.5
+[exit 1] 10:28:52

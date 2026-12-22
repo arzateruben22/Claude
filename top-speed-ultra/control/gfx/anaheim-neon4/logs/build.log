@@ -1,0 +1,68 @@
+== npm run build (queued 04:00:11)
+
+> top-speed-ultra@0.1.0 build
+> node scripts/levels.mjs && tsc --noEmit -p tsconfig.game.json && vite build && node scripts/single-file.mjs
+
+levels: 972 roads moved, 207597 samples, 87036 bytes, 3 roads cut back (passes 1727 ms under Node, of them trimEnds 39 ms)
+vite v5.4.10 building for production...
+transforming...
+✓ 505 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   1.13 kB │ gzip:     0.61 kB
+dist/assets/common-DdqBEBzl.webp                  3.18 kB
+dist/assets/rare-M1KkeOq6.webp                    3.63 kB
+dist/assets/epic-DQP--TYS.webp                    3.75 kB
+dist/assets/ultra-gem-DJwWNeQl.webp               3.78 kB
+dist/assets/ultra-UJ7KmDBR.webp                   3.88 kB
+dist/assets/style-credit-cShSvaBg.webp            3.95 kB
+dist/assets/ultra-gem-bundle-kXm5bleJ.webp        4.20 kB
+dist/assets/marcus-bell-vQ5PotHl.webp             5.78 kB
+dist/assets/jas-cruz-DxYcFYGO.webp                7.01 kB
+dist/assets/mateo-reyes-Dl44hrGZ.webp             7.65 kB
+dist/assets/danny-tran-B2i5QNvB.webp              8.17 kB
+dist/assets/kate-morgan-BMV6Izhz.webp             9.21 kB
+dist/assets/chadaline-iYiQD5pU.webp               9.59 kB
+dist/assets/leila-farahani-B1JDEzle.webp         10.00 kB
+dist/assets/chad-DWz2XLND.webp                   10.47 kB
+dist/assets/after-hours-closed-C7Dk4uoF.webp     17.00 kB
+dist/assets/oc-mask-DKe0FclL.png                 17.25 kB
+dist/assets/jas-cruz-zRFWyDY9.webp               17.37 kB
+dist/assets/leila-farahani-BiUd1CZZ.webp         19.63 kB
+dist/assets/after-hours-open-ChsPQB88.webp       20.91 kB
+dist/assets/chadaline-DsN9b6Dp.webp              23.07 kB
+dist/assets/banner-pursuit-DI2dGQO0.webp         24.84 kB
+dist/assets/danny-tran-CNsyTRYP.webp             27.12 kB
+dist/assets/oc-logo-480-t7E-ucyR.webp            27.66 kB
+dist/assets/kate-morgan-BCZgZRZM.webp            27.74 kB
+dist/assets/vv-loading-bg-UJ_G9dmG.webp          30.60 kB
+dist/assets/banner-free-DjwFG42v.webp            30.73 kB
+dist/assets/marcus-bell-mPPlFhJo.webp            31.16 kB
+dist/assets/chad-DXOThewy.webp                   41.33 kB
+dist/assets/loading-oc-CyfjXF2c.webp            164.52 kB
+dist/assets/vv-loading-ultra-DIANztSP.webp      271.40 kB
+dist/assets/shadow-circuit-CaUaqVtL.m4a       1,471.15 kB
+dist/assets/midnight-grid-DIvSTtH7.m4a        1,474.30 kB
+dist/assets/shadow-briefing-EU3V_M7i.m4a      1,490.40 kB
+dist/assets/index-BSangvpZ.css                  304.60 kB │ gzip:    60.18 kB
+dist/assets/menuTrack-OUuTvN6d.js                 0.09 kB │ gzip:     0.11 kB
+dist/assets/pursuitTracks-BNgmC7u1.js             0.17 kB │ gzip:     0.14 kB
+dist/assets/castStage-DNW1FZ0Q.js                 4.71 kB │ gzip:     2.25 kB
+dist/assets/crew-shot-C97AkUdB.js                 7.37 kB │ gzip:     3.64 kB
+dist/assets/index-B2bwE7Cd.js                    21.79 kB │ gzip:     6.17 kB
+dist/assets/ProximityChat-BW1GQmlP.js            43.16 kB │ gzip:    15.37 kB
+dist/assets/sportsbar-BvVUGDMV.js                78.43 kB │ gzip:    17.83 kB
+dist/assets/driver-RHkzPcJ4.js                   82.87 kB │ gzip:    31.16 kB
+dist/assets/retro-BMNbEQCj.js                   104.21 kB │ gzip:    39.21 kB
+dist/assets/main-CorOQZkb.js                    289.77 kB │ gzip:   111.46 kB
+dist/assets/index-DQ3Mzeme.js                   469.48 kB │ gzip:   186.93 kB
+dist/assets/main-B__9O171.js                  1,047.37 kB │ gzip:   390.73 kB
+dist/assets/index-cUSCdllG.js                 5,268.56 kB │ gzip: 2,450.33 kB
+
+(!) Some chunks are larger than 4000 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 13.90s
+single-file: 5993 KB js (+ 12 chunks, 8159 KB, loaded on demand), 319.9 KB css, 6931.1 KB of images inlined; artifact page marked as the owner test build (owner mode on)
+== exit 0 ended 04:03:55

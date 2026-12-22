@@ -11,6 +11,7 @@ import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
 import { clamp } from '../util';
+import { kitFace, bladeHousing, roofScaffold } from './KitRules';
 import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, pylon, totem, sign as neonSign } from './Cyber';
 
 // The extract supplies footprint, orientation and height only. Materials, windows,
@@ -151,6 +152,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       // A neon sign standing on the roof, just behind the parapet line.
       const sw = Math.min(7.5,half*1.4), t = sw/4;
       neonSign(b.neon,b.glints,cx-nx*0.5,cz-nz*0.5,Math.atan2(nx,nz),roof+0.18+t/2,sw,t,fasciaFor(cy),true,cy.phase,near,2.9);
+      if (near) roofScaffold(b,cx-nx*0.5,cz-nz*0.5,nx,nz,roof+0.18,sw,t);
     }
     if (hvac && !retail) b.near(()=>{
       const u=end ? rd : rw;
@@ -160,12 +162,18 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
     const span = half-Math.min(half*0.16,0.92);
     const lit = (seed+j)%4===0;
     const entry = Math.min(2.8,span*0.36);
+    // (neon pass 3) the street kit on this face: frames, a deep door, sills, an awning or canopy, a lightbox, ledges,
+    // a cornice, AC units, pipes, roof plant, roller doors (KitRules.kitFace)
+    const kit = plain ? { awning:false } : kitFace(b,g,{cx,cz,nx,nz,half,span,height,floors,step,main,shop:main && retail && !tall && !wide ? true : main && retail,
+      tall,industrial,flats:tall && !industrial,house:false,near,entry:main && retail ? entry : 0,depth,seed,rim:neon || bar});
     if (main && retail) {
       if (hvac) parapet(b,cx,cz,nx,nz,span,roof,roof+.88+.43*(seed%4),seed,coping);
       storefront(signs,cx,cz,nx,nz,span,Math.min(roof,step+.74),seed);
       // A blade sign at one end of every shopfront, clear of the fascia.
+      const before = b.neon.length;
       if (span>=2.4 && !plain) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(holoPanel ? -holoSide : cy.hash&1 ? 1 : -1)*(span-0.45),roof,half,
         fascia(span,Math.min(roof,step+.74)),roofSign ? roof+0.05 : Infinity);
+      if (b.neon.length>before) bladeHousing(b,g,b.neon[before],nx,nz);
     }
     if (holoPanel) {
       // A holographic panel high on the street face, to one side of the shop's own name.
@@ -200,8 +208,10 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       if (main) b.near(()=>{
         panel(-entry,entry,0.015,2.48,0x26363b,0.11);
         b.glazing(6.7,seed,!plain);
-        panel(-span,span,2.5,2.97,accent,0.94,0.04);
-        b.tone(1.1,1.1,0.56,0.56);
+        if (!kit.awning) {
+          panel(-span,span,2.5,2.97,accent,0.94,0.04);
+          b.tone(1.1,1.1,0.56,0.56);
+        }
       });
       continue;
     }
@@ -241,9 +251,11 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       b.glazing(6.7,seed,!plain);
       b.tone(1,1,0.48,0.48);
       panel(-0.07,0.07,-0.08,2.64,coping,0.16);
-      panel(-cover,cover,2.56,2.85,accent,1.14);
-      panel(-cover,cover,2.85,retail ? 3.09 : downtown ? 3.42 : 3.22,downtown || retail ? accent : coping,1.14,0.025);
-      b.tone(1.09,1.09,0.64,0.64);
+      if (!kit.awning) {
+        panel(-cover,cover,2.56,2.85,accent,1.14);
+        panel(-cover,cover,2.85,retail ? 3.09 : downtown ? 3.42 : 3.22,downtown || retail ? accent : coping,1.14,0.025);
+        b.tone(1.09,1.09,0.64,0.64);
+      }
       if (tall) panel(-cover,cover,2.7,2.7,-0xd9b784,0.025,1.02);
       if (floors===1 && height>=5.5) {
         panel(-span,span,height-2.04,height-0.93,lit ? -trim : trim);
@@ -280,36 +292,42 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     b.rings(1.1,h);
     if (resort) b.uplight(29,1);
   }
-  // Six broad, arching fans and four upright spears share a hub per tier.
-  // Alternate the depth of the droop and fork the long blades at the bend.
+  // (neon pass 3, review repair) Eight drooping fronds and three upright spears share a hub. Each frond is a folded
+  // blade (a raised rib, its two edges hanging) that arches up off the crown, bends at about half its length and
+  // hangs to a narrow tip; alternate fronds hang deeper. The crown spans about 2.5 m, not 3.1, so it no longer hides
+  // the shop fronts behind it.
+  // (four fronds in the tile's batch, the other four in its close-up trim: a far palm costs what pass 2's did)
+  const fronds=(idx:number[]) => {
   const fans=[cx,h,cz], faces:number[]=[], light=[0.42];
-  const spears=[cx,h,cz], tips:number[]=[], sun=[0.38];
-  for (let i=0;i<10;i++) {
-    const a=seed+(i<6 ? i*Math.PI/3 : (i-6)*Math.PI/2+0.45);
+  for (const i of idx) {
+    const a=seed+i*2*Math.PI/8+0.17*Math.sin(3*i+seed);
     const dx=Math.cos(a), dz=Math.sin(a);
     const at=(r:number,side:number,y:number) => [cx+dx*r-dz*side,h+y,cz+dz*r+dx*side];
-    if (i<6) {
-      const span=3.11+0.13*dz, tip=(i%2 ? -0.62 : -1.41)+0.2*dx;
-      const rise=1.16+0.29*Math.sin(2*a);
-      const k=fans.length/3;
-      fans.push(...at(1.26,0.8,rise-0.25),...at(1.95,-0.88,rise),
-        ...at(2.58,0.54,0.65*rise+0.35*tip),...at(span,-0.22,tip));
-      faces.push(0,k,k+1, k+1,k,k+2, k+1,k+2,k+3);
-      light.push(1.26,0.88,1.18,0.53);
-      if(i%2===0) {
-        fans.push(...at(2.52,1.17,tip+0.33));
-        faces.push(k,k+4,k+2);
-        light.push(0.74);
-      }
-    } else {
-      const k=spears.length/3, rise=1.59+0.22*dx;
-      spears.push(...at(1.14,0.78,rise),...at(1.93+0.25*dz,0,2.24+0.49*dx),
-        ...at(0.98,-0.7,rise-0.32));
-      tips.push(0,k,k+1, 0,k+1,k+2);
-      sun.push(1.22,1.36,0.78);
-    }
+    const deep=i%2 ? 1 : 0.7, len=2.35+0.25*Math.sin(5*i+seed);
+    const k=fans.length/3;
+    // rib and edges at the bend, then at the hang, then the tip (8 triangles a frond)
+    fans.push(
+      ...at(1.0,0,0.66-0.1*deep), ...at(0.98,0.4,0.40-0.1*deep), ...at(0.98,-0.4,0.40-0.1*deep),
+      ...at(len*0.8,0,-0.15-0.55*deep), ...at(len*0.78,0.3,-0.38-0.55*deep), ...at(len*0.78,-0.3,-0.38-0.55*deep),
+      ...at(len,0.05*dx,-0.95-0.65*deep));
+    faces.push(0,k+1,k, 0,k,k+2,
+      k,k+1,k+4, k,k+4,k+3, k+2,k,k+3, k+2,k+3,k+5,
+      k+3,k+4,k+6, k+5,k+3,k+6);
+    light.push(1.25,0.92,0.92, 1.0,0.68,0.68, 0.55);
   }
   b.patch(0x5a893e,faces,fans,light);
+  };
+  fronds([0,2,4,6]);
+  b.near(()=>fronds([1,3,5,7]));
+  const spears=[cx,h,cz], tips:number[]=[], sun=[0.38];
+  for (let i=0;i<3;i++) {
+    const a=seed+i*2*Math.PI/3+0.5, dx=Math.cos(a), dz=Math.sin(a);
+    const at=(r:number,side:number,y:number) => [cx+dx*r-dz*side,h+y,cz+dz*r+dx*side];
+    const k=spears.length/3;
+    spears.push(...at(0.55,0.28,1.05),...at(0.95,0,2.0+0.2*dx),...at(0.5,-0.28,0.95));
+    tips.push(0,k,k+1, 0,k+1,k+2);
+    sun.push(1.22,1.36,0.78);
+  }
   b.patch(0x89a947,tips,spears,sun);
   // Dry cut bases under the live fronds are only distinct at street level.
   b.near(()=>{
@@ -322,36 +340,10 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
   });
 }
 
-// A flared bole and two offset rings share their corners and normals. The
-// underside is in leaf shade, with the palest new growth above the shoulder.
+// A shade tree: only its place, its trunk's height and its number here (neon pass 4, step 1). KitRules.plantTrees makes
+// the record once the tile's signs are built, and Trees.ts draws it: a trunk that splits, leaves, sky between them.
 export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
-  const angle=n*1.52, r=2.67+(n%7)*0.1;
-  const stem:number[]=[];
-  for(let j=0;j<3;j++) {
-    const a=angle+j*2*Math.PI/3, dx=Math.cos(a), dz=Math.sin(a);
-    stem.push(x+dx*0.31,-0.1,z+dz*0.31,x+dx*0.16+0.12,h,z+dz*0.16);
-  }
-  b.patch(0x745a40,[0,1,2,2,1,3,2,3,4,4,3,5,4,5,0,0,5,1],stem,[1,0.5,1,0.5,1,0.5]);
-  // Offset the high point from the trunk and vary the shoulder height.
-  // A broad, uneven skyline stays legible behind the smaller street furniture.
-  const crown=[x,h-1.55,z,x+0.89*Math.cos(angle),h+2.67,z+0.89*Math.sin(angle)];
-  const faces:number[]=[], light=[0.36,1.41];
-  for(let j=0;j<8;j++) {
-    const a=angle+j*Math.PI/4, upper=j%2;
-    const scale=r*((upper ? 0.89 : 1.02)+0.09*Math.sin(3*a));
-    const y=(upper ? 1.48 : -0.64)+0.52*Math.sin(2*a);
-    crown.push(x+Math.cos(a)*scale,h+y,z+Math.sin(a)*scale);
-    light.push((upper ? 1.17 : 0.64)+0.21*Math.cos(3*a));
-  }
-  for(let j=2;j<10;j+=2) {
-    const next=j===8 ? 2 : j+2;
-    faces.push(0,j,next, j,j+1,next, next,j+1,next+1, 1,next+1,j+1);
-  }
-  b.patch(n%3 ? 0x709041 : 0x557f43,faces,crown,light);
-  // The lower spray shares the outline of the outer limbs.
-  const a=angle+Math.PI/4;
-  b.near(()=>b.triangle(0x49653b,...crown.slice(6,9),...crown.slice(12,15),
-    x+r*Math.cos(a),h-1.36,z+r*Math.sin(a)));
+  b.trees.push({x,z,h,n});
 }
 
 // Low clipped planting and rounded crowns where there is room beyond the sidewalk.
