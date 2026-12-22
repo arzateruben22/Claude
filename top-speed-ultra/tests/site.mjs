@@ -127,7 +127,7 @@ await check('390x844: the store is the "coming soon" preview (nothing reads as a
     return { mode: p.querySelector('.store-mode')?.innerText.replace(/\s+/g, ' ') ?? '', buy: [...p.querySelectorAll('button')].filter((b) => /^(Buy|Join|Choose an amount|Pay)/.test(b.textContent.trim())).length,
       soon: p.querySelectorAll('.store-soon').length, test: /4242|test mode|test card|nothing is charged/i.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
   });
-  await pg.locator('.store-panel').getByRole('button', { name: 'Back', exact: true }).click();
+  await pg.locator('.store-panel').getByRole('button', { name: /^Back to / }).click();
   expect(/coming soon/i.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
   return `"${r.mode}", ${r.soon} items coming soon, 0 Buy buttons, no card form`;
 });

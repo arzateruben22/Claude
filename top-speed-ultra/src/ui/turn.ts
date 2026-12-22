@@ -27,10 +27,12 @@ type Held = { el: HTMLElement | null; id: number | undefined; drop: () => void }
 /** After a turn: each held control is let go if its pointer is gone (looked at a few times), or if a later touch event
  *  shows no finger that began on it. A touch's target stays where it began, so a real hold always passes. */
 export function watchHeld(held: () => Held[]): () => void {
-  const look = () => { for (const h of held()) if (h.id !== undefined && h.el && !h.el.hasPointerCapture(h.id)) h.drop(); };
+  // only the thumbs that were down when the phone turned: one that lands afterwards is a new press, and stays its own
+  const at = held().map((h) => h.id), old = () => held().filter((h, i) => h.id !== undefined && h.id === at[i]);
+  const look = () => { for (const h of old()) if (h.id !== undefined && h.el && !h.el.hasPointerCapture(h.id)) h.drop(); };
   const touches = (e: TouchEvent) => {
     let any = false;
-    for (const h of held()) {
+    for (const h of old()) {
       if (h.id === undefined || !h.el) continue;
       if ([...e.touches].some((t) => t.target instanceof Node && h.el!.contains(t.target))) any = true; else h.drop();
     }

@@ -37,7 +37,7 @@ type Tab = 'freeways' | 'places';
 interface View { cx: number; cz: number; mpp: number }      // centre (world metres) and metres per CSS pixel
 interface Props {
   game: Game; driving: boolean; navTarget: string | null;
-  onClose: () => void; onNavigate: (label: string | null) => void;
+  back: string; onClose: () => void; onNavigate: (label: string | null) => void;
   onStartFreeway: (label: string) => void; onStartExit: (key: string) => void;
   onGoTo?: () => void;  // while driving: the Go to card (a place, or a freeway and direction), the pause screen's old "Go to a freeway"
   focusHome?: string;   // open on the Places tab, centred on this home (the Lifestyle panel's "On the map")
@@ -65,7 +65,7 @@ function fit(b: { x0: number; x1: number; z0: number; z1: number }, w: number, h
   return { cx: (b.x0 + b.x1) / 2 - (r.x + r.w / 2 - w / 2) * mpp, cz: (b.z0 + b.z1) / 2 - (r.y + r.h / 2 - h / 2) * mpp, mpp };
 }
 
-export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStartFreeway, onStartExit, onGoTo, focusHome }: Props) {
+export function WorldMap({ game, driving, navTarget, back, onClose, onNavigate, onStartFreeway, onStartExit, onGoTo, focusHome }: Props) {
   const cv = useRef<HTMLCanvasElement>(null), wrap = useRef<HTMLDivElement>(null);
   const fh = focusHome ? homeById(focusHome) : undefined, fxz = fh ? homeXZ(fh) : null;
   const [tab, setTab] = useState<Tab>(fh ? 'places' : 'freeways');
@@ -274,7 +274,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
             {[...HOMES].sort((a, b) => Number(owned.includes(b.id)) - Number(owned.includes(a.id))).map((hm) => {
               const q = homeXZ(hm), mine = owned.includes(hm.id);
               return <button key={hm.id} type="button" className={'wm-item place' + (focusHome === hm.id ? ' on' : '')} onClick={() => setView({ cx: q.x, cz: q.z, mpp: 8 })}>
-                <b>{hm.name}{hm.id === home ? ' · home' : ''}</b><small>{hm.area} · {mine ? 'yours' : `${hm.price.toLocaleString()} cash, Lifestyle`}</small>
+                <b>{hm.name}{hm.id === home ? ' · home' : ''}</b><small>{hm.area} · {mine ? 'yours' : `${hm.price.toLocaleString()} cash, Homes`}</small>
               </button>;
             })}
             <div className="wm-item place off" aria-disabled="true"><b>Characters</b><small>Roadmap</small></div>
@@ -296,7 +296,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
             : <button type="button" className="btn primary" onClick={() => onNavigate(place)}>Navigate to {place}</button>)}
           {tab === 'places' && fh && fxz && owned.includes(fh.id) && !driving && (() => { const ex = game.nearestExit(fxz.x, fxz.z); return ex && <button type="button" className="btn primary" onClick={() => onStartExit(ex.exit.key)}>Start from {fh.name}</button>; })()}
           {driving && onGoTo && <button type="button" className="btn wm-goto" onClick={onGoTo}><Ico name="nav" />Go to a freeway</button>}
-          <button type="button" className="btn" onClick={onClose}>Back</button>
+          <button type="button" className="btn" onClick={onClose}>Back to {back}</button>
         </div>
       </aside>
     </div>

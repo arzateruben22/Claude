@@ -127,12 +127,14 @@ const game = (page, fn, arg) => page.evaluate(fn, arg);
 const setAdaptive = async (page, on) => { await game(page, (on) => { const g = window.__game; g.updateSettings({ ...g.settings, adaptive: on }); }, on); await page.waitForTimeout(600); };
 // Settings' "Performance details" disclosure (Show performance, the graphics check), opened if it is closed
 const openPerfDetails = async (page) => { const b = page.getByRole('button', { name: 'Performance details' }); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); };
-// the menu's overflow (World Map, Lifestyle, Phone, Driver, Store, Feedback, Profile); its items close it
+// the menu's overflow (World Map, Homes, Phone, Driver, Store, Feedback, Profile); its items close it
 // (2026-12-22, the neon menu: More is a tab and its own page; called again it goes back to Race, as the old drop-down closed)
-const openMore = async (page) => { const open = await page.locator('.mp-more').count(); await page.locator(`.nx-t [data-tab="${open ? 'race' : 'more'}"]`).click(); await page.waitForSelector('.mp-more', { state: open ? 'detached' : 'visible' }); };
+const openMore = async (page) => { const open = await page.locator('.sheet-body:not(.sheet-ghost *) .mp-more').count(); await page.locator(`.nx-t [data-tab="${open ? 'race' : 'more'}"]`).click(); await page.waitForSelector('.sheet-body:not(.sheet-ghost *) .mp-more', { state: open ? 'detached' : 'visible' }); };
 // out of a menu page to Race: the tab bar (2026-12-22: the pages' own Done and Back rows went; every page has the bar under it)
 const leave = async (page) => { await page.locator('.nx-t [data-tab="race"]').click(); };
-const openProfile = async (page) => { if (!(await page.locator('.mp-more').count())) await openMore(page); await page.locator('.mp-more').getByRole('button', { name: /^Profile/ }).click(); };
+// (2026-12-22: the page fading out is a copy of itself, inert: asked right after a tap, that copy of More counted as More
+// being open, and Profile was then waited for on a page that had none)
+const openProfile = async (page) => { if (!(await page.locator('.sheet-body:not(.sheet-ghost *) .mp-more').count())) await openMore(page); await page.locator('.mp-more').getByRole('button', { name: /^Profile/ }).click(); };
 // the menu's start line (the Midnight Performance menu's .mp-loc button, which opens the Start panel): "Start on <road> <exit>. Change"
 const startLine = async (page) => ((await page.locator('.mp-loc').getAttribute('aria-label')) ?? '').replace(/\s+/g, ' ');
 // the character picker from the menu (its entry is in the More overflow since the Midnight Performance menu), and that
@@ -163,7 +165,7 @@ const staleThrust = (page) => page.evaluate(() => {
 // closed again); `name` is the frame of Settings scrolled to the keys line
 async function menuCopy(page, name) {
   await openMore(page);
-  const tile = (await page.locator('.store-open').innerText()).replace(/\s+/g, ' ').trim();
+  const tile = (await page.locator('.mp-more [data-row="store"]').evaluate((e) => e.querySelector('.store-open').innerText + ' ' + e.querySelector('.store-how').textContent)).replace(/\s+/g, ' ').trim();
   const menuStale = await staleThrust(page);
   await openMore(page);   // closed again
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -694,7 +696,7 @@ await group('boot', async (use) => {
     const r = await menuCopy(page, 'settings-keys-1280.png');
     expect(r.stale.length === 0, `stale THRUST copy: ${JSON.stringify(r.stale)}`);
     expect(/Left Shift or J/.test(r.keys) && /jump over the traffic ahead/.test(r.keys) && /D-pad up/.test(r.keys), `the keys line: "${r.keys}"`);
-    expect(/^OPTIONAL STORE OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
+    expect(/^OPTIONAL STORE OC Hypercar · Founders package How it works ?OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
     return `keys: "${r.keys.replace(/^.*(OC Hypercar in Free Drive)/, '$1')}"; Store tile: "${r.tile}"`;
   });
   await check('network: ten freeways, both directions', async () => {
@@ -1378,7 +1380,7 @@ await group('boot', async (use) => {
     await page.getByRole('button', { name: 'World Map', exact: true }).click();
     await page.waitForSelector('.worldmap canvas');
     const wm = await page.locator('.wm-head').innerText();
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.worldmap').getByRole('button', { name: 'Back to More', exact: true }).click(); await leave(page);   // (2026-12-22: Back goes to the page you came from)
     await page.waitForSelector('.worldmap', { state: 'detached' });
     expect(/OpenStreetMap contributors via Overture Maps \(ODbL\)/.test(wm), `the World Map's header: "${wm.replace(/\s+/g, ' ')}"`);
     return `home page: no credit line; Settings > Credits: ${need.length} of ${need.length} phrases and the licence link; World Map: "${wm.split('\n').pop()}"`;
@@ -2541,7 +2543,7 @@ await group('modes', async (use) => {
     await page.getByRole('button', { name: 'World Map', exact: true }).click();
     await page.waitForSelector('.worldmap canvas');
     const tabs = await page.locator('.wm-tabs button').allInnerTexts();
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.worldmap').getByRole('button', { name: 'Back to More', exact: true }).click(); await leave(page);   // (2026-12-22: Back goes to the page you came from)
     expect(!/Phone|Online/i.test(more), `More still lists: ${more.replace(/\s+/g, ' ')}`);
     expect(!rows.some((a) => /Races?/.test(a)) && JSON.stringify(tabs) === JSON.stringify(['Freeways', 'Places']), `messages ${rows.join(' | ')}; map tabs ${tabs.join(', ')}`);
     return `More: ${more.replace(/\s+/g, ' ').slice(0, 90)}…; ${rows.length} message threads; map tabs: ${tabs.join(', ')}`;
@@ -6137,7 +6139,7 @@ await group('phone', async (use) => {
     const r = await menuCopy(page, 'phone-settings-keys.png');
     expect(r.stale.length === 0, `stale THRUST copy: ${JSON.stringify(r.stale)}`);
     expect(r.keys === 'OC Hypercar in Free Drive: tap JUMP (over GAS) to hop over the traffic ahead.', `the keys line: "${r.keys}"`);
-    expect(/^OPTIONAL STORE OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
+    expect(/^OPTIONAL STORE OC Hypercar · Founders package How it works ?OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
     expect(await noSideScroll(), 'the page scrolls sideways');
     return `keys: "${r.keys}"; Store tile: "${r.tile}"`;
   });
@@ -6149,7 +6151,8 @@ await group('phone', async (use) => {
     expect(await noSideScroll(), 'the page scrolls sideways');
     const text = await page.locator('.overlay').last().innerText();
     expect(/level/i.test(text), 'no level shown');
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');   // back to More, where it was opened
+    await page.waitForSelector('.sheet-body .mp-more'); await leave(page);
   });
   // the garage at 390 x 844 (owner, 2026-11-24): the character card fits (44 px or more, the label over the name, inside the
   // panel); the carousel's centred card is centred with both neighbours peeking in from the edges (a swipe of the track
@@ -7455,9 +7458,9 @@ await group('phone', async (use) => {
     await page.locator('.worldmap').getByRole('button', { name: 'Go to a freeway', exact: true }).click();
     const goTo = await page.locator('.panel h2').first().innerText();
     const freeways = await page.locator('.panel .grid.nav button').count();
-    await page.locator('.panel').getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.panel').getByRole('button', { name: 'Back to World Map', exact: true }).click();
     await page.waitForSelector('.worldmap canvas');
-    await page.locator('.worldmap').getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.worldmap').getByRole('button', { name: 'Back to Paused', exact: true }).click();
     await page.waitForSelector('.panel.paused');
     // Esc carries on driving
     await page.keyboard.press('Escape');
@@ -7970,6 +7973,7 @@ await group('phone', async (use) => {
           const gone = await game(pg, () => !document.querySelector('.store-sheet, .store-panel'));
           await pg.waitForFunction(() => window.__firstNotice, null, { timeout: 30000 }).catch(() => {});
           const after = await game(pg, () => window.__firstNotice);
+          await leave(pg);   // (2026-12-22: the Store closes to More, where it was opened)
           expect(inStore === 0 && gone && after?.text === 'Could not copy · Select the text and copy it' && !after.store, `store: ${inStore} drawn over the checkout; closed ${gone}; then ${JSON.stringify(after)}`);
           out.push('the checkout is never covered: the notice showed after it closed');
         }
@@ -8375,7 +8379,9 @@ await group('launch', async (use) => {
     // the game is "OC Ultra" (owner, 2026-10-16): the report's first line names it
     expect(/^OC Ultra \S+ · feedback report/.test(text), `the report starts "${text.split('\n')[0]}"`);
     await page.getByRole('button', { name: 'Copy', exact: true }).click();
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    // (2026-12-22: Back goes to the page it was opened from, Settings, and Done from there to the pause card)
+    await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+    await page.locator('.panel.settings .set-foot .done').click(); await page.waitForSelector('.panel.paused');
     await game(page, () => window.__game.setPaused(false));
     const line = (p) => text.split('\n').find((l) => l.startsWith(p)) ?? '';
     return `${line('GPU')}; ${line('Frame rate')}`;
@@ -9603,7 +9609,7 @@ await group('venues', async (use) => {
         await map.getByRole('button',{name:'Start at '+name,exact:true}).waitFor({state:'visible'});
       }
       return places.join(', ');
-    } finally { await map.getByRole('button',{name:'Back',exact:true}).click(); }
+    } finally { await map.getByRole('button',{name:/^Back to /}).click(); await leave(page); }
   });
   await drive(page, 'Free Drive');
   await check('venues: Diamond Boulevard and Vega & Vinnie\'s are places in the Go to sheet', async () => {
