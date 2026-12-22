@@ -180,7 +180,13 @@ async function drive(curve) {
     prev=pair;
   }
   await both((page,i)=>render(page,i,curve,start+9975));
-  deliver(start+10000);
+  // Both pages sent their hundredth sample at 9900. On the bend the
+  // 105 ms uplink delivers it at 10005. Drain the actual scheduled arrivals
+  // after the last measured frame, without adding any new drive samples.
+  const lastUp=Math.max(start+10000,...up.map(p=>p.due));
+  assert(lastUp<=start+9900+105);
+  deliver(lastUp);
+  assert.equal(up.length,0);
   for(const [i,d] of data.entries()) {
     assert.deepEqual([d.sent,d.accepted,d.lost],[100,100,5]);
     assert(d.errors.length>=391);
