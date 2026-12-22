@@ -123,13 +123,23 @@ async function press(p, sel, dx, steps, read) {
   await p.waitForFunction((n) => window.__game.steps >= n, s0 + steps, { timeout: 60000, polling: 50 }).catch(() => {});
   const out = await read(); await T('touchEnd', r.x); return out;
 }
+// what the car touches while GAS is held, for the failure's message only (it changes no verdict): nobody steers in obeys,
+// so a GAS failure is either an ordinary hit (a car or the street's edge, one sharp loss) or a car that is stuck
+const FEEL = () => { const g = window.__game; window.__feel = []; if (g.__felt) return; g.__felt = true; let car = null, wall = 0;
+  const T = g.traffic, collide = T.collide, P = g.phys, hitWall = P.hitWall, simulate = g.simulate;
+  T.collide = function (...a) { const n = collide.apply(this, a); if (n) car = this.contacts[0].car.v; return n; };
+  P.hitWall = function (...a) { wall++; return hitWall.apply(this, a); };
+  g.simulate = function (dt) { car = null; wall = 0; const v0 = P.vx, r = simulate.call(this, dt); if (window.__feel.length < 2000) window.__feel.push({ dv: P.vx - v0, car, wall }); return r; }; };
+const felt = (p) => p.evaluate(() => { const L = window.__feel, cars = L.filter((q) => q.car !== null), walls = L.filter((q) => q.wall).length;
+  return `touching a car in ${cars.length} of ${L.length} steps${cars.length ? ` (it was doing ${cars[0].car.toFixed(1)} m/s)` : ''}, the street's edge in ${walls}; sharpest loss in a step ${Math.max(0, ...L.map((q) => -q.dv)).toFixed(1)} m/s`; });
 // the drive obeys: gas quickens, brake slows, the wheel turns, Pause pauses, Resume resumes
 async function obeys(p) {
   const s = await state(p);
   must(s.controls && !s.attract && !s.menu && !s.paused && !s.over && !s.card && !s.loading, `not a live drive: ${JSON.stringify(s)}`);
   const v = () => p.evaluate(() => window.__game.phys.vx), st = () => p.evaluate(() => window.__game.input.c.steer);
-  const v0 = await v(), v1 = await press(p, '.pedal.gas', 0, 240, v), v2 = await press(p, '.pedal.brake', 0, 240, v);
-  must(v1 > v0 + 0.5, `GAS: ${v0.toFixed(1)} to ${v1.toFixed(1)} m/s`); must(v2 < v1 - 0.5, `BRAKE: ${v1.toFixed(1)} to ${v2.toFixed(1)} m/s`);
+  await p.evaluate(FEEL);
+  const v0 = await v(), v1 = await press(p, '.pedal.gas', 0, 240, v), feel = await felt(p), v2 = await press(p, '.pedal.brake', 0, 240, v);
+  must(v1 > v0 + 0.5, `GAS: ${v0.toFixed(1)} to ${v1.toFixed(1)} m/s; ${feel}`); must(v2 < v1 - 0.5, `BRAKE: ${v1.toFixed(1)} to ${v2.toFixed(1)} m/s`);
   const right = await press(p, '.touch-steer', 70, 60, st), left = await press(p, '.touch-steer', -70, 60, st);
   must(right * left < 0 && Math.abs(right) > 0.1, `STEER: right ${right}, left ${left}`);
   // (a draw cut short by a loss once left the car hidden for good, but for its wheels)
