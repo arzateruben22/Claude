@@ -123,7 +123,7 @@ export function mountTagFoot(host: HTMLElement, press: (down: boolean) => void =
         : v.robber && v.copEta !== null && v.copEta <= 0 ? `Cop at the gate · ${Math.max(0, Math.ceil(5 - v.door))}`
         : v.slow ? 'Splashed: slowed'
         : !v.robber && v.phase === 'car' ? 'In its car: get to yours'
-        : v.took && v.robber ? (v.copEta !== null ? `+$500 · Cop in ${Math.ceil(v.copEta)} s` : '+$500 · back to your car')
+        : v.took && v.robber ? (v.copEta !== null ? `+$500 · Cop in ${Math.ceil(v.copEta)} s` : '+$500 · to your car')
         : v.stash !== null ? `Stash · ${Math.round(v.stash)} m`
         : v.robber && v.copEta !== null ? `Cop on the way · ${Math.ceil(v.copEta)} s`
         : v.robber ? 'Back to your car' : v.walking ? '3 splashes pop the bag' : '';

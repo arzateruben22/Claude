@@ -50,6 +50,7 @@ export class TagChase {
   private readonly nest = new THREE.Vector3(); private nested = false;
   private readonly q = new THREE.Quaternion(); private readonly ax = new THREE.Vector3();
   private readonly wall: NonNullable<FootRound['splash']['wall']>;
+  private readonly glow: THREE.MeshStandardMaterial[] = [];
   private gated = false;   // (Chad's Fan Club emote waits while the round is on)
   private worn = 0; private bob = 0; private toss = 9; private eta = -1; private shown: Person | null = null;
   /** everything of the chase's in the scene (tests: its draw calls) */
@@ -71,6 +72,15 @@ export class TagChase {
     const person = (color: number) => {
       const p = buildPerson({ ...staffPerson(5077, 1, { kind: 'jacket', color, sleeve: 1, trousers: 0x22252a }), quality: 'phone', lod: 1 });
       p.setLod(1); p.group.name = 'tag-rival'; p.group.visible = false;
+      // (at night its own colours glow a little, as the mitt's do: on a dark lot you must see who is after you)
+      p.group.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (!m || !m.isMeshStandardMaterial || !m.vertexColors || this.glow.includes(m)) return;
+        const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+        m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0;
+        m.onBeforeCompile = (sh, r) => { own.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= diffuseColor.rgb;'); };
+        m.customProgramCacheKey = () => key + '-glow'; this.glow.push(m);
+      });
       w.scene.add(p.group); return p;
     };
     this.blue = person(0x1f6fe0); this.gold = person(PAINT.robber);
@@ -138,6 +148,7 @@ export class TagChase {
     if (p !== this.shown) { if (this.shown && seen) this.view.burst(this.it.x, this.it.y + 1, this.it.z, 1, 0, 0, 20); this.shown = p; }
     this.blue.group.visible = seen && !gold; this.gold.group.visible = seen && gold;
     if (seen) {
+      const lit = 0.4 * this.w.night(); for (const m of this.glow) m.emissiveIntensity = lit;
       const y = this.w.grid.height(b.x, b.z);
       p.group.position.set(b.x, y - (1 - b.k) * 0.5, b.z); p.group.rotation.y = b.h; p.group.userData.floor = y;
       p.play(b.phase === 'on' && b.speed > 0.25 ? 'walk' : 'idle');

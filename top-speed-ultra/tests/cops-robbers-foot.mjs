@@ -144,6 +144,7 @@ try {
     const act = o.actions(); P.count = 2; const cash = [...r.cash], t0 = r.t;
     o.still(false);
     const pr = o.press('Drive'); for (let i = 0; i < 2400 && g.venue(); i++) await new Promise((f) => setTimeout(f, 50));
+    for (let i = 0; i < 600 && g.tag.visit; i++) await new Promise((f) => setTimeout(f, 10));   // (the drive's own next step ends the visit, and sends the computer back to its car)
     const ran = r.t - t0; const cam = g.cam, count = P.count, back = g.tag.back;
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
     g.hold(true); g.fastForward(Math.max(0, back) + 0.2, { throttle: 0, brake: 0 });

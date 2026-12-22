@@ -3223,10 +3223,10 @@ await group('cops-robbers', async (use) => {
       const vol = g.settings.volume; g.updateSettings({ ...g.settings, volume: 0 });
       g.endTag(); g.tagFirst = 1; const at = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(at.path, at.s, 0, 0); g.startTag(); const t = g.tag, u = t.bot.unit, still = { throttle: 0, brake: 0, steer: 0 };
       t.bot.hold = 1e9; const near = (m) => { const q = t.bot.unit; g.placeCar(q.path, q.s - m, q.path.laneOf(q.d), 0); };
-      // bumper to bumper for two seconds: no swap, no splash
-      near(4.5); g.fastForward(2, { throttle: 0.3 }); out.touch = { swaps: g.tagState().swaps, count: g.tagState().splash.count };
+      // bumper to bumper for four seconds (past the 3 s at a round's start when no splash counts): no swap, no splash
+      near(4.5); g.fastForward(4, { throttle: 0.3 }); out.touch = { swaps: g.tagState().swaps, count: g.tagState().splash.count };
       near(16); g.fastForward(0.4, still); out.fair = g.tagState().splash.fair;
-      for (let i = 0; i < 3; i++) { g.splashTap(); g.fastForward(1.2, still); g.sendHud?.(); await frames(3); out.drops.push([g.tagState().splash.count, document.querySelectorAll('.tag-drops i[data-on]').length, g.tagState().splash.loose]); }
+      for (let i = 0; i < 3; i++) { if (i) near(16);   /* (it drives off once splashed: you keep up) */ g.splashTap(); g.fastForward(1.2, still); g.sendHud?.(); await frames(3); out.drops.push([g.tagState().splash.count, document.querySelectorAll('.tag-drops i[data-on]').length, g.tagState().splash.loose]); }
       out.loose = g.tagState().splash.loose; out.role = document.querySelector('.tag-role')?.textContent; out.splash = g.splash(); const cash = g.tagState().you;
       for (let i = 0; i < 40 && g.tagState().splash.loose; i++) g.fastForward(0.2, { throttle: 0.5 });
       g.fastForward(0.1, still); g.sendHud?.(); await frames(3);
@@ -3235,7 +3235,7 @@ await group('cops-robbers', async (use) => {
     expect(r.touch.swaps === 0 && r.touch.count === 0 && r.fair, JSON.stringify(r));
     expect(r.drops[0][0] === 1 && r.drops[0][1] === 1 && r.drops[1][0] === 2 && r.drops[1][1] === 2 && r.loose && /Grab the bag/i.test(r.role), JSON.stringify(r));
     expect(r.after.role === 'robber' && r.after.swaps === 1 && r.after.gain >= 100 && r.after.bot === 'cop' && !r.after.off && /Robber/.test(r.after.hud), JSON.stringify(r));
-    return `2 s of bumping: 0 swaps; drops 1, 2, then "${r.role}"; grabbed: +$${r.after.gain}, you Robber, the computer Cop (lights on)`;
+    return `4 s of bumping: 0 swaps; drops 1, 2, then "${r.role}"; grabbed: +$${r.after.gain}, you Robber, the computer Cop (lights on)`;
   });
   await check('cops-robbers: splashed three times by the computer\'s Cop you lose the bag: the edges of your view show paint and never its middle; with reduced motion none, and nothing pulses', async () => {
     const r = await game(page, async () => { const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, out = {};
@@ -3259,6 +3259,7 @@ await group('cops-robbers', async (use) => {
       g.splashTap(); g.fastForward(0.3, {}); await frames(3); return { calls: calls(), text: document.querySelector('.app').innerText, aria: [...document.querySelectorAll('.tag-hud [aria-label], .tag-splash')].map((e) => e.getAttribute('aria-label')).join(' '), tris: g.car.splasher.tris }; });
     const bad = /\b(shoot|gun|kill|weapon|ammo|target|online|multiplayer)/i;
     expect(n1 === n0 + 1 && n2 === n1 + 1, `lobs ${n0} ${n1} ${n2}`);
+    expect(r.calls <= 9, `${r.calls} meshes for the round (5 for the paint: mitt, globe, balls, marks, bag; 4 for the marks of the driving round)`);
     expect(!bad.test(r.text) && !bad.test(r.aria), `says: ${bad.exec(r.text + ' ' + r.aria)?.[0]}`);
     return `F and Enter: one ball each; ${r.calls} meshes for the mitt, paint and marks together (mitt ${r.tris} triangles)`;
   });
