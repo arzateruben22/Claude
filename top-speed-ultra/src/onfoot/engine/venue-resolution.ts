@@ -13,9 +13,9 @@ export function venueRatio(_venue: 'stoppage' | 'lot57', _quality: 'low' | 'hd' 
 // Use the intended buffer area even while a staged canvas is only 1x1.
 export function venueBuffers(venue: 'stoppage' | 'lot57', phone: boolean, width: number, height: number, ratio: number) {
   const large = phone && Math.floor(width * ratio) * Math.floor(height * ratio) > 1_400_000;
-  const bar = venue === 'stoppage';
   return {
-    screenAA: large || (phone && bar && ratio > 1.25),
-    shadowLimit: !phone ? 4096 : large && bar ? 1536 : 2048,
+    // At a handset's 786 x 1704 it is 56 MiB, at either venue.
+    screenAA: large || (phone && ratio > 1.25),
+    shadowLimit: !phone ? 4096 : large && venue === 'stoppage' ? 1536 : 2048,
   };
 }

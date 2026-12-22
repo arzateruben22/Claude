@@ -1,18 +1,19 @@
 // CPU-only. No build or browser required.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { venueBuffers, venueRatio } from '../src/onfoot/engine/venue-resolution.ts';
 
 for (const venue of ['stoppage','lot57']) {
-  test(venue+' keeps handset AA and sun quality and avoids 4x HDR on capped iPads', () => {
+  test(venue+' smooths edges in display space on every phone and tablet and keeps the sun map', () => {
     // Both venues pass their preset's maxPR 2 into venueRatio.
     const buffers = (w,h,dpr,phone=true) => venueBuffers(venue,phone,w,h,venueRatio(venue,'ultra',phone,w,h,Math.min(2,dpr)));
     assert.deepEqual(buffers(375,812,1),{screenAA:false,shadowLimit:2048});
     assert.deepEqual(buffers(1440,810,2,false),{screenAA:false,shadowLimit:4096});
     for (const [w,h] of [[375,812],[393,852],[852,393]]) {
-      assert.deepEqual(buffers(w,h,3),{screenAA:venue==='stoppage',shadowLimit:2048});
+      assert.deepEqual(buffers(w,h,3),{screenAA:true,shadowLimit:2048});
     }
-    for (const [w,h] of [[430,932],[440,956],[820,1180],[1024,1366]]) {
+    for (const [w,h] of [[430,932],[440,956],[820,1180],[800,1280],[1024,1366]]) {
       assert.deepEqual(buffers(w,h,2),{screenAA:true,shadowLimit:venue==='stoppage'?1536:2048});
       assert.deepEqual(buffers(h,w,2),buffers(w,h,2));
     }
@@ -26,7 +27,7 @@ for (const venue of ['stoppage','lot57']) {
     }
   });
   test(venue+' Ultra keeps every phone pixel and uses the same tablet budget in either orientation', () => {
-    for (const [w,h] of [[393,852],[375,812],[430,932],[440,956],[820,1180],[1024,1366]]) {
+    for (const [w,h] of [[393,852],[375,812],[430,932],[440,956],[820,1180],[800,1280],[1024,1366]]) {
       const r=venueRatio(venue,'ultra',true,w,h,2);
       for(const preset of ['low','hd','ultra']) {
         assert.equal(venueRatio(venue,preset,true,h,w,2),r);
@@ -38,3 +39,22 @@ for (const venue of ['stoppage','lot57']) {
     }
   });
 }
+
+test('a tablet of any make gets the phone buffers on foot, a desktop never does',async()=>{
+  const {navigator:nav}=globalThis;
+  const on=async (n,{ua='',touch=false,w,h,search=''})=>{
+    Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:ua,platform:'',maxTouchPoints:touch?5:0}});
+    globalThis.location={search}; globalThis.screen={width:w,height:h};
+    globalThis.matchMedia=q=>({matches:touch && q==='(pointer: coarse)'});
+    const {deviceClass,walkingPhone}=await import('../src/game/render/budget.ts?'+n);
+    return [deviceClass().phone,walkingPhone()];
+  };
+  assert.deepEqual(await on(1,{ua:'Linux; Android 15; Tablet',touch:true,w:800,h:1280}),[false,true]);
+  assert.deepEqual(await on(2,{ua:'iPad',touch:true,w:820,h:1180}),[true,true]);
+  assert.deepEqual(await on(3,{ua:'Linux; Android 15; Mobile',touch:true,w:393,h:852}),[true,true]);
+  assert.deepEqual(await on(4,{ua:'Macintosh',w:1440,h:900}),[false,false]);
+  assert.deepEqual(await on(5,{touch:true,w:393,h:852,search:'?device=desktop'}),[false,false]);
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:nav});
+  for (const file of ['main.ts','lot57/look.ts','venues/sportsbar/main.ts'])
+    assert.doesNotMatch(readFileSync('src/onfoot/'+file,'utf8'),/deviceClass\(/,file+' bypasses walkingPhone');
+});

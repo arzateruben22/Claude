@@ -1,4 +1,4 @@
-import { deviceClass } from '../../game/render/budget';
+import { walkingPhone } from '../../game/render/budget';
 // How Lot 57 is drawn at each of the three graphics presets (the owner, 2026-10-21: "let's just stick with 3"):
 //   Low    the retro look (lot57/retro.ts): full resolution and crisp, cel-shaded, saturated simplified colour, a
 //          limited palette with a fine ordered dither, dark outlines, hard one-step sun shadows, a banded sky; no
@@ -6,7 +6,7 @@ import { deviceClass } from '../../game/render/budget';
 //   HD     the realistic look: soft sun shadows (2048), multisampling, bloom on the lights after dark, a few real
 //          lights near you, the surfaces' relief (normal maps), a gentle grade and vignette.
 //   Ultra  as close as the browser gets: ambient occlusion (GTAO, strong in the yard's contact areas), bloom,
-//          multisampling, 4096 sun shadows (3072 on touch), 16x anisotropic filtering, eight lights nearby and four of the
+//          multisampling, 4096 sun shadows (2048 on touch), 16x anisotropic filtering, eight lights nearby and four of the
 //          string lights' spots casting pools of light and shadows of their own after dark, reflections in the Shed's
 //          glass (lot57/glass.ts), the stronger relief, and a stronger, warmer rim and fill on the people.
 // On every preset: the mountains with form, the retro look's clouds, and golden hour's warm sky (lot57/sky.ts), the
@@ -144,7 +144,7 @@ export class Look {
     } else {
       this.toon.unstyle();
       this.lowCasters(false);
-      const { screenAA } = venueBuffers('lot57', deviceClass().phone, innerWidth, innerHeight, pr);
+      const { screenAA } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, pr);
       const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: screenAA ? 0 : P.msaa });
       const c = new EffectComposer(r, rt);
       // Only the scene uses depth and optional MSAA. The clone (rt2) is the RenderPass destination.
@@ -157,7 +157,7 @@ export class Look {
         // Ambient occlusion reads the normal pass's depth texture. Both filters draw fullscreen.
         g.gtaoRenderTarget.depthBuffer = g.pdRenderTarget.depthBuffer = false;
         if (pr > 1) compactVenueAO(g, r);
-        if (deviceClass().phone) phoneOcclusion(g);
+        if (walkingPhone()) phoneOcclusion(g);
         // strong in the yard's contact areas: under the tables and benches, round the planters' and the Shed's feet,
         // between the chairs, under the canopies (nearly two metres' reach, weighted to what's close, the occluders
         // taken as thick, no fall-off with distance along a sample's path, the result raised to 2.2: three's
@@ -222,7 +222,7 @@ export class Look {
   warmRetro() { this.retro?.warm(); }
   /** the window changed size */
   resize(pr: number) {
-    const { screenAA } = venueBuffers('lot57', deviceClass().phone, innerWidth, innerHeight, pr);
+    const { screenAA } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, pr);
     if (this.composer && this.composer.renderTarget2.samples !== (screenAA ? 0 : PIPE[this.quality].msaa)) {
       this.apply(this.quality, pr);
       return;

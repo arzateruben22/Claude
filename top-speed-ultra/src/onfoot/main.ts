@@ -1,4 +1,4 @@
-import { deviceClass } from '../game/render/budget';
+import { walkingPhone } from '../game/render/budget';
 // Lot 57 on foot: Phase 1 of PROJECT_OC_ON_FOOT.md, a standalone page (not yet the game). Our own fictional taproom
 // and yard at the real spot on East Orangewood Avenue in Anaheim, built in code; the rest of the block and the
 // Orangewood frontage from OpenStreetMap through Overture (ODbL, credited on screen). You walk it as your driver from
@@ -575,7 +575,7 @@ async function main(page: Embed, o: MountOptions) {
   const applyQuality = (qq: Quality, rebuildPeople: boolean) => {
     const P = PRESET[qq];
     quality = qq;
-    const mobileUltra = deviceClass().phone && qq === 'ultra';
+    const mobileUltra = walkingPhone() && qq === 'ultra';
     env.setQuality(mobileUltra ? 2048 : P.shadows, 2600);
     if (mobileUltra) {
       // Keep Ultra's full 88 m span. Environment normally chooses HD's narrower box for a sub-4K map.
@@ -585,7 +585,7 @@ async function main(page: Embed, o: MountOptions) {
     }
     renderer.shadowMap.enabled = P.shadows > 0;
     world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = P.shadows > 0 && !!m.userData.cast && (qq === 'ultra' || !m.name.endsWith('venue-plants')); });
-    const pr = venueRatio('lot57', quality, deviceClass().phone, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR));
+    const pr = venueRatio('lot57', quality, walkingPhone(), innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR));
     buffer.resize(innerWidth, innerHeight, pr);
     // a few real lights near you on High and Ultra (the yard's strings and heaters), so your driver is lit by them
     while (pointLights.length > P.lights) { const l = pointLights.pop()!; scene.remove(l); l.dispose(); }
@@ -640,7 +640,7 @@ async function main(page: Embed, o: MountOptions) {
   if (embed?.crossing) await nextFrame();
   applyQuality(quality, false);
   const onResize = () => {
-    const P = PRESET[quality], pr = venueRatio('lot57', quality, deviceClass().phone, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR));
+    const P = PRESET[quality], pr = venueRatio('lot57', quality, walkingPhone(), innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR));
     buffer.resize(innerWidth, innerHeight, pr);
     look.resize(pr);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();

@@ -1,4 +1,4 @@
-import { deviceClass } from '../../../game/render/budget';
+import { walkingPhone } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
 // fictional sports bar at the real spot on South Claudina Way in Anaheim, built in code; the streets, the I-5 and the
 // rest of the block from OpenStreetMap through Overture (ODbL, credited on screen). You walk it as your driver from the
@@ -553,7 +553,7 @@ async function main(page: Embed, options: MountOptions) {
     retroRoom = undefined;
     applyDetail(qq);
     lotFolk.setQuality(qq); refreshDynamic();
-    const mobile = deviceClass().phone, mobileUltra = mobile && qq === 'ultra';
+    const mobile = walkingPhone(), mobileUltra = mobile && qq === 'ultra';
     const pr = venueRatio('stoppage', quality, mobile, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
     const { screenAA, shadowLimit } = venueBuffers('stoppage', mobile, innerWidth, innerHeight, pr);
     env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
@@ -663,8 +663,8 @@ async function main(page: Embed, options: MountOptions) {
   const _near = { x: 0, z: 0 };
   const nearPoint = () => { if (view === 'overhead') { _near.x = overhead.target.x; _near.z = overhead.target.z; } else { _near.x = camera.position.x; _near.z = camera.position.z; } return _near; };
   const onResize = () => {
-    const P = PRESET[quality], pr = venueRatio('stoppage', quality, deviceClass().phone, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
-    const { screenAA, shadowLimit } = venueBuffers('stoppage', deviceClass().phone, innerWidth, innerHeight, pr);
+    const P = PRESET[quality], pr = venueRatio('stoppage', quality, walkingPhone(), innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
+    const { screenAA, shadowLimit } = venueBuffers('stoppage', walkingPhone(), innerWidth, innerHeight, pr);
     if (composer && (composer.renderTarget2.samples !== (screenAA ? 0 : P.msaa) ||
         env.sun.shadow.mapSize.x !== Math.min(shadowLimit, P.shadows))) applyQuality(quality, false);
     buffer.resize(innerWidth, innerHeight, pr);
