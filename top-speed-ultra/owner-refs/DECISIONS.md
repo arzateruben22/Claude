@@ -2184,6 +2184,9 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - 2026-12-22 2:47 PM PT: the owner: "push v98 live once it passes". A go for v98 on both links after its checks, no further question needed. What is already
   joined goes live first; the neon HUD and menus follow the same night when they pass.
 
+- 2026-12-22 3:46 PM PT: the owner: "And Scheffler inside and out are on the latest link !" Told: the outside, the R sign and the stadium are live (v97); the
+  inside and the rooftop are not yet. Taken as: they want both on the link, so The Schefller's inside moves up as soon as it passes.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
