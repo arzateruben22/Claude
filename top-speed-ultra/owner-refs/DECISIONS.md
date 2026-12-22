@@ -2161,6 +2161,9 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   and never interrupting; (2) a setting: Auto, Vertical, Sideways; (3) the neon HUD designed properly for sideways: steering under one
   thumb, gas and brake under the other. Built in the neon HUD chat on `claude/neon-ui-2026-12-22`.
 
+- **2026-12-22, ~10:50 AM PT: Kate approved.** Owner, shown her new look: "Yes" to putting her in v97 with softer brown eyebrows (they were
+  jet black). The block characters' paler arms at the wheel by day: fix for all of them later.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
