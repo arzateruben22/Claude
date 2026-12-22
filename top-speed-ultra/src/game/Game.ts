@@ -1977,6 +1977,7 @@ export class Game {
     this.publish();
     this.ev.loading(false);
     if (this.driving === FOUNDER_CAR) this.wakeFounder();          // the Founder Edition's lights wake on the line
+    this.car.startUp(reducedMotion());                             // (a prize car's own cockpit: its needles swing)
     this.last = performance.now();
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
     if (tagStart) { this.tagFirst = 1; this.startTag(); }
@@ -5828,9 +5829,10 @@ export class Game {
     d.tripMi = this.distance / 1609.344; d.topMph = h.top; d.clock = h.clock; d.tempF = h.tempF;
     d.tune = h.tune; d.tank = h.tank; d.thrustLive = h.thrustLive; d.lock = h.groundLock; d.hop = h.hop;
     d.turn = h.dest ? h.turn : ''; d.nextMi = nextDist / 1609.344; d.navTo = navTo; d.dest = h.dest; d.destMi = destDist / 1609.344; d.road = h.road;
+    d.heat = h.pursuit?.heat ?? 0; d.wet = this.env.wet; d.station = Number(this.radio.current?.freq ?? 0); d.call = this.radio.current?.call ?? '';
     this.car.setDash(d);
   }
-  private dashInfo = { tripMi: 0, topMph: 0, clock: '', tempF: 0, tune: '', tank: 0, thrustLive: false, lock: false, hop: '', turn: '' as Turn, nextMi: 0, navTo: '', dest: '', destMi: 0, road: '' };
+  private dashInfo = { tripMi: 0, topMph: 0, clock: '', tempF: 0, tune: '', tank: 0, thrustLive: false, lock: false, hop: '', turn: '' as Turn, nextMi: 0, navTo: '', dest: '', destMi: 0, road: '', heat: 0, wet: 0, station: 0, call: '' };
   // the hop's state for the HUD and the cluster: in the air; a refusal's reason for HOP_SAY ms after it; ready when the
   // tank holds the default hop's gas at this speed (hopNeedAt); else charging or tank low
   private hopState() {
