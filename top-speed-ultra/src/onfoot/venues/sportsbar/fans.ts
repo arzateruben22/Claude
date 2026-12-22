@@ -49,7 +49,7 @@ export class BarFans {
   private chipT = 0;
   constructor(private c: BarFansCtx) {
     this.sound = new FanSound(c.volume);
-    this.bubbles = new FanBubbles(c.camera, c.canvas, () => this.button.rect(), c.top, () => 3 - c.life.slabs());
+    this.bubbles = new FanBubbles(c.camera, c.canvas, () => this.button.rect(), c.top, () => 3 - c.life.slabs(), (x, y, w, h) => c.life.speech.over(x, y, w, h));
     c.scene.add(this.fx.root);
     const P = c.player, L = c.life;
     const room: FanRoom<Npc> = {

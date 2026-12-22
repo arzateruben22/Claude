@@ -113,6 +113,8 @@ async function room(at, page, r, safe, dim) {
       if (k % 4 === 0) o.guestSay(id, line, true);
       for (let q = 0; q < 3; q++) o.guestSay(near[(k * 3 + q) % near.length].id, lines[(k + q) % 4]);
       if (k % 3 === 0) o.say('Offside is offside');
+      // (a new line in a bubble already up: its tail is right at once, not a frame late)
+      for (const b of o.speech().shown) if (b.tail < 34 || b.tail > b.w - 34) bad.push(`${b.name}'s tail at ${b.tail} of ${b.w}, before the next frame`);
       o.stepFrames(1, 1 / 30); n++;
       const S = o.speech().shown;
       if (S.length > most) { most = S.length; seen = S.map((b) => `${b.name} ${b.dist} m`); }
@@ -171,13 +173,19 @@ async function fans(s) {
     const page = await openVenue(ph, dist, 'vv', { hour: 21, insets: safe, params: '&char=chad&pack=test' });
     await page.evaluate(() => { const o = window.__onfoot; o.stepFrames(30, 1 / 30); o.view('third'); o.fanStage(); o.stepFrames(3, 1 / 30); });
     await settle(page); await sized(`${at}: the button`, page, '#fanBtn', safe); await read(`${at}: the button`, page, { 'icon fan': '#fanBtn svg' });
-    let most = 0, over = null; const ids = await page.evaluate(() => { const o = window.__onfoot; o.fanPress(); return o.npcs().filter((n) => n.kind === 'guest' && n.mode === 'live' && !n.hidden).sort((a, b) => a.dist - b.dist).slice(0, 6).map((n) => n.id); });
+    let most = 0, over = null; const lies = []; const ids = await page.evaluate(() => { const o = window.__onfoot; o.fanPress(); return o.npcs().filter((n) => n.kind === 'guest' && n.mode === 'live' && !n.hidden).sort((a, b) => a.dist - b.dist).slice(0, 6).map((n) => n.id); });
     for (let i = 0; i < 24; i++) {
       await page.evaluate(({ i, ids }) => { const o = window.__onfoot; if (i % 3 === 0) { o.guestSay(ids[i % ids.length], 'You two know each other?', true); o.say('One at a time!'); } o.stepFrames(8, 1 / 30); }, { i, ids });
       const b = await blurs(page); if (b.length > most) most = b.length; if (b.length > 3) over = b.map((x) => x.what);
+      lies.push(...await page.evaluate(() => {
+        const R = [...document.querySelectorAll('#speech .say.on, #fanSays .fanSay.on, #caption.on:not(.bubbled)')].map((e) => ({ r: e.getBoundingClientRect(), fan: e.matches('.fanSay'), t: e.textContent })), out = [];
+        for (const a of R) for (const b of R) if (a !== b && a.fan && a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) out.push(`"${a.t}" on "${b.t}"`);
+        return out;
+      }));
       const f = await page.evaluate(() => { const r = window.__onfoot.fans(); return [r.bubbles.length, r.photos]; }); if (i > 8 && f[0] >= 2 && f[1] >= 1) break;
     }
     check(`${at}: the emote, the talk and the fans together: at most three blurs`, most <= 3 && most > 0 && !over, over ? over.join(' | ') : `most ${most}`);
+    check(`${at}: no fan's bubble lies on another bubble or the caption`, !lies.length, lies.slice(0, 4).join('; '));
     await settle(page); await sized(`${at}: the chip and the fans' bubbles`, page, '#fanBtn, #fanChip, #fanSays .fanSay.on', safe);
     await read(`${at}: running`, page, { chip: '#fanChip', line: '#fanSays .fanSay.on .cg-line' });
     check(`${at}: no page errors`, !ph.errors.length, ph.errors.slice(0, 3).join(' | '));

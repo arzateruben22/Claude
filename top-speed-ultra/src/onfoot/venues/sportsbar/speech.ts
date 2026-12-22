@@ -115,6 +115,8 @@ export class Speech {
     if (o.captioned) this.capSlot = k;
     this.said++;
     if (onScreen && o.announce) this.announce(`${name}: ${text}`);
+    // a new line in a bubble already up is another width: placed again now, not a frame late (its tail hung off its edge)
+    if (this.shown[k]) this.layout(this.showing);
     return onScreen;
   }
   private announce(t: string) { this.live.textContent = ''; this.live.textContent = t; this.heard.push(t); if (this.heard.length > 20) this.heard.shift(); }
@@ -178,7 +180,13 @@ export class Speech {
   }
   /** once a frame (after the camera is placed): age the lines, place the bubbles; `show` false takes them all down
    *  (the pause, a full sheet) */
-  frame(show: boolean) { this.layout(show); }
+  frame(show: boolean) { this.showing = show; this.layout(show); }
+  private showing = false;
+  /** the upper edge of a bubble up now that this box would touch, or -1 (the fans' bubbles keep off these) */
+  over(x: number, y: number, w: number, h: number) {
+    for (let i = 0; i < POOL; i++) if (this.shown[i] && x < this.bx[i] + this.es[i].w + 4 && this.bx[i] < x + w + 4 && y < this.by[i] + this.es[i].h + BUBBLE_GAP - 2 && this.by[i] < y + h + BUBBLE_GAP - 2) return this.by[i];
+    return -1;
+  }
   private layout(show: boolean) {
     // (2026-12-08) the camera's matrices as placed this frame: the page places it just before this (position and lookAt),
     // and without this update the heads were projected through a world matrix that didn't match the frame drawn (with the conversation's

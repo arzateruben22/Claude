@@ -88,11 +88,14 @@ export class FanBubbles {
   private ord = [0, 1, 2];
   private _v = new THREE.Vector3();
   private t = 0;
+  private cap = document.getElementById('caption');
   /** lines said, for the checks: the most on screen at once */
   maxShown = 0; said = 0;
   /** `topBottom`: the top bar's lower edge where a bubble's left is at x; `room`: how many of the three blurs the page's other
    *  glass leaves (chatGlass.css, rule 5) */
-  constructor(private camera: THREE.Camera, private canvas: HTMLCanvasElement, private avoid: () => DOMRect | null, private topBottom: (x: number) => number, private room: () => number) {
+  constructor(private camera: THREE.Camera, private canvas: HTMLCanvasElement, private avoid: () => DOMRect | null, private topBottom: (x: number) => number, private room: () => number,
+    /** the page's other bubbles: the upper edge of the one a box would touch, or -1 */
+    private others?: (x: number, y: number, w: number, h: number) => number) {
     let box = document.getElementById('fanSays');
     if (!box) { box = document.createElement('div'); box.id = 'fanSays'; box.setAttribute('aria-hidden', 'true'); (document.getElementById('hud') ?? document.body).append(box); }
     for (let i = 0; i < BUBBLES; i++) {
@@ -126,6 +129,8 @@ export class FanBubbles {
     const o = this.ord; o.sort((a, b) => this.sy[b] - this.sy[a]);
     const btn = this.avoid(), room = this.room();
     const placed: number[] = [];
+    // (the caption strip, when it stands on its own: a fan's bubble goes over it too, or waits)
+    const cl = this.cap?.classList, cap = cl?.contains('on') && !cl.contains('bubbled') && this.ok.some((v) => v) ? this.cap!.getBoundingClientRect() : null;
     let k = 0;
     for (const i of o) {
       const el = this.els[i];
@@ -138,6 +143,9 @@ export class FanBubbles {
           const jx = this.last[j * 2], jy = this.last[j * 2 + 1], jw = this.els[j].offsetWidth || 160, jh = this.els[j].offsetHeight || 34;
           if (x < jx + jw + 4 && x + w + 4 > jx && y < jy + jh + BUBBLE_GAP - 2 && y + h + BUBBLE_GAP - 2 > jy) { y = jy - h - BUBBLE_GAP; moved = true; }
         }
+        const over = this.others?.(x, y, w, h) ?? -1;
+        if (over >= 0) { y = over - h - BUBBLE_GAP; moved = true; }
+        if (cap && x < cap.right + 4 && x + w + 4 > cap.left && y < cap.bottom + BUBBLE_GAP - 2 && y + h + BUBBLE_GAP - 2 > cap.top) { y = cap.top - h - BUBBLE_GAP; moved = true; }
         if (btn && x < btn.right + 6 && x + w > btn.left - 6 && y < btn.bottom + 6 && y + h > btn.top - 30) { x = Math.max(left, btn.left - w - 10); moved = true; }
         if (!moved) break;
       }
