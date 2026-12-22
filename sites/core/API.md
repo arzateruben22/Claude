@@ -211,6 +211,7 @@ window.SHOP = {
   preferences: [ { id: "no-scent", label: "No air freshener" } ],                              // yes or no choices a client keeps in their account. Staff see them at check-in
   alerts: { email: null, on: ["booking", "cancel", "order"] },                                 // who at the shop is told. Never public
   seed: { busy: 0.65, clients: 50, gifts: 12, waits: 2 },                                      // hints for the sample activity of a demo: share of the day that is booked, and how many of each
+                                   // load: { <session id>: { weekday: [0.1, 0.35, ...], weekend: [...] } }: how full each start of the day is, in the order of the schedule
   console: { accent: "#3355ff", ink: "#111111", ground: "#ffffff", mark: null /* same-site image path */ },   // the owner console borrows these
   // Read by the console when they are there. normalize keeps them as they are, and none of them reaches a visitor but `figure`.
   //   tips.goesTo                 a sentence, only if the shop says it is true
@@ -258,7 +259,7 @@ zoneFor(config, postal) -> zone id | null
 
 quote(config, request, facts) -> quote
 need(config, request) -> { mode, minutes, before, after, resourceKind, resourceIds, units, zone, days }
-slots(config, query, state, nowMs) -> { date, slots: [{ start, end, resourceId, left, label }], reason }
+slots(config, query, state, nowMs) -> { date, slots: [{ start, end, resourceId, left, label }], reason }     a session's slot also has kind (the schedule entry's label, or null) and priceCents
 days(config, query, state, nowMs) -> [{ date, open, left }]
 place(config, request, state, nowMs) -> { ok, start_at, end_at, resource_id, reservations: [...] } | { ok: false, code }
 pickup(config, lines, state, nowMs, wanted) -> { ok, readyAt, earliest, slots } | { ok: false, code }
@@ -942,7 +943,7 @@ A preview of a real shop that has not named its people may have a neutral chair,
 
 Questions the first builders raised, settled. The rules are in the sections above; here is who has to act.
 
-- `engine.js`: a credit pays for the service itself, not for its size and options; bundles add up and are listed in `discounts`; `perAheadMinutes` counts only orders due before this one (sort them by when they are due and walk: an order counts when it is due no later than the time reached so far), and `line().ahead` is the same number; no question, form field or visit field may be called `card`, `number`, `cvc`, `cvv`, `exp` or `expiry`; the last four characters in `gift_sent`; `links.gift` with `#c=` in `gift_delivery`.
+- `engine.js`: a credit pays for the service itself, not for its size and options; bundles add up and are listed in `discounts`; `perAheadMinutes` counts only orders due before this one (sort them by when they are due and walk: an order counts when it is due no later than the time reached so far), and `line().ahead` is the same number; a session's slots carry `kind` and `priceCents`; no question, form field or visit field may be called `card`, `number`, `cvc`, `cvv`, `exp` or `expiry`; the last four characters in `gift_sent`; `links.gift` with `#c=` in `gift_delivery`.
 - `tables.js`, `schema.sql`: `cards.guest`.
 - `ops.js`: stations (role, `station: true` in `register` and `list`, refused everywhere else, 16 hours), `keep` and `sessions.idle_minutes`, `lang` in person; wrong codes typed by signed-in staff count against that person and not against the shop's address, which the customers on its Wi-Fi share; `compose` gives the engine what the two gift messages need.
 - `ops-pay.js`: `guest` cards and the sweep that forgets them; a try is counted by `attemptId`; a message waits for its `send_after` however far ahead that is.
@@ -952,4 +953,5 @@ Questions the first builders raised, settled. The rules are in the sections abov
 - `ops-book.js`: a plan's `perDay` holds when a visit is moved.
 - `ops-order.js`: staff may sell an item with `sell: false`; stations may work the orders, the stock and the line.
 - `ops-staff.js`: `expectCents` on `admin.day.close`.
+- `seed.js`: `seed.load` for timed sessions. In a preview of a real shop: past visits at today's prices, sample people by number, notes that begin with "Sample note", and never one of the shop's photos on a sample person.
 - `http.mjs`: a photo's body may be 7 MB (5 MB as it was, a third more as text). Messages that are due are sent right after a sign-in link or a staff code is asked for.
