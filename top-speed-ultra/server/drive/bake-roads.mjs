@@ -6,6 +6,7 @@ import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
+import {Roads} from './roads.ts';
 
 // Tests may point this at a second game checkout (e.g. an expanded Anaheim
 // grid). Only the offline tool resolves game modules. Never accept map data
@@ -20,7 +21,9 @@ export async function mappedGame(root=fileURLToPath(new URL('../../', import.met
       export {freewayReturn} from './src/game/world/FreewayReturn';
       export {StreetGraph,EAST,SOUTH} from './src/game/anaheim/StreetGraph';
       export {COURTS} from './src/game/anaheim/LotSurface';
-      export {STEP} from './src/game/world/Path';`},
+      export {STEP} from './src/game/world/Path';
+      export {CARS,applyCar,tuneFor} from './src/game/cars';
+      export {CarPhysics} from './src/game/vehicle/Physics';`},
     platform:'node', bundle:true, write:false, format:'esm', define:{'import.meta.env':'{}'},
     plugins:[{name:'exits',setup(b) {
       b.onResolve({filter:/drive-exits\.json$/},()=>({path:resolve(root,'src/data/anaheim/drive-exits.json')}));
@@ -31,6 +34,7 @@ export async function mappedGame(root=fileURLToPath(new URL('../../', import.met
   return import('data:text/javascript;base64,' +
     Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 }
+const OPENING=.25;
 export async function bakeRoads(game=mappedGame()) {
   const {Network,StreetGraph,freewayReturn,STEP,EAST,SOUTH,COURTS,ANAHEIM_EXITS,
     arrivalHeight,departureWeight,datum} = await game;
@@ -122,14 +126,52 @@ export async function bakeRoads(game=mappedGame()) {
       if (targets.size) rejoins.push({x:from.x,y:from.y,z:from.z,width:Math.max(-road.paveL,road.paveR),targets:[...targets.values()]});
     }
   }
+  // Where the game has no barrier between two roads (a ramp leaving, two carriageways joining) a car may cross the bare
+  // 0.6 m the game allows between them. Everywhere else a gap stays a gap: roads.ts lets nothing jump one.
+  const openings = strips.length;
+  for (const p of net.paths) for (const side of ['L','R']) {
+    const d=side==='L' ? p.wallL : p.wallR, last=Math.floor(p.end/STEP), row=[];
+    const done=()=>{ if (row.length>=6) strips.push([OPENING,OPENING,...row]); row.length=0; };
+    for (let i=0;i<=last;i++) {
+      // A barrier needs both its ends, so an opening reaches one row further each way.
+      const open=[i-1,i,i+1].some(k=>k>=0 && k<=last && !net.hasWall(p,k,side));
+      if (!open) { done(); continue; }
+      const q=p.at(i*STEP,d);
+      row.push(Math.round(q.x*100),Math.round(q.y*100),Math.round(q.z*100));
+    }
+    done();
+  }
   // The two venue pads extend beyond the last mapped driving lane. Reuse
   // their convex kerbs and the actual obstacle footprints from the game.
   const lots=COURTS.map(({edges,boxes,walls})=>({
     border:edges.map(({nx,nz,c})=>[nx,nz,c]),
     obstacles:boxes.map(({first,n})=>walls.slice(first,first+n).map(({nx,nz,ax,az})=>[-nx,-nz,-nx*ax-nz*az])),
   }));
-  return {version:1,attribution:[net.attribution,graph.data.attribution],mainStep:stride*STEP,streets,turns,strips,widths,rejoins,
+  const map={version:1,attribution:[net.attribution,graph.data.attribution],mainStep:stride*STEP,streets,turns,openings,strips,widths,rejoins,
     lots,plane:[graph.base,EAST,SOUTH]};
+  // Two roads can lie so close that the paving on each side of a barrier meets under it. Only those barriers have to be
+  // named (about one in two hundred); every other one stands in a gap. Each faces its own road and stops only a car that
+  // comes from there, as in the game's physics: its road is on the left, looking from its first point to its second.
+  const roads=new Roads(map), walls=[];
+  const stand=(p,s,d,to,e)=>{
+    const a=p.at(s,d), b=p.at(to,e), h=Math.atan2(b.x-a.x,b.z-a.z);
+    const beyond=(u,w)=>({x:a.x+u*(b.x-a.x)-w*Math.cos(h),y:a.y+u*(b.y-a.y),z:a.z+u*(b.z-a.z)+w*Math.sin(h)});
+    // On Anaheim's streets the district's own kerbs count, not the freeway map's barrier at the end of a ramp.
+    const exit=ANAHEIM_EXITS[p.id], town=exit && Math.max(s,to)>=Math.min(p.end,exit[2])-30;
+    const street=q=>(town || Math.abs(q.y-graph.base-EAST*q.x-SOUTH*q.z)<1.5) && graph.near(q.x,q.z).some(link=>link.gap(q.x,q.z)<=.35);
+    if ([.02,.5,.98].some(u=>roads.permits(beyond(u,-.5),beyond(u,.15)) && !(street(beyond(u,-.5)) && street(beyond(u,.5))))) walls.push(...[a.x,a.z,b.x,b.z,(a.y+b.y)/2].map(v=>Math.round(v*100)));
+  };
+  for (const p of net.paths) {
+    for (const side of ['L','R']) {
+      const d=side==='L' ? p.wallL : p.wallR;
+      for (let i=0;(i+1)*STEP<=p.end;i++) if (net.hasWall(p,i,side) && net.hasWall(p,i+1,side)) {
+        if (side==='L') stand(p,(i+1)*STEP,d,i*STEP,d); else stand(p,i*STEP,d,(i+1)*STEP,d);
+      }
+    }
+    const end=net.endSpan(p);
+    if (end) stand(p,p.end-.5,end.b,p.end-.5,end.a);
+  }
+  return {...map,walls};
 }
 
 // Two-client fixture. CA-91 West has a straight stretch from station

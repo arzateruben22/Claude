@@ -15,7 +15,7 @@ const {Roads} = await import('data:text/javascript;base64,'+Buffer.from(bundle.o
 // authority and projection code under test, swap only the actual game map.
 const game=await mappedGame(process.env.DRIVE_GAME_ROOT ? resolve(process.env.DRIVE_GAME_ROOT) : undefined);
 const data=await bakeRoads(game), roads=new Roads(data), at=testRun(data);
-const {Network,District,StreetGraph,ANAHEIM_EXITS,roadPose,localHeight,STEP}=game;
+const {Network,District,StreetGraph,ANAHEIM_EXITS,roadPose,localHeight,STEP,CARS,applyCar,tuneFor,CarPhysics}=game;
 const net=await Network.load(), graph=new StreetGraph(undefined,undefined,net);
 function driver(city,path,s,d=0,lift=0) {
   const a=path.at(s,d);
@@ -52,6 +52,98 @@ test('a short hop across the freeway median is illegal even when both endpoints 
   assert(!roads.covers(at(5,-17)));
   assert(!roads.permits(here,across));
   assert(!roads.permits(across,here));
+});
+
+test('no gap is too thin to stop a car, at any step and from any phase',()=>{
+  for(const gap of [.02,.1,.3,.7,2]) {
+    // Two roads 5.35 m to each side, the kerb's allowance included, with this much bare ground between them.
+    const r=new Roads({version:1,strips:[[5,5,0,0,0,0,0,900],[5,5,1070+gap*100,0,0,1070+gap*100,0,900]]});
+    for(let from=5.349;from>5.1;from-=.017) for(let to=5.351+gap;to<5.6+gap;to+=.017) {
+      const a={x:from,y:0,z:4}, b={x:to,y:0,z:4.3};
+      assert(r.covers(a) && r.covers(b));
+      assert(!r.permits(a,b) && !r.permits(b,a),JSON.stringify({gap,from,to}));
+    }
+  }
+  // The same two roads touching: nothing in the way.
+  const r=new Roads({version:1,strips:[[5,5,0,0,0,0,0,900],[5,5,1070,0,0,1070,0,900]]});
+  assert(r.permits({x:3,y:0,z:4},{x:9,y:0,z:5}));
+  // The step the reviewers drove through the 91's median: 0.9 m in a tenth of a second, over a 0.70 m gap.
+  const y=net.near(24574.54,37830.64,20,[]).map(h=>h.path.height(h.s)).find(y=>roads.covers({x:24574.54,y,z:37830.64}));
+  const a={x:24574.54,y,z:37830.64}, b={x:24573.96,y,z:37831.32};
+  assert(roads.covers(a) && roads.covers(b));
+  assert(!roads.permits(a,b));
+});
+
+test('no single step crosses a barrier the game has, on any freeway or ramp',()=>{
+  let tried=0; const through=[];
+  for(const p of net.paths) for(const side of ['L','R']) for(let i=4;(i+4)*STEP<p.end;i+=9) {
+    // (not in the last metres of ramp 979 and its like, which fold back on themselves)
+    if(![-1,0,1,2].every(k=>net.hasWall(p,i+k,side)) || Math.cos(p.hs[i+2]-p.hs[i-1])<.8) continue;
+    const g=side==='L'?-1:1, e=side==='L'?p.paveL:p.paveR, s=(i+.5)*STEP, y=p.at(s,e).y;
+    const at=d=>({...p.at(s,e+g*d),y}), a=at(-.9);
+    // Where a ramp has come down to Anaheim's streets, the game goes by the streets' kerbs.
+    if(graph.near(a.x,a.z).some(l=>l.gap(a.x,a.z)<2)) continue;
+    // The barrier's face is 0.35 m out. The first pavement behind it is where the shortest step comes down.
+    let d=.55; while(d<5 && !roads.covers(at(d))) d+=.05;
+    if(d>=5 || !roads.covers(a)) continue;
+    for(const more of [.01,.4,1.5]) if(roads.covers(at(d+more))) { tried++; if(roads.permits(a,at(d+more))) through.push([p.id,s,side,+(d+more).toFixed(2)]); }
+  }
+  console.log({tried,through:through.length});
+  assert.deepEqual(through.slice(0,8),[]);
+  assert(tried>10000);
+});
+
+test('no single step crosses a planted divider, a kerb island or a parked row in a venue lot',()=>{
+  const [base,east,south]=data.plane;
+  let tried=0;
+  for(const [n,{obstacles}] of data.lots.entries()) for(const [k,box] of obstacles.entries()) {
+    const corners=[];
+    for(let i=0;i<box.length;i++) for(let j=i+1;j<box.length;j++) {
+      const [a,b,c]=box[i],[p,q,r]=box[j], D=a*q-b*p;
+      if(Math.abs(D)<1e-6) continue;
+      const x=(c*q-b*r)/D, z=(a*r-c*p)/D;
+      if(box.every(([u,v,w])=>u*x+v*z>=w-1e-3)) corners.push([x,z]);
+    }
+    const [cx,cz]=[0,1].map(m=>corners.reduce((s,p)=>s+p[m],0)/corners.length);
+    const [thick,u,v]=box.map(([u,v,w])=>[Math.max(...corners.map(p=>u*p[0]+v*p[1]-w)),u,v]).sort((a,b)=>a[0]-b[0])[0];
+    const at=d=>{ const x=cx+u*d, z=cz+v*d; return {x,z,y:base+east*x+south*z}; };
+    for(let near=.01;near<1;near+=.13) for(let far=.01;far<1;far+=.13) {
+      const a=at(-thick/2-near), b=at(thick/2+far);
+      if(!roads.covers(a) || !roads.covers(b)) continue;
+      tried++;
+      assert(!roads.permits(a,b),JSON.stringify({n,k,thick,near,far}));
+    }
+  }
+  console.log({tried});
+  assert(tried>500);
+});
+
+test('the real car may cross every kind of opening: leaving, joining and between carriageways, at ten messages a second',()=>{
+  applyCar(tuneFor(CARS[0],'survival'));
+  const open=[];
+  for(const p of net.paths) for(let s=30;s<p.end-60;s+=12) for(const g of [-1,1]) if(!net.hasWall(p,s/STEP,g<0?'L':'R')) open.push([p,s,g]);
+  let drives=0, crossed=0, steps=0; const refused=[];
+  for(let k=0;k<open.length;k+=Math.ceil(open.length/500)) for(const [turn,v] of [[.12,30],[.35,14]]) for(const every of [12,36]) {
+    const [p,s,g]=open[k], edge=g<0?p.paveL:p.paveR, car=new CarPhysics();
+    car.placeAt(p,s-10,edge-g*3,v); car.psi-=g*turn;
+    let last;
+    drives++;
+    for(let j=0;j<=240;j++) {
+      if(j%every===0) {
+        // The game puts the car on whichever road is under it.
+        const under=net.near(car.x,car.z,1,[]).filter(h=>h.d>=h.path.paveL && h.d<=h.path.paveR && Math.abs(h.path.height(h.s)-car.y)<1.5);
+        const on=under.find(h=>h.path===p) ?? under[0], q={x:car.x,y:on?.path.height(on.s) ?? car.y,z:car.z};
+        if(!roads.covers(q)) break;                     // past the end of what this path alone can tell: the game would hand over
+        if(last) { steps++; if(!roads.permits(last,q)) refused.push([p.id,s,g,turn,j]); }
+        last=q;
+      }
+      car.step(1/120,{steer:0,throttle:.2,brake:0,handbrake:false},p,net);
+    }
+    if(Math.abs(car.d)>Math.abs(edge)+1) crossed++;
+  }
+  console.log({openings:open.length,drives,crossed,steps,refused:refused.length});
+  assert.deepEqual(refused.slice(0,8),[]);
+  assert(crossed>drives/3);
 });
 
 test('reject unpaved, wrong-deck, nonfinite and out-of-range coordinates',()=>{

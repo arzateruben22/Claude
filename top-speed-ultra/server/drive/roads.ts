@@ -8,6 +8,7 @@ export type RoadData = {
   widths?:Record<number,number[]>; // half-width per sample, only on tapers
   rejoins?:(Position & {width:number;targets:(Position & {v:number;main:boolean})[]})[];
   lots?:{border:Ring; obstacles:Ring[]}[];
+  walls?:number[]; // barriers with paving on both sides: x, z, x, z and height in cm for each
 };
 const inside = (p:Position, ring:Ring) => ring.every(([nx,nz,c])=>nx*p.x+nz*p.z>=c);
 const CELL = 32, EDGE = 0.35, DECK = 1.25;
@@ -19,6 +20,7 @@ const valid = (p:Position) => !!p && Number.isFinite(p.x) && Number.isFinite(p.y
 
 export class Roads {
   private readonly index = new Map<number,number[]>();
+  private readonly walls = new Map<number,number[]>();
   private readonly map: RoadData;
   constructor(map:RoadData) {
     if (map.version!==1 || !map.strips.length ||
@@ -47,6 +49,28 @@ export class Roads {
           }
       }
     }
+    const walls=map.walls??[];
+    if (walls.length%5 || !walls.every(Number.isFinite)) throw Error('Bad barrier');
+    for (let i=0; i<walls.length; i+=5) {
+      const [x,z,u,v]=walls.slice(i,i+4).map(w=>w/100/CELL);
+      for (let a=Math.floor(Math.min(x,u)); a<=Math.max(x,u); ++a) for (let b=Math.floor(Math.min(z,v)); b<=Math.max(z,v); ++b) {
+        const key=cell(a,b), here=this.walls.get(key);
+        if (here) here.push(i); else this.walls.set(key,[i]);
+      }
+    }
+  }
+
+  /** the line from a to b leaves a road through one of the barriers in this tile. Two metres over or under one, it is not in the way */
+  private blocked(at:number,a:Position,b:Position) {
+    const all=this.map.walls!;
+    for (const i of this.walls.get(at)??[]) {
+      const x=all[i]/100, z=all[i+1]/100, dx=all[i+2]/100-x, dz=all[i+3]/100-z;
+      const p=dx*(a.z-z)-dz*(a.x-x), q=dx*(b.z-z)-dz*(b.x-x);
+      if (p>=0 || q<=0) continue;                  // from its own road's side only
+      const t=p/(p-q), u=((a.x+t*(b.x-a.x)-x)*dx+(a.z+t*(b.z-a.z)-z)*dz)/(dx*dx+dz*dz);
+      if (Math.abs(u-.5)<=.52 && Math.abs(a.y+t*(b.y-a.y)-all[i+4]/100)<=2) return true;
+    }
+    return false;
   }
 
   covers(p:Position):boolean {
@@ -99,15 +123,105 @@ export class Roads {
   // The session additionally enforces elapsed time, acceleration and speed.
   // Even two plausible endpoints cannot jump a gap between carriageways,
   // cut a corner across the infield, or change decks at an overpass.
+  // The whole line is measured, not points along it: the stretches each strip covers have to join up from one end to the
+  // other, so nothing is too thin to stop it (the median's barrier, a planted divider half a metre thick).
   permits(a:Position,b:Position):boolean {
     if (!valid(a) || !valid(b)) return false;
     const dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z, length=Math.hypot(dx,dz);
-    if (length>REACH || Math.abs(dy)>1+length*.35) return false;
-    const n=Math.max(1,Math.ceil(length));
-    for (let i=0; i<=n; ++i) {
-      const t=i/n;
-      if (!this.covers({x:a.x+t*dx,y:a.y+t*dy,z:a.z+t*dz})) return false;
+    if (length>REACH || Math.abs(dy)>1+length*.35 || !this.covers(a) || !this.covers(b)) return false;
+    const found:number[]=[];                       // start, end, start, end: shares of the line that are paved
+    const {lots,plane}=this.map;
+    if (lots && plane) {
+      const over=(p:Position)=>p.y-plane[0]-plane[1]*p.x-plane[2]*p.z, up=over(a), down=over(b);
+      for (const lot of lots) {
+        const pad=new Stretch();
+        pad.above(up+DECK,down+DECK); pad.above(DECK-up,DECK-down);
+        pad.within(lot.border,a,b);
+        if (pad.empty) continue;
+        for (const box of lot.obstacles) {
+          const hit=new Stretch(pad).within(box,a,b);
+          if (hit.to>hit.from) return false;
+        }
+        found.push(pad.from,pad.to);
+      }
     }
-    return true;
+    // Every tile the line passes over, a column at a time.
+    const first=Math.floor(Math.min(a.x,b.x)/CELL), last=Math.floor(Math.max(a.x,b.x)/CELL);
+    for (let i=first;i<=last;i++) {
+      const t0=dx ? clamp((i*CELL-a.x)/dx) : 0, t1=dx ? clamp(((i+1)*CELL-a.x)/dx) : 1, z0=a.z+t0*dz, z1=a.z+t1*dz;
+      const far=Math.floor((Math.max(z0,z1)+1e-6)/CELL);
+      for (let j=Math.floor((Math.min(z0,z1)-1e-6)/CELL);j<=far;j++) {
+        const spans=this.index.get(cell(i,j));
+        if (this.blocked(cell(i,j),a,b)) return false;
+        if (spans) for (let k=0;k<spans.length;k+=2) this.paved(spans[k],spans[k+1],a,b,found);
+      }
+    }
+    return joined(found,length);
   }
+
+  /** the stretches of the line from a to b that one span of a strip covers, by the same measure as covers() */
+  private paved(id:number,i:number,a:Position,b:Position,found:number[]) {
+    const row=this.map.strips[id], widths=this.map.widths?.[id], k=(i-2)/3;
+    const x=row[i]/100, z=row[i+2]/100, dx=row[i+3]/100-x, dz=row[i+5]/100-z, len=Math.hypot(dx,dz);
+    if (!len) return;
+    const ux=dx/len, uz=dz/len, ax=a.x-x, az=a.z-z, bx=b.x-x, bz=b.z-z;
+    // Along the span and across it, at both ends of the line. Most spans in a tile are nowhere near.
+    const s0=ax*ux+az*uz, s1=bx*ux+bz*uz, c0=az*ux-ax*uz, c1=bz*ux-bx*uz;
+    const reach=Math.max(row[0],row[1])+EDGE;
+    if (Math.min(c0,c1)>reach || Math.max(c0,c1)<-reach || Math.min(s0,s1)>len+reach || Math.max(s0,s1)<-reach) return;
+    const y0=row[i+1]/100, y1=row[i+4]/100;
+    for (const side of [0,1]) {
+      const from=(widths?.[k] ?? row[side])+EDGE, to=(widths?.[k+1] ?? row[side])+EDGE, sign=side ? 1 : -1;
+      const half=new Stretch().above(sign*c0,sign*c1);
+      if (half.empty) continue;
+      // Between the two points the edge runs straight from one width to the other.
+      const lane=new Stretch(half).above(s0,s1).above(len-s0,len-s1);
+      const edge=(s:number,c:number)=>from+(to-from)*s/len-sign*c, deck=(s:number,y:number)=>y-y0-(y1-y0)*s/len;
+      lane.above(edge(s0,c0),edge(s1,c1)).above(DECK+deck(s0,a.y),DECK+deck(s1,b.y)).above(DECK-deck(s0,a.y),DECK-deck(s1,b.y));
+      if (!lane.empty) found.push(lane.from,lane.to);
+      // Past either point the paving is round.
+      for (const [w,s,t,y] of [[from,-s0,-s1,y0],[to,s0-len,s1-len,y1]]) {
+        const cap=new Stretch(half).above(s,t).above(DECK+a.y-y,DECK+b.y-y).above(DECK-a.y+y,DECK-b.y+y).round(s,c0,t,c1,w);
+        if (!cap.empty) found.push(cap.from,cap.to);
+      }
+    }
+  }
+}
+
+const clamp=(t:number)=>Math.max(0,Math.min(1,t));
+/** a part of a line, as shares of its length. Every condition is straight along the line, so each one only cuts an end off */
+class Stretch {
+  from:number; to:number;
+  constructor(of?:Stretch) { this.from=of?.from??0; this.to=of?.to??1; }
+  get empty() { return this.from>this.to; }
+  /** where a value that goes evenly from p to q is not below zero */
+  above(p:number,q:number) {
+    if (p<0 && q<0) this.to=-1;
+    else if (p<0) this.from=Math.max(this.from,p/(p-q));
+    else if (q<0) this.to=Math.min(this.to,p/(p-q));
+    return this;
+  }
+  within(ring:Ring,a:Position,b:Position) {
+    for (const [nx,nz,c] of ring) this.above(nx*a.x+nz*a.z-c,nx*b.x+nz*b.z-c);
+    return this;
+  }
+  /** inside a circle of radius r round 0,0, going from (p,q) to (u,v) */
+  round(p:number,q:number,u:number,v:number,r:number) {
+    const e=u-p, f=v-q, A=e*e+f*f, B=p*e+q*f, C=p*p+q*q-r*r;
+    if (A<1e-12) { if (C>0) this.to=-1; return this; }
+    const D=B*B-A*C;
+    if (D<0) this.to=-1;
+    else { this.from=Math.max(this.from,(-B-Math.sqrt(D))/A); this.to=Math.min(this.to,(-B+Math.sqrt(D))/A); }
+    return this;
+  }
+}
+/** the stretches reach from one end to the other. A millimetre is arithmetic, not a gap */
+function joined(found:number[],length:number) {
+  const slack=.001/Math.max(length,.001);
+  let end=0;
+  for (let more=true; more && end<1-slack;) {
+    more=false;
+    for (let i=0;i<found.length;i+=2) if (found[i]<=end+slack && found[i+1]>end) { end=found[i+1]; more=true; }
+  }
+  return end>=1-slack;
 }
