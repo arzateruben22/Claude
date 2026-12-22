@@ -338,7 +338,8 @@ export class PlayerCar {
         fitPlate(this.cherry.group,c.car,trim.tag);
       }
     }
-    if (carChanged || (this.door && this.door.kind !== this.doorKind)) this.fitDoor(c);
+    // (the outside alone rebuilt too, as the menu's full model comes off for a drive: the door hangs on that body)
+    if (rebuilt || (this.door && this.door.kind !== this.doorKind)) this.fitDoor(c);
     this.setMirrorExclusions();
     this.stats.buildMs = Math.round(performance.now() - t0);
   }
@@ -373,6 +374,7 @@ export class PlayerCar {
       this.interior = ck; this.body.add(ck.group);
       noRetroCast(ck.group);
       ck.wheel.rotation.z = this.wheelAngle;
+      if (this.still) ck.wake?.(true);                            // (rebuilt in a drive, as for another quality: reduced motion still holds)
     }
     const B = bodyFor(c.car), P = shapeFor(c.car);
     this.buildSunOccluder(B, ck);
@@ -570,7 +572,8 @@ export class PlayerCar {
   // the Founder Edition's LED wake-up: a quarter second dark, then the sweep (reduced motion: the lights are on at once)
   wake(reduced = false) { this.wakeT = reduced ? 99 : -0.25; }
   /** a prize car's own cockpit starts up: its needles swing (cockpit-vespera.ts; the other cars' have none) */
-  startUp(reduced = false) { this.interior?.wake?.(reduced); }
+  startUp(reduced = false) { this.still = reduced; this.interior?.wake?.(reduced); }
+  private still = false;
   get waking() { return this.wakeT < WAKE_SECONDS; }
   get wakeTime() { return this.wakeT; }
 

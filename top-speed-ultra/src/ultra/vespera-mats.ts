@@ -42,7 +42,7 @@ function palette() {
  *  looks, the clock and the radio just past his fists, the switches under the spokes */
 export const DASH = {
   revs: [-0.45, 0.79, 0.056], speed: [-0.29, 0.79, 0.056], oil: [-0.37, 0.842, 0.022], fuel: [-0.512, 0.712, 0.024], heat: [-0.228, 0.712, 0.024], clock: [-0.67, 0.8, 0.028],
-  radio: [-0.03, 0.8], switches: [-0.56, -0.51, -0.46, -0.28, -0.23, -0.18], switchY: 0.594, gate: [-0.09, 0.6, -0.505],
+  radio: [-0.03, 0.8], switches: [-0.56, -0.51, -0.46, -0.28, -0.23, -0.18], switchY: 0.594, gate: [-0.05, 0.655, -0.565],
 } as const;
 /** the cabin's dials: what each reads from and to, its big marks, the marks between two of them, its words. The driver's
  *  cockpit (preview/cockpit-vespera.ts) and the cabin seen through the glass print the same faces. A needle at the share f

@@ -28,7 +28,7 @@ await page.waitForFunction(() => !window.__game.inAttract, null, { polling: 250 
 await page.evaluate(() => { const g = window.__game; g.hold(true); g.fastForward(9, {}, 48); });
 const show = async (name, before) => {
   await page.evaluate(before ?? (() => {}));
-  await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 24; i++) { const t = performance.now(); g.last = t - 33; g.frame(t); cancelAnimationFrame(g.raf); } });
+  await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 60; i++) { const t = performance.now(); g.last = t - 33; g.frame(t); cancelAnimationFrame(g.raf); } });
   await page.screenshot({ path: path.join(OUT, `${name}-${size}-${time}-${style}-${quality}${weather === 'clear' ? '' : '-' + weather}.png`) });
 };
 for (const cam of cams) {

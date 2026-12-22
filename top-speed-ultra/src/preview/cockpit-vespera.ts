@@ -64,10 +64,16 @@ class Movers {
     for (let j = 0; j < p.length; j += 3) { v.set(p[j], p[j + 1], p[j + 2]).applyMatrix4(m).toArray(P, at * 3 + j); v.set(n[j], n[j + 1], n[j + 2]).applyMatrix3(this.nm).toArray(N, at * 3 + j); }
     this.touch();
   }
-  /** each corner through a function (the wipers, which lie along the glass) */
-  bend(i: number, f: (v: V3) => void) {
-    const { p, at } = this.parts[i], P = this.mesh.geometry.attributes.position.array as Float32Array, v = this.v;
-    for (let j = 0; j < p.length; j += 3) { v.set(p[j], p[j + 1], p[j + 2]); f(v); v.toArray(P, at * 3 + j); }
+  /** a part's corners each through a function (the wipers, which lie along the glass) */
+  bent(i: number, f: (v: V3) => void) {
+    const { p } = this.parts[i], o = new Float32Array(p.length), v = this.v;
+    for (let j = 0; j < p.length; j += 3) { v.set(p[j], p[j + 1], p[j + 2]); f(v); v.toArray(o, j); }
+    return o;
+  }
+  /** a part between two such poses */
+  blend(i: number, a: Float32Array, b: Float32Array, k: number) {
+    const P = this.mesh.geometry.attributes.position.array as Float32Array, at = this.parts[i].at * 3;
+    for (let j = 0; j < a.length; j++) P[at + j] = a[j] + (b[j] - a[j]) * k;
     this.touch();
   }
 }
@@ -168,9 +174,8 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   }
   // the small windows: the trip in the speed dial, the gear in the revs, the route between them, each in a chrome frame
   const pane = (k: keyof typeof WINDOW, w: number, h: number, m: THREE.Matrix4, frame: Cell = 'chrome') => { c(frame, extrude(roundRect(w + 0.0045, h + 0.0045, 0.002), 0.0022, 0.0007, 3), m); cell('live', new THREE.PlaneGeometry(w, h), WINDOW[k], m.clone().multiply(mat(0, 0, 0.0026))); };
-  pane('trip', 0.033, 0.0082, at.speed.clone().multiply(mat(0, -0.0245, 0.0015)));
+  pane('trip', 0.03, 0.0075, at.speed.clone().multiply(mat(0, -0.038, 0.0015)));
   pane('gear', 0.0175, 0.0175, at.revs.clone().multiply(mat(0, -0.0275, 0.0015)));
-  pane('route', 0.05, 0.0125, onFace(DX, 0.737, 0.001));
   // the tell-tales: glass jewels in chrome cups, in pairs down the gap between the dials
   const jewelG: THREE.BufferGeometry[] = [], jewelAt: [Jewel, number, number][] = [];
   { let n = 0; for (const k of Object.keys(JEWELS) as Jewel[]) {
@@ -192,7 +197,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   c('chrome', extrude(roundRect(RW + 0.02, RH + 0.02, 0.011), 0.007, 0.0025, 6), onFace(rx, ry, -0.001)); c('black', extrude(roundRect(RW + 0.009, RH + 0.009, 0.006), 0.002, 0.0006, 5), onFace(rx, ry, 0.0055));
   cell('print', new THREE.PlaneGeometry(RW, RH), SHEET.scale, onFace(rx, ry, 0.008));
   const tuner = movers.add([['needle', rbox(0.0019, RH * 0.94, 0.0022, 0.0006, 1)]]);
-  const KY = 0.744; knob(rx - 0.061, KY, 0.0125); knob(rx + 0.061, KY, 0.0125); pane('station', 0.074, 0.0165, onFace(rx, KY, 0.001));
+  const KY = 0.744; knob(rx - 0.061, KY, 0.0125); knob(rx + 0.061, KY, 0.0125); pane('station', 0.074, 0.0165, onFace(rx, 0.7545, 0.001)); pane('route', 0.06, 0.015, onFace(rx, 0.7325, 0.001));   // (what plays, and the next turn under it: clear of the column and the sleeves)
   const pointer = movers.add([['black', rbox(0.0016, 0.009, 0.0012, 0.0004, 1).translate(0, 0.007, 0.0166)]]);
   for (const x of [0.118, 0.16, 0.202]) knob(x, KY, 0.0108);
   // the vents: turned eyeballs, three blades each
@@ -215,7 +220,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   SWITCHES.forEach((k, i) => {
     const x = DASH.switches[i], y = DASH.switchY; stand[k] = onFace(x, y, 0.006);
     c('chrome', latheGeo([[0.0036, 0.0074], [0.0052, 0.0074], [0.0062, 0.0056], [0.0092, 0.0036], [0.0098, -0.001]], seg(18, 8), 'z', { flip: true }), onFace(x, y));
-    c('black', extrude(roundRect(0.039, 0.0125, 0.003), 0.0018, 0.0005, 3), onFace(x, y + 0.0265)); cell('print', new THREE.PlaneGeometry(0.036, 0.0086), SHEET[k], onFace(x, y + 0.0265, 0.0021));
+    c('black', extrude(roundRect(0.039, 0.0125, 0.003), 0.0018, 0.0005, 3), onFace(x, y + 0.0265)); cell('print', new THREE.PlaneGeometry(0.036, 0.0086), [SHEET[k][0] + 0.008, SHEET[k][1] + 0.003, SHEET[k][2] - 0.008, SHEET[k][3] - 0.003], onFace(x, y + 0.0265, 0.0021));   // (inside its cell: the cream scale beside it bled in)
     const bat = latheGeo([[0.0021, 0], [0.003, 0.017], [0.0041, 0.0225], [0.0034, 0.0262], [0, 0.0274]], seg(12, 7), 'z', { flip: false });
     levers[k] = movers.add([['chrome', bat]]);
   });
@@ -227,7 +232,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   kit.add('walnut', loftZ(tz.filter((z) => z > -0.44 && z < 0.2), (z) => [[tunL(z) + 0.03, tunTop(z) + 0.0025], [tunR(z) - 0.03, tunTop(z) + 0.0025]], true), null, 0.42);
   for (const e of [0, 1]) c('chrome', tubeGeo(tz.filter((z) => z > -0.44 && z < 0.2).map((z) => v3(e ? tunR(z) - 0.03 : tunL(z) + 0.03, tunTop(z) + 0.003, z)), () => 0.0019, 5));
   const [gx, gy, gz] = DASH.gate, gm = mat(gx, gy, gz, GATE_TILT), GW = 0.084, GD = 0.076;
-  kit.add('ox', rbox(GW + 0.018, 0.09, GD + 0.018, 0.012, seg(3, 2)), gm.clone().multiply(mat(0, -0.0465, 0)), 0.12);
+  kit.add('ox', rbox(GW + 0.018, 0.16, GD + 0.018, 0.012, seg(3, 2)), gm.clone().multiply(mat(0, -0.0815, 0)), 0.12);
   {   // the plate, its open slots cut right through to the dark
     const sh = roundRect(GW, GD, 0.007), hole = new THREE.Path(), w = 0.0036, pts: [number, number][] = [], X = (i: number) => (i - 1.5) * COL;
     for (let i = 0; i < 4; i++) pts.push([X(i) - w, w], [X(i) - w, ROW + w], [X(i) + w, ROW + w], [X(i) + w, w]);
@@ -356,7 +361,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   const nrm = EYE.clone().sub(mb).normalize().add((live ? v3(0, mb.y - 30 * Math.tan(2.5 * Math.PI / 180), 30) : v3(0, 0.75, 2.3)).sub(mb).normalize()).normalize();
   {
     const look = new THREE.Object3D(); look.position.copy(mb); look.lookAt(mb.clone().add(nrm)); look.updateMatrix();
-    c('chrome', extrude(roundRect(0.262, 0.07, 0.034), 0.026, 0.006, 8).translate(0, 0, -0.03), look.matrix);
+    c('chrome', extrude(roundRect(0.262, 0.07, 0.016), 0.026, 0.006, 8).translate(0, 0, -0.03), look.matrix);
     c('chrome', new THREE.CylinderGeometry(0.0055, 0.0065, 1, 10), between(mount, mb.clone().addScaledVector(nrm, -0.03)));
     if (!live) kit.add('mirrorDim', new THREE.PlaneGeometry(0.248, 0.058), look.matrix);
     if (live) {
@@ -384,9 +389,9 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   const wipers = [[-0.06, 0.5], [0.58, 0.42]].map(([x, up]) => ({ x, up, i: movers.add(blade()) }));
   group.add(movers.build(mats.trim));
   const hw = (t: number) => WS.xb + (WS.xt - WS.xb) * t;
-  const wipe = (k: number) => {   // k 0 parked along the glass's foot .. 1 upright
-    for (const w of wipers) { const a = Math.PI * (1 - 0.012 - w.up * k), ca = Math.cos(a), sa = Math.sin(a); movers.bend(w.i, (v) => { const ax = w.x + v.x * ca - v.y * sa, t = clamp((0.014 + v.x * sa + v.y * ca * -1) / wsLen, 0, 0.94), h = v.z; wsPoint(clamp(ax / hw(t), -0.97, 0.97), t, 0.004 + h, v); }); }
-  };
+  // k 0 parked along the glass's foot .. 1 upright: the poses are laid on the glass once, and a sweep goes from one to the next
+  const POSES = 20, poses = wipers.map((w) => Array.from({ length: POSES + 1 }, (_, n) => { const k = n / POSES, a = Math.PI * (1 - 0.012 - w.up * k), ca = Math.cos(a), sa = Math.sin(a); return movers.bent(w.i, (v) => { const ax = w.x + v.x * ca - v.y * sa, t = clamp((0.014 + v.x * sa + v.y * ca * -1) / wsLen, 0, 0.94), h = v.z; wsPoint(clamp(ax / hw(t), -0.97, 0.97), t, 0.004 + h, v); }); }));
+  const wipe = (k: number) => { const f = clamp(k, 0, 1) * POSES, n = Math.min(POSES - 1, Math.floor(f)); wipers.forEach((w, i) => movers.blend(w.i, poses[i][n], poses[i][n + 1], f - n)); };
 
   // ---------------------------------------------------------------- what it reads, and how each part follows it
   const dash = dashReadout(), pose = { speed: 0, revs: 0, fuel: 0, oil: 0, heat: 0, hour: 0, minute: 0, tuner: 0, wipe: 0, gx: 0, gz: 0 } as Record<string, number>, shownPose: Record<string, number> = {};
@@ -424,13 +429,14 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
     const mi = dash.nextMi, arrow = dash.turn === 'left' ? '← ' : dash.turn === 'right' ? '→ ' : dash.turn === 'ahead' ? '↑ ' : '';
     win.set({ trip: Math.min(9999.9, Math.max(0, dash.tripMi)).toFixed(1).padStart(6, '0').replace('.', ''), gear: dash.gear, route: arrow ? `${arrow}${mi < 10 ? mi.toFixed(1) : Math.round(mi)} MI` : dash.tempF ? `${Math.round(dash.tempF)} °F` : '', station: dash.station ? `${dash.call ?? ''} ${dash.station.toFixed(1)}` : 'RADIO OFF' });
   };
+  const tunerFor = () => (dash.station ? RADIO_FM(clamp(dash.station, 87.5, 108.5)) : 0.012);
   // the needles' own weight: each chases what it reads; `snap` puts it there
   const follow = (dt: number, snap: boolean) => {
     const to = (k: string, v: number, rate: number) => { pose[k] = snap ? v : damp(pose[k], v, rate, dt); };
     to('speed', Math.abs(dash.mph) / DIALS.speed.max, 14); to('revs', dash.rpm / 1000 / DIALS.revs.max + (snap || dash.rpm < 200 ? 0 : (Math.sin(t * 23) * 12 + Math.sin(t * 7.3) * 14) / 10000), 16);
     to('fuel', clamp(dash.kw / Math.max(1, dash.kwMax), 0, 1), 5); to('oil', dash.rpm > 200 ? 0.24 + 0.66 * clamp(dash.rpmFrac, 0, 1) : 0, 1.8); to('heat', clamp((dash.heat ?? 0) / 5, 0, 1), 3);
     const m = /(\d+):(\d+)/.exec(dash.clock); if (m) { const mn = +m[2]; pose.minute = mn / 60; pose.hour = ((+m[1] % 12) + mn / 60) / 12; }
-    to('tuner', dash.station ? RADIO_FM(clamp(dash.station, 87.5, 108.5)) : 0.012, 4.5);
+    to('tuner', tunerFor(), 4.5);
     const wet = (dash.wet ?? 0) > 0.15, want: Record<Switch, number> = { LAMPS: (dash.lamps ?? 0) > 0.02 ? 1 : -1, WIPERS: wet ? 1 : -1, TURN: Math.sign(dash.signal ?? 0), TC: dash.tcs ? 1 : -1, ABS: dash.abs ? 1 : -1, RADIO: dash.station ? 1 : -1 };
     for (const k of SWITCHES) { const d = want[k] - (sw[k] ?? 0); sw[k] = snap || sw[k] === undefined || Math.abs(d) < 0.02 ? want[k] : sw[k] + Math.sign(d) * Math.min(Math.abs(d), dt * 16); }
     // the lever: out of its slot, across, and into the next one (dash.gear 'N': the middle of the gate)
@@ -449,9 +455,9 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   };
   const setInstruments = (s: Partial<DashReadout>) => { Object.assign(dash, s); };
   const update = (dt: number, held = false) => {
-    if (held && !first) { words(); light(); place(); return; }   // paused: everything stands where it was; the words are looked at once more
+    if (held && !first) { pose.tuner = tunerFor(); sw.RADIO = dash.station ? 1 : -1; words(); light(); place(); return; }   // paused: everything stands where it was, but the radio, which can be tuned from the pause screen
     t += dt; if (sweep < SWEEP) sweep += dt;
-    follow(dt, first); first = false; place(); light(); flick += dt;
+    follow(dt, first); first = false; if (group.visible) { place(); light(); } flick += dt;   // (not seen from outside: nothing is placed)
     if ((winT += dt) >= (high ? 1 / 15 : 1 / 8)) { winT = 0; words(); }
   };
   const wake = (reduced = false) => { still = reduced; sweep = reduced ? 99 : 0; if (reduced) { wipeT = -1; pose.wipe = 0; } };
@@ -463,7 +469,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   group.userData.cabinDay = CABIN_DAY_LEVEL; group.userData.cabinDayK = 0.8;
   group.userData.dash = { main: win };
   /** (the suite) what every part shows now */
-  group.userData.vespera = () => ({ needles: { speed: pose.speed * DIALS.speed.max, revs: pose.revs * DIALS.revs.max, fuel: pose.fuel, oil: pose.oil, heat: pose.heat * 5, hour: pose.hour * 12, minute: pose.minute * 60 }, sweeping: sweep < SWEEP, tuner: pose.tuner, switches: { ...sw }, wipe: pose.wipe, lever: [pose.gx / COL + 1.5, pose.gz / ROW], jewels: { ...lit }, windows: { ...win.shown }, glow: (mats.print as THREE.MeshStandardMaterial).emissiveIntensity, redline: REDLINE });
+  group.userData.vespera = () => ({ knob: v3(pose.gx, 0.058, pose.gz).normalize().multiplyScalar(0.166).add(v3(0, -0.054, 0)).applyMatrix4(gm).toArray(),  needles: { speed: pose.speed * DIALS.speed.max, revs: pose.revs * DIALS.revs.max, fuel: pose.fuel, oil: pose.oil, heat: pose.heat * 5, hour: pose.hour * 12, minute: pose.minute * 60 }, sweeping: sweep < SWEEP, tuner: pose.tuner, switches: { ...sw }, wipe: pose.wipe, lever: [pose.gx / COL + 1.5, pose.gz / ROW], jewels: { ...lit }, windows: { ...win.shown }, glow: (mats.print as THREE.MeshStandardMaterial).emissiveIntensity, redline: REDLINE });
   cabinFill(group, new Set([mats.frit]));
   return { group, wheel, update, setInstruments, setHour, wake, mirrors, door, rearView: { at: mb.clone(), normal: nrm.clone(), w: 0.262, h: 0.07 } };
 }

@@ -21,7 +21,7 @@ globalThis.document = { createElement: () => { const c = { width: 1, height: 1, 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }; globalThis.window ??= globalThis;
 const { outputFiles } = await build({
   stdin: { contents: `export { buildCockpit } from './src/preview/cockpit'; export { cockpitFor } from './src/preview/cockpits'; export { DASH, DIALS, dialAngle, RADIO_FM } from './src/ultra/vespera-mats';
-    export { CAR_IDS, shapeFor } from './src/preview/car-shape'; export * from './src/preview/spec'; export { buildBlockyArms, armLookOf } from './src/onfoot/blocky/arms'; export { lookFor } from './src/game/drivers'; export { STATIONS } from './src/game/audio/Radio'; export { Vector3, Matrix4, Euler, Raycaster } from 'three';`, resolveDir: process.cwd() },
+    export { CAR_IDS, shapeFor } from './src/preview/car-shape'; export * from './src/preview/spec'; export { buildBlockyArms, armLookOf } from './src/onfoot/blocky/arms'; export { lookFor } from './src/game/drivers'; export { STATIONS } from './src/game/audio/Radio'; export { PlayerCar } from './src/game/vehicle/PlayerCar'; export { Vector3, Matrix4, Euler, Raycaster } from 'three';`, resolveDir: process.cwd() },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty', '.m4a': 'empty', '.mp3': 'empty', '.css': 'empty', '.html': 'empty' },
   define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true' },
 });
@@ -85,6 +85,23 @@ test('the driver sees every dial through the wheel', () => {
   }
   for (const x of M.DASH.switches) { const [px, py] = cross(x, M.DASH.switchY); assert.ok(Math.hypot(px, py) < inner && py < -0.0135 && Math.abs(px) > 0.03, `a switch hidden at ${x}: ${px}, ${py}`); }
 });
+test('the windows and the lever are clear of the column, the wheel and the sleeves', () => {
+  // the eye's straight lines, against every triangle of the cockpit and the arms (the wheel straight)
+  const ck = make('phone'), arms = M.buildBlockyArms({ look: M.armLookOf(null, M.lookFor('closer', 'm', 1)), quality: 'phone', rim: 'thin', roundTach: true }), E = M.EYE; arms.setWheelAngle(0, 0);
+  const soup = (root) => { const out = []; root.updateMatrixWorld(true); root.traverse((o) => { if (!o.isMesh || /glass|dust|reflection|windscreen/i.test(o.name)) return; const p = o.geometry.attributes.position, ix = o.geometry.index, vs = []; for (let i = 0; i < p.count; i++) { const v = new M.Vector3().fromBufferAttribute(p, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); vs.push(v.applyMatrix4(o.matrixWorld)); } const n = ix ? ix.count : p.count; for (let i = 0; i < n; i += 3) out.push([0, 1, 2].map((k) => vs[ix ? ix.getX(i + k) : i + k])); }); return out; };
+  const e1 = new M.Vector3(), e2 = new M.Vector3(), h = new M.Vector3(), s = new M.Vector3(), q = new M.Vector3(), d = new M.Vector3();
+  const hidden = (P, tris) => { d.subVectors(P, E); for (const [a, b, c] of tris) { e1.subVectors(b, a); e2.subVectors(c, a); h.crossVectors(d, e2); const det = e1.dot(h); if (Math.abs(det) < 1e-9) continue; s.subVectors(E, a); const u = s.dot(h) / det; if (u < 0 || u > 1) continue; q.crossVectors(s, e1); const v = d.dot(q) / det; if (v < 0 || u + v > 1) continue; const t = e2.dot(q) / det; if (t > 0 && t < 0.992) return true; } return false; };
+  run(ck, 2, { ...REST, gear: '4' }); const sleeves = soup(arms.group), all = [...soup(ck.group), ...sleeves];
+  // each window: its own corners on the strip's mesh (four a window: the trip, the gear, the station, the route)
+  const live = ck.group.getObjectByName('live'), pos = live.geometry.attributes.position; live.updateMatrixWorld(true);
+  const pts = Array.from({ length: pos.count }, (_, i) => new M.Vector3().fromBufferAttribute(pos, i).applyMatrix4(live.matrixWorld)), panes = pos.count / 4 % 1 ? [] : Array.from({ length: pos.count / (pos.count / 4 === 4 ? 4 : 6) }, (_, i) => pts.slice(i * (pos.count / 4 === 4 ? 4 : 6), (i + 1) * (pos.count / 4 === 4 ? 4 : 6)));
+  assert.equal(panes.length, 4, `${pos.count} corners`);
+  panes.forEach((p, i) => { const mid = p.reduce((a, b) => a.add(b), new M.Vector3()).multiplyScalar(1 / p.length); let n = 0, bad = 0; for (const c of p) for (const k of [0, 0.4, 0.8]) { n++; if (hidden(c.clone().lerp(mid, 1 - k), all)) bad++; } assert.ok(bad <= n * 0.1, `window ${i}: ${bad} of ${n} points hidden`); });
+  // the knob, in the gears a drive is spent in: the sleeves leave it in sight
+  const seen = {}; for (const g of ['2', '4', '5', '6']) { run(ck, 1.5, { gear: g }); const m = ck.group.userData.vespera().knob, c = new M.Vector3(...m); let n = 0; for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI * 2, r = i < 8 ? 0.013 : 0; if (!hidden(c.clone().add(new M.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)), sleeves)) n++; } seen[g] = n / 9; }
+  for (const [g, k] of Object.entries(seen)) assert.ok(k > 0.7, `the knob in gear ${g}: ${JSON.stringify(seen)}`);
+  arms.dispose();
+});
 test('the fists close on the thin rim', () => {
   for (const quality of ['phone', 'high']) for (const turn of [-0.6, 0, 0.6]) {
     const A = M.buildBlockyArms({ look: M.armLookOf(null, M.lookFor('closer', 'm', 1)), quality, rim: 'thin', roundTach: true }); A.setWheelAngle(turn, 0); A.group.updateMatrixWorld(true);
@@ -93,6 +110,19 @@ test('the fists close on the thin rim', () => {
     A.group.traverse((o) => { if (!o.isSkinnedMesh && !o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); const d = Math.hypot(Math.hypot(v.x, v.y) - M.RIM_R, v.z); least = Math.min(least, d); if (d < M.THIN_RIM * 1.5) touch[v.x < 0 ? 'L' : 'R']++; } });
     assert.ok(least > M.THIN_RIM - 0.0004, `${quality} ${turn}: a hand ${((M.THIN_RIM - least) * 1000).toFixed(1)} mm into the wood`); assert.ok(touch.L > 4 && touch.R > 4, `${quality} ${turn}: both hands on the wood ${JSON.stringify(touch)}`);
     A.dispose();
+  }
+});
+test('the door that opens at Get out is the one on the car, after the menu\'s full model comes off for a drive; reduced motion outlives a rebuild', () => {
+  for (const [car, body] of [['rossini-corsa', 'oc_vespera'], ['rossini-corsa', ''], ['rossini-gt', ''], ['oc-hyper', '']]) {
+    const P = new M.PlayerCar(), c = { car, paint: 0x710b21, quality: 'phone', mirrors: 'env', look: M.lookFor('closer', 'm', 1), presentation: 'm', nails: null, character: null };
+    const on = (o) => { while (o.parent) o = o.parent; return o === P.root; }, what = `${car} ${body}`;
+    P.planBodywork(body); P.planDoor(body || car === 'oc-hyper' ? 'butterfly' : 'swing'); P.startUp(true);
+    P.configure({ ...c, outside: 'high' }); assert.ok(P.door && on(P.door.group), `${what}: in the menu`);
+    P.configure(c); assert.ok(P.door && on(P.door.group), `${what}: on the drive`);
+    const hung = () => { let n = 0, d = 0; P.root.traverse((o) => { if (o.name === 'cockpit-door') n++; if (o.name === 'door-mirror') d++; }); return [n, d]; };
+    assert.deepEqual(hung(), [1, 1], `${what}: one door card and one door mirror`);
+    P.door.set(1); assert.ok(P.door.state().amount > 0.99, `${what}: it opens`); P.door.set(0);
+    if (body) { P.configure({ ...c, quality: 'high' }); const ck = P.interior; for (let i = 0; i < 90; i++) { ck.setInstruments({ wet: 1 }); ck.update(1 / 60); } const v = ck.group.userData.vespera(); assert.equal(v.wipe, 0, 'the wipers stay parked'); assert.equal(v.sweeping, false); }
   }
 });
 test('it costs no more than the Tempesta\'s cockpit, and every corner is finite', () => {
