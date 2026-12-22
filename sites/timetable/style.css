@@ -113,10 +113,6 @@ h2 { font-size: 2.125rem; font-weight: 700; line-height: 1.02; letter-spacing: -
 .notice::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: currentColor; }
 /* Under a field the line comes out of the field itself. */
 
-.five { position: relative; display: flex; justify-content: space-around; margin: 1.75rem calc(var(--side) * -1) 1.5rem; padding-right: 2rem; }
-.five::before { content: ""; position: absolute; left: 0; right: 1rem; top: 50%; height: .75rem; margin-top: -.375rem; background: var(--ground); }
-.five::after { content: ""; position: absolute; right: 1rem; top: 50%; width: 5px; height: 1.5rem; margin-top: -.75rem; background: var(--ground); }
-.five i { position: relative; z-index: 1; width: 1.625rem; height: 1.625rem; border: .3125rem solid var(--ink); border-radius: 50%; background: var(--white); }
 
 .big{ font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
 
@@ -178,9 +174,6 @@ html:not(.js) .top { padding-bottom: .5rem; }
 
   .notice { grid-column: 2; grid-row: 6; margin: 0 var(--side) 0 var(--gap); z-index: 2; }
 
-  .five { grid-column: 1 / -1; margin: .75rem calc(var(--side) * -1) 2rem 0; padding: 0 6rem 0 0; }
-  .five::before { right: 3rem; height: .875rem; margin-top: -.4375rem; }
-  .five::after { right: 3rem; }
 
   .big{ font-size: 1.625rem; }
 
@@ -189,7 +182,7 @@ html:not(.js) .top { padding-bottom: .5rem; }
 }
 
 @container page (min-width: 60rem) {
-  .top__home { font-size: 2.5rem; }
+  .top__home { font-size: 2.875rem; }
   .page--account .top__row { justify-content: flex-end; }
   .page--account main { border-bottom: 2px solid var(--ink); }
   .page--account .foot { margin-top: 0; }
@@ -208,7 +201,7 @@ html:not(.js) .top { padding-bottom: .5rem; }
 }
 
 @container page (min-width: 80rem) {
-  .top__home { font-size: 2.75rem; }
+  .top__home { font-size: 3.125rem; }
   .visit .block, .visit .take { padding-right: 2.5rem; }
   .page > *, main > * { --block: 30.5rem; }
   .top h1 { font-size: 2.75rem; }
@@ -424,7 +417,7 @@ a.text-button { display: inline-flex; align-items: center; }
 
 /* ---------- the page behind the links ---------- */
 
-.top__home { font-size: 1.875rem; font-weight: 700; line-height: 1; letter-spacing: -.025em; }
+.top__home { font: 400 2.125rem/1.2 var(--sign); letter-spacing: 0; }
 .top__home a { display: inline-block; margin: -.5rem 0; padding: .5rem 0; text-decoration: none; }
 .page--account .links { flex-wrap: wrap; }
 
@@ -461,9 +454,10 @@ a.text-button { display: inline-flex; align-items: center; }
 .log li::after { content: ""; position: absolute; left: 0; top: .8125rem; width: 1.25rem; height: 1.25rem; border: .25rem solid var(--ink); border-radius: 50%; background: var(--white); }
 .rows { margin-top: .5rem; }
 .rows li { padding: .5rem 0; }
-.five--left { display: inline-flex; justify-content: flex-start; column-gap: 1.25rem; margin: 1rem 0 .75rem calc(var(--side) * -1); padding: 0 2rem 0 var(--side); }
-.five--left::before { right: 0; background: var(--ink); }
-.five--left::after { right: 0; background: var(--ink); }
+/* What is left of five paid cuts, on the card they stand for: a punched circle shows what lies under it. */
+.punch { display: inline-flex; flex-wrap: wrap; gap: .625rem; margin: .875rem 0 .75rem; padding: 1.25rem 1.375rem; background: var(--white); box-shadow: 0 .0625rem .25rem rgb(18 51 43 / .28); }
+.punch i { width: 1.75rem; height: 1.75rem; border: .125rem solid var(--ink); border-radius: 50%; }
+.punch .is-used { border-color: transparent; background: var(--ground) padding-box; box-shadow: inset .0625rem .125rem .1875rem rgb(18 51 43 / .5); }
 .visit__rest > .text-button { margin-top: 1.5rem; }
 
 ::view-transition { pointer-events: none; }
@@ -519,8 +513,8 @@ a.text-button { display: inline-flex; align-items: center; }
 /* ---------- Windows high contrast: the lines are the page, so they keep a color the system chose ---------- */
 
 @media (forced-colors: active) {
-  .pick__bar, .time__hold, .time__hold::after, .trip li::before, .trip .trip__out::after, .log li::before, .rows--here li::before, .five::before, .five::after, .notice::before { forced-color-adjust: none; background: CanvasText; }
-  .trip .trip__in::after, .log li::after, .rows--here li::after, .five i, .time__hold::before { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
+  .pick__bar, .time__hold, .time__hold::after, .trip li::before, .trip .trip__out::after, .log li::before, .rows--here li::before, .notice::before { forced-color-adjust: none; background: CanvasText; }
+  .trip .trip__in::after, .log li::after, .rows--here li::after, .time__hold::before { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
   .trip .trip__in::after { background: Highlight; border-color: CanvasText; }
   .button, .sheet .button--main, .button--next, .button--small, [class^="c-"][class*="__button"]:is(button, a) { border: 2px solid ButtonText; }
   .block, .take, .sheet__head { border-bottom: 2px solid CanvasText; }

@@ -68,7 +68,7 @@ main{position:relative;isolation:isolate;container-type:inline-size;background:v
 /* The picture reaches past its guard on every side. White in it is the paper: a band is laid down like a sheet of film,
    so what hangs over its neighbor covers nothing. */
 .pic{position:absolute;z-index:-1;left:calc(-.86*var(--cm));top:0;width:calc(8.4*var(--cm));height:calc(13*var(--cm));max-width:none;mix-blend-mode:multiply;pointer-events:none;transition:opacity .16s linear}
-.pic.up{opacity:0}
+.pic.up{top:calc(-.52*var(--cm));height:calc(13.52*var(--cm));opacity:0}
 .head label{position:absolute;left:calc(.35*var(--cm));top:calc(.25*var(--cm));width:calc(4.8*var(--cm));height:calc(6.8*var(--cm));cursor:pointer;border-radius:1rem}
 .head label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:0}
 .head input{position:absolute;opacity:0;width:1px;height:1px}
@@ -93,7 +93,7 @@ main{position:relative;isolation:isolate;container-type:inline-size;background:v
 .band.is-open{grid-column:1/-1}
 .is-open .leaves{left:calc(5.6*var(--cm));top:calc(2.4*var(--cm));font-size:1.75rem;line-height:1.1;font-weight:900;letter-spacing:-.02em}
 .open{position:relative;z-index:1;margin:0 calc(var(--edge) - var(--rim)) 4.25rem;padding:1.125rem 1rem 1.25rem;background:var(--light);border-radius:var(--round)}
-.is-new .open{animation:spread .3s cubic-bezier(.2,.7,.2,1)}
+.band>.open{animation:spread .3s cubic-bezier(.2,.7,.2,1)}
 @keyframes spread{from{clip-path:inset(0 var(--from-r,55%) 40% var(--from-l,8%) round var(--round))}to{clip-path:inset(0 0 -4rem 0 round var(--round))}}
 /* The tab a thumb pushes to take the guard off. In the light it hangs from the foot. */
 .shut{position:absolute;z-index:-1;left:50%;top:calc(100% - .5rem);width:8.5rem;margin-left:-4.25rem;min-height:3.25rem;padding-top:.375rem;justify-content:center;background:var(--light);border-radius:0 0 .75rem .75rem}
@@ -361,7 +361,7 @@ button[class*=__button]:is(.is-busy,[aria-disabled=true]){background:var(--hole)
 .mine .ticket{margin-left:0;margin-right:0}
 
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
-@media (prefers-reduced-motion:reduce){.pic{transition:none}.is-new .open{animation:none}}
+@media (prefers-reduced-motion:reduce){.pic{transition:none}.band>.open{animation:none}}
 ::view-transition{pointer-events:none}
 ::view-transition-group(*){animation-duration:260ms;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:140ms}
@@ -412,7 +412,7 @@ button[class*=__button]:is(.is-busy,[aria-disabled=true]){background:var(--hole)
   .is-open .head{grid-row:1;grid-column:var(--at)}
   .band.g0{--at:1}.band.g1{--at:2}.band.g2{--at:3}.band.g3{--at:4}.band.g4{--at:5}
   .rack .open{grid-column:1/-1;grid-row:2;margin:0 0 4.75rem;padding:1.75rem 2.25rem 2rem;min-height:calc(4.1*var(--cm))}
-  .is-new.g0 .open{--from-l:4%;--from-r:80%}.is-new.g1 .open{--from-l:24%;--from-r:60%}.is-new.g2 .open{--from-l:44%;--from-r:40%}.is-new.g3 .open{--from-l:64%;--from-r:20%}.is-new.g4 .open{--from-l:84%;--from-r:0%}
+  .g0>.open{--from-l:4%;--from-r:80%}.g1>.open{--from-l:24%;--from-r:60%}.g2>.open{--from-l:44%;--from-r:40%}.g3>.open{--from-l:64%;--from-r:20%}.g4>.open{--from-l:84%;--from-r:0%}
   .panel{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);column-gap:3.5rem;grid-template-rows:auto 1fr}
   .panel>.title,.panel>.facts{grid-column:1}
   .panel>:not(.title,.facts){grid-column:2}

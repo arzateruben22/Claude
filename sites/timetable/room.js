@@ -149,7 +149,7 @@
       drawn = key;
       const line = $("rail-line"), parts = [];
       for (let hour = Math.ceil(hours[0] / 60); hour * 60 <= hours[1]; hour += 1) {
-        const mark = make("span", "rail__hour" + (hour % 2 && hour * 60 !== hours[0] && hour * 60 !== hours[1] ? " is-odd" : ""), String(hour % 12 || 12));
+        const mark = make("span", "rail__hour" + (hour * 60 !== hours[0] && hour * 60 !== hours[1] && (hour % 2 || hour * 60 === hours[0] + 60 || hour * 60 === hours[1] - 60) ? " is-odd" : ""), String(hour % 12 || 12));
         mark.style.left = place(hour * 60) + "%";
         if (hour * 60 === hours[0]) mark.append(make("span", "rail__half", " AM"));
         if (hour * 60 === hours[1] || (hour === 12 && hours[0] < 720)) mark.append(make("span", "rail__half", " PM"));

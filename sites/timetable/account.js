@@ -420,9 +420,11 @@
 
   function credit(one) {
     const what = S.find("services", one.serviceId);
-    const row = make("p", "five five--left");
+    const pack = core.shop.packs.find(function (each) { return each.serviceId === one.serviceId; });
+    const all = Math.min(Math.max(one.left, pack ? pack.count : 0), 10);
+    const row = make("p", "punch");
     row.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < Math.min(one.left, 10); i += 1) row.append(make("i"));
+    for (let i = 0; i < all; i += 1) row.append(make("i", i < all - one.left ? "is-used" : ""));
     const section = group(one.left + " paid " + (one.left === 1 ? what.name.toLowerCase() : what.many) + " left", row);
     section.append(make("p", "", (one.expiresAt ? "Good until " + S.dayName(S.dateOf(one.expiresAt)) + ". " : "") + "Book while you’re signed in, and one comes off."));
     return section;

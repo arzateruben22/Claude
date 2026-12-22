@@ -50,13 +50,13 @@ window.STUDIO = {
       light: "#DFE2E4", ground: "#DFE2E4", strip: 330, mid: 340, slice: 590, band: 205,
       pages: [["site", "work/upscale-site/index.html"], ["client", "work/upscale-site/account.html", "Book first, then find it here"], ["owner", "work/upscale-site/owner.html", "Check in the next one"]] },
 
-    { id: "timetable", style: "Timetable", trade: "barbers", client: "Layover Barbers", short: "Layover", status: "sample", off: true, // until its new look is in
-      note: "Timetable, sample shop", asks: "Can I get in today?", at: "11:20",
-      leads: "Every open chair for the day, one line for each barber.",
-      try: "Take the next open chair",
+    { id: "timetable", style: "Sundial", trade: "barbers", client: "Layover Barbers", short: "Layover", status: "sample",
+      note: "Sundial, sample shop", asks: "Can I get in today?", at: "11:20",
+      leads: "The shop itself, from open to close. Pull the day along and the sun crosses the floor.",
+      try: "Pull the day along",
       built: ["Books the next open chair", "Keeps a card. Nothing is charged until the visit", "$20 if they don’t come", "Five haircuts paid ahead", "Gift cards"],
-      palette: ["#8FB8DE", "#17202B", "#F7FBFF", "#09583F", "#1F3F94", "#7A2A6B", "#96260F"], type: ["Special Gothic"],
-      light: "#8FB8DE", ground: "#8FB8DE", strip: 214, mid: 222, slice: 40, band: 462,
+      palette: ["#E9EDE4", "#17584A", "#12332B", "#8C2B20", "#D9A94A"], type: ["Manufacturing Consent", "Libre Franklin"],
+      light: "#F4E3BC", ground: "#C9CBC1", strip: 120, mid: 120, slice: 132, band: 180,
       pages: [["site", "work/timetable/index.html"], ["client", "work/timetable/account.html", "Book first, then find it here"], ["owner", "work/timetable/owner.html", "Check out the one in the chair"]] },
 
     { id: "house-menu", style: "House Menu", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study", off: true, // not one of the three for its trade
@@ -69,13 +69,13 @@ window.STUDIO = {
       pages: [["site", "work/upscale-templates/house-menu/index.html"], ["client", "work/upscale-templates/house-menu/account.html", "Book first, then find it here"],
         ["owner", "work/upscale-templates/house-menu/owner.html", "Check in the next one"]] },
 
-    { id: "guard-steel", style: "Guard Steel", trade: "barbers", client: "Low Guard Barbers", short: "Low Guard", status: "sample", off: true, // until its new look is in
-      note: "Guard Steel, sample shop", asks: "What number should I get?", at: "11:20",
-      leads: "Prices sorted by clipper guard, 0 to 4.",
-      try: "Slide the comb to your number",
+    { id: "guard-steel", style: "Guard Light", trade: "barbers", client: "Low Guard Barbers", short: "Low Guard", status: "sample",
+      note: "Guard Light, sample shop", asks: "What number should I get?", at: "11:20",
+      leads: "Five clipper guards in the sun, 0 to 4. The prices stand in the light each one throws.",
+      try: "Press a guard, then a time",
       built: ["Books with a $10 deposit", "Remembers the guard they had last time", "Gift cards and a first-visit code"],
-      palette: ["#E3E5E6", "#B9BDC0", "#8C9195", "#4A4E52", "#111315", "#FF5B2E"], type: ["Bricolage Grotesque"],
-      light: "#FF5B2E", ground: "#E3E5E6", strip: 216, mid: 140, slice: 10, band: 115,
+      palette: ["#F8FAFB", "#BDE8FB", "#93D1FB", "#77B4FA", "#6D9BF6", "#0A1020"], type: ["M PLUS Rounded 1c"],
+      light: "#77B4FA", ground: "#F8FAFB", strip: 358, mid: 330, slice: 425, band: 300,
       pages: [["site", "work/fade-district/index.html"], ["client", "work/fade-district/account.html", "Book first, then find it here"], ["owner", "work/fade-district/owner.html", "Check out the one in the chair"]] },
 
     { id: "studio", style: "Studio", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study", off: true, // not one of the three for its trade

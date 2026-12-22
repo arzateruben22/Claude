@@ -30,6 +30,10 @@ The longer explanations stand here and not in the scripts, so that no visitor do
 - `directions`: A made-up street has no map: the demo leads to the address on this site.
 - `mailLine`: There is no email in a demo, so the page hands over the link that would have been in it.
 
+## room.js
+
+- The file: The room at the top. The film is sought and never played: a frame for every five minutes, a keyframe every fourth. Until it is in, and where it can not be played, there is a picture for each hour. The rail stops only at times someone can have.
+
 ## sheets.js
 
 - The file: What opens over the first screen: the services, the days, and the forms for a chair, the waiting list, five cuts and a gift card, each up to the money and past it. app.js hands in what they need. The choice stays its one object, so a sheet and the page can not disagree. A time is held from the moment the form is sent. Closing the sheet, or going back and changing something, lets it go again, so nobody blocks a chair with a form they gave up on.
@@ -92,5 +96,6 @@ The longer explanations stand here and not in the scripts, so that no visitor do
 - `showVisit`: The time is what someone opens this link for, so it is the biggest thing on the page.
 - `move`: The times are on the first screen, so that is where a visit is moved: the same lines, theirs first.
 - `doneWords`: After: what was charged, what is on its way back, and where to.
-- `kind`: A gift card is drawn as a stop on a line (style.css), and what is left on it as that line's thick part.
+- `kind`: A gift card is drawn by style.css; what is left on it is the thick part of its line.
+- `credit`: Paid cuts stand on the card they were sold on: a circle for each, punched when it is used.
 - ``: Another link to this same page only changes the part after the #. The core’s parts follow that by themselves, but only from one of theirs to another.

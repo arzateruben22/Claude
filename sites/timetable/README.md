@@ -1,20 +1,33 @@
-# Timetable: Layover Barbers
+# Layover Barbers (folder: timetable)
 
-A made-up four-chair barbershop across from a commuter rail station. Everything on it is sample data, and every page says so.
+A made-up four-chair barbershop across from a commuter rail station in Fullerton. Everything on it is sample data, and every page says so.
 
-**What it is.** The day is a diagram to scale: one line for each barber, one step for 20 minutes. Tap a stop and that barber's
-color runs up the line into the block, which then says when you sit down, when you are out and what it costs.
+**What it is.** The first screen is the shop, from opening to closing on one December day. The sun comes through the
+front window and throws the name on the glass across the floor, so the hour is something you see. The rail under the
+picture is that same day: its thick white parts are the open times, the knob stands at the next one, and pulling it
+moves the sun. Pick a barber and the lamp over their chair comes on. Below it: the same wall with every open time under
+its chair, the counter with the prices, the punched card for five paid cuts, and the front of the shop at dusk.
+
+**The pictures** are one 3D model made for this site, not photographs, and the page says so. `tools/build.sh` lists the
+commands behind every file in `img/`; the room is in `tools/scene.py`, the sun's path in `tools/sun.py`, the front, the
+counter and the card in `tools/stills.py`. `img/day.mp4` has a frame for every five minutes and is sought, never played.
+`shop-0800.webp` to `shop-1800.webp` are the same hours for before the film is in, for reduced data and for browsers
+that can not play it. `lamp-0..3.webp` are the four lamps on black, laid over the film.
+
+**Colors and type.** The walls, the tile, the chairs and the brass of that room, named at the top of `style.css`. Each
+barber's color is in `shop.js`: the band, the chosen time and the owner's calendar follow it. The name is set in
+Manufacturing Consent as it stands on the window, everything else in Libre Franklin (both SIL OFL, in `fonts/`).
 
 **Run it.** Serve the repo root with any static server and open `/sites/timetable/`. No build step. The owner's page asks for the
 code in `shop.js` (`demoPin`, 2468 in the demo like every other site).
 
-**The first screen.** `index.html` holds a finished first screen: the name, the place, the haircut's price and minutes, the
-button, the four barbers and their prices. The scripts then fill in the real next time, in the same space, so nothing moves.
+**The first screen.** `index.html` holds a finished first screen: the shop at opening time, the name, the haircut's price and
+minutes, and the button. The scripts then fill in the real next time, in the same space, so nothing moves.
 A press on the button or on "For Haircut" before the scripts are in is kept (the short script in the head) and honored
 the moment they are. "Out by" is not underlined until there are times to pick from.
 
 **After a price change.** A price the owner changes in the console shows everywhere the scripts draw. The first line
-("Haircut $38. Out in 40 minutes."), the four prices under the names and the price list in `index.html` are a written copy
+("Haircut $38. Out in 40 minutes.") and the price list in `index.html` are a written copy
 for the first frame and for visitors without JavaScript, and they do not change by themselves: edit them by hand after a
 price change, then run `core/tools/check-static.mjs`. Until then the scripts correct them a moment after the page opens.
 A device that has been here before shows the last prices it saw from the first frame (`keepFirst` in `shared.js`), and
@@ -28,10 +41,9 @@ It is checked against the shop on every open and dropped once it is canceled, mi
 next visits are remembered the same way wherever they were booked, and signing out forgets them. On a phone "Your
 visits" stands beside the name; from 960 px it is in the row of links.
 
-**Files.** `shop.js` facts. `shared.js` times, the sheet, form fields, the card step, one visit on its line. `app.js` the first
-screen and the lists. `sheets.js` booking, waiting list, five cuts, gift card. `account.html` and `account.js` every emailed link
-and the client's page; a gift card there is the core's own part, drawn by `style.css` as a stop on a line. `owner.html` the
-console. `style.css` the look. `fonts/` Special Gothic (SIL OFL), Latin. `NOTES.md` why the code is the way it is: the
+**Files.** `shop.js` facts. `shared.js` times, the sheet, form fields, the card step, one visit on its line. `room.js` the shop at the
+top: the film, the rail, the lamps. `app.js` the choice and the lists. `sheets.js` booking, waiting list, five cuts, gift card. `account.html` and `account.js` every emailed link
+and the client's page. `owner.html` the console. `style.css` the look every page shares, `page.css` the front page's own. `NOTES.md` why the code is the way it is: the
 longer explanations stand there and not in the scripts, because without a build step every comment is sent to every visitor.
 
 **Change things.** Prices, minutes, hours, people, their colors and the terms are all in `shop.js`. The same names,
@@ -53,20 +65,14 @@ the main button. Another gift amount takes whole dollars within the shop's limit
 reads "a paid cut" where others read the price, on the first screen, in the form and while moving that visit, and
 can move it to any barber, the apprentice included, because the paid cut covers the cut whoever does it.
 
-**Sizes, compressed** (`gzip -9`). The five scripts together are 44.8 KB, under the budget of 45: `shop.js` 2.7,
-`shared.js` 7.8, `sheets.js` 11.2, `app.js` 14.8, `account.js` 8.3. No page loads all five: the first screen sends 36.4 KB
-of them and `account.html` 18.8 KB. There is about 0.2 KB of room, so a new feature has to pay for itself.
-`style.css` 12.5 KB, one font file of 53 KB.
+**Sizes, compressed** (`gzip -9`). The front page sends 38.5 KB of its own scripts, 13.1 KB of styles and two fonts of 53 KB
+together. Its first picture is about 110 KB; the film (4.3 MB) comes after the page is quiet, and not at all where the
+visitor saves data.
 
 **Photos a real shop should take** (window light, a phone, no filters): each barber at their own chair, waist up, same
 distance, 3:4; six finished cuts, one side and one neckline for each barber, 4:5; the shop from across the street, 16:9.
 There are none now, so nothing is drawn and no code for them is sent. With the first real photo comes its section: the
-cuts under "Who's in when", the people beside their names there, the front under "Find us".
+cuts under "Who's in when", the people beside their names there. A real shop also replaces the model: one fixed camera at
+the window, a picture every five minutes for a day, and `tools/build.sh` shows how they become the film.
 
 **The shop supplies.** Name, people, prices, hours, terms, address and phone. All of these are samples now.
-
-## Photos
-
-Sample photographs. Free to use under the Unsplash and Pexels licenses, and to be replaced by the shop's own before this is anybody's real site. Sources: Unsplash 1536520002442, 1585747860715, 1622286342621, 1647140655214, 1512690459411, 1519500528352; Pexels 1570807, 1319460, 1319459, 1319461, 1570806.
-
-The look (photographs, colors, motion) is in `look.css`, loaded after `style.css`.

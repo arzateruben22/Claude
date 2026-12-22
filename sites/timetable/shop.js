@@ -67,7 +67,7 @@ window.SHOP = {
       next: { "skin-fade": ["Two weeks. The fade grows out fast.", "Go half a guard higher."], "long-cut": ["Only the ends, still growing it.", "Eight weeks."], buzz: ["Same again."], kids: ["Before school starts again.", "Scissors by the ears, not the clippers."],
         beard: ["Keep the length at the chin."], lineup: ["Same again."], "*": ["Same again in four weeks.", "A little shorter at the crown.", "Leave the top, only the sides."] }
     } },
-  console: { ground: "#F7FBFF", ink: "#17202B", accent: "#8FB8DE", mark: "img/mark.svg" },
+  console: { ground: "#FAFBF6", ink: "#12332B", accent: "#17594A", mark: "img/mark.svg" },
 
   // From here on: what only this page reads.
   find: {

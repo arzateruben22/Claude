@@ -6,6 +6,7 @@ them down with mix-blend-mode: multiply, so only the guard, its shade and its li
 import os, sys
 import numpy as np, OpenEXR
 from PIL import Image
+MORE = 60                                                   # rows a lifted guard's picture is taller: .pic.up in style.css
 PAPER = np.array([0xf8, 0xfa, 0xfb], np.float32) / 255      # --paper in style.css
 enc = lambda a: np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, None) ** (1 / 2.4) - .055)
 dec = lambda a: np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
@@ -27,13 +28,19 @@ def lay(a, name):
 
 src, dst, names = sys.argv[1], sys.argv[2], sys.argv[3:]
 for name in names:
-    t = lay(read(os.path.join(src, name + '.exr')), name)
+    a = read(os.path.join(src, name + '.exr'))
+    if name.endswith('-up'):
+        # A lifted guard ends just above its picture. The guard that stands has those rows: they go on top, MORE of them.
+        d = read(os.path.join(src, name[:-2] + 'down.exr')); w = a.shape[1]; mid = slice(int(w * .3), int(w * .5))
+        lift = min(range(MORE // 2, 3 * MORE), key=lambda s: float(np.abs(a[4:200, mid] - d[4 + s:200 + s, mid]).mean()))
+        rows = np.concatenate([np.repeat(d[:1], MORE, 0), d[:lift]])[-MORE:]; a = np.concatenate([rows, a]); print('lifted by', lift, end='  ')
+    t = lay(a, name)
     im = Image.fromarray((np.clip(t, 0, 1) * 255 + .5).astype(np.uint8))
     out = name.replace('-down', ''); out = ('g' + out) if out[0].isdigit() else out
     im.save(f'{dst}/{out}.webp', quality=84, method=6)
     if out[0] == 'g':
         im.resize((560, round(560 * im.size[1] / im.size[0])), Image.LANCZOS).save(f'{dst}/{out}-560.webp', quality=84, method=6)
         # what this guard throws on the ground, for --l0 to --l4 in style.css, and how black type reads on it
-        k = im.size[1] / 13; y, x = int(k * 9), int(k * 4.3); c = t[y - 30:y + 30, x - 60:x + 60].reshape(-1, 3).mean(0) * PAPER
+        k = im.size[0] / 8.4; y, x = int(k * 9), int(k * 4.3); c = t[y - 30:y + 30, x - 60:x + 60].reshape(-1, 3).mean(0) * PAPER
         lum = float(np.dot(dec(c), [.2126, .7152, .0722])); print('light', '#%02x%02x%02x' % tuple(int(v * 255 + .5) for v in c), 'ink on it %.1f' % ((lum + .05) / (.0052 + .05)), end='  ')
     print(out, im.size, os.path.getsize(f'{dst}/{out}.webp') // 1024, 'KB')
