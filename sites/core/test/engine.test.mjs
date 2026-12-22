@@ -93,6 +93,12 @@ function addsUp(q) {
     assert.ok(Number.isSafeInteger(q[key]) && q[key] >= 0, key + " " + q[key]);
   }
   assert.ok(q.dueNowCents === 0 || q.dueNowCents >= 50, "a card can not be charged " + q.dueNowCents);
+  assert.equal(q.discounts.reduce((all, one) => all + one.cents, 0), q.discountCents);
+  assert.ok(q.discounts.every((one) => one.cents > 0 && one.id && one.label));
+  assert.ok(q.discounts.filter((one) => one.kind !== "bundle").length <= 1, "a code or a deal, never both");
+  assert.equal(q.discountCode, (q.discounts.find((one) => one.kind === "code") || { id: null }).id);
+  assert.equal(q.discountLabel === null, q.discounts.length === 0);
+  assert.equal(q.creditUsed === null, q.creditUsed === null || q.creditUsed.count === 0);
 }
 
 const DEPOSIT = { type: "deposit", depositPercent: 50, cancelHours: 24, lateFee: "deposit", noShow: "deposit" };
@@ -1097,6 +1103,15 @@ describe("quote: credits from packs and plans", () => {
     assert.deepEqual([q.totalCents, q.creditCents, q.dueLaterCents], [13365, 8910, 4455]);
     addsUp(q);
   });
+  test("extras are paid on top, and so is a flat one", () => {
+    // 4500 + beard 1000 + wash 500 = 6000. The credit pays the 4500.
+    const q = good(c, book({ lines: [{ id: "cut", options: ["beard", "wash"] }], slot: { start: THU }, useCredit: true }), credits(1));
+    assert.deepEqual([q.totalCents, q.creditCents, q.dueNowCents, q.dueLaterCents], [6000, 4500, 750, 750]);
+    // It is still a visit paid with a pack, so the fees agreed for that count.
+    assert.deepEqual([q.policy.lateFeeCents, q.policy.noShowFeeCents, q.policy.needsCard], [1200, 1300, true]);
+    assert.equal(q.policy.sentences.now, "A $7.50 deposit is charged now. Your credit pays for the service itself.");
+    addsUp(q);
+  });
   test("a flat option stays to pay when only part is covered", () => {
     // (4500 x 2) + 500 = 9500. One covered = 4500, 5000 to pay.
     const q = good(c, book({ lines: [{ id: "cut", qty: 2, options: ["wash"] }], useCredit: true }), credits(1));
@@ -1116,6 +1131,14 @@ describe("quote: credits from packs and plans", () => {
     const q = good(c, request(1), { plan: { id: "m", serviceId: "cut", left: 0 }, credits: [{ serviceId: "cut", left: 2 }] });
     assert.equal(q.creditUsed.source, "credits");
   });
+  test("a plan goes before the pack when it covers as much", () => {
+    const both = (plan, pack) => ({ plan: { id: "m", serviceId: "cut", left: plan }, credits: [{ serviceId: "cut", left: pack }] });
+    const used = (qty, facts) => { const { source, count } = good(c, request(qty), facts).creditUsed; return [source, count]; };
+    assert.deepEqual(used(1, both(1, 5)), ["plan", 1]); // a day on a plan is not worth a visit that was paid for
+    assert.deepEqual(used(2, both(1, 5)), ["credits", 2]);
+    assert.deepEqual(used(3, both(2, 1)), ["plan", 2]);
+    assert.deepEqual(used(2, both(null, 5)), ["plan", 2]);
+  });
   test("no credit, or credit for something else", () => {
     refused(c, request(1), "no_credit");
     refused(c, request(1), "no_credit", { credits: [{ serviceId: "shave", left: 4 }] });
@@ -1126,6 +1149,126 @@ describe("quote: credits from packs and plans", () => {
     const q = good(c, request(2, { giftCode: "G" }), { ...credits(1), gift: { balanceCents: 6000 } });
     assert.deepEqual([q.giftCents, q.dueNowCents, q.dueLaterCents], [4500, 0, 0]);
     addsUp(q);
+  });
+  test("a gift of the same service is not spent on extras", () => {
+    const facts = { ...credits(1), gift: { balanceCents: 4500, serviceId: "cut" } };
+    const of = (qty) => good(c, book({ lines: [{ id: "cut", qty, options: ["beard"] }], useCredit: true, giftCode: "G" }), facts);
+    assert.deepEqual([of(1).giftCents, of(1).dueNowCents + of(1).dueLaterCents], [0, 1000]);
+    assert.deepEqual([of(2).giftCents, of(2).dueNowCents + of(2).dueLaterCents], [4500, 2000]); // the credit one place, the gift the other
+  });
+  test("paid whole with a credit: a code would take nothing off, so it is not used up", () => {
+    const t = shop({ policy: DEPOSIT, codes: [{ code: "TEN", percent: 10, once: true }] });
+    const q = good(t, request(1, { code: "TEN" }), credits(1));
+    assert.deepEqual([q.creditCents, q.discountCents, q.discountCode, q.dueNowCents + q.dueLaterCents], [4500, 0, null, 0]);
+    assert.equal(good(t, request(2, { code: "TEN" }), credits(1)).discountCode, "TEN");
+    refused(t, request(1, { code: "TEN" }), "code_invalid", { ...credits(1), codeUsedBefore: true }); // one that is not valid still says so
+    addsUp(q);
+  });
+});
+
+/* The whole sum at once: a detail for $100, $120 with Ana. An SUV is $30 more, wax $20, clay $10.
+   10% off with a code, 10% tax. Under $200 a card is kept in place of the deposit. */
+describe("a pack visit with everything on it", () => {
+  const over = {
+    resources: [{ id: "ana", name: "Ana", priceCents: { full: 12000 } }, { id: "ben", name: "Ben" }],
+    options: [{ id: "wax", name: "Wax", priceCents: 2000 }, { id: "clay", name: "Clay", priceCents: 1000 }],
+    services: [{ id: "full", name: "Full detail", minutes: 60, priceCents: 10000, variants: ["size"], variantAdds: { suv: { addCents: 3000 } }, options: ["wax", "clay"] }],
+    items: [], tax: { percent: 10, on: ["services"] }, codes: [{ code: "TEN", percent: 10 }],
+    policy: { ...DEPOSIT, under: { cents: 20000, type: "card", lateFee: { cents: 1500 }, noShow: { percent: 100 } } }
+  };
+  const c = shop(over);
+  const ask = (qty, more) => ({
+    kind: "booking", lines: [{ id: "full", qty, options: ["wax", "clay"], variants: { size: "suv" } }], slot: { start: THU, resourceId: "ana" }, useCredit: true, code: "TEN", ...more
+  });
+  const have = { credits: [{ serviceId: "full", left: 1 }], gift: { balanceCents: 2500 } };
+
+  test("one place", () => {
+    // 12000 + 3000 + 2000 + 1000 = 18000, less 1800 = 16200, tax 1620, tip 1000: 18820, under 20000.
+    // The credit pays Ana's 12000: less 1200 and with 1080 tax, 11880. To pay: 6000 - 600 + 540 + 1000 = 6940.
+    // The gift card pays 2500 of it, 4440 is left. A no-show is 100% of the 5400 the visit still costs.
+    const q = good(c, ask(1, { tipCents: 1000, giftCode: "G" }), have);
+    assert.deepEqual([q.subtotalCents, q.discountCents, q.taxCents, q.totalCents], [18000, 1800, 1620, 18820]);
+    assert.deepEqual([q.creditCents, q.giftCents, q.dueNowCents, q.dueLaterCents], [11880, 2500, 0, 4440]);
+    assert.deepEqual([q.policy.type, q.policy.lateFeeCents, q.policy.noShowFeeCents], ["card", 1500, 5400]);
+    assert.equal(q.policy.sentences.now, "Your credit pays for the service itself. $25 is paid from your gift card. No charge now. Your card is kept on file.");
+    assert.equal(q.policy.sentences.later, "The remaining $44.40 is due at your visit.");
+    addsUp(q);
+  });
+  test("two places, one of them covered", () => {
+    // 36000 less 3600 = 32400, tax 3240: 35640, so the deposit. The credit pays 11880.
+    // Left: 24000 less 2400 = 21600. Half of it now, 10800. Later 10800 + tax 2160 = 12960.
+    const q = good(c, ask(2), have);
+    assert.deepEqual([q.totalCents, q.creditCents, q.dueNowCents, q.dueLaterCents, q.creditUsed.count], [35640, 11880, 10800, 12960, 1]);
+    assert.equal(q.policy.sentences.now, "A $108 deposit is charged now. 1 place is paid with your credit.");
+    addsUp(q);
+  });
+  test("whoever does it, the same is left to pay", () => {
+    const left = (resourceId) => { const q = good(c, ask(1, { slot: { start: THU, resourceId } }), have); return q.totalCents - q.creditCents; };
+    assert.deepEqual([left("ana"), left("ben")], [5940, 5940]); // 5400 + 540
+  });
+  test("prepaid: the bigger size is charged now, and both come back or both stay", () => {
+    const p = shop({ ...over, policy: PREPAY });
+    const q = good(p, ask(1), have);
+    assert.deepEqual([q.dueNowCents, q.dueLaterCents, q.policy.lateFeeCents], [5940, 0, 5940]);
+    assert.equal(q.policy.sentences.now, "The $59.40 your credit does not cover is charged now.");
+    assert.match(q.policy.sentences.cancel, /After that what you paid is not refunded and the credit is not returned\.$/);
+    const b = booked(p, ask(1), have);
+    const inTime = E.cancelOutcome(b, [paid("prepay", 5940)], THU - 12 * HOUR, p);
+    assert.deepEqual([inTime.free, inTime.refundCents, inTime.returnCredit], [true, 5940, true]);
+    assert.equal(inTime.sentence, "There is no fee: your $59.40 is refunded and your credit goes back.");
+    const late = E.cancelOutcome(b, [paid("prepay", 5940)], THU - 12 * HOUR + 1, p);
+    assert.deepEqual([late.free, late.feeCents, late.refundCents, late.returnCredit], [false, 5940, 0, false]);
+    assert.equal(late.sentence, "A $59.40 late fee applies and is kept from what you paid, and the credit is not returned.");
+    const byShop = E.cancelOutcome(b, [paid("prepay", 5940)], THU, p, "shop");
+    assert.deepEqual([byShop.refundCents, byShop.returnCredit], [5940, true]);
+  });
+  test("the terms for a pack visit count when only extras are paid", () => {
+    const p = shop({ ...over, policy: { ...DEPOSIT, withCredit: { lateFee: { cents: 1200 }, noShow: null } } });
+    const b = booked(p, ask(1), have); // half of 5400 now
+    assert.deepEqual([b.quote.dueNowCents, b.quote.policy.lateFeeCents, b.quote.policy.noShowFeeCents], [2700, 1200, 0]);
+    const late = E.cancelOutcome(b, [paid("deposit", 2700)], THU, p);
+    assert.deepEqual([late.feeCents, late.refundCents, late.returnCredit], [1200, 1500, false]);
+    const missed = E.noShowOutcome(b, [paid("deposit", 2700)], p);
+    assert.deepEqual([missed.feeCents, missed.refundCents, missed.returnCredit], [0, 2700, false]);
+    assert.deepEqual(good(p, ask(2), have).policy.lateFeeCents, 10800); // a place without a credit: the usual terms
+  });
+  test("a fee above what was paid says its number", () => {
+    const p = shop({ ...over, policy: { ...PREPAY, withCredit: { lateFee: { cents: 9900 } } } });
+    assert.match(good(p, ask(1), have).policy.sentences.cancel, /After that a \$99 late fee applies and the credit is not returned/);
+  });
+  test("many random pack visits add up, and settle when they are cancelled", () => {
+    let seed = 5;
+    const roll = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+    const some = (list) => list.filter(() => roll(2));
+    for (let i = 0; i < 600; i += 1) {
+      const type = ["deposit", "card", "hold", "prepay", "none"][roll(5)];
+      const fee = () => [null, "deposit", { percent: roll(101) }, { cents: roll(9000) }][roll(4)];
+      const policy = type === "none" ? null : { type, depositPercent: 1 + roll(100), holdCents: 50 + roll(6000), cancelHours: 24, lateFee: fee(), noShow: fee(), balanceHours: roll(3) ? null : 48,
+        withCredit: roll(2) ? { lateFee: fee(), noShow: fee() } : null, under: roll(2) ? { cents: 100 * roll(300), type: "card", lateFee: null, noShow: { cents: 2500 } } : null };
+      const p = shop({ ...over, policy, tax: { percent: [0, 7.75, 8.875][roll(3)], on: ["services"] }, codes: [{ code: "TEN", ...(roll(2) ? { percent: roll(101) } : { cents: roll(7000) }) }],
+        services: [...over.services, { id: "vac", name: "Vacuum", minutes: 20, priceCents: 1 + roll(3000) }], deals: roll(3) ? [] : [{ id: "thu", name: "Thursday", percent: 5, days: [4] }] });
+      const line = (id) => (id === "vac" ? { id, qty: 1 + roll(2) } : { id, qty: 1 + roll(3), options: some(["wax", "clay"]), variants: { size: ["sedan", "suv"][roll(2)] } });
+      const request = { kind: "booking", lines: ["full", ...some(["full", "vac"])].map(line), slot: { start: THU, resourceId: ["ana", "ben"][roll(2)] }, useCredit: true,
+        code: roll(2) ? "TEN" : undefined, tipCents: roll(2) ? roll(900) : 0, giftCode: roll(2) ? "G" : undefined };
+      const facts = { credits: [{ serviceId: roll(5) ? "full" : "vac", left: 1 + roll(4) }], gift: { balanceCents: 1 + roll(9000) } };
+      const q = quote(p, request, facts);
+      if (!q.ok) { assert.ok(["no_credit", "min_order"].includes(q.error.code), q.error.message); continue; }
+      addsUp(q);
+      const covered = q.creditUsed;
+      const price = covered.serviceId === "vac" ? p.index.services.vac.priceCents : request.slot.resourceId === "ana" ? 12000 : 10000;
+      if (!q.discountCents && !q.taxCents) assert.equal(q.creditCents, covered.count * price);
+      assert.ok(q.creditCents <= Math.ceil(covered.count * price * 1.08875));
+      for (const text of Object.values(q.policy.sentences)) assert.ok(text === "" || (/^[A-Z$0-9].*\.$/.test(text) && !/[!\u2014\u2013]|undefined|null|NaN/.test(text)), text);
+      const rows = q.dueNowCents ? [paid("deposit", q.dueNowCents)] : [];
+      const money = { paid: q.dueNowCents, gift: q.giftCents, held: 0 };
+      const b = { quote: q, fee_done: false };
+      const inTime = E.cancelOutcome(b, rows, THU - 24 * HOUR, p);
+      assert.deepEqual([inTime.refundCents, inTime.returnGiftCents, inTime.returnCredit, inTime.feeCents], [q.dueNowCents, q.giftCents, true, 0]);
+      const late = E.cancelOutcome(b, rows, THU, p);
+      settles(late, money);
+      if (type !== "none") assert.equal(late.returnCredit, false);
+      settles(E.noShowOutcome(b, rows, p), money);
+    }
   });
 });
 
@@ -1692,15 +1835,17 @@ describe("the live line", () => {
   const order = (number, status, more) => ({ number, status, pickup_at: at("2027-01-04", "12:30"), ...more });
   const noon = at("2027-01-04", "12:03");
   test("a kitchen: serving, next, ahead, ready", () => {
-    const orders = [order(41, "ready"), order(42, "making"), order(43, "received"), order(44, "received"), order(45, "pending")];
-    assert.deepEqual(E.line(c, { orders }, noon), { serving: 42, next: 46, ahead: 3, readyAt: at("2027-01-04", "12:20"), paused: false });
+    // An order now is ready at 12:20. The one for 12:10 and the one for 12:20 go first, the one for 12:30 does not.
+    const due = (clock) => ({ pickup_at: at("2027-01-04", clock) });
+    const orders = [order(41, "ready"), order(42, "making", due("12:10")), order(43, "received", due("12:20")), order(44, "received"), order(45, "pending", due("12:10"))];
+    assert.deepEqual(E.line(c, { orders }, noon), { serving: 42, next: 46, ahead: 2, readyAt: at("2027-01-04", "12:20"), paused: false });
   });
   test("an empty kitchen", () => {
     assert.deepEqual(E.line(shop({ order: { firstNumber: 100 } }), {}, noon), { serving: null, next: 100, ahead: 0, readyAt: at("2027-01-04", "12:20"), paused: false });
     assert.equal(E.line(c, {}, noon).next, 1);
   });
   test("yesterday's and tomorrow's numbers are not today's", () => {
-    const orders = [order(90, "ready", { pickup_at: at("2027-01-03", "12:00") }), order(7, "making"), order(95, "received", { pickup_at: at("2027-01-05", "12:00") })];
+    const orders = [order(90, "ready", { pickup_at: at("2027-01-03", "12:00") }), order(7, "making", { pickup_at: noon }), order(95, "received", { pickup_at: at("2027-01-05", "12:00") })];
     const l = E.line(c, { orders }, noon);
     assert.deepEqual([l.serving, l.next, l.ahead], [7, 8, 1]);
   });
@@ -2065,6 +2210,18 @@ describe("messages", () => {
     const sent = E.message("gift_sent", full, c);
     assert.ok(!sent.text.includes(full.shown) && !sent.sms.includes(full.shown));
   });
+  test("a gift: the buyer reads the last four characters, whatever is handed in", () => {
+    assert.ok(E.message("gift_sent", full, c).text.includes("Its code ends in NPQR."));
+    const known = E.message("gift_sent", { links, hint: "wxyz" }, c);
+    assert.ok(known.text.includes("Its code ends in WXYZ."));
+    assert.ok(!E.message("gift_sent", { links }, c).text.includes("ends in"));
+  });
+  test("a gift: the person who gets it has a link with the code after the #", () => {
+    const url = "https://s.test/gift.html#c=ABCDEFGHJKLMNPQR";
+    const m = E.message("gift_delivery", { ...full, links: { gift: url, site: links.site } }, c);
+    assert.ok(m.text.includes("See your gift card: " + url));
+    assert.ok(m.sms.endsWith("Open it: " + url));
+  });
   test("sign-in: the link, once", () => {
     const m = E.message("sign_in", { firstName: "Rosa", links: { account: links.account } }, c);
     assert.ok(m.text.includes(links.account) && /15 minutes/.test(m.text));
@@ -2304,12 +2461,46 @@ describe("catering that shares its places, with hours to choose from", () => {
 describe("a kitchen that is busy", () => {
   const c = shop({ order: { perAheadMinutes: 3 } });
   const noon = at("2027-01-04", "12:00");
-  const orders = (count, status, day = "2027-01-04") => Array.from({ length: count }, (_, i) => ({ number: i + 1, status, pickup_at: at(day, "15:00") }));
+  const orders = (count, status, day = "2027-01-04", clock = "12:10") => Array.from({ length: count }, (_, i) => ({ number: i + 1, status, pickup_at: at(day, clock) }));
   const ready = (state, config = c) => show(E.pickup(config, [{ id: "taco" }], state, noon, "asap").readyAt).slice(11);
   test("each order still to be made adds its minutes", () => {
     assert.equal(ready({}), "12:20"); // 15 minutes, on the grid
     assert.equal(ready({ orders: orders(5, "received") }), "12:30"); // 15 + 5 x 3 = 30
     assert.equal(ready({ orders: orders(6, "making") }), "12:40"); // 33
+  });
+  test("a lunch does not wait for tonight's dinners", () => {
+    assert.equal(ready({ orders: orders(9, "received", "2027-01-04", "19:00") }), "12:20");
+    assert.equal(ready({ orders: [...orders(9, "received", "2027-01-04", "19:00"), ...orders(5, "received")] }), "12:30");
+  });
+  test("each one that counts moves the time on, and so may let the next one in", () => {
+    // Alone 12:15, so 12:20. The three for 12:20 make it 12:24, so 12:30, and the one for 12:30 makes it 12:27: still 12:30.
+    // The one for 12:40 stays behind.
+    const some = [...orders(3, "received", "2027-01-04", "12:20"), ...orders(1, "making", "2027-01-04", "12:30"), ...orders(1, "received", "2027-01-04", "12:40")];
+    assert.equal(ready({ orders: some }), "12:30");
+    assert.equal(ready({ orders: some.slice().reverse() }), "12:30"); // whatever order they are handed in
+    const line = E.line(c, { orders: some }, noon);
+    assert.deepEqual([line.ahead, show(line.readyAt).slice(11)], [4, "12:30"]);
+    // Ten minutes each: 12:20, 12:35 (12:40), 12:45 (12:50), 12:55 (1 PM), 1:05 (1:10): all five go first.
+    const slow = shop({ order: { perAheadMinutes: 10 } });
+    assert.equal(E.line(slow, { orders: some }, noon).ahead, 5);
+    assert.equal(ready({ orders: some }, slow), "13:10");
+  });
+  test("orders placed one after the other line up", () => {
+    const state = { orders: [] };
+    const seen = [];
+    for (let i = 0; i < 5; i += 1) {
+      const next = E.pickup(c, [{ id: "taco" }], state, noon, "asap").readyAt;
+      seen.push(show(next).slice(11));
+      state.orders.push({ number: i + 1, status: "received", pickup_at: next });
+    }
+    assert.deepEqual(seen, ["12:20", "12:20", "12:30", "12:30", "12:30"]); // ready at 12:15, 12:18, 12:21, 12:24, 12:27
+  });
+  test("after midnight the evening's orders are still ahead", () => {
+    const late = shop({ hours: { 5: ["17:00", "26:00"] }, order: { perAheadMinutes: 10 } });
+    const now = at("2027-01-09", "00:05"); // the Friday night
+    const last = [{ number: 80, day: "2027-01-08", status: "making", pickup_at: at("2027-01-08", "23:50") }, { number: 12, status: "received", pickup_at: at("2027-01-08", "12:00") }];
+    assert.equal(show(E.pickup(late, [{ id: "taco" }], { orders: last }, now, "asap").readyAt).slice(11), "00:30"); // 0:05 + 15 + 10
+    assert.equal(E.line(late, { orders: last }, now).ahead, 1); // one forgotten since noon is not
   });
   test("ready, unpaid and tomorrow's orders do not", () => {
     assert.equal(ready({ orders: [...orders(6, "ready"), ...orders(6, "pending"), ...orders(6, "received", "2027-01-05")] }), "12:20");
@@ -2365,12 +2556,86 @@ describe("bundles", () => {
     const q = good(c, { kind: "order", lines: [{ id: "concha", qty: 12, options: ["salsa"] }] });
     assert.deepEqual([q.subtotalCents, q.totalCents], [3900, 3600]); // 2700 and 12 x 75
   });
-  test("a code or a bundle, whichever takes more off", () => {
-    const codes = [{ code: "FIVE", percent: 5 }, { code: "HALF", percent: 50 }];
-    const both = make([dozen], { codes });
-    const five = buy({ concha: 12 }, both, { code: "FIVE" }); // 150 against 300
-    assert.deepEqual([five.discountCents, five.discountLabel, five.discountCode], [300, "A dozen", null]);
-    assert.equal(buy({ concha: 12 }, both, { code: "HALF" }).discountCents, 1500);
+  const codes = [{ code: "TEN", percent: 10 }, { code: "FIVE", cents: 500 }];
+  const pair = { id: "pair", name: "Two drinks", bundle: { items: ["coffee"], count: 2, cents: 700 } };
+  const took = (q) => q.discounts.map((one) => [one.kind, one.id, one.label, one.cents]);
+  test("a code takes nothing off what is in a bundle, and is kept for another day", () => {
+    const q = buy({ concha: 12 }, make([dozen], { codes }), { code: "TEN" });
+    assert.deepEqual([took(q), q.discountLabel, q.discountCode], [[["bundle", "dozen", "A dozen", 300]], "A dozen", null]);
+    addsUp(q);
+  });
+  test("different bundles in one order all count, and a code on the rest", () => {
+    // 12 conchas 3000 for 2700. 2 coffees 800 for 700, the third is 400. 10% of that 400 = 40.
+    const q = buy({ concha: 12, coffee: 3 }, make([dozen, pair], { codes }), { code: "TEN" });
+    assert.deepEqual(took(q), [["bundle", "dozen", "A dozen", 300], ["bundle", "pair", "Two drinks", 100], ["code", "TEN", "TEN", 40]]);
+    assert.deepEqual([q.subtotalCents, q.discountCents, q.totalCents, q.discountCode, q.discountLabel], [4200, 440, 3760, "TEN", "A dozen, Two drinks and TEN"]);
+    addsUp(q);
+  });
+  test("pieces over: the cheapest stay out, with their extras", () => {
+    // 5 orejas at 300 and 9 conchas at 250, each with salsa 75. The dozen is 5 orejas and 7 conchas: 3250 for 2700.
+    // 2 conchas are over: 2 x 325 = 650, and 10% of it is 65. The salsa on the dozen is paid in full.
+    const q = good(make([dozen], { codes }), { kind: "order", code: "TEN", lines: [{ id: "concha", qty: 9, options: ["salsa"] }, { id: "oreja", qty: 5, options: ["salsa"] }] });
+    assert.deepEqual([q.subtotalCents, took(q).map((one) => one[3]), q.totalCents], [4800, [550, 65], 4185]);
+    addsUp(q);
+  });
+  test("an extra that is charged once goes with the pieces that are over", () => {
+    const box = make([dozen], { codes, items: [{ id: "concha", name: "Concha", group: "Pan dulce", priceCents: 250, options: ["wash"] }] });
+    const off = (qty) => good(box, { kind: "order", code: "TEN", lines: [{ id: "concha", qty, options: ["wash"] }] }).discounts.map((one) => one.cents);
+    assert.deepEqual(off(12), [300]);
+    assert.deepEqual(off(13), [300, 75]); // 10% of 250 + 500
+  });
+  test("a code in cents never takes more than what is in no bundle", () => {
+    const q = buy({ concha: 12, coffee: 1 }, make([dozen], { codes }), { code: "FIVE" });
+    assert.deepEqual([took(q).map((one) => one[3]), q.totalCents], [[300, 400], 2700]);
+  });
+  test("a bundle, and the better of a code and one other deal", () => {
+    const early = { id: "early", name: "Early price", percent: 20, on: "items" };
+    const q = buy({ concha: 12, coffee: 1 }, make([early, dozen], { codes }), { code: "TEN" }); // 20% of 400 beats 10%
+    assert.deepEqual([took(q), q.discountCode], [[["bundle", "dozen", "A dozen", 300], ["deal", "early", "Early price", 80]], null]);
+  });
+  test("tax: taxed and untaxed things in one bundle share what it takes off", () => {
+    // 450 taxed and 300 not, together 600 instead of 750. The taxed one's share of the 150 is 90: 10% of 360 = 36.
+    const deals = [{ id: "lunch", name: "Lunch", bundle: { items: ["taco", "soda"], count: 2, cents: 600 } }];
+    const tax = { percent: 10, on: ["items"] };
+    const lunch = shop({ deals, tax, codes });
+    const q = buy({ taco: 1, soda: 1 }, lunch);
+    assert.deepEqual([q.discountCents, q.taxCents, q.totalCents], [150, 36, 636]);
+    // With a taco more and 10% off it: 360 + 405 = 765 is taxed, 76.5 so 77.
+    const more = buy({ taco: 2, soda: 1 }, lunch, { code: "TEN" });
+    // The dearest first: both tacos make the lunch (900 for 600), and the soda is over: 30 off.
+    assert.deepEqual([took(more).map((one) => one[3]), more.taxCents, more.totalCents], [[300, 30], 60, 930]);
+    addsUp(more);
+  });
+  test("a piece is in one bundle at most, and the better way to share them is found", () => {
+    // Three conchas for 600 saves 150. Any two of the bread for 420 saves 80, or 130 with two orejas.
+    const three = { id: "three", name: "Three", bundle: { items: ["concha"], count: 3, cents: 600 } };
+    const two = { id: "two", name: "Two", bundle: { group: "Pan dulce", count: 2, cents: 420 } };
+    const both = make([three, two]);
+    assert.deepEqual(took(buy({ concha: 3 }, both)).map((one) => one[3]), [150]);
+    assert.deepEqual(took(buy({ concha: 5 }, both)).map((one) => one[3]), [150, 80]);
+    assert.deepEqual(took(buy({ concha: 4 }, both)).map((one) => one[3]), [160]); // two and two, not three and one over
+    assert.deepEqual(took(buy({ concha: 4 }, make([two, three]))).map((one) => one[3]), [160]);
+  });
+  test("a second bundle on the menu never makes an order dearer, and all of it adds up", () => {
+    let seed = 23;
+    const roll = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+    const names = ["concha", "oreja", "cuerno", "coffee", "soda"];
+    for (let i = 0; i < 400; i += 1) {
+      const bundle = (id) => ({ id, name: id, bundle: { ...(roll(2) ? { group: "Pan dulce" } : { items: names.filter(() => roll(2)).concat("concha").filter((one, at, all) => all.indexOf(one) === at) }), count: 2 + roll(5), cents: 300 + roll(1200) } });
+      const goods = [...items, { id: "coffee", name: "Coffee", group: "Drinks", priceCents: 400, options: ["wash"] }, { id: "soda", name: "Soda", group: "Drinks", priceCents: 310, taxable: false }];
+      const base = { items: goods, codes: [{ code: "XY", ...(roll(2) ? { percent: roll(101) } : { cents: roll(900) }) }], tax: { percent: [0, 7.75, 10.25][roll(3)], on: ["items"] } };
+      const [one, two] = [bundle("one"), bundle("two")];
+      const rate = { id: "rate", name: "Rate", percent: 5 + roll(20), on: "items" };
+      const lines = names.filter(() => roll(4)).map((id) => ({ id, qty: 1 + roll(9), options: id === "soda" ? [] : id === "coffee" ? ["wash"].slice(roll(2)) : ["salsa"].slice(roll(2)) }));
+      if (!lines.length) continue;
+      const request = { kind: "order", lines, code: roll(2) ? "XY" : undefined, tipPercent: roll(25), giftCode: roll(2) ? "G" : undefined };
+      const of = (deals, asked = request) => { const q = good(make(deals, base), asked, { gift: { balanceCents: 1 + roll(4000) } }); addsUp(q); return q; };
+      const q = of(roll(2) ? [one, two] : [one, rate, two]);
+      const bundles = (quoted) => quoted.discounts.filter((cut) => cut.kind === "bundle").reduce((all, cut) => all + cut.cents, 0);
+      const alone = Math.max(bundles(of([one])), bundles(of([two])));
+      assert.ok(bundles(q) >= alone, bundles(q) + " is less than " + alone);
+      assert.ok(q.taxCents <= Math.ceil((q.subtotalCents - q.discountCents) * 0.1025));
+    }
   });
   test("by a list of items, on its days, and taxed on what is paid", () => {
     const d = make([{ id: "d", name: "Three", days: [1], bundle: { items: ["concha"], count: 3, cents: 600 } }], { tax: { percent: 10, on: ["items"] } });
@@ -2552,4 +2817,32 @@ test("a length of time reads in hours up to 47 and in days from 48 on", () => {
     const late = good(c, book({ slot: { start: NOW + 30 * MIN } })).policy.sentences.cancel;
     assert.ok(late.startsWith("Your visit is less than " + text + " away, so it is too late"), late);
   }
+});
+
+test("minutes read as hours and days when there are many", () => {
+  const words = [[1, "1 minute"], [90, "90 minutes"], [119, "119 minutes"], [120, "2 hours"], [150, "2 hours and 30 minutes"], [1440, "24 hours"], [2880, "2 days"]];
+  for (const [graceMinutes, text] of words) {
+    assert.ok(good(shop({ policy: { ...DEPOSIT, graceMinutes } }), book()).policy.sentences.cancel.includes("always for " + text + " after booking"), text);
+    assert.ok(E.message("booking_late", { minutes: graceMinutes }, shop()).text.includes("about " + text + " late"), text);
+  }
+});
+
+test("a question can not have a name the server refuses", () => {
+  const cut = (question) => ({ services: [{ id: "cut", name: "Cut", minutes: 45, priceCents: 4500, questions: [question] }] });
+  for (const id of ["card", "number", "cvc", "cvv", "exp", "expiry", "cardnumber"]) {
+    says(cut({ id, label: "Which one?" }), "services[0].questions[0].id can not be card, number");
+    says({ forms: [{ id: "f", name: "F", fields: [{ id, label: "Which one?" }] }] }, "forms[0].fields[0].id can not be");
+    says({ visitFields: [{ id: "ok", label: "Fine" }, { id, label: "Which one?" }] }, "visitFields[1].id can not be");
+    says(cut({ id: "map", label: "Where?", type: "map", parts: [{ id, name: "Here" }], marks: [{ id: "x", name: "X" }] }), "questions[0].parts[0].id can not be");
+  }
+  shop(cut({ id: "plate-number", label: "Plate" }));
+});
+
+test("the drawing of a map question reaches the page, a note next to it does not", () => {
+  const figure = { views: [{ id: "front", name: "Front", viewBox: "0 0 10 10", outline: "M0 0", parts: [{ id: "neck", name: "Neck", d: "M1 1", note: "x" }], note: "x" }], marks: [{ id: "sore", name: "Sore", fill: "#f00", rings: 2 }], note: "x" };
+  const c = shop({ services: [{ id: "cut", name: "Cut", minutes: 45, priceCents: 4500, questions: [{ id: "where", label: "Where?", type: "map", parts: [{ id: "neck", name: "Neck" }], marks: [{ id: "sore", name: "Sore" }], figure }] }] });
+  assert.deepEqual(c.services[0].questions[0].figure, figure);
+  const open = E.publicConfig(c);
+  assert.deepEqual(open.services[0].questions[0].figure, { views: [{ id: "front", name: "Front", viewBox: "0 0 10 10", outline: "M0 0", parts: [{ id: "neck", name: "Neck", d: "M1 1" }] }], marks: [{ id: "sore", name: "Sore", fill: "#f00", rings: 2 }] });
+  assert.deepEqual(E.publicConfig(E.normalize(open)), open);
 });

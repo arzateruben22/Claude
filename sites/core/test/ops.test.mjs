@@ -132,6 +132,9 @@ test("register refuses what would leave a hole", () => {
   bad({ who: "public", args: { client: { card: "id" } }, run }, /can not be called card/);
   bad({ who: "public", args: {}, run, write: true }, /unknown: write/);
   bad({ who: "public", args: {}, run, writes: "yes" }, /writes/);
+  bad({ who: "staff", args: {}, run, station: "yes" }, /station/);
+  // A station is never an owner and never a customer, so the word there can only be a mistake.
+  for (const who of ["owner", "public", "client", "system"]) bad({ who, args: {}, run, station: true }, /station/);
   bad(null, /not an operation/);
   assert.ok(!Ops.list().some((entry) => entry.name === "test.bad"));
 });
@@ -144,14 +147,16 @@ test("register refuses a name used twice, and keeps nothing of a map with a mist
   assert.ok(!Ops.list().some((entry) => entry.name === "test.first"));
 });
 
-test("list says who, limit, args and writes, and fills in the limit that was left out", () => {
+test("list says who, limit, args, writes and station, and fills in the limit that was left out", () => {
   const run = async () => ({});
   Ops.register({
     "test.list.a": { who: "public", args: { a: "id" }, run }, "test.list.b": { who: "owner", args: {}, writes: true, run },
-    "test.list.c": { who: "system", args: {}, run }, "test.list.d": { who: "public", limit: "start", args: {}, run }
+    "test.list.c": { who: "system", args: {}, run }, "test.list.d": { who: "public", limit: "start", args: {}, run },
+    "test.list.e": { who: "staff", station: true, args: {}, run }
   });
   const by = Object.fromEntries(Ops.list().map((entry) => [entry.name, entry]));
-  assert.deepEqual(by["test.list.a"], { name: "test.list.a", who: "public", limit: "read", args: { a: "id" }, writes: false });
+  assert.deepEqual(by["test.list.a"], { name: "test.list.a", who: "public", limit: "read", args: { a: "id" }, writes: false, station: false });
+  assert.equal(by["test.list.e"].station, true);
   assert.equal(by["test.list.b"].limit, "staff");
   assert.equal(by["test.list.b"].writes, true);
   assert.equal(by["test.list.c"].limit, null);
@@ -213,6 +218,46 @@ test("ctx.demo: only true counts, and the shop file can not switch it on", async
   assert.equal((await Ops.call(demo, "staff.pin", { pin: "2468" })).ok, true);
   assert.equal((await Ops.call(demo, "admin.demo.reset", {})).ok, true);
   assert.equal((await Ops.call(demo, flagged, {})).ok, true);
+});
+
+const STATION = { kind: "staff", staff: { id: "st_tablet", role: "station", active: true }, session: { id: "ss_tablet" } };
+
+test("a station gets into operations marked station: true and into nothing else", async () => {
+  const w = world();
+  const counter = op({ who: "staff", station: true, run: async (ctx) => ({ as: ctx.auth.staff.id }) });
+  assert.equal((await Ops.call(w.ctx(STATION), counter, {})).as, "st_tablet");
+  assert.equal((await Ops.call(w.ctx(STAFF), counter, {})).ok, true, "people can still use it");
+  assert.equal((await Ops.call(w.ctx(OWNER), counter, {})).ok, true);
+  for (const definition of [{ who: "staff" }, { who: "staff", station: false }, { who: "owner" }]) {
+    let ran = false;
+    const answer = await Ops.call(w.ctx(STATION), op(Object.assign({ run: async () => { ran = true; } }, definition)), {});
+    assert.equal(answer.error.code, "not_allowed");
+    plainWords(answer.error.message);
+    assert.equal(ran, false);
+  }
+  assert.equal((await Ops.call(w.ctx(STATION), op({ who: "client" }), {})).error.code, "sign_in");
+  assert.equal((await Ops.call(w.ctx(STATION), op({ who: "system" }), {})).error.code, "not_allowed");
+  const off = Object.assign({}, STATION, { staff: Object.assign({}, STATION.staff, { active: false }) });
+  assert.equal((await Ops.call(w.ctx(off), counter, {})).error.code, "sign_in");
+});
+
+test("a station that asks a public operation is a visitor there: none of what staff may do on the site", async () => {
+  const w = world();
+  const name = op({ writes: true, run: async (ctx) => ({ kind: ctx.auth.kind, staff: ctx.auth.staff || null }) });
+  assert.deepEqual(await Ops.call(w.ctx(STATION), name, {}), { ok: true, kind: "public", staff: null });
+  assert.equal((await Ops.call(w.ctx(STAFF), name, {})).kind, "staff");
+  const rows = await w.store.find("audit", {}, { order: "created_at" });
+  assert.deepEqual(rows.map((row) => row.staff_id).sort(), ["st_staff", "st_tablet"], "the audit still names the device");
+});
+
+test("a role nobody knows opens nothing", async () => {
+  const w = world();
+  for (const role of [null, undefined, "", "Owner", "admin", "constructor"]) {
+    const auth = { kind: "staff", staff: { id: "st_x", role, active: true }, session: { id: "ss_x" } };
+    for (const definition of [{ who: "staff" }, { who: "staff", station: true }, { who: "owner" }]) {
+      assert.equal((await Ops.call(w.ctx(auth), op(definition), {})).error.code, "not_allowed", String(role));
+    }
+  }
 });
 
 /* ---------- the order of the checks, and what comes back ---------- */
@@ -469,6 +514,70 @@ test("valid: cleaning", () => {
   assert.ok(Object.is(good("int:-5:5", -0), 0));
 });
 
+test("valid: one address has one spelling, so a look-alike letter is not somebody else's email", () => {
+  // The Kelvin sign turns into a plain k in small letters: typed like this, the address would find Mike's record
+  // while the sign-in link went to a mailbox of the person who typed it.
+  assert.equal(good("email", "mi\u212ae@example.com"), "miKe@example.com");
+  assert.equal(good("email", "\uff41na@example.com"), "ana@example.com");
+  assert.equal(good("email", "ana@exam\u017fite.com"), "ana@examsite.com");
+  for (const odd of ["ana\uff20example.com\u0000", "a\u200bna@example.com", "ana@example.com\ud800", "ana\u2024\u2024x@example.com"]) refused("email", odd);
+});
+
+test("valid: letters that can not be seen hide nothing", () => {
+  for (const empty of ["\u200b", "\u200b\u200d", "\u00ad", "\ufe0f", "...", "- -"]) refused("name", empty);
+  refused("name", "evil\u200b.com");
+  refused("name", "Ana 4242\u200b4242\u200b4242\u200b4242");
+  for (const spec of ["text:200", "json:400"]) {
+    refused(spec, "4242\u200b4242\u200b4242\u200b4242");
+    refused(spec, "4242\u20604242\u20604242\u20604242");
+  }
+  assert.equal(good("text:50", "family \ud83d\udc68\u200d\ud83d\udc67 here"), "family \ud83d\udc68\u200d\ud83d\udc67 here", "joined emoji stay whole");
+  good("name", "\u0646\u06cc\u200c\u0644\u0648\u0641\u0631"); // Persian needs the invisible joiner
+});
+
+test("valid: nothing the database can not keep gets through any type", () => {
+  const nasty = ["a\u0000b", "\u0000", "a\ud83d", "\ude00a", "\ud83d\ud83d\ude00", "x\udfff\ud800y", "a\u202eb", "\ufffe", "4\u0000242"];
+  const specs = ["id", "uuid", "token", "code", "name", "email", "phone", "postal", "lang", "date", "text:50", "json:500", "enum:a|b", "choices", "person", "address", "vehicle", "lines", "slot", "file"];
+  const wraps = [
+    (text) => text, (text) => [text], (text) => ({ [text]: "a" }), (text) => ({ a: text }), (text) => ({ name: text }), (text) => ({ name: "Ana", email: text + "@example.com" }),
+    (text) => ({ line1: text }), (text) => ({ make: text }), (text) => [{ id: "a", note: text }], (text) => [{ id: "a", variants: { size: text } }], (text) => ({ deep: [{ deeper: text }] })
+  ];
+  const broken = (value) => {
+    if (typeof value === "string") return /\u0000|\p{Surrogate}/u.test(value);
+    return value !== null && typeof value === "object" && Object.keys(value).some((key) => broken(key) || broken(value[key]));
+  };
+  let taken = 0;
+  for (const spec of specs) for (const wrap of wraps) for (const text of nasty) {
+    const result = Ops.valid(spec, wrap(text));
+    if (!result.ok) continue;
+    taken += 1;
+    assert.ok(!broken(result.value), spec + " let through " + JSON.stringify(wrap(text)));
+  }
+  assert.ok(taken > 50, "some of it was cleaned and taken");
+});
+
+test("valid: whatever shape it has, an answer comes at once", () => {
+  const nest = (levels, wrap) => { let value = "x"; for (let i = 0; i < levels; i++) value = wrap(value); return value; };
+  const cases = [
+    ["lines", Array.from({ length: 10000 }, () => ({ id: "a", qty: 1 }))],
+    [{ a: "json:500" }, { a: nest(40, (inner) => ({ a: inner })) }],
+    [{ a: "json:500" }, { a: nest(40, (inner) => [inner]) }],
+    [{ a: "json:500" }, { a: nest(20000, (inner) => [inner]) }],
+    [{ a: "json:500" }, { a: new Array(1000000).fill(0) }],
+    [{ a: "json:500" }, { a: Object.fromEntries(Array.from({ length: 200000 }, (none, i) => ["k" + i, 1])) }],
+    ["json:500", "1 ".repeat(3000000)],
+    [{ a: "json:500" }, { a: new Array(3000).fill("1 ".repeat(300)) }]
+  ];
+  for (const [spec, value] of cases) {
+    const started = performance.now();
+    refused(spec, value);
+    const took = performance.now() - started;
+    assert.ok(took < 250, JSON.stringify(spec) + " took " + Math.round(took) + " ms");
+  }
+  // The largest lists the core really sends are far below the stop.
+  good([{ name: "name", email: "email?", tags: ["text:30", 20, "?"] }, 200], Array.from({ length: 200 }, (none, i) => ({ name: "Ana", email: "a" + i + "@example.com", tags: new Array(20).fill("vip") })));
+});
+
 test("valid: field names in errors", () => {
   const spec = { client: "person", lines: "lines", slot: "slot", tags: ["id", 3, "?"], deep: { list: [{ at: "ms" }] } };
   const value = () => ({ client: { name: "Ana", email: "ana@example.com" }, lines: [{ id: "a", qty: 1 }], slot: { start: T0 }, deep: { list: [{ at: 1 }] } });
@@ -539,6 +648,8 @@ test("valid: the ready-made shapes", () => {
   refused("slot", { resourceId: "ana" }, "start");
   assert.deepEqual(good("person", { name: "Ana", email: "", phone: "714 555 0100" }), { name: "Ana", email: null, phone: "714 555 0100" });
   refused("person", { email: "ana@example.com" }, "name");
+  for (const [typed, kept] of [["es", "es"], ["en-US", "en-US"], ["ES-mx", "es-MX"], ["es-419", "es-419"], ["", null]]) assert.equal(good("person", { name: "Ana", lang: typed }).lang, kept);
+  for (const odd of ["spanish", "e", "en_US", "en-", "en-USA", "es,en", "<b>", 5, ["es"], "1s"]) refused("person", { name: "Ana", lang: odd }, "lang");
   assert.deepEqual(good("address", { line1: "1 Main St", postal: "90501" }), { line1: "1 Main St", postal: "90501" });
   refused("address", { city: "Torrance" }, "line1");
   assert.deepEqual(good("vehicle", { year: 2021, make: "Honda", size: "sedan", paintCode: "NH-731P" }), { year: 2021, make: "Honda", size: "sedan", paintCode: "NH-731P" });
@@ -619,12 +730,13 @@ test("the card check is the Luhn sum on 13 to 19 digits", () => {
 });
 
 test("arguments named after card details are refused at any depth, whatever the operation takes", async () => {
-  for (const name of ["card", "number", "cvc", "cvv", "exp", "CVC", "cardNumber", "card_number"]) {
+  for (const name of ["card", "number", "cvc", "cvv", "exp", "expiry", "CVC", "cardNumber", "card_number"]) {
     refused({ data: "json:500?" }, { [name]: "x" }, name.replace(/[^\w-]/g, ""));
     refused({ data: "json:500?" }, { data: { deep: [{ [name]: 1 }] } });
     refused({ client: "person" }, { client: { name: "Ana", [name]: "x" } }, "client." + name);
   }
   good({ cardId: "id", discard: "id", experience: "id" }, { cardId: "cd_a", discard: "a", experience: "b" });
+  good({ answers: "json:500" }, { answers: { "card-2": "a", number1: "b" } }); // names a shop's own question may have
   const w = world();
   let ran = false;
   const name = op({ args: { data: "json:500" }, run: async () => { ran = true; } });
@@ -678,6 +790,18 @@ test("limit start: 6 in 10 minutes for each contact, from any address, however i
   assert.equal((await Ops.call(from(50), name, { from: { name: "A", email: "ana@example.com" } })).error.code, "rate_limited", "a gift counts by who gives it");
   assert.equal((await Ops.call(from(51), name, { client: { name: "B", email: "ben@example.com" } })).ok, true);
   assert.equal(await countAllowed((i) => Ops.call(from(60 + i), name, { client: { name: "C", phone: i % 2 ? "714 555 0100" : "(714) 555-0100" } }), 6), 6, "by phone without an email");
+});
+
+test("a contact typed another way is still the same contact to the limits", async () => {
+  const w = world();
+  const start = op({ limit: "start", args: { client: "person" } });
+  const by = (n, client) => Ops.call(w.ctx(PUBLIC, { ip: "198.51.100." + n }), start, { client: Object.assign({ name: "Ana" }, client) });
+  const phones = ["714 555 0142", "(714) 555-0142", "+1 714 555 0142", "1-714-555-0142", "7145550142", "714.555.0142"];
+  for (let i = 0; i < 6; i++) assert.equal((await by(i, { phone: phones[i] })).ok, true);
+  assert.equal((await by(9, { phone: phones[2] })).error.code, "rate_limited");
+  const link = op({ limit: "link", args: { email: "email" } });
+  assert.equal((await Ops.call(w.ctx(PUBLIC, { ip: "198.51.100.20" }), link, { email: "ana@example.com" })).ok, true);
+  assert.equal((await Ops.call(w.ctx(PUBLIC, { ip: "198.51.100.21" }), link, { email: "\uff21na@example.com" })).error.code, "rate_limited", "a mailbox can not be filled with odd spellings");
 });
 
 test("limit link: 5 an hour for each address, 1 a minute and 3 an hour for each email", async () => {
@@ -734,6 +858,39 @@ test("limit guess: 10 wrong codes in 10 minutes, shared by every operation that 
   assert.equal((await Ops.call(w.ctx(), wrongGift, { code: "RIGHT" })).ok, true);
 });
 
+test("limit guess: wrong codes typed by staff count against that person, not against the shop's address", async () => {
+  const w = world();
+  const look = op({ who: "staff", station: true, args: { code: "code" }, run: async (ctx, args) => (args.code === "RIGHT" ? {} : Ops.fail("gift_invalid")) });
+  const visitor = op({ limit: "guess", args: { code: "code" }, run: async (ctx, args) => (args.code === "RIGHT" ? {} : Ops.fail("gift_invalid")) });
+  const code = async (auth, name, text) => { const r = await Ops.call(w.ctx(auth), name, { code: text }); return r.ok ? "ok" : r.error.code; };
+
+  // A customer on the shop's Wi-Fi uses up the address: the counter goes on.
+  for (let i = 0; i < 10; i++) assert.equal(await code(PUBLIC, visitor, "WRONG"), "gift_invalid");
+  assert.equal(await code(PUBLIC, visitor, "RIGHT"), "rate_limited");
+  assert.equal(await code(STAFF, look, "RIGHT"), "ok");
+  assert.equal(await code(STATION, look, "RIGHT"), "ok");
+
+  // And the other way round: ten by one person stop that person, in every session and at every address.
+  w.clock.advance(10 * MINUTE);
+  for (let i = 0; i < 9; i++) assert.equal(await code(STAFF, look, "WRONG"), "gift_invalid");
+  assert.equal(await code(STAFF, visitor, "WRONG"), "gift_invalid", "also when they use the public one");
+  assert.equal(await code(Object.assign({}, STAFF, { session: { id: "ss_other" } }), look, "RIGHT"), "rate_limited");
+  assert.equal((await Ops.call(w.ctx(STAFF, { ip: "198.51.100.4" }), look, { code: "RIGHT" })).error.code, "rate_limited");
+  assert.equal(await code(OWNER, look, "RIGHT"), "ok", "a colleague");
+  assert.equal(await code(PUBLIC, visitor, "RIGHT"), "ok", "a customer");
+  w.clock.advance(10 * MINUTE);
+  assert.equal(await code(STAFF, look, "RIGHT"), "ok");
+});
+
+test("a busy counter does not use up the shop's address on operations that take a code", async () => {
+  const w = world();
+  const look = op({ who: "staff", limit: "guess", args: { code: "code" } });
+  const visitor = op({ limit: "guess", args: { code: "code" } });
+  for (let i = 0; i < 250; i++) assert.equal((await Ops.call(w.ctx(STAFF), look, { code: "RIGHT" })).ok, true);
+  assert.equal((await Ops.call(w.ctx(), visitor, { code: "RIGHT" })).ok, true);
+  assert.equal(await countAllowed(() => Ops.call(w.ctx(STAFF), look, { code: "RIGHT" }), 350), 350, "600 a minute for each session, as for everything else");
+});
+
 test("a hundred wrong codes sent at the same moment do not slip past the guess limit", async () => {
   const w = world();
   let looked = 0;
@@ -765,6 +922,13 @@ test("if the limiter breaks, what writes is refused and reading goes on", async 
   assert.equal((await Ops.call(w.ctx(STAFF, { store }), op({ who: "staff", writes: true }), {})).ok, false);
   assert.equal((await Ops.call(w.ctx(STAFF, { store }), op({ who: "staff" }), {})).ok, true);
 
+  // Without a limiter a code could be guessed for as long as it takes, so nothing that takes one goes on, reading or not.
+  let looked = 0;
+  const seek = async () => { looked += 1; };
+  assert.equal((await Ops.call(w.ctx(PUBLIC, { store }), op({ limit: "guess", args: { code: "code" }, run: seek }), { code: "A" })).error.code, "rate_limited");
+  assert.equal((await Ops.call(w.ctx(PUBLIC, { store }), op({ args: { giftCode: "code?" }, run: seek }), { giftCode: "A" })).error.code, "rate_limited");
+  assert.equal(looked, 0);
+
   // Only the giving back breaks: the guess stays counted and the answer stands.
   const half = Object.assign({}, w.store, { bump: async () => { throw new Error("no"); } });
   assert.equal((await Ops.call(w.ctx(PUBLIC, { store: half }), op({ limit: "guess", args: { code: "code" } }), { code: "A" })).ok, true);
@@ -791,7 +955,12 @@ test("cutIp", () => {
   assert.equal(cut("fe80::1%eth0"), "fe80:0:0:0::/64");
   assert.equal(cut("[2001:db8:1:2::5]"), "2001:db8:1:2::/64");
   assert.equal(cut("::ffff:203.0.113.7"), "203.0.113.7", "an IPv4 address in IPv6 clothes is that one address");
-  for (const ip of ["2001:db8:1:2::5", "::1", "203.0.113.7"]) assert.equal(cut(cut(ip)), cut(ip), "cutting twice changes nothing");
+  // Some hosting platforms add the port. It is another one for every connection, so it must not count.
+  assert.equal(cut("203.0.113.7:51234"), "203.0.113.7");
+  assert.equal(cut("[2001:db8:1:2::5]:443"), "2001:db8:1:2::/64");
+  assert.equal(cut("::ffff:cb00:7107"), "203.0.113.7", "the same address written in hexadecimal");
+  assert.notEqual(cut("::ffff:cb00:7108"), cut("::ffff:cb00:7107"));
+  for (const ip of ["2001:db8:1:2::5", "::1", "203.0.113.7", "::ffff:cb00:7107"]) assert.equal(cut(cut(ip)), cut(ip), "cutting twice changes nothing");
 });
 
 test("ipHash: the same for a household, not the address, and nothing without one", async () => {
@@ -957,6 +1126,7 @@ test("link: the shop's own address, the page for it, and the token after the #",
   assert.equal(Ops.link(ctx, "account"), "https://shop.example/account.html");
   assert.equal(Ops.link(ctx, "order", token), "https://shop.example/order.html#o=tok_-en");
   assert.equal(Ops.link(ctx, "gift", token), "https://shop.example/gift.html#g=tok_-en");
+  assert.equal(Ops.link(ctx, "gift_code", "ABCD"), "https://shop.example/gift.html#c=ABCD");
   assert.equal(Ops.link(ctx, "pass", token), "https://shop.example/pass.html#g=tok_-en");
   assert.equal(Ops.link(ctx, "pay", token), "https://shop.example/pay.html#p=tok_-en");
   assert.equal(Ops.link(ctx, "wait", token), "https://shop.example/account.html#w=tok_-en");
@@ -1124,6 +1294,91 @@ test("a staff session ends after 30 minutes without use, and after 12 hours what
   assert.equal((await Ops.whoIs(w.ctx(), busy.session.token)).kind, "public");
 });
 
+const row0 = async (w, id) => (await w.store.find("sessions", { subject_id: id }))[0];
+
+test("keep: on the person's own phone, 14 days and 3 days without use", async () => {
+  const w = world();
+  const person = await w.store.insert("staff", { name: "Sam", role: "owner" });
+  const session = await w.store.tx((tx) => Ops.signIn(w.ctx(), tx, "staff", person.id, { keep: true }));
+  const kind = async () => (await Ops.whoIs(w.ctx(), session.token)).kind;
+  assert.equal(session.expiresAt, T0 + 14 * DAY);
+  assert.equal((await row0(w, person.id)).idle_minutes, 3 * 24 * 60);
+  w.clock.advance(3 * DAY - 1);
+  assert.equal(await kind(), "staff");
+  w.clock.advance(3 * DAY);
+  assert.equal(await kind(), "public");
+  const busy = await w.store.tx((tx) => Ops.signIn(w.ctx(), tx, "staff", person.id, { keep: true }));
+  for (let day = 0; day < 6; day++) {
+    w.clock.advance(2 * DAY);
+    assert.equal((await Ops.whoIs(w.ctx(), busy.token)).kind, "staff");
+  }
+  w.clock.set(busy.expiresAt - 1);
+  assert.equal((await Ops.whoIs(w.ctx(), busy.token)).kind, "staff");
+  w.clock.set(busy.expiresAt);
+  assert.equal((await Ops.whoIs(w.ctx(), busy.token)).kind, "public", "14 days whatever happens");
+  // Only true keeps, and a customer's session is what it is.
+  const plain = await Ops.signIn(w.ctx(), w.store, "staff", person.id, { keep: "yes" });
+  assert.equal(plain.expiresAt, w.clock.now() + 12 * HOUR);
+  const client = await w.store.insert("clients", { name: "Ana" });
+  assert.equal((await Ops.signIn(w.ctx(), w.store, "client", client.id, { keep: true })).expiresAt, w.clock.now() + 30 * DAY);
+});
+
+test("a station is signed in for 16 hours, standing still or not, and can not be kept longer", async () => {
+  const w = world();
+  const tablet = await w.store.insert("staff", { name: "Kitchen", role: "station" });
+  for (const options of [undefined, { keep: true }]) {
+    const start = w.clock.now();
+    const session = await w.store.tx((tx) => Ops.signIn(w.ctx(), tx, "staff", tablet.id, options));
+    assert.equal(session.expiresAt, start + 16 * HOUR);
+    w.clock.set(session.expiresAt - 1);
+    assert.equal((await Ops.whoIs(w.ctx(), session.token)).staff.role, "station");
+    w.clock.set(session.expiresAt);
+    assert.equal((await Ops.whoIs(w.ctx(), session.token)).kind, "public");
+  }
+});
+
+test("idle_minutes: whoIs goes by the row, and by half an hour when the row says nothing usable", async () => {
+  const w = world();
+  const person = await w.store.insert("staff", { name: "Sam" });
+  const lasts = async (idle, ms) => {
+    const session = await Ops.signIn(w.ctx(), w.store, "staff", person.id, { idle_minutes: idle });
+    w.clock.advance(ms);
+    return (await Ops.whoIs(w.ctx(), session.token)).kind === "staff";
+  };
+  assert.equal(await lasts(5, 5 * MINUTE - 1), true);
+  assert.equal(await lasts(5, 5 * MINUTE), false);
+  assert.equal(await lasts(60, 59 * MINUTE), true);
+  for (const nothing of [undefined, null, 0, -5]) {
+    assert.equal(await lasts(nothing, 30 * MINUTE - 1), true, String(nothing));
+    assert.equal(await lasts(nothing, 30 * MINUTE), false, String(nothing));
+  }
+});
+
+test("the time without use is written down at most once a minute", async () => {
+  const w = world();
+  const { row, session } = await signedIn(w, "staff");
+  let writes = 0;
+  const store = Object.assign({}, w.store, { update: (...args) => { writes += 1; return w.store.update(...args); } });
+  const use = () => Ops.whoIs(w.ctx(PUBLIC, { store }), session.token);
+  for (let i = 0; i < 30; i++) assert.equal((await use()).kind, "staff");
+  w.clock.advance(MINUTE - 1);
+  await use();
+  assert.equal(writes, 0, "signed in less than a minute ago");
+  w.clock.advance(1);
+  for (let i = 0; i < 30; i++) assert.equal((await use()).kind, "staff");
+  assert.equal(writes, 1);
+  assert.equal((await row0(w, row.id)).seen_at, T0 + MINUTE);
+});
+
+test("nobody is signed in who was switched off or removed", async () => {
+  const w = world();
+  const gone = await w.store.insert("staff", { name: "Sam", active: false });
+  for (const [kind, id] of [["staff", gone.id], ["staff", "st_nobody"], ["client", "cl_nobody"], ["client", gone.id]]) {
+    await stopped(() => Ops.signIn(w.ctx(), w.store, kind, id), "sign_in");
+  }
+  assert.deepEqual(await w.store.find("sessions"), []);
+});
+
 test("a client session lasts 30 days, used or not", async () => {
   const w = world();
   const { session } = await signedIn(w, "client");
@@ -1157,6 +1412,30 @@ test("a sign-in link or a staff code is not a session", async () => {
     const { token } = await linked(ctx, "sign_in", { kind, subject_id: row.id, expires_at: T0 + HOUR });
     assert.equal((await Ops.whoIs(ctx, token)).kind, "public");
   }
+});
+
+test("a key of one kind opens nothing of another", async () => {
+  const w = world();
+  const ctx = w.ctx();
+  const staff = await signedIn(w, "staff", { role: "owner" });
+  const client = await signedIn(w, "client");
+  const keys = [];
+  for (const kind of Object.keys(KINDS)) {
+    const fields = kind === "wait" ? { day: "2027-01-06" } : kind === "sign_in" ? { kind: "sign_in", subject_id: client.row.id, expires_at: T0 + 15 * MINUTE } : { status: "open" };
+    keys.push([kind, (await linked(ctx, kind, fields)).token]);
+  }
+  for (const [kind, token] of keys) assert.equal((await Ops.whoIs(ctx, token)).kind, "public", kind + " used as a session");
+  for (const [who, token] of [["staff", staff.session.token], ["client", client.session.token]]) {
+    for (const kind of Object.keys(KINDS)) assert.equal(await Ops.byToken(ctx, ctx.store, kind, token), null, who + " session used as " + kind);
+  }
+  // A row that waits for a staff code, or a session that is running, is no sign-in link, whatever hash is on it.
+  for (const kind of ["staff_code", "staff", "client", null]) {
+    const { token } = await linked(ctx, "sign_in", { kind, subject_id: staff.row.id, expires_at: T0 + HOUR });
+    assert.equal(await Ops.byToken(ctx, ctx.store, "sign_in", token), null, String(kind));
+  }
+  // The same id on both sides: a staff session never becomes the client with that id, nor the other way round.
+  await w.store.insert("clients", { id: staff.row.id, name: "Same id" });
+  assert.equal((await Ops.whoIs(ctx, staff.session.token)).client, null);
 });
 
 test("signOut ends every session of that person and nobody else's; with sessionId only that one", async () => {
@@ -1399,6 +1678,11 @@ test("idem: the first time nothing, the same again the row, other arguments a co
   assert.equal((await Ops.idem(ctx, w.store, "bookings", "3f2504e0-4f89-41d3-9a0c-0305e82c3302", args)).row, null);
 });
 
+test("idem: without a key nothing is looked up, so two requests that forgot theirs are never taken for one", async () => {
+  const w = world();
+  for (const key of [undefined, null, "", 5]) await assert.rejects(Ops.idem(w.ctx(), w.store, "bookings", key, {}), /needs the key/);
+});
+
 test("idem: the order inside a list matters", async () => {
   const w = world();
   const hash = async (lines) => (await Ops.idem(w.ctx(), w.store, "bookings", "k", { lines })).argsHash;
@@ -1621,10 +1905,14 @@ test("views: a gift card's balance and code go only to whoever holds the code", 
   assert.equal(hint.code, null);
   assert.equal(hint.shown, null);
   assert.equal(hint.hint, "MARK-code_hint");
+  assert.equal(hint.usesLeft, null, "what is left is only for whoever has the code");
+  assert.equal(hint.status, null, "and so is whether it was used");
   assert.equal(hint.serviceName, "Skin fade");
   const held = Ops.view.voucher(row, "public", { config: w.config, code: { code: "C", shown: "S-C", hash: "HASH", hint: "h" } });
   assert.equal(held.balanceCents, row.balance_cents);
   assert.equal(held.code, "C");
+  assert.equal(held.usesLeft, row.uses_left);
+  assert.equal(held.status, row.status);
   assert.equal(held.shown, "S-C");
   assert.ok(!JSON.stringify(held).includes("HASH"));
   assert.equal(Ops.view.voucher(row, "staff").code, null);
@@ -1895,12 +2183,57 @@ test("compose: a gift for someone else. They get the code, the giver never does"
   for (const part of ["Hi Ben,", "Ana sent you", "$50", "Enjoy it", shown]) assert.ok(toBen.text.includes(part), part + " in " + toBen.text);
   assert.ok(!toBen.text.includes(buyerToken), "the buyer's own link is not passed on");
   assert.ok(!toBen.text.includes("ana@example.com"));
+  assert.ok(toBen.text.includes("https://shop.example/gift.html#c=" + shown.replace(/^SKY-|-/g, "")), "a link that opens the card itself: " + toBen.text);
+  const seen = await Ops.compose(w.ctx(OWNER), delivery, { hidden: true });
+  assert.ok(!seen.text.includes("#c=") && !seen.text.includes(shown.slice(-4)), "the console never shows it");
   const sent = await Ops.say(ctx, w.store, "gift_sent", { purchase_id: purchase.id });
   assert.equal(sent.to_email, "ana@example.com");
   const toAna = await Ops.compose(ctx, sent);
   assert.ok(toAna.text.includes(buyerToken));
   assert.ok(!toAna.text.includes(shown));
   assert.ok(toAna.text.includes("goes out on") || toAna.text.includes("was sent"));
+});
+
+/* What compose hands to the engine, whatever the engine then does with it. */
+async function handed(ctx, message, options) {
+  const write = Engine.message;
+  let data = null;
+  Engine.message = (template, given, config) => { data = given; return write(template, given, config); };
+  try {
+    await Ops.compose(ctx, message, options);
+  } finally {
+    Engine.message = write;
+  }
+  return data;
+}
+
+test("compose: the two gift messages get what they need, and the buyer's has no way to the code", async () => {
+  const w = world();
+  const ctx = w.ctx(PUBLIC);
+  const purchase = await w.store.insert("purchases", { kind: "gift", status: "paid", contact: { name: "Ana", email: "ana@example.com" }, detail: { to: { name: "Ben", email: "ben@example.com" }, from: { name: "Ana" } } });
+  const voucher = await w.store.insert("vouchers", { id: ctx.id("vc"), kind: "gift", purchase_id: purchase.id, recipient: { name: "Ben", email: "ben@example.com" } });
+  const code = await Ops.voucherCode(ctx, voucher);
+  const send = (template) => Ops.say(ctx, w.store, template, { purchase_id: purchase.id, voucher_id: voucher.id });
+  const buyer = await handed(ctx, await send("gift_sent"));
+  assert.equal(buyer.hint, code.hint);
+  assert.equal(buyer.shown, null);
+  assert.ok(!JSON.stringify(buyer).includes(code.code) && !JSON.stringify(buyer).includes(code.shown));
+  assert.ok(buyer.links.gift.includes("#g="));
+  const other = await handed(ctx, await send("gift_delivery"));
+  assert.equal(other.shown, code.shown);
+  assert.equal(other.links.gift, Ops.link(ctx, "gift_code", code.code));
+  assert.deepEqual(Object.keys(other.links).sort(), ["gift", "site"], "nothing that belongs to the buyer");
+  const noPage = w.ctx(PUBLIC, { config: Object.assign({}, w.config, { links: {} }) });
+  assert.equal((await handed(noPage, await send("gift_delivery"))).links.gift, undefined, "a site without a gift page has no link to one");
+});
+
+test("compose: the language somebody asked for goes along, for a site that brings its own words", async () => {
+  const w = await booked({}, { contact: { name: "Ana", email: "ana@example.com", lang: "es" } });
+  const ctx = w.ctx(PUBLIC);
+  assert.equal((await handed(ctx, await Ops.say(ctx, w.store, "booking_confirmed", { booking_id: w.booking.id }))).lang, "es");
+  assert.equal((await handed(ctx, await Ops.say(ctx, w.store, "owner_alert", { booking_id: w.booking.id }, { data: { what: "booking" } }))).lang, null, "the owner did not ask for it");
+  const plain = await booked();
+  assert.equal((await handed(plain.ctx(PUBLIC), await Ops.say(plain.ctx(PUBLIC), plain.store, "booking_confirmed", { booking_id: plain.booking.id }))).lang, null);
 });
 
 test("compose: signing in", async () => {

@@ -189,8 +189,7 @@ test("nobody but staff gets in, and a station may do nothing here", async () => 
       assert.equal(answer.error.code, "sign_in", op.name);
     }
   }
-  await rig.refused("admin.today", {}, "not_allowed", station);
-  await rig.refused("admin.checkout.get", { bookingId: row.id }, "not_allowed", station);
+  for (const op of mine) await rig.refused(op.name, { id: row.id, bookingId: row.id }, "not_allowed", station);
   assert.equal((await rig.ok("staff.me", {}, station)).can.desk, false);
   await rig.check();
 });
@@ -499,6 +498,71 @@ test("closing a day: listed first, visits kept or cancelled with everything give
   await rig.check();
 });
 
+test("closing a day: only for the sum the owner was shown, and nothing changes when it is another", async () => {
+  const rig = await start(barber(), { at: "2027-01-03 09:00" });
+  const first = await online(rig, cut(), "2027-01-06 13:00", { resourceId: "ana" });        // $20 paid ahead
+  const ask = { date: "2027-01-06", then: "cancel" };
+  const shown = await rig.ok("admin.day.close", Object.assign({ preview: true }, ask), rig.owner);
+  assert.equal(shown.returnsCents, 2000);
+  const second = await online(rig, line("fade"), "2027-01-06 14:00", { resourceId: "ana" }); // $50 with Ana, $25 paid ahead
+  const idem = rig.idem();
+  const refused = await rig.refused("admin.day.close", Object.assign({ expectCents: shown.returnsCents, idem }, ask), "conflict", rig.owner);
+  assert.deepEqual([refused.cents, refused.field], [4500, "expectCents"]);
+  assert.deepEqual([(await booking(rig, first.id)).status, (await booking(rig, second.id)).status], ["confirmed", "confirmed"]);
+  assert.equal((await rig.rows("refunds")).length, 0);
+  assert.ok(!globalThis.CoreOps.configFrom(rig.shop, await rig.store.get("shops", rig.shop.id)).closed.includes("2027-01-06"), "the day is still open");
+  assert.equal((await rig.rows("audit", { action: "day.closed" })).length, 0);
+
+  const done = await rig.ok("admin.day.close", Object.assign({ expectCents: refused.cents, idem }, ask), rig.owner);
+  assert.deepEqual([done.bookings.length, done.returnsCents], [2, 4500]);
+  // The same press again gets its answer, though nothing is left to give back by now.
+  assert.deepEqual(await rig.ok("admin.day.close", Object.assign({ expectCents: refused.cents, idem }, ask), rig.owner), done);
+  await rig.refused("admin.day.close", { date: "2027-01-07", then: "cancel", idem }, "conflict", rig.owner);
+  await rig.check();
+});
+
+test("closing a day and keeping the visits gives nothing back, in the preview too", async () => {
+  const rig = await start(barber(), { at: "2027-01-03 09:00" });
+  const row = await online(rig, cut(), "2027-01-06 13:00", { resourceId: "ana" });
+  const ask = { date: "2027-01-06", then: "keep" };
+  const shown = await rig.ok("admin.day.close", Object.assign({ preview: true }, ask), rig.owner);
+  assert.deepEqual([shown.returnsCents, shown.bookings[0].returnsCents], [0, 0]);
+  await rig.ok("admin.day.close", Object.assign({ expectCents: 0 }, ask), rig.owner);
+  assert.equal((await booking(rig, row.id)).status, "confirmed");
+  await rig.check();
+});
+
+test("closing a day: the log that can not be changed holds no name, and a repeat still answers with the names", async () => {
+  const rig = await start(barber(), { at: "2027-01-03 09:00" });
+  await online(rig, cut(), "2027-01-06 13:00", { resourceId: "ana", client: { name: "Rosa Marin", email: "rosa@example.com" } });
+  const args = { date: "2027-01-06", then: "cancel", reason: "Rosa asked", idem: rig.idem() };
+  const done = await rig.ok("admin.day.close", args, rig.owner);
+  assert.equal(done.bookings[0].client, "Rosa Marin");
+  assert.ok(!JSON.stringify(await rig.rows("audit")).includes("Rosa"));
+  assert.deepEqual(await rig.ok("admin.day.close", args, rig.owner), done);
+  await rig.check();
+});
+
+test("closing a day: a visit booked while it was being closed is not missed", async () => {
+  const rig = await start(barber(), { at: "2027-01-03 09:00" });
+  await online(rig, cut(), "2027-01-06 13:00", { resourceId: "ana" });
+  const Ops = globalThis.CoreOps;
+  const real = Ops.book.cancel;
+  let late = null;
+  Ops.book.cancel = async (...args) => {
+    if (!late) late = (await byDesk(rig, line("shave"), "2027-01-06 15:00")).booking;
+    return real(...args);
+  };
+  try {
+    const done = await rig.ok("admin.day.close", { date: "2027-01-06", then: "cancel", expectCents: 2000 }, rig.owner);
+    assert.deepEqual([done.bookings.length, done.failed.map((row) => row.id)], [1, [late.id]]);
+    assert.match(done.message, /Cancel it by hand/);
+  } finally {
+    Ops.book.cancel = real;
+  }
+  await rig.check();
+});
+
 /* ---------- one booking ---------- */
 
 test("booking.get: the exact fields, the last three visits, and the story in plain words", async () => {
@@ -723,7 +787,8 @@ test("repeat: the same time on the clock across the change, clashes told apart, 
   assert.deepEqual(keys(made), list("ok made clashes"));
   assert.deepEqual(made.made.map((one) => one.start), ["2027-03-09 10:00", "2027-03-16 10:00", "2027-03-30 10:00"].map(rig.at));
   assert.deepEqual(made.clashes.map((one) => [one.date, one.code]), [["2027-03-23", "slot_taken"]]);
-  assert.deepEqual(keys(made.clashes[0]), list("date start code message"));
+  assert.deepEqual(keys(made.clashes[0]), list("date start why code message"));
+  assert.equal(made.clashes[0].why, "slot_taken");
   const first = await booking(rig, made.made[0].id);
   assert.deepEqual([first.repeat_of, first.quote.totalCents, first.resource_id, first.source], [row.id, 5200, "ana", "repeat"]);
   assert.equal(first.client_id, row.clientId, "the same person, though they left no email");
@@ -732,6 +797,74 @@ test("repeat: the same time on the clock across the change, clashes told apart, 
   assert.equal((await rig.rows("bookings", { repeat_of: row.id })).length, 3);
   await rig.refused("admin.booking.repeat", { id: row.id, everyWeeks: 1, count: 13 }, "bad_request", rig.staff);
   assert.equal((await booking(rig, inTheWay.id)).status, "confirmed");
+  await rig.check();
+});
+
+test("repeat: a visit paid with a credit is repeated with credits, and the rest is not made", async () => {
+  const rig = await start(spa(), { at: "2027-01-05 09:00" });
+  const buyer = rig.someone();
+  const pack = await rig.ok("pack.start", { packId: "five", client: buyer, idem: rig.idem() });
+  await rig.pay(pack.payment);
+  const client = await rig.asClient(buyer.email);
+  const left = async () => ((await globalThis.CoreOps.value.credits(rig.ctx(), rig.store, client.client.id))[0] || { left: 0 }).left;
+  const made = await rig.ok("admin.booking.new", { lines: line("session", { qty: 2 }), slot: { start: rig.at("2027-01-06 10:00") }, clientId: client.client.id, useCredit: true, pay: "none", idem: rig.idem() }, rig.staff);
+  assert.equal(await left(), 3);
+  // Two places a week, three visits left: one more week, and nobody is asked to pay for half of the next one.
+  const args = { id: made.booking.id, everyWeeks: 1, count: 3 };
+  const again = await rig.ok("admin.booking.repeat", args, rig.staff);
+  assert.deepEqual(again.made.map((row) => row.start), [rig.at("2027-01-13 10:00")]);
+  assert.deepEqual(again.clashes.map((row) => [row.start, row.why]), [[rig.at("2027-01-20 10:00"), "no_credit"], [rig.at("2027-01-27 10:00"), "no_credit"]]);
+  assert.equal(await left(), 1);
+  const second = await booking(rig, again.made[0].id);
+  assert.deepEqual([second.quote.creditUsed.count, globalThis.CoreEngine.due(second, []).dueCents], [2, 0]);
+  const twice = await rig.ok("admin.booking.repeat", args, rig.staff);
+  assert.deepEqual([twice.made.map((row) => row.id), twice.clashes.length, await left()], [[second.id], 2, 1]);
+  await rig.check();
+});
+
+test("repeat: a plan covers its number of visits, one a day", async () => {
+  const shop = spa();
+  shop.plans[0].perPeriod = 3;
+  const rig = await start(shop, { at: "2027-01-05 09:00" });
+  const buyer = rig.someone();
+  const plan = await rig.ok("plan.start", { planId: "monthly", client: buyer, idem: rig.idem() });
+  await rig.pay(plan.payment);
+  const id = (await rig.asClient(buyer.email)).client.id;
+  const made = await rig.ok("admin.booking.new", { lines: line("session"), slot: { start: rig.at("2027-01-06 10:00") }, clientId: id, useCredit: true, pay: "none", idem: rig.idem() }, rig.staff);
+  // They come on the 13th already, in the evening, with their second visit.
+  await rig.ok("admin.booking.new", { lines: line("session"), slot: { start: rig.at("2027-01-13 18:00") }, clientId: id, useCredit: true, pay: "none", idem: rig.idem() }, rig.staff);
+  const again = await rig.ok("admin.booking.repeat", { id: made.booking.id, everyWeeks: 1, count: 3 }, rig.staff);
+  assert.deepEqual(again.clashes.map((row) => [row.start, row.why]), [[rig.at("2027-01-13 10:00"), "no_credit"], [rig.at("2027-01-27 10:00"), "no_credit"]]);
+  assert.deepEqual(again.made.map((row) => row.start), [rig.at("2027-01-20 10:00")]);
+  assert.ok((await rig.rows("bookings")).every((row) => globalThis.CoreEngine.due(row, []).dueCents === 0));
+  await rig.check();
+});
+
+test("a card saved without signing in is offered at the checkout of its own booking and nowhere else", async () => {
+  const rig = await start(barber(), { at: "2027-01-05 08:00" });
+  const client = rig.someone();
+  const own = await online(rig, cut(), "2027-01-05 10:00", { resourceId: "ana", client });
+  await rig.store.update("cards", own.card_id, { guest: true });
+  const other = (await byDesk(rig, cut(), "2027-01-05 12:00", { client: undefined, clientId: own.client_id })).booking;
+  assert.equal((await checkout(rig, own.id)).card.last4, "4242");
+  const none = (await checkout(rig, other.id)).card;
+  assert.deepEqual([none.last4, none.mayCharge], [null, false]);
+  assert.ok(!JSON.stringify(await rig.ok("admin.booking.get", { id: other.id }, rig.staff)).includes(own.card_id));
+  await payRefused(rig, other.id, "saved_card", {}, "not_allowed");
+  assert.equal((await pay(rig, own.id, "saved_card")).status, "paid");
+  await rig.check();
+});
+
+test("nothing new is booked for a record that was erased", async () => {
+  const rig = await start(barber(), { at: "2027-01-05 08:00" });
+  const row = (await byDesk(rig, line("kids"), "2027-01-05 10:00")).booking;
+  rig.clock.set("2027-01-05 10:30");
+  await pay(rig, row.id, "cash");
+  await status(rig, row.id, "done");
+  await rig.ok("admin.client.erase", { id: row.clientId }, rig.owner);
+  await rig.refused("admin.booking.repeat", { id: row.id, everyWeeks: 1, count: 2 }, "not_allowed", rig.staff);
+  await rig.refused("admin.booking.new", { lines: line("kids"), slot: { start: rig.at("2027-01-08 11:00"), resourceId: "ana" }, clientId: row.clientId, client: { name: "Someone" }, pay: "none", idem: rig.idem() }, "not_found", rig.staff);
+  assert.equal((await rig.rows("bookings")).length, 1);
   await rig.check();
 });
 

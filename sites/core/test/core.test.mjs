@@ -713,6 +713,34 @@ async function signIn(page, email) {
   return ok(await page.core.account.open(token));
 }
 
+test("a link to pay the rest, with a tip: made by the shop, paid by the customer, and once is enough", async () => {
+  const shared = browser();
+  const page = openPage(shared, barber(), { at: TUESDAY });
+  const core = page.core;
+  const made = ok(await book(core));
+  ok(await core.pay.mount(page.put(), made.payment));
+  ok(await core.pay.confirm());
+  core.pay.unmount();
+  page.clock.now = made.booking.start;
+  ok(await core.staff.pin({ pin: "2468" }));
+  const day = plain(ok(await core.admin.today({ date: "2027-01-06" })));
+  const booking = Object.values(day).filter(Array.isArray).flat().find((one) => one.ref === made.booking.ref);
+  const sent = ok(await core.admin.checkout.pay({ bookingId: booking.id, method: "link", idem: core.idem() }));
+  assert.equal(sent.status, "link_sent");
+  const token = sent.checkout.link.url.split("#p=")[1];
+  const shown = ok(await core.pay.link(token));
+  const step = ok(await core.pay.linkStart(token, 500));
+  assert.equal(step.payment.amountCents, shown.payment.amountCents + 500);
+  ok(await core.pay.mount(page.put(), step.payment));
+  const paid = ok(await core.pay.confirm());
+  assert.equal(paid.status, "succeeded");
+  const after = plain(await core.pay.link(token));
+  assert.deepEqual([after.ok, after.paid], [true, true]);
+  // The same link opened again: there is nothing left to pay.
+  const again = ok(await core.pay.linkStart(token));
+  assert.equal(again.payment, null);
+});
+
 test("signing in, being signed in, signing out, and hearing it in another tab", async () => {
   const shared = browser();
   const page = openPage(shared, barber(), { at: TUESDAY });

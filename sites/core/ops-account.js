@@ -356,7 +356,8 @@
       nextBillAt: ends ? null : membership.period_end, nextBillCents: ends ? null : ((next || plan || {}).priceCents || null),
       endsAt: membership.ends_at, nextPlan: next ? { planId: next.id, name: next.name, priceCents: next.priceCents } : null,
       left: plan ? planLeft(ctx, rows, membership, plan) : { period: null, today: null },
-      card: card ? { id: card.id, brand: card.brand, last4: card.last4 } : null, vehicleId: membership.vehicle_id
+      // Named, as on the receipts of the plan. Without an id it is not one of their cards to choose or to remove.
+      card: card ? { id: card.guest === true ? null : card.id, brand: card.brand, last4: card.last4 } : null, vehicleId: membership.vehicle_id
     };
   }
 
@@ -449,7 +450,8 @@
       past: past.map((row) => pastView(ctx, row, paid.booking.get(row.id) || [], photos)),
       photos: photos.filter((photo) => !shownPast.has(photo.bookingId)),
       receipts: receipts(ctx, rows),
-      cards: rows.cards.map((row) => cardView(ctx, row)),
+      // Anyone can type an email, so a card that was saved without signing in may be a stranger's.
+      cards: rows.cards.filter((row) => row.guest !== true).map((row) => cardView(ctx, row)),
       credits: credits(ctx, rows.credits),
       plan: planOf(ctx, rows),
       plans: plansOf(ctx, rows),
@@ -639,7 +641,7 @@
 
   async function ownCard(ctx, store, id) {
     const card = await store.get("cards", id);
-    if (!card || card.client_id !== ctx.auth.client.id) Ops.stop("not_found", "We could not find that card.");
+    if (!card || card.client_id !== ctx.auth.client.id || card.guest === true) Ops.stop("not_found", "We could not find that card.");
     const why = await cardNeededFor(ctx, store, card);
     if (why) Ops.stop("conflict", why);
     return card;
@@ -653,7 +655,7 @@
     if (!client.sample) await atProvider(ctx, "account.card.forget", () => Ops.pay.forget(ctx, card.pm));
     await ctx.store.tx(async (tx) => {
       await tx.remove("cards", card.id);
-      const left = await tx.find("cards", { client_id: client.id }, { order: "-created_at" });
+      const left = (await tx.find("cards", { client_id: client.id }, { order: "-created_at" })).filter((row) => row.guest !== true);
       if (left.length && !left.some((row) => row.is_default)) await tx.update("cards", left[0].id, { is_default: true });
       await Ops.audit(ctx, tx, "account.card.forget", client.id, { card_id: card.id });
     });

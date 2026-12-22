@@ -1,0 +1,29 @@
+# Settings of the three functions. tools/package.sh --server copies this file to
+# supabase/config.toml, where Supabase's command line reads it.
+#
+# verify_jwt = false, for all three, on purpose. With it on, Supabase lets a request
+# through only when it carries a token of Supabase's own sign-in, which this core does
+# not use:
+#   api             customers have no account to begin with. Who is calling is a core
+#                   session, looked up in the database on every request (ops.js).
+#   stripe-webhook  Stripe has no such token. It signs every event, and http.mjs
+#                   checks the signature.
+#   cron            the database's clock sends a secret of its own, CORE_CRON_SECRET.
+# So the door is never without a lock. The lock is ours.
+
+project_id = "core"
+
+[functions.api]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/api/index.mjs"
+
+[functions.stripe-webhook]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/stripe-webhook/index.mjs"
+
+[functions.cron]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/cron/index.mjs"

@@ -11,10 +11,11 @@
 
    What the other ops-*.js files call. Everything marked "await" returns a promise.
 
-     CoreOps.register({ "book.start": { who, limit, args, writes, run } })
+     CoreOps.register({ "book.start": { who, limit, args, writes, station, run } })
            who: "public" | "client" | "staff" | "owner" | "system". args and run are required ({} when there are none).
            limit left out: "read" for public and client operations, "staff" for staff and owner, none for system.
-           demo: true makes an operation that exists only in a demo.
+           demo: true makes an operation that exists only in a demo. station: true lets a counter tablet or a kitchen screen
+           use a staff operation. Without it a station is refused, and in a public operation it is a visitor.
      await CoreOps.call(ctx, name, args)
            A run that returns plain fields gets ok: true added. Counting wrong codes is done here: an operation that is
            given `code` or `giftCode` only has to answer code_invalid or gift_invalid.
@@ -32,7 +33,8 @@
            "staff_code": await CoreOps.signInCode(ctx, row) -> { code, hash }. signInCode(ctx, row, typed).matches checks what was typed.
      await CoreOps.byToken(ctx, store, kind, token, { paid: true })  paid: true also lets a payment through that is already paid (pay.settle)
      await CoreOps.voucherCode(ctx, voucher)  or  (ctx, "typed text")   typed text that can not be a code gives null
-     CoreOps.link(ctx, what, token)
+     CoreOps.link(ctx, what, token)                                  what also "gift_code": the gift page with the card's own code
+     await CoreOps.signIn(ctx, tx, "client" | "staff", id, { keep: true })     keep: the person's own phone. A station gets its 16 hours by itself
      await CoreOps.client(ctx, tx, person, { marketingOk })          await CoreOps.settled(ctx, tx, clientId)
      await CoreOps.say(ctx, tx, template, ids, { sendAfter, to: { email, phone }, once, data })
      await CoreOps.compose(ctx, message, { hidden: true })           hidden: links and codes left out, for the console
@@ -477,6 +479,13 @@
     return out;
   }
 
+  /* "es", "en-US", "es-419": what a browser says. Written the same way whatever way it came. */
+  function checkLang(value, path) {
+    const parts = /^([a-z]{2})(?:-([a-z]{2}|\d{3}))?$/i.exec(needString(value, path).trim());
+    if (!parts) bad("Please pick one of the languages.", path);
+    return parts[1].toLowerCase() + (parts[2] ? "-" + parts[2].toUpperCase() : "");
+  }
+
   const SIMPLE = {
     id: checkId,
     uuid: function (value, path) {
@@ -487,6 +496,7 @@
     name: checkName,
     email: checkEmail,
     phone: checkPhone,
+    lang: checkLang,
     postal: byPattern(/^[a-z0-9](?:[a-z0-9 -]{0,8}[a-z0-9])?$/i, "Please check the ZIP code."),
     date: checkDate,
     ms: wholeNumber(0, Date.UTC(2200, 0, 1)),
@@ -498,7 +508,7 @@
   const SHAPES = {
     lines: [{ id: "id", qty: "int:1:100000?", options: ["id", 40, "?"], variants: "choices?", note: "text:300?" }, 40],
     slot: { start: "ms", resourceId: "id?" },
-    person: { name: "name", email: "email?", phone: "phone?" },
+    person: { name: "name", email: "email?", phone: "phone?", lang: "lang?" },
     address: { line1: "text:120", line2: "text:120?", city: "text:80?", region: "text:40?", postal: "postal?", note: "text:300?" },
     vehicle: {
       id: "id?", year: "int:1900:2100?", make: "text:40?", model: "text:60?", color: "text:40?", plate: "text:16?",
@@ -622,9 +632,11 @@
   /* ---------- the registry ---------- */
 
   const WHO = ["public", "client", "staff", "owner", "system"];
-  const OP_KEYS = ["who", "limit", "args", "writes", "run", "demo"];
+  const OP_KEYS = ["who", "limit", "args", "writes", "run", "demo", "station"];
   // These work only in the page of a demo, whatever their registration says.
   const DEMO_ONLY = ["staff.pin", "admin.demo.reset"];
+  // Whoever is signed in may ask who they are and sign out, a station too.
+  const STATION_TOO = ["staff.me", "staff.out"];
 
   // [seconds, most]. The table in API.md section 9.
   const LIMITS = {
@@ -659,6 +671,8 @@
     if (typeof op.run !== "function") refuse("has no run");
     if (op.limit !== undefined && op.limit !== null && !own(LIMITS, op.limit)) refuse("has an unknown limit: " + op.limit);
     if (op.writes !== undefined && typeof op.writes !== "boolean") refuse("needs writes to be true or false");
+    if (op.station !== undefined && typeof op.station !== "boolean") refuse("needs station to be true or false");
+    if (op.station === true && op.who !== "staff") refuse("can not have station: only a staff operation can be opened to one");
     // A typing mistake such as "write: true" would quietly switch a safeguard off.
     Object.keys(op).forEach(function (key) {
       if (!OP_KEYS.includes(key)) refuse("has something unknown: " + key);
@@ -671,13 +685,14 @@
       check: compile(op.args),
       writes: op.writes === true,
       demo: op.demo === true || DEMO_ONLY.includes(name),
+      station: op.station === true || (op.who === "staff" && STATION_TOO.includes(name)),
       run: op.run
     };
   }
 
   function list() {
     return Array.from(registry.values(), function (op) {
-      return { name: op.name, who: op.who, limit: op.limit, args: op.args, writes: op.writes };
+      return { name: op.name, who: op.who, limit: op.limit, args: op.args, writes: op.writes, station: op.station };
     });
   }
 
@@ -705,9 +720,26 @@
     if (op.who === "public") return null;
     if (op.who === "system") return auth.kind === "system" ? null : fail("not_allowed");
     if (op.who === "client") return auth.kind === "client" && auth.client ? null : fail("sign_in");
-    if (auth.kind !== "staff" || !auth.staff || auth.staff.active !== true) return fail("sign_in");
-    if (op.who === "owner" && auth.staff.role !== "owner") return fail("not_allowed", "Only the owner can do that.");
-    return null;
+    if (!staffOf(ctx)) return fail("sign_in");
+    const role = auth.staff.role;
+    if (role === "station") return op.station ? null : fail("not_allowed", "This device can not do that. Sign in as yourself.");
+    if (role === "owner") return null;
+    if (op.who === "owner") return fail("not_allowed", "Only the owner can do that.");
+    return role === "staff" ? null : fail("not_allowed");
+  }
+
+  // The person or the device from the staff list behind this call, or null.
+  function staffOf(ctx) {
+    const auth = ctx.auth || {};
+    return auth.kind === "staff" && auth.staff && auth.staff.active === true ? auth.staff : null;
+  }
+
+  /* A public operation may do more for staff: take a booking past the rules for visitors, say. A tablet that anyone
+     at the counter can reach gets none of that. */
+  function runsAs(ctx, op) {
+    const staff = staffOf(ctx);
+    if (op.who !== "public" || !staff || staff.role !== "station") return ctx;
+    return Object.assign({}, ctx, { auth: { kind: "public", client: null, staff: null, session: null } });
   }
 
   async function checkAndRun(ctx, op, args) {
@@ -715,7 +747,7 @@
     if (!checked.ok) return fail("bad_request", checked.message, checked.field);
     let result;
     try {
-      result = await runOnce(ctx, op, checked.value);
+      result = await runOnce(runsAs(ctx, op), op, checked.value);
     } catch (err) {
       const known = err && (err.coreStop || storeRefusal(err));
       result = known ? { ok: false, error: known } : unexpected(ctx, op.name, err);
@@ -786,14 +818,18 @@
     const none = { refused: null, guessKey: null };
     if (ctx.auth && ctx.auth.kind === "system") return none;
     try {
-      for (const counter of countersFor(ctx, op, args)) {
-        const key = await limitKey(ctx, op.limit, counter);
+      const staff = staffOf(ctx);
+      // Staff share the shop's address with the customers on its Wi-Fi, so nothing they look up counts against it.
+      const limit = op.limit === "guess" && staff ? "staff" : op.limit;
+      for (const counter of countersFor(ctx, limit, args)) {
+        const key = await limitKey(ctx, limit, counter);
         if (!(await ctx.store.hit(key, counter.seconds, counter.most))) return { refused: fail("rate_limited"), guessKey: null };
       }
       if (!givesCode(op, args)) return none;
       // Counted before the code is looked at, so a hundred guesses sent at the same moment can not slip past.
       // settleGuess takes it back when the code was right.
-      const guessKey = await limitKey(ctx, "guess", { by: "wrong", value: ctx.ip || "none", seconds: GUESS.seconds });
+      const guesser = staff ? { by: "wrong_staff", value: staff.id } : { by: "wrong", value: ctx.ip || "none" };
+      const guessKey = await limitKey(ctx, "guess", Object.assign(guesser, { seconds: GUESS.seconds }));
       const allowed = await ctx.store.hit(guessKey, GUESS.seconds, GUESS.most);
       return allowed ? { refused: null, guessKey: guessKey } : { refused: fail("rate_limited"), guessKey: null };
     } catch (err) {
@@ -804,7 +840,7 @@
     }
   }
 
-  function countersFor(ctx, op, args) {
+  function countersFor(ctx, limit, args) {
     const values = {
       ip: ctx.ip || "none",
       session: sessionOf(ctx),
@@ -813,7 +849,7 @@
       token: rawText(args, "token")
     };
     const counters = [];
-    const limits = op.limit ? LIMITS[op.limit] : {};
+    const limits = limit ? LIMITS[limit] : {};
     Object.keys(limits).forEach(function (by) {
       if (!values[by]) return;
       limits[by].forEach(function (rule) {
@@ -997,6 +1033,7 @@
     account: { page: "account", mark: "in" },
     order: { page: "order", mark: "o" },
     gift: { page: "gift", mark: "g" },
+    gift_code: { page: "gift", mark: "c" },
     pass: { page: "pass", mark: "g" },
     pay: { page: "pay", mark: "p" },
     wait: { page: "manage", mark: "w" }
@@ -1026,17 +1063,38 @@
 
   /* ---------- sessions ---------- */
 
-  const SESSION_LIFE = { client: 30 * DAY, staff: 12 * HOUR };
-  const STAFF_IDLE = 30 * MINUTE;
+  // life: the longest it lasts. idle: the longest without use (a customer's has none).
+  const SESSIONS = {
+    client: { life: 30 * DAY, idle: null },
+    staff: { life: 12 * HOUR, idle: 30 * MINUTE },
+    keep: { life: 14 * DAY, idle: 3 * DAY },
+    // Nobody touches a kitchen screen for hours, so it is not signed out for standing still.
+    station: { life: 16 * HOUR, idle: 16 * HOUR }
+  };
+  const SIGNED_IN = ["client", "staff"];
+  const SEEN_EVERY = MINUTE;
 
-  async function signIn(ctx, tx, kind, subjectId) {
-    if (!own(SESSION_LIFE, kind) || !subjectId) throw new Error("CoreOps.signIn: needs client or staff, and who it is");
+  /* options.keep: this is the person's own phone. options.idle_minutes: another time without use.
+     A station is known by its row, so that no caller can forget to say so. */
+  async function signIn(ctx, tx, kind, subjectId, options) {
+    if (!SIGNED_IN.includes(kind) || !subjectId) throw new Error("CoreOps.signIn: needs client or staff, and who it is");
+    const settings = options || {};
+    const row = await tx.get(kind === "staff" ? "staff" : "clients", subjectId);
+    if (!row || (kind === "staff" && row.active !== true)) stop("sign_in");
+    let rules = SESSIONS[kind];
+    if (kind === "staff" && row.role === "station") rules = SESSIONS.station;
+    else if (kind === "staff" && settings.keep === true) rules = SESSIONS.keep;
     const text = ctx.secret(32);
-    const expiresAt = ctx.now() + SESSION_LIFE[kind];
+    const now = ctx.now();
     await tx.insert("sessions", {
-      id: ctx.id("ss"), kind: kind, subject_id: subjectId, token_hash: await ctx.hash(text), expires_at: expiresAt, seen_at: ctx.now()
+      id: ctx.id("ss"), kind: kind, subject_id: subjectId, token_hash: await ctx.hash(text), expires_at: now + rules.life, seen_at: now,
+      idle_minutes: settings.idle_minutes || (rules.idle && rules.idle / MINUTE)
     });
-    return { token: text, expiresAt: expiresAt };
+    return { token: text, expiresAt: now + rules.life };
+  }
+
+  function idleTime(session) {
+    return session.idle_minutes > 0 ? session.idle_minutes * MINUTE : SESSIONS.staff.idle;
   }
 
   async function whoIs(ctx, text) {
@@ -1045,15 +1103,17 @@
     const session = (await ctx.store.find("sessions", { token_hash: await ctx.hash(text) }, { limit: 1 }))[0];
     const now = ctx.now();
     // A sign-in link or a staff code is a row here too, with another kind. Holding one is not being signed in.
-    if (!session || !own(SESSION_LIFE, session.kind) || !(now < session.expires_at)) return nobody;
+    if (!session || !SIGNED_IN.includes(session.kind) || !(now < session.expires_at)) return nobody;
     if (session.kind === "client") {
       const client = await ctx.store.get("clients", session.subject_id);
       return client ? { kind: "client", client: client, staff: null, session: session } : nobody;
     }
-    if (now - (session.seen_at || session.created_at) >= STAFF_IDLE) return nobody;
+    const unused = now - (session.seen_at || session.created_at);
+    if (unused >= idleTime(session)) return nobody;
     const staff = await ctx.store.get("staff", session.subject_id);
     if (!staff || staff.active !== true) return nobody;
-    const seen = await ctx.store.update("sessions", session.id, { seen_at: now });
+    // A console asks many things at once. Once a minute is exact enough and spares the database a write for each.
+    const seen = unused < SEEN_EVERY ? session : await ctx.store.update("sessions", session.id, { seen_at: now });
     if (!seen) return nobody; // signed out a moment ago
     return { kind: "staff", client: null, staff: staff, session: seen };
   }
@@ -1463,9 +1523,10 @@
     const booking = rows.booking;
     const order = rows.order;
     const person = template === "gift_delivery" ? giftTo(rows) : contactOf(rows);
-    const out = { firstName: firstName(person.name), ref: refOf(rows) };
+    const out = { firstName: firstName(person.name), ref: refOf(rows), lang: null };
 
     if (template === "owner_alert") return Object.assign(out, alertFacts(ctx, rows, facts));
+    out.lang = person.lang || null; // for a site that brings its own words. The engine writes English.
     if (template.startsWith("gift_") || template === "code_ready") return Object.assign(out, await giftFacts(ctx, template, rows));
     if (template === "sign_in" || template === "staff_code") return Object.assign(out, await signInFacts(ctx, template, rows));
     if (template === "wait_open" || template === "come_back" || template === "thanks") return Object.assign(out, invitationFacts(ctx, rows, facts));
@@ -1616,19 +1677,25 @@
     return voucher.recipient || giftDetail(rows).to || contactOf(rows);
   }
 
+  async function giftVouchers(ctx, rows) {
+    if (rows.voucher) return [rows.voucher];
+    return rows.purchase ? ctx.store.find("vouchers", { purchase_id: rows.purchase.id }) : [];
+  }
+
   async function giftFacts(ctx, template, rows) {
-    const vouchers = rows.voucher ? [rows.voucher] : rows.purchase ? await ctx.store.find("vouchers", { purchase_id: rows.purchase.id }) : [];
+    const vouchers = await giftVouchers(ctx, rows);
     const first = vouchers[0] || {};
     const codes = [];
-    // gift_sent goes to the buyer, who never gets the code of a gift for someone else. Their link shows what they may see.
-    if (template !== "gift_sent") {
-      for (const voucher of vouchers) codes.push((await voucherCode(ctx, voucher)).shown);
-    }
+    for (const voucher of vouchers) codes.push(await voucherCode(ctx, voucher));
+    // gift_sent goes to the buyer, who never gets the code of a gift for someone else: only its last four characters,
+    // to tell it apart. Their link shows what they may see.
+    const buyer = template === "gift_sent";
     return {
+      hint: buyer && codes.length ? codes[0].hint : null,
       from: (giftDetail(rows).from || contactOf(rows)).name || null,
       to: giftTo(rows).name || null,
       message: first.message || giftDetail(rows).message || null,
-      shown: codes.join(", ") || null,
+      shown: buyer ? null : codes.map(function (code) { return code.shown; }).join(", ") || null,
       when: first.deliver_at > ctx.now() ? first.deliver_at : null,
       cents: first.initial_cents || null,
       service: nameIn({ config: ctx.config }, "services", first.service_id) || (first.item && (first.item.name || nameIn({ config: ctx.config }, "items", first.item.id))) || null,
@@ -1668,6 +1735,11 @@
     const pages = ctx.config.links || {};
     if (ctx.siteUrl) links.site = pageUrl(ctx, "");
     if (message.template === "owner_alert" && ctx.siteUrl) links.site = pageUrl(ctx, "owner.html");
+    if (message.template === "gift_delivery" && pages.gift) {
+      // Opens the card itself. The buyer's link to the same page is another one, and never goes to this person.
+      const voucher = (await giftVouchers(ctx, rows))[0];
+      if (voucher) links.gift = link(ctx, "gift_code", (await voucherCode(ctx, voucher)).code);
+    }
     // The shop and the person a gift is for never get the customer's own links.
     if (["owner_alert", "gift_delivery", "staff_code", "email_changed"].includes(message.template)) return links;
     async function add(what, kind, row) {

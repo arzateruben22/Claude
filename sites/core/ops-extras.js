@@ -835,8 +835,10 @@
     const rows = await tx.find("credits", { purchase_id: purchase.id });
     const grant = rows.find((row) => row.reason === "pack");
     if (!grant) return;
+    // The purchase names the client. Its first row may still name a record that was joined to this one since.
+    const clientId = purchase.client_id || grant.client_id;
     await tx.insert("credits", {
-      client_id: grant.client_id, service_id: grant.service_id, purchase_id: purchase.id, expires_at: grant.expires_at,
+      client_id: clientId, service_id: grant.service_id, purchase_id: purchase.id, expires_at: grant.expires_at,
       delta: pieces, reason: "refund_undone", ref: [purchase.id, "refund_undone", rows.length].join(":")
     });
   }
@@ -1615,12 +1617,18 @@
     return args.planId ? { kind: "plan", planId: args.planId } : { kind: "code", lines: args.lines };
   }
 
+  /* An erased or joined record is an empty row. Nothing may be hung on it again. */
+  async function pickedClient(store, id) {
+    const row = await store.get("clients", id);
+    if (!row || (!row.name && !row.email && !row.phone)) Ops.stop("not_found", "There is no client with that number.", "clientId");
+    return row;
+  }
+
   /* Someone from the client book, or a new person as typed. */
   async function counterBuyer(ctx, args) {
     if (!args.clientId === !args.client) Ops.stop("bad_request", "Please say who it is for.", "client");
     if (!args.clientId) return { name: args.client.name, email: args.client.email || null, phone: args.client.phone || null };
-    const row = await ctx.store.get("clients", args.clientId);
-    if (!row) Ops.stop("not_found", "There is no client with that number.", "clientId");
+    const row = await pickedClient(ctx.store, args.clientId);
     return { name: row.name, email: row.email, phone: row.phone };
   }
 
@@ -1642,7 +1650,7 @@
     const quote = engine().quote(ctx.config, request, { nowMs: ctx.now() });
     if (!quote.ok) return quote;
     const made = await ctx.store.tx(async (tx) => {
-      const client = args.clientId ? await tx.get("clients", args.clientId) : await Ops.client(ctx, tx, contact, {});
+      const client = args.clientId ? await pickedClient(tx, args.clientId) : await Ops.client(ctx, tx, contact, {});
       const id = ctx.id("pu");
       const token = await Ops.token(ctx, "purchase", { id, link_v: 1 });
       const row = await tx.insert("purchases", {
@@ -1726,7 +1734,7 @@
     if (!thingName(ctx, args.serviceId)) Ops.stop("bad_request", "Please pick a service.", "serviceId");
     const ref = "adjust:" + (await ctx.hash(args.idem));
     await ctx.store.tx(async (tx) => {
-      if (!(await tx.get("clients", args.clientId))) Ops.stop("not_found", "There is no client with that number.", "clientId");
+      await pickedClient(tx, args.clientId);
       await lockCredits(tx, args.clientId);
       const before = (await tx.find("credits", { ref }, { limit: 1 }))[0];
       if (before) {
@@ -1955,9 +1963,9 @@
   }
 
   Ops.register({
-    "admin.voucher.look": { who: "staff", args: { code: "code?", voucherId: "id?" }, run: voucherLook },
+    "admin.voucher.look": { who: "staff", station: true, args: { code: "code?", voucherId: "id?" }, run: voucherLook },
     "admin.voucher.redeem": {
-      who: "staff", writes: true, run: voucherRedeem,
+      who: "staff", station: true, writes: true, run: voucherRedeem,
       args: { code: "code?", voucherId: "id?", uses: "int:1:50?", amountCents: "cents:1:5000000?", bookingId: "id?", orderId: "id?", lane: "id?", idem: "uuid?" }
     },
     "admin.purchase.new": {

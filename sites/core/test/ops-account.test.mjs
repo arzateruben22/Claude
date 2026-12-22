@@ -497,6 +497,30 @@ test("card.forget: a provider that does not answer leaves the card in the list",
 
 /* ---------- a plan ---------- */
 
+test("a card that someone saved without signing in is not in the account, and nothing of it can be reached from there", async () => {
+  const rig = await startRig(spa());
+  // Anyone can type this email, so this may be a stranger's card.
+  await buy(rig, "plan.start", { planId: "monthly" });
+  const typed = (await rig.rows("cards"))[0];
+  await rig.store.update("cards", typed.id, { guest: true, is_default: false });
+  const client = await rig.asClient("rosa@example.com");
+  await sauna(rig, "2027-01-08 10:00", {}, client);
+  const own = (await rig.rows("cards")).filter((row) => !row.guest);
+  const account = await me(rig, client);
+  assert.deepEqual(account.cards.map((card) => card.id).sort(), own.map((card) => card.id).sort());
+  assert.deepEqual(account.plan.card, { id: null, brand: "visa", last4: "4242" }, "named like on the receipt of the plan, and no more");
+  assert.ok(!JSON.stringify(account).includes(typed.id));
+  await rig.refused("account.card.forget", { id: typed.id }, "not_found", client);
+  assert.ok(await rig.store.get("cards", typed.id));
+
+  // The last card of their own goes, and the stranger's does not become the one that is used by itself.
+  rig.clock.forward("5d");
+  const mine = await rig.store.insert("cards", { client_id: client.client.id, pm: await rig.gateway.saveCard((await rig.store.get("clients", client.client.id)).customer_id, "good"), brand: "visa", last4: "4242", exp_month: 1, exp_year: 2030, is_default: true });
+  await rig.ok("account.card.forget", { id: mine.id }, client);
+  assert.equal((await rig.store.get("cards", typed.id)).is_default, false);
+  await rig.check();
+});
+
 test("plan: uses left this period and today, a stop that says the date, and a last day that comes", async () => {
   const rig = await startRig(spa());
   await buy(rig, "plan.start", { planId: "monthly" });

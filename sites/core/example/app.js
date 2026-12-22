@@ -128,11 +128,12 @@
     return booking;
   }
 
-  /* From the account ("Book again") and from the waiting list: the choice waits on this device for the next page. */
+  /* From the account ("Book again", "Order again") and from the waiting list: the choice waits on this device for the next page. */
   function startAgain() {
     const again = core.recall("again");
     if (!again) return;
     core.forget("again");
+    if (again.order) return fillBasket(again);
     if (again.slot) askDetails(again.booking, again.slot);
     else pickTime(again.booking);
     say(again.message);
@@ -285,6 +286,17 @@
       .filter(function (line) { return line.qty > 0; });
   }
 
+  function fillBasket(again) {
+    again.order.forEach(function (line) {
+      const select = document.querySelector('[data-item="' + CSS.escape(line.id) + '"]');
+      if (select) select.value = String(Math.min(line.qty || 1, select.options.length - 1));
+    });
+    showTotal();
+    say(again.message);
+    document.getElementById("order").scrollIntoView();
+    document.querySelector("[data-item]").focus();
+  }
+
   /* The total comes from the core, with its rules for tax and bundles. The page never adds up prices itself. */
   async function showTotal() {
     const lines = basket();
@@ -339,8 +351,8 @@
   }
 
   function bookAgain(answer) {
-    if (answer.kind !== "booking" || !answer.lines.length) return say(answer.message || "Please order again on the shop page.");
-    goBook({ booking: bookingOf(answer), message: answer.message });
+    if (!answer.lines.length) return say(answer.message);
+    goBook(answer.kind === "order" ? { order: answer.lines, message: answer.message } : { booking: bookingOf(answer), message: answer.message });
   }
 
   function bookingOf(row) {

@@ -531,6 +531,24 @@ test("merge: the card is with the other record, so its customer at the provider 
 
 /* ---------- photos ---------- */
 
+test("a card saved without signing in is marked in the client book, and never becomes the card of a joined record", async () => {
+  const rig = await open(barber());
+  await cut(rig, "2027-01-06 10:00");
+  const rosa = await byEmail(rig, "rosa@example.com");
+  const card = (await rig.rows("cards", { client_id: rosa.id }))[0];
+  await rig.store.update("cards", card.id, { guest: true, is_default: true });
+  const seen = (await get(rig, rosa.id)).cards;
+  assert.deepEqual(seen.map((one) => [one.id, one.guest]), [[card.id, true]]);
+  const file = (await rig.ok("admin.client.export", { id: rosa.id }, rig.owner)).export;
+  assert.equal(file["Saved cards"][0].savedWithoutSigningIn, true);
+
+  const old = await add(rig, { name: "Rosa M", phone: "555-010-9876" });
+  await rig.ok("admin.client.save", { id: old.id, mergeId: rosa.id }, rig.owner);
+  const moved = await rig.store.get("cards", card.id);
+  assert.deepEqual([moved.client_id, moved.guest, moved.is_default], [old.id, true, false]);
+  await rig.check();
+});
+
 test("photos: the file is checked by its bytes, and one that says where it was taken is refused", async () => {
   const rig = await open(barber());
   const rosa = await add(rig, ROSA);
@@ -961,5 +979,149 @@ test("an id of the wrong kind or of nobody answers not_found everywhere", async 
     await rig.refused(name, id[name], "not_found", rig.owner);
     assert.equal((await rig.call(name, id[name])).error.code, "sign_in", name + " as a visitor");
   }
+  await rig.check();
+});
+
+/* ---------- a whole life ---------- */
+
+/* A car care shop that also sells a pack of three "Inside only" and gift cards. January 13, 2027 is a Wednesday, a day
+   the van is in the north. Inside only is $120, an SUV $20 more, and the card is kept with a late fee of $50. */
+test("a whole life of a client: pack, visits, gift card, tip, late cancel, two cars on a plan, joined, exported, erased", async () => {
+  const shop = carcare();
+  shop.packs = [{ id: "three", name: "Three insides", priceCents: 30000, serviceId: "inside", count: 3, expiresDays: 365 }];
+  shop.gift = { amountsCents: [1500, 5000], minCents: 1000, maxCents: 50000, services: [], designs: [], expiresDays: null };
+  const rig = await open(shop);
+  const HOME = { line1: "7 Sample Court", city: "Torrance", postal: "90501" };
+  const SUV = { make: "Kia", model: "Telluride", plate: "8SUV001", size: "suv" };
+  const SEDAN = { make: "Toyota", model: "Camry", plate: "8SED002", size: "sedan" };
+  let id = (await add(rig, ROSA)).id;
+  let rosa = await rig.asClient("rosa@example.com");
+
+  /* What came in and went out so far, what is prepaid, and what is on the gift card. Everything is worked out twice:
+     from the rows here, and by the operations that show it to a person. */
+  const total = (rows, pick) => rows.reduce((sum, row) => sum + pick(row), 0);
+  async function adds(want, what) {
+    await rig.check();
+    const money = (await rig.rows("payments")).filter((row) => ["pay", "saved", "hold", "cash", "reader"].includes(row.mode));
+    assert.equal(total(money, (row) => row.captured_cents - row.refunded_cents), want.money, what + ": money");
+    const vouchers = await rig.rows("vouchers", { kind: "gift" });
+    assert.equal(total(vouchers, (row) => row.balance_cents), want.gift || 0, what + ": gift card");
+    assert.equal(total(await rig.rows("voucher_moves", { voucher_id: { in: vouchers.map((row) => row.id) } }), (row) => row.delta_cents), want.gift || 0, what + ": moves of the gift card");
+    const credits = await rig.rows("credits");
+    for (const client of new Set(credits.map((row) => row.client_id))) {
+      assert.equal(total(credits.filter((row) => row.client_id === client), (row) => row.delta), client === id ? want.visits : 0, what + ": the ledger of " + client);
+    }
+    const seen = await get(rig, id);
+    assert.equal(total(seen.credits, (row) => row.left), want.visits, what + ": visits in the client book");
+    assert.deepEqual((await Ops.value.credits(rig.ctx(), rig.store, id)).reduce((sum, lot) => sum + lot.left, 0), want.visits, what + ": visits that can be used");
+    const mine = await rig.ok("account.me", {}, rosa);
+    assert.deepEqual([mine.credits, mine.plans.length], [seen.credits, seen.plans.length], what + ": the account and the client book agree");
+    assert.equal(seen.totals.unpaidCents, want.unpaid || 0, what + ": open");
+    return { seen, mine };
+  }
+
+  // A pack for $300: three visits.
+  await buy(rig, "pack.start", { packId: "three" }, rosa);
+  await adds({ money: 30000, visits: 3 }, "the pack");
+
+  // Dan gives her $15.
+  await buy(rig, "gift.start", { amountCents: 1500, from: DAN, to: { name: "Rosa Marin", email: "rosa@example.com" } });
+  const gift = (await rig.rows("vouchers", { kind: "gift" }))[0];
+  const code = (await Ops.voucherCode(rig.ctx(), gift)).shown;
+  await adds({ money: 31500, visits: 3, gift: 1500 }, "the gift card");
+
+  // The SUV: the pack pays the visit, and the $20 for the size is paid on the day.
+  const inside = (text, size, more) => book(rig, Object.assign({
+    lines: [{ id: "inside", variants: { size } }], slot: slotAt(rig, text), postal: "90501", address: HOME, vehicle: size === "suv" ? SUV : SEDAN, useCredit: true
+  }, more), rosa);
+  const first = await inside("2027-01-13 09:00", "suv");
+  assert.deepEqual([first.quote.totalCents, first.quote.creditCents, first.quote.creditUsed.count], [14000, 12000, 1]);
+  let now = await adds({ money: 31500, visits: 2, gift: 1500 }, "the first visit is booked");
+  assert.deepEqual([now.mine.upcoming.length, now.mine.upcoming[0].due], [1, 2000]);
+  rig.clock.set(first.end_at);
+  await rig.ok("admin.booking.status", { id: first.id, status: "arrived" }, rig.staff);
+  await adds({ money: 31500, visits: 2, gift: 1500, unpaid: 2000 }, "the first visit is over");
+
+  // $15 from the gift card, $5 and a tip of $10 in cash.
+  const pay = (more) => rig.ok("admin.checkout.pay", Object.assign({ bookingId: first.id, idem: rig.idem() }, more), rig.staff);
+  assert.equal((await pay({ method: "gift", code })).checkout.dueCents, 500);
+  await adds({ money: 31500, visits: 2, gift: 0, unpaid: 500 }, "the gift card at the counter");
+  assert.equal((await pay({ method: "cash", tipCents: 1000, expectCents: 1500 })).checkout.dueCents, 0);
+  await rig.ok("admin.booking.status", { id: first.id, status: "done" }, rig.staff);
+  now = await adds({ money: 33000, visits: 2 }, "the rest and a tip in cash");
+  assert.deepEqual([now.seen.totals.visits, now.seen.totals.spentCents], [1, 31500], "$300 and $15. The $15 of the card was Dan's money");
+
+  // The sedan next, moved once, and cancelled too late. What the page said is what happens.
+  const second = await inside("2027-01-20 09:00", "sedan");
+  await adds({ money: 33000, visits: 1 }, "the second visit is booked");
+  const token = async () => (await rig.ok("account.me", {}, rosa)).upcoming[0].token;
+  await rig.ok("manage.move", { token: await token(), slot: slotAt(rig, "2027-01-22 10:00") });
+  now = await adds({ money: 33000, visits: 1 }, "moved");
+  assert.equal(now.mine.upcoming[0].start, rig.at("2027-01-22 10:00"));
+  rig.clock.set("2027-01-22 08:00");
+  const shown = (await rig.ok("manage.get", { token: await token() })).cancelOutcome;
+  const outcome = (await rig.ok("manage.cancel", { token: await token() })).outcome;
+  await rig.sweep();
+  const fee = shown.feeCents;
+  assert.equal(fee, 5000);
+  assert.deepEqual([outcome.feeCents, outcome.returnCredit], [fee, false]);
+  now = await adds({ money: 33000 + fee, visits: 1 }, "cancelled too late");
+  assert.deepEqual([now.seen.totals.cancelled, (await rig.store.get("bookings", second.id)).fee_done], [1, true]);
+
+  // Two cars, two plans: $39 and $24 a month.
+  await buy(rig, "plan.start", { planId: "club", vehicle: SUV }, rosa);
+  await buy(rig, "plan.start", { planId: "club-basic", vehicle: SEDAN }, rosa);
+  now = await adds({ money: 33000 + fee + 6300, visits: 1 }, "two plans");
+  assert.deepEqual([now.mine.plans.length, now.mine.vehicles.length, new Set(now.mine.plans.map((plan) => plan.vehicleId)).size, now.mine.passes.length], [2, 2, 2, 2], "the cars are the two that are known");
+  for (const pass of now.mine.passes) await rig.ok("admin.voucher.redeem", { code: pass.shown || pass.code, uses: 1, idem: rig.idem() }, rig.staff);
+  now = await adds({ money: 33000 + fee + 6300, visits: 1 }, "both cars washed");
+  assert.deepEqual(now.mine.plans.map((plan) => plan.left.today), [0, 0]);
+
+  // An older record of hers turns up: a visit paid in cash, and a visit the shop gave away.
+  const old = (await add(rig, { name: "Rosa M", phone: "555-010-9876" })).id;
+  const past = (await rig.ok("admin.booking.new", {
+    lines: [{ id: "inside", variants: { size: "sedan" } }], slot: slotAt(rig, "2027-01-25 09:00"), zone: "north", address: HOME, clientId: old, pay: "none", idem: rig.idem()
+  }, rig.staff)).booking;
+  rig.clock.set("2027-01-25 11:00");
+  await rig.ok("admin.checkout.pay", { bookingId: past.id, method: "cash", idem: rig.idem() }, rig.staff);
+  await rig.ok("admin.booking.status", { id: past.id, status: "done" }, rig.staff);
+  await rig.ok("admin.credit.adjust", { clientId: old, serviceId: "inside", delta: 1, reason: "goodwill", idem: rig.idem() }, rig.owner);
+  const before = [(await get(rig, id)).totals.spentCents, (await get(rig, old)).totals.spentCents];
+  assert.equal(before[1], 12000);
+  await rig.ok("admin.client.save", { id: old, mergeId: id }, rig.owner);
+  id = old;
+  rosa = await rig.asClient("rosa@example.com");
+  assert.equal(rosa.client.id, old);
+  const paid = 33000 + fee + 6300 + 12000;
+  now = await adds({ money: paid, visits: 2 }, "two records are one");
+  assert.deepEqual([now.seen.totals.spentCents, now.seen.totals.visits, now.seen.plans.length, now.mine.passes.length], [before[0] + before[1], 2, 2, 2]);
+
+  // The next bills find the joined record. Then she stops both plans.
+  rig.clock.set("2027-02-23 09:00");
+  await rig.sweep();
+  now = await adds({ money: paid + 6300, visits: 2 }, "the second month");
+  for (const plan of now.mine.plans) await rig.ok("account.plan.stop", { id: plan.id }, rosa);
+  await rig.refused("admin.client.erase", { id }, "conflict", rig.owner);
+  rig.clock.set("2027-03-24 09:00");
+  await rig.sweep();
+  now = await adds({ money: paid + 6300, visits: 2 }, "the plans have ended, and nothing more was charged");
+  assert.equal(now.mine.plans.length, 0);
+
+  // Her file: the same sums in words.
+  const file = (await rig.ok("admin.client.export", { id }, rig.owner)).export;
+  assert.deepEqual([file.Visits.length, file.Vehicles.length, file.Plans.length, file["Prepaid visits"].left.reduce((sum, row) => sum + row.left, 0)], [3, 2, 2, 2]);
+  const cents = (text) => Math.round(Number(String(text).replace(/[$,]/g, "")) * 100);
+  const inFile = file.Payments.filter((row) => row.status === "succeeded" && !["gift card", "prepaid visit"].includes(row.how));
+  assert.equal(total(inFile, (row) => cents(row.taken) - cents(row.givenBack || 0)), paid + 6300 - 1500, "all but what Dan paid");
+
+  // And everything about her goes, while the shop's sums stay what they were.
+  const sums = async () => (await rig.rows("payments")).map((row) => [row.id, row.mode, row.status, row.captured_cents, row.refunded_cents, row.tip_cents]).sort();
+  const books = await sums();
+  const done = await rig.ok("admin.client.erase", { id }, rig.owner);
+  assert.equal(done.givenUp, 2, "two visits she had left");
+  assert.deepEqual(await sums(), books);
+  assert.equal(total(await rig.rows("credits"), (row) => row.delta), 0);
+  await assertNowhere(rig, ["Rosa", "555-010-2222", "555-010-9876", "8SUV001", "8SED002", "7 Sample Court"]);
+  await rig.refused("admin.client.get", { id }, "not_found", rig.owner);
   await rig.check();
 });

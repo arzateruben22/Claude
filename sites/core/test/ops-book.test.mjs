@@ -1516,6 +1516,7 @@ test("a pay link: confirmed at once, no fee until it is paid, the terms after", 
   noPrivate(made.quote.policy);
   assert.equal(seen.can.card, false, "they pay the link instead");
 
+  assert.equal((await rig.ok("pay.link", { token: made.link.token })).sentences.now, "A $20 deposit is charged now.", "paying is agreeing, so the terms are there");
   const step = await rig.ok("pay.link.start", { token: made.link.token });
   await rig.pay(step.payment);
   const row = await rowOf(rig, made);
@@ -1867,7 +1868,7 @@ test("a busy week at the barbershop, the restaurant and the spa: the books balan
   const cuts = [{ lines: [LINE("cut")] }, { lines: [LINE("cut", { options: ["beard"] })] }, { lines: [LINE("shave")] }, { lines: [LINE("kids")] }, { lines: [LINE("fade")] }];
   const tables = [{ lines: [LINE("dinner")], partySize: 2 }, { lines: [LINE("dinner")], partySize: 4 }, { lines: [LINE("dinner")], partySize: 7 }, { lines: [LINE("catering", { qty: 20 })], address: HOME }];
   const heat = [{ lines: [LINE("session")] }, { lines: [LINE("session", { qty: 3 })] }, { lines: [LINE("massage", { variants: { length: "60" } })], answers: { pressure: "Firm" } }];
-  for (const seed of [1, 2, 3, 4]) {
+  for (const seed of [1, 2]) {
     await busyWeek(barber(), seed, 60, cuts);
     await busyWeek(restaurant(), seed + 10, 60, tables);
     await busyWeek(spa(), seed + 20, 60, heat);

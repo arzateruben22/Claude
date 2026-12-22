@@ -247,7 +247,8 @@
       notes: notes.map((row) => noteView(row, names)).sort((a, b) => Number(b.pinned) - Number(a.pinned)),
       photos,
       payments: paymentViews(ctx, rows),
-      cards: rows.cards.map((row) => Ops.view.card(row, "staff")),
+      // A guest card was saved by someone who was not signed in. It pays for its own booking and nothing else.
+      cards: rows.cards.map((row) => Object.assign(Ops.view.card(row, "staff"), { guest: row.guest === true })),
       credits: People.credits(ctx, rows.credits),
       plan: People.planOf(ctx, rows),
       plans: People.plansOf(ctx, rows),
@@ -513,8 +514,9 @@
     const known = await tx.find("cards", { client_id: to.id });
     let isDefault = known.some((row) => row.is_default);
     for (const card of await tx.find("cards", { client_id: from.id })) {
-      await tx.update("cards", card.id, { client_id: to.id, is_default: !isDefault && card.is_default });
-      isDefault = isDefault || card.is_default;
+      const first = !isDefault && card.is_default && card.guest !== true;
+      await tx.update("cards", card.id, { client_id: to.id, is_default: first });
+      isDefault = isDefault || first;
     }
   }
 
@@ -1072,7 +1074,7 @@
         givenBack: cash(ctx, row.refunded_cents), card: row.card_last4 ? row.card_brand + " ending in " + row.card_last4 : null, visit: refs.get(row.booking_id) || null, at: at(row.settled_at || row.created_at)
       })),
       "Refunds": rows.refunds.map((row) => ({ amount: cash(ctx, row.amount_cents), reason: row.reason, status: row.status, at: at(row.created_at) })),
-      "Saved cards": rows.cards.map((row) => ({ brand: row.brand, lastFour: row.last4, saved: at(row.created_at) })),
+      "Saved cards": rows.cards.map((row) => ({ brand: row.brand, lastFour: row.last4, savedWithoutSigningIn: row.guest === true, saved: at(row.created_at) })),
       "Prepaid visits": {
         left: People.credits(ctx, rows.credits).map((row) => ({ service: row.serviceName || row.serviceId, left: row.left, nextEnd: at(row.expiresAt) })),
         changes: rows.credits.map((row) => ({ service: nameOf(ctx, "services", row.service_id), change: row.delta, reason: row.reason, ends: at(row.expires_at), at: at(row.created_at) }))

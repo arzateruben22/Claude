@@ -15,6 +15,8 @@
 
      rig.stub       the stand-in for Stripe (see stripe-stub.mjs): its requests,
                     refunds and disputes made in its dashboard, events, failures
+     rig.play(payment, outcome)   what rig.pay does at Stripe, without the page asking
+                    to settle: the phone ran out of power
      rig.db         the database: rig.db.admin to look behind the scenes as the
                     superuser, rig.db.connect({ max: 20 }) for more connections
 
@@ -143,7 +145,9 @@ export async function start(shop, options) {
     play: async (intentId, outcome) => finish(stub, intentId, outcome),
     close
   });
-  return Object.assign(rig, { stub, db });
+  /* The customer completes the payment step and the page never asks to settle. payment: what a *.start gave. */
+  const play = async (payment, outcome) => finish(stub, (await rig.store.get("payments", payment.id)).intent_id, outcome || "ok");
+  return Object.assign(rig, { stub, db, play });
 }
 
 /* Closes what is still open and drops every database. A test file does not need

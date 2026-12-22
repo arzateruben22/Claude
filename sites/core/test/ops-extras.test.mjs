@@ -795,6 +795,25 @@ test("paid with a gift card and a card: cancelling gives each its part back, a r
   await books(rig);
 });
 
+test("a tablet on the counter may look at a code and use it, by the code alone, and nothing else here", async () => {
+  const rig = await shopOf(carcare);
+  await pays(rig, "code.start", { client: rig.someone(), lines: [{ id: "wash-basic", qty: 2 }] });
+  const voucher = await voucherOf(rig);
+  const code = await codeOf(rig, voucher);
+  const station = await rig.asStaff("station", "Tablet");
+  assert.equal((await rig.ok("admin.voucher.look", { code }, station)).voucher.works, true);
+  await rig.ok("admin.voucher.redeem", { code, idem: rig.idem() }, station);
+  assert.equal((await voucherOf(rig)).uses_left, 1);
+  // The page of a client is not on a tablet, so an id of a voucher can only come from somewhere else.
+  await rig.refused("admin.voucher.look", { voucherId: voucher.id }, "not_allowed", station);
+  await rig.refused("admin.voucher.redeem", { voucherId: voucher.id, idem: rig.idem() }, "not_allowed", station);
+  await rig.refused("admin.purchase.new", { packId: "five", client: rig.someone(), pay: "cash", idem: rig.idem() }, "not_allowed", station);
+  await rig.refused("admin.plans", {}, "not_allowed", station);
+  await rig.refused("admin.vouchers", {}, "not_allowed", station);
+  assert.deepEqual(Ops.list().filter((op) => op.station && /^admin\.(voucher|purchase|plan|credit)/.test(op.name)).map((op) => op.name).sort(), ["admin.voucher.look", "admin.voucher.redeem"]);
+  await books(rig);
+});
+
 test("the same press of the button is one use, by its key", async () => {
   const rig = await shopOf(carcare);
   await pays(rig, "code.start", { client: rig.someone(), lines: [{ id: "wash-basic", qty: 3 }] });
@@ -969,6 +988,36 @@ test("a pack sold for cash to someone in the client book", async () => {
   assert.deepEqual([sold.purchase.status, sold.vouchers.length], ["paid", 0]);
   assert.equal((await Ops.value.credits(rig.ctx(), rig.store, client.id))[0].left, 5);
   await rig.refused("admin.purchase.new", { packId: "five", clientId: "cl_nobody", pay: "cash", idem: rig.idem() }, "not_found", rig.staff);
+  await books(rig);
+});
+
+test("nothing is sold or given to a record that was erased or joined to another", async () => {
+  const rig = await shopOf(spa);
+  const add = async (person) => (await rig.ok("admin.client.save", person, rig.owner)).client.id;
+  const kept = await add({ name: "Rosa Sample", email: "rosa@example.com" });
+  const empty = await add({ name: "Rosa S", phone: "555-010-4444" });
+  await rig.ok("admin.client.save", { id: kept, mergeId: empty }, rig.owner);
+  await rig.refused("admin.purchase.new", { packId: "five", clientId: empty, pay: "cash", idem: rig.idem() }, "not_found", rig.staff);
+  await rig.refused("admin.credit.adjust", { clientId: empty, serviceId: "session", delta: 1, reason: "goodwill", idem: rig.idem() }, "not_found", rig.owner);
+  assert.equal((await rig.rows("purchases")).length, 0);
+  assert.equal((await rig.rows("credits")).length, 0);
+  await books(rig);
+});
+
+test("a refund that fails after the buyer's record was joined puts the visits back on the record that is left", async () => {
+  const rig = await shopOf(spa);
+  await pays(rig, "pack.start", { packId: "five", client: { name: "Rosa Sample", email: "rosa@example.com" } });
+  const old = (await rig.rows("clients"))[0].id;
+  const kept = (await rig.ok("admin.client.save", { name: "Rosa S", phone: "555-010-4444" }, rig.owner)).client.id;
+  await rig.ok("admin.client.save", { id: kept, mergeId: old }, rig.owner);
+  const left = async (id) => ((await Ops.value.credits(rig.ctx(), rig.store, id))[0] || { left: 0 }).left;
+  assert.deepEqual([await left(kept), await left(old)], [5, 0]);
+  const purchase = (await rig.rows("purchases"))[0];
+  // $60 is two visits. The payment service says no afterwards.
+  await change(rig, (ctx, tx) => Ops.value.takeBack(ctx, tx, { purchase_id: purchase.id, cents: 6000 }));
+  assert.deepEqual([await left(kept), await left(old)], [3, 0]);
+  await change(rig, (ctx, tx) => Ops.value.putBack(ctx, tx, { purchase_id: purchase.id, cents: 6000 }));
+  assert.deepEqual([await left(kept), await left(old)], [5, 0]);
   await books(rig);
 });
 

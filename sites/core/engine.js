@@ -733,9 +733,20 @@
     return check.cents(path, value);
   }
 
+  /* The server refuses any argument with one of these names, so that a card number is never typed into it.
+     A question called that could be shown but its answer never sent. */
+  const CARD_WORDS = ["card", "number", "cvc", "cvv", "exp", "expiry", "cardnumber"];
+
+  function checkNotCard(path, list) {
+    list.forEach((entry, i) => {
+      if (CARD_WORDS.includes(entry.id)) wrong(path + "[" + i + "].id", "can not be " + joinWords(CARD_WORDS).replace(" and ", " or ") + ", because the server refuses those names", entry.id);
+    });
+  }
+
   function checkFields(path, value) {
     const list = check.list(path, value);
     checkIds(path, list);
+    checkNotCard(path, list);
     list.forEach((field, i) => {
       const at = path + "[" + i + "]";
       check.needText(at + ".label", field.label);
@@ -748,6 +759,7 @@
         if (!given(field.parts) && !given(field.marks)) continue;
         if (!Array.isArray(field[key]) || !field[key].length) wrong(at + "." + key, "must list " + what + ", like { id: \"neck\", name: \"Neck\" }", field[key]);
         checkIds(at + "." + key, field[key]);
+        checkNotCard(at + "." + key, field[key]); // the answer is { <part id>: <mark id> }
         field[key].forEach((entry, j) => check.needText(at + "." + key + "[" + j + "].name", entry.name));
       }
     });
@@ -1316,7 +1328,21 @@
       if (field.type !== "map") return;
       if (list[i].parts) field.parts = pickAll(list[i].parts, ["id", "name"]);
       if (list[i].marks) field.marks = pickAll(list[i].marks, ["id", "name"]);
+      if (isObject(list[i].figure)) field.figure = publicFigure(list[i].figure);
     });
+    return out;
+  }
+
+  /* The picture a map question is answered on. */
+  function publicFigure(figure) {
+    const out = {};
+    if (Array.isArray(figure.views)) {
+      out.views = pickAll(figure.views, ["id", "name", "viewBox", "outline"]);
+      out.views.forEach((view, i) => {
+        if (view && Array.isArray(figure.views[i].parts)) view.parts = pickAll(figure.views[i].parts, ["id", "name", "d"]);
+      });
+    }
+    if (Array.isArray(figure.marks)) out.marks = pickAll(figure.marks, ["id", "name", "fill", "rings"]);
     return out;
   }
 
@@ -1750,7 +1776,7 @@
     if (subtotal < order.minCents) stop("min_order", "Online orders start at " + money(order.minCents, config) + ". You are at " + money(subtotal, config) + ".", "lines");
   }
 
-  // --- the discount: a code or a deal, whichever takes more off ---
+  // --- what comes off: every bundle that fits, then a code or a deal, whichever takes more off ---
 
   /* Is this moment inside the days and times given? A window past midnight belongs to the day it starts on. */
   function insideWindow(window, at) {
@@ -1769,47 +1795,109 @@
     return given(rule.percent) ? percentOf(eligible, rule.percent) : Math.min(rule.cents, eligible);
   }
 
-  /* What a bundle takes off: the dearest pieces are put together first, as often as a full one fits.
-     The price of the bundle is for the things themselves. Extras and sizes are still paid on top. */
-  function bundleOff(bundle, lines) {
-    const dearest = lines.slice().sort((a, b) => b.baseCents - a.baseCents);
-    let cents = 0;
-    let missing = bundle.count;
-    let worth = 0;
-    for (const line of dearest) {
-      let left = line.qty;
-      while (left > 0) {
-        const take = Math.min(left, missing);
-        worth += take * line.baseCents;
-        missing -= take;
-        left -= take;
-        if (missing > 0) continue;
-        if (worth <= bundle.cents) return cents; // cheaper one by one, and the rest is cheaper still
-        cents += worth - bundle.cents;
-        missing = bundle.count;
-        worth = 0;
-      }
-    }
-    return cents;
-  }
-
   function dealCovers(deal) {
     if (deal.bundle) return (line) => line.isItem && (deal.bundle.items ? deal.bundle.items.includes(line.thing.id) : line.thing.group === deal.bundle.group);
     return (line) => deal.on === "any" || (deal.on === "items") === line.isItem;
   }
 
-  function bestDeal(config, kind, lines, momentMs) {
-    if (momentMs === null || !["booking", "order", "code"].includes(kind)) return null;
+  /* The deals that count at this moment. */
+  function dealsAt(config, kind, momentMs) {
+    if (momentMs === null || !["booking", "order", "code"].includes(kind)) return [];
     const at = parts(momentMs, config.tz);
-    let best = null;
-    for (const deal of config.deals) {
-      if (!insideWindow(deal, at)) continue;
-      const covers = dealCovers(deal);
-      const covered = lines.filter(covers);
-      const cents = deal.bundle ? bundleOff(deal.bundle, covered) : takeOff(deal, sum(covered, (line) => line.totalCents));
-      if (cents > 0 && (!best || cents > best.cents)) best = { cents: cents, label: deal.name, covers: covers, code: null };
+    return config.deals.filter((deal) => insideWindow(deal, at));
+  }
+
+  /* One full bundle out of the pieces that are left, the dearest first, or null when there are too few or
+     when they are cheaper one by one. lines are sorted already. */
+  function nextBundle(deal, lines, left) {
+    const pieces = [];
+    let missing = deal.bundle.count;
+    let worth = 0;
+    for (const line of lines) {
+      const take = Math.min(left.get(line), missing);
+      if (take <= 0) continue;
+      pieces.push([line, take]);
+      worth += take * line.baseCents;
+      missing -= take;
+      if (missing === 0) break;
+    }
+    return missing > 0 || worth <= deal.bundle.cents ? null : { deal: deal, pieces: pieces, cents: worth - deal.bundle.cents };
+  }
+
+  /* Puts bundles together until none fits, each time the one that saves most. first: a deal that goes before the others. */
+  function fillBundles(choices, lines, first) {
+    const left = new Map(lines.map((line) => [line, line.qty]));
+    const made = new Map();
+    let cents = 0;
+    const take = (set) => {
+      if (!made.has(set.deal)) made.set(set.deal, { cents: 0, pieces: new Map() });
+      const sums = made.get(set.deal);
+      sums.cents += set.cents;
+      cents += set.cents;
+      for (const [line, count] of set.pieces) {
+        left.set(line, left.get(line) - count);
+        sums.pieces.set(line, (sums.pieces.get(line) || 0) + count);
+      }
+    };
+    let set = null;
+    while (first && (set = nextBundle(first.deal, first.lines, left))) take(set);
+    do {
+      set = null;
+      for (const choice of choices) {
+        const found = nextBundle(choice.deal, choice.lines, left);
+        if (found && (!set || found.cents > set.cents)) set = found;
+      }
+      if (set) take(set);
+    } while (set);
+    return { cents: cents, left: left, made: made };
+  }
+
+  /* Which pieces go into which bundle. A piece is in one at most, so two bundles may want the same one. Trying each
+     of them first as well makes sure that a second bundle on the menu never makes an order dearer. */
+  function bundlesOf(deals, lines) {
+    const choices = deals.filter((deal) => deal.bundle)
+      .map((deal) => ({ deal: deal, lines: lines.filter(dealCovers(deal)).sort((a, b) => b.baseCents - a.baseCents) }));
+    let best = fillBundles(choices, lines, null);
+    if (choices.length < 2) return best;
+    for (const first of choices) {
+      const other = fillBundles(choices, lines, first);
+      if (other.cents > best.cents) best = other;
     }
     return best;
+  }
+
+  /* Something that comes off, and what it comes off: on is how many cents of each line it is spread over. */
+  function makeCut(kind, id, name, cents, on) {
+    return { kind: kind, id: id, label: name, cents: cents, on: on, base: sum(Array.from(on.values()), (part) => part) };
+  }
+
+  /* What a line costs without its pieces that are in a bundle. An extra that is charged once goes with the others. */
+  function looseCents(line, left) {
+    return left === line.qty ? line.totalCents : left > 0 ? line.unitCents * left + (line.totalCents - line.unitCents * line.qty) : 0;
+  }
+
+  /* Everything that comes off, bundles first. typed: the code, checked already, or null. */
+  function cutsFor(config, kind, lines, typed, momentMs) {
+    const deals = dealsAt(config, kind, momentMs);
+    const bundles = bundlesOf(deals, lines);
+    const cuts = [];
+    for (const deal of deals) {
+      const made = bundles.made.get(deal);
+      if (!made) continue;
+      // The bundle's price is for the things themselves. Extras and sizes are still paid on top.
+      cuts.push(makeCut("bundle", deal.id, deal.name, made.cents, new Map(Array.from(made.pieces, ([line, count]) => [line, count * line.baseCents]))));
+    }
+    let best = null;
+    const offer = (rule, cutKind, id, name, covers) => {
+      const on = new Map(lines.filter(covers).map((line) => [line, looseCents(line, bundles.left.get(line))]));
+      const cut = makeCut(cutKind, id, name, 0, on);
+      cut.cents = takeOff(rule, cut.base);
+      if (cut.cents > 0 && (!best || cut.cents > best.cents)) best = cut;
+    };
+    // On a tie the deal wins, so a code that works once is not used up for nothing.
+    for (const deal of deals) if (!deal.bundle) offer(deal, "deal", deal.id, deal.name, dealCovers(deal));
+    if (typed) offer(typed, "code", typed.code, typed.code, () => true);
+    return best ? cuts.concat(best) : cuts;
   }
 
   function findCode(config, typed, facts) {
@@ -1825,7 +1913,8 @@
     return typeof until === "number" ? nowMs > until : today(config.tz, nowMs) > until;
   }
 
-  function codeDiscount(config, kind, lines, request, facts, subtotal) {
+  /* The code that was typed, once it is sure that it works here. What it takes off is worked out later. */
+  function readCode(config, kind, request, facts, subtotal) {
     if (!given(request.code) || request.code === "") return null;
     if (typeof request.code !== "string" || request.code.length > 60) stop("code_invalid", "That code is not valid.", "code");
     const code = findCode(config, request.code, facts);
@@ -1837,32 +1926,35 @@
     if (hasEnded(code.until, config, facts.nowMs)) stop("code_invalid", "That code has ended.", "code");
     if (code.once && facts.codeUsedBefore) stop("code_invalid", "You have already used that code.", "code");
     if (subtotal < (code.minCents || 0)) stop("code_invalid", "That code needs " + money(code.minCents, config) + " or more.", "code");
-    const cents = takeOff(code, subtotal);
-    return cents > 0 ? { cents: cents, label: code.code, covers: () => true, code: code.code } : null;
+    return code;
   }
 
   // --- the sums ---
 
   /* The lines as sums the rest of the arithmetic needs.
-     off:       what the discount takes
-     base:      the lines the discount is on
-     taxOn(...): tax on some taxable lines after their exact share of the discount, rounded once */
-  function makeSums(config, lines, discount) {
+     off:       what comes off in all
+     taxOn(...): tax on some taxable lines after their exact share of everything that comes off, rounded once.
+     A piece is a line and some of its cents: all of it, or what is left to pay next to a credit. */
+  function makeSums(config, lines, cuts) {
     const subtotal = sum(lines, (line) => line.totalCents);
-    const off = discount ? discount.cents : 0;
-    const covers = discount ? discount.covers : () => false;
-    const base = sum(lines.filter(covers), (line) => line.totalCents);
+    const off = sum(cuts, (cut) => cut.cents);
+    // How much of these cents the cut is spread over. Part of a line is only ever asked for a service, and a service is
+    // never in a bundle: there the cut is on all of the line or on none of it.
+    const touched = (cut, piece) => Math.min(cut.on.get(piece.line) || 0, piece.cents);
 
     const taxOn = (pieces) => {
       const taxable = pieces.filter((piece) => piece.line.taxable);
       if (!taxable.length || !config.tax.percent) return 0;
-      const all = sum(taxable, (piece) => piece.cents);
-      const discounted = sum(taxable.filter((piece) => covers(piece.line)), (piece) => piece.cents);
-      const under = base || 1;
-      const top = BigInt(all) * BigInt(under) - BigInt(off) * BigInt(discounted);
-      return share(top, percentUnits(config.tax.percent), BigInt(under) * BigInt(1000000));
+      let top = BigInt(sum(taxable, (piece) => piece.cents));
+      let under = BigInt(1);
+      for (const cut of cuts) {
+        const base = BigInt(cut.base);
+        top = top * base - BigInt(cut.cents) * BigInt(sum(taxable, (piece) => touched(cut, piece))) * under;
+        under *= base;
+      }
+      return share(top, percentUnits(config.tax.percent), under * BigInt(1000000));
     };
-    const offOf = (line, cents) => (covers(line) ? share(off, cents, base) : 0);
+    const offOf = (line, cents) => sum(cuts, (cut) => share(cut.cents, touched(cut, { line: line, cents: cents }), cut.base));
     return { subtotal: subtotal, off: off, net: subtotal - off, taxOn: taxOn, offOf: offOf };
   }
 
@@ -1879,22 +1971,25 @@
 
   // --- credits from a pack or a plan ---
 
-  function creditSource(facts, serviceId) {
-    const plan = facts.plan && facts.plan.serviceId === serviceId ? { source: "plan", left: given(facts.plan.left) ? facts.plan.left : Infinity } : null;
-    const inPacks = sum((facts.credits || []).filter((credit) => credit.serviceId === serviceId), (credit) => Math.max(0, credit.left || 0));
-    const pack = { source: "credits", left: inPacks };
-    return plan && plan.left >= pack.left ? plan : pack;
+  /* A plan goes first when it covers as much: a visit in a pack was paid for and can wait, one in a plan ends with its month. */
+  function creditSource(facts, serviceId, wanted) {
+    const planLeft = facts.plan && facts.plan.serviceId === serviceId ? (given(facts.plan.left) ? Math.max(0, facts.plan.left) : Infinity) : 0;
+    const packLeft = sum((facts.credits || []).filter((credit) => credit.serviceId === serviceId), (credit) => Math.max(0, credit.left || 0));
+    const fromPlan = planLeft > 0 && Math.min(planLeft, wanted) >= Math.min(packLeft, wanted);
+    return fromPlan ? { source: "plan", left: planLeft } : { source: "credits", left: packLeft };
   }
 
-  /* Uses credits on the first service that has some, on all of its lines in order.
-     cents is what the covered places would have cost, their share of the discount and the tax included. */
-  function useCredits(kind, request, facts, lines, sums, tax) {
+  /* Uses credits on the first service that has some, on all of its lines in order. A credit pays for the service itself,
+     whoever does it. A bigger size and extras stay to be paid: rest is what is left of each line.
+     isWhole: every place of the visit has its credit. */
+  function findCredits(kind, request, facts, lines) {
     if (request.useCredit !== true) return null;
     if (kind !== "booking") stop("no_credit", "Credits are for visits. They can not be used here.", "useCredit");
     let source = null;
     let serviceId = null;
     for (const line of lines) {
-      const found = creditSource(facts, line.thing.id);
+      const wanted = sum(lines.filter((other) => other.thing.id === line.thing.id), (other) => other.qty);
+      const found = creditSource(facts, line.thing.id, wanted);
       if (found.left > 0) {
         source = found;
         serviceId = line.thing.id;
@@ -1904,20 +1999,30 @@
     if (!source) stop("no_credit", "There is no credit left for this.", "useCredit");
     let left = source.left;
     let count = 0;
-    let net = 0;
+    let everyPlace = true;
+    const places = new Map();
     const rest = lines.map((line) => {
-      if (line.thing.id !== serviceId || left <= 0) return { line: line, cents: line.totalCents };
-      const places = Math.min(left, line.qty);
-      const gross = places === line.qty ? line.totalCents : line.unitCents * places;
-      left -= places;
-      count += places;
-      net += gross - sums.offOf(line, gross);
-      return { line: line, cents: line.totalCents - gross };
+      const taken = line.thing.id === serviceId ? Math.min(left, line.qty) : 0;
+      left -= taken;
+      count += taken;
+      places.set(line, taken);
+      if (taken < line.qty && line.totalCents > 0) everyPlace = false;
+      return { line: line, cents: line.totalCents - line.baseCents * taken };
+    });
+    return { serviceId: serviceId, count: count, source: source.source, places: places, rest: rest, isWhole: everyPlace, isAll: rest.every((piece) => piece.cents === 0) };
+  }
+
+  /* What the credits are worth: the price of the places, their share of the discount and the tax included. */
+  function creditWorth(credit, sums, tax) {
+    if (!credit) return { net: 0, cents: 0 };
+    const covered = sum(credit.rest, (piece) => {
+      const cents = piece.line.totalCents - piece.cents;
+      return cents - sums.offOf(piece.line, cents);
     });
     // Rounding each line's share of the discount may miss a cent: never credit more than there was to pay,
     // and when everything is covered the visit costs exactly nothing.
-    net = rest.every((piece) => piece.cents === 0) ? sums.net : Math.min(net, sums.net);
-    return { serviceId: serviceId, count: count, source: source.source, net: net, cents: net + tax - sums.taxOn(rest) };
+    const net = credit.isAll ? sums.net : Math.min(covered, sums.net);
+    return { net: net, cents: net + tax - sums.taxOn(credit.rest) };
   }
 
   // --- the policy, in cents ---
@@ -1940,7 +2045,7 @@
     if (size > service.partyMax) stop("bad_request", "Online we book up to " + plural(service.partyMax, "person", "people") + ". Please call us for more.", "partySize");
   }
 
-  /* sums of money: base is what the visit costs after the discount and credits, before tax and tip. */
+  /* sums of money: base is what the visit costs after everything that comes off and credits, before tax and tip. */
   function depositOf(policy, sums) {
     if (policy.type !== "deposit" || sums.payable < CARD_MIN_CENTS) return 0;
     const cents = given(policy.depositCents) ? policy.depositCents : percentOf(sums.base, policy.depositPercent);
@@ -1967,7 +2072,7 @@
   /* What a policy comes to for these lines. The fees are worked out now and kept with
      the booking, so a later change of prices or terms never reaches back. */
   function policyInCents(policy, sums) {
-    const over = sums.allCredit && policy.withCredit ? policy.withCredit : {};
+    const over = sums.withCredit && policy.withCredit ? policy.withCredit : {};
     const lateFee = has(over, "lateFee") ? over.lateFee : policy.lateFee;
     const noShow = has(over, "noShow") ? over.noShow : policy.noShow;
     return {
@@ -2008,15 +2113,18 @@
   }
 
   /* How much the gift card may pay here. One bought for a service covers one of it at today's price. */
-  function giftPower(config, kind, request, facts, lines, sums) {
+  function giftPower(config, kind, request, facts, lines, sums, credit) {
     if (!given(request.giftCode) || request.giftCode === "") return 0;
     if (kind === "gift" || kind === "plan") stop("gift_invalid", "A gift card can not pay for this.", "giftCode");
     const gift = facts.gift;
     if (!gift) stop("gift_invalid", "That gift card code is not valid.", "giftCode");
     if (gift.serviceId) {
-      const line = lines.find((entry) => !entry.isItem && entry.thing.id === gift.serviceId);
+      const booked = lines.filter((entry) => !entry.isItem && entry.thing.id === gift.serviceId);
       const service = lookup(config, "services", gift.serviceId);
-      if (!line) stop("gift_invalid", "That gift card is for " + (service ? service.name : "something else") + ".", "giftCode");
+      if (!booked.length) stop("gift_invalid", "That gift card is for " + (service ? service.name : "something else") + ".", "giftCode");
+      // Every place has a credit already: the gift is kept for another day, not spent on the extras.
+      const line = credit ? booked.find((entry) => credit.places.get(entry) < entry.qty) : booked[0];
+      if (!line) return 0;
       return line.baseCents - sums.offOf(line, line.baseCents) + sums.taxOn([{ line: line, cents: line.baseCents }]);
     }
     if (!isWhole(gift.balanceCents) || gift.balanceCents <= 0) stop("gift_empty", "That gift card has nothing left on it.", "giftCode");
@@ -2063,22 +2171,25 @@
     if (kind === "order" || kind === "code") checkOnSale(config, kind, lines, nowMs);
     if (kind === "order") checkOrderSize(config, lines, subtotal);
 
-    const code = codeDiscount(config, kind, lines, request, facts, subtotal);
-    const deal = bestDeal(config, kind, lines, isBooking ? slot.start : nowMs);
-    // On a tie the deal wins, so a code that works once is not used up for nothing.
-    const discount = code && (!deal || code.cents > deal.cents) ? code : deal;
+    const typed = readCode(config, kind, request, facts, subtotal);
+    const credit = findCredits(kind, request, facts, lines);
+    // A visit the credit pays for whole leaves nothing to take off, so the code is kept for another day.
+    const cuts = cutsFor(config, kind, lines, credit && credit.isAll ? null : typed, isBooking ? slot.start : nowMs);
+    const code = cuts.find((cut) => cut.kind === "code");
 
-    const sums = makeSums(config, lines, discount);
+    const sums = makeSums(config, lines, cuts);
     const taxCents = sums.taxOn(lines.map((line) => ({ line: line, cents: line.totalCents })));
     const tipCents = readTip(config, kind, request, sums);
     const totalCents = sums.net + taxCents + tipCents;
     if (totalCents > MAX_TOTAL_CENTS) stop("bad_request", "That is more than can be paid at once here.", "lines");
 
-    const credit = useCredits(kind, request, facts, lines, sums, taxCents);
-    const creditCents = credit ? credit.cents : 0;
+    const worth = creditWorth(credit, sums, taxCents);
+    const creditCents = worth.cents;
     sums.payable = totalCents - creditCents;
-    sums.base = sums.net - (credit ? credit.net : 0);
-    sums.allCredit = Boolean(credit) && sums.base === 0;
+    sums.base = sums.net - worth.net;
+    const allCredit = Boolean(credit) && sums.base === 0;
+    // Paid with a pack or a plan, also when a bigger size is paid on top.
+    sums.withCredit = allCredit || Boolean(credit && credit.isWhole);
     sums.guests = guestsOf(request, lines);
 
     const terms = isBooking
@@ -2086,7 +2197,7 @@
       : { policy: {}, type: "prepay", depositCents: 0, holdCents: 0, lateFeeCents: 0, noShowFeeCents: 0 };
 
     const split = splitDue(terms, sums.payable, slot.start, nowMs);
-    const power = giftPower(config, kind, request, facts, lines, sums);
+    const power = giftPower(config, kind, request, facts, lines, sums, credit);
     const giftNow = giftToward(split.now, power);
     const giftLater = giftToward(split.later, power - giftNow);
     const giftCents = giftNow + giftLater;
@@ -2108,7 +2219,9 @@
       ok: true, kind: kind,
       lines: lines.map(lineView),
       minutes: work ? work.minutes : 0, days: work ? work.days : 0,
-      subtotalCents: subtotal, discountCents: sums.off, discountLabel: discount ? discount.label : null, discountCode: discount ? discount.code : null,
+      subtotalCents: subtotal, discountCents: sums.off, discountLabel: cuts.length ? joinWords(cuts.map((cut) => cut.label)) : null,
+      discounts: cuts.map((cut) => ({ kind: cut.kind, id: cut.id, label: cut.label, cents: cut.cents })),
+      discountCode: code ? code.id : null,
       taxCents: taxCents, tipCents: tipCents, totalCents: totalCents,
       giftCents: giftCents,
       creditUsed: credit ? { serviceId: credit.serviceId, count: credit.count, source: credit.source } : null,
@@ -2123,7 +2236,7 @@
       }
     };
     quoteOut.policy.sentences = policySentences(config, quoteOut, {
-      start: slot.start, nowMs: nowMs, giftNow: giftNow, giftLater: giftLater, allCredit: sums.allCredit,
+      start: slot.start, nowMs: nowMs, giftNow: giftNow, giftLater: giftLater, allCredit: allCredit, isWhole: sums.withCredit,
       from: lines.some((line) => line.thing.from === true), plan: kind === "plan" ? lookup(config, "plans", lines[0].thing.id) : null,
       isFull: split.isFull
     });
@@ -2182,17 +2295,26 @@
     return label(ms, config.tz, config.locale, "day");
   }
 
+  function creditSentence(q, more) {
+    if (!q.creditUsed) return "";
+    if (more.allCredit) return "This visit is paid with your credit.";
+    if (more.isWhole) return q.creditUsed.count === 1 ? "Your credit pays for the service itself." : "Your credits pay for the service itself.";
+    return plural(q.creditUsed.count, "place is", "places are") + " paid with your credit.";
+  }
+
   function nowSentence(config, q, more) {
     const cash = (cents) => money(cents, config);
     const type = q.policy.type;
     const due = q.dueNowCents + more.giftNow;
+    const credit = creditSentence(q, more);
     if (due > 0) {
-      const what = more.isFull ? "The full " + cash(due) : "A " + cash(due) + " deposit";
-      if (!more.giftNow) return what + " is charged now.";
-      if (!q.dueNowCents) return what + " is paid from your gift card. Nothing is charged now.";
-      return what + " is due now: " + cash(more.giftNow) + " from your gift card and " + cash(q.dueNowCents) + " charged to your card.";
+      const full = q.creditUsed ? "The " + cash(due) + " your credit does not cover" : "The full " + cash(due);
+      const what = more.isFull ? full : "A " + cash(due) + " deposit";
+      const covered = more.isFull ? "" : credit;
+      if (!more.giftNow) return join([what + " is charged now.", covered]);
+      if (!q.dueNowCents) return join([what + " is paid from your gift card. Nothing is charged now.", covered]);
+      return join([what + " is due now: " + cash(more.giftNow) + " from your gift card and " + cash(q.dueNowCents) + " charged to your card.", covered]);
     }
-    const credit = q.creditUsed ? (more.allCredit ? "This visit is paid with your credit." : plural(q.creditUsed.count, "place is", "places are") + " paid with your credit.") : "";
     const gift = more.giftLater ? cash(more.giftLater) + " is paid from your gift card." : "";
     if (type === "hold" && q.holdCents > 0) {
       const amount = cash(q.holdCents);
@@ -2220,8 +2342,10 @@
   function feeWords(config, q, cents, name) {
     if (!cents) return "";
     const type = q.policy.type;
+    const paid = q.totalCents - q.creditCents;
     if (type === "deposit" && cents === q.policy.depositCents) return "the deposit is kept";
-    if (type === "prepay" && cents >= q.totalCents - q.creditCents) return "what you paid is not refunded";
+    if (type === "prepay" && cents === paid) return "what you paid is not refunded";
+    if (type === "prepay" && cents > paid) return "a " + money(cents, config) + " " + name + " applies"; // more than was paid: the number has to be said
     if (type === "hold" && cents === q.policy.holdCents) return "the " + money(cents, config) + " is charged";
     if (type === "deposit" && cents < q.policy.depositCents) return money(cents, config) + " of the deposit is kept";
     if (type === "prepay") return money(cents, config) + " of what you paid is kept";
@@ -2237,6 +2361,13 @@
     if (hours < 48) return plural(hours, "hour");
     const rest = hours % 24;
     return plural(Math.floor(hours / 24), "day") + (rest ? " and " + plural(rest, "hour") : "");
+  }
+
+  /* The same for a number of minutes, from two hours on. */
+  function minutesWords(minutes) {
+    if (minutes < 120) return plural(minutes, "minute");
+    const rest = minutes % 60;
+    return hoursWords(Math.floor(minutes / 60)) + (rest ? " and " + plural(rest, "minute") : "");
   }
 
   function cancelSentence(config, q, more) {
@@ -2256,7 +2387,7 @@
         until = terms.cancelBy !== null
           ? "Free to cancel until " + label(terms.cancelBy, config.tz, config.locale, "full") + "."
           : "Free to cancel up to " + hoursWords(terms.cancelHours) + " before your visit" +
-            (terms.graceMinutes ? ", and always for " + plural(terms.graceMinutes, "minute") + " after booking" : "") + ".";
+            (terms.graceMinutes ? ", and always for " + minutesWords(terms.graceMinutes) + " after booking" : "") + ".";
       }
       out.push(until + " After that " + lost + ".");
     }
@@ -2898,9 +3029,35 @@
     return ((state && state.orders) || []).filter((row) => isToday(row) && !ORDER_GONE.includes(row.status));
   }
 
-  /* Today's orders that are still to be made. One nobody has paid for yet is not. */
-  function ordersAhead(config, state, nowMs) {
-    return ordersToday(config, state, nowMs).filter((row) => row.status === "received" || row.status === "making").length;
+  /* When the orders still to be made are due, the first one first. Today's, and in a kitchen open past midnight those of
+     the evening before. One nobody has paid for yet is not made. */
+  function dueToMake(config, state, nowMs) {
+    const now = today(config.tz, nowMs);
+    const current = kitchenOpenings(config, nowMs).find((range) => range.start <= nowMs && nowMs < range.end);
+    const since = Math.min(toMs(now, 0, config.tz), current ? current.start : Infinity);
+    return ((state && state.orders) || []).filter((row) => row.status === "received" || row.status === "making")
+      .filter((row) => (given(row.pickup_at) ? row.pickup_at >= since : !row.day || row.day === now))
+      .map((row) => (given(row.pickup_at) ? row.pickup_at : nowMs))
+      .sort((a, b) => a - b);
+  }
+
+  /* The orders that go before a new one, and when the new one is ready after them. A lunch does not wait for tonight's
+     dinners: an order counts when it is due no later than the pickup time reached so far, and each one that counts
+     moves that time on. */
+  function behindOthers(config, state, nowMs, from, grid) {
+    const size = config.order.slotMinutes * MINUTE;
+    const pickupFor = (ms) => {
+      const next = grid.find((start) => start >= ms);
+      return next !== undefined && next - ms < size ? next : ms;
+    };
+    const due = dueToMake(config, state, nowMs);
+    let ready = from;
+    let ahead = 0;
+    while (ahead < due.length && due[ahead] <= pickupFor(ready)) {
+      ahead += 1;
+      ready += config.order.perAheadMinutes * MINUTE;
+    }
+    return { ahead: ahead, ready: ready };
   }
 
   /* A busy hour: the shop is open, but every new order takes this much longer. */
@@ -2909,26 +3066,27 @@
     return isWhole(minutes) && minutes > 0 ? minutes : 0;
   }
 
-  /* Every free pickup time from the earliest one on, today and as many days ahead as the shop allows. */
+  /* Every pickup time, today and as many days ahead as the shop allows, and how many orders go first. */
   function pickupTimes(config, lines, state, nowMs) {
     const order = config.order;
     const pieces = sum(lines, (line) => line.qty);
     const longest = Math.max(0, ...lines.map((line) => line.thing.prepMinutes || 0));
-    const queued = ordersAhead(config, state, nowMs) * order.perAheadMinutes + addedMinutes(state);
-    const soonest = nowMs + (Math.max(order.leadMinutes, prepMinutes(config, pieces, longest)) + queued) * MINUTE;
+    const alone = nowMs + (Math.max(order.leadMinutes, prepMinutes(config, pieces, longest)) + addedMinutes(state)) * MINUTE;
     const size = order.slotMinutes * MINUTE;
     const busy = ((state && state.orders) || []).filter((row) => given(row.pickup_at) && !ORDER_GONE.includes(row.status));
     const now = today(config.tz, nowMs);
+    const dates = [];
+    for (let i = -1; i <= order.aheadDays; i += 1) dates.push({ date: addDays(now, i), starts: pickupGrid(config, addDays(now, i)) });
+    const queue = behindOthers(config, state, nowMs, alone, [].concat(...dates.map((day) => day.starts)));
     const all = [];
-    for (let i = -1; i <= order.aheadDays; i += 1) {
-      const date = addDays(now, i);
-      const isSold = itemsNotOn(lines, date).length === 0;
-      for (const at of pickupGrid(config, date)) {
+    for (const day of dates) {
+      const isSold = itemsNotOn(lines, day.date).length === 0;
+      for (const at of day.starts) {
         const used = busy.filter((row) => row.pickup_at >= at && row.pickup_at < at + size).length;
-        all.push({ start: at, date: date, left: Math.max(0, order.perSlot - used), isSold: isSold, isEarly: at < soonest });
+        all.push({ start: at, date: day.date, left: Math.max(0, order.perSlot - used), isSold: isSold, isEarly: at < queue.ready });
       }
     }
-    return all;
+    return { all: all, ahead: queue.ahead };
   }
 
   function pickup(config, lines, state, nowMs, wanted) {
@@ -2946,7 +3104,7 @@
       checkStock(read, state);
 
       const now = today(config.tz, nowMs);
-      const all = pickupTimes(config, read, state, nowMs);
+      const all = pickupTimes(config, read, state, nowMs).all;
       const ready = all.filter((entry) => !entry.isEarly);
       const free = ready.filter((entry) => entry.left > 0 && entry.isSold)
         .map((entry) => ({ start: entry.start, date: entry.date, left: entry.left, label: label(entry.start, config.tz, config.locale, entry.date === now ? "time" : "full") }));
@@ -3010,15 +3168,11 @@
     const serving = highest(orders.filter((row) => row.status === "making" || row.status === "ready"));
     const first = config.order.firstNumber || 1;
     const next = state && isWhole(state.next_number) ? state.next_number : Math.max(first, highest(orders) + 1);
-    const ahead = ordersAhead(config, state, nowMs);
-    const soonest = paused ? { ok: false } : answer(() => {
-      const one = [{ qty: 1, thing: { prepMinutes: 0, days: null } }];
-      const all = pickupTimes(config, one, state, nowMs);
-      const current = kitchenOpenings(config, nowMs).find((range) => range.start <= nowMs && nowMs < range.end);
-      const found = current && all.find((entry) => !entry.isEarly && entry.left > 0 && entry.start < current.end);
-      return found ? { ok: true, readyAt: found.start } : { ok: false };
-    }, () => ({ ok: false }));
-    return { serving: serving || null, next: next, ahead: ahead, readyAt: soonest.ok ? soonest.readyAt : null, paused: paused };
+    // One small thing ordered now: how many go before it, and when it would be ready.
+    const times = pickupTimes(config, [{ qty: 1, thing: { prepMinutes: 0, days: null } }], state, nowMs);
+    const current = paused ? null : kitchenOpenings(config, nowMs).find((range) => range.start <= nowMs && nowMs < range.end);
+    const soonest = current && times.all.find((entry) => !entry.isEarly && entry.left > 0 && entry.start < current.end);
+    return { serving: serving || null, next: next, ahead: times.ahead, readyAt: soonest ? soonest.start : null, paused: paused };
   }
 
   // ---------------------------------------------------------------------
@@ -3280,6 +3434,12 @@
     return url ? words + ": " + url : "";
   }
 
+  /* The end of a gift card's code, to know it by. Whatever is handed in, never more than that. */
+  function lastFour(value) {
+    const plain = oneLine(value).replace(/[^A-Za-z0-9]/g, "");
+    return plain.length < 4 ? "" : plain.slice(-4).toUpperCase();
+  }
+
   /* The things most messages share, read once. Every one of them may be "". */
   function readData(data, config) {
     const policy = isObject(data.policy) && isObject(data.policy.sentences) ? data.policy.sentences : {};
@@ -3291,8 +3451,8 @@
       lines: listLines(data.lines), money: moneyRows(data.money, config), cents: centsWords(data.cents, config),
       reason: reasonWords(data.reason), card: cardWords(data.card), service: nameWords(data.service),
       number: given(data.number) ? oneLine(data.number) : "", readyAt: whenWords(data.readyAt, config),
-      minutes: isWhole(data.minutes) && data.minutes > 0 ? plural(data.minutes, "minute") : "",
-      code: oneLine(data.code), shown: oneLine(data.shown), from: nameWords(data.from), to: nameWords(data.to), note: paragraph(data.message),
+      minutes: isWhole(data.minutes) && data.minutes > 0 ? minutesWords(data.minutes) : "",
+      code: oneLine(data.code), shown: oneLine(data.shown), ending: lastFour(given(data.hint) ? data.hint : data.shown), from: nameWords(data.from), to: nameWords(data.to), note: paragraph(data.message),
       expires: isWhole(data.expiresAt) ? label(data.expiresAt, config.tz, config.locale, "date") : isDate(data.expiresAt) ? whenWords(data.expiresAt, config) : "",
       later: oneLine(policy.later), cancel: oneLine(policy.cancel),
       // "charged now" is over by the time this is read. A hold still to come is not.
@@ -3442,7 +3602,7 @@
     }),
     gift_sent: (d, data) => ({
       subject: "Your gift card from " + d.shop + " is on its way",
-      body: [d.when ? "Your gift card" + (d.to ? " to " + d.to : "") + " goes out on " + d.when + "." : "Your gift card" + (d.to ? " to " + d.to : "") + " was sent.", giftWorth(d) && "Gift: " + giftWorth(d), d.note && "Your message: \"" + d.note + "\"", d.expires && "It can be used until " + d.expires + ".", linkLine("See the gift", data, "gift")],
+      body: [d.when ? "Your gift card" + (d.to ? " to " + d.to : "") + " goes out on " + d.when + "." : "Your gift card" + (d.to ? " to " + d.to : "") + " was sent.", giftWorth(d) && "Gift: " + giftWorth(d), d.ending && "Its code ends in " + d.ending + ".", d.note && "Your message: \"" + d.note + "\"", d.expires && "It can be used until " + d.expires + ".", linkLine("See the gift", data, "gift")],
       sms: ["Your gift card" + (d.to ? " to " + d.to : "") + (d.when ? " goes out on " + d.when : " was sent") + "."], act: "See it", link: "gift"
     }),
     code_ready: (d, data) => ({

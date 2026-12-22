@@ -32,8 +32,8 @@
 
   const DAYS_BACK = 120;           // four months of visits
   const DAYS_AHEAD = 18;
-  const FULL_DAYS = 9;             // the last days before today are as busy as today. Before that it was quieter
-  const MOST_PAST = 300;           // visits, so that a demo stays light on a phone
+  const FULL_DAYS = 7;             // the last days before today are as busy as today. Before that it was quieter
+  const MOST_PAST = 240;           // visits, so that a demo stays light on a phone
   const MOST_A_DAY = 26;
   const MOST_PAST_ORDERS = 170;
   const LINK_DAY = DAY;            // a manage link works until a day after the visit
@@ -58,7 +58,8 @@
       visit: ["Number 2 on the sides, scissors on top.", "Took the fade up half an inch from last time.", "Left the length at the crown, it stands up when short.", "Skin at the neck, natural line at the back.",
         "Trimmed the beard to a 3, kept the corners.", "Growing it out. Only cleaned up the edges.", "Used the light pomade, he asked what it was."],
       client: ["Always runs ten minutes late, so do not book tight after him.", "Prefers no small talk before nine.", "Cowlick on the left side. Cut that part dry.", "Brings his son every other visit.",
-        "Sensitive skin. No alcohol after the shave.", "Likes the chair by the window.", "Pays with the card on file, tips at the chair."],
+        "Sensitive skin. No alcohol after the shave.", "Likes the chair by the window.", "Pays with the card on file, tips at the chair.", "Wears a hat to work. Keep the top flat.", "Two crowns at the back.",
+        "Shift work, so evenings only.", "Wants the same cut every time. Look at the last visit.", "Double check the left sideburn, he will."],
       tags: ["regular", "beard", "brings a kid", "early bird"], booking: ["First time here. A friend sent me.", "Can we keep it longer on top this time?", "I may be five minutes late."],
       extra: ["Clay", 1800], reason: "One side was uneven", field: ["2 on the sides, 5 on top", "Mid fade, 1.5 to 3", "Scissors only"], long: ["Go a little shorter at the back.", "Wants to try a side part.", "Leave the beard alone next time."]
     },
@@ -66,29 +67,33 @@
       visit: ["Two rounds on the seats, the coffee stain is lighter but still there.", "Clay bar on the hood, heavy tar behind the wheels.", "Dog hair in the back took an extra half hour.", "Water spots on the roof. Told them about sealing it.",
         "Rear bumper has an old scratch, showed it before we started.", "Wheels were baked with brake dust.", "Dressed the trim, it had gone gray."],
       client: ["Gate code is on the side door. Text on arrival.", "Has a tap by the garage, no need for the tank.", "Parks in the sun, so come early.", "Two kids and a dog. Allow extra time inside.",
-        "Do not use tire shine, he does not like it.", "Leaves the key in the box.", "Always asks for the same van."],
+        "Do not use tire shine, he does not like it.", "Leaves the key in the box.", "Always asks for the same van.", "Low garage door. The van stays on the street.",
+        "New leather in the front seats. Only the mild cleaner.", "Text, do not call. Works nights.", "The car seat stays in. Work around it.", "Second car next door, same family."],
       tags: ["regular", "dog hair", "two cars", "garage"], booking: ["The dog rides in the back, sorry in advance.", "Please do not move the child seat.", "There is a tap next to the garage."],
       extra: ["Engine bay wipe down", 3500], reason: "Streaks on the windshield", field: ["Light swirls on the hood", "Clean, no surprises", "Tree sap on the roof"],
       long: ["Light swirls on the hood, deep scratch on the left door. Tar behind the front wheels.", "Sand under the mats. Seats came up well.", "Brake dust on all four wheels, the rest was in good shape."]
     },
     restaurant: {
       visit: ["Asked for the corner table again.", "Birthday. Brought out the flan with a candle.", "Stayed for two rounds of coffee.", "One of them does not eat pork."],
-      client: ["Allergic to shellfish. Tell the kitchen.", "Likes the table by the wall.", "Orders for the office on Fridays.", "Comes with a stroller, keep a spot free.", "Calls ahead when they are late.", "No cilantro, ever."],
+      client: ["Allergic to shellfish. Tell the kitchen.", "Likes the table by the wall.", "Orders for the office on Fridays.", "Comes with a stroller, keep a spot free.", "Calls ahead when they are late.", "No cilantro, ever.", "Always wants the salsa on the side.",
+        "Brings the whole team on paydays.", "Asks for a receipt with the company name.", "Will wait for a booth.", "Two high chairs."],
       tags: ["regular", "office orders", "allergy", "family"], booking: ["It is a birthday, no singing please.", "We will have a stroller with us.", "A quiet table if there is one."],
       extra: ["Extra tray", 1500], reason: "An item was missing from the bag", field: ["Corner table", "By the window"], long: ["Prefers the quiet side of the room.", "Bring the check with the coffee."]
     },
     spa: {
       visit: ["Worked mostly on the shoulders and upper back.", "Lighter pressure on the left side today.", "Fell asleep, so kept the room quiet to the end.", "Slept better after last time, same plan again.", "Used the unscented oil."],
-      client: ["Prefers the room warm.", "Unscented oil only.", "Would rather not talk during the visit.", "Comes straight from work, likes ten minutes to settle in.", "Books for her sister as well.", "Firm pressure, except the neck."],
+      client: ["Prefers the room warm.", "Unscented oil only.", "Would rather not talk during the visit.", "Comes straight from work, likes ten minutes to settle in.", "Books for her sister as well.", "Firm pressure, except the neck.", "Cold hands, so warm the oil.",
+        "Runs on weekends. Calves are tight on Mondays.", "Keep the music low.", "Likes the first visit of the day.", "Tea with honey, no sugar."],
       tags: ["regular", "unscented", "gift card", "evenings"], booking: ["Shoulders are tight from desk work.", "This is a present to myself.", "Please use the unscented oil."],
       extra: ["Hot stones", 2000], reason: "The visit started late", field: ["Shoulders and neck", "Lower back"], long: ["Shorter on the legs, longer on the back.", "Ask about the left shoulder first.", "Likes the towel warmer."]
     }
   };
   const PLAIN = { visit: ["Sample note"], client: ["Sample note"], tags: ["sample"], booking: ["Sample note"], extra: ["Sample extra", 1000], reason: "Sample reason", field: ["Sample answer"], long: ["Sample note"] };
 
+  // Make, model, body, and the first year there was one, where that is not long ago.
   const CARS = [
-    ["Toyota", "Camry", "sedan"], ["Honda", "Civic", "sedan"], ["Tesla", "Model 3", "sedan"], ["BMW", "330i", "sedan"], ["Mazda", "3", "sedan"], ["Hyundai", "Elantra", "sedan"],
-    ["Toyota", "RAV4", "suv"], ["Honda", "CR-V", "suv"], ["Ford", "Explorer", "suv"], ["Subaru", "Outback", "suv"], ["Kia", "Telluride", "suv"], ["Tesla", "Model Y", "suv"],
+    ["Toyota", "Camry", "sedan"], ["Honda", "Civic", "sedan"], ["Tesla", "Model 3", "sedan", 2018], ["BMW", "330i", "sedan"], ["Mazda", "3", "sedan"], ["Hyundai", "Elantra", "sedan"],
+    ["Toyota", "RAV4", "suv"], ["Honda", "CR-V", "suv"], ["Ford", "Explorer", "suv"], ["Subaru", "Outback", "suv"], ["Kia", "Telluride", "suv", 2020], ["Tesla", "Model Y", "suv", 2020],
     ["Ford", "F-150", "truck"], ["Toyota", "Tacoma", "truck"], ["Ram", "1500", "truck"], ["Chevrolet", "Silverado", "truck"], ["Honda", "Odyssey", "van"], ["Toyota", "Sienna", "van"]
   ];
   const COLORS = ["Black", "White", "Silver", "Gray", "Blue", "Red"];
@@ -247,7 +252,7 @@
     const pace = kind === "regular" ? dice.pick([14, 21, 28, 28, 35]) : dice.whole(35, 80);
     const person = {
       row, kind, pace, due: kind === "new" ? addDays(world, world.today, -dice.whole(0, 14)) : addDays(world, world.today, dice.whole(-DAYS_BACK, -DAYS_BACK + pace)),
-      card: null, vehicle: null, address: null, zone: null, lots: [], choice: {}, visits: 0
+      card: null, vehicle: null, address: null, zone: null, lots: [], choice: {}, visits: 0, last: ""
     };
     world.people.push(person);
     return person;
@@ -267,10 +272,10 @@
     }
   }
 
-  /* Someone who walked in and left only a first name. */
+  /* Someone who walked in or called, and is not in the book of clients. */
   function strangerName(world) {
     world.walkIns += 1;
-    return world.isPreview ? "Sample client " + (world.people.length + world.walkIns) : world.dice.pick(FIRST);
+    return world.isPreview ? "Sample client " + (world.people.length + world.walkIns) : world.dice.pick(FIRST) + " " + world.dice.pick(LAST)[0] + ".";
   }
 
   function contactOf(person) {
@@ -304,11 +309,11 @@
   function carOf(world, person, at) {
     if (person.vehicle) return person.vehicle;
     const { dice } = world;
-    const [make, model, body] = world.isPreview ? ["Sample", "car", "sedan"] : dice.pick(CARS);
+    const [make, model, body, since] = world.isPreview ? ["Sample", "car", "sedan"] : dice.pick(CARS);
     const sizes = world.config.variants.find((variant) => /size|vehicle|car/i.test(variant.id + " " + variant.name));
     const choice = sizes ? sizeOf(sizes.choices, body) || dice.pick(sizes.choices) : null;
     if (sizes && choice) person.choice[sizes.id] = choice.id;
-    const known = { year: Number(world.today.slice(0, 4)) - dice.whole(1, 12), make, model, color: dice.pick(COLORS), plate: "SMPL" + String(world.people.indexOf(person) + 1).padStart(3, "0"), size: choice ? choice.id : null };
+    const known = { year: Math.max(since || 0, Number(world.today.slice(0, 4)) - dice.whole(1, 12)), make, model, color: dice.pick(COLORS), plate: "SMPL" + String(world.people.indexOf(person) + 1).padStart(3, "0"), size: choice ? choice.id : null };
     const row = add(world, "vehicles", "vh", Object.assign({ client_id: person.row.id, created_at: at }, known));
     person.vehicle = { id: row.id, row, facts: Object.keys(known).reduce((out, key) => (given(known[key]) ? Object.assign(out, { [key]: known[key] }) : out), {}) };
     return person.vehicle;
@@ -323,7 +328,7 @@
     let city = home.city || null;
     if (config.zones.length) {
       const zone = dice.pick(config.zones);
-      const full = zone.zips.map((zip) => (zip + "00000").slice(0, 5)).concat(zone.zips.map((zip) => (zip + "11111").slice(0, 5)));
+      const full = zone.zips.map((zip) => (zip.length < 5 ? (zip + "0002").slice(0, 3) + (zip + "0002").slice(-2) : zip));
       postal = full.find((zip) => { const found = Engine.zoneFor(config, zip); return (found && found.id ? found.id : found) === zone.id; }) || full[0];
       city = zone.name;
       person.zone = zone.id;
@@ -445,8 +450,10 @@
     const { dice } = world;
     // It is always the same one who does not show up.
     if (fate && fate.kind === "no_show") return world.people.find((person) => person.kind === "missing" && !seen.has(person)) || null;
-    const free = world.people.filter((person) => !seen.has(person) && person.due <= date && canCome(world, person, service));
-    free.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+    const can = world.people.filter((person) => !seen.has(person) && canCome(world, person, service)).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+    const due = can.filter((person) => person.due <= date);
+    // On a quiet day someone comes a little early, but nobody twice in twelve days.
+    const free = due.length ? due : can.filter((person) => person.visits > 0 && person.kind === "regular" && person.last < addDays(world, date, -11));
     return free.length ? free[dice.whole(0, Math.min(2, free.length - 1))] : null;
   }
 
@@ -470,6 +477,43 @@
     return facts;
   }
 
+  /* A place from the engine, or null. Asking for the whole list of openings is slow, so a gap that looks right is
+     tried first. The engine has the last word either way. Sets request.slot. */
+  function findPlace(world, date, service, request, state, at, options) {
+    const { config, dice, Engine } = world;
+    const ask = (start, resourceId) => {
+      request.slot = { start, resourceId };
+      const place = Engine.place(config, request, state, at);
+      return place.ok ? place : null;
+    };
+    if (options.start) return ask(options.start, null);
+    if (options.resource && options.resource.kind !== "van" && ["appointment", "table"].includes(service.mode)) {
+      const gaps = gapsOn(world, date, options.resource, service, state);
+      if (!gaps.length) return null;
+      const place = ask(dice.pick(gaps), options.resource.id);
+      if (place) return place;
+    }
+    const found = Engine.slots(config, Object.assign({ date }, request, { slot: undefined }, options.resource ? { resourceId: options.resource.id } : {}), state, at);
+    if (!found.slots.length) return null;
+    const slot = dice.pick(found.slots);
+    return ask(slot.start, slot.resourceId);
+  }
+
+  /* Starts on the grid with enough room behind them for the service alone. */
+  function gapsOn(world, date, resource, service, state) {
+    const taken = state.reservations.filter((row) => row.resource_id === resource.id);
+    const midnight = dayAt(world, date, 0);
+    const length = lengthOf(service) * MINUTE;
+    const out = [];
+    for (const [from, to] of openRanges(world, date, resource)) {
+      for (let minute = from; minute * MINUTE + length <= to * MINUTE; minute += world.config.booking.slotMinutes) {
+        const start = midnight + minute * MINUTE;
+        if (!taken.some((row) => row.start_at < start + length && row.end_at > start)) out.push(start);
+      }
+    }
+    return out;
+  }
+
   /* Tries to put one visit in the book on this date. Gives the booking, or null when there is no room. */
   function bookVisit(world, date, service, options) {
     const { config, dice, Engine } = world;
@@ -488,19 +532,13 @@
     if (service.mode === "table") request.partySize = clamp(dice.pick([2, 2, 2, 3, 4, 4, 5, 6]), service.partyMin || 1, service.partyMax || 8);
     if (address) request.postal = address.postal;
     const state = stateOn(world, date, service.mode === "days" ? 14 : 1);
-    const wanted = Object.assign({ date }, request, options.resourceId ? { resourceId: options.resourceId } : {});
-    const found = Engine.slots(config, wanted, state, at);
-    if (!found.slots.length) return null;
-    const slot = dice.pick(options.start ? found.slots.filter((one) => one.start === options.start) : found.slots);
-    if (!slot) return null;
-    request.slot = { start: slot.start, resourceId: slot.resourceId };
+    const place = findPlace(world, date, service, request, state, at, options);
+    if (!place) return null;
     const lot = person && !isDesk ? creditFor(person, service, at, qty) : null;
     if (lot) request.useCredit = true;
     // A visit that was taken down at the desk has no terms: the customer agreed to nothing.
     const quote = Engine.quote(isDesk ? withoutTerms(world) : config, request, factsWith(lot, at));
     if (!quote.ok || (fate && fate.kind === "no_show" && fate.needsFee && !quote.policy.noShowFeeCents)) return null;
-    const place = Engine.place(config, request, state, at);
-    if (!place.ok) return null;
     return writeVisit(world, { date, service, person, car, address, request, quote, place, lot, at, isDesk, walkIn, fate });
   }
 
@@ -533,6 +571,7 @@
     if (visit.lot) useLot(world, booking, visit.lot);
     if (person) {
       person.visits += 1;
+      person.last = visit.date;
       if (!given(person.row.created_at) || at < person.row.created_at) person.row.created_at = at;
       person.due = addDays(world, visit.date, person.pace + dice.whole(-3, 4));
     }
@@ -795,8 +834,10 @@
           kind: "pass", uses_left: plan.perPeriod, per_day: plan.perDay || 1, service_id: isService ? plan.serviceId : null, item: { id: plan.id, name: plan.name }, client_id: person.row.id,
           membership_id: member.id, recipient: contactOf(person)
         }, at) : null;
-        payPeriods(world, person, plan, purchase, member, pass, at);
-        if (pass) scanSome(world, pass, Math.max(at, (member.period_end || at) - 30 * DAY), Math.min(4, plan.perPeriod || 4));
+        apart(world, "periods|" + member.id, () => {
+          payPeriods(world, person, plan, purchase, member, pass, at);
+          if (pass) scanSome(world, pass, Math.max(at, member.period_end - 30 * DAY), Math.min(4, plan.perPeriod || 4));
+        });
       }
     }
   }
@@ -877,13 +918,16 @@
 
   /* ---------- filling the days ---------- */
 
+  /* When someone works, close enough to plan with: their own hours, or the shop's. */
+  function openRanges(world, date, resource) {
+    if (resource && (resource.off || []).includes(date)) return [];
+    const shop = world.Engine.hoursOn(world.config, date);
+    if (!shop.length) return [];
+    return resource && resource.hours ? resource.hours[weekdayOf(date)] || [] : shop;
+  }
+
   function openMinutes(world, date, resource) {
-    const { config, Engine } = world;
-    const day = weekdayOf(date);
-    if (resource && (resource.off || []).includes(date)) return 0;
-    const shop = Engine.hoursOn(config, date);
-    const own = resource && resource.hours ? resource.hours[day] || [] : shop;
-    return shop.length ? sum(own, (range) => range[1] - range[0]) : 0;
+    return sum(openRanges(world, date, resource), (range) => range[1] - range[0]);
   }
 
   /* Who can be booked and for what: [{ resource, services }] for people, tables, vans and bays. */
@@ -975,8 +1019,8 @@
       if (!service) return;
       const length = lengthOf(service);
       if (used + length > target && !dice.chance((target - used) / length)) return;
-      const known = tryVisit(world, day, service, { resourceId: pool.resource.id, walkIn: dice.chance(walkIns) }) ||
-        (walkIns ? tryVisit(world, day, service, { resourceId: pool.resource.id, walkIn: true }) : null);
+      const known = tryVisit(world, day, service, { resource: pool.resource, walkIn: dice.chance(walkIns) }) ||
+        (walkIns ? tryVisit(world, day, service, { resource: pool.resource, walkIn: true }) : null);
       if (known) used += (known.row.end_at - known.row.start_at) / MINUTE + config.booking.travelMinutes * (pool.resource.kind === "van" ? 1 : 0);
       else misses += 1;
     }
@@ -1010,11 +1054,9 @@
     if (!resource) return;
     for (let ahead = 1; ahead <= 6; ahead += 1) {
       const date = addDays(world, world.today, ahead);
-      const minutes = openMinutes(world, date, resource);
-      const day = weekdayOf(date);
-      if (minutes < 300) continue;
-      const range = (resource.hours ? resource.hours[day] : world.Engine.hoursOn(config, date))[0];
-      const from = dayAt(world, date, Math.floor((range[0] + (range[1] - range[0]) / 2) / 60) * 60);
+      if (openMinutes(world, date, resource) < 300) continue;
+      const [open, close] = openRanges(world, date, resource)[0];
+      const from = dayAt(world, date, Math.floor((open + close) / 2 / 60) * 60);
       hold(world, [{ resource_id: resource.id, start_at: from, end_at: from + HOUR, units: 1, capacity: 1, kind: "block", note: world.isPreview ? "Sample time off" : dice.pick(["Lunch", "Dentist", "Supply run"]) }], null);
       return;
     }
@@ -1189,7 +1231,7 @@
 
   function makeNotes(world) {
     const { dice, words } = world;
-    let turn = dice.whole(0, 20);
+    const sentences = world.isPreview ? new Array(12).fill(words.client[0]) : dice.shuffle(words.client);
     for (const person of world.people) {
       if (!given(person.row.created_at)) person.row.created_at = person.kind === "new" ? somewhen(world, 1, 20) : somewhen(world, 20, 110);
       if (dice.chance(0.4)) Object.assign(person.row, { marketing_ok: true, marketing_at: person.row.created_at, marketing_source: "booking" });
@@ -1197,9 +1239,9 @@
         person.row.tags = world.isPreview ? ["sample"] : ["missed visits"];
         note(world, person, world.isPreview ? "Sample note" : "Did not come twice this season. Ask for a deposit before booking again.", true);
       } else if (person.visits > 1 && dice.chance(0.45)) {
-        // Taken in turn, so that the same sentence does not stand under two people side by side.
-        note(world, person, words.client[turn % words.client.length], dice.chance(0.3));
-        turn += 1;
+        // Each sentence once: the same words under two people would give the game away.
+        const body = sentences.pop();
+        if (body) note(world, person, body, dice.chance(0.3));
       }
       if (person.kind === "regular" && person.visits > 2 && dice.chance(0.3)) person.row.summary = world.isPreview ? "Sample summary" : "Comes about every " + Math.round(person.pace / 7) + " weeks.";
     }
@@ -1228,17 +1270,22 @@
     }
   }
 
-  /* One visit was not good, and the owner gave a part of it back a few days later. */
+  /* One visit was not good, and the owner gave a part of it back five days later. A month ago, because the
+     console lists a visit of the last 30 days with money given back as one that still owes that much. */
   function makeRefund(world) {
-    const day = world.start - 5 * DAY;
-    const bookings = new Map((world.rows.bookings || []).map((row) => [row.id, row]));
-    const orders = new Map((world.rows.orders || []).map((row) => [row.id, row]));
-    const payment = (world.rows.payments || []).filter((row) => row.status === "succeeded" && ["pay", "saved"].includes(row.mode) && row.refunded_cents === 0 && row.captured_cents - row.tip_cents >= 500 &&
-      row.settled_at < day && ((bookings.get(row.booking_id) || {}).status === "done" || orders.has(row.order_id))).sort((a, b) => b.settled_at - a.settled_at || (a.id < b.id ? -1 : 1))[0];
+    const day = world.start - 31 * DAY;
+    const overAt = new Map();
+    for (const row of world.rows.bookings || []) if (row.status === "done") overAt.set(row.id, row.end_at);
+    for (const row of world.rows.orders || []) if (row.status === "picked_up") overAt.set(row.id, row.pickup_at);
+    const whenOver = (payment) => overAt.get(payment.booking_id || payment.order_id) || Infinity;
+    const payment = (world.rows.payments || [])
+      .filter((row) => row.status === "succeeded" && ["pay", "saved"].includes(row.mode) && row.refunded_cents === 0 && row.captured_cents - row.tip_cents >= 500 && whenOver(row) < day)
+      .sort((x, y) => whenOver(y) - whenOver(x) || (x.id < y.id ? -1 : 1))[0];
     if (!payment) return;
     const cents = Math.max(100, Math.round((payment.captured_cents - payment.tip_cents) / 400) * 100);
-    giveBack(world, payment, cents, Math.max(payment.settled_at + DAY, day), world.words.reason);
-    tell(world, "refund", { payment_id: payment.id, booking_id: payment.booking_id || null, order_id: payment.order_id || null, client_id: payment.client_id }, Math.max(payment.settled_at + DAY, day), { cents });
+    const at = whenOver(payment) + 5 * DAY;
+    giveBack(world, payment, cents, at, world.words.reason);
+    tell(world, "refund", { payment_id: payment.id, booking_id: payment.booking_id || null, order_id: payment.order_id || null, client_id: payment.client_id }, at, { cents });
   }
 
   function makeWaits(world) {

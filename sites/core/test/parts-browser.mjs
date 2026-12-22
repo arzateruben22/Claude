@@ -26,6 +26,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const START = Date.parse("2027-01-05T18:00:00Z"); // a Tuesday, ten in the morning in the shop
 const WIDTHS = [390, 1280];
+const AT_ONCE = 4;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
 
 mkdirSync(TMP, { recursive: true });
@@ -72,7 +73,7 @@ async function open(width, withSample) {
     context, trouble, width, now: START,
     async page(path) {
       const page = await context.newPage();
-      page.setDefaultTimeout(5000);
+      page.setDefaultTimeout(15000);
       if (path) await page.goto(HOME + path);
       return page;
     },
@@ -87,9 +88,15 @@ async function open(width, withSample) {
   return tab;
 }
 
-async function test(name, width, fn, withSample) {
+/* The tests are collected and then run a few at a time: each has a context of its own, so they do not meet. */
+const list = [];
+
+function test(name, width, fn, withSample) {
   const title = name + " (" + width + ")";
-  if (process.env.ONLY && !title.includes(process.env.ONLY)) return;
+  if (!process.env.ONLY || title.includes(process.env.ONLY)) list.push({ title, width, fn, withSample });
+}
+
+async function run({ title, width, fn, withSample }) {
   const tab = await open(width, withSample);
   try {
     await fn(tab);
@@ -104,6 +111,13 @@ async function test(name, width, fn, withSample) {
   } finally {
     await tab.context.close();
   }
+}
+
+async function runAll() {
+  const waiting = list.slice();
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    while (waiting.length) await run(waiting.shift());
+  }));
 }
 
 /* ---------- questions asked again and again ---------- */
@@ -149,17 +163,34 @@ async function rows(page, table) {
 
 /* The link in an email. The store keeps which template and which row, and the link is made again from the row, the same
    way ops.js does it (HMAC of shop, kind, id and version). So this is the link the customer would have clicked. */
-async function emailed(page, template, kind, table, pageName, mark) {
-  const message = (await rows(page, "messages")).filter((row) => row.template === template).sort((a, b) => b.created_at - a.created_at)[0];
-  assert.ok(message, "no " + template + " was written");
-  const row = (await rows(page, table)).find((one) => one.id === message[{ bookings: "booking_id", orders: "order_id", payments: "payment_id", purchases: "purchase_id" }[table]]);
-  assert.ok(row, template + " is about a row that is not there");
+async function linkOf(page, kind, row, pageName, mark) {
   const token = await page.evaluate(async (words) => {
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(localStorage.getItem("core:example-shop:key")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     const signed = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(words)));
     return btoa(String.fromCharCode(...signed)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }, ["example-shop", kind, row.id, row.link_v || 1].join("|"));
   return "/example/" + pageName + "#" + mark + "=" + token;
+}
+
+const ABOUT = { bookings: "booking_id", orders: "order_id", payments: "payment_id", purchases: "purchase_id" };
+
+async function emailed(page, template, kind, table, pageName, mark) {
+  const message = (await rows(page, "messages")).filter((row) => row.template === template).sort((a, b) => b.created_at - a.created_at)[0];
+  assert.ok(message, "no " + template + " was written");
+  const row = (await rows(page, table)).find((one) => one.id === message[ABOUT[table]]);
+  assert.ok(row, template + " is about a row that is not there");
+  return linkOf(page, kind, row, pageName, mark);
+}
+
+/* Something only the shop can do, through the console's own operations. */
+async function asShop(page, op, args) {
+  const answer = await page.evaluate(async ([name, given]) => {
+    const core = window.Core.init(window.SHOP);
+    if (!core.staff.signedIn()) await core.staff.pin({ pin: "2468" });
+    return core.admin(name, name.startsWith("checkout.pay") ? Object.assign({ idem: core.idem() }, given) : given);
+  }, [op, args]);
+  assert.equal(answer.ok, true, op + ": " + JSON.stringify(answer).slice(0, 300));
+  return answer;
 }
 
 const press = (page, name, more) => page.getByRole("button", { name, exact: typeof name === "string", ...more }).first().click();
@@ -182,7 +213,7 @@ async function toPayment(page, date, time) {
 /* ---------- paths ---------- */
 
 for (const width of WIDTHS) {
-  await test("path: deposit, declined then paid, the emailed link, move, a late cancel", width, async (tab) => {
+  test("path: deposit, declined then paid, the emailed link, move, a late cancel", width, async (tab) => {
     const page = await tab.page("/example/index.html?outcomes");
     await page.getByText("Open now.").waitFor();
     await look(tab, page, "shop");
@@ -242,7 +273,7 @@ for (const width of WIDTHS) {
     await look(tab, visit, "manage-cancelled");
   });
 
-  await test("path: sign in, book again with a card kept, forms, sign out", width, async (tab) => {
+  test("path: sign in, book again with a card kept, forms, sign out", width, async (tab) => {
     const page = await tab.page("/example/index.html");
     await toPayment(page, "2027-01-06", "9:00");
     await press(page, "Pay $22.50 and book");
@@ -280,7 +311,7 @@ for (const width of WIDTHS) {
     await mine.getByText("You are signed out.").waitFor();
   });
 
-  await test("path: a kept card with a question and a form", width, async (tab) => {
+  test("path: a kept card with a question and a form", width, async (tab) => {
     const page = await tab.page("/example/index.html");
     await press(page, "Book a beard trim");
     await page.locator('.c-times__day[data-date="2027-01-08"]').click();
@@ -304,7 +335,7 @@ for (const width of WIDTHS) {
     await visit.getByText("Your new card is saved for this booking.").waitFor();
   });
 
-  await test("path: a table with a hold", width, async (tab) => {
+  test("path: a table with a hold", width, async (tab) => {
     const page = await tab.page("/example/index.html");
     await page.getByLabel("Guests").selectOption("4");
     await press(page, "Book a table");
@@ -317,7 +348,7 @@ for (const width of WIDTHS) {
     await look(tab, page, "done-table");
   });
 
-  await test("path: an order, followed to the counter", width, async (tab) => {
+  test("path: an order, followed to the counter", width, async (tab) => {
     const page = await tab.page("/example/index.html");
     await press(page, "Order");
     await page.getByText("Choose at least one thing first.").waitFor();
@@ -338,9 +369,18 @@ for (const width of WIDTHS) {
     await press(page, /^Yes/);
     await page.getByText("This order is cancelled.").waitFor();
     assert.match(await text(page, ".c-order__status"), /\$14\.50/);
+
+    // The same again, from the account.
+    await page.goto(HOME + "/example/account.html");
+    await page.getByLabel("Your email").fill("sam@example.com");
+    await press(page, "Email me a link");
+    await press(page, "Open the link");
+    await press(page, "Order again");
+    await page.locator("#order-total", { hasText: "$14.50" }).waitFor();
+    assert.equal(await page.getByLabel("How many coffees").inputValue(), "2");
   });
 
-  await test("path: a gift card, a pack", width, async (tab) => {
+  test("path: a gift card, a pack", width, async (tab) => {
     const page = await tab.page("/example/gift.html");
     await page.getByLabel("$50").check();
     await page.getByLabel("Who is it for").fill("Robin");
@@ -370,21 +410,14 @@ for (const width of WIDTHS) {
 }
 
 /* A pay link is made by the shop, so this signs in to the console's own operations first. */
-await test("path: a pay link with a tip", 390, async (tab) => {
+test("path: a pay link with a tip", 390, async (tab) => {
   const page = await tab.page("/example/index.html");
   await toPayment(page, "2027-01-05", "12:00");
   await press(page, "Pay $22.50 and book");
   await page.locator(".c-done").waitFor();
   await tab.setTime(START + 3 * HOUR);
-  const made = await page.evaluate(async () => {
-    const core = window.Core.init(window.SHOP);
-    const signedIn = await core.staff.pin({ pin: "2468" });
-    const day = await core.admin.today({ date: "2027-01-05" });
-    const id = JSON.stringify(day).match(/bk_[A-Za-z0-9]+/)[0];
-    return { signedIn, paid: await core.admin.checkout.pay({ bookingId: id, method: "link", idem: core.idem() }) };
-  });
-  assert.equal(made.signedIn.ok, true, JSON.stringify(made.signedIn));
-  assert.equal(made.paid.status, "link_sent", JSON.stringify(made.paid).slice(0, 300));
+  const booked = (await rows(page, "bookings"))[0];
+  assert.equal((await asShop(page, "checkout.pay", { bookingId: booked.id, method: "link" })).status, "link_sent");
   const link = await tab.page(await emailed(page, "payment_link", "pay", "payments", "account.html", "p"));
   await link.getByText("Would you like to add a tip?").waitFor();
   await link.getByLabel("Tip in dollars").fill("abc");
@@ -392,18 +425,62 @@ await test("path: a pay link with a tip", 390, async (tab) => {
   await link.getByText("Please type an amount, for example 5 or 7.50.").waitFor();
   await look(tab, link, "paylink-tip-wrong");
   await link.getByRole("radio", { name: /20%/ }).check();
+  assert.equal(await link.getByText("Please type an amount").isVisible(), false, "put right, so the complaint is gone");
   await look(tab, link, "paylink-tips");
   await press(link, "Go on with $31.50");
   await press(link, "Pay $31.50");
   await link.getByText("Thank you. $31.50 is paid.").waitFor();
   await look(tab, link, "paylink-paid");
   await link.reload();
-  await link.getByText("This is paid. Nothing more is due.").waitFor();
+  await link.getByText("This is already paid. Nothing more is due.").waitFor();
 });
 
 
 /* Only Tab, Space, Enter and typing, from the top of the page to the booking. */
-await test("path: with the sample activity of a demo", 390, async (tab) => {
+test("path: a full day, the waiting list, and a time that opens", 390, async (tab) => {
+  const page = await tab.page("/example/index.html");
+  await page.getByText("Open now.").waitFor();
+  const blocks = [];
+  for (const resourceId of ["ana", "ben"]) {
+    const [start, end] = ["2027-01-08T08:00:00Z", "2027-01-09T08:00:00Z"].map(Date.parse);
+    blocks.push(await asShop(page, "block.add", { resourceId, start, end, note: "Course" }));
+  }
+  await press(page, "Book a haircut");
+  await page.locator('.c-times__day.is-off[data-date="2027-01-08"]', { hasText: "Full" }).click();
+  await press(page, "Tell me if something opens on this day");
+  await typeDetails(page);
+  await press(page, "Put me on the list");
+  await page.getByText("You are on the list. We will email you when a time opens.").waitFor();
+  const link = await linkOf(page, "wait", (await rows(page, "waits"))[0], "account.html", "w");
+  const place = await tab.page(link);
+  await place.getByText("Nothing is free on Friday, January 8 yet.").waitFor();
+  await look(tab, place, "wait-none");
+  await asShop(page, "block.remove", { id: blocks[0].block.id });
+  await place.reload();
+  await place.getByRole("button", { name: "10:00 AM" }).waitFor();
+  await look(tab, place, "wait-free");
+  await press(place, "10:00 AM");
+  await place.waitForURL(/index\.html/);
+  await place.getByRole("heading", { name: "Haircut, Fri, Jan 8 at 10:00 AM" }).waitFor();
+});
+
+test("path: what the person who got the gift card sees", 390, async (tab) => {
+  const page = await tab.page("/example/gift.html");
+  await page.getByLabel("$25").check();
+  await page.getByLabel("Who is it for").fill("Robin");
+  await page.getByLabel("Name", { exact: true }).fill("Sam Tester");
+  await page.getByLabel("Email", { exact: true }).fill("sam@example.com");
+  await press(page, "Continue");
+  await press(page, "Pay $25");
+  await page.locator(".c-done__link").first().click();
+  const code = (await page.locator(".c-purchase__code").innerText()).trim();
+  const got = await tab.page("/example/gift.html#c=" + code.replace(/-/g, ""));
+  await got.getByRole("heading", { name: "A gift from Sam" }).waitFor();
+  await look(tab, got, "gift-got");
+  assert.equal((await text(got, ".c-gift__code")).trim(), code);
+});
+
+test("path: with the sample activity of a demo", 390, async (tab) => {
   const page = await tab.page("/example/index.html");
   await press(page, "Book a haircut");
   await page.locator(".c-times__slot").first().click();
@@ -414,7 +491,7 @@ await test("path: with the sample activity of a demo", 390, async (tab) => {
   await tab.shot(page, "sample");
 }, true);
 
-await test("path: booking with the keyboard alone", 390, async (tab) => {
+test("path: booking with the keyboard alone", 390, async (tab) => {
   const page = await tab.page("/example/index.html");
   await page.getByText("Open now.").waitFor();
   const tabTo = async (words, back) => {
@@ -454,7 +531,7 @@ await test("path: booking with the keyboard alone", 390, async (tab) => {
   assert.equal(await focused(page), "You are booked");
 });
 
-await test("path: two people want the same time", 390, async (tab) => {
+test("path: two people want the same time", 390, async (tab) => {
   const first = await tab.page("/example/index.html");
   const second = await tab.page("/example/index.html");
   for (const page of [first, second]) {
@@ -486,7 +563,7 @@ await test("path: two people want the same time", 390, async (tab) => {
   await second.getByLabel("Name").waitFor();
 });
 
-await test("the pages: six widths, large type, no JavaScript", 390, async (tab) => {
+test("the pages: six widths, large type, no JavaScript", 390, async (tab) => {
   for (const name of ["index", "account", "order", "gift"]) {
     const page = await tab.page("/example/" + name + ".html");
     await page.locator(name === "index" ? "#open:not(:empty)" : "#place section, #place form").first().waitFor();
@@ -516,7 +593,7 @@ await test("the pages: six widths, large type, no JavaScript", 390, async (tab) 
   await plain.close();
 });
 
-await test("the owner's page loads the console, or says that it is not there", 390, async (tab) => {
+test("the owner's page loads the console, or says that it is not there", 390, async (tab) => {
   const page = await tab.page();
   const isThere = existsSync(join(ROOT, "console", "console.js"));
   await page.goto(HOME + "/example/owner.html");
@@ -546,7 +623,7 @@ function stage() {
       const core = {};
       Object.entries(Object.getOwnPropertyDescriptors(real)).forEach(([name, given]) => Object.defineProperty(core, name, Object.assign({}, given, { configurable: true })));
       Object.keys(over || {}).forEach((name) => {
-        const isGroup = typeof over[name] === "object" && !["shop", "mode"].includes(name);
+        const isGroup = typeof over[name] === "object" && !Array.isArray(over[name]) && !["shop", "mode"].includes(name);
         const own = !isGroup ? {} : Object.fromEntries(Object.entries(over[name]).map(([key, value]) => [key, typeof value !== "function" || ["signedIn", "watch"].includes(key) ? value : async (...args) => {
           window.calls.push(name + "." + key);
           return value(...args);
@@ -605,6 +682,8 @@ const STATES = [
   ["times: a whole day", () => draw("times", fake({ shop: shop({ services: [{ id: "cater", name: "Catering", mode: "day" }] }), days: async () => ({ ok: true, days: [{ date: "2027-01-07", open: true, left: 1, reason: null }] }), slots: async () => ({ ok: true, slots: [{ start: soon, end: soon, left: 1 }] }) }), [{ lines: [{ id: "cater" }] }]), ["Take Thursday, January 7"], ["Morning"]],
   ["times: the shop can not be reached", () => draw("times", fake({ days: async () => no("server", "Something went wrong.") }), [{ lines }]), ["Something went wrong.", "Try again"]],
   ["times: short names", () => draw("times", real, [{ lines: [{ id: "cut" }] }], { short: true }), ["Tue", "Jan 5"]],
+  ["every line a stand-in needs", () => draw("times", fake({ sample: ["hours", "policy", "booking"] }), [{ lines: [{ id: "cut" }] }]), ["Preview: sample times until the shop confirms its hours.", "Preview: sample booking rules"]],
+  ["pay: sample terms", () => draw("pay", fake({ sample: ["policy"], pay: pays([]) }), [payment()]), ["Preview: sample terms until the shop confirms its policy."]],
   ["fields: every kind", () => draw("fields", real, [[
     { id: "a", type: "text", label: "Text", required: true, hint: "A hint" }, { id: "b", type: "long", label: "Long" }, { id: "c", type: "choice", label: "Few", choices: ["One", "Two"], required: true },
     { id: "d", type: "choice", label: "Many", choices: Array.from({ length: 12 }, (_, at) => ({ id: "c" + at, name: "Choice " + at })) }, { id: "e", type: "number", label: "Number" }, { id: "f", type: "check", label: "Tick", required: true },
@@ -646,7 +725,7 @@ const STATES = [
 ];
 
 for (const width of WIDTHS) {
-  await test("states: every part in every state", width, async (tab) => {
+  test("states: every part in every state", width, async (tab) => {
     const page = await stagePage(tab);
     await page.evaluate(AXE);
     for (const [name, make, wanted, unwanted] of STATES) {
@@ -656,7 +735,7 @@ for (const width of WIDTHS) {
       const shown = await page.locator("#place").innerText();
       for (const words of wanted) assert.ok(words instanceof RegExp ? words.test(shown) : shown.includes(words), name + ": no " + words + " in:\n" + shown);
       for (const words of unwanted || []) assert.ok(!shown.includes(words), name + ": should not say " + words + "\n" + shown);
-      assert.ok(shown.includes("Preview. This is not sent to the shop.") || /^(fields|problem|times)/.test(name), name + ": no preview line");
+      assert.ok(shown.includes("Preview. This is not sent to the shop.") || /^(fields|problem|times|every)/.test(name), name + ": no preview line");
       await noSideways(page, name);
       await bigTargets(page, name);
       const found = await page.evaluate(async () => (await axe.run("#place", { resultTypes: ["violations"] })).violations.filter((one) => ["serious", "critical"].includes(one.impact)).map((one) => one.id + " " + one.nodes[0].html.slice(0, 200)));
@@ -668,8 +747,8 @@ for (const width of WIDTHS) {
 /* ---------- what the parts do ---------- */
 
 /* fn runs in the page and gives back plain values. */
-async function act(name, fn, check) {
-  await test("does: " + name, 390, async (tab) => {
+function act(name, fn, check) {
+  test("does: " + name, 390, async (tab) => {
     const page = await stagePage(tab);
     await page.evaluate(() => {
       window.wait = (ms) => new Promise((done) => setTimeout(done, ms || 30));
@@ -695,7 +774,7 @@ async function act(name, fn, check) {
   });
 }
 
-await act("pay: one press, one call, and it says that it is working", async () => {
+act("pay: one press, one call, and it says that it is working", async () => {
   let answers = 0;
   await draw("pay", fake({ pay: { mount: () => ({ ok: true }), unmount: () => null, confirm: () => { answers += 1; return later(60, { ok: true, status: "succeeded" }); } } }), [payment()], { what: "booking" });
   const go = find("Pay $22.50 and book");
@@ -717,7 +796,7 @@ await act("pay: one press, one call, and it says that it is working", async () =
   assert.match(out.words, /Done\. \$22\.50 is paid\./);
 });
 
-await act("pay: declined, then lost for good, with the next times", async () => {
+act("pay: declined, then lost for good, with the next times", async () => {
   const picked = [];
   await draw("pay", fake({ pay: pays([no("payment_failed", "Your card was declined."), no("slot_taken", "That time was just taken.", { final: true, next: [{ start: soon, resourceId: "ana" }] })]) }), [payment()],
     { what: "booking", onNext: (slot) => picked.push(slot), onRestart: () => picked.push("again") });
@@ -738,7 +817,7 @@ await act("pay: declined, then lost for good, with the next times", async () => 
   assert.deepEqual(out.picked, [{ start: out.soon, resourceId: "ana" }, "again"]);
 });
 
-await act("pay: a payment that is over is not offered again, whatever its code", async () => {
+act("pay: a payment that is over is not offered again, whatever its code", async () => {
   await draw("pay", fake({ pay: pays([no("payment_failed", "This payment is over.", { final: true })]) }), [payment()], { onRestart: () => null });
   await push("Pay $22.50");
   return [page(), told.slice()];
@@ -747,7 +826,7 @@ await act("pay: a payment that is over is not offered again, whatever its code",
   assert.deepEqual(told, ["lost"]);
 });
 
-await act("pay: the bank is still thinking", async () => {
+act("pay: the bank is still thinking", async () => {
   await draw("pay", fake({ pay: pays([{ ok: true, status: "processing", message: "Your bank is still looking at it." }]) }), [payment()]);
   await push("Pay $22.50");
   return [page(), (await part.promise).status];
@@ -756,7 +835,7 @@ await act("pay: the bank is still thinking", async () => {
   assert.equal(status, "processing");
 });
 
-await act("pay: an answer after it was closed is ignored", async () => {
+act("pay: an answer after it was closed is ignored", async () => {
   await draw("pay", fake({ pay: { mount: () => ({ ok: true }), unmount: () => { window.freed = true; }, confirm: () => later(50, { ok: true, status: "succeeded" }) } }), [payment()]);
   find("Pay $22.50").click();
   part.destroy();
@@ -765,7 +844,7 @@ await act("pay: an answer after it was closed is ignored", async () => {
   return [result, told.slice(), page(), window.freed];
 }, (out) => assert.deepEqual(out, [null, [], "", true]));
 
-await act("pay: the step can be loaded again, and any sentence replaced", async () => {
+act("pay: the step can be loaded again, and any sentence replaced", async () => {
   let tries = 0;
   await draw("pay", fake({ pay: { mount: () => { tries += 1; return tries === 1 ? no("server", "x") : { ok: true }; }, unmount: () => null, confirm: () => no("limited", "Slow down.") } }), [payment()],
     { what: "booking", text: { error_server: "Our words.", pay_booking: "Book now, {amount}", error_limited: "Wait a minute." } });
@@ -776,12 +855,12 @@ await act("pay: the step can be loaded again, and any sentence replaced", async 
   return [first.includes("Our words."), on, page().includes("Wait a minute.")];
 }, (out) => assert.deepEqual(out, [true, "Book now, $22.50", true]));
 
-await act("pay: nothing to pay is done at once", async () => {
+act("pay: nothing to pay is done at once", async () => {
   await draw("pay", real, [null]);
   return part.promise;
 }, (out) => assert.deepEqual(out, { ok: true, status: "none" }));
 
-await act("times: only the newest answer counts, and nothing takes the keyboard", async () => {
+act("times: only the newest answer counts, and nothing takes the keyboard", async () => {
   const days = async ({ from, count }) => ({ ok: true, days: Array.from({ length: count }, (_, at) => ({ date: real.time.addDays(from, at), open: true, left: null, reason: null })) });
   const slots = ({ date }) => later(date === "2027-01-06" ? 80 : 10, { ok: true, slots: [{ start: real.time.toMs(date, 600), end: 0, resourceId: "ana" }, { start: real.time.toMs(date, 1100), end: 0, resourceId: "ana" }] });
   await draw("times", fake({ days, slots }), [{ lines: [{ id: "cut" }] }]);
@@ -801,7 +880,7 @@ await act("times: only the newest answer counts, and nothing takes the keyboard"
   assert.equal(out.on, "Outside");
 });
 
-await act("times: a full day opens the waiting list, a closed one nothing", async () => {
+act("times: a full day opens the waiting list, a closed one nothing", async () => {
   const waits = [];
   const core = fake({
     days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: true, left: null }, { date: "2027-01-06", open: false, reason: "full" }, { date: "2027-01-07", open: false, reason: "closed" }] }),
@@ -815,7 +894,7 @@ await act("times: a full day opens the waiting list, a closed one nothing", asyn
   return [closed, waits, page().includes("Everything on Wednesday, January 6 is taken.")];
 }, (out) => assert.deepEqual(out, [true, ["2027-01-06"], true]));
 
-await act("fields: what is missing, what the shop refuses, what is read", async () => {
+act("fields: what is missing, what the shop refuses, what is read", async () => {
   await draw("fields", real, [[
     { id: "email", type: "email", label: "Email", required: true }, { id: "year", type: "number", label: "Year" }, { id: "size", type: "choice", label: "Size", choices: [{ id: "s", name: "Small" }, { id: "l", name: "Large" }], required: true },
     { id: "ok", type: "check", label: "I agree", required: true }, { id: "where", type: "map", label: "Where", parts: [{ id: "hood", name: "Hood" }], marks: [{ id: "dent", name: "Dent" }] }
@@ -841,12 +920,12 @@ await act("fields: what is missing, what the shop refuses, what is read", async 
   assert.equal(out.described, "We know this one.");
 });
 
-await act("fields: a site's own drawing for a map", async () => {
+act("fields: a site's own drawing for a map", async () => {
   await draw("fields", real, [[{ id: "where", type: "map", label: "Where", parts: [], marks: [] }]], { map: (field, box) => { box.append("drawn"); return () => ({ hood: "dent" }); } });
   return [page().includes("drawn"), part.read()];
 }, (out) => assert.deepEqual(out, [true, { where: { hood: "dent" } }]));
 
-await act("manage: the fee is asked again before cancelling, and a time that is gone is not a dead end", async () => {
+act("manage: the fee is asked again before cancelling, and a time that is gone is not a dead end", async () => {
   let looks = 0;
   const core = fake({ manage: {
     get: () => { looks += 1; return { ok: true, booking: booking(), can: { cancel: true, move: true, card: true }, cancelOutcome: { feeCents: looks > 1 ? 1000 : 0, sentence: looks > 1 ? "A $10 fee applies." : "Free." }, forms: [] }; },
@@ -896,7 +975,7 @@ window.mine = () => fake({
   pay: pays([{ ok: true, status: "succeeded" }])
 });`;
 
-await test("does: account: everything on it", 390, async (tab) => {
+test("does: account: everything on it", 390, async (tab) => {
   const page = await stagePage(tab);
   await page.evaluate(FULL + "draw('account', mine(), [], { onAgain: (answer) => sent.push(['again', answer.lines]) })");
   await page.getByRole("heading", { name: "Hello Sam" }).waitFor();
@@ -946,7 +1025,7 @@ await test("does: account: everything on it", 390, async (tab) => {
   }
 });
 
-await act("order: it follows by itself, and does not interrupt", async () => {
+act("order: it follows by itself, and does not interrupt", async () => {
   await drawOrder("received");
   document.getElementById("outside").focus();
   window.arrive("making");
@@ -974,7 +1053,7 @@ await act("order: it follows by itself, and does not interrupt", async () => {
   assert.deepEqual(out.end, ["Order 12", true]);
 });
 
-await act("purchase: cancel, print, and a code that can not be copied is selected", async () => {
+act("purchase: cancel, print, and a code that can not be copied is selected", async () => {
   window.kept = { ok: true, purchase: { kind: "code", status: "paid", detail: {}, quote: {}, paid: 3000 }, canCancel: true, vouchers: [{ code: "AAAA-BBBB", shown: "AAAA-BBBB", usesLeft: 1, status: "active", item: { name: "Wash" }, place: null }] };
   await draw("purchase", fake({ purchase: { get: () => window.kept, cancel: () => { window.kept = Object.assign({}, window.kept, { purchase: { kind: "code", status: "refunded", detail: {}, quote: {}, paid: 0 }, canCancel: false }); return { ok: true, purchase: window.kept.purchase }; } } }), ["x"]);
   navigator.clipboard.writeText = () => Promise.reject(new Error("no"));
@@ -994,7 +1073,7 @@ await act("purchase: cancel, print, and a code that can not be copied is selecte
   assert.match(out.end, /It is cancelled\.[\s\S]*This was refunded/);
 });
 
-await act("wait: pick a time, leave the list", async () => {
+act("wait: pick a time, leave the list", async () => {
   const picked = [];
   const core = fake({ wait: { get: () => ({ ok: true, wait: { status: "told", date: "2027-01-06", lines: [{ id: "cut" }], partySize: 1 }, slots: [{ start: soon, end: soon, resourceId: "ana" }] }), leave: () => ({ ok: true }) } });
   await draw("wait", core, [], { token: "x", onPick: (slot, entry) => picked.push(slot.start === soon, entry.lines) });
@@ -1003,7 +1082,7 @@ await act("wait: pick a time, leave the list", async () => {
   return [picked, page().includes("You are off the list."), onIt()];
 }, (out) => assert.deepEqual(out, [[true, [{ id: "cut" }]], true, "Your place on the waiting list"]));
 
-await act("a new part in the same place ends the old one", async () => {
+act("a new part in the same place ends the old one", async () => {
   const box = document.createElement("div");
   place.append(box);
   const told = [];
@@ -1013,7 +1092,7 @@ await act("a new part in the same place ends the old one", async () => {
   return [told, box.children.length, box.innerText.trim()];
 }, (out) => assert.deepEqual(out, [[], 1, "Something else."]));
 
-await act("core.parts and CoreParts.make give the same parts", async () => {
+act("core.parts and CoreParts.make give the same parts", async () => {
   const box = document.createElement("div");
   place.append(box);
   const given = real.parts.paylink(box, {});
@@ -1029,7 +1108,7 @@ await act("core.parts and CoreParts.make give the same parts", async () => {
 });
 
 /* The account page keeps the token for the tab. A link opens the booking, also after a reload; a plain visit does not. */
-await test("does: one page for all links", 390, async (tab) => {
+test("does: one page for all links", 390, async (tab) => {
   const page = await tab.page("/example/account.html#m=wrongwrongwrongwrongwrongwrongwrong");
   await page.getByText("This link does not work.").waitFor();
   await page.reload();
@@ -1041,6 +1120,7 @@ await test("does: one page for all links", 390, async (tab) => {
   await page.getByLabel("Your email").waitFor();
 });
 
+await runAll();
 await browser.close();
 await new Promise((done) => server.close(done));
 console.log(passed + " passed, " + failed + " failed. Pictures: " + TMP);

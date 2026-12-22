@@ -43,19 +43,21 @@
 
      every part   title  status (what just happened, spoken)  error  loading  body  foot
                   button  button--main  button--quiet  button--danger  buttons  link
-                  panel  panel-title (what a button opened)  facts  fact  money  row (label and value)
+                  panel  panel-title (what a button opened)  facts  money  row (label and value)  state (a sentence
+                  about where it stands)  lead (the sentence under the title)
      c-pay        summary row step terms kept next error button
      c-times      days day day-name day-date day-left earlier later  chosen (the day shown)
-                  part part-title slots slot slot-time slot-name slot-left  none
-     c-manage     when lines line facts money terms forms form actions panel outcome
+                  part-title part part-name slots slot slot-time slot-name slot-left  none
+     c-manage     when lines line facts money terms forms form-item part-title actions outcome outcome-box
      c-account    signin sent demo-link  section section--upcoming --past --credits --plan --passes --orders --receipts
                   --cards --vehicles --details   section-title  list item item-when item-what item-money item-note
+                  photos photo
      c-order      number when line lines money
-     c-purchase   voucher code group hint qr left place
+     c-purchase   voucher code group hint qr left place about balance deliver
      c-gift       to message sign worth code group qr until
      c-paylink    money tips tip tip-other
      c-fields     field label hint input error choices choice spot
-     c-done       when facts money links
+     c-done       when facts money mail forms links
      c-problem    next
      c-wait       lines slots slot
      c-note       the lines a site can style but not leave out: c-note--preview, c-note--sample */
@@ -2534,6 +2536,11 @@
 
       function words() {
         const cents = chosenCents();
+        if (cents !== null) {
+          showProblem(line, "");
+          other.removeAttribute("aria-invalid");
+          other.removeAttribute("aria-describedby");
+        }
         radios.concat(own).forEach(function (one) { one.box.classList.toggle("is-chosen", one.input.checked); });
         go.textContent = say(part, "go", { amount: cash(part, base + (cents || 0)) });
       }

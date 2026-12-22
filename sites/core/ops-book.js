@@ -27,8 +27,8 @@
            -> { booking: row, outcome, link: { payment, token } or null, message }
      await CoreOps.book.move(ctx, row, slot, { by: "client" | "shop" })          -> { booking: row }
      await CoreOps.book.change(ctx, row, { lines, partySize }, { by: "client" | "shop" })   -> { booking: row, quote, overpaidCents }
-     await CoreOps.book.outcome(ctx, row, by)                                    -> engine.cancelOutcome
            by is "shop" when it is left out. A client may only change how many.
+     await CoreOps.book.outcome(ctx, row, by)                                    -> engine.cancelOutcome (by "shop": free)
      await CoreOps.book.slots(ctx, { ...request, date, resourceId, each, all, except })     -> { date, slots, reason }
            except: a booking id, to leave out its own time. For a member of the staff the rules of the counter apply.
      await CoreOps.book.forms(ctx, row)                                          -> [{ id, name, done }]

@@ -98,6 +98,11 @@
     return row;
   }
 
+  /* An erased or joined record is an empty row. Nothing new may be hung on it. */
+  function isGone(client) {
+    return !client || (!client.name && !client.email && !client.phone);
+  }
+
   function nameOf(row, client) {
     return (row && row.contact && row.contact.name) || (client && client.name) || "Walk-in";
   }
@@ -921,6 +926,7 @@
     delete wanted.pay;
     delete wanted.source;
     if (!args.client && !args.clientId) Ops.stop("bad_request", "Say who it is for.", "client");
+    if (args.clientId && isGone(await ctx.store.get("clients", args.clientId))) Ops.stop("not_found", "There is no client with that number.", "clientId");
     const source = args.source || "phone";
     const made = await Ops.book.make(ctx, wanted, { by: "staff", pay: args.pay, source });
     const seen = await ctx.store.find("audit", { target: made.booking.id, action: "booking.made" }, { limit: 1 });
@@ -1237,6 +1243,7 @@
   async function repeatOp(ctx, args) {
     const row = await findBooking(ctx.store, args.id);
     if (["pending", "expired"].includes(row.status)) notNow(row);
+    if (row.client_id && isGone(await ctx.store.get("clients", row.client_id))) Ops.stop("not_allowed", "The client of this visit was erased, so there is nobody to repeat it for.");
     const first = Engine.time.parts(row.start_at, ctx.config.tz);
     const made = [];
     const clashes = [];
@@ -1245,7 +1252,7 @@
       const start = Engine.time.toMs(date, first.minutes, ctx.config.tz);   // the same time on the clock, whatever happened to the clocks
       const result = await repeatOnce(ctx, row, start);
       if (result.ok) made.push(result.booking);
-      else clashes.push({ date, start, code: result.error.code, message: result.error.message });
+      else clashes.push({ date, start, why: result.error.code, code: result.error.code, message: result.error.message });
     }
     return Ops.ok({ made, clashes });
   }
@@ -1259,11 +1266,12 @@
     const args = {
       lines: requestLines(row.lines), slot: { start, resourceId: row.resource_id }, partySize: row.party_size || undefined,
       clientId: row.client_id || undefined, client: { name: contact.name || "Walk-in", email: contact.email || undefined, phone: contact.phone || undefined },
-      zone: row.zone || undefined,
+      zone: row.zone || undefined, useCredit: row.quote.creditUsed ? true : undefined,
       postal: (row.address && row.address.postal) || undefined, address: row.address || undefined, vehicle: vehicleArgs(row), answers: row.answers || undefined,
       idem: await repeatIdem(ctx, row, start, known.length)
     };
     try {
+      if (args.useCredit) await checkCredits(ctx, row, args);
       const made = await Ops.book.make(ctx, args, { by: "staff", pay: "none", source: "repeat", repeatOf: row.id });
       const fresh = await ctx.store.get("bookings", made.booking.id);
       await Ops.audit(ctx, ctx.store, "booking.made", fresh.id, { source: "repeat", pay: "none" });
@@ -1272,6 +1280,15 @@
       if (err && err.coreStop) return { ok: false, error: err.coreStop };
       throw err;
     }
+  }
+
+  /* As many credits as the first visit took, or no visit: nobody is asked to pay for one their plan covers. */
+  async function checkCredits(ctx, row, args) {
+    const used = row.quote.creditUsed;
+    const facts = await Ops.value.facts(ctx, ctx.store, { lines: args.lines, slot: args.slot, useCredit: true }, { id: row.client_id });
+    const inPacks = sum(facts.credits.filter((lot) => lot.serviceId === used.serviceId), (lot) => lot.left);
+    const onPlan = facts.plan && facts.plan.serviceId === used.serviceId ? facts.plan.left : 0;
+    if (Math.max(inPacks, onPlan) < used.count) Ops.stop("no_credit", "There are not enough prepaid visits left for this one.");
   }
 
   function vehicleArgs(row) {
@@ -1450,25 +1467,53 @@
     if (args.resourceId && !person) Ops.stop("not_found", "There is nobody and nothing with that name.", "resourceId");
     if (args.date < Engine.time.today(config.tz, ctx.now())) Ops.stop("bad_request", "That day is over.", "date");
     const hash = args.idem ? await ctx.hash("day.close|" + args.idem) : null;
-    const known = hash ? (await ctx.store.find("audit", { action: "day.closed", target: args.date })).find((mark) => mark.detail.idem === hash) : null;
-    if (known) return closedAnswer(ctx, args, known.detail.bookings, known.detail.failed, false);
+    const known = hash ? await closedBefore(ctx, args, hash) : null;
+    if (known) return known;
     const visits = await visitsToCancel(ctx, args);
     if (args.preview === true) return closedAnswer(ctx, args, visits.map((visit) => visit.view), [], true);
+    checkSeen(ctx, args.expectCents, sum(visits, (visit) => visit.view.returnsCents));
     await closeInSettings(ctx, args, person);
     const failed = [];
     const done = [];
     for (const visit of visits) {
-      if (args.then === "keep") { done.push(Object.assign(visit.view, { returnsCents: 0 })); continue; }
+      if (args.then === "keep") { done.push(visit.view); continue; }
       try {
-        await Ops.book.cancel(ctx, visit.row, { by: "shop", fee: "policy", reason: args.reason || null });
-        done.push(visit.view);
+        const now = await Ops.book.cancel(ctx, visit.row, { by: "shop", fee: "policy", reason: args.reason || null });
+        done.push(now.outcome ? Object.assign(visit.view, { returnsCents: givenBack(now.outcome) }) : visit.view);
       } catch (err) {
         if (!err || !err.coreStop) ctx.log({ level: "warn", op: "admin.day.close", code: (err && err.code) || null, message: "a visit could not be cancelled" });
         failed.push(visit.view);   // the others still have to be told
       }
     }
-    await Ops.audit(ctx, ctx.store, "day.closed", args.date, { resourceId: args.resourceId || null, then: args.then, idem: hash, bookings: done, failed });
+    if (args.then === "cancel") {
+      // Someone may have booked between the list and the closing. The owner never saw that visit, so it is theirs to decide.
+      const seen = new Set(visits.map((visit) => visit.row.id));
+      for (const visit of await visitsToCancel(ctx, args)) if (!seen.has(visit.row.id)) failed.push(visit.view);
+    }
+    // This log is never changed, so it takes ids and amounts. A name in it would outlive the client's own record.
+    const short = (view) => ({ id: view.id, start: view.start, returnsCents: view.returnsCents });
+    await Ops.audit(ctx, ctx.store, "day.closed", args.date, {
+      resourceId: args.resourceId || null, then: args.then, idem: hash, bookings: done.map(short), failed: failed.map(short)
+    });
     return closedAnswer(ctx, args, done, failed, false);
+  }
+
+  /* The same press again: the first answer, with the names as they are in the bookings now. */
+  async function closedBefore(ctx, args, hash) {
+    const mark = (await ctx.store.find("audit", { action: "day.closed" })).find((row) => row.detail.idem === hash);
+    if (!mark) return null;
+    const first = mark.detail;
+    if (mark.target !== args.date || first.then !== args.then || first.resourceId !== (args.resourceId || null)) {
+      Ops.stop("conflict", "This was sent before with another day or another choice. Please reload the page.", "idem");
+    }
+    const ids = first.bookings.concat(first.failed).map((view) => view.id);
+    const rows = new Map((ids.length ? await ctx.store.find("bookings", { id: { in: ids } }) : []).map((row) => [row.id, row]));
+    const named = (view) => ({ id: view.id, start: view.start, client: nameOf(rows.get(view.id)), returnsCents: view.returnsCents });
+    return closedAnswer(ctx, args, first.bookings.map(named), first.failed.map(named), false);
+  }
+
+  function givenBack(outcome) {
+    return outcome.refundCents + outcome.returnGiftCents;
   }
 
   async function visitsToCancel(ctx, args) {
@@ -1478,8 +1523,10 @@
     ), { order: "start_at" });
     const out = [];
     for (const row of rows.filter((entry) => entry.end_at > ctx.now() && (entry.status !== "pending" || entry.hold_until > ctx.now()))) {
-      const outcome = outcomeFor(ctx, row, await Ops.pay.forSubject(ctx.store, { booking_id: row.id }), "cancel", "shop", "policy");
-      out.push({ row, view: { id: row.id, start: row.start_at, client: nameOf(row), returnsCents: outcome.refundCents + outcome.returnGiftCents } });
+      // Visits that stay give nothing back.
+      const returnsCents = args.then === "keep" ? 0
+        : givenBack(outcomeFor(ctx, row, await Ops.pay.forSubject(ctx.store, { booking_id: row.id }), "cancel", "shop", "policy"));
+      out.push({ row, view: { id: row.id, start: row.start_at, client: nameOf(row), returnsCents } });
     }
     return out;
   }
@@ -1943,20 +1990,17 @@
   /* ---------- the operations ---------- */
 
   function staff(args, run, writes) {
-    return { who: "staff", writes: writes === true, args, run: (ctx, given) => notStation(ctx) || run(ctx, given) };
+    return { who: "staff", writes: writes === true, args, run };
   }
 
-  /* A tablet on the counter takes orders and scans codes. The day, the clients and the money are for people. */
-  function notStation(ctx) {
-    return ctx.auth.staff.role === "station" ? Ops.fail("not_allowed", "This device can not do that. Sign in as yourself.") : null;
-  }
-
+  /* A tablet on the counter takes orders and scans codes. The day, the clients and the money are for people, so here
+     only the two about the device itself are open to a station. */
   Ops.register({
     "staff.pin": { who: "public", limit: "guess", demo: true, writes: true, args: { pin: "text:12" }, run: pinOp },
     "staff.link": { who: "public", limit: "link", writes: true, args: { email: "email" }, run: linkOp },
     "staff.open": { who: "public", limit: "guess", writes: true, args: { email: "email", code: "code", keep: "bool?" }, run: openOp },
-    "staff.me": { who: "staff", args: {}, run: meOp },
-    "staff.out": { who: "staff", args: { everywhere: "bool?" }, run: outOp },
+    "staff.me": { who: "staff", station: true, args: {}, run: meOp },
+    "staff.out": { who: "staff", station: true, args: { everywhere: "bool?" }, run: outOp },
 
     "admin.today": staff({ date: "date?" }, todayOp),
     "admin.calendar": staff({ from: "date", to: "date", resourceId: "id?" }, calendarOp),
@@ -1977,7 +2021,7 @@
     "admin.booking.say": staff({ id: "id", what: "enum:on_the_way|late|ready", minutes: "int:1:240?" }, sayOp, true),
     "admin.block.add": staff({ resourceId: "id", start: "ms", end: "ms", note: "text:200?" }, blockAddOp, true),
     "admin.block.remove": staff({ id: "id" }, blockRemoveOp, true),
-    "admin.day.close": { who: "owner", writes: true, args: { date: "date", resourceId: "id?", then: "enum:keep|cancel", reason: "text:300?", preview: "bool?", idem: "uuid?" }, run: dayCloseOp },
+    "admin.day.close": { who: "owner", writes: true, args: { date: "date", resourceId: "id?", then: "enum:keep|cancel", reason: "text:300?", preview: "bool?", expectCents: "cents:0:1000000000?", idem: "uuid?" }, run: dayCloseOp },
 
     "admin.checkout.get": staff({ bookingId: "id" }, checkoutOp),
     "admin.checkout.extra": staff({ bookingId: "id", id: "id?", name: "name?", cents: "cents:-1000000:1000000?", qty: "int:1:100?", idem: "uuid?" }, extraOp, true),
