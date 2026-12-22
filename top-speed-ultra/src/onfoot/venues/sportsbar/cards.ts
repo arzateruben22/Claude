@@ -5,7 +5,7 @@
 //   - (2026-12-21, "Everybody is somebody": until then everyone far off was the nearest-looking of eight people) each
 //     person has cells of their own, painted from their own LOD 2 body: one unit a pose (seated, standing, cheering) of 5
 //     directions, the other 3 of the 8 being mirror images. A unit is painted the first time that person is drawn as a
-//     card in that pose and kept until its place is needed. Low: 2048 x 864 with 48 x 96 px cells, 75 units (no more memory than before, with
+//     card in that pose and kept until its place is needed. Low: 2048 x 768 with 48 x 96 px cells, 67 units (no more memory than before, with
 //     what the player's own face sheet gave back: blocky/faces.ts keepFaces); HD and
 //     Ultra: 2048 x 2048 with 64 x 128 px cells, 102 units.
 //   - Per instance: the position, the facing and the unit. The shader picks the direction cell from the camera's bearing.
@@ -83,6 +83,9 @@ export class Cards {
   private iHead: THREE.InstancedBufferAttribute; private iCell: THREE.InstancedBufferAttribute; private iTint: THREE.InstancedBufferAttribute;
   private mat: THREE.ShaderMaterial;
   private cap3: { scene: THREE.Scene; cam: THREE.OrthographicCamera };
+  /** the person five times over, one a direction, side by side: their own body's geometry, material and skeleton, each
+   *  drawn inside its own cell only (so five directions are one pass) */
+  private strip: THREE.SkinnedMesh[] = []; private stripAt: THREE.Vector4[] = [];
   private down: THREE.Scene; private downMat: THREE.ShaderMaterial;
   private units: Unit[] = []; private byWho = new Map<string, [number, number, number]>();
   private frameN = 0; private mipsDue = false;
@@ -114,16 +117,22 @@ export class Cards {
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xf4eee6, 0x5a5048, 1.3));
     const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(0.6, 1.4, 1.6); scene.add(key);
-    const cam = new THREE.OrthographicCamera(-CARD.w / 2, CARD.w / 2, CARD.y0 + CARD.h, CARD.y0, 0.1, 20);
+    const cam = new THREE.OrthographicCamera(-CARD.w * DIRS / 2, CARD.w * DIRS / 2, CARD.y0 + CARD.h, CARD.y0, 0.1, 20);
     cam.position.set(0, 0, 6); cam.lookAt(0, 0, 0);
     this.cap3 = { scene, cam };
+    for (let a = 0; a < DIRS; a++) {
+      const m = new THREE.SkinnedMesh(); m.bindMode = THREE.DetachedBindMode; m.frustumCulled = false; m.visible = false; m.name = 'card-' + a;
+      m.position.x = (a - (DIRS - 1) / 2) * CARD.w; m.rotation.y = -(a / 8) * Math.PI * 2;
+      const at = new THREE.Vector4(); this.stripAt.push(at); m.onBeforeRender = (r) => r.state.scissor(at);
+      scene.add(m); this.strip.push(m);
+    }
     this.downMat = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null } }, vertexShader: DOWN_VS, fragmentShader: DOWN_FS, blending: THREE.NoBlending, depthTest: false, depthWrite: false, toneMapped: false });
     const dq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.downMat); dq.frustumCulled = false;
     this.down = new THREE.Scene(); this.down.add(dq);
   }
   /** the atlas for a people quality, empty (a change of quality repaints everyone from their new bodies) */
   reset(hi: boolean) {
-    const w = 2048, h = hi ? 2048 : 864, cw = hi ? 64 : 48, ch = hi ? 128 : 96;
+    const w = 2048, h = hi ? 2048 : 768, cw = hi ? 64 : 48, ch = hi ? 128 : 96;
     this.units = []; this.byWho.clear();
     if (!this.rt || this.sizeH !== h) {
       this.rt?.dispose(); this.ss?.dispose();
@@ -164,8 +173,8 @@ export class Cards {
   }
   /**
    * Paint a person's unit from their own body, shown at LOD 2 for it and put back where it was, hidden as it was (the
-   * caller poses it again before it's drawn as a body). `restyle` (the Retro style at Low) runs on the body first. Five
-   * small renders and a copy; the mipmaps follow once a frame (`end`). Returns the unit, -1 when the atlas is full of
+   * caller poses it again before it's drawn as a body). `restyle` (the Retro style at Low) runs on the body first. One
+   * small pass for the five directions and a copy; the mipmaps follow once a frame (`end`). Returns the unit, -1 when the atlas is full of
    * people being drawn.
    */
   paint(who: string, pose: CardPose, p: Person, clips: ClipLayer, restyle?: (o: THREE.Object3D) => void) {
@@ -174,18 +183,19 @@ export class Cards {
     const shadowOn = r.shadowMap.enabled; r.shadowMap.enabled = false; r.autoClear = false; r.setClearColor(0x000000, 0);
     const g = p.group, parent = g.parent, pos = g.position.clone(), rot = g.rotation.y, vis = g.visible, was = p.stats().lod;
     p.setLod(2); restyle?.(g);
-    this.cap3.scene.add(g); g.position.set(0, 0, 0); g.visible = true;
+    this.cap3.scene.add(g); g.position.set(0, 0, 0); g.rotation.y = 0; g.visible = true;
     p.lookAt(null); clips.stop(p); clips.forget(p);
     p.play(pose === SEATED ? 'sit' : 'idle');
     for (let k = 0; k < 4; k++) p.update(0.25);
     if (pose === CHEERING) { clips.play(p, 'cheer', { seconds: 1.8 }); clips.apply(p, 0.75); }
     const ss = this.ss, W = this.cw * SS, H = this.ch * SS;
-    ss.scissorTest = false; r.setRenderTarget(ss); r.clear(true, true, false);
-    for (let a = 0; a < DIRS; a++) {
-      g.rotation.y = -(a / 8) * Math.PI * 2;
-      ss.viewport.set(a * W, 0, W, H); ss.scissor.set(a * W, 0, W, H); ss.scissorTest = true;
-      r.setRenderTarget(ss); r.render(this.cap3.scene, this.cap3.cam);
-    }
+    ss.viewport.set(0, 0, W * DIRS, H); ss.scissorTest = false; r.setRenderTarget(ss); r.clear(true, true, false);
+    // (the body itself is hidden: it's there for its bones; the strip draws it)
+    const body = g.getObjectByName('lod2') as THREE.SkinnedMesh; g.visible = false;
+    for (let a = 0; a < DIRS; a++) { const m = this.strip[a]; m.geometry = body.geometry; m.material = body.material; m.skeleton = body.skeleton; m.visible = true; this.stripAt[a].set(a * W, 0, W, H); }
+    ss.scissor.set(0, 0, W * DIRS, H); ss.scissorTest = true; r.setRenderTarget(ss);
+    g.updateMatrixWorld(true); r.render(this.cap3.scene, this.cap3.cam); this.work.renders++;
+    for (const m of this.strip) m.visible = false;
     // the copy: the five cells side by side, or in two rows where a row of the atlas ends (a unit's cells follow on)
     const base = i * DIRS, rt = this.rt; rt.texture.generateMipmaps = false;
     for (let a = 0; a < DIRS;) {
@@ -201,7 +211,7 @@ export class Cards {
     g.userData.drawSig = '';
     r.setRenderTarget(oldRT); r.autoClear = oldAuto; r.setClearColor(oldCol, oldA); r.shadowMap.enabled = shadowOn;
     this.mipsDue = true;
-    this.work.renders += DIRS; this.work.painted++; this.work.ms += performance.now() - t0;
+    this.work.painted++; this.work.ms += performance.now() - t0;
     return i;
   }
   /** the mipmaps, once after a frame's painting */

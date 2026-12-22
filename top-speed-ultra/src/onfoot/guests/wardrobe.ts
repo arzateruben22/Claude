@@ -217,7 +217,8 @@ function dress(cast: Casting, r: Rnd, seed: number, man: boolean, age: number, r
   const young = age < 36, dyed = young && !man && r() < 0.13 && hatOn?.id !== 'hijab';
   const tips = dyed ? pick(r, DYES) : !grey && !man && r() < 0.22 && (hairC === HAIRS.dark || hairC === HAIRS.brown || hairC === HAIRS.soft) ? HAIRS.sand : undefined;
   // ---- the face
-  const lightEyes = roots === 'white' ? 0.6 : roots === 'mideast' || roots === 'latin' ? 0.12 : 0;
+  // (light eyes where the family has them, and on nobody darker than honey)
+  const lightEyes = roots === 'white' ? 0.6 : (roots === 'mideast' || roots === 'latin') && lum(skin) >= lum(SKINS.honey) ? 0.12 : 0;
   const allEyes: readonly number[] = age > 54 ? (man ? P.eyes.mOld : P.eyes.fOld) : man ? P.eyes.m : P.eyes.f;
   const eyesOk = allEyes.filter((e) => !(P.light as readonly number[]).includes(e));
   const lights = (P.light as readonly number[]).filter((e) => allEyes.includes(e));

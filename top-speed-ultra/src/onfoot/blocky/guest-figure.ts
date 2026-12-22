@@ -116,7 +116,8 @@ export function buildGuestFigure(g: GuestLook, y: Layout, lod: 0 | 1 | 2, uni: U
   };
   /** two block digits on the chest and the back: our own teams' shirts */
   const number = (color: number) => {
-    const n = [1 + ((g.seed >>> 5) % 9), (g.seed >>> 11) % 10], SEGS = [0x77, 0x24, 0x5d, 0x6d, 0x2e, 0x6b, 0x7b, 0x25, 0x7f, 0x6f], h = 0.07 * H, w = 0.036 * H, t = 0.011 * H, cy = uTop - 0.1 * H;
+    const n = [1 + ((g.seed >>> 5) % 9), (g.seed >>> 11) % 10]; if (n[0] === 6 && n[1] === 9) n[1] = 8;
+    const SEGS = [0x77, 0x24, 0x5d, 0x6d, 0x2e, 0x6b, 0x7b, 0x25, 0x7f, 0x6f], h = 0.07 * H, w = 0.036 * H, t = 0.011 * H, cy = uTop - 0.1 * H;
     for (const z of [1, -1]) n.forEach((d, i) => {
       const cx = z * (i ? 0.026 : -0.026) * H, m = SEGS[d], put = (x: number, yy: number, ww: number, hh: number) => (z > 0 ? front(cx + x, cy + yy, ww, hh, color, 0.005) : back(cx + x, cy + yy, ww, hh, color, 0.004));
       if (lod === 2) { if (!i) put(z * 0.026 * H, 0, w * 2.1, h * 0.9); return; }
