@@ -262,7 +262,7 @@ test("a day that is open but too short says so, to a customer, at the desk and o
   assert.equal((await rig.ok("slots.day", Object.assign({ date: "2027-01-07" }, long))).reason, "short_day");
   await rig.ok("wait.join", wish(rig, kid));
   const refusal = await rig.refused("book.start", cut(rig, { slot: { start: rig.at("2027-01-07 10:00") } }), "closed");
-  assert.equal(refusal.message, words);
+  assert.deepEqual([refusal.reason, refusal.message], ["short_day", words]);
 });
 
 test("three hours of work at 4 PM: today is too short, and the next free time is tomorrow", async () => {
@@ -936,6 +936,23 @@ test("someone else's email changes nothing about that person", async () => {
   assert.equal(made.row.contact.name, "Not Them");
   assert.equal(made.booking.id, undefined);
   await rig.check();
+});
+
+test("manage.get carries the pictures of its own booking, at a shop that asks for them", async () => {
+  const asking = barber();
+  asking.booking.pictures = { max: 2 };
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]), Buffer.from("IHDR"), Buffer.from([0, 0, 0, 40, 0, 0, 0, 30, 8, 6, 0, 0, 0])]).toString("base64");
+  const rig = await start(asking);
+  const [made, other] = [await booked(rig, cut(rig)), await booked(rig, cut(rig, { slot: { start: rig.at("2027-01-08 10:00") } }))];
+  assert.deepEqual((await rig.ok("manage.get", { token: made.token })).pictures, []);
+  const { picture } = await rig.ok("manage.picture.add", { token: made.token, file: { type: "image/png", base64: png }, caption: "Like this", idem: rig.idem() });
+  assert.deepEqual((await rig.ok("manage.get", { token: made.token })).pictures.map((one) => [one.id, one.caption]), [[picture.id, "Like this"]]);
+  assert.deepEqual((await rig.ok("manage.get", { token: other.token })).pictures, []);
+  await rig.ok("manage.cancel", { token: made.token });
+  assert.equal((await rig.ok("manage.get", { token: made.token })).pictures.length, 1, "and can still be taken away");
+
+  const plain = await start(barber());
+  assert.ok(!("pictures" in await plain.ok("manage.get", { token: (await booked(plain, cut(plain))).token })));
 });
 
 /* ---------- cancelling ---------- */

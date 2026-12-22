@@ -27,7 +27,13 @@ async function open(options) {
       const copy = s.copy(200, 100);
       return [...copy.getContext("2d").getImageData(x, y, 1, 1).data];
     };
-    window.wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    // Frames, not milliseconds: on a busy machine a frame can take as long as it likes.
+    window.pass = async (count) => { for (let i = 0; i < count; i += 1) await new Promise((done) => requestAnimationFrame(done)); };
+    window.until = async (isSo) => {
+      const end = performance.now() + 20000;
+      while (!isSo() && performance.now() < end) await pass(1);
+    };
+    window.isDrawn = () => document.getElementById("c").classList.contains("is-drawn");
   });
   return { page, errors, close: () => context.close() };
 }
@@ -53,7 +59,7 @@ await test("uv starts at the top left, sizes are CSS pixels, the class says it w
   const out = await page.evaluate(async () => {
     const canvas = document.getElementById("c");
     const s = CoreKit.gl(canvas, { fragment: "void main(){o=vec4(uv.x,uv.y,uSize.x/255.,1.);}" });
-    await wait(60);
+    await until(isDrawn);
     return { left: at(s, 1, 1), right: at(s, 198, 98), w: canvas.width, drawn: canvas.classList.contains("is-drawn") };
   });
   assert.ok(near(out.left, [0, 0, 200, 255]), "top left " + out.left);
@@ -72,11 +78,11 @@ await test("a picture stands the right way up, and is sent again after it change
     const s = CoreKit.gl(document.getElementById("c"), {
       fragment: "uniform sampler2D uPic;void main(){o=texture(uPic,uv);}", pictures: { uPic: picture }
     });
-    await wait(40);
+    await until(isDrawn);
     const first = [at(s, 100, 3), at(s, 100, 96)];
     pen.fillStyle = "#0f0"; pen.fillRect(0, 0, 2, 2);
     s.picture("uPic", picture);
-    await wait(40);
+    await pass(2);
     return { first, then: at(s, 100, 50) };
   });
   assert.ok(near(out.first[0], [255, 0, 0, 255]), "top " + out.first[0]);
@@ -87,13 +93,13 @@ await test("a picture stands the right way up, and is sent again after it change
 await test("to() eases, ends exactly, and a new one takes over from where it is", {}, async (page) => {
   const out = await page.evaluate(async () => {
     const s = CoreKit.gl(document.getElementById("c"), { fragment: "uniform float uV;void main(){o=vec4(vec3(uV),1.);}", values: { uV: 0 } });
-    const first = s.to({ uV: 1 }, 400, (t) => t);
-    await wait(200);
+    const first = s.to({ uV: 1 }, 4000, (t) => t);
+    await until(() => at(s, 10, 10)[0] > 40);
     const middle = at(s, 10, 10)[0];
     const second = s.to({ uV: 0.5 }, 100);
     const cut = await first;
     const done = await second;
-    await wait(30);
+    await pass(2);
     return { middle, cut, done, end: at(s, 10, 10)[0] };
   });
   assert.ok(out.middle > 40 && out.middle < 230, "half way " + out.middle);
@@ -106,11 +112,11 @@ await test("less motion: to() jumps, run() draws one still frame, ease() ends at
   const out = await page.evaluate(async () => {
     const s = CoreKit.gl(document.getElementById("c"), { fragment: "uniform float uV;void main(){o=vec4(vec3(uV),1.);}", values: { uV: 0 } });
     const jumped = await s.to({ uV: 1 }, 5000);
-    await wait(40);
+    await pass(2);
     const value = at(s, 10, 10)[0];
     let calls = 0;
     s.run(() => { calls += 1; return {}; });
-    await wait(150);
+    await pass(10);
     const eased = [];
     CoreKit.ease(5000, (t) => eased.push(t));
     const swapped = await CoreKit.swap(() => { document.getElementById("a").textContent = "two"; });
@@ -124,20 +130,20 @@ await test("run() draws every frame, and stops when told and when off screen", {
     const s = CoreKit.gl(document.getElementById("c"), { fragment: "void main(){o=vec4(1.);}" });
     let calls = 0;
     const stop = s.run(() => { calls += 1; });
-    await wait(250);
+    await until(() => calls >= 4);
     const moving = calls;
     document.body.style.paddingTop = "3000px";
-    await wait(150);
-    const away = calls;
-    await wait(200);
+    // The browser says that it left the screen a frame or more later: ten frames without a call mean that it did.
+    let away = -1;
+    for (let tries = 0; away !== calls && tries < 50; tries += 1) { away = calls; await pass(10); }
     const stillAway = calls;
     document.body.style.paddingTop = "0";
-    await wait(200);
+    await until(() => calls > stillAway);
     const back = calls;
     stop();
-    await wait(60);
+    await pass(2);
     const end = calls;
-    await wait(150);
+    await pass(10);
     return { moving, away, stillAway, back, end, last: calls };
   });
   assert.ok(out.moving >= 4, "frames " + out.moving);
@@ -150,14 +156,14 @@ await test("the graphics chip is taken away and comes back", {}, async (page, er
   const out = await page.evaluate(async () => {
     const canvas = document.getElementById("c");
     const s = CoreKit.gl(canvas, { fragment: "uniform float uV;void main(){o=vec4(uV,0.,0.,1.);}", values: { uV: 1 } });
-    await wait(40);
+    await until(isDrawn);
     const ext = canvas.getContext("webgl2").getExtension("WEBGL_lose_context");
     ext.loseContext();
-    await wait(60);
+    await until(() => !isDrawn());
     const gone = canvas.classList.contains("is-drawn");
     s.set({ uV: 0.5 });
     ext.restoreContext();
-    await wait(120);
+    await until(isDrawn);
     const back = { drawn: canvas.classList.contains("is-drawn"), colour: at(s, 10, 10)[0] };
     s.destroy(); s.destroy();
     return { gone, back };
@@ -185,11 +191,12 @@ await test("swap() carries, clears its names, and shows a mistake in change()", 
     await Promise.all([one, two]);
     const text = p.textContent;
     await CoreKit.swap(() => { throw new Error("my own mistake"); }).catch(() => {});
-    await wait(30);
     return { moved, name, text };
   });
   assert.deepEqual([out.moved, out.name, out.text], [true, "", "two three four"]);
-  assert.ok(errors.some((line) => line.includes("my own mistake")), "the mistake is on the console");
+  const said = () => errors.some((line) => line.includes("my own mistake"));
+  for (let i = 0; i < 200 && !said(); i += 1) await page.evaluate(() => pass(1));
+  assert.ok(said(), "the mistake is on the console");
 }, true);
 
 await test("curve() is the CSS curve", {}, async (page) => {

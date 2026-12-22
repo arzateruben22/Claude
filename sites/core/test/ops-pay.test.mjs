@@ -90,7 +90,11 @@ if (process.env.CORE_TEST_STRIPE) {
         const step = await real.open({ id: "py_saves_" + (saves += 1), mode: "setup", customerId, meta: {} });
         return stub.confirm(step.intentId, LATER[which], { approve: true }).payment_method;
       },
-      dispute: async (intentId) => stub.dispute(intentId)
+      dispute: async (intentId) => stub.dispute(intentId),
+      failRefund: async (ref, why) => stub.failRefund(ref, why),
+      passRefund: async (ref) => stub.passRefund(ref),
+      slowRefunds: stub.slowRefunds,
+      forgetKeys: async () => stub.forgetKeys()
     };
     const all = Object.assign({}, real, more);
     // A test moves the clock by itself. What fell due since is done before anybody looks.
@@ -1284,12 +1288,11 @@ test("refund: the answer is lost: the money stays reserved, and the sweep finish
 test("refund: a day later the gateway has forgotten our id, and the money still goes back only once", async () => {
   const w = await makeWorld();
   const made = await confirmed(w, "deposit");
-  const refund = w.gateway.refund;
-  // After a day the same id is a new refund.
-  w.gateway.refund = (args) => refund(Object.assign({}, args, { id: args.id + ":" + Math.floor((w.t - T0) / DAY) }));
   w.fail.refund = "lost";
   await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
   w.fail.refund = null;
+  // After a day the same id is a new refund.
+  await w.demo.forgetKeys();
   w.t += DAY;
   await sweep(w);
   assert.equal((await w.demo.get(await intentOf(w, made.payment.id))).refundedCents, 1000);
@@ -1342,6 +1345,255 @@ test("refunded on Stripe's own site while ours is refused for that reason: both 
   assert.equal(done.refund.status, "failed");
   assert.equal((await payment(w, made)).refunded_cents, 4500);
   await invariants(w, "both");
+});
+
+/* ---------- a refund the bank sends back days later ---------- */
+
+/* What Stripe tells, in the two kinds it has for it. */
+let told = 0;
+const tellUs = async (w, id, type, eventId) => Ops.call(w.ctx(SYSTEM), "sys.event", { id: eventId || "evt_late_" + (told += 1), type: type || "refund.failed", intentId: await intentOf(w, id) });
+const moneyOf = async (w, id) => { const row = await w.store.get("payments", id); return [row.captured_cents - row.refunded_cents, row.refunded_cents, row.goodwill_cents]; };
+
+test("sent back: the money is with the shop again, and the shop is told once, whatever the events do", async () => {
+  for (const order of [["refund.updated", "refund.failed"], ["refund.failed", "refund.updated"], ["refund.failed"], ["refund.updated"], ["charge.refund.updated"]]) {
+    const w = await makeWorld();
+    const made = await confirmed(w, "deposit");
+    const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 4500, "x");
+    assert.equal(done.refund.status, "succeeded");
+    w.t += 5 * DAY;
+    await w.demo.failRefund(done.refund.refund_ref);
+    for (const type of order) await Promise.all([1, 2, 3].map(() => tellUs(w, made.payment.id, type)));
+    for (let n = 0; n < 10; n += 1) await tellUs(w, made.payment.id, order[0], "evt_the_same");
+    await sweep(w);
+    await settleAsPage(w, made);
+    const row = await w.store.get("refunds", done.refund.id);
+    assert.deepEqual([row.status, row.refund_ref], ["failed", done.refund.refund_ref], order.join());
+    assert.deepEqual(await moneyOf(w, made.payment.id), [4500, 0, 0]);
+    assert.equal((await payment(w, made)).status, "succeeded");
+    const said = await alerts(w, "refund_returned");
+    assert.deepEqual(said.map((one) => one.data.cents), [4500]);
+    assert.equal((await alerts(w, "refund_failed")).length, 0);
+    assert.equal(count(w, "refund"), 1, "nothing is sent again by itself");
+    assert.equal(hooks(w, "refunded"), 1);
+    assert.equal((await w.store.find("refunds", {})).length, 1);
+    await invariants(w, "sent back");
+  }
+});
+
+test("sent back: the words for the shop say what happened and what to do, and never to give a disputed payment back", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit");
+  const first = await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
+  await w.demo.failRefund(first.refund.refund_ref);
+  await tellUs(w, made.payment.id);
+  await sweep(w);
+  const mail = w.sent.filter((one) => one.to === "owner@example.com").pop();
+  plain(mail.text);
+  assert.match(mail.subject + mail.text, /did not arrive/i);
+  assert.match(mail.text, /cash|by hand/);
+  assert.match(mail.text, /\$10\b/);
+
+  const second = await Pay.refund(w.ctx(STAFF), made.payment.id, 2000, "x", { stillOwed: false });
+  await w.demo.dispute(await intentOf(w, made.payment.id));
+  await w.demo.failRefund(second.refund.refund_ref, "charge_for_pending_refund_disputed");
+  await tellUs(w, made.payment.id);
+  assert.deepEqual([(await alerts(w, "refund_returned")).length, (await alerts(w, "refund_disputed")).map((one) => one.data.cents)], [1, [2000]]);
+  await sweep(w);
+  const other = w.sent.filter((one) => one.to === "owner@example.com" && /20/.test(one.text)).pop();
+  assert.match(other.text, /Do not give/);
+  await invariants(w, "disputed");
+});
+
+test("sent back: the event is there before our own answer", async () => {
+  for (const type of ["refund.updated", "refund.failed"]) {
+    const w = await makeWorld();
+    const made = await confirmed(w, "deposit");
+    const send = w.gateway.refund;
+    w.gateway.refund = async (args) => {
+      const answer = await send(args);
+      await w.demo.failRefund(answer.refundRef);
+      await tellUs(w, made.payment.id, type);
+      return answer;
+    };
+    const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 3000, "x");
+    assert.equal(done.refund.status, "failed");
+    plain(done.message);
+    assert.deepEqual(await moneyOf(w, made.payment.id), [4500, 0, 0]);
+    assert.equal((await alerts(w, "refund_failed")).length + (await alerts(w, "refund_returned")).length, 1);
+    assert.equal((await messages(w, "refund")).length, 0, "the customer is not told that money is coming");
+    assert.equal(hooks(w, "refunded"), 0);
+    await tellUs(w, made.payment.id);
+    await sweep(w);
+    assert.equal((await w.store.find("refunds", {})).length, 1);
+    await invariants(w, "event first");
+  }
+});
+
+test("the event about a new refund is there before our own answer: one row, told once", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit");
+  const send = w.gateway.refund;
+  w.gateway.refund = async (args) => {
+    const answer = await send(args);
+    await tellUs(w, made.payment.id, "refund.created");
+    return answer;
+  };
+  const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 3000, "x");
+  assert.deepEqual([done.refund.status, done.message], ["succeeded", null]);
+  assert.equal((await w.store.find("refunds", {})).length, 1);
+  assert.deepEqual([hooks(w, "refunded"), (await messages(w, "refund")).length], [1, 1]);
+  await invariants(w, "event of our own");
+});
+
+test("sent back: a refund made on Stripe's own site, known here before or not", async () => {
+  for (const known of [true, false]) {
+    const w = await makeWorld();
+    const made = await confirmed(w, "deposit");
+    const { refundRef } = await w.demo.refund({ id: "rf_elsewhere", intentId: await intentOf(w, made.payment.id), amountCents: 1200, reason: "dashboard" });
+    if (known) {
+      await tellUs(w, made.payment.id, "refund.created");
+      assert.deepEqual(await moneyOf(w, made.payment.id), [3300, 1200, 0]);
+    }
+    await w.demo.failRefund(refundRef);
+    for (const type of ["refund.failed", "refund.updated", "refund.created"]) await tellUs(w, made.payment.id, type);
+    assert.deepEqual(await moneyOf(w, made.payment.id), [4500, 0, 0]);
+    const rows = await w.store.find("refunds", {});
+    assert.deepEqual(rows.map((row) => [row.status, row.amount_cents, row.reason, row.refund_ref]), [["failed", 1200, "made_at_provider", refundRef]]);
+    assert.equal((await alerts(w, "refund_returned")).length, 1);
+    assert.equal(hooks(w, "refunded"), known ? 1 : 0);
+    await invariants(w, "dashboard, sent back");
+  }
+});
+
+test("sent back: one of two, each with its own part of what is not owed again", async () => {
+  for (const which of [0, 1]) {
+    const w = await makeWorld();
+    const made = await paidVisit(w);
+    const early = await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
+    await w.store.update("bookings", made.booking.id, { status: "done" });
+    const late = await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
+    assert.deepEqual([await back(w, made.payment.id), await owed(w, made)], [[2000, 1000], 1000]);
+    await w.demo.failRefund([early, late][which].refund.refund_ref);
+    await tellUs(w, made.payment.id);
+    assert.deepEqual([await back(w, made.payment.id), await owed(w, made)], which === 0 ? [[1000, 1000], 0] : [[1000, 0], 1000]);
+    assert.deepEqual((await w.store.find("refunds", {}, { order: "created_at" })).map((row) => row.status).sort(), ["failed", "succeeded"]);
+    await invariants(w, "one of two");
+  }
+});
+
+test("sent back: a refund made on Stripe's own site after the visit takes its own part back too", async () => {
+  const w = await makeWorld();
+  const made = await paidVisit(w, "done");
+  const { refundRef } = await w.demo.refund({ id: "rf_elsewhere", intentId: await intentOf(w, made.payment.id), amountCents: 800, reason: "dashboard" });
+  await tellUs(w, made.payment.id, "refund.created");
+  assert.deepEqual(await back(w, made.payment.id), [800, 800]);
+  await w.demo.failRefund(refundRef);
+  await tellUs(w, made.payment.id);
+  assert.deepEqual([await back(w, made.payment.id), await owed(w, made)], [[0, 0], 0]);
+});
+
+test("a refund that is on its way is not one that failed: it arrives, or the sweep finds out that it did not", async () => {
+  const w = await makeWorld();
+  w.demo.slowRefunds(true);
+  const made = await confirmed(w, "deposit");
+  const one = await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
+  const two = await Pay.refund(w.ctx(STAFF), made.payment.id, 1500, "x");
+  assert.deepEqual([one.refund.status, one.message, two.refund.status], ["pending", null, "pending"]);
+  for (const type of ["refund.created", "refund.updated"]) await tellUs(w, made.payment.id, type);
+  await sweep(w);
+  assert.deepEqual(await moneyOf(w, made.payment.id), [2000, 2500, 0]);
+  assert.equal((await alerts(w, "refund_returned")).length, 0);
+  // Neither event gets here.
+  await w.demo.passRefund(one.refund.refund_ref);
+  await w.demo.failRefund(two.refund.refund_ref);
+  w.t += DAY;
+  await sweep(w);
+  assert.deepEqual([(await w.store.get("refunds", one.refund.id)).status, (await w.store.get("refunds", two.refund.id)).status], ["succeeded", "failed"]);
+  assert.deepEqual(await moneyOf(w, made.payment.id), [3500, 1000, 0]);
+  assert.deepEqual([(await alerts(w, "refund_returned")).length, hooks(w, "refunded"), (await messages(w, "refund")).length], [1, 2, 2]);
+  await invariants(w, "on its way");
+});
+
+test("sent back while our answer was lost: the sweep does not send it a second time, not even when the gateway forgot our id", async () => {
+  for (const wait of [2 * MIN, 2 * DAY]) {
+    const w = await makeWorld();
+    const made = await confirmed(w, "deposit");
+    w.fail.refund = "lost";
+    const lost = await Pay.refund(w.ctx(STAFF), made.payment.id, 3000, "x");
+    w.fail.refund = null;
+    const { refunds } = await w.demo.get(await intentOf(w, made.payment.id));
+    assert.deepEqual(refunds.map((row) => row.refundId), [lost.refund.id]);
+    await w.demo.failRefund(refunds[0].refundRef);
+    await w.demo.forgetKeys();
+    w.t += wait;
+    await sweep(w);
+    await sweep(w);
+    assert.equal(count(w, "refund"), 1);
+    assert.equal((await w.store.get("refunds", lost.refund.id)).status, "failed");
+    assert.deepEqual(await moneyOf(w, made.payment.id), [4500, 0, 0]);
+    assert.equal((await w.demo.get(await intentOf(w, made.payment.id))).refundedCents, 0);
+    await invariants(w, "lost and sent back");
+  }
+});
+
+test("sent back: nothing gives it back a second time by itself, and the owner still can", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit");
+  const free = outcome({ refundCents: 4500 });
+  await w.store.update("bookings", made.booking.id, { status: "cancelled", cancelled_at: w.t, cancelled_by: "client", quote: Object.assign({}, made.quote, { toApply: free }) });
+  await Pay.apply(w.ctx(), made.booking, free, "late_cancel", { by: "client" });
+  const [refund] = await w.store.find("refunds", {});
+  w.t += 3 * DAY;
+  await w.demo.failRefund(refund.refund_ref);
+  await tellUs(w, made.payment.id);
+  // The shop may have given the cash by now. Cancelled again, asked for again, swept: no card refund.
+  await Pay.apply(w.ctx(), made.booking, free, "late_cancel", { by: "client" });
+  await stops("not_allowed", Pay.refund(w.ctx(), made.payment.id, 4500, "order_cancelled"));
+  w.t += HOUR;
+  await sweep(w);
+  assert.equal(count(w, "refund"), 1);
+  const again = await Pay.refund(w.ctx(STAFF), made.payment.id, 4500, "asked for another try", { stillOwed: false });
+  assert.equal(again.refund.status, "succeeded");
+  assert.equal(count(w, "refund"), 2);
+  await invariants(w, "given back once more by a person");
+
+  const other = await confirmed(w, "card", { start: T0 + 5 * DAY });
+  const out = await Pay.apply(w.ctx(), other.booking, outcome({ feeCents: 3000, chargeCents: 3000 }), "late_cancel", {});
+  const fee = out.payments.find((row) => row.kind === "fee_late_cancel");
+  const waived = await Pay.waive(w.ctx(STAFF), fee.id);
+  await w.demo.failRefund(waived.refund.refund_ref);
+  await tellUs(w, fee.id);
+  assert.equal((await Pay.waive(w.ctx(STAFF), fee.id)).refund, null);
+  assert.equal(count(w, "refund"), 3);
+  assert.deepEqual(await moneyOf(w, fee.id), [3000, 0, 0]);
+});
+
+test("sent back: a part of it leaves the rest to go back when the visit is cancelled", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit");
+  const part = await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
+  await w.demo.failRefund(part.refund.refund_ref);
+  await tellUs(w, made.payment.id);
+  await w.store.update("bookings", made.booking.id, { status: "cancelled", cancelled_at: w.t, cancelled_by: "shop" });
+  await Pay.apply(w.ctx(), made.booking, outcome({ refundCents: 4500 }), "late_cancel", { by: "shop" });
+  // The $10 was given by hand or will be: the shop was told so.
+  assert.deepEqual(await moneyOf(w, made.payment.id), [1000, 3500, 3500]);
+  await invariants(w, "the rest");
+});
+
+test("sent back: news that is older than what we know changes nothing", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "deposit");
+  const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 4500, "x");
+  const old = await w.demo.get(await intentOf(w, made.payment.id));
+  await w.demo.failRefund(done.refund.refund_ref);
+  await tellUs(w, made.payment.id);
+  const get = w.gateway.get;
+  w.gateway.get = async () => old;   // read before the bank said no, and here only now
+  await tellUs(w, made.payment.id, "charge.refunded");
+  w.gateway.get = get;
+  assert.deepEqual(await moneyOf(w, made.payment.id), [4500, 0, 0]);
+  assert.equal((await w.store.find("refunds", {})).length, 1);
 });
 
 /* ---------- given back after it was over: not owed again ---------- */
@@ -2289,6 +2541,15 @@ async function walk(seed, sequence) {
       const row = pick(rows);
       await allowed(w.demo.refund({ id: "rf_out_" + random(), intentId: row.intent_id, amountCents: 1 + Math.floor(random() * 2000), reason: "x" }));
     },
+    // The bank sends one back, or one that was on its way arrives.
+    bank: async (made) => {
+      const rows = (await Pay.forSubject(w.store, { booking_id: made.booking.id })).filter((row) => row.captured_cents > 0 && row.intent_id);
+      if (!rows.length) return;
+      const { refunds } = await w.demo.get(pick(rows).intent_id);
+      const one = refunds.length ? pick(refunds) : null;
+      if (one && one.status !== "failed") await allowed(one.status === "pending" && random() < 0.5 ? w.demo.passRefund(one.refundRef) : w.demo.failRefund(one.refundRef));
+    },
+    slowBank: async () => { w.demo.slowRefunds(random() < 0.5); },
     charge: async (made) => allowed(Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 100 + Math.floor(random() * 9000), booking_id: made.booking.id })),
     badCard: async (made) => { if ((await booking(w, made)).card_id) await useCard(w, made, pick(["declined", "needsBank", "good"])); },
     link: async (made) => {
@@ -2326,7 +2587,11 @@ async function walk(seed, sequence) {
     w.t += 11 * MIN;
     assert.deepEqual((await sweep(w)).failed, []);
   }
-  for (const row of await w.store.find("payments", {})) if (row.intent_id) await Pay.settle(w.ctx(), row.id);
+  for (const row of await w.store.find("payments", {})) {
+    if (!row.intent_id) continue;
+    for (const one of (await w.demo.get(row.intent_id)).refunds || []) if (one.status === "pending") await w.demo.passRefund(one.refundRef);
+    await Pay.settle(w.ctx(), row.id);
+  }
   const label = "seed " + seed + ", sequence " + sequence + ", " + history.join(" ");
   assert.equal((await w.store.find("refunds", { status: "pending" })).length, 0, label + ": a refund was left behind");
   assert.equal((await w.store.find("payments", { status: "processing" })).length, 0, label + ": a charge was left behind");
@@ -2343,12 +2608,13 @@ test("random walk: many sequences, and the books are right after every one", asy
     const w = await walk(seed, sequence);
     for (const row of await w.store.find("payments", {})) see(row.kind + " " + row.status, 1);
     for (const row of await w.store.find("bookings", {})) see("booking " + row.status, 1);
+    see("sent back", (await w.store.find("messages", { template: "owner_alert" })).filter((row) => row.data.what === "refund_returned").length);
     see("refunds", (await w.store.find("refunds", { status: "succeeded" })).length);
     see("undone", (await w.store.find("payments", { failure_code: "undo" })).length);
   }
   // A walk that never gets anywhere proves nothing.
   if (runs < 300) return;
-  for (const name of ["deposit succeeded", "hold authorized", "hold succeeded", "balance succeeded", "fee_late_cancel succeeded", "fee_no_show succeeded", "booking confirmed", "booking expired", "booking cancelled", "booking no_show", "refunds", "undone"]) {
+  for (const name of ["deposit succeeded", "hold authorized", "hold succeeded", "balance succeeded", "fee_late_cancel succeeded", "fee_no_show succeeded", "booking confirmed", "booking expired", "booking cancelled", "booking no_show", "refunds", "sent back", "undone"]) {
     assert.ok(seen[name] >= 5, name + " came up " + (seen[name] || 0) + " times: " + JSON.stringify(seen));
   }
 });

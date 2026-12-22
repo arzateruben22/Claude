@@ -20,7 +20,7 @@
   const token = link ? core.token(link) : null;
 
   let me = null, visits = [], waiting = null;      // visits: [{ b, token, can, outcome, at }], the ones ahead or the one of the link
-  let stale = false, news = "", card = null;       // card: { ref, place, part }, the step that is open for another card
+  let stale = false, news = "", spoken = false, turn = 0, card = null;       // spoken: the news is new. card: { ref, place, part }, the step that is open for another card
 
   const visitOf = function (view) { return visits.find(function (v) { return v.b.ref === view.key.split(" ")[1]; }); };
   const pastOf = function (view) { return (me ? me.past : visits.map(function (v) { return v.b; })).find(function (b) { return (b.id || b.ref) === view.key; }); };
@@ -47,7 +47,7 @@
   });
 
   /* Puts away what is open and reads everything again: something was booked, moved or cancelled. */
-  function leave(words) { news = words; stale = true; if (page.view()) page.close(); else load(); }
+  function leave(words) { news = words; spoken = true; stale = true; if (page.view()) page.close(); else load(); }
 
   // ------------------------------------------------------------ drawing the page
 
@@ -59,11 +59,12 @@
   function row(view, label, fact) {
     const name = view.at + " " + view.key;
     return el("li", { "data-row": name, "data-moves": name },
-      el("button", { type: "button", class: "row-go", "aria-expanded": "false", onclick: function (event) { page.toggle(event, view); } }, el("span", { class: "row-words", "data-words": true }, label)),
+      el("button", { type: "button", class: "row-go", "aria-expanded": "false", onclick: function (event) { news = ""; page.toggle(event, view); } }, el("span", { class: "row-words", "data-words": true }, label)),
       el("p", { class: "row-fact" }, fact));
   }
 
-  function newsLine() { const text = news; news = ""; return text ? el("p", { class: "news", role: "status" }, text) : null; }
+  /* What just happened. It stays until something else is pressed. */
+  function newsLine() { return news ? el("p", { class: "news", role: "status" }, news) : null; }
 
   function headline(b, on, i) {
     const when = Studio.at(b.start), first = when.replace(/^./, function (c) { return c.toUpperCase(); });
@@ -120,7 +121,7 @@
     const note = b.visit && b.visit[0] ? b.visit[0].label + ": " + b.visit[0].value : "";
     if (!s) return el("li", { "data-moves": "past " + b.id }, el("div", { class: "row-go" }, inside), el("p", { class: "row-in" }, note));
     return el("li", { "data-row": "past " + b.id, "data-moves": "past " + b.id },
-      el("button", { type: "button", class: "row-go", "aria-expanded": "false", onclick: function (event) { page.toggle(event, { at: "past", key: b.id, id: s.id, step: "when" }); } }, inside),
+      el("button", { type: "button", class: "row-go", "aria-expanded": "false", onclick: function (event) { news = ""; page.toggle(event, { at: "past", key: b.id, id: s.id, step: "when" }); } }, inside),
       el("p", { class: "row-in" }, note));
   }
 
@@ -281,8 +282,12 @@
       el("p", { class: "after" }, word("Try again", "retry", function () { load(); }))));
   }
 
+  /* After a reload what was open is open again. Once: later the page knows. */
+  let begun = false;
+  function begin() { if (!begun) { begun = true; page.start(); } }
+
   async function load() {
-    const spoken = !!news;
+    const mine = turn += 1;                           // an answer that comes in after a newer question is left alone
     stale = false;
     if (link === "p") {
       const host = el("div", { class: "block" });
@@ -291,35 +296,42 @@
     }
     if (link === "w") {
       const answer = await core.wait.get(token);
+      if (mine !== turn) return;
       if (!answer.ok) return answer.error.code === "server" ? noSignal(answer.error.message) : askEmail(NO_LINK);
       waiting = answer;
+      if (page.view()) return;
       drawWait();
-      return page.start();
+      return begin();
     }
     if (link === "m") {
       const seen = await core.manage.get(token);
+      if (mine !== turn) return;
       if (!seen.ok) return seen.error.code === "server" ? noSignal(seen.error.message) : askEmail(NO_LINK);
       visits = [read(seen, token)];
     } else {
       if (!core.account.signedIn()) return askEmail();
       const answer = await core.account.me();
+      if (mine !== turn) return;
       if (!answer.ok) return answer.error.code === "sign_in" ? askEmail("You were signed out because it has been a while.") : noSignal(answer.error.message);
       me = answer;
-      visits = await Promise.all(me.upcoming.map(async function (b) {
+      const found = await Promise.all(me.upcoming.map(async function (b) {
         const seen = await core.manage.get(b.token);
         return seen.ok ? read(seen, b.token) : { b: b, can: {}, outcome: null, token: b.token, at: 0 };
       }));
+      if (mine !== turn) return;
+      visits = found;
     }
+    if (page.view()) { stale = true; return; }        // opened while this was asked
     draw();
-    page.start();
-    if (spoken) { scrollTo({ top: 0 }); main.querySelector("h1").focus({ preventScroll: true }); }
+    begin();
+    if (spoken) { spoken = false; scrollTo({ top: 0 }); main.querySelector("h1").focus({ preventScroll: true }); }
   }
 
   async function start() {
     if (!link && !core.account.signedIn()) return askEmail();
     main.classList.add("is-waiting");
     const back = await Studio.fromBank;
-    if (back) news = back.ok ? "Your bank approved it." : back.error.message;
+    if (back) { news = back.ok ? "Your bank approved it." : back.error.message; spoken = true; }
     if (mark === "in") {
       const opened = await core.account.open(token);
       if (!opened.ok) { main.classList.remove("is-waiting"); return askEmail("That sign-in link was used already or is too old. Ask for a new one."); }

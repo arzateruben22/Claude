@@ -76,10 +76,11 @@
     return client;
   }
 
-  /* A booking being made takes the same locks (Ops.client), so it is either all there already or it starts afterwards. */
+  /* A booking being made takes the same locks (Ops.client), so it is either all there already or it starts afterwards.
+     A photo being added takes the one with the id, which every client has. */
   async function lockClients(tx, clients) {
     const keys = new Set();
-    for (const client of clients) for (const key of [client.email_lc, client.phone_digits]) if (key) keys.add("client:" + key);
+    for (const client of clients) for (const key of [client.id, client.email_lc, client.phone_digits]) if (key) keys.add("client:" + key);
     // Always in the same order, so that two of these never wait for each other.
     for (const key of Array.from(keys).sort()) await tx.lock(key);
   }
@@ -779,6 +780,7 @@
     const ending = "." + ENDINGS[photo.type];
     let isNew = false;
     const row = await ctx.store.tx(async (tx) => {
+      await lockClients(tx, [{ id: args.clientId }]); // not while the client is erased or joined to another
       const client = await clientOf(tx, args.clientId);
       await checkAbout(tx, client, args);
       const known = await tx.get("photos", id);
@@ -991,9 +993,13 @@
   }
 
   async function pictureRow(ctx, tx, bookingId, fields) {
-    await tx.lock("pictures:" + bookingId); // two at once must not make one too many
+    const before = await tx.get("bookings", bookingId);
+    stopUnlessOpen(ctx, before);
+    // Two pictures at once must not make one too many, and none may arrive while the client is erased or joined.
+    await lockClients(tx, [{ id: before.client_id }]);
     const booking = await tx.get("bookings", bookingId);
     stopUnlessOpen(ctx, booking);
+    if (booking.client_id !== before.client_id) Ops.stop("conflict");
     const own = (await tx.find("photos", { booking_id: booking.id })).filter(fromClient);
     const max = picturesAsked(ctx).max;
     const known = own.find((row) => row.id === fields.id);

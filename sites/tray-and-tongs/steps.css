@@ -115,7 +115,8 @@
 
 .c-purchase__code, .c-gift__code { font: 800 1.5rem/2rem var(--big); padding: 10px 0; overflow-wrap: anywhere; }
 .c-purchase__group, .c-gift__group { display: inline-block; }
-.c-purchase__body > p, .c-gift__body > p { padding-top: 6px; }
+.c-purchase p, .c-gift p { padding-top: 5px; }
+.c-purchase .c-purchase__worth, .c-gift .c-gift__worth { font: 700 1.25rem/1.625rem var(--big); }
 #tray-code-note { scroll-margin-bottom: 60px; }
 .c-purchase__qr, .c-gift__qr { width: 168px; padding: 10px 0; }
 .c-purchase__qr svg, .c-gift__qr svg { display: block; width: 100%; height: auto; }
@@ -133,6 +134,7 @@
 }
 
 @media print {
-  .demo, .top, .foot, .letter, .elsewhere, [class*="__button"] { display: none !important; }
+  .demo, .top, .foot, .letter, .elsewhere, .step-lead, .c-purchase__title, .c-purchase__money, .c-purchase__balance, [class*="__button"] { display: none !important; }
   body, .desk { background: none; padding: 0; }
+  .picture, .picture * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

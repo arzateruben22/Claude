@@ -199,7 +199,7 @@
       add: "Choose pictures", add_more: "Choose more pictures",
       adding: "Adding your picture.", adding_many: "Adding picture {number} of {count}.",
       added: "Your picture is added.", added_many: "{count} pictures are added.",
-      not_added: "{count} of them were not added.", too_many: "There was only room for {left} of the {count} you chose.",
+      not_added_one: "1 picture was not added.", not_added: "{count} pictures were not added.", too_many: "There was only room for {left} of the {count} you chose.",
       left_one: "You can add 1 more.", left: "You can add {left} more.", full: "That is as many as this booking takes. Take one away to add another.",
       number: "Picture {number}",
       missing: "This picture did not arrive. Take it away and add it again.", missing_past: "This picture can not be shown.",
@@ -1830,7 +1830,7 @@
     const line = errorLine(part);
     const listed = make("ul", { class: cls(part, "list") });
     const room = make("p", { class: cls(part, "left") });
-    const opener = button(part, "", function () { if (!part.busy) picker.click(); }, "main");
+    const opener = button(part, "", function () { if (!part.busy) picker.click(); });
     const again = button(part, say(part, "again"), function () { addAll(failed); }, "quiet");
     let own = [];       // the pictures as they are now
     let failed = [];    // files the shop did not get, for one more try
@@ -1957,7 +1957,7 @@
       note(part, !count ? "" : say(part, count > 1 ? "added_many" : "added", { count: count }));
       showProblem(line, [
         refusal ? problemWords(part, refusal) : null,
-        refusal && files.length > 1 && rest.length ? say(part, "not_added", { count: rest.length }) : null,
+        refusal && files.length > 1 && rest.length ? say(part, rest.length === 1 ? "not_added_one" : "not_added", { count: rest.length }) : null,
         files.length > fits.length ? say(part, "too_many", { left: fits.length, count: files.length }) : null
       ].filter(Boolean).join(" "));
       if (had && opener.hidden) focusOn(part.titleNode);

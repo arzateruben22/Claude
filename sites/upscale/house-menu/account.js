@@ -99,6 +99,14 @@
     follow();
   }
 
+  /* From one visit to all of them is the same address, and the browser would open the same visit again. */
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest("a[href='account.html']")) return;
+    event.preventDefault();
+    history.replaceState(null, "", "account.html");
+    location.reload();
+  });
+
   // ------------------------------------------------------------ start
 
   async function start() {

@@ -208,6 +208,7 @@ main{container-type:inline-size}
 .done>p+p,.done>.words+p{margin-top:.75rem}
 .done .sum{margin:1rem 0}
 .c-note{font-size:.9375rem;border-top:2px solid var(--ink);padding-top:.625rem;max-width:34rem}
+.done p,.known,.mine p{overflow-wrap:anywhere}
 .c-pay{margin-top:.75rem;max-width:34rem}
 .c-pay__error{margin-top:1.25rem}
 .c-pay__title{font-size:1.25rem;line-height:1.2}
@@ -482,6 +483,7 @@ button.c-pay__button.c-pay__button--main:active{background:var(--black);color:va
   .gift{padding-left:var(--edge)}
   .mark{position:static;width:auto}.has-mark :is(.c-manage,.c-wait)>[class$=__body]>*{margin-left:0}.last{padding-left:var(--edge)}.last .n{position:static;margin-bottom:.75rem}
   .c-times__days,.c-times__slots,.c-wait__slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mine [class$=__facts] div,.c-account__section--receipts .c-account__item{grid-template-columns:minmax(0,1fr)}.c-account__section--receipts .c-account__item-money{grid-column:1;grid-row:auto}
   .times,.amounts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .clock{grid-template-columns:repeat(2,minmax(0,1fr))}
   .days{font-size:.75em}.days .day{font-size:.875rem;letter-spacing:-.03em}.days th,.days small{font-size:.5625rem!important}

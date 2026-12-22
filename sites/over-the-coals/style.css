@@ -352,7 +352,7 @@ li.c-order__line { padding: 9px 0; border-bottom: 1px solid rgb(23 18 13 / .3); 
 .band .count.is-money { height: 96px; }
 .band .count.is-money .number { height: 96px; font-size: min(84px, calc((100cqw - 40px) / var(--long, 5) * 1.34)); line-height: 96px; padding: 0; margin-left: 4px; }
 .part #notice { margin: 0 0 20px; }
-.giving form { max-width: 700px; }
+.giving > div { max-width: 700px; }
 .giving .terms { display: block; }
 .giving .button { margin-top: 22px; }
 .amounts .times { grid-template-rows: repeat(2, auto); }
@@ -618,6 +618,7 @@ address { margin-top: 14px; font-weight: 700; font-size: 1.375rem; line-height: 
 }
 @media print { .fire canvas { display: none; } .roasts { visibility: visible !important; } }
 @media print {
+  html { background: none; }
   .c-printing :is(footer, button, .c-note, [class*="__foot"], [class*="__money"]) { display: none; }
   .c-printing .white { background: none; }
 }

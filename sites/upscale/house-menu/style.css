@@ -238,11 +238,13 @@ button { font: inherit; text-align: inherit; background: none; border: 0; border
 .more p { line-height: 2.75rem; }
 .more .word { min-height: 0; line-height: 1.75rem; }
 
-.sheet [class$="__status"] { font: 600 1.1875rem/1.625rem var(--cut); }
-.sheet [class$="__status"]:not(:empty) { padding-bottom: 1rem; }
+.sheet [class*="__status"] { font: 600 1.1875rem/1.625rem var(--cut); }
+.sheet [class*="__status"]:not(:empty) { padding: 0 0 .875rem; }
 .sheet .c-pay__status:not(:empty), .sheet .c-times__status:not(:empty) { padding: 0; font: 400 .875rem/1.25rem var(--plain); color: var(--ink-2); }
 .sheet [class$="__title"] { padding-right: 0; }
 .sheet [class$="__part-title"], .sheet [class$="__panel-title"], .sheet .c-pay__title { font: 700 1.3125rem/1.75rem var(--cut); }
+/* Another card takes nothing: the row above says so, and what was charged when booking is not said a second time. */
+.sheet .c-manage__panel .c-pay__terms > :first-child { display: none; }
 .sheet .c-paystep__title { font: 600 1rem/1.4 var(--plain); }
 .sheet [class$="__when"] { padding-top: .625rem; font: 800 1.75rem/2.125rem var(--cut); letter-spacing: -.015em; text-wrap: balance; }
 /* A visit to come reads like the back of the card: when it is, first and largest. */

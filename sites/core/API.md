@@ -86,8 +86,8 @@ A booking, from the choice to the confirmation:
 const lines = [{ id: "skin-fade", qty: 1, options: ["beard"], variants: {} }];
 
 core.local.quote({ kind: "booking", lines });   // at once: { ok, totalCents, dueNowCents, policy: { type, sentences }, ... }
-await core.days({ lines, count: 14 });   // { ok, days: [{ date, open, left, reason }] }
-await core.slots({ lines, date });   // { ok, date, slots: [{ start, end, resourceId, left, label }], reason }
+await core.days({ lines, count: 14 });   // { ok, days: [{ date, open, left, reason, message }] }
+await core.slots({ lines, date });   // { ok, date, slots: [{ start, end, resourceId, left, label }], reason, message }
 
 const idem = core.idem();   // one for each thing the customer is making. The same one when they press again.
 const made = await core.book.start({
@@ -212,7 +212,8 @@ window.SHOP = {
   tips: { percents: [15, 18, 20] },
   booking: { slotMinutes: 15, leadMinutes: 60, horizonDays: 30, holdMinutes: 10, moveHours: null /* default: cancelHours */, moves: 2,
              travelMinutes: 0 /* vans: added before each job */, contact: "email" /* "email" | "phone" | "either": what a customer must give */,
-             maxUpcoming: 4 /* per customer, when nothing is paid or saved */ },
+             maxUpcoming: 4 /* per customer, when nothing is paid or saved */,
+             pictures: { max: 3 /* 1 to 6 */, ask: "Pictures of what you want" } /* a customer may add pictures to a confirmed booking. Left out: not there at all */ },
 
   // What a customer commits to when they book. Null for a real shop that has not given its terms.
   policy: {
@@ -312,7 +313,9 @@ message(template, data, config) -> { subject, text, sms }    templates: their na
 
 `state` is what already exists: `{ reservations: [{ resource_id, start_at, end_at, units, capacity }], orders: [{ pickup_at, status, number }], stock: { itemId: { left, sold_out } }, live_queue }`. Only active rows are passed in.
 
-A `query` is a request (below) plus `date` (for `slots`) or `from` and `count` (for `days`), and optionally `resourceId`, `each: true` (one slot for every start and every person or table that is free then, not just the first) and `all: true` (also the starts still to come that are taken or full, with `left: 0`). `reason`, when there are no slots: `closed`, `full`, `too_soon`, `too_far`, `out_of_area`, `not_that_day`.
+A `query` is a request (below) plus `date` (for `slots`) or `from` and `count` (for `days`), and optionally `resourceId`, `each: true` (one slot for every start and every person or table that is free then, not just the first) and `all: true` (also the starts still to come that are taken or full, with `left: 0`). `reason`, when there are no slots: `closed`, `full`, `short_day`, `too_soon`, `too_far`, `out_of_area`, `not_that_day`.
+
+`short_day`: the shop is open and time is left, but not enough of it for this much work, whoever else has booked: three hours at 4 PM when closing is at 6, or a holiday with short hours. It is the only one that brings a `message`, made for that day: "That takes three hours, and we close at 6 PM that day." Show it as it is, and offer another day or less work, not the waiting list, because nobody cancelling would help. A day with a free time never says it, and a day whose hours are long enough but taken says `full`. `place` refuses such a time with the code `closed`, `reason: "short_day"` and the same sentence.
 
 `pickup` adds `perAheadMinutes` for each order still to be made that is due no later than the time reached so far, walking through them by when they are due; `line().ahead` counts the same orders. `queue.addMinutes` (section 9) comes on top.
 
@@ -394,7 +397,7 @@ The three `policy.sentences` are complete, with the numbers in them. A site may 
 - A visit paid by a plan can not be moved to a day on which the plan's `perDay` is already used up, by anyone (`conflict`, with the reason in words).
 - One fee per booking, ever. A fee the owner let go, waived or refunded is not charged again.
 - When the shop cancels, everything goes back and there is no fee.
-- **Money given back after a visit is over is not owed again.** A refund on a booking or an order that is `done`, `picked_up`, `no_show` or `cancelled` goes into `payments.goodwill_cents` as well as `refunded_cents`, and `due` leaves that part out: no alert, no balance, nothing that stands in the way of erasing a client. What is given back before the visit counts as not paid. `admin.refund { stillOwed: true }` is for when they are going to pay another way.
+- **Money given back after a visit is over is not owed again.** A refund on a booking or an order that is `done`, `picked_up`, `no_show` or `cancelled` goes into `payments.goodwill_cents` as well as `refunded_cents`, and `due` leaves that part out: no alert, no balance, nothing that stands in the way of erasing a client. What is given back before the visit counts as not paid. `admin.refund { stillOwed: true }` is for when they are going to pay another way. `due` is the one place where this is worked out: an order's page, the console and the alerts all show what it says, so never take `refunded_cents` off it again. An order that was refunded in part before pickup has that part to pay before it can be `picked_up`.
 - A visit paid with a credit, at a shop whose `withCredit` has a fee, needs a card on file whatever the shop's usual policy is: `needsCard` is true and the payment step saves it (`setup`). Nothing says that a fee is charged to a card when there is none.
 - No-show: only ever applied by a person pressing the button in the console, which shows the amount first. From the start of the visit on, for a `confirmed` booking, and it can not be undone.
 - Prepaid sessions and tickets: refunded in full up to `cancelBy`, not after, unless the owner refunds in the console.
@@ -413,7 +416,7 @@ Rows made by `seed.js` carry `sample: true`. The console labels them; nothing sa
 | `vehicles` | `vh` | a client's cars: year, make, model, color, plate, size, paint code, `data` |
 | `cards` | `cd` | saved cards: the provider's id, brand, last four, expiry. Never a card number. `guest`: saved by someone who was not signed in |
 | `client_notes` | `nt` | staff notes. Never shown to the client |
-| `photos` | `ph` | before, after and reference photos. Staff only, unless `to_client` (that client sees it in their account) or `public` (the gallery, with consent) |
+| `photos` | `ph` | before, after and reference photos. Staff only, unless `to_client` (that client sees it in their account) or `public` (the gallery, with consent). One without `by_staff` came from the client, with the link of the booking in `booking_id`: always `reference`, for the staff and the holder of that link only, and never public |
 | `bookings` | `bk` | `ref`, status, times, lines, the quote as agreed, `contact` as typed, `card_id`, answers, visit notes and data |
 | `reservations` | `rs` | what is occupied: a resource, a stretch of time, `units` out of `capacity` |
 | `orders` | `od` | `number` and `day`, status, pickup time, lines, quote, `contact` |
@@ -505,7 +508,7 @@ files.copy(from, to) -> { path }             files.remove(path)          paths u
 mail.send({ channel: "email" | "sms", to, subject, text }) -> { ok: true } | { ok: false, held: "reason" } | { ok: false, error: "reason" }
 ```
 
-Photos: JPEG, PNG or WebP by their first bytes, 5 MB at most. The console redraws them at 1600 px, which drops the location data phones add; the server refuses a JPEG that still carries it. The path is made by the operation (`<client id>/<photo id>.<ext>`), never by the caller.
+Photos: JPEG, PNG or WebP by their first bytes, 5 MB at most. The console redraws them at 1600 px, which drops the location data phones add; the server refuses a JPEG that still carries it. A picture from a customer passes the same checks. The path is made by the operation (`<client id>/<photo id>.<ext>`), never by the caller.
 
 `store-local.js`: one JSON document per shop in `localStorage` under `core:<shop id>:v2`, written at the end of each transaction; listens for `storage` events so the site and the console stay in step across tabs. Photos go to IndexedDB (`core-files`). If storage is not available it runs in memory and says so through `core.on("notice")`. A demo's data is made again from the sample when it is more than 24 hours old (`store.info().startedAt`). On top of the interface it has `store.onChange(fn)`, `store.info()`, `store.reset()` and `store.close()`.
 
@@ -582,13 +585,13 @@ add "?" for optional: left out stays out, null and "" clear a value ("" stays a 
 "address" = { line1, line2?, city?, region?, postal?, note? }     "vehicle" = { id?, year?, make?, model?, color?, plate?, size?, paintCode? }     "file" = { type, base64 }
 ```
 
-Text rules: `name` 80 characters, no control characters, no `<` or `>`, no web address. `text:N` keeps line breaks, drops other control characters, and refuses 13 to 19 digits that pass the card-number check ("Please don't type card numbers here. Send a pay link instead."). `email` one address up to 254. `phone` 7 to 15 digits, with space and `+()-.`. Numbers must be safe whole numbers. The server refuses a body over 64 KB (7 MB for a photo, which staff send) and any argument named `card`, `number`, `cvc`, `cvv`, `exp`, `expiry` or `cardnumber`, at any depth.
+Text rules: `name` 80 characters, no control characters, no `<` or `>`, no web address. `text:N` keeps line breaks, drops other control characters, and refuses 13 to 19 digits that pass the card-number check ("Please don't type card numbers here. Send a pay link instead."). `email` one address up to 254. `phone` 7 to 15 digits, with space and `+()-.`. Numbers must be safe whole numbers. The server refuses a body over 64 KB (7 MB for a photo from signed-in staff, or for `manage.picture.add` with the working link of a booking as its first argument) and any argument named `card`, `number`, `cvc`, `cvv`, `exp`, `expiry` or `cardnumber`, at any depth.
 
 Operations never throw for an expected failure. Error codes (stable; `message` is a plain sentence a customer can read, and a site may replace it by code):
 
 `bad_request` `not_found` `mixed_lines` `closed` `too_soon` `too_far` `out_of_area` `slot_taken` `sold_out` `min_order` `max_order` `paused` `code_invalid` `gift_invalid` `gift_empty` `no_credit` `payment_failed` `needs_action` `expired` `not_allowed` `sign_in` `rate_limited` `conflict` `not_ready` `server`
 
-Some bring more, inside `error`: `slot_taken` `next` (bookings) or `slots` (orders); `closed` and `too_soon` `slots`, `opensAt`; `paused` `until`; `sold_out` `items: [{ id, name, left, nextAt }]`, or `dates` and `days`; `server` `requestId`.
+Some bring more, inside `error`: `slot_taken` `next` (bookings) or `slots` (orders); `closed` and `too_soon` `slots`, `opensAt`, and `closed` also `reason: "short_day"` when the day is open but too short for the work (section 5); `paused` `until`; `sold_out` `items: [{ id, name, left, nextAt }]`, or `dates` and `days`; `server` `requestId`.
 
 **`expectCents`** (optional) is the amount the person in the console saw when they pressed: at the checkout all that this press takes, tip included; for a cancellation or a no-show `outcome.feeCents`; for an order made at the counter what is due now. If it is no longer the right amount, nothing happens and the answer is `conflict` with `error.cents`. `preview: true`, where there is one, answers what would happen and changes nothing.
 
@@ -602,6 +605,7 @@ Some bring more, inside `error`: `slot_taken` `next` (bookings) or `slots` (orde
 | `start` | 20 per 10 minutes and 100 a day, shared by every `*.start`; also 6 per 10 minutes per contact |
 | `link` | 5 an hour; also 1 a minute and 3 an hour per email |
 | `token` | 60 a minute; also 30 a minute per token |
+| `picture` | 40 per 10 minutes and 120 a day; also 20 per 10 minutes and 40 a day per token, and 500 a day for the whole shop |
 | `guess` | wrong gift, pass, discount and staff codes: 10 per 10 minutes, shared by every operation that takes one. Signed-in staff are counted by person, not by the address they share with the customers |
 | `staff` | 600 a minute per session |
 
@@ -658,6 +662,8 @@ CoreOps.signIn(ctx, tx, kind, subjectId, { keep }) -> { token, expiresAt }   kin
 CoreOps.whoIs(ctx, token) -> auth   the caller behind a session token, or { kind: "public" }. Reads the staff row again every time
 CoreOps.signOut(ctx, tx, { subjectId })   ends every session of a person
 CoreOps.onSweep(name, order, fn)   fn(ctx) -> count. sys.sweep runs them by order; one that throws does not stop the rest
+CoreOps.onAnswer(name, fn)   fn(ctx, answer) adds to a good answer of an operation in another file, before it leaves
+CoreOps.people.pictures(ctx, bookings) -> null, or a Map of booking id -> pictures   what clients added to them. null: the shop does not ask
 CoreOps.list() -> [{ name, who, limit, args, writes, station }]   for tests
 CoreOps.view.{booking, order, purchase, payment, client, voucher, card, photo, message, vehicle, wait, staff, quote}(row, audience, extra)
 CoreOps.valid(spec, value) -> { ok, value | message, field }
@@ -738,10 +744,10 @@ An answer's `ok` is left out below, and so is the money in views (section "Views
 | op | args | returns |
 |---|---|---|
 | `catalog.get` | | `{ shop /* publicConfig */, stock, line, pay: gateway.public() }` |
-| `slots.day` | `{ lines, date, resourceId, partySize, postal or zone, each, all, moving }` | `{ date, slots: [{ start, end, resourceId, left, label, kind, priceCents }], reason }`. `each`, `all`, `kind`, `reason`: section 5. `moving`: the manage token of the visit being moved (staff: its id). Its own time does not stand in the way. The same on the next two |
-| `slots.days` | `{ lines, from, count /* 1 to 42 */, resourceId, partySize, postal or zone, moving }` | `{ days: [{ date, open, left, reason }] }` |
-| `slots.next` | `{ lines, resourceId, partySize, postal or zone, moving, scan /* 1 to 30 */, count /* 1 to 6 */ }` | `{ slots: [{ date, start, end, resourceId, left, label }] }` |
-| `quote.get` | request (section 5), with `serviceId`, `packId` or `planId` for what is not in `lines` | quote |
+| `slots.day` | `{ lines, date, resourceId, partySize, postal or zone, each, all, moving }` | `{ date, slots: [{ start, end, resourceId, left, label, kind, priceCents }], reason, message }`. `each`, `all`, `kind`, `reason`: section 5. `message`: a sentence for the customer, only with `reason: "short_day"`. `moving`: the manage token of the visit being moved (staff: its id). Its own time does not stand in the way, and what is on it may be asked for although the shop has hidden it since. The same on the next two |
+| `slots.days` | `{ lines, from, count /* 1 to 42 */, resourceId, partySize, postal or zone, moving }` | `{ days: [{ date, open, left, reason, message }] }` |
+| `slots.next` | `{ lines, resourceId, partySize, postal or zone, moving, scan /* 1 to 30 */, count /* 1 to 6 */ }` | `{ slots: [{ date, start, end, resourceId, left, label }], reason, message }`. `reason` is null when there are slots; else what stood in the way on the days looked at, `full` before anything else |
+| `quote.get` | request (section 5), with `serviceId`, `packId` or `planId` for what is not in `lines` | quote. Worked out anew each time and never kept, so ask again right before paying when somebody comes back after a while: `discounts` and `totalCents` are then without a deal that ended or a code that is used up |
 | `queue.get` | | `engine.line` |
 | `book.start` | `{ lines, slot, partySize, postal, address, client: person, vehicle, answers, note, code, giftCode, useCredit, cardId, marketingOk, agreed, idem }` | `{ booking, quote, payment, token }` |
 | `order.start` | `{ lines, pickup: "asap" or ms, client: person, tipCents, tipPercent, code, giftCode, note, idem }` | `{ order, quote, payment, token }` |
@@ -749,26 +755,28 @@ An answer's `ok` is left out below, and so is the money in views (section "Views
 | `stock.wait` | `{ id, client: person, idem }` | `{ }` one email when a sold-out item is back that day (closed now: the next day it is sold) |
 | `order.get` `order.cancel` | `{ token }` | `{ order, line: { ahead, readyAt } or null, can: { cancel } }` `{ order, refundedCents }` (cancel works until the kitchen starts) |
 | `gift.start` | `{ amountCents or serviceId, to: { name, email? }, from: person with an email, message, sign, deliverAt, design, idem }` | `{ purchase, quote, payment, token }`. Without `to.email` the buyer gets the code and prints it, and `deliverAt` is refused. `sign`: a signature as strokes, `[[[x, y], ...], ...]`, whole numbers 0 to 1000, at most 40 strokes and 800 points |
-| `gift.open` | `{ code }` | `{ from, to, message, sign, design, service, balanceCents, usesLeft, expiresAt, shown, works, left, why }` what the person who got it sees. `left`: what is on it, in words. `works: false`: `why` says why not |
-| `gift.check` | `{ code }` | `{ kind, balanceCents, service, usesLeft, expiresAt, works, left, why }` |
+| `gift.open` | `{ code }` | `{ from, to, message, sign, design, service, serviceId, balanceCents, usesLeft, expiresAt, shown, works, left, why }` what the person who got it sees. `service`: the name of the treatment it is for, or null. `serviceId`: that treatment, to open the booking with it chosen; null when there is none or the shop does not offer it any more. `left`: what is on it, in words. `works: false`: `why` says why not |
+| `gift.check` | `{ code }` | `{ kind, balanceCents, service, serviceId, usesLeft, expiresAt, works, left, why }`. `serviceId`: as in `gift.open` |
 | `pack.start` `plan.start` `code.start` | `{ packId or planId or lines, client: person, vehicle, tipCents, code, giftCode, postal, idem }` | `{ purchase, quote, payment, token }`. When the service it is for is done at the customer's address (its resources have zones), `postal` is required and an address outside the area is refused with `out_of_area`, before any money |
-| `purchase.get` | `{ token }` | `{ purchase, vouchers: [{ code, shown, qr, usesLeft, item, status, place }], plan, canCancel }`. `place`: its spot in the live line, `{ status, lane, ahead, waitMinutes }`, or null. Of a gift for someone else: the hint, never the code or the balance |
+| `purchase.get` | `{ token }` | `{ purchase, vouchers: [{ code, shown, qr, usesLeft, item, status, place }], plan, canCancel, sign }`. `sign`: the signature the buyer drew on a gift card, as `gift.start` got it, to print the card with; else null. No other answer gives it to them, and `gift.open` gives it to the one who got the card. `place`: its spot in the live line, `{ status, lane, ahead, waitMinutes }`, or null. Of a gift for someone else: the hint, never the code or the balance |
 | `purchase.cancel` | `{ token }` | `{ purchase, refundedCents, giftReturnedCents, message }` a full refund of an unused prepaid code, when `passes.selfRefund` |
 | `pay.settle` | `{ paymentId, token }` | `{ status, booking or order or purchase, message, failure: { code, message } or null }` asks the gateway and applies the result. `status`: the payment's own (section 6), `needs_action`, or `undone` |
 | `pay.link` | `{ token }` | `{ payment, paid, tips: [{ percent, cents }], summary: [{ label, cents }], sentences, message }` a pay link sent by the shop. `sentences`: the terms, when paying is agreeing to them |
 | `pay.link.start` | `{ token, tipCents }` | `{ payment }` the handle for the payment step; null with `paid: true` when it is paid already |
-| `manage.get` | `{ token }` | `{ booking, can: { cancel, move, change, card }, cancelOutcome, forms: [{ id, name, done }] }`. `cancelOutcome`: section 5, null when it can not be cancelled |
+| `manage.get` | `{ token }` | `{ booking, can: { cancel, move, change, card }, cancelOutcome, forms: [{ id, name, done }] }`. `cancelOutcome`: section 5, null when it can not be cancelled. With `booking.pictures` in `shop.js` also `pictures: [{ id, url, caption, width, height }]`, what was added with this link; `url` is null when the file is missing |
 | `manage.cancel` | `{ token }` | `{ booking, outcome, message }` |
 | `manage.move` | `{ token, slot }` | `{ booking }` |
-| `manage.change` | `{ token, lines, partySize }` | `{ booking, quote }` the same services in another quantity or for another party size, up to `cancelBy`. Priced again; what was paid stays paid, and a change to less than that is for the shop (`not_allowed`) |
+| `manage.change` | `{ token, lines, partySize }` | `{ booking, quote }` the same services in another quantity or for another party size, up to `cancelBy`. Priced again, with the discounts that are true at that moment; what was paid stays paid, and a change to less than that is for the shop (`not_allowed`) |
 | `manage.card` | `{ token }` | `{ payment }` a setup step: a different card for this booking. It takes over any fee, hold or balance still to come |
 | `manage.form` | `{ token, formId, answers, signedName }` | `{ forms }` |
-| `wait.join` | `{ lines, date, until, resourceId, partySize, postal or zone, client: person, idem }` | `{ wait, token }` tell me if something opens on this day, or, with `until`, on any day from `date` to `until` (60 days at most). They are told once, about the first opening that fits, and the next person hears of the same one after two hours. When there is a free time already: `conflict` with `error.slots` |
+| `wait.join` | `{ lines, date, until, resourceId, partySize, postal or zone, client: person, idem }` | `{ wait, token }` tell me if something opens on this day, or, with `until`, on any day from `date` to `until` (60 days at most). They are told once, about the first opening that fits, and the next person hears of the same one after two hours. When there is a free time already: `conflict` with `error.slots`. When the day is too short for the work: `closed` with `error.reason: "short_day"` |
 | `wait.get` | `{ token }` | `{ wait: { lines, date, until, resourceId, resourceName, partySize, status, toldAt }, slots: [{ date, start, end, resourceId, label }] }` what they asked for, and the free times on those days now |
 | `wait.leave` | `{ token }` | `{ }` |
 | `account.link` | `{ email }` | `{ sent: true }` always, whether or not the email is known. An unknown email gets nothing and makes no row (demo adds `demoLink`) |
 | `account.open` | `{ token }` | `{ session: { token, expiresAt }, client }` |
-| `gallery.get` | | `{ photos: [{ url, kind, width, height, caption }] }` shared photos only |
+| `manage.picture.add` | `{ token, file, caption, idem }` | `{ picture: { id, url, caption, width, height }, left }` a picture of what the customer wants. Only for a booking that is confirmed and not over (`not_allowed`), and up to `booking.pictures.max` (`conflict`). `file` is what `core.photo` gives |
+| `manage.picture.remove` | `{ token, id }` | `{ removed: true }` only a picture that came with this link, and only until the visit is over |
+| `gallery.get` | | `{ photos: [{ url, kind, width, height, caption, pair }] }` shared photos only. A before and an after of the same visit have the same small number in `pair`, so that a page can lay one over the other; null for the others. It counts within this one answer and names no visit |
 
 `payment` (the handle a page gets): `{ id, token, mode: "pay" | "hold" | "setup", amountCents, holdCents, summary: [{ label, cents }], sentences, clientSecret /* live */, demo /* true in demo */ }`, or `null` when nothing is needed and the booking is already `confirmed`.
 
@@ -786,7 +794,7 @@ An answer's `ok` is left out below, and so is the money in views (section "Views
 
 ### Client (signed in)
 
-`account.me` -> `{ client, upcoming /* each with its manage token */, past /* each with the visit fields and photos marked for the client */, photos /* of no listed visit */, receipts, cards, credits, plan, plans, vehicles, orders /* the open ones with their token */, passes }`. `plan` is the first of `plans`: `{ id, planId, name, priceCents, status, nextBillAt, endsAt, nextPlan, left: { period, today }, card, vehicleId }`. `account.save { name, phone, address, prefs, marketingOk }`. `account.vehicle.save { vehicle }` `account.vehicle.remove { id }`. `account.card.forget { id }`. `account.plan.stop { id }` `account.plan.change { id, planId, vehicleId }` (a plan with the same interval from the next bill on, a vehicle at once) `account.plan.card { id }` -> `{ payment }` (a setup step). Without `id`: the first plan. `account.again { bookingId or orderId }` -> `{ kind, lines, resourceId, partySize, vehicleId, dropped: [{ id, name }], lastCents, message }`: the lines to start again with, what is no longer offered, and what it cost last time. `account.out { everywhere }`.
+`account.me` -> `{ client, upcoming /* each with its manage token */, past /* each with the visit fields and photos marked for the client; with `booking.pictures` upcoming and past visits also have `pictures`, as in manage.get */, photos /* of no listed visit */, receipts, cards, credits, plan, plans, vehicles, orders /* the open ones with their token */, passes }`. `plan` is the first of `plans`: `{ id, planId, name, priceCents, status, nextBillAt, endsAt, nextPlan, left: { period, today }, card, vehicleId }`. `account.save { name, phone, address, prefs, marketingOk }`. `account.vehicle.save { vehicle }` `account.vehicle.remove { id }`. `account.card.forget { id }`. `account.plan.stop { id }` `account.plan.change { id, planId, vehicleId }` (a plan with the same interval from the next bill on, a vehicle at once) `account.plan.card { id }` -> `{ payment }` (a setup step). Without `id`: the first plan. `account.again { bookingId or orderId }` -> `{ kind, lines, resourceId, partySize, vehicleId, dropped: [{ id, name }], lastCents, message }`: the lines to start again with, what is no longer offered, and what it cost last time. `account.out { everywhere }`.
 
 ### Staff
 
@@ -814,9 +822,9 @@ An answer's `ok` is left out below, and so is the money in views (section "Views
 | `admin.checkout.pay { bookingId, method, tipCents, amountCents, code, expectCents, idem }` | `method`: `saved_card`, `capture_hold`, `cash`, `reader`, `link`, `gift`. `{ status: "paid" or "processing" or "link_sent" or "failed", message, payment, releasedCents, checkout }`. A card that is declined is an answer, not an error: `link_sent` |
 | `admin.checkout.release { bookingId }` | release a hold |
 | `admin.clients { q, sort, page }` | `{ rows, total, page, pages }`. For role staff: `q` of 2 characters or more, 25 rows, no spending figures |
-| `admin.client.get { id }` | `{ client, vehicles, upcoming, visits, orders, notes, photos, payments, cards, credits, plan, vouchers, forms }`. Writes an audit row |
+| `admin.client.get { id }` | `{ client, vehicles, upcoming, visits, orders, notes, photos, payments, cards, credits, plan, vouchers, forms }`. Each photo says who it came from: `from: "client"` or `"staff"`. Writes an audit row |
 | `admin.client.save { id, mergeId, name, email, phone, address, summary, tags, prefs, marketingOk, idem }` `admin.client.vehicle.save { clientId, vehicle, note, data }` `admin.client.note.add { clientId, body, pinned, idem }` `admin.client.note.remove { id }` | no `id`: a new client. `similar` lists who it may already be. Changing a client's email ends their sessions and tells the old address. An email or phone that another client already has answers `conflict` with `error.clientId`; the owner may then join the two with `mergeId`: everything moves to the one that stays |
-| `admin.client.photo.add { id, clientId, bookingId, vehicleId, kind, caption, toClient, file, idem }` `admin.client.photo.remove { id }` | `kind`: `before`, `after`, `reference`. With `id` and no `file` it changes what is said about a photo |
+| `admin.client.photo.add { id, clientId, bookingId, vehicleId, kind, caption, toClient, file, idem }` `admin.client.photo.remove { id }` | `kind`: `before`, `after`, `reference`. With `id` and no `file` it changes what is said about a photo; of a picture from the client only `vehicleId` can change |
 | `admin.visit.save { bookingId, notes, data, toClient }` | the visit record that lands in the client book. `toClient: false` hides all of it from the client |
 | `admin.orders { date }` | `{ date, later, received, making, ready, done, cancelled }`, lists of orders. |
 | `admin.order.new { ...order.start args, pay: "none" or "cash" or "reader" or "link", expectCents }` | an order taken by phone or at the counter, things with `sell: false` too: `{ order, quote, link: { url, amountCents } or null }`. One for a day beyond `order.aheadDays` leaves the stock alone |
@@ -841,7 +849,7 @@ An answer's `ok` is left out below, and so is the money in views (section "Views
 | `admin.fee.waive { paymentId or bookingId }` | refunds a fee, or marks it so it is never charged. `bookingId`: a deposit that was kept |
 | `admin.day.close { date, resourceId, then, reason, preview, expectCents, idem }` | no new bookings that day, for everyone or one person. `then`: `keep` the visits that are booked, or `cancel` them and give everything back. `{ preview, bookings: [{ id, start, client, returnsCents }], returnsCents, failed, message }`. `expectCents` is the `returnsCents` the owner was shown (0 for `keep`). Visits that have begun stay; one that could not be cancelled is in `failed` |
 | `admin.order.cancel { id, refund, reason, expectCents }` | `{ order, refundedCents }` |
-| `admin.client.photo.share { id, on, how, caption }` | `how` the client agreed: form, message or spoken. Off removes the public copy at once |
+| `admin.client.photo.share { id, on, how, caption }` | `how` the client agreed: form, message or spoken. Off removes the public copy at once. A picture that came from the client is refused (`not_allowed`): the work in it is somebody else's |
 | `admin.catalog.get` `admin.catalog.save { set, add, remove }` | `set: { "services.skin-fade.priceCents": 4800, "hours.2": ["10:00","19:00"] }`, `add: { services: [...] }`, `remove: { services: ["id"] }`. Checked by `engine.normalize`. Refuses what is in `locked` (`id`, `demo`, `preview`, `live`, `tz` and more). `{ config, changes, added, removed, ignored, locked, message }`; the old values go in the audit row |
 | `admin.vouchers { q, kind }` `admin.voucher.issue { amountCents or serviceId, to, client, message, expiresAt, pay, idem }` `admin.voucher.adjust { id, amountCents or uses, reason, idem }` `admin.voucher.void { id, reason }` `admin.voucher.resend { id, newCode }` | `{ rows, more }`, `{ voucher, shown, qr, emailed }`, then `{ voucher }`. `pay`: `none`, `cash`, `reader`. `reason`: `goodwill`, `correction`, `replaced`, `other`. Resend goes only to the first recipient; `newCode` ends the old code |
 | `admin.money { from, to }` | `{ salesCents, taxCents, tipsCents, feesCents, soldCents /* gift cards and packs */, refundsCents, netCents, takenCents, depositsHeldCents, giftOwedCents, creditsOwed, byDay, byHour, byMethod, byLine, byResource }`. A sale is a visit or an order that is paid and has taken place, or a plan's paid bill. A deposit for a visit to come is held; a gift card is owed |
@@ -871,9 +879,9 @@ Status messages (`booking_on_the_way`, `booking_late`, `booking_ready`, `order_r
 
 ```
 core.catalog() -> { ok, shop, stock, line, pay }          cached; fresh on "catalog", "stock" and "line" events
-core.days(q) -> { days: [{ date, open, left, reason }] }  slots.days. `from` is today when left out
-core.slots(q) -> { date, slots, reason }                  slots.day
-core.next(q) -> { slots }                                 slots.next. A slot, or a time of core.pickup(), goes back the way it came
+core.days(q) -> { days: [{ date, open, left, reason, message }] }  slots.days. `from` is today when left out
+core.slots(q) -> { date, slots, reason, message }         slots.day
+core.next(q) -> { slots, reason, message }                slots.next. A slot, or a time of core.pickup(), goes back the way it came
 core.quote(request) -> quote                              quote.get
 core.local.quote(request) -> quote                        sync, for instant totals while choosing. `partial: true` when a code, a gift card or a
                                                           credit is not in it. The server's quote decides.
@@ -887,6 +895,9 @@ core.gift.check(code)   core.gift.open(code)     core.purchase.get(token)     co
 core.stockWait(id, client)
 core.manage.get(token)  core.manage.cancel(token) core.manage.move(token, slot) core.manage.change(token, { lines, partySize })
 core.manage.card(token) core.manage.form(token, formId, answers, signedName)
+core.manage.picture.add(token, file, { caption }) core.manage.picture.remove(token, id)      file: a File as an input gives it; it goes through core.photo
+core.photo(file) -> { type, base64 }        any photo from an input as a JPEG for `file`: upright, 1600 px at most, without the place it was taken.
+                                            { ok: false, error } in plain words when it can not be read. For the console too
 core.wait.join(args)    core.wait.get(token)     core.wait.leave(token)
 
 core.pay.mount(el, payment, { appearance, fonts, text, summary, keep }) -> { ok }
@@ -958,7 +969,10 @@ core.parts.pay(el, payment, opts)      summary lines, policy sentences, the paym
                                        promise: the good answer of confirm(); { ok: false, error } when it can not be finished; null when closed first
 core.parts.done(el, result, opts)      what was just booked, ordered or bought. opts: token
 core.parts.problem(el, error, opts)    a refusal in words, with the next free times as buttons. opts: onNext(slot), onRestart(), query
-core.parts.manage(el, opts)            reads #m=: the booking, cancel with the outcome shown first, move, how many are coming, a different card, forms to fill in
+core.parts.manage(el, opts)            reads #m=: the booking, cancel with the outcome shown first, move, how many are coming, a different card, forms to fill in, and pictures when the shop asks for them
+core.parts.pictures(el, token, opts)   the pictures a customer adds to a booking: what shop.js asks, a button, what is there with a way to take it away,
+                                       how many are left. Draws nothing when the shop does not ask. For a page that wants it by itself: after booking, say.
+                                       opts: known (an answer of core.manage.get). Tells on: "picture", "picture_removed"
 core.parts.account(el, opts)           reads #in=, or signs in by emailed link; upcoming, past, receipts, saved cards, credits, plan, vehicles.
                                        opts: onAgain(answer, visit)
 core.parts.order(el, token, opts)      order status that updates itself. token null: reads #o=
@@ -1003,8 +1017,8 @@ It fails closed: with a value missing or wrong, every request gets 500 and one f
 
 ## 12. Keeping and deleting
 
-- `admin.client.export` returns everything held on a client as JSON.
-- `admin.client.erase` answers `conflict` while there is a coming booking, an unpaid amount or an active plan. It removes notes, photos and their files, vehicles, form answers, sessions, messages and saved cards (at Stripe too; Stripe keeps its own customer record); blanks the client row and the contact, notes, answers, address and visit record on their bookings and orders; and keeps bookings, orders, payments and refunds as amounts and dates. Prepaid visits are given up; a gift card keeps its money without the names. `{ erased, removed, givenUp, kept, message }`.
+- `admin.client.export` returns everything held on a client as JSON. Its photos say who they came from.
+- `admin.client.erase` answers `conflict` while there is a coming booking, an unpaid amount or an active plan. It removes notes, photos and their files (the pictures the client added to a booking too), vehicles, form answers, sessions, messages and saved cards (at Stripe too; Stripe keeps its own customer record); blanks the client row and the contact, notes, answers, address and visit record on their bookings and orders; and keeps bookings, orders, payments and refunds as amounts and dates. Prepaid visits are given up; a gift card keeps its money without the names. When a photo arrives at the same moment it answers `conflict` as well, and is run again. `{ erased, removed, givenUp, kept, message }`.
 - Never stored anywhere: a card number, an expiry or a security code typed by a person, a token, a code, a password.
 - Staff notes, answers, visit notes and visit data never go into a message, a subject line, Stripe or a log. Message subjects never name a service.
 

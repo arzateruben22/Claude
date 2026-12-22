@@ -339,6 +339,7 @@ footer summary::-webkit-details-marker { display: none; }
 footer details:not([open]) ul { display: none; }
 footer li { border-top: 1px solid rgb(246 251 250 / 25%); padding: .625rem 0; font-size: 1rem; line-height: 1.5rem; max-width: 44rem; }
 .made-up { padding-top: 1rem; font-size: .9375rem; line-height: 1.3125rem; }
+footer .made-up a { padding: .75rem 0; margin: -.75rem 0; }
 
 @media (max-width: 23.4rem) {
   :root { --side: .75rem; }

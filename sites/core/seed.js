@@ -1284,6 +1284,13 @@
     return out;
   }
 
+  /* When the kitchen opened for a pickup at this moment. times: those of the day. */
+  function openedBefore(world, times, at) {
+    const { leadMinutes, slotMinutes } = world.config.order;
+    const firsts = times.filter((time, i) => time <= at && (i === 0 || time - times[i - 1] > slotMinutes * MINUTE));
+    return (firsts.length ? firsts[firsts.length - 1] : at) - leadMinutes * MINUTE;
+  }
+
   function orderLines(world, date, isThere) {
     const { config, dice } = world;
     const open = config.items.filter((item) => isOffered(item, date) && item.priceCents > 0 && (!isThere || isThere(item)));
@@ -1329,7 +1336,7 @@
   function doneOrder(world, date, pickupAt, number) {
     return apart(world, "order|" + pickupAt + "|" + (number || 0), () => {
       const at = pickupAt - world.dice.whole(12, 40) * MINUTE;
-      return takeOrder(world, date, pickupAt, { status: "picked_up", at, startedAt: at + 3 * MINUTE, readyAt: pickupAt - MINUTE, doneAt: pickupAt + world.dice.whole(0, 8) * MINUTE });
+      return takeOrder(world, date, pickupAt, { status: "picked_up", at, startedAt: Math.max(at + 3 * MINUTE, openedBefore(world, pickupTimes(world, date), pickupAt)), readyAt: pickupAt - MINUTE, doneAt: pickupAt + world.dice.whole(0, 8) * MINUTE });
     });
   }
 
@@ -1401,7 +1408,7 @@
     const { config, dice, now } = world;
     const orders = [];
     if (isKitchenOpen(world, times)) {
-      const opened = times.filter((at, i) => at <= now + config.order.leadMinutes * MINUTE && (i === 0 || at - times[i - 1] > config.order.slotMinutes * MINUTE)).pop() - config.order.leadMinutes * MINUTE;
+      const opened = openedBefore(world, times, now + config.order.leadMinutes * MINUTE);
       // Nothing was on the stove before the kitchen opened, and nothing is promised for after it closes.
       const cooked = (minutes) => Math.max(opened, now - minutes * MINUTE);
       const coming = times.filter((at) => at >= now);

@@ -42,6 +42,7 @@
   const MAX_DECLINES = 3;                // then the intent is cancelled
   const LINK_LIFE = 7 * DAY;
   const IN_FLIGHT = MINUTE;              // how long the sweep leaves a row alone, because someone may be working on it
+  const LOOK_AGAIN = 6 * HOUR;           // how often the sweep asks about a refund that is on its way
   const KEY_LIFE = 23 * HOUR;            // the gateway remembers our ids for a day. After that a resend could charge twice
   const GUEST_LIFE = 60 * DAY;           // a guest's card is kept this long after what it was for is over
   const MESSAGE_LIFE = 90 * DAY;
@@ -588,17 +589,82 @@
     return updated;
   }
 
-  /* Money that moved on the gateway's own site: part or all of a payment
-     refunded there. The reason tells the refunded hooks so: they take back what
-     the money bought, which the console does before it asks for a refund. Refunds of ours that are not sent yet are counted in
-     refunded_cents already, so what is above that is not ours. */
+  /* Every refund the gateway knows of, one by one: ours, and those made on its own site. Those that failed go
+     first, because they make room. A row that failed stays failed and one that arrived never waits again, so
+     neither the order of the events nor a state that was read long ago can change the sum twice. */
   async function bringInRefunds(ctx, tx, payment, state) {
+    if (!state.refunds) return bringInSum(ctx, tx, payment, state);
+    if (!state.refunds.length) return payment;
+    const rows = await tx.find("refunds", { payment_id: payment.id });
+    const isBack = (one) => (one.status === "failed" ? 0 : 1);
+    for (const theirs of state.refunds.slice().sort((a, b) => isBack(a) - isBack(b))) {
+      // Known by its own number, or by ours when it is here before our own answer was.
+      const mine = rows.find((row) => row.refund_ref === theirs.refundRef)
+        || rows.find((row) => row.id === theirs.refundId && !row.refund_ref && (row.status === "pending" || theirs.status === "failed"));
+      if (theirs.status === "failed") await sentBack(ctx, tx, payment, mine, theirs, state);
+      else if (mine) await onItsWay(ctx, tx, payment, mine, theirs);
+      else await madeElsewhere(ctx, tx, await tx.get("payments", payment.id), theirs);
+    }
+    return tx.get("payments", payment.id);
+  }
+
+  /* The gateway has it: on its way, or arrived. */
+  async function onItsWay(ctx, tx, payment, mine, theirs) {
+    if (mine.status !== "pending" || (mine.refund_ref && theirs.status === "pending")) return;
+    const updated = await tx.update("refunds", mine.id, { status: theirs.status, refund_ref: theirs.refundRef }, { status: "pending", refund_ref: mine.refund_ref });
+    if (updated && !mine.refund_ref) await afterRefund(ctx, tx, await tx.get("payments", payment.id), updated);
+  }
+
+  /* Refunded on the gateway's own site. The reason tells the refunded hooks so: they take back what the money
+     bought, which the console does before it asks for a refund. */
+  async function madeElsewhere(ctx, tx, payment, theirs) {
+    // No room: a refund of ours that is not sent yet has the last of it. The gateway will refuse that one, and then this fits.
+    if (theirs.amountCents > leftOf(payment)) return;
+    let bumped = await tx.bump("payments", payment.id, "refunded_cents", theirs.amountCents);
+    const goodwill = await isGoodwill(tx, payment);
+    if (goodwill) bumped = await tx.bump("payments", payment.id, "goodwill_cents", theirs.amountCents);
+    const refund = await tx.insert("refunds", {
+      payment_id: payment.id, amount_cents: theirs.amountCents, reason: ELSEWHERE, status: theirs.status, refund_ref: theirs.refundRef
+    });
+    if (goodwill) await note(tx, goodwillOf(refund.id), "goodwill");
+    await afterRefund(ctx, tx, bumped, refund);
+  }
+
+  /* The customer's bank sent a refund back, often days after it "succeeded". The shop has the money again, the
+     customer does not, and only a person can put that right. What the refund took back stays taken back. */
+  async function sentBack(ctx, tx, payment, mine, theirs, state) {
+    if (mine) {
+      if (mine.status === "failed") return;
+      const updated = await tx.update("refunds", mine.id, { status: "failed", refund_ref: theirs.refundRef }, { status: mine.status, refund_ref: mine.refund_ref });
+      if (!updated) return;
+      await takeOff(tx, payment, mine);
+      // Not sent yet, so it is not sent at all: it says that the money is coming.
+      for (const message of await tx.find("messages", { once: "refund:" + mine.id, status: "queued" })) {
+        await tx.update("messages", message.id, { status: "dropped", error: "the refund was sent back" }, { status: "queued" });
+      }
+    } else {
+      // Made and failed before we heard of it. Written down so that it is told once.
+      mine = await tx.insert("refunds", { payment_id: payment.id, amount_cents: theirs.amountCents, reason: ELSEWHERE, status: "failed", refund_ref: theirs.refundRef });
+    }
+    const isDisputed = payment.disputed || state.disputed || theirs.failure === "charge_for_pending_refund_disputed";
+    await tellShop(ctx, tx, isDisputed ? "refund_disputed" : "refund_returned", payment, mine.id, mine.amount_cents);
+  }
+
+  /* A refund that did not happen comes off again, with its own part of what is not owed. That part first: it is never more than the whole. */
+  async function takeOff(tx, payment, refund) {
+    if (await tx.get("events", goodwillOf(refund.id))) await tx.bump("payments", payment.id, "goodwill_cents", -refund.amount_cents, { min: 0 });
+    await tx.bump("payments", payment.id, "refunded_cents", -refund.amount_cents, { min: 0 });
+  }
+
+  /* For a gateway that only gives the sum. Refunds of ours that are not sent yet are counted in
+     refunded_cents already, so what is above that is not ours. */
+  async function bringInSum(ctx, tx, payment, state) {
     const more = Math.min(state.refundedCents || 0, payment.captured_cents) - payment.refunded_cents;
     if (more <= 0) return payment;
     let bumped = await tx.bump("payments", payment.id, "refunded_cents", more);
     if (await isGoodwill(tx, payment)) bumped = await tx.bump("payments", payment.id, "goodwill_cents", more);
     const refund = await tx.insert("refunds", {
-      payment_id: payment.id, amount_cents: more, reason: "made_at_provider", status: "succeeded",
+      payment_id: payment.id, amount_cents: more, reason: ELSEWHERE, status: "succeeded",
       refund_ref: "provider:" + payment.id + ":" + bumped.refunded_cents
     });
     await afterRefund(ctx, tx, bumped, refund);
@@ -760,6 +826,19 @@
   /* ---------- refunds ---------- */
 
   const goodwillOf = (refundId) => "goodwill:" + refundId;
+  const ELSEWHERE = "made_at_provider";
+
+  /* What the bank sent back of this payment, all together. The shop was told to give that back by hand, and may have
+     done so: it is with the customer in cash, and nothing here knows. So nothing sends it to the card again by itself. */
+  async function givenByHand(tx, payment) {
+    const rows = await tx.find("refunds", { payment_id: payment.id, status: "failed", refund_ref: { ne: null } });
+    return rows.reduce((sum, row) => sum + row.amount_cents, 0);
+  }
+
+  /* What may go back without a person asking for exactly that. */
+  async function freeToRefund(tx, payment) {
+    return Math.max(0, leftOf(payment) - (await givenByHand(tx, payment)));
+  }
 
   /* Write the refund down and take the amount off what is left, in one step.
      Two refunds at once can not both have the last of it. stillOwed: the
@@ -808,14 +887,21 @@
     const payment = await ctx.store.get("payments", refund.payment_id);
     let answer;
     try {
-      // The gateway forgets our keys after a day. Look first whether this one went through.
-      if (ctx.now() - refund.created_at > KEY_LIFE && (await alreadyRefunded(ctx, payment))) answer = { refundRef: "seen:" + refund.id, status: "succeeded" };
+      // Not the first try. The gateway forgets our keys after a day, and until then it repeats its first answer,
+      // whatever the bank did since. So look first whether this one is there.
+      const state = ctx.now() - refund.created_at >= IN_FLIGHT ? await ctx.gateway.get(payment.intent_id) : null;
+      if (state && (state.refunds || []).some((one) => one.refundId === refund.id)) {
+        await applyState(ctx, payment.id, state, {});
+        return ctx.store.get("refunds", refund.id);
+      }
+      const isOld = state && !state.refunds && ctx.now() - refund.created_at > KEY_LIFE;
+      if (isOld && state.refundedCents >= payment.refunded_cents) answer = { refundRef: "seen:" + refund.id, status: "succeeded" };
       else answer = await ctx.gateway.refund({ id: refund.id, intentId: payment.intent_id, amountCents: refund.amount_cents, reason: refund.reason });
     } catch (err) {
       log(ctx, "sendRefund", err);
       return wasRefused(err) ? undoRefund(ctx, refund, payment) : refund;
     }
-    if (answer.status === "failed" || answer.status === "canceled") return undoRefund(ctx, refund, payment);
+    if (answer.status === "failed" || answer.status === "canceled") return undoRefund(ctx, refund, payment, answer.refundRef);
     return ctx.store.tx(async (tx) => {
       await lockMoney(tx, payment);
       const status = answer.status === "succeeded" ? "succeeded" : "pending";
@@ -826,20 +912,14 @@
     });
   }
 
-  async function alreadyRefunded(ctx, payment) {
-    const state = await ctx.gateway.get(payment.intent_id);
-    return state.refundedCents >= payment.refunded_cents;
-  }
-
   /* The gateway said no. The amount goes back to what is left, and then we
      look why: most often it was refunded on the gateway's own site. */
-  async function undoRefund(ctx, refund, payment) {
+  async function undoRefund(ctx, refund, payment, ref) {
     const failed = await ctx.store.tx(async (tx) => {
       await lockMoney(tx, payment);
-      const updated = await tx.update("refunds", refund.id, { status: "failed" }, { status: "pending", refund_ref: null });
+      const updated = await tx.update("refunds", refund.id, { status: "failed", refund_ref: ref || null }, { status: "pending", refund_ref: null });
       if (!updated) return tx.get("refunds", refund.id);
-      if (await tx.get("events", goodwillOf(refund.id))) await tx.bump("payments", payment.id, "goodwill_cents", -refund.amount_cents, { min: 0 });
-      await tx.bump("payments", payment.id, "refunded_cents", -refund.amount_cents, { min: 0 });
+      await takeOff(tx, payment, refund);
       await tellShop(ctx, tx, "refund_failed", payment, refund.id, refund.amount_cents);
       return updated;
     });
@@ -849,7 +929,9 @@
 
   /* Give money back. Returns { refund, payment, message }. refund.status is
      "succeeded", "pending" (on its way) or "failed" (the gateway said no).
-     options.stillOwed: it is owed again, though the visit is over. */
+     options.stillOwed: true when it is owed again, though the visit is over. The owner's button always says which
+     it is, and whoever says so has looked: only then does money the bank sent back go to the card once more.
+     Everybody else (an order or a purchase cancelled again) gives back what is left beside that. */
   async function refund(ctx, paymentId, amountCents, reason, options) {
     if (!isWhole(amountCents) || amountCents <= 0) Ops.stop("bad_request", "Say how much to refund, in whole cents.", "amountCents");
     const planned = await ctx.store.tx(async (tx) => {
@@ -858,7 +940,11 @@
       await lockMoney(tx, seen);
       const payment = await tx.get("payments", paymentId);
       if (payment.status !== "succeeded" || payment.mode === "setup") Ops.stop("not_allowed", "Only a payment that went through can be refunded.");
-      return planRefund(ctx, tx, payment, amountCents, reason, !!options && options.stillOwed === true);
+      const stillOwed = options ? options.stillOwed : undefined;
+      const free = typeof stillOwed === "boolean" ? null : await freeToRefund(tx, payment);
+      if (free === 0 && leftOf(payment) > 0) Ops.stop("not_allowed", "The bank sent this refund back. The shop gives the money back another way.");
+      const cents = free === null || amountCents > leftOf(payment) ? amountCents : Math.min(amountCents, free);
+      return planRefund(ctx, tx, payment, cents, reason, stillOwed === true);
     });
     const done = await sendRefund(ctx, planned.id);
     const message = done.status === "failed" ? "The payment service did not accept this refund. Nothing was sent back."
@@ -1514,7 +1600,7 @@
     const byHand = paid.filter((row) => !GATEWAY_MODES.includes(row.mode)).sort(newest);
     let left = cents;
     for (const row of atGateway.concat(byHand)) {
-      const part = Math.min(left, leftOf(row));
+      const part = Math.min(left, await freeToRefund(tx, row));
       if (part <= 0) continue;
       await planRefund(ctx, tx, row, part, reason);
       if (!GATEWAY_MODES.includes(row.mode)) await tellShop(ctx, tx, "give_back_cash", row, row.id, part);
@@ -1592,7 +1678,7 @@
       if (payment.booking_id) await tx.update("bookings", payment.booking_id, { fee_done: true });
       await tx.update("payments", payment.id, { waived: true });
       const links = await tx.find("payments", { booking_id: payment.booking_id, kind: payment.kind, status: "open" });
-      const left = payment.status === "succeeded" ? leftOf(payment) : 0;
+      const left = payment.status === "succeeded" ? await freeToRefund(tx, payment) : 0;
       const planned = left > 0 ? await planRefund(ctx, tx, await tx.get("payments", payment.id), left, "fee_waived") : null;
       for (const row of links) await tx.update("payments", row.id, { waived: true });
       return { refundId: planned && planned.id, links };
@@ -1868,6 +1954,13 @@
     const quiet = { lte: ctx.now() - IN_FLIGHT };
     const refunds = await ctx.store.find("refunds", { status: "pending", refund_ref: null, updated_at: quiet }, BATCH);
     let count = await each(ctx, "refunds", refunds, (row) => sendRefund(ctx, row.id));
+    // On its way for a while: the event that it arrived, or did not, may have been lost.
+    const slow = await ctx.store.find("refunds", { status: "pending", refund_ref: { ne: null }, updated_at: { lte: ctx.now() - LOOK_AGAIN } }, BATCH);
+    count += await each(ctx, "refunds", slow, async (row) => {
+      await ctx.store.update("refunds", row.id, { status: "pending" }, { status: "pending" });   // moves updated_at, so the others get their turn
+      await settle(ctx, row.payment_id);
+      return (await ctx.store.get("refunds", row.id)).status !== "pending";
+    });
     const holds = await ctx.store.find("payments", { status: { in: ["authorized", "canceled"] }, mode: "hold", failure_code: { ne: null }, updated_at: quiet }, BATCH);
     const marked = holds.filter((row) => readMark(row) && (row.status === "authorized" || readMark(row).what === "capture_fee"));
     count += await each(ctx, "holds", marked, (row) => finishHold(ctx, row.id));
@@ -2003,7 +2096,8 @@
     if (!ctx.mail) return !!(await finish("held", "no mail service connected"));
     let answer;
     try {
-      answer = await ctx.mail.send({ channel: words.channel || message.channel, to: words.to, subject: words.subject, text: words.text });
+      // The template goes along: an email people may stop getting carries the header that lets them (mail.mjs).
+      answer = await ctx.mail.send({ channel: words.channel || message.channel, to: words.to, subject: words.subject, text: words.text, template: message.template });
     } catch (err) {
       answer = { ok: false, error: String((err && err.message) || err).slice(0, 200) };
     }

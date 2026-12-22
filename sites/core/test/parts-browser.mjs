@@ -830,7 +830,7 @@ for (const width of WIDTHS) {
 
     // Several at once: two more fit. The one that is no picture is named, the rest is added all the same.
     await picker.setInputFiles([picture, { name: "notes.heic", mimeType: "image/heic", buffer: Buffer.from("no picture at all") }, picture]);
-    await part.getByText(/We could not open that picture\. .* 1 of them were not added\. There was only room for 2 of the 3 you chose\./).waitFor();
+    await part.getByText(/We could not open that picture\. .* 1 picture was not added\. There was only room for 2 of the 3 you chose\./).waitFor();
     await part.getByText("You can add 1 more.").waitFor();
     await look(tab, visit, "pictures-problem");
     await picker.setInputFiles(picture);
@@ -859,7 +859,9 @@ test("a shop that does not ask for pictures shows nothing about them", 390, asyn
     const core = window.Core.init(window.SHOP);
     const box = document.querySelector("main").appendChild(document.createElement("div"));
     core.parts.pictures(box, core.token("m"));
-    await new Promise((done) => setTimeout(done, 1000));
+    // The part asked first, so its answer is there before this one.
+    if (!(await core.manage.get(core.token("m"))).ok) throw new Error("the booking did not open");
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     return box.innerText.trim();
   });
   assert.equal(alone, "");

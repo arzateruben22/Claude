@@ -533,6 +533,19 @@ test("a picture from a customer may be as large, with the link of a booking and 
   assert.deepEqual([rows.length, kept.size], [3, 3]);
   assert.ok(rows.every((row) => row.kind === "reference" && row.by_staff === null && row.to_client === false));
 
+  // The booking ends and its client is being erased while a picture is on its way: it waits, and then it is too late.
+  const last = await book(shop, { lines: [{ id: "kids" }] });
+  const row = (await shop.rig.rows("bookings")).find((one) => one.ref === last.booking.ref);
+  let late = null;
+  await shop.rig.store.tx(async (tx) => {
+    await tx.lock("client:" + row.client_id);
+    late = shop.api("manage.picture.add", args(last.token, 1000));
+    await new Promise((resolve) => { setTimeout(resolve, 400); });
+    await tx.update("bookings", row.id, { status: "cancelled" });
+  });
+  assert.equal((await late).body.error.code, "not_allowed");
+  assert.deepEqual([(await shop.rig.rows("photos")).length, kept.size], [3, 3]);
+
   const plain = await live(barber());
   const other = await book(plain, { lines: [{ id: "kids" }] });
   assert.equal((await sendInPieces(plain, flood(start(other.token)))).status, 413, "a shop that does not ask for pictures");

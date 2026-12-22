@@ -3970,6 +3970,8 @@
     dispute: trouble("A customer disputed a payment", "They asked their bank to take it back. Open it in Stripe to see what to send, and by when."),
     overpaid: trouble("A customer paid twice", "They paid with a link after it was already paid. Please check it and give back what is too much."),
     refund_failed: trouble("A refund did not go through", "The money did not reach the customer. Please try the refund again, or give it back another way."),
+    refund_returned: trouble("A refund did not arrive", "The customer's bank sent it back, so the money is with you again and the customer does not have it. It is not sent again by itself. Please give the amount below back another way, in cash or by hand."),
+    refund_disputed: trouble("A refund was stopped by a dispute", "The customer also asked their bank for this money, so the refund did not arrive. Do not give it back another way: the bank decides now. Open the dispute in Stripe."),
     link_stopped: trouble("A pay link was closed after too many declined cards", "Send a new one if they still want to pay."),
     hold_lapsed: trouble("A card hold ran out", "The amount below is not held on the customer's card any more."),
     hold_stuck: trouble("A card hold could not be charged or let go", "Please look at it in Stripe. The amount may still be held on the customer's card."),

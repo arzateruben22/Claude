@@ -6,11 +6,15 @@ A complete site for a made-up business: Marea Mobile Detail, one van that works 
 
 **Where things are**
 - `shop.js`: every fact. Prices, hours, days off, areas and their ZIPs, sizes, add-ons, plans, policy. The `site` block at the end is read by this page only: which area is which weekday, the city of each ZIP, the length of an arrival window, photos.
-- `index.html`: the page, readable with JavaScript off. A price or an hour changed in `shop.js` has to be changed here too; `node sites/core/tools/check-static.mjs sites/route` names what differs.
-- `style.css`: the look. `coast.js`: the drawn coast and road, as lists of points at the top of the file. `app.js`: choosing, the day block, the booking sheet.
-- `img/icon.svg`, `fonts/` (Barlow, Open Font License).
+- `index.html` and `app.js`: the week, the day block, the booking sheet and paying. The page is readable with JavaScript off, so a price or an hour changed in `shop.js` is changed there too; `node sites/core/tools/check-static.mjs sites/route` names what differs.
+- `account.html` and `account.js`: every link the shop's emails open. A visit, the customer's own page, something to pay, a place on the waiting list, gift cards.
+- `owner.html`: the owner's console. The demo PIN is 2468.
+- `shared.js`: what both pages use. `style.css`: the look. `coast.js`: the drawn coast and road, as lists of points at the top of the file.
+- `img/`, `fonts/` (Barlow, Open Font License).
 
-**Small states to look at (demo only):** `?show=full`, `none`, `closed`, `slow`, `error`, `offline`, `usual`, `taken`.
+**How it takes money:** a $40 deposit that also saves the card, gift cards, a monthly plan, and a link for the rest with a tip. In the demo nothing is sent or charged, and everything is kept on the visitor's device. Going live changes `shop.js` only (`sites/core/README.md`).
+
+**Small states to look at (demo only):** `?show=full`, `none`, `closed`, `slow`, `error`, `offline`, `usual`, `taken`. `?outcomes` lets you pick a declined card.
 
 **Saved 21st.dev prompt used:** none.
 
@@ -23,6 +27,4 @@ A complete site for a made-up business: Marea Mobile Detail, one van that works 
 
 **For a real client:** their name, areas, ZIPs, hours, prices and terms; their bookkeeper's word on sales tax; a check that nobody else uses the name.
 
-**Taps on a phone:** prices 1 (From $65); which day we come 0 with the city in the list, or a ZIP typed; a time picked in 3 (day, date, arrival), then Continue, Continue, the tick and Pay; the usual visit 1 tap to its time; text the shop 1.
-
-**Not finished:** payment, bookings and the owner's page. `startBooking()` and `startPlan()` at the bottom of `app.js` say so on the page and stop there; `account.html` and `owner.html` are placeholders.
+**Taps on a phone:** the lowest price 0, all prices 1; which day we come 0, or five digits; from the first screen to a paid deposit 8 and the typing (day, date, arrival, parking, Continue, Continue, the tick, Pay); the usual visit 1 to its time, 3 to the deposit; move a visit 4 from the email; text the shop 1.

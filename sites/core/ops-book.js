@@ -403,7 +403,7 @@
   }
 
   function refusePlace(place) {
-    Ops.stop(place.code, place.message, place.field);
+    Ops.stop(place.code, place.message, place.field, place.reason ? { reason: place.reason } : undefined);
   }
 
   /* ---------- what was typed ---------- */
