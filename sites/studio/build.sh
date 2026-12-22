@@ -1,50 +1,88 @@
 #!/usr/bin/env bash
-# Builds sites/studio/dist: the showcase, the live viewer, and a copy of each
-# live demo under dist/work/, so every link works from one folder.
+# Builds sites/studio/dist: the showcase, the live viewer, and a working copy of
+# every site under dist/work/, with the shared backend's browser files beside
+# them, so every link works from one folder.
 # Run from anywhere:  bash sites/studio/build.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
+sites="$repo/sites"
 out="$here/dist"
 
 rm -rf "$out"
 mkdir -p "$out/work"
 
-# The showcase itself
-cp "$here"/{index.html,viewer.html,styles.html,style.css,viewer.css,app.js,viewer.js,swirl.js,work.js} "$out/"
-cp -R "$here/fonts" "$here/shots" "$out/"
-
-copy() { # copy <from> <to>, leaving out notes, tests, screenshots and server code
+copy() { # copy <from> <to>, leaving out notes, tests, screenshots, tools and server code
   mkdir -p "$2"
-  (cd "$1" && tar cf - --exclude='*.md' --exclude='screenshots' --exclude='shots' \
-     --exclude='server' --exclude='dist' --exclude='node_modules' .) | (cd "$2" && tar xf -)
+  (cd "$1" && tar cf - --exclude='*.md' --exclude='*.test.mjs' --exclude='screenshots' --exclude='shots' \
+     --exclude='./server' --exclude='./test' --exclude='./tools' --exclude='./example' \
+     --exclude='dist' --exclude='node_modules' .) | (cd "$2" && tar xf -)
 }
 
-# Taqueria Los Güeros lives at the repo root
-mkdir -p "$out/work/los-gueros"
-cp -R "$repo"/{index.html,css,js,fonts,media,icons,manifest.webmanifest,sw.js} "$out/work/los-gueros/"
-
-# Shawarma Queen is off the showcase for now (off: true in work.js).
-# copy "$repo/sites/shawarma-queen" "$out/work/shawarma-queen"
-rm -f "$out"/shots/shawarma-queen-*
-# Ship only the screenshots the pages use (the rest stay in shots/ for later).
+# The showcase itself
+cp "$here"/*.{html,css,js} "$out/"
+cp -R "$here/fonts" "$here/shots" "$out/"
+# Ship only the pictures the pages use (the rest stay in shots/ for later).
 for f in "$out"/shots/*; do
-  grep -q "shots/$(basename "$f")" "$out"/{index.html,viewer.html,app.js,viewer.js,work.js} || rm -f "$f"
+  grep -qF "shots/$(basename "$f")" "$out"/*.{html,js,css} || rm -f "$f"
 done
-copy "$repo/sites/upscale-site"   "$out/work/upscale-site"
-copy "$repo/sites/basalt"         "$out/work/upscale-app"
-copy "$repo/sites/upscale"        "$out/work/upscale-templates"
-copy "$repo/sites/fade-district"  "$out/work/fade-district"
-copy "$repo/sites/md-cleaning"    "$out/work/md-cleaning"
 
-# Lumevina is not copied: its site is large and lives on another branch.
-# Its card says "Live demo shown on request" until it has a link.
+# The shared backend. Sites load it from ../core/, so it sits beside them.
+copy "$sites/core" "$out/work/core"
 
-# Same rule as everywhere else: nothing here is listed in search yet. Every page
-# must carry the full line itself, so a copy put online by hand is safe too.
-left=""
+# Every site the showcase links to: <folder under sites/> <name under work/>
+while read -r from to; do
+  [ -d "$sites/$from" ] || { echo "Not there yet, left out: sites/$from" >&2; continue; }
+  copy "$sites/$from" "$out/work/$to"
+done <<'LIST'
+timetable         timetable
+upscale-site      upscale-site
+upscale           upscale-templates
+basalt            upscale-app
+fade-district     fade-district
+md-cleaning       md-cleaning
+work-order        work-order
+route             route
+paint-code        paint-code
+lane-board        lane-board
+the-room          the-room
+tray-and-tongs    tray-and-tongs
+show-print        show-print
+now-serving       now-serving
+stationery        stationery
+the-hour          the-hour
+hot-cold          hot-cold
+pressure-map      pressure-map
+LIST
+
+# Taqueria Los Güeros lives at the root of the repo, one level higher than the
+# others, so its path to the shared backend is shortened on the way in.
+g="$out/work/los-gueros"
+mkdir -p "$g"
+for f in index.html account.html owner.html shop.js sw.js manifest.webmanifest owner.webmanifest css js fonts media icons img; do
+  [ -e "$repo/$f" ] && cp -R "$repo/$f" "$g/"
+done
+sed -i.bak 's#"sites/core/#"../core/#g' "$g"/*.html && rm -f "$g"/*.bak
+
+# Not here: Lumevina (a live client site on another branch) and Shawarma Queen (off in work.js).
+
+fail=""
+# Nothing is listed in search yet. Every page must carry the full line itself,
+# so a copy put online by hand is safe too.
 while IFS= read -r -d '' f; do
-  grep -qiE '<meta[^>]*name="robots"[^>]*content="noindex, *nofollow"' "$f" || left="$left  ${f#$out/}"$'\n'
+  grep -qiE '<meta[^>]*name="robots"[^>]*content="noindex, *nofollow"' "$f" ||
+    fail="$fail  no robots line: ${f#"$out"/}"$'\n'
 done < <(find "$out" -name '*.html' -print0)
-[ -z "$left" ] || { printf 'These pages need <meta name="robots" content="noindex, nofollow">:\n%s' "$left"; exit 1; }
+# Every page the showcase offers is really there. (Styles with off: true are not offered.)
+if command -v node >/dev/null; then
+  while IFS= read -r href; do
+    [ -f "$out/$href" ] || fail="$fail  linked in work.js, not there: $href"$'\n'
+  done < <(cd "$out" && node -e 'global.window = {}; require("./work.js");
+    window.STUDIO.styles.filter((s) => !s.off).forEach((s) => s.pages.forEach((p) => p.href && console.log(p.href.split(/[?#]/)[0])))')
+fi
+# Nothing that looks like a secret key leaves this folder.
+if grep -rlE '(sk|rk)_(live|test)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,}|sb_secret_[A-Za-z0-9]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY' "$out" >/dev/null 2>&1; then
+  fail="$fail  a file looks like it holds a secret key"$'\n'
+fi
+[ -z "$fail" ] || { printf 'Not built. Fix these first:\n%s' "$fail" >&2; rm -rf "$out"; exit 1; }
 echo "Built $(find "$out" -type f | wc -l) files, $(du -sh "$out" | cut -f1) in $out"
