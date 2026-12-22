@@ -363,8 +363,12 @@ export class Terrain {
     kinds.forEach((ms, k) => inst(Plants.tree(k as 0 | 1, f.canopy), leaf, ms, true, ms.map(() => tint(0.8, 1.2))));
     inst(Plants.bush(f.shrub), leaf, shrubs, false, shrubs.map(() => tint(0.75, 1.15)));
     inst(Plants.tuft(), leaf, tufts, false, tufts.map(() => tint(0.7, 1.1)));
-    // (the occlusion's normal pass knows no alpha test: it drew the cards as solid squares)
-    for (const o of group.children.slice(from)) if ((o as THREE.Mesh).material === leaf) o.userData.noAO = true;
+    // (the occlusion's normal pass knows no alpha test: it drew the cards as solid squares; `crown` is for the probe)
+    for (const o of group.children.slice(from) as THREE.Mesh[]) {
+      if (o.material === leaf) o.userData.noAO = true;
+      if (o.material === Plants.plantMats.frond()) o.userData.crown = 'palm';
+      else if (o.geometry === Plants.tree(0, f.canopy) || o.geometry === Plants.tree(1, f.canopy)) o.userData.crown = 'oak';
+    }
   }
 }
 
