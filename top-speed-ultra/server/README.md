@@ -162,7 +162,8 @@ the link arrives within a minute.
    - `STRIPE_WEBHOOK_SECRET`: leave as is for now; step 7 gives you this.
    - `SITE_URL`: the exact page players play on, for example `https://<org>.github.io/` (Stripe sends players back
      here).
-   - `ALLOWED_ORIGINS`: the site's origin, for example `https://<org>.github.io` (no path). Comma-separate several.
+   - `ALLOWED_ORIGINS`: the site's origin, for example `https://<org>.github.io` (no path). Comma-separate several. For the
+     iPhone app add `capacitor://localhost`: it asks this server to hold a Founder Edition's number.
 2. In a terminal, in `top-speed-ultra/server`:
    ```
    npx supabase@latest login
@@ -322,7 +323,9 @@ done, and your decision on an individual seller or an LLC. Then:
 3. **Developers → Webhooks** (live): add the same endpoint and the same five events again. Live and test endpoints
    have different signing secrets: copy the live `whsec_…` into `STRIPE_WEBHOOK_SECRET`.
 4. `npx supabase@latest secrets set --env-file supabase/.env`, then deploy both functions again (step 6).
-5. Make one real purchase yourself and refund it end to end (`PROJECT_OC_LAUNCH_90.md` L6).
+5. Make one real purchase yourself and refund it end to end (`PROJECT_OC_LAUNCH_90.md` L6). **Use the regular OC Hypercar
+   ($9.99) or the Founders Package, not a Founder Edition**: a refunded number is retired for good, so a rehearsal with one
+   would leave 199 for players.
 
 **What live keys change.** With an `sk_live_`/`rk_live_` key, `create-checkout` sells only items whose every grant is
 `ready` in `src/store/cosmetics.json` (`CLAUDE.md`: nothing is sold before it exists in the game). **On 2026-10-16
@@ -369,8 +372,10 @@ back to test mode for everyone. Purchases stay in Supabase and Stripe; refund an
 
 - **Real money in the iPhone app.** The numbered car's purchase is built and tested here against a stand-in for Apple
   (`src/store/iap.ts`, `_shared/cars.ts`), but the server accepts Apple's sandbox only (`_shared/apple.ts`) and the
-  purchase handler is in debug builds only (`ios-app/ios/App/App/OCApple.swift`). Opening it needs Apple's production
-  environment on the server (with the app's Apple ID number), the handler in the release build, and a real iPhone test.
+  purchase handler is in debug builds only (`ios-app/ios/App/App/OCApple.swift`). Opening it needs three things at the same
+  moment: Apple's production environment on the server (with the app's Apple ID number), the app's holds counted in the real
+  run (`test` in `create-checkout`, which today says every purchase through Apple is a test), and the handler in the release
+  build. Then a real iPhone test.
 - **Asking Apple for a refund inside the app** (StoreKit's own refund sheet): today the app opens reportaproblem.apple.com.
 - **The club**: `club-monthly` and `club-yearly` are `available: false`. Before they open: Stripe's customer portal for
   cancelling online (Settings → Billing → Customer portal), an `invoice.paid` handler that adds each month's club paint,

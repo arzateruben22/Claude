@@ -11,7 +11,8 @@
 //     refunded here in full, when the player already has a number (two checkouts paid side by side) or when all 200 were
 //     taken before a late payment arrived; the regular car is refused and refunded for a player who already has the
 //     car. A payment made with Stripe's test keys goes the same way in a run of its own and carries no number.
-//     A delivery for a purchase refunded since takes back anything a delivery racing that refund granted.
+//     A delivery for a purchase refunded since takes back anything a delivery racing that refund granted. A payment
+//     whose account was deleted while the page was open has nobody to give anything to, so it is refunded in full.
 //   checkout.session.expired: the payment page closed unpaid, so the number held for it goes back at once.
 //   charge.refunded (a full refund): mark the purchase refunded and take back its grants, except any that another
 //     paid purchase of yours also grants (a refunded Founder Pack leaves the Coast paints you bought on their own).
@@ -39,12 +40,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 interface Purchase { id: string; user_id: string; sku: string; status: string; refused_why: Refused | null; test: boolean }
 const PURCHASE = 'id,user_id,sku,status,refused_why,test';
 // why a paid checkout got nothing: what the logs, Stripe's refund and its idempotency key call it
-const REFUSED: Record<Refused, { why: string; key: string }> = {
+const REFUSED: Record<Refused | 'no_account', { why: string; key: string }> = {
   window: { why: 'founder window closed before checkout', key: 'founder-window' },
   duplicate: { why: 'already holds a live Founder Edition number', key: 'founder-duplicate' },
   none_left: { why: 'all 200 Founder Editions were taken', key: 'founder-none-left' },
   owned: { why: 'already has the OC Hypercar', key: 'hypercar-owned' },
+  no_account: { why: 'the account was deleted before the payment arrived', key: 'account-deleted' },
 };
+// a purchase can't be written down for an account that no longer exists (its hold went with it)
+const noAccount = (r: { ok: boolean; data: unknown }) => !r.ok && (r.data as { code?: string } | null)?.code === '23503';
 
 Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return fail(405, 'POST only');
@@ -93,6 +97,7 @@ async function completed(s: Record<string, unknown>, eventCreated: number | unde
     amount_cents: Number(s.amount_total ?? 0), currency: String(s.currency ?? item.currency), test,
     status: 'paid', roll_name: item.sku === 'founder-pack-2026' ? meta.roll_name ?? null : null,
   }, 'resolution=ignore-duplicates,return=minimal');
+  if (noAccount(ins)) return await refundRefused(s, item.sku, 'no_account');
   if (!ins.ok) throw new Error(`purchase insert ${ins.status} ${JSON.stringify(ins.data)}`);
 
   // read it back: a redelivery of an event for a purchase refunded since must not grant again
@@ -145,7 +150,7 @@ async function outsideWindow(s: Record<string, unknown>, user: string, sku: stri
 // Refund a refused purchase in full (REFUSED above). The idempotency key is the session, so a retried delivery never
 // refunds twice (and one after Stripe's 24-hour key memory finds it already refunded); a failed refund is a 500, so Stripe
 // retries until it goes through.
-async function refundRefused(s: Record<string, unknown>, sku: string, refused: Refused) {
+async function refundRefused(s: Record<string, unknown>, sku: string, refused: Refused | 'no_account') {
   const pi = typeof s.payment_intent === 'string' ? s.payment_intent : '';
   const { why, key } = REFUSED[refused];
   if (pi) {
@@ -198,6 +203,7 @@ async function refundedFirst(pi: string): Promise<Purchase | null> {
     amount_cents: Number(s.amount_total ?? 0), currency: String(s.currency ?? item.currency), test: s.livemode !== true,
     status: 'refunded', refunded_at: new Date().toISOString(),
   }, 'resolution=ignore-duplicates,return=minimal');
+  if (noAccount(ins)) return null;                                                  // refunded for that very reason
   if (!ins.ok) throw new Error(`purchase insert ${ins.status} ${JSON.stringify(ins.data)}`);
   console.warn('webhook: refund arrived before the checkout completed; recorded as refunded', s.id, item.sku);
   const row = await rest<Purchase[]>('GET', `purchases?stripe_session_id=eq.${encodeURIComponent(String(s.id))}&select=${PURCHASE}`);

@@ -326,6 +326,15 @@ await check('a test purchase never stands in for a real one: the owner\'s test c
   const r = await purchase(17); assert.equal(r.serial, await next() - 1); assert.equal(await owns(17), withNumber(r.serial));
   await deliver(refundOf(r.page)); assert.equal(await owns(17), '');
 });
+await check('the other way round: a player with a real number who makes a test purchase keeps it on the plaque, and still has it when the test is refunded', async () => {
+  const r = await purchase(610), mine = withNumber(r.serial); assert.equal(await owns(610), mine);
+  ENV.STRIPE_SECRET_KEY = 'sk_test_run';
+  try {
+    const t = await buy(610), d = await deliver(pay(t.page)); assert.deepEqual([d.status, d.serial, d.test], [200, null, true]);
+    assert.equal(await owns(610), mine, 'after the test purchase');
+    await deliver(refundOf(t.page)); assert.equal(await owns(610), mine, 'after the test is refunded');
+  } finally { ENV.STRIPE_SECRET_KEY = 'sk_live_run'; }
+});
 
 console.log('\nrefunds, second payments and late payments');
 let spare;
@@ -345,6 +354,13 @@ await check('a second purchase: refused at the checkout; and a second payment th
   assert.deepEqual([await next(), await owns(18), await left()], [n, mine, l]);
   assert.equal(await one(`select status || ' ' || refused_why from public.purchases where stripe_session_id = 'cs_live_side'`), 'refused duplicate');
   await deliver(refundOf('cs_live_side')); assert.equal(await owns(18), mine, 'the refund of the second one leaves the first alone');
+});
+await check('an account deleted while its payment page was open: its hold goes with it, and the payment is refunded in full, with nothing given and nothing left to retry', async () => {
+  const l = await left(), n = await next(), c = await buy(611); assert.equal(await left(), l - 1);
+  await db.q(`delete from auth.users where id = '${uid(611)}'`); assert.equal(await left(), l);
+  const e = pay(c.page), r = await deliver(e), retry = await deliver(e);
+  assert.deepEqual([r.status, r.refunded, retry.status], [200, true, 200]); assert.match(r.refused, /account/); assert.equal(stripe.refunds.filter((x) => x.payment_intent === 'pi_' + c.page).length, 1);
+  assert.equal((await deliver(refundOf(c.page))).status, 200); assert.deepEqual([await left(), await next()], [l, n]);
 });
 await check('a payment that arrives after its hold ran out: numbered if a number is free', async () => {
   const c = await buy(19), e = pay(c.page);
@@ -399,6 +415,16 @@ await check('a refund by Apple retires the number and takes everything back; one
   assert.equal(await one(`select retired_at is not null from public.serials where sku = 'hypercar-founder' and serial = ${r.car.number}`), 't');
   const early = receipt(), n = await next(); await grantApple(uid(27), { ...early, revoked: true });
   assert.equal((await grantApple(uid(27), early)).car.why, 'refunded'); assert.equal(await owns(27), ''); assert.equal(await next(), n);
+});
+await check('a sandbox purchase by a player with a real number leaves it alone, with a test number to give and with none left; so does its refund', async () => {
+  const mine = await owns(610), test = { car: { cents: 2499, currency: 'usd', test: true } }; assert.match(mine, /plaque-founder-edition:\d+/);
+  for (const none of [false, true]) {
+    if (none) await db.q(`update public.serial_counters set cap = next - 1 where sku = 'hypercar-founder:test'`);
+    const tx = receipt(test), { car } = await grantApple(uid(610), tx); assert.deepEqual([car.edition, car.number, car.test], [none ? 'standard' : 'founder', null, true]);
+    assert.equal(await owns(610), mine, `after the sandbox purchase${none ? ', none left' : ''}`);
+    await grantApple(uid(610), { ...tx, revoked: true }); assert.equal(await owns(610), mine, `after its refund${none ? ', none left' : ''}`);
+  }
+  await db.q(`update public.serial_counters set cap = 200 where sku = 'hypercar-founder:test'`);
 });
 await check('a second one paid through Apple by a player who has a number: nothing new, their number told, listed for the owner', async () => {
   const mine = await owns(23), tx = receipt(), r = await grantApple(uid(23), tx);

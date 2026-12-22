@@ -213,6 +213,7 @@ await check('Apple took the payment and no number was left: the regular car at o
   const A = await app({ grant: { edition: 'standard', number: null, why: 'none_left', test: false }, items: { owned: [{ entitlement: 'car-oc-hyper', sku: r.sku, granted_at: '2027-01-01', serial: null }], unnumbered: [{ id: '91', why: 'none_left' }] } });
   const res = await A.buy(); assert.equal(res.ok, true); assert.equal(res.receipt.why, 'none_left'); assert.deepEqual(res.receipt.grants, ['car-oc-hyper']);
   assert.ok(A.ents.storeCars().owned.includes('oc-hyper')); assert.ok(!A.ents.has('plaque-founder-edition')); assert.deepEqual(A.iap.unnumbered(), [], 'told on the receipt, so not told twice');
+  A.st.items = 'offline'; await A.iap.syncCars(); assert.ok(A.ents.storeCars().owned.includes('oc-hyper'), 'offline, the car stays');
   assert.match(H.noNumber.what, /no number left to give you\. You have the regular OC Hypercar now/); assert.match(H.noNumber.how.join(' '), /reportaproblem\.apple\.com.*Request a refund.*the car goes back too/); assert.equal(H.APPLE_REFUND_URL, 'https://reportaproblem.apple.com');
 });
 await check('...and when that payment finished while the app was closed, the store tells them on the next visit, until they close the note or Apple refunds it', async () => {

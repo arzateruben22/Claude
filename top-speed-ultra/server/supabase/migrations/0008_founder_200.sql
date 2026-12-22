@@ -17,7 +17,8 @@
 --     itself, so there the regular OC Hypercar is given at once instead, and the owner reads it in apple_no_number.
 --   * A refunded number is retired, never sold again (0002's trigger, unchanged): "200 made" counts numbers issued.
 --   * Test purchases (Stripe's test keys, Apple's sandbox) run through all of this in a run of their own,
---     'hypercar-founder:test', and never carry a number: the real 200 aren't touched, and the plaque reads TEST.
+--     'hypercar-founder:test', and never carry a number: the real 200 aren't touched, and the plaque reads TEST (or keeps
+--     the real number of a player who has one: a test purchase changes nothing they already have).
 --   * founder_left() is the public count: one number, how many can still be bought now, and nothing else.
 --   * A browser reaches none of it: no policy and no grant on the holds or the counters, and only the service role may
 --     run the functions (founder_left aside).
@@ -203,9 +204,10 @@ begin
       end if;
       -- Apple: the purchase becomes one of p_instead_sku, so a refund takes back exactly what it gave
       update public.purchases set sku = p_instead_sku, asked_sku = p.sku, settled_at = v_now where id = p.id;
-      insert into public.entitlements (user_id, entitlement, sku, granted_at, revoked_at)
+      insert into public.entitlements as e (user_id, entitlement, sku, granted_at, revoked_at)
         select p.user_id, g.id, p_instead_sku, v_now, null from unnest(p_instead) as g (id)
-      on conflict (user_id, entitlement) do update set sku = excluded.sku, granted_at = excluded.granted_at, revoked_at = null;
+      on conflict (user_id, entitlement) do update set sku = excluded.sku, granted_at = excluded.granted_at, revoked_at = null
+        where not p.test or e.revoked_at is not null;
       return jsonb_build_object('status', 'paid', 'serial', null, 'instead', true);
     end if;
     update public.serial_counters set next = next + 1 where sku = v_run returning next - 1 into v_serial;
@@ -213,9 +215,11 @@ begin
     if p.test then v_serial := null; end if;                -- a test purchase is counted in the test run and carries no number
   end if;
 
-  insert into public.entitlements (user_id, entitlement, sku, granted_at, revoked_at, serial)
+  -- (a test purchase changes nothing a player already has: a real number stays on its plaque)
+  insert into public.entitlements as e (user_id, entitlement, sku, granted_at, revoked_at, serial)
     select p.user_id, g.id, p.sku, clock_timestamp(), null, v_serial from unnest(p_grants) as g (id)
-  on conflict (user_id, entitlement) do update set sku = excluded.sku, granted_at = excluded.granted_at, revoked_at = null, serial = excluded.serial;
+  on conflict (user_id, entitlement) do update set sku = excluded.sku, granted_at = excluded.granted_at, revoked_at = null, serial = excluded.serial
+    where not p.test or e.revoked_at is not null;
   update public.purchases set settled_at = clock_timestamp() where id = p.id;
   return jsonb_build_object('status', 'paid', 'serial', v_serial, 'instead', false);
 end $$;

@@ -100,13 +100,13 @@ const UNNUMBERED = 'ocu.store.unnumbered', TOLD = 'ocu.store.unnumbered.told';
 export const unnumbered = (): Unnumbered[] => { const told = load<string[]>(TOLD, []); return load<Unnumbered[]>(UNNUMBERED, []).filter((u) => !told.includes(u.id)); };
 export const toldUnnumbered = (id: string) => save(TOLD, [...load<string[]>(TOLD, []), id].slice(-20));
 
-/** the ledger: what Apple says this Apple ID owns, with the account's own items over it (they carry the number). With no
- *  answer from our server, the Founder Edition this phone already knew stays as it was */
+/** the ledger: what Apple says this Apple ID owns, with the account's own items over it (our server's rows, which are the
+ *  ones with a `serial`, a number or null). With no answer from our server, those this phone already knew stay as they were */
 async function withAccount(apple: Owned[]): Promise<Owned[]> {
   if (!cars?.account()) { save(UNNUMBERED, []); return apple; }       // (the notes are the account's: read again when it signs in)
   const mine = await cars.items().catch(() => null);
   if (mine) save(UNNUMBERED, mine.unnumbered);
-  const account = mine ? mine.owned : list().filter((o) => o.sku === HYPERCAR_SKU);
+  const account = mine ? mine.owned : list().filter((o) => o.serial !== undefined);
   return [...apple.filter((o) => !account.some((a) => a.entitlement === o.entitlement)), ...account];
 }
 /** read the account's cars again (after signing in, or a purchase that finished while the app was closed) */
