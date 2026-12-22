@@ -12,6 +12,20 @@ export interface Opening { p: number[]; u: number[]; v: number[]; n: number[]; i
 /** what the shader does with a face: plain; a floor-number plate (the storey's own numeral); a picture that changes
  *  with the storey; terrazzo; timber slats; carpet; polished; a letter or sign cut out of the atlas in cream */
 export const PLAIN = 0, NUMERAL = 1, PICTURE = 2, TERRAZZO = 3, SLATS = 4, CARPET = 5, POLISH = 6, GLYPH = 7;
+/** and the warm ones. WASH: plaster under a wall light, its uv the metres from that light (along, up), so the pool of
+ *  light is drawn a pixel at a time and costs no triangles; PAPER the same with the storey's wallpaper in it, PLASTER the
+ *  same without, both with a soft line where they meet floor and ceiling; BEAD painted tongue and groove. PLANK and WOOD
+ *  timber (boards, or one piece), LINEN cloth, METAL brushed steel or brass: their uv is metres along and across.
+ *  RUNNER the hall's woven runner (across, along); CEIL the hall's ceiling (across, along from its lamp); COVE a ceiling
+ *  beside a hidden light (metres from it); STONE travertine slabs (metres from a glow at floor level); SHADE a lamp's */
+export const WASH = 8, PAPER = 9, BEAD = 10, PLANK = 11, METAL = 12, RUNNER = 13, CEIL = 14, STONE = 15, LINEN = 16, COVE = 17, PLASTER = 18, WOOD = 19, SHADE = 20;
+/** letters and numerals with the wall itself showing between them (GLYPH and NUMERAL carry their own plate) */
+export const CUT = 21, CUT_NUMERAL = 22;
+/** the wallpaper on a stair's walls: PAPER without the line at floor and ceiling */
+export const FANS = 23;
+/** far from any light (WASH, STONE, COVE) */
+export const FAR_UV = [99, 0, 99, 0] as const;
+const METRES = new Set([PLANK, WOOD, LINEN, METAL]), FAR = new Set([FANS, WASH, PAPER, BEAD, STONE, COVE, PLASTER]);
 export interface Look {
   /** split so no piece is longer than this (the baked light needs corners to land on) */
   step?: number;
@@ -22,6 +36,8 @@ export interface Look {
   /** gives its own light (0..1), whatever the lamps do */
   emit?: number;
   kind?: number;
+  /** timber, cloth and metal: the grain runs up the face, not along it */
+  up?: boolean;
 }
 export type Faces = string;       // of 'udnsew': up, down, north (-z), south (+z), east (+x), west (-x)
 
@@ -32,12 +48,12 @@ export class Room {
   private pos: number[] = []; private nor: number[] = []; private uv: number[] = []; private col: number[] = []; private aux: number[] = []; private idx: number[] = [];
   private lit: Float32Array | null = null;
   /** what blocks light: boxes x0, y0, z0, x1, y1, z1 */
-  readonly solid: number[] = [];
-  readonly lamps: Lamp[] = [];
-  readonly openings: Opening[] = [];
+  readonly solid: number[];
+  readonly lamps: Lamp[];
+  readonly openings: Opening[];
   /** a frame to draw in, inside the one you are in: moved to (x, y, z) and turned about y (0 faces south, PI/2 east, PI north, -PI/2 west) */
   private f = { x: 0, y: 0, z: 0, a: 0, c: 1, s: 0 };
-  constructor(readonly name: string, /** the light that is everywhere in the room */ readonly ambient = 0.3, readonly ambientDay = 0.12) {}
+  constructor(readonly name: string, /** the light that is everywhere in the room */ readonly ambient = 0.3, readonly ambientDay = 0.12, /** the same place as another Room (a second mesh of it): one light, one set of things that block it */ like?: Room) { this.solid = like?.solid ?? []; this.lamps = like?.lamps ?? []; this.openings = like?.openings ?? []; }
 
   at(x: number, y: number, z: number, turn: number, draw: () => void) {
     const was = this.f, p = this.w([x, y, z]), a = was.a + turn; this.f = { x: p[0], y: p[1], z: p[2], a, c: Math.cos(a), s: Math.sin(a) };
@@ -60,11 +76,13 @@ export class Room {
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     const step = o.step ?? 0, len = (p: number[], q: number[]) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
     const nu = step ? Math.max(1, Math.ceil(Math.max(len(A, B), len(D, C)) / step - 0.01)) : 1, nv = step ? Math.max(1, Math.ceil(Math.max(len(A, D), len(B, C)) / step - 0.01)) : 1;
-    const base = this.pos.length / 3, t = o.uv ?? WHITE_UV, emit = o.emit ?? 0, acc = o.accent ?? 0, kind = o.kind ?? 0;
+    const base = this.pos.length / 3, emit = o.emit ?? 0, acc = o.accent ?? 0, kind = o.kind ?? 0, turn = !!o.up;
+    // (cloth, timber and metal: in metres, each face starting somewhere else in the grain)
+    const g0 = METRES.has(kind) && !o.uv ? (base * 0.137) % 7 : 0, t = o.uv ?? (METRES.has(kind) ? [g0, 0, g0 + (turn ? len(A, D) : len(A, B)), turn ? len(A, B) : len(A, D)] : FAR.has(kind) ? FAR_UV : kind === SHADE ? [0, 0, 1, 1] : WHITE_UV);
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const u = i / nu, v = j / nv, k0 = (1 - u) * (1 - v), k1 = u * (1 - v), k2 = u * v, k3 = (1 - u) * v;
       this.pos.push(A[0] * k0 + B[0] * k1 + C[0] * k2 + D[0] * k3, A[1] * k0 + B[1] * k1 + C[1] * k2 + D[1] * k3, A[2] * k0 + B[2] * k1 + C[2] * k2 + D[2] * k3);
-      this.nor.push(nx, ny, nz); this.uv.push(t[0] + (t[2] - t[0]) * u, t[1] + (t[3] - t[1]) * v);
+      this.nor.push(nx, ny, nz); this.uv.push(t[0] + (t[2] - t[0]) * (turn ? v : u), t[1] + (t[3] - t[1]) * (turn ? u : v));
       this.col.push((hex >> 16) & 255, (hex >> 8) & 255, hex & 255, Math.round(emit * 255)); this.aux.push(acc, kind);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const p = base + j * (nu + 1) + i, q = p + nu + 1; this.idx.push(p, p + 1, q + 1, p, q + 1, q); }
@@ -98,6 +116,27 @@ export class Room {
       if (o.cap !== false && r1 > 0) this.quad([x, y1, z], P(k, r1, y1), P(k + 0.5, r1, y1), P(k + 1, r1, y1), hex, o);
     }
     const r = Math.max(r0, r1) * 0.75; if (o.light !== false) this.block(x - r, y0, z - r, x + r, y1, z + r);
+  }
+  /** a level round, looking up or down; with an atlas rectangle it is that picture, cut round */
+  disc(x: number, y: number, z: number, r: number, seg: number, hex: number, o: Look = {}, up = true) {
+    const P = (k: number) => { const a = ((up ? k : -k) / seg) * Math.PI * 2; return [x + Math.sin(a) * r, y, z + Math.cos(a) * r]; }, t = o.uv;
+    for (let k = 0; k < seg; k += 2) {
+      const m = this.vertices; this.quad([x, y, z], P(k), P(k + 1), P(k + 2), hex, o);
+      if (t) for (let i = 0; i < 4; i++) { const q = [[x, y, z], P(k), P(k + 2), P(k + 1)][i]; this.uv[(m + i) * 2] = t[0] + (t[2] - t[0]) * (0.5 + (q[0] - x) / (2 * r)); this.uv[(m + i) * 2 + 1] = t[1] + (t[3] - t[1]) * (0.5 - (q[2] - z) / (2 * r)); }
+    }
+  }
+  /** a tree in a pot: bare stems and arching fronds, folded along the rib; `lift` metres of stem below the leaves */
+  palm(x: number, z: number, y: number, lift: number, reach: number, fronds: number, seed = 1) {
+    for (let t = 0; t < 2; t++) {
+      const a = seed + t * 2.6, bx = x + Math.sin(a) * 0.07, bz = z + Math.cos(a) * 0.07, h = lift * (t ? 0.72 : 1), tx = bx + Math.sin(a) * h * 0.13, tz = bz + Math.cos(a) * h * 0.13;
+      for (let k = 0; k < 5; k++) { const A = (j: number, X: number, Y: number, Z: number, q: number) => [X + Math.sin(j * 1.2566) * q, Y, Z + Math.cos(j * 1.2566) * q]; this.quad(A(k, bx, y, bz, 0.05), A(k + 1, bx, y, bz, 0.05), A(k + 1, tx, y + h, tz, 0.03), A(k, tx, y + h, tz, 0.03), 0x9c7a4e, { step: 0.9 }); }
+      const n = t ? fronds - 2 : fronds; for (let k = 0; k < n; k++) {
+        const b = seed * 3 + k * 6.283 / n + t, L = reach * (0.82 + 0.18 * Math.sin(k * 4.1 + seed)), dx = Math.sin(b), dz = Math.cos(b), w = L * 0.13, up = 0.34 + 0.5 * Math.abs(Math.sin(k * 2.3 + seed)), hex = [0x5b9a4c, 0x417f45, 0x74ad55][(k + t) % 3];
+        const pt = (u: number, side: number, wide: number) => { const q = L * u; return [tx + dx * q + dz * side * wide * w, y + h + L * (up * u * 1.7 - u * u * (0.75 + up * 0.7)) - Math.abs(side) * wide * w * 0.45, tz + dz * q - dx * side * wide * w]; };
+        const U = [0.03, 0.3, 0.66, 1], W = [0.25, 1, 0.85, 0.05];
+        for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const p = pt(U[i], 0, 0), q = pt(U[i], s, W[i]), r = pt(U[i + 1], s, W[i + 1]), e = pt(U[i + 1], 0, 0); if (s > 0) { this.quad(p, e, r, q, hex); this.quad(p, q, r, e, hex); } else { this.quad(p, q, r, e, hex); this.quad(p, e, r, q, hex); } }
+      }
+    }
   }
   /** a ball (lamp globes, fruit, cushions' buttons) */
   ball(x: number, y: number, z: number, r: number, seg: number, hex: number, o: Look = {}, squash = 1) {
@@ -172,7 +211,7 @@ export class Room {
   geometry(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry(), n = this.vertices, L = this.lit ?? new Float32Array(n * 2).fill(1);
     const kind = new Uint8Array(n * 4), enc = (v: number) => Math.round(Math.sqrt(Math.min(1, v / 3)) * 255);
-    for (let i = 0; i < n; i++) { kind[i * 4] = enc(L[i * 2]); kind[i * 4 + 1] = enc(L[i * 2 + 1]); kind[i * 4 + 2] = Math.round(this.aux[i * 2] * 255); kind[i * 4 + 3] = this.aux[i * 2 + 1] * 20; }
+    for (let i = 0; i < n; i++) { kind[i * 4] = enc(L[i * 2]); kind[i * 4 + 1] = enc(L[i * 2 + 1]); kind[i * 4 + 2] = Math.round(this.aux[i * 2] * 255); kind[i * 4 + 3] = this.aux[i * 2 + 1] * 10; }
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.nor.map((v) => Math.round(v * 127))), 3, true));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
@@ -186,7 +225,7 @@ export class Room {
   }
 }
 /** the atlas's white corner: plain paint samples it */
-export const WHITE_UV = [0.03125, 0.03125, 0.03125, 0.03125] as const;
+export const WHITE_UV = [0.03125, 1 - 992 / 1536, 0.03125, 1 - 992 / 1536] as const;
 
 // ------------------------------------------------------------------------------------------------- the materials
 /** shared by every room: how strong the lamps and the daylight are now, and the camera's exposure taken out */
@@ -203,23 +242,29 @@ export function roomMaterial(atlas: THREE.Texture) {
     vertexShader: /* glsl */ `
       attribute vec4 aCol; attribute vec4 aLit;
       uniform float uFloor;
-      varying vec2 vUv; varying vec4 vCol; varying vec3 vLit; varying vec3 vP; varying float vKind; varying vec3 vN;
+      varying vec2 vUv; varying vec4 vCol; varying vec3 vLit; varying vec3 vP; varying float vKind; varying vec3 vN; varying float vY;
       void main() {
-        vCol = aCol; vLit = vec3( aLit.xy * aLit.xy * 3.0, aLit.z ); vKind = floor( aLit.w * 255.0 / 20.0 + 0.5 );
+        vCol = aCol; vLit = vec3( aLit.xy * aLit.xy * 3.0, aLit.z ); vKind = floor( aLit.w * 255.0 / 10.0 + 0.5 ); vY = position.y;
         vUv = uv;
-        if ( vKind == 1.0 ) vUv.x += uFloor * 0.125;          // the storey's own numeral
+        if ( vKind == 1.0 || vKind == 22.0 ) vUv.x += uFloor * 0.125;          // the storey's own numeral
         if ( vKind == 2.0 ) vUv.x += ( uFloor - 2.0 ) * 0.25; // the storey's own pictures
         vec4 w = modelMatrix * vec4( position, 1.0 ); vP = w.xyz; vN = normalize( mat3( modelMatrix ) * normal );
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D uAtlas; uniform vec3 uLamp, uDay, uAccent, uSky; uniform float uGain, uGloss, uCeil; uniform vec4 uRects[ ${GLOSS_LAMPS} ];
-      varying vec2 vUv; varying vec4 vCol; varying vec3 vLit; varying vec3 vP; varying float vKind; varying vec3 vN;
+      varying vec2 vUv; varying vec4 vCol; varying vec3 vLit; varying vec3 vP; varying float vKind; varying vec3 vN; varying float vY;
       float hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+      float noise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( hash( i ), hash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( hash( i + vec2( 0.0, 1.0 ) ), hash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
+      // a line w wide round 0, as sharp as the pixels allow
+      float line( float d, float w ) { float a = fwidth( d ); return ( 1.0 - smoothstep( w - a * 0.5, w + a * 0.5 + 1e-4, abs( d ) ) ) * min( 1.0, 2.0 * w / max( a, 1e-4 ) ); }
+      // a wall light that shines up and down: two soft cones and a halo, p metres from it
+      float wash( vec2 p ) { float u = abs( p.y ), w = 0.13 + 0.52 * u; return 1.15 * exp( - p.x * p.x / ( w * w ) ) * smoothstep( 0.0, 0.16, u ) / ( 0.6 + 2.1 * u * u ) + 0.42 * exp( - dot( p, p ) * 2.4 ); }
       void main() {
-        vec3 paint = pow( vCol.rgb, vec3( 2.2 ) ) * mix( vec3( 1.0 ), uAccent, vLit.z ), tex = texture2D( uAtlas, vUv ).rgb, alb;
-        float gloss = 0.0, glow = vCol.a, k = floor( vKind + 0.5 );
-        if ( k == 1.0 || k == 7.0 ) { alb = mix( paint, vec3( 0.93, 0.92, 0.88 ), tex.r ); glow *= tex.r; } else alb = paint * tex;
+        vec3 paint = pow( vCol.rgb, vec3( 2.2 ) ) * mix( vec3( 1.0 ), uAccent, vLit.z ), alb = paint, extra = vec3( 0.0 );
+        float gloss = 0.0, glow = vCol.a, k = floor( vKind + 0.5 ), shade = 1.0;
+        if ( k < 7.5 ) { vec3 tex = texture2D( uAtlas, vUv ).rgb; if ( k == 1.0 || k == 7.0 ) { alb = mix( paint, vec3( 0.93, 0.90, 0.82 ), tex.r ); glow *= tex.r; } else alb = paint * tex; }
+        if ( k == 21.0 || k == 22.0 ) { float m = texture2D( uAtlas, vUv ).r; if ( m < 0.45 ) discard; alb = vec3( 0.93, 0.90, 0.82 ); extra = uLamp * 0.25; }
         if ( k == 3.0 ) {
           // terrazzo: chips of three stones in the binder, fading to the average where a pixel holds many
           vec2 c = vP.xz * 26.0, id = floor( c ); float w = max( fwidth( c.x ), fwidth( c.y ) ), h = hash( id ), t = hash( id + 7.3 ) * 6.283;
@@ -228,18 +273,65 @@ export function roomMaterial(atlas: THREE.Texture) {
           vec3 stone = h > 0.90 ? vec3( 0.58, 0.20, 0.27 ) : h > 0.76 ? vec3( 0.26, 0.30, 0.33 ) : h > 0.52 ? vec3( 0.80, 0.66, 0.46 ) : h > 0.30 ? vec3( 0.80, 0.80, 0.78 ) : vec3( 1.0 );
           alb *= mix( mix( vec3( 1.0 ), stone, 1.0 - smoothstep( r - 0.5 * w, r + 0.5 * w + 0.02, s ) ), vec3( 0.93, 0.915, 0.90 ), clamp( w * 1.5 - 0.35, 0.0, 1.0 ) ); gloss = 0.85;
         } else if ( k == 4.0 ) {
-          float s = dot( vP.xz, vec2( abs( vN.z ), abs( vN.x ) ) ) * 11.0, w = fwidth( s ), f = fract( s );
+          float s = ( abs( vN.y ) > 0.5 ? vP.x : dot( vP.xz, vec2( abs( vN.z ), abs( vN.x ) ) ) ) * 11.0, w = fwidth( s ), f = fract( s );
           float groove = smoothstep( 0.0, 0.10, f ) * ( 1.0 - smoothstep( 0.72, 0.80, f ) );
-          alb *= mix( mix( 0.24, 0.90 + 0.18 * hash( vec2( floor( s ), 3.0 ) ), groove ), 0.74, clamp( w * 1.6 - 0.3, 0.0, 1.0 ) );
+          alb *= mix( mix( 0.24, 0.90 + 0.18 * hash( vec2( floor( s ), 3.0 ) ), groove ), 0.74, clamp( w * 2.6 - 0.3, 0.0, 1.0 ) );
         } else if ( k == 5.0 ) {
           vec2 c = vP.xz * 46.0; float w = max( fwidth( c.x ), fwidth( c.y ) );
           alb *= mix( 0.80 + 0.36 * hash( floor( c ) ), 0.98, clamp( w - 0.1, 0.0, 1.0 ) );
         } else if ( k == 6.0 ) gloss = 0.55;
-        vec3 lit = alb * ( uLamp * vLit.x + uDay * vLit.y ) + alb * glow * 1.6;
+        else if ( k == 8.0 || k == 9.0 || k == 10.0 || k == 18.0 || k == 23.0 ) {
+          float along = dot( vP.xz, vec2( abs( vN.z ), abs( vN.x ) ) );
+          extra = uLamp * wash( vUv );
+          if ( k == 9.0 || k == 23.0 ) {
+            // the wallpaper: rows of fans, a shade of the storey's colour
+            vec2 c = vec2( along, vY ) * vec2( 3.6, 7.2 ); float row = floor( c.y ), w = fwidth( c.y ); vec2 q = vec2( fract( c.x + 0.5 * mod( row, 2.0 ) ) - 0.5, fract( c.y ) * 0.5 );
+            float r = length( q ), fan = max( line( r - 0.46, 0.022 ), max( line( r - 0.33, 0.014 ), line( r - 0.20, 0.014 ) ) );
+            alb = mix( paint, paint * mix( vec3( 0.80 ), uAccent * 0.9 + 0.12, 0.55 ), fan * ( 1.0 - smoothstep( 0.35, 1.1, w ) ) * 0.62 );
+          } else if ( k == 10.0 ) {
+            float s = along * 9.0, w = fwidth( s ), f = abs( fract( s ) - 0.5 );
+            alb *= mix( 1.0 - 0.42 * smoothstep( 0.42, 0.485, f ) + 0.10 * smoothstep( 0.36, 0.41, f ) * ( 1.0 - smoothstep( 0.41, 0.44, f ) ), 0.95, clamp( w * 1.8 - 0.3, 0.0, 1.0 ) );
+          }
+          if ( k > 8.5 && k < 20.0 ) { shade = 1.0 - 0.45 * exp( - vY * 9.0 ); if ( k != 10.0 ) { float up = max( uCeil - vY, 0.0 ); shade *= 1.0 - 0.22 * exp( - up * 9.0 ); extra += uLamp * 0.30 * exp( - up * 2.4 ); } }
+        } else if ( k == 11.0 || k == 19.0 ) {
+          // timber: boards 13 cm wide, each its own tone; the grain drawn out along them
+          float b = k == 11.0 ? floor( vUv.y / 0.13 ) : 0.0, u = vUv.x + hash( vec2( b, 1.7 ) ) * 5.0, w = fwidth( vUv.y ) * 34.0, j = floor( u / 1.7 );
+          float grain = mix( noise( vec2( u * 1.6, vUv.y * 34.0 + b * 7.0 ) ) * 0.65 + noise( vec2( u * 5.0, vUv.y * 90.0 ) ) * 0.35, 0.5, clamp( w - 0.4, 0.0, 1.0 ) );
+          alb *= vec3( 0.74, 0.70, 0.66 ) + vec3( 0.46, 0.50, 0.54 ) * grain;
+          if ( k == 11.0 ) { alb *= 0.84 + 0.32 * hash( vec2( b, j ) ); alb *= 1.0 - 0.5 * max( line( fract( vUv.y / 0.13 + 0.5 ) - 0.5, 0.03 ), line( ( fract( u / 1.7 + 0.5 ) - 0.5 ) * 13.0, 0.03 ) ); }
+          gloss = 0.4;
+        } else if ( k == 12.0 ) {
+          // brushed metal: fine streaks along it, a soft reflection of the room that slides as you move
+          float w = fwidth( vUv.y ) * 220.0, st = mix( noise( vec2( vUv.x * 2.0, vUv.y * 220.0 ) ), 0.5, clamp( w * 0.6 - 0.3, 0.0, 1.0 ) );
+          vec3 v = normalize( vP - cameraPosition ), r = reflect( v, vN ); float sky = smoothstep( -0.25, 0.75, r.y + 0.10 * ( st - 0.5 ) ), hor = exp( - r.y * r.y * 60.0 );
+          alb *= ( 0.42 + 0.10 * st ) * ( 0.80 + 0.20 * smoothstep( 0.0, 2.4, vY ) ); extra = uLamp * ( 0.12 + 1.7 * sky + 0.75 * hor ) * ( 0.88 + 0.24 * st ) * min( 1.0, vLit.x + vLit.y + 0.15 );
+        } else if ( k == 13.0 ) {
+          // the runner: a border of two lines, a chain of diamonds down the middle, woven
+          float x = abs( vUv.x ), a = vUv.y / 0.92, f = abs( fract( a ) - 0.5 ) * 2.0, w = fwidth( a ), d = x / 0.44 + f, e = x / 0.44 + abs( fract( a + 0.5 ) - 0.5 ) * 2.0;
+          vec3 cream = vec3( 0.80, 0.68, 0.47 ), ink = vec3( 0.045, 0.06, 0.085 ), deep = paint * 0.62, bright = paint * 1.15 + 0.02;
+          vec3 mid = mix( deep, bright, 1.0 - smoothstep( 0.93, 0.95, d ) ); mid = mix( mid, cream, line( d - 0.94, 0.035 ) ); mid = mix( mid, ink, 1.0 - smoothstep( 0.55, 0.57, d ) ); mid = mix( mid, cream, 1.0 - smoothstep( 0.24, 0.26, d ) );
+          mid = mix( mid, cream, ( 1.0 - smoothstep( 0.28, 0.31, e ) ) * 0.9 );
+          alb = mix( mid, deep * 0.75 + cream * 0.20, clamp( w * 2.6 - 0.4, 0.0, 1.0 ) );
+          alb = mix( alb, ink, smoothstep( 0.545, 0.55, x ) ); alb = mix( alb, cream, line( x - 0.585, 0.012 ) ); alb = mix( alb, bright, line( x - 0.65, 0.022 ) );
+          vec2 c = vP.xz * 60.0; float n = max( fwidth( c.x ), fwidth( c.y ) ); alb *= mix( 0.84 + 0.30 * hash( floor( c ) ), 1.0, clamp( n - 0.1, 0.0, 1.0 ) );
+        } else if ( k == 14.0 ) {
+          float x = abs( vUv.x ); alb = mix( paint, uAccent * 0.80, smoothstep( 0.785, 0.79, x ) ); alb = mix( alb, vec3( 0.42, 0.24, 0.11 ), line( x - 0.775, 0.018 ) );
+          extra = uLamp * ( 0.95 * exp( - dot( vUv, vUv ) * 2.6 ) + 0.16 ); shade = 1.0 - 0.30 * smoothstep( 0.72, 1.0, x );
+        } else if ( k == 15.0 ) {
+          // travertine: slabs 1.2 by 0.6 laid in a running bond, clouded along the bed
+          vec2 c = vP.xz / vec2( 1.2, 0.6 ); float row = floor( c.y ); c.x += 0.5 * mod( row, 2.0 ); vec2 id = vec2( floor( c.x ), row ), f = abs( fract( c ) - 0.5 );
+          float h = hash( id ), w = fwidth( vP.x ) + fwidth( vP.z ), n = noise( vec2( vP.x * 1.3 + h * 30.0, vP.z * 7.0 + h * 9.0 ) ) * 0.6 + noise( vec2( vP.x * 5.0, vP.z * 30.0 + h * 40.0 ) ) * 0.4;
+          alb *= ( 0.90 + 0.14 * h ) * ( 0.84 + 0.30 * mix( n, 0.5, clamp( w * 9.0 - 0.3, 0.0, 1.0 ) ) ); alb *= mix( vec3( 1.0 ), vec3( 1.02, 0.97, 0.90 ), h );
+          alb *= 1.0 - 0.36 * max( line( ( 0.5 - f.x ) * 1.2, 0.006 ), line( ( 0.5 - f.y ) * 0.6, 0.006 ) ); extra = uLamp * 1.5 * exp( - vUv.x * 3.4 ); gloss = 0.75;
+        } else if ( k == 16.0 ) {
+          vec2 c = vUv * 150.0; float w = max( fwidth( c.x ), fwidth( c.y ) ); alb *= mix( 0.86 + 0.24 * hash( floor( c ) ), 0.98, clamp( w - 0.1, 0.0, 1.0 ) ); alb *= 0.92 + 0.16 * noise( vUv * 5.0 );
+        } else if ( k == 17.0 ) extra = uLamp * 1.25 * exp( - vUv.x * 1.9 );
+        else if ( k == 20.0 ) { float m = 1.0 - abs( vUv.y - 0.45 ) * 1.5; alb = paint * mix( vec3( 0.86, 0.50, 0.20 ), vec3( 1.0 ), m ); glow *= 0.42 + 0.5 * m; }
+        vec3 lit = alb * ( uLamp * vLit.x + uDay * vLit.y + extra ) * shade + alb * glow * 1.6;
         #ifdef GLOSSY
         if ( gloss > 0.0 && vN.y > 0.9 ) {
           vec3 v = normalize( vP - cameraPosition ); float f = 0.035 + 0.75 * pow( 1.0 - abs( v.y ), 5.0 );
-          vec3 r = vec3( v.x, abs( v.y ), v.z ); vec2 hit = vP.xz + r.xz * ( ( uCeil - vP.y ) / max( r.y, 0.02 ) );
+          vec3 r = vec3( v.x, abs( v.y ), v.z ); vec2 hit = vP.xz + r.xz * ( ( uCeil - vY ) / max( r.y, 0.02 ) );
           float soft = 0.10 + 0.05 * length( hit - vP.xz ), sum = 0.0;
           for ( int i = 0; i < ${GLOSS_LAMPS}; i++ ) { vec2 d = abs( hit - uRects[ i ].xy ) - uRects[ i ].zw; sum += uRects[ i ].z > 0.0 ? 1.0 - smoothstep( -soft * 0.3, soft, max( d.x, d.y ) ) : 0.0; }
           lit += uGloss * gloss * f * ( uLamp * sum * 2.6 + uDay * vLit.y * 1.4 + uLamp * 0.22 );
@@ -268,6 +360,16 @@ export function glassMaterial() {
         #include <colorspace_fragment>
       }`,
   });
+}
+/** the soft dark round the foot of what stands on a floor: [x0, z0, x1, z1, how far it spreads], one mesh of all of them */
+export function footShade(list: readonly (readonly number[])[], y = 0.019) {
+  const P: number[] = [], Q: number[] = [], S: number[] = [], I: number[] = [];
+  for (const [x0, z0, x1, z1, s] of list) { const n = P.length / 3, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2; for (const [i, j] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) { P.push(cx + i * (hx + s), y, cz + j * (hz + s)); Q.push(i * (hx + s), j * (hz + s)); S.push(hx, hz, s); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Q, 2)); g.setAttribute('aSize', new THREE.Float32BufferAttribute(S, 3)); g.setIndex(I); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'schefller-foot', transparent: true, depthWrite: false,
+    vertexShader: 'attribute vec3 aSize; varying vec2 vUv; varying vec3 vS; void main() { vUv = uv; vS = aSize; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+    fragmentShader: 'varying vec2 vUv; varying vec3 vS; void main() { vec2 q = abs( vUv ) - vS.xy + vS.z * 0.35; float d = length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ); float k = 1.0 - smoothstep( - vS.z * 0.2, vS.z * 1.3, d ); gl_FragColor = vec4( 0.05, 0.02, 0.0, 0.62 * k * k ); }' }));
+  m.name = 'schefller-foot'; m.renderOrder = 1; return m;
 }
 /** the soft dark under whoever stands on a floor */
 export function shadowMaterial() {
