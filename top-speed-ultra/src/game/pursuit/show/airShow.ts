@@ -109,7 +109,7 @@ export class AirShow {
     c.s = v.s + (c.x - v.x) * Math.sin(v.psi) + (c.z - v.z) * Math.cos(v.psi);
     const lift = c.y - v.path.at(v.s, v.d, A).y, st = STATIONS[(f.camera as THREE.PerspectiveCamera).aspect > 1.1 ? (f.street ? 'streetWide' : 'roadWide') : f.street ? 'street' : 'road'];
     this.news.tick(dt, heat >= 3, c, heat >= 4 ? st.news4 : st.news); this.cop.tick(dt, heat >= 4, c, st.cop, this.jets.state !== 'none' ? 1 : 0);
-    this.jets.tick(dt, X.jets.called, X.jets.in(X.t), X.jets.passes, c, f.street);
+    this.jets.tick(dt, X.jets.called, X.jets.in(X.t), X.jets.passes, c, f.street, !f.outside || (f.camera as THREE.PerspectiveCamera).aspect > 1.1, X.light['under']);
     if (this.jets.boomed) this.kick(c, v, f.street);
 
     // ---- the light everything is drawn in
@@ -238,7 +238,7 @@ export class AirShow {
     for (let i = 0; i < PUFFS; i++) {
       const side = i % 2 ? 1 : -1, ahead = 30 + (i >> 1) * (street ? 20 : 34) + this.r() * 12, d = side > 0 ? v.path.paveR + (street ? 1.6 : 3) : v.path.paveL - (street ? 1.6 : 3);
       over(c, ahead, d, A); D.x[i] = A.x; D.y[i] = A.y; D.z[i] = A.z; D.side[i] = side;
-      let u = 0; while (u < 4 && lead(u) + c.v * u < ahead + 12) u += 0.05;                       // (it lifts as they have just gone over)
+      let u = 0; while (u < 4 && lead(u, this.jets.low) + c.v * u < ahead + 12) u += 0.05;                       // (it lifts as they have just gone over)
       D.at[i] = u;
     }
   }

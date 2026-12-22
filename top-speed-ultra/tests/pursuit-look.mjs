@@ -5,7 +5,8 @@
 //   node tests/pursuit-look.mjs <game.html> <out dir> [--look=retro|ultra] [--time=day|night|sunset] [--size=390x844] [--dpr=1]
 //     [--at=I-405 North] [--shots=1:chase,3:cockpit,5:chase:jets] [--secs=30] [--seed=3] [--reduced]
 // a shot is heat:camera[:what it waits for]; what: units (default), jets, light, strip, row, can, burn, heli, flat,
-// convoy, park, over, mouth (the units that are only seen: show/convoy.ts), wreck, rear (looking back). The bot steers round
+// convoy, wait, pair, park, over, mouth (the units that are only seen: show/convoy.ts), wreck, rear (looking back),
+// boom (the jets 0.4 to 0.65 s after it), bumper (a unit right behind you). The bot steers round
 // strips and wrecks, so for flat, burn and wreck the script makes the hit itself
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
@@ -65,8 +66,10 @@ await page.evaluate(([city, seed]) => {
     const s = X.strips.next(g.view()), ds = s ? s.s - g.phys.s : 999;
     const heatNow = X.heat, seen = (kind, a, b) => g.chaseMarks.ground.convoy.list.filter((c) => c.on && c.kind === kind && c.u > a && c.u < b && (kind === 'back' || on(c.x - ox, c.y + 1 - (g.city ? 0 : 0), c.z - oz))).length;
     const has = { units: n > 0.5, jets: A.jets.state === 'in' ? A.jets.u > -0.7 : A.jets.state === 'out' && A.jets.u < 0.8, light: X.light.state === 'locked' && X.light.lockedS > 0.6, strip: ds > 25 && ds < 95, row: !!X.squad.next && X.squad.next.eta < 2.6 && X.squad.next.eta > 1, can: X.cans.list.some((c) => c.live && c.s - g.phys.s > 20 && c.s - g.phys.s < 60), burn: X.burn.left > 1 && X.burn.left < 2.4, heli: true, flat: X.tyres.flat > 2 && X.tyres.flat < 3.4,
-      convoy: seen('run', 25, 130) >= Math.min(5, heatNow - 1), park: seen('park', 18, 60) > 0, over: seen('over', 40, 170) > 0, mouth: seen('mouth', 15, 90) > 0, wreck: g.traffic.cars.some((c) => c.stopT > 0 && c.path === g.path && c.s - g.phys.s > 12 && c.s - g.phys.s < 30 && Math.abs(c.d - g.phys.d) < 6 && c.stopT < 7.6 && on(c.x - ox, g.car.root.position.y + 1, c.z - oz)), rear: seen('back', -90, -20) >= 3 };
-    return { n, ok: has[what], score: (['flat', 'convoy', 'park', 'over', 'mouth', 'wreck', 'rear', 'burn', 'strip'].includes(what) ? 3 : 0) + n + (has.light ? 0.5 : 0) + (has.strip ? 0.4 : 0) + (has.jets ? 0.5 : 0) + (has.row ? 0.6 : 0) };
+      convoy: seen('run', 25, 130) >= Math.min(5, heatNow - 1), park: seen('park', 18, 60) > 0, over: seen('over', 40, 170) > 0, mouth: seen('mouth', 14, 48) > 0, wreck: g.traffic.cars.some((c) => c.stopT > 0 && c.path === g.path && c.s - g.phys.s > 12 && c.s - g.phys.s < 30 && Math.abs(c.d - g.phys.d) < 6 && c.stopT < 7.6 && on(c.x - ox, g.car.root.position.y + 1, c.z - oz)), rear: seen('back', -90, -20) >= 3,
+      wait: g.chaseMarks.ground.convoy.list.some((c) => c.on && c.kind === 'wait' && c.lit === 1) && seen('wait', 10, 45) > 0, pair: seen('run', 10, 70) >= 2, boom: A.jets.state === 'out' && A.jets.u > 0.38 && A.jets.u < 0.62,
+      bumper: g.traffic.cars.some((c) => { if (!c.cop) return false; const b = (g.phys.x - c.x) * Math.sin(g.phys.psi) + (g.phys.z - c.z) * Math.cos(g.phys.psi); return b > 4 && b < 11 && Math.hypot(c.x - g.phys.x, c.z - g.phys.z) - b < 0.4; }) && g.chaseMarks.ground.room > 0.9 };
+    return { n, ok: has[what], score: (['flat', 'convoy', 'park', 'over', 'mouth', 'wreck', 'rear', 'burn', 'strip', 'wait', 'pair', 'boom', 'bumper'].includes(what) ? 3 : 0) + n + (has.light ? 0.5 : 0) + (has.strip ? 0.4 : 0) + (has.jets ? 0.5 : 0) + (has.row ? 0.6 : 0) };
   };
 }, [city, +opt('seed', 3)]);
 for (const s of shots) {
@@ -77,7 +80,8 @@ for (const s of shots) {
       const g = window.__game, X = g.chase; let m = null;
       for (let k = 0; k < 45; k++) {
         window.__one(false); if (X.bar.bar > heat + 0.6) X.bar.bar = heat + 0.6; if (X.heat !== heat) { X.setHeat(heat); g.pur.heat = heat; }
-        if (what === 'jets' && X.jets.called === false && X.t > 8 && X.jets.next > X.t + 4.5) X.jets.next = X.t + 3.6;
+        if ((what === 'jets' || what === 'boom') && X.jets.called === false && X.t > 8 && X.jets.next > X.t + 4.5) X.jets.next = X.t + 3.6;
+        if (what === 'bumper' && X.t > 7) { const c = g.traffic.cars.find((c) => c.cop && c.cls < 2 && c.path === g.path); if (c) { c.s = g.phys.s - 6.6; c.ps = c.s; c.d = c.pd = g.phys.d; c.v = g.phys.vx; } }      // (as close as they come)
         if (what === 'burn' && X.t > 9 && X.burn.left <= 0) X.burn.fire();
         if (what === 'flat' && X.t > 9 && X.tyres.flat <= 0) X.tyres.hit();
         if (what === 'wreck' && X.t > 8 && !g.traffic.cars.some((c) => c.stopT > 0)) for (const c of g.traffic.cars) if (c.path === g.path && c.s - g.phys.s > 90 && c.s - g.phys.s < 220 && Math.abs(c.d - g.phys.d) > 2.5 && Math.abs(c.d - g.phys.d) < 5.5) { c.stopT = 9; c.v = Math.min(c.v, 14); break; }

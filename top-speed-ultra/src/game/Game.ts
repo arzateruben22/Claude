@@ -767,6 +767,7 @@ export class Game {
     const p = this.phys, o = this.showAt ??= { dt: 0, time: 0, day: 1, retro: false, low: false, still: REDUCED_MOTION, height: 800, root: this.car.root.position, psi: 0, vx: 0, vy: 0, traffic: this.traffic, eye: this.camera.position, net: this.net, streets: null };
     o.dt = this.paused ? 0 : dt; o.time = this.time; o.day = this.env.daylight; o.retro = !!this.style; o.low = this.settings.quality === 'low'; o.height = this.renderer.getSize(this.tmpSize).y;
     o.psi = p.psi; o.vx = p.vx; o.vy = p.vy; o.traffic = this.traffic; o.net = this.net; o.streets = this.city?.graph ?? null;
+    const view = this.view3(); o.wide = this.camera.aspect > 1.1; o.seat = (view === 'cockpit' || view === 'free' || view === 'hood') && !this.input.c.lookBack && !this.introOutside;
     return o;
   }
   // the air show (src/game/pursuit/show/airShow.ts): the helicopters, the searchlight, the jets, the sky of each heat
@@ -4331,7 +4332,9 @@ export class Game {
       // back, and a car 40 m ahead in your lane (0.6 s away) showed in a band 40 % thinner over your own roof than at
       // 60 mph, just when it has to be read sooner. 0.7 m higher by 150 mph gives that band back; under 80 mph nothing moves
       const high = smoothstep(36, 67, Math.abs(p.vx)) * 0.7;
-      const back = (portrait ? 8.2 : 6.6) + speedK * 1.4, up = (portrait ? 2.9 : 2.25) - speedK * 0.25 + high;
+      // (Pursuit) with a unit on your bumper it backs up and climbs over it, more at a stand than at speed
+      const room = this.chaseMarks.ground.room;
+      const back = (portrait ? 8.2 : 6.6) + speedK * 1.4 + room * 3.4, up = (portrait ? 2.9 : 2.25) - speedK * 0.25 + high + room * (1.9 - speedK * 1.1);
       this.wantP.copy(root).addScaledVector(this.chaseFwd, -back); this.wantP.y = root.y + up;
       this.chasePos.y += (this.wantP.y - this.chasePos.y) * (1 - Math.exp(-dt * 8));
       this.chasePos.x = this.wantP.x; this.chasePos.z = this.wantP.z;

@@ -17,12 +17,14 @@ await bundle();
 const M = await load(), g = await makeGame(M);
 // the show and the voice, bundled on their own with the same three.js code
 const side = join(root, 'tests', 'out', `ground.${process.pid}.mjs`); process.on('exit', () => rmSync(side, { force: true }));
-await build({ stdin: { resolveDir: root, loader: 'ts', contents: `export { GroundShow, LOOK } from './src/game/pursuit/show/ground'; export { CONVOY, LOW_MOST, CLEAR_M } from './src/game/pursuit/show/convoy'; export * from './src/game/audio/radioVoice'; export { SIRENS, ROTOR, distance } from './src/game/audio/pursuitSound'; export { LINES } from './src/game/pursuit/radio'; export { ORIGIN } from './src/game/world/Path'; export * as THREE from 'three';` }, bundle: true, format: 'esm', platform: 'node', outfile: side, logLevel: 'error' });
+await build({ stdin: { resolveDir: root, loader: 'ts', contents: `export { GroundShow, LOOK } from './src/game/pursuit/show/ground'; export { AirShow } from './src/game/pursuit/show/airShow'; export { FADE_M, NOZZLE_M } from './src/game/pursuit/show/groundFx'; export { CONVOY, WAIT, KERBS, LOW_KERBS, LOW_MOST, CLEAR_M } from './src/game/pursuit/show/convoy'; export * from './src/game/audio/radioVoice'; export { SIRENS, ROTOR, distance } from './src/game/audio/pursuitSound'; export { LINES } from './src/game/pursuit/radio'; export { ORIGIN } from './src/game/world/Path'; export * as THREE from 'three';` }, bundle: true, format: 'esm', platform: 'node', outfile: side, logLevel: 'error' });
 const G = await import(pathToFileURL(side).href);
 const eye = new G.THREE.Vector3(), rootPos = new G.THREE.Vector3();
 const ctx = (o = {}) => ({ dt: 1 / 30, time: g.time, day: 0, retro: false, low: false, still: false, height: 844, net: g.net, streets: g.city?.graph ?? null, root: rootPos.set(g.phys.x - G.ORIGIN.x, g.phys.y, g.phys.z - G.ORIGIN.z), psi: g.phys.psi, vx: g.phys.vx, vy: g.phys.vy, traffic: g.traffic, eye, ...o });
 const draw = (S, o) => { g.traffic.dress = S; g.traffic.render(1, g.time); S.frame(g.chase, g.view(), true, ctx(o)); return S.stats; };
 
+// the most the air show ever draws at a heat: both helicopters (and at Heat 5 the jets), and its lights at their most (tests/pursuit-air.mjs)
+const airTris = (low, heat) => { const A = new G.AirShow(), f = A.frames[low ? 'low' : 'high'].g; return Math.round((heat === 5 ? f.jets : f.cop) / 3 + 2 * AIR_QUADS[heat]); }, AIR_QUADS = { 4: 45, 5: 84 };
 const LIMIT = { calls: 6, high: 12000, low: 5000 };
 for (const low of [false, true]) await check(`a chase at every heat stays inside the budget (${low ? 'Low' : 'Ultra'})`, async () => {
   const S = new G.GroundShow(), rows = [];
@@ -61,7 +63,7 @@ await check('nothing is made while driving: the same objects, frame after frame'
   const b = arrays(); expect(kids === S.group.children.length && a.length === b.length && a.every((x, i) => x === b[i]), 'a buffer was made anew');
 });
 await check('every program is drawn in a run\'s first frames, folded to nothing', () => {
-  calm(1); g.traffic.cars.length = 0; const S = new G.GroundShow(); S.reset(); const n = draw(S).calls; for (let i = 0; i < 6; i++) draw(S); const after = S.stats.calls;
+  calm(1); g.traffic.cars.length = 0; const S = new G.GroundShow(); S.reset(); const o = { net: null }, n = draw(S, o).calls; for (let i = 0; i < 6; i++) draw(S, o); const after = S.stats.calls;      // (no other carriageway: nobody is only seen)
   expect(n === 6 && after === 0, `${n} calls at first, ${after} later`); return '6 calls in the first frames, 0 on an empty road after them';
 });
 await check('red and blue change three times a second at most', () => {
@@ -102,9 +104,9 @@ await check('the convoy: how many at each heat, on both looks', () => {
   }
   return rows.join(', ');
 });
-await check('they are never in your lanes, never in each other, never made or let go within 150 m of you, never jump', () => {
-  let n = 0, born = 1e9, gone = 1e9, fast = 0; const kinds = {};
-  for (const [start, at, heat] of [['I-405 North', 0.12, 5], ['I-5 South', 0.3, 5], ['CA-91 East', 0.3, 5], ['CA-57 North', 0.2, 4], ['CA-73 South', 0.4, 5], ['CA-55 South', 0.75, 5]]) {
+await check('they are never on your own pavement ahead of you or beside you (shoulders too), never in your lanes, never in each other, never made or let go within 150 m of you, never jump', () => {
+  let n = 0, own = 0, born = 1e9, gone = 1e9, fast = 0; const kinds = {};
+  for (const [start, at, heat] of [['I-405 North', 0.12, 5], ['I-5 South', 0.3, 5], ['CA-91 East', 0.3, 5], ['CA-57 North', 0.2, 4], ['CA-73 South', 0.4, 5], ['CA-55 South', 0.75, 5], ['I-405 North', 0.12, 1], ['I-5 South', 0.3, 1], ['I-405 South', 0.4, 2], ['CA-91 East', 0.3, 2]]) {
     startRun(M, g, { seed: 31, heat, v: 60, lane: 1, start, at }); const S = new G.GroundShow(), bot = new Bot(M, g, 'strong', 31), was = new Map();
     for (let i = 0; i < 60 / DT; i++) {
       g.pur.bust = 0; g.over = false; if (g.chase.heat !== heat) g.chase.setHeat(heat); bot.steer(g.input.c); step(g); if (i % 4) continue; draw(S, { dt: 4 * DT });
@@ -113,13 +115,41 @@ await check('they are never in your lanes, never in each other, never made or le
       for (const c of L) {
         n++; kinds[c.kind] = (kinds[c.kind] ?? 0) + 1; const r = dist(c), o = was.get(c.id); if (!o) born = Math.min(born, r); else fast = Math.max(fast, Math.hypot(c.x - o.x, c.z - o.z) / (4 * DT)); was.set(c.id, { x: c.x, z: c.z, r });
         const q = p.project(c.x, c.z, g.phys.s + c.u, { s: 0, d: 0 }); if (q.s < 0 || q.s > p.len || Math.abs(p.height(q.s) - c.y) > 3.5) continue;
+        if (c.kind !== 'back' || c.u > -25) { own++; expect(q.d + HALF <= p.paveL || q.d - HALF >= p.paveR, `${start}: a ${c.kind} on your own pavement, ${c.u.toFixed(0)} m ahead at ${q.d.toFixed(1)} m; it is paved from ${p.paveL.toFixed(1)} to ${p.paveR.toFixed(1)}`); }
         expect(q.d + HALF <= p.edgeL + 0.01 || q.d - HALF >= p.edgeR - 0.01, `${start}: a ${c.kind} at ${q.d.toFixed(1)} m, your lanes are ${p.edgeL.toFixed(1)} to ${p.edgeR.toFixed(1)}`);
       }
       for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) if (L[a].body && L[b].body && Math.abs(L[a].y - L[b].y) < 2 && Math.hypot(L[a].x - L[b].x, L[a].z - L[b].z) < 1.9) throw new Error(`${start}: a ${L[a].kind} and a ${L[b].kind} in one place, ${L[a].u.toFixed(0)} m ahead`);
     }
   }
-  expect(kinds.run && kinds.back && kinds.park && kinds.over, JSON.stringify(kinds)); expect(born >= G.CLEAR_M && gone >= G.CLEAR_M, `made at ${born.toFixed(0)} m, let go at ${gone.toFixed(0)} m`); expect(fast < 160, `${fast.toFixed(0)} m/s`);
-  return `${n} places on six freeways (${Object.keys(kinds).join(', ')}); made no nearer than ${born.toFixed(0)} m, let go no nearer than ${gone.toFixed(0)} m, quickest ${fast.toFixed(0)} m/s`;
+  expect(kinds.run && kinds.back && kinds.park && kinds.over && kinds.wait, JSON.stringify(kinds)); expect(born >= G.CLEAR_M && gone >= G.CLEAR_M, `made at ${born.toFixed(0)} m, let go at ${gone.toFixed(0)} m`); expect(fast < 160, `${fast.toFixed(0)} m/s`);
+  return `${n} places on ten drives (${Object.keys(kinds).join(', ')}), ${own} of them level with your road and none on its pavement; made no nearer than ${born.toFixed(0)} m, let go no nearer than ${gone.toFixed(0)} m, quickest ${fast.toFixed(0)} m/s`;
+});
+await check('Heat 1: one waits dark across the median, lights up as you come, pulls out behind you; Heat 2: two race beside you within seconds', () => {
+  const rows = [];
+  for (const [start, at] of [['I-405 North', 0.12], ['I-5 South', 0.3], ['CA-91 East', 0.3]]) for (const v of [30, 45]) {
+    startRun(M, g, { seed: 7, heat: 1, v, lane: 2, start, at }); const S = new G.GroundShow(), hold = () => { g.pur.bust = 0; g.over = false; g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(2), v); }; let dark = 0, lit = 0, tail = 0, most = 0;
+    for (let i = 0; i < 24 / DT; i++) { g.chase.bar.bar = 1.3; if (g.chase.heat !== 1) g.chase.setHeat(1); hold(); g.input.c.steer = 0; step(g); if (i % 4) continue; draw(S, { dt: 4 * DT }); most = Math.max(most, S.convoy.count('wait')); expect(!S.convoy.count('run'), 'one races at Heat 1');
+      for (const c of S.convoy.list) if (c.on && c.kind === 'wait') { if (c.u > 150) { dark++; expect(!c.lit, `lit ${c.u.toFixed(0)} m ahead`); } if (c.u > 8 && c.u < 90 && c.lit === 1) lit += 4 * DT; if (c.u < -20 && c.u > -60 && c.lit === 1) tail += 4 * DT; } }
+    expect(most === G.WAIT[1] && dark && lit > 3 && tail > 3, `${start} at ${v} m/s: ${most} at once, lit in front of you ${lit.toFixed(1)} s, behind you ${tail.toFixed(1)} s`);
+    let t2 = -1; for (let i = 0; i < 12 / DT; i++) { g.chase.bar.bar = 2.3; hold(); step(g); if (g.chase.heat !== 2) g.chase.setHeat(2); if (i % 4) continue; draw(S, { dt: 4 * DT }); expect(S.convoy.count('run') <= 2 && !S.convoy.count('wait'), `${S.convoy.count('run')} race, ${S.convoy.count('wait')} wait at ${(i * DT).toFixed(1)} s, heat ${g.chase.heat}`); if (t2 < 0 && S.convoy.list.filter((c) => c.on && c.kind === 'run' && c.lit === 1 && c.u > 8 && c.u < 80).length === 2) t2 = i * DT; }
+    expect(t2 >= 0 && t2 < 7, `${start} at ${v} m/s: both in view after ${t2.toFixed(1)} s`); rows.push(`${start} ${v} m/s: lit ahead ${lit.toFixed(1)} s, behind ${tail.toFixed(1)} s; Heat 2 pair in view after ${t2.toFixed(1)} s`);
+  }
+  return rows.join('; ');
+});
+await check('a unit on your bumper: the chase view backs up over it, and comes back; its light fades by the camera, your own burn does not', () => {
+  calm(5); const S = new G.GroundShow(), c = g.traffic.addKind('patrol', g.path, g.phys.s - 6.5, 2, 50), pin = (b) => { c.s = c.ps = g.phys.s - b; c.d = c.pd = g.phys.d; const a = g.path.at(c.s, c.d); c.x = a.x; c.z = a.z; };
+  for (let i = 0; i < 60; i++) { pin(6.5); draw(S); } const near = S.room; for (let i = 0; i < 120; i++) { pin(30); draw(S); } expect(near > 0.95 && S.room < 0.05, `${near} then ${S.room}`);
+  // (the shader's own sum: gone at 0.28 of the distance, whole at all of it)
+  const f = (far, d) => { const x = Math.max(0, Math.min(1, (d / far - 0.28) / 0.72)); return x * x * (3 - 2 * x); }; expect(f(G.FADE_M, 2.5) < 0.001 && f(G.FADE_M, 9) === 1 && f(G.NOZZLE_M, 1.1) < 0.001 && f(G.NOZZLE_M, 4.7) === 1, 'fade'); expect(S.fx.mesh.material.vertexShader.includes('smoothstep( fade * 0.28, fade'), 'the shader fades otherwise');
+  g.chase.burn.fire(); g.chase.burn.left = 2; draw(S); const F = S.fx; let lamps = 0, own = 0; for (let i = 0; i < F.n; i++) { const k = F.par[i * 4], w = F.axis[i * 4 + 3]; if (k === 0 && w === 0) lamps++; if (k === 0 && w === G.NOZZLE_M) own++; } expect(lamps >= 2 && own === 2, `${lamps} lamps, ${own} nozzles`);
+});
+await check('Heat 4 and 5 with the air show over them: Retro Low under 5,000 triangles together, Ultra under 12,000', () => {
+  const rows = [];
+  for (const low of [true, false]) for (const heat of [4, 5]) {
+    let most = 0; for (const seed of [3, 9, 15]) { startRun(M, g, { seed, heat, v: 55 }); const S = new G.GroundShow(), bot = new Bot(M, g, 'average', seed); for (let i = 0; i < 40 / DT; i++) { g.over = false; g.pur.bust = 0; if (g.chase.heat !== heat) g.chase.setHeat(heat); bot.steer(g.input.c); step(g); if (i % 6 === 0) most = Math.max(most, draw(S, { low, dt: 0.05 }).tris); } }
+    const g2 = airTris(low, heat), all = most + g2; rows.push(`H${heat}${low ? ' Low' : ' Ultra'} ${Math.round(most)} + ${g2} = ${Math.round(all)}`); expect(all <= (low ? LIMIT.low : LIMIT.high), rows.at(-1));
+  }
+  return rows.join(', ');
 });
 await check('in Anaheim they stand on the kerb of the side streets: off every lane, on the ground, clear of the other streets', () => {
   let n = 0, born = 1e9; const seen = new Set();
@@ -140,7 +170,7 @@ await check('the oncoming traffic is drawn clear of the convoy\'s lanes, and no 
 });
 await check('the convoy allocates nothing in a frame', () => {
   startRun(M, g, { seed: 51, heat: 5, v: 70, lane: 2 }); const S = new G.GroundShow(), v = g.view(), c = { dt: 1 / 60, low: false, traffic: g.traffic, net: g.net, streets: null }, C = S.convoy, first = C.list.slice();
-  const drive = (n) => { for (let i = 0; i < n; i++) { v.s += 70 / 60; if (v.s > v.path.end - 900) v.s = 900; const a = v.path.at(v.s, v.d); v.x = a.x; v.z = a.z; v.y = a.y; v.psi = a.h; v.v = 70; C.frame(v, 5, false, c); } };
+  const drive = (n) => { for (let i = 0; i < n; i++) { v.s += 70 / 60; if (v.s > v.path.end - 900) v.s = 900; const a = v.path.at(v.s, v.d); v.x = a.x; v.z = a.z; v.y = a.y; v.psi = a.h; v.v = 70; C.frame(v, 5, c); } };
   drive(20000); const base = () => { const h0 = process.memoryUsage().heapUsed; for (let i = 0; i < 6000; i++) { const a = v.path.at(v.s, v.d); void a; } return process.memoryUsage().heapUsed - h0; }; base(); let least = 1e9; for (let k = 0; k < 6; k++) { const h0 = process.memoryUsage().heapUsed; drive(6000); const d = process.memoryUsage().heapUsed - h0; if (d >= 0) least = Math.min(least, d / 6000); }
   expect(C.list.every((o, i) => o === first[i]) && C.count('run') > 5, 'the pool changed'); expect(least < 2048, `${least.toFixed(0)} bytes a frame`); return `the same ${first.length} places; ${least.toFixed(0)} bytes a frame of the engine's own boxed numbers (no objects), the test's with them`;
 });
