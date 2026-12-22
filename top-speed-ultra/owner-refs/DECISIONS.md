@@ -2140,6 +2140,8 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - **2026-12-22, ~9:05 AM PT: quicker.** Owner: "We need this done quicker!!" Nine jobs paused so the Ultra fix, v97, hotter Pursuit and the
   neon HUD and menus get the machine.
 
+- **2026-12-22, ~9:12 AM PT: a second chat.** Owner: "Yes start the second chat now". It takes the nine paused jobs on its own machine.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

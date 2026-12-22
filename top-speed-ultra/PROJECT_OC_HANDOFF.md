@@ -18,6 +18,10 @@ Continue Project OC (OC Ultra) in the repo arzateruben22/claude, branch claude/p
 `founder`), Ultra add-on (`ultraaddon`), OC Vespera (`vespera`), Pursuit drops (`drops`), online rooms (`online`), neon pass 4 (`neon3`). Still running in the
 old chat: the Ultra fix, v97's pieces, hotter Pursuit, neon HUD and menus, Cops and Robbers, ChatGPT's three pull requests.
 
+**Two chats from 9:15 AM PT, 2026-12-22** (owner: "Yes start the second chat now"). The first chat finishes the Ultra fix, v97, hotter Pursuit, the neon HUD and
+menus, Cops and Robbers and ChatGPT's pull requests. The second chat has the nine paused jobs. **Only the first chat lands work on `claude/pursuit-one` and updates
+the two live links**, until the owner says it has ended; then the second chat does both.
+
 Rules the owner gave in the old chat that are not in `CLAUDE.md`:
 
 - Work lands on `claude/pursuit-one` (this replaces `claude/always-on`). Each feature has its own branch, merged there. Never touch `main` or anything outside `top-speed-ultra/`.
