@@ -1,10 +1,10 @@
-// Ultra leap 4 (owner, 2026-12-22), by day on High and Ultra: real crowns for the street trees and palms, shrubs and
+// Ultra leap 4 (owner, 2026-12-22), by day on High and Ultra: real crowns for the street palms, shrubs and
 // flowers in the beds, and their shade on the ground. Alpha-tested leaf cards, normals bent outward, drawn as one
 // instanced mesh a kind over the whole tile window. The tiles keep their old crowns (Retro, dusk and night draw those);
 // the street shader folds them away while the cards are in. Two small textures made in code, freed after dark.
 import * as THREE from 'three';
 
-export const TREE = 0, PALM = 1, SHRUB = 2;
+export const PALM = 1, SHRUB = 2;   // (0 was the shade tree: Trees.ts draws those, day and night)
 // (what a plant puts in Batch.plants: kind, x, y, z, size (tree and palm: the height), seed)
 export const PLANT = 6;
 
@@ -117,21 +117,6 @@ class Cards {
   }
 }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-function treeShape() {
-  // the trunk's top is the origin (the tile draws the trunk under it, down to the walk)
-  const c = new Cards(), r = rnd(91), lobes = [V(0, 1.15, 0)];
-  for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.4 * r(); lobes.push(V(1.35 * Math.cos(a), 0.15 + 0.9 * r(), 1.35 * Math.sin(a))); }
-  c.limb(V(0, -5.2, 0), V(0.05, -1.3, 0), 0.19, 0.13, 6);
-  for (const l of lobes) c.limb(V(0.05, -1.5, 0), l.clone().multiplyScalar(0.8), 0.085, 0.03, 3);
-  lobes.forEach((l, k) => { const n = k ? 6 : 7, R = k ? 1.12 : 1.35; for (let i = 0; i < n; i++) {
-    const y = 1 - 1.75 * (i + 0.5) / n, a = i * 2.4 + k, q = Math.sqrt(1 - y * y), d = V(q * Math.cos(a), y, q * Math.sin(a));
-    const o = l.clone().addScaledVector(d, R * 0.72), face = d.clone().add(V(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(1.5)).normalize();
-    const u = V(face.z, 0.3 * (r() - 0.5), -face.x).normalize(), w = face.clone().cross(u).normalize(), s = 0.88 + 0.3 * r();
-    const out = o.clone().sub(V(0, 0.2, 0)).normalize().multiplyScalar(0.55).addScaledVector(d, 0.6).normalize();
-    c.card(o, u.multiplyScalar(s), w.multiplyScalar(s), out, THREE.MathUtils.clamp(0.42 + 0.24 * o.y + 0.13 * Math.hypot(o.x, o.z), 0.3, 1), 0);
-  } });
-  return c.geometry();
-}
 function palmShape() {
   const c = new Cards();
   for (let i = 0; i < 22; i++) {
@@ -172,7 +157,7 @@ export class Planting {
   private readonly shade: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   constructor(private readonly look: PlantLook) {
     const map = { get value() { return look.day.value > 0 ? leafTexture() : null; } };
-    [treeShape(), palmShape(), shrubShape()].forEach((g, kind) => this.kinds.push(this.add(g, this.leaf(kind, map), ['anaheim-trees', 'anaheim-palms', 'anaheim-shrubs'][kind])));
+    [palmShape(), shrubShape()].forEach((g, i) => this.kinds.push(this.add(g, this.leaf(i + PALM, map), ['anaheim-palms', 'anaheim-shrubs'][i])));
     const q = new THREE.InstancedBufferGeometry(); q.instanceCount = 0;
     q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 0, 1, -1, 0, 1], 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
     this.shade = this.add(q, new THREE.ShaderMaterial({
@@ -242,10 +227,6 @@ export class Planting {
             transformed *= plant.w * far; transformed.x += gust * 0.02 * position.y;
             transformed.xz = turn * transformed.xz; transformed += plant.xyz;
           #else
-            #if PLANT == 0
-              float size = 0.92 + 0.26 * vPlant.x; if (card.w < 3.5) transformed *= vec3(size, size * 0.96, size);
-              else if (position.y < -3.) transformed.y = -plant.w - 0.1;
-            #endif
             transformed.xz = turn * transformed.xz; if (card.w < 3.5) transformed.xz += gust * 0.03 * (0.4 + card.x);
             transformed += vec3(plant.x, plant.y + plant.w, plant.z);
             // (past the haze's end: nothing to draw)
@@ -271,11 +252,8 @@ export class Planting {
           if (dith >= uDay * 2.) discard;
           #if PLANT == 1
             vec3 lo = vec3(0.035, 0.085, 0.022), hi = vec3(0.20, 0.30, 0.075);
-          #elif PLANT == 2
-            vec3 lo = vec3(0.028, 0.070, 0.018), hi = mix(vec3(0.15, 0.25, 0.06), vec3(0.24, 0.27, 0.07), vPlant.y);
           #else
-            vec3 lo = vec3(0.030, 0.072, 0.016), hi = vPlant.y < 0.62 ? vec3(0.17, 0.27, 0.055) : vPlant.y < 0.84 ? vec3(0.11, 0.21, 0.065) : vec3(0.42, 0.37, 0.055);
-            if (vPlant.y > 0.84) lo = vec3(0.10, 0.12, 0.018);
+            vec3 lo = vec3(0.028, 0.070, 0.018), hi = mix(vec3(0.15, 0.25, 0.06), vec3(0.24, 0.27, 0.07), vPlant.y);
           #endif
           vec3 leafC = mix(lo, hi, lt.g * lt.g * 1.15) * (0.35 + 0.75 * vCard.z);
           if (dry > 0.5) leafC = vec3(0.26, 0.17, 0.08) * (0.4 + 0.7 * lt.g);
@@ -295,7 +273,7 @@ export class Planting {
     };
     return m;
   }
-  // The window's plants: trees and palms of every tile, shrubs of the nine round the car (they are small by then).
+  // The window's plants: palms of every tile, shrubs of the nine round the car (they are small by then).
   update(tiles: Map<number, THREE.Mesh>, cx: number, cz: number) {
     const lists: number[][] = [[], [], []], seeds: number[][] = [[], [], []];
     for (const [id, mesh] of tiles) {
@@ -316,8 +294,8 @@ export class Planting {
       }
       plant.array.set(a); seed.array.set(s); plant.needsUpdate = seed.needsUpdate = true; g.instanceCount = s.length;
     };
-    this.kinds.forEach((m, k) => fill(m.geometry, lists[k], seeds[k]));
-    fill(this.shade.geometry, lists[0].concat(lists[1]), seeds[0].concat(seeds[1].map(s => -s - 0.001)));
+    this.kinds.forEach((m, k) => fill(m.geometry, lists[k + PALM], seeds[k + PALM]));
+    fill(this.shade.geometry, lists[PALM], seeds[PALM].map(s => -s - 0.001));
   }
   dispose() { this.group.removeFromParent(); for (const m of [...this.kinds, this.shade]) { m.geometry.dispose(); m.material.dispose(); } }
 }
