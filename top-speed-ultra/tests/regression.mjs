@@ -2753,7 +2753,8 @@ await group('modes', async (use) => {
     });
     const before = { engine: 0.9 * 0.55, radio: 0.6 * 0.55 }, db = (x) => 20 * Math.log10(x);
     const gap0 = db(before.radio) - db(before.engine), gap1 = db(a.radio) - db(a.engine);
-    expect(Math.abs(a.engine - 0.6 * 0.55) < 0.01 && Math.abs(a.radio - 0.85 * 0.8) < 0.01, `graph gains engine ${a.engine.toFixed(3)}, radio ${a.radio.toFixed(3)} (context ${a.ctx})`);
+    // (the engine bus's trim 0.55 -> 0.46 with the owner's third ask, 2026-12-21: "lower the acceleration volume still")
+    expect(Math.abs(a.engine - 0.6 * 0.46) < 0.01 && Math.abs(a.radio - 0.85 * 0.8) < 0.01, `graph gains engine ${a.engine.toFixed(3)}, radio ${a.radio.toFixed(3)} (context ${a.ctx})`);
     expect(gap1 - gap0 > 8, `radio over engine ${gap0.toFixed(1)} dB before, ${gap1.toFixed(1)} dB after`);
     return `defaults engine 0.6 / radio 0.85 (bus 0.8) / Music 0.75; untouched old defaults move, moved sliders kept, a v7 save (engine 0.9, radio 0.45) loads engine 0.6, radio 0.45; graph: engine bus ${before.engine.toFixed(3)} → ${a.engine.toFixed(3)} (${(db(a.engine) - db(before.engine)).toFixed(1)} dB), radio bus ${before.radio.toFixed(3)} → ${a.radio.toFixed(3)} (+${(db(a.radio) - db(before.radio)).toFixed(1)} dB); radio over engine ${gap0.toFixed(1)} → ${gap1.toFixed(1)} dB`;
   });
@@ -6350,7 +6351,7 @@ await group('phone', async (use) => {
     const scenario = async (name, act) => {
       await game(page, () => {
         const g = window.__game, m = g.findMain('I-405 North'), f = window.findStraight('I-405 North', 700, 3000);
-        g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800);   // (the flag alone: the pause screen would take the controls away)
+        g.testHold = true; g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800);   // (the flag alone: the pause screen would take the controls away)
         g.placeCar(m, f.s0 + 100, 1, 30); g.apLane = 1; g.phys.handling = 0.5; g.input.clear();
         g.input.c.handbrake = false; g.autoDrive && g.setAutoDrive(false);
       });
@@ -7485,7 +7486,7 @@ await group('phone', async (use) => {
       return out;
     }, png ? png.toString('base64') : null);
     const diff = (a, b) => a.reduce((t, p, i) => t + (Math.abs(p[0] - b[i][0]) + Math.abs(p[1] - b[i][1]) + Math.abs(p[2] - b[i][2])) / 3, 0) / a.length;
-    await game(page, () => { const g = window.__game; for (let i = 0; i < 3 && g.settings.corner !== 'sky'; i++) g.cycleCorner(); g.paused = true; });   // still, without the pause screen
+    await game(page, () => { const g = window.__game; for (let i = 0; i < 3 && g.settings.corner !== 'sky'; i++) g.cycleCorner(); g.testHold = true; g.paused = true; });   // still, without the pause screen
     await frames(page, 4);
     const copy = await blocks(null);
     await game(page, () => { document.querySelector('.corner.sky canvas').style.visibility = 'hidden'; });
@@ -7904,11 +7905,14 @@ await group('phone', async (use) => {
           await game(pg, () => window.__game.ev.toast('Could not copy · Select the text and copy it', 'info'));
           await pg.waitForTimeout(2500);   // (longer than its own 1.6 s: held, it neither shows nor times out)
           const inStore = await game(pg, () => document.querySelectorAll('.notice, .toast').length);
+          // (it lives 1.6 s once the store closes, so the page itself catches the first one, and whether the store was still
+          // up under it; read over another round trip on a loaded machine it had already gone: null, twice, 2026-12-21)
+          await game(pg, () => { window.__firstNotice = null; const iv = setInterval(() => { const n = document.querySelector('.notice, .toast'); if (n) { window.__firstNotice = { text: n.textContent, store: !!document.querySelector('.store-sheet, .store-panel') }; clearInterval(iv); } }, 30); });
           for (let i = 0; i < 4 && await game(pg, () => !!document.querySelector('.store-sheet, .store-panel')); i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); }
           const gone = await game(pg, () => !document.querySelector('.store-sheet, .store-panel'));
-          await pg.waitForSelector('.notice', { timeout: 30000 }).catch(() => {});
-          const after = await game(pg, () => document.querySelector('.notice')?.textContent ?? null);
-          expect(inStore === 0 && gone && after === 'Could not copy · Select the text and copy it', `store: ${inStore} drawn over the checkout; closed ${gone}; then ${JSON.stringify(after)}`);
+          await pg.waitForFunction(() => window.__firstNotice, null, { timeout: 30000 }).catch(() => {});
+          const after = await game(pg, () => window.__firstNotice);
+          expect(inStore === 0 && gone && after?.text === 'Could not copy · Select the text and copy it' && !after.store, `store: ${inStore} drawn over the checkout; closed ${gone}; then ${JSON.stringify(after)}`);
           out.push('the checkout is never covered: the notice showed after it closed');
         }
         await drive(pg, 'Free Drive');

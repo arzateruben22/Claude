@@ -71,9 +71,14 @@ import { ultraEntitlement, asQuality } from './ultra';
 import { RenderGuard, REASON_TEXT, type GuardReason } from './renderguard';
 import { BarAudio } from './audio';
 import { crowdTarget } from './steady';
+import { BarFans } from './fans';
+import { fanClubGate, arcPlaces, FAN } from '../../engine/fan-club';
 
 let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+// a phone (2026-12-22, the owner's iPhone ran out of graphics memory on Ultra): the drive's own caps (game/render/budget.ts
+// PHONE_CAP). At ratio 2, 4x MSAA and a 2560 sun map this page asked for more than any other scene in the game.
+if (coarse) for (const p of [PRESET.hd, PRESET.ultra]) { p.maxPR = Math.min(p.maxPR, 1.5); p.msaa = Math.min(p.msaa, 2); }
 const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Ultra is an entitlement flag only (decision 15): owner mode and the test build unlock it; there's no price and no
 // purchase path anywhere. Until RS2's shared entitlement lands (S4), the flag is the page's own: ?ultra=1, the owner
@@ -529,9 +534,9 @@ async function main() {
     applyDetail(qq);
     lotFolk.setQuality(qq); refreshDynamic();
     const mobileUltra = coarse && qq === 'ultra';
-    env.setQuality(mobileUltra ? 2560 : P.shadows, 2600);
+    env.setQuality(mobileUltra ? 2048 : P.shadows, 2600);
     if (mobileUltra) {
-      // Keep the entire 88 m sun box at 3.44 cm per texel. The pool table maps stay at 1024.
+      // Keep the entire 88 m sun box at 4.3 cm per texel. The pool table maps stay at 1024.
       const sc = env.sun.shadow.camera;
       sc.left = sc.bottom = -44; sc.right = sc.top = 44;
       sc.updateProjectionMatrix();
@@ -1068,6 +1073,7 @@ async function main() {
     embed?.crossing?.walk(camera, lot.door, dt);
     updateAvatar(dt, hide);
     life.update(dt, hide);
+    fans.update(dt);
     lotFolk.update(hud.paused ? 0 : dt, camera.position.x, camera.position.z);
     // what's drawn: the state from the camera (the rule runs once a frame, after the camera moves)
     const np = nearPoint();
@@ -1140,6 +1146,14 @@ async function main() {
   // HD and Ultra too (the old bar-screens mesh, bound above, is hidden behind them)
   { const tv = scene.getObjectByName('bar-screens-tv') as THREE.Mesh | undefined; if (tv) barLook.bind([tv]); }
   applyQuality(quality, false);
+  // (2026-12-21) Chad's "Fan Club" (fans.ts): the button shows only when you play Chad
+  const fans = new BarFans({
+    life, player, camera, canvas, scene, isChad: choice.character === 'chad', avatar: () => person, view: () => view,
+    walkable: (x, z) => grid.isFree(x, z), open: () => open, paused: () => hud.paused, reduced: () => reduced,
+    busy: () => hud.orderOpen || barHud.anySheet() || barHud.radialOpen || life.chat.open || life.idCard.open,
+    volume: () => (hud.paused ? 0 : sound.mix.effects),
+  });
+  embed?.onDispose?.(() => fans.sound.dispose());
   // S4: the sound, made in code (audio.ts); it starts on the first tap or key
   track(() => sound.attach({ life, F, camera, quality: () => quality, indoor: indoorAt, open: () => open, night: () => night, dance: () => open && night > 0.2 && life.gameNightNow(), freeway: streams.paths }));
   // S4's repair: leaving the venue releases what S4's look and sound made (look.ts, audio.ts dispose()). The page today
@@ -1396,6 +1410,36 @@ async function main() {
     },
     render() { render(); return { calls: frameStats.calls, triangles: frameStats.tris }; },
     freeze(on: boolean) { frozen = on; return frozen; },
+    /** (2026-12-21) Chad's "Fan Club" (fans.ts): its state (places in game coordinates), the press (as the button and F),
+     *  the people who could be fans now, the gate (a mode's block), and a spot near the most of them */
+    fans() { const r = fans.report(); return { ...r, phone0: r.phone0 ? { ...r.phone0, ...G(r.phone0.x, r.phone0.z) } : null, you: { ...G(player.x, player.z), y: +player.y.toFixed(3) }, fans: r.fans.map((f) => ({ ...f, ...G(f.x, f.z), place: f.place ? G(f.place.x, f.place.z) : null })), people: life.crowd.npcs.filter((n) => n.fan || n.p?.group.userData.hearts).map((n) => ({ id: n.id, hearts: !!n.p?.group.userData.hearts, fan: n.fan ?? null })) }; },
+    fanPress() { return fans.press(); },
+    fanEligible() { return fans.eligibleNow().map((e) => ({ ...e, ...G(e.x, e.z) })); },
+    /** (for the checks) the cooldown's last `s` seconds only, so a check needn't wait the 40 s out */
+    fanCool(s = 0.05) { const c = fans.club; if (c && c.phase === 'cool') c.coolLeft = Math.min(c.coolLeft, s); return c?.coolLeft ?? null; },
+    /** (for the checks) who each of these people is built from (the cast); the bar's staff aren't guests at all */
+    fanCast(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, name: n.name, cast: castOf(n.opts), staff: false } : { id, cast: null, staff: null }; }); },
+    /** (for the checks) where these people are now (game coordinates) and whether they're seated */
+    fanWhere(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, ...G(n.x, n.z), seated: life.crowd.seatedAt(n) } : { id, x: NaN, z: NaN, seated: false }; }); },
+    fanGate(reason: string, on: boolean) { fanClubGate.block(reason, on); return fanClubGate.enabled; },
+    fanStage(min = 4) {
+      const el = fans.eligibleNow();
+      let best: { x: number; z: number; k: number; room: number; yaw: number } | null = null;
+      for (const a of el) for (let i = 0; i < 24; i++) {
+        const ang = (i / 12) * Math.PI * 2, rr = i < 12 ? 3.0 : 5.0, x = a.x + Math.sin(ang) * rr, z = a.z + Math.cos(ang) * rr;
+        if (!grid.isFree(x, z) || life.crowd.bodyNear(x, z, 1.2, null)) continue;
+        const near = el.filter((e) => Math.hypot(e.x - x, e.z - z) < 16);
+        if (near.length < Math.min(min, el.length)) continue;
+        let cx = 0, cz = 0; for (const e of near) { cx += e.x; cz += e.z; } cx /= near.length; cz /= near.length;
+        const yaw = Math.atan2(cx - x, cz - z);
+        const room = arcPlaces({ x, z }, yaw, FAN.max, (px, pz) => grid.isFree(px, pz) && !life.crowd.bodyNear(px, pz, 0.55, null)).length;
+        const k = near.length * 10 + room * 3 - Math.hypot(cx - x, cz - z) * 0.5;
+        if (!best || k > best.k) best = { x, z, k, room, yaw };
+      }
+      if (!best) return null;
+      player.seat = null; player.path = null; player.place(best.x, best.z); player.yaw = best.yaw; player.heading = best.yaw;
+      return { ...G(player.x, player.z), yaw: +best.yaw.toFixed(3), room: best.room, near: el.filter((e) => Math.hypot(e.x - best!.x, e.z - best!.z) < 18).length };
+    },
     /** (2026-12-21, the walking check) the page frozen, n frames of a fixed step with the stick held (none: still), every
      *  figure drawn sampled after each frame (engine/figure-probe.ts); `every` samples one frame in that many */
     stepFrames(n: number, dt = 1 / 30, stick: { x: number; y: number; run?: boolean } | null = null, every = 1) {

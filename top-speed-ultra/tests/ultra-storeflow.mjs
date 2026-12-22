@@ -16,7 +16,7 @@ const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'au
   `}});
 const browser=await venueBrowser();
 try{
-  for(const [age,region] of [[24,'US'],[16,'US'],[24,'BE']]){
+  for(const [age,region] of [[24,'US'],[16,'US'],[12,'US'],[24,'BE']]){
     const pg=await browser.newPage({viewport:{width:375,height:812},reducedMotion:'reduce'});
     pg.setDefaultTimeout(45000);
     await pg.route('https://store.invalid/**',r=>r.fulfill({contentType:'text/html',body:'<div id="app"></div>'}));
@@ -67,10 +67,21 @@ try{
     assert.equal(await pg.locator('.ur-odds>div').count(),4);
     await pg.fill('[name=month]','1');await pg.fill('[name=year]',String(new Date().getFullYear()-age));
     await pg.selectOption('[name=country]',region);await click('Continue');
-    if(age<18||region==='BE'){
+    // (13+ since 2026-12-21, "13+ for paid cases"; until then 18+, and a 16-year-old was refused here)
+    if(age<13||region==='BE'){
       await pg.waitForSelector('text=Case purchases require');
       assert.equal(await pg.locator('[data-confirm]').count(),0);
       assert.equal((await read()).revision,0);await pg.close();continue;
+    }
+    if(age<18){
+      // 13 to 17: nothing can be bought until a parent's or guardian's yes is ticked
+      const yes=pg.getByLabel('My parent or guardian agrees to this purchase.');
+      await yes.waitFor();
+      assert.equal(await yes.isChecked(),false);
+      assert.equal(await pg.locator('[data-confirm]').isDisabled(),true);
+      assert.equal((await read()).revision,0);
+      await yes.check();
+      await confirm();assert.equal((await read()).gems,500);await pg.close();continue;
     }
     await confirm();assert.equal((await read()).gems,500);
     await click('Cases');await click('Review open · Free');

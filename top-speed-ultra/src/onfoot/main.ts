@@ -47,6 +47,8 @@ import { serveBuilds } from './lot57/crowd-worker';
 import { Embed, MountOptions, mountPage, optionsToParams } from './embed';
 import { PatioSound } from './lot57/ambience';
 import { Look } from './lot57/look';
+import { LotFans } from './lot57/fans';
+import { fanClubGate, arcPlaces, FAN } from './engine/fan-club';
 
 // (P1d: three presets, the owner's: Low the retro look at full resolution, HD the realistic one, Ultra the most;
 // how each frame is drawn is lot57/look.ts)
@@ -58,6 +60,9 @@ const PRESET: Record<Quality, { shadows: number; post: boolean; bloom: boolean; 
 };
 let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+// a phone (2026-12-22, the owner's iPhone ran out of graphics memory on Ultra): the drive's own caps (game/render/budget.ts
+// PHONE_CAP). At ratio 2, 4x MSAA and a 3072 sun map this page asked for more than any other scene in the game.
+if (coarse) for (const p of [PRESET.hd, PRESET.ultra]) { p.maxPR = Math.min(p.maxPR, 1.5); p.msaa = Math.min(p.msaa, 2); }
 const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** the preset's name for the crowd and the held items (theirs are low, high, ultra); 'high' is still read as HD */
 const tier = (qq: Quality) => (qq === 'hd' ? 'high' : qq) as 'low' | 'high' | 'ultra';
@@ -303,6 +308,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const posts: StaffPost[] = venue.counters.map((c) => ({ role: c.id === 'bar' ? 'bartender' : 'cook', counter: c.id, x: c.staff.x, y: c.staff.y, z: c.staff.z, face: c.staff.face, z0: c.staff.z0, z1: c.staff.z1, workFace: c.staff.workFace, workX: c.staff.workX, seeX: c.x + c.side * 0.3 }));
   // (captions and reply chips go to the HUD, which is made below: wireCrowd)
   let wireCrowd: (c: Crowd) => void = () => {};
+  /** (2026-12-21) Chad's "Fan Club" (lot57/fans.ts), made once the HUD and the doings are */
+  let fans: LotFans | null = null;
   const crowdCtx: CrowdCtx = {
     seats: venue.seats,
     plan: (ax, az, bx, bz) => grid.path(ax, az, bx, bz),
@@ -356,6 +363,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const blocksView = (o: Collider) => o.tall && o.tag !== 'glass' && o.tag !== 'car' && !o.see && !(o.k === 'circ' && o.r < 0.5);
   wireCrowd = (c) => {
     c.visits = doings.visits;
+    c.fanOpener = (g, by) => fans?.greeting(g.members, by, false) ?? null;
     c.onCaption = (who, text, sec) => hud.caption(who, text, sec); c.onReplies = (r) => hud.replies(r); c.occluded = (ax, az, bx, bz) => set.ray(ax, az, bx, bz, blocksView) < 1;
     // the impostors carry no lighting of their own: the day's light, and after dark the string lights in the yard,
     // the Shed's pendants inside, the street lamps outside (the same levels as the venue's baked night light)
@@ -379,6 +387,15 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     return (open ? lit : 0.04 * night) * (pointLights.length ? 0.55 : 1);
   };
   wireCrowd(crowd);
+  fans = new LotFans({
+    player, hud, doings, crowd: () => crowd, camera, canvas, scene, isChad: choice.character === 'chad', avatar: () => person,
+    route: (ax, az, bx, bz) => (grid.clear(ax, az, bx, bz) ? [[ax, az], [bx, bz]] : grid.path(ax, az, bx, bz, 40000)),
+    walkable: (x, z) => grid.isFree(x, z), open: () => open, reduced: () => reduced,
+    volume: () => (hud.paused ? 0 : patioSound.effectsVolume()), refreshPeople: () => grid.computeFree(set, true, peopleNow()),
+  });
+  doings.fanHello = (members, by) => fans?.greeting(members, by, true) ?? null;
+  doings.fanBusy = () => !!fans?.club.busy;
+  embed?.onDispose(() => fans?.sound.dispose());
   // Ultra: the first of each group up close (lot57/npcs.ts buildCloseUps), built now rather than mid-play
   let closeUpsPending = false;
   const wantCloseUps = (qq: Quality) => {
@@ -410,7 +427,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     setAccess(open || lastCall.active);
     // the simulated crowd: the parties the hour calls for (settled at once when the clock is set, arriving and leaving
     // over the minutes on the live clock), the staff, the walkers; nobody inside when it's closed
-    if (!open) doings.cancelAll();
+    if (!open) { doings.cancelAll(); fans?.cancel(); }
     crowd.setCrowd(open, share, night > 0.5, clock.hour, settle);
     mats.readerTex.draw(open ? `OPEN TILL ${C.closesAt(clock.day, clock.hour)}` : 'CLOSED', open ? 'Taproom · Yard · Trucks' : `Opens ${C.opensAt(clock.day, clock.hour)}`, open);
     // parked cars: a few overnight, more as the simulated crowd grows (seeded by the day and hour)
@@ -443,7 +460,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const P = PRESET[qq];
     quality = qq;
     const mobileUltra = coarse && qq === 'ultra';
-    env.setQuality(mobileUltra ? 3072 : P.shadows, 2600);
+    env.setQuality(mobileUltra ? 2048 : P.shadows, 2600);
     if (mobileUltra) {
       // Keep Ultra's full 88 m span. Environment normally chooses HD's narrower box for a sub-4K map.
       const sc = env.sun.shadow.camera;
@@ -460,7 +477,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     crowd.ultra = qq === 'ultra'; crowd.view.setTier(tier(qq)); items.setQuality(tier(qq));
     if (rebuildPeople) {
       // the regulars and staff from the other set of people (a few seconds: say so first)
-      doings.cancelAll();
+      doings.cancelAll(); fans?.cancel();
       scene.remove(crowd.root); crowd.dispose();
       // (no progress callback: the build runs straight through, so the new crowd is in place before the next frame)
       void makeCrowd(qq).then((c) => { crowd = c; crowd.setCrowd(open, share, night > 0.5, clock.hour, true); if (qq === 'ultra') crowd.buildCloseUps(); refreshDynamic(); });
@@ -687,6 +704,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     player.eyePos(crowd.you);
     crowd.update(dt, cam, player);
     doings.tick(dt);
+    fans?.tick(dt);
     player.soft = crowd.soft(player.soft);
   };
   /** which level of detail shows, on which layer, and what casts the shadow: only when the view or preset changes */
@@ -854,6 +872,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     // what you hold, in the corner of the first-person view; and the light on it (the string lights after dark,
     // the Shed's pendants inside), as the venue's baked night light does
     doings.placeFirst(player.view === 'first' && !fixedCam, reduced, dt);
+    // (Chad's "Fan Club": his move, the phones, flashes, bubbles and the button, after the animation and the camera)
+    fans?.post(dt);
     { const k = lampLevel(player.x, player.z); items.lamp.value.setRGB(1.0 * k, 0.72 * k, 0.45 * k); }
     // the sky, the sun's shadow box round you, the flare
     env.compactRain = quality !== 'ultra';
@@ -1085,6 +1105,38 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     render() { render(); return { calls: stats.calls, triangles: stats.tris }; },
     /** stop drawing frames (for long unrendered test runs on a slow software renderer); false resumes */
     freeze(on: boolean) { frozen = on; return frozen; },
+    /** (2026-12-21) Chad's "Fan Club" (lot57/fans.ts): its state (the fans' places in game coordinates), the press (as
+     *  the button and F), the people who could be fans now, the gate (a mode's block), and a spot near the most of them */
+    fans() { if (!fans) return null; const r = fans.report(); return { ...r, phone0: r.phone0 ? { ...r.phone0, ...G(r.phone0.x, r.phone0.z) } : null, you: { ...G(player.x, player.z), y: +player.y.toFixed(3) }, fans: r.fans.map((f) => ({ ...f, ...G(f.x, f.z), place: f.place ? G(f.place.x, f.place.z) : null })), people: crowd.npcs.filter((n) => n.shown && (n.fan || n.p.group.userData.hearts)).map((n) => ({ id: n.id, hearts: !!n.p.group.userData.hearts, fan: n.fan ?? null })) }; },
+    fanPress() { return fans?.press() ?? null; },
+    fanEligible() { return fans ? fans.eligibleNow().map((e) => ({ ...e, ...G(e.x, e.z) })) : []; },
+    /** (for the checks) the cooldown's last `s` seconds only, so a check needn't wait the 40 s out */
+    fanCool(s = 0.05) { const c = fans?.club; if (c && c.phase === 'cool') c.coolLeft = Math.min(c.coolLeft, s); return c?.coolLeft ?? null; },
+    /** (for the checks) who each of these people is built from (the cast), and whether they're on staff */
+    fanCast(ids: number[]) { return ids.map((id) => { const n = crowd.npcs.find((m) => m.id === id); return n ? { id, name: n.name, cast: castOf(n.opts), staff: n.role !== 'regular' && n.role !== 'walker' } : { id, cast: null, staff: null }; }); },
+    /** (for the checks) where these people are now (game coordinates) and whether they're seated */
+    fanWhere(ids: number[]) { return ids.map((id) => { const n = crowd.npcs.find((m) => m.id === id); return n ? { id, ...G(n.x, n.z), seated: n.pose === 'sit' } : { id, x: NaN, z: NaN, seated: false }; }); },
+    fanGate(reason: string, on: boolean) { fanClubGate.block(reason, on); return fanClubGate.enabled; },
+    /** stand Chad near the most women who could be fans (within 16 m), facing them, with room in front for the arc */
+    fanStage(min = 4) {
+      if (!fans) return null;
+      const el = fans.eligibleNow();
+      let best: { x: number; z: number; k: number; room: number; yaw: number } | null = null;
+      for (const a of el) for (let i = 0; i < 24; i++) {
+        const ang = (i / 12) * Math.PI * 2, rr = i < 12 ? 3.2 : 5.5, x = a.x + Math.sin(ang) * rr, z = a.z + Math.cos(ang) * rr;
+        if (!grid.isFree(x, z) || player.clearance(x, z) < RADIUS + 0.05 || crowd.bodyNear(x, z, 1.2, null)) continue;
+        const near = el.filter((e) => Math.hypot(e.x - x, e.z - z) < 16);
+        if (near.length < Math.min(min, el.length)) continue;
+        let cx = 0, cz = 0; for (const e of near) { cx += e.x; cz += e.z; } cx /= near.length; cz /= near.length;
+        const yaw = Math.atan2(cx - x, cz - z);
+        const room = arcPlaces({ x, z }, yaw, FAN.max, (px, pz) => grid.isFree(px, pz) && !crowd.bodyNear(px, pz, 0.55, null)).length;
+        const k = near.length * 10 + room * 3 - Math.hypot(cx - x, cz - z) * 0.5;
+        if (!best || k > best.k) best = { x, z, k, room, yaw };
+      }
+      if (!best) return null;
+      player.seat = null; player.path = null; player.place(best.x, best.z); player.yaw = best.yaw; player.heading = best.yaw;
+      return { ...G(player.x, player.z), yaw: +best.yaw.toFixed(3), room: best.room, near: el.filter((e) => Math.hypot(e.x - best!.x, e.z - best!.z) < 18).length };
+    },
     /** (2026-12-21, the walking check) the page frozen, n frames of a fixed step (the world, the camera and the draw,
      *  as the frame loop does) with the stick held (none: still), every figure drawn sampled after each frame
      *  (engine/figure-probe.ts); `every` samples one frame in that many */
@@ -1095,8 +1147,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       const who = new Map<THREE.Object3D, string>(), seated = new Map<THREE.Object3D, () => number>();
       for (let i = 0; i < n; i++) {
         t += dt * 1000; frameBody(dt, t, st);
-        if (i % 15 === 0) { who.clear(); seated.clear(); for (const m of crowd.npcs) { who.set(m.p.group, `${m.name} ${m.role}/${m.mode} ${m.anim} ${m.rep}${m.away ? ' party' : ''}`); const p = m.p; if (p.seated) seated.set(p.group, () => p.seated!()); } if (person) who.set(person.group, 'you'); }
-        if ((i + 1) % every === 0) out.push({ t: +((i + 1) * dt).toFixed(4), figs: sampleFigures(scene, camera, crowd.npcs.filter((m) => m.shown && m.rep === 'imp').map((m) => ({ id: m.id, x: m.x + m.ox, z: m.z + m.oz, who: `${m.name} ${m.role}/${m.mode} ${m.anim}${m.away ? ' party' : ''}` })), who, seated) });
+        if (i % 15 === 0) { who.clear(); seated.clear(); for (const m of crowd.npcs) { who.set(m.p.group, `${m.name} ${m.role}/${m.mode} ${m.anim} ${m.rep}${m.fan ? ' fan#' + m.id : m.away ? ' party' : ''}`); const p = m.p; if (p.seated) seated.set(p.group, () => p.seated!()); } if (person) who.set(person.group, 'you'); }
+        if ((i + 1) % every === 0) out.push({ t: +((i + 1) * dt).toFixed(4), figs: sampleFigures(scene, camera, crowd.npcs.filter((m) => m.shown && m.rep === 'imp').map((m) => ({ id: m.id, x: m.x + m.ox, z: m.z + m.oz, who: `${m.name} ${m.role}/${m.mode} ${m.anim}${m.fan ? ' fan#' + m.id : m.away ? ' party' : ''}` })), who, seated) });
       }
       return { dt, quality, samples: out };
     },
