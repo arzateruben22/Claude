@@ -1,0 +1,1 @@
+node tests/max-heat-runs.mjs --runs=80 '--sweep=thin.5=0.9,thin.4=1;thin.5=0.9,thin.4=1,bust.5=2.2,bust.4=1.5'
