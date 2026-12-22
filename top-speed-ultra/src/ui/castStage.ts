@@ -34,8 +34,12 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     for (const x of Array.isArray(mat) ? mat : mat ? [mat] : []) if (x.alphaToCoverage) { x.alphaToCoverage = false; x.needsUpdate = true; }
   });
   // (turn: the turntable's angle in radians, 0 = facing the camera; hold: a test sets it to stop the turntable at that
-  // angle, null turns as usual. The picker's regression grab uses both)
+  // angle and the idle with it, null turns as usual. The picker's regression grab uses both)
   const state = { id: null as string | null, lod: -1, tris: 0, ms: 0, turn: 0, hold: null as number | null, settled:true, effect:'' };
+  // (2026-12-22) the turntable rests with the character facing you: as it opens or a new one is picked, and once each
+  // time round. It used to turn from the first frame, and was side-on about two seconds after the page opened
+  const FRONT = 0.45, REST = 6;
+  let rest = REST;
   let person: Person | null = null, raf = 0, last = performance.now(), upgrade = 0, dead = false;
   // reduced motion: the character stands still, three-quarter on, instead of turning
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,9 +59,12 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     // smoothing gain 1 - exp(-dt * 22) into a large negative number, so the morph weights blew up: the mouth opened on the
     // teeth and the face folded away behind the hair for the next few seconds (the judges' picker frame at 390x844)
     const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
-    if (state.hold !== null) turn.rotation.y = state.hold; else if (!still && !preview) turn.rotation.y += dt * 0.5;
+    if (state.hold !== null) turn.rotation.y = state.hold; else if (!still && !preview) {
+      if (rest > 0) rest -= dt;
+      else if ((turn.rotation.y += dt * 0.5) >= FRONT + 2 * Math.PI) { turn.rotation.y = FRONT; rest = REST; }
+    }
     state.turn = turn.rotation.y % (2 * Math.PI);
-    if (!still) person?.update(dt);
+    if (!still) person?.update(state.hold === null ? dt : 0);
     if (!state.settled) {
       const ms = Math.max(0,t-cue);
       if (ms >= 1200) skip(); else person?.signature?.(true,ms);
@@ -82,7 +89,7 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     state.settled = still || !preview || !state.effect || !replay;
     cue = performance.now();
     if (!state.settled) p.signature?.(true,0);
-    turn.rotation.y = 0.45;            // a new pick starts facing you, three-quarter on
+    turn.rotation.y = FRONT; rest = REST;   // a new pick starts facing you, three-quarter on
     // (2026-12-07) a blocky figure's hair and cap stand up to a tenth above its height: framed with them
     const h = p.options.body.height * (p.group.userData.blocky ? 1.08 : 1);
     const body = p.group.getObjectByName('lod1') as THREE.Mesh | undefined;

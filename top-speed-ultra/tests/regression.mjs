@@ -11121,7 +11121,14 @@ await group('cast', async (use) => {
     await openCast(page);
     await page.waitForSelector('.cast-card');
     await page.waitForFunction(() => window.__castStage?.id === 'leila-farahani' && window.__castStage.lod === 0, null, { timeout: 600000 });
+    // (2026-12-22) held first, then picked afresh, so she is measured in her idle's opening pose. The idle's clock runs with
+    // the frames: with the freeway behind the menu no longer drawn it gets far enough in 3 s for her to look down at her
+    // hand (the same body, 0.03 to 0.19 as the idle plays, on the older build too), which is not the fault this looks for
     await game(page, () => { window.__castStage.hold = -0.5; });
+    await page.locator('.cast-card', { hasText: 'Danny' }).click();
+    await page.waitForFunction(() => window.__castStage?.id === 'danny-tran');
+    await page.locator('.cast-card', { hasText: 'Leila' }).click();
+    await page.waitForFunction(() => window.__castStage?.id === 'leila-farahani' && window.__castStage.lod === 0, null, { timeout: 600000 });
     await page.waitForTimeout(3000);
     const r = await game(page, () => {
       const c = document.querySelector('canvas[aria-label$=", turning"]'); if (!c) return null;
