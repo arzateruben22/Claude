@@ -98,7 +98,11 @@ for (const c of combos) {
       await frames(2);
       Object.assign(info,await page.evaluate(() => {
         const g = window.__game, r = g.renderer.info.render, m = window.__gpuMem.snap();
-        return {q:g.settings.quality, style:g.settings.style, traffic:g.traffic.cars.length, calls:r.calls, tris:r.triangles, tex:m.tex, total:m.total, peak:m.peak, lost:m.lost};
+        // On Ultra, renderer.info may already describe only the last fullscreen pass.
+        // Keep it for comparisons and include the game's accumulated per-frame totals.
+        return {q:g.settings.quality, style:g.settings.style, traffic:g.traffic.cars.length,
+          calls:r.calls, tris:r.triangles, frameCalls:g.perfCalls, frameTris:g.perfTris,
+          tex:m.tex, total:m.total, peak:m.peak, lost:m.lost};
       }));
       if (info.q !== c.q || info.style !== c.st || info.lost) throw Error(JSON.stringify(info));
       const name = `${tag}-${v}-${time}-${c.w}x${c.h}-${c.q === 'low' ? 'retro' : c.q}.jpg`;
