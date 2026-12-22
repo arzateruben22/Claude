@@ -1798,6 +1798,17 @@ The plans are in `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` ("
 Still open: whether the free route to the OC Hypercar closes on Mar 31, 2027 or never closes. I had put it as
 "stop on Mar 31, or never close?", which "yes" does not answer, so the date stands until the owner says.
 
+## 2026-12-21 ~4:25 PM PT: Founders' Road never closes
+
+Asked "should I remove the Mar 31, 2027 closing date, so players can always earn the OC Hypercar for free by
+driving?", the owner:
+
+> Yes remove the closing date
+
+Decided: the free route to the OC Hypercar (400 active miles and a 4:00 Heat 5 chase in one Pursuit run) has no end
+date. The date goes from the rules, the card's words, the store's words and the tests. The goals themselves, the price
+($9.99) and the two-tune rule are unchanged. This closes the question left open in the entry above.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
