@@ -24,15 +24,15 @@ globalThis.matchMedia = () => ({matches:false});
 globalThis.localStorage = {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
 const mod = {};
 new Function('module',js.text)(mod);
-const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitsOf,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
-assert.equal(IDS.length,6);
+const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitsOf,TIERS,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
+assert.equal(IDS.length,10);
 {
   // each set's backdrop is its case rarity's; a mix takes its highest piece's; every top has its own trims at the wheel
-  const {TIERS,tierOf,rankOf,sleeveTrims} = mod.exports;
+  const {tierOf,rankOf,sleeveTrims} = mod.exports;
   for (const k of IDS) assert.equal(TIERS[k], rankOf(k) ?? {nightfall_tailoring:'nightfall',silverline_racing:'silverline'}[k]);
   assert.equal(tierOf(change(change(defaults(),'coastline_tee','classic'),CROWN,'classic','shoes')),'ultra');
   assert.equal(tierOf(defaults()),undefined);
-  for (const top of [...IDS.filter(k=>k!=='coastline_tee').map(k=>LOOKS[k].panels.top),MUSE.top]) for (const t of sleeveTrims(top)) assert(t.grow<=0.007 && t.from<0.13);
+  for (const top of [...IDS.filter(k=>!/_tee$/.test(k)).flatMap(k=>[LOOKS[k].panels.top,MUSE[k]?.top].filter(Boolean))]) for (const t of sleeveTrims(top)) assert(t.grow<=0.007 && t.from<0.13);
   {
     // Retro runs the outfit's patch over the toon shader and turns down one that names the physical shader's own values
     // (src/game/render/style.ts hookFits, onfoot/lot57/retro.ts): it must pass, and the physical one must get the finish
@@ -130,15 +130,16 @@ function mix(id,look,pieces,index=0) {
   for (const item of IDS) {
     const piece = LOOKS[item].panels[slot];
     if (piece) mix(id,change(look,item,'classic',slot),{...pieces,[slot]:piece},index+1);
-    if (item===CROWN && MUSE[slot] && fitsOf(id).includes('muse')) mix(id,change(look,item,'muse',slot),{...pieces,[slot]:MUSE[slot]},index+1);
+    if (MUSE[item]?.[slot] && fitsOf(id).includes('muse')) mix(id,change(look,item,'muse',slot),{...pieces,[slot]:MUSE[item][slot]},index+1);
   }
 }
 for(const id of Object.keys(base)) mix(id,defaults(),{});
-assert.equal(combinations,4*8*6*6*2+4*7*5*5*2);
+// (tops, bottoms, shoes, gloves, each with an empty place: the women with both fits, the men with Classic only)
+assert.equal(combinations,4*16*10*10*3+4*11*7*7*3);
 console.log('PASS',combinations,'slot configurations including defaults on 8 rigs');
 let levels=0, fits=0, maxTris=[0,0,0];
 for(const id of Object.keys(base)) {
-  for (const key of IDS) for (const fit of key===CROWN?fitsOf(id):['classic']) {
+  for (const key of IDS) for (const fit of MUSE[key]?fitsOf(id):['classic']) {
     const selection=change(defaults(),key,fit);
     assert(await equip(id,selection));
     const style=fitted(base[id],saved(id));
@@ -169,12 +170,12 @@ for(const id of Object.keys(base)) {
       assert(a.skinIndex.array.includes(B.handR));
       assert(g.index.array.every(i=>i<a.position.count));
       maxTris[lod]=Math.max(maxTris[lod],p.stats().tris);
-      if(key===CROWN) {
+      if(TIERS[key]==='ultra') {
         assert.equal(p.group.userData.signature,fit);
         const pos=a.position.array.slice(), col=a.color.array.slice();
-        p.signature(true,fit==='classic'?0:600);
+        p.signature(true,key!==CROWN||fit==='classic'?0:600);
         assert.notDeepEqual(a.position.array,pos);
-        p.signature(true,fit==='classic'?1020:600);
+        p.signature(true,key!==CROWN?600:fit==='classic'?1020:600);
         assert.notDeepEqual(a.color.array,col);
         p.signature(true,1200);
         assert.deepEqual(a.position.array,pos);
@@ -197,7 +198,7 @@ for(const id of Object.keys(base)) {
   assert.equal(fitted(base[id],defaults()),base[id]);
 }
 assert.equal(JSON.stringify(base),before);
-assert.equal(levels,156);
+assert.equal(levels,3*(4*(10+5)+4*10));
 console.log('PASS',fits,'fitted looks on 8 rigs,',levels,'meshes, 1 draw each, max triangles LOD 0/1/2',maxTris.join('/'));
 
 // The same event shape as the rewards adapter. Reject a stale response even

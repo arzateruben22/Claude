@@ -351,7 +351,7 @@ load alone (re-run a single failing check with `--check=`). Disk is about 4.6 GB
 
 - **The Tempesta from After Hours Cases (Sunday list item 3): built on local branch `claude/tempesta-cases-2026-12-21`**
   (worktree `.claude/worktrees/tempesta`, from `claude/pursuit-one` e4e4fb813), not pushed, not merged, not live. Epic
-  (tier 3 of 4), 3% a case with nothing owned, its own counter, guaranteed by case 4 (`TEMPESTA` in
+  (tier 3 of 4), 2.25% a case with nothing owned (3% until 2026-12-22), its own counter, guaranteed by case 4 (`TEMPESTA` in
   `src/ultra/rules.ts`); no credits or miles path; never sold directly; owners keep it (`legacyTempesta`,
   `keepTempesta`). Rules: CLAUDE.md third "Never sell power" exception and the "Gems and cases" note; MONETIZATION rule
   3b and "The Tempesta from cases". Checks and frames: PROGRESS 2026-12-21 ~10:15 AM PT (store 19/19 after two test

@@ -232,18 +232,21 @@ The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests
 
   | Tier | Chance | Items (each) |
   | --- | --- | --- |
-  | Common (1 of 4) | 60% | Coastal plate frame 30%, Coastline 30% |
-  | Rare (2 of 4) | 30% | Pacific Tide 15%, Nightwave 15% |
-  | Epic (3 of 4) | 9% | Prism lighting 3%, Prism Street 3%, **Tempesta 3%** |
-  | Ultra (4 of 4) | 1% | Aurora 0.5%, Black Crown 0.5% |
+  | Common (1 of 4) | 60% | Coastal plate frame 20%, Coastline 20%, Orange Grove 20% |
+  | Rare (2 of 4) | 30% | Pacific Tide 10%, Nightwave 10%, Pier Club 10% |
+  | Epic (3 of 4) | 9% | Prism lighting 2.25%, Prism Street 2.25%, Santa Ana 2.25%, **Tempesta 2.25%** |
+  | Ultra (4 of 4) | 1% | Aurora, Black Crown, High Tide: a third of 1% each (shown as 0.33%) |
 
   An item you own drops out and its share goes to the rest of its tier (all owned: that tier's Style Credits). On the
-  Epic guarantee (8th case) Epic is 99% and the Tempesta 33%. After 12 misses Ultra is 10% (Common 51%).
+  Epic guarantee (8th case) Epic is 99% and the Tempesta 24.75%. After 12 misses Ultra is 10% (Common 51%).
 - **The Tempesta's guarantee: case 4.** Its counter counts every case opened without it, bought or earned; on the open
   that would make it 4, the case is the Tempesta (100%). If the Ultra guarantee (24) would land on that same open, the
   Tempesta comes one case earlier, so both promises hold. Once owned (from a case, or from before the change) the counter
   stops and the Tempesta can never come again as the guaranteed item; a later Epic draw converts like any owned item.
-  The chance it comes before the guarantee from fresh: 1 − 0.97³ ≈ 8.7%.
+  The chance it comes before the guarantee from fresh: 1 − 0.9775³ ≈ 6.6%. (3% a case and 8.7% until
+  2026-12-22, when Orange Grove, Pier Club, Santa Ana and High Tide joined, one per rarity; the case-4 guarantee is
+  unchanged. A case already held keeps the items and odds it was issued with, and the Rewards screen then shows a new
+  case's own table beside it.)
 - **Why 4: two Pacific weeks of six weekly goals (within the owner's "about 10 hours"), from the real earn rates in the code.**
   - Earned cases: weekly goals 3 and 6 each give a case (`rules.ts` `progress()`, `current.length===3 || 6`): **2 a
     week**, for everyone, whatever their age or country (opening an earned case needs no purchase).
