@@ -7,7 +7,7 @@
 // too, without a file or a blob URL each: every one becomes a function in a second module script, registered by name
 // and run on its first import (unpacked first: below); the entry hands its exports to the chunks that import from it (see foldChunks below).
 // Packed (scripts/pack.mjs, 2026-12-22: the artifact page may be 16 MiB at most): text that gets smaller goes in as gzip.
-//   SINGLE_FILE_PACK=none | chunks | all   nothing, the on-demand chunks, or the entry as well (default: DEFAULT_PACK)
+//   SINGLE_FILE_PACK=none | chunks | all   nothing, the on-demand chunks, or the entry as well (default: DEFAULT_PACK, the chunks alone here)
 //   SINGLE_FILE_OUT=dir                    write the pages there instead of dist/ (tests/single-file-pack.mjs)
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +16,7 @@ import { fontFaces } from './fonts.mjs';
 import { pack } from './pack.mjs';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
-const DEFAULT_PACK = 'all';
+const DEFAULT_PACK = 'chunks';
 const PACK = process.env.SINGLE_FILE_PACK || DEFAULT_PACK, out = process.env.SINGLE_FILE_OUT || dist;
 if (!['none', 'chunks', 'all'].includes(PACK)) throw new Error(`single-file: SINGLE_FILE_PACK=${PACK}`);
 const assets = join(dist, 'assets');
