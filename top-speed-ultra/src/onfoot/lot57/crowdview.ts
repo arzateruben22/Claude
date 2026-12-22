@@ -98,13 +98,17 @@ class BuildPool {
   }
   /** nearest first: the page re-ranks the waiting jobs as you move */
   rank(f: (gen: number, id: number) => number) { for (const j of this.queue) this.prio.set(j.job, f(j.gen, j.id)); }
-  drop(gen: number) { this.queue = this.queue.filter((j) => j.gen !== gen); }
+  drop(gen: number) {
+    for (const j of this.queue) if (j.gen === gen) this.prio.delete(j.job);
+    this.queue = this.queue.filter((j) => j.gen !== gen);
+  }
   private kick() {
     for (let i = 0; i < this.workers.length; i++) {
       if (this.busy[i] || !this.queue.length) continue;
       let bi = 0;
       for (let k = 1; k < this.queue.length; k++) if ((this.prio.get(this.queue[k].job) ?? 0) < (this.prio.get(this.queue[bi].job) ?? 0)) bi = k;
       const job = this.queue.splice(bi, 1)[0];
+      this.prio.delete(job.job);
       this.busy[i] = true;
       this.workers[i].postMessage(job);
     }
@@ -282,7 +286,7 @@ export class PeopleView {
     // cards as one bare square at the origin and the soft shadows as opaque tiles: both sit those passes out)
     skipOverrides(this.imp, () => this.impGeo.instanceCount, (k) => { this.impGeo.instanceCount = k; });
     skipOverrides(this.blobs, () => this.blobs.count, (k) => { this.blobs.count = k; });
-    getPool().onDone = (d) => this.done(d);
+    getPool().onDone = this.receive;
   }
 
   // ------------------------------------------------------------------------------------------ people in, bodies back
@@ -306,6 +310,7 @@ export class PeopleView {
   /** for comparison shots: everyone in view as impostors, or as bodies (no budget), or as the budget decides */
   force: 'auto' | 'imp' | 'body' = 'auto';
   get workers() { const P = getPool(); return P.ok ? 'ok' : P.why || 'none'; }
+  private readonly receive = (d: BuildDone) => this.done(d);
   private done(d: BuildDone) {
     if (d.gen !== this.gen) return;
     this.stats.workerMs.push(d.ms);
@@ -553,7 +558,10 @@ export class PeopleView {
   trisOf(n: ViewNpc) { return n.rep === 'm1' ? n.tris1 : n.rep === 'm2' ? n.tris2 : n.rep === 'm0' ? n.p.stats().tris : n.rep === 'imp' ? 2 : 0; }
 
   dispose() {
-    getPool().drop(this.gen);
+    const pool = getPool();
+    pool.drop(this.gen);
+    // A later visit may already own the shared workers.
+    if (pool.onDone === this.receive) pool.onDone = () => {};
     this.rt.dispose(); this.ss.dispose(); this.impGeo.dispose(); (this.imp.material as THREE.Material).dispose();
     this.blobs.geometry.dispose(); (this.blobs.material as THREE.MeshBasicMaterial).map?.dispose(); (this.blobs.material as THREE.Material).dispose();
     for (const n of this.byId.values()) if (n.m1 && n.m1.name === 'lod1-view') n.m1.geometry.dispose();

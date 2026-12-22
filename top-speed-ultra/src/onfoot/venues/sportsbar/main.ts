@@ -996,9 +996,9 @@ async function main() {
   };
   const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
   const frame = (now: number) => {
-    if (embed?.dead) return;
+    if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
-    if (embed?.crossing && !embed.crossing.canDrawLot()) {
+    if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
@@ -1144,13 +1144,13 @@ async function main() {
   { const tv = scene.getObjectByName('bar-screens-tv') as THREE.Mesh | undefined; if (tv) barLook.bind([tv]); }
   applyQuality(quality, false);
   // (2026-12-21) Chad's "Fan Club" (fans.ts): the button shows only when you play Chad
-  const fans = new BarFans({
+  const fans = track(() => new BarFans({
     life, player, camera, canvas, scene, isChad: choice.character === 'chad', avatar: () => person, view: () => view,
     walkable: (x, z) => grid.isFree(x, z), open: () => open, paused: () => hud.paused, reduced: () => reduced,
     busy: () => hud.orderOpen || barHud.anySheet() || barHud.radialOpen || life.chat.open || life.idCard.open,
     volume: () => (hud.paused ? 0 : sound.mix.effects),
-  });
-  embed?.onDispose?.(() => fans.sound.dispose());
+  }));
+  embed?.onDispose?.(() => { fans.button.dispose(); fans.sound.dispose(); });
   // S4: the sound, made in code (audio.ts); it starts on the first tap or key
   track(() => sound.attach({ life, F, camera, quality: () => quality, indoor: indoorAt, open: () => open, night: () => night, dance: () => open && night > 0.2 && life.gameNightNow(), freeway: streams.paths }));
   // S4's repair: leaving the venue releases what S4's look and sound made (look.ts, audio.ts dispose()). The page today

@@ -1,5 +1,44 @@
 # Project OC: progress log
 
+## Anaheim trip cleanup and reruns · PR #60 · December 22, 2026 · 1:29 AM PT
+
+On the matching 15,183,701-byte build the staged run had 99 frames with 31–32 traffic cars and no holds, repeats, covers, blackouts or fades. Callback peaks were 57.6/35.8 ms at Diamond Boulevard and 63.8/39.8 ms at Vega & Vinnie's. Raw gaps of 2400.0/3516.4 and 1550.0/2083.3 ms failed the 250 ms check. Transitions and all 35 rolling approaches passed again.
+
+`npm test -- --only=boot,venues,venues-trips,phone` passed **101/102** in 67 min 18 s. Both prior failures passed. South Claudina reversed 9.6 m and South Dupont 62.1 m with zero ticks off pavement. The I-5 South prompt routed through the exit and back toward an entrance. Phone switches peaked at 266.5 and 266.9 MB. The one failure measured heap at 123.7 → 179.7 → 228.8 → 277.6 MB. The new Fan Club listener was keeping the previous walking scene alive. Both venues now register it through the visit’s cleanup scope as on #57. TypeScript and build passed on this correction at 15,183,717 bytes.
+
+The first correction was insufficient. `npm test -- --only=venues,venues-trips` passed 24/25. The same check still failed at 123.9 → 179.7 → 228.8 → 277.6 MB. A browser heap snapshot showed two live references after Drive. The shared car paint held a material listener and the retired canvas. The crowd worker kept its old completion callback. The latest build detaches both, releases the fan button and removes completed or cancelled worker priorities. Two new material regression cases failed on the prior code and passed after this change.
+
+On `a4ba7848` TypeScript and build passed (15,184,200 bytes). Warmup tests passed 14/14. `npm test -- --only=venues-trips` passed **4/4**. Heap before the trips was 123.7 MB. Afterward it was **131.1 → 131.7 → 131.8 MB**. All three returns used 178 renderer geometries, 190 scene geometries, 68 textures and 248 programs. Both reverse maneuvers stayed on pavement. The exit and entrance prompts worked, with zero page errors. This was a targeted rerun of the failing group.
+
+Remaining verification is the raw display timing on physical hardware. No software exemption was added. The Overture gaps and pending integrations described above remain.
+
+## Anaheim parking handoff · PR #60 · December 21, 2026 · 10:17 PM PT
+
+Both direct-entry and rolling-approach tests passed on the repaired ramps. 35/35 entry poses, 48/48 returns, 816 return frames and 4,092 retained drivers. `anaheim-pursuit` passed both street escapes. `transitions` passed on Retro Low 375 with six counts of 32 live cars. The overlap budget passed at 95.9 MiB initially, 266.1 MiB peak and 102.4 MiB on recovery.
+
+Immediate Get out on three dedicated software-rendering cores initially failed the script gate at 271.7 ms. This branch now includes the same two-frame handoff used by #58 and #57. The outgoing view releases its resources after it draws. The incoming view starts on the next tick. Added the callback-order and release tests. Cabin step and warmup passed **16/16**. TypeScript and build passed at 15,183,701 bytes. The isolated repeat showed no holds, repeated frames, blackouts, covers or fades in 132 frames, with at least 17 traffic cars.
+
+| Immediate Get out, out / back (ms) | Earlier script | New script | Earlier raw gaps | New raw gaps |
+|---|---:|---:|---:|---:|
+| Diamond Boulevard | 230.3 / 244.0 | 162.0 / 39.0 | 5399.8 / 2483.2 | 6299.8 / 2333.2 |
+| Vega & Vinnie’s | 271.7 / 132.3 | 191.9 / 52.7 | 2250.0 / 2216.6 | 4399.8 / 2049.9 |
+
+All four callbacks met 250 ms. The command exited 1 because the raw display gaps still exceeded 250 ms. Both outgoing gaps rose and both return gaps fell. The largest pixel read measured 6189.1 ms. SwiftShader cannot establish actual iPhone frame times.
+
+## Anaheim exits and phone drives · PR #60 · December 21, 2026 · 8:31 PM PT
+
+The phone approach matrix passed 224/224 at 390 × 844 across all ten streets, day and night, Retro and Ultra, with traffic. Reviewed the frames and published ten matched sheets under `control/gfx/anaheim-grid-2026-12-21/`. The outlying blocks are sparse on La Palma and Ball. The city budget passed at 95.0 MiB initially and 222.7 MiB peak through preset switches and recovery. Both Pursuit escapes passed unranked without abrupt stops.
+
+The first rolling approach run found that freeway returns intercepted ramps 234 and 1256. Free Drive now keeps the car and traffic on the mapped exit and hides that loop mesh while street access is open. The fallback sweep retained 221/221 player and 442/442 AI returns. The new dual-mode probes passed at 100 stations with 200 AI samples. TypeScript and the production build passed at 15,183,035 bytes. An intermittent arrival assertion at exit 1142 caught the initial boot screen at 100%. The test now waits for first boot to finish before its synchronous sweep and reports any in-drive cover. Two consecutive reruns passed 35/35 handoffs, all 85 routed frames, five venue plans and both in-place refusals.
+
+## Arterial review · #60 · December 21, 2026 · 6:09 PM PT
+
+Retained all 971 original lane counts and removed the median-width inference. Tapered collision and painted edges over 40 m. Rebuilt furniture, aprons, towers and footprints, restored activity coordinates and adjusted traffic when a stationary car obstructs the street. Streamed sign work by tile. Reinstated strict ramp-mouth measurements and fixed route totals. The older browser build failed two venue checks. Each lot now starts with independent populated traffic, and direct exit fixture placement refreshes navigation before checking the UI.
+
+On fb20bbb2, TypeScript and production build passed (15,128,360 bytes). The first CPU sweep passed 32/35. Fixed apron clearance, a stripe crossing and a stale tower bake. The full rerun passed 35/35 including all eight reported failures. All 634 lanes across 270 width changes at 20 m/s stayed below crash strength. Peak wall contact 5.88 m/s, minimum speed 14.14 m/s. The 28 directional drives covered 904/904 links. The estimated 14-exit median CPU setup and first tile update fell from 162.41 to 75.79 ms with canvas drawing mocked. These are software checks.
+
+The first 390 × 844 Free Drive matrix passed 224/224 frames with moving traffic. It covered 56 lane approaches per condition in Retro Low and Ultra by day and night. See control/gfx/anaheim-grid-2026-12-21/. The wider pavement revealed 114 masts inside the new edge. With the masts and their cabinets relocated, all 695 corner checks passed with at least 0.381 m clearance rounded, both with and without ramps. TypeScript passed, production build 15,128,828 bytes. The full CPU suite passed 35/35 again. The original browser regression on the older build passed 93/95. A reverse out of the lot and the exit prompt failed. The repeat uses a fresh traffic seed for each venue, verifies traffic presence, and synchronizes the route after placement. Both existing pacing limits remain, with a further 250 ms tap-handler check.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
@@ -64,6 +103,17 @@ playable." Full write-up, every number before and after, what was tried and reve
   patrol comes back on at `g.start()`), 1 of 8 seeds on both builds, 0 of 8 with the patrol off as in the first
   check. Regression five groups 119/119, transitions PASS, dynamics 2984/0. Owner decisions left: the car follows
   gentle freeway bends by itself, and the step in stick response at about 30 %.
+
+## Anaheim street grid · #60 · December 21, 2026 · 1:20 PM PT
+
+* Added 639 links to reach 1,610, with three new starts, 35 exit joins and 48 entrance joins. Named drivable metres on the ten arterials increased from 64,377 to 150,647 (sum of rounded StreetGraph lengths, one per carriageway). The clipped Overture extracts still require mapped detours around gaps on Ball and Orangewood and a short connecting road on Anaheim Boulevard. The source does not cover two westbound CA-91 joins at Brookhurst and Euclid. Two stubs do not meet the 55 m approach minimum.
+* Street paths and markings use 3.60 m lanes. Through lanes per side are 3 for Lincoln, Euclid, Brookhurst and State College, 2–3 for La Palma, Ball and Orangewood, 3–4 for Harbor and Katella, and 2–3 plus eight single-lane connectors on Anaheim Boulevard. These are inferred from class and separation. The map has no lane counts or turn-pocket tags. Observed signals cover 107 junctions and speed tags 444 links. La Palma, Euclid and Brookhurst have no speed tags. Other light locations and timing are simulated. Additional shopfronts are fictional.
+* `tests/anaheim-grid-drive.mjs` passed 28 runs, 904/904 named links, 2,672,675 ticks, minimum 4.8 m/s. The isolated CPU sweeps cover 241,329 m with overlaps. Ten 390 × 844 Free Drive frames with 27–32 cars are in `control/gfx/anaheim-grid-2026-12-21/`. `anaheim-grid-lanes` passed 12/12, `-limits` 4/4, `-junctions` 3,502 map spans and 69 crossings, `-pockets` all 101 turn guides, and `-signs` 829 name blades and 193 posted limits.
+* `anaheim-turnarounds` passed 97 loops, 266 player and 194 traffic/patrol runs. `anaheim-graph` and `anaheim-shoulders` passed 83 seams with 0 mm peak shoulder mismatch. After correcting corners at 296 and 899 and shifting four guide posts, `anaheim-side-streets` passed 61 steering approaches over 160,287 ticks. `anaheim-network` passed 8 venue drives, 9 through-ramp guards and 70 itineraries. `anaheim-navigation` passed 140 routes and 14 expected refusals. `anaheim-entrances-data` passed all seven starts to all 48 entrances.
+* The first type check and build failed on the player signal snapshot type. Fixed it to read the active path’s lane width. `npx tsc --noEmit` and `npm run build` passed (15,076,612 bytes). `tests/transitions.mjs` passed on Retro Low at 375 with 32 cars at all six samples and no relocation, veil or loading ticks across 42 frames.
+* **2:14 PM PT.** `node tests/anaheim-budget.mjs` passed. Largest of 1,179 tile windows was 5,048,094 bytes. Retro Low used 95.0 MiB, peak 120.7. Both Ultra cycles peaked at 222.7 MiB, with 101.2 MiB on return to Low and 14 cars. `node tests/anaheim-overlap-budget.mjs` passed at 95.9 MiB, 113.6 peak in Low, 266.0 peak in Ultra and 102.4 on return. Car counts 23/23/32. Neither test lost context.
+* `node tests/anaheim-park.mjs` **exited 1 on timing** at 375, Retro Low. Both trips passed pose, live traffic, visibility and continuity checks. Across 187 observed ticks, 129 handoff frames had no holds, repeats or covers. Taproom out/back script peaks were 224.9/180.1 ms, bar 265.2/424.8 ms. Raw gaps were 11,666.1/7,299.6 and 10,266.3/5,999.7 ms on SwiftShader. This grid branch does not include the staged handoff changes in #57 and #58.
+* An initial traffic failure also reproduced on the frozen base. A tap initiated from a callback after rendering could count the rest of that same tick as an undrawn frame with zero cars. The test now dispatches the tap as a separate input task, checks the parked image before WebGL discards it, and measures traffic independently on every callback. Both timing limits stay at 250 ms.
 
 ## Anaheim neon pass 2, review and repair · 2026-12-21 ~12:35 AM PT · `claude/anaheim-neon2-2026-12-20` (local, not pushed, not merged)
 

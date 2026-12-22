@@ -60,6 +60,8 @@ await page.addInitScript(({quality,style}) => {
       frames.push(frame);
     }
     frame.script = (frame.script ?? 0) + script;
+    // Count population even on a missed draw. Both checks must stand alone.
+    frame.liveTraffic=Math.min(frame.liveTraffic ?? Infinity,g.traffic.cars.length);
     const visible = node => {
       if(!node.getClientRects().length)return false;
       for(let n=node;n;n=n.parentElement) {
@@ -88,7 +90,6 @@ await page.addInitScript(({quality,style}) => {
     frame.covered ||= !!document.querySelector('[data-arrival]') || !!document.querySelector('[data-veil][style*="opacity: 1"]') ||
       !!(live && document.querySelector('#onfoot-host #loading')?.getBoundingClientRect().width);
     frame.cam=g.crossing?.progress;
-    frame.liveTraffic=g.traffic.cars.length;
   });
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality,style, adaptive: false, qualityChosen: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
@@ -188,13 +189,21 @@ async function visit(id, link, s, lane) {
     const ctx=c.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(t.cv,0,0,w,h);
     const parked=ctx.getImageData(0,0,w,h);
+    // WebGL can discard the parked pixels once this callback returns.
+    if (!parked.data.some((value,i)=>i%4!==3 && value>32)) throw Error('Blank parked capture');
+    // Arm the recorder before yielding to the tap task. The parked
+    // callback batch completes with no simulated tap in the middle of it.
     t.film={w,h,ctx,parked,out:[],back:[]};
     t.curtain = new MutationObserver(records => {
       for (const r of records) for (const node of r.addedNodes)
         if (node.nodeType===1 && node.hasAttribute('data-arrival')) audit.surfaces++;
     });
     t.curtain.observe(document.body,{childList:true});
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const pressed=performance.now();
     document.querySelector('.venue-park .getout').click();
+    audit.pressMs=performance.now()-pressed;
+    if(audit.pressMs>250) throw Error('Get out button blocked for '+audit.pressMs+' ms');
     // While the venue warms, a CSS resize must not clear the buffer.
     const width=g.applied.w;
     g.applied.w=0;
@@ -279,7 +288,10 @@ async function visit(id, link, s, lane) {
       const maxScript=+Math.max(0,...frames.map(f=>f.script??0)).toFixed(1);
       // (maxRead: the test's own pixel read, a diagnostic only; never subtracted from maxGap. codex/drive-lots 8129c63ea)
       const maxRead=+Math.max(0,...frames.map(f=>f.readMs??0)).toFixed(1);
-      return {maxGap,maxScript,maxRead,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
+      // Identify the expensive tick without adding any work to the callback.
+      const peak=frames.reduce((a,b)=>!a || b.script>a.script ? b : a,null);
+      const peakTick=peak && {index:frames.indexOf(peak),kind:peak.kind,progress:peak.cam};
+      return {maxGap,maxScript,maxRead,peakTick,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
     }
     const a=draw(out,0), b=draw(back,rows(out.length)*h+4);
     const jpeg=film.toDataURL('image/jpeg',.8).split(',')[1];

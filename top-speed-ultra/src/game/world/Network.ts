@@ -9,6 +9,7 @@ import { limitProfile, PIN } from './Profile';
 import { clamp } from '../util';
 import raw from '../../data/oc-network.json';
 import baked from '../../data/oc-levels.json';
+import entrances from '../../data/anaheim/drive-entrances.json';
 
 interface RawPath { k: 'm' | 'l'; n: number; p: number[]; lanes: number; route?: string; dir?: string; name?: string; conn?: number }
 interface RawSign { p: number; i: number; side: 'L' | 'R'; ramp: number; text: string[] }
@@ -69,6 +70,9 @@ const END_CLEAR = 0.5;
 const cellKey = (cx: number, cz: number) => (cx + 4096) * 8192 + (cz + 4096);
 
 export class Network {
+  // A terminal ramp can have both a mapped street and a fallback loop.
+  // Query the current run so a cached road chunk survives mode changes.
+  streetExitOpen?: (ramp: Path) => boolean;
   readonly paths: Path[] = [];
   readonly mains: Path[] = [];
   readonly signs: Sign[] = [];
@@ -100,7 +104,11 @@ export class Network {
         x += rp.p[i * 3]; z += rp.p[i * 3 + 1]; y += rp.p[i * 3 + 2];
         ctrl[i * 3] = x / 10; ctrl[i * 3 + 1] = z / 10; ctrl[i * 3 + 2] = y / 10;
       }
-      const p = new Path(id, rp.k, rp.lanes, ctrl, rp.route ?? null, rp.dir ?? null, rp.name ?? null, !!rp.conn);
+      // Nine ramp chains run across a mapped street. The ordinary on-ramps
+      // already start exactly at their junction and need no adjustment.
+      const cut = (entrances as Record<number, number[]>)[id];
+      const pin = cut?.[2] ? { x: cut[0] / 10, z: cut[1] / 10, s: cut[2] } : undefined;
+      const p = new Path(id, rp.k, rp.lanes, ctrl, rp.route ?? null, rp.dir ?? null, rp.name ?? null, !!rp.conn, LANE_W, pin);
       if (p.main) { p.label = `${p.route!.startsWith('I-') ? 'I-' : 'CA-'}${ROUTE_LABEL[p.route!]} ${DIR_WORD[p.dir!]}`; this.mains.push(p); }
       p.lanesClear = p.main || GO_TO_RAMPS.has(id);
       this.paths.push(p);

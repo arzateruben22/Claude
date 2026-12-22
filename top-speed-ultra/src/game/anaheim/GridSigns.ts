@@ -1,0 +1,84 @@
+// Route confirmation after a crossing, on the driver's right. These panels share
+// the existing junction atlas and draw. Speeds come only from the matched road.
+import { key, type StreetGraph } from './StreetGraph';
+import type { Path } from '../world/Path';
+
+const arterial = /^(?:(?:East|West|North|South) )?(?:(?:La Palma|Lincoln|Katella|Orangewood) Avenue|Ball Road|(?:Euclid|Brookhurst) Street|(?:Harbor|Anaheim|State College) Boulevard)$/;
+export const onGrid = (name:string) => arterial.test(name);
+export type GridPanel = { path:Path; s:number; offset:number; label:string; mph?:number };
+// The graph already indexes every link into the tiles within 24 m of its
+// centre line. Find candidates there, then give the actual post to one tile.
+export function gridPanels(graph:StreetGraph, id:number) {
+  const panels:GridPanel[] = [];
+  const roads=graph.cells.get(id);
+  if (!roads) return panels;
+  for (const road of roads) {
+    if (road.arrival || road.departure || !onGrid(road.label)) continue;
+    const length = road.path().len;
+    if (length < 94) continue;
+    for (const back of road.twoWay ? [false,true] : [false]) {
+      const path=road.path(back);
+      // Leave room for the stop line and the approach to the next intersection.
+      for (let s=38; s<length-48; s+=350) {
+        // Measure the setback from the paved edge, including a lane taper.
+        const offset=road.halfWidth(back ? length-s : s)+.92;
+        const pos=path.at(s,offset);
+        if (key(pos.x,pos.z)!==id || roads.some(r=>r!==road && r.gap(pos.x,pos.z,true)<1.45)) continue;
+        panels.push({path,s,offset,label:road.label,mph:road.speedLimit});
+      }
+    }
+  }
+  return panels;
+}
+
+// Reserve the pair of rows immediately above the venue art for the posted
+// limits. No separate material, font, texture allocation or shader variant.
+const y=800, w=56, h=76;
+export function paintLimits(c:CanvasRenderingContext2D,speeds:StreetGraph['data']['speedLimits']) {
+  const slots = new Map<number,number>();
+  c.save();
+  c.fillStyle='#808783'; c.fillRect(1000,y,24,h);
+  for(const mph of Object.values(speeds)) {
+    if(!mph || slots.has(mph)) continue;
+    const x=slots.size*w;
+    if (x+w>1000) throw Error('Speed plates exceed the shared street sheet');
+    slots.set(mph,x);
+    c.fillStyle='#fafbf6'; c.fillRect(x,y,w,h);
+    c.strokeStyle='#10171b'; c.lineWidth=2;
+    c.beginPath(); c.roundRect(x+3,y+3,w-6,h-6,4); c.stroke();
+    c.textAlign='center'; c.textBaseline='alphabetic'; c.fillStyle='#10171b';
+    c.font='bold 12px Arial, sans-serif';
+    c.fillText('SPEED',x+28,y+18,43); c.fillText('LIMIT',x+28,y+30,43);
+    c.font='bold 36px Arial, sans-serif'; c.fillText(String(mph),x+28,y+64,42);
+  }
+  c.restore();
+  return slots;
+}
+
+type Slot = {u:number;v:number;width:number};
+const front=[0,2,1,0,3,2], back=[0,1,2,0,2,3];
+export function gridPanelMesh(row:GridPanel[],names:Map<string,Slot>,limits:Map<number,number>,pos:number[],uv:number[]) {
+  for(const {path,s,offset,label,mph} of row) {
+    const name=names.get(label);
+    if (!name) continue;
+    const p=path.at(s,offset), sn=Math.sin(p.h), cs=Math.cos(p.h);
+    function panel(half:number,low:number,high:number,u:number,v:number,du:number,dv:number) {
+      // The reverse is unlettered galvanised sheet. Keep the support visible
+      // from either direction and behind the face, including at night.
+      for (const side of [front,back]) for (const i of side) {
+        const r=i===1||i===2, bottom=i>1, d=r ? half : -half;
+        pos.push(p.x+d*cs,bottom ? low : high,p.z-d*sn);
+        if (side===front && du) uv.push(u+(r ? du : 0),v-(bottom ? dv : 0));
+        else uv.push(1012/1024,1-838/1024);
+      }
+    }
+    const speed=mph && limits.get(mph);
+    panel(.055,0,3.13,0,0,0,0);
+    panel(1.42,3.13,3.7,name.u+.001,name.v-.001,name.width-.002,38/1024);
+    if (speed!==undefined) {
+      const from=pos.length;
+      panel(.49,1.63,2.96,(speed+1)/1024,1-(y+1)/1024,(w-2)/1024,(h-2)/1024);
+      for(let i=from;i<pos.length;i+=3){pos[i]-=.045*sn;pos[i+2]-=.045*cs;}
+    }
+  }
+}

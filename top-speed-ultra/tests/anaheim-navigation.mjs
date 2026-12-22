@@ -29,7 +29,7 @@ for(const target of [...net.mains,...VENUES]) {
   for(const {path,s} of starts) {
     if(gaps.has(target.label)) {
       assert(!nav.plan(path,s));
-      for(const {departure:{ramp,station}} of graph.ramps) assert(!net.route(ramp,station,target));
+      for(const {departure:{ramp,rampStation}} of graph.ramps) assert(!net.route(ramp,rampStation,target));
       assert(net.paths.some(p=>!p.main && !p.prev && !p.inc.length && net.leadsTo(p)===target.label && net.route(p,4,target)));
       unreachable++;
       continue;
@@ -61,9 +61,9 @@ for(const target of [...net.mains,...VENUES]) {
       turns++;
     }
     if(target.main) {
-      const {ramp,station}=edge(last.path).departure;
+      const {ramp,station,rampStation}=edge(last.path).departure;
       assert.equal(station,last.end);
-      assert(net.route(ramp,station,target)?.length);
+      assert(net.route(ramp,rampStation,target)?.length);
     } else {
       const {x,z}=last.path.sample(last.end);
       assert.equal(last.path.label,target.id==='lot57' ? LOT57_ROAD : BAR_ROAD);
@@ -72,8 +72,13 @@ for(const target of [...net.mains,...VENUES]) {
     routes++;
   }
 }
-assert.equal(routes,80); // four street starts, including the cantina aisle
-assert.equal(unreachable,8);
+assert.equal(starts.length,7);
+// Seven starts, 20 directed mainlines (two disconnected) and two venues.
+// Guard the inventory independently of the data the planner iterates.
+assert.equal(net.mains.length,20);
+assert.deepEqual(VENUES.map(v=>v.id),['lot57','stoppage']);
+assert.equal(routes,140);
+assert.equal(unreachable,14);
 
 // Both directions must take the direct exit, including I-5 South's second ramp.
 const freeway=[];
@@ -94,7 +99,7 @@ for (const [venue,main,ramp] of [[0,9,1142],[0,8,562],[0,0,1264],[1,0,124],[1,1,
   assert(reroute.plan(entry,street.graph.entry.arrival.station));
   const final=reroute.legs.at(-1);
   const exit=street.graph.links[(-final.path.id-1)>>1].departure;
-  assert(exit && net.route(exit.ramp,exit.station,east)?.length);
+  assert(exit && net.route(exit.ramp,exit.rampStation,east)?.length);
   freeway.push(plan.target.id);
   street.dispose();
 }

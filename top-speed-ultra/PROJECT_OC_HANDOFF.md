@@ -5,6 +5,22 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Anaheim trip cleanup and reruns · PR #60 · December 22, 2026 · 1:29 AM PT
+
+Keep the paint listener cleanup and worker callback release on both venue branches. Repeat the staged and immediate display timing checks on the owner's iPhone. They passed callbacks and failed raw display intervals under SwiftShader. Preserve the 397 m Ball Road and 275 m Orangewood mapped gaps and detours until licensed data is available.
+
+## Anaheim parking handoff · PR #60 · December 21, 2026 · 10:17 PM PT
+
+Retain the common two-frame CabinStep when combining with #58 and #57. The raw gaps failed on SwiftShader even after the callback peak dropped to 191.9 ms. Get a phone trace before calling the transitions smooth.
+
+## Anaheim exits and phone drives · PR #60 · December 21, 2026 · 8:31 PM PT
+
+Keep the mapped streets open at 234 and 1256 in Free Drive. Compare the isolated staged and immediate Park timings with the shared run before review. Reassess the outer blocks after Neon 3.
+
+## Arterial review · #60 · December 21, 2026 · 6:09 PM PT
+
+Ball Road has a 397 m gap and Orangewood a 275 m gap. Use signed returns or the mapped detours pending approved Overture data. The counts are estimates. Auto-drive can hand back at Brookhurst. Repeat neon3 and Cops and Robbers when those branches land. Verify all apparent stalls on device.
+
 ## State at 2026-12-21 ~5:26 PM PT (read this first)
 
 **The owner wants to move to a new conversation as soon as it is safe** ("Lmk when to transfer into a different

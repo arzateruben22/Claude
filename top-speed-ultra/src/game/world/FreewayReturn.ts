@@ -224,6 +224,9 @@ export function returnOpening(net:Network,target:Path,s:number) {
 export function followReturn(net:Network,car:CarPhysics,road:Path,dt:number) {
   if(road.next && !(road instanceof FreewayReturn)) return;
   if(road.end-car.s>300 && !(road instanceof FreewayReturn)) return;
+  // The fallback begins 75 m from the end, before the 30 m city seam.
+  // Stay on the exit through the preview whenever the streets are open.
+  if(!(road instanceof FreewayReturn) && net.streetExitOpen?.(road)) return;
   const lane=road instanceof FreewayReturn?road:freewayReturn(net,road);
   if(!lane) return;
   const gap=lane===road?0:Math.max(0,lane.fromS-car.s);
@@ -243,7 +246,7 @@ export function transferReturn(net:Network,c:TrafficCar) {
     }
     return true;
   }
-  if(p.next || c.s<p.end-76) return false;
+  if(p.next || c.s<p.end-76 || net.streetExitOpen?.(p)) return false;
   const lane=freewayReturn(net,p);
   if(!lane || c.s<lane.fromS) return false;
   c.path=lane; c.ps=c.s=c.s-lane.fromS;

@@ -384,15 +384,15 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     return (open ? lit : 0.04 * night) * (pointLights.length ? 0.55 : 1);
   };
   wireCrowd(crowd);
-  fans = new LotFans({
+  fans = track(() => new LotFans({
     player, hud, doings, crowd: () => crowd, camera, canvas, scene, isChad: choice.character === 'chad', avatar: () => person,
     route: (ax, az, bx, bz) => (grid.clear(ax, az, bx, bz) ? [[ax, az], [bx, bz]] : grid.path(ax, az, bx, bz, 40000)),
     walkable: (x, z) => grid.isFree(x, z), open: () => open, reduced: () => reduced,
     volume: () => (hud.paused ? 0 : patioSound.effectsVolume()), refreshPeople: () => grid.computeFree(set, true, peopleNow()),
-  });
+  }));
   doings.fanHello = (members, by) => fans?.greeting(members, by, true) ?? null;
   doings.fanBusy = () => !!fans?.club.busy;
-  embed?.onDispose(() => fans?.sound.dispose());
+  embed?.onDispose(() => { fans?.button.dispose(); fans?.sound.dispose(); });
   // Ultra: the first of each group up close (lot57/npcs.ts buildCloseUps), built now rather than mid-play
   let closeUpsPending = false;
   const wantCloseUps = (qq: Quality) => {
@@ -806,9 +806,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const flareAhead = () => { if (postChain()) env.compileFlare(); };
   const retroAhead = () => look.warmRetro();
   const frame = (now: number) => {
-    if (embed?.dead) return;
+    if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
-    if (embed?.crossing && !embed.crossing.canDrawLot()) {
+    if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead]);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
