@@ -56,6 +56,7 @@ for (const size of flag('size', '390x844,844x390').split(',')) for (const time o
   const stage = (m, v = 12) => page.evaluate(([m, v]) => { const g = window.__game, q = g.tag.bot.unit; g.tag.bot.hold = 1e9; g.placeCar(q.path, q.s - m, q.path.laneOf(q.d), v); }, [m, v]);
   await stage(15, 0); await page.evaluate(() => window.__game.fastForward(0.3, { throttle: 0, brake: 0 }));
   await show('reach', 8, 33);
+  await page.evaluate(() => window.__game.tagEvent({ kind: 'shake', by: 0 })); await show('moment', 3); await page.evaluate(() => { window.__game.tag.moment = null; });
   await page.evaluate(() => { const g = window.__game; g.splashTap(); g.fastForward(0.17, { throttle: 0, brake: 0 }); });
   await show('ball', 3);
   await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 40 && !g.tag.paint.landed[0]; i++) g.fastForward(1 / 60, { throttle: 0, brake: 0 }); });

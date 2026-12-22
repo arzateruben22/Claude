@@ -28,12 +28,19 @@ try {
     g.endTag();
     const start = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(start.path, start.s, 0, 0); let door = 0; const doors = 12;
     for (let i = 0; i < doors; i++) { g.fastForward(6, still); g.tagFirst = 1; g.startTag(); const d = g.lotDoorFor(); if (d && g.tag.bot.enterAt(d.path, d.s)) door++; g.endTag(); }
-    return { out, door, doors };
+    // a wide street's two sides are two links that share no junction: the other side, 12 to 38 m off, is in reach
+    const wide = { pairs: 0, clear: 0 };
+    for (const a of links) for (const b of links) if (a !== b && a.label && a.label === b.label && ![a.from, a.to].some((n) => n === b.from || n === b.to)) {
+      const p = a.path(), q = b.path(), u = p.at(p.len / 2, 0), v = q.at(q.len / 2, 0), d = Math.hypot(u.x - v.x, u.z - v.z); if (d < 12 || d > 38 || /Diamond|Lot|Venue/.test(a.label)) continue;
+      g.placeCar(p, p.len / 2, 0, 0); wide.pairs++; if (g.tagClear(q)) wide.clear++;
+    }
+    return { out, door, doors, wide };
   }, [Number(flag('spots', 30)), Number(flag('seed', 1))]);
   const N = R.out.length, mid = (v) => [...v].sort((a, b) => a - b)[v.length >> 1];
   for (const a of R.out) if (!a.unit || !a.unit0 || a.handed.first === null || a.opened.first === null) console.log('     ', JSON.stringify(a));
   const both = R.out.filter((a) => a.unit && a.unit0).length, h = R.out.filter((a) => a.handed.first !== null), o = R.out.filter((a) => a.opened.first !== null);
   console.log(`      first splash on a player who sits still: after a swap ${mid(h.map((a) => a.handed.first))} s, from the start ${mid(o.map((a) => a.opened.first))} s (middle case)`);
+  check(R.wide.pairs > 0 && R.wide.clear === R.wide.pairs, `across a wide street's median the other car is in reach: ${R.wide.clear} of ${R.wide.pairs} pairs of roadways`);
   check(both === N, `the computer's car is on the street at once, both sides, from ${both} of ${N} places`);
   check(h.length >= N * 0.9, `after a swap the Cop reaches a still player within 25 s from ${h.length} of ${N}`);
   check(o.length >= N * 0.9, `at a round's start the Cop reaches a still player within 25 s from ${o.length} of ${N}`);
