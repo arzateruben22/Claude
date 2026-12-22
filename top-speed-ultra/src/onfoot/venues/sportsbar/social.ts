@@ -974,6 +974,17 @@ export class Social {
     const e = this.ex; this.ex = null; this.c.hud.replies(null);
     if (wrap && e) { const l = pickFor('wrap', null, hash32('wrap', e.n.id, Math.floor(this.T)), { night: this.c.clock().night > 0.5, matchOn: this.life.tv.bigChannel(this.life.T) !== 3 }); this.life.sayCaption(e.n.name, l.text, 4, this.spk(e.n)); }
   }
+  /** (owner, 2026-12-21) the panel closed mid-conversation: as walking away does, the talk ends and you leave their group */
+  dismiss() {
+    if (!this.ex) return false;
+    this.endExchange(false); this.leave(null, 'closed');
+    this.life.refreshHud(true);
+    return true;
+  }
+  /** who your conversation is with (the "Type your own" box answers them) */
+  get exchangeWith() { return this.ex?.n ?? null; }
+  /** your own typed line answered their question: the conversation's chips come down (their answer is the last word) */
+  typedEnd() { if (this.ex) this.endExchange(false); }
   get exchange() { return this.ex ? { with: this.ex.n.key, count: this.ex.count, wrapAt: this.ex.wrapAt, chips: this.ex.chips } : null; }
 
   // ------------------------------------------------------------------------------------------------ cards and lists

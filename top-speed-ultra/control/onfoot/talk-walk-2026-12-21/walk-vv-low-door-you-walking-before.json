@@ -1,0 +1,46 @@
+{
+ "figures": 72,
+ "bodies": 43,
+ "flats": 29,
+ "moved": 9,
+ "walkers": 6,
+ "glides": [],
+ "slides": [
+  {
+   "id": "b:08f83373",
+   "ratio": 0.085,
+   "walked": 2.8,
+   "slideMs": 0.11
+  },
+  {
+   "id": "b:20b8cf90",
+   "ratio": 0.076,
+   "walked": 4.49,
+   "slideMs": 0.099
+  },
+  {
+   "id": "b:481869a3",
+   "ratio": 0.068,
+   "walked": 5.52,
+   "slideMs": 0.089
+  },
+  {
+   "id": "b:444bce06",
+   "ratio": 0.089,
+   "walked": 1.26,
+   "slideMs": 0.116
+  },
+  {
+   "id": "b:24fd406c",
+   "ratio": 0.148,
+   "walked": 3.18,
+   "slideMs": 0.192
+  },
+  {
+   "id": "b:3cf87b77",
+   "ratio": 0.116,
+   "walked": 2.42,
+   "slideMs": 0.151
+  }
+ ]
+}

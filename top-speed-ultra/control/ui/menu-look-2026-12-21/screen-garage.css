@@ -1,0 +1,34 @@
+/* Garage (look study): places things only. Colours, type, radii and shadows are the kit's. */
+.s-garage .g-head { display: grid; gap: 14px; padding-top: 4px; }
+.s-garage .seg > button { padding: 0 6px; }
+
+/* the car card: the plaza picture, cropped to the car, about 16:10, the name over a dark fade */
+.s-garage .g-car { aspect-ratio: 16 / 10; }
+.s-garage .g-pic { position: absolute; inset: 0; overflow: hidden; }
+.s-garage .g-pic { background: var(--bg); }
+/* the plaza still is 2:1 with the car low in it: a 1.25:1 box lifted 39% shows the whole car large and high, and the
+   name sits below it on the wet street and the fade (cover + position: the car's centre lands mid-card) */
+.s-garage .g-pic img { position: absolute; left: 0; top: -39%; width: 100%; height: 128%; object-fit: cover; object-position: 35% 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 100%); mask-image: linear-gradient(180deg, #000 80%, transparent 100%); }
+.s-garage .g-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 5, 10, 0) 50%, rgba(4, 5, 10, 0.7) 74%, rgba(4, 5, 10, 0.94) 100%); }
+.s-garage .g-cap { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 8px 12px 18px; }
+.s-garage .g-name { display: grid; justify-items: start; gap: 6px; min-width: 0; }
+.s-garage .g-page { display: flex; align-items: center; gap: 0; }
+.s-garage .g-page .iconbtn { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; width: 44px; height: 44px; }
+.s-garage .g-next .icon { transform: scaleX(-1); }
+.s-garage .g-count { font-size: 13px; letter-spacing: 0.02em; }
+
+/* Founders' Road, full */
+.s-garage .g-fr-eyebrow { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.s-garage .g-earned { display: none; }
+.s-garage[data-state="earned"] .g-earned { display: inline-flex; }
+.s-garage .g-fr .fr-text { gap: 4px; }
+.s-garage .g-fr .meter + .meter { margin-top: 0; }
+.s-garage .g-fr .fr-text { max-width: 70%; }   /* room for "Unlocked" beside the eyebrow; the car's left 42% is faded out */
+.s-garage .g-fr-eyebrow .t-eyebrow { white-space: nowrap; }
+
+/* KIT: .seg buttons are 38 px tall, under the 44 px target rule; 44 here (the control grows to 50 px) */
+.s-garage .seg > button { min-height: 44px; }
+/* KIT: "Free by driving" is the card's promise, so it reads at a glance: .t-foot's --ink-3 lifted to --ink-2 here */
+.s-garage .g-fr .g-free { color: var(--ink-2); }
+.s-garage .g-fr .fr-car { width: 56%; right: -12px; top: -4px; }   /* the whole car in frame, its left pillar faded behind the eyebrow */

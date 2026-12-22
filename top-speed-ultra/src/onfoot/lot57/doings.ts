@@ -145,6 +145,7 @@ export class Doings {
     c.hud.onOrderClose = () => this.closeSheet();
     c.hud.onReply = (i) => this.reply(i);
     c.hud.onType = () => this.openType();
+    c.hud.onDismiss = () => this.dismiss();
     c.player.onArrive = (g) => {
       if (g.join !== undefined) this.arriveJoin(g.join);
       else if (g.counter) { const cs = this.c.venue.counters.find((k) => k.id === g.counter); if (cs && this.inRange(cs)) this.startOrder(cs); }
@@ -334,6 +335,15 @@ export class Doings {
     const ok = this.c.crowd().reply(g, i);
     if (ok && t && choice) this.visits.choice(t.by, choice);
     if (ok) this.log.push(`reply ${i}`);
+    return ok;
+  }
+  /** (owner, 2026-12-21: one default answer and "Type your own"; declining is closing the panel or walking off) the
+   *  panel closed: in a circle you joined, you leave it (they say goodbye); a greeting, the party guest or a visit's
+   *  question get the same "not now" as no reply */
+  dismiss(): boolean {
+    if (this.joined) { this.log.push('dismiss'); return this.leave(); }
+    const ok = this.greet.dismiss() || this.party.dismiss() || this.visits.dismiss();
+    if (ok) this.log.push('dismiss');
     return ok;
   }
   /** the "Type your own" chip: the one-line box (venues/sportsbar/chat.ts ChatBox); movement is off while it's up */

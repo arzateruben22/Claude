@@ -168,6 +168,13 @@ export class Greeter<N extends Body> {
   }
   /** end the greeting now (the venue opened a talk, a menu, or rebuilt its crowd) */
   cancel() { if (this.g) this.back(false); }
+  /** (owner, 2026-12-21: one default answer and "Type your own"; declining is closing the panel or walking off) the
+   *  panel closed while they wait on you: the same "not now" as no reply or walking away, they turn back to their talk */
+  dismiss() {
+    const g = this.g; if (!g?.offering || g.phase !== 'hello') return false;
+    this.note('nothing', '', 'closed'); this.back(true);
+    return true;
+  }
 
   private start(c: Circle<N>) {
     const R = this.room, p = R.player, r = this.random;
@@ -348,6 +355,12 @@ export class PartyGuest<N extends Body> {
     this.room.you(text); this.note('you', 'You', text);
     y.answered = true; y.answer = answer; this.pt = Math.min(this.pt, PARTY.youWait); this.answered++;
     y.byeAt = this.pt + 0.9;
+    return true;
+  }
+  /** (owner, 2026-12-21) the panel closed while he waits on you: the same as walking off, he dances on */
+  dismiss() {
+    const y = this.youT, n = this.guest; if (!y?.offering || y.answered || this.phase !== 'you' || !n) return false;
+    y.offering = false; this.room.chips(null); this.note('you-left', n.name, 'closed'); this.leaveYou(n);
     return true;
   }
   /** (repair) his friends want him back (you joined his circle): he dances off home now, his place the one the circle

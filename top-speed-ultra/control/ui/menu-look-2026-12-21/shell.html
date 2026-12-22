@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-look="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>OC Ultra · menu look study</title>
+<style>
+@font-face { font-family: "Inter"; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Chakra Petch"; src: url(fonts/chakra-petch-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Chakra Petch"; src: url(fonts/chakra-petch-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Chakra Petch"; src: url(fonts/chakra-petch-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: block; }
+</style>
+<style>/*KIT*/</style>
+<style>/*SCREENS-CSS*/</style>
+</head>
+<body>
+<!-- gradients the icons and rings draw with -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="g-neon" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="#2fe6ff"/><stop offset=".55" stop-color="#8a63ff"/><stop offset="1" stop-color="#ff3fd0"/></linearGradient>
+  <linearGradient id="g-ring-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fe6ff"/><stop offset="1" stop-color="#8a63ff"/></linearGradient>
+  <linearGradient id="g-ring-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a63ff"/><stop offset="1" stop-color="#ff3fd0"/></linearGradient>
+  <!-- the icon set: 24 px, 1.75 px line, round caps. Use as <svg class="icon"><use href="#i-flag"/></svg> -->
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4.5h12.5l-2.4 4 2.4 4H5"/></symbol>
+  <symbol id="i-garage" viewBox="0 0 24 24"><path d="M3 10.6 12 4l9 6.6V20H3z"/><path d="M7.5 20v-6h9v6"/><path d="M7.5 17h9"/></symbol>
+  <symbol id="i-driver" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.8 20c.9-3.7 3.7-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6.5 4h11L21 9.2 12 20 3 9.2z"/><path d="M3 9.2h18"/><path d="M9.5 4 8 9.2 12 20l4-10.8L14.5 4"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.5h9.5M18.5 7.5H20M4 16.5h1.5M10.5 16.5H20"/><circle cx="16" cy="7.5" r="2.4"/><circle cx="8" cy="16.5" r="2.4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8.2 11V8.200a3.8 3.8 0 0 1 7.6 0V11"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6 9.6 17.2 19 7.6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.200v13.600L19.5 12z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.600v.2"/></symbol>
+</defs></svg>
+
+<div class="app">
+<!--SCREENS-->
+  <nav class="tabbar" aria-label="Sections">
+    <button type="button" class="tab" data-go="home"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg>Race</button>
+    <button type="button" class="tab" data-go="garage"><svg class="icon" aria-hidden="true"><use href="#i-garage"/></svg>Garage</button>
+    <button type="button" class="tab" data-go="driver"><svg class="icon" aria-hidden="true"><use href="#i-driver"/></svg>Driver</button>
+    <button type="button" class="tab" data-go="rewards"><svg class="icon" aria-hidden="true"><use href="#i-gem"/></svg>Rewards</button>
+    <button type="button" class="tab" data-go="more"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>More</button>
+  </nav>
+  <div class="lookswitch" role="group" aria-label="Look">
+    <button type="button" data-look-pick="a">A · Glass</button>
+    <button type="button" data-look-pick="b">B · Neon</button>
+  </div>
+</div>
+<script>
+// study chrome: ?screen=home|garage|rewards  ?look=a|b  ?bare=1 (no A | B switch, for pictures)
+(() => {
+  const q = new URLSearchParams(location.search), root = document.documentElement;
+  const screens = [...document.querySelectorAll('main[data-screen]')];
+  const show = (name) => {
+    if (!screens.some((m) => m.dataset.screen === name)) return;
+    screens.forEach((m) => { m.hidden = m.dataset.screen !== name; });
+    document.querySelectorAll('.tab').forEach((t) => { if (t.dataset.go === name) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+    scrollTo(0, 0);
+  };
+  const look = (l) => { root.dataset.look = l; document.querySelectorAll('[data-look-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lookPick === l))); };
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => show(t.dataset.go)));
+  document.querySelectorAll('[data-look-pick]').forEach((b) => b.addEventListener('click', () => look(b.dataset.lookPick)));
+  if (q.get('bare')) root.classList.add('bare');
+  look(q.get('look') === 'b' ? 'b' : 'a');
+  show(q.get('screen') || (screens[0] && screens[0].dataset.screen));
+})();
+</script>
+</body>
+</html>

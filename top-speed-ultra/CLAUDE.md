@@ -56,14 +56,16 @@ here, then read:
   - Gems and cases (owner, 2026-12-16; replaces "no random paid rewards (no loot boxes), no premium currency"; ~1:12 PM
     PT, "the whole point of a game is to be profitable"): Ultra Gems are the one premium currency, for cosmetics and
     cases anywhere (`owner-refs/briefs/oc-ultra-rewards-2026-12-16.md`). Gems buy cosmetics, cosmetic project
-    completion, themes and After Hours Cases (the house's crates are the same cases); never power, never credits
+    completion, themes, After Hours Cases (the house's crates are the same cases) and one place key, The Schefller's
+    Rooftop Key (300 gems; owner, 2026-12-21, "Yes to all"; also a Rare case item, 12,000 in-game cash, 100 Style
+    Credits, or free with the apartment; on offer only once the roof exists); never power, never credits
     (cash), never better odds on a case. Bought and earned cases share one odds table and one guarantee counter. Before
     every case purchase and open: the exact odds, the guarantee counters, the real-money cost and the most it can take
     to reach the next guarantee (App Store 3.1.1). Every case item is also buyable directly, except the Tempesta, the
     one case item never sold directly for money, gems or credits (the owner's stated exception, 2026-12-20; its odds,
     its counter, the real-money cost and the most it can take to its case-4 guarantee are shown before every case
     purchase and open, and players who can't buy cases reach it on earned cases alone). Prizes are never gems or
-    anything cashable, tradeable or giftable. Paid cases 18+ (younger players earn cases free) and off in Belgium. The
+    anything cashable, tradeable or giftable. Paid cases 13+, the same as every other purchase, with a parent's or guardian's yes under 18 (owner, 2026-12-21, "13+ for paid cases"; replaces the 18+ of 2026-12-16; under-13s earn cases free), US only and off in Belgium. The
     Ultra Pass is a one-time cosmetic season pass. A one-time starter pack and the OC Ultra Club ($4.99 a month,
     auto-renewing; owner ~1:20 PM PT) are allowed. Gems through Apple in-app purchase in the iPhone app, and real
     gems only once the server ledger and cloud save are live (Apple doesn't restore consumables); other purchases
@@ -73,7 +75,7 @@ here, then read:
     leaderboard). A "Remove ads" purchase. No pop-up (interstitial) ads. Apple's tracking prompt; non-personal ads
     for anyone who declines. Ads never give credits, XP, score or anything that changes how a car drives.
   - Everything the game has today stays free.
-  - Purchases are 13+ (paid cases 18+).
+  - Purchases are 13+, paid cases included (owner, 2026-12-21); under 18 a parent or guardian must say yes. The Chad Pack keeps its own 18+.
   - Nothing is sold, or pre-sold, before it exists in the game.
 - **Our own brands.** Rossini, Folata, Tempesta, Rovente, Vela and the "R" badge are ours. No real car brands,
   logos, Hot Wheels or Rolex. Every car its own name (owner, 2026-12-01, `owner-refs/briefs/car-names-2026-12-01.md`):
