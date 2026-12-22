@@ -2125,6 +2125,9 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   closely possible", and "WE NEED ALL UPDATES ASAP!!" One matching shot per picture decides pass or fail. The first build's R stood
   about 320 m from the lawn and the stadium was a thin strip, so both are being rebuilt.
 
+- **2026-12-22, ~8:50 AM PT: neon HUD and hotter Pursuit now.** Owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!" The neon menu system
+  (look B) starts now and covers the driving HUD too; the Pursuit build moves up the test line.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
