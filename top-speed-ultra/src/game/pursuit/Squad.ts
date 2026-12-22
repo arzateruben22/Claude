@@ -154,7 +154,7 @@ export class Squad {
   // `sure`: any lane will do, and a little further back if it must be (a new heat's own unit)
   private join(kind: UnitKind, v: PlayerView, T: Traffic, back: number, sure = false) {
     const p = v.path, n = p.lanes, mine = p.laneOf(v.d), a = this.r(), first = clamp(mine + (a < 0.4 ? 0 : a < 0.7 ? -1 : 1), 0, n - 1);
-    for (let k = 0; k < (sure ? 3 : 1); k++) {
+    for (let k = 0; k < (sure ? 6 : 1); k++) {
       const s = v.s - back - k * 22; if (s < 5) return false;
       for (let i = 0; i < (sure ? 2 * n : 1); i++) {
         const lane = first + (i % 2 ? (i + 1) >> 1 : -(i >> 1)); if (lane < 0 || lane >= n) continue;

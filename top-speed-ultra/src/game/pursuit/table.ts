@@ -41,17 +41,17 @@ export const CHASE = {
   every: [0, 5, 4, 4, 2.5, 2],       // s between reinforcements on your tail
   behind: [55, 95] as [number, number],   // m behind: where reinforcements join (the first of a heat: 40 to 55)
   first: [40, 55] as [number, number],
-  bust: [0, 0.8, 0.8, 0.85, 1.5, 2.2],     // how fast the Busted meter fills: kinder while you learn, and at Heat 5 a second's hesitation with a unit on you costs more
+  bust: [0, 0.6, 0.65, 0.7, 1.3, 2.7],     // how fast the Busted meter fills: kinder while you learn, and at Heat 5 a second's hesitation with a unit on you costs more
   bustM: [0, 25, 25, 25, 30, 42],    // m: a unit this close is on you
   drop: 170,                         // m: a unit this far behind gives up
   hang: 48,                          // m: how far back the tail hangs in a breath
   // the traffic's speed at each heat (Heat 4 and 5 as before, x1.3 and x1.6); it eases in over the last `paceIn` of a heat's bar
   paceIn: 0.7,
-  thin: [0, 1, 1, 1, 1, 0.8],             // the traffic left on the road, as a share of the run's own: people get out of the way
+  thin: [0, 1, 1, 1, 1, 0.7],             // the traffic left on the road, as a share of the run's own: people get out of the way
   waves: {
     breath: [4, 6] as [number, number],   // s of air after a hard moment
-    eta: [0, 0, 0, 9, 8.6, 8.4],         // s from a formation showing up ahead to meeting it
-    etaHard: 1.2,                    // ... less this much once Heat 5 has been held for `hardAt` s
+    eta: [0, 0, 0, 9, 8.9, 8.8],         // s from a formation showing up ahead to meeting it
+    etaHard: 0.9,                    // ... less this much once Heat 5 has been held for `hardAt` s
     hardAt: 150,
     lane: [0, 0, 0, 2.4, 2.4, 2.4],  // s a driver is given for each lane to the way through
     read: 2.4,                       // s from the end of the air to the next hard moment, at least: time to read it
@@ -88,7 +88,7 @@ export const CHASE = {
     // keep going back to hide and it stops being a price you can pay: from the `again`th strip hit while hiding, the car
     // slows to againTop of the speed it had (never quicker than `top`), the Busted meter may fill to the end with a unit
     // on you, and there is a minimum speed again after `againFree` s; `againForget` s without such a hit and it starts over
-    again: 2, againTop: 0.6, againMost: 1, againFree: 4, againForget: 60,
+    again: 2, againTop: 0.6, againMost: 1, againFree: 6, againForget: 60,
     // ... and each one costs more than the last: `longer` s more on the rims (at most `longest`), `lower` less of the speed
     // (down to `lowest`), and the units close in: one within `againM` m is on you
     longer: 1, longest: 9, lower: 0.08, lowest: 0.36, againM: 120,
@@ -108,8 +108,8 @@ export const CHASE = {
     mph: 60, moreMph: 25,            // mph over the car's own top speed; each link of a chain adds
     chain: 2.5, links: 3,            // s after a burn that the next still chains; the most links
     pair: 0.3, pairS: 2.1,           // how often two come in a row, and s between them
-    fast: 22,                        // m/s: how much faster you are taken to be after one, when the road behind it is judged
-    clear: 3.2,                      // s of open road (or an open lane beside it) after taking one
+    fast: 28,                        // m/s: how much faster you are taken to be after one, when the road behind it is judged
+    clear: 4,                        // s of open road (or an open lane beside it) after taking one
   },
   // ---- the searchlight and the jets (their rules; the pictures come later)
   light: {

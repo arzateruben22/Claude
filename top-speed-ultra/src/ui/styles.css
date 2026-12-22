@@ -2300,7 +2300,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .app:is([data-hud="pp"], [data-hud="pl"]) .heat-pips i { max-width: 13px; height: 8px; }
 /* (at Heat 5 the label carries the clock and what a second is worth: it takes the line, the five lit pips a thin one under it) */
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-heat="5"] :is(b, .heat-pips) { grid-column: 1 / -1; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-heat="5"] b { font-size: 11px; word-spacing: -3.5px; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-heat="5"] b { font-size: 10.5px; word-spacing: -3.5px; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-heat="5"] .heat-pips i { max-width: none; height: 4px; }
 .app[data-hud="pl"] .hud-heat { right: calc(var(--sa-r) + var(--edge) + var(--map) + 10px); top: calc(var(--sa-t) + 92px); width: 144px; }
 .app:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) .hud-bests { display: none; }
