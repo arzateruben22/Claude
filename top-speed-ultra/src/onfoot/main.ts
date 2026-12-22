@@ -540,7 +540,7 @@ async function main(page: Embed, o: MountOptions) {
     night = Math.pow(1 - env.daylight, 0.75);
     setNight(mats, night, open);
     glazing.emissiveIntensity = 0.05 + 1.25 * night;
-    house.sign.material.emissiveIntensity = 0.08 + 0.95 * night;
+    house.sign.material.emissiveIntensity = 0.08 + 0.47 * night;
     tuneBloom();
     const closing = lastCall.closing(wasOpen, open);
     setAccess(open || lastCall.active);
