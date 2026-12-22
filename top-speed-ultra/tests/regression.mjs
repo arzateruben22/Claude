@@ -3279,6 +3279,9 @@ await group('cops-robbers', async (use) => {
     const r = await game(page, async () => {
       const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
       g.endTag(); g.tagFirst = 0;
+      // (on the round's own start street, in the Platinum Triangle's arena, which holds the lot: the checks above leave
+      // the car wherever their chases ended, and an in-place ring elsewhere need not hold Diamond Boulevard)
+      const at = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(at.path, at.s, 0, 0);
       const ok = g.startTag(); g.fastForward(0.3, { throttle: 0.3 }); g.sendHud?.(); await frames(3);
       const beam = () => g.tagMarks.group.children.find((m) => m.name === 'tag-stash')?.visible ?? null;
       const robber = { role: g.tagState().role, at: g.tagState().stashAt, line: document.querySelector('[data-tag-stash]')?.textContent ?? '', beam: beam(), park: g.tagCanPark, stash: g.tagState().stash };
