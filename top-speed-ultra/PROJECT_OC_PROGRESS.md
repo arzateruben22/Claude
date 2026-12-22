@@ -20,6 +20,27 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Chad's fourth take: a sculpted head after the owner's picture · 2026-12-22 ~7:35 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
+
+Owner (2026-12-21): "Make Chad resemble this more" (`owner-refs/images/chad-look-2026-12-21/chad-target-head-eight-views.png`),
+"Keep him realistic, I want him to stand out". Pictures: `control/onfoot/chad-fans-2026-12-21/take4/` (the eight views under the
+owner's, full body and one metre before and after, the seat by day and night, walking, picker, menu).
+
+- **Built.** A sculpted head (`blocky/sculpt.ts`: jaw, neck, ears, nose, locks, one curl, straight brows, slim thick-framed
+  glasses, square studs), its paint made in the face atlas's empty row (`sculpt-skin.ts`), a shaped suit and hands with fingers
+  (`shape.ts`), rounded hands and elbows on the wheel (`arms.ts`). Crowd people drawn from him keep the block head.
+- **Cost, third take to fourth.** Close 17,680 to 34,448 triangles, phone level 5,802 to 11,226, far 775 to 2,178 (limits
+  90,000 / 14,000 / 2,500). One draw call on foot, two for the driving arms, as before. No new or larger texture.
+- **Checked.** `tests/chad-look.mjs` 23/23; regression `cast,cast-pack` 21/21 (run before the elbow and back-seam change);
+  the arms checks in `render,phone` 6/6; `boot,venues` 48/48; `tests/chad-fans.mjs` 105/105. Type check clean.
+- **Checks changed.** The older look's checks run on the block head the crowd wears. "No gold on him" had a fixed limit of 3
+  times as red as blue; his warmer skin is 3.1, so the limit is now his own skin's tone (the old gold was 5.4).
+- **Found and fixed on the way.** The hand blocks on the wheel are wound inside out. Corrected for Chad's hands here; the other
+  drivers' are a separate commit for the owner to decide.
+- **Still short of the picture.** The crown and back locks are smaller and busier than its long sweeps; the lower jaw is a
+  little warmer; a soft line shows under the nose from above. In other wardrobe outfits he keeps the block body under this
+  head, and in the Rovente the block hands. No real phone was used; frame rate is not measured.
+
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 
 Owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
