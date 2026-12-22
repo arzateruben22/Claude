@@ -161,7 +161,7 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
     applyDensity:noop,leaveVenue:noop,leaveCity:noop,setHyper:noop,syncAtmosphere:noop,
     audio:{start:noop,applyVolumes:noop},menuMusic:{stop:noop},soundtrack:{stop:noop,setVolume:noop,prepare:noop,free:noop},
     govLadder(){throw stop;},car:{configure:noop,planBodywork:v=>calls.push(v)},
-    showStills:new Map(),stillQueue:[],revealDead:new Set(),renderer:{compileAsync:async()=>{}},
+    showStills:new Map(),stillQueue:[],stillSaving:new Set(),revealDead:new Set(),renderer:{compileAsync:async()=>{}},
     // (#50's driver wardrobe and #49's showroom map release, which reads the scene, became Game fields in the merge with
     // #51: Object.create skips field initialisers)
     wardrobe:{read:()=>undefined},showroomMaps:new Set(),scene:new M.Group(),
