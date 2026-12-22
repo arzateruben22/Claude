@@ -156,18 +156,18 @@ export class Cards {
   /** everyone in the room now (the crowd keeps it): the units of whoever has gone home are the first to be painted over */
   readonly here = new Set<string>();
   /** the unit to paint over: someone's who has gone, else a cheer nobody's drawn from now, else the one not drawn for
-   *  longest; never one drawn this frame or the last (-1) */
+   *  longest; never one of somebody here drawn this frame or the last (-1) */
   private stale() {
     let i = -1, best = 3, old = Infinity;
     for (let k = 0; k < this.units.length; k++) {
-      const u = this.units[k]; if (u.used >= this.frameN - 1) continue;
-      const rank = !this.here.has(u.who) ? 0 : u.pose === CHEERING ? 1 : 2;
+      const u = this.units[k], gone = !this.here.has(u.who); if (!gone && u.used >= this.frameN - 1) continue;
+      const rank = gone ? 0 : u.pose === CHEERING ? 1 : 2;
       if (rank < best || (rank === best && u.used < old)) { best = rank; old = u.used; i = k; }
     }
     return i;
   }
   /** a place nobody here needs: a free one, or the unit of someone who has gone */
-  get open() { if (this.units.length < this.maxUnits) return true; for (const u of this.units) if (u.used < this.frameN - 1 && !this.here.has(u.who)) return true; return false; }
+  get open() { if (this.units.length < this.maxUnits) return true; for (const u of this.units) if (!this.here.has(u.who)) return true; return false; }
   /** whether a unit could be painted ahead of its need: an open place, a cheer not in use, or one nobody's been drawn from
    *  for a while */
   get room() { if (this.open) return true; for (const u of this.units) if (u.used < this.frameN - (u.pose === CHEERING ? 1 : 900)) return true; return false; }
@@ -244,7 +244,7 @@ export class Cards {
   /** one card: at (x, y, z) facing yaw, the painted unit, tint (the light on it) */
   put(x: number, y: number, z: number, yaw: number, unit: number, tint: number) {
     if (this.n >= this.max || unit < 0) return false;
-    this.units[unit].used = this.frameN;
+    const o = this.units[unit]; o.used = this.frameN; this.here.add(o.who);
     const i = this.n++;
     this._m.makeTranslation(x, y, z); this.mesh.setMatrixAt(i, this._m);
     this.iHead.setX(i, yaw); this.iCell.setX(i, unit * DIRS); this.iTint.setXYZ(i, tint, tint * 0.97, tint * 0.92);

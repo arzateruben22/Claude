@@ -1892,7 +1892,7 @@ export class Crowd {
     this.frameDt = dt;
     // the frame's people and the LOD 1 queue, once (the scheduler's check and its job read them)
     this.fillPeople(); this.wantLod1();
-    this.paintLeft = 1; this.lookNow(); if (this.hereIn-- <= 0) { this.hereIn = 60; this.whoIsHere(); }
+    this.paintLeft = 1; this.lookNow(); if (this.hereIn-- <= 0 || this.paintFree) { this.hereIn = 60; this.whoIsHere(); }
     const b = this.sched.frame(performance.now(), this.nextJobFn, this.hasWork());
     // a hand-over or a held guest's return near you changes who's live: the list again
     this.frameDt = 0;
