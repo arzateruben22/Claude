@@ -327,6 +327,7 @@ export function contactPatch(len: number, wid: number, wheels: [number, number][
   const m = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: tex, transparent: true, opacity: 0.88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const p = new THREE.Mesh(new THREE.PlaneGeometry(wid + 1.2, len + 1.2), m);
   p.rotation.x = -Math.PI / 2; p.position.set(0, 0.012, zc); p.renderOrder = 1; p.name = 'contact-shadow';
+  p.userData.noAO = true;   // ambient occlusion must not see it: on a wet street it drew a dark line round the car
   return p;
 }
 
