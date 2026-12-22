@@ -2085,6 +2085,30 @@ The owner sent a prompt asking for `AppStoreGame_StoryPack.zip` (true story, num
 another session that edits the video. Built outside the repo, on copies; nothing in the game changes and nothing is published. No
 real name, email, address, keys, bank or tax details.
 
+## 2026-12-21 ~11:32 PM PT: Chad's fourth take, from the owner's picture
+
+> Make Chad resemble this more
+
+Picture: `images/chad-look-2026-12-21/chad-target-head-eight-views.png` (one head from eight sides), sent after seeing the third take.
+What it shows: a sculpted head with a strong square jaw, a real nose, ears and a thick neck; swept, wavy black hair in thick locks with
+one curl on the forehead and a soft skin fade at the sides and back; slim, wide black rectangular sunglasses with a small silver bar on
+each arm; thick, low brows; a small closed smirk; light stubble; square-cut diamond studs; black suit, open white collar.
+It replaces the third take's hair, glasses, face and studs. The suit and the diamond watch stay.
+
+## 2026-12-21 ~11:38 PM PT: Chad stays realistic and stands out from the blocky cast
+
+> Keep him realistic, I want him to stand out
+
+The answer to whether his new head should blend in with the rest of the cast. It should not: match the target picture fully.
+
+## 2026-12-22 ~12:03 AM PT: Luna, the girl version of the realistic Chad; rarity 3 of 4
+
+> That's the girl version and the name will be be Luna and her rarity will be 3/4 in terms of getting
+
+Picture: `images/luna-2026-12-22/luna-target-body-and-shoes.png`. Brief: `briefs/luna-2026-12-22.md`. Rarity 3/4 is Epic, in After Hours
+Cases. By the standing rule every case item but the Tempesta can also be bought directly, so she also has the normal Epic price (675 gems or
+225 Style Credits). Session's choices, changeable: 26 years old, 170 cm.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
