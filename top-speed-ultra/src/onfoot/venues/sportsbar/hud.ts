@@ -111,6 +111,10 @@ export class BarHud {
   radialOpen = false; radialItems: RadialItem[] = [];
   /** the bottom edge of the top row (Tonight, pause), in CSS pixels */
   topBottom = 0;
+  /** that edge for a speech bubble whose left is at x (2026-12-22): on a phone held sideways, right of My car, only the row's
+   *  own pills are in the way. Under My car's edge the speaker's bubble had nowhere to go but onto their face */
+  topAt(x: number) { return innerHeight <= 480 && x > this.carRight + 8 ? this.rowBottom : this.topBottom; }
+  private rowBottom = 0; private carRight = 0;
   /** the top edge of the pills at the foot (My car, the view), in CSS pixels */
   footTop = 0;
   /** no "Tap a person to interact" bubble (the page's ?hint=0, and once you've opened a person's menu) */
@@ -128,7 +132,7 @@ export class BarHud {
     const mark = () => {
       let bottom = 0;
       // (My car is under Tonight since 2026-12-09: the toasts and the chat bubbles stay under it too)
-      for (const id of ['tonight', 'menu', 'car']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) bottom = Math.max(bottom, r.bottom); }
+      for (const id of ['tonight', 'menu', 'car']) { const r = $(id).getBoundingClientRect(); if (id === 'car') { this.rowBottom = Math.round(bottom); this.carRight = r.right; } if (r.height > 0) bottom = Math.max(bottom, r.bottom); }
       let foot = innerHeight;
       // (My car moved to the top left, 2026-12-09: the foot is the view switch and the chat button)
       for (const id of ['viewBtn', 'chatBtn']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) foot = Math.min(foot, r.top); }

@@ -225,6 +225,8 @@ export class ParkedCars {
   group = new THREE.Group();
   colliders: Collider[] = [];
   count = 0;
+  /** one more car in the lot (Cops & Robbers: the computer driver's), drawn in the same instances */
+  extra: { x: number; z: number; face: number; paint: number } | null = null;
   /** detailed models for the nearest cars, a 150-triangle stand-in for the rest */
   near = 0;
   /** detailed models only within this many metres of you (Low: a car 70 m off behind the Shed gets the stand-in) */
@@ -233,6 +235,8 @@ export class ParkedCars {
   private cars: ParkedInstance[] = [];
   private readonly origin = [ORIGIN.x, ORIGIN.z] as const;
   placements() { return placements(this.origin, this.meshes, this.cars); }
+  /** where cars will stand (the drive's own parked cars; none when the hour decides) */
+  placed() { return this.arrival ? COURT_CARS[this.arrival.site].map((c) => ({ x: c.x - ORIGIN.x, z: c.z - ORIGIN.z })) : []; }
   private lastX = Infinity; private lastZ = Infinity;
   /**
    * quality: the nearest cars' models. farDetail: the rest as the game's phone-quality traffic models (no shadows)
@@ -297,6 +301,11 @@ export class ParkedCars {
       const m = new THREE.Matrix4().compose(new THREE.Vector3(s.x + dx, 0, zz), q, new THREE.Vector3(1, 1, 1));
       this.cars.push({ k: ki, m, c: new THREE.Color().setHex(PAINTS[Math.floor(r() * PAINTS.length)]), x: s.x + dx, z: zz });
       this.colliders.push(box(s.x + dx, zz, k.wid + 0.1, k.len + 0.1, face, 'car', true, true));
+    }
+    if (this.extra) {
+      const e = this.extra, k = Math.max(0, this.meshes.findIndex((m) => m.kind === 'sedan')), M = this.meshes[k];
+      this.cars.push({ id: 'tag-rival-car', k, m: new THREE.Matrix4().makeRotationY(e.face).setPosition(e.x, 0, e.z), c: new THREE.Color(e.paint), x: e.x, z: e.z });
+      this.colliders.push(box(e.x, e.z, M.wid + 0.1, M.len + 0.1, e.face, 'car', true, true));
     }
     this.count = this.cars.length;
     this.lastX = Infinity;

@@ -4,8 +4,9 @@
 //
 // A chat button and a one-line box (T or Enter on a keyboard), the last few lines, a nearby list (name, distance,
 // mute, block, report), a mic button (hold to talk on a phone, V on a keyboard: V is look back otherwise, and stays so
-// while voice is off), mute all voices, your name, the filter's strictness. Its CSS is its own block
-// (proximityChat.css), put on the page by this chunk when it mounts.
+// while voice is off), mute all voices, your name, the filter's strictness. Its look is the chat boxes' clear glass
+// (chatGlass.css, the cg- classes; owner, 2026-12-21), its places and the parts only it has are proximityChat.css; both are
+// put on the page by this chunk when it mounts.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent, PointerEvent as RPointerEvent } from 'react';
@@ -15,6 +16,7 @@ import { ChatSession, LABEL } from '../net/chat';
 import type { ChatView } from '../net/chat';
 import { mask, sanitise, FILTER_DEFAULT, MAX_LEN } from '../net/filter';
 import { RADII, voiceGain, feet } from '../net/proximity';
+import glassCss from './chatGlass.css?inline';
 import css from './proximityChat.css?raw';
 
 let styled = false;
@@ -22,7 +24,7 @@ function useStyle() {
   useEffect(() => {
     if (styled) return;
     styled = true;
-    const st = document.createElement('style'); st.dataset.chat = 'proximity'; st.textContent = css; document.head.appendChild(st);
+    const st = document.createElement('style'); st.dataset.chat = 'proximity'; st.textContent = glassCss + '\n' + css; document.head.appendChild(st);
   }, []);
 }
 
@@ -131,11 +133,11 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
   if (folded) return (
     <section ref={dock} className={'pc-dock pc-folded' + (coarse ? ' pc-coarse' : '')} aria-label="Proximity chat (test)">
       <div className="pc-bar">
-        <button type="button" className="pc-btn chat" aria-expanded="false" onClick={unfold} aria-label={`Chat (test)${unread ? `, ${unread} new` : ''}. Open`}>
+        <button type="button" className="pc-btn cg-key chat" aria-expanded="false" onClick={unfold} aria-label={`Chat (test)${unread ? `, ${unread} new` : ''}. Open`}>
           Chat{unread > 0 && <i className="pc-new">{unread > 9 ? '9+' : unread}</i>}
         </button>
         {v.voice.on && (
-          <button type="button" className={'pc-btn mic on' + (v.voice.talking ? ' talking' : '')} aria-pressed={v.voice.talking}
+          <button type="button" className={'pc-btn cg-key mic' + (v.voice.talking ? ' talking' : '')} aria-pressed={v.voice.talking}
             onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onPointerLeave={hold(false)} onContextMenu={(e) => e.preventDefault()}>
             {v.voice.talking ? 'Talking' : 'Talk'}
           </button>
@@ -144,41 +146,42 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
     </section>
   );
   return (
-    <section ref={dock} className={'pc-dock' + (coarse ? ' pc-coarse' : '')} aria-label="Proximity chat (test)" data-open={open || panel ? '1' : undefined}>
-      <p className="pc-test"><b>Proximity chat · test</b> {LABEL}</p>
+    <section ref={dock} className={'pc-dock cg-chat cg-glass' + (coarse ? ' pc-coarse' : '')} aria-label="Proximity chat (test)" data-open={open || panel ? '1' : undefined}>
+      <p className="pc-test cg-chat-test"><b className="cg-name">Proximity chat · test</b> {LABEL}</p>
       {v.problem && <p className="pc-notice warn" role="alert">{v.problem}</p>}
-      <ol className="pc-lines" aria-live="polite" aria-label="Chat lines">
-        {v.log.slice(open && !panel ? -6 : -3).map((l) => (
-          <li key={l.key} className={l.mine ? 'mine' : ''}><b>{l.mine ? 'You' : l.handle}</b> {l.text}</li>
+      {/* (the last three lines; sideways the last two: proximityChat.css) */}
+      <ol className="pc-lines cg-msgs" aria-live="polite" aria-label="Chat lines">
+        {v.log.slice(-3).map((l) => (
+          <li key={l.key} className={'cg-msg' + (l.mine ? ' mine' : '')}><b className="cg-name">{l.mine ? 'You' : l.handle}</b> <span className="cg-line">{l.text}</span></li>
         ))}
       </ol>
       {open && (
-        <form className="pc-box" onSubmit={submit}>
-          <input ref={box} value={draft} maxLength={MAX_LEN + 40} onChange={(e) => setDraft(e.target.value)} enterKeyHint="send" autoComplete="off" spellCheck
+        <form className="pc-box cg-chat-box" onSubmit={submit}>
+          <input ref={box} className="cg-field" value={draft} maxLength={MAX_LEN + 40} onChange={(e) => setDraft(e.target.value)} enterKeyHint="send" autoComplete="off" spellCheck
             placeholder={v.near.length ? 'Say something to players near you' : 'Nobody near you yet'} aria-label="Message to players near you"
             onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); e.currentTarget.blur(); } }} />
-          <small className="pc-left" aria-hidden="true">{left}</small>
-          <button type="submit" className="pc-btn send">Send</button>
+          <small className="pc-left cg-count" aria-hidden="true">{left}</small>
+          <button type="submit" className="pc-btn cg-send send">Send</button>
         </form>
       )}
       {noticeOn && <p className="pc-notice" role="status">{v.notice}</p>}
-      <div className="pc-bar">
-        <button type="button" className={'pc-btn chat' + (open ? ' on' : '')} aria-expanded={open} onClick={() => { setOpen((o) => !o); if (!open) requestAnimationFrame(() => box.current?.focus({ preventScroll: true })); }}>
+      <div className="pc-bar cg-quick">
+        <button type="button" className={'pc-btn cg-btn ghost chat' + (open ? ' on' : '')} aria-expanded={open} onClick={() => { setOpen((o) => !o); if (!open) requestAnimationFrame(() => box.current?.focus({ preventScroll: true })); }}>
           Chat{!coarse && <kbd>T</kbd>}
         </button>
         {v.voice.on ? (
-          <button type="button" className={'pc-btn mic on' + (v.voice.talking ? ' talking' : '')} aria-pressed={v.voice.talking}
+          <button type="button" className={'pc-btn cg-btn mic ' + (v.voice.talking ? 'primary talking' : 'ghost')} aria-pressed={v.voice.talking}
             onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onPointerLeave={hold(false)} onContextMenu={(e) => e.preventDefault()}
             onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); chat.talk(true); } }} onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') chat.talk(false); }}>
             {v.voice.talking ? 'Talking' : 'Hold to talk'}{!coarse && <kbd>V</kbd>}
           </button>
         ) : (
-          <button type="button" className="pc-btn mic" disabled={v.voice.asking} onClick={() => void chat.voiceOn(true)}>{v.voice.asking ? 'Asking…' : 'Voice off'}</button>
+          <button type="button" className="pc-btn cg-btn ghost mic" disabled={v.voice.asking} onClick={() => void chat.voiceOn(true)}>{v.voice.asking ? 'Asking…' : 'Voice off'}</button>
         )}
-        <button type="button" className={'pc-btn people' + (panel ? ' on' : '')} aria-expanded={panel} onClick={() => setPanel((p) => !p)}>
+        <button type="button" className={'pc-btn cg-btn ghost people' + (panel ? ' on' : '')} aria-expanded={panel} onClick={() => setPanel((p) => !p)}>
           Nearby <i>{v.near.length}</i>
         </button>
-        {coarse && <button type="button" className="pc-btn hide" onClick={() => { setOpen(false); setPanel(false); setFolded(true); }}>Hide</button>}
+        {coarse && <button type="button" className="pc-btn cg-btn ghost hide" onClick={() => { setOpen(false); setPanel(false); setFolded(true); }}>Hide</button>}
       </div>
       {panel && (
         <div className="pc-panel">
@@ -188,26 +191,26 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
             {v.near.map((n) => (
               <li key={n.id} className={(n.talking && !n.muted ? 'talking' : '') + (n.muted ? ' muted' : '')}>
                 <span className="pc-who"><b>{n.handle}</b><small>{feet(n.d)}{n.voice ? (n.d <= RADII.voice ? ' · voice' : ' · voice (too far)') : ''}</small></span>
-                <button type="button" className="pc-mini" aria-pressed={n.muted} onClick={() => chat.mute(n.id, !n.muted)}>{n.muted ? 'Unmute' : 'Mute'}</button>
-                <button type="button" className="pc-mini" onClick={() => chat.block(n.id, true)}>Block</button>
-                <button type="button" className="pc-mini" onClick={() => chat.report(n.id)}>Report</button>
+                <button type="button" className="pc-mini cg-btn ghost" aria-pressed={n.muted} onClick={() => chat.mute(n.id, !n.muted)}>{n.muted ? 'Unmute' : 'Mute'}</button>
+                <button type="button" className="pc-mini cg-btn ghost" onClick={() => chat.block(n.id, true)}>Block</button>
+                <button type="button" className="pc-mini cg-btn ghost" onClick={() => chat.report(n.id)}>Report</button>
               </li>
             ))}
           </ul>
           {v.blocked.length > 0 && (
             <ul className="pc-near blocked" aria-label="Blocked">
-              {v.blocked.map((b) => <li key={b.id}><span className="pc-who"><b>{b.handle}</b><small>blocked</small></span><button type="button" className="pc-mini" onClick={() => chat.block(b.id, false)}>Unblock</button></li>)}
+              {v.blocked.map((b) => <li key={b.id}><span className="pc-who"><b>{b.handle}</b><small>blocked</small></span><button type="button" className="pc-mini cg-btn ghost" onClick={() => chat.block(b.id, false)}>Unblock</button></li>)}
             </ul>
           )}
           <div className="pc-row">
             <span>Voice <small>{v.voice.on ? `on · push-to-talk · ${v.voice.count} connected` : 'off · asks for the microphone when turned on'}</small></span>
-            <button type="button" className="pc-mini" aria-pressed={v.voice.on} disabled={v.voice.asking} onClick={() => void chat.voiceOn(!v.voice.on)}>{v.voice.on ? 'Turn off' : 'Turn on'}</button>
-            <button type="button" className="pc-mini" aria-pressed={v.muteAll} onClick={() => chat.setMuteAll(!v.muteAll)}>{v.muteAll ? 'Unmute all' : 'Mute all'}</button>
+            <button type="button" className="pc-mini cg-btn ghost" aria-pressed={v.voice.on} disabled={v.voice.asking} onClick={() => void chat.voiceOn(!v.voice.on)}>{v.voice.on ? 'Turn off' : 'Turn on'}</button>
+            <button type="button" className="pc-mini cg-btn ghost" aria-pressed={v.muteAll} onClick={() => chat.setMuteAll(!v.muteAll)}>{v.muteAll ? 'Unmute all' : 'Mute all'}</button>
           </div>
           <form className="pc-row" onSubmit={(e) => { e.preventDefault(); setNameNote(chat.setHandle(nameDraft)); }}>
             <label htmlFor="pc-name">Your name</label>
-            <input id="pc-name" value={nameDraft} maxLength={16} onChange={(e) => setNameDraft(e.target.value)} autoComplete="off" />
-            <button type="submit" className="pc-mini">Save</button>
+            <input id="pc-name" className="cg-field" value={nameDraft} maxLength={16} onChange={(e) => setNameDraft(e.target.value)} autoComplete="off" />
+            <button type="submit" className="pc-mini cg-btn ghost">Save</button>
             {nameNote && <small className="pc-warn" role="status">{nameNote}</small>}
           </form>
           <div className="pc-row">

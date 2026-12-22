@@ -4,7 +4,7 @@
 //                             share card meta, the web manifest, icons, and the fonts served from this site)
 //   privacy.html, support.html  site/ (the web game and the iPhone app; TODO markers for the owner's contact details)
 //   404.html, robots.txt, manifest.webmanifest, .nojekyll, build.json (which commit is live: the rollback drill)
-//   fonts/                    the game's four families, self-hosted (ios-app/fonts, SIL OFL), so the page asks no other
+//   fonts/                    the game's five families, self-hosted (ios-app/fonts, SIL OFL), so the page asks no other
 //                             company for anything
 //   og-image.jpg, icon-*.png, apple-touch-icon.png   site/ (scripts/site-images.py)
 //   CNAME                     only with --domain=play.example.com
@@ -21,6 +21,7 @@
 import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { FONT_DIR as fontDir, fontFaces } from './fonts.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const DIST = join(ROOT, 'dist');
@@ -55,14 +56,6 @@ const TITLE = 'OC Ultra';
 const DESC = 'Drive Orange County\'s real freeways from the driver\'s seat. A free first-person driving game for your phone and browser.';
 const abs = (p) => (url ? new URL(p, url).href : p);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-const FAMILIES = { 'big-shoulders-display': 'Big Shoulders Display', 'chakra-petch': 'Chakra Petch', 'jetbrains-mono': 'JetBrains Mono', 'saira-semi-condensed': 'Saira Semi Condensed' };
-const fontDir = join(ROOT, 'ios-app', 'fonts');
-const fontFiles = readdirSync(fontDir).filter((f) => f.endsWith('.woff2')).sort();
-const faces = fontFiles.map((f) => {
-  const m = /^(.+)-latin-(\d+)-normal\.woff2$/.exec(f);
-  if (!m || !FAMILIES[m[1]]) die(`ios-app/fonts/${f} is not a font this script knows`);
-  return `@font-face{font-family:'${FAMILIES[m[1]]}';font-style:normal;font-display:swap;font-weight:${m[2]};src:url(fonts/${f}) format('woff2')}`;
-});
 const head = `<title>${TITLE}</title>
 <meta name="description" content="${esc(DESC)}">
 <meta name="theme-color" content="#030915">
@@ -86,10 +79,11 @@ ${url ? `<meta property="og:url" content="${esc(url)}">\n` : ''}<meta property="
 <meta name="twitter:title" content="${TITLE}">
 <meta name="twitter:description" content="${esc(DESC)}">
 <meta name="twitter:image" content="${esc(abs('og-image.jpg'))}">
-<style>${faces.join('\n')}</style>`;
-// the build's head runs from <title> to the Google Fonts stylesheet link; everything after it (the game's CSS) stays
-const headRe = /<title>[^<]*<\/title>[\s\S]*?<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2[^"]*">/;
-if (!headRe.test(game)) die('the build\'s <head> changed (no <title> … Google Fonts link): update build-site.mjs');
+<style data-fonts>${fontFaces((f) => `fonts/${f}`).join('\n')}</style>`;
+// the build's head runs from <title> to its own copy of the fonts (folded in since the page opens from disk with them:
+// single-file.mjs); everything after it (the game's CSS) stays
+const headRe = /<title>[^<]*<\/title>[\s\S]*?<style data-fonts>[^<]*<\/style>/;
+if (!headRe.test(game)) die('the build\'s <head> changed (no <title> … <style data-fonts>): update build-site.mjs');
 game = game.replace(headRe, () => head);
 if (/fonts\.(googleapis|gstatic)\.com/.test(game)) die('the page still refers to Google Fonts after the head swap');
 

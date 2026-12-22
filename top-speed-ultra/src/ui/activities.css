@@ -100,3 +100,7 @@
 }
 .activity-outcome span {display:flex;align-items:center;gap:8px;color:#9be6ff}
 .activity-outcome span::before {content:"";width:4px;height:11px;margin:0 5px 0 2px;transform:skew(-21deg);background:currentColor;box-shadow:6px 0 #76aefa}
+
+/* Cops & Robbers, first in the list: the bag's gold */
+.activity-list > .activity-tag { border-color: #c9a23a; background: linear-gradient(105deg, #ffcf4a22, var(--field)); }
+.activity-list > .activity-tag .ico, .activity-list > .activity-tag .activity-pay { color: #e0b43a; }
