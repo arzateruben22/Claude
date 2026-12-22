@@ -5,6 +5,7 @@
 // exists: navigate to a freeway or a place while driving; on the menu, start on a freeway or at a real exit.
 // Houses and characters are roadmap and say so. It opens from the menu's rail and the pause screen, so the game is on
 // the menu or paused while it is up.
+import driveData from '../data/anaheim/drive.json?raw';
 import { HOUSE_NAME, FORECOURT } from '../onfoot/venues/house/def';
 import { HOMES, homeById, homeXZ } from '../game/homes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -68,6 +69,28 @@ function fit(b: { x0: number; x1: number; z0: number; z1: number }, w: number, h
   return { cx: (b.x0 + b.x1) / 2 - (r.x + r.w / 2 - w / 2) * mpp, cz: (b.z0 + b.z1) / 2 - (r.y + r.h / 2 - h / 2) * mpp, mpp };
 }
 
+// The two Orangewood pins share a block. Keep their 44 px touch targets
+// separate, including when Lifestyle opens the map directly on the studio.
+function placeView(p: typeof PLACES[number], w: number, h: number): View {
+  const r = region(w, h);
+  const nearest = Math.min(...PLACES.filter(q => q !== p).map(q => Math.hypot(q.x - p.x, q.z - p.z)));
+  const mpp = Math.max(1.2, Math.min(6, nearest / 56));
+  return { cx: p.x - (r.x + r.w / 2 - w / 2) * mpp, cz: p.z - (r.y + r.h / 2 - h / 2) * mpp, mpp };
+}
+
+// Use the same baked decimetre centre lines as StreetGraph. A close map
+// can be entirely inside the freeway ring. Build only while zoomed in.
+function streetLines() {
+  const streets = new Path2D(), avenues = new Path2D();
+  const { roads }: { roads: number[][] } = JSON.parse(driveData);
+  for (const row of roads) {
+    const line = Math.abs(row[1]) >= 2 ? avenues : streets;
+    line.moveTo(row[2] / 10, row[3] / 10);
+    for (let i = 4; i < row.length; i += 2) line.lineTo(row[i] / 10, row[i + 1] / 10);
+  }
+  return { streets, avenues };
+}
+
 export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStartFreeway, onStartExit, onGoTo, focusHome }: Props) {
   const cv = useRef<HTMLCanvasElement>(null), wrap = useRef<HTMLDivElement>(null);
   const fh = focusHome ? homeById(focusHome) : undefined, fxz = fh ? homeXZ(fh) : null;
@@ -75,6 +98,8 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
   const [place, setPlace] = useState<string | null>(fh?.id === 'orangewood' ? HOUSE_NAME : null);   // a venue picked on the Places tab (navigate there while driving)
   const [sel, setSel] = useState<string | null>(navTarget ?? (driving ? game.path.label || null : null));
   const [view, setView] = useState<View | null>(fxz ? { cx: fxz.x, cz: fxz.z, mpp: 14 } : null);
+  const close = !!view && view.mpp <= 8;
+  const roads = useMemo(() => close ? streetLines() : null, [close]);
   const owned = game.profile.p.homes, home = game.profile.p.home;
   const mains = game.net.mains, all = useMemo(() => bounds(mains), [mains]);
   const exits = useMemo(() => (sel ? game.exitsFor(sel) : []), [game, sel]);
@@ -83,8 +108,11 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
   useEffect(() => {
     const el = wrap.current; if (!el) return;
     const w = el.clientWidth, h = el.clientHeight;
-    if (driving) setView({ cx: game.phys.x, cz: game.phys.z, mpp: 18 }); else setView(fit(all, w, h));
-  }, [all, driving, game]);
+    const destination = PLACES.find(p => p.id === focusHome);
+    if (destination) setView(placeView(destination, w, h));
+    else if (driving) setView({ cx: game.phys.x, cz: game.phys.z, mpp: 18 });
+    else if (!focusHome) setView(fit(all, w, h));
+  }, [all, driving, game, focusHome]);
 
   // pan and zoom: pointer drag, a two-finger pinch, the wheel; zoom keeps the point under the cursor still
   const pts = useRef(new Map<number, { x: number; y: number }>()), pinch = useRef(0);
@@ -99,13 +127,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
   const pickPlace = (p:typeof PLACES[number]) => {
     const el=wrap.current;
     if (!el) return;
-    // Frame the pin in the exposed part of the map, above the phone sheet.
-    const w=el.clientWidth,h=el.clientHeight,r=region(w,h);
-    // The studio and taproom share a block. Leave both 44 px tap targets
-    // clear of each other, with a little room for the pin labels.
-    const nearest = Math.min(...PLACES.filter(q => q !== p).map(q => Math.hypot(q.x - p.x, q.z - p.z)));
-    const mpp = Math.max(1.2, Math.min(6, nearest / 56));
-    setView({cx:p.x-(r.x+r.w/2-w/2)*mpp,cz:p.z-(r.y+r.h/2-h/2)*mpp,mpp});
+    setView(placeView(p, el.clientWidth, el.clientHeight));
     setPlace(p.name); setTab('places');
   };
   const tap=useRef<{x:number;y:number}|null>(null);
@@ -165,6 +187,14 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
     for (let x = Math.floor((view.cx - (w / 2) * view.mpp) / km) * km; x < view.cx + (w / 2) * view.mpp; x += km) { g.moveTo(sx(x), 0); g.lineTo(sx(x), h); }
     for (let z = Math.floor((view.cz - (h / 2) * view.mpp) / km) * km; z < view.cz + (h / 2) * view.mpp; z += km) { g.moveTo(0, sy(z)); g.lineTo(w, sy(z)); }
     g.stroke();
+    if (roads) {
+      g.save();
+      g.translate(sx(0), sy(0)); g.scale(k, k);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.strokeStyle = hexA(T.dim, 0.32); g.lineWidth = Math.max(3, view.mpp); g.stroke(roads.streets);
+      g.strokeStyle = hexA(T.hi, 0.44); g.lineWidth = Math.max(6, view.mpp * 1.5); g.stroke(roads.avenues);
+      g.restore();
+    }
     // a path as a polyline, skipping points closer than ~2 px
     const line = (p: Path, from = 0, to = p.n - 1) => {
       const stride = Math.max(1, Math.round((2 * view.mpp) / Math.max(0.5, p.len / Math.max(1, p.n - 1))));
@@ -245,7 +275,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
       g.fillStyle = T.ink; g.strokeStyle = T.deep; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 0); g.lineTo(-7, 7); g.lineTo(-3, 0); g.lineTo(-7, -7); g.closePath(); g.fill(); g.stroke();
       g.restore();
     }
-  }, [view, sel, exits, driving, game, mains]);
+  }, [view, sel, exits, driving, game, mains, roads]);
   // redraw on resize
   useEffect(() => { const r = () => setView((v) => (v ? { ...v } : v)); addEventListener('resize', r); return () => removeEventListener('resize', r); }, []);
 
@@ -257,7 +287,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
       </div>
       <header className="wm-head">
         <h2>World Map</h2>
-        <p className="fine">Freeways: OpenStreetMap contributors via Overture Maps (ODbL)</p>
+        <p className="fine">Roads: OpenStreetMap contributors via Overture Maps (ODbL)</p>
       </header>
       <div className="wm-zoom" role="group" aria-label="Zoom">
         <button type="button" className="tbtn" aria-label="Zoom in" onClick={() => wrap.current && zoomAt(0.7, wrap.current.clientWidth / 2, wrap.current.clientHeight / 2)}>+</button>
