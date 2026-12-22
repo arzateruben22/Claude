@@ -58,6 +58,46 @@ answer".
   memory is a model. "Never runs out" can't be promised; it asks for less, and a loss no longer strands anyone. The owner's
   phone is the test: Ultra, Anaheim, two minutes; then Ultra again.
 
+## Kate: straight blonde hair, a plum gym set, fuller lips · 2026-12-22 ~10:45 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
+
+Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, "Kate". Waiting for the owner to see her before she goes in. Pictures:
+`control/onfoot/kate-look-2026-12-21/` (before-after, face-close, full-front, full-back, seated, phone-up, wheel by day and night,
+at the bar, picker, expressions).
+
+- Long straight centre-parted hair on two bones (`long-hair.ts`), so a turned or bowed head never swings it into the chest; a
+  sports top, high-waist leggings with a side stripe, white trainers, a fitness band, bare arms at the wheel; full rose lips in
+  every expression (`faces.ts`); a new portrait for the menu and the picker. Face, skin, build and freckles as before.
+- Triangles 17,418 / 5,310 / 988 (were 17,412 / 6,004 / 924), one draw call, no new texture.
+- Checked on one build with Chad's fourth take, the paint's first coat and the hands fix: `tests/kate-look.mjs` all passed;
+  regression `cast,cast-pack` 21/21, `boot,venues` 48/48; `tests/chad-fans.mjs` 105/105. Type check clean.
+- Known: she is also a busser in the venues, in the staff uniform with the new hair. Her arms look paler at the wheel than on
+  foot, as every driver's do.
+- Fallback: `claude/chad-without-kate-2026-12-22` (cut from d0cf46be7) has her earlier look, identical to before in every
+  triangle at all three distances, and everything else the same. Compared and type-checked only; no browser run.
+
+## Chad's fourth take: a sculpted head after the owner's picture · 2026-12-22 ~7:35 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
+
+Owner (2026-12-21): "Make Chad resemble this more" (`owner-refs/images/chad-look-2026-12-21/chad-target-head-eight-views.png`),
+"Keep him realistic, I want him to stand out". Pictures: `control/onfoot/chad-fans-2026-12-21/take4/` (the eight views under the
+owner's, full body and one metre before and after, the seat by day and night, walking, picker, menu).
+
+- **Built.** A sculpted head (`blocky/sculpt.ts`: jaw, neck, ears, nose, locks, one curl, straight brows, slim thick-framed
+  glasses, square studs), its paint made in the face atlas's empty row (`sculpt-skin.ts`), a shaped suit and hands with fingers
+  (`shape.ts`), rounded hands and elbows on the wheel (`arms.ts`). Crowd people drawn from him keep the block head.
+- **Cost, third take to fourth.** Close 17,680 to 34,448 triangles, phone level 5,802 to 11,226, far 775 to 2,178 (limits
+  90,000 / 14,000 / 2,500). One draw call on foot, two for the driving arms, as before. No new or larger texture.
+- **Checked.** `tests/chad-look.mjs` 23/23; regression `cast,cast-pack` 21/21 and the arms checks in `render,phone`
+  6/6, all on the final build with the hands fix below; `boot,venues` 48/48 and `tests/chad-fans.mjs` 105/105 on the build before
+  the paint's first coat and the hands fix. Type check clean.
+- **Checks changed.** The older look's checks run on the block head the crowd wears. "No gold on him" had a fixed limit of 3
+  times as red as blue; his warmer skin is 3.1, so the limit is now his own skin's tone (the old gold was 5.4).
+- **Found and fixed on the way.** The hand blocks on the wheel were wound inside out for every driver (their inner faces
+  showed, like folded paper): fixed in its own commit, before and after in `control/onfoot/hands-on-wheel-2026-12-22/`. The back
+  of his head was bare skin for his first seconds in a venue, while its paint was drawn: a quick first coat goes on at once.
+- **Still short of the picture.** The crown and back locks are smaller and busier than its long sweeps; the lower jaw is a
+  little warmer; a soft line shows under the nose from above. In other wardrobe outfits he keeps the block body under this
+  head, and in the Rovente the block hands. No real phone was used; frame rate is not measured.
+
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 
 Owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
@@ -17245,3 +17285,5 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
 - **Tile window build over the brief's limit:** 1.004x pass 3 but 1.346x pass 2 (limit 1.25) in a Node bench. It came with
   pass 3's street kit. `stream()` in the browser not re-measured; `anaheim-park` and `anaheim-street` not re-run.
 - Still short: a tree a metre from a big sign is mostly teal on the side in view; the palms' flat blades now stand out.
+
+

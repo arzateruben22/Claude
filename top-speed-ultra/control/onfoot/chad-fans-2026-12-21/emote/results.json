@@ -1,7 +1,317 @@
 {
- "pass": 41,
+ "pass": 105,
  "fail": 0,
  "results": [
+  {
+   "name": "core: a woman among the guests, free, is eligible",
+   "ok": true
+  },
+  {
+   "name": "core: never a man, staff, someone talking with you, your group, or someone busy",
+   "ok": true
+  },
+  {
+   "name": "core: 18 m first (six within 10 m, seven wanted: the six)",
+   "ok": true,
+   "detail": "{\"r\":18,\"n\":6}"
+  },
+  {
+   "name": "core: fewer than four within 18 m: 35 m (two near, five at 30 m, five wanted)",
+   "ok": true,
+   "detail": "{\"r\":35,\"n\":5}"
+  },
+  {
+   "name": "core: still fewer: whoever there is within 35 m (two)",
+   "ok": true,
+   "detail": "2"
+  },
+  {
+   "name": "core: nobody eligible: nobody picked (the solo ending)",
+   "ok": true
+  },
+  {
+   "name": "core: the arc has room for 4 to 7, at least 0.7 m apart, 1.4 to 2.1 m out, within 78 degrees",
+   "ok": true,
+   "detail": "4: 4 places, gap 0.82 m, 1.55-1.55 m, 46 deg; 5: 5 places, gap 0.82 m, 1.55-1.55 m, 61 deg; 6: 6 places, gap 0.70 m, 1.50-2.10 m, 46 deg; 7: 7 places, gap 0.73 m, 1.50-2.10 m, 48 deg"
+  },
+  {
+   "name": "core: the press starts it",
+   "ok": true
+  },
+  {
+   "name": "core: 4 to 7 come, all women",
+   "ok": true,
+   "detail": "4: 5,6,10,0"
+  },
+  {
+   "name": "core: each ends 1.1 to 2.4 m from him, facing him within 25 degrees",
+   "ok": true,
+   "detail": "[[1.55,0],[1.55,0],[1.55,0],[1.55,0.5]]"
+  },
+  {
+   "name": "core: hearts on while she is out",
+   "ok": true
+  },
+  {
+   "name": "core: no arriving line twice",
+   "ok": true,
+   "detail": "4 lines"
+  },
+  {
+   "name": "core: at most 3 flashes in any second",
+   "ok": true,
+   "detail": "12 flashes, worst second 3"
+  },
+  {
+   "name": "core: it ends on the timer (14 s), Chad says his line",
+   "ok": true,
+   "detail": "timer"
+  },
+  {
+   "name": "core: hearts off after",
+   "ok": true
+  },
+  {
+   "name": "core: everyone handed back in her place (within 0.5 m)",
+   "ok": true
+  },
+  {
+   "name": "core: the cooldown holds (a press in it does nothing)",
+   "ok": true,
+   "detail": "cool"
+  },
+  {
+   "name": "core: after 40 s it can run again",
+   "ok": true
+  },
+  {
+   "name": "core: a second press wraps it up",
+   "ok": true,
+   "detail": "button"
+  },
+  {
+   "name": "core: walking 5 m off wraps it up",
+   "ok": true,
+   "detail": "walked"
+  },
+  {
+   "name": "core: nobody eligible: the solo ending (\"…Tough crowd.\"), nobody moves",
+   "ok": true,
+   "detail": "[\"…Tough crowd.\"]"
+  },
+  {
+   "name": "core: the gate blocks it (a Cops and Robbers round): nothing starts, and it opens again",
+   "ok": true,
+   "detail": "press while blocked: off"
+  },
+  {
+   "name": "core: a mode that starts mid-emote wraps it up",
+   "ok": true,
+   "detail": "blocked"
+  },
+  {
+   "name": "core: walk-by hello at most once a guest a visit, at most one every 20 s",
+   "ok": true,
+   "detail": "[true,false,false,true]"
+  },
+  {
+   "name": "core: hello lines are the brief's greetings, none of the last three again",
+   "ok": true,
+   "detail": "Sorry. I'm being normal. I'm normal. | Hi! Wow. Hi. | I love the suit. Sorry. Hi. | Oh my gosh, hi. You're Chad, right? | Sorry. I'm being normal. I'm normal. | Hi! Wow. Hi. | I love the suit. Sorry. Hi. | Oh my gosh, hi. You're Chad, right?"
+  },
+  {
+   "name": "lot57 HUD idle 390x844: the button is 44 px or more, inside the screen with an 8 px margin",
+   "ok": true,
+   "detail": "54x54 at 307,592"
+  },
+  {
+   "name": "lot57 HUD idle 390x844: the button overlap nothing else on the HUD",
+   "ok": true,
+   "detail": "7 others"
+  },
+  {
+   "name": "lot57 HUD idle 390x844: labelled \"Fan Club (Chad's emote)\" for a screen reader, F on a keyboard",
+   "ok": true,
+   "detail": "Fan Club (Chad's emote) / F"
+  },
+  {
+   "name": "lot57 HUD idle 844x390: the button is 44 px or more, inside the screen with an 8 px margin",
+   "ok": true,
+   "detail": "54x54 at 761,216"
+  },
+  {
+   "name": "lot57 HUD idle 844x390: the button overlap nothing else on the HUD",
+   "ok": true,
+   "detail": "7 others"
+  },
+  {
+   "name": "lot57 HUD idle 844x390: labelled \"Fan Club (Chad's emote)\" for a screen reader, F on a keyboard",
+   "ok": true,
+   "detail": "Fan Club (Chad's emote) / F"
+  },
+  {
+   "name": "lot57: the press starts it",
+   "ok": true,
+   "detail": "start"
+  },
+  {
+   "name": "lot57: 4 to 7 fans come",
+   "ok": true,
+   "detail": "6: Dani, Sam, Tomás, Marco, Tomás, Marco"
+  },
+  {
+   "name": "lot57: every fan is a woman among the guests (cast presentation f), none on staff",
+   "ok": true,
+   "detail": "[{\"id\":20,\"name\":\"Dani\",\"cast\":\"jas-cruz\",\"staff\":false},{\"id\":19,\"name\":\"Sam\",\"cast\":\"leila-farahani\",\"staff\":false},{\"id\":15,\"name\":\"Tomás\",\"cast\":\"kate-morgan\",\"staff\":false},{\"id\":14,\"name\":\"Marco\",\"cast\":\"jas-cruz\",\"staff\":false},{\"id\":8,\"name\":\"Tomás\",\"cast\":\"kate-morgan\",\"staff\":false},{\"id\":7,\"name\":\"Marco\",\"cast\":\"jas-cruz\",\"staff\":false}]"
+  },
+  {
+   "name": "lot57: each ends 1.1 to 2.4 m from him, facing him within 25 degrees",
+   "ok": true,
+   "detail": "[[\"Dani\",1.5,0],[\"Sam\",1.5,0],[\"Tomás\",2.05,0],[\"Marco\",2.05,0.1],[\"Tomás\",2.1,0],[\"Marco\",1.5,0]]"
+  },
+  {
+   "name": "lot57: no fan within 40 m moves 0.3 m with still legs",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "lot57: walking fans' planted feet keep to the ground (foot slide 0.3 or under; 6 walks measured)",
+   "ok": true,
+   "detail": "[{\"id\":\"8:b:ba5586c6\",\"who\":\"Tomás regular/circle idle m1 fan#8\",\"ratio\":0.091,\"walked\":11.77},{\"id\":\"7:b:fad82e3f\",\"who\":\"Marco regular/circle idle m1 fan#7\",\"ratio\":0.107,\"walked\":14.05},{\"id\":\"20:b:0a40a671\",\"who\":\"Dani regular/seat idle m1 fan#20\",\"ratio\":0.115,\"walked\":2.53},{\"id\":\"19:b:22750d2b\",\"who\":\"Sam regular/seat idle m1 fan#19\",\"ratio\":0.111,\"walked\":3.58},{\"id\":\"15:b:1a30baf1\",\"who\":\"Tomás regular/seat idle m1 fan#15\",\"ratio\":0.083,\"walked\":1.49},{\"id\":\"14:b:5a93f561\",\"who\":\"Marco regular/seat idle m1 fan#14\",\"ratio\":0.109,\"walked\":2.26}]"
+  },
+  {
+   "name": "lot57: hearts on every fan while they're with him",
+   "ok": true
+  },
+  {
+   "name": "lot57: no line said twice",
+   "ok": true,
+   "detail": "6 lines"
+  },
+  {
+   "name": "lot57: at most 3 flashes in any second",
+   "ok": true,
+   "detail": "12 flashes, worst second 3"
+  },
+  {
+   "name": "lot57: at most 3 speech bubbles on screen",
+   "ok": true,
+   "detail": "3"
+  },
+  {
+   "name": "lot57: it ends on the timer, with Chad's line",
+   "ok": true,
+   "detail": "timer"
+  },
+  {
+   "name": "lot57: the pictures go on the lifetime count in the profile (a number only)",
+   "ok": true,
+   "detail": "12 this time, 12 kept"
+  },
+  {
+   "name": "lot57 HUD running 390x844: the button is 44 px or more, inside the screen with an 8 px margin",
+   "ok": true,
+   "detail": "54x54 at 307,592"
+  },
+  {
+   "name": "lot57 HUD running 390x844: the button and its Photos chip overlap nothing else on the HUD",
+   "ok": true,
+   "detail": "6 others"
+  },
+  {
+   "name": "lot57 HUD running 390x844: labelled \"Fan Club (Chad's emote)\" for a screen reader, F on a keyboard",
+   "ok": true,
+   "detail": "Fan Club (Chad's emote): running, press to wrap up / F"
+  },
+  {
+   "name": "lot57 HUD running 844x390: the button is 44 px or more, inside the screen with an 8 px margin",
+   "ok": true,
+   "detail": "54x54 at 761,216"
+  },
+  {
+   "name": "lot57 HUD running 844x390: the button and its Photos chip overlap nothing else on the HUD",
+   "ok": true,
+   "detail": "6 others"
+  },
+  {
+   "name": "lot57 HUD running 844x390: labelled \"Fan Club (Chad's emote)\" for a screen reader, F on a keyboard",
+   "ok": true,
+   "detail": "Fan Club (Chad's emote): running, press to wrap up / F"
+  },
+  {
+   "name": "lot57: the ring drains while it runs; the Photos chip shows",
+   "ok": true,
+   "detail": "on run --fan-k 0.29"
+  },
+  {
+   "name": "lot57: Low frame with the emote running within 150 calls and 250k triangles",
+   "ok": true,
+   "detail": "69 calls, 133.2k"
+  },
+  {
+   "name": "lot57: the ring refills in the cooldown",
+   "ok": true,
+   "detail": "cool"
+  },
+  {
+   "name": "lot57: hearts off after (none of them)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "lot57: every fan back within 0.5 m of where she was, or in her seat again",
+   "ok": true,
+   "detail": "[{\"id\":20,\"name\":\"Dani\",\"d\":0,\"seated\":true,\"ok\":true},{\"id\":19,\"name\":\"Sam\",\"d\":0,\"seated\":true,\"ok\":true},{\"id\":15,\"name\":\"Tomás\",\"d\":0,\"seated\":true,\"ok\":true},{\"id\":14,\"name\":\"Marco\",\"d\":0,\"seated\":true,\"ok\":true},{\"id\":8,\"name\":\"Tomás\",\"d\":0,\"seated\":false,\"ok\":true},{\"id\":7,\"name\":\"Marco\",\"d\":0,\"seated\":false,\"ok\":true}]"
+  },
+  {
+   "name": "lot57: the cooldown holds (a press in it does nothing)",
+   "ok": true
+  },
+  {
+   "name": "lot57: walking 5 m off wraps it up",
+   "ok": true,
+   "detail": "start walked wrap"
+  },
+  {
+   "name": "lot57: reduced motion: no flash sprites, no sparkle; the fans still come (and the shutter still sounds)",
+   "ok": true,
+   "detail": "{\"rm0\":{\"flashes\":12,\"sparkles\":2},\"rm1\":{\"flashes\":12,\"sparkles\":2,\"fans\":6,\"taken\":13}}"
+  },
+  {
+   "name": "lot57: a second press wraps it up",
+   "ok": true,
+   "detail": "start wrap button"
+  },
+  {
+   "name": "lot57: during a Cops and Robbers round (the gate) the button is gone and the press does nothing",
+   "ok": true,
+   "detail": "{\"shown\":false,\"p\":\"off\",\"back\":true}"
+  },
+  {
+   "name": "lot57: nobody eligible within 35 m: the solo ending (\"…Tough crowd.\"), nobody comes",
+   "ok": true,
+   "detail": "{\"p\":\"start\",\"solo\":true,\"fans\":0,\"log\":[{\"t\":0,\"kind\":\"press\",\"who\":\"Chad\",\"text\":\"\"},{\"t\":0.43,\"kind\":\"pick\",\"who\":\"\",\"text\":\"0 within 35 m\"},{\"t\":1.03,\"kind\":\"solo\",\"who\":\"Chad\",\"text\":\"…Tough crowd.\"}]}"
+  },
+  {
+   "name": "lot57: a woman opening a talk with Chad greets him with a fan line and heart eyes",
+   "ok": true,
+   "detail": "{\"tried\":\"Kenji\",\"cap\":\"KenjiHi! Wow. Hi.\",\"greet\":true,\"hearts\":1,\"panel\":true,\"fanBtn\":\"none\",\"top\":[true,true,true]}"
+  },
+  {
+   "name": "lot57: the talk panel came up with its reply",
+   "ok": true,
+   "detail": "true"
+  },
+  {
+   "name": "lot57: with the talk panel up the Fan Club button is hidden and the panel's buttons are on top",
+   "ok": true,
+   "detail": "{\"fanBtn\":\"none\",\"top\":[true,true,true]}"
+  },
+  {
+   "name": "lot57: HD frame with the emote running within 350 calls and 700k triangles",
+   "ok": true,
+   "detail": "128 calls, 463.4k"
+  },
   {
    "name": "vv HUD idle 390x844: the button is 44 px or more, inside the screen with an 8 px margin",
    "ok": true,
@@ -40,17 +350,17 @@
   {
    "name": "vv: 4 to 7 fans come",
    "ok": true,
-   "detail": "7: Henry, Peter, Ruby, Ray, Ryan, Fernando, Sean"
+   "detail": "7: Henry, Ruby, Ray, Ryan, Fernando, Sean, Vanessa"
   },
   {
    "name": "vv: every fan is a woman among the guests (cast presentation f), none on staff",
    "ok": true,
-   "detail": "[{\"id\":12,\"name\":\"Henry\",\"cast\":\"kate-morgan\",\"staff\":false},{\"id\":39,\"name\":\"Peter\",\"cast\":\"kate-morgan\",\"staff\":false},{\"id\":30,\"name\":\"Ruby\",\"cast\":\"kate-morgan\",\"staff\":false},{\"id\":17,\"name\":\"Ray\",\"cast\":\"jas-cruz\",\"staff\":false},{\"id\":16,\"name\":\"Ryan\",\"cast\":\"kate-morgan\",\"staff\":false},{\"id\":19,\"name\":\"Fernando\",\"cast\":\"leila-farahani\",\"staff\":false},{\"id\":11,\"name\":\"Sean\",\"cast\":\"jas-cruz\",\"staff\":false}]"
+   "detail": "[{\"id\":12,\"name\":\"Henry\",\"cast\":\"kate-morgan\",\"staff\":false},{\"id\":30,\"name\":\"Ruby\",\"cast\":\"kate-morgan\",\"staff\":false},{\"id\":17,\"name\":\"Ray\",\"cast\":\"jas-cruz\",\"staff\":false},{\"id\":16,\"name\":\"Ryan\",\"cast\":\"kate-morgan\",\"staff\":false},{\"id\":19,\"name\":\"Fernando\",\"cast\":\"leila-farahani\",\"staff\":false},{\"id\":11,\"name\":\"Sean\",\"cast\":\"jas-cruz\",\"staff\":false},{\"id\":25,\"name\":\"Vanessa\",\"cast\":\"kate-morgan\",\"staff\":false}]"
   },
   {
    "name": "vv: each ends 1.1 to 2.4 m from him, facing him within 25 degrees",
    "ok": true,
-   "detail": "[[\"Henry\",2.05,0],[\"Peter\",2.1,0],[\"Ruby\",1.5,0.1],[\"Ray\",2.1,0],[\"Ryan\",1.5,0],[\"Fernando\",1.5,0],[\"Sean\",1.9,0]]"
+   "detail": "[[\"Henry\",2.05,0],[\"Ruby\",1.5,0.1],[\"Ray\",2.1,0],[\"Ryan\",2.1,0],[\"Fernando\",1.5,0],[\"Sean\",1.9,0],[\"Vanessa\",1.5,0]]"
   },
   {
    "name": "vv: no fan within 40 m moves 0.3 m with still legs",
@@ -60,7 +370,7 @@
   {
    "name": "vv: walking fans' planted feet keep to the ground (foot slide 0.3 or under; 7 walks measured)",
    "ok": true,
-   "detail": "[{\"id\":\"17:b:33d1de0e\",\"who\":\"Ray live lod1 fan#17\",\"ratio\":0.134,\"walked\":4.05},{\"id\":\"12:b:4bd9c0df\",\"who\":\"Henry live lod2 fan#12\",\"ratio\":0.155,\"walked\":4.41},{\"id\":\"30:b:7b2a9f52\",\"who\":\"Ruby live lod2 fan#30\",\"ratio\":0.17,\"walked\":12.11},{\"id\":\"39:b:2ba48248\",\"who\":\"Peter live lod2 fan#39\",\"ratio\":0.121,\"walked\":2.66},{\"id\":\"16:b:f3c82066\",\"who\":\"Ryan live lod2 fan#16\",\"ratio\":0.151,\"walked\":5.12},{\"id\":\"19:b:53f76a81\",\"who\":\"Fernando live lod1 fan#19\",\"ratio\":0.122,\"walked\":6.65},{\"id\":\"11:b:9f324c99\",\"who\":\"Sean live lod1 fan#11\",\"ratio\":0.093,\"walked\":3.26}]"
+   "detail": "[{\"id\":\"17:b:e3bf7efd\",\"who\":\"Ray live lod1 fan#17\",\"ratio\":0.137,\"walked\":3.48},{\"id\":\"12:b:fbccaef2\",\"who\":\"Henry live lod2 fan#12\",\"ratio\":0.165,\"walked\":4.41},{\"id\":\"30:b:e3c824a5\",\"who\":\"Ruby live lod2 fan#30\",\"ratio\":0.17,\"walked\":12.1},{\"id\":\"16:b:a3c72364\",\"who\":\"Ryan live lod1 fan#16\",\"ratio\":0.159,\"walked\":4.93},{\"id\":\"19:b:4b068fa5\",\"who\":\"Fernando live lod1 fan#19\",\"ratio\":0.12,\"walked\":6},{\"id\":\"11:b:ff860d59\",\"who\":\"Sean live lod1 fan#11\",\"ratio\":0.104,\"walked\":3.26},{\"id\":\"25:b:d31d0ac7\",\"who\":\"Vanessa live lod1 fan#25\",\"ratio\":0.092,\"walked\":8.62}]"
   },
   {
    "name": "vv: hearts on every fan while they're with him",
@@ -74,7 +384,7 @@
   {
    "name": "vv: at most 3 flashes in any second",
    "ok": true,
-   "detail": "21 flashes, worst second 3"
+   "detail": "18 flashes, worst second 3"
   },
   {
    "name": "vv: at most 3 speech bubbles on screen",
@@ -89,7 +399,7 @@
   {
    "name": "vv: the pictures go on the lifetime count in the profile (a number only)",
    "ok": true,
-   "detail": "21 this time, 21 kept"
+   "detail": "18 this time, 18 kept"
   },
   {
    "name": "vv HUD running 390x844: the button is 44 px or more, inside the screen with an 8 px margin",
@@ -129,7 +439,7 @@
   {
    "name": "vv: Low frame with the emote running within 150 calls and 250k triangles",
    "ok": true,
-   "detail": "88 calls, 119.2k"
+   "detail": "89 calls, 125.6k"
   },
   {
    "name": "vv: the ring refills in the cooldown",
@@ -144,7 +454,7 @@
   {
    "name": "vv: every fan back within 0.5 m of where she was, or in her seat again",
    "ok": true,
-   "detail": "[{\"id\":12,\"name\":\"Henry\",\"d\":0,\"seated\":true,\"ok\":true},{\"id\":39,\"name\":\"Peter\",\"d\":0.44,\"seated\":false,\"ok\":true},{\"id\":30,\"name\":\"Ruby\",\"d\":0,\"seated\":true,\"ok\":true},{\"id\":17,\"name\":\"Ray\",\"d\":0,\"seated\":false,\"ok\":true},{\"id\":16,\"name\":\"Ryan\",\"d\":0,\"seated\":false,\"ok\":true},{\"id\":19,\"name\":\"Fernando\",\"d\":0,\"seated\":false,\"ok\":true},{\"id\":11,\"name\":\"Sean\",\"d\":0,\"seated\":true,\"ok\":true}]"
+   "detail": "[{\"id\":12,\"name\":\"Henry\",\"d\":0,\"seated\":true,\"ok\":true},{\"id\":30,\"name\":\"Ruby\",\"d\":0,\"seated\":true,\"ok\":true},{\"id\":17,\"name\":\"Ray\",\"d\":0,\"seated\":false,\"ok\":true},{\"id\":16,\"name\":\"Ryan\",\"d\":0,\"seated\":false,\"ok\":true},{\"id\":19,\"name\":\"Fernando\",\"d\":0,\"seated\":false,\"ok\":true},{\"id\":11,\"name\":\"Sean\",\"d\":0,\"seated\":true,\"ok\":true},{\"id\":25,\"name\":\"Vanessa\",\"d\":0,\"seated\":false,\"ok\":true}]"
   },
   {
    "name": "vv: the cooldown holds (a press in it does nothing)",
@@ -158,7 +468,7 @@
   {
    "name": "vv: reduced motion: no flash sprites, no sparkle; the fans still come (and the shutter still sounds)",
    "ok": true,
-   "detail": "{\"rm0\":{\"flashes\":21,\"sparkles\":2},\"rm1\":{\"flashes\":21,\"sparkles\":2,\"fans\":6,\"taken\":22}}"
+   "detail": "{\"rm0\":{\"flashes\":18,\"sparkles\":2},\"rm1\":{\"flashes\":18,\"sparkles\":2,\"fans\":4,\"taken\":21}}"
   },
   {
    "name": "vv: a second press wraps it up",
@@ -173,7 +483,7 @@
   {
    "name": "vv: a woman opening a talk with Chad greets him with a fan line and heart eyes",
    "ok": true,
-   "detail": "{\"tried\":\"Brenda\",\"cap\":\"BrendaDo you come here a lot? Please say yes.\",\"greet\":true,\"hearts\":1,\"panel\":true,\"fanBtn\":\"none\",\"top\":[true,true,true]}"
+   "detail": "{\"tried\":\"Ryan\",\"cap\":\"RyanDo you come here a lot? Please say yes.\",\"greet\":true,\"hearts\":1,\"panel\":true,\"fanBtn\":\"none\",\"top\":[true,true,true]}"
   },
   {
    "name": "vv: the talk panel came up with its reply",
@@ -188,7 +498,7 @@
   {
    "name": "vv: HD frame with the emote running within 294 calls and 880k triangles",
    "ok": true,
-   "detail": "194 calls, 323.1k"
+   "detail": "194 calls, 352.9k"
   },
   {
    "name": "lot57: as any other character (mateo-reyes) there's no Fan Club button and the press does nothing",
