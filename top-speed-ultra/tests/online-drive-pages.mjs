@@ -28,7 +28,7 @@ const bundle=await build({
 });
 const roads=new Roads(await bakeRoads());
 let time=0;
-const hub=new DriveHub(roads,()=>time,{tune:'unleashed'});
+let hub=new DriveHub(roads,()=>time,{tune:'unleashed'});
 const browser=await venueBrowser(), errors=[], members=[], pages=[];
 const both=fn=>Promise.all(pages.map(fn));
 async function boot(i) {
@@ -455,6 +455,36 @@ async function ramps(terminal) {
   hub.setEnabled(false);
 }
 
+// The rooms as they are set: a paid car runs its race tune beside others. The same two real pages, the same stretch of
+// road: ten seconds flat out before, during and after the room.
+async function raceTune() {
+  const sprint=()=>pages[0].evaluate(()=>{
+    const g=window.__game, path=g.net.mains.find(p=>p.label==='CA-91 West');
+    g.input.clear();g.traffic.clear();g.traffic.level.perKmLane=0;g.apLane=1;
+    let body=0;
+    g.car.root.traverse(()=>{body++;});
+    g.placeCar(path,37850,1,44.704);
+    g.fastForward(10,{throttle:1},undefined);
+    return {speed:g.phys.speed,jump:g.hyper.live,cap:g.earnCap,mode:g.mode,body,id:g.car.root.uuid};
+  });
+  const solo=await sprint();
+  assert(solo.jump && solo.cap>0);
+  hub=new DriveHub(roads,()=>time,{tune:'race'});
+  hub.setEnabled(true);
+  time+=150;
+  const code=await join(0);
+  assert.equal(await join(1,code),code);
+  assert.match(await pages[0].evaluate(()=>document.body.textContent),/Every car runs its race tune here/);
+  const room=await sprint();
+  await both(page=>page.evaluate(()=>window.room.close(false)));
+  const after=await sprint();
+  console.log({solo,room,after});
+  assert(room.speed<solo.speed-3,'the room did not slow the paid car');
+  assert.deepEqual([room.jump,room.cap],[false,0]);
+  assert.deepEqual(after,solo,'leaving did not give the solo drive back exactly');
+  assert.deepEqual([room.mode,room.body,room.id],[solo.mode,solo.body,solo.id]);
+  hub.setEnabled(false);
+}
 
 try {
   for(const i of [0,1])pages.push(await boot(i));
@@ -489,6 +519,7 @@ try {
   }
   await ramps(true);
   await ramps(false);
+  await raceTune();
   assert.deepEqual(errors,[]);
   console.log('PASS two real Free Drive pages, inactive public control, invite return, jitter, block, report, host removal and kill switch');
 } finally { await browser.close(); }

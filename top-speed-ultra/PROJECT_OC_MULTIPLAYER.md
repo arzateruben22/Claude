@@ -1,12 +1,16 @@
 # Project OC · private rooms and the December 9 design
 
+## December 21 · built for 100 at once, still closed
+
+One object per room, one small directory that holds one seat per account and the total, a ceiling of 128 that is a setting (at most 1,000), sleeping empty rooms, an owner-only counts page and access in four steps. Everything stays off by default and nothing is deployed. The settings, limits and costs are in [server/rooms/README.md](server/rooms/README.md), the plan in [owner-refs/briefs/online-100-2026-12-21.md](owner-refs/briefs/online-100-2026-12-21.md). Paid cars run their race tune in a room.
+
 ## December 21 · owner test only
 
 The December 9 hosting decision stands. Cloudflare handles positions and Supabase handles identity and moderation records. This branch carries the local venue fixture and a separate private Free Drive adapter. No public control connects to them. No service is deployed.
 
 For this test, the [Free Drive limits](server/drive/README.md) take precedence over the larger area plan below. Eight seats include the host. A six-character invite and an authenticated private account are required. Drivers have fixed labels. The owner-only test has no chat, voice, public matching, passenger seats, competitive results or store rewards. Its road heights, transient car messages, report and block rules are independent of the local sports bar fixture.
 
-The older measurements and the 60-driver design below describe the December 9 proposal and local trial. They are not measurements of this branch. The database file now follows the account, showcase and case-policy migrations at `0008_rooms.sql`. The earlier Supabase Realtime driving experiment is excluded. A separate test address, owner-controlled accounts, private cross-device checks, a moderation process and privacy review remain prerequisites for wider access.
+The older measurements and the 60-driver design below describe the December 9 proposal and local trial. They are not measurements of this branch. The database file now follows the account, showcase and case-policy migrations at `0011_rooms.sql`. The earlier Supabase Realtime driving experiment is excluded. A separate test address, owner-controlled accounts, private cross-device checks, a moderation process and privacy review remain prerequisites for wider access.
 
 ## December 9 · original design and local trial
 
@@ -321,7 +325,7 @@ Each has my recommendation; "yes to all" approves them as written.
 ## 11. Slice 1 as built (2026-12-09)
 
 Where it is: the room server in `server/rooms/` (a Worker and one Durable Object per room), the tables in
-`server/supabase/migrations/0008_rooms.sql`, the game side in `src/net/roomProtocol.ts`, `src/net/onlineTransport.ts`
+`server/supabase/migrations/0011_rooms.sql`, the game side in `src/net/roomProtocol.ts`, `src/net/onlineTransport.ts`
 and `src/onfoot/venues/sportsbar/online.ts`, the checks in `tests/online.mjs` (suite group `online`).
 
 - **Only a build made with `VITE_ROOMS_URL` set offers Online.** The default build, the published preview and the

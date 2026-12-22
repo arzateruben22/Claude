@@ -2,7 +2,15 @@
 
 Private test code only. Nothing has been deployed. The ordinary game and the shared preview continue to say “coming soon” and open no room connection. Keep payments sandboxed.
 
-[The December 9 design](../../PROJECT_OC_MULTIPLAYER.md) uses Cloudflare Durable Objects for room authority and Supabase for accounts and moderation. The [December 21 review](../../codex-prompts/pr-fixes-2026-12-21.md) limits the driving trial to invite codes, eight total seats and the owner's own phones. A single Durable Object coordinates these private invitations so an account can hold just one seat. The original bar fixture keeps its own object per room. Neither sends positions through Supabase.
+[The December 9 design](../../PROJECT_OC_MULTIPLAYER.md) uses Cloudflare Durable Objects for room authority and Supabase for accounts and moderation. The [December 21 review](../../codex-prompts/pr-fixes-2026-12-21.md) limits driving to invite codes and eight total seats. Neither rooms nor the bar fixture send positions through Supabase.
+
+## How it holds 100 players
+
+- **One object per room** (`DriveObject`, named by its invite code). Eight players' messages stay inside it, so rooms never slow each other down and one crash touches one room.
+- **One small directory** (`DirectoryObject`). It hands out seats and codes, keeps one seat per account and the total. Players' messages never reach it: a joining player costs it two calls and an open room one report every ten seconds. At 128 players in 16 rooms the test counts at most 7 calls a minute per room.
+- **Seats cannot leak.** Each room reports its whole list of seats. A room that says nothing for 55 seconds loses them. A ticket nobody used gives its seat back after 60 seconds. If the directory loses everything, the rooms' next reports rebuild it.
+- **Restarts.** A room stores who sat where, removals and in-room blocks, never a position. Its players come back with the same invite within five minutes. Driving goes on if the directory is down; only joining stops.
+- **Empty rooms sleep.** With nobody driving, the timer stops, an alarm is set, and the room wipes itself when the five minutes are over.
 
 ## Local checks
 
@@ -12,7 +20,8 @@ From the game folder, use Node 24 and install the game's dependencies. Install t
 npm ci --prefix server/rooms
 node server/rooms/bake.mjs
 npx tsc --noEmit -p server/rooms/tsconfig.json
-node --test tests/online-worker.mjs tests/online-server.mjs tests/online-client.mjs tests/online-roads.mjs
+node --test tests/online-worker.mjs tests/online-directory.mjs tests/online-capacity.mjs tests/online-server.mjs tests/online-client.mjs tests/online-roads.mjs
+node tests/online-workerd.mjs 32 18    # Cloudflare's own runtime on this machine: 32 players for 18 seconds, then a crash and a restart
 ```
 
 Wrangler runs the bake before bundling. It reads the game's street and freeway data, including Overture and OpenStreetMap attribution. The generated `data/roads.ocmap` stays outside Git and the player build. The bake compares all coordinates, road widths, taper profiles, rejoin targets, lots and metadata after decoding. Rebuild it when the roads change. The Worker test exercises the actual request handlers and room authority with local substitutes for Supabase, Cloudflare's sockets and a straight test road. The road test uses the game map.
@@ -28,9 +37,9 @@ node tests/online.mjs
 ## Private Free Drive protocol
 
 1. A test client sends a Supabase Bearer session in the Authorization header of `POST /drive/join`. An empty object requests a new invite. A six-character `code` requests an existing one. A request body cannot set the account, age, permissions, region, host or a peer name.
-2. Supabase Auth supplies the account ID. The server requires an allowlisted account, a trusted `ultra_policy.age_band` of 13 or 18, social permission and no active ban. Missing policy, database failures and unknown origins deny entry. The bar fixture's older profile answer has no authority in Free Drive.
-3. The Worker returns a single-use opaque ticket lasting 60 seconds and the expected WebSocket URL. The account session never appears in that URL. At `/drive/ws`, the authority consumes the ticket, rechecks policy and standing, loads blocks, then validates the invitation. A roster carries temporary IDs, host status and fixed labels such as “Driver 2”. There is no driving chat or voice.
-4. The server checks every accepted movement against the baked road network and car rules in [server/drive](../drive/README.md). A refused position can include the last valid pose for recovery. Five consecutive invalid updates disconnect. The receiver sees only unblocked peers. A disconnected driver's seat and invite survive for five minutes in the running authority, with a fresh relay ID on reconnect. Explicit leave releases the seat. Restarts or deployments can end this in-memory trial.
+2. Supabase Auth supplies the account ID. The server requires an account the access step lets in, a trusted `ultra_policy.age_band` of 13 or 18, social permission and no active ban. Missing policy, database failures and unknown origins deny entry. The bar fixture's older profile answer has no authority in Free Drive.
+3. The Worker returns a single-use opaque ticket lasting 60 seconds and the expected WebSocket URL. The account session never appears in that URL. At `/drive/ws`, the directory consumes the ticket, the Worker rechecks policy and standing and loads blocks, and the room itself takes the socket. A roster carries temporary IDs, host status and fixed labels such as “Driver 2”. There is no driving chat or voice.
+4. The server checks every accepted movement against the baked road network and car rules in [server/drive](../drive/README.md). A refused position can include the last valid pose for recovery. Five consecutive invalid updates disconnect. The receiver sees only unblocked peers. A disconnected driver's seat and invite survive for five minutes, through a restart too, with a fresh relay ID on reconnect. Explicit leave releases the seat.
 5. `block` hides both drivers from one another on the server. `report` records only a preset reason and the server-resolved target, without chat lines or positions. Only the host can `remove` a driver from the invite. A persistence error is reported to the client. An in-room block still takes effect immediately.
 
 ## Owner trial prerequisites
@@ -39,12 +48,46 @@ The approved project, account sign-in, dedicated HTTPS test address and device c
 
 - Apply the Supabase schema in numeric order through [0011_rooms.sql](../supabase/migrations/0011_rooms.sql). It adds locked-down blocks, reports, bans and bar invite uses, with no Realtime dependency. Use a trusted account policy for each approved test account.
 - Configure the Worker's `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ANON_KEY` and `ALLOWED_ORIGINS`. Driving requires the exact test origin. A wildcard alone grants no access.
-- The default `DRIVE_TEST=off` denies entry. The private setting requires `owner-only` and a separate `DRIVE_OWNER_ACCOUNTS` secret containing at most two comma-separated Supabase account IDs. There is no public setting. Keep `ULTRA_OFF` in sync with the account service. Including `social` disables the trial.
-- If the optional `MOD` KV binding is present, a nonempty `drive-off` value also shuts down the private rooms. Active objects check it every ten seconds, subject to KV propagation. KV read errors fail closed. This does not promise immediate global revocation.
+- `ONLINE_ACCESS` is `off` by default and denies entry. See the settings below. The owner's list is the `DRIVE_OWNER_ACCOUNTS` secret, at most two comma-separated Supabase account IDs. Keep `ULTRA_OFF` in sync with the account service. Including `social` closes online at every step.
+- If the optional `MOD` KV binding is present, a nonempty `drive-off` value also shuts down every room. Rooms learn of it within ten seconds, subject to KV propagation. KV read errors fail closed. This does not promise immediate global revocation.
 - Before expanding access, verify two signed-in owner phones, reconnect, penalties, blocking, reporting, removal, the kill switch, data use, frame time and battery. Verify cosmetic entitlements, privacy disclosures, retention and moderation with the owner before any broader test. No production payment, multiplayer or device-performance claim follows from local tests.
+
+## Settings
+
+All are plain settings in [wrangler.toml](wrangler.toml), not code. A missing or misspelled value lets nobody in or keeps the smaller number.
+
+| Setting | Now | What it does |
+| --- | --- | --- |
+| `ONLINE_ACCESS` | `off` | Who may join: `off`, `owner` (the secret list), `testers` (plus rows in `room_testers`), `everyone` (13+ and signed in). Age, the social setting and bans are checked at every step. |
+| `ONLINE_CAP` | `128` | Players online at once. The next one reads "Online is full right now. Try again in a few minutes." and keeps driving solo. The most it accepts is 1000. |
+| `ONLINE_IDLE_MIN` | `5` | Minutes a parked car keeps its seat (1 to 30). |
+| `ROOM_TUNE` | `race` | Paid cars run their race tune beside others. `unleashed` lets them run free, and the room says so. |
+| `ONLINE_COUNTS_KEY` | not set | A secret of at least 24 characters that opens the counts page. Without it there is no page. |
+
+## The owner's counts
+
+`/drive/counts` asks for the key and shows players now, today's peak, rooms, joins, players turned away because online was full, errors and the month's estimated cost. It holds counts only, no accounts, for the last two weeks. It says when to raise the ceiling: over 70% full on three days in a week, or players turned away two days running.
+
+## What it costs
+
+From [cost.ts](../drive/cost.ts), with Cloudflare's list prices as found by web search on December 21, 2026 (check them again before launch). Each figure includes $5 for Cloudflare Workers and $25 for Supabase Pro. Every player is taken to send 10.2 messages a second.
+
+| Players at once | Hours a day at that level | A month, about |
+| --- | --- | --- |
+| 100 | 3 | $35 |
+| 100 | 6 | $45 |
+| 128 (the ceiling) | 24 | $123 |
+| 300 | 3 | $53 |
+| 300 | 24 | $251 |
+| 1,000 | 3 | $117 |
+| 1,000 | 24 | $760 |
+
+If all 128 players also sent as fast as the flood limit allows, all month, it would be about $173. Three things are outside these figures: Worker requests from people who are turned away at the door, storage writes (small), and Supabase use beyond its plan. Cloudflare has no setting here that stops spending, so the owner should also set a billing alert.
+
+Spending is held down by: 8 players a room, the ceiling, 30 join requests a minute per address (shared by everyone on one Wi-Fi), 6 joins a minute and 4 new rooms in ten minutes per account, 15 positions and 30 messages a second per player (past that the socket closes for a minute), 512 bytes a message, parked players sent back to solo, a player left alone in a room sent back to solo, and sleeping rooms.
 
 ## Moderation and privacy
 
 Review `room_reports` within 24 hours. Use `room_bans` for account bans. Reports and blocks identify accounts only on the server. The owner may configure a report alert through the Worker's private mail settings. Reports remain in the database if mail is unavailable. The bar fixture alone can attach up to 20 recent lines from the server's filtered chat history. Run `public.rooms_prune()` for the documented 90-day line and one-year report retention windows.
 
-No public moderation dashboard, paid-item verification, live provider verification or hosted two-phone run is included here.
+No public moderation dashboard, paid-item verification, live provider verification or hosted two-phone run is included here. The room does not check that a player owns the paid car or paint they show. With the race tune a false claim changes looks only.
