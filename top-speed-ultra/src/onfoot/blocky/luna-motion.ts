@@ -8,19 +8,19 @@ import { B } from '../people/body';
 import type { V3 } from './geo';
 import { ease as smooth, between as lerp } from './sculpt';
 import { clamp } from './luna-head';
-import { skirtAt } from './luna-body';
+import { PLEATS, skirtAt } from './luna-body';
 
 export const DIRS = 8, HAIRS = 5;
 /** how far below the belt the cloth's weights are: where it leaves the belt, mid length, the hem */
 const D0 = 0.03, D1 = 0.24, D2 = 0.465;
-const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _t = V(), _x = V(), _u = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
+const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _t = V(), _x = V(), _u = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4();
 const MID = Array.from({ length: DIRS }, V), HEM = Array.from({ length: DIRS }, V);
 const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 
 export interface MotionFit { belt: number; hem: number; hips: V3; chest: V3; chin: number; u: number; thighL: V3; shinL: V3; armR: V3 }
 /** the skirt laid over a lap, front to back round one side: mid length then hem, each how far along her thighs, how far aside
  *  and how far over the hips' joints (m). It lies on her legs, falls at their sides and is tucked under her behind */
-const LAP = [[0.125, 0, 0.09, 0.365, 0, 0.066], [0.11, 0.105, 0.086, 0.355, 0.108, 0.062], [0.02, 0.172, 0.03, 0.28, 0.16, -0.004], [-0.075, 0.135, -0.03, 0.17, 0.125, -0.078], [-0.125, 0, -0.03, 0.12, 0, -0.088]];
+const LAP = [[0.14, 0, 0.088, 0.395, 0, 0.05], [0.125, 0.105, 0.084, 0.385, 0.112, 0.045], [0.02, 0.172, 0.03, 0.28, 0.16, -0.004], [-0.075, 0.135, -0.03, 0.17, 0.125, -0.078], [-0.125, 0, -0.03, 0.12, 0, -0.088]];
 /** the hand on her hip: where the wrist is, which way the elbow, the fingers and the hand's back point (her right; metres) */
 const HIP = { at: [-0.142, 1.09, 0.036] as V3, elbow: [-1, -0.05, -0.28] as V3, fingers: [0.62, -0.3, 0.52] as V3, back: [-0.55, 0.25, 0.7] as V3 };
 interface Weight { p: THREE.Vector3; v: THREE.Vector3; rest: THREE.Vector3; to: THREE.Vector3 }
@@ -45,7 +45,7 @@ export class LunaMotion {
     for (let k = 0; k < DIRS; k++) { const m = at(k, D1), e = at(k, D2); this.lower.push({ bone: add(`hem${k}`, hips, m), dir: e.clone().sub(m).normalize(), w: { p: V(), v: V(), rest: e, to: V() } }); }
     for (const row of [this.upper, this.lower]) row.forEach((b, k) => {
       const t = row[(k + 1) % DIRS].w.rest.clone().sub(row[(k + DIRS - 1) % DIRS].w.rest), d = b.w.rest.clone().sub(row === this.upper ? this.upper[k].at : this.upper[k].w.rest);
-      this.size.push([t.length(), d.length()]); this.frames.push(this.frame(t.normalize(), d.normalize(), new THREE.Matrix4()).invert()); b.bone.matrixAutoUpdate = false; b.bone.updateMatrix();
+      this.size.push([t.length(), d.length()]); this.frames.push(this.frame(t.normalize(), d.normalize(), new THREE.Matrix4()).invert()); this.home.push(b.bone.position.clone()); b.bone.matrixAutoUpdate = false; b.bone.updateMatrix();
     });
     this.hair0 = n0 + this.bones.length;
     const chest = sk.bones[B.chest], C = new THREE.Vector3(...y.chest), px = (x: number, yy: number, z: number) => new THREE.Vector3(x * y.u, y.chin + yy * y.u, z * y.u).sub(C);
@@ -100,6 +100,15 @@ export class LunaMotion {
     b[B.armR].quaternion.slerp(q1, w); b[B.foreR].quaternion.slerp(q1.clone().invert().multiply(q2), w); b[B.handR].quaternion.slerp(q2.clone().invert().multiply(q3), w);
   }
 
+  /** as a heel comes up, the front of the shoe stays flat on the floor: it bends at the ball. After her feet are set */
+  toes() {
+    const b = this.sk.bones;
+    for (const [t, s, f, o] of [[B.thighL, B.shinL, B.footL, B.toeL], [B.thighR, B.shinR, B.footR, B.toeR]]) {
+      _q.copy(b[B.root].quaternion).multiply(b[B.hips].quaternion).multiply(b[t].quaternion).multiply(b[s].quaternion).multiply(b[f].quaternion);
+      b[o].quaternion.setFromAxisAngle(X, -clamp(-Math.asin(clamp(_a.set(0, 0, 1).applyQuaternion(_q).y, -1, 1)), 0, 0.5));
+    }
+  }
+
   /** the cloth and the hair, `dt` on; 0 lays them where the body now is */
   step(dt: number, sit: number) {
     const b = this.sk.bones, hips = b[B.hips], chest = b[B.chest], head = b[B.head];
@@ -121,7 +130,6 @@ export class LunaMotion {
     const n = dt > 0 ? Math.min(6, Math.ceil(dt / 0.0125)) : 0, h = n ? Math.min(dt, 0.1) / n : 0;
     // (the thighs, and the shins under the hem)
     const cap: [THREE.Vector3, THREE.Vector3, number, number][] = [[hl, kl, 0.083, 0.06], [hr, kr, 0.083, 0.06], [kl, al, 0.058, 0.05], [kr, ar, 0.058, 0.05]], cq = hips.getWorldQuaternion(new THREE.Quaternion());
-    const from = all.map((o) => o.w.p.clone());
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < all.length; j++) {
         const w = all[j].w, hairy = j >= DIRS * 2, hem = j >= DIRS, K = hairy ? 60 : (hem ? 62 : 150) * (1 + 2.2 * lap), D = hairy ? 6.5 : (hem ? 5.2 : 11) * (1 + 1.6 * lap), air = hairy ? 1 : hem ? 1.5 : 1;
@@ -143,20 +151,52 @@ export class LunaMotion {
       } else if (j >= DIRS * 2) {
         _a.copy(w.p).sub(w.to); if (_a.length() > 0.11 * scale) { _a.setLength(0.11 * scale); w.p.copy(w.to).add(_a); }
       }
-      (w as Weight & { o?: THREE.Vector3 }).o = ((w as Weight & { o?: THREE.Vector3 }).o ?? V()).copy(w.to); void from;
+      (w as Weight & { o?: THREE.Vector3 }).o = ((w as Weight & { o?: THREE.Vector3 }).o ?? V()).copy(w.to);
     }
-    this.pose(hips, chest, HW, CW);
+    this.pose(hips, chest, HW, CW); this.clear([[hl, kl, 0.079, 0.052], [hr, kr, 0.079, 0.052], [kl, al, 0.052, 0.042], [kr, ar, 0.052, 0.042]], hips, chest, HW, CW, cq, scale);
   }
   private prevTo(w: Weight) { return (w as Weight & { o?: THREE.Vector3 }).o ?? w.to; }
 
   /** a piece of cloth's own frame (round her, down it, out of it) as it lies at rest; the way back from it */
-  private frames: THREE.Matrix4[] = []; private size: [number, number][] = [];
+  private home: THREE.Vector3[] = []; private frames: THREE.Matrix4[] = []; private size: [number, number][] = [];
   private frame(t: THREE.Vector3, d: THREE.Vector3, out: THREE.Matrix4, deep = 1) { return out.makeBasis(t, d, _x.crossVectors(t, d).setLength(deep)); }
   /** a cloth bone onto its place: turned, and drawn in or out both ways as the cloth round it is, so a fold on her lap has no corners */
   private cloth(bone: THREE.Bone, i: number, at: THREE.Vector3, t: THREE.Vector3, d: THREE.Vector3) {
     // (and its pleats lie flat where it lies on her)
     this.frame(t, d, _m2, 1 - 0.66 * this.lap).multiply(this.frames[i]); bone.matrix.copy(_m2).setPosition(at); bone.matrixWorldNeedsUpdate = true;
+    this.skin[i].copy(bone.matrix).multiply(_m3.makeTranslation(-this.home[i].x, -this.home[i].y, -this.home[i].z));
   }
+
+  /** the cloth between the weights, as it is drawn: any of it a leg has come through moves the weights round it until it is out */
+  private probes: { p: THREE.Vector3; q: number; L: { i: number; w: number; at: THREE.Vector3 }[] }[] = [];
+  private clear(cap: [THREE.Vector3, THREE.Vector3, number, number][], hips: THREE.Bone, chest: THREE.Bone, HW: THREE.Matrix4, CW: THREE.Matrix4, cq: THREE.Quaternion, scale: number) {
+    if (!this.probes.length) {
+      const H = new THREE.Vector3(...this.y.hips), n = PLEATS; /* (the bottom of every pleat, which is nearest her) */
+      for (let k = 0; k < n; k++) for (const d of [0.15, 0.22, 0.29, 0.36, 0.42, 0.462]) { const q = (k / n) * Math.PI * 2, s = skirtAt(q, d, this.y.belt), p = new THREE.Vector3(...s).sub(H); this.probes.push({ p, q, L: this.skirtInfluence(s).filter((e) => e[0] !== B.hips).map(([i, w]) => ({ i: i - this.skirt0, w, at: p })) }); }
+    }
+    const all = [...this.upper, ...this.lower], o = _a, ax = _b, away = _c, push = _d, move = all.map(V), sum = new Float32Array(all.length);
+    for (let it = 0; it < 7; it++) {
+      let hit = false; for (const m of move) m.set(0, 0, 0); sum.fill(0);
+      for (const r of this.probes) {
+        o.set(0, 0, 0); let tot = 0; for (const e of r.L) { o.addScaledVector(_t.copy(r.p).applyMatrix4(this.skin[e.i]), e.w); tot += e.w; } o.addScaledVector(r.p, 1 - tot).applyMatrix4(hips.matrixWorld);
+        push.set(Math.sin(r.q), 0, Math.cos(r.q)).applyQuaternion(cq); let best = 0;
+        for (const [a, e, ra, re] of cap) {
+          ax.copy(e).sub(a); const len = ax.length() || 1; ax.multiplyScalar(1 / len); const f = away.copy(o).sub(a).dot(ax) / len; if (f < 0.03 || f > 1) continue;
+          // out of the leg the way that part of the cloth faces, square to the leg: up off a thigh that has come up under it
+          const rr = lerp(ra, re, f) * scale; away.addScaledVector(ax, -f * len); const d2 = away.lengthSq(); if (d2 >= rr * rr) continue;
+          _x.copy(push).addScaledVector(UP, push.dot(ax)); _x.addScaledVector(ax, -_x.dot(ax)); const l = _x.length(); if (l < 0.2) continue; _x.multiplyScalar(1 / l);
+          const m = away.dot(_x), s = -m + Math.sqrt(Math.max(0, m * m + rr * rr - d2)); if (s > best) { best = s; _u.copy(_x); }
+        }
+        if (best < 0.0015) continue; hit = true; let ww = 0; for (const e of r.L) ww += e.w * e.w; if (ww < 0.05) continue;
+        for (const e of r.L) { const g = e.w * e.w, m = Math.min(best, 0.1 * scale) * e.w / ww; move[e.i].addScaledVector(_u, m * g); sum[e.i] += g; /* (the hem hangs from mid length, and cloth does not stretch: that comes along) */ if (e.i >= DIRS) { move[e.i - DIRS].addScaledVector(_u, m * 0.6 * g * 0.5); sum[e.i - DIRS] += g * 0.5; } }
+      }
+      if (!hit) break;
+      all.forEach((w, i) => { if (!sum[i]) return; const m = move[i].multiplyScalar(1.5 / sum[i]); w.w.p.add(m); const l = m.length(); if (l > 1e-5) { m.multiplyScalar(1 / l); const v = w.w.v.dot(m); if (v < 0) w.w.v.addScaledVector(m, -v); } });
+      this.pose(hips, chest, HW, CW);
+    }
+  }
+  /** each cloth bone from its place at rest to where it is, both in the hips' frame */
+  private skin = Array.from({ length: DIRS * 2 }, () => new THREE.Matrix4());
 
   /** the bones onto the weights */
   private pose(hips: THREE.Bone, chest: THREE.Bone, HW: THREE.Matrix4, CW: THREE.Matrix4) {
