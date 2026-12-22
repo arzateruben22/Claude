@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Studio map and repeated decorating · PR #57 · December 22, 2026 · 5:35 AM PT
+
+All three original failures passed on rerun. Preserve the phone map test, both live-traffic reverse starts and the two walking-frame check when combining #57 with the streets branch. Recheck route guidance after #60 and both door styles after the door merge. Raw display gaps are still over 250 ms on SwiftShader. The v96 freeze, the Studio curb and HD versus Ultra need a device check.
+
 ## Studio on foot and parking · PR #57 · December 21, 2026 · 10:45 PM PT
 
 Recheck Ultra on a device including the reported v96 context loss. Script limits passed on the frozen Studio build. Display gaps still failed with software rendering.

@@ -1,5 +1,29 @@
 # Project OC: progress log
 
+## Studio map and repeated decorating · PR #57 · December 22, 2026 · 5:35 AM PT
+
+The new production build passed TypeScript and measured 15,325,810 bytes. `node tests/onfoot-talkwalk.mjs dist after all lot57` passed 35/35, with no page errors. `node tests/venue-step-memory.mjs --roundtrip` exited 0 on all three Ultra clear-day trips at 393 × 852 DPR 3. The 3D buffer stayed at 786 × 1704. Peaks including the return were 287.6 MiB at Vega & Vinnie's, 291.2 MiB at Diamond Boulevard and 283.5 MiB at Orangewood Studio. No context losses. These are estimates of tracked GPU resources on SwiftShader. They cannot rule out the separate v96 freeze reported on a real iPhone.
+
+### World Map · December 22
+
+The Studio and taproom pins overlapped. A 20 px tap to the right of the taproom picked the Studio. A 20 px tap to the left of the Studio picked the taproom. Both errors reproduced on a 390 × 844 touch page at DPR 2, with 4/6 taps correct. The desktop regression also timed out selecting Diamond Boulevard.
+
+Focused pins now sit at least 56 CSS pixels apart on this block. The close view draws the game's existing Anaheim streets and honors a Studio selection from Lifestyle. Place descriptions have full-height rows and the selected row is highlighted. The attribution stays on the map.
+
+On `672cf2dc` TypeScript and the production build passed (15,327,312 bytes). `npm test -- --only=venues-map` passed **2/2** in 393 seconds on SwiftShader. All **6/6** offset taps reached the correct place. All rows were at least 44 CSS pixels tall with their descriptions contained. No page errors. [Before and after](https://github.com/arzateruben22/Claude/tree/codex/orangewood/top-speed-ultra/control/gfx/house-studio/map).
+
+### Integrated regression · December 22
+
+Merged through `208230c7`. The cleanup build on `40d8180f` passed TypeScript and measured 15,326,293 bytes. It releases shared paint listeners, worker callbacks and fan controls when leaving. Warmup passed 17/17, including both material disposal orders.
+
+`npm test -- --only=boot,phone,store,venues,venues-trips` ran in 141 min 31 s on SwiftShader. **120/123 passed**. Boot 27/27, phone 50/50, store 19/19, venues 20/21, venues-trips 4/6. The three taproom visits passed with heap at 151.8 MB before and 131.1 → 131.4 → 131.8 MB afterward. Textures held at 66 and programs at 242. Three failures and their follow-ups are listed below.
+
+1. The map selected the wrong place as described above. The complete `venues` group passed **21/21** on the 15,326,402-byte pin fix. The separate touch regression above includes the subsequent layout and road changes.
+2. With the clock and oncoming traffic left over from the heap test, South Dupont covered 14.39 m forward, below 20 m. The two checks now use the same setup as #60. Each lot starts in normal Free Drive, requires live traffic and checks every tick for off-road travel. The 15 s reverse, gear change, four-second forward run and distance gates are unchanged. The I-5 approach now checks ramp 209 at 900 m and requires a route back to I-5 South. On the 15,327,312-byte build, `node tests/regression.mjs --only=venues-trips '--check=Drive on stays|the freeway offers'` passed **3/3**. Claudina reversed 8.7 m and drove forward 46.7 m. Dupont reversed 62.3 m and drove forward 55.9 m. Both had zero ticks off pavement.
+3. Decorating timed out after 240 seconds waiting for driving frames inside the Studio. The driving renderer sleeps there. The test now waits for two walking frames with the same timeout and asserts zero driving frames. The rerun `node tests/regression.mjs --only=venues-trips '--check=three Orangewood Studio'` passed **3/3**, including both page error checks. All three visits used the same game. The test hung, removed and rehung the print, checked each saved wall and returned to the parked car. Heap was 124.1 MB before and **131.8 → 132.1 → 132.4 MB** after visits. Scene geometry stayed at 190, textures at 68 and programs at 248. The three failures of the integrated run passed in the targeted reruns. The entire 123-check run was not repeated.
+
+The raw display-gap limit in the parking strips is still red on SwiftShader. Recheck both directions, memory and the phone freeze on an iPhone. Repeat navigation and the door checks when their respective branches land.
+
 ## Studio on foot and parking · PR #57 · December 21, 2026 · 10:45 PM PT
 
 The standalone `node tests/onfoot.mjs` rerun passed **99/99**, up from 98/99. No skipped checks. In 660 samples across 11 groups, zero groups had two speakers at once and listeners faced the speaker in 863 of 896 samples (96%). Every group cleared the original 70% minimum. Checked all 16 views under `tests/out/onfoot/house-*.jpg` at 390 × 844, Low and HD at noon and 21:00. `transitions.mjs` passed on Retro Low at 375 with 32 cars on each sample, zero contacts or loading cards.
