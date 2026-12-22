@@ -1846,6 +1846,14 @@ are three cars, so each gets one:
 
 Looks only: same speed, grip and score as the car underneath. Added to `owner-refs/briefs/prize-cars-2026-12-21.md`.
 
+## 2026-12-21 ~4:38 PM PT: the cars look HD on the main menu when moving between them
+
+> And make sure they look HD on the main menu as well too when navigating between cars
+
+Decided: every car (the new ones and the rest) is sharp and fully detailed on the main menu while the player moves
+from car to car: no soft stand-in picture, no low-detail model, no blank tile, no pop from soft to sharp. It goes into
+the menu system build (look B) and the prize cars build.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
