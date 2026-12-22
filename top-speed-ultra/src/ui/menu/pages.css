@@ -151,3 +151,9 @@ html .overlay .photo-mode button:is(.shutter, [aria-pressed="true"]):not(#_) { b
   html .overlay.menu .s-rail:not(#_) { min-height: 0; overflow-y: auto; }
   html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage):not(#_) { height: calc(100dvh - 180px); aspect-ratio: auto; }
 }
+
+/* the garage's cars on a phone: the card before and the card after show 12 px at the screen's edges, so it reads as a row */
+@media (max-width: 700px) {
+  html .overlay .panel.garage .drivers.car-track:not(#_) { width: auto; max-width: none; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; gap: 8px; }
+  html .overlay .panel.garage .car-rail:not(#_) { overflow: visible; }
+}
