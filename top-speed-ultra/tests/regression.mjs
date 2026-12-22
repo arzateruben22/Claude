@@ -3228,6 +3228,51 @@ await group('cops-robbers', async (use) => {
     expect(has === 1 && s.s && !s.paused && !s.load, JSON.stringify({ has, ...s }));
     return 'Auto-drive: round over, 0 credits; pause → "Cops & Robbers here" starts a round in place';
   });
+  // the brief's must-fix 1 (the two-tune rule, CLAUDE.md "Never sell power"): a round is scored, so the two paid cars run
+  // their race tune in it and get their Free Drive tune back after; every other car is unchanged
+  await check('cops-robbers: the OC Hypercar and the Rovente run their race tune in a round (at or under the Tempesta, no thrust) and their Free Drive tune after it; the Rossini GT is unchanged', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, s0 = { ...g.settings }, out = {}, mph = (v) => Math.round(v * 2.236936);
+      g.updateSettings({ ...s0, owner: true });
+      const read = () => ({ top: mph(g.carTop()), hyper: !!g.hyper.live, thrust: !!g.input.thrustLive, v: mph(g.phys.vx) });
+      for (const id of ['rossini-corsa', 'oc-hyper', 'rossini-scarlatta', 'rossini-gt']) {
+        g.endTag(); g.chooseOwnerCar(id); g.applyCarChoice('free'); g.setHyper(id === 'oc-hyper' || id === 'rossini-scarlatta');
+        if (id === 'oc-hyper') g.phys.vx = 120;   // (flat out on the way in: capped to the race tune's top, not above)
+        const free = read(), ok = g.startTag(), round = read(); g.endTag(); const after = read();
+        out[id] = { car: g.carId, ok, free, round, after };
+      }
+      g.chooseOwnerCar('rossini-gt'); g.applyCarChoice('free'); g.updateSettings({ ...g.settings, owner: s0.owner });
+      return out;
+    });
+    const temp = r['rossini-corsa'].round.top;
+    for (const id of ['oc-hyper', 'rossini-scarlatta']) {
+      const c = r[id];
+      expect(c.car === id && c.ok && c.free.top > temp && c.round.top <= temp && !c.round.hyper && !c.round.thrust && c.after.top === c.free.top && c.round.v <= c.round.top, `${id}: ${JSON.stringify(c)}`);
+    }
+    const gt = r['rossini-gt'];
+    expect(gt.ok && gt.round.top === gt.free.top && gt.after.top === gt.free.top && !gt.round.hyper, `rossini-gt: ${JSON.stringify(gt)}`);
+    return `top speed Free Drive / round / after: Hypercar ${r['oc-hyper'].free.top}/${r['oc-hyper'].round.top}/${r['oc-hyper'].after.top} mph (into the round at ${r['oc-hyper'].free.v}, held to ${r['oc-hyper'].round.v}), Rovente ${r['rossini-scarlatta'].free.top}/${r['rossini-scarlatta'].round.top}/${r['rossini-scarlatta'].after.top}, Tempesta ${temp}, Rossini GT ${gt.free.top}/${gt.round.top}/${gt.after.top}`;
+  });
+  // the brief's must-fix 2: other notices are held while a round is live, not dropped
+  await check('cops-robbers: the hourly break reminder raised mid-round is held and appears once when the result card is up', async () => {
+    const r = await game(page, () => {
+      // (the round's gate is inside g.ev.toast, so a spy on it sees each call: the reminder's own call, held, then the
+      // one that shows it; the held list says which was shown)
+      const g = window.__game, calls = []; const o = g.ev.toast; g.ev.toast = (m, k, p) => { if (/Time for a break/.test(m)) calls.push(m); o(m, k, p); };
+      const brk = () => g.tagHeld.filter((h) => /Time for a break/.test(h[0])).length;
+      const ok = g.startTag(); g.onProgress({ type: 'break' }); g.onProgress({ type: 'break' }); g.fastForward(0.5, { brake: 1 });
+      const during = { calls: calls.length, held: brk() };
+      g.tag.rules.t = 89.95; g.fastForward(0.3, { brake: 1 });
+      const result = !!g.tagState()?.result, after = { calls: calls.length, held: brk() };
+      g.fastForward(1, { brake: 1 }); g.endTag();
+      const end = { calls: calls.length, held: brk() };
+      g.ev.toast = o;
+      return { ok, during, result, after, end };
+    });
+    // two raised mid-round: both calls held as one; the result card shows it once (one more call), the exit adds none
+    expect(r.ok && r.during.held === 1 && r.result && r.after.held === 0 && r.after.calls === r.during.calls + 1 && r.end.calls === r.after.calls, JSON.stringify(r));
+    return `raised twice mid-round: held ${r.during.held}, shown 0 times; at the result card shown once; after the round no more`;
+  });
 });
 
 await group('abilities', async (use) => {

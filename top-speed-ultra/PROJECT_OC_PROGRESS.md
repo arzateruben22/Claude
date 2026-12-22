@@ -16524,3 +16524,13 @@ handover (`handsOver` in `src/game/copsRobbers.ts`).
   cop, last15, result). Checked by eye; the script's overlap check against the speed, map, pedals, buttons and notices
   is clear in all 12 after two fixes (the score pill crowding its clock, and the drift chip behind the result card).
 - Not measured: a real phone; draw calls during a round on the phone budget script.
+- Addendum ~5:15 PM PT: the brief's two must-fix items (added to the brief at 3:05 PM PT, during this build) are fixed.
+  (1) The two-tune rule: a round applies the race tune to the OC Hypercar and the Rovente (no thrust; the speed is capped to
+  the race tune's top on the way in), and `endTag` gives the Free Drive tune back without adding speed. Round bests: a round
+  keeps only `oc.tag.best.v1` (cash), so no Unleashed board is involved. (2) Other notices are held: while a round is
+  live, critical and result notices and the hourly break reminder are queued (once each) and shown when the result card
+  comes up or the round is left; tips and rewards are still dropped. Two new checks in the `cops-robbers` group:
+  `--only=cops-robbers` **12/12**: top speed Free Drive / round / after: Hypercar 341/232/341 mph (entered at 268, held
+  to 232), Rovente 341/232/341, Tempesta 232, Rossini GT 211/211/211; break reminder raised twice mid-round: held once,
+  shown once at the result card. On that build: unit 14/14, tsc clean, transitions PASS. The 65/65
+  `boot,cops-robbers,modes` run above was on the build before these two fixes; boot and modes were not re-run.

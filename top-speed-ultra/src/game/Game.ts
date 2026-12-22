@@ -466,6 +466,26 @@ export class Game {
   } | null = null;
   private tagFirst: Side = 0;
   private tagSaying = false;
+  // notices held while a round is live (critical, result and the break reminder), shown when its result card is up
+  private tagHeld: [string, 'good' | 'bad' | 'info' | undefined, 'critical' | 'result' | 'reward' | 'tip' | undefined][] = [];
+  private tagFlush() {
+    const held = this.tagHeld; this.tagHeld = [];
+    for (const [text, kind, prio] of held) this.ev.toast(text, kind, prio);
+  }
+  // the two-tune rule (CLAUDE.md "Never sell power"; the brief's must-fix 1): a round is scored, so the paid cars run
+  // their race tune in it (no Unleashed thrust), and get their Free Drive tune back after. No jump in speed: capped to
+  // the race tune's top on the way in, never raised on the way out
+  private tagTune(race: boolean) {
+    const c = carById(this.driving), mode = race ? 'tag' : this.mode;
+    if (!c.race) return;
+    this.carGrip = applyCar(c, mode);
+    this.earnCap = earnCapFor(c, mode);
+    if (race) {
+      this.setHyper(false);
+      const top = this.carTop(), p = this.phys;
+      if (p.vx > top) p.vx = top;
+    } else this.setHyper(tuneFor(c, mode).ability === 'hyper');
+  }
   readonly tagMarks = new TagMarks();
   /** the toasts the rounds have shown (the suite's "at most 3 notices a round") */
   tagNotices: string[] = [];
@@ -501,6 +521,7 @@ export class Game {
     const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
     this.tag = { rules, bot, ring, first, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null };
     this.tagNotices = [];
+    this.tagTune(true);
     bot.enter(this.view(), true);
     this.tagDrop();
     this.audio.thump(3);
@@ -517,6 +538,8 @@ export class Game {
     this.city?.traffic.release();
     this.tag = null;
     this.tagMarks.hide();
+    this.tagTune(false);
+    this.tagFlush();
   }
   /** (tests) the bag moves as if the Cop had touched the Robber */
   forceTag() {
@@ -570,6 +593,7 @@ export class Game {
       const rec = why ? { ...tagRecord(), newBest: false } : saveTagRecord(you, win);
       t.result = { win, you, rival, streak: rec.streak, best: rec.best, newBest: rec.newBest, credits, why, left: 8 };   // (s on the simulation's clock: a pause holds it)
       t.bot.setRole('cop'); t.bot.hold = 1e9;   // (the patrol car pulls over while the card is up)
+      this.tagFlush();
       this.audio.thump(5);
     }
   }
@@ -996,7 +1020,15 @@ export class Game {
     // Cops & Robbers: pop-ups stay rare while a round is live (at most 3 a round, its own: tagSay). The game's other
     // notices (a clean mile, Rerouting...) wait for the round to end.
     const toast = ev.toast;
-    this.ev = { ...ev, toast: (text, kind, prio) => { if (this.tag && !this.tag.result && !this.tagSaying) return; toast(text, kind, prio); } };
+    // Held, not dropped (the brief's must-fix 2): critical and result notices, and the hourly break reminder, show when
+    // the round's result card is up (or the round is left); tips and rewards are dropped as before
+    this.ev = { ...ev, toast: (text, kind, prio) => {
+      if (this.tag && !this.tag.result && !this.tagSaying) {
+        if ((prio === 'critical' || prio === 'result' || text === GOAL_COPY.breakNote) && !this.tagHeld.some((h) => h[0] === text)) this.tagHeld.push([text, kind, prio]);
+        return;
+      }
+      toast(text, kind, prio);
+    } };
     this.seedDisplay();
     const canvas = document.createElement('canvas');
     canvas.className = 'game-canvas';
