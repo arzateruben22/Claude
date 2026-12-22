@@ -15,6 +15,19 @@ then their work exists only on the current session's machine. The new chat shoul
 talk panel, walking, venue music, the menus pass, the new Founders' Road card, no closing date. Merged since and waiting for v96:
 Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb), Chad's Fan Club emote (a7a2c9451; when Cops and Robbers merges, block it there with `fanClubGate.block('cops-round', true)`).
 
+**The machine restarted at ~7:30 PM PT on 2026-12-21** (load had reached 35). Nothing was lost: every branch, worktree and
+scratch file was still on disk. Every build below was restarted at ~7:45 PM PT with a note to continue from its saved work, on
+the session's model (the owner switched it and asked for maximum effort). New machine rule for every agent and check: builds
+and browser runs take turns through `scratchpad/bin/slot <command>` (three slots); without it the 4-core machine overloads and
+timing checks fail. If the machine restarts again: the workflow scripts are in
+`/root/.claude/projects/-home-user-Claude/<session>/workflows/scripts/`, already carrying the "continue from the worktree" note;
+relaunch each with its `scriptPath`.
+
+**Also running since the restart:** the doors' final polish (workflow `doors-polish`, worktree `doors`: dark frames mid-step,
+the brightness step at the swap, margins, the variants never run; the branch already has the main line merged, b7f209344, and
+the OC Hypercar's butterfly doors); v96's checks (the release worktree, built 7:41 PM PT from 19136d8ad: Chad's suit and
+sunglasses, the quieter engine, the Fan Club emote; log `scratchpad/qc96/log.txt`).
+
 **Builds in flight, each on its own local branch and worktree (`.claude/worktrees/<name>`):**
 
 | Work | Branch (worktree) | Brief | State |
