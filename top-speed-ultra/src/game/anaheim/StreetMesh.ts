@@ -6,7 +6,9 @@ import { drivewayAt, forecourts } from './Forecourts';
 import type { Banner } from './Banners';
 import * as THREE from 'three';
 import { CITY_SKYLINE } from './Skyline';
-import { blocks, rampGarden, stadium, streetside } from './Blocks';
+import { blocks, rampGarden, streetside } from './Blocks';
+import { ballpark } from './Ballpark';
+import { bigR } from './RSign';
 import { Path, LANE_W } from '../world/Path';
 import { approaches, junctionMesh, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
@@ -394,7 +396,8 @@ export class Batch {
   }
   addStadium() {
     const start=this.paving.length;
-    stadium(this);
+    // The ballpark and the big R from The Schefller's plan (Ballpark.ts, RSign.ts); Blocks.stadium is retired.
+    ballpark(this); bigR(this);
     for(let i=start;i<this.paving.length;i+=2) this.paving[i]=-32768;
   }
   mesh(mat:THREE.Material) {

@@ -4,6 +4,7 @@ import { finish, footprint, jambs, walls } from './Footprints';
 import { ORIGIN as LOT57, inVenue } from '../../onfoot/lot57/coords';
 import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
+import { schefller } from './Schefller';
 import type { Banner } from './Banners';
 import { storefront, parapet, fascia } from './Shopfronts';
 import { cantina, CLAUDINA } from './Claudina';
@@ -523,6 +524,8 @@ export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) 
     if (data[0] === -51147 && data[1] === -83511) continue;
     // Actual outline of building 61 replaces its coarse bounding box.
     if (data[0] === -66456 && data[1] === -93770) continue;
+    // The Schefller stands on the mapped block across Orangewood from the Diamond lawn (Schefller.ts).
+    if (data[0] === -51209 && data[1] === -85303) { schefller(b); continue; }
     if (graph.onReturn(data[0]/10,data[1]/10,Math.hypot(data[2],data[3])/20)) continue;
     // (neon pass 2: the district's own buildings carry the facade tag; the Lot 57 compound's keep their plain walls)
     if (inVenue(data[0]/10-LOT57.x,data[1]/10-LOT57.z)) building(b,graph,data,signs);

@@ -6,6 +6,7 @@
 // footprints and lot features inside our site (coords.ts SITE) are dropped and replaced by our own layout.
 import sliceJson from '../../data/anaheim/slice.json';
 import { ORIGIN, SITE, EDGE, DATA_VIEW, PLAN } from './coords';
+import { ballparkTower, buildSchefller, claimed } from '../schefller/shell';
 import { Batch, Kit, P2, offsetLine, along, polyLen, pointInPoly, rand } from './geom';
 import { Collider, poly, seg as segC, circ } from './collide';
 import type { Mats } from './mats';
@@ -151,6 +152,9 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
     if (!inBox(ring, VIEW)) return;
     const [cx, cz] = centroid(ring);
     if (inSite(cx, cz)) { counts.buildingsDropped++; return; }
+    // The Schefller's block, the ballpark and its plaza are drawn from their own plan (schefller/shell.ts): this
+    // building still takes its seeded draws below, so every other building keeps its tone, then gives its faces back
+    const ours = claimed(cx, cz, [tiltB, roofB, wallsB, glassB, litW, litC], colliders);
     const cls = b.c !== undefined ? D.bcls[b.c] : '';
     const holes = (b.hl ?? []).map(decode);
     const h = b.h ?? (cls === 'stadium' ? 22 : cls === 'office' ? 14 : cls === 'apartments' ? 14 : cls === 'hotel' ? 24 : cls === 'roof' ? 4.5 : cls === 'parking' ? 4.5 : cls === 'house' ? 6 : 7.5);
@@ -186,6 +190,7 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
       footprints.push(ring);
       counts.buildings++;
       if (inBox(ring, NEAR)) colliders.push(poly(ring, 'building', true));
+      ours?.();
       return;
     }
     if (cls === 'roof') {
@@ -202,7 +207,9 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
     footprints.push(ring);
     counts.buildings++;
     if (inBox(ring, NEAR) && cls !== 'roof') colliders.push(poly(ring, 'building', true));
+    ours?.();
   });
+  buildSchefller(kit, mats, colliders);
 
   // ------------------------------------------------------------------ parking areas, land use, fences
   for (const a of S.infra) {
@@ -239,7 +246,7 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
   for (let i = 0; i < ip.length; i += 3) {
     if (D.infra[ip[i]] !== 'tower:lighting') continue;
     const x = ip[i + 1] / 10 - ORIGIN.x, z = ip[i + 2] / 10 - ORIGIN.z;
-    if (x < VIEW.x0 || x > VIEW.x1 || z < VIEW.z0 || z > VIEW.z1) continue;
+    if (x < VIEW.x0 || x > VIEW.x1 || z < VIEW.z0 || z > VIEW.z1 || ballparkTower(x, z)) continue;   // (the ballpark's own four: schefller/plan.ts)
     steelB.cyl(x, 0, z, 0.7, 0.45, 38, 8, 0x8f9399);
     steelB.box(x, 39.2, z, 5.5, 2.6, 0.5, 0x5f6368);
   }
