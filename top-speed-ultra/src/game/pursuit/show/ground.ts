@@ -17,7 +17,7 @@ import { CHASE } from '../table';
 import type { Chase } from '../Chase';
 import { canGeometry, stripGeometry, suvGeometry, triangles, truckGeometry } from './groundModels';
 import { FADE_M, FIRE, GLOW, GroundFx, JET, LINE, NOZZLE_M, PLUME, POOL, SMOKE, SPARK } from './groundFx';
-import { Convoy, ROOF, unitGeometry, unitMaterial, type SceneCtx } from './convoy';
+import { BIG, Convoy, ROOF, unitGeometry, unitMaterial, type SceneCtx } from './convoy';
 import type { Network } from '../../world/Network';
 import type { StreetGraph } from '../../anaheim/StreetGraph';
 
@@ -35,6 +35,7 @@ export interface GroundCtx {
   height: number;                          // the picture's height (CSS px)
   root: THREE.Vector3; psi: number; vx: number; vy: number; traffic: Traffic; eye: THREE.Vector3;
   wide?: boolean;                          // the picture is wider than high
+  side?: number;                           // the tangent from its middle to its side edge
   seat?: boolean;                          // the camera is in the car (or on its hood), looking ahead
   net?: Network | null; streets?: StreetGraph | null;      // the freeways, and Anaheim's streets while you are on them
 }
@@ -150,7 +151,7 @@ export class GroundShow {
     F.u.uTime.value = c.still ? c.time * 0.2 : c.time % 600; F.u.uH.value = Math.max(200, c.height); F.u.uSky.value = 0.4 + 0.5 * day; F.u.uBands.value = c.retro ? 1 : 0;
     F.begin();
     let nStrip = 0, nCan = 0; const S0 = this.convoy; this.nSeen = 0;
-    if (show || S0.any) { if (!show) this.lift = 0; this.seen.dt = dt; this.seen.low = c.low; this.seen.traffic = c.traffic; this.seen.net = c.net; this.seen.streets = c.streets; this.seen.edge = c.wide ? (c.seat ? 0.5 : 0.62) : c.seat ? 0.3 : 0.35; this.seen.back = c.seat ? 0 : c.wide ? 6.6 : 8.2; S0.frame(v, show ? X.heat : 0, this.seen); this.scenery(c, v); }
+    if (show || S0.any) { if (!show) this.lift = 0; this.seen.dt = dt; this.seen.low = c.low; this.seen.traffic = c.traffic; this.seen.net = c.net; this.seen.streets = c.streets; const e = 0.96 * (c.side ?? (c.wide ? 1.1 : 0.42)); this.seen.edge = e; this.seen.edgeL = c.seat ? e * 0.85 : e; this.seen.back = c.seat ? 0 : c.side ? clamp((c.root.x - c.eye.x) * Math.sin(c.psi) + (c.root.z - c.eye.z) * Math.cos(c.psi), 0, 14) : c.wide ? 7.8 : 9.4; S0.frame(v, show ? X.heat : 0, this.seen); this.scenery(c, v); }
     if (show) {
       const fx = Math.sin(c.psi), fz = Math.cos(c.psi), wx = fx * c.vx + fz * c.vy, wz = fz * c.vx - fx * c.vy;    // forward; the car's speed in the world
       const X0 = c.root.x + ORIGIN.x, Y0 = c.root.y, Z0 = c.root.z + ORIGIN.z;
@@ -197,8 +198,8 @@ export class GroundShow {
 
   // a light bar's glow and the colour it throws on the road round the unit: red on its left, blue on its right (`cs, -sn` is
   // across the road, from its right to its left), its lamps `roof` m over the road
-  private beacon(x: number, y: number, z: number, cs: number, sn: number, f: number, g: number, roof: number, far: number, day: number, soft = 1) {
-    const F = this.fx, night = 1 - day, s = 1.25 + 0.35 * night, w = 2.7 + 1.1 * night, o = 0.8 * day;
+  private beacon(x: number, y: number, z: number, cs: number, sn: number, f: number, g: number, roof: number, far: number, day: number, soft = 1, wide = 1) {
+    const F = this.fx, night = 1 - day, s = 1.25 + 0.35 * night, w = (2.7 + 1.1 * night) * wide, o = 0.8 * day;
     F.add(GLOW, x + cs * 0.38, y, z - sn * 0.38, 0, 0, 0, w * (0.55 + 0.45 * f), 15, 2.3 * s * f, 0.1 * f, 0.07 * f, o * f);
     F.add(GLOW, x - cs * 0.38, y, z + sn * 0.38, 0, 0, 0, w * (0.55 + 0.45 * g), 15, 0.08 * g, 0.36 * g, 2.5 * s * g, o * g);
     if (far > 170) return;
@@ -212,19 +213,19 @@ export class GroundShow {
     const F = this.fx, day = c.day, night = 1 - day, lift = c.streets ? this.lift : 0;
     for (const o of this.convoy.list) {
       if (!o.on) continue;
-      const x = o.x - ORIGIN.x, y = o.y + lift, z = o.z - ORIGIN.z, cs = Math.cos(o.h), sn = Math.sin(o.h), k = o.suv ? 1 : 0, roof = ROOF[k], far = Math.abs(o.u);
+      const x = o.x - ORIGIN.x, y = o.y + lift, z = o.z - ORIGIN.z, cs = Math.cos(o.h), sn = Math.sin(o.h), k = o.suv ? 1 : 0, big = o.big ? BIG : 1, roof = ROOF[k] * big, far = Math.abs(o.u);
       const b0 = this.still ? 0.75 : this.beat(o.id), f = b0 * o.lit, g = (this.still ? 0.75 : 1 - b0) * o.lit;
       if (o.body && far < (c.low ? (o.u > 0 ? 115 : 85) : 320)) {
         const i = this.nBar + this.nSeen++;
-        P.set(x, y + 0.02, z); E.set(o.pitch, o.h + Math.PI, 0); Q.setFromEuler(E); S.setScalar(1); this.bar.setMatrixAt(i, M.compose(P, Q, S));
-        this.what.setXYZW(i, k, 0, roof, 0); this.flash.setXY(i, f, g);
-        if (far < 140) F.add(POOL, x, y + 0.03, z, sn * 6.6, 0, cs * 6.6, 3.1, 0, 0, 0, 0, 0.85);                          // (its own shade under it)
+        P.set(x, y + 0.02, z); E.set(o.pitch, o.h + Math.PI, 0); Q.setFromEuler(E); S.setScalar(big); this.bar.setMatrixAt(i, M.compose(P, Q, S));
+        this.what.setXYZW(i, k, o.big ? -1 : 0, ROOF[k], 0); this.flash.setXY(i, f, g);
+        if (far < 140) F.add(POOL, x, y + 0.03, z, sn * 6.6 * big, 0, cs * 6.6 * big, 3.1 * big, 0, 0, 0, 0, 0.85);                          // (its own shade under it)
       }
-      if (o.lit > 0.01) this.beacon(x, y + roof + 0.13, z, cs, sn, f, g, roof + 0.1, far, day);
+      if (o.lit > 0.01) this.beacon(x, y + roof + 0.13 * big, z, cs, sn, f, g, roof + 0.1, far, day, 1, o.big ? 1.4 + 0.8 * clamp((far - 12) / 25, 0, 1) : 1);      // (a bigger glow, more so further off: it is what you see first)
       if (o.v > 2 && far < 110 && (o.med || (o.kind === 'wait' && o.v < 26))) {         // (it pulls out hard, or tears along the dirt: a plume off its tyres)
-        this.dustT -= c.dt; if (this.dustT <= 0 && c.dt > 0) { this.dustT = c.low ? 0.07 : 0.045; F.emit(SMOKE, o.x - sn * 2.2, y + 0.4, o.z - cs * 2.2, sn * o.v * 0.35 + Math.random() - 0.5, 1.2 + Math.random(), cs * o.v * 0.35 + Math.random() - 0.5, 1.2 + 0.5 * Math.random(), 1, 4.4, 0.92, 0.76, 0.54, 0.6); }
+        this.dustT -= c.dt; if (this.dustT <= 0 && c.dt > 0) { this.dustT = c.low ? 0.07 : 0.045; F.emit(SMOKE, o.x - sn * 2.4 * big, y + 0.4, o.z - cs * 2.4 * big, sn * o.v * 0.35 + Math.random() - 0.5, 1.2 + Math.random(), cs * o.v * 0.35 + Math.random() - 0.5, 1.2 + 0.5 * Math.random(), 1, 4.4, 0.92, 0.76, 0.54, 0.6); }
       }
-      const fx = sn * 2.4, fz = cs * 2.4;
+      const fx = sn * 2.4 * big, fz = cs * 2.4 * big;
       if (o.kind === 'back' || o.kind === 'wait' || (o.kind === 'mouth' && o.hot)) for (let e = -1; e <= 1; e += 2) F.add(GLOW, x + fx + cs * e * 0.6, y + 0.68, z + fz - sn * e * 0.6, 0, 0, 0, 0.55 + 0.35 * night, 3.2, 1.5, 1.42, 1.25, 0);
       for (let e = 1; e <= o.flares; e++) { const b = 3 + e * 7; this.flare(x - sn * b + cs * 0.75, y + 0.05, z - cs * b - sn * 0.75, far, day, (o.id * 0.37 + e * 0.23) % 1, e === 2); }
     }

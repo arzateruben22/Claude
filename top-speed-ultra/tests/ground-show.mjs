@@ -9,6 +9,7 @@ import { build } from 'esbuild';
 import { rmSync } from 'node:fs';
 import { DT, FILE, bundle, load, makeGame, startRun, startStreet, step } from './max-heat-sim.mjs';
 import { Bot } from './max-heat-bots.mjs';
+import { HOLD, sizes } from './ground-size.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 let pass = 0, fail = 0;
 const check = async (name, fn) => { try { const n = await fn(); pass++; console.log(`  PASS  ${name}${n ? `: ${n}` : ''}`); } catch (e) { fail++; console.log(`  FAIL  ${name}: ${e.message}`); } };
@@ -17,7 +18,7 @@ await bundle();
 const M = await load(), g = await makeGame(M);
 // the show and the voice, bundled on their own with the same three.js code
 const side = join(root, 'tests', 'out', `ground.${process.pid}.mjs`); process.on('exit', () => rmSync(side, { force: true }));
-await build({ stdin: { resolveDir: root, loader: 'ts', contents: `export { GroundShow, LOOK } from './src/game/pursuit/show/ground'; export { AirShow } from './src/game/pursuit/show/airShow'; export { FADE_M, NOZZLE_M } from './src/game/pursuit/show/groundFx'; export { CONVOY, WAIT, KERBS, LOW_KERBS, LOW_MOST, CLEAR_M } from './src/game/pursuit/show/convoy'; export * from './src/game/audio/radioVoice'; export { SIRENS, ROTOR, distance } from './src/game/audio/pursuitSound'; export { LINES } from './src/game/pursuit/radio'; export { ORIGIN } from './src/game/world/Path'; export * as THREE from 'three';` }, bundle: true, format: 'esm', platform: 'node', outfile: side, logLevel: 'error' });
+await build({ stdin: { resolveDir: root, loader: 'ts', contents: `export { GroundShow, LOOK } from './src/game/pursuit/show/ground'; export { AirShow } from './src/game/pursuit/show/airShow'; export { FADE_M, NOZZLE_M } from './src/game/pursuit/show/groundFx'; export { BIG, NOSE, HALF_L, HALF_W, CONVOY, WAIT, KERBS, LOW_KERBS, LOW_MOST, CLEAR_M } from './src/game/pursuit/show/convoy'; export * from './src/game/audio/radioVoice'; export { SIRENS, ROTOR, distance } from './src/game/audio/pursuitSound'; export { LINES } from './src/game/pursuit/radio'; export { ORIGIN } from './src/game/world/Path'; export * as THREE from 'three';` }, bundle: true, format: 'esm', platform: 'node', outfile: side, logLevel: 'error' });
 const G = await import(pathToFileURL(side).href);
 const eye = new G.THREE.Vector3(), rootPos = new G.THREE.Vector3();
 const ctx = (o = {}) => ({ dt: 1 / 30, time: g.time, day: 0, retro: false, low: false, still: false, height: 844, net: g.net, streets: g.city?.graph ?? null, root: rootPos.set(g.phys.x - G.ORIGIN.x, g.phys.y, g.phys.z - G.ORIGIN.z), psi: g.phys.psi, vx: g.phys.vx, vy: g.phys.vy, traffic: g.traffic, eye, ...o });
@@ -92,7 +93,7 @@ await check('the show changes no rule: the same run with it and without it', () 
   const a = run(null), b = run(new G.GroundShow()); expect(a === b, `${a} / ${b}`);
 });
 // ---- the units that are only seen (show/convoy.ts)
-const dist = (c) => Math.hypot(c.x - g.phys.x, c.z - g.phys.z), HALF = 0.92;
+const dist = (c) => Math.hypot(c.x - g.phys.x, c.z - g.phys.z), HALF = 0.92, wide = (c) => (c.big ? G.HALF_W * Math.cos(c.yaw) + G.HALF_L * Math.sin(c.yaw) : HALF);      // (half of what it takes up across the road)
 await check('the convoy: how many at each heat, on both looks', () => {
   const rows = [];
   for (const low of [false, true]) for (let heat = 1; heat <= 5; heat++) {
@@ -105,25 +106,28 @@ await check('the convoy: how many at each heat, on both looks', () => {
   return rows.join(', ');
 });
 await check('they are never on your own pavement ahead of you or beside you (shoulders too), never in your lanes, never in each other, never made or let go within 150 m of you, never jump', () => {
-  let n = 0, own = 0, med = 0, born = 1e9, gone = 1e9, fast = 0; const kinds = {};
-  for (const [start, at, heat] of [['I-405 North', 0.12, 5], ['I-5 South', 0.3, 5], ['CA-91 East', 0.3, 5], ['CA-57 North', 0.2, 4], ['CA-73 South', 0.4, 5], ['CA-55 South', 0.75, 5], ['I-405 North', 0.12, 1], ['I-5 South', 0.3, 1], ['I-405 South', 0.4, 2], ['CA-91 East', 0.3, 2]]) {
+  let n = 0, own = 0, med = 0, right = 0, born = 1e9, gone = 1e9, fast = 0; const kinds = {};
+  for (const [start, at, heat, pin] of [['I-405 North', 0.12, 5], ['I-5 South', 0.3, 5], ['CA-91 East', 0.3, 5], ['CA-57 North', 0.2, 4], ['CA-73 South', 0.4, 5], ['CA-55 South', 0.75, 5], ['I-405 North', 0.12, 1], ['I-5 South', 0.3, 1], ['I-405 South', 0.4, 2], ['CA-91 East', 0.3, 2], ['CA-91 West', 0.6, 2], ['CA-241 South', 0.5, 2], ['CA-55 South', 0.5, 1], ['CA-91 West', 0.6, 1, 4], ['I-405 South', 0.6, 2, 4], ['CA-91 East', 0.5, 2, 4]]) {
     startRun(M, g, { seed: 31, heat, v: 60, lane: 1, start, at }); const S = new G.GroundShow(), bot = new Bot(M, g, 'strong', 31), was = new Map();
     for (let i = 0; i < 60 / DT; i++) {
-      g.pur.bust = 0; g.over = false; if (g.chase.heat !== heat) g.chase.setHeat(heat); bot.steer(g.input.c); step(g); if (i % 4) continue; draw(S, { dt: 4 * DT });
+      g.pur.bust = 0; g.over = false; if (g.chase.heat !== heat) g.chase.setHeat(heat); if (pin) { g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(Math.min(pin, g.path.lanes - 1)), 45); g.input.c.steer = 0; } else bot.steer(g.input.c); step(g); if (i % 4) continue; draw(S, { dt: 4 * DT });
       const p = g.path, L = S.convoy.list.filter((c) => c.on), now = new Set(L.map((c) => c.id));
       for (const [id, o] of was) if (!now.has(id)) { gone = Math.min(gone, o.r); was.delete(id); }
       for (const c of L) {
         n++; kinds[c.kind] = (kinds[c.kind] ?? 0) + 1; const r = dist(c), o = was.get(c.id); if (!o) born = Math.min(born, r); else fast = Math.max(fast, Math.hypot(c.x - o.x, c.z - o.z) / (4 * DT)); was.set(c.id, { x: c.x, z: c.z, r });
         const q = p.project(c.x, c.z, g.phys.s + c.u, { s: 0, d: 0 }); if (q.s < 0 || q.s > p.len || Math.abs(p.height(q.s) - c.y) > 3.5) continue;
-        if (c.med) { med++; expect(q.d + HALF < p.paveL - 0.95, `${start}: one in the median is in your barrier, ${q.d.toFixed(1)} m`); const t = c.path.project(c.x, c.z, c.s, { s: 0, d: 0 }); expect(t.d + HALF < c.path.paveL - 0.9, `${start}: one in the median is in the other barrier`); expect(!g.net.near(c.x, c.z, 0.5).some((h) => h.path.height(Math.max(0, Math.min(h.path.len, h.s))) < c.y + 4), `${start}: one in the median is on a road`); expect(c.y - g.net.ground(c.x, c.z) < 3.5, `${start}: one in the median is in the air`); }
-        if (c.kind !== 'back' || c.u > -25) { own++; expect(q.d + HALF <= p.paveL || q.d - HALF >= p.paveR, `${start}: a ${c.kind} on your own pavement, ${c.u.toFixed(0)} m ahead at ${q.d.toFixed(1)} m; it is paved from ${p.paveL.toFixed(1)} to ${p.paveR.toFixed(1)}`); }
-        expect(q.d + HALF <= p.edgeL + 0.01 || q.d - HALF >= p.edgeR - 0.01, `${start}: a ${c.kind} at ${q.d.toFixed(1)} m, your lanes are ${p.edgeL.toFixed(1)} to ${p.edgeR.toFixed(1)}`);
+        const w = wide(c);
+        if (c.med) { med++; expect(c.side && c.path.main, 'whose dirt?'); if (c.path === p) { expect(c.side < 0 ? q.d + w < p.paveL - 0.95 : q.d - w > p.paveR + 0.95, `${start}: one in the dirt is in your barrier, ${q.d.toFixed(1)} m`); if (c.side > 0) { right++; expect(q.d - w > p.wallR + 1.05, `${start}: one on the right is in the lamp posts`); } }
+          const T = S.convoy.twin; if (T && c.side < 0) { const t = T.project(c.x, c.z, S.convoy.sT - c.u, { s: 0, d: 0 }); if (Math.abs(T.height(Math.max(0, Math.min(T.len, t.s))) - c.y) < 3.5) expect(t.d + w < T.paveL - 0.9, `${start}: one in the median is in the other barrier`); }
+          expect(!g.net.near(c.x, c.z, 0.5).some((h) => h.path.height(Math.max(0, Math.min(h.path.len, h.s))) < c.y + 4 && h.d > h.path.paveL - w && h.d < h.path.paveR + w), `${start}: one in the dirt is on a road`); expect(c.y - g.net.ground(c.x, c.z) < 3.5, `${start}: one in the dirt is in the air`); }
+        if (c.kind !== 'back' || c.u > -25) { own++; expect(q.d + w <= p.paveL || q.d - w >= p.paveR, `${start}: a ${c.kind} on your own pavement, ${c.u.toFixed(0)} m ahead at ${q.d.toFixed(1)} m; it is paved from ${p.paveL.toFixed(1)} to ${p.paveR.toFixed(1)}`); }
+        expect(q.d + w <= p.edgeL + 0.01 || q.d - w >= p.edgeR - 0.01, `${start}: a ${c.kind} at ${q.d.toFixed(1)} m, your lanes are ${p.edgeL.toFixed(1)} to ${p.edgeR.toFixed(1)}`);
       }
-      for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) if (L[a].body && L[b].body && Math.abs(L[a].y - L[b].y) < 2 && Math.hypot(L[a].x - L[b].x, L[a].z - L[b].z) < 1.9) throw new Error(`${start}: a ${L[a].kind} and a ${L[b].kind} in one place, ${L[a].u.toFixed(0)} m ahead`);
+      for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) if (L[a].body && L[b].body && Math.abs(L[a].y - L[b].y) < 2 && Math.hypot(L[a].x - L[b].x, L[a].z - L[b].z) < (L[a].big && L[b].big ? 2 * G.HALF_W : 1.9)) throw new Error(`${start}: a ${L[a].kind} and a ${L[b].kind} in one place, ${L[a].u.toFixed(0)} m ahead`);
     }
   }
-  expect(kinds.run && kinds.back && kinds.park && kinds.over && kinds.wait, JSON.stringify(kinds)); expect(born >= G.CLEAR_M && gone >= G.CLEAR_M, `made at ${born.toFixed(0)} m, let go at ${gone.toFixed(0)} m`); expect(fast < 160, `${fast.toFixed(0)} m/s`);
-  return `${n} places on ten drives (${Object.keys(kinds).join(', ')}), ${own} of them level with your road and none on its pavement, ${med} in the median's dirt clear of both barriers; made no nearer than ${born.toFixed(0)} m, let go no nearer than ${gone.toFixed(0)} m, quickest ${fast.toFixed(0)} m/s`;
+  expect(right > 50, `only ${right} places on the right`); expect(kinds.run && kinds.back && kinds.park && kinds.over && kinds.wait, JSON.stringify(kinds)); expect(born >= G.CLEAR_M && gone >= G.CLEAR_M, `made at ${born.toFixed(0)} m, let go at ${gone.toFixed(0)} m`); expect(fast < 160, `${fast.toFixed(0)} m/s`);
+  return `${n} places on sixteen drives (${Object.keys(kinds).join(', ')}), ${own} of them level with your road and none on its pavement, ${med} in the dirt behind your barrier (${right} on the right) clear of every barrier and road; made no nearer than ${born.toFixed(0)} m, let go no nearer than ${gone.toFixed(0)} m, quickest ${fast.toFixed(0)} m/s`;
 });
 await check('Heat 1: one waits dark across the median, lights up as you come, pulls out behind you; Heat 2: two race beside you within seconds', () => {
   const rows = [];
@@ -136,6 +140,16 @@ await check('Heat 1: one waits dark across the median, lights up as you come, pu
     expect(t2 >= 0 && t2 < 7, `${start} at ${v} m/s: both in view after ${t2.toFixed(1)} s`); rows.push(`${start} ${v} m/s: lit ahead ${lit.toFixed(1)} s, behind ${tail.toFixed(1)} s${ends ? ' (the median ended)' : ''}; Heat 2 pair in view after ${t2.toFixed(1)} s`);
   }
   return rows.join('; ');
+});
+await check(`on a phone held upright each of Heat 1's and 2's is big in the picture for ${HOLD} s on end`, () => {
+  // (px of 390, the body only; before: Heat 1 61 / 36 / 31, the pair 62 and 20 / 36 and 16 / 31 and 19 from the left lane / the middle lane / the middle lane in the seat; Anaheim 23, 56 as it goes by)
+  const rows = [], WANT = { left: [70, 62], mid: [44, 40] };
+  for (const [start, at] of [['I-405 North', 0.12], ['CA-91 East', 0.3], ['CA-241 South', 0.5], ['CA-55 South', 0.5]]) for (const [lane, seat] of [[0, false], [2, false], [2, true]]) {
+    const one = sizes(M, G, g, { heat: 1, start, at, lane, seat, low: seat }), two = sizes(M, G, g, { heat: 2, start, at, lane, seat }), w = lane ? WANT.mid : WANT.left, px = (l, i) => Math.round(l[i]?.px ?? 0), text = `${start} ${lane ? 'middle' : 'left'} lane${seat ? ', seat' : ''} ${px(one, 0)}; ${px(two, 0)} and ${px(two, 1)}`;
+    expect(px(one, 0) >= w[0] && px(two, 0) >= w[0] && px(two, 1) >= w[1], text); rows.push(text);
+  }
+  for (const heat of [1, 2]) for (const seat of [false, true]) { const l = sizes(M, G, g, { heat, seat, street: 1, secs: 45 }); rows.push(`Anaheim Heat ${heat}${seat ? ', seat' : ''} ${Math.round(l[0]?.px ?? 0)}, ${Math.round(l.top)} as it goes by`); expect(l[0]?.px >= 36 && l.top >= 60, rows.at(-1)); }
+  return rows.join(' | ');
 });
 await check('a unit on your bumper: the chase view backs up over it, and comes back; its light fades by the camera, your own burn does not', () => {
   calm(5); const S = new G.GroundShow(), c = g.traffic.addKind('patrol', g.path, g.phys.s - 6.5, 2, 50), pin = (b) => { c.s = c.ps = g.phys.s - b; c.d = c.pd = g.phys.d; const a = g.path.at(c.s, c.d); c.x = a.x; c.z = a.z; };
@@ -157,7 +171,7 @@ await check('in Anaheim they stand on the kerb of the side streets: off every la
   for (const route of [0, 1]) { startStreet(M, g, { heat: 5, seed: 4, route }); const S = new G.GroundShow(), G2 = g.city.graph; g.autoDrive = false;
     for (let i = 0; i < 60 / DT; i++) { g.over = false; g.pur.bust = 0; g.input.c.steer = 0; g.input.c.throttle = g.phys.vx < 14 ? 0.7 : 0; step(g); if (i % 6) continue; draw(S, { dt: 0.05 });
       for (const c of S.convoy.list) if (c.on) { expect(c.kind === 'mouth', `a ${c.kind} on the streets`); const k = `${c.x.toFixed(1)},${c.z.toFixed(1)}`; if (seen.has(k)) continue; seen.add(k); n++; born = Math.min(born, dist(c));
-        for (const r of G2.near(c.x, c.z)) { const p = r.path(), q = p.project(c.x, c.z, p.len / 2, { s: 0, d: 0 }); if (q.s < 0 || q.s > p.len) continue; expect(Math.abs(q.d) - HALF >= p.lanes * M.LANE_W / 2 - 0.02, `${r.label}: ${q.d.toFixed(2)} m off a road ${p.lanes} lanes wide`); }
+        for (const r of G2.near(c.x, c.z)) { const p = r.path(), q = p.project(c.x, c.z, p.len / 2, { s: 0, d: 0 }); if (q.s < 0 || q.s > p.len) continue; expect(Math.abs(q.d) - (c.big ? G.HALF_L * Math.sin(G.NOSE) + G.HALF_W * Math.cos(G.NOSE) : HALF) >= p.lanes * M.LANE_W / 2 - 0.02, `${r.label}: ${q.d.toFixed(2)} m off a road ${p.lanes} lanes wide`); }
         const own = G2.near(c.x, c.z).map((r) => r.path()), y = Math.min(...own.map((p) => Math.abs(p.height(Math.max(0, Math.min(p.len, p.project(c.x, c.z, p.len / 2, { s: 0, d: 0 }).s))) - c.y))); expect(y < 0.4, `${y.toFixed(2)} m off the ground`); } } }
   g.city = null; expect(n >= 3 && born >= G.CLEAR_M, `${n} units, nearest made at ${born.toFixed(0)} m`); return `${n} corners, made no nearer than ${born.toFixed(0)} m`;
 });

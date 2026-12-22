@@ -21,22 +21,22 @@ import { STEP, type Path } from '../../world/Path';
 import type { Hit, Network, Overpass } from '../../world/Network';
 import type { StreetGraph } from '../../anaheim/StreetGraph';
 import type { PlayerView, Traffic } from '../../traffic/Traffic';
-import { clamp } from '../../util';
+import { clamp, fbm2 } from '../../util';
 import { Build, BLACK, DARK, STEEL, WHITE, GLASS, RED, BLUE } from './groundModels';
 
 /** how many run beside you at each heat; Retro Low's top is LOW_MOST */
 export const CONVOY = [0, 0, 2, 3, 5, 10] as const;
 /** and how many wait dark across the median; the most on Anaheim's kerbs at each heat (Low: LOW_KERBS) */
-export const WAIT = [0, 1, 0, 0, 0, 0] as const, KERBS = [0, 1, 2, 8, 8, 8] as const;
+export const WAIT = [0, 1, 0, 0, 0, 0] as const, KERBS = [0, 2, 3, 8, 8, 8] as const;
 export const LOW_KERBS = 6;
 export const LOW_MOST = 8;
 export const CLEAR_M = 150;
 const BACK = [0, 0, 0, 0, 2, 3] as const, BACK_LIGHTS = [0, 0, 0, 0, 0, 4] as const, PARK_GAP = [0, 0, 0, 0, 330, 200] as const;
 const SLOTS = [[36, 54, 72, 92, 112], [28, 45, 63, 82, 102]] as const;      // m ahead of you, from the rear, by file
 const BACK_AT = [[-40, -55, -70], [-66, -82, -100, -120]] as const;
-const FROM_BEHIND = -172, FROM_AHEAD = 320, GONE_BEHIND = -182, GONE_AHEAD = 345;
-const WAIT_AHEAD = 176, WAIT_BEHIND = -38, WAIT_S = 9, WAIT_GAP_S = 9;       // m ahead where one stands; where it hangs behind you then, and for how long; s to the next
-const LAUNCH = 18, HOLD_S = 3, PAIR_GAP = 11;     // m/s2 as it pulls out; s it runs level with you first; m between the two of Heat 2
+const FROM_BEHIND = -172, GONE_BEHIND = -182, GONE_AHEAD = 345;
+const WAIT_AHEAD = 176, WAIT_BEHIND = -38, WAIT_S = 6, WAIT_GAP_S = 5;       // m ahead where one stands; where it hangs behind you then, and for how long; s to the next
+const LAUNCH = 18, HOLD_S = 6, PAIR_GAP = 10;     // m/s2 as it pulls out; s it runs level with you first; m between the two of Heat 2
 const NEAR_M = 95, NEAR_S = 2.6;           // one that waits lights up when you are this near, in m or in s
 const OWN_LEFT = 2.1, MID = 1.0;           // m: the left shoulder a parked car needs, and its middle from that shoulder's outer edge
 const N = 30;
@@ -48,21 +48,27 @@ export interface SceneUnit {
   u: number;                               // m ahead of you along the road
   leaving: boolean; flares: number;
   hot: boolean; lit: number; out: number;  // (one that waits: it has seen you; its lights, 0..1; s since it pulled out)
-  med: boolean; ends: boolean; look: number;                       // in the median's dirt; the dirt runs out ahead; s to its next look
+  med: boolean; ends: boolean; look: number;                       // in the dirt right behind your own barrier; the dirt runs out ahead; s to its next look
+  side: -1 | 0 | 1; slip: boolean; big: boolean;                   // that dirt is on your left or your right (0: it is not in it); it slides with its tail out; one of Heat 1's and 2's: a heavy unit with a big light bar
+  near: number; held: number; yaw: number;                         // m ahead of you where it shows best; s it has been there; rad its nose is turned towards the road
   x: number; y: number; z: number; h: number; pitch: number;       // where it is (world), the way it points
 }
 export interface SceneCtx { dt: number; low: boolean; traffic: Traffic; net?: Network | null; streets?: StreetGraph | null;
-  edge?: number; back?: number }           // how far to the side the view reaches (its tangent, short of the edge), and how far behind you it stands: the ones to be seen at Heat 1 and 2 drive as near as that shows them
+  edge?: number; edgeL?: number; back?: number }           // how far to the side the view reaches (its tangent, short of the edge), and how far behind you it stands: the ones to be seen at Heat 1 and 2 drive as near as that shows them
 
-const DIRT = 2.15, DIRT_M = 4.5, DOWN_M = 0.12;      // m from your pavement's edge to its middle (the barrier's back is at 0.95); the least width between the two pavements; how much lower the dirt is
-const P2 = { s: 0, d: 0 }, A2 = { x: 0, y: 0, z: 0, h: 0 }, HITS: Hit[] = [];
+const DIRT = 2.3, DIRT_SLIP = 2.75, DIRT_R = 2.6, DOWN_M = 0.12;      // m from your pavement's edge to its middle (the barrier's back is at 0.95): on the left, with its tail out, on the right (past the lamp posts at 1.25); how much lower the dirt is
+const FREE_M = 480, AGAIN = 1.6;           // m of free dirt wanted ahead; how much further the other side of you may be for the second of a pair
+export const BIG = 1.35;                   // the ones of Heat 1 and 2 are this much larger than the show's plain unit: 6.2 m long, 2.3 m wide and high, a tenth over a full-size police SUV
+export const NOSE = 0.85; const NOSE_D = 3.2;          // in Anaheim they wait across the kerb with their nose out to the lanes: rad; m from the kerb to the middle
+export const HALF_W = 0.84 * BIG, HALF_L = 2.3 * BIG; const SLIP = 0.14;      // rad the tail hangs out in the dirt
+const A2 = { x: 0, y: 0, z: 0, h: 0 }, HITS: Hit[] = [];
 const PR = { s: 0, d: 0 }, AT = { x: 0, y: 0, z: 0, h: 0 }, SP = { x: 0, y: 0, z: 0, h: 0, k: 0, slope: 0 };
 
 export class Convoy {
-  readonly list: SceneUnit[] = Array.from({ length: N }, (_, i) => ({ on: false, kind: 'run', body: true, suv: false, id: i, path: null, dir: 1, s: 0, d: 0, v: 0, file: 0, u: 0, leaving: false, flares: 0, hot: true, lit: 1, out: 0, med: false, ends: false, look: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0 }));
+  readonly list: SceneUnit[] = Array.from({ length: N }, (_, i) => ({ on: false, kind: 'run', body: true, suv: false, id: i, path: null, dir: 1, s: 0, d: 0, v: 0, file: 0, u: 0, leaving: false, flares: 0, hot: true, lit: 1, out: 0, med: false, ends: false, look: 0, side: 0, slip: false, big: false, near: 20, held: 0, yaw: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0 }));
   /** the other carriageway (null: none here), and where you are along it */
   twin: Path | null = null; private own: Path | null = null; private sT = 0; private away = 0; private lost = 0;
-  private spawnT = 0; private backT = 0; private front = false; private nextPark = 0; private waitT = 0; private heat = 0; private net: Network | null = null; private edge = 0.35; private back = 8; private ownS = 0; private lookT = 0; private t = 0;
+  private to: -1 | 0 | 1 = 0; private toSlip = false; private edgeL = 0.35; private openT = 0; private sideT = 0; private spawnT = 0; private backT = 0; private nextPark = 0; private waitT = 0; private heat = 0; private net: Network | null = null; private edge = 0.35; private back = 8; private lookT = 0; private t = 0;
   private lx = 0; private lz = 0; private seen = false; private seq = 0;
   readonly aside: NonNullable<Traffic['aside']> = { path: null, s: 0, files: 2, k: 0 };
 
@@ -74,7 +80,7 @@ export class Convoy {
 
   private take(kind: SceneKind): SceneUnit | null {
     for (const c of this.list) if (!c.on) {
-      c.on = true; c.kind = kind; c.body = true; c.leaving = false; c.flares = 0; c.hot = true; c.lit = 1; c.out = 0; c.med = c.ends = false; c.look = 0; c.path = null; c.v = 0; c.pitch = 0; c.id = this.seq++; c.suv = c.id % 3 === 1; return c;
+      c.on = true; c.kind = kind; c.body = true; c.leaving = false; c.flares = 0; c.hot = true; c.lit = 1; c.out = 0; c.med = c.ends = c.slip = c.big = false; c.side = 0; c.near = 20; c.held = c.yaw = 0; c.look = 0; c.path = null; c.v = 0; c.pitch = 0; c.id = this.seq++; c.suv = c.id % 3 === 1; return c;
     }
     return null;
   }
@@ -90,25 +96,28 @@ export class Convoy {
 
   /** once a frame. `heat` 0: everybody leaves (the run is over) */
   frame(v: PlayerView, heat: number, c: SceneCtx) {
-    const dt = c.dt; if (dt <= 0) return; this.heat = heat; this.net = c.net ?? null; this.edge = c.edge ?? 0.35; this.back = c.back ?? 8;
+    const dt = c.dt; if (dt <= 0) return; this.heat = heat; this.net = c.net ?? null; this.edge = c.edge ?? 0.4; this.edgeL = c.edgeL ?? this.edge; this.back = c.back ?? 9;
     if (this.seen && Math.abs(v.x - this.lx) + Math.abs(v.z - this.lz) > 60) this.clear();
-    this.seen = true; this.lx = v.x; this.lz = v.z; this.t += dt; this.ownS = v.s;
+    this.seen = true; this.lx = v.x; this.lz = v.z; this.t += dt;
     const city = !!c.streets, fwd = Math.cos(v.psi - v.path.heading(v.s)) > 0.5, road = !city && !!c.net && v.path.main && fwd;
     // which carriageway is across the median, and is it level with this one and close enough to see?
     if (road && v.path !== this.own) {
+      for (const o of this.list) if (o.on && o.side) o.leaving = true;
       this.own = v.path; const t = this.find(c.net!, v.path);
       if (t !== this.twin) { for (const o of this.list) if (o.on && (o.kind === 'run' || o.kind === 'wait')) o.leaving = true; this.twin = t; if (t) this.sT = this.nearest(t, v.x, v.z); }
     }
     const T = this.twin; let level = false;
     if (T) { T.project(v.x, v.z, this.sT, PR); this.sT = PR.s; this.away = -PR.d + T.edgeL; level = road && PR.d < T.paveL && this.away < 62 && Math.abs(T.height(PR.s) - v.path.height(v.s)) < 6; }
-    this.lost = level ? 0 : this.lost + dt;
-    const files = T && T.lanes >= 4 ? 2 : 1, want = level || this.lost < 1.2 ? Math.min(CONVOY[heat], c.low ? LOW_MOST : 99, files * 5) : 0;
+    this.lost = level ? 0 : this.lost + dt; this.openT = road ? 0 : this.openT + dt; const early = heat > 0 && heat < 3;      // (Heat 1 and 2 drive beside your own road: they need no other carriageway)
+    if (this.lost > 1.2 && early) for (const o of this.list) if (o.on && !o.side && (o.kind === 'run' || o.kind === 'wait')) o.leaving = true;
+    const files = T && T.lanes >= 4 ? 2 : 1, want = (early ? this.openT < 1.2 : level || this.lost < 1.2) ? Math.min(CONVOY[heat], c.low ? LOW_MOST : 99, files * 5) : 0;
     this.trim('run', want); this.trim('back', road ? 99 : 0);
     // the one that waited joins the race at the next heat; another heat, or the run's end, and it lets go
-    for (const o of this.list) if (o.on && o.kind === 'wait' && !o.leaving && heat !== 1) { if (heat && level && o.path === T && this.count('run') < want) { o.kind = 'run'; o.file = 1; o.hot = true; } else o.leaving = true; }
-    this.waitT -= dt; if (level && T && this.waitT <= 0 && this.count('wait') < WAIT[heat]) this.ambush(T);
+    for (const o of this.list) if (o.on && o.kind === 'wait' && !o.leaving && heat !== 1) { if (heat && (level && o.path === T || (heat === 2 && o.side && o.path === v.path)) && this.count('run') < want) { o.kind = 'run'; o.hot = true; } else o.leaving = true; }
+    this.waitT -= dt; if (road && this.waitT <= 0 && this.count('wait') < WAIT[heat]) this.ambush(level ? T : null, v);
     this.spawnT -= dt; this.backT -= dt;
-    if (level && T && this.spawnT <= 0 && this.count('run') < want) { this.join(T, files, v); this.spawnT = 0.45; }
+    if (road && (level || early) && this.spawnT <= 0 && this.count('run') < want) { this.spawnT = 0.45; this.join(level ? T : null, files, v); }
+    this.sideT -= dt; if (road && early && this.sideT <= 0) { this.sideT = 1; this.across(level ? T : null, v); }
     if (road && this.backT <= 0) { this.follow(v, heat, c.low); this.backT = 0.6; }
     this.lookT -= dt;
     if (this.lookT <= 0) { this.lookT = 0.25; if (road && heat >= 4) { if (level && T) this.shoulder(T, v, heat); this.bridges(c.net!, v, c.low); } else if (city && heat) this.mouths(c.streets!, v, c.low ? Math.min(LOW_KERBS, KERBS[heat]) : KERBS[heat]); }
@@ -120,50 +129,76 @@ export class Convoy {
     c.traffic.aside = a.path ? a : null;
   }
 
+  // you have crossed the road and one of the pair is far off now: it lets go, and another comes up on your nearer side
+  private across(T: Path | null, v: PlayerView) {
+    for (const c of this.list) if (c.on && !c.leaving && c.kind === 'run' && c.held > 5) {
+      const lat = Math.abs(c.side ? c.d - v.d : this.away - 1); if (lat < 15 || !this.choose(T, v, FROM_BEHIND)) continue;
+      if (this.to !== c.side && this.to !== 0 && Math.abs(this.off(this.own!, this.to, this.toSlip) - v.d) < lat * 0.55) { c.leaving = true; return; }
+    }
+  }
+
   // too many: the one furthest back lets go
   private trim(kind: SceneKind, want: number) {
     let n = this.count(kind);
     while (n > want) { let last: SceneUnit | null = null; for (const c of this.list) if (c.on && c.kind === kind && !c.leaving && (!last || c.u < last.u)) last = c; if (!last) return; last.leaving = true; n--; }
   }
 
-  private join(T: Path, files: number, v: PlayerView) {
+  private join(T: Path | null, files: number, v: PlayerView) {
+    if (this.heat < 3) return this.pair(T, v);
     let a = 0, b = 0; for (const c of this.list) if (c.on && c.kind === 'run' && !c.leaving) { if (c.file) b++; else a++; }
-    const file = files > 1 && (this.heat === 2 ? !b : b < a) ? 1 : 0;      // (Heat 2: one on the shoulder nearest you, one in the lane beside it) this.front = !this.front && this.heat > 2;
-    const u = this.front ? FROM_AHEAD : FROM_BEHIND, s = this.sT - u;
-    if (s < 420 || s > T.end - 60) return;
+    const file = files > 1 && b < a ? 1 : 0;
+    if (!T) return; const s = this.sT - FROM_BEHIND; if (s < 420 || s > T.end - 60) return;
     for (const c of this.list) if (c.on && c.path === T && (c.leaving || c.file === file) && Math.abs(c.s - s) < (c.leaving ? 90 : 16)) return;      // (one that is on its way out is not run into)
     const c = this.take('run'); if (!c) return;
-    c.path = T; c.dir = -1; c.file = file; c.s = s; c.u = u; if (this.heat === 2 && file) { const d = this.run(T, s, u, 480); c.med = d === d; c.d = d; }
-    c.d = this.lane(c, T); c.v = Math.max(0, v.v + (this.front ? -30 : 30)); c.u = u; this.place(c);
+    c.path = T; c.dir = -1; c.file = file; c.s = s; c.u = FROM_BEHIND; c.d = this.lane(c, T); c.v = Math.max(0, v.v + 30); this.place(c);
+  }
+  // Heat 2: one of the pair comes up from behind, off the road on the side where you will see it best; with no room back there
+  // (or one that has just braked to a stop in the way) it is met rolling along ahead
+  private pair(T: Path | null, v: PlayerView) { if (!this.enter(T, v, FROM_BEHIND) && !this.enter(T, v, WAIT_AHEAD)) this.spawnT = 0.5; }
+  private enter(T: Path | null, v: PlayerView, u: number) {
+    if (!this.choose(T, v, u)) return false; const own = this.to !== 0, p = own ? this.own! : T!, s = own ? v.s + u : this.sT - u;
+    if (s < 30 || s > p.end - 60) return false;
+    for (const c of this.list) if (c.on && c.path === p && c.side === this.to && ((c.leaving && c.u > u - 90) || Math.abs(c.s - s) < 16)) { if (u < 0 || Math.abs(c.s - s) < 90) return false; }
+    const c = this.take('run'); if (!c) return true; this.set(c, p, s, u); c.v = Math.max(0, v.v + (u < 0 ? 30 : -24)); this.place(c); return true;
   }
 
-  // Heat 1: dark on the inner shoulder of the other carriageway, pointing your way
-  private ambush(T: Path) {
-    const s = this.sT - WAIT_AHEAD; if (s < 420) return; const room = this.run(T, s, WAIT_AHEAD, 260); if (room !== room && T.edgeL - T.paveL < OWN_LEFT) return;
-    const c = this.take('wait'); if (!c) return;
-    c.path = T; c.dir = -1; c.s = s; c.u = WAIT_AHEAD; c.suv = false; c.hot = false; c.lit = 0;
-    c.med = room === room; c.d = c.med ? room : T.paveL + MID; this.place(c);
-    this.waitT = WAIT_GAP_S;
+  // Heat 1: dark beside the road ahead, pointing your way
+  private ambush(T: Path | null, v: PlayerView) {
+    if (!this.choose(T, v, WAIT_AHEAD)) { this.waitT = 0.5; return; } const own = this.to !== 0, p = own ? this.own! : T!, s = own ? v.s + WAIT_AHEAD : this.sT - WAIT_AHEAD;
+    if (s < 420 || s > p.end - 60) return; const c = this.take('wait'); if (!c) return;
+    this.set(c, p, s, WAIT_AHEAD); c.hot = false; c.lit = 0; this.place(c); this.waitT = WAIT_GAP_S;
   }
-
-  // the median's dirt beside `s` of the other carriageway, right behind your own barrier: where across that road it is, or NaN
-  // where there is no room (a barrier shared by both, another road in it, a bridge's open air, or the roads at two levels)
-  private dirt(T: Path, s: number, u: number, all: boolean) {
-    const p = this.own, net = this.net; if (!p || !net || s < 30 || s > T.end - 30) return NaN;
-    T.at(s, T.paveL, A2); p.project(A2.x, A2.z, this.ownS + u, P2); const gap = p.paveL - P2.d;
-    if (P2.s < 5 || P2.s > p.end - 5 || gap < DIRT_M || gap > 60 || Math.abs(p.height(P2.s) - A2.y) > 0.8) return NaN;
-    const d = T.paveL - (gap - DIRT); if (!all) return d;
-    T.at(s, d, A2); if (A2.y - net.ground(A2.x, A2.z) > 3) return NaN;
-    HITS.length = 0; net.near(A2.x, A2.z, 1.2, HITS);
-    for (const h of HITS) if (h.path.height(clamp(h.s, 0, h.path.len)) < A2.y + 4) return NaN;      // (one well overhead is no matter)
-    return d;
+  private set(c: SceneUnit, p: Path, s: number, u: number) {
+    c.path = p; c.side = this.to; c.med = c.side !== 0; c.dir = c.side ? 1 : -1; c.slip = c.side < 0 && this.toSlip; c.file = c.side > 0 ? 1 : 0; c.s = s; c.u = u; c.big = c.suv = true; c.d = c.side ? this.off(p, c.side, c.slip) : p.paveL + MID + 0.15; c.near = 20;
   }
-  // ... and the same if it goes on for `m` metres from there, your way
-  private run(T: Path, s: number, u: number, m: number) {
-    const d = this.dirt(T, s, u, true); for (let k = 12; k <= m && d === d; k += 12) { const e = this.dirt(T, s - k, u + k, true); if (e !== e) return NaN; } return d;
+  // where the ones of Heat 1 and 2 drive: the dirt right behind your own barrier, on the left or on the right, whichever is
+  // nearer to you and goes on for longer; or the inner shoulder of the other carriageway. The second of a pair takes the
+  // other side of you unless that is much further off
+  private choose(T: Path | null, v: PlayerView, u: number) {
+    const p = this.own; let best = 1e9; this.to = 0; this.toSlip = false; if (!p) return false;
+    let l = false, r = false, t = false; for (const c of this.list) if (c.on && c.kind === 'run' && !c.leaving) { if (c.side < 0) l = true; else if (c.side > 0) r = true; else t = true; }
+    for (let side: -1 | 1 = -1; ; side = 1) {
+      const slip = side < 0 && this.room(p, v.s + u, side, true), m = this.free(p, v.s + u, side, slip);
+      if (m >= (u < 0 ? 330 : 220)) { const c = Math.abs(this.off(p, side, slip) - v.d) * ((side < 0 ? l || t : r) ? AGAIN : 1) + Math.max(0, FREE_M - m) / 30; if (c < best) { best = c; this.to = side; this.toSlip = slip; } }
+      if (side > 0) break;
+    }
+    if (T && T.edgeL - T.paveL >= OWN_LEFT) { const c = (this.away - (T.edgeL - T.paveL) + MID) * (l || t ? AGAIN : 1) + 3; if (c < best) { best = c; this.to = 0; this.toSlip = false; } }
+    return best < 60;
   }
-  // where one that races drives: its own lane; at Heat 2 the nearer of the two on the shoulder beside your median
-  private lane(c: SceneUnit, p: Path) { if (c.med) { const d = this.dirt(p, c.s, c.u, false); return d === d ? d : c.d; } return this.heat === 2 && c.file && p === this.twin ? p.paveL + MID + 0.15 : p.laneCenter(c.file); }
+  private off(p: Path, side: number, slip: boolean) { return side > 0 ? p.paveR + DIRT_R : p.paveL - (slip ? DIRT_SLIP : DIRT); }
+  // is there room there: your own barrier between you and it, level ground, no other road (one well overhead is no matter),
+  // and on the right none of the tall block walls that would hide it (Roads.ts builds them by the same sum)
+  private room(p: Path, s: number, side: -1 | 1, slip: boolean) {
+    const net = this.net; if (!net || s < 30 || s > p.end - 30 || !net.hasWall(p, Math.round(s / STEP), side < 0 ? 'L' : 'R')) return false;
+    if (side > 0) for (let k = 0; k < 2; k++) { p.at(k ? s : Math.floor(s / 160) * 160, 0, A2); if (fbm2(A2.x * 0.0021, A2.z * 0.0021, 2, 13) > 0.45 && net.ground(A2.x, A2.z) < 162) return false; }
+    p.at(s, this.off(p, side, slip), A2); const g = net.ground(A2.x, A2.z); if (A2.y - g > 3 || g - A2.y > 3) return false;      // (beside a road the ground is graded to it, Terrain.ts: a bank up to 3 m over it starts further out)
+    const w = (slip ? 1.65 : 1.1) + 0.95; HITS.length = 0; net.near(A2.x, A2.z, w + 0.5, HITS);
+    for (const h of HITS) if (h.path !== p && h.d > h.path.paveL - w && h.d < h.path.paveR + w && h.path.height(clamp(h.s, 0, h.path.len)) < A2.y + 4) return false;
+    return true;
+  }
+  private free(p: Path, s: number, side: -1 | 1, slip: boolean) { let m = 0; while (m < FREE_M && this.room(p, s + m, side, slip)) m += 12; return m; }
+  // where one that races drives: its own lane; at Heat 1 and 2 beside your road
+  private lane(c: SceneUnit, p: Path) { return c.side ? this.off(p, c.side, c.slip) : this.heat < 3 && p === this.twin ? p.paveL + MID + 0.15 : p.laneCenter(c.file); }
 
   private follow(v: PlayerView, heat: number, low: boolean) {
     const p = v.path; let l = 0, r = 0; for (const c of this.list) if (c.on && c.kind === 'back' && !c.leaving) { if (c.file) r++; else l++; }
@@ -228,7 +263,7 @@ export class Convoy {
         if (road === link) continue;
         const starts = road.from === node, q = road.path(), t = Math.cos(q.heading(starts ? 0 : q.len) - h) * (starts ? 1 : -1);
         if (t > 0.9 && (starts || road.twoWay) && road.label === link.label) next = road.path(!starts);
-        else if (Math.abs(t) < 0.6 && far > CLEAR_M + 25 && this.count('mouth') < most) for (let e = -1; e <= 1; e += 2) if (e > 0 || road.twoWay) this.mouth(g, road.id, q, starts, e, road.width);
+        else if (this.heat > 2 && Math.abs(t) < 0.6 && far > CLEAR_M + 25 && this.count('mouth') < most) for (let e = -1; e <= 1; e += 2) if (e > 0 || road.twoWay) this.mouth(g, road.id, q, starts, e, road.width);
       }
       if (!next) return; this.kerb(g, next, far); p = next; link = g.links[(-p.id - 1) >> 1]; far += p.len;
     }
@@ -238,8 +273,8 @@ export class Convoy {
     const link = g.links[(-p.id - 1) >> 1]; if (!link || link.departure) return;
     const back = p.id % 2 === 0, q = link.path();
     for (let k = 0, s = 26.5; s < q.len - 24; k += 1, s += 19) {
-      const away = to + (back ? q.len - s : s); if ((k + link.id) % 3 || away < CLEAR_M + 25 || away > 420) continue;
-      let n = 0; for (const c of this.list) if (c.on && c.kind === 'mouth' && c.file >= 1e6) n++; if (n >= Math.min(4, KERBS[this.heat])) return;
+      const away = to + (back ? q.len - s : s); if ((k + link.id) % (this.heat < 3 ? 2 : 3) || away < CLEAR_M + 25 || away > 420) continue;
+      let n = 0; for (const c of this.list) if (c.on && c.kind === 'mouth' && c.file >= 1e6 && (this.heat > 2 || c.u > 0)) n++; if (n >= Math.min(4, KERBS[this.heat])) return;
       this.stand(g, 1e6 + link.id * 1000 + k, link.id, q, s, back ? -1 : 1, link.width, !back);
     }
   }
@@ -250,17 +285,19 @@ export class Convoy {
   private stand(g: StreetGraph, key: number, id: number, q: Path, s: number, side: number, width: number, starts: boolean) {
     for (const c of this.list) if (c.on && c.kind === 'mouth' && c.file === key) return;
     // (between the palms and the lamps, which stand every 19 m from 17: Blocks.streetside)
-    const d = side * (width + 0.42), at = q.at(s, d, AT), x = at.x, z = at.z, y = at.y;
-    for (const o of g.near(x, z)) if (o.id !== id && o.gap(x, z) < 2.6) return;
+    const nose = this.heat < 3, d = side * (width + (nose ? NOSE_D : 0.42)), at = q.at(s, d, AT), x = at.x, z = at.z, y = at.y;
+    for (const o of g.near(x, z)) if (o.id !== id && o.gap(x, z) < (nose ? 3.6 : 2.6)) return;
     if (g.onReturn(x, z, 2)) return;
     const c = this.take('mouth'); if (!c) return;
-    c.file = key; c.x = x; c.z = z; c.y = y; c.h = q.heading(s) + (starts ? Math.PI : 0); c.u = 200; if (this.heat < 3) { c.hot = false; c.lit = 0; }
+    c.file = key; c.x = x; c.z = z; c.y = y; c.h = q.heading(s) + (starts ? Math.PI : 0); c.u = 200; if (nose) { c.hot = false; c.lit = 0; c.big = c.suv = true; c.h -= NOSE; }
   }
 
   private place(c: SceneUnit) {
     const p = c.path!; p.at(c.s, c.d, AT); p.sample(c.s, SP); c.x = AT.x; c.y = AT.y; c.z = AT.z; c.h = AT.h + (c.dir < 0 ? Math.PI : 0); c.pitch = Math.atan(SP.slope) * c.dir;
-    if (c.med && this.own) c.y = Math.min(c.y, this.own.height(clamp(this.ownS + c.u, 0, this.own.len))) - DOWN_M;
+    if (c.side) { c.y -= DOWN_M; c.yaw = c.slip ? clamp(c.v / 25, 0, 1) * (SLIP + 0.035 * Math.sin(this.t * 1.7 + c.id * 2)) : 0; c.h += c.side * c.yaw; }
   }
+  // (two on the same side take turns: the one behind level with your view's edge, then the one in front)
+  private alone(c: SceneUnit) { for (const o of this.list) if (o.on && o !== c && o.kind === 'run' && !o.leaving && o.side === c.side) return false; return true; }
   // its place in its file: a convoy's counted from the rear, those behind you from the front
   private rank(c: SceneUnit) { let k = 0; for (const o of this.list) if (o.on && o !== c && o.kind === c.kind && o.file === c.file && !o.leaving && (c.kind === 'back' ? o.u > c.u : o.u < c.u || (o.u === c.u && o.id < c.id))) k++; return k; }
 
@@ -269,36 +306,39 @@ export class Convoy {
     for (const c of this.list) {
       if (!c.on) continue;
       const along = (c.x - v.x) * sn + (c.z - v.z) * cs, dist = Math.hypot(c.x - v.x, c.z - v.z);
-      const star = c.kind === 'wait' || c.kind === 'mouth' || (this.heat === 2 && c.kind === 'run'), near = !star ? 0 : clamp(Math.abs((c.x - v.x) * cs - (c.z - v.z) * sn) / this.edge - this.back, 12, 75), go = !star ? 0 : (run * run) / (2 * LAUNCH) + near;   // (as near ahead as the view still shows it, and from where it has to pull out to be there)
+      const star = c.kind === 'wait' || c.kind === 'mouth' || (this.heat < 3 && c.kind === 'run');
+      // (as near ahead as the view still shows all of it, and from where it has to pull out to be there)
+      if (star) { const lat = c.side && c.path === v.path ? c.d - v.d : (c.x - v.x) * -cs + (c.z - v.z) * sn, e = lat < 0 ? this.edgeL : this.edge, to = clamp((Math.abs(lat) + HALF_W + HALF_L * c.yaw) / e + HALF_L - this.back, 4, 75); c.near += clamp(to - c.near, -14 * dt, 14 * dt); }
+      const near = c.near, go = !star ? 0 : (run * run) / (2 * LAUNCH) + near;
       if (!c.hot && along > 0 && along < Math.min(145, Math.max(NEAR_M, run * NEAR_S, go + 25))) c.hot = true;
       if (c.hot && c.lit < 1) c.lit = Math.min(1, c.lit + dt * 4);
       if (c.kind === 'run' || c.kind === 'back' || c.kind === 'wait') {
-        const p = c.path!, ref = c.kind !== 'back' && p === this.twin ? this.sT : c.kind === 'back' && p === v.path ? v.s : NaN;
+        const p = c.path!, ref = c.kind !== 'back' && p === this.twin ? this.sT : (c.kind === 'back' || c.side) && p === v.path ? v.s : NaN;
         c.u = ref === ref ? c.dir * (c.s - ref) : Math.sign(along || 1) * dist;
         // towards its place: quicker the further off it is, a few metres of drift about it, never a jump
-        let to: number;
+        let to: number; if (c.kind !== 'back' && Math.abs(c.u - near) < 9) c.held += dt;
         if (c.leaving || ref !== ref) to = run < 20 ? run + 24 : Math.max(0, run - 38);
         else if (c.kind === 'wait') {                                      // (it stands till you are nearly there, pulls out, runs level with you, then falls in behind you)
           if (c.hot && (c.out > 0 || c.u < go)) c.out += dt;
-          const past = c.out - run / LAUNCH - HOLD_S;
-          to = c.out <= 0 ? 0 : past < 0 ? run + clamp((near - c.u) * 0.55, -20, 12) : Math.max(0, Math.min(run + clamp((WAIT_BEHIND - c.u) * 0.55, -34, 30), run + Math.sqrt(30 * Math.max(0, -26 - c.u))));
+          const past = Math.max(c.held - HOLD_S, c.out - 25);
+          to = c.out <= 0 ? 0 : past < 0 ? run + clamp((near - c.u) * 0.55, -20, 18) : Math.max(0, Math.min(run + clamp((WAIT_BEHIND - c.u) * 0.55, -34, 30), run + Math.sqrt(30 * Math.max(0, -26 - c.u))));
           if (past > WAIT_S || (c.u < 0 && !c.hot)) { c.leaving = true; this.waitT = WAIT_GAP_S; }
         } else if (c.kind === 'run') {
-          const two = this.heat === 2, D = this.lane(c, p); let clear = true;
+          const two = this.heat < 3, D = this.lane(c, p); let clear = true;
           if (Math.abs(D - c.d) > 0.05) for (const o of this.list) if (o.on && o !== c && o.kind === 'run' && o.path === p && Math.abs(o.s - c.s) < 8.5) clear = false;      // (it changes lanes only with nobody beside it)
-          if (clear && !c.med) c.d += clamp(D - c.d, -2.6 * dt, 2.6 * dt);
-          const S = SLOTS[c.file], at = (two ? near + (c.file ? 0 : PAIR_GAP * (1 + this.rank(c))) : S[Math.min(S.length - 1, this.rank(c))] + clamp((this.away - 12) * 0.6, 0, 18)) + (two ? 1.2 : 3.2) * Math.sin(this.t * (0.31 + 0.04 * (c.id % 5)) + c.id * 2.4);
-          to = Math.max(0, run + clamp((at - c.u) * 0.55, -34, two && c.u < 0 ? 58 : 40));
+          if (clear && !c.side) c.d += clamp(D - c.d, -2.6 * dt, 2.6 * dt);
+          const S = SLOTS[c.file], at = (two ? near + PAIR_GAP * (this.rank(c) - (this.alone(c) || this.t % 16 < 9 ? 0 : 1)) : S[Math.min(S.length - 1, this.rank(c))] + clamp((this.away - 12) * 0.6, 0, 18)) + (two ? 0.8 : 3.2) * Math.sin(this.t * (0.31 + 0.04 * (c.id % 5)) + c.id * 2.4);
+          to = Math.max(0, run + clamp((at - c.u) * 0.55, -34, two && c.u < 0 ? 72 : 40));
         } else {
           const S = BACK_AT[c.file], at = S[Math.min(S.length - 1, this.rank(c))] + 2 * Math.sin(this.t * 0.4 + c.id * 1.7);
           to = Math.max(0, Math.min(run + clamp((at - c.u) * 0.55, -34, 30), run + Math.sqrt(30 * Math.max(0, -34 - c.u))));
         }
         // (in the dirt it keeps along your barrier; where the dirt ends it stands on its brakes and is left behind)
-        if (c.med && p === this.twin && c.v > 1) {
-          c.d += clamp(this.lane(c, p) - c.d, -6 * dt, 6 * dt); c.look -= dt;
-          if (c.look <= 0 && !c.ends) { c.look = 0.08; for (let k = 0; k < 2 && !c.ends; k++) { const m = 10 + k * 5 + (c.v * c.v) / 100, d = this.dirt(p, c.s - m, c.u + m, true); if (d !== d || Math.abs(d - c.d) > 1 + m * 0.12) c.ends = true; } if (c.ends && c.kind === 'wait') this.waitT = 2; }
+        if (c.side && c.v > 1) {
+          c.look -= dt;
+          if (c.look <= 0 && !c.ends) { c.look = 0.08; for (let k = 0; k < 2 && !c.ends; k++) { if (!this.room(p, c.s + 10 + k * 5 + (c.v * c.v) / 100, c.side, c.slip)) c.ends = true; } if (c.ends && c.kind === 'wait') this.waitT = 2; }
         }
-        if (c.med && (c.ends || c.leaving || p !== this.twin || (c.kind === 'run' && this.heat > 2))) { to = 0; c.leaving = true; }
+        if (c.side && (c.ends || c.leaving || p !== v.path || (c.kind === 'run' && this.heat > 2))) { to = 0; c.leaving = true; }
         const left = c.dir < 0 ? c.s : p.end - c.s;                        // (its road runs out: it brakes in good time)
         if (left < 30 + (c.v * c.v) / 26) { to = 0; c.leaving = true; }
         // (and never into the one in front of it, whatever either is doing)
@@ -367,6 +407,7 @@ export function unitMaterial() {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart;\nattribute vec3 aSuv;\nattribute vec4 aUnit;\nattribute vec2 aFlash;\nvarying vec3 vLamp;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 	transformed = mix( position, aSuv, aUnit.x );
+	if ( aUnit.y < 0.0 && aPart > 0.5 && aPart < 3.5 ) transformed *= vec3( 1.08, 1.8, 1.5 );      // (Heat 1 and 2: a bigger light bar)
 	bool onRoof = ( aPart > 0.5 && aPart < 3.5 ) || ( aPart > 4.5 && aPart < 5.5 );
 	if ( onRoof ) { transformed.y += aUnit.z; transformed.z += aUnit.w; }
 	if ( ( aUnit.y > 0.5 && ( aPart < 0.5 || aPart > 5.5 ) ) || ( aUnit.y > 1.5 && aPart > 3.5 ) ) transformed = vec3( 0.0 );
