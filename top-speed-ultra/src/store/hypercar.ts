@@ -16,6 +16,8 @@ export interface Visit {
   server: ServerSays;
   /** a checkout was told just now that all of them are taken */
   told: boolean;
+  /** this browser opened a payment page for one that can still be open: the number is held for this very player */
+  paying: boolean;
 }
 /** what this player has: the Founder Edition's plaque, the car from the store (either item), the car earned by driving */
 export interface Has { plaque: boolean; car: boolean; earned: boolean }
@@ -31,7 +33,8 @@ export function founderCard(has: Has, v: Visit, sku: string): FounderCard {
   if (!v.server.live) return { state: 'buy', left: null };          // a live build on the server's test keys: no count
   const left = v.server.left;
   if (left === null || !Number.isInteger(left) || left < 0) return { state: 'silent' };
-  return left === 0 ? { state: 'gone' } : { state: 'buy', left };
+  // (whoever holds the last number and only stepped back from Stripe's page can go back to it: the server gives the same page)
+  return left > 0 ? { state: 'buy', left } : v.paying ? { state: 'buy', left: null } : { state: 'gone' };
 }
 
 /** nobody is sold a regular car they already have, however they came by it (the server can't see an earned one) */

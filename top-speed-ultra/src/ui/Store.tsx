@@ -23,7 +23,7 @@ import { CONFIG } from '../store/config';
 import { STORE_LIST, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, CAR_NAMES, entById, skuById, grantLine, windowDate, founderOpen, FOUNDER_UNTIL } from '../store/catalog';
 import * as account from '../store/account';
 import { has, ownsSku, receipts, restore, list, serialOf, Receipt } from '../store/entitlements';
-import { checkout, checkoutReturn, formatCard, formatExpiry, confirmReturn, onSaleFromServer, cleanRollName, ReturnState, PAYMENTS } from '../store/payments';
+import { checkout, checkoutReturn, formatCard, formatExpiry, confirmReturn, onSaleFromServer, paying, cleanRollName, ReturnState, PAYMENTS } from '../store/payments';
 import { iapPrice, carAccount, carSignIn, unnumbered, toldUnnumbered } from '../store/iap';
 import { founderCard, regularCard, runLine, founderFree, regularFree, founderStop, noNumber, secondNumber, APPLE_REFUND_URL, type Has, type ServerSays, type Visit } from '../store/hypercar';
 import { IOS_APP, SHOW_COMING_SOON, openExternal } from '../platform';
@@ -88,7 +88,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
   }, []);
 
   const s = account.current(), age = account.ageState(), garage = game.profile.p.vehicles;
-  const visit: Visit = { shop: IOS_APP ? 'app' : CONFIG.live ? 'live' : CONFIG.preview ? 'preview' : 'test', server, told };
+  const visit: Visit = { shop: IOS_APP ? 'app' : CONFIG.live ? 'live' : CONFIG.preview ? 'preview' : 'test', server, told, paying: !IOS_APP && paying(HYPERCAR_SKU) };
   const lockedWhy = (it: Sku): string | null => {
     if (age === 'under13') return 'For players 13 and over';
     const car = carFor(it);

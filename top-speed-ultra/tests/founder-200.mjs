@@ -64,13 +64,13 @@ await check('each one\'s edition, paint and garage words: only the plaque makes 
     founder: ['founder', 'founder', 'c8d3e8', 'Prototype 01, Founder Edition'], 'founder who earned it too': ['founder', 'founder', 'c8d3e8', 'Prototype 01, Founder Edition'] });
   for (const p of Object.values(PLAYERS)) assert.equal(F.editionOf(F.hypercarFrom({ ...p, owner: true })), 'founder', 'owner mode drives the Founder Edition, as TEST');
 });
-const visit = (shop, server = 'asking', told = false) => ({ shop, server, told }), says = (left, live = true, onSale = [f.sku, r.sku]) => ({ live, onSale, left });
+const visit = (shop, server = 'asking', told = false, paying = false) => ({ shop, server, told, paying }), says = (left, live = true, onSale = [f.sku, r.sku]) => ({ live, onSale, left });
 const VISITS = { 'test mode': visit('test'), preview: visit('preview'), app: visit('app'), 'live, asking': visit('live'), 'live, silent': visit('live', 'silent'), 'live, 37 left': visit('live', says(37)), 'live, 0 left': visit('live', says(0)), 'live, no count came': visit('live', says(null)),
-  'live, nonsense count': visit('live', says(-1)), 'live build, test keys': visit('live', says(null, false)), 'live, not sold yet': visit('live', says(200, true, [])), 'live, told just now': visit('live', says(1), true), 'app, told just now': visit('app', 'asking', true) };
+  'live, nonsense count': visit('live', says(-1)), 'live build, test keys': visit('live', says(null, false)), 'live, not sold yet': visit('live', says(200, true, [])), 'live, told just now': visit('live', says(1), true), 'live, 0 left, their own page open': visit('live', says(0), false, true), 'app, told just now': visit('app', 'asking', true) };
 await check('the cards, for every player and every answer: who may buy which, what is sold out, and never a regular car for somebody who has one', () => {
   const show = (p, v) => { const a = H.founderCard(p, v, f.sku), b = H.regularCard(p, v, r.sku); return `${a.state}${a.left ? ' ' + a.left : ''} | ${b.state}`; };
   const table = Object.fromEntries(Object.entries(PLAYERS).map(([who, p]) => [who, Object.fromEntries(Object.entries(VISITS).map(([w, v]) => [w, show(p, v)]))]));
-  const base = { 'test mode': 'buy', preview: 'soon', app: 'buy', 'live, asking': 'asking', 'live, silent': 'silent', 'live, 37 left': 'buy 37', 'live, 0 left': 'gone', 'live, no count came': 'silent', 'live, nonsense count': 'silent', 'live build, test keys': 'buy', 'live, not sold yet': 'soon', 'live, told just now': 'gone', 'app, told just now': 'gone' };
+  const base = { 'test mode': 'buy', preview: 'soon', app: 'buy', 'live, asking': 'asking', 'live, silent': 'silent', 'live, 37 left': 'buy 37', 'live, 0 left': 'gone', 'live, no count came': 'silent', 'live, nonsense count': 'silent', 'live build, test keys': 'buy', 'live, not sold yet': 'soon', 'live, told just now': 'gone', 'live, 0 left, their own page open': 'buy', 'app, told just now': 'gone' };
   const want = (reg, founder) => Object.fromEntries(Object.keys(VISITS).map((w) => [w, `${founder ?? base[w]} | ${typeof reg === 'function' ? reg(w) : reg}`]));
   assert.deepEqual(table, { nothing: want((w) => (w === 'preview' || w === 'live, not sold yet' ? 'soon' : 'buy')), earned: want('earned'), regular: want('bought'), both: want('bought'), founder: want('hidden', 'yours'), 'founder who earned it too': want('hidden', 'yours') });
   return `${Object.keys(PLAYERS).length} players × ${Object.keys(VISITS).length} answers`;
@@ -141,6 +141,18 @@ await check('all 200 taken: the server holds nothing, no payment page opens, and
 await check('the count and what is on sale come from the server; a server that says nothing useful is silent', async () => {
   const L = await live('https://play.example/', () => [200, { livemode: true, on_sale: [f.sku], left: { [f.sku]: 12 } }]); assert.deepEqual(await L.payments.onSaleFromServer(), { livemode: true, on_sale: [f.sku], left: { [f.sku]: 12 } });
   for (const bad of [[500, {}], [200, {}], [200, 'x']]) { const M = await live('https://play.example/', () => bad); assert.equal(await M.payments.onSaleFromServer(), null); }
+  // one that never answers is silent too, after a few seconds
+  const M = await live('https://play.example/', () => [200, {}]), wait = AbortSignal.timeout; let ms = 0;
+  globalThis.fetch = (_u, init) => new Promise((_ok, no) => { init.signal?.addEventListener('abort', () => no(new Error('gave up'))); });
+  AbortSignal.timeout = (n) => { ms = n; return wait.call(AbortSignal, 20); };
+  try { assert.equal(await Promise.race([M.payments.onSaleFromServer(), new Promise((ok) => setTimeout(ok, 500, 'still waiting'))]), null); assert.ok(ms > 0 && ms <= 15000, String(ms)); } finally { AbortSignal.timeout = wait; }
+});
+await check('a player who holds the last number and only stepped back from Stripe\'s page isn\'t told that all are taken: Buy takes them to the same page, until it closes or they cancel', async () => {
+  const url = 'https://checkout.stripe.com/c/pay/cs_live_mine', L = await live('https://play.example/', (x, b) => (x.pathname.endsWith('create-checkout') ? [200, b?.release ? { released: true } : { url }] : [201, {}]));
+  assert.equal(L.payments.paying(f.sku), false); assert.deepEqual(await L.payments.checkout(REQ), { ok: 'redirect' }); assert.deepEqual(L.went, [url]);
+  assert.equal(L.payments.paying(f.sku), true); assert.equal(L.payments.paying(r.sku), false);
+  const now = Date.now; Date.now = () => now() + 31 * 60e3; assert.equal(L.payments.paying(f.sku), false, 'the page has closed'); Date.now = now;
+  location.search = '?checkout=cancel'; await L.payments.confirmReturn(() => {}); assert.equal(L.payments.paying(f.sku), false, 'cancelled');
 });
 await check('back without paying: the server is asked to close the page and give the number back; for an item without a limit, nothing is sent', async () => {
   for (const [sku, n] of [[f.sku, 1], ['founders-package', 0]]) {

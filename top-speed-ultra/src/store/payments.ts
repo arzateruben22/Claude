@@ -149,6 +149,9 @@ async function processTest(item: Sku, req: CheckoutRequest, card?: TestCard): Pr
 
 // LIVE: create the Checkout Session on the server and go to Stripe's page
 const PENDING = 'ocu.store.pending';
+/** this browser went to Stripe's page for this item and hasn't come back through it: the page can still be open (it closes
+ *  after 31 minutes, server/supabase/functions/_shared/cars.ts), and a limited item's number is held with it */
+export const paying = (sku: string) => { const p = sessionLoad<{ sku?: string; at?: number } | null>(PENDING, null); return CONFIG.live && p?.sku === sku && Date.now() - (p.at ?? 0) < 30 * 60e3; };
 async function startStripeCheckout(item: Sku, req: CheckoutRequest): Promise<CheckoutResult> {
   if (IOS_APP) return { ok: false, code: 'refused', message: 'Purchases in the app go through the App Store.' };
   if (!CONFIG.canRedirect) return { ok: false, code: 'refused', message: 'Buying works on the game\'s website, not from a copy opened from disk.' };
@@ -246,7 +249,8 @@ export async function confirmReturn(onState: (s: ReturnState) => void): Promise<
 export async function onSaleFromServer(): Promise<{ on_sale: string[]; livemode: boolean; left?: Record<string, number> } | null> {
   if (!CONFIG.live) return null;
   try {
-    const r = await fetch(`${CONFIG.supabaseUrl}/functions/v1/create-checkout`, { headers: sbHeaders(null, false) });
+    // (a server that hasn't answered in 12 seconds is silent: the store says so and offers Try again)
+    const r = await fetch(`${CONFIG.supabaseUrl}/functions/v1/create-checkout`, { headers: sbHeaders(null, false), signal: AbortSignal.timeout?.(12000) });
     const j = r.ok ? await r.json() as { on_sale?: string[]; livemode?: boolean; left?: Record<string, number> } : null;
     return Array.isArray(j?.on_sale) ? { on_sale: j.on_sale, livemode: j.livemode === true, left: j.left } : null;
   } catch { return null; }
