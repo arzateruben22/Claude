@@ -274,7 +274,10 @@ const NOT_AN_EXIT = /weigh|inspection|rest area|vista point|scales?\b/i;
 let litProbe: HTMLCanvasElement | null = null;
 function frameLit(cv: HTMLCanvasElement) {
   const p = litProbe ??= Object.assign(document.createElement('canvas'), { width: 32, height: 18 });
-  const g = p.getContext('2d', { willReadFrequently: true }); if (!g) return true;
+  // (no 2D context: iOS Safari past its total canvas memory hands out none. A picture that can't be checked is never
+  // taken for a drawn one: owner, 2026-12-21, the menu's cars kept as empty stills; Game.renderStills)
+  // (and the probe canvas that got none is let go, so the next check makes a new one once the memory is back)
+  const g = p.getContext('2d', { willReadFrequently: true }); if (!g) { litProbe = null; return false; }
   g.clearRect(0, 0, 32, 18); g.drawImage(cv, 0, 0, 32, 18);
   const d = g.getImageData(0, 0, 32, 18).data; let sum = 0, max = 0;
   for (let i = 0; i < d.length; i += 4) { const l = ((d[i] * 0.2126 + d[i + 1] * 0.7152 + d[i + 2] * 0.0722) * d[i + 3]) / 255; sum += l; if (l > max) max = l; }
@@ -1711,6 +1714,8 @@ export class Game {
       hold:null,calls:0,tris:0,frames:0,buildMs:stage.buildMs,compiled:false,blank:0};
     this.compileStage(stage);
   }
+  /** read-only: an Ultra collection camera move is playing right now (the studio shows "Skip animation" only then) */
+  get studyPlaying(): boolean { return !!this.rv && this.studyDuration !== undefined && this.rv.playing; }
   skipStudy() {
     if(this.rv && this.studyDuration!==undefined){
       this.rv.t=this.studyDuration||WAKE_ONLY_SECONDS;
@@ -1773,7 +1778,9 @@ export class Game {
   // anti-aliasing, so the card's car was drawn at about half the card's pixels and stretched: stair-stepped edges).
   // A playing frame (the Founder Edition's reveal) stays one render, as much of the card's size as the buffer holds.
   private drawStage(stage: RevealStage, t: number, kind: RevealKind, cv: HTMLCanvasElement, fine = false) {
-    const g = cv.getContext('2d')!;
+    // (null: the canvas has no 2D context, iOS Safari past its canvas memory. This threw in the frame, before the game's
+    // own render, so the menu's live scene stopped too: the owner's v88 menu with no hero car and no card cars)
+    const g = cv.getContext('2d'); if (!g) return null;
     const buf = this.renderer.getDrawingBufferSize(this.tmpSize), bw = buf.x, bh = buf.y;
     // (a still over the pixel budget, a wide garage's large stage on a desktop: at the card's own resolution, in tiles)
     const k = fine ? (cv.width * cv.height * STAGE_SS * STAGE_SS <= STAGE_PX ? STAGE_SS : 1) : Math.min(1, bw / cv.width, bh / cv.height);
@@ -1871,7 +1878,7 @@ export class Game {
   // and an environment map during the drive, even in the middle of Ultra's camera warm-up.
   // Keep the finished canvases. Remounting a card requests its missing picture again.
   private cancelMenuStills() {
-    this.stillQueue.length = 0;
+    this.stillQueue.length = 0; this.stillRetryAt = 0;
     const job = this.stillJob;
     if (!job) return;
     if (job.compiled) job.stage.dispose();
@@ -1879,21 +1886,84 @@ export class Game {
     this.stillJob = null;
   }
 
+  // (owner, 2026-12-21 from his iPhone, v88: "Figure out why the cars wont display there - they do majority of the time
+  // but sometimes they don't") A still is kept only when it really shows the car: never a frame that drew nothing (a
+  // canvas iOS gave no memory, a stage whose maps were not ready, a context on its way out). Such an attempt is thrown
+  // away and the car goes to the back of the queue, tried again after a pause that grows to 8 s; it is never given up.
+  private stillRetryAt = 0;
+  private stillFails = new Map<string, number>();
+  private keepStill(key: string, cv: HTMLCanvasElement) {
+    const old = this.showStills.get(key);
+    if (old && old !== cv) { old.width = 0; old.height = 0; }
+    this.showStills.delete(key); this.showStills.set(key, cv);
+    this.stillFails.delete(key);
+    // (at most 24, oldest first; a dropped still's memory handed back at once: iOS counts a canvas until it is collected)
+    while (this.showStills.size > 24) {
+      const k = this.showStills.keys().next().value!, c = this.showStills.get(k)!;
+      this.showStills.delete(k); c.width = 0; c.height = 0;
+      const u = this.stillUrls.get(k); if (u) { URL.revokeObjectURL(u); this.stillUrls.delete(k); }
+    }
+    // the same picture as a small image file, for a card that can't get a canvas (iOS's canvas memory full): an <img>
+    // isn't counted against it, so the card still shows its car's last good still while its canvas is tried again
+    try {
+      cv.toBlob((b) => {
+        if (!b || this.showStills.get(key) !== cv) return;
+        const was = this.stillUrls.get(key); if (was) URL.revokeObjectURL(was);
+        this.stillUrls.set(key, URL.createObjectURL(b));
+      }, 'image/jpeg', 0.86);
+    } catch { /* the canvas picture is the one that matters */ }
+  }
+  private stillUrls = new Map<string, string>();
+  /** the car's last good still as an image address (or null), for a card whose canvas can't be drawn on */
+  showroomStillUrl(car: string, hex: number, look: StageLook | null = null, rim?: WheelStyle, own = false) {
+    return this.stillUrls.get(this.showKey(this.stageShow(car, hex, look, rim, undefined, own))) ?? null;
+  }
+  /** (menus pass, 2026-12-21) the OC Hypercar's showroom still as an image address for the Founders' Road card: the same
+   *  still the garage and the home car strip keep (asked for once, never ahead of the cards); null until it is kept. An
+   *  <img>, never a canvas of its own (iOS's canvas memory: the menu car pictures fix). */
+  founderStillUrl(): string | null {
+    const c = carById(FOUNDER_CAR), paint = paintForEdition(c, this.settings.paints, this.hypercarEdition), look = equippedPaint(FOUNDER_CAR);
+    const url = this.showroomStillUrl(FOUNDER_CAR, paint, look);
+    if (!url) this.showroomStill(FOUNDER_CAR, paint, false, look);
+    return url;
+  }
+  private stillFailed(show: StageShow, cv: HTMLCanvasElement | null) {
+    if (cv) { cv.width = 0; cv.height = 0; }
+    const key = this.showKey(show), n = (this.stillFails.get(key) ?? 0) + 1;
+    this.stillFails.set(key, n);
+    this.stillRetryAt = performance.now() + Math.min(8000, 500 * 2 ** Math.min(4, n - 1));
+    if (!this.stillQueue.some((q) => this.showKey(q) === key)) this.stillQueue.push(show);
+  }
+  /** (tests) the session's stills, how many attempts drew nothing, and whether the queue is pausing before a retry */
+  get stillsInfo() { return { kept: this.showStills.size, failed: [...this.stillFails.values()].reduce((a, b) => a + b, 0), waiting: performance.now() < this.stillRetryAt }; }
   private renderStills() {
     if (this.benchQ) return;   // (never during the graphics check: a car built on the main thread would be counted in its frames)
     if (performance.now() < this.stillHold && !this.stillJob?.compiled) return;
+    if (!this.stillJob && performance.now() < this.stillRetryAt) return;
     const r = this.rv;
     if (r && (!r.stage ? !!r.show && !this.showStills.has(this.showKey(r.show)) : !r.compiled || r.dirty || r.playing)) return;   // the live stage first
     if (!this.stillJob) {
       const next = this.stillQueue.shift(); if (!next) return;
       if (this.showStills.has(this.showKey(next))) return;
       const q = this.revealQuality();
-      const stage = buildReveal(this.renderer, q, next.car as CarId, { paint: next.paint, edition: next.std ? 'standard' : 'founder', rim: next.rim ?? wheelFor(carById(next.car), this.settings.wheels) }, next.trim);
-      this.dressStage(stage, next);
-      const job = { stage, show: next, compiled: false, blank: 0 };
+      // (a stage that can't be built, its lamp and lettering canvases refused by iOS when the canvas memory is full, threw
+      // here with the car already taken off the queue: its card then waited for a still nobody would make. It goes back
+      // in the queue, tried again after a pause; 2026-12-21)
+      let stage: RevealStage | null = null;
+      try {
+        stage = buildReveal(this.renderer, q, next.car as CarId, { paint: next.paint, edition: next.std ? 'standard' : 'founder', rim: next.rim ?? wheelFor(carById(next.car), this.settings.wheels) }, next.trim);
+        this.dressStage(stage, next);
+      } catch (e) {
+        try { stage?.dispose(); } catch { /* half built */ }
+        this.stillFailed(next, null);
+        if (!this.stageWarned) { this.stageWarned = true; console.warn('showroom still', e); }
+        return;
+      }
+      const built: RevealStage = stage!;
+      const job = { stage: built, show: next, compiled: false, blank: 0 };
       this.stillJob = job;
-      this.renderer.compileAsync(stage.scene, stage.camera).catch(() => undefined).then(() => {
-        if (this.revealDead.delete(stage)) stage.dispose();
+      this.renderer.compileAsync(built.scene, built.camera).catch(() => undefined).then(() => {
+        if (this.revealDead.delete(built)) built.dispose();
         else job.compiled = true;
       });
       return;
@@ -1901,11 +1971,30 @@ export class Game {
     const job = this.stillJob;
     if (!job.compiled) return;
     const cv = document.createElement('canvas'); cv.width = 480; cv.height = 270;
-    this.drawStage(job.stage, WAKE_ONLY_SECONDS, 'wake', cv, true);
-    if (!frameLit(cv) && ++job.blank < 20) return;   // (a blank frame is never kept as a car's still: tried again next frame)
-    this.showStills.set(this.showKey(job.show), cv);
+    const drew = this.drawStage(job.stage, WAKE_ONLY_SECONDS, 'wake', cv, true) !== null && frameLit(cv);
+    if (!drew) {
+      // (a blank frame is never kept as a car's still: tried again next frame; after 20, the stage is let go and the car
+      // goes back in the queue. Until 2026-12-21 the 20th blank frame was kept, and with it an empty card for the session)
+      cv.width = 0; cv.height = 0;
+      if (++job.blank < 20) return;
+      job.stage.dispose(); this.stillJob = null;
+      this.stillFailed(job.show, null);
+      return;
+    }
+    this.keepStill(this.showKey(job.show), cv);
     job.stage.dispose(); this.stillJob = null;
     for (const fn of this.stillListeners) fn();
+  }
+  // the garage's stage and the menu's stills, each on its own: a failure in either is reported once and never stops the
+  // frame's own render (the menu's live scene behind the car's name)
+  private stageWarned = false;
+  private stageFrame(dt: number) {
+    for (const step of [() => this.renderReveal(dt), () => this.renderStills()]) {
+      try { step(); } catch (e) {
+        if (!this.stageWarned) { this.stageWarned = true; console.warn('showroom stage', e); }
+        if (this.renderer.getScissorTest()) { this.renderer.setScissorTest(false); const z = this.renderer.getSize(this.tmpSize); this.renderer.setViewport(0, 0, z.x, z.y); }
+      }
+    }
   }
   private renderReveal(dt: number) {
     const r = this.rv;
@@ -1922,8 +2011,10 @@ export class Game {
     const off = this.stageScratch ??= document.createElement('canvas');
     if (off.width !== cv.width || off.height !== cv.height) { off.width = cv.width; off.height = cv.height; } else off.getContext('2d')?.clearRect(0, 0, off.width, off.height);
     const pose = this.drawStage(r.stage, r.hold ?? r.t, r.kind, off, !r.playing);
+    if (!pose) { this.stageScratch = null; return; }   // (no 2D canvas to draw into: stays dirty, tried again next frame with a new one)
     r.calls = this.stageCost.calls; r.tris = this.stageCost.tris; r.tiles = this.stageCost.tiles; r.frames++;
-    if (!r.playing && !frameLit(off) && ++r.blank < 20) return;   // (stays dirty: the next frame tries again; 20 blank frames: a truly dark picture, shown)
+    const lit = r.playing || frameLit(off);
+    if (!lit && ++r.blank < 20) return;   // (stays dirty: the next frame tries again; 20 blank frames: a truly dark picture, shown)
     r.blank = 0;
     g.drawImage(off, 0, 0);
     // the light sweep's band across the card as the light passes (none with reduced motion: nothing moves then)
@@ -1938,11 +2029,16 @@ export class Game {
     r.shown = (r.shown ?? 0) + 1;
     if (!r.playing && r.hold === null && this.studyDuration===undefined) {
       // the last frame, for the session (the showroom's: one per car and paint)
+      // (only a frame that really drew is kept, in a canvas of its own that took the picture: a dark frame shown after 20
+      // tries, or a canvas iOS gave no memory, is never the car's still for the session, 2026-12-21)
       const key = r.show ? this.showKey(r.show) : '';
-      const s = (r.show ? this.showStills.get(key) : this.revealStill) ?? document.createElement('canvas');
-      s.width = cv.width; s.height = cv.height; s.getContext('2d')?.drawImage(cv, 0, 0);
-      if (r.show) { this.showStills.set(key, s); if (this.showStills.size > 24) this.showStills.delete(this.showStills.keys().next().value!); for (const fn of this.stillListeners) fn(); }
-      else this.revealStill = s;
+      const s = document.createElement('canvas'); s.width = cv.width; s.height = cv.height;
+      const sg = lit ? s.getContext('2d') : null;
+      if (sg) {
+        sg.drawImage(cv, 0, 0);
+        if (r.show) { this.keepStill(key, s); for (const fn of this.stillListeners) fn(); }
+        else { if (this.revealStill) { this.revealStill.width = 0; this.revealStill.height = 0; } this.revealStill = s; }
+      } else { s.width = 0; s.height = 0; }
     }
   }
   // the Founder Edition's rules as the game holds them (for the suite): the plaque, the reserved paint and LEDs
@@ -2852,6 +2948,7 @@ export class Game {
     // (its canvas keeps the picture it had until the rebuilt stage draws a real frame: renderReveal; the stills are 2D
     // canvases and survive, and a still being built goes back to the head of the queue, built again)
     if (this.stillJob) { this.stillQueue.unshift(this.stillJob.show); this.stillJob = null; }
+    this.stillRetryAt = 0;
     // the sky camera's corner: copied again on the next frame
     this.skyAt = -1e9;
   }
@@ -3300,7 +3397,7 @@ export class Game {
     if (this.covered) {
       this.stageDrew = false;
       this.probe.apply(false);
-      this.renderReveal(dt); this.renderStills();
+      this.stageFrame(dt);
       if (this.stageDrew || !this.coverClean) {
         const r = this.renderer, c = r.getClearColor(this.tmpColor).getHex(), a = r.getClearAlpha();
         r.setClearColor(0x070d18, 1); r.clear(true, true, false); r.setClearColor(c, a);
@@ -3326,8 +3423,7 @@ export class Game {
     if (this.outputSat) this.outputSat.value = this.env.saturation;
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
     this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)
-    this.renderReveal(dt);                              // the garage's reveal stage, under this frame's own render
-    this.renderStills();                                // and the showroom's stills for the carousel's neighbours
+    this.stageFrame(dt);                                // the garage's reveal stage and the showroom's stills, under this frame's own render
     this.probe.apply(this.probeEvery() > 0);            // the place's map on the car for the game's own views
     const crossing=this.trafficCamera && (this.approach ?? this.departure);
     crossing?.trimView(this.camera,this.roads,this.terrain.group);

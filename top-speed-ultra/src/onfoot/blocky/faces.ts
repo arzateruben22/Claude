@@ -4,7 +4,8 @@
 // wasn't sent, so his is the sheets' shared simple face, drawn here in code in the decals' style (slab brows, rounded
 // square eyes with a black rim, a big dark iris and a highlight, a small nose, a smile with curled ends).
 // One atlas for the eight: a column a character, a row an expression (0 the decal as drawn, 1 a blink, 2 talking with
-// the mouth open: both drawn over the decal in code), and a last row of plain white that the bodies' vertices sample
+// the mouth open: both drawn over the decal in code; 3 heart eyes and 4 heart eyes while talking, Chad's "Fan Club",
+// 2026-12-21: pink-red hearts with a highlight where the eyes are), and a last row of plain white that the bodies' vertices sample
 // (their colour is in the vertex colours). Each cell is the head's front face: the character's skin behind the decal,
 // with a margin of skin round it so mipmapping never reaches a neighbour. 256 px a cell: a head is about 100 to 220
 // device pixels tall on a phone in third person and in the picker, so the texels match the closest view and the mipmaps
@@ -22,10 +23,16 @@ export const FACE_IDS = ['mateo-reyes', 'danny-tran', 'marcus-bell', 'leila-fara
 export type FaceId = typeof FACE_IDS[number];
 /** a cell's side (px) and its margin of skin */
 export const CELL = 256, PAD = 12;
-const COLS = FACE_IDS.length, ROWS = 4, AW = COLS * CELL, AH = ROWS * CELL;
-export const EXPRESSIONS = 3;
+// (2026-12-21, heart eyes: two rows more. The atlas was 2048 x 1024, 8 MB at its top level and about 11 MB with its
+// mipmaps; it is 2048 x 1536 now, 12 MB and about 17 MB: one texture, well inside the 4096 px a phone's WebGL allows)
+const COLS = FACE_IDS.length, ROWS = 6, AW = COLS * CELL, AH = ROWS * CELL;
+export const EXPRESSIONS = 5;
+/** the expression rows: as drawn, a blink, talking, heart eyes, heart eyes while talking */
+export const ROW = { drawn: 0, blink: 1, talk: 2, hearts: 3, heartsTalk: 4 } as const;
+/** the atlas's size in pixels (the checks read it) */
+export const ATLAS_SIZE = { w: AW, h: AH };
 /** the white row's middle: where every body vertex samples */
-export const WHITE_UV: [number, number] = [0.5, 1 - (3.5 * CELL) / AH];
+export const WHITE_UV: [number, number] = [0.5, 1 - ((ROWS - 0.5) * CELL) / AH];
 /** how far down the atlas (in v) one expression row is */
 export const ROW_V = CELL / AH;
 
@@ -110,6 +117,34 @@ function openMouth(g: Ctx, cx: number, top: number, w: number, h: number, lips?:
   g.restore();
 }
 
+/** a heart centred at (cx, cy), s across: pink-red, a darker rim, a small white highlight on its upper left lobe */
+function heart(g: Ctx, cx: number, cy: number, s: number) {
+  const w = s, h = s * 0.92, top = cy - h * 0.42;
+  g.save();
+  g.beginPath();
+  g.moveTo(cx, top + h * 0.26);
+  g.bezierCurveTo(cx - w * 0.06, top - h * 0.06, cx - w * 0.5, top - h * 0.04, cx - w * 0.5, top + h * 0.3);
+  g.bezierCurveTo(cx - w * 0.5, top + h * 0.6, cx - w * 0.16, top + h * 0.78, cx, top + h);
+  g.bezierCurveTo(cx + w * 0.16, top + h * 0.78, cx + w * 0.5, top + h * 0.6, cx + w * 0.5, top + h * 0.3);
+  g.bezierCurveTo(cx + w * 0.5, top - h * 0.04, cx + w * 0.06, top - h * 0.06, cx, top + h * 0.26);
+  g.closePath();
+  const gr = g.createLinearGradient(cx, top, cx, top + h);
+  gr.addColorStop(0, '#ff5a7a'); gr.addColorStop(1, '#d81e45');
+  g.fillStyle = gr; g.fill();
+  g.lineJoin = 'round'; g.lineWidth = Math.max(2, s * 0.07); g.strokeStyle = '#7a0f26'; g.stroke();
+  g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  g.beginPath(); g.ellipse(cx - w * 0.24, top + h * 0.2, w * 0.1, h * 0.07, -0.6, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+/** heart eyes over a decal: each eye's area back to skin, a heart a little larger than the eye drawn there */
+function hearts(g: Ctx, d: Decal, r: { x: number; y: number; w: number; h: number }, skin: number) {
+  for (const e of d.eyes) {
+    const x0 = r.x + e[0] * r.w, y0 = r.y + e[1] * r.h, x1 = r.x + e[2] * r.w, y1 = r.y + e[3] * r.h, ew = x1 - x0, eh = y1 - y0;
+    g.fillStyle = hex(skin); rrect(g, x0 - 1, y0 - 1, ew + 2, eh + 2, eh * 0.3); g.fill();
+    heart(g, (x0 + x1) / 2, (y0 + y1) / 2, Math.max(ew, eh) * 1.08);
+  }
+}
+
 /** Mateo: the shared simple face, drawn in the decals' style (his decal wasn't sent) */
 function simpleFace(g: Ctx, cx0: number, cy0: number, aspectHead: number, row: number) {
   const inner = CELL - 2 * PAD, sx = inner, sy = inner / aspectHead;
@@ -128,6 +163,7 @@ function simpleFace(g: Ctx, cx0: number, cy0: number, aspectHead: number, row: n
   // the eyes: rounded squares with a black rim; a big dark iris toward the image's right, a round highlight
   for (const s of [-1, 1]) {
     const cx = X(s * 0.2), cy = Y(0.44), w = 0.16 * sx, h = 0.15 * sy;
+    if (row === 3 || row === 4) { heart(g, cx, cy, Math.max(w, h) * 1.15); continue; }
     if (row === 1) {
       g.strokeStyle = INK; g.lineWidth = h * 0.16;
       g.beginPath(); g.moveTo(cx - w * 0.38, cy); g.quadraticCurveTo(cx, cy + h * 0.25, cx + w * 0.38, cy); g.stroke();
@@ -143,7 +179,7 @@ function simpleFace(g: Ctx, cx0: number, cy0: number, aspectHead: number, row: n
   // a small nose, a smile with curled ends (or open, talking)
   g.strokeStyle = INK; g.lineWidth = 3.2;
   g.beginPath(); g.moveTo(X(-0.03), Y(0.3)); g.quadraticCurveTo(X(0), Y(0.285), X(0.03), Y(0.3)); g.stroke();
-  if (row === 2) openMouth(g, X(0), Y(0.22), 0.16 * sx, 0.1 * sy);
+  if (row === 2 || row === 4) openMouth(g, X(0), Y(0.22), 0.16 * sx, 0.1 * sy);
   else {
     g.lineWidth = 4;
     g.beginPath(); g.moveTo(X(-0.11), Y(0.215)); g.quadraticCurveTo(X(0), Y(0.15), X(0.11), Y(0.215)); g.stroke();
@@ -180,7 +216,8 @@ export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
         g.drawImage(img, r.x, r.y, r.w, r.h);
         if (row === 1) blink(g, d, r, specs[id].skin);
-        if (row === 2) talk(g, d, r, specs[id].skin);
+        if (row === 2 || row === 4) talk(g, d, r, specs[id].skin);
+        if (row === 3 || row === 4) hearts(g, d, r, specs[id].skin);
         g.restore();
       }
       t.needsUpdate = true;

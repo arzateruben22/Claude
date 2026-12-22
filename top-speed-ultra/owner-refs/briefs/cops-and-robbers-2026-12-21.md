@@ -135,3 +135,135 @@ The owner's words: "Go with ur suggestion of all 3 and make it where you have to
 - This replaces the earlier lot rule for the Diamond Boulevard lot only ("3 s on a venue road hands the bag over"): the Robber may be in that lot. The rule stays for Vega & Vinnie's.
 - The arena must contain the Diamond Boulevard lot: centre the 400 m ring so both the start streets and the lot are inside, or use a 500 m ring; say which in the progress log.
 - Build it as step 7, after the driving round is complete and tested, so the driving game ships even if the on-foot part needs another pass. Tests: a headless round that parks, gets out, takes the stash, gets back in and finishes with +$500 and +15 s once; the Cop-at-the-entrance handover; no stash for the Cop; no loading or fade frames; walking-page memory and frame-time budgets unchanged.
+
+
+---
+
+## The fun pass (2026-12-21)
+
+*The owner's answer (~4:21 PM PT): "Yes to all": named computer drivers, ranks and the daily job as written; Cops and
+Robbers is not one of the weekly goals.*
+
+Checked against `src/` and the first build's worktree. No win rate is measured yet: driver numbers are starting values, and section 9's bands decide.
+
+### 1. The loops
+- **Ten seconds.** Robber: the next drop (80–180 m), HOT cash, shaking the Cop. Cop: closing, then the steal. Wants: the bag.
+- **One round.** 4–8 swaps, the stash, double cash from 0:15. Wants: the bag at 0:00.
+- **One session (five rounds).** Best-of-three sets against one computer driver. Wants: the decider, then the next driver.
+- **One week.** Six drivers, ten ranks, a job a day. Wants: Midnight; Legend.
+
+### 2. Fun pass 1, in build order
+0. **Fixes first** (`Game.ts` tag block).
+   - Rounds run in mode `free`, so the two-tune cars (OC Hypercar, Rovente; both sold) drive Unleashed (2,012 hp) in a scored round. The two-tune rule says race tune: `applyCar(car, 'tag')` and `setHyper(false)` for the round.
+   - The `toast` wrapper drops other notices mid-round, the hourly break note included. Hold them for the card.
+1. **Feedback** (section 6): new `AudioEngine.tagSting(up)`, `hotPulse(m)`, `tick()`; a `style` argument on `platform.haptic`; the existing `.hud-flash` and `FOV_KICK`.
+2. **Close call** (`copsRobbers.ts`, shaped like `RunHighlights.evade`): Cop within 8 m, no tag, then the gap past 25 m inside 4 s. +$25 to the Robber, at most 4 a side.
+3. **Drivers, sets and rank** (sections 4, 7): new pure `src/game/tagLadder.ts`, key `oc.tag.ladder.v1`. `TagBot` takes a `tune` in place of the module `BOT`; `FleeFrom` gains `depth`, `noise`, `greed` (literals in `fleeChoice` today).
+4. **Card** (new pure `src/ui/tagResult.ts`, drawn by `TagHud.tsx`), four lines at most: headline; streak and credits; "Set 1–1 vs Rosa, decider next"; the nearest goal ("4 RP to Wheelman") or, after a loss, one tip from the round's own numbers. AGAIN's small print names what is next: "Cop first, Gold Rush".
+5. **Twists** (section 5): `TagRules` takes a `tune`; the drop placement in `Game.ts` reads it too.
+6. **Daily job:** `calendar(now).day` (`src/ultra/rules.ts`, Pacific) picks one of 14, such as "3 steals in one round" or "Win a set". +3 RP, once. No timer shown; a missed job costs nothing.
+
+Rounds that pay no credits earn none of this.
+
+### 3. Fun pass 2
+- Looks and sounds earned by play only, never shown before they exist, with a pause-menu picker: bag-icon and flash colours (one per driver beaten), steal stings (ranks), siren voices (`AudioEngine.siren` needs its filter as a parameter).
+- Sweep stars (a 2–0 set), Midnight stars (+1 m/s each, to 5), streak marks at 3, 5 and 8.
+- Harbor Blvd arena (`CITY_STARTS`), Tight Ring, Night Shift: each after its flee or frame test.
+- The ladder moves into `tsu.progress`; `cloudSave.ts` carries no `oc.tag` key.
+
+### 4. The computer driver
+Target: the average script wins 55% of rounds over the ladder (band 50–60). Each driver is a fixed set of numbers. Today's build: Cop 26–34 m/s, `SWAP_HOLD` 1.5 s, Robber to 19, `MERCY_S` 10; the brief's 26 m/s cap is gone.
+
+|Driver|Style|Cop m/s (`COP_BASE`–`COP_CAP`)|`SWAP_HOLD`|`ROBBER_MAX`|`MERCY_S`|Trait|Average script wins|
+|---|---|---|---|---|---|---|---|
+|Dale|steady|22–29|3.0 s|16|8 s|noise 60|75%|
+|Rosa|plans ahead|24–31|2.5 s|17|10 s|looks 3 links ahead|66%|
+|Tank|hits hard|26–34|2.0 s|18|10 s|`LUNGE_V` 13|60%|
+|Nico|cash hungry|26–34|1.5 s|20|12 s|always takes the drop|54%|
+|Vee|never far behind|28–36|1.5 s|20|14 s|`COP_APART_M` 55|48%|
+|Midnight|no weak side|29–37|1.0 s|22|18 s|3 links, noise 20|42%|
+
+Adapting: within a round, only the build's pace band (`clamp(lead/100, -2, 3)` m/s) and mercy. Between rounds, only the driver changes, and the card says so: a set win unlocks the next; two lost sets add an "Easier: Dale" button; with all six beaten, AGAIN picks the driver whose last ten rounds sit nearest 55%. First three rounds ever: Dale, no twist. Copy says "computer driver"; the regression bans "rivals".
+
+### 5. Twists and arenas
+From round 4, a shuffled bag of ten: five plain rounds and five twists, named on AGAIN and in the start line. Twist rounds set no best.
+- Gold Rush: `DROP` $300
+- Quick Drops: `DROP_NEAR` 40, `DROP_FAR` 110
+- Short Fuse: `GRACE` 1.5 s
+- Big Steal: `TAG_BONUS` $250
+- Long Finish: `LAST` 30 s
+
+No Twin Drops: `tagMarks.ts` uses 3 of the 4 draw calls and the stash beacon takes the last.
+
+Arenas: Platinum Triangle (500 m ring, the stash) and a 400 m ring where you are; `startTag` does both.
+
+### 6. Feedback
+|Moment|Sound|Buzz|Camera and banner|
+|---|---|---|---|
+|You steal|`tagSting(true)`: 523, 659, 784 Hz|[30,40,60]|gold flash, 7° kick, role banner flips, "+$100"|
+|Robbed|392 then 294 Hz|[40]|blue flash|
+|HOT as Robber|110 Hz pulse, 2 a second at 25 m to 5 at 5 m|none|"Hot ×2" chip (exists)|
+|Closing as Cop|880 Hz ping, 1 a second at 60 m to 4 at 10 m|none|metres (exists)|
+|Drop|`pickup()`|[12]|"+$150"|
+|Close call|`passBy()`|[12]|"+$25"|
+|From 0:10|a tick a second|none|clock pulse (exists)|
+|Lead change after 0:15|`thump(4)`|none|"LEAD" or "BEHIND"|
+
+None of this is a notice; notices stay at 3 a round (`TAG.NOTICES`). Words show in the TagHud row for 1.2 s, one at a time. Reduced motion: no flash or kick. iPhone Safari cannot vibrate, so sound and flash must carry it.
+
+### 7. Progress
+Rank points (RP) only rise: win 3, loss 1, set +2, job +3; about 14 a session. Ranks: Rookie 0, Lookout 6, Runner 14, Wheelman 26, Getaway Driver 40, Hotshot 60, Ace 84, Ringleader 110, Kingpin 138, Legend 166, then a star every 28. A rank is a title on the card. The win streak resets on a loss; nothing rides on it. Credits stay 40 or 20 a round.
+
+Expected, average driver:
+
+|Day|A session a day|Three a week (days 1, 3, 5, 8, 10, 12)|
+|---|---|---|
+|1|Lookout, Runner; beats Dale|the same|
+|2|Wheelman; Rosa| |
+|3|Getaway Driver; Tank|Wheelman; Rosa|
+|4|Nico| |
+|5|Hotshot; Vee|Getaway Driver; Tank|
+|6|Ace; Midnight| |
+|8|Ringleader|Nico|
+|10|Kingpin|Hotshot; Vee|
+|12|Legend|Ace; Midnight|
+|14|first star| |
+
+Days 7, 9, 11 and 13 bring only the job until pass 2.
+
+### 8. Guardrails and tests
+|Guardrail|Test|
+|---|---|
+|No pay to win, continue or skip|In a round both two-tune cars run race-tune numbers; the card links to no store or ad; no `tag` id in `catalog.json`|
+|40 or 20, once|30 rounds with everything on each pay 40, 20 or 0; RP changes neither credits nor XP|
+|Looks and sounds only|A seeded round's events are identical with any look on|
+|No timers, urgency or punished missed day|With the clock moved 1 and 30 days, `startTag()` works and no RP, rank, driver or streak changes; the only countdowns are the round clock and the card's seconds|
+|No nagging|3 notices a round, none outside one; no Notification API|
+|Solo, 13+|Every string sits in `TAG_COPY` (as `GOAL_COPY`), scanned for online, multiplayer, players, rivals, hurry, last chance, buy, gems|
+|One drive, phone|No loading or fade frame at a set end; draw calls and decoded audio as before|
+
+### 9. Play-test targets
+`tests/cops-robbers-play.mjs` gains `--driver=weak|average|strong` (17/19, 21/23, 25/27 m/s as Robber/Cop; average is today's `runner`) and `--rival=1..6`.
+- Events (tag, handover, drop, close call, HOT entered, lead change): median 12 or more a round, 1.3 per ten seconds; longest quiet stretch 15 s or less in 90% of rounds.
+- Swaps: median 4–8; 2 or more in 95%.
+- Win rate, 200 rounds a pairing: average within 7 points of each target, falling driver by driver; weak 50% or more against Dale; strong 50–65% against Midnight.
+- Finishes: half within $400.
+- Round 1: first HOT between 0:08 and 0:20.
+- Result to next round: AGAIN to a running clock within 0.1 s.
+- Pace: 14 five-round sessions bring something new in each of the first six.
+
+Add: `tests/tag-ladder.mjs`; close call, twist and copy checks in `tests/cops-robbers.mjs`; the race tune, the card and a held break note in the `cops-robbers` regression group; a set end in `tests/transitions.mjs`.
+
+### 10. Open questions for the owner
+1. Named computer drivers rather than numbered levels? Recommended: yes; every card still says "vs the computer".
+2. A Cops & Robbers goal among the ten weekly goals? It changes the Tempesta's "six of the ten". Recommended: not now.
+
+### 11. Scores and grafts
+|Proposal (out of 10)|Round feel|Come back|Code fit|Guardrails|Phone budget|Low effort|Total|
+|---|---|---|---|---|---|---|---|
+|1|9|4|6|9|7|8|43|
+|2|5|9|5|8|8|5|40|
+
+Base: proposal 1's feedback, shake-off (the close call), card tip and twists. Grafted from 2: named drivers, sets, ranks, the daily job, earned looks. Cut from 1: the music cue (`soundtrack.setIntensity` plays nothing outside Pursuit), Twin Drops, hidden auto levels (two up, two down settles at 50%, not 55%). Cut from 2: bag meshes and trails (the bag is a HUD icon), the horn, Tank's closer start (spawns stay out of sight), Vee's search (`hunt` already does it). Neither saw the Unleashed tune.
+
+Source: the design run of 2026-12-21 (two independent proposals, one judge; no code). The owner asked (2026-12-21): "make sure the cops and robbers game is fun and \"addicting\" like every video game is supposed to feel, like something that you look forward to and don't even realize time went by". Item 0 (the race tune in a round, and the held break note) applies to the first build before it ships, not only to this pass.

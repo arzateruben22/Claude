@@ -91,6 +91,9 @@ export interface GreetRoom<N extends Body> {
   attend(n: N, to: 'you' | 'glance' | null): void;
   /** the group's own talk pauses (on) or picks up again (off) */
   hush(id: number, on: boolean): void;
+  /** (Fan Club) who greets and with which line, when a woman greets Chad (heart eyes are the venue's); null or absent:
+   *  the usual greeting */
+  fan?(members: readonly N[], by: N): { by: N; line: string } | null;
 }
 interface Greeting<N> {
   id: number; members: N[]; cx: number; cz: number; by: N; partner: N | null;
@@ -168,6 +171,13 @@ export class Greeter<N extends Body> {
   }
   /** end the greeting now (the venue opened a talk, a menu, or rebuilt its crowd) */
   cancel() { if (this.g) this.back(false); }
+  /** (owner, 2026-12-21: one default answer and "Type your own"; declining is closing the panel or walking off) the
+   *  panel closed while they wait on you: the same "not now" as no reply or walking away, they turn back to their talk */
+  dismiss() {
+    const g = this.g; if (!g?.offering || g.phase !== 'hello') return false;
+    this.note('nothing', '', 'closed'); this.back(true);
+    return true;
+  }
 
   private start(c: Circle<N>) {
     const R = this.room, p = R.player, r = this.random;
@@ -177,9 +187,13 @@ export class Greeter<N extends Body> {
       const s = Math.cos(wrap(Math.atan2(p.x - m.x, p.z - m.z) - m.heading)) - 0.15 * dist(m, p);
       if (s > bs) { bs = s; by = m; }
     }
+    // (2026-12-21, Chad's "Fan Club": a woman in the group greets him with a fan line and heart eyes, when the venue says
+    // so: engine/fan-club.ts FanHello keeps it to once a guest a visit, one every 20 s)
+    const fan = R.fan?.(c.members, by) ?? null;
+    if (fan) by = fan.by;
     let partner: N | null = null, pd = Infinity;
     for (const m of c.members) if (m !== by && dist(m, by) < pd) { pd = dist(m, by); partner = m; }
-    const replies = pick(r, GREET_REPLIES), line = this.hello();
+    const replies = pick(r, GREET_REPLIES), line = fan ? fan.line : this.hello();
     this.g = { id: c.id, members: [...c.members], cx: c.cx, cz: c.cz, by, partner, phase: 'hello', t: 0, replies, offering: true, hey: partner && r() < 0.45 ? GREET.hey : -1, answer: null, answered: false, said: false };
     this.count++;
     R.hush(c.id, true);
@@ -348,6 +362,12 @@ export class PartyGuest<N extends Body> {
     this.room.you(text); this.note('you', 'You', text);
     y.answered = true; y.answer = answer; this.pt = Math.min(this.pt, PARTY.youWait); this.answered++;
     y.byeAt = this.pt + 0.9;
+    return true;
+  }
+  /** (owner, 2026-12-21) the panel closed while he waits on you: the same as walking off, he dances on */
+  dismiss() {
+    const y = this.youT, n = this.guest; if (!y?.offering || y.answered || this.phase !== 'you' || !n) return false;
+    y.offering = false; this.room.chips(null); this.note('you-left', n.name, 'closed'); this.leaveYou(n);
     return true;
   }
   /** (repair) his friends want him back (you joined his circle): he dances off home now, his place the one the circle

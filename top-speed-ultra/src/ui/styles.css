@@ -591,7 +591,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .mp-pb small { color: var(--dim); font: 600 11px/1 var(--f-ui); letter-spacing: 0.22em; text-transform: uppercase; }
 .mp-pb b { font: 700 22px/1 var(--f-mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .mp-slot:empty { display: none; }
-.mp-credit { grid-area: credit; margin: 0; max-width: 130ch; font-size: 10.5px; line-height: 1.4; color: var(--faint); }
 
 /* a screen opened from the menu is a card under the bar */
 .sheet.sub .sheet-scroll { padding: 10px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left)); scroll-padding: 24px; }
@@ -775,7 +774,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
    displayed"; with Pursuit picked, START RUN, the start line and Founders' Road were under the bottom edge, and the home sheet
    did not scroll). The home sheet scrolls when it has to, as the phone's does, and from 900 px of height down the page tightens
    in steps, so START RUN is in the first view: the headline follows the height and the brief goes, then the line under the
-   tiles, then the sub line and the chips. The map credit is never hidden here: on a short window it is a scroll away. */
+   tiles, then the sub line and the chips. (The map credit line that closed the home page went on 2026-12-21, the owner's
+   call; the credit is in Settings > Credits and on the World Map.) */
 @media (min-width: 701px) {
   .sheet.home .sheet-scroll { overflow-y: auto; overflow-x: hidden; }
   .sheet.home .sheet-body { display: flex; flex-direction: column; height: auto; min-height: 100%; }
@@ -800,7 +800,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .mp-bar { height: calc(50px + max(6px, env(safe-area-inset-top))); }
   .sheet { inset: calc(50px + max(6px, env(safe-area-inset-top))) 0 0 0; }
   .mp-home { padding-top: 4px; row-gap: 6px; }
-  .mp-sub, .mp-brief, .mp-credit, .mp-hero .mp-chips { display: none; }
+  .mp-sub, .mp-brief, .mp-hero .mp-chips { display: none; }
   .mp-h { font-size: 36px; }
   .mode { min-height: 70px; gap: 2px; }
   .tile-ico { width: 40px; height: 24px; }
@@ -2250,6 +2250,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* (each figure is its value and unit over its label since the garage of 2026-12-01: the grid above lays them out) */
 .gcell.car small.car-stats > span { white-space: nowrap; }
 .car-ph .car-still { display: block; width: 100%; height: 100%; }
+/* a card whose canvas iOS refused (canvas memory full): the car's last good still as an image over it until the canvas draws */
+.car-ph:has(.car-still-img) { position: relative; }
+.car-still-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .gcell.car .row { margin-top: 4px; }
 
 /* Pursuit (2026-11-29): the heat's five pips and the unit count under the score meter; the Busted bar while a stop
@@ -2608,7 +2611,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .mp-home .mp-car .sw { display: none; }
 .mp-home .mp-car-img { order: -1; grid-column: 1; display: block; position: relative; width: 100%; height: 58px; overflow: hidden;
   -webkit-mask-image: radial-gradient(70% 62% at 50% 52%, #000 60%, transparent 100%); mask-image: radial-gradient(70% 62% at 50% 52%, #000 60%, transparent 100%); }
-.mp-home .mp-car-img canvas { position: absolute; display: block; width: 140%; height: 162%; left: -20%; top: -34%; }
+.mp-home .mp-car-img canvas, .mp-home .mp-car-img .car-still-img { position: absolute; display: block; width: 140%; height: 162%; left: -20%; top: -34%; }
 .mp-home .mp-car b { grid-column: 1; display: inline-flex; align-items: center; gap: 6px; font: italic 600 15px/1.15 var(--ms-type); letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--ink); }
 .mp-home .mp-car-check { color: var(--ms-ice); flex: none; }
 .mp-home .mp-car b, .mp-home .mp-car small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -2690,7 +2693,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 :root .themed .mp-home .btn.go.primary, :root[data-theme="light"] .themed .mp-home .btn.go.primary { color: #0d131c; }
 @media (hover: hover) { .mp-home .btn.go:hover::before { filter: brightness(1.06); } }
 .mp-home .mp-pb:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
-.mp-home .mp-credit { margin: 0; font-size: 9.5px; line-height: 1.4; color: var(--faint); }
 
 /* the tab bar: icon over label, the active one underlined in ice */
 @media (max-width: 700px) {
@@ -2723,7 +2725,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .mp-slot .pg.hyper .pg-open i { position: absolute; top: 5px; right: 5px; font: 600 24px/1 var(--f-ui); color: var(--ice-text); }
   .mp-slot .pg.hyper .pg-open:focus-visible { outline: 2px solid var(--ice-text); }
   .mp-home .mp-car small { font-size: 11px; letter-spacing: 0.04em; }
-  .mp-home .mp-credit { color: var(--dim); font-size: 11px; line-height: 1.35; }
   .mp-slot .pg.hyper small, .mp-slot .pg.hyper .pg-note { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
 }
 @media (max-width: 360px) {
@@ -2783,7 +2784,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 @media (max-width: 700px) {
   /* Keep the backdrop under the words as the sheet scrolls over the car. */
   .mp-home { background: linear-gradient(180deg, var(--scrim-0) 16px, var(--scrim) 36px, var(--scrim-2) 150px 234px, var(--scrim-0) 320px); }
-  :root[data-theme="light"] .mp-home .mp-credit { color: var(--ink); }
 }
 /* A sideways phone keeps its side column clear of Start even with the notch on either side. */
 @media (min-width: 701px) and (max-width: 999px) and (max-height: 599px) {
@@ -2799,3 +2799,33 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* Anaheim's streets prompt: the venue prompt's place and look (only one shows at a time), green like a freeway sign */
 .venue-prompt.street-prompt { box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 #3fa463; }
 .venue-prompt.street-prompt i { color: #7fd69a; }
+
+/* Menus pass (owner, 2026-12-21: "make sure the wardrobe navigation and car navigation etc is easy to find looks great"):
+   one back control style on every sub-screen (the same as the Ultra collection's and the Wardrobe's: a rounded 44 px
+   button, "‹ Menu"), and the garage's Vehicles / Paint & Wheels tabs as a 44 px segmented control whose chosen tab is
+   filled, upright type so no label clips. */
+.overlay.menu .sheet-body > .back { min-height: 44px; border-radius: 10px; padding: 0 14px 0 10px; font: 700 14px/1 var(--f-ui); letter-spacing: 0.01em; text-transform: none; background: #0a1626cf; box-shadow: inset 0 0 0 1px #364f6b; color: #d4e5fa; }
+@media (max-width: 999px), (max-height: 599px) {
+  .panel.garage > .seg { flex-wrap: nowrap; overflow: visible; gap: 4px; padding: 4px; margin: 0 0 6px; border-radius: 12px; background: rgba(5, 9, 16, 0.78); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .panel.garage > .seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px; font: 600 15px/1 var(--f-ui); font-style: normal; white-space: nowrap; letter-spacing: 0; }
+  .panel.garage > .seg button::before { transform: none; clip-path: none; border-radius: 9px; background: none; box-shadow: none; }
+  :root .themed .panel.garage > .seg button[aria-pressed="true"] { color: #fff; font-weight: 700; }
+  :root .themed .panel.garage > .seg button[aria-pressed="true"]::before { background: linear-gradient(180deg, rgba(242, 154, 62, 0.32), rgba(242, 154, 62, 0.16)); box-shadow: inset 0 0 0 1px #f29a3e; }
+  .panel.garage > .seg button[aria-pressed="true"]::after { display: none; }
+}
+.panel.garage .car-arrow { min-height: 44px; }
+
+/* Readability floor on the menus pass's screens (owner, 2026-12-21 ~2:05 PM PT, "make sure everything can be read"): no
+   text under 12 px on the home page, the garage (cars, Paint & Wheels, Ultra collection), the character picker and the
+   wardrobe. The logo's "Top Speed" lockup and the route shield's number are part of their graphics and keep their size. */
+.mp-home .mp-car small, .overlay.menu .mp-home .mp-car small { font-size: 12px; }
+.mp-home .mode-cell.pursuit .heat-one { font-size: 12px; }
+.panel.garage .gc-text small { font-size: 12px; }
+.panel.garage .car-info em, .overlay .panel.garage .gcell.car .car-stats em { font-size: 12px; }
+.panel.garage .paint-chip .pg-lock, .paints .paint-grid:not(.wheel-grid) .paint-chip .pg-lock { font-size: 12px; }
+.panel.garage .fc-head h4 { font-size: 13px; }
+.panel.garage .fc-head p, .panel.garage .fc-head p i { font-size: 12px; }
+.panel span.oc-rank, .wr-sets span.oc-rank, .overlay .wr-sets .oc-rank { font-size: 12px; }
+.overlay .panel.garage .oc-studio .oc-studio-state { font-size: 12px; }
+.cast-card small, .cast-card em { font-size: 12px; }
+.mp-home .mp-pb small { font-size: 12px; }

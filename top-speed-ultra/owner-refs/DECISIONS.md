@@ -1651,17 +1651,367 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - The owner's words: "Also make sure the animations when getting out the car and parking is super smooth and butterfly doors work accordingly".
 - Session's reading: the Park, Get out and Drive on sequence (camera, door, character) with no hitch or pop, and cars that have butterfly doors open them upward when the player gets out and close them on the way back in; other cars keep ordinary doors.
 
+### 2026-12-21 ~2:05 PM PT: menus full overdrive; The Schefller inside (5 floors, hallways, rooftop pool deck); Cops and Robbers must be addicting
+
+The owner's words, with three rooftop reference images:
+
+"Go full overdrive with making the menu layout and navigation as aesthetic as possible and make sure everything can be read and is displayed seamlessly without feeling overstimulating and  congested. Go full overdrive with the the Scheffler apartment and make their be hallways to navigate within the inside as well too and it has 5 floors and one rooftop deck that'll have a big pool and jacuzzi area as well too. Provided are the reference images for the rooftop and this will be an unlock able play area as well too through chest rolls as well too and you'll find something interesting or unique that'll separate this from the other places. Maybe implement a pet system here as well too ?? (Just a suggestion). Also make sure the cops and robbers game is fun and "addicting" like every video game is supposed to feel, like something that you look forward to and don't even realize time went by etc."
+
+- Images: `owner-refs/images/schefller-rooftop-2026-12-21/` (`rooftop-day-pool-deck-ballpark-and-r-sign.png`, `rooftop-sunset-lap-pool-screen-and-gym.png`, `rooftop-sunset-jacuzzi-cabana-screen-and-gym.png`).
+- Brief: `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` (the owner's words, what the images show, the rules that apply). The exterior brief of the same day still stands for the outside.
+- Decisions as the session reads them:
+  1. Menus: the whole menu layout and navigation, not only the Rewards sheet: good-looking, everything readable, nothing clipped, calm (not overstimulating, not congested).
+  2. The Schefller grows from "outside only" to a full place: five floors with hallways to walk, and a rooftop deck with a big pool and a jacuzzi, matched to the three images.
+  3. The rooftop (the place) is an unlockable play area, and case rolls ("chest rolls") are one way to unlock it. Under the standing case rules a case item is also obtainable directly, so there is a fixed route too (the owner's earlier words: "with enough in game cash"). Exact odds and prices need the owner's OK before anything is offered; nothing is offered before the place exists.
+  4. Something unique to this place, the session's to propose.
+  5. Pets: the owner's suggestion, not a decision. The session evaluates it and recommends.
+  6. Cops and Robbers must be something players look forward to. The session's line: through pace, variety and progress earned by play; never by paying to win or to continue.
+
+### 2026-12-21 ~3:00 PM PT: the freeway text off the home page
+
+- The owner's words: "Get rid of the freeway text at the bottom of you could from the home page".
+- What it is: the small paragraph at the bottom of the home page: "Freeways, Anaheim streets and buildings: OpenStreetMap contributors via Overture Maps (ODbL). Elevation: USGS via AWS Terrain Tiles. Traffic and weather are simulated. The car, its badge and everything you see are our own, made in code."
+- Session's reading: off the home page, "if you could". The map data's licence (ODbL) requires the credit to stay in the game where a player can find it, so the words are not deleted, they move: Settings > Credits (until now that section was only in the iPhone app build; from now it is in every build) carries the full credit with the licence link, and the World Map, the shared run card and both venue pages keep theirs. The home page shows none of it. This replaces the earlier note in `styles.css` that the map credit is never hidden on the home page.
+
+### 2026-12-21 ~3:05 PM PT: the Founders' Road card must look much better; no days countdown on it
+
+- The owner's words: "Founders road still needs to look way more better if that's the final draft and take off the eta for days on it too".
+- Session's reading:
+  1. The Founders' Road card (the OC Hypercar's free-by-driving progress, on the home page and in the garage) needs a much stronger design than the two thin bars on the links today (v92). The menus job's first restyle of it (two labelled meters; not live yet) must go further: the car's own picture on the card, a clear title, two labelled meters, calm and readable.
+  2. The "100 days left" countdown chip comes off the card, everywhere the card shows.
+- Not changed without the owner's word: the closing date itself. Founders' Road still closes on Mar 31, 2027 (`src/game/progress.ts`), and the date stays stated in the card's full text in the garage and in Goals ("Earn it free by driving, until Mar 31, 2027"), so the term is not hidden from players. The session asked the owner whether the date itself should go.
+
+### 2026-12-21 ~3:10 PM PT: the menu's look: futuristic cyberpunk crossed with Apple simplicity
+
+- The owner's words, with one image: "Menu still needs to look better like on some futuristic cyber punk hybrid with Apple simplicity".
+- Image: `owner-refs/images/menus-2026-12-21/menu-look-owner-sent-garage-founders-road-card.png`. It is the menus job's own work-in-progress frame of the garage (stats tiles, Car details, the restyled Founders' Road card with its "100 days left" chip, Founder details, the Character card, DONE), which the session had opened in the chat a few minutes earlier; it is not on the links. The owner's verdict on it: still not good enough.
+- Session's reading: a new visual direction for the whole menu system, and it replaces "stay inside the ULTRA board look, a clean-up and not a re-theme" (the line the design run's menu spec was written under):
+  1. Futuristic and cyberpunk: the neon city the owner asked for in Anaheim carried into the menus (glass, thin light lines, a restrained neon accent), not the flat orange-and-navy panels of the frame.
+  2. Apple simplicity: few elements a screen, one clear action, generous space, large calm type, soft rounded shapes, nothing shouting; the same "readable, not overstimulating or congested" the owner asked for at ~2:05 PM PT.
+- How it will be done: the look is shown to the owner as rendered pictures of real screens (home, garage with Founders' Road, Rewards) before it is built across the game, because the look is the owner's call; the structure and readability fixes go ahead meanwhile.
+
+### 2026-12-21 ~3:35 PM PT: the cars that come from cases must be fully rendered at maximum graphics too
+
+- The owner's words: "And make the new cars that ar shocked through chests etc. are fully rendered for maximum graphics as well too" (read as: "the new cars that are unlocked through chests etc.").
+- Session's reading: every car a player gets from After Hours Cases (the Tempesta) and from the Ultra collection (the cars shown in Garage > Ultra collection, such as the OC Vespera), and any other car that arrives as a reward, gets the same full treatment at the highest graphics setting as the paid cars: a full-detail body, wheels, lights, glass and cabin, working doors where it has them, correct materials and reflections, in the showroom, on the road, and in the case-opening reveal. No car that is a prize may look like a placeholder next to the OC Hypercar or the Rovente.
+- It follows the earlier standing request (2026-12-13: "keep making the graphics better for the cars on both retro and ultra specifically the paid models but also the other ones as well too").
+
+### 2026-12-21 ~3:27 PM PT: Anaheim must flow, with no floating cars, coming off the freeway and when parking
+
+- The owner's words: "Also make sure the Anaheim's flow smoothly with any floating cars as well too when getting off and how it looks parking etc."
+- Session's reading (the sentence drops a word; read as "without any floating cars"):
+  1. No car in Anaheim floats above the road or sinks into it: traffic, cars parked at the kerb and in the lots, and the player's own car, on the streets, on the ramps, in the Diamond Boulevard and Vega & Vinnie's lots, and on the walking pages.
+  2. Coming off the freeway into Anaheim is smooth: no jump in the car's height at a seam, no hitch as the streets load in, nothing popping into view close to the car.
+  3. Parking looks right: the car settles on the ground inside its bay, level, wheels on the surface, and still looks right once the player is out and walking around it.
+- It extends the same day's request about the get-out animation and doors ("make sure the animations when getting out the car and parking is super smooth and butterfly doors work accordingly"); the fixes are built after that job lands, because both change the parking code.
+
+### 2026-12-21 ~3:31 PM PT: correction: "animations", not "Anaheim"
+
+- The owner's words: "I mean *animations". It corrects the message before it, which now reads: "Also make sure the animations flow smoothly with any floating cars as well too when getting off and how it looks parking etc."
+- Session's corrected reading (this replaces the reading in the ~3:27 PM entry above; nothing about Anaheim's streets or freeway exits was asked):
+  1. The Park, Get out and Drive on animations must flow smoothly for every kind of car, the floating (hover) cars included. The game has two hover studies today, the OC Monarch and the OC Halo (`src/ultra/hoverStudy.ts`), which exist only in the owner's test build's private turntable and are not drivable; the OC Vespera is the collection's one car body (`src/ultra/vespera.ts`, a look on the Tempesta's chassis).
+  2. For a floating car that means its own sequence: it lowers and settles when it parks, the driver steps out at ground level, and it lifts again on Drive on; it must look right parked (not hanging in the air beside ordinary cars, a shadow under it).
+  3. Read with the message before it ("make the new cars that are unlocked through chests ... fully rendered for maximum graphics"): the cars that arrive as prizes, the floating ones included, are to be real, fully detailed cars at the top graphics setting, with these animations.
+- What the session did with the misreading: a measuring pass aimed at Anaheim's streets and freeway exits ran for about eight minutes and was stopped; it was replaced by one aimed at the prize cars, the floating cars and their park and get-out behaviour.
+- Rule check, to hold when this is built: a car that comes from a case may not drive better than the earnable cars (CLAUDE.md: "no other car or boost comes from a case" apart from the Tempesta). The collection's cars are bodies (looks) on an existing car's chassis, and a floating body must stay exactly that: it changes how the car looks and animates, never how fast it is or how it handles.
+
+### 2026-12-21 ~3:33 PM PT: should this carry over to a new conversation to waste less usage?
+
+- The owner's words: "And lmk if we should carry this over to a new conversation to waste less usage".
+- Session's answer (facts from the session's own record at 3:33 PM PT): yes, at the next clean break. This conversation began on 2026-12-08, holds about 350,000 of its 400,000 tokens of context, and every step re-reads it; it runs on Fable 5.2 at the highest effort setting. A new conversation starts small, and the owner's own model policy puts routine integration on Opus 5.5. Not this minute: seven jobs are running inside this conversation's machine and their work exists only here until it is merged and pushed. The switch point is after tonight's jobs are merged to `claude/pursuit-one` and the handoff is written (the session says when).
+
+## 2026-12-21 ~3:38 PM PT: the menu look is B (Neon); Chad's new look and his fan emote
+
+The owner, after seeing the look study's four comparison pictures (A "Glass" beside B "Neon"; Home, the Founders' Road
+card, Garage, Rewards > Cases), in their words:
+
+> I'm doing option B - neon and also let's make Chad have sunglasses and wear a double breasted button up suit and have a
+> gentlemen's cut and he has a unique emote (that's also seamless on the hud menu) that has girls like 4-7 and say omgggg
+> can I get a picture etc and have heart eyes 😍 when they talk to him and go off that idea and see what you can work with
+
+Decided:
+
+- **The menu look is skin B, "Neon"** (`owner-refs/briefs/menu-look-2026-12-21.md`; the kit in
+  `control/ui/menu-look-2026-12-21/`): radius 16 cards with an edge light, the cyan-violet-magenta gradient on the one
+  main button and on selection, rings on Founders' Road, the faint grid. Skin A is dropped. The whole-game menu build
+  (the menu system spec) is done in B.
+- **Chad's look** (the Chad Pack's character): sunglasses, a double-breasted suit buttoned up, a gentleman's cut (short
+  tapered sides, a side part).
+- **Chad's own emote**, started from the HUD and sitting in it cleanly ("seamless on the hud menu"): four to seven
+  women nearby come over as fans ("omgggg can I get a picture" and lines like it), with heart eyes when they talk to
+  him. The owner gave room to design from there ("go off that idea and see what you can work with").
+
+My reading, to be checked against the owner if any of it is wrong: "4-7" is how many fans come over (a group of four to
+seven), not anything else. The fans are the venues' adult regulars. It is a look and a gag only: it changes nothing
+about speed, score, credits or any scored mode, and it is off wherever a crowd around the player would change a result
+(Cops and Robbers rounds, Pursuit). The Chad Pack keeps its own 18+ and its price; nothing new is sold. The store's
+words for the pack change only once the look and the emote exist in the game.
+
+## 2026-12-21 ~3:52 PM PT: the chat boxes, more aesthetic ("maybe try Liquid Glass design ?")
+
+The owner, right after the status that named the tidier talk menu (one answer plus "Type your own"):
+
+> Make the chat boxes more aesthetic too, maybe try Liquid Glass design ?
+
+My reading: "chat boxes" are everything a conversation is shown in: the on-foot talk panel (the speaker's name, the
+line, the answer, "Type your own", close), the typing field, the speech bubbles over people's heads, and the drive's
+chat panel (`src/ui/ProximityChat.tsx`). "Liquid Glass" is Apple's 2025 look: a clear, floating slab that blurs and
+brightens what is behind it, with a thin bright rim like light on a lens. "Maybe try" asks to see it, so it is shown
+first as pictures over real frames of the two venues, in two takes, and the owner picks; the game is changed after.
+It sits with the menu look the owner picked an hour earlier (B, "Neon"): the same two type faces, the same gradient for
+the one main action. Brief: `owner-refs/briefs/chat-glass-2026-12-21.md`.
+
+## 2026-12-21 ~4:08 PM PT: the chat boxes are Liquid Glass G1, "Clear"
+
+The owner, from the written description of the two takes (the pictures were not finished yet):
+
+> Let's do G1 for the chat boxes
+
+Decided: the talk panel, the typing field, the speech bubbles and the drive's chat panel are drawn in take G1: light,
+see-through glass closest to Apple's own look, a white rim, a bright white capsule for the main answer. Take G2 ("Neon
+glass") is dropped before it was drawn. The menus stay look B, "Neon". Brief: `owner-refs/briefs/chat-glass-2026-12-21.md`.
+The owner has not seen G1 as pictures: they get the pictures before or with the update that carries it.
+
+## 2026-12-21 ~4:21 PM PT: "Yes to all" (The Schefller, the Rooftop Key, the pool, the cat, the named drivers)
+
+I put five numbered choices to the owner at 4:17 PM PT, each with a recommendation. The owner:
+
+> Yes to all
+
+Decided:
+
+1. **The Schefller is its own building across Orangewood from Diamond Boulevard**; you walk over, no loading screen.
+   Diamond Boulevard's own building stays as it is.
+2. **The rooftop opens with a Rooftop Key.** Lobby, lift, stairs and hallways are free for everyone. The key is a Rare
+   case item (10% a case), or 12,000 in-game cash, or 100 Style Credits, or it comes with buying the apartment there
+   (28,000 cash). **300 gems also buy it** (I asked that as part of number 2; "yes to all" is read as yes). That is
+   the first thing gems buy that is not a cosmetic, a project, a theme or a case: it opens a place, never power.
+   The key enters the case pool only when the roof exists in the game, with the odds and the most it can take shown.
+3. **Pool and jacuzzi: wade in and sit now; real swimming later.**
+4. **Pets: the building's own cat first**, in a new spot each visit; a pet of your own that follows you comes later.
+5. **Cops and Robbers: six named computer drivers**, each tougher than the last (Dale, Rosa, Tank, Nico, Vee,
+   Midnight), with ranks and a daily job. Every card still says "vs the computer". It is not one of the weekly goals.
+
+The plans are in `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` ("Build plan") and
+`owner-refs/briefs/cops-and-robbers-2026-12-21.md` ("The fun pass").
+
+Still open: whether the free route to the OC Hypercar closes on Mar 31, 2027 or never closes. I had put it as
+"stop on Mar 31, or never close?", which "yes" does not answer, so the date stands until the owner says.
+
+## 2026-12-21 ~4:25 PM PT: Founders' Road never closes
+
+Asked "should I remove the Mar 31, 2027 closing date, so players can always earn the OC Hypercar for free by
+driving?", the owner:
+
+> Yes remove the closing date
+
+Decided: the free route to the OC Hypercar (400 active miles and a 4:00 Heat 5 chase in one Pursuit run) has no end
+date. The date goes from the rules, the card's words, the store's words and the tests. The goals themselves, the price
+($9.99) and the two-tune rule are unchanged. This closes the question left open in the entry above.
+
+## 2026-12-21 ~4:26 PM PT: three trailers in three different styles
+
+> Also generate 3 different style trailers for this game too
+
+Decided: three trailers, each in its own style, made from the real game. Standing rules for them: Lumevina never
+appears; original music only; our own brands; nothing shown that the game doesn't have, no claim of multiplayer.
+Brief: `owner-refs/briefs/trailers-three-styles-2026-12-21.md`.
+
+## 2026-12-21 ~4:33 PM PT: the Founder Edition: flames past 150 mph and a 1-of-1 emblem on the steering wheel
+
+> Also for Sounders editions, make their be hit flames that follow the car when you go past 150mph and a 1-of-1 custom
+> logo emblem in the center of the steering wheel - make it chromatic or have like an aura mist etc. just something hella
+> crazy
+
+Read as (voice typing): for the **Founder Edition** OC Hypercar, there are **hot flames** that follow the car once it
+goes past 150 mph, and a **1-of-1 logo emblem** in the centre of the steering wheel, chromatic, with an aura of mist:
+"something hella crazy". Looks only, like everything else the Founder Edition adds: no speed, grip or score. "1-of-1"
+means no two founders have the same one, so it is drawn from the founder's own number. Brief:
+`owner-refs/briefs/founder-flames-emblem-2026-12-21.md`.
+
+## 2026-12-21 ~4:35 PM PT: every new car gets its own cockpit
+
+> And give you the new cars a unique cockpit as well too - whether ultra super simplistic, or one has ambient lighting,
+> one looks old school with widgets and buttons, etc.
+
+Read as: "give all the new cars a unique cockpit". The new cars are the prize bodies (the OC Vespera, and the floating
+OC Halo and OC Monarch), which today borrow another car's cockpit or have none. The owner named three styles and there
+are three cars, so each gets one:
+
+- **OC Halo: ultra simple.** Almost nothing: a slim yoke, one line of light, one pane of glass.
+- **OC Monarch: ambient lighting.** A lounge that glows: light lines through the doors and dash that follow the hour and
+  the music, a ceiling of small stars, quilted leather, gold trim.
+- **OC Vespera: old school.** Round dials with real needles, toggle switches, knobs, a wood-rimmed wheel, a radio with a
+  tuning needle.
+
+Looks only: same speed, grip and score as the car underneath. Added to `owner-refs/briefs/prize-cars-2026-12-21.md`.
+
+## 2026-12-21 ~4:38 PM PT: the cars look HD on the main menu when moving between them
+
+> And make sure they look HD on the main menu as well too when navigating between cars
+
+Decided: every car (the new ones and the rest) is sharp and fully detailed on the main menu while the player moves
+from car to car: no soft stand-in picture, no low-detail model, no blank tile, no pop from soft to sharp. It goes into
+the menu system build (look B) and the prize cars build.
+
+## 2026-12-21 ~4:45 PM PT: only 200 Founder Editions?
+
+The owner, quoting my description of the 1-of-1 emblem:
+
+> I like this idea, what if we only have 200 instead ? And make it more limited edition like that ?
+
+Read as: the Founder Edition becomes a run of 200, numbered 1 to 200, and never more. My answer the same minute:
+yes, with three things that go with it, waiting for the owner's word:
+
+1. **Price.** At $9.99, all 200 bring in $1,998 before Apple's cut (about $1,700 after 15%). Recommended: $24.99 for the
+   numbered 200 (about $5,000 before the cut).
+2. **A regular OC Hypercar stays on sale at $9.99**, unlimited: the same car without the number, the flames or the
+   emblem, for players who don't want to earn it by driving or miss the 200. Free by driving stays free, no deadline.
+3. **The Mar 31, 2027 date goes** from the Founder Edition: 200 made, and when they're gone, they're gone.
+
+How it must work, whatever the price: the store's server counts, never the device; a number is held for the buyer for a
+few minutes before Apple's payment sheet opens, so nobody can pay for a 201st; the "how many are left" line shows only
+the server's real count and only once live; a refunded number is retired, never resold (as migration 0002 already
+does); test purchases take no number. The plaque and the emblem read "042 / 200".
+
+## 2026-12-21 ~4:45 PM PT: the Cases screen gets the Neon look too
+
+With a picture of the tidied Cases screen in the old look (`images/menus-2026-12-21/owner-sent-cases-screen-neon-question.png`):
+
+> Also this will have the new neon design correct ? That you showed in comparison with the glass style ?
+
+Yes: the tidied layout ships first (v95), and the menu system build puts every menu, this one included, in look B, "Neon".
+
+## 2026-12-21 ~4:47 PM PT: 200 Founder Editions at $24.99, and a regular OC Hypercar at $9.99
+
+Asked "Do you want 200 at $24.99, with the regular $9.99 version next to it?", the owner:
+
+> Yes 200 at that price then!
+
+Decided:
+
+- **OC Hypercar Founder Edition: $24.99, 200 made, ever.** Numbered 1 to 200 by the store's server ("042 / 200"), with the
+  plaque, Glacier Silver and Founder Ice, Founder Fire past 150 mph and the 1-of-1 emblem. No end date: when the 200 are
+  gone, they're gone (replaces $9.99 and "sold until Mar 31, 2027").
+- **OC Hypercar (regular): $9.99, no limit.** The same car and the same speed rules (two tunes), without the number, the
+  founder paint, the flames or the emblem.
+- **Free by driving, always:** 400 active miles and a 4:00 Heat 5 chase unlock the regular OC Hypercar. No deadline.
+- The founder extras in the Founders package (badge, frame, roll) keep their own terms; not part of this decision.
+- Test mode stays until the owner says live, and nothing is offered before the flames and the emblem are in the game.
+
+Brief: `owner-refs/briefs/founder-200-2026-12-21.md`.
+
+## 2026-12-21 ~4:52 PM PT: v95 goes live when it passes
+
+> push v95 live once it passes
+
+Decided: both private links are updated with v95 as soon as its checks pass, without asking again.
+
+## 2026-12-21 ~5:26 PM PT: when to move to a new conversation
+
+> Lmk when to transfer into a different conversation
+
+Decided: the session tells the owner the moment it is safe, with the opening message to paste (`PROJECT_OC_HANDOFF.md`, top).
+
+## 2026-12-21 ~5:43 PM PT: the Neon menu plan's choices approved; the feedback e-mail comes later
+
+Told the choices in the menu system plan and asked for a public e-mail address for players' feedback, the owner:
+
+> I'll get back to that later with the email and approve the rest
+
+Decided: the Light menu theme goes away; one set of neon colours for every car; the Store leads with the Founder Edition,
+then the regular OC Hypercar; the plainer names (Goals, Looks, Homes, My card, The 405 mile); the Store line "No loot boxes
+and no premium currency" is corrected. Open: the feedback address. Until it comes, Share and Copy work as today.
+
+## 2026-12-21 ~5:50 PM PT: Chad's hair: black, better, "Bruce Wayne vibes"
+
+After seeing the first pictures of his new look (sunglasses, double-breasted suit, brown gentleman's cut):
+
+> The hair needs too look better and have black hair - the hair should give Bruce Wayne vibes
+
+Decided: Chad's hair becomes jet black, slicked and side-parted, smooth and well groomed: the classic billionaire look, in
+our own blocky style. The brows and the shadow of his beard go black with it. It is a mood, not a copy: no character's face,
+name or symbol appears anywhere. The rest of the look (sunglasses, suit) stands.
+
+## 2026-12-21 ~5:52 PM PT: Chad wears a diamond watch
+
+> Also make Chad have a diamond watch
+
+Decided: a diamond watch on his left wrist, on foot and on his arms on the steering wheel. Our own design, no maker's look or
+logo. Being built with his hair (`claude/chad-hair-2026-12-21`).
+
+## 2026-12-21 ~6:24 PM PT: faster acceleration and higher top speeds
+
+> I feel like physics need to be faster when accelerating and make a higher speed limit
+
+Decided: every car pulls harder, off the line and above all from 60 mph up, and every car's top speed goes up. The order of
+the cars, the two-tune rule (the paid cars race at or under the Tempesta) and the steering's calm at high speed stay. Brief:
+`owner-refs/briefs/speed-2026-12-21.md`.
+
+## 2026-12-21 ~6:26 PM PT: the acceleration still too loud
+
+> And lower the acceleration volume still
+
+The third time (after the Sunday list and "make the acceleration less loud"). Decided: a real cut, about half as loud at full
+throttle on a phone's speaker (about 10 dB; the last cut was 2.4 dB), about 7 dB off a cruise, so the music and the road sit on
+top. Players can still raise the Engine slider.
+
+## 2026-12-21 ~6:37 PM PT: Pursuit gets crazier: spike traps, nitro, faster heat, helicopter and jets at Heat 5
+
+> Put spike traps whenever ur in the left side too long (the lane with no cars). Also make like a nitro power up when you
+> swing by. Also make the police hear easier to level up if that make sense. Like it should escalate heat levels very quickly
+> so the user can get to level 5 and try to keep it at that pace of being followed. Also with Every heat level, make the police
+> chase get crazier and crazier. Like heat level 5 should have helicopter and fighter jet announcements etc.
+
+("hear" is heat: voice typing.) Decided:
+
+1. **Spike traps** punish sitting in the far left, the lane with no cars.
+2. **Nitro**: a power-up you grab by swinging through it.
+3. **Heat climbs fast** to 5, and the game becomes staying at 5 with everything on you.
+4. **Every heat level is crazier than the last**, up to a helicopter and fighter jets at Heat 5, announced over the radio.
+
+Brief: `owner-refs/briefs/pursuit-crazier-2026-12-21.md`.
+
+## 2026-12-21 ~6:41 PM PT: an auto-drive power-up that collects gems, and an ultra-rare drop onto the loop track
+
+> Make a power up to have auto drive as well too for like 10 seconds and let's you collect some gems too etc. And make an ultra
+> rare drop where it loads the hot wheels like track that we designed a while ago and you just collect gems too. It's to go
+> super fast and seamlessly drive going on a crazy track. But this should be very rare to have this drop as well too.
+
+Decided: two more things to find in Pursuit. (1) **Autopilot**: about 10 seconds in which the car drives itself, fast and clean,
+down a line of gems. (2) **The loop track** (our own "Loop Lab", designed earlier; never named after a toy brand): an ultra-rare
+drop that sends you, with no loading screen, onto a crazy looping track at huge speed to collect gems, then back into the chase.
+Brief: `owner-refs/briefs/pursuit-drops-2026-12-21.md`.
+
+## 2026-12-21 ~6:59 PM PT: Kate gets straight blonde hair and a gym set
+
+After the Fan Club pictures, where the blonde guests wear Kate's look:
+
+> Change the blonde charga her to have straight blond hair and wearing a gym set
+
+Read as: "change the blonde character to have straight blonde hair, wearing a gym set": Kate (`kate-morgan`). Decided: long, straight,
+smooth blonde hair with a centre part, and a matching gym set (fitted sports top, high-waist leggings, trainers), tasteful and PG,
+everywhere she is drawn, her arms at the wheel included. Same face, freckles and build. Built with Chad's hair
+(`claude/chad-hair-2026-12-21`), committed on its own.
+
+And right after, for her too:
+
+> Bigger lips too
+
+Fuller lips on her face, in every expression.
+
+## 2026-12-21 ~7:10 PM PT: opening doors, three small calls made for the owner (say so to change any)
+
+From the review of the get-out animation ("make sure the animations when getting out the car and parking is super smooth and
+butterfly doors work accordingly"):
+
+- **Which cars have butterfly doors:** the Rovente, the OC Hypercar (its document gave it no opening doors, but getting out needs one
+  and it is the flagship), the OC Vespera body, and any car wearing the Ultra "Butterfly doors" kit. Every other car has an
+  ordinary door.
+- **The kit works on every car,** because the player chose to put it on.
+- **Getting out takes up to 1.8 seconds** with a butterfly door (0.9 s for the door to rise); an ordinary door is quicker.
+
 ## Open (the owner decides)
-- (2026-12-21, from the get-out/doors review) Butterfly doors on other cars: today any car wearing the Ultra
-  "Butterfly doors" kit (`butterfly_doors`) opens its driver's door as a butterfly at Get out and Drive on
-  (`src/ultra/atelier.ts` carDoorKind). The master prompt lists the kit as a "parked cosmetic animation" and the
-  Scarlatta brief put other cars' doors out of scope. Keep it, or limit butterfly doors to the Rovente and the Vespera
-  body?
-- (2026-12-21, same review) The OC Hypercar's door: its document says "The car has no opening doors", but at Get out
-  it now gets an ordinary swing door (every car needs a door to step out of). Keep the swing door, give it a butterfly,
-  or step out with no door moving?
-- (2026-12-21, same review) The step out takes up to 1.8 s with a butterfly door (its 0.9 s gas struts from the
-  Rovente brief; the eye waits until the door is half open). Is that the right length, or should it be quicker?
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep

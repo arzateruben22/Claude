@@ -21,13 +21,16 @@ export function engineVoice(s: Pick<AudioState, 'rpm' | 'throttle' | 'limiter'>,
   const rpm = s.rpm - r * (s.rpm - 1000) * 0.5;                 // the pitch: half the revs above idle
   const load = clamp(s.throttle, 0, 1) * (1 - r * 0.6);
   const f = (rpm / 60) * 4;                                       // V8 firing frequency
-  const bright = 380 + s.rpm * 0.32 + load * 3600;
+  const bright = 380 + s.rpm * 0.22 + load * 500;
   return {
     f, rpm, load,
     glide: 0.012 + r * 0.05,                                      // the pitch's time constant (s): softer in reverse
     filterHz: bright + (Math.min(bright, 260 + rpm * 0.16 + load * 500) - bright) * r,
-    // (owner, 2026-12-21: "make the acceleration less loud": the throttle's share of the level 0.42 -> 0.24, the intake's 0.22 -> 0.12)
-    gain: (0.18 + load * 0.24 + (rpm / 8000) * 0.18) * (1 - r * 0.35),
+    // (owner, 2026-12-21, "make the acceleration less loud", then "lower the acceleration volume still": the first cut took
+    // only 2.4 dB off full throttle. Now about 10 dB off it and 7 off a cruise on a phone's speaker, so about half as loud:
+    // the throttle's share of the level 0.24 -> 0.02, and the throttle opens the filter far less (3,600 -> 500 Hz), because
+    // most of the loudness of a hard pull was its brightness, where a phone's speaker is strongest)
+    gain: (0.15 + load * 0.02 + (rpm / 8000) * 0.06) * (1 - r * 0.35),
     chop: s.limiter && r < 0.5,                                   // the limiter's on-off bounce
     turbo: load * clamp((rpm - 2500) / 4000, 0, 1) * 0.012 * (1 - r),
     pops: r < 0.5,
@@ -35,8 +38,9 @@ export function engineVoice(s: Pick<AudioState, 'rpm' | 'throttle' | 'limiter'>,
 }
 
 // (owner, 2026-12-07: "make the soundtrack louder and engine noise quieter") the engine's bus sits about 5 dB under
-// what the Engine slider says; the music's own levels went up by about as much (Score.ts, MenuMusic.ts)
-const ENGINE_TRIM = 0.55;
+// what the Engine slider says; the music's own levels went up by about as much (Score.ts, MenuMusic.ts); 0.55 -> 0.46 with
+// the owner's third ask, 2026-12-21
+const ENGINE_TRIM = 0.46;
 // the radio's bus: what the Radio volume slider is scaled by (0.55 until the owner's Sunday list, 2026-12-17: "make the
 // music more louder"; with the radio default at 0.85, settings.ts SOUND_DEFAULTS, the radio sits about 6 dB higher)
 export const MUSIC_BUS = 0.8;
@@ -296,7 +300,7 @@ export class AudioEngine {
     if (ev.chop) { this.limT += dt; gain *= Math.floor(this.limT * 22) % 2 ? 0.25 : 1; }
     this.eng.gain.setTargetAtTime(gain, t, 0.015);
     this.intake.frequency.setTargetAtTime(f * 2.6, t, k);
-    this.intakeGain.gain.setTargetAtTime(0.05 + load * 0.12, t, k);
+    this.intakeGain.gain.setTargetAtTime(0.03 + load * 0.02, t, k);
     this.turbo.frequency.setTargetAtTime(1800 + ev.rpm * 0.55, t, 0.08);
     this.turboGain.gain.setTargetAtTime(ev.turbo, t, 0.1);
     this.cabin.frequency.setTargetAtTime(s.cockpit ? 4200 : 9000, t, 0.2);
@@ -304,7 +308,7 @@ export class AudioEngine {
     if (ev.pops && this.lastThrottle > 0.6 && s.throttle < 0.1 && s.rpm > 4200) this.popT = 0.9;
     if (!ev.pops) this.popT = 0;
     this.lastThrottle = s.throttle;
-    if (this.popT > 0) { this.popT -= dt; if (Math.random() < dt * 14) this.pop(0.18 + Math.random() * 0.3); }
+    if (this.popT > 0) { this.popT -= dt; if (Math.random() < dt * 14) this.pop(0.1 + Math.random() * 0.16); }
     const v = s.speed;
     this.roll.gain.setTargetAtTime(clamp(v / 90, 0, 1) * 0.32, t, 0.1);
     this.rollF.frequency.setTargetAtTime(240 + v * 9, t, 0.1);

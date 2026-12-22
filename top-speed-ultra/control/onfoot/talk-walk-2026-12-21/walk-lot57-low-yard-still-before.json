@@ -1,0 +1,25 @@
+{
+ "figures": 10,
+ "bodies": 7,
+ "flats": 3,
+ "moved": 1,
+ "walkers": 1,
+ "glides": [
+  {
+   "id": "f:36",
+   "kind": "flat",
+   "t": 0.0333,
+   "moved": 0.31,
+   "dist": 21.1,
+   "legChange": 0
+  }
+ ],
+ "slides": [
+  {
+   "id": "b:bcfedd53",
+   "ratio": 0.547,
+   "walked": 3.85,
+   "slideMs": 0.711
+  }
+ ]
+}

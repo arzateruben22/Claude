@@ -5,23 +5,173 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## Park, Get out and Drive on: doors and smoothness (2026-12-22 ~1:00 AM PT, in flight)
+## State at 2026-12-21 ~5:26 PM PT (read this first)
 
-- **Owner asked** (2026-12-21 ~1:40 PM PT, `owner-refs/DECISIONS.md`): "make sure the animations when getting out the
-  car and parking is super smooth and butterfly doors work accordingly".
-- **Branch**: local `claude/getout-doors-2026-12-21` (worktree `.claude/worktrees/doors`), not pushed, not merged.
-  First build 2669d548d; one review (smoothness 5/10, doors 4/10) and one repair round (PROGRESS 2026-12-22, "Repair
-  round"). Refs: `owner-refs/briefs/brief-scarlatta.md` (the Rovente's butterfly doors: 0.9 s up, 0.7 s down).
-- **Done**: an opening door on every car (butterfly on the Rovente, the Vespera body and the `butterfly_doors` kit;
-  a swing door on the rest), seen from the seat (the cockpit's own door card, glass and mirror swing with it); the
-  door mirror carried on the leaf; one eased camera step with the door on its own clock; Park's nose dip; a separate
-  sound context for the latch; `tests/getout-doors.mjs` with brightness, swap, timing, clipping and Park checks.
-- **Owner questions** (DECISIONS.md, Open): the kit giving butterfly doors to any car; the OC Hypercar's swing door
-  (its spec says no opening doors); the 1.8 s step length.
-- **Left**: see the repair round's "Not done" in PROGRESS; a real iPhone check; merge on the owner's word.
+**The owner wants to move to a new conversation as soon as it is safe** ("Lmk when to transfer into a different
+conversation"). It is safe when every branch below is either merged into `claude/pursuit-one` or pushed to GitHub; until
+then their work exists only on the current session's machine. The new chat should do the merging and testing.
 
-## State at 2026-12-21 ~8:30 AM PT (read this first)
-## State at 2026-12-21 ~11:25 AM PT (read this first)
+**Live (both private links, test mode): v95** (6:52 PM PT; main `1797907946-be62` seq 93, V&V direct `1797907949-4d82` seq 44):
+talk panel, walking, venue music, the menus pass, the new Founders' Road card, no closing date. Merged since and waiting for v96:
+Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb), Chad's Fan Club emote (a7a2c9451; when Cops and Robbers merges, block it there with `fanClubGate.block('cops-round', true)`), the opening doors and the smoother park, get out and drive on (`tests/getout-doors.mjs`; butterfly doors on the Rovente, the OC Hypercar, the OC Vespera and the kit).
+
+**Builds in flight, each on its own local branch and worktree (`.claude/worktrees/<name>`):**
+
+| Work | Branch (worktree) | Brief | State |
+|---|---|---|---|
+| Neon pass 3 and 4 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | `anaheim-neon-pass3-2026-12-21.md` (on the branch), `anaheim-neon-pass4-2026-12-21.md` | pass 3 repaired (head a35f880de; budgets, transitions, boot and venues pass; `anaheim-street` x1.6 and `anaheim-park` script time open). Not merged: people glow like cyan ghosts and shade trees look like balloons. Pass 4 fixes those two first (one commit, then merge), then the wet road, wall-to-wall streets, day |
+| Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | driving round built; on-foot stash running; then a review and a repair. Gate before merge: race tune in a round (`applyCar(car, 'tag')`, `setHyper(false)`), held notices |
+| Chad's black hair and diamond watch | `claude/chad-hair-2026-12-21` (`chadhair`) | `chad-fans-2026-12-21.md`, "Hair, second take" | building (his suit and sunglasses are merged) |
+| Faster cars | `claude/speed-2026-12-21` (`speed`) | `speed-2026-12-21.md` | tuning, then a review and a repair |
+| Pursuit, crazier (fast heat, spikes, nitro, helicopter, jets, radio) | `claude/pursuit-crazier-2026-12-21` (`heat`) | `pursuit-crazier-2026-12-21.md` | rules being built; bench again after Faster cars merges |
+| Autopilot with gems, the loop track | `claude/pursuit-drops-2026-12-21` (`drops`) | `pursuit-drops-2026-12-21.md` | building; merges with or after the crazier Pursuit |
+| Chat boxes in glass G1, in the game | `claude/chat-glass-2026-12-21` (`glass`) | `chat-glass-2026-12-21.md` | building, then a review and a repair |
+| The crowd without clones; seating at Vega & Vinnie's | `claude/people-variety-2026-12-21` (`people`) | `people-variety-2026-12-21.md` | building, then a review and a repair |
+| Founder Fire and the 1-of-1 emblem | `claude/founder-fire-2026-12-21` (`founder`) | `founder-flames-emblem-2026-12-21.md` | building; the emblem's text becomes "042 / 200" |
+| 200 Founder Editions at $24.99, regular car $9.99 | `claude/founder-200-2026-12-21` (`founder200`) | `founder-200-2026-12-21.md` | building; merges with Founder Fire, never before |
+| HD cars on the main menu | `claude/menu-cars-hd-2026-12-21` (`hdcars`) | `menu-cars-hd-2026-12-21.md` | building; before the look B menu build |
+
+**The menu system plan in look B is finished:** `owner-refs/briefs/menu-system-2026-12-21.md` (nine sections; phase 1 is
+written step by step). It starts when HD cars and neon pass 3 are merged, and not while Cops and Robbers, Founder Fire or
+the 200 Founder Editions are being merged (same lines of `App.tsx`).
+
+**Plans being finished (no code):**
+the Liquid Glass G1 chat boxes (`control/ui/chat-glass-2026-12-21/`, `g1.css` is what the game lifts, after Fan Club merges);
+three trailers (`control/trailers-2026-12-21/`; captures after the merges, Pursuit shots first).
+
+**Next in line:** look B menu build (whole game); the OC Vespera to paid-car standard with its old-school cockpit, then the
+OC Halo (ultra simple) and OC Monarch (ambient light) as floating cars (`prize-cars-2026-12-21.md`, after the doors merge);
+the Cops and Robbers fun pass; The Schefller outside, then inside, roof and Rooftop Key; the Vega & Vinnie's walking
+leftovers (guests snap about 1 m when they sit; six of 17 checks).
+
+**ChatGPT's pull requests** were reviewed and are not merged. Its fix list is `codex-prompts/pr-fixes-2026-12-21.md` (one-line
+prompt beside it; given to the owner ~4:52 PM PT). When the owner says "ready": check the fixes, merge #60, #58, #57 in that
+order; #59 and #61 stay out (the December 9 server plan stands).
+
+**The Fable limit** resets Sun Dec 27, 2 PM PT; until then every step runs on Opus.
+
+## State at 2026-12-21 ~3:45 PM PT
+
+**Live (both private links, test mode): v93** (updated 3:41 PM PT). Main `1797896512-da58` (seq 92), V&V direct
+`1797896515-2090` (seq 43). New in v93: no map credit paragraph on the home page (the credit lives in Settings >
+Credits, in every build, and on the World Map); no days-left chip on the Founders' Road card (the Mar 31, 2027 closing
+date itself is unchanged). Results: PROGRESS, the v93 entry.
+
+**The owner's picks since ~3:00 PM PT (DECISIONS has the words):**
+
+- **The menu look is skin B, "Neon"** ("I'm doing option B - neon"). The study is `control/ui/menu-look-2026-12-21/`
+  (kit, shell, three screens, pictures in `shots/`); the brief is `owner-refs/briefs/menu-look-2026-12-21.md`. The
+  whole-game menu build is done in B: five tabs (Race, Garage, Driver, Rewards, More), Chakra Petch for titles and
+  numerals with Inter for the rest, the gradient only for "live" things. The study's Home and Garage backdrops are real
+  captures; the game needs its menu scene moved to match.
+- **Chad's new look and fan emote**: sunglasses, a double-breasted suit buttoned up, a gentleman's cut, and an emote
+  started from the on-foot HUD in which four to seven women nearby come over as fans ("omgggg can I get a picture"),
+  with heart eyes when they talk to him. Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`.
+- **Prize cars at maximum graphics, and Park / Get out / Drive on animations that flow for floating cars too.** A
+  read-only measuring pass writes its findings to the scratchpad (`scout/prize-cars/findings.md`); they are to be saved
+  as a brief before any build, which waits for the doors branch to merge (same model and parking code).
+- **A new conversation at the next clean break** (the owner asked whether to carry over to save usage; yes): after
+  tonight's merges are pushed and this file is current. The work in flight lives only on this machine until merged.
+
+**Finished since ~2:15 PM PT:** the talk menu, walking and venue music branch (`claude/onfoot-talk-walk-2026-12-21`,
+head e779bd31e; the talk panel and the two venue tracks pass their checks, walking passes at Diamond Boulevard and
+11 of 17 at Vega & Vinnie's: cards still jump about 1 m when a guest settles onto a seat, and foot slide is just over
+the 0.3 limit on three short walks). It is merged into `claude/pursuit-one` after v93; PROGRESS has its results.
+
+**Started ~3:50 PM PT, two Opus builds side by side for Chad (brief `owner-refs/briefs/chad-fans-2026-12-21.md`):**
+
+| Work | Branch (worktree) | Owns |
+|---|---|---|
+| Chad's look | `claude/chad-look-2026-12-21` (`chadlook`) | `blocky/spec.ts`, `blocky/figure.ts`, the portrait, `tests/chad-look.mjs`, pictures in `control/onfoot/chad-fans-2026-12-21/look/` |
+| Fan Club emote | `claude/chad-fans-2026-12-21` (`chadfans`) | heart eyes (`blocky/faces.ts`), the HUD button on both walking pages, the fans at both venues, `tests/chad-fans.mjs`, pictures in `.../emote/` |
+
+The session judges the pictures; one repair round. When Cops and Robbers merges, wire the emote's `enabled` gate to
+"off during a round".
+
+**Since ~4:05 PM PT the session runs on Opus 5.6** (the owner switched it): the Fable usage limit is reached and resets
+Sun Dec 27, 2 PM PT. Fable-class steps (design judging, adversarial review) run on Opus until then; say so in their
+results.
+
+**The design run is finished:** The Schefller's build plan is in `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`
+("Build plan"; its open questions and the unlock need the owner's yes) and the Cops and Robbers fun pass is in that brief.
+The menu system's judge step did not run; its audit and two proposals are in `control/ui/menu-audit-2026-12-21/`, and the
+spec in look B is being written (draft, two checks, final) to become `owner-refs/briefs/menu-system-2026-12-21.md`.
+
+**The owner's answers, ~4:25 PM PT (DECISIONS): "Yes to all"**: The Schefller as its own building across Orangewood;
+the Rooftop Key (Rare case item, 12,000 cash, 100 Style Credits, 300 gems, or with the apartment); wade now, swim later;
+the building's cat first; Cops and Robbers' six named drivers. And **"Yes remove the closing date"**: Founders' Road never
+closes (done in 646b72f04; the paid Founder Edition's own sale window, Mar 31, 2027, is unchanged).
+
+**Three trailers** (owner, ~4:26 PM PT): T1 "After Dark", T2 "Heat 5", T3 "Friday Night in OC". Brief
+`owner-refs/briefs/trailers-three-styles-2026-12-21.md`; plans are being written into `control/trailers-2026-12-21/`;
+captures wait for tonight's merges (T2's Pursuit shots go first).
+
+**ChatGPT's pull requests in review (read-only, one reviewer each):** #60 (ten Anaheim arterials, 64 to 151 km drivable),
+#57 (Orangewood house), #58 (V&V lot), #59 and #61 (online groundwork, test mode). To integrate on a local branch after.
+
+**The chat boxes: the owner picked G1, "Clear"** (~4:08 PM PT, from the description). The study below draws G1 only.
+
+**Started ~3:58 PM PT, a picture study (no game code): the chat boxes in Liquid Glass** (owner: "Make the chat boxes
+more aesthetic too, maybe try Liquid Glass design ?"). Brief `owner-refs/briefs/chat-glass-2026-12-21.md`; the study
+is `control/ui/chat-glass-2026-12-21/` (clean venue frames, a shared page, two takes: G1 "Clear" and G2 "Neon glass",
+a review, one repair each). The owner picks from pictures; the game is changed after the Fan Club branch merges (same
+HUD files), and the Fan Club button takes the same glass.
+
+**v94 (the talk/walk/music merge on top of v93)** was built at 3:46 PM PT; its checks decide whether the links are
+updated (PROGRESS has the result).
+
+**Still running at ~3:45 PM PT:** menus (agent, final commit expected ~5:15 PM PT, structure only; the look comes with
+the menu system build in B), neon pass 3 (in its repair), Cops and Robbers first build, get-out and butterfly doors,
+the design run's last two judges (The Schefller; the menu system), the prize-cars measuring pass.
+
+## State at 2026-12-21 ~2:15 PM PT
+
+**Live (both private links, test mode): v92** (updated ~2:46 PM PT). Main `1797893189-170f` (seq 91), V&V direct
+`1797893192-4186` (seq 42). In it since v88: quiet rationed pop-ups, Jordy as default character, softer engine, Online
+switch on Free Drive only (v89); the Tempesta from After Hours Cases and drivable venue lots, the Diamond Boulevard wall
+gone (v90); paid cases 13+ with server migration `0007_cases_13.sql` (v91); the menu car pictures fix (v92: cards retry
+and show the last good still when iPhone canvas memory is full). Results: PROGRESS, the v89 to v92 entries. v92's phone
+group was 75/77: "follow the route" and "notices ... radio open". Both were traced the same afternoon to the tests
+themselves (a loose button lookup that matched a notice's close button; a read that came after a 1.6 s notice had gone)
+and repaired in `tests/regression.mjs`; PROGRESS has the proof. The repaired "follow the route" has not yet run in a
+full phone group.
+
+**In flight, each on a local branch with a worktree under `.claude/worktrees/` (none pushed):**
+
+| Work | Branch (worktree) | What the owner asked | Brief or refs |
+|---|---|---|---|
+| Menus | `claude/menus-aesthetic-2026-12-21` (`menus`) | Rewards sheet (all five tabs), the home Hypercar progress card, "Skip" renamed and moved, Garage and Wardrobe navigation | `owner-refs/images/menus-2026-12-21/`, DECISIONS 2026-12-21 |
+| Neon pass 3 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | "closer to my reference" | workflow `anaheim-neon-pass3`; then reshoot the Free Drive and Pursuit banners |
+| Talk menu, walking, venue music | `claude/onfoot-talk-walk-2026-12-21` (`talkwalk`) | one default answer plus type-your-own; feet that walk; a soft upbeat track at Diamond Boulevard, a different one at V&V | `owner-refs/images/onfoot-talk-2026-12-21/` |
+| Cops and Robbers (third mode) | `claude/cops-robbers-2026-12-21` (`tag`) | bag tag on Anaheim streets, 90 s, 40/20 credits, an on-foot stash at Diamond Boulevard | `owner-refs/briefs/cops-and-robbers-2026-12-21.md` |
+| Get out, park, butterfly doors | `claude/getout-doors-2026-12-21` (`doors`) | "super smooth", butterfly doors that work | DECISIONS 2026-12-21 ~1:40 PM PT |
+
+**Design runs started ~2:15 PM PT (briefs, no code):** The Schefller inside and rooftop
+(`owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`, three rooftop images); the menu system as a whole
+("full overdrive": readable, calm, not congested); the Cops and Robbers fun layer ("addicting"). Their plans are
+appended to the briefs when they return.
+
+**Queued, in this order:** The Schefller outside, R sign version 2 and the ballpark backdrop
+(`owner-refs/briefs/schefller-exterior-2026-12-21.md`; waits for neon pass 3 to merge, same streets); the menu system
+build after the menus branch merges; the Cops and Robbers fun pass after its first build; The Schefller inside and
+rooftop by its build plan; ChatGPT's PRs #57 and #58 (not merged; get-out stutter and memory to check).
+
+**Owner decisions today (DECISIONS has the words):** sign-in to earn cases in a live build is accepted; paid cases 13+;
+streets use real lane counts; The Schefller is a second place beside the house; Cops and Robbers as recommended.
+
+**Still open:** legal review of cases before live; a second rule review of the 13+ change (the session made it
+directly); the phone check "follow the route" fails on some runs, old and new builds alike, untraced; the Founder
+Edition store picture can still blank under iPhone canvas memory pressure; the dark menu background from the owner's
+screenshot is not reproduced; steering feel above 80 mph; nothing has been run on a real iPhone.
+
+**ChatGPT (Codex):** three one-line prompts were given to the owner on 2026-12-21 (chat only): A, Anaheim's main street
+grid with real lane counts (`codex/anaheim-grid`); B, Online Free Drive groundwork in test mode
+(`codex/online-free-drive`); C, test health and the get-out stutter (`codex/test-health`).
+
+**Machine:** 4 cores; with six jobs the load is about 11, so browser tests run slowly and timing checks can fail from
+load alone (re-run a single failing check with `--check=`). Disk is about 4.6 GB free; remove merged worktrees.
+
+## State at 2026-12-21 ~11:25 AM PT
 
 - **The Tempesta from After Hours Cases: reviewed and repaired** on local branch `claude/tempesta-cases-2026-12-21`
   (PROGRESS 2026-12-21 ~11:25 AM PT, "Review and repair"). Not pushed, not merged, not live. Ready to merge for test

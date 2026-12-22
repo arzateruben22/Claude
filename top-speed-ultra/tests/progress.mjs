@@ -99,7 +99,7 @@ function drive(pr, secs, mph, o = {}) {
   ok(d.s.miles === 0 && d.hasAccess('stoppage'), 'a partial save fills in the rest');
 }
 
-// ---- Road Points: the multipliers; Founders' Road: 400 miles, a 4:00 Heat 5 chase, and Mar 31, 2027
+// ---- Road Points: the multipliers; Founders' Road: 400 miles and a 4:00 Heat 5 chase, with no end date
 {
   const mi = (tier) => { const a = mk(); drive(a.pr, 90, 100, { tier }); return { pts: a.pr.s.points, miles: a.pr.s.miles }; };
   const z = mi('free'), l = mi('easy'), m = mi('medium'), x = mi('extreme');
@@ -108,7 +108,7 @@ function drive(pr, secs, mph, o = {}) {
   const dens = ['none', 'light', 'moderate', 'heavy', 'expert'];
   ok(dens.map((d) => P.tierOf(d, 'survival')).join() === 'free,easy,medium,extreme,extreme', `Speed Survival densities map to ${dens.map((d) => P.tierOf(d, 'survival')).join()}`);
   ok(dens.every((d) => P.tierOf(d, 'free') === 'free'), `Free Drive is always free, whatever its traffic: ${dens.map((d) => P.tierOf(d, 'free')).join()}`);
-  // Founders' Road (owner, 2026-12-15): 400 active miles AND one Pursuit run of 4:00 at Heat 5, by Mar 31, 2027
+  // Founders' Road (owner, 2026-12-15): 400 active miles AND one Pursuit run of 4:00 at Heat 5
   const a = mk(); a.pr.s.points = 900; a.pr.s.miles = 399.9; drive(a.pr, 30, 100, { tier: 'medium' });
   ok(!a.pr.hypercarEarned(), `miles alone (and any Road Points) don't unlock it: ${a.pr.s.miles.toFixed(1)} mi, ${a.pr.s.points.toFixed(0)} pts`);
   a.pr.chase(239, 5); ok(!a.pr.hypercarEarned(), 'a 3:59 chase is short');
@@ -119,15 +119,14 @@ function drive(pr, secs, mph, o = {}) {
   ok(a.pr.earnedCars().includes('oc-hyper'), 'earnedCars lists the OC Hypercar');
   const a2 = mk(); a2.pr.chase(241, 5); ok(!a2.pr.hypercarEarned(), 'the chase alone does not unlock it');
   a2.pr.s.miles = 399.9; drive(a2.pr, 30, 100); ok(a2.pr.hypercarEarned(), 'the chase first, then the miles: it unlocks on the mile');
-  const mar31 = new Date(2027, 2, 31, 20, 0).getTime();
-  const b = mk(mar31); b.pr.s.miles = 399.5; b.pr.chase(240, 5); drive(b.pr, 30, 100);
-  ok(b.pr.hypercarEarned(), 'at 8 pm on Mar 31, 2027 it still unlocks');
-  const apr = new Date(2027, 3, 1, 9, 0).getTime();
-  const c = mk(apr); c.pr.s.miles = 399.5; c.pr.chase(240, 5); drive(c.pr, 30, 100);
-  ok(!c.pr.hypercarEarned() && c.pr.founders().missed && c.pr.s.miles > 400, 'on Apr 1 the miles count but the free Hypercar does not unlock');
+  // no closing date (owner, 2026-12-21: "Yes remove the closing date"; it had been Mar 31, 2027): open and earnable whenever
+  for (const [t, when] of [[new Date(2027, 3, 1, 9, 0), 'on Apr 1, 2027'], [new Date(2031, 0, 5, 9, 0), 'in January 2031']]) {
+    const c = mk(t.getTime()); c.pr.s.miles = 399.5; const f0 = c.pr.founders(); c.pr.chase(240, 5); drive(c.pr, 30, 100);
+    ok(f0.open && !/clos/i.test(f0.text) && c.pr.hypercarEarned(), `${when} the road is open and both goals unlock it`);
+  }
   const d = mk(); d.pr.s.miles = 312.4; d.pr.chase(190, 5);
   const f = d.pr.founders();
-  ok(f.text === '312 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar' && f.days >= 129 && f.days <= 130, `widget: "${f.text}", ${f.days} days left`);
+  ok(f.text === '312 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar' && !('days' in f) && !('until' in P.FOUNDERS), `widget: "${f.text}", no days left and no end date`);
   const sv = {}; const st = { getItem: (k) => sv[k] ?? null, setItem: (k, v) => { sv[k] = v; } };
   const e0 = new P.Progress(st, { cash: () => 0, add() {} }, () => Date.now()); e0.chase(240, 5); e0.save();
   ok(new P.Progress(st, { cash: () => 0, add() {} }, () => Date.now()).s.hyper.chase === 240, 'the best chase is saved');

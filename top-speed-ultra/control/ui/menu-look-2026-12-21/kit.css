@@ -1,0 +1,272 @@
+/* =====================================================================================================================
+   OC Ultra · "After Dark" menu kit (look study, 2026-12-21)
+   The owner's words: "futuristic cyber punk hybrid with Apple simplicity".
+   Two skins on one layout: A "Glass" (calm, Apple-forward; the default) and B "Neon" (bolder, cyberpunk-forward).
+   Rules the kit enforces: one filled button a screen; two type faces; seven sizes; nothing under 12 px; sentence case;
+   soft glass cards with hairlines instead of boxes; the neon gradient means "this is live" (the main action, what is
+   selected, progress) and is never decoration; one glow a screen.
+   ===================================================================================================================== */
+:root {
+  /* surface */
+  --bg: #04050a;
+  --ink: #ffffff;
+  --ink-2: rgba(255, 255, 255, 0.74);          /* body: 11:1 on --bg */
+  --ink-3: rgba(255, 255, 255, 0.56);          /* meta, 13 px and up: 6:1 on --bg */
+  --hair: rgba(255, 255, 255, 0.1);
+  --hair-2: rgba(255, 255, 255, 0.17);
+  --fill-1: rgba(255, 255, 255, 0.06);
+  --fill-2: rgba(255, 255, 255, 0.12);
+  --glass: rgba(17, 20, 32, 0.62);
+  --glass-blur: blur(28px) saturate(170%);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 22px 44px -22px rgba(0, 0, 0, 0.85);
+  /* neon: cyan, violet, magenta */
+  --c: #2fe6ff;
+  --v: #8a63ff;
+  --m: #ff3fd0;
+  --neon: linear-gradient(90deg, var(--c) 0%, var(--v) 52%, var(--m) 100%);
+  --neon-soft: linear-gradient(90deg, #7af0ff 0%, #b6a6ff 52%, #ff93e4 100%);   /* under dark text: 9:1 or better */
+  --tint: #6feaff;                             /* text buttons and links */
+  --good: #5dffc4;
+  --warn: #ffc457;
+  --bad: #ff6b7a;
+  /* shape and rhythm */
+  --r-card: 24px;
+  --r-tile: 16px;
+  --r-btn: 18px;
+  --r-ctl: 14px;
+  --pad: 20px;                                 /* screen side margin */
+  --gap: 16px;                                 /* between blocks */
+  /* type: two faces */
+  --f-title: "Chakra Petch", "Inter", system-ui, sans-serif;                      /* titles and every numeral */
+  --f-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;     /* everything else */
+}
+[data-look="b"] {
+  --bg: #030308;
+  --glass: rgba(9, 11, 21, 0.74);
+  --r-card: 16px;
+  --r-tile: 12px;
+  --r-btn: 14px;
+  --r-ctl: 10px;
+  --card-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 22px 44px -22px rgba(0, 0, 0, 0.9);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--ink-2); font: 400 15px/1.4 var(--f-text); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button { font: inherit; color: inherit; cursor: pointer; }
+img { display: block; }
+[hidden] { display: none !important; }
+
+/* ---------- the screen and its backdrop --------------------------------------------------------------------------- */
+.screen { position: relative; min-height: 100vh; min-height: 100dvh; padding: 0 var(--pad) calc(112px + env(safe-area-inset-bottom, 0px)); overflow-x: clip; isolation: isolate; }
+.screen::before {                              /* two blooms and a breath of violet: the city's light, out of focus */
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(70% 38% at 94% -6%, rgba(47, 230, 255, 0.2), transparent 70%),
+    radial-gradient(82% 42% at -10% 106%, rgba(255, 63, 208, 0.16), transparent 70%),
+    radial-gradient(60% 30% at 50% 48%, rgba(138, 99, 255, 0.07), transparent 75%),
+    var(--bg);
+}
+[data-look="b"] .screen::before {
+  background:
+    radial-gradient(72% 40% at 96% -6%, rgba(47, 230, 255, 0.26), transparent 70%),
+    radial-gradient(84% 44% at -10% 106%, rgba(255, 63, 208, 0.24), transparent 70%),
+    radial-gradient(60% 30% at 50% 48%, rgba(138, 99, 255, 0.1), transparent 75%),
+    var(--bg);
+}
+[data-look="b"] .screen::after {              /* skin B only: a barely-there grid */
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+}
+.stack { display: grid; gap: var(--gap); }
+.stack.tight { gap: 10px; }
+
+/* ---------- type: seven sizes, no others --------------------------------------------------------------------------- */
+.t-large { margin: 0; font: 700 34px/1.08 var(--f-title); letter-spacing: -0.01em; color: var(--ink); }
+.t-1 { margin: 0; font: 700 28px/1.12 var(--f-title); letter-spacing: -0.005em; color: var(--ink); }
+.t-2 { margin: 0; font: 700 22px/1.15 var(--f-title); color: var(--ink); }
+.t-head { margin: 0; font: 600 17px/1.3 var(--f-text); color: var(--ink); }
+.t-body { margin: 0; font: 400 15px/1.42 var(--f-text); color: var(--ink-2); }
+.t-foot { margin: 0; font: 400 13px/1.4 var(--f-text); color: var(--ink-3); }
+.t-eyebrow { margin: 0; font: 600 12px/1.3 var(--f-text); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); }
+[data-look="b"] .t-eyebrow { font-family: var(--f-title); letter-spacing: 0.14em; color: var(--tint); }
+.num { font-family: var(--f-title); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+a, .link { color: var(--tint); text-decoration: none; }
+
+/* ---------- top bar ------------------------------------------------------------------------------------------------- */
+.topbar { display: flex; align-items: center; gap: 10px; min-height: 52px; padding-top: env(safe-area-inset-top, 0px); }
+.topbar .logo { height: 30px; width: auto; }
+.topbar .grow { flex: 1; }
+.iconbtn { position: relative; width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(12, 14, 24, 0.5); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink); }
+.iconbtn::after { content: ""; position: absolute; inset: -2px; }        /* a 44 px target */
+.icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon.sm { width: 16px; height: 16px; stroke-width: 2; }
+.avatar { width: 40px; height: 40px; flex: none; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #111522; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--c); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+[data-look="b"] .avatar { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--m), 0 0 16px rgba(255, 63, 208, 0.55); }
+.back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--tint); font: 400 17px/1 var(--f-text); }
+.pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 8px; border: 0; border-radius: 20px; background: rgba(10, 12, 20, 0.55); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink); font: 600 15px/1 var(--f-text); }
+
+/* ---------- cards --------------------------------------------------------------------------------------------------- */
+.card { position: relative; border-radius: var(--r-card); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--card-shadow); padding: 18px; }
+.card.flush { padding: 0; overflow: hidden; }
+/* the edge light: neon catching the rim of the glass. Skin A: the one hero card of a screen. Skin B: every card, softer. */
+.card.hero::before, [data-look="b"] .card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
+  background: linear-gradient(135deg, rgba(47, 230, 255, 0.95) 0%, rgba(138, 99, 255, 0.35) 26%, rgba(255, 255, 255, 0) 52%, rgba(255, 63, 208, 0.8) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+[data-look="b"] .card:not(.hero)::before { opacity: 0.45; }
+[data-look="b"] .card.hero::after {            /* skin B: a small status light on the hero card's rim */
+  content: ""; position: absolute; left: -1px; top: 20px; width: 3px; height: 28px; border-radius: 2px; background: var(--c); box-shadow: 0 0 12px var(--c); z-index: 3;
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+
+/* ---------- buttons: one .primary a screen -------------------------------------------------------------------------- */
+.btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 0 20px; border: 0; border-radius: var(--r-btn); font: 700 17px/1 var(--f-title); letter-spacing: 0.06em; text-transform: uppercase; }
+.btn.primary { background: #fff; color: #05060a; box-shadow: inset 0 -2px 0 rgba(5, 6, 10, 0.08), -44px 16px 46px -20px rgba(47, 230, 255, 0.75), 44px 16px 46px -20px rgba(255, 63, 208, 0.66); }
+[data-look="b"] .btn.primary { background: var(--neon-soft); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 14px 40px -12px rgba(138, 99, 255, 0.9), -34px 12px 40px -18px rgba(47, 230, 255, 0.7), 34px 12px 40px -18px rgba(255, 63, 208, 0.7); }
+.btn.secondary { min-height: 48px; border-radius: var(--r-ctl); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--ink); font: 600 15px/1 var(--f-text); letter-spacing: 0; text-transform: none; }
+.btn.text { width: auto; min-height: 44px; padding: 0 6px; background: none; color: var(--tint); font: 600 15px/1 var(--f-text); letter-spacing: 0; text-transform: none; }
+.btn .icon { width: 18px; height: 18px; }
+
+/* ---------- segmented control (Offline | Online, Cars | Paint & wheels | Collection) -------------------------------- */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: var(--r-ctl); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--hair); }
+.seg > button { min-height: 44px; padding: 0 10px; border: 0; border-radius: calc(var(--r-ctl) - 3px); background: none; color: var(--ink-2); font: 600 15px/1 var(--f-text); white-space: nowrap; }
+.seg > button[aria-checked="true"], .seg > button[aria-pressed="true"], .seg > button[aria-selected="true"] { background: rgba(255, 255, 255, 0.16); color: var(--ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 10px rgba(0, 0, 0, 0.4); }
+[data-look="b"] .seg > button[aria-checked="true"], [data-look="b"] .seg > button[aria-pressed="true"], [data-look="b"] .seg > button[aria-selected="true"] { background: rgba(47, 230, 255, 0.14); color: #fff; box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.7), 0 0 18px -4px rgba(47, 230, 255, 0.7); }
+.seg.scroll { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--pad) * -1); padding: 3px var(--pad); background: none; box-shadow: none; gap: 8px; }
+.seg.scroll::-webkit-scrollbar { display: none; }
+.seg.scroll > button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 20px; background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--hair); }
+
+/* ---------- grouped list (Apple's inset list): rows of 56 px, hairlines, a chevron ---------------------------------- */
+.row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 16px; border: 0; background: none; text-align: left; color: var(--ink); font: 600 17px/1.25 var(--f-text); }
+.row + .row::before { content: ""; position: absolute; left: 16px; right: 0; top: 0; height: 1px; background: var(--hair); }
+.row .main { flex: 1; min-width: 0; }
+.row .sub { display: block; margin-top: 2px; font: 400 13px/1.35 var(--f-text); color: var(--ink-3); }
+.row .val { margin-left: auto; font: 400 15px/1.2 var(--f-text); color: var(--ink-2); white-space: nowrap; }
+.row .val.num { font: 600 17px/1 var(--f-title); color: var(--ink); }
+.row .chev { width: 8px; height: 14px; flex: none; fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.row .thumb { width: 40px; height: 40px; flex: none; border-radius: 12px; overflow: hidden; background: var(--fill-1); }
+.row .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--ink-3); }      /* a rarity mark beside a row's title */
+.dot.t2 { background: var(--c); } .dot.t3 { background: var(--v); } .dot.t4 { background: var(--warn); }
+
+/* ---------- numbers: a 2 × 2 grid in one card ------------------------------------------------------------------------ */
+.stats { display: grid; grid-template-columns: 1fr 1fr; }
+.stat { padding: 16px 18px; }
+.stat:nth-child(odd) { border-right: 1px solid var(--hair); }
+.stat:nth-child(n + 3) { border-top: 1px solid var(--hair); }
+.stat b { display: block; font: 700 28px/1 var(--f-title); font-variant-numeric: tabular-nums; color: var(--ink); }
+.stat b small { margin-left: 4px; font: 600 13px/1 var(--f-text); color: var(--ink-3); }
+.stat span { display: block; margin-top: 6px; font: 400 13px/1.2 var(--f-text); color: var(--ink-3); }
+[data-look="b"] .stat b { text-shadow: 0 0 18px rgba(47, 230, 255, 0.45); }
+
+/* ---------- progress: a labelled meter (skin A's Founders' Road, and anywhere a count needs a bar) ------------------- */
+.meter { display: block; min-width: 0; }
+.meter .m-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.meter .m-label { font: 500 13px/1.3 var(--f-text); color: var(--ink-2); white-space: nowrap; }
+.meter .m-val { font: 600 17px/1 var(--f-title); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.meter .m-val small { font: 400 13px/1 var(--f-text); color: var(--ink-3); }
+.meter .m-bar { display: block; margin-top: 8px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.11); }
+.meter .m-bar i { display: block; height: 100%; min-width: 6px; border-radius: inherit; background: var(--neon); }
+.meter .m-bar i[style*="width: 0"] { min-width: 0; }
+.meter.done .m-bar i { background: var(--good); }
+.meter.done .m-val { color: var(--good); }
+[data-look="b"] .meter .m-bar i { box-shadow: 0 0 12px rgba(138, 99, 255, 0.8), 0 0 4px rgba(47, 230, 255, 0.9); }
+.steps { display: flex; gap: 4px; }                                    /* a counter of a few steps: "case 2 of 4" */
+.steps i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.11); }
+.steps i.on { background: var(--neon); }
+.steps i.next { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }                 /* the step the next one fills */
+
+/* ---------- chips --------------------------------------------------------------------------------------------------- */
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 10px; border-radius: 12px; background: var(--fill-2); color: var(--ink); font: 600 12px/1 var(--f-text); letter-spacing: 0.02em; white-space: nowrap; }
+.chip.good { background: rgba(93, 255, 196, 0.14); color: var(--good); }
+.chip.line { background: none; box-shadow: inset 0 0 0 1px rgba(111, 234, 255, 0.55); color: var(--tint); }
+.chip.gem { position: relative; min-height: 32px; padding: 0 12px 0 10px; border-radius: 16px; font: 600 15px/1 var(--f-title); }
+button.chip.gem::after { content: ""; position: absolute; inset: -6px 0; }                                   /* a 44 px target when it is a button */
+
+/* ---------- the car strip ------------------------------------------------------------------------------------------- */
+.cars { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--pad); scrollbar-width: none; margin: 0 calc(var(--pad) * -1); padding: 5px var(--pad) 2px; }
+.cars::-webkit-scrollbar { display: none; }
+.car { flex: 0 0 110px; scroll-snap-align: start; padding: 0; border: 0; background: none; text-align: left; }
+.car .frame { position: relative; display: block; border-radius: var(--r-tile); }
+.car .pic { display: block; height: 74px; border-radius: inherit; overflow: hidden; background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--hair); }
+.car .pic img { width: 100%; height: 100%; object-fit: cover; }
+.car .name { display: block; margin-top: 8px; font: 600 13px/1.25 var(--f-text); color: var(--ink-2); }
+.car .lock { display: flex; align-items: center; gap: 4px; margin-top: 2px; font: 400 12px/1.25 var(--f-text); color: var(--ink-3); }
+.car.locked .pic img { filter: brightness(0.55) saturate(0.6); }
+.car[aria-checked="true"] .name { color: var(--ink); }
+.car[aria-checked="true"] .frame { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff; }
+[data-look="b"] .car[aria-checked="true"] .frame { box-shadow: 0 0 22px -2px rgba(47, 230, 255, 0.75); }
+[data-look="b"] .car[aria-checked="true"] .frame::after, [data-look="b"] .mode[aria-checked="true"]::after {
+  content: ""; position: absolute; inset: -3px; border-radius: calc(var(--r-tile) + 3px); padding: 2px; pointer-events: none; z-index: 2; background: var(--neon);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+
+/* ---------- the mode cards ------------------------------------------------------------------------------------------ */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mode { position: relative; display: block; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: var(--r-tile); background: #000; text-align: left; color: var(--ink); }
+.mode .mode-pic { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.mode .mode-pic img { width: 100%; height: 100%; object-fit: cover; opacity: 0.62; }
+.mode .mode-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 5, 10, 0.05) 0%, rgba(4, 5, 10, 0.55) 38%, rgba(4, 5, 10, 0.92) 72%, rgba(4, 5, 10, 0.96) 100%); }
+.mode .mode-text { position: absolute; left: 14px; right: 12px; bottom: 12px; z-index: 1; }
+.mode .mode-text b { display: block; font: 700 20px/1.1 var(--f-title); color: var(--ink); }
+.mode .mode-text span { display: block; margin-top: 3px; font: 400 13px/1.25 var(--f-text); color: var(--ink-2); }
+.mode .tick { position: absolute; top: 10px; right: 10px; z-index: 1; width: 22px; height: 22px; border-radius: 50%; display: none; place-items: center; background: #fff; color: #05060a; }
+.mode[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff; }
+.mode[aria-checked="true"] .mode-pic img { opacity: 1; }
+.mode[aria-checked="true"] .tick { display: grid; }
+[data-look="b"] .mode[aria-checked="true"] { box-shadow: 0 0 26px -2px rgba(255, 63, 208, 0.6); }
+[data-look="b"] .mode[aria-checked="true"] .tick { background: var(--neon-soft); }
+
+/* ---------- the tab bar: one floating glass capsule ----------------------------------------------------------------- */
+.tabbar { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 64px; padding: 0 6px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; border-radius: 32px;
+  background: rgba(15, 17, 27, 0.68); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 18px 40px -12px rgba(0, 0, 0, 0.9); }
+.tab { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 52px; padding: 0; border: 0; border-radius: 26px; background: none; color: var(--ink-3); font: 600 12px/1 var(--f-text); }
+.tab[aria-current="page"] { color: var(--ink); background: rgba(255, 255, 255, 0.1); }
+[data-look="b"] .tabbar { border-radius: 20px; background: rgba(7, 8, 16, 0.8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 -1px 0 rgba(47, 230, 255, 0.35), 0 18px 40px -12px rgba(0, 0, 0, 0.9); }
+[data-look="b"] .tab { border-radius: 14px; }
+[data-look="b"] .tab[aria-current="page"] { background: none; }
+[data-look="b"] .tab[aria-current="page"] .icon { stroke: url(#g-neon); filter: drop-shadow(0 0 6px rgba(138, 99, 255, 0.9)); }
+[data-look="b"] .tab[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--neon); box-shadow: 0 0 10px rgba(138, 99, 255, 0.9); }
+
+/* ---------- Founders' Road: the card the owner called out ----------------------------------------------------------- */
+.fr { display: block; overflow: hidden; color: inherit; text-decoration: none; }
+.fr .fr-car { position: absolute; z-index: 0; right: -22px; top: -8px; width: 60%; height: auto; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 42%), linear-gradient(180deg, #000 60%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0%, #000 42%), linear-gradient(180deg, #000 60%, transparent 100%); mask-composite: intersect; }
+.fr.locked .fr-car { filter: brightness(0.72) saturate(0.8); }
+.fr .fr-text { position: relative; z-index: 1; display: grid; gap: 3px; max-width: 60%; min-height: 84px; align-content: start; }
+.fr .fr-meters { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+.fr.full .fr-meters { grid-template-columns: 1fr; gap: 16px; }
+.fr .fr-note { position: relative; z-index: 1; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.fr .fr-go { position: absolute; z-index: 1; right: 14px; bottom: 14px; }
+/* skin B swaps the two bars for two rings (the markup holds both; the skin shows one) */
+.fr .fr-rings { display: none; }
+[data-look="b"] .fr .fr-meters { display: none; }
+[data-look="b"] .fr .fr-rings { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.rings { width: 76px; height: 76px; flex: none; transform: rotate(-90deg); }
+.rings circle { fill: none; stroke-width: 8; stroke-linecap: round; }
+.rings .track { stroke: rgba(255, 255, 255, 0.11); }
+.rings .outer { stroke: url(#g-ring-1); filter: drop-shadow(0 0 5px rgba(47, 230, 255, 0.8)); }
+.rings .inner { stroke: url(#g-ring-2); filter: drop-shadow(0 0 5px rgba(255, 63, 208, 0.8)); }
+.ring-key { display: grid; gap: 10px; min-width: 0; }
+.ring-key div { display: grid; gap: 2px; }
+.ring-key .k { display: flex; align-items: center; gap: 8px; font: 500 13px/1.3 var(--f-text); color: var(--ink-2); }
+.ring-key .k i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.ring-key div + div .k i { background: var(--m); box-shadow: 0 0 8px var(--m); }
+.ring-key .v { font: 600 17px/1 var(--f-title); font-variant-numeric: tabular-nums; color: var(--ink); }
+.ring-key .v small { font: 400 13px/1 var(--f-text); color: var(--ink-3); }
+
+/* ---------- study chrome (not part of the look): the A | B switch --------------------------------------------------- */
+.lookswitch { position: fixed; z-index: 40; top: calc(6px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; border-radius: 16px; background: rgba(0, 0, 0, 0.72); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
+.lookswitch button { min-height: 26px; padding: 0 12px; border: 0; border-radius: 13px; background: none; color: rgba(255, 255, 255, 0.7); font: 600 12px/1 var(--f-text); }
+.lookswitch button[aria-pressed="true"] { background: #fff; color: #05060a; }
+.bare .lookswitch { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .tab, .seg > button, .car .frame, .mode { transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, background-color 200ms ease, color 200ms ease; }
+  .btn:active, .car:active .frame, .mode:active { transform: scale(0.98); }
+}

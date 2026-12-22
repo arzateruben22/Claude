@@ -311,12 +311,12 @@ export class BarLife {
     this.crowd = new Crowd(this, ctx.renderer, ctx.scene);
     this.visits = new GuestVisits<Npc>({
       player: ctx.player, set: ctx.set, guests: () => this.crowd.npcs,
-      audible: n => n.mode === 'live' && n.draw !== 'off' && !n.hiddenUntil && !n.party.leaving && !n.partying &&
+      audible: n => n.mode === 'live' && n.draw !== 'off' && !n.hiddenUntil && !n.party.leaving && !n.partying && !n.fan &&
         Math.hypot(ctx.player.x - n.x, ctx.player.z - n.z) < 4.8 &&
         this.crowd.indoorXZ(ctx.player.x, ctx.player.z) === this.crowd.indoorXZ(n.x, n.z) &&
         ctx.set.ray(ctx.player.x, ctx.player.z, n.x, n.z, isTall) >= 1,
       standing: n => !!n.slot && this.crowd.slots.get(n.slot)?.kind === 'stand' && !n.path &&
-        !n.party.leaving && !n.hiddenUntil && n.mode === 'live' && !n.partying && this.crowd.byId(n.id) === n &&
+        !n.party.leaving && !n.hiddenUntil && n.mode === 'live' && !n.partying && !n.fan && this.crowd.byId(n.id) === n &&
         (n.act?.action === 'stand' || n.act?.action === 'stand-watch'),
       busy: () => !!ctx.hud.captionText || ctx.hud.repliesShown || ctx.hud.orderOpen || ctx.barHud.anySheet() || this.greet.active || this.party.withYou,
       nearby: n => {
@@ -354,6 +354,7 @@ export class BarLife {
       chips: (pair) => ctx.hud.replies(pair),
       attend: (n, to) => this.crowd.social.attend(n, to),
       hush: (id, on) => this.crowd.social.hush(id, 1, on),
+      fan: (members, by) => this.fanHello?.(members, by) ?? null,
     }, mulberry(hash32('greet', 7)));
     const side = (x: number, z: number) => this.crowd.indoorXZ(x, z);
     this.party = new PartyGuest<Npc>({
@@ -384,6 +385,10 @@ export class BarLife {
     // S3b: the friendships the device kept (yours and the regulars'), your reply chips, People here
     this.relsLoaded = this.crowd.social.load(this.save.social);
     ctx.hud.onReply = (i) => { if (!this.greet.reply(i) && !this.party.reply(i) && !this.visits.reply(i)) this.crowd.social.reply(i); };
+    // (owner, 2026-12-21: one default answer and "Type your own") the panel's own Type your own opens the chat box to
+    // whoever waits on you; closing the panel is "not now": the same path as no reply or walking away
+    ctx.hud.onType = () => { const n = this.crowd.social.exchangeWith; this.openChat(n ? n.id : null); };
+    ctx.hud.onDismiss = () => this.greet.dismiss() || this.party.dismiss() || this.visits.dismiss() || this.crowd.social.dismiss();
     bh.onPeople = () => this.crowd.social.openPeople();
     // (owner, 2026-12-08: the seamless HUD) Tonight's sheet, and a tap on the chat bubble over someone's head
     bh.onTonight = () => this.openTonight();
@@ -535,7 +540,7 @@ export class BarLife {
       this.drift += c.clock().live ? (dt / 60) * (this.timeScale - 1) : dMin;
       const T1 = this.clockMinute() + this.drift;
       this.simulate(T1 - this.T, dt);
-      if (!this.chat.open) this.visits.tick(dt, c.clock().open && c.view() !== 'overhead' && !c.hud.orderOpen &&
+      if (!this.chat.open) this.visits.tick(dt, !this.fanBusy() && c.clock().open && c.view() !== 'overhead' && !c.hud.orderOpen &&
         !c.barHud.anySheet() && !c.barHud.radialOpen && !this.games.mine && !c.player.path &&
         !this.crowd.social.exchange && !this.watching && !this.idCard.open);
       // (2026-12-16) the greeting (held while you type your answer) and the party guest
@@ -1090,7 +1095,7 @@ export class BarLife {
       case 'watch': case 'stand-watch': if (!c.clock().open) this.finish(a, 'closed'); break;
     }
   }
-  private songToast() { const n = ['Late Merge', 'Golden Hour on the 5', 'Katella Nights', 'Carpool Lane', 'Sundown Signal'][Math.floor(this.T) % 5]; this.tell(`Picked a song: "${n}" · KFWY 96.9`, 3); }
+  private songToast() { const n = ['Late Merge', 'Golden Hour on the 5', 'Katella Nights', 'Carpool Lane', 'Sundown Signal'][Math.floor(this.T) % 5]; this.tell(`Picked a song: "${n}" · on the jukebox`, 3); }
   private clipYou(name: ClipName) { const p = this.ctx.person(); if (p && !this.dancing) this.clips.play(p, name, { upper: !!this.ctx.player.seat || name === 'drink' || name === 'eat' }); }
   private finish(a: QueuedAction, why: string) {
     if (a.slot) this.res.release(a.slot, 'you');
@@ -1447,6 +1452,8 @@ export class BarLife {
     const n = this.crowd.byId(id); if (!n) return false;
     // (repair, 2026-12-16) the party guest has no menu while he dances about: a tap while he's asking you answers him
     // ("Nice moves!"); otherwise a short note
+    // (2026-12-21) a fan of Chad's is busy with her picture
+    if (n.fan) { this.tell(`${n.name} is busy taking a picture`, 2.5); return true; }
     if (n.partying) {
       if (this.party.guest === n && this.party.offering) return this.party.reply(0);
       this.tell(`${n.name} is busy dancing right now`, 2.5);
@@ -1507,8 +1514,13 @@ export class BarLife {
   private offeredBy(): Npc | null { return this.greet?.offering ? this.greet.speaker : this.party?.offering ? this.party.guest : null; }
   /** on foot and free: not overhead, in a sheet, a menu, a game, a seat, a Talk, your group, a screen you watch, the ID
    *  card or the chat box */
+  /** (2026-12-21, Chad's "Fan Club", fans.ts) the walk-by hello's fan greeting, and the emote running (the greeting, the
+   *  party guest and the visits wait while it does) */
+  fanHello: ((members: readonly Npc[], by: Npc) => { by: Npc; line: string } | null) | null = null;
+  fanBusy: () => boolean = () => false;
   private socialFree() {
     const c = this.ctx;
+    if (this.fanBusy()) return false;
     // (repair: not while you walk to a spot you tapped or up to someone you picked)
     return c.clock().open && c.view() !== 'overhead' && !c.hud.paused && !c.hud.orderOpen && !c.barHud.anySheet() && !c.barHud.radialOpen &&
       !this.games.mine && !c.player.seat && !c.player.path && !this.crowd.social.walkingUp && !this.crowd.social.exchange && !this.crowd.social.youIn &&
@@ -1527,7 +1539,7 @@ export class BarLife {
       let cx = 0, cz = 0, mine = false;
       for (const id of g.members) {
         if (id === 0) continue;
-        const n = S.npc(id); if (!n || n.partying || n.mode !== 'live' || !S.present(g, id)) continue;
+        const n = S.npc(id); if (!n || n.partying || n.fan || n.mode !== 'live' || !S.present(g, id)) continue;
         if (S.heldByYou(n)) mine = true;
         ms.push(n); cx += n.x; cz += n.z;
       }
@@ -1537,7 +1549,7 @@ export class BarLife {
       out.push({ id: g.id, members: ms, cx, cz });
     }
     if (party) for (const n of this.crowd.npcs) {
-      if (n.grp || n.partying || n.mode !== 'live' || n.path || n.hiddenUntil || n.party.leaving || n.act?.action === 'game' || S.heldByYou(n) || this.visits.visitor === n) continue;
+      if (n.grp || n.partying || n.fan || n.mode !== 'live' || n.path || n.hiddenUntil || n.party.leaving || n.act?.action === 'game' || S.heldByYou(n) || this.visits.visitor === n) continue;
       if (gs !== null && this.crowd.indoorXZ(n.x, n.z) !== gs) continue;
       out.push({ id: 100000 + n.id, members: [n], cx: n.x, cz: n.z });
     }
@@ -1550,7 +1562,7 @@ export class BarLife {
     let best: Npc | null = null, bs = -Infinity;
     for (const n of C.npcs) {
       // (repair: never someone a greeting has turned to you, or a group being greeted)
-      if (n.mode !== 'live' || n.path || n.party.leaving || n.hiddenUntil || n.partying || this.visits.visitor === n || S.heldByYou(n)) continue;
+      if (n.mode !== 'live' || n.path || n.party.leaving || n.hiddenUntil || n.partying || n.fan || this.visits.visitor === n || S.heldByYou(n)) continue;
       if (n.grp?.hush || S.attending(n)) continue;
       const sl = n.slot ? C.slots.get(n.slot) : null;
       if (!sl || sl.kind !== 'stand' || n.act?.action === 'game' || (n.grp && n.grp === S.youIn)) continue;
@@ -1610,6 +1622,8 @@ export class BarLife {
     const who = this.listener(to ?? this.visits.speaker?.id ?? this.offeredBy()?.id ?? null);
     const npc = who?.kind === 'npc' ? this.crowd.byId(who.id) : null;
     const r = npc ? this.visits.typed(npc, m.text, this.replies) : who ? this.replies.pick(m.text, true) : null;
+    // (2026-12-21) your own words in place of the conversation's default answer: its chips come down, they answer you
+    if (r && npc && this.crowd.social.exchangeWith === npc) this.crowd.social.typedEnd();
     if (r && npc && this.visits.speaker === npc) this.visits.respond(m.text, r.line);
     // (2026-12-16) a greeting's or the party guest's question answered in your own words
     else if (r && npc && this.greet.offering && this.greet.speaker === npc) this.greet.respond(m.text, r.line);

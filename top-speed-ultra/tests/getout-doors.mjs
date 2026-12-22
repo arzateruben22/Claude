@@ -49,7 +49,7 @@ const flag = (k) => process.argv.includes('--' + k);
 const third = flag('third'), chase = flag('chase'), reduced = flag('reduced'), kit = flag('kit'), vespera = flag('vespera'), neighbour = flag('neighbour');
 const variant = [third && 'third', chase && 'chase', reduced && 'reduced', kit && 'kit', vespera && 'vespera', neighbour && 'neighbour'].filter(Boolean).join('-');
 const name = `${tag}-${car}${variant ? '-' + variant : ''}`;
-const butterflyCar = car === 'rossini-scarlatta' || kit || vespera;
+const butterflyCar = car === 'rossini-scarlatta' || car === 'oc-hyper' || kit || vespera;
 const out = arg('out', 'control/anim/getout-2026-12-21');
 const only = arg('venues', 'lot57,stoppage').split(',');
 const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.GAME_HTML || 'dist/top-speed-ultra.html';

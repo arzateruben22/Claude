@@ -1,0 +1,75 @@
+{
+ "figures": 79,
+ "bodies": 21,
+ "flats": 58,
+ "moved": 10,
+ "walkers": 8,
+ "glides": [
+  {
+   "id": "f:npc3",
+   "who": "Will live walking game/do built",
+   "kind": "flat",
+   "t": 1.2667,
+   "moved": 0.33,
+   "dist": 17.4,
+   "legChange": 0
+  }
+ ],
+ "slides": [
+  {
+   "id": "b:08f83373",
+   "ratio": 0.087,
+   "walked": 5.34,
+   "slideMs": 0.113
+  },
+  {
+   "id": "b:481869a3",
+   "who": "you",
+   "ratio": 0.073,
+   "walked": 5.52,
+   "slideMs": 0.095
+  },
+  {
+   "id": "b:90efb1f8",
+   "who": "Will live lod2 walking",
+   "ratio": 0.078,
+   "walked": 1.04,
+   "slideMs": 0.101
+  },
+  {
+   "id": "b:606e77d5",
+   "who": "Frank live lod2 walking",
+   "ratio": 0.167,
+   "walked": 3.04,
+   "slideMs": 0.217
+  },
+  {
+   "id": "b:c415a892",
+   "who": "Henry live lod1 walking",
+   "ratio": 0.082,
+   "walked": 4.96,
+   "slideMs": 0.107
+  },
+  {
+   "id": "b:a48763c3",
+   "who": "Kevin live lod1 walking",
+   "ratio": 0.083,
+   "walked": 4.96,
+   "slideMs": 0.108
+  },
+  {
+   "id": "b:f4036f6b",
+   "who": "Luis live lod1 walking",
+   "ratio": 0.082,
+   "walked": 4.96,
+   "slideMs": 0.107
+  },
+  {
+   "id": "b:94c82198",
+   "who": "Ruby live lod1 walking",
+   "ratio": 0.1,
+   "walked": 4.96,
+   "slideMs": 0.13
+  }
+ ]
+}

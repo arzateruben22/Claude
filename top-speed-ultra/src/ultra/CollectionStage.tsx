@@ -11,7 +11,7 @@ import './atelier.css';
 
 export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Design;back:()=>void;fromPreview:boolean}){
   const [design,pick]=useState(initial), [view,change]=useState<View>('front');
-  const [message,note]=useState(''),[play,setPlay]=useState(0);
+  const [message,note]=useState(''),[play,setPlay]=useState(0),[moving,setMoving]=useState(false);
   const [,refresh]=useState(0),cv=useRef<HTMLCanvasElement>(null);
   const customer=isAppearance(design), vespera=design===VESPERA;
   const slot=vespera?'body':'paint', current=ultraSlot(slot), active=current===design;
@@ -31,6 +31,15 @@ export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Desig
     game.openStudy(canvas,car,design,view);
     return ()=>game.closeReveal();
   },[car,game,design,view,customer,owner,play]);
+  // "Skip animation" shows only while a camera move plays (owner, 2026-12-21: "What's the skip button for ?"): a light
+  // check four times a second, which stops once the move has ended; never under reduced motion (nothing moves then)
+  useEffect(()=>{
+    if(reduced()||(!customer&&!owner)){setMoving(false);return;}
+    const read=()=>{const on=game.studyPlaying;setMoving(on);return on;};
+    read();
+    const id=setInterval(()=>{if(!read())clearInterval(id);},250);
+    return ()=>clearInterval(id);
+  },[car,game,design,view,customer,owner,play]);
   const apply=()=>{
     if(!eligible&&!active)return;
     const complete=(ok:boolean)=>note(ok?(active?'Removed. Your previous paint is visible again.':'Equipped for Free Drive.'):'Your collection changed. Please try again.');
@@ -42,12 +51,14 @@ export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Desig
       <span>{customer?'Ultra collection':'Owner preview'}</span></div>
     <div className="oc-studio-grid">
       <div>
-        <canvas ref={cv} role="img" aria-label={title+' · '+view} />
+        <div className="oc-stage">
+          <canvas ref={cv} role="img" aria-label={title+' · '+view} />
+          {moving&&<button type="button" className="oc-skip" onClick={()=>{game.skipStudy();setMoving(false);}}>Skip animation <i aria-hidden="true">»</i></button>}
+        </div>
         <div className="oc-studio-row oc-views" role="group" aria-label="View">
           {actor('front','Front')}{actor('rear','Rear')}
           {vespera&&actor('doors','Butterfly doors')}
           {!customer&&!reduced()&&actor('roller','Rolling road')}
-          {!reduced()&&<button type="button" onClick={()=>game.skipStudy()}>Skip</button>}
         </div>
       </div>
       <div className="oc-studio-info">

@@ -90,7 +90,7 @@ const browser = await chromium.launch({ args: launchArgs }).catch(() => chromium
 // share these 4 cores, and under that load a boot has taken over 120 s (the boot check prints the real time)
 const BOOT_MS = 300000;
 // a fresh context (empty storage) with these settings saved, loaded to the main menu
-async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2, reducedMotion = null } = {}) {
+async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2, reducedMotion = null, init = null } = {}) {
   const ctx = await browser.newContext({ ...(phone
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dpr }
     : { viewport: { width: size[0], height: size[1] } }), ...(reducedMotion ? { reducedMotion } : {}) });
@@ -105,6 +105,7 @@ async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2,
   // over the save, and the check failed on the test's own plumbing. What the game saved is still read from storage)
   // (the menu's warm.html page is never given the group's settings)
   await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html') && localStorage.getItem('tsu.test.keep') !== '1' && window.name !== 'tsu.test.keep') localStorage.setItem('tsu.settings', JSON.stringify(s)); }, { ...base, ...settings });
+  if (init) await ctx.addInitScript(init);   // (a check's own script before the game's, e.g. the menu cars' canvas-memory stand-in)
   const page = await ctx.newPage();
   // software rendering shares the CPU with other renders and builds here: a click or a screenshot can wait a while
   // for a frame, so actions get four minutes instead of Playwright's 30 s (a check still fails on what it asserts)
@@ -140,7 +141,7 @@ const centreCar = async (page, id) => {
 };
 const menuCastLine = async (page) => { await openMore(page); const t = await page.locator('.mp-more .cast-pick-btn').textContent(); await openMore(page); return t ?? ''; };
 // Settings shows one category at a time: the rail's tab on a desktop, the dropdown on a phone
-const SET_KEYS = ['graphics', 'hud', 'world', 'driving', 'sound', 'testing'];
+const SET_KEYS = ['graphics', 'hud', 'world', 'driving', 'sound', 'testing', 'credits'];
 async function settingsSection(page, key) {
   const phone = await page.evaluate(() => getComputedStyle(document.querySelector('.s-pick')).display !== 'none');
   if (phone) await page.locator('.s-pick select').selectOption(key);
@@ -1348,10 +1349,35 @@ await group('boot', async (use) => {
     expect(r.endOff <= 0.001, `the baked ends are off the pass's: ${r.endAt}: npm run levels`);
     return `baked heights and ends (${r.trimmed} roads cut back) applied in ${r.baked.toFixed(0)} ms at boot, within ${(r.worst * 1000).toFixed(1)} mm and ${(r.endOff * 1000).toFixed(1)} mm of the passes' (which take ${r.passes.toFixed(0)} ms here)`;
   });
-  await check('menu credits the map data and has no Controls screen', async () => {
+  // (owner, 2026-12-21: "get rid of the freeway text at the bottom ... from the home page") the home page carries no
+  // map credit line any more. The credit stays in the game, as the map data's licence (ODbL) requires: Settings > Credits
+  // (in every build since), with the licence link, and the World Map's header.
+  await check('the home page has no map credit line; Settings > Credits carries the map credit (OpenStreetMap, Overture, ODbL, the licence link), the elevation, the music, the fonts and the libraries; the World Map keeps its credit; no Controls screen', async () => {
     const text = await page.locator('.overlay.menu').innerText();
-    expect(/OpenStreetMap contributors via Overture Maps \(ODbL\)/.test(text), 'no OSM/Overture credit');
+    expect(!/OpenStreetMap|Overture|ODbL|USGS|made in code/.test(text) && !(await page.locator('.mp-credit').count()), `the credit line is back on the home page: "${text.match(/[^\n]*(OpenStreetMap|Overture|ODbL|USGS|made in code)[^\n]*/)?.[0] ?? '.mp-credit'}"`);
     expect(!(await page.getByRole('button', { name: /^Controls$/ }).count()), 'a Controls button is back');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await settingsSection(page, 'credits');
+    const c = await page.locator('#set-credits').evaluate((el) => ({ text: el.innerText, links: [...el.querySelectorAll('a')].map((a) => a.href), visible: el.getBoundingClientRect().height > 0,
+      scrolls: (() => { const m = el.closest('.s-main, .sheet-scroll'); return !!m && getComputedStyle(m).overflowY !== 'visible'; })() }));
+    const need = ['Freeways, Anaheim streets and buildings', 'OpenStreetMap contributors', 'Overture Maps', 'ODbL 1.0', 'TomTom', 'Microsoft ML Buildings', 'ESA WorldCover', 'USGS', 'Traffic and weather are simulated', 'ElevenLabs', 'Open Font License', 'three.js', 'MIT'];
+    const missing = need.filter((w) => !c.text.includes(w));
+    expect(c.visible && !missing.length, `Settings > Credits is missing: ${missing.join(', ') || 'the panel itself'}`);
+    expect(c.links.includes('https://www.openstreetmap.org/copyright'), `no licence link: ${c.links.join(', ')}`);
+    // the iPhone app's shell is named in the app build only (tests/app-build.mjs checks it there)
+    expect(!/Capacitor/.test(c.text), 'the web build credits the iPhone app shell');
+    expect(c.scrolls, 'the Credits panel does not scroll');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await page.waitForSelector('#set-credits', { state: 'detached' });
+    // the World Map, where the map itself is shown, keeps its own line
+    await openMore(page);
+    await page.getByRole('button', { name: 'World Map', exact: true }).click();
+    await page.waitForSelector('.worldmap canvas');
+    const wm = await page.locator('.wm-head').innerText();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.waitForSelector('.worldmap', { state: 'detached' });
+    expect(/OpenStreetMap contributors via Overture Maps \(ODbL\)/.test(wm), `the World Map's header: "${wm.replace(/\s+/g, ' ')}"`);
+    return `home page: no credit line; Settings > Credits: ${need.length} of ${need.length} phrases and the licence link; World Map: "${wm.split('\n').pop()}"`;
   });
   // (owner, 2026-12-07: "make there be a new character display icon on the main menu") the character's round portrait on
   // the menu, clear of the car line, at least 44 px, and a tap opens the character picker. Since the menu's style of
@@ -2727,7 +2753,8 @@ await group('modes', async (use) => {
     });
     const before = { engine: 0.9 * 0.55, radio: 0.6 * 0.55 }, db = (x) => 20 * Math.log10(x);
     const gap0 = db(before.radio) - db(before.engine), gap1 = db(a.radio) - db(a.engine);
-    expect(Math.abs(a.engine - 0.6 * 0.55) < 0.01 && Math.abs(a.radio - 0.85 * 0.8) < 0.01, `graph gains engine ${a.engine.toFixed(3)}, radio ${a.radio.toFixed(3)} (context ${a.ctx})`);
+    // (the engine bus's trim 0.55 -> 0.46 with the owner's third ask, 2026-12-21: "lower the acceleration volume still")
+    expect(Math.abs(a.engine - 0.6 * 0.46) < 0.01 && Math.abs(a.radio - 0.85 * 0.8) < 0.01, `graph gains engine ${a.engine.toFixed(3)}, radio ${a.radio.toFixed(3)} (context ${a.ctx})`);
     expect(gap1 - gap0 > 8, `radio over engine ${gap0.toFixed(1)} dB before, ${gap1.toFixed(1)} dB after`);
     return `defaults engine 0.6 / radio 0.85 (bus 0.8) / Music 0.75; untouched old defaults move, moved sliders kept, a v7 save (engine 0.9, radio 0.45) loads engine 0.6, radio 0.45; graph: engine bus ${before.engine.toFixed(3)} → ${a.engine.toFixed(3)} (${(db(a.engine) - db(before.engine)).toFixed(1)} dB), radio bus ${before.radio.toFixed(3)} → ${a.radio.toFixed(3)} (+${(db(a.radio) - db(before.radio)).toFixed(1)} dB); radio over engine ${gap0.toFixed(1)} → ${gap1.toFixed(1)} dB`;
   });
@@ -3004,10 +3031,10 @@ await group('modes', async (use) => {
     expect(r.grew < 64 * 1024 && r.full && Math.abs(r.t - 60) < 1e-6, `the window: ${JSON.stringify(r)}`);
     return `worst difference from brute force ${Object.entries(r.worst).map(([k, [w]]) => `${k} ${w}`).join(', ')} mph; heap ${r.grew >= 0 ? '+' : ''}${r.grew} bytes over 1,000,000 steps`;
   });
-  await check('Settings: one category at a time (Graphics, HUD & Map, World, Driving, Sound, Testing), one line of help per control, Compare handling closed until asked for', async () => {
+  await check('Settings: one category at a time (Graphics, HUD & Map, World, Driving, Sound, Testing, Credits), one line of help per control, Compare handling closed until asked for', async () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const tabs = await page.locator('.s-rail .s-tab').allTextContents();
-    expect(JSON.stringify(tabs) === JSON.stringify(['Graphics', 'HUD & Map', 'World', 'Driving', 'Sound', 'Testing']), `tabs ${JSON.stringify(tabs)}`);
+    expect(JSON.stringify(tabs) === JSON.stringify(['Graphics', 'HUD & Map', 'World', 'Driving', 'Sound', 'Testing', 'Credits']), `tabs ${JSON.stringify(tabs)}`);
     const groups = [];
     for (const k of SET_KEYS) { await settingsSection(page, k); groups.push(await game(page, () => ({ n: document.querySelectorAll('.sgroup').length, id: document.querySelector('.sgroup').id, helps: document.querySelectorAll('.sgroup .help, .sgroup .toggle small').length })));  }
     expect(groups.every((g, i) => g.n === 1 && g.id === 'set-' + SET_KEYS[i]), `one section at a time: ${JSON.stringify(groups)}`);
@@ -7195,7 +7222,10 @@ await group('phone', async (use) => {
       expect(withRoute.drawn > 20 && withRoute.accent > 4 * none.accent + 30, `the map's accent pixels: ${none.accent} without a route, ${withRoute.accent} with one (${withRoute.drawn} route points)`);
       const hint = await game(page, () => ({ lit: document.querySelectorAll('.hud-nav-lanes:not([hidden]) i.on').length, all: document.querySelectorAll('.hud-nav-lanes:not([hidden]) i:not([hidden])').length, act: document.querySelector('.hud-nav-dist span')?.textContent }));
       expect(hint.lit >= 1 && hint.all > hint.lit && /Keep (left|right)/i.test(hint.act ?? ''), `lane hint ${JSON.stringify(hint)}`);
-      const auto = page.getByRole('button', { name: 'Auto-drive' });
+      // the button by its exact name: a looser match also finds the close button of the takeover notice ("Dismiss:
+      // Braking: Auto-drive off. You have control", Notices.tsx), which read as "after clearing: button 1" on the
+      // runs where that notice was still up (traced 2026-12-21)
+      const auto = page.getByRole('button', { name: 'Auto-drive', exact: true });
       expect(await auto.count() === 1 && await auto.getAttribute('aria-pressed') === 'false', 'no Auto-drive button with a route');
       // the HUD's DOM (the AUTO tag, the button's aria-pressed) is waited on as state, not counted frames: three frames
       // hold a HUD send only when frames run 33 ms or more, which a quiet machine beats
@@ -7765,7 +7795,7 @@ await group('phone', async (use) => {
     return { ctx, pg, errs };
   };
   // in the page: every visible notice's box, and which drive controls it overlaps; the safe-area bands it reaches into
-  const noticeGeometry = (pg, band) => game(pg, (band) => {
+  const noticeGeometryInPage = (band) => {
     const vis = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && !e.closest('[hidden]') && b.width > 0 && b.height > 0; };
     const R = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
     const notes = [...document.querySelectorAll('.notice, .toast')].filter(vis);
@@ -7778,7 +7808,8 @@ await group('phone', async (use) => {
       if (a.t < band.top || a.l < band.left || a.r > innerWidth - band.right || a.b > innerHeight - band.bottom) out.push(`${n.textContent.slice(0, 24)} ${JSON.stringify(a)}`);
     }
     return { n: notes.length, boxes: notes.map((e) => { const b = R(e); return [Math.round(b.l), Math.round(b.t), Math.round(b.r - b.l), Math.round(b.b - b.t)]; }), controls: controls.map((c) => c.className.split(' ')[0]), hits, out };
-  }, band);
+  };
+  const noticeGeometry = (pg, band) => game(pg, noticeGeometryInPage, band);
   await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: notices.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
     const { IPHONE_INSETS, setInsets } = await import('./safe-areas.mjs');
     const out = [];
@@ -7867,11 +7898,14 @@ await group('phone', async (use) => {
           await game(pg, () => window.__game.ev.toast('Could not copy · Select the text and copy it', 'info'));
           await pg.waitForTimeout(2500);   // (longer than its own 1.6 s: held, it neither shows nor times out)
           const inStore = await game(pg, () => document.querySelectorAll('.notice, .toast').length);
+          // (it lives 1.6 s once the store closes, so the page itself catches the first one, and whether the store was still
+          // up under it; read over another round trip on a loaded machine it had already gone: null, twice, 2026-12-21)
+          await game(pg, () => { window.__firstNotice = null; const iv = setInterval(() => { const n = document.querySelector('.notice, .toast'); if (n) { window.__firstNotice = { text: n.textContent, store: !!document.querySelector('.store-sheet, .store-panel') }; clearInterval(iv); } }, 30); });
           for (let i = 0; i < 4 && await game(pg, () => !!document.querySelector('.store-sheet, .store-panel')); i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); }
           const gone = await game(pg, () => !document.querySelector('.store-sheet, .store-panel'));
-          await pg.waitForSelector('.notice', { timeout: 30000 }).catch(() => {});
-          const after = await game(pg, () => document.querySelector('.notice')?.textContent ?? null);
-          expect(inStore === 0 && gone && after === 'Could not copy · Select the text and copy it', `store: ${inStore} drawn over the checkout; closed ${gone}; then ${JSON.stringify(after)}`);
+          await pg.waitForFunction(() => window.__firstNotice, null, { timeout: 30000 }).catch(() => {});
+          const after = await game(pg, () => window.__firstNotice);
+          expect(inStore === 0 && gone && after?.text === 'Could not copy · Select the text and copy it' && !after.store, `store: ${inStore} drawn over the checkout; closed ${gone}; then ${JSON.stringify(after)}`);
           out.push('the checkout is never covered: the notice showed after it closed');
         }
         await drive(pg, 'Free Drive');
@@ -7902,21 +7936,148 @@ await group('phone', async (use) => {
         expect(afterEsc === 0 && afterTap === 0, `still up: after Escape ${afterEsc}, after a tap ${afterTap}`);
         expect(errs.length === 0, errs.slice(0, 2).join(' | '));
         if (rm === 'no-preference') {
-          // the radio card open (docked under the instruments on an upright phone): its station notice is clear of it
+          // the radio card open (docked under the instruments on an upright phone): its station notice is clear of it.
+          // The game's own station notice lives 1.6 s (notices.ts durationOf), so it is raised, awaited and measured
+          // in ONE page call, as soon as its 0.26 s slide-in is over: with a fixed 400 ms wait and two more round
+          // trips, a loaded machine read the page after the notice had gone ("radio open: n 0", traced 2026-12-21)
           await game(pg, () => { window.__notices.clear(); document.querySelector('.tbtn.radio')?.click(); });
           await pg.waitForSelector('.radio-card', { timeout: 30000 });
-          await game(pg, () => window.__game.cycleRadio());
-          await pg.waitForSelector('.notice');
-          await pg.waitForTimeout(400);
-          const geo = await noticeGeometry(pg, { top: 0, left: 0, right: 0, bottom: 0 });
+          await pg.evaluate(`window.__noticeGeometry = ${noticeGeometryInPage.toString()}`);
+          const geo = await game(pg, async (band) => {
+            const t0 = performance.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+            window.__game.cycleRadio();
+            let el = null;
+            while (!(el = document.querySelector('.notice')) && performance.now() - t0 < 30000) await wait(16);
+            const shown = Math.round(performance.now() - t0);
+            if (el) await Promise.race([Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => 0))), wait(600)]);
+            return { ...window.__noticeGeometry(band), text: el?.textContent ?? null, shown, ms: Math.round(performance.now() - t0) };
+          }, { top: 0, left: 0, right: 0, bottom: 0 });
           expect(geo.n === 1 && geo.controls.includes('radio-card') && !geo.hits.length, `radio open: ${JSON.stringify(geo)}`);
-          out.push(`radio open: notice at ${JSON.stringify(geo.boxes[0])}, clear of the card`);
+          out.push(`radio open: notice "${geo.text}" at ${JSON.stringify(geo.boxes[0])}, clear of the card (up ${geo.shown} ms after the station changed, measured at ${geo.ms} ms)`);
         }
         out.push(`${rm}: ${r.anim} (${r.keyTransforms.length ? 'slides' : 'no transform'}), live regions not nested, the alert assertive`);
       } finally { await ctx.close(); }
     }
     return out.join('; ') + '; Escape and a tap dismiss; on the menu it is on top';
   });
+
+  // The menu's car pictures (owner, 2026-12-21 from his iPhone, v88: "Figure out why the cars wont display there - they do
+  // majority of the time but sometimes they don't"; owner-refs/images/popups-2026-12-21/menu-cars-missing-iphone.png):
+  // the hero (the live scene behind the car's name) and every card's still are really drawn, read back as pixels (not
+  // data-ready), on the first load, after a Free Drive and back, after a busted Pursuit and back, after a lost and
+  // restored WebGL context, when iOS has no canvas memory left (simulated: getContext('2d') answers null for a canvas
+  // that has none yet, as iOS Safari does past its total canvas memory) and once it is back, and with rAF throttled to
+  // 30 fps and timers clamped (Low Power Mode). Fresh pages of their own, so the group's page is left as it was.
+  {
+    // the stand-in for iOS's canvas memory: off until a check turns window.__cmFull on
+    const CM_HOOK = () => {
+      const gc = HTMLCanvasElement.prototype.getContext, has = new WeakSet(); window.__cmNulls = 0;
+      HTMLCanvasElement.prototype.getContext = function (t, o) { if (t === '2d' && window.__cmFull && !has.has(this)) { window.__cmNulls++; return null; } const c = gc.call(this, t, o); if (t === '2d' && c) has.add(this); return c; };
+    };
+    const THROTTLE = () => {
+      const raf = window.requestAnimationFrame.bind(window); let last = 0;
+      window.requestAnimationFrame = (fn) => raf(function tick(t) { if (t - last < 30) return raf(tick); last = t; fn(t); });
+      const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => st(f, Math.max(ms || 0, 50), ...a);
+    };
+    // in the page: each card's still and the hero, as pixels (the canvas-memory stand-in paused while it reads)
+    const menuCarsInPage = () => {
+      const g = window.__game, was = window.__cmFull; window.__cmFull = false;
+      try {
+        const cards = [...document.querySelectorAll('.mp-car .car-still')].map((c) => {
+          // lit: bright pixels; col: coloured ones (the car's paint, its lamps and wheels: the empty showroom a card is
+          // seeded with while its still is made is grey-blue and has almost none)
+          const x = c.getContext('2d'), d = x && c.width && c.height ? x.getImageData(0, 0, c.width, c.height).data : new Uint8ClampedArray(0); let lit = 0, col = 0, n = 0;
+          for (let i = 0; i < d.length; i += 16) {
+            n++; if (d[i + 3] > 200 && (d[i] + d[i + 1] + d[i + 2]) / 3 > 45) lit++;
+            if (d[i + 3] > 200 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 40) col++;
+          }
+          const r3 = (v) => (n ? Math.round((v / n) * 1000) / 1000 : 0);
+          return { car: c.closest('.mp-car')?.dataset.car, ready: c.dataset.ready === '1', lit: r3(lit), col: r3(col) };
+        });
+        let hero = 0;
+        const gl = g.renderer.getContext();
+        if (!gl.isContextLost()) {
+          g.draw(performance.now(), 0);
+          const src = g.renderer.domElement, p = document.createElement('canvas'); p.width = 64; p.height = 64;
+          const x = p.getContext('2d'); x.drawImage(src, 0, 0, src.width, src.height * 0.45, 0, 0, 64, 64);
+          const d = x.getImageData(0, 0, 64, 64).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if ((d[i] + d[i + 1] + d[i + 2]) / 3 > 30) lit++;
+          hero = Math.round((lit / 4096) * 1000) / 1000;
+        }
+        // (a card marked ready must show its car: the old build marked a card it drew nothing on)
+        const liar = cards.filter((c) => c.ready && (c.lit < 0.06 || c.col < 0.03)).map((c) => c.car);
+        return { cards, hero, liar, lost: gl.isContextLost(), q: g.showroomQueue, ok: cards.length >= 3 && cards.every((c) => c.ready && c.lit > 0.06 && c.col > 0.03) && hero > 0.15 };
+      } finally { window.__cmFull = was; }
+    };
+    const carsDrawn = async (pg, what, ms = 240000) => {
+      const t0 = Date.now(); let r = null;
+      while (Date.now() - t0 < ms) {
+        r = await game(pg, menuCarsInPage);
+        if (r.ok) return `${what}: hero ${r.hero}, cards lit/coloured ${r.cards.map((c) => `${c.lit}/${c.col}`).join(' ')}`;
+        await pg.waitForTimeout(1500);
+      }
+      throw new Error(`${what}: ${JSON.stringify(r)}`);
+    };
+    const backToMenu = async (pg) => { await game(pg, () => window.__game.setPaused(true)); await pauseToMenu(pg); };
+    const mc = await open({ phone: true, settings: { hudStyle: 'modern' }, init: CM_HOOK });
+    const pg = mc.page, shot = (n) => pg.screenshot({ path: path.join(OUT, `menu-cars-${n}.png`) });
+    try {
+      await check('menu cars: the hero and every card picture drawn on the first load (pixels, not data-ready)', async () => {
+        const r = await carsDrawn(pg, 'first load'); await shot('first'); return r;
+      });
+      await check('menu cars: drawn again after a Free Drive and back', async () => {
+        await drive(pg, 'Free Drive'); await frames(pg, 3); await backToMenu(pg);
+        const r = await carsDrawn(pg, 'after Free Drive'); await shot('free'); return r;
+      });
+      await check('menu cars: drawn again after a busted Pursuit and back', async () => {
+        await drive(pg, 'Pursuit'); await frames(pg, 3);
+        const over = await game(pg, () => { const g = window.__game; let t = 0; while (!g.over && t < 40) { g.pur.spawnT = 0; g.fastForward(0.5, { brake: 1 }, 0); t += 0.5; } return !!g.over; });
+        if (over) { await pg.waitForSelector('.result', { timeout: 120000 }); await pg.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click(); await pg.waitForSelector('.overlay.menu', { timeout: 120000 }); }
+        else await backToMenu(pg);
+        const r = await carsDrawn(pg, `after Pursuit (${over ? 'busted' : 'ended'})`); await shot('pursuit'); return r;
+      });
+      await check('menu cars: drawn again after the WebGL context is lost and restored', async () => {
+        await game(pg, () => { window.__mcLose = window.__game.renderer.getContext().getExtension('WEBGL_lose_context'); window.__mcLose.loseContext(); });
+        await pg.waitForFunction(() => window.__game.renderer.getContext().isContextLost(), null, { timeout: 60000 });
+        await pg.waitForTimeout(1000);
+        await game(pg, () => window.__mcLose.restoreContext());
+        await pg.waitForFunction(() => !window.__game.renderer.getContext().isContextLost(), null, { timeout: 120000 });
+        const r = await carsDrawn(pg, 'after context restore'); await shot('restored'); return r;
+      });
+      await check('menu cars: with no canvas memory left (iOS) no card claims a picture it lacks, the scene keeps drawing, and every picture comes back once memory frees', async () => {
+        const f0 = await game(pg, () => { window.__cmFull = true; window.__mcStill = 0; window.__mcOff = window.__game.onShowroomStill(() => { window.__mcStill++; }); window.__game.showroomStill('vela-e', 0x2a7f3c, true); return window.__game.frames; });
+        // the cards mounted afresh while no canvas can be had: back from a drive
+        await drive(pg, 'Free Drive'); await frames(pg, 3); await backToMenu(pg);
+        await pg.waitForTimeout(6000);
+        const full = await game(pg, menuCarsInPage), nulls = await game(pg, () => window.__cmNulls);
+        await shot('canvas-full');
+        expect(nulls > 0, 'the stand-in refused no canvas');
+        expect(!full.liar.length, `cards marked ready with nothing drawn: ${full.liar.join(', ')} ${JSON.stringify(full.cards)}`);
+        expect(full.hero > 0.15, `the scene behind the menu: ${full.hero}`);
+        // meanwhile each card shows its car's last good still as an image (an <img> isn't counted against canvas memory)
+        const backups = await game(pg, () => [...document.querySelectorAll('.mp-car')].map((c) => { const i = c.querySelector('.mp-car-img .car-still-img'); return !!i && i.complete && i.naturalWidth > 0; }));
+        expect(backups.length >= 3 && backups.every(Boolean), `cards without their last good still meanwhile: ${JSON.stringify(backups)}`);
+        expect(!mc.errors.length, `page errors with no canvas memory: ${mc.errors.slice(0, 3).join(' | ')}`);
+        await game(pg, () => { window.__cmFull = false; });
+        const r = await carsDrawn(pg, 'memory back', 180000);
+        // the still asked for while canvases were refused is made once they are not (not dropped from the queue)
+        await pg.waitForFunction(() => !!window.__game.showroomStill('vela-e', 0x2a7f3c), null, { timeout: 180000, polling: 2000 });
+        await game(pg, () => window.__mcOff());
+        await shot('canvas-back');
+        const after = await game(pg, () => document.querySelectorAll('.mp-car-img .car-still-img').length);
+        expect(after === 0, `${after} stand-in images left once the canvases drew`);
+        return `${nulls} canvases refused, no card marked ready blank, each showed its last good still as an image, hero ${full.hero}; ${r}`;
+      });
+      await check('menu cars: no page errors on the menu cars page', () => { expect(!mc.errors.length, mc.errors.slice(0, 3).join(' | ')); });
+    } finally { await mc.ctx.close(); }
+    await check('menu cars: drawn with rAF throttled to 30 fps and timers clamped (Low Power Mode)', async () => {
+      const lp = await open({ phone: true, settings: { hudStyle: 'modern' }, init: THROTTLE });
+      try {
+        const r = await carsDrawn(lp.page, 'throttled'); await lp.page.screenshot({ path: path.join(OUT, 'menu-cars-throttled.png') });
+        expect(!lp.errors.length, lp.errors.slice(0, 3).join(' | '));
+        return r;
+      } finally { await lp.ctx.close(); }
+    });
+  }
 });
 
 // the driving HUD with a destination set (owner, 2026-11-09, "lets fix the interface when i choose a destiantion", with
@@ -8127,7 +8288,7 @@ await group('launch', async (use) => {
     await settingsSection(page, 'sound');
     const same = await game(page, () => ({ tabs: [...document.querySelectorAll('.panel.settings .s-rail .s-tab')].map((t) => t.textContent), done: !!document.querySelector('.panel.settings .set-foot .done'), themed: !!document.querySelector('.overlay.themed .panel.settings'),
       radio: (() => { const i = [...document.querySelectorAll('#set-sound input[role="switch"]')][0]; return i ? { on: i.checked, disabled: i.disabled, label: i.closest('label').innerText.split('\n')[0] } : null; })() }));
-    expect(JSON.stringify(same.tabs) === JSON.stringify(['Graphics', 'HUD & Map', 'World', 'Driving', 'Sound', 'Testing']) && same.done && same.themed, `Settings from the pause screen: ${JSON.stringify(same)}`);
+    expect(JSON.stringify(same.tabs) === JSON.stringify(['Graphics', 'HUD & Map', 'World', 'Driving', 'Sound', 'Testing', 'Credits']) && same.done && same.themed, `Settings from the pause screen: ${JSON.stringify(same)}`);
     expect(same.radio && same.radio.label === 'Radio' && !same.radio.disabled, `the radio's switch in Settings > Sound while driving: ${JSON.stringify(same.radio)}`);
     await settingsSection(page, 'graphics');
     await page.locator('.panel.settings').getByRole('button', { name: 'Feedback', exact: true }).click();
@@ -8379,7 +8540,7 @@ await group('store', async (use) => {
       await p.locator('.ur nav button').filter({ hasText: 'Cases' }).click();
       await p.waitForSelector('.ur-odds .ur-tempesta');
     };
-    const read = (p) => p.evaluate(() => { const t = document.querySelector('.ur-tempesta'); return { sr: t?.querySelector('[data-tempesta-sr]')?.textContent ?? '', vis: (t?.querySelector('[aria-hidden="true"]')?.textContent ?? '').replace(/\s+/g, ' '), role: t?.getAttribute('role'), label: t?.getAttribute('aria-label'), state: t?.dataset.tempesta, wide: document.querySelector('.ur').scrollWidth > document.querySelector('.ur').clientWidth + 1, rows: [...document.querySelectorAll('.ur-odds>div>span')].map((e) => e.textContent) }; });
+    const read = (p) => p.evaluate(() => { const t = document.querySelector('.ur-tempesta'); return { sr: t?.querySelector('[data-tempesta-sr]')?.textContent ?? '', vis: [...(t?.children ?? [])].filter((e) => !e.matches('[data-tempesta-sr]')).map((e) => e.textContent).join(' ').replace(/\s+/g, ' '), role: t?.getAttribute('role'), label: t?.getAttribute('aria-label'), state: t?.dataset.tempesta, wide: document.querySelector('.ur').scrollWidth > document.querySelector('.ur').clientWidth + 1, rows: [...document.querySelectorAll('.ur-odds>div>span')].map((e) => e.textContent) }; });
     const shot = (p, name) => p.screenshot({ path: path.join(FR, name), timeout: FRAMES_MS });
     const scrollTo = (p, sel) => p.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center' }), sel);
     const out = [];
@@ -8410,6 +8571,16 @@ await group('store', async (use) => {
       expect(a.state === 'open' && a.role === 'group' && a.label === 'Tempesta odds and guarantee' && !a.wide, `card: ${JSON.stringify(a)}`);
       expect(a.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 3% on the next case. Counter 0 of 4. Guaranteed by case 4. Most it can take: 4 more cases (1 already in your stock) · 450 gems · ≈$4.50, or one $4.99 gem pack with your balance. Never sold directly for money, gems or credits.', `screen reader: ${a.sr}`);
       expect(/3% on the next case/.test(a.vis) && /Counter 0 \/ 4 · guaranteed by case 4/.test(a.vis) && /never sold directly for money, gems, Style Credits or cash/.test(a.vis) && a.rows.some((r) => /Tempesta 3%/.test(r)), `visible: ${a.vis} | rows ${a.rows.join(' / ')}`);
+      // the menus pass (owner, 2026-12-21, "make the menus more aesthetic") moved the explanations into a collapsed "How it
+      // works"; the figures must stay on screen at 390 without opening anything: every tier's odds, the Tempesta's chance,
+      // its counter (text and pips), its most-it-can-take with the cost, and both guarantee counters with their "at most"
+      const seen = await p.evaluate(() => {
+        const on = (e) => !!e && e.checkVisibility() && !e.closest('details:not([open])') && e.getBoundingClientRect().width > 0;
+        const txt = (sel) => { const e = document.querySelector(sel); return on(e) ? e.textContent.replace(/\s+/g, ' ') : null; };
+        return { odds: [...document.querySelectorAll('.ur-odds>div>b strong')].filter(on).map((e) => e.textContent), chance: txt('[data-tempesta-chance]'), counter: txt('[data-tempesta-counter]'), pips: [...document.querySelectorAll('.ur-pips i')].filter(on).length, most: txt('[data-tempesta-most]'), guarantees: [...document.querySelectorAll('[data-guarantee]')].filter(on).map((e) => e.textContent.replace(/\s+/g, ' ')), closed: [...document.querySelectorAll('.ur-odds details')].every((d) => !d.open), wide: document.querySelector('.ur-scroll').scrollWidth > document.querySelector('.ur-scroll').clientWidth + 1 };
+      });
+      expect(seen.odds.join(' ') === '60% 30% 9% 1%' && seen.chance === '3% on the next case' && seen.counter === 'Counter 0 / 4 · guaranteed by case 4' && seen.pips === 4 && /^Most it can take4 more cases450 gems · ≈\$4\.50/.test(seen.most) && seen.guarantees.length === 2 && /0\/8 misses.*8 more1,200 gems · ≈\$12\.00/.test(seen.guarantees[0]) && /0\/24 misses.*24 more3,600 gems · ≈\$36\.00/.test(seen.guarantees[1]) && seen.closed && !seen.wide, `visible without opening "How it works" at 390: ${JSON.stringify(seen)}`);
+      out.push(`390 on screen: odds ${seen.odds.join('/')}, ${seen.chance}, ${seen.counter}, ${seen.pips} pips, "${seen.most}"`);
       await scrollTo(p, '.ur-tempesta');
       await shot(p, 'cases-odds-390x844.png');
       // the purchase review (no gems: short, and the disclosure still comes first)
@@ -9806,21 +9977,25 @@ const ECON_VIEW = async (page, name) => {
 };
 async function econMenu(page, tag) {
   // the menu's Founders' Road widget at 87 / 400 mi and a 3:10 chase, the goals and passport panel, and the garage's miles gates
-  await check(`economy ${tag}: the menu shows "87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar", a bar per goal and the days to Mar 31, 2027`, async () => {
+  // (owner, 2026-12-21: "take off the eta for days on it too") the card has no "N days left" chip any more, and
+  // ("Yes remove the closing date", the same day) the road has no end date: nothing on the card names one
+  await check(`economy ${tag}: the menu shows "87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar", a bar per goal, no days countdown and no closing date`, async () => {
     await game(page, () => { const g = window.__game; g.progress.s.points = 312.4; g.progress.s.miles = 87; g.progress.s.hyper.chase = 190; g.progress.s.announced = ['rossini-gt', 'rossini-brio']; g.profile.setEarnedCars(g.progress.earnedCars()); g.profile.p.credits = 640; });
     await page.waitForSelector('[data-pg="hypercar"]');
     await page.waitForFunction(() => /87 \/ 400 mi · Heat 5 chase 3:10 \/ 4:00 to the OC Hypercar/.test(document.querySelector('[data-pg="hypercar-text"]')?.textContent ?? ''), null, { timeout: 10000 });
     const r = await game(page, () => { const e = document.querySelector('[data-pg="hypercar"]'), b = e.querySelector('.pg-bar i'), bb = e.getBoundingClientRect(), m = document.querySelector('[data-pg="miles"]');
-      return { text: e.querySelector('[data-pg="hypercar-text"]').textContent, chip: e.querySelector('.pg-chip').textContent, w: b.style.width, box: { x: bb.x, y: bb.y, w: bb.width, h: bb.height }, vw: innerWidth, vh: innerHeight, miles: m?.textContent ?? '', note: e.textContent };
+      return { text: e.querySelector('[data-pg="hypercar-text"]').textContent, chip: e.querySelector('.pg-chip')?.textContent ?? '', daysChip: !!document.querySelector('[data-pg="days-left"]'), w: b.style.width, box: { x: bb.x, y: bb.y, w: bb.width, h: bb.height }, vw: innerWidth, vh: innerHeight, miles: m?.textContent ?? '', note: e.textContent };
     });
-    expect(r.text === '87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar' && /\d+ days? left/.test(r.chip), `widget: ${JSON.stringify(r)}`);
+    expect(r.text === '87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar', `widget: ${JSON.stringify(r)}`);
+    expect(r.chip === '' && !/\b(days?|hours?) left\b/i.test(r.note) && !r.daysChip, `a countdown is back on the card: chip "${r.chip}", ${r.note.slice(0, 200)}`);
+    expect(!/2027|until|clos(es|ed)/i.test(r.note), `a closing date is back on the card: ${r.note.slice(0, 240)}`);
     expect(Math.abs(parseFloat(r.w) - 21.75) < 0.5, `miles bar ${r.w}`);
-    // the widget is the free goal: a countdown, and no purchase line beside it (the Founder Edition is in the Store only)
+    // the widget is the free goal: no purchase line beside it (the Founder Edition is in the Store only)
     expect(/Earn it free by driving/.test(r.note) && !/Founder Edition|get the|buy|\$|price|in the Store|while it lasts/i.test(r.note), `widget copy has a purchase pitch or lacks the free line: ${r.note.slice(0, 240)}`);
     expect(r.box.x >= 0 && r.box.x + r.box.w <= r.vw + 1 && r.box.w > 150, `box ${JSON.stringify(r.box)}`);
     await ECON_SCROLL(page, '[data-pg="hypercar"]');
     await ECON_VIEW(page, `econ-menu-${tag}.png`);
-    return `"${r.text}", ${r.chip}, bar ${r.w}, ${r.miles}; widget ${Math.round(r.box.w)} x ${Math.round(r.box.h)} at (${Math.round(r.box.x)}, ${Math.round(r.box.y)})`;
+    return `"${r.text}", no countdown chip, bar ${r.w}, ${r.miles}; widget ${Math.round(r.box.w)} x ${Math.round(r.box.h)} at (${Math.round(r.box.x)}, ${Math.round(r.box.y)})`;
   });
   await check(`economy ${tag}: the goals panel lists three goals, the weekly challenge and the streak, with honest copy`, async () => {
     // the way in: on a desktop the widget's own button (the rail's Goals button is laid out but not seen at 1280 x 720); on
@@ -9962,7 +10137,7 @@ await group('economy', async (use) => {
     expect(r.had && r.still && r.unseen.join() === 'rossini-brio' && r.saved.includes('rossini-brio'), JSON.stringify(r));
     return `at ${r.miles.toFixed(2)} mi: toast "${r.toasts.find((t) => /Unlocked/.test(t))}", the Brio is in the garage and stays through a store sync, saved`;
   });
-  await check('economy: Founders\' Road (400 active miles and a 4:00 Heat 5 Pursuit run, by Mar 31, 2027) unlocks the standard OC Hypercar for good, and a store sync does not take it', async () => {
+  await check('economy: Founders\' Road (400 active miles and a 4:00 Heat 5 Pursuit run, no end date) unlocks the standard OC Hypercar for good, and a store sync does not take it', async () => {
     const r = await game(page, () => {
       const g = window.__game, pr = g.progress;
       pr.s.points = 0; pr.s.miles = 399.9; pr.s.hyper.earnedAt = null; pr.s.hyper.chase = 0; window.__econToasts.length = 0;

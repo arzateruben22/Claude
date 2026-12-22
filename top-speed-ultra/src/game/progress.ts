@@ -55,14 +55,13 @@ export function tierOf(density: string, mode: string = 'survival'): Tier {
   return density === 'light' ? 'easy' : density === 'heavy' || density === 'expert' || density === 'extreme' ? 'extreme' : 'medium';
 }
 
-/** Founders' Road: two goals by Mar 31, 2027 (Pacific; moved from Dec 31, 2026 with the founder window, owner
- *  2026-12-15) unlock the OC Hypercar for free, forever. Owner, 2026-12-15: "make the oc hypercar have both a high timed
+/** Founders' Road: two goals unlock the OC Hypercar for free, forever. No end date (owner, 2026-12-21: "Yes remove the
+ *  closing date"; it had been Mar 31, 2027). Owner, 2026-12-15: "make the oc hypercar have both a high timed
  *  5 star police chase and x amount of miles driven" (in place of 500 Road Points); the owner set the numbers the same evening: 400 active miles, and one Pursuit run
  *  that lasts 4:00 with the heat at its top, Heat 5 (it reaches 5 at 2:00, so that's 2 minutes at the top). A run
  *  continued with a rewarded ad never counts. Road Points still add up; they no longer open the car. */
-export const FOUNDERS = { miles: 400, chaseSecs: 240, chaseHeat: 5, until: '2027-03-31T23:59:59-07:00', car: 'oc-hyper' };
+export const FOUNDERS = { miles: 400, chaseSecs: 240, chaseHeat: 5, car: 'oc-hyper' };
 const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
-export const foundersEnd = () => new Date(FOUNDERS.until).getTime();
 
 /** cash per active mile at speed, on top of a run's own pay (modest, tunable): above 150 mph, and again above 200 mph */
 export const SPEED_CASH = { over150: 6, over200: 10 };
@@ -371,21 +370,20 @@ export class Progress {
     if (was < FOUNDERS.chaseSecs && secs >= FOUNDERS.chaseSecs) this.save();
     this.hyperCheck();
   }
-  /** both goals met before the window closes: the free OC Hypercar, once */
+  /** both goals met, whenever that is: the free OC Hypercar, once */
   private hyperCheck() {
-    if (this.s.hyper.earnedAt || this.s.miles < FOUNDERS.miles || this.s.hyper.chase < FOUNDERS.chaseSecs || this.now() > foundersEnd()) return;
+    if (this.s.hyper.earnedAt || this.s.miles < FOUNDERS.miles || this.s.hyper.chase < FOUNDERS.chaseSecs) return;
     this.s.hyper.earnedAt = this.now(); this.s.unseen.push(FOUNDERS.car); this.save();
     this.emit({ type: 'hypercar', miles: this.s.miles, chase: this.s.hyper.chase });
   }
   founders() {
-    const now = this.now(), end = foundersEnd(), earned = !!this.s.hyper.earnedAt, over = now > end;
-    const left = Math.max(0, end - now), days = Math.floor(left / 86400000), hours = Math.floor((left % 86400000) / 3600000);
+    const earned = !!this.s.hyper.earnedAt;
     const miles = Math.min(FOUNDERS.miles, Math.floor(this.s.miles)), chase = Math.min(FOUNDERS.chaseSecs, this.s.hyper.chase);
     const milesFrac = Math.min(1, this.s.miles / FOUNDERS.miles), chaseFrac = Math.min(1, this.s.hyper.chase / FOUNDERS.chaseSecs);
     const milesText = `${miles} / ${FOUNDERS.miles} mi`, chaseText = `Heat 5 chase ${clock(chase)} / ${clock(FOUNDERS.chaseSecs)}`;
     return { miles, milesGoal: FOUNDERS.miles, milesFrac, milesDone: milesFrac >= 1, chase, chaseGoal: FOUNDERS.chaseSecs, chaseFrac, chaseDone: chaseFrac >= 1,
-      milesText, chaseText, frac: (milesFrac + chaseFrac) / 2, earned, missed: over && !earned, open: !over && !earned, days, hours,
-      text: earned ? 'OC Hypercar unlocked: yours for good' : over ? "Founders' Road closed on Mar 31, 2027" : `${milesText} · ${chaseText} to the OC Hypercar` };
+      milesText, chaseText, frac: (milesFrac + chaseFrac) / 2, earned, open: !earned,
+      text: earned ? 'OC Hypercar unlocked: yours for good' : `${milesText} · ${chaseText} to the OC Hypercar` };
   }
   hypercarEarned() { return !!this.s.hyper.earnedAt; }
   /** the cars this profile holds because of its progress: the miles' cars (not the Rossini GT, the starter that takes a slot) and the earned Hypercar */
