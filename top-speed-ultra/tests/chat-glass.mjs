@@ -86,6 +86,10 @@ async function talk(v, s) {
       await sized(`${at}: typing`, page, '#chatBox .cg-type', { ...safe, b: 0 });
       const t = await page.evaluate(() => ({ b: document.querySelector('#chatBox .cg-type').getBoundingClientRect().bottom, h: innerHeight, panel: getComputedStyle(document.getElementById('talkPanel')).display }));
       check(`${at}: the typing box sits just over the keyboard, the panel gone`, t.b <= t.h - KEYBOARD[s] && t.b > t.h - KEYBOARD[s] - 24 && t.panel === 'none', `ends ${Math.round(t.h - KEYBOARD[s] - t.b)} px over it`);
+      if (v === 'vv') {
+        const cut = await page.evaluate(() => { const T = document.querySelector('#chatBox .cg-type').getBoundingClientRect(); return [...document.querySelectorAll('#speech .say.on')].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > T.top && r.top < T.bottom && r.left < T.right && r.right > T.left; }).map((e) => e.textContent); });
+        check(`${at}: no bubble is cut by the typing box`, !cut.length, cut.join('; '));
+      }
       await threeBlurs(`${at}: typing`, page);
       await read(`${at}: typing`, page, TYPE);
       await untype(page);

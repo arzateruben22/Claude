@@ -104,7 +104,7 @@ export const promptBar = (page, { outdoor = false, view = 'first' } = {}) => pag
     const err = (y) => { o.look(y, -5); o.stepFrames(1, 1 / 30); const p = o.project(sp.u, sp.v, 1.5); return p.front ? Math.abs(p.x - innerWidth / 2) : 1e9; };
     for (let y = 0; y < 360; y += 10) { const e = err(y); if (!best || e < best.e) best = { y, e }; }
     for (let y = best.y - 9; y <= best.y + 9; y++) { const e = err(y); if (e < best.e) best = { y, e }; }
-    o.look(best.y, -5); o.stepFrames(2, 1 / 30);
+    o.look(best.y, -5); o.stepFrames(12, 1 / 30);      // (the crowd draws them in full again after the sweep)
     if (!up()) { tried.push([n.name, 'talk ended']); continue; }
     const cap = document.getElementById('caption'), who = cap.querySelector('b')?.textContent ?? '', e = o.project(sp.u, sp.v, 1.6);
     const seen = others.map((m) => ({ id: m.id, name: m.name, kind: m.kind, p: o.project(m.u, m.v, 1.6), d: +Math.hypot(m.u - o.pos().u, m.v - o.pos().v).toFixed(1) })).filter((m) => m.kind === 'guest' && m.p.front && m.p.x > 20 && m.p.x < innerWidth - 20);

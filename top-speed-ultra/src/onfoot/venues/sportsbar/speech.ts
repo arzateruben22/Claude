@@ -219,6 +219,8 @@ export class Speech {
       const k = this.ord[q], e = this.es[k], w = e.w, h = e.h;
       let x = Math.max(left, Math.min(right - w, this.hx[k] - w / 2));
       const top = c.topBottom(x) + 6;
+      // no room for it between the top row and the foot (sideways, over the typing box and the keyboard): it waits
+      if (bot - h < top) { this.ok[k] = 0; continue; }
       // the tail's tip at the head point: the box 10 px over it
       let y = this.hy[k] - 10 - h;
       y = Math.max(top, Math.min(bot - h, y));
