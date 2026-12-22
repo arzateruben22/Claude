@@ -22,7 +22,7 @@ const f1 = (x) => x.toFixed(1), DEG = 180 / Math.PI;
 const net = await Network.load();
 
 // a run: the car down the middle of a real freeway at `v`, the show drawn at `fps`
-function world({ label = 'I-405 North', at = 0.12, v = 55, day = 0, still = false, high = true, street = false, aspect = 0.46 } = {}) {
+function world({ label = 'I-405 North', at = 0.12, v = 55, day = 0, still = false, high = true, street = false, aspect = 0.46, outside = false } = {}) {
   const path = net.mains.find((p) => p.label === label), scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x0b111c, 200, 1500); scene.background = new THREE.Color(0x0b111c);
   const cols = () => new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
   const sky = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: { skyGain: { value: 1 }, skySat: { value: 1 }, skyGlow: { value: new THREE.Color(0, 0, 0) } } }));
@@ -30,7 +30,7 @@ function world({ label = 'I-405 North', at = 0.12, v = 55, day = 0, still = fals
   const X = new Chase(), air = new AirShow(), cam = new THREE.PerspectiveCamera(90, aspect, 0.05, 2700), rootAt = new THREE.Vector3(), A = { x: 0, y: 0, z: 0, h: 0 };
   X.reset({ seed: 5, heat: 1, top: 94, mass: 1480 });
   const view = { path, s: path.len * at, d: path.laneCenter(2), v, vd: 0, rel: 0, psi: 0, x: 0, y: 0, z: 0, altitude: 0 }, T = { cars: [], classes: [{ len: 4.6 }] };
-  const F = { chase: X, view, traffic: T, env, scene, camera: cam, root: rootAt, show: true, street, high, retro: false, hdr: true, still, outside: false };
+  const F = { chase: X, view, traffic: T, env, scene, camera: cam, root: rootAt, show: true, street, high, retro: false, hdr: true, still, outside };
   const place = () => { path.at(view.s, view.d, A); view.x = A.x; view.y = A.y; view.z = A.z; view.psi = A.h; rootAt.set(A.x, A.y, A.z); cam.position.set(A.x, A.y + 1.15, A.z); cam.rotation.set(0, A.h + Math.PI, 0, 'YXZ'); cam.updateMatrixWorld(); };
   const step = (dt, rules = true) => { X.t += dt; view.s += v * dt; place(); if (rules) { X.light.tick(dt, X.heat, view, T, null); const e = X.jets.tick(dt, X.t, false); if (X.jets.open > 0 && e === 'boom') w.boom = X.t; } air.frame(F, dt); };
   const w = { X, air, view, F, T, env, scene, cam, step, boom: -1, elev: (o) => Math.atan2(o.y - (view.y + 1.15), Math.hypot(o.x - view.x, o.z - view.z)) * DEG, ahead: (o) => (o.x - view.x) * Math.sin(view.psi) + (o.z - view.z) * Math.cos(view.psi) };
@@ -62,6 +62,20 @@ check('the jets come from behind, are over you on the boom and never before it, 
   expect(res.length === 3, `${res.length} passes`);
   for (const x of res) { expect(Math.abs(x[0]) < 6, `${f1(x[0])} m off at the boom`); expect(x[1] > 25 && x[1] < 45, `${f1(x[1])} m up`); expect(x[2] > 3, `in clear view ${f1(x[2])} s`); }
   expect(first < -150, `first behind you at ${f1(first)} m`); return `${res.map((x) => `${f1(x[0])} m along, ${f1(x[1])} m up, in view ${f1(x[2])} s`).join(' · ')}`;
+});
+check('within half a second of the boom a jet is in clear view in every view: under the mirror and the roof, over the road, inside the picture', () => {
+  // (what each view shows over the horizon, and to the side, in degrees, from the pictures; the camera's place behind and above the car)
+  const note = [];
+  for (const [name, aspect, outside, back, up, top, wide] of [['portrait chase', 0.46, true, 9.6, 3.4, 20, 22], ['portrait seat', 0.46, false, 0, 1.15, 8, 24], ['landscape chase', 2.16, true, 7.5, 2.9, 7.5, 40], ['landscape seat', 2.16, false, 0, 1.15, 8.5, 32]]) for (const v of [45, 90]) {
+    const w = world({ v, aspect, outside }); w.X.setHeat(5); let u = -1; for (let i = 0; i < 60 * 60 && u < 0; i++) { w.step(1 / 60); const P = w.air.jets; if (P.state !== 'out') continue; expect(P.u < 1, `${name}: never`);
+      if ([P.a, P.b].some((o) => { const a = w.ahead(o) + back, side = Math.sqrt(Math.max(0, Math.hypot(o.x - w.view.x, o.z - w.view.z) ** 2 - w.ahead(o) ** 2)), e = Math.atan((o.y - w.view.y - up) / a) * DEG; return a > 15 && e < top && e > 2 && Math.atan(side / a) * DEG < wide; })) u = P.u; }
+    expect(u >= 0 && u <= 0.5, `${name} at ${v} m/s: ${u.toFixed(2)} s`); if (v === 90) note.push(`${name} ${u.toFixed(2)} s`);
+  }
+  return note.join(', ');
+});
+check('under a bridge at the boom the pass waits for you to come out, never longer than 0.8 s', () => {
+  const at = (under) => { const w = world({ v: 60 }); w.X.setHeat(5); let t = 0; for (let i = 0; i < 60 * 60; i++) { const P = w.air.jets; w.X.light['under'] = under && P.state === 'out' && t < 3; w.step(1 / 60, P.state !== 'out'); if (P.state === 'out') { t += 1 / 60; if (P.u > 0.6) return t; } } return -1; };
+  const a = at(false), b = at(true); expect(a > 0 && b - a > 0.6 && b - a < 0.9, `${a} s, under a bridge ${b} s`); return `${f1(b - a)} s later`;
 });
 check('nothing stands in front of the road: every aircraft keeps well over the horizon, on bends too', () => {
   let cop = 90, news = 90, jet = 90;

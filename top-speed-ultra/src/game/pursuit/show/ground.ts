@@ -16,7 +16,7 @@ import { clamp } from '../../util';
 import { CHASE } from '../table';
 import type { Chase } from '../Chase';
 import { canGeometry, stripGeometry, suvGeometry, triangles, truckGeometry } from './groundModels';
-import { FIRE, GLOW, GroundFx, JET, LINE, PLUME, POOL, SMOKE, SPARK } from './groundFx';
+import { FADE_M, FIRE, GLOW, GroundFx, JET, LINE, NOZZLE_M, PLUME, POOL, SMOKE, SPARK } from './groundFx';
 import { Convoy, ROOF, unitGeometry, unitMaterial, type SceneCtx } from './convoy';
 import type { Network } from '../../world/Network';
 import type { StreetGraph } from '../../anaheim/StreetGraph';
@@ -27,12 +27,15 @@ const FLARE_GAP = 9;                       // m between the flares that lead up 
 const POP = 0.35;                          // s: a taken canister bursts (Cans.ts lets it go after as long)
 export const LOOK = {
   fov: [0, 7, 8.5, 10] as const,           // degrees the view opens while a nitro burns, by its place in a chain
+  seat: [0, 11, 13, 15] as const,          // and from the driver's seat, where it is all you see of it
   roll: 0.011,                             // rad the view leans with the wobble of lost tyres
 };
 export interface GroundCtx {
   dt: number; time: number; day: number; retro: boolean; low: boolean; still: boolean;      // still: reduced motion
   height: number;                          // the picture's height (CSS px)
   root: THREE.Vector3; psi: number; vx: number; vy: number; traffic: Traffic; eye: THREE.Vector3;
+  wide?: boolean;                          // the picture is wider than high
+  seat?: boolean;                          // the camera is in the car (or on its hood), looking ahead
   net?: Network | null; streets?: StreetGraph | null;      // the freeways, and Anaheim's streets while you are on them
 }
 
@@ -54,9 +57,9 @@ export class GroundShow {
   private readonly barAt = new Float32Array(UNITS * 3);    // where each unit's light bar is, in the scene
   private prime = 4;                                       // frames left in which every program is drawn once
   private time = 0; private still = false;
-  private smokeT = 0; private sparkT = 0; private rushT = 0; private streakT = 0; private brakeT = 0;
+  private smokeT = 0; private sparkT = 0; private rushT = 0; private streakT = 0; private brakeT = 0; private dustT = 0;
   private wasFlat = 0; private wasTaken = 0; private open = 0; private lean = 0; private leanT = 0;
-  private lift = 0; private px = 0; private pz = 0; private gear = 130;
+  private lift = 0; private crowd = 0; private px = 0; private pz = 0; private gear = 130;
 
   constructor() {
     const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.35, ...o });
@@ -78,7 +81,7 @@ export class GroundShow {
 
   /** a run begins: nothing left over, every program drawn once in its first frames */
   reset() {
-    this.fx.clear(); this.convoy.clear(); this.prime = 4; this.smokeT = this.sparkT = this.rushT = this.streakT = this.brakeT = 0; this.wasFlat = this.wasTaken = 0; this.open = this.lean = this.leanT = 0;
+    this.fx.clear(); this.convoy.clear(); this.prime = 4; this.smokeT = this.sparkT = this.rushT = this.streakT = this.brakeT = 0; this.wasFlat = this.wasTaken = 0; this.open = this.lean = this.leanT = this.crowd = 0;
   }
 
   // -------------------------------------------------------------------------------- the units (Traffic.render calls these)
@@ -103,6 +106,8 @@ export class GroundShow {
   // -------------------------------------------------------------------------------- what the view does (Game.updateCamera)
   /** degrees the field of view opens */
   get fov() { return this.open; }
+  /** 0..1: a unit is right behind you, where the chase camera flies: it backs up and climbs, so the unit stands in the picture under it */
+  get room() { return this.crowd; }
   /** rad the view leans */
   get roll() { return this.lean; }
 
@@ -141,11 +146,11 @@ export class GroundShow {
   /** once a frame, after the traffic is drawn. `show`: a Pursuit on screen */
   frame(X: Chase, v: PlayerView, show: boolean, c: GroundCtx) {
     const F = this.fx, day = c.day, night = 1 - day, dt = Math.min(c.dt, 0.05);
-    this.time = c.time; this.still = c.still; this.px = c.root.x; this.pz = c.root.z; this.gear = c.low ? 75 : 130;
+    this.time = c.time; this.still = c.still; this.px = c.root.x; this.pz = c.root.z; this.gear = c.low ? 42 : 130;
     F.u.uTime.value = c.still ? c.time * 0.2 : c.time % 600; F.u.uH.value = Math.max(200, c.height); F.u.uSky.value = 0.4 + 0.5 * day; F.u.uBands.value = c.retro ? 1 : 0;
     F.begin();
     let nStrip = 0, nCan = 0; const S0 = this.convoy; this.nSeen = 0;
-    if (show || S0.any) { if (!show) this.lift = 0; this.seen.dt = dt; this.seen.low = c.low; this.seen.traffic = c.traffic; this.seen.net = c.net; this.seen.streets = c.streets; S0.frame(v, show ? X.heat : 0, X.jets.called || X.jets.open > 0, this.seen); this.scenery(c, v); }
+    if (show || S0.any) { if (!show) this.lift = 0; this.seen.dt = dt; this.seen.low = c.low; this.seen.traffic = c.traffic; this.seen.net = c.net; this.seen.streets = c.streets; this.seen.edge = c.wide ? (c.seat ? 0.5 : 0.62) : c.seat ? 0.3 : 0.35; this.seen.back = c.seat ? 0 : c.wide ? 6.6 : 8.2; S0.frame(v, show ? X.heat : 0, this.seen); this.scenery(c, v); }
     if (show) {
       const fx = Math.sin(c.psi), fz = Math.cos(c.psi), wx = fx * c.vx + fz * c.vy, wz = fz * c.vx - fx * c.vy;    // forward; the car's speed in the world
       const X0 = c.root.x + ORIGIN.x, Y0 = c.root.y, Z0 = c.root.z + ORIGIN.z;
@@ -169,14 +174,14 @@ export class GroundShow {
           const u = clamp((X.t - o.gone) / POP, 0, 1), f = (1 - u) * (1 - u); if (u < 1) F.add(GLOW, x, y + 1.1, z, 0, 0, 0, 1.6 + 4 * u, 0, 0.25 * f, 0.9 * f, 2 * f);
           continue;
         }
-        const up = Math.min(1, (X.t - o.born) * 2.5), bob = c.still ? 0 : 0.08 * Math.sin(this.time * 2.1 + o.id);
+        const up = Math.min(1, (X.t - o.born) * 2.5) * clamp((o.s - v.s - 2.5) / 6, 0, 1), bob = c.still ? 0 : 0.08 * Math.sin(this.time * 2.1 + o.id);
         P.set(x, y + 1.12 + bob, z); E.set(0.2, c.still ? 0.6 : this.time * 1.9 + o.id, 0.16); Q.setFromEuler(E); S.setScalar(up); this.can.setMatrixAt(nCan++, M.compose(P, Q, S));
         F.add(POOL, x, y + 0.05, z, 0, 0, 3.4, 3.4, 0, 0.05 * up, (0.5 - 0.2 * day) * up, (1.3 - 0.5 * day) * up);
         F.add(LINE, x, y + 0.2, z, 0, 7.5 * up, 0, 0.62, 2.2, 0.06, 0.55, 1.5, 0.25 * day);
         F.add(GLOW, x, y + 1.12 + bob, z, 0, 0, 0, 3.1 * up, 11, 0.03, 0.4, 1.4, 0.45 * day);
       }
       this.lights(c, night, v);
-    } else { this.open = this.lean = 0; }
+    } else { this.open = this.lean = this.crowd = 0; }
     F.end();
     // what is on the road is drawn; in a run's first frames everything is, folded to nothing, so its program is ready
     const priming = show && this.prime > 0; if (priming) this.prime--;
@@ -192,14 +197,14 @@ export class GroundShow {
 
   // a light bar's glow and the colour it throws on the road round the unit: red on its left, blue on its right (`cs, -sn` is
   // across the road, from its right to its left), its lamps `roof` m over the road
-  private beacon(x: number, y: number, z: number, cs: number, sn: number, f: number, g: number, roof: number, far: number, day: number) {
+  private beacon(x: number, y: number, z: number, cs: number, sn: number, f: number, g: number, roof: number, far: number, day: number, soft = 1) {
     const F = this.fx, night = 1 - day, s = 1.25 + 0.35 * night, w = 2.7 + 1.1 * night, o = 0.8 * day;
     F.add(GLOW, x + cs * 0.38, y, z - sn * 0.38, 0, 0, 0, w * (0.55 + 0.45 * f), 15, 2.3 * s * f, 0.1 * f, 0.07 * f, o * f);
     F.add(GLOW, x - cs * 0.38, y, z + sn * 0.38, 0, 0, 0, w * (0.55 + 0.45 * g), 15, 0.08 * g, 0.36 * g, 2.5 * s * g, o * g);
     if (far > 170) return;
-    const k = 0.55 + 0.55 * night, a = 0.5 * day, gy = y - roof;
-    F.add(POOL, x + cs * 2.1, gy, z - sn * 2.1, sn * 12, 0, cs * 12, 7.4, 0, k * f, 0.03 * f, 0.02 * f, a * f);
-    F.add(POOL, x - cs * 2.1, gy, z + sn * 2.1, sn * 12, 0, cs * 12, 7.4, 0, 0.02 * g, 0.12 * g, k * 1.15 * g, a * g);
+    const k = (0.55 + 0.55 * night) * soft, a = 0.5 * day * soft, gy = y - roof;
+    F.add(POOL, x + cs * 2.1, gy, z - sn * 2.1, sn * 12, 0, cs * 12, 7.4, 0, k * f, 0.03 * f, 0.02 * f, a * f, 0, FADE_M);
+    F.add(POOL, x - cs * 2.1, gy, z + sn * 2.1, sn * 12, 0, cs * 12, 7.4, 0, 0.02 * g, 0.12 * g, k * 1.15 * g, a * g, 0, FADE_M);
   }
 
   // the units that are only seen (convoy.ts): their bodies in the bars' own draw call, their light in the sprites'
@@ -208,16 +213,19 @@ export class GroundShow {
     for (const o of this.convoy.list) {
       if (!o.on) continue;
       const x = o.x - ORIGIN.x, y = o.y + lift, z = o.z - ORIGIN.z, cs = Math.cos(o.h), sn = Math.sin(o.h), k = o.suv ? 1 : 0, roof = ROOF[k], far = Math.abs(o.u);
-      const f = this.still ? 0.75 : this.beat(o.id), g = this.still ? 0.75 : 1 - f;
-      if (o.body && far < (c.low ? (o.u > 0 ? 170 : 110) : 320)) {
+      const b0 = this.still ? 0.75 : this.beat(o.id), f = b0 * o.lit, g = (this.still ? 0.75 : 1 - b0) * o.lit;
+      if (o.body && far < (c.low ? (o.u > 0 ? 115 : 85) : 320)) {
         const i = this.nBar + this.nSeen++;
         P.set(x, y + 0.02, z); E.set(o.pitch, o.h + Math.PI, 0); Q.setFromEuler(E); S.setScalar(1); this.bar.setMatrixAt(i, M.compose(P, Q, S));
         this.what.setXYZW(i, k, 0, roof, 0); this.flash.setXY(i, f, g);
         if (far < 140) F.add(POOL, x, y + 0.03, z, sn * 6.6, 0, cs * 6.6, 3.1, 0, 0, 0, 0, 0.85);                          // (its own shade under it)
       }
-      this.beacon(x, y + roof + 0.13, z, cs, sn, f, g, roof + 0.1, far, day);
+      if (o.lit > 0.01) this.beacon(x, y + roof + 0.13, z, cs, sn, f, g, roof + 0.1, far, day);
+      if (o.v > 2 && far < 110 && (o.med || (o.kind === 'wait' && o.v < 26))) {         // (it pulls out hard, or tears along the dirt: a plume off its tyres)
+        this.dustT -= c.dt; if (this.dustT <= 0 && c.dt > 0) { this.dustT = c.low ? 0.07 : 0.045; F.emit(SMOKE, o.x - sn * 2.2, y + 0.4, o.z - cs * 2.2, sn * o.v * 0.35 + Math.random() - 0.5, 1.2 + Math.random(), cs * o.v * 0.35 + Math.random() - 0.5, 1.2 + 0.5 * Math.random(), 1, 4.4, 0.92, 0.76, 0.54, 0.6); }
+      }
       const fx = sn * 2.4, fz = cs * 2.4;
-      if (o.kind === 'back' || o.kind === 'mouth') for (let e = -1; e <= 1; e += 2) F.add(GLOW, x + fx + cs * e * 0.6, y + 0.68, z + fz - sn * e * 0.6, 0, 0, 0, 0.55 + 0.35 * night, 3.2, 1.5, 1.42, 1.25, 0);
+      if (o.kind === 'back' || o.kind === 'wait' || (o.kind === 'mouth' && o.hot)) for (let e = -1; e <= 1; e += 2) F.add(GLOW, x + fx + cs * e * 0.6, y + 0.68, z + fz - sn * e * 0.6, 0, 0, 0, 0.55 + 0.35 * night, 3.2, 1.5, 1.42, 1.25, 0);
       for (let e = 1; e <= o.flares; e++) { const b = 3 + e * 7; this.flare(x - sn * b + cs * 0.75, y + 0.05, z - cs * b - sn * 0.75, far, day, (o.id * 0.37 + e * 0.23) % 1, e === 2); }
     }
     void v;
@@ -225,18 +233,20 @@ export class GroundShow {
 
   // the light of the units' own bars, and the truck's brake lamps
   private lights(c: GroundCtx, night: number, v: PlayerView) {
-    const F = this.fx, B = this.barAt; let wash = 0, red = 0;
+    const F = this.fx, B = this.barAt; let wash = 0, red = 0, close = false; const hs = Math.sin(c.psi), hc = Math.cos(c.psi);
     for (let i = 0; i < this.nBar; i++) {
       const o = this.units[i]!, x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2], cs = Math.cos(o.h), sn = Math.sin(o.h);
       const f = this.still ? 0.75 : this.beat(o.id), g = this.still ? 0.75 : 1 - f, far = Math.hypot(o.x - v.x, o.z - v.z);
-      this.beacon(x, y, z, cs, sn, f, g, o.cls === 5 ? 3.5 : o.cls === 1 ? 1.75 : 1.5, far, c.day);
       if (o.cls === 5 && o.acc < -1.2 && far < 220) {           // the armoured truck brakes: two broad red lamps, and its tyres smoke
         const bx = -sn * 4.14, bz = -cs * 4.14, gy = y - 3.5;
         for (let e = -1; e <= 1; e += 2) F.add(GLOW, x + bx + cs * e * 0.86, gy + 1.28, z + bz - sn * e * 0.86, 0, 0, 0, 1.25, 7, 2.6, 0.1, 0.05, 0.5);
         this.brakeT -= c.dt; if (this.brakeT <= 0 && far < 110) { this.brakeT = 0.07; for (let e = -1; e <= 1; e += 2) this.puff(x + ORIGIN.x - sn * 2.3 + cs * e, gy + 0.25, z + ORIGIN.z - cs * 2.3 - sn * e, sn * o.v * 0.5, cs * o.v * 0.5, 0.7, 2.6, 1.1, 0.4); }
       }
+      const back = -(o.x - v.x) * hs - (o.z - v.z) * hc, side = Math.abs((o.x - v.x) * hc - (o.z - v.z) * hs); if (back > 2 && back < (this.crowd > 0.5 ? 16 : 13) && side < 2.4 && o.cls < 2) close = true;      // (a patrol car or an SUV: the armoured truck only ever falls behind)
+      this.beacon(x, y, z, cs, sn, f, g, o.cls === 5 ? 3.5 : o.cls === 1 ? 1.75 : 1.5, far, c.day, back > 0 && side < 4 ? clamp(0.4 + (back - 7) / 20, 0.4, 1) : 1);      // (on your bumper its light on the road is under your own camera: softer)
       if (o.s < v.s + 6 && far < 45) { const k = 1 - far / 45; if (k > wash) { wash = k; red = f; } }
     }
+    this.crowd += ((close ? 1 : 0) - this.crowd) * (1 - Math.exp(-c.dt * (close ? 3 : 1.1))); if (!close && this.crowd < 0.002) this.crowd = 0;
     // one right behind you: its red and blue on the road beside your own car
     if (wash > 0) {
       const k = wash * (0.1 + 0.34 * night), sn = Math.sin(c.psi), cs = Math.cos(c.psi), x = c.root.x, y = c.root.y + 0.05, z = c.root.z;
@@ -250,14 +260,14 @@ export class GroundShow {
     this.fx.emit(SMOKE, x, y, z, vx + Math.cos(a) * j, 0.7 + up + Math.random() * 0.8, vz + Math.sin(a) * j, life * (0.8 + Math.random() * 0.4), w0, w1, shade, shade, shade * 1.02, over);
   }
 
-  // a car that has been hit stands smoking from its bonnet till it drives on (the three nearest)
+  // a car that has been hit stands smoking from its bonnet till it drives on (two at a time)
   private wrecks(c: GroundCtx, dt: number, v: PlayerView) {
     this.smokeT -= dt; if (this.smokeT > 0 || dt <= 0) return;
-    this.smokeT = c.low ? 0.2 : 0.12; let n = 0;
+    this.smokeT = c.low ? 0.15 : 0.09; let n = 0;
     for (const o of c.traffic.cars) {
-      if (o.stopT <= 0 || n >= 3 || Math.abs(o.x - v.x) > 130 || Math.abs(o.z - v.z) > 130) continue;
+      if (o.stopT <= 0 || n >= 2 || Math.abs(o.x - v.x) > 130 || Math.abs(o.z - v.z) > 130) continue;
       n++; const L = c.traffic.classes[o.cls].len * 0.36, sn = Math.sin(o.h), cs = Math.cos(o.h);
-      this.puff(o.x + sn * L, o.y + 1.1, o.z + cs * L, sn * o.v * 0.4 + 0.6, cs * o.v * 0.4, 0.8, 4.2, 2.1, 0.78, (0.2 + 0.2 * Math.random()) * (1.6 - 0.6 * c.day), 2.4);
+      this.puff(o.x + sn * L, o.y + 1.1, o.z + cs * L, sn * o.v * 0.4 + 0.6, cs * o.v * 0.4, 1.1, 6, 2.6, 0.5 + 0.45 * Math.random(), 0.42 + 0.25 * Math.random(), 3);
     }
   }
 
@@ -295,7 +305,7 @@ export class GroundShow {
       }
       this.wasTaken = B.taken;
     }
-    const link = clamp(B.link || 1, 1, 3), want = on && !c.still ? LOOK.fov[link] * Math.min(1, B.left * 2.5) : 0;
+    const link = clamp(B.link || 1, 1, 3), want = on && !c.still ? (c.seat ? LOOK.seat : LOOK.fov)[link] * Math.min(1, B.left * 2.5) : 0;
     this.open += (want - this.open) * (1 - Math.exp(-dt * (want > this.open ? 9 : 4))); if (!want && this.open < 0.01) this.open = 0;
     if (!on) return;
     const k = Math.min(1, B.left * 4), hot = 0.85 + 0.2 * link, len = (2.5 + 0.7 * link) * k, day = c.day;
@@ -304,10 +314,11 @@ export class GroundShow {
       const nx = c.root.x - fx * half + fz * e * 0.24, ny = y + 0.42, nz = c.root.z - fz * half - fx * e * 0.24, l = len * (1 + lick * e), sd = e > 0 ? 0.3 : 0.7;
       F.add(JET, nx, ny, nz, -fx * l, -0.04 * l, -fz * l, 0.62, 5, 0.12 * hot, 0.5 * hot, 2.3 * hot, 0.6 * day, 0, sd);                  // the blue flame
       F.add(JET, nx, ny, nz, -fx * l * 0.55, -0.02 * l, -fz * l * 0.55, 0.3, 3, 1.5 * hot, 1.9 * hot, 2.4 * hot, 0.7 * day, 0, 1 - sd);     // the white heart of it
-      F.add(GLOW, nx - fx * 0.1, ny, nz - fz * 0.1, 0, 0, 0, 0.62 + 0.08 * link, 0, 0.5 * hot, 1.0 * hot, 2.2 * hot, 0);
+      F.add(GLOW, nx - fx * 0.1, ny, nz - fz * 0.1, 0, 0, 0, 0.62 + 0.08 * link, 0, 0.5 * hot, 1.0 * hot, 2.2 * hot, 0, 0, NOZZLE_M);
     }
     // its light on the road: short, soft, under the tail only
-    F.add(POOL, c.root.x - fx * (half + 0.7), y + 0.05, c.root.z - fz * (half + 0.7), fx * 4.6, 0, fz * 4.6, 2.7, 0, 0.05 * k, (0.34 - 0.12 * day) * k, (1.05 - 0.4 * day) * k, 0.12 * day);
+    F.add(POOL, c.root.x - fx * (half + 0.7), y + 0.05, c.root.z - fz * (half + 0.7), fx * 4.6, 0, fz * 4.6, 2.7, 0, 0.05 * k, (0.34 - 0.12 * day) * k, (1.05 - 0.4 * day) * k, 0.12 * day, 0, NOZZLE_M);
+    if (c.seat) this.cabin(c, fx, fz, k, hot, day);
     // streaks of it left on the road, gone under you in a blink
     if (!c.still && dt > 0) {
       this.streakT -= dt;
@@ -320,11 +331,21 @@ export class GroundShow {
     if (!c.still && dt > 0) {
       this.rushT -= dt;
       while (this.rushT <= 0) {
-        this.rushT += c.low ? 0.05 : 0.026 / (0.7 + 0.3 * link);
-        const e = Math.random() < 0.5 ? -1 : 1, off = e * (4.4 + Math.random() * 6.5), up = 0.7 + Math.random() * 4.4, ahead = 26 + Math.random() * 26, a = 0.26 + 0.12 * link + 0.2 * day;
-        F.emit(LINE, x + fx * ahead + fz * off, y + up, z + fz * ahead - fx * off, -fx * 14, 0, -fz * 14, 0.62, 0.035, 0.05, 0.4 * a, 0.8 * a, 1.3 * a, 0, 5 + Math.random() * 7);
+        this.rushT += (c.low ? (c.seat ? 0.03 : 0.05) : (c.seat ? 0.018 : 0.026)) / (0.7 + 0.3 * link);
+        const e = Math.random() < 0.5 ? -1 : 1, off = e * (4.4 + Math.random() * (c.seat ? 4.6 : 6.5)), up = 0.7 + Math.random() * 4.4, ahead = (c.seat ? 17 : 26) + Math.random() * 26, a = 0.26 + 0.12 * link + 0.2 * day;
+        // (from the seat, by day too: broader, longer, and white enough to stand on a bright road)
+        if (c.seat) F.emit(LINE, x + fx * ahead + fz * off, y + up, z + fz * ahead - fx * off, -fx * 14, 0, -fz * 14, 0.62, 0.07, 0.1, 0.7 * a + 0.35 * day, 1.1 * a + 0.4 * day, 1.6 * a + 0.5 * day, 0.6 * day, 8 + Math.random() * 9);
+        else F.emit(LINE, x + fx * ahead + fz * off, y + up, z + fz * ahead - fx * off, -fx * 14, 0, -fz * 14, 0.62, 0.035, 0.05, 0.4 * a, 0.8 * a, 1.3 * a, 0, 5 + Math.random() * 7);
       }
     }
+  }
+
+  // from the seat you never see the flames: their light comes up over the hood and along the dash's edge instead
+  private cabin(c: GroundCtx, fx: number, fz: number, k: number, hot: number, day: number) {
+    const F = this.fx, e = c.eye, a = k * hot * (0.55 + 0.35 * day), X = (f: number, r: number) => e.x + fx * f - fz * r, Z = (f: number, r: number) => e.z + fz * f + fx * r;
+    // (across: -fz, fx is your right; the band lies over the hood, its bright line where the glass meets the dash)
+    const band = (f: number, up: number, w: number, h: number, g: number) => F.add(GLOW, X(f, 0.2 - w / 2), e.y + up, Z(f, 0.2 - w / 2), -fz * w, 0, fx * w, h, 0, 0.3 * g, 0.75 * g, 1.7 * g, 0.35 * day * g, 0, -1);
+    band(1.5, -0.37, 4.2, 0.6, a); band(0.6, -0.178, 1.5, 0.12, 0.7 * a);
   }
 
   /** units with their lights drawn now */

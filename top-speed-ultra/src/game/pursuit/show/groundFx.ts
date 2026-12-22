@@ -14,9 +14,13 @@ import { ORIGIN } from '../../world/Path';
 
 export const GLOW = 0, POOL = 1, FIRE = 2, JET = 3, SMOKE = 4, PLUME = 5, SPARK = 6, LINE = 7;
 
+/** m from the camera: a light is whole from here on, and gone at 0.28 of it (2.5 m); a sprite's `seed` can give its own
+ * distance (negative: it never fades). A nozzle's flame and glow: 4 m, so your own burn is whole from the chase camera */
+export const FADE_M = 9, NOZZLE_M = 4;
+
 const VERT = /* glsl */`
 attribute vec3 aPos;
-attribute vec4 aAxis;       // the way it stands, lies or flies, as long as it is (m); w: a seed
+attribute vec4 aAxis;       // the way it stands, lies or flies, as long as it is (m); w: a seed (GLOW, POOL: where it fades, FADE_M)
 attribute vec4 aP;          // kind, width (m), age 0..1, least size on screen (CSS px)
 attribute vec4 aC;          // light, and how much it covers
 uniform float uH;
@@ -28,6 +32,9 @@ void main() {
   vec4 mv = viewMatrix * vec4( aPos, 1.0 );
   float dist = max( 0.05, -mv.z ), px = 2.0 * dist / ( projectionMatrix[1][1] * uH );
   float w = max( aP.y, aP.w * px );
+  // a light close to whatever camera draws it (yours, the mirror's, the look back) fades out, so it never floods the picture
+  float fade = aP.x < 0.5 ? ( aAxis.w == 0.0 ? ${FADE_M.toFixed(1)} : aAxis.w ) : aP.x < 1.5 ? aAxis.w : aP.x > 2.5 && aP.x < 3.5 ? ${NOZZLE_M.toFixed(1)} : 0.0;
+  if ( fade > 0.0 ) vC *= smoothstep( fade * 0.28, fade, length( mv.xyz ) );
   vP = vec4( aP.x, aP.z, aAxis.w, dist );
   if ( aP.x > 0.5 && aP.x < 1.5 ) {
     vec3 f = aAxis.xyz, r = normalize( vec3( f.z, 0.0, -f.x ) );
@@ -74,7 +81,7 @@ void main() {
     float b = clamp( 1.0 - abs( vQ.x + ( n - 0.5 ) * 0.7 * y ) / w, 0.0, 1.0 );
     float dia = 0.72 + 0.28 * cos( y * 30.0 - 1.0 ), fade = ( 1.0 - y ) * ( 0.55 + 0.75 * n + 0.4 * ( 1.0 - y ) );
     float core = b * b * b * pow( max( 0.0, 1.0 - y * 1.25 ), 1.5 ) * dia;
-    light = vC.rgb * b * b * fade * 1.5 + vec3( 0.85, 0.95, 1.0 ) * core * 2.4; cover = vC.a * min( 1.0, b * b * fade + core );
+    light = vC.rgb * b * b * fade * 1.5 + vec3( 0.85, 0.95, 1.0 ) * core * 2.4 * min( 1.0, vC.b * 0.55 ); cover = vC.a * min( 1.0, b * b * fade + core );
   } else if ( k < 4.5 ) {                                   // SMOKE
     float n = fbm( vQ * 1.5 + vec2( seed * 31.0, seed * 13.0 - age * 1.3 ) );
     float d = ( 1.0 - smoothstep( 0.25, 1.0, r + ( n - 0.5 ) * 0.9 ) ) * ( 1.0 - smoothstep( 0.78, 1.0, r ) );
@@ -165,7 +172,7 @@ export class GroundFx {
         this.add(SMOKE, x, y, z, 0, 0, 0, w, 0, q[o + 7], q[o + 8], q[o + 9], a, age, q[o + 12]);
       } else {                                                                              // a rush of air: a line along the road
         const v = Math.hypot(cx, cz) || 1, l = q[o + 11], a = Math.min(1, age * 5) * Math.min(1, (1 - age) * 4);
-        this.add(LINE, x, y, z, (cx / v) * l, 0, (cz / v) * l, w, 1, q[o + 7] * a, q[o + 8] * a, q[o + 9] * a, 0, age, 0);
+        this.add(LINE, x, y, z, (cx / v) * l, 0, (cz / v) * l, w, over > 0 ? 2 : 1, q[o + 7] * a, q[o + 8] * a, q[o + 9] * a, over * a, age, 0);
       }
     }
     this.sparks = sparks; this.smokes = smokes;
