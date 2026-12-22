@@ -33,8 +33,9 @@ export interface BoxOpts {
   div?: number | V3;
 }
 
-/** a point of a sheet (MeshBuild.sheet): where it is (rest frame), its colour, its roughness */
-export interface SheetPoint { p: V3; c: THREE.Color; rough: number }
+/** a point of a sheet (MeshBuild.sheet): where it is (rest frame), its colour, its roughness; `n`: the way out there (a
+ *  wall's normal) */
+export interface SheetPoint { p: V3; c: THREE.Color; rough: number; n?: V3 }
 
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
@@ -175,15 +176,16 @@ export class MeshBuild {
 
   /**
    * a sheet of points, columns across and rows along (P[column][row]), its normals smooth over the sheet and split along
-   * the `creases` (columns). A span one column wide between two creases is the step from one lock of hair down to the
-   * next: `wall` paints it (matte, so a seam never glitters). `hide` leaves a quad out, `flip` turns the faces over
+   * the `creases` (columns). With `wall`, a span one column wide is a step (from one lock of hair down to the next): painted
+   * in the wall's colour and lit as the surface it cuts (its points' `n`): seen edge-on, a step with its own normal takes
+   * the venues' rim light and draws a bright dashed line. `hide` leaves a quad out, `flip` turns the faces over
    */
   sheet(bone: number, P: SheetPoint[][], o: { creases?: number[]; wall?: { c: THREE.Color; rough: number }; hide?: (i: number, j: number) => boolean; flip?: boolean } = {}) {
     const nc = P.length, nr = P[0].length, last = nc - 1;
     const cuts = [...new Set(o.creases ?? [])].filter((c) => c > 0 && c < last).sort((a, b) => a - b).concat(last);
     let a = 0;
     for (const b of cuts) {
-      const w = b - a + 1, wall = o.wall && w === 2 && a > 0 && b < last ? o.wall : null;
+      const w = b - a + 1, wall = w === 2 ? o.wall ?? null : null;
       const N = new Float64Array(w * nr * 3), at = new Int32Array(w * nr).fill(-1), quads: number[] = [];
       for (let i = 0; i < w - 1; i++) for (let j = 0; j < nr - 1; j++) {
         // (a face's normal from its diagonals, weighted by the root of its area: a narrow rim still turns its edge)
@@ -198,7 +200,7 @@ export class MeshBuild {
       const put = (k: number) => {
         if (at[k] >= 0) return at[k];
         const v = P[a + Math.floor(k / nr)][k % nr], c = wall ? wall.c : v.c;
-        _v.set(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]).normalize();
+        if (wall && v.n) _v.set(v.n[0], v.n[1], v.n[2]); else _v.set(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]).normalize();
         this.pos.push(v.p[0], v.p[1], v.p[2]); this.nrm.push(_v.x, _v.y, _v.z); this.col.push(c.r, c.g, c.b);
         this.uv.push(this.white[0], this.white[1]); this.lod.push(wall ? wall.rough : v.rough, 0); this.bone.push(bone);
         return (at[k] = this.verts - 1);

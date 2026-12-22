@@ -86,7 +86,7 @@ const LONG_ROWS: Rows[] = [
 ];
 const SHORT_ROWS: Rows[] = [
   [[0, 0], [0.02, 0.6], [0.1, 1], [0.5, 1], [1, 1], [1.6, 1], [2.3, 1], [3, 1], [3.7, 1], [4.3, 1], [4.8, 1], [5.2, 1], [5.6, 1], [6, 1], [6.5, 1], [7, 1], [7.4, 1], [7.68, 1], [7.75, 1], [7.85, 1], [7.89, 1], [7.965, 0.66], [8, 0]],
-  [[0, 0], [0.1, 1], [1, 1], [2.1, 1], [3.2, 1], [4.2, 1], [5, 1], [5.7, 1], [6.5, 1], [7.3, 1], [7.72, 1], [7.9, 1], [8, 0]],
+  [[0, 0], [0.1, 1], [1, 1], [2.1, 1], [3.2, 1], [4.1, 1], [4.5, 1], [4.9, 1], [5.5, 1], [6.4, 1], [7.3, 1], [7.72, 1], [7.9, 1], [8, 0]],
 ];
 
 /** the hairline over the forehead: a low arch, higher at the temples, and a small widow's peak just off the middle */
@@ -127,9 +127,11 @@ export function slickHair(M: MeshBuild, bone: number, h: Skull, lod: 0 | 1 | 2, 
       const gap = 1.2 - Math.min(outside(mid(0, 2)), outside(mid(0, 1)), outside(mid(1, 2)), outside(mid(2, 3)), outside(mid(3, 0))) / mm;
       if (gap > 0) for (const v of q) v.t += gap * 1.15;
     }
-    M.sheet(bone, P.map((c) => c.map((v): SheetPoint => ({ p: pos(v), c: v.c, rough: v.rough }))), o);
+    M.sheet(bone, P.map((c) => c.map((v): SheetPoint => ({ p: pos(v), c: v.c, rough: v.rough, n: v.n }))), o);
   };
 
+  /** (far away) the two halves and the scalp between them meet at one height: the scalp's in the part, the hair's behind it */
+  const seam = (v: number) => lerp((at9(LEFT_T[0], v) + at9(RIGHT_T[0], v)) / 2, 1.2, at9(PART_OPEN, v));
   const half = (k: number) => (PART_W[k] * (lod === 2 ? 1.6 : 1) * mm) / h.W;
   const right = [topGuide(PART.map((x, k) => x - half(k)), RIGHT_T[0]), ...SEAMS.map(([x0, bend, x8], k) => {
     const x3 = x0 - bend;
@@ -157,9 +159,8 @@ export function slickHair(M: MeshBuild, bone: number, h: Skull, lod: 0 | 1 | 2, 
       // ---- far away: one coarse sheet a half, the roll and the part still in it
       const us = sd === 1 ? [0, 0.55, 1.35, 2, 6] : [0, 0.9, 2.3, 3.5, 4.35, 5, 9], vs: Rows = [[0, 0], [0.07, 1], [0.6, 1], [1.3, 1], [4.1, 1], [4.6, 1], [5.05, 1], [8, 1]];
       lay(us.map((u) => vs.map(([v, rim]): Vtx => {
-        // (the two halves meet along the part and the seam behind it: one thickness for both there)
-        const s = spot(u, v), t = u === 0 ? lerp((at9(LEFT_T[0], v) + at9(RIGHT_T[0], v)) / 2, 8, at9(PART_OPEN, v)) : u < n + 0.01 ? read(long, 't', u, v) : 3;
-        return { ...s, t: rim ? t : -1.5, c: u > 0 && u < n && v < 7 ? black.clone().lerp(sheen, 0.5) : black, rough: u < n + 0.01 ? shine(s.n) : 0.86 };
+        const s = spot(u, v), t = u === 0 ? seam(v) : u < n + 0.01 ? read(long, 't', u, v) : 3;
+        return { ...s, t: rim ? t : -1.5, c: u > 0 && u < n && v < 7 ? black.clone().lerp(sheen, 0.35) : black, rough: u < n + 0.01 ? shine(s.n) : 0.86 };
       })), { flip });
       continue;
     }
@@ -193,7 +194,8 @@ export function slickHair(M: MeshBuild, bone: number, h: Skull, lod: 0 | 1 | 2, 
       if (c.h === -2) return { ...s, t: rim > 0 || tip ? 0 : -1.5, c: tuck, rough: 0.8 };                          // (the last lip, down through the short hair)
       let t = base + (c.h - 0.62) * at9(LIP, v) * share;
       if (c.k === 0) t = lerp(Math.min(base, lerp(base, 9, open)), t, Math.pow(Math.sin((clamp((c.s * (u1 - u0)) / 0.62) * Math.PI) / 2), 0.75));   // (the roll off the part)
-      const crest = c.h < 0.5 ? 0 : Math.pow((c.h - 0.5) * 2, 1.4) * smooth(0, 0.2, rim) * (1 - 0.7 * smooth(4.6, 6, vn));
+      // (the lighter tone on the crest alone: thin lines that show in a dim bar and leave the hair black in the sun)
+      const crest = c.h < 0.5 ? 0 : Math.pow((c.h - 0.5) * 2, 3) * smooth(0, 0.2, rim) * (1 - 0.7 * smooth(4.6, 6, vn));
       return { ...s, t: lerp(tip ? 0 : -1.5, Math.max(1.6, t), rim), c: c.h < 0.5 ? tuck.clone().lerp(black, c.h * 2) : black.clone().lerp(sheen, crest), rough: shine(s.n) };
     })), { flip, creases, wall });
   }
@@ -201,6 +203,6 @@ export function slickHair(M: MeshBuild, bone: number, h: Skull, lod: 0 | 1 | 2, 
   // ---- the part: a line of scalp between the two lips, running out toward the crown
   {
     const vs = lod === 2 ? [0.02, 0.6, 1.3, 4.1] : LONG_ROWS[lod].map(([v]) => v).filter((v) => v <= 4.2);
-    lay([left[0], right[0]].map((g) => vs.map((v): Vtx => ({ ...onHead(at9(g.x, v), at9(g.y, v), at9(g.z, v)), t: lerp(at9(g.t, v) * 0.5, 1.2, at9(PART_OPEN, v)), c: scalp.clone().lerp(black, smooth(2.2, 3.3, v)), rough: 0.8 }))));
+    lay([left[0], right[0]].map((g) => vs.map((v): Vtx => ({ ...onHead(at9(g.x, v), at9(g.y, v), at9(g.z, v)), t: lod === 2 ? seam(v) : lerp(at9(g.t, v) * 0.5, 1.2, at9(PART_OPEN, v)), c: scalp.clone().lerp(black, smooth(2.2, 3.3, v)), rough: 0.8 }))));
   }
 }

@@ -162,7 +162,7 @@ export const LOOKS: Record<FaceId, Look> = {
   chad: {
     id: 'chad', skin: 0xf3d7c1,
     build: { H: 1.88, head: [0.2, 0.21, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.275, d: 0.17 }, arm: 0.11 },
-    hair: { color: 0x0d0e12, sheen: 0x1f2430, style: 'gent' },
+    hair: { color: 0x0d0e12, sheen: 0x2a3140, style: 'gent' },
     top: { kind: 'shirt', color: 0xffffff, buttons: 0xd9d9d9, sleeve: 'long' },
     outer: { kind: 'suit', color: 0x1e2a49, sleeve: 'long', pockets: 'hips', buttons: 0xc9a45c, cuff: 0xffffff, double: true },
     bottom: { kind: 'trousers', color: 0x1e2a49 },
