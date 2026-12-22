@@ -27,9 +27,9 @@ export interface Look {
   id: FaceId;
   skin: number;
   build: Build;
-  /** 'gent' (Chad from 2026-12-21): a gentleman's cut, short tapered sides and back in two steps, a side part on his
-   *  left; 'chad' is his swept-back wavy hair of before (kept, worn by nobody) */
-  hair: { color: number; style: 'kate' | 'chad' | 'gent' | 'bald' | 'chadaline' | 'leila' | 'jas' | 'danny' | 'mateo'; tie?: number; beard?: number };
+  /** 'gent' (Chad from 2026-12-21): slicked back from a crisp part on his left, short tapered sides and back (hair.ts), its
+   *  raised strands in the cooler, lighter `sheen`; 'chad' is his swept-back wavy hair of before (kept, worn by nobody) */
+  hair: { color: number; style: 'kate' | 'chad' | 'gent' | 'bald' | 'chadaline' | 'leila' | 'jas' | 'danny' | 'mateo'; sheen?: number; tie?: number; beard?: number };
   /** the top: what shows in an open outer layer's front, or the whole torso */
   top: { kind: 'tee' | 'tank' | 'henley' | 'shirt' | 'dress'; color: number; buttons?: number; sleeve: 'short' | 'none' | 'long' };
   outer: null | {
@@ -154,12 +154,15 @@ export const LOOKS: Record<FaceId, Look> = {
   // His look from 2026-12-21 (the owner: "sunglasses and wear a double breasted button up suit and have a gentlemen's
   // cut"; owner-refs/briefs/chad-fans-2026-12-21.md Part 1): dark sunglasses with a thin brushed-gold frame worn over
   // the eyes; the midnight navy suit double-breasted and buttoned, peak lapels, six brushed-gold buttons (#C9A45C) in
-  // two columns of three, flap pockets, the pocket square kept; a gentleman's cut in the same brown. (Before: the sheet's
-  // full swept-back wavy hair, style 'chad', and a single-breasted suit of one #2E3339 button, notched lapels.)
+  // two columns of three, flap pockets, the pocket square kept. His hair black and slicked back from a side part (the owner,
+  // the same evening: "The hair needs too look better and have black hair"; the brief's "Hair, second take"): jet black
+  // #0D0E12, a cool light on the raised strands, the decal's brows black and its beard a five o'clock shadow
+  // (tools/chad-decal.py). (Before: the sheet's full swept-back wavy hair in #6B4A34, style 'chad', and a single-breasted
+  // suit of one #2E3339 button, notched lapels.)
   chad: {
     id: 'chad', skin: 0xf3d7c1,
     build: { H: 1.88, head: [0.2, 0.21, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.275, d: 0.17 }, arm: 0.11 },
-    hair: { color: 0x6b4a34, style: 'gent' },
+    hair: { color: 0x0d0e12, sheen: 0x1f2430, style: 'gent' },
     top: { kind: 'shirt', color: 0xffffff, buttons: 0xd9d9d9, sleeve: 'long' },
     outer: { kind: 'suit', color: 0x1e2a49, sleeve: 'long', pockets: 'hips', buttons: 0xc9a45c, cuff: 0xffffff, double: true },
     bottom: { kind: 'trousers', color: 0x1e2a49 },

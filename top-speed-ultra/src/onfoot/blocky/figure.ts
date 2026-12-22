@@ -10,11 +10,11 @@ import { B, BONES, Rig } from '../people/body';
 import { MeshBuild, BoxOpts, V3 } from './geo';
 import type { Look } from './spec';
 import { faceRect, WHITE_UV, eyesOn } from './faces';
+import { slickHair } from './hair';
 
 const DEG = Math.PI / 180;
-/** the gentleman's cut's two steps (hair 'gent'): the close lower step's and the fuller upper step's thickness over the
- *  head's sides (metres at 1.75 m tall) */
-export const GENT_LOW = 0.008, GENT_UP = 0.017;
+/** worn sunglasses' arms: their thickness (m); they lie on the head's sides, nothing of them more than 8 mm outside it */
+const ARM_T = 0.0045;
 /** worn sunglasses' lens: width and height as shares of the head's width and height (each covers its decal eye with a
  *  margin: Chad's eyes are 0.28 of the head's width and 0.2 of its height; tests/chad-look.mjs checks the cover) */
 export const SUN_LENS: [number, number] = [0.36, 0.25];
@@ -123,7 +123,7 @@ export function eyePoint(L: Look, y: Layout): V3 { const e = eyesOn(L.id, y.Hh /
 export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | null, bag = false): MeshBuild {
   const M = new MeshBuild(WHITE_UV);
   const s = y.s, H = y.H, skin = L.skin, a = ARM_ANGLE;
-  const { W, Hh, D } = y;
+  const { W, Hh, D } = y, headR = Math.min(W, Hh, D) * 0.16;         // (the head's rounded corners)
   const box = (bone: number, c: V3, size: V3, color: number, kind: Kind, o: BoxOpts = {}) => {
     const n = SEG[kind][lod]; if (n < 0) return;
     M.box(bone, c, size, color, { ...o, seg: o.seg !== undefined ? Math.min(o.seg, n) : n });
@@ -156,7 +156,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   const fz = td / 2 + (L.top.kind !== 'dress' && L.build.torso.bust ? L.build.torso.bust * H + 0.002 : 0);
 
   // ---------------------------------------------------------------- the head, with its face decal; ears
-  head([0, Hh / 2, 0], [W, Hh, D], skin, 'head', { r: Math.min(W, Hh, D) * 0.16, decal: { rect: faceRect(L.id), x: [-W / 2, W / 2], y: [-Hh / 2, Hh / 2] } });
+  head([0, Hh / 2, 0], [W, Hh, D], skin, 'head', { r: headR, decal: { rect: faceRect(L.id), x: [-W / 2, W / 2], y: [-Hh / 2, Hh / 2] } });
   side2((sd) => head([sd * (W / 2 + 0.006 * s), Hh * 0.45, -D * 0.04], [0.018 * s, 0.066 * s, 0.046 * s], skin, 'minor', { r: 0.006 * s }));
   box(B.neck, [0, y.shoulderTop + 0.012 * s, -0.01], [W * 0.42, 0.05 * s, D * 0.42], skin, 'minor');
 
@@ -417,22 +417,8 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       break;
     }
     case 'gent': {
-      // (Chad from 2026-12-21) a gentleman's cut: short tapered sides and back in two steps (close to the head from the
-      // nape to the temples, then a fuller step above the ears), a clean side part on his left, the top combed across
-      // to his right and a little back with low volume, a small lift at the front. Rounded blocks, softer on top
-      const tl = GENT_LOW * s, tu = GENT_UP * s, vol = 0.07 * s, part = W * 0.22;
-      // (the lower step: the back and the sides behind the ears down to the nape; over the ears' tops to the temples; a
-      // short sideburn in front of each ear: the ears themselves stay clear)
-      const zEarB = -D * 0.04 - 0.024 * s, zEarF = -D * 0.04 + 0.026 * s, lo = shade(hc, 1.12);
-      head([0, Hh * 0.49, (-D / 2 - tl + zEarB) / 2], [W + 2 * tl, Hh * 0.42, zEarB + D / 2 + tl], lo, 'major', { r: 0.04 });
-      head([0, Hh * 0.6275, (zEarB + D * 0.25) / 2], [W + 2 * tl, Hh * 0.145, D * 0.25 - zEarB], lo, 'major', { r: 0.02 });
-      head([0, Hh * 0.52, (zEarF + D * 0.16) / 2], [W + 2 * tl, Hh * 0.2, D * 0.16 - zEarF], lo, 'minor', { r: 0.012 });
-      const uy0 = Hh * 0.655, uy1 = Hh + 0.025 * s;
-      head([0, (uy0 + uy1) / 2, -D * 0.08 - tu / 2], [W + 2 * tu, uy1 - uy0, D * 0.84 + tu], hc, 'major', { r: 0.045 });
-      // the top: a low cap over the crown, then the combed side rising from the part (the step between them, on his
-      // left) and sweeping across to his right, lighter, tipped up a little at the front (the small lift)
-      clump([0, Hh + vol / 2 - 0.02 * s, -0.012], [W + 2 * tu - 0.03, vol + 0.04 * s, D + tu - 0.02]);
-      clump([(part - W / 2 - tu) / 2, Hh + 0.05 * s, 0.004], [part + W / 2 + tu - 0.01, 0.075 * s, D * 0.96], hl, { q: new THREE.Quaternion().multiplyQuaternions(qz(0.09), qx(-0.1)) });
+      // (Chad from 2026-12-21, second take the same evening) slicked and side-parted, sculpted as one shell of locks: hair.ts
+      slickHair(M, B.head, { W, Hh, D, r: headR, base: y.headBase, s }, lod, { hair: hc, sheen: L.hair.sheen ?? hl, scalp: shade(skin, 0.54) });
       break;
     }
     case 'bald': {
@@ -536,21 +522,30 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     // (Chad from 2026-12-21) worn sunglasses, placed on the decal's own eyes (faces.ts eyesOn: the eye's middle across
     // and up the head's front; the other eye mirrors it) and sized to the head, so they cover both eyes at every size:
     // a thin frame round each dark lens, a bridge, a light streak across each lens, and the arms from the frame's ends
-    // round to the sides of the head and back to above the ears (outside the hair's close lower step, under the fuller
-    // step above it). At the far level one dark bar across both eyes
+    // round the head's corners and back to the ears. At the far level one dark bar across both eyes
     const g = acc.sunglasses, e = eyesOn(L.id, Hh / W);
     const ex = Math.abs(e.x) * W, ey = e.y * Hh, lw = SUN_LENS[0] * W, lh = SUN_LENS[1] * Hh, zf = D / 2, fr = 0.006 * s;
     if (lod === 2) head([0, ey, zf + 0.005], [2 * ex + lw + 2 * fr, lh + 2 * fr, 0.01], g.lens, 'minor', { r: 0.004, rough: 0.2 });
     else {
-      const side = L.hair.style === 'gent' ? GENT_LOW * s : 0.012 * s, ax = W / 2 + side + 0.005, ay = ey + lh * 0.25, zEar = -D * 0.04 - 0.02 * s;
+      // (the arms lie on the head: from the frame's end round the head's rounded corner, 2 mm off the skin, and back and a
+      // little down to rest on top of the ear, over the hair at the temple, which is thinner than they are)
+      const rc = headR, off = 0.0018 + ARM_T / 2, hy = 0.0042 * s, ay = ey + lh * 0.25, yEar = Hh * 0.45 + 0.033 * s + hy, zEar = -D * 0.04 - 0.012 * s, hx = ex + lw / 2 + fr;
+      const turn = (deg: number): [number, number, number, number] => [W / 2 - rc + (rc + off) * Math.sin(deg * DEG), D / 2 - rc + (rc + off) * Math.cos(deg * DEG), Math.sin(deg * DEG), Math.cos(deg * DEG)];
+      const path = [[hx - 0.003, zf + 0.0015, 0.35, 0.94], ...(lod === 0 ? [48, 62, 76, 90] : [56, 90]).map(turn), [W / 2 + off, zEar, 1, 0]];
+      const fc = new THREE.Color(g.frame);
       side2((sd) => {
         const cx = sd * ex;
         head([cx, ey, zf + 0.003], [lw + 2 * fr, lh + 2 * fr, 0.006], g.frame, 'minor', { r: 0.006, rough: 0.3 });
         head([cx, ey, zf + 0.007], [lw, lh, 0.006], g.lens, 'minor', { r: 0.008, rough: 0.12 });
         head([cx - lw * 0.12, ey + lh * 0.14, zf + 0.0105], [lw * 0.5, 0.009 * s, 0.002], g.glint, 'tiny', { q: qz(0.5), r: 0.001, rough: 0.1 });
-        const hx = ex + lw / 2 + fr;
-        head([sd * (hx + ax) / 2, ay, zf + 0.003], [ax - hx + 0.006, 0.008, 0.006], g.frame, 'tiny', { r: 0.002, rough: 0.3 });
-        head([sd * ax, ay, (zf + zEar) / 2], [0.006, 0.008, zf - zEar], g.frame, 'tiny', { r: 0.002, rough: 0.3 });
+        const ring = ([x, z, nx, nz]: number[]): V3[] => {
+          const yy = y.headBase + ay + ((yEar - ay) * (zf - z)) / (zf - zEar), at = (a: number, b: number): V3 => [sd * (x + (nx * a * ARM_T) / 2), yy + b * hy, z + (nz * a * ARM_T) / 2];
+          return [at(1, 1), at(1, -1), at(-1, -1), at(-1, 1)];
+        };
+        const rings = path.map(ring), pt = (p: V3) => ({ p, c: fc, rough: 0.3 });
+        M.sheet(B.head, [0, 1, 2, 3, 0].map((k) => rings.map((r) => pt(r[k]))), { creases: [1, 2, 3], flip: sd === 1 });
+        const e = rings[rings.length - 1];                                   // (the arm's end, over the ear)
+        M.sheet(B.head, [[pt(e[0]), pt(e[1])], [pt(e[3]), pt(e[2])]], { flip: sd === 1 });
       });
       head([0, ey + lh * 0.25, zf + 0.004], [2 * (ex - lw / 2) + 0.01, 0.01 * s, 0.006], g.frame, 'minor', { r: 0.003, rough: 0.3 });
     }

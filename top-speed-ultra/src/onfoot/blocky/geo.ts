@@ -33,6 +33,9 @@ export interface BoxOpts {
   div?: number | V3;
 }
 
+/** a point of a sheet (MeshBuild.sheet): where it is (rest frame), its colour, its roughness */
+export interface SheetPoint { p: V3; c: THREE.Color; rough: number }
+
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 /** an indexed geometry with the vertices that share a position merged (a sphere's seam and poles) */
@@ -168,6 +171,44 @@ export class MeshBuild {
     if (gi.index) for (let i = 0; i < gi.index.count; i++) this.idx.push(base + gi.index.getX(i));
     else for (let i = 0; i < P.count; i++) this.idx.push(base + i);
     g.dispose();
+  }
+
+  /**
+   * a sheet of points, columns across and rows along (P[column][row]), its normals smooth over the sheet and split along
+   * the `creases` (columns). A span one column wide between two creases is the step from one lock of hair down to the
+   * next: `wall` paints it (matte, so a seam never glitters). `hide` leaves a quad out, `flip` turns the faces over
+   */
+  sheet(bone: number, P: SheetPoint[][], o: { creases?: number[]; wall?: { c: THREE.Color; rough: number }; hide?: (i: number, j: number) => boolean; flip?: boolean } = {}) {
+    const nc = P.length, nr = P[0].length, last = nc - 1;
+    const cuts = [...new Set(o.creases ?? [])].filter((c) => c > 0 && c < last).sort((a, b) => a - b).concat(last);
+    let a = 0;
+    for (const b of cuts) {
+      const w = b - a + 1, wall = o.wall && w === 2 && a > 0 && b < last ? o.wall : null;
+      const N = new Float64Array(w * nr * 3), at = new Int32Array(w * nr).fill(-1), quads: number[] = [];
+      for (let i = 0; i < w - 1; i++) for (let j = 0; j < nr - 1; j++) {
+        // (a face's normal from its diagonals, weighted by the root of its area: a narrow rim still turns its edge)
+        const p0 = P[a + i][j].p, p1 = P[a + i][j + 1].p, p2 = P[a + i + 1][j + 1].p, p3 = P[a + i + 1][j].p;
+        _v.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]).cross(_w.set(p3[0] - p1[0], p3[1] - p1[1], p3[2] - p1[2]));
+        const l = _v.length(); if (l < 1e-10) continue;
+        _v.multiplyScalar((o.flip ? -1 : 1) / Math.sqrt(l));
+        const k = i * nr + j, q = [k, k + 1, k + nr + 1, k + nr];
+        for (const v of q) { N[v * 3] += _v.x; N[v * 3 + 1] += _v.y; N[v * 3 + 2] += _v.z; }
+        if (!o.hide?.(a + i, j)) quads.push(...q);
+      }
+      const put = (k: number) => {
+        if (at[k] >= 0) return at[k];
+        const v = P[a + Math.floor(k / nr)][k % nr], c = wall ? wall.c : v.c;
+        _v.set(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]).normalize();
+        this.pos.push(v.p[0], v.p[1], v.p[2]); this.nrm.push(_v.x, _v.y, _v.z); this.col.push(c.r, c.g, c.b);
+        this.uv.push(this.white[0], this.white[1]); this.lod.push(wall ? wall.rough : v.rough, 0); this.bone.push(bone);
+        return (at[k] = this.verts - 1);
+      };
+      for (let k = 0; k < quads.length; k += 4) {
+        const [q0, q1, q2, q3] = [put(quads[k]), put(quads[k + 1]), put(quads[k + 2]), put(quads[k + 3])];
+        if (o.flip) this.idx.push(q0, q2, q1, q0, q3, q2); else this.idx.push(q0, q1, q2, q0, q2, q3);
+      }
+      a = b;
+    }
   }
 
   /** the mesh's geometry: skinned rigidly (one bone a vertex) */
