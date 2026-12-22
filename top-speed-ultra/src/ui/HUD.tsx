@@ -197,7 +197,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             if (pe.hidden === !!pl) pe.hidden = !pl;
             if (pl) {
               attr(pe, 'data-hand', pl.hand);
-              put(pilotT.current, 'pilotT', pl.line);
+              put(pilotT.current, 'pilotT', pl.line); pe!.toggleAttribute('data-say', pl.line.includes(':'));      // (the radio's line has the row to itself)
               const k = (pl.hand ? 1 : pl.left).toFixed(2);
               if (last.pilotK !== k) { last.pilotK = k; pilotRing.current?.style.setProperty('--p', k); }
               if (last.pilotGot !== pl.got && pilotGot.current) {

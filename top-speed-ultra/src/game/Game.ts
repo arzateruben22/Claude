@@ -3535,6 +3535,7 @@ export class Game {
     cam.aspect = w / h; cam.updateProjectionMatrix();
     const shadows = r.shadowMap.autoUpdate, chev = this.chevrons.mesh.visible;
     r.shadowMap.autoUpdate = false; this.chevrons.mesh.visible = false;
+    const drops = this.drops.group.visible; this.drops.group.visible = false;      // (a gem driven past: no draw call for it back there)
     r.setRenderTarget(null);
     r.setScissorTest(true);
     // a dark frame, then the view inside it
@@ -3545,7 +3546,7 @@ export class Game {
     if (this.style) this.style.renderRect(this.scene, cam); else r.render(this.scene, cam);
     r.setScissorTest(false);
     r.setViewport(0, 0, size.x, size.y);
-    r.shadowMap.autoUpdate = shadows; this.chevrons.mesh.visible = chev;
+    r.shadowMap.autoUpdate = shadows; this.chevrons.mesh.visible = chev; this.drops.group.visible = drops;
     this.rearDraws++;
   }
 

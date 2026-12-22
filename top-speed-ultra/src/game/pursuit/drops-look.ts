@@ -120,7 +120,8 @@ export function gemMesh(max: number): GemMesh {
           gl_Position = projectionMatrix * w;
         } else if (kind < 1.5) {
           vec4 w = viewMatrix * vec4(iA.xyz, 1.); w.xy += position.xy * size * 2.5; w.z -= size * .6;
-          vC = (kind > .5 ? vec3(.62, .70, .82) : vec3(.10, .55, 1.)) * mix(.34, .62, uNight) * light;
+          // (its glow goes as it comes up to the eye: seen from behind the car, one just missed would wash the picture blue)
+          vC = (kind > .5 ? vec3(.62, .70, .82) : vec3(.10, .55, 1.)) * mix(.34, .62, uNight) * light * smoothstep(3., 9., -w.z);
           gl_Position = projectionMatrix * w;
         } else {
           // a dash on the road: size long, a hand wide (wider far off, so it never breaks up)
@@ -159,18 +160,19 @@ export function wheelLight(r: number): WheelLight {
     vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec2 vP; uniform float uLeft, uHand, uT;
       void main() {
-        // (the rim's own shape, spec.ts rimAt: flat along the bottom, a little flatter at the top. Unbent, it is a circle)
-        vec2 q = vP / ${r.toFixed(4)}, k2 = vec2(1.);
-        if (q.y < -.74) { k2 = vec2(1. / 1.04, 1. / .16); q = vec2(q.x / 1.04, -.74 + (q.y + .74) / .16); }
-        else if (q.y > .93) { k2.y = 1. / .45; q.y = .93 + (q.y - .93) / .45; }
-        float r0 = max(length(q), .001), bend = max(1., length(q / r0 * k2)), r = 1. + (r0 - 1.) / bend, a = max(fwidth(vP.x) / ${r.toFixed(4)}, .004);
+        // (the rim's own shape, spec.ts rimAt: a circle cut nearly flat along the bottom, a little flatter at the top. How far from it:
+        // the farthest outside of the three, their corners rounded)
+        vec2 q = vP / ${r.toFixed(4)}; float a = max(fwidth(vP.x) / ${r.toFixed(4)}, .004);
+        float c1 = sqrt(max(0., 1. - q.x * q.x)), d0 = length(q) - 1.;
+        float low = -.74 - .16 * max(0., c1 - .74) - q.y, top = q.y - .93 - .45 * max(0., c1 - .93), cut = max(low, top);
+        float h = max(.05 - abs(d0 - cut), 0.) / .05, d = max(d0, cut) + h * h * .0125;
         float t = atan(vP.x, vP.y) / 6.2831853; t = t < 0. ? t + 1. : t;           // from the top, clockwise
         float on = 1. - smoothstep(uLeft - .004, uLeft + .004, t);
-        float d = r - 1., core = 1. - smoothstep(.02 - a, .02 + a, abs(d)), glow = exp(-d * d * 260.) * .5;
+        float core = 1. - smoothstep(.014 - a, .014 + a, abs(d)), glow = exp(-d * d * 700.) * .3;
         float hand = uHand * (.72 + .28 * cos(uT * 12.566));                       // two breaths a second, never a flash
         float k = max(on, hand);
         vec3 c = mix(vec3(.80, .92, 1.), vec3(1.), core);
-        float wide = exp(-d * d * 60.) * hand * .55;
+        float wide = exp(-d * d * 160.) * hand * .4;
         gl_FragColor = vec4(c * (core * 1.15 + glow) * (k * .95 + .05) + vec3(.80, .92, 1.) * wide, core * k * .8);
         if (gl_FragColor.r < .003) discard;
         #include <colorspace_fragment>
