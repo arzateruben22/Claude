@@ -2085,6 +2085,16 @@ The owner sent a prompt asking for `AppStoreGame_StoryPack.zip` (true story, num
 another session that edits the video. Built outside the repo, on copies; nothing in the game changes and nothing is published. No
 real name, email, address, keys, bank or tax details.
 
+## 2026-12-21 ~11:32 PM PT: Chad's fourth take, from the owner's picture
+
+> Make Chad resemble this more
+
+Picture: `images/chad-look-2026-12-21/chad-target-head-eight-views.png` (one head from eight sides), sent after seeing the third take.
+What it shows: a sculpted head with a strong square jaw, a real nose, ears and a thick neck; swept, wavy black hair in thick locks with
+one curl on the forehead and a soft skin fade at the sides and back; slim, wide black rectangular sunglasses with a small silver bar on
+each arm; thick, low brows; a small closed smirk; light stubble; square-cut diamond studs; black suit, open white collar.
+It replaces the third take's hair, glasses, face and studs. The suit and the diamond watch stay.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
