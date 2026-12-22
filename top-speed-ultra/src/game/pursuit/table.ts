@@ -24,7 +24,7 @@ export const CHASE = {
   // holding Heat 5: the clock, the score of each second, and losing them
   hold: {
     follow: 60,                      // m: a unit this close behind makes each second worth more
-    grow: 0.12, fade: 0.25, most: 5, // the second's worth: grows this much a second while followed, falls back when not, at most x5
+    grow: 0.25, fade: 0.12, most: 5, // the second's worth: grows this much a second while followed, falls back when not, at most x5 (the HUD shows it)
     lose: 150,                       // m: nobody within this behind you (or beside you) and they are losing you ...
     cool: 12, warn: 4,               // ... for this long it cools to Heat 4; the warning shows after `warn` s
     points: 8,                       // points a second for each heat (as before)
@@ -41,13 +41,13 @@ export const CHASE = {
   every: [0, 5, 4, 4, 2.5, 2],       // s between reinforcements on your tail
   behind: [55, 95] as [number, number],   // m behind: where reinforcements join (the first of a heat: 40 to 55)
   first: [40, 55] as [number, number],
-  bust: [0, 1, 1, 1, 1.5, 2.2],     // how fast the Busted meter fills: at Heat 5 a second's hesitation with a unit on you costs more
+  bust: [0, 0.8, 0.8, 0.85, 1.5, 2.2],     // how fast the Busted meter fills: kinder while you learn, and at Heat 5 a second's hesitation with a unit on you costs more
   bustM: [0, 25, 25, 25, 30, 42],    // m: a unit this close is on you
   drop: 170,                         // m: a unit this far behind gives up
   hang: 48,                          // m: how far back the tail hangs in a breath
   // the traffic's speed at each heat (Heat 4 and 5 as before, x1.3 and x1.6); it eases in over the last `paceIn` of a heat's bar
   paceIn: 0.7,
-  thin: [0, 1, 1, 1, 1, 0.9],             // the traffic left on the road, as a share of the run's own: people get out of the way
+  thin: [0, 1, 1, 1, 1, 0.8],             // the traffic left on the road, as a share of the run's own: people get out of the way
   waves: {
     breath: [4, 6] as [number, number],   // s of air after a hard moment
     eta: [0, 0, 0, 9, 8.6, 8.4],         // s from a formation showing up ahead to meeting it
@@ -82,10 +82,16 @@ export const CHASE = {
     meter: 0.4, meterMost: 0.62,     // with a unit on you and the tyres gone the Busted meter creeps up this fast, never past this share of it
     free: 7,                         // s with no minimum speed from the hit (the 4 s flat and the way back up)
     flares: 5,                       // red flares before a strip
+    // hiding pays nothing: once the first strip has gone down for it (the lesson), after `idle` s in the far left there are no
+    // points, no worth and no clock until you are out of it; the HUD says so. Time outside counts double against it
+    idle: 3, idleMost: 8,
     // keep going back to hide and it stops being a price you can pay: from the `again`th strip hit while hiding, the car
     // slows to againTop of the speed it had (never quicker than `top`), the Busted meter may fill to the end with a unit
     // on you, and there is a minimum speed again after `againFree` s; `againForget` s without such a hit and it starts over
     again: 2, againTop: 0.6, againMost: 1, againFree: 4, againForget: 60,
+    // ... and each one costs more than the last: `longer` s more on the rims (at most `longest`), `lower` less of the speed
+    // (down to `lowest`), and the units close in: one within `againM` m is on you
+    longer: 1, longest: 9, lower: 0.08, lowest: 0.36, againM: 120,
     wideFrom: 2,                     // and from this strip on it reaches into the second lane as well (where there are four or more)
   },
   // a fast car in the far left lane now and then
@@ -110,7 +116,7 @@ export const CHASE = {
     from: 4, r: [0, 0, 0, 0, 8, 10], // from this heat; its radius (m)
     lag: 0.9, speed: 6.5,            // how it follows you: seconds behind, m/s at most
     lock: [0, 0, 0, 0, 0.8, 0.4],    // s on you before it locks
-    shake: [0, 0, 0, 0, 4.2, 6],     // m off you sideways: shaken
+    shake: [0, 0, 0, 0, 2.7, 2.9],   // m off you sideways: shaken: a hard weave of about a lane and a half; one plain lane change is not enough
     lost: [0, 0, 0, 0, 7, 4],        // s it is lost for
     truck: 0.5,                      // s in a truck's shadow that lose it
     close: 1.35, dark: 0.7,          // the units' closing speed inside it, and while it is lost
@@ -123,9 +129,12 @@ export const CHASE = {
     hang: 4,                         // s the units back off
     shake: 0.75, kick: 0.12,         // the camera's shake (none with reduced motion) and the car's own twitch (rad/s of yaw)
     reach: 620,                      // m ahead the traffic parts
+    // the golden run: over the floor with a unit within `near` m from the call to the boom (`miss` s of it may fail), and for
+    // `open` s each second is worth hold.most
+    near: 90, miss: 0.6,
   },
   // ---- 5. the radio line under the heat stars
-  radio: { show: 2, gap: 8 },
+  radio: { show: 2, gap: 8, first: 1.2 },   // first: s into the run for its opening line
   // ---- Anaheim's streets: the same ladder, scaled to them
   street: {
     floor: 30,                       // mph: over it the bar fills faster, as over the freeway's floor (nothing is lost under it)

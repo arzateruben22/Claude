@@ -17,14 +17,14 @@ import type { PlayerView, Traffic, TrafficCar, UnitKind } from '../traffic/Traff
 import { clamp, lerp, rng } from '../util';
 import type { Pickups } from '../pickups';
 import { CHASE } from './table';
-import { all, beside, count, crowd, reach, through } from './ahead';
+import { all, beside, count, crowd, offItems, onItem, reach, through } from './ahead';
 import { stripAhead, type Strip, type Strips } from './Strips';
 
 export type RowKind = 'block' | 'truck' | 'wedge' | 'strip';
 export interface Row {
   kind: RowKind; live: boolean; out: boolean; met: boolean;     // out: on the road; met: you are past it
   mask: number; left: boolean; open: number;                    // the lanes it closes, the left shoulder too, the lane to take
-  eta: number; age: number; phase: number; n: number;           // eta: s until you meet it
+  eta: number; age: number; phase: number; n: number; lost: number;   // eta: s until you meet it; lost: s none of its units has been on your road
   units: TrafficCar[]; strip: Strip | null; rec: RowRecord | null;
 }
 /** (tests and the runs' timeline) what a row was and what was open when you met it */
@@ -45,7 +45,7 @@ export class Squad {
   private wait = 0;                        // s until the next wave goes out (its first row shows up far ahead, in the air)
   near = -1;                               // m to the nearest unit behind you or beside you (-1 none)
   tail = 0;                                // units behind or beside you
-  readonly rows: Row[] = Array.from({ length: 3 }, () => ({ kind: 'block' as RowKind, live: false, out: false, met: false, mask: 0, left: false, open: 0, eta: 0, age: 0, phase: 0, n: 0, units: [], strip: null, rec: null }));
+  readonly rows: Row[] = Array.from({ length: 3 }, () => ({ kind: 'block' as RowKind, live: false, out: false, met: false, mask: 0, left: false, open: 0, eta: 0, age: 0, phase: 0, n: 0, lost: 0, units: [], strip: null, rec: null }));
   log: WaveRecord[] = [];
   spawnT = 0;                              // s to the next reinforcement
   waves = 0;
@@ -86,6 +86,13 @@ export class Squad {
     for (const k of this.rows) if (k.live && !k.met && k.eta > a && k.eta < b) m |= follow && k.kind === 'truck' && k.phase === 0 ? -1 : k.mask;
     return m;
   };
+  /** the lanes a row closes as it stands now, for the HUD: where its units are, and the lane a wedge is about to close.
+   * A lane its cars have left is a way through again */
+  shut(k: Row, v: PlayerView, T: Traffic) {
+    let m = k.kind === 'wedge' ? k.mask : 0, any = false;
+    for (const u of k.units) if (u.path === v.path) { any = true; for (let i = 0; i < k.n; i++) if (Math.abs(v.path.laneCenter(i) - u.d) < (T.classes[u.cls].wid + v.wid) / 2 + 0.1) m |= 1 << i; }
+    return any ? m : k.mask;
+  }
   /** the row you meet next, or null */
   get next(): Row | null { let b: Row | null = null; for (const k of this.rows) if (k.live && k.out && !k.met && (!b || k.eta < b.eta)) b = k; return b; }
 
@@ -139,7 +146,7 @@ export class Squad {
     // the waves
     this.air = Math.max(0, this.air - dt); this.wait -= dt;
     if (quiet) { if (this.phase === 'wave') this.off(T); return; }
-    if (this.phase === 'wave') this.run(dt, t, v, T, strips);
+    if (this.phase === 'wave') this.run(dt, t, v, T, strips, roads);
     else if (this.wait <= 0 && h >= 3 && !held && v.path.main && v.path.lanes >= 4 && v.v > 24 && v.d > v.path.paveL && v.d < v.path.paveR) this.launch(t, v, T, roads, hard);
   }
 
@@ -181,10 +188,10 @@ export class Squad {
       const can = through(from, m, lanes, n);
       if (!can) { eta -= gap; continue; }
       this.clearRow(k);
-      k.live = true; k.kind = kind; k.mask = m; k.open = this.pick; k.left = kind === 'strip' && !!(m & 1) && h >= CHASE.spikes.shoulderFrom; k.eta = eta; k.age = 0; k.phase = 0; k.n = n; k.met = false; k.out = false;
+      k.live = true; k.kind = kind; k.mask = m; k.open = this.pick; k.left = kind === 'strip' && !!(m & 1) && h >= CHASE.spikes.shoulderFrom; k.eta = eta; k.age = k.lost = 0; k.phase = 0; k.n = n; k.met = false; k.out = false;
       k.rec = { kind, mask: m, left: k.left, lanes: n, open: this.pick, planned: +eta.toFixed(2), metAt: -1, ways: -1, clear: -1, from: v.path.laneOf(v.d) };
       if (kind !== 'strip') {
-        if (!this.form(k, v, T, sp, ok * 70)) { this.clearRow(k); eta -= gap; continue; }
+        if (!this.form(k, v, T, sp, ok * 70, roads)) { this.clearRow(k); eta -= gap; continue; }
         free -= k.units.length; k.out = true;
       }
       rec.rows.push(k.rec);
@@ -249,12 +256,12 @@ export class Squad {
   }
 
   // the units of a row, side by side `ahead` m on, their lights on; false when there is no room for them
-  private form(k: Row, v: PlayerView, T: Traffic, sp: number, more: number) {
+  private form(k: Row, v: PlayerView, T: Traffic, sp: number, more: number, roads: Pickups) {
     const p = v.path, W = CHASE.waves, n = p.lanes;
     const ahead = Math.min(W.ahead, Math.max(14, sp - W.slowest) * k.eta) + more, v0 = clamp(sp - ahead / k.eta, 8, 46);
     const put = (kind: UnitKind, lane: number, ds: number) => {
       for (const o of [0, 16, -16, 32, -32]) {
-        const s = v.s + ahead + ds + o; if (s > p.end - 300) continue;
+        const s = v.s + ahead + ds + o; if (s > p.end - 300 || onItem(roads.list, p, s, 1 << lane)) continue;
         const c = T.addKind(kind, p, s, lane, v0, 40); if (!c) continue;
         c.order = { v: v0, d: p.laneCenter(lane), lat: 3 }; k.units.push(c); this.joined++;
         return true;
@@ -275,7 +282,7 @@ export class Squad {
     for (const u of k.units) this.drop(u); k.units.length = 0; return false;
   }
 
-  private run(dt: number, t: number, v: PlayerView, T: Traffic, strips: Strips) {
+  private run(dt: number, t: number, v: PlayerView, T: Traffic, strips: Strips, roads: Pickups) {
     const p = v.path, keep = T.keep;
     let live = false; keep.path = null;
     for (const k of this.rows) {
@@ -286,8 +293,8 @@ export class Squad {
           k.eta -= dt;
           // down it goes when you are its own distance away
           if (k.eta * v.v <= stripAhead(v.v) + 0.5 || k.eta < 1.2) {
-            const s = v.s + Math.max(stripAhead(v.v) * 0.72, Math.min(stripAhead(v.v), k.eta * v.v));
-            k.strip = strips.lay(p, s, k.mask, k.left, false, 'wave', v, t); k.out = true;
+            const at = v.s + Math.max(stripAhead(v.v) * 0.72, Math.min(stripAhead(v.v), k.eta * v.v)), s = offItems(roads.list, p, at, k.mask, at - v.s > 240);
+            k.strip = s < 0 ? null : strips.lay(p, s, k.mask, k.left, false, 'wave', v, t); k.out = true;
             if (!k.strip) { this.clearRow(k); continue; }
           }
         } else {
@@ -300,8 +307,9 @@ export class Squad {
       if (k.age > 24) { this.release(k); k.met = true; continue; }
       // the open lane is kept clear of traffic
       if (!keep.path && k.eta < 7) { keep.path = p; keep.lane = k.open; keep.a = v.s + 6; keep.b = v.s + 60 + Math.max(0, k.eta) * Math.max(10, v.v); }
-      let front = -1e9; for (const u of k.units) front = Math.max(front, u.s - v.s);
-      if (!k.units.length) k.met = true;                           // (gone: another road took them, nobody met them)
+      let front = -1e9; for (const u of k.units) if (u.path === p) front = Math.max(front, u.s - v.s);
+      // (gone, or you are on another road now: nobody met them. A step or two between two roads is not that)
+      if (front < -1e8) { k.lost += dt; if (k.lost > 0.5) { this.release(k); k.met = true; } }
       else if (front < 2) this.meet(k, t, v, T);
     }
     if (!live) {
@@ -330,7 +338,7 @@ export class Squad {
     const p = v.path, W = CHASE.waves, [lo, hi] = W.close;
     let gapMin = 1e9;
     for (const u of k.units) if (u.v >= 0 && u.path === p) gapMin = Math.min(gapMin, u.s - v.s);
-    k.eta = Math.max(k.eta - dt, gapMin / hi);
+    k.eta = gapMin < 1e8 ? Math.max(k.eta - dt, gapMin / hi) : Math.max(0, k.eta - dt);   // (none of them on your road this step: the clock just runs)
     for (const u of k.units) {
       const o = u.order; if (!o || u.path !== p) continue;
       const gap = u.s - v.s - (T.classes[u.cls].len + v.len) / 2;

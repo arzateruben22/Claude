@@ -51,14 +51,15 @@ export class HeatBar {
   /**
    * One step. `over`: m/s over the floor (negative under it), `floorOn` false where no floor applies (it then counts as
    * driving at it); `near`: m to the nearest unit behind or beside you (-1 none); `t`: the run's time.
+   * `idle`: hiding: the clock waits and the seconds are worth nothing more.
    * Returns +1 when the heat went up, -1 when it cooled, else 0.
    */
-  tick(dt: number, t: number, over: number, near: number): number {
+  tick(dt: number, t: number, over: number, near: number, idle = false): number {
     const B = CHASE.bar, H = CHASE.hold, was = this.heat;
     this.since += dt;
     if (was >= 5) {
-      this.held += dt; this.stretch += dt; this.best = Math.max(this.best, this.stretch);
-      const on = near >= 0 && near <= H.follow;
+      if (!idle) { this.held += dt; this.stretch += dt; } this.best = Math.max(this.best, this.stretch);
+      const on = !idle && near >= 0 && near <= H.follow;
       this.worth = clamp(this.worth + (on ? H.grow : -H.fade) * dt, 1, H.most);
       if (near >= 0 && near <= H.lose) this.lost = 0;
       else this.lost += dt;

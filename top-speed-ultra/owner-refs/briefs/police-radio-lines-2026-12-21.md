@@ -24,7 +24,6 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | Unit 31 | man, 20s, eager |
 | Air One | man, 40s, helicopter pilot, flat and close to the microphone |
 | Dispatch | woman, 40s, clear, never raises her voice until Heat 5 |
-| Falcon flight | man, 40s, fighter controller, very calm, clipped |
 
 ## The lines
 
@@ -35,8 +34,10 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | `heat3.mp3` | Unit 7 | "Spikes are going down. Everybody clear." | an order, sharp on "clear" |
 | `heat4.mp3` | Air One | "Eyes on the suspect." | flat, sure, over a rotor |
 | `heat5.mp3` | Dispatch | "Every unit in the county, move in." | the first time she raises her voice |
-| `jets.mp3` | Falcon flight | "You are cleared for a low pass." | very calm, as if it were nothing |
+| `jets.mp3` | Dispatch | "Falcon flight, cleared for a low pass." | very calm, as if it were nothing |
+| `outran.mp3` | Dispatch | "That car just beat the jets!" | awed, half a laugh, forgetting the radio is on |
 | `spikes.mp3` | Unit 7 | "Spikes on the far left." | quick, pleased with herself |
+| `lane.mp3` | Unit 7 | "Spikes in your lane." | quick, close, a dare |
 | `block.mp3` | Unit 20 | "Rolling roadblock ahead." | steady |
 | `truck.mp3` | Unit 40 | "Truck is in front." | slow, heavy |
 | `wedge.mp3` | Unit 31 | "Closing the wedge." | eager, breathless |

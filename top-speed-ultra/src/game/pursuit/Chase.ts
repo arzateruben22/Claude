@@ -18,6 +18,7 @@ import { HeatBar, type Feat } from './heat';
 import { FarLeft } from './farLeft';
 import { Burn, Tyres } from './drive';
 import { Strips, stripAhead, type Strip } from './Strips';
+import { offItems } from './ahead';
 import { Cans, type Can } from './Cans';
 import { Squad, type Row } from './Squad';
 import { Jets, Searchlight } from './Air';
@@ -25,7 +26,7 @@ import { StreetSquad } from './Street';
 import type { StreetChase } from '../anaheim/StreetChase';
 import { RadioLine, type LineId } from './radio';
 
-export type ChaseEvent = 'heat' | 'cooled' | 'losing' | 'found' | 'spikes' | 'hit' | 'tyres' | 'nitro' | 'chain' | 'can' | 'call' | 'boom' | 'light' | 'dark' | 'wave' | 'row' | 'fast';
+export type ChaseEvent = 'heat' | 'cooled' | 'losing' | 'found' | 'spikes' | 'hit' | 'tyres' | 'nitro' | 'chain' | 'can' | 'call' | 'boom' | 'light' | 'dark' | 'wave' | 'row' | 'fast' | 'gold';
 /** what the HUD draws of the next danger ahead: its lanes left to right, '1' closed, '0' a way through */
 export interface Hazard { kind: 'strip' | 'block' | 'truck' | 'wedge'; lanes: string; left: boolean; dist: number; secs: number }
 export interface ChaseStart { seed: number; heat: number; top: number; mass: number }
@@ -56,6 +57,9 @@ export class Chase {
   private warned = false;
   private hid = 0; private hidT = 0;                // strips hit while hiding, and s since the last
   private was = 0;                                  // the light's state last step
+  idle = false;                                     // hiding in the far left after the lesson: nothing is earned there
+  gold = 0; golds = 0; private miss = 0;            // s left of a golden run, how many, and s of the jets' call it was not one
+  opened = false;                                   // the run's first line has been said
 
   reset(o: ChaseStart) {
     this.t = 0; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
@@ -64,13 +68,16 @@ export class Chase {
     this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.hid = this.hidT = 0; this.cans.strict = true;
     if (o.heat >= 5) this.jets.arm(0, true);
     this.fastT = CHASE.fast.every[0] * 0.6; this.side = 0; this.sideT = 9; this.warned = false; this.was = 0;
+    this.idle = false; this.gold = this.golds = this.miss = 0; this.opened = false;
   }
   get heat() { return this.bar.heat; }
   /** the heat set from outside (the suite's checks): the bar and the police follow */
   setHeat(h: number) { const up = h > this.bar.heat; this.bar.set(h); this.squad.setHeat(h, up); this.jets.arm(this.t, h >= 5); }
   get top() { return this.topOwn; }
   /** points a second */
-  get rate() { return this.bar.rate; }
+  get rate() { return this.idle ? 0 : this.gold > 0 ? CHASE.hold.points * this.bar.heat * CHASE.hold.most : this.bar.rate; }
+  /** what a second of Heat 5 is worth now, as the HUD shows it */
+  get worth() { return this.idle ? 0 : this.gold > 0 ? CHASE.hold.most : this.bar.worth; }
 
   /** before the physics, after the car's own systems have written its forces */
   drive(dt: number, p: CarPhysics, brake = 0) {
@@ -96,6 +103,8 @@ export class Chase {
 
   /** on the rims for going back to hide once too often: this one can end the run */
   get caught() { return this.tyres.flat > 0 && this.tyres.cap > 0; }
+  /** how near a unit has to be to be on you while the tyres are gone (m) */
+  onYou(m: number) { return this.caught ? Math.max(m, CHASE.spikes.againM) : m; }
   /** how much of the run's own traffic is still on the road */
   get thin() { return CHASE.thin[this.bar.heat]; }
   // the traffic's own pace: as fast as the heat needs (Game's Heat 4 and Heat 5 numbers), easing in before the heat comes
@@ -112,7 +121,10 @@ export class Chase {
   tick(dt: number, v: PlayerView, T: Traffic, net: Network, roads: Pickups, floor: number, held: boolean, calm: boolean): number {
     this.t += dt; this.sideT += dt;
     const t = this.t, bar = this.bar, R = this.rules;
-    const went = bar.tick(dt, t, v.v - floor, this.squad.near);
+    // hiding, once it has been answered with spikes: nothing is earned there (the clock of it is the far left's own, below)
+    this.idle = v.path.main && v.path.lanes >= 3 && this.strips.byWhy.hide > 0 && this.far.stay >= CHASE.spikes.idle && FarLeft.in(v.d, v.path.edgeL);
+    this.opening(t, 'heat1');
+    const went = bar.tick(dt, t, v.v - floor, this.squad.near, this.idle);
     if (went) {
       this.squad.setHeat(bar.heat, went > 0);
       this.went(went, t);
@@ -129,12 +141,19 @@ export class Chase {
     if (jets) {
       const row = this.squad.next, busy = !!row && row.eta < CHASE.jets.warn + 1.5 || calm || this.radio.wait > 0;
       const e = this.jets.tick(dt, t, busy);
-      if (e === 'call') { this.radio.say('jets', t, false, true); this.on('call', ''); }
-      else if (e === 'boom') {
+      if (e === 'call') { this.radio.say('jets', t, false, true); this.miss = 0; this.on('call', ''); }
+      else if (this.jets.called && (v.v < floor || this.idle || this.tyres.flat > 0 || this.squad.near < 0 || this.squad.near > CHASE.jets.near)) this.miss += dt;
+      if (e === 'boom') {
+        if (this.miss <= CHASE.jets.miss) { this.gold = CHASE.jets.open; this.golds++; this.on('gold', ''); }
         T.part(v, CHASE.jets.open, CHASE.jets.slow, CHASE.jets.reach); this.squad.breathe(CHASE.jets.hang);
         this.cans.gift(t); this.on('boom', String(this.jets.passes));
       }
     } else if (this.jets.open > 0) this.jets.open = Math.max(0, this.jets.open - dt);
+
+    if (this.gold > 0) {
+      this.gold = bar.heat >= 5 ? this.gold - dt : 0; this.radio.reserve(0.2);
+      if (this.gold <= 0) { this.gold = 0; if (bar.heat >= 5) this.radio.say('outran', t, false, true); }
+    }
 
     // the searchlight, and what it does to the units
     if (R.light) this.light.tick(dt, held ? 0 : bar.heat, v, T, net);
@@ -159,12 +178,12 @@ export class Chase {
       const inside = FarLeft.in(v.d, p.edgeL) && v.v > 12, row = this.squad.next;
       const secs = stripAhead(v.v) / Math.max(20, v.v), clash = !!row && Math.abs(row.eta - secs) < 2.2;
       const wait = calm || !R.spikes || clash || this.squad.air > 0.6 || this.tyres.flat > 0 || this.jets.open > 0 || !!this.hiding || roads.byJunction(p, v.s + stripAhead(v.v));
-      if (this.far.tick(dt, inside, wait)) this.layHere(v, t);
+      if (this.far.tick(dt, inside, wait)) this.layHere(v, t, roads);
     }
     const hit = this.strips.tick(v);
     this.hidT += dt; if (this.hidT > CHASE.spikes.againForget) this.hid = 0;
-    const again = !!hit && hit.why === 'hide' && this.hid + 1 >= CHASE.spikes.again;
-    if (hit && this.tyres.hit(undefined, again ? v.v * CHASE.spikes.againTop : 0)) { if (hit.why === 'hide') { this.hid++; this.hidT = 0; } this.burn.left = 0; this.burn.link = 0; this.radio.say('hit', t); this.on('hit', hit.why); }
+    const A = CHASE.spikes, more = hit && hit.why === 'hide' ? this.hid + 1 - A.again : -1;      // (0 the first repeat, 1 the next ...)
+    if (hit && this.tyres.hit(more < 0 ? undefined : Math.min(A.longest, A.flat + A.longer * (more + 1)), more < 0 ? 0 : v.v * Math.max(A.lowest, A.againTop - A.lower * more))) { if (hit.why === 'hide') { this.hid++; this.hidT = 0; } this.burn.left = 0; this.burn.link = 0; this.radio.say('hit', t); this.on('hit', hit.why); }
 
     // nitro
     const can = this.cans.tick(t, v, T, net, roads, this.strips, this.squad.closed, held || calm || !R.nitro);
@@ -181,6 +200,12 @@ export class Chase {
     return went;
   }
 
+  // the run's first line, once it is rolling (never over the intro: nothing of this runs until control)
+  private opening(t: number, id: LineId) {
+    if (this.opened || t < CHASE.radio.first) return;
+    this.opened = true;
+    if (id !== 'heat1' || this.bar.heat === 1) this.radio.say(id, t);
+  }
   // the heat went up or down: its line on the radio, the jets booked or called off
   private went(went: number, t: number) {
     const bar = this.bar;
@@ -206,6 +231,7 @@ export class Chase {
   tickStreet(dt: number, v: PlayerView, T: Traffic, net: Network, roads: Pickups, city: StreetChase, canSpawn: boolean, held: boolean): number {
     this.t += dt; const t = this.t, bar = this.bar, R = this.rules, S = CHASE.street, Q = this.streets;
     if (!this.city) { this.city = true; this.cans.strict = false; }
+    this.opening(t, 'street');
     const went = bar.tick(dt, t, v.v - S.floor / MPH, Q.near);
     if (went) { Q.setHeat(went > 0); this.went(went, t); }
     this.losing(t);
@@ -228,7 +254,7 @@ export class Chase {
     this.lit(t);
 
     const what = Q.tick(dt, t, bar.heat, v, T, city, this.strips, this.cans, this.light.close, canSpawn, held || !R.waves || (jets && soon < 5));
-    if (what) { this.radio.say(what === 'truck' ? 'truck' : 'spikes', t); this.on('row', what); }
+    if (what) { this.radio.say(what === 'truck' ? 'truck' : 'lane', t); this.on('row', what); }
     const hit = this.strips.tick(v);
     if (hit && this.tyres.hit(S.spikes.flat)) { this.burn.left = 0; this.burn.link = 0; this.radio.say('hit', t); this.on('hit', hit.why); }
     const can = this.cans.tick(t, v, T, net, roads, this.strips, this.squad.closed, true);
@@ -245,11 +271,11 @@ export class Chase {
   // a strip laid for hiding, still ahead
   private get hiding(): Strip | null { for (const k of this.strips.list) if (k.live && !k.passed && k.why === 'hide') return k; return null; }
   // across the lane you are hiding in: the far left lane, the shoulder if that is where you are; from Heat 4 both
-  private layHere(v: PlayerView, t: number) {
+  private layHere(v: PlayerView, t: number, roads: Pickups) {
     const p = v.path, on = FarLeft.shoulder(v.d, p.edgeL), both = this.bar.heat >= CHASE.spikes.shoulderFrom;
-    const s = v.s + stripAhead(v.v); if (s > p.end - 200) return;
     const wide = this.far.level >= CHASE.spikes.wideFrom && p.lanes >= 4;    // (tick() has counted this one)
-    if (this.strips.lay(p, s, wide ? 0b11 : on && !both ? 0 : 1, on || both || wide, false, 'hide', v, t)) { this.radio.say('spikes', t); this.on('spikes', on ? 'shoulder' : 'lane'); }
+    const mask = wide ? 0b11 : on && !both ? 0 : 1, ahead = stripAhead(v.v), s = offItems(roads.list, p, v.s + ahead, mask, ahead > 240); if (s < 0 || s > p.end - 200) return;
+    if (this.strips.lay(p, s, mask, on || both || wide, false, 'hide', v, t)) { this.radio.say('spikes', t); this.on('spikes', on ? 'shoulder' : 'lane'); }
   }
 
   /** the Busted meter after a strip: with a unit on you it creeps up, never past its share (Game's meter is `most` long) */
@@ -260,7 +286,7 @@ export class Chase {
   }
 
   /** the next danger ahead, for the HUD's lane arrow (null: none in sight) */
-  hazard(v: PlayerView): Hazard | null {
+  hazard(v: PlayerView, T: Traffic): Hazard | null {
     const p = v.path; let k: Strip | null = this.strips.next(v), row: Row | null = this.squad.next;
     if (row && row.kind === 'strip') row = null;
     const front = this.city ? this.streets.truck : null;
@@ -269,9 +295,9 @@ export class Chase {
       return { kind: 'truck', lanes: l, left: false, dist: front.s - v.s, secs: (front.s - v.s) / Math.max(4, v.v - front.v) };
     }
     const ds = k ? k.s - v.s : 1e9;
-    let dr = 1e9; if (row) for (const u of row.units) dr = Math.min(dr, u.s - v.s);
+    let dr = 1e9; if (row) for (const u of row.units) if (u.path === p) dr = Math.min(dr, u.s - v.s);
     if (ds === 1e9 && dr === 1e9) return null;
-    const useStrip = ds <= dr, mask = useStrip ? k!.mask : row!.mask, dist = Math.max(0, Math.min(ds, dr));
+    const useStrip = ds <= dr, mask = useStrip ? k!.mask : this.squad.shut(row!, v, T), dist = Math.max(0, Math.min(ds, dr));
     if (dist > 420) return null;
     let lanes = ''; for (let i = this.city ? this.streets.first : 0; i < p.lanes; i++) lanes += mask & (1 << i) ? '1' : '0';
     return { kind: useStrip ? 'strip' : (row!.kind as Hazard['kind']), lanes, left: useStrip ? k!.left : false, dist, secs: useStrip ? ds / Math.max(8, v.v) : row!.eta };
