@@ -2013,6 +2013,23 @@ place of the thin gold wire; (2) his suit becomes black and white: a black doubl
 square; (3) diamond stud earrings. Everywhere he is drawn (on foot, picker, portrait, his sleeves at the wheel). Built on
 `claude/chad-hair-2026-12-21` before Kate.
 
+## 2026-12-21 ~7:52 PM PT: yes, push the unfinished branches to GitHub as backups
+
+After the machine restart, asked "Want me to push the unfinished branches to GitHub as backups?", the owner answered:
+
+> Yes
+
+(This replaces "As is fine, continue going" of ~5:27 PM PT.) Done at 7:51 PM PT: every in-flight branch is pushed under its own
+name, and each worktree's uncommitted files went to a side branch `claude/backup-wip/<worktree>` (a snapshot commit on top of
+the branch's head). Backups only: nothing is merged by this and no pull request is opened.
+
+## 2026-12-21 ~8:08 PM PT: Fable only for The Schefller's outside, the stadium and the R sign
+
+> Only use fable mode for the outside architect for the Scheffler. That's including both the outside the stadium design and also
+> the Big Sign that's an R.
+
+Every other build, review and repair runs on Opus, The Schefller's inside, roof and key included.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
