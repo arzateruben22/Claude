@@ -113,8 +113,8 @@ const SKY_FRAG = /* glsl */`
     vec3 col = mix(uZenith, uMid, exp(-y * 4.2));
     col = mix(col, haze, exp(-y * uHaze0));
     // the bright air round the sun: broad, then close, then the disc
-    col = mix(col, uGlow * 0.72 + haze * 0.2, mix(0.70 * pow(cp, 4.5), 0.42 * pow(cp, 9.0), smoothstep(0.10, 0.42, uSun.y)) + 0.30 * pow(cp, 24.0));
-    col += uGlow * (0.35 * pow(cp, 40.0) + 1.5 * pow(cp, 320.0));
+    col = mix(col, uGlow * 0.92 + haze * 0.15, mix(0.70 * pow(cp, 4.5), 0.42 * pow(cp, 9.0), smoothstep(0.10, 0.42, uSun.y)) + 0.30 * pow(cp, 24.0));
+    col += uGlow * (0.28 * pow(cp, 48.0) + 1.0 * pow(cp, 1500.0));
     if (uClouds > 0.0 && d.y > 0.0) {
       float el = asin(min(d.y, 1.0));
       vec2 uv = vec2(atan(d.z, d.x) / (2.0 * PI) + uSpin, pow(min(el / EL_MAX, 1.0), EL_POW));
@@ -169,8 +169,8 @@ export const FILM_KEYS: Key[] = [
   { alt: -4, zenith: [0.012, 0.022, 0.065], mid: [0.05, 0.055, 0.11], haze: [0.20, 0.11, 0.10], glow: [0.35, 0.12, 0.04], lit: [0.30, 0.15, 0.14], shade: [0.07, 0.06, 0.10], base: [0.035, 0.035, 0.065], sun: [1, 0.45, 0.2], sunI: 0.0, sky: [0.30, 0.36, 0.62], ground: [0.10, 0.08, 0.08], hemi: 0.4 },
   { alt: 1, zenith: [0.022, 0.05, 0.14], mid: [0.14, 0.13, 0.19], haze: [0.62, 0.32, 0.17], glow: [1.7, 0.72, 0.22], lit: [1.15, 0.50, 0.26], shade: [0.20, 0.15, 0.20], base: [0.10, 0.085, 0.13], sun: [1, 0.50, 0.21], sunI: 2.2, sky: [0.54, 0.56, 0.74], ground: [0.26, 0.20, 0.17], hemi: 0.54 },
   { alt: 6, zenith: [0.028, 0.075, 0.21], mid: [0.17, 0.21, 0.31], haze: [0.72, 0.47, 0.28], glow: [1.9, 1.05, 0.42], lit: [1.45, 0.86, 0.48], shade: [0.26, 0.23, 0.29], base: [0.14, 0.135, 0.19], sun: [1, 0.63, 0.32], sunI: 3.4, sky: [0.58, 0.64, 0.84], ground: [0.34, 0.27, 0.21], hemi: 0.54 },
-  { alt: 25, zenith: [0.028, 0.090, 0.225], mid: [0.12, 0.24, 0.41], haze: [0.56, 0.58, 0.60], glow: [1.22, 1.02, 0.72], lit: [1.85, 1.62, 1.28], shade: [0.36, 0.40, 0.48], base: [0.20, 0.235, 0.31], sun: [1, 0.86, 0.64], sunI: 4.5, sky: [0.56, 0.72, 1.0], ground: [0.44, 0.38, 0.30], hemi: 0.42 },
-  { alt: 55, zenith: [0.026, 0.090, 0.235], mid: [0.105, 0.245, 0.44], haze: [0.50, 0.58, 0.66], glow: [1.05, 0.98, 0.80], lit: [1.85, 1.74, 1.54], shade: [0.40, 0.45, 0.54], base: [0.22, 0.26, 0.34], sun: [1, 0.93, 0.79], sunI: 4.6, sky: [0.58, 0.74, 1.0], ground: [0.46, 0.41, 0.33], hemi: 0.42 },
+  { alt: 25, zenith: [0.028, 0.090, 0.225], mid: [0.12, 0.24, 0.41], haze: [0.56, 0.58, 0.60], glow: [1.38, 1.02, 0.60], lit: [1.85, 1.62, 1.28], shade: [0.36, 0.40, 0.48], base: [0.20, 0.235, 0.31], sun: [1, 0.86, 0.64], sunI: 4.5, sky: [0.56, 0.72, 1.0], ground: [0.44, 0.38, 0.30], hemi: 0.42 },
+  { alt: 55, zenith: [0.026, 0.090, 0.235], mid: [0.105, 0.245, 0.44], haze: [0.50, 0.58, 0.66], glow: [1.16, 0.99, 0.72], lit: [1.85, 1.74, 1.54], shade: [0.40, 0.45, 0.54], base: [0.22, 0.26, 0.34], sun: [1, 0.93, 0.79], sunI: 4.6, sky: [0.58, 0.74, 1.0], ground: [0.46, 0.41, 0.33], hemi: 0.42 },
 ];
 const FIELDS = ['zenith', 'mid', 'haze', 'glow', 'lit', 'shade', 'base', 'sun', 'sky', 'ground'] as const;
 export type FilmLight = Record<typeof FIELDS[number], THREE.Color> & { sunI: number; hemi: number };

@@ -71,6 +71,7 @@ import { Leaderboard, Run, recordRun, board as savedBoard } from './records';
 // the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): every use below is inside `if (IOS_APP)` or `IOS_APP ? ... : false` (a bare `IOS_APP && x` as a value kept
 // the constant in the web build), so a web build folds them away and keeps none of src/ads/
 import { IOS_APP, haptic } from '../platform';
+import { SEA_TIME } from './world/water';
 import { adHooks, adRunReset } from '../ads/hooks';
 import { ProfileBook, Earned } from './profile';
 import { driverWardrobe } from '../ultra/wardrobe/outfits';
@@ -939,7 +940,7 @@ export class Game {
 
   private buildWorld() {
     if (this.roads) { this.roads.clear(); this.scene.remove(this.roads.group); }
-    if (this.terrain) { this.terrain.clear(); this.scene.remove(this.terrain.group); }
+    if (this.terrain) { this.terrain.clear(); this.terrain.dispose(); this.scene.remove(this.terrain.group); }
     this.syncLive();
     const q = this.live;                 // the live preset: the governor's draw distance and scenery reach the world
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group);
@@ -3426,6 +3427,7 @@ export class Game {
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
     this.weatherTick(dt);
     this.realism(dt);
+    SEA_TIME.value = this.time % 7200;
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
     this.car.updateSunShade(this.env.sunDir, dt, false, this.renderer.shadowMap.enabled ? this.net : undefined);     // the sun on the driver's arms through the cabin's glass and under bridges' decks where the world casts shadows (hands-sun.ts)
     this.probeTick(dt);                // the reflection probe's step for this frame (a face or the filter), before the frame's own views

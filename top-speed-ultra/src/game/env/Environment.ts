@@ -727,7 +727,7 @@ export class Environment {
     for (const f of this.flareEls) {
       const s = 1 - 2 * f.d;
       f.mesh.position.set(nx * s * aspect, ny * s, 0);
-      f.mat.color.copy(f.base).multiplyScalar(vis * f.gain * (this.film ? (f.d === 0 ? 0.55 : 0.22) : 1));   // (the film sky has its own bright air round the sun)
+      f.mat.color.copy(f.base).multiplyScalar(vis * f.gain * (this.film ? (f.d === 0 ? 0.32 : 0.16) : 1));   // (the film sky has its own bright air round the sun)
     }
   }
 
