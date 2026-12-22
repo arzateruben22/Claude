@@ -70,21 +70,50 @@ All are plain settings in [wrangler.toml](wrangler.toml), not code. A missing or
 
 ## What it costs
 
-From [cost.ts](../drive/cost.ts), with Cloudflare's list prices as found by web search on December 21, 2026 (check them again before launch). Each figure includes $5 for Cloudflare Workers and $25 for Supabase Pro. Every player is taken to send 10.2 messages a second.
+Prices: Cloudflare $5 a month with 1 million requests and 400,000 GB-seconds in it, then $0.15 a million requests and $12.50 a million GB-seconds; 20 incoming messages count as one request, outgoing ones are free; Supabase Pro $25 with 100,000 monthly players. **Found by web search on December 21, 2026. Check them again before launch and before every step up.** Use, measured in the load run: 9.24 messages a second from each driver, one GB-second for every 7.8 seconds of an open room, one report a room every ten seconds, 4 calls a join (one join every ten minutes assumed). [cost.ts](../drive/cost.ts) does the sums. Dollars a month, both services together:
 
-| Players at once | Hours a day at that level | A month, about |
-| --- | --- | --- |
-| 100 | 3 | $35 |
-| 100 | 6 | $45 |
-| 128 (the ceiling) | 24 | $123 |
-| 300 | 3 | $53 |
-| 300 | 24 | $251 |
-| 1,000 | 3 | $117 |
-| 1,000 | 24 | $760 |
+| Players at once | 3 h a day, 8 in a room | 3 h, 4 in a room | 3 h, 2 in a room | 24 h, 8 | 24 h, 4 | 24 h, 2 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100 | $35 | $41 | $54 | $103 | $154 | $260 |
+| 128 (the ceiling) | $37 | $45 | $62 | $121 | $188 | $324 |
+| 300 | $52 | $72 | $112 | $246 | $403 | $721 |
+| 1,000 | $115 | $181 | $314 | $744 | $1,274 | $2,335 |
 
-If all 128 players also sent as fast as the flood limit allows, all month, it would be about $173. Three things are outside these figures: Worker requests from people who are turned away at the door, storage writes (small), and Supabase use beyond its plan. Cloudflare has no setting here that stops spending, so the owner should also set a billing alert.
+**How full the rooms are matters more than how many people play.** An open room costs the same with two in it as with eight. With two to a room, room time is nine tenths of Cloudflare's bill. The dearest month the ceiling of 128 allows is everybody alone in a room of their own, day and night: about $600. That is not realistic, because a player alone is sent back to solo after ten minutes and has to open another room. The counts page shows the 24-hour figure for two to a room. If pairs turn out to be the rule, limit the number of rooms or fill them; neither exists today.
+
+Outside these figures: Worker requests from people turned away at the door, storage writes (513 in the three-minute run with 128 players and three restarts), and Supabase use beyond its plan. Cloudflare has no setting here that stops spending, so the owner should also set a billing alert.
 
 Spending is held down by: 8 players a room, the ceiling, 30 join requests a minute per address (shared by everyone on one Wi-Fi), 6 joins a minute and 4 new rooms in ten minutes per account, 15 positions and 30 messages a second per player (past that the socket closes for a minute), 512 bytes a message, parked players sent back to solo, a player left alone in a room sent back to solo, and sleeping rooms.
+
+## The load run
+
+[tests/online-load.mjs](../../tests/online-load.mjs) drives cars on the game's real roads: speeds up to each car's race tune, lane changes, braking, walls. Lines have 15 to 110 ms of delay each way, jitter, up to 3% lost packets sent again in order, and holds of up to 2.5 seconds. A join rush opens it and 40 more knock on a full house. Drivers drop out, go silent, come back, leave and are replaced, about once in 200 seconds each. One room restarts, then the directory, then every room at once. An honest message refused fails the run.
+
+@RESULTS
+
+What this does not prove: Cloudflare's own machines and network, real phones, real mobile lines, or a room shared between cities. Under Node, storage and sockets are stand-ins, and sending to a phone costs nothing.
+
+## Growing: when, what it costs, what to change
+
+Look at the counts page once a week. **Go up a step when the day's most at once passes 70% of the ceiling on three days in a week, or anybody is turned away because it was full two days running.** The page says so itself. Go down again the same way when a month's cost is more than it is worth.
+
+| Step | Trigger | Change | A month, full 3 hours a day (8 to 2 in a room) |
+| --- | --- | --- | --- |
+| Now: 128 | | `ONLINE_CAP = "128"` | $37 to $62 |
+| 300 | more than 89 at once on 3 days in 7, or refusals 2 days running | `ONLINE_CAP = "300"` | $52 to $112 |
+| 1,000 | more than 210 at once on 3 days in 7, or refusals 2 days running | `ONLINE_CAP = "1000"` | $115 to $314 |
+| More | more than 700 at once on 3 days in 7 | code and a new load run: `TESTED_CAP` in [directory.ts](../drive/directory.ts) | not worked out |
+
+For each step, in this order:
+
+1. Look up both price pages and put any change in `PRICE` in [cost.ts](../drive/cost.ts).
+2. Run `node --expose-gc tests/online-load.mjs --steps=<the new number>`. It has to say PASS.
+3. Change `ONLINE_CAP` in [wrangler.toml](wrangler.toml), deploy, and read "Room for" on the counts page. The dashboard can change it at once too, but the next deploy puts the file's number back, so change both.
+4. Raise the billing alert to twice the month expected.
+
+**A deploy or a settings change restarts every room.** Everybody is cut off once and joins again with the same code within five minutes. Pick a quiet hour.
+
+Cloudflare's plan stays the same at every step: Workers Paid grows with use. Supabase Pro stays the same up to 100,000 different players a month. Look at its usage page at 70,000. Schools and shops share one address: if "turned away for another reason" climbs while the room for players does not, the limit of 30 joins a minute per address in `[[ratelimits]]` and in [gate.ts](src/gate.ts) is the first thing to look at.
 
 ## Moderation and privacy
 

@@ -180,5 +180,5 @@ test('the bill adds up by hand, and the ceiling bounds the worst month',()=>{
   assert.equal(use.awakeS,17*86400*MONTH_DAYS);
   assert(monthCost(planned(128,3))<monthCost(use) && monthCost(use)<monthCost(planned(300,24)));
   for(const [n,h] of [[100,3],[100,6],[128,24],[300,3],[300,24],[1000,3],[1000,24]]) console.log(n,'players',h,'h a day: $'+monthCost(planned(n,h)).toFixed(2));
-  console.log('128 at the 30-a-second flood limit all month: $'+monthCost(planned(128,24,30)).toFixed(2));
+  console.log('128 at the 30-a-second flood limit all month: $'+monthCost(planned(128,24,8,30)).toFixed(2));
 });

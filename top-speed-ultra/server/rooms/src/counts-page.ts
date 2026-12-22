@@ -37,7 +37,7 @@ async function show(){
   dl.append(...[['Room for',c.cap+' at once'],['Seats held now',c.seats],['Rooms driving now',c.rooms],['Most at once today',c.today.peak],
     ['Joined today',c.today.joins],['Turned away today because online was full',c.today.full],['Turned away today for another reason',c.today.refused],['Errors today',c.today.errors],
     ['Who may join',c.on?steps[c.step]:'Stopped'],['This month so far, about',usd(c.monthUsd.soFar)],['A month at this pace, about',usd(c.monthUsd.atThisPace)],
-    ['The most a month costs with every seat full day and night, about',usd(c.monthUsd.fullAllMonth)]].flatMap(x=>row(...x)));
+    ['With every seat taken day and night, two to a room, about',usd(c.monthUsd.fullAllMonth)]].flatMap(x=>row(...x)));
   out.append(now,dl);
   if(c.goBigger){const p=document.createElement('p');p.className='say';p.textContent='Time to raise the ceiling: it was over 70% full on three days this week, or players were turned away two days running.';out.append(p)}
   const box=document.createElement('div'),t=document.createElement('table');box.className='wide';box.tabIndex=0;box.setAttribute('role','region');box.setAttribute('aria-label','The last two weeks');

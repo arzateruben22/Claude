@@ -255,7 +255,7 @@ export class Directory {
       monthUsd:{
         soFar:round(monthCost(sum(days.filter(d=>d.day.slice(0,7)===today.slice(0,7))))),
         atThisPace:round(monthCost({requests:used.requests*month,messages:used.messages*month,awakeS:used.awakeS*month})),
-        fullAllMonth:round(monthCost(planned(this.cap))),
+        fullAllMonth:round(monthCost(planned(this.cap,24,2))),
       },
       goBigger:goBigger(week),
       days:days.slice(0,14).map(({day,peak,cap,rooms,joins,full,refused,errors,messages,awakeS})=>({day,peak,cap,rooms,joins,full,refused,errors,messages:Math.round(messages),awakeS:Math.round(awakeS)})),

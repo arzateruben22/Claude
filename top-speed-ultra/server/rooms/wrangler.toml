@@ -44,6 +44,7 @@ simple = { limit = 30, period = 60 }
 # binding = "MOD"
 # id = "<the namespace id>"
 
+# The dashboard can change these at once, but the next deploy puts the values below back: change both.
 [vars]
 ONLINE_ACCESS = "off"       # who may drive online: off, owner, testers, everyone
 ONLINE_CAP = "128"          # players online at once. Load-tested to 1000; more counts as 1000

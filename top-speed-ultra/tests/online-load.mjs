@@ -16,7 +16,7 @@ import { mock } from 'node:test';
 import { setImmediate as turn, setTimeout as wait } from 'node:timers/promises';
 import { bakeRoads } from '../server/drive/bake-roads.mjs';
 import { SEATS } from '../server/drive/hub.ts';
-import { BEAT_S, MONTH_DAYS, monthCost } from '../server/drive/cost.ts';
+import { BEAT_S, CALLS_PER_JOIN, MESSAGES_A_SECOND, monthCost, planned } from '../server/drive/cost.ts';
 import { CAR_LIMITS, CAST_IDS } from '../src/net/driveLimits.ts';
 
 const opt=Object.fromEntries(process.argv.slice(2).map(a=>{ const [k,v='1']=a.replace(/^--/,'').split('='); return [k,v]; }));
@@ -237,14 +237,11 @@ class Crowd {
     assert.equal(this.bad.length,0,this.bad.length+' drives ended wrongly: '+JSON.stringify(this.bad.slice(0,8)));
   }
 }
-/** a month at `players` driving at once for `hours` a day, from what this run measured, one join every ten minutes each */
-function month({perDriver,callsPerJoin},players,hours,perRoom=SEATS) {
-  const s=hours*3600*MONTH_DAYS, rooms=Math.ceil(players/perRoom);
-  return monthCost({messages:perDriver*players*s,requests:(rooms/BEAT_S+callsPerJoin*players/600)*s,awakeS:(rooms+1)*s});
-}
-const usd=n=>'$'+n.toFixed(0);
-function costs(m) {
-  console.table(Object.fromEntries([100,128,300,1000].map(n=>[n,Object.fromEntries([['3 h a day, rooms full',3,8],['24 h, rooms full',24,8],['3 h, 4 to a room',3,4],['24 h, 4 to a room',24,4]].map(([name,h,k])=>[name,usd(month(m,n,h,k))]))])));
+/** what a month costs at the rates this run measured */
+function costs({perDriver,callsPerJoin}) {
+  const usd=(n,h,k)=>'$'+monthCost(planned(n,h,k,perDriver)).toFixed(0);
+  console.log({perDriver,callsPerJoin,assumed:{MESSAGES_A_SECOND,CALLS_PER_JOIN}});
+  console.table(Object.fromEntries([100,128,300,1000].map(n=>[n,Object.fromEntries([3,6,24].flatMap(h=>[8,4,2].map(k=>[h+' h, '+k+' a room',usd(n,h,k)])))])));
 }
 const mb=n=>+(n/1048576).toFixed(2);
 
@@ -448,5 +445,5 @@ for(const n of steps) {
   try { measured=await (workers?underWorkers:underNode)(n); console.log('PASS '+n+' players, '+(workers?'Cloudflare\'s runtime here':'the real classes under Node')); }
   catch(e) { failed=true; console.log('FAIL '+n+' players: '+(e.message??e)); if(!e.code?.startsWith?.('ERR_ASSERTION')) console.log(e.stack); }
 }
-if(measured) { console.log('From the last step:',measured); costs(measured); }
+if(measured) costs(measured);
 process.exit(failed?1:0);

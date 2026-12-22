@@ -17,8 +17,12 @@ export function monthCost({requests,messages,awakeS}:Usage) {
     Math.max(0,calls-PRICE.freeRequests)*PRICE.perMillionRequests/1e6+
     Math.max(0,awakeS*OBJECT_GB-PRICE.freeGBs)*PRICE.perMillionGBs/1e6;
 }
-/** `players` online for `hours` a day all month, eight to a room, each sending `rate` messages a second */
-export function planned(players:number, hours=24, rate=10.2):Usage {
-  const s=hours*3600*MONTH_DAYS, rooms=Math.ceil(players/8);
-  return {requests:rooms*s/BEAT_S, messages:players*rate*s, awakeS:(rooms+(rooms?1:0))*s};
+/** Measured in the load run (tests/online-load.mjs): object calls for each join, and messages a second from a phone at 60
+ *  frames a second. No phone sends more than 10.2. */
+export const CALLS_PER_JOIN = 4, MESSAGES_A_SECOND = 9.24;
+/** `players` driving for `hours` a day all month, `perRoom` to a room, each sending `rate` messages a second and joining
+ *  every ten minutes. An awake room costs the same with two in it as with eight, so small rooms are what makes it dear. */
+export function planned(players:number, hours=24, perRoom=8, rate=10.2):Usage {
+  const s=hours*3600*MONTH_DAYS, rooms=Math.ceil(players/perRoom);
+  return {requests:rooms*s/BEAT_S+players*s/600*CALLS_PER_JOIN, messages:players*rate*s, awakeS:(rooms+(rooms?1:0))*s};
 }
