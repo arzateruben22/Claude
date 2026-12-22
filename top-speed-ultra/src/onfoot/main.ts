@@ -522,6 +522,23 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     return false;
   });
 
+  // Cops & Robbers' stash (the game passes it during a round, Lot 57 only): a gold bag on the ground with a tall gold
+  // beam over it, so it reads from the car. Two draw calls, no texture, no shadow; nothing at all outside a round.
+  const stash = embed?.stash ? (() => {
+    const at = embed.stash!, [sx, sz] = toLocal(at.x, at.z);
+    const hits = new THREE.Raycaster(new THREE.Vector3(sx, 60, sz), new THREE.Vector3(0, -1, 0), 0, 70).intersectObjects(world.children, true), hit = hits[hits.length - 1];   // (the lowest hit: the ground, not the string lights over it)
+    const g = new THREE.Group(); g.name = 'tag-stash'; g.position.set(sx, hit ? hit.point.y : 0, sz);
+    const gold = new THREE.MeshBasicMaterial({ color: 0xffcf4a, toneMapped: false, fog: false });
+    const bag = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), gold); bag.scale.set(1, 0.85, 1); bag.position.y = 0.32; bag.name = 'tag-stash-bag';
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 7, 16, 1, true).translate(0, 3.5, 0),
+      new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    beam.name = 'tag-stash-beam'; beam.renderOrder = 5;
+    for (const m of [bag, beam]) { m.castShadow = m.receiveShadow = false; m.userData.retroSkip = true; }
+    g.add(bag, beam); scene.add(g);
+    let t = 0;
+    return { tick(dt: number) { t += dt; g.visible = at.live(); bag.position.y = 0.32 + Math.sin(t * 2.4) * 0.06; bag.rotation.y = t * 0.8; } };
+  })() : null;
+
   // ------------------------------------------------------------------------------------------ input, HUD, actions
   const input = track(() => new Input(canvas, { stick: hud.stick, knob: hud.knob, car: hud.car }));
   const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.075, 12).rotateX(-Math.PI / 2), mats.dots, 200);
@@ -833,6 +850,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     crowdMs = 0;
     if (!hud.paused) { const tw = performance.now(); worldStep(dt, camera); crowdMs = performance.now() - tw; }
     updateAvatar(dt);
+    stash?.tick(dt);
     parked.update(player.x, player.z);
     // the camera
     const fov = innerHeight > innerWidth ? 78 : 62;

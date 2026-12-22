@@ -15,6 +15,8 @@ const Bag = () => <svg className="tag-bag" aria-label="has the bag" role="img" w
   <path d="M12 11v7M14 12.4c-.6-.6-1.3-.8-2-.8-1.2 0-2 .6-2 1.5 0 2 4 1 4 3 0 .9-.8 1.5-2 1.5-.8 0-1.6-.3-2.1-.9" stroke="#081321" strokeWidth="1.4" fill="none" />
 </svg>;
 
+const metres = (m: number) => (m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km');
+
 function Result({ v, again, exit }: { v: TagView; again: () => void; exit: () => void }) {
   const r = v.result!;
   return <section className="tag-result" data-win={r.win ? 'yes' : 'no'} aria-labelledby="tag-outcome" role="status">
@@ -53,8 +55,18 @@ export const TagHud = forwardRef<TagHandle, { game: Game }>(function TagHud({ ga
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style={{ transform: 'rotate(' + to.turn + 'rad)' }}>
           <path d="M12 1 22 22 12 17 2 22Z" fill="currentColor" />
         </svg>
-        {robber ? '$ ' : ''}{to.metres < 1000 ? to.metres + ' m' : (to.metres / 1000).toFixed(1) + ' km'}
+        {robber ? '$ ' : ''}{metres(to.metres)}
       </span>}
     </div>
+    {robber && v.stashAt && <div className="tag-row tag-stash" data-tag-stash>
+      <span>Stash · Diamond Blvd</span>
+      <span className="tag-to" title="The stash: park, get out and grab it">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style={{ transform: 'rotate(' + v.stashAt.turn + 'rad)' }}>
+          <path d="M12 1 22 22 12 17 2 22Z" fill="currentColor" />
+        </svg>
+        {metres(v.stashAt.metres)}
+      </span>
+    </div>}
+    {v.bonus > 0 && <div className="tag-row tag-stash" data-tag-bonus><b>Stash +$500 · +0:15</b></div>}
   </div>;
 });

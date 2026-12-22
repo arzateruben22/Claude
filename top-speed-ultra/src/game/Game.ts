@@ -102,8 +102,9 @@ import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
 import { LOT_START } from '../onfoot/lot57/coords';
 import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad, isVenueRoad as isVenueRoadLabel } from './venue-names';
-import { ARENA, ARENA_START, TAG, TagRules, handsOver, saveTagRecord, tagRecord, type Ring, type Side, type TagEvent } from './copsRobbers';
-import { TagBot } from './anaheim/TagBot';
+import { ARENA, ARENA_START, STASH_AT, TAG, TagRules, handsOver, saveTagRecord, tagRecord, type Ring, type Side, type TagEvent } from './copsRobbers';
+import { TagBot, lotDoor } from './anaheim/TagBot';
+import { mountTagFoot, type TagFoot } from '../ui/tagFoot';
 import { travelLane } from './anaheim/Turnaround';
 import { TagMarks } from './tagMarks';
 
@@ -463,6 +464,13 @@ export class Game {
     manual: number; auto: boolean; notices: number; outSaid: boolean; paid: number;
     random: () => number;
     result: null | { win: boolean; you: number; rival: number; streak: number; best: number; newBest: boolean; credits: number; why: string; left: number };
+    /** the stash's beacon height (the lot's ground); the "+$500 · +0:15" chip's seconds left back in the car */
+    stashY: number; bonus: number;
+    /** a stop at Diamond Boulevard (parked, on foot, back): where the Cop waits, its trip there while you walk */
+    visit: null | {
+      door: ReturnType<typeof lotDoor>; from: { x: number; z: number }; eta: number; t: number;
+      took: boolean; lost: boolean;
+    };
   } | null = null;
   private tagFirst: Side = 0;
   private tagSaying = false;
@@ -519,7 +527,11 @@ export class Game {
     const bot = new TagBot({ graph: this.city.graph, traffic: this.city.traffic }, this.traffic, first === 0 ? 'cop' : 'robber', ring);
     let seed = (this.starts * 7919 + Math.floor(this.time * 1000)) >>> 0;
     const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
-    this.tag = { rules, bot, ring, first, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null };
+    // the Diamond Boulevard stash (step 7): once a round, where the ring holds it
+    if (rules.inRing(STASH_AT.x, STASH_AT.z)) rules.stash = { ...STASH_AT };
+    const lot = this.city.graph.links.find((l) => l.label === LOT57_ROAD)?.path();
+    this.tag = { rules, bot, ring, first, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null,
+      stashY: lot ? lot.at(lot.len / 2, 0).y : 45, bonus: 0, visit: null };
     this.tagNotices = [];
     this.tagTune(true);
     bot.enter(this.view(), true);
@@ -537,6 +549,7 @@ export class Game {
     t.bot.leave();
     this.city?.traffic.release();
     this.tag = null;
+    this.tagFootStop();
     this.tagMarks.hide();
     this.tagTune(false);
     this.tagFlush();
@@ -578,9 +591,14 @@ export class Game {
       if (e.kind === 'tag' && e.by === 0) this.audio.pickup();
       haptic([16]);
       t.rules.drop = null; this.tagDrop();   // a new drop for the new Robber
+      if (e.kind === 'tag' && e.door && t.visit) t.visit.lost = true;
     } else if (e.kind === 'drop') {
       this.audio.pickup();
       this.tagDrop();
+    } else if (e.kind === 'stash') {
+      if (t.visit) t.visit.took = true;
+      this.audio.pickup();
+      haptic([12, 40, 12]);
     } else if (e.kind === 'last') {
       this.tagSay('Last 15: double cash', 'bad');
     } else if (e.kind === 'end') {
@@ -600,7 +618,10 @@ export class Game {
   private tagStep(dt: number) {
     const t = this.tag;
     if (!t) return;
-    if (!this.city || this.mode !== 'free' || this.venueState) { this.endTag(); return; }
+    // (a stop at Diamond Boulevard for the stash keeps the round: parked, on foot and back; any other venue ends it)
+    if (!this.city || this.mode !== 'free' || (this.venueState && !t.visit)) { this.endTag(); return; }
+    if (t.visit && !this.venueState) this.tagBackInCar();
+    t.bonus = Math.max(0, t.bonus - dt);
     if (this.autoDrive && !t.result) { t.auto = true; this.endTag(); return; }   // Auto-drive ends a round, unscored
     if (t.result) { t.result.left -= dt; if (t.result.left <= 0) this.endTag(); return; }   // ignored for 8 s: back to Free Drive
     const p = this.phys, view = this.view(), r = t.rules;
@@ -617,6 +638,100 @@ export class Game {
     if (!r.drop && !t.result) this.tagDrop();
     this.soundtrack.setIntensity(r.hot ? 1 : 0);
   }
+  // ------------------------------------------------------------------ the Diamond Boulevard stash (the brief's step 7)
+  // Only the Robber may stop for it: Park at Diamond Boulevard is offered in a round to the bag holder while the stash is
+  // still there. The Park, Get out, walk and Drive on are the venue's own (no loading, no fade, no pause). While you are
+  // parked the drive runs as ever (the round, the Cop). Once the walking page takes the view the drive's loop is held
+  // (Game.hold), so the round is stepped here instead, on the drive side, by a timer (tagFootTick): the clock runs, no
+  // cash is banked, the stash is taken by walking up to it (the page's passport() gives where you are), and the
+  // computer Cop drives to the lot entrance (kept simple: a straight-line trip at street pace, as the bot cannot route
+  // into the lot) and, after 5 s there with you still on foot, takes the bag. Back in the car the Cop is put at that
+  // entrance if it got there.
+  get tagCanPark() {
+    const t = this.tag;
+    return !!t && !t.result && t.rules.canStash(0) && !this.outing && !this.attract && !this.over && this.mode === 'free';
+  }
+  /** Park is allowed here: anywhere outside a round as before; in a round, Diamond Boulevard for the stash only */
+  private venueOk(id: string | undefined) { return this.tag ? id === 'lot57' && this.tagCanPark : this.venueAllowed; }
+  private tagFootTimer = 0; private tagFootLast = 0; private tagFoot: TagFoot | null = null;
+  private tagVisit() {
+    const t = this.tag, u = t?.bot.unit;
+    if (!t || !this.city) return;
+    const door = lotDoor(this.city.graph, LOT57_ROAD, { x: this.phys.x, z: this.phys.z });
+    t.visit = { door, from: u ? { x: u.x, z: u.z } : { x: this.phys.x + 150, z: this.phys.z }, eta: 0, t: 0, took: false, lost: false };
+    clearInterval(this.tagFootTimer);
+    this.tagFootLast = performance.now();
+    this.tagFootTimer = window.setInterval(this.tagFootTick, 100);
+  }
+  private readonly tagFootTick = () => {
+    const now = performance.now(), dt = Math.min(1, (now - this.tagFootLast) / 1000);
+    this.tagFootLast = now;
+    const vs = this.venueState, t = this.tag;
+    if (!t?.visit || !vs) return;
+    // (the drive's own loop steps the round until the walk takes the view, and again from the step back in)
+    if (this.raf || vs.phase === 'parked' || document.hidden) return;
+    const hook = (window as unknown as { __onfoot?: { passport?: () => { paused: boolean; x: number; z: number } } }).__onfoot?.passport;
+    let at: { paused: boolean; x: number; z: number } | null = null;
+    try { at = typeof hook === 'function' ? hook() : null; } catch { at = null; }
+    if (at?.paused) return;                                  // the walking page's pause holds the round, as the game's does
+    this.tagFootStep(dt, at);
+  };
+  /** (tests) where the Cop waits for a walker at Diamond Boulevard (the lot entrance nearest the car) */
+  lotDoorFor() { return this.city ? lotDoor(this.city.graph, LOT57_ROAD, { x: this.phys.x, z: this.phys.z }) : null; }
+  /** (tests) run the round on foot for `seconds`, as the timer would, with the walker where the page says */
+  footForward(seconds: number) {
+    const hook = (window as unknown as { __onfoot?: { passport?: () => { x: number; z: number } } }).__onfoot?.passport;
+    for (let s = 0; s < seconds - 1e-9; s += DT) this.tagFootStep(DT, typeof hook === 'function' ? hook() : null);
+    this.tagFootLast = performance.now();
+    return this.tagState();
+  }
+  private tagFootStep(dt: number, walker: { x: number; z: number } | null) {
+    const t = this.tag, v = t?.visit;
+    if (!t || !v || t.result) { this.tagFootShow(); return; }
+    const r = t.rules, p = this.phys;
+    // the Cop's trip to the lot entrance: straight-line metres at street pace, a third more for the corners, 4 s at least
+    // (it sets off from where it is when you step out: it kept chasing while you sat parked)
+    if (r.holder === 0 && v.door && !v.eta) { const u = t.bot.unit; if (u) v.from = { x: u.x, z: u.z }; }
+    if (r.holder === 0 && v.door && !v.eta) v.eta = Math.max(4, Math.hypot(v.door.x - v.from.x, v.door.z - v.from.z) * 1.35 / 16);
+    v.t += dt;
+    const k = v.door && v.eta ? Math.min(1, v.t / v.eta) : 0;
+    const bx = v.door ? v.from.x + (v.door.x - v.from.x) * k : v.from.x, bz = v.door ? v.from.z + (v.door.z - v.from.z) * k : v.from.z;
+    const me = { x: p.x, z: p.z, y: p.y - p.altitude, v: 0, venue: false };
+    const it = { x: bx, z: bz, y: me.y, v: k < 1 ? 16 : 0, venue: false };
+    for (const e of r.footStep(dt, [me, it], 0, !!v.door && k >= 1 && r.holder === 0)) this.tagEvent(e);
+    if (walker && this.tag && r.canStash(0) && Math.hypot(walker.x - r.stash!.x, walker.z - r.stash!.z) < TAG.STASH_M)
+      for (const e of r.takeStash(0)) this.tagEvent(e);
+    this.tagFootShow(walker);
+  }
+  private tagFootShow(walker?: { x: number; z: number } | null) {
+    const t = this.tag, v = t?.visit, f = this.tagFoot;
+    if (!t || !v || !f) return;
+    const r = t.rules;
+    f.update({ you: r.cash[0], rival: r.cash[1], left: r.left, last: r.last, robber: r.holder === 0,
+      stash: walker && r.canStash(0) ? Math.hypot(walker.x - r.stash!.x, walker.z - r.stash!.z) : null, took: v.took,
+      copEta: v.door && r.holder === 0 ? Math.max(0, (v.eta || 1) - v.t) : null, door: r.door, lost: v.lost, over: !!t.result });
+  }
+  /** Drive on: the round goes on in the car; the Cop at the lot entrance if it got there while you walked */
+  private tagBackInCar() {
+    const t = this.tag, v = t?.visit;
+    if (!t || !v) return;
+    t.visit = null;
+    this.tagFootStop();
+    if (v.door && v.eta && v.t >= v.eta) t.bot.enterAt(v.door.path, v.door.s);
+    if (v.took) t.bonus = 6;
+  }
+  private tagFootStop() {
+    clearInterval(this.tagFootTimer); this.tagFootTimer = 0;
+    this.tagFoot?.dispose(); this.tagFoot = null;
+  }
+  /** the stash for the walking page, while a round's stop is on */
+  private tagStashFor(): { x: number; z: number; live: () => boolean } | undefined {
+    const t = this.tag;
+    if (!t?.visit || !t.rules.stash) return undefined;
+    const r = t.rules, at = t.rules.stash;
+    return { x: at.x, z: at.z, live: () => this.tag === t && !t.result && r.canStash(0) };
+  }
+
   /** what the HUD shows (TagHud.tsx), ten times a second; null with no round */
   tagState() {
     const t = this.tag;
@@ -632,6 +747,10 @@ export class Game {
       out: r.holder === 0 ? Math.max(r.out, r.lot) : 0,
       rivalAt: u ? bearing(u.x, u.z) : null,
       dropAt: r.drop && r.holder === 0 ? bearing(r.drop.x, r.drop.z) : null,
+      // the stash: for the Robber only, until it is taken; the chip back in the car after taking it
+      stashAt: r.canStash(0) && !t.result ? bearing(r.stash!.x, r.stash!.z) : null,
+      stash: r.stash ? (r.stashTaken ? 'taken' as const : 'open' as const) : null, extra: r.extra, bonus: t.bonus,
+      foot: t.visit ? { phase: this.venueState?.phase ?? null, copEta: t.visit.door ? Math.max(0, t.visit.eta - t.visit.t) : null, door: r.door, took: t.visit.took, lost: t.visit.lost } : null,
       ring: t.ring, t: r.t, notices: t.notices, manual: t.manual, paid: t.paid, reentries: t.bot.reentries,
       result: t.result ? { ...t.result, left: Math.max(0, t.result.left) } : null,
     };
@@ -3383,7 +3502,7 @@ export class Game {
     }
     const alpha = this.paused ? 1 : this.acc / DT;
     this.stream(1);
-    if (this.city && this.walkCode.size < 2 && !this.venueState && this.venueAllowed) this.preloadWalk();
+    if (this.city && this.walkCode.size < 2 && !this.venueState && (this.venueAllowed || this.tagCanPark)) this.preloadWalk();
     this.car.update(this.paused ? 0 : dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.path);
     this.car.updateCockpit(dt, {
       delta: this.phys.delta, rpm: this.phys.rpm, gear: this.phys.gear, auto: this.phys.auto, limiter: this.phys.limiter,
@@ -3409,7 +3528,8 @@ export class Game {
     if (this.tag) {
       const u = this.tag.bot.unit, d = this.tag.rules.drop, live = !this.tag.result;
       this.tagMarks.frame(this.camera, this.paused ? 0 : dt, u ? { x: u.x, y: u.y, z: u.z } : null, this.tag.rules.holder === 1,
-        live && d ? { x: d.x, y: this.tagDropY, z: d.z } : null, 1 - this.env.daylight);
+        live && d ? { x: d.x, y: this.tagDropY, z: d.z } : null, 1 - this.env.daylight,
+        live && this.tag.rules.canStash(0) ? { x: this.tag.rules.stash!.x, y: this.tag.stashY, z: this.tag.rules.stash!.z } : null);
     }
     this.weatherTick(dt);
     this.realism(dt);
@@ -4879,7 +4999,7 @@ export class Game {
       view: this.input.c.lookBack && !this.attract ? 'back' : this.view3(), liveCluster: this.car.clusterInView,
       brake: this.input.c.brake, clock: this.env.clockText(), tempNote: 'simulated',
       autoOffer: this.autoDriveOffered, autoOn: this.autoDrive, lanes: this.laneHint(turn, nextDist),
-      venuePrompt: !this.venueState && !this.routeVenue && this.venueAllowed && this.parkSlow() ? this.localVenue()?.venue.name ?? '' : '',
+      venuePrompt: !this.venueState && !this.routeVenue && this.venueOk(this.localVenue()?.venue.id) && this.parkSlow() ? this.localVenue()?.venue.name ?? '' : '',
       streetPrompt: this.streetPrompt(),
       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
       parkedNote: this.venueState?.phase === 'parked' ? 'Parked in Anaheim · Drive on to return to the street' : '',
@@ -5043,10 +5163,11 @@ export class Game {
   // (review 2026-12-16). The prompt shows once the car is down to a walking pace; a direct link starts stationary.
   private parkSlow() { return Math.abs(this.phys.vx) < PARK_SPEED; }
   arriveVenue(vr = this.localVenue()) {
-    if (!vr || this.localVenue()?.venue !== vr.venue || this.venueState || !this.venueAllowed || this.paused || !this.parkSlow()) return false;
+    if (!vr || this.localVenue()?.venue !== vr.venue || this.venueState || !this.venueOk(vr.venue.id) || this.paused || !this.parkSlow()) return false;
     const auto = this.autoDrive;
     this.rewardsDrive.park(!!this.city && this.manualPlay);
     this.venueState = { vr, phase: 'parked' };
+    if (this.tag) this.tagVisit();                                 // a round's stop for the stash: the round goes on
     this.setRoute(null);
     this.input.clear();
     this.stopMile();
@@ -5202,6 +5323,7 @@ export class Game {
       weather: this.env.currentWeather(),
       loadFrom: this.handoff?.from,
       keep: this.driveListeners(),
+      stash: vid === 'lot57' ? this.tagStashFor() : undefined,
     });
   }
   // The driving renderer's own 'dispose' listeners, read off your car (drawn
@@ -5261,6 +5383,7 @@ export class Game {
     this.input.detach(); this.input.clear(); this.input.takeActions();
     const host = st?.host ?? this.footHostFor();
     this.footHost = host;
+    if (this.tag?.visit) { this.tagFoot?.dispose(); this.tagFoot = mountTagFoot(host); this.tagFootShow(); }
     this.ev.foot?.(true);
     try {
       const mounted = await (st?.mounted ?? this.mountFor(vs, host, cross));

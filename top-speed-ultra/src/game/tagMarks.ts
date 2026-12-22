@@ -2,8 +2,10 @@
 // beacon over the rival car (gold while it holds the bag, blue while it is the Cop), so you can pick it out of the
 // traffic at a glance, and the cash drop (a gold "$" disc with Pursuit's pickup glow and beam over it).
 //
-// Cost (phone budget: at most 4 extra draw calls, no texture over 128 px): three draw calls (the beacon's glow, the
-// drop's disc, the drop's glow), no shadows, one 128 px "$" texture; the glow texture is the one Pursuit's pickups made
+// The stash (the brief's step 7): a tall gold beam over Diamond Boulevard's yard while the Robber can take it.
+//
+// Cost (phone budget: at most 4 extra draw calls, no texture over 128 px): four draw calls (the beacon's glow, the
+// drop's disc, the drop's glow, the stash's beam), no shadows, one 128 px "$" texture; the glow texture is the one Pursuit's pickups made
 // (pickups.ts glowTexture, shared). Both are see-through additive meshes, not sprites, for the same reason as the pickups
 // (Ultra's AO normal pass).
 import * as THREE from 'three';
@@ -35,6 +37,8 @@ export class TagMarks {
   private readonly glow: THREE.Mesh;
   private readonly beaconMat: THREE.MeshBasicMaterial;
   private readonly glowMat: THREE.MeshBasicMaterial;
+  private readonly stash: THREE.Mesh;
+  private readonly stashMat: THREE.MeshBasicMaterial;
   private readonly face = new THREE.Quaternion();
   private readonly eye = new THREE.Vector3();
   private t = 0;
@@ -42,20 +46,22 @@ export class TagMarks {
     const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5 - GLOW_FOOT, 0);
     const glow = glowTexture();
     const mk = (color: string) => new THREE.MeshBasicMaterial({ map: glow, color: new THREE.Color(color), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false });
-    this.beaconMat = mk(TAG_GOLD); this.glowMat = mk(TAG_GOLD);
+    this.beaconMat = mk(TAG_GOLD); this.glowMat = mk(TAG_GOLD); this.stashMat = mk(TAG_GOLD);
+    this.stash = new THREE.Mesh(quad, this.stashMat);
     this.beacon = new THREE.Mesh(quad, this.beaconMat);
     this.glow = new THREE.Mesh(quad, this.glowMat);
     this.disc = new THREE.Mesh(discGeometry(0.9, 0.12, 24), new THREE.MeshBasicMaterial({ map: cashTexture(), toneMapped: false, fog: false }));
-    for (const m of [this.beacon, this.glow, this.disc]) { m.userData.retroSkip = true; m.visible = false; m.frustumCulled = false; }
+    for (const m of [this.beacon, this.glow, this.disc, this.stash]) { m.userData.retroSkip = true; m.visible = false; m.frustumCulled = false; }
     this.beacon.name = 'tag-beacon'; this.glow.name = 'tag-drop-glow'; this.disc.name = 'tag-drop';
-    this.beacon.renderOrder = this.glow.renderOrder = 3;
-    this.group.add(this.beacon, this.disc, this.glow);
+    this.stash.name = 'tag-stash';
+    this.beacon.renderOrder = this.glow.renderOrder = this.stash.renderOrder = 3;
+    this.group.add(this.beacon, this.disc, this.glow, this.stash);
     this.group.name = 'tag-marks';
   }
 
   /** each frame: the rival's roof (null: none on the street) and its role; the drop (null: none); `night` 0..1 */
   frame(cam: THREE.Camera, dt: number, rival: { x: number; y: number; z: number } | null, robber: boolean,
-        drop: { x: number; y: number; z: number } | null, night: number) {
+        drop: { x: number; y: number; z: number } | null, night: number, stash: { x: number; y: number; z: number } | null = null) {
     this.t += dt;
     cam.getWorldPosition(this.eye); cam.getWorldQuaternion(this.face);
     const lift = 0.7 + 0.3 * clamp(night, 0, 1);
@@ -76,6 +82,13 @@ export class TagMarks {
       this.glow.quaternion.copy(this.face); this.glow.scale.set(4.4, 17.6, 1);
       this.glowMat.opacity = lift;
     }
+    // the stash: a beam three storeys tall over the yard, seen over the fence and the Shed from the streets round it
+    this.stash.visible = !!stash;
+    if (stash) {
+      this.stash.position.set(stash.x - ORIGIN.x, stash.y, stash.z - ORIGIN.z);
+      this.stash.quaternion.copy(this.face); this.stash.scale.set(5, 30, 1);
+      this.stashMat.opacity = lift * (0.8 + 0.2 * Math.sin(this.t * 3));
+    }
   }
-  hide() { this.beacon.visible = this.disc.visible = this.glow.visible = false; }
+  hide() { this.beacon.visible = this.disc.visible = this.glow.visible = this.stash.visible = false; }
 }
