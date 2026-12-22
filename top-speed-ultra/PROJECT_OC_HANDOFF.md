@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Vega & Vinnie’s phone and repeat visits · PR #58 · December 22, 2026 · 6:20 AM PT
+
+Keep the live-traffic reverse check and shared renderer cleanup when bringing the street and Studio changes together. Recheck the two car doors when available, and repeat the HD/Ultra curb view and parking timing on an iPhone. Ultra stayed under 296 MiB here but the worst margin is just 2.8 MiB. Raw SwiftShader display gaps exceeded 250 ms.
+
 ## Vega & Vinnie’s · isolated parking timings · PR #58 · December 21, 2026 · 9:10 PM PT
 
 Check display gaps on a real phone. The isolated 375 px runs passed the callback limits on both presets and failed raw gaps. When combining the Studio, keep its per-visit cancellation and retain every parking gate, including the Studio ground flash check.

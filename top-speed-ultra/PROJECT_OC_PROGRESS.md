@@ -1,5 +1,28 @@
 # Project OC: progress log
 
+## Vega & Vinnie’s phone and repeat visits · PR #58 · December 22, 2026 · 6:20 AM PT
+
+`npm test -- --only=boot,phone,venues,venue-phone` passed **101/101** in 110 min 22 s on the 15,115,641-byte build. At 393 × 852 DPR 3, the drive switched to Ultra twice, with 266.5 and 266.9 MB peaks. On foot, each Ultra run drew at 786 × 1704 and retained its peak through Drive back. No lost contexts. SwiftShader estimates in MiB follow.
+
+| Site | Day | Night | Rain at night |
+| --- | ---: | ---: | ---: |
+| Vega & Vinnie’s | 287.5 | 290.6 | 290.2 |
+| Diamond Boulevard | 291.0 | 293.2 | 293.2 |
+
+This leaves only 2.8 MiB of headroom on the busiest sample. The owner’s v96 iPhone freeze remains a device risk. The subsequent visit cleanup also drops fan button listeners and releases shared paint and worker references. The new material tests failed in both disposal orders before the fix. Warmup passed 17/17 with the fix. TypeScript, both walking builds and production build passed at 15,116,124 bytes for the game.
+
+### Fan Club · December 22 PT
+
+`node tests/chad-fans.mjs dist` passed **104/105** on the standalone builds after the visit cleanup. A standing guest was 2.65 m from her spot when the last fan returned. The 0.5 m limit remains unchanged. A short walk home triggered another errand after two seconds while the others were still walking. Returning guests now use the regular 20-second interval for a continuous rest activity.
+
+The new CPU check uses the observed 2.67 m and 12.09 m walks since the live roster can vary. `node tests/chad-fans.mjs --only=core` went from **25/26** on `f0142deb` to **26/26** after the fix. TypeScript, the standalone bar build (3,379,196 bytes) and the production build (15,116,125 bytes) passed. The first isolated invocation exited 2 because the folder lacked the taproom build. With both frozen pages present, `node tests/chad-fans.mjs tests/out/settled --only=vv` passed **39/39**, no page errors. All seven returned to their own spots. Low recorded 109 calls and 141.4k triangles, HD 193 and 333.5k. This was a targeted rerun.
+
+### Repeat visits · December 22 PT
+
+On the 15,116,124-byte cleanup build, `npm test -- --only=venues-trips` passed **4/4** with zero page errors. After three Diamond Boulevard round trips the JS heap went from 123.0 MB before to **129.4 → 129.7 → 130.1 MB**. Scene geometry stayed at 190, textures at 68 and programs at 239. As in #60, each reverse check starts its own normal Free Drive with live traffic instead of inheriting cars and clock time from the heap test. Neither the distances nor the maneuver durations changed. South Claudina reversed 8.8 m and drove 47.8 m forward. South Dupont reversed 62.2 m and drove 57.0 m forward. Zero ticks off pavement. The prompt checks now require exit 209 at 900 m and a route back to I-5 South. Both passed.
+
+Merged through `208230c7`. The raw parking display-gap test is still red on SwiftShader. Recheck timing, the reported Ultra freeze and night detail at native DPR on a physical iPhone. The door branch is absent from this base, so both door styles still need a combined run.
+
 ## Vega & Vinnie’s · isolated parking timings · PR #58 · December 21, 2026 · 9:10 PM PT
 
 Both isolated 375 px staged parking runs on `3c74d98d` passed the script limit and **failed the raw display-gap limit**. All 196 handoff frames had 31–32 traffic cars and zero holds, repeats, blackouts, covers or fades. Both sites returned to the parked pose. Peak tap time was 6.4 ms. The largest synchronous pixel read on SwiftShader took 13,514.1 ms. Neither 250 ms gate has a software exemption. [Strips and measurements](https://github.com/arzateruben22/Claude/tree/codex/vv-lot/top-speed-ultra/control/gfx/vv-lot-2026-12-21/staged).
