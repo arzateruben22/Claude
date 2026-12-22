@@ -94,6 +94,17 @@ On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the 
 - **Passed on the build merged with v97 as of c. 1 PM PT:** units 38/38; `regression.mjs` cops-robbers 17/17 (one new), boot + modes + venues 76/76; `cops-robbers-foot` day, night, sideways, retro; `-stash`, `-touch`, `-loss`, `-spots` seed 1 (28 and 29 of 30; before the merge seeds 1 to 5, 144 and 145 of 150, was 142 and 140); `transitions`; `phone-budget`. `cops-robbers-play` (100 rounds) before the merge: the player wins 56 % and 53 % on two seeds, 13 to 15 events a round.
 - **Not checked:** a real phone, how the sounds are to the ear, or how fun it is to people. Nobody has scored it since the 6/10.
 
+## Stuck nose to nose with a traffic car: fixed · 2026-12-22 3:15 PM PT · `claude/traffic-deadlock-2026-12-22` (pushed, not live)
+
+From fb2f9a2d; code at 65b8ee02. Closes the "real traffic fault" in the entry below.
+- **Cause:** a street driver waits for whatever stands in front of it, with no time limit, and a hit never moves a car backward. Nose to nose, neither moved again.
+- **Fix:** after about 2 s the driver backs off (cars queued behind it back up too) and goes round you (`LocalTraffic.giveWay`). GAS or REVERSE held against a stopped car slides it back and aside at walking pace, streets and freeways (`Traffic.shove`); a car ahead facing your way only after about 8 s. Patrol cars and the Cops & Robbers car never give.
+- **New test** `tests/traffic-deadlock.mjs`, 14 of 14 on 65b8ee02; its first 10 cases passed 1 of 10 on the build before. Hands off about 12 to 13 s mid-block (up to 52 s at a junction's mouth), GAS about 3 to 8 s mid-block (up to 14 s at a junction), REVERSE about 3 s (5 to 8 with a car behind).
+- One review (9 findings), one repair. The freeway repair (traffic counts a pushed car as in the lane it stands in) and shoved driveway cars have no test of their own.
+- Also on 65b8ee02: cops-robbers rules, play (50 rounds) and touch pass; regression cops-robbers, modes, survival 52 of 52; street-chase, patrol-lanes, freeway-turnarounds and nine Anaheim street tests pass. Max heat (one car, 60 s): every number the same as before the fix.
+- ultra-loss "Anaheim by day": 11 of 12 on 65b8ee02 (5 of 5 on the build before). The failure: GAS, 9.3 to 4.2 m/s; the first version failed once the same way (1 of 2). Moving, not stuck; it did not come back in 8 traced runs, so **its cause is not known**.
+- Not run: the full regression; a real iPhone. anaheim-moving, -activities and -drivethrough cannot run as called here (arguments, Node version, browser path), the same before the fix.
+
 ## The Ultra leap: sky, hills, road, Anaheim by day, water · 2026-12-22 2:30 PM PT · `claude/ultra-leap-2026-12-22` (pushed, not live)
 
 Brief `owner-refs/briefs/ultra-leap-2026-12-22.md`; pictures `control/gfx/ultra-leap-2026-12-22/`; how it works: technical notes, "The Ultra leap".
