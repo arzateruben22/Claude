@@ -12,7 +12,7 @@ export function TabBar({ panel, tab = tabOf(panel), onTab, fresh = false }: { pa
   return <>
     <NeonDefs />
     <nav className="mp-tabs dock nx-t" aria-label="Main menu">
-      {TABS.map(([t, icon]) => <button key={t} type="button" data-tab={t} aria-current={tab === t ? 'page' : undefined} onClick={() => onTab(t)}><NxIco name={icon} />{TAB_WORD[t]}{t === 'more' && fresh && <i className="nx-dot" aria-hidden="true" />}</button>)}
+      {TABS.map(([t, icon]) => <button key={t} type="button" data-tab={t} aria-label={TAB_WORD[t]} aria-current={tab === t ? 'page' : undefined} onClick={() => onTab(t)}><NxIco name={icon} />{TAB_WORD[t]}{t === 'more' && fresh && <i className="nx-dot" aria-hidden="true" />}</button>)}
     </nav>
   </>;
 }

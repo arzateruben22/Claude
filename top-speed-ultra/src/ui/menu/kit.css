@@ -72,7 +72,7 @@
 #nx[data-panel="settings"] .mp-bar { display: none; }
 
 /* ---------------------------------------------------------------- Race: the hero */
-#nx .mp-home { --hero: clamp(190px, calc(100dvh - var(--nx-foot) - var(--ctl)), calc(300px + var(--nx-st))); --ctl: 424px; position: relative; display: flex; flex-direction: column; min-height: 100%; padding: 0 var(--nx-xr) calc(var(--nx-foot) + 8px) var(--nx-x); }
+#nx .mp-home { --hero: clamp(190px, calc(100dvh - var(--nx-foot) - var(--ctl)), calc(300px + var(--nx-st))); --ctl: 434px; position: relative; display: flex; flex-direction: column; min-height: 100%; padding: 0 var(--nx-xr) calc(var(--nx-foot) + 8px) var(--nx-x); }
 #nx .mp-loc { position: relative; z-index: 1; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; margin-top: calc(var(--nx-st) + var(--nx-bar) + 4px); padding: 0 14px 0 8px; border-radius: 22px; background: rgba(8, 9, 18, 0.78); box-shadow: inset 0 0 0 1px var(--nx-hair-2); color: #fff; font: 600 15px/1.2 var(--nx-text); }
 #nx .mp-loc .route-shield { width: 28px; height: 28px; flex: none; }
 #nx .mp-loc > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -155,7 +155,7 @@
 #nx .net > button:only-of-type { grid-column: 1 / -1; }
 #nx .net > button[aria-pressed="true"] { color: #fff; background: rgba(47, 230, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.7), 0 0 18px -4px rgba(47, 230, 255, 0.7); }
 #nx .net > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#nx .mode-line { font: 400 13px/1.4 var(--nx-text); color: var(--nx-ink-2); }
+#nx .mode-line { font: 400 13px/1.3 var(--nx-text); color: var(--nx-ink-2); }
 
 /* ---------------------------------------------------------------- Race: START RUN and Founders' Road */
 #nx .mp-go { display: grid; gap: var(--nx-gap); margin-top: var(--nx-gap); }
@@ -236,10 +236,10 @@
 
 /* ---------------------------------------------------------------- a small upright phone: tighter, so START RUN is in the first view */
 @media (max-height: 779px) and (orientation: portrait), (max-height: 779px) and (min-width: 701px) {
-  #nx .mp-home { --ctl: 382px; --pic: 64px; --mode: 88px; --nx-gap: 12px; }
+  #nx .mp-home { --ctl: 366px; --pic: 64px; --mode: 88px; --nx-gap: 12px; }
 }
-#nx .mp-home:has(.tag-cell) { --ctl: 500px; }
-@media (max-height: 779px) { #nx .mp-home:has(.tag-cell) { --ctl: 458px; } }
+#nx .mp-home:has(.tag-cell) { --ctl: 510px; }
+@media (max-height: 779px) { #nx .mp-home:has(.tag-cell) { --ctl: 442px; } }
 
 /* ---------------------------------------------------------------- a phone on its side, a tablet, a desktop: a rail at the left, the street beside the controls */
 @media (orientation: landscape), (min-width: 900px) {

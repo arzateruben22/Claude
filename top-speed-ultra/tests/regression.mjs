@@ -128,7 +128,9 @@ const setAdaptive = async (page, on) => { await game(page, (on) => { const g = w
 // Settings' "Performance details" disclosure (Show performance, the graphics check), opened if it is closed
 const openPerfDetails = async (page) => { const b = page.getByRole('button', { name: 'Performance details' }); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); };
 // the menu's overflow (World Map, Lifestyle, Phone, Driver, Store, Feedback, Profile); its items close it
-const openMore = (page) => page.getByRole('button', { name: 'More', exact: true }).click();
+// (2026-12-22, the neon menu: More is a tab and its own page; called again it goes back to Race, as the old drop-down closed)
+const openMore = async (page) => { const open = await page.locator('.mp-more').count(); await page.locator(`.nx-t [data-tab="${open ? 'race' : 'more'}"]`).click(); await page.waitForSelector('.mp-more', { state: open ? 'detached' : 'visible' }); };
+const openProfile = async (page) => { if (!(await page.locator('.mp-more').count())) await openMore(page); await page.locator('.mp-more').getByRole('button', { name: /^Profile/ }).click(); };
 // the menu's start line (the Midnight Performance menu's .mp-loc button, which opens the Start panel): "Start on <road> <exit>. Change"
 const startLine = async (page) => ((await page.locator('.mp-loc').getAttribute('aria-label')) ?? '').replace(/\s+/g, ' ');
 // the character picker from the menu (its entry is in the More overflow since the Midnight Performance menu), and that
@@ -2488,11 +2490,11 @@ await group('modes', async (use) => {
       const g = window.__game, picked = document.querySelector('.modes [aria-checked="true"] .mode-text b')?.textContent;
       const p = g.profile.p, out = { picked, settingsMode: 'mode' in g.settings, course: 'course' in g.settings, racesWon: 'racesWon' in p, credits: p.credits, done: p.story.done };
       // the Personal bests panel: Speed Survival and Free Drive only (the old Time Trial and race runs aren't shown)
-      document.querySelectorAll('.dock button').forEach((b) => { if (/Bests/.test(b.textContent)) b.click(); });
+      document.querySelector('.mp-pb').click();   // (Bests: Race's own row since 2026-12-22)
       await new Promise((res) => setTimeout(res, 500));
       out.board = [...document.querySelectorAll('.sheet-body .panel .seg[aria-label="Mode"] button')].map((b) => b.textContent);
       out.boardRuns = [...document.querySelectorAll('.sheet-body .board li b')].map((b) => b.textContent);
-      document.querySelectorAll('.dock button').forEach((b) => { if (/Bests/.test(b.textContent)) b.click(); });
+      document.querySelector('.nx-t [data-tab="race"]').click();
       return out;
     });
     expect(first.picked === 'Free Drive' && first.mode === 'free', `saved "race": picked ${first.picked}, game mode ${first.mode}`);
@@ -2504,12 +2506,12 @@ await group('modes', async (use) => {
   await check('Personal bests: the OC Hypercar\'s Unleashed Free Drive runs are marked on the board (rule 3a), other runs are not', async () => {
     const r = await game(page, async () => {
       const wait = () => new Promise((res) => setTimeout(res, 500));
-      document.querySelectorAll('.dock button').forEach((b) => { if (/Bests/.test(b.textContent)) b.click(); });
+      document.querySelector('.mp-pb').click();   // (Bests: Race's own row since 2026-12-22)
       await wait();
       [...document.querySelectorAll('.sheet-body .panel .seg[aria-label="Mode"] button')].find((b) => b.textContent === 'Free Drive')?.click();
       await wait();
       const rows = [...document.querySelectorAll('.sheet-body .board li')].map((li) => ({ score: li.querySelector('b')?.textContent, mark: li.querySelector('.board-tune')?.textContent ?? '' }));
-      document.querySelectorAll('.dock button').forEach((b) => { if (/Bests/.test(b.textContent)) b.click(); });
+      document.querySelector('.nx-t [data-tab="race"]').click();
       return rows;
     });
     expect(r.length === 2 && /OC Hypercar Unleashed/.test(r[0].mark) && r[1].mark === '', `Free Drive rows: ${JSON.stringify(r)}`);
@@ -2529,7 +2531,7 @@ await group('modes', async (use) => {
     await openMore(page);
     const more = await page.locator('.mp-more').innerText();
     await openMore(page);
-    await page.getByRole('button', { name: 'Profile', exact: true }).first().click();
+    await openProfile(page);
     await page.getByRole('button', { name: /^Messages/ }).click();
     const rows = await page.locator('.msg-row').allInnerTexts();
     await page.getByRole('button', { name: 'Done', exact: true }).click();
@@ -2858,7 +2860,7 @@ await group('modes', async (use) => {
   });
   // (the menu's style of 2026-12-09, owner-refs/briefs/menu-style-2026-12-09.md: the hero is the chosen car's name, the
   // tagline and the chips are gone; the run's own lines stay, read with each mode, and the start bar names the run)
-  await check('the menu\'s copy matches the tile: the hero is the car\'s name; Free Drive says no clock and nothing of Fastest Minute and starts with START RUN; Pursuit gives one message (the heat climbs every 30 s; Fastest Minute is your best 60 s average; a crash ends it) and starts with START PURSUIT; never call the run 60 seconds long or say "stay over 100 mph"; the light theme\'s selected tile has contrast', async () => {
+  await check('the menu\'s copy matches the tile: the hero is the car\'s name; Free Drive says no clock and nothing of Fastest Minute and starts with START RUN; Pursuit gives one message (the heat climbs every 30 s; Fastest Minute is your best 60 s average; a crash ends it) and starts with START PURSUIT; never call the run 60 seconds long or say "stay over 100 mph"; the selected tile has contrast', async () => {
     const read = () => game(page, () => ({ name: document.querySelector('.mp-hero .mp-carline b')?.textContent ?? '', car: document.querySelector('.mp-car[aria-checked="true"] b')?.textContent ?? '', tagline: !!document.querySelector('.mp-eyebrow, .mp-sub, .mp-chips'),
       go: document.querySelector('.mp-go .btn.go')?.textContent ?? '', brief: document.querySelector('#run-brief').textContent, line: document.querySelector('#mode-line')?.innerText.replace(/\s+/g, ' ') ?? '',
       described: document.querySelector('.mode-cell.on [role="radio"]')?.getAttribute('aria-describedby') ?? '' }));
@@ -2877,9 +2879,9 @@ await group('modes', async (use) => {
     // nowhere on the menu is a run called 60 seconds long
     const page60 = await game(page, () => document.body.innerText.match(/the 60 second run|60 sec\b|stay over 100/gi));
     expect(!page60, `the menu says: ${page60}`);
-    // contrast of the selected tile in the light theme: its text on its own background (WCAG 4.5:1)
+    // contrast of the selected tile (one dark look since 2026-12-22, on a light device too): its text on its own background (WCAG 4.5:1)
     await game(page, () => window.__updateSettings({ theme: 'auto' }));   // (the menus open dark since 2026-12-06: Auto follows the emulated device)
-    await page.emulateMedia({ colorScheme: 'light' }); await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 60000 }); await page.waitForTimeout(500);
+    await page.emulateMedia({ colorScheme: 'light' }); await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 60000 }); await page.waitForTimeout(500);
     await page.locator('.mode-cell.pursuit > [role="radio"]').click();
     const c = await game(page, () => {
       const cell = document.querySelector('.mode-cell.on'), parse = (v) => v.match(/[\d.]+/g).map(Number), lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
@@ -2889,7 +2891,7 @@ await group('modes', async (use) => {
     });
     await page.screenshot({ path: path.join(OUT, 'menu-light-tile-selected-1280.png') });
     await page.emulateMedia({ colorScheme: null }); await page.waitForTimeout(500);
-    expect(c.alpha === 1 && c.title >= 4.5 && c.sub >= 4.5, `the light theme's selected tile: ${JSON.stringify(c)}`);
+    expect(c.alpha === 1 && c.title >= 4.5 && c.sub >= 4.5, `the selected tile: ${JSON.stringify(c)}`);
     return `hero "${f.name}"; Free Drive: "${f.go}" / "${f.brief}"; Pursuit: "${out.Medium.go}" / "${out.Medium.line}"; light selected tile solid (alpha ${c.alpha}), title ${c.title}:1, sub ${c.sub}:1`;
   });
   await check('a real Pursuit drive: the 60 s meter fills, Fastest Minute is the best minute of the run, a toast on a new best, and the end card slides in with the rank, your best and a Share that copies the line', async () => {
@@ -3067,7 +3069,7 @@ await group('modes', async (use) => {
     await frames(page, 3);
     const u = await game(page, () => { const g = window.__game; return { q: g.settings.quality, st: g.settings.style, a: g.settings.adaptive, ch: g.settings.qualityChosen, saved: JSON.parse(localStorage.getItem('tsu.settings')), note: document.querySelector('#adaptive-note').textContent, now: document.querySelector('.gov-now')?.textContent ?? '' }; });
     const lookU = await game(page, () => ({ look: window.__game.settings.look, dom: document.documentElement.dataset.look, appearance: [...document.querySelectorAll('.panel.settings label')].some((l) => /^Appearance$/.test(l.textContent.trim())), theme: [...document.querySelectorAll('#set-graphics .seg')].map((e) => e.getAttribute('aria-label')) }));
-    expect(lookU.look === 'hd' && lookU.dom === 'hd' && !lookU.appearance && lookU.theme.includes('Menu theme'), `Ultra takes the realistic look, and Appearance is not a section: ${JSON.stringify(lookU)}`);
+    expect(lookU.look === 'hd' && lookU.dom === 'hd' && !lookU.appearance && !lookU.theme.includes('Menu theme'), `Ultra takes the realistic look, and Appearance is not a section: ${JSON.stringify(lookU)}`);
     expect(u.q === 'ultra' && u.st === 'standard' && u.a === true && u.ch === true && u.saved.quality === 'ultra' && u.saved.adaptive === true && /Adaptive quality stays on behind it/.test(u.note), `Ultra: ${JSON.stringify(u)}`);
     await page.getByRole('button', { name: 'Performance details' }).click();
     const pd = await game(page, () => ({ hidden: document.querySelector('#perf-details').hidden, has: !!document.querySelector('#perf-details input[role="switch"]') }));
@@ -3108,35 +3110,26 @@ await group('modes', async (use) => {
     expect(is(r.fresh, 'low', 'retro') && r.fresh.theme === 'dark', `first run (the menus open dark since 2026-12-06): ${JSON.stringify(r.fresh)}`);
     return `Medium → ${r.medium.q}+${r.medium.st}; Low standard → ${r.lowStd.q}+${r.lowStd.st}; High → ${r.high.q}, adaptive ${r.high.a}; Ultra v2 → ${r.ultraOld.q}, adaptive ${r.ultraOld.a}; a saved manual gearbox → ${r.manual.tr}, look ${r.manual.look}; v4 untouched; first run ${r.fresh.q}+${r.fresh.st}, theme ${r.fresh.theme}`;
   });
-  await check('themes: dark is Midnight, light is Velocity; Auto follows prefers-color-scheme, Settings overrides it; the menu and Settings take it, the in-drive HUD does not', async () => {
-    const read = () => game(page, () => ({ theme: document.documentElement.dataset.theme, mode: document.documentElement.dataset.themeMode, ink: getComputedStyle(document.querySelector('.overlay.menu')).getPropertyValue('--ink').trim(),
+  // (2026-12-22, the owner's look B: the menu is one dark look. The choice was Midnight, Velocity or Auto until then)
+  await check('the menu is one dark look on a dark and a light device; Settings has no Menu theme choice; the saved choice is kept; the in-drive HUD keeps its own ink', async () => {
+    const read = () => game(page, () => ({ theme: document.documentElement.dataset.theme, ink: getComputedStyle(document.querySelector('.overlay.menu')).getPropertyValue('--ink').trim(), ground: getComputedStyle(document.querySelector('.overlay.menu')).backgroundColor,
       void: getComputedStyle(document.querySelector('.overlay.menu')).getPropertyValue('--void').trim(), hud: getComputedStyle(document.querySelector('.hud')).getPropertyValue('--ink').trim(), saved: JSON.parse(localStorage.getItem('tsu.settings')).theme }));
-    await game(page, () => window.__updateSettings({ theme: 'auto' }));   // (the menus open dark since 2026-12-06: Auto follows the emulated device)
-    const theme = async (v) => { await page.emulateMedia({ colorScheme: v }); await page.waitForFunction((v) => document.documentElement.dataset.theme === v, v, { timeout: 60000 }); await page.waitForTimeout(500); };
-    await theme('dark');
-    const d = await read();
-    await page.screenshot({ path: path.join(OUT, 'menu-theme-dark-1280.png') });
-    await theme('light');
-    const l = await read();
-    await page.screenshot({ path: path.join(OUT, 'menu-theme-light-1280.png') });
-    expect(d.theme === 'dark' && d.mode === 'auto' && d.ink === '#f6fbff' && d.void === '#030915', `dark device: ${JSON.stringify(d)}`);
-    expect(l.theme === 'light' && l.ink === '#0b0f1a' && l.void === '#f6f1e4' && l.hud !== '#0b0f1a' && l.hud === d.hud, `light device: ${JSON.stringify(l)} (the HUD's ink was ${d.hud})`);
-    // the override: Dark on a light device, Light on a dark one, Auto back
+    const out = {};
+    for (const [saved, device] of [['auto', 'dark'], ['auto', 'light'], ['light', 'light'], ['dark', 'dark']]) {
+      await game(page, (t) => window.__updateSettings({ theme: t }), saved);
+      await page.emulateMedia({ colorScheme: device }); await page.waitForTimeout(500);
+      out[`${saved} on ${device}`] = await read();
+    }
+    await page.emulateMedia({ colorScheme: 'light' }); await page.screenshot({ path: path.join(OUT, 'menu-one-look-light-device-1280.png') });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await settingsSection(page, 'graphics');
-    const app = page.locator('#set-graphics .seg[aria-label="Menu theme"]');
-    await app.getByRole('button', { name: 'Dark', exact: true }).click(); const od = await read();
-    await page.screenshot({ path: path.join(OUT, 'menu-settings-graphics-dark-on-light-device-1280.png') });
-    await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(500);
-    await app.getByRole('button', { name: 'Light', exact: true }).click(); const ol = await read();
-    await page.screenshot({ path: path.join(OUT, 'menu-settings-graphics-light-1280.png') });
-    await app.getByRole('button', { name: 'Auto', exact: true }).click(); await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 60000 }); const oa = await read();
+    const choice = await page.locator('.seg[aria-label="Menu theme"]').count();
     await page.getByRole('button', { name: 'Done', exact: true }).click();
-    expect(od.theme === 'dark' && od.mode === 'dark' && od.saved === 'dark', `Dark override: ${JSON.stringify(od)}`);
-    expect(ol.theme === 'light' && ol.mode === 'light' && ol.saved === 'light', `Light override: ${JSON.stringify(ol)}`);
-    expect(oa.theme === 'dark' && oa.mode === 'auto' && oa.saved === 'auto', `Auto on a dark device: ${JSON.stringify(oa)}`);
     await page.emulateMedia({ colorScheme: null });
-    return `auto: dark device ${d.theme} (--ink ${d.ink}), light device ${l.theme} (--ink ${l.ink}); the HUD's ink stays ${l.hud}; override Dark on a light device ${od.theme}, Light on a dark one ${ol.theme}, Auto ${oa.theme}`;
+    const all = Object.values(out);
+    expect(all.every((x) => x.theme === 'dark' && x.ink === '#f6fbff' && x.void === '#030308' && x.ground === 'rgb(3, 3, 8)' && x.hud === all[0].hud), JSON.stringify(out));
+    expect(out['light on light'].saved === 'light' && out['auto on dark'].saved === 'auto' && choice === 0, `saved ${JSON.stringify(all.map((x) => x.saved))}, Menu theme choices ${choice}`);
+    return `dark on every device and saved choice (--ink ${all[0].ink}, ground ${all[0].ground}); no Menu theme choice; the HUD's ink ${all[0].hud}`;
   });
   await check('the economy lane\'s slots exist: a Road Points slot on the menu and an unlock slot on every garage card', async () => {
     const r = await game(page, () => ({ menu: !!document.querySelector('.mp-slot[data-slot="road-points"]') }));
@@ -3144,7 +3137,7 @@ await group('modes', async (use) => {
     await page.waitForSelector('.panel.profile .gcell.car');
     const g = await game(page, () => ({ cards: document.querySelectorAll('.panel.profile .gcell.car').length, slots: document.querySelectorAll('.panel.profile .gcell.car .car-slot[data-slot="unlock"]').length }));
     await page.screenshot({ path: path.join(OUT, 'menu-garage-1280.png') });
-    await page.getByRole('button', { name: 'Garage', exact: true }).click();   // the bar's Garage toggles back
+    await page.locator('.nx-t [data-tab="race"]').click();   // (the Race tab goes back)
     await page.waitForSelector('.sheet.home .modes');
     expect(r.menu && g.cards > 0 && g.slots === g.cards, `slots: ${JSON.stringify([r, g])}`);
     return `menu slot present; ${g.slots} of ${g.cards} garage cards have an unlock slot`;
@@ -6092,12 +6085,12 @@ await group('phone', async (use) => {
   });
   // START RUN is the menu's one big action: on the first view (nothing scrolled) it ends above the tab bar for every tile, in both
   // themes (owner review, 2026-11-23: it was hidden under RACE / GARAGE / BESTS with only its top edge showing)
-  await check('menu: START RUN is fully above the tab bar on the first view, for every tile, in the dark and the light theme', async () => {
+  await check('menu: START RUN is fully above the tab bar on the first view, for every tile, on a dark and a light device', async () => {
     const out = {}, bad = [];
     await game(page, () => window.__updateSettings({ theme: 'auto' }));   // (the menus open dark since 2026-12-06: Auto follows the emulated device)
     for (const scheme of ['dark', 'light']) {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.waitForFunction((s) => document.documentElement.dataset.theme === s, scheme, { timeout: 60000 });
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 60000 });   // (one dark look since 2026-12-22)
       for (const tile of ['Free Drive', 'Pursuit']) {   // (the menu's two tiles since Pursuit replaced the timed runs, 2026-11-29; Easy, Medium and Extreme are gone)
         await page.locator('.modes [role="radio"]', { hasText: tile }).click();
         await page.waitForTimeout(500);
@@ -6120,7 +6113,7 @@ await group('phone', async (use) => {
     await page.emulateMedia({ colorScheme: null });
     expect(!bad.length, `START RUN under the tab bar or covered: ${bad.join('; ')}`);
     const gaps = Object.values(out).map((r) => r.tabsTop - r.goBottom);
-    return `START RUN ends ${Math.min(...gaps)} to ${Math.max(...gaps)} px above the tab bar across 8 views (4 tiles x 2 themes), nothing scrolled`;
+    return `START RUN ends ${Math.min(...gaps)} to ${Math.max(...gaps)} px above the tab bar across 4 views (2 tiles x 2 devices), nothing scrolled`;
   });
   // the main menu is one persistent glass sheet (owner, 2026-10-16: "more seamless"): opening a screen changes what the
   // sheet shows, the sheet and the Drive dock stay, and the dock marks where you are
@@ -6130,7 +6123,7 @@ await group('phone', async (use) => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.waitForTimeout(400);
     const r = await game(page, () => ({ same: document.querySelector('.sheet')?.dataset.k === 'first', title: document.querySelector('.sheet-body .panel h2')?.textContent,
-      here: document.querySelector('.dock [aria-current="page"]')?.getAttribute('aria-label') }));
+      here: document.querySelector('.mp-bar [aria-current="page"]')?.getAttribute('aria-label') }));
     expect(r.same && r.title === 'Settings' && r.here === 'Settings', JSON.stringify(r));
     expect(starts0 === 1, `${starts0} Start run buttons`);
     await page.getByRole('button', { name: 'Done', exact: true }).click();
@@ -8297,9 +8290,9 @@ await group('launch', async (use) => {
   // Lifestyle (homes, in the menu's More since the Midnight Performance menu): bought with earned credits, starts a drive
   // at the nearest real exit, sells for 60 %. (Since the economy, v27, cars open by miles: a home's garage slot gates
   // nothing, so the check no longer asks for one)
-  await check('Lifestyle: a home is bought with credits, sets the start to its exit, and sells back', async () => {
+  await check('Homes: a home is bought with credits, sets the start to its exit, and sells back', async () => {
     const before = await game(page, () => { const p = window.__game.profile.p; const keep = { credits: p.credits, homes: [...p.homes], home: p.home }; p.credits = 10000; p.homes = []; p.home = ''; return keep; });
-    await openMore(page); await page.locator('.mp-more').getByRole('button', { name: 'Lifestyle', exact: true }).click();
+    await openMore(page); await page.locator('.mp-more').getByRole('button', { name: 'Homes', exact: true }).click();
     const cards = await page.locator('.home-card').count();
     const slots0 = await game(page, () => window.__game.profile.slots);
     await page.locator('.home-card', { hasText: 'Orangewood Studio' }).getByRole('button', { name: /^Buy/ }).click();
@@ -8312,7 +8305,7 @@ await group('launch', async (use) => {
     await page.locator('.home-card', { hasText: 'Orangewood Studio' }).getByRole('button', { name: 'Start here' }).click();
     const pick = await startLine(page);
     expect(/Orangewood Avenue/.test(pick), `the Start pick says "${pick}"`);
-    await openMore(page); await page.locator('.mp-more').getByRole('button', { name: 'Lifestyle', exact: true }).click();
+    await openMore(page); await page.locator('.mp-more').getByRole('button', { name: 'Homes', exact: true }).click();
     await page.locator('.home-card', { hasText: 'Orangewood Studio' }).getByRole('button', { name: /^Sell/ }).click();
     const b = await game(page, () => { const p = window.__game.profile.p; return { credits: p.credits, homes: p.homes.length }; });
     expect(b.credits === 2000 + 4800 && b.homes === 0, `after selling: ${JSON.stringify(b)}`);
@@ -8399,7 +8392,7 @@ await group('launch', async (use) => {
     await page.getByRole('button', { name: 'Main menu' }).click();
     await page.waitForSelector('.overlay.menu');
     const keep = await game(page, () => { const p = window.__game.profile.p; const k = { story: JSON.parse(JSON.stringify(p.story)), credits: p.credits, xp: p.xp }; p.story = { done: [], read: [] }; return k; });
-    await page.locator('.dock').getByRole('button', { name: 'Profile', exact: true }).click();
+    await openProfile(page);
     const badge = await page.locator('.panel .seg button', { hasText: 'Messages' }).locator('.msg-badge').innerText();
     await page.getByRole('button', { name: /^Messages/ }).click();
     await page.locator('.msg-row', { has: page.locator('b', { hasText: /^Mara$/ }) }).click();
@@ -8422,7 +8415,7 @@ await group('launch', async (use) => {
     expect(/Job done for Mara\b/i.test(text), `the results say: ${text.slice(0, 200)}`);
     expect(after.done.includes('mara-1') && after.credits - c0 >= 600, `done ${after.done}, credits +${Math.round(after.credits - c0)}`);
     await page.getByRole('button', { name: 'Main menu' }).click();
-    await page.locator('.dock').getByRole('button', { name: 'Profile', exact: true }).click();
+    await openProfile(page);
     const next = await page.locator('.panel .seg button', { hasText: 'Messages' }).locator('.msg-badge').innerText().catch(() => '0');
     expect(next === '1', `after the job, ${next} unread (Mara's next)`);
     await page.getByRole('button', { name: 'Done', exact: true }).click();
@@ -8432,7 +8425,7 @@ await group('launch', async (use) => {
   // activities (errands): a real exit within a time limit; taking its ramp delivers, running out of time calls it off
   await check("errand: Sal's parcel sets up 57 North, the HUD shows the exit and clock, time-out calls it off, the exit ramp delivers it", async () => {
     const keep = await game(page, () => { const p = window.__game.profile.p; const k = { story: JSON.parse(JSON.stringify(p.story)), credits: p.credits, xp: p.xp }; p.story = { done: ['sal-1'], read: [] }; p.xp = Math.max(p.xp, 400); return k; });
-    await page.locator('.dock').getByRole('button', { name: 'Profile', exact: true }).click();
+    await openProfile(page);
     await page.getByRole('button', { name: /^Messages/ }).click();
     await page.locator('.msg-row', { has: page.locator('b', { hasText: /^Sal$/ }) }).click();
     const card = page.locator('.msg-job', { hasText: 'Imperial Highway' });
@@ -10077,7 +10070,7 @@ async function econMenu(page, tag) {
     // a phone the top bar's More (the widget is a slim strip there since the phone menu of 2026-12-06, its button kept for
     // screen readers only), then Goals. Either way a real, visible target.
     const phone = await game(page, () => innerWidth <= 700);
-    const open = phone ? page.locator('.mp-bar .mp-ic[aria-label="More"]') : page.locator('[data-pg="open-goals"]');
+    const open = phone ? page.locator('.nx-t [data-tab="more"]') : page.locator('[data-pg="open-goals"]');
     await open.scrollIntoViewIfNeeded();
     const ob = await open.boundingBox(); expect(ob && ob.width >= (phone ? 44 : 100) && ob.height >= 40, `the way to Goals is not a real target: ${JSON.stringify(ob)}`);
     await open.click();

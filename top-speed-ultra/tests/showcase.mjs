@@ -22,7 +22,7 @@ try {
     await p.goto(url);
     await p.waitForFunction(()=>window.__game?.net && document.querySelector('.overlay.menu'));
     await p.evaluate(()=>cancelAnimationFrame(window.__game.raf));
-    await p.locator('.mp-link').filter({hasText:/^Profile$/}).first().evaluate(b=>b.click());
+    await p.locator('.nx-t [data-tab="more"]').evaluate(b=>b.click());await p.locator('.mp-more [data-row="profile"] button').evaluate(b=>b.click());
     await p.waitForSelector('#pname');
     console.log('Profile ready',quality);
     if (!before) {
