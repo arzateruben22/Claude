@@ -28,3 +28,9 @@ The folder keeps its older name so that links do not break. The shop was renamed
 **Effects:** the comb with the name recut under it (it slips once by itself on a first visit, to show that it moves), the pressed cut growing into its heading, and the chosen time moving into the form. All hold still under reduced motion. No component library is used.
 
 Font: Bricolage Grotesque (OFL), cut down to Latin, in `fonts/`. Its numbers and heading letters are also inside `style.css` (3 KB), for the first frame.
+
+## Photos
+
+Sample photographs. Free to use under the Unsplash and Pexels licenses, and to be replaced by the shop's own before this is anybody's real site. Sources: Unsplash 1520338661084, 1622286342621, 1647140655214, 1517832606299; Pexels 1570807, 1570806, 1319460.
+
+The look (photographs, colors, motion) is in `look.css`, loaded after `style.css`.

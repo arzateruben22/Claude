@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="look.css">
 <script src="guard.js"></script>
 <script defer src="shop.js"></script>
 <script defer src="../core/engine.js"></script>
@@ -21,7 +22,7 @@
 <body>
 <a class="skip" href="#prices">Skip to prices</a>
 <header class="top">
-  <p class="demo">Demo site: sample prices and hours</p>
+  <p class="demo">Demo site: sample prices, hours and photos</p>
   <div class="bar">
     <p class="open-now" data-open></p>
     <nav aria-label="Main">
@@ -36,6 +37,8 @@
 <main>
   <div data-next></div>
   <div class="hero">
+    <picture class="pass" aria-hidden="true"><source media="(min-aspect-ratio: 1/1)" srcset="img/chair-wide.webp" width="1920" height="1100"><img src="img/chair-tall.webp" width="900" height="1333" alt="" fetchpriority="high"></picture>
+    <i class="blade" aria-hidden="true"></i>
     <div class="name" data-name>
       <h1><span>Low</span> <span>Guard</span> <span class="vh">Barbers</span></h1>
     </div>
@@ -122,7 +125,7 @@
 </main>
 
 <footer class="foot">
-  <p>Low Guard Barbers is a made-up shop. Its prices, hours, barbers and phone number are samples.</p>
+  <p>Low Guard Barbers is a made-up shop. Its prices, hours, barbers, phone number and photos are samples.</p>
   <p><a href="account.html">Your visits</a> <a href="owner.html">Owner</a></p>
 </footer>
 </body>

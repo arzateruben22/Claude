@@ -31,3 +31,7 @@ Run it from the repo: serve `sites/` with any static server and open `upscale-si
 **Rare states, preview only:** `?times=full`, `?times=none`, `?times=error`, `?outcomes` (declined card, bank approval), `?demoTime=2027-01-05T14:00` (another day; starts the sample data over).
 
 Fonts: Big Shoulders Display and Familjen Grotesk, SIL Open Font License (`fonts/OFL.txt`).
+
+## The look
+
+`look.css` and `reel.js`: the shop's own cuts full screen on black, with the lime of its capes as the one accent. No stock photographs here.

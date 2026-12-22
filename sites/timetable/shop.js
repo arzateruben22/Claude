@@ -11,14 +11,14 @@ window.SHOP = {
   hoursOn: { "2026-12-24": ["08:00","14:00"], "2026-12-31": ["08:00","14:00"] },
   // Every day is written out for every barber: a day that is left out counts as a day off.
   resources: [
-    { id: "manny", kind: "staff", name: "Manny", color: "#09583F",
+    { id: "manny", kind: "staff", name: "Manny", color: "#A3521B",
       hours: { 0: null, 1: null, 2: ["08:00","16:00"], 3: ["08:00","16:00"], 4: ["08:00","16:00"], 5: ["08:00","16:00"], 6: ["08:00","17:00"] },
       services: ["haircut","skin-fade","haircut-beard","buzz","kids","beard","lineup"] },
-    { id: "dre", kind: "staff", name: "Dre", color: "#1F3F94",
+    { id: "dre", kind: "staff", name: "Dre", color: "#2C6E6B",
       hours: { 0: null, 1: null, 2: ["11:00","19:00"], 3: ["11:00","19:00"], 4: ["11:00","19:00"], 5: ["11:00","19:00"], 6: ["08:00","17:00"] } },
-    { id: "marisol", kind: "staff", name: "Marisol", color: "#7A2A6B",
+    { id: "marisol", kind: "staff", name: "Marisol", color: "#9A2F48",
       hours: { 0: ["10:00","15:00"], 1: null, 2: ["11:00","19:00"], 3: ["11:00","19:00"], 4: null, 5: ["11:00","19:00"], 6: ["08:00","17:00"] } },
-    { id: "jun", kind: "staff", name: "Jun", color: "#96260F", note: "Apprentice",
+    { id: "jun", kind: "staff", name: "Jun", color: "#6B6A24", note: "Apprentice",
       hours: { 0: ["10:00","15:00"], 1: null, 2: ["12:00","19:00"], 3: ["12:00","19:00"], 4: ["12:00","19:00"], 5: ["12:00","19:00"], 6: null },
       services: ["haircut","buzz","kids","beard","lineup"],
       priceCents: { haircut: 3000, buzz: 1800, kids: 2200, beard: 1600, lineup: 1400 } }

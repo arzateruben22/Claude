@@ -252,7 +252,7 @@
   /* From a price, a name or "Your usual". */
   function goToBlock() {
     if (window.scrollY > 4) history.pushState(null, "", "#hero");
-    window.scrollTo(0, 0);
+    $("hero").scrollIntoView();
     $("when").focus({ preventScroll: true });
   }
 
@@ -1153,7 +1153,7 @@
     seen.mine = S.mine()[0] || null;
     if (JSON.stringify(seen.mine) !== JSON.stringify(had)) paint();
   }
-  function paintOpen() { $("open-now").textContent = ". " + core.open().label; }
+  function paintOpen() { $("open-now").textContent = core.open().label; }
 
   const opensOn = openDays(1)[0];
   if (opensOn) choice.date = opensOn;

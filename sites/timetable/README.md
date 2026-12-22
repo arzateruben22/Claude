@@ -64,3 +64,9 @@ There are none now, so nothing is drawn and no code for them is sent. With the f
 cuts under "Who's in when", the people beside their names there, the front under "Find us".
 
 **The shop supplies.** Name, people, prices, hours, terms, address and phone. All of these are samples now.
+
+## Photos
+
+Sample photographs. Free to use under the Unsplash and Pexels licenses, and to be replaced by the shop's own before this is anybody's real site. Sources: Unsplash 1536520002442, 1585747860715, 1622286342621, 1647140655214, 1512690459411, 1519500528352; Pexels 1570807, 1319460, 1319459, 1319461, 1570806.
+
+The look (photographs, colors, motion) is in `look.css`, loaded after `style.css`.
