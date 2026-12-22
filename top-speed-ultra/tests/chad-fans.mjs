@@ -256,7 +256,7 @@ async function venue(v) {
       const fr = await frames(page, 30); dt = fr.dt; samples.push(...fr.samples);
       const st = await state(page);
       // (where a fan was when picked, for one who wasn't free yet when the list above was read: arriving, say)
-      if (s === 0) for (const w of await page.evaluate((ids) => window.__onfoot.fanWhere(ids), st.fans.map((f) => f.id))) if (!before.some((e) => e.id === w.id)) before.push({ ...w, name: st.fans.find((f) => f.id === w.id)?.name, late: true });
+      if (s === 0) for (const w of await page.evaluate((ids) => window.__onfoot.fanWhere(ids), st.fans.map((f) => f.id))) if (!before.some((e) => e.id === w.id)) before.push({ ...w, seated: w.seat ?? w.seated, name: st.fans.find((f) => f.id === w.id)?.name, late: true });   // (already up when noted: her place says whether it's a seat)
       maxBubbles = Math.max(maxBubbles, st.bubbles.length);
       if (s === 0) await shot('2-hearts');
       if (s === 2) await shot('3-run-in');

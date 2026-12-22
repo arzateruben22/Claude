@@ -1430,6 +1430,8 @@ export class Crowd {
   }
   /** is her place a seat */
   seatedAt(n: Npc) { const s = n.slot ? this.slots.get(n.slot) : null; return !!s && s.seatId !== undefined && !n.path && !n.fan && !n.partying; }
+  /** (tests) is the place kept for her a seat, whether or not she's in it now */
+  placeIsSeat(n: Npc) { const s = n.slot ? this.slots.get(n.slot) : null; return !!s && s.seatId !== undefined; }
   private unfan(n: Npc) {
     n.fan = null; n.p?.setExpression('hearts', 0);
     if (n.stash) { n.hand.drink = n.hand.drink ?? n.stash.drink; n.hand.food = n.hand.food ?? n.stash.food; n.stash = null; }

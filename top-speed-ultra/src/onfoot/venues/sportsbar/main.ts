@@ -1435,7 +1435,7 @@ async function main() {
     /** (for the checks) who each of these people is built from (the cast); the bar's staff aren't guests at all */
     fanCast(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, name: n.name, cast: castOf(n.opts), woman: womanOf(n.opts).woman, age: womanOf(n.opts).age, staff: false } : { id, cast: null, staff: null }; }); },
     /** (for the checks) where these people are now (game coordinates) and whether they're seated */
-    fanWhere(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, ...G(n.x, n.z), seated: life.crowd.seatedAt(n) } : { id, x: NaN, z: NaN, seated: false }; }); },
+    fanWhere(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, ...G(n.x, n.z), seated: life.crowd.seatedAt(n), seat: life.crowd.placeIsSeat(n) } : { id, x: NaN, z: NaN, seated: false }; }); },
     fanGate(reason: string, on: boolean) { fanClubGate.block(reason, on); return fanClubGate.enabled; },
     fanStage(min = 4) {
       const el = fans.eligibleNow();
