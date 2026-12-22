@@ -12,6 +12,7 @@ import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
 import { STATIONS } from '../game/audio/Radio';
 import { DeviceTestAccess } from './DeviceTest';
 import { IOS_APP } from '../platform';
+import { ScreenSetting } from './ScreenSetting';
 
 // the public website's build (npm run site, scripts/build-site.mjs, VITE_SITE_LINKS=true): Settings' foot links the
 // site's privacy policy and support page, which sit next to the game's index.html. Any other build has no such pages
@@ -121,6 +122,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
             <div className="field"><label>Corner window</label><Seg label="Corner window" value={settings.corner} options={['map', 'sky', 'off']} labels={(c) => (c === 'map' ? 'Road map' : c === 'sky' ? 'Sky camera' : 'Off')} onChange={(c) => update({ corner: c })} />
               <p className="help">The round window in the corner of the drive: the road map, a live sky camera, or nothing.</p></div>
             <div className="field"><label>Corner size</label><Seg label="Corner size" value={String(settings.cornerSize)} options={['0', '1', '2']} labels={(v) => ['Small', 'Medium', 'Large'][Number(v)]} onChange={(v) => update({ cornerSize: Number(v) })} /></div>
+            {coarse && <ScreenSetting value={settings.screen} onChange={(v) => update({ screen: v })} />}
             {!coarse && <Toggle label="On-screen pedals (for touch screens)" help="Pedals and a steering pad on screen, for a touch screen with a mouse." value={settings.showTouch} onChange={(v) => update({ showTouch: v })} />}
           </section>}
 

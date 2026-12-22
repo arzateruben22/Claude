@@ -3041,7 +3041,8 @@ export class Game {
     a.w = w; a.h = h; a.pr = pr;
     if (this.renderer.getPixelRatio() !== pr) this.renderer.setPixelRatio(pr);   // it calls setSize too: one reallocation, not two
     this.renderer.setSize(w, h, false);
-    this.composer?.setPixelRatio(pr); this.composer?.setSize(w, h);
+    // (setPixelRatio would size every pass once at the old size first; set with the size, each target is made once)
+    if (this.composer) { (this.composer as unknown as { _pixelRatio: number })._pixelRatio = pr; this.composer.setSize(w, h); }
     if (this.grade) this.grade.resolution.value.set(w * pr, h * pr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
