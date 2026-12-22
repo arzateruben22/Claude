@@ -10,8 +10,9 @@ phase 1. Brief: `owner-refs/briefs/schefller-exterior-2026-12-21.md`. The full l
 |---|---|---|
 | `walk-*.jpg`, `walk-sheet-*.jpg`, `walk-stats.json` | The walking page in headless Chromium (SwiftShader), the game's own renderer | A quick esbuild bundle of the source at commit `31f2b91ab` (not `vite build`). The sign letters were red tubes then; they are white tubes since `b090e2d16`, and the roof parapet gained its inner faces |
 | `drive-geometry-*.jpg` | **Not the game's renderer.** A small painter's-algorithm drawing (`scripts/preview-drive.py`) of the drive's real street-tile triangles, exported in Node (`scripts/export-drive.mjs`) at commit `b090e2d16` | Shows shape, position, size and which faces are lit. Does not show the game's glazing, fog, bloom, sky or neon shader |
-| `drive-first-*.jpg`, `drive-first-sheet-390x844-retro.jpg` | The drive in headless Chromium (SwiftShader), the game's own renderer, 390x844 Retro | A quick esbuild bundle of the source at commit `b090e2d16`. At night the R and the sign box show peach here; that was the fault fixed in `f1ffd7950` |
-| `drive-neon-*.jpg` | The same, after `f1ffd7950` (sign faces are neon in the drive) | A quick esbuild bundle of `f1ffd7950` |
+| `drive-first-sheet-390x844-retro.jpg` | The drive in headless Chromium (SwiftShader), the game's own renderer, 390x844 Retro: Orangewood both ways, toward the sign, toward the ballpark; day above, night below | A quick esbuild bundle of the source at commit `b090e2d16`. **Shows a fault since fixed:** at night the R and the sign box are peach |
+| `drive-orangewoodW-*.jpg`, `drive-stadium-*.jpg`, `drive-sheet-390x844-retro.jpg` | The same renderer, after the fix (sign faces are neon in the drive; the R keeps the stadium's thinner haze) | A quick esbuild bundle of the final source of this phase |
+| `drive-orangewood-*.jpg` | The same renderer | A quick esbuild bundle of `f1ffd7950` (before the haze line; the building's tile is not affected by it) |
 
 The machine ran fifteen jobs on four cores with three browser slots; most of this job's browser runs waited two
 hours and were stopped without getting a slot. That is why the drive has few screenshots: none on Ultra, none at

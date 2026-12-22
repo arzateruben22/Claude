@@ -1,6 +1,6 @@
 # Project OC: progress log
 
-## The Schefller, phase 1 (outside): shell, R sign version 2, ballpark · December 22, 2026 · 6:40 AM PT
+## The Schefller, phase 1 (outside): shell, R sign version 2, ballpark · December 22, 2026 · 8:45 AM PT
 
 Branch `claude/schefller-2026-12-21` (local, not pushed; from `claude/pursuit-one`). Plan section 12 phase 1 of
 `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`; brief `owner-refs/briefs/schefller-exterior-2026-12-21.md`.
@@ -12,13 +12,14 @@ slots. Most of this job's browser runs waited two hours and were stopped without
 - Seen in the game's renderer: the walking page (day and night, both sizes, Retro and Ultra) and the drive at
   390x844 on Retro (Orangewood both ways, toward the sign, toward the ballpark; day and night).
 - **Not seen:** the drive on Ultra or at 1280x720 (the one attempt ended with the page closed during its first frame;
-  cause not established), the drive from the freeway, and the building's sign box at night after the last change.
-- The tests below that need a browser ran on the build of commit `31f2b91ab`. Three later commits changed the sign
-  box's letters to white tubes, added the roof parapet's inner faces, and made sign faces neon in the drive.
-- **One fix came from the first night frames of the drive:** the R and the sign box showed peach, not red and magenta
-  (a lit or floodlit face takes the street's warm light whatever its paint). The R's letter and the sign box's front
-  now carry the neon code. Seen after the change: the R is red at night from Orangewood
-  (`drive-neon-stadium-night-390x844-retro.jpg`). The sign box after the change was not seen.
+  cause not established) and the drive from the freeway.
+- The tests below that need a browser ran on the build of commit `31f2b91ab`. Later commits changed the sign box's
+  letters to white tubes, added the roof parapet's inner faces, and made sign faces neon in the drive (below).
+- **Two fixes came from looking at the drive's frames.** (1) At night the R and the sign box showed peach, not red and
+  magenta: a lit or floodlit face takes the street's warm light whatever its paint. The R's letter and the sign box's
+  front now carry the neon code. (2) That made the R pale pink by day: the stadium's batch gets 40 % of the haze and
+  a neon face did not. One line in the street material's vertex stage gives the R's neon the same haze. Seen after
+  both, day and night: the R red, the sign box magenta with white letters (`drive-sheet-390x844-retro.jpg`).
 
 **Built**
 
@@ -34,7 +35,8 @@ slots. Most of this job's browser runs waited two hours and were stopped without
   towers (52.5 m), two red caps with our R. Outside only. The walking page draws 23 of its 32 bays (the side you can see).
 - **Shared files touched, thin hooks only:** `src/onfoot/lot57/data.ts` (the old generated buildings on the block and
   the old light towers step aside; one call builds ours), `src/game/anaheim/Blocks.ts` (one row hands the block to
-  ours), `src/game/anaheim/StreetMesh.ts` (`addStadium()` calls ours). The old `stadium()` body in `Blocks.ts` is left
+  ours), `src/game/anaheim/StreetMesh.ts` (`addStadium()` calls ours and keeps the R's neon code; one condition added to
+  the haze line in the vertex stage). The old `stadium()` body in `Blocks.ts` is left
   in place, unused; the neon job's cyan and magenta roof line on the old box is gone with it.
 
 **Checks, with exact results**
@@ -72,7 +74,7 @@ calls and 123,007 triangles; car park 126 and 183,432 (limits 150 and 250,000). 
 
 **Left**
 
-- Drive screenshots still missing: Ultra, 1280x720, the freeway, and the sign box at night after the neon change
+- Drive screenshots still missing: Ultra, 1280x720 and the freeway
   (`control/onfoot/schefller-2026-12-21/scripts/shots-drive.mjs`). Find out why the Ultra page closed.
 - Before and after frames from the same camera spots in the built pages.
 - `tests/onfoot.mjs`, the sportsbar build, a main build of HEAD, the park test on the unchanged page.

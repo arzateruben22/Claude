@@ -398,7 +398,8 @@ export class Batch {
     const start=this.paving.length;
     // The ballpark and the big R from The Schefller's plan (Ballpark.ts, RSign.ts); Blocks.stadium is retired.
     ballpark(this); bigR(this);
-    for(let i=start;i<this.paving.length;i+=2) if (this.paving[i]!==1) this.paving[i]=-32768;   // (the R's neon keeps its code)
+    // (the R's neon keeps its code; its spare phase, -1, asks the vertex stage for the stadium's thinner haze)
+    for(let i=start;i<this.paving.length;i+=2) { if (this.paving[i]===1) this.paving[i+1]=-1; else this.paving[i]=-32768; }
   }
   mesh(mat:THREE.Material) {
     // Bake the lamps into the same byte as the lit windows. The night uniform
@@ -542,7 +543,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       cityPos = position; cityNor = normal;`).replace(
       '#include <fog_vertex>', `#include <fog_vertex>
       #ifdef USE_FOG
-        if (paving.x < -32767.0) vFogDepth = length(mvPosition.xyz) * 0.40;
+        if (paving.x < -32767.0 || (paving.x == 1.0 && paving.y < -0.5)) vFogDepth = length(mvPosition.xyz) * 0.40;
       #endif`);
     shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
       uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn; uniform vec4 urbanCar;
