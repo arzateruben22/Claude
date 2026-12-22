@@ -435,6 +435,8 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   // the driver's door that opens at Get out and Drive on (2026-12-21; preview/car-doors.ts, engine/car-door-walk.ts)
   const door = addCarDoor(g, car, doors ?? carDoorKind(car), quality);
   g.name = 'your-car';
-  const collider = box(stall.x, stall.z - 0.15, 2.05, 4.7, stall.face, 'car', true, false);
+  // (not `tall`: these are low cars, and the third-person camera looks over the roof. Blocked by it, the camera had
+  // nowhere to be when you got out in third person: it sat at your head and your character was not drawn, 2026-12-22)
+  const collider = box(stall.x, stall.z - 0.15, 2.05, 4.7, stall.face, 'car', false, false);
   return { group: g, collider, door };
 }

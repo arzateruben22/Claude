@@ -11,7 +11,7 @@
 import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
-import { walkDoor } from '../../engine/car-door-walk';
+import { walkDoor, overRoof, insideBody } from '../../engine/car-door-walk';
 import { STEP_LOOK } from '../../engine/retro';
 import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
@@ -972,7 +972,7 @@ async function main() {
     let hide = view === 'first';
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hide = false; }
     else if (view === 'overhead') { overhead.update(camera, dt); hide = false; }
-    else { player.camDt = dt; player.talkAt = life.crowd?.social.talkPartner(talkV) ? talkV : null; const c = player.camera(camera); hide = c.hide; }
+    else { player.camDt = dt; player.talkAt = life.crowd?.social.talkPartner(talkV) ? talkV : null; const c = player.camera(camera); hide = c.hide; if (view === 'third' && !c.hide) overRoof(camera, ownCollider); }
     if (blend.active) {
       if (reduced || fixedCam) blend.snap(); else blend.update(camera,dt);
       if (!blend.active && view !== 'overhead') {
@@ -1075,8 +1075,9 @@ async function main() {
     // the blade sign cycles +1 to +5 slowly while open
     bladeT += dt; if (open && bladeT > 4) { bladeT = 0; bladeN = (bladeN % 5) + 1; mats.bladeSign.draw(bladeN, null); }
     updateDoors(dt);
-    const hide = placeCamera(dt);
+    let hide = placeCamera(dt);
     embed?.crossing?.walk(camera, lot.door, dt);
+    if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
     if (embed?.crossing) { STEP_LOOK.k = embed.crossing.sky; STEP_LOOK.world = env; }
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     updateAvatar(dt, hide);

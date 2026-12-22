@@ -58,7 +58,10 @@ const THIRD_MS = 1.9;
  *  to a mid grey and nothing to a light; 0 at the seat and on foot. (Lifting the toon shade's own skylight instead moved
  *  the walking page's asphalt by a third and the driving lot, whose materials keep their own shader, not at all) */
 export const STEP_LIFT = 0.17;
-export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, float k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + k * q * q * vec3( 0.92, 1.0, 1.12 ); }`;
+export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + q * ( k.x * q * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
+/** and the glare as you go through the doorway: daylight on the raised leaf and the trim in front of your face. It adds
+ *  this much to a black and a third of it to a mid tone at the middle of the turn, nothing at either end of it */
+export const STEP_GLARE = 0.12;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
 /** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */
@@ -169,6 +172,8 @@ export class CabinStep {
   }
   /** how far the eye has adapted from the cabin toward the lot's light: 0 in the seat, 1 at the swap (the drive side) */
   adapt = 0;
+  /** the daylight in your face half way through the doorway, 0 at the seat and at the swap (STEP_GLARE; the drive side) */
+  glare = 0;
   /** how much of the drive's own light and sky the walking page wears: 1 at the swap, eased away over SKY_SECONDS (past
    *  the step's end), and back to 1 by the swap on Drive on */
   sky = 1;
@@ -229,6 +234,7 @@ export class CabinStep {
     eye.quaternion.setFromEuler(this.roll.set(pitch, yaw, this.seatRoll * (1 - curve(turn)) - 0.05 * still * bump, 'YXZ'));
     if (x === 0 && turn === 0) eye.quaternion.copy(this.seatLook);
     this.adapt = curve(clamp01(turn / ADAPT_BY));
+    this.glare = Math.sin(clamp01(turn) * Math.PI) ** 2;
     eye.fov = this.seatFov + (walkFov() - this.seatFov) * curve(this.progress);
     eye.near = 0.05 + 0.2 * Math.sin(x * Math.PI);
     eye.updateProjectionMatrix();
@@ -275,7 +281,7 @@ export class CabinStep {
     const x = clamp01((this.progress - THRESHOLD) / (1 - THRESHOLD));
     // step -> the walking eye (the page's rig, placed just before this call): leaves the step with the drive side's
     // velocity and settles into the rig
-    if (this.returning) this.sky = Math.max(this.skyFrom, curve(clamp01((1 - x) / 0.8)));
+    if (this.returning) this.sky = Math.max(this.skyFrom, curve(clamp01((1 - x) / 0.6)));
     this.tmp.copy(eye.position);
     const c = Math.cos(this.carYaw), sn = Math.sin(this.carYaw), dx = SWAP_AT.x - DOOR_AT.x, dz = SWAP_AT.z - DOOR_AT.z;
     this.stepV.copy(SWAP_V).applyAxisAngle(UP, this.carYaw);

@@ -328,7 +328,7 @@ void main() {
     float lq = ( floor( l * uBands ) + 0.5 ) / uBands;
     c = clamp( c * ( lq / max( l, 1e-3 ) ), 0.0, 1.0 );
   } else {
-    if ( uLift > 0.0 ) c = stepLift( c, uLift );   // (the step out of the car: game/CabinStep.ts)
+    if ( uLift > 0.0 ) c = stepLift( c, vec2( uLift, 0.0 ) );   // (the step out of the car: game/CabinStep.ts)
     // ink: the depth's second difference (relative), across and down, a pixel or two out; fades with distance
     vec2 px = uStep / uRes;
     float z0 = invZ( vUv );
