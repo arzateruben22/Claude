@@ -241,3 +241,107 @@ The last logged Low 375 run on a quiet machine was 90.6, 73.4, 65, 45.5. These r
 - People use the game's own blocky looks.
 - No brands or logos. The map attribution is untouched.
 - The venues keep their own look: no kit record within the venue pad (tested).
+
+## Review and repair (2026-12-21, about 12:00 PM to 4 PM PT)
+
+One repair round on the review of c734a444b (the review is quoted in the task; it scored phone Ultra's wet road worse
+than pass 2 and said trees, day look and mirror were unchanged). Commits 5aea86c3d to the head; the `final/` and
+`compare/` frames were reshot on the last build (desktop 2:45 to 2:53 PM, phone 2:26 to 2:35 PM). `start/` is untouched.
+
+### Fixed, in the reviewer's order
+
+| # | Item | What changed | Where |
+| --- | --- | --- | --- |
+| 1 | Phone Ultra road speckle | The sharp tap is for puddles only (weight `1.4 * pud`), read no finer than the target's first blurred level, with no per-pixel jitter. Seven stretched taps again (pass 2 had seven, pass 3 four), their white-noise jitter cut to a third of a step along and half across. The phone mirror is back to 0.5 of the buffer (295x639): 0.75 bought nothing through the stretched taps and cost 3.3 MB on the binding phone case. | `StreetMesh.ts` mirror lookup; `Mirror.ts:fit` |
+| 2 | Trees | Shade trees: four leaf clusters (three round the leader, one crown), each a five-sided mass with its outline pushed in and out, shade baked dark under each; about 2.2 m across, not 5.3 to 6.7 m. Palms: eight folded fronds that arch, bend and hang (alternate ones deeper), three spears, a 2.5 m crown, not 3.1 m. Half the fronds and two of the four clusters are in the tile's close-up trim, so a far tree costs about what pass 2's lump did. | `Blocks.ts` `palm`, `shadeTree` |
+| 3 | Day look (part) | The wall day palette: by day each tagged building's walls move 62 % toward a day partner by seed (sun-faded stucco, painted brick, terracotta, sage, ceramic white, a steel), kept in the skin's lightness order; night unchanged. Big-box walls (side walls and plain street faces 10 m and longer, not shop fronts, not towers) get a plinth, a band course, a coping and, on Ultra, pilasters every 5 to 6 m. | `StreetMesh.ts` facade block; `KitRules.ts` `kitFace` |
+| 5 | Kit too small at distance | Awnings project up to 2.0 m (was 1.6) and stand at 3.25 m; shop lightboxes on two shops in three (was one), 1.9 x 1.4 m (2.7x the area), standing 2 m out; stacked lightboxes on three street faces in four (was one in two), 1.6 m deep (was 1.0); the kit's lit pieces 1.35x brighter at night. Blocks capacity 5,120 -> 7,168 (+0.19 MB of instance buffer). Every piece below 5.5 m keeps 0.5 m off every paved width, now checked at all four corners. | `KitRules.ts`, `Kit.ts` |
+| 6 | Unlit mannequins | The nearest sign's colour wraps the people's sides (0.22 -> 0.55, strongest on faces turned across the walk); the lamps' warm light on heads, shoulders and umbrellas; a contact shadow (a dithered disc, +2 triangles a person). | `Crowd.ts`, `Kit.ts` |
+| 7 | People read as in the road (Retro) | People keep 1.5 m off the paved width (was 0.6). A lift of Retro's night sidewalk tone was tried first: the posterizer made it a pale band across the walk and parking lane, so it was taken out. | `KitRules.ts` `standHere` |
+| 8 | Lightbox "QR codes" | The kit's lightbox face is now bold blocky lettering (three to five letters, each with a counter) between coloured bands. **But** the panel the reviewer pointed at (Lincoln, x 1190-1245, y 110-200) is not a kit lightbox: it is in the START frames too. It is a pass-2 LED screen (`Neon.ts`, the screen's pixel grid and ticker). Not changed here. | `Kit.ts` `BLOCK_DETAIL` |
+| 11 | Umbrella through a palm trunk | The walk runs end 1.6 m before each palm and lamp mast (every 19 m from s = 17, 0.85 m off the walk line), so nobody walks or stands through one. | `KitRules.ts` `streetLife` |
+| 12 | Awning stripes aliasing | Stripes antialiased with `fwidth`, faded to their mean under two pixels a stripe. | `Kit.ts` `AWNING_DETAIL` |
+| 4 | Mirror blocks (part) | Far reflections are drawn out up to 1.9x longer with distance. | `StreetMesh.ts` |
+
+### Not done, and why
+
+- **4, contact-hardening blur and lit tile windows in the desktop mirror.** Height in the mirror target's alpha needs
+  every mirrored material (signs, towers, crowns, kit) to write it; tiles in the mirror means drawing the whole tile
+  batch a second time. Both are rendering-architecture work (CLAUDE.md: Fable-class) and did not fit this round. The
+  reflections are still mostly hard bars on Lincoln (`final-lincoln-night-ultra.jpg`).
+- **3, glass by day and sunset.** Not started.
+- **9, moving light** (car-lamp streaks, steam, sky craft). Not started.
+- **10, Retro.** Ring 0 of the kit on Retro's whole 5x5 window was built and measured: Retro's triangles went to
+  +17.8 to +24.9 % at three spots (budget +15 %), so it was reverted. Retro gets the bigger awnings, lightboxes and
+  stacks, the bands and copings, the trees, the day palette and the people's light. Retro's emissive mirror columns
+  were not built.
+- **13 (pre-existing)** dashes and band under the car, the black box by the left palm, Retro's stepped car shadow:
+  not touched.
+
+### Cost after the repair (START -> final)
+
+Desktop 1280x720 (`start/start-stats.json`, `final/final-stats.json`):
+
+| Spot | Ultra calls | Ultra triangles | Retro calls | Retro triangles |
+| --- | --- | --- | --- | --- |
+| plaza night rain | 311 -> 320 | +6.6 % | 166 -> 171 | +4.4 % |
+| Lincoln night | 319 -> 330 | +13.2 % | 173 -> 179 | +8.6 % |
+| side street night | 316 -> 327 | +17.4 % | 173 -> 179 | +11.4 % |
+| Harbor cockpit (live) | 378 -> 414 | +7.2 % | 149 -> 154 | +4.4 % |
+| Lincoln day | 312 -> 321 | +11.2 % | 168 -> 174 | +8.6 % |
+| plaza dusk | 311 -> 320 | +6.6 % | 163 -> 168 | +4.5 % |
+
+GPU model: Ultra +10.6 to +10.9 MB, Retro +0.9 to +1.1 MB.
+
+Phone 393x852 x3 (`start/start-phone-stats.json`, `final/final-phone-stats.json`): Ultra calls -21 to +9 (the light
+passes vary frame to frame), triangles -3.9 % to +12.7 % (limit +20 %), GPU model +0.9 to +1.1 MB (limit +10), mirror
+295x639; Retro +5 calls at every spot, +3.8 % to +11.3 % (limit +15 %), +0.8 to +1.1 MB.
+
+Records (`tests/anaheim-neon3.mjs`): busiest window Ultra blocks 6,209 (cap 7,168), awnings 265, people 200, parked
+37; Retro 2,503, 112, 84, 37. Closest approach: blocks 0.65 m, awnings 0.54 m, people 1.51 m, parked 3.86 m.
+Tile geometry (`tests/anaheim-graph.mjs` peak): 4,829,276 bytes (assert 12 MB).
+
+A note for whoever merges: the pass-3 edit to `tests/anaheim-neon.mjs` (cb6c3819f, 8b45167a6) hides the sidewalk
+people and the crosswalk walkers only while its three road-streak pictures are taken, and shows them again after; the
+streaks themselves are still switched off, on, off and compared as before. It isolates the streaks from moving people;
+it does not loosen the streak assertion.
+
+### Tests after the repair (logs `logs/repair-*.log`; all on the last build, ee3756101 + 237c3b9d2's tree trim)
+
+The machine was shared with up to four other browser jobs; the load average was 18 to 25 on 4 cores in the
+afternoon. One browser job of mine at a time, slot-gated.
+
+| Test | Result | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit -p .` | clean | `repair-tsc.log` |
+| `npm run build` | ok: 5,941 KB js | – |
+| `node tests/anaheim-neon3.mjs` | PASS ("PASS clearances and venues", "PASS anaheim-neon3") | `repair-neon3.log` |
+| `node tests/anaheim-neon2.mjs` | PASS | `repair-neon2.log` |
+| `node tests/anaheim-graph.mjs` | peak 4,829,276 geometry bytes (assert 12 MB) | – |
+| `node tests/anaheim-budget.mjs` | PASS: Ultra 224.1 MB, Retro 96.7 MB; busiest tile window 5,681,354 bytes (East Gene Autry Way; was 5,049,626, the 5.5 MB target is passed, the 12 MB assert is not) | `repair-budget.log` |
+| `node tests/anaheim-budget.mjs --night` | PASS: Ultra 227.0 MB (was 229.5: the phone mirror back to 0.5) | `repair-budget-night.log` |
+| `node tests/anaheim-overlap-budget.mjs` | PASS: peak 267.3 MB (was 266.6; assert 350) | `repair-overlap.log` |
+| `node tests/phone-budget.mjs` | exit 0, no page errors: 102.1 MB (peak 115.2), 95.5 MB (peak 130) | `repair-phone.log` |
+| `node tests/regression.mjs --only=boot,venues` | 47/47 passed | `repair-regression.log` |
+| `node tests/transitions.mjs` | PASS (Low retro 375) | `repair-transitions.log` |
+| `node tests/anaheim-neon.mjs` | PASS (first run) | `repair-neon.log` |
+| `node tests/anaheim-park.mjs` | **exit 1 on the script-time limit**: "Taproom and bar, out/back: 485.4, 619.4, 640.6, 231.4" (limit 250); both venues park in place, walk and drive ("PASS lot57 …", "PASS stoppage …"). Run at load ~21 with five `node tests/` jobs. | `repair-park.log` |
+| `node tests/anaheim-street.mjs` | **not passed**: killed by the 30-minute background limit after its six measurements, before its assertions. Wall-band Sobel with the kit against without: Ultra side night **0.96**, Lincoln day 1.16, Lincoln night 1.07; Retro 1.02, 1.15, 1.08 (needs 1.6). | `repair-street.log` |
+
+**The Sobel proof still fails, and the repair did not move it much** (Lincoln day 1.09 -> 1.16, side night 1.02 ->
+0.96). The bigger lit pieces add light more than edges in the 0 to 6 m band at chase distance, and at night the
+lightboxes' bloom smooths the band. The frames read better than the number (`compare/crop-lincoln-day-ultra.jpg`:
+brick and terracotta fronts with cornices, articulated big-box wall, smaller trees, people); the assert was left as
+the brief wrote it.
+
+**anaheim-park** got worse on this run (485 to 641 ms against pass 3's 193 to 313); the machine's load was four to
+five times this morning's. Nothing in the repair runs per tick while parked (no tile builds; the kit is compacted
+only when the tiles in view change). It must be re-run on a quiet machine before merge.
+
+### Frames to look at first
+
+- `compare/pass3-phone.jpg` and `final/final-phone-plaza-night-rain-ultra.jpg` next to `start/start-phone-plaza-night-rain-ultra.jpg` (must-fix 1);
+- `compare/crop-lincoln-day-ultra.jpg` and `final/final-lincoln-day-ultra.jpg` (day palette, big-box wall, trees, people);
+- `final/final-side-night-ultra.jpg` (trees, lit people, MALLOW FINCH);
+- `final/final-phone-side-night-retro.jpg` (the person back from the kerb);
+- `final/final-lincoln-night-ultra.jpg` (the mirror: still bars; not fixed).

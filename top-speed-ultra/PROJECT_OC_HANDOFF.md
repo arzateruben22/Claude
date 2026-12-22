@@ -5,7 +5,19 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 2026-12-21 ~11:50 AM PT (read this first)
+## State at 2026-12-21 ~5:45 PM PT (read this first)
+
+- **Anaheim neon pass 3: review and repair done** on local branch `claude/anaheim-neon3-2026-12-21` (worktree
+  `.claude/worktrees/neon3`, not pushed). README `control/gfx/anaheim-neon3/README.md` "Review and repair"; PROGRESS
+  2026-12-21 ~5:30 PM PT. Fixed: phone Ultra road speckle (back to pass 2's look), trees (clusters, drooping palms,
+  smaller), day wall palette and big-box walls, bigger awnings/lightboxes/stacks, lit people with contact shadows,
+  people 1.5 m off the kerb and clear of palms, lettered lightboxes, awning stripe aliasing. Left: mirror
+  contact-hardening and tiles in the mirror (Fable-class), glass by day, sunset, moving light, Retro's mirror columns.
+  Open failures: `anaheim-street` Sobel x1.6 (0.96 to 1.16); `anaheim-park` script time (485 to 641 ms at load ~21;
+  re-run quiet before merge); `stream()` 67 ms vs 54 not re-measured. Budgets, transitions, regression boot,venues,
+  anaheim-neon, neon2, neon3 pass.
+
+## State at 2026-12-21 ~11:50 AM PT
 
 - **Anaheim neon pass 3: built in part** on local branch `claude/anaheim-neon3-2026-12-21` (worktree
   `.claude/worktrees/neon3`, not pushed). Brief `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; README

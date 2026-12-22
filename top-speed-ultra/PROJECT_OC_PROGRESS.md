@@ -16300,3 +16300,30 @@ README `control/gfx/anaheim-neon3/README.md` has every number, file:line and fra
   1.09, 1.04; Retro 1.01, 1.11, 1.05); its other checks pass. anaheim-park: script per tick 250.2, 118.1, 312.7, 72.1
   then 192.9, 171.7, 273.9, 71.1 (limit 250); with the kit hidden 192.2, 164.7, 237, 126.9, so not the kit's draw;
   unresolved, re-run on a quiet machine before merge.
+
+## 2026-12-21 ~5:30 PM PT · Review and repair: Anaheim neon pass 3 · local branch claude/anaheim-neon3-2026-12-21
+
+One repair round on the review of c734a444b ("do not show this to the owner as closer to the reference yet"). README
+`control/gfx/anaheim-neon3/README.md`, "Review and repair", has the table, costs and frames; `final/` and `compare/`
+reshot on the last build.
+
+- Fixed: (1) phone Ultra road speckle: the sharp mirror tap is for puddles only, at the first blurred level, no
+  per-pixel jitter; seven stretched taps again with a third-step jitter; phone mirror back to 0.5 (295x639). (2) trees:
+  shade trees are four broken leaf clusters about 2.2 m across, palms eight drooping folded fronds on a 2.5 m crown,
+  half of each in the close-up trim. (3, part) day palette: tagged walls move toward stucco, brick, terracotta, sage
+  or ceramic white by day; big-box walls get plinth, band, coping and (Ultra) pilasters. (5) bigger kit: awnings to
+  2.0 m, shop lightboxes 2.7x the area on 2 shops in 3, stacks on 3 street faces in 4, lit pieces 1.35x at night;
+  blocks capacity 7,168. (6) people lit by the nearest sign and the lamps, contact shadows. (7) people 1.5 m off the
+  kerb. (8) kit lightboxes carry bold lettering (the panel the review named is a pass-2 LED screen, unchanged).
+  (11) walks end 1.6 m before palms and lamp masts. (12) awning stripes antialiased. (4, part) far reflections
+  stretched up to 1.9x.
+- Not done: mirror contact-hardening and tiles in the mirror (Fable-class), glass by day, sunset, moving light (9),
+  Retro's ring 0 on the 5x5 (built, measured +17.8 to +24.9 % Retro triangles against +15 %, reverted), Retro mirror
+  columns, the pre-existing items in 13.
+- Cost (START -> final): desktop Ultra +9 to +36 calls (the live cockpit), +6.6 to +17.4 % triangles, +10.6 to
+  +10.9 MB; Retro +5 to +6 calls, +4.4 to +11.4 %, +0.9 to +1.1 MB. Phone Ultra -21 to +9 calls, -3.9 to +12.7 %,
+  +0.9 to +1.1 MB; Retro +5 calls, +3.8 to +11.3 %. Busiest window blocks 6,209 (Ultra), 2,503 (Retro).
+- Checks (machine shared, load up to 21 on 4 cores; one browser job of mine at a time): tsc clean; build ok;
+  anaheim-neon3 PASS; anaheim-neon2 PASS; anaheim-graph peak 4,829,276 bytes; anaheim-budget PASS (Ultra 224.1 MB,
+  tile window 5,681,354 bytes); --night PASS (227.0 MB); anaheim-overlap-budget PASS (peak 267.3 MB); phone-budget
+  exit 0, no page errors; regression --only=boot,venues 47/47; transitions PASS; anaheim-neon PASS.

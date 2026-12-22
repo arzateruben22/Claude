@@ -1,7 +1,7 @@
 {
  "final-plaza-night-rain-ultra.jpg": {
   "calls": 320,
-  "tris": 759164,
+  "tris": 755868,
   "gpu": 471.6,
   "tex": 300.6,
   "buf": 17.8,
@@ -30,7 +30,7 @@
  },
  "final-lincoln-night-ultra.jpg": {
   "calls": 330,
-  "tris": 814464,
+  "tris": 812728,
   "gpu": 472.7,
   "tex": 300.6,
   "buf": 18.8,
@@ -59,7 +59,7 @@
  },
  "final-side-night-ultra.jpg": {
   "calls": 327,
-  "tris": 836096,
+  "tris": 831480,
   "gpu": 472.8,
   "tex": 300.6,
   "buf": 19,
@@ -87,8 +87,8 @@
   "style": "standard"
  },
  "final-harbor-cockpit-night-ultra.jpg": {
-  "calls": 280,
-  "tris": 653362,
+  "calls": 414,
+  "tris": 978135,
   "gpu": 471.6,
   "tex": 300.6,
   "buf": 17.8,
@@ -117,7 +117,7 @@
  },
  "final-lincoln-day-ultra.jpg": {
   "calls": 321,
-  "tris": 770439,
+  "tris": 768703,
   "gpu": 472.7,
   "tex": 300.6,
   "buf": 18.8,
@@ -146,7 +146,7 @@
  },
  "final-plaza-dusk-ultra.jpg": {
   "calls": 320,
-  "tris": 760486,
+  "tris": 756950,
   "gpu": 471.6,
   "tex": 300.6,
   "buf": 17.8,
@@ -175,7 +175,7 @@
  },
  "final-plaza-night-rain-retro.jpg": {
   "calls": 171,
-  "tris": 288214,
+  "tris": 284918,
   "gpu": 112.3,
   "tex": 55.5,
   "buf": 14.7,
@@ -204,7 +204,7 @@
  },
  "final-lincoln-night-retro.jpg": {
   "calls": 179,
-  "tris": 294649,
+  "tris": 293449,
   "gpu": 112.5,
   "tex": 55.5,
   "buf": 14.8,
@@ -233,7 +233,7 @@
  },
  "final-side-night-retro.jpg": {
   "calls": 179,
-  "tris": 304099,
+  "tris": 300123,
   "gpu": 113.4,
   "tex": 55.5,
   "buf": 15.7,
@@ -262,7 +262,7 @@
  },
  "final-harbor-cockpit-night-retro.jpg": {
   "calls": 154,
-  "tris": 252168,
+  "tris": 250536,
   "gpu": 111,
   "tex": 55.5,
   "buf": 13.3,
@@ -291,7 +291,7 @@
  },
  "final-lincoln-day-retro.jpg": {
   "calls": 174,
-  "tris": 293023,
+  "tris": 291823,
   "gpu": 112.2,
   "tex": 55.5,
   "buf": 14.6,
@@ -320,10 +320,10 @@
  },
  "final-plaza-dusk-retro.jpg": {
   "calls": 168,
-  "tris": 288596,
+  "tris": 285180,
   "gpu": 112.1,
   "tex": 55.5,
-  "buf": 14.4,
+  "buf": 14.5,
   "road": "South Harbor Boulevard",
   "x": -7910,
   "z": -9560,

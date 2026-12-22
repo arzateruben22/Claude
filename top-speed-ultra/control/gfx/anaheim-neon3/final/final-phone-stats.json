@@ -1,7 +1,7 @@
 {
  "final-phone-plaza-night-rain-ultra.jpg": {
   "calls": 312,
-  "tris": 745113,
+  "tris": 742985,
   "gpu": 285.8,
   "tex": 200.8,
   "buf": 17.8,
@@ -30,7 +30,7 @@
  },
  "final-phone-lincoln-night-ultra.jpg": {
   "calls": 319,
-  "tris": 774398,
+  "tris": 773326,
   "gpu": 286.9,
   "tex": 200.8,
   "buf": 18.8,
@@ -58,8 +58,8 @@
   "style": "standard"
  },
  "final-phone-side-night-ultra.jpg": {
-  "calls": 349,
-  "tris": 896137,
+  "calls": 317,
+  "tris": 788523,
   "gpu": 287,
   "tex": 200.8,
   "buf": 19,
@@ -88,7 +88,7 @@
  },
  "final-phone-harbor-cockpit-night-ultra.jpg": {
   "calls": 243,
-  "tris": 612308,
+  "tris": 610228,
   "gpu": 285.8,
   "tex": 200.8,
   "buf": 17.8,
@@ -117,7 +117,7 @@
  },
  "final-phone-lincoln-day-ultra.jpg": {
   "calls": 310,
-  "tris": 736121,
+  "tris": 735013,
   "gpu": 286.9,
   "tex": 200.8,
   "buf": 18.8,
@@ -146,7 +146,7 @@
  },
  "final-phone-plaza-dusk-ultra.jpg": {
   "calls": 310,
-  "tris": 745131,
+  "tris": 725327,
   "gpu": 285.6,
   "tex": 200.8,
   "buf": 17.6,
@@ -175,7 +175,7 @@
  },
  "final-phone-plaza-night-rain-retro.jpg": {
   "calls": 166,
-  "tris": 279539,
+  "tris": 277411,
   "gpu": 96.9,
   "tex": 60.3,
   "buf": 14.3,
@@ -204,7 +204,7 @@
  },
  "final-phone-lincoln-night-retro.jpg": {
   "calls": 174,
-  "tris": 281848,
+  "tris": 281312,
   "gpu": 97.1,
   "tex": 60.3,
   "buf": 14.5,
@@ -233,7 +233,7 @@
  },
  "final-phone-side-night-retro.jpg": {
   "calls": 174,
-  "tris": 294849,
+  "tris": 292297,
   "gpu": 98.2,
   "tex": 60.3,
   "buf": 15.6,
@@ -262,7 +262,7 @@
  },
  "final-phone-harbor-cockpit-night-retro.jpg": {
   "calls": 135,
-  "tris": 239970,
+  "tris": 238938,
   "gpu": 95.7,
   "tex": 60.3,
   "buf": 13.1,
@@ -291,7 +291,7 @@
  },
  "final-phone-lincoln-day-retro.jpg": {
   "calls": 169,
-  "tris": 280222,
+  "tris": 279686,
   "gpu": 96.8,
   "tex": 60.3,
   "buf": 14.2,
@@ -320,7 +320,7 @@
  },
  "final-phone-plaza-dusk-retro.jpg": {
   "calls": 162,
-  "tris": 279269,
+  "tris": 277141,
   "gpu": 96.8,
   "tex": 60.3,
   "buf": 14.2,
