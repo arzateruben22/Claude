@@ -18,7 +18,6 @@ import { buildCabin, doorCard, wheel, WHEEL } from './vespera-cabin';
 import { tone, vesperaMats, type Cell } from './vespera-mats';
 
 export { DONOR };
-export { retrim } from './vespera-mats';
 export const VESPERA = 'oc_vespera';
 const A = shapeFor(DONOR).axle;
 /** the doors' hinge line: at the foot of the A-pillar, clear of the front arch */
