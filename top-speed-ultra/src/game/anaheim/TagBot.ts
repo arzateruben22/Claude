@@ -217,7 +217,8 @@ export class TagBot {
     // (the old car stays on the street until a new spot is found: with you far outside the arena there may be none, and
     // a rival that vanished for 20 s left the HUD's arrow pointing at nothing)
     const old = this.unit;
-    const c = this.spot(view, start);
+    let c = this.spot(view, start);
+    if (!c && start) { this.misses = 5; c = this.spot(view, start); }   // (a round never opens without it: the widest window at once)
     if (!c) return false;
     if (old) { this.unit = old; this.leave(); }
     this.unit = c; this.apart = this.stuck = this.lost = this.misses = 0; this.lastX = c.x; this.lastZ = c.z;
