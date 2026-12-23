@@ -5,6 +5,7 @@
 From `claude/streets-2026-12-22` (31829165), with two small repairs. `artifact.html` 17,683,443 bytes.
 - **Repaired:** the round "Studio" button's word was off centre and touched the edge (`src/onfoot/index.html`). `tests/house.mjs` still expected the case odds from before the four new outfits: the Tempesta's share is 2.25 % (written down below), and the third Ultra guarantee gives High Tide before the credits.
 - **Passed on the final build:** house, house-walk, house-ui, venue-resolution, `onfoot.mjs --only=house` 16/16, house-journey on Low, venues 21/21, getout-doors at both lots, ultra-loss on foot 5/5. **On 4ec19faa's code (before the button and the newest traffic fix):** house-journey on Ultra, venue-step-memory.
+- **New test, `tests/getout-settings.mjs`, 4/4:** graphics changed from Low to High while parked, then Get out: the walk is built again at the new setting, at both venues; unchanged, the one built ahead is used. (The Ultra lock changing is not covered.)
 - **ultra-loss "on foot ... Drive tapped", both cases:** pass on b28d0392 and on v98, so the 240 s failures came from the busy machine.
 - **Seen once, not explained:** a black picture on the menu after the page's own Reload, on 8ea042da (1 of 2 runs there). Not seen again in 4 runs of that case on newer builds.
 - **"Killed in the menu's warm-up":** failed 1 of 3 on 4ec19faa's code (the mark had not reached storage when the page was killed), then 3 of 3 passed on the final build. With this test v98 fails it 3 of 3.
