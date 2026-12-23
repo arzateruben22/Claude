@@ -118,14 +118,14 @@ window.STUDIO = {
       light: "#E4574E", ground: "#6E0F1A", strip: 96, mid: 126, slice: 450, band: 120,
       pages: [["site", "work/paint-code/index.html"], ["client", "work/paint-code/account.html", "Book first, then find it here"], ["owner", "work/paint-code/owner.html", "Check in the next car"]] },
 
-    { id: "lane-board", style: "Lane Board", trade: "carcare", client: "Skylark Hand Car Wash", short: "Skylark", status: "sample", off: true, // until its new look is in
+    { id: "lane-board", style: "Lane Board", trade: "carcare", client: "Skylark Hand Car Wash", short: "Skylark", status: "sample",
       note: "Lane Board, sample shop", asks: "How long is the line?", at: "11:40",
-      leads: "The line right now, and four washes ordered by number.",
+      leads: "The lot from above. The cars are the line, the bays are the prices.",
       both: "Pay ahead on the left. It lands on the right",
       try: "Tap a number and pay ahead",
       built: ["The line, live, from the owner’s side", "Pay ahead and skip the pay lane", "All month plans", "Books of five and gift cards"],
       palette: ["#3FC9C0", "#14254F", "#FFF6E0", "#FFD23F"], type: ["Shrikhand", "Figtree"],
-      light: "#3FC9C0", ground: "#3FC9C0", strip: 42, mid: 54, slice: 14, band: 28,
+      light: "#3FC9C0", ground: "#3FC9C0", strip: 226, mid: 236, slice: 548, band: 28,
       pages: [["site", "work/lane-board/index.html"], ["client", "work/lane-board/account.html", "See a plan and its code"], ["owner", "work/lane-board/owner.html", "Scan a code"]] },
 
     { id: "curbside", style: "Curbside", trade: "carcare", client: "MD Cleaning Solutions", short: "MD Cleaning", status: "preview",
