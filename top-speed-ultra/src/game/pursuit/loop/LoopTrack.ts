@@ -293,9 +293,10 @@ export class LoopTrack {
     this.gold = this.silver = 0;
   }
   /** the run ends. Up there: what the ride found is written and the picture stands still, car, ribbon and sky, until the next run or
-   *  the menu (off). Anywhere else: off */
+   *  the menu (off). On the road: it goes as one you missed does, or as it was going already */
   halt() {
-    if (this.mode !== 'ride') { this.off(); return; }
+    if (this.mode === 'live') this.gone('left');
+    if (this.mode !== 'ride') return;
     if (this.halted) return;
     this.write('ended'); this.halted = true; this.wasL = this.l; this.wasU = this.u;
     this.on('still', 0);
