@@ -14,6 +14,12 @@ Left: merge and release (the joining chat); new sets, one per rarity, only after
 
 
 
+
+## Pursuit drops: who and what (2026-12-22, 2:55 PM PT)
+
+Moved to the hotter Pursuit chat. The Autopilot and the gems are written (claude/pursuit-drops-2026-12-21, 30f77908e), not tested on the joined game;
+estimate about 9 PM PT, rough. **The loop track is not built:** only its brief exists. It comes third, on its own, December 23 at the earliest.
+
 ## v98 (tonight, 2026-12-22) · `claude/v98-2026-12-22`
 Joined, not yet built or tested together: v97, Cops and Robbers' fun pass, the Ultra graphics steps 2 to 4, the six remade outfits, faster cars. Still to join:
 neon HUD and menus (`claude/neon-ui-2026-12-22`), stuck street cars (`claude/traffic-deadlock-2026-12-22`), The Schefller from the car
