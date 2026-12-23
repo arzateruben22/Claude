@@ -8,6 +8,7 @@
 // COPY of lot57 main.ts's page loop and applyQuality: E0 replaces them with engine/page.ts and engine/quality.ts.
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
+import { calmCloth } from '../../../ultra/wardrobe/cloth';
 import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
@@ -359,7 +360,7 @@ async function main() {
     { poly: [fd(-0.2, 0.2), fd(1.2, 0.2), fd(1.2, 10.25), fd(-0.2, 10.25)], capY: 2.95 },
   ];
   player.eye = eyeHeight(personOpts);
-  player.reducedMotion = reduced;
+  player.reducedMotion = reduced; calmCloth(reduced);
   player.person = person;
   const startAt = q.get('at')?.split(',').map(Number);
   if (startAt && startAt.length >= 2) { const [lx, lz] = toL(startAt[0], startAt[1]); player.place(lx, lz); }
@@ -739,7 +740,7 @@ async function main() {
   };
   hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast('Ultra is locked on this device.', 3); return; } switchQuality(qq); };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
-  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; overhead.reducedMotion = rm; hud.setMotion(rm); };
+  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
   const ray = new THREE.Raycaster();
   const tapMeshes = () => [...worldMeshes, ...streets.near.meshes].filter((m) => m.visible && (m as THREE.Mesh).isMesh && !((m as THREE.Mesh).material as THREE.Material).transparent && !/plants|signs|neon|screens|lamps|exit|wordmark|blade/.test(m.name));

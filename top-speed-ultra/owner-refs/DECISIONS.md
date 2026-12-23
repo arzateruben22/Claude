@@ -2187,6 +2187,10 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - 2026-12-22 3:46 PM PT: the owner: "And Scheffler inside and out are on the latest link !" Told: the outside, the R sign and the stadium are live (v97); the
   inside and the rooftop are not yet. Taken as: they want both on the link, so The Schefller's inside moves up as soon as it passes.
 
+- **2026-12-22, ~2:30 PM PT: Muse is for the women only.** Owner: "Make muse only selectable with girl characters". The Muse fit is offered on Jessica,
+  Kate, Leila and Chadaline (hidden, not in the picker), never on Jordy, Danny, Tyrone or Chad, who wear Classic. A Muse already saved on one of the men becomes Classic; he keeps the
+  outfit. The same rule holds for any new outfit with a Muse fit.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

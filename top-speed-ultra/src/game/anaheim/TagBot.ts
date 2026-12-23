@@ -21,7 +21,7 @@ export interface Fleet { cars: TrafficCar[]; readonly cops: TrafficCar[]; addPat
 export interface Streets { graph: StreetGraph; traffic: LocalTraffic }
 
 export const BOT = {
-  START_HOLD: 1.5,     // s the Cop waits at the start of a round (tuning: the brief's 3 s left a 30 s chase before anything)
+  START_HOLD: 1,       // s the Cop waits at the start of a round (the fun pass, 2026-12-22: was 1.5; 0 wins you 33 % as Robber)
   SWAP_HOLD: 1.5,      // s a new Cop waits after a swap
   APART_M: 120, APART_S: 4,   // (tuning: the brief's 150 m / 6 s left the Cop 25 s with nothing to chase)
   COP_APART_M: 100, COP_APART_S: 4,   // (paint, 2026-12-22: it reaches 40 m, so the Cop need not re-enter as soon as for a touch)

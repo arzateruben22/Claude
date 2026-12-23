@@ -3,6 +3,7 @@
 // a synthetic straight with no walls) and in the page on the real game (tests/max-heat.mjs, through window.__game).
 // `env`: { p (the CarPhysics), place(mph, lane), step(c) (one 1/120 s step with controls c), wall() (in contact with a
 // barrier), laneCenter(i), walls (true when the road has barriers) }. Everything is scripted and deterministic.
+// `opts.mph`: these speeds instead of each scenario's own (max-heat-bench.mjs --mph=200,300,400).
 // Stick sign: c.steer -1 is left. Angles in degrees, distances in metres, times in seconds.
 export function maxHeatScenarios(env, opts = {}) {
   const p = env.p, MPH = 2.236936, DEG = 180 / Math.PI, DT = 1 / 120, G = 9.81;
@@ -37,7 +38,7 @@ export function maxHeatScenarios(env, opts = {}) {
   };
   if (want.includes('turn')) {
     out.turn = [];
-    for (const mph of opts.turnMph ?? [120, 150, 160, 200, 240]) for (const f of [1, 0.5]) out.turn.push(turn(mph, f, env.walls ? 1.6 : 4));
+    for (const mph of opts.mph ?? opts.turnMph ?? [120, 150, 160, 200, 240]) for (const f of [1, 0.5]) out.turn.push(turn(mph, f, env.walls ? 1.6 : 4));
   }
   // 2. the low-speed regression: a 40 mph turn, a turn held at 70 mph, and a street corner (20 mph, full stick through 90 degrees of
   // heading). Must not move: the high-speed law is off under 80 mph
@@ -80,7 +81,7 @@ export function maxHeatScenarios(env, opts = {}) {
     }
     return { mph, tReach: r2(tIn), tSettled: r2(tSet), overshoot: r2(Math.max(0, over)), slipMax: r2(bmax, 1), gMax: r2(gmax), stickReversals: flips, endMph: r2(p.vx * MPH, 0), wall };
   };
-  if (want.includes('lane')) { out.lane = []; for (const mph of opts.laneMph ?? [120, 150, 200]) out.lane.push(lane(mph)); }
+  if (want.includes('lane')) { out.lane = []; for (const mph of opts.mph ?? opts.laneMph ?? [120, 150, 200]) out.lane.push(lane(mph)); }
   // 4. an open-loop doublet (no bot): full stick left for 0.45 s, full right for 0.45 s, then hands off for 2 s. Where
   // the car ends up, and what is left of the heading and the yaw: a predictable car ends nearly parallel to the lane
   const doublet = (mph, T = 0.45) => {
@@ -91,7 +92,7 @@ export function maxHeatScenarios(env, opts = {}) {
     }
     return { mph, moved: r2((p.d - from) * dSign), headingLeft: r2(rel() * DEG), yawLeft: r2(p.r * DEG), slipMax: r2(bmax, 1), wall };
   };
-  if (want.includes('doublet')) { out.doublet = []; for (const mph of [120, 150, 200]) out.doublet.push(doublet(mph)); }
+  if (want.includes('doublet')) { out.doublet = []; for (const mph of opts.mph ?? [120, 150, 200]) out.doublet.push(doublet(mph)); }
   // 4b. the flick: full stick left for T s, then the thumb off the glass for good. T is searched (bisection) for the
   // one that has moved the car one lane (3.66 m) 3 s after the flick began. What matters is what is left then: the
   // sideways drift still on, and where the car is 2 s later. A car that straightens itself stays in the new lane; one
@@ -111,7 +112,7 @@ export function maxHeatScenarios(env, opts = {}) {
     for (let k = 0; k < 14; k++) { const T = (lo + hi) / 2; r = go(T); if (r.at3 > 3.66) hi = T; else lo = T; }
     return { mph, flickT: r2(r.T, 3), tReach: r2(r.tIn), at3s: r2(r.at3), driftAt3s: r2(Math.abs(r.v3)), at5s: r2(r.at5), slipMax: r2(r.bmax, 1), wall: r.wall };
   };
-  if (want.includes('flick')) { out.flick = []; for (const mph of [120, 150, 200]) out.flick.push(flick(mph)); }
+  if (want.includes('flick')) { out.flick = []; for (const mph of opts.mph ?? [120, 150, 200]) out.flick.push(flick(mph)); }
   // 4c. the keyboard (Input.update's own filter: a held key eases the stick toward 0.65 of full at 1.2 per second past
   // 157 mph, and back to centre at 4.7): one tap of 0.15 s, and a key held 0.5 s, then hands off. How far the car has
   // moved after 3 s and the sideways drift it still has: a calm tap is a small nudge that ends
@@ -124,7 +125,7 @@ export function maxHeatScenarios(env, opts = {}) {
     }
     return { mph, held, moved: r2((p.d - from) * dSign), driftLeft: r2(Math.abs(p.vx * Math.sin(rel()) + p.vy * Math.cos(rel()))), slipMax: r2(bmax, 1) };
   };
-  if (want.includes('keys')) { out.keys = []; for (const mph of [150, 200]) for (const h of [0.15, 0.5]) out.keys.push(keys(mph, h)); }
+  if (want.includes('keys')) { out.keys = []; for (const mph of opts.mph ?? [150, 200]) for (const h of [0.15, 0.5]) out.keys.push(keys(mph, h)); }
   // 4d. a thumb that is not still: resting 4 % off centre and wobbling (8 % at 1.1 Hz, 5 % at 2.7 Hz) for 5 s, through
   // the touch stick's own curve and filter. How far the car wandered from its lane and the most its heading was off
   const jitter = (mph) => {
@@ -137,7 +138,7 @@ export function maxHeatScenarios(env, opts = {}) {
     }
     return { mph, wandered: r2(dmax), headingMax: r2(hmax), endDrift: r2(Math.abs(p.vx * Math.sin(rel()) + p.vy * Math.cos(rel()))) };
   };
-  if (want.includes('jitter')) { out.jitter = []; for (const mph of [120, 150, 200]) out.jitter.push(jitter(mph)); }
+  if (want.includes('jitter')) { out.jitter = []; for (const mph of opts.mph ?? [120, 150, 200]) out.jitter.push(jitter(mph)); }
   // 5. braking from speed: the pedal to the floor at the touch pedal's rate (6 per second), hands off. Distance and
   // time to 30 mph, how far the nose and the car wandered. Then the same with half stick held (a brake in a bend):
   // the most body slip
@@ -185,7 +186,7 @@ export function maxHeatScenarios(env, opts = {}) {
   // these cross a freeway
   if (want.includes('spin') && !env.walls) {
     out.spin = [];
-    for (const mph of [120, 150, 200, 240]) {
+    for (const mph of opts.mph ?? [120, 150, 200, 240]) {
       const row = { mph };
       const run = (name, f) => { env.place(mph, 1); stick.v = 0; let bmax = 0; for (let i = 0; i < 6 * 120; i++) { const c = f(i * DT); c.steer = -thumb(c.steer); env.step(c); if (p.vx > 80 / MPH) bmax = Math.max(bmax, Math.abs(beta())); } row[name] = r2(bmax, 1); };
       run('held', () => ({ steer: 1, throttle: 1, brake: 0 }));
@@ -198,4 +199,119 @@ export function maxHeatScenarios(env, opts = {}) {
     }
   }
   return out;
+}
+
+// the bot's Pursuit run (tests/max-heat.mjs --only=run in the browser's page; tests/pursuit-bench.mjs in Node on the same
+// Game methods): `secs` seconds of driving in one call (chunks keep the page responsive). Self-contained: the page gets
+// its source
+export function heatRun({ secs, seed, first, heat, samePedal }) {
+  const g = window.__game, p = g.phys, MPH = 2.236936, DT = 1 / 120;
+  const S = (window.__mh ??= { stick: 0, i: 0, lane: -1, t: 0, under: 0, underT: [], vs: 0, vmin: 1e9, vmax: 0, n: 0, changes: 0, walls: 0, wasWall: false, hits: 0, slipMax: 0, started: false, dSign: 0, dip: 0, dips: 0, longDip: 0 });
+  if (first) {
+    const m = g.findMain('I-405 North');
+    g.setPaused(true);
+    g.placeCar(m, m.len * 0.12, 1, 67.1); g.apLane = 1;
+    g.traffic.reseed(seed); g.traffic.fill(g.view());
+    // (the traffic already at Heat 5's pace, as it is in a run: it speeds up HEAT5_LEAD_S before Heat 5)
+    const hp = heat >= 5 ? g.heat5Traffic ?? 1 : heat === 4 ? g.heat4Traffic ?? 1 : 1; for (const c of g.traffic.cars) if (!c.cop) c.v = c.v0 * hp;
+    // (2026-12-20, the minimum speed) on at 150 mph, with the 4 s free the game gives as the heat rises to 5 (FLOOR_HEAT_UP_S)
+    Object.assign(g.pur, { t: heat >= 5 ? 120 : (heat - 1) * 30, heat, bust: 0, spawnT: 2, free: g.api.FLOOR_HEAT_UP_S ?? 0, under: 0 }); g.copTune?.();
+    S.stick = 0; S.i = 0; S.lane = -1; S.started = false; S.trace = [];
+    // which way d grows for a left turn
+    const d0 = p.d; p.psi += 0.02; g.fastForward(DT, { steer: 0, throttle: 1, brake: 0 }); S.dSign = Math.sign(p.d - d0) || 1; p.psi -= 0.02;
+  }
+  // Over its cruise the bot eases to the drive a third of the pedal (0.35) gave the cars of before 2026-12-21, so it drives
+  // the speeds it always did, whatever the engine: the same skill, not the same pedal. (--samepedal: 0.35 of today's engine)
+  if (first || S.pedal === undefined) {
+    const was = { 'rossini-gt': 530000, 'rossini-brio': 350000, 'rossini-corsa': 611000, 'vela-e': 760000, 'oc-hyper': 611000, 'rossini-scarlatta': 611000 }[g.driving];
+    const car = g.garageInfo?.find((c) => c.id === g.driving), power = car ? (car.race ? car.race[1] : car.spec[1]) : 0;
+    S.pedal = samePedal || !was || !power ? 0.35 : 0.35 * Math.min(1, was / power);
+  }
+  const FLOOR = g.api.FLOOR_MPH[heat] / MPH, CRUISE = FLOOR + (heat >= 5 ? 15 : 20) / MPH, HOLD_T = heat >= 5 ? 1e9 : (heat - 1) * 30 + 10;
+  let c = { steer: 0, throttle: 1, brake: 0 }, col0 = g.collisions;
+  for (let k = 0; k < Math.round(secs * 120) && !g.over; k++) {
+    const path = g.path, lanes = path.lanes, v = Math.max(10, p.vx);
+    if (k % 4 === 0) {
+      // the lanes: the nearest car ahead in each, and whether one is alongside
+      const cur = path.laneOf(p.d);
+      const gap = [], vAhead = [], side = [];
+      for (let L = 0; L < lanes; L++) { gap.push(600); vAhead.push(v); side.push(false); }
+      const LW = path.laneCenter(1) - path.laneCenter(0), edgeL = path.laneCenter(0) - LW / 2, edgeR = edgeL + lanes * LW;
+      for (const t of g.traffic.cars) {
+        const len = g.traffic.classes[t.cls].len;
+        let ds, ls;
+        if (t.path === path) { ds = t.s - p.s; ls = t.t >= 0 ? [t.from, t.to] : [t.lane]; }
+        else {
+          // a car on another road (a ramp joining or leaving): where it is across this one, if it is on or beside it
+          const dx = t.x - p.x, dz = t.z - p.z, far = Math.hypot(dx, dz);
+          if (far > 400) continue;
+          let q = null, err = 1e9;
+          for (const sg of [1, -1]) { const o = path.project(t.x, t.z, Math.max(0, Math.min(path.len, p.s + sg * far)), {}); const w = path.at(o.s, o.d, {}), e2 = Math.hypot(w.x - t.x, w.z - t.z); if (e2 < err) { err = e2; q = { s: o.s, d: o.d }; } }
+          if (!q || err > 3 || q.d < edgeL - LW || q.d > edgeR + LW) continue;
+          ds = q.s - p.s; ls = [...new Set([path.laneOf(q.d - 1.1), path.laneOf(q.d + 1.1)])];
+        }
+        if (ds < -(len / 2 + 14) || ds > 600) continue;
+        for (const L of ls) {
+          if (L < 0 || L >= lanes) continue;
+          const free = ds - len / 2 - 2.4;
+          if (free < 6 + Math.max(0, v - t.v) * 0.25) { side[L] = true; if (ds > 0 && free < gap[L]) { gap[L] = Math.max(0, free); vAhead[L] = t.v; } }
+          else if (free < gap[L]) { gap[L] = free; vAhead[L] = t.v; }
+        }
+      }
+      // the room a lane must have to go into it: 1.7 s at this closing speed (a lane change takes about 1.4 s) and 12 m
+      const need = (L) => { const cl = Math.max(0, v - vAhead[L]); return 12 + cl * 1.7; };
+      if (S.lane < 0 || S.lane >= lanes) S.lane = cur;
+      let best = S.lane, bestScore = -1e9;
+      for (let L = 0; L < lanes; L++) {
+        // reachable: every lane between here and there is clear alongside and has the room
+        let ok = true; const dir = Math.sign(L - cur);
+        for (let q = cur + dir; dir && q !== L + dir; q += dir) if (side[q] || gap[q] < need(q)) { ok = false; break; }
+        if (!ok) continue;
+        // the lane that stays open longest at this closing speed (seconds, capped), a little for staying put
+        const score = Math.min(gap[L] / Math.max(4, v - vAhead[L]), 12) - 0.5 * Math.abs(L - cur) + (L === S.lane ? 0.8 : 0);
+        if (score > bestScore) { bestScore = score; best = L; }
+      }
+      if (best !== S.lane) { S.lane = best; S.changes++; }
+      // the lane to steer for now: one step toward it
+      const tgtLane = cur + Math.sign(S.lane - cur);
+      const tgt = path.laneCenter(Math.max(0, Math.min(lanes - 1, tgtLane === cur ? S.lane : tgtLane)));
+      // the road's curve ahead (heading change over the next 0.25 s of travel)
+      const s1 = Math.min(path.len, p.s + v * 0.1), s2 = Math.min(path.len, p.s + v * 0.35);
+      let dh = path.heading(s2) - path.heading(s1); dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      const kappa = s2 > s1 + 1 ? dh / (s2 - s1) : 0;
+      let rel = p.psi - p.roadH; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      const e = (tgt - p.d) * S.dSign, vLat = Math.max(-5.5, Math.min(5.5, 1.3 * e));
+      S.rWant = v * kappa + 4 * (vLat / v - rel);
+      // speed: flat out to the cruise; brake only when the lanes it is in have no room
+      let room = 600, cl = 0;
+      for (let L = 0; L < lanes; L++) if (Math.abs(path.laneCenter(L) - p.d) < 2.9 && gap[L] < room) { room = gap[L]; cl = Math.max(0, v - vAhead[L]); }
+      // boxed in (no room ahead and nowhere to go): drop back 25 m so the next lane's cars are clear ahead, then go round
+      const boxed = S.lane === cur && room < need(cur) && v < FLOOR;
+      const stop = (boxed ? 28 : 6) + cl * 0.3 + (cl * cl) / 24;          // 1.2 g of braking and a third of a second
+      c.brake = room < stop ? 1 : 0; c.throttle = c.brake ? 0 : v < CRUISE ? 1 : S.pedal;
+      // the last 3 s, for reading a crash back: time, mph, offset, lane now and wanted, the stick, the room ahead, and each lane's gap
+      if (k % 12 === 0) { (S.trace ??= []).push(`${S.t.toFixed(1)}s ${(v * MPH).toFixed(0)}mph d${p.d.toFixed(1)} lane${cur}>${S.lane} stick${S.stick.toFixed(2)} room${room.toFixed(0)} brake${c.brake} gaps[${gap.map((x, L) => x.toFixed(0) + (side[L] ? '*' : '')).join(' ')}]`); if (S.trace.length > 30) S.trace.shift(); }
+    }
+    const er = S.rWant - p.r;
+    S.i = Math.max(-0.5, Math.min(0.5, S.i + 20 * er * DT));
+    const u = Math.max(-1, Math.min(1, 7 * er + S.i)), st = 8 * DT;
+    S.stick = S.stick < u ? Math.min(u, S.stick + st) : Math.max(u, S.stick - st);
+    c.steer = -S.stick;
+    if (g.pur.t > HOLD_T) g.pur.t = HOLD_T;
+    g.fastForward(DT, c);
+    S.t += DT;
+    const mph = p.vx * MPH;
+    if (!S.started && p.vx >= FLOOR) S.started = true;
+    if (S.started) {
+      S.n++; S.vs += mph; S.vmin = Math.min(S.vmin, mph);
+      // a dip: a stretch under 150 mph; one longer than 3 s (the floor's proposed grace) is counted
+      if (p.vx < FLOOR) { S.under += DT; S.dip += DT; if (S.dip >= 3 && S.dip - DT < 3) S.dips++; if (S.dip >= 5 && S.dip - DT < 5) S.dips5 = (S.dips5 ?? 0) + 1; S.longDip = Math.max(S.longDip, S.dip); } else S.dip = 0;
+    }
+    S.vmax = Math.max(S.vmax, mph);
+    S.slipMax = Math.max(S.slipMax, Math.abs(Math.atan2(p.vy, Math.max(1, p.vx))) * 57.2958);
+    const wall = !!p.grinding; if (wall && !S.wasWall) S.walls++; S.wasWall = wall;
+    if (g.collisions > col0) { S.hits += g.collisions - col0; col0 = g.collisions; }
+  }
+  return { over: g.over, trace: g.over ? S.trace : null, reason: g.over ? (window.__reason ?? 'ended') + (/Busted/.test(window.__reason ?? '') && g.pur.cause ? ` (${g.pur.cause})` : '') : null, t: S.t, heat: g.pur.heat, path: g.path.label, cops: g.traffic.cops.length, traffic: g.traffic.cars.length,
+    under: S.under, dips: S.dips, dips5: S.dips5 ?? 0, pace5: g.traffic.heatPace, longDip: S.longDip, mean: S.n ? S.vs / S.n : 0, vmin: S.vmin, vmax: S.vmax, changes: S.changes, walls: S.walls, hits: S.hits, slipMax: S.slipMax, mph: p.vx * MPH };
 }

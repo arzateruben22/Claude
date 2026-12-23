@@ -6,7 +6,9 @@
 // (price and level are the old credit gate, kept for the numbers; nothing reads them to sell a car. The Tempesta's
 // price is 0: credits never buy it.)
 
-import { SPEC } from './vehicle/Physics';
+import { SPEC, CarPhysics, TOP_EASE, TOP_KEEP } from './vehicle/Physics';
+import { Path } from './world/Path';
+import { MPH } from './util';
 import type { TimeOfDay, Weather } from './settings';
 import type { WheelStyle } from '../preview/car-wheel';
 import { GLACIER_SILVER } from './founder';
@@ -16,6 +18,9 @@ export interface CarDef {
   id: string; name: string; blurb: string; price: number; level: number;
   mass: number; power: number; torque: number; redline: number; CdA: number; ClA: number; grip: number; paint: number;
   final: number;                     // final drive: shorter (bigger) is quicker off the line, lower at the top
+  // `traction`: how much more its driven tyres hold along the road under power than across it (Physics SPEC.traction;
+  // 1 when absent), the launch's and the low gears' share of the 2026-12-21 speed work
+  traction?: number;
   // optional chassis fields (the hypercar's; an earnable car carries none and gets the physics' defaults)
   Cf?: number; Cr?: number; steerGain?: number; brakeG?: number; brakeBias?: number; halfL?: number; halfW?: number;
   track?: number; rollF?: number; loadSens?: number; kx?: number; IwF?: number; IwR?: number; Ieng?: number;
@@ -33,21 +38,25 @@ export interface CarDef {
   ability?: 'hyper';
 }
 
+// The engines, the gearing and the driven tyres are the owner's of 2026-12-21 ("physics need to be faster when
+// accelerating and make a higher speed limit"; owner-refs/briefs/speed-2026-12-21.md): every car about 1.6 times its old
+// power, geared for its new top speed, 60 to 150 mph in 0.6 of the old time. The numbers below are the ones the physics
+// drives with, and the garage card is worked out from them (figures()); before and after in PROJECT_OC_DYNAMICS.md 12.
 export const CARS: CarDef[] = [
-  { id: 'rossini-gt', name: 'Rossini GT', blurb: 'Where everyone starts: mid-engine, 711 hp, a seven-speed dual-clutch. Fast everywhere, honest at the limit.', price: 0, level: 1,
-    mass: 1480, power: 530000, torque: 770, redline: 8000, CdA: 0.62, ClA: 0.5, grip: 1, paint: 0xa80d10, final: 4.44, atmosphere: { time: 'sunset', weather: 'clear' } },
-  { id: 'rossini-brio', name: 'Folata', blurb: 'Light and eager: 1,250 kg and 470 hp. Gives up top speed, gets it back in the curves.', price: 9000, level: 2,
-    mass: 1250, power: 350000, torque: 520, redline: 8600, CdA: 0.57, ClA: 0.55, grip: 1.07, paint: 0x1d4f9c, final: 5.0, atmosphere: { time: 'sunset', weather: 'cloudy' } },   // the coast at dusk
-  { id: 'rossini-corsa', name: 'Tempesta', blurb: 'The track-day one: 819 hp, real downforce, and it revs to 8,500.', price: 0, level: 5,
-    mass: 1410, power: 611000, torque: 820, redline: 8500, CdA: 0.68, ClA: 1.0, grip: 1.04, paint: 0xf5c518, final: 4.3, atmosphere: { time: 'day', weather: 'clear' } },      // a track day
-  { id: 'vela-e', name: 'Vela E', blurb: 'Electric and heavy: 1,020 hp and 1,400 Nm. The tyres cap the launch; after that it just keeps pulling.', price: 60000, level: 8,
-    mass: 2150, power: 760000, torque: 1400, redline: 9000, CdA: 0.6, ClA: 0.45, grip: 1.0, paint: 0xf3f1ec, final: 4.7, atmosphere: { time: 'sunrise', weather: 'mist' } },    // an electric dawn
+  { id: 'rossini-gt', name: 'Rossini GT', blurb: 'Where everyone starts: mid-engine, 1,170 hp, a seven-speed dual-clutch. Fast everywhere, honest at the limit.', price: 0, level: 1,
+    mass: 1480, power: 872500, torque: 1580, redline: 8000, CdA: 0.65, ClA: 0.7, grip: 1, traction: 1.18, paint: 0xa80d10, final: 3.59, atmosphere: { time: 'sunset', weather: 'clear' } },
+  { id: 'rossini-brio', name: 'Folata', blurb: 'Light and eager: 1,250 kg and 740 hp. Gives up top speed, gets it back in the curves.', price: 9000, level: 2,
+    mass: 1250, power: 552000, torque: 980, redline: 8600, CdA: 0.6, ClA: 0.65, grip: 1.07, traction: 1.1, paint: 0x1d4f9c, final: 4.1, atmosphere: { time: 'sunset', weather: 'cloudy' } },   // the coast at dusk
+  { id: 'rossini-corsa', name: 'Tempesta', blurb: 'The track-day one: 1,360 hp, real downforce, and it revs to 8,500.', price: 0, level: 5,
+    mass: 1410, power: 1014000, torque: 1800, redline: 8500, CdA: 0.67, ClA: 0.85, grip: 1.06, traction: 1.18, paint: 0xf5c518, final: 3.4, atmosphere: { time: 'day', weather: 'clear' } },      // a track day
+  { id: 'vela-e', name: 'Vela E', blurb: 'Electric and heavy: 1,730 hp and 2,350 Nm. The tyres cap the launch; after that it just keeps pulling.', price: 60000, level: 8,
+    mass: 2150, power: 1290000, torque: 2350, redline: 9000, CdA: 0.61, ClA: 0.6, grip: 1.0, traction: 1.23, paint: 0xf3f1ec, final: 3.83, atmosphere: { time: 'sunrise', weather: 'mist' } },    // an electric dawn
   // The OC Hypercar Prototype 01, Founder Edition (PROJECT_OC_HYPERCAR.md section 5): Unleashed in Free Drive, the
   // fastest, best-gripping and best-braking car in the game (all-wheel drive, torque vectoring, fan-assisted
-  // downforce, stiffer tyres, 2 g brakes); in every scored mode it runs the race tune, at or under the Corsa.
-  { id: 'oc-hyper', name: 'OC Hypercar', blurb: 'Prototype 01, Founder Edition. Unleashed in Free Drive: 2,012 hp, all-wheel drive and fan downforce. Pursuit runs its race tune, at the Tempesta\'s level.', price: 0, level: 1, founder: true,
-    mass: 1690, power: 1500000, torque: 2000, redline: 9000, CdA: 0.62, ClA: 2.2, grip: 1.3, paint: GLACIER_SILVER.hex, final: 3.0,
-    Cf: 225000, Cr: 333000, steerGain: 1.25, brakeG: 2.0, halfL: 2.36, halfW: 1.02, driveFront: 0.4, vector: 0.6, ability: 'hyper',
+  // downforce, stiffer tyres, 3.2 g brakes); in every scored mode it runs the race tune, at or under the Corsa.
+  { id: 'oc-hyper', name: 'OC Hypercar', blurb: 'Prototype 01, Founder Edition. Unleashed in Free Drive: 3,220 hp, all-wheel drive and fan downforce. Pursuit runs its race tune, at the Tempesta\'s level.', price: 0, level: 1, founder: true,
+    mass: 1690, power: 2401000, torque: 4100, redline: 9000, CdA: 0.595, ClA: 2.2, grip: 1.3, paint: GLACIER_SILVER.hex, final: 2.55,
+    Cf: 225000, Cr: 333000, steerGain: 1.25, brakeG: 3.2, halfL: 2.36, halfW: 1.02, driveFront: 0.32, vector: 0.6, ability: 'hyper',
     atmosphere: { time: 'night', weather: 'clear' } },   // the owner's reference: the hypercar at night
 ];
 // The Rovente (the Rossini Scarlatta until 2026-12-01, owner-refs/briefs/car-names-2026-12-01.md; its id is unchanged),
@@ -67,7 +76,7 @@ export const SCARLATTA_CRIMSON = { name: 'Rovente Crimson', hex: 0x9c0c1a };
 {
   const corsa = CARS.find((c) => c.id === 'rossini-corsa')!, hyper = CARS.find((c) => c.id === 'oc-hyper')!;
   /** a car's machine: every number a tune sets (an earnable car carries no chassis fields: undefined, the physics' own) */
-  const machine = (c: CarDef) => ({ mass: c.mass, power: c.power, torque: c.torque, redline: c.redline, CdA: c.CdA, ClA: c.ClA, grip: c.grip, final: c.final,
+  const machine = (c: CarDef) => ({ mass: c.mass, power: c.power, torque: c.torque, redline: c.redline, CdA: c.CdA, ClA: c.ClA, grip: c.grip, final: c.final, traction: c.traction,
     Cf: c.Cf, Cr: c.Cr, steerGain: c.steerGain, brakeG: c.brakeG, driveFront: c.driveFront, vector: c.vector });
   // The original Hypercar race tune beat the Tempesta by 0.6 mph and stopped shorter.
   // Rule 3a calls for the Tempesta's machine in that case. Keep each shell's collision box.
@@ -136,10 +145,10 @@ export const slotsFor = (level: number) => Math.min(6, 1 + Math.floor(level / 4)
 export const GARAGE_HIDDEN: string[] = [];
 // In order of top speed, slowest first (owner, 2026-12-07 ~9:15 AM PT: "switch the order of available cars to play to
 // make the slowest car first then to fastest"): the top speed the garage card shows (figures(), Free Drive's numbers):
-// Folata 201, Rossini GT 211, Vela E 224, Tempesta 232, Rovente 336, OC Hypercar 336 mph. The two at 336 share one
+// Folata 240, Rossini GT 255, Vela E 271, Tempesta 286, Rovente 402, OC Hypercar 402 mph. The two at 402 share one
 // machine; the OC Hypercar, whose numbers the Rovente borrows, goes last. CARS itself keeps its order (CARS[0], the
 // Rossini GT, is still the car everyone starts with).
-const BY_SPEED = CARS.map((c, i) => ({ c, i, top: figures(c).topMph })).sort((a, b) => a.top - b.top || +!!a.c.founder - +!!b.c.founder || a.i - b.i).map((x) => x.c);
+const BY_SPEED = CARS.map((c, i) => ({ c, i, top: Math.round(topSpeed(c) * MPH) })).sort((a, b) => a.top - b.top || +!!a.c.founder - +!!b.c.founder || a.i - b.i).map((x) => x.c);
 export function garageCars(owner: boolean, owned: string[]) {
   return BY_SPEED.filter((c) => owner || owned.includes(c.id) || !GARAGE_HIDDEN.includes(c.id));
 }
@@ -167,28 +176,55 @@ export function applyCar(car: CarDef, mode?: string) {
   SPEC.kx = c.kx ?? BASE.kx; SPEC.IwF = c.IwF ?? BASE.IwF; SPEC.IwR = c.IwR ?? BASE.IwR; SPEC.Ieng = c.Ieng ?? BASE.Ieng;
   SPEC.driveFront = c.driveFront ?? BASE.driveFront; SPEC.vector = c.vector ?? BASE.vector;
   SPEC.steerRate = c.steerRate ?? BASE.steerRate; SPEC.csRate = c.csRate ?? BASE.csRate; SPEC.hbKick = c.hbKick ?? BASE.hbKick;
+  SPEC.traction = c.traction ?? BASE.traction;
   return c.grip;
 }
 
-// the car's top speed in m/s: where drag and rolling resistance meet its power, or where the gearing runs out
+// the car's top speed on the flat in m/s, as the physics gives it (within half a mph of tests/dynamics.mjs): where drag
+// and rolling resistance meet the power that reaches the road, or where top gear runs out of revs (the engine eases off
+// over the last of them, Physics TOP_EASE), less the little the driven tyres slip to push that hard
 export function topSpeed(c: CarDef) {
-  const rho = 1.225, crr = 0.012 * c.mass * 9.81;
+  const rho = 1.225, L = BASE.a + BASE.b, W = c.mass * 9.81, df = c.driveFront ?? BASE.driveFront;
+  const load = (v: number) => 0.5 * rho * c.CdA * v * v + BASE.crr * W;                   // what holds it back (N)
+  const slip = (v: number) => {                                                           // the rear tyres' at that load
+    const down = 0.5 * rho * c.ClA * v * v;
+    return (load(v) * (1 - df)) / ((c.kx ?? BASE.kx) * ((W * BASE.a) / L + 0.58 * down));
+  };
   let v = 60;
-  for (let i = 0; i < 80; i++) { const need = (0.5 * rho * c.CdA * v * v + crr) * v; v *= Math.cbrt((c.power * 0.88) / need); }
-  const gearCap = ((c.redline * Math.PI) / 30) * BASE.wheelR / (BASE.gears[BASE.gears.length - 1] * c.final);
-  return Math.min(v, gearCap);
+  for (let i = 0; i < 80; i++) v *= Math.cbrt((c.power * BASE.eff) / (load(v) * v * (1 + slip(v))));
+  const wheel = (rpm: number) => ((rpm * Math.PI) / 30) * BASE.wheelR / (BASE.gears[BASE.gears.length - 1] * c.final);
+  let g = wheel(c.redline);
+  for (let i = 0; i < 12; i++) g = wheel(c.redline - TOP_KEEP - TOP_EASE * Math.min(1, (load(g) * g) / (c.power * BASE.eff))) / (1 + slip(g));
+  return Math.min(v, g);
 }
 // The Free Drive earnings cap (PROJECT_OC_HYPERCAR.md 5.5, item 10): while the hypercar runs Unleashed, the distance
-// that pays XP and credits is counted at no more than the race tune's top speed (about 103 m/s), so the paid car
+// that pays XP and credits is counted at no more than the race tune's top speed (about 128 m/s, 286 mph), so the paid car
 // earns no faster than the best earnable car can. 0: no cap (every other car, and the hypercar's race tune).
 export function earnCapFor(c: CarDef, mode?: string) { return c.race && mode === 'free' ? topSpeed(tuneFor(c, 'race')) : 0; }
 
-// rough figures for the showroom card, calibrated to what the GT measures in the sim (3.3 s, 211 mph): top speed
-// where drag meets power or the gearing runs out, and 0-60 grip-limited off the line, then power-limited
+// 0-60 mph in seconds as the car really does it: the physics' own standing start, the pedal flat, on a flat dry road in
+// Arcade (settings.ts PROFILES), the profile a new player starts in. The car being driven is put back untouched
+const ARCADE = 0.15, sixties = new Map<string, number>();
+let flat: Path | null = null;
+function zeroSixty(c: CarDef) {
+  const key = [c.id, c.mass, c.power, c.torque, c.final, c.grip, c.traction].join();
+  let t = sixties.get(key);
+  if (t !== undefined) return t;
+  flat ??= new Path(-9, 'm', 2, new Float64Array([0, 0, 0, 0, 200, 0, 0, 400, 0, 0, 600, 0]));
+  const keep = { ...SPEC }, p = new CarPhysics();
+  const pedal = { throttle: 1, brake: 0, steer: 0, handbrake: false, lookBack: false, lookYaw: 0, lookPitch: 0, analog: true, thrust: 0 };
+  try {
+    p.grip = applyCar(c); p.handling = ARCADE;
+    p.placeAt(flat, 5, flat.laneCenter(0), 0);
+    for (t = 0; p.vx < 60 / MPH && t < 20; t += 1 / 120) p.step(1 / 120, pedal, flat, NO_WALLS);
+  } finally { Object.assign(SPEC, keep); }
+  sixties.set(key, t);
+  return t;
+}
+const NO_WALLS = { wallsNear(_x: number, _z: number, _y: number, _r: number, out: unknown[]) { out.length = 0; return out as never; } };
+
+// the figures on the garage card: what the car measures, not a formula of its own. Its power, its top speed (topSpeed)
+// and 0-60 (the physics' own launch)
 export function figures(c: CarDef) {
-  const top = topSpeed(c);
-  const a0 = Math.min(9.06 * c.grip, (c.torque * BASE.gears[0] * c.final * 0.9) / BASE.wheelR / c.mass);
-  const vt = (c.power * 0.8) / (c.mass * a0), v60 = 26.82;
-  const t = v60 <= vt ? v60 / a0 : vt / a0 + (c.mass * (v60 * v60 - vt * vt)) / (2 * c.power * 0.8);
-  return { topMph: Math.round(top * 2.236936), zeroSixty: Math.round((t + 0.3) * 10) / 10, hp: Math.round(c.power / 745.7) };
+  return { topMph: Math.round(topSpeed(c) * MPH), zeroSixty: Math.round(zeroSixty(c) * 10) / 10, hp: Math.round(c.power / 745.7) };
 }
