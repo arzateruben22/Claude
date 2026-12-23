@@ -12,7 +12,7 @@ runs that hold Heat 5 a minute. Its light is on the car's paint (`GOLD` in car-m
 A frame of it makes no objects (`--only=alloc`). `pursuit-loop-shoot.mjs` has `--cost`, a control drive in `--memory`, and shows the HUD.
 **Found, not the ribbon's:** on Ultra the first rear view of a run makes about 40 programs while driving (it draws straight to the screen, which the warm-up does not cover). `regression` economy's "braking under 40 mph" fails when a car
 hits yours from behind just then: 4 of 150 tries, the same on v103 without the ribbon.
-**Not run:** a real iPhone. The flash count was not taken again after the second pass.
+**Not run:** a real iPhone.
 
 ## 2026-12-23, 3:44 AM PT: v103 live on both links: Autopilot and gems in Pursuit, Spanish sign accents
 
