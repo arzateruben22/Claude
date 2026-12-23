@@ -60,7 +60,7 @@ console.log('\nthe four players');
 await check('each one\'s edition, paint and garage words: only the plaque makes a Founder Edition; the regular one is the same standard car as the earned one', () => {
   const car = C.carById('oc-hyper'), out = {};
   for (const [who, p] of Object.entries(PLAYERS)) { const from = F.hypercarFrom(p), ed = F.editionOf(from); out[who] = [from, ed, C.paintForEdition(car, undefined, ed).toString(16), C.blurbFor(car, from).split('.')[0]]; }
-  assert.deepEqual(out, { nothing: [null, null, 'e6e8ea', 'Unleashed in Free Drive: 2,012 hp, all-wheel drive and fan downforce'], earned: ['earned', 'standard', 'e6e8ea', "Earned on Founders' Road"], regular: ['bought', 'standard', 'e6e8ea', 'Unleashed in Free Drive: 2,012 hp, all-wheel drive and fan downforce'], both: ['earned', 'standard', 'e6e8ea', "Earned on Founders' Road"],
+  assert.deepEqual(out, { nothing: [null, null, 'e6e8ea', 'Unleashed in Free Drive: 3,220 hp, all-wheel drive and fan downforce'], earned: ['earned', 'standard', 'e6e8ea', "Earned on Founders' Road"], regular: ['bought', 'standard', 'e6e8ea', 'Unleashed in Free Drive: 3,220 hp, all-wheel drive and fan downforce'], both: ['earned', 'standard', 'e6e8ea', "Earned on Founders' Road"],
     founder: ['founder', 'founder', 'c8d3e8', 'Founder Edition'], 'founder who earned it too': ['founder', 'founder', 'c8d3e8', 'Founder Edition'] });
   for (const p of Object.values(PLAYERS)) assert.equal(F.editionOf(F.hypercarFrom({ ...p, owner: true })), 'founder', 'owner mode drives the Founder Edition, as TEST');
 });
