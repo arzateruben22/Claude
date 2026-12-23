@@ -1,5 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
-import { includeStudies } from './src/ultra/garageBuild';
+import { includeStudies, studyPictures } from './src/ultra/garageBuild';
 import react from '@vitejs/plugin-react';
 import { trimSlice as lot57Slice } from './src/onfoot/vite.config';
 import { trimSlice as barSlice } from './src/onfoot/vite.sportsbar.config';
@@ -13,7 +13,7 @@ export default defineConfig({
   // the iPhone app build (npm run build:ios, src/platform.ts): a constant, so a web build folds every app branch away
   define: { __PRIVATE_GARAGE__: JSON.stringify(includeStudies(loadEnv('production',process.cwd()))),
     __IOS_APP__: JSON.stringify(String(process.env.VITE_IOS_APP ?? '').trim() === 'true'), __START_VENUE__: JSON.stringify(String(process.env.VITE_START_VENUE ?? '').trim()) },
-  plugins: [react(), lot57Slice(), barSlice()],
+  plugins: [studyPictures(includeStudies(loadEnv('production', process.cwd()))), react(), lot57Slice(), barSlice()],
   json: { stringify: true },      // the network data is ~2 MB: JSON.parse beats a JS object literal
   build: {
     target: 'es2020',

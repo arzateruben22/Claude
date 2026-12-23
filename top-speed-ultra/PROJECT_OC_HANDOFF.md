@@ -15,6 +15,12 @@ Owner: "Keep rendering!!!"; the ask itself is in DECISIONS (2026-12-21: floating
 Pictures the owner supplied: `owner-refs/oc-ultra-master-2026-12-16/OC_Ultra_Master/vehicles/hover/`. Their slatted grilles read like a real maker's: ours differ.
 Order: the Halo to the end (first pictures to the owner on the way, one review, one repair), then the Monarch. Both stay in the owner's test build until the owner says how a player gets them. Looks only, never power.
 
+**State (Dec 23, afternoon PT): the Halo is built and checked on this branch, not merged, not live; the Monarch is not started.** Fit it in the owner's test build with
+`localStorage['oc.try-body'] = 'oc_halo'` on the Vela E. Body `src/ultra/halo*.ts`, hover `src/game/vehicle/hover.ts`, how bodies work: technical notes, "Bodies and hover". Tests: `tests/halo.mjs`,
+`halo-cockpit`, `halo-drive`, `halo-memory`, `getout-doors --halo`, `getout-abort --halo`. Numbers: PROGRESS 2026-12-23. Pictures: `control/gfx/prize-cars-2026-12-21/halo/`.
+Left: the review and one repair; its price and odds and the wiring for how a player gets it (nothing offers it yet, and the public build leaves it out: the `__PRIVATE_GARAGE__` gates in `atelier.ts`,
+`carPictures.ts` and `menu/art/rides.ts` come off then); a real iPhone; then the Monarch.
+
 ## Where things stand · December 23, 2026, 10:50 AM PT
 
 Live: v107 (v106 plus murals by day, V&V's trunks and pines, the rooftop pool blue on Ultra). `claude/pursuit-one` holds all of it.

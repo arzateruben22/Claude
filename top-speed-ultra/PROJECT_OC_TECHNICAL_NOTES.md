@@ -821,6 +821,7 @@ It is tried with `localStorage oc.try-body = 'oc_halo'`, the collection studio's
   shell and lamps there (`halo-mirror`), with alpha 1 + the height above the road, as `Mirror.ts` asks. No other car's body is in it.
 - **Silver at night.** `paint({ liquid })` mirrors a drawn street (`LIQUID_GLSL`). From the seat (`EYE`) the bonnet lies at the
   horizon's angle all along, so its lit columns and the signs' light come down there.
+  On the walking pages the parked car's paint sets `LIQUID` for its own draw only (`lot57/lot.ts yourCar`), from the lot lamps' level.
 - **Hover.** `up` runs 0 (on the skids) to 1 (floating) on one quintic from any point and speed, so a Park or a Get out cut short has
   no step. `lift` keeps the shell off the road: it reads the road up to 0.46 s ahead, so it starts up before a ramp's foot, and moves
   at most 1.6 m/s. The seat takes a third of the bob; with reduced motion there is none. `HOVER` in `halo-body.ts` has the heights.

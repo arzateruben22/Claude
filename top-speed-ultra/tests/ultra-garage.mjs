@@ -281,8 +281,12 @@ test('Vite public and iOS flags eliminate the private collection code, owner bui
     for(const [owner,ios] of [[true,false],[false,false],[false,true]]){
       Object.assign(process.env,{VITE_OWNER_TEST_BUILD:String(owner),VITE_PUBLIC_BUILD:String(!owner),
         VITE_IOS_APP:String(ios),VITE_PAYMENTS_LIVE:'false'});
-      const {define}=await resolveConfig({mode:'production'},'build');
+      const {define,plugins}=await resolveConfig({mode:'production'},'build');
       assert.equal(define.__PRIVATE_GARAGE__,String(owner));
+      // its pictures too: Vite writes an imported picture even where nothing uses it, and the page's build then stops
+      const pictures=plugins.find(p=>p.name==='study-pictures');
+      for(const f of ['/src/ui/assets/cars/oc_halo.webp','/src/ui/menu/art/oc_halo.webp'])assert.equal(!!pictures.load(f),!owner,f);
+      assert.equal(pictures.load('/src/ui/menu/art/oc_vespera.webp'),null);
       const output=await build({stdin:{resolveDir:process.cwd(),contents:`
         export {Atelier} from './src/ultra/CollectionStage';
         export {study} from './src/ultra/atelier';`},
