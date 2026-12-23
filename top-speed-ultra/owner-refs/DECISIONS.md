@@ -2284,6 +2284,11 @@ versions, and apply that to Chad as well too. And yes neon Anaheim looks good."
   (`images/scarlatta-seat-2026-12-01/preview-v41-seat-hands-in-the-wheel.png`). A picture goes to the owner first.
 - Still open: the loop track's pictures (not shown here yet) and whether Autopilot's points count toward the best score.
 
+## 2026-12-23, 5:41 AM PT: Luna's rings and Chad's diamond watch
+
+"And add multiple diamond and gold rings to Lunas fingers and Chad with a diamond watch". Part of the realistic hands job: several
+gold and diamond rings across both of Luna's hands, Chad's diamond watch clearly seen on the wheel and on foot. Our own designs.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
