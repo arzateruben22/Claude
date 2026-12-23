@@ -54,23 +54,16 @@
     hoursOn: { "2026-12-24": ["09:00", "15:00"] },
     parking: "Two spaces behind us. Free two-hour parking on Quince.",
 
-    /* The rooms. paper: its wallpaper, and the envelope lining made from it (style.css). use: the line on the wall.
-       photo: null until there is a real one of that room, 4:5, taken from the door with the lamp on and the table made
-       up, saved as img/<id>.jpg. While it is null nothing is drawn in its place. */
+    /* The rooms. id: its wallpaper and envelope lining (style.css), and its two pictures, img/<id>-off.webp and
+       img/<id>-on.webp. use: the line under its door. */
     resources: [
-      { id: "leaf", kind: "room", name: "Leaf Room", use: "Massage and facials.", photo: null },
-      { id: "trellis", kind: "room", name: "Trellis Room", use: "Massage and facials.", photo: null },
-      { id: "ripple", kind: "room", name: "Ripple Room", use: "Scrubs, wraps and massage.", photo: null,
+      { id: "leaf", kind: "room", name: "Leaf Room", use: "Massage and facials." },
+      { id: "trellis", kind: "room", name: "Trellis Room", use: "Massage and facials." },
+      { id: "ripple", kind: "room", name: "Ripple Room", use: "Scrubs, wraps and massage.",
         services: ["scrub-45", "wrap-75", "massage-60", "massage-90"] },
-      { id: "ticking", kind: "room", name: "Ticking Room", use: "Two tables, for two people.", photo: null,
+      { id: "ticking", kind: "room", name: "Ticking Room", use: "Two tables, for two people.",
         services: ["two-60", "two-120"] }
     ],
-
-    /* Other pictures a real shop would add, each shown only once it is here:
-         photos.desk    a card being written at the front desk, hands and pen only, 3:2, for "How giving works"
-         photos.drawer  the drawer of lined envelopes from above, 1:1
-         photos.door    the front door from the pavement in daylight, 3:2, for "Find us" */
-    photos: { desk: null, drawer: null, door: null },
 
     services: services,
     options: [

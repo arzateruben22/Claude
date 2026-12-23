@@ -209,7 +209,7 @@
     document.querySelectorAll(".door").forEach(function (door) {
       const lit = door.dataset.room === gift.paper;
       door.classList.toggle("is-lit", lit);
-      door.querySelector("[data-line]").textContent = lit ? "Your card is lined with it" : "Line the card with it";
+      door.querySelector("[data-line]").textContent = lit ? "It lines your card" : "Line the card with it";
     });
     $("change").setAttribute("aria-label", "Envelope lining: " + name + " paper. Change it");
   }
@@ -220,7 +220,16 @@
   }
 
   /* The message grows a line at a time, from three to six. The card and the envelope grow with it. */
+  /* A long name is written smaller, the way a hand does it near the edge of a card. Never under 16 px: a phone would zoom in on it. */
+  function tighten() {
+    [to, from].forEach(function (field) {
+      field.style.fontSize = "";
+      const has = field.clientWidth, needs = field.scrollWidth;
+      if (has && needs > has) field.style.fontSize = Math.max(16, Math.floor(parseFloat(getComputedStyle(field).fontSize) * has / needs * 9.8) / 10) + "px";
+    });
+  }
   function grow() {
+    tighten();
     words.style.height = "0";
     const line = parseFloat(getComputedStyle(words).lineHeight);
     const lines = Math.max(Number(getComputedStyle(words).getPropertyValue("--lines")) || 3, Math.min(6, Math.round(words.scrollHeight / line)));
@@ -240,8 +249,8 @@
     if (label) label.textContent = theirs() + " email";
   }
 
-  to.addEventListener("input", function () { gift.to = to.value; if (gift.to.trim()) cardProblem(to); changed(); });
-  from.addEventListener("input", function () { gift.from = from.value; if (gift.from.trim()) cardProblem(from); changed(); });
+  to.addEventListener("input", function () { gift.to = to.value; tighten(); if (gift.to.trim()) cardProblem(to); changed(); });
+  from.addEventListener("input", function () { gift.from = from.value; tighten(); if (gift.from.trim()) cardProblem(from); changed(); });
   words.addEventListener("input", function () { gift.words = words.value; grow(); changed(); });
   function changed() { $("over").hidden = !written(); paintNames(); keepSoon(); }
 

@@ -20,7 +20,7 @@
 
   const WORDS = {
     manage: {
-      title: "Your visit", title_past: "This visit is behind you.", title_cancelled: "This visit is cancelled.", title_expired: "This visit was not booked.",
+      title: "Your visit", title_past: "This visit is behind you.", title_cancelled: "This visit is canceled.", title_expired: "This visit was not booked.",
       status_pending: "It isn’t paid for yet, so we’re only keeping the time for a few minutes.", status_cancelled: "There’s nothing more to do.",
       status_expired: "The payment wasn’t finished in time. Nothing was charged.", status_past: "It can’t be changed any more. We hope to see you again.",
       no_link: "The email about your visit has a link that opens it here.", old_link: "This link is too old. Your email address still opens your visits.", wrong_link: "This link doesn’t work. Your email address still opens your visits.",

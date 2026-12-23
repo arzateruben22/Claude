@@ -64,6 +64,7 @@ html.account { background: var(--wisteria); }
 .hall.has-door { --door: 15rem; display: grid; justify-items: center; row-gap: 1.5rem; margin-inline: calc(50% - 50vw); padding-inline: .75rem; background: var(--hall) 0 100% / 100% calc(var(--door) * 1426 / 760) no-repeat; }
 .has-door #place { width: 100%; }
 .account body { overflow-x: clip; }
+@media (max-width: 47.99em) { .mine { overflow-x: clip; } }
 #place[data-view="visit"] > section { background: var(--card); padding: 1.5rem 1.125rem 1.25rem; box-shadow: var(--cast); }
 .c-manage__when { margin-top: .625rem; font-weight: 700; font-size: 1.1875rem; line-height: 1.625rem; }
 .c-manage__lines { margin-top: .5rem; }

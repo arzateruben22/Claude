@@ -179,7 +179,7 @@ a { color: inherit; -webkit-tap-highlight-color: transparent; }
   --lines: 3;   width: 100%; min-width: 0; padding: 0; border: 0; background: none; outline: 0;
   font: italic 400 1.3125rem/2.125rem var(--hand);
 }
-.card__line input { height: 2.75rem; }
+.card__line input { height: 2.75rem; text-overflow: ellipsis; }
 .card__words {
   --lines: 3;   display: block; margin-top: .5rem; height: 5.25rem; resize: none; overflow: hidden;
   font-size: 1.1875rem; line-height: 1.75rem;
@@ -552,7 +552,7 @@ html:has(.gift) { background: var(--wisteria); }
   .sent__fold .fold__name { font-size: 2.5rem; line-height: 3.5rem; }
   .env__change { left: 3.625rem; right: 3.625rem; height: 7.375rem; }
   .env__pocket { top: calc(100% - 15rem - 8 * var(--n)); }
-  .env__sprig { display: block; right: -3.625rem; top: -2.875rem; width: 22rem; height: auto; z-index: 2; transform: rotate(8deg); transform-origin: 86% 32%; }
+  .env__sprig { display: block; right: -3.75rem; top: -2.25rem; width: 20rem; height: auto; z-index: 3; transform: rotate(11deg); transform-origin: 86% 32%; }
   .desk { background-position-x: calc(50% + 2.5rem); }
   .pen { display: none; }
   .light { height: auto; bottom: 0; }
