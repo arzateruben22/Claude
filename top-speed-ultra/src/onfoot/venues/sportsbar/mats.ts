@@ -29,14 +29,14 @@ function leafLight<M extends THREE.Material>(m: M): M {
   return m;
 }
 /** a lamp's pool on the asphalt: added light, but by the ground's own texture, and flattened in its middle (which had
- *  gone to plain white) while its far edge keeps its strength */
+ *  gone to plain white) while its far edge is lifted, so the crossing by the door stays as bright (tests/vv-court.mjs) */
 function litGrain(grain: THREE.Texture, o: THREE.MeshBasicMaterialParameters) {
   const m = new THREE.MeshBasicMaterial(o);
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uGrain = { value: grain };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGrain;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position.xz / 6.0;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uGrain;\nvarying vec2 vGrain;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= 1.35 / ( 1.0 + 9.0 * diffuseColor.a );\ndiffuseColor.rgb *= mix( 1.0, clamp( texture2D( uGrain, vGrain ).g / 0.068, 0.35, 1.9 ), 0.55 );');
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= 1.75 / pow( 1.0 + 138.0 * diffuseColor.a * diffuseColor.a, 0.6 );\ndiffuseColor.rgb *= mix( 1.0, clamp( texture2D( uGrain, vGrain ).g / 0.068, 0.35, 1.9 ), 0.55 );');
   };
   m.customProgramCacheKey = () => 'bar-pool-grain';
   return m;

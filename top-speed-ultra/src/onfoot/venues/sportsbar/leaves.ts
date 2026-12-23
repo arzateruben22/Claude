@@ -166,8 +166,8 @@ export function hedgeRun(b: Batch, ax: number, az: number, bx: number, bz: numbe
   // the clipped ends: the profile as a fan from its centre, facing out along the run
   for (const [i, f] of [[0, -1], [n, 1]] as [number, number][]) {
     const cx = ax + ux * i * dl, cz = az + uz * i * dl, c: V3 = [cx, y0 + h * 0.45, cz], nn: V3 = [ux * f, 0, uz * f];
-    for (let k = 0; k < P.length - 1; k++) {
-      const [p0] = at(i, k), [p1] = at(i, k + 1), uvA = (p: V3) => { const d = (p[0] - cx) * sx + (p[2] - cz) * sz; return [LEAF.hedge.u0 + (LEAF.hedge.u1 - LEAF.hedge.u0) * (0.5 + d / w), LEAF.hedge.v0 + (LEAF.hedge.v1 - LEAF.hedge.v0) * ((p[1] - y0) / h)]; };
+    for (let k = 0; k < P.length; k++) {                // (the last one closes the fan along the ground)
+      const [p0] = at(i, k), [p1] = at(i, (k + 1) % P.length), uvA = (p: V3) => { const d = (p[0] - cx) * sx + (p[2] - cz) * sz; return [LEAF.hedge.u0 + (LEAF.hedge.u1 - LEAF.hedge.u0) * (0.5 + d / w), LEAF.hedge.v0 + (LEAF.hedge.v1 - LEAF.hedge.v0) * ((p[1] - y0) / h)]; };
       const tri = f > 0 ? [c, p0, p1] : [c, p1, p0];
       for (const p of tri) { const [u, v] = uvA(p), s = 0.5 + 0.45 * ((p[1] - y0) / h); b.vert(p[0], p[1], p[2], nn[0], nn[1], nn[2], s, s, s, u, v); }
     }
