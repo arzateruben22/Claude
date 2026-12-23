@@ -59,6 +59,9 @@ export class LoopTrack {
   get riding() { return this.mode === 'ride'; }
   /** it stands on the road: nothing else new comes along on it */
   get live() { return this.mode === 'live'; }
+  /** the road is wanted for it, or it stands there: the chase starts nothing new (Chase.tick's calm) */
+  get calm() { return this.mode === 'live' || this.hold > 0; }
+  private hold = 0; private rest = 0;
   /** the radio is all music: from the moment it comes until you are down */
   get hush() { return this.mode === 'live' || this.mode === 'ride'; }
   /** the sky's share (0..1) */
@@ -68,7 +71,7 @@ export class LoopTrack {
   begin(on: boolean, seed: number, still: boolean, look?: () => LoopLook) {
     this.off();
     this.chosen = on && rolls(seed);
-    this.mode = ''; this.retry = 0; this.sky = this.edge = this.blend = this.fade = this.tip = this.since = 0; this.log.length = 0; this.group.visible = false;
+    this.mode = ''; this.retry = this.hold = this.rest = 0; this.sky = this.edge = this.blend = this.fade = this.tip = this.since = 0; this.log.length = 0; this.group.visible = false;
     if (this.chosen) this.ready(still, look);
     else if (this.look) { this.look.dispose(); this.look = null; this.laid = null; this.shapes[0] = this.shapes[1] = null; }      // (a run without it holds nothing of it)
   }
@@ -85,11 +88,14 @@ export class LoopTrack {
     if (this.since > 0) { this.since -= dt; if (this.laid?.path === v.path) w.T.part(v, 0.4, CHASE.jets.slow, A.clear * v.v); }
     if (!this.chosen) return false;
     if (this.mode === '') {
+      if (this.hold > 0 && (this.hold -= dt) <= 0) this.rest = LOOP.at.rest;
+      if (this.rest > 0) this.rest -= dt;
       if (!earned(w.X.heat, w.X.bar.held) || !this.finds.open || (this.retry -= dt) > 0) return false;
       this.retry = LOOP.retry;
       const day = this.today();
       if (!dayOpen(this.box, day)) { this.chosen = false; return false; }
-      if (this.place(v, w)) stamp(this.box, day);
+      // (while it looks, the chase starts nothing new for a while, then goes on as ever, and so on: the lull before it comes)
+      if (this.place(v, w)) stamp(this.box, day); else if (this.hold <= 0 && this.rest <= 0) this.hold = A.lull;
       return false;
     }
     if (this.mode !== 'live') return false;
@@ -111,26 +117,36 @@ export class LoopTrack {
   private place(v: PlayerView, w: LoopWorld) {
     const p = v.path, X = w.X, W = this.why, S = this.laid!.shape;
     if (!p.main || p.id < 0 || p.lanes < A.lanes || p.lanes > A.most || v.v < 30) { W.road++; return false; }
-    // (nothing of the chase's own is on the road, or about to be: no wave, no spikes, no jets, no golden run, no lost tyres)
-    if (w.busy || X.squad.phase !== 'free' || X.strips.list.some((s) => s.path === p) || X.jets.called || X.jets.open > 0 || X.gold > 0 || X.tyres.flat > 0) { W.busy++; return false; }
     // the lane that is always kept open when the traffic pulls over (Traffic.part)
-    const lane = Math.floor((p.lanes - 1) / 2), d = p.laneCenter(lane), lead = clamp(v.v * A.lead, A.near, A.far);
-    const s0 = v.s + lead, [f0, f1] = A.foot, [d0, d1] = A.down;
-    if (s0 + S.long + d1 > p.end) { W.road++; return false; }
-    if (this.bendy(p, s0 + f0, s0 + f1)) { W.turn++; return false; }
-    if (!cleanStretch(w.net, p, s0 + f0, f1 - f0)) { W.clean++; return false; }
-    if (!w.open(p, s0 - 10, d, 320)) { W.over++; return false; }
-    for (let more = 0; more <= LOOP.shape.cruise; more += 75) {
-      const s1 = s0 + S.long + more;
-      if (s1 + d1 > p.end) break;
-      if (Math.abs(p.heading(s1) - p.heading(s0)) > A.turn || this.bendy(p, s1 + d0, s1 + 330)) { W.turn++; continue; }
-      if (!cleanStretch(w.net, p, s1 + d0, d1 - d0)) { W.clean++; continue; }
-      if (!w.open(p, s1 - 420, d, 480)) { W.over++; continue; }
-      this.put(p, s0, lane, more, lead);
-      return true;
+    const lane = Math.floor((p.lanes - 1) / 2), d = p.laneCenter(lane), from = clamp(v.v * A.lead[0], A.near, A.far - A.along), to = clamp(v.v * A.lead[1], A.near + A.along, A.far);
+    const [f0, f1] = A.foot, [d0, d1] = A.down, [[o0, o1], [q0, q1]] = A.over;
+    if (v.s + from + S.long + d1 > p.end) { W.road++; return false; }
+    for (let lead = from; lead <= to; lead += A.along) {
+      const s0 = v.s + lead;
+      if (this.bendy(p, s0 + f0, s0 + f1)) { W.turn++; continue; }
+      if (!w.open(p, s0 + o0, d, o1 - o0)) { W.over++; continue; }
+      if (!cleanStretch(w.net, p, s0 + f0, f1 - f0)) { W.clean++; continue; }
+      for (let more = 0; more <= LOOP.shape.cruise; more += A.along) {
+        const s1 = s0 + S.long + more;
+        if (s1 + d1 > p.end) break;
+        if (Math.abs(p.heading(s1) - p.heading(s0)) > A.turn || this.bendy(p, s1 + d0, s1 + A.straight)) { W.turn++; continue; }
+        if (!w.open(p, s1 + q0, d, q1 - q0)) { W.over++; continue; }
+        if (!cleanStretch(w.net, p, s1 + d0, d1 - d0)) { W.clean++; continue; }
+        // (nothing of the chase's own may be in its way: no wave, no spikes near the foot, no jets, no golden run, no lost tyres)
+        const no = w.busy ? 'hands' : X.squad.phase !== 'free' ? 'wave' : X.strips.list.some((k) => k.live && k.path === p && k.s > s0 - A.spikes) ? 'spikes' : X.jets.called || X.jets.open > 0 || X.gold > 0 ? 'jets' : X.tyres.flat > 0 ? 'tyres' : '';
+        if (no) {
+          this.waits[no] = (this.waits[no] ?? 0) + 1; W.busy++;
+          return false;
+        }
+        this.hold = 0;
+        this.put(p, s0, lane, more, lead);
+        return true;
+      }
     }
     return false;
   }
+  /** (tests) what of the chase's own was in the way, how often */
+  readonly waits: Record<string, number> = {};
   /** there it stands (the game's own placing, and the tests') */
   put(p: Path, s0: number, lane: number, more: number, ahead = 0) {
     const L = this.laid!;

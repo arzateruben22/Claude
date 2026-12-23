@@ -137,6 +137,7 @@ if (ONLY.includes('runs')) {
     if (plain.held >= L.held) {
       arm(true, seed); const on = s.loop.on; let heldAt = 0; s.loop.on = (e, n) => { if (e === 'come') { came = +s.pur.t.toFixed(1); heldAt = s.chase.bar.held; } on(e, n); };
       const r = await playRun(S, s, { bot: 'average', seed }), g1 = s.loop.log[0];
+      if (WHY) console.log(seed, plain.t, plain.held, came, g1?.end ?? '', JSON.stringify(s.loop.why), JSON.stringify(s.loop.waits));
       if (came >= 0) { assert.ok(heldAt >= L.held && s.loop.log.length === 1); if (g1.end === 'landed') { taken++; if (!s.over && r.t < came + 0.1) bad.push(seed); } else missed++; }
     }
     rows.push([plain.t, plain.held, came]);
