@@ -38,7 +38,7 @@ export type HaloReadout = Partial<DashReadout> & { near?: number };
 // ------------------------------------------------------------------------------------------------ materials
 // the fittings' small palette: sRGB, roughness, metal
 const CELLS = {
-  metal: [0xc4c7cb, 0.27, 1], satin: [0x9a9ea4, 0.42, 0.55], glassBlack: [0x07080a, 0.13, 0], dark: [0x0c0d0f, 0.8, 0],
+  metal: [0xc4c7cb, 0.27, 1], satin: [0x9a9ea4, 0.42, 0.55], glassBlack: [0x050607, 0.6, 0], dark: [0x0c0d0f, 0.8, 0],
   thread: [0x9b9d9f, 0.85, 0], threadPale: [0xb9b8b3, 0.85, 0], stone: [0x85888c, 0.62, 0], rubber: [0x2b2d30, 0.85, 0], edge: [0xd6e2e6, 0.2, 0],
 } as const;
 type Cell = keyof typeof CELLS;
@@ -90,17 +90,17 @@ function make(high: boolean) {
   const px = (d: Uint8Array, srgb: boolean) => { const t = new THREE.DataTexture(d, N, N); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }, rm = px(r, false);
   const s = sheet();
   const m: Record<string, THREE.Material> = {
-    white: own(M.leather(q, 0xc9c9c5, { tile: 0.13, sheen: 0.15 }), (x) => { x.envMapIntensity = 0.45; x.userData.retroAlbedo = 0.86; }),
+    white: own(M.leather(q, 0xe2e1dc, { tile: 0.13, sheen: 0.15 }), (x) => { x.envMapIntensity = 0.45; x.userData.retroAlbedo = 0.86; }),
     grey: own(M.alcantara(q, 0x74777b, 0.08), (x) => { x.envMapIntensity = 0.4; x.shadowSide = THREE.BackSide; }),
     cream: own(M.leather(q, 0xc9bda6, { tile: 0.13, sheen: 0.2 })),
-    head: own(M.alcantara(q, 0x8b8d90, 0.09), (x) => { x.envMapIntensity = 0.35; }),
+    head: own(M.alcantara(q, 0xb4b5b4, 0.09), (x) => { x.envMapIntensity = 0.5; }),
     carpet: own(M.carpet(q), (x) => { x.color.setHex(0x8f9091); }),
     trim: withAO(Object.assign(new THREE.MeshStandardMaterial({ map: px(c, true), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, envMapIntensity: 0.9, side: THREE.DoubleSide }), { name: 'halo-fittings' })),
     // (Retro puts away additive films that lie on nothing: these lie on the dash, as a road decal does on the road)
     line: Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), { name: 'halo-line' }),
     cluster: Object.assign(new THREE.MeshBasicMaterial({ color: 0x0c1013, alphaMap: s.tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }), { name: 'halo-digits' }),
     pane: M.glass('haloPane', 0.3, { env: 0.2, color: 0x7a8083, spec: 0.5 }),
-    glass: M.glass('cabin', 0.04, { env: 0.3 }), sideGlass: M.glass('cabinSide', 0.1, { env: 0.45 }), frit: M.gloss(0x040404), mirrorDim: M.chrome(0.03, 0x4a4d52),
+    glass: M.glass('haloScreen', 0.04, { env: 0.3 }), sideGlass: M.glass('haloSide', 0.1, { env: 0.45 }), frit: M.gloss(0x040404), mirrorDim: M.chrome(0.03, 0x4a4d52),
   };
   return { m, s };
 }
@@ -117,12 +117,10 @@ export function gripR(a: number) {
   return Math.max(0.0004, body * Math.min(end(a - YOKE.from, 0.07), end(YOKE.to - a, 0.055)));
 }
 /** the pane: its middle, its lean, its size; the digits' height and step */
-export const PANE = { at: [WHEEL_AT.x, 0.9265, -0.79] as const, lean: -0.2, w: 0.24, h: 0.094, digit: 0.064, step: 0.0485, up: 0.007, word: -0.0355 };
+export const PANE = { at: [WHEEL_AT.x, 0.9265, -0.79] as const, lean: -0.2, w: 0.24, h: 0.094, digit: 0.064, step: 0.0485, up: 0.007, upWord: 0.0195, word: -0.0265, strip: 0.42 };
 /** the band the line lives in: its middle's height and depth at the car's middle, its half-height, how it leans */
 export const BAND = { y: 0.8645, z: -0.7665, half: 0.0115, lean: 0.38 };
 const bow = (x: number, D: number) => 0.075 * Math.pow(Math.min(1, Math.abs(x) / D), 2.6);
-/** the share of the line, from the driver's door, that stands at x */
-export const alongAt = (x: number, D: number) => clamp((x + D) / (2 * D), 0, 1);
 
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 const WAKE = 1.25;
@@ -161,8 +159,8 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   for (const sd of [-1, 1]) kit.add('frit', gridGeo(range(0, 1, NT).map((t) => { const a = wsPoint(sd, t, -0.0068), b = wsPoint(sd * (1 - 0.026 / hwAt(t)), t, -0.0068); return sd < 0 ? [a, b] : [b, a]; }), { flip: true }));
   for (const [t0, t1] of [[0, 0.012 / wsLen], [1 - 0.034 / wsLen, 1]]) kit.add('frit', gridGeo([t0, t1].map((t) => range(-1, 1, seg(24, 16)).map((s) => wsPoint(s, t, -0.0068))), { flip: true }));
 
-  // ---------------------------------------------------------------- the dash: a grey cowl, the dark band in its step (over the driver's knuckles, under
-  // the road, so nothing hides it), the metal, a grey shelf with a rolled edge, one white swell
+  // ---------------------------------------------------------------- the dash: a grey cowl, the dark band in its step
+  // (over the driver's knuckles, under the road, so nothing hides it), the metal, a grey shelf with a rolled edge, one white swell
   const X1 = D - 0.001, xs = range(-X1, X1, seg(56, 30)), sb = Math.sin(BAND.lean), cb = Math.cos(BAND.lean);
   const glassBase = (x: number): [number, number] => { const s = clamp(x / WS.xb, -1, 1), zb = wsXZ(s, 0)[1] + 0.012; return [zb, body.top(zb, Math.min(Math.abs(x), WS.xb - 0.005)) - 0.016]; };
   /** a point of the band's plane at x, q metres up it from the middle, off it by e */
@@ -181,8 +179,8 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   // the strip of bare metal under the band: half round, from door to door
   c('metal', gridGeo(xs.map((x) => range(0, 1, 6).map((s) => { const a = lerp(1.25, -1.75, s); return onBand(x, -BAND.half - 0.0026, -0.0004).add(v3(0, Math.sin(a) * 0.003, Math.cos(a) * 0.0036)); })), { flip: true }));
   for (const sd of [-1, 1]) {
-    const w = bow(X1, D), sh = new THREE.Shape([...cowl(sd * X1), ...shelf(sd * X1), ...bent(swell)(X1), ...bent(belly)(X1)].map(([z, y]) => new THREE.Vector2(z, y))), cap = new THREE.ShapeGeometry(sh, 1);
-    cap.rotateY(-Math.PI / 2); cap.translate(sd * X1, 0, 0); kit.add('grey', cap, null, 0.12); void w;
+    const sh = new THREE.Shape([...cowl(sd * X1), ...shelf(sd * X1), ...bent(swell)(X1), ...bent(belly)(X1)].map(([z, y]) => new THREE.Vector2(z, y))), cap = new THREE.ShapeGeometry(sh, 1);
+    cap.rotateY(-Math.PI / 2); cap.translate(sd * X1, 0, 0); kit.add('grey', cap, null, 0.12);
   }
   // stitched: twice along the top's rolled edge, once along the foot of the white
   const along = (f: (x: number) => { p: V3; n: V3 }) => (s: number) => f(lerp(-X1 + 0.012, X1 - 0.012, s));
@@ -195,7 +193,7 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
     const path = range(0, 1, seg(20, 12)).map((t) => { const p = (sd > 0 ? 0.17 : 0.01) * Math.PI + t * Math.PI * (sd > 0 ? 1.66 : 1.98); return v3((sd * 0.056 - 0.051 * Math.cos(p) * (sd > 0 ? -1 : 1) - 0.009 * Math.sin(p)) * s, 0.033 * Math.sin(p) * s, 0); });
     c(cell, tubeGeo(path, () => r, seg(7, 5)), m, k);
   } };
-  mark(kit, mat(0.47, 0.737, -0.6447 + bow(0.47, D), 0.02, bow(0.6, D) * 0 - 0.12), 0.42, 0.0016);
+  mark(kit, mat(0.47, 0.737, -0.6447 + bow(0.47, D), 0.02, -0.12), 0.42, 0.0016);
 
   // ---------------------------------------------------------------- the pane of glass, in a metal foot on the dash
   const paneM = mat(PANE.at[0], PANE.at[1], PANE.at[2], PANE.lean);
@@ -245,11 +243,11 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
     kit.add('head', gridGeo(range(0, 1, NZ).map((w) => range(-1, 1, NX).map((s) => { const z = lerp(wsXZ(s, 1)[1] + 0.025, zBack, w), x = s * (edgeX(z) - 0.012); return v3(x, body.top(z, Math.abs(x)) - 0.024 - 0.004 * Math.sin(Math.PI * w), z); })), { flip: true }));
     for (const sd of [-1, 1] as const) {
       const xc = sd * 0.4, z0 = wsXZ(sd * 0.5, 1)[1] + 0.045, z1 = z0 + 0.165, y0 = body.top(z0, 0.4) - 0.034, y1 = body.top(z1, 0.4) - 0.034, Z = v3(0, y1 - y0, z1 - z0).normalize(), Xv = v3(1, 0, 0), Y = Z.clone().cross(Xv).normalize();
-      kit.add('head', rbox(0.38, 0.013, 0.16, 0.0062), new THREE.Matrix4().makeBasis(Xv, Y, Z).setPosition(xc, (y0 + y1) / 2, (z0 + z1) / 2));
+      kit.add('head', extrude(roundRect(0.366, 0.146, 0.03), 0.004, 0.0055, seg(10, 6)).translate(0, 0, -0.002).rotateX(Math.PI / 2), new THREE.Matrix4().makeBasis(Xv, Y, Z).setPosition(xc, (y0 + y1) / 2 - 0.004, (z0 + z1) / 2));
       const rail = range(0, 1, seg(18, 10)).map((u) => { const p = sgInner(u, 1, sd, 0.016); p.y -= 0.012; return p; }); rail.push(v3(sd * (edgeX(zBack) - 0.018), body.top(zBack, edgeX(zBack)) - 0.05, zBack));
       kit.add('head', tubeGeo(rail, () => 0.017, seg(10, 6)));
       // (the corner where the pillar, the header and the rail meet)
-      { const hx = wsXZ(1, 1), hz = hx[1] + 0.06, in1 = (p: V3) => p.addScaledVector(CENTRE.clone().sub(p).normalize(), 0.02); kit.add('head', gridGeo([[in1(wsPoint(sd, 0.93, 0)), in1(wsPoint(sd, 1, 0)), v3(sd * hx[0] * 0.95, body.top(hz, hx[0] * 0.95) - 0.034, hz)], [in1(sgInner(0, 0.93, sd)), in1(sgInner(0, 1, sd)), in1(sgInner(0.16, 1, sd))]])); }
+      { const hx = wsXZ(1, 1), hz = hx[1] + 0.06, in1 = (p: V3, d = 0.02) => p.addScaledVector(CENTRE.clone().sub(p).normalize(), d); kit.add('head', gridGeo([[in1(wsPoint(sd, 0.93, 0), 0), in1(wsPoint(sd, 1, 0)), v3(sd * hx[0] * 0.95, body.top(hz, hx[0] * 0.95) - 0.034, hz)], [in1(sgInner(0, 0.93, sd), 0), in1(sgInner(0, 1, sd)), in1(sgInner(0.16, 1, sd))]])); }
     }
   }
   // ---------------------------------------------------------------- the doors: one white swell carried on, the metal strip with it
@@ -274,7 +272,7 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
 
   // ---------------------------------------------------------------- between the seats: a low bridge, a soft tray in a metal edge
   {
-    const y0 = 0.47, yAt = (z: number) => y0 + 0.055 * sstep(-0.3, -0.6, z), wz = (z: number) => 0.088 + 0.02 * sstep(-0.35, -0.66, z), tz = range(-0.7, 0.42, seg(26, 14));
+    const y0 = 0.47, yAt = (z: number) => y0 + 0.055 * sstep(-0.3, -0.6, z), wz = (z: number) => 0.088 + 0.02 * sstep(-0.35, -0.66, z), tz = range(-0.98, 0.42, seg(26, 14));
     kit.add('white', loftZ(tz, (z) => { const y = yAt(z), w = wz(z); return [[-w - 0.001, y - 0.075], [-w, y - 0.05], [-w + 0.004, y - 0.022], [-w + 0.014, y - 0.006], [-w + 0.028, y]]; }, true));
     kit.add('white', loftZ(tz, (z) => { const y = yAt(z), w = wz(z); return [[w - 0.028, y], [w - 0.014, y - 0.006], [w - 0.004, y - 0.022], [w, y - 0.05], [w + 0.001, y - 0.075]]; }, true));
     for (const sd of [-1, 1]) {   // its foot in grey, set back under a dark seam, a hair of metal between
@@ -289,10 +287,10 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   // ---------------------------------------------------------------- behind the seats, the seats, the floor and its mat, the pedals
   {
     const z = 0.565, pts: [number, number][] = [[D, 0.2], [D, sill(z) - 0.01], ...range(body.canopyX(z, sill(z)) - 0.01, 0, 14).map((a) => [a, body.top(z, a) - 0.035] as [number, number])];
-    const sh = new THREE.Shape([...pts, ...pts.slice(0, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector2(x, y))), hole = roundRect(0.86, 0.22, 0.05, 0, 1.065); sh.holes.push(hole);
+    const sh = new THREE.Shape([...pts, ...pts.slice(0, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector2(x, y))), hole = roundRect(1.0, 0.235, 0.06, 0, 1.068); sh.holes.push(hole);
     const put = (key: string, g: THREE.BufferGeometry, dz: number) => { g.rotateY(Math.PI); g.translate(0, 0, z + dz); kit.add(key, g, null, 0.12); };
     put('grey', new THREE.ShapeGeometry(sh, 4), 0); put('sideGlass', new THREE.ShapeGeometry(hole, 4), 0.006);
-    const ring = new THREE.Shape(roundRect(0.9, 0.26, 0.07, 0, 1.065).getPoints(6)); ring.holes.push(new THREE.Path(hole.getPoints(6))); put('frit', new THREE.ShapeGeometry(ring, 4), -0.002);
+    const ring = new THREE.Shape(roundRect(1.032, 0.267, 0.074, 0, 1.068).getPoints(6)); ring.holes.push(new THREE.Path(hole.getPoints(6))); put('frit', new THREE.ShapeGeometry(ring, 4), -0.002);
   }
   for (const cx of [-0.37, 0.37]) {
     // full, soft, five broad flutes between low bolsters
@@ -334,7 +332,7 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   // ---------------------------------------------------------------- build
   kit.build(use, group, { shadow: (k) => k === 'grey' });
   const door = new THREE.Group(); door.name = 'cockpit-door'; group.add(door); dk.build(use, door, { shadow: (k) => k === 'white' });
-  wk.build(use, wheel, { shadow: (k) => k === 'white' });
+  wk.build(use, wheel, {});
   if (live) {
     const { p, q } = mirrorGlassPlacement(-1, 0.0052), dm = new CarMirror(MIRROR.glass[0], MIRROR.glass[1], { res: high ? [256, 112] : [128, 56], tint: 0xc9ccd2, every: 2, phase: 1, dim: 0.35, far: 400 });
     dm.position.copy(p); dm.quaternion.copy(q); dm.name = 'door-mirror-left'; door.add(dm); mirrors.push(dm);
@@ -352,15 +350,15 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
     const p = dg.attributes.position, t = dg.attributes.uv; ([[-1, -1, u0, v1], [1, -1, u1, v1], [1, 1, u1, v0], [-1, 1, u0, v0]] as const).forEach(([a, b, u, v], j) => { p.setXYZ(i * 4 + j, x + a * w / 2, y + b * h / 2, 0); t.setXY(i * 4 + j, u / SHEET.w, 1 - v / SHEET.h); });
     p.needsUpdate = true; t.needsUpdate = true;
   };
-  let speedShown = '';
+  // (with a word to say, the figures draw up smaller and make room for it)
+  let speedShown = '', big = '', wordsOn = true;
   const setSpeed = (s: string) => {
-    if (s === speedShown) return; speedShown = s;
+    if (s + wordsOn === big) return; speedShown = s; big = s + wordsOn;
     // (a figure is 136 of its cell's 168 pixels high)
-    const px = PANE.digit / 136, w = SHEET.cell * px, h = SHEET.digits * px, x0 = -(s.length - 1) / 2 * PANE.step;
-    for (let i = 0; i < 3; i++) { const n = i < s.length ? +s[i] : -1; if (n < 0) card(i, 0, 0, 0, 0, 0, 0, 0, 0); else card(i, x0 + i * PANE.step, PANE.up, w, h, n * SHEET.cell, 0, (n + 1) * SHEET.cell, SHEET.digits); }
+    const k = wordsOn ? 0.68 : 1, px = PANE.digit * k / 136, w = SHEET.cell * px, h = SHEET.digits * px, x0 = -(s.length - 1) / 2 * PANE.step * k;
+    for (let i = 0; i < 3; i++) { const n = i < s.length ? +s[i] : -1; if (n < 0) card(i, 0, 0, 0, 0, 0, 0, 0, 0); else card(i, x0 + i * PANE.step * k, wordsOn ? PANE.upWord : PANE.up, w, h, n * SHEET.cell, 0, (n + 1) * SHEET.cell, SHEET.digits); }
   };
-  const setWords = (w: string) => { if (!words.words(w) && wordsOn === !!w) return; wordsOn = !!w; const [a, b, x, y] = SHEET.words, W = PANE.w * 0.86; if (w) card(3, 0, PANE.word, W, W * (y - b) / (x - a), a, b, x, y); else card(3, 0, 0, 0, 0, 0, 0, 0, 0); };
-  let wordsOn = true;
+  const setWords = (w: string) => { if (!words.words(w) && wordsOn === !!w) return; wordsOn = !!w; const [a, b, x, y] = SHEET.words, W = PANE.strip; if (w) card(3, 0, PANE.word, W, W * (y - b) / (x - a), a, b, x, y); else card(3, 0, 0, 0, 0, 0, 0, 0, 0); };
 
   // the line: a sheet of light laid over the band, the roll above it and the white under it, coloured corner by corner.
   // Each row: where it lies up the band (or on the dash past its edges), how much of the light it carries, and whether it
@@ -415,8 +413,8 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   };
   const text = () => {
     const r = dash, mi = r.nextMi, arrow = r.turn === 'left' ? '← ' : r.turn === 'right' ? '→ ' : r.turn === 'ahead' ? '↑ ' : '';
-    setSpeed(String(Math.min(999, Math.round(Math.abs(r.mph)))));
     setWords(r.gear === 'R' ? 'Reverse' : !r.tcs && !r.abs ? 'TC and ABS off' : !r.tcs ? 'TC off' : !r.abs ? 'ABS off' : arrow && mi <= 0.5 ? (mi < 0.1 ? `${arrow}${Math.max(0, Math.round(mi * 5280 / 50) * 50)} ft` : `${arrow}${mi.toFixed(1)} mi`) : '');
+    setSpeed(String(Math.min(999, Math.round(Math.abs(r.mph)))));
   };
   const follow = (dt: number, snap: boolean) => {
     const to = (k: keyof typeof now, v: number, r: number) => { now[k] = snap ? v : damp(now[k], v, r, dt); if (Math.abs(now[k] - v) < 4e-4) now[k] = v; };
@@ -437,12 +435,12 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
     paint(); inkFor(); if ((winT += dt) >= 1 / 15) { winT = 0; text(); }
   };
   const wake = (reduced = false) => { still = reduced; wakeT = reduced ? 99 : 0; };
-  setSpeed('0'); setWords(''); follow(0, true); paint(); inkFor();
+  setWords(''); setSpeed('0'); follow(0, true); paint(); inkFor();
 
   group.userData.materials = { ...use, alu: use.trim };   // (PlayerCar.trimMaterials: Ultra's probe lights the fittings)
   group.userData.cabinFillAt = v3(DX + 0.1, BAND.y + 0.02, BAND.z + 0.12);
   group.userData.cabinFill = CABIN_FILL_NIGHT; group.userData.cabinTint = tint;
-  group.userData.cabinDay = CABIN_DAY_LEVEL; group.userData.cabinDayK = 0.42; group.userData.cabinOcc = 0.45;
+  group.userData.cabinDay = CABIN_DAY_LEVEL; group.userData.cabinDayK = 0.5; group.userData.cabinOcc = 0.45;
   group.userData.dash = { main: words };
   /** (the suite) what it shows now */
   group.userData.halo = () => ({ speed: speedShown, words: wordsOn ? words.shown : '', ink: ink ? 'light' : 'dark', waking: wakeT < WAKE, D: X1, rows: nr, hot: ROWS.findIndex((r) => r.q === HOT), xs: Xs, ...now });
