@@ -186,7 +186,7 @@ function sliceLine(pts: P2[], a: number, b: number): P2[] {
   }
   return out;
 }
-const WHITE = 0xf4f2ea, YELLOW = 0xe8b923;
+const WHITE = 0xf4f2ea, YELLOW = 0xefbc4e;   // (the double line as the drive paints it, anaheim/StreetMesh.ts: the step out of the car shows both)
 function markLine(b: Batch, pts: P2[], ys: number[] | null, off: number, w: number, hexc: number, dash?: [number, number]) {
   const o = offsetLine(pts, off);
   const put = (p: P2[]) => { if (p.length < 2) return; b.ribbon(p, w, 0.035, hexc); };
@@ -429,8 +429,8 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
         const mk = get('markings', mats.markings, { ao: false });
         if (p.cls === 'motorway' || p.cls === 'primary' || p.cls === 'secondary') {
           if (p.ow || p.cls === 'motorway') { markLine(mk, R.pts, R.ys, p.w / 2 - 0.5, 0.12, YELLOW); markLine(mk, R.pts, R.ys, -(p.w / 2 - 0.5), 0.12, WHITE); if (R.ys.every((y) => y < 0.05)) markLine(mk, R.pts, null, 0, 0.12, WHITE, [3, 9]); }
-          else { markLine(mk, R.pts, R.ys, 0.15, 0.11, YELLOW); markLine(mk, R.pts, R.ys, -0.15, 0.11, YELLOW); }
-        } else if (p.cls === 'tertiary' || p.cls === 'residential' || p.cls === 'unclassified') { markLine(mk, R.pts, R.ys, 0.12, 0.1, YELLOW); markLine(mk, R.pts, R.ys, -0.12, 0.1, YELLOW); }
+          else { markLine(mk, R.pts, R.ys, 0.15, 0.14, YELLOW); markLine(mk, R.pts, R.ys, -0.15, 0.14, YELLOW); }
+        } else if (p.cls === 'tertiary' || p.cls === 'residential' || p.cls === 'unclassified') { markLine(mk, R.pts, R.ys, 0.15, 0.14, YELLOW); markLine(mk, R.pts, R.ys, -0.15, 0.14, YELLOW); }
       }
     }
     // the piers (every mode: they hold the decks up)

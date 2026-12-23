@@ -25,6 +25,7 @@
 // the dartboards' sisal at HD and Ultra (surfaces.ts).
 // The page keeps its PRESET (quality.ts: shadows, the composer, bloom, GTAO, lights, people); this owns the materials'
 // upgrades, the grade pass and the dance lights. Nothing here allocates per frame.
+import { STEP_LIFT_GLSL, STEP_LIFT, STEP_GLARE } from '../../../game/CabinStep';
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { glowify } from '../../engine/mats';
@@ -32,7 +33,7 @@ import type { Quality } from '../../engine/mats';
 import type { Frame } from '../../engine/frame';
 import type { BarMats } from './mats';
 import { makeRelief, disposeRelief, makeSisal, type BarRelief } from './surfaces';
-import { Toon, RetroPass } from '../../engine/retro';
+import { Toon, RetroPass, STEP_LOOK } from '../../engine/retro';
 import { releaseStreakTex, type StreamLook } from '../../engine/streets';
 import { uploadAhead } from '../../engine/lot-warmup';
 import { UNIT, POOL_TABLES } from './layout';
@@ -117,10 +118,11 @@ const WORD_CREAM = new THREE.Color(1.0, 0.72, 0.46);
 // display space, after the output pass: a soft vignette, a touch of contrast, warm highlights and cool shadows, and
 // the golden hour's warmth through the frame (strongest in the light)
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uVig: { value: 0.2 }, uSplit: { value: 0.035 }, uAspect: { value: 1 }, uGold: { value: 0 }, uPunch: { value: 0 } },
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uVig: { value: 0.2 }, uSplit: { value: 0.035 }, uAspect: { value: 1 }, uGold: { value: 0 }, uPunch: { value: 0 }, uStep: { value: new THREE.Vector2() } },
   vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
-uniform sampler2D tDiffuse; uniform float uVig, uSplit, uAspect, uGold, uPunch; varying vec2 vUv;
+uniform sampler2D tDiffuse; uniform float uVig, uSplit, uAspect, uGold, uPunch; varying vec2 vUv; uniform vec2 uStep;
+${STEP_LIFT_GLSL}
 void main() {
   vec4 c = texture2D( tDiffuse, vUv );
   float l = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -130,6 +132,7 @@ void main() {
   { float lm = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); c.rgb = mix( vec3( lm ), c.rgb, 1.0 + 0.08 * uPunch ); }
   vec2 p = ( vUv - 0.5 ) * vec2( uAspect, 1.0 );
   c.rgb *= 1.0 - uVig * smoothstep( 0.35, 1.1, length( p ) * 1.25 );
+  if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as on Low)
   gl_FragColor = c;
 }`,
 };
@@ -690,7 +693,7 @@ export class BarLook {
     RIM.value.r += (open ? 0.4 : 0.12) * night; RIM.value.g += (open ? 0.27 : 0.1) * night; RIM.value.b += (open ? 0.2 : 0.12) * night;
     const s = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     this.gold = daylight > 0.2 ? s(0.36, 0.06, sunY) * s(-0.03, 0.03, sunY) : 0;
-    this.grade.uniforms.uGold.value = this.gold * 0.85;
+    this.grade.uniforms.uGold.value = this.gold * 0.85; this.grade.uniforms.uStep.value.set(STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare);
     this.grade.uniforms.uSplit.value = 0.03 + 0.03 * night;
   }
 

@@ -14,6 +14,7 @@ import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
 import { walkDoor, overRoof, insideBody } from '../../engine/car-door-walk';
 import { STEP_LOOK } from '../../engine/retro';
+import { STEP_U } from '../../../game/CabinStep';
 import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
@@ -1079,7 +1080,7 @@ async function main() {
     let hide = placeCamera(dt);
     embed?.crossing?.walk(camera, lot.door, dt);
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
-    if (embed?.crossing) { STEP_LOOK.k = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
+    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; if (gtao) gtao.blendIntensity = 1 - STEP_LOOK.k; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     updateAvatar(dt, hide);
     life.update(dt, hide);

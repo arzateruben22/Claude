@@ -296,7 +296,7 @@ function distToLine(x: number, z: number, pts: P2[]) {
   return best;
 }
 
-const WHITE = 0xf4f2ea, YELLOW = 0xe8b923;
+const WHITE = 0xf4f2ea, YELLOW = 0xefbc4e;   // (the double line as the drive paints it, anaheim/StreetMesh.ts: the step out of the car shows both)
 function line(b: Batch, pts: P2[], off: number, w: number, hex: number, dash?: [number, number]) {
   const o = offsetLine(pts, off);
   if (!dash) { b.ribbon(o, w, 0.035, hex); return; }
@@ -323,11 +323,11 @@ function roadMarkings(b: Batch, pts: P2[], cls: string, W: number, ow: boolean) 
   if (polyLen(pts) < 8) return;
   if (cls === 'secondary' || cls === 'primary') {
     if (ow) { line(b, pts, W / 2 - 0.5, 0.12, YELLOW); line(b, pts, -(W / 2 - 0.5), 0.12, WHITE); line(b, pts, 0, 0.12, WHITE, [3, 9]); return; }
-    line(b, pts, 0.15, 0.11, YELLOW); line(b, pts, -0.15, 0.11, YELLOW);
+    line(b, pts, 0.15, 0.14, YELLOW); line(b, pts, -0.15, 0.14, YELLOW);
     for (const s of [1, -1]) { line(b, pts, s * 3.8, 0.12, WHITE, [3, 9]); line(b, pts, s * 7.6, 0.12, WHITE, [3, 9]); line(b, pts, s * 11.2, 0.14, WHITE); }
     return;
   }
-  if (cls === 'residential' || cls === 'unclassified' || cls === 'tertiary') { line(b, pts, 0.12, 0.1, YELLOW); line(b, pts, -0.12, 0.1, YELLOW); }
+  if (cls === 'residential' || cls === 'unclassified' || cls === 'tertiary') { line(b, pts, 0.15, 0.14, YELLOW); line(b, pts, -0.15, 0.14, YELLOW); }
 }
 function crosswalkStripes(b: Batch, walk: Batch, pts: P2[], onRoad: (x: number, z: number) => boolean) {
   // continental stripes: 0.6 m bars every 1.2 m along the crossing, 3 m long (parallel to the traffic)

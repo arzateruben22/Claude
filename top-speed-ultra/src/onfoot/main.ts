@@ -12,6 +12,7 @@ import { sampleFigures, type FigureSample } from './engine/figure-probe';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
 import { walkDoor, overRoof, insideBody } from './engine/car-door-walk';
 import { STEP_LOOK } from './engine/retro';
+import { STEP_U } from '../game/CabinStep';
 import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
@@ -872,7 +873,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     else { const c = player.camera(camera); hideAvatar = c.hide; if (player.view === 'third' && !c.hide) overRoof(camera, mine.collider); }
     embed?.crossing?.walk(camera, lot.door, dt);
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hideAvatar = true;
-    if (embed?.crossing) { STEP_LOOK.k = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
+    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     person?.signature?.(!hideAvatar && player.view === 'third');
     if (person) person.group.visible = true;
