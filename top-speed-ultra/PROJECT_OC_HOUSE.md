@@ -16,7 +16,7 @@ Each print adds one level when collected and one more the first time you hang it
 
 ## One economy
 
-Prints cost no cash, Style Credits or Ultra Gems. The studio makes no changes to After Hours Case prizes, odds, counters or guarantees. The same 13+ rule applies to paid cases, with a parent’s or guardian’s yes under 18. US only, unavailable in Belgium. The store remains in test mode.
+Prints cost no cash, Style Credits or Ultra Gems. The studio makes no changes to After Hours Case prizes or odds (cases have no counters or guarantees since 2026-12-23). The same 13+ rule applies to paid cases, with a parent’s or guardian’s yes under 18. US only, unavailable in Belgium. The store remains in test mode.
 
 The existing active-mile count supplies progress. A local preference holds the wall selections and first-hanging history separately for each guest or account. Saved selections cannot unlock art. The book recognizes the four old preview grants if present but issues none. During an account refresh, saving another room preserves temporarily hidden choices.
 
