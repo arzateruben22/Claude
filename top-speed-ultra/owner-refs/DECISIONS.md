@@ -2210,6 +2210,11 @@ Owner's words: "Have the new streets been added like having 4 lanes and la Palma
 asap!!". So ChatGPT's ten streets (La Palma, Euclid and Brookhurst new) go live as soon as they pass, split over several chats. Lane counts stay as decided on
 2026-12-21 (real counts, 4 only where the real street has it); the new streets' counts are estimates, and the owner was asked to name any real 4-lane stretch.
 
+## Go for the new streets (2026-12-22, 5:38 PM PT)
+
+Owner's words: "push the streets live once they pass". So the ten streets go on both links as soon as their checks pass, after tonight's update, without
+asking again. ChatGPT's Vega & Vinnie's lot and the Studio house share that branch and go with them if they pass too.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
