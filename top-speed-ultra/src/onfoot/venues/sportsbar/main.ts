@@ -1148,7 +1148,7 @@ async function main(page: Embed, options: MountOptions) {
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
     if (frames) barLook.bakeStep();
-    else if (embed?.crossing) uploadAhead(renderer, scene, camera);   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
+    else if (embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     render();
     // The guard used to read pixels back at once, which waits for the GPU to finish the frame. On the first walking frame that
     // frame holds every first draw and pipeline compile: 13 s of main thread at Ultra on the suite's software GPU
