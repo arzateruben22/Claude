@@ -1,5 +1,25 @@
 # Project OC: progress log
 
+## 2026-12-22, 11:13 PM PT: v101 live on both links
+
+Code dfedc7f73 (main 1798010021-a530, Vega & Vinnie's direct 1798010024-b375). The Schefller inside (lobby, lift, five
+floors, stairs) with its rooftop and the Rooftop Key (test mode), the corner sign's second pass, shorter get-out stalls,
+online rooms for 100 built but switched off.
+
+- Tests on the release build: boot + venues 48/48, pursuit 21/21, store 19/19, cops-robbers with the store 35/36 on the
+  first run, transitions PASS, menu-layers all passed at 390x844 and 844x390, vv-title passed, both three-file pages open.
+  From The Schefller's own chat on the join: rooms HD 35/35, rooftop-key 12/12, ledger 26/26, tempesta-cases 9/9.
+- The one first-run failure was the test's sample case: it was issued before the Rooftop Key, so the page rightly showed
+  that case's odds and a new case's. The sample now holds the key (a1a1698d9); no limit changed.
+- One review of the joined code (two reviewers): no blocker. Open: from the roof deck the corner sign's upper part is not
+  drawn. A live server must be redeployed with this build (Rooftop Key in the shared rules).
+- Not run on this build: the full suite, anaheim-park, phone budgets, the corner sign's tests. No real iPhone. The
+  Schefller's own no-gap-over-250-ms check still fails on the software renderer (roof HD 617 ms, getting out on Low 2,650).
+- Left out: the car doors' final polish (claude/v101-doors-try 75bf2f787). The look at the step was 55 degrees down, about
+  half a second of plain asphalt, against the brief's "never looking straight down" (limit 35). In repair on
+  claude/getout-doors-v101-2026-12-22, with the roof deck's sign.
+- Left out: Autopilot + gems (Pursuit chat, in repair: a leaning thumb at the hand-over can crash the car; rings vanish early).
+
 ## The Schefller's inside and roof on v101-try · 2026-12-22 10:46 PM PT · `claude/schefller-on-v101-2026-12-22`
 
 Joined with `claude/v101-try` at a35ddb85e (v100, the taller corner sign, shorter get-out stalls, online rooms switched off). Build tested: 18bb1551e; later commits change tests and notes only.
