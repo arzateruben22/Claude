@@ -723,7 +723,7 @@
   Ops.onPaid("order", async function (ctx, tx, payment, seen) {
     await tx.lock(KITCHEN);
     const order = await tx.get("orders", seen.id); // it may have been given up while this waited for the lock
-    if (order.status === "cancelled") return moneyBack("This order was cancelled.");
+    if (order.status === "cancelled") return moneyBack("This order was canceled.");
     if (order.status === "expired") return paidTooLate(ctx, tx, order);
     if (order.status !== "pending") return linkPaid(ctx, tx, payment, order);
     await paidInTime(ctx, tx, order);
@@ -761,7 +761,7 @@
     if (order.status === "pending") Ops.stop("not_ready", "This order is not paid yet. Nothing was charged, and it closes by itself in a few minutes.");
     if (order.status === "expired") Ops.stop("not_allowed", "This order was never paid, so there is nothing to cancel.");
     if (order.status === "picked_up") Ops.stop("not_allowed", by === "shop" ? "This order was picked up. Refund the payment instead." : "This order was already picked up.");
-    Ops.stop("not_allowed", "We have started on your order, so it can not be cancelled here. " + callUs(ctx));
+    Ops.stop("not_allowed", "We have started on your order, so it can not be canceled here. " + callUs(ctx));
   }
 
   async function cancelRow(ctx, tx, id, how) {
@@ -1137,7 +1137,7 @@
     const order = await tx.get("orders", args.id);
     // An order nobody paid for does not exist for the kitchen.
     if (!order || ["pending", "expired"].includes(order.status)) Ops.stop("not_found", "We could not find that order.");
-    if (order.status === "cancelled") Ops.stop("conflict", "This order was cancelled.");
+    if (order.status === "cancelled") Ops.stop("conflict", "This order was canceled.");
     const away = STEPS.indexOf(args.status) - STEPS.indexOf(order.status);
     if (Math.abs(away) > 1) Ops.stop("conflict", "An order moves one step at a time. This one is at \"" + order.status.replace("_", " ") + "\" now.", "status");
     if (args.pay) await payAtCounter(ctx, tx, order, args.pay, args.expectCents);
@@ -1201,7 +1201,7 @@
     add(order.ready_at, "ready", "Ready");
     add(order.done_at, "picked_up", "Picked up");
     const ended = marks.find((mark) => mark.action === "order.cancelled");
-    const who = ended && ended.detail.by === "client" ? "Cancelled by the customer" : "Cancelled by the shop";
+    const who = ended && ended.detail.by === "client" ? "Canceled by the customer" : "Canceled by the shop";
     add(order.cancelled_at, "cancelled", who + (order.cancel_reason ? ": " + order.cancel_reason : ""), ended && ended.staff_id);
     return events.sort((a, b) => a.at - b.at);
   }

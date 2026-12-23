@@ -1328,9 +1328,9 @@ test("cancelled before the first email has gone out: nobody reads afterwards tha
   await rig.ok("manage.cancel", { token: linked.token });
   await rig.sweep();
   const subjects = (person) => rig.mail.filter((mail) => mail.to === person).map((mail) => mail.subject).sort();
-  assert.deepEqual(subjects(made.row.contact.email), ["A refund from Test Barbers: $20", "Your visit to Test Barbers is cancelled"]);
-  assert.deepEqual(subjects(linked.booking.contact.email), ["Your visit to Test Barbers is cancelled"], "and no link that does not work");
-  assert.ok(subjects("desk@example.com").every((subject) => subject.includes("Booking cancelled")), subjects("desk@example.com").join());
+  assert.deepEqual(subjects(made.row.contact.email), ["A refund from Test Barbers: $20", "Your visit to Test Barbers is canceled"]);
+  assert.deepEqual(subjects(linked.booking.contact.email), ["Your visit to Test Barbers is canceled"], "and no link that does not work");
+  assert.ok(subjects("desk@example.com").every((subject) => subject.includes("Booking canceled")), subjects("desk@example.com").join());
   await rig.check();
 });
 

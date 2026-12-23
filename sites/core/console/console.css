@@ -275,7 +275,8 @@ button.k-row__hit:active, a.k-row__hit:active { background: var(--press); }
 .k[data-size=tablet] .k-sheet, .k[data-size=tablet] .k-slip { padding-inline: 1.25rem; }
 
 .k:is([data-size=two], [data-size=three]) { height: 100vh; height: 100dvh; overflow: hidden; --day: 23.75rem; }
-.k[data-size=three] { --day: 27.5rem; }
+/* Three columns start at 80rem. From there to 90rem the outer two grow and the middle one keeps its 37.5rem. */
+.k[data-size=three] { --day: clamp(22.5rem, calc(22.5rem + (100vw - 80rem) * .5), 27.5rem); --beside: clamp(20rem, calc(20rem + (100vw - 80rem) * .5), 25rem); }
 .k:is([data-size=two], [data-size=three]) .k-cover { padding-left: max(var(--side), 16vw); overflow-y: auto; }
 .k:is([data-size=two], [data-size=three]) .k-top { display: grid; grid-template-columns: calc(var(--day) - 1rem) auto 1fr auto; gap: 0 2rem; height: 4rem; border-bottom: 2px solid var(--ink); }
 .k-top ul { display: flex; gap: 2rem; }
@@ -288,8 +289,8 @@ button.k-row__hit:active, a.k-row__hit:active { background: var(--press); }
 .k-cols { flex: 1; }
 .k:is([data-size=two], [data-size=three]) .k-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); max-width: 105rem; width: 100%; }
 .k[data-list] .k-cols { grid-template-columns: var(--day) minmax(0, 1fr); }
-.k[data-list][data-side] .k-cols { grid-template-columns: var(--day) minmax(37.5rem, 1fr) 25rem; }
-.k[data-side]:not([data-list]) .k-cols { grid-template-columns: minmax(0, 1fr) 25rem; }
+.k[data-list][data-side] .k-cols { grid-template-columns: var(--day) minmax(0, 1fr) var(--beside); }
+.k[data-side]:not([data-list]) .k-cols { grid-template-columns: minmax(0, 1fr) var(--beside); }
 .k:is([data-size=two], [data-size=three]) .k-col { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .k:is([data-size=two], [data-size=three]) .k-col + .k-col { border-left: 1px solid var(--hair); }
 .k:is([data-size=two], [data-size=three]) .k-pane, .k:is([data-size=two], [data-size=three]) .k-col--side { overflow-y: auto; flex: 1; min-height: 0; }

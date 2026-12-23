@@ -2698,7 +2698,7 @@
     if (row.status === "arrived") return row.arrivedAt ? "Here since " + at.label(row.arrivedAt, "time") : "Here now";
     if (row.status === "done") return "Finished";
     if (row.status === "no_show") return "Didn’t show up";
-    if (row.status === "cancelled") return "Cancelled";
+    if (row.status === "cancelled") return "Canceled";
     if (at.core.time.today() !== at.core.time.parts(row.start).date) return at.label(row.start, "day") + ", " + at.label(row.start, "time");
     if (minutes < 0) return firstName(row.name) + " was due " + (minutes > -60 ? plural(-minutes, "minute") + " ago" : "at " + at.label(row.start, "time"));
     return "Next at " + at.label(row.start, "time") + (minutes === 0 ? ", now" : minutes < 60 ? ", in " + plural(minutes, "minute") : "");
@@ -3371,9 +3371,9 @@
       return {
         head: "Cancel " + possessive(who) + " visit." + (keeps ? " The shop keeps" : back ? " Goes back" : ""), cents: keeps ? outcome.feeCents : back || null,
         expect: outcome.feeCents, op: "booking.cancel", args: function (state) { return Object.assign({ id: id, by: by, fee: fee || "policy" }, state.reason ? { reason: state.reason } : {}); },
-        doing: "Cancelling", back: "Go back, change nothing", button: button, free: !keeps && !back,
+        doing: "Canceling", back: "Go back, change nothing", button: button, free: !keeps && !back,
         rows: [
-          ["When", at.label(row.start, "day") + ", " + at.label(row.start, "time") + (policy && policy.cancelBy && by === "client" ? ". Free cancelling " + (policy.cancelBy < at.now() ? "ended " : "until ") + at.label(policy.cancelBy, "day") + ", " + at.label(policy.cancelBy, "time") : "")],
+          ["When", at.label(row.start, "day") + ", " + at.label(row.start, "time") + (policy && policy.cancelBy && by === "client" ? ". Free canceling " + (policy.cancelBy < at.now() ? "ended " : "until ") + at.label(policy.cancelBy, "day") + ", " + at.label(policy.cancelBy, "time") : "")],
           letGo ? "You’re letting the fee go this time." : by === "shop" ? "Everything goes back when the shop cancels. No fee." : keeps ? null : outcomeWords(at, outcome),
           keeps ? agreedWords(at, now) : null, outcome.releaseHold ? "The hold on the card is let go." : null, outcome.returnCredit ? "The visit they had goes back to them." : null, toldRow(now)
         ],
@@ -3381,7 +3381,7 @@
         draw: by === "shop" ? function (state, slip_, ui) { return ui.box({ name: "cancel-reason", label: "Why? They read this.", type: "text", max: 200, on: function (value) { state.reason = value.trim(); } }); } : null,
         second: keeps && at.me.can.waiveFee ? { say: "Let the fee go", slip: function () { return cancelBuild(at, got, "client", "none"); } } : null,
         look: function () { return wasCancelled(at, id, "cancelled"); },
-        done: function (answer) { return { say: "Cancelled." + (answer.money && answer.money.text ? " " + answer.money.text : ""), more: answer.link ? "The card said no, so " + who + " got a link to pay." : null }; }
+        done: function (answer) { return { say: "Canceled." + (answer.money && answer.money.text ? " " + answer.money.text : ""), more: answer.link ? "The card said no, so " + who + " got a link to pay." : null }; }
       };
     });
   }

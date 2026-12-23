@@ -1134,10 +1134,10 @@
   function checkMayCancel(ctx, row, by) {
     if (row.status === "expired") Ops.stop("expired", SAY.notHeld);
     if (by === "shop" || isStaff(ctx)) {
-      if (!["pending", "confirmed", "arrived"].includes(row.status)) Ops.stop("not_allowed", "This visit is over, so it can not be cancelled.");
+      if (!["pending", "confirmed", "arrived"].includes(row.status)) Ops.stop("not_allowed", "This visit is over, so it can not be canceled.");
       return;
     }
-    if (!can(ctx, row).cancel) Ops.stop("not_allowed", "This visit has started or is over, so it can not be cancelled here. Please contact us.");
+    if (!can(ctx, row).cancel) Ops.stop("not_allowed", "This visit has started or is over, so it can not be canceled here. Please contact us.");
   }
 
   /* Somebody went back from the payment step. That is no cancellation: Ops.giveUp lets go of the time, the payment and
@@ -1199,7 +1199,7 @@
     await tx.release(row.id);
     // A free cancel also gives back a code that works once.
     if (gift > 0 || result.returnCredit || result.free) await Ops.value.giveBack(ctx, tx, { booking_id: row.id, giftCents: gift, credit: result.returnCredit === true });
-    await dropQueued(ctx, tx, row.id, BEFORE_VISIT, "the visit was cancelled", ["booking", "move", "change"]);
+    await dropQueued(ctx, tx, row.id, BEFORE_VISIT, "the visit was canceled", ["booking", "move", "change"]);
     if (!wasPending) { // nobody was told about a booking that was never finished
       const data = { by: how.by };
       if (how.waived) data.fee = "none";

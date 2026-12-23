@@ -79,7 +79,7 @@
     overTip: "That tip is above the largest tip choice.",
     wrongCard: "That card can not be used for this booking.",
     holdGone: "The hold on the card has ended, so there is nothing to take. Charge the saved card or send a pay link.",
-    noVisit: "This was cancelled, so there is nothing to pay for. Your money is on its way back.",
+    noVisit: "This was canceled, so there is nothing to pay for. Your money is on its way back.",
     feeGone: "The shop let this fee go. Your money is on its way back.",
     undone: "That was just taken while you were paying. Your money is on its way back.",
     // To the owner, about a refund. A customer never reads these.

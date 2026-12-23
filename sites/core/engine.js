@@ -3689,7 +3689,7 @@
     insufficient_funds: "The card did not have enough money on it.",
     expired_card: "The card has expired.",
     authentication_required: "The bank wants you to approve it yourself.",
-    cancelled: "It was cancelled.",
+    cancelled: "It was canceled.",
     shop_cancelled: "We had to cancel it.",
     slot_taken: "Someone else took the time while the payment went through.",
     refund: "", hold: "", card_setup: ""
@@ -3713,7 +3713,7 @@
   }
 
   function lateWords(d) {
-    return "It is the fee for cancelling " + subjectWords(d) + " after the time to cancel for free had passed.";
+    return "It is the fee for canceling " + subjectWords(d) + " after the time to cancel for free had passed.";
   }
 
   function missedWords(d) {
@@ -3897,9 +3897,9 @@
       const isShop = d.by === "shop";
       const was = d.when ? " on " + d.when : "";
       return {
-        subject: "Your " + d.visitTo + d.shop + " is cancelled",
-        body: [isShop ? "We are sorry. " + d.shop + " had to cancel your " + d.visit + was + "." : "Your " + d.visitTo + d.shop + was + " is cancelled.", d.reason, d.outcome, d.ref && "Reference: " + d.ref, linkLine("Book another time", data, "site")],
-        sms: [isShop ? "We are sorry, we had to cancel your " + d.visit + was + "." : "Your " + d.visit + was + " is cancelled.", d.outcome], act: "Book again", link: "site"
+        subject: "Your " + d.visitTo + d.shop + " is canceled",
+        body: [isShop ? "We are sorry. " + d.shop + " had to cancel your " + d.visit + was + "." : "Your " + d.visitTo + d.shop + was + " is canceled.", d.reason, d.outcome, d.ref && "Reference: " + d.ref, linkLine("Book another time", data, "site")],
+        sms: [isShop ? "We are sorry, we had to cancel your " + d.visit + was + "." : "Your " + d.visit + was + " is canceled.", d.outcome], act: "Book again", link: "site"
       };
     },
     booking_on_the_way: (d, data) => ({
@@ -3996,9 +3996,9 @@
     order_cancelled: (d, data) => {
       const isShop = d.reasonCode === "shop_cancelled";
       const order = "your order" + (d.number ? " " + d.number : "");
-      const first = isShop ? "We are sorry, we had to cancel " + order + "." : capital(order) + " is cancelled.";
+      const first = isShop ? "We are sorry, we had to cancel " + order + "." : capital(order) + " is canceled.";
       return {
-        subject: "Order" + (d.number ? " " + d.number : "") + " at " + d.shop + " is cancelled",
+        subject: "Order" + (d.number ? " " + d.number : "") + " at " + d.shop + " is canceled",
         body: [first, isShop ? "" : d.reason, block("Money:", d.money), linkLine("Your order", data, "order")],
         sms: [first, isShop ? "" : d.reason, data.cents > 0 ? d.cents + " is refunded." : ""], act: "Your order", link: "order"
       };
@@ -4122,11 +4122,11 @@
   // What the shop is told, by data.what: a title for the subject, and what it means or what to do about it.
   const ALERTS = {
     booking: news("New booking", "It is in your calendar."),
-    cancel: news("Booking cancelled", (d) => (d.by === "shop" ? "It was cancelled by the shop." : d.by === "client" ? "The customer cancelled." : "The visit is off.") + " The time is free again."),
+    cancel: news("Booking canceled", (d) => (d.by === "shop" ? "It was canceled by the shop." : d.by === "client" ? "The customer canceled." : "The visit is off.") + " The time is free again."),
     move: news("Booking moved", "The customer chose the new time below."),
     change: news("Booking changed", "The customer changed how many are coming. The new number is below."),
     order: news("New order", "It came in from the site."),
-    order_cancel: news("Order cancelled", "The customer cancelled it before you started. There is nothing to make."),
+    order_cancel: news("Order canceled", "The customer canceled it before you started. There is nothing to make."),
     gift: news("Gift card sold", "It is delivered by itself. There is nothing you need to do."),
     pack: news("Pack sold", "The visits are in the customer's account."),
     plan: news("New plan", "The customer is a member from now on. The next bills are charged on their own."),
@@ -4149,7 +4149,7 @@
     hold_lapsed: trouble("A card hold ran out", "The amount below is not held on the customer's card any more."),
     hold_stuck: trouble("A card hold could not be charged or let go", "Please look at it in Stripe. The amount may still be held on the customer's card."),
     charge_unknown: trouble("A charge may or may not have gone through", "We got no answer about it. Look in Stripe before you charge the customer again."),
-    fee_undecided: trouble("A late fee is waiting for you to decide", "The visit was cancelled late and the fee below was not charged. Please choose whether the customer pays it."),
+    fee_undecided: trouble("A late fee is waiting for you to decide", "The visit was canceled late and the fee below was not charged. Please choose whether the customer pays it."),
     give_back_cash: trouble("Money to give back by hand", "It was paid at the counter, so it can not go back by itself. Please give the customer the amount below.")
   };
 

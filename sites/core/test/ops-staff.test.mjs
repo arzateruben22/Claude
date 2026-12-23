@@ -1580,7 +1580,7 @@ test("two people press at once: the second one's press is checked against what t
   // Cancelled by one, moved by the other: a sentence that says what happened.
   rig.clock.set("2027-01-12 10:01");
   const no = await press("admin.booking.move", { id: free.id, slot: { start: rig.at("2027-01-14 10:00"), resourceId: "ana" } }, rig.staff, () => rig.ok("admin.booking.cancel", { id: free.id, by: "shop" }, other));
-  assert.match(no.error.message, /cancelled/);
+  assert.match(no.error.message, /canceled/);
   await rig.check();
 });
 
@@ -1634,8 +1634,8 @@ test("a Saturday with 40 visits and two people pressing buttons on the same ones
   };
   // What a person reads when it does not go through. Anything else is a sentence nobody has looked at.
   const PLAIN = [
-    /^This (?:booking is cancelled|booking is marked as a no-show|customer has arrived|customer has not arrived yet|visit is finished)\.$/,
-    /^Nothing is due any more\.$/, /^This visit is over, so it can not be cancelled\.$/, /^We are closed then\. Pick another time\.$/,
+    /^This (?:booking is canceled|booking is marked as a no-show|customer has arrived|customer has not arrived yet|visit is finished)\.$/,
+    /^Nothing is due any more\.$/, /^This visit is over, so it can not be canceled\.$/, /^We are closed then\. Pick another time\.$/,
     /^That visit has not started yet\. It is at (?:Sat, Jan 9|Wed, Jan 13) at /, /^That visit is on Wed, Jan 13\. Move it first if they are here now\.$/,
     /^That time was just taken\. Here (?:are the next (?:two|three)|is the next one)\.$/,
     /^There is no card on file for this booking\. Send a pay link instead\.$/, /^The most that can be added as a tip on this card is \$/, /^No more tip can be added on this card\./,

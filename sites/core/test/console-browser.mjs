@@ -454,7 +454,7 @@ walk("cancel late: the fee, and the way without one", async (t) => {
   await shop.tap("Let the fee go");
   await shop.sees("You’re letting the fee go this time.");
   await shop.charge("Cancel and return " + cash(fee));
-  await shop.sees(/^Cancelled\./);
+  await shop.sees(/^Canceled\./);
   const after = await shop.core("booking.get", { id: row.id });
   assert.equal(after.booking.status, "cancelled");
   assert.equal(after.payments.find((one) => one.kind === "deposit").refundedCents, fee);

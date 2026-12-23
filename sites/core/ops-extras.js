@@ -232,7 +232,7 @@
 
   /* Why this voucher can not be used now, or null. */
   function whyNot(ctx, voucher) {
-    if (voucher.status === "void") return "This code was cancelled and no longer works.";
+    if (voucher.status === "void") return "This code was canceled and no longer works.";
     if (voucher.status === "frozen") return "This code is on hold. Please ask the shop about it.";
     if (isOver(voucher, ctx.now())) return "This code ended on " + dayWords(ctx, voucher.expires_at) + ".";
     if (!hasLeft(voucher)) return "Nothing is left on this code.";
@@ -1409,7 +1409,7 @@
 
   /* The sentence that says why not, or null. */
   async function whyNotCancel(ctx, store, purchase) {
-    if (purchase.kind !== "code") return "This can not be cancelled here. Please ask the shop.";
+    if (purchase.kind !== "code") return "This can not be canceled here. Please ask the shop.";
     if (!ctx.config.passes || ctx.config.passes.selfRefund !== true) return "Please ask the shop about a refund.";
     if (purchase.status === "refunded") return "This was refunded already.";
     if (purchase.status !== "paid") return "There is nothing to refund here.";
@@ -1418,7 +1418,7 @@
     for (const voucher of vouchers) {
       const moves = await store.find("voucher_moves", { voucher_id: voucher.id });
       const issued = moves.find((row) => row.reason === "issued");
-      if (voucher.status !== "active" || !issued || moves.some((row) => row.reason === FREE_USE) || voucher.uses_left !== issued.delta_uses || voucher.balance_cents > 0) return "A part of this was used, so it can not be cancelled here. Please ask the shop.";
+      if (voucher.status !== "active" || !issued || moves.some((row) => row.reason === FREE_USE) || voucher.uses_left !== issued.delta_uses || voucher.balance_cents > 0) return "A part of this was used, so it can not be canceled here. Please ask the shop.";
       if (shop && shop.live_queue && (await root.CoreOps.line.place(ctx, shop.live_queue, voucher.id))) return "You are in line now. Please talk to the person at the counter.";
     }
     return null;

@@ -962,7 +962,7 @@
 
   function cannotMove(at, row) {
     if (row.status === "confirmed") return null;
-    return { arrived: at.first(row.name) + " is already here. Undo the check-in first.", done: "This visit is finished.", cancelled: "This visit is cancelled.", no_show: "This visit is marked as a no-show." }[row.status] || "This visit cannot be moved now.";
+    return { arrived: at.first(row.name) + " is already here. Undo the check-in first.", done: "This visit is finished.", cancelled: "This visit is canceled.", no_show: "This visit is marked as a no-show." }[row.status] || "This visit cannot be moved now.";
   }
 
   function drawMove(at, got) {
@@ -1522,7 +1522,7 @@
       body.push(ui.p(data.isShut ? day + " is closed already, and nobody is booked." : "Nobody is booked. Nothing has to be moved."));
       return { title: "Close a day", body: body, slab: data.isShut ? null : { say: (state.who === "all" ? "Close " + (day === "Today" ? "today" : day) : nameOf(state.who) + " is off " + (day === "Today" ? "today" : "on " + day)), doing: "Closing", do: function () { return keepThem(at, state, args, day); } } };
     }
-    body.push(ui.p(at.plural(booked.length, "person is", "people are") + " booked. " + (data.preview.returnsCents ? "Cancelling " + (booked.length === 1 ? "it" : "them") + " returns " + at.exact(data.preview.returnsCents) + "." : "Nothing would go back, because nothing is paid.")),
+    body.push(ui.p(at.plural(booked.length, "person is", "people are") + " booked. " + (data.preview.returnsCents ? "Canceling " + (booked.length === 1 ? "it" : "them") + " returns " + at.exact(data.preview.returnsCents) + "." : "Nothing would go back, because nothing is paid.")),
       ui.rows(booked.map(function (one) { return { key: "booked-" + one.id, left: at.label(one.start, "time"), name: one.client || "Walk-in", go: ["visit", one.id] }; })),
       ui.head("What happens to them?"),
       ui.rows([
@@ -1560,7 +1560,7 @@
         draw: function (now_, slip, ui) { why = ui.box({ name: "why", label: "Why?", value: now_.reason || state.reason || "", need: "Type a reason. It goes into the email.", max: 300, on: function (value) { now_.reason = value; } }); return why; },
         rows: ["Everyone gets an email today with the reason you type."],
         sum: now.bookings.map(function (one) { return [at.label(one.start, "time") + ", " + (one.client || "Walk-in"), one.returnsCents]; }).concat([["Goes back", now.returnsCents]]),
-        button: "Cancel " + visits + (now.returnsCents ? " and return " + at.exact(now.returnsCents) : ""), doing: "Cancelling", back: "Go back, change nothing",
+        button: "Cancel " + visits + (now.returnsCents ? " and return " + at.exact(now.returnsCents) : ""), doing: "Canceling", back: "Go back, change nothing",
         done: function (answer) { showDay(at, state.date); return { say: answer.message, alert: answer.failed.length > 0, more: answer.failed.map(function (one) { return (one.client || "Walk-in") + ", " + at.label(one.start, "time") + ", is still booked."; }).concat(answer.returnsCents ? [at.exact(answer.returnsCents) + " goes back."] : []) }; }
       };
     });

@@ -937,7 +937,7 @@
     if (row.cancelled_at) {
       const byCustomer = ["client", "customer", "public"].includes(row.cancelled_by);
       const who = marks.filter((mark) => mark.action === "admin.booking.cancel" && !(mark.detail || {}).failed).pop();
-      add(row.cancelled_at, "cancelled", (byCustomer ? "Cancelled for the customer" : "Cancelled by the shop") + (row.cancel_reason ? ": " + row.cancel_reason : ""), who ? staffName(who.staff_id) : byCustomer ? customer : null);
+      add(row.cancelled_at, "cancelled", (byCustomer ? "Canceled for the customer" : "Canceled by the shop") + (row.cancel_reason ? ": " + row.cancel_reason : ""), who ? staffName(who.staff_id) : byCustomer ? customer : null);
     }
     const rank = (event) => (FIRST_KINDS.includes(event.kind) ? FIRST_KINDS.indexOf(event.kind) : FIRST_KINDS.length);
     return events.sort((a, b) => a.at - b.at || rank(a) - rank(b));
@@ -1008,7 +1008,7 @@
 
   const FROM = { arrived: ["confirmed"], done: ["confirmed", "arrived"], confirmed: ["arrived", "done"] };
   const STATE_WORDS = {
-    pending: "The customer has not finished booking this yet.", expired: "This booking was never finished.", cancelled: "This booking is cancelled.",
+    pending: "The customer has not finished booking this yet.", expired: "This booking was never finished.", cancelled: "This booking is canceled.",
     no_show: "This booking is marked as a no-show.", confirmed: "This customer has not arrived yet.", arrived: "This customer has arrived.", done: "This visit is finished."
   };
 
@@ -1211,7 +1211,7 @@
     // Looked at with the booking as it is at that moment: someone may have moved it closer since this screen was opened.
     // Asked again, ops-book.js gives the first outcome and only finishes what a crash left undone.
     const done = await Ops.book.cancel(ctx, row, { by: args.by, fee, reason: args.reason || null, check: checked });
-    await ctx.store.tx((tx) => dropSaid(ctx, tx, row.id, "the visit was cancelled"));
+    await ctx.store.tx((tx) => dropSaid(ctx, tx, row.id, "the visit was canceled"));
     return settledAnswer(ctx, row.id, payments, done.outcome, done.link);
   }
 
@@ -1579,7 +1579,7 @@
         const now = await Ops.book.cancel(ctx, visit.row, { by: "shop", fee: "policy", reason: args.reason || null });
         done.push(now.outcome ? Object.assign(visit.view, { returnsCents: givenBack(now.outcome) }) : visit.view);
       } catch (err) {
-        if (!err || !err.coreStop) ctx.log({ level: "warn", op: "admin.day.close", code: (err && err.code) || null, message: "a visit could not be cancelled" });
+        if (!err || !err.coreStop) ctx.log({ level: "warn", op: "admin.day.close", code: (err && err.code) || null, message: "a visit could not be canceled" });
         failed.push(visit.view);   // the others still have to be told
       }
     }
@@ -1652,9 +1652,9 @@
     const day = timeText(ctx, Engine.time.toMs(args.date, 12 * 60, ctx.config.tz), "day");
     const count = plural(bookings.length, "visit", "visits");
     const words = [who + " on " + day + "."];
-    if (args.then === "cancel" && bookings.length) words.push(count + (preview ? " would be cancelled." : bookings.length === 1 ? " was cancelled." : " were cancelled."));
+    if (args.then === "cancel" && bookings.length) words.push(count + (preview ? " would be canceled." : bookings.length === 1 ? " was canceled." : " were canceled."));
     if (args.then === "keep" && bookings.length) words.push(count + (bookings.length === 1 ? " stays booked." : " stay booked."));
-    if (failed.length) words.push(plural(failed.length, "visit", "visits") + " could not be cancelled. Cancel " + (failed.length === 1 ? "it" : "them") + " by hand.");
+    if (failed.length) words.push(plural(failed.length, "visit", "visits") + " could not be canceled. Cancel " + (failed.length === 1 ? "it" : "them") + " by hand.");
     return Ops.ok({ preview, date: args.date, resourceId: args.resourceId || null, then: args.then, bookings, returnsCents: sum(bookings, (visit) => visit.returnsCents), failed, message: words.join(" ") });
   }
 

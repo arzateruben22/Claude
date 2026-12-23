@@ -266,8 +266,8 @@ h3 { font-weight: 700; font-size: 1.375rem; line-height: 1.2; }
 .yard img { display: block; width: 100%; height: 100%; }
 /* Until it comes into view the car's doors are shut: the car without them, and over it the four doors on their hinges.
    The shadows they throw come up as they swing. Once they are open this layer goes, and the picture itself is what stays. */
-.shut { position: absolute; inset: 0; visibility: hidden; }
-.is-shut .shut { visibility: visible; }
+.shut { position: absolute; inset: 0; display: none; }                    /* so its pictures are not fetched where nothing will move */
+.is-shut .shut { display: block; }
 .shut::before, .shut::after, .shut i { content: ""; position: absolute; background-image: url(img/yard-doors.webp); background-repeat: no-repeat; }
 /* yard: written by tools/yard.py */
 .shut::before { left: 39.744%; top: 11.364%; width: 36.538%; height: 53.409%; background-size: 100% 213.431%; background-position: 0 0%; }
@@ -429,6 +429,7 @@ body.is-held :is(.ask, .week, .part, .foot, .after) { opacity: .22; }
   .rates .go { grid-column: 1 / -1; order: 4; }
   .plan-list li { grid-template-columns: 1fr auto; }
   .plan-list .go-on { grid-column: 1 / -1; }
+  .plan-ask .zip label { flex: 1 0 100%; } .plan-ask .zip input { width: 5.2em; }
 }
 
 /* The sheet scrolls as one piece when its own top and bottom would leave no room for the form. */
@@ -499,7 +500,7 @@ body.is-held :is(.ask, .week, .part, .foot, .after) { opacity: .22; }
   .dates__row { gap: 8px; }
   .date { min-height: 60px; }
   .date b { font-size: 1.1875rem; } .date span { font-size: .9375rem; }
-  .turn { justify-content: flex-start; gap: 24px; }
+  .turn { justify-content: flex-start; gap: 24px; } .turn > span:empty { display: none; }
   .turn .link { font-size: 1.0625rem; }
   .near { min-height: 270px; padding: 24px var(--right) 32px var(--cx); justify-content: flex-start; }
   .near .note { max-width: 27rem; font-size: 1.125rem; line-height: 1.45; }

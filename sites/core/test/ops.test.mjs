@@ -2489,8 +2489,8 @@ test("a barber: a code, a move, a cancellation, a link, a pack, a gift", async (
   has(only(mail, "booking_confirmed").sms, "Paid: $27. Left to pay: $27.");
   await rig.ok("manage.cancel", { token: first.token });
   mail = await letters(rig);
-  has(only(mail, "refund").text, "refunded $27 for your visit on Thu, Jan 7 at 11:00 AM.", "It was cancelled.", "Banks take 5 to 10 days");
-  has(only(mail, "owner_alert").text, "Booking cancelled. The customer cancelled. The time is free again.", "Visit: Thu, Jan 7 at 11:00 AM", "Booked: Skin fade (Beard trim)");
+  has(only(mail, "refund").text, "refunded $27 for your visit on Thu, Jan 7 at 11:00 AM.", "It was canceled.", "Banks take 5 to 10 days");
+  has(only(mail, "owner_alert").text, "Booking canceled. The customer canceled. The time is free again.", "Visit: Thu, Jan 7 at 11:00 AM", "Booked: Skin fade (Beard trim)");
 
   await rig.ok("admin.booking.new", { lines: [{ id: "fade" }], slot: { start: rig.at("2027-01-13 11:00"), resourceId: "ana" }, client: rig.someone({ name: "Rosa Diaz" }), pay: "link", idem: rig.idem() }, rig.staff);
   mail = await letters(rig);
@@ -2568,7 +2568,7 @@ test("a restaurant: a table, catering, orders", async () => {
   has(only(await letters(rig), "order_received").text, "Early price: -$3.30", "Paid: ");
   await rig.ok("order.cancel", { token: tacos.token });
   mail = await letters(rig);
-  has(only(mail, "order_cancelled").text, "Your order 41 is cancelled.", "Paid: $", "Refunded: $");
+  has(only(mail, "order_cancelled").text, "Your order 41 is canceled.", "Paid: $", "Refunded: $");
   has(only(mail, "refund").text, "for your order 41.");
   await rig.ok("admin.order.new", { lines: [{ id: "torta" }], pickup: "asap", client: rig.someone({ name: "Rosa Diaz" }), pay: "none", idem: rig.idem() }, rig.staff);
   has(only(await letters(rig), "order_received").sms, "Left to pay: $11.21. You pay when you pick it up.");

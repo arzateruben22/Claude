@@ -1417,7 +1417,7 @@ test("one order with everything about it, and nothing unpaid for the kitchen", a
   assert.equal(seen.client.name, person.name);
   assert.deepEqual(seen.payments.map((row) => [row.amountCents, row.refundedCents]), [[485, 485]]);
   assert.deepEqual(seen.timeline.map((event) => event.kind).sort(), ["cancelled", "late", "making", "ordered", "paid", "refunded"].sort());
-  assert.match(seen.timeline.find((event) => event.kind === "cancelled").text, /Cancelled by the shop: Power is out/);
+  assert.match(seen.timeline.find((event) => event.kind === "cancelled").text, /Canceled by the shop: Power is out/);
   assert.equal(seen.timeline.find((event) => event.kind === "late").by, "Sam");
   assert.doesNotMatch(JSON.stringify(seen), /token_hash|ip_hash|idem|link_v/);
   const open = await begin(rig);
@@ -1984,7 +1984,7 @@ test("a day at the lunch counter: pickup times that fill up, a phone order, one 
   await rig.sweep();
   await move(rig, early.id, "picked_up");
   assert.deepEqual(mailTo(rig, early.person), ["Order 41 at Test Kitchen", "Your order 41 at Test Kitchen needs a little longer", "Order 41 is ready at Test Kitchen"]);
-  assert.deepEqual(mailTo(rig, everyone[1].person).sort(), ["A refund from Test Kitchen: " + show(everyone[1].quote.totalCents), "Order 42 at Test Kitchen", "Order 42 at Test Kitchen is cancelled"]);
+  assert.deepEqual(mailTo(rig, everyone[1].person).sort(), ["A refund from Test Kitchen: " + show(everyone[1].quote.totalCents), "Order 42 at Test Kitchen", "Order 42 at Test Kitchen is canceled"]);
 
   // Kim never opened the link and pays at the window. The link is of no use after that.
   const kim = phone.order.id;
@@ -2086,7 +2086,7 @@ test("a day at the bakery: three bakes, and things that sell out while someone i
   assert.equal((await shelf()).nextAt, rig.at("2027-01-06 07:00"));
   const list = (await rig.ok("admin.stock", {}, rig.staff)).items;
   assert.equal(list.find((item) => item.id === "concha").soldToday, 10 + 2 + 2 + 6);
-  assert.equal(list.find((item) => item.id === "cake").soldToday, 0, "it was cancelled");
+  assert.equal(list.find((item) => item.id === "cake").soldToday, 0, "it was canceled");
   await rig.ok("admin.stock.set", { id: "oreja", soldOut: true }, rig.staff);
   assert.equal((await shelf("oreja")).nextAt, null, "nobody said when");
 

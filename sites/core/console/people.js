@@ -456,7 +456,7 @@
   }
 
   function visitRow(at, visit, who, isOpen) {
-    const off = visit.status === "cancelled" ? "Cancelled" : visit.status === "no_show" ? "Didn’t show up" : null;
+    const off = visit.status === "cancelled" ? "Canceled" : visit.status === "no_show" ? "Didn’t show up" : null;
     const line = visit.visitNotes || list(visit.visit).filter(function (one) { return typeof one.value === "string" && one.value; }).map(function (one) { return one.value; })[0] || null;
     const state = at.keep.folds || {};
     const open = given(state["visit-" + visit.id]) ? state["visit-" + visit.id] : isOpen;
@@ -487,7 +487,7 @@
     // The newest photos already stand above, in their own part of the page.
     if (list(visit.photos).length) out.push(shown.includes(visit.id) ? ui.p(at.plural(visit.photos.length, "photo") + ", above.") : photoGrid(at, visit.photos, { who: who, clientId: at.id }));
     out.push(visitBill(at, visit));
-    if (visit.cancelReason) out.push(ui.p("Why it was cancelled: " + visit.cancelReason));
+    if (visit.cancelReason) out.push(ui.p("Why it was canceled: " + visit.cancelReason));
     out.push(ui.buttons([
       { key: "open-" + visit.id, say: "Open the visit", go: ["visit", visit.id] },
       visit.status === "cancelled" || visit.status === "no_show" ? null : { key: "photo-" + visit.id, say: "Add a photo", go: ["photo", visit.id, { hand: { bookingId: visit.id, clientId: at.id }, under: "clients" }] }
@@ -616,7 +616,7 @@
     if (!data.orders.length) return null;
     const most = at.keep.allOrders ? data.orders.length : 6;
     return [ui.head("Orders"), ui.rows(data.orders.slice(0, most).map(function (order) {
-      const state = { cancelled: "Cancelled", received: "New", making: "Being made", ready: "Ready" }[order.status];
+      const state = { cancelled: "Canceled", received: "New", making: "Being made", ready: "Ready" }[order.status];
       return {
         key: "order-" + order.id, left: shortDay(at, order.pickupAt || order.createdAt), name: servicesOf(order), note: ["Order " + order.number + (state ? ". " + state : ""), order.note ? "They wrote: " + order.note : null],
         right: at.isOwner ? at.money(order.paid + order.due) : null, soft: order.status === "cancelled", go: ["order", order.id]

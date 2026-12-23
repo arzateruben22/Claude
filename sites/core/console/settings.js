@@ -573,7 +573,7 @@
         const booked = coming.bookings.filter(function (one) { return one.start > at.now(); });
         if (!booked.length) return put();
         decide(at, {
-          head: at.plural(booked.length, "person is", "people are") + " booked then", say: dates.length > 1 ? "Moving or cancelling goes one day at a time." : null, bookings: booked,
+          head: at.plural(booked.length, "person is", "people are") + " booked then", say: dates.length > 1 ? "Moving or canceling goes one day at a time." : null, bookings: booked,
           actions: [{ say: "Keep them, just stop new ones", do: put }, { say: "Move or cancel them", go: ["close-day", added[0], { hand: { resourceId: person ? person.id : null } }] }]
         });
         return null;
