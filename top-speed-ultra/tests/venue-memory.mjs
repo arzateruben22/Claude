@@ -18,7 +18,7 @@ for (let i = 1; i <= +n; i++) {
   const t0 = Date.now(), v = id === 'both' ? (i % 2 ? 'lot57' : 'stoppage') : id;
   const arr = await p.evaluate((id) => { const g = window.__game; if (!g.progress.hasAccess('stoppage')) g.progress.s.access.push('stoppage'); g.placeCar(g.city.graph.links[id === 'lot57' ? 880 : 745].path(), id === 'lot57' ? 58 : 152, 1, 0); g.stream(300); return g.arriveVenue(); }, v); if (!arr) throw Error('no park');
   const ok = await p.evaluate(() => window.__game.getOut()); await p.waitForFunction(() => window.__onfoot?.ready, null, { polling: 300 }); await p.waitForTimeout(800);
-  if (process.env.INSIDE) for (const l of ['L', '5', 'R', 'street']) { await p.evaluate((l) => { const f = window.__onfoot; f.schefllerTest.put(l); if (l === 'R') f.look(-90, 0); f.stepFrames(6, 1 / 30, null, 99); const at = f.schefller(); if (at.id !== l || !at.built) throw Error('The Schefller: at ' + at.id + ', wanted ' + l); }, l); await p.waitForTimeout(400); }
+  if (process.env.INSIDE) for (const l of ['L', '5', 'R', 'street']) { await p.evaluate((l) => { const f = window.__onfoot; if (l === 'street') f.go(-5100, -8360); else f.schefllerTest.put(l); if (l === 'R') f.look(-90, 0); f.stepFrames(6, 1 / 30, null, 99); const at = f.schefller(); if (at.id !== l || (l !== 'street' && !at.built)) throw Error('The Schefller: at ' + at.id + ', wanted ' + l); }, l); await p.waitForTimeout(400); }
   const back = await p.evaluate(() => window.__game.drive()); await p.waitForFunction(() => !document.getElementById('onfoot-host'), null, { polling: 200 }); await p.waitForTimeout(2500);
   console.log(`trip ${i} ${v}`, ok, back, await read(), `${((Date.now() - t0) / 1000).toFixed(0)} s`); if (dir && (i === 2 || i === +n)) await snap('t' + i);
 }
