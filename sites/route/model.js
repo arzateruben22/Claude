@@ -685,7 +685,7 @@ void main() { if (l.y > .5) { float a = texture(things, uv, l.w).a * l.x; colour
       };
       model.follow({
         w: w, h: h, wide: wide, like: like, visit: visit, open: visit === null ? 0 : like, mode: visit === null ? "rest" : "day", ask: top, rows: rows, block: visit === null ? null : { top: -20, high: h + 40, dates: 0 }, shore: h + 480,
-        list: words, askLeft: words - (wide ? 30 : 5), nearLeft: words - 5, timesLeft: words - 5, times: visit === null ? [] : [{ y: visit }], coastParts: line(coast, wide ? 20 : 2.4, 1), roadParts: line(road, wide ? 7 : 0.6, 0.8), beachParts: null, names: [],
+        list: words - (wide ? 0 : 7), askLeft: words - (wide ? 30 : 14), nearLeft: words - (wide ? 5 : 14), timesLeft: words - (wide ? 5 : 14), times: visit === null ? [] : [{ y: visit }], coastParts: line(coast, wide ? 20 : 2.4, 1), roadParts: line(road, wide ? 7 : 0.6, 0.8), beachParts: null, names: [],
         half: wide ? 10 : 5.5, lane2: wide ? 4.2 : 3, big: wide ? 0.9 : 0.55, beach: wide ? 1 : 0.4, pier: 0, harbor: 0, lot: wide ? 0.95 : 0.8, van: wide ? 0.95 : 0.74, home: wide ? 1.2 : 0.64
       });
       model.send(visit === null ? "d1" : "h0");
