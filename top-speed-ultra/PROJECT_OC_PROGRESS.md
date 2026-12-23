@@ -1,5 +1,24 @@
 # Project OC: progress log
 
+## 2026-12-23, 9:17 AM PT: murals by day, V&V's trunks and pines (branch claude/better-clothes-2026-12-22, NOT live)
+
+Code f9d383d59, joined with v105 and the door fix at bd46ba6e1, where the tests ran. Pictures:
+`control/gfx/day-murals-2026-12-23/` (Ultra is sold separately).
+
+- Chapman, Anaheim Way, Gene Autry and the walled streets, by day, off Retro (Kit.ts): blank end walls of stalls and shops get brick,
+  a painted foot, and a mural or barred windows; none behind a shop window. Shader only: no triangles, textures or draws added.
+- Harbor, Katella, La Palma and Anaheim Blvd looked at by day, three places each: they hold up; the one thing off was the black
+  posts of the gates over the road, now painted steel (Cyber.ts; every mode and hour).
+- Disney Way is not a street you can drive in the game (only a name in the map data and on freeway signs), so nothing was done.
+- V&V: `tube()` in lot57/geom.ts was wound inside out. Palm trunks, poles and pipes there drew near black. Fixed for every place
+  that uses it (V&V, Lot 57, the Schefller's roof, the house). Pines greener. The house clock got a face and Lot 57's bins got hubs,
+  since a tube is open at its ends; those two and the Schefller's roof were not looked at in pictures.
+- One review (4 defects, 1 minor), one repair, all taken.
+- Pass on the joined build: tsc, anaheim-neon --node, neon2, neon3, neon4, frontage, people, rows, vv-court walk, venue-batches,
+  getout-doors Rossini GT on Ultra at both venues (swap 6.6 and 6.4; V&V 8.5 and 8.1, limit 9), anaheim-budget, overlap (219).
+- Venue memory unchanged in every row: V&V day 287.3 MB of 296, night and rain 280.9; Lot 57 239; studio 233.
+- Not run: the full suite, a real iPhone.
+
 ## 2026-12-23, 8:47 AM PT: v106 live on both links: smoother out of and into the car
 
 Code f4d86cb90 (main 1798044428-caab, Vega & Vinnie's direct 1798044430-6c91): `claude/doors-polish-2026-12-23` (3549e4b85) joined

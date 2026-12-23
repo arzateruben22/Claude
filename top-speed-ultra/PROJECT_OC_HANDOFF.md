@@ -20,6 +20,10 @@ best score (they do now).
 (`claude/better-clothes-2026-12-22`); the Ultra stutter in Pursuit (Pursuit chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
+## Murals by day, V&V's trunks and pines: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
+
+Code f9d383d59 on v104, joined with v105 and the door fix. Results: `PROJECT_OC_PROGRESS.md`. Disney Way is not drivable in the game.
+
 ## Neon pass 5: tested, ready to merge · December 23, 2026 · `claude/neon-pass5-2026-12-23`
 
 Neon light in the cabin, low houses on the side streets, the blossom in colour, the LED board held still in the day check. Game code
