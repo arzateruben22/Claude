@@ -1,5 +1,22 @@
 # Project OC: progress log
 
+## The Schefller, the stadium and the R from the car · 2026-12-22 ~4:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
+
+Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`. Proof, sheets and every number: `control/onfoot/schefller-car-view-2026-12-22/README.md`.
+
+**Done**
+- The sign: nothing planted on the line from the lanes to THE SCHEFLLER. Clear at 35 mph for 3.8 to 6.7 s in six of eight runs (v97: 0 to 0.6 s in all eight).
+- The night: balconies glow in their colours, more rooms lit, shops and lobby bright, light lines, washed orange piers. Baked only.
+- The Dupont (west) side: colour stacks, orange piers with blades, wide framed windows, a roofline break. The east wing as target 2.
+- The CA-57: the wall by the bowl is a low barrier, the far bowl is lit and carries its own R board.
+
+**Not met, said plainly**
+- From the seat heading west the name is clear for 2.9 s (inner lane) and 1.6 s (kerb lane): the HUD's score box lies over it. `schefller-sign-read` exits 1 for these two.
+- A flat sign's letters are a pixel or two wide from far: "every letter 4 px wide, all on screen" is 0 s before and after. A blade sign is offered, not built.
+- The plaza R is edge-on from the CA-57; the bowl's own board is what a driver sees. The bowl is small from the lanes (about 170 px).
+
+**Checks** (final build): build exit 0, artifact 16,074,285 bytes (v97 16,070,150); tsc 0; schefller-budget, -drive, -clearance (test updated for the far bowl's lit row; it failed before that), -road-light, anaheim-budget (peak 190.8 MB), anaheim-overlap-budget (226.7 MB), anaheim-art, transitions all pass; regression boot+venues 48/48; phone-budget no worse than v97. One review (6/10), one repair round.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.
