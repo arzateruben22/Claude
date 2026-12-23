@@ -137,6 +137,11 @@ if (only.includes('rooms') || only.includes('deck')) {
   }, DECK = {
     liftdoor: ['R', -4.6, -96.9, 180, -2], stepout: ['R', -4.6, -99.6, 180, -4], pool: ['R', -24, -108, 170, -10], ballpark: ['R', 3.6, -119, 149, -2], wading: ['R', -16.5, -112, 200, 0], bar: ['R', -18.6, -134.6, 125, -6], overlook: ['R', -26.5, -100.2, 143, -18], corehead: ['R', -2, -106, 0, 0], stairA: ['R', -0.5, -97.1, 180, -2], headA: ['R', -0.4, -97.3, 0, -8], stairAout: ['R', -0.6, -100.6, 0, -2], stairBout: ['R', -2, -131.2, 180, -2], tops: ['5', -1.6, -94.2, 180, 22], third: ['R', -20, -116, 150, -8, 'third'], thirdpool: ['R', -16.5, -118, 20, -4, 'third'],
   };
+  // Ultra has no budget of its own in the game (its street is drawn whole: 398 calls and 2,047,257 triangles from the pavement
+  // on 2026-12-22), so each place is held to a stated ceiling here: no place inside or on the roof may cost more than that street
+  const ULTRA = { street: [460, 2100000], lobby: [460, 2100000], lift: [180, 300000], stairs: [460, 2100000], floor: [240, 450000], roof: [460, 2100000] };
+  // the GPU memory the building may add while you are in it, MB (HD and Ultra share the 1,024-dot atlas and the finer deck)
+  const MORE = { low: 12, hd: 24, ultra: 25 }[quality];
   const { gpuMemInit } = await import('./gpu-mem.mjs'), { browser, page, errors } = await open(`${PAGE}?hint=0&quality=${quality}`, [[gpuMemInit], [haveKey]]);
   try {
     await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { polling: 300 }); assert.equal(await page.evaluate(() => window.__onfootError ?? null), null);
@@ -147,10 +152,10 @@ if (only.includes('rooms') || only.includes('deck')) {
         const f = window.__onfoot, T = f.schefllerTest; if (l === 'street') { T.put('L'); f.go(x - 5100, z - 8350); } else T.put(l, x, z); if (cat != null) T.cat(cat); f.view(view ?? 'first'); f.look(yaw, pitch); f.stepFrames(90, 1 / 30, null, 99);
         if (pre === 'ride') { f.schefllerPress('5'); f.stepFrames(62, 1 / 30, null, 99); } f.look(yaw, pitch); f.stepFrames(1, 1 / 30, null, 99); const d = f.render(); return { ...d, ...f.schefller() };
       }, v);
-      if (process.argv.includes('--shots')) await shot(page, name); seen.push(r); const b = r.budget ?? { low: [150, 250000], hd: [350, 700000], ultra: [Infinity, Infinity] }[quality];
+      if (process.argv.includes('--shots')) await shot(page, name); seen.push(r); const b = r.budget ?? { low: [150, 250000], hd: [350, 700000], ultra: ULTRA[r.state] }[quality];
       assert(r.calls <= b[0] && r.triangles <= b[1], `${r.state}: ${r.calls} calls, ${r.triangles} triangles; it may take ${b.join(' and ')}`); return `${r.state}: ${r.calls}/${b[0]} calls, ${r.triangles}/${b[1]} triangles${r.blind ? ', street not drawn' : ''}`;
     });
-    await check(`rooms ${quality}: at most 12 MB more on the GPU, all of it back when you walk away`, async () => {
+    await check(`rooms ${quality}: at most ${MORE} MB more on the GPU, all of it back when you walk away`, async () => {
       // At four in the morning, with nobody about: Diamond Boulevard's guests bring their own bodies as they come, building
       // or no building. The street is all looked at first, so what it uploads on first sight is not counted here either.
       // Two visits, so anything kept from each one shows.
@@ -158,9 +163,9 @@ if (only.includes('rooms') || only.includes('deck')) {
       await page.evaluate(() => { const f = window.__onfoot; f.setClock('Sun', 4); f.view('third'); f.stepFrames(4, 1 / 30, null, 99); f.view('first'); for (const [x, z] of [[-5172, -8436], [-5085, -8395], [-5100, -8360]]) { f.go(x, z); for (let a = 0; a < 360; a += 45) { f.look(a, 0); f.stepFrames(3, 1 / 30, null, 99); } } });
       const look = async () => { for (const v of Object.values(only.includes('deck') ? DECK : { ...VIEWS, ...DECK })) await page.evaluate(([l, x, z, yaw, pitch, view, cat]) => { const f = window.__onfoot, T = f.schefllerTest; if (l === 'street') { T.put('L'); f.go(x - 5100, z - 8350); } else T.put(l, x, z); if (cat != null) T.cat(cat); f.view(view ?? 'first'); f.look(yaw, pitch); f.stepFrames(6, 1 / 30, null, 99); }, v); return page.evaluate(() => window.__gpuMem.snap().total); };
       await look(); const before = await away(), most = await look(), after = await away(), again = (await look(), await away()), more = most - before.mb, left = after.mb - before.mb, second = again.mb - after.mb;
-      assert.equal(before.built || after.built || again.built, false, 'it stood on after you left'); assert(quality !== 'low' || more <= 12, `${more.toFixed(1)} MB more`);
+      assert.equal(before.built || after.built || again.built, false, 'it stood on after you left'); assert(more <= MORE, `${more.toFixed(1)} MB more`);
       for (const k of [left, second]) assert(k < 1.5 + (quality === 'low' ? 0 : 4), `${k.toFixed(1)} MB not given back: ${JSON.stringify([before, after, again])}`);
-      return `${more.toFixed(1)} MB more inside; left after a visit ${left.toFixed(1)} MB, after the next ${second.toFixed(1)}; geometries ${before.geo}, ${after.geo}, ${again.geo}; textures ${before.tex}, ${after.tex}, ${again.tex}`;
+      return `${more.toFixed(1)} of ${MORE} MB more inside; left after a visit ${left.toFixed(1)} MB, after the next ${second.toFixed(1)}; geometries ${before.geo}, ${after.geo}, ${again.geo}; textures ${before.tex}, ${after.tex}, ${again.tex}`;
     });
     await check(`rooms ${quality}: no errors on the page`, () => assert.deepEqual(errors, []));
   } finally { await browser.close(); }
