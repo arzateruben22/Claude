@@ -167,9 +167,10 @@ for (const dir of ['west', 'east']) for (const lane of lanes) for (const cam of 
   const clear = longest((r) => r.ok), asSeen = longest((r) => r.seen), read = longest((r) => r.legible), inView = rows.filter((r) => r.area >= 250).length * STEP, hidden = rows.filter((r) => r.area >= 250 && !r.ok).length * STEP;
   const sec = (m) => Math.round(m / V * 10) / 10;
   const bladeSecs = sec(longest((r) => r.bladeRead)), bladeFrom = rows.find((r) => r.bladeRead);
-  runs.push({ dir, lane, cam, bladeSeconds: bladeSecs, seconds: sec(clear), seenSeconds: sec(asSeen), unreached: rows.filter((r, i) => i > 0 && Math.abs(r.x - rows[i - 1].x) < 1).length, legibleSeconds: sec(read), inViewSeconds: sec(inView), coveredSeconds: sec(hidden), rows });
+  const bladeWide = sec(longest((r) => r.bladeOk && r.bw >= 4));   // (the looser measure, not judged: in clear view, letters 4 px wide)
+  runs.push({ dir, lane, cam, bladeSeconds: bladeSecs, bladeWideSeconds: bladeWide, seconds: sec(clear), seenSeconds: sec(asSeen), unreached: rows.filter((r, i) => i > 0 && Math.abs(r.x - rows[i - 1].x) < 1).length, legibleSeconds: sec(read), inViewSeconds: sec(inView), coveredSeconds: sec(hidden), rows });
   console.log(`${dir} ${lane} lane ${cam}: clear of planting ${sec(clear)} s in a row at 35 mph, ${sec(asSeen)} s as seen with the HUD's score box (in view ${sec(inView)} s, covered for ${sec(hidden)} s of it); every letter legible ${sec(read)} s`);
-  console.log(`   the corner sign: every letter legible ${bladeSecs} s in a row` + (bladeFrom ? `, first from ${Math.round(Math.abs(bladeFrom.x - (ORIGIN.x + 2.75)))} m` : ''));
+  console.log(`   the corner sign: every letter legible ${bladeSecs} s in a row` + (bladeFrom ? `, first from ${Math.round(Math.abs(bladeFrom.x - (ORIGIN.x + 2.75)))} m` : '') + `; in clear view with letters 4 px wide ${bladeWide} s`);
   console.log('   corner sign  ' + rows.map((r) => r.bladeRead ? '#' : r.bladeOk ? '+' : r.bArea >= 120 ? 'c' : '.').join(''));
   console.log('   corner sign px / share % / letter px wide x tall: ' + rows.map((r) => `${r.bArea}/${r.bShare}/${r.bw}x${r.bh}`).join(' '));
   console.log('   wall sign    ' + rows.map((r) => r.legible ? '#' : r.seen ? '+' : r.ok ? 'h' : r.why.startsWith('cov') ? 'c' : r.why.startsWith('off') ? '.' : '-').join(''));

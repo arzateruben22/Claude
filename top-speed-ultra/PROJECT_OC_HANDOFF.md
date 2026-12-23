@@ -6,6 +6,15 @@ The session that ends updates it. Inside a session, workflow scripts route agent
 model: routine work to `opus`, hard reasoning to `fable`.
 
 <<<<<<< HEAD
+## The Schefller's corner sign · December 22, 2026 · ~5:30 PM PT · built, tested, waiting to be joined
+
+Owner said yes ("2.) yes", `owner-refs/DECISIONS.md` on `claude/pursuit-one`). Branch
+`claude/schefller-car-view-2026-12-22` (v99 joined in). Done: the blade in `src/onfoot/schefller/plan.ts`
+(`SCHEFLLER.blade`), tests, pictures, one review and its repair; results in `PROJECT_OC_PROGRESS.md`. Open: the sign
+test's strict 3 s bar passes one run of eight, because masts, the signal arm and palms cross the view. What would
+lift it (not done; the one repair round is spent): a taller or closer-to-the-kerb blade, or moving the two
+street-light masts east of the corner. The owner sees pictures before it goes live. No live link updated, no PR.
+
 ## The Schefller from the car · December 22, 2026 · ~4:30 PM PT · built, waiting to be joined
 
 Owner: "No you fix them" (four weak points from the car). Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; targets `owner-refs/images/schefller-target-2026-12-22/`. Branch `claude/schefller-car-view-2026-12-22` (from v97, pushed, not merged, no live link). [Proof and numbers](control/onfoot/schefller-car-view-2026-12-22/README.md).
