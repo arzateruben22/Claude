@@ -27,6 +27,8 @@ const gripBulge = (a: number) => Math.exp(-(ang(a, 0) ** 2) / 0.22) + Math.exp(-
 // the rim's half-thickness at angle a: radial (in the wheel's plane) and axial (toward the driver)
 export const rimA = (a: number) => 0.0185 + 0.006 * gripBulge(a);
 export const rimB = (a: number) => 0.0235 + 0.006 * gripBulge(a);
+// the OC Vespera's thin wood rim, round in section: its half-thickness
+export const THIN_RIM = 0.0135;
 // where the hands hold the rim (degrees, same convention as rimAt), and the shoulders the arms come from (car frame)
 export const GRIP = {
   left: { deg: 148, shoulder: new THREE.Vector3(-0.6, 0.88, 0.24) },

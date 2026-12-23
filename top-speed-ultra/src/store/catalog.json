@@ -29,14 +29,46 @@
     "sku": "hypercar-founder",
     "name": "OC Hypercar Founder Edition",
     "kind": "pack",
+    "price_cents": 2499,
+    "currency": "usd",
+    "mode": "payment",
+    "serial": true,
+    "limit": 333,
+    "grants": ["car-oc-hyper", "plaque-founder-edition", "paint-oc-founder-silver", "graphics-ultra"],
+    "line": "The OC Hypercar with your own number, 1 to 333. Nobody else ever gets yours.",
+    "looks": [
+      { "text": "Founder Fire: flames that follow the car past 150 mph", "in_game": true, "file": "src/game/vehicle/FounderFire.ts" },
+      { "text": "A steering wheel emblem drawn from your number: 1 of 1", "in_game": true, "file": "src/preview/founder-emblem.ts" }
+    ],
+    "description": "The OC Hypercar in a run of 333. No more will ever be made. When your payment goes through, the store's server gives you the next number, from 1 to 333: the plaques on the door sill and the console read like 042 / 333. It also has Glacier Silver paint and Founder Ice lights, on this car only. Ultra graphics are included. A refunded number is retired and never sold again. It drives exactly like the regular OC Hypercar: Unleashed in Free Drive only (no clock, your Free Drive bests stay on your device, and its Unleashed runs rank on their own board), and a race tune at or under the Tempesta in Pursuit, with its ability off. It takes no garage slot and can't be sold for cash. The regular OC Hypercar is free by driving: 400 active miles and a 4:00 Heat 5 chase, with no deadline.",
+    "available": true,
+    "caveat": "2026-12-21 (owner, \"Yes 200 at that price then!\", then \"make it 333 instead of 200\"): $24.99, 333 made, ever, numbered 1 to 333 by the store's server (migration 0008), no end date (it was $9.99 and sold until March 31, 2027). `looks`: what this edition has in the game beyond its grants. A line shows in the store, and with live Stripe keys the item is sold at all, only once every line says in_game: true; switch each on when Founder Fire and the emblem are in the game, and name the emblem's file (owner-refs/briefs/founder-flames-emblem-2026-12-21.md; tools/store-check-catalog.mjs refuses a line whose file isn't there)."
+  },
+  {
+    "sku": "hypercar-regular",
+    "name": "OC Hypercar",
+    "kind": "pack",
     "price_cents": 999,
     "currency": "usd",
     "mode": "payment",
-    "window": { "until": "FOUNDER_UNTIL" },
-    "serial": true,
-    "grants": ["car-oc-hyper", "plaque-founder-edition", "paint-oc-founder-silver"],
-    "description": "The OC Hypercar, numbered by the server when you buy it: a Founder Edition plaque with your number on the sill and the console, and Glacier Silver paint with Founder Ice lights, reserved to this car. It runs Unleashed in Free Drive only: no clock, your Free Drive bests stay on your device, and its Unleashed runs and run cards are marked. In Speed Survival it runs a race tune at or under the Tempesta, with its ability off. It doesn't take a garage slot and can't be sold for cash. Sold until March 31, 2027. Earn it free by driving, or get the Founder Edition now: 400 active miles and a 4:00 Heat 5 Pursuit run unlock the standard OC Hypercar for free, forever, with no deadline; it drives exactly the same. The Founder Edition is the skip-the-drive collector version, with the numbered plaque, Glacier Silver paint and Founder Ice lights that stay its alone.",
-    "available": true
+    "grants": ["car-oc-hyper"],
+    "line": "The same car, driving exactly the same, without the number and the founder look.",
+    "description": "The OC Hypercar, in your garage. It is the same car as the Founder Edition and as the one you can earn, and it drives exactly the same: Unleashed in Free Drive only (no clock, your Free Drive bests stay on your device, and its Unleashed runs rank on their own board), and a race tune at or under the Tempesta in Pursuit, with its ability off. It has no number, no Glacier Silver paint and no Founder Ice lights. It takes no garage slot and has no end date, and it can't be sold for cash. No limit on how many are made. It is also free by driving: 400 active miles and a 4:00 Heat 5 chase, with no deadline.",
+    "available": true,
+    "caveat": "2026-12-21 (owner, \"Yes 200 at that price then!\"): the regular car beside the 333 Founder Editions, $9.99, no limit, no deadline. The car alone: no number, no founder paint or lights (the game's edition 'standard', like the earned one). Never offered to a player who has a Founder Edition, or who already has the car."
+  },
+  {
+    "sku": "ultra-graphics",
+    "name": "Ultra graphics",
+    "kind": "graphics",
+    "price_cents": 999,
+    "currency": "usd",
+    "mode": "payment",
+    "grants": ["graphics-ultra"],
+    "line": "The whole county at full detail. One payment, no subscription.",
+    "description": "Turns on Ultra, the full-detail picture: soft light, reflections, finer shadows and denser scenery. Looks only: every car, street, mode, reward, speed and score is the same in Retro Low, which stays free. One payment, no renewal. The OC Hypercar Founder Edition includes it.",
+    "available": true,
+    "caveat": "2026-12-21 (owner, \"Let's also charge ultra as an add on. Like only for that graphic mode\"; \"9.99 for the price\"; free with the $24.99 Founder Edition: \"that's a free add on\"). This line is the one place its price is written. The gate every route to Ultra asks is src/store/ultra.ts; the brief is owner-refs/briefs/ultra-graphics-addon-2026-12-21.md."
   },
   {
     "sku": "founders-package",

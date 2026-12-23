@@ -2,7 +2,7 @@ import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
 import { ORIGIN as LOT57, inVenue } from '../../onfoot/lot57/coords';
-import { onBallpark, PLAZA_PALM } from '../../onfoot/schefller/plan';
+import { inSignClear, inSignView, onBallpark, PLAZA_PALM } from '../../onfoot/schefller/plan';
 import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
 import { schefller } from './Schefller';
@@ -26,7 +26,7 @@ function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   if (graph.onReturn(x,z,pad)) return false;
   for (const road of graph.near(x,z)) {
     if (road === omit) continue;
-    const p = road.path(), q = p.project(x,z,p.len/2);
+    const p = road.path(), q = road.nearest(x,z);
     if (Math.hypot(q.s-clamp(q.s,0,p.len),q.d) < road.width + pad) return false;
   }
   return true;
@@ -63,7 +63,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops 
   // facing a nearby mapped road. Both ends of a long block still get glass.
   let front = seed%4, nearest = Infinity, facing = '';
   for (const road of g.near(x,z)) {
-    const p = road.path(), q = p.project(x,z,p.len/2);
+    const p = road.path(), q = road.nearest(x,z);
     const at = p.sample(clamp(q.s,0,p.len)), dx = at.x-x, dz = at.z-z;
     const dist = dx*dx+dz*dz;
     if (dist >= nearest) continue;
@@ -393,6 +393,8 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
   if (n%2===0) return;
   const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;
   if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) return;
+  // (no crown at the height of The Schefller's name between the lanes and the sign: plan.ts SIGN_VIEW)
+  if (inSignView(pt.x-LOT57.x,pt.z-LOT57.z)) return;
   shadeTree(b,pt.x,pt.z,h,n);
 }
 
@@ -480,6 +482,8 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       const w=road.halfWidth(s);
       const pt = p.at(s,side*(w+1.8));
       if (!clear(graph,pt.x,pt.z,1.6,road) || drivewayAt(pt.x,pt.z,1.8)) continue;
+      // Between the lanes and The Schefller's name: tall slim palms, their crowns over the parapet, and plain masts.
+      const signView = inSignView(pt.x-LOT57.x,pt.z-LOT57.z);
       if (i%3 === 1) b.lamps.push(p.at(s,side*(w-0.87)));
       verge(b,graph,road,id,side,s,i+road.id);
       if (!road.twoWay) verge(b,graph,road,id,-1,s,i+road.id+3);
@@ -488,13 +492,16 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
         (/Harbor|Katella|Clementine/.test(road.label) || (!road.label && pt.z>-9680 && pt.z<-9460));
       if (i%3 !== 1) {
         if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) continue;
-        palm(b,pt.x,pt.z,6.5+((road.id+7*i)%9)*0.61,road.id+i,resort);
+        if (inSignClear(pt.x-LOT57.x,pt.z-LOT57.z)) { /* a trunk here stands on the line from the lane to the name */ }
+        else if (signView) palm(b,pt.x,pt.z,19.2+((road.id+7*i)%5)*0.7,road.id+i,false,1.25);
+        else palm(b,pt.x,pt.z,6.5+((road.id+7*i)%9)*0.61,road.id+i,resort);
       } else {
         // The existing mast carries a fabric panel on the main resort
         // streets and stadium approaches. Leave minor roads unadorned.
         const ballpark=pt.x>-6060 && pt.x<-4220 && pt.z>-9710 && pt.z<-8090 &&
           /Katella|Gene Autry|State College|Orangewood/.test(road.label);
-        if(resort || ballpark) banners.push({x:pt.x,z:pt.z,h:pt.h+(side<0 ? Math.PI : 0),ballpark});
+        if (signView) { /* a plain mast */ }
+        else if(resort || ballpark) banners.push({x:pt.x,z:pt.z,h:pt.h+(side<0 ? Math.PI : 0),ballpark});
         // Futuristic Anaheim: elsewhere the mast carries a neon banner (every lamp on the wider streets, every
         // other one on the narrow ones).
         else if (p.lanes>=2 || (road.id+i)%2===0) {
@@ -524,6 +531,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       if (!pick && !corridor) continue;
       const q = p.at(s,side*(w+3.7));
       if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
+      if (inSignView(q.x-LOT57.x,q.z-LOT57.z)) continue;
       if (pick) pylon(b,q.x,q.z,q.h,road.id*131+i*7+side,p.at(s,side*(w-0.6)));
       else totem(b,q.x,q.z,q.h,road.id*53+i*11+side,p.at(s,side*(w-0.6)));
     }

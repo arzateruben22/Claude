@@ -47,7 +47,7 @@ try {
     for (const id of who) {
       const { page, errs } = await open(file, `char=${id}&pack=test&view=third&day=Sat&hour=${hour}&quality=${quality}`);
       const c = await page.evaluate(() => window.__onfoot.cast());
-      const ok = c.avatar === id && c.choice === id && !c.pool.includes('chad') && !c.pool.includes('chadaline') && c.notCast === 0;
+      const ok = c.avatar === id && c.choice === id && !c.pool.includes('chad') && !c.pool.includes('chadaline') && c.notCast === c.people;
       if (!ok || errs.length) bad++;
       for (const [tag, dz] of [['a', 1], ['b', -1]]) {
         await page.evaluate(([dz]) => { const o = window.__onfoot, p = o.pos(); o.view('third'); o.camera([p.x + 0.9 * dz, 1.45, p.z + 2.45 * dz, p.x, 1.0, p.z]); }, [dz]);

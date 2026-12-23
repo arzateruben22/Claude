@@ -93,6 +93,23 @@ await assert.rejects(verifyAppleNotification(refund+'A'));
 assert.equal(await verifyAppleNotification(event('TEST',null)),null);
 console.log('PASS sandbox receipt validation, account binding, renewal, restore, revocation, signed notification fixtures');
 
+// The numbered OC Hypercar (owner, 2026-12-21): the store's own ledger settles it. What Apple charged is recorded, never
+// refused, and a sandbox purchase is always marked a test, so it can't take one of the 333.
+const car = {...model,type:'Non-Consumable',price:24990,transactionId:'919200010',originalTransactionId:'919200010',
+  productId:bundle+'.hypercar_founder'};
+const carProof = {id:'919200010',originalId:'919200010',product:'hypercar_founder',purchaseAt:car.purchaseDate,revoked:false,
+  car:{cents:2499,currency:'usd',test:true}};
+assert.deepEqual(await verifyApple(signed(car),account),carProof);
+assert.deepEqual((await verifyApple(signed({...car,price:3800000,currency:'JPY'}),account)).car,{cents:380000,currency:'jpy',test:true});
+for (const bad of [{type:'Consumable'}, {environment:'Production'}, {appAccountToken:undefined}, {quantity:2},
+  {inAppOwnershipType:'FAMILY_SHARED'}, {productId:bundle+'.hypercar_regular'}, {bundleId:'unknown'}])
+  await assert.rejects(verifyApple(signed({...car,...bad}),account),/Ineligible/);
+await assert.rejects(verifyApple(signed(car),randomUUID()),/Ineligible/);
+assert.deepEqual(await verifyAppleNotification(event('ONE_TIME_CHARGE',signed(car))),{accountId:account,tx:carProof});
+assert.equal((await verifyAppleNotification(event('REFUND',signed({...car,revocationDate:now})))).tx.revoked,true);
+assert.equal(await verifyAppleNotification(event('ONE_TIME_CHARGE',signed({...car,productId:bundle+'.hypercar_regular'}))),null);
+console.log('PASS the numbered car: account-bound, once for good, any price recorded, always a test in the sandbox; the regular car is left to the phone');
+
 const client = await load('src/store/iap.ts',{VITE_OC_PRIVACY_URL:'https://example.test/privacy'});
 assert.equal(await client.ultraPrice('club'),null);
 assert.equal(await client.restoreUltra(account,async()=>{},false),0);

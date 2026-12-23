@@ -27,12 +27,12 @@ function nonce(){
 function base64(bytes:Uint8Array){
   return btoa(String.fromCharCode(...bytes)).split('+').join('-').split('/').join('_').replace(/=+$/,'');
 }
-async function request<T>(path:string,body?:object,token='',publicRead=false):Promise<T>{
+async function request<T>(path:string,body?:object,token='',publicRead=false,prefer=''):Promise<T>{
   if(!(publicRead?cloudEnabled:canUse()))throw new Error('Cloud is unavailable for this account.');
   const control=new AbortController(), timer=setTimeout(()=>control.abort(),(body as {op?:string})?.op==='delete'?30000:18000);
   try{
     const r=await fetch(endpoint+path,{method:body?'POST':'GET',headers:{
-      apikey:apiKey,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})
+      apikey:apiKey,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(prefer?{Prefer:prefer}:{})
     },body:body?JSON.stringify(body):undefined,signal:control.signal,credentials:'omit',redirect:'error'});
     const payload=await r.json().catch(()=>null);
     if(!r.ok){
@@ -72,6 +72,31 @@ export async function cloudCall<T>(service:'ultra-wallet'|'ultra-showcase',body:
   assertAccount(id);
   const out=await request<T>('/functions/v1/'+service,body,t);
   assertAccount(id);return out;
+}
+// The store's own function (create-checkout) says no in words, with a code: its
+// reply as it came. Null: it did not answer.
+export async function storeCall<T>(body:Record<string,unknown>):Promise<{ok:boolean;status:number;data:T}|null>{
+  const id=accountId(), t=await token();
+  assertAccount(id);
+  try{
+    const r=await fetch(endpoint+'/functions/v1/create-checkout',{method:'POST',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(18000),
+      headers:{apikey:apiKey,'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+    return {ok:r.ok,status:r.status,data:await r.json() as T};
+  }catch{return null;}
+}
+// The checkout asks the account's profile whether the player is 13 or over. The
+// answer to the age question, never the date.
+export async function sayAge(){
+  const id=accountId(), t=await token();
+  assertAccount(id);
+  await request('/rest/v1/profiles?on_conflict=id',{id,is_13_plus:true},t,false,'resolution=merge-duplicates,return=minimal');
+}
+// This account's own rows (row-level security), read only.
+export async function readOwn<T>(path:string):Promise<T>{
+  const id=accountId(), t=await token();
+  assertAccount(id);
+  const rows=await request<T>('/rest/v1/'+path,undefined,t);
+  assertAccount(id);return rows;
 }
 export async function recordMetric(stage:string,product:string){
   const t=await token();

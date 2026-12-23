@@ -212,10 +212,10 @@ export function heatRun({ secs, seed, first, heat, samePedal }) {
     g.setPaused(true);
     g.placeCar(m, m.len * 0.12, 1, 67.1); g.apLane = 1;
     g.traffic.reseed(seed); g.traffic.fill(g.view());
-    // (the traffic already at Heat 5's pace, as it is in a run: it speeds up HEAT5_LEAD_S before Heat 5)
+    // (the traffic already at Heat 5's pace, as it is in a run: it speeds up over the last stretch of Heat 4's bar)
     const hp = heat >= 5 ? g.heat5Traffic ?? 1 : heat === 4 ? g.heat4Traffic ?? 1 : 1; for (const c of g.traffic.cars) if (!c.cop) c.v = c.v0 * hp;
     // (2026-12-20, the minimum speed) on at 150 mph, with the 4 s free the game gives as the heat rises to 5 (FLOOR_HEAT_UP_S)
-    Object.assign(g.pur, { t: heat >= 5 ? 120 : (heat - 1) * 30, heat, bust: 0, spawnT: 2, free: g.api.FLOOR_HEAT_UP_S ?? 0, under: 0 }); g.copTune?.();
+    Object.assign(g.pur, { t: heat >= 5 ? 120 : (heat - 1) * 30, heat, bust: 0, spawnT: 2, free: g.api.FLOOR_HEAT_UP_S ?? 0, under: 0 }); g.chase.setHeat(heat); g.copTune?.();
     S.stick = 0; S.i = 0; S.lane = -1; S.started = false; S.trace = [];
     // which way d grows for a left turn
     const d0 = p.d; p.psi += 0.02; g.fastForward(DT, { steer: 0, throttle: 1, brake: 0 }); S.dSign = Math.sign(p.d - d0) || 1; p.psi -= 0.02;
@@ -227,7 +227,7 @@ export function heatRun({ secs, seed, first, heat, samePedal }) {
     const car = g.garageInfo?.find((c) => c.id === g.driving), power = car ? (car.race ? car.race[1] : car.spec[1]) : 0;
     S.pedal = samePedal || !was || !power ? 0.35 : 0.35 * Math.min(1, was / power);
   }
-  const FLOOR = g.api.FLOOR_MPH[heat] / MPH, CRUISE = FLOOR + (heat >= 5 ? 15 : 20) / MPH, HOLD_T = heat >= 5 ? 1e9 : (heat - 1) * 30 + 10;
+  const FLOOR = g.api.FLOOR_MPH[heat] / MPH, CRUISE = FLOOR + (heat >= 5 ? 15 : 20) / MPH;
   let c = { steer: 0, throttle: 1, brake: 0 }, col0 = g.collisions;
   for (let k = 0; k < Math.round(secs * 120) && !g.over; k++) {
     const path = g.path, lanes = path.lanes, v = Math.max(10, p.vx);
@@ -297,7 +297,7 @@ export function heatRun({ secs, seed, first, heat, samePedal }) {
     const u = Math.max(-1, Math.min(1, 7 * er + S.i)), st = 8 * DT;
     S.stick = S.stick < u ? Math.min(u, S.stick + st) : Math.max(u, S.stick - st);
     c.steer = -S.stick;
-    if (g.pur.t > HOLD_T) g.pur.t = HOLD_T;
+    if (heat < 5) g.chase.bar.bar = Math.min(g.chase.bar.bar, heat + 0.2);   // (2026-12-21: the heat is its bar now, not the clock)
     g.fastForward(DT, c);
     S.t += DT;
     const mph = p.vx * MPH;

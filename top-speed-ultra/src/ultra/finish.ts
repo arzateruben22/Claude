@@ -82,6 +82,8 @@ function plateMaterial(tag: string) {
   });
 }
 
+/** a fitted body's own plate recess (height, z, tilt) in place of the donor's */
+export function setPlate(mesh: THREE.Object3D, at?: [number, number, number]) { if (at) { mesh.position.set(0, at[0], at[1]); mesh.rotation.x = at[2]; } }
 export function fitPlate(g: THREE.Group, car: CarId, tag: string) {
   if (tag !== 'coastal' && !TAGS.includes(tag)) tag = '';
   if ((g.userData.ultraTag ?? '') === tag) return;
@@ -104,6 +106,7 @@ export function fitPlate(g: THREE.Group, car: CarId, tag: string) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.09), plateMaterial(tag));
   mesh.name = 'ultra-plate';
   mesh.position.set(0, y, body.ZR + (body.rearMesh ? -0.022 : 0.006));
+  setPlate(mesh, g.userData.plateAt);
   g.add(mesh);
 }
 

@@ -1,7 +1,7 @@
 // The security guard at the back door (owner, 2026-12-08 ~1:30 PM PT: "a security guard right there wearing a security
 // shirt and make there an action to show ur ID and make a fake ID pop up showing generic information"; ref
 // owner-refs/images/vv-doors-2026-12-08/back-door-security-guard-here.png, "right there" = beside the back door).
-//   - One staff body from the people builder (cast.ts staffPerson: one of the six, the blocky figure in a uniform), a
+//   - One staff body from the people builder (guests/guest.ts staffGuest: his own person in a uniform), a
 //     black tee and dark trousers, with "SECURITY" across the chest and the back: one small two-quad mesh on the chest
 //     bone with a canvas texture (one extra draw call; nothing instanced to share). Outside the back door on the lot
 //     side (layout.ts GUARD_AT), on duty while the bar is open, gone when it's closed.
@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { buildPerson } from '../../people';
 import type { Person, PersonOptions } from '../../people';
-import { staffPerson } from '../../cast';
+import { staffGuest } from '../../guests/guest';
 import type { Frame } from '../../engine/frame';
 import { withFillRim } from './look';
 import { GUARD_AT } from './layout';
@@ -27,9 +27,9 @@ export const GUARD_NAME = 'Security';
 export const GUARD_NEAR_M = 3.2;
 const FACE_M = 7;
 
-/** the guard's options: one of the three men of the six in a black tee and dark trousers (the uniform path the staff use) */
+/** the guard's options: a man of his own (guests/guest.ts) in a black tee and dark trousers (the uniform path the staff use) */
 export function guardOptions(): PersonOptions {
-  return staffPerson(4637, 2, { kind: 'tee', color: 0x111114, sleeve: 0.25, neck: 'crew', trousers: 0x1a1a1f });
+  return staffGuest(4637, 'bar', { kind: 'tee', color: 0x111114, sleeve: 0.25, neck: 'crew', trousers: 0x1a1a1f }, 'm');
 }
 
 /** "SECURITY" in light grey on a transparent canvas (drawn once) */

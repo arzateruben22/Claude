@@ -7,7 +7,7 @@
 // Half a pixel per point (the picture's size changes nothing tested here; it is what makes this bearable in software).
 // Software rendering: it proves the order of events, not an iPhone's memory limit.
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -39,19 +39,20 @@ async function open(set = ULTRA, { wait = true, fresh = false } = {}) {
   if (kept) { await kept.context().close(); kept = null; }
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 0.5, userAgent: UA });
   await ctx.addInitScript((s) => {
-    if (localStorage.getItem('seeded')) return;
+    if (location.pathname.endsWith('/warm.html') || localStorage.getItem('seeded')) return;
     localStorage.setItem('seeded', '1'); localStorage.setItem('tsu.settings', JSON.stringify(s));
     localStorage.setItem('tsu.hint.retrotbar', '1'); localStorage.setItem('tsu.hint.radial', '1');
   }, { v: 6, density: 'light', tile: 'free', ...set });
   // (every WebGL context the page makes: a walk has its own)
   await ctx.addInitScript(() => { window.__mark = localStorage.getItem('tsu.gpuRisk'); const o = HTMLCanvasElement.prototype.getContext; window.__gls = []; HTMLCanvasElement.prototype.getContext = function (k, ...a) { const c = o.call(this, k, ...a); if (c && /webgl/.test(k) && !window.__gls.includes(c)) window.__gls.push(c); return c; }; });
-  return load(ctx, wait);
+  return load(ctx, wait, true);
 }
-async function load(ctx, wait = true) {
+async function load(ctx, wait = true, first = false) {
   const p = await ctx.newPage(); p.setDefaultTimeout(WAIT); p.errs = [];
   p.on('pageerror', (e) => p.errs.push(String(e).slice(0, 200)));
   p.on('console', (m) => { if (/corrected|context restore|warm-up|^start /.test(m.text())) p.errs.push(m.text().slice(0, 200)); });
   p.cdp = await ctx.newCDPSession(p);
+  if (first) { writeFileSync(path.join(OUT, 'warm.html'), '<!doctype html><title>warm</title>'); await p.goto(pathToFileURL(path.join(OUT, 'warm.html')).href); }   // (a blank page first: Chromium can lose what a context's first file:// page saves, tests/regression.mjs)
   await p.goto(GAME); await hooks(p);
   if (wait) await menuUp(p);
   return p;
@@ -103,7 +104,11 @@ async function lit(p) {
   await frames(p, 3);
   const r = await p.evaluate(() => {
     const g = window.__game, gl = g.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, d = new Uint8Array(w * h * 4);
-    g.draw(performance.now(), 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d);
+    // (the menu has its own picture over the freeway, so the freeway isn't drawn under it, 2026-12-22: lift the cover for
+    // this one frame, as Game.drawUnderCover does, and the scene itself must come out of the restored context)
+    const cov = g.covered; g.covered = false;
+    try { g.draw(performance.now(), 0); } finally { if (cov) { g.covered = true; g.coverClean = false; } }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d);
     let s = 0, s2 = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 97) { const v = d[i] + d[i + 1] + d[i + 2]; s += v; s2 += v * v; n++; }
     return { mean: s / n / 3, dev: Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)) / 3 };
   });
@@ -113,6 +118,8 @@ async function isMenu(p) {
   const s = await state(p);
   must(s.menu && s.attract && !s.controls && !s.pause && !s.result && !s.card && !s.loading && !s.warming, `not the menu alone: ${JSON.stringify(s)}`);
   await lit(p);
+  // what the player sees there: the menu's own street and car
+  await p.waitForFunction(() => { const v = (q) => { const i = document.querySelector(q), r = i?.getBoundingClientRect(); return !!r && i.complete && i.naturalWidth > 0 && r.width > 50 && r.height > 20; }; return v('.nx-street .nx-plate') && v('.nx-street .nx-body img'); }, null, { timeout: 15000 }).catch(() => { throw new Error('the menu shows no street picture'); });
 }
 async function press(p, sel, dx, steps, read) {
   const r = await p.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, t = document.elementFromPoint(x, y); return { x, y, hit: !!t?.closest(q) }; }, sel);

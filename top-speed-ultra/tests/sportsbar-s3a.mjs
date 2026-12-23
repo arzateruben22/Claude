@@ -325,37 +325,36 @@ if (want('clock') || want('fillers')) {
 
 // ------------------------------------------------------------------------------------------------ the spare bodies
 if (want('spares')) {
-  console.log('spares: 844x390, Low, Saturday 21:00, the patio pose (outside): a body sent to the spares as a card, reused past the mesh cap');
+  // (2026-12-21, "Everybody is somebody": a body fits one person now, so a spare is a filler's own, built ahead, no
+  // longer anyone's who went home; what must hold is as before: no body shown under a card, no spare shown)
+  console.log("spares: 844x390, Low, Saturday 21:00, the patio pose (outside): a filler with a body built ahead handed over past the mesh cap, as themselves");
   const { ctx, page, errors } = await open([844, 390], 'quality=low&day=Sat&hour=21&hint=0');
   await H(page, 'window.__onfoot.setWeek(43)'); await H(page, 'window.__onfoot.seed(1)');
-  await check('spares: a guest drawn as a card sent home, their body reused by a filler handed over outdoors past the mesh cap: no body shown under a card, no spare shown', async () => {
+  await check('spares: a filler handed over outdoors past the mesh cap keeps their name and takes the body built ahead for them: no body shown under a card, no spare shown', async () => {
     await H(page, "window.__onfoot.pose('patio')");
     await frames(page, 2);
     // one evaluate, so no frame (and no background build) runs between the steps
     const r = await H(page, `(() => {
-      const o = window.__onfoot, out = { drained: [], sent: [], over: null };
-      const far = () => o.fillers().sort((a, b) => b.d - a.d);
-      // 1. the spares used up by hand-overs (the farthest fillers' units)
-      for (let g = 0; g < 10 && o.peopleBrief().spares > 0; g++) { const f = far()[0]; if (!f) break; out.drained.push(o.handOverFiller(f.slot)); }
-      // 2. guests drawn as cards, with bodies, sent home: their bodies go to the spares
+      const o = window.__onfoot, out = { spares: o.peopleBrief().spares, sent: [], over: [] };
+      // room for them: guests drawn as cards sent home (their own bodies let go)
       const cards = o.npcs().filter((x) => x.kind === 'guest' && x.mode === 'live' && x.draw === 'card' && x.body && !x.yours).sort((a, b) => b.dist - a.dist);
-      for (const x of cards.slice(0, 6)) out.sent.push({ key: x.key, ...o.sendHome(x.id) });
-      out.spareBodies = out.sent.length ? out.sent[out.sent.length - 1].spareBodies : [];
-      // 3. a filler's unit handed over far away (outdoors, past the mesh cap): the new guests take those bodies
-      const f = far()[0]; out.over = f ? { slot: f.slot, d: f.d, who: o.handOverFiller(f.slot) } : null;
+      for (const x of cards.slice(0, 8)) out.sent.push({ key: x.key, ...o.sendHome(x.id) });
+      // the fillers with a body ready, farthest first, handed over (outdoors, past the mesh cap)
+      for (const f of o.fillers().filter((f) => f.body).sort((a, b) => b.d - a.d)) { const h = o.fillers().find((g) => g.slot === f.slot) ? o.handOverFiller(f.slot) : null; if (h) out.over.push({ slot: f.slot, d: f.d, name: f.name, body: f.body, who: h }); }
       return out;
     })()`);
     await frames(page, 2);
     const v = await H(page, 'window.__onfoot.vis()'), l = await H(page, 'window.__onfoot.npcs()');
-    const reused = l.filter((x) => x.kind === 'guest' && x.body && r.spareBodies.includes(x.body));
-    summary.spares = { r, state: v.state, shownAsCards: v.people.shownAsCards, sparesShown: v.people.sparesShown, reused: reused.map((x) => ({ key: x.key, draw: x.draw })) };
+    const got = r.over.map((o) => ({ ...o, now: l.find((x) => x.kind === 'guest' && x.key === o.who.key) }));
+    summary.spares = { r, state: v.state, shownAsCards: v.people.shownAsCards, sparesShown: v.people.sparesShown };
     expect(!errors.length, errors.join(' | '));
     expect(v.state === 'outside', `state ${v.state}`);
-    expect(r.sent.length > 0 && r.over && r.over.who, 'the scenario did not run: ' + JSON.stringify({ sent: r.sent.length, over: r.over }));
-    expect(reused.some((x) => x.draw === 'card'), 'no sent-home body reused by a guest drawn as a card: ' + JSON.stringify(reused.map((x) => x.draw)));
+    expect(r.sent.length > 0 && got.length > 0, 'the scenario did not run: ' + JSON.stringify({ sent: r.sent.length, over: r.over.length, spares: r.spares }));
+    expect(got.every((o) => o.now && o.now.name === o.name && o.who.body === o.body), 'not themselves, or not in their own body: ' + JSON.stringify(got.map((o) => [o.name, o.now?.name, o.body, o.who.body])));
+    expect(got.some((o) => o.now.draw === 'card'), 'nobody handed over is drawn as a card: ' + JSON.stringify(got.map((o) => o.now.draw)));
     expect(!v.people.shownAsCards.length, 'bodies shown under cards: ' + v.people.shownAsCards.join(', '));
     expect(v.people.sparesShown === 0, `${v.people.sparesShown} spare bodies shown`);
-    return `state ${v.state}; ${r.drained.length} hand-overs used the spares up; ${r.sent.length} guests drawn as cards sent home (their bodies to the spares); the filler unit at ${r.over.slot} (${r.over.d} m) handed over: ${reused.length} guests on reused bodies, drawn ${JSON.stringify(reused.map((x) => x.draw))}; bodies shown under a card 0, spares shown 0`;
+    return `state ${v.state}; ${r.spares} bodies built ahead; ${r.sent.length} guests drawn as cards sent home; ${got.length} fillers handed over as themselves in their own bodies (${got.map((o) => `${o.name} ${o.now.draw}`).join(', ')}); bodies shown under a card 0, spares shown 0`;
   });
   await ctx.close().catch(() => {});
 }

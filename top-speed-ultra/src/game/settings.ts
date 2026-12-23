@@ -26,6 +26,8 @@ export type Transmission = 'auto';
 export type HudStyle = 'modern' | 'minimal';
 export type Style = 'standard' | 'retro';   // RS1: the Retro look on Low; with Low, the default for a new player (SETTINGS_V 3)
 
+// which way the phone is held (Settings > HUD & Map > Screen, src/ui/turn.ts): 'auto' turns with it
+export type ScreenHold = 'auto' | 'vertical' | 'sideways';
 export type Look = 'ultra' | 'hd';
 // The menu and Settings' colours (owner, 2026-11-18): Midnight (dark) or Velocity (light); Auto follows the device's
 // prefers-color-scheme. The in-drive HUD keeps its own look whichever is picked.
@@ -72,7 +74,11 @@ export interface Settings {
   // Proximity chat (test), step 1 (2026-12-06, src/net/, src/ui/ProximityChat.tsx): honoured only with owner mode on in a
   // test build; off by default. A new field with a default, so no SETTINGS_V step: a save without it reads false
   chat: boolean;
+  screen: ScreenHold;       // (2026-12-22) a new field with a default, so no SETTINGS_V step: a save without it reads 'auto'
   style: Style;             // RS1: 'retro' draws Low in the Retro style (src/game/render/style.ts)
+  // the Founder Edition's flames past 150 mph (vehicle/FounderFire.ts; owner, 2026-12-21): Settings > Graphics shows the
+  // switch to a Founder Edition owner only. A new field with a default, so no SETTINGS_V step: a save without it reads on
+  founderFlames: boolean;
   // the art direction of the interface (the owner's style library, PROJECT_OC_STYLE_GUIDE.md): 'ultra' futuristic
   // luxury (the default), 'hd' modern realistic. The car still sets the accent; the look sets the surfaces and shapes
   look: Look;
@@ -333,7 +339,7 @@ export function defaults(): Settings {
   return {
     quality: DEFAULT_QUALITY, adaptive: true, qualityChosen: false, showPerf: false, density: 'light', tile: 'free', handling: PROFILES.arcade.h, transmission: 'auto',
     master: 0.8, engine: SOUND_DEFAULTS.engine, ambient: 0.7, pursuitMusic: SOUND_DEFAULTS.pursuitMusic, fov: FOV_DEFAULT, showFps: false, corner: 'map', cornerSize: 1, start: 'I-405 North', exit: '', showTouch: false, time: 'day', weather: 'clear', driver: 'closer', presentation: 'm', skin: 1, character: DEFAULT_CHARACTER, packTest: false, music: SOUND_DEFAULTS.music, ultra: false, ultraTunnel: true, ultraShake: true, ultraMuffle: true,
-    hudStyle: firstHud(), owner: false, chat: false, style: DEFAULT_STYLE, look: 'ultra', theme: 'dark', paints: {}, wheels: {}, radioFavs: [], v: SETTINGS_V,
+    hudStyle: firstHud(), owner: false, chat: false, founderFlames: true, screen: 'auto', style: DEFAULT_STYLE, look: 'ultra', theme: 'dark', paints: {}, wheels: {}, radioFavs: [], v: SETTINGS_V,
   };
 }
 
@@ -426,6 +432,8 @@ function readSettings(): { s: Settings; migrated: boolean } {
       handling: typeof v.handling === 'number' && Number.isFinite(v.handling) ? Math.min(1, Math.max(0, v.handling)) : d.handling,
       owner: v.owner === true,
       chat: v.chat === true,
+      screen: v.screen === 'vertical' || v.screen === 'sideways' ? v.screen : 'auto',
+      founderFlames: v.founderFlames !== false,
       adaptive,
       qualityChosen: chose,
       showPerf: v.showPerf === true,

@@ -9,6 +9,7 @@ import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,
   GOALS,GUARANTEE,item,ITEMS,PASS,POOL,price,PRODUCTS,quote,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
   type Goal,type Intent,type Item,type Ledger,type Product} from './rules';
 import {FinishPreview} from './FinishPreview';
+import tempestaPic from '../ui/assets/cars/rossini-corsa.webp';
 import closed from './after-hours-closed.webp';
 import opened from './after-hours-open.webp';
 import coin from './style-credit.webp';
@@ -82,7 +83,7 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
   return <section className="ur-tempesta" data-tempesta={t.forced?'due':'open'} role="group" aria-label="Tempesta odds and guarantee">
     <p className="ur-sr" data-tempesta-sr>{[label,...extra].join(' ')}</p>
     <div aria-hidden="true" className="ur-t">
-      <div className="ur-t-head"><b>Tempesta</b><span className="ur-chip" data-rank="epic">Epic · tier 3 of 4</span></div>
+      <div className="ur-t-head">{!review&&<img src={tempestaPic} alt=""/>}<b>Tempesta</b><span className="ur-chip" data-rank="epic">Epic · tier 3 of 4</span></div>
       <p className="ur-t-chance"><span data-tempesta-chance><em>{figure}</em>{rest}</span></p>
       <div className="ur-t-meter">
         <span className="ur-pips">{Array.from({length:by},(_,i)=><i key={i} className={i<t.misses?'on':i===t.misses?'next':''}>{i===by-1?'★':''}</i>)}</span>
@@ -137,7 +138,7 @@ function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}
     {older&&<><small className="ur-label" data-new-case>Exact odds · a new case</small>
       <p className="ur-t-note">Your next case is an older one and keeps the items it came with. A new case holds the items below. These are its odds with no guarantee or Ultra boost due; your counters on the day you open it apply, and this screen shows its exact odds again before you do.</p>
       {table(quote({...s,cases:[],epicMisses:0,ultraMisses:0,tempestaMisses:0}).rows)}</>}
-    <TempestaOdds s={s} buy={buy} review={review}/>
+    {review&&<TempestaOdds s={s} buy={buy} review/>}
     <aside className="ur-guarantees" aria-label="Guarantees">
       <small className="ur-label">Guarantees</small>
       {guarantee('Epic or better','epic',s.epicMisses,epicIn)}
@@ -242,7 +243,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     else back();
   }
   function preview(i:Item){
-    rememberReward({tab,item:i.id,from:positions.current[tab]||0,scroll:top.current?.scrollTop||0});
+    rememberReward({tab,item:i.id,from:positions.current[tab]||0,scroll:top.current?.scrollTop||0,root:initial?.root});
     back();previewUltra(i.id);
   }
   function go(t:Tab,detail=''){
@@ -429,9 +430,11 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         </section>;
       }
       return <>
-        <div className="ur-hero"><img src={closed} alt=""/><small>{collection} of {caseItems.length} collected</small>
-          <h2>After Hours</h2><p className="ur-stock"><span>{s.cases.length} unopened</span><span>{s.styleCredits} Style Credits</span></p></div>
+        <div className="ur-hero ur-case"><img src={closed} alt=""/><small>{collection} of {caseItems.length} collected</small>
+          <h2>After Hours Case</h2><p className="ur-case-free">Earn cases free at 3 and 6 weekly goals.</p>
+          <p className="ur-stock">{!comingSoon&&<span className="ur-case-price"><img src={diamond} alt=""/>{gems(CASE_PRICES[1])}</span>}<span className="ur-case-n">{s.cases.length} unopened</span><span>{s.styleCredits} Style Credits</span></p></div>
         {!canOpen&&<p>Cases stay sealed until both Wardrobe and Garage are available. Your progress is saved.</p>}
+        <TempestaOdds s={s} buy={buyCases}/>
         <Odds s={s} buy={buyCases}/>
         <div className="ur-actions">
         <button className="ur-main" disabled={!canOpen||!s.cases.length} onClick={()=>ask({type:'open'},'Open one case')}>Review open · Free</button>
@@ -487,7 +490,8 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   }
   return <div className="overlay center ur-layer">
     <div className="ur" role="dialog" aria-label="Rewards" aria-modal="true">
-      <header><button data-ultra-back onClick={up} disabled={busy}>‹ {review?'Back':focus||revealing?tab:'Store'}</button><strong>Rewards</strong>
+      <header>{(!initial?.root||review||focus||revealing)&&<button data-ultra-back onClick={up} disabled={busy}>‹ {review?'Back':focus||revealing?tab:'Store'}</button>}<strong>Rewards</strong>
+        {(!inWallet||!comingSoon)&&<small className="ur-mode">OC Ultra   /   {comingSoon?'Play to earn':'Test mode   ·   No charges'}</small>}
         {inWallet?<button className="ur-receipt" onClick={showHistory} aria-label="Transaction history">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3.5 2"/>
@@ -501,7 +505,6 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         go(tabs[next]);requestAnimationFrame(()=>n.querySelectorAll('button')[next]?.focus({preventScroll:true}));
       }}>{tabs.map(t=><button key={t} aria-current={t===tab?'page':undefined} onClick={()=>go(t)}>{t}</button>)}</nav>
       <div className="ur-scroll" ref={top} tabIndex={-1}>
-        {(!inWallet||!comingSoon)&&<small>OC Ultra   /   {comingSoon?'Play to earn':'Test mode   ·   No charges'}</small>}
         {(bank||note)&&<p role="status">{bank||note} {bank&&<button onClick={()=>void reloadWallet()}>Retry</button>}</p>}
         {body()}
       </div>

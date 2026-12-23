@@ -26,15 +26,15 @@
 //   down, no 30 <-> 60 cycling), remembered on this device (`capOk`) so the next visit needs no probe.
 //
 // The ladder is the game's (Game.govRungs, from the preset): costliest first and smallest visible loss first: ambient
-// occlusion off, the shadow map down one size, MSAA off, bloom off, draw distance -20 %, scenery density -25 %, traffic
-// one density step, then the render scale in 5 % steps down to the floor (settings.ts GOV_FLOOR). Up is the reverse.
+// occlusion off, the shadow map down one size, MSAA off, bloom off, draw distance -20 %, scenery density -25 %,
+// then the render scale (never the traffic: which cars are on the road is the drive, the same in every look), in 5 % steps down to the floor (settings.ts GOV_FLOOR). Up is the reverse.
 //
 // tick() runs once a frame and allocates nothing (typed arrays and numbers only); the strings it makes are the last
 // action's text, made only when it acts. The hooks the SMOOTH CORE lane fills: tick's `gpuMs` (a GPU timer query's
 // time, when there is one, counts toward the headroom), and each rung's cost level, which Game.applyGov sets on the
 // effect it names (an effect can take more levels than on/off: Game.govLevels says how many each has).
 
-export type RungId = 'ao' | 'shadow' | 'msaa' | 'bloom' | 'draw' | 'props' | 'traffic' | 'scale';
+export type RungId = 'ao' | 'shadow' | 'msaa' | 'bloom' | 'draw' | 'props' | 'scale';
 export interface Rung { id: RungId; text: string; up: string }   // what the step down does ("AO off"), and the step back up ("AO on")
 
 export const T60 = 1000 / 60, T30 = 1000 / 30;

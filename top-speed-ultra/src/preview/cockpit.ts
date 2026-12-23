@@ -33,6 +33,8 @@
 //     stitch: thread colour (default cognac).
 //     plaque: the OC Hypercar's Founder Edition plaques' number line (default src/game/founder.ts plaqueNumber(): "No. 0000 ·
 //       TEST" until the store assigns real numbers); one on the driver's door sill cap, one on the console lid.
+//     serial: the founder's number the wheel's 1-of-1 emblem is grown from (founder-emblem.ts; default
+//       src/game/founder.ts founderSerial(); null: the TEST pattern). The Founder Edition's wheel alone has one.
 //   returns { group, wheel, update(dt), setInstruments({ rpm }), mirrors, rearView?, gaugeAt? }
 //     group: the interior in the car's frame. wheel: the steering-wheel mount at spec WHEEL_AT, rotation.x =
 //     WHEEL_TILT; its rotation.z steers, and hands added to it turn with it (the rim follows spec rimAt/rimA/rimB).
@@ -56,14 +58,15 @@ import { EYE, WHEEL_AT, WHEEL_TILT, rimAt, rimA, rimB } from './spec';
 import * as G from './car-gauges';
 import * as DS from './car-dash';
 import { windscreenDust, badgeTex, plaqueTex, once } from './car-tex';
-import { plaqueNumber } from '../game/founder';
+import { plaqueNumber, founderSerial } from '../game/founder';
+import { buildEmblem, type FounderEmblem } from './founder-emblem';
 import { CarMirror } from './car-mirror';
 import { sportRimAt, hyperRimAt, roundRimAt, addSportHub, addSportCentre, bladeMat, hornMat, addSimpleCentre, addSportSpokes, addDefaultSpokes, addThumbPads, paddleTip, wheelDials, knurlMat, padMat, WheelDials } from './wheel-sport';
 import { addScarlattaWheel, addScarlattaPaddles, scarlattaWheelMats } from './scarlatta-wheel';
 import { scarlattaCabinMats } from './scarlatta-cabin';
 import { cabinFill, CABIN_FILL_NIGHT, CABIN_DAY_LEVEL } from './cabin-light';
 
-export interface CockpitOptions { car?: CarId; paint?: number; quality?: 'phone' | 'high'; mirrors?: 'live' | 'env'; body?: boolean; stitch?: number; plaque?: string; edition?: Edition }
+export interface CockpitOptions { car?: CarId; paint?: number; quality?: 'phone' | 'high'; mirrors?: 'live' | 'env'; body?: boolean; stitch?: number; plaque?: string; edition?: Edition; serial?: number | null }
 // each car's trim: seat colour and kind, thread, the dash top's material, the fascia band, the wheel, the binnacle
 // wheelTier (owner, 2026-11-16: "I just want the hypercar and Chad car to only have it and the other cars have default
 // sports steering wheel"): 'luxury' the premium sport wheel of wheel-sport.ts (dials, knurled rings, shift lights, the
@@ -101,23 +104,32 @@ export interface Cockpit {
   setInstruments?(o: Partial<DS.DashReadout>): void;
   rearView?: { at: THREE.Vector3; normal: THREE.Vector3; w: number; h: number };   // the rear-view mirror's face: centre, normal, size
   mirrors: CarMirror[];
+  // the Founder Edition's 1-of-1 emblem on the wheel's cushion (founder-emblem.ts); no other car's wheel has one
+  emblem?: FounderEmblem;
+  /** the driver's door card and side glass (and the live door mirror), in their own group in the car's frame, so the
+   *  game can swing them with the door's leaf (preview/car-doors.ts follow; 2026-12-21) */
+  door: THREE.Group;
   // the hypercar's gauge pod on the dash, kept for M5's Cold Thrust tank gauge: the face's centre, its normal (toward
   // the driver) and radius, in the car's frame
   gaugeAt?: { at: THREE.Vector3; normal: THREE.Vector3; r: number };
+  // (a prize car's own cockpit, cockpits.ts) the hour, 1 day .. 0 night: the bulbs behind its dials; and its needles'
+  // swing at start-up (reduced motion: none)
+  setHour?(day: number): void;
+  wake?(reduced?: boolean): void;
 }
 
 const CENTRE = v3(-0.1, 0.85, -0.2);            // a point in the middle of the cabin: "inward" is toward it
 
 // ------------------------------------------------------------------------------------------------ helpers
 // a loft along x: prof(x) gives the section's (z, y) points
-function loftX(xs: number[], prof: (x: number) => [number, number][], flip = false) {
+export function loftX(xs: number[], prof: (x: number) => [number, number][], flip = false) {
   return gridGeo(xs.map((x) => prof(x).map(([z, y]) => v3(x, y, z))), { flip });
 }
 // a loft along z: prof(z) gives the section's (x, y) points
-function loftZ(zs: number[], prof: (z: number) => [number, number][], flip = false) {
+export function loftZ(zs: number[], prof: (z: number) => [number, number][], flip = false) {
   return gridGeo(zs.map((z) => prof(z).map(([x, y]) => v3(x, y, z))), { flip });
 }
-const range = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * (i / n));
+export const range = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * (i / n));
 // a ribbon of stitches along a path: across gives the width direction at each point, lift pushes it off the surface
 function stitchRow(path: V3[], across: V3[], lift: V3[], w = 0.0018) {
   const rows: V3[][] = path.map((p, i) => {
@@ -131,7 +143,7 @@ function stitchRow(path: V3[], across: V3[], lift: V3[], w = 0.0018) {
   return g;
 }
 // split a grid's quads into a border (frit) and a middle
-function splitGrid(g: THREE.BufferGeometry, ni: number, nj: number, isFrit: (i: number, j: number) => boolean) {
+export function splitGrid(g: THREE.BufferGeometry, ni: number, nj: number, isFrit: (i: number, j: number) => boolean) {
   const idx = g.index!.array, a: number[] = [], b: number[] = [];
   for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
     const k = (i * (nj - 1) + j) * 6;
@@ -154,7 +166,7 @@ function slimFrit(wsPoint: (s: number, t: number, off?: number) => V3, WS: { xb:
   return parts;
 }
 // the reflection of a geometry in a plane (point p0, normal n)
-function reflectMatrix(p0: V3, n: V3) {
+export function reflectMatrix(p0: V3, n: V3) {
   const d = n.dot(p0), m = new THREE.Matrix4();
   m.set(1 - 2 * n.x * n.x, -2 * n.x * n.y, -2 * n.x * n.z, 2 * d * n.x,
     -2 * n.x * n.y, 1 - 2 * n.y * n.y, -2 * n.y * n.z, 2 * d * n.y,
@@ -162,7 +174,7 @@ function reflectMatrix(p0: V3, n: V3) {
     0, 0, 0, 1);
   return m;
 }
-const clean = (g: THREE.BufferGeometry) => { const x = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal') x.deleteAttribute(k); return x; };
+export const clean = (g: THREE.BufferGeometry) => { const x = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal') x.deleteAttribute(k); return x; };
 
 // rim frames (as the game's cockpit): path, outward normal in the wheel plane, +z toward the driver
 // (at: the rim's path, spec.ts rimAt or the sport wheel's flatter-bottomed sportRimAt, the same wherever the hands are)
@@ -200,6 +212,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   const live = (o.mirrors ?? 'env') === 'live';
   const group = new THREE.Group(); group.name = 'cockpit';
   const kit = new Kit(), wk = new Kit(), bk = new Kit();       // the interior, the steering wheel, the body outside
+  // (2026-12-21) the driver's door card and side glass, apart, so they open with the door (Cockpit.door)
+  const dk = new Kit();
   const ghost: THREE.BufferGeometry[] = [];         // dash surfaces that the windscreen reflects
   const stitchC = o.stitch ?? T.stitch;
 
@@ -402,6 +416,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   };
   const aoP = new THREE.Vector3();
   kit.ao = sY ? (p, n) => aoIn(aoP.copy(p).setY(p.y - sY), n) : aoIn;
+  dk.ao = kit.ao;
   wk.ao = (p) => clamp(0.85 + p.z * 4, 0.6, 1);
   bk.ao = aoFor(B);
 
@@ -790,6 +805,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   group.add(wheelMount);
   const wheelM = mat(wheelAt.x, wheelAt.y, wheelAt.z, WHEEL_TILT);
   let dials: WheelDials | null = null;
+  const crest = id === 'oc-hyper' && o.edition !== 'standard';
+  const emblem = crest ? buildEmblem(o.serial !== undefined ? o.serial : founderSerial(), q) : undefined;
+  if (emblem) wheelMount.add(emblem.group);
   // (the Scarlatta: its own wheel, scarlatta-wheel.ts: no rotary widgets, so no dials and no shift lights; dials and
   // leds stay null, as on the default sport wheel)
   if (scar) addScarlattaWheel(wk, { high });
@@ -877,7 +895,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // a ring in the car's accent), the others' Nappa airbag cover with a simpler centre (addSimpleCentre; the default
     // sport wheel's a slimmer cover than the Brio's, with its brushed bars). The badge: R, V or the OC mark
     // (the hypercar's since Sunday pass A: a plain gloss cushion with the small horn mark, no emblem, wheel-sport 'plain')
-    if (lux) { addSportHub(wk, { high, plain: hyper }); addSportCentre(wk, { high, emblem: hyper ? 'plain' : undefined }); }
+    // (the paid Founder Edition's, 2026-12-21: the same cushion with its 1-of-1 crest on it, founder-emblem.ts, and the horn
+    // mark smaller and lower to make room; the earned standard car's cushion stays plain)
+    if (lux) { addSportHub(wk, { high, plain: hyper }); addSportCentre(wk, { high, emblem: hyper ? 'plain' : undefined, crest }); }
     else if (sport) {
       const hub = extrude(roundRect(0.154, 0.104, 0.034, 0, -0.004), 0.034, 0.012); hub.translate(0, 0, -0.036);
       wk.add('wheelNappa', hub);
@@ -1099,7 +1119,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const nu = (high ? 22 : 12) * (hyper ? 2 : 1), nv = high ? 9 : 5, rows: V3[][] = [];
     for (let i = 0; i <= nv; i++) { const r: V3[] = []; for (let j = 0; j <= nu; j++) r.push(sgInner(j / nu, i / nv, sd)); rows.push(r); }
     const [clear, frit] = splitGrid(gridGeo(rows, { flip: sd > 0 }), nv + 1, nu + 1, (i, j) => i === nv - 1 || j === 0 || j === nu - 1);
-    kit.add('sideGlass', clear); kit.add('frit', frit);
+    dk.warp = kit.warp; (sd < 0 ? dk : kit).add('sideGlass', clear); (sd < 0 ? dk : kit).add('frit', frit); dk.warp = null;
   }
 
   // ---------------------------------------------------------------- doors
@@ -1114,13 +1134,15 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     return w;
   };
   for (const sd of [-1, 1] as const) {
+    const K = sd < 0 ? dk : kit;
+    if (sd < 0) dk.warp = kit.warp;
     // (the hypercar's in finer steps: its canopy's foot turns in sharply by the windscreen, and the door's front rows,
     // 10 cm apart, cut across the skin there; the build's last step keeps the finer rows inside it)
     const zs = range(-0.94, 0.5, hyper ? 72 : high ? 26 : 14);
     // (the hypercar: every door part below is moved in to its wall, and its heights scaled so the insert's top meets
     // the glass; the sill cap is built in place)
-    const kw = kit.warp;
-    if (hyper) kit.warp = (p) => { p.x = Math.sign(p.x) * (Math.abs(p.x) - 0.866 + wallX(p.z)); p.y = 0.2 + (p.y - 0.2) * (sill(p.z) - 0.012 - 0.2) / 0.61; return true; };
+    const kw = K.warp;
+    if (hyper) K.warp = (p) => { p.x = Math.sign(p.x) * (Math.abs(p.x) - 0.866 + wallX(p.z)); p.y = 0.2 + (p.y - 0.2) * (sill(p.z) - 0.012 - 0.2) / 0.61; return true; };
     // the armrest's bulge off the card along z. The hypercar's door is 0.22 m from its driver and its wheel's rim 5 cm
     // from the door: its armrest starts behind the rim and the hands and stands a third as proud (it ran 8 cm out of
     // the card beside them, through the rim and the left wrist, and drew over the left forearm whenever the wheel
@@ -1129,8 +1151,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const X = (x: number) => sd * x;
     const flip = sd > 0;
     // lower panel up to the armrest, the armrest (cognac), the Alcantara insert, the sill cap to the glass
-    kit.add('doorLow', loftZ(zs, (z) => { const a = arm(z); return [[X(0.866), 0.2], [X(0.862), 0.36], [X(0.858), 0.5], [X(0.85 - 0.02 * a), 0.545], [X(0.85 - 0.055 * a), 0.585]]; }, flip));
-    kit.add('tan', loftZ(zs, (z) => { const a = arm(z); return [[X(0.85 - 0.055 * a), 0.585], [X(0.85 - 0.068 * a), 0.618], [X(0.85 - 0.06 * a), 0.646], [X(0.856 - 0.03 * a), 0.664], [X(0.858), 0.676]]; }, flip));
+    K.add('doorLow', loftZ(zs, (z) => { const a = arm(z); return [[X(0.866), 0.2], [X(0.862), 0.36], [X(0.858), 0.5], [X(0.85 - 0.02 * a), 0.545], [X(0.85 - 0.055 * a), 0.585]]; }, flip));
+    K.add('tan', loftZ(zs, (z) => { const a = arm(z); return [[X(0.85 - 0.055 * a), 0.585], [X(0.85 - 0.068 * a), 0.618], [X(0.85 - 0.06 * a), 0.646], [X(0.856 - 0.03 * a), 0.664], [X(0.858), 0.676]]; }, flip));
     // (the hypercar's: a band of white leather, flowing back from the dash's white ends, over a carbon card, under a
     // dark Alcantara top: the owner's interior reference)
     // (the cockpit repair, 2026-11-23: the white is the door's upper panel, 10 cm tall and sculpted, 6 mm
@@ -1138,50 +1160,50 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // white flows from the dash's end down into the door)
     const yL = (z: number) => 0.676 - 0.1 * (1 - sstep(-0.9, -0.42, z)), xW = (z: number) => 0.858 - 0.013 * (1 - sstep(-0.9, -0.42, z));
     if (hyper) {
-      kit.add('white', loftZ(zs, (z) => range(0, 1, 7).map((u) => [X(xW(z) * (1 - u) + 0.86 * u - 0.006 * Math.sin(Math.PI * u)), lerp(yL(z), 0.775, u)] as [number, number]), flip));
-      kit.add('alc', loftZ(zs, () => [[X(0.86), 0.775], [X(0.858), 0.81]], flip));
+      K.add('white', loftZ(zs, (z) => range(0, 1, 7).map((u) => [X(xW(z) * (1 - u) + 0.86 * u - 0.006 * Math.sin(Math.PI * u)), lerp(yL(z), 0.775, u)] as [number, number]), flip));
+      K.add('alc', loftZ(zs, () => [[X(0.86), 0.775], [X(0.858), 0.81]], flip));
     }
-    else kit.add('alc', loftZ(zs, () => [[X(0.858), 0.676], [X(0.86), 0.74], [X(0.858), 0.81]], flip));
-    if (!hyper) kit.add('nappa', loftZ(zs, (z) => { const ys = sill(z), gx = body.canopyX(z, ys + 0.012) - 0.008; return [[X(0.858), 0.81], [X(0.856), ys - 0.05], [X(0.845), ys - 0.012], [X(Math.min(0.84, gx + 0.006)), ys + 0.002], [X(gx - 0.002), ys + 0.006]]; }, flip));
+    else K.add('alc', loftZ(zs, () => [[X(0.858), 0.676], [X(0.86), 0.74], [X(0.858), 0.81]], flip));
+    if (!hyper) K.add('nappa', loftZ(zs, (z) => { const ys = sill(z), gx = body.canopyX(z, ys + 0.012) - 0.008; return [[X(0.858), 0.81], [X(0.856), ys - 0.05], [X(0.845), ys - 0.012], [X(Math.min(0.84, gx + 0.006)), ys + 0.002], [X(gx - 0.002), ys + 0.006]]; }, flip));
     // stitches along the armrest's top edge
     for (const off of [0, 0.004]) {
       const path = zs.filter((z) => arm(z) > 0.05).map((z) => { const a = arm(z); return v3(X(0.856 - 0.03 * a - 0.0015), 0.664 - off, z); });
-      if (path.length > 2) kit.add('stitchDark', stitchRow(path, path.map(() => v3(0, 1, 0)), path.map(() => v3(-sd, 0, 0))));
+      if (path.length > 2) K.add('stitchDark', stitchRow(path, path.map(() => v3(0, 1, 0)), path.map(() => v3(-sd, 0, 0))));
     }
     // the hypercar's ambient lines (after the owner's interior reference): one along the white panel's lower edge, and
     // one sweeping down the carbon card from its front top to its rear foot, under the armrest
     if (hyper && mats.amb) {
-      kit.add('amb', ambLine(zs.map((z) => v3(X(Math.min(xW(z) - 0.0015, 0.856 - 0.03 * arm(z) - 0.002)), yL(z) - 0.004, z)), v3(0, 1, 0), 0.01));
+      K.add('amb', ambLine(zs.map((z) => v3(X(Math.min(xW(z) - 0.0015, 0.856 - 0.03 * arm(z) - 0.002)), yL(z) - 0.004, z)), v3(0, 1, 0), 0.01));
       const faceX = (y: number) => y < 0.36 ? lerp(0.866, 0.862, (y - 0.2) / 0.16) : lerp(0.862, 0.858, clamp((y - 0.36) / 0.14, 0, 1));
       const sw = range(-0.92, 0.3, 40).map((z) => { const t = (z + 0.92) / 1.22, y = 0.6 - 0.36 * (1 - (1 - t) ** 2); return v3(X(faceX(y) - 0.0016), y, z); });
-      kit.add('amb', ambLine(sw, v3(0, 0.8, 0.6).normalize(), 0.009));
+      K.add('amb', ambLine(sw, v3(0, 0.8, 0.6).normalize(), 0.009));
       // the window switches: a gloss pad on the card's face ahead of the armrest, four brushed rockers on it (nearly
       // flush, 6 mm proud at most: the left forearm passes over them to the rim)
-      const pad = new RoundedBoxGeometry(0.006, 0.05, 0.085, 2, 0.0025); pad.translate(X(0.8525), 0.53, -0.43); kit.add('gloss', pad, null, 0.05);
+      const pad = new RoundedBoxGeometry(0.006, 0.05, 0.085, 2, 0.0025); pad.translate(X(0.8525), 0.53, -0.43); K.add('gloss', pad, null, 0.05);
       // (2026-11-24: the pad floated on the bare black card: a white leather door-card panel behind it, the reference's
       // white flowing down the door, with an ice line along its foot)
-      const back = new RoundedBoxGeometry(0.005, 0.13, 0.34, 3, 0.0024); back.translate(X(0.8558), 0.525, -0.4); kit.add('white', back, null, 0.08);
-      if (mats.amb) kit.add('amb', ambLine(range(-0.565, -0.235, 12).map((z) => v3(X(0.8528), 0.459, z)), v3(0, 1, 0), 0.008));
+      const back = new RoundedBoxGeometry(0.005, 0.13, 0.34, 3, 0.0024); back.translate(X(0.8558), 0.525, -0.4); K.add('white', back, null, 0.08);
+      if (mats.amb) K.add('amb', ambLine(range(-0.565, -0.235, 12).map((z) => v3(X(0.8528), 0.459, z)), v3(0, 1, 0), 0.008));
       for (const [dz, dy] of [[-0.02, 0.011], [0.02, 0.011], [-0.02, -0.011], [0.02, -0.011]]) {
-        const r = new RoundedBoxGeometry(0.006, 0.014, 0.026, 2, 0.002); r.translate(X(0.849), 0.53 + dy, -0.43 + dz); kit.add('alu', r, null, 0.02);
+        const r = new RoundedBoxGeometry(0.006, 0.014, 0.026, 2, 0.002); r.translate(X(0.849), 0.53 + dy, -0.43 + dz); K.add('alu', r, null, 0.02);
       }
     }
     // a carbon strip under the sill, the pull strap, the release, a speaker
-    if (!hyper) { const strip = new RoundedBoxGeometry(0.012, 0.022, 1.36, 2, 0.004); strip.translate(X(0.853), 0.8, -0.22); kit.add('carbon', strip); }
+    if (!hyper) { const strip = new RoundedBoxGeometry(0.012, 0.022, 1.36, 2, 0.004); strip.translate(X(0.853), 0.8, -0.22); K.add('carbon', strip); }
     // the pull strap: a loop of cognac leather, flat in section, its ends in small aluminium clamps
     // (the hypercar's lies a third as proud: at 5 cm off its card it hung inside the rim beside the left hand)
     const pr = (x: number) => hyper ? 0.862 - (0.866 - x) * 0.35 : x;   // (4 mm further in since the cockpit repair: over the white panel's crown)
     const sp = [v3(X(pr(0.852)), 0.71, -0.66), v3(X(pr(0.83)), 0.707, -0.635), v3(X(pr(0.818)), 0.703, -0.58), v3(X(pr(0.82)), 0.699, -0.5), v3(X(pr(0.85)), 0.695, -0.45)];
-    kit.add('tan', tubeGeo(sp, () => 0.012, 8, { rb: () => 0.0028, up: v3(0, 1, 0) }));
-    for (const e of [sp[0], sp[sp.length - 1]]) { const c = new RoundedBoxGeometry(0.014, 0.03, 0.022, 2, 0.004); c.translate(e.x - sd * 0.004, e.y, e.z); kit.add('alu', c); }
-    const rel = new RoundedBoxGeometry(0.012, 0.016, 0.06, 2, 0.004); rel.translate(X(0.85), 0.77, -0.72); kit.add('alu', rel);
+    K.add('tan', tubeGeo(sp, () => 0.012, 8, { rb: () => 0.0028, up: v3(0, 1, 0) }));
+    for (const e of [sp[0], sp[sp.length - 1]]) { const c = new RoundedBoxGeometry(0.014, 0.03, 0.022, 2, 0.004); c.translate(e.x - sd * 0.004, e.y, e.z); K.add('alu', c); }
+    const rel = new RoundedBoxGeometry(0.012, 0.016, 0.06, 2, 0.004); rel.translate(X(0.85), 0.77, -0.72); K.add('alu', rel);
     const spk = latheGeo([[0.0, 0.0], [0.06, 0.0], [0.068, -0.004]], 32, 'z', { flip: true, vScale: 0.05 });
-    spk.applyMatrix4(mat(X(0.858), 0.43, -0.7, 0, -sd * Math.PI / 2)); kit.add('alu', spk);
-    kit.warp = kw;
+    spk.applyMatrix4(mat(X(0.858), 0.43, -0.7, 0, -sd * Math.PI / 2)); K.add('alu', spk);
+    K.warp = kw;
     // the hypercar's sill cap: carbon, from the wall's top to the glass
     // (its front half 1.4 cm lower since the cockpit repair: by the A-pillar's foot the cap lay within a centimetre of the
     // shoulder's paint and the two fought through the side glass in torn shards; lower, it tucks under the shoulder)
-    if (hyper) kit.add('carbon', loftZ(zs, (z) => {
+    if (hyper) K.add('carbon', loftZ(zs, (z) => {
       const ys = sill(z) - 0.014 * (1 - sstep(-0.62, -0.4, z)), w = wallX(z), gx = body.flankX(z, ys + 0.012) - 0.008;
       return [[X(w - 0.002), ys - 0.014], [X(w + 0.002), ys - 0.009], [X(lerp(w, gx, 0.5)), ys - 0.003], [X(gx + 0.002), ys + 0.002], [X(gx - 0.002), ys + 0.006]];
     }, flip), null, 0.1);
@@ -1467,6 +1489,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
 
   // ---------------------------------------------------------------- build
   const built = kit.build(mats, group, { shadow: (k) => ['alc', 'nappa', 'tan', 'paint', 'carbon', 'plastic'].includes(k) });
+  const doorGroup = new THREE.Group(); doorGroup.name = 'cockpit-door'; group.add(doorGroup);
+  const doorBuilt = dk.build(mats, doorGroup, { shadow: (k) => ['alc', 'nappa', 'tan', 'paint', 'carbon', 'plastic'].includes(k) });
   // the hypercar's cabin kept under its skin (car-body keepInside): its narrow canopy stands on wide sidepods, and the
   // parts sized for the others' wide tubs came out through its paint, seen from outside (2026-11-22): the seats'
   // head sections behind the side windows (a tan speck on the rear flank since v22), the dash's ends and the door
@@ -1486,7 +1510,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // the glass and the door's layers further in behind it, an applied strip (amb) just in front of what it lies on;
     // and a point outside goes in on a ramp (body.keepInside ramp), so a face across the skin is never torn in a step)
     const STAG: Record<string, number> = { head: 0, dashTop: 1, carbon: 2, nappa: 3, plastic: 4, carpet: 5, liner: 6, band: 7, amb: 0, alc: 1, white: 2, tan: 3, doorLow: 4, stitchDark: 5, gloss: 6, alu: 7 };
-    for (const [k, m] of Object.entries(built)) {
+    for (const [k, m] of [...Object.entries(built), ...Object.entries(doorBuilt)]) {   // (the driver's door card too, now that it is apart)
       if (/glass|frit|dust/i.test(k)) continue;
       const under = UNDER.has(k), st = 0.0025 * (STAG[k] ?? 8), mm = (under ? 0.04 : 0.03) + st, cl = (under ? 0.022 : 0.012) + st;
       const pa = m.geometry.attributes.position as THREE.BufferAttribute; let moved = false;
@@ -1627,7 +1651,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   }
   const outside = new THREE.Group(); outside.name = 'body'; group.add(outside);
   bk.build(mats, outside, { shadow: (k) => k === 'paint' || k === 'mirrorPaint' || k === 'dark' });
-  for (const k of ['glass', 'sideGlass', 'gaugeGlass', 'dust']) { const m = group.getObjectByName(k); if (m) { m.renderOrder = k === 'dust' ? 4 : 2; m.castShadow = false; } }
+  for (const k of ['glass', 'sideGlass', 'gaugeGlass', 'dust']) for (const g of [group, doorGroup]) { const m = g.children.find((c) => c.name === k); if (m) { m.renderOrder = k === 'dust' ? 4 : 2; m.castShadow = false; } }
   // names the HUD and the suite look for: the cluster (the driver's display, or the tach's face) and the windscreen
   { const t = T.binnacle === 'tach' ? group.getObjectByName('tach') : null; if (t) t.name = 'cluster'; const w = group.getObjectByName('glass'); if (w) w.name = 'windscreen'; }
 
@@ -1672,7 +1696,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       const { p, q: qq } = mirrorGlassPlacement(-1, (o.body ?? true) ? 0.006 : 0.0052);
       const dm = new CarMirror(MIRROR.glass[0], MIRROR.glass[1], { res: high ? [256, 112] : [128, 56], tint: 0xc9ccd2, every: 2, phase: 1, dim: 0.35, far: 400 });
       dm.position.copy(p); dm.quaternion.copy(qq); dm.name = 'door-mirror-left';
-      group.add(dm); mirrors.push(dm);
+      doorGroup.add(dm); mirrors.push(dm);
     }
   }
 
@@ -1701,6 +1725,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   };
   const update = (dt: number, held = false) => {
     flutter += dt;
+    emblem?.update(held ? 0 : dt, wheelMount, dash.rpmFrac);
     if (dials && (wd.t += dt) >= 0.1) { wd.t = 0; dials.set(dash.profile, dash.gear, dash.tcs, dash.tank, dash.mode); }
     if (rossini) {
       // The inside wrist crosses one screen near full lock. Move that reading
@@ -1753,5 +1778,5 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   if (hyper) group.userData.cabinDayK = scar ? 0.5 : 0.6;   // (the hypercar's white panels and the Rovente's oxblood leather read at the start: under the wheel 26 and 60 where the Rossinis' was 3)
   group.userData.cabinDay = CABIN_DAY_LEVEL;   // (the cabin's daylight levels, for the probes and the render check)
   cabinFill(group, new Set(Object.values(ext).filter((m) => m !== mats.carbon)));
-  return { group, wheel: wheelMount, update, setInstruments, rearView, mirrors, gaugeAt };
+  return { group, wheel: wheelMount, update, setInstruments, rearView, mirrors, gaugeAt, door: doorGroup, emblem };
 }

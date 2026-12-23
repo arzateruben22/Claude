@@ -26,12 +26,21 @@ export type FaceId = typeof FACE_IDS[number];
 export const CELL = 256, PAD = 12;
 // (2026-12-21, heart eyes: two rows more. The atlas was 2048 x 1024, 8 MB at its top level and about 11 MB with its
 // mipmaps; it is 2048 x 1536 now, 12 MB and about 17 MB: one texture, well inside the 4096 px a phone's WebGL allows)
-const COLS = FACE_IDS.length, ROWS = 6, AW = COLS * CELL, AH = ROWS * CELL;
+const ROWS = 6, AH = ROWS * CELL;
+let ids: readonly FaceId[] = FACE_IDS, AW = ids.length * CELL;
 export const EXPRESSIONS = 5;
 /** the expression rows: as drawn, a blink, talking, heart eyes, heart eyes while talking */
 export const ROW = { drawn: 0, blink: 1, talk: 2, hearts: 3, heartsTalk: 4 } as const;
 /** the atlas's size in pixels (the checks read it) */
 export const ATLAS_SIZE = { w: AW, h: AH };
+/** (2026-12-21, "Everybody is somebody") which characters' columns the atlas holds: a walking page needs its player's only
+ *  (the guests and the staff have the guests' sheet, guest-faces.ts), 256 px wide in place of 2048. Call it before the
+ *  first figure is built; once the atlas is made it does nothing */
+export function keepFaces(only: readonly FaceId[]) {
+  if (atlas || !only.length) return;
+  if (only.includes('chad')) return;   // (his sculpted head's paint lies across the whole sheet's white row, sculpt-skin.ts: he needs all of it)
+  ids = only; AW = ids.length * CELL; ATLAS_SIZE.w = AW;
+}
 /** the white row's middle: where every body vertex samples */
 export const WHITE_UV: [number, number] = [0.5, 1 - ((ROWS - 0.5) * CELL) / AH];
 /** how far down the atlas (in v) one expression row is */
@@ -39,7 +48,8 @@ export const ROW_V = CELL / AH;
 
 /** the head-front rectangle of a character's cell in the atlas (u0, v0, u1, v1; v up), for expression row 0 */
 export function faceRect(id: FaceId): [number, number, number, number] {
-  const c = FACE_IDS.indexOf(id);
+  // (a character the page didn't ask for wears the first column's face: keepFaces)
+  const c = Math.max(0, ids.indexOf(id));
   const x0 = c * CELL + PAD, x1 = (c + 1) * CELL - PAD, y0 = PAD, y1 = CELL - PAD;
   return [x0 / AW, 1 - y1 / AH, x1 / AW, 1 - y0 / AH];
 }
@@ -234,7 +244,7 @@ export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }
   const c = document.createElement('canvas'); c.width = AW; c.height = AH;
   const g = c.getContext('2d'); if (!g) return null;
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, AW, AH);
-  for (const [col, id] of FACE_IDS.entries()) for (let row = 0; row < EXPRESSIONS; row++) { g.fillStyle = hex(specs[id].skin); g.fillRect(col * CELL, row * CELL, CELL, CELL); }
+  for (const [col, id] of ids.entries()) for (let row = 0; row < EXPRESSIONS; row++) { g.fillStyle = hex(specs[id].skin); g.fillRect(col * CELL, row * CELL, CELL, CELL); }
   // (Chad's sculpted head's paint, in the white row beside the point the bodies sample: sculpt-skin.ts. A coarse coat at once, about a
   // hundredth of a second, so the back of his head is never bare; then the fine one a slice at a time between frames, so that
   // meeting the first person on foot never holds a frame)
@@ -244,8 +254,11 @@ export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }
     const small = document.createElement('canvas'); small.width = p.W; small.height = p.H; small.getContext('2d')!.putImageData(d, 0, 0);
     g.imageSmoothingEnabled = true; g.drawImage(small, p.x, p.y, p.w, p.h);
   };
-  for (const p of skinPaint(specs.chad.skin, hair, 8)) if (p) put(p);
+  // (only on the whole sheet: on a page's narrow one it would lie over the white point every body samples)
+  const whole = ids === FACE_IDS;
+  if (whole) for (const p of skinPaint(specs.chad.skin, hair, 8)) if (p) put(p);
   const painted = (async () => {
+    if (!whole) return;
     let t0 = performance.now();
     for (const p of skinPaint(specs.chad.skin, hair)) {
       if (p) put(p);
@@ -256,8 +269,9 @@ export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
   t.name = 'blocky-faces';
-  for (let row = 0; row < EXPRESSIONS; row++) simpleFace(g, FACE_IDS.indexOf('mateo-reyes') * CELL, row * CELL, specs['mateo-reyes'].aspect, row);
-  const jobs = FACE_IDS.map((id, col) => {
+  const own = ids.indexOf('mateo-reyes');
+  if (own >= 0) for (let row = 0; row < EXPRESSIONS; row++) simpleFace(g, own * CELL, row * CELL, specs['mateo-reyes'].aspect, row);
+  const jobs = ids.map((id, col) => {
     const d = DECALS[id]; if (!d) return Promise.resolve();
     const img = new Image();
     img.src = d.url;

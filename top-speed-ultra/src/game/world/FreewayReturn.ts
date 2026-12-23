@@ -245,7 +245,7 @@ export function transferReturn(net:Network,c:TrafficCar) {
   if(p instanceof FreewayReturn) {
     if(c.s>=p.len) {
       c.path=p.target; c.s=c.ps=p.toS+c.s-p.len;
-      c.lane=c.to=c.from=p.lane; c.d=c.pd=p.finish+(c.off ? c.d : 0);
+      c.lane=c.to=c.from=p.lane; c.leanBy=0; c.d=c.pd=p.finish+(c.off ? c.d : 0);
     }
     return true;
   }
