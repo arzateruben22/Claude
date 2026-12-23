@@ -446,7 +446,7 @@ export function flesh(f: Field, b: Bones) {
   // the palm's core, the pads under the knuckles, the heel of the hand
   const W = POSE.web;
   f.ell(madd(madd(lerp3(O, baseMid, 0.45), N, -10 * fem), R, -W.core.shiftR * fem), P, N, 34 * fem, 10 * fem, W.core.rz * fem, G_PALM, 12, 30);
-  f.ell(madd(madd(madd(O, P, 9), N, -12.5 * fem), R, -W.pads.shiftR * fem), R, N, W.pads.rx * fem, 7 * fem, 8.5 * fem, G_PALM, 8, 31);
+  f.ell(madd(madd(madd(O, P, 9), N, -12.5 * fem), R, -(W.pads.shiftR + (d.foreK === 4 ? 4 : 0)) * fem), R, N, (W.pads.rx - (d.foreK === 4 ? 5 : 0)) * fem, 7 * fem, 8.5 * fem, G_PALM, 8, 31);
   f.ell(madd(madd(baseMid, P, 6), N, -8 * fem), R, N, 25 * fem, 14 * fem, 17 * fem, G_PALM, 12, 32);
   // the back of the hand: arched across (a low dome over the metacarpals, lower toward the little finger)
   // (its thumb-side edge, and the palm's core's, stop short of the thumb, so the thumb's own crest stands clear of
@@ -466,8 +466,8 @@ export function flesh(f: Field, b: Bones) {
   // ... and the dorsal web over it, from the index knuckle to the thumb's MCP: a thin membrane, so the first web
   // space reads as a saddle between the index knuckle and the thumb (the rim's leather under it, never through it)
   {
-    const wa = madd(mcp[0], N, -2), wb = madd(tj[1], tn, -2), wc = lerp3(wa, wb, 0.5);
-    f.ell(madd(wc, N, W.dweb.n), sub(wb, wa), N, len(sub(wb, wa)) * 0.5, W.dweb.ry * fem, W.dweb.rz * fem, G_PALM, W.dweb.k, 38);
+    const wa = madd(mcp[0], N, -2), wb = madd(tj[1], tn, -2), neat = d.foreK === 4, wc = lerp3(wa, wb, neat ? 0.6 : 0.5);   // (neat: its end stays off the knuckle, where it stood out as a point)
+    f.ell(madd(wc, N, W.dweb.n), sub(wb, wa), N, len(sub(wb, wa)) * (neat ? 0.4 : 0.5), W.dweb.ry * fem, W.dweb.rz * fem, G_PALM, W.dweb.k, 38);
   }
   // ... and the groove along the thumb's metacarpal on the back of the hand filled to a shallow valley: left deep and
   // narrow, the rim showed through it as a line of dark pixels from the seat
@@ -790,7 +790,7 @@ function addDigit(f: Field, g: Digit, group: number, k: number, slim: number, kc
         // the thumb's IP: the head of its first phalanx stands a little proud of the back of the joint even when the
         // joint is nearly straight, so from the seat the thumb reads as two segments (a knuckle, then the nail's)
         // (a ridge across the joint, not a button: shorter along the bone than across it)
-        f.ell(madd(madd(a, pu, g.dors[1] * 0.78), pd, -2.4), pd, pu, hw[1] * 0.5, g.dors[1] * 0.32 + 0.6 * s, hw[1] * 0.74, group, 3.0, 122);
+        f.ell(madd(madd(a, pu, g.dors[1] * 0.78), pd, -2.4), pd, pu, hw[1] * (f.steady ? 0.62 : 0.5), g.dors[1] * (f.steady ? 0.25 : 0.32) + 0.6 * s, hw[1] * (f.steady ? 0.84 : 0.74), group, f.steady ? 4.5 : 3.0, 122);
       } else { const e = s > 0.1 || !f.steady ? 1 : 0.3 + 7 * s; if (s > 0.1 || f.steady) f.ell(madd(madd(a, pu, g.dors[b - 1] * (thumb && b === 1 ? 0.62 : 0.55)), pd, -2.2), pd, pu, 4.5 * kb * e, (1.2 + 0.5 * s) * kb * e, hw[b - 1] * 0.6 * kb * e, group, 2.6, 120 + b); }
     }
   }

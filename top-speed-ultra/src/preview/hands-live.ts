@@ -173,7 +173,7 @@ function carve(f: Field, fem: number, h: number, cut = CUT, fd: V3 = P0) {
 /** what the skin is at a place on a pose's hand: how red, how much palm, and the nearest joint's folds (HandMesh) */
 function skinAt(b: Bones, fem: number) {
   const joints: { p: V3; ax: V3; up: V3; r: number; s: number; kind: number }[] = [];
-  b.digits.forEach((g, gi) => { for (let k = gi === 4 ? 1 : 0; k < 3; k++) joints.push({ p: g.joints[k], ax: norm(add(k ? g.dirs[k - 1] : gi < 4 ? norm(sub(b.mcp[gi], b.base[gi])) : g.dirs[0], g.dirs[k])), up: norm(add(k ? g.dorsal[k - 1] : N0, g.dorsal[k])), r: g.halfW[k] + 4, s: gi === 4 ? (k === 2 ? 0.95 : 0.7) : k === 1 ? 1 : k === 2 ? 0.75 : 0.45, kind: k === 0 || (gi === 4 && k === 1) ? 1 : 0 }); });
+  b.digits.forEach((g, gi) => { for (let k = gi === 4 ? 1 : 0; k < 3; k++) joints.push({ p: g.joints[k], ax: norm(add(k ? g.dirs[k - 1] : gi < 4 ? norm(sub(b.mcp[gi], b.base[gi])) : g.dirs[0], g.dirs[k])), up: norm(add(k ? g.dorsal[k - 1] : N0, g.dorsal[k])), r: g.halfW[k] + 4, s: gi === 4 ? (k === 2 ? 0.95 : 0.45) : k === 1 ? 1 : k === 2 ? 0.75 : 0.45, kind: k === 0 || (gi === 4 && k === 1) ? 1 : 0 }); });
   const tips = b.digits.map((g) => g.joints[3]);
   return (p: V3, nn: V3) => {
     // ---- what it is made of

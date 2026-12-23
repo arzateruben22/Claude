@@ -10,6 +10,7 @@ import { WHEEL_HANDS } from './wheel-hand-data';
 
 export type RimKind = 'shared' | 'scarlatta' | 'thin';
 export type MoveKey = RimKind | 'relaxed' | 'open' | 'loose';
+/** (and `relaxed-half`, `open-half`: half way there from the shared rim) */
 /** as it is packed */
 export interface Held {
   n: number; t: number; nn: number; nt: number;

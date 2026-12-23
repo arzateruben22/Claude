@@ -112,11 +112,11 @@ function handSkin(m: THREE.MeshStandardMaterial) {
   }
   if ( vHand.z > 0.5 ) {
     float np = vHand.z, nw = max( fwidth( np ), 0.01 );
-    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.02, 1.1, 1.1 ) + 0.03, 1.0 - smoothstep( 1.16 - nw, 1.2 + nw, np ) );
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.76, 0.68 ) * max( vColor.r, 0.6 ), 0.75 * smoothstep( 2.0 - nw, 2.02 + nw, np ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.02, 1.09, 1.1 ) + 0.015, 1.0 - smoothstep( 1.16 - nw, 1.2 + nw, np ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.74, 0.65 ) * max( vColor.r, 0.6 ), 0.6 * smoothstep( 2.0 - nw, 2.02 + nw, np ) );
   }
 }`)
-      .replace('#include <lights_physical_fragment>', 'if ( vHand.z > 0.5 ) roughnessFactor = 0.3;\n#include <lights_physical_fragment>');
+      .replace('#include <lights_physical_fragment>', 'if ( vHand.z > 0.5 ) roughnessFactor = 0.4;\n#include <lights_physical_fragment>');
   });
 }
 
@@ -319,8 +319,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const glove = look.gloves != null, bareArm = look.sleeve.kind !== 'long', swell = glove ? 0.7 : 0;
   /** the arm bends at the wrist: the moving hand's points there turn with it (H, mm) */
   const armTurn = held ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...held.fd)) : null;
+  /** under a sleeve the wrist is drawn in, so nothing of it comes through (a watch's wrist is bare further up) */
+  const tuckAt = (side: number, up: number) => { const w = real && HANDS[real].watch, bare = w && look.watch && side === (w.side === 'L' ? 1 : 0); return bareArm ? 0 : look.lace ? 0.09 * sm(14, 26, up) : (real === 'chad' ? 0.17 : 0.1) * (bare ? sm(43, 50, up) : sm(6, 18, up)); };
   if (real && held) for (const side of [0, 1]) {
-    const P = HANDS[real], hb = side * 3 + 2, fb = side * 3 + 1, own = look.slim ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], base = glove ? [1, 1, 1] : own, nc = new THREE.Color(P.nail), sc = new THREE.Color(P.skin), nail = look.slim ? [nc.r, nc.g, nc.b] : [nc.r / sc.r, nc.g / sc.g, nc.b / sc.b];
+    const P = HANDS[real], hb = side * 3 + 2, fb = side * 3 + 1, own = look.slim ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], base = glove ? [1, 1, 1] : own, nc = new THREE.Color(P.nail), sc = new THREE.Color(P.skin), bed = nc.lerp(sc, 0.42), nail = look.slim ? [bed.r, bed.g, bed.b] : [nc.r / sc.r, nc.g / sc.g, nc.b / sc.b];
     for (const moving of [false, true]) {
       const G: HandPoints = moving ? movingHand(real) : heldHand(real, rimKind), pos = moving ? movingHand(real).places[rimKind] : G.pos, v0 = skinM.verts, idx = moving ? moveIdx[side] : heldIdx[side];
       if (moving) moveBase[side] = v0;
@@ -328,7 +330,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
         let x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; const n = G.nrm ? [G.nrm[v * 3], G.nrm[v * 3 + 1], G.nrm[v * 3 + 2]] : [0, 1, 0], up = moving ? z : x * held.fd[0] + y * held.fd[1] + z * held.fd[2];
         if (swell) { x += n[0] * swell; y += n[1] * swell; z += n[2] * swell; }
         // (under a sleeve the wrist is drawn in a little, so nothing of it comes through)
-        const tuck = bareArm || (P.watch && side === (P.watch.side === 'L' ? 1 : 0)) ? 0 : 0.09 * sm(14, 26, up); if (tuck) { const f = moving ? [0, 0, 1] : held.fd; x -= (x - f[0] * up) * tuck; y -= (y - f[1] * up) * tuck; z -= (z - f[2] * up) * tuck; }
+        const tuck = tuckAt(side, up); if (tuck) { const f = moving ? [0, 0, 1] : held.fd; x -= (x - f[0] * up) * tuck; y -= (y - f[1] * up) * tuck; z -= (z - f[2] * up) * tuck; }
         const p = wheelToCar(handToW(side, x, y, z)), m = handToW(side, n[0], n[1], n[2], true).applyQuaternion(qTilt), w = sm(-14, 24, up), part = G.part[v], c = part ? nail : base;
         skinM.pos.push(p.x, p.y, p.z); skinM.nrm.push(m.x, m.y, m.z); skinM.uv.push(...skinM.whiteUV); skinM.lod.push(0.6, 0); skinM.bone.push(hb);
         for (let i = 0; i < 3; i++) skinM.col.push(c[i] * (glove ? 0.35 + 0.65 * G.look[v * 6] : G.look[v * 6 + i]));
@@ -561,7 +563,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const W1 = at(lenF + 0.014 * k), E1 = at(-0.03 * k);                       // (the forearm runs into the back of the hand)
     const hers = look.slim && look.gloves == null ? TONES.skin : 0xffffff;   // (white: the skin mesh's material carries the tone, or the gloves')
     // (a diamond watch on this wrist: the sleeve and its cuff ride up the arm off it, as they do on a reach for the wheel)
-    const gems = look.watch?.diamonds && (look.watch.side === 'L') === sideL ? look.watch : null, up = gems && sl.kind === 'long' ? (real ? 0.056 : 0.052) * k : 0;
+    const gems = look.watch?.diamonds && (look.watch.side === 'L') === sideL ? look.watch : null, up = gems && sl.kind === 'long' ? (real ? 0.056 : 0.052) * k : real ? 0.012 * k : 0;
     // the forearm: the sleeve to the wrist, or skin
     if (look.lace) {
       // (her forearm: rounded at the elbow, fullest a little below it, slim at the wrist)
@@ -690,8 +692,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const mp = new THREE.Vector3(), mq = new THREE.Vector3(), nAcc = real ? new Float32Array(movingHand(real).n * 3) : null, cur = real ? new Float32Array(movingHand(real).n * 3) : null;
   const moveHand = (side: number, key: MoveKey, k: number) => {
     const G = movingHand(real!), A = G.places[rimKind], B = G.places[key], n = G.n, P = handGeo!.attributes.position as THREE.BufferAttribute, N = handGeo!.attributes.normal as THREE.BufferAttribute, v0 = moveBase[side], c = cur!, a = nAcc!; a.fill(0);
-    // (half way the fingers bow out a little: they turn about their joints, not along straight lines)
-    for (let v = 0; v < n; v++) { const i = v * 3, w = sm(-14, 24, A[i + 2]); mp.set(A[i] + (B[i] - A[i]) * k, A[i + 1] + (B[i + 1] - A[i + 1]) * k, A[i + 2] + (B[i + 2] - A[i + 2]) * k); if (w > 0) mp.lerp(mq.copy(mp).applyQuaternion(armTurn!), w); if (!bareArm) { const f = held!.fd, up = mp.x * f[0] + mp.y * f[1] + mp.z * f[2], t = 0.09 * sm(14, 26, up); mp.x -= (mp.x - f[0] * up) * t; mp.y -= (mp.y - f[1] * up) * t; mp.z -= (mp.z - f[2] * up) * t; } c[i] = mp.x; c[i + 1] = mp.y; c[i + 2] = mp.z; }
+    // (through the place half way there, so the fingers turn about their joints and not along straight lines: a curve through the three)
+    const M = G.places[key + '-half'], S0 = G.places.shared, ka = M ? (1 - k) * (1 - 2 * k) : 1 - k, km = M ? 4 * k * (1 - k) : 0, kb = M ? k * (2 * k - 1) : k, at = (i: number) => A[i] * ka + B[i] * kb + (M ? (M[i] + (A[i] - S0[i]) / 2) * km : 0);
+    for (let v = 0; v < n; v++) { const i = v * 3, w = sm(-14, 24, A[i + 2]); mp.set(at(i), at(i + 1), at(i + 2)); if (w > 0) mp.lerp(mq.copy(mp).applyQuaternion(armTurn!), w); if (!bareArm) { const f = held!.fd, up = mp.x * f[0] + mp.y * f[1] + mp.z * f[2], t = tuckAt(side, up); mp.x -= (mp.x - f[0] * up) * t; mp.y -= (mp.y - f[1] * up) * t; mp.z -= (mp.z - f[2] * up) * t; } c[i] = mp.x; c[i + 1] = mp.y; c[i + 2] = mp.z; }
     const I = G.idx; for (let t = 0; t < I.length; t += 3) { const p = I[t] * 3, q = I[t + 1] * 3, r = I[t + 2] * 3, ux = c[q] - c[p], uy = c[q + 1] - c[p + 1], uz = c[q + 2] - c[p + 2], vx = c[r] - c[p], vy = c[r + 1] - c[p + 1], vz = c[r + 2] - c[p + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const o of [p, q, r]) { a[o] += x; a[o + 1] += y; a[o + 2] += z; } }
     for (let v = 0; v < n; v++) { const i = v * 3, l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1, x = a[i] / l, y = a[i + 1] / l, z = a[i + 2] / l; toBind(P, v0 + v, side, c[i] + x * swell, c[i + 1] + y * swell, c[i + 2] + z * swell, false); toBind(N, v0 + v, side, x, y, z, true); }
     P.addUpdateRange(v0 * 3, n * 3); N.addUpdateRange(v0 * 3, n * 3); P.needsUpdate = N.needsUpdate = true;

@@ -54,7 +54,8 @@ async function raw(v: Raw) {
 }
 /** the whole arms on a bare rim, from the driver's eye or close: { who, rim, angle, pose, t (0..1 of the way off), hand ('R' | 'L' | 'both'), cam, dark } */
 export interface ArmsView { who?: string; rim?: 'shared' | 'thin' | 'scarlatta'; angle?: number; pose?: HandPose; t?: number; hand?: string; cam?: V3 | string; fov?: number; w?: number; h?: number; dark?: boolean; tach?: boolean; outfit?: Selection; dist?: number }
-function arms(v: ArmsView) {
+function arms(v: ArmsView & { nr?: number }) {
+  (globalThis as never as { NR?: number }).NR = v.nr;
   if (last) { scene.remove(last); last = null; }
   const id = v.who ?? 'luna', t0 = performance.now(), look = armLookOf(id, characterLook('closer', id, id === 'chad' ? 'm' : 'f', 1).look, v.outfit), A = buildBlockyArms({ look, rim: v.rim, roundTach: v.tach }), ms = performance.now() - t0, g = new THREE.Group(), R = rimOf(v.rim ?? 'shared'), a = v.angle ?? 0;
   A.setWheelAngle(a, 0); if (v.pose) { A.setPose(v.pose); A.setWheelAngle(a, 0.3 * (v.t ?? 1) / 3); A.setWheelAngle(a, 0.3 * (v.t ?? 1) / 3); A.setWheelAngle(a, 0.3 * (v.t ?? 1) / 3); }
@@ -64,7 +65,7 @@ function arms(v: ArmsView) {
   const hb = A.group.getObjectByName(v.hand === 'L' ? 'hand1' : 'hand0')!, gr = (v.hand === 'L' ? A.grip.left : A.grip.right).clone().sub(WHEEL_AT).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), WHEEL_TILT).invert()), both = !v.hand || v.hand === 'both', at = both ? WHEEL_AT.clone().add(new THREE.Vector3(0, 0.02, 0.03)) : gr.applyMatrix4(hb.matrixWorld), eye = new THREE.Vector3(EYE.x, EYE.y, EYE.z);
   const m = v.hand === 'L' ? -1 : 1, dirs: Record<string, V3> = { front: [0, 0.3, 1], out: [m, 0.3, 0.3], in: [-m, 0.5, 0.3], behind: [0.3 * m, 0.3, -1], top: [0, 1, 0.1] }, cam = v.cam ?? 'seat', D = cam === 'seat' ? eye.clone().sub(at).normalize() : new THREE.Vector3(...(typeof cam === 'string' ? dirs[cam] : cam)).normalize();
   const dist = v.dist ?? (cam === 'seat' ? eye.distanceTo(at) : 0.5); camera.position.copy(at).addScaledVector(D, dist); camera.up.set(0, 1, 0); camera.lookAt(at);
-  key.position.copy(at).add(new THREE.Vector3(-1, 2.4, 1.4)); key.target.position.copy(at); key.intensity = v.dark ? 0.35 : 2.6; scene.environmentIntensity = v.dark ? 0.12 : 1; scene.background = new THREE.Color(v.dark ? 0x14161c : 0x8d929c);
+  key.position.copy(at).add(new THREE.Vector3(-1, 2.4, 1.4)); key.target.position.copy(at); key.intensity = v.dark ? 0.35 : 2.6; scene.background = new THREE.Color(v.dark ? 0x14161c : 0x8d929c);
   const w = v.w ?? 780, h = v.h ?? 640; renderer.setSize(w, h, true); camera.fov = v.fov ?? (both ? 42 : 20); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.info.reset(); renderer.render(scene, camera);
   return { buildMs: +ms.toFixed(1), tris: A.stats.tris, calls: A.stats.calls };
 }
