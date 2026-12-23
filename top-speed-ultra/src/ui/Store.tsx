@@ -254,8 +254,8 @@ function Hypercars({ visit, has: mine, minor, onBuy, onAsk }: { visit: Visit; ha
           <h4 id="store-founder-h">{f.name}</h4>
           <Price item={f} soon={fc.state === 'soon'} />
           <p className="store-car-line">{f.line}</p>
-          <Grants item={f} shows={false} but="car-oc-hyper" />
-          <Twice sku={f.sku} />
+          {/* (one row of the card's seven, so the two cards side by side stay in step) */}
+          <div className="store-car-has"><Grants item={f} shows={false} but="car-oc-hyper" /><Twice sku={f.sku} /></div>
           {fc.state === 'silent' || fc.state === 'held'
             ? <div className="store-act store-silent"><p role="status">{founderStop[fc.state]}</p><button className="btn" onClick={onAsk}>Try again</button></div>
             : <p className="store-act">{fc.state === 'yours' ? <em className="store-owned">Owned · {plaqueNumber(serialOf('plaque-founder-edition'))}</em>

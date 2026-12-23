@@ -83,4 +83,5 @@
 /* the Store's card for it */
 .store .store-ultra { display: grid; gap: 10px; }
 .store .store-ultra img { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 6px; }
+.store .store-car-has { display: grid; grid-row: 5; align-content: start; gap: 9px; }
 .store .store-includes { margin: 0; padding: 8px 12px; font-size: 13.5px; line-height: 1.4; color: var(--ink); background: var(--night); box-shadow: inset 3px 0 0 var(--good); }
