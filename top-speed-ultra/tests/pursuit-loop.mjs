@@ -1,4 +1,4 @@
-// node tests/pursuit-loop.mjs [--n=200] [--only=rides,rare,pay,runs,alloc] [--seed=1] [--one=N] [--why]
+// node tests/pursuit-loop.mjs [--n=200] [--only=rides,rare,pay,runs,rules,still,alloc] [--seed=1] [--one=N] [--why]
 // The Golden Ribbon's proof (owner-refs/briefs/pursuit-drops-2026-12-21.md section 2), in the real game without a browser
 // (headless-game.mjs), and by the wallet's own rules:
 //   rides   n seeded rides from a chase at Heat 5, on every freeway it can stand on, four cars, placed by the game's own choice of place:
@@ -6,12 +6,15 @@
 //           clear ahead, at the speed it came down with, still Heat 5, the chase's clock stopped meanwhile, and the police back on you
 //   rare    100,000 runs, their time at Heat 5 taken from the average driver's real runs (tests/max-heat-runs.mjs --json)
 //   pay     40 for a full ride and never twice: restart, quit, a second tab, a changed clock, the day's change, a closed page, an ad
+//   rules   what a ride must leave alone: your own top speed and minute, the item in your hand, the units on the road, the Music setting,
+//           the sound's voices; and a run ended up there stands still
+//   still   reduced motion: the view goes from the seat to behind the car and back without a jump
 //   alloc   what the approach, the ride and the landing leave for the garbage collector, by whose code made it
 //   runs    whole runs with it due: it comes where it should, once, and a run that does not meet it is not touched by it
 import assert from 'node:assert/strict';
 import { headlessGame } from './headless-game.mjs';
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const N = +arg('n', 200), ONLY = arg('only', 'rides,rare,pay,runs,alloc').split(','), SEED = +arg('seed', 1), ONE = +arg('one', -1), WHY = process.argv.includes('--why');
+const N = +arg('n', 200), ONLY = arg('only', 'rides,rare,pay,runs,rules,still,alloc').split(','), SEED = +arg('seed', 1), ONE = +arg('one', -1), WHY = process.argv.includes('--why');
 const MPH = 2.236936, DT = 1 / 120;
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const day = (iso) => Date.parse(iso);
@@ -126,7 +129,7 @@ if (ONLY.includes('runs')) {
   await bundle(); const S = await load(), many = +arg('runs', 200), rows = []; let same = 0, taken = 0, missed = 0; const bad = [];
   const s = await makeGame(S); s.structureOver = S.Game.prototype.structureOver;
   const arm = (yes, seed) => {
-    const finds = { open: true, rideLeft: () => 40, ride() {}, holdRide() {} };
+    const finds = { open: true, rideLeft: () => 40, ride() {}, holdRide() {}, rideOn() {} };
     s.roads = yes ? { gantryAt: (sign, i) => ({ s: sign.s - S.GANTRY_AHEAD[i] }), rebase() {} } : undefined;
     s.loop = new S.LoopTrack(null, s.drops.gems, finds, () => '2026-12-21'); s.loopSound = null; s.loop.begin(true, seed, false); s.loop.chosen = yes; if (yes) s.loop.ready(false);
     s.loop.on = (e, n) => { if (e !== 'gem' && e !== 'silver') s.loopEvent(e, n); };
@@ -190,14 +193,17 @@ if (ONLY.includes('pay')) {
   const ctrl = new Float64Array(3 * 201); for (let i = 0; i <= 200; i++) { ctrl[i * 3] = 0; ctrl[i * 3 + 1] = i * 60; ctrl[i * 3 + 2] = 0; }
   const road = new M.Path(1, 'm', 5, ctrl); road.label = 'Test';
   function browser(now) {
-    const store = new Map(), tabs = [], queue = new Map(), clock = { now };
-    const locks = { request(name, fn) { const run = (queue.get(name) ?? Promise.resolve()).then(fn); queue.set(name, run.catch(() => {})); return run; } };
+    const store = new Map(), tabs = [], held = new Map(), waits = new Map(), clock = { now };
+    // (the browser's locks: one page at a time has one, the others wait or, with ifAvailable, hear at once that it is taken; a page that is gone has none)
+    const grant = (name, fn, tab) => { const h = { tab }; held.set(name, h); const r = Promise.resolve().then(() => fn({ name })); h.free = () => { if (held.get(name) === h) { held.delete(name); waits.get(name)?.shift()?.(); } }; r.then(h.free, h.free); return r; };
+    const locksOf = (tab) => ({ request(name, a, b) { const fn = b ?? a; if (!held.has(name)) return grant(name, fn, tab); if (b && a.ifAvailable) return Promise.resolve().then(() => fn(null)); return new Promise((yes, no) => { waits.set(name, [...waits.get(name) ?? [], () => grant(name, fn, tab).then(yes, no)]); }); } });
     const B = { store, clock, ledger: () => JSON.parse(store.get(KEY) ?? 'null'), box: () => [...store.keys()].filter((k) => k.startsWith('tsu.finds.')).length, rides: () => (B.ledger()?.history ?? []).filter((e) => e.label === 'Found on the loop track').map((e) => e.gems) };
-    B.open = async () => {
+    B.close = (tab) => { tab.closed = true; for (const h of [...held.values()]) if (h.tab === tab) h.free(); };
+    B.open = async (locked = true) => {
       const window = new EventTarget(), mod = {}, tab = { window, cash: 0, closed: false };
       const localStorage = { get length() { return store.size; }, key: (i) => [...store.keys()][i] ?? null, getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k), setItem: (k, v) => { store.set(k, String(v)); for (const t of tabs) if (t !== tab && !t.closed) { const e = new Event('storage'); e.key = k; t.window.dispatchEvent(e); } } };
       class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(clock.now); } static now() { return clock.now; } }
-      new Function('module', 'window', 'localStorage', 'navigator', 'Date', js.text)(mod, window, localStorage, { locks }, Clock);
+      new Function('module', 'window', 'localStorage', 'navigator', 'Date', js.text)(mod, window, localStorage, locked ? { locks: locksOf(tab) } : {}, Clock);
       const W = mod.exports; tab.finds = new W.Finds(localStorage, (c, done) => W.found(c, (n) => { if (!tab.closed) done(n); }), W.findsLeft, (n) => { tab.cash += n; });
       tab.gems = new M.Gems(); tab.loop = new M.LoopTrack(localStorage, tab.gems, tab.finds, () => M.calendar(clock.now).day);
       tabs.push(tab); W.startWallet(); await tick(); tab.finds.flush(); await tick();
@@ -241,14 +247,19 @@ if (ONLY.includes('pay')) {
   }
   { // the page goes away in the middle: for good
     const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); const had = a.loop.gold; a.loop.save(); a.loop.save(); await tick(); check('put by, not written', [B.rides(), B.box()], [[], 1]);
-    a.closed = true; await B.open(); check('the next page writes it', [B.rides(), B.box()], [[had], 0]); await B.open(); check('once', B.rides(), [had]);
+    B.close(a); await B.open(); check('the next page writes it', [B.rides(), B.box()], [[had], 0]); await B.open(); check('once', B.rides(), [had]);
   }
   { // it only went to the background, and the ride goes on
     const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); a.loop.save(); a.ride(); await tick(); check('the whole ride, once', [B.rides(), B.box(), a.cash], [[40], 0, 0]);
   }
-  { // it went to the background, another tab opened and wrote it, and then the ride went on
-    const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); const had = a.loop.gold; a.loop.save(); await B.open(); await tick(); check('written by the other', B.rides(), [had]); a.ride(); await tick();
-    check('what was still to come has no room any more: cash', [B.rides(), a.cash], [[had], (40 - had) * 10]);
+  for (const secs of [6, 16]) { // it went to the background with a few in hand, another tab opened, and then the ride went on: the day's ride is this one, whole
+    const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(secs); const had = a.loop.gold; assert.ok(had > 0 && had < 40); a.loop.save(); const b = await B.open(), c = await B.open(); await tick(); check('another page leaves a living page its ride', [B.rides(), B.box()], [[], 1]);
+    a.loop.save(); await B.open(); a.ride(); await tick(); await tick(); check(`hidden with ${had} in hand and a second tab opened: the full forty, once, and no cash for them`, [B.rides(), B.ledger().gems, B.box(), a.cash + b.cash + c.cash], [[40], 40, 0, 0]);
+    B.close(a); await B.open(); await tick(); check('and never again', B.rides(), [40]);
+  }
+  { // a browser without locks: another page waits ten minutes, then takes the page for gone. If it was not, the rest is cash
+    const B = browser(NOON), a = await B.open(false); a.run(); a.mount(); a.ride(16); const had = a.loop.gold; a.loop.save(); await B.open(false); await tick(); check('no locks: left alone at first', B.rides(), []);
+    B.clock.now += 11 * 60_000; await B.open(false); await tick(); check('no locks: written later', B.rides(), [had]); a.ride(); await tick(); check('what was still to come has no room any more: cash', [B.rides(), a.cash], [[had], (40 - had) * 10]);
   }
   { // midnight passes while you are up there
     const B = browser(day('2026-12-22T07:59:50Z')), t = await B.open(); assert.equal(M.calendar(B.clock.now).day, '2026-12-21'); t.run(); t.mount(); t.ride(16); B.clock.now += 40_000; t.ride(); await tick();
@@ -261,6 +272,92 @@ if (ONLY.includes('pay')) {
     t.run(); for (let i = 0; i < 1; i++) { t.p.d = road.laneCenter(0); for (let q = 0; q < 4000 && t.loop.live; q++) { t.p.s += t.p.vx * DT; t.loop.tick(DT, t.view(), t.world); } } check('missed: gone, and gone for the day', [t.loop.log.at(-1).end, t.run()], ['passed', false]);
   }
   console.log(`pay: ${n} checks hold`);
+}
+
+// ------------------------------------------------------------------------------------------------ what a ride leaves alone
+if (ONLY.includes('rules')) {
+  const bad = []; let n = 0; const check = (name, got, want) => { n++; try { assert.deepEqual(got, want); } catch { bad.push(`${name}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); console.log('   FAIL', bad.at(-1)); } };
+  // an audio context that only remembers: its clock, every parameter's latest wish, and which oscillators still run
+  const ctx = { currentTime: 1, state: 'running', voices: [] }, param = (v = 0) => ({ value: v, setTargetAtTime(x) { this.value = x; }, setValueAtTime(x) { this.value = x; }, linearRampToValueAtTime(x) { this.value = x; }, exponentialRampToValueAtTime(x) { this.value = x; }, cancelScheduledValues() {} });
+  const node = (o = {}) => ({ to: null, connect(x) { this.to = x; }, disconnect() { this.to = null; }, ...o }), bus = node({ gain: param(1), bus: true });
+  const src = () => { const v = node({ frequency: param(), detune: param(), at: Infinity, start() { ctx.voices.push(v); }, stop(t = 0) { v.at = Math.min(v.at, t); } }); return v; };
+  Object.assign(ctx, { createGain: () => node({ gain: param(1) }), createBiquadFilter: () => node({ frequency: param(), Q: param() }), createOscillator: src, createBufferSource: () => node({ start() {}, stop() {} }) });
+  const running = () => ctx.voices.filter((v) => v.at > ctx.currentTime).length;
+  const loud = (x) => { let k = 1; for (; x && !x.bus; x = x.to) k *= x.gain?.value ?? 1; return x ? k : 0; };          // (from a node to the bus; 0 if it leads nowhere)
+  Object.defineProperty(g.audio, 'context', { configurable: true, get: () => ctx }); g.audio.scoreBus = bus;
+  g.soundtrack.fake = () => ({ length: 64000, duration: 2, sampleRate: 32000, numberOfChannels: 1, getChannelData: () => new Float32Array(64000).fill(0.1) });
+  const poses = []; g.car.setPose = (p) => { poses.push(p); };
+  const music = (v) => g.updateSettings({ ...g.settings, pursuitMusic: v });
+  const p = g.phys, Q = g.loop, road = g.net.mains.find((m) => m.label === 'I-405 North');
+  const go = (stop, most, cruise = 72) => { for (let i = 0; i < most * 120 && !stop(); i++) { g.fastForward(DT, {}, cruise); ctx.currentTime += DT; } };
+  const ride = async (k, x, more) => { delete g.endRun; await chase(11, 'rossini-gt', road); delete g.endRun; g.placeCar(road, 5200, 2, 72); g.apLane = 2; g.traffic.cars.length = g.traffic.cops.length = 0; g.fastForward(3, {}, 72); more?.(); assert.ok(g.loopNow(520)); g.apLane = Q.log.at(-1).lane; go(() => Q.riding, 20); assert.ok(Q.riding, 'driven onto'); if (k) go(() => Q.l >= Q.laid.where(k, x), 60); };
+  const told = []; g.ev.toast = (t) => told.push(String(t));
+
+  // the speed it sets you down with is not yours
+  await ride('', 0, () => { g.top = 0; g.profile.p.topSpeed = 0; g.profile.p.achievements = []; told.length = 0; });
+  const foot = Q.v0, top0 = Math.max(g.top, foot) + 0.01; go(() => !Q.riding, 60); const landed = p.vx, runs0 = g.bests.minute; let pushed = 0; { const was = runs0.push; runs0.push = function (...a) { pushed++; return was.apply(this, a); }; }
+  const fast0 = g.progress.s.daily.fastToday; let paidFast = 0; { const t = g.progress.tick; g.progress.tick = function (dt, o) { paidFast = Math.max(paidFast, o.mps); return t.call(this, dt, o); }; }
+  go(() => p.vx < foot + 4, 8, 90); go(() => false, 0.5, foot + 6);
+  if (WHY) console.log({ foot, landed, now: p.vx, top: g.top, prof: g.profile.p.topSpeed, lent: Q.lent });
+  assert.ok(landed > foot + 20 && p.vx > foot, `faster down than up: ${foot.toFixed(0)} and ${landed.toFixed(0)}`);
+  check('the run\'s top speed is your own', g.top < top0, true); check('the profile\'s too', g.profile.p.topSpeed < top0, true);
+  check('no Double Ton for it', told.filter((t) => /Double Ton/.test(t)), []); check('no job or bonus counts it', paidFast < foot + 0.5, true); check('nor Fastest Minute', pushed, 0);
+  go(() => p.vx < foot - 2, 12, foot - 5); pushed = 0; go(() => false, 1, foot - 5); check('back at your own speed the minute counts again', pushed > 100, true);
+  { const was = g.top; p.placeAt(g.path, p.s, g.path.laneCenter(g.apLane), foot + 12); go(() => false, 0.8, foot + 12); check('and the top speed', g.top > was + 5 && g.profile.p.topSpeed > was + 5, true); }
+  delete g.progress.tick; delete runs0.push;
+
+  // an item stays in the hand up there, and nobody's arm hangs in the air
+  await ride('loop', 0.2); go(() => false, 0.1); poses.length = 0;
+  for (const id of ['focus', 'clear', 'grip']) { g.held = id; const used = g.useAbility(); check(`${id} pressed up there`, [used, g.held, g.fx.on(), poses.length], [false, id, false, 0]); g.endAbility(); poses.length = 0; }
+  g.held = 'focus'; g.useAbility(); go(() => !Q.riding, 60); go(() => false, 0.3); check('the world at its own pace as you come down, the item still in hand', [g.worldScale, g.held], [1, 'focus']); check('and it works there', [g.useAbility(), g.held, g.fx.on('focus')], [true, null, true]); g.endAbility();
+
+  // Reset up there: the units drive on
+  await ride(); { const T = g.traffic; go(() => false, 1); if (!T.cops.length) { g.chase.squad.spawnT = 0; } for (const c of T.cars.slice(0, 3)) if (!T.cops.includes(c)) { c.cop = true; T.cops.push(c); } go(() => false, 1.5);
+    const had = T.cops.filter((c) => c.order).length; assert.ok(had > 0, 'units told to stand still'); const cops = [...T.cops]; g.resetCar(); check('no unit keeps its order to stand', cops.filter((c) => c.order).length, 0); check('and the ribbon is gone', [Q.mode, Q.group.visible], ['', false]); for (const c of cops) if (!T.classes) c.cop = false; }
+
+  // the run ended up there: everything stands still, what was found is written once
+  for (const [k, x] of [['loop', 0.5], ['gap', 0.5]]) {
+    await ride(k, x); const gold = Q.gold, was = [p.x, p.y, p.z], paid = purse.claims.length, end = []; g.ev.over = (r) => end.push(r); g.setPaused(true); g.endDrive(); go(() => false, 2);
+    check(`ended in the ${k}: the car stays where it was`, [Math.hypot(p.x - was[0], p.y - was[1], p.z - was[2]) < 0.05, Q.riding, Q.group.visible || !Q.look, g.over], [true, true, true, true]);
+    check('what it found is written, once', purse.claims.slice(paid).map((c) => [c.from, c.gems]), [['ride', gold]]);
+    await new Promise((r) => setTimeout(r, 1300)); check('the card comes', [end.length, g.endCard], [1, true]); Q.save(); g.ev.over = () => {};
+    await g.start('survival', 'I-405 North', 'medium'); check('the next run starts on the road', [Q.mode, g.over, Math.abs(p.y - g.path.height(p.s)) < 0.5, purse.claims.length - paid], ['', false, true, 1]);
+  }
+
+  // the Music setting, and the voices
+  music(0); await ride('climb', 0.5); check('music at 0: the ribbon is silent', loud(g.loopSound.pads[0]?.to), 0); check('its voices are there', running() >= 8, true);
+  music(0.75); const full = loud(g.loopSound.out); music(0.3); check('and it follows the setting', [full > 0.3, Math.abs(loud(g.loopSound.out) / full - 0.4) < 0.01], [true, true]);
+  await ride('', 0, () => { g.soundtrack.play(); }); await new Promise((r) => setTimeout(r, 30)); g.soundtrack.play(); assert.equal(g.soundtrack.state, 'playing'); go(() => false, 0.5);
+  g.setPaused(true); music(0.6); check('the slider in the pause leaves the other track down', loud(g.soundtrack.out), 0); music(0); music(0.6); await new Promise((r) => setTimeout(r, 30)); check('nor does 0 and back bring it', loud(g.soundtrack.out), 0); g.setPaused(false);
+  go(() => !Q.riding, 60); check('down again it is back', Math.abs(loud(g.soundtrack.out) - 0.6) < 0.01, true); g.soundtrack.stop();
+  ctx.currentTime += 4; check('after the ride no voice runs on', running(), 0);
+  await ride('spiral', 0.5); g.endDrive(); ctx.currentTime += 4; check('nor after a run that ended up there', running(), 0);
+  await ride('spiral', 0.5); g.quitToMenu(); ctx.currentTime += 4; check('nor on the menu', running(), 0);
+  await chase(11, 'rossini-gt', road); Q.off(); g.loopNow(520); Q.off(); ctx.currentTime += 4; g.loopSound?.make(ctx, bus); check('(a run that may meet it has its voices ready)', running(), 8); delete g.endRun; g.endDrive(); ctx.currentTime += 4; check('nor after a run it never came in', running(), 0);
+
+  // Photo Mode: over the deck, whichever way up
+  await ride('loop', 0.5); { const root = g.car.root, up = root.position.clone(), cam = g.camera; g.setPaused(true); const rig = g.photoMode(true); let low = 1e9; for (let a = 0; a < 6.3; a += 0.4) for (const d of [2, 9.8, 20]) for (const h of [0.35, 1.5]) { rig.azimuth = a; rig.distance = d; rig.height = h; Q.pose(1, root); g.placeCamera(0); up.set(0, 1, 0).applyQuaternion(root.quaternion); low = Math.min(low, cam.position.clone().sub(root.position).dot(up)); } check('upside down, the camera is over the deck', low > 0.3, true); g.photoMode(false); g.setPaused(false); }
+  console.log(`rules: ${n - bad.length} of ${n} checks hold`); assert.deepEqual(bad, []);
+}
+
+// ------------------------------------------------------------------------------------------------ reduced motion, from the seat
+if (ONLY.includes('still')) {
+  const { M: S } = await headlessGame({ reduced: true, extra: `export { LoopLook } from './src/game/pursuit/loop/loop-look';` });
+  const s = new S.Game(host, { ...S.loadSettings(), quality: 'low', style: 'standard', adaptive: false, owner: true }, ev); await s.init();
+  const C = s.car, root = C.root, p = s.phys, Q = s.loop, cam = s.camera, bad = []; root.rotation.order = 'YXZ'; root.add(C.body, C.hood, C.rear); C.body.add(C.eye); C.eye.position.set(-0.4, 1.1, 0.2); C.hood.position.set(0, 1.1, -0.8);
+  await s.start('survival', 'I-405 North', 'medium'); s.floorRule = false; s.drops.quietRing = true; s.chase.rules.waves = s.chase.rules.jets = false; s.endRun = () => {}; const road = s.net.mains.find((m) => m.label === 'I-405 North');
+  const rel = root.position.clone(), last = rel.clone(), q = cam.quaternion.clone(), up = rel.clone();
+  for (const view of ['cockpit', 'hood', 'chase']) {
+    s.setCam(view, true); s.camBlend = 1; s.placeCar(road, 5200, 2, 72); s.apLane = 2; s.traffic.cars.length = s.traffic.cops.length = 0; s.fastForward(2, {}, 72); s.loopNow(520); s.apLane = Q.log.at(-1).lane;
+    let n = 0, first = true, jump = 0, turn = 0, tilt = 0, back = 0, seat = 0, up1 = '';
+    const frame = () => { s.fastForward(1 / 60 - 1e-6, {}, 72); if (s.loop.mode !== 'ride') { root.rotation.set(Math.atan(p.slope), p.psi + Math.PI, 0); root.position.set(p.x - S.ORIGIN.x, p.y, p.z - S.ORIGIN.z); } Q.pose(1, root); root.updateMatrixWorld(true); s.updateCamera(1 / 60);
+      rel.copy(cam.position).sub(root.position); if (!first) { const j = rel.distanceTo(last), a = cam.quaternion.angleTo(q) * 57.3; if (j > jump) { jump = j; up1 = `${Q.mode || 'after'} ${Q.t.toFixed(2)} s`; } if (WHY && (j > 0.5 || a > 3)) console.log('  ', n, Q.mode, Q.t.toFixed(3), j.toFixed(2), a.toFixed(1)); turn = Math.max(turn, a); } first = false; last.copy(rel); q.copy(cam.quaternion); };
+    for (let i = 0; i < 60; i++) frame(); first = true; jump = turn = 0; seat = rel.length();
+    while (!Q.riding && n++ < 60 * 20) frame(); assert.ok(Q.riding); while (Q.riding && n++ < 60 * 90) { frame(); if (Q.t > 2 && Q.riding) { back = Math.max(back, 12 - rel.length()); tilt = Math.max(tilt, Math.acos(Math.min(1, up.set(0, 1, 0).applyQuaternion(cam.quaternion).y)) * 57.3); } } const down = rel.length(); for (let i = 0; i < 90; i++) frame();
+    console.log(`still, ${view}: at most ${jump.toFixed(2)} m and ${turn.toFixed(1)} degrees from one frame to the next (${up1}), leaning ${tilt.toFixed(0)} at most; ${seat.toFixed(1)} m from the car before, ${down.toFixed(1)} as it lands, ${rel.length().toFixed(1)} after`);
+    if (jump > 0.6 || turn > 3 || tilt > 30 || down < 5 || Math.abs(rel.length() - seat) > (view === 'chase' ? 4 : 0.2)) bad.push(view);
+  }
+  assert.deepEqual(bad, [], 'the view goes there and back in one glide');
 }
 
 // ------------------------------------------------------------------------------------------------ nothing made while driving

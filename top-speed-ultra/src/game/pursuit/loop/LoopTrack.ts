@@ -7,7 +7,8 @@
 //   step()    a physics step up there: the ribbon carries the car, you choose where across it. False once it has set you down
 //   pose()    the car's body on the ribbon, this frame          view()   the camera
 //   frame()   the drawing: four draw calls, and the gems' own
-//   off()     anything else happened (a restart, another road, the run's end): what the ride found is written, once
+//   halt()    the run ends up there: written, once, and it all stands still
+//   off()     anything else happened (a restart, another road): what the ride found is written, once
 //
 // There is no cut in it: the ribbon starts in your own lane at your own speed and ends in the same lane further down the same
 // freeway (track.ts), the car is the same car, the traffic drives on below, and the chase's clock waits.
@@ -29,7 +30,7 @@ import { dayOpen, earned, rolls, stamp } from './rare';
 import type { LoopLook } from './loop-look';
 
 const A = LOOP.at, R = LOOP.ride, K = LOOP.look, C = LOOP.cam;
-export type LoopEvent = 'come' | 'take' | 'miss' | 'gem' | 'silver' | 'pad' | 'fly' | 'land' | 'off';
+export type LoopEvent = 'come' | 'take' | 'miss' | 'gem' | 'silver' | 'pad' | 'fly' | 'land' | 'still' | 'off';
 /** what a run lends it (Game's own; nothing of it is kept in here) */
 export interface LoopWorld { net: Network; T: Traffic; X: Chase; busy: boolean; open: (path: Path, s: number, d: number, len: number) => boolean; top: number }
 type Mode = '' | 'live' | 'ride' | 'gone';
@@ -65,6 +66,14 @@ export class LoopTrack {
   get seeking() { return this.hold > 0; }
   /** its light on your car (0 on the road, 1 a little way up) */
   get gleam() { return this.mode === 'ride' ? smoothstep(0.4, 9, this.sp.high) : 0; }
+  /** the run ended up there: it all stands still behind the card */
+  halted = false;
+  /** the speed at which you drove onto it, until you are back at it by yourself: the rest of your speed is the ribbon's (0: none is) */
+  private lent = 0;
+  /** what counts as your own of a speed `v` */
+  own(v: number) { if (this.lent) { if (v > this.lent || this.mode === 'ride') return Math.min(v, this.lent); this.lent = 0; } return v; }
+  /** the ribbon set you down faster than you came, and you still are */
+  get borrowed() { return this.lent > 0; }
   private hold = 0; private rest = 0; private kept = false;
   /** the radio is all music: from the moment it comes until you are down */
   get hush() { return this.mode === 'live' || this.mode === 'ride'; }
@@ -77,7 +86,7 @@ export class LoopTrack {
   begin(on: boolean, seed: number, still: boolean, look?: () => LoopLook) {
     this.off();
     this.chosen = on && rolls(seed);
-    this.mode = ''; this.retry = this.hold = this.rest = 0; this.sky = this.edge = this.blend = this.fade = this.tip = this.since = 0; this.log.length = 0; this.group.visible = false;
+    this.lent = 0; this.mode = ''; this.retry = this.hold = this.rest = 0; this.sky = this.edge = this.blend = this.fade = this.tip = this.since = 0; this.log.length = 0; this.group.visible = false;
     if (this.chosen) this.ready(still, look);
     else if (this.look) { this.look.dispose(); this.look = null; this.laid = null; this.shapes[0] = this.shapes[1] = null; }      // (a run without it holds nothing of it)
   }
@@ -206,7 +215,7 @@ export class LoopTrack {
   /** the car has driven onto it */
   take(p: CarPhysics, w: LoopWorld) {
     const L = this.laid!, V = R.mph;
-    this.mode = 'ride'; this.t = 0; this.v0 = this.v = p.vx; this.u = clamp(p.d - L.d, -A.take, A.take); this.vu = 0; this.leanK = 0; this.tilt = Math.sin(p.psi - L.path!.heading(p.s));
+    this.mode = 'ride'; this.halted = false; this.lent = Math.max(1, p.vx); this.finds.rideOn(); this.t = 0; this.v0 = this.v = p.vx; this.u = clamp(p.d - L.d, -A.take, A.take); this.vu = 0; this.leanK = 0; this.tilt = Math.sin(p.psi - L.path!.heading(p.s));
     this.l = this.wasL = Math.max(0, p.s - L.s0); this.wasU = this.u; this.flew = false; this.padAt = 0; this.fresh = true;
     const s = L.spot(this.l, this.u, 0, this.sp); this.was.x = s.x; this.was.y = s.y + 0.9; this.was.z = s.z;
     this.profile.length = 0;
@@ -230,6 +239,7 @@ export class LoopTrack {
     return 1 - (1 - R.slow) * smoothstep(a - e, a + e, l) * smoothstep(b + e, b - e, l);
   }
   step(dt: number, steer: number, p: CarPhysics, w: LoopWorld): boolean {
+    if (this.halted) return true;
     const L = this.laid!, end = L.length;
     this.t += dt; this.clock += dt; this.tip += K.grow * dt * 1.6; this.fresh = false;
     if (this.t > 3 && this.t - dt <= 3) for (let i = 0; i < w.T.cops.length; i++) { const o = w.T.cops[i].order; if (o) o.v = 0; }
@@ -273,18 +283,32 @@ export class LoopTrack {
   // the ride is over, one way or another: written once
   private end(why: string) {
     if (this.mode !== 'ride') return;
-    this.mode = 'gone'; this.chosen = false;
+    if (!this.halted) this.write(why);
+    this.mode = 'gone'; this.halted = false; this.gems.drop();
+  }
+  private write(why: string) {
+    this.chosen = false;
     const g = this.log[this.log.length - 1]; g.end = why; g.secs = +this.t.toFixed(2); g.gold = this.gold; g.silver = this.silver;
     this.finds.ride(this.gold, this.silver);
-    this.gold = this.silver = 0; this.gems.drop();
+    this.gold = this.silver = 0;
+  }
+  /** the run ends. Up there: what the ride found is written and the picture stands still, car, ribbon and sky, until the next run or
+   *  the menu (off). Anywhere else: off */
+  halt() {
+    if (this.mode !== 'ride') { this.off(); return; }
+    if (this.halted) return;
+    this.write('ended'); this.halted = true; this.wasL = this.l; this.wasU = this.u;
+    this.on('still', 0);
   }
   /** the page may go away: what the ride has so far is put where the next page finds it */
   save() { if (this.mode === 'ride') this.finds.holdRide(this.gold); }
-  /** anything else happened: a restart, another place, the run's end */
+  /** anything else happened: a restart, another place */
   off() {
     const was = this.mode;
     this.end('left');
     if (was === 'live') this.gone('left');
+    // (the units it told to stand still, or to make way, drive on)
+    if (was === 'ride' && this.cops) for (let i = 0; i < this.cops.length; i++) { const c = this.cops[i]; if (c.order && this.orders.includes(c.order as (typeof this.orders)[number])) c.order = null; }
     this.mode = ''; this.fade = 0; this.sky = this.edge = this.blend = this.since = 0; this.group.visible = false; this.fresh = false;
     if (was) this.on('off', 0);
   }
@@ -329,6 +353,7 @@ export class LoopTrack {
   frame(dt: number, far: number, night: number, retro: boolean, still: boolean, show: boolean) {
     const G = this.look, L = this.laid;
     if (!G || !L || this.mode === '') { this.group.visible = false; return; }
+    if (this.halted) dt = 0;
     const down = this.mode === 'gone', up = this.mode === 'ride';
     if (down) this.fade = Math.max(0, this.fade - dt / K.fade);
     this.sky = clamp(this.sky + (up ? dt / K.sky[0] : -dt / K.sky[1]), 0, 1); this.edge = clamp(this.edge + (down ? -dt : dt) / 1.6, 0, 1);
