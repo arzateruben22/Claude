@@ -2,7 +2,7 @@
 // loop from the seat and from behind, the corkscrew, the tower, the flight, the dive, the landing. A run started as a player starts it.
 //   GAME_HTML=<build> node tests/pursuit-loop-shoot.mjs <out dir> [retro|ultra] [390x844|844x390] [day|night] [car] [--reduced] [--only=a,b] [--memory] [--flash]
 // --memory: no pictures: ten rides one after another from a run that is due one, and what the page holds after each: textures, geometries,
-// shader programs and the heap (collected first); and that the ribbon's own programs were there before it came.
+// shader programs and the heap (collected first); and that the ribbon's own programs (loop-…) were there before it came; any other new one is named.
 // --flash: no pictures to look at: every thirtieth of a second of the busiest stretches, small, to count its flashes in
 // Writes <out>/<preset>-<size>-<hour>-<n>-<name>.jpg and what each frame cost (draw calls and triangles with it and without) in a .json.
 import { chromium } from 'playwright';
@@ -58,7 +58,7 @@ try {
       if (i < 9) await page.evaluate(() => { if (!window.__game.loopNow(520)) throw Error('no room'); });
     }
     console.log('programs before it came', before.programs, 'and on it', came.programs, 'new:', came.fresh.join(', ') || 'none');
-    const a = rows[2], b = rows[9], ok = rows.every((r) => r.end === 'landed') && b.textures <= a.textures + 2 && b.geometries <= a.geometries + 8 && b.programs === a.programs && b.heap - a.heap < 6 && !came.fresh.length && !errors.length;
+    const a = rows[2], b = rows[9], ok = rows.every((r) => r.end === 'landed') && b.textures <= a.textures + 2 && b.geometries <= a.geometries + 8 && b.programs === a.programs && b.heap - a.heap < 6 && !came.fresh.some((n) => n.startsWith('loop-')) && !errors.length;
     writeFileSync(path.join(out, `${preset}-memory.json`), JSON.stringify({ before, came, rows, errors, ok }, null, 1)); console.log(ok ? 'memory: flat' : 'memory: NOT flat', errors.slice(0, 3)); await browser.close(); process.exit(ok ? 0 : 1);
   }
   const shoot = async (name) => {

@@ -1,5 +1,13 @@
 # Project OC: progress log
 
+## The Golden Ribbon: Pursuit's loop track · 2026-12-23 PT · local branch `claude/pursuit-loop-tmp`, not merged, not live
+
+**In it:** `src/game/pursuit/loop/` (numbers in `loop-table.ts`, nothing in `pursuit/table.ts`): once Heat 5 has been held a minute, about one run in 25 of those meets a ribbon of gold that peels up
+from the freeway; climb, loop, corkscrew, spiral round a tower of light, a flight in slow motion, the dive back into the same lane, 32 to 37 s. 40 gems a full ride by the wallet's own rule, one a day.
+Reduced motion: the same ride from behind with nothing upside down. Hooks in Game.ts (`loopNow()` for tests), Drops, finds, gems, radio (one line), Score, airSky.
+**Tests:** `tests/pursuit-loop.mjs` (rides, pay, rare, runs), `tests/pursuit-loop-shoot.mjs` (pictures, `--memory`, `--flash`), `tests/transitions.mjs` drives it up and back.
+**Not run:** a real iPhone. The owner has not seen it yet.
+
 ## v100: the ten new streets, the Studio house, the lot · 2026-12-22 PT · `claude/v100-try` merged into `claude/pursuit-one` (release code b1c8bf5e3)
 
 **In it:** La Palma, Lincoln, Ball, Katella, Orangewood, Euclid, Brookhurst, Harbor, Anaheim Blvd and State College extended; the Studio house; the parking lot; glass on traffic and parked
