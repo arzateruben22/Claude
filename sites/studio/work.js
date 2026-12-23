@@ -205,7 +205,7 @@ window.STUDIO = {
       try: "Write a name on the card",
       built: ["Write it, sign it, send it or print it", "What is left on a card, counted down", "Books a visit with a 20% deposit"],
       palette: ["#CBBFE8", "#15392C", "#FFFDF6", "#C93A1E"], type: ["Rosarivo", "Ysabeau Office"],
-      light: "#CBBFE8", ground: "#CBBFE8", strip: 198, mid: 284, slice: 262, band: 230,
+      light: "#CBBFE8", ground: "#CBBFE8", strip: 198, mid: 284, slice: 658, band: 230,
       pages: [["site", "work/stationery/index.html"], ["client", "work/stationery/account.html", "See what is left on a card"], ["owner", "work/stationery/owner.html", "Check in the next one"]] },
 
     { id: "the-hour", style: "The Hour", trade: "spas", client: "Back by One", short: "Back by One", status: "sample",
