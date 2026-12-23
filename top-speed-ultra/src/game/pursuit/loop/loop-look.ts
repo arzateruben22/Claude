@@ -1,5 +1,5 @@
-// How the ribbon looks: gold glass between two rails of light, hung in a violet night. Three meshes (the ribbon; what only glows: its
-// hoops and the tower of light; the sky), one draw call each, with the gems' own a fourth. Every buffer is made behind the loading
+// How the ribbon looks: dark glass between two rails of gold light, hung in a violet night over the county's lamps. Four meshes (the
+// ribbon; what only glows: its hoops and the tower of light; the sky; the city below), one draw call each, with the gems' own a fifth. Every buffer is made behind the loading
 // screen, and only in a run that may meet it; while you drive towards it the rings are written into them a few a step. No texture,
 // no light and no pass of its own.
 //
@@ -10,7 +10,7 @@ import { clamp } from '../../util';
 import { LOOP } from './loop-table';
 import type { Laid, Shape } from './track';
 
-const K = LOOP.look, S = LOOP.shape, ROW = 9, HOOP = 28, RINGS = 9, HALO = 24;
+const K = LOOP.look, S = LOOP.shape, ROW = 9, HOOP = 28, RINGS = 9, HALO = 24, BEAMS = 7;
 const own = (m: THREE.Mesh, name: string, order: number) => { m.name = name; m.userData.retroSkip = m.userData.noAO = true; m.frustumCulled = false; m.renderOrder = order; m.castShadow = m.receiveShadow = false; m.visible = false; return m; };
 // a far point keeps its place on the screen and its order in depth, but is never cut off by the far plane
 const FOLD = `uniform float uFar;
@@ -20,17 +20,18 @@ const GROW = `uniform float uTip; float risen(float l) { return smoothstep(0., 1
 
 export class LoopLook {
   readonly group = new THREE.Group();
-  readonly ribbon: THREE.Mesh; readonly glow: THREE.Mesh; readonly sky: THREE.Mesh;
+  readonly ribbon: THREE.Mesh; readonly glow: THREE.Mesh; readonly sky: THREE.Mesh; readonly city: THREE.Mesh;
   readonly u = {
     uT: { value: 0 }, uTip: { value: 0 }, uFade: { value: 0 }, uFar: { value: 1000 }, uRetro: { value: 0 }, uNight: { value: 1 }, uSky: { value: 0 }, uSkyFar: { value: 0 },
-    uTower: { value: new THREE.Vector4() }, uAt: { value: 0 }, uUp: { value: 0 },
+    uTower: { value: new THREE.Vector4() }, uAt: { value: 0 }, uUp: { value: 0 }, uHigh: { value: 0 }, uO: { value: new THREE.Vector2() },
   };
   private pos: Float32Array; private up: Int8Array; private info: Float32Array; private gp: Float32Array; private gi: Float32Array;
   private A: THREE.BufferAttribute[]; private B: THREE.BufferAttribute[];
-  private pads: [number, number][] = []; private hoops: number[] = [];
+  private pads: [number, number][] = []; private hoops: number[] = []; private gt: Float32Array;
 
   constructor(readonly n: number) {
-    // ---- the ribbon: nine corners a ring, round it: a rail, the deck, a rail, and underneath
+    // ---- the ribbon: eight corners a ring, round it: a rail's outside and inside, the deck in three lanes, the other rail, and
+    // underneath (the lanes' lines run along the mesh's own edges, so they stay straight where it twists)
     const g = new THREE.BufferGeometry(), nv = n * ROW, idx = new Uint16Array((n - 1) * 8 * 6);
     this.pos = new Float32Array(nv * 3); this.up = new Int8Array(nv * 4); this.info = new Float32Array(nv * 4);
     this.A = [new THREE.BufferAttribute(this.pos, 3), new THREE.BufferAttribute(this.up, 4, true), new THREE.BufferAttribute(this.info, 4)];
@@ -56,56 +57,62 @@ export class LoopLook {
           float a = vI.x, l = vI.y, W = vI.z, tip = 1. - smoothstep(0., 26., uTip - l);
           vec3 e = vE / vDist, U = normalize(vU);
           float face = abs(dot(e, U)), skim = pow(1. - face, 3.);
-          vec3 gold = vec3(1., .56, .13), deep = vec3(.17, .055, .012), hot = vec3(1., .80, .42), violet = vec3(.36, .10, .95), c;
+          // (gold as metal has it, not orange: the deck is dark glass with the light at its edges, and only far off all of it is gold)
+          vec3 gold = vec3(1., .61, .15), deep = vec3(.030, .016, .034), hot = vec3(1., .76, .33), violet = vec3(.30, .09, .85), c; float solid = 1.;
           // light runs along it slowly, a wave every 300 m
           float run = .5 + .5 * sin(l * .021 - uT * 2.2);
-          if (a > 3. && a < 4.) {
-            float x = (a - 3.5) * 2. * W, edge = W - abs(x), k = smoothstep(2.2, 4.6, W);
-            c = mix(deep, gold * .62, .18 + .5 * skim + .28 * exp(-edge * .9)) * (.86 + .28 * run);
-            c += hot * .85 * exp(-edge * edge * 7.);
+          if (a > 2. && a < 5.) {
+            float q0 = W * .3, x = a < 3. ? mix(-W, -q0, a - 2.) : a < 4. ? mix(-q0, q0, a - 3.) : mix(q0, W, a - 4.), edge = W - abs(x), k = smoothstep(2.2, 4.6, W);
+            float far = smoothstep(25., 260., vDist);
+            c = mix(deep, gold * .60, clamp(.03 + .34 * exp(-edge * .9) + .62 * far, 0., 1.)) * (.84 + .32 * run) + vec3(.052, .022, .125) * skim * (1. - far);
+            c += gold * .7 * exp(-edge * edge * 9.); solid = mix(.90, 1., max(far, skim));
             // its three lanes
-            c = mix(c, hot * .95, .8 * k * (aa(abs(x) - 1.65, .06) + .35 * aa(abs(x) - 1.65, .22)) * smoothstep(420., 60., vDist));
+            c = mix(c, gold * 1.05, .85 * k * (aa(abs(x) - q0, .06) + .35 * aa(abs(x) - q0, .22)) * smoothstep(420., 60., vDist));
             // a boost pad: long arrows of light, pointing on
-            if (vPad > .01) { float q = fract((l + abs(x) * 1.25) / 13.); c = mix(c, mix(hot, vec3(1., .95, .85), .5) * 1.15, vPad * smoothstep(.0, .06, q) * (1. - smoothstep(.36, .46, q)) * smoothstep(W * .86, W * .7, abs(x)) * smoothstep(260., 40., vDist) * .8); c += violet * vPad * .22; }
-          } else if (a < 3. || (a > 4. && a < 7.)) {
-            float f = fract(a), top = (a > 1. && a < 2.) || (a > 5. && a < 6.) ? 1. : 0.;
-            c = mix(gold * (.75 + .35 * run), hot * 1.45, max(top, .35 + .3 * (1. - f)));
+            if (vPad > .01) { float q = fract((l + abs(x) * 1.25) / 13.); c = mix(c, hot * 1.2, vPad * smoothstep(.0, .06, q) * (1. - smoothstep(.36, .46, q)) * smoothstep(W * .86, W * .7, abs(x)) * smoothstep(260., 40., vDist) * .8); c += violet * vPad * .22; }
+          } else if (a < 7.) {
+            float in1 = a > 1. && a < 6. ? 1. : 0., up = a < 1. ? a : a < 2. ? 2. - a : a < 6. ? a - 5. : 7. - a, top = max(in1, smoothstep(.35, 1., up));
+            c = mix(gold * (.55 + .3 * run), hot * 1.35, top);
           } else {
             // underneath: violet glass, a spine of gold, ribs far apart
             float x = (a - 7.5) * 2. * W, rib = aa(abs(fract(l / 45.) - .5) * 45., .55) * smoothstep(700., 120., vDist);
-            c = mix(vec3(.045, .014, .12), violet * .5, .25 + .55 * skim) + gold * (.55 * exp(-x * x * 2.2) + .8 * rib + .5 * exp(-(W - abs(x)) * 1.6));
+            c = mix(vec3(.045, .014, .12), violet * .34, .2 + .5 * skim) + gold * (.55 * exp(-x * x * 2.2) + .8 * rib + .5 * exp(-(W - abs(x)) * 1.6) + .22 * smoothstep(80., 420., vDist));
           }
           c += hot * tip * 1.4;
           // far off it stands in the violet haze, never quite lost
-          c = mix(c, vec3(.20, .07, .34) * mix(1.5, 1., uNight) + gold * .22, (1. - exp(-vDist * vDist / 2.6e6)) * .72);
+          c = mix(c, vec3(.10, .03, .20) * mix(1.5, 1., uNight) + gold * .36, (1. - exp(-vDist * vDist / 2.6e6)) * .72);
           if (uRetro > .5) {
             // Retro: flat steps of the same gold
-            float v = max(max(c.r, c.g), c.b), s = floor(pow(v, .5) * 5. + .5) / 5.; c *= s * s / max(v, .001);
+            vec2 g = mod(floor(gl_FragCoord.xy), 4.); float b = mod(g.x + 2. * g.y + (g.x > 1.5 ? 1.5 : 0.), 4.) / 4. - .375;
+            float v = max(max(c.r, c.g), c.b), s = floor(pow(v, .5) * 10. + .5 + b * .55) / 10.; c *= s * s / max(v, .001);
           }
           c *= mix(1.25, 1., uNight);
-          gl_FragColor = vec4(c, uFade);
+          gl_FragColor = vec4(c, uFade * solid);
           #include <colorspace_fragment>
         }`,
     });
     this.ribbon = own(new THREE.Mesh(g, m), 'loop-ribbon', 3);
 
     // ---- what only glows: the hoops, the tower's halos and its beam
-    const quads = K.hoops * HOOP * 2 + RINGS * HALO + 1, gg = new THREE.BufferGeometry(), gx = new Uint16Array(quads * 6);
-    this.gp = new Float32Array(quads * 12); this.gi = new Float32Array(quads * 16);
-    this.B = [new THREE.BufferAttribute(this.gp, 3), new THREE.BufferAttribute(this.gi, 4)];
-    gg.setAttribute('position', this.B[0]); gg.setAttribute('aInfo', this.B[1]);
+    const quads = K.hoops * HOOP * 2 + RINGS * HALO + BEAMS + ((n - 1) >> 1), gg = new THREE.BufferGeometry(), gx = new Uint16Array(quads * 6);
+    this.gp = new Float32Array(quads * 12); this.gi = new Float32Array(quads * 16); this.gt = new Float32Array(quads * 12);
+    this.B = [new THREE.BufferAttribute(this.gp, 3), new THREE.BufferAttribute(this.gi, 4), new THREE.BufferAttribute(this.gt, 3)];
+    gg.setAttribute('position', this.B[0]); gg.setAttribute('aInfo', this.B[1]); gg.setAttribute('aAlong', this.B[2]);
     for (let q = 0; q < quads; q++) { const a = q * 4, o = q * 6; gx[o] = a; gx[o + 1] = a + 1; gx[o + 2] = a + 2; gx[o + 3] = a + 2; gx[o + 4] = a + 1; gx[o + 5] = a + 3; }
     gg.setIndex(new THREE.BufferAttribute(gx, 1));
     const gm = new THREE.ShaderMaterial({
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute vec4 aInfo; ${FOLD} ${GROW} uniform vec4 uTower; uniform float uUp; varying vec4 vI; varying float vK, vDist;
+      vertexShader: `attribute vec4 aInfo; attribute vec3 aAlong; ${FOLD} ${GROW} uniform vec4 uTower; uniform float uUp; varying vec4 vI; varying float vK, vDist;
         void main() {
           vec3 p = position; vI = aInfo; vK = 1.;
           if (aInfo.x < .5) vK = risen(aInfo.w);                       // a hoop: lit once the ribbon has reached it
           else if (aInfo.x < 1.5) vK = uUp;
-          else { // the beam: a sheet turned to you
-            vec3 to = cameraPosition - (modelMatrix * vec4(uTower.xyz, 1.)).xyz; vec2 r = normalize(vec2(to.z, -to.x) + 1e-5);
-            p = uTower.xyz + vec3(r.x * position.x, position.y * uTower.w, r.y * position.x); vK = uUp;
+          else if (aInfo.x > 2.5) { // the glow round the ribbon, seen from afar: a band turned to you
+            vec3 to = cameraPosition - (modelMatrix * vec4(p, 1.)).xyz; float d = length(to); vK = risen(aInfo.w);
+            p.y -= aInfo.z * (1. - vK); vec3 side = cross(aAlong, to); p += side / max(length(side), .001) * aInfo.y * (3. + d * .021);
+          } else { // the beam: a sheet turned to you
+            vec3 foot = uTower.xyz + aAlong, to = cameraPosition - (modelMatrix * vec4(foot, 1.)).xyz; vec2 r = normalize(vec2(to.z, -to.x) + 1e-5);
+            p = foot + vec3(r.x * position.x, position.y * uTower.w, r.y * position.x); vK = uUp;
           }
           vec4 w = viewMatrix * modelMatrix * vec4(p, 1.); vDist = -w.z; gl_Position = fold(w);
         }`,
@@ -114,6 +121,7 @@ export class LoopLook {
           float x = vI.y, k = 0.; vec3 c = vec3(0.);
           if (vI.x < .5) { k = exp(-x * x * 5.) * .55 + exp(-x * x * 60.) * .9; c = mix(vec3(1., .55, .16), vec3(.62, .22, 1.), vI.z); k *= smoothstep(2., 16., vDist); }
           else if (vI.x < 1.5) { k = exp(-x * x * 4.) * .5 + exp(-x * x * 40.) * .7; c = mix(vec3(.55, .2, 1.), vec3(1., .62, .24), .5 + .5 * sin(vI.z * 6. - uT * 1.3)); }
+          else if (vI.x > 2.5) { k = exp(-x * x * 5.) * .40 * smoothstep(70., 420., vDist); c = vec3(1., .50, .10); }
           else { float y = vI.z; k = (exp(-x * x * 9.) * .30 + exp(-x * x * 260.) * 1.1) * smoothstep(0., .06, y) * pow(1. - y, .8); c = mix(vec3(1., .66, .30), vec3(.5, .18, 1.), smoothstep(.1, .85, y)); }
           k *= vK * uFade * mix(.55, 1., uNight);
           if (uRetro > .5) k = floor(k * 5. + .5) / 5.;
@@ -132,27 +140,65 @@ export class LoopLook {
         float h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
         void main() {
           vec3 d = normalize(vD); float y = d.y, q = max(y, 0.);
-          vec3 low = vec3(.40, .085, .42), mid = vec3(.105, .030, .30), high = vec3(.016, .007, .060), c;
+          vec3 low = vec3(.120, .022, .165), mid = vec3(.026, .0085, .090), high = vec3(.0040, .0020, .0185), c;
           c = mix(low, mid, smoothstep(0., .20, q)); c = mix(c, high, smoothstep(.14, .72, q));
-          c += vec3(.95, .42, .16) * exp(-q * 26.) * .34;                              // the county's own glow
-          if (y < 0.) c = mix(c, vec3(.030, .010, .075), smoothstep(0., -.10, y));
-          float line = exp(-y * y * 90000.) * uSky; c += vec3(1., .74, .38) * line * .9;   // the steady horizon
+          c += vec3(.80, .30, .16) * exp(-q * 30.) * .13;                              // the county's own glow
+          if (y < 0.) c = mix(c * .8, vec3(.012, .005, .030), smoothstep(0., -.07, y));
+          float line = exp(-y * y * 120000.) * uSky; c += vec3(1., .66, .26) * line * .55;   // the steady horizon
           vec3 g = floor(d * 90.), f = fract(d * 90.) - .5; float s = h3(g);
-          c += vec3(.9, .85, 1.) * step(.9925, s) * smoothstep(.34, .05, length(f)) * smoothstep(.06, .35, y) * .8;
+          c += vec3(.9, .85, 1.) * step(.9925, s) * smoothstep(.34, .05, length(f)) * smoothstep(.06, .35, y) * .55;
           // on the road the violet only comes in at the edges
           float edge = smoothstep(.15, 1.25, abs(vS.x)) * uSkyFar;
           float a = max(edge * smoothstep(-.02, .05, y), uSky);
           if (uRetro > .5) {
             float b = mod(floor(gl_FragCoord.x) + 2. * mod(floor(gl_FragCoord.y), 2.), 4.) / 4. - .4;
-            c = pow(max(c, 0.), vec3(.4545)); c = floor(c * 14. + .5 + b * .8) / 14.;                   // (its sky is display colour already)
-            gl_FragColor = vec4(c, a); return;
+            c = pow(max(c, 0.), vec3(.4545)); c = pow(floor(c * 26. + .5 + b * .8) / 26., vec3(2.2));     // (flat bands, broken up by its dither)
           }
           gl_FragColor = vec4(c, a);
           #include <colorspace_fragment>
         }`,
     });
     this.sky = own(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), sm), 'loop-sky', -2);
-    this.group.name = 'loop-track'; this.group.add(this.ribbon, this.glow, this.sky); this.group.visible = false;
+
+    // ---- the county by night: street lamps along the blocks, and neon among them, out to the horizon. One flat disc that lies on the
+    // ground under you and lights up as you climb (on the road it is not there)
+    const rings = [0, 120, 300, 600, 1000, 1600, 2600, 4200, 7000, 12000, 20000], seg = 28, cp: number[] = [], ci: number[] = [];
+    for (const r of rings) for (let k = 0; k < seg; k++) cp.push(Math.cos((k / seg) * Math.PI * 2) * r, 0, Math.sin((k / seg) * Math.PI * 2) * r);
+    for (let r = 0; r + 1 < rings.length; r++) for (let k = 0; k < seg; k++) { const a = r * seg + k, b = r * seg + ((k + 1) % seg); ci.push(a, b, a + seg, a + seg, b, b + seg); }
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setIndex(ci);
+    const cm = new THREE.ShaderMaterial({
+      uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, blending: THREE.AdditiveBlending,
+      vertexShader: `${FOLD} uniform vec2 uO; varying vec2 vG; varying float vDist;
+        void main() { vec4 w = modelMatrix * vec4(position, 1.); vG = w.xz + uO; vec4 v = viewMatrix * w; vDist = length(v.xyz); gl_Position = fold(v);
+          // (it counts as nearer than it is: ground a little higher than the road does not swallow it)
+          v.xyz *= .92; vec4 n = fold(v); gl_Position.z = n.z / n.w * gl_Position.w; }`,
+      fragmentShader: `uniform float uHigh, uRetro, uFade, uT; varying vec2 vG; varying float vDist;
+        float h2(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+        float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }
+        // a row of lamps every 'gap' m along lines 'line' m apart; far off it melts into the light it gives
+        float lamps(vec2 p, float line, float gap, float r, float px) {
+          float a = abs(fract(p.x / line + .5) - .5) * line, b = abs(fract(p.y / gap + .5) - .5) * gap, R = max(r, px * .7);
+          float dotted = exp(-(a * a + b * b) / (R * R)), row = exp(-a * a / (R * R)) * .9 * R / gap;
+          return mix(dotted, row, smoothstep(gap * .16, gap * .42, px)) * min(1., r * r / (R * R) * 2.4 + .015);
+        }
+        void main() {
+          vec2 p = vG; float px = max(length(dFdx(p)), length(dFdy(p))) * .5;
+          p = mat2(.966, -.259, .259, .966) * p;
+          float town = smoothstep(.30, .62, noise(p / 900.)) * .8 + .2, big = smoothstep(.45, .75, noise(p / 2300. + 7.));
+          float st = lamps(p, 172., 34., 1.5, px) + lamps(p.yx, 236., 34., 1.5, px), av = lamps(p + 40., 690., 22., 2.6, px) + lamps(p.yx + 90., 940., 22., 2.6, px);
+          vec2 q = p / 29., i = floor(q), f = (fract(q) - .5) * 29.; float n = h2(i), R = max(1.6, px * .8);
+          float win = step(.80, n) * exp(-dot(f, f) / (R * R)) * min(1., 2.6 / (R * R) + .03) * smoothstep(15., 4., px);
+          vec3 neon = n > .965 ? vec3(1., .10, .62) : n > .93 ? vec3(.06, .72, 1.) : n > .90 ? vec3(.55, .16, 1.) : vec3(1., .70, .36) * .5;
+          vec3 c = vec3(1., .52, .17) * (st * town * 1.15 + av * 1.7) + neon * win * town * 2.4 + vec3(.55, .14, .42) * .02 * big + vec3(1., .45, .16) * .004 * town;
+          c *= exp(-vDist / 5200.) * (1. - smoothstep(14000., 19500., vDist)) * uHigh * uFade * 2.1;
+          float m = max(c.r, max(c.g, c.b)); if (m < .003) discard;
+          if (uRetro > .5) c *= (floor(sqrt(m) * 6. + .35) / 6.) / max(sqrt(m), .001);
+          gl_FragColor = vec4(c, 1.);
+          #include <colorspace_fragment>
+        }`,
+    });
+    this.city = own(new THREE.Mesh(cg, cm), 'loop-city', 2);
+    this.group.name = 'loop-track'; this.group.add(this.ribbon, this.glow, this.sky, this.city); this.group.visible = false;
   }
 
   /** a new place: nothing of it is there yet */
@@ -173,9 +219,9 @@ export class LoopLook {
     for (let i = i0; i < i1; i++) {
       const x = L.px[i], y = L.py[i], z = L.pz[i], ux = L.ux[i], uy = L.uy[i], uz = L.uz[i], tx = L.tx[i], ty = L.ty[i], tz = L.tz[i];
       const rx = ty * uz - tz * uy, ry = tz * ux - tx * uz, rz = tx * uy - ty * ux, w = A.w[i], gone = i > A.from.gap && i < A.to.gap;
-      const slim = clamp((w - S.slim) / 1.5, 0, 1), rail = 0.16 + 0.42 * slim, t = 0.16 + 0.24 * slim, under = 0.03 + 0.5 * slim, pad = Math.round(this.pad(i) * 127), l = L.at[i];
+      const slim = clamp((w - S.slim) / 1.5, 0, 1), rail = 0.12 + 0.2 * slim, t = 0.1 + 0.08 * slim, under = 0.03 + 0.3 * slim, pad = Math.round(this.pad(i) * 127), l = L.at[i];
       for (let j = 0; j < ROW; j++) {
-        const v = i * ROW + j, a = j === 0 || j === 8 || j === 1 ? -w - t : j === 2 || j === 3 ? -w : j === 4 || j === 5 ? w : w + t, o = (j === 1 || j === 2 || j === 5 || j === 6 ? rail : j === 3 || j === 4 ? 0 : -under) + 0.045;
+        const v = i * ROW + j, a = j === 0 || j === 8 ? -w - t : j === 1 ? -w - t * 0.6 : j === 2 ? -w : j === 3 ? -w * 0.3 : j === 4 ? w * 0.3 : j === 5 ? w : j === 6 ? w + t * 0.6 : w + t, o = (j === 1 || j === 6 ? rail : j > 1 && j < 6 ? 0 : -under) + 0.045;
         P[v * 3] = x + rx * a + ux * o; P[v * 3 + 1] = y + ry * a + uy * o; P[v * 3 + 2] = z + rz * a + uz * o;
         V[v * 4] = Math.round(ux * 127); V[v * 4 + 1] = Math.round(uy * 127); V[v * 4 + 2] = Math.round(uz * 127); V[v * 4 + 3] = pad;
         I[v * 4] = j; I[v * 4 + 1] = l; I[v * 4 + 2] = gone ? 0 : w; I[v * 4 + 3] = Math.max(0, L.high[i] - 0.05);
@@ -184,7 +230,14 @@ export class LoopLook {
     }
     const sizes = [3, 4, 4];
     this.A.forEach((a, k) => { a.addUpdateRange(i0 * ROW * sizes[k], (i1 - i0) * ROW * sizes[k]); a.needsUpdate = true; });
+    // (the glow round it, a band for every second ring)
+    const q0 = this.quads0; for (let i = i0 + (i0 & 1); i < i1; i += 2) { if (i >= 2) this.band(L, q0 + (i >> 1) - 1, i - 2, i); }
     if (i1 >= this.n) this.towerUp(L);
+  }
+  private get quads0() { return K.hoops * HOOP * 2 + RINGS * HALO + BEAMS; }
+  private band(L: Laid, q: number, a: number, b: number) {
+    const F = L.shape.from.gap, T = L.shape.to.gap, off = a >= F && b <= T;
+    for (let k = 0; k < 4; k++) { const i = off ? a : k >> 1 ? b : a, o = (q * 4 + k) * 3; this.quad(q, k, L.px[i], L.py[i], L.pz[i], 3, k & 1 ? 1 : -1, L.high[i], L.at[i]); this.gt[o] = L.tx[i]; this.gt[o + 1] = L.ty[i]; this.gt[o + 2] = L.tz[i]; }
   }
   private quad(q: number, k: number, x: number, y: number, z: number, a: number, b: number, c: number, d: number) {
     const p = (q * 4 + k) * 3, i = (q * 4 + k) * 4, P = this.gp, I = this.gi;
@@ -209,9 +262,14 @@ export class LoopLook {
       const y = T.y + 40 + (H - 90) * (r / (RINGS - 1)), R = 34 - 22 * (r / (RINGS - 1));
       for (let s = 0; s < HALO; s++) for (let k = 0; k < 4; k++) { const t = ((s + (k >> 1)) / HALO) * Math.PI * 2, side = k & 1 ? 1 : -1; this.quad(q0 + r * HALO + s, k, T.x + Math.cos(t) * (R + side * 2.6), y, T.z + Math.sin(t) * (R + side * 2.6), 1, side, r / RINGS, 0); }
     }
-    const b = q0 + RINGS * HALO; for (let k = 0; k < 4; k++) this.quad(b, k, (k & 1 ? 1 : -1) * 52, k >> 1, 0, 2, k & 1 ? 1 : -1, k >> 1, 0);
+    // its beam, and a ring of lesser ones outside the spiral, so there is always one to pass
+    for (let m = 0; m < BEAMS; m++) for (let k = 0; k < 4; k++) {
+      const b = q0 + RINGS * HALO + m, o = (b * 4 + k) * 3, t = (m / (BEAMS - 1)) * Math.PI * 2 + 0.4, R = m ? K.far : 0;
+      this.quad(b, k, (k & 1 ? 1 : -1) * (m ? 30 : 56), (k >> 1) * (m ? 0.62 + 0.14 * (m % 3) : 1), 0, 2, k & 1 ? 1 : -1, k >> 1, 0);
+      this.gt[o] = Math.cos(t) * R; this.gt[o + 1] = 0; this.gt[o + 2] = Math.sin(t) * R;
+    }
     for (const a of this.B) { a.clearUpdateRanges(); a.needsUpdate = true; }
   }
-  get triangles() { return (this.ribbon.geometry.index!.count + this.glow.geometry.index!.count + this.sky.geometry.attributes.position.count) / 3; }
-  dispose() { for (const m of [this.ribbon, this.glow, this.sky]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } this.group.removeFromParent(); }
+  get triangles() { return (this.ribbon.geometry.index!.count + this.glow.geometry.index!.count + this.sky.geometry.attributes.position.count + this.city.geometry.index!.count) / 3; }
+  dispose() { for (const m of [this.ribbon, this.glow, this.sky, this.city]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } this.group.removeFromParent(); }
 }

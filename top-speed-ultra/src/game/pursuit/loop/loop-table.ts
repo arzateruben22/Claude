@@ -59,20 +59,21 @@ export const LOOP = {
   // ---- back on the freeway
   after: { free: 6, clear: 3.4, units: 0.4 },   // s with no minimum speed; s the lane is still kept free; s to the first new unit
 
-  // ---- the gems: [where it starts, where it ends (0..1 of the piece), how many, from lane, to lane]: 40 in all, what a full
+  // ---- the gems, in sweeps: [the piece, where in it (0..1), how many, from lane, to lane]: 40 in all, what a full
   // ride is worth by the wallet's rule. They sweep over all three lanes, so all of them is a ride well driven
   gems: [
-    ['climb', 0.42, 0.98, 5, 0, 1], ['loop', 0.1, 0.93, 8, 1, -1], ['link', 0.15, 0.95, 3, -1, 0],
-    ['cork', 0.08, 0.94, 8, 0, 1], ['spiral', 0.06, 0.95, 9, 1, -1], ['gap', 0.2, 0.8, 3, 0, 0], ['dive', 0.22, 0.72, 4, 0, 0],
-  ] as [string, number, number, number, number, number][],
-  up: 1.05, reach: 2.05,                   // m over the deck; m from the car's middle: taken
+    ['climb', 0.55, 5, 0, 1], ['loop', 0.14, 4, 1, 0], ['loop', 0.6, 4, 0, -1], ['link', 0.3, 3, -1, 0], ['cork', 0.16, 4, 0, 1], ['cork', 0.62, 4, 1, 0],
+    ['spiral', 0.1, 4, 0, -1], ['spiral', 0.55, 4, -1, 0], ['gap', 0.2, 3, 0, 0], ['dive', 0.24, 5, 0, 0],
+  ] as [string, number, number, number, number][],
+  apart: 27, big: 1.5,                     // m between two of a sweep; how much bigger than on the road
+  up: 1.15, reach: 2.05,                   // m over the deck; m from the car's middle: taken
 
   // ---- the picture (loop-look.ts)
   look: {
     grow: 420, unroll: 230,                // m/s it unrolls; m behind its tip it takes to rise off the road
     fade: 1.1,                             // s it takes to go when it was missed, or once you are down
     sky: [2.4, 1.6], skyFar: 0.45,         // s the violet comes and goes; how much of it while you are still on the road
-    hoops: 7, pads: 9, tower: 330,         // hoops round it, boost pads on it, how tall the tower of light is
+    hoops: 7, tower: 380, far: 430,        // hoops round it; how tall the tower of light is, and how far out the lesser ones stand
     slice: 40,                             // rings made a step while you approach
   },
   cam: { back: 9.4, up: 3.1, ahead: 7, turn: 7, in: 0.7, out: 0.8, fov: 9, fovSeat: 7 },   // the view from behind; 1/s it follows the roll; s it comes and goes; degrees it widens

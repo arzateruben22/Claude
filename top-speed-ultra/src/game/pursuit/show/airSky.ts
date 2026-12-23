@@ -26,6 +26,7 @@ export interface Mood { k: number; high: THREE.Color; cloud: THREE.Color; dark: 
 
 export class HeatSky {
   readonly mood: Mood = { k: 0, high: new THREE.Color(1, 1, 1), cloud: new THREE.Color(1, 1, 1), dark: 1 };
+  ribbon = 0; private ribbonWas = 0;                  // the Golden Ribbon's violet night over all of it, by day too (0..1: pursuit/loop/)
   level = 1;                                          // the heat as the sky has it, easing
   private shown = 1; private city = 0;
   private c = new THREE.Color(); private t = new THREE.Color();
@@ -34,6 +35,7 @@ export class HeatSky {
     const want = on ? clamp(heat, 1, 5) : 1, d = want - this.level;
     this.level += clamp(d, -dt * 0.9, dt * 0.55);
     this.city += ((city ? 1 : 0) - this.city) * (1 - Math.exp(-dt * 2));
+    if (this.ribbon !== this.ribbonWas && (Math.abs(this.ribbon - this.ribbonWas) > 0.03 || this.ribbon === 0 || this.ribbon === 1)) { this.ribbonWas = this.ribbon; this.shown = this.level; return true; }
     if (Math.abs(this.level - this.shown) < 0.03 && !(this.level === want && this.shown !== want)) return false;
     this.shown = this.level; return true;
   }
@@ -68,5 +70,11 @@ export class HeatSky {
     // the light on the road: warmer and a little lower; never dark
     e.sun.color.lerp(this.t.setRGB(1, 0.7, 0.46), 0.4 * k * day); e.sun.intensity *= road - 0.06 * k * day;
     e.hemi.color.lerp(this.t.setRGB(0.92, 0.72, 0.72), 0.3 * k * day); e.hemi.intensity *= road;
+    if (this.ribbonWas > 0) {
+      const r = this.ribbonWas, n = r * (0.35 + 0.65 * day);
+      fog.color.lerp(this.t.setRGB(0.035, 0.011, 0.062), r * 0.9); (scene.background as THREE.Color).copy(fog.color);
+      e.sun.intensity *= 1 - 0.8 * n; e.hemi.intensity *= 1 + r * (0.9 * (1 - day) - 0.5 * day); e.hemi.color.lerp(this.t.setRGB(0.95, 0.62, 0.8), r * 0.5);      // (by night the ribbon's own light is on the car) e.sun.color.lerp(this.t.setRGB(1, 0.78, 0.5), r * 0.5);
+      (e.mountains.material as THREE.MeshBasicMaterial).color.lerp(fog.color, 0.8 * r); (e.clouds.material as THREE.MeshBasicMaterial).color.multiplyScalar(1 - 0.7 * r);
+    }
   }
 }

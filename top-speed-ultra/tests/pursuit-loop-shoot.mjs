@@ -61,6 +61,7 @@ try {
   await to('loop', 0.24); await both('loop-up');
   await to('loop', 0.5); await both('loop-top');
   await to('cork', 0.36); await both('cork');
+  await to('join', 0.2); await both('tower');
   await to('spiral', 0.42); await both('spiral');
   await to('gap', 0.5); await both('flight');
   await to('dive', 0.32); await both('dive');

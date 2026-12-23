@@ -13,14 +13,16 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=
 const N = +arg('n', 200), ONLY = arg('only', 'rides,rare,pay,runs').split(','), SEED = +arg('seed', 1), ONE = +arg('one', -1), WHY = process.argv.includes('--why');
 const MPH = 2.236936, DT = 1 / 120;
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const { M } = await headlessGame({ extra: `export { cleanStretch } from './src/game/pursuit/ring'; export { LOOP } from './src/game/pursuit/loop/loop-table'; export * as rare from './src/game/pursuit/loop/rare'; export { Shape, Laid, spot } from './src/game/pursuit/loop/track'; export { CHASE } from './src/game/pursuit/table'; export { FOUND } from './src/ultra/rules'; export { Finds, BOX_KEY } from './src/game/pursuit/finds';` });
+const day = (iso) => Date.parse(iso);
+const { M } = await headlessGame({ extra: `export { cleanStretch } from './src/game/pursuit/ring'; export { LOOP } from './src/game/pursuit/loop/loop-table'; export * as rare from './src/game/pursuit/loop/rare'; export { LoopTrack } from './src/game/pursuit/loop/LoopTrack'; export { Shape, Laid, spot } from './src/game/pursuit/loop/track'; export { CHASE } from './src/game/pursuit/table'; export { FOUND, calendar } from './src/ultra/rules'; export { Finds, BOX_KEY } from './src/game/pursuit/finds'; export { Gems } from './src/game/pursuit/gems'; export { Path } from './src/game/world/Path'; export { GANTRY_AHEAD } from './src/game/world/Network';` });
 const L = M.LOOP;
-assert.equal(L.gems.reduce((a, g) => a + g[3], 0), M.FOUND.ride, 'a full ride has exactly the gems a day may pay');
+assert.equal(L.gems.reduce((a, q) => a + q[2], 0), M.FOUND.ride, 'a full ride has exactly the gems a day may pay');
 
 const ev = Object.fromEntries(['hud', 'over', 'stage', 'loading', 'graphics', 'hudToggle', 'corner', 'toast'].map((k) => [k, () => {}]));
 const host = document.createElement('div'); host.parentElement = document.createElement('div');
 const g = new M.Game(host, { ...M.loadSettings(), quality: 'low', style: 'standard', adaptive: false, owner: true }, ev);
 await g.init();
+g.roads.gantryAt = (sign, i) => ({ s: sign.s - M.GANTRY_AHEAD[i] });         // (where the guide signs stand, near enough: the drawn roads are not here)
 const purse = { road: 1e9, ride: 40, wallet: 'w', claims: [], cash: 0 };
 g.drops.finds.left = () => ({ road: purse.road, ride: purse.ride, wallet: purse.wallet });
 g.drops.finds.send = (c, done) => { purse.claims.push(c); done(Math.min(c.gems, purse.ride)); };
@@ -110,4 +112,149 @@ if (ONLY.includes('rides')) {
   console.log(`  ${mm(sum.secs)} s; largest step off the speed: up ${(sum.jumpUp * 100).toFixed(1)} cm, down ${(sum.jumpDown * 100).toFixed(1)} cm; fastest turn ${(sum.turn * 57.3).toFixed(0)}, roll ${(sum.roll * 57.3).toFixed(0)} deg/s`);
   console.log(`  down within ${sum.lane.toFixed(2)} m of the lane's middle, ${sum.clear.toFixed(0)} m clear ahead at the least, at ${mm(sum.v)} mph; gems ${mm(sum.gems)}; a unit within ${mm(sum.units)} s`);
   assert.equal(done, ONE >= 0 ? 1 : N, 'rides driven'); assert.deepEqual(bad, [], `${bad.length} rides`);
+}
+
+// ------------------------------------------------------------------------------------------------ whole runs, and how rare it is
+const DATA = new URL('./data/loop-runs.json', import.meta.url);
+if (ONLY.includes('runs')) {
+  // the average driver's own runs (tests/max-heat-bots.mjs), each allowed to meet it: how long he holds Heat 5, and whether the road
+  // has a place for it before his run ends. (A run that is not allowed to is, step for step, the run it always was: checked here too)
+  const { bundle, load, makeGame } = await import('./max-heat-sim.mjs'), { playRun } = await import('./max-heat-runs.mjs');
+  await bundle(); const S = await load(), many = +arg('runs', 200), rows = []; let same = 0, taken = 0, missed = 0; const bad = [];
+  const s = await makeGame(S); s.structureOver = S.Game.prototype.structureOver;
+  const arm = (yes, seed) => {
+    const finds = { open: true, rideLeft: () => 40, ride() {}, holdRide() {} };
+    s.roads = yes ? { gantryAt: (sign, i) => ({ s: sign.s - S.GANTRY_AHEAD[i] }) } : undefined;
+    s.loop = new S.LoopTrack(null, s.drops.gems, finds, () => '2026-12-21'); s.loopSound = null; s.loop.begin(true, seed, false); s.loop.chosen = yes; if (yes) s.loop.ready(false);
+    s.loop.on = (e, n) => { if (e !== 'gem' && e !== 'silver') s.loopEvent(e, n); };
+  };
+  s.hopBuf = []; s.hopProj = { s: 0, d: 0 }; s.hopAt = { x: 0, y: 0, z: 0, h: 0 }; s.soundtrack.duck ??= () => {}; s.audio.gem ??= () => {}; s.loopAt = null; s.dropsQuiet = 0; s.ringOff = 0;
+  for (let i = 0; i < many; i++) {
+    const seed = 1 + i;
+    arm(false, seed); const plain = await playRun(S, s, { bot: 'average', seed });
+    if (i < 20) { const was = s.loop; s.loop = undefined; const without = await playRun(S, s, { bot: 'average', seed }); s.loop = was; assert.deepEqual(plain, without, `run ${seed}: the same to the last number with the ribbon in the game and not chosen`); same++; }
+    let came = -1;
+    if (plain.held >= L.held) {
+      arm(true, seed); const on = s.loop.on; let heldAt = 0; s.loop.on = (e, n) => { if (e === 'come') { came = +s.pur.t.toFixed(1); heldAt = s.chase.bar.held; } on(e, n); };
+      const r = await playRun(S, s, { bot: 'average', seed }), g1 = s.loop.log[0];
+      if (came >= 0) { assert.ok(heldAt >= L.held && s.loop.log.length === 1); if (g1.end === 'landed') { taken++; if (!s.over && r.t < came + 0.1) bad.push(seed); } else missed++; }
+    }
+    rows.push([plain.t, plain.held, came]);
+  }
+  const long = rows.filter((r) => r[1] >= L.held), got = rows.filter((r) => r[2] >= 0);
+  console.log(`runs: ${many} of the average driver; Heat 5 held a minute in ${long.length}; a place for it before the run ended in ${got.length} of those; he drove onto it himself in ${taken}, past it in ${missed}`);
+  console.log(`  ${same} runs played twice, with the ribbon's code in the game and without: the same to the last number`);
+  if (process.argv.includes('--write')) { const { writeFileSync, mkdirSync } = await import('node:fs'); mkdirSync(new URL('./data/', import.meta.url), { recursive: true }); writeFileSync(DATA, JSON.stringify({ what: 'the average driver of tests/max-heat-bots.mjs, seeds 1 up: [s the run lasts, s Heat 5 is held, s at which the ribbon came when the run was allowed one (-1: it did not)]; made by tests/pursuit-loop.mjs --only=runs --write', rows }) + '\n'); }
+  assert.deepEqual(bad, []); assert.equal(same, Math.min(20, many)); assert.ok(got.length >= long.length * 0.7, 'the road has a place for it in most runs');
+}
+if (ONLY.includes('rare')) {
+  const { readFileSync } = await import('node:fs');
+  const { rows } = JSON.parse(readFileSync(DATA, 'utf8')), RUNS = 100_000, r = rng(SEED * 7 + 3), F = M.rare;
+  // players who drive 1 to 20 runs a day, day after day (one in ten also changes the clock, a day back or on, now and then); the
+  // game's own three questions: is it this run, has it earned it, is the day still open
+  let runs = 0, long = 0, came = 0, twice = 0, best = 0; const players = [];
+  while (runs < RUNS) {
+    const store = new Map(), box = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, perDay = new Map(), cheat = r() < 0.1, a = 1 + Math.floor(r() * 20); let now = day('2026-12-21T20:00:00Z');
+    let mine = 0;
+    for (let d = 0; d < 60 && runs < RUNS; d++, now += 86_400_000) for (let i = 0; i < a && runs < RUNS; i++) {
+      const row = rows[Math.floor(r() * rows.length)], seed = 1 + Math.floor(r() * 1e6) + 29, today = M.calendar(now + (cheat && r() < 0.3 ? (r() < 0.5 ? -1 : 1) * 86_400_000 : 0)).day; runs++;
+      if (row[1] >= L.held) long++;
+      if (!F.rolls(seed) || !F.earned(5, row[1]) || row[2] < 0 || !F.dayOpen(box, today)) continue;
+      assert.ok(F.stamp(box, today)); came++; mine++; perDay.set(today, (perDay.get(today) ?? 0) + 1); if (perDay.get(today) > 1) twice++;
+      assert.equal(F.dayOpen(box, today), false);
+    }
+    players.push(mine); best = Math.max(best, ...perDay.values(), 0);
+  }
+  console.log(`rare: ${runs} runs, Heat 5 held a minute in ${long} (${(100 * long / runs).toFixed(1)}%); it came in ${came}: 1 in ${(long / came).toFixed(1)} of those, 1 in ${(runs / came).toFixed(0)} of all; most in one day ${best}`);
+  assert.equal(twice, 0); assert.ok(best <= 1); assert.ok(long / came > 20 && long / came < 31, 'about one in twenty-five');
+  // nothing opens the day again
+  const store = new Map(), box = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  assert.ok(F.dayOpen(box, '2026-12-21')); F.stamp(box, '2026-12-21'); for (const d of ['2026-12-21', '2026-12-20', '2020-01-01', '']) assert.equal(F.dayOpen(box, d), false, d); assert.ok(F.dayOpen(box, '2026-12-22'));
+  store.set(F.STAMP_KEY, 'not json'); assert.equal(F.lastDay(box), ''); store.set(F.STAMP_KEY, '{"day":5}'); assert.equal(F.lastDay(box), '');
+  // and the die is fair, whichever way the seeds come
+  let n = 0; for (let s = 1; s <= 1e6; s++) if (F.rolls(s + 29)) n++; assert.ok(Math.abs(n / 1e6 - 1 / L.odds) < 0.001, String(n)); console.log(`  over every seed the game can draw: 1 in ${(1e6 / n).toFixed(2)}`);
+}
+
+// ------------------------------------------------------------------------------------------------ what it pays
+if (ONLY.includes('pay')) {
+  const { build } = await import('esbuild');
+  const { outputFiles: [js] } = await build({ bundle: true, write: false, platform: 'node', format: 'cjs', define: { 'import.meta.env': '{}' }, stdin: { resolveDir: process.cwd(), contents: `
+    export {startWallet} from './src/ultra/wallet'; export {findsLeft} from './src/ultra/bridge'; export {found} from './src/ultra/events'; export {Finds,BOX_KEY} from './src/game/pursuit/finds';` } });
+  const KEY = 'oc.ultra.sandbox.v1', tick = async () => { for (let i = 0; i < 40; i++) await null; await new Promise((r) => setTimeout(r, 0)); for (let i = 0; i < 40; i++) await null; };
+  // one browser (its storage and its lock) with any number of tabs, as tests/pursuit-gems.mjs has it; in each tab the game's own
+  // LoopTrack, Gems and Finds over a straight road, the real wallet behind them
+  const ctrl = new Float64Array(3 * 201); for (let i = 0; i <= 200; i++) { ctrl[i * 3] = 0; ctrl[i * 3 + 1] = i * 60; ctrl[i * 3 + 2] = 0; }
+  const road = new M.Path(1, 'm', 5, ctrl); road.label = 'Test';
+  function browser(now) {
+    const store = new Map(), tabs = [], queue = new Map(), clock = { now };
+    const locks = { request(name, fn) { const run = (queue.get(name) ?? Promise.resolve()).then(fn); queue.set(name, run.catch(() => {})); return run; } };
+    const B = { store, clock, ledger: () => JSON.parse(store.get(KEY) ?? 'null'), rides: () => (B.ledger()?.history ?? []).filter((e) => e.label === 'Found on the loop track').map((e) => e.gems) };
+    B.open = async () => {
+      const window = new EventTarget(), mod = {}, tab = { window, cash: 0, closed: false };
+      const localStorage = { getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k), setItem: (k, v) => { store.set(k, String(v)); for (const t of tabs) if (t !== tab && !t.closed) { const e = new Event('storage'); e.key = k; t.window.dispatchEvent(e); } } };
+      class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(clock.now); } static now() { return clock.now; } }
+      new Function('module', 'window', 'localStorage', 'navigator', 'Date', js.text)(mod, window, localStorage, { locks }, Clock);
+      const W = mod.exports; tab.finds = new W.Finds(localStorage, (c, done) => W.found(c, (n) => { if (!tab.closed) done(n); }), W.findsLeft, (n) => { tab.cash += n; });
+      tab.gems = new M.Gems(); tab.loop = new M.LoopTrack(localStorage, tab.gems, tab.finds, () => M.calendar(clock.now).day);
+      tabs.push(tab); W.startWallet(); await tick(); tab.finds.flush(); await tick();
+      tab.world = { net: { near: () => [] }, T: { cops: [], cars: [], part() {} }, busy: false, open: () => true, top: 90, X: { heat: 5, bar: { held: 99 }, squad: { phase: 'free' }, strips: { list: [] }, jets: { called: false, open: 0 }, gold: 0, tyres: { flat: 0 } } };
+      const p = tab.p = new (Object.getPrototypeOf(g.phys).constructor)(); p.auto = true;
+      tab.view = () => ({ path: road, s: p.s, d: p.d, v: p.vx, altitude: p.air.alt, psi: p.psi });
+      // a run in which it is due: true if it came (`shy`: the day is asked first, as always)
+      tab.run = () => { tab.loop.off(); tab.finds.begin(true); tab.loop.begin(true, 1, false); tab.loop.chosen = true; tab.loop.ready(false); p.placeAt(road, 200, road.laneCenter(2), 70); for (let i = 0; i < 200 && !tab.loop.live; i++) tab.loop.tick(DT * 4, tab.view(), tab.world); return tab.loop.live; };
+      tab.mount = () => { for (let i = 0; i < 4000 && !tab.loop.riding; i++) { p.s += p.vx * DT; if (tab.loop.tick(DT, tab.view(), tab.world)) tab.loop.take(p, tab.world); } return tab.loop.riding; };
+      // the ride: `skill` 1 goes for every stone; stops after `secs`
+      tab.ride = (secs = 99) => { const Q = tab.loop, G = Q.laid, sp = M.spot(); for (let t = 0; t < secs && Q.riding; t += DT) { let want = 0, near = 1e9; for (const s of tab.gems.list) if (s.gone < 0) { if (s.alongX !== s.x) { s.alongX = s.x; s.along = along(G, s, sp); } const l = s.along; if (l.l > Q.l + 2 && l.l < near) { near = l.l; want = l.u; } } if (near > Q.l + 260) want = Q.u; const e = (want - Q.u) / Math.max(0.12, Math.min(0.5, (near - Q.l) / Q.v)); Q.step(DT, Math.max(-1, Math.min(1, e / L.ride.side)), p, tab.world); } return Q.log.at(-1); };
+      return tab;
+    };
+    return B;
+  }
+  const along = (G, s, sp) => { let best = null, d0 = 1e9; for (let l = 0; l < G.length; l += 2) { G.spot(l, 0, 0, sp); const dx = s.x - sp.x, dy = s.y - sp.y, dz = s.z - sp.z, d = dx * dx + dy * dy + dz * dz; if (d < d0) { d0 = d; const rx = sp.ty * sp.uz - sp.tz * sp.uy, ry = sp.tz * sp.ux - sp.tx * sp.uz, rz = sp.tx * sp.uy - sp.ty * sp.ux; best = { l, u: dx * rx + dy * ry + dz * rz }; } } return best; };
+  const NOON = day('2026-12-21T20:00:00Z'), DAYMS = 86_400_000; let n = 0; const check = (name, got, want) => { assert.deepEqual(got, want, name); n++; };
+  { // the whole of it
+    const B = browser(NOON), t = await B.open(); assert.ok(t.run() && t.mount()); const l = t.ride(); await tick();
+    check('all forty can be had by driving, and are paid', [l.end, l.gold, B.rides(), B.ledger().gems, t.cash], ['landed', 40, [40], 40, 0]);
+    t.loop.off(); t.loop.off(); t.finds.settle(); await tick(); check('ending again adds nothing', B.rides(), [40]);
+    check('no second one that day', [t.run(), t.run()], [false, false]);
+    B.clock.now += 3 * 3600_000; check('nor later that day', t.run(), false);
+    B.clock.now = NOON - 2 * DAYMS; check('nor with the clock set back', t.run(), false);
+    B.clock.now = NOON + DAYMS; assert.ok(t.run() && t.mount()); t.ride(); await tick(); check('the next day, another', B.rides(), [40, 40]);
+    B.clock.now = NOON; check('and back again: none', t.run(), false);
+  }
+  { // restarted, or left, in the middle
+    const B = browser(NOON), t = await B.open(); assert.ok(t.run() && t.mount()); t.ride(16); const had = t.loop.gold; assert.ok(had > 5 && had < 40); const again = t.run(); await tick();
+    check('a restart in the middle writes what was found, once, and the day has had its ribbon', [again, B.rides()], [false, [had]]);
+    t.loop.off(); await tick(); check('and never again', B.rides(), [had]);
+  }
+  { // a day the wallet has paid already (another phone): silver
+    const B = browser(NOON), t = await B.open(); t.run(); t.mount(); t.ride(); await tick(); B.store.delete('tsu.loop'); assert.ok(t.run() && t.mount()); const l = t.ride(); await tick();
+    check('a second ride the same day is silver', [l.gold, l.silver, B.rides(), t.cash], [0, 40, [40], 400]);
+  }
+  { // two tabs up there at once, neither having heard of the other
+    const B = browser(NOON), a = await B.open(), b = await B.open(); assert.ok(a.run()); check('the second tab finds the day written', b.run(), false);
+    B.store.delete('tsu.loop'); assert.ok(b.run()); assert.ok(a.mount() && b.mount()); a.ride(); b.ride(); await tick(); await tick();
+    check('two rides at once: one is paid, the other turns to cash', [B.rides(), a.cash + b.cash], [[40], 400]);
+  }
+  { // the page goes away in the middle: for good
+    const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); const had = a.loop.gold; a.loop.save(); a.loop.save(); await tick(); check('put by, not written', [B.rides(), JSON.parse(B.store.get('tsu.finds')).length], [[], 1]);
+    a.closed = true; await B.open(); check('the next page writes it', [B.rides(), B.store.get('tsu.finds')], [[had], '[]']); await B.open(); check('once', B.rides(), [had]);
+  }
+  { // it only went to the background, and the ride goes on
+    const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); a.loop.save(); a.ride(); await tick(); check('the whole ride, once', [B.rides(), B.store.get('tsu.finds'), a.cash], [[40], '[]', 0]);
+  }
+  { // it went to the background, another tab opened and wrote it, and then the ride went on
+    const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); const had = a.loop.gold; a.loop.save(); await B.open(); await tick(); check('written by the other', B.rides(), [had]); a.ride(); await tick();
+    check('what was still to come has no room any more: cash', [B.rides(), a.cash], [[had], (40 - had) * 10]);
+  }
+  { // midnight passes while you are up there
+    const B = browser(day('2026-12-22T07:59:50Z')), t = await B.open(); assert.equal(M.calendar(B.clock.now).day, '2026-12-21'); t.run(); t.mount(); t.ride(16); B.clock.now += 40_000; t.ride(); await tick();
+    check('paid once, on the day it ends', B.rides(), [40]); const again = t.run(); if (again) { t.mount(); t.ride(); await tick(); } check('a ride of the new day finds it spent', [again, B.rides(), t.cash], [true, [40], 400]);
+  }
+  { // a run an ad continued, and the runs that find nothing
+    const B = browser(NOON), t = await B.open(); t.finds.begin(true); t.finds.close(); t.loop.begin(true, 1, false); t.loop.chosen = true; t.loop.ready(false); t.p.placeAt(road, 200, road.laneCenter(2), 70); for (let i = 0; i < 600; i++) t.loop.tick(DT * 4, t.view(), t.world);
+    check('it does not come in a run an ad continued', [t.loop.live, B.store.get('tsu.loop') ?? null], [false, null]);
+    t.loop.begin(false, 1, false); let k = 0; for (let s = 0; s < 1000; s++) { t.loop.begin(false, s, false); if (t.loop.chosen) k++; } check('nor in Free Drive, Cops & Robbers or a street chase', k, 0);
+    t.run(); for (let i = 0; i < 1; i++) { t.p.d = road.laneCenter(0); for (let q = 0; q < 4000 && t.loop.live; q++) { t.p.s += t.p.vx * DT; t.loop.tick(DT, t.view(), t.world); } } check('missed: gone, and gone for the day', [t.loop.log.at(-1).end, t.run()], ['passed', false]);
+  }
+  console.log(`pay: ${n} checks hold`);
 }

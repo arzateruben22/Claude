@@ -6,7 +6,7 @@
 //             once you are past it. True as the car drives onto it
 //   step()    a physics step up there: the ribbon carries the car, you choose where across it. False once it has set you down
 //   pose()    the car's body on the ribbon, this frame          view()   the camera
-//   frame()   the drawing: three draw calls, and the gems' own
+//   frame()   the drawing: four draw calls, and the gems' own
 //   off()     anything else happened (a restart, another road, the run's end): what the ride found is written, once
 //
 // There is no cut in it: the ribbon starts in your own lane at your own speed and ends in the same lane further down the same
@@ -95,7 +95,8 @@ export class LoopTrack {
     if (this.mode !== 'live') return false;
     const L = this.laid!, was = L.made;
     this.clock += dt; this.tip = Math.min(this.tip + K.grow * dt, L.done ? 1e6 : L.at[Math.max(0, Math.min(L.n, L.made) - 2)]);
-    if (!L.done) { L.build(K.slice); this.look?.write(L, was, Math.min(L.made, L.n)); if (L.done) this.sweep(); }
+    if (!L.done) { L.build(K.slice); this.look?.write(L, Math.max(0, was - 1), Math.min(L.made - 1, L.n));   // (a ring is whole once the next one is there)
+      if (L.done) this.sweep(); }
     if (v.path !== L.path) { this.gone('road'); return false; }
     // (the lane it stands in is kept free, as the jets keep one free)
     w.T.part(v, 0.5, CHASE.jets.slow, L.s0 - v.s + 420);
@@ -141,10 +142,9 @@ export class LoopTrack {
   // the gems, in one sweep after another; gold, or silver once the day's ride is had
   private sweep() {
     const L = this.laid!, gold = this.finds.rideLeft(); let n = 0;
-    for (const [k, a, b, many, u0, u1] of LOOP.gems) for (let i = 0; i < many; i++) {
-      const t = many > 1 ? i / (many - 1) : 0.5, s = L.spot(L.where(k as Piece, lerp(a, b, t)), lerp(u0, u1, smoothstep(0.12, 0.88, t)) * R.lanes, LOOP.up, this.cs);
-      if (k === 'gap') s.y += this.lift(L.where(k, lerp(a, b, t)));
-      if (this.gems.lay(s.x, s.y, s.z, n < gold)) n++;
+    for (const [k, a, many, u0, u1] of LOOP.gems) for (let i = 0; i < many; i++) {
+      const l = L.where(k as Piece, a) + i * LOOP.apart, s = L.spot(l, lerp(u0, u1, smoothstep(0, 1, i / (many - 1))) * R.lanes, LOOP.up, this.cs);
+      const g = this.gems.lay(s.x, s.y + this.lift(l), s.z, n < gold); if (g) { g.big = LOOP.big; n++; }
     }
     this.log[this.log.length - 1].laid = n;
   }
@@ -160,7 +160,9 @@ export class LoopTrack {
     const s = L.spot(this.l, this.u, 0, this.sp); this.was.x = s.x; this.was.y = s.y + 0.9; this.was.z = s.z;
     this.profile.length = 0;
     const land = Math.min(V.out * LMPH, w.top * R.land);
-    for (const k of ['foot', 'climb', 'loop', 'link', 'cork', 'join', 'spiral', 'kick', 'gap', 'dive', 'out'] as const) this.profile.push({ l: L.where(k, 1), v: k === 'out' ? land : V[k] * LMPH });
+    for (const k of ['foot', 'climb', 'loop', 'link', 'cork', 'join', 'spiral', 'kick', 'gap'] as const) this.profile.push({ l: L.where(k, 1), v: V[k] * LMPH });
+    // (the fastest half way down; from there it eases, to set you down at a speed the car itself can hold)
+    this.profile.push({ l: L.where('dive', 0.42), v: V.dive * LMPH }, { l: L.where('out', 0.4), v: land * 1.04 }, { l: L.length, v: land });
     // the police stop at the foot of it
     for (const c of w.T.cops) { c.order = { v: 0, d: c.d, lat: 0 }; c.blockFor = 0; }
     this.on('take', 0);
@@ -256,10 +258,10 @@ export class LoopTrack {
     this.blend = clamp(this.blend + (up ? dt / C.in : -dt / C.out), 0, 1);
     const k = this.blend * this.blend * (3 - 2 * this.blend), fast = up && !still ? smoothstep(250 * LMPH, 520 * LMPH, this.v) : 0;
     this.wide += ((fast * (behind ? C.fov : C.fovSeat)) - this.wide) * (1 - Math.exp(-dt * 2));
+    const Y = this.Y.set(0, 1, 0).applyQuaternion(root.quaternion), F = this.Z.set(0, 0, -1).applyQuaternion(root.quaternion);
+    if (first) { this.upS.copy(Y); this.fwdS.copy(F); }
+    this.upS.lerp(Y, 1 - Math.exp(-dt * C.turn)).normalize(); this.fwdS.lerp(F, 1 - Math.exp(-dt * 11)).normalize();
     if (behind) {
-      const Y = this.Y.set(0, 1, 0).applyQuaternion(root.quaternion), F = this.Z.set(0, 0, -1).applyQuaternion(root.quaternion);
-      if (first) { this.upS.copy(Y); this.fwdS.copy(F); }
-      const f = 1 - Math.exp(-dt * C.turn); this.upS.lerp(Y, f).normalize(); this.fwdS.lerp(F, 1 - Math.exp(-dt * 11)).normalize();
       this.P.copy(root.position).addScaledVector(this.fwdS, -C.back * (portrait ? 1.08 : 0.86)).addScaledVector(this.upS, C.up * (portrait ? 1.1 : 0.9));
       const look = this.X.copy(root.position).addScaledVector(this.fwdS, C.ahead).addScaledVector(this.upS, 1);
       this.Q.setFromRotationMatrix(this.M.lookAt(this.P, look, this.upS));
@@ -281,6 +283,9 @@ export class LoopTrack {
     G.group.visible = true; G.group.position.set(L.ax - ORIGIN.x, 0, L.az - ORIGIN.z);
     const u = G.u; u.uT.value = still ? 0 : this.clock; u.uTip.value = this.tip; u.uFade.value = this.fade; u.uFar.value = far; u.uRetro.value = retro ? 1 : 0; u.uNight.value = night;
     u.uSky.value = this.sky * this.sky * (3 - 2 * this.sky); u.uSkyFar.value = this.edge * K.skyFar; u.uUp.value = smoothstep(0, 1, this.sky * 1.4 + (L.done ? this.edge * 0.5 : 0));
+    // the city lies on the ground under you, lit by how high you are
+    u.uHigh.value = up ? smoothstep(16, 110, this.sp.high) : 0; G.city.visible = up && u.uHigh.value > 0.01; u.uO.value.set(ORIGIN.x, ORIGIN.z);
+    if (G.city.visible) G.city.position.set(this.sp.x - L.ax, this.sp.y - this.sp.high - 1, this.sp.z - L.az);
     G.ribbon.visible = this.fade > 0 && L.made > 1; G.glow.visible = this.fade > 0 && L.done; G.sky.visible = this.sky > 0 || this.edge > 0;
   }
 }
