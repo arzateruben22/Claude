@@ -164,6 +164,18 @@ if (ONLY.includes('rules')) {
     let worst = 0; for (let i = 0; i < 20; i++) { await fresh(500 + i * 1000); g.pilotTake(); g.fastForward(1 + i * 0.4, {}); if (!g.drops.pilot.on) continue; let k = 0; while (g.drops.pilot.on && k < 240) { g.fastForward(DT, { brake: 1 }); k++; } worst = Math.max(worst, k * DT); assert.equal(g.drops.pilot.ended, 'brake'); assert.equal(g.phys.handling, g.settings.handling); }
     assert.ok(worst <= A.give + A.giveMore + 0.02, `${worst}`); return `${worst.toFixed(2)} s at most`;
   });
+  await test('no unit\'s meter fills for the four seconds after it, and it does again from then on', async () => {
+    await fresh(51); g.chase.rules.waves = false; ride(); assert.ok(g.drops.mercy > A.free - 0.1); g.pur.bust = 0; let during = 0, k = 0;
+    const slow = () => { g.phys.vx = Math.min(g.phys.vx, 20); let c = g.traffic.cops[0]; if (!c) { g.traffic.addKind('patrol', g.path, g.phys.s - 40, g.path.laneOf(g.phys.d), 20); c = g.traffic.cops[0]; } if (c) { c.path = g.path; c.s = c.ps = g.phys.s - 12; c.d = c.pd = g.phys.d; c.v = 20; } g.fastForward(DT, {}); };
+    while (g.drops.mercy > 0.02 && !g.over && k++ < 600) { slow(); during = Math.max(during, g.pur.bust); }
+    let after = 0; for (k = 0; k < 240 && !g.over; k++) { slow(); after = Math.max(after, g.pur.bust); }
+    assert.equal(during, 0); assert.ok(after > 0 || g.over, 'the meter is back'); return `0 in ${A.free} s, then ${after.toFixed(2)}`;
+  });
+  await test('what it asks of the road and the police ends with it: cars, spikes, the losing clock, the radio line', async () => {
+    await fresh(52); const X = g.chase, T = g.traffic; assert.deepEqual([T.steady, X.squad.fair, X.pilot], [0, null, false], 'nothing before it');
+    X.radio.reset(); g.pilotTake(); assert.equal(X.radio.id, 'pilot'); g.fastForward(1, {}); assert.ok(T.steady === A.steady && X.squad.fair && X.pilot);
+    ride(); let k = 0; while ((g.drops.pilot.coast >= 0 || X.pilot) && !g.over && k++ < 400) g.fastForward(DT, {}); g.fastForward(DT * 2, {}); assert.deepEqual([T.steady, X.squad.fair, X.pilot, T.cop.ease], [0, null, false, 0], 'nothing after it');
+  });
   await test('a reset, a crash or a new run takes it off and leaves nothing behind', async () => {
     await fresh(47); g.pilotTake(); g.fastForward(1, {}); g.resetCar(); assert.equal(g.drops.pilot.on, false); assert.equal(g.phys.handling, g.settings.handling);
     await fresh(48); g.pilotTake(); g.fastForward(1, {}); await fresh(49); assert.equal(g.drops.pilot.on, false); assert.equal(g.drops.driven, 0); assert.equal(g.drops.gems.list.length, 0); assert.equal(g.traffic.cop.ease, 0);

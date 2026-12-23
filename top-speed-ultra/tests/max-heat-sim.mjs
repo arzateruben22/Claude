@@ -81,7 +81,7 @@ export async function makeGame(M, { car = 'rossini-gt', viewAhead = 900 * 0.95 }
 const PUR = () => ({ on: true, heat: 1, t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, under: 0, free: 0, cause: '' });
 
 /** a Pursuit run from the same place and state Game.start gives it */
-export function startRun(M, g, { seed = 7, start = 'I-405 North', at = 0.12, heat = 1, v = 30, lane = 1, rings = false, density = { perKmLane: 5, bold: 0.04, speed: 1 } } = {}) {
+export function startRun(M, g, { seed = 7, start = 'I-405 North', at = 0.12, heat = 1, v = 30, lane = 1, rings = process.env.HEAT_RINGS === 'lay', density = { perKmLane: 5, bold: 0.04, speed: 1 } } = {}) {
   const T = g.traffic, m = g.net.mains.find((p) => p.label === start), b = g.bests;
   Object.assign(g, { over: false, steps: 0, time: 0, distance: 0, score: 0, combo: 1, comboT: 0, overtakes: 0, top: 0, pace: 0, streak: 0, bestStreak: 0, nearMisses: 0, collisions: 0, scrape: 0, shake: 0, switches: 0, held: null, worldScale: 1, gripBoost: 1,
     abilityEndHeld: false, focusOnLand: false, wrongWay: false, endReason: '', endCause: '', path: m, lastMain: m, city: null, streetChase: undefined, highlights: new M.RunHighlights(), route: [], routeTarget: null, scoreHot: false });
@@ -96,7 +96,7 @@ export function startRun(M, g, { seed = 7, start = 'I-405 North', at = 0.12, hea
   g.chase.reset({ seed, heat, top: M.topSpeed(g.carDef), mass: g.carDef.mass });
   for (const k of Object.keys(g.chase.rules)) g.chase.rules[k] = true;
   g.pickups.reset(true, seed + 1);
-  g.drops.begin(!!rings, seed + 17);                         // (the drops: off unless a run asks for them)
+  g.drops.begin(!!rings, seed + 17); if (process.env.HEAT_RINGS === 'lay') g.drops.take = () => { g.drops.unused = (g.drops.unused ?? 0) + 1; };      // (rings on the road and nobody drives itself: the run must be the same as without them)                         // (the drops: off unless a run asks for them)
   return g;
 }
 /** a chase on Anaheim's streets from the state Game.start gives it: `route` 0 Platinum Triangle, 1 Harbor Blvd */

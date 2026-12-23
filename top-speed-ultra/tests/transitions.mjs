@@ -41,9 +41,10 @@ try {
     // drive: no pause, no loading screen, no jump of the car from one step to the next, nothing put anywhere.
     const pilot = { taken: 0, back: 0, jump: 0, stops: 0, placed: 0, secs: 0 };
     {
-      const m = g.findMain('CA-91 East'), place = g.placeCar, loading = g.ev.loading;
-      g.setPaused(false); g.placeCar(m, 5200, 2, 60); g.apLane = 2; g.traffic.reseed(12); g.traffic.fill(g.view());
-      g.pur.t = 95; g.pur.heat = 4; g.pur.free = 99; g.fastForward(1, {}, 60);
+      // (from where the run stands, up to speed by itself: the journey's guard lets nothing place the car, and stays in force)
+      const place = g.placeCar, loading = g.ev.loading;
+      g.setPaused(false); g.apLane = 2; g.traffic.reseed(12); g.traffic.fill(g.view());
+      g.pur.t = 95; g.pur.heat = 4; g.pur.free = 99; g.chase.rules.waves = false; g.fastForward(9, {}, 60); g.chase.rules.waves = true;      // (its lane follower knows no way round a roadblock)
       g.placeCar = function (...a) { pilot.placed++; return place.apply(this, a); };
       g.ev.loading = (...a) => { pilot.stops++; return loading(...a); };
       const p = g.phys; g.drops.ring.on = true; g.drops.ring.put(g.path, p.s + 90, g.path.laneOf(p.d), 90);
@@ -58,7 +59,7 @@ try {
         if (pilot.back && ++pilot.after > 60) break;
         pilot.after ??= 0;
       }
-      delete g.placeCar; g.ev.loading = loading; pilot.over = g.over;
+      g.placeCar = place; g.ev.loading = loading; pilot.over = g.over;
     }
     // An immediate mode change during the 1.2 s result transition must
     // never deliver the previous run's card over a live Free Drive.
