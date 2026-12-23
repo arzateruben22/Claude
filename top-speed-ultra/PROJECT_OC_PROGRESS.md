@@ -10,7 +10,7 @@ The review found nothing wrong in the draw; four lines on the screens were untru
 - **"Cosmetic licences and one place key only"** became "Cosmetics, one place key and one car, the Tempesta" on every page that buys or opens a case, the starter pack included. Other purchases keep the old line.
 - **Joining Luna:** her page's "The Epic guarantee covers the tier" is in the handoff list. `tests/cases-wording.mjs` is one wording rule for all these tests: any "guarantee" fails except the approved
   sentences, in the shop's source and on every case item's own page (Luna's and the Halo's as soon as they are in the pool).
-- **Joined** `claude/pursuit-one` at 467bd469f (the door panels). Conflict only in this log.
+- **Joined** `claude/pursuit-one` at 21b7ccaf2 (door panels, heat box, BRAKE check). Conflict only in this log. The results below are from the joined code.
 - **Pass:** build with its type check, `store:check`, ultra-ledger 27, tempesta-cases 15, tempesta-server 5, cases-13 7, rooftop-key 12, pursuit-gems 24, house 8, ultra-sim, ultra-storeflow, ultra-rewards,
   wardrobe-show `--part=older`, menu-cars-hd 11 of 11, `regression.mjs --only=store,economy` 28 of 28, cases-odds-shoot (19 pictures).
 - **Failed first:** regression 27 of 28, because the new wording rule read "...No guaranteesEvery" (two blocks joined without a space) as a promise. The rule was corrected and the four tests using it run again; the game was not changed.
