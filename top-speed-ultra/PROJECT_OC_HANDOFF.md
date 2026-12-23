@@ -28,7 +28,7 @@ starts a drift in the phone check "handbrake on BRAKE" (Pursuit chat).
 
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 
-Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. Open: the OC Hypercar's cabin pokes through its skin in two render checks (older than this work).
+Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. The OC Hypercar's two render checks are fixed on the same branch.
 
 ## The Golden Ribbon: reviewed, repaired, passed; the owner said yes · December 23, 2026 · `claude/pursuit-loop-2026-12-23`
 
