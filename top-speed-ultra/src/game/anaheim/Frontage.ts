@@ -622,7 +622,7 @@ export function growth(g:StreetGraph, data:number[], outline:boolean):Growth | n
     const n = lowAt(g, r, q.s, mix(Math.abs((data[0] * 31 + data[1] * 7) | 0))); if (!n) continue;
     const o = p.at(q.s, 0); near = Math.abs(q.d) - r.width; px = o.x - x; pz = o.z - z; id = r.id; low = Math.max(1, n - 2);
   }
-  if (near === Infinity) return null;
+  if (near === Infinity || (low && onPaved(g, x, z, 1))) return null;
   const u = px * c - pz * s, v = px * s + pz * c, end = Math.abs(u) / W > Math.abs(v) / D, sg = (end ? u : v) > 0 ? 1 : -1;
   if (near - (end ? W : D) / 2 > 26) return null;
   if (outline) {   // (a measured outline: the largest share of its rectangle that stands on it)
