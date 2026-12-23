@@ -2259,6 +2259,11 @@ The owner: "Prioritize neon Anaheim". Pass 4 starts at once on the free chats; w
 graphics work now. It does not answer the four open questions (the neon look, Luna's pictures, the loop track's pictures,
 Autopilot's points), so those stay open and nothing waiting on them is merged.
 
+## 2026-12-23, 5:38 AM PT: what is left, and the pictures to approve
+
+"So what's left and also provide me pictures you asked me to prove etc". Sent: Luna's sheet and the live neon Anaheim. The loop
+track's pictures are asked for from its chat. No approval given yet.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
