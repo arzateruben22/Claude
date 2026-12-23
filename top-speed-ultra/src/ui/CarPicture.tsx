@@ -84,7 +84,7 @@ export function LiveCar({ game, look, label, reveal = false }: { game: Game; loo
       let w = parseFloat(css.width) || cv.clientWidth, h = parseFloat(css.height) || cv.clientHeight;
       // (a card that crops the 16:9 picture to its own shape, the garage's: the live car is drawn 16:9 too and cropped the same,
       // or it changes size as it takes over from the picture)
-      if (css.objectFit === 'cover') { w = Math.max(w, h * 16 / 9); h = w * 9 / 16; }
+      if (css.objectFit === 'cover') { w = Math.max(w, h * 16 / 9); h = 2 * Math.floor(w * 9 / 32 + 0.01); }   // (whole, even points: garage.css)
       game.openReveal(cv, reveal && !seen, { ...now.current, reveal, wait: LIVE_WAIT_MS, over: stagePixels(w, h) });
       if (!seen) try { localStorage.setItem(REVEAL_SEEN, '1'); } catch { /* a convenience */ }
     }, reveal ? 60 : OPEN_MS);
