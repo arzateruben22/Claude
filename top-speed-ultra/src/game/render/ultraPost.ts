@@ -68,8 +68,10 @@ export function addUltraGrade(out: OutputPass, size: THREE.Vector2) {
       if (cityGrade > 0.0) {
         float gl = dot(col, vec3(0.2126, 0.7152, 0.0722));
         vec3 toned = col * mix(vec3(0.80, 1.04, 1.16), vec3(1.10, 0.97, 0.94), smoothstep(0.02, 0.6, gl));
-        toned = toned * (1.0 + 0.22 * smoothstep(0.03, 0.5, gl)) + vec3(0.004, 0.006, 0.010);
-        toned = mix(vec3(dot(toned, vec3(0.2126, 0.7152, 0.0722))), toned, 1.14);
+        // (2026-12-22, beside the owner's reference: ours was pale blue and white. Deeper blacks and mids, richer colour;
+        // the brightest lights keep their level)
+        toned *= mix(0.58, 1.12, smoothstep(0.0, 0.55, gl));
+        toned = mix(vec3(dot(toned, vec3(0.2126, 0.7152, 0.0722))), toned, 1.38) + vec3(0.001, 0.003, 0.005);
         col = mix(col, max(toned, 0.0), cityGrade);
       }
       gl_FragColor.rgb = col;

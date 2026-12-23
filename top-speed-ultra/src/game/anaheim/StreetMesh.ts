@@ -999,7 +999,10 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       // Retro: after dark a tube is its own light, not a bright paint the night's flat ambient lifts to white.
       // (urbanRetro, not TOON: the tiles that stream in after the Retro style attached keep this material itself)
       if (urbanRetro > 0.5) diffuseColor.rgb *= 1. - 0.85 * tube * urbanDusk;`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-      reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen, urbanDay);`)
+      reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen, urbanDay);
+      // wet asphalt throws a car's headlights forward, away from the driver: the grey fan ahead of the car was most of what
+      // made the road read pale. The paint on it still shines back.
+      if (urbanRetro < 0.5) reflectedLight.directDiffuse *= 1. - 0.68 * ground * (1. - grass) * nightWet * (1. - paintK);`)
       .replace('#include <opaque_fragment>', `
       // Cool skylight separates silhouettes from the unlit stretches.
       // Preserve the paint and asphalt colour under the warm street lamps.
@@ -1117,17 +1120,24 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
               vec4 c1b = textureLod(urbanMirror, clamp(q1 + bend * up1, 0.002, 0.998), lod);
               float cov = clamp(c1b.a, 0., 1.), h = mix(14., max(c1b.a - 1., 0.), cov); up1 = h / (h + eyeH);
               float w1 = max(rough * up1, stepK * 0.62), g1 = exp(-off * off / (w1 * w1)) * stepK / (w1 * 1.7725);
-              vec3 lit = c1b.rgb; lit *= 1. / (1. + 0.42 * max(lit.r, max(lit.g, lit.b)));   // (a white-hot core keeps its colour)
+              // (a white-hot core keeps its colour. 2026-12-22, the owner's reference: a DARK road with long red, magenta
+              // and teal streaks. Pale light, the windows and office floors, counts for a third of a coloured tube's, or
+              // the far road is their sum: a white patch)
+              vec3 lit = c1b.rgb; float hi = max(lit.r, max(lit.g, lit.b)), chroma = (hi - min(lit.r, min(lit.g, lit.b))) / max(hi, 0.02);
+              lit *= mix(0.10, 1.2, smoothstep(0.2, 0.75, chroma)) / (1. + 0.42 * hi);
               acc += vec4(lit, cov) * g1;
             }
             acc.a = clamp(acc.a, 0., 1.);
-            float fr2 = mix(0.26, 1., pow(1. - facing, 1.7));
+            // neighbouring signs blur into each other up the streak: give the mix its colour back, and let the dim part of it
+            // fall away, so a streak stands on dark asphalt and not on a veil
+            { float l1 = dot(acc.rgb, vec3(0.3, 0.5, 0.2)); acc.rgb = max(mix(vec3(l1), acc.rgb, 1.9), 0.) * (l1 / (l1 + 0.22)) * 1.3; }
+            float fr2 = mix(0.28, 0.50, pow(1. - facing, 1.7));   // (at the horizon too: less than the lights themselves)
             // how much of it the surface gives back: whole in the water, less on the film, little on the dry crowns, and
             // everywhere cut into dashes by the crinkle
             float film = mix(mix(0.80, 0.42, dryK), 1.25, pud) * (1. + (1.1 - 0.7 * pud) * crk.y + 0.5 * slow.x) * mix(0.7, 1., road) * (1. - 0.55 * paintK);
             outgoingLight += mirrorK * inside * acc.rgb * fr2 * film * 1.9 * (0.25 + 0.75 * urbanDusk);
             // the open sky between the dark shapes: the haze's glow, most where the water stands and toward the horizon
-            outgoingLight += mirrorK * inside * (1. - acc.a) * film * (mix(vec3(dot(urbanHaze, vec3(0.3, 0.5, 0.2))), urbanHaze, 0.55) * 0.75 + vec3(0.004, 0.005, 0.007)) * urbanDusk * (0.35 + 0.65 * pud + 1.1 * pow(1. - facing, 4.));
+            outgoingLight += mirrorK * inside * (1. - acc.a) * film * (mix(vec3(dot(urbanHaze, vec3(0.3, 0.5, 0.2))), urbanHaze, 0.55) * 0.75 + vec3(0.004, 0.005, 0.007)) * urbanDusk * (0.22 + 0.45 * pud + 0.35 * pow(1. - facing, 4.));
             got = inside;
           }
         }
