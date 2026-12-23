@@ -542,10 +542,11 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       b.quad(0x687245,...at(-0.8,-3.95),...at(-0.8,3.95),...at(0.8,3.95),...at(0.8,-3.95));
       b.skin=1;
       for(let j=0;j<5;j++) { const [px,,pz]=at(0.3*Math.sin(j*2.1+s),-3.1+1.55*j); b.plants.push(SHRUB,px,0.13,pz,0.85+0.25*Math.sin(j*1.3+s),bloomSeed(Math.floor(s/8)%3===0,Math.floor(s/8)*12+j)); }
-      for(const offset of [-2,1.8]) for(let j=0;j<4;j++){
-        const angle=j*2.4+s, dx=0.66*Math.cos(angle), dz=0.66*Math.sin(angle);
-        b.triangle(j%2 ? 0x829540 : 0x405732,...at(-dz*0.45,offset+dx*0.45),
-          ...at(dz*0.45,offset-dx*0.45),...at(dx,offset+dz,0.5+0.18*Math.sin(angle+offset)));
+      // (Retro: two low mounds of leaves on the same eight triangles, one bed in three in flower; they were loose spikes)
+      const bloom=Math.floor(s/8)%3===0, tint=Math.floor(s/24)%2 ? 0xd9629a : 0xe59a3c;
+      for(const offset of [-2,1.9]) {
+        const top=at(0.12*Math.sin(offset+s),offset+0.3*Math.sin(s),0.66+0.10*Math.sin(offset*3+s)), ring=[at(-0.76,offset-1.75),at(0.76,offset-1.75),at(0.76,offset+1.75),at(-0.76,offset+1.75)];
+        for(let j=0;j<4;j++) b.triangle(bloom&&j%2 ? tint : [0x5d8a3f,0x79a048,0x4c7636,0x6b963f][j],...ring[j] as [number,number,number],...ring[(j+1)%4] as [number,number,number],...top as [number,number,number]);
       }
       b.skin=0;
     }

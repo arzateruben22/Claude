@@ -334,14 +334,20 @@ const BLOCK_DETAIL = `
         float bars = max(kLine(-max(go.x, go.y), 0.045), kLine(abs(gp.x - bayW * 0.5), 0.028) * step(1.4, bayW)); bars *= mix(0.5, 1., near_);
         // the pane by day: the sky down to the roofs over the way, more of it at a glance; the low sun set on fire in it
         vec3 rf = reflect(ry, N); float fr = 0.12 + 0.88 * pow(1. - clamp(ra.z, 0., 1.), 4.);
-        vec3 sky_ = mix(vec3(0.10, 0.11, 0.12), mix(urbanSky, urbanSky * vec3(0.42, 0.60, 0.95), clamp(rf.y * 1.6, 0., 1.)), smoothstep(-0.02, 0.10, rf.y + 0.10 * (k - 0.5)));
+        // (step 4) under the roofs a pane mirrors the fronts over the way: sunlit, each stretch its own colour, never black
+        float ov = kHash(floor(id.x * 0.34 + seed) * 5.1 + 2.); vec3 over = mix(vec3(0.10, 0.11, 0.12), (ov < 0.25 ? vec3(0.62, 0.30, 0.20) : ov < 0.5 ? vec3(0.16, 0.46, 0.50) : ov < 0.75 ? vec3(0.62, 0.52, 0.36) : vec3(0.46, 0.26, 0.54)) * (0.85 + 0.4 * k), (1. - urbanNight) * (1. - urbanDusk));
+        vec3 sky_ = mix(over, mix(urbanSky, urbanSky * vec3(0.42, 0.60, 0.95), clamp(rf.y * 1.6, 0., 1.)), smoothstep(-0.02, 0.10, rf.y + 0.10 * (k - 0.5)));
+        // (step 4) at sunset the pane mirrors the low sky: gold by the sun, rose over it, violet the other way
+        float sunS = urbanDusk * (1. - smoothstep(0.12, 0.5, urbanNight)), toS = dot(normalize(rf.xz + 1e-5), normalize(vKitSun.xz + 1e-5)) * 0.5 + 0.5;
+        vec3 eve = mix(mix(vec3(0.34, 0.20, 0.62), vec3(1.30, 0.52, 0.16), toS * toS), vec3(0.86, 0.28, 0.52), smoothstep(0.02, 0.45, rf.y) * 0.8);
+        sky_ = mix(sky_, eve, sunS * 0.85 * smoothstep(-0.04, 0.06, rf.y)); fr = mix(fr, 0.40 + 0.60 * fr, sunS);
         float sunK = pow(max(dot(rf, normalize(vKitSun)), 0.), 24.) * step(0.01, vKitSun.y);
         float dayK = 1. - urbanNight, fs = kHash(seed + 21.);
         // (step 4) the block's film: its colour in every pane by day, turning as you pass
         vec3 film = fs < 0.26 ? vec3(0.16, 0.92, 1.18) : fs < 0.46 ? vec3(0.14, 1.02, 0.74) : fs < 0.66 ? vec3(1.32, 0.40, 0.86) : fs < 0.82 ? vec3(1.42, 0.80, 0.26) : vec3(0.26, 0.46, 1.42);
         film = mix(film, film.zxy * 0.5 + film * 0.5, clamp(1. - ra.z, 0., 1.)); sky_ *= mix(vec3(1.), mix(film, vec3(1.), 0.7 * fr), 1. - urbanDusk); fr = mix(fr, 0.34 + 0.66 * fr, 1. - urbanDusk);
         win = mix(vec3(0.02, 0.028, 0.034) + room * 0.16 * dayK, vec3(0.05), bars);
-        winGlow = (1. - bars) * (room * on * (0.35 + 0.65 * k2) * mix(0.10, 1.05, max(urbanNight, 0.7 * urbanDusk)) + dayK * (sky_ * fr * 1.5 * mix(1., 0.6, urbanDusk) + vec3(1., 0.55, 0.22) * sunK * 0.95) + urbanNight * fr * vec3(0.03, 0.05, 0.09));
+        winGlow = (1. - bars) * (room * on * (0.35 + 0.65 * k2) * mix(0.10, 1.05, max(urbanNight, 0.7 * urbanDusk)) + dayK * (sky_ * fr * 1.5 * mix(1., 0.6, urbanDusk) + vec3(1., 0.55, 0.22) * sunK * 1.5) + urbanNight * fr * vec3(0.03, 0.05, 0.09));
       }
     }
     diffuseColor.rgb = mix(wall, win, open_);
@@ -400,9 +406,10 @@ const BLOCK_DETAIL = `
   float sunset = urbanDusk * (1. - smoothstep(0.12, 0.5, kNight)) * smoothstep(-0.06, 0.02, vKitSun.y);
   // (step 4) by day a front in the shade still has the sunlit street and the sky before it: its bounce, warm low, cool high
   if (kind > 25.5 && kind < 26.5) kGlow += (1. - open26) * diffuseColor.rgb * mix(vec3(1.00, 0.86, 0.68), vec3(0.62, 0.70, 0.84), smoothstep(2., 24., vKitH)) * max(vKitSun.y, 0.) * (1. - urbanDusk) * (urbanRetro > 0.5 ? 0.35 : 1.);
+  else kGlow += diffuseColor.rgb * vec3(0.46, 0.42, 0.40) * max(vKitSun.y, 0.) * (1. - urbanDusk) * (urbanRetro > 0.5 ? 0.25 : 1.) * step(abs(N.y), 0.7);
   vec2 sunH = normalize(vKitSun.xz + 1e-5); float warmK = max(0., dot(N.xz, sunH));
   warmK = (urbanRetro > 0.5 ? step(0.25, warmK) * 0.7 : warmK) * mix(0.35, 1., smoothstep(1.5, 6., vKitH));
-  kGlow += sunset * warmK * (diffuseColor.rgb * 0.92 + 0.045) * vec3(1.0, 0.50, 0.20) * (1. - 0.6 * min(1., dot(kGlow, vec3(0.6))));   // (review repair: 1.0 -> 1.35 at night, so the lit pieces stand off the wall)
+  kGlow += sunset * warmK * (diffuseColor.rgb * 1.35 + 0.05) * vec3(1.0, 0.50, 0.20) * (1. - 0.6 * min(1., dot(kGlow, vec3(0.6))));   // (review repair: 1.0 -> 1.35 at night, so the lit pieces stand off the wall)
 `;
 const AWNING_DETAIL = `
   vec3 P = vKitP, S = vKitS; float kind = vKit.x, seed = floor(vKit.z + 0.5);
