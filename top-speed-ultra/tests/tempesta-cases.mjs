@@ -41,7 +41,7 @@ test('the odds table sums to exactly 100% in every collection and counter state,
       const q = quote(start({ owned, epicMisses: e, ultraMisses: u, tempestaMisses: t }));
       let total = 0;
       for (const r of q.rows) total += r.items.length ? r.items.reduce((n) => n + r.bp / r.items.length, 0) : r.bonus ? r.bp : 0;
-      assert.equal(total, 10000, `sum ${total} for owned=${owned} e=${e} u=${u} t=${t}`);
+      assert.ok(Math.abs(total - 10000) < 1e-6 && q.rows.reduce((n, r) => n + r.bp, 0) === 10000, `sum ${total} for owned=${owned} e=${e} u=${u} t=${t}`);
       const epic = q.rows[2];
       if (q.tempesta.forced) assert.deepEqual([q.tempesta.bp, epic.bp, epic.items.join()], [10000, 10000, TEMPESTA.item]);
       else assert.equal(q.tempesta.bp, epic.items.includes(TEMPESTA.item) ? epic.bp / epic.items.length : 0);
@@ -51,9 +51,9 @@ test('the odds table sums to exactly 100% in every collection and counter state,
   }
   // the published table: nothing owned, no guarantee due
   const q = quote(fresh(US.now));
-  assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 2], ['rare', 3000, 2], ['epic', 900, 3], ['ultra', 100, 2]]);
-  assert.deepEqual([q.tempesta.bp, q.tempesta.misses, q.tempesta.in], [300, 0, TEMPESTA.by]);
-  assert.equal(quote(start({ epicMisses: 7, ultraMisses: 7 })).tempesta.bp, 3300, 'on the Epic guarantee the Tempesta is 33%');
+  assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 3], ['rare', 3000, 3], ['epic', 900, 4], ['ultra', 100, 3]]);
+  assert.deepEqual([q.tempesta.bp, q.tempesta.misses, q.tempesta.in], [225, 0, TEMPESTA.by]);
+  assert.equal(quote(start({ epicMisses: 7, ultraMisses: 7 })).tempesta.bp, 2475, 'on the Epic guarantee the Tempesta is 24.75%');
   assert.ok(states > 100000, `${states} states`);
 });
 
@@ -86,8 +86,8 @@ test(`the guarantee fires by case ${TEMPESTA.by} for 10,000 simulated players on
     hist[at]++;
   }
   const early = hist[1] + hist[2] + hist[3];
-  // 1 - 0.97^3 = 8.73% before the guarantee (3% a case: 9% Epic over three Epic items); the rest exactly on case 4
-  assert.ok(early > 700 && early < 1050, `natural drops before the guarantee: ${early} of 10,000`);
+  // 1 - 0.9775^3 = 6.60% before the guarantee (2.25% a case: 9% Epic over four Epic items); the rest exactly on case 4
+  assert.ok(early > 550 && early < 775, `natural drops before the guarantee: ${early} of 10,000`);
   assert.equal(hist.reduce((a, b) => a + b, 0), 10000);
   console.log(`# Tempesta reached at case 1/2/3/4: ${hist.slice(1).join(' / ')} of 10,000 (all by case ${TEMPESTA.by})`);
 });
@@ -209,7 +209,7 @@ test('duplicates: an owned Tempesta converts like any owned item and can never r
   const s = start({ owned: [TEMPESTA.item], cases: queued(1) });
   for (let t = 0; t < 30; t++) assert.equal(tempestaDue({ owned: [TEMPESTA.item], ultraMisses: 0, tempestaMisses: t }), false);
   const q = quote(s);
-  assert.deepEqual(q.rows[2].items, ['prism_garage_lighting', 'prism_street_set'], 'its Epic share goes to the Epic items you do not own');
+  assert.deepEqual(q.rows[2].items, ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set'], 'its Epic share goes to the Epic items you do not own');
   assert.equal(q.tempesta.bp, 0);
   // every Epic owned: the Epic tier pays its Style Credits, as for any completed tier
   const all = start({ owned: [...POOL.epic], cases: queued(1) });

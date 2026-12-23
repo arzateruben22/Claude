@@ -29,7 +29,7 @@ async function drive({speed,lane,seconds,label,seed,difficulty='medium'}) {
     const p = g.phys, graph = g.city.graph, laps = [];
     const clamp = (x,lo,hi) => Math.max(lo,Math.min(x,hi));
     let speedLoss=0, minGap=999, slow=0, waited=0, pressure=0, peak=0;
-    let exposed=0, rising=0, peakBust=0;
+    let exposed=0, rising=0, peakBust=0, lead=null, leadT=0;
     for (let t=0; t<seconds/interval && !g.over; t++) {
       if (laps.at(-1)?.id !== g.path.id) {
         laps.push({id:g.path.id, d:+p.d.toFixed(1), time:+g.pur.t.toFixed(2),
@@ -58,11 +58,15 @@ async function drive({speed,lane,seconds,label,seed,difficulty='medium'}) {
       const steer = clamp(-(Math.atan(2.7*k)+0.55*(k*v-p.r)*(2.7/v))/p.maxDelta(),-1,1);
 
       // Follow traffic. This deliberately won't swerve around a parked car.
-      let cruise = speed;
+      let cruise = speed, front = lead ? (lead.x-p.x)*sn+(lead.z-p.z)*cs : 999;
+      if (front<0 || front>65 || !g.traffic.cars.includes(lead)) { lead=null; front=999; }
       for (const c of g.traffic.cars) {
         const x = c.x-p.x, z = c.z-p.z, gap = x*sn+z*cs, lat = Math.abs(x*cs-z*sn);
         if (c.cop) minGap = Math.min(minGap,Math.hypot(x,z));
-        if (gap>0 && lat<2.5 && gap<65) {
+        // (the car it is braking for stays in mind for 1.5 s in a bend, where it stands off the straight line ahead: it was forgotten
+        // for half a second there, and run into at 40 mph after the cars got quicker, 2026-12-22)
+        if (gap>0 && (lat<2.5 || (c===lead && lat<6 && t-leadT<30)) && gap<65) {
+          if (lat<2.5 && (!lead || c===lead || gap<front)) { lead=c; front=gap; leadT=t; }
           cruise = Math.min(cruise,Math.max(0,Math.min((gap-7)*1.3,Math.sqrt(Math.max(0,(gap-7)*12)))));
         }
       }

@@ -6,17 +6,19 @@
 //
 //   has(id), list(), restore(), onStoreChange(fn) (from ./bus) for the change event the game listens to.
 //   serialOf(id): the Founder Edition number the server wrote on that entitlement row, or null (never made up here).
+//     The plaque's grant ('plaque-founder-edition') is the one that makes an OC Hypercar a Founder Edition.
 //   storeCars() and syncGarage(book): the cars the store grants, put in the garage outside the slot count.
-//   ULTRA_ENTITLEMENT and ultraUnlocked(): the Ultra graphics mode's flag (decision 15), for the graphics-modes lane.
+//   ULTRA_ENTITLEMENT: the Ultra graphics add-on's id (who may use it: ./ultra.ts).
 import { CONFIG, sbHeaders } from './config';
 import { load, save, emit, onStoreChange } from './bus';
 import { current, accessToken } from './account';
 import { skuById, COSMETICS } from './catalog';
 import { IOS_APP } from '../platform';
 
-// serial: the number the stripe-webhook assigned when the payment succeeded (migration 0002). Test purchases have
-// none: only the server numbers a sale.
-export interface Owned { entitlement: string; sku: string; granted_at: string; serial?: number | null }
+// serial: the number the server gave when the payment succeeded (migration 0008), 1 to 333. Test purchases have none:
+// only the server numbers a sale.
+// test: a test purchase gave it (Stripe's test keys, Apple's sandbox). Once the store is live it no longer counts as owned.
+export interface Owned { entitlement: string; sku: string; granted_at: string; serial?: number | null; test?: boolean }
 export interface Receipt {
   id: string;                     // OCU-TEST-… in test mode, the Stripe Checkout Session id live
   sku: string;
@@ -28,6 +30,9 @@ export interface Receipt {
   test: boolean;
   grants: string[];
   roll_name?: string | null;
+  number?: number | null;         // a Founder Edition's number, as the server gave it; null: a test purchase (none)
+  // (the app) paid through Apple for a Founder Edition, but no number was given: none were left, or the player had one
+  why?: 'none_left' | 'duplicate';
 }
 
 const OWNED_KEY = 'ocu.store.owned';          // { [userId]: { items, at } }: the test ledger, or the live cache
@@ -36,7 +41,21 @@ type Book = Record<string, { items: Owned[]; at: number }>;
 
 let book = load<Book>(OWNED_KEY, {});
 // (the app build has no sign-in: what the Apple ID owns is kept in the ledger under IAP_LEDGER; iap.ts grantIap)
-const mine = (): Owned[] => { const s = current(); return s ? book[s.userId]?.items ?? [] : IOS_APP ? book[IAP_LEDGER]?.items ?? [] : []; };
+const ledger = (): Owned[] => { const s = current(); return s ? book[s.userId]?.items ?? [] : IOS_APP ? book[IAP_LEDGER]?.items ?? [] : []; };
+// what the store's server said last: real money, or still its test keys (kept, so the garage opens right without a connection)
+const LIVE_KEY = 'ocu.store.livemode';
+let liveStore = CONFIG.live && load<boolean>(LIVE_KEY, false);
+export function setLiveStore(live: boolean) {
+  if (!CONFIG.live || live === liveStore) return;
+  liveStore = live; save(LIVE_KEY, live); emit();
+}
+const rows = (): Owned[] => (liveStore ? ledger().filter((o) => !o.test) : ledger());
+// (the Founder Edition includes Ultra graphics since 2026-12-21: a founder from before has the plaque and no row for it on
+// this device, until the server's own backfill, migration 0009, is read)
+const mine = (): Owned[] => {
+  const r = rows(), plaque = r.find((o) => o.entitlement === 'plaque-founder-edition');
+  return plaque && !r.some((o) => o.entitlement === ULTRA_ENTITLEMENT) ? [...r, { ...plaque, entitlement: ULTRA_ENTITLEMENT }] : r;
+};
 
 export const list = (): Owned[] => mine().slice();
 export const has = (id: string) => mine().some((o) => o.entitlement === id);
@@ -45,9 +64,6 @@ export function serialOf(id: string): number | null {
   const n = mine().find((o) => o.entitlement === id)?.serial;
   return typeof n === 'number' && Number.isInteger(n) && n >= 1 ? n : null;
 }
-// No. 0000 is owner mode's test number (PROJECT_OC_HYPERCAR.md §7); a sale's number starts at 0001
-export const OWNER_TEST_SERIAL = 0;
-export const serialLabel = (n: number) => n === OWNER_TEST_SERIAL ? 'No. 0000 · TEST' : `No. ${String(n).padStart(4, '0')}`;
 
 // The cars the store grants (cosmetics.json: type 'car' with a `vehicle`, `outside_slots` and `sell_back: false`).
 // `all` are the vehicles only the store gives; `owned` are those the signed-in account owns right now.
@@ -62,15 +78,10 @@ export function syncGarage(book: { setStoreCars(owned: string[], all: string[]):
   return book.setStoreCars(c.owned, c.all);
 }
 
-// The Ultra graphics mode (decision 15, PROJECT_OC_DECISIONS.md): Low and HD are free, and Ultra is the paid tier as
-// an entitlement flag only. Defined like the Founder Edition's car: an entitlement id that only the server's webhook
-// grants and has() reads, and owner mode unlocks it (owner mode is compiled out of public builds or tied to the
-// owner's account before any live sale: PROJECT_OC_MONETIZATION.md §12). No sku grants it and it has no price: nothing
-// is sold for it until the owner prices it and connects a payment processor, and catalog.json and cosmetics.json gain
-// it only then (the checker refuses an entitlement no sku grants). A test-mode build (every build today) unlocks it
-// for everyone, so nothing the game has today is taken away. The graphics-modes lane (claude/modes) reads it here.
+// The Ultra graphics mode (decision 15; the paid add-on since 2026-12-21, and included in the Founder Edition). Who
+// may use it, the lock and the free try are ./ultra.ts; this is only the entitlement's id.
 export const ULTRA_ENTITLEMENT = 'graphics-ultra';
-export const ultraUnlocked = (o: { owner?: boolean } = {}): boolean => !CONFIG.live || o.owner === true || has(ULTRA_ENTITLEMENT);
+export const HAVE_ULTRA = 'You already have Ultra graphics, so there is nothing to buy.';
 
 export const receipts = (): Receipt[] => { const s = current(); return s ? load<Record<string, Receipt[]>>(RECEIPTS_KEY, {})[s.userId] ?? [] : []; };
 
@@ -112,14 +123,27 @@ export async function restore(): Promise<{ ok: boolean; count: number; message: 
   const token = await accessToken();
   if (!token) return { ok: false, count: mine().length, message: 'Sign in again to restore your items.' };
   try {
-    const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/entitlements?select=entitlement,sku,granted_at,serial&revoked_at=is.null&order=granted_at.asc`, { headers: sbHeaders(token, false) });
+    const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/entitlements?select=entitlement,sku,granted_at,serial,test&revoked_at=is.null&order=granted_at.asc`, { headers: sbHeaders(token, false) });
     if (!r.ok) return { ok: false, count: mine().length, message: `Your items could not be loaded (${r.status}). The ones on this device still work.` };
     const rows = await r.json() as Owned[];
     put(s.userId, rows);
-    return { ok: true, count: rows.length, message: rows.length ? `${rows.length} item${rows.length === 1 ? '' : 's'} restored.` : 'No purchases on this account.' };
+    const n = mine().length;
+    return { ok: true, count: n, message: n ? `${n} item${n === 1 ? '' : 's'} restored.` : 'No purchases on this account.' };
   } catch {
     return { ok: false, count: mine().length, message: 'No connection. The items on this device still work offline.' };
   }
+}
+
+// The website, live: what the account owns is asked again as the game starts, and when the page comes back to the front after an
+// hour or more, so a refund (or a purchase on another device) shows without a visit to the Store. Quietly: offline, or with the
+// sign-in run out, this device keeps what it knew. (The app's own is src/ultra/cloud.ts drain)
+const AGAIN_MS = 3600e3;
+export function watchOwned() {
+  if (IOS_APP || !CONFIG.live) return;
+  let at = 0;
+  const read = () => { if (!current() || Date.now() - at < AGAIN_MS) return; at = Date.now(); void restore(); };
+  read();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) read(); });
 }
 
 // live: after signing in, load what the account owns

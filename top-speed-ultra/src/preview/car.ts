@@ -28,7 +28,7 @@ export type { CarId, Edition } from './car-shape';
 // edition: the OC Hypercar's. 'standard' (the car earned on Founders' Road) has neutral white strips and blades; the default
 // ('founder') has Founder Ice. No other car has either.
 // materials: the quality of its materials (their textures' size) when it is not the shape's: the menu's car on Low (PlayerCar)
-export interface CarOptions { edition?: Edition; car?: CarId; paint?: number; quality?: Quality; materials?: Quality; cabin?: 'full' | 'shell'; caliper?: number; contactShadow?: boolean; wheels?: boolean; rim?: WheelStyle }   // rim: a garage style in place of the car's own
+export interface CarOptions { edition?: Edition; car?: CarId; paint?: number; quality?: Quality; materials?: Quality; cabin?: 'full' | 'shell'; caliper?: number; contactShadow?: boolean; wheels?: boolean; rim?: WheelStyle; doorMirror?: boolean }   // rim: a garage style in place of the car's own
 
 // the colours each interior shows through the glass from outside
 const SIL: Record<string, [number, number]> = { gt: [0x161618, 0x5c2c12], brio: [0x161618, 0x1b2233], corsa: [0x141416, 0x1a1a1c], vela: [0x1a1a1c, 0x8e8981], hyper: [0x141416, 0x1a1a1c] };
@@ -310,11 +310,19 @@ export function buildCar(o: CarOptions = {}): THREE.Group {
   const kit = new Kit();
   kit.ao = aoFor(B);
   const full = (o.cabin ?? 'full') === 'full';
-  B.buildBody(kit, { q, glass: full });
+  // (doorMirror: the driver's door mirror built apart, into its own group, for a door that carries it: preview/car-doors.ts)
+  const mk = o.doorMirror ? new Kit() : null;
+  B.buildBody(kit, { q, glass: full, ...(mk ? { mirrors: false } : {}) });
+  if (mk) { mk.ao = kit.ao; B.mirrorParts(kit, 1, true); B.mirrorParts(mk, -1, true); }
   if (full) B.cabinSilhouette(kit);
   if (o.wheels ?? true) addWheels(kit, B, q, o.rim);          // false: the game adds its own wheels, which spin and steer
   const mats = carMaterials(o.paint ?? P.paint, o.materials ?? q, o.caliper ?? P.caliper, id, o.edition);
   kit.build(mats, g, { shadow: (k) => k === 'paint' || k === 'mirrorPaint' || k === 'tyre' || k === 'rimPaint' || k === 'dark' || k === 'carbon' });
+  if (mk) {
+    const dm = new THREE.Group(); dm.name = 'door-mirror'; g.add(dm);
+    mk.build(mats, dm, { shadow: (k) => k === 'mirrorPaint' || k === 'dark' || k === 'carbon' });
+    g.userData.doorMirror = dm;
+  }
   for (const k of SWITCHED_LAMPS) { const m = g.getObjectByName(k); if (m) m.visible = false; }
   for (const k of P.chevrons ? ['led', 'ledTail', 'tail'] : ['led', 'ledTail']) { const m = g.getObjectByName(k); if (m) M.ledScreen(m as THREE.Mesh); }
   g.userData.thrusters = B.thrusters;

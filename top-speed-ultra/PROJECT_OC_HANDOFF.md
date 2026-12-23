@@ -6,6 +6,26 @@ The session that ends updates it. Inside a session, workflow scripts route agent
 model: routine work to `opus`, hard reasoning to `fable`.
 
 
+
+## The hotter Pursuit is finished · December 22, 2026 · `claude/pursuit-show-2026-12-22`
+Joined with tonight's update (`claude/v99-try`). Results, the difficulty table and what changed in the tests: top of PROJECT_OC_PROGRESS.md. Every number to tune: `src/game/pursuit/table.ts`;
+prove it with `node tests/max-heat-runs.mjs --runs=200` (about 6 minutes a driver on a quiet machine). Look with `node tests/pursuit-look.mjs`. Next here: Autopilot and gems, then the loop track.
+
+## The Schefller's corner sign · December 22, 2026 · ~5:30 PM PT · built, tested, waiting to be joined
+
+Owner said yes ("2.) yes", `owner-refs/DECISIONS.md` on `claude/pursuit-one`). Branch
+`claude/schefller-car-view-2026-12-22` (v99 joined in). Done: the blade in `src/onfoot/schefller/plan.ts`
+(`SCHEFLLER.blade`), tests, pictures, one review and its repair; results in `PROJECT_OC_PROGRESS.md`. Open: the sign
+test's strict 3 s bar passes one run of eight, because masts, the signal arm and palms cross the view. What would
+lift it (not done; the one repair round is spent): a taller or closer-to-the-kerb blade, or moving the two
+street-light masts east of the corner. The owner sees pictures before it goes live. No live link updated, no PR.
+
+## The Schefller from the car · December 22, 2026 · ~4:30 PM PT · built, waiting to be joined
+
+Owner: "No you fix them" (four weak points from the car). Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; targets `owner-refs/images/schefller-target-2026-12-22/`. Branch `claude/schefller-car-view-2026-12-22` (from v97, pushed, not merged, no live link). [Proof and numbers](control/onfoot/schefller-car-view-2026-12-22/README.md).
+
+Done: sign clear of planting, night light, the Dupont side, the bowl and its R board from the CA-57. Left for the owner: (1) from the seat heading west the score box covers the name (2.9 s and 1.6 s, under 3 s): move or fade the box? (2) a blade sign at the corner so the name reads from far: yes or no? (3) the bowl is small from the CA-57; the plaza R is edge-on from it. `tests/schefller-sign-read.mjs` exits 1 until (1) is settled.
+
 ## The update after v98 · `claude/v99-2026-12-22` (2026-12-22, 4:18 PM PT)
 
 v98 is live. v99 so far = v98 + the four new outfits + the seated cape's fix (Tempesta 3% to 2.25% a case, guarantee unchanged; the owner was told, no
@@ -14,11 +34,17 @@ Ultra add-on, The Schefller inside and roof, car doors (with the fitDoor line fr
 than the one-file page's 16.78 MB: the several-file page (test page 7ehTHjaBc34LtwQvNMmEdN, starts on the owner's iPhone, so this is the way) or packing (claude/smaller-file-2026-12-22).
 Merge into it with the scratchpad's join99.sh, or any plain merge.
 
+## Stadium and exterior review · December 22, 2026 · 12:19 PT
+
+[PR #63](https://github.com/arzateruben22/Claude/pull/63) is on `codex/stadium-sign-2026-12-22`. [Proof, memory, results and camera commands](control/onfoot/schefller-2026-12-21/22-checks.md). The R, cap gate, palm, exterior and warmer December sunset are shared by the relevant scenes. The corner at the eastern end of the planter shows three piers. The extra view across Dupont shows more of the long wing, with the crosswalk in front. The freeway barrier obscures the stadium base.
+
+For device verification, check shadow coverage along the lawn on a dense phone and measure the full drive-to-walk crossing at both venues. Ultra on foot peaked at 337.3 MiB on the software model. The 296 MiB step target remains unverified. The 48 boot and venue checks passed. Both parking runs passed the script limit but failed the 250 ms display gap including pixel reads. Keep both assertions. The isolated baseline failed on a missing traffic sample. This PR leaves the parking sequence, interiors and other teams' UI work alone.
 ## Better clothes by rarity · December 22, 2026 · 2:08 PM PT
 
 Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/better-clothes-2026-12-22.md` on `claude/pursuit-one`; pictures and checks in
 `control/onfoot/better-clothes-2026-12-22/` and the PROGRESS entry of the same time. Done: the six sets, the wheel, the Wardrobe, the case reveal, one review, one repair.
-Left: merge and release (the joining chat); new sets, one per rarity, only after the owner says yes to the designs in `control/onfoot/outfit-designs-2026-12-22/` (Orange Grove, Pier Club, Santa Ana, High Tide, both fits, front and back; sent 2026-12-22, no answer yet). They are drawn by `tools/outfit-designs/` (`node tools/outfit-designs/shoot.mjs --row`) on the real figure and nothing in `src/` imports them. Left after a yes: the plainer far versions, the wheel cuffs, moving parts checked walking, wardrobe, case, direct-buy and server lists, tests.
+Also done after the owner's yes: Orange Grove, Pier Club, Santa Ana and High Tide in the game, both fits (Muse for the women only), one review, one repair (PROGRESS, same entry; pictures `control/onfoot/new-outfits-2026-12-22/`).
+Left: merge and release (the joining chat; redeploy the Supabase functions with it, the item list is shared); a real iPhone.
 
 
 
@@ -144,7 +170,7 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | Ultra freeze fix (v96.1) | `claude/ultra-freeze-2026-12-21` | `owner-refs/bugs/2026-12-21-ultra-freeze/` | In review, then repair and release |
 | Stadium, R sign, outside | `claude/schefller-2026-12-21` | `owner-refs/images/schefller-target-2026-12-22/` | ChatGPT is building it (the owner pasted the prompt, ~9:15 AM PT): `codex-prompts/stadium-sign-2026-12-22.md`, branch `codex/stadium-sign-2026-12-22` |
 | The Schefller inside and roof | `claude/schefller-inside-2026-12-22` | `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` | Being built |
-| Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Being built |
+| Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Ready to go in (v98 at ab0f1cf3 is merged in). Results and the known failures: PROGRESS, 2026-12-22. Left: the garage's neon plaza, the Collection tab, sharper garage pictures, `@capacitor/screen-orientation@8.0.3` in the iPhone app, a try on a real phone |
 | Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Being built; pictures to the owner before merging |
 | Chad take 4, then Kate | `claude/chad-hair-2026-12-21` | `owner-refs/images/chad-look-2026-12-21/` | Chad in final checks; Kate next |
 | Cops and Robbers, first person | `claude/cops-robbers-2026-12-21` | `owner-refs/briefs/cops-robbers-pov-2026-12-21.md` | Finished, reviewed, repaired (2026-12-22 ~12 PM PT): ready to merge. Results in PROGRESS; `anaheim-park` timing and two `ultra-loss` cases fail without it too |
@@ -173,7 +199,7 @@ then their work exists only on the current session's machine. The new chat shoul
 
 **Live (both private links, test mode): v95** (6:52 PM PT; main `1797916661-7e03` seq 93, V&V direct `1797916665-1582` seq 44):
 talk panel, walking, venue music, the menus pass, the new Founders' Road card, no closing date. Merged since and waiting for v96:
-Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb), Chad's Fan Club emote (a7a2c9451; when Cops and Robbers merges, block it there with `fanClubGate.block('cops-round', true)`).
+Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb), Chad's Fan Club emote (a7a2c9451; when Cops and Robbers merges, block it there with `fanClubGate.block('cops-round', true)`), the opening doors and the smoother park, get out and drive on (`tests/getout-doors.mjs`; butterfly doors on the Rovente, the OC Hypercar, the OC Vespera and the kit).
 
 **The machine restarted at ~7:30 PM PT on 2026-12-21** (load had reached 35). Nothing was lost: every branch, worktree and
 scratch file was still on disk. Every build below was restarted at ~7:40 PM PT with a note to continue from its saved work, on
@@ -212,7 +238,6 @@ sunglasses, the quieter engine, the Fan Club emote; log `scratchpad/qc96/log.txt
 
 | Work | Branch (worktree) | Brief | State |
 |---|---|---|---|
-| Get out, park, butterfly doors | `claude/getout-doors-2026-12-21` (`doors`) | DECISIONS 2026-12-21 | review done (5/10 smooth, 4/10 doors), repair running |
 | Neon pass 3 and 4 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | `anaheim-neon-pass3-2026-12-21.md` (on the branch), `anaheim-neon-pass4-2026-12-21.md` | pass 3 repaired (head a35f880de; budgets, transitions, boot and venues pass; `anaheim-street` x1.6 and `anaheim-park` script time open). Not merged: people glow like cyan ghosts and shade trees look like balloons. Pass 4 fixes those two first (one commit, then merge), then the wet road, wall-to-wall streets, day |
 | Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | done, see the table above. The race tune in a round and the held notices are in and tested |
 | Chad's black hair and diamond watch (done; the owner saw them), then his third take (thick black designer sunglasses, black and white suit, diamond earrings), then Kate (straight blonde hair, gym set, fuller lips) | `claude/chad-hair-2026-12-21` (`chadhair`) | `chad-fans-2026-12-21.md`; DECISIONS 2026-12-21 ~7:00 and ~7:55 PM PT | the character agent is on the third take; each part its own commit |
@@ -235,7 +260,8 @@ the 200 Founder Editions are being merged (same lines of `App.tsx`).
 the Liquid Glass G1 chat boxes (`control/ui/chat-glass-2026-12-21/`, `g1.css` is what the game lifts, after Fan Club merges);
 three trailers (`control/trailers-2026-12-21/`; captures after the merges, Pursuit shots first).
 
-**Next in line:** look B menu build (whole game); the OC Vespera to paid-car standard with its old-school cockpit, then the
+**Next in line:** look B menu build (whole game); the OC Vespera to paid-car standard (built on
+`claude/prize-cars-2026-12-21`, not merged; get-out and transition runs, a look in the game and item 5's pictures are left), then the
 OC Halo (ultra simple) and OC Monarch (ambient light) as floating cars (`prize-cars-2026-12-21.md`, after the doors merge);
 the Cops and Robbers fun pass; The Schefller outside, then inside, roof and Rooftop Key; the Vega & Vinnie's walking
 leftovers (guests snap about 1 m when they sit; six of 17 checks).
@@ -308,7 +334,14 @@ spec in look B is being written (draft, two checks, final) to become `owner-refs
 **The owner's answers, ~4:25 PM PT (DECISIONS): "Yes to all"**: The Schefller as its own building across Orangewood;
 the Rooftop Key (Rare case item, 12,000 cash, 100 Style Credits, 300 gems, or with the apartment); wade now, swim later;
 the building's cat first; Cops and Robbers' six named drivers. And **"Yes remove the closing date"**: Founders' Road never
-closes (done in 646b72f04; the paid Founder Edition's own sale window, Mar 31, 2027, is unchanged).
+closes (done in 646b72f04). **Replaced later the same day:** the paid Founder Edition has no closing date either (next entry).
+
+**333 Founder Editions at $24.99, and a regular OC Hypercar at $9.99** (owner, 2026-12-21: "Yes 200 at that price then!", then
+"Well also make it 333 instead of 200"). 333 made, ever, numbered 1 to 333 by the server, no closing date; the regular car has
+no limit; the free route stays. Branch `claude/founder-200-2026-12-21` (local; its file names keep "200"), brief
+`owner-refs/briefs/founder-200-2026-12-21.md`, log: the last entries of `PROJECT_OC_PROGRESS.md`. It merges together with
+`claude/founder-fire-2026-12-21` (flames and emblem), and `claude/ultra-addon-2026-12-21` builds on it. Left: those merges, the
+iPhone `OcStore` plugin, a CAPTCHA on sign-in, and the owner's steps (`server/README.md`, `ios-app/store/products.md`).
 
 **Three trailers** (owner, ~4:26 PM PT): T1 "After Dark", T2 "Heat 5", T3 "Friday Night in OC". Brief
 `owner-refs/briefs/trailers-three-styles-2026-12-21.md`; plans are being written into `control/trailers-2026-12-21/`;
@@ -399,7 +432,7 @@ load alone (re-run a single failing check with `--check=`). Disk is about 4.6 GB
 
 - **The Tempesta from After Hours Cases (Sunday list item 3): built on local branch `claude/tempesta-cases-2026-12-21`**
   (worktree `.claude/worktrees/tempesta`, from `claude/pursuit-one` e4e4fb813), not pushed, not merged, not live. Epic
-  (tier 3 of 4), 3% a case with nothing owned, its own counter, guaranteed by case 4 (`TEMPESTA` in
+  (tier 3 of 4), 2.25% a case with nothing owned (3% until 2026-12-22), its own counter, guaranteed by case 4 (`TEMPESTA` in
   `src/ultra/rules.ts`); no credits or miles path; never sold directly; owners keep it (`legacyTempesta`,
   `keepTempesta`). Rules: CLAUDE.md third "Never sell power" exception and the "Gems and cases" note; MONETIZATION rule
   3b and "The Tempesta from cases". Checks and frames: PROGRESS 2026-12-21 ~10:15 AM PT (store 19/19 after two test
@@ -869,8 +902,10 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
 
 ## v66 live (2026-12-15 ~7:18 PM PT) · Option A: permanent colours package, founder deadline March 31, 2027
 - The Founders Package ($4.99; in the app also no ads) has no end date; its founder extras, the OC Hypercar Founder
-  Edition and Founders' Road end March 31, 2027 11:59:59 PM PT. App Store: create both products (hypercar_founder
-  $9.99, founders_package $4.99) once the Paid Apps agreement is Active. Owner steps done today: Apple Developer
+  Edition and Founders' Road end March 31, 2027 11:59:59 PM PT. **(Replaced 2026-12-21: the OC Hypercar and Founders' Road have
+  no end date; hypercar_founder is $24.99, 333 ever, and hypercar_regular is $9.99. Create the products from
+  `ios-app/store/products.md` only.)** App Store: create both products (hypercar_founder
+  ~~$9.99~~, founders_package $4.99) once the Paid Apps agreement is Active. Owner steps done today: Apple Developer
   Program, App Store Connect, agreements/tax/bank, App ID, app record, Small Business Program (submitted). Next: the
   Mac (Xcode, a clone of `claude/pursuit-one`, Remote Control), AdMob ids, Codex's final round.
 

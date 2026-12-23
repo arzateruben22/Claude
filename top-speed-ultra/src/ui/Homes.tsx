@@ -1,4 +1,4 @@
-// Lifestyle: homes (owner 2026-10-21, the life half's first piece). Nine fictional homes in real OC neighbourhoods,
+// Homes (owner 2026-10-21, the life half's first piece). Nine fictional homes in real OC neighbourhoods,
 // bought with credits earned by driving (never real money). Owning one gives a place to start from:
 // the nearest real exit to it. The one you live in is marked; "Start here" sets the menu's start to its exit.
 import { useState } from 'react';
@@ -7,9 +7,9 @@ import { HOMES, homeXZ, type Home } from '../game/homes';
 import { levelOf } from '../game/profile';
 import { Ico } from './Icons';
 
-interface Props { game: Game; onClose: () => void; onStart: (exitKey: string) => void; onMap: (h: Home) => void }
+interface Props { game: Game; back: string; onClose: () => void; onStart: (exitKey: string) => void; onMap: (h: Home) => void }
 
-export function Homes({ game, onClose, onStart, onMap }: Props) {
+export function Homes({ game, back, onClose, onStart, onMap }: Props) {
   const book = game.profile;
   const [, bump] = useState(0);
   const [msg, setMsg] = useState('');
@@ -17,9 +17,10 @@ export function Homes({ game, onClose, onStart, onMap }: Props) {
   const act = (fn: () => string | null, ok: string) => { const e = fn(); setMsg(e ?? ok); bump((n) => n + 1); };
   const exitOf = (h: Home) => { const { x, z } = homeXZ(h); return game.nearestExit(x, z); };
   return (
-    <div className="overlay center">
+    <div className="overlay center homes-page">
       <div className="panel wide homes">
-        <h2>Lifestyle</h2>
+        <button type="button" className="nx-back" aria-label={`Back to ${back}`} onClick={onClose}>{back}</button>
+        <h2>Homes</h2>
         <p className="fine">{Math.floor(p.credits).toLocaleString()} cash · {p.homes.length} of {HOMES.length} homes. Homes are bought with cash earned by driving; nothing here costs real money. The homes are our own; the neighbourhoods are real.</p>
         {msg && <p className="good" role="status">{msg}</p>}
         <ul className="home-list">
@@ -47,7 +48,6 @@ export function Homes({ game, onClose, onStart, onMap }: Props) {
             );
           })}
         </ul>
-        <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
       </div>
     </div>
   );

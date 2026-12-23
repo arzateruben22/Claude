@@ -5,7 +5,7 @@ import { Path, STEP, type RoadPoint } from '../world/Path';
 import { homeward, type TrafficCar } from '../traffic/Traffic';
 import { rng, clamp } from '../util';
 import { StreetGraph, Link, key } from './StreetGraph';
-import { STOP, approaches, canDrive } from './Signals';
+import { STOP, approaches, canDrive, stubPhase } from './Signals';
 import { SHUTTLE, Shuttles } from './Shuttles';
 import { Driveways } from './Driveways';
 import type { ActivityRoute } from './ActivityRoutes';
@@ -31,6 +31,7 @@ interface Driver {
   phaseHeading?: number;
   turn?: { path:Path; street:Link; lane:number; begin:number; end:number; angle:number; loop?:Turnaround };
   crossing?: boolean;
+  aim?: Path;                       // (a patrol unit) the road it was last planned toward: each unit has its own
   /** nose to nose with you: seconds of it, and what the driver does about it (LocalTraffic.giveWay) */
   wait?: number;
   /** asked by the car ahead, which is backing off you, for a little room: seconds left of it */
@@ -103,7 +104,7 @@ export class LocalTraffic {
   }
 
   private plan(c:TrafficCar, street:Link) {
-    const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === c.path)?.phaseHeading };
+    const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === c.path)?.phaseHeading ?? stubPhase(this.graph,street,c.path) };
     this.drivers.set(c,driver);
     const loop=this.graph.returns.get(c.path);
     if(loop){
@@ -200,12 +201,13 @@ export class LocalTraffic {
 
   pursue(c:TrafficCar, target:Path) {
     const driver = this.drivers.get(c);
-    if (driver && this.target === target) return;
+    if (driver && driver.aim === target) { this.target = target; return; }
     this.target = target;
     // Commit to the lane arc for the final eight metres. transfer plans the next
     // turn against the latest destination once the car is out of the junction.
     if (!driver || (!driver.crossing && c.path.len-c.s > 8)) {
       this.plan(c,driver?.street ?? this.graph.links[Math.floor((-c.path.id-1)/2)]);
+      this.drivers.get(c)!.aim = target;
     }
   }
 
@@ -228,6 +230,7 @@ export class LocalTraffic {
           a.x,a.z,a.y, a.x+Math.sin(a.h)*lead,a.z+Math.cos(a.h)*lead,a.y+(b.y-a.y)/3,
           b.x-Math.sin(b.h)*lead,b.z-Math.cos(b.h)*lead,b.y+(a.y-b.y)/3, b.x,b.z,b.y,
         ]));
+        c.leanBy = 0;                                                 // (the arc ends in the lane's middle)
         c.ps = c.s = Math.max(0,c.s-q.begin); c.pd = c.d = 0; driver.crossing = true;
         if (Math.abs(q.angle)>0.65) this.turns++;
         return true;
@@ -236,11 +239,27 @@ export class LocalTraffic {
     const was = driver.crossing ? 0 : c.path.laneCenter(c.lane);
     c.lane = c.to = c.from = q.lane;
     const residual = q.loop ? c.s-c.path.len : 0;
+    c.leanBy = 0;
     // (a car shoved off its line stays where it stands, on the new road's own width, and drifts back)
     const mid = q.path.laneCenter(q.lane), aside = c.off ? clamp(mid+c.d-was,q.path.paveL+1,q.path.paveR-1)-mid : 0;
     c.path = q.path; c.ps = c.s = q.end + residual; c.pd = c.d = mid + aside;
     c.sig = 0; this.plan(c,q.street);
     return true;
+  }
+
+  // The jets' low pass (Pursuit, 2026-12-21; src/game/pursuit/Street.ts): for `secs` the street's own traffic pulls `pull` m
+  // toward its curb where nothing is parked and you are not beside it, slows, and goes back to its line after.
+  private partT = 0; private partPull = 0;
+  part(secs:number, pull:number) { this.partT = secs; this.partPull = pull; }
+  private lean(c:TrafficCar, cars:TrafficCar[], x:number, z:number, dt:number) {
+    const off = c.leanBy ?? 0, want = this.partT > 0 ? this.partPull : 0;
+    if (want === off) return;
+    for (let j=-1;j<cars.length;j++) {
+      const o = cars[j]; if (o === c || (want < off && j >= 0)) continue;
+      if (Math.hypot((o ? o.x : x)-c.x,(o ? o.z : z)-c.z) < (o ? 9 : 7)) return;
+    }
+    const step = clamp(want-off,-1.2*dt,1.2*dt);
+    c.leanBy = off+step; c.d += step;
   }
 
   private seed(cars:TrafficCar[], x:number,z:number, density:number, first:boolean, outing?:ActivityRoute) {
@@ -353,7 +372,7 @@ export class LocalTraffic {
       g=driver.give={back:true,moved:0,want:c.d,stuck:0,t:0}; driver.wait=0;
     }
     g.t+=0.1;
-    if (ahead<-5 || ahead>25 || g.t>30) { driver.give=undefined; c.off=true; c.sig=0; return target; }
+    if (ahead<-5 || ahead>25 || g.t>30) { driver.give=undefined; c.off=true; c.leanBy=0; c.sig=0; return target; }
     if (g.back) {
       g.stuck+=0.1;
       const room=this.roomBehind(c,cars,sn,cs);
@@ -372,7 +391,7 @@ export class LocalTraffic {
     return Math.min(target, 2.5, Math.abs(across)<wide+1.2 && ahead>-2 ? Math.max(0,(ahead-deep-2.6-long)*0.9) : 2.5);
   }
   private giving(c:TrafficCar, g:NonNullable<Driver['give']>, dt:number) {
-    c.off=true;
+    c.off=true; c.leanBy=0;
     if (g.back) { const m=g.hold ? 0 : Math.min(c.s,1.2*dt); c.v=0; c.s-=m; g.moved+=m; c.spin-=m/0.34; c.d+=clamp(g.want-c.d,-0.6*m,0.6*m); }
     else c.d+=clamp(g.want-c.d,-0.6*c.v*dt,0.6*c.v*dt);
   }
@@ -380,6 +399,7 @@ export class LocalTraffic {
   step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true,
        entering?:{psi:number;vx:number},outing?:ActivityRoute,you?:{psi:number;vx:number}) {
     this.density=density;
+    if (this.partT > 0) this.partT = Math.max(0,this.partT-dt);
     if (allowSeed && time >= this.seedAt) {
       this.seed(cars,x,z,density,this.seedAt === 0, outing);
       this.seedAt = time+0.85;
@@ -402,6 +422,7 @@ export class LocalTraffic {
       const far = driver.turn?.begin ?? c.path.len;
       if (decide) {
         let target = bus && !driver.crossing ? this.shuttles.speed(c) : c.v0;
+        if (this.partT > 0 && !c.cop) target *= 0.45;
         const turn = driver.turn;
         if (turn?.loop && (driver.crossing || left<27)) target=Math.min(target,c === this.passer ? 12 : 10);
         else if (turn && Math.abs(turn.angle)>0.45 && left < 27) {
@@ -448,6 +469,7 @@ export class LocalTraffic {
         c.acc = clamp((target-c.v)*4,-6.5,c === this.chaser ? 3.6 : 2.2);   // (the computer Cop pulls away from a junction harder)
       }
       c.v = Math.max(0,c.v+c.acc*dt); c.s += c.v*dt; c.spin += c.v*dt/(bus?0.37:0.34);
+      if (!c.cop && !bus && !driver.crossing && !c.off && !driver.give && !driver.backT && (c.leanBy || this.partT > 0)) this.lean(c,cars,x,z,dt);
       if (driver.give) this.giving(c,driver.give,dt);
       else if (driver.backT) {
         driver.backT=Math.max(0,driver.backT-dt);

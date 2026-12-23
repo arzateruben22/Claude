@@ -182,7 +182,7 @@ function drive(route,density,delay=0) {
     }
     if(!run.finished && tick>delay*120) active+=dt;
     const red=!!density && timed && car.speed<.1 && city.sprintRed(path,car,cars);
-    run.step(dt,car,throttle,30,false,false,red);
+    run.step(dt,car,throttle,30,false,red);
     if (run.phase==='photo' && car.speed<=.05) {
       assert(route.photoLook && Number.isFinite(gap(route.photoLook,car)));
       assert(run.shutter());

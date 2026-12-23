@@ -1,6 +1,6 @@
 /* THE NEW HUD's LAYOUT (owner, 2026-11-23: "this will be the new layout design", then the Ultra design "to the best you
-   can incorporate the intricate details"): one DOM and one geometry for both looks, two skins over it (hud-retro.css,
-   the flat graphite Retro skin; hud-ultra.css, the chrome and knurled-metal Ultra skin). Every rule is scoped under
+   can incorporate the intricate details"): one DOM and one geometry for both looks, one look over it since 2026-12-22 (hud-neon.css;
+   before it a graphite Retro skin and a chrome Ultra skin). Every rule is scoped under
    .app[data-skin] (App.tsx sets it from retroOn, in one place), so styles.css keeps its own HUD untouched underneath
    and the menu lane's edits there merge cleanly. This file holds only boxes and places; colours, rims and textures are
    the skins'.
@@ -17,7 +17,7 @@
            the wheel's rim in the seat view.
    Every target 44 px or more. */
 
-.app[data-skin] { --hud-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+.app[data-skin] { --hud-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --nh-steer-h: 64px; --nh-brake-w: 88px; --nh-brake-h: 72px; --nh-gas-w: 66px; --nh-gas-h: 96px; --nh-gap: 10px; --nh-key: 62px;
   --nh-pedals: calc(var(--nh-brake-w) + var(--nh-gap) + var(--nh-gas-w)); }
 
@@ -171,3 +171,15 @@
    to fit the plate at 390 px. The alt text after the slash keeps a screen reader from saying it twice. */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-thr .hud-hop { font-size: 0; letter-spacing: 0; text-overflow: clip; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-thr .hud-hop::after { content: attr(data-short); content: attr(data-short) / ""; font-size: 8.5px; letter-spacing: 0.06em; }
+
+/* a phone on its side: each thumb rests in a bottom corner and swings, so the targets are bigger there: a deeper pad, a wider
+   and taller GAS, BRAKE beside it */
+.app[data-skin][data-hud="pl"] { --nh-steer-h: 78px; --nh-brake-w: 94px; --nh-brake-h: 82px; --nh-gas-w: 78px; --nh-gas-h: 106px; --nh-gap: 12px; }
+.app[data-skin][data-hud="pl"] .touch-steer { width: 230px; }
+.app[data-skin][data-hud="pl"] .hud-drift { width: 230px; }
+.app[data-skin][data-hud="pl"] .touch-pedals { right: calc(var(--sa-r) + 14px); }
+.app[data-skin][data-hud="pl"] .touch-rod { top: 50px; }
+.app[data-skin][data-hud="pl"] .touch-knob { top: 36px; }
+.app[data-skin][data-hud="pl"] .hud-ability[class] { right: calc(var(--sa-r) + 14px + var(--nh-gas-w) + 12px + 16px); }
+.app[data-skin][data-hud="pl"] .hud-thrustbtn[class] { right: calc(var(--sa-r) + 14px + 8px); }
+

@@ -72,7 +72,9 @@ App Store Connect (B2; needed before anything can be sold, not for TestFlight).
    contract. Write the plugin in Swift with StoreKit 2 in `ios/App/App/` (a `CAPPlugin` subclass registered as
    `OcStore`, or a local Swift package): `Product.products(for:)`, `product.purchase()` (check the
    `VerificationResult`, call `transaction.finish()`), `Transaction.currentEntitlements` and `AppStore.sync()`;
-   also listen to `Transaction.updates` at launch so Ask to Buy approvals and refunds arrive. Test with a StoreKit
+   also listen to `Transaction.updates` at launch so Ask to Buy approvals and refunds arrive: for each, finish it and send the page
+   `window.dispatchEvent(new Event('ocu:storekit'))` (as `OCApple.swift` does), which reads the list again. Give each
+   transaction its `originalId` (`transaction.originalID`) beside `transactionId`. Test with a StoreKit
    Configuration file in Xcode (File > New > StoreKit Configuration File, synced from App Store Connect), then with a
    Sandbox account (Settings > App Store > Sandbox Account on the phone). This step has not been written or compiled
    here: there is no Mac or Swift toolchain on the machine that built this folder.
@@ -93,6 +95,18 @@ App Store Connect (B2; needed before anything can be sold, not for TestFlight).
     `ios/App/App/Info.plist` (`GADApplicationIdentifier`, now Google's sample id), Google's full SKAdNetwork list there,
     and the rewarded unit id in `../src/ads/admob.ts`. Test with Google's test unit first (`USE_GOOGLE_TEST_UNIT`).
     The whole list, and what to check on the phone, is `../PROJECT_OC_ADS.md` part 5. Not run here: no Mac.
+
+11. **Holding the screen upright or sideways** (Settings > HUD & Map > Screen). Info.plist already allows both ways, so
+    *Auto* needs nothing. For *Vertical* and *Sideways* to hold the screen, the app needs Capacitor's own plugin and no
+    Swift of ours: `npm install @capacitor/screen-orientation@8.0.3 && npx cap sync ios` here (the 8.x line matches
+    Capacitor 8.6.2). `../src/ui/turn.ts` looks for `Capacitor.Plugins.ScreenOrientation` and calls
+    `lock({ orientation: 'portrait' | 'landscape' })` and `unlock()`; without the plugin the setting says "This app can't
+    hold the screen for you". The plugin sets `supportedOrientations` on the bridge's controller, so
+    `OCGameController` must not override `supportedInterfaceOrientations`. **Not installed, built or tried on a phone.**
+    Check there: pick each choice at the menu and mid-drive, with the Portrait lock on and off; back to *Auto* turns
+    freely again; the choice holds after a restart; Sideways holds one side only (the plugin asks for
+    `landscapeRight`), so see that it is the side players expect. An iPad may ignore a lock while the app
+    supports multitasking.
 
 To update the app after a change to the game: `npm run sync` again, raise the Build number, archive, upload.
 

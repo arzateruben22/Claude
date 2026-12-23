@@ -366,7 +366,7 @@ export function facetEmblem(dy: number, z0: number) {
   }
   return gs;
 }
-export function addSportCentre(wk: Kit, o: { high: boolean; emblem?: 'blade' | 'plain' }) {
+export function addSportCentre(wk: Kit, o: { high: boolean; emblem?: 'blade' | 'plain'; crest?: boolean }) {
   const cs = o.high ? 8 : 4, segs = o.high ? 48 : 24, sc = (k: number) => HUB.map(([x, y]) => [x * k, y * k + 0.002 * (1 - k)] as [number, number]);
   if (o.emblem === 'plain') {
     // (the OC Hypercar's since Sunday pass A, the owner's wheel render of 2026-12-03, owner-refs/images/
@@ -380,7 +380,8 @@ export function addSportCentre(wk: Kit, o: { high: boolean; emblem?: 'blade' | '
     const gg = new THREE.ShapeGeometry(gr, cs); gg.translate(0, 0, -0.003); wk.add('hubGap', gg, null, 0.02);
     const cv = shell(roundPoly(sc(0.84), 0.0125), 0.001, 0.0036, 0.003, o.high ? 4 : 2, cs); cv.translate(0, 0, -0.004); wk.add('hubCover', cv);
     // the horn mark: 16 x 11 mm, 0.3 mm over the cushion's face (at +0.6 mm), 2.6 cm under the hub's centre
-    const hm = new THREE.PlaneGeometry(0.016, 0.011); hm.translate(0, -0.026, 0.0009); wk.add('badgeHub', hm);
+    // (crest: under the Founder Edition's emblem, founder-emblem.ts, 11.5 x 8 mm and 3.2 cm under the centre)
+    const hm = o.crest ? new THREE.PlaneGeometry(0.0115, 0.0079) : new THREE.PlaneGeometry(0.016, 0.011); hm.translate(0, o.crest ? -0.0318 : -0.026, 0.0009); wk.add('badgeHub', hm);
     return;
   }
   if (o.emblem === 'blade') {

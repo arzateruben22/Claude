@@ -12,6 +12,8 @@ import { calmCloth } from '../../../ultra/wardrobe/cloth';
 import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
+import { walkDoor, overRoof, insideBody } from '../../engine/car-door-walk';
+import { STEP_LOOK } from '../../engine/retro';
 import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
@@ -26,11 +28,14 @@ import { Environment } from '../../../game/env/Environment';
 import { configureTextures } from '../../../game/textures';
 import * as Props from '../../../game/road/props';
 import { buildPerson, Person } from '../../people';
-import { crowdPerson, castOf } from '../../cast';
+import { castOf } from '../../cast';
+import { keepFaces } from '../../blocky';
+import type { FaceId } from '../../blocky/faces';
+import { seededGuest, guestOf, womanOf } from '../../guests/guest';
 import { cullFarStreets } from './street-culling';
 import { packVenueBatch, venueInstances } from '../../engine/venue-batches';
 import { Kit, P2, rand } from '../../engine/geom';
-import { ColliderSet, exportColliders, isTall, circ } from '../../engine/collide';
+import { ColliderSet, exportColliders, isTall, circ, box } from '../../engine/collide';
 import { WalkGrid, RADIUS } from '../../engine/walkgrid';
 import { STEP } from '../../engine/player';
 import type { Seat } from '../../engine/venue-types';
@@ -69,7 +74,7 @@ import { Embed, MountOptions, mountPage, optionsToParams } from '../../embed';
 import { glassLight } from '../../../ui/chatGlass';
 import { BarLife } from './life';
 import { BarLook, withFillRim, RIM_GAIN, FILL_GAIN } from './look';
-import { ultraEntitlement, asQuality } from './ultra';
+import { ultraEntitlement, asQuality, ULTRA_LOCKED } from './ultra';
 import { RenderGuard, REASON_TEXT, type GuardReason } from './renderguard';
 import { BarAudio } from './audio';
 import { crowdTarget } from './steady';
@@ -82,14 +87,11 @@ const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
 // PHONE_CAP). At ratio 2, 4x MSAA and a 2560 sun map this page asked for more than any other scene in the game.
 if (coarse) for (const p of [PRESET.hd, PRESET.ultra]) { p.maxPR = Math.min(p.maxPR, 1.5); p.msaa = Math.min(p.msaa, 2); }
 const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Ultra is an entitlement flag only (decision 15): owner mode and the test build unlock it; there's no price and no
-// purchase path anywhere. Until RS2's shared entitlement lands (S4), the flag is the page's own: ?ultra=1, the owner
-// flag on this device, or the test hooks.
-// S4: ultra.ts reads the flags that exist until RS2's shared entitlement lands (O29)
-let entitlement = ultraEntitlement(q);
+// Ultra asks the game's one gate (ultra.ts; owner, 2026-12-21): locked, the page draws Low, whatever the address says
+let entitlement = ultraEntitlement();
 let ultraUnlocked = entitlement.unlocked;
 let quality: Quality = asQuality(q.get('quality')) ?? (coarse ? 'low' : 'hd');
-if (quality === 'ultra' && !ultraUnlocked) quality = 'hd';
+if (quality === 'ultra' && !ultraUnlocked) quality = 'low';
 let reduced = q.get('motion') === 'reduced' || sysReduced;
 /** mounted in the game (mount, below): its hooks to stop, release and drive; null on the page's own */
 let embed: Embed | null = null;
@@ -277,9 +279,9 @@ async function main() {
   let parkedFill: [number, number] = [0, 0];
   const choice = readDriver(q);
   const carId = yourCarId(choice.car);
-  let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people);
+  let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people, embed?.doors);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
-  const visitors = arrival && lotVisitors(arrival, F.origin, scene);
+  const visitors = arrival && lotVisitors(arrival, F.origin, scene, 'bar');
   const carBox = new THREE.Box3().setFromObject(mine.group), carSize = carBox.getSize(new THREE.Vector3());
   const paintHex = (() => { let c = 0xb8b8b8; mine.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if ((o as THREE.Mesh).isMesh && mm && o.name.includes('paint') && mm.color) c = mm.color.getHex(); }); return c; })();
   const standinMat = mats.standin.clone(); standinMat.color.setHex(paintHex);
@@ -293,6 +295,9 @@ async function main() {
   const set = new ColliderSet();
   const treeCols = def.trees.map((t) => circ(t.x, t.z, t.kind === 'palm' ? 0.36 : 0.3, 'tree', true));
   set.add(...streets.colliders, ...venue.colliders, ...lot.colliders, ...outside.colliders, mine.collider, ...venue.closedOnly, ...treeCols);
+  // your car's driver's door (2026-12-21): the crossing's timeline, a butterfly's hold beside the car, the bay's limit
+  const ownCollider = mine.collider;
+  let carDoor = walkDoor(mine.door, mine.group, { crossing: embed?.crossing, sound: embed?.doorSound, reduced, set, own: ownCollider });
   const rings: P2[][] = [def.edge, lot.aisleRibbon, venue.region.front, venue.region.patio, venue.region.walk, venue.region.apron, venue.region.interior];
   // A local arrival can be at the Claudina curb. Keep a path beside
   // the parked car to the court drives, with the existing solid borders.
@@ -328,6 +333,7 @@ async function main() {
   // keeps LOD 1, the phone budget, as Lot 57 does.)
   const wantsLod0 = (qq: Quality) => qq !== 'low';
   const personOpts = driverPerson(choice);
+  if (choice.character) keepFaces([choice.character as FaceId]);
   let person: Person | null = null, lod0Ready = false, avDirty = true;
   /** what applyAvatar last ran for (compared field by field each frame; no string is built) */
   const avLast = { view: '', lod0: false, quality: '', hide: false, game: '' };
@@ -612,7 +618,8 @@ async function main() {
       // Props ones, kept for the next switch
       scene.remove(treeGroup); for (const c of treeGroup.children) (c as THREE.InstancedMesh).dispose(); treeGroup = plantTrees(def.trees, qq); scene.add(treeGroup);
       scene.remove(mine.group); disposeCar(mine.group);
-      mine = yourCar(site.yourStall, carId, embed?.paint, P.people); mine.group.userData.group = 'your-car'; scene.add(mine.group);
+      mine = yourCar(site.yourStall, carId, embed?.paint, P.people, embed?.doors); mine.group.userData.group = 'your-car'; scene.add(mine.group);
+      carDoor = walkDoor(mine.door, mine.group, { crossing: embed?.crossing, sound: embed?.doorSound, reduced, set, own: ownCollider });
     }
     // the far set: simple at Low and HD, full at Ultra (switching rebuilds the far batches)
     if (P.far !== farMode) { const f = streets.rebuildFar(P.far); f.group.userData.group = 'far streets'; scene.add(f.group); cullFarStreets(f.group, camera); farMode = P.far; }
@@ -738,7 +745,7 @@ async function main() {
     preparingUltra = true; barHud.busy(ultraNow ? 'Preparing Ultra…' : `Switching to ${LABEL[qq]}…`);
     requestAnimationFrame(() => requestAnimationFrame(() => { applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); barHud.busy(null); preparingUltra = false; }));
   };
-  hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast('Ultra is locked on this device.', 3); return; } switchQuality(qq); };
+  hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast(ULTRA_LOCKED, 4); return; } switchQuality(qq); };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
@@ -971,7 +978,7 @@ async function main() {
     let hide = view === 'first';
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hide = false; }
     else if (view === 'overhead') { overhead.update(camera, dt); hide = false; }
-    else { player.camDt = dt; player.talkAt = life.crowd?.social.talkPartner(talkV) ? talkV : null; const c = player.camera(camera); hide = c.hide; }
+    else { player.camDt = dt; player.talkAt = life.crowd?.social.talkPartner(talkV) ? talkV : null; const c = player.camera(camera); hide = c.hide; if (view === 'third' && !c.hide) overRoof(camera, ownCollider); }
     if (blend.active) {
       if (reduced || fixedCam) blend.snap(); else blend.update(camera,dt);
       if (!blend.active && view !== 'overhead') {
@@ -1004,8 +1011,11 @@ async function main() {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
+      carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      // the look this page will hand over (its rig's yaw, the camera's convention): the step turns toward it ahead
+      embed.crossing.walkView(player.yaw + Math.PI);
       lastT = now;
       return;
     }
@@ -1071,8 +1081,11 @@ async function main() {
     // the blade sign cycles +1 to +5 slowly while open
     bladeT += dt; if (open && bladeT > 4) { bladeT = 0; bladeN = (bladeN % 5) + 1; mats.bladeSign.draw(bladeN, null); }
     updateDoors(dt);
-    const hide = placeCamera(dt);
+    let hide = placeCamera(dt);
     embed?.crossing?.walk(camera, lot.door, dt);
+    if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
+    if (embed?.crossing) { STEP_LOOK.k = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
+    carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     updateAvatar(dt, hide);
     life.update(dt, hide);
     fans.update(dt);
@@ -1328,8 +1341,48 @@ async function main() {
     return { j: out, x: +g.position.x.toFixed(4), y: +g.position.y.toFixed(4), z: +g.position.z.toFixed(4), heading: +g.rotation.y.toFixed(4), speed: +speed.toFixed(3) };
   };
   const hooks = {
+    /** your car's driver's door (preview/car-doors.ts state, plus a butterfly's hold beside the car) */
+    carDoor: () => carDoor.state(),
+    posedDoor: (a: number | null) => { carDoor.pose(a); return carDoor.state(); },
+    /** whether your own body is drawn (third person, or a crossing's step) */
+    /** whether your own body is drawn and in the camera's view (repair round: the group's visible flag alone is set in
+     *  first person too) */
+    avatarShown: () => {
+      if (!person?.group.visible || player.view !== 'third') return false;
+      const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      return f.containsPoint(new THREE.Vector3(player.x, player.y + 1, player.z));
+    },
+    /** the leaf's least distance over its travel to a person standing at the spawn point (and where you stand now) */
+    doorClear: () => { const s = lot.spawn; return { spawn: s ? carDoor.clearOf(s.x, s.z) : null, here: carDoor.clearOf(player.x, player.z) }; },
+    /** a neighbour parked close on the driver's side (a stand-in box, drawn, and its collider): the bay's limit again */
+    neighbour: (gap: number | null = 0.9) => {
+      const was = scene.getObjectByName('test-neighbour');   // (one at a time; null takes it away)
+      if (was) { set.all.splice(set.all.indexOf(was.userData.col), 1); set.rebuild(); was.removeFromParent(); }
+      if (gap === null) return carDoor.neighbour();
+      const g = mine.group, yaw = g.rotation.y, c = Math.cos(yaw), sn = Math.sin(yaw);
+      // the car's left (-x in its frame) at 1.0 m half-width + gap + the neighbour's own 0.95 m half-width
+      const off = 1.0 + gap + 0.95, x = g.position.x - off * c, z = g.position.z + off * sn;
+      const col = box(x, z, 1.9, 4.6, yaw, 'car', true, false); set.add(col); set.rebuild();
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.25, 4.6), new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.6 }));
+      m.position.set(x, 0.625, z); m.rotation.y = yaw; m.name = 'test-neighbour'; m.userData.col = col; scene.add(m);
+      return carDoor.neighbour();
+    },
     ready: false, frames: 0, buildMs: 0,
-    /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
+    /** (2026-12-21) everyone here, and the regulars' pool: who they are and how they look (tests/crowd-variety.mjs) */
+    guests() { return life.crowd ? life.crowd.people() : []; },
+    /** (2026-12-21) a drawn guest's face through its moods, as the shader takes it: brow, eyes, mouth, under (the checks) */
+    guestMoods() {
+      const p = (life.crowd?.npcs.find((n) => n.p && n.mode === 'live' && n.draw !== 'card' && n.draw !== 'off'))?.p; if (!p) return null;
+      const v = (p.group.userData.faceU as { a: { value: { x: number; y: number; z: number; w: number } } }).a.value, at = () => [v.x, v.y, v.z, v.w], run = (s: number, f: () => boolean) => { for (let t = 0; t < s; t += 0.05) { p.update(0.05); if (f()) return at(); } return at(); };
+      p.setExpression('hearts', 0); const rest = [guestOf(p.options)!.face.eyes, guestOf(p.options)!.face.mouth];
+      const calm = () => v.y === rest[0] && v.z === rest[1], before = run(2, calm);
+      p.setExpression('hearts', 1); const hearts = at(); p.setExpression('hearts', 0);
+      const shut = run(8, () => v.y !== rest[0]), blink = shut[1] !== rest[0];
+      run(1, calm); p.say('', 1); const talk = run(1, () => v.z !== rest[1]); p.say('', 0);
+      return { before, hearts, blink, talk, after: run(2, calm) };
+    },
+    regulars() { return life.crowd ? life.crowd.regularsList() : []; },
+    /** (cast) the avatar's character (null: the archetype look) and its skin tone; and which of the eight characters anyone here is (null, everyone: they're their own people) */
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)
     cast() { const pool = life.crowd ? life.crowd.castPool() : []; return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: life.crowd ? life.crowd.npcs.filter((n) => n.p && n.p.group.visible).map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), draw: n.draw, lod: n.p!.stats().lod, face: G(n.x + Math.sin(n.p!.group.rotation.y), n.z + Math.cos(n.p!.group.rotation.y)) })) : [], you: person ? { lod: person.stats().lod, tris: person.stats().tris } : null }; },
     attribution: (slice as { attribution: string }).attribution,
@@ -1340,7 +1393,7 @@ async function main() {
     /** the steady crowd's rule (steady.ts): the guest target for a number of players (roadmap: no players today) */
     crowdTarget(players = 0) { return crowdTarget(players); },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3), business: Sch.businessDay(S, clock.day, clock.hour) }; },
-    setQuality(q0: Quality | 'high') { const qq = asQuality(q0); if (!qq || !PRESET[qq]) throw new Error('quality: low, hd (or high) or ultra'); if (qq === 'ultra') { ultraUnlocked = true; barHud.setUltra(true); } const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); avDirty = true; return quality; },
+    setQuality(q0: Quality | 'high') { const qq = asQuality(q0); if (!qq || !PRESET[qq]) throw new Error('quality: low, hd (or high) or ultra'); if (qq === 'ultra' && !ultraUnlocked) throw new Error('ultra is locked'); const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); avDirty = true; return quality; },
     stats() {
       const pass = measurePass(), maps = measureMaps(pass), ao = measureAo();
       // the frame's own count again (the measuring renders above don't touch the last frame's figures)
@@ -1421,9 +1474,9 @@ async function main() {
     /** (for the checks) the cooldown's last `s` seconds only, so a check needn't wait the 40 s out */
     fanCool(s = 0.05) { const c = fans.club; if (c && c.phase === 'cool') c.coolLeft = Math.min(c.coolLeft, s); return c?.coolLeft ?? null; },
     /** (for the checks) who each of these people is built from (the cast); the bar's staff aren't guests at all */
-    fanCast(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, name: n.name, cast: castOf(n.opts), staff: false } : { id, cast: null, staff: null }; }); },
+    fanCast(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, name: n.name, cast: castOf(n.opts), woman: womanOf(n.opts).woman, age: womanOf(n.opts).age, staff: false } : { id, cast: null, staff: null }; }); },
     /** (for the checks) where these people are now (game coordinates) and whether they're seated */
-    fanWhere(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, ...G(n.x, n.z), seated: life.crowd.seatedAt(n) } : { id, x: NaN, z: NaN, seated: false }; }); },
+    fanWhere(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, ...G(n.x, n.z), seated: life.crowd.seatedAt(n), seat: life.crowd.placeIsSeat(n) } : { id, x: NaN, z: NaN, seated: false }; }); },
     fanGate(reason: string, on: boolean) { fanClubGate.block(reason, on); return fanClubGate.enabled; },
     fanStage(min = 4) {
       const el = fans.eligibleNow();
@@ -1817,7 +1870,7 @@ async function main() {
     peopleCosts(which: string = 'npc') {
       const out: Record<string, unknown>[] = [];
       for (const quality2 of ['phone', 'high'] as const) {
-        const opts = which === 'driver' ? { ...personOpts } : crowdPerson(4242, 1);
+        const opts = which === 'driver' ? { ...personOpts } : seededGuest(4242, 'bar');
         const t0 = performance.now(); const p = buildPerson({ ...opts, quality: quality2, lod: 2 as const }); const t2 = performance.now() - t0;
         const s2 = p.stats();
         let t = performance.now(); p.setLod(1); const t1 = performance.now() - t; const s1 = p.stats();
@@ -1847,7 +1900,7 @@ async function main() {
     buildAll() { if (wantsLod0(quality)) buildLod0(); return life.crowd.buildAll(); },
     /** a change of graphics as the pause sheet makes it: the switch sheet painted first, the switch behind it; resolves
      *  when it's done, with the sheet's text */
-    switchSheet(qq: Quality) { if (qq === 'ultra') { ultraUnlocked = true; barHud.setUltra(true); } const shown: string[] = []; const o = barHud.busy.bind(barHud); barHud.busy = (t: string | null) => { if (t) shown.push(t); o(t); }; switchQuality(qq); return new Promise((res) => { const w = () => { if (!preparingUltra) { barHud.busy = o; res({ quality, sheet: shown }); } else requestAnimationFrame(w); }; w(); }); },
+    switchSheet(qq: Quality) { if (qq === 'ultra' && !ultraUnlocked) throw new Error('ultra is locked'); const shown: string[] = []; const o = barHud.busy.bind(barHud); barHud.busy = (t: string | null) => { if (t) shown.push(t); o(t); }; switchQuality(qq); return new Promise((res) => { const w = () => { if (!preparingUltra) { barHud.busy = o; res({ quality, sheet: shown }); } else requestAnimationFrame(w); }; w(); }); },
   };
   Object.assign(hooks, life.hooks());
   Object.defineProperty(hooks, 'frames', { get: () => frames });
@@ -1935,9 +1988,9 @@ function plantTrees(trees: { x: number; z: number; y: number; s: number; kind: s
 export function mount(host: HTMLElement, o: MountOptions = {}) {
   q = optionsToParams(o, o.html ? '' : location.search);
   // S4: the quality ids are low, hd and ultra (asQuality still reads the game's 'high' as HD); Ultra from ultra.ts
-  entitlement = ultraEntitlement(q); ultraUnlocked = entitlement.unlocked;
+  entitlement = ultraEntitlement(); ultraUnlocked = entitlement.unlocked;
   quality = asQuality(q.get('quality')) ?? (coarse ? 'low' : 'hd');
-  if (quality === 'ultra' && !ultraUnlocked) quality = 'hd';
+  if (quality === 'ultra' && !ultraUnlocked) quality = 'low';
   reduced = q.get('motion') === 'reduced' || sysReduced;
   setLoadBase(o.loadFrom ?? 0);
   return mountPage(host, o, (e) => { embed = o.html ? e : null; return main(); });
