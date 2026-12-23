@@ -446,7 +446,7 @@ export function trafficParts(kind: TrafficKind, quality: Quality = 'high', o: { 
   const slope = (i: number, j: number) => {
     if (Math.abs(j / nr - 0.5) > 0.251 || Math.abs((j + 1) / nr - 0.5) > 0.251) return false;
     const a = rows[i][nr / 2], b = rows[i + 1][nr / 2], z = (a.z + b.z) / 2;
-    return (a.y + b.y) / 2 > S.belt + 0.06 && Math.abs(b.y - a.y) > 0.3 * (b.z - a.z) && (z > S.ws0 && z < S.ws1 || !S.box && !S.rig && z > S.bl0 - 0.05 && z < S.bl1 + 0.05);
+    return (a.y + b.y) / 2 > S.belt + 0.06 && Math.abs(b.y - a.y) > 0.3 * (b.z - a.z) && (z > S.ws0 && z < S.ws1 || !S.box && !S.rig && kind !== 'van' && z > S.bl0 - 0.05 && z < S.bl1 + 0.07);
   };
   const idx = body.index!.array, paintI: number[] = [], glassI: number[] = [];
   for (let i = 0; i < ns; i++) for (let j = 0; j < nr; j++) {
