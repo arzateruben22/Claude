@@ -4479,7 +4479,7 @@ export class Game {
         // (with the planar mirror on, the streaks are only the long smear under it)
         // (repair: 0.4 to 0.55. The mirror holds the signs, the towers and the sky's light; the street's own lamps,
         // tubes and shop bands are not in it, so their streaks carry them on the road)
-        streets.neon.streak.value = dusk * look.wet.value * (streets.mirror?.on.value ? 0.2 : 1);
+        streets.neon.streak.value = dusk * look.wet.value * (streets.mirror?.on.value ? 0.22 : 1);
         streets.neon.flat.value = look.retro.value;
         streets.neon.allowStreaks = extras;
       }
@@ -4596,7 +4596,9 @@ export class Game {
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
     if (mirror) {
-      if (this.composer && this.city === streets && this.gov.level === 0 && streets.look.wet.value > 0.05) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone);
+      if (this.composer && this.city === streets && this.gov.level === 0 && (streets.look.wet.value > 0.05 || !mirror.target)) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone);
+      // (drawn once on the first frame in the district, dry or not: its target and Shine's buffers are taken there, not at
+      // the first dusk while driving)
       else if (!this.composer && mirror.target) mirror.dispose();   // Retro: no target is kept for a mirror it never draws
       else mirror.off();
     }

@@ -1155,7 +1155,9 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           vec4 sk = urbanMirrorOn > 0.5 ? vec4(0.) : citySkyline(ang, e, urbanCam.xz, urbanHaze, urbanDusk, urbanNight, urbanClock, vec3(0., 1., 0.), vec3(0.), 1.);
           vec3 refl = sk.rgb + (1. - sk.a) * urbanHaze * (2.2 - 1.6 * smoothstep(0., 0.45, e));
           float graze = pow(1. - facing, 3.) * (1. - smoothstep(0.5, 1.4, e));
-          if (urbanRetro > 0.5) {
+          // (and Ultra once the frame governor has put the mirror away: the same streaks, soft instead of stepped, so the neon
+          // road stays on a phone that cannot hold the mirror)
+          if (urbanRetro > 0.5 || urbanMirrorOn < 0.5) {
             // (repair) Retro: no pixel bars of the skyline. Soft vertical streaks in the sign colours, one in three
             // bearings lit, each its own length down the road, on the haze's glow, and ordered-dithered into Retro's
             // few levels (the dither, not a hard step, carries the falloff)
@@ -1172,7 +1174,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
             graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)
             float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) - 0.5;
-            refl = floor(refl * graze * 6. + 0.5 + dth * 0.9) / 6.; graze = 1.;
+            if (urbanRetro > 0.5) { refl = floor(refl * graze * 6. + 0.5 + dth * 0.9) / 6.; graze = 1.; }
+            else refl *= 0.75;
           }
           outgoingLight += (1. - got) * mirrorK * urbanDusk * graze * refl * (urbanRetro > 0.5 ? 0.5 : 0.85);
         }
