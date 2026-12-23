@@ -21,6 +21,7 @@ import type { Look } from './spec';
 import { ROW } from './faces';
 import { lunaHead, clamp } from './luna-head';
 import { lunaBody, LunaFit } from './luna-body';
+import { CROTCH, SKIRTS } from './luna-outfit';
 import { laced, lunaWears, TONES } from './luna-cloth';
 import { LunaMotion } from './luna-motion';
 import { signature } from '../../ultra/wardrobe/signature';
@@ -59,9 +60,9 @@ export function lunaMesh(lod: 0 | 1 | 2, mo: LunaMotion, wears: Look | null = nu
   for (let v = h.hair[0]; v < h.hair[1]; v++) bind(v, mo.hairInfluence(px(v)));
   // (a daisy is stiff: all of it goes with the hair at its middle)
   for (let v = h.daisies[0], n = (h.daisies[1] - h.daisies[0]) / 5, k = 0; k < 5; k++) { const c: V3 = [0, 0, 0]; for (let i = 0; i < n; i++) { const p = px(v + k * n + i); for (let d = 0; d < 3; d++) c[d] += p[d] / n; } const L = mo.hairInfluence(c); for (let i = 0; i < n; i++) bind(v + k * n + i, L); }
-  for (let v = b.skirt[0]; v < b.skirt[1]; v++) bind(v, mo.skirtInfluence([M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]]));
-  // (trousers and a wrap skirt: from the hips into both thighs, so a seat or a stride parts nothing)
-  if (b.hips) for (let v = b.hips[0]; v < b.hips[1]; v++) { const x = M.pos[v * 3], w = clamp((0.985 - M.pos[v * 3 + 1]) / 0.13), k = clamp(0.5 + x / 0.09), W = w * w * (3 - 2 * w); bind(v, ([[B.hips, 1 - W], [B.thighL, W * k], [B.thighR, W * (1 - k)]] as [number, number][]).filter((e) => e[1] > 0.001).sort((p, q) => q[1] - p[1])); }
+  for (let v = b.skirt[0]; v < b.skirt[1]; v++) { const up = clamp((M.pos[v * 3 + 1] - FIT.belt - 0.01) / 0.1); bind(v, up > 0 ? [[B.chest, up], [B.hips, 1 - up]] : mo.skirtInfluence([M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]])); }
+  // (trousers: from the hips into both thighs, so a seat or a stride parts nothing; below where the legs part each is its own)
+  if (b.hips) for (let v = b.hips[0]; v < b.hips[1]; v++) { const x = M.pos[v * 3], yy = M.pos[v * 3 + 1]; if (yy < 0.7) continue; const w = clamp((0.985 - yy) / 0.13), own = clamp((CROTCH - yy) / 0.05), k = clamp(0.5 + x / 0.09) * (1 - own) + (x > 0 ? own : 0), W = w * w * (3 - 2 * w); bind(v, ([[B.hips, 1 - W], [B.thighL, W * k], [B.thighR, W * (1 - k)]] as [number, number][]).filter((e) => e[1] > 0.001).sort((p, q) => q[1] - p[1])); }
   // (her shoes bend at the ball: the front of each goes with the toes)
   for (let v = b.skirt[1]; v < end; v++) { const i = si.getX(v), z = M.pos[v * 3 + 2]; if ((i === B.footL || i === B.footR) && sw.getX(v) > 0.99 && M.pos[v * 3 + 1] < 0.1 && z > 0.076) { const w = Math.min(1, (z - 0.076) / 0.036), t = i === B.footL ? B.toeL : B.toeR; bind(v, w > 0.5 ? [[t, w], [i, 1 - w]] : [[i, 1 - w], [t, w]]); } }
   return { g, face: M.faceVerts, uv: M.faceUV, lids: h.lids, effect };
@@ -72,10 +73,11 @@ const rnd = (seed: number) => { let a = (seed * 2654435761) >>> 0 || 1; return (
 export function buildLuna(o: PersonOptions): Person {
   const t0 = performance.now(), rig = lunaRig(), sk = makeSkeleton(rig), group = new THREE.Group();
   group.name = o.name ?? `person-${o.seed}`; group.userData.blocky = 'luna'; group.add(sk.root);
-  const J = rig.joints, mo = new LunaMotion(sk, { belt: FIT.belt, hem: FIT.hem, hips: J[B.hips], chest: J[B.chest], chin: FIT.chinY, u: PX, thighL: J[B.thighL], shinL: J[B.shinL], armR: J[B.armR] });
+  const J = rig.joints, mo = new LunaMotion(sk, { belt: FIT.belt, hem: FIT.hem, hips: J[B.hips], chest: J[B.chest], chin: FIT.chinY, u: PX, thighL: J[B.thighL], shinL: J[B.shinL], armR: J[B.armR], bare: !!o.wardrobe && !!lunaWears(o.wardrobe)?.pieces?.bottom && SKIRTS[lunaWears(o.wardrobe)!.pieces!.bottom!] === undefined });
   const skeleton = new THREE.Skeleton([...sk.bones, ...mo.bones]);
   group.updateMatrixWorld(true); skeleton.calculateInverses();
   const wears = lunaWears(o.wardrobe), preview = !!o.wardrobePreview, effects: ReturnType<typeof signature>[] = [];
+  let lapped = 0;
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) }, anim = new Animator(rig, o.body, o.seed);
   const lods: (THREE.Group | null)[] = [null, null, null], faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[]; lid: { from: number; at: ['position' | 'normal', Float32Array, Float32Array][] } } | null)[] = [null, null, null], mats: THREE.Material[] = [];
   let lod = -1, row = 0;
@@ -111,7 +113,7 @@ export function buildLuna(o: PersonOptions): Person {
     say(_line, seconds) { speakLeft = Math.max(0, seconds); flapIn = 0; },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
-    dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); mo.step(0, anim.seated); },
+    dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); mo.step(0, anim.seated, lapped); },
     rising() { return anim.transit === 2; },
     seated() { return anim.transit ? 1 : anim.seated; },
     update(dt) {
@@ -119,7 +121,7 @@ export function buildLuna(o: PersonOptions): Person {
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
       mo.walk(dt, anim.gait, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
       mo.stand(dt, anim.anim === 'idle' && !anim.gait.moving && anim.seated < 0.01 && !anim.transit && anim.talkAmount < 0.1, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
-      mo.toes(); mo.step(dt, anim.seated); face(dt);
+      mo.toes(); lapped = clamp(lapped + (anim.anim === 'sit' && anim.talkAmount < 0.1 ? dt : -dt) / 0.35); mo.step(dt, anim.seated, lapped * lapped * (3 - 2 * lapped)); face(dt);
     },
     signature(visible, elapsedMs) { effects.forEach((e, n) => { const g = faces[n]?.mesh.geometry; if (!g || !e) return; g.setDrawRange(0, visible ? Infinity : e.start); if (elapsedMs !== undefined && n === lod) e.reveal(g, elapsedMs); }); },
     setLod(n) { if (n === lod) return; if (!lods[n]) lods[n] = buildLod(n); lods.forEach((m, i) => { if (m) m.visible = i === n; }); lod = n; const k = row; row = -1; setRow(k); },

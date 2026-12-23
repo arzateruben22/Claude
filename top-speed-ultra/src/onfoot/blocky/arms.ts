@@ -29,7 +29,7 @@ import type { Selection } from '../../ultra/wardrobe/outfits';
 import { sleeveTrims, type Trim } from '../../ultra/wardrobe/sleeves';
 import { LOOKS } from './spec';
 import type { FaceId } from './faces';
-import { laced, lunaWears, mulc, put, rgb, TONES } from './luna-cloth';
+import { laced, lunaWears, mulc, put, rgb, SKIN_V, TONES } from './luna-cloth';
 import { KIND, lunaTile, PLAIN_UV } from './luna-paint';
 
 /** what each arm wears, from a character's sheet (or, without a character, the archetype's look) */
@@ -143,7 +143,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const group = new THREE.Group();
   group.name = 'driver-arms';
   group.userData.blocky = true;                      // (the suite's checks read it: block arms have fewer vertices)
-  const skinM = new MeshBuild([0, 0]), clothM = new MeshBuild(look.lace ? PLAIN_UV : [0, 0]), metalM = new MeshBuild([0, 0]);
+  const skinM = new MeshBuild(look.slim && look.gloves == null ? [KIND.plain + 0.5, SKIN_V] : [0, 0]), clothM = new MeshBuild(look.lace ? PLAIN_UV : [0, 0]), metalM = new MeshBuild([0, 0]);
 
   // ---- the fist, in the rim's frame (S along it, X across it, outward positive, Z toward the driver), then bent
   const r0 = rim(0), A0 = r0.a, B0 = r0.b, gap = 0.0006;
@@ -152,7 +152,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // (the Rovente keeps the old width along the rim and the old thumb: its bronze castings meet the rim under the grip,
   // and the wider fist reached 19 mm into them; scarlatta check, 2026-12-07)
   const scarRim = o.rim === 'scarlatta';
-  const slim = look.slim ? 0.8 : 1, HW = (scarRim ? 0.043 : look.slim ? 0.042 : 0.048) * k, tB = 0.029 * k * slim, tO = 0.025 * k * slim, tF = 0.017 * k * slim, tP = 0.017 * k * slim;
+  const slim = look.slim ? 0.8 : 1, HW = (scarRim ? 0.043 : 0.048) * k, tB = 0.029 * k * slim, tO = 0.025 * k * slim, tF = 0.017 * k * slim, tP = 0.017 * k * slim;
   const xi = A0 + gap, zi = B0 + gap;                 // the inner faces: the box round the section, a hair off it
   /** the block coordinates of a point to the wheel's frame: along the rim to S, the section's size followed */
   const bend = (S: number, X: number, Z: number, nrm?: [number, number, number]) => {
@@ -165,7 +165,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   };
   // the hand's points (block frame): the wrist (where the forearm meets the back of the hand), the grip's middle, the
   // knuckles; the hand's length (wrist to knuckles) and its back's normal for the off-wheel poses
-  const WRIST_B: V3 = [-0.006 * k, -0.004 * k, zi + tB + 0.004 * k];
+  // (hers comes in lower down the rim and a little inside it: her hand lies across the rim at a slant, as a hand does)
+  const WRIST_B: V3 = look.slim ? [-0.034 * k, -0.013 * k, zi + 0.0185 * k] : [-0.006 * k, -0.004 * k, zi + tB + 0.004 * k];
   const handFrame = (side: number) => {
     const m = (v: THREE.Vector3) => (side ? v.set(-v.x, v.y, v.z) : v);
     const wristW = m(bend(...WRIST_B).p), gripW = m(bend(0, A0 * 0.2, 0).p), knW = m(bend(0, xi + tO * 0.5, zi * 0.4).p);
@@ -205,33 +206,61 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // the fingertips behind the rim don't reach in past its inner face, so the casting passes between the palm and the
   // fingers as a spoke does; on every other wheel the palm closes round the rim's whole depth)
   const scar = o.rim === 'scarlatta', palmZ0 = scar ? 0.003 : -zi - tF + 0.002, tipX0 = scar ? -xi : -xi - tP * 0.4;
+  /** Luna's hand (2026-12-22): a slim palm across the rim, three fingers closed round it, each with its joints and its own taper,
+   *  the first laid along over its edge, the thumb inside it toward twelve; nails where the driver sees the tips. In the rim's own
+   *  frame (along it, out from it, toward her) and bent round it as the fists are */
+  const slimHand = (bone: number, side: number) => {
+    const F = { base: 0, u: 1 }, c = look.gloves != null ? [1, 1, 1] as [number, number, number] : rgb(TONES.skin), nail = look.gloves != null ? c : rgb(TONES.nails), V = (p: V3) => new THREE.Vector3(...p);
+    const car = (p: THREE.Vector3): V3 => { const b = bend(p.x * k, p.y, p.z).p; if (side) b.x = -b.x; b.applyQuaternion(qTilt).add(WHEEL_AT); return [b.x, b.y, b.z]; };
+    /** a tube through places, each with half its width and its depth, its back toward `up` */
+    const run = (path: V3[], size: [number, number][], up: V3, wide: V3 | null, n: number, tip: boolean, shade: (i: number, q: number) => number) => {
+      const C = path.map(V), S = C.map((p, i) => { const d = C[Math.min(C.length - 1, i + 1)].clone().sub(C[Math.max(0, i - 1)]).normalize(), u = V(up).addScaledVector(d, -V(up).dot(d)).normalize(), w = wide ? V(wide) : new THREE.Vector3().crossVectors(d, u); if (wide) u.crossVectors(w, d).normalize(); if (u.dot(V(up)) < 0) u.negate(); return { p, d, u, w, a: size[i][0], b: size[i][1] }; });
+      const e = S[S.length - 1]; if (tip) for (const [f, g] of [[0.45, 0.86], [0.78, 0.58], [0.95, 0.26], [1, 0.02]]) S.push({ ...e, p: e.p.clone().addScaledVector(e.d, f * e.a), a: e.a * g, b: e.b * g });
+      put(skinM, F, S.map((s) => Array.from({ length: n + 1 }, (_, j): V3 => { const q = ((j % n) / n) * Math.PI * 2; return car(s.p.clone().addScaledVector(s.w, Math.cos(q) * s.a).addScaledVector(s.u, Math.sin(q) * s.b)); })), { bone, wrapJ: true, rough: 0.58, about: (p) => { let m = 1e9, o = p; for (const s of S) { const v = car(s.p), l = (v[0] - p[0]) ** 2 + (v[1] - p[1]) ** 2 + (v[2] - p[2]) ** 2; if (l < m) { m = l; o = v; } } return o; }, color: (i, j) => mulc(c, shade(Math.min(i, path.length - 1), (j / n) * Math.PI * 2)) });
+      return S[path.length - 1];
+    };
+    /** joints to a smooth path: places between them on a curve that keeps the bones straight */
+    const bones = (J: V3[], R: number[], per: number) => { const P: V3[] = [], Z: [number, number][] = []; for (let i = 0; i < J.length - 1; i++) for (let j = 0; j < per; j++) { const t = j / per, a = V(J[i]), b = V(J[i + 1]), p = a.clone().lerp(b, t);
+      // (at a joint the corner is rounded off; between two the finger is a little slimmer)
+      if (i > 0 && t < 0.25) p.lerp(a.clone().lerp(V(J[i - 1]), 0.25).lerp(a.clone().lerp(b, 0.25), 0.5 + 2 * t), 0.5 * (1 - 4 * t)); const r = R[i] + (R[i + 1] - R[i]) * t, s = r * (1 - 0.07 * Math.sin(Math.PI * t)); P.push([p.x, p.y, p.z]); Z.push([s, s * 0.96]); } P.push(J[J.length - 1]); Z.push([R[R.length - 1], R[R.length - 1] * 0.86]); return { P, Z }; };
+    const n = high ? 12 : 8, per = high ? 5 : 3, ph = 0.62, sn = Math.sin(ph), cs = Math.cos(ph), kn: [number, number] = [0.001, 0.0045 * k];
+    // the back of her hand, from the wrist to the knuckles
+    const w0 = WRIST_B, W: V3 = [w0[0] / k, w0[1], w0[2]], mid = (t: number, z: number): V3 => [W[0] + (kn[0] - W[0]) * t, W[1] + (kn[1] - W[1]) * t, zi + z * k];
+    run([[W[0] - 0.01, W[1] - 0.006 * k, zi + 0.019 * k], mid(0, 0.0178), mid(0.3, 0.0168), mid(0.62, 0.0142), mid(0.9, 0.0112), mid(1.12, 0.0088), mid(1.3, 0.006)], [[0.0192, 0.0155], [0.0215, 0.0152], [0.0268, 0.0142], [0.0325, 0.0122], [0.035, 0.0098], [0.0335, 0.0078], [0.029, 0.003]].map(([a, b]) => [a * k, b * k] as [number, number]), [0, 0, 1], [cs, -sn, 0], high ? 24 : 14, false, (i, q) => 1 - (i > 2 && i < 6 ? 0.06 * Math.max(0, Math.sin(q)) * (0.5 - 0.5 * Math.cos(q * 8)) : 0));
+    // the fingers: how far along the knuckles' line, how long, how thick. They go out over the rim, down behind it and in under it
+    const Ro = xi + 0.0086 * k, Zo = zi + 0.0086 * k;
+    [[0.0265, 0.0084], [0.0088, 0.0086], [-0.0088, 0.0082], [-0.0252, 0.0072]].forEach(([l, r0], f) => {
+      const r = r0 * k, S0 = kn[0] + l * cs, X0 = kn[1] - l * sn * k, over = (a: number, g: number, s: number): V3 => [S0 + s, Math.cos(a) * Ro * g, Math.sin(a) * Zo * g];
+      if (f === 0) {
+        const J: V3[] = [[S0 - 0.012, X0 - 0.013 * k, zi + 0.0095 * k], [S0, X0, zi + 0.0108 * k], [S0 + 0.0315, X0 + 0.0125 * k, zi + 0.0118 * k], [S0 + 0.0505, X0 + 0.0205 * k, zi + 0.0078 * k], [S0 + 0.063, xi * 0.42 + 0.0085 * k, zi + 0.0032 * k]], g = bones(J, [0.0088, 0.0092, 0.0083, 0.0073, 0.0062].map((v) => v * k), per), e = run(g.P, g.Z, [0, 0.35, 1], null, n, true, (i) => (i % per === 0 && i > per ? 0.95 : 1));
+        nailOn(e); return;
+      }
+      const J: V3[] = [[S0 - 0.012, X0 - 0.013 * k, zi + 0.0085 * k], [S0, X0, zi + 0.0104 * k], over(0.42, 1.17, 0.0125), over(-0.62, 1.15, 0.018), over(-1.5, 1.06, 0.019)], g = bones(J, [r * 1.04, r * 1.12, r, r * 0.9, r * 0.8], per);
+      run(g.P, g.Z, [0, 0.8, 0.6], null, n, true, (i) => (i % per === 0 && i > per ? 0.95 : 1));
+    });
+    // the thumb, from the heel of her hand along the inside of the rim
+    { const x = -xi - 0.0085 * k, g = bones([[-0.03, x + 0.004 * k, zi + 0.009 * k], [-0.006, x - 0.0035 * k, zi + 0.0085 * k], [0.02, x - 0.0025 * k, zi + 0.0068 * k], [0.043, x - 0.0005 * k, zi + 0.0052 * k], [0.06, x + 0.002 * k, zi + 0.0035 * k]], [0.0132, 0.0126, 0.0098, 0.0092, 0.0076].map((v) => v * k), per), e = run(g.P, g.Z, [0, -0.3, 1], null, n, true, (i) => (i % per === 0 && i > per ? 0.95 : 1)); nailOn(e); }
+    function nailOn(e: { p: THREE.Vector3; d: THREE.Vector3; u: THREE.Vector3; w: THREE.Vector3; a: number; b: number }) {
+      const us = [-0.74, -0.42, 0, 0.42, 0.74], vs = [-1.05, -0.95, -0.3, 0.45, 0.95, 1.3];
+      put(skinM, F, us.map((u) => vs.map((v, j) => car(e.p.clone().addScaledVector(e.d, (v - (j > 3 ? 0.4 * u * u : 0)) * e.a).addScaledVector(e.w, u * e.a * (j === 5 ? 0.8 : 1)).addScaledVector(e.u, e.b * Math.sqrt(1 - u * u * 0.8) * (j > 3 ? (j === 5 ? 0.72 : 0.95) : 1) + (j === 0 ? -0.0002 : 0.0006))))), { bone, about: car(e.p.clone().addScaledVector(e.u, -e.b)), rough: 0.22, color: (_i, j) => (j === 5 ? mulc(nail, 1.12) : nail) });
+    }
+  };
   for (const side of [0, 1]) {
     const bone = side * 3 + 2;
-    if (look.shaped && (!scarRim || look.slim)) {
+    if (look.slim) { slimHand(bone, side); continue; }
+    if (look.shaped && !scarRim) {
       // (Chad's hands, from his fourth take: the same grip and reach, every part a rounded form that runs into the next: the
       // back of the hand, the palm's heel, four fingers side by side round the rim with a knuckle's rise on each, the thumb)
       const P = (s: [number, number], x: [number, number], z: [number, number], e = 3) => fistBlock(skinM, bone, side, s, x, z, handC, 0.002 * k, 0.68, 1, [(s[1] - s[0]) / 6, (x[1] - x[0]) / 6, (z[1] - z[0]) / 5], e);
-      // (hers: the back of the hand stops at the knuckles, and her fingers can be seen side by side from there over the rim)
-      const kn = look.slim ? xi * 0.35 : xi + tO * 0.64;
-      P([-HW * 0.98, HW * 0.98], [-xi - tP * 1.1, kn], [zi - 0.014 * k, zi + tB], look.slim ? 2.8 : 3.4);
+      P([-HW * 0.98, HW * 0.98], [-xi - tP * 1.1, xi + tO * 0.64], [zi - 0.014 * k, zi + tB], 3.4);
       P([-HW * 0.96, HW * 0.96], [-xi - tP * 1.15, -xi + 0.001], [palmZ0, zi + tB * 0.8], 3.2);
       const fw = (2 * HW) / 4;
       for (let q = 0; q < 4; q++) {
         // (the little finger, at the end away from the thumb, thinner and shorter; each a touch wider than its share, so that
         // neighbours meet in a crease)
         const s0 = -HW + q * fw - 0.0007, s1 = s0 + fw + 0.0014, sm = [0.0036, 0.001, 0, 0.0012][q] * k;
-        P([s0, s1], [look.slim ? -xi * 0.35 : xi - 0.016 * k, xi + tO - sm], [-zi - tF * 0.8 + sm, zi + tB - (look.slim ? 0.0022 : 0.0004) * k - sm], look.slim ? 2.5 : 2.9);
+        P([s0, s1], [xi - 0.016 * k, xi + tO - sm], [-zi - tF * 0.8 + sm, zi + tB - 0.0004 * k - sm], 2.9);
         P([s0 + 0.0008, s1 - 0.0008], [tipX0 + sm * 2, xi + tO - 0.002 - sm], [-zi - tF, -zi + 0.0005], 2.6);
-      }
-      if (look.slim) {
-        // (her thumb: its base in the palm, the slimmer end lying along the rim, a short pink nail toward her eyes)
-        P([HW - 0.044 * k, HW + 0.004 * k], [-xi - 0.0195 * k, -xi], [-0.003, zi + 0.0165 * k], 2.6);
-        if (!scarRim) {
-          P([HW - 0.012 * k, HW + 0.03 * k], [-xi - 0.0165 * k, -xi], [-0.001, zi + 0.0135 * k], 2.4);
-          const v0 = skinM.verts; P([HW + 0.0135 * k, HW + 0.0285 * k], [-xi - 0.0138 * k, -xi - 0.0026 * k], [zi + 0.0085 * k, zi + 0.0146 * k], 2.4);
-          const n = look.gloves != null ? [1, 1, 1] : rgb(TONES.nails), c = look.gloves != null ? n : rgb(TONES.skin); for (let v = v0; v < skinM.verts; v++) for (let i = 0; i < 3; i++) skinM.col[v * 3 + i] = n[i] / c[i];
-        }
-        continue;
       }
       P([HW - 0.042 * k, HW + 0.027 * k], [-xi - 0.0225 * k, -xi], [-0.004, zi + 0.0165 * k], 2.6);
       continue;
@@ -417,7 +446,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const fd = s.W0.clone().sub(s.E0).normalize(), ud = s.E0.clone().sub(s.S0).normalize(), lenF = s.W0.distanceTo(s.E0);
     const at = (t: number) => s.E0.clone().addScaledVector(fd, t);          // along the forearm from the elbow (m)
     const W1 = at(lenF + 0.014 * k), E1 = at(-0.03 * k);                       // (the forearm runs into the back of the hand)
-    const armSkin = 0xffffff;                    // (white: the skin mesh's material carries the tone, or the gloves')
+    const hers = look.slim && look.gloves == null ? TONES.skin : 0xffffff;   // (white: the skin mesh's material carries the tone, or the gloves')
     // (a diamond watch on this wrist: the sleeve and its cuff ride up the arm off it, as they do on a reach for the wheel)
     const gems = look.watch?.diamonds && (look.watch.side === 'L') === sideL ? look.watch : null, up = gems && sl.kind === 'long' ? 0.052 * k : 0;
     // the forearm: the sleeve to the wrist, or skin
@@ -426,15 +455,15 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       const L = lenF - 0.012 * k, R = (s: number) => at2([[-0.1, 0.012], [-0.08, 0.022], [-0.04, 0.029], [0.05, 0.031], [0.25, 0.0315], [0.5, 0.0285], [0.75, 0.0235], [1, 0.0205]], s) * k, n = high ? 13 : 9;
       const rows = [-0.1, -0.08, -0.04, ...Array.from({ length: n }, (_, i) => i / (n - 1))].map((s): [number, number, number] => [s * L, R(s), R(s) * 0.92]);
       laceTube(fb, s.E0, fd, s.up, rows, (t) => 0.72 + 0.26 * Math.min(1, Math.max(0, t / (0.6 * L))), true);
-      limb(skinM, fb, at(L - 0.012 * k), at(lenF + 0.02 * k), 0.0385 * k, 0.035 * k, s.up, armSkin, 0.009 * k);
+      limb(skinM, fb, at(L - 0.012 * k), at(lenF + 0.02 * k), 0.0385 * k, 0.035 * k, s.up, hers, 0.009 * k);
     } else if (sl.kind === 'long') {
       const v0 = clothM.verts;
       limb(clothM, fb, E1, at(lenF - 0.006 * k - up), sleeveW, sleeveD, s.up, sl.color, 0.011 * k, 0.72, foreCut, taper, sl.edge, -1);
       foldShade(clothM, v0, E1, fd, lenF, s.up);
       if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, 0.008 * k);
       if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k - up), at(lenF - 0.004 * k - up), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, 0.009 * k, 0.9);
-      limb(skinM, fb, at(lenF - 0.03 * k - up), W1, foreW - 0.006, foreD - 0.006, s.up, armSkin, 0.009 * k);
-    } else limb(skinM, fb, E1, W1, foreW, foreD, s.up, armSkin, 0.01 * k, 0.72, foreCut);
+      limb(skinM, fb, at(lenF - 0.03 * k - up), W1, foreW - 0.006, foreD - 0.006, s.up, hers, 0.009 * k);
+    } else limb(skinM, fb, E1, W1, foreW, foreD, s.up, hers, 0.01 * k, 0.72, foreCut);
     // the upper arm: the sleeve's length on it (the shoulder end is out of view from the seat)
     const S1 = s.S0.clone().addScaledVector(ud, -0.03), E2 = s.E0.clone().addScaledVector(ud, 0.035 * k), lenU = S1.distanceTo(E2);
     const atU = (t: number) => S1.clone().addScaledVector(ud, t);
@@ -448,13 +477,13 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     }
     else if (sl.kind === 'fur') {
       limb(clothM, ub, S1, atU(lenU * 0.62), upW + 0.05 * k, upD + 0.05 * k, s.up, sl.color, 0.024 * k, 0.95);
-      limb(skinM, ub, atU(lenU * 0.5), E2, upW, upD, s.up, armSkin, 0.011 * k);
-    } else if (sl.kind === 'none') limb(skinM, ub, S1, E2, upW, upD, s.up, armSkin, 0.011 * k);
+      limb(skinM, ub, atU(lenU * 0.5), E2, upW, upD, s.up, hers, 0.011 * k);
+    } else if (sl.kind === 'none') limb(skinM, ub, S1, E2, upW, upD, s.up, hers, 0.011 * k);
     else {
       const cut = lenU * (sl.kind === 'rolled' ? 0.58 : 0.48);
       limb(clothM, ub, S1, atU(cut), upW + 0.006, upD + 0.006, s.up, sl.color, 0.011 * k);
       limb(clothM, ub, atU(cut - (sl.kind === 'rolled' ? 0.03 : 0.018) * k), atU(cut + 0.004), upW + 0.016, upD + 0.016, s.up, sl.color, 0.012 * k);
-      limb(skinM, ub, atU(cut - 0.01), E2, upW - 0.002, upD - 0.002, s.up, armSkin, 0.011 * k);
+      limb(skinM, ub, atU(cut - 0.01), E2, upW - 0.002, upD - 0.002, s.up, hers, 0.011 * k);
     }
     // an outfit's trims: rings round the sleeve, and a pair of studs on the back of it, toward the driver's eyes
     if (sl.kind === 'long') for (const t of look.trims ?? []) {
@@ -501,6 +530,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const bindIdentity = new THREE.Matrix4();
   const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform();
   const skinMat = new THREE.MeshStandardMaterial({ color: look.gloves ?? look.skin, vertexColors: true, roughness: look.gloves != null ? 0.55 : 0.66, envMapIntensity: 0.6 });
+  // (Luna: one skin, one way of drawing it, for her hands and for what shows through the lace: the colour is in the points, and the
+  // material is the lace's own. Until 2026-12-22 her hands were plain paint, more orange than her face and brick red at night)
+  if (look.slim && look.gloves == null) { skinMat.color.setHex(0xffffff); skinMat.map = lunaTile(); laced(skinMat, false); }
   const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: sl.rough ?? 0.82, envMapIntensity: 0.5, map: look.lace ? lunaTile() : null });
   if (look.lace) laced(clothMat, false);
   const metalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.3, metalness: 0.85 });

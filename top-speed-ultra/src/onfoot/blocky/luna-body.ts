@@ -10,7 +10,8 @@ import { KIND, STUFF } from './luna-paint';
 import { type LunaTones } from './luna-cloth';
 import { put, daisy, rgb, mixc, mulc, clamp, Lod, SurfO } from './luna-head';
 import type { Look } from './spec';
-import { lunaTop, lunaArm, lunaBottom, lunaShaft, shoeTones } from './luna-outfit';
+import { lunaTop, lunaArm, lunaBottom, lunaShaft, shoeTones, SKIRTS } from './luna-outfit';
+import { lunaTails } from './luna-trim';
 
 export interface LunaFit { a: number; armX: number; pivY: number; upper: number; fore: number; hand: number; hipX: number; kneeX: number; footX: number; hipY: number; kneeY: number; ankleY: number; chinY: number; belt: number; hem: number }
 export { TONES, type LunaTones } from './luna-cloth';
@@ -75,14 +76,15 @@ function inside(M: MeshBuild, y: LunaFit, lod: Lod, H: number, lining: ReturnTyp
   const ln = [lip > 0.01 ? 96 : 48, 20, 9][lod], ld = lod === 2 ? [0.02, H - 0.02] : [0.02, 0.12, 0.25, H - 0.03, H - 0.012];
   put(M, F, Array.from({ length: ln + 1 }, (_, i) => ld.map((d, j): V3 => { const q = (i / ln) * TAU; if (lip && lod < 2 && j === ld.length - 1) return skirtAt(q, H - lip, y.belt, -0.0025); const r = at(FLARE, d, 1) * (1 - 0.1 * smooth(0, 0.12, d)) - 0.004; return [Math.sin(q) * r, y.belt - d, Math.cos(q) * r * lerp(0.76, 0.95, smooth(0, 0.16, d))]; })), { bone: B.hips, wrap: true, about: (p) => [2 * p[0], p[1], 2 * p[2]], rough: 0.85, color: (_i, j) => mulc(lining, lerp(0.42, 0.8, j / (ld.length - 1))) });
 }
-/** the ruby satin skirt of the wardrobe's top set (2026-12-22): the lace one's pleats and cloth, plainer and shorter, a gold line over its hem */
-function pleated(M: MeshBuild, y: LunaFit, lod: Lod) {
-  const ruby = rgb(0x8a1029), gold = rgb(0xe2b04c), n = PLEATS * [8, 4, 2][lod], hem = y.belt - y.hem - 0.035;
-  const ds = [[0, 0.006, 0.016, 0.03, 0.05, 0.075, 0.105, 0.14, 0.18, 0.22, 0.26, 0.3, 0.34, 0.38], [0, 0.015, 0.05, 0.1, 0.17, 0.25, 0.33], [0, 0.06, 0.2]][lod].filter((d) => d < hem - 0.03).concat(lod === 2 ? [hem] : [hem - 0.022, hem - 0.014, hem]);
+/** the ruby satin skirt of the wardrobe's top set (2026-12-22): the lace one's pleats and cloth, plainer and shorter, a gold line over its hem;
+ *  the later sets' skirts are the same in their own colours, one tier over another (`share` of its length, `off` the one below; nothing of it is made above `from`, where the tier over it hides it) */
+function pleated(M: MeshBuild, y: LunaFit, lod: Lod, base = 0x8a1029, line = 0xe2b04c, share = 1, off = 0.001, from = 0) {
+  const ruby = rgb(base), gold = rgb(line), n = PLEATS * [8, 4, 2][lod], hem = (y.belt - y.hem - 0.035) * share;
+  const ds = [[0, 0.006, 0.016, 0.03, 0.05, 0.075, 0.105, 0.14, 0.18, 0.22, 0.26, 0.3, 0.34, 0.38], [0, 0.05, 0.1, 0.17, 0.25, 0.33], [0, 0.06, 0.2]][lod].filter((d) => d < hem - 0.03 && !(lod === 1 && share < 1 && d === 0.05) && d >= from * (y.belt - y.hem - 0.035) - (from ? (lod === 2 ? 0.13 : 0.09) : 0)).concat(lod === 2 ? [hem] : [hem - 0.022, hem - 0.014, hem]);
   const valley = (q: number) => { const w = (q / TAU) * PLEATS, f = w - Math.floor(w); return 1 - Math.pow(Math.abs(Math.sin(Math.PI * f)), 0.5); };
-  put(M, F, Array.from({ length: n + 1 }, (_, i) => { const q = (i / n) * TAU; return ds.map((d) => skirtAt(q, d, y.belt, 0.001)); }), { bone: B.hips, wrap: true, about: AX, soft: 0.25, rough: 0.42,
+  put(M, F, Array.from({ length: n + 1 }, (_, i) => { const q = (i / n) * TAU; return ds.map((d) => skirtAt(q, d, y.belt, off * smooth(0, 0.03, d) + 0.001)); }), { bone: B.hips, wrap: true, about: AX, soft: 0.25, rough: 0.42,
     color: (i, j) => mulc(lod < 2 && j === ds.length - 2 ? gold : ruby, 1 - 0.42 * valley((i / n) * TAU) * smooth(0, 0.05, ds[j])) });
-  inside(M, y, lod, hem, mulc(ruby, 0.8), 0.001);
+  if (share === 1) inside(M, y, lod, hem, mulc(ruby, 0.8), 0.001);
 }
 function skirt(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones) {
   const lining = rgb(t.lining), H = y.belt - y.hem, per = [8, 4, 2][lod], n = PLEATS * per, band = 0.043, body = H - band;
@@ -202,7 +204,7 @@ function shoe(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number, own 
   if (lod < 2) {
     // the piping round the opening, the tan inside of it, the scallops across the toes
     const pn = lod ? 11 : 26, path = Array.from({ length: 2 * pn + 1 }, (_, i) => RP(Math.abs(i - pn) / pn, i < pn ? -1 : 1));
-    put(M, F, path.map((p) => { const cx = x0, d = unit3([p[0] - cx, 0, p[2] - 0.02]); const o = (a: number, h: number): V3 => [p[0] + d[0] * a, p[1] + h, p[2] + d[2] * a]; return [o(0.0016, -0.0022), o(0.0019, 0.0003), o(0.0002, 0.0014), o(-0.0016, 0.0002), o(-0.0022, -0.014)]; }), { bone, about: (p) => { const d = unit3([p[0] - x0, 0, p[2] - 0.02]); return [p[0] - d[0] * 0.001, p[1] - 0.01, p[2] - d[2] * 0.001]; }, rough: 0.36, color: (_i, j) => (j === 4 ? mulc(sole, 0.7) : mulc(lace, j === 0 ? 0.8 : 1)) });
+    put(M, F, path.map((p) => { const cx = x0, d = unit3([p[0] - cx, 0, p[2] - 0.02]); const o = (a: number, h: number): V3 => [p[0] + d[0] * a, p[1] + h, p[2] + d[2] * a]; return lod ? [o(0.0018, -0.0016), o(0.0003, 0.0014), o(-0.0022, -0.014)] : [o(0.0016, -0.0022), o(0.0019, 0.0003), o(0.0002, 0.0014), o(-0.0016, 0.0002), o(-0.0022, -0.014)]; }), { bone, about: (p) => { const d = unit3([p[0] - x0, 0, p[2] - 0.02]); return [p[0] - d[0] * 0.001, p[1] - 0.01, p[2] - d[2] * 0.001]; }, rough: 0.36, color: (_i, j) => (j === (lod ? 2 : 4) ? mulc(sole, 0.7) : mulc(lace, j === 0 ? 0.8 : 1)) });
     // (the little lace collar inside the opening: it lies on the foot, up and in from the piping, in scallops)
     const top = (x: number, z: number) => { const w = at(FOOT, z, 2) - 0.0015, bb = zf(z) + 0.004, k = clamp(Math.abs(x) / w, 0, 0.999); return bb + Math.pow(1 - k * k, 0.41) * (at(FOOT, z, 1) - bb); };
     const sc = lod ? 10 : 27, per = lod ? 2 : 6, m = sc * per; put(M, F, Array.from({ length: m + 1 }, (_, i) => {
@@ -219,7 +221,7 @@ function shoe(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number, own 
   // the strap over the instep, its gold buckle and the daisy on her outer side
   const sm = [22, 8, 4][lod], st = (q: number, dz: number, o: number): V3 => { const c = Math.cos(q), s = Math.sin(q), z = 0.049 + dz * 0.8 - 0.004 * (1 - s), h = at(FOOT, z, 1) + 0.0014 + o, w = 0.0288 + o; return [X(-sd * c * w, z), 0.073 + pw(s, 0.82) * (h - 0.073), z]; };
   const q0 = 0.02, q1 = Math.PI - 0.02;
-  put(M, F, Array.from({ length: sm + 1 }, (_, i) => { const q = lerp(q0, q1, i / sm); return lod === 2 ? [st(q, -0.007, 0.0025), st(q, 0.007, 0.0025)] : [st(q, -0.0072, 0), st(q, -0.0068, 0.0022), st(q, -0.005, 0.0028), st(q, 0.005, 0.0028), st(q, 0.0068, 0.0022), st(q, 0.0072, 0)]; }), { bone, about: [x0, 0.08, 0.045], rough: 0.4, uvij: PEARL, color: (_i, j) => mulc(pearl, lod === 2 ? 1 : [0.7, 0.86, 1, 1, 0.86, 0.7][j]) });
+  put(M, F, Array.from({ length: sm + 1 }, (_, i) => { const q = lerp(q0, q1, i / sm); return lod === 2 ? [st(q, -0.007, 0.0025), st(q, 0.007, 0.0025)] : lod ? [st(q, -0.0072, 0), st(q, -0.0058, 0.0028), st(q, 0.0058, 0.0028), st(q, 0.0072, 0)] : [st(q, -0.0072, 0), st(q, -0.0068, 0.0022), st(q, -0.005, 0.0028), st(q, 0.005, 0.0028), st(q, 0.0068, 0.0022), st(q, 0.0072, 0)]; }), { bone, about: [x0, 0.08, 0.045], rough: 0.4, uvij: PEARL, color: (_i, j) => mulc(pearl, lod === 2 ? 1 : (lod ? [0.7, 1, 1, 0.7] : [0.7, 0.86, 1, 1, 0.86, 0.7])[j]) });
   const qb = Math.PI - 0.26, c0 = st(qb, 0, 0.0036), n0 = unit3([sd * 0.88, 0.42, 0.22]), c = st(qb - 0.5, 0, 0.0034), nb = unit3([sd * 0.72, 0.62, 0.3]);
   if (lod < 2) {
     // (a small frame with round corners, thin and round in section, and its pin)
@@ -241,15 +243,16 @@ function shoe(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number, own 
 /** her body, dress and shoes, or what she `wears` from the wardrobe; the skirt's vertices are [from, to) (its cloth has its own bones:
  *  luna-motion.ts), a pair of trousers' or a wrap skirt's hips are `hips` (they follow both thighs) */
 export function lunaBody(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, wears: Look | null = null) {
-  const on = wears?.pieces ?? {}, glove = on.gloves ? { ...t, skin: wears!.gloves!, nails: wears!.gloves! } : t, legs = on.bottom === 'muse_wrap_skirt_tights' ? { ...t, skin: wears!.bottom!.color } : t;
+  const on = wears?.pieces ?? {}, glove = on.gloves ? { ...t, skin: wears!.gloves!, nails: wears!.gloves! } : t, skirted = !on.bottom || SKIRTS[on.bottom] !== undefined, legs = on.bottom && skirted ? { ...t, skin: wears!.bottom!.color } : t;
   torso(M, lod, t, wears);
-  const hips = on.bottom ? lunaBottom(M, y, lod, wears!) : null, s0 = M.verts; if (!on.bottom) skirt(M, y, lod, t); else if (!hips) pleated(M, y, lod); const s1 = M.verts;
+  const hips = on.bottom ? lunaBottom(M, y, lod, wears!) : null, s0 = M.verts; if (!on.bottom) skirt(M, y, lod, t); else if (!hips) { if (on.bottom === 'muse_santa_ana_wrap') { pleated(M, y, lod, 0x6b2a1a, 0xdcae5c, 1, 0.001, 0.68); pleated(M, y, lod, 0xf0a52e, 0xdcae5c, 0.68, 0.008); } else if (on.bottom === 'muse_high_tide_skirt') { pleated(M, y, lod, 0x083e4c, 0x9af5e6, 1, 0.001, 0.72); pleated(M, y, lod, 0x0f6f78, 0x9af5e6, 0.72, 0.007, lod < 2 ? 0.44 : 0); if (lod < 2) pleated(M, y, lod, 0x35a9a8, 0xe8fffb, 0.44, 0.014); } else pleated(M, y, lod); }
+  if (on.top) lunaTails(M, y, lod, on.top, skirted); const s1 = M.verts;
   for (const sd of [1, -1]) {
     const L = sd > 0, sn = Math.sin(y.a), cs = Math.cos(y.a), D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], W: V3 = [0, 0, 1], A: ArmAt = { sd, N, W, P: (v, o, z) => [sd * y.armX + D[0] * v + N[0] * o, y.pivY + D[1] * v + N[1] * o, z] };
     const b = { arm: L ? B.armL : B.armR, fore: L ? B.foreL : B.foreR, chest: B.chest as number };
     if (on.top) lunaArm(M, A, lod, y.upper + y.fore, y.upper, b, wears!, t); else lunaSleeve(M, A, lod, y.upper + y.fore, y.upper, b, t);
     lunaHand(M, A, lod, y.upper + y.fore, { hand: L ? B.handL : B.handR, fing: L ? B.fingL : B.fingR, thumb: L ? B.thumbL : B.thumbR }, glove);
-    leg(M, y, lod, legs, sd, on.bottom && on.bottom !== 'muse_wrap_skirt_tights' ? 0.26 : 1); shoe(M, y, lod, on.shoes ? shoeTones(t, wears!) : legs, sd, !on.shoes); if (on.shoes) lunaShaft(M, y, lod, wears!, sd);
+    leg(M, y, lod, legs, sd, skirted ? 1 : 0.26); shoe(M, y, lod, on.shoes ? shoeTones(t, wears!) : legs, sd, !on.shoes); if (on.shoes) lunaShaft(M, y, lod, wears!, sd);
   }
   return { skirt: [s0, s1] as [number, number], hips };
 }

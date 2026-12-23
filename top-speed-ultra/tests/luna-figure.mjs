@@ -8,13 +8,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), SRC = path.join(ROOT, 'src'), OUT = path.join(ROOT, 'tests/out/luna'); mkdirSync(OUT, { recursive: true });
 const file = path.join(OUT, 'figure.cjs');
 await build({
-  stdin: { contents: `export * as THREE from 'three'; export { buildPerson } from './onfoot/people'; export { castPerson } from './onfoot/cast'; export { B } from './onfoot/people/body';
+  stdin: { contents: `export * as THREE from 'three'; export { buildPerson } from './onfoot/people'; export { castPerson } from './onfoot/cast'; export { change, defaults } from './ultra/wardrobe/outfits'; export { B } from './onfoot/people/body';
     export { buildBlockyArms, armLookOf } from './onfoot/blocky/arms'; export { FIT } from './onfoot/blocky/luna'; export { PAGE, TILE, KIND } from './onfoot/blocky/luna-paint';`, resolveDir: SRC, loader: 'ts' },
   outfile: file, bundle: true, format: 'cjs', platform: 'node', target: 'es2022', logLevel: 'error', define: { 'import.meta.env': '{}', 'import.meta.url': '"http://x/"' },
   loader: { '.webp': 'dataurl', '.png': 'dataurl', '.glb': 'dataurl', '.jpg': 'dataurl', '.svg': 'dataurl', '.woff2': 'dataurl' },
   plugins: [{ name: 'game', setup(b) { b.onResolve({ filter: /^@game\// }, (a) => b.resolve('./' + a.path.slice(6), { resolveDir: SRC, kind: 'import-statement' })); b.onResolve({ filter: /\?url$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.replace(/\?url$/, '')) })); } }],
 });
-const G = (await import(pathToFileURL(file).href)).default, { THREE, buildPerson, castPerson, B, buildBlockyArms, armLookOf, FIT, PAGE, TILE, KIND } = G;
+const G = (await import(pathToFileURL(file).href)).default, { THREE, buildPerson, castPerson, change, defaults, B, buildBlockyArms, armLookOf, FIT, PAGE, TILE, KIND } = G;
 let bad = 0; const check = (name, ok, note) => { if (!ok) bad++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}  ${note}`); };
 const f = (v, d = 1) => +v.toFixed(d);
 
@@ -86,6 +86,17 @@ const say = (w) => `${f(w.deep * 1000)} mm into her legs at worst, ${f(w.share *
   const s0 = skin(p); run(p, 2); const s1 = skin(p); let mv = 0; for (const v of S.hem) mv = Math.max(mv, Math.hypot(s1[v * 3] - s0[v * 3], s1[v * 3 + 1] - s0[v * 3 + 1], s1[v * 3 + 2] - s0[v * 3 + 2])); check('seated: it lies still', mv < 0.02, `${f(mv * 1000)} mm in two seconds`);
   const U = worst(p, S); p.play('idle'); p.group.position.z += 0.55; run(p, 3, null, U.each(4)); const e = measure(p, S);
   check('getting up: it falls back round her legs', U.w.deep < 0.012 && U.w.long < 2 && U.w.hi < 1 && e.deep < 0.004 && e.hi < FIT.hem + 0.07, say(U.w) + `; standing again ${f(e.deep * 1000)} mm`);
+}
+// ---- seated: her hands lie on top of the cloth, not through it (2026-12-22: the fingers came out under the lace). Every point of both
+// hands, against every piece of cloth that hangs from her belt: none has cloth over it; and they do rest, not hover
+for (const [name, look] of [['the lace dress', null], ['the ruby skirt', change(defaults(), 'nightfall_tailoring', 'muse')], ["Santa Ana's coat and skirt", change(defaults(), 'santa_ana_set', 'muse')], ["High Tide's skirt and cape", change(defaults(), 'high_tide_set', 'muse')], ['Prism trousers', change(defaults(), 'prism_street_set', 'classic')], ["Black Crown's tails", change(defaults(), 'aurora_shift_set', 'classic')]]) {
+  const p = buildPerson({ ...castPerson('luna'), quality: 'high', lod: 0, ...(look ? { wardrobe: look, wardrobePreview: true } : {}) }); p.group.userData.floor = 0; run(p, 0.5); p.play('sit'); run(p, 4); const o = skin(p), m = meshOf(p), g = m.geometry, S = g.attributes.skinIndex, W = g.attributes.skinWeight, I = g.index.array, n0 = m.skeleton.bones.findIndex((b) => b.name === 'skirt0'), most = (v) => { let k = 0; for (let i = 1; i < 4; i++) if (W.getComponent(v, i) > W.getComponent(v, k)) k = i; return S.getComponent(v, k); };
+  const own = Uint8Array.from({ length: g.attributes.position.count }, (_, v) => { const b = most(v); return b === B.handL || b === B.handR ? 1 : (b >= n0 && b < n0 + 16) || (look && [B.hips, B.thighL, B.thighR].includes(b)) ? 2 : 0; }), hands = []; for (let v = 0; v < own.length; v++) if (own[v] === 1) hands.push(v);
+  const over = new Float32Array(own.length).fill(-9), near = new Float32Array(own.length).fill(9);
+  for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]]; if (own[a] !== 2 || own[b] !== 2 || own[c] !== 2) continue; const ax = o[a * 3], az = o[a * 3 + 2], bx = o[b * 3] - ax, bz = o[b * 3 + 2] - az, cx = o[c * 3] - ax, cz = o[c * 3 + 2] - az, D = bx * cz - cx * bz; if (Math.abs(D) < 1e-10) continue;
+    for (const v of hands) { const x = o[v * 3] - ax, z = o[v * 3 + 2] - az, s = (x * cz - cx * z) / D, r = (bx * z - x * bz) / D; if (s < 0 || r < 0 || s + r > 1) continue; const h = o[a * 3 + 1] * (1 - s - r) + o[b * 3 + 1] * s + o[c * 3 + 1] * r - o[v * 3 + 1]; over[v] = Math.max(over[v], h); near[v] = Math.min(near[v], Math.abs(h)); } }
+  let under = 0, deep = 0, gap = [9, 9]; for (const v of hands) { if (over[v] > 0) { under++; deep = Math.max(deep, over[v]); } if (over[v] > -9) gap[most(v) === B.handL ? 0 : 1] = Math.min(gap[most(v) === B.handL ? 0 : 1], near[v]); }
+  check(`seated in ${name}: no part of a hand is under the cloth, and both rest on it`, !under && Math.max(...gap) < 0.012, `${under} of ${hands.length} points under it (${f(deep * 1000)} mm at worst); the lowest ${gap.map((v) => f(v * 1000)).join(' and ')} mm over it`);
 }
 { const p = luna(1), c = buildPerson({ ...castPerson('chad'), quality: 'high', lod: 1 }), T = (q) => { q.play('walk'); run(q, 2, () => { q.group.position.z += 1.24 / 60; }); const t = performance.now(); run(q, 10, () => { q.group.position.z += 1.24 / 60; }); return (performance.now() - t) / 600; }; T(c); const b = T(c), a = T(p); console.log(`  note  a frame of her walking, all of it on the processor: ${f(a, 3)} ms (Chad ${f(b, 3)} ms), on this machine`); }
 // ---- the arms at the wheel

@@ -223,7 +223,7 @@ console.log('PASS',fits,'fitted looks on 8 rigs,',levels,'meshes, 1 draw each, m
   const top=[0,0,0]; let looks=0, meshes=0;
   const build = (look,all) => { const p=buildPerson({...castPerson('luna'),quality:'high',wardrobe:look,wardrobePreview:true});
     for (const lod of [2,1,0]) { p.setLod(lod); const s=p.stats(), g=p.group.getObjectByName('lod'+lod)?.geometry; assert(g,'lod'+lod); assert.equal(s.calls,1);
-      assert(s.tris<=[90000,14000,2500][lod],JSON.stringify(look.slots)+' LOD '+lod+' over budget: '+s.tris); top[lod]=Math.max(top[lod],s.tris);
+      assert(s.tris<=[90000,14000,2500][lod],JSON.stringify(look)+' LOD '+lod+' over budget: '+s.tris); top[lod]=Math.max(top[lod],s.tris);
       for (const a of ['position','normal','color']) assert(g.attributes[a].array.every(Number.isFinite),a); assert(g.index.array.every(i=>i<g.attributes.position.count)); meshes++;
       if (all) for (const anim of ['walk','sit','idle']) { p.play(anim); p.update(0.05); p.group.updateMatrixWorld(true); p.group.traverse(o=>{ if (o.isBone) assert(o.matrixWorld.elements.every(Number.isFinite)); }); } }
     p.dispose(); looks++; };

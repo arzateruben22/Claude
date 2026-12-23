@@ -17,12 +17,16 @@ const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _t 
 const MID = Array.from({ length: DIRS }, V), HEM = Array.from({ length: DIRS }, V);
 const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 
-export interface MotionFit { belt: number; hem: number; hips: V3; chest: V3; chin: number; u: number; thighL: V3; shinL: V3; armR: V3 }
+export interface MotionFit { belt: number; hem: number; hips: V3; chest: V3; chin: number; u: number; thighL: V3; shinL: V3; armR: V3; /** she wears trousers: no skirt to rest a hand on */ bare?: boolean }
 /** the skirt laid over a lap, front to back round one side: mid length then hem, each how far along her thighs, how far aside
  *  and how far over the hips' joints (m). It lies on her legs, falls at their sides and is tucked under her behind */
-const LAP = [[0.14, 0, 0.088, 0.395, 0, 0.05], [0.125, 0.105, 0.084, 0.385, 0.112, 0.045], [0.02, 0.172, 0.03, 0.28, 0.16, -0.004], [-0.075, 0.135, -0.03, 0.17, 0.125, -0.078], [-0.125, 0, -0.03, 0.12, 0, -0.088]];
+const LAP = [[0.14, 0, 0.074, 0.392, 0, 0.018], [0.125, 0.105, 0.082, 0.385, 0.112, 0.03], [0.02, 0.166, 0.02, 0.285, 0.153, -0.03], [-0.075, 0.135, -0.03, 0.17, 0.125, -0.078], [-0.125, 0, -0.03, 0.12, 0, -0.088]];
+/** seated, each hand on its own thigh: how far along it the wrist is and how far aside, which way the elbow and the fingers point */
+const REST = { along: 0.205, aside: 0.088, elbow: [0.45, -0.6, -1] as V3, turn: 0.2, wrist: 0.02, tips: 0.02 };
 /** the hand on her hip: where the wrist is, which way the elbow, the fingers and the hand's back point (her right; metres) */
 const HIP = { at: [-0.15, 1.066, 0.05] as V3, elbow: [-1, -0.05, -0.28] as V3, fingers: [0.88, 0.1, 0.42] as V3, back: [-0.42, 0.42, 0.8] as V3 };
+/** the turn that takes a part's way down and its front onto two others */
+const turnTo = (from: THREE.Vector3, front: THREE.Vector3, to: THREE.Vector3, now: THREE.Vector3) => { const m = (p: THREE.Vector3, q: THREE.Vector3) => { const f = q.clone().addScaledVector(p, -q.dot(p)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(p, f, V().crossVectors(p, f))); }; return m(to, now).multiply(m(from, front).invert()); };
 interface Weight { p: THREE.Vector3; v: THREE.Vector3; rest: THREE.Vector3; to: THREE.Vector3 }
 const weight = (p: V3): Weight => ({ p: V(), v: V(), rest: new THREE.Vector3(...p), to: V() });
 
@@ -95,9 +99,28 @@ export class LunaMotion {
     const S = this.y.armR, T = _a.set(HIP.at[0] - S[0], HIP.at[1] - S[1], HIP.at[2] - S[2]), l1 = b[B.foreR].position.length(), l2 = b[B.handR].position.length(), d = Math.min(T.length(), l1 + l2 - 0.002), t = T.normalize(), a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
     const pole = _b.set(...HIP.elbow), E = _c.copy(t).multiplyScalar(a).addScaledVector(_d.copy(pole).addScaledVector(t, -pole.dot(t)).normalize(), h), d1 = E.clone().normalize(), d2 = t.clone().multiplyScalar(d).sub(E).normalize(), f1 = d2.clone().addScaledVector(d1, -d2.dot(d1)).normalize();
     // (each part's way down it at rest, and its front, onto the same two now)
-    const D = b[B.foreR].position.clone().normalize(), turn = (from: THREE.Vector3, front: THREE.Vector3, to: THREE.Vector3, now: THREE.Vector3) => { const m = (p: THREE.Vector3, q: THREE.Vector3) => { const f = q.clone().addScaledVector(p, -q.dot(p)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(p, f, new THREE.Vector3().crossVectors(p, f))); }; return m(to, now).multiply(m(from, front).invert()); };
+    const D = b[B.foreR].position.clone().normalize(), turn = turnTo;
     const Z = new THREE.Vector3(0, 0, 1), q1 = turn(D, Z, d1, f1), q3 = turn(D, new THREE.Vector3(-1, 0, 0), new THREE.Vector3(...HIP.fingers).normalize(), new THREE.Vector3(...HIP.back)), hinge = turn(D, Z, d2, f1.clone().addScaledVector(d1, -1)), roll = turn(D, new THREE.Vector3(-1, 0, 0), d2, new THREE.Vector3(...HIP.back)), q2 = hinge.clone().slerp(roll, 0.6);
     b[B.armR].quaternion.slerp(q1, w); b[B.foreR].quaternion.slerp(q1.clone().invert().multiply(q2), w); b[B.handR].quaternion.slerp(q2.clone().invert().multiply(q3), w);
+  }
+
+  /** seated, both hands at rest on her lap: on top of the cloth as it lies there now (or of her trousers), the fingers along her
+   *  thighs. Until 2026-12-22 they were left where the shared pose has them, and the fingers went through the lace. After the cloth */
+  private hands(w: number, hips: THREE.Bone, chest: THREE.Bone, F: THREE.Vector3, side: THREE.Vector3, hl: THREE.Vector3, hr: THREE.Vector3, len: number, scale: number) {
+    const b = this.sk.bones, inv = new THREE.Matrix4(), rot = new THREE.Quaternion(), into = (v: THREE.Vector3) => v.applyQuaternion(rot).normalize(), up = V().crossVectors(F, side).normalize(); if (up.y < 0) up.negate();
+    const on: [number, number, number][] = []; if (!this.y.bare) { const o = V(); for (const r of this.probes) { let tot = 0; o.set(0, 0, 0); for (const e of r.L) { o.addScaledVector(_t.copy(r.p).applyMatrix4(this.skin[e.i]), e.w); tot += e.w; } o.addScaledVector(r.p, 1 - tot).applyMatrix4(hips.matrixWorld); on.push([o.x, o.y, o.z]); } }
+    for (const [A, E, H, s, from] of [[B.armL, B.foreL, B.handL, 1, hl], [B.armR, B.foreR, B.handR, -1, hr]] as const) {
+      // how high what is under her hand comes, at the wrist and at the finger tips: her leg, or the cloth's folds over it
+      (b[A].parent ?? chest).updateWorldMatrix(false, false); inv.copy((b[A].parent ?? chest).matrixWorld).invert(); rot.setFromRotationMatrix(inv);
+      let near = lerp(0.083, 0.06, REST.along / len), tips = lerp(0.083, 0.06, (REST.along + 0.13) / len); const O = V().copy(hl).add(hr).multiplyScalar(0.5);
+      for (const p of on) { const d = _a.set(...p).sub(O), a = d.dot(F) / scale, x = d.dot(side) / scale - s * REST.aside, h = d.dot(up) / scale + 0.016; if (Math.abs(x) > 0.055 || a < REST.along - 0.015 || a > REST.along + 0.2 || h > 0.15) continue; if (a < REST.along + 0.07) near = Math.max(near, h); if (a > REST.along + 0.03) tips = Math.max(tips, h); }
+      void from; const wrist = O.addScaledVector(F, REST.along * scale).addScaledVector(side, s * REST.aside * scale).addScaledVector(up, (near + REST.wrist) * scale), slope = clamp((tips + REST.tips - near - REST.wrist) / 0.13, -0.3, 0.3);
+      const fingers = into(V().copy(F).addScaledVector(side, -s * REST.turn).addScaledVector(up, slope)), back = into(up.clone()); wrist.applyMatrix4(inv);
+      const S = b[A].position, T = wrist.sub(S), l1 = b[E].position.length(), l2 = b[H].position.length(), d = Math.min(T.length(), l1 + l2 - 0.002), t = T.normalize(), a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), pole = V().set(s * REST.elbow[0], REST.elbow[1], REST.elbow[2]);
+      const K = t.clone().multiplyScalar(a).addScaledVector(pole.addScaledVector(t, -pole.dot(t)).normalize(), h), d1 = K.clone().normalize(), d2 = t.clone().multiplyScalar(d).sub(K).normalize(), f1 = d2.clone().addScaledVector(d1, -d2.dot(d1)).normalize(), D = b[E].position.clone().normalize(), Z = V().set(0, 0, 1), out = V().set(s, 0, 0);
+      const q1 = turnTo(D, Z, d1, f1), q3 = turnTo(D, out, fingers, back), q2 = turnTo(D, Z, d2, f1.clone().addScaledVector(d1, -1)).slerp(turnTo(D, out, d2, back), 0.6);
+      b[A].quaternion.slerp(q1, w); b[E].quaternion.slerp(q1.clone().invert().multiply(q2), w); b[H].quaternion.slerp(q2.clone().invert().multiply(q3), w);
+    }
   }
 
   /** as a heel comes up, the front of the shoe stays flat on the floor: it bends at the ball. After her feet are set */
@@ -110,7 +133,7 @@ export class LunaMotion {
   }
 
   /** the cloth and the hair, `dt` on; 0 lays them where the body now is */
-  step(dt: number, sit: number) {
+  step(dt: number, sit: number, hands = 0) {
     const b = this.sk.bones, hips = b[B.hips], chest = b[B.chest], head = b[B.head];
     hips.updateWorldMatrix(true, false); for (const i of [B.thighL, B.shinL, B.thighR, B.shinR]) b[i].updateWorldMatrix(false, false);
     b[B.spine].updateWorldMatrix(false, false); chest.updateWorldMatrix(false, false); b[B.neck].updateWorldMatrix(false, false); head.updateWorldMatrix(false, false);
@@ -154,6 +177,7 @@ export class LunaMotion {
       (w as Weight & { o?: THREE.Vector3 }).o = ((w as Weight & { o?: THREE.Vector3 }).o ?? V()).copy(w.to);
     }
     this.pose(hips, chest, HW, CW); this.clear([[hl, kl, 0.079, 0.052], [hr, kr, 0.079, 0.052], [kl, al, 0.052, 0.042], [kr, ar, 0.052, 0.042]], hips, chest, HW, CW, cq, scale);
+    const rest = smooth(0.55, 1, sit) * hands * (1 - smooth(0.45, 0.8, Math.abs(F.y))); if (rest > 0.002) this.hands(rest, hips, chest, F.clone(), side, hl, hr, hl.distanceTo(kl) / scale, scale);
   }
   private prevTo(w: Weight) { return (w as Weight & { o?: THREE.Vector3 }).o ?? w.to; }
 

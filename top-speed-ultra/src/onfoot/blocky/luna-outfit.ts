@@ -9,11 +9,10 @@ import type { Look } from './spec';
 import { B } from '../people/body';
 import { rowAt as at, ease as smooth, between as lerp } from './sculpt';
 import { put, rgb, mixc, mulc, Lod, RGB } from './luna-head';
+import { Trim, trimTop, trimArm, front } from './luna-trim';
 import { torsoAt, tube, armSec, LEG, neckline, type ArmAt, type LunaFit, type LunaTones, type Sec } from './luna-body';
 
 const F = { base: 0, u: 1 }, TAU = Math.PI * 2, AX = (p: V3): V3 => [0, p[1], 0];
-/** a place on her front at x and a height, `o` off the torso */
-const front = (x: number, y: number, o: number): V3 => { const w = torsoAt(Math.PI / 2, y)[0] || 0.1, q = Math.asin(Math.min(1, Math.pow(Math.abs(x) / w, 1.125))) * Math.sign(x || 1); return torsoAt(q, y, o); };
 /** a strip's section at each level: across, and how far out of its own height; farther off it is plainer and stands a little prouder,
  *  so that its longer pieces clear the curve under them */
 const SECT: [number, number, number][][] = [[[-1, 0, 0], [-0.86, 1, 0], [0, 1, 0.0006], [0.86, 1, 0], [1, 0, 0]], [[-1, 0.2, 0], [0, 1, 0.001], [1, 0.2, 0]], [[-1, 1, 0.0025], [1, 1, 0.0025]]];
@@ -27,7 +26,7 @@ function strip(M: MeshBuild, path: [number, number, number][], o: number, c: RGB
 const along = (a: [number, number, number], b: [number, number, number], n: number) => Array.from({ length: n + 1 }, (_, i): [number, number, number] => [0, 1, 2].map((d) => lerp(a[d], b[d], i / n)) as [number, number, number]);
 
 /** the jackets that hang open, and by how much at the belt */
-const OPEN: Record<string, number> = { navy_bomber_cobalt_wave: 0.02, black_crown_bomber: 0.026, muse_ivory_jacket: 0.03 };
+const OPEN: Record<string, number> = { navy_bomber_cobalt_wave: 0.02, black_crown_bomber: 0.03, high_tide_coat: 0.022, muse_high_tide_jacket: 0.026, muse_pier_club_jacket: 0.026, muse_ivory_jacket: 0.03 };
 /** the top over her bodice, from the belt to the collar */
 export function lunaTop(M: MeshBuild, lod: Lod, L: Look) {
   const id = L.pieces!.top!, o = L.outer, n = [64, 20, 11][lod], m = [18, 6, 4][lod], inner = rgb(L.top.color), tank = L.top.kind === 'tank', HEM = 1.116, cut = [10, 3, 2][lod]; level = lod;
@@ -38,7 +37,7 @@ export function lunaTop(M: MeshBuild, lod: Lod, L: Look) {
   const N0 = o ? [26, 10, 4][lod] : n, qs = Array.from({ length: N0 + 1 }, (_, i) => (o ? (i / N0) * 2.2 - 1.1 : (i / n) * TAU)), top = (q: number) => (tank ? neckline(q) : crew(q));
   put(M, F, qs.map((q) => Array.from({ length: m + 1 }, (_, j) => torsoAt(q, lerp(HEM, top(q), j / m), o ? 0.003 - [0, 0.009, 0.017][lod] * (1 - smooth(m - 1.6, m - 0.6, j)) : 0.0068))), { bone: B.chest, wrap: !o, about: AX, rough: 0.8, color: (i, _j, p) => mulc(inner, shade(qs[i], p[1])) });
   if (!o) {
-    if (lod < 2) put(M, F, qs.map((q) => [[-0.004, 0.0068], [-0.002, 0.0086], [0.003, 0.0076], [0.004, 0.002]].map(([d, k]) => torsoAt(q, crew(q) + d, k))), { bone: B.chest, wrap: true, about: AX, rough: 0.8, color: (_i, j) => mulc(inner, [0.8, 0.95, 0.9, 0.6][j]) });
+    if (lod < 2) put(M, F, qs.map((q) => [[-0.004, 0.0068], [-0.002, 0.0086], [0.003, 0.0076], [0.004, 0.002]].map(([d, k]) => torsoAt(q, crew(q) + d, k))), { bone: B.chest, wrap: true, about: AX, rough: 0.8, color: (_i, j) => mulc(id === 'orange_grove_tee' ? rgb(0xee7f1d) : id === 'muse_orange_grove_tee' ? rgb(0xfff4e2) : inner, [0.8, 0.95, 0.9, 0.6][j]) });
   } else {
     // the jacket: open in a V over what is under it, closed below
     const blazer = id === 'plum_double_breasted', open = OPEN[id] ?? 0, vy = blazer ? 1.2 : 1.3, col = rgb(o.color), rib = rgb(o.rib ?? o.color), half = (y: number) => 0.0004 + open + (blazer ? 0.05 : 0.034) * smooth(vy - 0.01, 1.385, y) ** (blazer ? 0.8 : 1), q0 = (y: number) => { const w = torsoAt(Math.PI / 2, y)[0]; return Math.asin(Math.min(0.95, Math.pow(half(y) / w, 1.125))); };
@@ -65,12 +64,13 @@ export function lunaTop(M: MeshBuild, lod: Lod, L: Look) {
       edge(0.0026, 0.0035, 0xe2b04c); if (!lod) { edge(0.0012, 0.0035, 0xe2b04c, 0.3, 0.017); for (let k = 0; k < 6; k++) { const y = 1.14 + k * 0.031, x = half(y); for (const sd of [-1, 1]) strip(M, along([sd * (x + 0.002), y, 0.0016], [sd * (x + 0.016), y + 0.004, 0.0016], 3), 0.0038, rgb(0xe2b04c), 0.3); } for (let k = 0; k < 4; k++) strip(M, along([-0.026, 1.145 + k * 0.03, 0.0013], [0.026, 1.145 + k * 0.03, 0.0013], 4), -0.004, rgb(0xe2b04c), 0.3); }
       strip(M, [[0, 1.265, 0.01], [0, 1.29, 0.022], [0, 1.315, 0.015], [0, 1.335, 0.021], [0, 1.358, 0.012]], -0.002, rgb(0xfff8ee), 0.6); strip(M, [[0, 1.356, 0.002], [0, 1.361, 0.0065], [0, 1.367, 0.0065], [0, 1.372, 0.002]], 0.001, rgb(0xb3122f), 0.15);
     }
-    if (id === 'black_crown_bomber') { edge(0.0024, 0.0035, 0xdfe5ee); if (!lod) { edge(0.001, 0.0035, 0xdfe5ee, 0.3, 0.008); for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) strip(M, along([sd * 0.012, 1.14 + k * 0.035, 0.0035], [sd * 0.012, 1.147 + k * 0.035, 0.0035], 2), -0.003, rgb(0xdfe5ee), 0.2); } }
+    if (id === 'black_crown_bomber') edge(0.0036, 0.0035, 0xdfe5ee);
     if (id === 'black_crown_bomber') {                                                    // the cream fleece collar over the shoulders
       const N = [44, 14, 7][lod], a = q0(1.36) + 0.12, cream = rgb(0xffefcf);
       put(M, F, Array.from({ length: N + 1 }, (_, i) => { const q = lerp(a, TAU - a, i / N), k = lod ? 1 : 1 + 0.1 * Math.sin(i * 2.4), e = Math.min(1, Math.min(i, N - i) / (N * 0.06) + 0.25), y = 1.362 + 0.018 * smooth(0.6, -0.4, Math.cos(q)); return Array.from({ length: 7 }, (_, j) => { const w = (j / 6) * Math.PI * 1.25 - 0.4; return torsoAt(q, y - Math.cos(w) * 0.02 * e * k, 0.006 + 0.019 * e * k * Math.max(0, Math.sin(w + 0.12))); }); }), { bone: B.chest, about: AX, rough: 0.95, color: (i, j) => mulc(cream, (j < 1 ? 0.72 : 1) * (i % 2 && !lod ? 0.93 : 1)) });
     }
   }
+  trimTop(M, lod, id, (y) => (o ? 0.0004 + (OPEN[id] ?? 0) + 0.034 * smooth(1.29, 1.385, y) : 0));
   // the tee's print: the sun going down in the sea; the bomber's wave runs across her back and its band round the sleeves
   if (id === 'ivory_tee_steel_wave') {
     const N = lod === 2 ? 6 : 20, wave = (y: number, w: number, h: number, c: number) => strip(M, Array.from({ length: N + 1 }, (_, i): [number, number, number] => { const s = (i / N) * 2 - 1; return [s * w, y + 0.004 * Math.sin(s * 5), h * (1 - 0.75 * s * s)]; }), 0.0008, rgb(c), 0.6);
@@ -84,7 +84,7 @@ export function lunaTop(M: MeshBuild, lod: Lod, L: Look) {
 const downArm = (A: ArmAt) => { const o = A.P(0, 0, 0), e = A.P(1, 0, 0); return (p: V3) => (p[0] - o[0]) * (e[0] - o[0]) + (p[1] - o[1]) * (e[1] - o[1]) + (p[2] - o[2]) * (e[2] - o[2]); };
 /** its sleeve, and her bare arm under a short one */
 export function lunaArm(M: MeshBuild, A: ArmAt, lod: Lod, len: number, el: number, b: { arm: number; fore: number; chest: number }, L: Look, t: LunaTones) {
-  const o = L.outer, id = L.pieces!.top!, long = !!o, col = rgb(o?.color ?? L.top.color), skin = rgb(t.skin), tOf = downArm(A), m = [20, 9, 6][lod], flip = A.sd > 0, end = long ? 0.985 : 0.37;
+  const o = L.outer, id = L.pieces!.top!, long = !!o, col = rgb(o?.sleeves ?? o?.color ?? L.top.color), skin = rgb(t.skin), tOf = downArm(A), m = [20, 9, 6][lod], flip = A.sd > 0, end = long ? 0.985 : 0.37;
   const mix = (p: V3): [number, number] | null => { const v = tOf(p); return v < 0.08 ? [b.chest, 0.75 * (1 - smooth(-0.035, 0.06, v))] : [b.fore, smooth(el - 0.036, el + 0.036, v)]; };
   const S = [-0.09, -0.075, -0.05, -0.025, 0.01, 0.06, 0.13, 0.22, 0.31, 0.4, 0.46, 0.5, 0.535, 0.57, 0.62, 0.7, 0.8, 0.88, 0.92].filter((s, i) => s < end - 0.02 && (lod === 0 || (lod === 1 ? i % 2 === 0 : i % 4 === 0))).concat(end - 0.012, end), rib = o?.rib;
   const k = (s: number) => (long ? 0.0075 + 0.003 * smooth(0.6, 0.8, s) * smooth(0.95, 0.86, s) : 0.006 + 0.004 * smooth(0.1, 0.37, s));
@@ -94,6 +94,7 @@ export function lunaArm(M: MeshBuild, A: ArmAt, lod: Lod, len: number, el: numbe
   // the set's bands and cuffs, in the colours the driver sees (ultra/wardrobe/sleeves.ts)
   const band = (s: number, h: number, c: number, o = 0.0022) => { const K = k(s); tube(M, (lod ? [-1, 1] : [-1, -0.9, 0.9, 1]).map((d, i) => armSec(A, len, s * len + d * h, K + (lod || i % 3 ? o : -0.001))), m, { bone: b.arm, mix, flip, rough: 0.5, color: () => rgb(c) }); };
   for (const [s, h, c, o] of BANDS[id] ?? []) if (!lod || h > (lod === 1 ? 0.0045 : 0.01)) band(s, h, c, o);
+  trimArm(M, A, lod, len, b.arm, id, mix);
 }
 const BANDS: Record<string, [number, number, number, number?][]> = {
   navy_bomber_cobalt_wave: [[0.3, 0.018, 0x2860ff], [0.345, 0.004, 0xbfd6ff]],
@@ -101,46 +102,77 @@ const BANDS: Record<string, [number, number, number, number?][]> = {
   silver_race_jacket: [[0.06, 0.02, 0x23252e], [0.27, 0.017, 0x23252e], [0.32, 0.004, 0xa6ecff], [0.92, 0.02, 0x23252e], [0.875, 0.004, 0xa6ecff, 0.003]],
   black_crown_bomber: [[0.92, 0.024, 0xf3e4c7, 0.003], [0.87, 0.004, 0xdfe5ee, 0.0045]],
   muse_ivory_jacket: [[0.02, 0.012, 0xe2b04c, 0.006], [0.92, 0.024, 0x8a1029, 0.003], [0.87, 0.004, 0xe2b04c, 0.0045]],
+  orange_grove_tee: [[0.355, 0.007, 0xee7f1d, 0.0022]], muse_orange_grove_tee: [[0.355, 0.007, 0xfff4e2, 0.0022]],
+  pier_club_jacket: [[0.92, 0.022, 0x103d2f, 0.003], [0.9, 0.0035, 0xe5a92f, 0.0042], [0.935, 0.0035, 0xe5a92f, 0.0042]],
+  muse_pier_club_jacket: [[0.92, 0.022, 0x1d3f63, 0.003], [0.9, 0.0035, 0xf0c04e, 0.0042], [0.935, 0.0035, 0xf0c04e, 0.0042], [-0.01, 0.014, 0x1d3f63, 0.003]],
+  santa_ana_coat: [[0.83, 0.052, 0x4a2c1a, 0.003], [0.755, 0.0055, 0x24150c, 0.0048], [0.89, 0.0055, 0x24150c, 0.0048]], muse_santa_ana_coat: [[0.83, 0.052, 0x4a2c1a, 0.003], [0.755, 0.0055, 0x24150c, 0.0048], [0.89, 0.0055, 0x24150c, 0.0048]],
+  high_tide_coat: [[0.88, 0.032, 0x0f6f78, 0.0035], [0.808, 0.0045, 0xe9bb62, 0.0055], [0.97, 0.006, 0xfdf6ec, 0.0015]], muse_high_tide_jacket: [[0.88, 0.032, 0xf1ece4, 0.0035], [0.808, 0.0045, 0xe9bb62, 0.0055]],
   plum_double_breasted: [[0.915, 0.02, 0x6a2350], [0.87, 0.004, 0xe0a98c, 0.0035]],
 };
 
 /** the hips under a waistband: y; half the width; the front; the back */
 const HIPS = [[0.68, 0.142, 0.083, -0.088], [0.76, 0.149, 0.083, -0.092], [0.845, 0.158, 0.082, -0.098], [0.9, 0.156, 0.083, -0.104], [0.95, 0.146, 0.082, -0.101], [1, 0.128, 0.078, -0.09], [1.05, 0.105, 0.072, -0.074], [1.09, 0.089, 0.067, -0.063], [1.134, 0.085, 0.066, -0.06]];
-const hipsAt = (q: number, y: number, o = 0): V3 => { const c = Math.cos(q), s = Math.sin(q), e = 2 / 2.3, w = at(HIPS, y, 1) + o, z = c > 0 ? at(HIPS, y, 2) + o : -at(HIPS, y, 3) + o; return [Math.sign(s) * Math.abs(s) ** e * w, y, Math.sign(c) * Math.abs(c) ** e * z]; };
-/** trousers; the vertices that follow both thighs are [from, to). Of the ruby skirt only the gold waistband: its cloth is hers
+export const hipsAt = (q: number, y: number, o = 0): V3 => { const c = Math.cos(q), s = Math.sin(q), e = 2 / 2.3, w = at(HIPS, y, 1) + o, z = c > 0 ? at(HIPS, y, 2) + o : -at(HIPS, y, 3) + o; return [Math.sign(s) * Math.abs(s) ** e * w, y, Math.sign(c) * Math.abs(c) ** e * z]; };
+/** trousers; the vertices that follow the hips and both thighs are [from, to). Of a skirt only the waistband: its cloth is hers
  *  (luna-body.ts `pleated`), on the lace skirt's own bones, so it swings and lies on her lap the same way */
+export const SKIRTS: Record<string, number> = { muse_wrap_skirt_tights: 0xe2b04c, muse_santa_ana_wrap: 0x4a2c1a, muse_high_tide_skirt: 0x0f6f78 };
+/** where the two legs of a pair of trousers part (m from the ground) */
+export const CROTCH = 0.802;
 export function lunaBottom(M: MeshBuild, y: LunaFit, lod: Lod, L: Look): [number, number] | null {
-  const id = L.pieces!.bottom!, ruby = id === 'muse_wrap_skirt_tights', col = rgb(L.bottom!.color), n = [56, 24, 10][lod], low = 0.845, m = [16, 8, 4][lod], v0 = M.verts;
-  if (!ruby) {
-    const ys = Array.from({ length: m + 1 }, (_, j) => lerp(1.13, low, j / m));
-    put(M, F, Array.from({ length: n + 1 }, (_, i) => { const q = (i / n) * TAU; return [...ys.map((v) => hipsAt(q, v, 0.0025)), ...[0.825, 0.81].map((v, j): V3 => { const p = hipsAt(q, low, 0), c = Math.exp(-((p[0] / 0.05) ** 4)); return [p[0] * (j ? 0.85 : 0.97), v - 0.028 * c, p[2] * (j ? 0.12 : lerp(0.6, 0.995, c))]; })]; }), { bone: B.hips, wrap: true, about: AX, rough: 0.74, color: (i, j, p) => mulc(col, (j > m ? 0.85 : 1) * (1 - 0.14 * Math.abs(Math.sin((i / n) * TAU)) ** 3 - 0.18 * Math.exp(-((p[0] / 0.012) ** 2)) * smooth(0.95, 0.85, p[1]))) });
-  }
-  const v1 = M.verts;
+  const id = L.pieces!.bottom!, band = SKIRTS[id], col = rgb(L.bottom!.color), n = [56, 24, 10][lod];
   // the waistband
-  const w1 = ruby ? rgb(0xe2b04c) : mulc(col, 0.82);
-  put(M, F, Array.from({ length: n + 1 }, (_, i) => (lod === 2 ? [[1.098, 0.0062], [1.126, 0.0062]] : [[1.096, 0.003], [1.098, 0.0062], [1.124, 0.0062], [1.126, 0.003]]).map(([v, o]) => hipsAt((i / n) * TAU, v, o))), { bone: B.spine, wrap: true, about: AX, rough: ruby ? 0.25 : 0.7, color: () => w1 });
-  if (ruby) return null;
-  // the legs: close at the thigh, straight from the knee, to the ankle
-  const X = (v: number) => (v > y.kneeY ? lerp(y.kneeX, y.hipX, (v - y.kneeY) / (y.hipY - y.kneeY)) : lerp(y.footX, y.kneeX, (v - y.ankleY) / (y.kneeY - y.ankleY))), s0 = 0.178, legs = [s0 + 0.002, s0, s0 + 0.006, 0.22, 0.27, 0.32, 0.37, 0.42, 0.455, 0.48, 0.505, 0.53, 0.57, 0.63, 0.7, 0.78, 0.862].filter((_, i) => lod === 0 || i < 2 || (lod === 1 ? i % 2 === 0 : i % 4 === 0));
+  const w1 = band !== undefined ? rgb(band) : mulc(col, 0.82);
+  put(M, F, Array.from({ length: n + 1 }, (_, i) => (lod === 2 ? [[1.098, 0.0062], [1.126, 0.0062]] : [[1.096, 0.003], [1.098, 0.0062], [1.124, 0.0062], [1.126, 0.003]]).map(([v, o]) => hipsAt((i / n) * TAU, v, o))), { bone: B.spine, wrap: true, about: AX, rough: band === 0xe2b04c ? 0.25 : 0.7, color: () => w1 });
+  if (band !== undefined) return null;
+  // (cut as trousers are: a left and a right piece, each from the waist to the ankle in one, closed round the leg below and open
+  // above it, where the two meet down the front, under her and up the back. Until 2026-12-22 the hips were a piece of their own
+  // that closed in front of the legs, and its lower edge showed)
+  const v0 = M.verts, X = (v: number) => (v > y.kneeY ? lerp(y.kneeX, y.hipX, (v - y.kneeY) / (y.hipY - y.kneeY)) : lerp(y.footX, y.kneeX, (v - y.ankleY) / (y.kneeY - y.ankleY))), s0 = 0.178, m = [40, 20, 10][lod];
+  const legs = [s0 + 0.002, s0, s0 + 0.006, 0.22, 0.27, 0.32, 0.37, 0.42, 0.455, 0.48, 0.505, 0.53, 0.57, 0.63, 0.69, 0.74, 0.775].filter((_, i) => lod === 0 || (lod === 1 ? i < 2 || i % 2 === 0 : i === 1 || (i > 1 && i % 4 === 0))).concat([[CROTCH, 0.806, 0.812, 0.82, 0.83, 0.842, 0.856, 0.872, 0.89, 0.91, 0.935, 0.965, 1, 1.035, 1.07, 1.1, 1.13], [CROTCH, 0.812, 0.83, 0.855, 0.89, 0.94, 1.01, 1.07, 1.13], [CROTCH, 0.83, 0.89, 1.0, 1.13]][lod]);
+  const sec = (sd: number, v: number, k: number): Sec => ({ c: [sd * X(v), v, at(LEG, v, 3) * 0.8], u: [sd, 0, 0], w: [0, 0, 1], a: Math.max(0.047, at(LEG, v, 1)) + k, b: Math.max(0.053, at(LEG, v, 2)) + k, p: 2.1 });
+  const fold = (q: number, v: number) => (lod ? 0 : 0.03 * Math.sin(v * 95 + 2 * Math.sin(q)) * (Math.exp(-(((v - 0.49) / 0.05) ** 2)) + 0.6 * smooth(0.27, 0.19, v)));
+  /** round one piece, u 0 to 1: the inside of the leg (or the middle of her front), the front, the outside, the back, round again */
+  const cut = (sd: number, v: number, u: number, first: boolean): V3 => {
+    const s = sec(sd, v, first ? -0.006 : 0.006), q = Math.PI - u * TAU, e = 2 / 2.1, k = 1 + fold(q, v), c = Math.cos(q), z = Math.sin(q), join = smooth(0.72, CROTCH, v), a = c < 0 ? lerp(s.a, Math.abs(s.c[0]), join) : s.a;
+    const lx = Math.abs(s.c[0]) + Math.sign(c) * Math.abs(c) ** e * a * k, lz = s.c[2] + Math.sign(z) * Math.abs(z) ** e * s.b * k; if (v <= CROTCH) return [sd * lx, v, lz];
+    // (from the legs into the hips: the seam under her first, a curve; the thighs' fronts and sides over a longer way)
+    const h = hipsAt(u * Math.PI, v, 0.0025), f = smooth(CROTCH, 0.955, v), edge = Math.abs(Math.sin(u * Math.PI)), g = lerp(Math.sqrt(1 - (1 - Math.min(1, (v - CROTCH) / 0.085)) ** 2), f, smooth(0, 0.62, edge));
+    return [sd * lerp(lx, h[0], u === 0 || u === 1 ? 1 : lerp(g, f, 0.5)), v, lerp(lz, h[2], g)];
+  };
   for (const sd of [1, -1]) {
-    const th = sd > 0 ? B.thighL : B.thighR, sh = sd > 0 ? B.shinL : B.shinR, thigh = (p: V3): [number, number] | null => (p[1] > y.kneeY - 0.05 ? [th, smooth(y.kneeY - 0.045, y.kneeY + 0.045, p[1])] : null), sec = (v: number, k: number): Sec => ({ c: [sd * X(v), v, at(LEG, v, 3) * 0.8], u: [sd, 0, 0], w: [0, 0, 1], a: Math.max(0.047, at(LEG, v, 1)) + k, b: Math.max(0.053, at(LEG, v, 2)) + k, p: 2.1 });
-    tube(M, legs.map((v, i) => sec(v, i ? 0.006 : -0.006)), [22, 11, 6][lod], { bone: sh, flip: sd < 0, rough: 0.74, mix: thigh, color: (i, j) => mulc(col, (i ? 1 : 0.45) * (1 - 0.1 * Math.max(0, -Math.cos((j / [22, 11, 6][lod]) * TAU)))), bump: lod ? undefined : (q, i) => 0.03 * Math.sin(legs[i] * 95 + 2 * Math.sin(q)) * (Math.exp(-(((legs[i] - 0.49) / 0.05) ** 2)) + 0.6 * smooth(0.27, 0.19, legs[i])) });
-    // a cargo pocket and its tab; a track stripe
-    const side = (v: number, q: number, k: number): V3 => { const s = sec(v, k); return [s.c[0] + sd * Math.cos(q) * s.a, v, s.c[2] + Math.sin(q) * s.b]; };
-    const patch = (y0: number, y1: number, q: number, h: number, k: number, c: number) => { const N = lod === 2 ? 2 : Math.max(2, Math.round((y1 - y0) / 0.03)); put(M, F, Array.from({ length: N + 1 }, (_, i) => [-1, -0.92, 0, 0.92, 1].map((d, j) => side(lerp(y0, y1, i / N), q + h * d, j === 0 || j === 4 ? 0.004 : k))), { bone: sh, faces: [sd, 0, 0], rough: 0.7, mix: thigh, color: () => rgb(c) }); };
+    const th = sd > 0 ? B.thighL : B.thighR, sh = sd > 0 ? B.shinL : B.shinR, thigh = (p: V3): [number, number] | null => (p[1] > y.kneeY - 0.05 ? [th, smooth(y.kneeY - 0.045, y.kneeY + 0.045, p[1])] : null);
+    put(M, F, legs.map((v, i) => Array.from({ length: m + 1 }, (_, j) => cut(sd, v, j / m, i === 0 && lod < 2))), { bone: (p: V3) => (p[1] > 1.05 ? B.hips : sh), about: (p) => [p[1] > 0.88 ? 0 : sd * X(p[1]), p[1], 0], rough: 0.74, mix: thigh, color: (i, j, p) => mulc(col, (i || lod === 2 ? 1 : 0.45) * (1 - 0.1 * Math.max(0, -Math.sin(Math.PI - (j / m) * TAU)) - 0.12 * Math.exp(-((p[0] / 0.03) ** 2)) * smooth(0.8, 0.835, p[1]) * smooth(0.9, 0.83, p[1]))) });
+    // a cargo pocket and its tab; a track stripe; Black Crown's satin stripe and its laurel, High Tide's between gold lines
+    const side = (v: number, q: number, k: number): V3 => { const s = sec(sd, v, k); return [s.c[0] + sd * Math.cos(q) * s.a, v, s.c[2] + Math.sin(q) * s.b]; };
+    const patch = (y0: number, y1: number, q: number, h: number, k: number, c: number) => { const N = lod === 2 ? 1 : Math.max(2, Math.round((y1 - y0) / (lod ? 0.05 : 0.03))); put(M, F, Array.from({ length: N + 1 }, (_, i) => (lod === 2 ? [-1, 0, 1] : [-1, -0.92, 0, 0.92, 1]).map((d) => side(lerp(y0, y1, i / N), q + h * d, lod < 2 && Math.abs(d) === 1 ? 0.004 : k))), { bone: sh, faces: [sd, 0, 0], rough: 0.7, mix: thigh, color: () => rgb(c) }); };
     if (id === 'prism_cargo') { patch(0.6, 0.7, 0.1, 0.62, 0.014, 0x171522); patch(0.685, 0.7, 0.1, 0.64, 0.0165, 0xa32dff); }
-    if (id === 'graphite_track_pants') patch(0.19, 0.85, 0, 0.16, 0.0105, 0xdde1e4);
+    if (id === 'graphite_track_pants') patch(0.19, 0.8, 0, 0.16, 0.0105, 0xdde1e4);
+    if (id === 'onyx_trousers' && lod < 2) { patch(0.19, 0.8, 0, 0.2, 0.009, 0x34323e); patch(0.182, 0.194, 0, 3.1, 0.0095, 0xdfe5ee); }
+    if (id === 'high_tide_trousers' && lod < 2) { patch(0.19, 0.8, 0, 0.3, 0.0085, 0xe9bb62); patch(0.19, 0.8, 0, 0.21, 0.01, 0x0f6f78); }
+    if (id === 'santa_ana_trousers' && lod < 2) patch(0.46, 0.555, Math.PI / 2, 0.7, 0.0125, 0x4a2c1a);
+    if (id === 'onyx_trousers' && !lod) for (const [bone, a, b] of [[sh, 0.2, 0.44], [th, 0.55, 0.79]]) { const T = new Trim(M, bone, (u, v, o) => side(v, -sd * u / 0.06, o), (p) => [sd * X(p[1]), p[1], 0]); for (let v = a; v < b; v += 0.02) for (const e of [-1, 1]) T.leaf(0, v, Math.PI / 2 - e * 0.7, 0.017, 0.0036, 0.0098, 0xdfe5ee); }
   }
-  return [v0, v1];
+  weld(M, v0); return [v0, M.verts];
+}
+/** one light over a seam: points of the two sides of it that lie in one place get one way to face */
+function weld(M: MeshBuild, from: number) {
+  const at = new Map<string, number[]>(); for (let v = from; v < M.verts; v++) { const k = [0, 1, 2].map((d) => Math.round(M.pos[v * 3 + d] * 2e4)).join(); (at.get(k) ?? at.set(k, []).get(k)!).push(v); }
+  for (const g of at.values()) { if (g.length < 2) continue; const n = [0, 1, 2].map((d) => g.reduce((s, v) => s + M.nrm[v * 3 + d], 0)), l = Math.hypot(...n); if (l > 0.2) for (const v of g) for (let d = 0; d < 3; d++) M.nrm[v * 3 + d] = n[d] / l; }
 }
 
 /** a boot's or a high top's shaft, over the shoe */
 export function lunaShaft(M: MeshBuild, y: LunaFit, lod: Lod, L: Look, sd: number) {
-  const boot = L.pieces!.shoes === 'muse_ruby_knee_boots'; if (!boot && L.pieces!.shoes !== 'prism_high_tops') return;
-  const top = boot ? 0.452 : 0.245, col = rgb(L.shoes.color), edge = rgb(boot ? 0xa11d3b : 0xa633ff), foot = sd > 0 ? B.footL : B.footR, sh = sd > 0 ? B.shinL : B.shinR, n = [14, 7, 3][lod], X = (v: number) => lerp(y.footX, y.kneeX, (v - y.ankleY) / (y.kneeY - y.ankleY));
+  const S0 = SHAFTS[L.pieces!.shoes!]; if (!S0) return;
+  // (inside a trouser leg it ends just over the hem)
+  const under = !!L.pieces!.bottom && SKIRTS[L.pieces!.bottom] === undefined, top = under ? 0.2 : S0[0], col = rgb(L.shoes.color), edge = rgb(S0[1]), foot = sd > 0 ? B.footL : B.footR, sh = sd > 0 ? B.shinL : B.shinR, n = [14, 7, 3][lod], X = (v: number) => lerp(y.footX, y.kneeX, (v - y.ankleY) / (y.kneeY - y.ankleY));
+  if (under && lod === 2) return;
   const vs = [...Array.from({ length: n + 1 }, (_, i) => lerp(0.112, top, i / n)), top + 0.001], S = vs.map((v, i): Sec => ({ c: [sd * X(v), v, at(LEG, Math.max(0.12, v), 3) + 0.004 * smooth(0.17, 0.12, v)], u: [sd, 0, 0], w: [0, 0, 1], a: at(LEG, Math.max(0.12, v), 1) + (i > n ? 0.001 : 0.0065), b: at(LEG, Math.max(0.12, v), 2) + (i > n ? 0.001 : 0.0065), p: 2.05 }));
   tube(M, S, [22, 11, 6][lod], { bone: sh, flip: sd < 0, rough: 0.34, mix: (p) => (p[1] < y.ankleY + 0.02 ? [foot, smooth(y.ankleY + 0.02, y.ankleY - 0.02, p[1])] : null), color: (i) => (i > n ? mulc(col, 0.5) : i > n - (lod === 2 ? 1 : 2) + 0.5 ? edge : col) });
+  // Santa Ana's straps and their buckles
+  if (!lod && !under && /santa_ana/.test(L.pieces!.shoes!)) for (const v of [0.215, 0.275, 0.335]) { const R = (w: number, k: number): Sec => ({ c: [sd * X(w), w, at(LEG, w, 3)], u: [sd, 0, 0], w: [0, 0, 1], a: at(LEG, w, 1) + k, b: at(LEG, w, 2) + k, p: 2.05 }); tube(M, [R(v - 0.0085, 0.006), R(v - 0.008, 0.0095), R(v + 0.008, 0.0095), R(v + 0.0085, 0.006)], 22, { bone: sh, flip: sd < 0, rough: 0.5, color: () => rgb(0x24150c) }); const T = new Trim(M, sh, (a, b, o) => { const s = R(b, 0.0095 + o); return [s.c[0] + sd * Math.sin(a / 0.045 + 0.5) * s.a, b, s.c[2] + Math.cos(a / 0.045 + 0.5) * s.b]; }, (p) => [sd * X(p[1]), p[1], 0]); T.poly([[-0.009, v - 0.011], [0.009, v - 0.011], [0.009, v + 0.011], [-0.009, v + 0.011]], 0.0008, 0xdcae5c, 0.28); T.poly([[-0.0055, v - 0.007], [0.0055, v - 0.007], [0.0055, v + 0.007], [-0.0055, v + 0.007]], 0.0013, 0x24150c, 0.5); }
 }
+/** how high a boot's or a high top's shaft goes, and its top edge's colour */
+const SHAFTS: Record<string, [number, number]> = { muse_ruby_knee_boots: [0.452, 0xa11d3b], prism_high_tops: [0.245, 0xa633ff], santa_ana_boots: [0.4, 0x87583a], muse_santa_ana_boots: [0.4, 0x87583a], high_tide_shoes: [0.225, 0xe9bb62], muse_high_tide_shoes: [0.225, 0xe9bb62] };
 /** her shoes' colours in a set */
-export const shoeTones = (t: LunaTones, L: Look): LunaTones => { const s = L.pieces!.shoes; return { ...t, pearl: L.shoes.color, lace: L.shoes.laces ?? L.shoes.color, sole: L.shoes.sole, skin: s === 'muse_ruby_knee_boots' || s === 'prism_high_tops' ? L.shoes.color : L.pieces!.bottom === 'muse_wrap_skirt_tights' ? L.bottom!.color : t.skin }; };
+export const shoeTones = (t: LunaTones, L: Look): LunaTones => { const s = L.pieces!.shoes; return { ...t, pearl: L.shoes.color, lace: L.shoes.laces ?? L.shoes.color, sole: L.shoes.sole, skin: SHAFTS[s!] ? L.shoes.color : SKIRTS[L.pieces!.bottom!] !== undefined ? L.bottom!.color : t.skin }; };
 void THREE;

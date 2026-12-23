@@ -41,8 +41,10 @@ export const lunaWears = (s?: Selection): Look | null => { const l = fitted(BARE
  *  (the arms at the wheel use it too: arms.ts, which have the tile itself as their map and nothing on the page). What gives a stuff
  *  its look from a side (the hair's band, the pearl's turn, skin's warm edge, the gold's sky) is mixed into its colour, so it is there
  *  in the Low look and under any lamp; the wet and satin lights of the lamps themselves come on top in the lit material */
-/** (`figure`: her own mesh, whose vertices say in `vLod.y` which of its plain colours are skin; a driver's sleeves have no such
- *  number and no plain skin: until 2026-12-22 5:25 PM they named it too, the shader did not compile, and her sleeves were not drawn) */
+/** how far up the plain part of the paint a driver's bare skin is (her hands and wrists: arms.ts) */
+export const SKIN_V = 0.85;
+/** (`figure`: her own mesh, whose vertices say in `vLod.y` which of its plain colours are skin; a driver's arms have no such
+ *  number and say it by their paint, SKIN_V: until 2026-12-22 5:25 PM they named it too, the shader did not compile, and her sleeves were not drawn) */
 export function laced<M extends THREE.MeshStandardMaterial>(m: M, figure = true): M {
   const own = m.onBeforeCompile; let key = m.customProgramCacheKey; m.userData.retroKeepMap = true;
   const lin = (h: number) => new THREE.Color(h);
@@ -78,7 +80,7 @@ float lunaStrand( vec3 t, vec3 h, float e ) { float d = dot( t, h ); return pow(
   vec4 ta = lt; if ( near > 0.0 && lk > 0.5 ) ta = texture2D( tLuna, lu + vec2( st, 0.0 ), -0.5 );
   if ( lk < 0.5 ) { diffuseColor *= lp; lunaSkin = 1.0 - smoothstep( 0.08, 0.26, abs( lp.a - 0.4 ) ); lunaS = ( 0.42 * smoothstep( 0.0, 0.7, lp.a ) + 0.1 * lunaSkin ) * ( 1.0 - 0.6 * smoothstep( 0.8, 1.0, lp.a ) ); lunaR = mix( mix( 0.78, 0.92, smoothstep( 0.42, 0.7, lp.a ) ), 0.16, smoothstep( 0.76, 1.0, lp.a ) ); lunaL = 0.6; lunaW = 0.62; }
   else if ( lk > 3.5 && lk < 4.5 ) {
-    if ( lu.y < 1.0 ) { lunaSkin = ${figure ? 'step( 0.9, vLod.y )' : '0.0'} * smoothstep( 0.03, 0.2, vColor.r ); lunaL = 0.6 * lunaSkin; lunaS = mix( 0.05 + 0.95 * smoothstep( 0.01, 0.1, vColor.r ), 0.32, lunaSkin ); lunaR = mix( 1.0, 0.8, lunaSkin ); }
+    if ( lu.y < 1.0 ) { lunaSkin = ${figure ? 'step( 0.9, vLod.y )' : 'step( 0.75, lu.y )'} * smoothstep( 0.03, 0.2, vColor.r ); lunaL = 0.6 * lunaSkin; lunaS = mix( 0.05 + 0.95 * smoothstep( 0.01, 0.1, vColor.r ), 0.32, lunaSkin ); lunaR = mix( 1.0, 0.8, lunaSkin ); }
     else if ( lu.y < 3.5 ) { lunaPearl = 1.0; lunaS = 1.7; vec2 gp = vec2( lu.x * 60.0, lu.y * 350.0 ); lunaN = 0.5 + ( lunaGrain( gp ) * 0.6 + lunaGrain( gp * 0.43 ) * 0.4 - 0.5 ) * ( 1.0 - smoothstep( 0.25, 0.9, max( fwidth( gp.x ), fwidth( gp.y ) ) ) ); }
     else if ( lu.y < 5.5 ) { lunaGold = 1.0; lunaS = 1.0; } else { lunaSatin = 1.0; lunaS = 1.5; }
   } else if ( lk < 1.5 || lk > 4.5 || lk > 2.5 ) {
