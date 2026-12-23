@@ -2309,6 +2309,11 @@ it starts at the starter car's speed, then gets the Vela E's speed once they've 
 - **OC Halo's speed:** drivable at once with the Rossini GT's numbers; the Vela E's once the player has earned the Vela E.
 - Not built yet. Told to the owner: without a guarantee the Tempesta takes about 67 cases on average at 1.5 %.
 
+## 2026-12-23, ~12:25 PM PT: the Tempesta can be earned by driving too
+Owner, verbatim, to "Do you want a slow free way to earn it by driving too? I'd say yes, something like the Hypercar's miles and police chase
+goal.": "Yes". The numbers are ours until the owner says otherwise: **500 miles and one 5:00 Heat 5 chase**, one step past Founders' Road
+(400 miles and 4:00), free, no gems or money. Cases stay the other way. It is still never sold directly.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
