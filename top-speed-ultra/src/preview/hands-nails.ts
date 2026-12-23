@@ -155,3 +155,48 @@ function orient(o: NailGeometry, firstVert: number, _c: V3) {
     if (dot(fn, vn) < 0) { o.idx[t + 1] = c; o.idx[t + 2] = b; }
   }
 }
+
+// ------------------------------------------------------------------------------------------------ a nail set in its skin
+/** the moulded hands' nails (tools/wheel-hands): rings round the nail's own outline, from the skin a little way off, over the fold it is set
+ *  between, down into the line round it, and over the plate. `part` 0 is skin; on the plate 1 at the cuticle, 1.9 where it leaves the flesh, on to 3 */
+export interface SetNails { pos: number[]; nrm: number[]; idx: number[]; part: number[]; across: number[]; /** points a digit (index .. little, thumb), and where each starts */ from: number[];
+  /** is this place on the skin well inside a nail's outline (the plate lies over it)? */ under(p: V3): boolean }
+export interface NailLook { /** the plate's length against the end segment's, its half width against the digit's */ long: number; wide: number; /** how far past the flesh it runs (mm); how round its end is (2 an ellipse, more squarer), how much it narrows there */ free: number; tip: number; narrow: number }
+export function setNails(digits: Digit[], dist: (digit: number, x: number, y: number, z: number) => number, look: NailLook, rim: typeof rimNow = null): SetNails {
+  rimNow = rim; const o: SetNails = { pos: [], nrm: [], idx: [], part: [], across: [], from: [], under: (p) => tests.some((t) => t(p)) }, tests: ((p: V3) => boolean)[] = [];
+  digits.forEach((g, gi) => {
+    const T = gi === 4, na = T ? 24 : 14, d = g.dirs[2], u = norm(sub(g.dorsal[2], mul(d, dot(g.dorsal[2], d)))), l = cross(d, u), J = g.joints[2], L = Math.hypot(...sub(g.joints[3], J)), v0 = o.pos.length / 3; o.from.push(v0);
+    const at = L * (T ? 0.6 : 0.54), end = at + (L - at) * 0.66, a1 = end + look.free, a0 = end - L * look.long, am = (a0 + a1) / 2, la = (a1 - a0) / 2, W = g.halfW[2] * look.wide;
+    const ray = (a: number, q: number) => { const c = madd(J, d, Math.min(a, L - 0.6)), dir = add(mul(u, Math.cos(q)), mul(l, Math.sin(q))); let lo = 0, hi = g.halfW[2] * 1.7; for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2, p = madd(c, dir, m); if (dist(gi, p[0], p[1], p[2]) < 0) lo = m; else hi = m; } return (lo + hi) / 2; };
+    // how far round the digit a place `c` mm across it is
+    const arc: number[] = [0], dq = 0.03; { let p = [0, ray(at, 0)]; for (let i = 1; i < 90; i++) { const q = i * dq, r = ray(at, q), n = [r * Math.sin(q), r * Math.cos(q)]; arc.push(arc[i - 1] + Math.hypot(n[0] - p[0], n[1] - p[1])); p = n; } }
+    const turn = (c: number) => { const m = Math.abs(c); let i = 0; while (i < arc.length - 2 && arc[i + 1] < m) i++; return Math.sign(c) * (i + (m - arc[i]) / (arc[i + 1] - arc[i])) * dq; };
+    // the plate runs on straighter than the flesh falls away to the tip
+    const slope = Math.min(0, (ray(at + 1, 0) - ray(at - 1, 0)) / 2), over = (a: number, q: number) => { const r = ray(a, q); if (a <= at) return r; const e = a - at, want = ray(at, q) + slope * e - 0.011 * e * e, h = Math.max(0, 0.5 - Math.abs(r - want)) / 0.5; return Math.max(r, want) + h * h * 0.125 * Math.min(1, e / 3); };
+    const place = (a: number, q: number, r: number) => offRim(madd(madd(J, d, a), add(mul(u, Math.cos(q)), mul(l, Math.sin(q))), r), 0.15);
+    const line = (th: number) => { const c = Math.cos(th), s = Math.sin(th), e = c > 0 ? look.tip : 2.4, x = Math.sign(c) * Math.abs(c) ** (2 / e), y = Math.sign(s) * Math.abs(s) ** (2 / e); return [am + la * x, W * y * (1 - (c > 0 ? look.narrow * x * x : 0))]; };
+    const put = (p: V3, part: number, across: number) => { o.pos.push(...p); o.part.push(part); o.across.push(across); };
+    tests.push((p) => { const e = sub(p, J), a = dot(e, d), y = dot(e, u), z = dot(e, l); if (a < a0 || a > a1 || y < 0 || Math.hypot(y, z) > g.halfW[2] * 1.4) return false; const q = Math.abs(Math.atan2(z, y)), i = Math.min(arc.length - 1, Math.round(q / dq)), A = Math.abs(a - am) / (la * 0.9), C = arc[i] / (W * 0.9); return A ** 2.2 + C ** 2.2 < 1; });
+    // ---- the skin round it: how far out, how high over the skin, at the sides and root; past the tip it is the plate's own edge turning down to the flesh
+    const k = T ? 1 : 0.8, out = [[2.6, -0.07], [1.6, 0.1], [0.9, 0.24], [0.32, 0.18], [0, -0.05]], plate = T ? [1, 0.95, 0.8, 0.55, 0.28] : [1, 0.88, 0.45];
+    const ths = Array.from({ length: na }, (_, i) => (i / na) * Math.PI * 2);
+    for (const [e, h] of out) ths.forEach((th) => {
+      const [a, c] = line(th), [b0, b1] = line(th - 0.02), [c0, c1] = line(th + 0.02), nl = Math.hypot(c0 - b0, c1 - b1) || 1, nx = (c1 - b1) / nl, ny = -(c0 - b0) / nl, tip = Math.min(1, Math.max(0, (Math.cos(th) - 0.35) / 0.4)), root = Math.max(0, -Math.cos(th));
+      const far = e * k * (1 - 0.72 * tip), A = a + nx * far, q = turn(c + ny * far), fold = h > 0 ? h * k * (1 - 0.3 * root) * (1 - tip) : h; put(place(A, q, (e ? ray(A, q) : ray(A, q) * (1 - tip) + (over(a, turn(c)) - 0.35) * tip) + fold - (e && tip ? 0.05 * tip : 0)), 0, 0);
+    });
+    for (const s of plate) ths.forEach((th) => {
+      const [a, c] = line(th), A = am + (a - am) * s, C = c * s, q = turn(C), lift = 0.06 + 0.3 * (1 - s ** 4); put(place(A, q, over(A, q) + lift), A < end - 0.6 ? 1 + (0.9 * (A - a0)) / (end - 0.6 - a0) : 1.9 + (1.1 * (A - end + 0.6)) / Math.max(0.8, a1 - end + 0.6), C / W);
+    });
+    put(place(am, 0, over(am, 0) + 0.36), 1 + (0.9 * (am - a0)) / (end - 0.6 - a0), 0);
+    const row = (r: number, i: number) => v0 + r * na + (i % na), tri = (a: number, b: number, c: number) => o.idx.push(a, b, c), R = out.length + plate.length;
+    for (let r = 0; r < R - 1; r++) for (let i = 0; i < na; i++) { tri(row(r, i), row(r, i + 1), row(r + 1, i + 1)); tri(row(r, i), row(r + 1, i + 1), row(r + 1, i)); }
+    for (let i = 0; i < na; i++) tri(row(R - 1, i), row(R - 1, i + 1), v0 + R * na);
+    // ---- which way they face: from the faces, the plate and the skin apart; the outermost as the skin there does
+    const n = R * na + 1, N = new Float64Array(n * 3), P = (v: number): V3 => [o.pos[v * 3], o.pos[v * 3 + 1], o.pos[v * 3 + 2]], i0 = o.idx.length - (R - 1) * na * 6 - na * 3;
+    let flip = 0; { const a = cross(sub(P(row(R - 1, 1)), P(row(R - 1, 0))), sub(P(v0 + R * na), P(row(R - 1, 0)))); flip = dot(a, u) < 0 ? -1 : 1; }
+    if (flip < 0) for (let t = i0; t < o.idx.length; t += 3) { const x = o.idx[t + 1]; o.idx[t + 1] = o.idx[t + 2]; o.idx[t + 2] = x; }
+    for (let t = i0; t < o.idx.length; t += 3) { const [a, b, c] = [o.idx[t], o.idx[t + 1], o.idx[t + 2]], f = cross(sub(P(b), P(a)), sub(P(c), P(a))), ring = Math.floor((Math.min(a, b, c) - v0) / na); if (ring === out.length - 1) continue; for (const v of [a, b, c]) for (let q = 0; q < 3; q++) N[(v - v0) * 3 + q] += f[q]; }
+    for (let v = 0; v < n; v++) { let m: V3 = [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]]; const p = P(v0 + v), e = 0.12; if (v < na) m = [dist(gi, p[0] + e, p[1], p[2]) - dist(gi, p[0] - e, p[1], p[2]), dist(gi, p[0], p[1] + e, p[2]) - dist(gi, p[0], p[1] - e, p[2]), dist(gi, p[0], p[1], p[2] + e) - dist(gi, p[0], p[1], p[2] - e)]; o.nrm.push(...norm(m)); }
+  });
+  return o;
+}

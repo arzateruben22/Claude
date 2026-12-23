@@ -12,6 +12,9 @@ import { WHEEL_AT, WHEEL_TILT } from './spec';
 import type { HandPose } from './hands';
 import type { Selection } from '../ultra/wardrobe/outfits';
 import { EYE } from './spec';
+import { buildDriverArms } from './hands';
+import { lookFor } from '../game/drivers';
+import { scarlattaGrip } from './scarlatta-wheel';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.domElement.style.cssText = 'position:fixed;left:0;top:0;display:block'; document.body.appendChild(renderer.domElement);
@@ -52,12 +55,12 @@ async function raw(v: Raw) {
   const w = v.w ?? 520, h = v.h ?? 520; renderer.setSize(w, h, true); camera.fov = v.fov ?? 26; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.render(scene, camera);
   return log;
 }
-/** the whole arms on a bare rim, from the driver's eye or close: { who, rim, angle, pose, t (0..1 of the way off), hand ('R' | 'L' | 'both'), cam, dark } */
+/** the whole arms (`who: 'first'`: the first versions' own, hands.ts, as the owner liked them) on a bare rim, from the driver's eye or close: { who, rim, angle, pose, t (0..1 of the way off), hand ('R' | 'L' | 'both'), cam, dark } */
 export interface ArmsView { who?: string; rim?: 'shared' | 'thin' | 'scarlatta'; angle?: number; pose?: HandPose; t?: number; hand?: string; cam?: V3 | string; fov?: number; w?: number; h?: number; dark?: boolean; tach?: boolean; outfit?: Selection; dist?: number }
 function arms(v: ArmsView & { nr?: number }) {
   (globalThis as never as { NR?: number }).NR = v.nr;
   if (last) { scene.remove(last); last = null; }
-  const id = v.who ?? 'luna', t0 = performance.now(), look = armLookOf(id, characterLook('closer', id, id === 'chad' ? 'm' : 'f', 1).look, v.outfit), A = buildBlockyArms({ look, rim: v.rim, roundTach: v.tach }), ms = performance.now() - t0, g = new THREE.Group(), R = rimOf(v.rim ?? 'shared'), a = v.angle ?? 0;
+  const id = v.who ?? 'luna', t0 = performance.now(), A = v.who === 'first' ? buildDriverArms({ look: lookFor('closer', 'm', 1), presentation: 'm', quality: 'high', grip: v.rim === 'scarlatta' ? scarlattaGrip() : undefined }) : buildBlockyArms({ look: armLookOf(id, characterLook('closer', id, id === 'chad' ? 'm' : 'f', 1).look, v.outfit), rim: v.rim, roundTach: v.tach }), ms = performance.now() - t0, g = new THREE.Group(), R = rimOf(v.rim ?? 'shared'), a = v.angle ?? 0;
   A.setWheelAngle(a, 0); if (v.pose) { A.setPose(v.pose); A.setWheelAngle(a, 0.3 * (v.t ?? 1) / 3); A.setWheelAngle(a, 0.3 * (v.t ?? 1) / 3); A.setWheelAngle(a, 0.3 * (v.t ?? 1) / 3); }
   // the rim, both sides of it
   const N = 60, Q = 24, wheel = new THREE.Group(); for (const s of [1, -1]) { const rp: number[] = [], ri: number[] = []; for (let i = 0; i <= N; i++) for (let j = 0; j < Q; j++) { const p = R.toW(R.point(-110 + (240 * i) / N, (j / Q) * Math.PI * 2, 0).p); rp.push((s * p[0]) / 1000, p[1] / 1000, p[2] / 1000); } for (let i = 0; i < N; i++) for (let j = 0; j < Q; j++) { const c = i * Q + j, b = i * Q + (j + 1) % Q; ri.push(c, b, c + Q, b, b + Q, c + Q); } const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setIndex(ri); rg.computeVertexNormals(); wheel.add(new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: 0x2a2b30, roughness: 0.6, side: THREE.DoubleSide }))); }

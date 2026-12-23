@@ -7,7 +7,7 @@
 //                                      toward the driver, the origin on its middle line at the grip
 //   gripped(hand, rim, how, eye)       { bones (H), H, o, ax }: the closed hand in its own frame and where that frame sits in G
 //   gripQ                              the thumb's solved place per person and rim, pinned (a search takes a second or two)
-import { Bones, Digit, V3, add, cross, dot, len, lerp3, madd, mul, norm, perp, rot, sub } from './hands-sdf';
+import { Bones, Digit, Other, V3, buildAnatomy, thumbQ, thumbScore, thumbTerms, add, cross, dot, len, lerp3, madd, mul, norm, perp, rot, sub } from './hands-sdf';
 import type { LiveHand } from './hands-live';
 const DEG = Math.PI / 180;
 
@@ -155,6 +155,20 @@ export function gripped(hand: LiveHand, rim: RimG, how: GripSpec, eye: V3, pin?:
   const bones: Bones = { d, fem, base: base.map(h), mcp: mcp.map(h), Nk: Nk.map(hd), digits: digits.map((g) => ({ ...g, joints: g.joints.map(h), dirs: g.dirs.map(hd), dorsal: g.dorsal.map(hd), flexAxis: hd(g.flexAxis) })), O: h(O), P: [0, 0, 1], R: [1, 0, 0], N: [0, 1, 0], baseMid: h(mid), wrist: [0, 0, 0], fd: [0, 0, 1], fu: [0, 1, 0], fl: [1, 0, 0] };
   return { bones, o, ax: [R, Nn, P], score: bt.s, q: bt.q, terms: bt.t };
 }
+/** the first versions' own grip (hands-sdf.ts buildAnatomy), word for word, for this hand's build and on this rim */
+export function first(hand: LiveHand, rim: RimG, eye: V3, how: Pick<Other, 'pose' | 'q' | 'thumb' | 'laid'> = {}): Grip {
+  const s = rim.at(0), A = buildAnatomy('m', { d: hand.d, fem: hand.fem, rim, eye, ab: [s.a, s.b], ...how }), B = A.bones, o = B.wrist, ax: [V3, V3, V3] = [B.R, B.N, B.P];
+  const hd = (v: V3): V3 => [dot(v, ax[0]), dot(v, ax[1]), dot(v, ax[2])], h = (p: V3) => hd(sub(p, o));
+  const bones: Bones = { ...B, base: B.base.map(h), mcp: B.mcp.map(h), Nk: B.Nk.map(hd), digits: B.digits.map((g) => ({ ...g, joints: g.joints.map(h), dirs: g.dirs.map(hd), dorsal: g.dorsal.map(hd), flexAxis: hd(g.flexAxis) })), O: h(B.O), P: [0, 0, 1], R: [1, 0, 0], N: [0, 1, 0], baseMid: h(B.baseMid), wrist: [0, 0, 0], fd: [0, 0, 1], fu: [0, 1, 0], fl: [1, 0, 0] };
+  return { bones, o, ax, score: thumbScore, q: thumbQ, terms: thumbTerms };
+}
+/** how each of them holds each rim: the first versions' own hold; hers with the first two fingers opened a little along the rim, so her rings
+ *  are seen. `q` is the thumb's place there, found once (null: search for it) */
+const LAID = [{ turn: 0, open: 13 }, { turn: 0.2, open: 5 }], WISH = { tipPhi: [96, 108], tipDx: 24 };
+export const HELD: Record<'luna' | 'chad', Record<string, Pick<Other, 'pose' | 'q' | 'thumb' | 'laid'>>> = {
+  luna: { shared: { q: [26.75, 105, 66, 16, 7.5, -4, -16, 12], laid: LAID, thumb: WISH }, scarlatta: { q: [35.75, 97.5, 60, 5, 3, -2.5, -13, 6], laid: LAID, thumb: WISH }, thin: { q: [26.75, 96, 74.5, 9.5, 4.5, -7, -16, 12], laid: LAID, thumb: WISH }, halo: { q: [26.75, 96, 74.5, 9.5, 4.5, -7, -16, 12], thumb: WISH } },
+  chad: { shared: {}, scarlatta: { q: null, thumb: WISH }, thin: { q: null, thumb: WISH }, halo: { q: null, thumb: WISH } },
+};
 /** the arm's way out of the wrist (H), set once the elbow's place is known */
 export function withArm(b: Bones, fd: V3): Bones { const f = norm(fd), fu = perp([0, 1, 0], f); return { ...b, fd: f, fu, fl: norm(cross(fu, f)) }; }
 /** the rim's distance in the hand's frame */

@@ -16,7 +16,7 @@
 // How a pose keeps its flesh: the vertices ride the bones (smooth weights), then each is put back on the true surface of the
 // posed anatomy with a few Newton steps, against its own finger and the palm only, so fingers pressed together keep a skin each
 // and the pads lie flat on what they hold. Knuckles, tendons and creases are where the bent hand has them.
-import { Bones, Digit, Dims, Field, V3, add, cross, dims, dot, flesh, len, lerp3, madd, mul, norm, perp, rot, sub, G_FINGER, G_PALM, G_THUMB } from './hands-sdf';
+import { Bones, Digit, Dims, Field, V3, add, cross, dims, dot, flesh, len, lerp3, madd, mul, norm, perp, rot, sub, G_FINGER, G_PALM, G_THUMB, POSE } from './hands-sdf';
 import { meshField, Box } from './hands-mesh';
 
 const DEG = Math.PI / 180;
@@ -104,8 +104,8 @@ export function mixed(a: Bones, b: Bones, t: number): Bones {
 }
 
 /** the anatomy over a pose's bones, as a field in H */
-export function fieldOf(b: Bones, rim?: (x: number, y: number, z: number) => number, cut = 1e4): Field {
-  const f = new Field(); f.kFF = 0.8; f.kWeb = 3.4; f.kThumb = 5; f.steady = true; f.rim = !!rim; if (rim) f.rimD = rim;
+export function fieldOf(b: Bones, rim?: (x: number, y: number, z: number) => number, cut = 1e4, steady = true): Field {
+  const f = new Field(); f.kFF = POSE.kFF; f.kWeb = POSE.kWeb; f.kThumb = POSE.web.kThumb + 2; f.steady = steady; f.oval = true; f.bony = Math.min(1, b.d.tendon / 2.2); f.rim = !!rim; if (rim) f.rimD = rim;
   flesh(f, b);
   const c = madd(b.wrist, b.fd, cut); f.cap = [c[0], c[1], c[2], b.fd[0], b.fd[1], b.fd[2]]; f.finalize();
   return f;
@@ -173,7 +173,7 @@ function carve(f: Field, fem: number, h: number, cut = CUT, fd: V3 = P0) {
 /** what the skin is at a place on a pose's hand: how red, how much palm, and the nearest joint's folds (HandMesh) */
 function skinAt(b: Bones, fem: number) {
   const joints: { p: V3; ax: V3; up: V3; r: number; s: number; kind: number }[] = [];
-  b.digits.forEach((g, gi) => { for (let k = gi === 4 ? 1 : 0; k < 3; k++) joints.push({ p: g.joints[k], ax: norm(add(k ? g.dirs[k - 1] : gi < 4 ? norm(sub(b.mcp[gi], b.base[gi])) : g.dirs[0], g.dirs[k])), up: norm(add(k ? g.dorsal[k - 1] : N0, g.dorsal[k])), r: g.halfW[k] + 4, s: gi === 4 ? (k === 2 ? 0.7 : 0.12) : k === 1 ? 1 : k === 2 ? 0.75 : 0.45, kind: k === 0 || (gi === 4 && k === 1) ? 1 : 0 }); });
+  b.digits.forEach((g, gi) => { for (let k = gi === 4 ? 1 : 0; k < 3; k++) joints.push({ p: g.joints[k], ax: norm(add(k ? g.dirs[k - 1] : gi < 4 ? norm(sub(b.mcp[gi], b.base[gi])) : g.dirs[0], g.dirs[k])), up: norm(add(k ? g.dorsal[k - 1] : N0, g.dorsal[k])), r: g.halfW[k] + 4, s: gi === 4 ? (k === 2 ? 0.45 : 0.1) : k === 1 ? 1 : k === 2 ? 0.75 : 0.45, kind: k === 0 || (gi === 4 && k === 1) ? 1 : 0 }); });
   const tips = b.digits.map((g) => g.joints[3]);
   return (p: V3, nn: V3) => {
     // ---- what it is made of
@@ -202,7 +202,7 @@ function evenEdge(pos: Float32Array, idx: ArrayLike<number>, n: number, rim: (x:
 }
 /** a pose's hand cut straight from its own anatomy: the best skin there is, for a pose that is held (the grip) and made ahead of time */
 export function carved(hand: LiveHand, b: Bones, rim?: (x: number, y: number, z: number) => number, h = 1.6, cut = CUT): { mesh: HandMesh; shade: Float32Array } {
-  const f = fieldOf(b, rim, cut), { m, nAll, keep, idx, n } = carve(f, hand.fem, h, cut, b.fd), what = skinAt(b, hand.fem);
+  const f = fieldOf(b, rim, cut, false), { m, nAll, keep, idx, n } = carve(f, hand.fem, h, cut, b.fd), what = skinAt(b, hand.fem);
   const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), own = new Uint8Array(n), red = new Float32Array(n), palmar = new Float32Array(n), along = new Float32Array(n), fold = new Float32Array(n * 4);
   for (let v0 = 0; v0 < nAll; v0++) {
     const v = keep[v0]; if (v < 0) continue; const p: V3 = [m.pos[v0 * 3], m.pos[v0 * 3 + 1], m.pos[v0 * 3 + 2]], nn: V3 = [m.nrm[v0 * 3], m.nrm[v0 * 3 + 1], m.nrm[v0 * 3 + 2]];
