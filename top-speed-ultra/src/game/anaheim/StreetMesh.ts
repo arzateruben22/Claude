@@ -1191,6 +1191,10 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         float alongC = dot(dc, urbanCar.zw), sideC = dot(dc, vec2(-urbanCar.w, urbanCar.z));
         float tail = exp(-((alongC + 3.6) * (alongC + 3.6) / 7. + sideC * sideC / 1.5)) * smoothstep(-2.0, -2.5, alongC) * (0.7 + 0.6 * cNoise(cityPos.xz * vec2(2.3, 2.3)));
         outgoingLight += mirrorK * urbanDusk * tail * vec3(0.23, 0.012, 0.009) * (0.35 + 0.65 * pow(1. - facing, 2.));
+        // the car's own low beams on the wet asphalt: a long cool pool ahead, so the road the driver looks at is no darker
+        // than on the dry night (they were lost when the wet street went dark). Broken by the damp, never a white patch
+        float beam = smoothstep(2.5, 9., alongC) * (1. - smoothstep(26., 60., alongC)) * exp(-sideC * sideC / (5. + alongC * 0.9)) * (0.75 + 0.5 * cNoise(cityPos.xz * vec2(0.7, 0.7)));
+        outgoingLight += mirrorK * urbanDusk * beam * vec3(0.017, 0.026, 0.037);
       }
       #include <opaque_fragment>`);
   };

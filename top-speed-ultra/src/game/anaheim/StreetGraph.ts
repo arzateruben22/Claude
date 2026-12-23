@@ -135,6 +135,32 @@ export class Link {
     const edge=q.d<0 ? -ramp.wallL : ramp.wallR;
     return gap-(edge-this.width)*clamp((station+9-q.s)/9,0,1);
   }
+  /** whether this street is surely no nearer than `best` (m, as `gap` measures): plain arithmetic on the mapped line, with a
+   *  metre and a half to spare, so a search for the nearest street need not project onto every street of the tile */
+  farther(x:number,z:number,best:number) {
+    if (this.departure || this.arrival || this.label===BAR_ROAD || this.label===LOT57_ROAD) return false;
+    const reach=best+this.width+Math.max(this.startFlare,this.endFlare)+1.5, d=this.data;
+    if (!(reach<1e6)) return false;
+    // (only a street that runs nearly straight: on a winding one `nearest` can stop at another bend, and its answer is kept)
+    if (this.straight===undefined) {
+      const first=Math.atan2(d[4]-d[2],d[5]-d[3]);
+      this.straight=true;
+      for (let i=6;i<d.length;i+=2) if (Math.cos(Math.atan2(d[i]-d[i-2],d[i+1]-d[i-1])-first)<.8) this.straight=false;
+    }
+    if (!this.straight) return false;
+    const b=this.box ??= (() => { let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+      for (let i=2;i<d.length;i+=2) { x0=Math.min(x0,d[i]); x1=Math.max(x1,d[i]); z0=Math.min(z0,d[i+1]); z1=Math.max(z1,d[i+1]); }
+      return [x0/10,x1/10,z0/10,z1/10]; })();
+    if (x<b[0]-reach || x>b[1]+reach || z<b[2]-reach || z>b[3]+reach) return true;
+    for (let i=4;i<d.length;i+=2) {
+      const ax=d[i-2]/10, az=d[i-1]/10, ux=d[i]/10-ax, uz=d[i+1]/10-az, l=ux*ux+uz*uz;
+      const t=l>0 ? clamp(((x-ax)*ux+(z-az)*uz)/l,0,1) : 0, ex=ax+ux*t-x, ez=az+uz*t-z;
+      if (ex*ex+ez*ez<reach*reach) return false;
+    }
+    return true;
+  }
+  private box?:number[];
+  private straight?:boolean;
   path(reverse = false) {
     const cached = reverse ? this.back : this.forward;
     if (cached) return cached;
