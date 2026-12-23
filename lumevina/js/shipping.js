@@ -294,29 +294,40 @@
   };
 
   /* ── Pirate Ship ───────────────────────────────────────────────
-     Pirate Ship imports a spreadsheet of addresses and makes every label
-     in one go. These headings are its own field names, so it matches the
-     columns by itself; the first time, it asks to confirm and then
-     remembers. The order number prints in the label's corner (a "rubber
-     stamp"). */
+     Pirate Ship imports a spreadsheet of addresses and makes every label in one go. This file copies its own example
+     (support.pirateship.com, "How do I upload address spreadsheets"; read Dec 23 2026): the same column names in the
+     same order, weight in Pounds. Its example has 15 columns: Email, Name, Company, Address, Address Line 2, City, State,
+     Zipcode, Country, Order ID, Order Items, Pounds, Length, Width, Height. A column that would be empty all the way down
+     is left out, because blank columns and rows are its most common upload error ("Address Data is Incomplete"):
+       Email           never sent: the client's tracking email comes from Lumevina when she marks it shipped (Dec 11 2026)
+       Company         we don't ask for one
+       Address Line 2  only when someone in the file has an apartment or unit */
   var cell = function (v) {
-    v = v == null ? "" : String(v);
-    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    v = v == null ? "" : String(v).replace(/\s+/g, " ").trim();
+    return /[",]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   };
   var itemsShort = function (rec) {
-    return rec.items.map(function (it) { return (it.qty > 1 ? it.qty + "× " : "") + it.name; }).join(", ");
+    return rec.items.map(function (it) { return (it.qty > 1 ? it.qty + " x " : "") + it.name; }).join(", ");
   };
+  var COLS = [
+    ["Name", function (r) { return r.name; }],
+    ["Address", function (r) { return r.address.street; }],
+    ["Address Line 2", function (r) { return r.address.apt; }],
+    ["City", function (r) { return r.address.city; }],
+    ["State", function (r) { return r.address.state; }],
+    ["Zipcode", function (r) { return r.address.zip; }],
+    ["Country", function () { return "US"; }],
+    ["Order ID", function (r) { return r.order || r.id; }],
+    ["Order Items", itemsShort],
+    ["Pounds", function (r) { return Math.round((Number(r.oz) || 0) / 16 * 10000) / 10000 || ""; }],
+    ["Length", function (r) { return (PACKS[r.pack] || PACKS.mailer).dims[0]; }],
+    ["Width", function (r) { return (PACKS[r.pack] || PACKS.mailer).dims[1]; }],
+    ["Height", function (r) { return (PACKS[r.pack] || PACKS.mailer).dims[2]; }]
+  ];
   var csv = function (list) {
-    /* no Email column (Dec 11 2026): the client's tracking email comes from Lumevina when she marks it shipped in
-       Studio, so Pirate Ship never sends a second one */
-    var head = ["Order ID", "Name", "Company", "Address", "Address Line 2", "City", "State", "Zipcode", "Country",
-      "Ounces", "Length", "Width", "Height", "Rubber Stamp 1", "Rubber Stamp 2"];
-    var rows = list.map(function (r) {
-      var a = r.address, d = (PACKS[r.pack] || PACKS.mailer).dims;
-      return [r.order || r.id, r.name, "", a.street, a.apt, a.city, a.state, a.zip, "US", r.oz,
-        d[0], d[1], d[2], r.order || r.id, itemsShort(r).slice(0, 40)];
-    });
-    return [head].concat(rows).map(function (row) { return row.map(cell).join(","); }).join("\r\n") + "\r\n";
+    var cols = COLS.filter(function (c) { return list.some(function (r) { return cell(c[1](r)) !== ""; }); });
+    return [cols.map(function (c) { return c[0]; })].concat(list.map(function (r) { return cols.map(function (c) { return cell(c[1](r)); }); }))
+      .map(function (row) { return row.join(","); }).join("\r\n");
   };
 
   /* ── Packing slip: 4 × 6 in, black on white, for the label printer ── */
