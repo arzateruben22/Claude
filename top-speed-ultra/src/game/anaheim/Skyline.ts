@@ -171,8 +171,9 @@ const TOWER_FRAG = /* glsl */ `
   float th(float n) { return fract(sin(n * 91.7 + 1.3) * 43758.5453); }
   float th2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   vec3 accentOf(float k) {
-    return k < 0.17 ? vec3(0.0, 0.90, 1.0) : k < 0.34 ? vec3(1.0, 0.17, 0.84) : k < 0.5 ? vec3(0.60, 0.30, 1.0)
-      : k < 0.67 ? vec3(1.0, 0.65, 0.20) : k < 0.84 ? vec3(0.36, 0.95, 0.82) : vec3(0.55, 0.84, 1.0);
+    // (the canyon: teal, magenta, amber, red; no pale blue)
+    return k < 0.17 ? vec3(0.0, 0.86, 0.80) : k < 0.34 ? vec3(1.0, 0.12, 0.56) : k < 0.5 ? vec3(1.0, 0.14, 0.12)
+      : k < 0.67 ? vec3(1.0, 0.52, 0.10) : k < 0.84 ? vec3(0.05, 0.80, 0.74) : vec3(0.95, 0.10, 0.62);
   }
   void main() {
     #include <clipping_planes_fragment>
@@ -206,11 +207,11 @@ const TOWER_FRAG = /* glsl */ `
     float lit = step(clamp(thr + (zone - 0.5) * 0.9, 0.04, 0.97), r) * (1. - plantFloor);
     // whole sky lobbies: a floor in the accent colour every so often
     float lobby = step(0.93, th(fl * 1.31 + seed * 3.)) * step(4., fl);
-    vec3 warm = mix(vec3(1.0, 0.70, 0.38), vec3(1.0, 0.86, 0.66), th(r * 9.)), cool = mix(vec3(0.50, 0.76, 1.0), vec3(0.72, 0.9, 1.), th(r * 5.));
-    vec3 winCol = mix(warm, cool, step(0.55 + 0.3 * (th(seed * 4.1) - 0.5), th2(gi.yx + seed)));
+    vec3 warm = mix(vec3(1.0, 0.70, 0.38), vec3(1.0, 0.86, 0.66), th(r * 9.)), cool = mix(vec3(0.16, 0.62, 0.66), vec3(0.42, 0.70, 0.86), th(r * 5.));
+    vec3 winCol = mix(warm, cool, step(0.72 + 0.3 * (th(seed * 4.1) - 0.5), th2(gi.yx + seed)));
     winCol = mix(winCol, accent, lobby * 0.85);
     float wl = th(r * 3.3);
-    float winLevel = (0.14 + 0.72 * wl * wl) * max(lit, lobby) * (0.8 + 0.2 * th2(gi + 1.7));
+    float winLevel = (0.08 + 0.52 * wl * wl) * max(lit, lobby) * (0.8 + 0.2 * th2(gi + 1.7));
     // the near tier (under 300 m): a pane is a room: a blind part drawn, the ceiling's light brighter at its head, a
     // dark sill, a desk's shape in some
     float nearT = (1. - smoothstep(170., 300., dist)) * fine;
@@ -306,7 +307,7 @@ const TOWER_FRAG = /* glsl */ `
       emit += tip * vec3(1., 0.08, 0.10) * 3.0 * flash * uNight + (1. - tip) * accent * 0.25 * uDusk;
       lines = 0.;
     }
-    float tubeK = uRetro > 0.5 ? 0.85 : 2.2;
+    float tubeK = uRetro > 0.5 ? 0.85 : 1.5;
     emit *= uRetro > 0.5 ? 1.25 : 1.;
     vec3 col = mix(day, nightCol, uNight) + emit * max(smoothstep(0.25, 0.9, uNight), 0.5 * vidOn * uDusk + 0.22 * vidOn) + lines * lineCol * (0.10 + tubeK * uDusk);
     if (uRetro > 0.5) col = mix(day, nightCol, uNight) * (0.75 + 0.25 * step(0.5, paneTone)) + emit * smoothstep(0.25, 0.9, uNight) + lines * lineCol * (0.10 + tubeK * uDusk);

@@ -14,7 +14,7 @@
 import type { Batch } from './StreetMesh';
 import { key, type Link, type StreetGraph } from './StreetGraph';
 import { F_AWNING, F_BLOCK, K, pack565, signSeed } from './Kit';
-import { at, CORR, ctxOf, piece, standHere, wallGap, type Ctx, type Face } from './KitRules';
+import { at, CORR, ctxOf, inBuilding, piece, standHere, wallGap, type Ctx, type Face } from './KitRules';
 import { venueNear } from './TowerPlan';
 import { pavedGap } from './KitRules';
 import { isVenueRoad } from '../venue-names';
@@ -142,6 +142,11 @@ function planWalls(out:Map<number, FrontPlan>, g:StreetGraph, id:number, road:Li
     // how deep it may be: as far back as nothing is in the way
     let deep = DEEP;
     for (let o = DEEP + 1.5; o <= 13.5; o += 1.5) { let ok = true; for (const t of [0, 0.25, 0.5, 0.75, 1]) ok &&= free(air[0] + (air[1] - air[0]) * t, FRONT + o + 0.3) === 2; if (!ok) break; deep = o; }
+    // (a building's thin tip can lie between two of those looks: the wall's own outline, metre by metre)
+    const on = (o:number) => { for (let t = 0; t <= 16; t++) { const q = p.at(s + air[0] + ((air[1] - air[0]) * t) / 16, side * (w + FRONT + o)); if (inBuilding(g, q.x, q.z, 0.1)) return false; } return true; };
+    let far = 0; while (far < deep && on(Math.min(deep, far + 0.75))) far = Math.min(deep, far + 0.75);
+    if (far < DEEP) continue;
+    deep = far;
     out.set(frontKey(road.id, side, last ? 500 : slot), { road, side, slot: last ? 500 : slot, s, runs: kept, seed, wall: { air, deep } });
   }
 }
@@ -293,7 +298,7 @@ const NAMES = [0, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 2
  * small boxes on arms, a screen on some; between them balconies, cooling units, pipes and cables. All of it records of
  * the street kit; what only the near tiles can show is ring 1 and 2.
  */
-function wall(b:Batch, g:StreetGraph, plan:FrontPlan) {
+function wall(b:Batch, g:StreetGraph, plan:FrontPlan, all:Map<number, FrontPlan>) {
   const { road, side, s, runs, seed } = plan, { air, deep } = plan.wall!, p = road.path();
   const mid = (air[0] + air[1]) / 2, W = air[1] - air[0] + (air[1] > 9.4 ? 0.04 : 0), q = p.at(s + mid, side * (road.width + FRONT)), r = p.at(s + mid, side * (road.width + FRONT + 1));
   const nx = q.x - r.x, nz = q.z - r.z, on = p.at(s + mid + 1, side * (road.width + FRONT));
@@ -302,7 +307,12 @@ function wall(b:Batch, g:StreetGraph, plan:FrontPlan) {
     tall: true, industrial: false, flats: false, house: false, near: true, entry: 0, depth: deep / 2, seed: seed % 9973, rim: 0 };
   const h = (k:number) => mix(seed + k * 131), hue = (k:number) => NIGHT[h(k) % NIGHT.length];
   const n = STOREYS[(seed >>> 2) % STOREYS.length], G = 4.4, paint = DARK[(seed >>> 5) % DARK.length], rim = pack565(hue(1));
-  const flip = (seed >>> 9) & 1 ? 1 : -1, yaw = Math.atan2(nx, nz), out = Math.atan2(nz, -nx);
+  const flip = (seed >>> 9) & 1 ? 1 : -1, yaw = Math.atan2(nx, nz);
+  // which of its two side walls stand free (the neighbour along the street is not there, or stops short of it)
+  const ends = [-1, 1].filter((e) => {
+    const m = all.get(frontKey(road.id, side, plan.slot + e)) ?? (e > 0 ? all.get(frontKey(road.id, side, 500)) : undefined), edge = e < 0 ? air[0] > -9.3 : air[1] < 9.3;
+    return edge || !m?.wall || Math.abs(m.s - s) > STEP + 0.1 || (e < 0 ? m.wall.air[1] < 9.3 : m.wall.air[0] > -9.3);
+  }).map((e) => e * way);
   // the house: one mass, or a street wall with a slimmer, taller one set back behind it
   const step = n >= 7 && deep > 6 && (seed >>> 11) % 3 === 0, H1 = G + 3.2 * (step ? n - 3 : n), H = G + 3.2 * n;
   const whole = runs.length === 1 && runs[0][1] - runs[0][0] > air[1] - air[0] - 0.3, base = whole ? G : 5.52;   // (a driveway passes under the rest)
@@ -326,10 +336,28 @@ function wall(b:Batch, g:StreetGraph, plan:FrontPlan) {
     for (let k = 0; k <= bays; k++) piece(b, g, f, R1, um - w / 2 + k * bw, 0, 0, 0.36, G, 0.24, 0x3a4048, K.PILASTER);
   });
   piece(b, g, f, R0, 0, G + (H1 > 6 ? 0.02 : 0), -0.05, W, 0.2, 0.5, paint, K.CORNICE);
+  dress(b, g, f, W, G, H1, 5.0, seed, plan.slot * 7 + road.id * 11 + (side > 0 ? 17 : 0), rim, deep, ends);
+  // the roof: a tank or a condenser, a mast, and on some a name standing on a frame
+  const rm = h(150), c = at(f, flip * W * 0.24, -deep * 0.5);
+  b.kit.put(F_BLOCK, R1, c.x, H1 + 1.4, c.z, 2.0, 2.0, 1.9, yaw, 0x59626a, rm & 1 ? K.TANK : K.CONDENSER);
+  if (!step) { const a = at(f, -flip * W * 0.3, -deep * 0.4); b.kit.put(F_BLOCK, R1, a.x, H1 + 3.2, a.z, 0.12, 6, 0.12, yaw, 0x59626a, K.MAST);
+    if (rm % 3 === 0 && W > 9) { const t = Math.min(9.5, W * 0.6); put(b, f, R0, 0, H1 + 1.1 + t / 8, -0.7, t, t / 4, 0.3, yaw, hue(151), signSeed(NAMES[(plan.slot * 3 + road.id) % NAMES.length], rm % 3));
+      const k2 = at(f, 0, -1.2); b.kit.put(F_BLOCK, R1, k2.x, H1 + 0.9, k2.z, t * 0.9, 1.8, 0.5, yaw, 0x4a5158, K.SCAFFOLD); } }
+  // its light on the kerb lane (Retro's streaks)
+  const kerb = p.at(s + mid, side * (road.width - 0.6));
+  if (plan.slot & 1) b.glints.push({ x: kerb.x, z: kerb.z, colour: hue(1), width: 0.6, reach: 16, y: 4 });
+}
+/**
+ * What hangs on a tall face between its foot and its roof (`low`: nothing below it): blades, boards, small boxes,
+ * balconies, cooling units and pipes. `turn` picks the names, so that neighbours differ; `ends`: the side walls to dress.
+ */
+function dress(b:Batch, g:StreetGraph, f:Face, W:number, G:number, H1:number, low:number, seed:number, turn:number, rim:number, deep:number, ends:number[]) {
+  const h = (k:number) => mix(seed + k * 131), hue = (k:number) => NIGHT[h(k) % NIGHT.length];
+  const flip = (seed >>> 9) & 1 ? 1 : -1, yaw = Math.atan2(f.nx, f.nz), out = Math.atan2(f.nz, -f.nx);
   // the blades: stacked up both edges, standing out over the walk, both faces readable from the car
   const arm = (u:number, y:number, l:number) => { const c = at(f, u, l / 2); b.kit.put(F_BLOCK, R1, c.x, y, c.z, l, 0.08, 0.08, out, 0x2f353c, K.BRACKET); };
   for (const e of [flip, -flip]) {
-    let y = 5.0 + (h(50 + e) % 5) * 0.45, k = 0;
+    let y = low + (h(50 + e) % 5) * 0.45, k = 0;
     const top = H1 - 0.4, u = e * (W / 2 - 0.55);
     while (top - y > 2.2 && k < (e === flip ? 4 : 2)) {
       const m = h(60 + k * 3 + e), big = k === (m >>> 9) % 2 && top - y > 6;
@@ -350,7 +378,7 @@ function wall(b:Batch, g:StreetGraph, plan:FrontPlan) {
       piece(b, g, f, R0, u * 0.4, y, 0, ww, t, 0.3, hue(90 + k), K.LED, 1, pack565(hue(91 + k))); y += t + 0.8;
     } else if (kind === 1) y += 3.2;   // (a storey left to its windows)
     else {
-      const t = kind === 2 ? sw / 2.6 : sw / 3.9, cell = NAMES[(plan.slot * 11 + road.id * 7 + (side > 0 ? 9 : 0) + k * 5 + 3) % NAMES.length];
+      const t = kind === 2 ? sw / 2.6 : sw / 3.9, cell = NAMES[(turn + k * 5 + 3) % NAMES.length];
       put(b, f, R0, u, y + t / 2, 0.26, sw, t, 0.34, yaw, hue(90 + k), signSeed(cell, m >>> 11));
       for (const e of [-0.4, 0.4]) piece(b, g, f, R2, u + e * sw, y - 0.3, 0, 0.07, t + 0.6, 0.08, 0x2f353c, K.PIPE);
       y += t + 0.55 + (m >>> 14) % 3 * 0.8;
@@ -358,27 +386,68 @@ function wall(b:Batch, g:StreetGraph, plan:FrontPlan) {
     k++;
   }
   // small boxes on arms at eye height for the driver, one a bay
-  for (let i = 0; i < 2; i++) {
+  if (low < 5.6) for (let i = 0; i < 2; i++) {
     const m = h(110 + i), u = (i ? 0.22 : -0.2) * W, w = 1.05 + (m % 3) * 0.2, c = at(f, u, 0.3 + w / 2);
     b.kit.put(F_BLOCK, R0, c.x, 4.75 + (m >>> 3) % 3 * 0.35 + w / 2, c.z, w, w, 0.24, out, hue(112 + i), K.LIGHTBOX, 1, m % 4096, rim); arm(u, 4.9 + w, 0.4 + w * 0.6);
   }
   // what people have hung on it: balconies, cooling units, pipes, a cable from arm to arm
-  for (let i = 1; i < Math.min(n, 8); i++) for (let j = 0; j < 3; j++) {
+  for (let i = low < 5.6 ? 1 : 0; i < 8; i++) for (let j = 0; j < 3; j++) {
     const m = h(120 + i * 5 + j), u = (j - 1) * W * 0.3 + ((m >>> 5) % 3 - 1) * 0.5, y0 = G + 3.2 * i;
     if (y0 > H1 - 2) break;
     if (m % 7 === 0 && piece(b, g, f, R1, u, y0 - 0.12, 0, 2.6, 0.14, 1.05, 0x3a4048, K.LEDGE)) piece(b, g, f, R1, u, y0, 1.0, 2.6, 1.0, 0.05, 0x59626a, K.FENCE);
     else if (m % 7 < 3) piece(b, g, f, R1, u, y0 + 0.3, 0, 0.86, 0.58, 0.4, 0x8d9498, K.AC);
   }
   for (const e of [-0.36, 0.08, 0.41]) piece(b, g, f, R2, e * W, G, 0, 0.09, H1 - G, 0.09, 0x4a5158, K.PIPE);
-  // the roof: a tank or a condenser, a mast, and on some a name standing on a frame
-  const rm = h(150), c = at(f, flip * W * 0.24, -deep * 0.5);
-  b.kit.put(F_BLOCK, R1, c.x, H1 + 1.4, c.z, 2.0, 2.0, 1.9, yaw, 0x59626a, rm & 1 ? K.TANK : K.CONDENSER);
-  if (!step) { const a = at(f, -flip * W * 0.3, -deep * 0.4); b.kit.put(F_BLOCK, R1, a.x, H1 + 3.2, a.z, 0.12, 6, 0.12, yaw, 0x59626a, K.MAST);
-    if (rm % 3 === 0 && W > 9) { const t = Math.min(9.5, W * 0.6); put(b, f, R0, 0, H1 + 1.1 + t / 8, -0.7, t, t / 4, 0.3, yaw, hue(151), signSeed(NAMES[(plan.slot * 3 + road.id) % NAMES.length], rm % 3));
-      const k2 = at(f, 0, -1.2); b.kit.put(F_BLOCK, R1, k2.x, H1 + 0.9, k2.z, t * 0.9, 1.8, 0.5, yaw, 0x4a5158, K.SCAFFOLD); } }
-  // its light on the kerb lane (Retro's streaks)
-  const kerb = p.at(s + mid, side * (road.width - 0.6));
-  b.glints.push({ x: kerb.x, z: kerb.z, colour: hue(1), width: 0.6, reach: 16, y: 4 });
+  // a side wall nothing stands against (a street's corner, a lot's edge): a tall picture or word on it, names under it
+  for (const e of ends) {
+    const c = at(f, e * W / 2, -deep / 2), x = c.x + f.nz * e * 0.2, z = c.z - f.nx * e * 0.2, m = h(170 + e), way = Math.atan2(f.nz * e, -f.nx * e), room = Math.min(deep - 0.8, 9), foot = Math.max(G + 0.6, low + 0.5);
+    let y = foot;
+    if (m & 1) { const t = Math.min(H1 - foot - 1, room * (m & 2 ? 1.25 : 0.62)); if (t > 1.6) { b.kit.put(F_BLOCK, R0, x, y + t / 2, z, room, t, 0.3, way, hue(171 + e), K.LED, 1, m % 4096, pack565(hue(174 + e))); y += t + 0.7; } }
+    else { const t = Math.min(H1 - foot - 1, room * 3.4, 15), w = Math.min(room, t / 3.4); if (t > 3) { b.kit.put(F_BLOCK, R0, x, y + t / 2, z, w, t, 0.34, way, hue(171 + e), K.SIGN, 1, signSeed(BLADES0 + (m >>> 3) % 16, m >>> 8), rim); y = H1; } }
+    while (y < H1 - 2.6) { const w = room * (0.7 + (h(180 + Math.round(y)) % 4) * 0.1), t = w / 3.8; b.kit.put(F_BLOCK, R0, x, y + t / 2, z, w, t, 0.3, way, hue(181 + Math.round(y)), K.SIGN, 1, signSeed(NAMES[(turn + 11 + Math.round(y)) % NAMES.length], h(182 + Math.round(y))), rim); y += t + 1.7; }
+    if (low < 5.6 && deep > 4.5) b.kit.put(F_BLOCK, R0, x - f.nz * e * 0.14, 1.65, z + f.nx * e * 0.14, deep - 1, 2.6, 0.08, way, hue(176 + e), K.SHOPBACK, 0.8, m % 4096, pack565(hue(176 + e)));
+  }
+}
+/**
+ * (the canyon) The old low houses on the walled streets grow: 4 to 10 storeys on their own roofs, dressed like the walls
+ * beside them. Nothing new on the ground, so every collider, driveway and door stays. `roof`: where the house ends now.
+ */
+export function grow(b:Batch, g:StreetGraph, data:number[], outline:boolean) {
+  const x = data[0] / 10, z = data[1] / 10, a = -data[5] / 1000, c = Math.cos(a), s = Math.sin(a), roof = Math.max(4, data[4] / 10);
+  let W = data[2] / 10 - 0.7, D = data[3] / 10 - 0.7;
+  if (roof > 22 || Math.min(W, D) < 5.5 || venueNear(x, z, Math.hypot(W, D) / 2 + 14) || signGround(x, z)) return;
+  // the walled street it stands on, and which of its four sides looks at it
+  let near = Infinity, px = 0, pz = 0, id = 0;
+  for (const r of g.near(x, z)) {
+    if (!WALLED.test(r.label) || r.departure || r.arrival) continue;
+    const p = r.path(), q = p.project(x, z, p.len / 2);
+    if (q.s < 0 || q.s > p.len || Math.abs(q.d) - r.width > near) continue;
+    const o = p.at(q.s, 0); near = Math.abs(q.d) - r.width; px = o.x - x; pz = o.z - z; id = r.id;
+  }
+  if (near === Infinity) return;
+  const u = px * c - pz * s, v = px * s + pz * c, end = Math.abs(u) / W > Math.abs(v) / D, sg = (end ? u : v) > 0 ? 1 : -1;
+  if (near - (end ? W : D) / 2 > 26) return;
+  if (outline) {   // (a measured outline: the largest share of its rectangle that stands on it)
+    let k = 1;
+    const on = (t:number) => [-0.5, -0.17, 0.17, 0.5].every((i) => [-0.5, -0.17, 0.17, 0.5].every((j) => { const lx = i * W * t, lz = j * D * t; return inBuilding(g, x + lx * c + lz * s, z - lx * s + lz * c, 0); }));
+    while (k > 0.55 && !on(k)) k -= 0.08;
+    if (k <= 0.55) return;
+    W *= k; D *= k; if (Math.min(W, D) < 5.5) return;
+  }
+  for (const i of [-0.5, 0, 0.5]) for (const j of [-0.5, 0, 0.5]) if (signGround(x + i * W * c + j * D * s, z - i * W * s + j * D * c)) return;
+  const seed = mix(Math.abs((data[0] * 57 + data[1] * 13) | 0) + 77), hue = NIGHT[seed % NIGHT.length], rim = pack565(hue);
+  const n = 3 + STOREYS[(seed >>> 3) % STOREYS.length] * 0.6 | 0, H = roof + 3.2 * n, yaw = Math.atan2(s, c);
+  b.kit.put(F_BLOCK, R0, x, (roof - 0.6 + H) / 2, z, W, H - roof + 0.6, D, yaw, DARK[(seed >>> 5) % DARK.length], K.BLOCK, 1, seed % 4096, rim);
+  b.kit.put(F_BLOCK, R0, x, H + 0.2, z, W + 0.4, 0.45, D + 0.4, yaw, 0x23272e, K.CANOPY, 0.8, 0, rim);
+  const nx = sg * (end ? c : s), nz = sg * (end ? -s : c), hd = (end ? W : D) / 2, w = end ? D : W;
+  const f:Face = { cx: x + nx * hd, cz: z + nz * hd, nx, nz, half: w / 2, span: w / 2, height: H, floors: n, step: 3.2, main: true, shop: false,
+    tall: true, industrial: false, flats: false, house: false, near: true, entry: 0, depth: hd, seed: seed % 9973, rim: 0 };
+  // (a long house carries its signs in lengths of a wall)
+  const m = Math.max(1, Math.round(w / 20));
+  for (let k = 0; k < m; k++) {
+    const q = at(f, -w / 2 + (k + 0.5) * w / m, 0), part = { ...f, cx: q.x, cz: q.z, half: w / m / 2, span: w / m / 2 };
+    dress(b, g, part, w / m, roof, H, Math.max(5.6, roof + 0.5), seed + k * 7, id * 11 + k * 9 + (seed % 5), rim, 2 * hd, m === 1 ? [-1, 1] : k === 0 ? [-1] : k === m - 1 ? [1] : []);
+  }
 }
 const put = (b:Batch, f:Face, ring:number, u:number, y:number, o:number, w:number, h:number, d:number, yaw:number, hue:number, seed:number) => {
   const c = at(f, u, o); b.kit.put(F_BLOCK, ring, c.x, y, c.z, w, h, d, yaw, hue, K.SIGN, 1, seed, 0);
@@ -387,7 +456,7 @@ const put = (b:Batch, f:Face, ring:number, u:number, y:number, o:number, w:numbe
 export function frontage(b:Batch, g:StreetGraph, id:number, plan:Map<number, FrontPlan>) {
   if (!plan.size) return;
   const ctx = ctxOf(b, g, id), L = lanesOf(id);
-  for (const f of plan.values()) if (f.wall) wall(b, g, f);
+  for (const f of plan.values()) if (f.wall) wall(b, g, f, plan);
   for (const { road, side, s, runs, seed:slotSeed, wall:tallOne } of plan.values()) if (!tallOne) for (const [a, e] of runs) {
     const seed = a > 0 && runs.length > 1 ? mix(slotSeed + 71) : slotSeed;
     const p = road.path(), sm = s + (a + e) / 2, q = p.at(sm, side * (road.width + FRONT)), r = p.at(sm, side * (road.width + FRONT + 1));

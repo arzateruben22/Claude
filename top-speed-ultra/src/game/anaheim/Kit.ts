@@ -218,6 +218,7 @@ const BLOCK_DETAIL = `
     float far_ = length(vKitE), fine = 1. - smoothstep(25., 60., far_), nw = max(1., floor(S.x / 1.5 + 0.5));
     vec3 ry = normalize(-vKitE);
     vec3 room = rShop(q + vec2(0., 0.55), vec3(ry.x, ry.y, max(-ry.z, 0.08)), S.x, kHash(seed + 5.), rim, fine);
+    room *= mix(vec3(1., 0.86, 0.70), rim * 1.5 + 0.08, 0.32);   // (the canyon: rooms in warm and coloured light, not white ones)
     float bar = max(kLine(min(e.x, e.y), 0.05), max(kLine(abs(fract(q.x / S.x * nw + 0.5) - 0.5) * S.x / nw, 0.025), kLine(abs(q.y - S.y * 0.78), 0.022)));
     diffuseColor.rgb = mix(room * 0.35, vec3(0.03, 0.034, 0.04), bar);
     glowK = front * (1. - bar) * 1.25; glowC = room;

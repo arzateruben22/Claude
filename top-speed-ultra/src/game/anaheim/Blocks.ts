@@ -1,4 +1,4 @@
-import { FIRST, frontKey, STEP } from './Frontage';
+import { FIRST, frontKey, grow, STEP } from './Frontage';
 import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
@@ -47,7 +47,7 @@ export function lotClear(g:StreetGraph,data:number[]) {
   return true;
 }
 function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
-  if (footprint(b,g,data,signs)) return;
+  if (footprint(b,g,data,signs)) { grow(b,g,data,true); return; }
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
   const c = Math.cos(angle), s = Math.sin(angle);
@@ -72,6 +72,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
   const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
   b.pad(x,z,w+3,d+3,angle,0x656457);
+  if (!plain) grow(b,g,data,false);
   // Separate the membrane from the stucco and put the raised mechanical
   // housing just behind the parapet. Its four sides share the wall basis.
   const roof=height+0.18, hvac=w*d>650;
