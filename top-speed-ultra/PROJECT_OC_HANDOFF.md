@@ -17,6 +17,7 @@ tightest, 284.4 of 296 MB in the model); (2) no hitch as new blocks appear at sp
 Next: accents on the sign names (7b7fbf510 on `claude/better-clothes-2026-12-22`), neon in the cabin at night, the low side streets.
 
 ## Autopilot and gems are in Pursuit · December 23, 2026 · `claude/pursuit-show-2026-12-22`
+**Live as v103 (3:44 AM PT).** The gems' database step is now `0012_found_gems.sql`.
 Results and what is left: top of PROJECT_OC_PROGRESS.md. Numbers: `src/game/pursuit/drops-table.ts`; the gem limit: `src/ultra/rules.ts` (keep the server copy the same). Prove it with `node tests/pursuit-autopilot.mjs` (about 23 minutes) and `node tests/pursuit-gems.mjs`.
 
 ## Online rooms for 100: ready to go in, switched off (7:10 PM PT, 2026-12-22)
