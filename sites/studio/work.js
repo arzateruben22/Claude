@@ -214,7 +214,7 @@ window.STUDIO = {
       try: "Tap 45 and watch the dish fill",
       built: ["Every minute of a facial, laid out", "Says when they are done, not only when they start", "Shows who is at the chairs, day by day"],
       palette: ["#FFAE73", "#3A1230", "#FFF4E6", "#EE4F7E"], type: ["Parkinsans", "Reddit Sans"],
-      light: "#FFAE73", ground: "#FFAE73", strip: 53, mid: 58, slice: 640, band: 85,
+      light: "#FFAE73", ground: "#FFAE73", strip: 366, mid: 420, slice: 668, band: 300,
       pages: [["site", "work/the-hour/index.html"], ["client", "work/the-hour/account.html", "Book first, then find it here"], ["owner", "work/the-hour/owner.html", "Check out the one in the chair"]] },
 
     { id: "hot-cold", style: "Hot / Cold", trade: "spas", client: "Rounds Bathhouse", short: "Rounds", status: "sample", off: true, // not one of the three for its trade

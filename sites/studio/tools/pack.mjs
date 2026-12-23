@@ -8,7 +8,7 @@
      icons of tabs and home screens, and the .jpg copies for browsers that can not read .webp
    - the scripts of the demo are joined: what a first screen needs is core/first.js, the rest is core/rest.js
    - a site's own scripts that stand next to each other in a page become one file, in the same order
-   - a small picture that only a stylesheet asks for goes into that stylesheet, and a stylesheet that only one page uses goes into the page
+   - a small picture or font that only a stylesheet asks for goes into that stylesheet, and a stylesheet that only one page uses goes into the page
 
      node sites/studio/tools/pack.mjs [from] [to]        after build.sh */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -89,10 +89,11 @@ for (const site of readdirSync(work).map((name) => join(work, name)).filter((dir
   used.forEach((file) => { if (!new RegExp("[\"'](\\./)?" + file.replace(/\./g, "\\.") + "[\"']").test(words)) drop(join(site, file)); });
 }
 
-// Small pictures into the stylesheet that uses them, then a stylesheet with one page into that page.
-const SMALL = 24000, KIND = { webp: "image/webp", png: "image/png", svg: "image/svg+xml" };
+// Small pictures and fonts into the stylesheet that uses them, then a stylesheet with one page into that page.
+const SMALL = 24000, KIND = { webp: "image/webp", png: "image/png", svg: "image/svg+xml", woff2: "font/woff2" };
+const AHEAD = /[ \t]*<link rel="preload" href="([^"]+\.woff2)"[^>]*>[ \t]*\n?/g;                                  // a font asked for early: not needed once it lies in the stylesheet
 for (const site of readdirSync(work).map((name) => join(work, name)).filter((dir) => statSync(dir).isDirectory() && dir !== core)) {
-  const files = walk(site), sheets = files.filter((f) => /\.css$/.test(f)), words = files.filter((f) => /\.(html|js)$/.test(f)).map(read).join("\n"), asked = new Map();
+  const files = walk(site), sheets = files.filter((f) => /\.css$/.test(f)), words = files.filter((f) => /\.(html|js)$/.test(f)).map(read).join("\n").replace(AHEAD, ""), asked = new Map();
   for (const sheet of sheets) for (const [, url] of read(sheet).matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
     const file = join(dirname(sheet), url);
     if (!/^(data:|#)/.test(url) && KIND[url.split(".").pop()] && existsSync(file)) asked.set(file, (asked.get(file) || 0) + 1);
@@ -104,6 +105,7 @@ for (const site of readdirSync(work).map((name) => join(work, name)).filter((dir
     writeFileSync(sheet, css.replace(/url\(["']?([^"')]+)["']?\)/g, (whole, url) => (small.includes(join(dirname(sheet), url)) ? 'url("data:' + KIND[url.split(".").pop()] + ";base64," + readFileSync(join(dirname(sheet), url)).toString("base64") + '")' : whole)));
   }
   small.forEach(drop);
+  for (const page of files.filter((f) => /\.html$/.test(f))) { const text = read(page), less = text.replace(AHEAD, (whole, url) => (small.includes(join(dirname(page), url)) ? "" : whole)); if (less !== text) writeFileSync(page, less); }
   for (const sheet of sheets.filter((f) => dirname(f) === site)) {
     const link = new RegExp('<link rel="stylesheet" href="' + basename(sheet).replace(/\./g, "\\.") + '">'), pages = files.filter((f) => /\.html$/.test(f) && existsSync(f) && link.test(read(f)));
     if (pages.length !== 1 || dirname(pages[0]) !== site || words.replace(link, "").includes(basename(sheet)) || /<\/style/i.test(read(sheet))) continue;
