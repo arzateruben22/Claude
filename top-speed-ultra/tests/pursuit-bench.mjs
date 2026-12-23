@@ -27,7 +27,8 @@ await build({
     export { CarPhysics, SPEC } from './src/game/vehicle/Physics'; export * from './src/game/cars';
     export { Effects } from './src/game/drivers'; export { Pickups } from './src/game/pickups'; export { RunHighlights } from './src/game/runHighlights';
     export { HyperAbility } from './src/game/vehicle/HyperAbility'; export { MinuteMeter, DriftTracker } from './src/game/bests'; export { DENSITY, assistsFor } from './src/game/settings';
-    ${existsSync(join(src, 'src/game/pursuit/Chase.ts')) ? "export { Chase } from './src/game/pursuit/Chase';" : ''}` },
+    ${existsSync(join(src, 'src/game/pursuit/Chase.ts')) ? "export { Chase } from './src/game/pursuit/Chase';" : ''}
+    ${existsSync(join(src, 'src/game/pursuit/Drops.ts')) ? "export { Drops } from './src/game/pursuit/Drops';" : ''}` },
   define: { 'import.meta.env': '{}' }, bundle: true, write: true, outfile: file, platform: 'node', format: 'esm', logLevel: 'error', nodePaths: [join(root, 'node_modules')],
   loader: { '.webp': 'empty', '.m4a': 'empty', '.html': 'empty', '.css': 'empty', '.glb': 'empty' },
 });
@@ -42,7 +43,7 @@ const put = (o) => { for (const k in o) Object.defineProperty(g, k, { value: o[k
 put({
   net, traffic, phys: new M.CarPhysics(), settings: { handling: H, density: 'light', camera: 'chase', ultra: false }, govTraffic: 0,
   input: { c: { throttle: 0, brake: 0, steer: 0, handbrake: false, lookBack: false, lookYaw: 0, lookPitch: 0, analog: true, thrust: 0 }, steerAsked: false, brakeAsked: false, gasAsked: 0 },
-  env: { grip: 1, wet: 0, visibility: 1, daylight: 1 }, car: quiet, audio: new Proxy({}, { get: (_, k) => (k === 'abilitySting' ? () => [] : nil) }), chase: M.Chase ? new M.Chase() : undefined, cam: 'cockpit', soundtrack: quiet, ev: { toast: nil, loading: nil }, hyper: new M.HyperAbility(), jets: quiet,
+  env: { grip: 1, wet: 0, visibility: 1, daylight: 1 }, car: quiet, audio: new Proxy({}, { get: (_, k) => (k === 'abilitySting' ? () => [] : nil) }), chase: M.Chase ? new M.Chase() : undefined, drops: M.Drops ? new M.Drops(null, nil, () => ({ road: 0, ride: 0, wallet: '' }), nil) : undefined, cam: 'cockpit', soundtrack: quiet, ev: { toast: nil, loading: nil }, hyper: new M.HyperAbility(), jets: quiet,
   profile: { add: () => ({}), setEarnedCars: nil, p: {} }, rewardsDrive: { drive: nil }, earned: nil,
   progress: { s: { miles: 0 }, tick: nil, chase: nil, earnedCars: () => [], recentDriverInput: false }, highlights: new M.RunHighlights(),
   fx: new M.Effects(), fxEnded: [], pickups: Object.assign(Object.create(M.Pickups.prototype), { list: [], tick: () => null }), held: null, cands: [], passEvents: [], visited: new Set(), route: [], routeTarget: null,

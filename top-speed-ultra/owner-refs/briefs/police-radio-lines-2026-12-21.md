@@ -46,6 +46,7 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | `losing.mp3` | Dispatch | "We're losing the suspect." | tense |
 | `lost.mp3` | Dispatch | "Lost visual. Spread out." | annoyed, short |
 | `dark.mp3` | Air One | "Lost the light." | irritated |
+| `pilot.mp3` | Unit 12 | "Nobody drives like that." | disbelief, half a laugh (your car has started driving itself) |
 | `street.mp3` | Unit 12 | "Suspect is on the surface streets." | running, urgent |
 
 ## Ready to paste into a voice tool

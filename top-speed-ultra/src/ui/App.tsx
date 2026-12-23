@@ -1231,6 +1231,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 <div><dt>Collisions</dt><dd>{result.collisions}</dd></div>
               </>}
             </dl>
+            {result.found && (
+              <ul className="jobs-done" aria-label="Found on the road">
+                <li><b>Found on the road</b><span>{[result.found.gems && `+${result.found.gems} Ultra Gem${result.found.gems === 1 ? '' : 's'}`, result.found.cash && `+${result.found.cash.toLocaleString()} cash`].filter(Boolean).join(' · ')}</span></li>
+              </ul>
+            )}
             {result.jobs && result.jobs.length > 0 && (
               <ul className="jobs-done" aria-label="Jobs done">
                 {result.jobs.map((j) => <li key={j.from + j.job}><b>Job done for {j.from}</b><span>{j.job} · +{j.credits.toLocaleString()} cash</span></li>)}

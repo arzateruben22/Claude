@@ -103,6 +103,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const lanes = useRef<HTMLSpanElement>(null), autoTag = useRef<HTMLSpanElement>(null);
   // Pursuit's minimum speed by the speed (Game FLOOR_MPH): "MIN 150"; data-under while under it, data-off while it is off
   const floorTag = useRef<HTMLSpanElement>(null), floorNo = useRef<HTMLElement>(null);
+  // the Autopilot's row in the heat panel
+  const pilotEl = useRef<HTMLSpanElement>(null), pilotRing = useRef<HTMLElement>(null), pilotT = useRef<HTMLElement>(null), pilotGot = useRef<HTMLSpanElement>(null);
   // a pickup's use (owner's Sunday list, 2026-12-17): the screen's flash in the item's colour, and the key's ring and seconds
   const flash = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
   const dest = useRef<HTMLDivElement>(null), destRoad = useRef<HTMLElement>(null), destDist = useRef<HTMLElement>(null), destEta = useRef<HTMLElement>(null), traffic = useRef<HTMLElement>(null);
@@ -204,6 +206,22 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `Tail · ${Math.ceil(pu.tail)} m`
             : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${Math.round(pu.near)}m` : pu.goal;
           put(heatT.current, 'heatT', info);
+          // the Autopilot (pursuit/Drops.ts): the thin ring that runs down, one line, and the gems of its line
+          const pl = pu.pilot, pe = pilotEl.current;
+          if (pe) {
+            if (pe.hidden === !!pl) pe.hidden = !pl;
+            if (pl) {
+              attr(pe, 'data-hand', pl.hand);
+              put(pilotT.current, 'pilotT', pl.line);
+              const k = (pl.hand ? 1 : pl.left).toFixed(2);
+              if (last.pilotK !== k) { last.pilotK = k; pilotRing.current?.style.setProperty('--p', k); }
+              if (last.pilotGot !== pl.got && pilotGot.current) {
+                last.pilotGot = pl.got; pilotGot.current.hidden = !pl.got;
+                const kids = pilotGot.current.children;
+                for (let i = 0; i < kids.length; i++) { const c = pl.got[i] === 'g' ? 'g' : pl.got[i] === 's' ? 's' : ''; if (kids[i].className !== c) kids[i].className = c; }
+              }
+            }
+          }
           attr(heat.current, 'data-block', pu.block > 0);
           attr(heat.current, 'data-bust', urgent || pu.bust > 0.05 || gap || graceOn);
           attr(heat.current, 'data-clear', !urgent && !graceOn);   // (too slow is a warning, not the green of a tail being lost)
@@ -476,6 +494,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           <b ref={heatLabel as El}>Heat</b><span className="heat-pips" ref={heatPips as El}><i /><i /><i /><i /><i /></span><em ref={heatT as El} />
           <span className="heat-haz" ref={haz} hidden>{[0, 1, 2, 3, 4, 5, 6].map((k) => <i key={k} hidden />)}</span>
           <div className="heat-radio" ref={radio} hidden />
+          <span className="heat-pilot" ref={pilotEl} hidden><i ref={pilotRing as El} /><small ref={pilotT as El} /><span ref={pilotGot}><u /><u /><u /><u /><u /></span></span>
           <span className="heat-bust"><small ref={bustT as El}>Too slow</small><i><s ref={bust as El} /></i></span>
         </div>
         <i className="hud-rear" ref={rear} hidden />

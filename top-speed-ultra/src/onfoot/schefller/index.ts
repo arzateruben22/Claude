@@ -60,6 +60,8 @@ function boxCar(like: THREE.BufferGeometry) {
 const COME = 48, GO = 66, FADE = [30, 42];
 const row = (id: LevelId) => (id === 'L' ? 0 : id === 'R' ? 1 : Number(id));
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** the corner sign's own corner of the front (plan.ts SCHEFLLER.blade), its letters' relief included */
+const onBlade = (x: number, z: number) => { const K = SCHEFLLER.blade, m = SCHEFLLER.x0 + K.a; return Math.abs(x - m) < K.thick / 2 + 0.2 && z > SCHEFLLER.z1 - 0.02 && z < SCHEFLLER.z1 + K.out + 0.3; };
 interface Fold { mesh: THREE.Mesh; at: number[]; was: number[] }
 type RoomMesh = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
@@ -245,8 +247,20 @@ export class Schefller {
   private crownDown: Fold[] | null = null; private crownFlat = false;
   private crown(flat: boolean) {
     if (flat === this.crownFlat) return; this.crownFlat = flat;
-    this.crownDown ??= this.find(/schefller-/, (x, y, z) => y > ROOF_Y - 0.02 && x > -56.4 && z > -270.4); this.fold(this.crownDown, flat);
+    this.crownDown ??= this.find(/schefller-/, (x, y, z) => y > ROOF_Y - 0.02 && x > -56.4 && z > -270.4 && !onBlade(x, z)); this.fold(this.crownDown, flat);
   }
+  /** the corner sign stands 9 m over the deck, in the wall's own mesh: up there that mesh draws the sign's part of itself
+   *  and nothing else (its triangles are one run of the index, plan.ts shell: no copy, no memory) */
+  private blade: { mesh: THREE.Mesh; at: number; n: number } | null | undefined;
+  private bladeOnly() {
+    if (this.blade === undefined) {
+      this.blade = null; const mesh = this.shellMeshes.find((m) => m.name === 'schefller-walls'), ix = mesh?.geometry.index, p = mesh?.geometry.attributes.position;
+      if (mesh && ix && p) { let a = -1, b = -1; for (let i = 0; i < ix.count; i += 3) if ([0, 1, 2].every((k) => { const v = ix.getX(i + k); return onBlade(p.getX(v), p.getZ(v)); })) { if (a < 0) a = i; b = i + 3; } if (a >= 0) this.blade = { mesh, at: a, n: b - a }; }
+    }
+    return this.blade;
+  }
+  /** for tests: the sign's run of the wall's index */
+  get bladeRun() { const b = this.bladeOnly(); return b && { at: b.at, n: b.n, of: b.mesh.geometry.index!.count }; }
   /** the paving from the pavement to the doors, in the pavement's own material */
   private pave() {
     const walk = this.c.meshes.find((m) => m.name === 'sidewalks'); if (!walk) return; const src = walk.geometry, g = new THREE.BufferGeometry(), P = [[-24, -87.2], [-16, -87.2], [-16, -91], [-24, -91]];
@@ -334,7 +348,7 @@ export class Schefller {
     for (const e of b.heads) { const A = e.s === STAIR_A, deep = A ? deepA : deepB, open = A ? h.doorA : h.doorB, d = Math.hypot(c.x - e.s.mid, c.z - e.s.door), veil = onR ? smooth(3.4, 5, d) : 0, show = !!n && (id === 'R' ? (deep || (onR && veil < 1)) : id === '5' && (deep || open > 0)); e.mesh.visible = show; e.leaf.visible = e.pane.visible = id === 'R' ? deep || onR : show && deep; if (!show && !e.leaf.visible) continue;
       const x = e.s.mid + (id === 'R' ? smooth(0, 1, open) * 1.36 * e.s.dir : 0); e.mesh.position.y = ROOF_Y; for (const m of [e.leaf, e.pane]) { m.position.set(x, ROOF_Y, e.s.door); m.rotation.y = A ? 0 : Math.PI; } e.mat.uniforms.uShut.value = veil; }
     // your own building, from its roof: only from out past its rail
-    const over = deck && c.x > DECK.x0 && c.x < DECK.x1 && c.z > DECK.z0 && c.z < DECK.z1; if (deck) { this.crown(!over); if (over) for (const m of this.shellMeshes) if (m.visible) { m.visible = false; this.hidden.push(m); } }
+    const over = deck && c.x > DECK.x0 && c.x < DECK.x1 && c.z > DECK.z0 && c.z < DECK.z1; if (deck) { this.crown(!over); if (over) { const sign = this.bladeOnly(); for (const m of this.shellMeshes) if (m.visible && m !== sign?.mesh) { m.visible = false; this.hidden.push(m); } if (sign) sign.mesh.geometry.setDrawRange(sign.at, sign.n); } }
     // which windows are in view, and so whether the street is
     let out = !n || cam.position.z > -91 || deck; if (n && id !== 'street' && !out) { if (onL && !incab && !deepA) out = seesFront(c, y); if (onF && !incab && !deepA && !deepB) out = out || seesEnd(c, y); if (deepA) { const [up, dn] = h.flights(STAIR_A); out = (up > 0 && seesLanding(c, y + up / 2, y + up)) || (dn > 0 && seesLanding(c, y - dn / 2, y)); } }
     this.blind = !out; const cat = b.cat, person = this.c.avatar(); cat.mesh.visible = cat.spot.level === 'L' ? onL : onF && cat.spot.level === id; b.host.group.visible = onL && (!!n || away < 24);
@@ -348,7 +362,7 @@ export class Schefller {
     if (this.blind) for (const o of this.c.scene.children) if (o.visible && o !== this.root && o !== person?.group && o !== cam && !(o as THREE.Light).isLight && o.name !== 'path-dots') { o.visible = false; this.hidden.push(o); } if (this.path) this.path.visible = !this.blind;
     if (n && !this.blind) this.thin(); else if (this.far) this.far.visible = false;
   }
-  after() { if (this.crownFlat && this.state !== 'roof') this.crown(false); for (const o of this.hidden) o.visible = true; if (this.lots) for (const l of this.lots) l.m.geometry = l.own; this.hidden.length = 0; if (this.built && this.c.hemi) this.c.hemi.intensity = this.hemi; }
+  after() { this.blade?.mesh.geometry.setDrawRange(0, Infinity); if (this.crownFlat && this.state !== 'roof') this.crown(false); for (const o of this.hidden) o.visible = true; if (this.lots) for (const l of this.lots) l.m.geometry = l.own; this.hidden.length = 0; if (this.built && this.c.hemi) this.c.hemi.intensity = this.hemi; }
   /** a street seen through a window: your car, over a hundred metres off behind the Shed (some forty pixels of it), is a
    *  small stand-in in its own paint, and from the landings what is a few pixels in the yard is left out. Ultra
    *  does it on the roof and from the landings, where nothing of that street is nearer than some fifty metres: its parked cars in the

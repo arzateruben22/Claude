@@ -89,6 +89,7 @@ const U = {
   uRetroMarks: { value: new THREE.Vector2(1.6, 1) },   // a marking's least size on screen, in pixels (along, across)
   uRetroShadowDepth: { value: 259 },                    // the sun's shadow camera's depth range, metres (far - near)
   uRetroShadowReach: { value: 24 },                     // casters further than this along the light shade nothing
+  uRetroShadowBare: { value: 0 },                       // the hard shadows faded out (the step out of the car: game/CabinStep.ts bare)
 };
 // the toon lighting with the shade lifted and a hard specular spot on glossy and metal parts; glass gets a stepped rim
 // of sky at grazing angles, chrome and mirrors a banded sky-and-ground in place of the environment map's reflection
@@ -261,7 +262,7 @@ const RIM = /* glsl */ `#include <lights_fragment_end>
 // sunset (about 12 m) stays while the roadside's (a wall, the trees, the hills, 50 m and more with the sun 5 degrees
 // up) doesn't break the road into jagged blobs. Replaces the one-step (BasicShadowMap) lookup only.
 const SHADOW_BASIC = 'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );';
-const SHADOW_PARS = 'uniform float uRetroShadowDepth;\nuniform float uRetroShadowReach;\n' + THREE.ShaderChunk.shadowmap_pars_fragment.replace(SHADOW_BASIC, /* glsl */ `{
+const SHADOW_PARS = 'uniform float uRetroShadowDepth;\nuniform float uRetroShadowReach;\nuniform float uRetroShadowBare;\n' + THREE.ShaderChunk.shadowmap_pars_fragment.replace(SHADOW_BASIC, /* glsl */ `{
         vec2 rT = shadowCoord.xy * shadowMapSize - 0.5, rF = fract( rT ), rS = 1.0 / shadowMapSize;
         vec2 rB = ( floor( rT ) + 0.5 ) * rS;
         float d00 = unpackRGBAToDepth( texture2D( shadowMap, rB ) ), d10 = unpackRGBAToDepth( texture2D( shadowMap, rB + vec2( rS.x, 0.0 ) ) );
@@ -269,7 +270,7 @@ const SHADOW_PARS = 'uniform float uRetroShadowDepth;\nuniform float uRetroShado
         float r00 = step( shadowCoord.z, d00 ), r10 = step( shadowCoord.z, d10 ), r01 = step( shadowCoord.z, d01 ), r11 = step( shadowCoord.z, d11 );
         shadow = step( 0.5, mix( mix( r00, r10, rF.x ), mix( r01, r11, rF.x ), rF.y ) );
         float rGap = ( shadowCoord.z - min( min( d00, d10 ), min( d01, d11 ) ) ) * uRetroShadowDepth;
-        shadow = max( shadow, smoothstep( uRetroShadowReach * 0.6, uRetroShadowReach, rGap ) );
+        shadow = max( shadow, max( uRetroShadowBare, smoothstep( uRetroShadowReach * 0.6, uRetroShadowReach, rGap ) ) );
       }`);
 // a hard shadow's acne where the sun grazes a big surface (the road at sunset): the lookup is pushed off the surface
 // along its normal (the light's own normal bias) by up to four times as much as the light turns edge-on to it, and no
@@ -1068,6 +1069,8 @@ export class RetroStyle {
   private cloudCut = 0;
   /** the darks' lift, 0 but during the step out of the car or back in (Game: CabinStep STEP_LIFT, STEP_GLARE) */
   readonly lift = new THREE.Vector2();
+  /** and the hard shadows' fade over the same step (CabinStep.bare) */
+  bare = 0;
   // the cloud deck with hard edges (its texture's alpha cut at a level), put back as it was on detach
   // (freeway pass 1: the Retro sky draws its own cumulus belt, RetroSky; the realistic cloud deck, cut out, hung over
   // the top of an upright phone's picture as dripping blobs, so it is hidden while this style shows)
@@ -1148,9 +1151,9 @@ export class RetroStyle {
     this.renderer.getDrawingBufferSize(U.uRetroRes.value);
     const pr = this.renderer.getPixelRatio();
     U.uRetroMarks.value.set(this.options.marks[0] * pr, this.options.marks[1] * pr);
-    this.pass.mat.uniforms.uLift.value.copy(this.lift);
+    this.pass.mat.uniforms.uLift.value.copy(this.lift); U.uRetroShadowBare.value = this.bare;
     this.pass.render(this.renderer, scene, camera);
-    this.pass.mat.uniforms.uLift.value.set(0, 0);           // (the second views, renderRect, are as they were)
+    this.pass.mat.uniforms.uLift.value.set(0, 0); U.uRetroShadowBare.value = 0;   // (the second views, renderRect, are as they were)
   }
 
   // a second camera's view (the game's sky camera) through the same pass, into the square of the screen the caller set

@@ -12,6 +12,7 @@ import { walkingPhone, walkingLean } from '../../game/render/budget';
 // On every preset: the mountains with form, the retro look's clouds, and golden hour's warm sky (lot57/sky.ts), the
 // umbrellas' undersides lit (mats.ts CANOPY).
 // The page (main.ts) keeps its presets' other settings (people, parked cars, pixel ratio); this owns the frame.
+import { STEP_LIFT_GLSL, STEP_LIFT, STEP_GLARE } from '../../game/CabinStep';
 import * as THREE from 'three';
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../engine/venue-targets';
 import { venueBuffers } from '../engine/venue-resolution';
@@ -21,7 +22,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { Toon, RetroPass } from './retro';
+import { Toon, RetroPass, STEP_LOOK } from './retro';
 import { TICKS, RIM_GAIN, CANOPY, GLOW } from './mats';
 import { setAnisotropy } from './surfaces';
 import { SkyDress } from './sky';
@@ -44,10 +45,11 @@ const SUN_GOLD = new THREE.Color(1.0, 0.8, 0.56), HEMI_GOLD = new THREE.Color(1.
 // a photographer's finish in display space: a soft vignette, a touch of contrast, warm highlights and cool shadows
 // (stronger after dark, when the string lights and the blue hour do most of the work)
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uVig: { value: 0.22 }, uSplit: { value: 0.04 }, uAspect: { value: 1 }, uGold: { value: 0 }, uPunch: { value: 0 } },
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uVig: { value: 0.22 }, uSplit: { value: 0.04 }, uAspect: { value: 1 }, uGold: { value: 0 }, uPunch: { value: 0 }, uStep: { value: new THREE.Vector2() } },
   vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
-uniform sampler2D tDiffuse; uniform float uVig, uSplit, uAspect, uGold, uPunch; varying vec2 vUv;
+uniform sampler2D tDiffuse; uniform float uVig, uSplit, uAspect, uGold, uPunch; varying vec2 vUv; uniform vec2 uStep;
+${STEP_LIFT_GLSL}
 void main() {
   vec4 c = texture2D( tDiffuse, vUv );
   float l = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -59,6 +61,7 @@ void main() {
   { float lm = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); c.rgb = mix( vec3( lm ), c.rgb, 1.0 + 0.1 * uPunch ); }
   vec2 p = ( vUv - 0.5 ) * vec2( uAspect, 1.0 );
   c.rgb *= 1.0 - uVig * smoothstep( 0.35, 1.1, length( p ) * 1.25 );
+  if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as on Low)
   gl_FragColor = c;
 }`,
 };
@@ -72,6 +75,7 @@ export class Look {
   private retro: RetroPass | null = null;
   readonly toon: Toon;
   private night = 0;
+  private aoK = 1;
   /** the low sun's warmth (0 none .. 1 the sun within a few degrees of the horizon), measured each frame */
   gold = 0;
   private _sd = new THREE.Vector3();
@@ -164,7 +168,7 @@ export class Look {
         // between the chairs, under the canopies (nearly two metres' reach, weighted to what's close, the occluders
         // taken as thick, no fall-off with distance along a sample's path, the result raised to 2.2: three's
         // defaults left only the table legs dark in this yard)
-        g.blendIntensity = 1;
+        g.blendIntensity = this.aoK;
         g.updateGtaoMaterial({ radius: 2.0, distanceExponent: 1.3, thickness: 6, scale: 2.2, distanceFallOff: 0, samples: 16 });
         const hide = g.overrideVisibility.bind(g), far = this.noAO, mir = () => this.mirror?.mesh;
         g.overrideVisibility = () => { hide(); for (const o of far) o.visible = false; const m = mir(); if (m) m.visible = false; };
@@ -251,7 +255,7 @@ export class Look {
       this.bloom.radius = ultra ? 0.5 : 0.55;
     }
     if (this.grade) { this.grade.uniforms.uVig.value = 0.16 + 0.14 * k; this.grade.uniforms.uSplit.value = 0.025 + 0.035 * k; }
-    if (this.gtao) this.gtao.blendIntensity = 1 - 0.2 * k;
+    if (this.gtao) this.gtao.blendIntensity = this.aoK = 1 - 0.2 * k;
   }
 
   /** draw the frame: the retro pass, or the composer (the people's light and the flickers first) */
@@ -265,7 +269,8 @@ export class Look {
     this.sunAlt = +(Math.asin(THREE.MathUtils.clamp(sd.y, -1, 1)) * 180 / Math.PI).toFixed(2);
     const day = this.sun.color.r > this.sun.color.b && this.sun.intensity > 0.3;
     this.gold = day ? THREE.MathUtils.smoothstep(0.42 - sd.y, 0, 0.32) : 0;
-    if (this.grade) this.grade.uniforms.uGold.value = this.gold;
+    if (this.gtao) this.gtao.blendIntensity = this.aoK * (1 - STEP_LOOK.k);   // (the step out of the car: the drive's ground has no such shade)
+    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare); }
     this.placeSpots();
     // golden hour's light for this frame only (Environment's own colours are put back after the frame): the low sun
     // a deeper amber and the sky's light warmer, as the warmed sky shows

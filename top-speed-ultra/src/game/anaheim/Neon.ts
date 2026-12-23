@@ -555,7 +555,10 @@ export class NeonSigns {
           gl_FragColor = vec4(vTint * a * 1.7, 1.);
         }`,
       // (two-sided: the quad turns to the camera in the plane of the road, so from above it can face either way)
-      side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true,
+      // (added light, the frame's alpha left alone: the bloom reads luminance x alpha, and plain additive blending put another
+      // whole 1 there, so the wet road under every streak bloomed at twice its light: a pink glare in the rain)
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: true, fog: false, clipping: true,
     });
     glint.name = 'anaheim-wet-streaks';
