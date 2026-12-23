@@ -34,7 +34,7 @@ the canister driver changes lane for traffic, "hiding costs more each time" at H
 through a bend; it lost it for half a second and ran into it. `max-heat`: starts from the bar, not the old clock. `regression`: the pursuit checks for the bar in place of the 30 s steps.
 
 **Run on the finished code (b44d905a, tonight's update joined, one-file page 17,355,756 bytes):** pursuit 21/21, survival 8/8, abilities 25/25, modes 28/28, nav-hud 3/3 (twice), phone 51/52,
-pursuit-crazier 55/55, ground-show 22/22, pursuit-air 9/9, ground-sound, anaheim-stubs, max-heat-street (40 drives), anaheim-pursuit (both routes escaped, no crash), transitions,
+pursuit-crazier 55/55, ground-show 22/22, pursuit-air 9/9, ground-sound, anaheim-stubs, max-heat-street (60 drives), anaheim-pursuit (both routes escaped, no crash), transitions,
 notices 32/32, traffic-deadlock 14/14, phone-budget normal and Ultra (no page errors). The 200 runs a driver were run before the last join and before the one-line fix to the police that are only seen; neither touches the chase.
 **Fails:** phone "menu cars: with no canvas memory left": the scene behind the menu 0.143, the limit is 0.15. Not from Pursuit: the neon entry below has it at 0.141 without the neon menu too.
 
