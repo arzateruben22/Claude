@@ -36,6 +36,7 @@ export const K = {
 // and its ring.
 export class KitBuilder {
   readonly rec: number[][][] = FAMILIES.map(() => [[], [], []]);
+  slim = false;
   private static readonly paints = new Map<number, THREE.Color>();   // (a colour is turned to linear once a session)
   /** (pass 4) a person: its walk's start, height and heading, its size (1 = 1.75 m), and the seven codes of Crowd.ts */
   person(ring:number, x:number, y:number, z:number, size:number, yaw:number, dress:number, signA:number, signB:number, bits:number, len:number, phase:number, lamp:number) {
@@ -44,6 +45,9 @@ export class KitBuilder {
   }
   /** a box-like piece: centre, size along its own x (w), y (h) and z (d), turned `yaw` about y (Batch.box's angle) */
   put(f:number, ring:number, x:number, y:number, z:number, w:number, h:number, d:number, yaw:number, colour:number, kind:number, emit = 0, seed = 0, rim = 0) {
+    // (neon pass 5: a side street's low house keeps its walls, signs and lit windows; its small parts only near by, its
+    // pipes, brackets and sills not at all: the street's triangle and box limits)
+    if (this.slim) { if (ring === 2) return; if (ring === 0 && kind !== K.BLOCK && kind !== K.SIGN && kind !== K.LED && kind !== K.LIGHTBOX && kind !== K.SHOPBACK) ring = 1; }
     const c = Math.cos(yaw), s = Math.sin(yaw);
     let col = KitBuilder.paints.get(colour); if (!col) KitBuilder.paints.set(colour, col = new THREE.Color(colour));
     // (column-major: local x -> (c, 0, -s), local z -> (s, 0, c), as THREE's rotation.y)
@@ -134,6 +138,11 @@ const BLOCK_DETAIL = `
   if (N.y < -0.5) shade *= 0.55;                  // undersides in their own shadow
   else if (N.y > 0.5) shade *= 1.08;
   float front = step(0.5, N.z);
+  // (the shaded fronts by day) the black iron of the shop fronts is painted: one colour a stretch of 11 m, by day off Retro
+  float dayS = (1. - urbanDusk) * (1. - urbanNight) * (1. - step(0.5, urbanRetro)), sp = vKitShop;
+  vec3 paintD = sp < 0.18 ? vec3(0.055, 0.24, 0.26) : sp < 0.34 ? vec3(0.36, 0.085, 0.07) : sp < 0.52 ? vec3(0.62, 0.55, 0.42) : sp < 0.68 ? vec3(0.085, 0.14, 0.32) : sp < 0.84 ? vec3(0.12, 0.26, 0.14) : vec3(0.54, 0.32, 0.08);
+  float iron = dayS * (1. - smoothstep(0.05, 0.11, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))));
+  if ((kind > 1.5 && kind < 2.5) || (kind > 9.5 && kind < 11.5) || (kind > 21.5 && kind < 22.5) || (kind > 23.5 && kind < 24.5)) diffuseColor.rgb = mix(diffuseColor.rgb, kind > 9.5 && kind < 10.5 ? mix(paintD, vec3(0.42, 0.43, 0.44), 0.55) : paintD, 0.85 * iron);
   float glowK = 0.;
   vec3 glowC = diffuseColor.rgb, kitGlow = vec3(0.);
   if (kind < 1.5) {                               // ledge, cornice: a moulding line along the front, painted a step lighter
@@ -223,10 +232,12 @@ const BLOCK_DETAIL = `
     float far_ = length(vKitE), fine = 1. - smoothstep(25., 60., far_), nw = max(1., floor(S.x / 1.5 + 0.5));
     vec3 ry = normalize(-vKitE);
     vec3 room = rShop(q + vec2(0., 0.55), vec3(ry.x, ry.y, max(-ry.z, 0.08)), S.x, kHash(seed + 5.), rim, fine);
-    room *= mix(vec3(1., 0.86, 0.70), rim * 1.5 + 0.08, 0.32);   // (the canyon: rooms in warm and coloured light, not white ones)
+    room *= mix(vec3(1., 0.86, 0.70), rim * 1.5 + 0.08, mix(0.32, 0.10, dayS));   // (the canyon: rooms in warm and coloured light, not white ones)
     float bar = max(kLine(min(e.x, e.y), 0.05), max(kLine(abs(fract(q.x / S.x * nw + 0.5) - 0.5) * S.x / nw, 0.025), kLine(abs(q.y - S.y * 0.78), 0.022)));
-    diffuseColor.rgb = mix(room * 0.35, vec3(0.03, 0.034, 0.04), bar);
-    glowK = front * (1. - bar) * 1.25; glowC = room;
+    diffuseColor.rgb = mix(room * 0.35, mix(vec3(0.03, 0.034, 0.04), paintD, 0.8 * dayS), bar);
+    // (by day the lights are up inside, and the pane carries the sunlit street over the way, more at a glance)
+    float paneF = 0.05 + 0.75 * pow(1. - clamp(-ry.z, 0., 1.), 4.);
+    glowK = front * (1. - bar) * 1.25; glowC = room * (1. + 0.9 * dayS) + dayS * paneF * 1.6 * mix(vec3(0.50, 0.42, 0.33), urbanSky, smoothstep(0.02, 0.25, ry.y));
   } else if (kind < 22.5) {                       // a sill and stall riser
     shade *= 1. - 0.25 * front * kLine(abs(P.y - S.y * 0.4), 0.01);
   } else if (kind < 23.5) {
@@ -275,6 +286,9 @@ const BLOCK_DETAIL = `
     } else {                 // a bright panel, dark letters
       paint_ = mix(hue * 0.6, vec3(0.02), ink); glow_ = mix(hue * wash * 0.95, vec3(0.01), ink);
     }
+    // (by day the dark panels are enamel in the sign's own colour, the tubes and letters pale on it)
+    vec3 enamel = hue * min(1., 0.13 / max(dot(hue, vec3(0.2126, 0.7152, 0.0722)), 0.04)) + 0.012;
+    if (mk < 2.5 || (mk > 4.5 && mk < 5.5)) { paint_ = mix(paint_, mix(enamel, vec3(0.86, 0.82, 0.74), ink), 0.9 * dayS); glow_ = mix(glow_, enamel * 1.5 * (1. - ink) + mix(pale, hue, 0.25) * 2.2 * ink, 0.9 * dayS); }
     float shadeIn = smoothstep(0., 0.10, er) * 0.5 + 0.5;
     paint_ *= shadeIn; glow_ *= mix(shadeIn, 1., ink);
     glow_ = mix(glow_, hue * 0.35, cheek); paint_ = mix(paint_, vec3(0.05), cheek);
@@ -408,7 +422,7 @@ const BLOCK_DETAIL = `
   float sunset = urbanDusk * (1. - smoothstep(0.12, 0.5, kNight)) * smoothstep(-0.06, 0.02, vKitSun.y);
   // (step 4) by day a front in the shade still has the sunlit street and the sky before it: its bounce, warm low, cool high
   if (kind > 25.5 && kind < 26.5) kGlow += (1. - open26) * diffuseColor.rgb * mix(vec3(1.00, 0.86, 0.68), vec3(0.62, 0.70, 0.84), smoothstep(2., 24., vKitH)) * max(vKitSun.y, 0.) * (1. - urbanDusk) * (urbanRetro > 0.5 ? 0.35 : 1.);
-  else kGlow += diffuseColor.rgb * vec3(0.46, 0.42, 0.40) * max(vKitSun.y, 0.) * (1. - urbanDusk) * (urbanRetro > 0.5 ? 0.25 : 1.) * step(abs(N.y), 0.7);
+  else kGlow += diffuseColor.rgb * mix(vec3(0.46, 0.42, 0.40), vec3(0.95, 0.84, 0.70), dayS) * max(vKitSun.y, 0.) * (1. - urbanDusk) * (urbanRetro > 0.5 ? 0.25 : 1.) * step(abs(N.y), 0.7);
   vec2 sunH = normalize(vKitSun.xz + 1e-5); float warmK = max(0., dot(N.xz, sunH));
   warmK = (urbanRetro > 0.5 ? step(0.25, warmK) * 0.7 : warmK) * mix(0.35, 1., smoothstep(1.5, 6., vKitH));
   kGlow += sunset * warmK * (diffuseColor.rgb * 1.35 + 0.05) * vec3(1.0, 0.50, 0.20) * (1. - 0.6 * min(1., dot(kGlow, vec3(0.6))));   // (review repair: 1.0 -> 1.35 at night, so the lit pieces stand off the wall)
@@ -434,7 +448,9 @@ const AWNING_DETAIL = `
   vec3 kSpill = diffuseColor.rgb * 0.12 * kNight;
   // the shop's light on the underside after dark, a marquee's lit edge
   vec3 kGlow = vec3(1., 0.8, 0.55) * under * 0.35 * vKit.y * kNight
-    + rim * step(32.5, kind) * kLine(abs(vKitL.y + 1.16), 0.07) * 1.6 * kNight;
+    + rim * step(32.5, kind) * kLine(abs(vKitL.y + 1.16), 0.07) * 1.6 * kNight
+    // (by day the cloth lets the light through)
+    + diffuseColor.rgb * mix(0.35, 0.8, under) * (1. - urbanDusk) * (1. - kNight) * (1. - step(0.5, urbanRetro));
 `;
 const PARKED_DETAIL = `
   vec3 P = vKitL; float part = vPart;
@@ -460,7 +476,7 @@ function kitMaterial(family:number, u:KitUniforms) {
     sh.uniforms.urbanMotion = u.look.motion; sh.uniforms.urbanRain = u.look.rain; sh.uniforms.urbanDetail = u.detail;
     sh.uniforms.urbanDusk = u.look.dusk; sh.uniforms.urbanSky = u.look.sky; sh.uniforms.urbanSun = u.look.sun; sh.uniforms.urbanSigns = u.signs ?? { value: null };
     mirrorUniforms(sh);
-    sh.vertexShader = `attribute vec4 kitInfo; varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL, vKitE, vKitSun; varying float vPart, vKitH;
+    sh.vertexShader = `attribute vec4 kitInfo; varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL, vKitE, vKitSun; varying float vPart, vKitH, vKitShop;
       uniform float urbanClock, urbanMotion, urbanNight, urbanRain; uniform vec3 urbanSun;
       ${family === F_PARKED ? 'attribute float part;' : ''}\n` + sh.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -469,17 +485,17 @@ function kitMaterial(family:number, u:KitUniforms) {
         vKitP = position * vKitS;
         ${family === F_BLOCK ? `{ mat4 kM = modelMatrix * instanceMatrix; vec3 kE = cameraPosition - (kM * vec4(position, 1.)).xyz, kX = normalize(kM[0].xyz), kY = normalize(kM[1].xyz), kZ = normalize(kM[2].xyz);
           vKitE = vec3(dot(kE, kX), dot(kE, kY), dot(kE, kZ)); vKitSun = vec3(dot(urbanSun, kX), dot(urbanSun, kY), dot(urbanSun, kZ)); }` : 'vKitE = vKitSun = vec3(0.);'}
-        vKitH = (instanceMatrix * vec4(position, 1.)).y;
+        vKitH = (instanceMatrix * vec4(position, 1.)).y; { vec2 sh = floor(instanceMatrix[3].xz / 11.); vKitShop = fract(sin(dot(sh, vec2(12.9898, 78.233))) * 43758.5453); }
         ${family === F_PARKED ? 'vPart = part;' : 'vPart = 0.;'}`);
     sh.fragmentShader = MIRROR_PARS + `uniform float urbanNight, urbanRetro, urbanClock, urbanMotion, urbanDusk; uniform bool urbanDetail; uniform vec3 urbanSky; uniform sampler2D urbanSigns;
-      varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL, vKitE, vKitSun; varying float vPart, vKitH;
+      varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL, vKitE, vKitSun; varying float vPart, vKitH, vKitShop;
       ${COMMON} ${family === F_BLOCK ? ROOMS_GLSL : ''}\n` + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${family === F_BLOCK ? BLOCK_DETAIL : family === F_AWNING ? AWNING_DETAIL : PARKED_DETAIL}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill * (1. - 0.6 * urbanMirrorPass) + kGlow;\n diffuseColor.rgb *= 1. - 0.75 * urbanMirrorPass;')
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>' + MIRROR_OUT);
   };
-  mat.customProgramCacheKey = () => 'anaheim-kit-' + family;
+  mat.customProgramCacheKey = () => 'anaheim-kit-day2-' + family;
   return mat;
 }
 

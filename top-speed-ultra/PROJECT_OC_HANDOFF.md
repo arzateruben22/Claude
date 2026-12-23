@@ -9,6 +9,24 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Where things stand · December 23, 2026, 7:50 AM PT
+
+Live: v105 (neon cabin and side streets, shop fronts by day, V&V's hedge and lot). `claude/pursuit-one` holds all of it.
+**Approved by the owner this morning:** the neon look; Luna, after realistic hands with gold and diamond rings; Chad's realistic
+hands and diamond watch (`claude/luna-2026-12-22`, in work). ChatGPT's stadium and sign (PR #63) are already in the game.
+**Waiting on the owner:** the loop track (`claude/pursuit-loop-2026-12-23`, in review); whether Autopilot's points count toward the
+best score (they do now).
+**In work:** OC Halo, then OC Monarch (`claude/halo-2026-12-23`); door polish (`claude/doors-polish-2026-12-23`: the swap's background,
+the GT's door, the Rovente's chase camera, the door card); Disney Way and Chapman by day, V&V's dark pines
+(`claude/better-clothes-2026-12-22`); the Ultra stutter in Pursuit (Pursuit chat).
+**Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
+
+## Neon pass 5: tested, ready to merge · December 23, 2026 · `claude/neon-pass5-2026-12-23`
+
+Neon light in the cabin, low houses on the side streets, the blossom in colour, the LED board held still in the day check. Game code
+37e4c864, on v104. Results: end of `PROJECT_OC_PROGRESS.md`. The triangle limits are nearly used up (Retro 14.8 of 15 %, Ultra 43.7 of 45 %):
+the next street pass must take something out before it adds. A real iPhone must still show the cabin's light at speed.
+
 ## Neon Anaheim: joined and tested · December 23, 2026 · `claude/neon-anaheim-2026-12-22`
 
 **Live as v102 (3:10 AM PT).** Results, what the tests found and what is left: end of `PROJECT_OC_PROGRESS.md`. Pictures: `control/gfx/neon-anaheim-2026-12-22/`.
@@ -113,6 +131,10 @@ Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/be
 `control/onfoot/better-clothes-2026-12-22/` and the PROGRESS entry of the same time. Done: the six sets, the wheel, the Wardrobe, the case reveal, one review, one repair.
 Also done after the owner's yes: Orange Grove, Pier Club, Santa Ana and High Tide in the game, both fits (Muse for the women only), one review, one repair (PROGRESS, same entry; pictures `control/onfoot/new-outfits-2026-12-22/`).
 Left: merge and release (the joining chat; redeploy the Supabase functions with it, the item list is shared); a real iPhone.
+
+
+
+
 
 ## Pursuit drops: who and what (2026-12-22, 2:55 PM PT)
 
@@ -1908,6 +1930,7 @@ real phone; the two numbers to tune by hand are `LINE.tau` and `LINE.g` in `Phys
 off, the car follows gentle freeway bends by itself, and under about 30 % stick on a straight it slides over without
 turning.
 
+
 > The owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
 > playable." This replaces the owner's 2026-12-15 deferral of the fast-turn prompt below; read it and
 > `owner-refs/briefs/fast-turn-2026-12-15.md` (causes: `maxDelta()` under 1 deg of lock past 120 mph, the arcade ESC's
@@ -2110,6 +2133,7 @@ Fable prompt — paste into a Fable 5.1 session on `arzateruben22/claude`, branc
 > and data, and the honest labels in the game until it ships. Then a phased plan with the smallest playable slice
 > (e.g. text-only presence of friends on the same freeway) and its proof. Do not build or claim anything live before
 > the owner approves the design and the hosting it needs. Log in `PROJECT_OC_PROGRESS.md`.
+
 
 ### Fable prompt: Chad's face and suit toward his sheets (queued 2026-12-01 ~8:30 PM PT by the people pass 3)
 
@@ -2688,6 +2712,7 @@ the GLB car's phone memory budget and the physics/collision coupling on Fable (o
 > 2-6 with a time and usage estimate per phase, and wait for my go. One phase at a time, before/after renders each
 > time, flag geometry that needs manual modeling, free tools only.
 
+
 ### Pre-launch tweak list (owner, 2026-11-24; the owner adds to this after the menu/garage + shard update)
 
 1. **(Moved into the UI batch, claude/ui-batch, at the owner's request 2026-11-24 ~10:50 PM PT.) ABS | TCS: no switches; the handling setting decides** (owner, 2026-11-24: "I think we should take off the abs and
@@ -3059,6 +3084,7 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
 - Steering rework: Fable-class; prompt in `owner-refs/briefs/brief-steer.md`; work on `claude/wip-steer`.
 - Drivers menu: `owner-refs/briefs/brief-drivers.md`. Chad hero pass with sunglasses: `owner-refs/briefs/brief-hero.md`,
   branch `claude/chad-hero`. Cast GLB: Fable queue above, `owner-refs/briefs/brief-castglb.md`.
+
 
 ### OC Hypercar to the owner's four references: two lanes paused 2026-11-23 (resume in a fresh chat)
 

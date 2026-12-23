@@ -259,6 +259,8 @@ export class District {
     this.mat.needsUpdate=true;
   }
   private readonly active = new Map<number,THREE.Mesh>();
+  /** the tiles standing now (CabinNeon reads their signs) */
+  get tiles():ReadonlyMap<number,THREE.Mesh> { return this.active; }
   private readonly wanted = new Set<number>();
   // The stadium is visible beyond the ordinary tile window. Carry it in one
   // resident batch, moving it only when that batch leaves the window.

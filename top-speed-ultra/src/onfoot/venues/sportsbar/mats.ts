@@ -5,7 +5,7 @@
 // c the interior; setBarNight() sets their levels.
 import * as THREE from 'three';
 import * as T from '../../engine/tex';
-import { GLOW, glowify } from '../../engine/mats';
+import { GLOW, glowify, stepGround, stepPaint } from '../../engine/mats';
 import * as Props from '../../../game/road/props';
 import { ground } from '../../../game/textures';
 import { wordmarkTex, bladeTex, testCardTex, signsAtlas, barFloorTex, barConcreteTex } from './tex';
@@ -17,11 +17,37 @@ const WARM_A = new THREE.Color(1.0, 0.7, 0.42);      // the pergola's warm linea
 const WARM_B = new THREE.Color(1.0, 0.86, 0.68);     // 3000 K LED street and lot heads
 const WARM_C = new THREE.Color(1.0, 0.8, 0.6);       // 2700 K pendants inside
 
+/** foliage: both faces of a leaf card take the light by the normal it was given (which points out of the plant). The
+ *  double-sided flip lit every card seen from behind from below, so the pines and the hedges' tufts were near black */
+function leafLight<M extends THREE.Material>(m: M): M {
+  const own = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    own(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#undef DOUBLE_SIDED\n#include <normal_fragment_begin>');
+  };
+  m.customProgramCacheKey = () => key + '|leaf';
+  return m;
+}
+/** a lamp's pool on the asphalt: added light, but by the ground's own texture, and flattened in its middle (which had
+ *  gone to plain white) while its far edge is lifted, so the crossing by the door stays as bright (tests/vv-court.mjs) */
+function litGrain(grain: THREE.Texture, o: THREE.MeshBasicMaterialParameters) {
+  const m = new THREE.MeshBasicMaterial(o);
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uGrain = { value: grain };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGrain;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position.xz / 6.0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uGrain;\nvarying vec2 vGrain;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= 1.75 / pow( 1.0 + 138.0 * diffuseColor.a * diffuseColor.a, 0.6 );\ndiffuseColor.rgb *= mix( 1.0, clamp( texture2D( uGrain, vGrain ).g / 0.068, 0.35, 1.9 ), 0.55 );');
+  };
+  m.customProgramCacheKey = () => 'bar-pool-grain';
+  return m;
+}
+
 export function makeBarMats() {
   const std = (o: THREE.MeshStandardMaterialParameters) => glowify(new THREE.MeshStandardMaterial({ vertexColors: true, ...o }));
   const offset = <M extends THREE.Material>(m: M, f: number): M => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f * 2; return m; };
   const g = ground();
   const concreteMap = barConcreteTex();                // (S4's second repair: the bar's own, finer grain)
+  const asphaltMap = T.asphaltTex();                  // (shared with the lamps' pools, which light its grain)
   const blade = bladeTex(), card = testCardTex(), atlas = signsAtlas(), word = wordmarkTex();
   const m = {
     // the ground plane under everything (one 3200 m quad) is pushed back in depth: the lot's asphalt lies 4.2 cm over
@@ -30,9 +56,9 @@ export function makeBarMats() {
     // (VV pass 4: the game's dry-grass ground under a khaki tint read as a mustard field at Low, in the foreground of
     // the view from the lot; the owner's lot photos have green lawn strips and hedges round the paving) a sage tint
     ground: offset(new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, color: 0x8fa880, roughness: 1 }), 4),
-    asphalt: offset(std({ map: T.asphaltTex(), roughness: 0.9 }), -1),
+    asphalt: stepGround(offset(std({ map: asphaltMap, roughness: 0.9 }), -1), 'bar'),
     concrete: std({ map: concreteMap, roughness: 0.86 }),
-    marking: offset(std({ roughness: 0.65 }), -4),
+    marking: stepPaint(offset(std({ roughness: 0.65 }), -4)),
     tilt: std({ map: T.tiltupTex(), roughness: 0.88 }),
     plainWall: std({ roughness: 0.9 }),
     roofs: std({ roughness: 0.92 }),
@@ -69,7 +95,7 @@ export function makeBarMats() {
     plant: std({ roughness: 0.85, side: THREE.DoubleSide }),
     // (vv-look r3) the HD-and-Ultra greenery's leaf atlas (leaves.ts): clipped hedge faces, needle, photinia and olive
     // sprays; alpha-tested, both sides, a little glossy
-    leaves: std({ map: leafAtlasTex(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.72 }),
+    leaves: leafLight(std({ map: leafAtlasTex(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.72 })),
     // (Vega & Vinnie's patio, HD and Ultra) the bistro chairs' black perforated steel: alpha-tested holes, both sides
     mesh: std({ map: perforatedTex(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.35 }),
     flame: new THREE.MeshStandardMaterial({ color: 0x30140a, emissive: 0xff7a2a, emissiveIntensity: 0 }),
@@ -78,9 +104,9 @@ export function makeBarMats() {
     // warm after dark by their own baked glow (venue.ts), not one flat emissive for every pane
     window: std({ roughness: 0.07, metalness: 0.7, envMapIntensity: 1.25 }),
     glow: new THREE.PointsMaterial({ map: T.glowTex(), size: 2.4, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xfff0d8, opacity: 0 }),
-    // Warm-white spill on asphalt. Keep the half-strength falloff and amber
-    // lamp cores, with enough green and blue for the door crossing at night.
-    pool: new THREE.MeshBasicMaterial({ map: T.poolTex(), color: 0xffedc4, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
+    // Neutral-white spill on asphalt (2026-12-23: a flat cream one read as sand at night), under the amber lamp cores;
+    // litGrain keeps the asphalt's own grain in it and holds its middle back.
+    pool: litGrain(asphaltMap, { map: T.poolTex(), color: 0xeef1f6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
     blob: new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: T.blobTex(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }),
     dots: new THREE.MeshBasicMaterial({ color: 0xc3f23a, transparent: true, opacity: 0.7, depthWrite: false }),
     // the I-5's lamps: soft streaks (S4's repair; their brightness by mode is look.ts's)

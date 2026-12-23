@@ -9,6 +9,7 @@ import { SPAWN_BACK, SPAWN_SIDE } from '../onfoot/engine/lot-arrival';
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
+import { CabinNeon } from './anaheim/CabinNeon';
 import { ACTIVITY_ROUTES } from './anaheim/ActivityRoutes';
 import { ActivityRun, activityBest, type ActivityView } from './anaheim/Activities';
 import { shareImage } from '../ui/runCard';
@@ -122,7 +123,7 @@ import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { CabinStep, STEP_LIFT, STEP_GLARE } from './CabinStep';
+import { CabinStep, STEP_LIFT, STEP_GLARE, STEP_LIFT_GLSL, STEP_U } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
@@ -410,6 +411,11 @@ interface StageShow { trim: CarFinish; car: string; paint: number; std: boolean;
  *  rims (its saved ones when unset). `own`: the car you drive shows its equipped garage lighting. `fit`: a body fitted to
  *  it (the OC Vespera) covers it, as it does on the road */
 export interface CarLook { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle; own?: boolean; fit?: boolean }
+/** stepping out, the cabin is drawn through its open doorway until the eye is this far past the skin, metres: past the
+ *  swap, so the cockpit you just left never turns into the outside view's stand-ins while you look along the car. The
+ *  Vespera (a coach-built body whose seat view is its donor's cabin) turns into its own body and cabin on the way,
+ *  before the swap: the walking pages park that one */
+const CABIN_TILL = 1, COACH_TILL = 0.16;
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
   /** a phone or a desktop (render/budget.ts): a phone takes the memory caps on High and Ultra */
@@ -1228,6 +1234,7 @@ export class Game {
   // beyond aoTrafficNear of your car (applyQuality)
   aoFar = 200;
   aoTrafficNear = 60;
+  private readonly stepLift = { value: new THREE.Vector2() };   // the output pass's lift during the step out of the car
   private outputSat: THREE.IUniform<number> | null = null;   // the output pass's saturation, under cloud
   private grade: ReturnType<typeof addUltraGrade> | null = null;   // Ultra's grade: vignette, edge aberration, film grain
   private settings: Settings;
@@ -1277,6 +1284,7 @@ export class Game {
   readonly probe = new ReflectionProbe(256, () => this.env.reflectionFilter());
   /** how far in the district's night the car is (0 on the freeway and by day), set with the city's grade */
   private cityNight = 0;
+  private readonly cabinNeon = new CabinNeon();
   probeOff = false;                  // (tests and the before/after frames: the sky's map on the car, as before)
   private probeEvery(): number {
     if (this.probeOff || !this.composer || !this.live.bloom || this.style) return 0;
@@ -3529,9 +3537,12 @@ export class Game {
       const out = new OutputPass(), sat: THREE.IUniform<number> = { value: 1 };
       if (q.grade) this.grade = addUltraGrade(out, size);
       (out.uniforms as Record<string, THREE.IUniform>).saturation = sat;
+      (out.uniforms as Record<string, THREE.IUniform>).stepK = this.stepLift;   // (the step out of the car: Retro's own lift, in display colour)
       out.material.fragmentShader = out.material.fragmentShader
         .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\n\t\tuniform float saturation;')
-        .replace('// tone mapping', 'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, saturation);\n\t\t\t// tone mapping');
+        .replace('// tone mapping', 'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, saturation);\n\t\t\t// tone mapping')
+        .replace('void main() {', STEP_LIFT_GLSL + '\nuniform vec2 stepK;\nvoid main() {')
+        .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n}');
       c.addPass(out); this.outputSat = sat;
       this.composer = c;
     }
@@ -4618,6 +4629,9 @@ export class Game {
     EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !(this.input.c.lookBack && !this.tag) && !this.crossing?.active ? 1 : 0;
     if (EYE.value && this.env.daylight < 0.3 && this.driving !== 'vela-e') EYE.value += 3 * this.airShow.onCar;   // (Air One's searchlight on the hood in front of you; the Vela E's paint reads this by day and in its bloom too)
     NEON.value = this.cityNight; GOLD.value = this.loop.gleam;
+    // (neon pass 5) and the signs' light in the cabin, from the seat, for this render only
+const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   // (as the cabin's own light: after dusk, not at sunset)
+    if (seat && step !== 2 && dark > 0.01 && streets && this.car.cabin) this.cabinNeon.update(streets.tiles, streets.group, this.car.cabin, dark, dt);
     // Neon pass 2: the wet street's mirror (the lights turned over about the ground), on the composer presets while
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
@@ -4628,14 +4642,18 @@ export class Game {
       else if (!this.composer && mirror.target) mirror.dispose();   // Retro: no target is kept for a mirror it never draws
       else mirror.off();
     }
+    // the step out of the car: the darks' lift, the glare and the ground's plain tone, on every preset that has a last pass
+    const step2 = this.crossing?.active ? this.crossing : null, lift = step2 ? STEP_LIFT * step2.adapt : 0, glare = step2 ? STEP_GLARE * step2.glare : 0;
+    STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
     if (this.composer) {
       const c = this.composer;
+      this.stepLift.value.set(lift, glare);
       c.render(dt);
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
-    } else if (this.style) { const c = this.crossing?.active ? this.crossing : null; this.style.lift.set(c ? STEP_LIFT * c.adapt : 0, c ? STEP_GLARE * c.glare : 0); this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
-    EYE.value = 0; NEON.value = 0; GOLD.value = 0;
+    } else if (this.style) { this.style.lift.set(lift, glare); this.style.bare = STEP_U.bare.value; this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
+    EYE.value = 0; NEON.value = 0; GOLD.value = 0; this.cabinNeon.off();
     if(clipped) {
       clipped.clipTiles(null);
       sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder; if (hills) hills.renderOrder=filmOrder;
@@ -5501,14 +5519,14 @@ export class Game {
   private cabinSun() { const o = this.cabinSunO, e = this.env; o.dir = e.sunDir; o.color = e.sun.color; o.sky = e.hemi.color; o.intensity = e.sun.intensity; o.skyIntensity = e.hemi.intensity; return o; }
   // (Drive on with the chase camera: the rig stands where it stopped while you are on foot, and swings in behind the car
   // again as it wakes, 9 m/s at first; so the step ends beside it, not on it. The view leaves the step's last place, kept
-  // with the car, for the live rig over a second, driving or not)
+  // with the car, for the live rig over a second and a half, driving or not)
   private chaseHome: { p: THREE.Vector3; q: THREE.Quaternion; car: THREE.Vector3; fov: number; t: number } | null = null;
   private updateCamera(dt: number) {
     this.placeCamera(dt);
     const j = this.chaseHome, c = this.camera, car = this.car.root.position;
     if (!j || this.crossing?.active) return;
     if (this.view3() !== 'chase' || this.photo || j.p.distanceToSquared(c.position) > 400) { this.chaseHome = null; return; }
-    j.t = Math.min(1, j.t + Math.min(dt, 1 / 16));
+    j.t = Math.min(1, j.t + Math.min(dt, 1 / 16) / 1.5);
     const k = j.t * j.t * (3 - 2 * j.t);
     j.p.add(car).sub(j.car); j.car.copy(car);                       // (it goes along with the car)
     c.position.lerpVectors(j.p, c.position, k); c.quaternion.slerpQuaternions(j.q, c.quaternion, k);
@@ -6292,7 +6310,7 @@ export class Game {
   private stepSide() {
     if (this.stepW?.car !== this.driving) { const P = shapeFor(this.driving as CarId); this.stepW = { car: this.driving, W: curve(P.WP), card: P.cabinW }; }
     const p = this.car.root.worldToLocal(this.tmpV.copy(this.camera.position)), x = -p.x;
-    return x > this.stepW.W(p.z) + 0.03 ? 2 : x > this.stepW.card - 0.02 ? 1 : 0;
+    return x > this.stepW.W(p.z) + (this.car.coach ? COACH_TILL : CABIN_TILL) ? 2 : x > this.stepW.card - 0.02 ? 1 : 0;
   }
   private setDoor(c: CabinStep) {
     const d = this.car.door; if (!d) return;
@@ -6307,7 +6325,7 @@ export class Game {
   /** test hook: the driver's door now (kind, opening, hinge angle, how far its rear corner rose / stands out) */
   carDoor() { return this.car.door?.state() ?? null; }
   /** test hook: the door's clipping report (preview/car-doors.ts doorClearance) for the car you drive */
-  doorCheck() { const d = this.car.door; return d ? { kind: d.kind, ...doorClearance(this.driving as CarId, d) } : null; }
+  doorCheck() { const d = this.car.door; return d ? { kind: d.kind, ...doorClearance(this.driving as CarId, d), follow: d.followCheck() } : null; }
   /** test hook: the same for every body and both kinds, with each leaf's distance to a person at the walking spawn */
   doorCheckAll() { return clearanceAll(CAR_IDS as CarId[], { x: -SPAWN_SIDE, z: SPAWN_BACK }); }
   /** test hook: the crossing's own numbers (its game seconds, the door's clock) */
@@ -6562,7 +6580,7 @@ export class Game {
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
       car: this.driving, paint: this.paintNow(), quality: this.walkQuality(), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
-      doors: this.car.door?.kind ?? 'swing', doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
+      doors: this.car.door?.kind ?? 'swing', doorCard: this.car.door?.card?.() ?? null, doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
       lotArrival: this.city?.lotArrival(vid, this.phys),
       houseMiles: this.progress.s.miles,
       weather: this.env.currentWeather(),
@@ -6656,7 +6674,9 @@ export class Game {
   }
   // the venue's page off (disposed: its renderer, people, listeners and hooks), the game's UI back
   private leaveFoot(stepping = false) {
-    if (!stepping) { this.crossing?.cancel(); this.crossing = null; }
+    // (a step cut short, by a lost page, a quit or a restart: nobody is left to ease the worn stones, the thinned shadow
+    // and the dark light strips back, and the stones ride on the car)
+    if (!stepping) { this.crossing?.cancel(); this.crossing = null; this.car?.door?.lighten(0); this.car?.dimStrips(0); STEP_U.bare.value = 0; }
     this.stopFootPoll();
     const f = this.foot; this.foot = null;
     try { f?.dispose(); } catch (e) { console.warn('venue dispose', e); }

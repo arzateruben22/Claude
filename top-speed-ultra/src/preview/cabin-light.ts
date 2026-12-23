@@ -89,6 +89,32 @@ const DAY_GLSL = `#ifdef STANDARD
         }
         #endif`;
 
+// ------------------------------------------------------------------------------------------------ the street's neon
+// (neon pass 5, 2026-12-23) THE SIGNS' LIGHT IN THE CABIN: three soft sources (each side window, sliding along the car as
+// its signs go by, and one over the dash top), set each frame by game/anaheim/CabinNeon.ts and off (0) everywhere but
+// from the seat in Anaheim after dark. On the cabin's materials and the driver's arms, on every preset (Retro's toon
+// twins too: a few sums, and nothing at all while it is off). Dark trim counts as a little less dark than it is, pale
+// trim and skin as less pale, so black leather shows the colour and a beige pillar isn't a lamp.
+export const CABIN_NEON = {
+  uCabinNeonOn: { value: 0 },
+  uCabinNeon: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
+  uCabinNeonAt: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
+};
+const NEON_PARS = 'uniform float uCabinNeonOn;\nuniform vec3 uCabinNeon[3];\nuniform vec3 uCabinNeonAt[3];';
+const neonGlsl = (W: string) => `if ( uCabinNeonOn > 0.0 ) {
+          vec3 nN = inverseTransformDirection( normal, viewMatrix ), nV = inverseTransformDirection( normalize( vViewPosition ), viewMatrix ), nSum = vec3( 0.0 ), nShine = vec3( 0.0 );
+          for ( int i = 0; i < 3; i ++ ) {
+            vec3 nL = uCabinNeonAt[ i ] - ${W};
+            float nD = max( length( nL ), 1e-3 ), nK = clamp( 0.8 * dot( nN, nL / nD ) + 0.2, 0.0, 1.0 ), nF = ( 1.0 - smoothstep( 1.1, 2.0, nD ) ) / ( 1.0 + nD * nD * 2.8 );
+            nSum += uCabinNeon[ i ] * nK * nF;
+            nShine += uCabinNeon[ i ] * nF * pow( max( dot( nN, normalize( nL / nD + nV ) ), 0.0 ), 16.0 );
+          }
+          vec3 nA = clamp( material.diffuseColor, vec3( 0.03 ), vec3( 0.16 ) );
+          // (half by its lightness alone: a brown sleeve under a cyan sign must show cyan, not go black)
+          nA = mix( nA, vec3( dot( nA, vec3( 0.3, 0.5, 0.2 ) ) ), 0.5 );
+          reflectedLight.indirectDiffuse += nSum * BRDF_Lambert( nA ) + nShine * 0.05;
+        }`;
+
 // a soft point light in the shader of the materials given it (prefix P: its uniforms u<P>Fill, u<P>FillAt, so two can sit on
 // one material): [colour x strength, reach R] and its world position; nothing past 1.8R .. 2.4R. albedo: what the light
 // is multiplied by (the diffuse colour; or the base colour, diffuseColor.rgb, so a rough metal returns it as well).
@@ -127,6 +153,9 @@ function fill(m: THREE.Material, P: string, U: Fill, albedo = 'material.diffuseC
     // (the day terms go in after the baked AO has taken the rest down, under a softer one of their own: its square root,
     // so the footwell and the dash's underside, 0.13-0.3 in the bake, keep a third to a half of this light and read)
     if (P === 'Cabin') {
+      Object.assign(sh.uniforms, CABIN_NEON);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${NEON_PARS}`)
+        .replace('#include <aomap_fragment>', `${neonGlsl(W)}\n#include <aomap_fragment>`);
       Object.assign(sh.uniforms, CABIN_DAY);
       const ao = sh.fragmentShader.includes('varying float vAo') ? 'pow( clamp( vAo, 0.0, 1.0 ), uCabinAo )' : '1.0';
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${DAY_UNIFORMS}`)
@@ -145,6 +174,26 @@ export function cabinFill(group: THREE.Object3D, skip: Set<THREE.Material>) {
       const s = m as THREE.MeshStandardMaterial;
       if (!s.isMeshStandardMaterial || s.transparent || s.blending !== THREE.NormalBlending || skip.has(m)) continue;
       fill(m, 'Cabin', CABIN_FILL, `min( material.diffuseColor, vec3( ${CABIN_CAP.toFixed(3)} ) )`, CABIN_HOOD);
+    }
+  });
+}
+
+/** give the driver's arms the street's neon (they are not the cabin's group: hands.ts, hands-blocky) */
+export function armsNeon(group: THREE.Object3D) {
+  const seen = done.get('Neon') ?? new WeakSet<THREE.Material>(); done.set('Neon', seen);
+  group.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (!(m as THREE.MeshStandardMaterial).isMeshStandardMaterial || m.transparent || seen.has(m)) continue;
+      seen.add(m);
+      patch(m, 'cabinNeon', (sh) => {
+        Object.assign(sh.uniforms, CABIN_NEON);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNeonW;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\n\tvNeonW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vNeonW;\n${NEON_PARS}`)
+          .replace('#include <aomap_fragment>', `${neonGlsl('vNeonW')}\n#include <aomap_fragment>`);
+      });
     }
   });
 }
