@@ -15,9 +15,9 @@ for(let day=0;day<14;day++,now+=86_400_000) {
     assert(r.ok,r.reason);
     ({code}=dir.claim(r.ticket));
     rooms.set(code,[...rooms.get(code)??[],'p'+i]);
-    dir.report({code,owner:'x',uids:rooms.get(code),gone:[],live:rooms.get(code).length,waitMs:0,used:{requests:0,messages:40000,awakeS:600},errors:0});
+    dir.report({code,owner:'x',uids:rooms.get(code),gone:[],removed:[],live:rooms.get(code).length,waitMs:0,used:{requests:0,messages:40000,awakeS:600},errors:0});
   }
-  if(day<13) for(const code of rooms.keys()) dir.report({code,owner:'x',uids:[],gone:[],live:0,waitMs:0,used:{requests:0,messages:0,awakeS:0},errors:0});
+  if(day<13) for(const code of rooms.keys()) dir.report({code,owner:'x',uids:[],gone:[],removed:[],live:0,waitMs:0,used:{requests:0,messages:0,awakeS:0},errors:0});
 }
 now-=86_400_000;
 const counts={step:'testers',on:true,...dir.counts()}, key='the right key, twenty-four long';
