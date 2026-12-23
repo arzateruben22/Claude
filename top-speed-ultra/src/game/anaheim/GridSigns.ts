@@ -1,12 +1,15 @@
 // Route confirmation after a crossing, on the driver's right. These panels share
 // the existing junction atlas and draw. Speeds come only from the matched road.
-import { key, type StreetGraph } from './StreetGraph';
+import { key, type Link, type StreetGraph } from './StreetGraph';
 import type { Path } from '../world/Path';
 
 const arterial = /^(?:(?:East|West|North|South) )?(?:(?:La Palma|Lincoln|Katella|Orangewood) Avenue|Ball Road|(?:Euclid|Brookhurst) Street|(?:Harbor|Anaheim|State College) Boulevard)$/;
 // The long shopping streets outside the resort and downtown: lined at night like the four corridors (signs, gates, lit shops).
 export const strip = (name:string) => /La Palma Avenue|Ball Road|Euclid Street|Brookhurst Street/.test(name);
 export const onGrid = (name:string) => arterial.test(name);
+const PANEL0 = 38, PANEL = 350;
+/** whether a post beside a road at station s would stand in one of its route panels */
+export const atPanel = (road:Link, s:number) => { const len = road.path().len, near = (v:number) => len >= 94 && v < len - 46 && Math.abs((v - PANEL0 + 2.5) % PANEL - 2.5) < 2.5; return onGrid(road.label) && (near(s) || road.twoWay && near(len - s)); };
 export type GridPanel = { path:Path; s:number; offset:number; label:string; mph?:number };
 // The graph already indexes every link into the tiles within 24 m of its
 // centre line. Find candidates there, then give the actual post to one tile.
@@ -21,7 +24,7 @@ export function gridPanels(graph:StreetGraph, id:number) {
     for (const back of road.twoWay ? [false,true] : [false]) {
       const path=road.path(back);
       // Leave room for the stop line and the approach to the next intersection.
-      for (let s=38; s<length-48; s+=350) {
+      for (let s=PANEL0; s<length-48; s+=PANEL) {
         // Measure the setback from the paved edge, including a lane taper.
         const offset=road.halfWidth(back ? length-s : s)+.92;
         const pos=path.at(s,offset);

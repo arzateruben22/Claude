@@ -17,7 +17,7 @@ const suites = {
     'activities','alignment','art','buses','canopy','coast','depth','driveways','entrances-data',
     'evening','footprints','forecourts','furniture','gantries','graph','grid-drive','grid-junctions',
     'grid-lanes','grid-lengths','grid-limits','grid-pockets','grid-signs','lamplight','lot-arrival',
-    'navigation','neon2','network','probe','resort','routes','shoulders','side-streets','tapers',
+    'navigation','neon2','network','probe','resort','routes','rows','shoulders','side-streets','tapers',
     'turnarounds','world',
   ].map(id=>'anaheim-'+id),
   'house': ['house','house-ui','house-walk','onfoot-circle','house-journey'],
