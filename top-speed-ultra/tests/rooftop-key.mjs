@@ -8,13 +8,26 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { payForKey } from '../src/ultra/keyCash.ts';
+import { build } from 'esbuild';
 
 const src = readFileSync(new URL('../src/ultra/rules.ts', import.meta.url), 'utf8');
 const SWITCH = /cash:12000, on:(true|false) as boolean/;
 assert.match(src, SWITCH, 'the one switch');
 const dir = mkdtempSync(join(tmpdir(), 'rooftop-key-'));
 const variant = async (on) => { const f = join(dir, `rules-${on}.ts`); writeFileSync(f, src.replace(SWITCH, `cash:12000, on:${on} as boolean`)); return import(pathToFileURL(f).href); };
+// One browser tab: the page's own save (ProfileBook), the payment (keyCash) and the notes between them (owed), each tab a
+// copy of its own over one shared storage that tells the other tabs of a change, as a browser does. `deaf` tabs are not told.
+const TAB = (await build({ bundle: true, write: false, format: 'iife', globalName: 'T', logLevel: 'error', stdin: { resolveDir: new URL('../src', import.meta.url).pathname, loader: 'ts', contents: "export { ProfileBook } from './game/profile'; export { payForKey } from './ultra/keyCash'; export { granted, settle, note } from './game/owed';" } })).outputFiles[0].text;
+function device(credits, vehicles = ['rossini-gt']) {
+  const m = new Map([['tsu.profile', JSON.stringify({ v: 1, credits, vehicles })]]), tabs = [];
+  const open = (deaf = false) => {
+    const on = [], fire = (e) => { for (const [t, f] of on) if (t === e.type) f(e); return true; }, me = { fire, deaf };
+    const store = { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => m.get(k) ?? null, removeItem: (k) => m.delete(k), setItem(k, v) { m.set(k, String(v)); for (const t of tabs) if (t !== me && !t.deaf) t.fire({ type: 'storage', key: k }); } };
+    const api = new Function('localStorage', 'addEventListener', 'dispatchEvent', TAB + ';return T;')(store, (t, f) => on.push([t, f]), fire); tabs.push(me);
+    const book = new api.ProfileBook(); return { ...api, book, purse: { cash: () => book.p.credits, settle: () => book.save() } };
+  };
+  return { open, saved: () => JSON.parse(m.get('tsu.profile')), m };
+}
 const OFF = await variant(false), R = await variant(true), KEY = R.ROOFTOP_KEY.item, T = R.TEMPESTA.item;
 const US = { now: R.SEASON_START, age: 18, country: 'US', sandbox: true, garage: true, wardrobe: true };
 const queued = (n, pool = R.POOL) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: structuredClone(pool) }));
@@ -146,14 +159,39 @@ test('never twice, never paid back: owned means no route sells it again and no c
 });
 
 test('cash is taken once, after the key is granted, and never on a refusal', async () => {
-  const purse = (c) => ({ c, cash() { return this.c; }, take(n) { this.c -= n; } });
-  const p = purse(12500); let s = R.fresh(US.now);
-  const grant = async () => { s = act(s, { type: 'cash', item: KEY }); };
-  await payForKey(12000, p, grant); assert.deepEqual([p.c, s.owned], [500, [KEY]]);
-  const q = purse(30000); await assert.rejects(payForKey(12000, q, grant), /Already owned/); assert.equal(q.c, 30000);
-  const poor = purse(11999); let asked = false; await assert.rejects(payForKey(12000, poor, async () => { asked = true; }), /Not enough cash/); assert.ok(!asked && poor.c === 11999);
-  const d = purse(30000); s = R.fresh(US.now); let free; const slow = () => new Promise((r) => { free = r; });
-  const first = payForKey(12000, d, slow); await assert.rejects(payForKey(12000, d, slow), /Already buying/); free(); await first; assert.equal(d.c, 18000);
+  const tab = (c) => device(c).open(); let s = R.fresh(US.now);
+  const grantTo = (t) => async (id) => { s = R.transact(s, { type: 'cash', item: KEY, id, revision: s.revision }, US); t.granted(s.history); };
+  const p = tab(12500); await p.payForKey(12000, p.purse, 'p', grantTo(p)); assert.deepEqual([p.book.p.credits, s.owned], [500, [KEY]]);
+  p.book.save(); p.granted(s.history); p.book.save(); assert.equal(p.book.p.credits, 500, 'the same purchase, looked at again');
+  const q = tab(30000); await assert.rejects(q.payForKey(12000, q.purse, 'q', grantTo(q)), /Already owned/); q.book.save(); assert.equal(q.book.p.credits, 30000);
+  const poor = tab(11999); let asked = false; await assert.rejects(poor.payForKey(12000, poor.purse, 'r', async () => { asked = true; }), /Not enough cash/); assert.ok(!asked && poor.book.p.credits === 11999);
+  const d = tab(30000); s = R.fresh(US.now); let free; const slow = async (id) => { await new Promise((r) => { free = r; }); await grantTo(d)(id); };
+  const first = d.payForKey(12000, d.purse, 'd', slow); await assert.rejects(d.payForKey(12000, d.purse, 'e', slow), /Already buying/); assert.equal(d.book.p.credits, 30000); free(); await first; assert.equal(d.book.p.credits, 18000);
+});
+
+test('two tabs: the older copy of the save pays too, whichever is written last, and nobody pays twice', async () => {
+  for (const deaf of [false, true]) {   // (told of the other tab's purchase, or saving before it hears)
+    const dev = device(12500), a = dev.open(), b = dev.open(deaf); let s = R.fresh(US.now);
+    const grant = (t) => async (id) => { s = R.transact(s, { type: 'cash', item: KEY, id, revision: s.revision }, US); t.granted(s.history); };
+    await a.payForKey(12000, a.purse, 'one', grant(a)); assert.equal(dev.saved().credits, 500);
+    if (deaf) { assert.equal(b.book.p.credits, 12500); await assert.rejects(b.payForKey(12000, b.purse, 'two', grant(b)), /Already owned/); } else assert.equal(b.book.p.credits, 500);
+    b.book.save(); assert.deepEqual([dev.saved().credits, s.owned], [500, [KEY]]); a.book.save(); assert.equal(dev.saved().credits, 500);
+    b.book.reward(0, 300); assert.equal(dev.saved().credits, 800); assert.equal(dev.open().book.p.credits, 800, 'the next load owes nothing');
+  }
+});
+
+test('closed between the grant and the payment: the next load pays, once; cash already spent is paid from what comes next', async () => {
+  const dev = device(12500), a = dev.open(); let s = R.fresh(US.now);
+  a.note('gone', 12000); s = R.transact(s, { type: 'cash', item: KEY, id: 'gone', revision: 0 }, US);   // (the wallet has it; the page closed here)
+  assert.equal(dev.saved().credits, 12500);
+  const b = dev.open(); assert.equal(b.book.p.credits, 12500, 'nothing is owed until the wallet has been read'); b.granted(s.history); assert.deepEqual([b.book.p.credits, dev.saved().credits], [500, 500]);
+  const c = dev.open(); c.granted(s.history); c.book.save(); assert.equal(c.book.p.credits, 500);
+  c.book.reset(); assert.equal(c.book.p.credits, 0); c.book.reward(0, 900); assert.equal(c.book.p.credits, 900, 'starting the save again does not charge for it again');
+  // spent in another tab before this one heard: never below nothing, and the rest is taken as it is earned
+  const e = device(5000), x = e.open(); x.note('late', 12000); x.granted([{ id: 'late' }]); assert.equal(x.book.p.credits, 0);
+  x.book.reward(0, 4000); assert.equal(x.book.p.credits, 0); x.book.reward(0, 4000); assert.equal(x.book.p.credits, 1000);
+  // a purchase that never went through, and somebody else's, owe nothing
+  const f = device(20000), y = f.open(); y.note('refused', 12000); y.granted([{ id: 'other' }]); y.book.save(); assert.equal(f.open().book.p.credits, 20000);
 });
 
 test('one rules file for the page and the server, and the server takes the cash request', () => {

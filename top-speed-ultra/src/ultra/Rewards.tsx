@@ -20,6 +20,7 @@ import {NightDrive,ClubCrest,WalletGem} from './WalletArt';
 import {Rarity} from './Rarity';
 import {KeyDetail,KeyOdds} from './RoofKey';
 import {payForKey} from './keyCash';
+import {shortId} from '../store/bus';
 import {isOutfit} from './wardrobe/outfits';
 import {FitStage} from '../ui/FitStage';
 import {playableCharacter} from '../game/castPack';
@@ -264,8 +265,8 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     if(lock.current)return;
     lock.current=true;setBusy(true);setNote('');
     try{
-      const send=()=>submit(action,rev,undefined,{parentApproved:parent,agreed});
-      if(action.type==='cash')await payForKey(ROOFTOP_KEY.cash,{cash:()=>game.profile.p.credits,take:n=>{game.progress.spend(n);game.profile.save();}},send);
+      const send=(id?:string)=>submit(action,rev,id,{parentApproved:parent,agreed});
+      if(action.type==='cash')await payForKey(ROOFTOP_KEY.cash,{cash:()=>game.profile.p.credits,settle:()=>game.profile.save()},shortId(20),send);
       else await send();
       checkClub();
       if(review)funnel('complete',code(review));
