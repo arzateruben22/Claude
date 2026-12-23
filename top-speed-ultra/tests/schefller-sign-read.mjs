@@ -36,9 +36,9 @@ const cells = [];
 // the corner sign (plan.ts SCHEFLLER.blade): SCHEFLLER down each face of a blade that stands out from the wall, so it
 // faces the traffic. Its nine letter cells and its board, for the face a car sees: the east face heading west.
 const blade = (dir) => {
-  const K = { a: 58.75, thick: 0.5, y0: 5.4, y1: 20.2, out: 2.7, w: 1.72, h: 1.3 }, X0 = ORIGIN.x - 56, Z1 = ORIGIN.z - 91;
-  const x = X0 + K.a + (dir === 'west' ? 1 : -1) * (K.thick / 2 + 0.04), cell = (K.y1 - K.y0 - 0.7) / 9, left = (K.out - K.w) / 2, q = [];
-  for (let i = 0; i < 9; i++) { const y = K.y1 - 0.35 - (i + 1) * cell + (cell - K.h) / 2; q.push({ x0: x, x1: x, y0: y, y1: y + K.h, z: Z1 + left, zb: Z1 + left + K.w }); }
+  const K = { a: 58.75, thick: 0.5, y0: 5.0, y1: 20.2, out: 2.7, w: 1.72, h: 1.2 }, X0 = ORIGIN.x - 56, Z1 = ORIGIN.z - 91;
+  const x = X0 + K.a + (dir === 'west' ? 1 : -1) * (K.thick / 2 + 0.12), cell = (K.y1 - K.y0 - 0.4) / 9, left = (K.out - K.w) / 2, q = [];
+  for (let i = 0; i < 9; i++) { const y = K.y1 - 0.2 - (i + 1) * cell + (cell - K.h) / 2; q.push({ x0: x, x1: x, y0: y, y1: y + K.h, z: Z1 + left, zb: Z1 + left + K.w }); }
   q.push({ x0: x, x1: x, y0: K.y0 + 0.2, y1: K.y1 - 0.2, z: Z1 + 0.15, zb: Z1 + K.out - 0.15 });
   return q;
 };
@@ -63,7 +63,7 @@ await page.getByRole('button', { name: 'Start run', exact: true }).click();
 await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar') && window.__game.inAnaheim, null, { timeout: 1500000, polling: 500 });
 const frames = async (n) => { const f0 = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout: 1500000, polling: 200 }); };
 
-const scan = (png, quads, hud) => reader.evaluate(async ({ data, quads, hud }) => {
+const scan = (png, quads, hud, red = 95) => reader.evaluate(async ({ data, quads, hud, red }) => {
   const im = new Image(); im.src = 'data:image/png;base64,' + data; await im.decode();
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
@@ -79,11 +79,11 @@ const scan = (png, quads, hud) => reader.evaluate(async ({ data, quads, hud }) =
       if (!inside(x + 0.5, y + 0.5)) continue;
       if (hud && x >= hud[0] && x <= hud[2] && y >= hud[1] && y <= hud[3]) { under++; continue; }
       const i = 4 * (y * im.width + x), r = px[i], gg = px[i + 1], b = px[i + 2]; n++;
-      if ((r > 60 && r > 1.45 * gg && r > 1.12 * b) || (r > 215 && gg > 150 && b > 110 && r >= gg && gg >= b - 8 && r - b > 28) || (r > 180 && gg > 110 && gg < r && b < 0.62 * gg) || (r > 170 && gg > 150 && b > 110 && r >= b && Math.abs(r - gg) < 40)) hit++;
+      if ((r > red && r > 1.45 * gg && r > 1.12 * b) || (r > 215 && gg > 150 && b > 110 && r >= gg && gg >= b - 8 && r - b > 28) || (r > 180 && gg > 110 && gg < r && b < 0.62 * gg) || (r > 170 && gg > 150 && b > 110 && r >= b && Math.abs(r - gg) < 40)) hit++;
     }
     return [n, hit, under];
   });
-}, { data: png.toString('base64'), quads, hud });
+}, { data: png.toString('base64'), quads, hud, red });
 
 const runs = [];
 // east: on the south side heading east, the sign ahead on the left. west: on the north side, the sign ahead on the right.
@@ -147,14 +147,14 @@ for (const dir of ['west', 'east']) for (const lane of lanes) for (const cam of 
       }
     }
     // the corner sign: its board in clear view (120 px or more of it on screen, 60% of them the sign), and legible when
-    // also all nine letters are on screen, each 4 px wide and 3 px tall or more
+    // also all nine letters are on screen, each 4 px wide and 5 px tall or more (an E needs five rows for its three bars)
     const KL = at.quads.slice(13, 22), KB = at.quads[22];
     let bladeOk = false, bladeRead = false, bw = 0, bh = 0, bShare = 0, bArea = 0;
     if (KB.every(Boolean)) {
-      const [n, hit, u] = (await scan(png, [KB], at.hud))[0]; bArea = n; bShare = n + u ? hit / (n + u) : 0; bladeOk = n >= 120 && bShare >= CLEAR;
+      const [n, hit, u] = (await scan(png, [KB], at.hud, 60))[0]; bArea = n; bShare = n + u ? hit / (n + u) : 0; bladeOk = n >= 120 && bShare >= CLEAR;
       if (KL.every((q) => q.every(Boolean))) {
         bw = Math.round(Math.abs(KL[4][1][0] - KL[4][0][0]) * 10) / 10; bh = Math.round(Math.abs(KL[4][3][1] - KL[4][0][1]) * 10) / 10;
-        bladeRead = bladeOk && KL.every((q) => { const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]); return Math.min(...xs) >= 0 && Math.max(...xs) <= W && Math.min(...ys) >= 0 && Math.abs(q[1][0] - q[0][0]) >= 4 && Math.abs(q[3][1] - q[0][1]) >= 3; });
+        bladeRead = bladeOk && KL.every((q) => { const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]); return Math.min(...xs) >= 0 && Math.max(...xs) <= W && Math.min(...ys) >= 0 && Math.abs(q[1][0] - q[0][0]) >= 4 && Math.abs(q[3][1] - q[0][1]) >= 5; });
       }
     }
     rows.push({ bladeOk, bladeRead, bw, bh, bShare: Math.round(bShare * 100), bArea, x: at.x, z: at.z, ok, seen, legible, why, px, w, area, share: Math.round(share * 100), hud: Math.round(under * 100), board: B.every(Boolean) ? B.map((p) => p.map(Math.round)) : null });
@@ -167,9 +167,10 @@ for (const dir of ['west', 'east']) for (const lane of lanes) for (const cam of 
   const clear = longest((r) => r.ok), asSeen = longest((r) => r.seen), read = longest((r) => r.legible), inView = rows.filter((r) => r.area >= 250).length * STEP, hidden = rows.filter((r) => r.area >= 250 && !r.ok).length * STEP;
   const sec = (m) => Math.round(m / V * 10) / 10;
   const bladeSecs = sec(longest((r) => r.bladeRead)), bladeFrom = rows.find((r) => r.bladeRead);
-  runs.push({ dir, lane, cam, bladeSeconds: bladeSecs, seconds: sec(clear), seenSeconds: sec(asSeen), unreached: rows.filter((r, i) => i > 0 && Math.abs(r.x - rows[i - 1].x) < 1).length, legibleSeconds: sec(read), inViewSeconds: sec(inView), coveredSeconds: sec(hidden), rows });
+  const bladeWide = sec(longest((r) => r.bladeOk && r.bw >= 4));   // (the looser measure, not judged: in clear view, letters 4 px wide)
+  runs.push({ dir, lane, cam, bladeSeconds: bladeSecs, bladeWideSeconds: bladeWide, seconds: sec(clear), seenSeconds: sec(asSeen), unreached: rows.filter((r, i) => i > 0 && Math.abs(r.x - rows[i - 1].x) < 1).length, legibleSeconds: sec(read), inViewSeconds: sec(inView), coveredSeconds: sec(hidden), rows });
   console.log(`${dir} ${lane} lane ${cam}: clear of planting ${sec(clear)} s in a row at 35 mph, ${sec(asSeen)} s as seen with the HUD's score box (in view ${sec(inView)} s, covered for ${sec(hidden)} s of it); every letter legible ${sec(read)} s`);
-  console.log(`   the corner sign: every letter legible ${bladeSecs} s in a row` + (bladeFrom ? `, first from ${Math.round(Math.abs(bladeFrom.x - (ORIGIN.x + 2.75)))} m` : ''));
+  console.log(`   the corner sign: every letter legible ${bladeSecs} s in a row` + (bladeFrom ? `, first from ${Math.round(Math.abs(bladeFrom.x - (ORIGIN.x + 2.75)))} m` : '') + `; in clear view with letters 4 px wide ${bladeWide} s`);
   console.log('   corner sign  ' + rows.map((r) => r.bladeRead ? '#' : r.bladeOk ? '+' : r.bArea >= 120 ? 'c' : '.').join(''));
   console.log('   corner sign px / share % / letter px wide x tall: ' + rows.map((r) => `${r.bArea}/${r.bShare}/${r.bw}x${r.bh}`).join(' '));
   console.log('   wall sign    ' + rows.map((r) => r.legible ? '#' : r.seen ? '+' : r.ok ? 'h' : r.why.startsWith('cov') ? 'c' : r.why.startsWith('off') ? '.' : '-').join(''));

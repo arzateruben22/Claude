@@ -26,8 +26,8 @@ const V = {
   dupontA: { at: [-5165, -8575], to: [-5165, -8440], yaw: 1.25, pitch: 0.3 },
   dupontB: { at: [-5165, -8500], to: [-5165, -8440], yaw: 1.25, pitch: 0.3 },
   // the corner sign from about 200, 100 and 50 m, each heading, looking straight ahead
-  w200: { at: [-4897, -8421], to: [-5200, -8421], yaw: 0, pitch: 0.06 }, w100: { at: [-4997, -8421], to: [-5200, -8421], yaw: 0, pitch: 0.08 }, w50: { at: [-5047, -8421], to: [-5200, -8421], yaw: -0.12, pitch: 0.12 },
-  e200: { at: [-5297, -8421], to: [-5000, -8421], yaw: 0, pitch: 0.06 }, e100: { at: [-5197, -8421], to: [-5000, -8421], yaw: 0, pitch: 0.08 }, e50: { at: [-5147, -8421], to: [-5000, -8421], yaw: 0.12, pitch: 0.12 },
+  w200: { cam: 'chase', at: [-4897, -8421], to: [-5200, -8421], yaw: 0, pitch: 0.06 }, w100: { cam: 'chase', at: [-4997, -8421], to: [-5200, -8421], yaw: 0, pitch: 0.08 }, w50: { cam: 'chase', at: [-5047, -8421], to: [-5200, -8421], yaw: -0.12, pitch: 0.12 },
+  e200: { cam: 'chase', at: [-5297, -8421], to: [-5000, -8421], yaw: 0, pitch: 0.06 }, e100: { cam: 'chase', at: [-5197, -8421], to: [-5000, -8421], yaw: 0, pitch: 0.08 }, e50: { cam: 'chase', at: [-5147, -8421], to: [-5000, -8421], yaw: 0.12, pitch: 0.12 },
   corner: { at: [-5010, -8421], to: [-5200, -8421], yaw: -0.42, pitch: 0.12 },
   ramp: { ramp: [-4306, -8379], down: 110, yaw: 0.5, pitch: 0.05 },
   ramp2: { ramp: [-4475, -8378], down: 110, yaw: 0.5, pitch: 0.05 },
