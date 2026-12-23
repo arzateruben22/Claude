@@ -182,7 +182,7 @@ try {
   for (const g of ['ultra', 'retro']) {
     const mine = parsed.filter((p) => p.look === g);
     if (!mine.length) continue;
-    const { ctx, page, errors } = await session(g, phone ? { width: 393, height: 852, dpr: 3, phone: true, reduced } : { reduced });
+    const { ctx, page, errors } = await session(g, phone ? { width: +arg('w', 393), height: +arg('h', 852), dpr: 3, phone: true, reduced } : { reduced });
     for (const m of mine) {
       const t0 = Date.now();
       stats[m.name] = await shot(page, m.spot, m.time, m.weather, path.join(out, m.name), { cam: m.mode === 'cockpit' ? 'cockpit' : 'chase', live: !!m.mode, burst });

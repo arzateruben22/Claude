@@ -1162,15 +1162,14 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             // (2026-12-22, beside the owner's reference: they were fat hard bars over a pale pool. Three times as narrow and
             // brighter, cut into dashes by the water, on a dark road)
             float wob = (cNoise(vec2(cityPos.x + cityPos.z, cityPos.z - cityPos.x) * 0.9) - 0.5) * 0.9;
-            float col = ang * 560. + wob * 0.6, cid = floor(col), cf = abs(fract(col) - 0.5) * 2.;
+            float col = ang * 500. + wob * 0.6, cid = floor(col), cf = abs(fract(col) - 0.5) * 2.;
             float lit = step(0.70, cHash(vec2(cid, 3.))), len = 0.25 + 1.35 * cHash(vec2(cid, 9.));
             // (the dashes lie on the street itself, not on the glass: they come toward the car as it drives)
-            float alongR = dot(cityPos.xz, normalize(ray.xz + vec2(1e-5, 0.)));
-            lit *= smoothstep(0.44, 0.60, cNoise(vec2(cid * 7.3, alongR * mix(1.5, 0.5, smoothstep(4., 30., length(rel))) + cHash(vec2(cid, 2.)) * 40.)));
+            lit *= smoothstep(0.40, 0.56, 0.6 * cNoise(cityPos.xz * 0.42 + 5.3) + 0.4 * cNoise(cityPos.xz * 1.3));
             float hueR = cHash(vec2(cid, 5.));   // (the reference's own: red, magenta, teal, a little violet and amber)
             vec3 sc = hueR < 0.28 ? vec3(1.0, 0.08, 0.10) : hueR < 0.54 ? vec3(1.0, 0.12, 0.66) : hueR < 0.80 ? vec3(0.04, 0.82, 0.86) : hueR < 0.92 ? vec3(0.45, 0.22, 1.0) : vec3(1.0, 0.55, 0.16);
             float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
-            refl = sc * streak * 2.0 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
+            refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
             graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)
             float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) - 0.5;
             refl = floor(refl * graze * 6. + 0.5 + dth * 0.9) / 6.; graze = 1.;

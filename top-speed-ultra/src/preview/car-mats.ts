@@ -557,9 +557,9 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
             float neF = pow( 1.0 - clamp( dot( neN, neV ), 0.0, 1.0 ), 2.5 );
             float neS = 0.5 + 0.5 * sin( neR.x * 3.1 + neR.z * 2.3 + ( neP.x + neP.z ) * 0.16 );
             float neB = smoothstep( -0.15, 0.25, neR.y ) * ( 1.0 - smoothstep( 0.35, 0.85, neR.y ) );   // the signs stand low on both sides, the open sky over them
-            vec3 neC = mix( vec3( 0.05, 0.75, 0.95 ), vec3( 1.0, 0.12, 0.62 ), smoothstep( 0.35, 0.65, neS ) );
+            vec3 neC = mix( vec3( 0.05, 0.75, 0.95 ), vec3( 1.0, 0.10, 0.34 ), smoothstep( 0.35, 0.65, neS ) );
             float neK = uNeon * ( 1.0 - 0.9 * shutLine );
-            outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.90 ) * ( 0.24 + 0.14 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.012 + 0.20 * neF ) );
+            outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.88 ) * ( 0.30 + 0.16 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.006 + 0.13 * neF ) );
           }
           #include <opaque_fragment>`);
     });
