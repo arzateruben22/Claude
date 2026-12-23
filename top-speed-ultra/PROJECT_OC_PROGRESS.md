@@ -19509,3 +19509,28 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
   the neon. Without --start it passes.
 - Next update: accents on the sign names (7b7fbf510), a little neon in the cabin at night, the low side streets, the blossom's pale core.
 - iPhone speed is unmeasured; everything here was drawn in software.
+
+## Neon pass 5: neon in the cabin, the side streets, the blossom in colour · 2026-12-23 PT · `claude/neon-pass5-2026-12-23`
+
+Game code 37e4c864, from claude/pursuit-one 0bc499f1 (v104). Not live. Pictures: `control/gfx/neon-pass5-2026-12-23/sheet-final.jpg` (before = v102).
+The owner approved the neon look at 5:47 AM PT (DECISIONS.md, main chat); this extends it.
+
+- The cabin at night, from the seat, every preset: the nearest signs' light on the dash, the rim, the arms and the doors, moving with
+  them (`anaheim/CabinNeon.ts`, `preview/cabin-light.ts` CABIN_NEON). No light, pass or draw call added; off by day, at sunset and outside the seat.
+- Side streets within 260 m of the nine walled ones: houses of 2 to 5 storeys at the pavement, either side of each shade tree, and one to
+  three storeys on the low houses there (`anaheim/Frontage.ts` lows). None within 620 m of V&V, none on South Campton Avenue (its
+  bent line makes the distance measure jump). The main streets' walls keep their outlines.
+- The blossom: magenta to violet with cyan tips; its cone blue and magenta. The beads at the top can still read pale.
+- anaheim-neon's three road pictures are taken with the lights' clock held still; limits unchanged.
+- One review, one repair. Found and fixed: too many boxes in the busiest window (16,482 of 16,384; now 13,538), Lincoln at night over the
+  Ultra triangle limit (49.9 of 45 %), signs beside the view missing from the cabin's light, 54 main walls losing side signs,
+  about 1,200 shade trees displaced (now none), Lincoln's cabin too dark (main chat's note).
+- PASS on 37e4c864: tsc, build, anaheim-neon (one run), neon2, neon3, neon4, frontage, driveways, schefller-clearance, people, spectacle, budget,
+  phone-budget, overlap (219.0 MB of 325), transitions, venue-memory, getout-doors, regression boot,modes,venues 76/76, and the new
+  tests/cabin-neon.mjs (largest step in a frame under 6 % of the peak). cabin-step passed on the repair before the trees' one.
+- Triangles added: Retro +11.0, +14.8, +12.8 % (limit 15); Ultra at most +43.7 % (limit 45). Both are close to their limits.
+- V&V by day, Ultra, phone model: 286.4 MB, 287.3 on the way back, of 296; v104 measures the same.
+- Tiles build in 1.10x v100's time in node (limit 1.25x).
+- FAIL, as before the neon: anaheim-street's wall-edge ratio (1.04 to 1.13, needs 1.6).
+- Not run: the full suite, a real iPhone. All of this was drawn in software, so iPhone speed is unmeasured. By day the side houses' shop
+  floors are as dark as the main streets' (the better-clothes chat's daytime shop fronts).
