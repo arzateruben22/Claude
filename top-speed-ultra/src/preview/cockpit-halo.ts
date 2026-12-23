@@ -94,7 +94,7 @@ function make(high: boolean) {
     grey: own(M.alcantara(q, 0x74777b, 0.08), (x) => { x.envMapIntensity = 0.4; x.shadowSide = THREE.BackSide; }),
     cream: own(M.leather(q, 0xc9bda6, { tile: 0.13, sheen: 0.2 })),
     head: own(M.alcantara(q, 0xb4b5b4, 0.09), (x) => { x.envMapIntensity = 0.5; }),
-    carpet: own(M.carpet(q), (x) => { x.color.setHex(0x8f9091); }),
+    carpet: own(M.carpet(q), (x) => { x.color.setHex(0x8b8780); }),
     trim: withAO(Object.assign(new THREE.MeshStandardMaterial({ map: px(c, true), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, envMapIntensity: 0.9, side: THREE.DoubleSide }), { name: 'halo-fittings' })),
     // (Retro puts away additive films that lie on nothing: these lie on the dash, as a road decal does on the road)
     line: Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), { name: 'halo-line' }),

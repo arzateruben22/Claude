@@ -10,7 +10,7 @@
 // out from the chase camera), --reduced (prefers-reduced-motion), --kit (the Ultra butterfly_doors item equipped),
 // --vespera (the OC Vespera body on the Tempesta), --halo (the OC Halo on the Vela E: the owner's test build only, so
 // dist/artifact.html unless a page is named; it must be down on its skids at the swap both ways and lift once you are in), --neighbour (a car parked close on the driver's side, on foot),
-// --venues=lot57 (one venue).
+// --venues=lot57 (one venue). --pair: the swap's two pictures and their difference, as a PNG.
 //
 // Checks (skipped with --measure, which only records, for a build without the door hooks):
 //   - the door goes 0 -> open -> 0 across the get-out and again across the drive-on (both door types);
@@ -162,7 +162,7 @@ await page.addInitScript(({ car, kit, vespera, halo, quality, style }) => {
       const a = rec.last?.data, b = f.px.data;
       if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.diff = d / (3 * b.length / 4); }
       { let y = 0, dark = 0; for (let j = 0; j < b.length; j += 4) { const v = (b[j] + b[j + 1] + b[j + 2]) / 3; y += v; if (v < 28) dark++; } f.luma = y / (b.length / 4); f.dark = dark / (b.length / 4); }
-      if (live && rec.heldDrive && !rec.swapDone) { const a = rec.heldDrive, b = f.px.data; let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); rec.swapDone = true; }
+      if (live && rec.heldDrive && !rec.swapDone) { const a = rec.heldDrive, b = f.px.data; let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); rec.swapDone = true; window.__swapPair = [a, b]; }
       if (!live && rec.backHeld === 1) { const a = rec.heldWalk, b = f.px.data; if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); } rec.backHeld = 2; }   // (Drive on: its first drive frame is drawn at the walk's last pose, below)
       rec.last = f.px;
     }
@@ -472,6 +472,10 @@ async function visit(id, link, s, lane) {
   res.park.bodyDip = +Math.max(0, ...bodies.map((f) => Math.abs(f.body[4]))).toFixed(4);
   { const pb = park.filter((f) => f.body); let r = 0; for (let i = 1; i < pb.length; i++) r = Math.max(r, Math.abs(pb[i].body[4] - pb[i - 1].body[4]) / gameDt(pb[i].t - pb[i - 1].t)); res.park.pitchRate = +r.toFixed(4); }
   await sheet(resolve(out, `${name}-${id}.jpg`));
+  if (flag('pair')) {   // (the two pictures of the swap, the drive's and the walk's, and their difference four times over: where a number over the limit comes from)
+    const url = await page.evaluate(() => { const [a, b] = window.__swapPair, W = 130, H = b.length / 4 / W, c = document.createElement('canvas'); c.width = W * 3; c.height = H; const x = c.getContext('2d'), d = new Uint8ClampedArray(b.length); for (let i = 0; i < b.length; i++) d[i] = i % 4 === 3 ? 255 : Math.abs(a[i] - b[i]) * 4; [a, b, d].forEach((p, i) => x.putImageData(new ImageData(new Uint8ClampedArray(p), W, H), i * W, 0)); return c.toDataURL('image/png'); });
+    writeFileSync(resolve(out, `${name}-${id}-pair.png`), Buffer.from(url.split(',')[1], 'base64'));
+  }
   // the door's whole story across get-out + steps + drive-on, as amounts per tick (for the 0 -> open -> 0 checks)
   // (up's own speed: a frame of the game steps at most 0.1 s, Game.ts)
   if (halo) res.hover = { swapOut: getout.filter((f) => f.side === 'drive' && f.hover !== null).at(-1)?.hover ?? null, back0: back.find((f) => f.side === 'drive' && f.hover !== null)?.hover ?? null, end: back.filter((f) => f.hover !== null && f.hover !== undefined).at(-1)?.hover ?? null, step: [park, getout, back].reduce((m, l) => { const h = l.filter((f) => f.side === 'drive' && f.hover !== null); for (let i = 1; i < h.length; i++) m = Math.max(m, Math.abs(h[i].hover - h[i - 1].hover) / Math.min(0.1, Math.max(1 / 60, (h[i].t - h[i - 1].t) / 1000))); return m; }, 0), openUp: [getout, back].flat().reduce((m, f) => (f.side === 'drive' && f.door?.amount > .3 && f.progress !== null && f.progress > .3 ? Math.max(m, f.hover) : m), 0) };

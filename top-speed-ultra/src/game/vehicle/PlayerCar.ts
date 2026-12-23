@@ -578,7 +578,7 @@ export class PlayerCar {
   setPaint(hex: number, finish: PaintFinish | null = null) {
     const old = this.mats.paint, c = this.cfg;
     if (!old || !c || this.shell) return;
-    const next = carPaint(hex, c.quality, c.car, finish);
+    const next = carPaint(hex, c.quality, c.car, finish, false, !!this.row?.hover);   // (under a floating body: its liquid silver)
     // the door mirrors wear the same paint without the shut lines, swapped the same way
     const oldM = this.mats.mirrorPaint, nextM = oldM ? carPaint(hex, c.quality, c.car, finish, true) : undefined;
     if (next === old && nextM === oldM) return;

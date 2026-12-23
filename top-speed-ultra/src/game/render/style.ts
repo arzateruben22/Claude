@@ -499,7 +499,8 @@ export class Stylizer {
       else if (!cut && st && (this.o.textures === 'flat' || (this.o.textures === 'auto' && quiet && !(lines && this.o.lines > 0)))) { tint = st.mean.clone(); t.color.multiply(tint); this.counts.flat++; }
       else if (this.o.textures === 'auto' && quiet) {
         t.map = s.map; defines.RETRO_LINES = this.o.lines.toFixed(3); mine.uRetroMean = { value: st!.mean.clone() }; this.counts.flat++;
-      } else { t.map = s.map; defines.RETRO_POSTER = ''; this.counts.poster++; }
+      } else { t.map = s.map; if (m.userData.retroExact !== true) defines.RETRO_POSTER = '';   // (retroExact: a sheet of flat colours already, the OC Halo's trim: stepping them turned cream pink and the floor olive)
+        this.counts.poster++; }
     } else this.counts.kept++;
     // glossy and metal parts and glass: a hard specular spot; glass (see-through, keeping its blend and tint) a rim of
     // sky as strong as its own reflection was (a cabin's windscreen, seen through, barely shows one); polished metal
