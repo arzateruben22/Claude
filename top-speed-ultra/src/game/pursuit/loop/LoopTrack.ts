@@ -40,6 +40,8 @@ export class LoopTrack {
   mode: Mode = '';
   /** this run is one of the few (or a test's) */
   chosen = false;
+  /** the owner's test ride (Game.rideLoop): it comes at once, leaves the day alone, comes again if you miss it, and its gems are gold to look at */
+  free = false;
   on: (e: LoopEvent, n: number) => void = () => {};
   laid: Laid | null = null; look: LoopLook | null = null;
   l = 0; u = 0; v = 0; t = 0;              // m along it, m right of its middle, m/s, s of the ride
@@ -61,9 +63,10 @@ export class LoopTrack {
   /** it stands on the road: nothing else new comes along on it */
   get live() { return this.mode === 'live'; }
   /** the road is wanted for it, or it stands there: no Autopilot ring */
-  get calm() { return this.mode === 'live' || this.hold > 0; }
+  get calm() { return this.mode === 'live' || this.hold > 0 || this.due; }
   /** a few seconds at most, no new wave, spikes or jets: the road fits it and only they were in its way (Chase.clear) */
-  get seeking() { return this.hold > 0; }
+  get seeking() { return this.hold > 0 || this.due; }
+  private get due() { return this.free && this.chosen && this.mode === ''; }
   /** its light on your car (0 on the road, 1 a little way up) */
   get gleam() { return this.mode === 'ride' ? smoothstep(0.4, 9, this.sp.high) : 0; }
   /** the run ended up there: it all stands still behind the card */
@@ -83,10 +86,11 @@ export class LoopTrack {
   get aloft() { return this.mode === 'ride' ? smoothstep(10, 60, this.sp.high) : 0; }
 
   /** a run starts. `make`: the picture (Game's own loader, so a run that never meets it never even has the code of it) */
-  begin(on: boolean, seed: number, still: boolean, look?: () => LoopLook) {
+  begin(on: boolean, seed: number, still: boolean, look?: () => LoopLook, free = false) {
     this.off();
-    this.chosen = on && rolls(seed);
+    this.free = free; this.chosen = on && (free || rolls(seed));
     this.lent = 0; this.mode = ''; this.retry = this.hold = this.rest = 0; this.sky = this.edge = this.blend = this.fade = this.tip = this.since = 0; this.log.length = 0; this.group.visible = false;
+    if (free) this.retry = 2;                                        // (you are on your way first)
     if (this.chosen) this.ready(still, look);
     else if (this.look) { this.look.dispose(); this.look = null; this.laid = null; this.shapes[0] = this.shapes[1] = null; }      // (a run without it holds nothing of it)
   }
@@ -117,13 +121,13 @@ export class LoopTrack {
     if (this.mode === '') {
       if (this.hold > 0 && (this.hold -= dt) <= 0) this.rest = LOOP.at.rest;
       if (this.rest > 0) this.rest -= dt;
-      if (!earned(w.X.heat, w.X.bar.held) || !this.finds.open || (this.retry -= dt) > 0) return false;
+      if (!this.free && (!earned(w.X.heat, w.X.bar.held) || !this.finds.open) || (this.retry -= dt) > 0) return false;
       this.retry = LOOP.retry;
       const day = this.today();
-      if (!dayOpen(this.box, day)) { this.chosen = false; return false; }
+      if (!this.free && !dayOpen(this.box, day)) { this.chosen = false; return false; }
       // (where the road has room for it and only the chase is in its way, that starts no new wave, spikes or jets for a few seconds;
       // the units on you, the nitro and the fast cars go on. Then it all goes on as ever for a while before it is asked again)
-      if (this.place(v, w)) stamp(this.box, day); else if (this.kept && this.hold <= 0 && this.rest <= 0) this.hold = A.lull;
+      if (this.place(v, w)) { if (!this.free) stamp(this.box, day); } else if (this.kept && this.hold <= 0 && this.rest <= 0) this.hold = A.lull;
       return false;
     }
     if (this.mode !== 'live') return false;
@@ -155,7 +159,7 @@ export class LoopTrack {
     }
   }
   private told = false; private cops: Traffic['cops'] | null = null;
-  private gone(why: string) { this.mode = 'gone'; if (this.told) { this.told = false; if (this.cops) for (const c of this.cops) c.order = null; } this.gems.drop(); this.chosen = false; const g = this.log[this.log.length - 1]; if (g) g.end = why; this.on('miss', 0); }
+  private gone(why: string) { this.mode = 'gone'; if (this.told) { this.told = false; if (this.cops) for (const c of this.cops) c.order = null; } this.gems.drop(); this.chosen = this.free; const g = this.log[this.log.length - 1]; if (g) g.end = why; this.on('miss', 0); }
 
   private bendy(p: Path, a: number, b: number, most: number = A.bend) { for (let s = a; s <= b; s += 20) if (Math.abs(p.heading(s + 14) - p.heading(s - 14)) / 28 > most) return true; return false; }
   private place(v: PlayerView, w: LoopWorld) {
@@ -201,7 +205,7 @@ export class LoopTrack {
   }
   // the gems, in one sweep after another; gold, or silver once the day's ride is had
   private sweep() {
-    const L = this.laid!, gold = this.finds.rideLeft(); let n = 0;
+    const L = this.laid!, gold = this.free ? 1e3 : this.finds.rideLeft(); let n = 0;
     for (let q = 0; q < LOOP.gems.length; q++) for (let i = 0, Q = LOOP.gems[q], k = Q[0], a = Q[1], many = Q[2], u0 = Q[3], u1 = Q[4]; i < many; i++) {
       const l = L.where(k as Piece, a) + i * LOOP.apart, s = L.spot(l, lerp(u0, u1, smoothstep(0, 1, i / (many - 1))) * R.lanes, LOOP.up, this.cs);
       const g = this.gems.lay(s.x, s.y + this.lift(l), s.z, n < gold); if (g) { g.big = LOOP.big; n++; }
