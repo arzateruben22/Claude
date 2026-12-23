@@ -65,6 +65,9 @@ export function lunaMesh(lod: 0 | 1 | 2, mo: LunaMotion, wears: Look | null = nu
   if (b.hips) for (let v = b.hips[0]; v < b.hips[1]; v++) { const x = M.pos[v * 3], yy = M.pos[v * 3 + 1]; if (yy < 0.7) continue; const w = clamp((0.985 - yy) / 0.13), own = clamp((CROTCH - yy) / 0.05), k = clamp(0.5 + x / 0.09) * (1 - own) + (x > 0 ? own : 0), W = w * w * (3 - 2 * w); bind(v, ([[B.hips, 1 - W], [B.thighL, W * k], [B.thighR, W * (1 - k)]] as [number, number][]).filter((e) => e[1] > 0.001).sort((p, q) => q[1] - p[1])); }
   // (her shoes bend at the ball: the front of each goes with the toes)
   for (let v = b.skirt[1]; v < end; v++) { const i = si.getX(v), z = M.pos[v * 3 + 2]; if ((i === B.footL || i === B.footR) && sw.getX(v) > 0.99 && M.pos[v * 3 + 1] < 0.1 && z > 0.076) { const w = Math.min(1, (z - 0.076) / 0.036), t = i === B.footL ? B.toeL : B.toeR; bind(v, w > 0.5 ? [[t, w], [i, 1 - w]] : [[i, 1 - w], [t, w]]); } }
+  // (packed for the graphics memory, 2026-12-22: which way a point faces, its colour and its weights in two bytes a number, not four)
+  const pack = (name: string, k: number, A: Int16ArrayConstructor | Uint16ArrayConstructor) => { const a = g.attributes[name] as THREE.BufferAttribute, from = a.array as Float32Array, to = new A(from.length); for (let i = 0; i < from.length; i++) to[i] = Math.round(clamp(from[i], k === 32767 ? -1 : 0, 1) * k); g.setAttribute(name, new THREE.BufferAttribute(to, a.itemSize, true)); };
+  pack('normal', 32767, Int16Array); pack('color', 65535, Uint16Array); pack('skinWeight', 65535, Uint16Array);
   return { g, face: M.faceVerts, uv: M.faceUV, lids: h.lids, effect };
 }
 
@@ -77,15 +80,15 @@ export function buildLuna(o: PersonOptions): Person {
   const skeleton = new THREE.Skeleton([...sk.bones, ...mo.bones]);
   group.updateMatrixWorld(true); skeleton.calculateInverses();
   const wears = lunaWears(o.wardrobe), preview = !!o.wardrobePreview, effects: ReturnType<typeof signature>[] = [];
-  let lapped = 0;
+  let lapped = 0; const unseen = [0, 0, 0];
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) }, anim = new Animator(rig, o.body, o.seed);
-  const lods: (THREE.Group | null)[] = [null, null, null], faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[]; lid: { from: number; at: ['position' | 'normal', Float32Array, Float32Array][] } } | null)[] = [null, null, null], mats: THREE.Material[] = [];
+  const lods: (THREE.Group | null)[] = [null, null, null], faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[]; lid: { from: number; at: ['position' | 'normal', Float32Array | Int16Array, Float32Array | Int16Array][] } } | null)[] = [null, null, null], mats: THREE.Material[] = [];
   let lod = -1, row = 0;
   const buildLod = (n: 0 | 1 | 2) => {
     const t1 = performance.now(), { g, face, uv, lids, effect } = lunaMesh(n, mo, wears, preview), mat = lunaMaterial(); mats.push(mat); effects[n] = effect; if (effect) group.userData.signature = effect.effect;
     const m = new THREE.SkinnedMesh(g, mat); m.name = 'lod' + n; m.frustumCulled = false; m.castShadow = n < 2; m.receiveShadow = true; m.userData.faceDecal = face.length;
     const G = new THREE.Group(); G.name = 'blocky-lod' + n; G.add(m); group.add(G);
-    m.bind(skeleton, new THREE.Matrix4()); faces[n] = { mesh: m, verts: face, base: uv.filter((_, i) => i % 2 === 0), lid: { from: lids.from * 3, at: (['position', 'normal'] as const).map((k, i) => [k, (g.attributes[k].array as Float32Array).slice(lids.from * 3, lids.from * 3 + lids.pos.length), new Float32Array(i ? lids.nrm : lids.pos)]) } };
+    m.bind(skeleton, new THREE.Matrix4()); faces[n] = { mesh: m, verts: face, base: uv.filter((_, i) => i % 2 === 0), lid: { from: lids.from * 3, at: (['position', 'normal'] as const).map((k, i) => [k, (g.attributes[k].array as Float32Array | Int16Array).slice(lids.from * 3, lids.from * 3 + lids.pos.length), i ? Int16Array.from(lids.nrm, (v) => Math.round(clamp(v, -1, 1) * 32767)) : new Float32Array(lids.pos)]) } };
     buildMs[`lod${n}`] = Math.round(performance.now() - t1); return G;
   };
 
@@ -98,7 +101,7 @@ export function buildLuna(o: PersonOptions): Person {
     const v = uv.array as Float32Array; for (let i = 0; i < f.verts.length; i++) uv.setX(f.verts[i], f.base[i] + (v[f.verts[i] * 2 + 1] < 300 / 512 ? eye : mouth));
     uv.needsUpdate = true;
     // (the lid is round when it is down, and the lashes go with it)
-    const down = k === ROW.blink; if (down !== shut[lod]) { shut[lod] = down; for (const [n, up, dn] of f.lid.at) { const a = f.mesh.geometry.attributes[n] as THREE.BufferAttribute; (a.array as Float32Array).set(down ? dn : up, f.lid.from); a.addUpdateRange(f.lid.from, up.length); a.needsUpdate = true; } }
+    const down = k === ROW.blink; if (down !== shut[lod]) { shut[lod] = down; for (const [n, up, dn] of f.lid.at) { const a = f.mesh.geometry.attributes[n] as THREE.BufferAttribute; (a.array as Float32Array | Int16Array).set(down ? dn : up, f.lid.from); a.addUpdateRange(f.lid.from, up.length); a.needsUpdate = true; } }
     row = k;
   };
   const face = (dt: number) => {
@@ -121,6 +124,8 @@ export function buildLuna(o: PersonOptions): Person {
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
       mo.walk(dt, anim.gait, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
       mo.stand(dt, anim.anim === 'idle' && !anim.gait.moving && anim.seated < 0.01 && !anim.transit && anim.talkAmount < 0.1, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
+      // (a level of detail nobody has seen for ten seconds leaves the graphics memory; it goes back by itself if it is drawn again)
+      for (let i = 0; i < 3; i++) { unseen[i] = i === lod ? 0 : unseen[i] + dt; if (i !== lod && faces[i] && unseen[i] > 10 && unseen[i] < 1e6) { faces[i]!.mesh.geometry.dispose(); unseen[i] = 1e6; } }
       mo.toes(); lapped = clamp(lapped + (anim.anim === 'sit' && anim.talkAmount < 0.1 ? dt : -dt) / 0.35); mo.step(dt, anim.seated, lapped * lapped * (3 - 2 * lapped)); face(dt);
     },
     signature(visible, elapsedMs) { effects.forEach((e, n) => { const g = faces[n]?.mesh.geometry; if (!g || !e) return; g.setDrawRange(0, visible ? Infinity : e.start); if (elapsedMs !== undefined && n === lod) e.reveal(g, elapsedMs); }); },

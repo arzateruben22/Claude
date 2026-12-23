@@ -995,6 +995,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)
     cast() { const pool = crowd.castPool(); return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: crowd.npcs.filter((n) => n.rep !== 'off').map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), rep: n.rep, lod: n.lod, pose: n.pose, face: G(n.x + Math.sin(n.p.group.rotation.y), n.z + Math.cos(n.p.group.rotation.y)) })), you: person ? { lod: avatarLod } : null }; },
+    /** (luna) whether the figure you are was really drawn, and which of its pictures are on the graphics card; `watch` starts the count (tests/luna-memory.mjs) */
+    drawn(watch = false) { let mesh: THREE.Mesh | null = null; person?.group.traverseVisible((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh ??= o as THREE.Mesh; }); const m = mesh as THREE.Mesh | null; if (!m) return null; if (watch && m.userData.draws === undefined) { m.userData.draws = 0; const was = m.onAfterRender; m.onAfterRender = function (...a) { m.userData.draws++; was.apply(this, a); }; }
+      const map = (m.material as THREE.MeshStandardMaterial).map, up = map && (renderer.properties.get(map) as { __webglTexture?: unknown }).__webglTexture; return { draws: m.userData.draws ?? 0, lod: avatarLod, tris: (m.geometry.index?.count ?? 0) / 3, maps: up ? [map.name || 'unnamed'] : [] }; },
     attribution: DATA_ATTRIBUTION,
     /** set the simulated clock: day 0-6 (Sunday 0) or a name, hour 0-24; `ms` is how long setting it took (the crowd
      *  settling, posed at once) */
