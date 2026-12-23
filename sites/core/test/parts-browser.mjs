@@ -1853,6 +1853,31 @@ test("does: account: everything on it", 390, async (tab) => {
   }
 });
 
+test("does: account: a demo lets a visitor look around as a sample client, a real shop does not", 390, async (tab) => {
+  const page = await stagePage(tab);
+  const way = page.getByRole("button", { name: "See a sample client\u2019s page" });
+  await page.evaluate(FULL + `
+    window.isIn = false;
+    window.isDown = true;
+    window.visitor = (more, opts) => draw("account", fake(Object.assign({ account: { signedIn: () => isIn, me: () => me,
+      sample: () => { if (isDown) return no("server"); isIn = true; return { ok: true, client: me.client }; } } }, more)), [], opts);`);
+  for (const [name, more, opts] of [["a real shop", { mode: "live" }, {}], ["a page that leaves it out", {}, { sample: false }]]) {
+    await page.evaluate(([given, options]) => visitor(given, options), [more, opts]);
+    await page.getByLabel("Your email").waitFor();
+    assert.equal(await way.count(), 0, name);
+  }
+  await page.evaluate(() => visitor({}));
+  await look(tab, page, "account-sample");
+  await way.click();
+  await page.locator("#place [role=alert]").filter({ hasText: /\S/ }).waitFor();
+  assert.equal(await page.evaluate(() => told.includes("signedin")), false);
+  await page.evaluate(() => { isDown = false; });
+  await way.click();
+  await page.getByRole("heading", { name: "Hello Sam" }).waitFor();
+  assert.deepEqual(await page.evaluate(() => told.filter((what) => ["signedin", "loaded"].includes(what))), ["signedin", "loaded"]);
+  assert.deepEqual(await page.evaluate(() => calls.filter((what) => what === "account.sample").length), 2);
+});
+
 test("does: account: someone with two plans says which one", 390, async (tab) => {
   const page = await stagePage(tab);
   await page.evaluate(FULL + "me.plans = [me.plan, Object.assign({}, me.plan, { id: 'mb_2', planId: 'blue', name: 'Blue' })]; draw('account', mine(), [])");
