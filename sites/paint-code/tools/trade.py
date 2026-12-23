@@ -23,6 +23,11 @@ def solid(name, f, lo, hi, step, mats, zones=None):
     for m in mats if isinstance(mats, (list, tuple)) else [mats]: me.materials.append(m)
     for k, g in (zones or {}).items(): a = me.attributes.new(k, 'FLOAT', 'POINT'); a.data.foreach_set('value', np.asarray(g(v), np.float32))
     me.update(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
+def grid(name, X, Y, Z, mat, smooth=True):
+    n, w = X.shape; v = np.stack([X, Y, Z], -1).reshape(-1, 3); i = np.arange((n - 1) * w).reshape(n - 1, w)[:, :-1].ravel(); f = np.stack([i, i + 1, i + w + 1, i + w], -1)
+    me = bpy.data.meshes.new(name); me.vertices.add(len(v)); me.vertices.foreach_set('co', v.astype(np.float32).ravel()); me.loops.add(f.size); me.loops.foreach_set('vertex_index', f.astype(np.int32).ravel()); me.polygons.add(len(f)); me.polygons.foreach_set('loop_start', np.arange(0, f.size, 4, dtype=np.int32)); me.update(calc_edges=True)
+    if smooth: me.polygons.foreach_set('use_smooth', np.ones(len(f), bool))
+    me.materials.append(mat); me.validate(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
 def group(name, make):
     """Everything make() adds, held by one handle."""
     old = set(bpy.data.objects); make(); h = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(h)

@@ -10,7 +10,9 @@
 <link rel="icon" type="image/svg+xml" href="img/icon.svg">
 <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<noscript><style>.panel, .captions, .paint { display: none; }</style></noscript>
+<link rel="preload" as="image" href="img/hood-s.webp" media="(max-width: 767.98px)" fetchpriority="high">
+<link rel="preload" as="image" href="img/hood.webp" media="(min-width: 768px)" fetchpriority="high">
+<noscript><style>.paint, .panel input, .cap-note { display: none !important; }</style></noscript>
 <script defer src="shop.js"></script>
 <script defer src="../core/engine.js"></script>
 <script defer src="../core/core.js"></script>
@@ -33,64 +35,54 @@
 <main>
   <section class="spot" id="spot">
     <div class="panel" id="panel">
+      <div class="car" aria-hidden="true"><i class="coat"></i><i class="gloss"></i></div>
       <input type="range" id="lamp" min="2" max="98" step="2" value="50" aria-label="Move the lamp">
-    </div>
-    <noscript>
-      <div class="four">
-        <figure><svg class="still" viewBox="0 0 160 160" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Red paint with swirl marks around the lamp"><use href="#p-asis"/></svg><figcaption>As it is</figcaption></figure>
-        <figure><svg class="still" viewBox="0 0 160 160" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The same paint, marks gone, with a fine haze"><use href="#p-compound"/></svg><figcaption>After compound</figcaption></figure>
-        <figure><svg class="still" viewBox="0 0 160 160" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The same paint, clear, with a hard highlight"><use href="#p-polish"/></svg><figcaption>After polish</figcaption></figure>
-        <figure><svg class="still" viewBox="0 0 160 160" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The same paint, coated, with a sharper highlight"><use href="#p-coated"/></svg><figcaption>Coated</figcaption></figure>
-      </div>
-      <p class="wrap noscript">Booking needs JavaScript. Call or text <a href="tel:+19495550118">(949) 555-0118</a> and we’ll hold your days by hand.</p>
-    </noscript>
-
-    <div class="under">
       <div class="captions">
         <p class="cap-left" id="cap-left">As it is</p>
         <p class="cap-right" id="cap-right">After a two-step<span class="wide"> correction</span></p>
-        <p class="cap-note">Move the lamp across the paint. It’s a drawing of what the lamp shows, not a photo of a car.</p>
-      </div>
-      <p class="hidden" id="panel-says" aria-live="polite"></p>
-
-      <fieldset class="paint" id="paint">
-        <legend><span id="showing">Showing red.</span> <span id="closest">Tap the closest to yours.</span></legend>
-        <div class="chips">
-          <label class="chip"><input type="radio" name="paint" value="white"><i style="--chip: #F2F2EE"></i><span class="hidden">White</span></label>
-          <label class="chip"><input type="radio" name="paint" value="pearl"><i style="--chip: #EDEBE3"></i><span class="hidden">Pearl white</span></label>
-          <label class="chip"><input type="radio" name="paint" value="silver"><i style="--chip: #B9BDC1"></i><span class="hidden">Silver</span></label>
-          <label class="chip"><input type="radio" name="paint" value="gray"><i style="--chip: #6E7378"></i><span class="hidden">Gray</span></label>
-          <label class="chip"><input type="radio" name="paint" value="black"><i style="--chip: #0B0C0E"></i><span class="hidden">Black</span></label>
-          <label class="chip"><input type="radio" name="paint" value="blue"><i style="--chip: #17335F"></i><span class="hidden">Blue</span></label>
-          <label class="chip"><input type="radio" name="paint" value="red" checked><i style="--chip: #8E1220"></i><span class="hidden">Red</span></label>
-          <label class="chip"><input type="radio" name="paint" value="green"><i style="--chip: #1F3D2E"></i><span class="hidden">Green</span></label>
-        </div>
-      </fieldset>
-
-      <div class="name">
-        <p class="halide">Halide</p>
-        <p class="kind"><span>Paint Studio</span><i>, </i><a href="#find">Costa Mesa</a></p>
-        <a class="button" href="#find" data-book="inspect">Free inspection</a>
       </div>
     </div>
+    <p class="hidden" id="panel-says" aria-live="polite">Left: red paint with swirl marks. Right: the same paint after a two-step correction.</p>
+
+    <div class="name">
+      <p class="halide">Halide</p>
+      <p class="kind"><span>Paint Studio</span><i>, </i><a href="#find">Costa Mesa</a></p>
+      <a class="button" href="#find" data-book="inspect">Free inspection</a>
+    </div>
+
+    <fieldset class="paint" id="paint">
+      <legend><span id="showing">Showing red.</span> <span id="closest">Tap the closest to yours.</span></legend>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="paint" value="white"><i></i><span class="hidden">White</span></label>
+        <label class="chip"><input type="radio" name="paint" value="pearl"><i></i><span class="hidden">Pearl white</span></label>
+        <label class="chip"><input type="radio" name="paint" value="silver"><i></i><span class="hidden">Silver</span></label>
+        <label class="chip"><input type="radio" name="paint" value="gray"><i></i><span class="hidden">Gray</span></label>
+        <label class="chip"><input type="radio" name="paint" value="black"><i></i><span class="hidden">Black</span></label>
+        <label class="chip"><input type="radio" name="paint" value="blue"><i></i><span class="hidden">Blue</span></label>
+        <label class="chip"><input type="radio" name="paint" value="red" checked><i></i><span class="hidden">Red</span></label>
+        <label class="chip"><input type="radio" name="paint" value="green"><i></i><span class="hidden">Green</span></label>
+      </div>
+      <p class="cap-note">Move the lamp over the paint. The car is a 3D model, not a customer’s.</p>
+    </fieldset>
+    <noscript><p class="wrap noscript">Booking needs JavaScript. Call or text <a href="tel:+19495550118">(949) 555-0118</a> and we’ll hold your days by hand.</p></noscript>
 
     <h1 id="see">What do you see in the sun?</h1>
     <p class="offline" id="offline" role="status" hidden></p>
     <ul class="lines" id="lines">
       <li class="line" data-line="swirls">
-        <div class="row"><span class="see">Fine swirls, like cobwebs</span><span class="fix">One-step or two-step</span><span class="cost"><small>from</small> <b>$650</b></span></div>
+        <div class="row"><i class="look look-swirls" aria-hidden="true"></i><span class="see">Fine swirls, like cobwebs</span><span class="fix">One-step or two-step</span><span class="cost"><small>from</small> <b>$650</b></span></div>
       </li>
       <li class="line" data-line="spots">
-        <div class="row"><span class="see">Water spots that won’t wash off</span><span class="fix">Clay and a one-step polish</span><span class="cost"><small>from</small> <b>$650</b></span></div>
+        <div class="row"><i class="look look-spots" aria-hidden="true"></i><span class="see">Water spots that won’t wash off</span><span class="fix">Clay and a one-step polish</span><span class="cost"><small>from</small> <b>$650</b></span></div>
       </li>
       <li class="line" data-line="dull">
-        <div class="row"><span class="see">Dull, no clear reflection</span><span class="fix">Two-step correction</span><span class="cost"><small>from</small> <b>$1,100</b></span></div>
+        <div class="row"><i class="look look-dull" aria-hidden="true"></i><span class="see">Dull, no clear reflection</span><span class="fix">Two-step correction</span><span class="cost"><small>from</small> <b>$1,100</b></span></div>
       </li>
       <li class="line" data-line="scratch">
-        <div class="row"><span class="see">A scratch my fingernail catches</span><span class="fix">Polish won’t remove it. We’ll look.</span><span class="cost">Free look</span></div>
+        <div class="row"><i class="look look-scratch" aria-hidden="true"></i><span class="see">A scratch my fingernail catches</span><span class="fix">Polish won’t remove it. We’ll look.</span><span class="cost">Free look</span></div>
       </li>
       <li class="line" data-line="new">
-        <div class="row"><span class="see">It’s new, keep it that way</span><span class="fix">Prep polish, then a coating</span><span class="cost"><small>from</small> <b>$1,000</b></span></div>
+        <div class="row"><i class="look look-new" aria-hidden="true"></i><span class="see">It’s new, keep it that way</span><span class="fix">Prep polish, then a coating</span><span class="cost"><small>from</small> <b>$1,000</b></span></div>
       </li>
     </ul>
     <p class="again"><a href="#after" data-book="maint-wash">Coated here already? Book a wash</a></p>

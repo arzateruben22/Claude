@@ -18,9 +18,9 @@
   --rule: rgba(20, 21, 22, .25);
   --gut: 16px;
   --gap: 64px;                      /* between sections */
-  --panel: 228px;
+  --panel: clamp(264px, 74vw, 400px);
   --col: 9px;                       /* half the tape */
-  --stuck: 112px;                   /* how much of the panel stays in view next to an open plan */
+  --stuck: 136px;                   /* how much of the car stays in view next to an open plan */
   --quick: 140ms;
   --move: 260ms;
   --ease: cubic-bezier(.2, .7, .2, 1);
@@ -71,73 +71,68 @@ table { border-collapse: collapse; }
 .demo p { font-size: .875rem; font-weight: 500; line-height: 1.75rem; }
 .demo nav { display: none; }
 
-/* ---------- the test spot ---------- */
+/* ---------- the car under the lamp ---------- */
 
-.panel {
-  position: relative; height: var(--panel); background: var(--paint); overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none;
-  background-image: linear-gradient(90deg, transparent calc(50% - var(--col)), var(--tape) 0 calc(50% + var(--col)), transparent 0),
-    radial-gradient(circle 150px at 50% 44%, rgba(255, 244, 236, .16), rgba(0, 0, 0, .55) 130%);
-}
-.panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.panel canvas:not(.is-drawn):not(.still) { opacity: 0; }
+.spot { position: relative; }
+.panel { position: relative; height: var(--panel); overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+
+/* Three pictures, one on the other: the car in plain gray, the color over its paint, and what the paint reflects.
+   panel.js draws the same thing live on top as soon as it can. */
+.car, .car i { position: absolute; inset: 0; background: url("img/hood-s.webp") 50% / auto 100% no-repeat; }
+.car { isolation: isolate; }
+.car .coat { background-color: var(--paint); background-blend-mode: multiply; filter: brightness(1.37); -webkit-mask: url("img/paint-s.webp") 50% / auto 100% no-repeat; mask: url("img/paint-s.webp") 50% / auto 100% no-repeat; }
+.car .gloss { background-image: url("img/gloss.webp"); mix-blend-mode: screen; }
+.panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .25s; }
+.panel canvas.is-drawn { opacity: 1; }
+.panel:has(canvas.is-drawn) .car { visibility: hidden; transition: visibility 0s .3s; }
+
+/* Without the graphics chip each half shows its own marks, and a glow follows the lamp. */
+.is-plain .gloss { display: none; }
+.is-plain .car::after { content: ""; position: absolute; inset: 0; mix-blend-mode: soft-light; -webkit-mask: url("img/paint-s.webp") 50% / auto 100% no-repeat; mask: url("img/paint-s.webp") 50% / auto 100% no-repeat;
+  background: radial-gradient(circle calc(var(--panel) * .42) at calc(var(--lx, .5) * 100%) calc(var(--ly, .5) * 100%), rgba(255, 252, 246, .95), rgba(255, 252, 246, 0)); }
+.car .half { background: none; mix-blend-mode: screen; }
+.half-left { clip-path: inset(0 50% 0 0); } .half-right { clip-path: inset(0 0 0 50%); }
+.half::before, .half::after { content: ""; position: absolute; inset: 0; background: url("img/plain.webp") 50% 66.667% / auto 400% no-repeat; }
+.half::before { opacity: calc(1 - .8 * var(--haze)); }
+.half::after { mix-blend-mode: screen; opacity: calc(var(--marks) * var(--show)); background-position-y: 0; }
+.half[data-problem="1"]::after { background-position-y: 33.333%; opacity: var(--marks); }
+.half[data-problem="3"]::after { background-position-y: 100%; opacity: var(--marks); }
+
 .panel input[type=range] {
-  position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 44px; margin: 0; opacity: 0; pointer-events: none;
+  position: absolute; left: 0; right: 0; bottom: 52px; width: 100%; height: 44px; margin: 0; opacity: 0; pointer-events: none;
   -webkit-appearance: none; appearance: none; background: none;
 }
 .panel input[type=range]:focus-visible { opacity: 1; outline: 0; box-shadow: none; }
 .panel input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; border-radius: 50%; background: var(--lamp); border: 2px solid var(--ink); box-shadow: 0 0 0 2px var(--lamp), 0 0 0 5px var(--ink); }
 .panel input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--lamp); border: 2px solid var(--ink); box-shadow: 0 0 0 2px var(--lamp), 0 0 0 5px var(--ink); }
 
-/* The same panel without the graphics chip. */
-.panel.is-plain { --lx: .5; --ly: .44; background: var(--tape); }
-.half { position: absolute; top: 0; bottom: 0; width: calc(50% - 9px); overflow: hidden; background: var(--paint); container-type: size; }
-.half-left { left: 0; } .half-right { right: 0; box-shadow: inset 4px 0 4px -2px rgba(0, 0, 0, .5); }
-.shine { position: absolute; inset: 0; --cx: calc(var(--lx) * 100cqw); }
-.half .web, .shine { will-change: transform; }
-.shine::before, .shine::after { content: ""; position: absolute; width: 1600px; height: 1600px; margin: -800px 0 0 -800px; top: calc(var(--ly) * 100cqh); left: var(--at); }
-.half-left { --at: calc(var(--lx) * (200cqw + 18px)); }
-.half-right { --at: calc(var(--lx) * (200cqw + 18px) - 100cqw - 18px); }
-.shine::before { background: radial-gradient(circle, transparent 20px, rgba(0, 0, 0, .3) 110px, rgba(0, 0, 0, .62) 260px); }
-.shine::after { background: radial-gradient(circle, rgba(255, 250, 244, var(--gloss)) calc(11px + 14px * var(--haze)), rgba(255, 246, 240, .3) calc(17px + 22px * var(--haze)), rgba(255, 246, 240, calc(.12 + .2 * var(--haze))) 44px, transparent 110px); }
-.web { position: absolute; width: 240px; height: 240px; margin: -120px 0 0 -120px; left: var(--at); top: calc(var(--ly) * 100cqh); opacity: 0; }
-.half[data-problem="0"] .web-swirls { opacity: calc(var(--marks) * var(--show)); }
-.half[data-problem="1"] .web-spots { opacity: var(--marks); }
-.scratch { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.half[data-problem="3"] .scratch { opacity: calc(var(--marks) * .8); }
-
-.four { display: grid; grid-template-columns: 1fr 1fr; height: auto; }
-.four figure { position: relative; }
-.four .still { display: block; width: 100%; height: 92px; }
-.four figcaption { padding: 4px var(--gut) 6px; font-size: .875rem; font-weight: 600; }
-.noscript a { white-space: nowrap; }
-.noscript { padding: 12px var(--gut); font-weight: 600; }
-.still { background: var(--paint); }
-.marks { opacity: var(--o); }
-
-.under { display: block; }
-.captions { display: grid; grid-template-columns: 1fr 1fr; padding-top: 6px; font-size: .875rem; line-height: 1.25rem; }
-.cap-left, .cap-right { font-weight: 600; }
-.cap-left { padding-left: var(--gut); }
-.cap-right { padding-left: var(--col); }
+/* The page is the masking paper over the car's nose. Its edge lies on the paint, and the tape that holds it carries the two captions. */
+.panel::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: var(--booth); box-shadow: 0 -1px 0 rgba(255, 255, 255, .45), 0 -2px 3px rgba(20, 21, 22, .3), 0 -8px 16px rgba(20, 21, 22, .22); pointer-events: none; }
+.captions {
+  position: absolute; z-index: 1; left: 2px; right: 2px; bottom: 1px; min-height: 36px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; pointer-events: none;
+  border: 0 solid; border-image: url("img/tape.webp") 0 90 fill / 0 38px / 10px 0 stretch; font-weight: 600; font-size: .9375rem; line-height: 1.25rem; opacity: .999;
+}
+.cap-left { padding: 6px calc(var(--col) + 6px) 6px var(--gut); text-align: right; }
+.cap-right { padding: 6px var(--gut) 6px calc(var(--col) + 6px); }
 .wide { display: none; }
-.cap-note { grid-column: 1 / -1; padding: 2px var(--gut) 0; color: var(--soft); font-size: .9375rem; }
+.noscript { padding: 12px var(--gut); font-weight: 600; }
+.noscript a { white-space: nowrap; }
 
-.paint { padding: 8px var(--gut) 0; min-width: 0; }
-.paint legend { font-size: .9375rem; font-weight: 600; line-height: 1.375rem; padding-top: 8px; }
-.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr)); margin: 0 -4px; }
-.chip { position: relative; display: grid; place-items: center; height: 48px; cursor: pointer; }
+/* The colors: the little sprayed forms a paint shop keeps on its shelf. */
+.paint { padding: 0 var(--gut); min-width: 0; opacity: .999; }
+.paint legend { font-size: .9375rem; font-weight: 600; line-height: 1.375rem; padding-top: 10px; }
+.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr)); margin: 0 -8px; }
+.chip { position: relative; display: grid; place-items: center; min-height: 48px; cursor: pointer; }
 .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.chip i { width: 36px; height: 36px; background: var(--chip); border: 1px solid rgba(20, 21, 22, .3); position: relative; }
-.chip input:checked + i { outline: 2px solid var(--ink); outline-offset: 2px; }
-.chip input:checked + i::after { content: ""; position: absolute; left: -5px; right: -5px; top: calc(100% + 5px); height: 4px; background: var(--tape); }
+.chip i { --n: 0; width: 100%; aspect-ratio: 20 / 13; background: url("img/shapes.webp") calc(var(--n) * 100% / 7) 50% / 800% 100% no-repeat; position: relative; }
+.chip:nth-child(2) i { --n: 1; } .chip:nth-child(3) i { --n: 2; } .chip:nth-child(4) i { --n: 3; } .chip:nth-child(5) i { --n: 4; } .chip:nth-child(6) i { --n: 5; } .chip:nth-child(7) i { --n: 6; } .chip:nth-child(8) i { --n: 7; }
+.chip input:checked + i::after { content: ""; position: absolute; left: 12%; right: 12%; top: calc(100% + 2px); height: 3px; background: var(--ink); }
 .chip input:focus-visible + i { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--lamp); }
 .chip input:active + i { filter: brightness(.88); }
+.cap-note { margin-top: 6px; color: var(--soft); font-size: .9375rem; line-height: 1.375rem; }
 
-.name {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 8px var(--gut) 0; padding: 7px 0;
-  border: solid var(--rule); border-width: 1px 0;
-}
-.halide { font-weight: 800; font-size: 1.5rem; line-height: 1; letter-spacing: -.03em; }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 6px var(--gut) 0; padding: 6px 0 7px; border-bottom: 1px solid var(--rule); }
+.halide { font-weight: 800; font-size: 1.75rem; line-height: 1; letter-spacing: -.035em; }
 .kind { flex: 1 0 auto; font-size: .9375rem; line-height: 1.25rem; }
 .kind span { display: block; }
 .kind i { display: none; }
@@ -149,12 +144,17 @@ h1 { margin: 14px var(--gut) 8px; font-weight: 700; font-size: clamp(1.5rem, 6.6
 .lines { border-bottom: 1px solid var(--rule); margin: 0 var(--gut); }
 .line { border-top: 1px solid var(--rule); }
 .row {
-  position: relative; display: grid; grid-template-columns: 1fr auto; align-content: center; align-items: baseline; column-gap: 8px; width: 100%; min-height: 61px; padding: 5px 0;
+  position: relative; display: grid; grid-template-columns: calc(60px - var(--gut)) 1fr auto; grid-template-rows: 1fr auto auto 1fr; align-items: baseline; column-gap: 12px; width: 100%; min-height: 64px;
   text-align: left;
 }
-.see { font-weight: 600; font-size: 1.0625rem; line-height: 1.5rem; letter-spacing: -.01em; }
-.fix { grid-column: 1; font-size: 1rem; line-height: 1.375rem; color: var(--soft); }
-.cost { grid-column: 2; grid-row: 1; align-self: baseline; text-align: right; font-weight: 600; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; }
+/* The same paint, close up, in the sun. The marks come from one picture; the color under them is the visitor's. */
+.look { grid-column: 1; grid-row: 1 / -1; align-self: stretch; margin-left: calc(var(--gut) * -1); position: relative; container-type: size; overflow: hidden; isolation: isolate; --n: 0; --wide: max(100cqw, 150cqh);
+  background: radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, .42) 100%), var(--paint); }
+.look::after { content: ""; position: absolute; inset: 0; mix-blend-mode: screen; background: url("img/looks.webp") calc((100cqw - var(--wide)) / 2) calc((100cqh - var(--wide) * 2 / 3) / 2 - var(--n) * var(--wide) * 2 / 3) / var(--wide) auto no-repeat; }
+.look-spots { --n: 1; } .look-dull { --n: 2; } .look-scratch { --n: 3; } .look-new { --n: 4; }
+.see { grid-column: 2; grid-row: 2; padding-top: 5px; font-weight: 600; font-size: 1.0625rem; line-height: 1.375rem; letter-spacing: -.01em; }
+.fix { grid-column: 2; grid-row: 3; padding-bottom: 6px; font-size: .9375rem; line-height: 1.375rem; color: var(--soft); }
+.cost { grid-column: 3; grid-row: 2; text-align: right; font-weight: 600; font-size: 1rem; line-height: 1.375rem; white-space: nowrap; }
 .cost small { font-size: .875rem; font-weight: 400; }
 .cost b { font-size: 1.3125rem; font-weight: 700; letter-spacing: -.015em; line-height: 1; }
 .again { padding: 0 var(--gut); }
@@ -316,15 +316,16 @@ h3 { font-weight: 700; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -
 .foot a { display: inline-block; padding: 11px 4px; margin: -11px -4px; }
 .foot-note { margin-top: 20px; font-size: .9375rem; color: var(--soft); }
 
-/* The first and the last chip stand on the page's edges; what is pressed is wider than what is seen. */
-@media (min-width: 376px) and (max-width: 767.98px) { .chips { margin: 0 calc((100vw - 320px) / -14); } }
-@media (max-width: 375.98px) { .row { column-gap: 4px; } .see { font-size: 1rem; letter-spacing: -.016em; } .cost small { letter-spacing: -.02em; } .paint { padding-left: 0; padding-right: 0; } .paint legend { padding-left: var(--gut); padding-right: var(--gut); } .chips { margin: 0; } }
+@media (max-width: 375.98px) { .row { column-gap: 8px; } .see { font-size: 1rem; letter-spacing: -.016em; } .cost small { letter-spacing: -.02em; } .chips { margin: 0 -15px; } }
 
 @media (min-width: 768px) {
-  :root { --panel: 300px; --gut: 40px; }
+  :root { --gut: 40px; }
   .wide { display: inline; }
-  .chips { display: flex; margin: 0 -7px; }
-  .chip { width: 58px; height: 58px; } .chip i { width: 44px; height: 44px; }
+  .chips { display: flex; margin: 0 -10px; }
+  .chip { width: 72px; min-height: 58px; }
+  .car, .car i { background-image: url("img/hood.webp"); }
+  .car .coat, .is-plain .car::after { -webkit-mask-image: url("img/paint.webp"); mask-image: url("img/paint.webp"); }
+  .captions { left: 50%; right: auto; width: min(calc(var(--panel) * 1.62), 100%); transform: translateX(-50%); }
 }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -425,7 +426,7 @@ h3 { font-weight: 700; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -
 /* ---------- desktop: the tape's line runs on down the page ---------- */
 
 @media (min-width: 1024px) {
-  :root { --panel: 340px; --gut: max(40px, calc((100vw - 1240px) / 2)); --gap: 128px; --col: min(18px, 1.40625vw); }
+  :root { --panel: clamp(400px, min(39vw, calc(100svh - 372px)), 720px); --gut: max(40px, calc((100vw - 1240px) / 2)); --gap: 128px; --col: min(18px, 1.40625vw); --stuck: 176px; }
   body { font-size: 1.125rem; }
   h2 { font-size: 2.5rem; line-height: 1.06; letter-spacing: -.028em; }
   h3, .strip h3, .visits h3 { font-size: 1.3125rem; }
@@ -435,26 +436,27 @@ h3 { font-weight: 700; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -
   .demo nav { display: flex; gap: 28px; }
   .demo nav a { font-weight: 600; }
 
-  .under { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
-  .captions { grid-column: 1 / -1; font-size: .9375rem; line-height: 1.5rem; padding-top: 10px; }
-  .cap-left { grid-area: 1 / 1; } .cap-right { grid-area: 1 / 2; padding-left: var(--col); }
-  .cap-note { grid-area: 2 / 1 / 3 / 3; padding: 0 0 0 var(--gut); }
-  .paint { grid-column: 1; padding: 12px 0 0 var(--gut); }
-  .name { grid-column: 2; grid-row: 2; align-self: end; margin: 0 var(--gut) 0 var(--col); padding: 0 0 7px; border: 0; flex-wrap: nowrap; gap: 20px; align-items: flex-end; }
-  .halide { font-size: 2.75rem; line-height: .8; letter-spacing: -.04em; }
-  .kind { font-size: 1.0625rem; line-height: 1; }
-  .kind a { padding-block: 15px; margin-block: -15px; }
-  .kind span { display: inline; } .kind i { display: inline; font-style: normal; }
-  .name .button { min-height: 3.25rem; padding: 0 1.5rem; font-size: 1.0625rem; margin-bottom: -7px; }
+  /* The car stands in the page. The name and the colors lie on the studio's floor beside it. */
+  .demo { position: absolute; z-index: 5; top: 0; left: 0; right: 0; }
+  .panel::after { height: 22px; } .captions { min-height: 42px; font-size: 1rem; }
+  .name { position: absolute; z-index: 5; top: calc(var(--panel) * .145); left: var(--gut); display: block; margin: 0; padding: 0; border: 0; opacity: .999; }
+  .halide { font-size: clamp(3.25rem, 5.2vw, 4.75rem); line-height: .9; letter-spacing: -.05em; margin-left: -.06em; }
+  .kind { font-size: 1.0625rem; line-height: 1.4; margin: 14px 0 20px; }
+  .name .button { min-height: 3.25rem; padding: 0 1.5rem; font-size: 1.0625rem; }
+  .paint { position: absolute; z-index: 5; top: calc(var(--panel) * .145); right: var(--gut); width: 17rem; padding: 0; }
+  .paint legend { padding: 0; font-size: 1.0625rem; } .paint legend span { display: block; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); margin: 8px -4px 0; } .chip { width: auto; min-height: 56px; }
+  .cap-note { margin-top: 14px; font-size: 1rem; }
 
   h1 { font-size: 2.75rem; letter-spacing: -.03em; line-height: 1.05; margin-top: 32px; margin-bottom: 16px; }
-  .lines { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--rule); }
+  .lines { display: grid; grid-template-columns: repeat(5, 1fr); }
   .line { display: contents; }
-  .row { grid-row: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 14px 16px 16px; min-height: 148px; border-left: 1px solid var(--rule); border-top: 6px solid transparent; }
-  .line:first-child .row { border-left: 0; padding-left: 0; } .line:first-child.is-open .row { padding-left: 16px; }
-  .see { font-size: 1.125rem; line-height: 1.5rem; } .fix { font-size: 1rem; line-height: 1.4rem; margin-top: 2px; }
-  .cost { margin-top: auto; padding-top: 10px; font-size: 1.0625rem; line-height: 2rem; } .cost b { font-size: 1.75rem; letter-spacing: -.025em; }
-  .line.is-open .row { background: var(--lamp); border-top-color: var(--tape); }
+  .row { grid-row: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 0 16px 14px 0; min-height: 0; border-top: 6px solid transparent; }
+  .look { flex: none; align-self: stretch; height: 118px; margin: 0 -10px 12px 0; }
+  .line:last-child .row { padding-right: 0; } .line:last-child .look { margin-right: 0; }
+  .see { padding: 0; font-size: 1.125rem; line-height: 1.5rem; } .fix { padding: 0; font-size: 1rem; line-height: 1.4rem; margin-top: 2px; }
+  .cost { margin-top: auto; padding-top: 8px; font-size: 1.0625rem; line-height: 2rem; } .cost b { font-size: 1.75rem; letter-spacing: -.025em; }
+  .line.is-open .row { border-top-color: var(--tape); }
   .again { font-size: 1rem; }
 
   .plan { grid-row: 2; grid-column: 1 / -1; background: var(--lamp); padding: 32px 0 40px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: calc(2 * var(--col)); }
@@ -525,9 +527,7 @@ h3 { font-weight: 700; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -
   .foot { display: flex; justify-content: space-between; align-items: end; }
   .foot-note { margin: 0; }
 }
-@media (min-width: 1200px) { :root { --panel: 400px; } }
-@media (min-width: 1024px) and (max-height: 840px) { :root { --panel: 280px; } }
-@media (min-width: 1024px) and (max-width: 1199.98px) { .name { gap: 12px; } .halide { font-size: 2.25rem; } .kind { font-size: .9375rem; } .name .button { padding: 0 .875rem; font-size: 1rem; white-space: nowrap; } .see { font-size: 1.0625rem; } .cost b { font-size: 1.5rem; } }
+@media (min-width: 1024px) and (max-width: 1199.98px) { .paint { width: 13.5rem; } .see { font-size: 1.0625rem; } .cost b { font-size: 1.5rem; } }
 
 /* ---------- moving ---------- */
 

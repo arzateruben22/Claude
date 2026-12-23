@@ -1,8 +1,8 @@
 """Halide: the front of a small coupe in the studio, taped down the middle, under the ceiling's light tubes.
-   python hood.py <car|marks|clay> <out.png|exr> <pixels wide> <samples> [threads]
+   python hood.py <car|marks|empty|clay> <out.png|exr> <pixels wide> <samples> [threads]
    x across, y towards the windshield (0 at its foot), z up, metres. body() is the same formula as in panel.js: the page works out every
    reflection in the paint itself, live, so here the paint is plain grey and only catches the light.
-   car: the picture under the paint. marks: where there is paint, red for the body and green for all of it, the window posts too. clay: to look at the shape."""
+   car: the picture under the paint. marks: where there is paint, red for the body and green for all of it, the window posts too; blue is the bare floor. empty: the same light on the floor with nothing on it. clay: to look at the shape."""
 import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from trade import *
@@ -40,11 +40,6 @@ def clear_glass(name, tint=(.72, .78, .76, 1), ior=1.5, k=1.9):
     t.links.new(q.outputs[0], x.inputs[0]); t.links.new(s.outputs[0], x.inputs[1]); t.links.new(g.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], t.nodes['Material Output'].inputs[0]); return m
 def glow(name, c, k):
     m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Emission Color'].default_value = c; b.inputs['Emission Strength'].default_value = k; return m
-def grid(name, X, Y, Z, mat, smooth=True):
-    n, w = X.shape; v = np.stack([X, Y, Z], -1).reshape(-1, 3); i = np.arange((n - 1) * w).reshape(n - 1, w)[:, :-1].ravel(); f = np.stack([i, i + 1, i + w + 1, i + w], -1)
-    me = bpy.data.meshes.new(name); me.vertices.add(len(v)); me.vertices.foreach_set('co', v.astype(np.float32).ravel()); me.loops.add(f.size); me.loops.foreach_set('vertex_index', f.astype(np.int32).ravel()); me.polygons.add(len(f)); me.polygons.foreach_set('loop_start', np.arange(0, f.size, 4, dtype=np.int32)); me.update(calc_edges=True)
-    if smooth: me.polygons.foreach_set('use_smooth', np.ones(len(f), bool))
-    me.materials.append(mat); me.validate(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
 def lines_picture(w=3072, span=2.4):
     """The gaps between panels, as a picture laid over the car from above: 1 where the gap is."""
     s = np.linspace(-span / 2, span / 2, w); X, Y = np.meshgrid(s, s - .45); d = np.abs(lid(X, Y)); a = np.clip((.0030 - d) / .0012 + .5, 0, 1); im = bpy.data.images.new('gaps', w, w, float_buffer=True, is_data=True); px = np.ones((w, w, 4), np.float32); px[..., :3] = a[..., None]; im.pixels.foreach_set(px.ravel()); im.pack(); return im, span
@@ -120,7 +115,7 @@ def bay_things(M):
     b = floor_at(.905, .845); g = Vector((b.x, b.y, 0)); turn = R(-14); c, s = math.cos(turn), math.sin(turn); n = 70; r = np.random.default_rng(2)
     for k, (w, d, z) in enumerate(((.40, .27, .007), (.385, .255, .016))):
         u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); x, y = u * w / 2 * (1 + .012 * np.sin(v * 5 + k)), v * d / 2 * (1 + .015 * np.sin(u * 6 + 1.7 * k)); e = np.minimum(1 - np.abs(u) ** 9, 1 - np.abs(v) ** 9); q = z * np.clip(e, 0, 1) ** .5 + .0016 * np.sin(u * 7 + 2 * np.sin(v * 3 + k)) * np.clip(e, 0, 1); grid('towel', g.x + x * c - y * s, g.y + x * s + y * c, q + .0005, terry('towel', '#D9C48F'))
-    at(polisher('#E9E4D6', cable=[(326, 0, 98), (392, 3, 74), (468, 26, 24), (545, 92, 5), (610, 180, 5), (730, 235, 5), (980, 190, 5)]), (g.x - .075, g.y - .035, .018), 22)
+    at(polisher('#E9E4D6', cable=[(326, 0, 98), (392, 3, 74), (462, 8, 26), (528, -44, 5), (556, -170, 5), (505, -350, 5), (470, -560, 5), (480, -800, 5)]), (g.x - .075, g.y - .035, .018), 22)
 
 def materials(kind):
     M = {}; P = lambda n, *a, **k: principled(n, *a, **k)[0]; M['black'] = P('black', (.012, .012, .013, 1), .7); M['wall'] = P('wall', hexa('#C4C5C1'), .8); M['chrome'] = P('chrome', (.82, .83, .84, 1), .05, 1.); M['mirror'] = P('mirror', (.9, .91, .92, 1), .10, 1.); M['rubber'] = P('rubber', (.018, .018, .019, 1), .55); M['satin'] = P('satin', (.022, .022, .024, 1), .34)
@@ -140,14 +135,17 @@ def view(wide):
 if __name__ == '__main__':
     kind, out, wide, spp = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]); sc = bpy.context.scene
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-    M = materials(kind); studio(M); coat(M); windshield(M); cabin(M); cowl(M); tape(M); mirrors(M); bay_things(M)
-    for s in (-1, 1): headlight(M, s)
+    M = materials(kind); studio(M)
+    if kind != 'empty':
+        coat(M); windshield(M); cabin(M); cowl(M); tape(M); mirrors(M); bay_things(M)
+        for s in (-1, 1): headlight(M, s)
     view(wide); cycles(spp, 6); sc.render.threads_mode = 'FIXED'; sc.render.threads = int(sys.argv[5]) if len(sys.argv) > 5 else 4; w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0.
     if kind == 'marks':
         for m in bpy.data.materials:
             if not m.use_nodes or m.name in ('glass', 'lens'): continue
             t = m.node_tree; e = node(t, 'ShaderNodeEmission'); e.inputs[1].default_value = 1.; e.inputs[0].default_value = (0, 0, 0, 1); t.links.new(e.outputs[0], t.nodes['Material Output'].inputs[0])
             if m is M['post']: e.inputs[0].default_value = (0, 1, 0, 1)
+            if m is M['floor']: e.inputs[0].default_value = (0, 0, 1, 1)
             if m is M['paint']: t.links.new(mix(t, M['gaps'].outputs['Color'], (1, 1, 0, 1), (0, 0, 0, 1)), e.inputs[0])
         for q in ('glass', 'lens'): t = M[q].node_tree; e = node(t, 'ShaderNodeEmission'); e.inputs[0].default_value = (0, 0, 0, 1); t.links.new(e.outputs[0], t.nodes['Material Output'].inputs[0])
         sc.cycles.use_denoising = False; sc.cycles.max_bounces = 0
