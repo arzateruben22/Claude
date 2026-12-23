@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## House and lot checks on the new streets · 2026-12-22 6:50 PM PT · `claude/house-lot-checks-2026-12-22` (pushed, not live)
+
+From `claude/streets-2026-12-22` (31829165), with two small repairs. `artifact.html` 17,683,443 bytes.
+- **Repaired:** the round "Studio" button's word was off centre and touched the edge (`src/onfoot/index.html`). `tests/house.mjs` still expected the case odds from before the four new outfits: the Tempesta's share is 2.25 % (written down below), and the third Ultra guarantee gives High Tide before the credits.
+- **Passed on the final build:** house, house-walk, house-ui, venue-resolution, `onfoot.mjs --only=house` 16/16, house-journey on Low, venues 21/21, getout-doors at both lots, ultra-loss on foot 5/5. **On 4ec19faa's code (before the button and the newest traffic fix):** house-journey on Ultra, venue-step-memory.
+- **ultra-loss "on foot ... Drive tapped", both cases:** pass on b28d0392 and on v98, so the 240 s failures came from the busy machine.
+- **Seen once, not explained:** a black picture on the menu after the page's own Reload, on 8ea042da (1 of 2 runs there). Not seen again in 4 runs of that case on newer builds.
+- **"Killed in the menu's warm-up":** failed 1 of 3 on 4ec19faa's code (the mark had not reached storage when the page was killed), then 3 of 3 passed on the final build. With this test v98 fails it 3 of 3.
+- **Found, not touched (older than this branch, in v98 too):** every traffic and parked car has its windscreen and back window in the body's paint; only the side windows are glass (`src/preview/traffic.ts`, the `cls` test in the body loft). By night the lamps' pools make Vega & Vinnie's asphalt look like sand.
+- **Pictures:** `control/gfx/house-lot-2026-12-22/`. **Not checked:** a real phone.
+
 
 ## v98: what is in it and how it was checked · 2026-12-22 PT · `claude/v98-2026-12-22` merged into `claude/pursuit-one`
 

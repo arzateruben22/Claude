@@ -184,7 +184,7 @@ test('an earned case and a purchased case use identical items, costs and counter
 
 test('a full tier keeps its Style Credits, issues no prints and never changes the item odds',()=>{
   const paid=act({...start(),gems:1350,earned:1350,owned:[...POOL.common]},{type:'cases',count:10});
-  assert.equal(quote(paid).tempesta.bp,300);
+  assert.equal(quote(paid).tempesta.bp,225);   // (the Epic 9 % over four items since the Santa Ana set, 2026-12-22)
   const first=act(paid,{type:'open'},{random:()=>0});
   assert.equal(first.reveal.item,'');
   assert.equal(first.styleCredits,10);
@@ -209,7 +209,7 @@ test('96 newly sealed cases keep all original outcomes and credits without award
   let sealed={...start(),owned:['tempesta'],gems:13500,earned:13500};
   for(let i=0;i<10;i++)sealed=act(sealed,{type:'cases',count:10});
   let legacy={...sealed,cases:sealed.cases.map(c=>({...c,prints:true}))};
-  const random=()=>0;
+  const random=()=>0, t3=new Map([[24,0],[48,0],[72,0],[96,250]]);
   for(let n=1;n<=96;n++){
     for(const t of TIERS){
       const row=(s)=>quote(s).rows[TIERS.indexOf(t)];
@@ -223,7 +223,8 @@ test('96 newly sealed cases keep all original outcomes and credits without award
     assert.equal(sealed.styleCredits,legacy.styleCredits);
     assert.equal(core.tier,n%24===0?'ultra':n%8===0?'epic':'common');
     assert.equal(print,undefined);
-    if(n===72||n===96)assert.equal(core.bonus,250);
+    // (three Ultra items since High Tide, 2026-12-22: the guarantees at 24, 48 and 72 each give a new one, and the next pays credits)
+    if(t3.has(n))assert.equal(core.bonus,t3.get(n));
     sealed=act(sealed,{type:'dismiss'});
     legacy=act(legacy,{type:'dismiss'});
   }
