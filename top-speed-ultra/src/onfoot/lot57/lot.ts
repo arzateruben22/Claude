@@ -14,7 +14,7 @@ import { carFinish, parkedTrim } from '../../ultra/finish';
 import { shapeFor, CAR_IDS } from '../../preview/car-shape';
 import { truckWheel } from './wheels';
 import type { Mats } from './mats';
-import { LIQUID } from '../../preview/car-mats';
+import { LIQUID, LIQUID_DAY, liquidDay } from '../../preview/car-mats';
 import { GLOW } from '../engine/mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
@@ -430,9 +430,15 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   const trim = carFinish();
   const coach = parkedCoach(car, quality);
   const g = coach ?? buildCar({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low, doorMirror: true });
-  // a liquid silver body (the OC Halo) mirrors the night's lights as it does in the drive: unlit, silver under a night sky is navy
-  coach?.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || m.name !== 'paint') return;
-    m.onBeforeRender = () => { LIQUID.value = Math.min(1, GLOW.b.value.r * 2); }; m.onAfterRender = () => { LIQUID.value = 0; }; });
+  // a liquid silver body (the OC Halo) and its glass mirror the hour as they do in the drive: the night's lights (unlit, silver
+  // under a night sky is navy), by day the sky, the roofs and this scene's own sun
+  let sun: THREE.DirectionalLight | null = null; const to = new THREE.Vector3();
+  coach?.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !['paint', 'glass', 'smoke'].includes(m.name)) return;
+    m.onBeforeRender = (_r, scene) => {
+      LIQUID.value = Math.min(1, GLOW.b.value.r * 2);
+      if (!sun?.parent) { sun = null; scene.traverse((l) => { const d = l as THREE.DirectionalLight; if (d.isDirectionalLight && d.visible && d.intensity > (sun?.intensity ?? 0)) sun = d; }); }
+      if (sun) liquidDay({ daylight: 1 - LIQUID.value, sunDir: to.copy(sun.position).sub(sun.target.position), sun });
+    }; m.onAfterRender = () => { LIQUID.value = 0; LIQUID_DAY.k.value = 0; }; });
   if (trim.paint && !coach) restyleCar(g, quality, car, { paint: trim.paint.hex, finish: trim.paint.finish });
   if (low && !coach) {
     const A = shapeFor(car).axle, mats = g.userData.materials as Record<string, THREE.Material>, w = truckWheel(0), s = A.r / 0.41;

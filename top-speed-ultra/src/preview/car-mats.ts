@@ -124,7 +124,7 @@ export function stipple(q: Quality, color = 0x19191a, tile = 0.06) {
 // ------------------------------------------------------------------------------------------------ glass
 // Glass blended as premultiplied: the reflection is added at full strength and only the transmitted light is
 // dimmed by `absorb` (what a single alpha can't do with normal blending, where reflections fade with opacity).
-export function glass(name: string, absorb: number, o: { env?: number; rough?: number; color?: number; spec?: number } = {}) {
+export function glass(name: string, absorb: number, o: { env?: number; rough?: number; color?: number; spec?: number; liquid?: boolean } = {}) {
   return once('glass' + name + absorb + JSON.stringify(o), () => {
     const m = new THREE.MeshPhysicalMaterial({
       color: o.color ?? 0x000000, metalness: 0, roughness: o.rough ?? 0.02, transparent: true, opacity: absorb, depthWrite: false,
@@ -132,6 +132,7 @@ export function glass(name: string, absorb: number, o: { env?: number; rough?: n
     });
     m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
     m.name = 'glass-' + name;
+    if (o.liquid) liquidGlass(m);
     return m;
   });
 }
@@ -153,6 +154,19 @@ export interface ShutLine {
 // side: x), so a mask on one face leaves the faces behind it alone. A 'front' mask also takes the faces turned down
 // under it (2026-11-23: the hypercar's lip, whose underside turns down over the recess step in rows too coarse to
 // follow it, showed that step as a torn silver band between the black intake zone and the lip's paint).
+/** a hair-thin line of metal let into the paint along both flanks, drawn in the paint: `y` its height at 25 steps from -2.4 to
+ *  2.4 m along the car, `w` its half-width (m), `z` where it fades in and out, `color` (sRGB). A few metres off it is thinner than a
+ *  dot of the screen: there it keeps a dot's width and gives up strength, so it stays one line and never breaks up */
+export interface PaintInlay { y: number[]; w: number; z: [number, number, number, number]; color: number }
+const INLAY_PARS = `
+uniform float uInlay[ 25 ]; uniform vec4 uInlayZ; uniform vec4 uInlayC;
+float inlayK = 0.0;
+float inlayY( float z ) {
+  float t = clamp( ( z + 2.4 ) / 0.2, 0.0, 23.999 ); int i = int( t ); float f = t - float( i );
+  float a = uInlay[ i > 0 ? i - 1 : 0 ], b = uInlay[ i ], c = uInlay[ i + 1 ], d = uInlay[ i < 23 ? i + 2 : 24 ];
+  return b + 0.5 * f * ( c - a + f * ( 2.0 * a - 5.0 * b + 4.0 * c - d + f * ( 3.0 * ( b - c ) + d - a ) ) );
+}
+`;
 export interface PaintMask { plane: 'top' | 'front' | 'side'; pts: [number, number][]; side?: -1 | 0 | 1; mirror?: boolean; soft?: number; range?: [number, number] }
 const MAX_SHUT = 14, MAX_MASK = 16;
 // inset a convex polygon by r (edges moved inward and re-intersected)
@@ -325,6 +339,37 @@ export const EYE = { value: 0 };
 export const NEON = { value: 0 };
 /** a liquid silver body after dark (paint's `liquid`; the OC Halo): how dark it is, set for the scene's render as NEON is */
 export const LIQUID = { value: 0 };
+/** the same body by day: how much of a day it is (0: none of it drawn, the garage, the menu, any other scene), where the sun
+ *  stands and its light, the high sky's colour and the horizon's. Set for the scene's render as LIQUID is */
+export const LIQUID_DAY = { k: { value: 0 }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunC: { value: new THREE.Color(1, 1, 1) }, sky: { value: new THREE.Color(0.2, 0.36, 0.7) }, low: { value: new THREE.Color(0.7, 0.8, 0.95) } };
+/** the hour, from a scene's own sun: high and white under a deep blue sky, low and amber under a violet one, grey under cloud */
+export function liquidDay(e: { daylight: number; sunDir: THREE.Vector3; sun: { color: THREE.Color; intensity: number } }) {
+  const c = (v: number) => Math.min(1, Math.max(0, v)), D = LIQUID_DAY, low = 1 - c((e.sunDir.y - 0.04) / 0.4), clear = c(e.sun.intensity / 2.2), k = c(e.daylight);
+  D.k.value = k; D.sun.value.copy(e.sunDir).normalize(); D.sunC.value.copy(e.sun.color).multiplyScalar(c(e.sun.intensity / 3.5) * k);
+  D.sky.value.setRGB(0.13 + 0.17 * low, 0.29 - 0.07 * low, 0.66 - 0.18 * low).lerp(GREY_SKY, 0.8 * (1 - clear)); D.low.value.setRGB(0.80 + 0.32 * low, 0.90 - 0.26 * low, 1.04 - 0.62 * low).lerp(GREY_LOW, 0.8 * (1 - clear));
+}
+const GREY_SKY = new THREE.Color(0.42, 0.45, 0.5), GREY_LOW = new THREE.Color(0.78, 0.8, 0.84);
+const liquidUniforms = () => ({ uLiquid: LIQUID, uLqDay: LIQUID_DAY.k, uLqSun: LIQUID_DAY.sun, uLqSunC: LIQUID_DAY.sunC, uLqSky: LIQUID_DAY.sky, uLqLow: LIQUID_DAY.low });
+// What a day's street looks like in polished metal and glass: a sky that deepens upward with soft cloud in it, a bright haze
+// just over a broken line of roofs and trees, and the road under it, dark at the line and paler below. The roofs stand at the
+// ray's bearing moved on by where the car is, so they slide along the flank as it drives. All of it is smooth in the ray, so
+// it holds still where the surface does; the curves make it crisp
+const LIQUID_PARS = `
+uniform float uLiquid; uniform float uLqDay; uniform vec3 uLqSun; uniform vec3 uLqSunC; uniform vec3 uLqSky; uniform vec3 uLqLow;
+float lqRoofs( float a ) { return 0.052 + 0.020 * sin( a * 5.0 + 0.7 ) + 0.030 * smoothstep( - 0.12, 0.12, sin( a * 9.0 ) ) - 0.022 * smoothstep( - 0.1, 0.1, sin( a * 14.0 + 2.1 ) ) + 0.009 * sin( a * 31.0 ); }
+vec3 lqDaylight( vec3 r, float along ) {
+  float a = atan( r.x, r.z ) + along * 0.045, y = r.y;
+  vec3 sky = mix( uLqLow, uLqSky, smoothstep( 0.02, 0.62, y ) );
+  float cl = 0.5 + 0.5 * sin( r.x * 3.1 / ( 0.35 + max( y, 0.0 ) ) + 1.3 * sin( r.z * 2.3 / ( 0.35 + max( y, 0.0 ) ) + 0.6 ) );
+  sky = mix( sky, uLqLow * 1.12, 0.42 * smoothstep( 0.45, 0.95, cl ) * smoothstep( 0.08, 0.3, y ) );
+  sky += uLqLow * 0.55 * exp( - pow( ( y - 0.13 ) / 0.075, 2.0 ) );
+  vec3 road = mix( uLqLow * 0.34, uLqLow * 0.20, smoothstep( 0.0, - 0.75, y ) );
+  float h = lqRoofs( a ), town = smoothstep( h + 0.012, h - 0.012, y );
+  vec3 roofs = uLqLow * ( 0.13 + 0.07 * smoothstep( - 0.3, 0.3, sin( a * 9.0 + 1.0 ) ) ) + uLqSunC * 0.022;
+  sky = mix( sky, roofs, town );
+  return mix( road, sky, smoothstep( - 0.02, 0.012, y ) );
+}
+`;
 // Silver has no colour of its own to light: lit flat it reads as white plaster, and the night's sky map alone leaves it navy.
 // After dark it mirrors a street: a dark road under a thin bright horizon, lit columns along it that slide by as you drive,
 // warm lamps between them, a deep blue sky over it all; and the wells' ice blue climbs the flanks from below.
@@ -348,7 +393,70 @@ const LIQUID_GLSL = `
             lq = mix( lq, road + 0.22 * lq, lqE ); lqF *= 1.0 - 0.45 * lqE; outgoingLight *= 1.0 - 0.55 * lqE * min( lqK, 1.0 );
             outgoingLight += lqK * ( 1.0 - 0.9 * shutLine ) * lqF * ( lq * 0.62 + vec3( 0.05, 0.34, 0.62 ) * smoothstep( 0.62, 0.2, vOP.y ) * ( 0.25 + 0.75 * smoothstep( 0.35, -0.5, lqN.y ) ) * 0.5 );
           } }`;
-export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; retroForm?: [number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number]; sky?: [number, number, number, number]; night?: number; liquid?: boolean } = {}) {
+// The liquid silver body's glass (the OC Halo's bubble): almost nothing of it shows where you look straight through, so by
+// night it was a car without a roof. The street lies on it as on the silver: the sky and the lit signs slide over it, more the
+// flatter it is seen, up to a thin bright edge; a faint cool tint; and it covers what is behind it more toward that edge.
+// (premultiplied: this light is added whole, the alpha dims what is behind)
+function liquidGlass(m: THREE.MeshPhysicalMaterial) {
+  const u = { uNeon: NEON, ...liquidUniforms() };
+  patch(m, 'liquid-glass', (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon;' + LIQUID_PARS).replace('#include <opaque_fragment>', `
+          { float lgK = max( uNeon, uLiquid * 0.75 );
+          if ( lgK + uLqDay > 0.001 ) {
+            vec3 lgN = inverseTransformDirection( normal, viewMatrix ), lgV = inverseTransformDirection( normalize( vViewPosition ), viewMatrix );
+            vec3 lgR = reflect( - lgV, lgN ), lgP = cameraPosition - vViewPosition * mat3( viewMatrix );
+            float lgNV = clamp( dot( lgN, lgV ), 0.0, 1.0 ), lgF = pow( 1.0 - lgNV, 3.0 ), lgE = pow( 1.0 - lgNV, 6.0 ), y = lgR.y;
+            float a = atan( lgR.x, lgR.z ) + ( lgP.x + lgP.z ) * 0.045;
+            float c1 = pow( 0.5 + 0.5 * sin( a * 7.0 ), 6.0 ), c2 = pow( 0.5 + 0.5 * sin( a * 11.0 + 1.7 ), 12.0 ), c3 = pow( 0.5 + 0.5 * sin( a * 4.0 + 4.0 ), 4.0 );
+            float tall = smoothstep( 0.0, 0.1, y );
+            vec3 night = mix( vec3( 0.10, 0.09, 0.22 ), vec3( 0.03, 0.05, 0.13 ), smoothstep( 0.05, 0.8, y ) );
+            night += tall * ( vec3( 0.10, 0.66, 0.92 ) * c1 * ( 1.0 - smoothstep( 0.35, 0.80, y ) ) + vec3( 0.92, 0.16, 0.50 ) * c3 * 0.8 * ( 1.0 - smoothstep( 0.25, 0.70, y ) ) + vec3( 1.0, 0.74, 0.44 ) * c2 * ( 1.0 - smoothstep( 0.40, 0.85, y ) ) );
+            night += vec3( 0.75, 0.88, 1.0 ) * 0.5 * exp( - pow( ( y - 0.05 ) / 0.05, 2.0 ) );
+            #ifdef STANDARD
+            outgoingLight += lgK * ( night * ( 0.085 + 0.75 * lgF ) + vec3( 0.55, 0.82, 1.0 ) * 0.55 * lgE );
+            vec3 day = lqDaylight( lgR, lgP.x + lgP.z ); float s = max( dot( lgR, uLqSun ), 0.0 );
+            outgoingLight += uLqDay * ( day * ( 0.012 + 0.55 * pow( lgF, 1.35 ) ) + uLqSunC * ( pow( s, 1400.0 ) * 5.0 + pow( s, 120.0 ) * 0.12 ) );
+            diffuseColor.a = mix( diffuseColor.a, 1.0, 0.55 * lgF );
+            #else
+            // (the cel look: two clean slants of light across the bubble and a drawn edge)
+            float w = max( fwidth( lgR.y + lgR.x * 0.35 ), 0.006 ), q = lgR.y + lgR.x * 0.35;
+            float slant = smoothstep( 0.44 - w, 0.44 + w, q ) * ( 1.0 - smoothstep( 0.60 - w, 0.60 + w, q ) ) + 0.7 * smoothstep( 0.66 - w, 0.66 + w, q ) * ( 1.0 - smoothstep( 0.71 - w, 0.71 + w, q ) );
+            float e = max( fwidth( lgNV ), 0.01 ), edge = 1.0 - smoothstep( 0.30 - e, 0.30 + e, lgNV );
+            outgoingLight += mix( vec3( 0.80, 0.90, 1.0 ) * uLqDay, mix( vec3( 0.16, 0.62, 0.86 ), vec3( 0.80, 0.22, 0.60 ), smoothstep( - 0.05, 0.05, sin( a * 4.0 ) ) ), lgK ) * ( 0.13 * slant + 0.20 * edge );
+            #endif
+          } }
+          #include <opaque_fragment>`);
+  });
+}
+const LIQUID_DAY_GLSL = `
+          if ( uLqDay > 0.001 ) {
+            vec3 ldN = inverseTransformDirection( normal, viewMatrix ), ldV = inverseTransformDirection( normalize( vViewPosition ), viewMatrix );
+            vec3 ldR = reflect( - ldV, ldN ), ldP = cameraPosition - vViewPosition * mat3( viewMatrix );
+            float ldNV = clamp( dot( ldN, ldV ), 0.0, 1.0 ), ldF = pow( 1.0 - ldNV, 4.0 ), ldNear = clamp( uEye, 0.0, 1.0 ) * ( 1.0 - smoothstep( 3.0, 5.0, length( vViewPosition ) ) );
+            // (is the sun on this point: what it lights directly, the shadow map's word)
+            float ldLit = smoothstep( 0.004, 0.05, dot( reflectedLight.directDiffuse, vec3( 0.3, 0.5, 0.2 ) ) / max( dot( uLqSunC, vec3( 0.3, 0.5, 0.2 ) ), 0.05 ) );
+            float ldS = max( dot( ldR, uLqSun ), 0.0 ), ldK = uLqDay * ( 1.0 - 0.9 * shutLine ) * ( 1.0 - 0.55 * ldNear );
+            vec3 ld = lqDaylight( ldR, ldP.x + ldP.z );
+            // under the waist it looks at the road in its own shade, and the hull is close below
+            ld *= mix( 0.62, 1.0, smoothstep( 0.36, 0.66, vOP.y + 0.35 * ldN.y ) );
+            #ifdef STANDARD
+            #if defined( USE_CLEARCOAT ) && defined( USE_ENVMAP )
+            ld = mix( ld, clearcoatRadiance * 1.15, 0.42 );
+            #endif
+            // a deep base under a clear coat: fine flake lights a broad soft patch round the sun's reflection, the coat a small hard one
+            float ldFlake = pow( ldS, 9.0 ) * 0.34 + pow( ldS, 46.0 ) * 0.38, ldCoat = pow( ldS, 900.0 ) * 5.0 + pow( ldS, 220.0 ) * 0.7;
+            outgoingLight = mix( outgoingLight, outgoingLight * 0.36 + ld * vec3( 0.80, 0.82, 0.86 ) * ( 0.66 + 0.34 * ldF ), ldK );
+            outgoingLight += ldK * ldLit * uLqSunC * ( ldFlake * 0.55 + ldCoat );
+            #else
+            // (the cel look: the same street in flat tones with clean edges, sky over a dark line of roofs over the road)
+            float cY = ldR.y, cW = max( fwidth( cY ), 0.004 );
+            float cSky = smoothstep( 0.42 - cW, 0.42 + cW, cY ), cHz = smoothstep( 0.075 - cW, 0.075 + cW, cY ), cGr = smoothstep( - 0.05 - cW, - 0.05 + cW, cY );
+            vec3 cel = mix( mix( vec3( 0.66, 0.68, 0.71 ), vec3( 0.47, 0.50, 0.56 ), cGr ), mix( vec3( 1.07, 1.07, 1.06 ), vec3( 0.86, 0.91, 0.99 ), cSky ), cHz );
+            outgoingLight *= mix( vec3( 1.0 ), cel, ldK * 0.8 );
+            #endif
+          }`;
+export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; retroForm?: [number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number]; sky?: [number, number, number, number]; night?: number; liquid?: boolean; inlay?: PaintInlay } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
     const m = new THREE.MeshPhysicalMaterial({
@@ -374,7 +482,8 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       ...(HD ? { uHood: { value: new THREE.Vector4(o.hood![0], o.hood![1], o.hood![2], o.hood![3]) }, uHoodF: { value: o.hood![4] ?? -99 } } : {}),
       ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
       ...(SK ? { uSky: { value: new THREE.Vector4(...o.sky!) } } : {}),
-      uNeon: NEON, ...(o.liquid ? { uLiquid: LIQUID } : {}),
+      uNeon: NEON, ...(o.liquid ? liquidUniforms() : {}),
+      ...(o.inlay ? { uInlay: { value: o.inlay.y }, uInlayZ: { value: new THREE.Vector4(...o.inlay.z) }, uInlayC: { value: new THREE.Vector4(...new THREE.Color(o.inlay.color).toArray(), o.inlay.w) } } : {}),
       ...(SK || NT ? { uEye: EYE } : {}),
       ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}),
       ...(RC ? { uRetroCandy: { value: new THREE.Vector4(...o.retroCandy!.slice(0, 4) as [number, number, number, number]) }, uRetroCandyBand: { value: new THREE.Vector2(o.retroCandy![4], o.retroCandy![6]) },
@@ -383,14 +492,14 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
         uRetroCandyForm: { value: new THREE.Vector4(...(o.retroForm ?? [o.retroCandy![0], o.retroCandy![1], 2, 1])) } } : {}) };
     (m.userData as { uniforms: typeof uniforms }).uniforms = uniforms;
     const BL = o.bloom !== undefined && o.bloom < 1;
-    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (RC ? '+rcandy' : '') + (FL ? '+flop' : '') + (FT ? '+ftint' : '') + (CW ? '+cowl' : '') + (HD ? '+hood' : '') + (SK ? '+sky' : '') + (NT ? '+night' + o.night : '') + (o.liquid ? '+liquid' : ''), (sh) => {
+    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (RC ? '+rcandy' : '') + (FL ? '+flop' : '') + (FT ? '+ftint' : '') + (CW ? '+cowl' : '') + (HD ? '+hood' : '') + (SK ? '+sky' : '') + (NT ? '+night' + o.night : '') + (o.liquid ? '+liquid' : '') + (o.inlay ? '+inlay' : ''), (sh) => {
       Object.assign(sh.uniforms, uniforms);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vOP;\nvarying vec3 vON;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;' + (FL && !RC ? '\nvEyeO = ( cameraPosition - modelMatrix[3].xyz ) * mat3( modelMatrix );' : ''));
       if (FL && !RC) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEyeO;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (RC ? '#define RETRO_SPEC_SEP\nuniform vec4 uRetroCandy;\nuniform vec2 uRetroCandyBand;\nuniform vec3 uRetroCandyTint;\nuniform vec2 uRetroCandyTail;\nuniform vec4 uRetroCandyForm;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (FL && !RC ? 'uniform vec4 uFlopRetro;\nuniform vec4 uFlopRetro2;\nvarying vec3 vEyeO;\nfloat flopOut() { return 1.0 - step( abs( vEyeO.x ), 0.8 ) * step( -1.0, vEyeO.z ) * step( vEyeO.z, 0.7 ) * step( vEyeO.y, 1.4 ); }\n' : '') + (FT ? 'uniform float uFlopTint;\n' : '') + (CW ? COWL_PARS : '') + (HD ? HOOD_PARS : '') + (SK ? 'uniform vec4 uSky;\n' : '') + (SK || NT ? 'uniform float uEye;\n' : ''))
+        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (RC ? '#define RETRO_SPEC_SEP\nuniform vec4 uRetroCandy;\nuniform vec2 uRetroCandyBand;\nuniform vec3 uRetroCandyTint;\nuniform vec2 uRetroCandyTail;\nuniform vec4 uRetroCandyForm;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (FL && !RC ? 'uniform vec4 uFlopRetro;\nuniform vec4 uFlopRetro2;\nvarying vec3 vEyeO;\nfloat flopOut() { return 1.0 - step( abs( vEyeO.x ), 0.8 ) * step( -1.0, vEyeO.z ) * step( vEyeO.z, 0.7 ) * step( vEyeO.y, 1.4 ); }\n' : '') + (FT ? 'uniform float uFlopTint;\n' : '') + (CW ? COWL_PARS : '') + (HD ? HOOD_PARS : '') + (SK ? 'uniform vec4 uSky;\n' : '') + (SK || NT ? 'uniform float uEye;\n' : '') + (o.inlay ? INLAY_PARS : ''))
         .replace('#include <color_fragment>', `#include <color_fragment>${L ? `
           diffuseColor.rgb = min(diffuseColor.rgb * uLift, vec3(0.97));` : ''}${HD ? `
           float hoodW = hoodK();
@@ -401,7 +510,15 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           #endif` : ''}
           float pixW = length(fwidth(vOP)) * 0.7 + 1e-5;
           shutLines(pixW);
-          diffuseColor.rgb *= (1.0 - 0.94 * shutLine) * (1.0 - 0.3 * shutHalo);` + (M ? `
+          diffuseColor.rgb *= (1.0 - 0.94 * shutLine) * (1.0 - 0.3 * shutHalo);` + (o.inlay ? `
+          if ( abs( vOP.x ) > 0.6 && vOP.z > uInlayZ.x && vOP.z < uInlayZ.w ) {
+            float inW = uInlayC.w * smoothstep( uInlayZ.x, uInlayZ.y, vOP.z ) * ( 1.0 - smoothstep( uInlayZ.z, uInlayZ.w, vOP.z ) );
+            float inD = abs( vOP.y - inlayY( vOP.z ) ), inH = max( inW, 0.62 * pixW );
+            inlayK = ( 1.0 - smoothstep( inH - 0.5 * pixW, inH + 0.5 * pixW, inD ) ) * mix( 1.0, sqrt( inW / inH ), step( inW, inH ) ) * smoothstep( 0.0, 0.0012, inW );
+            // (close by, the fine dark seat it lies in)
+            float inS = smoothstep( inW * 0.95, inW * 1.05, inD ) * ( 1.0 - smoothstep( inW * 1.35, inW * 1.6, inD ) ) * ( 1.0 - smoothstep( inW * 0.25, inW * 0.7, pixW ) );
+            diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.75 * inS ), uInlayC.rgb, inlayK );
+          }` : '') + (M ? `
           paintMasks(pixW);
           if (paintMaskV > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.017, 0.019), paintMaskV);` : ''));
       // the masked regions: gloss black (no metal, a slightly rougher base, a softer clear coat, no flake)
@@ -575,7 +692,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       // The neon street on the paint (the owner's reference: the car's paint is one of the brightest things in the frame).
       // The walls of signs on both sides light its own colour, and its lacquer carries cyan on one flank and magenta on
       // the other, sliding along as the signs go by. Both looks; nothing at 0.
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon;' + (o.liquid ? '\nuniform float uLiquid;' : '')).replace('#include <opaque_fragment>', (o.liquid ? LIQUID_GLSL : '') + `
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon;' + (o.liquid ? LIQUID_PARS : '')).replace('#include <opaque_fragment>', (o.liquid ? LIQUID_DAY_GLSL + LIQUID_GLSL : '') + `
           if ( uNeon > 0.001 ) {
             vec3 neN = inverseTransformDirection( normal, viewMatrix ), neV = inverseTransformDirection( normalize( vViewPosition ), viewMatrix );
             vec3 neR = reflect( - neV, neN ), neP = cameraPosition - vViewPosition * mat3( viewMatrix );
@@ -585,7 +702,9 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
             vec3 neC = mix( vec3( 0.05, 0.75, 0.95 ), vec3( 1.0, 0.10, 0.34 ), smoothstep( 0.35, 0.65, neS ) );
             float neK = uNeon * ( 1.0 - 0.9 * shutLine );
             outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.88 ) * ${o.liquid ? '0.05' : '1.0'} * ( 0.30 + 0.16 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.006 + 0.13 * neF )${o.liquid ? ' * ( 1.0 - 0.7 * clamp( uEye, 0.0, 1.0 ) * ( 1.0 - smoothstep( 3.0, 5.0, length( vViewPosition ) ) ) )' : ''} );
-          }
+          }${o.inlay ? `
+          // (whatever the silver mirrors here, the metal line mirrors in its own colour; at night a little of it is its own light)
+          outgoingLight = mix( outgoingLight, outgoingLight * uInlayC.rgb * 1.35 + uInlayC.rgb * ( 0.05 + 0.16 * max( uNeon, uLiquid ) ), inlayK );` : ''}
           #include <opaque_fragment>`);
     });
     return withAO(m, 0.2);

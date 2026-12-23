@@ -20,7 +20,7 @@
 // the digits' cells, are ever written again, and only when they change.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { Kit, V3, v3, gridGeo, sweepGeo, tubeGeo, latheGeo, extrude, roundRect, mat, clamp, sstep, lerp, between, withAO } from './car-kit';
+import { Kit, V3, v3, gridGeo, sweepGeo, tubeGeo, latheGeo, extrude, roundRect, mat, clamp, sstep, lerp, between, patch, withAO } from './car-kit';
 import * as M from './car-mats';
 import { bodyFor } from './car-body';
 import { shapeFor } from './car-shape';
@@ -81,6 +81,30 @@ function sheet() {
     g.font = `400 ${Math.round(h * 0.74)}px 'Avenir Next', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif`; g.fillText(w, (x + r) / 2, y + h * 0.54, (r - x) * 0.96); tex.needsUpdate = true; return true;
   } };
 }
+/** the line lights what is near it: the roll over it, the white under it, the doors' tops, the pane's foot, in the colour it
+ *  has and only after dusk. The nearest point of it is straight ahead of a surface's own x, so one distance does for the
+ *  whole length (car-mats.ts: no lamp, no pass, no draw). And the fittings' bare metal is brushed: fine streaks along it that
+ *  go quiet before they are finer than a dot of the screen */
+const LINE_LIGHT = { uHaloLine: { value: new THREE.Vector3() } };
+function nearLine(m: THREE.Material, brushed = false) {
+  return patch(m, 'halo-line' + (brushed ? '+brushed' : ''), (sh) => {
+    Object.assign(sh.uniforms, LINE_LIGHT);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHaloP;\nvarying vec3 vHaloN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHaloP = position; vHaloN = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHaloP;\nvarying vec3 vHaloN;\nuniform vec3 uHaloLine;' + (brushed ? '\nfloat haloH( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1030 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x ); }' : ''))
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if ( uHaloLine.r + uHaloLine.g + uHaloLine.b > 0.0 ) {
+          vec3 hL = vec3( 0.0, ${BAND.y.toFixed(4)}, ${BAND.z.toFixed(4)} + 0.075 * pow( min( 1.0, abs( vHaloP.x ) / 0.77 ), 2.6 ) ) - vec3( 0.0, vHaloP.yz );
+          float hD = length( hL ), hN = clamp( 0.45 + 0.55 * dot( normalize( vHaloN ), hL / max( hD, 1e-3 ) ), 0.0, 1.0 );
+          totalEmissiveRadiance += diffuseColor.rgb * uHaloLine * ( hN * ( 0.30 * exp( - hD / 0.045 ) + 0.16 * exp( - hD / 0.16 ) ) );
+        }`);
+    if (brushed) sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        if ( metalnessFactor > 0.5 ) {
+          float bF = length( fwidth( vHaloP.yz ) ) * 2600.0, bK = 1.0 - smoothstep( 0.35, 1.1, bF );
+          float bS = haloH( floor( vec2( dot( vHaloP.yz, vec2( 2600.0, 2100.0 ) ), vHaloP.x * 18.0 ) ) ) - 0.5;
+          roughnessFactor = clamp( roughnessFactor + 0.08 + 0.26 * bS * bK, 0.12, 1.0 ); diffuseColor.rgb *= 1.0 + 0.20 * bS * bK;
+        }`);
+  });
+}
 function make(high: boolean) {
   const q = high ? 'high' as const : 'phone' as const;
   // (clones: the shared hides of a colour may be another car's, and are lit differently there)
@@ -90,12 +114,12 @@ function make(high: boolean) {
   const px = (d: Uint8Array, srgb: boolean) => { const t = new THREE.DataTexture(d, N, N); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }, rm = px(r, false);
   const s = sheet();
   const m: Record<string, THREE.Material> = {
-    white: own(M.leather(q, 0xe2e1dc, { tile: 0.13, sheen: 0.15 }), (x) => { x.envMapIntensity = 0.45; x.userData.retroAlbedo = 0.86; }),
-    grey: own(M.alcantara(q, 0x74777b, 0.08), (x) => { x.envMapIntensity = 0.4; x.shadowSide = THREE.BackSide; }),
-    cream: own(M.leather(q, 0xc9bda6, { tile: 0.13, sheen: 0.2 })),
-    head: own(M.alcantara(q, 0xb4b5b4, 0.09), (x) => { x.envMapIntensity = 0.5; }),
+    white: own(M.leather(q, 0xe2e1dc, { tile: 0.13, sheen: 0.15 }), (x) => { x.envMapIntensity = 0.34; x.normalScale.setScalar(0.95); (x as THREE.MeshPhysicalMaterial).specularIntensity = 0.55; x.userData.retroAlbedo = 0.86; nearLine(x); }),
+    grey: own(M.alcantara(q, 0x74777b, 0.08), (x) => { x.envMapIntensity = 0.3; x.normalScale.setScalar(0.7); x.shadowSide = THREE.BackSide; nearLine(x); }),
+    cream: own(M.leather(q, 0xc9bda6, { tile: 0.13, sheen: 0.2 }), (x) => { x.normalScale.setScalar(0.9); nearLine(x); }),
+    head: own(M.alcantara(q, 0xb4b5b4, 0.09), (x) => { x.envMapIntensity = 0.32; x.normalScale.setScalar(0.65); }),
     carpet: own(M.carpet(q), (x) => { x.color.setHex(0x8b8780); }),
-    trim: withAO(Object.assign(new THREE.MeshStandardMaterial({ map: px(c, true), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, envMapIntensity: 0.9, side: THREE.DoubleSide }), { name: 'halo-fittings' })),
+    trim: nearLine(withAO(Object.assign(new THREE.MeshStandardMaterial({ map: px(c, true), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, envMapIntensity: 0.9, side: THREE.DoubleSide }), { name: 'halo-fittings' })), true),
     // (Retro puts away additive films that lie on nothing: these lie on the dash, as a road decal does on the road)
     line: Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), { name: 'halo-line' }),
     cluster: Object.assign(new THREE.MeshBasicMaterial({ color: 0x0c1013, alphaMap: s.tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }), { name: 'halo-digits' }),
@@ -189,6 +213,12 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   const along = (f: (x: number) => { p: V3; n: V3 }) => (s: number) => f(lerp(-X1 + 0.012, X1 - 0.012, s));
   for (const d of high ? [84, 66] : [74]) stitch(along((x) => { const [z, y] = roll(x, d), a = d * Math.PI / 180; return { p: v3(x, y, z), n: v3(0, Math.sin(a), Math.cos(a)) }; }), 2 * X1, 'threadPale');
   stitch(along((x) => ({ p: v3(x, 0.674, -0.663 + bow(x, D)), n: v3(0, -0.5, 0.87) })), 2 * X1);
+  // two seams over the white, a hand apart, each stitched on both sides and drawn in a little, so it reads as hide pulled over a form
+  for (const [z, y, n] of [[-0.6499, 0.7757, 0.385], [-0.6510, 0.7020, -0.276]] as const) {
+    const at = (x: number) => ({ p: v3(x, y, z + bow(x, D)), n: v3(0, n, Math.sqrt(1 - n * n)) }), up = v3(0, Math.sqrt(1 - n * n), -n);
+    c('thread', tubeGeo(xs.map((x) => at(x).p.addScaledVector(at(x).n, -0.0004)), () => 0.0011, 4));
+    for (const e of high ? [-0.0042, 0.0042] : [0.0042]) stitch(along((x) => { const a = at(x); a.p.addScaledVector(up, e).addScaledVector(a.n, 0.0006); return a; }), 2 * X1, 'thread', kit, high ? 0.0092 : 0.0115);
+  }
   // the demist slot under the glass: one line
   c('dark', gridGeo(range(-0.6, 0.6, 24).map((x) => { const [zb, yb] = glassBase(x); return [v3(x, yb + 0.004, zb + 0.03), v3(x, yb + 0.005, zb + 0.04)]; }), { flip: true }));
   // the passenger's side: our split O C in metal, small, and nothing else
@@ -414,6 +444,7 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
     lineG.attributes.color.needsUpdate = true; lineG.attributes.position.needsUpdate = true;
     // the room takes the line's own light after dusk
     const m = (0.1 + 0.2 * head) * dim; tint.setRGB(lerp(ICE[0], 1, red), lerp(ICE[1], 0.16, red), lerp(ICE[2], 0.12, red)).multiplyScalar(m);
+    LINE_LIGHT.uHaloLine.value.set(tint.r, tint.g, tint.b).multiplyScalar(now.night * 9 * (0.35 + 0.65 * clamp(up, 0, 1)) * pulse);
   };
   const text = () => {
     const r = dash, mi = r.nextMi, arrow = r.turn === 'left' ? '← ' : r.turn === 'right' ? '→ ' : r.turn === 'ahead' ? '↑ ' : '';

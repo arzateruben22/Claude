@@ -125,6 +125,8 @@ function fill(m: THREE.Material, P: string, U: Fill, albedo = 'material.diffuseC
   const seen = done.get(P) ?? new WeakSet<THREE.Material>(); done.set(P, seen);
   if (seen.has(m)) return;
   seen.add(m);
+  // (a copy of a material that has it already carries it over with its hook: twice would not compile, and the part would not draw)
+  if (m.customProgramCacheKey().includes(`|${P}Fill`)) return;
   const F = `u${P}Fill`, A = `u${P}FillAt`, W = `v${P}W`;
   patch(m, P + 'Fill', (sh) => {
     Object.assign(sh.uniforms, U);

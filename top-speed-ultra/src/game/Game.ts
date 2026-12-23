@@ -67,7 +67,7 @@ const STAGE_SS = 2, STAGE_PX = 4.2e6;
 const LIVE_FADE_MS = 160, KEEP_LOOK_MS = 500;
 const PLAIN_TRIM = '//0/0/0';   // (ultra/finish.ts carFinish: nothing on the car)
 import { WAKE } from '../preview/car-wake';
-import { EYE, LIQUID, NEON } from '../preview/car-mats';
+import { EYE, LIQUID, LIQUID_DAY, liquidDay, NEON } from '../preview/car-mats';
 import { restyleCar, FULL_MODEL_MAPS } from '../preview/car';
 import type { PaintFinish, CaliperLook } from '../preview/car';
 import { scarlattaRimDepth } from '../preview/scarlatta-wheel';
@@ -4615,6 +4615,7 @@ export class Game {
     EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !(this.input.c.lookBack && !this.tag) && !this.crossing?.active ? 1 : 0;
     if (EYE.value && this.env.daylight < 0.3 && this.driving !== 'vela-e') EYE.value += 3 * this.airShow.onCar;   // (Air One's searchlight on the hood in front of you; the Vela E's paint reads this by day and in its bloom too)
     NEON.value = this.cityNight; LIQUID.value = 1 - this.env.daylight;
+    if (this.car.coach) liquidDay(this.env);
     // (neon pass 5) and the signs' light in the cabin, from the seat, for this render only
 const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   // (as the cabin's own light: after dusk, not at sunset)
     if (seat && step !== 2 && dark > 0.01 && streets && this.car.cabin) this.cabinNeon.update(streets.tiles, streets.group, this.car.cabin, dark, dt);
@@ -4639,7 +4640,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) { this.style.lift.set(lift, glare); this.style.bare = STEP_U.bare.value; this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
-    EYE.value = 0; NEON.value = 0; LIQUID.value = 0; this.cabinNeon.off();
+    EYE.value = 0; NEON.value = 0; LIQUID.value = 0; LIQUID_DAY.k.value = 0; this.cabinNeon.off();
     if(clipped) {
       clipped.clipTiles(null);
       sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder; if (hills) hills.renderOrder=filmOrder;

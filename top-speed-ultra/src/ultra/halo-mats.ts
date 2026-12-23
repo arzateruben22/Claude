@@ -4,7 +4,7 @@
 import * as T from 'three';
 import * as M from '../preview/car-mats';
 import { drawOcMark } from '../preview/oc-mark';
-import { withAO, type Kit } from '../preview/car-kit';
+import { curve, withAO, type Kit } from '../preview/car-kit';
 import { MIRROR_PLANE } from '../game/anaheim/Mirror';
 
 export type Cell = keyof typeof CELLS;
@@ -39,7 +39,7 @@ function lightMap() {
   const W = 256, H = 128, d = new Uint8Array(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const u = x / (W - 1), q = 2 * u - 1, t = (y / (H - 1) - .14) / .85, y0 = .3 + .16 * (1 - q * q);
-    let k = u < .06 ? 1 : .5 * Math.max(0, 1 - (u - .06) / .94) ** 2.6;
+    let k = u < .06 ? 1 : Math.max(0, 1 - (u - .06) / .94) ** 2.2;
     if (y / H >= .1) k = Math.max(0, 1 - q * q) ** 1.6 * (.75 * Math.exp(-(((t - y0) / .02) ** 2)) + .2 * Math.exp(-(((t - y0) / (t > y0 ? .2 : .06)) ** 2)));
     const j = (y * W + x) * 4, b = Math.round(255 * Math.min(1, k)); d[j] = d[j + 1] = d[j + 2] = b; d[j + 3] = 255;
   }
@@ -57,6 +57,9 @@ function plateMap() {
   return t;
 }
 export const SILVER = 0xd2d5db;
+/** the champagne line along the shoulder, inlaid in the paint (car-mats.ts PaintInlay): its height along the car */
+export const champY = curve([[-2.4, .722], [-1.9, .757], [-1.4, .776], [-.6, .765], [.2, .757], [1, .768], [1.6, .772], [2.1, .742], [2.4, .70]]);
+const CHAMPAGNE = () => ({ y: Array.from({ length: 25 }, (_, i) => champY(-2.4 + i * .2)), w: .0046, z: [-2.19, -1.95, 1.98, 2.2] as [number, number, number, number], color: 0xe6bf8a });
 export type HaloMats = ReturnType<typeof make>;
 function make(high: boolean) {
   const q = high ? 'high' as const : 'phone' as const, p = palette(), L = lightMap();
@@ -64,11 +67,11 @@ function make(high: boolean) {
   // lamp. The offset marks it a decal: the Retro look puts any other additive film away, render/style.ts)
   const lit = (name: string, behind = false, add = false) => Object.assign(new T.MeshBasicMaterial({ map: L, toneMapped: false, transparent: behind, depthWrite: !behind, blending: add ? T.AdditiveBlending : T.NormalBlending, ...(add ? { polygonOffset: true, polygonOffsetUnits: -1 } : {}) }), { name });
   return {
-    paint: M.paint(SILVER, q, [], { key: 'halo', flake: .02, metal: .72, rough: .19, coatRough: .015, env: 1.15, night: .1, liquid: true }),
+    paint: M.paint(SILVER, q, [], { key: 'halo', flake: .03, metal: .72, rough: .19, coatRough: .015, env: 1.15, night: .1, liquid: true, inlay: CHAMPAGNE() }),
     // (retroAlbedo: Retro darkens a metal by 0.82, and this sheet's cloth with it; retroExact: its colours as they are, not stepped)
     trim: withAO(Object.assign(new T.MeshStandardMaterial({ map: p.map, roughnessMap: p.rm, metalnessMap: p.rm, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveMap: p.em, emissiveIntensity: .16 }), { name: 'halo-trim', userData: { parked: true, retroAlbedo: 1.22, retroExact: true } })),
     print: Object.assign(new T.MeshStandardMaterial(typeof document !== 'undefined' ? { map: plateMap(), roughness: .4 } : { color: 0xe4e7ea }), { name: 'halo-plate' }),
-    glass: M.glass('halo', .6, { env: .8 }), smoke: M.glass('halo-pane', .58, { env: .6 }),
+    glass: M.glass('halo', .6, { env: .8, liquid: true }), smoke: M.glass('halo-pane', .58, { env: .6, liquid: true }),
     lights: { ring: lit('ring'), slow: lit('slow', true, true), head: lit('head', true), tail: lit('tail'), tailSlow: lit('tailSlow', true, true), brake: lit('brake', true), sig: lit('amber'), reverse: lit('reverse', true), lift: lit('lift') },
   };
 }
@@ -103,25 +106,33 @@ export function poolMaterial() {
   return new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
     uniforms: { k: { value: 1 }, wet: { value: .25 }, gap: { value: .185 }, shade: { value: 1 }, t: { value: 0 }, tint: { value: new T.Color(.13, .56, 1) } },
-    vertexShader: 'varying vec2 p;varying vec3 eye;void main(){p=position.xz;eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 p;varying vec3 eye;uniform float k,wet,gap,shade,t;uniform vec3 tint;
+    vertexShader: 'varying vec2 p,g;varying vec3 eye;void main(){p=position.xz;g=mod((modelMatrix*vec4(position,1.)).xz-modelMatrix[3].xz,1e4)+mod(modelMatrix[3].xz,64.);eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 p,g;varying vec3 eye;uniform float k,wet,gap,shade,t;uniform vec3 tint;
+float h(vec2 q){q=fract(q*vec2(.1031,.1030));q+=dot(q,q.yx+33.33);return fract((q.x+q.y)*q.x);}
+float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 void main(){
   vec2 b=abs(p)-vec2(.72,2.05);float d=length(max(b,0.))+min(max(b.x,b.y),0.)-.2,s=.06+gap*1.5;
   float dark=(1.-smoothstep(-s,s*1.7,d))*mix(.9,.6,smoothstep(.03,.18,gap))*shade;
-  vec3 R=vec3(p.x,0.,p.y)-eye;R.y=abs(R.y);float len=length(R),up=max(R.y/len,.02);vec2 dir=normalize(R.xz+1e-5),hit=p+R.xz/len*(.215/up);
+  // the road's own stones: the light catches their tops and misses the gaps between them. Each size of them goes quiet before it is smaller than a dot of the screen
+  float px=max(length(dFdx(g)),length(dFdy(g))),a1=1.-smoothstep(.006,.02,px),a2=1.-smoothstep(.02,.07,px);
+  float stone=1.+(n(g*95.)-.5)*1.5*a1+(n(g*31.)-.5)*.9*a2;stone=mix(stone,1.,.72*wet);
+  // (a wet road is never flat: the film on it bends what it mirrors, slowly)
+  vec2 bend=vec2(sin(g.y*9.+t*.9)+.6*sin(g.y*23.-t*1.3+g.x*5.),sin(g.x*11.-t*.8)+.6*sin(g.x*27.+t*1.1))*.016*wet;
+  vec3 R=vec3(p.x,0.,p.y)-eye;R.y=abs(R.y);float len=length(R),up=max(R.y/len,.02);vec2 dir=normalize(R.xz+1e-5),hit=p+bend+R.xz/len*(.215/up);
   float fres=.05+.95*pow(1.-up,4.),glow=0.,mir=0.,core=0.;
   for(int i=0;i<4;i++){
     vec2 c=vec2(i<2?-.765:.765,(i==0||i==2)?-1.42:1.42);
-    float r=length(p-c),f=max(0.,1.-r/1.3);
-    float wave=.5+.5*sin(r*34.-t*3.);wave*=wave;wave*=smoothstep(.16,.34,r);
-    glow+=f*f*f*(.42+.5*mix(.25,1.,wet)*wave)+.5*exp(-r*r*14.);
+    float r=length(p+bend*.8-c),f=max(0.,1.-r/1.45);
+    float wave=.5+.5*sin(r*30.-t*2.6);wave*=wave*smoothstep(.16,.4,r)*(1.-smoothstep(.5,1.05,r));
+    glow+=f*f*f*(.42+.34*mix(.12,1.,wet)*wave)+.46*exp(-r*r*9.);
     vec2 q=hit-c;float al=dot(q,dir),ac=dot(q,vec2(-dir.y,dir.x));
-    float sharp=mix(.11,.026,wet);float e=length(vec2(ac,al*.62)),ring=(e-.175)/sharp;
-    mir+=exp(-ring*ring)+.3*exp(-e*e*40.);
-    core+=exp(-abs(ac)*mix(5.,9.,wet))*exp(-abs(al)*1.5);
+    // (the lit ring in the surface: a fine core in a soft halo that runs out both ways, longer toward you, with no edge anywhere)
+    float e=length(vec2(ac,al*.6)),ring=abs(e-.172);
+    float sharp=mix(.12,.03,wet);mir+=.62*exp(-ring*ring/(sharp*sharp))+.42*exp(-ring/(sharp*2.6))+.2*exp(-e*e*30.);
+    core+=exp(-abs(ac)*mix(5.,8.,wet))*exp(-abs(al)*1.3);
   }
-  vec3 c=tint*glow*mix(.5,.62,wet)+vec3(.34,.86,1.)*(mir*mix(.1,2.6,wet)+core*mix(.02,.5,wet))*fres;
-  vec2 edge=smoothstep(vec2(2.7,4.1),vec2(2.1,3.4),abs(p));c*=k*edge.x*edge.y;
+  vec3 c=tint*glow*mix(.62,.6,wet)*stone+vec3(.30,.80,1.)*(mir*mix(.1,1.55,wet)+core*mix(.03,.55,wet))*fres*mix(stone,1.,.5);
+  vec2 edge=smoothstep(vec2(2.7,4.1),vec2(1.7,3.),abs(p));c*=k*edge.x*edge.y;
   gl_FragColor=vec4(c,dark);
   #include <colorspace_fragment>
 }` });

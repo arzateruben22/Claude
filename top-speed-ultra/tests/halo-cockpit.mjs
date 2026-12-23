@@ -138,6 +138,19 @@ test('it costs no more than the donor\'s own cockpit, and every corner is finite
     for (const n of ['cluster', 'windscreen', 'steering-wheel', 'cockpit-door', 'light-line', ...(mirrors === 'live' ? ['rear-view-mirror', 'door-mirror-left'] : [])]) assert.ok(g.getObjectByName(n), n);
   }
 });
+test('built after the donor\'s own cockpit, every part still has a shader that compiles: the cabin\'s light in it once', () => {
+  // (the Halo's hides are copies of the shared ones. Once the Vela E's cockpit had been shown, its carpet and roof came with
+  // the cabin's light already in them and took it a second time: the shader named one thing twice and the part was not drawn)
+  for (const quality of ['phone', 'high']) {
+    M.buildCockpit({ car: M.DONOR, quality, body: false }); const seen = new Set(); let lit = 0, near = 0;
+    make(quality).group.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !seen.has(m)) {
+      seen.add(m); const chunk = '#include <common>\n#include <begin_vertex>\n#include <project_vertex>\n#include <aomap_fragment>\n#include <emissivemap_fragment>\n#include <metalnessmap_fragment>\nvec3 totalDiffuse =', sh = { uniforms: {}, vertexShader: chunk, fragmentShader: chunk };
+      m.onBeforeCompile(sh); for (const src of [sh.vertexShader, sh.fragmentShader]) { const names = [...src.matchAll(/(?:varying|uniform|attribute) \w+ (\w+)/g)].map((x) => x[1]); assert.equal(new Set(names).size, names.length, `${quality} ${o.name}: ${names.filter((n, i) => names.indexOf(n) !== i)}`); }
+      if (sh.fragmentShader.includes('vCabinW')) lit++; if (sh.fragmentShader.includes('uHaloLine')) near++;
+    } });
+    assert.ok(lit >= 5, `${lit} parts take the cabin's light`); assert.ok(near >= 4, `${near} parts take the line's`);
+  }
+});
 test('settled on its skids its floor, mats and pedals stay over the road', () => {
   const ck = make('high'), v = new M.Vector3(), drop = 0.148, low = {};
   ck.group.updateMatrixWorld(true);

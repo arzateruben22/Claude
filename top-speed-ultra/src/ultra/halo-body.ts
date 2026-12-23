@@ -63,7 +63,6 @@ const Cc = curve([[-2.4, .77], [-2.2, .83], [-1.9, .88], [-1.45, .912], [-1, .89
 const Wc = curve([[-2.4, .925], [-2.1, .972], [-1.75, 1.003], [-1.4, 1.015], [-.95, 1.004], [-.4, .985], [.1, .982], [.6, .995], [1.05, 1.012], [1.4, 1.018], [1.8, .998], [2.15, .952], [2.4, .895]]);
 export const lineY = curve([[-2.4, .386], [-2, .362], [-1.4, .343], [-.5, .334], [.5, .336], [1.4, .35], [2, .374], [2.4, .402]]);      // the bright line, a long shallow bow
 const Kc = curve([[-2.4, .262], [-2.1, .222], [-1.75, .194], [-1.3, .185], [1.3, .185], [1.75, .196], [2.1, .215], [2.4, .235]]);
-export const champY = curve([[-2.4, .722], [-1.9, .757], [-1.4, .776], [-.6, .765], [.2, .757], [1, .768], [1.6, .772], [2.1, .742], [2.4, .70]]);
 const section = (z: number): P2[] => {
   const t = Tc(z), c = Cc(z), w = Wc(z), l = lineY(z), k = Kc(z), q = .017 * Math.exp(-(((z + .1) / .75) ** 2));   // (q: the flank drawn in between the fenders)
   return [[0, t], [.22, t], [.46, t + (c - t) * .15], [.68, c - .002], [w * .88, c - .006], [w * .984, c - .056], [w * 1.004 - q * .1, c - .17], [w * 1.004 - q, l + .215], [w * .994 - q * .9, l + .1], [w * .962, l + .005], [w * .885, l - .085], [w * .73, k + .018], [.46, k], [.2, k], [0, k]];
@@ -170,7 +169,9 @@ const RING = { in: .016, wide: .0125, back: .006 };
 function ringLight(F: Face, k: Kit, key: string, high: boolean) {
   const { in: a, wide: w, back: b } = RING;
   const core = band(F, high ? [[a, b + .003], [a + w * .22, b], [a + w * .5, b - .0015], [a + w * .78, b], [a + w, b + .003]] : [[a, b], [a + w, b]]), soft = band(F, [[a + w, b + .003], [a + w + .009, b + .009], [a + w + .024, b + .015]]), n = soft.attributes.position.count / 3;
-  k.add(key, full(core)); k.add(key, setUV(soft, (i) => [[.3, .62, .98][Math.floor(i / n)], .03]));
+  // (a tube of light behind a clear lens: full along its middle, falling to its edges, so it reads round and not as a painted band)
+  const nc = core.attributes.position.count / 5; k.add(key, high ? setUV(core, (i) => [[.4, .12, .02, .12, .36][Math.floor(i / nc)], .03]) : full(core));
+  k.add(key, setUV(soft, (i) => [[.52, .72, .98][Math.floor(i / n)], .03]));
 }
 /** our split O C monogram: two crescents (the study's, hoverStudy.ts signature), its middle at (0, y) on a face */
 function monogram(k: Kit, F: Face, y: number, back: number, high: boolean, size = 1) {
@@ -204,7 +205,8 @@ function faces(k: Kit, high: boolean) {
         const y = F.mid, r = .031 - .002 * i, m = mat(s * x, y, F.z(x, y) + .062, 0, Math.PI, 0), n = high ? 30 : 10;
         cell(k, 'graphite', two(latheGeo([[r * 1.42, -.05], [r * 1.42, .012], [r * 1.3, .02], [r * 1.16, .012], [r * 1.08, -.004]], n, 'z')), m);
         cell(k, 'bright', two(latheGeo([[r * 1.3, .0205], [r * 1.24, .0225], [r * 1.18, .019]], n, 'z')), m);
-        k.add('head', full(facing(latheGeo(high ? [[.0001, .012], [r * .4, .0105], [r * .75, .005], [r * 1.09, -.005]] : [[.0001, .01], [r * 1.09, -.004]], n, 'z'), v(0, 0, 1))), m);
+        // (the light stands in the middle of its lens and falls away to the barrel, with the lens's own thin rim lit)
+        { const g = facing(latheGeo(high ? [[.0001, .012], [r * .34, .0108], [r * .5, .0095], [r * .8, .004], [r * .97, -.002], [r * 1.09, -.005]] : [[.0001, .01], [r * 1.09, -.004]], n, 'z'), v(0, 0, 1)), q = g.attributes.position; k.add('head', setUV(g, (j) => { const e = Math.hypot(q.getX(j), q.getY(j)) / r; return [!high ? .02 : e < .4 ? .02 : e < .6 ? .2 : e < .9 ? .52 : e < 1.02 ? .34 : .7, .03]; }), m); }
       }
       // the turn signals: the ring's own ends, amber over it
       k.add(s < 0 ? 'sigL' : 'sigR', full(band(F, [[RING.in - .003, .002], [RING.in + RING.wide * .5, -.001], [RING.in + RING.wide + .004, .003]], (p) => p[0] * s > .6)));
@@ -245,18 +247,11 @@ export function buildShell(high: boolean): Shell {
   const lid = lift(hood.rest, (p) => (p.y < .72 || p.z < 1.4 ? 1 : LID.sd(p.x, p.z)));
   for (const p of [hood, lid]) { if (p.panel) body.add('paint', p.panel); body.add('paint', rim(p.line, inward(.012))!); }
   const door = lift(lid.rest, doorSkin);
-  // --- the champagne line, inlaid along the shoulder: a fine dark seat and the metal in it, fading out at both ends
-  const wide = (z: number) => .0046 * sm(-2.19, -1.95, z) * (1 - sm(1.98, 2.2, z)), inlay = (piece: T.BufferGeometry | null, k: Kit) => {
-    const y = (p: V3) => p.y - champY(p.z), pull = (g0: T.BufferGeometry | null, w: number) => { const a = cut(g0, (p) => y(p) - wide(p.z) * w), b = cut(a.inside, (p) => y(p) + wide(p.z) * w); return { out: [a.outside, b.inside], mid: b.outside }; };
-    const seat = pull(piece, 1.45), metal = pull(seat.mid, 1);
-    for (const g1 of seat.out) if (g1) k.add('paint', g1);
-    for (const g1 of metal.out) cell(k, 'champDark', g1);
-    cell(k, 'champagne', push(metal.mid, .0009));
-  };
-  inlay(door.rest, body);
+  // (the champagne line along the shoulder is in the paint itself: halo-mats.ts CHAMPAGNE)
+  if (door.rest) body.add('paint', door.rest);
   for (const s of SIDES) {
     const mine = cut(door.panel, (p) => -p.x * s).inside; panel[s] = mine;
-    inlay(mine && mine.clone(), leaf[s]);
+    if (mine) leaf[s].add('paint', mine.clone());
     const r = rim(only(door.line, (p) => p.x * s > 0), inward(.034)); if (r) leaf[s].add('paint', r);
     cell(leaf[s], 'graphite', rim(only(door.line, (p) => p.x * s > 0), (p) => v(-s * cardIn(p.y) * (1 - .7 * T.MathUtils.smoothstep(p.y, .76, .84)), p.y < .42 ? .006 : 0, 0)));
     // the flush handle: a bright blade in its own shallow pocket

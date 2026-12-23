@@ -17,17 +17,18 @@ function seat(k: Kit, x: number, at: V3, size: number, high: boolean, low = fals
   const nu = high ? (low ? 26 : 46) : low ? 11 : 17, nv = high ? (low ? 26 : 34) : low ? 6 : 10, pt = (y: number, z: number, dx: number) => v(x + dx * size, at.y + y * size, at.z + z * size);
   const get = (t: number): [number, number, number] => { const s = t * (mid.length - 1), i = Math.min(mid.length - 2, Math.floor(s)), f = s - i, a = Math.max(0, i - 1), b = Math.min(mid.length - 1, i + 2), h = (p: number, q: number, r: number, w: number) => q + .5 * f * (r - p + f * (2 * p - 5 * q + 4 * r - w + f * (3 * (q - r) + w - p))); return [h(mid[a][0], mid[i][0], mid[i + 1][0], mid[b][0]), h(mid[a][1], mid[i][1], mid[i + 1][1], mid[b][1]), h(wid[a], wid[i], wid[i + 1], wid[b])]; };
   const inner = .6;
-  const rows = lin(nu).map((t) => {
+  const form = (ribbed: boolean) => lin(nu).map((t) => {
     const [y, z, w] = get(t), a = get(Math.max(0, t - .02)), b = get(Math.min(1, t + .02)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ny = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, body = clamp(1 - Math.abs(t - .42) / .44, 0, 1);
     return lin(nv).map((q) => {
       const u = 2 * q - 1, e = Math.abs(u), wing = .075 * body ** .6 + .014, up = wing * sm(inner - .05, .88, e) * (1 - 1.1 * clamp((e - .86) / .14, 0, 1) ** 2);
       // stitched ribs running up the seat: soft rolls with a tight valley between them
-      const rib = e < inner && t > .05 && t < .77 ? .0105 * Math.sqrt(Math.abs(Math.sin((u / inner * 3.5 + .5) * Math.PI))) * sm(.05, .11, t) * sm(.77, .7, t) : 0;
+      const rib = ribbed && e < inner && t > .05 && t < .77 ? .0105 * Math.sqrt(Math.abs(Math.sin((u / inner * 3.5 + .5) * Math.PI))) * sm(.05, .11, t) * sm(.77, .7, t) : 0;
       return pt(y + ny * (up + rib), z + nz * (up + rib), u * w);
     });
-  });
+  }), rows = form(true);
   c(k, 'cream', facing(gridGeo(rows), v(0, 1, -1)));
-  const back = rows.slice(Math.floor(nu * .32)).map((r) => r.map((p, j) => { const e = Math.abs(2 * j / nv - 1); return v(x + (p.x - x) * 1.02, p.y, p.z + (.05 + .055 * (1 - e ** 3)) * size); }));
+  // (the back is one smooth shell: with the ribs' shape in it, it looked like a crumpled sheet from behind)
+  const back = form(false).slice(Math.floor(nu * .32)).map((r) => r.map((p, j) => { const e = Math.abs(2 * j / nv - 1); return v(x + (p.x - x) * 1.02, p.y, p.z + (.05 + .055 * (1 - e ** 3)) * size); }));
   c(k, 'pale', facing(gridGeo(back), v(0, 0, 1)));
   for (const j of [0, nv]) { const e = rows.map((r) => r[j]); c(k, 'creamDark', tubeGeo(e, () => .0065, high ? 5 : 3)); const b = back.map((r) => r[j]), f = rows.slice(Math.floor(nu * .32)).map((r) => r[j]); c(k, 'cream', two(gridGeo([f, b]))); }
   { const f = rows[nu], b = back[back.length - 1]; c(k, 'cream', two(gridGeo([f, b]))); }
