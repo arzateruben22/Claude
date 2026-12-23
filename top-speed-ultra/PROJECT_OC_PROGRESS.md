@@ -12,6 +12,21 @@ runs that hold Heat 5 a minute. Its light is on the car's paint (`GOLD` in car-m
 A frame of it makes no objects (`--only=alloc`). `pursuit-loop-shoot.mjs` has `--cost`, a control drive in `--memory`, and shows the HUD.
 **Found, not the ribbon's:** on Ultra the first rear view of a run makes about 40 programs while driving (it draws straight to the screen, which the warm-up does not cover). `regression` economy's "braking under 40 mph" fails when a car
 hits yours from behind just then: 4 of 150 tries, the same on v103 without the ribbon.
+**Repair round (2026-12-23, joined with v105), after a fresh review:** one new check for each, all of which fail on bdbe280aa (`--only=rules,still,pay`).
+- Reduced motion from the seat: the view glides to behind the car and back over 0.9 s, both ends kept with the car (0.3 m and 0.6 degrees a frame at most; it was 37 m and 132). A camera change up there glides the same way.
+- The speed the ribbon sets you down with is not yours (`LoopTrack.own`): top speed, profile, Double Ton, streak, speed cash, goals and Fastest Minute wait until you are back at the speed you came with.
+- End drive up there: the run ends in the air, the picture still behind the card (`halt()`), the gems written once. Ended beside it, it fades as one you missed.
+- Its music follows the Music setting, the other track stays down whatever you do with the slider, and its eight voices stop after the ride and with the run.
+- An item pressed up there stays in your hand. Reset up there: the units drive on. Photo Mode stays over the deck, whichever way up.
+- Gems: a second tab used to write a ride hidden with 5 in hand as the day's whole ride (5 gems, the other 35 as cash). A ride is now one claim, its page's own for as long as the page lives (the browser's lock); wallet
+  rules, server and migration unchanged. A browser without locks waits ten minutes instead; a page that comes back later than that still gets the rest as cash.
+**Set-ups changed in the tests:** the pay part's stand-in browser has real locks (held by a page, `ifAvailable`); its "another tab wrote it" case now expects the full forty, and the old expectation is kept for a browser without
+locks; `headless-game.mjs` takes `reduced`.
+**Results** (code fdbb9c0b0): pursuit-loop whole (200 rides, 1 in 25.8, pay 30, rules 34, the view from the seat, nothing made a frame), transitions, regression pursuit 21/21. One step earlier (e06f10711; since then only one small function was
+moved, same numbers): pursuit-gems 24, pursuit-crazier 55, pursuit-autopilot, ground-show 22, phone-budget both looks, anaheim-pursuit, regression boot 27/27, survival 8/8, economy 9/9, abilities 25/25, modes 28/28, phone 50/52. Pursuit
+without a ribbon: 600 runs byte for byte as v105. The two on phone: the menu's cars with no canvas memory (0.143, known), and "handbrake on BRAKE" (a drift starts under the brake alone in its Free Drive): by itself it failed
+1 of 4 tries here and 3 of 4 on v105 without the ribbon.
+**Found, not the ribbon's:** Drive on's chase camera (`chaseHome` in updateCamera) hands `slerpQuaternions` its own result as an input, so its turn does not blend and jumps at the end; not touched.
 **Not run:** a real iPhone.
 
 ## 2026-12-23, 7:47 AM PT: v105 live on both links: neon in the cabin and on the side streets, shop fronts by day
