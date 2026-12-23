@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## The OC Vespera's own cockpit · 2026-12-22 5:35 PM PT · `claude/vespera-2026-12-22` (pushed, not live)
+
+From v98 (3bd8847a), with the car doors (7b7b384d) and the Vespera's body (a4effdc1) merged in. Code at 8e43af03. A look only: no power change.
+- **Cockpit** (`src/preview/cockpit-vespera.ts`, table in `cockpits.ts`): walnut dash, cream dials, thin wood rim, toggle switches, a radio dial, a gated lever with a ruby knob. Each dial, switch and window shows the game's own value. No more draw calls or triangles than the Tempesta's on phones.
+- **From the review:** the turn window and the lever moved out from behind the column and the sleeves (tested by rays from the driver's eye); wipers follow precomputed poses and are not placed when the seat is not shown; reduced motion outlives a rebuild; the radio's needle follows a station tuned in a pause.
+- **Two faults in the doors, fixed here (every car needs them):** on phones the door stayed on the menu's full model when a drive rebuilt the outside (`PlayerCar.configure`, now on `rebuilt`); the driver's door card was left out of the pass that holds the Hypercar's and the Scarlatta's cabin under the skin (`cockpit.ts`, `doorBuilt`). All six cars' cockpits are now v98's triangles exactly.
+- **Retro:** the hidden Tempesta's carbon and dark trim no longer cast shadows on the carpet.
+- **Menu pictures:** `oc_vespera` and `rossini-corsa` drawn again.
+- **Passed on the final build:** vespera-cockpit 9/9, vespera, ultra-garage, menu-cars-hd 10/10, phone-budget, boot + modes 55/55, venues 21/21, phone + render 84/84, cast 21/21, transitions, getout-doors (GT and Vespera). cops-robbers 17/17 four times out of five on the two builds compared; the first run had AGAIN at 2.52 m of 2 m with other tests running (v98 itself reached 1.88 m). `artifact.html` 16,320,098 bytes.
+- **Not checked:** a real phone; a lost graphics context while in the Vespera; Cops and Robbers from its seat.
+- **Pictures:** `control/gfx/vespera-cockpit-2026-12-22/`, taken again any time with `tests/vespera-frames.mjs`.
+
 ## Cops and Robbers: the fun pass · 2026-12-22 ~1:15 PM PT
 
 On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the review's 6/10; no new modes.
