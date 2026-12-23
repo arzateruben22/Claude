@@ -50,7 +50,7 @@ export class LotFans {
   private chipT = 0;
   constructor(private c: LotFansCtx) {
     this.sound = new FanSound(c.volume);
-    this.bubbles = new FanBubbles(c.camera, c.canvas, () => this.button.rect(), () => { const t = document.getElementById('tr'); return t ? t.getBoundingClientRect().bottom : 60; });
+    this.bubbles = new FanBubbles(c.camera, c.canvas, () => this.button.rect(), () => { const t = document.getElementById('tr'); return t ? t.getBoundingClientRect().bottom : 60; }, () => 3 - c.hud.slabs);
     c.scene.add(this.fx.root);
     const P = c.player;
     const room: FanRoom<Npc> = {

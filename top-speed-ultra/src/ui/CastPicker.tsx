@@ -16,7 +16,7 @@ import { SKINS } from '../game/drivers';
 import type { Settings } from '../game/settings';
 import { DEFAULT_CHARACTER } from '../game/settings';
 import { onUltra } from '../ultra/bridge';
-import { change, defaults, firstFit, saved, wardrobeKey, SLOTS, LOOKS, type Outfit, type Selection } from '../ultra/wardrobe/outfits';
+import { change, defaults, firstFit, saved, tierOf, wardrobeKey, SLOTS, LOOKS, type Outfit, type Selection } from '../ultra/wardrobe/outfits';
 import { Wardrobe } from './Wardrobe';
 import { LUNA } from '../ultra/rules';
 import { LunaGate } from '../ultra/LunaGate';
@@ -46,6 +46,9 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
   const [draft,show] = useState<Selection | undefined>(() => preview ? change(defaults(),preview,firstFit(sel)) : undefined);
   const [revision,bump] = useState(0);
   const [showSkip,setShowSkip] = useState(false);
+  const [closeUp,setCloseUp] = useState(false);
+  useEffect(()=>{ if (!draft) setCloseUp(false); },[!!draft]);
+  useEffect(()=>{ stage.current?.closer(closeUp); },[closeUp]);
   useEffect(()=>{
     if (!draft?.fits.top || matchMedia('(prefers-reduced-motion: reduce)').matches) { setShowSkip(false); return; }
     setShowSkip(true);
@@ -91,11 +94,12 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
     <h2 className={draft?'wr-title':undefined}>{draft ? 'Wardrobe' : 'Character'}</h2>
     {!draft && (SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>)}
     <div className={draft?'cast-pick fitting':'cast-pick'}>
-      <figure className="cast-stage">
-        <canvas ref={canvas} aria-label={`${c.name}, turning`} />
+      <figure className="cast-stage" data-tier={draft && tierOf(draft)}>
+        <div className="stage-box"><i aria-hidden="true"/><canvas ref={canvas} aria-label={`${c.name}, turning`} /></div>
         <figcaption><b>{c.name}</b>{draft ? <>
-          {SLOTS.map(s=>{ const key=draft.slots[s]; return key && <span key={s}>{s.charAt(0).toUpperCase()+s.slice(1)} <em>{draft.fits[s]??LOOKS[key].name}</em></span>; })}
+          {SLOTS.map(s=>{ const key=draft.slots[s]; return key && <span className="wr-worn" key={s}>{s.charAt(0).toUpperCase()+s.slice(1)} <em>{draft.fits[s]??LOOKS[key].name}</em></span>; })}
           <button className="btn" onClick={()=>stage.current?.rotate()}>Rotate</button>
+          <button className="btn" aria-pressed={closeUp} onClick={()=>setCloseUp(v=>!v)}>{closeUp?'Full look':'Closer'}</button>
           {showSkip && <button className="btn" onClick={()=>{ stage.current?.skip(); setShowSkip(false); }}>Skip reveal</button>}
         </> : <><span>{c.age} · {c.heightCm} cm · {c.build}</span><span>{c.from}</span>
           <button id="wardrobe-open" type="button" className="btn go-card" aria-label="Wardrobe" onClick={()=>show(saved(sel))}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 9"/></svg><span>Wardrobe<small>Outfits and sets</small></span><i aria-hidden="true">›</i></button></>}{err && <span className="fine">The 3D view couldn't start here ({err}).</span>}</figcaption>

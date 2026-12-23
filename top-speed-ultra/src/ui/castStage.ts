@@ -4,14 +4,26 @@
 // Phone-cheap: the patio-distance body (LOD 1, one draw call) shows at once; the close-up body (LOD 0, the builder's
 // phone quality) replaces it a moment later. One renderer, one person at a time; the previous one is disposed.
 import * as THREE from 'three';
-import { saved, type Selection } from '../ultra/wardrobe/outfits';
+import { saved, tierOf, type Selection, type Tier } from '../ultra/wardrobe/outfits';
 import { buildPerson, Person } from '../onfoot/people';
 import { castPerson, crowdPerson, CastId, CAST_IDS, CAST, CAST_PACK, CASE_CAST, CROWD_CAST } from '../onfoot/cast';
 import { packUnlocked, packOwned, packTestOffered, packOffer, caseUnlocked } from '../game/castPack';
 import { saleState, skuById, forSale } from '../store/catalog';
 import { LUNA } from '../ultra/rules';
 
-export interface Stage { show(id: CastId, selection?:Selection): void; skip():void; rotate():void; dispose(): void; readonly state: { id: string | null; lod: number; tris: number; ms: number; turn: number; hold: number | null; settled:boolean; effect:string } }
+export interface Stage { show(id: CastId, selection?:Selection): void; skip():void; rotate():void; closer(on:boolean):void; dispose(): void; readonly state: { id: string | null; lod: number; tris: number; ms: number; turn: number; hold: number | null; settled:boolean; effect:string; close:number } }
+
+// The light and the camera's entrance for each rarity: quiet at Common, more at each step. rim: the light behind; floor: the
+// disc's colour and strength; from: how close the camera starts (1: chest and head) before it draws back to the whole look
+const SHOW: Record<Tier | 'none', { key: number; rim: number; rimI: number; side: number; sideI: number; floor: number; floorA: number; from: number }> = {
+  none: { key: 2.1, rim: 0xbfd8ff, rimI: 1, side: 0xffffff, sideI: 0, floor: 0xffffff, floorA: 0.08, from: 0 },
+  common: { key: 2.2, rim: 0xd8e4f2, rimI: 1.1, side: 0xffffff, sideI: 0, floor: 0xffffff, floorA: 0.08, from: 0 },
+  rare: { key: 2.3, rim: 0x8fc4ff, rimI: 1.8, side: 0x5aa2ff, sideI: 0.5, floor: 0x5aa2ff, floorA: 0.16, from: 0.3 },
+  epic: { key: 2.3, rim: 0xc79bff, rimI: 2.4, side: 0xb05cff, sideI: 0.9, floor: 0xb179ff, floorA: 0.22, from: 0.6 },
+  silverline: { key: 2.2, rim: 0xc8f2ff, rimI: 2.4, side: 0x9fe8ff, sideI: 0.7, floor: 0xbfeeff, floorA: 0.22, from: 0.7 },
+  nightfall: { key: 2.5, rim: 0xffb9a0, rimI: 2.4, side: 0xff8fb8, sideI: 0.8, floor: 0xe89bb4, floorA: 0.22, from: 0.7 },
+  ultra: { key: 2.7, rim: 0xffe2ad, rimI: 3, side: 0x8affea, sideI: 0.9, floor: 0xf5c878, floorA: 0.3, from: 1 },
+};
 
 export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' = 'phone'): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -22,6 +34,7 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
   scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x3a3640, 1.1));
   const key = new THREE.DirectionalLight(0xfff2e4, 2.1); key.position.set(1.5, 3, 3); scene.add(key);
   const rim = new THREE.DirectionalLight(0xbfd8ff, 1.0); rim.position.set(-2.5, 2, -2.5); scene.add(rim);
+  const side = new THREE.DirectionalLight(0xffffff, 0); side.position.set(3, 1.2, -1.2); scene.add(side);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(0.55, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08 }));
   disc.rotation.x = -Math.PI / 2; scene.add(disc);
   const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 30);
@@ -36,13 +49,24 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
   });
   // (turn: the turntable's angle in radians, 0 = facing the camera; hold: a test sets it to stop the turntable at that
   // angle, null turns as usual. The picker's regression grab uses both)
-  const state = { id: null as string | null, lod: -1, tris: 0, ms: 0, turn: 0, hold: null as number | null, settled:true, effect:'' };
+  const state = { id: null as string | null, lod: -1, tris: 0, ms: 0, turn: 0, hold: null as number | null, settled:true, effect:'', close:0 };
+  // the camera between the whole look (0) and the chest and head (1): `goal` is where it is going
+  let goal = 0, far = { y: 1, at: 1, z: 3 }, near = far;
+  const aim = () => {
+    const k = state.close, m = (a: number, b: number) => a + (b - a) * k;
+    camera.position.set(0, m(far.y, near.y), m(far.z, near.z)); camera.lookAt(0, m(far.at, near.at), 0);
+  };
   let person: Person | null = null, raf = 0, last = performance.now(), upgrade = 0, dead = false;
   // reduced motion: the character stands still, three-quarter on, instead of turning
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let lookKey = '', cue = 0, preview = false;
-  const skip = () => { state.settled = true; person?.signature?.(true,1200); };
+  const skip = () => { state.settled = true; state.close = goal; aim(); person?.signature?.(true,1200); };
+  let replayTier = '';
+  const key3 = (L: typeof SHOW['none']) => {
+    key.intensity = L.key; rim.color.set(L.rim); rim.intensity = L.rimI; side.color.set(L.side); side.intensity = L.sideI;
+    const m = disc.material as THREE.MeshBasicMaterial; m.color.set(L.floor); m.opacity = L.floorA;
+  };
   const size = () => {
     const w = canvas.clientWidth || 300, h = canvas.clientHeight || 400;
     renderer.setSize(w, h, false);
@@ -56,12 +80,16 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     // smoothing gain 1 - exp(-dt * 22) into a large negative number, so the morph weights blew up: the mouth opened on the
     // teeth and the face folded away behind the hair for the next few seconds (the judges' picker frame at 390x844)
     const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
-    if (state.hold !== null) turn.rotation.y = state.hold; else if (!still && !preview) turn.rotation.y += dt * 0.5;
+    if (state.hold !== null) turn.rotation.y = state.hold; else if (!still && (!preview || state.settled)) turn.rotation.y += dt * (preview ? 0.35 : 0.5);
     state.turn = turn.rotation.y % (2 * Math.PI);
     if (!still) person?.update(dt);
     if (!state.settled) {
       const ms = Math.max(0,t-cue);
-      if (ms >= 1200) skip(); else person?.signature?.(true,ms);
+      if (ms >= 1200) { state.settled = true; person?.signature?.(true,1200); } else person?.signature?.(true,ms);
+    }
+    if (state.close !== goal) {
+      state.close = still || Math.abs(state.close - goal) < 0.002 ? goal : state.close + (goal - state.close) * (1 - Math.exp(-dt * 3.2));
+      aim();
     }
     renderer.render(scene, camera);
   };
@@ -83,6 +111,10 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     state.settled = still || !preview || !state.effect || !replay;
     cue = performance.now();
     if (!state.settled) p.signature?.(true,0);
+    const tier = tierOf(wardrobe) ?? 'none', L = SHOW[tier];
+    key3(L);
+    if (preview && replayTier !== tier) { state.close = still ? goal : Math.max(goal, L.from); }
+    replayTier = preview ? tier : ''; if (!preview) { goal = 0; state.close = 0; }
     turn.rotation.y = 0.45;            // a new pick starts facing you, three-quarter on
     // (2026-12-07) a blocky figure's hair and cap stand up to a tenth above its height: framed with them
     const h = p.options.body.height * (p.group.userData.blocky ? 1.08 : 1);
@@ -93,12 +125,12 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
       body.geometry.computeBoundingBox();
       const bounds = body.geometry.boundingBox!;
       const height = bounds.max.y - bounds.min.y, centre = (bounds.max.y + bounds.min.y)/2;
-      camera.position.set(0,centre+height*0.1,height*2.73);
-      camera.lookAt(0,centre,0);
+      far = { y: centre + height * 0.08, at: centre, z: height * 2.6 };
     } else {
-      camera.position.set(0,h*0.62,h*2.35);
-      camera.lookAt(0,h*0.52,0);
+      far = { y: h * 0.62, at: h * 0.52, z: h * 2.35 };
     }
+    near = { y: h * 0.74, at: h * 0.7, z: h * 1.3 };
+    aim();
     Object.assign(state, { id, lod: 1, tris: p.stats().tris, ms: Math.round(performance.now() - t0) });
     // the close-up body a moment later (it takes a few seconds on a phone: the patio body stays up meanwhile)
     upgrade = window.setTimeout(() => {
@@ -113,7 +145,7 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
   addEventListener('resize', size);
   raf = requestAnimationFrame(frame);
   return {
-    show, state, skip, rotate() { turn.rotation.y += Math.PI / 2; },
+    show, state, skip, rotate() { turn.rotation.y += Math.PI / 2; }, closer(on) { goal = on ? 1 : 0; if (still) { state.close = goal; aim(); } },
     dispose() {
       dead = true; cancelAnimationFrame(raf); clearTimeout(upgrade); removeEventListener('resize', size);
       if (person) person.dispose();

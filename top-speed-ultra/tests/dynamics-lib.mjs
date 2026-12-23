@@ -17,10 +17,11 @@ export function makeArc(Path, R, sign = 1, len = 8000) {
 export const net = { wallsNear(x, z, y, r, out) { out.length = 0; } };
 export const ctl = () => ({ throttle: 0, brake: 0, steer: 0, handbrake: false, lookBack: false, lookYaw: 0, lookPitch: 0, analog: true });
 
-// the two test CarDefs from the hypercar plan's §5.2 and §5.3 (Unleashed-like without its ability; race-tune-like)
+// the two test CarDefs from the hypercar plan's §5.2 and §5.3 (Unleashed-like without its ability; race-tune-like). The
+// Unleashed's numbers are the owner's of 2026-12-21 (1500 kW, 2000 Nm, CdA 0.62, final 3.0, 2 g brakes before)
 export const TUNES = {
-  unleashed: { id: 'unleashed', name: 'Unleashed-like', blurb: '', price: 0, level: 0, mass: 1690, power: 1500000, torque: 2000, redline: 9000, CdA: 0.62, ClA: 2.2, grip: 1.3, paint: 0, final: 3.0,
-    Cf: 225000, Cr: 333000, steerGain: 1.25, brakeG: 2.0, halfL: 2.36, halfW: 1.02 },
+  unleashed: { id: 'unleashed', name: 'Unleashed-like', blurb: '', price: 0, level: 0, mass: 1690, power: 2401000, torque: 4100, redline: 9000, CdA: 0.595, ClA: 2.2, grip: 1.3, paint: 0, final: 2.55,
+    Cf: 225000, Cr: 333000, steerGain: 1.25, brakeG: 3.2, halfL: 2.36, halfW: 1.02 },
   race: { id: 'race', name: 'Race-tune-like', blurb: '', price: 0, level: 0, mass: 1500, power: 620000, torque: 1000, redline: 9000, CdA: 0.8, ClA: 1.0, grip: 1.04, paint: 0, final: 4.0 },
 };
 
@@ -51,31 +52,81 @@ export function targets(M, p) {
   const down = 0.5 * 1.225 * S.ClA * v * v, Wf = (S.mass * G * S.b) / L, Wr = (S.mass * G * S.a) / L, dLong = (S.mass * p.ax * S.h) / L;
   const Fzf = Math.max(500, Wf - dLong + 0.42 * down), Fzr = Math.max(500, Wr + dLong + 0.58 * down), k = S.loadSens ?? 0.12;
   const muF = mu * Math.min(1.1, Math.max(0.7, 1 - k * (Fzf / Wf - 1))), muR = mu * Math.min(1.1, Math.max(0.7, 1 - k * (Fzr / Wr - 1)));
-  const sTc = 2.5 + 2.65 * Math.sqrt(Math.min(1, Math.max(0, (p.handling - 0.35) / 0.55)));
+  // (2026-12-21: from 25 to 38 m/s the sport and sim targets close to nearly the peak, an all-wheel-drive car's stay
+  // at it, and a driven tyre's long axis is SPEC.traction)
+  const q = Math.min(1, Math.max(0, (v - 25) / 13)), w = Math.min(1, (S.driveFront ?? 0) / 0.3), fade = 'traction' in S ? (1 - 0.85 * q * q * (3 - 2 * q)) * (1 - w * w * (3 - 2 * w)) : 1;
+  const sTc = 2.5 + 2.65 * Math.sqrt(Math.min(1, Math.max(0, (p.handling - 0.35) / 0.55))) * fade;
   const sgn = p.vx < 0 ? -1 : 1;                                   // braking in reverse is a positive slip ratio
-  return { kAbsF: (sgn * -(2 + 0.5 * assist) * muF) / (S.kx ?? 20), kAbsR: (sgn * -(2 + 0.5 * assist) * muR) / (S.kx ?? 20), kTc: (sTc * muR) / (S.kx ?? 20) };
+  return { kAbsF: (sgn * -(2 + 0.5 * assist) * muF) / (S.kx ?? 20), kAbsR: (sgn * -(2 + 0.5 * assist) * muR) / (S.kx ?? 20), kTc: (sTc * muR * (S.traction ?? 1)) / (S.kx ?? 20) };
 }
 
 // full throttle from rest: 0-60, 0-100, the quarter mile with its trap speed, the top speed (|dv| per step under
-// 0.0002 m/s for 3 s, i.e. under 0.024 m/s^2)
-export function accel(M, road, car, h, hz, maxT = 160) {
-  const dt = 1 / hz, p = setup(M, car, h), c = ctl();
+// 0.0002 m/s for 3 s, i.e. under 0.024 m/s^2); since 2026-12-21 also 0-150 and 0-200 (the pull from 60 to 150 and from
+// 100 to 200 is their difference: owner-refs/briefs/speed-2026-12-21.md), and what an upshift does to the pull between
+// 60 and 150 mph: the lowest pull in the 0.25 s after one as a share of the pull before it, and how long the pull was
+// under half in all
+export function accel(M, road, car, h, hz, maxT = 160, opts = {}) {
+  const dt = 1 / hz, p = setup(M, car, h, opts), c = ctl();
   p.placeAt(road, 100, road.laneCenter(1), 0);
   c.throttle = 1;
-  let t = 0, t60 = -1, t100 = -1, tq = -1, vq = 0, vmax = 0, s0 = p.s, lastV = 0, settleT = 0, kPeak = 0, kTopSum = 0, kTopN = 0;
+  let t = 0, t60 = -1, t100 = -1, t150 = -1, t200 = -1, tq = -1, vq = 0, vmax = 0, s0 = p.s, lastV = 0, settleT = 0, kPeak = 0, kTopSum = 0, kTopN = 0;
+  let gear = p.gear, a0 = 0, pre = 0, since = 1, cutMin = 1, cutT = 0, shifts = 0;
+  const pull = opts.trace ? [] : null;
   for (; t < maxT; t += dt) {
     p.step(dt, c, road, net);
     const v = p.vx;
     if (t60 < 0 && v >= 26.8224) t60 = t + dt;
     if (t100 < 0 && v >= 44.704) t100 = t + dt;
+    if (t150 < 0 && v >= 67.056) t150 = t + dt;
+    if (t200 < 0 && v >= 89.408) t200 = t + dt;
     if (tq < 0 && p.s - s0 >= 402.336) { tq = t + dt; vq = v; }
     if (v > vmax) vmax = v;
     if (hasWheels(p) && t < 3) kPeak = Math.max(kPeak, p.kR);
-    if (!Number.isFinite(v)) return { nan: true, t60, t100, tq, vq: 0, top: 0 };
+    if (!Number.isFinite(v)) return { nan: true, t60, t100, t150, t200, tq, vq: 0, top: 0 };
+    const a = (v - lastV) / dt;
+    if (p.gear !== gear) { if (p.gear > gear && t60 >= 0 && t150 < 0) { pre = a0; since = 0; shifts++; } gear = p.gear; }
+    if (since < 0.25 && t150 < 0) { since += dt; cutMin = Math.min(cutMin, a / pre); if (a < 0.5 * pre) cutT += dt; }
+    else a0 += (a - a0) * (1 - Math.exp(-dt * 40));
+    if (pull) pull.push([v, a]);
     if (t > 20 && Math.abs(v - lastV) < (0.0002 * 120) / hz) { settleT += dt; if (hasWheels(p)) { kTopSum += p.kR; kTopN++; } if (settleT > 3) break; } else settleT = 0;
     lastV = v;
   }
-  return { t60, t100, tq, vq: vq * MPH, top: vmax * MPH, kPeak, kTop: kTopN ? kTopSum / kTopN : 0 };
+  return { t60, t100, t150, t200, tq, vq: vq * MPH, top: vmax * MPH, kPeak, kTop: kTopN ? kTopSum / kTopN : 0, cutMin, cutT, shifts, gearTop: p.gear, rpmTop: p.rpm, pull };
+}
+export const M60150 = (r) => (r.t150 > 0 && r.t60 > 0 ? r.t150 - r.t60 : NaN), M100200 = (r) => (r.t200 > 0 && r.t100 > 0 ? r.t200 - r.t100 : NaN);
+
+// The pedal (the brief: "the car answers the pedal within a tenth of a second"): a steady cruise at `mph` in the gear
+// the automatic picked for it, then the GAS pad down for good, read by the game's own Input at 60 Hz as on a phone.
+// `t10`, `t50`, `t90`: how long until the car pulls at a tenth, half and nine tenths of its full pull at that speed (the
+// flat-out run's there, `pull` from accel's trace); `dead`: how long after its first answer the pull was under a tenth
+// again (a gear change that lets go). `to150`: the pedal down at 60 mph to 150 mph
+export function pedal(M, road, car, h, hz, mph, trace) {
+  const dt = 1 / hz, v0 = mph / MPH, p = setup(M, car, h), c = ctl(), inp = new M.Input();
+  const near = trace.filter(([v]) => Math.abs(v - v0) < 1.5).map(([, a]) => a).sort((a, b) => a - b), full = near.length ? near[Math.floor(near.length * 0.75)] : NaN;
+  p.placeAt(road, 100, road.laneCenter(1), v0);
+  for (let t = 0; t < 6; t += dt) { c.throttle = Math.max(0, Math.min(1, 0.12 + (v0 - p.vx) * 0.6)); p.step(dt, c, road, net); }
+  const gear0 = p.gear;
+  inp.touch.active = true; inp.touch.gas = true; inp.c.throttle = c.throttle;
+  let t = 0, frame = 0, t10 = -1, t50 = -1, t90 = -1, dead = 0, to150 = -1, f = 0, last = p.vx, gears = 0, g = p.gear;
+  for (; t < 40; t += dt) {
+    if (t + 1e-9 >= frame / 60) { inp.update(1 / 60, p.vx); frame++; }
+    p.step(dt, inp.c, road, net);
+    const a = (p.vx - last) / dt; last = p.vx; f += (a - f) * (1 - Math.exp(-dt * 60));       // a 17 ms filter: one physics step's jitter is not an answer
+    if (p.gear !== g) { gears++; g = p.gear; }
+    if (t < 3) { if (t10 < 0 && f >= 0.1 * full) t10 = t + dt; if (t50 < 0 && f >= 0.5 * full) t50 = t + dt; if (t90 < 0 && f >= 0.9 * full) t90 = t + dt; if (t10 >= 0 && t90 < 0 && f < 0.1 * full) dead += dt; }
+    if (to150 < 0 && p.vx >= 67.056) { to150 = t + dt; break; }
+    if (t > 3 && mph !== 60) break;
+  }
+  return { mph, gear0, full, t10, t50, t90, dead, to150, gears };
+}
+
+// What a very good car could do from v0 (m/s): every tyre at its best grip all the way down (this car's tyre in this
+// profile, its weight and downforce on all four, its drag helping): the floor a real stop is held against
+export function bestStop(M, car, h, v0) {
+  const grip = M.applyCar(car), S = M.SPEC, mu = (1.12 + 0.3 * (1 - h)) * grip, dt = 1 / 240;
+  let v = v0, s = 0;
+  while (v > 0.5) { const q = 0.5 * 1.225 * v * v, a = (mu * (S.mass * G + q * S.ClA) + q * S.CdA) / S.mass; v -= a * dt; s += v * dt; }
+  return s;
 }
 
 // A full touch stop at 60 mph and braking into an 80% lock turn at 40 m/s.
@@ -287,16 +338,60 @@ export function heldRule(M, road, car, h, hz) {
   const dt = 1 / hz, p = setup(M, car, h), c = ctl(), st = { ctl: 0 };
   p.placeAt(road, 300, road.laneCenter(1), 15);
   p.vy = -15 * Math.tan(20 / DEG); p.r = 0;
-  let kPeak = 0, kTc = 0, minM = 1, over = 0;
+  let kPeak = 0, kTc = 0, minM = 1, over = 0, cuts = 0, kCutMin = Infinity, kMax = 0;
   for (let t = 0; t < 0.5; t += dt) {
     if (tick(t, st)) { c.steer = counterSteer(M, p); c.throttle = 0.8; }
     p.step(dt, c, road, net);
     if (!hasWheels(p)) continue;
     kTc = targets(M, p).kTc;
-    // while the car is still sliding (past 8°) with the rear past the plain target, the TC must not be cutting
-    if (Math.abs(driftAngle(p)) > 8) { kPeak = Math.max(kPeak, p.kR); if (p.kR > kTc + 0.02) { minM = Math.min(minM, p.tcM); over++; } }
+    // while the car is still sliding (past 8°) with the rear past the plain target, the TC must not be cutting. Two rules
+    // since 2026-12-21: `minM`, the first, up to a slip ratio of 1.1 (every slide the old engines could reach); and above
+    // it, where every engine can now go, the lifted target itself ends at 1.5 (the wheels at two and a half times the
+    // road's speed). There the TC holds the wheels: `kCutMin`, the lowest slip it was ever cutting at, says it never
+    // pulls them down out of the slide, and `kMax` that they never run away past it
+    if (Math.abs(driftAngle(p)) > 8) {
+      kPeak = Math.max(kPeak, p.kR); kMax = Math.max(kMax, p.kR);
+      if (p.kR > kTc + 0.02) { if (p.kR < 1.1) { minM = Math.min(minM, p.tcM); over++; } else if (p.tcM < 0.9) { cuts++; kCutMin = Math.min(kCutMin, p.kR); } }
+    }
   }
-  return { kPeak, kTc, minM, over, angle: driftAngle(p) };
+  return { kPeak, kTc, minM, over, cuts, kCutMin, kMax, angle: driftAngle(p) };
+}
+
+// Flat out with nearly no hands (review, 2026-12-22): the GAS pad down for good and the thumb read by the game's own Input
+// at 60 Hz, the traction control as the game sets it (off in Simulation: settings.ts assistsFor), `wet` the road's grip.
+//   launch: from rest with `stick` of the wheel for the first second, then nobody steers, 8 s
+//   touch:  at `mph`, full stick for two frames, then nobody steers, 6 s
+//   nudge:  at `mph`, a yaw of 0.6 degrees a second out of nowhere, 4 s
+//   driver: from `mph` 0.6 m off the lane, a driver who aims 0.8 s ahead and answers 0.12 s late, 8 s
+// How far the car went sideways, its worst body slip, its speed at the end, and whether it gained speed every second
+export function flatOut(M, road, car, h, hz, kind, { mph = 0, stick = 0, wet = 1 } = {}) {
+  const dt = 1 / hz, p = setup(M, car, h, { tc: h < 0.9 - 1e-6 }), inp = new M.Input(), S = M.SPEC, late = [];
+  p.grip *= wet;
+  p.placeAt(road, 500, road.laneCenter(3), mph / MPH);
+  if (mph) { const at = (g) => ((p.vx / S.wheelR) * 30 / Math.PI) * S.gears[g - 1] * S.final; let g = 1; while (g < 7 && at(g) >= 7200) g++; p.gear = g; p.rpm = at(g); inp.c.throttle = 1; }
+  inp.touch.active = true; inp.touch.gas = true;
+  const d0 = p.d, secs = kind === 'touch' ? 6 : kind === 'nudge' ? 4.2 : 8;
+  if (kind === 'driver') p.x += 0.6;
+  let slip = 0, wide = 0, frame = 0, hit = false, lastV = p.vx, nextS = 1, gains = true;
+  for (let i = 0; i < Math.round(secs * hz); i++) {
+    const t = i * dt;
+    if (t + 1e-9 >= frame / 60) {
+      let u = 0;
+      if (kind === 'launch') u = t < 1 ? stick : 0;
+      else if (kind === 'touch') u = frame < 2 ? 1 : 0;
+      else if (kind === 'driver') {
+        const v = Math.max(6, p.vx), look = Math.max(8, v * 0.8), to = road.at(p.s + look, road.laneCenter(3)), dx = to.x - p.x, dz = to.z - p.z;
+        const left = dx * Math.cos(p.psi) - dz * Math.sin(p.psi), want = Math.atan((2 * (S.a + S.b) * left) / (look * look)) + (p.vx > 3 ? 0.5 * Math.atan2(p.vy, p.vx) : 0);
+        late.push(-Math.max(-1, Math.min(1, want / p.maxDelta()))); u = late.length > 7 ? late[late.length - 8] : 0;
+      }
+      inp.touch.steer = u; inp.update(1 / 60, Math.abs(p.vx)); frame++;
+    }
+    p.step(dt, inp.c, road, net);
+    if (kind === 'nudge' && !hit && t > 0.2) { p.r += 0.01; hit = true; }
+    slip = Math.max(slip, bodySlip(p)); wide = Math.max(wide, Math.abs(p.d - d0));
+    if (t + dt >= nextS) { if (p.vx <= lastV && p.vx * MPH < 150) gains = false; lastV = p.vx; nextS++; }
+  }
+  return { moved: Math.abs(p.d - d0), wide, slip, end: p.vx * MPH, gains, finite: Number.isFinite(p.vx + p.d) };
 }
 
 // the TC check: full throttle from 5 m/s in 1st for 2 s; the peak rear slip ratio against the TC target

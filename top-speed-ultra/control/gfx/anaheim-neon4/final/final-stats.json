@@ -1,0 +1,398 @@
+{
+ "final-plaza-night-rain-ultra.jpg": {
+  "calls": 321,
+  "tris": 757458,
+  "gpu": 471.7,
+  "tex": 300.8,
+  "buf": 17.7,
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9560,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "1280x720",
+  "mirrorCalls": 6,
+  "kit": {
+   "blocks": 521,
+   "awnings": 32,
+   "crowd": 67,
+   "parked": 0
+  },
+  "trees": {
+   "near": 3,
+   "far": 57
+  },
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "final-lincoln-night-ultra.jpg": {
+  "calls": 331,
+  "tris": 812062,
+  "gpu": 472.6,
+  "tex": 300.8,
+  "buf": 18.6,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "1280x720",
+  "mirrorCalls": 6,
+  "kit": {
+   "blocks": 1350,
+   "awnings": 87,
+   "crowd": 77,
+   "parked": 2
+  },
+  "trees": {
+   "near": 3,
+   "far": 45
+  },
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "final-person6-night-rain-ultra.jpg": {
+  "calls": 79,
+  "tris": 168839,
+  "gpu": 470.6,
+  "tex": 300.8,
+  "buf": 16.6,
+  "road": "North West Street",
+  "x": -9174,
+  "z": -13106,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "1280x720",
+  "mirrorCalls": 4,
+  "kit": {
+   "blocks": 0,
+   "awnings": 0,
+   "crowd": 31,
+   "parked": 0
+  },
+  "trees": {
+   "near": 6,
+   "far": 51
+  },
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "final-person6-day-ultra.jpg": {
+  "calls": 77,
+  "tris": 148888,
+  "gpu": 470.6,
+  "tex": 300.8,
+  "buf": 16.6,
+  "road": "North West Street",
+  "x": -9174,
+  "z": -13106,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": "1280x720",
+  "mirrorCalls": 4,
+  "kit": {
+   "blocks": 0,
+   "awnings": 0,
+   "crowd": 31,
+   "parked": 0
+  },
+  "trees": {
+   "near": 6,
+   "far": 51
+  },
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "final-tree6-night-rain-ultra.jpg": {
+  "calls": 90,
+  "tris": 179067,
+  "gpu": 471.7,
+  "tex": 300.8,
+  "buf": 17.7,
+  "road": "South Harbor Boulevard",
+  "x": -7907,
+  "z": -9530,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "1280x720",
+  "mirrorCalls": 6,
+  "kit": {
+   "blocks": 72,
+   "awnings": 8,
+   "crowd": 59,
+   "parked": 0
+  },
+  "trees": {
+   "near": 3,
+   "far": 15
+  },
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "final-tree6-day-ultra.jpg": {
+  "calls": 86,
+  "tris": 157762,
+  "gpu": 471.7,
+  "tex": 300.8,
+  "buf": 17.7,
+  "road": "South Harbor Boulevard",
+  "x": -7907,
+  "z": -9530,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": "1280x720",
+  "mirrorCalls": 6,
+  "kit": {
+   "blocks": 72,
+   "awnings": 8,
+   "crowd": 59,
+   "parked": 0
+  },
+  "trees": {
+   "near": 3,
+   "far": 15
+  },
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "final-plaza-night-rain-retro.jpg": {
+  "calls": 172,
+  "tris": 286910,
+  "gpu": 112.4,
+  "tex": 55.7,
+  "buf": 14.5,
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9560,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 114,
+   "awnings": 4,
+   "crowd": 27,
+   "parked": 0
+  },
+  "trees": {
+   "near": 0,
+   "far": 59
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "final-lincoln-night-retro.jpg": {
+  "calls": 180,
+  "tris": 294929,
+  "gpu": 112.5,
+  "tex": 55.7,
+  "buf": 14.6,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 470,
+   "awnings": 43,
+   "crowd": 29,
+   "parked": 2
+  },
+  "trees": {
+   "near": 0,
+   "far": 46
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "final-person6-night-rain-retro.jpg": {
+  "calls": 48,
+  "tris": 122215,
+  "gpu": 110.6,
+  "tex": 55.7,
+  "buf": 12.8,
+  "road": "North West Street",
+  "x": -9174,
+  "z": -13106,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 0,
+   "awnings": 0,
+   "crowd": 16,
+   "parked": 0
+  },
+  "trees": {
+   "near": 0,
+   "far": 55
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "final-person6-day-retro.jpg": {
+  "calls": 45,
+  "tris": 121525,
+  "gpu": 110.6,
+  "tex": 55.7,
+  "buf": 12.8,
+  "road": "North West Street",
+  "x": -9174,
+  "z": -13106,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 0,
+   "awnings": 0,
+   "crowd": 16,
+   "parked": 0
+  },
+  "trees": {
+   "near": 0,
+   "far": 55
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "final-tree6-night-rain-retro.jpg": {
+  "calls": 52,
+  "tris": 122075,
+  "gpu": 110.7,
+  "tex": 55.7,
+  "buf": 12.9,
+  "road": "South Harbor Boulevard",
+  "x": -7907,
+  "z": -9530,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 14,
+   "awnings": 0,
+   "crowd": 21,
+   "parked": 0
+  },
+  "trees": {
+   "near": 0,
+   "far": 16
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "final-tree6-day-retro.jpg": {
+  "calls": 49,
+  "tris": 121081,
+  "gpu": 110.7,
+  "tex": 55.7,
+  "buf": 12.9,
+  "road": "South Harbor Boulevard",
+  "x": -7907,
+  "z": -9530,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 14,
+   "awnings": 0,
+   "crowd": 21,
+   "parked": 0
+  },
+  "trees": {
+   "near": 0,
+   "far": 16
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ }
+}

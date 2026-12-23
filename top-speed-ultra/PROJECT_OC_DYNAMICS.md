@@ -1336,3 +1336,180 @@ A stopped car, the player closing at U with a lateral offset, 25 approach phases
 | Race-tune-like | 0.5 | 0.79% | 0.72% | 0.38% | 0.00% | 0.03% | 0.000 | 0.000 | 0.000 | 0.7% | 0.0 | 0.004 | 0.000 | 0.68% |
 | Race-tune-like | 0.9 | 0.35% | 0.31% | 0.14% | 0.00% | 0.00% | 0.000 | 0.000 | 0.000 | 2.8% | 0.1 | 0.008 | 0.000 | 0.35% |
 | Race-tune-like | 1 | 0.26% | 0.30% | 0.17% | 0.00% | 0.00% | 0.000 | 0.000 | 0.000 | 3.0% | 0.2 | 0.000 | 0.000 | 0.43% |
+
+## 12. The faster cars (2026-12-21)
+
+The owner, after driving it on his iPhone: "I feel like physics need to be faster when accelerating and make a higher speed
+limit". The brief with the targets is `owner-refs/briefs/speed-2026-12-21.md`. Sections 0 to 11 are the model as it was
+finished in October 2026: their method and design still hold, their figures are the cars before this.
+
+**What the cars run on now** (`src/game/cars.ts`):
+
+| Car | Power | Torque | CdA / ClA | Final | Grip | Traction | Brake |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Folata | 350 → 552 kW | 520 → 980 Nm | 0.57 / 0.55 → 0.60 / 0.65 | 5.0 → 4.1 | 1.07 | 1.10 | 1.6 g |
+| Rossini GT | 530 → 872.5 kW | 770 → 1,580 Nm | 0.62 / 0.50 → 0.65 / 0.70 | 4.44 → 3.59 | 1.00 | 1.18 | 1.6 g |
+| Vela E | 760 → 1,290 kW | 1,400 → 2,350 Nm | 0.60 / 0.45 → 0.61 / 0.60 | 4.7 → 3.83 | 1.00 | 1.23 | 1.6 g |
+| Tempesta, and both paid cars' race tune | 611 → 1,014 kW | 820 → 1,800 Nm | 0.68 / 1.00 → 0.67 / 0.85 | 4.3 → 3.4 | 1.04 → 1.06 | 1.18 | 1.6 g |
+| OC Hypercar and Rovente, Unleashed | 1,500 → 2,401 kW | 2,000 → 4,100 Nm | 0.62 / 2.20 → 0.595 / 2.20 | 3.0 → 2.55 | 1.30 | 1.00 | 2.0 → 3.2 g |
+
+**What changed in the model** (`src/game/vehicle/Physics.ts`):
+
+- `SPEC.traction`: a driven tyre holds this much more along the road under power than across it (the long axis of the
+  friction ellipse). Braking, cornering and a rolling wheel keep the circle.
+- A gear change takes 0.06 s (was 0.09) and keeps 60 % of the drive (was 15 %). Floored, the box goes straight to the
+  highest gear with full power, however many gears down that is, and it reads the pad (`Controls.gas`), not the eased pedal.
+- The pedal is down in a sixth of a second on the freeways (0.3 s on Anaheim's streets, as before).
+- Top gear eases its torque off over the last 80 rpm instead of cutting it, so a car geared to its top speed sits there.
+- The traction control: from 56 to 85 mph the Sport and Simulation flare closes to nearly the peak; as the rear works
+  sideways its slip target comes down, to a third by a third of the grip; each axle of an all-wheel-drive car has its own
+  share. With it off (Simulation) see the repair below.
+- Two bounds in `wheelStep` keep a hard launch the same at 120 and 240 Hz.
+- `figures()` (the garage card) is no longer a formula: 0-60 is the physics' own standing start in Arcade.
+
+Calm steering at speed, Unleashed, Arcade (`node tests/max-heat-bench.mjs --tune=free --cars=oc-hyper --mph=200,300,400`):
+one push moves one lane in 2.18, 1.82 and 1.52 s at 200, 300 and 400 mph and 0.05 m/s or less of drift is left at 3 s; the
+most body slip from the stick alone is 1.7 degrees (5.2 with full brakes). In Sport nothing spins, but a half-second key
+press at 200 mph leaves 1.59 m/s of sideways drift (1.15 before): Sport's line assist is about half of Arcade's.
+
+Files: `control/dynamics-2026-12-21/` (before and after). The harness is `node tests/dynamics.mjs`
+(`--was=046d49f9e` is the before column). For Pursuit,
+the "before" column is that commit's own source on the same bench.
+
+### The repair of 2026-12-22: nothing steers by itself with the gas down
+
+The review found two faults the old cars did not have, both with the gas down and nobody steering, both outside what the lane
+tests drove (they hold their speed): in Simulation a floored start with 5 % of stick left every rear-drive car sideways at
+16 mph for as long as the gas was down, and near 100 mph a touch grew to 26 m of drift in 4 s (Custom handling from about
+0.7 too, and the wet in Sport).
+
+**Why.** A tyre held at the slip where it pulls hardest keeps two fifths of its sideways stiffness. The new engines can hold
+the rear there at any speed under 130 mph, so the tail was softer than the nose, and a car like that turns itself round.
+
+**What changed** (`Physics.ts`, by the traction control; nothing in Arcade, nothing on the all-wheel-drive cars):
+
+- **The wheel near straight:** the rear gets less than its peak slip. The tyre's curve is flat there, so in Sport three
+  quarters of it (from 50 to 67 mph up) costs 0.03 s at most from 60 to 150 mph; in Simulation 0.45 of it costs about a
+  sixth of the pull while the tyres are the limit. Custom handling goes smoothly from one to the other.
+- **The wheel turned past a third to a half of its lock:** all the slip there was before, so a power slide is still there
+  for a driver who asks for one. The rule that lifts the traction control in a slide asks for the same in Simulation.
+- **Off the line in Simulation** the tyres still light up, gone by 20 mph (it was 65).
+
+| Simulation, dry | Before 2026-12-21 | Before the repair | Now |
+| --- | --- | --- | --- |
+| Floored from rest, 5 % of stick for 1 s: worst slip, mph after 8 s (Rossini GT / Tempesta) | 1°, 75 / 1°, 79 | 73°, 16 / 74°, 16 | 1°, 121 / 1°, 130 |
+| The same with 30 % of stick (Vela E) | 5°, 65 | 64°, 16 | 5°, 127 |
+| A two-frame touch at 100 mph, sideways after 6 s (Folata / GT / Vela E / Tempesta) | 1.7 / 4.6 / 7.0 / 11.8 m | 4.8 / 73 / 72 / 80 m | 3.1 / 4.1 / 5.6 / 4.0 m |
+| The same at 130 mph | 1.0 / 1.5 / 1.6 / 2.0 m | 1.7 / 11 / 10 / 51 m | 1.7 / 4.9 / 5.3 / 5.1 m |
+| 0-60 (GT / Tempesta) | 6.57 / 6.30 s | 3.99 / 3.72 s | 3.76 / 3.50 s |
+| 60 to 150 mph (Tempesta) | 7.90 s | 4.98 s | 5.83 s (-26 %, was -37 %) |
+
+**What it costs, plainly:** Simulation's pull from 60 to 150 mph is 26 to 34 % quicker than the cars of 2026-12-20, not the
+brief's 35 to 40. Arcade (the default) and Sport keep theirs: Arcade is the same to the hundredth, the Tempesta in Sport 4.35 s
+(4.33 before). At 130 mph a touch in Simulation still wanders up to 4 m further in 6 s than in the old cars.
+
+**The checks** (`node tests/dynamics.mjs --only=hands`, part of the full run): every car, both tunes, six handling values, dry and
+wet, gas down for good: a start with 5 and 30 % of stick, a two-frame touch, a nudge, and a driver who brings the car back to its
+lane. On the physics before the repair 372 of them fail; now none. The held-slide rule has two parts since the engines can spin a
+wheel past 2.1 times the road's speed: up to there the traction control never cuts in a held slide (the old rule), above it it
+may only hold the wheels where the lifted target ends (1.2 to 1.6), never pull them out of the slide.
+
+**Limits that moved with the cars, on purpose** (the cars are meant to be faster; none makes a check easier for the same car): the
+race tune's top under 300 mph (was 240), the same in Pursuit, its grip 1.06 (was 1.04), the Free Drive earnings cap 125 to 131 m/s
+(was 100 to 106), and the top speed's lower bound less the last 95 rpm that top gear now eases over (about 1 %).
+
+### Pursuit: how long a run lasts, before and after
+
+The Rossini GT, the bench's bot (`node tests/pursuit-bench.mjs`), each run up to 300 s; "lasts" is the seconds driven over the
+runs that ended. The patrol cars pull harder while they lose ground (up to 13.3 m/s², was 8.0), their own top speed is 1.22
+times what it was, and at Heat 3 they close at 17 m/s (was 19).
+
+| Heat | Runs ended, before / after | A run lasts, before → after | Change | Median |
+| --- | --- | --- | --- | --- |
+| 1 | 9 / 6 | 3,212 (±1,071) → 4,852 (±1,981) s | too few ends to say | 300 → 300 s (the cap) |
+| 2 | 28 / 26 | 912 (±172) → 985 (±193) s | +8 %, within the noise | 300 → 300 s (the cap) |
+| 3 | 150 / 164 | 431 (±35) → 379 (±30) s | -12 % | 300 → 253 s |
+| 4 | 81 / 85 | 188 (±21) → 182 (±20) s | -3 % | 147 → 145 s |
+| 5 | 219 / 220 | 138 (±9) → 130 (±9) s | -6 % | 115 → 94 s |
+
+Every mean is inside the brief's 15 %, but the medians of heats 3 and 5 are 16 % and 18 % shorter, and heats 1 and 2 end too
+seldom for the bench to show 15 % either way. A unit 45 m behind a flat-out pull from 60 to 150 mph drops to 48 to 53 m back
+behind the Rossini GT (45 to 47 before) and is back on you in 5.7 to 7.5 s (7.9 before).
+
+### The pull, the top and the stop: as it was and as it is
+
+Was = commit 046d49f9e, its own cars on its own physics; now = this tree. Same method for both: a flat-out run from rest in the automatic (60-150 and 100-200 are taken from that run), the full pedal from 100 and from 200 mph to 0.5 m/s. Traction control as the game has it: on in Arcade (0.15) and Sport (0.5), off in Simulation (0.9). "best" is every tyre at its own peak grip all the way down.
+
+| Car | h | 0-60 s | 0-100 s | 60-150 s | 100-200 s | ¼ mile | Top mph | 100-0 m | 200-0 m (best) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Rossini GT | 0.15 | 3.25 → **2.57** | 5.88 → **4.31** | 7.93 → **4.70** (-41 %) | 15.87 → **7.88** (-50 %) | 10.59@146 → **9.17@173** | 209 → **255** | 74.8 → **74.2** | 268 → **264** (249) |
+| Rossini GT | 0.5 | 3.97 → **3.07** | 6.73 → **5.05** | 8.06 → **4.98** (-38 %) | 15.87 → **7.92** (-50 %) | 11.21@144 → **9.73@170** | 209 → **255** | 80.5 → **79.9** | 288 → **283** (269) |
+| Rossini GT | 0.9 | 6.57 → **3.76** | 10.10 → **6.49** | 8.80 → **6.34** (-28 %) | 15.84 → **8.55** (-46 %) | 13.61@137 → **10.86@160** | 209 → **255** | 88.8 → **88.1** | 316 → **311** (295) |
+| Folata | 0.15 | 3.19 → **2.59** | 6.53 → **4.63** | 10.56 → **6.21** (-41 %) | - → **12.21** | 10.95@134 → **9.62@157** | 200 → **240** | 70.2 → **70.2** | 249 → **248** (231) |
+| Folata | 0.5 | 3.69 → **3.09** | 7.03 → **5.23** | 10.57 → **6.31** (-40 %) | - → **12.21** | 11.36@134 → **10.08@156** | 200 → **240** | 75.6 → **75.4** | 267 → **264** (249) |
+| Folata | 0.9 | 5.31 → **3.77** | 8.75 → **6.57** | 10.67 → **7.03** (-34 %) | - → **12.28** | 12.72@131 → **10.98@152** | 200 → **240** | 83.1 → **82.9** | 292 → **289** (273) |
+| Tempesta | 0.15 | 3.09 → **2.38** | 5.45 → **3.98** | 6.90 → **4.03** (-42 %) | 13.18 → **6.33** (-52 %) | 10.23@152 → **8.76@183** | 229 → **286** | 71.1 → **70.2** | 247 → **248** (229) |
+| Tempesta | 0.5 | 3.71 → **2.87** | 6.33 → **4.68** | 7.18 → **4.35** (-39 %) | 13.20 → **6.42** (-51 %) | 10.87@150 → **9.32@180** | 229 → **286** | 76.3 → **75.5** | 263 → **264** (247) |
+| Tempesta | 0.9 | 6.30 → **3.50** | 9.59 → **6.03** | 7.90 → **5.83** (-26 %) | 13.27 → **7.25** (-45 %) | 13.25@142 → **10.47@167** | 229 → **285** | 84.0 → **83.0** | 287 → **289** (271) |
+| Vela E | 0.15 | 3.32 → **2.42** | 5.78 → **4.09** | 7.42 → **4.39** (-41 %) | 13.36 → **6.98** (-48 %) | 10.53@148 → **8.93@178** | 223 → **271** | 75.4 → **75.2** | 280 → **278** (265) |
+| Vela E | 0.5 | 3.95 → **2.91** | 6.64 → **4.79** | 7.65 → **4.64** (-39 %) | 13.37 → **7.01** (-48 %) | 11.15@146 → **9.47@175** | 223 → **271** | 81.4 → **81.1** | 301 → **300** (286) |
+| Vela E | 0.9 | 7.45 → **3.55** | 10.98 → **6.13** | 8.45 → **5.91** (-30 %) | 13.34 → **7.59** (-43 %) | 14.28@136 → **10.55@165** | 223 → **271** | 89.8 → **89.5** | 332 → **330** (314) |
+| OC Hypercar, race tune | 0.15 | 3.09 → **2.38** | 5.45 → **3.98** | 6.90 → **4.03** (-42 %) | 13.18 → **6.33** (-52 %) | 10.23@152 → **8.76@183** | 229 → **286** | 71.1 → **70.2** | 247 → **248** (229) |
+| OC Hypercar, race tune | 0.5 | 3.71 → **2.87** | 6.33 → **4.68** | 7.18 → **4.35** (-39 %) | 13.20 → **6.42** (-51 %) | 10.87@150 → **9.32@180** | 229 → **286** | 76.3 → **75.5** | 263 → **264** (247) |
+| OC Hypercar, race tune | 0.9 | 6.30 → **3.50** | 9.59 → **6.03** | 7.90 → **5.83** (-26 %) | 13.27 → **7.25** (-45 %) | 13.25@142 → **10.47@167** | 229 → **285** | 84.0 → **83.0** | 287 → **289** (271) |
+| Rovente, race tune | 0.15 | 3.09 → **2.38** | 5.45 → **3.98** | 6.90 → **4.03** (-42 %) | 13.18 → **6.33** (-52 %) | 10.23@152 → **8.76@183** | 229 → **286** | 71.1 → **70.2** | 247 → **248** (229) |
+| Rovente, race tune | 0.5 | 3.71 → **2.87** | 6.33 → **4.68** | 7.18 → **4.35** (-39 %) | 13.20 → **6.42** (-51 %) | 10.87@150 → **9.32@180** | 229 → **286** | 76.3 → **75.5** | 263 → **264** (247) |
+| Rovente, race tune | 0.9 | 6.30 → **3.50** | 9.59 → **6.03** | 7.90 → **5.83** (-26 %) | 13.27 → **7.25** (-45 %) | 13.25@142 → **10.47@167** | 229 → **285** | 84.0 → **83.0** | 287 → **289** (271) |
+| OC Hypercar, Unleashed | 0.15 | 2.20 → **1.60** | 3.75 → **2.62** | 3.50 → **2.27** (-35 %) | 4.85 → **2.91** (-40 %) | 8.35@196 → **7.00@235** | 338 → **401** | 56.1 → **55.2** | 202 → **187** (170) |
+| OC Hypercar, Unleashed | 0.5 | 2.38 → **1.73** | 4.02 → **2.82** | 3.64 → **2.41** (-34 %) | 4.90 → **2.97** (-39 %) | 8.58@195 → **7.19@233** | 338 → **401** | 60.4 → **59.7** | 208 → **201** (184) |
+| OC Hypercar, Unleashed | 0.9 | 3.03 → **2.23** | 4.65 → **3.44** | 3.60 → **2.65** (-26 %) | 4.73 → **3.08** (-35 %) | 9.09@196 → **7.76@230** | 338 → **401** | 66.5 → **66.0** | 225 → **221** (202) |
+| Rovente, Unleashed | 0.15 | 2.20 → **1.60** | 3.75 → **2.62** | 3.50 → **2.27** (-35 %) | 4.85 → **2.91** (-40 %) | 8.35@196 → **7.00@235** | 338 → **401** | 56.1 → **55.2** | 202 → **187** (170) |
+| Rovente, Unleashed | 0.5 | 2.38 → **1.73** | 4.02 → **2.82** | 3.64 → **2.41** (-34 %) | 4.90 → **2.97** (-39 %) | 8.58@195 → **7.19@233** | 338 → **401** | 60.4 → **59.7** | 208 → **201** (184) |
+| Rovente, Unleashed | 0.9 | 3.03 → **2.23** | 4.65 → **3.44** | 3.60 → **2.65** (-26 %) | 4.73 → **3.08** (-35 %) | 9.09@196 → **7.76@230** | 338 → **401** | 66.5 → **66.0** | 225 → **221** (202) |
+
+### The pedal and the shifts
+
+A steady cruise at 60 (and 100) mph in the gear the automatic picked, then the GAS pad down, read by the game's own input at 60 Hz: the time until the car pulls at half and at nine tenths of its full pull at that speed; the gear it cruised in and the gear changes on the way; and from the pedal at 60 mph to 150 mph. Shifts: the lowest pull in the quarter second after an upshift between 60 and 150 mph, as a share of the pull before it, and how long in all it was under half.
+
+| Car | h | 60 mph: half / nine tenths s | gear, changes | 100 mph: half / nine tenths s | pedal at 60 to 150 mph s | lowest pull in a shift | under half, s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Rossini GT | 0.15 | 0.20 / -1.00 → **0.08 / 0.17** | 4, 2 → **4, 4** | 0.22 / -1.00 → **0.11 / 0.20** | 8.10 → **4.77** | -27 % → **47 %** | 0.37 → **0.03** |
+| Rossini GT | 0.5 | 0.17 / 0.30 → **0.07 / 0.16** | 4, 2 → **4, 4** | 0.22 / -1.00 → **0.10 / 0.18** | 8.11 → **5.03** | -27 % → **48 %** | 0.27 → **0.03** |
+| Rossini GT | 0.9 | 0.14 / 0.25 → **0.06 / 0.15** | 4, 2 → **4, 4** | 0.19 / -1.00 → **0.09 / 0.15** | 8.77 → **6.38** | -27 % → **55 %** | 0.29 → **0.00** |
+| Folata | 0.15 | 0.21 / -1.00 → **0.10 / 0.20** | 4, 2 → **4, 5** | 0.19 / -1.00 → **0.11 / 0.17** | 10.73 → **6.29** | -28 % → **41 %** | 0.28 → **0.08** |
+| Folata | 0.5 | 0.21 / -1.00 → **0.09 / 0.18** | 4, 2 → **4, 5** | 0.19 / -1.00 → **0.11 / 0.18** | 10.73 → **6.38** | -27 % → **41 %** | 0.28 → **0.07** |
+| Folata | 0.9 | 0.17 / 0.29 → **0.07 / 0.17** | 4, 2 → **4, 5** | 0.19 / -1.00 → **0.10 / 0.17** | 10.74 → **7.08** | -27 % → **41 %** | 0.25 → **0.07** |
+| Tempesta | 0.15 | 0.20 / 0.50 → **0.07 / 0.17** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.11 / 0.21** | 7.10 → **4.10** | -28 % → **47 %** | 0.37 → **0.03** |
+| Tempesta | 0.5 | 0.17 / 0.46 → **0.07 / 0.16** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.10 / 0.18** | 7.35 → **4.41** | -28 % → **48 %** | 0.34 → **0.03** |
+| Tempesta | 0.9 | 0.13 / 0.24 → **0.06 / 0.15** | 4, 4 → **4, 4** | 0.19 / -1.00 → **0.08 / 0.14** | 8.10 → **5.87** | -28 % → **58 %** | 0.28 → **0.00** |
+| Vela E | 0.15 | 0.14 / 0.27 → **0.08 / 0.17** | 4, 2 → **4, 4** | 0.17 / 0.29 → **0.11 / 0.18** | 7.44 → **4.46** | -15 % → **50 %** | 0.28 → **0.02** |
+| Vela E | 0.5 | 0.12 / 0.22 → **0.07 / 0.16** | 4, 2 → **4, 4** | 0.17 / 0.29 → **0.10 / 0.18** | 7.65 → **4.69** | -15 % → **50 %** | 0.26 → **0.00** |
+| Vela E | 0.9 | 0.10 / 0.17 → **0.06 / 0.16** | 4, 2 → **4, 4** | 0.15 / 0.26 → **0.08 / 0.15** | 8.21 → **5.94** | -15 % → **61 %** | 0.31 → **0.00** |
+| OC Hypercar, race tune | 0.15 | 0.20 / 0.50 → **0.07 / 0.17** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.11 / 0.21** | 7.10 → **4.10** | -28 % → **47 %** | 0.37 → **0.03** |
+| OC Hypercar, race tune | 0.5 | 0.17 / 0.46 → **0.07 / 0.16** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.10 / 0.18** | 7.35 → **4.41** | -28 % → **48 %** | 0.34 → **0.03** |
+| OC Hypercar, race tune | 0.9 | 0.13 / 0.24 → **0.06 / 0.15** | 4, 4 → **4, 4** | 0.19 / -1.00 → **0.08 / 0.14** | 8.10 → **5.87** | -28 % → **58 %** | 0.28 → **0.00** |
+| Rovente, race tune | 0.15 | 0.20 / 0.50 → **0.07 / 0.17** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.11 / 0.21** | 7.10 → **4.10** | -28 % → **47 %** | 0.37 → **0.03** |
+| Rovente, race tune | 0.5 | 0.17 / 0.46 → **0.07 / 0.16** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.10 / 0.18** | 7.35 → **4.41** | -28 % → **48 %** | 0.34 → **0.03** |
+| Rovente, race tune | 0.9 | 0.13 / 0.24 → **0.06 / 0.15** | 4, 4 → **4, 4** | 0.19 / -1.00 → **0.08 / 0.14** | 8.10 → **5.87** | -28 % → **58 %** | 0.28 → **0.00** |
+| OC Hypercar, Unleashed | 0.15 | 0.22 / 0.26 → **0.06 / 0.10** | 4, 4 → **3, 3** | 0.20 / -1.00 → **0.09 / 0.13** | 3.72 → **2.30** | -7 % → **65 %** | 0.26 → **0.00** |
+| OC Hypercar, Unleashed | 0.5 | 0.22 / 0.25 → **0.05 / 0.09** | 4, 4 → **3, 4** | 0.20 / -1.00 → **0.08 / 0.12** | 3.86 → **2.44** | -7 % → **71 %** | 0.25 → **0.00** |
+| OC Hypercar, Unleashed | 0.9 | 0.22 / 0.26 → **0.05 / 0.09** | 4, 4 → **3, 4** | 0.18 / -1.00 → **0.08 / 0.12** | 4.23 → **2.67** | 14 % → **56 %** | 0.13 → **0.00** |
+| Rovente, Unleashed | 0.15 | 0.22 / 0.26 → **0.06 / 0.10** | 4, 4 → **3, 3** | 0.20 / -1.00 → **0.09 / 0.13** | 3.72 → **2.30** | -7 % → **65 %** | 0.26 → **0.00** |
+| Rovente, Unleashed | 0.5 | 0.22 / 0.25 → **0.05 / 0.09** | 4, 4 → **3, 4** | 0.20 / -1.00 → **0.08 / 0.12** | 3.86 → **2.44** | -7 % → **71 %** | 0.25 → **0.00** |
+| Rovente, Unleashed | 0.9 | 0.22 / 0.26 → **0.05 / 0.09** | 4, 4 → **3, 4** | 0.18 / -1.00 → **0.08 / 0.12** | 4.23 → **2.67** | 14 % → **56 %** | 0.13 → **0.00** |
+
+### The cards
+
+What the garage card says (`figures()` in `src/game/cars.ts`) against what the car measures in Arcade (0.15), the profile a new player starts in.
+
+| Car | Card: hp / 0-60 / top | Measured: 0-60 / top |
+| --- | --- | --- |
+| Rossini GT | 711 hp / 3.3 s / 211 mph → **1,170 hp / 2.6 s / 255 mph** | 2.57 s / 255.3 mph |
+| Folata | 469 hp / 3.1 s / 201 mph → **740 hp / 2.6 s / 240 mph** | 2.59 s / 240.2 mph |
+| Tempesta | 819 hp / 3.1 s / 232 mph → **1,360 hp / 2.4 s / 286 mph** | 2.38 s / 285.5 mph |
+| Vela E | 1,019 hp / 3.3 s / 224 mph → **1,730 hp / 2.4 s / 271 mph** | 2.42 s / 270.6 mph |
+| OC Hypercar, race tune | 819 hp / 3.1 s / 232 mph → **1,360 hp / 2.4 s / 286 mph** | 2.38 s / 285.5 mph |
+| Rovente, race tune | 819 hp / 3.1 s / 232 mph → **1,360 hp / 2.4 s / 286 mph** | 2.38 s / 285.5 mph |
+| OC Hypercar, Unleashed | 2,012 hp / 2.6 s / 336 mph → **3,220 hp / 1.6 s / 402 mph** | 1.60 s / 401.5 mph |
+| Rovente, Unleashed | 2,012 hp / 2.6 s / 336 mph → **3,220 hp / 1.6 s / 402 mph** | 1.60 s / 401.5 mph |
+

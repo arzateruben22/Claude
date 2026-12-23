@@ -26,6 +26,7 @@ import { MeshBuild, V3 } from './geo';
 import { diamondWatch, DRIVE } from './watch';
 import { fitted } from '../../ultra/wardrobe/fit';
 import type { Selection } from '../../ultra/wardrobe/outfits';
+import { sleeveTrims, type Trim } from '../../ultra/wardrobe/sleeves';
 import { LOOKS } from './spec';
 import type { FaceId } from './faces';
 import { laced } from './luna';
@@ -44,6 +45,8 @@ export interface ArmLook {
   bangle?: { color: number; side: 'L' | 'R' };
   rings?: number;
   gloves?: number | null;
+  /** an outfit's own cuffs, bands and studs over the long sleeves (ultra/wardrobe/sleeves.ts) */
+  trims?: Trim[];
   /** (Chad from his fourth take) hands with fingers and round sleeves, to go with his sculpted head (sculpt.ts, shape.ts) */
   shaped?: boolean;
   /** (Luna, 2026-12-22) slim hands with nails, and sheer lace to the wrist with a scalloped cuff (luna-paint.ts's tile) */
@@ -66,9 +69,9 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
   if (L) {
     const o = L.outer, t = L.top;
     const sleeve: ArmLook['sleeve'] = o?.kind === 'shrug' ? { kind: 'fur', color: o.color }
-      : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : undefined, edge: o.edge, rough: o.rough }
+      : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : o.kind === 'coat' ? o.rib : undefined, edge: o.edge, rough: o.rough }
       : { kind: t.sleeve === 'long' ? 'long' : t.sleeve === 'short' ? 'short' : 'none', color: t.color };
-    return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, shaped: L.sculpt, scale: d.scale };
+    return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, trims: sleeveTrims(L.pieces?.top), shaped: L.sculpt, scale: d.scale };
   }
   const watch = d.watch === 'gold' ? { band: 0xd4af37, face: 0xf3ead2, side: 'L' as const } : d.watch === 'steel' ? { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' as const } : d.watch === 'smart' ? { band: 0x15171a, face: 0x1d3a2a, side: 'L' as const } : undefined;
   return {
@@ -83,6 +86,9 @@ const at2 = (T: number[][], v: number) => { let i = 0; while (i < T.length - 2 &
 
 /** the driving view's arms are the blocky ones (false: the realistic arms, src/preview/hands.ts, which stay in the code) */
 export const BLOCKY_HANDS = true;
+
+/** the 'splash' pose (car frame): the wrist, which way the fingers point and which way the back of the hand faces */
+const SPLASH_WRIST = new THREE.Vector3(-0.17, 0.93, -0.36), SPLASH_LEN = new THREE.Vector3(-0.1, 0.16, -1).normalize(), SPLASH_BACK = new THREE.Vector3(-0.12, 1, 0.16).normalize();
 
 export interface BlockyArmsOptions {
   look: ArmLook;
@@ -275,7 +281,19 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     knee: poseFor(0, new THREE.Vector3(-0.12, 0.9, -0.42), V(0.1, -0.5, -0.86), V(0.05, 0.86, -0.5), false),
     watch: poseFor(1, new THREE.Vector3(-0.49, 1.0, -0.33), V(0.8, 0.35, -0.49), V(0.25, 0.34, 0.9), false),
     wave: poseFor(1, new THREE.Vector3(-0.58, 1.02, -0.4), V(-0.1, 0.95, -0.3), V(0.85, 0.2, 0.5), true),
+    // Cops & Robbers' paint mitt: the hand up beside the rim, over the dash and under the windscreen's lower edge, its
+    // back up and its fingers ahead
+    splash: poseFor(0, SPLASH_WRIST, SPLASH_LEN, SPLASH_BACK, false),
   };
+  // what the right hand wears, square to the hand in that pose: its -z along the fingers, its +y out of the back
+  const worn = new THREE.Group();
+  {
+    const P = POSES.splash, z = SPLASH_LEN.clone().negate(), y = SPLASH_BACK.clone().addScaledVector(z, -SPLASH_BACK.dot(z)).normalize(), x = new THREE.Vector3().crossVectors(y, z);
+    const inv = P.quat.clone().invert(), grip = HF[0].grip.clone().sub(WHEEL_AT).applyQuaternion(qTiltInv);
+    worn.position.copy(grip);
+    worn.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)).premultiply(inv);
+    sides[0].hand.add(worn);
+  }
   const off = sides.map(() => ({ t: 0, goal: 0, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), wave: false, axis: new THREE.Vector3(0, 1, 0) }));
   let lastT = performance.now(), wavePhase = 0;
   const Z = new THREE.Vector3(0, 0, 1), dq = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), wq = new THREE.Quaternion(), tmpQ = new THREE.Quaternion(), waveQ = new THREE.Quaternion();
@@ -441,6 +459,19 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       limb(clothM, ub, atU(cut - (sl.kind === 'rolled' ? 0.03 : 0.018) * k), atU(cut + 0.004), upW + 0.016, upD + 0.016, s.up, sl.color, 0.012 * k);
       limb(skinM, ub, atU(cut - 0.01), E2, upW - 0.002, upD - 0.002, s.up, armSkin, 0.011 * k);
     }
+    // an outfit's trims: rings round the sleeve, and a pair of studs on the back of it, toward the driver's eyes
+    if (sl.kind === 'long') for (const t of look.trims ?? []) {
+      const fore = t.part === 'fore', dir = fore ? fd : ud, M = t.metal && !look.watch?.diamonds ? metalM : clothM;   // (Chad's arms stay two draw calls)
+      const p = (x: number) => fore ? at(lenF - x * k - up) : s.E0.clone().addScaledVector(ud, -x * k);
+      const mid = (t.from + t.to) / 2, f = 1 + ((taper?.[1] ?? 1) - 1) * Math.min(1, Math.max(0, 1 - (mid * k + up) / lenF));
+      const w = (fore ? sleeveW * f : upW + 0.008) + t.grow, d = (fore ? sleeveD * f : upD + 0.008) + t.grow;
+      if (!t.studs) { const [a, b] = fore ? [p(t.from), p(t.to)] : [p(t.to), p(t.from)]; limb(M, fore ? fb : ub, a, b, w, d, s.up, t.color, Math.min(0.006, a.distanceTo(b) * 0.3), t.metal ? 0.3 : 0.6); continue; }
+      const n = s.up.clone().addScaledVector(dir, -s.up.dot(dir)).normalize(), x = new THREE.Vector3().crossVectors(dir, n);
+      for (const e of [-1, 1]) {
+        const c = p(t.from).addScaledVector(n, d / 2 + 0.0008).addScaledVector(x, e * 0.0105 * k);
+        limb(M, fore ? fb : ub, c.clone().addScaledVector(dir, -0.0042 * k), c.clone().addScaledVector(dir, 0.0042 * k), 0.0084 * k, 0.004, s.up, t.color, 0.0018, 0.2);
+      }
+    }
     // the watch and the bangle at the wrist (the watch's face on the back of the wrist, toward the driver's eyes), sized
     // over what is under them: on a long sleeve the band was the sleeve's own size, its faces in the sleeve's planes, and
     // the two fought in the depth buffer (owner, 2026-12-06, a gold watch on a white sleeve: "fix the flicker")
@@ -521,6 +552,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.axis.copy(P.axis); of.goal = 1; }
       if (immediate) for (const of of off) of.t = of.goal;
     },
+    wear(o: THREE.Object3D | null) { worn.clear(); if (o) worn.add(o); },
+    worn() { return off[0].pos.equals(POSES.splash.pos) ? off[0].t : 0; },
     // (Chad's hands with fingers keep his own skin, the tone of his face on foot, not the cast table's darker one)
     setTone(hex: number) { if (look.gloves == null && !look.shaped) skinMat.color.setHex(hex); },
     dispose() {

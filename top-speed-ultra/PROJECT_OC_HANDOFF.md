@@ -5,7 +5,89 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+
+## The update after v98 · `claude/v99-2026-12-22` (2026-12-22, 4:18 PM PT)
+
+v98 is live. v99 so far = v98 + the four new outfits + the seated cape's fix (Tempesta 3% to 2.25% a case, guarantee unchanged; the owner was told, no
+objection yet). To join, in this order as each passes: neon HUD and menus (pictures to the owner first), hotter Pursuit, The Schefller from the road, Founder +
+Ultra add-on, The Schefller inside and roof, car doors (with the fitDoor line from the Vespera chat), Vespera, Luna (pictures first). Everything after neon needs more
+than the one-file page's 16.78 MB: the several-file page (test page 7ehTHjaBc34LtwQvNMmEdN, starts on the owner's iPhone, so this is the way) or packing (claude/smaller-file-2026-12-22).
+Merge into it with the scratchpad's join99.sh, or any plain merge.
+
+## Better clothes by rarity · December 22, 2026 · 2:08 PM PT
+
+Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/better-clothes-2026-12-22.md` on `claude/pursuit-one`; pictures and checks in
+`control/onfoot/better-clothes-2026-12-22/` and the PROGRESS entry of the same time. Done: the six sets, the wheel, the Wardrobe, the case reveal, one review, one repair.
+Left: merge and release (the joining chat); new sets, one per rarity, only after the owner says yes to the designs in `control/onfoot/outfit-designs-2026-12-22/` (Orange Grove, Pier Club, Santa Ana, High Tide, both fits, front and back; sent 2026-12-22, no answer yet). They are drawn by `tools/outfit-designs/` (`node tools/outfit-designs/shoot.mjs --row`) on the real figure and nothing in `src/` imports them. Left after a yes: the plainer far versions, the wheel cuffs, moving parts checked walking, wardrobe, case, direct-buy and server lists, tests.
+
+
+
+
+
+## Pursuit drops: who and what (2026-12-22, 2:55 PM PT)
+
+Moved to the hotter Pursuit chat. The Autopilot and the gems are written (claude/pursuit-drops-2026-12-21, 30f77908e), not tested on the joined game;
+estimate about 9 PM PT, rough. **The loop track is not built:** only its brief exists. It comes third, on its own, December 23 at the earliest.
+
+## v98 (tonight, 2026-12-22) · `claude/v98-2026-12-22`
+Joined, not yet built or tested together: v97, Cops and Robbers' fun pass, the Ultra graphics steps 2 to 4, the six remade outfits, faster cars. Still to join:
+neon HUD and menus (`claude/neon-ui-2026-12-22`), stuck street cars (`claude/traffic-deadlock-2026-12-22`), The Schefller from the car
+(`claude/schefller-car-view-2026-12-22`), car doors, the crowd. After hotter Pursuit joins: `node tests/pursuit-bench.mjs --cars=rossini-gt
+--heat=3,5 --runs=240 --max=300`. **Size:** the one-file page has a 16,777,216 byte limit; a three-file page (index.html, game.js, parts.js) was accepted
+on a private test page and waits for the owner to open it on a phone. If it fails, resume `claude/smaller-file-2026-12-22`.
+
+## In flight: better clothes by rarity (2026-12-22)
+Owner: "Also make better clothes and keep making them better depending on rarity". Brief `owner-refs/briefs/better-clothes-2026-12-22.md`; branch
+`claude/better-clothes-2026-12-22` from `claude/v97-2026-12-22`; its own chat, "OC Ultra: better clothes". Left: everything (just started).
+
+## In flight: The Schefller, stadium and R from the car (2026-12-22)
+Owner: "No you fix them". Four fixes in `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; branch `claude/schefller-car-view-2026-12-22` from
+`claude/v97-2026-12-22`; its own chat, "OC Ultra: Schefller from the car", on Fable. Left: everything (just started).
+
+## Stuck-in-traffic fix · December 22, 2026 · 3:15 PM PT
+
+Branch `claude/traffic-deadlock-2026-12-22` (from fb2f9a2d), done, waiting for the merge into v98. Asked for by the main chat after the fault turned up in ultra-loss. Results and what is not known: top of `PROJECT_OC_PROGRESS.md`. Left: driveway cars never give way by themselves (GAS should move them; untested).
+
+## Stadium and exterior review · December 22, 2026 · 12:19 PT
+
+[PR #63](https://github.com/arzateruben22/Claude/pull/63) is on `codex/stadium-sign-2026-12-22`. [Proof, memory, results and camera commands](control/onfoot/schefller-2026-12-21/22-checks.md). The R, cap gate, palm, exterior and warmer December sunset are shared by the relevant scenes. The corner at the eastern end of the planter shows three piers. The extra view across Dupont shows more of the long wing, with the crosswalk in front. The freeway barrier obscures the stadium base.
+
+For device verification, check shadow coverage along the lawn on a dense phone and measure the full drive-to-walk crossing at both venues. Ultra on foot peaked at 337.3 MiB on the software model. The 296 MiB step target remains unverified. The 48 boot and venue checks passed. Both parking runs passed the script limit but failed the 250 ms display gap including pixel reads. Keep both assertions. The isolated baseline failed on a missing traffic sample. This PR leaves the parking sequence, interiors and other teams' UI work alone.
+
 ## Moving to a new chat (2026-12-22)
+
+## State at 2026-12-22 ~2:50 AM PT (read this first)
+
+- **Anaheim neon pass 4, step 1 (people and shade trees): built** on local branch `claude/anaheim-neon3-2026-12-21`, one
+  commit. Brief `owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md`; README `control/gfx/anaheim-neon4/README.md`;
+  PROGRESS 2026-12-22 ~2:50 AM PT. Left: steps 2 (wet road), 3 (wall to wall), 4 (day and sunset). Open: the passport-pill
+  check at Vega & Vinnie's is intermittent on this build and pass 3's; `anaheim-canopy` fails on pass 3's palms; tile
+  build 1.346x pass 2 (limit 1.25); `anaheim-park` to re-run quiet before merge.
+
+## State at 2026-12-21 ~5:45 PM PT
+
+- **Anaheim neon pass 3: review and repair done** on local branch `claude/anaheim-neon3-2026-12-21` (worktree
+  `.claude/worktrees/neon3`, not pushed). README `control/gfx/anaheim-neon3/README.md` "Review and repair"; PROGRESS
+  2026-12-21 ~5:30 PM PT. Fixed: phone Ultra road speckle (back to pass 2's look), trees (clusters, drooping palms,
+  smaller), day wall palette and big-box walls, bigger awnings/lightboxes/stacks, lit people with contact shadows,
+  people 1.5 m off the kerb and clear of palms, lettered lightboxes, awning stripe aliasing. Left: mirror
+  contact-hardening and tiles in the mirror (Fable-class), glass by day, sunset, moving light, Retro's mirror columns.
+  Open failures: `anaheim-street` Sobel x1.6 (0.96 to 1.16); `anaheim-park` script time (485 to 641 ms at load ~21;
+  re-run quiet before merge); `stream()` 67 ms vs 54 not re-measured. Budgets, transitions, regression boot,venues,
+  anaheim-neon, neon2, neon3 pass.
+
+## State at 2026-12-21 ~11:50 AM PT
+
+- **Anaheim neon pass 3: built in part** on local branch `claude/anaheim-neon3-2026-12-21` (worktree
+  `.claude/worktrees/neon3`, not pushed). Brief `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; README
+  `control/gfx/anaheim-neon3/README.md`; PROGRESS 2026-12-21 ~11:50 AM PT. Done: street kit, people, parked cars, lot
+  frontage, a sharper mirror with the kit's light, filtered road grain. Left: item 2 extras, the rest of the mirror
+  (contact blur, tiles, governor rung, Retro columns), day/sunset palette, trees. Open failures: `anaheim-street`'s
+  wall-band Sobel x1.6 proof (measured 1.01 to 1.11: the kit is too subtle at chase distance); `anaheim-park`
+  script-time limit (237 to 313 ms on a loaded machine, not the kit's draw per a probe; re-run quiet); `stream()`
+  median 67 ms against the brief's 54 (no same-machine START). Next: review, then a repair round on visibility.
+
+## State at 2026-12-21 ~7:35 AM PT (read this first)
 
 The owner wants to move this work to a new chat. **Best moment: after v97 is live.** Nothing new starts in the old chat. Paste this as the first message:
 
@@ -27,7 +109,7 @@ old chat: the Ultra fix, v97's pieces, hotter Pursuit, neon HUD and menus, Cops 
 | Neon HUD and menus | `claude/neon-ui-2026-12-22` |
 | Hotter Pursuit | `claude/pursuit-crazier-2026-12-21` (rules, tuning) and `claude/pursuit-show-2026-12-22` (what you see and hear) |
 | Cops and Robbers | `claude/cops-robbers-2026-12-21` |
-| Ultra graphics leap | `claude/ultra-leap-2026-12-22`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md` |
+| Ultra graphics leap | `claude/ultra-leap-2026-12-22`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md`. All five steps built and tested: sky and water go in with v97 (eb0fc987); hills, road and Anaheim by day ready to merge after it. Left: a real iPhone, the full regression. Results at the top of the progress log |
 
 **Only the main chat lands work on `claude/pursuit-one` and updates the two live links**, until the owner says it has ended; then the second machine's chat does both.
 Test and picture scripts from the main chat's machine: `tools/session-kit/bench/<name>/`.
@@ -42,6 +124,17 @@ Rules the owner gave in the old chat that are not in `CLAUDE.md`:
 - Owed to the owner: App Store text for the three products; pictures of the Ultra sheet; the online setup guide; police radio lines to record; trailers with captions.
 - Merge order: Ultra fix; v97 (neon step 1, Chad, doors, HD menu cars, glass, crowd); then each as it passes, with speed before Pursuit, and Pursuit benched again after. The Founder branches and the Ultra add-on touch the same store and `App.tsx` lines.
 
+**Faster cars: ready to go in** (2:20 PM PT, 2026-12-22). Branch `claude/speed-2026-12-21`, pushed, joined with `claude/v97-2026-12-22` at 7ee0b51a (artifact 16,075,598 bytes);
+the joined build's results are at the top of `PROJECT_OC_PROGRESS.md` (all pass; one phone navigation check timed out twice before and is not explained). Every car pulls from 60 to 150 mph in about 40 % less time in Arcade and Sport (Unleashed 34 to 35 %) and tops out at
+240 to 286 mph, the two paid cars at 402 in Free Drive only. The review's two faults in Simulation (sideways off the line,
+drifting by itself near 100 mph) are fixed and have checks. Exact results before joining: dynamics 4222 passed, 0 failed; boot and
+survival 35/35; pursuit 21/21; modes and abilities 53/53; progression 18/18; nav-hud 3/3; phone 50/50; scarlatta 14/14; the minute at top
+speed passes on rails (60 and 30 frames) and on the stick; Pursuit runs 6 % shorter at heat 5 and 12 % at heat 3 on average (the medians: 16 to 18 % shorter). To know when
+merging: `Physics.ts`, `Game.ts` (camera, police pull, traffic distance), `cars.ts`, `Traffic.ts`; the hotter Pursuit must run
+`node tests/pursuit-bench.mjs --cars=rossini-gt --heat=3,5 --runs=240 --max=300` again after this lands. Left for the owner: Simulation's
+pull is 26 to 34 % quicker, not 40, the price of a car that goes straight; and a drive on a real iPhone. Details:
+`PROJECT_OC_DYNAMICS.md` section 12.
+
 ## State at 9:00 AM PT, 2026-12-22 (jobs started or missing below)
 
 Order from the owner today: everything as soon as possible; The Schefller's outside, R sign and stadium, the neon HUD and hotter Pursuit first after the Ultra fix.
@@ -54,7 +147,7 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Being built |
 | Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Being built; pictures to the owner before merging |
 | Chad take 4, then Kate | `claude/chad-hair-2026-12-21` | `owner-refs/images/chad-look-2026-12-21/` | Chad in final checks; Kate next |
-| Cops and Robbers, first person | `claude/cops-robbers-2026-12-21` | `owner-refs/briefs/cops-and-robbers-2026-12-21.md` | Built, in tests |
+| Cops and Robbers, first person | `claude/cops-robbers-2026-12-21` | `owner-refs/briefs/cops-robbers-pov-2026-12-21.md` | Finished, reviewed, repaired (2026-12-22 ~12 PM PT): ready to merge. Results in PROGRESS; `anaheim-park` timing and two `ultra-loss` cases fail without it too |
 | Hotter Pursuit; its drops | `claude/pursuit-crazier-2026-12-21`; `claude/pursuit-drops-2026-12-21` | `owner-refs/DECISIONS.md` | In tests |
 | Ultra as an add-on | `claude/ultra-addon-2026-12-21` | `owner-refs/briefs/ultra-graphics-addon-2026-12-21.md` | In tests |
 | Online rooms for 100 (off) | `claude/online-100-2026-12-21` | `owner-refs/DECISIONS.md` | In tests |
@@ -66,7 +159,7 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | The crowd | `claude/people-variety-2026-12-21` | `owner-refs/DECISIONS.md` | v97; six test jobs left |
 | Neon Anaheim pass 4 | `claude/anaheim-neon-pass4-2026-12-22` (the older `claude/anaheim-neon3-2026-12-21` is behind it) | `owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md` | Commit 6afa78076 (people and trees) is ready for v97; wet road built, walls and day left |
 | Pursuit's helicopters, jets, police, sound | `claude/pursuit-show-2026-12-22` | `owner-refs/briefs/pursuit-crazier-2026-12-21.md` | Being built; joins the tuned rules |
-| Faster cars | `claude/speed-2026-12-21` | `owner-refs/DECISIONS.md` | Built; minute and corsa tests left |
+| Faster cars | `claude/speed-2026-12-21` | `owner-refs/DECISIONS.md` | Reviewed, repaired, **ready to go in** (below) |
 | OC Vespera | `claude/prize-cars-2026-12-21` | `owner-refs/DECISIONS.md` | Built; in tests; merges after doors |
 | Founder flames and emblem | `claude/founder-fire-2026-12-21` | `owner-refs/DECISIONS.md` | In tests; merges with Founder 333, then the Ultra add-on |
 | Trailers T1 to T3 | plans in `control/trailers-2026-12-21/` | same | Film after the merges; say "Ultra graphics sold separately" in T1 and T2 |
@@ -121,9 +214,9 @@ sunglasses, the quieter engine, the Fan Club emote; log `scratchpad/qc96/log.txt
 |---|---|---|---|
 | Get out, park, butterfly doors | `claude/getout-doors-2026-12-21` (`doors`) | DECISIONS 2026-12-21 | review done (5/10 smooth, 4/10 doors), repair running |
 | Neon pass 3 and 4 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | `anaheim-neon-pass3-2026-12-21.md` (on the branch), `anaheim-neon-pass4-2026-12-21.md` | pass 3 repaired (head a35f880de; budgets, transitions, boot and venues pass; `anaheim-street` x1.6 and `anaheim-park` script time open). Not merged: people glow like cyan ghosts and shade trees look like balloons. Pass 4 fixes those two first (one commit, then merge), then the wet road, wall-to-wall streets, day |
-| Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | driving round built; on-foot stash running; then a review and a repair. Gate before merge: race tune in a round (`applyCar(car, 'tag')`, `setHyper(false)`), held notices |
+| Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | done, see the table above. The race tune in a round and the held notices are in and tested |
 | Chad's black hair and diamond watch (done; the owner saw them), then his third take (thick black designer sunglasses, black and white suit, diamond earrings), then Kate (straight blonde hair, gym set, fuller lips) | `claude/chad-hair-2026-12-21` (`chadhair`) | `chad-fans-2026-12-21.md`; DECISIONS 2026-12-21 ~7:00 and ~7:55 PM PT | the character agent is on the third take; each part its own commit |
-| Faster cars | `claude/speed-2026-12-21` (`speed`) | `speed-2026-12-21.md` | tuning, then a review and a repair |
+| Faster cars | `claude/speed-2026-12-21` (`speed`) | `speed-2026-12-21.md` | reviewed and repaired; ready to go in |
 | Pursuit, crazier (fast heat, spikes, nitro, helicopter, jets, radio) | `claude/pursuit-crazier-2026-12-21` (`heat`) | `pursuit-crazier-2026-12-21.md` | rules being built; bench again after Faster cars merges |
 | Autopilot with gems, the loop track | `claude/pursuit-drops-2026-12-21` (`drops`) | `pursuit-drops-2026-12-21.md` | building; merges with or after the crazier Pursuit |
 | The Schefller: outside, sign, ballpark; lobby, lift, stairs, four floors, the cat; the roof deck and its key | `claude/schefller-2026-12-21` (`schefller`) | `schefller-interior-rooftop-2026-12-21.md` (plan phases 1 to 3), `schefller-exterior-2026-12-21.md` | started ~7:46 PM PT (workflow `schefller-build`); the apartment and the roof nights are later phases |
@@ -194,6 +287,18 @@ The session judges the pictures; one repair round. When Cops and Robbers merges,
 **Since ~4:05 PM PT the session runs on Opus 5.6** (the owner switched it): the Fable usage limit is reached and resets
 Sun Dec 27, 2 PM PT. Fable-class steps (design judging, adversarial review) run on Opus until then; say so in their
 results.
+
+**The Schefller, phase 1 (outside), December 22 ~8:45 AM PT:** built and committed on the local branch
+`claude/schefller-2026-12-21` (worktree `.claude/worktrees/schefller`, not pushed, no pull request). Owner's request:
+`owner-refs/briefs/schefller-exterior-2026-12-21.md`; plan: section 12 of
+`owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`; images: `owner-refs/images/schefller-2026-12-21/`.
+Done: the shell, the R sign version 2 (30 m, local (200, -250)) and the ballpark backdrop from one shared plan
+(`src/onfoot/schefller/plan.ts`) in both scenes; doors shut; the grey stair bay at x -6..2. Checked: see the
+December 22 entry in `PROJECT_OC_PROGRESS.md`. **Left before phase 2:** drive screenshots on Ultra, at 1280x720 and from the freeway (only 390x844 Retro was
+seen; one Ultra attempt ended with the page closed), `tests/onfoot.mjs`, the sportsbar build, before and after frames from the built
+pages, and `tests/anaheim-park.mjs` on the unchanged page (its 250 ms timing line failed here, as it did on December 20).
+Scripts and pictures: `control/onfoot/schefller-2026-12-21/`. Shared files with hooks: `src/onfoot/lot57/data.ts`,
+`src/game/anaheim/Blocks.ts`, `src/game/anaheim/StreetMesh.ts` (expect small merge conflicts with the neon city job).
 
 **The design run is finished:** The Schefller's build plan is in `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`
 ("Build plan"; its open questions and the unlock need the owner's yes) and the Cops and Robbers fun pass is in that brief.
@@ -2728,7 +2833,7 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   third pass, merged 2026-12-01: its own oxblood cabin, the bronze polished by day, hands on the rim, paddles, the
   flank). Since 2026-12-01 it is IN THE GAME: a sixth garage card, locked, labelled with the pack; the owner-test build's
   "TEST: try the pack" switch and owner mode drive it. **Two tunes since 2026-12-01 (owner: "yes get the OC hypercar
-  speed"):** Unleashed in Free Drive on the OC Hypercar's machine with no ability (334 mph measured; 0-60 2.26 s, the
+  speed"):** Unleashed in Free Drive on the OC Hypercar's machine with no ability (334 mph measured; 0-60 2.26 s; since the faster cars of 2026-12-21 402 mph and 1.6 s, the
   hypercar's fan launch stays its own), the Tempesta's (the Corsa's) numbers as its race tune in Pursuit; Unleashed runs on their own
   board; the store text, `cosmetics.json`, rule 3a and `CLAUDE.md` say so. The Chad package
   itself stays "coming soon" (`available: false`): the owner's call. Left before the pack could go on sale: the butterfly doors, the Red Shift skill, an 18+ check at the

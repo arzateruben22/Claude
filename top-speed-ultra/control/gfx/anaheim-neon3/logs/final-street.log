@@ -1,0 +1,24 @@
+[slot] waited 600s at 09:26:48
+[start] 09:26:48 node tests/anaheim-street.mjs dist/top-speed-ultra.html --json=control/gfx/anaheim-neon3/logs/final-street.json
+ultra side night {"sobelOn":37.117,"sobelOff":36.387,"ratio":1.02,"kit":{"blocks":1616,"awnings":110,"crowd":22,"parked":2},"calls":[335,362,27],"tris":[747901,887967,18.7],"gpu":0,"mirror":[1280,720],"mirrorOn":1,"mirrorCalls":6,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":24,"worst":2.65}}
+ultra lincoln day {"sobelOn":42.35,"sobelOff":38.99,"ratio":1.09,"kit":{"blocks":950,"awnings":87,"crowd":100,"parked":2},"calls":[312,341,29],"tris":[691239,822968,19.1],"gpu":0,"mirror":[1280,720],"mirrorOn":0,"mirrorCalls":6,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":102,"worst":2.65}}
+ultra lincoln night {"sobelOn":32.762,"sobelOff":31.446,"ratio":1.04,"kit":{"blocks":950,"awnings":87,"crowd":100,"parked":2},"calls":[319,330,11],"tris":[717502,788254,9.9],"gpu":0,"mirror":[1280,720],"mirrorOn":1,"mirrorCalls":6,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":102,"worst":2.65}}
+retro side night {"sobelOn":54.375,"sobelOff":53.921,"ratio":1.01,"kit":{"blocks":718,"awnings":67,"crowd":9,"parked":2},"calls":[173,179,6],"tris":[269275,290737,8],"gpu":0,"mirror":null,"mirrorOn":0,"mirrorCalls":0,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":11,"worst":2.65}}
+retro lincoln day {"sobelOn":47.514,"sobelOff":42.85,"ratio":1.11,"kit":{"blocks":349,"awnings":43,"crowd":42,"parked":2},"calls":[168,174,6],"tris":[233242,251122,7.7],"gpu":0,"mirror":null,"mirrorOn":0,"mirrorCalls":0,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":44,"worst":2.65}}
+retro lincoln night {"sobelOn":51.888,"sobelOff":49.341,"ratio":1.05,"kit":{"blocks":349,"awnings":43,"crowd":42,"parked":2},"calls":[173,179,6],"tris":[270188,288068,6.6],"gpu":0,"mirror":null,"mirrorOn":0,"mirrorCalls":0,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":44,"worst":2.65}}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: ultra side-night: wall-band Sobel energy x1.02 with the kit (needs 1.6)
+    at file:///home/user/Claude/.claude/worktrees/neon3/top-speed-ultra/tests/anaheim-street.mjs:168:50 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.23.5
+[exit 1] 09:36:03

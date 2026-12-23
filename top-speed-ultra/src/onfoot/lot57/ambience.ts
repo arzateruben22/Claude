@@ -57,6 +57,9 @@ export class PatioSound {
   effectsVolume() { return this.muted ? 0 : this.volume; }
   guestVolume() { return !this.muted && this.ctx?.state === 'running' ? this.ambient * this.volume : 0; }
 
+  /** where a one-off sound on this page goes (Cops & Robbers on foot); null until there is sound */
+  get bus() { return this.ctx?.state === 'running' && !this.muted ? { ctx: this.ctx, out: this.master } : null; }
+
   private start = () => {
     if (this.ctx) {
       if (this.ctx.state !== 'running' && !this.muted) void this.ctx.resume().catch(() => {});
