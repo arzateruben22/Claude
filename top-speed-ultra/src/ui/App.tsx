@@ -1520,7 +1520,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
         const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
         const miles = (CAR_MILES as Record<string, number>)[c.id];
         const tl = c.id === TEMPESTA.car ? tempestaLine() : null;
-        const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? `Cases · ${tl.misses}/${tl.by}` : miles ? `${miles} mi` : 'Locked';
+        const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
         const worn = equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = worn?.hex ?? paint;
         return (
           <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
@@ -1691,7 +1691,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
                 : owned ? (driving ? <em className="driving">Driving it</em> : <button className="btn primary drive-car" aria-label={`Drive the ${c.name}`} onClick={() => { act(() => { book.choose(c.id); return null; }, `${c.name} selected`); chosen(); }}>Drive</button>)
                 : c.founder ? <em>Not unlocked yet: earn it free on Founders' Road</em>
                 : pack ? <em>Locked: comes with the {pack.name} ({pack.price}, {pack.age}+){pack.onSale ? '' : ' · coming soon'}</em>
-                : c.id === TEMPESTA.car ? <em>Locked: from After Hours Cases, free by case {TEMPESTA.by} through play</em>
+                : c.id === TEMPESTA.car ? <em>Locked: from After Hours Cases only, earned free or opened with gems</em>
                 : <em>Locked: opens by miles driven</em>}
               {!owner && !owned && <span className="lock-chip" aria-hidden="true"><Ico name="lock" />Locked</span>}
             </div>

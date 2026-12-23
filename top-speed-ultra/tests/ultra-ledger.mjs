@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   ITEMS, PRODUCTS, PASS, CASE_PRICES, POOL, TIERS, GOALS, SEASON, SEASON_START, SEASON_END,
   fresh, item, calendar, featured, quote, price, topUp, bundlePrice, available, transact,
-  allowedCases, reconcile, reconcileRefund, clubActive, clubWrap,
+  allowedCases, ODDS, reconcile, reconcileRefund, clubActive, clubWrap,
 } from '../src/ultra/rules.ts';
 
 const day = 86_400_000;
@@ -14,6 +14,7 @@ const funded = gems => start({gems,earned:gems});
 const ids = TIERS.flatMap(t => POOL[t]);
 const goals = Object.keys(GOALS);
 const queued = (n=1) => Array.from({length:n},(_,i)=>({id:'fixture/'+i,version:1,cost:0,source:'earned',pool:structuredClone(POOL)}));
+const issued = n => queued(n).map(c=>({...c,odds:[...ODDS]})); // queued: issued before 2026-12-23. issued: now.
 const action = (s,intent,id='evt.'+s.revision) => ({...intent,id,revision:s.revision});
 const act = (s,intent,ctx=context) => transact(s,action(s,intent),ctx);
 const event = (s,event,d=0) => act(s,{type:'event',event},{...context,now:SEASON_START+day*d});
@@ -207,35 +208,37 @@ test('same funds on two devices, simultaneous ownership, malformed or backdated 
   assert.throws(()=>act(s,{type:'equip',item:'aurora_wrap'}));
 });
 
-test('all reachable guarantee states agree with the first and last roll in every interval',()=>{
+test('all reachable counter states: a case from now has one table, an old case its own, and both agree with the first and last roll in every interval',()=>{
   for(let u=0;u<24;u++)for(let e=0;e<=Math.min(u,7);e++){
     const expected=u===23?[0,0,0,10000]
       :e===7?(u>=12?[0,0,9000,1000]:[0,0,9900,100])
       :u>=12?[5100,3000,900,1000]:[6000,3000,900,100];
-    const s=start({epicMisses:e,ultraMisses:u,cases:queued()});
+    for(const old of [true,false]){
+    const table=old?expected:[6000,3000,900,100];
+    const s=start({epicMisses:e,ultraMisses:u,cases:old?queued():issued()});
     const q=quote(s);
-    assert.deepEqual(q.rows.map(r=>r.bp),expected);
-    assert.equal(q.epicIn,8-e);
-    assert.equal(q.ultraIn,24-u);
+    assert.deepEqual(q.rows.map(r=>r.bp),table);
+    assert.equal(q.old,old);
     let lower=0;
-    for(const [i,bp] of expected.entries()){
+    for(const [i,bp] of table.entries()){
       if(!bp)continue;
       for(const point of [lower,lower+bp-1]){
         const won=open(s,point,1);
         assert.equal(won.reveal.tier,TIERS[i]);
-        assert.equal(won.epicMisses,i<2?e+1:0);
-        assert.equal(won.ultraMisses,i<3?u+1:0);
+        assert.equal(won.epicMisses,!old?e:i<2?e+1:0);
+        assert.equal(won.ultraMisses,!old?u:i<3?u+1:0);
         assert.equal(won.reveal.item,POOL[TIERS[i]][1]);
       }
       lower+=bp;
     }
     assert.equal(lower,10000);
+    }
   }
 });
 
-// The Tempesta's own guarantee (case 4, 2026-12-21) is covered in tests/tempesta-cases.mjs. Here it is already owned
+// The Tempesta's own old promise (case 4) is covered in tests/tempesta-cases.mjs. Here it is already owned
 // (a legacy owner), so the Epic and Ultra schedule is measured on its own, exactly as before the Tempesta joined.
-test('guarantees at 8, 16, 24 (four rounds: three Ultra items, then the bonus) on minimum rolls, repeated collection bonus and Vespera once',()=>{
+test('cases issued before 2026-12-23 keep theirs: 8, 16, 24 (four rounds: three Ultra items, then the bonus) on minimum rolls, repeated collection bonus and Vespera once',()=>{
   let s=start({cases:queued(96),owned:['tempesta']});
   for(let n=1;n<=96;n++){
     s=open(s);
@@ -248,6 +251,18 @@ test('guarantees at 8, 16, 24 (four rounds: three Ultra items, then the bonus) o
   assert.deepEqual(s.owned.filter(id=>POOL.ultra.includes(id)),POOL.ultra);
   assert.equal(s.cases.length,0);
   assert.throws(()=>open(s));
+});
+
+test('96 cases from now on minimum rolls: Common every time, no Epic and no Ultra ever falls due, and no counter appears',()=>{
+  let s=start({cases:issued(96)});
+  for(let n=1;n<=96;n++){
+    assert.deepEqual(quote(s).rows.map(r=>r.bp),[6000,3000,900,100]);
+    s=act(open(s),{type:'dismiss'});
+    assert.equal(s.history.at(-2).draw.tier,'common');
+  }
+  assert.deepEqual(s.owned,POOL.common);
+  assert.equal(s.styleCredits,930);
+  for(const k of ['epicMisses','ultraMisses','tempestaMisses'])assert.equal(k in s,false);
 });
 
 test('exact per-item odds and credits total 100% for every collection subset',()=>{
@@ -333,7 +348,7 @@ test('parallel opens and disconnect mid-reveal do not roll or charge twice',()=>
   assert.deepEqual(saved.reveal,won.reveal);
 });
 
-test('earned and paid FIFO cases together, purchase never changes weights or meters',()=>{
+test('earned and paid FIFO cases together, purchase never changes the odds, and no counter starts',()=>{
   let s=complete(funded(2000),3);
   const bought={type:'cases',count:10};
   const plain=open(s,9000);
@@ -345,12 +360,14 @@ test('earned and paid FIFO cases together, purchase never changes weights or met
   assert.deepEqual(quote(spender).rows,quote(s).rows);
   assert.deepEqual(open(spender,9000).reveal,plain.reveal);
   s=act(open(spender),{type:'dismiss'});
-  assert.equal(s.epicMisses,1);
+  const after=quote(s).rows;
+  assert.deepEqual(after.map(r=>r.bp),[6000,3000,900,100]);
+  assert.equal('epicMisses' in s,false);
   s=act(s,{type:'cases',count:1});
   assert.equal(s.gems,500);
   assert.equal(s.cases.at(-1).cost,150);
-  assert.equal(s.epicMisses,1);
-  assert.equal(open(s).epicMisses,2);
+  assert.deepEqual(quote(s).rows,after);
+  assert.equal('epicMisses' in open(s),false);
   assert.throws(()=>act(s,{type:'cases',count:2}));
   assert.deepEqual(CASE_PRICES,{1:150,10:1350});
 });

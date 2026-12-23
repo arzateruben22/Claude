@@ -6,7 +6,7 @@
 // 3. the server: its copy of the rules, its handler (evidence needed, never the phone's word) and, where Postgres is
 //    installed, migration 0012 on a throwaway database
 // 4. 10,000 simulated days of a player who tries everything: no Pacific day ever pays over the limits
-// 5. what the found gems do to the soonest free Tempesta, played out on the real ledger
+// 5. how many cases the found gems add, played out on the real ledger, and that they bring no guarantee
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 import {
-  CASE_PRICES, FOUND, FOUND_LABEL, GOALS, GUARANTEE, SEASON_START, TEMPESTA, calendar, foundLeft, foundToday, fresh, quote, transact,
+  CASE_PRICES, FOUND, FOUND_LABEL, GOALS, SEASON_START, TEMPESTA, calendar, foundLeft, foundToday, fresh, quote, transact,
 } from '../src/ultra/rules.ts';
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -501,50 +501,48 @@ test('10,000 simulated days of a player who tries everything never pass the limi
   console.log(`# ${days} days, ${runs} runs, ${claims} claims: ${refused} refused, ${replays} old messages paid nothing, ${full} days full at ${FOUND.road}, ${rides} rides; ${paid} gems, never over ${FOUND.road} on the road or one ride a day`);
 });
 
-// ------------------------------------------------------------------------------------------------ 5. the soonest free Tempesta
-// The fastest player the rules allow, with the worst luck (every roll a miss, so only the guarantee brings the car): on each
-// day every goal, claim and find on offer, every case opened at once, and with `spend` every 150 gems turned into a case.
-function soonest({ spend, once, road, ride }) {
-  let s = fresh(SEASON_START), opened = 0;
+// ------------------------------------------------------------------------------------------------ 5. how many cases found gems add
+// The fastest player the rules allow, with the worst luck (every roll a miss): on each day of a season every goal, claim and find
+// on offer, every case opened at once, and with `spend` every 150 gems turned into a case. No number of cases brings the
+// Tempesta (no guarantee since 2026-12-23; until then the fourth case did, and this found the day it came).
+function season({ spend, once, road, ride }) {
+  let s = fresh(SEASON_START), opened = 0, fourth = 0;
   for (let d = 0; d < 28; d++) {
     const ctx = { ...US, now: SEASON_START + d * DAY + 12 * HOUR, random: () => 0 };
     const go = (i) => { s = act(s, i, ctx); };
-    const cases = () => {
-      for (;;) {
-        if (spend && !s.cases.length && s.gems >= CASE_PRICES[1]) go({ type: 'cases', count: 1 });
-        if (!s.cases.length) return false;
-        go({ type: 'open' }); opened++;
-        const won = s.reveal.item === TEMPESTA.item;
-        go({ type: 'dismiss' });
-        if (won) return true;
-      }
-    };
     for (const g of Object.keys(GOALS)) if (!(s.goals[calendar(ctx.now).week] ?? []).includes(g)) go({ type: 'event', event: g });
     if (once) for (const e of ['tutorial', 'career', 'achievement', 'solo', 'daily']) go({ type: 'event', event: e });
     if (road) go({ type: 'found', from: 'road', gems: FOUND.road });
     if (ride) go({ type: 'found', from: 'ride', gems: FOUND.ride });
-    if (cases()) return { day: d + 1, week: calendar(ctx.now).index, opened };
+    for (;;) {
+      if (spend && !s.cases.length && s.gems >= CASE_PRICES[1]) go({ type: 'cases', count: 1 });
+      if (!s.cases.length) break;
+      assert.deepEqual([quote(s).rows.map((r) => r.bp), quote(s).tempesta.bp], [[6000, 3000, 900, 100], 225], `day ${d + 1}, case ${opened + 1}`);
+      go({ type: 'open' }); if (++opened === 4) fourth = d + 1;
+      go({ type: 'dismiss' });
+    }
   }
-  return null;
+  return { opened, day: fourth, week: calendar(SEASON_START + (fourth - 1) * DAY + 12 * HOUR).index, tempesta: s.owned.includes(TEMPESTA.item) };
 }
-test('the soonest free Tempesta, played out: what found gems change and what they do not', () => {
-  assert.equal(GUARANTEE.epic, 8); assert.equal(TEMPESTA.by, 4);
+test('a season of cases, played out: what found gems change and what they do not', () => {
   const rows = {
-    'earned cases alone (today, and everyone who can\'t buy cases)': soonest({ spend: false, once: true }),
-    'earned cases alone, with every gem found too': soonest({ spend: false, once: true, road: true, ride: true }),
-    'cases and the road\'s 15 a day only': soonest({ spend: true, road: true }),
-    'cases, the road and a ride every single day': soonest({ spend: true, road: true, ride: true }),
-    'before this: every earned gem spent on cases': soonest({ spend: true, once: true }),
-    'now: every earned gem, the road\'s 15 a day': soonest({ spend: true, once: true, road: true }),
-    'now: every earned gem, the road and a ride every day': soonest({ spend: true, once: true, road: true, ride: true }),
+    'earned cases alone (today, and everyone who can\'t buy cases)': season({ spend: false, once: true }),
+    'earned cases alone, with every gem found too': season({ spend: false, once: true, road: true, ride: true }),
+    'cases and the road\'s 15 a day only': season({ spend: true, road: true }),
+    'cases, the road and a ride every single day': season({ spend: true, road: true, ride: true }),
+    'before this: every earned gem spent on cases': season({ spend: true, once: true }),
+    'now: every earned gem, the road\'s 15 a day': season({ spend: true, once: true, road: true }),
+    'now: every earned gem, the road and a ride every day': season({ spend: true, once: true, road: true, ride: true }),
   };
-  for (const [k, v] of Object.entries(rows)) console.log(`# ${k}: day ${v.day} (week ${v.week}), case ${v.opened}`);
+  for (const [k, v] of Object.entries(rows)) console.log(`# ${k}: fourth case on day ${v.day} (week ${v.week}), ${v.opened} in 28 days`);
   const v = Object.values(rows);
   // found gems never bring an earned case: on earned cases alone it stays the second week
   assert.deepEqual([v[0].day, v[0].week, v[1].day], [8, 2, 8]);
   // the road's gems alone (105 a week) don't buy a case in the first week
   assert.equal(v[2].week, 2);
-  assert.ok(v.every((x) => x.opened === TEMPESTA.by));
+  assert.ok(v.every((x) => !x.tempesta), 'the worst luck never meets a guarantee');
+  assert.deepEqual([v[0].opened, v[1].opened], [8, 8], 'two earned cases a week, whatever is found');
+  assert.ok(v[2].opened > 8 && v[3].opened > v[2].opened && v[5].opened > v[4].opened && v[6].opened > v[5].opened);
   // a player who may buy cases and spends every earned gem on them was already able to in the first week before this
   assert.equal(v[4].week, 1);
 });

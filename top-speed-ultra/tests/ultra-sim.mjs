@@ -1,7 +1,9 @@
 // Reproducible CPU test. Random seeds never enter the production draw path.
+// Every cohort runs on the odds of a case from now (ODDS, fixed since 2026-12-23: no guarantee, no rise), sorted by how many misses
+// came before each case, so the table shows the same odds in every row. One more cohort runs on the rules of a case issued before.
 import assert from 'node:assert/strict';
 import {
-  POOL, TIERS, BONUSES, SEASON_START, SEASON, GOALS, fresh, item, transact, weights, tierAt, misses
+  ODDS, POOL, TIERS, BONUSES, SEASON_START, SEASON, GOALS, fresh, item, transact, weights, tierAt, misses
 } from '../src/ultra/rules.ts';
 
 const count=100_000;
@@ -12,23 +14,26 @@ const cost=selected.credits;
 const thresholds=[8,16,23,24];
 const fixed=n=>Number(n.toFixed(4));
 const pct=(n,d)=>fixed(100*n/d);
-function exactFirstUltra(){
+function exactFirstUltra(old){
   let survival=1,mean=0;
   const reached={},pmf=[0];
   for(let c=1;c<=cases;c++){
     mean+=survival;
-    pmf.push(survival*weights(0,c-1)[3]/10000);
+    pmf.push(survival*(old?weights(0,c-1):ODDS)[3]/10000);
     survival-=pmf[c];
     if(thresholds.includes(c))reached[c]=1-survival;
   }
-  assert.ok(Math.abs(mean-17.721949)<0.00001);
-  assert.equal(survival,0);
+  if(old){
+    assert.ok(Math.abs(mean-17.721949)<0.00001);
+    assert.equal(survival,0);
+  }else assert.ok(Math.abs(survival-.99**24)<1e-12);
   const bothBy24=pmf.reduce((sum,p,i)=>sum+p*pmf.slice(0,25-i).reduce((n,v)=>n+v,0),0);
+  if(!old)return {none:survival,reached,mean:10000/ODDS[3]}; // 100 cases on average, with no last one
   assert.ok(Math.abs(bothBy24-.0954)<.0001);
   return {mean,reached,bothBy24,meanBoth:mean*2};
 }
-const exact=exactFirstUltra();
-console.log('Exact first Ultra',exact);
+const exactNow=exactFirstUltra(false),exactOld=exactFirstUltra(true);
+console.log('Exact first Ultra',exactNow,'before 2026-12-23',exactOld);
 
 function seeded(seed) {
   return n=>{
@@ -38,11 +43,12 @@ function seeded(seed) {
     return Math.floor((seed>>>0)/4294967296*n);
   };
 }
-function benchmark(initial,pool=keys){
+function benchmark(initial,pool=keys,old=false){
+  const exact=old?exactOld:exactNow;
   // Independent rarity sequence and item choice. The initial inventory can
   // change conditional item counts but must never change tier statistics.
   const roll=seeded(0x817f2b31),pick=seeded(0x194c20df);
-  let saturated=0,credits=0,bonuses=0,totalFirst=0,latest=0,booked=0,archive=0;
+  let without=0,saturated=0,credits=0,bonuses=0,totalFirst=0,latest=0,booked=0,archive=0;
   const firstBy=Object.fromEntries(thresholds.map(n=>[n,0]));
   const hist={base:[0,0,0,0],boosted:[0,0,0,0],epic:[0,0,0,0],both:[0,0,0,0],ultra:[0,0,0,0]};
   const at=Array(cases+1).fill(0), earned=Array(cases+1).fill(0);
@@ -52,9 +58,10 @@ function benchmark(initial,pool=keys){
     let exactAt=initial===1?0:-1;
     let archiveAt=-1;
     for(let c=1;c<=cases;c++){
-      const bp=weights(epic,ultra);
+      const bp=old?weights(epic,ultra):ODDS;
       const tier=tierAt(bp,roll(10_000));
       const i=TIERS.indexOf(tier);
+      // (from now on the buckets only sort by luck so far: a case never knows which it is in)
       const bucket=ultra===23?'ultra':epic===7?(ultra>=12?'both':'epic'):ultra>=12?'boosted':'base';
       hist[bucket][i]++;
       const remaining=unowned[i];
@@ -71,9 +78,10 @@ function benchmark(initial,pool=keys){
       }
       if(tier==='ultra' && !first)first=c;
       ({epicMisses:epic,ultraMisses:ultra}=misses(tier,epic,ultra));
+      if(!old){epic=Math.min(epic,7);ultra=Math.min(ultra,23);}
     }
-    if(!first)throw new Error('Ultra guarantee missed');
-    for(const n of thresholds)if(first<=n)firstBy[n]++;
+    if(!first){if(old)throw new Error('Ultra guarantee missed');without++;}
+    for(const n of thresholds)if(first&&first<=n)firstBy[n]++;
     if(unowned.every(list=>!list.length))saturated++;
     if(exactAt>=0){booked++;at[exactAt]++;}
     if(archiveAt>=0){archive++;earned[archiveAt]++;}
@@ -94,14 +102,26 @@ function benchmark(initial,pool=keys){
   const firstCDF=thresholds.map(n=>pct(firstBy[n],count));
   for(const n of thresholds)assert.ok(Math.abs(exact.reached[n]-firstBy[n]/count)<0.008);
   assert.equal(latest,24);
-  assert.ok(Math.abs(totalFirst/count-exact.mean)<0.1);
+  if(old)assert.ok(Math.abs(totalFirst/count-exact.mean)<0.1);
+  else{
+    // most players have no Ultra after 24 cases, and every row of the table is the shown odds, within 4.5 standard deviations
+    assert.ok(Math.abs(without/count-exact.none)<0.008);
+    for(const [key,[n,...share]] of Object.entries(observed))for(const [i,bp] of ODDS.entries()){
+      const p=bp/10000;
+      assert.ok(n>1000&&Math.abs(share[i]/100-p)<4.5*Math.sqrt(p*(1-p)/n)+1e-6,`${key} ${TIERS[i]}: ${share[i]}% of ${n}`);
+    }
+  }
   if(initial===1)assert.equal(bonuses,count*cases);
-  return {observed,firstCDF,meanCases:fixed(totalFirst/count),latest,complete:pct(saturated,count),
+  return {observed,firstCDF,noUltra:pct(without,count),...(old?{meanCases:fixed(totalFirst/count),latest}:{}),complete:pct(saturated,count),
     bonusRate:pct(bonuses,count*cases),meanCredits:fixed(credits/count),selected:pct(booked,count),
     medianCase:median(at),archive:pct(archive,count),medianArchiveCase:median(earned)};
 }
 
+const oldRun=benchmark(0,keys,true);
+console.log('A case issued before 2026-12-23');
+console.table(oldRun.observed);
 const freshRun=benchmark(0);
+console.log('A case from now, by the misses before it');
 console.log('Accounts per cohort',count,'cases each',cases);
 console.table(freshRun.observed);
 const {observed,...first}=freshRun;
