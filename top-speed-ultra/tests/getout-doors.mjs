@@ -159,7 +159,7 @@ await page.addInitScript(({ car, kit, vespera, quality, style }) => {
       if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.diff = d / (3 * b.length / 4); }
       { let y = 0, dark = 0; for (let j = 0; j < b.length; j += 4) { const v = (b[j] + b[j + 1] + b[j + 2]) / 3; y += v; if (v < 28) dark++; } f.luma = y / (b.length / 4); f.dark = dark / (b.length / 4); }
       if (live && rec.heldDrive && !rec.swapDone) { const a = rec.heldDrive, b = f.px.data; let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); rec.swapDone = true; }
-      if (!live && rec.backHeld === 1) { f.held = f.diff; rec.backHeld = 2; }   // (Drive on: its first drive frame is drawn at the walk's last pose, below)
+      if (!live && rec.backHeld === 1) { const a = rec.heldWalk, b = f.px.data; if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); } rec.backHeld = 2; }   // (Drive on: its first drive frame is drawn at the walk's last pose, below)
       rec.last = f.px;
     }
   });
@@ -343,12 +343,21 @@ async function visit(id, link, s, lane) {
       document.querySelector('.venue-park .getout').click();
       const c = g.crossing, walk = c.walk, rec = window.rec;
       rec.offset = null;   // (each venue its own origin)
-      rec.heldDrive = null; rec.swapDone = false; rec.backHeld = 0;
+      rec.heldDrive = rec.heldWalk = null; rec.swapDone = false; rec.backHeld = 0;
       const drive = c.drive;
       c.drive = function (eye, dt) {
-        if (!this.returning || rec.backHeld) return drive.call(this, eye, dt);
-        rec.backHeld = 1; this.clock = () => 0;           // (one frame with the clock held: the swap's own pose again)
+        if (!this.returning || rec.backHeld === 2) return drive.call(this, eye, dt);
+        rec.backHeld = 1; this.clock = () => 0;           // (the clock held until its first picture is taken: the swap's own pose again)
         try { return drive.call(this, eye, dt); } finally { delete this.clock; }
+      };
+      // (Drive on: the walk's last picture, at the swap pose, taken as it is drawn: the drive covers it in the same tick)
+      const drawn = c.drawn;
+      c.drawn = function () {
+        if (this.returning && this.presented && this.progress <= 0.54 + 1e-6) {
+          rec.hx ??= Object.assign(document.createElement('canvas'), { width: 130, height: 281 }).getContext('2d', { willReadFrequently: true });
+          rec.hx.drawImage(document.getElementById('view'), 0, 0, 130, 281); rec.heldWalk = rec.hx.getImageData(0, 0, 130, 281).data;
+        }
+        return drawn.call(this);
       };
       c.walk = function (eye, door, dt) {
         window.__walkCam = eye;
