@@ -52,6 +52,7 @@ export const DROPS = {
       shy: 0.7, shyFee: 0.6,         // sitting beside somebody costs a little
       middle: 0.1, settle: 1.6,      // off a lane's middle; and in the quiet stretch before the hand-over
       quiet: 0.9, still: 9,          // s before the hand-over the line is straight, and how much a move costs from then on
+      handSoon: 1.2, handSlow: 4, handBend: 4.2,   // from this many s before the hand-over it slows this hard (m/s2) in a bend that asks more than this of the tyres
       settleLean: 2.4, joinIn: 160,  // s before the hand-over from which a lean is no longer followed; m within which somebody can be followed out of trouble
       soonSpikes: 6, unsure: 5,      // s before it is there from which a strip still to be laid is planned round, and m of road it may lie either way
       after: 2.9,                    // s after the hand-over the lane must stay free: what comes later is the player's
@@ -62,7 +63,7 @@ export const DROPS = {
       clear: 4.5, shut: 20,          // s of free lane wanted beyond the plan's end, and the price of none
       lookBrake: 1.6, lookSide: 0.8, // s a car is taken to go on braking, or drifting sideways
       even: 1, jerk: 9, start: 4e4,  // the string: least push, least change of push, and how firmly it starts from the car
-      pull: 0.02, graze: 0.05, grip2: 2, home: 0.12,   // how firmly it holds to the way found; how far off the nearest it passes somebody close, and how firmly; and to its lane in the last stretch
+      pull: 0.02, graze: 0.05, grip2: 2, home: 0.12, homeIn: 1.2,   // how firmly it holds to the way found; how far off the nearest it passes somebody close, and how firmly; and to its lane in the last stretch, when within this many m of its middle
       rho: 2, rounds: 60,            // how it is pulled tight between the bounds, and the most times
     },
   },

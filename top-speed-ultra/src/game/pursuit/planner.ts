@@ -88,6 +88,7 @@ export class Planner {
   ready = false;
   lag = 0.26;                                      // s the car's path follows its wheel by (Autopilot.lag)
   private short = 0;                               // what the finished line lacks in room or grip (under 0: it will not do)
+  hands = true;                                    // it is this car's driver (false: only the hand on the wheel, the pedals are the player's)
   profile = 0;                                     // which speed it took (0 flat out ... FOLLOW behind somebody)
   gap = 9;                                         // the closest it passes anything (m, side to side)
   price = 0;
@@ -171,6 +172,12 @@ export class Planner {
       w = calm; this.columns(d0, w);
       for (let p = 0; p <= B && this.best >= BIG; p++) this.attempt(p, lead, P.speeds[p].fee, d0, vd0, ad0, v0, pull, hl, hw, w);
     }
+    // nor so: past the hand-over the way may go on to another lane (`string`)
+    if (this.best >= BIG && this.kEnd < K && this.anyLying()) {
+      this.on = true;
+      for (let p = 0; p <= B && this.best >= BIG; p++) this.attempt(p, lead, P.speeds[p].fee, d0, vd0, ad0, v0, pull, hl, hw, w);
+      this.on = false;
+    }
     // the way it was already on may still be good: what looked safe from further off is not given up for a doubt
     this.doubt = P.sure;
     if (this.best >= BIG && age >= 0 && this.ready) {
@@ -211,11 +218,13 @@ export class Planner {
     this.price1(wish);
     const c = this.search(d0, vd0);
     if (c >= BLOCK) return;
-    this.string(d0, vd0, ad0);
+    this.string(d0, vd0, ad0, this.on);
     const g = this.check(), total = c + fee;
     if (this.short >= 0 && total < this.best) { this.best = total; this.keep(p, g, total); }
   }
   private old = { d: 0, vd: 0, ad: 0, jd: 0, v: 0, s: 0 };
+  private on = false;
+  private anyLying() { for (let i = 0; i < this.n; i++) if (this.flat[i]) return true; return false; }
   private best = BIG; private doubt = P.doubt;
   private readonly calm: Wish = { lean: 0, left: 0, gems: [], at: 0 };      // the ride with nobody asking for anything
   private keep(p: number, g: number, c: number) {
@@ -240,6 +249,8 @@ export class Planner {
       const v = pv[i], t = i * H, g = Math.min(VL - 1, ps[i] / VSTEP), k = g | 0;
       let a = t < secs ? -lift : pull(v, t);
       if (follow && v > lead - follow) a = Math.min(a, clamp((lead - follow - v) / 0.4, -lift, 2));
+      // (given back in a bend, a car that is at its tyres there would be crooked: it has eased for it by then)
+      if (this.hands && t > this.until - P.after - P.handSoon) { const v2 = P.handBend / Math.max(1e-6, Math.abs(this.kap[k])); if (v * v > v2) a = Math.min(a, Math.max(-P.handSlow, (Math.sqrt(v2) - v) / H)); }
       let v1 = Math.max(0, v + a * H);
       const cap = vmax[k] + (vmax[k + 1] - vmax[k]) * (g - k);
       if (v1 > cap) v1 = Math.max(cap, v - P.hard * H);
@@ -364,8 +375,8 @@ export class Planner {
     return best;
   }
   // the way found, pulled tight: the smoothest line that stays on the same side of everything
-  private string(d0: number, vd0: number, ad0: number) {
-    const { x, lo, hi, aim, tug, way } = this, lane = this.kEnd < K ? this.lane0 + LANE_W * clamp(Math.round((way[K] - this.lane0) / LANE_W), 0, this.lanes - 1) : 0;
+  private string(d0: number, vd0: number, ad0: number, on = false) {
+    const { x, lo, hi, aim, tug, way } = this, last = this.kEnd < K ? this.lane0 + LANE_W * clamp(Math.round((way[K] - this.lane0) / LANE_W), 0, this.lanes - 1) : 0;
     for (let i = 0; i <= N; i++) {
       const k = Math.min(K - 1, (i / F) | 0), u = i / F - k;
       aim[i] = x[i] = way[k] + (way[k + 1] - way[k]) * u; tug[i] = P.pull;
@@ -386,8 +397,12 @@ export class Planner {
       const f = this.eF[e], c = this.eC[e], w = this.eW[e] + P.pass, m = (aim[f] + aim[f + 1]) / 2 - c, o = Math.abs(m) - w;
       if (o < P.close) { aim[f] = aim[f + 1] = c + Math.sign(m) * (w + P.graze); tug[f] = tug[f + 1] = P.grip2; }
     }
-    // the last stretch before the hand-over: the middle of its lane
-    if (this.kEnd < K) for (let i = this.kEnd * F; i <= N; i++) { aim[i] = lane; tug[i] = P.home; }
+    // the last stretch before the hand-over: the middle of its lane. `on`: that would not do, the way found has to move on even then
+    // (another strip a few seconds later: pulled to the far one's lane from the start it could not pass the near one): of each it is in
+    if (this.kEnd < K) for (let i = this.kEnd * F; i <= N; i++) {
+      const lane = !on ? last : this.lane0 + LANE_W * clamp(Math.round((aim[i] - this.lane0) / LANE_W), 0, this.lanes - 1);
+      if (!on || Math.abs(aim[i] - lane) < P.homeIn) { aim[i] = lane; tug[i] = P.home; }
+    }
     for (let i = 0; i <= N; i++) if (lo[i] > hi[i]) lo[i] = hi[i] = (lo[i] + hi[i]) / 2;
     this.tighten(d0, vd0, ad0);
   }
