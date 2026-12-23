@@ -179,8 +179,12 @@ export class LoopTrack {
     for (const k of ['foot', 'climb', 'loop', 'link', 'cork', 'join', 'spiral', 'kick', 'gap'] as const) this.profile.push({ l: L.where(k, 1), v: V[k] * LMPH });
     // (the fastest half way down; from there it eases, to set you down at a speed the car itself can hold)
     this.profile.push({ l: L.where('dive', 0.42), v: V.dive * LMPH }, { l: L.where('out', 0.4), v: land * 1.04 }, { l: L.length, v: land });
-    // the police stop at the foot of it
-    for (const c of w.T.cops) { c.order = { v: 0, d: c.d, lat: 0 }; c.blockFor = 0; }
+    // the police stop at the foot of it; one that is beside or before you gets out of the way first (step)
+    const p0 = L.path!;
+    for (const c of w.T.cops) {
+      const near = c.path === p0 && c.s > p.s - A.past, side = c.d - L.d;
+      c.order = { v: near ? Math.min(c.v, p.vx * 0.8) : 0, d: near && Math.abs(side) < A.aside ? clamp(L.d + (side < 0 ? -A.aside : A.aside), p0.paveL + 1.1, p0.paveR - 1.1) : c.d, lat: near ? 9 : 0 }; c.blockFor = 0;
+    }
     this.on('take', 0);
   }
   private speedAt(l: number) {
@@ -196,6 +200,7 @@ export class LoopTrack {
   step(dt: number, steer: number, p: CarPhysics, w: LoopWorld): boolean {
     const L = this.laid!, end = L.length;
     this.t += dt; this.clock += dt; this.tip += K.grow * dt * 1.6; this.fresh = false;
+    if (this.t > 3 && this.t - dt <= 3) for (const c of w.T.cops) if (c.order) c.order.v = 0;
     this.wasL = this.l; this.wasU = this.u;
     this.v = lerp(this.v0, this.speedAt(this.l), glide(this.t / R.pull, 0.4));
     const time = this.slow(this.l);
@@ -224,7 +229,7 @@ export class LoopTrack {
     if (!done) return true;
     // down: the same lane, the same speed, the same way it was pointing
     const gear = p.gear, rpm = p.rpm, rot = p.wheelRot, rr = p.wheelRotR;
-    p.placeAt(L.path!, L.s1, L.d + this.u, this.v); p.gear = gear; p.rpm = rpm; p.wheelRot = rot; p.wheelRotR = rr;
+    p.placeAt(L.path!, L.s1, L.d + this.u, this.v); p.slope = L.path!.sample(L.s1).slope; p.gear = gear; p.rpm = rpm; p.wheelRot = rot; p.wheelRotR = rr;
     this.end('landed'); this.since = LOOP.after.clear;
     this.on('land', this.gold);
     return false;

@@ -9,7 +9,8 @@ const MPH = 1 / 2.236936, D = Math.PI / 180;
 
 export const LOOP = {
   // ---- how rare (rare.ts)
-  odds: 25,                                // one run in this many may meet it, decided once as the run starts,
+  odds: 20,                                // one run in this many may meet it, decided once as the run starts (the road has no place for it in
+                                           // about a fifth of those: tests/pursuit-loop.mjs, one in 25 all told),
   heat: 5, held: 60,                       // and only once Heat 5 has been held this long. One a day at most (the Pacific day, as the gems')
   retry: 0.5,                              // s between looks for a place, once it is due
 
@@ -24,6 +25,7 @@ export const LOOP = {
     over: [[-10, 200], [-370, 25]],        // m round each in which nothing stands over it (a gantry, a bridge): from there on it is higher
     along: 40,                             // m between two places it tries
     lull: 18, rest: 8, spikes: 230,         // s the chase starts nothing new while it looks for its place, and s it goes on as ever after that; m free of spikes before the foot
+    aside: 3.7,                            // m from the ribbon's middle a unit beside or before you moves to as you drive on
     past: 14,                              // m: driven past it by this much, it is gone
     take: 2.9,                             // m either side of the lane's middle: the ribbon has you
     clear: 9,                              // s: the traffic keeps out of the lane while it stands there

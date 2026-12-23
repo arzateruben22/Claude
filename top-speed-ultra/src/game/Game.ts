@@ -5266,7 +5266,7 @@ export class Game {
   private loopFrame(dt: number) {
     const L = this.loop;
     if (!L.mode) return;
-    L.frame(this.paused ? 0 : dt, this.camera.far, 1 - this.env.daylight, !!this.style, REDUCED_MOTION, !this.attract && this.mode === 'survival' && !this.city);
+    L.frame(this.paused ? 0 : dt, this.camera.far, Math.max(1 - this.env.daylight, L.violet), !!this.style, REDUCED_MOTION, !this.attract && this.mode === 'survival' && !this.city);
     if (!this.paused) this.loopSound?.update();
   }
 

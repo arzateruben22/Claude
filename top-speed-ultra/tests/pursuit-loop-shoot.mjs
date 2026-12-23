@@ -1,6 +1,8 @@
 // The Golden Ribbon's pictures (owner-refs/briefs/pursuit-drops-2026-12-21.md section 2): it peels up from the freeway, the climb, the
 // loop from the seat and from behind, the corkscrew, the tower, the flight, the dive, the landing. A run started as a player starts it.
-//   GAME_HTML=<build> node tests/pursuit-loop-shoot.mjs <out dir> [retro|ultra] [390x844|844x390] [day|night] [car] [--reduced] [--only=a,b]
+//   GAME_HTML=<build> node tests/pursuit-loop-shoot.mjs <out dir> [retro|ultra] [390x844|844x390] [day|night] [car] [--reduced] [--only=a,b] [--memory]
+// --memory: no pictures: ten rides one after another from a run that is due one, and what the page holds after each: textures, geometries,
+// shader programs and the heap (collected first); and that the ribbon's own programs were there before it came.
 // Writes <out>/<preset>-<size>-<hour>-<n>-<name>.jpg and what each frame cost (draw calls and triangles with it and without) in a .json.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -8,10 +10,10 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 const GAME = path.resolve(process.env.GAME_HTML ?? 'dist/top-speed-ultra.html');
 const [out = 'tests/out/loop', preset = 'retro', size = '390x844', hour = 'night', car = 'rossini-gt'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const reduced = process.argv.includes('--reduced'), only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
+const memory = process.argv.includes('--memory'), reduced = process.argv.includes('--reduced'), only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const [w, h] = size.split('x').map(Number); mkdirSync(out, { recursive: true });
 const settings = { ...(preset === 'ultra' ? { quality: 'ultra', style: 'standard' } : { quality: 'low', style: 'retro' }), qualityChosen: true, v: 6, adaptive: false, density: 'moderate', time: hour, weather: 'clear', graphicsCheck: 'done', owner: true };
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--js-flags=--expose-gc', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 let code = 0;
 try {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
@@ -21,6 +23,7 @@ try {
   await page.goto(pathToFileURL(GAME).href);
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loading-screen'), null, { polling: 500 });
   await page.addStyleTag({ content: '.overlay:has(.panel.paused){display:none!important}' });
+  if (memory) await page.evaluate(() => { const L = window.__game.loop, begin = L.begin.bind(L); L.begin = (on, seed, still, look) => { begin(on, seed, still, look); if (on && !L.chosen) { L.chosen = true; L.ready(still, look); } }; });      // (this run is due one: made behind the loading screen as any such run's)
   await page.locator('.mode-cell.pursuit > [role="radio"]').first().evaluate((b) => b.click());
   await page.locator('.btn.primary.go').first().evaluate((b) => b.click());
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loading-screen,.loadbar'), null, { polling: 500 });
@@ -32,11 +35,31 @@ try {
     g.traffic.reseed(12); g.traffic.fill(g.view());
     Object.assign(g.pur, { t: 95, heat: 5, bust: 0, spawnT: 0, free: 99, under: 0 }); g.chase.setHeat(5); g.copTune(); g.chase.rules.waves = g.chase.rules.jets = false;
     (g.paused = false); g.fastForward(4, {}, 72); (g.paused = true);
+    window.loopRoom = () => { const r = g.renderer.info; return { textures: r.memory.textures, geometries: r.memory.geometries, programs: r.programs.length, heap: 0 }; }; window.loopBefore = window.loopRoom();
     if (!g.loopNow(520)) throw Error('no room for it');
     // (a drive's step and its frame's share of the picture together, for the pictures' stepped clock)
-    g.shootOn = (secs, stop) => { g.paused = false; for (let t = 0; t < secs && !(stop && stop()); t += 1 / 60) { g.fastForward(1 / 60, {}, 72); g.loopFrame(1 / 60); g.car.update(1 / 60, 1, g.phys, false, g.time, g.path); if (g.loop.pose(1, g.car.root)) g.car.root.updateMatrixWorld(true); g.updateCamera(1 / 60); } g.paused = true; };
+    g.shootOn = (secs, stop) => { g.paused = false; g.airShow.sky.level = 5; for (let t = 0; t < secs && !(stop && stop()); t += 1 / 60) { g.fastForward(1 / 60, {}, 72); g.loopFrame(1 / 60); g.car.update(1 / 60, 1, g.phys, false, g.time, g.path); if (g.loop.pose(1, g.car.root)) g.car.root.updateMatrixWorld(true); g.updateCamera(1 / 60); } g.paused = true; };
   });
   const shots = [];
+  if (memory) {
+    const frames = (n) => page.evaluate((n) => { window.loopF = window.__game.frames + n; }, n).then(() => page.waitForFunction(() => window.__game.frames >= window.loopF, null, { polling: 100 }));
+    const rows = [], before = await page.evaluate(() => window.loopBefore); let came = null;
+    for (let i = 0; i < 10; i++) {
+      await page.evaluate(() => { window.__game.shootOn(60, () => window.__game.loop.riding); }); await frames(2);
+      came ??= await page.evaluate(() => window.loopRoom());
+      for (const [k, x] of [['loop', 0.5], ['join', 0.5], ['gap', 0.5]]) { await page.evaluate(([k, x]) => { const g = window.__game, L = g.loop; g.shootOn(60, () => L.riding && L.l >= L.laid.where(k, x) || L.mode === 'gone'); }, [k, x]); await frames(2); }
+      await page.evaluate(() => { const g = window.__game; g.shootOn(60, () => !g.loop.riding); g.shootOn(1.5); }); await frames(3);
+      const end = await page.evaluate(() => window.__game.loop.log.at(-1).end);
+      // the next run: back to the same place on the road, everything of the ribbon let go and made again
+      await page.evaluate(() => { const g = window.__game, L = g.loop; g.paused = false; g.loop.off(); L.look.dispose(); L.look = null; L.laid = null; L.shapes[0] = L.shapes[1] = null; g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.fastForward(1, {}, 72); g.stream(4); g.paused = true; });
+      await page.waitForFunction(() => { const g = window.__game; g.stream(1); return g.roads.pending(g.phys.x, g.phys.z) === 0; }, null, { polling: 200 }); await frames(3);
+      rows.push({ end, ...await page.evaluate(() => { window.gc(); window.gc(); return { ...window.loopRoom(), heap: +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) }; }) }); console.log(i + 1, JSON.stringify(rows.at(-1)));
+      if (i < 9) await page.evaluate(() => { if (!window.__game.loopNow(520)) throw Error('no room'); });
+    }
+    console.log('programs before it came', before.programs, 'and on it', came.programs);
+    const a = rows[2], b = rows[9], ok = rows.every((r) => r.end === 'landed') && b.textures <= a.textures + 2 && b.geometries <= a.geometries + 8 && b.programs === a.programs && b.heap - a.heap < 6 && came.programs === before.programs && !errors.length;
+    writeFileSync(path.join(out, `${preset}-memory.json`), JSON.stringify({ before, came, rows, errors, ok }, null, 1)); console.log(ok ? 'memory: flat' : 'memory: NOT flat', errors.slice(0, 3)); await browser.close(); process.exit(ok ? 0 : 1);
+  }
   const shoot = async (name) => {
     if (only && !only.some((o) => name.startsWith(o))) return;
     const f0 = await page.evaluate(() => { const g = window.__game; g.hudT = 0; g.camBlend = 1; g.stream(1); return g.frames; });

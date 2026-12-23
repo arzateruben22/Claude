@@ -52,6 +52,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 if (ONLY.includes('rides')) {
   const bad = [], sum = { secs: [], jumpUp: 0, jumpDown: 0, turn: 0, roll: 0, pitch: 0, clear: 1e9, lane: 0, v: [], gems: [], units: [], late: 0, blockUp: 0, blockDown: 0, touches: 0, places: new Set(), end: 0 };
   let touches = 0; { const T = g.traffic, col = T.collide.bind(T); T.collide = (...a) => { const n = col(...a); touches += n; return n; }; }
+  g.car.root.rotation.order = 'YXZ';      // (as PlayerCar sets it: a stand-in here)
   const root = g.car.root, p = g.phys, fwd = root.position.clone(), up = root.position.clone(), fw = root.position.clone(), uw = root.position.clone();
   const t0 = performance.now(); let done = 0, skipped = 0;
   for (let i = ONE >= 0 ? ONE : 0; done < (ONE >= 0 ? 1 : N) && skipped < 60 * N; i++) {
@@ -86,8 +87,9 @@ if (ONLY.includes('rides')) {
     }
     const g1 = Q.log.at(-1), secs = n * DT, clear = Math.min(...T.cars.filter((c) => c.path === g.path && c.s > p.s - 3 && Math.abs(c.d - p.d) < 2.1).map((c) => c.s - p.s), 999), rel = Math.abs(wrap(p.psi - g.path.heading(p.s)));
     const offLane = Math.abs(p.d - G.d), landV = p.vx, clock = g.pur.t - at.t, h5 = g.pur.heat === 5;
-    // and driven on for three seconds by the lane follower: still going, still nothing touched
-    g.apLane = g1.lane; const hit0 = touches; let j2 = 0, afterT = ''; { let q = { x: p.x, z: p.z }; for (let q2 = 0; q2 < 360 && !g.over; q2++) { g.fastForward(DT, {}, 70); if (g.over) { const c = T.cars.filter((c) => c.path === g.path).sort((a, b) => Math.abs(a.s - p.s) - Math.abs(b.s - p.s))[0]; afterT = `${(q2 * DT).toFixed(2)} s at ${(p.vx * MPH).toFixed(0)} mph, d ${p.d.toFixed(1)}, lane's ${G.d.toFixed(1)}; ${c?.cop ? 'unit' : 'car'} v ${c?.v.toFixed(0)} d ${c?.d.toFixed(1)} lane ${c?.lane} of ${g.path.lanes} t ${c?.t.toFixed(2)} lean ${(c?.leanBy ?? 0).toFixed(1)}`; } j2 = Math.max(j2, Math.hypot(p.x - q.x, p.z - q.z) - p.vx * DT * 1.05); q = { x: p.x, z: p.z }; } }
+    // and driven on for three seconds by the lane follower, easing off as a driver does (with its brakes full on at 240 mph it drifts
+    // wide): still going, still nothing touched
+    g.apLane = g1.lane; const hit0 = touches; let j2 = 0, afterT = ''; { let q = { x: p.x, z: p.z }; for (let q2 = 0; q2 < 360 && !g.over; q2++) { g.fastForward(DT, {}, Math.max(70, landV - 14 * q2 * DT)); if (WHY && ONE >= 0 && q2 % 24 === 0) console.log(`  after ${(q2 * DT).toFixed(1)} s: ${(p.vx * MPH).toFixed(0)} mph, d ${p.d.toFixed(2)}, bend ${(1e4 * wrap(g.path.heading(p.s + 14) - g.path.heading(p.s - 14)) / 28).toFixed(1)}e-4, steer ${g.input.c.steer.toFixed(2)}, brake ${g.input.c.brake}, ${touches - hit0} touched, slope ${p.slope.toFixed(3)}`); if (g.over) { const c = T.cars.filter((c) => c.path === g.path).sort((a, b) => Math.abs(a.s - p.s) - Math.abs(b.s - p.s))[0]; afterT = `${(q2 * DT).toFixed(2)} s at ${(p.vx * MPH).toFixed(0)} mph, d ${p.d.toFixed(1)}, lane's ${G.d.toFixed(1)}; ${c?.cop ? 'unit' : 'car'} v ${c?.v.toFixed(0)} d ${c?.d.toFixed(1)} lane ${c?.lane} of ${g.path.lanes} t ${c?.t.toFixed(2)} lean ${(c?.leanBy ?? 0).toFixed(1)}`; } j2 = Math.max(j2, Math.hypot(p.x - q.x, p.z - q.z) - p.vx * DT * 1.05); q = { x: p.x, z: p.z }; } }
     const over = g.over, after = touches - hit0; g.chase.rules.waves = true; let unit = -1; for (let s = 3; s < 14 && !g.over && unit < 0; s += 0.25) { if (g.traffic.cops.some((c) => c.path === g.path && Math.abs(c.s - p.s) < 160)) unit = s; else g.fastForward(0.25, {}, 60); }
     const why = [];
     if (g1.end !== 'landed') why.push('ended ' + g1.end);
