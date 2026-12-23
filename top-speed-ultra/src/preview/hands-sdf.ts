@@ -456,7 +456,7 @@ export function flesh(f: Field, b: Bones) {
   const hyC = madd(madd(lerp3(base[3], mcp[3], 0.45), N, -9 * fem), R, -6 * fem);
   f.ell(hyC, sub(mcp[3], base[3]), N, 30 * fem, 11 * fem, 10.5 * fem, G_PALM, 9, 33);
   // thenar: the ball of the thumb, over its metacarpal
-  const thC = madd(madd(lerp3(cmc, tj[1], 0.45), R, -4 * fem), tn, -6 * fem);
+  const thC = madd(madd(lerp3(cmc, tj[1], 0.45), R, -4 * fem), tn, (f.steady ? -7.5 : -6) * fem);
   f.ell(thC, t0, tn, 24 * fem, 12.5 * fem, 14.5 * fem, G_PALM, 10, 34);
   // first dorsal interosseous: the muscle between thumb and index on the back of the hand
   // (full when the thumb is drawn in to grip: it fills the hollow between the index knuckle and the thumb)
@@ -477,7 +477,7 @@ export function flesh(f: Field, b: Bones) {
     f.ell(c0, sub(a1, a0), N, len(sub(a1, a0)) * 0.55, W.groove.ry * fem, W.groove.rz * fem, G_PALM, W.groove.k, 39);
   }
   // the web of the thumb, and the adductor under it
-  f.ell(madd(lerp3(lerp3(mcp[0], base[0], 0.3), lerp3(tj[1], tj[2], W.add.at), 0.5), N, W.add.n * fem), sub(tj[1], mcp[0]), N, len(sub(tj[1], mcp[0])) * 0.5, W.add.ry * fem, W.add.rz * fem, G_PALM, W.add.k, 37);
+  f.ell(madd(lerp3(lerp3(mcp[0], base[0], 0.3), lerp3(tj[1], tj[2], f.steady ? 0.3 : W.add.at), 0.5), N, W.add.n * fem), sub(tj[1], mcp[0]), N, len(sub(tj[1], mcp[0])) * 0.5, W.add.ry * fem, W.add.rz * fem, G_PALM, W.add.k, 37);
   // the wrist and the forearm, a flattened section that rounds out toward the elbow, with its muscle bellies
   const segs = d.forearm, Lf = d.foreLen;
   // one tube from the wrist to the elbow whose section rounds out as it goes (a chain of tubes made rings where they
@@ -509,9 +509,12 @@ export function flesh(f: Field, b: Bones) {
 
   // ---- fingers
   for (let i = 0; i < 4; i++) addDigit(f, digits[i], G_FINGER + i, 3.2, 1);
-  addDigit(f, digits[4], G_THUMB, 2.4, 1);
+  if (f.steady) addThumb(f, digits[4], Math.min(1, d.tendon / 2.2)); else addDigit(f, digits[4], G_THUMB, 2.4, 1);
+  // (the moulded hands: its root runs on into the wrist, no round end standing off the hand)
+  if (f.steady) f.cone(madd(madd(madd(wrist, fd, 4), fl, d.wrist[0] * 0.42), fu, -4 * fem), madd(cmc, tn, -4.5 * fem), 10.5 * fem, 9.6 * fem, N, 1, 1.1, G_PALM, 14, 61);
   // the thumb's metacarpal, padded
-  f.cone(madd(cmc, tn, -2), madd(tj[1], tn, -1), 10.5 * fem, 9.8 * fem, tn, 1, 1.06, G_THUMB, 6, 60);
+  if (f.steady) f.cone(madd(cmc, tn, -3.4 * fem), madd(tj[1], tn, -2.6 * fem), 9.2 * fem, 7.8 * fem, tn, 1, 1.12, G_THUMB, 6, 60);
+  else f.cone(madd(cmc, tn, -2), madd(tj[1], tn, -1), 10.5 * fem, 9.8 * fem, tn, 1, 1.06, G_THUMB, 6, 60);
 }
 
 /** how well the last thumb solve met its targets (0 = all of them), for the pose tools */
@@ -802,6 +805,29 @@ function addDigit(f: Field, g: Digit, group: number, k: number, slim: number, kc
   // the fingertip's pulp, fuller than the nail bed
   const a2 = J[2], d2 = g.dirs[2], u2 = g.dorsal[2], L2 = len(sub(J[3], a2));
   f.ell(madd(madd(a2, d2, L2 * 0.56), u2, -g.palm[2] * 0.42), d2, u2, L2 * 0.40, g.palm[2] * 0.38, hw[2] * 0.74, group, k * 1.2, 110);
+}
+
+// The moulded hands' thumb (hands-live.ts; owner, 2026-12-23, "Both thumbs need to be fixed"): a waist between its two joints, the end
+// joint a little wide, a broad flattened pad past it, then narrowing all the way to a rounded tip. Cut as sections along its two bones,
+// each [share of the bone, half width, back, pad], run together almost hard so no bead stands at a section. `bony`: how much its joints show.
+function addThumb(f: Field, g: Digit, bony: number) {
+  const [w1, w2] = [g.halfW[1], g.halfW[2]], [d1, d2] = [g.dors[1], g.dors[2]], [p1, p2] = [g.palm[1], g.palm[2]];
+  const cut: [number, number, number, number, number][] = [
+    [1, 0, w1 * (0.94 + 0.06 * bony), d1 * (0.74 + 0.16 * bony), p1], [1, 0.5, w1 * (0.93 - 0.05 * bony), d1 * 0.92, p1 * 0.9], [2, 0, w1 * (0.92 + 0.02 * bony), d1 * 0.95, p1 * 0.88],
+    [2, 0.4, w2 * 0.98, d2 * 0.98, p2 * 0.98], [2, 0.7, w2 * 0.89, d2 * 0.88, p2 * 0.86], [2, 1, w2 * 0.62, d2 * 0.66, p2 * 0.62],
+  ];
+  const at = cut.map(([b, t, w, d, p], i) => {
+    const J = g.joints[b], L = len(sub(g.joints[b + 1], J)), r = (d + p) / 2, up = b === 2 && t === 0 ? norm(add(g.dorsal[1], g.dorsal[2])) : g.dorsal[b];
+    return { c: madd(madd(J, g.dirs[b], L * t - (i === cut.length - 1 ? r * 0.98 : 0)), up, (d - p) / 2), r, w: w / r };
+  });
+  for (let i = 0; i < at.length - 1; i++) f.cone(at[i].c, at[i + 1].c, at[i].r, at[i + 1].r, g.dorsal[i < 2 ? 1 : 2], 1, at[i].w, G_THUMB, i ? 0.9 : 3, 100 + i, at[i + 1].w);
+  // the end joint's own ridge across its back, and the pad: broad, flat, on the side that holds
+  const L2 = len(sub(g.joints[3], g.joints[2])), s = Math.min(1, g.flex[2] / 40);
+  f.ell(madd(madd(g.joints[2], g.dorsal[1], d1 * (0.4 + 0.22 * bony)), g.dirs[1], -1.6), g.dirs[1], g.dorsal[1], w1 * 0.7, d1 * (0.26 + 0.1 * s) * (0.5 + 0.5 * bony), w1 * 0.7, G_THUMB, 5, 122);
+  f.ell(madd(madd(g.joints[2], g.dirs[2], L2 * 0.5), g.dorsal[2], -p2 * 0.4), g.dirs[2], g.dorsal[2], L2 * 0.36, p2 * 0.5, w2 * 0.86, G_THUMB, 3.4, 110);
+  // the folds of skin the nail is set between, along its two sides
+  const l = cross(g.dirs[2], g.dorsal[2]), n0 = L2 - 2.8 - g.nail.len, hw = g.nail.width / 2;
+  for (const q of [-1, 1]) f.cone(madd(madd(madd(g.joints[2], g.dirs[2], n0 - 0.6), l, q * hw * 1.05), g.dorsal[2], d2 * 0.66), madd(madd(madd(g.joints[2], g.dirs[2], L2 - 4.5), l, q * hw * 0.98), g.dorsal[2], d2 * 0.46), 0.9, 0.7, g.dorsal[2], 1, 1, G_THUMB, 2.2, q < 0 ? 111 : 112);
 }
 
 // ------------------------------------------------------------------------------------------------ measurements

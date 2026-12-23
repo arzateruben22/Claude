@@ -18,7 +18,7 @@ import type { DriverLook } from '../../game/drivers';
 import type { DriverArms, HandPose } from '../../preview/hands';
 import { armRoom, ROOM_SHOULDER } from '../../preview/hands';
 import { reach } from '../../preview/hands-sdf';
-import { EYE, GRIP, WHEEL_AT, WHEEL_TILT, RIM_R, THIN_RIM, rimAt, rimA, rimB } from '../../preview/spec';
+import { EYE, GRIP, WHEEL_AT, WHEEL_TILT, RIM_R, THIN_RIM, HALO_GRIP, rimAt, rimA, rimB } from '../../preview/spec';
 import { RIM as SCAR_RIM, GRIP_U as SCAR_GRIP_U } from '../../preview/scarlatta-wheel';
 import { sunUniform, armRotUniform, worldUniform, withSunShade, SUN_PTS } from '../../preview/hands-sun';
 import { patch } from '../../preview/car-kit';
@@ -33,7 +33,7 @@ import type { FaceId } from './faces';
 import { laced, lunaWears, mulc, put, rgb, SKIN_V, TONES } from './luna-cloth';
 import { KIND, lunaTile, PLAIN_UV } from './luna-paint';
 import { HANDS, type RealHandsId } from './real-hands';
-import { boneOf, heldHand, heldOf, movingHand, roundOf, type HandPoints, type MoveKey } from './wheel-hands';
+import { boneOf, heldHand, heldOf, movingHand, roundOf, type HandPoints, type MoveKey, type RimKind } from './wheel-hands';
 import { ring, RING_DRIVE } from '../../preview/hands-rings';
 
 /** what each arm wears, from a character's sheet (or, without a character, the archetype's look) */
@@ -133,8 +133,8 @@ export interface BlockyArmsOptions {
   quality?: 'phone' | 'high';
   /** a close door: hands.ts HandsOptions.room */
   room?: number;
-  /** the rim the hands close round: the shared one (spec.ts rimAt), the Rovente's own, or the Vespera's thin round one */
-  rim?: 'shared' | 'scarlatta' | 'thin';
+  /** the rim the hands close round: the shared one (spec.ts rimAt), the Rovente's own, the Vespera's thin round one, or the Halo's two open grips */
+  rim?: RimKind;
   /** Pull the raised elbow down beside the Rossini's analogue cluster. */
   roundTach?: boolean;
 }
@@ -158,6 +158,13 @@ function thinRim(): Rim {
   const at = sharedRim();
   return (s) => { const r = at(s), a = Math.atan2(r.n.y, r.n.x); r.p.set(Math.cos(a) * RIM_R, Math.sin(a) * RIM_R, 0); r.a = r.b = THIN_RIM; return r; };
 }
+/** the OC Halo's open yoke: the same thin round grip, drawn in a little and rounded off at each end (preview/cockpit-halo.ts gripAt, gripR) */
+function haloRim(): Rim {
+  const at = sharedRim(), G = HALO_GRIP, st = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, end = (d: number, l: number) => Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, Math.max(0, d / l))) ** 2));
+  return (s) => { const r = at(s), a = Math.atan2(r.n.y, r.n.x), up = st(G.hold[1], G.to, a), low = st(G.hold[0], G.from, a), R = RIM_R - 0.011 * up * up - 0.012 * low; r.p.set(Math.cos(a) * R, Math.sin(a) * R, 0.002 * up);
+    r.a = r.b = Math.max(0.0004, (THIN_RIM - 0.0012 * st(G.hold[1], G.hold[1] + 0.02, a) + 0.0008 * st(G.hold[0], -0.3, a)) * Math.min(end(a - G.from, 0.07), end(G.to - a, 0.055))); return r; };
+}
+const rimFor = (kind?: RimKind): Rim => kind === 'scarlatta' ? scarlattaRim() : kind === 'thin' ? thinRim() : kind === 'halo' ? haloRim() : sharedRim();
 function scarlattaRim(): Rim {
   // f: the share of the loop clockwise from twelve; the right grip's middle at GRIP_U / 2, toward twelve is down in f
   let len = 0;
@@ -173,8 +180,8 @@ function scarlattaRim(): Rim {
 }
 
 /** a rim as the realistic hands take it (preview/hands-wheel.ts), in millimetres */
-export function rimOf(kind: 'shared' | 'scarlatta' | 'thin'): RimG {
-  const r = kind === 'scarlatta' ? scarlattaRim() : kind === 'thin' ? thinRim() : sharedRim(), mm = (v: THREE.Vector3, k = 1): V3 => [v.x * k, v.y * k, v.z * k];
+export function rimOf(kind: RimKind): RimG {
+  const r = rimFor(kind), mm = (v: THREE.Vector3, k = 1): V3 => [v.x * k, v.y * k, v.z * k];
   return rimTable((s) => { const q = r(s / 1000); return { p: mm(q.p, 1000), t: mm(q.t), n: mm(q.n), a: q.a * 1000, b: q.b * 1000, roll: q.roll }; });
 }
 
@@ -193,7 +200,7 @@ const wheelToCar = (w: THREE.Vector3) => w.clone().applyQuaternion(qTilt).add(WH
 export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const t0 = performance.now();
   const look = o.look, high = (o.quality ?? 'high') === 'high', room = o.room;
-  const rim = o.rim === 'scarlatta' ? scarlattaRim() : o.rim === 'thin' ? thinRim() : sharedRim();
+  const rim = rimFor(o.rim);
   const k = Math.sqrt(look.scale);                    // (the female presentation's hands and arms a little smaller)
   // (the fist's blocks are cut along the rim finely enough to follow its bend, across it enough to keep a vertex near
   // where each inner face touches the leather)

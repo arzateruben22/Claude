@@ -59,7 +59,7 @@ function addNail(A: Pick<Anatomy, 'field' | 'digits'>, g: Digit, female: boolean
     const row: { p: V3; n: V3; s: number; w: number }[] = [];
     // outline: a rounded base, straight sides, and a rounded (female: oval) free edge
     const e0 = Math.min(1, (s - s0) / (Ln * 0.34)), base = rounded ? 0.4 + 0.6 * Math.sqrt(Math.max(0, 1 - (1 - e0) ** 2)) : 0.78 + 0.22 * Math.min(1, Math.sqrt(Math.max(0, (s - s0) / 2.6)));
-    let hw = (Wn / 2) * base * (rounded && thumb ? 1.14 : 1);
+    let hw = (Wn / 2) * base;
     if (s > sh) {
       const e = (s - sh) / (Fe + (female ? 0.4 : 0.9));
       // the female free edge an oval (no square corners), the male one a short rounded rim

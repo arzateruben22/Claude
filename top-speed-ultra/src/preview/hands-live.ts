@@ -35,7 +35,7 @@ export function dimsOf(s: HandShape): Dims & { nailW: number[] } {
     nail: m.nail.map((x) => x * s.nail.length), nailFree: s.nail.free,
     foreK: s.fore ? 4 : 16,
     forearm: m.forearm.map(([a, b], i) => { const k = (WR + (1 - WR) * i / 4) * (s.fore ?? 1); return [a * W * k, b * D * k] as [number, number]; }),
-    nailW: [11.0, 11.6, 10.8, 9.2, 13.6].map((x) => x * F * tp[2] * s.nail.width),
+    nailW: [...[11.0, 11.6, 10.8, 9.2].map((x) => x * F * tp[2] * s.nail.width), m.thumb.halfW[2] * F * tp[2] * 2 * 0.74],   // (the thumb's: well inside its own width)
   };
 }
 
@@ -105,7 +105,7 @@ export function mixed(a: Bones, b: Bones, t: number): Bones {
 
 /** the anatomy over a pose's bones, as a field in H */
 export function fieldOf(b: Bones, rim?: (x: number, y: number, z: number) => number, cut = 1e4): Field {
-  const f = new Field(); f.kFF = 0.8; f.kWeb = 3.4; f.kThumb = 7; f.steady = true; f.rim = !!rim; if (rim) f.rimD = rim;
+  const f = new Field(); f.kFF = 0.8; f.kWeb = 3.4; f.kThumb = 5; f.steady = true; f.rim = !!rim; if (rim) f.rimD = rim;
   flesh(f, b);
   const c = madd(b.wrist, b.fd, cut); f.cap = [c[0], c[1], c[2], b.fd[0], b.fd[1], b.fd[2]]; f.finalize();
   return f;
@@ -173,7 +173,7 @@ function carve(f: Field, fem: number, h: number, cut = CUT, fd: V3 = P0) {
 /** what the skin is at a place on a pose's hand: how red, how much palm, and the nearest joint's folds (HandMesh) */
 function skinAt(b: Bones, fem: number) {
   const joints: { p: V3; ax: V3; up: V3; r: number; s: number; kind: number }[] = [];
-  b.digits.forEach((g, gi) => { for (let k = gi === 4 ? 1 : 0; k < 3; k++) joints.push({ p: g.joints[k], ax: norm(add(k ? g.dirs[k - 1] : gi < 4 ? norm(sub(b.mcp[gi], b.base[gi])) : g.dirs[0], g.dirs[k])), up: norm(add(k ? g.dorsal[k - 1] : N0, g.dorsal[k])), r: g.halfW[k] + 4, s: gi === 4 ? (k === 2 ? 0.95 : 0.45) : k === 1 ? 1 : k === 2 ? 0.75 : 0.45, kind: k === 0 || (gi === 4 && k === 1) ? 1 : 0 }); });
+  b.digits.forEach((g, gi) => { for (let k = gi === 4 ? 1 : 0; k < 3; k++) joints.push({ p: g.joints[k], ax: norm(add(k ? g.dirs[k - 1] : gi < 4 ? norm(sub(b.mcp[gi], b.base[gi])) : g.dirs[0], g.dirs[k])), up: norm(add(k ? g.dorsal[k - 1] : N0, g.dorsal[k])), r: g.halfW[k] + 4, s: gi === 4 ? (k === 2 ? 0.7 : 0.12) : k === 1 ? 1 : k === 2 ? 0.75 : 0.45, kind: k === 0 || (gi === 4 && k === 1) ? 1 : 0 }); });
   const tips = b.digits.map((g) => g.joints[3]);
   return (p: V3, nn: V3) => {
     // ---- what it is made of

@@ -56,15 +56,15 @@ export const HANDS: Record<RealHandsId, RealHands> = {
     // no two the same, never two at one joint, and never two stones side by side that would knock. The thumb, the first finger (both
     // its bones) and the second are what a driver sees of her own hands all day, so that is where most of them are
     rings: [
-      { hand: 'R', finger: 4, at: 0.84, kind: 'eternity', wide: 3.6, thick: 1.6, metal: PALE, stone: 1.75 },
-      { hand: 'R', finger: 0, at: 0.4, kind: 'solitaire', wide: 2, thick: 1.4, metal: PALE, stone: 3.9 },
-      { hand: 'R', finger: 0, joint: 1, at: 0.5, kind: 'band', wide: 2.6, thick: 1.2, metal: GOLD },
-      { hand: 'R', finger: 1, at: 0.54, kind: 'trio', wide: 2, thick: 1.3, metal: GOLD, stone: 2.2 },
-      { hand: 'L', finger: 4, at: 0.84, kind: 'twist', wide: 4, thick: 1.8, metal: GOLD },
-      { hand: 'L', finger: 0, at: 0.4, kind: 'halo', wide: 2, thick: 1.4, metal: GOLD, stone: 2.7 },
-      { hand: 'L', finger: 0, joint: 1, at: 0.5, kind: 'spaced', wide: 2.2, thick: 1.2, metal: PALE, stone: 1.5 },
-      { hand: 'L', finger: 1, at: 0.52, kind: 'knife', wide: 3, thick: 1.6, metal: GOLD },
-      { hand: 'L', finger: 2, at: 0.36, kind: 'band', wide: 3.4, thick: 1.3, metal: PALE },
+      { hand: 'R', finger: 4, at: 0.52, kind: 'eternity', wide: 4.39, thick: 1.89, metal: PALE, stone: 2.19 },
+      { hand: 'R', finger: 0, at: 0.4, kind: 'solitaire', wide: 2.44, thick: 1.65, metal: PALE, stone: 4.88 },
+      { hand: 'R', finger: 0, joint: 1, at: 0.5, kind: 'band', wide: 3.17, thick: 1.42, metal: GOLD },
+      { hand: 'R', finger: 1, at: 0.54, kind: 'trio', wide: 2.44, thick: 1.53, metal: GOLD, stone: 2.75 },
+      { hand: 'L', finger: 4, at: 0.52, kind: 'twist', wide: 4.88, thick: 2.12, metal: GOLD },
+      { hand: 'L', finger: 0, at: 0.4, kind: 'halo', wide: 2.44, thick: 1.65, metal: GOLD, stone: 3.38 },
+      { hand: 'L', finger: 0, joint: 1, at: 0.5, kind: 'spaced', wide: 2.68, thick: 1.42, metal: PALE, stone: 1.88 },
+      { hand: 'L', finger: 1, at: 0.52, kind: 'knife', wide: 3.66, thick: 1.89, metal: GOLD },
+      { hand: 'L', finger: 2, at: 0.36, kind: 'band', wide: 4.15, thick: 1.53, metal: PALE },
     ],
   },
   chad: {

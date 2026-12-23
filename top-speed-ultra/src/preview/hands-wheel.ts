@@ -54,7 +54,7 @@ export interface GripSpec {
   cup: [number, number, number, number]; line: number; conv: [number, number, number, number];
   squeeze: number;
   /** the thumb: where its tip rests (section angle, deg), how far past the index knuckle along the rim (mm) */
-  thumb: { phi: [number, number]; dx: number };
+  thumb: { phi: [number, number]; dx: number; /** how its last bone runs: 90 along the rim, less across it toward the hub (deg); how far its end joint bends (deg) */ psi: number; bend: number; /** how far its root may lie from where anatomy has it: up the arm, toward the thumb, out of the back, and how much shorter its first bone reaches (mm, each from and to) */ box?: number[][]; /** how far its knuckle keeps from the first finger's own bone in the palm, so the web between them is open (mm) */ web?: number; /** how high its knuckle stands off the leather (mm) */ high?: number };
   /** the first finger not closed round the rim but laid along it toward twelve, as a light hand's is: how much its joints turn with the rim, how far it opens toward the thumb (deg) */
   index?: { turn: number; open: number };
   /** the second finger likewise */
@@ -64,7 +64,16 @@ export interface GripSpec {
   /** the hand moved along the rim (mm, toward twelve) */
   along?: number;
 }
-export const GRIP_SPEC: GripSpec = { alpha: 28, slant: 50, roll: -10, lift: 13, reach: 20, cup: [4, 2, 6, 12], line: 0.55, conv: [2, 0, -3, -5], squeeze: 5, thumb: { phi: [100, 128], dx: 12 }, root: 0.15, twist: 40 };
+export const GRIP_SPEC: GripSpec = { alpha: 28, slant: 50, roll: -10, lift: 13, reach: 20, cup: [4, 2, 6, 12], line: 0.55, conv: [2, 0, -3, -5], squeeze: 5, thumb: { phi: [94, 106], dx: 26, psi: 76, bend: 22, web: 20, high: 14 }, root: 0.15, twist: 40 };
+
+/** how each holds a wheel: his hand closed round it; hers lighter and further round toward her, the first two fingers laid along the rim toward twelve, so her rings face her. Both thumbs lie over its near face, pad down, pointing along it, in and up a little */
+export const HOLD: Record<'luna' | 'chad', GripSpec> = { luna: { ...GRIP_SPEC, alpha: 50, reach: 4, slant: 60, index: { turn: 0, open: 15 }, middle: { turn: 0, open: 8 }, thumb: { phi: [97, 110], dx: 30, psi: 80, bend: 20, web: 25, high: 18 } }, chad: GRIP_SPEC };
+/** ... and what is different on a rim: her hand a little further out where the rim is slim, so her thumb has room to lie along it; all her fingers round the OC Halo's open grip, which ends before a finger laid along it would */
+const ON_RIM: Partial<Record<string, Partial<GripSpec>>> = {
+  'luna scarlatta': { alpha: 42, reach: 6, thumb: { ...HOLD.luna.thumb, high: 20 } }, 'luna thin': { alpha: 44, reach: 8, thumb: { ...HOLD.luna.thumb, high: 22 } },
+  'luna halo': { alpha: 36, reach: 14, slant: 54, index: undefined, middle: undefined, thumb: { ...HOLD.luna.thumb, high: 18 } },
+};
+export const holdOf = (id: 'luna' | 'chad', rim: string): GripSpec => ({ ...HOLD[id], ...ON_RIM[`${id} ${rim}`] });
 
 export interface Grip { bones: Bones; /** the hand's frame in G: its origin (the wrist) and axes x (thumb side), y (back), z (arm) */ o: V3; ax: [V3, V3, V3]; score: number; q: number[]; terms: Record<string, number> }
 
@@ -121,16 +130,21 @@ export function gripped(hand: LiveHand, rim: RimG, how: GripSpec, eye: V3, pin?:
       const clash = Math.max(0, hw[1] + ix.halfW[0] - 2.5 - Math.min(segS(m, ip, ix.joints[0], ix.joints[1]), segS(m, ip, ix.joints[1], ix.joints[2]), segS(ip, ti.p, ix.joints[1], ix.joints[2]), segS(ip, ti.p, ix.joints[0], ix.joints[1]), segS(ip, ti.p, base[0], mcp[0]), segS(m, ip, base[0], mcp[0]) + 1));
       let sink = 0; for (const t of [0.4, 0.7]) sink += Math.max(0, tp[2] - sq - 1 - sd(lerp3(ip, ti.p, t))); for (const t of [0, 0.35, 0.7, 1]) sink += Math.max(0, tp[1] - sq * 0.5 - sd(lerp3(m, ip, t))); for (const t of [0.6, 1]) sink += Math.max(0, tp[0] - sq * 0.5 - sd(lerp3(C, m, t)));
       const nail = dot(u2, norm(sub(eye, ti.p))), web = segD(m, base[0], mcp[0]);
-      const s = how.root * Math.hypot(c0, c1, c2) + 0.04 * c3 + 0.05 * Math.abs(fM - 35) + 0.4 * Math.max(0, fM - 50) + 0.3 * Math.abs(fI - 16) + Math.max(0, tw - how.twist) * (fI > 6 && fM > 6 ? 0.6 : 0) + 4 * Math.max(0, -dot(u0, Nn) - 0.2) + 8 * Math.max(0, 0.45 - nail) + 3 * sink + 2 * clash + Math.max(0, 21 * fem - web) + 0.5 * Math.abs(dx - how.thumb.dx) + 0.25 * Math.max(0, hM - 17 * fem);
+      const s = how.root * Math.hypot(c0, c1, c2) + 0.04 * c3 + 0.05 * Math.abs(fM - 35) + 0.4 * Math.max(0, fM - 50) + 0.5 * Math.abs(fI - how.thumb.bend) + 1.2 * Math.max(0, how.thumb.bend - 7 - fI) + 0.4 * Math.abs(psi - how.thumb.psi) + Math.max(0, tw - how.twist) * (fI > 6 && fM > 6 ? 0.6 : 0) + 4 * Math.max(0, -dot(u0, Nn) - 0.2) + 8 * Math.max(0, 0.45 - nail) + 3 * sink + 2 * clash + 2 * Math.max(0, (how.thumb.web ?? 24) * fem - web) + 0.5 * Math.abs(dx - how.thumb.dx) + 0.9 * Math.max(0, Math.abs(hM - (how.thumb.high ?? 16) * fem) - 2);
       if (!best || s < best.s) best = { j: [C, m, ip, ti.p], d: [d0, d1, d2], u: [u0, u1, u2], s, q, f: [0, fM, fI], t: { fM, fI, tw, sink, clash, nail, web, hM } };
     }
   };
   if (pin) tryAt(pin);
   if (!best) {
-    const G = how.thumb, box = [[-12, 14], [-10, 10], [-15, 1], [0, 14]], th = (b: number[]) => [b[0], (b[0] + b[1]) / 2, b[1]], cl = (v: number, i: number) => Math.max(box[i][0], Math.min(box[i][1], v));
-    for (const c0 of th(box[0])) for (const c1 of th(box[1])) for (const c2 of th(box[2])) for (const c3 of [0, 7, 14]) for (let dx = G.dx - 9; dx <= G.dx + 9; dx += 6) for (let pt = G.phi[0]; pt <= G.phi[1]; pt += 10) for (let psi = 55; psi <= 115; psi += 15) for (const incl of [0, 12, 24]) tryAt([dx, pt, psi, incl, c0, c1, c2, c3]);
-    // (then down the hill from the best: each number tried a step either way, the step halved)
-    for (let hh = 4; hh > 0.3; hh /= 2) for (let k = 0; k < 6; k++) { const s0 = (best as Sol | null)?.s ?? 1e9; if (!best) break; for (let i = 0; i < 8; i++) for (const g of [-hh, hh]) { const q = (best as Sol).q.slice(); q[i] += g; if (i > 3) q[i] = cl(q[i], i - 4); if (i === 1) q[1] = Math.max(G.phi[0], Math.min(G.phi[1], q[1])); if (i === 3) q[3] = Math.max(0, q[3]); tryAt(q); } if ((best as Sol).s >= s0 - 1e-3) break; }
+    const starts = new Map<string, Sol>(), G = how.thumb, box = how.thumb.box ?? [[-6, 6], [-3, 6], [-7, 5], [0, 6]], th = (b: number[]) => [b[0], (b[0] + b[1]) / 2, b[1]], cl = (v: number, i: number) => Math.max(box[i][0], Math.min(box[i][1], v));
+    for (const c0 of th(box[0])) for (const c1 of th(box[1])) for (const c2 of th(box[2])) for (const c3 of th(box[3])) for (let dx = G.dx - 9; dx <= G.dx + 9; dx += 6) for (let pt = G.phi[0]; pt <= G.phi[1]; pt += 10) for (let psi = 40; psi <= 115; psi += 15) for (const incl of [0, 12, 24]) { best = null; tryAt([dx, pt, psi, incl, c0, c1, c2, c3]); const b = best as Sol | null; if (b) { const k = `${dx},${pt},${psi},${c0},${c1},${c2}`, o = starts.get(k); if (!o || b.s < o.s) starts.set(k, b); } }
+    // (then down the hill from each of the best dozen places that are not neighbours: each number tried a step either way, the step halved)
+    const from: Sol[] = []; for (const c of [...starts.values()].sort((a, b) => a.s - b.s)) { if (from.length > 11) break; if (from.every((o) => Math.abs(o.q[0] - c.q[0]) > 6 || Math.abs(o.q[1] - c.q[1]) > 9 || Math.abs(o.q[2] - c.q[2]) > 14 || Math.abs(o.q[4] - c.q[4]) + Math.abs(o.q[5] - c.q[5]) + Math.abs(o.q[6] - c.q[6]) > 11)) from.push(c); }
+    let top: Sol | null = null; for (const f of from) {
+      best = f; for (let hh = 4; hh > 0.3; hh /= 2) for (let k = 0; k < 6; k++) { const s0 = (best as Sol).s; for (let i = 0; i < 8; i++) for (const g of [-hh, hh]) { const q = (best as Sol).q.slice(); q[i] += g; if (i > 3) q[i] = cl(q[i], i - 4); if (i === 1) q[1] = Math.max(G.phi[0], Math.min(G.phi[1], q[1])); if (i === 3) q[3] = Math.max(0, q[3]); tryAt(q); } if ((best as Sol).s >= s0 - 1e-3) break; }
+      if (!top || (best as Sol).s < top.s) top = best as Sol;
+    }
+    best = top;
   }
   if (!best) throw new Error('hands: no thumb place on this rim');
   const bt = best as Sol;

@@ -29,6 +29,9 @@ export const rimA = (a: number) => 0.0185 + 0.006 * gripBulge(a);
 export const rimB = (a: number) => 0.0235 + 0.006 * gripBulge(a);
 // the OC Vespera's thin wood rim, round in section: its half-thickness
 export const THIN_RIM = 0.0135;
+// the OC Halo's yoke (cockpit-halo.ts): two open, round, upright grips on the shared wheel's circle, each over by the angles `from` and
+// `to` (radians from three o'clock, the right hand's); between `hold`'s two it is the thin rim
+export const HALO_GRIP = { from: -0.74, to: 1.11, hold: [0.1, 0.985] as const };
 // where the hands hold the rim (degrees, same convention as rimAt), and the shoulders the arms come from (car frame)
 export const GRIP = {
   left: { deg: 148, shoulder: new THREE.Vector3(-0.6, 0.88, 0.24) },
