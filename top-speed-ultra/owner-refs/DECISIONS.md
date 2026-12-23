@@ -2323,6 +2323,10 @@ gems (bought or earned) or earned free; not a direct gem price. No guarantee (th
 Owner, verbatim, on the second thumbs (`owner-refs/images/hands-2026-12-23/thumbs-round-2.jpg`): "Thumbs still need to be better". Luna and the
 hands do not go live until they say yes to new pictures.
 
+## 2026-12-23, ~1:03 PM PT: the OC Halo, keep going
+Owner, verbatim, after asking "What's the OC halo ?" and seeing its pictures (showroom, hovering, driver's seat): "Okay yea forsure keep
+rendering it". So the look is liked and the work goes on; it still gets shown finished before it goes live.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
