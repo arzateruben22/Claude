@@ -147,7 +147,7 @@ test('successful photo only, all ten live goal ids, one completion per event key
   assert.deepEqual(labels(), ['photo','photo']);
   assert.notEqual(events[0].key,events[1].key);
   const g = readFileSync('src/game/Game.ts','utf8');
-  assert.match(g,/h > P\.heat\) \{\s+if \(this\.manualPlay && view\.v > 0\) played\('heat'\)/);
+  assert.match(g,/if \(went > 0 && this\.manualPlay && view\.v > 0\) played\('heat'\)/);   // (went: the heat rose this step)
   assert.match(g,/if \(this\.manualPlay\) played\('escape'\);\s+this.ev.toast\('Lost the tail'/);
   assert.match(g,/pr\.venueEnter\(id\);\s+if \(!this.deviceRun && !this.attract\) played\(id\)/);
   for (const id of ['lot57','stoppage','heat','escape','darts','pool','exit','clean']) played(id);
