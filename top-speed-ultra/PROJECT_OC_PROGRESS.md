@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## v99: what is in it and how it was checked · 2026-12-22 PT · `claude/v99-try` merged into `claude/pursuit-one` (933795d48)
+
+**In it:** the neon HUD and menus; the hotter Pursuit; the Founder Edition's flames, steering wheel emblem and 333 limit; Ultra as an add-on ($9.99, test mode);
+the OC Vespera with its own cockpit; opening doors; a more varied crowd; four new outfits; The Schefller and its corner sign from the road.
+**First update as three files** (index.html, game.js, parts.js; 17,355,597 bytes in one file, over the 16,777,216 limit).
+
+**Run on the exact release build:** boot + pursuit 48/48, store group 35/35, cops-robbers 17/17, ultra-addon-page 16/16, vv-title 14/14, transitions,
+menu-layers 30/30 upright and 30/30 sideways; both three-file pages open without page errors.
+**Run on the same game code by the Pursuit chat (b44d905a):** see its entry below. **On the builds just before:** the neon chat's list, phone-budget, traffic-deadlock 14/14, ultra-loss, founder-fire.
+**Known, not fixed:** garage car pictures slightly soft (menu-cars-hd 8/10; new with the neon menus); about 50 MB kept after each Diamond Boulevard trip (v98 too);
+phone "no canvas memory left" 0.143 against 0.15; anaheim-park's frame time. One black menu picture after Reload, never explained, 0 of 16 since. **Not run:** the whole suite in one go; a real iPhone.
+**Live 7:47 PM PT**, both links: main version `1797997657-4e5c`, Vega & Vinnie's direct `1797997660-458c`.
+
 ## The hotter Pursuit, finished · 2026-12-22 PT · `claude/pursuit-show-2026-12-22` (rules and tuning: `claude/pursuit-crazier-2026-12-21`)
 
 **What it is:** the heat is a bar that fills with good driving, Heat 5 in under a minute, then hold it. Spike strips for hiding (four tyres gone for 4 s, never

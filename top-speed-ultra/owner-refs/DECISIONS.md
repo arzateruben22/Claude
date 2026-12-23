@@ -2240,6 +2240,10 @@ asking again. ChatGPT's Vega & Vinnie's lot and the Studio house share that bran
 Owner's words: "send me the live link once it's up". Also, as the neon chat reports it, the owner looked at the neon pictures there and said "Yes looks good".
 
 
+## v99 went live under the standing go (2026-12-22, 7:47 PM PT)
+
+"push the next update live once it passes": it passed, both links updated, link sent as asked.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

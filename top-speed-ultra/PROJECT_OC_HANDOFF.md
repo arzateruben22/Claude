@@ -26,6 +26,11 @@ Owner: "No you fix them" (four weak points from the car). Brief `owner-refs/brie
 
 Done: sign clear of planting, night light, the Dupont side, the bowl and its R board from the CA-57. Left for the owner: (1) from the seat heading west the score box covers the name (2.9 s and 1.6 s, under 3 s): move or fade the box? (2) a blade sign at the corner so the name reads from far: yes or no? (3) the bowl is small from the CA-57; the plaza R is edge-on from it. `tests/schefller-sign-read.mjs` exits 1 until (1) is settled.
 
+## v99 is live (2026-12-22, 7:47 PM PT) · next: the streets
+
+v99 is on both links as three files; details in PROGRESS. Next: `claude/streets-2026-12-22` (5b4f3743: ten streets, the Studio house, the lot, traffic glass, v99's Pursuit joined), live as soon as its
+repeat checks pass (the owner's standing go). After it: Diamond Boulevard memory and garage pictures (neon chat), The Schefller inside and roof, its second sign pass, Luna (pictures first), the last door commits, Autopilot, online rooms (off).
+
 ## The update after v98 · `claude/v99-2026-12-22` (2026-12-22, 4:18 PM PT)
 
 v98 is live. v99 so far = v98 + the four new outfits + the seated cape's fix (Tempesta 3% to 2.25% a case, guarantee unchanged; the owner was told, no
