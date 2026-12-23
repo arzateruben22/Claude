@@ -13,7 +13,7 @@ const boxed = (epic) => ({ id: 'b/1', version: 1, cost: 0, source: 'earned', poo
 const OLD = ['prism_garage_lighting', 'prism_street_set', 'tempesta'];
 for (const on of [false, true]) {
   const { outputFiles } = await build({ platform: 'node', bundle: true, format: 'cjs', write: false, outdir: 'unused', jsx: 'automatic', external: ['three', 'react', 'react-dom'],
-    loader: { '.webp': 'dataurl', '.css': 'empty', '.glb': 'empty', '.png': 'dataurl' }, define: { 'import.meta.env': '{}' }, plugins: [...(on ? [lunaPlugin] : []), { name: 'stage', setup(b) { b.onResolve({ filter: /castStage$/ }, () => ({ path: 'stage', external: true })); } }],
+    loader: { '.webp': 'dataurl', '.css': 'empty', '.glb': 'empty', '.png': 'dataurl' }, define: { 'import.meta.env': '{}' }, plugins: [lunaPlugin(on), { name: 'stage', setup(b) { b.onResolve({ filter: /castStage$/ }, () => ({ path: 'stage', external: true })); } }],
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import {renderToStaticMarkup as h} from 'react-dom/server'; import {CastPicker} from './src/ui/CastPicker'; import {Rewards} from './src/ultra/Rewards';
       import {startWallet} from './src/ultra/wallet'; import {registerUltra} from './src/ultra/bridge'; import {fresh} from './src/ultra/rules'; export {fresh};

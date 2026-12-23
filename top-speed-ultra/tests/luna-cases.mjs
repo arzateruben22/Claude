@@ -191,7 +191,7 @@ test('locked until owned: the one rule the menu, the cockpit and the venues read
   // the real castPack.ts and cast.ts, bundled; the wallet snapshot from the saved guest wallet
   const { build } = await import('esbuild');
   const code = (await build({ bundle: true, write: false, format: 'esm', stdin: { resolveDir: process.cwd(), loader: 'ts', contents: "export {playableCharacter,caseUnlocked} from './src/game/castPack';export {pickable,CROWD_CAST,CAST,castById,castPerson} from './src/onfoot/cast';" },
-    define: { 'import.meta.env': '{}' }, plugins: ON ? [(await import('./luna-on.mjs')).lunaPlugin] : [] })).outputFiles[0].text;
+    define: { 'import.meta.env': '{}' }, plugins: [(await import('./luna-on.mjs')).lunaPlugin(ON)] })).outputFiles[0].text;
   const m = new Map(); globalThis.localStorage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
   globalThis.window ??= Object.assign(new EventTarget(), { localStorage: globalThis.localStorage });
   const c = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));

@@ -60,8 +60,8 @@ export interface ArmLook {
 /** the arms' look for a character (cast.ts id) from its sheet; without one, from the archetype's DriverLook */
 export function armLookOf(character: string | null | undefined, d: DriverLook, outfit?: Selection): ArmLook {
   if (character === 'luna') {
-    const w = lunaWears(outfit), o = w?.outer, hers = { skin: TONES.skin, gloves: w?.gloves ?? null, shaped: true, slim: true, scale: d.scale };
-    if (w?.pieces!.top) return { ...hers, sleeve: o ? { kind: 'long', color: o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : undefined } : { kind: 'short', color: w.top.color } };
+    const w = lunaWears(outfit), o = w?.outer, hers = { skin: TONES.skin, gloves: w?.gloves ?? null, trims: sleeveTrims(w?.pieces!.top), shaped: true, slim: true, scale: d.scale };
+    if (w?.pieces!.top) return { ...hers, sleeve: o ? { kind: 'long', color: o.color, cuff: o.cuff, rib: o.rib, edge: o.edge, rough: o.rough } : { kind: 'short', color: w.top.color } };
     return { ...hers, sleeve: { kind: 'long', color: TONES.lace, rough: 0.7 }, lace: true };
   }
   const base = character ? LOOKS[character as FaceId] : undefined;

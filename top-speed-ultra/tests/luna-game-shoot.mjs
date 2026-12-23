@@ -46,6 +46,10 @@ try {
     const at = async (name, deg, d, up, ty) => { await pg.evaluate(([deg, d, up, ty]) => { const o = window.__onfoot, p = o.pos(), a = (p.heading ?? p.yaw ?? 0) + (deg * Math.PI) / 180, y = p.y ?? 0; o.view('third'); o.camera([p.x - Math.sin(a) * d, y + up, p.z - Math.cos(a) * d, p.x, y + ty, p.z]); for (let i = 0; i < 3; i++) o.render(); }, [deg, d, up, ty]); await pg.waitForTimeout(900); await shot(pg, `${v}-${name}`); };
     await pg.evaluate(() => { const o = window.__onfoot; o.view('third'); o.sim(2.5); }); await at('by-the-car', 205, 3.6, 1.5, 0.92); await pg.evaluate(() => window.__onfoot.camera(null)); await pg.waitForTimeout(900); await shot(pg, `${v}-play`);
     for (const k of [0, 1]) { await pg.evaluate((k) => { const o = window.__onfoot; o.camera(null); o.walk(0, k ? 1 : 0.6, 0.62); }, k); await at(`walk${k}`, 250, 3.6, 1.2, 0.9); }
+    // (her emotes, on the same clips everybody uses: a cheer, a dance, a clap, a drink)
+    if (v === 'stoppage') { await pg.evaluate(() => { const o = window.__onfoot; o.camera(null); o.sim(1.5); });
+      for (const [c, s] of [['cheer', 0.7], ['two-step', 1.3], ['clap', 0.8], ['drink', 1.1]]) { const ok = await pg.evaluate(([c, s]) => { const o = window.__onfoot, r = o.clipYou(c, 40); o.sim(s); return r; }, [c, s]); if (!ok) bad++; await at('emote-' + c, 205, 3, 1.35, 0.95); }
+      await pg.evaluate(() => { const o = window.__onfoot; o.camera(null); o.clipYou('shake', 0.1); o.sim(1); }); }
     const s = await pg.evaluate(() => { const o = window.__onfoot, L = (typeof o.seats === 'function' ? o.seats() : o.seats) ?? []; o.camera(null); for (const s of L) { const a = s.approach ?? s; if (a?.x == null || s.taken) continue; o.go(a.x, a.z); if (!o.actions().includes('Sit')) continue; const r = o.press('Sit'); if (r?.did === 'sit') { o.sim(3, false, true); return { seat: s.id, kind: s.kind, sitting: o.pos().sitting }; } } return { none: L.length }; }); say({ v, ...s }); if (s.none !== undefined) bad++;
     else { await at('seat-front', 215, 2.4, 1.35, 0.8); await at('seat-side', 270, 2.4, 1.25, 0.8); }
     await cx.close();

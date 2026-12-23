@@ -108,7 +108,9 @@ export function signature(m:MeshBuild, l:Look, y:Layout, preview:boolean, lod:nu
       g.setAttribute('normal',attr(part.attributes.NORMAL));
       if (part.indices !== undefined) g.setIndex(index(part.indices));
       const material = model.materials[part.material], pbr = material.pbrMetallicRoughness;
-      const shape = lod===2 ? farGeometry(part,g,muse ? 0.14 : 0.065) : lod===1 ? farGeometry(part,g,l.sculpt ? (muse && node.name !== 'Crown_Pin' ? 0.09 : 0.03) : muse && node.name !== 'Crown_Pin' ? 0.06 : 0.012) : g;
+      // (Luna's own hair and lace skirt take most of her budgets: hers is drawn plainer away from the camera)
+      const her = (l.id as string) === 'luna', soft = muse && node.name !== 'Crown_Pin';
+      const shape = lod===2 ? farGeometry(part,g,her ? (muse ? 0.26 : 0.16) : muse ? 0.14 : 0.065) : lod===1 ? farGeometry(part,g,her ? (soft ? 0.16 : 0.065) : l.sculpt ? (soft ? 0.09 : 0.03) : soft ? 0.06 : 0.012) : g;
       const cut = m.verts;
       m.geo(B.head,shape,matrix,new T.Color().fromArray(pbr.baseColorFactor).getHex(),pbr.roughnessFactor);
       m.tag(cut, muse && node.name !== 'Crown_Pin' ? FAB.satin : FAB.metal);

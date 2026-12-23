@@ -149,9 +149,9 @@ const unit3 = (p: V3): V3 => { const l = Math.hypot(...p) || 1; return [p[0] / l
 
 // ---- the leg: y; half its width; half its depth; forward
 export const LEG = [[0.12, 0.0266, 0.0375, 0.0035], [0.14, 0.0262, 0.037, 0.001], [0.165, 0.0258, 0.0335, -0.005], [0.2, 0.0285, 0.0365, -0.008], [0.25, 0.0375, 0.0445, -0.013], [0.31, 0.0482, 0.0555, -0.0185], [0.36, 0.0528, 0.0595, -0.0195], [0.41, 0.0522, 0.0575, -0.0135], [0.46, 0.0498, 0.0535, -0.004], [0.495, 0.0498, 0.053, 0.001], [0.53, 0.0518, 0.0545, 0.002], [0.6, 0.0575, 0.061, 0], [0.7, 0.0645, 0.07, -0.002], [0.8, 0.07, 0.078, -0.005], [0.88, 0.072, 0.081, -0.008]];
-function leg(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number) {
+function leg(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number, upTo = 1) {
   const skin = rgb(t.skin), L = sd > 0, th = L ? B.thighL : B.thighR, sh = L ? B.shinL : B.shinR, X = (v: number) => (v > y.kneeY ? lerp(y.kneeX, y.hipX, (v - y.kneeY) / (y.hipY - y.kneeY)) : lerp(y.footX, y.kneeX, (v - y.ankleY) / (y.kneeY - y.ankleY)));
-  const ys = [[0.166, 0.18, 0.196, 0.214, 0.234, 0.256, 0.28, 0.305, 0.34, 0.38, 0.42, 0.45, 0.475, 0.495, 0.515, 0.54, 0.58, 0.64, 0.7, 0.78, 0.86], [0.166, 0.21, 0.27, 0.34, 0.41, 0.46, 0.495, 0.53, 0.6, 0.72, 0.85], [0.12, 0.2, 0.34, 0.45, 0.54, 0.72]][lod], m = [22, 11, 6][lod];
+  const ys = [[0.166, 0.18, 0.196, 0.214, 0.234, 0.256, 0.28, 0.305, 0.34, 0.38, 0.42, 0.45, 0.475, 0.495, 0.515, 0.54, 0.58, 0.64, 0.7, 0.78, 0.86], [0.166, 0.21, 0.27, 0.34, 0.41, 0.46, 0.495, 0.53, 0.6, 0.72, 0.85], [0.12, 0.2, 0.34, 0.45, 0.54, 0.72]][lod].filter((v) => v < upTo), m = [22, 11, 6][lod];
   // (from the ankle down the tube turns forward and goes on as the top of her foot, into the shoe under the strap)
   const turn = lod === 2 ? [] : [[0.09, 0.0325, 47, 0.024, 0.0205], [0.108, 0.0165, 42, 0.026, 0.0293], [0.1245, 0.0055, 31, 0.0256, 0.0308], [0.14, -0.0008, 17, 0.0254, 0.032], [0.153, -0.0037, 7, 0.0255, 0.0328]].filter((_, i) => !lod || i % 2 === 0), vs = [...turn.map((r) => r[0]), ...ys];
   const S = [...turn.map(([v, z, q, a, b]): Sec => ({ c: [sd * X(Math.max(v, y.ankleY)), v, z], u: [sd, 0, 0], w: [0, Math.sin(q * Math.PI / 180), Math.cos(q * Math.PI / 180)], a, b, p: 2.05 })), ...ys.map((v): Sec => ({ c: [sd * X(v), v, at(LEG, v, 3)], u: [sd, 0, 0], w: [0, 0, 1], a: at(LEG, v, 1), b: at(LEG, v, 2), p: 2.05 }))];
@@ -235,7 +235,7 @@ export function lunaBody(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, wears
     const b = { arm: L ? B.armL : B.armR, fore: L ? B.foreL : B.foreR, chest: B.chest as number };
     if (on.top) lunaArm(M, A, lod, y.upper + y.fore, y.upper, b, wears!, t); else lunaSleeve(M, A, lod, y.upper + y.fore, y.upper, b, t);
     lunaHand(M, A, lod, y.upper + y.fore, { hand: L ? B.handL : B.handR, fing: L ? B.fingL : B.fingR, thumb: L ? B.thumbL : B.thumbR }, glove);
-    leg(M, y, lod, legs, sd); shoe(M, y, lod, on.shoes ? shoeTones(t, wears!) : legs, sd, !on.shoes); if (on.shoes) lunaShaft(M, y, lod, wears!, sd);
+    leg(M, y, lod, legs, sd, on.bottom && on.bottom !== 'muse_wrap_skirt_tights' ? 0.26 : 1); shoe(M, y, lod, on.shoes ? shoeTones(t, wears!) : legs, sd, !on.shoes); if (on.shoes) lunaShaft(M, y, lod, wears!, sd);
   }
   return { skirt: [s0, s1] as [number, number], hips };
 }
