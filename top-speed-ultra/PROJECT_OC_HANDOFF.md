@@ -14,7 +14,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 Live: v107 (v106 plus murals by day, V&V's trunks and pines, the rooftop pool blue on Ultra). `claude/pursuit-one` holds all of it.
 **Approved by the owner this morning:** the neon look; Luna, after realistic hands with gold and diamond rings; Chad's realistic
 hands and diamond watch (`claude/luna-2026-12-22`, in work). ChatGPT's stadium and sign (PR #63) are already in the game.
-**Waiting on the owner:** the loop track (`claude/pursuit-loop-2026-12-23`; reviewed and repaired in `claude/pursuit-loop-tmp`); whether Autopilot's points count toward the
+**Waiting on the owner:** whether Autopilot's points count toward the
 best score (they do now).
 **In work:** OC Halo, then OC Monarch (`claude/halo-2026-12-23`); Disney Way and Chapman by day, V&V's dark pines
 (`claude/better-clothes-2026-12-22`); the Ultra stutter in Pursuit (Pursuit chat).
@@ -26,7 +26,7 @@ direct, or both); Luna and Chad's hands; whether Autopilot's points count toward
 starts a drift in the phone check "handbrake on BRAKE" (Pursuit chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
-## The Golden Ribbon: reviewed, repaired, waiting on the owner · December 23, 2026 · local branch `claude/pursuit-loop-tmp`
+## The Golden Ribbon: reviewed, repaired, passed; the owner said yes · December 23, 2026 · `claude/pursuit-loop-2026-12-23`
 
 Pursuit's loop track, joined with v105, not pushed, not live. What it is, the repair round and every result: PROGRESS, "The Golden Ribbon". Look at it with
 `node tests/pursuit-loop-shoot.mjs <folder> retro 390x844 night`; prove it with `node tests/pursuit-loop.mjs` (about 12 minutes). Its numbers are in `src/game/pursuit/loop/loop-table.ts`.
