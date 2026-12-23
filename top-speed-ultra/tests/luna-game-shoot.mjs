@@ -30,8 +30,8 @@ try {
     await pg.evaluate(() => window.__game.start('free', 'I-405 North', null, { explicitStart: true }).catch(() => {})); await pg.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { polling: 500 });
     await pg.addStyleTag({ content: '.overlay, .touch, .hud-touch, .hud, .toast, .notice { visibility: hidden !important; }' });
     for (const c of cars) {
-      const i = await pg.evaluate((c) => { const g = window.__game; g.setPaused(false); g.skipIntro?.(); g.car.configure({ ...g.car.config, car: c }); g.setCam('cockpit'); g.fastForward(4, {}, 28); g.setPaused(true); const a = g.car.arms; let lace = 0; a.group.traverse((o) => { if (o.isMesh && o.material.map?.image?.width === 256) lace++; }); return { car: g.car.config.car, character: g.settings.character, lace, arms: a.stats }; }, c);
-      if (i.car !== c || i.character !== 'luna' || i.lace !== 1) bad++;
+      const i = await pg.evaluate((c) => { const g = window.__game; g.setPaused(false); g.skipIntro?.(); g.car.configure({ ...g.car.config, car: c }); g.setCam('cockpit'); g.fastForward(4, {}, 28); g.setPaused(true); const a = g.car.arms; let lace = 0, skin = 0; a.group.traverse((o) => { if (o.isMesh && o.material.map?.image?.width === 256) { if (o.name === 'skin') skin++; else lace++; } }); return { car: g.car.config.car, character: g.settings.character, lace, skin, arms: a.stats }; }, c);
+      if (i.car !== c || i.character !== 'luna' || i.lace !== 1 || i.skin !== 1) bad++; // (her hands are drawn as the skin under the lace is)
       for (const [pose, d] of [['straight', 0], ['left', 0.25]]) { await pg.evaluate((d) => { window.__game.phys.delta = d; }, d); const f = await pg.evaluate(() => window.__game.frames); await pg.waitForFunction((t) => window.__game.frames >= t && window.__game.camBlend >= 1, f + 10); await shot(pg, `drive-${c}-${pose}`); }
       say(i);
     }

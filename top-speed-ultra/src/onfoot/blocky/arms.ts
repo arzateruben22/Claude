@@ -207,7 +207,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // fingers as a spoke does; on every other wheel the palm closes round the rim's whole depth)
   const scar = o.rim === 'scarlatta', palmZ0 = scar ? 0.003 : -zi - tF + 0.002, tipX0 = scar ? -xi : -xi - tP * 0.4;
   /** Luna's hand (2026-12-22): a slim palm across the rim, three fingers closed round it, each with its joints and its own taper,
-   *  the first laid along over its edge, the thumb inside it toward twelve; nails where the driver sees the tips. In the rim's own
+   *  the first reaching a little further round it and over its edge, the thumb inside it toward twelve; nails where the driver sees the tips. In the rim's own
    *  frame (along it, out from it, toward her) and bent round it as the fists are */
   const slimHand = (bone: number, side: number) => {
     const F = { base: 0, u: 1 }, c = look.gloves != null ? [1, 1, 1] as [number, number, number] : rgb(TONES.skin), nail = look.gloves != null ? c : rgb(TONES.nails), V = (p: V3) => new THREE.Vector3(...p);
@@ -233,7 +233,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     [[0.0265, 0.0084], [0.0088, 0.0086], [-0.0088, 0.0082], [-0.0252, 0.0072]].forEach(([l, r0], f) => {
       const r = r0 * k, S0 = kn[0] + l * cs, X0 = kn[1] - l * sn * k, over = (a: number, g: number, s: number): V3 => [S0 + s, Math.cos(a) * Ro * g, Math.sin(a) * Zo * g];
       if (f === 0) {
-        const J: V3[] = [[S0 - 0.02, X0 - 0.013 * k, zi + 0.001 * k], [S0, X0, zi + 0.0108 * k], [S0 + 0.0315, X0 + 0.0125 * k, zi + 0.0118 * k], [S0 + 0.0505, X0 + 0.0205 * k, zi + 0.0078 * k], [S0 + 0.063, xi * 0.42 + 0.0085 * k, zi + 0.0032 * k]], g = bones(J, [0.0088, 0.0092, 0.0083, 0.0073, 0.0062].map((v) => v * k), per), e = run(g.P, g.Z, [0, 0.35, 1], null, n, true, (i) => (i % per === 0 && i > per ? 0.95 : 1));
+        const J: V3[] = [[S0 - 0.018, X0 - 0.0145 * k, zi + 0.001 * k], [S0, X0, zi + 0.0108 * k], [S0 + 0.0245, X0 + (xi + 0.0095 * k - X0) * 0.52, zi + 0.0132 * k], [S0 + 0.0385, X0 + (xi + 0.0095 * k - X0) * 0.86, zi + 0.0085 * k], [S0 + 0.0465, xi + 0.0095 * k, zi * 0.35]], g = bones(J, [0.0088, 0.0092, 0.0083, 0.0073, 0.0062].map((v) => v * k), per), e = run(g.P, g.Z, [0, 0.35, 1], null, n, true, (i) => (i % per === 0 && i > per ? 0.95 : 1));
         nailOn(e); return;
       }
       const J: V3[] = [[S0 - 0.012, X0 - 0.013 * k, zi + 0.0085 * k], [S0, X0, zi + 0.0104 * k], over(0.42, 1.17, 0.0125), over(-0.62, 1.15, 0.018), over(-1.5, 1.06, 0.019)], g = bones(J, [r * 1.04, r * 1.12, r, r * 0.9, r * 0.8], per);
