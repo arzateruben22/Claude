@@ -380,7 +380,7 @@ export class PlayerCar {
     this.restoreCabinLight();
     if (cabin && this.interior) { for (const m of this.interior.mirrors) m.dispose(); disposeGeometry(this.interior.group); }
     let t = performance.now();
-    const ext = buildCar({ car: c.car, paint: c.paint, quality: outsideOf(c), materials: c.quality, cabin: 'full', wheels: false, edition: c.edition, doorMirror: true, ...(this.row?.hover ? { wipers: false } : {}) });   // (the seat's bonnet under a floating body: the OC Halo has no wipers, and two bars lay across its one pane)
+    const ext = buildCar({ car: c.car, paint: c.paint, quality: outsideOf(c), materials: c.quality, cabin: 'full', wheels: false, edition: c.edition, doorMirror: true, ...(this.row?.hover ? { wipers: false, liquid: true } : {}) });   // (the seat's bonnet under a floating body: the OC Halo has no wipers, and two bars lay across its one pane)
     this.stats.carMs = Math.round(performance.now() - t);
     this.exterior = ext; this.body.add(ext);
     // (and the body's low trims, wholly under the cabin's floor: the Brio's carbon sills and splitter drew leaf-shaped

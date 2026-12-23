@@ -28,7 +28,7 @@ export type { CarId, Edition } from './car-shape';
 // edition: the OC Hypercar's. 'standard' (the car earned on Founders' Road) has neutral white strips and blades; the default
 // ('founder') has Founder Ice. No other car has either.
 // materials: the quality of its materials (their textures' size) when it is not the shape's: the menu's car on Low (PlayerCar)
-export interface CarOptions { wipers?: boolean; edition?: Edition; car?: CarId; paint?: number; quality?: Quality; materials?: Quality; cabin?: 'full' | 'shell'; caliper?: number; contactShadow?: boolean; wheels?: boolean; rim?: WheelStyle; doorMirror?: boolean }   // rim: a garage style in place of the car's own
+export interface CarOptions { wipers?: boolean; liquid?: boolean; edition?: Edition; car?: CarId; paint?: number; quality?: Quality; materials?: Quality; cabin?: 'full' | 'shell'; caliper?: number; contactShadow?: boolean; wheels?: boolean; rim?: WheelStyle; doorMirror?: boolean }   // rim: a garage style in place of the car's own
 
 // the colours each interior shows through the glass from outside
 const SIL: Record<string, [number, number]> = { gt: [0x161618, 0x5c2c12], brio: [0x161618, 0x1b2233], corsa: [0x141416, 0x1a1a1c], vela: [0x1a1a1c, 0x8e8981], hyper: [0x141416, 0x1a1a1c] };
@@ -66,7 +66,7 @@ const VELA_WHITE = (key: string) => ({ key, flake: 0, metal: 0.04, rough: 0.26, 
 // ones would wash the same way and were not shot)
 const NIGHT_LIFT = 0.1;
 // the body paint for a car, in its factory finish or in a store finish; cached per car, colour, quality and finish
-export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', finish: PaintFinish | null = null, mirror = false) {
+export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', finish: PaintFinish | null = null, mirror = false, liquid = false) {
   const P = shapeFor(id), B = bodyFor(id), vela = P.brand === 'vela', oc = P.brand === 'oc' || id === 'rossini-scarlatta';   // (the Scarlatta: the hypercar's paint path, its masks and its own finish)
   const flake = oc ? 0.2 : vela ? 0.1 : 0.15, lines = mirror ? [] : B.shutLines(), key = mirror ? id + '-mirror' : id;
   // the OC Hypercar: a bright, cool light silver and its gloss-black two-tone drawn by the paint shader (P.masks, body only)
@@ -86,7 +86,8 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   // (the cars pass, 2026-12-16: and the Rovente's Scarlatta Crimson, with its clear coat's sky tinted by the candy's hue at a
   // grazing angle, PF.flopTint; still the factory paint only)
   const flop = (id === 'oc-hyper' || id === 'rossini-scarlatta') && paint === P.paint && PF?.flop ? { flop: PF.flop, ...(PF.flopRetro ? { flopRetro: PF.flopRetro } : {}), ...(PF.flopTint ? { flopTint: PF.flopTint } : {}), ...(PF.cowl ? { cowl: PF.cowl } : {}), ...(PF.hood ? { hood: PF.hood } : {}) } : {};
-  const m = !finish
+  // (under the OC Halo: its own silver, ultra/halo-mats.ts, on the bonnet its driver sees)
+  const m = liquid ? M.paint(paint, q, lines, { key: id + '-liquid', flake: .02, metal: .72, rough: .19, coatRough: .015, env: 1.15, night: .1, liquid: true }) : !finish
     ? M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy, ...flop } : vela && paint === P.paint ? VELA_WHITE(key) : { key, flake, rough: vela ? 0.3 : undefined, ...(paint === P.paint ? { night: NIGHT_LIFT } : {}), ...candy })
     : M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}), ...candy });
   // (cars pass 1, repair, the owner from the OC Hypercar's seat on Retro Low: the bonnet in shade drew as a near-black
@@ -317,6 +318,7 @@ export function buildCar(o: CarOptions = {}): THREE.Group {
   if (full) B.cabinSilhouette(kit);
   if (o.wheels ?? true) addWheels(kit, B, q, o.rim);          // false: the game adds its own wheels, which spin and steer
   const mats = carMaterials(o.paint ?? P.paint, o.materials ?? q, o.caliper ?? P.caliper, id, o.edition);
+  if (o.liquid) mats.paint = carPaint(o.paint ?? P.paint, o.materials ?? q, id, null, false, true);
   kit.build(mats, g, { shadow: (k) => k === 'paint' || k === 'mirrorPaint' || k === 'tyre' || k === 'rimPaint' || k === 'dark' || k === 'carbon' });
   if (mk) {
     const dm = new THREE.Group(); dm.name = 'door-mirror'; g.add(dm);

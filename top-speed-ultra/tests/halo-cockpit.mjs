@@ -138,6 +138,12 @@ test('it costs no more than the donor\'s own cockpit, and every corner is finite
     for (const n of ['cluster', 'windscreen', 'steering-wheel', 'cockpit-door', 'light-line', ...(mirrors === 'live' ? ['rear-view-mirror', 'door-mirror-left'] : [])]) assert.ok(g.getObjectByName(n), n);
   }
 });
+test('settled on its skids its floor, mats and pedals stay over the road', () => {
+  const ck = make('high'), v = new M.Vector3(), drop = 0.148, low = {};
+  ck.group.updateMatrixWorld(true);
+  ck.group.traverse((o) => { if (!o.isMesh || !/^(carpet|grey)$/.test(o.name)) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); low[o.name] = Math.min(low[o.name] ?? 9, v.y - drop); } });
+  assert.ok(low.carpet >= 0.03, `the floor at ${low.carpet} m over the road`);
+});
 test('the other cars\' cockpits and arms are untouched', () => {
   const sum = (g) => { const h = createHash('sha1'); g.updateMatrixWorld(true); g.traverse((o) => { h.update(o.name + o.type + o.matrixWorld.elements.join() + o.renderOrder + o.visible); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const a = o.geometry.attributes[k].array; h.update(k); h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); } if (o.geometry.index) h.update(Buffer.from(o.geometry.index.array.buffer)); for (const m of [].concat(o.material)) h.update([m.name, m.type, m.color?.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.envMapIntensity, m.opacity, m.side].join('|')); }); return h.digest('hex').slice(0, 16); };
   const now = {};   // (built after the Halo's, in one page: a hide of theirs it had changed would show)

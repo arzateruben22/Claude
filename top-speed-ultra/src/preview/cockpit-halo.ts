@@ -116,6 +116,9 @@ export function gripR(a: number) {
   const end = (d: number, l: number) => Math.sqrt(Math.max(0, 1 - (1 - clamp(d / l, 0, 1)) ** 2)), body = THIN_RIM - 0.0012 * sstep(YOKE.hold[1], YOKE.hold[1] + 0.02, a) + 0.0008 * sstep(YOKE.hold[0], -0.3, a);
   return Math.max(0.0004, body * Math.min(end(a - YOKE.from, 0.07), end(YOKE.to - a, 0.055)));
 }
+/** the floor's height in the car's frame. Settled on its skids the whole car stands 0.148 m lower (atelier.ts HOVER), and a
+ *  floor at the donor's 0.12 m went under the road: the asphalt filled the footwell. Here it stays 5 cm over it */
+export const FLOOR = 0.2;
 /** the pane: its middle, its lean, its size; the digits' height and step */
 export const PANE = { at: [WHEEL_AT.x, 0.9265, -0.79] as const, lean: -0.2, w: 0.24, h: 0.094, digit: 0.064, step: 0.0485, up: 0.007, upWord: 0.0195, word: -0.0265, strip: 0.42 };
 /** the band the line lives in: its middle's height and depth at the car's middle, its half-height, how it leans */
@@ -302,15 +305,15 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
     kit.add('cream', rbox(0.53, 0.14, 0.06, 0.025), mat(cx, 0.22, -0.2), 0.12);
     kit.add('white', gridGeo(back.map((r) => [0, 0.25, 0.5, 0.75, 1].map((q) => r[Math.round(q * (us.length - 1))].clone().addScaledVector(fwd, -0.09)))), null, 0.12);
   }
-  kit.add('carpet', new THREE.PlaneGeometry(1.74, 1.6).rotateX(-Math.PI / 2).translate(0, 0.12, -0.25)); kit.add('carpet', new THREE.PlaneGeometry(1.74, 0.42).rotateX(-0.85).translate(0, 0.27, -1.12));
+  kit.add('carpet', new THREE.PlaneGeometry(1.74, 1.6).rotateX(-Math.PI / 2).translate(0, FLOOR, -0.25)); kit.add('carpet', new THREE.PlaneGeometry(1.74, 0.42).rotateX(-0.85).translate(0, FLOOR + 0.15, -1.12));
   for (const cx of [-0.44, 0.44]) {   // a mat on the wool, bound and stitched
-    const s = roundRect(0.5, 0.56, 0.05), e = s.getPoints(seg(8, 5)); e.push(e[0].clone()); const m = mat(cx, 0.127, -0.55, -Math.PI / 2);
+    const s = roundRect(0.5, 0.56, 0.05), e = s.getPoints(seg(8, 5)); e.push(e[0].clone()); const m = mat(cx, FLOOR + 0.007, -0.55, -Math.PI / 2);
     kit.add('grey', new THREE.ShapeGeometry(s, 6), m); kit.add('white', tubeGeo(e.map((p) => v3(p.x, p.y, 0)), () => 0.005, seg(7, 4)), m);
   }
   for (const [x, w] of [[-0.075, 0.1], [0.072, 0.062]] as const) {   // two pedals, plain slabs of the same metal on slim stems
-    c('satin', rbox(w, 0.13, 0.009, 0.004), mat(DX + x, 0.21, -0.93, -0.66));
-    for (const i of [-1, 0, 1]) c('rubber', rbox(w * 0.72, 0.006, 0.003, 0.0014), mat(DX + x, 0.21, -0.93, -0.66).multiply(mat(0, i * 0.032, 0.0052)));
-    c('stone', new THREE.CylinderGeometry(0.006, 0.008, 1, 7), between(v3(DX + x, 0.23, -0.95), v3(DX + x, 0.5, -1.0)));
+    c('satin', rbox(w, 0.13, 0.009, 0.004), mat(DX + x, FLOOR + 0.09, -0.93, -0.66));
+    for (const i of [-1, 0, 1]) c('rubber', rbox(w * 0.72, 0.006, 0.003, 0.0014), mat(DX + x, FLOOR + 0.09, -0.93, -0.66).multiply(mat(0, i * 0.032, 0.0052)));
+    c('stone', new THREE.CylinderGeometry(0.006, 0.008, 1, 7), between(v3(DX + x, FLOOR + 0.11, -0.95), v3(DX + x, 0.5, -1.0)));
   }
 
   // ---------------------------------------------------------------- the mirrors: a slim pill on a short stem
@@ -341,7 +344,8 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   { const w = group.getObjectByName('glass'); if (w) w.name = 'windscreen'; }
 
   // the digits: three figures and one strip of words, each a card a hair in front of the pane
-  const digits = new THREE.Mesh(new THREE.BufferGeometry(), use.cluster), dg = digits.geometry; digits.name = 'cluster'; digits.renderOrder = 6; group.add(digits);
+  const digits = new THREE.Mesh(new THREE.BufferGeometry(), use.cluster), dg = digits.geometry; digits.name = 'cluster'; digits.renderOrder = 6; digits.userData.noAO = true;   // (light on glass: Ultra's shading in corners took its whole card for a solid and drew a dark box round the figures)
+  group.add(digits);
   {
     dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(48), 3)); dg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(32), 2)); dg.setIndex([0, 1, 2, 3].flatMap((i) => [0, 1, 2, 0, 2, 3].map((j) => i * 4 + j)));
     digits.matrixAutoUpdate = false; digits.matrix.copy(paneM).multiply(mat(0, 0, 0.0034)); digits.frustumCulled = false;
