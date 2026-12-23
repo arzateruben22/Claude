@@ -8,7 +8,7 @@
 @font-face { font-family: "Reddit stand-in"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); size-adjust: 100.7%; ascent-override: 100.3%; descent-override: 28.8%; line-gap-override: 0%; }
 
 :root {
-  --apricot: #FFAE73; --plum: #3A1230; --plum-pressed: #551D47; --plum-soft: #6B3A55; --cream: #FFF4E6; --rose: #EE7C92;
+  --apricot: #FFAE73; --plum: #3A1230; --plum-pressed: #551D47; --plum-soft: #6B3A55; --cream: #FFF4E6; 
   --display: Parkinsans, "Parkinsans stand-in", Verdana, sans-serif;
   --text: "Reddit Sans", "Reddit stand-in", Arial, sans-serif;
   --side: 1rem;
@@ -45,7 +45,7 @@ h2 { font: 600 1.875rem/2.125rem var(--display); letter-spacing: -.02em; }
 .offline { background: var(--plum); color: var(--cream); padding: .5rem var(--side); font-size: 1rem; line-height: 1.375rem; }
 .hour { padding: max(.375rem, env(safe-area-inset-top)) 0 2.5rem; }
 .demo { padding: 0 var(--side); font-size: .875rem; line-height: 1.25rem; }
-.hour-ask, .hour-answer { padding: 0 var(--side); }
+.hour-ask, .hour-answer { position: relative; z-index: 1; padding: 0 var(--side); }                 /* over the empty corners of the dish's picture */
 .name { display: flex; justify-content: space-between; align-items: baseline; margin-top: .125rem; font: 700 1.5rem/1.875rem var(--display); letter-spacing: -.02em; }
 .name a { font: 600 1rem/1.875rem var(--text); letter-spacing: 0; padding-block: .5rem; margin-block: -.5rem; }
 h1 { margin-top: .125rem; font: 600 2.1875rem/2.3125rem var(--display); letter-spacing: -.03em; }
@@ -62,29 +62,29 @@ h1 { margin-top: .125rem; font: 600 2.1875rem/2.3125rem var(--display); letter-s
 .lengths input:focus-visible + span { outline: 3px solid var(--plum); outline-offset: 3px; }
 
 /* The clock. --r is its radius; dial.js reads the size from here and draws the lines at their true weight. */
-.clock { --r: 8rem; position: relative; height: 19.125rem; }
+.clock { --r: 7.375rem; position: relative; height: 19.125rem; }
 .dial { position: absolute; left: 50%; top: 9.625rem; width: calc(2 * var(--r)); height: calc(2 * var(--r)); margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r)); }
-.paint, .face { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The dish, and the canvas that lays the facial into it: both reach 1.32 radii out from the pin (REACH in dial.js, SPAN in tools/dish.py). */
+.dial::before, .paint { content: ""; position: absolute; left: calc(var(--r) * -.32); top: calc(var(--r) * -.32); width: calc(var(--r) * 2.64); height: calc(var(--r) * 2.64); pointer-events: none; }
+.dial::before { background: url("img/dish-s.webp") 0 0 / 100% 100% no-repeat; }
+.face { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .paint:not(.is-drawn) { visibility: hidden; }
-.face { overflow: visible; }
 .face path, .face circle { vector-effect: non-scaling-stroke; }
-.slice, .small path { fill: var(--cream); stroke: var(--plum); stroke-width: 2; stroke-linejoin: round; }
+/* The color of each step: on the small dials, and on the clock wherever there is no canvas. */
+[data-step="wash"] { --is: #F1F3F7; } [data-step="steam"] { --is: #A9D8DF; } [data-step="extract"] { --is: #EADFD0; } [data-step="peel"] { --is: #F4557C; }
+[data-step="mask"] { --is: #9DB87F; } [data-step="massage"] { --is: #FFC23D; } [data-step="spf"] { --is: #FFFFFF; }
+.slice, .small path { fill: var(--is, var(--cream)); stroke: var(--plum); stroke-width: 2; stroke-linejoin: round; }
 .slice { pointer-events: all; cursor: pointer; }
-.dial:not(.is-flat) .slice { transition: fill-opacity 160ms linear; }
 .dial.is-flat .paint { visibility: hidden; }
-.dial:not(.is-flat) .paint.is-drawn + .face .slice { fill-opacity: 0; }
+.dial:not(.is-flat) .paint.is-drawn + .face :is(.slice, .hand, .pin, .eye, .spare) { opacity: 0; }
 .lit { fill: none; stroke: var(--plum); stroke-width: 3.5; stroke-linejoin: round; pointer-events: none; }
-.dial.is-flat .slice.is-lit, .paint:not(.is-drawn) + .face .slice.is-lit { fill: var(--rose); }
-.rim { fill: none; stroke: var(--plum); stroke-width: 2; }
-.tick { fill: none; stroke: var(--plum); stroke-width: 1.2; }
-.tick-5 { stroke-width: 2.4; }
 .hand { stroke: var(--plum); fill: none; pointer-events: none; }
 .face .hand { vector-effect: none; }
 .pin, .now { fill: var(--plum); pointer-events: none; }
 .eye { fill: var(--cream); pointer-events: none; }
 .spare { fill: url(#stripes); stroke: none; }
 .stripe { stroke: var(--plum); stroke-width: 1.2; vector-effect: none !important; }
-.word, .number { font: 700 1rem/1 var(--text); fill: var(--plum); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.word, .number { font: 700 .9375rem/1 var(--text); fill: var(--plum); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .number, .key { display: none; }
 .knob { position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; border-radius: 50%; touch-action: none; cursor: grab; transform: translateY(var(--r)); }
 .knob:focus-visible { outline: none; }
@@ -94,6 +94,7 @@ h1 { margin-top: .125rem; font: 600 2.1875rem/2.3125rem var(--display); letter-s
 
 .when { position: absolute; top: .375rem; font: 600 1rem/1.25rem var(--text); pointer-events: none; }
 .when b { display: block; font: 700 1.6875rem/1.75rem var(--display); }
+.when.is-open { visibility: hidden; }   /* nothing to sit down at yet */
 .when-in { left: var(--side); }
 .when-out { right: var(--side); text-align: right; }
 .corner { position: absolute; bottom: -.25rem; min-width: 2.875rem; font-weight: 600; font-size: 1rem; line-height: 2.75rem; }
@@ -118,7 +119,7 @@ h1 { margin-top: .125rem; font: 600 2.1875rem/2.3125rem var(--display); letter-s
 .second:active { background: var(--plum); color: var(--cream); }
 
 .or { display: flex; flex-wrap: wrap; min-height: 2.875rem; align-items: center; font-weight: 600; }
-.or .link { min-height: 2.75rem; margin: 0; padding-inline: .5625rem; }
+.or .link { min-width: 2.75rem; min-height: 2.75rem; margin: 0; padding-inline: .5625rem; text-align: center; }
 .or span { padding-right: .5625rem; }
 .fits { min-height: 8.25rem; }
 .fits li { border-top: var(--rule); }
@@ -127,7 +128,13 @@ h1 { margin-top: .125rem; font: 600 2.1875rem/2.3125rem var(--display); letter-s
 .fit em { font: 700 1.25rem/1.5rem var(--display); }
 .fit:active b { text-decoration: underline; text-underline-offset: 3px; }
 
-.small { display: block; width: 3.25rem; height: 3.25rem; }
+/* A small dial: a drawing until the clock prints it, then a little dish (the eighth in tools/steps.py's picture) with the print in it. */
+.small { position: relative; display: block; width: 3.25rem; height: 3.25rem; }
+.small svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.small canvas { position: absolute; left: 8.25%; top: 8.25%; width: 83.5%; height: 83.5%; }
+.small.is-printed::before { content: ""; position: absolute; inset: -9.25%; background: url("img/steps-s.webp") 100% 0 / 800% 100% no-repeat; }
+.small.is-printed svg { left: 5%; top: 5%; width: 90%; height: 90%; }
+.small.is-printed :is(path, circle) { visibility: hidden; }
 .small path, .small circle { vector-effect: non-scaling-stroke; stroke-width: 1.5; }
 .small circle { fill: none; stroke: var(--plum); }
 .small text { display: none; }
@@ -247,7 +254,6 @@ h1 { margin-top: .125rem; font: 600 2.1875rem/2.3125rem var(--display); letter-s
 .menu article { display: grid; grid-template-columns: 4.5rem 1fr auto; grid-template-rows: auto auto 1fr; column-gap: .875rem; padding: 1.125rem 0 1.25rem; }
 .menu article + article { border-top: 1px solid var(--plum); }
 .menu .small { grid-area: 1 / 1 / span 3; width: 4.5rem; height: 4.5rem; }
-.menu .small path { fill: var(--apricot); }
 .menu-name { font: 700 1.125rem/1.5rem var(--text); }
 .menu-price { font: 700 1.25rem/1.5rem var(--display); text-align: right; }
 .menu-desc { grid-column: 2 / -1; margin-top: .125rem; }
@@ -258,15 +264,12 @@ h1 { margin-top: .125rem; font: 600 2.1875rem/2.3125rem var(--display); letter-s
 /* ---------- the seven steps ---------- */
 
 .seven { padding-top: 3.25rem; padding-bottom: 3.5rem; }
-.seven ol { margin-top: 1.125rem; }
-.seven li { padding: .75rem 0; border-top: var(--rule); }
-.seven h3 { display: inline; font-weight: 700; }
-.seven li p { display: inline; }
-.strip { display: none; }
-.has-paint .seven li { display: grid; grid-template-columns: 6rem 1fr; column-gap: .875rem; align-items: start; min-height: 5rem; }
-.has-paint .strip { display: block; grid-row: 1 / span 2; width: 6rem; height: 3.5rem; border: var(--rule); }
-.strip canvas { display: block; width: 100%; height: 100%; }
-.has-paint .seven h3, .has-paint .seven li p { display: block; grid-column: 2; }
+.seven ol { margin-top: 1rem; }
+.seven li { display: grid; grid-template-columns: 6.75rem 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: .875rem; margin-top: .25rem; }
+/* Seven little dishes in one picture, tools/steps.py. Each cell keeps room for its shadow, so it hangs out to the left. */
+.little { display: block; grid-area: 1 / 1 / span 4; width: 7.5rem; height: 7.5rem; margin-left: -.75rem; background: url("img/steps-s.webp") calc(var(--n) * 100% / 7) 0 / 800% 100% no-repeat; }
+.seven h3 { grid-area: 2 / 2; font: 700 1.25rem/1.625rem var(--display); letter-spacing: -.01em; }
+.seven li p { grid-area: 3 / 2; }
 
 /* ---------- first time, the people, the place ---------- */
 
@@ -275,14 +278,26 @@ h1 { margin-top: .125rem; font: 600 2.1875rem/2.3125rem var(--display); letter-s
 .first-list { margin-top: 1.25rem; display: grid; gap: 1.125rem; }
 .first strong { display: block; font: 600 1.25rem/1.625rem var(--display); letter-spacing: -.01em; }
 .chairs p { margin-top: .375rem; }
-.chairs ul { margin-top: 1.25rem; }
-.chairs li { display: grid; grid-template-columns: auto 1fr; column-gap: .75rem; align-items: baseline; padding: .75rem 0 .875rem; border-top: var(--rule); }
-.chairs h3 { font: 700 1.75rem/2.25rem var(--display); letter-spacing: -.02em; }
-.chairs .does { margin: 0; text-align: right; }
-/* The days each person is in, as the same discs the lengths and the days have. */
-.in { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); margin: .5rem -.125rem 0; }
-.in i { justify-self: center; width: 3rem; height: 3rem; border: var(--rule); border-radius: 50%; background: var(--cream); font: 600 .9375rem/2.75rem var(--text); text-align: center; }
-.in .off { background: none; border-color: transparent; font-weight: 500; }
+/* One weekday at a time. The chairs of the people who are in are made up, with their lamps on: tools/chairs.py. */
+.in-on { display: grid; grid-template-columns: repeat(6, 1fr); margin: 1rem -.125rem 0; }
+.in-on label { position: relative; display: grid; justify-items: center; cursor: pointer; }
+.in-on input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.in-on span { width: 3rem; height: 3rem; border-radius: 50%; font: 700 1rem/3rem var(--text); text-align: center; }
+.in-on input:checked + span { background: var(--plum); color: var(--cream); }
+.in-on input:active + span { background: var(--plum-pressed); color: var(--cream); }
+.in-on input:focus-visible + span { outline: 3px solid var(--plum); outline-offset: 3px; }
+.chairs ul { margin-top: .25rem; }
+.chairs li { display: grid; grid-template-columns: 11rem 1fr; grid-template-rows: 1fr auto auto auto auto 1.25fr; column-gap: .5rem; }
+.chairs li > * { grid-column: 2; justify-self: start; }
+.chair { position: relative; grid-area: 1 / 1 / span 6; width: 12.75rem; aspect-ratio: 250 / 295; margin: -.75rem -.25rem -.75rem -1rem; }
+.chairs li > .chair { grid-column: 1; }
+.chair::before, .chair::after { content: ""; position: absolute; inset: 0; background: url("img/chairs-s.webp") 100% 0 / 500% 100% no-repeat; }
+.chair::after { background-position: calc(var(--n) * 25%) 0; transition: opacity 320ms linear; }
+.is-out .chair::after { opacity: 0; }
+.chairs h3 { grid-row: 2; font: 700 1.75rem/2.125rem var(--display); letter-spacing: -.02em; }
+.chairs .does { grid-row: 3; margin: 0; font-weight: 600; }
+.chairs .works { grid-row: 4; margin: .125rem 0 0; text-wrap: balance; }
+.chairs .second { grid-row: 5; margin-top: .75rem; padding-inline: .75rem; }
 .find address { margin-top: 1rem; font: 700 1.375rem/1.75rem var(--display); letter-spacing: -.01em; }
 .find address ~ p { margin-top: .75rem; }
 .find-do { display: flex; flex-wrap: wrap; gap: .75rem; }
@@ -334,10 +349,9 @@ footer :focus-visible { outline-color: var(--cream); }
   .pick { font-size: 1.375rem; }
   .fit { grid-template-columns: 1fr auto; padding: .5rem 0; }
   .fit > span:first-child { display: none; }
-  .chairs li { display: block; }
-  .chairs .does { text-align: left; }
-  .in { grid-template-columns: repeat(3, 1fr); justify-items: start; }
-  .in i { justify-self: start; }
+  .chairs li { display: block; margin-top: 1rem; }
+  .chair { width: 100%; max-width: 18rem; margin: 0; }
+  .in-on { grid-template-columns: repeat(3, 1fr); }
   .second { padding-inline: .625rem; }
   .second[href^="tel:"] { white-space: normal; }
   .who-list, .you { grid-template-columns: 1fr; }
@@ -350,8 +364,7 @@ footer :focus-visible { outline-color: var(--cream); }
   .menu-name { grid-column: 1; }
   .menu-desc, .menu-steps { grid-column: 1 / -1; }
   .menu .second { grid-area: auto / 1; width: auto; margin-top: .75rem; }
-  .has-paint .seven li, .walks li { display: block; }
-  .has-paint .strip { margin-bottom: .5rem; }
+  .seven li, .walks li { display: block; }
   .week th, .week td { display: block; text-align: left; }
   .week td { border: 0; padding-top: 0; }
   .week th { padding-bottom: 0; }
@@ -362,8 +375,8 @@ footer :focus-visible { outline-color: var(--cream); }
    The core brings the markup, with a class for every piece (c-<part>__<name>). The clock is a small one on a phone, and
    only there when there is a visit to show. */
 
-.mine .clock { --r: 5.75rem; height: 13.75rem; margin-top: .5rem; }
-.mine .dial { top: 6.75rem; }
+.mine .clock { --r: 5.375rem; height: 14rem; margin-top: .5rem; }
+.mine .dial { top: 6.5rem; }
 .mine .word, .mine .number { display: none; }                          /* too small to write on. The panel says what it is */
 .mine .name a:first-child { font: inherit; letter-spacing: inherit; text-decoration: none; }
 .mine:not(.has-visit) .clock { display: none; }
@@ -434,7 +447,6 @@ footer :focus-visible { outline-color: var(--cream); }
 .c-account__item + .c-account__item { border-top: 1px solid var(--plum); }
 .c-account__item:has(> .small) { padding-left: 4.25rem; }
 .c-account__item > .small { position: absolute; left: 0; top: 1rem; width: 3.25rem; height: 3.25rem; }
-.c-account__item > .small path { fill: var(--apricot); }
 .c-account__item-when { font-weight: 700; }
 .c-account__section--receipts .c-account__item-when { padding-right: 6rem; }
 .c-account__item-money { position: absolute; right: 0; top: .875rem; font-weight: 700; }
@@ -442,22 +454,29 @@ footer :focus-visible { outline-color: var(--cream); }
 
 /* ---------- a tablet ---------- */
 
+@media (min-width: 700px) { .dial::before { background-image: url("img/dish.webp"); } .little, .small.is-printed::before { background-image: url("img/steps.webp"); } .chair::before, .chair::after { background-image: url("img/chairs.webp"); } }
+
 @container (min-width: 48rem) {
   section, .foot { --side: 3rem; }
-  .hour-ask, .hour-answer { max-width: 41rem; }
-  .clock { max-width: 41rem; }
-  .clock { --r: 11rem; height: 25.5rem; }
-  .dial { top: 12.75rem; }
+  .clock { --r: 11.5rem; height: 26.5rem; }
+  .dial { top: 13.25rem; }
   .booking { margin-inline: 0; padding: 1.5rem; }
   .menu { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.5rem; align-items: start; }
   .first-list { grid-template-columns: 1fr 1fr; gap: 1.5rem 2.5rem; }
   .menu-teen { grid-column: 1 / -1; }
+  /* Down the first column, then down the second: the order they happen in. */
+  .seven ol { display: grid; grid-template: repeat(4, auto) / 1fr 1fr; grid-auto-flow: column; column-gap: 1.5rem; }
+  .chairs ul { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem .5rem; }
+  .chairs li { grid-template-columns: 9.5rem 1fr; }
+  .chair { width: 11rem; }
 }
 
 /* ---------- a desk: the question on the left, the clock on the right ---------- */
 
 /* --r is worked out from what the left column leaves, so the corners of the box always stay clear of the ticks. */
 @container (min-width: 60rem) {
+  .chairs li { grid-template-columns: 11rem 1fr; }
+  .chair { width: 12.75rem; }
   .hour { --left: 25rem; --gap: 2rem; display: grid; grid-template-columns: var(--left) minmax(0, 1fr); column-gap: var(--gap); grid-template-rows: auto auto 1fr; padding: .625rem var(--side) 3.5rem; }
   .demo { grid-column: 1 / -1; padding: 0; }
   .hour-ask, .hour-answer { padding: 0; max-width: none; grid-column: 1; }
@@ -532,12 +551,12 @@ footer :focus-visible { outline-color: var(--cream); }
   .menu-group h3 { padding-bottom: .75rem; font-size: 1.625rem; line-height: 2rem; }
   .menu article { padding: 1.5rem 0 1.625rem; }
   .menu-group article { grid-template-columns: 1fr auto; grid-template-rows: none; }
-  .menu-group .small { grid-area: auto / 1 / auto / -1; width: 7rem; height: 7rem; margin-bottom: 1rem; }
+  .menu-group .small { grid-area: auto / 1 / auto / -1; width: 8.5rem; height: 8.5rem; margin-bottom: 1.125rem; }
   .menu .small path, .menu .small circle { stroke-width: 2; }
   .menu-price { font-size: 1.5rem; }
   .menu-group .menu-desc, .menu-group .menu-steps { grid-column: 1 / -1; }
   .menu-group .second { grid-area: auto / 1; width: 5.5rem; margin-top: .875rem; }
-  .menu-hour .small { width: 100%; height: auto; }
+  .menu-hour .small { width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 1.5rem; }
   .menu-hour .small text { display: block; font: 700 3px/1 var(--text); fill: var(--plum); text-anchor: middle; dominant-baseline: central; }
   /* For someone else than the reader, so on a line of its own. */
   .menu article.menu-teen { grid-template-columns: 7rem 9.625rem 1fr auto auto; grid-template-rows: auto auto; column-gap: 1.25rem; align-items: center; padding: 1.5rem 0; margin-top: 1rem; }
@@ -550,23 +569,24 @@ footer :focus-visible { outline-color: var(--cream); }
 
   /* The products in order, as they lie on the cart. */
   .seven { padding-top: 5.5rem; padding-bottom: 6rem; }
-  .seven ol { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 2rem; }
-  .has-paint .seven li, .seven li { display: block; min-height: 0; padding: 0; border: 0; }
-  .seven h3, .seven li p { display: block; padding-right: 1.25rem; }
-  .has-paint .strip { width: calc(100% + 2px); height: 14rem; margin-bottom: 1rem; }
-  .seven h3 { font: 700 1.375rem/1.75rem var(--display); letter-spacing: -.01em; }
+  .seven ol { grid-template: auto / repeat(7, 1fr); grid-auto-flow: row; column-gap: 0; margin-top: 2rem; }
+  .seven li { display: block; margin: 0; }
+  .little { width: 106%; height: auto; aspect-ratio: 1; margin: 0 0 .5rem -8.5%; }
+  .seven h3 { font-size: 1.5rem; line-height: 2rem; }
+  .seven h3, .seven li p { padding-right: 1.25rem; }
 
   .split { display: grid; grid-template-columns: minmax(0, 32.5rem) minmax(0, 1fr); column-gap: 2.5rem; padding-top: 6rem; }
   .first-list { margin-top: .5rem; gap: 2.25rem 2.5rem; font-size: 1.1875rem; line-height: 1.75rem; }
   .first strong { font-size: 1.5rem; line-height: 2rem; margin-bottom: .25rem; }
-  .chairs > div { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; }
+  .chairs > div { grid-column: 1; }
   .chairs p { font-size: 1.1875rem; }
-  .chairs ul { grid-column: 1 / -1; margin-top: 2rem; }
-  .chairs li { grid-template-columns: minmax(0, 15rem) minmax(0, 15rem) 1fr; column-gap: 1.25rem; align-items: center; padding: .875rem 0; }
-  .chairs h3 { font-size: 2.625rem; line-height: 3.5rem; }
-  .chairs .does { text-align: left; }
-  .in { grid-column: 3; margin: 0; }
-  .in i { width: 3.75rem; height: 3.75rem; font-size: 1.0625rem; line-height: 3.5rem; justify-self: end; }
+  .in-on { grid-column: 2; align-self: center; justify-content: end; grid-template-columns: repeat(6, 5rem); margin: 0; }
+  .in-on span { width: 3.75rem; height: 3.75rem; font-size: 1.1875rem; line-height: 3.75rem; }
+  .chairs ul { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 1rem; }
+  .chairs li { display: block; }
+  .chair { display: block; width: 112%; margin: -1rem -6% -1rem; }
+  .chairs h3 { font-size: 2.25rem; line-height: 2.75rem; }
+  .chairs .second { padding-inline: 1rem; }
   .find { padding-bottom: 6rem; }
   .find address { font-size: 1.875rem; line-height: 2.375rem; }
   .find-where { font-size: 1.1875rem; line-height: 1.75rem; }

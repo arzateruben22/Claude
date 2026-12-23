@@ -45,13 +45,13 @@
   const LOST = { no_link: "Open the link in your email to see it here.", wrong_link: "This link doesn’t work. Use the one in your email, or find your order with your email address." };
   const WORDS = {
     manage: Object.assign({}, LOST, {
-      title: "Your box", title_past: "Your box", title_cancelled: "This box is cancelled", title_expired: "This box was never paid for",
+      title: "Your box", title_past: "Your box", title_cancelled: "This box is canceled", title_expired: "This box was never paid for",
       loading: "Looking for your box", to_account: "Find my order", old_link: "This link is from another day. Find your order with your email address.",
       status_pending: "It isn’t paid yet, so we only set it aside for a few minutes.", status_expired: "Nothing was booked and nothing was charged.",
       status_past: "This one was picked up, so it can’t be changed any more.", status_no_show: "Nobody came for this box. If that’s wrong, please call us.",
       status_cancelled: "There’s nothing more to do.", place: "Pick it up at", ref: "Number", what: "In the box", due: "To pay at pickup",
       move: "Move it", move_title: "Pick another morning", move_ask: "Move it from {from} to {to}? You can move it once.", moved: "It’s moved to {when}.",
-      change: "Change how many", cancel: "Cancel it", cancel_title: "Cancel it?", cancel_no: "Keep it", cancelled: "It’s cancelled.", directions: "Get directions",
+      change: "Change how many", cancel: "Cancel it", cancel_title: "Cancel it?", cancel_no: "Keep it", cancelled: "It’s canceled.", directions: "Get directions",
       closed_online: "This one can’t be changed online any more. Call us and we’ll see what we can do."
     }),
     account: {

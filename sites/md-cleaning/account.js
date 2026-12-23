@@ -37,9 +37,9 @@
 
   const visitWords = {
     title: "Your visit", car: "Car", ref: "Number", place: "Where", total: "Price", due: "When it's done",
-    title_cancelled: "Cancelled", title_past: "Your visit", status_past: "This visit is done.", closed_online: "It is too late to change this online. Please call or text.",
+    title_cancelled: "Canceled", title_past: "Your visit", status_past: "This visit is done.", closed_online: "It is too late to change this online. Please call or text.",
     move: "Pick another time", move_title: "Pick another time", move_ask: "Move it from {from} to {to}?", move_other: "Look at other times", moved: "Moved to {when}.",
-    cancel: "Cancel the visit", cancel_title: "Cancel this visit?", cancel_no: "Keep it", cancelled: "The visit is cancelled.",
+    cancel: "Cancel the visit", cancel_title: "Cancel this visit?", cancel_no: "Keep it", cancelled: "The visit is canceled.",
     card: "Use another card", card_title: "Use another card", back: "Never mind"
   };
   const payWords = isDemo ? { setup: "Finish (preview, no card is kept)", pay: "Finish (preview, no charge)", hold: "Finish (preview, no charge)" } : {};

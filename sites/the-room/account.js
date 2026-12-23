@@ -96,7 +96,7 @@
       const by = quote.policy.cancelBy, held = quote.holdAt === null || quote.holdAt === undefined || quote.holdAt <= core.time.now();
       inner.push(make("div", { className: "next-words" }, desk.lines([
         noCard ? quote.policy.sentences.now : quote.holdCents ? (held ? money(quote.holdCents) + " is held on your card, not charged. When you arrive, we let it go." : desk.holdWords(quote)) : null,
-        by > core.time.now() ? "Cancel free until " + desk.untilWords(by, booking.start) + "." : can.cancel && table.answer.cancelOutcome.feeCents ? "It's inside " + quote.policy.cancelHours + " hours, so cancelling now costs " + money(table.answer.cancelOutcome.feeCents) + "." : null,
+        by > core.time.now() ? "Cancel free until " + desk.untilWords(by, booking.start) + "." : can.cancel && table.answer.cancelOutcome.feeCents ? "It's inside " + quote.policy.cancelHours + " hours, so canceling now costs " + money(table.answer.cancelOutcome.feeCents) + "." : null,
         booking.answers && booking.answers.note ? "Your note: " + booking.answers.note : null
       ])));
       if (noCard) inner.push(desk.button("Add my card", function () { step("card"); }, { className: "hold add" }));
@@ -125,7 +125,7 @@
   function cancelStep(booking, spot) {
     const out = table.answer.cancelOutcome, hours = booking.quote.policy.cancelHours, name = spot.name.toLowerCase();
     const said = out.free ? "Cancel now and " + (out.releaseHold ? "the hold comes off." : "no hold is placed.") + " Nothing is taken."
-      : out.fromHoldCents ? "It's inside " + hours + " hours. Cancelling now takes " + money(out.fromHoldCents) + " from the hold." : "It's inside " + hours + " hours. " + out.sentence;
+      : out.fromHoldCents ? "It's inside " + hours + " hours. Canceling now takes " + money(out.fromHoldCents) + " from the hold." : "It's inside " + hours + " hours. " + out.sentence;
     const wrong = make("p", { className: "wrong", role: "alert", hidden: true });
     return [make("h2", {}, "Cancel " + name + "?"), make("p", { className: "lead" }, said), wrong, make("div", { className: "two" }, [
       desk.button(out.free ? "Cancel " + name : "Cancel, and pay " + money(out.feeCents), async function () {

@@ -3209,7 +3209,7 @@
     row.held.forEach(function (payment) {
       rows.push(["Held on the card", at.exact(payment.amountCents), { note: cardWords(at, payment) + (payment.lapsesAt ? ". Runs out " + at.label(payment.lapsesAt, "day") + ", " + at.label(payment.lapsesAt, "time") : "") }]);
     });
-    rows.push(["Due", row.dueCents]);
+    rows.push(["Due", ["cancelled", "expired", "no_show"].includes(got.booking.status) ? 0 : row.dueCents]);     // nobody owes for a visit that did not happen
     return at.ui.bill(rows);
   }
 

@@ -1231,7 +1231,7 @@
   }
 
   function placedWords() {
-    return { ready: "It’s on the shelf by the door", making: "We’re bagging it now", picked_up: "Picked up", cancelled: "Cancelled", expired: "Never paid", pending: "Waiting for the payment" }[placed.status] ||
+    return { ready: "It’s on the shelf by the door", making: "We’re bagging it now", picked_up: "Picked up", cancelled: "Canceled", expired: "Never paid", pending: "Waiting for the payment" }[placed.status] ||
       (placed.at ? "Ready about " + core.time.label(placed.at, "time") : "One moment");
   }
 

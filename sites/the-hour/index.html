@@ -46,10 +46,7 @@
 <div class="dial">
 <canvas class="paint" aria-hidden="true"></canvas>
 <svg class="face" viewBox="-128 -128 256 256" aria-hidden="true" focusable="false">
-<path class="slice" d="M0 0L0 -128A128 128 0 0 1 64 -110.85Z"/><path class="slice" d="M0 0L64 -110.85A128 128 0 0 1 110.85 -64Z"/><path class="slice" d="M0 0L110.85 -64A128 128 0 0 1 110.85 64Z"/><path class="slice" d="M0 0L110.85 64A128 128 0 0 1 64 110.85Z"/><path class="slice" d="M0 0L64 110.85A128 128 0 0 1 0 128Z"/>
-<path class="tick" d="M13.38 -127.3L13.9 -132.27M26.61 -125.2L27.65 -130.09M39.55 -121.74L41.1 -126.49M52.06 -116.93L54.1 -121.5M75.24 -103.55L78.18 -107.6M85.65 -95.12L88.99 -98.84M95.12 -85.65L98.84 -88.99M103.55 -75.24L107.6 -78.18M116.93 -52.06L121.5 -54.1M121.74 -39.55L126.49 -41.1M125.2 -26.61L130.09 -27.65M127.3 -13.38L132.27 -13.9M127.3 13.38L132.27 13.9M125.2 26.61L130.09 27.65M121.74 39.55L126.49 41.1M116.93 52.06L121.5 54.1M103.55 75.24L107.6 78.18M95.12 85.65L98.84 88.99M85.65 95.12L88.99 98.84M75.24 103.55L78.18 107.6M52.06 116.93L54.1 121.5M39.55 121.74L41.1 126.49M26.61 125.2L27.65 130.09M13.38 127.3L13.9 132.27M-13.38 127.3L-13.9 132.27M-26.61 125.2L-27.65 130.09M-39.55 121.74L-41.1 126.49M-52.06 116.93L-54.1 121.5M-75.24 103.55L-78.18 107.6M-85.65 95.12L-88.99 98.84M-95.12 85.65L-98.84 88.99M-103.55 75.24L-107.6 78.18M-116.93 52.06L-121.5 54.1M-121.74 39.55L-126.49 41.1M-125.2 26.61L-130.09 27.65M-127.3 13.38L-132.27 13.9M-127.3 -13.38L-132.27 -13.9M-125.2 -26.61L-130.09 -27.65M-121.74 -39.55L-126.49 -41.1M-116.93 -52.06L-121.5 -54.1M-103.55 -75.24L-107.6 -78.18M-95.12 -85.65L-98.84 -88.99M-85.65 -95.12L-88.99 -98.84M-75.24 -103.55L-78.18 -107.6M-52.06 -116.93L-54.1 -121.5M-39.55 -121.74L-41.1 -126.49M-26.61 -125.2L-27.65 -130.09M-13.38 -127.3L-13.9 -132.27"/>
-<path class="tick tick-5" d="M0 -128L0 -138M64 -110.85L69 -119.51M110.85 -64L119.51 -69M128 0L138 0M110.85 64L119.51 69M64 110.85L69 119.51M0 128L0 138M-64 110.85L-69 119.51M-110.85 64L-119.51 69M-128 0L-138 0M-110.85 -64L-119.51 -69M-64 -110.85L-69 -119.51"/>
-<circle class="rim" r="128"/>
+<path class="slice" data-step="wash" d="M0 0L0 -128A128 128 0 0 1 64 -110.85Z"/><path class="slice" data-step="steam" d="M0 0L64 -110.85A128 128 0 0 1 110.85 -64Z"/><path class="slice" data-step="extract" d="M0 0L110.85 -64A128 128 0 0 1 110.85 64Z"/><path class="slice" data-step="mask" d="M0 0L110.85 64A128 128 0 0 1 64 110.85Z"/><path class="slice" data-step="spf" d="M0 0L64 110.85A128 128 0 0 1 0 128Z"/>
 <text class="word" x="23.85" y="-89.02">Wash</text><text class="word" x="65.17" y="-65.17">Steam</text><text class="word" x="92.16" y="0">Extract</text><text class="word" x="65.17" y="65.17">Mask</text><text class="word" x="23.85" y="89.02">SPF</text>
 <path class="hand" stroke-width="3.85" d="M0 0V-128"/><path class="hand" stroke-width="7" d="M0 0V128"/><circle class="pin" r="9.8"/><circle class="pin" cy="128" r="15.4"/><circle class="eye" cy="128" r="6.3"/>
 </svg>
@@ -131,14 +128,14 @@
 <section class="menu-group">
 <h3>In 20 minutes</h3>
 <article data-service="light-peel">
-<svg class="small" viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path d="M0 0L12 -20.78A24 24 0 0 1 24 0Z"/><path d="M0 0L24 0A24 24 0 0 1 20.78 12Z"/><circle r="24"/></svg>
+<span class="small" data-steps="wash 5 peel 10 spf 5"><svg viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path data-step="wash" d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path data-step="peel" d="M0 0L12 -20.78A24 24 0 0 1 24 0Z"/><path data-step="spf" d="M0 0L24 0A24 24 0 0 1 20.78 12Z"/><circle r="24"/></svg></span>
 <h4 class="menu-name">Light peel</h4> <p class="menu-price">$64</p>
 <p class="menu-desc"><span>A mild acid, off again in minutes.</span></p>
 <p class="menu-steps">Wash&nbsp;5, peel&nbsp;10, SPF&nbsp;5.</p>
 <button type="button" class="second needs-js" data-book="light-peel">Book<span class="unseen"> Light peel</span></button>
 </article>
 <article data-service="quick-mask">
-<svg class="small" viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path d="M0 0L12 -20.78A24 24 0 0 1 24 0Z"/><path d="M0 0L24 0A24 24 0 0 1 20.78 12Z"/><circle r="24"/></svg>
+<span class="small" data-steps="wash 5 mask 10 spf 5"><svg viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path data-step="wash" d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path data-step="mask" d="M0 0L12 -20.78A24 24 0 0 1 24 0Z"/><path data-step="spf" d="M0 0L24 0A24 24 0 0 1 20.78 12Z"/><circle r="24"/></svg></span>
 <h4 class="menu-name">Quick mask</h4> <p class="menu-price">$52</p>
 <p class="menu-desc"><span>For the day before something.</span></p>
 <p class="menu-steps">Wash&nbsp;5, mask&nbsp;10, SPF&nbsp;5.</p>
@@ -148,14 +145,14 @@
 <section class="menu-group">
 <h3>In 30 minutes</h3>
 <article data-service="extraction-30">
-<svg class="small" viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path d="M0 0L12 -20.78A24 24 0 0 1 20.78 -12Z"/><path d="M0 0L20.78 -12A24 24 0 0 1 20.78 12Z"/><path d="M0 0L20.78 12A24 24 0 0 1 12 20.78Z"/><path d="M0 0L12 20.78A24 24 0 0 1 0 24Z"/><circle r="24"/></svg>
+<span class="small" data-steps="wash 5 steam 5 extract 10 mask 5 spf 5"><svg viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path data-step="wash" d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path data-step="steam" d="M0 0L12 -20.78A24 24 0 0 1 20.78 -12Z"/><path data-step="extract" d="M0 0L20.78 -12A24 24 0 0 1 20.78 12Z"/><path data-step="mask" d="M0 0L20.78 12A24 24 0 0 1 12 20.78Z"/><path data-step="spf" d="M0 0L12 20.78A24 24 0 0 1 0 24Z"/><circle r="24"/></svg></span>
 <h4 class="menu-name">Extraction facial</h4> <p class="menu-price">$72</p>
 <p class="menu-desc"><span>Steam, then ten minutes of extractions.</span></p>
 <p class="menu-steps">Wash&nbsp;5, steam&nbsp;5, extract&nbsp;10, mask&nbsp;5, SPF&nbsp;5.</p>
 <button type="button" class="second needs-js" data-book="extraction-30">Book<span class="unseen"> Extraction facial</span></button>
 </article>
 <article data-service="face-massage">
-<svg class="small" viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path d="M0 0L12 -20.78A24 24 0 0 1 12 20.78Z"/><path d="M0 0L12 20.78A24 24 0 0 1 0 24Z"/><circle r="24"/></svg>
+<span class="small" data-steps="wash 5 massage 20 spf 5"><svg viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path data-step="wash" d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path data-step="massage" d="M0 0L12 -20.78A24 24 0 0 1 12 20.78Z"/><path data-step="spf" d="M0 0L12 20.78A24 24 0 0 1 0 24Z"/><circle r="24"/></svg></span>
 <h4 class="menu-name">Face massage</h4> <p class="menu-price">$68</p>
 <p class="menu-desc"><span>Jaw, temples and neck. No extractions.</span></p>
 <p class="menu-steps">Wash&nbsp;5, massage&nbsp;20, SPF&nbsp;5.</p>
@@ -165,14 +162,14 @@
 <section class="menu-group">
 <h3>In 45 minutes</h3>
 <article data-service="peel-massage-45">
-<svg class="small" viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path d="M0 0L12 -20.78A24 24 0 0 1 20.78 -12Z"/><path d="M0 0L20.78 -12A24 24 0 0 1 20.78 12Z"/><path d="M0 0L20.78 12A24 24 0 0 1 12 20.78Z"/><path d="M0 0L12 20.78A24 24 0 0 1 0 24Z"/><path d="M0 0L0 24A24 24 0 0 1 -20.78 12Z"/><path d="M0 0L-20.78 12A24 24 0 0 1 -24 0Z"/><circle r="24"/></svg>
+<span class="small" data-steps="wash 5 steam 5 extract 10 peel 5 mask 5 massage 10 spf 5"><svg viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path data-step="wash" d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path data-step="steam" d="M0 0L12 -20.78A24 24 0 0 1 20.78 -12Z"/><path data-step="extract" d="M0 0L20.78 -12A24 24 0 0 1 20.78 12Z"/><path data-step="peel" d="M0 0L20.78 12A24 24 0 0 1 12 20.78Z"/><path data-step="mask" d="M0 0L12 20.78A24 24 0 0 1 0 24Z"/><path data-step="massage" d="M0 0L0 24A24 24 0 0 1 -20.78 12Z"/><path data-step="spf" d="M0 0L-20.78 12A24 24 0 0 1 -24 0Z"/><circle r="24"/></svg></span>
 <h4 class="menu-name">Peel and massage</h4> <p class="menu-price">$108</p>
 <p class="menu-desc"><span>The extraction facial, plus a peel and a face massage.</span></p>
 <p class="menu-steps">Wash&nbsp;5, steam&nbsp;5, extract&nbsp;10, peel&nbsp;5, mask&nbsp;5, massage&nbsp;10, SPF&nbsp;5.</p>
 <button type="button" class="second needs-js" data-book="peel-massage-45">Book<span class="unseen"> Peel and massage</span></button>
 </article>
 <article data-service="extraction-45">
-<svg class="small" viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path d="M0 0L12 -20.78A24 24 0 0 1 24 0Z"/><path d="M0 0L24 0A24 24 0 0 1 -12 20.78Z"/><path d="M0 0L-12 20.78A24 24 0 0 1 -20.78 12Z"/><path d="M0 0L-20.78 12A24 24 0 0 1 -24 0Z"/><circle r="24"/></svg>
+<span class="small" data-steps="wash 5 steam 10 extract 20 mask 5 spf 5"><svg viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path data-step="wash" d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path data-step="steam" d="M0 0L12 -20.78A24 24 0 0 1 24 0Z"/><path data-step="extract" d="M0 0L24 0A24 24 0 0 1 -12 20.78Z"/><path data-step="mask" d="M0 0L-12 20.78A24 24 0 0 1 -20.78 12Z"/><path data-step="spf" d="M0 0L-20.78 12A24 24 0 0 1 -24 0Z"/><circle r="24"/></svg></span>
 <h4 class="menu-name">Long extraction facial</h4> <p class="menu-price">$98</p>
 <p class="menu-desc"><span>Twice the extractions. No peel.</span></p>
 <p class="menu-steps">Wash&nbsp;5, steam&nbsp;10, extract&nbsp;20, mask&nbsp;5, SPF&nbsp;5.</p>
@@ -182,7 +179,7 @@
 <section class="menu-group">
 <h3>The whole hour</h3>
 <article data-service="whole-hour" class="menu-hour">
-<svg class="small" viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path d="M0 0L12 -20.78A24 24 0 0 1 20.78 -12Z"/><path d="M0 0L20.78 -12A24 24 0 0 1 12 20.78Z"/><path d="M0 0L12 20.78A24 24 0 0 1 -12 20.78Z"/><path d="M0 0L-12 20.78A24 24 0 0 1 -24 0Z"/><path d="M0 0L-24 0A24 24 0 0 1 -12 -20.78Z"/><path d="M0 0L-12 -20.78A24 24 0 0 1 0 -24Z"/><circle r="24"/><text x="4.35" y="-16.23">Wash</text><text x="11.88" y="-11.88">Steam</text><text x="16.23" y="4.35">Extract</text><text x="0" y="16.8">Peel</text><text x="-14.55" y="8.4">Mask</text><text x="-14.55" y="-8.4">Massage</text><text x="-4.35" y="-16.23">SPF</text></svg>
+<span class="small" data-steps="wash 5 steam 5 extract 15 peel 10 mask 10 massage 10 spf 5"><svg viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path data-step="wash" d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path data-step="steam" d="M0 0L12 -20.78A24 24 0 0 1 20.78 -12Z"/><path data-step="extract" d="M0 0L20.78 -12A24 24 0 0 1 12 20.78Z"/><path data-step="peel" d="M0 0L12 20.78A24 24 0 0 1 -12 20.78Z"/><path data-step="mask" d="M0 0L-12 20.78A24 24 0 0 1 -24 0Z"/><path data-step="massage" d="M0 0L-24 0A24 24 0 0 1 -12 -20.78Z"/><path data-step="spf" d="M0 0L-12 -20.78A24 24 0 0 1 0 -24Z"/><circle r="24"/><text x="4.35" y="-16.23">Wash</text><text x="11.88" y="-11.88">Steam</text><text x="16.23" y="4.35">Extract</text><text x="0" y="16.8">Peel</text><text x="-14.55" y="8.4">Mask</text><text x="-14.55" y="-8.4">Massage</text><text x="-4.35" y="-16.23">SPF</text></svg></span>
 <h4 class="menu-name">The whole hour</h4> <p class="menu-price">$138</p>
 <p class="menu-desc"><span>All seven steps, with longer on each.</span></p>
 <p class="menu-steps">Wash&nbsp;5, steam&nbsp;5, extract&nbsp;15, peel&nbsp;10, mask&nbsp;10, massage&nbsp;10, SPF&nbsp;5.</p>
@@ -190,7 +187,7 @@
 </article>
 </section>
 <article data-service="teen-30" class="menu-teen">
-<svg class="small" viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path d="M0 0L12 -20.78A24 24 0 0 1 20.78 -12Z"/><path d="M0 0L20.78 -12A24 24 0 0 1 20.78 12Z"/><path d="M0 0L20.78 12A24 24 0 0 1 12 20.78Z"/><path d="M0 0L12 20.78A24 24 0 0 1 0 24Z"/><circle r="24"/></svg>
+<span class="small" data-steps="wash 5 steam 5 extract 10 mask 5 spf 5"><svg viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path data-step="wash" d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><path data-step="steam" d="M0 0L12 -20.78A24 24 0 0 1 20.78 -12Z"/><path data-step="extract" d="M0 0L20.78 -12A24 24 0 0 1 20.78 12Z"/><path data-step="mask" d="M0 0L20.78 12A24 24 0 0 1 12 20.78Z"/><path data-step="spf" d="M0 0L12 20.78A24 24 0 0 1 0 24Z"/><circle r="24"/></svg></span>
 <h3 class="menu-name">Under 18</h3> <p class="menu-price">$58</p>
 <p class="menu-desc"><b>30 minutes.</b> <span>The extraction facial, gentler. A parent stays the first time.</span></p>
 <p class="menu-steps">Wash&nbsp;5, steam&nbsp;5, extract&nbsp;10, mask&nbsp;5, SPF&nbsp;5.</p>
@@ -202,13 +199,13 @@
 <section class="seven" id="steps" aria-labelledby="steps-title">
 <h2 id="steps-title">The seven steps</h2>
 <ol id="products">
-<li data-step="wash"><span class="strip"></span><h3>Wash.</h3> <p>Makeup and sunscreen off, twice if it needs it.</p></li>
-<li data-step="steam"><span class="strip"></span><h3>Steam.</h3> <p>Five minutes, so the next part hurts less.</p></li>
-<li data-step="extract"><span class="strip"></span><h3>Extract.</h3> <p>By hand, only what's ready.</p></li>
-<li data-step="peel"><span class="strip"></span><h3>Peel.</h3> <p>A mild fruit or milk acid. It tingles. Your skin won't flake after.</p></li>
-<li data-step="mask"><span class="strip"></span><h3>Mask.</h3> <p>Clay or gel, whichever you need that day.</p></li>
-<li data-step="massage"><span class="strip"></span><h3>Massage.</h3> <p>Jaw, temples, neck.</p></li>
-<li data-step="spf"><span class="strip"></span><h3>SPF.</h3> <p>Sunscreen, always last.</p></li>
+<li><span class="little" style="--n:0" role="img" aria-label="White cleansing foam"></span><h3>Wash</h3> <p>Makeup and sunscreen off, twice if it needs it.</p></li>
+<li><span class="little" style="--n:1" role="img" aria-label="Drops on a steamed glass"></span><h3>Steam</h3> <p>Five minutes, so the next part hurts less.</p></li>
+<li><span class="little" style="--n:2" role="img" aria-label="Cotton rounds"></span><h3>Extract</h3> <p>By hand, only what's ready.</p></li>
+<li><span class="little" style="--n:3" role="img" aria-label="A pink fruit jelly"></span><h3>Peel</h3> <p>A mild fruit or milk acid. It tingles. Your skin won't flake after.</p></li>
+<li><span class="little" style="--n:4" role="img" aria-label="Green clay, brushed on"></span><h3>Mask</h3> <p>Clay or gel, whichever you need that day.</p></li>
+<li><span class="little" style="--n:5" role="img" aria-label="Golden oil"></span><h3>Massage</h3> <p>Jaw, temples, neck.</p></li>
+<li><span class="little" style="--n:6" role="img" aria-label="White sunscreen"></span><h3>SPF</h3> <p>Sunscreen, always last.</p></li>
 </ol>
 </section>
 
@@ -225,15 +222,28 @@
 <section class="chairs split" id="chairs" aria-labelledby="chairs-title">
 <div><h2 id="chairs-title">Who's at the chairs</h2>
 <p>Sample staff for this demo.</p></div>
+<fieldset class="in-on needs-js" id="in-on">
+<legend class="unseen">Show who is in on</legend>
+<label><input type="radio" name="in-on" value="1"><span>Mon</span></label>
+<label><input type="radio" name="in-on" value="2"><span>Tue</span></label>
+<label><input type="radio" name="in-on" value="3"><span>Wed</span></label>
+<label><input type="radio" name="in-on" value="4"><span>Thu</span></label>
+<label><input type="radio" name="in-on" value="5"><span>Fri</span></label>
+<label><input type="radio" name="in-on" value="6"><span>Sat</span></label>
+</fieldset>
 <ul id="people">
-<li data-person="noor"><h3>Noor</h3> <p class="does">Extractions.</p> <p class="unseen">Monday to Friday.</p>
-<span class="in" aria-hidden="true"><i data-day="1">Mon</i><i data-day="2">Tue</i><i data-day="3">Wed</i><i data-day="4">Thu</i><i data-day="5">Fri</i><i data-day="6" class="off">Sat</i></span></li>
-<li data-person="beatriz"><h3>Beatriz</h3> <p class="does">Peels.</p> <p class="unseen">Monday to Thursday, and Saturday.</p>
-<span class="in" aria-hidden="true"><i data-day="1">Mon</i><i data-day="2">Tue</i><i data-day="3">Wed</i><i data-day="4">Thu</i><i data-day="5" class="off">Fri</i><i data-day="6">Sat</i></span></li>
-<li data-person="cass"><h3>Cass</h3> <p class="does">Face massage.</p> <p class="unseen">Tuesday to Saturday.</p>
-<span class="in" aria-hidden="true"><i data-day="1" class="off">Mon</i><i data-day="2">Tue</i><i data-day="3">Wed</i><i data-day="4">Thu</i><i data-day="5">Fri</i><i data-day="6">Sat</i></span></li>
-<li data-person="tomas"><h3>Tomas</h3> <p class="does">Does all of them.</p> <p class="unseen">Wednesday to Saturday.</p>
-<span class="in" aria-hidden="true"><i data-day="1" class="off">Mon</i><i data-day="2" class="off">Tue</i><i data-day="3">Wed</i><i data-day="4">Thu</i><i data-day="5">Fri</i><i data-day="6">Sat</i></span></li>
+<li data-person="noor"><span class="chair" style="--n:0" role="img" aria-label="Noor's chair, made up"></span>
+<h3>Noor</h3> <p class="does">Extractions.</p> <p class="works">Monday to Friday.</p>
+<button type="button" class="second needs-js" data-with="noor">Book with Noor</button></li>
+<li data-person="beatriz"><span class="chair" style="--n:1" role="img" aria-label="Beatriz's chair, made up"></span>
+<h3>Beatriz</h3> <p class="does">Peels.</p> <p class="works">Monday to Thursday, and Saturday.</p>
+<button type="button" class="second needs-js" data-with="beatriz">Book with Beatriz</button></li>
+<li data-person="cass"><span class="chair" style="--n:2" role="img" aria-label="Cass's chair, made up"></span>
+<h3>Cass</h3> <p class="does">Face massage.</p> <p class="works">Tuesday to Saturday.</p>
+<button type="button" class="second needs-js" data-with="cass">Book with Cass</button></li>
+<li data-person="tomas"><span class="chair" style="--n:3" role="img" aria-label="Tomas's chair, made up"></span>
+<h3>Tomas</h3> <p class="does">Does all of them.</p> <p class="works">Wednesday to Saturday.</p>
+<button type="button" class="second needs-js" data-with="tomas">Book with Tomas</button></li>
 </ul>
 </section>
 
@@ -263,8 +273,8 @@
 <p class="holidays" id="holidays">December 24: 10 AM to 2 PM. Closed December 25 and January 1.</p>
 </div>
 <ul class="walks">
-<li><svg class="small" viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><circle r="24"/></svg><span>From the offices on Compass Avenue, about five minutes on foot.</span></li>
-<li><svg class="small" viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 20.78 -12Z"/><circle r="24"/></svg><span>From Signal Street, about ten.</span></li>
+<li><span class="small" data-left="5"><svg viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 12 -20.78Z"/><circle r="24"/></svg></span><span>From the offices on Compass Avenue, about five minutes on foot.</span></li>
+<li><span class="small" data-left="10"><svg viewBox="-26 -26 52 52" aria-hidden="true" focusable="false"><path d="M0 0L0 -24A24 24 0 0 1 20.78 -12Z"/><circle r="24"/></svg></span><span>From Signal Street, about ten.</span></li>
 </ul>
 </div>
 </section>

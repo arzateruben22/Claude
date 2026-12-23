@@ -10,13 +10,18 @@
        clock.pick("mask" | null)       lights one step
        clock.now(minute | null)        the small mark for the time it is
        clock.at(x, y)                  the minutes from the short hand to a point on the screen, and past the pin or not
-       clock.strips(width, height)     { wash: canvas, ... }: a cut of every product, or null without WebGL
 
    A facial is kept as seven widths in minutes, one for each step in the shop's fixed order, most of them often 0.
    Going from one facial to another is then the same as moving seven numbers, and it can turn round at any point.
 
-   The drawing is complete as SVG. The canvas under it paints what would be on your face for those minutes: foam,
-   mist, gel, grain, clay, oil, cream. It is drawn in the same frame as the lines, and only when something changes. */
+   The clock is a dish (img/dish.webp, set in style.css). In it lies what is on your face for those minutes: foam, a steamed
+   glass, cotton, fruit jelly, clay, oil, sunscreen. The canvas lays them in from two sheets of tiles, one with their color and
+   one with which way they face, and lights them there: the tiles turn with the facial, the light stays where it is.
+   The SVG over it carries the words. Until the sheets are there, or without WebGL, it draws the slices and the hands as well.
+   The big clock prints the small ones too, each when it comes near the screen: any <span class="small" data-steps="wash 5 peel 10
+   spf 5"> with its drawing in it, on the page or made by Dial.small. data-left="5" is five minutes with nothing in them.
+   The printed picture of a facial is kept, so the same one is never drawn twice.
+   tools/ makes the pictures. */
 (function (root) {
   "use strict";
 
@@ -36,14 +41,6 @@
     const width = Math.min(59.999, to - from);
     const a = point(r, from), b = point(r, from + width);
     return "M0 0L" + a.join(" ") + "A" + r + " " + r + " 0 " + (width > 30 ? 1 : 0) + " 1 " + b.join(" ") + "Z";
-  }
-
-  function ticks(r, length, every) {
-    let d = "";
-    for (let m = 0; m < 60; m += 1) {
-      if ((m % 5 === 0) === every) d += "M" + point(r, m).join(" ") + "L" + point(r + length, m).join(" ");
-    }
-    return d;
   }
 
   function widths(steps) {
@@ -69,51 +66,137 @@
   }
 
   function small(steps) {
-    return make("svg", { "class": "small", viewBox: "-26 -26 52 52", "aria-hidden": "true" },
-      smallPaths(steps, 24).map(function (d) { return make("path", { d: d }); }).concat(make("circle", { r: 24 })));
+    const box = root.document.createElement("span");
+    box.className = "small";
+    box.dataset.steps = steps.map(function (step) { return step.join(" "); }).join(" ");
+    box.append(make("svg", { viewBox: "-26 -26 52 52", "aria-hidden": "true" },
+      smallPaths(steps, 24).map(function (d, i) { return make("path", { d: d, "data-step": steps[i][0] }); }).concat(make("circle", { r: 24 }))));
+    if (near) near.observe(box);
+    return box;
   }
 
-  // ---------------------------------------------------------------- the products
+  // ---------------------------------------------------------------- printing the small dials
 
-  /* One light, from the upper left. One colour: Cream, at most a shade or two under it. h() is how high the product
-     stands at a point; the light does the rest. The pattern turns with the facial (uTurn), the light does not. */
-  const PRODUCTS = `
-uniform vec2 uMid;uniform float uR,uTurn;uniform vec4 uEdge0,uEdge1;uniform float uPick;
+  const INSIDE = .835;                                  // how much of a little dish's width its floor takes: tools/steps.py
+  const prints = {}, queue = [];
+  let press = null, working = false;                    // press(steps, left, pixels, zoom) -> canvas, once the big clock has its surface
+  const near = root.IntersectionObserver ? new root.IntersectionObserver(function (list) {
+    list.forEach(function (one) {
+      if (!one.isIntersecting) return;
+      near.unobserve(one.target);
+      queue.push(one.target);
+    });
+    work();
+  }, { rootMargin: "500px" }) : null;
+
+  /* One a frame, and none while the clock itself is turning. */
+  function work() {
+    if (working || !press || !queue.length) return;
+    working = true;
+    root.requestAnimationFrame(function () {
+      working = false;
+      if (press && !press.busy()) print(queue.shift());
+      work();
+    });
+  }
+
+  function print(box) {
+    const wide = box.getBoundingClientRect().width * INSIDE;
+    if (!wide || box.querySelector("canvas")) return;
+    const words = (box.dataset.steps || "").split(" "), left = +box.dataset.left || 0, steps = [];
+    for (let i = 0; i + 1 < words.length; i += 2) steps.push([words[i], +words[i + 1]]);
+    const pixels = Math.round(wide * Math.min(2, root.devicePixelRatio || 1) * 1.25), key = [words, left, pixels].join();
+    if (!prints[key]) prints[key] = press(steps, left, pixels, Math.max(.5, Math.min(1, .4 + wide / 500)));
+    const own = root.document.createElement("canvas");
+    own.width = own.height = prints[key].width;
+    own.getContext("2d").drawImage(prints[key], 0, 0);
+    box.prepend(own);
+    box.classList.add("is-printed");
+  }
+
+  // ---------------------------------------------------------------- what the canvas draws
+
+  const REACH = 1.32;                                   // the canvas and the dish's picture go this far out, in radii
+  const SCENE = `
+uniform sampler2D uSheet,uLean;uniform vec2 uMid;uniform float uR,uStart,uEnd,uHand,uPick,uDown,uZoom;uniform vec4 uEdge0,uEdge1;
+const vec3 L=vec3(-.4603,-.5604,.6885);                                                           // to the light, from the upper left
+const vec2 SHEET=vec2(2.9571,3.2357);                                                             // printed by tools/finish.py: the sheet, and for
+const vec3 TILE[7]=vec3[7](vec3(1.4571,3.1964,.3),vec3(.5589,3.1964,.5196),vec3(.9196,1.0393,.8804),vec3(2.3982,2.1179,.5196),
+  vec3(2.3982,1.0393,.5196),vec3(.9196,2.1179,.8804),vec3(2.1357,3.1964,.3));                     // each step the pin's place and half its width
+const float SOFT[7]=float[7](.27,-.36,.42,-.32,.72,-.36,.34);                                     // how strongly a slope shades. Below 0: clear, bright on its far side
+const float GLASS[7]=float[7](0.,.9,0.,.95,0.,1.,0.),SHEEN[7]=float[7](.28,0.,0.,0.,.09,0.,.5),TIGHT[7]=float[7](54.,1.,54.,1.,84.,1.,150.);
+const vec3 APRICOT=vec3(1.,.423,.171);const float RIM=.976;
 float edge(int i){return i<4?uEdge0[i]:uEdge1[i-4];}
-vec2 cell(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
-  vec2 g=vec2(x,y),q=g+vec2(hash(i+g),hash(i+g+7.3))-f;float d=dot(q,q);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(vec2(a,b));}
-float soft(vec2 p){return .66*noise(p)+.34*noise(p*1.9+5.);}
-float h(int k,vec2 p){
-  float r=length(p),a=atan(p.y,p.x);
-  if(k==0){vec2 c=cell(p/9.);float big=1.-smoothstep(0.,.75,c.x);vec2 d=cell(p/4.3+3.);
-    return .8*sqrt(max(0.,big))+.25*(1.-smoothstep(0.,.7,d.x));}                                   // wash: foam
-  if(k==1)return 1.5*soft(p/24.+1.2*soft(p/36.));                                                    // steam: mist
-  if(k==2){float t=(p.x*.42-p.y*.9)/8.+4.2*soft(p/47.);return 1.25*sin(t)+.9*soft(p/33.);}           // extract: gel, in thick waves
-  if(k==3)return .8*(1.-smoothstep(.05,.75,cell(p/3.3).x))+.5*noise(p/7.);                           // peel: fine grain
-  if(k==4){float w=r+3.*noise(vec2(a*7.,r/15.));
-    return .75*noise(vec2(w/1.9,a*3.))+.45*noise(vec2(w/5.,a*2.))+.5*sin(w/9.);}                     // mask: clay, brushed
-  if(k==5)return 2.4*soft(p/34.+1.3*soft(p/42.));                                                    // massage: oil
-  float t=(p.y*.86+p.x*.4)/12.+3.4*soft(p/60.),fold=fract(t/6.2832);                                 // SPF: cream, in soft folds
-  return 3.*smoothstep(0.,.8,fold)*(1.-smoothstep(.86,1.,fold))+.6*soft(p/16.);
-}
+vec2 way(float deg){float a=radians(deg);return vec2(sin(a),-cos(a));}
+vec3 lin(vec3 c){return c*(c*(c*.305306011+.682171111)+.012522878);}
+float pane(vec3 n){vec2 r=2.*n.z*n.xy-vec2(-.52,-.60);float a=clamp((.21-max(abs(r.x),abs(r.y)))*9.,0.,1.);return a*(1.-.75*smoothstep(.03,.012,abs(r.x)));}
+
+/* The hands: two round bars, the pin, and the ring to hold the long one by. x: how far outside, below 0 inside. y: how high. */
+float bow(float d,float w){float k=clamp(-d/w,0.,1.);return w*sqrt(k*(2.-k));}
+vec2 rod(vec2 q,vec2 d,float w,float far){float a=dot(q,d),x=abs(dot(q,vec2(-d.y,d.x))),out_=length(vec2(max(0.,max(-a,a-far)),x))-w;return vec2(out_,bow(out_,w));}
+vec2 hands(vec2 q){
+  float w=uHand*.5,R=uHand*1.56,m=uHand*.66;vec2 b=way(uEnd);
+  vec2 k=rod(q,way(uStart),w*.6,.955),c=rod(q,b,w,1.-R);k=vec2(min(k.x,c.x),max(k.y,c.y));
+  float d=abs(length(q-b)-R)-m;k=vec2(min(k.x,d),max(k.y,bow(d,m)));
+  d=length(q)-uHand*1.4;return vec2(min(k.x,d),max(k.y,d<0.?w+bow(d,uHand*1.4)*.5:0.));}
+
 void main(){
-  vec2 q=uv*uSize-uMid;float r=length(q);if(r>uR){o=vec4(0);return;}
-  float a=mod(degrees(atan(q.y,q.x))+450.,360.);int s=-1;
-  for(int i=0;i<7;i++){float f=edge(i),t=edge(i+1);if(t>f&&mod(a-f+1080.,360.)<t-f)s=i;}
-  if(s<0){o=vec4(0);return;}
-  float c=cos(uTurn),n=sin(uTurn);mat2 turn=mat2(c,-n,n,c);const float e=.7;
-  float big=clamp(sqrt(uR/128.),.9,1.5);                                                            // a larger clock, a closer look
-  q/=big;float z=h(s,turn*q);
-  vec2 g=vec2(h(s,turn*(q+vec2(e,0)))-z,h(s,turn*(q+vec2(0,e)))-z)/e;
-  float lift=s==0?2.6:s==1?5.6:s==2?3.:s==3?1.3:s==4?1.5:s==5?8.:3.;
-  float gloss=s==0?.25:s==1?0.:s==2?1.:s==3?.1:s==4?0.:s==5?1.:.4;
-  vec3 up=normalize(vec3(-g*lift,1.)),l=normalize(vec3(-.55,-.65,.8));
-  float shine=pow(max(0.,dot(up,normalize(l+vec3(0,0,1)))),s==2?60.:s==5?46.:22.)*gloss;
-  float m=(dot(up,l)/l.z-1.)*.42;m=m<0.?-.17*(1.-exp(m/.17)):m*.35;
-  bool lit=float(s)==uPick;
-  vec3 base=lit?vec3(.933,.486,.573):vec3(1.,.957,.902),shade=lit?vec3(.88,.43,.54):vec3(.93,.76,.62);
-  vec3 col=mix(base,shade,clamp(-m*3.6,0.,1.))+max(m,0.)*.25+shine*.12;
-  o=vec4(dither(clamp(col,0.,1.)),1.);
+  vec2 q=(uv*uSize-uMid)/uR;float r=length(q),px=1./(uR*uDpr);
+  o=vec4(0);if(r>1.32)return;
+  float a=mod(degrees(atan(q.x,-q.y))+360.,360.);int s=-1;float turn=0.;
+  for(int i=0;i<7;i++){float f=edge(i),t=edge(i+1);if(t-f>.05&&mod(a-f+1080.,360.)<t-f){s=i;turn=(f+t)*.5;}}
+
+  // The walls between the steps: how near the nearest one is, and what they and the rim keep the light from.
+  float near=9.,side=0.,dark=0.,wall=max(.0072,1.1/uR);vec2 over=vec2(0);
+  if(r<RIM+.01)for(int i=0;i<8;i++){
+    if(i>0&&edge(i)-edge(i-1)<.3)continue;
+    if(edge(7)-edge(0)<.05)break;
+    vec2 d=way(edge(i)),n=vec2(-d.y,d.x);float along=dot(q,d),x=dot(q,n);if(along<0.)continue;
+    if(abs(x)<near){near=abs(x);side=x/wall;over=n;}
+    float k=x/(-dot(n,L.xy)*.062+1e-5);if(k>0.)dark=max(dark,smoothstep(1.15,.35,k)*min(1.,along*9.));}
+  float in_=s<0?0.:smoothstep(RIM+px,RIM-px,r);
+  float rim=smoothstep(.962,1.03,length(q+L.xy*.085));
+
+  bool bare=uHand<=0.;vec2 low=hands(q+L.xy*(uDown>.5?.030:.052));float hand=bare?0.:smoothstep(.022,-.014,low.x)*.62+smoothstep(.060,-.05,hands(q+L.xy*.075).x)*.20;
+  vec3 c=vec3(0);float solid=0.;
+
+  if(in_>0.){
+    vec2 up=way(turn),right=vec2(-up.y,up.x),p=vec2(dot(q,right),dot(q,up))*uZoom;vec3 at=TILE[s];p.x=clamp(p.x,-at.z-.03,at.z+.03);
+    vec2 on=vec2(at.x+p.x,at.y-p.y)/SHEET,dx=vec2(1.3*uZoom/(uR*uDpr))/SHEET;
+    float lod=log2(max(1.,float(textureSize(uSheet,0).x)*dx.x)),lod2=log2(max(1.,float(textureSize(uLean,0).x)*.5*dx.x));
+    c=lin(textureLod(uSheet,on,lod).rgb);
+    vec2 lean=(vec2(textureLod(uLean,vec2(on.x*.5,on.y),lod2).r,textureLod(uLean,vec2(on.x*.5+.5,on.y),lod2).r)*255.-128.)/127.;
+    vec3 n;n.xy=lean.x*right+lean.y*up;n.z=sqrt(max(.02,1.-dot(n.xy,n.xy)));
+    float d=dot(n,L)/L.z-1.,k=SOFT[s];d=k>0.?(d<0.?max(d*k,-.75):d*k*.8):d*k;d=tanh(d*1.2)/1.2;
+    c*=1.+d;c+=GLASS[s]*pane(n)*.85+SHEEN[s]*pow(max(0.,dot(n,normalize(L+vec3(0,0,1)))),TIGHT[s])*.5;
+    c*=1.-.34*exp(-max(0.,near-wall)/.013)-.26*exp(-max(0.,RIM-r)/.022);
+    c*=1.-.46*max(dark,rim);
+    if(uPick>-.5&&float(s)!=uPick)c=mix(c,APRICOT*(1.-.4*max(dark,rim)),.62);
+    solid=in_;c*=solid;
+  }else{
+    float k=.46*dark*step(r,RIM),over_=mod(a-edge(7)+1080.,360.),left=uEnd-edge(7);                // minutes left over: fine lines on the bare dish, a stain on a small one
+    if(left>.5&&over_<left&&r<RIM-.012){float l=bare?0.:abs(fract((q.x+q.y)*uR*.7071/6.5)-.5)*6.5;k=max(k,.62*smoothstep(1.15,.35,l)*smoothstep(RIM-.012,RIM-.03,r));}
+    c=vec3(.13,.02,.02)*k;solid=k;}
+
+  // The walls themselves, molded with the dish.
+  float w=smoothstep(wall+px,wall-px,near)*smoothstep(RIM+.004,RIM-.004,r);
+  if(w>0.){vec3 n=normalize(vec3(over*clamp(side,-1.,1.)*.85,.8));float d=dot(n,L)/L.z;vec3 k=APRICOT*(.50+.52*d)*(1.-.4*rim)+.18*pow(max(0.,dot(n,normalize(L+vec3(0,0,1)))),40.);c=mix(c,k,w);solid=mix(solid,1.,w);}
+
+  // What the hands keep dark, then the hands.
+  hand=min(.72,hand)*smoothstep(1.32,1.2,r);c=c*(1.-hand)+vec3(.13,.018,.03)*hand*(1.-solid)*.55;solid=solid+(1.-solid)*hand*.75;
+  vec2 h=hands(q);
+  if(h.x<px&&!bare){
+    const float e=.0012;vec3 n=normalize(vec3(hands(q-vec2(e,0)).y-hands(q+vec2(e,0)).y,hands(q-vec2(0,e)).y-hands(q+vec2(0,e)).y,2.*e*1.25));
+    float d=dot(n,L),k=smoothstep(px,-px,h.x);
+    vec3 plum=vec3(.045,.0075,.031)*(.45+1.25*max(0.,d))+vec3(.10,.055,.06)*pow(1.-n.z,2.)*max(0.,.3+d)+smoothstep(.34,.06,length(2.*n.z*n.xy-vec2(-.50,-.58)))*.42;
+    c=mix(c,plum,k);solid=mix(solid,1.,k);}
+  float eye=length(q-way(uEnd))-uHand*.92;                                                         // the button in the ring
+  if(eye<px&&!bare){float k=smoothstep(px,-px,eye),b=clamp(1.+eye/(uHand*.92),0.,1.);vec3 n=normalize(vec3((q-way(uEnd))/uHand*.42,1.));
+    vec3 cream=mix(vec3(1.,.90,.79),vec3(.045,.0075,.031),uDown)*(.35+.65*dot(n,L)/L.z)*(1.-.45*smoothstep(.55,1.,b));
+    c=mix(c,cream,k);solid=mix(solid,1.,k);}
+
+  c=clamp(c/max(solid,1e-4),0.,1.);c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
+  o=vec4(clamp(dither(c),0.,1.)*solid,solid);
 }`;
 
   // ---------------------------------------------------------------- the big clock
@@ -124,11 +207,10 @@ void main(){
     const svg = box.querySelector(".face"), canvas = box.querySelector(".paint");
     const pose = { start: 0, reach: 30, w: widths(null) };
     let from = null, to = null, began = 0, lasts = 0;   // the move under way
-    let picked = -1, minute = null, r = 0, moving = false, frame = 0, stop = null;
+    let picked = -1, minute = null, r = 0, hand = 7, moving = false, frame = 0, stop = null;
     let surface = null, slow = false, late = 0, seen = 0;
 
     const parts = {
-      rim: make("circle", { "class": "rim" }), minor: make("path", { "class": "tick" }), major: make("path", { "class": "tick tick-5" }),
       spare: make("path", { "class": "spare" }),
       slices: STEPS.map(function (id) { return make("path", { "class": "slice", "data-step": id }); }),
       lit: make("path", { "class": "lit" }),
@@ -139,28 +221,24 @@ void main(){
     };
     const stripes = make("pattern", { id: "stripes", width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" },
       [make("path", { d: "M0 3.5H7", "class": "stripe" })]);
-    svg.replaceChildren(make("defs", {}, [stripes]), parts.spare, make("g", { "class": "slices" }, parts.slices), parts.minor, parts.major,
-      parts.rim, parts.lit, make("g", {}, parts.names), make("g", {}, parts.numbers), parts.now, parts.first, parts.last, parts.pin, parts.knob, parts.eye);
+    svg.replaceChildren(make("defs", {}, [stripes]), parts.spare, make("g", { "class": "slices" }, parts.slices), parts.lit, make("g", {}, parts.names), make("g", {}, parts.numbers), parts.now, parts.first, parts.last, parts.pin, parts.knob, parts.eye);
 
     function put(node, attributes) { Object.keys(attributes).forEach(function (name) { node.setAttribute(name, attributes[name]); }); }
 
-    /* What does not move: size, ticks, rim. Runs when the box changes size. */
+    /* What does not move. Runs when the box changes size. */
     function measure() {
       const wide = svg.getBoundingClientRect().width;
       if (!wide || Math.abs(wide / 2 - r) < .25) return;
       r = round(wide / 2);
       const big = Math.max(0, Math.min(1.2, (r - PHONE) / (DESK - PHONE)));
-      const hand = 7 + 7 * big;
+      hand = 7 + 7 * big;
       svg.setAttribute("viewBox", [-r, -r, 2 * r, 2 * r].join(" "));
-      put(parts.rim, { r: r });
-      put(parts.minor, { d: ticks(r, 5 + 5 * big, false) });
-      put(parts.major, { d: ticks(r, 10 + 10 * big, true) });
       put(parts.first, { "stroke-width": round(hand * .55) });
       put(parts.last, { "stroke-width": hand });
       put(parts.pin, { r: round(hand * 1.4) });
       put(parts.knob, { r: round(hand * 2.2) });
       put(parts.eye, { r: round(hand * .9) });
-      put(parts.now, { d: "M0 " + (-r - 12 - 10 * big) + "l5.5 -9.5h-11z" });
+      put(parts.now, { d: "M0 " + round(-r * 1.17) + "l5.5 -9.5h-11z" });
       drawNow();
       paint();
     }
@@ -175,7 +253,7 @@ void main(){
       const e = edges(), end = pose.start + pose.reach, done = e[7];
       let count = 0;
       STEPS.forEach(function (id, i) {
-        const w = pose.w[i], shown = w > .05, mid = point(r * .72, e[i] + w / 2);
+        const w = pose.w[i], shown = w > .05, mid = point(r * (.79 - .07 * Math.min(1, Math.max(0, (w - 5) / 5))), e[i] + w / 2);
         if (shown) count += 1;
         parts.slices[i].style.display = shown ? "" : "none";
         if (shown) parts.slices[i].setAttribute("d", slice(r, e[i], e[i + 1]));
@@ -197,7 +275,7 @@ void main(){
       put(parts.eye, { cx: b[0], cy: b[1] });
       if (opts.onHand) opts.onHand(b[0], b[1]);
       const deg = e.map(function (m) { return (m - pose.start) * 6 + ((pose.start * 6) % 360 + 360) % 360; });
-      return { uMid: [r, r], uR: r, uTurn: pose.start * 6 * Math.PI / 180, uEdge0: deg.slice(0, 4), uEdge1: deg.slice(4, 8), uPick: picked };
+      return { uMid: [r * REACH, r * REACH], uR: r, uStart: deg[0], uEnd: deg[0] + pose.reach * 6, uHand: hand / r, uEdge0: deg.slice(0, 4), uEdge1: deg.slice(4, 8), uPick: lit ? picked : -1, uDown: box.closest(".is-held") ? 1 : 0, uZoom: 1 };
     }
 
     function paint() {
@@ -225,7 +303,7 @@ void main(){
       if (slow) { paint(); root.requestAnimationFrame(function () { if (!moving) box.classList.remove("is-flat"); }); }
     }
 
-    /* A phone that can not keep up twice in a row moves in flat cream from then on, and gets its surface back at rest. */
+    /* A phone that can not keep up twice in a row moves in flat colors from then on, and gets its surface back at rest. */
     function keepUp() {
       const t = root.performance.now(), gap = t - seen;
       seen = t;
@@ -301,41 +379,41 @@ void main(){
       return { minutes: (m % 60 + 60) % 60, far: Math.hypot(dx, dy) > r * .18 };
     }
 
-    /* Cuts of the seven products for the list of steps. The clock's own surface paints them, then goes back to the clock,
-       all before the screen is next drawn. */
-    function strips(width, height) {
-      if (!surface || !r) return null;
-      const dense = canvas.width / (2 * r), out = {};
-      const w = Math.min(width, r * 1.2), high = Math.min(height, r * 1.2);
-      STEPS.forEach(function (id, i) {
-        const full = STEPS.map(function (x, n) { return n <= i ? 0 : 360; }).concat(360);
-        surface.set({ uEdge0: full.slice(0, 4), uEdge1: full.slice(4, 8), uTurn: 0, uPick: -1 });
-        const whole = surface.copy(), cut = root.document.createElement("canvas");
-        cut.width = Math.round(w * dense);
-        cut.height = Math.round(high * dense);
-        const left = Math.min(r + r * .2, r + Math.sqrt(r * r - high * high / 4) - w - 2);
-        cut.getContext("2d").drawImage(whole, left * dense, (r - high / 2) * dense, cut.width, cut.height, 0, 0, cut.width, cut.height);
-        out[id] = cut;
-      });
+    /* A small dial, off the same surface. It goes back to the clock before the screen is next drawn. */
+    function off(steps, left, pixels, zoom) {
+      let at = 0;
+      const deg = [0].concat(widths(steps).map(function (w) { at += w * 6; return at; }));
+      surface.set({ uMid: [r * REACH, r * REACH], uR: r, uStart: 0, uEnd: at + left * 6, uHand: 0, uEdge0: deg.slice(0, 4), uEdge1: deg.slice(4, 8), uPick: -1, uDown: 0, uZoom: zoom });
+      const whole = surface.copy(), side = whole.width / REACH, out = root.document.createElement("canvas"), g = out.getContext("2d");
+      out.width = out.height = Math.min(pixels, Math.round(side));
+      g.imageSmoothingQuality = "high";
+      g.drawImage(whole, (whole.width - side) / 2, (whole.height - side) / 2, side, side, 0, 0, out.width, out.height);
       surface.set(lines());
       surface.draw();
       return out;
     }
+    off.busy = function () { return moving || !r; };
 
     measure();
+    root.document.querySelectorAll(".small").forEach(function (one) { if (near) near.observe(one); });
     if (root.CoreKit && root.CoreKit.gl) {
-      surface = root.CoreKit.gl(canvas, { fragment: PRODUCTS, values: Object.assign({ uPick: -1 }, r ? lines() : {}) });
-      canvas.addEventListener("webglcontextlost", function () { if (stop) { stop(); stop = null; } surface = null; moving = false; go({}, 0); });
+      const small = Math.min(root.innerWidth, root.innerHeight) < 700 ? "-s" : "";
+      Promise.all(["products", "lean"].map(function (name) { const img = new Image(); img.src = "img/" + name + small + ".webp"; return img.decode().then(function () { return img; }); })).then(function (sheets) {
+        surface = root.CoreKit.gl(canvas, { fragment: SCENE, mips: true, pictures: { uSheet: sheets[0], uLean: sheets[1] }, values: lines() });
+        if (!surface) return;
+        press = off;
+        work();
+        canvas.addEventListener("webglcontextlost", function () { press = null; if (stop) { stop(); stop = null; } surface = null; moving = false; go({}, 0); });
+      }).catch(function () { /* the SVG stays */ });
     }
     if (root.ResizeObserver) new root.ResizeObserver(measure).observe(svg);
 
     return {
-      go: go, hold: hold, at: at, strips: strips,
-      painted: function () { return !!surface; },
+      go: go, hold: hold, at: at,
       pick: function (id) { picked = id ? STEPS.indexOf(id) : -1; if (!moving) paint(); },
       now: function (m) { minute = m; drawNow(); }
     };
   }
 
-  root.Dial = { STEPS: STEPS, small: small, smallPaths: smallPaths, slice: slice, ticks: ticks, point: point, clock: clock };
+  root.Dial = { STEPS: STEPS, small: small, smallPaths: smallPaths, slice: slice, point: point, clock: clock };
 })(typeof globalThis !== "undefined" ? globalThis : this);

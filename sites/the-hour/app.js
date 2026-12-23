@@ -34,6 +34,7 @@
   let held = null;             // a finger is on the knob: { free, offset, slot }
   let mine = null;             // the chair they are paying for or have booked: { slot, line, token, ... }
   let stage = "choose";        // "choose", "pay" or "done"
+  let roomDay = null;          // the weekday they pressed over the chairs. null: the day on the clock
 
   /* ---------- the shop ---------- */
 
@@ -57,6 +58,8 @@
       ? others.map(function (one) { return one.id === id ? best : one; })
       : [best].concat(others).slice(0, 2);
   }
+
+  function works(one, dow) { return ((one.hours || {})[dow] || []).length > 0; }
 
   function checkSteps() {
     const order = core.shop.steps.map(function (one) { return one.id; });
@@ -204,6 +207,7 @@
     put($("in"), slot ? clockTime(slot.start) : EN_SPACE);
     put($("out-label"), spare > 0 ? "Back by" : "Done at");
     put($("out"), slot ? clockTime(slot.start + choice.minutes * 60000) : EN_SPACE);
+    document.querySelectorAll(".when").forEach(function (el) { el.classList.toggle("is-open", !slot); });
 
     // How long.
     const length = LENGTHS.filter(function (one) { return one <= choice.minutes; }).pop();
@@ -222,6 +226,7 @@
     fill($("key"), service.steps, function () { return make("li"); }, function (li, part) { put(li, step(part[0]).name); });
 
     renderOffer(view);
+    if (roomDay === null) renderRoom(core.time.parts(slot ? slot.start : core.time.now()).dow || 1);
     fill($("fits"), alsoFits(choice.minutes, choice.id), buildFit, writeFit);
     if (choice.booking) renderBooking(view);
     return view;
@@ -685,7 +690,7 @@
     const dow = core.time.parts(noonOf(date)).dow;
     const people = [null].concat(core.shop.resources.filter(function (one) { return one.kind === "staff"; }));
     fill($("who-list"), people, function () { return tickBox("radio", "who"); }, function (label, one) {
-      const input = label.firstElementChild, off = !!one && !((one.hours || {})[dow] || []).length;
+      const input = label.firstElementChild, off = !!one && !works(one, dow);
       input.value = one ? one.id : "";
       input.checked = choice.who === (one ? one.id : null);
       input.disabled = off && !input.checked;
@@ -834,30 +839,54 @@
 
   function monthDay(date) { return Hour.monthDay(noonOf(date)); }
 
+  /* From further down the page straight into the booking. */
+  function bookWith(id, who, date) {
+    choice.start = null;
+    choice.who = who;
+    choice.date = date;
+    choice.extras = [];
+    if (stage === "done") { closeBooking(true); history.replaceState(null, ""); choice.who = who; choice.date = date; }
+    choose(id, !!who);                                  // with a person the length they chose stays, with a facial it is the facial's
+    if (!choice.booking) return openBooking(false);
+    $("answer").scrollIntoView();
+    $("booking-title").focus({ preventScroll: true });
+  }
+
   document.querySelectorAll("[data-book]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      choice.date = choice.start = choice.who = null;
-      choice.extras = [];
-      if (stage === "done") { closeBooking(true); history.replaceState(null, ""); }
-      if (choice.booking) { choose(button.dataset.book, false); $("answer").scrollIntoView(); $("booking-title").focus({ preventScroll: true }); return; }
-      choose(button.dataset.book, false);
-      openBooking(false);
-    });
+    button.addEventListener("click", function () { bookWith(button.dataset.book, null, null); });
   });
 
-  /* The strips are cut from the clock's own paint, shortly before the list comes on screen. */
-  if (clock.painted()) {
-    document.documentElement.classList.add("has-paint");
-    const near = new IntersectionObserver(function (entries) {
-      if (!entries.some(function (one) { return one.isIntersecting; })) return;
-      near.disconnect();
-      const boxes = Array.from(document.querySelectorAll("#products li")), size = boxes[0].querySelector(".strip").getBoundingClientRect();
-      const cuts = clock.strips(size.width, size.height);
-      if (!cuts) return document.documentElement.classList.remove("has-paint");
-      boxes.forEach(function (li) { li.querySelector(".strip").replaceChildren(cuts[li.dataset.step]); });
-    }, { rootMargin: "600px" });
-    near.observe($("products"));
+  /* ---------- the four chairs ---------- */
+
+  /* On one weekday: the day on the clock, until they press another. */
+  function renderRoom(dow) {
+    if (renderRoom.dow === dow) return;
+    renderRoom.dow = dow;
+    document.querySelectorAll("#in-on input").forEach(function (one) { one.checked = Number(one.value) === dow; });
+    document.querySelectorAll("#people li").forEach(function (li) {
+      const one = person(li.dataset.person), here = !!one && works(one, dow);
+      li.hidden = !one;
+      if (!one) return;
+      li.classList.toggle("is-out", !here);
+      li.firstElementChild.setAttribute("aria-label", one.name + "'s chair, " + (here ? "made up" : "bare: off on " + LONG_DAYS[dow] + "s"));
+    });
   }
+
+  $("in-on").addEventListener("change", function (event) {
+    roomDay = Number(event.target.value);
+    renderRoom(roomDay);
+    put($("spoken"), "In on " + LONG_DAYS[roomDay] + "s: " + core.shop.resources.filter(function (one) { return works(one, roomDay); }).map(function (one) { return one.name; }).join(", ") + ".");
+  });
+
+  /* With them, on the day the room shows if they are in then, or else on the first day they have an opening. */
+  document.querySelectorAll("[data-with]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const one = person(button.dataset.with), today = core.time.today();
+      let date = null;
+      if (roomDay !== null && works(one, roomDay)) for (let i = 0; i < 7 && !date; i += 1) { const day = core.time.addDays(today, i); if (core.time.parts(noonOf(day)).dow === roomDay) date = day; }
+      bookWith(choice.id, one.id, date);
+    });
+  });
 
   /* Signed in on this phone: their last visit is one press away. */
   async function paintReturning() {
