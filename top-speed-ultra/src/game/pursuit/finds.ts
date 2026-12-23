@@ -7,6 +7,7 @@
 //   settle()      the run ends, or stops being the player's own (a bust that an ad may continue, a page going away): what is
 //                 in hand is written once, under an id of its own, and the hand is empty
 //   ride(n, m)    a ride of the loop track ends with n gems and m silver ones: written at once, the same way
+//   holdRide(n)   the page may go away in the middle of a ride
 //   flush()       the page opens: claims an earlier page could not get an answer to are asked again, under their own ids
 //
 // A claim stays in the box (localStorage) until the wallet answers, so closing the page loses nothing; the wallet knows a claim
@@ -58,9 +59,20 @@ export class Finds {
   }
   ride(gems: number, silver = 0) {
     if (!this.open) return;
+    // (what holdRide put by is replaced by the whole; if another page has written it meanwhile, only the rest is still to come)
+    if (this.held) { const box = this.read(), i = box.findIndex((c) => c.id === this.heldId); if (i >= 0) { box.splice(i, 1); this.write(box); } else { this.run.gems += this.held; gems = Math.max(0, gems - this.held); } this.held = 0; }
     this.run.gems += gems; this.run.cash += silver * DROPS.gems.cash;
     if (silver) this.pay(silver * DROPS.gems.cash);
     if (gems) this.claim('ride', gems);
+  }
+  // the page may go away in the middle of a ride: what it has so far waits in the box under one id, for the next page to write.
+  // A page that comes back after all takes it out again as the ride ends
+  private held = 0;
+  private get heldId() { return `found.ride.${this.id}.held`; }
+  holdRide(gems: number) {
+    if (!this.open || gems <= 0) return;
+    this.held = gems;
+    this.write([...this.read().filter((c) => c.id !== this.heldId), { id: this.heldId, from: 'ride' as const, gems, wallet: this.left().wallet }].slice(-BOX_MAX));
   }
   flush() { for (const c of this.read()) this.ask(c); }
 

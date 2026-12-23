@@ -45,6 +45,7 @@ export class Drops {
   join(X: Chase) { this.pilot.X = X; }
   /** (tests) no rings come along by themselves */
   quietRing = false;
+  quiet = false;                           // the Golden Ribbon stands on the road (Game): no ring meanwhile
   driven = 0;                              // s it has had the wheel in this run: not the player's own driving
   private got = '';
   private lean = 0; private want = 0; private ownSteer = false;
@@ -120,7 +121,7 @@ export class Drops {
     const X = this.pilot.X, near = this.ring.live || !this.pilot.on;
     if (this.mercy > 0) this.mercy -= dt;
     if (this.over) { this.over = false; this.ring.rideOver(pickups); }
-    if (!this.quietRing && this.ring.tick(dt, v, T, net, pickups, heat, this.ownSteer, this.pilot.on, near ? this.pilot.lying(v.path, p) : this.pilot.hazards, X)) this.take(T);
+    if (!this.quietRing && !this.quiet && this.ring.tick(dt, v, T, net, pickups, heat, this.ownSteer, this.pilot.on, near ? this.pilot.lying(v.path, p) : this.pilot.hazards, X)) this.take(T);
     const w = this.was, y = p.y + DROPS.gems.lift * 0.9;
     if (!w.ok || (p.x - w.x) ** 2 + (p.z - w.z) ** 2 > 400) { w.x = p.x; w.y = y; w.z = p.z; w.ok = true; }
     this.gems.take(dt, w.x, w.y, w.z, p.x, y, p.z, this.taken, T);

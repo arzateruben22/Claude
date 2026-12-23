@@ -52,6 +52,9 @@ export class Score {
     else if (this.want && this.state !== 'playing') { this.prepare(); this.play(); }
   }
 
+  /** quieter under something else (the Golden Ribbon's own music): `k` 0..1 of the volume */
+  duck(k: number) { const ctx = this.engine.context; if (ctx && this.out) this.out.gain.setTargetAtTime(this.vol * k, ctx.currentTime, k < 1 ? 0.35 : 0.9); }
+
   /** a Pursuit run is starting: fetch and decode the two tracks (once), unless the Music volume is 0 */
   prepare() {
     if (this.vol <= 0 || this.job || this.state === 'ready' || this.state === 'playing') return;

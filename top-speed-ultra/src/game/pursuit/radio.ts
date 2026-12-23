@@ -24,6 +24,7 @@ export const LINES = {
   lost: { from: 'Dispatch', text: 'Lost visual. Spread out.' },
   dark: { from: 'Air One', text: 'Lost the light.' },
   pilot: { from: 'Unit 12', text: 'Nobody drives like that.' },             // (the Autopilot has the wheel)
+  down: { from: 'Air One', text: 'It came down again. Go, go.' },            // (off the Golden Ribbon, back on the freeway)
   street: { from: 'Unit 12', text: 'Suspect is on the surface streets.' },
 } satisfies Record<string, Line>;
 export type LineId = keyof typeof LINES;
