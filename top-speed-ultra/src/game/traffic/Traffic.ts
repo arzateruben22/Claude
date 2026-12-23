@@ -148,7 +148,7 @@ export class Traffic {
     const blinkGeo = new THREE.BoxGeometry(0.12, 0.08, 0.04);
     // the preview's clearcoat paint with flake; the instance colour gives each car its own paint
     const bodyM = roadShade(M.paint(0xffffff, 'phone', [], { key: 'traffic-road', flake: 0.2 }), { body: true });
-    const trimM = roadShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }));
+    const trimM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
     // the box truck's and the semi's big flat panels: painted sheet, semi-gloss, no clearcoat. The car paint mirrored
     // the low-resolution reflection probe across a 7 m flat side as blocky, speckled patches on Ultra (owner, 2026-12-15:
     // "the speckled blue stripe pattern on the truck's side"); curved car bodies hide that, flat boxes don't

@@ -369,7 +369,7 @@ const DRAW_PARS = /* glsl */ `
 `;
 const DRAW = /* glsl */ `
   vec3 vCA = vC0.rgb, vCB = vC1.rgb, vCP = vC2.xyz, vCH = vC3.xyz, vCRim = vC4.rgb, vCSign = vC5.xyz, vCLamp = vC6.xyz;
-  float cPt = vC0.a, cGs = vC1.a, cSeed = vC2.a, cFace = vC3.a, cAo = 1., cGloss = 0., cEmit = 0., cAlpha = 1.;
+  float cPt = vC0.a, cGs = vC1.a, cSeed = vC2.a, cFace = vC3.a, cAo = 1., cGloss = 0., cEmit = 0., cAlpha = 1., cCloth = 0.;
   vec3 cBase = vCA, cGlow = vec3(0.), cN;
   if (cPt > 12.5) {
     // the contact shadow: darkest under the shoes, soft to nothing at its edge (coverage where the target is
@@ -394,11 +394,14 @@ const DRAW = /* glsl */ `
     // (2026-12-23, off Retro) lit as a body, not a card: across each face the normal leans out to its sides, as round a chest,
     // an arm or a cheek; and cloth has creases that catch the light, closest at the elbows, the waist and the knees. The
     // creases go before they are a few pixels wide.
-    float real = urbanRetro > 0.5 ? 0. : 1., near = max(H.y - abs(P.y), 0.), cloth = cPt > 3.5 && cPt < 9.5 ? 1. : 0., crease = 0.;
+    float real = urbanRetro > 0.5 ? 0. : 1., near = max(H.y - abs(P.y), 0.), crease = 0.;
+    // cloth, not the bare skin the same blocks draw: a forearm and a hand, an arm under a short sleeve, legs under a skirt or shorts
+    if (cPt > 3.5 && cPt < 9.5) cCloth = cPt < 5.5 ? 1. : cPt < 6.5 ? (cGs > 3.5 && cGs < 4.5 ? 0. : cGs < 0.5 || cGs > 5.5 ? step(-0.085, P.y) : 1.)
+      : cPt < 7.5 ? step(0.001, distance(vCA, vCB)) * step(-0.030, P.y) : cGs > 1.5 || (cGs > 0.5 && cPt > 8.5) ? 0. : 1.;
     if (real > 0.5) {
       ln += (cPt < 0.5 ? 0.4 : 0.85) * vec3(P.x / H.x, 0., P.z / H.z) * (1. - abs(ln.y));
       float fw = fwidth(P.y) + 0.5 * (fwidth(P.x) + fwidth(P.z)), wa = P.y * 74. + (P.x - P.z) * 23. * (vC2.a > 0.5 ? 1. : -1.) + 2.2 * sin((P.x + P.z) * 21. + vC2.a * 40.) + vC2.a * 90.;
-      crease = cloth * smoothstep(0.020, 0.006, fw) * (0.25 + 0.75 * smoothstep(0.16, 0.02, near));
+      crease = cCloth * smoothstep(0.020, 0.006, fw) * (0.25 + 0.75 * smoothstep(0.16, 0.02, near));
       ln.y += 0.34 * crease * cos(wa) * (1. - abs(ln.y));
       ln = normalize(ln);
     }
@@ -534,9 +537,8 @@ const DRAW = /* glsl */ `
   }
   if (cPt < 11.5 && urbanRetro < 0.5) {
     // black cloth is a dark grey in the open air; a soft dark where one part of the body meets the next
-    float real2 = cPt > 3.5 && cPt < 9.5 ? 1. : 0.;
-    cBase = max(cBase, vec3(0.027, 0.028, 0.031) * real2);
-    cAo *= 1. - 0.34 * real2 * smoothstep(0.075, 0., vCH.y - abs(vCP.y));
+    cBase = max(cBase, vec3(0.027, 0.028, 0.031) * cCloth);
+    cAo *= 1. - 0.34 * cCloth * smoothstep(0.075, 0., vCH.y - abs(vCP.y));
   }
   diffuseColor.rgb = cBase * cAo;
   vec3 kSpill = vec3(0.), kGlow = vec3(0.);

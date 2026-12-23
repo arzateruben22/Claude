@@ -32,6 +32,9 @@ const BOUNCE = `#include <lights_fragment_maps>
 #endif`;
 
 export function roadShade(m: THREE.Material, o: { glass?: boolean; body?: boolean } = {}) {
+  // (the paint is kept for the page's life, car-mats.ts: a second Traffic gets the same one, already done)
+  if (m.userData.roadShade) return m;
+  m.userData.roadShade = true;
   return patch(m, 'road-shade' + (o.glass ? '+glass' : '') + (o.body ? '+body' : ''), (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', BOUNCE);
     if (o.glass) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
@@ -56,8 +59,8 @@ export function roadShade(m: THREE.Material, o: { glass?: boolean; body?: boolea
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       #ifdef STANDARD
       diffuseColor.rgb = max( diffuseColor.rgb, vec3( 0.016, 0.0165, 0.018 ) );   // (black paint is charcoal in the open air)
+      vec2 tw = fwidth( vOP.xy ) * 0.7 + 1e-5;
       if ( vON.z > 0.7 ) {
-        vec2 tw = fwidth( vOP.xy ) * 0.7 + 1e-5;
         vec2 td = vec2( abs( abs( vOP.x ) - 0.66 ), abs( vOP.y - 0.6 ) );
         // a gap 9 mm wide, kept as faint as it is thin once it is under a pixel
         vec2 tl = ( 1.0 - smoothstep( vec2( 0.0045 ), vec2( 0.0045 ) + tw, td ) ) * min( vec2( 1.0 ), 0.009 / tw );
@@ -97,7 +100,9 @@ export function lampShade(sh: { vertexShader: string; fragmentShader: string; un
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLens = vec2( position.x, step( 0.01, color.r ) );');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLens;\nuniform float uLampReal;')
     .replace('#include <color_fragment>', `#include <color_fragment>
-      float lampK = vColor.a > 0.5 ? 1.0 + 0.32 * cos( vLens.x * 157.0 ) * ( 1.0 - smoothstep( 0.008, 0.02, fwidth( vLens.x ) ) )
-        : 0.16 + 1.5 * vLens.y * vLens.y * vLens.y;
+      vec2 lampW = fwidth( vLens );
+      // (a glow far off is a few pixels: its old fall there, so a car is seen from as far as it was)
+      float lampK = vColor.a > 0.5 ? 1.0 + 0.32 * cos( vLens.x * 157.0 ) * ( 1.0 - smoothstep( 0.008, 0.02, lampW.x ) )
+        : mix( 0.26 + 2.4 * vLens.y * vLens.y * vLens.y, 1.0, smoothstep( 0.07, 0.24, lampW.y ) );
       diffuseColor.rgb *= mix( 1.0, lampK, uLampReal );`);
 }
