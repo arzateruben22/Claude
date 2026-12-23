@@ -1,6 +1,29 @@
 # Project OC: progress log
 
 
+## The Schefller: the key, the timing and Ultra's budget, repaired after review · 2026-12-22 8:12 PM PT · `claude/schefller-inside-2026-12-22` (not pushed, not merged)
+
+**The key's cash follows the key** (`src/game/owed.ts`): a second tab with an older save, or a page closed between the grant and the payment, still pays
+the 12,000, once. rooftop-key 12/12, ultra-ledger 26/26, tempesta-cases 9/9, cases-13 7/7.
+**The pavement:** a shader's first draw now takes two short frames (`warm.ts`). The walk outside, Low, worst gap at the pavement with the building: 300 and
+333 ms before, 200 and 200 ms after. Gaps over 250 ms on the whole walk: with it 0 and 1, never built 0 and 0; the one (317 ms) is on the way back, where
+the same shader takes 233 ms with no building. High, one walk with it: one gap over, 333 ms at the pavement (a plain frame there takes 150; the building
+never built was not timed on High). Lift to R and the pool, Low, one run: one over, 267 ms on the ride. No page errors.
+**The drive (park, get out, walk past, back, drive off), Low, the same build in turns in one lane, other jobs running (load 5 to 8):**
+
+| | gaps over 250 ms | longest (getting out) | parking, longest | most page work in a tick |
+|---|---|---|---|---|
+| never built | 13 | 1,900 ms | 1,083 ms | 186 ms |
+| built | 14 | 2,417 ms | 1,283 ms | 218 ms |
+| never built | 14 | 1,933 ms | 1,100 ms | 175 ms |
+| built | 11 | 1,783 ms | 1,083 ms | 126 ms |
+
+So those gaps are there without the building. The check in `tests/schefller.mjs` is unchanged and **still open**: it fails in either case on software
+drawing. No real phone has been tried: getting out, the lift to R and back to the car are for the owner's iPhone.
+**Ultra on the roof:** the far street's cars are drawn as far cars. The heaviest place on the roof is 1,921,532 triangles in 429 calls (2,716,016 to
+2,743,180 in 506 to 513 before); the ceiling is now stated, 460 calls and 2,100,000. `--only=deck --quality=ultra`: all pass, 23.7 of 25 MB more on the GPU, all
+of it back on leaving. The memory check's title names each preset's own limit (12, 24, 25 MB). `phone-budget` on Ultra has not been run on this build.
+
 ## v98: what is in it and how it was checked · 2026-12-22 PT · `claude/v98-2026-12-22` merged into `claude/pursuit-one`
 
 **In it:** faster cars; the six outfits remade by rarity, Muse for the women only; Cops and Robbers' fun pass; Ultra graphics steps 2 to 4 (hills, planting,
