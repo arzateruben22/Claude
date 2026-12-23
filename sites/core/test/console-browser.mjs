@@ -675,6 +675,17 @@ async function signInByEmail(shop, net, who) {
 
 const charges = (net) => net.rig.store.find("payments", { kind: "balance" }).then((rows) => rows.filter((row) => row.created_at >= net.rig.clock.now() - 60000 && row.status === "succeeded"));
 
+walk("a showcase's address: a demo opens signed in on the screen it names, and a real shop asks as ever", async (t) => {
+  const demo = await t.open({ shop: "barber", signIn: false, path: "&demo=in#/people-gifts" });
+  await demo.page.locator("#console[data-stage=open] .k-page").first().waitFor({ timeout: 20000 });
+  await demo.sees("Gift cards");
+  assert.equal(await demo.page.locator("#k-pin").count(), 0);
+  const { shop, net } = await live(t, { path: "?demo=in" });
+  await shop.sees("Your email");
+  assert.equal(await shop.page.locator("#console[data-stage=open]").count(), 0);
+  assert.equal(net.asked.filter((body) => body.op === "staff.pin").length, 0);
+});
+
 walk("live: a code by email, four digits, and a connection that drops after the tap charges once", async (t) => {
   const { shop, net } = await live(t);
   await signInByEmail(shop, net);

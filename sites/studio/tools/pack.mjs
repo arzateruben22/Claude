@@ -9,6 +9,7 @@
    - the scripts of the demo are joined: what a first screen needs is core/first.js, the rest is core/rest.js
    - a site's own scripts that stand next to each other in a page become one file, in the same order
    - a small picture or font that only a stylesheet asks for goes into that stylesheet, and a stylesheet that only one page uses goes into the page
+   - every site's page gets frame.js, which says what the link's frame can not do: save a file, print
 
      node sites/studio/tools/pack.mjs [from] [to]        after build.sh */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -112,6 +113,14 @@ for (const site of readdirSync(work).map((name) => join(work, name)).filter((dir
     writeFileSync(pages[0], read(pages[0]).replace(link, () => "<style>\n" + read(sheet) + "</style>"));
     drop(sheet);
   }
+}
+
+// What the frame of a private link refuses is said where it is pressed.
+const frame = "<script>\n" + read(join(here, "frame.js")) + "</script>\n</head>";
+for (const file of walk(work).filter((f) => /\.html$/.test(f))) {
+  const page = read(file);
+  if (page.split("</head>").length !== 2) { console.error(relative(to, file) + " has no single </head>."); process.exit(1); }
+  writeFileSync(file, page.replace("</head>", () => frame));
 }
 
 const all = walk(to), size = all.reduce((sum, f) => sum + statSync(f).size, 0);

@@ -2565,6 +2565,12 @@
       current: { get: function () { return current; } }
     });
 
+    /* A showcase opens the shop's side of a demo with ?demo=in: nobody has to type a PIN that stands on the page anyway.
+       A real shop has no PIN, and the core refuses one there. */
+    function opensItself() {
+      return core.mode === "demo" && new root.URLSearchParams(root.location.search).get("demo") === "in";
+    }
+
     async function begin() {
       buildShell();
       place.insertBefore(cover, frame.cols);
@@ -2578,7 +2584,11 @@
       thePlan = plan(core.shop);
       drawStrip();
       stayAwake();
-      if (!core.staff.signedIn()) { setStage("signin"); return; }
+      if (!core.staff.signedIn()) {
+        if (opensItself() && (await askStaff("pin", { pin: core.shop.demoPin })).ok) { await signedIn(); return; }
+        setStage("signin");
+        return;
+      }
       const got = await askStaff("me", {});
       if (got.ok) { me = { staff: got.staff, role: got.role, can: got.can }; openConsole(); return; }
       if (got.error.noAnswer) {

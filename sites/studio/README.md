@@ -38,6 +38,10 @@ all licences into one file. What only matters at a real address (manifests, icon
 `dist-link/` in a browser before it goes on the link. An update needs only the files that changed; name the ones that are
 gone, so that they leave the link too.
 
+The frame a link is shown in saves no files and prints nothing, so "Add to calendar", "Print the card" and the owner's
+exports can not work there. `tools/frame.js` goes into every site's page when packing and says so where it is pressed.
+On a real address they work.
+
 `dist/` and `dist-link/` are made, not written: change the site, then build and pack again.
 
 ## Links to hand out

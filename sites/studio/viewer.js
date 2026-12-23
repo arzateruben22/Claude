@@ -176,7 +176,8 @@
       if (isOpen && links.isAbout(shell.screen) && !shell.isAt) jump(shell);
       if (cur.kind === "owner" && isOpen && !toldSignedIn) {
         toldSignedIn = true;
-        say("This is a demo, so you are already signed in. A real shop signs in with a code by email.", true);
+        say(isShared ? "This is a demo, so you are already signed in. A real shop signs in with a code by email."
+          : "Your browser blocks storage on this page, so what you book on the other side won’t show up here.", true);
       } else if (cur.kind === "owner" && asks && tries > 8) say("The PIN is on the page", true);
       else if (tries < 40 && !(isOpen && toldSignedIn)) signIn(shell, doc, tries + 1);
     }, 350);

@@ -768,20 +768,21 @@
   async function download(at) {
     const got = await at.ask("client.export", { id: at.id });
     if (!got.ok) return got;
-    saveFile(got.fileName, JSON.stringify(got.export, null, 2), "application/json");
-    at.said("The file is saved on this device. It holds everything about them, so keep it safe.", { ms: 12000 });
+    if (saveFile(got.fileName, JSON.stringify(got.export, null, 2), "application/json")) at.said("The file is saved on this device. It holds everything about them, so keep it safe.", { ms: 12000 });
     return null;
   }
 
+  /* false when the page itself stopped it, as the studio's private link does: it says so on its own. */
   function saveFile(name, text, type) {
     const url = root.URL.createObjectURL(new root.Blob([text], { type: type }));
     const link = root.document.createElement("a");
     link.href = url;
     link.download = name;
     root.document.body.appendChild(link);
-    link.click();
+    const went = link.dispatchEvent(new root.MouseEvent("click", { bubbles: true, cancelable: true }));
     link.remove();
     root.setTimeout(function () { root.URL.revokeObjectURL(url); }, 10000);
+    return went;
   }
 
   async function eraseSlip(at, data, who) {
