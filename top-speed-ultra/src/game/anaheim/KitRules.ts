@@ -69,10 +69,11 @@ export interface Face {
 const P = { x: 0, z: 0 };
 export function at(f:Face, u:number, out:number) { P.x = f.cx + f.nz * u + f.nx * out; P.z = f.cz - f.nx * u + f.nz * out; return P; }
 /** a piece on the face: u along it, y its foot, out its back's distance from the wall, w h d its size */
-export function piece(b:Batch, g:StreetGraph, f:Face, ring:number, u:number, y:number, out:number, w:number, h:number, d:number,
+export function piece(b:Batch, g:StreetGraph | null, f:Face, ring:number, u:number, y:number, out:number, w:number, h:number, d:number,
                colour:number, kind:number, emit = 0, rim = 0) {
   // anything low that would come within 0.5 m of a paved width is not placed (the wall's own face is the limit)
-  if (y < HIGH) {
+  // (g null: the whole face is known to stand clear of every road and venue: Frontage's walls)
+  if (g && y < HIGH) {
     // (review repair: all four corners, the wall side too: a side wall can stand within a paved width's reach)
     for (const s of [-1, 1]) for (const o of [out, out + d]) {
       const p = at(f, u + s * w / 2, o);
@@ -80,14 +81,14 @@ export function piece(b:Batch, g:StreetGraph, f:Face, ring:number, u:number, y:n
     }
   }
   const c = at(f, u, out + d / 2);
-  if (venueNear(c.x, c.z, 1)) return false;
+  if (g && venueNear(c.x, c.z, 1)) return false;
   b.kit.put(F_BLOCK, ring, c.x, y + h / 2, c.z, w, h, d, Math.atan2(f.nx, f.nz), colour, kind, emit, f.seed + Math.round(u * 7), rim);
   return true;
 }
 /** whether a sign standing straight out from the wall at u, reaching `out`, keeps 0.5 m off every paved width (its
  * tip, both sides of its `w`-wide edge) */
-function clearOut(g:StreetGraph, f:Face, u:number, out:number, w:number) {
-  for (const s of [-1, 1]) { const p = at(f, u + s * w, out); if (pavedGap(g, p.x, p.z) < CLEAR) return false; }
+export function clearOut(g:StreetGraph | null, f:Face, u:number, out:number, w:number) {
+  if (g) for (const s of [-1, 1]) { const p = at(f, u + s * w, out); if (pavedGap(g, p.x, p.z) < CLEAR) return false; }
   return true;
 }
 /** the setback: how far the face stands from the nearest paved width, measured straight out from u */
@@ -213,7 +214,7 @@ export function kitFace(b:Batch, g:StreetGraph, f:Face) {
   // wall at every storey that the reference's streets are full of. Our own coloured panels: no lettering, no brand.
   if (f.main && !f.house && f.height >= 7 && f.half >= 3 && hash % 4 !== 3) {   // (review repair: 3 faces in 4, was 1 in 2)
     const side = (hash >>> 11) & 1 ? 1 : -1, u = side * (f.half - 0.75), yaw = Math.atan2(f.nz, -f.nx);
-    const tubes = [0xff2bd6, 0x00e5ff, 0xffa733, 0x9a4dff, 0x5cf2d0, 0xff3044];
+    const tubes = [0xff2bd6, 0x00e5ff, 0xffa733, 0x9a4dff, 0x1cecb8, 0xff3044];
     const n = Math.min(4, Math.max(2, Math.floor((f.height - 4) / Math.max(2.6, f.step))));
     for (let k = 0; k < n; k++) {
       const y = 4.4 + k * Math.max(2.6, f.step), h = Math.min(2.1, Math.max(2.6, f.step) - 0.5);

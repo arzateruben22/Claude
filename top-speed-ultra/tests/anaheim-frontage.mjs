@@ -34,6 +34,11 @@ const city = new N.District(), G = city.graph, mat = N.streetMaterial({ value: 0
 const ids = [...new Set([...G.cells.keys(), ...G.lots.keys()])];
 const NEW = [N.K.LED, N.K.BLOCK, N.K.GLASS], kinds = {}, faces = new Map(), fails = [];
 const fail = (m) => { if (fails.length < 20) fails.push(m); };
+const roofAt = (x, z) => { let top = 0; const i0 = Math.floor(x / N.TILE), j0 = Math.floor(z / N.TILE);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const l of G.lots.get(i0 + a + 1000 * (j0 + b)) ?? []) {
+    const c = Math.cos(-l[5] / 1000), s = Math.sin(-l[5] / 1000), dx = x - l[0] / 10, dz = z - l[1] / 10;
+    if (Math.abs(dx * c - dz * s) < l[2] / 20 + 1 && Math.abs(dx * s + dz * c) < l[3] / 20 + 1) top = Math.max(top, Math.max(4, l[4] / 10));
+  } return top || Infinity; };
 const LOT = { x: -5100, z: -8350 }, solids = [];
 let slots = 0, near = Infinity, blockNear = Infinity, metres = 0, small = 0;
 const streets = new Set();
@@ -69,7 +74,8 @@ for (const id of ids) {
       const x = m[12] + a * m[0] + b * m[8], z = m[14] + a * m[2] + b * m[10];
       const g = N.pavedGap(G, x, z); if (kind === N.K.BLOCK) blockNear = Math.min(blockNear, g);
       if (m[13] - m[5] / 2 < 5.5 && N.drivewayAt(x, z, 0.5)) fail(`kind ${kind} on a driveway at ${x.toFixed(1)}, ${z.toFixed(1)}`);
-      if (kind === N.K.BLOCK && N.inBuilding(G, x, z, 0)) fail(`a lit block in a building at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      // (the canyon: an old low house may grow storeys on its own roof; then the block's foot is that roof, never lower)
+      if (kind === N.K.BLOCK && N.inBuilding(G, x, z, 0) && m[13] - m[5] / 2 < roofAt(x, z) - 0.61) fail(`a lit block in a building at ${x.toFixed(1)}, ${z.toFixed(1)}`);
     }
   }
   const sh = N.shineOf(mesh.geometry);

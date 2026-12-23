@@ -21,21 +21,21 @@ export const REC_M = 16, REC_C = 3, REC_I = 4;
 export const FAMILIES = ['blocks', 'awnings', 'crowd', 'parked'] as const;
 export const F_BLOCK = 0, F_AWNING = 1, F_CROWD = 2, F_PARKED = 3;
 // capacities (records drawn at once); the busiest window measured is logged by tests/anaheim-neon3.mjs
-export const KIT_CAP = [9728, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; pass 4, step 3: 9,728 for the fronts and the kerb rails, +0.24 MB)
+export const KIT_CAP = [16384, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; pass 4, step 3: 9,728 for the fronts and the kerb rails, +0.24 MB; the canyon: 16,384, +0.61 MB)
 /** (pass 4) metres within which a person throws a shadow by day */
 export const CROWD_NEAR = 40;
 // K1's kinds (the first number of a record's kind data); the shader draws each one's detail
 export const K = {
   LEDGE: 0, CORNICE: 1, PILASTER: 2, REVEAL: 3, DOOR: 4, LIGHTBOX: 5, HOUSING: 6, BRACKET: 7, AC: 8, METER: 9,
   ROLLER: 10, ROLLERBOX: 11, PIPE: 12, CONDENSER: 13, TANK: 14, MAST: 15, SCAFFOLD: 16, FENCE: 17, LAMPHEAD: 18,
-  LAMPMAST: 19, STRIP: 20, SHOPBACK: 21, SILL: 22, BOLLARD: 23, CANOPY: 24, LED: 25, BLOCK: 26, GLASS: 27, RAIL: 28, AWNING: 32, MARQUEE: 33,
+  LAMPMAST: 19, STRIP: 20, SHOPBACK: 21, SILL: 22, BOLLARD: 23, CANOPY: 24, LED: 25, BLOCK: 26, GLASS: 27, RAIL: 28, SIGN: 29, AWNING: 32, MARQUEE: 33,
 } as const;
 
 // One tile's records while it is built: per family a list of 23 numbers a record (16 matrix, 3 colour, 4 kind data)
 // and its ring.
 export class KitBuilder {
   readonly rec: number[][][] = FAMILIES.map(() => [[], [], []]);
-  private col = new THREE.Color();
+  private static readonly paints = new Map<number, THREE.Color>();   // (a colour is turned to linear once a session)
   /** (pass 4) a person: its walk's start, height and heading, its size (1 = 1.75 m), and the seven codes of Crowd.ts */
   person(ring:number, x:number, y:number, z:number, size:number, yaw:number, dress:number, signA:number, signB:number, bits:number, len:number, phase:number, lamp:number) {
     const c = Math.cos(yaw) * size, s = Math.sin(yaw) * size;
@@ -44,10 +44,10 @@ export class KitBuilder {
   /** a box-like piece: centre, size along its own x (w), y (h) and z (d), turned `yaw` about y (Batch.box's angle) */
   put(f:number, ring:number, x:number, y:number, z:number, w:number, h:number, d:number, yaw:number, colour:number, kind:number, emit = 0, seed = 0, rim = 0) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
-    this.col.setHex(colour);
+    let col = KitBuilder.paints.get(colour); if (!col) KitBuilder.paints.set(colour, col = new THREE.Color(colour));
     // (column-major: local x -> (c, 0, -s), local z -> (s, 0, c), as THREE's rotation.y)
     this.rec[f][ring].push(c * w, 0, -s * w, 0, 0, h, 0, 0, s * d, 0, c * d, 0, x, y, z, 1,
-      this.col.r, this.col.g, this.col.b, kind, emit, seed % 4096, rim);
+      col.r, col.g, col.b, kind, emit, seed % 4096, rim);
   }
   /** pack the lists: per family { m, c, i, n: [ring 0, ring 1, ring 2] } (ring 0 first, then 1, then 2) */
   pack() {
@@ -64,6 +64,8 @@ export class KitBuilder {
     });
   }
 }
+/** (the canyon) a sign's seed: which word of the neon atlas it carries (0 to 71) and how it is made (Kit's SIGN shader) */
+export const signSeed = (cell:number, make:number) => cell + 72 * (make % 56);
 export type TileKit = ReturnType<KitBuilder['pack']>;
 /** a colour packed 5-6-5 (exact in a float; the shaders unpack it) */
 export const pack565 = (hex:number) => (((hex >> 19) & 31) << 11) | (((hex >> 10) & 63) << 5) | ((hex >> 3) & 31);
@@ -120,6 +122,7 @@ const COMMON = `
 `;
 // K1: detail per kind on a unit box (local coordinates in metres: vKitP; the face's own normal: vKitN)
 const BLOCK_DETAIL = `
+  float open26 = 0.;
   vec3 P = vKitP, S = vKitS, N = vKitN; float kind = vKit.x, emitK = vKit.y, seed = floor(vKit.z + 0.5);   // (pass 4: rounded, an interpolated seed is not exact and its hash came out as noise)
 
   vec3 rim = vKit.w > 0. ? kUnpack(floor(vKit.w + 0.5)) : vec3(0.45, 0.35, 0.95);
@@ -165,6 +168,9 @@ const BLOCK_DETAIL = `
     vec3 pale = mix(vec3(1., 0.95, 0.86), hue, 0.12);
     vec3 field = dark_ > 0.5 ? vec3(0.02, 0.022, 0.034) + hue * 0.03 : hue * hue * 0.62 + 0.01;
     vec3 ink = dark_ > 0.5 ? mix(hue, vec3(1.), 0.18) : pale;
+    // (step 4) by day the dark ones are painted panels too, most in their colour, some ivory with the word in it
+    float dayB = 1. - urbanDusk, ivory = step(0.80, pick); vec3 dye = hue * min(1., 0.30 / max(dot(hue, vec3(0.2126, 0.7152, 0.0722)), 0.05));
+    field = mix(field, mix(dye, vec3(0.74, 0.70, 0.61), ivory), dayB); ink = mix(ink, mix(vec3(0.95, 0.93, 0.88), dye * 0.55, ivory), dayB);
     diffuseColor.rgb = mix(hue * 0.35, mix(field, ink, max(mark, frame * 0.7)), face);
     // (a painted panel is lit from inside, brighter in its middle; a dark one only by its own strokes)
     glowC = mix(mix(field * (dark_ > 0.5 ? 0.6 : 1.5 - 0.5 * length(q / S.xy)), hue, frame * 0.9), ink, mark) + hue * halo * 0.55;
@@ -216,6 +222,7 @@ const BLOCK_DETAIL = `
     float far_ = length(vKitE), fine = 1. - smoothstep(25., 60., far_), nw = max(1., floor(S.x / 1.5 + 0.5));
     vec3 ry = normalize(-vKitE);
     vec3 room = rShop(q + vec2(0., 0.55), vec3(ry.x, ry.y, max(-ry.z, 0.08)), S.x, kHash(seed + 5.), rim, fine);
+    room *= mix(vec3(1., 0.86, 0.70), rim * 1.5 + 0.08, 0.32);   // (the canyon: rooms in warm and coloured light, not white ones)
     float bar = max(kLine(min(e.x, e.y), 0.05), max(kLine(abs(fract(q.x / S.x * nw + 0.5) - 0.5) * S.x / nw, 0.025), kLine(abs(q.y - S.y * 0.78), 0.022)));
     diffuseColor.rgb = mix(room * 0.35, vec3(0.03, 0.034, 0.04), bar);
     glowK = front * (1. - bar) * 1.25; glowC = room;
@@ -223,6 +230,57 @@ const BLOCK_DETAIL = `
     shade *= 1. - 0.25 * front * kLine(abs(P.y - S.y * 0.4), 0.01);
   } else if (kind < 23.5) {
     shade *= 0.9;
+  } else if (kind > 28.5) {                       // (the canyon) a made sign: a box with a rim standing proud, its panel
+    // 14 cm back inside it, the letters 6 cm off the panel: neon tubes, a lit colour panel, or cut letters. Everything
+    // inside moves against the rim as the car passes, because the look-up follows the eye's own ray.
+    float face = step(0.5, abs(N.z)), side_ = N.z < 0. ? -1. : 1.;
+    float id = mod(seed, 72.), make = floor(seed / 72.), mk = mod(make, 7.), hs = kHash(seed + 3.);
+    vec3 ry = normalize(-vKitE), hue = diffuseColor.rgb; vec2 sl = clamp(vec2(ry.x * side_, ry.y) / max(-ry.z * side_, 0.12), -4., 4.);
+    float lip_ = min(0.10, min(S.x, S.y) * 0.09), sink = min(0.14, min(S.x, S.y) * 0.13);
+    vec2 q = vec2(P.x * side_, P.y), half_ = S.xy * 0.5 - lip_, qb = q + sl * sink, qt = q + sl * sink * 0.55;
+    float rimK = step(min(half_.x - abs(q.x), half_.y - abs(q.y)), 0.);              // the box's own rim
+    float cheek = (1. - rimK) * step(min(half_.x - abs(qb.x), half_.y - abs(qb.y)), 0.);   // the inner side of that rim
+    // the word, and on a sign with room to spare a second, smaller line or a run of bars
+    bool tall_ = S.y > S.x; float a_ = tall_ ? 0.25 : 4.; vec2 box_ = half_ * 2. * 0.94; float second = 0.;
+    vec2 off = vec2(0.);
+    if (!tall_ && S.x / S.y < 3.1) { second = 1.; box_.y *= 0.64; off.y = S.y * 0.13; }
+    if (tall_ && S.x / S.y < 0.2) { second = 2.; off.y = S.y * 0.5 - lip_ - box_.x * 2. - 0.1; }
+    vec2 fit = box_.x / box_.y > a_ ? vec2(box_.y * a_, box_.y) : vec2(box_.x, box_.x / a_);
+    float sd = rWord(urbanSigns, id, (qt - off) / fit + 0.5), sb = rWord(urbanSigns, id, (qb - off) / fit + 0.5);
+    float aa = clamp(fwidth(sd), 0.012, 0.25);
+    if (second > 1.5) {   // (a tall blade: bars of light down what the word leaves free)
+      float y0 = qt.y + S.y * 0.5 - lip_, room_ = S.y - 2. * lip_ - fit.y - 0.2;
+      float b = step(y0, room_) * step(0.12, y0) * step(abs(qt.x), half_.x * (0.72 - 0.4 * abs(fract(y0 * 0.9 + 0.5) - 0.5)));
+      sd = max(sd, b * (0.5 + 0.35 * (1. - abs(fract(y0 * 2.6) - 0.5) * 3.2)));
+    } else if (second > 0.5) {
+      float hh = S.y * 0.25, id2 = hs < 0.35 ? 28. : hs < 0.7 ? 29. : 25.; vec2 f2 = vec2(hh * 4., hh);
+      sd = max(sd, rWord(urbanSigns, id2, (qt + vec2(0., S.y * 0.28)) / f2 + 0.5));
+    }
+    float ink = smoothstep(0.5 - aa, 0.5 + aa, sd), core = smoothstep(0.60, 0.70 + aa, sd), halo = pow(clamp(sb * 2., 0., 1.), 2.2);
+    vec2 pn = qb / half_; float wash = 0.72 + 0.28 * (1. - dot(pn, pn) * 0.5), er = min(half_.x - abs(qb.x), half_.y - abs(qb.y));
+    float seam = kLine(abs(fract(qb.x / 1.2 + 0.5) - 0.5) * 1.2, 0.006) * step(1.6, S.x);
+    float line_ = kLine(abs(min(half_.x - abs(qt.x), half_.y - abs(qt.y)) - lip_ * 0.9), max(0.014, lip_ * 0.16));
+    vec3 pale = mix(vec3(1., 0.93, 0.82), hue, 0.25), glow_, paint_;
+    if (mk < 2.5) {          // neon: the tube round and hot along its middle, its light on the dark panel behind
+      paint_ = vec3(0.016, 0.018, 0.026) * (1. - 0.5 * seam);
+      glow_ = hue * (0.55 * halo * (1. - ink) + 0.03) + mix(hue * 1.15, mix(hue, vec3(1.), 0.55) * 1.35, core) * ink;
+      glow_ = mix(glow_, hue * 1.1, line_ * (1. - ink) * step(0.35, hs));
+    } else if (mk < 4.5) {   // a panel lit from inside in its own colour, pale letters
+      paint_ = mix(hue * 0.5, vec3(0.8), ink); vec3 deep_ = hue * hue * vec3(0.95, 0.9, 0.9);
+      glow_ = mix(deep_ * wash * (0.85 + 0.25 * step(0.2, abs(pn.y))) * (1. - 0.35 * seam) * (1. - 0.45 * halo), pale * 1.15, ink);
+    } else if (mk < 5.5) {   // cut metal letters on black, lit from behind
+      paint_ = mix(vec3(0.012), vec3(0.25), ink); glow_ = mix(hue * halo * 0.9, pale * 0.95, ink) ;
+      glow_ = mix(glow_, hue * 0.8, line_ * (1. - ink));
+    } else {                 // a bright panel, dark letters
+      paint_ = mix(hue * 0.6, vec3(0.02), ink); glow_ = mix(hue * wash * 0.95, vec3(0.01), ink);
+    }
+    float shadeIn = smoothstep(0., 0.10, er) * 0.5 + 0.5;
+    paint_ *= shadeIn; glow_ *= mix(shadeIn, 1., ink);
+    glow_ = mix(glow_, hue * 0.35, cheek); paint_ = mix(paint_, vec3(0.05), cheek);
+    // the rim: dark metal, a lit edge line; the box's own sides: folded metal with a vent and the colour's spill
+    vec3 metal = vec3(0.045, 0.05, 0.058);
+    diffuseColor.rgb = mix(metal * (1. - 0.4 * kLine(abs(fract((abs(N.x) > 0.5 ? P.y : P.x) * 1.7) - 0.5), 0.04)), mix(paint_, metal * 1.6, rimK), face);
+    glowC = mix(hue * 0.10, mix(glow_, hue * 0.22, rimK), face); glowK = 1.;
   } else if (kind > 27.5) {                       // (pass 4, step 3) the kerb rail: a line of light along its street side
     glowK = (1. - step(0.5, abs(N.x))) * (abs(N.y) > 0.5 ? 0.9 : 1.); glowC = rim;
     diffuseColor.rgb = mix(diffuseColor.rgb, rim, 0.6);
@@ -244,7 +302,11 @@ const BLOCK_DETAIL = `
     vec2 fwp = vec2(fwidth(al), fwidth(up)); float fw = max(fwp.x, fwp.y) + 1e-4, near_ = 1. - smoothstep(0.10, 0.45, fw);
     vec2 od = max(lo - g, g - hi); float d = max(od.x, od.y), open_ = (1. - smoothstep(0., fw, d)) * wallF;
     // the wall
-    vec3 wall = diffuseColor.rgb * (0.9 + 0.2 * kHash(id.y + seed));
+    // (step 4) by day a block wears a colour of its own, by its material: glazed brick, pale render, ribbed metal
+    float wk = kHash(seed + 31.); vec3 dayW = skin < 0.45 ? (wk < 0.25 ? vec3(0.42, 0.13, 0.09) : wk < 0.5 ? vec3(0.05, 0.25, 0.27) : wk < 0.75 ? vec3(0.50, 0.29, 0.07) : vec3(0.10, 0.14, 0.36))
+      : skin < 0.7 ? (wk < 0.3 ? vec3(0.74, 0.72, 0.68) : wk < 0.55 ? vec3(0.70, 0.50, 0.46) : wk < 0.8 ? vec3(0.47, 0.64, 0.66) : vec3(0.70, 0.60, 0.40))
+      : (wk < 0.35 ? vec3(0.12, 0.29, 0.35) : wk < 0.65 ? vec3(0.42, 0.21, 0.14) : vec3(0.25, 0.20, 0.40));
+    vec3 wall = mix(diffuseColor.rgb, dayW, 0.82 * (1. - urbanDusk)) * (0.9 + 0.2 * kHash(id.y + seed));
     if (skin < 0.45) { vec2 b = vec2(al / 0.42 + 0.5 * mod(floor(up / 0.14), 2.), up / 0.14); float k = kHash(floor(b.x) + floor(b.y) * 57.); vec2 bf = fract(b);
       wall *= mix(1., (0.82 + 0.34 * k) * (1. - 0.35 * max(step(bf.x, 0.05), step(bf.y, 0.14))), 1. - smoothstep(0.02, 0.09, fw)); }
     else if (skin < 0.7) wall *= 1. - 0.30 * near_ * max(kLine(abs(fract(bx) - 0.5) * bayW - bayW * 0.5 + 0.0, 0.012), kLine(abs(g.y - 0.02), 0.02));
@@ -264,9 +326,9 @@ const BLOCK_DETAIL = `
       if (max(go.x, go.y) > 0. && near_ > 0.05) win = wall * (go.y > go.x && gp.y > hi.y ? 0.30 : 0.6);
       else {
         float k = kHash(id.x * 7.7 + id.y * 31.3 + seed + (sideF ? 5. : 0.) * N.x), k2 = fract(k * 57.), pairK = kHash(floor(id.x * 0.5) * 3.7 + id.y * 13.1 + seed);
-        float on = step(type > 1.5 ? 0.46 : 0.55, type > 1.5 ? pairK : k);
-        vec3 lamp = k2 < 0.66 ? vec3(1., 0.60, 0.27) : k2 < 0.84 ? vec3(0.50, 0.78, 1.) : k2 < 0.93 ? mix(rim, vec3(1.), 0.12) : vec3(1., 0.80, 0.55);
-        vec3 room = far_ < 90. ? 1.6 * rFlat(gp - vec2(0., 0.2), ra, vec2(bayW, 2.9), k, lamp) : lamp * (0.26 + 0.30 * smoothstep(0.8, 2.8, gp.y));
+        float on = step(type > 1.5 ? 0.58 : 0.64, type > 1.5 ? pairK : k);
+        vec3 lamp = k2 < 0.62 ? vec3(1., 0.52, 0.18) : k2 < 0.72 ? vec3(0.20, 0.66, 0.72) : k2 < 0.90 ? mix(rim, vec3(1.), 0.06) : vec3(1., 0.68, 0.38);
+        vec3 room = far_ < 90. ? 1.1 * rFlat(gp - vec2(0., 0.2), ra, vec2(bayW, 2.9), k, lamp) : lamp * (0.26 + 0.30 * smoothstep(0.8, 2.8, gp.y));
         room = mix(room, lamp * (0.26 + 0.30 * smoothstep(0.8, 2.8, gp.y)), smoothstep(60., 90., far_));
         float blind = hi.y - (hi.y - lo.y) * (k2 < 0.55 ? 0.6 * pow(fract(k2 * 9.), 2.) + 0.06 : 0.);
         room = mix(room, lamp * 0.22 * (0.8 + 0.2 * step(0.5, fract(gp.y * 14.)) * near_), step(blind, gp.y));
@@ -275,12 +337,16 @@ const BLOCK_DETAIL = `
         vec3 rf = reflect(ry, N); float fr = 0.12 + 0.88 * pow(1. - clamp(ra.z, 0., 1.), 4.);
         vec3 sky_ = mix(vec3(0.10, 0.11, 0.12), mix(urbanSky, urbanSky * vec3(0.42, 0.60, 0.95), clamp(rf.y * 1.6, 0., 1.)), smoothstep(-0.02, 0.10, rf.y + 0.10 * (k - 0.5)));
         float sunK = pow(max(dot(rf, normalize(vKitSun)), 0.), 24.) * step(0.01, vKitSun.y);
-        float dayK = 1. - urbanNight;
+        float dayK = 1. - urbanNight, fs = kHash(seed + 21.);
+        // (step 4) the block's film: its colour in every pane by day, turning as you pass
+        vec3 film = fs < 0.26 ? vec3(0.16, 0.92, 1.18) : fs < 0.46 ? vec3(0.14, 1.02, 0.74) : fs < 0.66 ? vec3(1.32, 0.40, 0.86) : fs < 0.82 ? vec3(1.42, 0.80, 0.26) : vec3(0.26, 0.46, 1.42);
+        film = mix(film, film.zxy * 0.5 + film * 0.5, clamp(1. - ra.z, 0., 1.)); sky_ *= mix(vec3(1.), mix(film, vec3(1.), 0.7 * fr), 1. - urbanDusk); fr = mix(fr, 0.34 + 0.66 * fr, 1. - urbanDusk);
         win = mix(vec3(0.02, 0.028, 0.034) + room * 0.16 * dayK, vec3(0.05), bars);
         winGlow = (1. - bars) * (room * on * (0.35 + 0.65 * k2) * mix(0.10, 1.05, max(urbanNight, 0.7 * urbanDusk)) + dayK * (sky_ * fr * 1.5 * mix(1., 0.6, urbanDusk) + vec3(1., 0.55, 0.22) * sunK * 0.95) + urbanNight * fr * vec3(0.03, 0.05, 0.09));
       }
     }
     diffuseColor.rgb = mix(wall, win, open_);
+    open26 = open_;
     // its neon: a tube down one corner of the street face, on some a line under the first ledge
     float tubeX = kHash(seed + 11.) < 0.5 ? 0.22 : wide - 0.22, tubeK = (sideF ? 0. : 1.) * wallF * step(3.4, up) * kLine(abs(al - tubeX), 0.05) * step(0.35, kHash(seed + 12.));
     tubeK = max(tubeK, wallF * kLine(abs(up - 3.12), 0.045) * step(0.4, kHash(seed + 13.)));
@@ -330,9 +396,11 @@ const BLOCK_DETAIL = `
   if (kind > 25.5 && kind < 26.5) kSpill = diffuseColor.rgb * (0.11 + 0.20 * exp(-(P.y + S.y * 0.5) / 5.)) * mix(vec3(1.), rim * 1.6, 0.45) * kNight;   // (a block's wall: its own colour, lit from the street, dark above)
   // (pass 4, step 4) at sunset the signs and shops are on already: the sky is still light, so the night alone left them grey
   float lampK = max(kNight, 0.62 * urbanDusk);
-  vec3 kGlow = kitGlow + glowC * glowK * emitK * mix(0.12, 1.35, lampK);
+  vec3 kGlow = kitGlow + glowC * glowK * emitK * mix(kind > 4.5 && kind < 5.5 ? 0.70 : kind > 20.5 && kind < 21.5 ? 0.50 : 0.16, 1.35, lampK);   // (step 4: a lightbox and a shop window are lit by day too)
   // and the last sun lies warm along the faces turned to it, full above the first storey, the street itself in shade
   float sunset = urbanDusk * (1. - smoothstep(0.12, 0.5, kNight)) * smoothstep(-0.06, 0.02, vKitSun.y);
+  // (step 4) by day a front in the shade still has the sunlit street and the sky before it: its bounce, warm low, cool high
+  if (kind > 25.5 && kind < 26.5) kGlow += (1. - open26) * diffuseColor.rgb * mix(vec3(1.00, 0.86, 0.68), vec3(0.62, 0.70, 0.84), smoothstep(2., 24., vKitH)) * max(vKitSun.y, 0.) * (1. - urbanDusk) * (urbanRetro > 0.5 ? 0.35 : 1.);
   vec2 sunH = normalize(vKitSun.xz + 1e-5); float warmK = max(0., dot(N.xz, sunH));
   warmK = (urbanRetro > 0.5 ? step(0.25, warmK) * 0.7 : warmK) * mix(0.35, 1., smoothstep(1.5, 6., vKitH));
   kGlow += sunset * warmK * (diffuseColor.rgb * 0.92 + 0.045) * vec3(1.0, 0.50, 0.20) * (1. - 0.6 * min(1., dot(kGlow, vec3(0.6))));   // (review repair: 1.0 -> 1.35 at night, so the lit pieces stand off the wall)

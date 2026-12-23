@@ -1,4 +1,4 @@
-import { FIRST, frontKey, STEP } from './Frontage';
+import { FIRST, frontKey, grow, STEP } from './Frontage';
 import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
@@ -50,7 +50,7 @@ export function lotClear(g:StreetGraph,data:number[]) {
 }
 // `shops`: an outer street's own frontage, where a low building is a row of lit shops, not a warehouse
 function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops = false) {
-  if (footprint(b,g,data,signs)) return;
+  if (footprint(b,g,data,signs)) { grow(b,g,data,true); return; }
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
   const c = Math.cos(angle), s = Math.sin(angle);
@@ -87,6 +87,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops 
   // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
   const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
   b.pad(x,z,w+3,d+3,angle,0x656457);
+  if (!plain) grow(b,g,data,false);
   // Separate the membrane from the stucco and put the raised mechanical
   // housing just behind the parapet. Its four sides share the wall basis.
   const roof=height+0.18, hvac=w*d>650;
@@ -382,7 +383,8 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
     length=4;
   }
   // (neon pass 4, step 3) a slot lined with fronts (Frontage.ts) has them in place of its bed; its tree stands as before
-  if (!b.fronts?.has(frontKey(road.id,side,Math.round((s-FIRST)/STEP)))) {
+  const front=b.fronts?.get(frontKey(road.id,side,Math.round((s-FIRST)/STEP)));
+  if (!front) {
     b.box(q.x,0.07,q.z,2.2,0.32,length,q.h,0xafa28e);
     b.skin=4;
     b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
@@ -393,12 +395,14 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
       b.plants.push(SHRUB,q.x+cs*u+sn*v,0.42,q.z-sn*u+cs*v,1.35+0.3*Math.sin(i*1.7+n),bloomSeed(n%2===0,n*3+i));
     }
   }
+  // (the canyon) a wall 4 to 12 storeys high stands where its crown would be: the palms at the kerb stay
   if (n%2===0) return;
   const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;
   if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) return;
   // (no crown at the height of The Schefller's name between the lanes and the sign: plan.ts SIGN_VIEW)
   if (inSignView(pt.x-LOT57.x,pt.z-LOT57.z)) return;
   shadeTree(b,pt.x,pt.z,h,n);
+  if (front?.wall && front.wall.air[0]<0 && front.wall.air[1]>0 && 2+w-road.width<front.wall.deep) b.trees.pop();   // (its place is inside the wall: left out)
 }
 
 // Every mapped footprint has a half-diagonal under 125 m. A 160 m tile

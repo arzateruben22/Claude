@@ -2,7 +2,8 @@
 // Anaheim neon pass 4, step 1 (owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md): the people and the shade trees. No
 // browser. The whole district is built tile by tile (StreetMesh.tile) and checked:
 //  - the shade trees stand where they always did: Blocks.verge asks for the same 8,666 places as before pass 4 (a digest of the
-//    list), every tree planted is one of them, and the ones left out are exactly those whose trunk is in a building's wall;
+//    list), every tree planted is one of them, and the ones left out are exactly those whose trunk is in a building's wall
+//    or, since the canyon (2026-12-22), inside one of the tall walls built along the main streets (counted apart);
 //  - on Vega & Vinnie's tile and the venues' grounds only the trees that were already there, none new;
 //  - a tree's shape, worked out as the shader places it (Trees.ts treeApply): no leaf lower than 2.55 m, nothing past
 //    3.7 m of the trunk, a crown well over the trunk's top, a dark inside and lit tips, a trunk that splits, every crown
@@ -28,6 +29,7 @@ const result = await build({
     export {venueNear} from './src/game/anaheim/TowerPlan';
     export {CLAUDINA} from './src/game/anaheim/Claudina';
     export * from './src/game/anaheim/Trees';
+    export {K} from './src/game/anaheim/Kit';
     export {crowdGeometry, PALETTE} from './src/game/anaheim/Crowd';
     export {LOOKS} from './src/onfoot/blocky/spec';`, resolveDir: process.cwd() },
   format: 'esm', platform: 'node', bundle: true, write: false, define: { 'import.meta.env': '{}' }, logLevel: 'silent',
@@ -131,7 +133,7 @@ console.log('PASS shape');
 
 // ------------------------------------------------------------------------------------------------ the district
 const digest = createHash('sha256'), per = new Map(), PEOPLE_Y = -0.046;
-let hidden = 0, asked = 0, planted = 0, left = 0, venue = 0, claudina = 0, clear = Infinity, signed = 0, lamped = 0, people = 0, edged = 0, lit = 0;
+let hidden = 0, asked = 0, planted = 0, left = 0, walled = 0, venue = 0, claudina = 0, clear = Infinity, signed = 0, lamped = 0, people = 0, edged = 0, lit = 0;
 const fails = [], fail = (m) => { if (fails.length < 20) fails.push(m); };
 // how light a colour is; a shoe is drawn at 0.62 of its own, a sleeve at about 0.85 (Crowd.ts)
 const luma = (h) => [[16, 0.2126], [8, 0.7152], [0, 0.0722]].reduce((v, [s, k]) => v + k * ((h >> s & 255) / 255) ** 2.2, 0);
@@ -165,7 +167,10 @@ for (const id of ids) {
     }
     if (l) lamped++;
   }
-  for (const [, t] of places) { left++; if (!inside(t[0], t[1], 0.42)) fail(`a tree left out in the open at ${t[0].toFixed(1)}, ${t[1].toFixed(1)}`); }
+  const boxes = mesh.userData.kit[0], walls = [];
+  for (let r = 0, m = boxes.n[0]; r < m; r++) if (boxes.i[r * 4] === N.K.BLOCK) walls.push(boxes.m.subarray(r * 16, r * 16 + 16));
+  const inWall = (x, z) => walls.some((m) => { const dx = x - m[12], dz = z - m[14]; return Math.abs(dx * m[0] + dz * m[2]) / (m[0] ** 2 + m[2] ** 2) < 0.5 && Math.abs(dx * m[8] + dz * m[10]) / (m[8] ** 2 + m[10] ** 2) < 0.5; });
+  for (const [, t] of places) { if (inWall(t[0], t[1])) { walled++; continue; } left++; if (!inside(t[0], t[1], 0.42)) fail(`a tree left out in the open at ${t[0].toFixed(1)}, ${t[1].toFixed(1)}`); }
   // ---- the people
   const f = mesh.userData.kit[2], n = f.n[0] + f.n[1] + f.n[2], mine = [];
   for (let r = 0; r < n; r++) {
@@ -187,10 +192,10 @@ for (const id of ids) {
   outfits.set(id, mine); per.set(id, at);
 }
 const sum = digest.digest('hex').slice(0, 16);
-console.log('shade trees: asked for', asked, 'kept out of the sign view', hidden, 'planted', planted, 'left out in buildings', left, 'digest', sum);
+console.log('shade trees: asked for', asked, 'kept out of the sign view', hidden, 'planted', planted, 'left out in buildings', left, 'inside the canyon walls', walled, 'digest', sum);
 console.log('on the venues\' grounds', venue, 'on Vega & Vinnie\'s tile', claudina, '| crown to paved width at least', +clear.toFixed(2), 'm | signs kept', signed, 'lamps', lamped);
 assert.equal(asked, PASS3_TREES); assert.equal(sum, PASS3_DIGEST, 'the shade trees\' places have moved');
-assert.equal(hidden, SIGN_VIEW_TREES, 'trees kept out of the view of The Schefller\'s name'); assert.equal(planted + left + hidden, asked); assert(left < asked * 0.04, `${left} trees left out`);
+assert.equal(hidden, SIGN_VIEW_TREES, 'trees kept out of the view of The Schefller\'s name'); assert.equal(planted + left + hidden + walled, asked); assert(planted > asked * 0.5, `only ${planted} trees planted`); assert(left < asked * 0.04, `${left} trees left out`);
 assert(venue <= PASS3_VENUE && claudina <= PASS3_CLAUDINA, 'more trees at the venues than there were');
 if (fails.length) { console.log(fails.join('\n')); assert.fail(`${fails.length}+ failures`); }
 console.log('PASS places, signs and lamps');
