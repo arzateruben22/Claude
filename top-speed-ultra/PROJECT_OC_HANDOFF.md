@@ -5,6 +5,15 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+
+## The update after v98 · `claude/v99-2026-12-22` (2026-12-22, 4:18 PM PT)
+
+v98 is live. v99 so far = v98 + the four new outfits + the seated cape's fix (Tempesta 3% to 2.25% a case, guarantee unchanged; the owner was told, no
+objection yet). To join, in this order as each passes: neon HUD and menus (pictures to the owner first), hotter Pursuit, The Schefller from the road, Founder +
+Ultra add-on, The Schefller inside and roof, car doors (with the fitDoor line from the Vespera chat), Vespera, Luna (pictures first). Everything after neon needs more
+than the one-file page's 16.78 MB: the several-file page (test page 7ehTHjaBc34LtwQvNMmEdN, waiting for the owner's phone) or packing (claude/smaller-file-2026-12-22).
+Merge into it with the scratchpad's join99.sh, or any plain merge.
+
 ## Better clothes by rarity · December 22, 2026 · 2:08 PM PT
 
 Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/better-clothes-2026-12-22.md` on `claude/pursuit-one`; pictures and checks in
