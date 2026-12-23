@@ -36,7 +36,7 @@ export function planSink(b: Batch, far = false, only?: (kind: Kind) => boolean):
     else if (kind === 'shop') { b.uplight(1, 1); b.glazing(Math.hypot(q[3] - q[0], q[5] - q[2]), seed++, true); }
     else if ((kind === 'neon' || kind === 'glow' || kind === 'line') && !far) b.code(1, (seed++ * 37) % 1024);   // its own light, in its own colour
     // (a recess under its own lamp: the tube's light at a share of its strength, Batch.SOFT; paint by day)
-    else if ((kind === 'mark' || kind === 'board') && !far) b.code(1, INSIDE);   // (the corner sign: lit from inside)
+    else if ((kind === 'mark' || kind === 'board') && !far) b.code(1, INSIDE + (kind === 'mark' ? 1024 : 300));   // (the corner sign: lit from inside; after dark the letters full tubes, the board a soft glow)
     else if (kind === 'warm') b.code(1, SOFT + Math.round(1024 * (q[1] === q[4] && q[4] === q[7] ? 0.95 : 0.62)));
     else if (kind === 'flood') b.code(1, SOFT + 470);   // (washed in its own orange: the street's warm light would turn it cream)
     else if (kind === 'glow') b.uplight(190, 190);
@@ -48,7 +48,6 @@ export function planSink(b: Batch, far = false, only?: (kind: Kind) => boolean):
 /** the building: its shell on every preset, the frames, rails and joints as close-up trim, the tubes' white cores */
 export function schefller(b: Batch) {
   shell(planSink(b), 0);
-  // (the corner sign's pale cores are light like the tubes': with them, not in the close-up trim)
   b.near(() => shell(planSink(b, false, (kind) => kind !== 'neon' && kind !== 'line'), 1));
   shell(planSink(b, false, (kind) => kind === 'neon' || kind === 'line'), 1);
 }

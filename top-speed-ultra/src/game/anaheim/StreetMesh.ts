@@ -28,8 +28,9 @@ import { plantTrees, streetLife } from './KitRules';
 /** Batch.code(1, SOFT + 1024 * strength): a face lit softly in its own colour after dark (a lamp in a painted recess),
  *  plain paint by day. Strength 0..2; a neon tube is far brighter (the shader's code branch). */
 export const SOFT = 2048;
-/** Batch.code(1, INSIDE): a sign face or letter lit from inside: a tube after dark, and by day as bright on its
- *  shaded side as paint in the sun (The Schefller's corner sign, read from both ways along the street). */
+/** Batch.code(1, INSIDE + 1024 * strength): a sign face or letter lit from inside: by day as bright on its shaded
+ *  side as paint in the sun (The Schefller's corner sign, read from both ways along the street); after dark a tube
+ *  at that strength (1 a letter, about 0.3 the board behind it, so the letters stand off it). */
 export const INSIDE = 8192;
 export class Batch {
   private pos: number[] = [];
@@ -705,7 +706,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           glow = 0.;
           tube = 1.;
           // (a soft light: Batch SOFT. The Schefller's balconies in their own colours, well under a sign's tube)
-          if (code < 1.5 && street.y > 7.9) inside = 1.;
+          if (code < 1.5 && street.y > 7.9) { inside = 1.; tube = street.y - 8.; }
           else if (code < 1.5 && street.y > 1.9) tube = (street.y - 2.) * (urbanRetro > 0.5 ? 0.7 : 0.2);
           float t = urbanClock * urbanMotion;
           if (code > 1.5 && code < 2.5) {

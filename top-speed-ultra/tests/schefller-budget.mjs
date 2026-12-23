@@ -57,7 +57,7 @@ check('plan: the doors are in the lobby front', S.doors.x0 > S.lobby.x0 && S.doo
   check('shell: it stands on its block', ok, `x ${r1(b.x0)}..${r1(b.x1)}, z ${r1(b.z0)}..${r1(b.z1)}, y ${r1(b.y0)}..${r1(b.y1)}`);
   // the corner sign: only it stands further out than the sign box, its lowest part over any head, letters on both faces
   { const B = S.blade, bx0 = S.x0 + B.a - B.thick / 2 - 0.3, bx1 = S.x0 + B.a + B.thick / 2 + 0.3, proud = shell[0].tris.filter((t) => [2, 5, 8].some((k) => t.v[k] > S.z1 + S.signBox.out + 0.2));
-    const tall = shell[0].tris.filter((t) => [1, 4, 7].some((k) => t.v[k] > S.tops.core + 0.01)).every((t) => [0, 3, 6].every((k) => t.v[k] >= bx0 && t.v[k] <= bx1));
+    const tall = shell[0].tris.filter((t) => [1, 4, 7].some((k) => t.v[k] > S.tops.core + 0.01)).every((t) => [0, 3, 6].every((k) => t.v[k] >= bx0 && t.v[k] <= bx1 && t.v[k + 2] >= S.z1 - 0.01));
     const inX = tall && proud.every((t) => [0, 3, 6].every((k) => t.v[k] >= bx0 && t.v[k] <= bx1)), low = Math.min(...proud.flatMap((t) => [t.v[1], t.v[4], t.v[7]]));
     const strokes = shell[0].tris.filter((t) => t.kind === 'mark' && [0, 3, 6].every((k) => t.v[k] >= bx0 && t.v[k] <= bx1) && t.v[2] > S.z1 + 0.05).length / 2;
     check('corner sign: nothing else stands out past the sign box, 4.8 m clear beneath, SCHEFLLER on both faces', proud.length > 0 && inX && low >= 4.8 && strokes === 86, `${proud.length} faces, lowest ${r1(low)} m, ${strokes} strokes`); }

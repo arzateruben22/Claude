@@ -56,7 +56,9 @@ export const SCHEFLLER = {
    */
   // (second pass, 2026-12-22 evening: it rises past the parapet and stands further out, and its letters are solid cream:
   //  at 200 m a letter 1.2 m tall was under 3 px on a phone, and red tube on magenta did not carry by day)
-  blade: { a: 58.75, thick: 0.5, y0: 5.0, y1: 26.6, out: 3.0, letter: { w: 2.3, h: 1.75, half: 0.2 } },   // (3.8 m out, it hid the wall sign from the kerb lane heading west)
+  // (3.8 m out, it hid the wall sign from the kerb lane heading west. A stroke runs `half` past its ends: the gap
+  //  between letters, 0.34 m, is kept near the 0.53 m between an E's bars so the stack does not read as a ladder.)
+  blade: { a: 58.75, thick: 0.5, y0: 5.0, y1: 26.6, out: 2.8, letter: { w: 2.2, h: 1.7, half: 0.16 } },
   /** parapet heights: taller blocks at the ends, a lower middle */
   tops: { west: 19.4, middle: 18.4, stair: 18.0, corner: 19.6, north: 19.2, core: 20.4, wing: 20.0 },
   /** the east wing's balcony stacks (fix 3 of schefller-from-the-car-2026-12-22.md): metres north of the corner */
@@ -76,7 +78,7 @@ export const WALK_BAYS: [number, number] = [-13, 10];
  * Fix 1 of owner-refs/briefs/schefller-from-the-car-2026-12-22.md, "the sign reads from the car": the strip of
  * Orangewood's north side that lies between a car in either lane and the sign box while the name can be read (the
  * building's own frontage and the approach on each side). The drive plants nothing at the sign's height there: no
- * shade trees, pylons, totems or lamp banners, and its kerb palms are the tall slim ones of the walking page, their
+ * shade trees, pylons, totems or lamp banners, and its kerb carries no palms (SIGN_CLEAR; they were the tall slim ones of the walking page), their
  * crowns above the parapet (Blocks.streetside, Blocks.verge). Everything else along the street is as it was.
  */
 // (x was -150..104: the corner sign is read from 200 m each way, and a kerb palm or pylon near the car covers it)
