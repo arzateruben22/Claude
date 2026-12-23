@@ -8,6 +8,20 @@ Reduced motion: the same ride from behind with nothing upside down. Hooks in Gam
 **Tests:** `tests/pursuit-loop.mjs` (rides, pay, rare, runs), `tests/pursuit-loop-shoot.mjs` (pictures, `--memory`, `--flash`), `tests/transitions.mjs` drives it up and back.
 **Not run:** a real iPhone. The owner has not seen it yet.
 
+## 2026-12-23, 3:44 AM PT: v103 live on both links: Autopilot and gems in Pursuit, Spanish sign accents
+
+Code 4fedab2c7 (main 1798026216-8df6, Vega & Vinnie's direct 1798026219-c9df).
+
+- Tests on the release build: pursuit-autopilot PASS (500 rides at each of Heats 2 to 5, and its hand-over, ring and rule
+  checks), boot + pursuit 48/48, venues + store + cops-robbers 57/57, transitions, menu-layers at both sizes, vv-title, both
+  three-file pages open, pursuit-gems (with the database step on a throwaway Postgres), ultra-ledger, tempesta-cases,
+  cases-13, ultra-events.
+- Changed in the join: the gems' database step is 0012_found_gems.sql (0009 is Ultra graphics'); ultra-events' heat check
+  reads the current code (it looked for a line since rewritten; the goal still counts).
+- Not run: the full suite, a real iPhone. The gems' server step is not deployed.
+- Next (`claude/v104-try`, pushed to claude/getout-doors-v101-2026-12-22): the car doors' final polish and the Schefller sign
+  seen from its roof deck.
+
 ## Autopilot and gems in Pursuit · 2026-12-23 PT · `claude/pursuit-show-2026-12-22` (joined with v101)
 
 **What it is:** from Heat 2, about once a minute, a glowing ring with a steering wheel in it. Drive through it and the car drives itself for 10 s, past traffic, spikes, roadblocks and

@@ -4,7 +4,7 @@
 // 2. the whole path in a pretend browser: the run's finds (src/game/pursuit/finds.ts), the events, the wallet, two tabs on one
 //    storage, a page closed before the answer, another account
 // 3. the server: its copy of the rules, its handler (evidence needed, never the phone's word) and, where Postgres is
-//    installed, migration 0009 on a throwaway database
+//    installed, migration 0012 on a throwaway database
 // 4. 10,000 simulated days of a player who tries everything: no Pacific day ever pays over the limits
 // 5. what the found gems do to the soonest free Tempesta, played out on the real ledger
 import test from 'node:test';
@@ -357,7 +357,7 @@ function account(rows, ledger = null, policy = null) {
     if (rest.startsWith('ultra_tempesta_legacy?')) return Response.json([]);
     if (rest === 'rpc/ultra_apply') {
       const { p_source: src, p_state } = JSON.parse(options.body);
-      if ('activity' in src) {                                       // as migration 0009 has it
+      if ('activity' in src) {                                       // as migration 0012 has it
         const row = db.rows.find((r) => r.key === src.eventKey && r.activity === src.activity && !r.applied && (r.units ?? null) === (src.units ?? null));
         if (!row) return Response.json({ message: 'Unverified activity' }, { status: 400 });
         row.applied = true;
@@ -404,9 +404,9 @@ test('server: the day\'s limit by the server\'s clock, over runs and devices; a 
   env.ULTRA_OFF = '';
 });
 
-test('migration 0009 changes one line of ultra_apply: the number of gems must be the reporter\'s', () => {
+test('migration 0012 changes one line of ultra_apply: the number of gems must be the reporter\'s', () => {
   const body = (f) => { const s = readFileSync(f, 'utf8'), i = s.indexOf('create or replace function public.ultra_apply('); assert.ok(i >= 0, f); return s.slice(i, s.indexOf('end $$;', i) + 7).split('\n'); };
-  const was = body('server/supabase/migrations/0003_ultra_accounts.sql'), now = body('server/supabase/migrations/0009_found_gems.sql');
+  const was = body('server/supabase/migrations/0003_ultra_accounts.sql'), now = body('server/supabase/migrations/0012_found_gems.sql');
   assert.equal(was.length, now.length);
   assert.deepEqual(was.map((l, i) => [l, now[i]]).filter(([a, b]) => a !== b), [[
     '      and applied_at is null and verified_at<=now() and',
@@ -414,7 +414,7 @@ test('migration 0009 changes one line of ultra_apply: the number of gems must be
 });
 
 const pgBin = process.env.PG_BIN ?? '/usr/lib/postgresql/16/bin';
-test('migration 0009 on a throwaway Postgres', { skip: !existsSync(join(pgBin, 'initdb')) && 'no Postgres here' }, () => {
+test('migration 0012 on a throwaway Postgres', { skip: !existsSync(join(pgBin, 'initdb')) && 'no Postgres here' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'oc-gems-')), port = String(56000 + Math.floor(Math.random() * 900)), root = process.getuid?.() === 0;
   if (root) chownSync(dir, Number(execFileSync('id', ['-u', 'postgres'], { encoding: 'utf8' })), Number(execFileSync('id', ['-g', 'postgres'], { encoding: 'utf8' })));
   const pg = (tool, ...a) => execFileSync(...(root ? ['runuser', ['-u', 'postgres', '--', join(pgBin, tool), ...a]] : [join(pgBin, tool), a]), { stdio: 'pipe' });
@@ -426,7 +426,7 @@ test('migration 0009 on a throwaway Postgres', { skip: !existsSync(join(pgBin, '
     pg('pg_ctl', '-D', join(dir, 'data'), '-o', `-p ${port} -k ${dir} -c listen_addresses= -c fsync=off`, '-l', join(dir, 'log'), '-w', 'start'); up = true;
     sql('create database store', 'postgres');
     sql(readFileSync('server/supabase/tests/stub-supabase.sql', 'utf8'));
-    for (const f of ['0001_oc_ultra_store', '0002_founder_serials', '0003_ultra_accounts', '0004_ultra_metrics', '0006_tempesta_legacy', '0007_cases_13', '0009_found_gems'])
+    for (const f of ['0001_oc_ultra_store', '0002_founder_serials', '0003_ultra_accounts', '0004_ultra_metrics', '0006_tempesta_legacy', '0007_cases_13', '0012_found_gems'])
       for (let i = 0; i < 2; i++) sql(readFileSync(`server/supabase/migrations/${f}.sql`, 'utf8'));
     const u = '11111111-1111-1111-1111-111111111111';
     sql(`insert into auth.users(id) values('${u}') on conflict do nothing`);
