@@ -207,7 +207,7 @@ const TOWER_FRAG = /* glsl */ `
     float lit = step(clamp(thr + (zone - 0.5) * 0.9, 0.04, 0.97), r) * (1. - plantFloor);
     // whole sky lobbies: a floor in the accent colour every so often
     float lobby = step(0.93, th(fl * 1.31 + seed * 3.)) * step(4., fl);
-    vec3 warm = mix(vec3(1.0, 0.70, 0.38), vec3(1.0, 0.86, 0.66), th(r * 9.)), cool = mix(vec3(0.16, 0.62, 0.66), vec3(0.42, 0.70, 0.86), th(r * 5.));
+    vec3 warm = mix(vec3(1.0, 0.50, 0.16), vec3(1.0, 0.72, 0.42), th(r * 9.)), cool = mix(accent, second, step(0.5, th(r * 5.))) * 0.8;   // (the canyon: amber rooms, a few in the tower's own colours)
     vec3 winCol = mix(warm, cool, step(0.72 + 0.3 * (th(seed * 4.1) - 0.5), th2(gi.yx + seed)));
     winCol = mix(winCol, accent, lobby * 0.85);
     float wl = th(r * 3.3);
@@ -250,7 +250,7 @@ const TOWER_FRAG = /* glsl */ `
     vec3 nightCol = mix(vec3(0.010, 0.013, 0.022), vec3(0.03, 0.035, 0.05), frame * fine) + fres * uHaze * 0.5;
     // the street's light up the foot of the tower, and its own colour in the glass
     float foot = exp(-max(vLocal.y - 6., 0.) / 55.);
-    nightCol += (cityHazeTint(vLocal.xz, uHaze, 1.) * 0.55 * foot + accent * 0.018) * (1. - roofFace);
+    nightCol = nightCol * 0.6 + (cityHazeTint(vLocal.xz, uHaze, 1.) * 0.45 * foot + accent * 0.03) * (1. - roofFace);
     vec3 emit = vec3(0.);
     if (roofFace < 0.5 && part < 2.5) emit += win * winCol * (1. - plantFloor * (1. - fine) * 0.6);
     // (repair) the slab edges of some towers carry a faint line of their colour floor by floor; some carry fins of
