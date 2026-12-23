@@ -1,3 +1,4 @@
+import { forgetStreets } from './KitRules';
 import type { Banner } from './Banners';
 import * as THREE from 'three';
 import type { Network } from '../world/Network';
@@ -414,6 +415,7 @@ export class District {
   }
   dispose() {
     this.group.removeFromParent();
+    forgetStreets();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
     this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
     this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose(); this.mirror?.dispose(); this.fx?.dispose(); this.kit?.dispose(); this.trees?.dispose(); this.planting?.dispose(); this.shine?.dispose();
