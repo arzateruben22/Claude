@@ -51,7 +51,7 @@ await page.evaluate(([city, seed]) => {
   window.requestAnimationFrame = (f) => (off && f === g.frame ? 0 : raf(f));
   g.endRun = () => { g.over = false; g.pur.bust = 0; };
   let bot = null; const sim = g.simulate;
-  g.simulate = function (dt) { if (g.pilot.on) { const c = g.input.c; c.steer = c.brake = 0; c.throttle = 1; } else if (bot) bot.steer(g.input.c); g.input.c.lookBack = !!window.__rear; g.pur.bust = Math.min(g.pur.bust, 0.6); sim.call(g, dt); if (!city && g.phys.vx < 24 && g.chase.t > 1) g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(1), 58); };
+  g.simulate = function (dt) { if (bot && !g.pilot.on) bot.steer(g.input.c);      /* (the Autopilot has written its own by now) */ g.input.c.lookBack = !!window.__rear; g.pur.bust = Math.min(g.pur.bust, 0.6); sim.call(g, dt); if (!city && g.phys.vx < 24 && g.chase.t > 1) g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(1), 58); };
   const draw = g.draw; let now = performance.now();
   window.__one = (real) => { g.draw = real ? draw : () => {}; now += 1000 / 30; g.last = now - 1000 / 30; g.frame(now); };
   window.__begin = (heat, cam) => {

@@ -19,7 +19,7 @@ export const DROPS = {
     free: 4,                         // s with no minimum speed after it, and no unit's meter: the car is yours again
     give: 0.5, giveMore: 1.2,        // touching the brake: the car is yours this soon (straightened first); at most this much later when it is just going round somebody
     pastIn: 1.3,                     // s: somebody in the way this close is somebody it is going round
-    steady: 2.5,                     // s before it reaches a car from which that one keeps its place across the road (the jets lean the others)
+    steady: 2.5,                     // s before it reaches a car from which that one makes no more room for the jets
     ease: 7,                         // m/s slower than you the police drive meanwhile
     grip: 1.5,                       // the tyres' grip while it drives (Locked In's is 1.35): it is better than you
     handling: 0.2,                   // and the car's handling profile, whatever the player's: his comes back with the wheel
