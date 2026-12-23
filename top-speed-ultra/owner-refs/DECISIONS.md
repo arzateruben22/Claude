@@ -2314,6 +2314,11 @@ Owner, verbatim, to "Do you want a slow free way to earn it by driving too? I'd 
 goal.": "Yes". The numbers are ours until the owner says otherwise: **500 miles and one 5:00 Heat 5 chase**, one step past Founders' Road
 (400 miles and 4:00), free, no gems or money. Cases stay the other way. It is still never sold directly.
 
+## 2026-12-23, ~12:30 PM PT: the Tempesta stays with gems and cases (replaces the driving goal above)
+Owner, verbatim, on learning that the OC Hypercar can be earned by driving: "Ohh no then make it only unlcokable by gems still if the oc
+hypercar can be earned". So: **no driving goal for the Tempesta.** Our reading of "still": as it is today, from After Hours Cases, opened with
+gems (bought or earned) or earned free; not a direct gem price. No guarantee (the entry of ~12:15 PM). The OC Hypercar's driving goals stay.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
