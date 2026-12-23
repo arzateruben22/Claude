@@ -55,10 +55,12 @@ export interface GripSpec {
   squeeze: number;
   /** the thumb: where its tip rests (section angle, deg), how far past the index knuckle along the rim (mm) */
   thumb: { phi: [number, number]; dx: number };
+  /** how much the thumb's root staying where anatomy has it counts, and how far (deg) its two hinges may disagree */
+  root: number; twist: number;
   /** the hand moved along the rim (mm, toward twelve) */
   along?: number;
 }
-export const GRIP_SPEC: GripSpec = { alpha: 32, slant: 38, roll: -8, lift: 12.5, reach: 6, cup: [4, 2, 6, 12], line: 0.55, conv: [2, 0, -3, -5], squeeze: 3.2, thumb: { phi: [100, 160], dx: 16 } };
+export const GRIP_SPEC: GripSpec = { alpha: 28, slant: 50, roll: -10, lift: 13, reach: 20, cup: [4, 2, 6, 12], line: 0.55, conv: [2, 0, -3, -5], squeeze: 5, thumb: { phi: [100, 128], dx: 12 }, root: 0.15, twist: 40 };
 
 export interface Grip { bones: Bones; /** the hand's frame in G: its origin (the wrist) and axes x (thumb side), y (back), z (arm) */ o: V3; ax: [V3, V3, V3]; score: number; q: number[]; terms: Record<string, number> }
 
@@ -115,14 +117,14 @@ export function gripped(hand: LiveHand, rim: RimG, how: GripSpec, eye: V3, pin?:
       const clash = Math.max(0, hw[1] + ix.halfW[0] - 2.5 - Math.min(segS(m, ip, ix.joints[0], ix.joints[1]), segS(m, ip, ix.joints[1], ix.joints[2]), segS(ip, ti.p, ix.joints[1], ix.joints[2]), segS(ip, ti.p, ix.joints[0], ix.joints[1]), segS(ip, ti.p, base[0], mcp[0]), segS(m, ip, base[0], mcp[0]) + 1));
       let sink = 0; for (const t of [0.4, 0.7]) sink += Math.max(0, tp[2] - sq - 1 - sd(lerp3(ip, ti.p, t))); for (const t of [0, 0.35, 0.7, 1]) sink += Math.max(0, tp[1] - sq * 0.5 - sd(lerp3(m, ip, t))); for (const t of [0.6, 1]) sink += Math.max(0, tp[0] - sq * 0.5 - sd(lerp3(C, m, t)));
       const nail = dot(u2, norm(sub(eye, ti.p))), web = segD(m, base[0], mcp[0]);
-      const s = 0.4 * Math.hypot(c0, c1, c2) + 0.12 * c3 + 0.05 * Math.abs(fM - 28) + 0.4 * Math.max(0, fM - 50) + 0.3 * Math.abs(fI - 16) + Math.max(0, tw - 15) * (fI > 6 && fM > 6 ? 0.6 : 0) + 4 * Math.max(0, -dot(u0, Nn) - 0.2) + 8 * Math.max(0, 0.45 - nail) + 3 * sink + 2 * clash + Math.max(0, 21 * fem - web) + 0.5 * Math.abs(dx - how.thumb.dx) + 0.25 * Math.max(0, hM - 17 * fem);
+      const s = how.root * Math.hypot(c0, c1, c2) + 0.04 * c3 + 0.05 * Math.abs(fM - 35) + 0.4 * Math.max(0, fM - 50) + 0.3 * Math.abs(fI - 16) + Math.max(0, tw - how.twist) * (fI > 6 && fM > 6 ? 0.6 : 0) + 4 * Math.max(0, -dot(u0, Nn) - 0.2) + 8 * Math.max(0, 0.45 - nail) + 3 * sink + 2 * clash + Math.max(0, 21 * fem - web) + 0.5 * Math.abs(dx - how.thumb.dx) + 0.25 * Math.max(0, hM - 17 * fem);
       if (!best || s < best.s) best = { j: [C, m, ip, ti.p], d: [d0, d1, d2], u: [u0, u1, u2], s, q, f: [0, fM, fI], t: { fM, fI, tw, sink, clash, nail, web, hM } };
     }
   };
   if (pin) tryAt(pin);
   if (!best) {
-    const G = how.thumb, box = [[-12, 12], [-8, 10], [-10, 1], [0, 10]], th = (b: number[]) => [b[0], (b[0] + b[1]) / 2, b[1]], cl = (v: number, i: number) => Math.max(box[i][0], Math.min(box[i][1], v));
-    for (const c0 of th(box[0])) for (const c1 of th(box[1])) for (const c2 of th(box[2])) for (const c3 of [0, 7]) for (let dx = G.dx - 9; dx <= G.dx + 9; dx += 6) for (let pt = G.phi[0]; pt <= G.phi[1]; pt += 10) for (let psi = 55; psi <= 115; psi += 15) for (const incl of [0, 12, 24]) tryAt([dx, pt, psi, incl, c0, c1, c2, c3]);
+    const G = how.thumb, box = [[-12, 14], [-10, 10], [-15, 1], [0, 14]], th = (b: number[]) => [b[0], (b[0] + b[1]) / 2, b[1]], cl = (v: number, i: number) => Math.max(box[i][0], Math.min(box[i][1], v));
+    for (const c0 of th(box[0])) for (const c1 of th(box[1])) for (const c2 of th(box[2])) for (const c3 of [0, 7, 14]) for (let dx = G.dx - 9; dx <= G.dx + 9; dx += 6) for (let pt = G.phi[0]; pt <= G.phi[1]; pt += 10) for (let psi = 55; psi <= 115; psi += 15) for (const incl of [0, 12, 24]) tryAt([dx, pt, psi, incl, c0, c1, c2, c3]);
     // (then down the hill from the best: each number tried a step either way, the step halved)
     for (let hh = 4; hh > 0.3; hh /= 2) for (let k = 0; k < 6; k++) { const s0 = (best as Sol | null)?.s ?? 1e9; if (!best) break; for (let i = 0; i < 8; i++) for (const g of [-hh, hh]) { const q = (best as Sol).q.slice(); q[i] += g; if (i > 3) q[i] = cl(q[i], i - 4); if (i === 1) q[1] = Math.max(G.phi[0], Math.min(G.phi[1], q[1])); if (i === 3) q[3] = Math.max(0, q[3]); tryAt(q); } if ((best as Sol).s >= s0 - 1e-3) break; }
   }

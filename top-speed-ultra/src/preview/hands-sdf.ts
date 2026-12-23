@@ -230,6 +230,8 @@ export interface Dims {
   thumb: { len: number[]; halfW: number[]; dors: number[]; palm: number[] };
   wrist: [number, number]; carpus: number; foreLen: number; upperLen: number; tendon: number;
   nail: number[]; nailFree: number;  // nail plate length as a share of the last segment (index..little, thumb); free edge (mm)
+  /** how softly the forearm's two tubes run together (mm; 16) */
+  foreK?: number;
   forearm: [number, number][];       // half width, half depth at 0, 25, 50, 75, 100% from wrist to elbow
 }
 
@@ -481,7 +483,7 @@ export function flesh(f: Field, b: Bones) {
   // one tube from the wrist to the elbow whose section rounds out as it goes (a chain of tubes made rings where they
   // met); the muscle bellies below give it its shape
   f.cone(madd(wrist, fd, -6), madd(wrist, fd, Lf), segs[0][1], segs[4][1], fu, 1, segs[0][0] / segs[0][1], G_PALM, 8, 40, segs[4][0] / segs[4][1]);
-  f.cone(madd(wrist, fd, Lf * 0.2), madd(wrist, fd, Lf * 0.75), segs[1][1], segs[3][1], fu, 1, segs[1][0] / segs[1][1], G_PALM, 16, 41, segs[3][0] / segs[3][1]);
+  f.cone(madd(wrist, fd, Lf * 0.2), madd(wrist, fd, Lf * 0.75), segs[1][1], segs[3][1], fu, 1, segs[1][0] / segs[1][1], G_PALM, d.foreK ?? 16, 41, segs[3][0] / segs[3][1]);
   f.ell(madd(wrist, fd, Lf + 4), fd, fu, 30 * fem, 34 * fem, 40 * fem, G_PALM, 14, 44);
   f.cone(madd(wrist, fd, Lf), madd(wrist, fd, Lf + 70), 36 * fem, 40 * fem, fu, 1, 1.15, G_PALM, 12, 45);
   // brachioradialis (the thumb side, toward the elbow) and the flexor mass (inner forearm)

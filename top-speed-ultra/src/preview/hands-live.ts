@@ -21,7 +21,7 @@ import { meshField, Box } from './hands-mesh';
 
 const DEG = Math.PI / 180;
 /** a hand's build (blocky/real-hands.ts has the same shape as data) */
-export interface HandShape { length: number; breadth: number; depth: number; finger: number; taper: number; /** the fingers' and the thumb's length against the palm's, and the wrist's width against its breadth (1) */ reach?: number; wrist?: number; nail: { length: number; width: number; free: number }; tendon: number; vein: number; fold: number }
+export interface HandShape { length: number; breadth: number; depth: number; finger: number; taper: number; /** the fingers' and the thumb's length against the palm's, and the wrist's width against its breadth (1) */ reach?: number; wrist?: number; /** the forearm's width above the wrist against a man's at that wrist (1) */ fore?: number; nail: { length: number; width: number; free: number }; tendon: number; vein: number; fold: number }
 
 export function dimsOf(s: HandShape): Dims & { nailW: number[] } {
   const m = dims('m'), L = s.length, FL = L * (s.reach ?? 1), WR = s.wrist ?? 1, W = s.breadth, D = s.depth, F = W * s.finger, FD = D * (0.5 + 0.5 * s.finger), tp = [1, (1 + s.taper) / 2, s.taper];
@@ -33,7 +33,8 @@ export function dimsOf(s: HandShape): Dims & { nailW: number[] } {
     thumb: { len: m.thumb.len.map((x, k) => x * (k ? (L + FL) / 2 : L)), halfW: m.thumb.halfW.map((x, k) => x * F * tp[k]), dors: m.thumb.dors.map((x, k) => x * FD * tp[k]), palm: m.thumb.palm.map((x, k) => x * FD * tp[k]) },
     wrist: [m.wrist[0] * W * WR, m.wrist[1] * D * (0.5 + 0.5 * WR)], carpus: m.carpus * L, foreLen: m.foreLen * L, upperLen: m.upperLen * L, tendon: m.tendon * (0.5 + 0.5 * s.tendon) * W,
     nail: m.nail.map((x) => x * s.nail.length), nailFree: s.nail.free,
-    forearm: m.forearm.map(([a, b], i) => { const k = WR + (1 - WR) * i / 4; return [a * W * k, b * D * k] as [number, number]; }),
+    foreK: s.fore ? 4 : 16,
+    forearm: m.forearm.map(([a, b], i) => { const k = (WR + (1 - WR) * i / 4) * (s.fore ?? 1); return [a * W * k, b * D * k] as [number, number]; }),
     nailW: [11.0, 11.6, 10.8, 9.2, 13.6].map((x) => x * F * tp[2] * s.nail.width),
   };
 }
@@ -140,25 +141,77 @@ function frames(b: Bones): Fr[] {
 const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const segD = (p: V3, a: V3, b: V3) => { const ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / dot(ab, ab))); return len(sub(p, madd(a, ab, t))); };
 
-const made = new Map<string, LiveHand>();
-export function makeHand(shape: HandShape, h = 2.6): LiveHand {
-  const key = JSON.stringify([shape, h]), hit = made.get(key); if (hit) return hit;
-  const t0 = performance.now(), d = dimsOf(shape), fem = (shape.breadth + shape.depth) / 2, rest = bonesOf(d, fem, REST), f = fieldOf(rest, undefined, CUT);
+/** how much of the light reaches each place (1 open .. 0.42 deep between fingers) */
+function shadeOf(M: HandMesh, f: Field, pos: Float32Array, nrm: Float32Array, rim?: (x: number, y: number, z: number) => number) {
+  const n = M.n, sh = new Float32Array(n);
+  // (what can darken it: its own digit, its neighbours, the palm's big forms; the tendons and knuckles are too small to)
+  const lists = [0, 1, 2, 3, 4, 5].map((o) => { const l: number[] = []; for (let i = 0; i < f.n; i++) { const g = f.group[i], t = f.tag[i]; if (g === G_PALM ? t < 50 && !(t >= 20 && t < 24) && t !== 41 && t !== 45 && t !== 46 && t !== 47 : o === 5 ? t < 110 : g === G_THUMB ? o === 4 || o === 0 : o === 4 ? g === G_FINGER : Math.abs(g - G_FINGER - o) < 2) l.push(i); } return Int32Array.from(l); });
+  for (let v = 0; v < n; v++) {
+    const L = lists[M.own[v]]; let occ = 0, w = 1; for (const s of [2.5, 6, 13]) { const x = pos[v * 3] + nrm[v * 3] * s, y = pos[v * 3 + 1] + nrm[v * 3 + 1] * s, z = pos[v * 3 + 2] + nrm[v * 3 + 2] * s; let q = f.free(x, y, z, L, L.length); if (rim) q = Math.min(q, rim(x, y, z)); occ += w * Math.max(0, (s - q) / s); w *= 0.6; }
+    sh[v] = Math.max(0.42, 1 - occ * 0.55);
+  }
+  // (relaxed over the skin: a vertex that fell into a crease of its own is a dark speck from the seat)
+  const I = M.idx, sum = new Float32Array(n), cnt = new Uint16Array(n);
+  for (let pass = 0; pass < 2; pass++) { sum.fill(0); cnt.fill(0); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = I[t + e], c = I[t + (e + 1) % 3]; sum[a] += sh[c]; cnt[a]++; sum[c] += sh[a]; cnt[c]++; } for (let v = 0; v < n; v++) if (cnt[v]) sh[v] = 0.45 * sh[v] + 0.55 * sum[v] / cnt[v]; }
+  return sh;
+}
+
+/** the anatomy's surface as triangles, open where the arm goes on */
+function carve(f: Field, fem: number, h: number, cut = CUT, fd: V3 = P0) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const s of f.bounds()) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], s.c[i] - s.r); hi[i] = Math.max(hi[i], s.c[i] + s.r); }
-  hi[2] = Math.min(hi[2], CUT); const half = 60 * fem; lo[0] = Math.max(lo[0], -half); hi[0] = Math.min(hi[0], half + 40); lo[1] = Math.max(lo[1], -half); hi[1] = Math.min(hi[1], half);
+  hi[2] = Math.min(hi[2], cut * fd[2] + 45 * fem * Math.hypot(fd[0], fd[1])); const half = 60 * fem + cut; lo[0] = Math.max(lo[0], -half); hi[0] = Math.min(hi[0], half + 40); lo[1] = Math.max(lo[1], -half); hi[1] = Math.min(hi[1], half);
   const pad = 2 * h + 1; for (let i = 0; i < 3; i++) { lo[i] -= pad; hi[i] += pad; }
   const box: Box = { o: [lo[0], lo[1], lo[2]], ax: R0, ay: N0, az: P0, nx: Math.ceil((hi[0] - lo[0]) / h), ny: Math.ceil((hi[1] - lo[1]) / h), nz: Math.ceil((hi[2] - lo[2]) / h) };
   const m = meshField(f, box, h), nAll = m.stats.verts;
   // (the flat cut across the arm is never seen: its triangles go, and the vertices nothing uses with them)
   const keep = new Int32Array(nAll).fill(-1), idx: number[] = []; let n = 0;
-  const cutAt = (v: number) => m.pos[v * 3 + 2] > CUT - 0.5 && m.nrm[v * 3 + 2] > 0.7;
+  const cutAt = (v: number) => m.pos[v * 3] * fd[0] + m.pos[v * 3 + 1] * fd[1] + m.pos[v * 3 + 2] * fd[2] > cut - 0.5 && m.nrm[v * 3] * fd[0] + m.nrm[v * 3 + 1] * fd[1] + m.nrm[v * 3 + 2] * fd[2] > 0.7;
   for (let t = 0; t < m.idx.length; t += 3) { const q = [m.idx[t], m.idx[t + 1], m.idx[t + 2]]; if (q.some(cutAt)) continue; for (const v of q) { if (keep[v] < 0) keep[v] = n++; idx.push(keep[v]); } }
+  return { m, nAll, keep, idx, n };
+}
+/** what the skin is at a place on a pose's hand: how red, how much palm, and the nearest joint's folds (HandMesh) */
+function skinAt(b: Bones, fem: number) {
+  const joints: { p: V3; ax: V3; up: V3; r: number; s: number; kind: number }[] = [];
+  b.digits.forEach((g, gi) => { for (let k = gi === 4 ? 1 : 0; k < 3; k++) joints.push({ p: g.joints[k], ax: norm(add(k ? g.dirs[k - 1] : gi < 4 ? norm(sub(b.mcp[gi], b.base[gi])) : g.dirs[0], g.dirs[k])), up: norm(add(k ? g.dorsal[k - 1] : N0, g.dorsal[k])), r: g.halfW[k] + 4, s: gi === 4 ? (k === 2 ? 0.95 : 0.7) : k === 1 ? 1 : k === 2 ? 0.75 : 0.45, kind: k === 0 || (gi === 4 && k === 1) ? 1 : 0 }); });
+  const tips = b.digits.map((g) => g.joints[3]);
+  return (p: V3, nn: V3) => {
+    // ---- what it is made of
+    let bd = 1e9, up: V3 = N0; b.digits.forEach((q, qi) => { for (let k = qi === 4 ? 1 : 0; k < 3; k++) { const e = segD(p, q.joints[k], q.joints[k + 1]); if (e < bd) { bd = e; up = q.dorsal[k]; } } });
+    const onF = 1 - sm(9, 13, bd), ud = norm(lerp3(N0, up, onF)); const pal = sm(0.05, 0.75, -dot(nn, ud));
+    const g3 = (q: V3, s: number) => Math.exp(-(len(sub(p, q)) ** 2) / (s * s)); let r = pal * onF * 0.3;
+    for (let i = 0; i < 4; i++) { const q = b.digits[i]; r = Math.max(r, g3(madd(b.mcp[i], b.Nk[i], 6 * fem), 9 * fem) * 0.5, g3(madd(q.joints[1], q.dorsal[1], 4 * fem), 7 * fem) * 0.45 * (1 - pal), g3(madd(q.joints[2], q.dorsal[2], 3 * fem), 5.5 * fem) * 0.35 * (1 - pal)); }
+    for (const t of tips) r = Math.max(r, g3(t, 9 * fem) * 0.6); r = Math.max(r, g3(madd(b.digits[4].joints[2], b.digits[4].dorsal[2], 4), 6.5 * fem) * 0.4 * (1 - pal)); 
+    let best = 1e9, fold = [0, 0, 0, 0];
+    for (const q of joints) {
+      const e = sub(p, q.p), x = dot(e, q.ax); if (Math.abs(x) > 11) continue;
+      const y = dot(e, cross(q.ax, q.up)), z = dot(e, q.up); if (Math.hypot(y, z) > q.r + 3 || Math.abs(x) >= best) continue;
+      best = Math.abs(x); fold = [x, y, q.s * Math.max(0, Math.min(1, dot(nn, q.up) * 1.6 + 0.2)), q.kind];
+    }
+    return { red: r, palmar: pal, fold };
+  };
+}
+/** a pose's hand cut straight from its own anatomy: the best skin there is, for a pose that is held (the grip) and made ahead of time */
+export function carved(hand: LiveHand, b: Bones, rim?: (x: number, y: number, z: number) => number, h = 1.6, cut = CUT): { mesh: HandMesh; shade: Float32Array } {
+  const f = fieldOf(b, rim, cut), { m, nAll, keep, idx, n } = carve(f, hand.fem, h, cut, b.fd), what = skinAt(b, hand.fem);
+  const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), own = new Uint8Array(n), red = new Float32Array(n), palmar = new Float32Array(n), along = new Float32Array(n), fold = new Float32Array(n * 4);
+  for (let v0 = 0; v0 < nAll; v0++) {
+    const v = keep[v0]; if (v < 0) continue; const p: V3 = [m.pos[v0 * 3], m.pos[v0 * 3 + 1], m.pos[v0 * 3 + 2]], nn: V3 = [m.nrm[v0 * 3], m.nrm[v0 * 3 + 1], m.nrm[v0 * 3 + 2]];
+    pos.set(p, v * 3); nrm.set(nn, v * 3); along[v] = dot(p, b.fd); let gi = 5, gd = f.groupDist(G_PALM, p[0], p[1], p[2]); for (let i = 0; i < 5; i++) { const q = f.groupDist(i === 4 ? G_THUMB : G_FINGER + i, p[0], p[1], p[2]); if (q < gd) { gd = q; gi = i; } } own[v] = gi;
+    const q = what(p, nn); red[v] = q.red; palmar[v] = q.palmar; fold.set(q.fold, v * 4);
+  }
+  const mesh: HandMesh = { n, pos, nrm, idx: Uint32Array.from(idx), own, act: [], bone: new Uint8Array(0), w: new Float32Array(0), ring: new Uint16Array(0), red, palmar, along, fold };
+  return { mesh, shade: shadeOf(mesh, f, pos, nrm, rim) };
+}
+
+const made = new Map<string, LiveHand>();
+export function makeHand(shape: HandShape, h = 2.6): LiveHand {
+  const key = JSON.stringify([shape, h]), hit = made.get(key); if (hit) return hit;
+  const t0 = performance.now(), d = dimsOf(shape), fem = (shape.breadth + shape.depth) / 2, rest = bonesOf(d, fem, REST), f = fieldOf(rest, undefined, CUT);
+  const { m, nAll, keep, idx, n } = carve(f, fem, h);
   const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), own = new Uint8Array(n), act: Int32Array[] = new Array(n), W = new Float32Array(n * NB);
   const red = new Float32Array(n), palmar = new Float32Array(n), along = new Float32Array(n), fold = new Float32Array(n * 4);
-  const joints: { p: V3; ax: V3; up: V3; r: number; s: number; kind: number }[] = [];
-  rest.digits.forEach((g, gi) => { for (let k = gi === 4 ? 1 : 0; k < 3; k++) joints.push({ p: g.joints[k], ax: norm(add(k ? g.dirs[k - 1] : gi < 4 ? norm(sub(rest.mcp[gi], rest.base[gi])) : g.dirs[0], g.dirs[k])), up: norm(add(k ? g.dorsal[k - 1] : N0, g.dorsal[k])), r: g.halfW[k] + 4, s: gi === 4 ? (k === 2 ? 0.95 : 0.7) : k === 1 ? 1 : k === 2 ? 0.75 : 0.45, kind: k === 0 || (gi === 4 && k === 1) ? 1 : 0 }); });
-  const tips = rest.digits.map((g) => g.joints[3]);
+  const what = skinAt(rest, fem);
   for (let v0 = 0; v0 < nAll; v0++) {
     const v = keep[v0]; if (v < 0) continue;
     const p: V3 = [m.pos[v0 * 3], m.pos[v0 * 3 + 1], m.pos[v0 * 3 + 2]], nn: V3 = [m.nrm[v0 * 3], m.nrm[v0 * 3 + 1], m.nrm[v0 * 3 + 2]];
@@ -184,18 +237,7 @@ export function makeHand(shape: HandShape, h = 2.6): LiveHand {
       W[o + 16] += share * (1 - s1); W[o + 17] += share * s1 * (1 - s2); W[o + 18] += share * s1 * s2;
     }
     for (let i = 0; i < FORE; i++) W[o + i] *= 1 - fw; W[o + FORE] = fw;
-    // ---- what it is made of
-    let bd = 1e9, up: V3 = N0; rest.digits.forEach((q, qi) => { for (let k = qi === 4 ? 1 : 0; k < 3; k++) { const e = segD(p, q.joints[k], q.joints[k + 1]); if (e < bd) { bd = e; up = q.dorsal[k]; } } });
-    const onF = 1 - sm(9, 13, bd), ud = norm(lerp3(N0, up, onF)); palmar[v] = sm(0.05, 0.75, -dot(nn, ud));
-    const g3 = (q: V3, s: number) => Math.exp(-(len(sub(p, q)) ** 2) / (s * s)); let r = palmar[v] * onF * 0.3;
-    for (let i = 0; i < 4; i++) { const q = rest.digits[i]; r = Math.max(r, g3(madd(rest.mcp[i], rest.Nk[i], 6 * fem), 9 * fem) * 0.5, g3(madd(q.joints[1], q.dorsal[1], 4 * fem), 7 * fem) * 0.45 * (1 - palmar[v]), g3(madd(q.joints[2], q.dorsal[2], 3 * fem), 5.5 * fem) * 0.35 * (1 - palmar[v])); }
-    for (const t of tips) r = Math.max(r, g3(t, 9 * fem) * 0.6); r = Math.max(r, g3(madd(rest.digits[4].joints[2], rest.digits[4].dorsal[2], 4), 6.5 * fem) * 0.4 * (1 - palmar[v])); red[v] = r;
-    let best = 1e9;
-    for (const q of joints) {
-      const e = sub(p, q.p), x = dot(e, q.ax); if (Math.abs(x) > 11) continue;
-      const y = dot(e, cross(q.ax, q.up)), z = dot(e, q.up); if (Math.hypot(y, z) > q.r + 3 || Math.abs(x) >= best) continue;
-      best = Math.abs(x); fold.set([x, y, q.s * Math.max(0, Math.min(1, dot(nn, q.up) * 1.6 + 0.2)), q.kind], v * 4);
-    }
+    const q = what(p, nn); red[v] = q.red; palmar[v] = q.palmar; fold.set(q.fold, v * 4);
   }
   // ---- the weights, relaxed over the skin, so no seam shows where one bone hands over to the next; then the five largest
   { const cnt = new Uint16Array(n), next = new Float32Array(n * NB), Id = Uint32Array.from(idx); let cur = W;
@@ -248,18 +290,7 @@ export function skinned(hand: LiveHand, b: Bones, rim?: (x: number, y: number, z
     const w = sm(0, 2.5, out); gx = gx * (1 - w) - nx * w; gy = gy * (1 - w) - ny * w; gz = gz * (1 - w) - nz * w; const gl = Math.hypot(gx, gy, gz) || 1;
     pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; nrm[o] = gx / gl; nrm[o + 1] = gy / gl; nrm[o + 2] = gz / gl;
   }
-  if (!shade) return { pos, nrm, field: f };
-  const sh = new Float32Array(n);
-  // (what can darken it: its own digit, its neighbours, the palm's big forms; the tendons and knuckles are too small to)
-  const lists = [0, 1, 2, 3, 4, 5].map((o) => { const l: number[] = []; for (let i = 0; i < f.n; i++) { const g = f.group[i], t = f.tag[i]; if (g === G_PALM ? t < 50 && !(t >= 20 && t < 24) && t !== 41 && t !== 45 && t !== 46 && t !== 47 : o === 5 ? t < 110 : g === G_THUMB ? o === 4 || o === 0 : o === 4 ? g === G_FINGER : Math.abs(g - G_FINGER - o) < 2) l.push(i); } return Int32Array.from(l); });
-  for (let v = 0; v < n; v++) {
-    const L = lists[M.own[v]]; let occ = 0, w = 1; for (const s of [2.5, 6, 13]) { const x = pos[v * 3] + nrm[v * 3] * s, y = pos[v * 3 + 1] + nrm[v * 3 + 1] * s, z = pos[v * 3 + 2] + nrm[v * 3 + 2] * s; let q = f.free(x, y, z, L, L.length); if (rim) q = Math.min(q, rim(x, y, z)); occ += w * Math.max(0, (s - q) / s); w *= 0.6; }
-    sh[v] = Math.max(0.42, 1 - occ * 0.55);
-  }
-  // (relaxed over the skin: a vertex that fell into a crease of its own is a dark speck from the seat)
-  const I = M.idx, sum = new Float32Array(n), cnt = new Uint16Array(n);
-  for (let pass = 0; pass < 2; pass++) { sum.fill(0); cnt.fill(0); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = I[t + e], c = I[t + (e + 1) % 3]; sum[a] += sh[c]; cnt[a]++; sum[c] += sh[a]; cnt[c]++; } for (let v = 0; v < n; v++) if (cnt[v]) sh[v] = 0.45 * sh[v] + 0.55 * sum[v] / cnt[v]; }
-  return { pos, nrm, shade: sh, field: f };
+  return { pos, nrm, shade: shade ? shadeOf(M, f, pos, nrm, rim) : undefined, field: f };
 }
 
 /** rings of the forearm's skin, from `from` mm above the wrist to the elbow: on the hand's own surface where they meet */

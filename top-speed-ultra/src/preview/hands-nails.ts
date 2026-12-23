@@ -6,11 +6,13 @@
 import { Anatomy, Digit, V3, add, cross, dot, madd, mul, norm, sub, rimSdfG } from './hands-sdf';
 
 // a point pushed out of the rim (G, mm) until it is `clear` off the leather
+let rimNow: ((x: number, y: number, z: number) => number) | null = rimSdfG;   // (null: a hand that holds nothing)
 function offRim(p: V3, clear: number): V3 {
-  const d = rimSdfG(p[0], p[1], p[2]);
+  const rim = rimNow; if (!rim) return p;
+  const d = rim(p[0], p[1], p[2]);
   if (d >= clear) return p;
   const e = 0.05;
-  const g = norm([rimSdfG(p[0] + e, p[1], p[2]) - rimSdfG(p[0] - e, p[1], p[2]), rimSdfG(p[0], p[1] + e, p[2]) - rimSdfG(p[0], p[1] - e, p[2]), rimSdfG(p[0], p[1], p[2] + e) - rimSdfG(p[0], p[1], p[2] - e)]);
+  const g = norm([rim(p[0] + e, p[1], p[2]) - rim(p[0] - e, p[1], p[2]), rim(p[0], p[1] + e, p[2]) - rim(p[0], p[1] - e, p[2]), rim(p[0], p[1], p[2] + e) - rim(p[0], p[1], p[2] - e)]);
   return madd(p, g, clear - d);
 }
 
@@ -20,7 +22,7 @@ export interface NailGeometry {
 }
 
 // the distance along the ray from p in direction d to the skin (the field's zero), or -1
-function hit(A: Anatomy, p: V3, d: V3, t0: number, t1: number) {
+function hit(A: Pick<Anatomy, 'field' | 'digits'>, p: V3, d: V3, t0: number, t1: number) {
   const f = A.field;
   const at = (t: number) => { const q = madd(p, d, t); return f.eval(q[0], q[1], q[2], null, 0); };
   let a = t0, fa = at(a), b = t1, fb = at(b);
@@ -29,14 +31,15 @@ function hit(A: Anatomy, p: V3, d: V3, t0: number, t1: number) {
   return (a + b) / 2;
 }
 
-export function buildNails(A: Anatomy, female: boolean, quality: 'phone' | 'high'): NailGeometry {
+export function buildNails(A: Pick<Anatomy, 'field' | 'digits'>, female: boolean, quality: 'phone' | 'high' | [number, number], rim: typeof rimNow = rimSdfG): NailGeometry {
+  rimNow = rim;
   const out: NailGeometry = { pos: [], nrm: [], idx: [], nail: [] };
-  const nr = quality === 'high' ? 14 : 9, nc = quality === 'high' ? 9 : 6;
+  const [nr, nc] = quality === 'high' ? [14, 9] : quality === 'phone' ? [9, 6] : quality;
   for (const g of A.digits) addNail(A, g, female, nr, nc, out);
   return out;
 }
 
-function addNail(A: Anatomy, g: Digit, female: boolean, nr: number, nc: number, out: NailGeometry) {
+function addNail(A: Pick<Anatomy, 'field' | 'digits'>, g: Digit, female: boolean, nr: number, nc: number, out: NailGeometry) {
   const J2 = g.joints[2], J3 = g.joints[3], d = g.dirs[2], u = norm(sub(g.dorsal[2], mul(d, dot(g.dorsal[2], d))));
   const l = cross(d, u);
   const L3 = Math.hypot(...sub(J3, J2));
