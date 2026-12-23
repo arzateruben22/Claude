@@ -1,7 +1,7 @@
 // Runs the whole thing: renderer, scene, the 120 Hz simulation, the real Orange County freeway network, cameras,
 // modes, sound, navigation, and the numbers the HUD shows.
 
-import { carDoorKind, fitted, fittedBody, wearBody, study, watchBodywork, type Body, type Design, type View } from '../ultra/atelier';
+import { carDoorKind, fitted, fittedBody, wearBody, study, tryBody, watchBodywork, type Body, type Design, type View } from '../ultra/atelier';
 import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPictures, releasePictures, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
 import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelUp, fullModelOff, fullModelLost } from './fullModel';
 import { clearanceAll, doorClearance } from '../preview/car-doors';
@@ -66,7 +66,7 @@ const STAGE_SS = 2, STAGE_PX = 4.2e6;
 const LIVE_FADE_MS = 160, KEEP_LOOK_MS = 500;
 const PLAIN_TRIM = '//0/0/0';   // (ultra/finish.ts carFinish: nothing on the car)
 import { WAKE } from '../preview/car-wake';
-import { EYE, NEON } from '../preview/car-mats';
+import { EYE, LIQUID, NEON } from '../preview/car-mats';
 import { restyleCar, FULL_MODEL_MAPS } from '../preview/car';
 import type { PaintFinish, CaliperLook } from '../preview/car';
 import { scarlattaRimDepth } from '../preview/scarlatta-wheel';
@@ -1381,7 +1381,7 @@ export class Game {
   private showAt: GroundCtx | null = null;
   private showCtx(dt: number): GroundCtx {
     const p = this.phys, o = this.showAt ??= { dt: 0, time: 0, day: 1, retro: false, low: false, still: REDUCED_MOTION, height: 800, root: this.car.root.position, psi: 0, vx: 0, vy: 0, traffic: this.traffic, eye: this.camera.position, net: this.net, streets: null };
-    o.dt = this.paused ? 0 : dt; o.time = this.time; o.day = this.env.daylight; o.retro = !!this.style; o.low = this.settings.quality === 'low'; o.height = this.renderer.getSize(this.tmpSize).y;
+    o.dt = this.paused ? 0 : dt; o.time = this.time; o.day = this.env.daylight; o.retro = !!this.style; o.low = this.settings.quality === 'low'; o.floats = !!this.car.hover; o.height = this.renderer.getSize(this.tmpSize).y;
     o.psi = p.psi; o.vx = p.vx; o.vy = p.vy; o.traffic = this.traffic; o.net = this.net; o.streets = this.city?.graph ?? null;
     const view = this.view3(); o.wide = this.camera.aspect > 1.1; o.side = Math.tan((this.camera.fov / 2) * DEG) * this.camera.aspect; o.seat = (view === 'cockpit' || view === 'free' || view === 'hood') && !this.input.c.lookBack && !this.introOutside;
     return o;
@@ -2510,7 +2510,7 @@ export class Game {
     const body = fit && !preview ? this.bodyOn(car) : '';
     return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition !== 'founder', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels), ...(own ? { own } : {}), ...(body ? { body } : {}) };
   }
-  /** the body fitted to a car, '' for none (its card's swatch: ultra/atelier.ts BODY_PAINT) */
+  /** the body fitted to a car, '' for none (its card's swatch: ultra/atelier.ts bodyRow) */
   bodyOn(car: string): Body | '' { return fittedBody(car, this.profile.p.vehicles.includes(car)); }
   private lookShow(l: CarLook, preview?: string) { return this.stageShow(l.car, l.paint, l.look, l.rim, preview, l.own, l.fit); }
   // the showroom's stage with a show's car on it, built in its colour and dressed. Every car view and every picture is this
@@ -2750,7 +2750,7 @@ export class Game {
   // rims with nothing on it, the earned OC Hypercar in its Platinum, or a fitted body, which covers paint and wheels
   private shippedLook(sh: StageShow): string {
     if (sh.trim.key !== PLAIN_TRIM) return '';
-    if (sh.body) return sh.body;
+    if (sh.body) return SHIPPED[sh.body] ? sh.body : '';            // (one with no picture yet is drawn as any other look)
     const c = carById(sh.car);
     if (sh.look || sh.rim !== wheelFor(c)) return '';
     const id = sh.std ? sh.car + '-standard' : sh.car;
@@ -2771,7 +2771,7 @@ export class Game {
     if (have) return { src: have.src, own: true, who };
     if (!id) this.askStill(sh, near);
     // (held decoded from here on, so the next card that shows it, another screen's, has it in its first frame)
-    const stand = id || (sh.body ?? (sh.std ? sh.car + '-standard' : sh.car));
+    const stand = id || (sh.body && SHIPPED[sh.body] ? sh.body : (sh.std ? sh.car + '-standard' : sh.car));
     if (this.attract) shippedPicture(stand);   // (never in a drive: releasePictures)
     return { src: SHIPPED[stand] ?? '', own: !!id, who };
   }
@@ -4357,6 +4357,7 @@ export class Game {
     const alpha = this.paused ? 1 : this.acc / DT;
     this.stream(1);
     if (this.city && this.walkCode.size < 2 && !this.venueState && (this.venueAllowed || this.tagCanPark)) this.preloadWalk();
+    this.car.rest(!!this.venueState, this.roadWet(), REDUCED_MOTION);
     this.car.update(this.paused ? 0 : dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.path);
     this.car.updateCockpit(dt, {
       delta: this.phys.delta, rpm: this.phys.rpm, gear: this.phys.gear, auto: this.phys.auto, limiter: this.phys.limiter,
@@ -4611,7 +4612,7 @@ export class Game {
     // crossing or Photo Mode (whose view is the chase's); off again below, before the Pursuit rear view
     EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !(this.input.c.lookBack && !this.tag) && !this.crossing?.active ? 1 : 0;
     if (EYE.value && this.env.daylight < 0.3 && this.driving !== 'vela-e') EYE.value += 3 * this.airShow.onCar;   // (Air One's searchlight on the hood in front of you; the Vela E's paint reads this by day and in its bloom too)
-    NEON.value = this.cityNight;
+    NEON.value = this.cityNight; LIQUID.value = 1 - this.env.daylight;
     // Neon pass 2: the wet street's mirror (the lights turned over about the ground), on the composer presets while
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
@@ -4633,7 +4634,7 @@ export class Game {
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) { this.style.lift.set(lift, glare); this.style.bare = STEP_U.bare.value; this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
-    EYE.value = 0; NEON.value = 0;
+    EYE.value = 0; NEON.value = 0; LIQUID.value = 0;
     if(clipped) {
       clipped.clipTiles(null);
       sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder; if (hills) hills.renderOrder=filmOrder;
@@ -5450,6 +5451,7 @@ export class Game {
   private placeCamera(dt: number) {
     if (this.crossing?.active) {
       this.crossing.doorKind = this.car.door?.kind ?? 'swing';
+      this.crossing.ride(this.car.hover?.sink ?? 0);             // (a floating body still settling: the seat you left goes down with it)
       this.crossing.drive(this.camera, dt);
       this.setDoor(this.crossing);
       return;
@@ -6094,10 +6096,10 @@ export class Game {
     d.tripMi = this.distance / 1609.344; d.topMph = h.top; d.clock = h.clock; d.tempF = h.tempF;
     d.tune = h.tune; d.tank = h.tank; d.thrustLive = h.thrustLive; d.lock = h.groundLock; d.hop = h.hop;
     d.turn = h.dest ? h.turn : ''; d.nextMi = nextDist / 1609.344; d.navTo = navTo; d.dest = h.dest; d.destMi = destDist / 1609.344; d.road = h.road;
-    d.heat = h.pursuit?.heat ?? 0; d.wet = this.env.wet; d.station = Number(this.radio.current?.freq ?? 0); d.call = this.radio.current?.call ?? '';
+    d.heat = h.pursuit?.heat ?? 0; d.near = h.pursuit?.near ?? -1; d.wet = this.env.wet; d.station = Number(this.radio.current?.freq ?? 0); d.call = this.radio.current?.call ?? '';
     this.car.setDash(d);
   }
-  private dashInfo = { tripMi: 0, topMph: 0, clock: '', tempF: 0, tune: '', tank: 0, thrustLive: false, lock: false, hop: '', turn: '' as Turn, nextMi: 0, navTo: '', dest: '', destMi: 0, road: '', heat: 0, wet: 0, station: 0, call: '' };
+  private dashInfo = { tripMi: 0, topMph: 0, clock: '', tempF: 0, tune: '', tank: 0, thrustLive: false, lock: false, hop: '', turn: '' as Turn, nextMi: 0, navTo: '', dest: '', destMi: 0, road: '', heat: 0, near: -1, wet: 0, station: 0, call: '' };
   // the hop's state for the HUD and the cluster: in the air; a refusal's reason for HOP_SAY ms after it; ready when the
   // tank holds the default hop's gas at this speed (hopNeedAt); else charging or tank low
   private hopState() {
@@ -6237,6 +6239,10 @@ export class Game {
   doorPose: number | null = null;
   /** test hook: the driver's door now (kind, opening, hinge angle, how far its rear corner rose / stands out) */
   carDoor() { return this.car.door?.state() ?? null; }
+  /** the owner's test build: wear a body that nothing offers yet ('' takes it off); '' elsewhere, whatever is asked (ultra/atelier.ts) */
+  tryBody(id: string) { return tryBody(id); }
+  /** test hook: a floating body now (hover.ts): its height 0..1, the seat's offset, the shell's lift and the air under it, or null */
+  hoverState() { const h = this.car.hover; return h ? { up: +h.up.toFixed(4), sink: +h.sink.toFixed(4), lift: +h.lift.toFixed(4), air: +h.air.toFixed(4), gap: +(h.keel).toFixed(4) } : null; }
   /** test hook: the door's clipping report (preview/car-doors.ts doorClearance) for the car you drive */
   doorCheck() { const d = this.car.door; return d ? { kind: d.kind, ...doorClearance(this.driving as CarId, d), follow: d.followCheck() } : null; }
   /** test hook: the same for every body and both kinds, with each leaf's distance to a person at the walking spawn */
@@ -6247,6 +6253,8 @@ export class Game {
   audioState() { return this.audio.state(); }
   private doorTail: CabinStep | null = null;
   private readonly walkCode = new Set<VenueId>();
+  /** how wet the road under the car looks: the city's streets from dusk, the simulated rain anywhere */
+  private roadWet() { return clamp(Math.max(this.city ? this.city.look.wet.value : 0, this.env.wet), 0, 1); }
   private preloadWalk() {
     const {x,z} = this.phys;
     const id = Math.hypot(x+5140,z+8340) < 200 ? 'lot57' : Math.hypot(x+6621,z+9343) < 200 ? 'stoppage' : null;
@@ -6314,6 +6322,7 @@ export class Game {
       // camera is still on the freeway. Resolve the actual seat now so
       // CabinStep returns to this car, even when warm-up drew no frames.
       this.cam = 'cockpit'; this.camBlend = 1; this.input.freeLook = false;
+      this.car.rest(true, this.roadWet(), REDUCED_MOTION, true);   // (a floating body is down already: nobody saw it land)
       this.car.update(0, 1, this.phys, false, this.time, this.path);
       this.updateCamera(1);
       this.stageVenue(this.venueState!);
@@ -6555,7 +6564,7 @@ export class Game {
     if (this.staged && this.staged.open !== this.walkQuality() + ultraAllowed()) this.dropStaged();
     const st = this.staged && this.staged.vs === vs ? this.staged : null; this.staged = null;
     const cross = st?.cross ?? this.makeCross(vs);
-    cross.rebase(this.camera, this.car.root);
+    cross.rebase(this.camera, this.car.root, this.car.hover?.sink ?? 0);
     cross.held = false;
     this.crossing = cross;
     const handoff = this.handoff;

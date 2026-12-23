@@ -27,8 +27,10 @@ export function tone(k: Kit, cell: Cell, g: T.BufferGeometry | null, m?: T.Matri
 function palette() {
   const c = new Uint8Array(N * N * 4), r = new Uint8Array(N * N * 4);
   NAMES.forEach((k, i) => { const [hex, rough, metal] = CELLS[k]; c.set([hex >> 16, hex >> 8 & 255, hex & 255, 255], i * 4); r.set([255, Math.round(rough * 255), Math.round(metal * 255), 255], i * 4); });
+  // (the bright metals keep a little light of their own: a hair-thin champagne line mirroring a dark street draws black)
+  const e = new Uint8Array(N * N * 4); NAMES.forEach((k, i) => { const [hex] = CELLS[k], b = k === 'champagne' ? 1 : k === 'bright' || k === 'chrome' ? .55 : 0; e.set([(hex >> 16) * b, (hex >> 8 & 255) * b, (hex & 255) * b, 255], i * 4); });
   const mk = (d: Uint8Array, srgb: boolean) => { const t = new T.DataTexture(d, N, N); t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
-  return { map: mk(c, true), rm: mk(r, false) };
+  return { map: mk(c, true), rm: mk(r, false), em: mk(e, true) };
 }
 /** the lights' own map. Its bottom rows are a ramp (u 0 full .. 1 dark: the ring's spill onto its seat); the rest is the
  *  slow light: a low horizon, a fine bright line that bows in the middle over a wide haze, gone before the corners */
@@ -57,13 +59,14 @@ export const SILVER = 0xd2d5db;
 export type HaloMats = ReturnType<typeof make>;
 function make(high: boolean) {
   const q = high ? 'high' as const : 'phone' as const, p = palette(), L = lightMap();
-  // (what burns behind the smoked panes is drawn after them, the slow light added on: the pane darkens the chamber, not the lamp)
-  const lit = (name: string, behind = false, add = false) => Object.assign(new T.MeshBasicMaterial({ map: L, toneMapped: false, transparent: behind, depthWrite: !behind, blending: add ? T.AdditiveBlending : T.NormalBlending }), { name });
+  // (what burns behind the smoked panes is drawn after them, the slow light added on: the pane darkens the chamber, not the
+  // lamp. The offset marks it a decal: the Retro look puts any other additive film away, render/style.ts)
+  const lit = (name: string, behind = false, add = false) => Object.assign(new T.MeshBasicMaterial({ map: L, toneMapped: false, transparent: behind, depthWrite: !behind, blending: add ? T.AdditiveBlending : T.NormalBlending, ...(add ? { polygonOffset: true, polygonOffsetUnits: -1 } : {}) }), { name });
   return {
-    paint: M.paint(SILVER, q, [], { key: 'halo', flake: .02, metal: .72, rough: .19, coatRough: .015, env: 1.15, night: .1 }),
-    trim: withAO(Object.assign(new T.MeshStandardMaterial({ map: p.map, roughnessMap: p.rm, metalnessMap: p.rm, roughness: 1, metalness: 1 }), { name: 'halo-trim' })),
+    paint: M.paint(SILVER, q, [], { key: 'halo', flake: .02, metal: .72, rough: .19, coatRough: .015, env: 1.15, night: .1, liquid: true }),
+    trim: withAO(Object.assign(new T.MeshStandardMaterial({ map: p.map, roughnessMap: p.rm, metalnessMap: p.rm, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveMap: p.em, emissiveIntensity: .16 }), { name: 'halo-trim', userData: { parked: true } })),
     print: Object.assign(new T.MeshStandardMaterial(typeof document !== 'undefined' ? { map: plateMap(), roughness: .4 } : { color: 0xe4e7ea }), { name: 'halo-plate' }),
-    glass: M.glass('halo', .34, { env: .5 }), smoke: M.glass('halo-pane', .58, { env: .6 }),
+    glass: M.glass('halo', .6, { env: .8 }), smoke: M.glass('halo-pane', .58, { env: .6 }),
     lights: { ring: lit('ring'), slow: lit('slow', true, true), head: lit('head', true), tail: lit('tail'), tailSlow: lit('tailSlow', true, true), brake: lit('brake', true), sig: lit('amber'), reverse: lit('reverse', true), lift: lit('lift') },
   };
 }
@@ -81,9 +84,34 @@ export const LEVELS: Record<Level, Record<'ring' | 'slow' | 'head' | 'tail' | 't
 };
 export const LAMP = { brake: c([1, .06, .05], 3), brakeOff: c([1, .05, .08], .12), brakeTail: c([1, .034, .03], 3), amber: c([1, .27, .01], 1.5), reverse: c([.95, .98, 1], 1.9), lift: c([.3, .82, 1], 2.4) };
 
-/** the light on the road under it: a soft pool under each well (additive, no light source) */
+/** the road under it, in one sheet: the body's soft shadow (tighter and darker the nearer the keel), the wells' pools of
+ *  light with their ripples, and the four rings mirrored in the surface, sharp and bright when it is wet, a broad faint
+ *  sheen when it is dry. Colour is added, alpha darkens (no light source). The camera's ray is bent up off the road and met
+ *  with the wells' own height, so the mirrored rings sit where a mirror would show them from anywhere */
 export function poolMaterial() {
-  return new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { k: { value: 1 }, tint: { value: new T.Color(.16, .62, 1) } },
-    vertexShader: 'varying vec2 st;void main(){st=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec2 st;uniform float k;uniform vec3 tint;void main(){float r=length(st),p=max(0.,1.-r),w=exp(-pow((r-.34)/.05,2.))*.35+exp(-pow((r-.55)/.05,2.))*.12;gl_FragColor=vec4(tint*k*(.75*p*p*p+w*p),1.);}' });
+  return new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+    uniforms: { k: { value: 1 }, wet: { value: .25 }, gap: { value: .185 }, shade: { value: 1 }, t: { value: 0 }, tint: { value: new T.Color(.13, .56, 1) } },
+    vertexShader: 'varying vec2 p;varying vec3 eye;void main(){p=position.xz;eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 p;varying vec3 eye;uniform float k,wet,gap,shade,t;uniform vec3 tint;
+void main(){
+  vec2 b=abs(p)-vec2(.72,2.05);float d=length(max(b,0.))+min(max(b.x,b.y),0.)-.2,s=.06+gap*1.5;
+  float dark=(1.-smoothstep(-s,s*1.7,d))*mix(.9,.6,smoothstep(.03,.18,gap))*shade;
+  vec3 R=vec3(p.x,0.,p.y)-eye;R.y=abs(R.y);float len=length(R),up=max(R.y/len,.02);vec2 dir=normalize(R.xz+1e-5),hit=p+R.xz/len*(.215/up);
+  float fres=.05+.95*pow(1.-up,4.),glow=0.,mir=0.,core=0.;
+  for(int i=0;i<4;i++){
+    vec2 c=vec2(i<2?-.765:.765,(i==0||i==2)?-1.42:1.42);
+    float r=length(p-c),f=max(0.,1.-r/1.3);
+    float wave=.5+.5*sin(r*34.-t*3.);wave*=wave;wave*=smoothstep(.16,.34,r);
+    glow+=f*f*f*(.42+.5*mix(.25,1.,wet)*wave)+.5*exp(-r*r*14.);
+    vec2 q=hit-c;float al=dot(q,dir),ac=dot(q,vec2(-dir.y,dir.x));
+    float sharp=mix(.11,.026,wet);float e=length(vec2(ac,al*.62)),ring=(e-.175)/sharp;
+    mir+=exp(-ring*ring)+.3*exp(-e*e*40.);
+    core+=exp(-abs(ac)*mix(5.,9.,wet))*exp(-abs(al)*1.5);
+  }
+  vec3 c=tint*glow*mix(.5,.62,wet)+vec3(.34,.86,1.)*(mir*mix(.1,2.6,wet)+core*mix(.02,.5,wet))*fres;
+  vec2 edge=smoothstep(vec2(2.7,4.1),vec2(2.1,3.4),abs(p));c*=k*edge.x*edge.y;
+  gl_FragColor=vec4(c,dark);
+  #include <colorspace_fragment>
+}` });
 }

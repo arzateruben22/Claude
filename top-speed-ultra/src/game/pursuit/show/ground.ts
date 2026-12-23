@@ -37,6 +37,7 @@ export interface GroundCtx {
   wide?: boolean;                          // the picture is wider than high
   side?: number;                           // the tangent from its middle to its side edge
   seat?: boolean;                          // the camera is in the car (or on its hood), looking ahead
+  floats?: boolean;                        // the body on it has no wheels (ultra/atelier.ts): no sparks off its rims
   net?: Network | null; streets?: StreetGraph | null;      // the freeways, and Anaheim's streets while you are on them
 }
 
@@ -283,16 +284,16 @@ export class GroundShow {
   // the tyres are gone: a burst at the strip, then rims on the road: sparks off all four, their light under the car, a lean
   private tyres(X: Chase, c: GroundCtx, dt: number, x: number, y: number, z: number, fx: number, fz: number, wx: number, wz: number) {
     const T = X.tyres, F = this.fx, flat = T.flat;
-    if (flat > 0 && this.wasFlat <= 0 && dt > 0) {
+    if (flat > 0 && this.wasFlat <= 0 && dt > 0 && !c.floats) {
       for (let i = 0; i < (c.low ? 12 : 26); i++) this.rim(i % 4, x, y, z, fx, fz, wx, wz, 1.5);
       for (let i = 0; i < 6; i++) { const e = i % 2 ? 1 : -1, l = i < 4 ? 1.5 : -1.4; this.puff(x + fx * l + fz * e, y + 0.3, z + fz * l - fx * e, wx * 0.75, wz * 0.75, 0.5, 2.2, 0.9, 0.5, 0.5); }
     }
     this.wasFlat = flat;
     if (flat > 0) {
       const sp = clamp(c.vx / 25, 0, 1), k = Math.min(1, flat * 1.5) * sp;
-      this.sparkT -= dt; const gap = c.low ? 0.013 : 0.009;
+      if (!c.floats) { this.sparkT -= dt; const gap = c.low ? 0.013 : 0.009;
       while (this.sparkT <= 0 && dt > 0 && sp > 0.15) { this.sparkT += gap / sp; this.rim(Math.floor(Math.random() * 4), x, y, z, fx, fz, wx, wz, 1); }
-      for (let e = -1; e <= 1; e += 2) F.add(POOL, c.root.x + fz * e * 1.05, y + 0.06, c.root.z - fx * e * 1.05, fx * 5.4, 0, fz * 5.4, 2, 0, 1.3 * k, 0.55 * k, 0.12 * k);
+      for (let e = -1; e <= 1; e += 2) F.add(POOL, c.root.x + fz * e * 1.05, y + 0.06, c.root.z - fx * e * 1.05, fx * 5.4, 0, fz * 5.4, 2, 0, 1.3 * k, 0.55 * k, 0.12 * k); }
       this.leanT += dt; const S = CHASE.spikes;
       this.lean = c.still ? 0 : LOOK.roll * k * Math.sin(2 * Math.PI * S.wobbleHz * this.leanT);
     } else { this.leanT = 0; this.lean *= Math.exp(-dt * 10); if (Math.abs(this.lean) < 1e-5) this.lean = 0; }

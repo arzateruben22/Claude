@@ -19,7 +19,7 @@ import { carFinish, fitPlate } from '../../ultra/finish';
 import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
 import type { PaintFinish, CaliperLook } from '../../preview/car';
 import type { Cockpit } from '../../preview/cockpit';
-import { cockpitFor } from '../../preview/cockpits';
+import { cockpitFor, rimFor } from '../../preview/cockpits';
 import type { DashReadout } from '../../preview/car-dash';
 import { Splasher } from '../splasher';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
@@ -51,8 +51,8 @@ import type { DriverLook, Presentation } from '../drivers';
 import { clamp, damp, lerp, smoothstep } from '../util';
 import { profileOf } from '../settings';
 import { applyPearl } from '../../ultra/pearl';
-import { AURORA, type CustomerStyle } from '../../ultra/atelier';
-import { buildVespera, vesperaWheel, VESPERA } from '../../ultra/vespera';
+import { AURORA, bodyRow, type BodyRow, type CoachBody, type Worn } from '../../ultra/atelier';
+import { Hover } from './hover';
 import { buildCarDoor, type CarDoor, type DoorKind } from '../../preview/car-doors';
 
 export type CarQuality = 'phone' | 'high';
@@ -170,10 +170,20 @@ export class PlayerCar {
   private cfg: CarConfig | null = null;
   private plaque = '';                 // the number on the cockpit's plaques as built ('': a car without them)
   private exterior: THREE.Group | null = null;
-  private custom: CustomerStyle | '' = '';
-  private cherry: ReturnType<typeof buildVespera> | null = null;
-  /** the body is the coach-built Vespera's (its own cabin inside; the seat's is the donor's) */
-  get coach() { return !!this.cherry; }
+  private custom: Worn | '' = '';
+  /** the body made for this car and worn over it (ultra/atelier.ts BODIES), or null */
+  private shell: CoachBody | null = null;
+  private row: BodyRow | null = null;
+  /** the body is a coach-built one (its own cabin inside; the seat's is the donor's) */
+  get coach() { return !!this.shell; }
+  /** a body that floats: its height, its bob and what lies on the road under it (hover.ts); null on wheels */
+  hover: Hover | null = null;
+  private parked = false;
+  /** (Game, each frame) a floating body settles while you are parked; the road's wetness under it; reduced motion */
+  rest(parked: boolean, wet: number, calm: boolean, now = false) {
+    this.parked = parked; const h = this.hover; if (!h) return;
+    h.parked = parked; h.wet = wet; h.calm = calm; if (now) h.place();
+  }
   /** the driver's door that opens at Get out and Drive on (preview/car-doors.ts); hidden while shut */
   door: CarDoor | null = null;
   private doorKind: DoorKind = 'swing';
@@ -187,7 +197,7 @@ export class PlayerCar {
     this.exterior.add(stock.group);
     // (the Vespera's door is a leaf of its own body, already under it (src/ultra/vespera.ts); the seat sees the stock
     // body, so the stock door opens there with it)
-    if (this.cherry) { this.door = this.cherry.door; this.cherry.door.partner = stock; this.cherry.door.ground?.(); } else this.door = stock;
+    if (this.shell) { this.door = this.shell.door; this.shell.door.partner = stock; this.shell.door.ground?.(); } else this.door = stock;
     // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
     // open from the seat (repair round, 2026-12-21)
     if (this.interior?.door) stock.follow(this.interior.door, this.interior.group);
@@ -205,12 +215,13 @@ export class PlayerCar {
   }
   private pearl: ReturnType<typeof applyPearl> | null = null;
   // Rebuild only when the selected style changes, not on every wallet change.
-  planBodywork(next: CustomerStyle | '') {
-    if (this.custom !== next) { this.custom = next; this.cfg = null; }
+  planBodywork(next: Worn | '') {
+    if (this.custom !== next) { this.custom = next; this.row = bodyRow(next); this.cfg = null; }
   }
   releaseBodywork(){
     this.pearl?.dispose(); this.pearl=null;
-    if(this.cherry){disposeGeometry(this.cherry.group);this.cherry.dispose();this.cherry=null;}
+    this.hover=null;
+    if(this.shell){disposeGeometry(this.shell.group);if(this.shell.ground)disposeGeometry(this.shell.ground);this.shell.dispose();this.shell=null;}
   }
   private interior: Cockpit | null = null;
   private arms: DriverArms | null = null;
@@ -327,22 +338,24 @@ export class PlayerCar {
     if (rebuilt) { this.buildCarAndCockpit(c, carChanged); if (c.finish) this.setPaint(c.paint, c.finish); }
     else if (paintChanged) this.setPaint(c.paint, c.finish ?? null);
     if (this.exterior) fitPlate(this.exterior, c.car, trim.tag);
-    if (!carChanged && this.cherry) fitPlate(this.cherry.group, c.car, trim.tag);
+    if (!carChanged && this.shell) fitPlate(this.shell.group, c.car, trim.tag);
     if (caliperChanged) this.setCaliper(c);   // (the calipers are on the wheels: rebuilt just below)
     if (wheelsChanged) this.buildWheels(c);   // the garage's Wheels tab, or new calipers: only the four wheels are rebuilt
     if (handsChanged) this.buildHands(c);
     else if (toneChanged && this.arms) { this.arms.setTone(c.look.skin); this.armsTone = c.look.skin; }
     if (rebuilt && this.exterior) {
       if(this.custom===AURORA)this.pearl=applyPearl(this.exterior,c.car,c.quality,true);
-      if(this.custom===VESPERA){
-        this.setPaint(0x710b21);
-        this.cherry=buildVespera(outsideOf(c)==='high',true);
-        this.body.add(this.cherry.group);
+      if(this.row){
+        this.setPaint(this.row.paint.hex);
+        this.shell=this.row.build(outsideOf(c)==='high',true);
+        this.body.add(this.shell.group);
         // (Retro: the hidden Tempesta's carbon and dark trim still drew hard shadows, blobs and dots over the red carpet)
         this.exterior.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o.name === 'carbon' || o.name === 'dark')) o.userData.retroNoCast = true; });
         const shadow=this.exterior.getObjectByName('contact-shadow');
-        if(shadow)this.cherry.group.add(shadow);
-        fitPlate(this.cherry.group,c.car,trim.tag);
+        // (a floating body's own shadow lies on the road beside the sprung body; the donor's has its wheels in it)
+        if(this.row.hover&&this.shell.ground){this.root.add(this.shell.ground);if(shadow)shadow.visible=false;this.hover=new Hover(this.row.hover,this.shell,this.parked);}
+        else if(shadow)this.shell.group.add(shadow);
+        fitPlate(this.shell.group,c.car,trim.tag);
       }
     }
     // (the outside alone rebuilt too, as the menu's full model comes off for a drive: the door hangs on that body)
@@ -355,7 +368,7 @@ export class PlayerCar {
   private setMirrorExclusions() {
     const rv = this.interior?.mirrors.find((m) => m.name === 'rear-view-mirror');
     if (!rv) return;
-    const own: (THREE.Object3D | null | undefined)[] = [this.exterior, this.cherry?.group, this.interior!.group, this.arms?.group, ...this.wheels.map((w) => w.steer)];
+    const own: (THREE.Object3D | null | undefined)[] = [this.exterior, this.shell?.group, this.shell?.ground, this.interior!.group, this.arms?.group, ...this.wheels.map((w) => w.steer)];
     rv.hide = own.filter((o): o is THREE.Object3D => !!o);
   }
 
@@ -435,10 +448,11 @@ export class PlayerCar {
     for (const [z, track, front] of [[A.zF, A.trackF, true], [A.zR, A.trackR, false]] as [number, number, boolean][]) {
       const r = front ? A.r : rearR(P), k = r / 0.345, scale = new THREE.Matrix4().makeScale(1, k, k);
       for (const out of [1, -1] as const) {
-        if (this.custom === VESPERA) {
-          // (the Vespera's own turbine wheels, its brakes behind them)
+        if (this.row && !this.row.wheel) continue;                 // (it floats: no wheels)
+        if (this.row?.wheel) {
+          // (the body's own wheels, its brakes behind them: the Vespera's turbines)
           const steer = new THREE.Group(), spin = new THREE.Group();
-          vesperaWheel(c.quality === 'high', out, front, steer, spin);
+          this.row.wheel(c.quality === 'high', out, front, steer, spin);
           steer.position.set(out * track, r, z); steer.add(spin); this.root.add(steer);
           this.wheels.push({ steer, spin, front, r }); continue;
         }
@@ -542,7 +556,7 @@ export class PlayerCar {
     // rings, closed round the same rim; BLOCKY_HANDS = false puts the realistic arms back)
     this.arms = BLOCKY_HANDS
       ? buildBlockyArms({ look: armLookOf(c.character, c.look, c.wardrobe), quality: c.quality, room: shapeFor(c.car).armRoom,
-          rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : this.custom === VESPERA ? 'thin' : 'shared',
+          rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : rimFor(this.custom) ?? 'shared',
           roundTach: c.car === 'rossini-gt' || c.car === 'rossini-brio' || c.car === 'rossini-corsa' })
       : buildDriverArms({ look: c.look, presentation: c.presentation, nails: c.nails, quality: c.quality, room: shapeFor(c.car).armRoom, grip: c.car === 'rossini-scarlatta' ? scarlattaGrip() : undefined });
     // (the tone through the public setTone as well: the one path a tone change takes, whether or not the arms rebuilt)
@@ -563,7 +577,7 @@ export class PlayerCar {
   // built in that factory colour wearing this paint.
   setPaint(hex: number, finish: PaintFinish | null = null) {
     const old = this.mats.paint, c = this.cfg;
-    if (!old || !c || this.cherry) return;
+    if (!old || !c || this.shell) return;
     const next = carPaint(hex, c.quality, c.car, finish);
     // the door mirrors wear the same paint without the shut lines, swapped the same way
     const oldM = this.mats.mirrorPaint, nextM = oldM ? carPaint(hex, c.quality, c.car, finish, true) : undefined;
@@ -607,7 +621,7 @@ export class PlayerCar {
   /** the cockpit and the arms off while the eye steps out past the door card (Game.stepSide) */
   setCabinHidden(h: boolean) {
     // (from outside the Vespera its own cabin shows, not the donor's cockpit)
-    if (this.interior) this.interior.group.visible = !h && !(this.cherry && this.cherry.group.visible);
+    if (this.interior) this.interior.group.visible = !h && !(this.shell && this.shell.group.visible);
     if (this.arms) this.arms.group.visible = !h;
   }
   /** the LED strips down by k (0 lit .. 1 off, as the walking pages park the car: lot57/lot.ts lampsOff) */
@@ -619,10 +633,10 @@ export class PlayerCar {
   setOutsideView(v: boolean) {
     if (v) this.restoreCabinLight();
     for (const o of this.outsideParts) o.visible = v;
-    if(this.exterior && this.cherry){
+    if(this.exterior && this.shell){
       // Keep the stock hood and mirror sightlines from the driver's eyes.
       // Group visibility preserves every lamp's actual individual on/off state.
-      this.cherry.group.visible=v;
+      this.shell.group.visible=v;
       this.exterior.visible=!v;
       const dm=this.exterior.userData.doorMirror as THREE.Object3D|undefined; if(dm)dm.visible=!v;
     }
@@ -768,12 +782,13 @@ export class PlayerCar {
   get sunShade() { return [...Array.from(this.sunCab, (v) => Math.round(v * 100) / 100), Math.round(this.sunWorld * 100) / 100]; }
 
   /** the painted pool's share: less on a wet city street, which throws the light forward, away from the driver (Game) */
-  poolShare = 1;
+  poolShare = 1; private poolLevel = 0;
   // on: the beams' level (0 by day, 1 at night); dark: how dark it is, so the painted pool keeps a lower level when
   // the lamps come on for rain or fog by day
   setHeadlights(on: number, dark = 1) {
     for (const b of this.beams) { b.visible = on > 0.02; b.intensity = on * 70; }
-    this.pool.visible = on > 0.02; (this.pool.material as THREE.MeshBasicMaterial).opacity = on * lerp(0.35, 1, clamp(dark, 0, 1)) * this.poolShare;
+    this.poolLevel = on * lerp(0.35, 1, clamp(dark, 0, 1)) * this.poolShare;
+    this.pool.visible = on > 0.02; (this.pool.material as THREE.MeshBasicMaterial).opacity = this.poolLevel * (this.hover?.up ?? 1);
     const lamp = this.mats.lamp as THREE.MeshPhysicalMaterial | undefined;
     if (lamp) lamp.emissiveIntensity = 2.4 + on * 3;
     this.lampsOn = on;
@@ -792,6 +807,7 @@ export class PlayerCar {
       const s = this.sus;
       s.p = s.pv = s.r = s.rv = s.h = s.hv = 0;
       this.lastJoint = Math.floor(p.s / 15);
+      this.hover?.place();
     }
   }
 
@@ -853,7 +869,7 @@ export class PlayerCar {
     this.wheelAngle = damp(this.wheelAngle, target, 30, dt);
     if (this.interior) {
       this.interior.wheel.rotation.z = this.wheelAngle;
-      if (this.cherry?.steering) this.cherry.steering.rotation.z = this.wheelAngle;
+      if (this.shell?.steering) this.shell.steering.rotation.z = this.wheelAngle;
       // the tach's needle and every car's live cluster (cockpit.ts setInstruments): the speed, the gear, the revs, the
       // power in use (the throttle's share of the power the engine makes at these revs, a display figure), the tune's
       // word, the handling profile, TCS and ABS, and the body's acceleration in g (x right, y forward; the physics' ay is
@@ -915,7 +931,9 @@ export class PlayerCar {
     const n1 = Math.sin(tb * 71.3) * 0.5 + Math.sin(tb * 109.7 + 1.1) * 0.3 + Math.sin(tb * 157.9 + 2.3) * 0.2;
     const n2 = Math.sin(tb * 67.1 + 0.4) * 0.5 + Math.sin(tb * 113.3 + 2.9) * 0.3 + Math.sin(tb * 149.1 + 1.7) * 0.2;
     const n3 = Math.sin(tb * 79.9 + 2.2) * 0.5 + Math.sin(tb * 101.3 + 0.6) * 0.5;
-    this.body.position.set(n1 * buzz * 0.5, s.h + n2 * buzz, 0);
+    // (a floating body: settled on its skids or up, the seat with it; the shell's own bob and clearance are on its frame)
+    const sink = this.hover ? this.hover.step(dt, now, p, y, this.root.rotation.x, s, path, this.door?.amount ?? 0, this.lampsOn, this.stripsDown) : 0;
+    this.body.position.set(n1 * buzz * 0.5, s.h + n2 * buzz + sink, 0);
     this.body.rotation.set(s.p + n3 * buzz * 0.3, 0, s.r);
     // the physics turns a tyre of SPEC.wheelR (0.345 m); each axle's own tyre turns by SPEC.wheelR / r of that, so
     // it rolls with the road (the hypercar's staggered 0.70 / 0.74 m tyres; 1 for a 0.345 m tyre)
@@ -936,7 +954,9 @@ export class PlayerCar {
     // the hypercar's switched lamps: the signals flash from the moment they start; reverse while backing up
     const g = this.sig, L = this.lit;
     L.signal = g.side; L.blink = g.side !== 0 && ((g.t - g.t0) * SIG_HZ) % 1 < 0.5; L.reverse = p.gear < 0 || p.vx < -0.3; L.brake = braking;
-    this.cherry?.lamps(braking,L.blink?g.side:0,L.reverse);
+    this.shell?.lamps(braking,L.blink?g.side:0,L.reverse,this.hover&&!this.hover.calm?now*1000:undefined);
+    // (a floating body's beams and their pool go down with it as it settles, and come up as it lifts)
+    if (this.hover) { for (const b of this.beams) b.intensity = this.lampsOn * 70 * this.hover.up; (this.pool.material as THREE.MeshBasicMaterial).opacity = this.poolLevel * this.hover.up; }
     if (this.lamps.L) this.lamps.L.visible = L.blink && g.side < 0;
     if (this.lamps.R) this.lamps.R.visible = L.blink && g.side > 0;
     if (this.lamps.rev) this.lamps.rev.visible = L.reverse;

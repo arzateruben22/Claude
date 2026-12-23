@@ -12,7 +12,7 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 globalThis.window ??= globalThis;
 
 const { outputFiles } = await build({
-  stdin: { contents: `export * from './src/ultra/halo'; export * as B from './src/ultra/halo-body'; export { LEVELS } from './src/ultra/halo-mats';
+  stdin: { contents: `export * from './src/ultra/halo'; export * as B from './src/ultra/halo-body'; export { LEVELS } from './src/ultra/halo-mats'; export { Hover } from './src/game/vehicle/hover';
     export { SPAWN_SIDE, SPAWN_BACK } from './src/onfoot/engine/lot-arrival'; export { Box3, Vector3 } from 'three';`, resolveDir: process.cwd() },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty', '.m4a': 'empty', '.mp3': 'empty', '.css': 'empty', '.html': 'empty', '.glb': 'empty', '.woff2': 'empty' },
   define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true' },
@@ -44,7 +44,7 @@ test("size: inside the Vela E's own body to a few centimetres, mirrors apart; on
 });
 test('budgets: high 90 to 150 thousand triangles, phone 45 thousand and 18 draw calls at most', () => {
   for (const [name, high, drive, parked] of [['showroom', true], ['drive', true, true], ['showroom', false], ['drive', false, true], ['parked', false, false, true]]) {
-    const h = M.buildHalo(high, !!drive, !!parked); if (drive) h.lamps(true, 1, true, 0); const l = meshes(h.group), n = tris(l);
+    const h = M.buildHalo(high, !!drive, !!parked); if (drive) h.lamps(true, 1, true, 0); const l = [...meshes(h.group), ...(drive ? meshes(h.ground) : [])], n = tris(l);
     console.log(`  ${high ? 'high' : 'phone'} ${name}: ${n} triangles, ${l.length} draw calls${drive ? ' (braking, signalling and reversing)' : ''}`);
     if (high) assert.ok(n >= 90000 && n <= 150000, `${name} ${n}`); else assert.ok(n <= 45000 && l.length <= 18, `${name} ${n} ${l.length}`);
     h.dispose();
@@ -64,5 +64,29 @@ test('lamps: dark when parked, each level brighter than the last, signals hidden
     h.light('low'); h.lamps(false, 0, false, 0); for (const k of ['sigL', 'sigR', 'reverse']) assert.ok(!seen(h, k), `${k} lit at rest`);
     const t = peak(h, 'tail'); h.lamps(true, 0, false, 0); assert.ok(peak(h, 'tail') > t, 'the brake lamp'); h.lamps(false, 0, true, 0); assert.ok(seen(h, 'reverse'));
     h.dispose(); const p = M.buildHalo(high, false, true); for (const k of ['ring', 'slow', 'head', 'tail', 'lift']) assert.ok(peak(p, k) <= .35, `parked ${k} ${peak(p, k)}`); p.dispose();
+  }
+});
+
+// ---------------------------------------------------------------------------------------------------- the float (hover.ts)
+const drive = (o = {}) => { const h = M.buildHalo(false, true), v = new M.Hover(M.HOVER, h, !!o.parked); v.calm = !!o.calm; return { h, v, p: { s: 1000, vx: o.v ?? 0, airborne: false }, sus: { p: 0, r: 0, h: 0 }, t: 0,
+  run(sec, each, dt = 1 / 60) { for (let e = 0; e < sec - 1e-9; e += dt) { this.t += dt; this.p.s += this.p.vx * dt; each?.(this, e); v.step(dt, this.t, this.p, o.path?.height(this.p.s) ?? 0, o.path ? Math.atan(o.path.slope(this.p.s)) : 0, this.sus, o.path, this.door ?? 0, 1, 0); this.seen?.(v); } } }; };
+test('the float: 0.16 to 0.22 m up with a small bob, a still one with reduced motion, the eye under 5 mm of it', () => {
+  const c = drive(); let lo = 9, hi = 0, e0 = 9, e1 = -9; c.seen = (v) => { lo = Math.min(lo, v.keel); hi = Math.max(hi, v.keel); e0 = Math.min(e0, v.sink); e1 = Math.max(e1, v.sink); }; c.run(20);
+  console.log(`  keel ${lo.toFixed(4)} to ${hi.toFixed(4)} m, the seat moves ${((e1 - e0) * 1000).toFixed(1)} mm`); assert.ok(lo >= .16 && hi <= .22 && hi - lo > .008); assert.ok(e1 - e0 < .01);
+  const r = drive({ calm: true }); let same = true; r.run(3); const k = r.v.keel; r.seen = (v) => { same &&= v.keel === k; }; r.run(5); assert.ok(same, 'it bobs with reduced motion'); c.h.dispose(); r.h.dispose();
+});
+test('Park and Drive on: down in about 1 s, up in 1.2 s, and from any point of either without a step or a kick', () => {
+  const c = drive(); c.run(2); c.v.parked = true; let n = 0; while (c.v.up > 0) { c.run(1 / 60); n++; } assert.ok(n / 60 > .9 && n / 60 < 1.1, `settles in ${n / 60}`);
+  assert.ok(c.v.keel >= .02 && c.v.keel <= .04, `rests at ${c.v.keel}`); c.v.parked = false; c.door = 1; c.run(1); assert.equal(c.v.up, 0, 'it lifts with the door open'); c.door = 0; n = 0; while (c.v.up < 1) { c.run(1 / 60); n++; } assert.ok(n / 60 > 1.1 && n / 60 <= 1.5, `lifts in ${n / 60}`);
+  let worst = 0, kick = 0; for (const at of [.1, .3, .5, .7, .9]) for (const first of [true, false]) {
+    const m = drive({ parked: !first }); m.run(.5); m.v.parked = first; m.run(at); let y = m.v.sink, s = null; m.v.parked = !first; m.seen = (v) => { const w = (v.sink - y) * 60; if (s !== null) kick = Math.max(kick, Math.abs(w - s) * 60); worst = Math.max(worst, Math.abs(w)); s = w; y = v.sink; }; m.run(1.6); assert.equal(m.v.up, first ? 1 : 0); m.h.dispose(); }
+  console.log(`  cut short anywhere: at most ${worst.toFixed(2)} m/s and ${kick.toFixed(1)} m/s2`); assert.ok(worst < .5 && kick < 6);
+});
+test('over hills, ramps, kerbs and bridges at 5 to 230 mph with the body diving and rolling: never into the road, never a pop', () => {
+  const roads = { hills: (s) => 6 * Math.sin(s / 40), ramp: (s) => { const u = Math.abs(s % 400 - 200), x = Math.min(1, Math.max(0, (u - 100) / 30)); return x * x * (3 - 2 * x) * 5; }, kerb: (s) => { const x = Math.min(1, Math.max(0, (s % 60 - 20) / 3)); return .15 * x * x * (3 - 2 * x) * (s % 60 < 40 ? 1 : (1 + Math.cos(Math.PI * Math.min(1, (s % 60 - 40) / 3))) / 2); }, bridge: (s) => .06 * Math.abs(Math.sin(s / 15)) ** 8 };
+  for (const [name, f] of Object.entries(roads)) for (const mph of name === 'kerb' ? [5, 25] : [5, 70, 230]) {
+    const path = { height: f, slope: (s) => (f(s + .3) - f(s - .3)) / .6 }, c = drive({ v: mph * .44704, path }); let air = 9, pop = 0, was = null; c.seen = (v) => { air = Math.min(air, v.air); if (was !== null) pop = Math.max(pop, Math.abs(v.lift - was)); was = v.lift; };
+    c.run(12, (q, t) => { q.sus.p = .055 * Math.sin(t * 2.1); q.sus.r = .04 * Math.sin(t * 1.3); q.sus.h = .02 * Math.sin(t * 5); }); c.h.dispose();
+    console.log(`  ${name} at ${mph} mph: at least ${air.toFixed(3)} m of air, the lift moves at most ${(pop * 1000).toFixed(1)} mm a frame`); assert.ok(air > .015, `${name} ${mph} ${air}`); assert.ok(pop < (name === 'kerb' ? .09 : .045), `${name} ${mph} pops ${pop}`);
   }
 });

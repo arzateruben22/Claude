@@ -8,7 +8,8 @@
 //
 // Options (repair round, 2026-12-21): --third (the walk in third person: the character beside the door), --chase (Get
 // out from the chase camera), --reduced (prefers-reduced-motion), --kit (the Ultra butterfly_doors item equipped),
-// --vespera (the OC Vespera body on the Tempesta), --neighbour (a car parked close on the driver's side, on foot),
+// --vespera (the OC Vespera body on the Tempesta), --halo (the OC Halo on the Vela E: the owner's test build only, so
+// dist/artifact.html unless a page is named; it must be down on its skids at the swap both ways and lift once you are in), --neighbour (a car parked close on the driver's side, on foot),
 // --venues=lot57 (one venue).
 //
 // Checks (skipped with --measure, which only records, for a build without the door hooks):
@@ -45,17 +46,17 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith('--' + k + '='))?.split('=')[1] ?? d;
-const car = arg('car', process.argv.includes('--vespera') ? 'rossini-corsa' : 'rossini-gt') /* (the Vespera body goes on the Tempesta: ultra/vespera.ts DONOR) */, tag = arg('tag', 'after'), measure = process.argv.includes('--measure'), closeups = process.argv.includes('--closeups');
+const car = arg('car', process.argv.includes('--vespera') ? 'rossini-corsa' : process.argv.includes('--halo') ? 'vela-e' : 'rossini-gt') /* (the Vespera body goes on the Tempesta: ultra/vespera.ts DONOR) */, tag = arg('tag', 'after'), measure = process.argv.includes('--measure'), closeups = process.argv.includes('--closeups');
 const flag = (k) => process.argv.includes('--' + k);
 // (--quality=ultra: the realistic look; the phones' Retro Low otherwise)
 const quality = arg('quality', 'low'), style = quality === 'low' ? 'retro' : 'standard';
-const third = flag('third'), chase = flag('chase'), reduced = flag('reduced'), kit = flag('kit'), vespera = flag('vespera'), neighbour = flag('neighbour');
-const variant = [third && 'third', chase && 'chase', reduced && 'reduced', kit && 'kit', vespera && 'vespera', neighbour && 'neighbour'].filter(Boolean).join('-');
+const third = flag('third'), chase = flag('chase'), reduced = flag('reduced'), kit = flag('kit'), vespera = flag('vespera'), halo = flag('halo'), neighbour = flag('neighbour');
+const variant = [third && 'third', chase && 'chase', reduced && 'reduced', kit && 'kit', vespera && 'vespera', halo && 'halo', neighbour && 'neighbour'].filter(Boolean).join('-');
 const name = `${tag}-${car}${variant ? '-' + variant : ''}`;
 const butterflyCar = car === 'rossini-scarlatta' || car === 'oc-hyper' || kit || vespera;
 const out = arg('out', 'control/anim/getout-2026-12-21');
 const only = arg('venues', 'lot57,stoppage').split(',');
-const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.GAME_HTML || 'dist/top-speed-ultra.html';
+const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.GAME_HTML || (process.argv.includes('--halo') ? 'dist/artifact.html' : 'dist/top-speed-ultra.html');
 // thresholds, per frame at 60 fps (each drawn frame's motion scaled by 1/60 s over the time it stood for, capped as the
 // game's clocks are at 1/16 s): 0.08 m (4.8 m/s), 6 degrees (360 degrees/s) and 1.5 degrees of field of view; a cut
 // or a pop is a move with no time behind it and lands far over these
@@ -82,7 +83,8 @@ page.setDefaultTimeout(1500000);
 const errors = [], shaderErrors = [];   // (a program that does not compile draws its part as nothing: the OC Hypercar's paint on foot, 2026-12-22)
 page.on('pageerror', (e) => { errors.push(e.message); console.log('  page error:', e.message); });
 page.on('console', (m) => { if (m.type() !== 'error') return; if (/Shader Error|WebGLProgram/.test(m.text())) shaderErrors.push(m.text().match(/ERROR: [^\n]*/)?.[0] ?? m.text().slice(0, 160)); console.log('  console error:', m.text().slice(0, 300)); });
-await page.addInitScript(({ car, kit, vespera, quality, style }) => {
+await page.addInitScript(({ car, kit, vespera, halo, quality, style }) => {
+  if (halo) localStorage.setItem('oc.try-body', 'oc_halo');
   if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
     // (a whole test ledger: ultra/wallet.ts refuses a partial one, and then nothing is equipped)
     version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
@@ -131,6 +133,7 @@ await page.addInitScript(({ car, kit, vespera, quality, style }) => {
         f.cam = [p.x, p.y, p.z, q.x, q.y, q.z, q.w, cam.fov];
       }
     }
+    f.hover = live ? null : g.hoverState?.()?.up ?? null;
     f.phase = g.venue()?.phase ?? null;
     f.progress = g.crossing?.progress ?? null;
     f.door = live ? o?.carDoor?.() ?? null : g.carDoor?.() ?? null;
@@ -164,7 +167,7 @@ await page.addInitScript(({ car, kit, vespera, quality, style }) => {
       rec.last = f.px;
     }
   });
-}, { car, kit, vespera, quality, style });
+}, { car, kit, vespera, halo, quality, style });
 
 const deg = (r) => (r * 180) / Math.PI;
 const gameDt = (ms) => Math.min(1 / 16, Math.max(1 / 144, ms / 1000));
@@ -470,6 +473,7 @@ async function visit(id, link, s, lane) {
   { const pb = park.filter((f) => f.body); let r = 0; for (let i = 1; i < pb.length; i++) r = Math.max(r, Math.abs(pb[i].body[4] - pb[i - 1].body[4]) / gameDt(pb[i].t - pb[i - 1].t)); res.park.pitchRate = +r.toFixed(4); }
   await sheet(resolve(out, `${name}-${id}.jpg`));
   // the door's whole story across get-out + steps + drive-on, as amounts per tick (for the 0 -> open -> 0 checks)
+  if (halo) res.hover = { swapOut: getout.filter((f) => f.side === 'drive' && f.hover !== null).at(-1)?.hover ?? null, back0: back.find((f) => f.side === 'drive' && f.hover !== null)?.hover ?? null, end: back.filter((f) => f.hover !== null && f.hover !== undefined).at(-1)?.hover ?? null, step: [park, getout, back].reduce((m, l) => { const h = l.filter((f) => f.side === 'drive' && f.hover !== null); for (let i = 1; i < h.length; i++) m = Math.max(m, Math.abs(h[i].hover - h[i - 1].hover) / Math.max(1 / 60, gameDt(h[i].t - h[i - 1].t))); return m; }, 0), openUp: [getout, back].flat().reduce((m, f) => (f.side === 'drive' && f.door?.amount > .3 && f.progress !== null && f.progress > .3 ? Math.max(m, f.hover) : m), 0) };
   res.doorTrack = { getout: getout.map((f) => f.door?.amount ?? null), steps: steps.map((f) => f.door?.amount ?? null), back: back.map((f) => f.door?.amount ?? null) };
   log.venues[id] = res;
   const brief = (k) => { const r = res[k]; return `${k}: ${r.seconds}s ${r.ticks} ticks (drive ${r.drive}/walk ${r.walk}) step ${r.stepSeconds} s, down ${r.down} deg, cam ${r.camMs} m/s ${r.camDps} deg/s fov ${r.fovDps}/s (per 60fps frame ${r.camJump} m ${r.camTurn} deg ${r.fovStep}), swap ${JSON.stringify(r.swap)}, luma min ${r.lumaMin} dark max ${r.darkMax} ${JSON.stringify(r.lumaMinAt)} turn at ${JSON.stringify(r.dpsAt)}, door ${r.doorKind}:${r.doorFirst}->${r.doorMax}->${r.doorLast} open ${r.doorOpenS} s close ${r.doorCloseS} s at-leave ${r.doorAtLeave}, on foot (page clock) open ${r.walkOpenS} s close ${r.walkCloseS} s, script ${r.maxScript} ms, gap ${r.maxGap} ms (median ${r.medianGap}), covered ${r.covered}`; };
@@ -557,7 +561,8 @@ try {
       const butterfly = butterflyCar;
       const kinds = [r.getout.doorKind, r.back.doorKind];
       expect(kinds.every((k) => k === (butterfly ? 'butterfly' : 'swing')), `${id}: door kinds ${kinds} for ${car}`);
-      expect(butterfly ? r.getout.doorRise > 0.5 : r.getout.doorRise < 0.05, `${id}: the door's leaf rose ${r.getout.doorRise} m (butterfly: up, ordinary: flat)`);
+      expect(butterfly ? r.getout.doorRise > 0.5 : (halo ? r.getout.doorRise > 0.015 && r.getout.doorRise < 0.12 : r.getout.doorRise < 0.05), `${id}: the door's leaf rose ${r.getout.doorRise} m (butterfly: up, ordinary: flat, the Halo's leaning hinge: 2 to 12 cm over a kerb)`);
+      if (halo) expect(r.hover.swapOut !== null && r.hover.swapOut <= 0.02 && r.hover.back0 <= 0.02 && r.hover.end > 0 && r.hover.step < 2.6, `${id}: the float ${JSON.stringify(r.hover)} (down at both swaps, lifting at the end, never a jump)`);
       // 0 -> open -> 0: get-out opens (from shut), and the door is shut again once you have walked over 3 m away;
       // the drive-on opens it again and it is shut once you're back in the seat
       const t = r.doorTrack, num = (a) => a.filter((v) => v !== null);
@@ -572,7 +577,7 @@ try {
     expect(dc && dc.inside === 0, `door clipping: ${JSON.stringify(dc)} (leaf or mirror points inside the roof or the skin)`);
     expect(dc && dc.mirrorCarried && dc.mirrorHits === 0, `door mirror: ${JSON.stringify(dc)} (carried on the leaf, no leaf sample in its housing or stalk)`);
     expect(dc && dc.follow && dc.follow.inside === 0 && dc.follow.ahead === 0 && dc.follow.samples > 50, `the cockpit's door card and glass: ${JSON.stringify(dc?.follow)} (none through the screen, the pillar or the dash, none ahead of its cut)`);
-    expect(dc && dc.hinge === (butterflyCar ? 'left-butterfly' : 'left-door'), `hinge ${dc?.hinge}`);
+    expect(dc && dc.hinge === (butterflyCar ? 'left-butterfly' : halo ? 'left-coach-door' : 'left-door'), `hinge ${dc?.hinge}`);
     for (const x of log.doorCheckAll ?? []) {
       expect(x.inside === 0 && x.mirrorHits === 0, `${x.car} ${x.kind}: ${x.inside} samples inside the body, ${x.mirrorHits} in the mirror ${x.where.join('; ')}`);
       expect(x.spawnClear >= SPAWN_CLEAR, `${x.car} ${x.kind}: the leaf passes ${x.spawnClear} m from a person at the spawn point (at least ${SPAWN_CLEAR})`);

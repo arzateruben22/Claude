@@ -323,7 +323,28 @@ export const EYE = { value: 0 };
 /** the neon street's light on your car's paint (2026-12-22): how far in the city's night the car is, 0 to 1; set by the game for
  * the scene's render only (Game), 0 in the garage, the menu and on the freeway */
 export const NEON = { value: 0 };
-export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; retroForm?: [number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number]; sky?: [number, number, number, number]; night?: number } = {}) {
+/** a liquid silver body after dark (paint's `liquid`; the OC Halo): how dark it is, set for the scene's render as NEON is */
+export const LIQUID = { value: 0 };
+// Silver has no colour of its own to light: lit flat it reads as white plaster, and the night's sky map alone leaves it navy.
+// After dark it mirrors a street: a dark road under a thin bright horizon, lit columns along it that slide by as you drive,
+// warm lamps between them, a deep blue sky over it all; and the wells' ice blue climbs the flanks from below.
+const LIQUID_GLSL = `
+          { float lqK = max( uNeon, uLiquid * 0.75 );
+          if ( lqK > 0.001 ) {
+            vec3 lqN = inverseTransformDirection( normal, viewMatrix ), lqV = inverseTransformDirection( normalize( vViewPosition ), viewMatrix );
+            vec3 lqR = reflect( - lqV, lqN ), lqP = cameraPosition - vViewPosition * mat3( viewMatrix );
+            float lqA = atan( lqR.x, lqR.z ) + ( lqP.x + lqP.z ) * 0.045, y = lqR.y;
+            float c1 = pow( 0.5 + 0.5 * sin( lqA * 7.0 ), 5.0 ), c2 = pow( 0.5 + 0.5 * sin( lqA * 11.0 + 1.7 ), 9.0 ), c3 = pow( 0.5 + 0.5 * sin( lqA * 4.0 + 4.0 ), 3.0 );
+            vec3 sky = mix( vec3( 0.17, 0.16, 0.34 ), vec3( 0.035, 0.05, 0.12 ), smoothstep( 0.0, 0.75, y ) );
+            vec3 road = mix( vec3( 0.075, 0.085, 0.11 ), vec3( 0.012, 0.015, 0.022 ), smoothstep( 0.0, -0.5, y ) );
+            vec3 lq = mix( road, sky, smoothstep( -0.03, 0.03, y ) );
+            lq += vec3( 1.0, 0.93, 0.82 ) * 0.62 * exp( - pow( ( y - 0.035 ) / 0.035, 2.0 ) );
+            float tall = smoothstep( -0.02, 0.05, y );
+            lq += tall * ( vec3( 0.10, 0.62, 0.85 ) * c1 * ( 1.0 - smoothstep( 0.18, 0.5, y ) ) + vec3( 0.85, 0.18, 0.42 ) * c3 * 0.55 * ( 1.0 - smoothstep( 0.1, 0.36, y ) ) + vec3( 1.0, 0.72, 0.40 ) * c2 * 1.1 * ( 1.0 - smoothstep( 0.25, 0.62, y ) ) );
+            float lqF = 0.72 + 0.28 * pow( 1.0 - clamp( dot( lqN, lqV ), 0.0, 1.0 ), 3.0 );
+            outgoingLight += lqK * ( 1.0 - 0.9 * shutLine ) * lqF * ( lq * 0.62 + vec3( 0.05, 0.34, 0.62 ) * smoothstep( 0.62, 0.2, vOP.y ) * ( 0.25 + 0.75 * smoothstep( 0.35, -0.5, lqN.y ) ) * 0.5 );
+          } }`;
+export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; retroForm?: [number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number]; sky?: [number, number, number, number]; night?: number; liquid?: boolean } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
     const m = new THREE.MeshPhysicalMaterial({
@@ -349,7 +370,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       ...(HD ? { uHood: { value: new THREE.Vector4(o.hood![0], o.hood![1], o.hood![2], o.hood![3]) }, uHoodF: { value: o.hood![4] ?? -99 } } : {}),
       ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
       ...(SK ? { uSky: { value: new THREE.Vector4(...o.sky!) } } : {}),
-      uNeon: NEON,
+      uNeon: NEON, ...(o.liquid ? { uLiquid: LIQUID } : {}),
       ...(SK || NT ? { uEye: EYE } : {}),
       ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}),
       ...(RC ? { uRetroCandy: { value: new THREE.Vector4(...o.retroCandy!.slice(0, 4) as [number, number, number, number]) }, uRetroCandyBand: { value: new THREE.Vector2(o.retroCandy![4], o.retroCandy![6]) },
@@ -358,7 +379,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
         uRetroCandyForm: { value: new THREE.Vector4(...(o.retroForm ?? [o.retroCandy![0], o.retroCandy![1], 2, 1])) } } : {}) };
     (m.userData as { uniforms: typeof uniforms }).uniforms = uniforms;
     const BL = o.bloom !== undefined && o.bloom < 1;
-    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (RC ? '+rcandy' : '') + (FL ? '+flop' : '') + (FT ? '+ftint' : '') + (CW ? '+cowl' : '') + (HD ? '+hood' : '') + (SK ? '+sky' : '') + (NT ? '+night' + o.night : ''), (sh) => {
+    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (RC ? '+rcandy' : '') + (FL ? '+flop' : '') + (FT ? '+ftint' : '') + (CW ? '+cowl' : '') + (HD ? '+hood' : '') + (SK ? '+sky' : '') + (NT ? '+night' + o.night : '') + (o.liquid ? '+liquid' : ''), (sh) => {
       Object.assign(sh.uniforms, uniforms);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vOP;\nvarying vec3 vON;')
@@ -550,7 +571,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       // The neon street on the paint (the owner's reference: the car's paint is one of the brightest things in the frame).
       // The walls of signs on both sides light its own colour, and its lacquer carries cyan on one flank and magenta on
       // the other, sliding along as the signs go by. Both looks; nothing at 0.
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon;').replace('#include <opaque_fragment>', `
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon;' + (o.liquid ? '\nuniform float uLiquid;' : '')).replace('#include <opaque_fragment>', (o.liquid ? LIQUID_GLSL : '') + `
           if ( uNeon > 0.001 ) {
             vec3 neN = inverseTransformDirection( normal, viewMatrix ), neV = inverseTransformDirection( normalize( vViewPosition ), viewMatrix );
             vec3 neR = reflect( - neV, neN ), neP = cameraPosition - vViewPosition * mat3( viewMatrix );
@@ -559,7 +580,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
             float neB = smoothstep( -0.15, 0.25, neR.y ) * ( 1.0 - smoothstep( 0.35, 0.85, neR.y ) );   // the signs stand low on both sides, the open sky over them
             vec3 neC = mix( vec3( 0.05, 0.75, 0.95 ), vec3( 1.0, 0.10, 0.34 ), smoothstep( 0.35, 0.65, neS ) );
             float neK = uNeon * ( 1.0 - 0.9 * shutLine );
-            outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.88 ) * ( 0.30 + 0.16 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.006 + 0.13 * neF ) );
+            outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.88 ) * ${o.liquid ? '0.16' : '1.0'} * ( 0.30 + 0.16 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.006 + 0.13 * neF ) );
           }
           #include <opaque_fragment>`);
     });

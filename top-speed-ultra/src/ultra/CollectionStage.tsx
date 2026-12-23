@@ -3,7 +3,7 @@ import type { Game } from '../game/Game';
 import { carById } from '../game/cars';
 import type { CarId } from '../preview/car';
 import { onUltra, ownsUltra, ultraSlot } from './bridge';
-import { AURORA, canStudy, isAppearance, type Design, type View } from './atelier';
+import { AURORA, bodyRow, canStudy, triedBody, isAppearance, type Design, type View } from './atelier';
 import { DONOR, VESPERA } from './vespera';
 import { reduced } from './pearl';
 import { Rarity } from './Rarity';
@@ -15,7 +15,7 @@ export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Desig
   const [,refresh]=useState(0),cv=useRef<HTMLCanvasElement>(null);
   const customer=isAppearance(design), vespera=design===VESPERA;
   const slot=vespera?'body':'paint', current=ultraSlot(slot), active=current===design;
-  const car=(vespera?DONOR:game.carId) as CarId;
+  const row=bodyRow(design), car=(row?.donor??game.carId) as CarId;
   const eligible=customer && ownsUltra(design) && (!vespera || game.profile.p.vehicles.includes(DONOR));
   const owner=canStudy(game.ownerMode);
   const studies:[Design,string][]=[[AURORA,'Aurora'],[VESPERA,'OC Vespera']];
@@ -57,7 +57,7 @@ export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Desig
         </div>
         <div className="oc-studio-row oc-views" role="group" aria-label="View">
           {actor('front','Front')}{actor('rear','Rear')}
-          {vespera&&actor('doors','Butterfly doors')}
+          {row&&actor('doors',vespera?'Butterfly doors':'Open doors')}
           {!customer&&!reduced()&&actor('roller','Rolling road')}
         </div>
       </div>
@@ -71,7 +71,9 @@ export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Desig
           {!game.profile.p.vehicles.includes(DONOR)&&<p>Earn the {carById(DONOR).name} by driving. You can keep this look until then.</p>}
           </>:customer?<><p>Mint, ice and lilac pearl across the painted panels. Shown on your {carById(car).name}. Remove the wrap to reveal the original finish.</p>
             {ultraSlot('body')===VESPERA&&car===DONOR&&<p>The OC Vespera body covers this wrap until removed.</p>}</>:
-          typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && <p>{design==='oc_monarch'?'Obsidian SUV · champagne roofline and four warm lift pads.':'Silver coupe · glass canopy and four ice-blue lift rings.'} A private styling study. The body alone lifts 16 cm on the stand. No inventory or vehicle changes.</p>}
+          typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && <p>{design==='oc_monarch'?'Obsidian SUV · champagne roofline and four warm lift pads.':'Liquid silver coupe · glass canopy, four ice-blue lift rings and an ultra simple cockpit.'} A private styling study.{row?'':' The body alone lifts 16 cm on the stand.'} No inventory or vehicle changes.</p>}
+        {typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && owner && row && !customer &&
+          <button type="button" className="oc-studio-apply" onClick={()=>note(game.tryBody(triedBody()===design?'':design)===design?'On your '+carById(row.donor).name+' in this test build.':'Taken off.')}>{triedBody()===design?'Take it off':'Try it on the '+carById(row.donor).name}</button>}
         {customer&&(eligible||active)&&<button type="button" className="oc-studio-apply" onClick={apply}>{active?'Remove':'Equip'}</button>}
         {customer&&<p className="oc-studio-state" data-owned={active||ownsUltra(design)}>{active?'Equipped':ownsUltra(design)?'In your collection':'Preview'} · Cosmetics only</p>}
         <p role="status">{message}</p>

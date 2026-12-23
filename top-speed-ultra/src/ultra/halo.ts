@@ -47,7 +47,7 @@ const cabinShade = (p: V3, n: V3) => (p.y < canY(p.x, p.z) - .012 && Math.abs(p.
  *  on its skids, every lamp off). Both keep the driver's door a leaf of its own; the showroom's opens both */
 export function buildHalo(high: boolean, drive = false, parked = false) {
   const M = haloMats(high), group = new T.Group(), frame = new T.Group(); group.name = HALO; frame.name = 'halo-frame'; group.add(frame);
-  group.userData.plateAt = [PLATE.y, PLATE.z + .0015, PLATE.tilt];
+  group.userData.ownGround = true; group.userData.plateAt = [PLATE.y, PLATE.z + .0015, PLATE.tilt];
   const sh = buildShell(high); for (const s of SIDES) doorCard(s, sh, high);
   const to: Record<string, { cell: Cell } | { key: string }> = high ? {} : { smoke: { key: 'glass' }, tailSlow: { key: 'tail' }, brake: { cell: 'rubyDark' } };
   const k = new Bin(to), leaf = { [-1]: new Bin(to), 1: new Bin(to) } as Record<-1 | 1, Bin>;
@@ -58,6 +58,7 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
   if (live.length === 1) leaf[1].pour(k);
   // (each car's lamps are its own: a parked one beside a driven one, a showroom's)
   const own = Object.fromEntries(Object.entries(M.lights).map(([n, m]) => [n, m.clone()])) as Record<keyof typeof M.lights, T.MeshBasicMaterial>;
+  if (parked) for (const m of Object.values(own)) m.userData.parked = true;
   const mats: Record<string, T.Material> = { paint: M.paint, trim: M.trim, print: M.print, glass: M.glass, smoke: M.smoke, ...own, sigL: own.sig, sigR: own.sig };
   const cast = (id: string) => id === 'paint' || id === 'trim', built = k.build(mats, frame, { shadow: cast });
   for (const n of Object.keys(own).concat('sigL', 'sigR', 'glass', 'smoke')) if (built[n]) built[n].receiveShadow = false;
@@ -74,21 +75,23 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
     leaf[s].build(mats, g, { shadow: cast }); hinge.add(g); frame.add(hinge);
     return hinge;
   });
-  // the light on the road: a soft pool under each well, on the ground whatever the body does
-  const poolM = poolMaterial(), pk = new Kit();
-  for (const L of LIFT) pk.add('pool', new T.PlaneGeometry(1.5, 1.7).rotateX(-Math.PI / 2).translate(L.at.x + L.s * .09, .012, L.at.z));
-  const pool = pk.build({ pool: poolM }, group).pool; pool.name = 'halo-pool'; pool.receiveShadow = false; pool.renderOrder = 2;
-  let level: Level = parked ? 'off' : 'low', up = parked ? 0 : 1, brake = false, breath = 1;
+  // what lies on the road under it, whatever the body does: one sheet with its shadow, the wells' light and their
+  // reflection (halo-mats.ts). The drive hangs it on the car's root, beside the sprung body (PlayerCar)
+  const poolM = poolMaterial(), ground = new T.Group(); ground.name = 'halo-ground';
+  const pool = new T.Mesh(new T.PlaneGeometry(5.4, 8.2).rotateX(-Math.PI / 2), poolM); pool.position.y = .012;
+  pool.name = 'halo-pool'; pool.renderOrder = 2; pool.userData.noAO = pool.userData.flat = pool.userData.retroNoCast = true; ground.add(pool);
+  if (!drive) group.add(ground);
+  let up = parked ? 0 : 1, brake = false, breath = 1, q = parked ? 0 : 1, drop = 0;
+  const L = Object.fromEntries(Object.entries(LEVELS[parked ? 'off' : 'low']).map(([n, c]) => [n, c.clone()])) as typeof LEVELS['off'];
   const paint = () => {
-    const L = LEVELS[level], q = level === 'off' || level === 'parked' ? 0 : 1;
     own.ring.color.copy(L.ring); own.head.color.copy(L.head); own.slow.color.copy(L.slow).multiplyScalar(breath); own.tailSlow.color.copy(L.tailSlow).multiplyScalar(breath);
-    own.tail.color.copy(brake ? LAMP.brakeTail : L.tail); own.brake.color.copy(brake ? LAMP.brake : q ? LAMP.brakeOff : LEVELS.off.tail).multiplyScalar(q || brake ? 1 : .4);
+    own.tail.color.copy(brake ? LAMP.brakeTail : L.tail); own.brake.color.copy(brake ? LAMP.brake : q > .5 ? LAMP.brakeOff : LEVELS.off.tail).multiplyScalar(brake ? 1 : .4 + .6 * q);
     own.sig.color.copy(LAMP.amber); own.reverse.color.copy(LAMP.reverse);
-    own.lift.color.copy(LAMP.lift).multiplyScalar(.012 + .988 * up); poolM.uniforms.k.value = up; pool.visible = up > .01;
+    own.lift.color.copy(LAMP.lift).multiplyScalar(.012 + .988 * up); poolM.uniforms.k.value = up; poolM.uniforms.gap.value = HOVER.keel + HOVER.parked * (1 - up);
   };
-  const door = driverDoor(group, frame, hinges[0], leaf[-1]);
+  const door = driverDoor(ground, () => frame.position.y + drop, hinges[0], leaf[-1], poolM);
   const me = {
-    group, door, steering, frame,
+    group, door, steering, frame, ground,
     doors(a: number) { hinges.forEach((h, i) => coachPose(h, a, i === 0)); },
     /** as the Vespera's: the switched lamps. `elapsed` (ms) drives the slow light behind the panes; without it, it holds */
     lamps(on: boolean, blink: number, rev: boolean, elapsed = Infinity) {
@@ -97,10 +100,14 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
       built.reverse.visible = rev; built.sigL.visible = blink < 0; built.sigR.visible = blink > 0; paint();
     },
     /** off (parked and locked), parked (someone is in it), low, high */
-    light(l: Level) { level = l; paint(); },
+    light(l: Level) { for (const n of Object.keys(L) as (keyof typeof L)[]) L[n].copy(LEVELS[l][n]); q = l === 'off' || l === 'parked' ? 0 : 1; paint(); },
+    /** the same, blended, for the drive: `run` 0 someone sits in it parked .. 1 driving, `night` 0 day .. 1 the lamps at full, `gone` 0 .. 1 locked and dark */
+    glow(run: number, night: number, gone: number) { for (const n of Object.keys(L) as (keyof typeof L)[]) L[n].copy(LEVELS.low[n]).lerp(LEVELS.high[n], night).lerp(LEVELS.parked[n], 1 - run).lerp(LEVELS.off[n], gone); q = run * (1 - gone); paint(); },
+    /** the road under it: how wet, and the ripples' clock (s; still: the same number every frame) */
+    road(wet: number, t: number) { poolM.uniforms.wet.value = wet; poolM.uniforms.t.value = t; },
     /** 0 settled on its skids .. 1 floating. move false: the light alone (the caller moves the car itself) */
-    float(a: number, move = true, bob = 0) { up = clamp(a, 0, 1); if (move) frame.position.y = HOVER.parked + (HOVER.float - HOVER.parked) * up + bob; paint(); },
-    dispose() { for (const m of Object.values(own)) m.dispose(); poolM.dispose(); },
+    float(a: number, move = true, bob = 0) { up = clamp(a, 0, 1); const y = HOVER.parked + (HOVER.float - HOVER.parked) * up; drop = move ? 0 : y; frame.position.y = (move ? y : 0) + bob; paint(); },
+    dispose() { for (const m of Object.values(own)) m.dispose(); poolM.dispose(); pool.geometry.dispose(); ground.removeFromParent(); },
   };
   me.float(up);
   return me;
@@ -109,10 +116,10 @@ export type Halo = ReturnType<typeof buildHalo>;
 
 /** the driver's leaf as the door system's CarDoor: Get out, Drive on, the bay's limit and the clipping checks read it.
  *  Its points are in the car's frame, the body's present height counted in */
-function driverDoor(group: T.Group, frame: T.Group, hinge: T.Group, leaf: Kit): CarDoor & { partner: CarDoor | null } {
+function driverDoor(ground: T.Group, height: () => number, hinge: T.Group, leaf: Kit, road: T.ShaderMaterial): CarDoor & { partner: CarDoor | null } {
   const pivot = hinge.position.clone(), pose = new T.Object3D(), followers: T.Object3D[] = [];
   const body = (p: V3, a: number) => { pose.position.copy(pivot); coachPose(pose, a, true); pose.updateMatrix(); return p.clone().sub(pivot).applyMatrix4(pose.matrix); };
-  const at = (p: V3, a: number) => { const q = body(p, a); q.y += frame.position.y; return q; };
+  const at = (p: V3, a: number) => { const q = body(p, a); q.y += height(); return q; };
   let pts: { panel: V3[]; mirror: V3[] } | null = null;
   const samples = () => {
     if (pts) return pts;
@@ -122,11 +129,11 @@ function driverDoor(group: T.Group, frame: T.Group, hinge: T.Group, leaf: Kit): 
   };
   let amount = 0;
   const corner = v(-.98, .4, .49);
-  let patch: { m: T.MeshBasicMaterial; o: number } | null = null, stones: ReturnType<typeof stepGround> | null = null;
+  let stones: ReturnType<typeof stepGround> | null = null;
   const d: CarDoor & { partner: CarDoor | null } = {
     /** the donor's own door on the donor's body, which only the seat sees (PlayerCar): it moves with this one */
     partner: null,
-    kind: 'swing', group, hinge, pivot, limit: 1, mirror: true,
+    kind: 'swing', group: hinge.parent as T.Group, hinge, pivot, limit: 1, mirror: true,
     get amount() { return amount; },
     set(a: number) {
       a = clamp(a, 0, 1) * d.limit; if (a === amount) return;
@@ -134,10 +141,9 @@ function driverDoor(group: T.Group, frame: T.Group, hinge: T.Group, leaf: Kit): 
     },
     lighten(k: number) {
       stones?.show(k); d.partner?.lighten(k);
-      if (!patch) { const m = ((group.getObjectByName('contact-shadow') ?? group.parent?.getObjectByName('contact-shadow')) as T.Mesh | undefined)?.material as T.MeshBasicMaterial | undefined; if (!m) return; patch = { m, o: m.opacity }; }
-      patch.m.opacity = patch.o * (1 - (1 - STEP_PATCH) * k);
+      road.uniforms.shade.value = 1 - (1 - STEP_PATCH) * k;
     },
-    ground() { if (!stones) { stones = stepGround(); group.add(stones.group); } },
+    ground() { if (!stones) { stones = stepGround(); ground.add(stones.group); } },
     state() { const p = body(corner, amount); return { kind: 'swing', amount: +(amount / (d.limit || 1)).toFixed(4), limit: +d.limit.toFixed(3), degrees: +(OPEN * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - Math.max(0, bodySide(p.z, clamp(p.y, .3, .8)))).toFixed(3), shown: amount > 1e-4, mirror: true }; },
     pointsAt(a) { return samples().panel.filter((_p, i) => i % 6 === 0).map((p) => at(p, a)); },
     surfaceAt(a) { return samples().panel.map((p) => at(p, a)); },

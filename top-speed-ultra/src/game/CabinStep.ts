@@ -160,7 +160,8 @@ export class CabinStep {
     this.rebase(eye, car);
   }
   /** the seat as it is now (a step built ahead while parked takes the view at Get out, free look included) */
-  rebase(eye: PerspectiveCamera, car: Object3D) {
+  rebase(eye: PerspectiveCamera, car: Object3D, sink = 0) {
+    this.sink = sink;
     this.seat.copy(eye.position);
     this.seatLook.copy(eye.quaternion);
     this.seatFov = eye.fov;
@@ -173,6 +174,9 @@ export class CabinStep {
     this.stepV.copy(SWAP_V).applyAxisAngle(UP, this.carYaw);
     this.aimStep();
   }
+  private sink = 0;
+  /** the seat rides on a body that may still be settling (hover.ts): it stays the seat's own place, so the eye comes back to it */
+  ride(sink: number) { if (!this.outside) this.seat.y += sink - this.sink; this.sink = sink; }
   /** the swap's own pose, in the car's frame (fields, so a proof script can try others at one parking) */
   readonly step = { pitch: STEP_PITCH, yaw: STEP_YAW, at: SWAP_AT.clone() };
   private aimStep() { this.yaw = this.carYaw + this.step.yaw; }

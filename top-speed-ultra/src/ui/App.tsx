@@ -9,7 +9,7 @@ import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
 import { Atelier } from '../ultra/CollectionStage';
-import { AURORA,BODY_PAINT,isAppearance,type Design } from '../ultra/atelier';
+import { AURORA,bodyRow,isAppearance,type Design } from '../ultra/atelier';
 import { watchUltraPreview as watchStudio } from '../ultra/bridge';
 import { returnToRewards as leaveStudio } from '../ultra/returnRoute';
 import garageMap from './assets/loading-oc.webp';
@@ -1665,7 +1665,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
         const chosen = () => { if (c.founder && !std) game.playReveal('wake'); };
         const paint = paintForEdition(c, settings.paints, game.hypercarEdition), worn = equippedPaint(c.id), fe = !!c.founder && !std;
         // (a fitted body's own colour: the paint is under it)
-        const body = game.bodyOn(c.id), cover = body ? BODY_PAINT[body] : null, swatch = '#' + (cover?.hex ?? worn?.hex ?? paint).toString(16).padStart(6, '0');
+        const body = game.bodyOn(c.id), cover = body ? bodyRow(body)!.paint : null, swatch = '#' + (cover?.hex ?? worn?.hex ?? paint).toString(16).padStart(6, '0');
         return (<>
             {/* every card shows its car's picture, sharp while it moves; the centred one's live car takes over from it once it
                 has settled (the Founder Edition on its own reveal stage). One element whatever the card is, so the picture
