@@ -804,7 +804,7 @@ export function addDigit(f: Field, g: Digit, group: number, k: number, slim: num
   const hw = g.halfW.map((w) => w * slim);
   const r = (b: number) => (g.dors[b] + g.palm[b]) / 2, sh = (b: number) => (g.palm[b] - g.dors[b]) / 2;
   // half width at a joint: the condyles a little proud of both shafts
-  const jointW = (b: number) => Math.max(hw[b - 1] * 0.96, hw[b]) * (thumb ? 1.05 : 1.015);   // the thumb's IP condyles show
+  const jointW = (b: number) => Math.max(hw[b - 1] * 0.96, hw[b]) * (thumb ? (f.oval ? 1.0 : 1.05) : 1.015);   // the thumb's IP condyles show
   for (let b = b0; b < 3; b++) {
     const a = J[b], e = J[b + 1], dir = g.dirs[b], up = g.dorsal[b], L = len(sub(e, a)), last = b === 2;
     const rA = r(b), shA = sh(b), wA = b === b0 ? hw[b] : jointW(b);
@@ -839,7 +839,7 @@ export function addDigit(f: Field, g: Digit, group: number, k: number, slim: num
         // joint is nearly straight, so from the seat the thumb reads as two segments (a knuckle, then the nail's)
         // (a ridge across the joint, not a button: shorter along the bone than across it)
         // (oval: the same head, spread wide and low, so it is felt and not seen as a lump)
-        if (f.oval) f.ell(madd(madd(a, pu, g.dors[1] * (0.1 + 0.2 * f.bony)), pd, -1.2), pd, pu, hw[1] * 0.8, g.dors[1] * 0.6 + 0.4 * s, hw[1] * (0.62 + 0.18 * f.bony), group, 4, 122);
+        if (f.oval) f.ell(madd(madd(a, pu, g.dors[1] * (0.1 + 0.2 * f.bony)), pd, -1.2), pd, pu, hw[1] * 0.8, g.dors[1] * 0.6 + 0.4 * s, hw[1] * (0.55 + 0.17 * f.bony), group, 4, 122);
         else f.ell(madd(madd(a, pu, g.dors[1] * 0.78), pd, -2.4), pd, pu, hw[1] * 0.5, g.dors[1] * 0.32 + 0.6 * s, hw[1] * 0.74, group, 3.0, 122);
       } else if (f.oval && thumb) f.ell(madd(madd(a, pu, g.dors[0] * (0.05 + 0.25 * f.bony)), pd, -1.5), pd, pu, hw[0] * 0.95, g.dors[0] * 0.66, hw[0] * 0.8, group, 6, 121);
       else { const e = s > 0.1 || !f.steady ? 1 : 0.3 + 7 * s; if (s > 0.1 || f.steady) f.ell(madd(madd(a, pu, g.dors[b - 1] * (thumb && b === 1 ? 0.62 : 0.55)), pd, -2.2), pd, pu, 4.5 * kb * e, (1.2 + 0.5 * s) * kb * e, hw[b - 1] * 0.6 * kb * e, group, 2.6, 120 + b); }

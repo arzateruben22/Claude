@@ -108,14 +108,14 @@ function handSkin(m: THREE.MeshStandardMaterial) {
     l += 0.75 * exp( - pow( ( hx - 0.03 * hy * hy - 2.3 - 0.35 * sin( hy * 0.7 + 1.3 ) ) / w0, 2.0 ) );
     l += 0.7 * exp( - pow( ( hx + 0.05 * hy * hy + 2.5 - 0.3 * sin( hy * 0.8 + 2.6 ) ) / w0, 2.0 ) );
     l += 0.35 * exp( - pow( ( hx - 4.4 - 0.4 * sin( hy * 0.6 ) ) / w0, 2.0 ) ) + 0.35 * exp( - pow( ( hx + 4.7 + 0.4 * sin( hy * 0.7 + 4.0 ) ) / w0, 2.0 ) );
-    l *= a0 * hs * ( 1.0 - smoothstep( 1.5, 4.0, hw ) ); diffuseColor.rgb *= 1.0 - l * vec3( 0.3, 0.42, 0.46 );
+    l *= a0 * hs * ( 1.0 - smoothstep( 1.5, 4.0, hw ) ); diffuseColor.rgb *= 1.0 - l * vec3( 0.2, 0.3, 0.33 );
   }
   if ( vHand.z > 0.5 ) {
     // the nail: its bed, a moon at its root, a white free edge along a curved line, and the fold of skin it sits in, a shade deeper round it
     float np = vHand.z, nw = max( fwidth( np ), 0.01 ), na = abs( vHand.w ), nb = max( fwidth( na ), 0.02 ), tipAt = 1.9 + 0.07 * na * na;
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.02, 1.12, 1.13 ) + 0.02, 1.0 - smoothstep( 1.17 - 0.09 * na * na - nw, 1.2 - 0.09 * na * na + nw, np ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.85, 0.79 ) * max( vColor.r, 0.6 ), vHand.y * smoothstep( tipAt - nw, tipAt + nw, np ) );
-    diffuseColor.rgb *= 1.0 - 0.34 * max( smoothstep( 0.86 - nb, 0.95 + nb, na ) * ( 1.0 - smoothstep( 1.9, 2.0, np ) ), 1.0 - smoothstep( 1.02 - nw, 1.05 + nw, np ) );
+    diffuseColor.rgb *= 1.0 - 0.16 * max( smoothstep( 0.86 - nb, 0.95 + nb, na ) * ( 1.0 - smoothstep( 1.9, 2.0, np ) ), 1.0 - smoothstep( 1.02 - nw, 1.05 + nw, np ) );
   }
 }`)
       .replace('#include <lights_physical_fragment>', 'if ( vHand.z > 0.5 ) roughnessFactor = 0.3;\n#include <lights_physical_fragment>');

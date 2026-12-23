@@ -28,7 +28,7 @@ export const PAINT = { hand: 384, glove: 448, stone: 512, metal: 576 } as const;
 
 // ------------------------------------------------------------------------------------------------ the sculpted hand, unpacked once
 interface Level { n: number; pos: Float32Array; nrm: Float32Array; kind: Uint8Array; uv: Float32Array; bi: Uint8Array; bw: Float32Array; idx: Uint16Array }
-const levels: (Level | null)[] = [null, null, null, null, null, null];
+const levels: (Level | null)[] = [];
 function level(l: number): Level {
   if (levels[l]) return levels[l]!;
   const s = atob(HAND[l]), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); const d = new DataView(b.buffer), n = d.getUint32(0, true), m = d.getUint32(4, true);
@@ -64,13 +64,6 @@ function warp(b: Build, L: Level, v: number): V3 {
 /** how far up the arm from the wrist's joint a hand's own skin begins (m): what is above it runs on a little way under it */
 export const handFrom = (id: RealHandsId, grow = 1) => 22.5 * buildOf(id, grow).bones[0].sl * buildOf(id, grow).size;
 
-/** how deep the bed of a nail is at a point of the sculpted hand (tools/figure-hands/field.ts cuts it): a glove lies over it */
-function bed(L: Level, v: number): [number, V3, number] {
-  const j = L.bi[v * 4], none: [number, V3, number] = [0, [0, 0, 1], 0]; if (j < 3 || j % 3) return none; const f = j / 3 - 1, [at, d, u, l, [Ln, w]] = BONES_MM[f][2] as unknown as [V3, V3, V3, V3, number[]], q = sub([L.pos[v * 3], L.pos[v * 3 + 1], L.pos[v * 3 + 2]], at), z = dot(q, u); if (z < 0) return none;
-  const a = dot(q, d), c = dot(q, l), x = Math.max(-0.95, Math.min(0.95, c / w)), over = smooth(Ln * 0.75, Ln * 1.05, a) * 0.8, half = w * (f === 4 ? 0.7 : 0.76), from = Ln * (f === 4 ? 0.47 : 0.44); const i = Math.min(half - Math.abs(c), a - from - half * 0.42 * (c / half) ** 2);
-  return [1.1 * smooth(-1.1, 0.6, i), unit(add(add(add([0, 0, 0], u, Math.sqrt(1 - x * x)), l, x), d, over)), smooth(-2.2, -0.4, i)];
-}
-
 /** where an arm is: t down it from the shoulder's joint, o out from its line (the hand's back), z forward (the thumb's side) */
 export interface HandArm { P(t: number, o: number, z: number): V3; N: V3; W: V3; sd: number }
 export interface HandOn {
@@ -84,25 +77,28 @@ export interface HandOn {
   tone?: number; soft?: number; rough?: number;
 }
 export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
-  const b = buildOf(o.id, o.grow), L = level(o.lod === 1 && o.round ? 3 : o.slim && o.lod < 2 ? 4 + o.lod : o.lod), S = b.size, gl = o.glove ?? null, D = unit(sub(A.P(1, 0, 0), A.P(0, 0, 0))), base = M.verts;
+  const b = buildOf(o.id, o.grow), which = o.lod === 1 && o.round ? 3 : o.slim && o.lod < 2 ? 4 + o.lod : o.lod, S = b.size, gl = o.glove ?? null, D = unit(sub(A.P(1, 0, 0), A.P(0, 0, 0))), base = M.verts;
   const place = (p: V3): V3 => A.P(o.wr + p[1] * S, p[2] * S, p[0] * S), turn = (n: V3): V3 => unit([0, 1, 2].map((k) => A.W[k] * n[0] + D[k] * n[1] + A.N[k] * n[2]) as V3), mirrored = dot(cross(A.W, D), A.N) < 0;
-  const skin = rgb(gl ?? o.skin), nail = rgb(o.nail), at = new Int32Array(L.n).fill(-1);
+  const skin = rgb(gl ?? o.skin), nail = rgb(o.nail), set = HANDS[o.id].shape.nail;
+  // the hand, and near, their own nails set in it (none under a glove)
+  for (const L of which === 0 || which === 4 ? (gl === null ? [level(which), level((which ? 8 : 6) + (o.id === 'chad' ? 1 : 0))] : [level(which)]) : [level(which)]) { const at = new Int32Array(L.n).fill(-1), near = L.n < 500 && L.kind[0] === 1;
   for (let v = 0; v < L.n; v++) {
     const k = L.kind[v]; if (k && (gl !== null || o.lod === 2)) continue;
     let p = warp(b, L, v), n: V3 = [L.nrm[v * 3], L.nrm[v * 3 + 1], L.nrm[v * 3 + 2]], c = mul(skin, lerp(o.tone ?? 1, 1, smooth(-10, 14, p[1]))), rough = o.rough ?? 0.54;
-    if (k) { // the nail: to its own width, its free edge as long as hers
+    if (near && k < 3) { if (k === 2) c = mul(c, 0.8); /* (the skin's fold round the nail, darkest where they meet) */ } else if (near) { const e = (k - 10) / 100; c = mix(mix(nail, skin, set.bed), [0.93, 0.85, 0.79], smooth(0.95, 1.03, e) * Math.max(set.tip, 0.35)); if (e < 0.14) c = mix(c, [1, 0.9, 0.84], 0.14); rough = b.free > 1 ? 0.24 : 0.36; }
+    else if (k) { // the nail from afar: to its own width, its free edge as long as hers
       const f = b.bones[L.bi[v * 4]], e = (k - 10) / 100, out = smooth(0.8, 1.12, e), q = sub(p, f.at), aside = dot(q, f.l); p = add(add(add(p, f.l, aside * (b.free > 1 ? lerp(1.04, 0.86, out) - 1 : 0.05 * (1 - out))), f.d, b.free * (L.bi[v * 4] === 15 && b.free > 1 ? 0.8 : 1.25) * out - 0.55 * (1 - smooth(0, 0.3, e))), f.u, 0.28 * (1 - smooth(0.9, 1.1, e)));
       c = mix(mix(nail, skin, HANDS[o.id].shape.nail.bed), [0.93, 0.85, 0.79], e > 0.97 ? HANDS[o.id].shape.nail.tip : 0); if (e < 0.02) c = mul(c, 0.86); else if (e < 0.12) c = mix(c, [1, 0.9, 0.84], 0.2); rough = b.free > 1 ? 0.24 : 0.36;
     } else {
       // up the arm the hand turns into the wrist it is on: the same outline, facing the same way
       const y = p[1] * S, j = smooth(16, -13, p[1]); if (j > 0) { const s = o.wrist(o.wr + y), zc = (s.o ?? 0), xc = (s.z ?? 0), x = p[0] * S, z = p[2] * S, l = Math.hypot(x, z) || 1, cx = x / l, cz = z / l, e = s.p ?? 2.2, r = Math.pow(Math.pow(Math.abs(cx) / s.b, e) + Math.pow(Math.abs(cz) / s.a, e), -1 / e); p = [lerp(x, xc + cx * r, j) / S, p[1], lerp(z, zc + cz * r, j) / S]; const nn = unit([Math.sign(cx) * Math.pow(Math.abs(cx) / s.b, e - 1) / s.b, 0, Math.sign(cz) * Math.pow(Math.abs(cz) / s.a, e - 1) / s.a]); n = unit([lerp(n[0], nn[0], j), lerp(n[1], 0, j), lerp(n[2], nn[2], j)]); }
-      if (gl !== null) { const e = bed(L, v); p = add(p, n, 1.1 / 1000 / S + e[0]); if (e[0] > 0) n = unit([lerp(n[0], e[1][0], e[2]), lerp(n[1], e[1][1], e[2]), lerp(n[2], e[1][2], e[2])]); rough = 0.42; }
+      if (gl !== null) { p = add(p, n, 1.1 / 1000 / S); rough = 0.42; }
     }
     at[v] = M.verts; const q = place(p), m = turn(n); M.pos.push(q[0], q[1], q[2]); M.nrm.push(m[0], m[1], m[2]); M.col.push(c[0], c[1], c[2]);
-    const far = o.lod === 2 || k > 0; M.uv.push((gl !== null ? PAINT.glove : PAINT.hand) + (far ? 0.985 : L.uv[v * 2]), far ? 0.985 : L.uv[v * 2 + 1]); M.lod.push(rough, gl !== null ? 0 : o.soft ?? 0);
+    const far = o.lod === 2 || k > (near ? 2 : 0); M.uv.push((gl !== null ? PAINT.glove : PAINT.hand) + (far ? 0.985 : L.uv[v * 2]), far ? 0.985 : L.uv[v * 2 + 1]); M.lod.push(rough, gl !== null ? 0 : o.soft ?? 0);
     const J: [number, number][] = []; for (let i = 0; i < 4; i++) if (L.bw[v * 4 + i]) J.push([L.bi[v * 4 + i] === 0 ? o.hand : o.first + L.bi[v * 4 + i] - 1, L.bw[v * 4 + i]]); const up = k ? 0 : smooth(11, -13, p[1]); if (up > 0.01) { for (const e of J) e[1] *= 1 - up; J.push([o.fore, up]); J.sort((e, g) => g[1] - e[1]); if (J.length > 4) J.length = 4; } M.bone.push(J[0][0]); M.joints.push([at[v], J]);
   }
-  for (let i = 0; i < L.idx.length; i += 3) { const x = at[L.idx[i]], y = at[L.idx[i + 1]], z = at[L.idx[i + 2]]; if (x < 0 || y < 0 || z < 0) continue; if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); }
+  for (let i = 0; i < L.idx.length; i += 3) { const x = at[L.idx[i]], y = at[L.idx[i + 1]], z = at[L.idx[i + 2]]; if (x < 0 || y < 0 || z < 0) continue; if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); } }
   if (gl !== null) gloveTrim(M, b, o, place, turn, mirrored);
   if (gl === null && o.lod < 2) for (const r of HANDS[o.id].rings) if ((r.hand === 'L') === (A.sd > 0) && !(r.joint && o.lod)) /* (the slim ones high on a finger: under a pixel across a room) */ ring(M, b, r, o, place, turn, mirrored);
   return base;

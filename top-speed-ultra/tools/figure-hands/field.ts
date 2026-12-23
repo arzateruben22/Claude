@@ -2,7 +2,7 @@
 // versions"): the driver's hand of those versions (src/preview/hands-sdf.ts, whose field and proportions this uses), opened out flat enough
 // to paint and to bend. Millimetres, a man's left hand: x toward the thumb, y down the arm from the wrist to the fingertips, z out of
 // its back. bake.mjs meshes it, paints it and writes src/onfoot/blocky/hand-data.ts and decals/hand.webp; nothing here is in the game.
-import { Field, V3, add, sub, mul, madd, dot, cross, len, norm, rot } from '../../src/preview/hands-sdf';
+import { addDigit, type Digit, Field, V3, add, sub, mul, madd, dot, cross, len, norm, rot } from '../../src/preview/hands-sdf';
 export { add, sub, mul, madd, dot, cross, len, norm, rot }; export type { V3 };
 const DEG = Math.PI / 180;
 export const ease = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -30,27 +30,21 @@ for (let f = 0; f < 4; f++) {
 }
 const G = (v: number, s: number) => Math.exp(-((v / s) ** 2));
 
-export const field = new Field(); field.rim = false; field.kThumb = 9; field.kWeb = 6.5; field.kFF = 1.2;
+export const field = new Field(); field.rim = false; field.kThumb = 9; field.kWeb = 6.5; field.kFF = 1.2; field.oval = true; field.bony = 0.6;
 const Z: V3 = [0, 0, 1], Y: V3 = [0, 1, 0];
 /** a bone: its section between the skin over it and under it */
 const bone = (s: Seg, g: number, r0: number, r1: number, k: number, from = 0, to = 1) => { const h = (s.dors + s.palm) / 2, off = (s.dors - s.palm) / 2, a = madd(madd(s.at, s.d, s.L * from), s.u, off), b = madd(madd(s.at, s.d, s.L * to), s.u, off * (to === 1 ? r1 : 1)); field.cone(a, b, h * r0, h * r1, s.u, 1, s.w / h, g, k); };
-/** the thumb: one long shape through its sections (the driver's, src/preview/hands-sdf.ts addThumb): full at its root, a waist, a broader end
- *  joint, a pad a little flattened, and a tip that narrows. Which bone and how far along it; half across; over and under the bone's line */
-function thumb(S: Seg[]) {
-  const at = ([[1, 0, 10.9, 8.2, 10.4], [1, 0.5, 9.3, 7.0, 8.8], [2, 0, 9.9, 7.3, 8.5], [2, 0.38, 9.9, 6.5, 8.2], [2, 0.68, 8.7, 5.5, 7.4], [2, 0.84, 6.6, 4.2, 5.6]] as const).map(([k, t, w, d, p]) => { const s = S[k]; return { p: madd(madd(s.at, s.d, s.L * t), s.u, (d - p) / 2), h: (d + p) / 2, w, s }; });
-  for (let i = 0; i + 1 < at.length; i++) { const a = at[i], b = at[i + 1]; field.cone(a.p, b.p, a.h, b.h, a.s.u, 1, a.w / a.h, 1, 5, 0, b.w / b.h); }
-  const e = S[2], q = S[1]; field.ell(madd(madd(e.at, e.d, e.L * 0.5), e.u, -4.2), e.d, e.u, 11.5, 4.6, 8.4, 1, 4.5); field.ell(madd(e.at, e.u, 0.5), e.d, e.u, 7, 7.3, 9.9, 1, 5); field.ell(madd(madd(q.at, q.d, q.L * 0.42), q.u, -4.6), q.d, q.u, 13, 4.4, 7.6, 1, 6);
-}
+/** the digits as the driver's hand has them: the thumb and every fingertip are its own shapes (preview/hands-sdf.ts addDigit, Field.end) */
+export const drivers: Digit[] = digits.map((S, f) => ({ name: ['index', 'middle', 'ring', 'little', 'thumb'][f], joints: [...S.map((s) => s.at), madd(S[2].at, S[2].d, S[2].L)], dirs: S.map((s) => s.d), dorsal: S.map((s) => s.u), halfW: S.map((s) => s.w), dors: S.map((s) => s.dors), palm: S.map((s) => s.palm) }) as unknown as Digit);
 for (let f = 0; f < 5; f++) {
   const S = digits[f], g = f === 4 ? 1 : 2 + f, T = f === 4;
-  if (T) { thumb(S); break; }
+  if (T) { addDigit(field, drivers[4], 1, 2.4, 1); break; }
   for (let k = 0; k < 3; k++) {
-    const s = S[k], tip = k === 2; bone(s, g, k === 0 ? 1.03 : 1.0, tip ? 0.8 : 0.93, 5, k === 0 ? -0.12 : 0, tip ? 0.7 : 1);
+    const s = S[k], tip = k === 2; if (tip) field.end(s.at, s.d, s.u, s.L, s.L * 0.54, [s.w * 1.0, s.w * 0.97], [s.dors * 1.08, s.dors * 0.96], [s.palm * 0.98, s.palm * 0.98], 2.15, 0.1, g, 2.4); else bone(s, g, k === 0 ? 1.03 : 1.0, 0.96, 5, k === 0 ? -0.12 : 0, tip ? 0.7 : 1);
     // the pads under the bones, the fingertip's fuller one, and its round end
     if (!tip) field.ell(madd(madd(s.at, s.d, s.L * (k === 0 ? 0.56 : 0.5)), s.u, -s.palm * 0.52), s.d, s.u, s.L * 0.34, s.palm * 0.56, s.w * 0.84, g, 5);
-    else { field.ell(madd(madd(s.at, s.d, s.L * 0.55), s.u, -s.palm * 0.36), s.d, s.u, s.L * 0.46, s.palm * 0.72, s.w * 0.93, g, 5); field.ell(madd(madd(s.at, s.d, s.L * 0.68), s.u, -0.6), s.d, s.u, s.L * 0.33, s.dors * 0.86, s.w * 0.86, g, 4); }
     // the knuckles: a little wider and higher than the bones between them
-    if (k > 0) field.ell(madd(s.at, s.u, (s.dors - s.palm) / 2 + 0.7), s.d, s.u, s.w * 0.92, (s.dors + s.palm) / 2 + 0.25, s.w * 1.055, g, 4);
+    if (k > 0) field.ell(madd(s.at, s.u, (s.dors - s.palm) / 2 + 0.7), s.d, s.u, s.w * (tip ? 0.8 : 0.92), (s.dors + s.palm) / 2 + (tip ? -0.3 : 0.25), s.w * (tip ? 0.98 : 1.04), g, 4);
   }
 }
 // ---- the thumb's own metacarpal and the ball of it
@@ -83,10 +77,8 @@ export const near = (p: V3) => { let b = 0, d = 1e9; for (let f = 0; f < 5; f++)
 export const palmDist = (p: V3) => field.groupDist(0, p[0], p[1], p[2]);
 
 // ---- the nails
+/** the plates of the hands seen from afar */
 export const NAIL = [0.5, 0.5, 0.5, 0.5, 0.47].map((v, f) => { const s = digits[f][2]; return { half: s.w * (f === 4 ? 0.7 : 0.76), from: s.L * (0.94 - v), to: s.L * 0.93 }; });
-/** how far inside a nail's outline (1 in the middle, 0 at its edge), rounded at its root */
-export const nailIn = (f: number, a: number, c: number) => { const n = NAIL[f], v = (a - n.from) / (n.to - n.from), root = n.from + (n.half * 0.42) * (c / n.half) ** 2; return Math.min((n.half - Math.abs(c)), a - root, v > 1.3 ? -1 : 9); };
-
 /** a line through its points, eased round its corners, and how it dies away toward its ends */
 const curves = new Map<number[][], number[][]>();
 const curve = (P: number[][]) => { const key = JSON.stringify(P) as unknown as number[][]; const had = curves.get(key); if (had) return had; let Q = P; for (let r = 0; r < 3; r++) { const R = [Q[0]]; for (let i = 0; i < Q.length - 1; i++) { const [a, b] = [Q[i], Q[i + 1]]; R.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } R.push(Q[Q.length - 1]); Q = R; } curves.set(key, Q); return Q; };
@@ -110,7 +102,7 @@ export function detail(p: V3): { cut: number; line: number; red: number; h: numb
     if (k === 0) { const u = lines(a, [s.L * 0.44, s.L * 0.44 + 2.4], 0.5) * front; line = Math.max(line, u * 0.42); cut += u * 0.28 + G(a - s.L * 0.46, 3.6) * front * 0.45; }
     if (k === 2) {
       red = Math.max(red, ease(s.L * 0.45, s.L * 0.95, a) * 0.5 * (T ? 0.8 : 1));
-      const i = nailIn(n.f, a, c); if (z > 0) { cut += 0.85 * ease(-0.15, 0.55, i) - 0.42 * G(i + 0.75, 0.75) * (a < NAIL[n.f].to - 0.5 ? 1 : 0); line = Math.max(line, 0.5 * G(i + 0.1, 0.34)); }
+      
     }
   }
   // the knuckles of the hand: pink, a few soft wrinkles; the hollows between
@@ -131,4 +123,4 @@ export function detail(p: V3): { cut: number; line: number; red: number; h: numb
 export const skin = (x: number, y: number, z: number) => field.free(x, y, z, null, 0);
 /** two fingers that lie together are still two: past the web a hair's gap is kept between them, so they part cleanly as they move */
 const apart = (p: V3) => { let a = 1e9, b = 1e9, f0 = 0; for (let f = 0; f < 4; f++) { const g = field.groupDist(2 + f, p[0], p[1], p[2]); if (g < a) { b = a; a = g; f0 = f; } else if (g < b) b = g; } if (b > 4) return -9; const s = digits[f0][0], along = dot(sub(p, s.at), s.d); return (0.75 - (b - a) * 0.7) - 6 * (1 - ease(s.L * 0.5, s.L * 0.72, along)); };
-export function solid(p: V3) { const d = skin(p[0], p[1], p[2]); if (d > 4 || d < -5) return d; const e = detail(p); return Math.max(d + e.cut - 0.3 * e.h, apart(p)); }
+export function solid(p: V3) { const d = skin(p[0], p[1], p[2]); if (d > 4 || d < -5) return d; const e = detail(p); return Math.max(d + e.cut * 0.3 - 0.3 * e.h, apart(p)); } // (the folds are mostly paint: cut deep, so few points made lumps of them)
