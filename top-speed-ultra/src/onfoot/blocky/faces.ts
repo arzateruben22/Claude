@@ -38,6 +38,7 @@ export const ATLAS_SIZE = { w: AW, h: AH };
  *  first figure is built; once the atlas is made it does nothing */
 export function keepFaces(only: readonly FaceId[]) {
   if (atlas || !only.length) return;
+  if (only.includes('chad')) return;   // (his sculpted head's paint lies across the whole sheet's white row, sculpt-skin.ts: he needs all of it)
   ids = only; AW = ids.length * CELL; ATLAS_SIZE.w = AW;
 }
 /** the white row's middle: where every body vertex samples */
@@ -253,8 +254,11 @@ export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }
     const small = document.createElement('canvas'); small.width = p.W; small.height = p.H; small.getContext('2d')!.putImageData(d, 0, 0);
     g.imageSmoothingEnabled = true; g.drawImage(small, p.x, p.y, p.w, p.h);
   };
-  for (const p of skinPaint(specs.chad.skin, hair, 8)) if (p) put(p);
+  // (only on the whole sheet: on a page's narrow one it would lie over the white point every body samples)
+  const whole = ids === FACE_IDS;
+  if (whole) for (const p of skinPaint(specs.chad.skin, hair, 8)) if (p) put(p);
   const painted = (async () => {
+    if (!whole) return;
     let t0 = performance.now();
     for (const p of skinPaint(specs.chad.skin, hair)) {
       if (p) put(p);

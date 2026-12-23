@@ -20,7 +20,7 @@ import { guestPerson, lookOf, nameFor, type GuestId } from './guests/guest';
 import { LOT_NAMES } from './guests/names';
 import { facesReady } from './blocky';
 
-declare global { interface Window { __stage?: { info(): unknown }; __previewReady?: boolean; __previewError?: string } }
+declare global { interface Window { __previewReady?: boolean; __previewError?: string } }
 const q = new URLSearchParams(location.search);
 const venue = q.get('venue') === 'lot' ? 'lot' as const : 'bar' as const;
 const N = Number(q.get('n') ?? 60), COLS = Number(q.get('cols') ?? 15), view = q.get('view') ?? 'body', lod = Number(q.get('lod') ?? 0) as 0 | 1 | 2;
@@ -94,7 +94,7 @@ async function main() {
   await new Promise((res) => setTimeout(res, 300));
   renderer.clear(); draw();
   const tris = people.map(({ p }) => p.stats().tris);
-  window.__stage = {
+  (window as unknown as { __stage: { info(): unknown } }).__stage = {   // (typed locally: src/preview declares its own)
     info: () => ({
       venue, n: people.length, lod, meanTris: Math.round(tris.reduce((a, b) => a + b, 0) / Math.max(1, tris.length)), maxTris: Math.max(...tris),
       who: looks.slice(from, from + N).map((g, k) => `${names[from + k]} ${g.man ? 'm' : 'f'}${g.age} ${g.roots} ${g.casting} | ${g.hat ? g.hat.id + '+' : ''}${g.hair.id} #${g.hair.color.toString(16)} | ${g.over ? g.over.id + '/' : ''}${g.top.id} #${(g.over ? g.over.color : g.top.color).toString(16)} | ${g.legs.id} | face ${g.face.brow}.${g.face.eyes}.${g.face.mouth}.${g.face.under}.${g.face.over}`),
