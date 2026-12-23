@@ -49,8 +49,8 @@ def chairs(folder):
     differs = lambda c: step(.003, .022, gaussian_filter(np.abs(c - srgb(hexa(PAGE))).max(-1), w / 400)); under = differs(srgb(get('bare-day') * k))                # the bare chair lies under the others on the page
     for n in NAMES:
         a = get(n + '-day') * k
-        if n != 'bare': l = np.minimum(get(n + '-lamp'), 1.6) * k.mean(); a = a + l + .20 * np.stack([gaussian_filter(np.clip(l[..., i] - .8, 0, None), w / 45) for i in range(3)], -1)      # and a little haze round the ring
+        if n != 'bare': l = np.minimum(get(n + '-lamp'), 1.6) * k.mean() * (soft(0, .36, 1 - x / w) * soft(0, .20, x / w))[..., None]; a = a + l + .20 * np.stack([gaussian_filter(np.clip(l[..., i] - .8, 0, None), w / 45) for i in range(3)], -1)      # and a little haze round the ring
         b = (a @ [.2126, .7152, .0722])[..., None]; a = np.minimum(a, 1.) * .35 + .65 * a * np.where(b < .66, b, .66 + .34 * np.tanh((b - .66) / .34)) / np.maximum(b, 1e-4); c = srgb(a); cells.append(np.concatenate([c, (fade * np.maximum(under, differs(c)))[..., None]], -1))
     s = np.concatenate(cells, 1); s = s + (np.random.default_rng(1).random(s.shape) - .5) / 255 * (s[..., 3:] > 0); im = Image.fromarray(np.clip(s * 255 + .5, 0, 255).astype(np.uint8), 'RGBA')
-    for f, high, q in (('chairs.webp', 760, 86), ('chairs-s.webp', 440, 80)): o = im.resize((round(high * w / h) * 5, high), Image.LANCZOS); g = os.path.join(IMG, f); o.save(g, 'WEBP', quality=q, alpha_quality=86, method=6); print(f, o.size, os.path.getsize(g))
+    for f, high, q in (('chairs.webp', 760, 80), ('chairs-s.webp', 440, 76)): o = im.resize((round(high * w / h) * 5, high), Image.LANCZOS); g = os.path.join(IMG, f); o.save(g, 'WEBP', quality=q, alpha_quality=74, method=6); print(f, o.size, os.path.getsize(g))
 if __name__ == '__main__': dict(dish=dish, tiles=tiles, chairs=chairs)[sys.argv[1]](*sys.argv[2:])

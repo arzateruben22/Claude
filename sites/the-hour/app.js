@@ -508,9 +508,14 @@
       put($("booking-title"), title || (TITLES[stage] || TITLES.choose)());
       render();
       // The first time the panel opens it may stay a little lower: what was pressed is still in view.
-      const top = $("answer").getBoundingClientRect().top, panel = $("booking").getBoundingClientRect().top;
-      if (stage === "done" && getComputedStyle($("clock")).position === "sticky") window.scrollTo({ top: 0, behavior: "instant" });
-      else if (stage !== "choose") { if (panel < 0 || panel > window.innerHeight * .3) window.scrollBy({ top: panel - 12, behavior: "instant" }); }
+      const top = $("answer").getBoundingClientRect().top, box = $("booking").getBoundingClientRect(), panel = box.top;
+      const clock = $("clock"), around = clock.parentElement, isBeside = getComputedStyle(clock).position === "sticky";
+      if (stage === "done" && isBeside) window.scrollTo({ top: 0, behavior: "instant" });
+      else if (stage !== "choose") {
+        // Beside the panel the clock stays only as long as the section lasts. No further than that, or it is cut, unless the button needs it.
+        const last = isBeside ? around.getBoundingClientRect().bottom - parseFloat(getComputedStyle(around).paddingBottom) - clock.offsetHeight - 8 : Infinity;
+        if (panel < 0 || panel > window.innerHeight * .3 || last < 0) window.scrollBy({ top: Math.min(panel - 12, Math.max(last, box.bottom + 12 - window.innerHeight)), behavior: "instant" });
+      }
       else if (top < 0 || panel > window.innerHeight * .45) window.scrollBy({ top: top - 12, behavior: "instant" });
       $("booking-title").focus({ preventScroll: true });
     }, from ? [["booking", from, $("booking")]] : []);

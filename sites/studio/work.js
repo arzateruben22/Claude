@@ -210,10 +210,10 @@ window.STUDIO = {
 
     { id: "the-hour", style: "The Hour", trade: "spas", client: "Back by One", short: "Back by One", status: "sample",
       note: "The Hour, sample spa", asks: "What fits in 30 minutes?", at: "11:20",
-      leads: "A clock. Say how long you have and it fills with what fits.",
-      try: "Tap 45 and watch the clock",
-      built: ["Every minute of a facial, drawn", "Says when they are done, not only when they start", "Books with $15 down"],
-      palette: ["#FFAE73", "#3A1230", "#FFF4E6", "#EE7C92"], type: ["Parkinsans", "Reddit Sans"],
+      leads: "The hour as a dish. Say how long you have and it fills with your facial.",
+      try: "Tap 45 and watch the dish fill",
+      built: ["Every minute of a facial, laid out", "Says when they are done, not only when they start", "Shows who is at the chairs, day by day"],
+      palette: ["#FFAE73", "#3A1230", "#FFF4E6", "#EE4F7E"], type: ["Parkinsans", "Reddit Sans"],
       light: "#FFAE73", ground: "#FFAE73", strip: 53, mid: 58, slice: 640, band: 85,
       pages: [["site", "work/the-hour/index.html"], ["client", "work/the-hour/account.html", "Book first, then find it here"], ["owner", "work/the-hour/owner.html", "Check out the one in the chair"]] },
 
