@@ -3,17 +3,25 @@
 // On: the locked card and its figures, Rewards from the card, her page, Cases and its review with an older case waiting,
 // the purchase, choosing her, owned after a reload, no second purchase, the case reveal. Off: she is nowhere.
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { venueBrowser } from './venue-browser.mjs';
 import { fresh } from '../src/ultra/rules.ts';
 const OUT = resolve(process.env.LUNA_OUT || 'tests/out/luna'); mkdirSync(OUT, { recursive: true });
 const OLD = { common: ['coastal_plate_frame', 'coastline_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber'], epic: ['prism_garage_lighting', 'prism_street_set', 'tempesta'], ultra: ['aurora_wrap', 'aurora_shift_set'] };
-const NEW = { common: [...OLD.common, 'orange_grove_tee'], rare: [...OLD.rare, 'pier_club_jacket'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta', 'luna'], ultra: [...OLD.ultra, 'high_tide_set'] };
+const NEW = { common: [...OLD.common, 'orange_grove_tee'], rare: [...OLD.rare, 'pier_club_jacket', 'rooftop_key'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta', 'luna'], ultra: [...OLD.ultra, 'high_tide_set'] };
 const box = (pool) => ({ id: 'box/1', version: 1, cost: 0, source: 'earned', pool });
 const KEY = 'oc.ultra.sandbox.v1';
 const browser = await venueBrowser(), errors = [];
+// Over http, as players have it: opened from disk, Chromium now and then starts a reload with an empty storage (2026-12-23:
+// 6 of 36 reloads here, half of them v101's own page; 0 of 28 over http), and the check after the reload then finds nobody's save.
+const servers = [];
+async function served(file) {
+  const dir = dirname(file), kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp' };
+  const srv = createServer((q, r) => { const f = join(dir, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(dir) || !existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': kinds[extname(f)] ?? 'application/octet-stream' }); r.end(readFileSync(f)); });
+  servers.push(srv); await new Promise((d) => srv.listen(0, '127.0.0.1', d)); return `http://127.0.0.1:${srv.address().port}/${basename(file)}`;
+}
 async function open(html, ledger, { age = 18, country = 'US', settings = {} } = {}) {
   const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   const pg = await cx.newPage(); pg.setDefaultTimeout(180000);
@@ -28,7 +36,7 @@ async function open(html, ledger, { age = 18, country = 'US', settings = {} } = 
     localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: a.age >= 13 }));
     if (st) localStorage.setItem('tsu.settings', JSON.stringify(st));
   }, [KEY, ledger, { age, country }, { v: 9, quality: 'low', ...settings }]);
-  await pg.goto(pathToFileURL(resolve(html)).href);
+  await pg.goto(await served(resolve(html)));
   await pg.waitForFunction(() => window.__game && [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'More' || b.getAttribute('aria-label') === 'More'), null, { timeout: 600000 });
   return pg;
 }
@@ -98,4 +106,4 @@ try {
   console.log('PASS on: 1.8% on the card and in the table; the reveal');
   assert.deepEqual(errors, []);
   console.log('pictures in ' + OUT);
-} finally { await browser.close(); }
+} finally { await browser.close(); for (const x of servers) x.close(); }
