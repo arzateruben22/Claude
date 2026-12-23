@@ -27,16 +27,16 @@ export const FASCIA: SignArt[] = [
   { text: 'NOODLE BAR 9', kind: 'fascia', colour: NEON.cyan },
   { text: 'RAMEN LUNA', kind: 'fascia', colour: NEON.magenta },
   { text: 'ARCADE ANTARES', kind: 'fascia', colour: NEON.purple, anim: 1 },
-  { text: 'HOTEL ORBITA', kind: 'fascia', colour: NEON.ice },
-  { text: 'CAPSULA 27', kind: 'fascia', colour: NEON.mint },
-  { text: 'CLINICA ALBA', kind: 'fascia', colour: NEON.cyan },
+  { text: 'HOTEL ÓRBITA', kind: 'fascia', colour: NEON.ice },
+  { text: 'CÁPSULA 27', kind: 'fascia', colour: NEON.mint },
+  { text: 'CLÍNICA ALBA', kind: 'fascia', colour: NEON.cyan },
   { text: 'VOLTAJE TECH', kind: 'fascia', colour: NEON.ice },
   { text: 'PISTON & BOLT', kind: 'fascia', colour: NEON.amber },
   { text: 'COMETA DINER 24H', kind: 'fascia', colour: NEON.magenta },
   { text: 'HOLO-GYM IMPULSO', kind: 'fascia', colour: NEON.mint },
   { text: 'TACOS LA ANTENA', kind: 'fascia', colour: NEON.amber },
   { text: 'PANADERÍA LUZ', kind: 'fascia', colour: NEON.amber },
-  { text: 'LAVANDERÍA NEON', kind: 'fascia', colour: NEON.cyan, anim: 1 },
+  { text: 'LAVANDERÍA NEÓN', kind: 'fascia', colour: NEON.cyan, anim: 1 },
   { text: 'BOBA SATÉLITE', kind: 'fascia', colour: NEON.magenta },
   { text: 'FARMACIA 24', kind: 'fascia', colour: NEON.mint },
   { text: 'KARAOKE ESTRELLA', kind: 'fascia', colour: NEON.purple },
@@ -68,7 +68,7 @@ export const BLADES: SignArt[] = [
   { text: 'DINER', kind: 'blade', colour: NEON.magenta },
   { text: 'TECH', kind: 'blade', colour: NEON.cyan },
   { text: 'PARTS', kind: 'blade', colour: NEON.red },
-  { text: 'CLINICA', kind: 'blade', colour: NEON.mint },
+  { text: 'CLÍNICA', kind: 'blade', colour: NEON.mint },
   { text: 'KARAOKE', kind: 'blade', colour: NEON.purple },
   { text: 'LIBROS', kind: 'blade', colour: NEON.ice },
   { text: 'GYM', kind: 'blade', colour: NEON.mint },
@@ -83,7 +83,7 @@ export const BOARDS: SignArt[] = [
   { text: 'ROSSINI GT', sub: 'BUILT FOR THE COAST', kind: 'board', colour: NEON.red, second: NEON.amber },
   { text: 'OC PURSUIT', sub: 'OUTRUN THE NIGHT', kind: 'board', colour: NEON.purple, second: NEON.ice },
   { text: 'HOLO-GYM IMPULSO', sub: 'OPEN 24H', kind: 'board', colour: NEON.mint, second: NEON.purple, holo: true },
-  { text: 'CLINICA ALBA', sub: 'URGENCIAS 24H', kind: 'board', colour: NEON.cyan, second: NEON.ice, holo: true },
+  { text: 'CLÍNICA ALBA', sub: 'URGENCIAS 24H', kind: 'board', colour: NEON.cyan, second: NEON.ice, holo: true },
   { text: 'ARCADE ANTARES', sub: 'PLAY ALL NIGHT', kind: 'board', colour: NEON.magenta, second: NEON.purple, holo: true },
 ];
 // Neon pass 2 (owner, 2026-12-20): twelve more invented names and the strips the set pieces carry, in a fourth block
@@ -165,9 +165,13 @@ function shapeCell(c:CanvasRenderingContext2D, id:number) {
   } else if (art.kind === 'blade') {
     const letters = [...art.text], step = Math.min(44, (h - 28) / letters.length);
     const size = Math.min(40, Math.floor(step * 0.95));
-    c.font = `900 ${size}px "Arial Black", Arial, sans-serif`;
     const top = h / 2 - step * (letters.length - 1) / 2;
-    letters.forEach((ch, i) => c.fillText(ch, w / 2, top + i * step + 1, w - 18));
+    // (an accented capital is drawn a little smaller and lower, so its accent stays clear of the letter above)
+    letters.forEach((ch, i) => {
+      const accent = /[ÁÉÍÓÚÑÜ]/.test(ch);
+      c.font = `900 ${accent ? Math.floor(size * 0.84) : size}px "Arial Black", Arial, sans-serif`;
+      c.fillText(ch, w / 2, top + i * step + (accent ? 1 + size * 0.07 : 1), w - 18);
+    });
   } else {
     fit(c, art.text, '900', 42, w - 34);
     c.fillText(art.text, w / 2, h * 0.42);
