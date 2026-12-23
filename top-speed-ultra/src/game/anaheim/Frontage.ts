@@ -71,7 +71,8 @@ function lows(g:StreetGraph, r:Link) {
   }
   let d = m.far.get(r); if (d !== undefined) return d;
   d = null;
-  if (r.label && !r.departure && !r.arrival && !WALLED.test(r.label) && !isVenueRoad(r.label)) {
+  // (not South Campton: its mapped line bends so sharply that the nearest place on it, and so what is paved, jumps)
+  if (r.label && !/South Campton/.test(r.label) && !r.departure && !r.arrival && !WALLED.test(r.label) && !isVenueRoad(r.label)) {
     const p = r.path(); d = new Float32Array(Math.floor(p.len / 20) + 1); let any = false;
     for (let i = 0; i < d.length; i++) {
       const q = p.at(i * 20, 0), a = Math.floor(q.x / CELL), b = Math.floor(q.z / CELL); let best = Infinity;
@@ -166,6 +167,9 @@ function groundClear(g:StreetGraph, f:FrontPlan) {
   for (const [a, e] of f.runs) for (let t = 0; t <= 6; t++) for (const o of [0, DEEP]) {
     const q = p.at(f.s + a + ((e - a) * t) / 6, f.side * (f.road.width + FRONT + o)), x = q.x, z = q.z; if (onPaved(g, x, z, 1)) return false;
   }
+  // (and the whole house: its corners, its edges' middles and its own middle)
+  const r = wallRect(f.road, f.side, f.s, f.wall!.air, f.wall!.deep);
+  for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (onPaved(g, r.x + r.ux * r.hw * i - r.uz * r.hd * j, r.z + r.uz * r.hw * i + r.ux * r.hd * j, 0.7)) return false;
   return true;
 }
 /** the tile's walls, each cut back (or left out) where one with a lower key stands: at a corner, on the inside of a bend */
@@ -239,12 +243,17 @@ export function planFrontage(b:Batch, g:StreetGraph, id:number) {
 function planWalls(out:Map<number, FrontPlan>, g:StreetGraph, id:number, road:Link, ctx:Ctx, L:number[]) {
   const p = road.path(), w = road.width, N = 8, street = WALLED.test(road.label);
   for (const side of road.twoWay ? [-1, 1] : [1]) for (let slot = 0, s = FIRST; s < p.len - 12; slot++, s += STEP) {
-    const last = s >= p.len - 19, lo = -9.45, hi = Math.min(9.45, p.len - 12 - s);
-    if (hi - lo < 5) continue;
+    const last = s >= p.len - 19, end = Math.min(9.45, p.len - 12 - s);
+    if (end + 9.45 < 5) continue;
     const c = p.at(s, side * (w + FRONT));
     if (key(c.x, c.z) !== id || venueNear(c.x, c.z, 24) || signGround(c.x, c.z)) continue;
-    const seed = mix(road.id * 613 + slot * 37 + side * 7 + 11), low = street ? 0 : lowAt(g, road, s, seed);
+    const first = mix(road.id * 613 + slot * 37 + side * 7 + 11), low = street ? 0 : lowAt(g, road, s, first);
     if (!street && !low) continue;
+    // (a side street keeps its shade trees: where one stands in the slot's middle, a narrow house on either side of it)
+    const tree = !!low && (slot + road.id) % 2 !== 0;
+    for (let part = 0; part < (tree && !last && slot < 240 ? 2 : 1); part++) {
+    const seed = part ? mix(first + 71) : first, lo = part ? 1.8 : -9.45, hi = tree && !part ? Math.min(-1.8, end) : end;
+    if (hi - lo < 5) continue;
     // what is near enough to matter: the lots, fixtures, lanes and roads round the slot (most slots have none of them)
     const fc = p.at(s, side * (w + FRONT + 5)), cx = fc.x, cz = fc.z, near:Ctx = { lots: ctx.lots.filter((l) => Math.hypot(l.x - cx, l.z - cz) < l.r + 16 + (l.o ? 31 : 0)), fix: [] }, lanes:number[] = [];
     for (let n = 0; n < ctx.fix.length; n += 3) if (Math.hypot(ctx.fix[n] - cx, ctx.fix[n + 1] - cz) < 18) near.fix.push(ctx.fix[n], ctx.fix[n + 1], ctx.fix[n + 2]);
@@ -286,7 +295,9 @@ function planWalls(out:Map<number, FrontPlan>, g:StreetGraph, id:number, road:Li
     while (far >= DEEP && !square(far)) far -= 0.75;
     if (far < DEEP) continue;
     deep = far;
-    out.set(frontKey(road.id, side, last ? 500 : slot), { road, side, slot: last ? 500 : slot, s, runs: kept, seed, wall: { air, deep, open: !others.size && !round && !flared, low } });
+    const n = last ? 500 : slot + 250 * part;
+    out.set(frontKey(road.id, side, n), { road, side, slot: n, s, runs: kept, seed, wall: { air, deep, open: !others.size && !round && !flared, low } });
+    }
   }
 }
 function tent(b:Batch, g:StreetGraph | null, f:Face, u:number, w:number, y:number, reach:number, colour:number, seed:number, rim:number) {
