@@ -1,6 +1,37 @@
 # Project OC: progress log
 
 
+## The Schefller: the last proof before it goes in · 2026-12-22 9:36 PM PT · `claude/schefller-inside-2026-12-22` (not pushed, not merged)
+
+v99 had not moved. Everything below ran once on `c7852113a`, except the lines marked **final**, which ran on `1f37652a9`. The one difference between the two
+builds is the fault this proof found: on HD the building took 24.5 MB of its 24 (the new loungers, hedge and planters). The deck's paint and planting now keep no
+texture coordinates (they have no texture). Day and night pictures before and after differ only in clouds, water and the like. `third` was also the name of two
+places in `tests/schefller.mjs`, so floor 3 in third person was never measured; both are now (Low 42 calls, HD 59, inside the limits; the roof one is `roofthird`).
+
+| Test | Result |
+|---|---|
+| schefller plan; schefller-roof (**final**) | all pass; 10/10 |
+| rooms Low 390x844 day; Low 844x390 night | all pass; all pass |
+| rooms HD | memory failed, 24.5 of 24 MB; **final: all pass, 23.9 of 24 MB**, 0.0 left behind |
+| rooms Ultra | all pass, 24.5 of 25 MB, 0.0 left behind; heaviest place 429 calls, 1,919,642 triangles |
+| deck Low (day; **final** at night) | all pass; all pass, 8.4 of 12 MB |
+| walk Low | all but the gap check: 300 ms, again 317 ms (both on the way back to the car) |
+| roof Low | all but the gap check, 450 ms; again **all pass**, 233 ms; **final** 283 ms, gap check fails |
+| roof HD | all but the gap check, 1,667 ms (load 4 to 11); **final** 700 ms (load 5 to 6), gap check fails |
+| drive Low | all but the gap check: 1,517 ms, again 2,500 ms (both getting out); page work 132 and 234 ms |
+| rooftop-key, ultra-ledger, tempesta-cases, cases-13, tempesta-server | 12/12, 26/26, 9/9, 7/7, 4/4 |
+| ultra-rewards; cops-robbers-foot; transitions | pass; pass; pass |
+| regression boot, venues | 48/48 |
+| phone-budget | Low 93.5 MB in Pursuit (peak 102.5), Ultra 228.4 MB; no errors. It measures the menu and Pursuit, **not** the building |
+
+**The 250 ms gap check still fails, and is unchanged.** What was measured beside it: the drive with the building never built had gaps of 1,900 and 1,933 ms getting
+out (entry below). On HD the plain street in software takes 283 ms a frame (median), so HD cannot pass here whatever the building does; its longest gap on the roof
+(633 ms) had 26 ms of page work, 18 of them sending the big screen's picture. Roof to car on Low, taken apart twice: longest 250 and 283 ms, page work 18 to 23 ms.
+**anaheim-park, here and on v99:** at load 9 to 12 both failed on page work (332 ms here, 301 ms on v99). Again at load 5: page work passes on both (193 and 203 ms
+at most), and both fail on the display gap (1,500 ms here, 1,617 ms on v99). No worse with the building.
+**Ultra memory on foot** (model, walking page alone at 390x844, 1 dot a point, **final**): 340.4 MB on the street, 363.6 MB in the building. The street is most of it.
+Pictures: `control/onfoot/schefller-inside-2026-12-22/final-*`, `final-sheet.jpg` (Low on top, HD below), all **final**.
+
 ## The Schefller: the key, the timing and Ultra's budget, repaired after review · 2026-12-22 8:12 PM PT · `claude/schefller-inside-2026-12-22` (not pushed, not merged)
 
 **The key's cash follows the key** (`src/game/owed.ts`): a second tab with an older save, or a page closed between the grant and the payment, still pays

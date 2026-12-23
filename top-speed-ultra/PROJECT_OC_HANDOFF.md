@@ -6,6 +6,18 @@ The session that ends updates it. Inside a session, workflow scripts route agent
 model: routine work to `opus`, hard reasoning to `fable`.
 
 
+## The Schefller's inside and roof: ready to go in, with one open check · December 22, 2026 · 9:36 PM PT
+
+Branch `claude/schefller-inside-2026-12-22` (has v99 up to beab25852; not pushed). Lobby, lift, two stairs, floors 2 to 5, Mezz, and the roof with its pools and bar
+behind the Rooftop Key. Every check passes except the 250 ms gap between two frames, which fails here on software drawing with or without the building; it is not
+loosened. HD and Ultra have little memory to spare (23.9 of 24 MB; 24.5 of 25 before the last cut), so add nothing to the deck without taking something away.
+Results: top of `PROJECT_OC_PROGRESS.md`. Pictures: `control/onfoot/schefller-inside-2026-12-22/final-sheet.jpg`. The one-file page is 16,452,481 bytes of 16,777,216.
+**A real iPhone must still show** (nobody has tried one): (1) getting out of the car at Diamond Boulevard, walking to the doors, the lift to R and the way back to the car
+without a hitch, on the preset the owner uses; if it hitches, take the first draw outside apart next; (2) on Ultra, ten minutes in and out of the building and on the roof
+without the graphics being lost: the model says 364 MB there against 340 on the street, and phone-budget does not go inside; (3) the pools at sunset and the lift's buttons under a thumb.
+Known and left: the sunset sky is peach, not pink (shared sky); Low's sunset paving is warm; `core.ts` line 193 may show a thin gap at the lift cab's skirting.
+When joining: shared hooks are in `src/game/profile.ts`, `src/ultra/Rewards.tsx`, `src/ultra/wallet.ts`; rebuild and run `tests/schefller.mjs` plan and rooms HD again.
+
 ## The update after v98 · `claude/v99-2026-12-22` (2026-12-22, 4:18 PM PT)
 
 v98 is live. v99 so far = v98 + the four new outfits + the seated cape's fix (Tempesta 3% to 2.25% a case, guarantee unchanged; the owner was told, no
