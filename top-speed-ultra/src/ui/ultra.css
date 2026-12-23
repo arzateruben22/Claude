@@ -51,6 +51,11 @@
 
 /* a phone: the sheet stands on the foot of the screen */
 @media (max-width: 700px) { .overlay.center .panel.u-sheet { width: 100%; border-radius: 18px 18px 0 0; border-width: 1px 0 0; } }
+/* (upright, the words scroll under the picture: with Restore's questions open the sheet was taller than the phone, its Close off the top) */
+@media (orientation: portrait) {
+  .overlay.center .panel.u-sheet { grid-template-rows: auto minmax(0, 1fr); max-height: calc(100dvh - max(28px, env(safe-area-inset-top))); }
+  .u-body { overflow-y: auto; overscroll-behavior: contain; }
+}
 /* a phone on its side: the picture beside the words */
 @media (max-height: 520px) and (min-width: 600px) {
   .overlay.center.ultra-ov { place-items: center; align-items: center; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
