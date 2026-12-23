@@ -11,7 +11,7 @@ export type Cell = keyof typeof CELLS;
 // sRGB, roughness, metal
 const CELLS = {
   black: [0x050608, .14, 0], matt: [0x090a0c, .7, 0], graphite: [0x3d4149, .32, .8], hull: [0x3b4049, .25, .45], steel: [0x8f959e, .3, 1],
-  bright: [0xeceff3, .1, 1], chrome: [0xe9ecef, .06, 1], mirror: [0xb9bfc6, .02, 1], champagne: [0xe6bf8a, .2, 1], champDark: [0x4a3826, .4, .6],
+  bright: [0xeceff3, .1, 1], chrome: [0xe9ecef, .06, 1], mirror: [0xb9bfc6, .02, 1], champagne: [0xe6bf8a, .2, 1], champDark: [0x9a7648, .36, .8],
   rubyDark: [0x26040a, .16, 0], glassEdge: [0x5c7472, .12, .1], chamber: [0x07090d, .3, .2], chamberRed: [0x0c0306, .3, .2],
   // the cabin: matte white and pale grey, cream seats, one strip of bare metal
   white: [0xece9e2, .62, 0], pale: [0xc9c7c1, .7, 0], paleDark: [0x9a9892, .75, 0], cream: [0xe6d6b8, .52, 0], creamDark: [0xb39f7d, .6, 0], floor: [0x8b8780, .92, 0], alu: [0xc3c8ce, .3, 1],

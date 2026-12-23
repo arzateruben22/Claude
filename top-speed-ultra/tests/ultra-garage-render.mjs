@@ -93,13 +93,13 @@ try{
     // the Halo over its own donor: the seat stays, its shell stands outside, its own bonnet is all that shows from the seat, its parked car floats down onto its skids
     const vela='vela-e',on={...opts,car:vela};player.configure(on);
     const eye=player.eye.position.clone(),plain=yourCar(stall,vela,opts.paint,'phone');
-    installUltra(()=>({owned:['oc_halo'],equipped:{body:'oc_halo'}}));player.planBodywork('oc_halo');player.configure(on);
+    localStorage.setItem('oc.try-body','oc_halo');player.planBodywork('oc_halo');player.configure(on);
     check(eye.equals(player.eye.position),'the Halo moved the seat');
     player.setOutsideView(true);check(player.shell.group.visible&&!player.shell.seat.visible,'the Halo from outside');
     player.setOutsideView(false);check(!player.shell.group.visible&&player.shell.seat.visible,'the Halo from the seat');
     const down=yourCar(stall,vela,opts.paint,'phone');check(!!down.group.getObjectByName('oc_halo'),'missing parked Halo');
     for(const k of Object.keys(plain.collider))if(k!=='id')check(down.collider[k]===plain.collider[k],'the Halo\'s collider '+k);
-    installUltra(()=>({owned:[],equipped:{}}));player.planBodywork('');player.configure(on);check(!player.shell,'the Halo survived removal');
+    localStorage.removeItem('oc.try-body');player.planBodywork('');player.configure(on);check(!player.shell,'the Halo survived removal');
     return 'PASS six cars × two qualities, one paint sweep per car, original seats, wheels and parked colliders';
   }));
   assert.deepEqual(errors,[]);
