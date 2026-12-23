@@ -123,7 +123,7 @@ async function main(page: Embed, o: MountOptions) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 2600);
   camera.layers.enable(0);
-  const env = new Environment(scene, renderer);
+  const env = new Environment(scene, renderer); env.leanShadows = coarse;
   // Install cleanup *before* the first yield. The complete scene replaces it
   // at the end of the build, after all of the controls are wired.
   const building: Parameters<Embed['release']>[2] = [];

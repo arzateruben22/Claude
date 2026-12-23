@@ -12,7 +12,8 @@ import { cantina, CLAUDINA } from './Claudina';
 import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
-import { onGrid } from './GridSigns';
+import { strip } from './GridSigns';
+import { outerRows } from './OuterRows';
 import { PALM, SHRUB } from './Planting';
 import { clamp } from '../util';
 import { kitFace, bladeHousing, roofScaffold } from './KitRules';
@@ -22,7 +23,7 @@ import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, l
 // canopies, the arena shell and the roadside planting are original and deterministic.
 // The pre-cyber glazing, for the extract's buildings inside the Lot 57 compound: they keep their look exactly.
 const glass = [[0x304759,0x426365,0x374954],[0x3a6676,0x41808a,0x375465],[0x59707a,0x384d5b,0x4a5e68]];
-function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
+export function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   if (graph.onReturn(x,z,pad)) return false;
   for (const road of graph.near(x,z)) {
     if (road === omit) continue;
@@ -46,7 +47,8 @@ export function lotClear(g:StreetGraph,data:number[]) {
   }
   return true;
 }
-function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+// `shops`: an outer street's own frontage, where a low building is a row of lit shops, not a warehouse
+function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops = false) {
   if (footprint(b,g,data,signs)) return;
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
@@ -58,6 +60,18 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   const tall = H > 100 || (resort && w > 33 && d > 20);
   const wide = w > 22 && d > 12;
   const height = clamp(H/10,4,40);
+  // Footprints have no door data. Put the fullest treatment on the side
+  // facing a nearby mapped road. Both ends of a long block still get glass.
+  let front = seed%4, nearest = Infinity;
+  for (const road of g.near(x,z)) {
+    const p = road.path(), q = road.nearest(x,z);
+    const at = p.sample(clamp(q.s,0,p.len)), dx = at.x-x, dz = at.z-z;
+    const dist = dx*dx+dz*dz;
+    if (dist >= nearest) continue;
+    nearest = dist;
+    const u = dx*c-dz*s, v = dx*s+dz*c;
+    front = Math.abs(u)-w/2 > Math.abs(v)-d/2 ? (u>0 ? 1 : 3) : (v>0 ? 0 : 2);
+  }
   // Futuristic Anaheim (owner, 2026-12-16: "futuristic cyberpunk looking buildings"): the cyber skin (Cyber.ts)
   // replaces brick, stucco and concrete; dark curtain glass on some taller ones. Same footprint, height and faces.
   // (The extract's buildings inside the Lot 57 compound, the Diamond lot's own grounds, keep their look exactly: no
@@ -68,7 +82,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   const coping = plain ? (downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4) : cy.coping;
   const accent = plain ? (downtown ? (seed%2 ? 0x286261 : 0x904839) : resort ? (seed%2 ? 0x30858b : 0xb66542) : 0x455a6a) : cy.canopy;
   if (!plain) b.facade(paint,coping,accent); else b.skin=0;
-  const industrial = !downtown && !resort && !tall;
+  const industrial = !downtown && !resort && !tall && !shops;
   // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
   const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
   b.pad(x,z,w+3,d+3,angle,0x656457);
@@ -84,18 +98,6 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   lid(w/2,d/2,roof,0x948f83);
   if (hvac && !retail) b.near(()=>lid(rw,rd,roof+1.37,0xb9b8a8));
 
-  // Footprints have no door data. Put the fullest treatment on the side
-  // facing a nearby mapped road. Both ends of a long block still get glass.
-  let front = seed%4, nearest = Infinity;
-  for (const road of g.near(x,z)) {
-    const p = road.path(), q = road.nearest(x,z);
-    const at = p.sample(clamp(q.s,0,p.len)), dx = at.x-x, dz = at.z-z;
-    const dist = dx*dx+dz*dz;
-    if (dist >= nearest) continue;
-    nearest = dist;
-    const u = dx*c-dz*s, v = dx*s+dz*c;
-    front = Math.abs(u)-w/2 > Math.abs(v)-d/2 ? (u>0 ? 1 : 3) : (v>0 ? 0 : 2);
-  }
   const floors = tall ? Math.max(1,Math.floor(height/3.65)) : 1;
   const step = height/floors;
   // Vertical tubes from the walk to the parapet: on all four corners of a tall building, on the street face's two
@@ -397,7 +399,7 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
 
 // Every mapped footprint has a half-diagonal under 125 m. A 160 m tile
 // and its immediate neighbours cover it and the planting clearance.
-function nearBuilding(graph:StreetGraph,id:number,x:number,z:number) {
+export function nearBuilding(graph:StreetGraph,id:number,x:number,z:number) {
   for (let i=-1;i<=1;i++) for (let j=-1;j<=1;j++) {
     for (const [X,Z,w,d] of graph.lots.get(id+i+j*1000) ?? []) {
       const dx=X/10-x, dz=Z/10-z;
@@ -445,33 +447,9 @@ export function rampGarden(b:Batch,road:Link,id:number,graph:StreetGraph) {
   }
 }
 
-// Beyond the four footprint extracts, add fictional low-rise frontage on
-// long arterial blocks. No business POIs, invented street links or solid walls.
-// Use the normal district batch and materials, with the same road clearance
-// and return-loop exclusion as the mapped buildings.
-function outerFrontage(b:Batch,road:Link,id:number,graph:StreetGraph,banners:Banner[]) {
-  if (!onGrid(road.label) || road.arrival || road.departure) return;
-  const p=road.path();
-  for(const side of road.twoWay ? [-1,1] : [1]) {
-    for(let s=61,i=0;s<p.len-54;s+=48,i++){
-      const seed=road.id*37+i*17+side;
-      const q=p.at(s,side*(road.width+24+seed%6));
-      if (key(q.x,q.z)!==id || (q.x>-9550 && q.x< -3370 && q.z>-13900 && q.z< -7000)) continue;
-      if (nearBuilding(graph,id,q.x,q.z) || !clear(graph,q.x,q.z,19)) continue;
-      if (graph.plantingEdge && Math.abs(graph.plantingEdge(q.x,q.z))<20) continue;
-      // Alternate bays with stepped offices. Their widest half-diagonal
-      // stays below 17 m, retaining an open sidewalk on the nearest edge.
-      const data=[Math.round(q.x*10),Math.round(q.z*10),125+seed%34,197+seed%80,
-        seed%4 ? 55+seed%27 : 111+seed%59,Math.round(-q.h*1000)];
-      b.walls(seed,()=>building(b,graph,data,banners));
-    }
-  }
-}
-
 export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners:Banner[]) {
   const p = road.path(), w = road.width;
   if (isVenueRoad(p.label)) return;
-  outerFrontage(b,road,id,graph,banners);
   for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=17,i=0;s<p.len-19;s+=19,i++) {
       const w=road.halfWidth(s);
@@ -516,8 +494,9 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
   // fourth gap; every other gap on State College Boulevard, whose day look was the weakest), clear of other roads,
   // driveways, footprints and the venues' own tiles.
   // Neon pass 2: on the four corridors (Lincoln, Harbor, Katella, State College) a pylon every other gap and a
+  // (and, since 2026-12-22, the four long shopping streets: GridSigns.strip)
   // totem (one stacked word) in the gaps between: the street is lined with light, at least 14 signs per 100 m.
-  const corridor = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/.test(road.label);
+  const corridor = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/.test(road.label) || strip(road.label);
   const every = corridor ? 2 : 4;
   if ((p.lanes>=2 || corridor) && id!==CLAUDINA && id!==key(-5141,-8388)) for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=26.5,i=0;s<p.len-26;s+=19,i++) {
@@ -568,6 +547,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
   }
 }
 export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
+  for (const {seed,data} of outerRows(graph,id)) b.walls(seed,()=>building(b,graph,data,signs,true));
   ballparkLots(b,id);
   const px=LOT57.x+PLAZA_PALM.x, pz=LOT57.z+PLAZA_PALM.z;
   if (id===key(px,pz)) palm(b,px,pz,PLAZA_PALM.height,7,false,PLAZA_PALM.spread);

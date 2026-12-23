@@ -3494,7 +3494,10 @@ export class Game {
         // changes, except the OC Hypercar's paint, which writes its bloom share (car-mats paint o.bloom): its sunlit
         // white body bloomed as a halo round the whole car on Ultra by day, its LEDs and every other light still bloom
         const hp = this.bloom.materialHighPassFilter;
-        hp.fragmentShader = hp.fragmentShader.replace('float v = dot( texel.xyz, luma );', 'float v = dot( texel.xyz, luma ) * texel.a;');
+        // (2026-12-22) and what goes into the glow is capped, keeping its hue, as at Diamond Boulevard: now and then a sliver of a
+        // far tree or sign shades a few pixels thousands of times too bright, and the blur made each a flash across the view
+        hp.fragmentShader = hp.fragmentShader.replace('float v = dot( texel.xyz, luma );',
+          'texel.rgb = clamp( texel.rgb, 0.0, 64.0 ); texel.rgb *= min( 1.0, 8.0 / max( max( texel.r, texel.g ), max( texel.b, 1.0 ) ) );\n\t\t\tfloat v = dot( texel.xyz, luma ) * texel.a;');
         hp.needsUpdate = true;
         c.addPass(this.bloom);
       }

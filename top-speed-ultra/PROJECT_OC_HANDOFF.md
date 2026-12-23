@@ -13,6 +13,11 @@ Results in `PROJECT_OC_PROGRESS.md` (end). To join next: the hotter Pursuit's re
 failures; keep `p.laneWidth` in `Strips.ts` and `show/ground.ts`) and the last neon commits (2219b974). Open: the house, the
 V&V lot and two on-foot `ultra-loss` cases (another chat); phone memory on this branch. No live link updated, no PR.
 
+## The long Anaheim streets at night, and phone memory · December 22, 2026 · 6:53 PM PT · built, tested, waiting to be joined
+
+Branch `claude/better-clothes-2026-12-22` (the ten streets joined in). Lit shops, signs and gates on La Palma, Euclid, Brookhurst and Ball; the lot's P sign; worst
+venue step 280.6 of 296 MiB. Results in `PROJECT_OC_PROGRESS.md`. Left: the shops along the middle of Ball (mapped buildings) are as before. No live link updated, no PR.
+
 ## The Schefller's corner sign · December 22, 2026 · ~5:30 PM PT · built, tested, waiting to be joined
 
 Owner said yes ("2.) yes", `owner-refs/DECISIONS.md` on `claude/pursuit-one`). Branch

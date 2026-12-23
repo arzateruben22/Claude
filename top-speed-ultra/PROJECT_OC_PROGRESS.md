@@ -11,6 +11,22 @@ From `claude/streets-2026-12-22` (31829165), with two small repairs. `artifact.h
 - **Found, not touched (older than this branch, in v98 too):** every traffic and parked car has its windscreen and back window in the body's paint; only the side windows are glass (`src/preview/traffic.ts`, the `cls` test in the body loft). By night the lamps' pools make Vega & Vinnie's asphalt look like sand.
 - **Pictures:** `control/gfx/house-lot-2026-12-22/`. **Not checked:** a real phone.
 
+## The long Anaheim streets at night, and phone memory · 2026-12-22 6:53 PM PT · `claude/better-clothes-2026-12-22` (`claude/streets-2026-12-22` at 318291654 merged in)
+
+**Built:** lit shop rows, tall signs and lit gates on La Palma, Euclid, Brookhurst and Ball (`OuterRows.ts`, `Blocks.ts`, `Cyber.ts`), from what the game has; no new
+image files or brands. The venue lot's P sign reads at night. One-frame white flashes on Ultra are gone (they were there before; the glow's input is capped in
+`Game.ts`). The sun's shadow map on phones is 16 bit. One review, one repair: rows overlapping at corners, trees in shopfronts, gate posts in signs and palms.
+**Memory (a software model, not a real iPhone; limit 296 MiB):** venue round trips by day, night and night rain: Vega & Vinnie's 280.6 / 276.8 / 276.8 (291.9 by day
+before), Diamond 226.7 / 222.1 / 222.2, Studio 226.7 / 222.1 / 222.2. Driving: anaheim-budget peak 190.9, overlap 218, phone-budget 93.6, Ultra 228.6. These were
+run at 3be448b17, before the last merge (traffic code only); phone-budget was run again after it, peak 102.8.
+**Set-up time:** about the same as v98 on a noisy machine (district 714 and 814 ms, v98 824 and 693; the graph itself about 25 ms more).
+**Tests:** the 36 Anaheim Node tests, grid-drive on every lane, neon, venue-resolution and vv-court-geometry at 3be448b17; activities, grid-drive, rows, stubs and
+eight more again after the merge. New: `anaheim-rows` (in round8's list).
+**Tests changed:** neon4's tree count, 8,672 to 8,666 (six went with the joins, none moved); vv-court-geometry's P board must now be dark enough to read (it asked for the
+washed-out look).
+**Open:** the shops along the middle of Ball look as before; Katella and Lincoln were checked, not changed. **Not run:** the full suite, a real iPhone.
+Pictures: `control/gfx/streets-night-2026-12-22/`.
+
 
 ## v98: what is in it and how it was checked · 2026-12-22 PT · `claude/v98-2026-12-22` merged into `claude/pursuit-one`
 

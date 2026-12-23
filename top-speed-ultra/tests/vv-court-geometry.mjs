@@ -60,7 +60,8 @@ test('the walking and driving crossing and parking signs use the same corners', 
         y<-.02 && y>-.035) fill.push(y);
   }
   assert.equal(panels.length,16);
-  assert.ok(panels.every(k=>k>.2));
+  // (2026-12-22: it was at least .2, and at that the teal went tan at night and the pale P was lost on it from the car)
+  assert.ok(panels.every(k=>k>0 && k<.1),'the board lit, and dim enough for its P to read');
   assert.equal(fill.length,4);
   assert.ok(fill.every(y=>y<-.027 && y>-.035),'accessible paint between the asphalt and sedan contact shadow');
   assert.ok(g.index.count/3 < 600);
