@@ -35,6 +35,12 @@ for (const lod of [0, 1, 2]) {
 
 // (the game and the venues wrap a material's shader name, more than once: 2026-12-22 hers called itself without end, and the game drew nothing)
 { const say2 = []; for (const [n, m] of [['her', meshOf(luna(0)).material], ['her lace arms', buildBlockyArms({ look: armLookOf('luna', { scale: 0.9 }), quality: 'high', rim: 'shared' }).group.children.find((c) => c.name === 'sleeves').material]]) { let k = ''; try { for (let i = 0; i < 4; i++) { const was = m.customProgramCacheKey; m.customProgramCacheKey = () => was.call(m) + '|wrap' + i; } k = m.customProgramCacheKey(); } catch (e) { k = String(e); } say2.push([n, /luna/.test(k) && /wrap3/.test(k) && k.length < 200]); } check('materials: wrapped four times by the game, each still gives its shader a name', say2.every((x) => x[1]), say2.map((x) => x.join(' ')).join(', ')); }
+// (and each shader names only what it declares, whole: 2026-12-22 the sleeves' read a number of her figure's, did not compile, and the game drew hands without arms)
+{ const say3 = []; for (const [n, m] of [['her', meshOf(luna(0)).material], ['her lace arms', buildBlockyArms({ look: armLookOf('luna', { scale: 0.9 }), quality: 'high', rim: 'shared' }).group.children.find((c) => c.name === 'sleeves').material]]) {
+    const L = THREE.ShaderLib.standard, sh = { vertexShader: L.vertexShader, fragmentShader: L.fragmentShader, uniforms: { ...L.uniforms }, defines: {} }; m.onBeforeCompile(sh, null);
+    const names = new Set(sh.fragmentShader.match(/\bv[A-Z]\w*/g)), own = [...names].filter((v) => !/^v(Uv|MapUv|Color|Normal|ViewPosition|WorldPosition|Tangent|Bitangent|SpotLightCoord|\w+ShadowCoord)$/.test(v));
+    say3.push([n, ...own.map((v) => [v, new RegExp(`varying \\w+ ${v};`).test(sh.fragmentShader) && new RegExp(`varying \\w+ ${v};`).test(sh.vertexShader)])]); }
+  check('materials: every value her shaders read is one they declare', say3.every((x) => x.slice(1).every((v) => v[1]) && x.length > 1), say3.map((x) => x.join(' ')).join('; ')); }
 // ---- the skirt. Its outer cloth and hem: lace over the lining, or the border below the belt
 const LEG = [[0.12, 0.031], [0.2, 0.033], [0.34, 0.056], [0.46, 0.052], [0.5, 0.0515], [0.6, 0.0595], [0.72, 0.069], [0.872, 0.076]];
 const rad = (y) => { let i = 0; while (i < LEG.length - 2 && y > LEG[i + 1][0]) i++; const k = Math.min(1, Math.max(0, (y - LEG[i][0]) / (LEG[i + 1][0] - LEG[i][0]))); return LEG[i][1] + (LEG[i + 1][1] - LEG[i][1]) * k; };

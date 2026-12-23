@@ -14,6 +14,7 @@ const browser = await venueBrowser(); let bad = 0; const t0 = Date.now(), say = 
 async function open(query) {
   const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }), pg = await cx.newPage(); pg.setDefaultTimeout(900000);
   pg.on('pageerror', (e) => { bad++; console.log('pageerror', String(e).slice(0, 300)); });
+  pg.on('console', (m) => { if (m.type() === 'error' && /shader|program|THREE/i.test(m.text())) { bad++; console.log('console', m.text().slice(0, 900)); } });
   await pg.addInitScript(([l, s]) => {
     localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'luna-check', email: '', since: Date.now() })); const k = 'oc.ultra.sandbox.v1';
     for (const x of [k, k + '.luna-check']) localStorage.setItem(x, JSON.stringify(l)); localStorage.setItem(k + '.eligibility', JSON.stringify({ age: 18, country: 'US' })); localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true }));
@@ -45,12 +46,18 @@ try {
     // from a fixed place round her: degrees from her own facing, metres off, camera height, height looked at
     const at = async (name, deg, d, up, ty) => { await pg.evaluate(([deg, d, up, ty]) => { const o = window.__onfoot, p = o.pos(), a = (p.heading ?? p.yaw ?? 0) + (deg * Math.PI) / 180, y = p.y ?? 0; o.view('third'); o.camera([p.x - Math.sin(a) * d, y + up, p.z - Math.cos(a) * d, p.x, y + ty, p.z]); for (let i = 0; i < 3; i++) o.render(); }, [deg, d, up, ty]); await pg.waitForTimeout(900); await shot(pg, `${v}-${name}`); };
     await pg.evaluate(() => { const o = window.__onfoot; o.view('third'); o.sim(2.5); }); await at('by-the-car', 205, 3.6, 1.5, 0.92); await pg.evaluate(() => window.__onfoot.camera(null)); await pg.waitForTimeout(900); await shot(pg, `${v}-play`);
-    for (const k of [0, 1]) { await pg.evaluate((k) => { const o = window.__onfoot; o.camera(null); o.walk(0, k ? 1 : 0.6, 0.62); }, k); await at(`walk${k}`, 250, 3.6, 1.2, 0.9); }
+    // walking: the page's own frames, called one by one 1/15 s apart with the W key down, then held, so the picture is her in her stride
+    for (const k of [0, 1]) { const w = await pg.evaluate(async (k) => { const o = window.__onfoot, raf = window.requestAnimationFrame, held = [], key = (t) => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true }));
+        window.requestAnimationFrame = (f) => held.push(f); await new Promise((r) => setTimeout(r, 700)); window.__go = () => { key('keyup'); window.requestAnimationFrame = raf; for (const f of held) raf(f); };
+        const cam = () => { const p = o.pos(), a = (p.heading ?? p.yaw ?? 0) + 250 * Math.PI / 180, y = p.y ?? 0; o.camera([p.x - Math.sin(a) * 3.6, y + 1.2, p.z - Math.cos(a) * 3.6, p.x, y + 0.9, p.z]); }, was = o.pos();
+        o.view('third'); cam(); key('keydown'); let ts = performance.now(), frames = 0; for (let i = 0; i < 14 + k * 4; i++) { const fs = held.splice(0); ts += 66; for (const f of fs) { f(ts); frames++; } cam(); }
+        for (const f of held.splice(0)) f(ts += 66); const is = o.pos(); return { frames, walked: +Math.hypot(is.x - was.x, is.z - was.z).toFixed(2) }; }, k);
+      say({ v, ...w }); if (w.walked < 0.3) bad++; await pg.waitForTimeout(500); await shot(pg, `${v}-walk${k}`); await pg.evaluate(() => window.__go()); }
     // (her emotes, on the same clips everybody uses: a cheer, a dance, a clap, a drink)
     if (v === 'stoppage') { await pg.evaluate(() => { const o = window.__onfoot; o.camera(null); o.sim(1.5); });
       for (const [c, s] of [['cheer', 0.7], ['two-step', 1.3], ['clap', 0.8], ['drink', 1.1]]) { const ok = await pg.evaluate(([c, s]) => { const o = window.__onfoot, r = o.clipYou(c, 40); o.sim(s); return r; }, [c, s]); if (!ok) bad++; await at('emote-' + c, 205, 3, 1.35, 0.95); }
       await pg.evaluate(() => { const o = window.__onfoot; o.camera(null); o.clipYou('shake', 0.1); o.sim(1); }); }
-    const s = await pg.evaluate(() => { const o = window.__onfoot, L = (typeof o.seats === 'function' ? o.seats() : o.seats) ?? []; o.camera(null); for (const s of L) { const a = s.approach ?? s; if (a?.x == null || s.taken) continue; o.go(a.x, a.z); if (!o.actions().includes('Sit')) continue; const r = o.press('Sit'); if (r?.did === 'sit') { o.sim(3, false, true); return { seat: s.id, kind: s.kind, sitting: o.pos().sitting }; } } return { none: L.length }; }); say({ v, ...s }); if (s.none !== undefined) bad++;
+    const s = await pg.evaluate(() => { const o = window.__onfoot, L = (typeof o.seats === 'function' ? o.seats() : o.seats) ?? []; o.camera(null); for (const s of L) { const a = s.approach ?? s; if (a?.x == null || s.taken) continue; o.go(a.x, a.z); if (!o.actions().includes('Sit')) continue; const r = o.press ? o.press('Sit') : o.act(); if (r?.did === 'sit') { o.sim(3, false, true); return { seat: s.id, kind: s.kind, sitting: o.pos().sitting }; } } return { none: L.length }; }); say({ v, ...s }); if (s.none !== undefined) bad++;
     else { await at('seat-front', 215, 2.4, 1.35, 0.8); await at('seat-side', 270, 2.4, 1.25, 0.8); }
     await cx.close();
   }
