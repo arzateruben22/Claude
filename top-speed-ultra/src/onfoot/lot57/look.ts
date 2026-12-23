@@ -158,10 +158,11 @@ export class Look {
         if (pr > 1) compactVenueAO(g, r);
         // strong in the yard's contact areas: under the tables and benches, round the planters' and the Shed's feet,
         // between the chairs, under the canopies (nearly two metres' reach, weighted to what's close, the occluders
-        // taken as thick, no fall-off with distance along a sample's path, the result raised to 2.2: three's
+        // taken as a metre thick (six until 2026-12-22: whoever walked or parked up to six metres in front of a shaded
+        // wall or floor left a black patch on it), no fall-off with distance along a sample's path, the result raised to 2.2: three's
         // defaults left only the table legs dark in this yard)
         g.blendIntensity = 1;
-        g.updateGtaoMaterial({ radius: 2.0, distanceExponent: 1.3, thickness: 6, scale: 2.2, distanceFallOff: 0, samples: 16 });
+        g.updateGtaoMaterial({ radius: 2.0, distanceExponent: 1.3, thickness: 1, scale: 2.2, distanceFallOff: 0, samples: 16 });
         const hide = g.overrideVisibility.bind(g), far = this.noAO, mir = () => this.mirror?.mesh;
         g.overrideVisibility = () => { hide(); for (const o of far) o.visible = false; const m = mir(); if (m) m.visible = false; };
         g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
