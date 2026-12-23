@@ -250,8 +250,9 @@ The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests
   Tempesta comes one case earlier, so both promises hold. Once owned (from a case, or from before the change) the counter
   stops and the Tempesta can never come again as the guaranteed item; a later Epic draw converts like any owned item.
   The chance it comes before the guarantee from fresh: 1 − 0.97³ ≈ 8.7%.
-- **Luna, the fourth Epic item (owner, 2026-12-22, "her rarity will be 3/4"; built, switched off).** `LUNA.on` in
-  `src/ultra/rules.ts` is false until her model is in; until then the table above is the live one. She is an ordinary
+- **Luna, the fourth Epic item (owner, 2026-12-22, "her rarity will be 3/4"; built, switched on the same day on
+  her branch).** `LUNA.on` in `src/ultra/rules.ts` is true now that her model is in; the live game keeps the table above until
+  the version with her goes out. She is an ordinary
   Epic: 675 gems or 225 Style Credits directly, no counter of her own, looks only. With the switch on, each Epic item's chance:
 
   | Next case (none of the Epics owned) | Before: Prism lighting, Prism Street, Tempesta | After: the same three and Luna |
@@ -263,9 +264,9 @@ The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests
   The tier odds (60/30/9/1), the guarantees and the Tempesta's case 4 do not move. Its chance before the guarantee, from
   fresh, goes from 8.7% to 6.6% (1 − 0.9775³). A case already waiting keeps the odds it was issued with; while one is
   next, a purchase review also shows the exact odds of a case issued now. Owned, she drops out and her share goes to the
-  other Epics (all owned: 75 Style Credits). Turn the switch on for the game and the server together (`npm run store:sync`,
+  other Epics (all owned: 75 Style Credits). Ship the game and the server together (`npm run store:sync`,
   then deploy both), so the odds shown are the odds of the case the server issues. Tests: `tests/luna-cases.mjs`,
-  and any rules test with her on through `node --import ./tests/luna-on.mjs`.
+  and any rules test with her on or off through `[LUNA_SWITCH=off] node --import ./tests/luna-on.mjs`.
 - **Why 4: two Pacific weeks of six weekly goals (within the owner's "about 10 hours"), from the real earn rates in the code.**
   - Earned cases: weekly goals 3 and 6 each give a case (`rules.ts` `progress()`, `current.length===3 || 6`): **2 a
     week**, for everyone, whatever their age or country (opening an earned case needs no purchase).
