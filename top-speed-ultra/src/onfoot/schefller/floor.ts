@@ -48,10 +48,10 @@ export function hall() {
   ceil(LIGHTS_S, x0, x1, -99, 'x'); ceil(LIGHTS_L, lz, z0, -2, 'z');
   for (const x of LIGHTS_S) drum(r, x, -99, H, 0.24, 1.7); for (const z of LIGHTS_L) drum(r, -2, z, H, 0.24, 1.7);
   // walls: tongue and groove in the storey's colour to shoulder height under an oak rail, its wallpaper above; the colour
-  // goes all the way up at the landing, at the ends and round the numeral. A wall light by every door, one over every picture
+  // goes all the way up at the landing, at the ends and round the numeral. The panels run down behind the skirting to the floor: stopped short, you saw past them from above. A wall light by every door, one over every picture
   const band = (axis: 'x' | 'z', at: number, f: 1 | -1, a: number, b: number, holes: Hole[] = [], lights: [number, number][] = [], full = false) => {
     const t = { kind: WOOD, step: 2.4 };
-    wall(r, axis, at, f, a, b, 0.1, R, 0xffffff, holes, { step: 1.8, accent: 1, kind: BEAD }, lights); wall(r, axis, at, f, a, b, R, H, full ? 0xffffff : WHITE, holes, { step: 1.8, accent: full ? 1 : 0.1, kind: full ? WASH : PAPER }, lights);
+    wall(r, axis, at, f, a, b, 0, R, 0xffffff, holes, { step: 1.8, accent: 1, kind: BEAD }, lights); wall(r, axis, at, f, a, b, R, H, full ? 0xffffff : WHITE, holes, { step: 1.8, accent: full ? 1 : 0.1, kind: full ? WASH : PAPER }, lights);
     wall(r, axis, at + f * 0.02, f, a, b, R - 0.01, R + 0.05, OAKS, holes, t); wall(r, axis, at + f * 0.014, f, a, b, 0, 0.12, WALNUT, holes, t);
   };
   const holes = (f: Door['face'], a: number, b: number): Hole[] => DOORS.filter((d) => d.face === f).map((d) => (f === 'n' ? d.x : d.z)).filter((v) => v > a && v < b).map((v) => [v - HALF - 0.03, v + HALF + 0.03, 0, TOP + 0.03]);   // (its edges are behind the frame, never in the recess)
