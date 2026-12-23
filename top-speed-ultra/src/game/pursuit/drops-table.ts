@@ -82,10 +82,10 @@ export const DROPS = {
     retry: 1,                        // no spot now: tries again this soon
     push: 7.5,                       // m/s2: the most the bend it stands in may ask of the tyres at your speed
     lanes: 3, room: 1500, bend: 500, // the road it needs: lanes, metres of clean stretch after it, the tightest bend's radius
-    keep: [1, 3], unseen: 1.7, patience: 20,   // s before and after it: nearer hardware in its lane puts out one that is up; s after a wave's air before which no new hardware can be there; s it waits for a spot the next wave can't reach before any clear one will do
+    keep: [1, 4.5], unseen: 1.9, patience: 20,   // s before and after it: hardware in its lane nearer than this puts out one that is up; s after a wave's air before which no new hardware can be there; s it waits for a spot the next wave can't reach before any clear one will do
     apart: 70, police: 1.6, after: 4.5,   // m from any other pickup, or anything lying on the road; s before it, and after it, in which no police hardware is in its lane
     take: 2.3, behind: 30, lift: 2.15,   // m: swing through it; passed by; its middle over the road
-    real: 45, bigger: 0.7, most: 3,  // m from which it is drawn larger than it is, how fast that grows with the distance, and the most
+    real: 45, bigger: 0.8, most: 3.5,  // m from which it is drawn larger than it is, how fast that grows with the distance, and the most
   },
   // ---- 3. the gems
   gems: {

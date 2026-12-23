@@ -35,14 +35,14 @@ export function ringMesh(): RingMesh {
         vec2 p = vP / max(uGrow, .05);
         float r = length(p), a = max(fwidth(r), .004) * 1.1;
         // the hoop, 1.45 m out
-        float hoop = line(r - 1.45, .085 + .075 * uFar, a), inside = 1. - smoothstep(1.45 - a, 1.45 + a, r);
+        float hoop = line(r - 1.45, .085 + .045 * uFar, a), inside = 1. - smoothstep(1.45 - a, 1.45 + a, r);
         // the wheel: rim, hub and three spokes, turning to and fro
         float w = sin(uT * 1.9) * .42, c = cos(w), s = sin(w);
         vec2 q = mat2(c, -s, s, c) * p;
-        float rim = line(length(q) - .82, .075 + .03 * uFar, a);
+        float rim = line(length(q) - .82, .075, a);
         float hub = 1. - smoothstep(.2 - a, .2 + a, length(q));
         float sp = min(bar(q, vec2(-.78, .04), vec2(-.15, 0.)), min(bar(q, vec2(.78, .04), vec2(.15, 0.)), bar(q, vec2(0., -.78), vec2(0., -.15))));
-        float wheel = max(max(rim, hub), 1. - smoothstep(.062 + .03 * uFar - a, .062 + .03 * uFar + a, sp));
+        float wheel = max(max(rim, hub), 1. - smoothstep(.062 - a, .062 + a, sp));
         float lit = max(hoop, wheel * .96), pulse = .86 + .14 * sin(uT * 3.2);
         // light round the hoop, and the column
         float d = abs(r - 1.45), rest = 1. - smoothstep(.1, mix(.62, 1.1, smoothstep(-1.4, .3, p.y)), r - 1.45);      // (it dies away round the hoop, before it meets the road)
