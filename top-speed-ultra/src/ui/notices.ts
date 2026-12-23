@@ -21,6 +21,7 @@ export type Prio = 'critical' | 'result' | 'reward' | 'tip';
 export const RANK: Record<Prio, number> = { critical: 3, result: 2, reward: 1, tip: 0 };
 export const CAP = 5;
 export const HARD_CAP = 10;
+export const QUIET_GAP_MS = 20000, QUIET_STALE_MS = 10000;
 export const MIN_MS = 1200;
 export const PREEMPT_MS = 600;
 
@@ -51,6 +52,8 @@ export class NoticeQueue {
   // the order notices came on screen, newest last (the last 40; tests and the inventory read it)
   readonly log: { id: number; text: string; prio: Prio; at: number }[] = [];
   dropped = 0;
+  quiet = false;                // a drive is on (App.tsx): rewards and tips are rationed (next())
+  private lastLow = -1e12;
   private id = 0;
   private endsAt = 0;
   private cutting = false;      // the one showing has been set to end early for a higher priority (pump)
@@ -139,6 +142,7 @@ export class NoticeQueue {
   clear(keep?: (n: Notice) => boolean) {
     const cur = this.current;
     this.waiting = keep ? this.waiting.filter(keep) : [];
+    if (!keep) this.lastLow = -1e12;   // a full clear starts the drive's ration afresh
     if (cur && keep?.(cur)) { this.emit(); this.schedulePump(); return; }
     this.current = null; this.cutting = false;
     if (this.timer !== null) this.clock.clear(this.timer);
@@ -177,7 +181,13 @@ export class NoticeQueue {
     }
     this.cutting = false;
     if (this.held) { this.current = null; if (this.timer !== null) this.clock.clear(this.timer); this.timer = null; this.emit(); return; }
-    const n = this.waiting.shift() ?? null, now = this.clock.now();
+    const now = this.clock.now();
+    // in a drive (quiet): a reward or a tip shows at most once every QUIET_GAP_MS, and one that has waited past
+    // QUIET_STALE_MS is no longer news; the rest are dropped, not queued up behind each other (owner, 2026-12-21:
+    // "those pop ups are way too common and way too distracting")
+    let n = this.waiting.shift() ?? null;
+    while (n && this.quiet && RANK[n.prio] <= RANK.reward && !n.spot && (now - this.lastLow < QUIET_GAP_MS || now - n.at > QUIET_STALE_MS)) { this.dropped++; n = this.waiting.shift() ?? null; }
+    if (n && this.quiet && RANK[n.prio] <= RANK.reward) this.lastLow = now;
     this.current = n;
     if (this.timer !== null) this.clock.clear(this.timer);
     this.timer = null;

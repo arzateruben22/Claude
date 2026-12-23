@@ -233,17 +233,19 @@ test('all reachable guarantee states agree with the first and last roll in every
   }
 });
 
-test('guarantees at 8, 16, 24 on minimum rolls, repeated collection bonus and Vespera once',()=>{
-  let s=start({cases:queued(72)});
-  for(let n=1;n<=72;n++){
+// The Tempesta's own guarantee (case 4, 2026-12-21) is covered in tests/tempesta-cases.mjs. Here it is already owned
+// (a legacy owner), so the Epic and Ultra schedule is measured on its own, exactly as before the Tempesta joined.
+test('guarantees at 8, 16, 24 (four rounds: three Ultra items, then the bonus) on minimum rolls, repeated collection bonus and Vespera once',()=>{
+  let s=start({cases:queued(96),owned:['tempesta']});
+  for(let n=1;n<=96;n++){
     s=open(s);
     assert.equal(s.reveal.tier,n%24===0?'ultra':n%8===0?'epic':'common');
-    if(n===72)assert.equal(s.reveal.bonus,250);
+    if(n===96)assert.equal(s.reveal.bonus,250);
     s=act(s,{type:'dismiss'});
   }
   assert.equal(s.history.flatMap(e=>e.grants).filter(id=>id==='oc_vespera').length,1);
   assert.equal(s.ultraMisses+s.epicMisses,0);
-  assert.deepEqual(s.owned.filter(id=>id.startsWith('aurora')),POOL.ultra);
+  assert.deepEqual(s.owned.filter(id=>POOL.ultra.includes(id)),POOL.ultra);
   assert.equal(s.cases.length,0);
   assert.throws(()=>open(s));
 });
@@ -259,13 +261,14 @@ test('exact per-item odds and credits total 100% for every collection subset',()
       assert.equal(row.bonus>0,row.items.length===0);
       total+=row.items.reduce(n=>n+row.bp/row.items.length,0)+(row.bonus?row.bp:0);
     }
-    assert.equal(total,10000);
-    if(mask===0)assert.equal(q.rows[3].bp/q.rows[3].items.length,50);
+    assert(Math.abs(total-10000)<1e-6);
+    assert.equal(q.rows.reduce((n,r)=>n+r.bp,0),10000);
+    if(mask===0)assert.equal(q.rows[3].bp/q.rows[3].items.length,100/3);
   }
-  const only=start({owned:['aurora_wrap'],cases:queued()});
+  const only=start({owned:['aurora_wrap','high_tide_set'],cases:queued()});
   assert.equal(quote(only).rows[3].items.length,1);
   assert.equal(open(only,9900).reveal.item,'aurora_shift_set');
-  assert.deepEqual(only.owned,['aurora_wrap']);
+  assert.deepEqual(only.owned,['aurora_wrap','high_tide_set']);
 });
 
 test('full tiers grant Style Credits once, exact archive prices and no reset on redemption',()=>{
@@ -303,7 +306,7 @@ test('pool snapshots are independent, malformed pools, invalid rolls and unsafe 
     assert.throws(()=>open({...s,...bad}));
   }
   for(const r of [-1,.5,10000,NaN])assert.throws(()=>open(s,r));
-  assert.throws(()=>open(s,0,2));
+  assert.throws(()=>open(s,0,POOL.common.length));
   const before=JSON.stringify(s);
   const q=quote(s);
   q.rows[0].items.length=0;
@@ -376,11 +379,18 @@ test('real-money products, pack bonus once and top-up leave spend under player c
 });
 
 test('eligibility and rollout gates cover Starter and paid cases without blocking free play',()=>{
-  for(const gate of [{age:17},{age:0},{country:'BE'},{country:'BR'},{country:''},{garage:false},{wardrobe:false},{off:['cases']}]){
+  for(const gate of [{age:12},{age:1},{age:0},{country:'BE'},{country:'BR'},{country:''},{garage:false},{wardrobe:false},{off:['cases']}]){
     const ctx={...context,...gate};
     assert.equal(allowedCases(ctx),false);
     assert.throws(()=>act(funded(150),{type:'cases',count:1},ctx));
     assert.throws(()=>pay(start(),'starter',ctx));
+  }
+  // paid cases are 13+ (owner, 2026-12-21; was 18+)
+  for(const age of [13,17,18]){
+    const ctx={...context,age};
+    assert.equal(allowedCases(ctx),true);
+    assert.equal(act(funded(150),{type:'cases',count:1},ctx).gems,0);
+    assert.equal(pay(start(),'starter',ctx).gems,500);
   }
   const guest={...context,country:'BE',age:12};
   const earned=complete(start(),3);
@@ -424,11 +434,16 @@ test('Club requires a signed-in user, daily claim resets Pacific, no ad benefit 
 
 test('catalog stays disjoint, working cosmetics only, both Ultras direct unlock exactly one Vespera',()=>{
   assert.equal(ITEMS.filter(x=>x.kind==='project').length,15);
-  assert.equal(ITEMS.filter(x=>x.kind==='case').length,8);
+  assert.equal(ITEMS.filter(x=>x.kind==="case").length,13);
   assert.equal(new Set(ITEMS.map(x=>x.id)).size,ITEMS.length);
   assert.notDeepEqual(featured(context.now),featured(context.now+7*day));
   for(const def of ITEMS){
-    if(def.kind==='case'){
+    // Every case item is also buyable directly, except the Tempesta (the owner's one stated exception, 2026-12-17).
+    if(def.kind==='case' && def.id==='tempesta'){
+      assert.equal(def.gems,0);assert.equal(def.credits,0);assert.equal(def.caseOnly,true);
+      assert.throws(()=>buy(funded(99999),def.id),/only from After Hours Cases/);
+      assert.equal(POOL.epic.includes(def.id),true);
+    }else if(def.kind==='case'){
       assert.equal(buy(funded(def.gems),def.id).gems,0);
       assert.throws(()=>pin(start(),def.id));
       assert.equal(POOL[def.tier].includes(def.id),true);
@@ -440,7 +455,8 @@ test('catalog stays disjoint, working cosmetics only, both Ultras direct unlock 
   const s=buy(buy(funded(3000),'aurora_wrap'),'aurora_shift_set');
   assert.deepEqual(s.owned,['aurora_wrap','aurora_shift_set','oc_vespera']);
   assert.equal(reconcile(s,context,s.owned),s);
-  assert.equal(quote(s).rows[3].bonus,250);
+  assert.deepEqual(quote(s).rows[3].items,['high_tide_set']);
+  assert.equal(quote({...s,owned:[...s.owned,'high_tide_set']}).rows[3].bonus,250);
   assert.throws(()=>buy(funded(1500),'aurora_wrap',{...context,garage:false}));
 });
 

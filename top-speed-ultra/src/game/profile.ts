@@ -30,6 +30,9 @@ export interface Profile {
   story: { done: string[]; read: string[] };   // story.ts: jobs done and messages read
   achievements: string[];
   created: number;
+  /** (2026-12-21) pictures fans took of Chad on foot ("Fan Club", src/onfoot/engine/fan-club-view.ts): a number only,
+   *  for a later Driver page line; it changes nothing else. The walking pages add to it in storage directly. */
+  fanPhotos?: number;
 }
 
 export const AVATARS = [
@@ -88,7 +91,13 @@ function migrate(raw: Record<string, unknown>): Profile {
 export function loadProfile(): Profile {
   try { const raw = localStorage.getItem(KEY); return raw ? migrate(JSON.parse(raw)) : fresh(); } catch { return fresh(); }
 }
-export function saveProfile(p: Profile) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* a convenience */ } }
+export function saveProfile(p: Profile) {
+  try {
+    // (Fan Club) the walking pages count pictures in storage while this copy is held: the larger count is kept
+    try { const was = JSON.parse(localStorage.getItem(KEY) ?? 'null')?.fanPhotos; if (typeof was === 'number' && isFinite(was) && was > (p.fanPhotos ?? 0)) p.fanPhotos = was; } catch { /* a convenience */ }
+    localStorage.setItem(KEY, JSON.stringify(p));
+  } catch { /* a convenience */ }
+}
 
 // what a stretch of driving earns: XP and credits, plus anything newly unlocked
 export interface Earned { xp: number; credits: number; levelUp: number | null; unlocked: string[] }
@@ -176,7 +185,9 @@ export class ProfileBook {
   // Hypercar by Founders' Road or the store. Kept so older callers get a plain answer.
   buy(id: string): string | null {
     if (this.p.vehicles.includes(id)) return 'Already in your garage';
-    return id === 'oc-hyper' ? 'The OC Hypercar comes from Founders\' Road or the Founder Edition' : 'Cars open by miles driven now, not by cash';
+    return id === 'oc-hyper' ? 'The OC Hypercar comes from Founders\' Road or the Founder Edition'
+      : id === 'rossini-corsa' ? 'The Tempesta comes only from After Hours Cases, free by case 4 through play: never by cash'
+      : 'Cars open by miles driven now, not by cash';
   }
   // Cars are no longer sold back: one that opened by miles would come straight back, and cash is for cosmetics and access
   sell(id: string): string | null {

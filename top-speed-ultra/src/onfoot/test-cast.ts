@@ -26,7 +26,7 @@ import { facesReady } from './blocky';
 // shot('portrait') the picker's head-and-shoulders portrait, three-quarter on
 const REAL = q0().get('people') === 'real';
 function q0() { return new URLSearchParams(location.search); }
-import { CAST, castPerson, crowdPerson, CastId, CROWD_CAST } from './cast';
+import { CAST, castPerson, staffPerson, crowdPerson, CastId, CROWD_CAST } from './cast';
 import { Toon, RetroPass } from './lot57/retro';
 
 declare global { interface Window { __cast?: Record<string, unknown> } }
@@ -49,7 +49,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg')!, 16) : 0x9fa1a6);   // the sheets' neutral grey (&bg=<hex>: the portraits' lighter grey)
 const pm = new THREE.PMREMGenerator(renderer);
 scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8680, 0.6));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8680, 0.6); scene.add(hemi);
 const key = new THREE.DirectionalLight(0xfff4e8, 2.0); key.position.set(2, 4, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
 Object.assign(key.shadow.camera, { left: -6, right: 6, top: 3, bottom: -1, near: 0.5, far: 20 });
 scene.add(key);
@@ -89,6 +89,72 @@ function shot(a: string) {
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
+  // (Chad's look, 2026-12-21) at<metres>y<deg>: a phone's third-person view (60 degrees, the eye 1.6 m up) that far
+  // from the figure, from that many degrees round to its right; at 1 m (72 degrees) the head to the hips, at 4 m the whole figure
+  const am = /^at(\d+(?:\.\d+)?)y(-?\d+)$/.exec(a);
+  if (am) {
+    const d = Number(am[1]), r = -Number(am[2]) * Math.PI / 180, x = p.group.position.x;
+    camera.fov = d < 2 ? 72 : 60; camera.position.set(x + Math.sin(r) * d, d < 2 ? 1.75 : 1.6, Math.cos(r) * d);
+    camera.lookAt(x, d < 2 ? h * 0.79 : h * 0.5, 0);
+    if (q.get('lit') === 'view') {
+      const c = Math.cos(r), s = Math.sin(r);
+      key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c);
+    }
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
+  // (Chad's watch, 2026-12-21) wristL<deg> / wristR<deg>: that wrist close up, a little above it, from that many degrees round
+  // to the person's right (wristL-90: his left side on)
+  const wm = /^wrist([LR])(-?\d+)$/.exec(a);
+  if (wm) {
+    p.update(0); p.group.updateMatrixWorld(true);
+    const c = new THREE.Vector3().setFromMatrixPosition(p.group.getObjectByName(wm[1] === 'R' ? 'handR' : 'handL')!.matrixWorld), r = -Number(wm[2]) * Math.PI / 180;
+    camera.fov = 22; camera.position.set(c.x + Math.sin(r) * 0.95, c.y + 0.22, c.z + Math.cos(r) * 0.95); camera.lookAt(c);
+    if (q.get('lit') === 'view') { const k = Math.cos(r), s = Math.sin(r); key.position.set(2 * k + 5 * s, 4, -2 * s + 5 * k); fill.position.set(-4 * k - 3 * s, 2, 4 * s - 3 * k); }
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
+  // (Chad's fourth take) walk<step>y<deg>: walking at 1.4 m/s, caught <step> tenths of a second in, seen from that many degrees
+  // round to the right, the hips to the head (how the arm's joints hold in a stride)
+  const wk = /^walk(\d+)y(-?\d+)$/.exec(a);
+  if (wk) {
+    p.group.position.z = -Number(wk[1]) * 0.14 - 1.4;
+    for (let i = 0; i < 60 + Number(wk[1]) * 6; i++) { p.group.position.z += 1.4 / 60; p.update(1 / 60); }
+    const r = -Number(wk[2]) * Math.PI / 180, z = p.group.position.z, x = p.group.position.x;
+    camera.fov = 24; camera.position.set(x + Math.sin(r) * 3.4, 1.35, z + Math.cos(r) * 3.4); camera.lookAt(x, h * 0.62, z);
+    const c = Math.cos(r), s = Math.sin(r); key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c);
+    renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); draw();
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
+  // (Kate's gym set, 2026-12-21) stand<deg> / sit<deg> / hold<deg>: the whole figure standing, seated, or with a phone's two-handed hold in front of the
+  // face, from that many degrees round to the right (what long hair and bare arms do in them)
+  const ps = /^(stand|sit|hold)(-?\d+)$/.exec(a);
+  if (ps) {
+    p.group.position.z = 0; p.play(ps[1] === 'sit' ? 'sit' : 'idle'); for (let i = 0; i < 150; i++) p.update(1 / 60);
+    if (ps[1] === 'hold') { const j = (n: string) => p.group.getObjectByName(n)!; for (const [u, f, sd] of [['armL', 'foreL', 1], ['armR', 'foreR', -1]] as const) { j(u).rotateX(-1.25); j(f).rotateX(-1.1); j(u).rotateZ(-0.25 * sd); } j('head').rotateX(0.15); }
+    const r = -Number(ps[2]) * Math.PI / 180, x = p.group.position.x, c = Math.cos(r), s = Math.sin(r);
+    camera.fov = 26; camera.position.set(x + Math.sin(r) * 4.6, 1.3, Math.cos(r) * 4.6); camera.lookAt(x, h * (ps[1] === 'sit' ? 0.42 : 0.5), 0);
+    key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c);
+    renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); draw();
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
+  // (Chad's fourth take, 2026-12-21) target<0-7>: the owner's picture's eight views of a head, each 443 pixels square with the
+  // head 355 of them tall, his figure at rest: front, three-quarters, his left, his right, the back, back three-quarter, from above
+  const tm = /^target([0-7])$/.exec(a);
+  if (tm) {
+    const [deg, up, cx] = [[0, 0, 208], [35, 0, 197], [-35, 0, 229], [-90, 0, 252], [90, 0, 194], [180, 0, 228], [145, 0, 219], [0, 42, 223]][Number(tm[1])], u = (0.4 / 1.88) * h / 355, base = h - 0.21 * h, y = base + 158.5 * u;
+    p.update(0); for (const n of ['hips', 'spine', 'chest', 'neck', 'head']) p.group.getObjectByName(n)?.quaternion.identity();
+    const r = -deg * Math.PI / 180, e = up * Math.PI / 180, fov = 10, D = (443 * u) / 2 / Math.tan((fov / 2) * Math.PI / 180), dx = (221.5 - cx) * u, hp = new THREE.Vector3().setFromMatrixPosition((p.group.updateMatrixWorld(true), p.group.getObjectByName('head')!.matrixWorld)), x = hp.x + dx * Math.cos(r), z = -dx * Math.sin(r);
+    camera.fov = fov; camera.position.set(x + Math.sin(r) * D * Math.cos(e), y + D * Math.sin(e), z + Math.cos(r) * D * Math.cos(e)); camera.lookAt(x, y, z);
+    const c = Math.cos(r), s = Math.sin(r); key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c); floor.visible = false;
+    key.intensity = 1.35; hemi.intensity = 1.9;   // (the picture's soft light: nearly even all round)
+    renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); draw();
     return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   }
   const pm2 = /^phone(\d+(?:\.\d+)?)$/.exec(a);
@@ -181,7 +247,7 @@ async function main() {
     const id = (q.get('who') ?? 'mateo-reyes') as CastId;
     // ?fh=<facial hair> and ?hair=<style> try another value on the same character (the beard and hair comparisons);
     // ?who=preset-<name> is one of the builder's own presets (the regression heads), &grey= its share of grey strands
-    const o = id.startsWith('preset-') ? preset(id.slice(7) as PresetName) : castPerson(id);
+    const o = id.startsWith('preset-') ? preset(id.slice(7) as PresetName) : q.get('staff') === '1' ? staffPerson(4100, CAST.findIndex((c) => c.id === id), { kind: 'polo', color: 0x2c2758, sleeve: 0.25, neck: 'collar', accent: 0xc3f23a, trousers: 0x1b1b20 }) : castPerson(id);   // (&staff=1: in Vega & Vinnie's uniform)
     if (q.get('grey')) o.look = { ...o.look, grey: Number(q.get('grey')) };
     if (q.get('fh')) o.look = { ...o.look, facialHair: q.get('fh') as typeof o.look.facialHair };
     if (q.get('hair')) o.look = { ...o.look, hair: q.get('hair') as typeof o.look.hair };
@@ -193,7 +259,8 @@ async function main() {
     if (q.get('body')) o.body = { ...o.body, ...JSON.parse(q.get('body')!) };
     if (q.get('avatar') === '1') Object.assign(o, { seed: 9900, handStep: 0.016, cleanLines: true });
     target = add(o, 0);
-    target.play('idle');
+    // (Chad's look, 2026-12-21) &still=1: the rest pose, no idle clip (the picker portraits' arms as they were rendered)
+    if (q.get('still') !== '1') target.play('idle');
   } else if (view === 'lineup') {
     CAST.forEach((c, i) => add(castPerson(c.id), (i - 2.5) * 0.85));
     camera.position.set(0, 1.0, 9.5); camera.lookAt(0, 0.9, 0);
@@ -209,7 +276,16 @@ async function main() {
   draw();
   await facesReady();
   draw();
-  window.__cast = { ready: true, shot, stats: () => rows, render: () => { draw(); return renderer.info.render; } };
+  // (Chad's look, 2026-12-21) project(points): rest-frame points on the head (the figure's own frame, as figure.ts
+  // places them) to the canvas's pixels, through the head bone's skinning as drawn (tests/chad-look.mjs: the decal's eyes
+  // under the sunglasses)
+  const project = (pts: [number, number, number][]) => {
+    const p = target ?? people[0], m = p.group.getObjectsByProperty('isSkinnedMesh', true).find((o) => o.visible && o.parent?.visible) as THREE.SkinnedMesh;
+    const hb = m.skeleton.bones.findIndex((b) => b.name === 'head');
+    const k = new THREE.Matrix4().multiplyMatrices(m.skeleton.bones[hb].matrixWorld, m.skeleton.boneInverses[hb]);
+    return pts.map(([x, y, z]) => { const v = new THREE.Vector3(x, y, z).applyMatrix4(k).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; });
+  };
+  window.__cast = { ready: true, shot, project, stats: () => rows, render: () => { draw(); return renderer.info.render; } };
 }
 window.__cast = { ready: false };
 main().catch((e) => { window.__cast = { ready: false, error: String((e as Error)?.stack ?? e) }; });

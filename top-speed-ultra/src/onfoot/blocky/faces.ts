@@ -4,12 +4,14 @@
 // wasn't sent, so his is the sheets' shared simple face, drawn here in code in the decals' style (slab brows, rounded
 // square eyes with a black rim, a big dark iris and a highlight, a small nose, a smile with curled ends).
 // One atlas for the eight: a column a character, a row an expression (0 the decal as drawn, 1 a blink, 2 talking with
-// the mouth open: both drawn over the decal in code), and a last row of plain white that the bodies' vertices sample
+// the mouth open: both drawn over the decal in code; 3 heart eyes and 4 heart eyes while talking, Chad's "Fan Club",
+// 2026-12-21: pink-red hearts with a highlight where the eyes are), and a last row of plain white that the bodies' vertices sample
 // (their colour is in the vertex colours). Each cell is the head's front face: the character's skin behind the decal,
 // with a margin of skin round it so mipmapping never reaches a neighbour. 256 px a cell: a head is about 100 to 220
 // device pixels tall on a phone in third person and in the picker, so the texels match the closest view and the mipmaps
 // carry the farther ones.
 import * as THREE from 'three';
+import { skinPaint, type Patch } from './sculpt-skin';
 import chadUrl from './decals/chad.webp';
 import chadalineUrl from './decals/chadaline.webp';
 import dannyUrl from './decals/danny-tran.webp';
@@ -22,10 +24,16 @@ export const FACE_IDS = ['mateo-reyes', 'danny-tran', 'marcus-bell', 'leila-fara
 export type FaceId = typeof FACE_IDS[number];
 /** a cell's side (px) and its margin of skin */
 export const CELL = 256, PAD = 12;
-const COLS = FACE_IDS.length, ROWS = 4, AW = COLS * CELL, AH = ROWS * CELL;
-export const EXPRESSIONS = 3;
+// (2026-12-21, heart eyes: two rows more. The atlas was 2048 x 1024, 8 MB at its top level and about 11 MB with its
+// mipmaps; it is 2048 x 1536 now, 12 MB and about 17 MB: one texture, well inside the 4096 px a phone's WebGL allows)
+const COLS = FACE_IDS.length, ROWS = 6, AW = COLS * CELL, AH = ROWS * CELL;
+export const EXPRESSIONS = 5;
+/** the expression rows: as drawn, a blink, talking, heart eyes, heart eyes while talking */
+export const ROW = { drawn: 0, blink: 1, talk: 2, hearts: 3, heartsTalk: 4 } as const;
+/** the atlas's size in pixels (the checks read it) */
+export const ATLAS_SIZE = { w: AW, h: AH };
 /** the white row's middle: where every body vertex samples */
-export const WHITE_UV: [number, number] = [0.5, 1 - (3.5 * CELL) / AH];
+export const WHITE_UV: [number, number] = [0.5, 1 - ((ROWS - 0.5) * CELL) / AH];
 /** how far down the atlas (in v) one expression row is */
 export const ROW_V = CELL / AH;
 
@@ -42,13 +50,15 @@ export function faceRect(id: FaceId): [number, number, number, number] {
  * a share of the head's height from the bottom: set from the sheets), and its eyes and mouth (the crop's own 0..1
  * coordinates, y down: measured from the image, tests' scratch decals2.py) for the blink and talk overlays.
  */
-interface Decal { url: string; aspect: number; w: number; cy: number; eyes: [number, number, number, number][]; mouth: [number, number, number, number]; lips?: [number, number] }
+interface Decal { url: string; aspect: number; w: number; cy: number; eyes: [number, number, number, number][]; mouth: [number, number, number, number]; lips?: [number, number];
+  /** full lips drawn over the decal's thin smile in every row: the upper's colour, the lower's, the line between them */
+  full?: [number, number, number] }
 const DECALS: Partial<Record<FaceId, Decal>> = {
   chad: { url: chadUrl, aspect: 414 / 512, w: 0.92, cy: 0.43, eyes: [[0.1074, 0.1787, 0.4121, 0.4662], [0.5938, 0.1787, 0.9023, 0.4662]], mouth: [0.3164, 0.628, 0.707, 0.7343] },
   chadaline: { url: chadalineUrl, aspect: 314 / 512, w: 0.9, cy: 0.47, eyes: [[0.0195, 0.2325, 0.4238, 0.5955], [0.5781, 0.2325, 0.9805, 0.5955]], mouth: [0.3242, 0.7675, 0.6777, 0.9682], lips: [0x5e1418, 0xb8312e] },
   'danny-tran': { url: dannyUrl, aspect: 292 / 512, w: 0.94, cy: 0.5, eyes: [[0.1621, 0.3425, 0.3789, 0.6678], [0.6211, 0.3425, 0.8398, 0.6678]], mouth: [0.3438, 0.8322, 0.6562, 0.9658] },
   'jas-cruz': { url: jasUrl, aspect: 313 / 512, w: 0.9, cy: 0.48, eyes: [[0.0195, 0.2524, 0.3965, 0.6454], [0.6094, 0.2524, 0.9805, 0.6454]], mouth: [0.3027, 0.8243, 0.6992, 0.9649] },
-  'kate-morgan': { url: kateUrl, aspect: 345 / 512, w: 0.9, cy: 0.47, eyes: [[0.0254, 0.2261, 0.3984, 0.6348], [0.6016, 0.2261, 0.9746, 0.6348]], mouth: [0.3027, 0.7942, 0.7012, 0.971] },
+  'kate-morgan': { url: kateUrl, aspect: 345 / 512, w: 0.9, cy: 0.47, eyes: [[0.0254, 0.2261, 0.3984, 0.6348], [0.6016, 0.2261, 0.9746, 0.6348]], mouth: [0.3027, 0.7942, 0.7012, 0.971], full: [0xbd5563, 0xd6737d, 0x5e1f2a] },
   'leila-farahani': { url: leilaUrl, aspect: 346 / 512, w: 0.9, cy: 0.47, eyes: [[0.0215, 0.2514, 0.3828, 0.6387], [0.6172, 0.2514, 0.9805, 0.6387]], mouth: [0.3086, 0.8295, 0.6875, 0.9711] },
   'marcus-bell': { url: marcusUrl, aspect: 452 / 512, w: 0.98, cy: 0.45, eyes: [[0.1621, 0.2345, 0.416, 0.4867], [0.584, 0.2345, 0.8379, 0.4867]], mouth: [0.3418, 0.677, 0.6582, 0.7522] },
 };
@@ -96,7 +106,39 @@ function talk(g: Ctx, d: Decal, r: { x: number; y: number; w: number; h: number 
   const m = d.mouth, x0 = r.x + m[0] * r.w, y0 = r.y + m[1] * r.h, x1 = r.x + m[2] * r.w, y1 = r.y + m[3] * r.h;
   const mw = x1 - x0, mh = Math.max(y1 - y0, r.w * 0.07);
   g.fillStyle = hex(skin); rrect(g, x0 - 2, y0 - 2, mw + 4, (y1 - y0) + 4, 4); g.fill();
-  openMouth(g, (x0 + x1) / 2, y0 + mh * 0.05, mw * 0.62, mh * 1.05, d.lips);
+  if (d.full) fullLips(g, (x0 + x1) / 2, y0 + mh * 0.44, mw * 0.36, mh * 0.94, d.full, true);
+  else openMouth(g, (x0 + x1) / 2, y0 + mh * 0.05, mw * 0.62, mh * 1.05, d.lips);
+}
+/** Kate's lips at rest (owner, 2026-12-21: "Bigger lips too"): the mouth's area back to skin, the full lips there */
+function smile(g: Ctx, d: Decal, r: { x: number; y: number; w: number; h: number }, skin: number) {
+  const m = d.mouth, x0 = r.x + m[0] * r.w, y0 = r.y + m[1] * r.h, mw = (m[2] - m[0]) * r.w, mh = (m[3] - m[1]) * r.h;
+  g.fillStyle = hex(skin); rrect(g, x0 - 2, y0 - 2, mw + 4, mh + 4, 4); g.fill();
+  fullLips(g, x0 + mw / 2, y0 + mh * 0.44, mw * 0.4, mh * 0.98, d.full!, false);
+}
+/** full lips round (cx, cy), half as wide as `hw` either side, `h` high: the upper with its bow, a fuller lower one with a
+ *  small highlight, a darker line between them that turns up at the corners (half a smile); `open`: the line parted, teeth
+ *  and tongue between the same two lips */
+function fullLips(g: Ctx, cx: number, cy: number, hw: number, h: number, c: [number, number, number], open: boolean) {
+  const up = cy - h * (open ? 0.18 : 0.26), X = (u: number) => cx + u * hw, Y = (v: number) => cy + v * h, low = open ? 0.86 : 0.6, top = open ? 0.56 : 0.42;
+  /** the line the lips meet on, a corner to the other; `sag` its middle */
+  const line = (sag: number, back = false) => { const a = back ? 1 : -1; g.quadraticCurveTo(X(a * -0.02), up + (Y(sag) - up) * 2, X(-a), up); };
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  // the lower lip, then the upper over it
+  g.beginPath(); g.moveTo(X(-1), up); g.bezierCurveTo(X(-0.72), Y(low * 1.12), X(-0.3), Y(low), X(0), Y(low)); g.bezierCurveTo(X(0.3), Y(low), X(0.72), Y(low * 1.12), X(1), up); g.closePath();
+  g.fillStyle = hex(c[1]); g.fill(); g.lineWidth = 1.6; g.strokeStyle = hex(c[2]); g.globalAlpha = 0.55; g.stroke(); g.globalAlpha = 1;
+  g.beginPath(); g.moveTo(X(-1), up); g.bezierCurveTo(X(-0.7), Y(-top * 0.86), X(-0.42), Y(-top * 1.12), X(-0.2), Y(-top)); g.quadraticCurveTo(X(-0.08), Y(-top * 0.94), X(0), Y(-top * 0.7));
+  g.quadraticCurveTo(X(0.08), Y(-top * 0.94), X(0.2), Y(-top)); g.bezierCurveTo(X(0.42), Y(-top * 1.12), X(0.7), Y(-top * 0.86), X(1), up); line(open ? 0.02 : 0.12, true); g.closePath();
+  g.fillStyle = hex(c[0]); g.fill(); g.globalAlpha = 0.55; g.stroke(); g.globalAlpha = 1;
+  if (open) {
+    g.beginPath(); g.moveTo(X(-0.82), up + h * 0.04); g.quadraticCurveTo(cx, Y(0.02) + (Y(0.02) - up) * 0.6, X(0.82), up + h * 0.04); g.bezierCurveTo(X(0.6), Y(0.5), X(0.3), Y(0.52), X(0), Y(0.52)); g.bezierCurveTo(X(-0.3), Y(0.52), X(-0.6), Y(0.5), X(-0.82), up + h * 0.04); g.closePath();
+    g.fillStyle = '#3a1218'; g.fill(); g.lineWidth = 2.4; g.strokeStyle = hex(c[2]); g.stroke();
+    g.save(); g.clip(); g.fillStyle = '#f6f3ee'; g.fillRect(X(-0.7), up, hw * 1.4, h * 0.27); g.fillStyle = '#c4555a'; g.beginPath(); g.ellipse(cx, Y(0.54), hw * 0.42, h * 0.17, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  } else {
+    // the line, past the corners by a touch, up
+    g.beginPath(); g.moveTo(X(-1.09), up - h * 0.1); g.lineTo(X(-1), up); line(0.12); g.lineTo(X(1.09), up - h * 0.1); g.lineWidth = 2.6; g.strokeStyle = hex(c[2]); g.stroke();
+  }
+  g.fillStyle = 'rgba(255, 236, 232, 0.8)'; g.beginPath(); g.ellipse(X(-0.22), Y(open ? 0.69 : 0.36), hw * 0.17, h * 0.045, -0.08, 0, Math.PI * 2); g.fill();
+  g.restore();
 }
 function openMouth(g: Ctx, cx: number, top: number, w: number, h: number, lips?: [number, number]) {
   g.save();
@@ -108,6 +150,34 @@ function openMouth(g: Ctx, cx: number, top: number, w: number, h: number, lips?:
   g.restore();
   g.lineJoin = 'round'; g.lineWidth = lips ? 3 : 2; g.strokeStyle = lips ? hex(lips[1]) : INK; g.stroke();
   g.restore();
+}
+
+/** a heart centred at (cx, cy), s across: pink-red, a darker rim, a small white highlight on its upper left lobe */
+function heart(g: Ctx, cx: number, cy: number, s: number) {
+  const w = s, h = s * 0.92, top = cy - h * 0.42;
+  g.save();
+  g.beginPath();
+  g.moveTo(cx, top + h * 0.26);
+  g.bezierCurveTo(cx - w * 0.06, top - h * 0.06, cx - w * 0.5, top - h * 0.04, cx - w * 0.5, top + h * 0.3);
+  g.bezierCurveTo(cx - w * 0.5, top + h * 0.6, cx - w * 0.16, top + h * 0.78, cx, top + h);
+  g.bezierCurveTo(cx + w * 0.16, top + h * 0.78, cx + w * 0.5, top + h * 0.6, cx + w * 0.5, top + h * 0.3);
+  g.bezierCurveTo(cx + w * 0.5, top - h * 0.04, cx + w * 0.06, top - h * 0.06, cx, top + h * 0.26);
+  g.closePath();
+  const gr = g.createLinearGradient(cx, top, cx, top + h);
+  gr.addColorStop(0, '#ff5a7a'); gr.addColorStop(1, '#d81e45');
+  g.fillStyle = gr; g.fill();
+  g.lineJoin = 'round'; g.lineWidth = Math.max(2, s * 0.07); g.strokeStyle = '#7a0f26'; g.stroke();
+  g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  g.beginPath(); g.ellipse(cx - w * 0.24, top + h * 0.2, w * 0.1, h * 0.07, -0.6, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+/** heart eyes over a decal: each eye's area back to skin, a heart a little larger than the eye drawn there */
+function hearts(g: Ctx, d: Decal, r: { x: number; y: number; w: number; h: number }, skin: number) {
+  for (const e of d.eyes) {
+    const x0 = r.x + e[0] * r.w, y0 = r.y + e[1] * r.h, x1 = r.x + e[2] * r.w, y1 = r.y + e[3] * r.h, ew = x1 - x0, eh = y1 - y0;
+    g.fillStyle = hex(skin); rrect(g, x0 - 1, y0 - 1, ew + 2, eh + 2, eh * 0.3); g.fill();
+    heart(g, (x0 + x1) / 2, (y0 + y1) / 2, Math.max(ew, eh) * 1.08);
+  }
 }
 
 /** Mateo: the shared simple face, drawn in the decals' style (his decal wasn't sent) */
@@ -128,6 +198,7 @@ function simpleFace(g: Ctx, cx0: number, cy0: number, aspectHead: number, row: n
   // the eyes: rounded squares with a black rim; a big dark iris toward the image's right, a round highlight
   for (const s of [-1, 1]) {
     const cx = X(s * 0.2), cy = Y(0.44), w = 0.16 * sx, h = 0.15 * sy;
+    if (row === 3 || row === 4) { heart(g, cx, cy, Math.max(w, h) * 1.15); continue; }
     if (row === 1) {
       g.strokeStyle = INK; g.lineWidth = h * 0.16;
       g.beginPath(); g.moveTo(cx - w * 0.38, cy); g.quadraticCurveTo(cx, cy + h * 0.25, cx + w * 0.38, cy); g.stroke();
@@ -143,7 +214,7 @@ function simpleFace(g: Ctx, cx0: number, cy0: number, aspectHead: number, row: n
   // a small nose, a smile with curled ends (or open, talking)
   g.strokeStyle = INK; g.lineWidth = 3.2;
   g.beginPath(); g.moveTo(X(-0.03), Y(0.3)); g.quadraticCurveTo(X(0), Y(0.285), X(0.03), Y(0.3)); g.stroke();
-  if (row === 2) openMouth(g, X(0), Y(0.22), 0.16 * sx, 0.1 * sy);
+  if (row === 2 || row === 4) openMouth(g, X(0), Y(0.22), 0.16 * sx, 0.1 * sy);
   else {
     g.lineWidth = 4;
     g.beginPath(); g.moveTo(X(-0.11), Y(0.215)); g.quadraticCurveTo(X(0), Y(0.15), X(0.11), Y(0.215)); g.stroke();
@@ -157,13 +228,30 @@ let atlas: THREE.CanvasTexture | null = null, ready: Promise<void> = Promise.res
 /** the decals drawn into the atlas (they load asynchronously; the cells are bare skin until then) */
 export const facesReady = () => ready;
 /** the shared atlas (made once, on first use); null where there is no canvas (a build worker: geometry only) */
-export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }>): THREE.CanvasTexture | null {
+export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }>, hair = 0x101013): THREE.CanvasTexture | null {
   if (atlas) return atlas;
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas'); c.width = AW; c.height = AH;
   const g = c.getContext('2d'); if (!g) return null;
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, AW, AH);
   for (const [col, id] of FACE_IDS.entries()) for (let row = 0; row < EXPRESSIONS; row++) { g.fillStyle = hex(specs[id].skin); g.fillRect(col * CELL, row * CELL, CELL, CELL); }
+  // (Chad's sculpted head's paint, in the white row beside the point the bodies sample: sculpt-skin.ts. A coarse coat at once, about a
+  // hundredth of a second, so the back of his head is never bare; then the fine one a slice at a time between frames, so that
+  // meeting the first person on foot never holds a frame)
+  const put = (p: Patch) => {
+    const d = new ImageData(p.W, p.H); d.data.set(p.rgb);
+    if (p.W === p.w) { g.putImageData(d, p.x, p.y); return; }
+    const small = document.createElement('canvas'); small.width = p.W; small.height = p.H; small.getContext('2d')!.putImageData(d, 0, 0);
+    g.imageSmoothingEnabled = true; g.drawImage(small, p.x, p.y, p.w, p.h);
+  };
+  for (const p of skinPaint(specs.chad.skin, hair, 8)) if (p) put(p);
+  const painted = (async () => {
+    let t0 = performance.now();
+    for (const p of skinPaint(specs.chad.skin, hair)) {
+      if (p) put(p);
+      if (performance.now() - t0 > 5) { await new Promise((go) => setTimeout(go)); t0 = performance.now(); }
+    }
+  })();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
@@ -179,14 +267,16 @@ export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }
         g.save(); g.beginPath(); g.rect(col * CELL, row * CELL, CELL, CELL); g.clip();
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
         g.drawImage(img, r.x, r.y, r.w, r.h);
+        if (d.full && row !== 2 && row !== 4) smile(g, d, r, specs[id].skin);
         if (row === 1) blink(g, d, r, specs[id].skin);
-        if (row === 2) talk(g, d, r, specs[id].skin);
+        if (row === 2 || row === 4) talk(g, d, r, specs[id].skin);
+        if (row === 3 || row === 4) hearts(g, d, r, specs[id].skin);
         g.restore();
       }
       t.needsUpdate = true;
     }, () => { /* a decal that fails to load leaves its cells bare skin */ });
   });
-  ready = Promise.all(jobs).then(() => { t.needsUpdate = true; });
+  ready = Promise.all([painted, ...jobs]).then(() => { t.needsUpdate = true; });
   atlas = t;
   return t;
 }

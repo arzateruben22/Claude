@@ -14,8 +14,11 @@ import type { PersonOptions } from '../people/params';
 import { LOOKS } from './spec';
 import { fitted } from '../../ultra/wardrobe/fit';
 import { signature } from '../../ultra/wardrobe/signature';
+import { clothClock, clothMaterial } from '../../ultra/wardrobe/cloth';
+import { capeOf } from '../../ultra/wardrobe/tide';
 import { layout, blockyRig, buildFigure, eyePoint, Uniform } from './figure';
-import { faceAtlas, FaceId, FACE_IDS, ROW_V } from './faces';
+import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
+import { MOUTH_V } from './sculpt-skin';
 
 /** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
 export function atlasSpecs() {
@@ -36,7 +39,10 @@ const rnd = (seed: number) => { let a = (seed * 2654435761) >>> 0 || 1; return (
 export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const t0 = performance.now();
   const uni = uniformOf(o), preview = !!o.wardrobePreview;
-  const L = fitted(LOOKS[id],uni ? undefined : o.wardrobe), y = layout(L), rig = blockyRig(L, y);
+  // (the sculpted head is the character's own: a member of the crowd drawn from him, or him in a uniform, has the light block head)
+  const own = fitted(LOOKS[id],uni ? undefined : o.wardrobe), L = own.sculpt && (uni || /:crowd$/.test(o.name ?? '')) ? { ...own, sculpt: false } : own, y = layout(L), rig = blockyRig(L, y);
+  // (an outfit's fabrics and its moving parts; nothing of it on a figure in its own clothes)
+  const cloth = L.pieces ? clothClock(/black_crown|muse_(ivory|wrap|ruby)|onyx_trousers|black_ivory|high_tide/.test(Object.values(L.pieces).join()), capeOf(y, L.pieces.top)) : null;
   const effects:ReturnType<typeof signature>[] = [];
   const sk = makeSkeleton(rig);
   const group = new THREE.Group();
@@ -60,6 +66,8 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     const mat = lodMaterial();
     mat.map = faceAtlas(atlasSpecs());
     mat.name = 'blocky';
+    if (L.fill) mat.emissive.setHex(L.fill);
+    if (cloth && g.attributes.aCloth) clothMaterial(mat, cloth.u);
     mats.push(mat);
     const m = new THREE.SkinnedMesh(g, mat);
     m.name = 'lod' + n;
@@ -81,11 +89,16 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   // ---- the face: a blink now and then, the mouth open and shut while a line is spoken, open while laughing
   const r = rnd(o.seed * 7 + 3);
   let blinkIn = 1.5 + r() * 3, blinkLeft = 0, speakLeft = 0, flapIn = 0, open = false, expr = '';
+  /** (2026-12-21, Chad's "Fan Club") heart eyes: their own switch, so they combine with talking (the mouth still
+   *  moves) and outlast any other expression set meanwhile; no blink while they're on */
+  let hearts = false;
   const setRow = (k: number) => {
     const f = faces[lod];
     if (!f) return;
     const uv = f.mesh.geometry.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i < f.verts.length; i++) uv.setY(f.verts[i], f.base[i] - k * ROW_V);
+    // (the sculpted head has a mouth, closed or open, and its eyes are behind the glasses)
+    const drop = L.sculpt ? (k === ROW.talk || k === ROW.heartsTalk ? MOUTH_V : 0) : k * ROW_V;
+    for (let i = 0; i < f.verts.length; i++) uv.setY(f.verts[i], f.base[i] - drop);
     uv.needsUpdate = true;
     row = k;
   };
@@ -97,21 +110,27 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
       speakLeft -= dt; flapIn -= dt;
       if (flapIn <= 0) { open = !open; flapIn = open ? 0.09 + r() * 0.12 : 0.06 + r() * 0.1; }
     } else open = expr === 'laugh';
-    const k = blinkLeft > 0 ? 1 : open ? 2 : 0;
+    const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : blinkLeft > 0 ? ROW.blink : open ? ROW.talk : ROW.drawn;
     if (k !== row) setRow(k);
   };
 
   const p: Person = {
     group, options: o, rig,
-    setExpression(name) { expr = name; if (name === 'laugh') anim.play('laugh'); },
+    setExpression(name, w = 1) {
+      if (name === 'hearts') { hearts = w > 0.05; group.userData.hearts = hearts; return; }
+      expr = name; if (name === 'laugh') anim.play('laugh');
+    },
     say(_line, seconds) { speakLeft = Math.max(0, seconds); flapIn = 0; },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
     dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); },
+    rising() { return anim.transit === 2; },
+    seated() { return anim.transit ? 1 : anim.seated; },
     update(dt) {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
       face(dt);
+      cloth?.tick(dt, group.position, anim.transit ? 1 : anim.seated, anim.seated);
     },
     signature(visible,elapsedMs) {
       for (let n=0;n<effects.length;n++) {

@@ -5,6 +5,7 @@
 import type { CrowdLevel } from './clock';
 import type { View } from './player';
 import type { Counter, ItemId } from './items';
+import { clearGlass, setClearGlass } from '../../ui/chatGlass';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -28,12 +29,24 @@ export class Hud {
   onReply: (i: 0 | 1) => void = () => {};
   /** the "Type your own" chip */
   onType: () => void = () => {};
+  /** (owner, 2026-12-21) the talk panel closed (its x, or Escape): "not now", as no reply or walking away */
+  onDismiss: () => void = () => {};
   onOrderPick: (id: ItemId) => void = () => {};
   onOrderClose: () => void = () => {};
   paused = false;
   orderOpen = false;
   private capEl = $('caption'); private capT = 0;
   private chipsEl = $('chips');
+  /** (owner, 2026-12-21) the talk panel: who speaks, their line, the default answer and "Type your own", in one block */
+  private talkEl = document.getElementById('talkPanel');
+  /** which of the two is the slab of glass now (src/ui/chatGlass.css): the talk panel, or the caption on its own */
+  private glass() { const t = this.repliesShown; this.talkEl?.classList.toggle('cg-glass', t); this.capEl.classList.toggle('cg-glass', !t); }
+  /** the slab the HUD has up now, one blur over the live picture: the talk panel, or the typing box in its place (1 or 0) */
+  get slab() { const r = this.root.classList; return this.repliesShown || r.contains('typing') || r.contains('chatting') ? 1 : 0; }
+  /** the caption on its own is on the screen: a slab too (not while its line's bubble is up, nor inside the talk panel) */
+  get captionAlone() { const c = this.capEl.classList; return !this.repliesShown && c.contains('on') && !c.contains('bubbled'); }
+  /** every slab on the HUD now. The speech bubbles keep to what is left of three (chatGlass.css, rule 5) */
+  get slabs() { return this.slab + (this.captionAlone ? 1 : 0); }
   private status2 = $('status2'); private status2Text = $('status2Text'); private statusP = -1;
   private orderItems: ItemId[] = [];
 
@@ -58,6 +71,10 @@ export class Hud {
     $('day').addEventListener('change', setClock);
     $('hour').addEventListener('input', setClock);
     $('segMotion').addEventListener('click', (e) => { const m = (e.target as HTMLElement).dataset.m; if (m) this.onMotion(m === 'reduced'); });
+    // "Clear glass" (chatGlass.ts): the chat boxes see-through, or solid and dark; one choice for the game and both pages
+    const glassNow = (on: boolean) => { for (const b of $('segGlass').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.g === 'on') === on)); };
+    $('segGlass').addEventListener('click', (e) => { const g = (e.target as HTMLElement).dataset.g; if (g) { setClearGlass(g === 'on'); glassNow(g === 'on'); } });
+    glassNow(clearGlass()); this.glass();
     // (a page with pages inside its pause sheet, the bar's settings, takes Escape first: back to the sheet's first page)
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && (this.paused || $('about').classList.contains('on'))) { e.stopPropagation(); if (this.paused && this.escapePause()) return; if (this.paused) this.pause(false); else this.sheet('about', false); } }, true);
     // the order sheet: an item button orders it; "Not now", the backdrop or Escape closes it; 1 to 5 on a keyboard
@@ -65,8 +82,10 @@ export class Hud {
     $('menuItems').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.dataset.item) this.onOrderPick(b.dataset.item as ItemId); });
     order.querySelector('[data-close]')!.addEventListener('click', () => this.onOrderClose());
     order.addEventListener('click', (e) => { if (e.target === order) this.onOrderClose(); });
-    // reply chips (1 and 2 on a keyboard)
+    // the talk panel (owner, 2026-12-21): the default answer (1 on a keyboard), "Type your own" (2), and the close
+    // (Escape): one answer offered; declining is closing it or walking away
     this.chipsEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.dataset.r) this.onReply(Number(b.dataset.r) as 0 | 1); else if (b?.dataset.type !== undefined) this.onType(); });
+    document.getElementById('talkClose')?.addEventListener('click', () => this.onDismiss());
     addEventListener('keydown', (e) => {
       if (this.orderOpen) {
         if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); this.onOrderClose(); return; }
@@ -74,7 +93,8 @@ export class Hud {
         return;
       }
       if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;   // typing in the chat box
-      if (this.chipsEl.classList.contains('on') && !this.paused && (e.key === '1' || e.key === '2')) { e.preventDefault(); this.onReply(e.key === '1' ? 0 : 1); }
+      if (this.chipsEl.classList.contains('on') && !this.paused && (e.key === '1' || e.key === '2')) { e.preventDefault(); if (e.key === '1') this.onReply(0); else this.onType(); }
+      else if (this.chipsEl.classList.contains('on') && !this.paused && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.onDismiss(); }
     }, true);
   }
 
@@ -112,15 +132,27 @@ export class Hud {
   caption(who: string | null, text: string, seconds = 3) {
     if (!who) { this.capEl.classList.remove('on'); this.capT = 0; return; }
     this.capEl.innerHTML = '';
-    const b = document.createElement('b'); b.textContent = who; this.capEl.append(b, document.createTextNode(text));
+    const b = document.createElement('b'); b.className = 'cg-name'; b.textContent = who; this.capEl.append(b, document.createTextNode(text));
     this.capEl.classList.add('on'); this.capT = seconds;
   }
   get captionText() { return this.capEl.classList.contains('on') ? this.capEl.textContent ?? '' : ''; }
-  /** the two reply chips (null hides them) */
+  /**
+   * A question waiting on you (null: none). (owner, 2026-12-21: "Make the talking menu / navigation more organized and
+   * only have one option to give a default answer and the other option to type your own text") The engines still offer
+   * two lines (the second is their "not now"); the panel shows only the first, the default, beside "Type your own" and a
+   * close. Closing it, Escape, walking away or waiting runs the engines' own "not now". The line they said stays in
+   * the panel while it waits (the caption is held, not timed out).
+   */
   replies(r: [string, string] | null) {
     this.chipsEl.classList.toggle('on', !!r);
-    if (!r) return;
-    r.forEach((t, i) => { const b = $<HTMLButtonElement>('reply' + i); b.innerHTML = ''; const k = document.createElement('small'); k.textContent = coarseHint() ? 'Reply' : `Reply · ${i + 1}`; b.append(k, document.createTextNode(t)); b.setAttribute('aria-label', 'Reply: ' + t); });
+    this.talkEl?.classList.toggle('on', !!r); this.glass();
+    if (!r) { if (this.capT <= 0) this.capEl.classList.remove('on'); return; }
+    const b = $<HTMLButtonElement>('reply0'); b.innerHTML = '';
+    const k = document.createElement('small'); k.textContent = coarseHint() ? 'Answer' : 'Answer · 1';
+    b.append(k, document.createTextNode(r[0])); b.setAttribute('aria-label', 'Answer: ' + r[0]);
+    const r1 = document.getElementById('reply1'); if (r1) { r1.hidden = true; r1.textContent = r[1]; }
+    const ty = document.getElementById('replyType');
+    if (ty) { const sm = ty.querySelector('small'); if (sm) sm.textContent = coarseHint() ? 'Or' : 'Or · 2'; }
   }
   /** the chat box is up: the chips step aside */
   typing(on: boolean) { this.root.classList.toggle('typing', on); }
@@ -166,7 +198,8 @@ export class Hud {
   fadeHint() { this.hintEl.style.opacity = '0'; setTimeout(() => { this.hintEl.style.display = 'none'; }, document.body.classList.contains('rm') ? 0 : 650); }
   tick(dt: number) {
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { this.toastEl.classList.remove('on'); this.lastToast = ''; } }
-    if (this.capT > 0) { this.capT -= dt; if (this.capT <= 0) this.capEl.classList.remove('on'); }
+    // (a question's line stays up in the talk panel until it's answered or let go)
+    if (this.capT > 0) { this.capT -= dt; if (this.capT <= 0 && !this.repliesShown) this.capEl.classList.remove('on'); }
   }
   get toastText() { return this.toastEl.classList.contains('on') ? this.toastEl.textContent ?? '' : ''; }
 }

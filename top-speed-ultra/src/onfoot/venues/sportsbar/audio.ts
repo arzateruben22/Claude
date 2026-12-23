@@ -9,8 +9,9 @@
 //   The games    pool clicks by modal synthesis (2 to 4 kHz partials, 30 ms), cushion thuds, the pocket's drop; the
 //                dart's thunk (low-passed noise and a cork resonance); the puck's slide (a noise sweep) and its clack
 //   The bar      a glass clink (inharmonic partials) when your drink arrives, the pass bell when your food does
-//   Music        the jukebox plays the game's own code-composed KFWY 96.9 (src/game/audio/Radio.ts) through a speaker
-//                filter, while open; louder on dance nights
+//   Music        the jukebox plays the bar's own house track, "Halftime Strut" (engine/venue-music.ts; owner,
+//                2026-12-21: "a different track for Vega and vinnies"; it replaced KFWY 96.9 here so one music plays,
+//                not two), through a speaker filter, while open; louder on dance nights
 //   Outside      the I-5's hum (low-passed pink noise) from the nearest point of its carriageways, rising on the patio
 //   Interface    a chime for a moodlet, the rising spark for tokens earned
 // Space: a code-made impulse response (0.8 s of decaying, low-passed noise) inside; the patio is drier. Voices: at most
@@ -20,7 +21,7 @@
 // Not built (written up in the handoff): the fryer and the ice scoop, the substation's transformer hum, car doors in
 // the lot, the "ooh" and the menus' ticks.
 import * as THREE from 'three';
-import { Radio } from '../../../game/audio/Radio';
+import { VenueMusic } from '../../engine/venue-music';
 import type { Quality } from '../../engine/mats';
 import type { Frame } from '../../engine/frame';
 import type { BarLife } from './life';
@@ -59,7 +60,7 @@ export class BarAudio {
   private pink!: AudioBuffer;
   private murmur: Murmur[] = [];
   private bc!: { osc: OscillatorNode; f1: BiquadFilterNode; f2: BiquadFilterNode; gate: GainNode; level: GainNode; p: PannerNode; next: number };
-  private juke!: { gain: GainNode; lp: BiquadFilterNode; p: PannerNode; radio: Radio; on: boolean };
+  private juke!: { gain: GainNode; lp: BiquadFilterNode; p: PannerNode; tune: VenueMusic; on: boolean };
   private hum!: { gain: GainNode; p: PannerNode };
   private panners: PannerNode[] = [];
   private analysers = {} as Record<Bus | 'master', AnalyserNode>;
@@ -170,8 +171,7 @@ export class BarAudio {
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1300; pk.gain.value = 4;
       const gain = ctx.createGain(); gain.gain.value = 0; const p = this.panner(ctx, 3, 0.9); p.positionX.value = x; p.positionY.value = 1.1; p.positionZ.value = z;
       inp.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(gain); gain.connect(p); p.connect(this.bus.music);
-      const radio = new Radio(() => this.ctx, () => inp, () => this.noise);
-      this.juke = { gain, lp, p, radio, on: false };
+      this.juke = { gain, lp, p, tune: new VenueMusic(ctx, inp, 'bar'), on: false };
     }
     // the freeway's hum
     {
@@ -254,9 +254,9 @@ export class BarAudio {
       const g = this.bc.gate.gain; g.cancelScheduledValues(now); g.setTargetAtTime(1, now, 0.012); g.setTargetAtTime(0, now + len, 0.03);
       this.bc.next = now + len + gap;
     }
-    // the jukebox: KFWY while open; louder on dance nights
+    // the jukebox: the house track while open (fading in over 2 s); louder on dance nights
     const wantJuke = open;
-    if (wantJuke !== this.juke.on) { this.juke.on = wantJuke; if (wantJuke) this.juke.radio.tune(1); else this.juke.radio.stop(); }
+    if (wantJuke !== this.juke.on) { this.juke.on = wantJuke; if (wantJuke) this.juke.tune.start(2); else this.juke.tune.stop(1.5); }
     // Outside, the doorway nearest the listener lets the treble and the beat through.
     // Ease both over the threshold without playing a second copy of the music.
     let leak = 1;
@@ -366,11 +366,12 @@ export class BarAudio {
     if (this.pre) { void this.pre.close().catch(() => { /* closed */ }); this.pre = null; }
     const ctx = this.ctx;
     if (ctx) {
-      try { this.juke?.radio.stop(); } catch { /* already stopped */ }
+      try { this.juke?.tune.stop(0.6); } catch { /* already stopped */ }
       for (const m of this.murmur) { try { m.src.stop(); } catch { /* not started */ } }
       try { this.bc?.osc.stop(); } catch { /* not started */ }
       for (const v of this.active) { try { v.g.disconnect(); } catch { /* gone */ } }
-      void ctx.close().catch(() => { /* closed */ });
+      // (back in the car: the house track fades out first, then the context goes)
+      setTimeout(() => void ctx.close().catch(() => { /* closed */ }), 700);
     }
     this.ctx = null; this.h = null;
     this.murmur = []; this.active = []; this.panners = []; this.voices = 0;
@@ -386,7 +387,7 @@ export class BarAudio {
     return {
       on: !!this.ctx, state: this.ctx?.state ?? 'not started', sampleRate: this.ctx?.sampleRate ?? 0, panning: this.model, cap: VOICE_CAP[q], beds: BEDS, voices: this.voices, maxVoices: this.maxVoices, dropped: this.dropped, droppedBy: { ...this.droppedBy }, stolen: this.stolen,
       played: { ...this.played }, mix: { ...this.mix }, heads: this.heads, excite: +this.excite.toFixed(3), murmur: this.murmur.map((m) => +m.g.gain.value.toFixed(4)),
-      broadcast: this.bc ? +this.bc.level.gain.value.toFixed(4) : 0, jukebox: this.juke ? { on: this.juke.on, station: this.juke.radio.current?.call ?? null, gain: +this.juke.gain.gain.value.toFixed(3) } : null,
+      broadcast: this.bc ? +this.bc.level.gain.value.toFixed(4) : 0, jukebox: this.juke ? { on: this.juke.on, station: this.juke.tune.playing ? this.juke.tune.style.name : null, music: this.juke.tune.report(), gain: +this.juke.gain.gain.value.toFixed(3) } : null,
       freeway: this.hum ? +this.hum.gain.gain.value.toFixed(3) : 0, wet: this.wet ? +this.wet.gain.value.toFixed(3) : 0, levels: this.ctx ? this.levels() : null,
     };
   }

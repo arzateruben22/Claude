@@ -8,6 +8,8 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as T from '../textures';
 import { fbm2, clamp, lerp, smoothstep } from '../util';
+import { FilmFog, FilmSky } from './FilmSky';
+import { FilmHills } from './FilmHills';
 
 export type TimeOfDay = 'live' | 'sunrise' | 'day' | 'sunset' | 'night';
 export type Weather = 'clear' | 'cloudy' | 'rain' | 'fog' | 'mist' | 'changing';
@@ -50,6 +52,7 @@ const WX: Record<Sky5,{ turb: number; sun: number; sky: number; cloud: number; c
 
 // the light under an overcast sky: a near-neutral, slightly cool sky light, a grey ground bounce, a cool sun. Red sits
 // a touch above green in each: the asphalt and concrete maps lean green and went cyan under a plain cool light.
+const GOLDEN_FILL = new THREE.Color(0xffc489);
 const OVERCAST_SKY = new THREE.Color(0.88, 0.86, 0.93), OVERCAST_GROUND = new THREE.Color(0.44, 0.42, 0.45), OVERCAST_SUN = new THREE.Color(0.93, 0.93, 1);
 // (freeway pass 4) the environment map at night, for the game (Environment.nightLights): its ground by day, the tan
 // it always was; at night a dark neutral grey (a tenth of a mid grey: the lit road and verge, not a sunlit tan); and
@@ -58,6 +61,10 @@ const ENV_GROUND = new THREE.Color(0x8a8070);
 const ENV_GROUND_NIGHT = new THREE.Color(0x818181).multiplyScalar(0.1);
 const ENV_LAMP = new THREE.Color(1, 0.86, 0.66), ENV_LAMP_I = 6;
 
+// red, green and blue in one 32-bit word (R11F_G11F_B10F), where the device can draw into it
+
+export const packFloats = (r: THREE.WebGLRenderer) => r.capabilities.isWebGL2 && r.extensions.has('EXT_color_buffer_float');
+export const packed = (t: THREE.Texture) => { const x = t as unknown as { internalFormat: string; format: string }; x.internalFormat = 'R11F_G11F_B10F'; x.format = 'RGB'; };
 interface State { alt: number; az: number; turb: number; sun: number; sky: number; cloud: number; cloudDark: number; fogNear: number; fogFar: number; haze: THREE.Color; wet: number; grip: number }
 
 export class Environment {
@@ -94,6 +101,11 @@ export class Environment {
   private renderer: THREE.WebGLRenderer;
   private envSky: Sky;
   private envScene = new THREE.Scene();
+  private envSkies = new THREE.Group();
+  /** (the Ultra leap, 2026-12-22) High's and Ultra's own sky, light and haze (FilmSky): null on every other look */
+  film: FilmSky | null = null;
+  /** and their own far ranges (FilmHills), a child of `mountains`, drawn over it by day in its place */
+  hills: FilmHills | null = null;
   // (freeway pass 4) the environment map's ground, and its street lamps at night (apply(), when nightLights is on)
   private envGround = new THREE.MeshBasicMaterial({ color: ENV_GROUND });
   private envLampMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
@@ -103,7 +115,7 @@ export class Environment {
   get lampRing(): THREE.Mesh { return this.envLamps; }
   /** the environment map's own sky (brighter than the visible one under cloud: see apply): the probe's backdrop, so
    *  the car is lit from the same sky as everything that takes the sky map */
-  get mapSky(): THREE.Object3D { return this.envSky; }
+  get mapSky(): THREE.Object3D { return this.envSkies; }
   /** the rain's streaks (they ride with the main camera: left out of the probe's faces), or null in the dry */
   get rainLines(): THREE.Object3D | null { return this.rain; }
   // (freeway pass 4) the game turns this on (Game): the environment map's ground darkens after dark and the street
@@ -132,7 +144,7 @@ export class Environment {
     tameSky(this.sky, 0.36);
     scene.add(this.sky);
     this.envSky = new Sky(); this.envSky.scale.setScalar(900); tameSky(this.envSky, 0.36);
-    this.envScene.add(this.envSky);
+    this.envSkies.add(this.envSky); this.envScene.add(this.envSkies);
     const ground = new THREE.Mesh(new THREE.CircleGeometry(800, 32), this.envGround);
     ground.rotation.x = -Math.PI / 2; ground.position.y = -2; this.envScene.add(ground);
     // (freeway pass 4) the lamps: two rings of small discs facing the centre, 50 m out (inside the PMREM's 100 m far
@@ -267,10 +279,36 @@ export class Environment {
     this.apply();
   }
 
+  /** the film sky on or off (Game.applyQuality: the presets with post). Off lets go everything it holds. */
+  setFilm(on: boolean) {
+    if (on === !!this.film) return;
+    const f = this.scene.fog as THREE.Fog;
+    if (on) {
+      const s = this.film = new FilmSky(this.renderer);
+      this.scene.add(s.mesh); this.envSkies.add(s.map); s.map.scale.setScalar(150);
+      this.hills = new FilmHills(this.renderer, this.ridge, (s.mesh.material as THREE.ShaderMaterial).uniforms); this.mountains.add(this.hills.mesh);
+      this.scene.fog = new FilmFog(f.color.clone(), f.near, f.far);
+    } else {
+      const s = this.film!; s.release(); s.mesh.removeFromParent(); s.map.removeFromParent();
+      (s.mesh.material as THREE.Material).dispose(); (s.map.material as THREE.Material).dispose(); s.mesh.geometry.dispose();
+      this.hills!.dispose(); this.hills = null; (this.mountains.material as THREE.Material).visible = (this.mountains.material as THREE.Material).depthWrite = true;
+      this.film = null;
+      this.scene.fog = new THREE.Fog(f.color.clone(), f.near, f.far);
+    }
+    this.pm?.dispose(); this.pm = null;                 // (its targets' format is the look's: reflectionFilter)
+    this.sky.visible = this.envSky.visible = this.clouds.visible = true;
+    this.apply(); this.envDirty = true; this.envT = 0;
+  }
+
   // how much rain is on the road (0..1), and the grip that leaves
   get wet() { return this.cur.wet; }
   get grip() { return this.cur.grip; }
-  get daylight() { return smoothstep(-0.1, 0.14, this.cur.alt); }
+  // During civil twilight the western sky still lights the plaza. Previously the moon took
+  // over at +1.15 degrees, while the winter sun was still above the Anaheim horizon.
+  private ambientDay(alt: number) {
+    return this.venue ? smoothstep(-0.105, 0.044, alt) : smoothstep(-0.1, 0.14, alt);
+  }
+  get daylight() { return this.ambientDay(this.cur.alt); }
   get visibility() { return this.cur.fogFar; }
   // how dark the weather's cloud is (clear 0, mist 0.15, fog 0.3, cloudy 0.5, rain 0.65): the Retro sky's rain cloud
   get cloudDark() { return this.cur.cloudDark; }
@@ -318,7 +356,7 @@ export class Environment {
     if (this.time === 'live') { const p = sunPosition(now); alt = p.alt; az = p.az; }
     else { const p = PRESETS[this.time]; alt = (p.alt * Math.PI) / 180; az = (p.az * Math.PI) / 180; }
     // the haze: blue by day, gold at the ends of the day, deep blue at night, greyed by the weather
-    const day = smoothstep(-0.1, 0.14, alt), golden = smoothstep(0.35, 0.02, alt) * day;
+    const day = this.ambientDay(alt), golden = smoothstep(0.35, 0.02, alt) * day;
     const haze = new THREE.Color(w.haze);
     haze.lerp(new THREE.Color(az < Math.PI ? 0xe2b896 : 0xe0a07c), golden * 0.55 * (w.sun > 0.5 ? 1 : 0.4));
     haze.lerp(new THREE.Color(0x0b111c), 1 - day);
@@ -349,6 +387,7 @@ export class Environment {
       this.envGround.color.copy(ENV_GROUND).multiplyScalar(0.03 + 0.97 * this.daylight ** 1.5);
       this.envDirty = true;
     }
+    if (this.film?.tick(dt)) this.envDirty = true;
     this.envT -= dt;
     if (this.envDirty && this.envT <= 0) { this.envT = 4; this.envDirty = false; this.rebuildEnv(); }
   }
@@ -365,6 +404,8 @@ export class Environment {
     this.cityAmount = amount; this.cityColour.copy(colour);
     this.apply();
   }
+  /** the weather's own fog distances, before Game draws them in over Anaheim */
+  openNear = 1; openFar = 1000;
   private apply() {
     const c = this.cur, day = this.daylight;
     dirFrom(c.alt, c.az, this.sunDir);
@@ -416,20 +457,26 @@ export class Environment {
     const low = 1 - smoothstep(0.05, 0.6, c.alt);
     if (day > 0.02) {
       this.sun.color.setRGB(1, lerp(0.95, 0.66, low), lerp(0.86, 0.42, low)).lerp(OVERCAST_SUN, overcast);
-      this.sun.intensity = 3.1 * lerp(c.sun, direct, day) * smoothstep(-0.02, 0.12, c.alt);
+      const beam = this.venue ? smoothstep(-0.015, 0.035, c.alt) : smoothstep(-0.02, 0.12, c.alt);
+      this.sun.intensity = 3.1 * lerp(c.sun, direct, day) * beam;
     }
     const moon = 1 - day;
     if (moon > 0.5) { this.sun.color.setRGB(0.55, 0.66, 1); this.sun.intensity = 0.32 * c.sun + 0.08; dirFrom(0.7, 2.8, this.sunDir); }
     this.hemi.color.setRGB(lerp(0.12, 0.74, day), lerp(0.16, 0.82, day), lerp(0.28, 0.93, day)).lerp(OVERCAST_SKY, overcast);
     this.hemi.groundColor.setRGB(lerp(0.03, 0.48, day), lerp(0.03, 0.42, day), lerp(0.04, 0.33, day)).lerp(OVERCAST_GROUND, overcast);
     this.hemi.intensity = lerp(0.25, 0.55, day) * (1 + (1 - c.sun) * lerp(0.15, 1.6 * c.sky, day)) * (1 - 0.2 * deck);
+    if (this.venue) {
+      const gold = day * (1 - smoothstep(0.03, 0.19, c.alt)) * c.sun;
+      this.hemi.color.lerp(GOLDEN_FILL, gold * 0.78);
+      this.hemi.intensity *= 1 + 1.65 * gold;
+    }
     const fog = this.scene.fog as THREE.Fog;
     fog.color.copy(c.haze); (this.scene.background as THREE.Color).copy(c.haze);
     // (Anaheim neon pass 2) over the district after dark the haze is the city's own light, a deep blue-violet, not
     // the freeway's near black: the fog the tiles fade into, the sky's low glow and Retro's horizon band all follow
     if (this.cityAmount > 0) { fog.color.lerp(this.cityColour, this.cityAmount); (this.scene.background as THREE.Color).copy(fog.color); }
-    fog.near = Math.min(c.fogNear, this.farPlane * 0.12);
-    fog.far = Math.max(fog.near + 60, this.farPlane * 0.92 * c.fogFar);
+    fog.near = this.openNear = Math.min(c.fogNear, this.farPlane * 0.12);
+    fog.far = this.openFar = Math.max(fog.near + 60, this.farPlane * 0.92 * c.fogFar);
     // the cloud deck: under cloud its undersides go a mid grey against the bright haze and the dome flattens, so the
     // deck comes down toward the horizon as a real one does (clear keeps its high, fading fair-weather cloud). The
     // rim fades out through the texture's own edge and the world draws over the dome, so nothing shows at the join.
@@ -467,6 +514,29 @@ export class Environment {
     // exposure set for the outside: under cloud the camera opens up a little, as a real one would, so the sky
     // reads bright and the road mid-grey while the cockpit stays the darker thing in frame
     this.renderer.toneMappingExposure = lerp(1.25, 0.92, day) * (1 + 0.2 * overcast * c.sky);
+    if (this.film) this.applyFilm(this.film);
+  }
+
+  // (the Ultra leap) over the light set above, by how much of the day is the film sky's: after dark nothing here applies
+  private filmHaze = new THREE.Color();
+  private townK = 0;
+  /** how far into Anaheim's streets the car is, 0..1 (Game): the film haze there */
+  set town(k: number) { if (this.film && Math.abs(k - this.townK) > 0.02 || (k !== this.townK && (k === 0 || k === 1))) { this.townK = k; if (this.film) this.apply(); } }
+  private applyFilm(f: FilmSky) {
+    const c = this.cur, fog = this.scene.fog as THREE.Fog, haze = this.filmHaze.copy(c.haze);
+    f.set(c, this.sunDir, haze, this.cityColour, this.cityAmount, this.townK);
+    const k = f.k, L = f.light;
+    // the film's ranges over the old ring; once they are whole it is not drawn (a mesh with a hidden material still draws its children)
+    this.hills!.set(k, L, smoothstep(1, 0.4, c.fogFar)); this.hills!.mesh.renderOrder = this.townK > 0 || this.cityAmount > 0 ? -1 : 50;
+    const old = this.mountains.material as THREE.Material; old.visible = !f.whole; old.depthWrite = k <= 0.002;     // (while both are drawn the old one is a backdrop: its nearer line must not cut the new ranges)
+    if (k <= 0.002) { this.sky.visible = this.envSky.visible = this.clouds.visible = true; return; }
+    fog.color.lerp(haze, k); (this.scene.background as THREE.Color).copy(fog.color);
+    if (this.daylight > 0.5) {
+      this.sun.color.lerp(L.sun, k); this.sun.intensity = lerp(this.sun.intensity, L.sunI, k);
+    }
+    this.hemi.color.lerp(L.sky, k); this.hemi.groundColor.lerp(L.ground, k); this.hemi.intensity = lerp(this.hemi.intensity, L.hemi, k);
+    (this.mountains.material as THREE.MeshBasicMaterial).color.lerp(this.filmHaze.copy(haze).lerp(L.mid, 0.55).multiplyScalar(0.8), k);
+    this.sky.visible = this.envSky.visible = this.clouds.visible = !f.whole;
   }
 
   // One generator for the session (2026-11-24, the Ultra warm-up's measurements): a new generator each rebuild compiled
@@ -479,11 +549,28 @@ export class Environment {
   private pm: THREE.PMREMGenerator | null = null;
   // The driving probe and sky use the same 256-face filter, sequentially
   // on this renderer. Each owns its output, only the scratch target is shared.
-  reflectionFilter() { return this.pm ??= new THREE.PMREMGenerator(this.renderer); }
+  reflectionFilter() {
+    if (this.pm) return this.pm;
+    const pm = this.pm = new THREE.PMREMGenerator(this.renderer);
+    // (the Ultra leap) three colours in one 32-bit word instead of four half floats: the maps have no use for alpha, and
+    // the three alive while driving take 9 MB, not 18 (what pays for the clouds' panorama)
+    if (this.film && packFloats(this.renderer)) {
+      const own = pm as unknown as { _allocateTargets(): THREE.WebGLRenderTarget; _pingPongRenderTarget: THREE.WebGLRenderTarget | null }, make = own._allocateTargets.bind(pm);
+      own._allocateTargets = () => { const t = make(); packed(t.texture); if (own._pingPongRenderTarget) packed(own._pingPongRenderTarget.texture); return t; };
+    }
+    return pm;
+  }
   private pmKeep: THREE.MeshBasicMaterial | null = null;
   // the environment map now if the sky has moved since it was made (the warm-up: behind the loading screen, not on
   // the run's first seconds)
-  flushEnv() { if (this.envDirty || !this.envTex) { this.envDirty = false; this.envT = 4; this.rebuildEnv(); } }
+  // `quick` (back from a walk): never the clouds in one go. Those already drawn, if for a sun a little lower, do, and the drive's own frames bring them up to it
+  flushEnv(quick = false) {
+    this.hills?.unpark();
+    if (!quick && this.film?.tick(0, Infinity)) this.envDirty = true;
+    if (this.envDirty || !this.envTex) { this.envDirty = false; this.envT = 4; this.rebuildEnv(); }
+  }
+  /** the film sky's share of the loading screen, a little between breaths (the rest of flushEnv is then short) */
+  async warmSky(breathe: () => Promise<void>, stop: () => boolean) { if (await this.film?.warm(breathe, stop)) this.envDirty = true; }
   private rebuildEnv() {
     const r = this.renderer;
     if (!this.pmKeep) {
@@ -513,6 +600,7 @@ export class Environment {
     const from = this.envTex;
     this.envDirty = false; this.envT = 4;
     this.envRT = null; this.envTex = null;
+    this.film?.release(true); this.hills?.restore();      // (Game.skyBack makes the clouds again, a few slices at a time: all at once is a stall on a phone that has just run short)
     this.pm = null; this.pmKeep = null;    // (their GPU side went with the old context: made again on the new one)
     this.rebuildEnv();
     return { from, to: this.envTex! };
@@ -521,6 +609,7 @@ export class Environment {
   // The walking page has its own sky. Keep the CPU scene and rebuild the
   // driving sky map once, before the next visible drive frame.
   parkSky() {
+    this.film?.park(); this.hills?.park();
     this.scene.environment = null;
     this.envRT?.dispose(); this.envRT = null; this.envTex = null;
     // Free the filter's 6 MiB scratch target but keep the generator itself.
@@ -606,6 +695,7 @@ export class Environment {
     this.clouds.position.set(cp.x, cp.y + this.clouds.scale.x * 5200 * CLOUD_DROP, cp.z);
     this.clouds.rotation.y = time * 0.002;
     this.mountains.position.set(cp.x, cp.y - this.farPlane * 0.01, cp.z);
+    this.film?.follow(cp, this.farPlane, time);
     this.stars.position.copy(cp);
     (this.stars.material as THREE.ShaderMaterial).uniforms.uPR.value = this.renderer.getPixelRatio();
     this.updateFlare(camera);
@@ -626,7 +716,8 @@ export class Environment {
     if (n < 1) return -1;
     let a = Math.atan2(-Math.cos(az), Math.sin(az)); if (a < 0) a += Math.PI * 2;      // the ring's own parameter
     const f = (a / (Math.PI * 2)) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i;
-    const h = this.ridge[i] * (1 - t) + this.ridge[i + 1] * t;
+    let h = this.ridge[i] * (1 - t) + this.ridge[i + 1] * t;
+    if (this.hills?.mesh.visible) h = this.hills.crest(f / n, h);
     // the ring is scaled by far * 0.8 / 4200 and sits far * 0.01 below the camera
     return Math.atan2(h - 0.01 * 4200 / 0.8, 4200);
   }
@@ -667,7 +758,7 @@ export class Environment {
     for (const f of this.flareEls) {
       const s = 1 - 2 * f.d;
       f.mesh.position.set(nx * s * aspect, ny * s, 0);
-      f.mat.color.copy(f.base).multiplyScalar(vis * f.gain);
+      f.mat.color.copy(f.base).multiplyScalar(vis * f.gain * (this.film ? (f.d === 0 ? 0.32 : 0.16) : 1));   // (the film sky has its own bright air round the sun)
     }
   }
 

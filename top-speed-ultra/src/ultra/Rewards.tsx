@@ -4,9 +4,9 @@ import {IOS_APP} from '../platform';
 import {CONFIG} from '../store/config';
 import {onUltra,previewUltra} from './bridge';
 import {authority,funnel} from './authority';
-import {checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
-import {allowedCases,available,BUNDLES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
-  GOALS,GUARANTEE,item,ITEMS,PASS,price,PRODUCTS,quote,SEASON,SEASON_END,seasonActive,topUp,
+import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
+import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
+  GOALS,GUARANTEE,item,ITEMS,PASS,POOL,price,PRODUCTS,quote,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
   type Goal,type Intent,type Item,type Ledger,type Product} from './rules';
 import {FinishPreview} from './FinishPreview';
 import closed from './after-hours-closed.webp';
@@ -18,44 +18,152 @@ import './rewards.css';
 
 import {NightDrive,ClubCrest,WalletGem} from './WalletArt';
 import {Rarity} from './Rarity';
+import {isOutfit} from './wardrobe/outfits';
+import {FitStage} from '../ui/FitStage';
+import {playableCharacter} from '../game/castPack';
+import {closestCharacter} from '../onfoot/cast';
+import {SKINS} from '../game/drivers';
+import {loadSettings} from '../game/settings';
 import {rememberReward,rewardTabs as tabs,type RewardRoute} from './returnRoute';
 type Tab=typeof tabs[number];
 type Review={action:Intent;label:string;rev:number;cost:number;product?:Product};
 const dollars=(c:number)=>'$'+(c/100).toFixed(2);
+const amount=(n:number)=>n.toLocaleString('en-US');
 const gems=(n:number)=>n.toLocaleString('en-US')+' gems · ≈'+dollars(n);
 const pt=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Los_Angeles'});
 const goalList=Object.keys(GOALS) as Goal[];
+// a car's power and top speed as its garage card has them (cars.ts figures(), worked out from the physics): "819 hp, 232 mph"
+// stood here as text until 2026-12-21, when the cars got quicker and the line did not
+const cardLine=(game:Game,id:string)=>{const f=game.garageInfo.find(c=>c.id===id)?.figures;return f?amount(f.hp)+' hp, '+f.topMph+' mph':'';};
 const terms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetic licences only. No cash value or trading.';
 const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action.type);
-function Odds({s,review=false}:{s:Ledger;review?:boolean}){
+const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
+// The Tempesta's disclosure (owner, 2026-12-17, the middle route; CLAUDE.md "Never sell power"): before every case
+// purchase and open, its exact chance on the next case, its own counter, the case that guarantees it, the real-money
+// cost and the most it can take. `buy`: this player may buy cases (US, 13+, checkout open); otherwise earned cases only.
+// Prices and Style Credits come from the rules (CASE_PRICES, BONUSES), never typed in here (review 2026-12-21, S6).
+const ONE=CASE_PRICES[1];
+// What "free through play" takes, as the code counts it (review 2026-12-21, M4): weekly goals 3 and 6 each give an earned
+// case, so case 4 needs six of the ten weekly goals in each of two Pacific weeks; three to five goals give one case a week.
+export function tempestaFree(buy:boolean){
+  return 'Free through play: weekly goals 3 and 6 each give a case, so six of the ten weekly goals in each of two Pacific weeks reach case '+
+    TEMPESTA.by+' (the soonest is your second week; three to five goals in a week give one case that week).'+
+    (buy?' Earned gems can open cases too, at '+ONE+' gems each.':'');
+}
+export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:boolean}){
+  const {tempesta:t}=quote(s),by=TEMPESTA.by;
+  if(t.owned){
+    const text='It can\u2019t come again as the guaranteed item. On a case its share goes to the Epic items you don\u2019t own, or '+BONUSES[TEMPESTA.tier]+' Style Credits once you own them all.';
+    return <section className="ur-tempesta" data-tempesta="owned" role="group" aria-label="Tempesta odds and guarantee">
+      <p className="ur-sr" data-tempesta-sr>{'Tempesta, Epic: in your garage. '+text}</p>
+      <div aria-hidden="true"><b>Tempesta · Epic · in your garage</b>
+      <p>{text}</p></div></section>;
+  }
+  const more=Math.max(0,t.in-s.cases.length),cost=ONE*more,pack=topUp(s,cost);
+  const money=more?gems(cost)+(pack?', or one '+dollars(pack.product.cents)+' gem pack with your balance':', covered by your balance'):'$0.00: your unopened cases reach it';
+  const figure=t.forced?'100%':pct(t.bp), rest=t.forced?' on the next case: its guarantee':' on the next case';
+  const chance=figure+rest;
+  const casesWord=t.in===1?'case':'cases', stock=Math.min(s.cases.length,t.in);
+  const most=buy?'Most it can take: '+t.in+' more '+casesWord+(s.cases.length?' ('+stock+' already in your stock)':'')+' · '+money+'.'
+    :'Earned cases only for you: at most '+t.in+' more earned '+casesWord+'. Paid cases are US only, ages 13+.';
+  // The extra lines a review carries: how free play reaches it; that it comes once (a ten-case buy past the guarantee
+  // buys no second chance at it, S7); an older case that can't drop it at random (S8); a live guest's account need (M2).
+  const next=s.cases[0], old=!t.forced&&!!next&&!next.pool[TEMPESTA.tier]?.includes(TEMPESTA.item);
+  const free=tempestaFree(buy), once='It comes once: no case after the one that brings it can bring it again, so more than '+t.in+' '+casesWord+' never helps toward it.';
+  const notes=[
+    old?'Your next case was issued before the Tempesta joined the cases: it can\u2019t drop it at random, but it counts toward the guarantee.':'',
+    casesNeedAccount()?'This build keeps cases on your account: sign in (free) to earn cases toward it.':'',
+  ].filter(Boolean);
+  const extra=[review?free:'',review?once:'',...notes].filter(Boolean);
+  const label='Tempesta, Epic, rarity 3 of 4. Chance '+chance+'. Counter '+t.misses+' of '+by+'. Guaranteed by case '+by+'. '+most+' Never sold directly for money, gems or credits.';
+  // The card (menus pass, 2026-12-21: "make the menus more aesthetic"): the figures stay on screen without a tap (chance,
+  // counter pips, guaranteed-by case, most it can take with its real-money cost, the free route); only the explanations
+  // sit in "How it works". The screen-reader sentence above still carries the whole disclosure.
+  return <section className="ur-tempesta" data-tempesta={t.forced?'due':'open'} role="group" aria-label="Tempesta odds and guarantee">
+    <p className="ur-sr" data-tempesta-sr>{[label,...extra].join(' ')}</p>
+    <div aria-hidden="true" className="ur-t">
+      <div className="ur-t-head"><b>Tempesta</b><span className="ur-chip" data-rank="epic">Epic · tier 3 of 4</span></div>
+      <p className="ur-t-chance"><span data-tempesta-chance><em>{figure}</em>{rest}</span></p>
+      <div className="ur-t-meter">
+        <span className="ur-pips">{Array.from({length:by},(_,i)=><i key={i} className={i<t.misses?'on':i===t.misses?'next':''}>{i===by-1?'★':''}</i>)}</span>
+        <p data-tempesta-counter>Counter {t.misses} / {by} · guaranteed by case {by}</p>
+      </div>
+      <div className="ur-t-tiles">
+        <div className="ur-stat ur-stat-wide" data-tempesta-most>
+          <small>Most it can take</small>
+          <b>{t.in} more {buy?'':'earned '}{casesWord}</b>
+          {buy?<>
+            <span className="ur-fig">{more?gems(cost):'$0.00'}</span>
+            <span>{[s.cases.length?stock+' already in your stock':'',more?pack?'or one '+dollars(pack.product.cents)+' gem pack with your balance':'covered by your balance':'your unopened cases reach it'].filter(Boolean).join(' · ')}</span>
+          </>:<span>Earned cases only for you · paid cases are US only, ages 13+</span>}
+        </div>
+        <div className="ur-stat"><small>Guaranteed by</small><b>Case {by}</b><span>One counter, bought and earned</span></div>
+        <div className="ur-stat"><small>Free route</small><b>Earned cases</b><span>Weekly goals 3 and 6 each give one</span></div>
+      </div>
+      {notes.map((x,i)=><p key={i} className="ur-t-note" data-tempesta-note>{x}</p>)}
+      <p className="ur-t-foot">Cases only · never sold directly for money, gems, Style Credits or cash.</p>
+    </div>
+    <details className="ur-how"><summary>How it works</summary>
+      <p>{free}</p>
+      <p>{once}</p>
+      <p>Cases only: never sold directly for money, gems, Style Credits or cash. One counter for bought and earned cases; spending never changes the odds.</p>
+    </details>
+  </section>;
+}
+function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}){
   const {rows,epicIn,ultraIn}=quote(s);
-  const most=(n:number)=>{
-    const pack=topUp(s,Math.max(0,n-s.cases.length)*150);
-    return n+' more · '+gems(150*n)+(pack?' · with your balance, one '+dollars(pack.product.cents)+' pack covers it':' · covered by your stock and balance');
-  };
   const next=s.cases[0];
+  // A case keeps the items it was issued with, so with an older one in stock the case being bought has its own table.
+  const older=!!next&&(Object.keys(POOL) as (keyof typeof POOL)[]).some(t=>next.pool[t].join()!==POOL[t].join());
+  const table=(list:typeof rows)=>list.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
+      <span>{r.bonus?r.bonus+' Style Credits':r.items.map((i,k)=><span key={i}>{k?' ':''}<i className={'ur-item'+(i===TEMPESTA.item?' ur-item-star':'')}>{item(i).name+' '}<em>{pct(r.bp/r.items.length)}</em></i></span>)}</span></div>);
+  // One guarantee row: the counter as segments, "at most" as the right-hand figure with its gem and dollar cost, and the
+  // pack line short underneath (same figures and wording as before the menus pass, 2026-12-21; no row is review-only now).
+  const guarantee=(name:string,key:'epic'|'ultra',missed:number,n:number)=>{
+    const pack=topUp(s,Math.max(0,n-s.cases.length)*ONE);
+    return <div className="ur-g" data-guarantee={key} data-rank={key}>
+      <div className="ur-g-left">
+        <b>{name}</b>
+        <span className="ur-seg" style={{gridTemplateColumns:'repeat('+GUARANTEE[key]+',minmax(0,1fr))'}}>{Array.from({length:GUARANTEE[key]},(_,i)=><i key={i} className={i<missed?'on':''}/>)}</span>
+        <span className="ur-g-count">{missed}/{GUARANTEE[key]} misses</span>
+      </div>
+      <div className="ur-g-right"><span>At most</span><b>{n} more</b><span className="ur-fig">{gems(ONE*n)}</span></div>
+      <p className="ur-g-note">{pack?'With your balance, one '+dollars(pack.product.cents)+' pack covers it':'Covered by your stock and balance'}</p>
+    </div>;
+  };
   return <section className="ur-odds">
-    <small>Exact odds · next case</small>
-    {rows.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
-      <span>{r.bonus?r.bonus+' Style Credits':r.items.map(i=>item(i).name+' '+(r.bp/100/r.items.length)+'%').join(' · ')}</span></div>)}
-    {review&&<aside><p>Epic or better · {s.epicMisses}/{GUARANTEE.epic} misses<br/>At most {most(epicIn)}</p>
-    <p>Ultra · {s.ultraMisses}/{GUARANTEE.ultra} misses<br/>At most {most(ultraIn)}</p>
-    </aside>}
-    {review?<><p>Limits assume single cases and no stock. You have {s.cases.length}. Earned and bought cases share both counters. After 12 misses Ultra rises to 10%. An Ultra resets both. A completed tier gives Style Credits and counts at that tier.</p>
-    <p>One case · {gems(150)}. Ten · {gems(1350)}. {terms}</p>
-    {next&&<p>Next in line · {next.source==='earned'?'earned free':next.source==='starter'?'included in the $2.99 starter pack':gems(next.cost)}. Opening costs $0.00.</p>}</>:<p>At most {epicIn} to Epic or better and {ultraIn} to Ultra. Review costs and odds before each purchase or open.</p>}
+    <small className="ur-label">Exact odds · next case</small>
+    {table(rows)}
+    {older&&<><small className="ur-label" data-new-case>Exact odds · a new case</small>
+      <p className="ur-t-note">Your next case is an older one and keeps the items it came with. A new case holds the items below. These are its odds with no guarantee or Ultra boost due; your counters on the day you open it apply, and this screen shows its exact odds again before you do.</p>
+      {table(quote({...s,cases:[],epicMisses:0,ultraMisses:0,tempestaMisses:0}).rows)}</>}
+    <TempestaOdds s={s} buy={buy} review={review}/>
+    <aside className="ur-guarantees" aria-label="Guarantees">
+      <small className="ur-label">Guarantees</small>
+      {guarantee('Epic or better','epic',s.epicMisses,epicIn)}
+      {guarantee('Ultra','ultra',s.ultraMisses,ultraIn)}
+    </aside>
+    {review?<>
+    <ul className="ur-prices" aria-label="Case prices">
+      <li><small>One case</small><b>{amount(ONE)} gems</b><span>≈{dollars(ONE)}</span></li>
+      <li><small>Ten cases</small><b>{amount(CASE_PRICES[10])} gems</b><span>≈{dollars(CASE_PRICES[10])}</span></li>
+      {next&&<li><small>Next in line</small>{next.source==='earned'?<b>Earned free</b>:next.source==='starter'?<b>In the $2.99 starter pack</b>:<><b>{amount(next.cost)} gems</b><span>≈{dollars(next.cost)}</span></>}</li>}
+    </ul>
+    <p className="ur-fine">{next?'Opening costs $0.00. ':''}{terms}</p>
+    <details className="ur-how"><summary>How the guarantees work</summary>
+      <p>Limits assume single cases and no stock. You have {s.cases.length}. Earned and bought cases share every counter. After 12 misses Ultra rises to 10%. An Ultra resets both. A completed tier gives Style Credits and counts at that tier.</p>
+    </details></>:<p className="ur-fine">Review costs and odds before each purchase or open.</p>}
   </section>;
 }
 function offer(p:Product,s:Ledger,now:number){
   switch(p.kind){
     case 'club':return 'Monthly · 40 gems each day you sign in, no ads during membership and a wrap each month. Keep the wraps after cancellation. This month · '+item(clubWrap(now)).name+'.';
     case 'pass':return 'One season through '+pt(SEASON_END-1)+' PT. No renewal. Receive all premium rewards through your current level immediately.';
-    case 'starter':return 'Once per account · 500 gems, the exclusive First Light wrap and one After Hours Case. US, 18+ only.';
+    case 'starter':return 'Once per account · 500 gems, the exclusive First Light wrap and one After Hours Case. US only, ages 13+; under 18 a parent or guardian must agree.';
     case 'pack':return s.firstPack?'One-time top-up.':'First gem pack · '+FIRST_PACK_PERCENT+'% extra, '+(p.gems*FIRST_PACK_PERCENT/100)+' bonus gems.';
   }
 }
 const packSizes=PRODUCTS.filter(p=>p.kind==='pack');
-const amount=(n:number)=>n.toLocaleString('en-US');
 // Purchases show only where they can complete in test mode. The iPhone app sells through Apple, so it shows them only
 // with the sandbox cloud wallet active (only sandbox builds have one: the server verifies Apple's sandbox receipts);
 // otherwise a device could never reach StoreKit's sandbox sheet (review 2026-12-16). The public web preview never does.
@@ -91,6 +199,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   const canOpen=ctx.garage&&ctx.wardrobe&&!ctx.off?.includes('cases');
   const paid=review?.action.type==='payment'||review?.action.type==='cases'||review?.action.type==='buy'||review?.action.type==='bundle';
   const caseReview=review?.action.type==='cases'||review?.action.type==='open'||review?.product?.kind==='starter';
+  const buyCases=!comingSoon&&allowedCases(ctx)&&!ctx.off?.includes('checkout');
   useEffect(()=>{
     const off=onUltra(()=>bump(v=>v+1));
     const id=setInterval(()=>{checkClub();bump(v=>v+1);},30000);
@@ -167,7 +276,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   }
   function tile(i:Item){
     return <button key={i.id} className="ur-tile" data-rank={i.tier} data-look={i.id} onClick={()=>go(tab,i.id)}>
-      {!i.tier&&<i style={{backgroundColor:i.hex}}/>}<span>{i.tier&&<Rarity tier={i.tier}/>}<b>{i.name}</b><small>{i.tier?'':i.slot+' · '}{owned(i.id)?s.equipped[i.slot]===i.id?'Equipped':'Owned':i.gems?gems(price(s,i.id)):i.credits+' Style Credits'}</small></span>
+      {!i.tier&&<i style={{backgroundColor:i.hex}}/>}<span>{i.tier&&<Rarity tier={i.tier}/>}<b>{i.name}</b><small>{i.tier?'':i.slot+' · '}{owned(i.id)?s.equipped[i.slot]===i.id?'Equipped':'Owned':i.caseOnly?'Cases only · guaranteed by case '+TEMPESTA.by:i.gems?gems(price(s,i.id)):i.credits+' Style Credits'}</small></span>
     </button>;
   }
   function product(p:Product){
@@ -200,8 +309,8 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
       {p?<p>Test only. No real charge. {terms}</p>:paid&&<p>{terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
-      {caseReview&&<Odds s={s} review/>}
-      {caseReview&&paid&&<p>Paid cases require a US account, age 18+. Cases can also be earned without a purchase.</p>}
+      {caseReview&&<Odds s={s} review buy={buyCases}/>}
+      {caseReview&&paid&&<p>Paid cases require a US account, ages 13+; under 18 a parent or guardian must agree. Cases can also be earned without a purchase.</p>}
       {renew&&<section><p>Apple bills $4.99 at confirmation and monthly until cancelled. Renews automatically at the same price within 24 hours of the end of the term. Cancel at least 24 hours before renewal under Settings → Apple Account → Subscriptions. Access continues through the paid term. In this test, cancel in Wallet. No real renewal.</p>
         {links?.privacy&&<p><a href={links.terms}>Terms of use</a> <a href={links.privacy}>Privacy</a> <a href={links.manage}>Manage membership</a></p>}
         <label><input type="checkbox" checked={agreed} onChange={e=>agree(e.target.checked)}/> I agree to automatic renewal at $4.99 per month.</label></section>}
@@ -216,7 +325,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <input name="year" type="number" placeholder="Year" aria-label="Year" required min="1900" max={new Date().getFullYear()}/>
         <select required name="country" aria-label="Storefront region" defaultValue=""><option value="">Storefront region</option><option value="US">United States</option><option value="BE">Belgium</option><option value="other">Other region</option></select><button>Continue</button>
        </form>:
-       invalid?<p>{adult?'Case purchases require a US account aged 18 or older. You can still earn free cases.':'Purchases are for ages 13+. Test packs are limited to the US.'}</p>:
+       invalid?<p>{adult?'Case purchases require a US account, ages 13 and over. You can still earn free cases.':'Purchases are for ages 13+. Test packs are limited to the US.'}</p>:
        p&&authority()&&(!applePrice||(renew&&!links?.privacy))?<p>Apple checkout is unavailable. No charge has been made.</p>:
        (p||adult)&&(comingSoon||(CONFIG.live&&!authority()))?<p>Checkout is closed in this build.</p>:
        (p||adult) && !ctx.signedIn?<><p>Sign in first. Your guest progress stays here when you switch accounts.</p><button onClick={signIn}>Store sign-in</button></>:
@@ -231,6 +340,13 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     </>;
   }
   function detail(i:Item){
+    if(i.caseOnly)return <>
+      <div className="ur-kicker"><Rarity tier={i.tier}/><small>car</small></div><h2>{i.name}</h2>
+      <p>{owned(i.id)||game.profile.p.vehicles.includes(TEMPESTA.car)?'In your garage. It’s yours for good.':'The fastest car you can earn: '+cardLine(game,TEMPESTA.car)+'. It comes only from After Hours Cases, at Epic, and every player gets it free by case '+TEMPESTA.by+'.'}</p>
+      <TempestaOdds s={s} buy={buyCases} review/>
+      <button onClick={()=>go('Cases')}>Cases</button>
+      <button onClick={()=>go(tab)}>Back to {tab}</button>
+    </>;
     const have=owned(i.id),on=s.equipped[i.slot]===i.id,amount=price(s,i.id);
     const external=['outfit','arrival','body'].includes(i.slot)||i.id==='aurora_wrap';
     return <>
@@ -238,7 +354,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       {i.slot==='award'&&<div className="ur-medal" style={{backgroundColor:i.hex}}>OC</div>}
       {external?<button onClick={()=>preview(i)}>Preview {i.slot==='outfit'?'in Wardrobe':i.slot==='arrival'?'Crew Arrival':'in Garage'}</button>:
         <FinishPreview game={game} id={i.id}/>}
-      {i.slot==='outfit'&&have?<p>Use Wardrobe to fit or remove individual pieces.</p>:i.id==='oc_vespera'&&!game.profile.p.vehicles.includes('rossini-corsa')?<p>Earn the Tempesta to equip the OC Vespera appearance.</p>:have?<button className="ur-main"  disabled={busy} onClick={()=>void act({type:'equip',item:on?'':i.id,slot:i.slot})}>{on?'Remove':'Equip'}</button>:
+      {i.slot==='outfit'&&have?<p>Use Wardrobe to fit or remove individual pieces.</p>:i.id==='oc_vespera'&&!game.profile.p.vehicles.includes('rossini-corsa')?<p>The OC Vespera appearance needs the Tempesta: it comes from After Hours Cases, free by case {TEMPESTA.by} through play.</p>:have?<button className="ur-main"  disabled={busy} onClick={()=>void act({type:'equip',item:on?'':i.id,slot:i.slot})}>{on?'Remove':'Equip'}</button>:
         <>
           {i.kind==='project'&&<section><h3>{s.projects[i.id]?.applied||0} milestones applied</h3>
             <p>Each milestone takes 100 gems off this item. Pausing keeps your progress. Pinning applies the {s.milestones} you have banked.</p>
@@ -287,10 +403,10 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     if(tab==='Projects')return <>
       <small>Featured through {pt(cal.nextWeek-1)} PT</small><h2>In rotation</h2>
       <div className="ur-grid">{featured(ctx.now).filter(eligible).map(tile)}</div>
-      <h3>Style projects · {s.milestones} banked</h3>
-      <p>Pin one. Earn a milestone at 3 and 6 weekly goals, each worth 100 gems off. {terms}</p>
+      <h3 className="ur-head">Style projects · {s.milestones} banked</h3>
+      <p className="ur-fine">Pin one. Earn a milestone at 3 and 6 weekly goals, each worth 100 gems off. {terms}</p>
       <div className="ur-grid">{ITEMS.filter(i=>i.kind==='project'&&eligible(i)).map(tile)}</div>
-      <h3>Bundles</h3><div className="ur-grid">
+      <h3 className="ur-head">Bundles</h3><div className="ur-grid">
         {BUNDLES.filter(b=>b.items.every(id=>eligible(item(id)))).map(b=>{
           const amount=bundlePrice(s,b.id);
           return <section key={b.id}><small>{b.discount}% off remaining items</small><h3>{b.name}</h3>
@@ -298,15 +414,16 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
             {amount?<button onClick={()=>ask({type:'bundle',item:b.id},b.name,amount)}>{gems(amount)}</button>:<b>Owned</b>}
           </section>;
         })}</div>
-      <h3>Your collection</h3><div className="ur-grid">{ITEMS.filter(i=>owned(i.id)&&eligible(i)).map(tile)}</div>
+      <h3 className="ur-head">Your collection</h3><div className="ur-grid">{ITEMS.filter(i=>owned(i.id)&&eligible(i)).map(tile)}</div>
     </>;
     if(tab==='Cases'){
       if(s.reveal){
-        const r=s.reveal;
+        const r=s.reveal,g=loadSettings();
+        const driver=playableCharacter(g)?.id??closestCharacter(g.presentation,SKINS[Math.max(0,Math.min(SKINS.length-1,g.skin))]);
         return <section className="ur-reveal"><Rarity tier={r.tier}/>
-          <div><img src={opened} alt=""/><img src={closed} alt=""/></div>
+          <div className={r.item&&isOutfit(r.item)?'ur-worn':undefined}><img src={opened} alt=""/><img src={closed} alt=""/>{r.item&&isOutfit(r.item)&&<FitStage id={driver} item={r.item}/>}</div>
           <h2>{r.item?item(r.item).name:r.bonus+' Style Credits'}</h2>
-          <p>{r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
+          <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
           <button className="ur-main" onClick={()=>void act({type:'dismiss'})}>Continue</button>
           {r.item&&<button onClick={async()=>{await act({type:'dismiss'});if(!wallet().reveal)go('Projects',r.item);}}>View reward</button>}
         </section>;
@@ -315,21 +432,23 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <div className="ur-hero"><img src={closed} alt=""/><small>{collection} of {caseItems.length} collected</small>
           <h2>After Hours</h2><p className="ur-stock"><span>{s.cases.length} unopened</span><span>{s.styleCredits} Style Credits</span></p></div>
         {!canOpen&&<p>Cases stay sealed until both Wardrobe and Garage are available. Your progress is saved.</p>}
-        <Odds s={s}/>
+        <Odds s={s} buy={buyCases}/>
+        <div className="ur-actions">
         <button className="ur-main" disabled={!canOpen||!s.cases.length} onClick={()=>ask({type:'open'},'Open one case')}>Review open · Free</button>
-        {comingSoon?<p>Earn a case at 3 and 6 weekly goals. Case purchases coming soon.</p>:<>
-        <p>Paid cases · US, ages 18+ only. Earn cases free at 3 and 6 weekly goals.</p>
-        {([1,10] as const).map(n=><button key={n} disabled={!canOpen||!!ctx.age&&!allowedCases(ctx)} onClick={()=>ask({type:'cases',count:n},n===1?'One case':'Ten cases',n===1?150:1350)}>{n===1?'1 case':'10 cases'} · {gems(n===1?150:1350)}</button>)}
+        {comingSoon?<p className="ur-fine">Earn a case at 3 and 6 weekly goals. Case purchases coming soon.</p>:<>
+        {([1,10] as const).map(n=><button key={n} disabled={!canOpen||!!ctx.age&&!allowedCases(ctx)} onClick={()=>ask({type:'cases',count:n},n===1?'One case':'Ten cases',CASE_PRICES[n])}>{n===1?'1 case':'10 cases'} · {gems(CASE_PRICES[n])}</button>)}
+        <p className="ur-fine">Paid cases · US, ages 13+ (under 18 with a parent's OK). Earn cases free at 3 and 6 weekly goals.</p>
         </>}
-        <h3>Choose directly</h3><p>Collect Aurora and Black Crown to unlock the OC Vespera look. The guarantee covers a tier, never a specific prize.</p>
+        </div>
+        <h3 className="ur-head">Choose directly</h3><p className="ur-fine">Collect Aurora and Black Crown to unlock the OC Vespera look. The Epic and Ultra guarantees cover a tier, never a specific prize; the Tempesta has its own guarantee, by case {TEMPESTA.by}, and is the one case item not sold directly.</p>
         <div className="ur-grid">{caseItems.filter(eligible).map(tile)}</div>
-        <h3>Style archive</h3><div className="ur-grid">{ITEMS.filter(i=>i.kind==='archive').map(tile)}</div>
+        <h3 className="ur-head">Style archive</h3><div className="ur-grid">{ITEMS.filter(i=>i.kind==='archive').map(tile)}</div>
       </>;
     }
     if(tab==='Pass')return <>
-      <small>Ultra Pass · {pass.level}/30</small><h2>California Nights</h2>
+      <section className="ur-passhead"><small>Ultra Pass · {pass.level}/30</small><h2>California Nights</h2>
       <progress value={pass.level} max={30}/>
-      <p>{30-pass.level} levels left. Each distinct weekly goal earns a level. Repeat a goal to catch up one missed week at a time, for pass progress only. Ten per week, 30 total. Both tracks advance together.</p>
+      <p className="ur-fine">{30-pass.level} levels left. Each distinct weekly goal earns a level. Repeat a goal to catch up one missed week at a time, for pass progress only. Ten per week, 30 total. Both tracks advance together.</p></section>
       {seasonActive(ctx.now)?product(PRODUCTS.find(p=>p.kind==='pass')!):<p>Season closed. Earned items stay in your collection.</p>}
       <div className="ur-level"><b>LV</b><b>Free</b><b>Premium</b></div>{track}
     </>;
@@ -348,7 +467,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         </svg>
         <span>Weekly goals</span><span>{count} / {goalList.length}</span><span aria-hidden="true">›</span>
       </button>
-      {!comingSoon&&<p>{terms} Your guest and account wallets are separate. {!ctx.signedIn&&'Sign in at the Store before testing a pack.'}</p>}
+      {!comingSoon&&<p className="ur-terms">{terms} Your guest and account wallets are separate. {!ctx.signedIn&&'Sign in at the Store before testing a pack.'}</p>}
       <div className="ur-shop-title"><h3>Wallet extras</h3><span>{comingSoon?'Coming soon':'Test mode'}</span></div>
       <div className="ur-grid ur-specials">{PRODUCTS.filter(p=>p.kind==='club'||p.kind==='starter').map(product)}</div>
       {club&&(authority()?<a href="https://apps.apple.com/account/subscriptions">Manage with Apple</a>:s.clubRenew?<button onClick={()=>ask({type:'cancelClub'},'Cancel test renewal? Your wraps stay.')}>Cancel test renewal</button>:<p>Renewal cancelled</p>)}
@@ -356,7 +475,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <summary><img src={packs} alt=""/><span>Gem packs<span>{amount(packSizes[0].gems)} to {amount(packSizes[packSizes.length-1].gems)} Ultra Gems</span></span></summary>
         <ul>{packSizes.map(p=><li key={p.id}><img src={diamond} alt=""/>{amount(p.gems)}</li>)}</ul>
       </details>:<>
-        <h3><img src={packs} alt=""/> Gem packs · US test prices</h3>
+        <h3 className="ur-head"><img src={packs} alt=""/> Gem packs · US test prices</h3>
         <div className="ur-grid">{packSizes.map(product)}</div>
       </>}
       {comingSoon&&<p className="ur-terms">{terms} Your guest and account wallets are separate.</p>}

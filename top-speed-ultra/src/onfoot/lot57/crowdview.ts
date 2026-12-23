@@ -24,6 +24,8 @@ let workerFactory: (() => Worker) | null = null;
 export function useWorkers(f: (() => Worker) | null) { workerFactory = f; }
 
 export type Rep = 'off' | 'imp' | 'm2' | 'm1' | 'm0';
+/** (2026-12-21) how far a walking person is kept a body (with legs that step), not an impostor */
+export const WALK_BODY = 40;
 export type Tier = 'low' | 'high' | 'ultra';
 
 /** what the view reads and writes on a person (lot57/npcs.ts Npc has all of these) */
@@ -45,6 +47,10 @@ export interface ViewNpc {
   /** what the builder plays for them (restored after a repaint), what it was last told to look at (a repaint clears
    *  it), and when they were last posed (-Infinity: stale, pose them before they're drawn as a body) */
   playing: string; lookSent: object | null; posedT: number;
+  /** (2026-12-21, "npcs aren't gliding") seconds left of "moving" (set while their body moves, held half a second after
+   *  it stops so the last step lands), and where it was last frame: a moving person within 40 m is drawn as a body and
+   *  posed at 30 Hz, never as a card that slides */
+  moving?: number; mx?: number; mz?: number;
 }
 
 export const TIER: Record<Tier, { calls: number; tris: number; npcCalls: number; meshCap: number; shadowCap: number; shadowDist: number; impDist: number; l1: number; hold: number; margin: number; cell: [number, number] }> = {
@@ -174,7 +180,7 @@ function withFill(mat: THREE.Material, fill: { value: THREE.Color }) {
       .replace('#include <common>', '#include <common>\nuniform vec3 uFill;\nuniform vec3 uRim;\nuniform vec2 uRimGain;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill * uRimGain.y;\n{ float rimK = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uRim * uRimGain.x * ( 0.3 + diffuseColor.rgb ) * rimK * rimK * rimK; }');
   };
-  mat.customProgramCacheKey = () => 'person-lod-fill-rim';
+  mat.customProgramCacheKey = () => 'person-lod-fill-rim' + (mat.userData.cloth ?? '');
   mat.needsUpdate = true;
 }
 
@@ -471,7 +477,10 @@ export class PeopleView {
       if (n.occl) { this.setRep(n, 'off'); continue; }
       C.push(n);
     }
-    C.sort((a, b) => a.dist - b.dist);
+    // (2026-12-21) someone walking within 40 m ranks as if three times nearer: a body before a standing person further
+    // on, inside the same budget (a card has no legs, so a walking card glides)
+    const rank = (n: ViewNpc) => (n.moving && n.dist < WALK_BODY ? n.dist / 3 : n.dist);
+    C.sort((a, b) => rank(a) - rank(b));
     // (starved: the triangles people near you wanted for their bodies and didn't get; the page makes room next frame
     // by drawing fewer parked cars in detail)
     let meshes = 0, shadows = 0, l0 = 0, l1 = 0, l2 = 0, imps = 0, held = 0, heldCalls = 0, tris = 0, starved = 0;
@@ -481,7 +490,7 @@ export class PeopleView {
       if (this.force === 'imp') rep = 'imp';
       else if (this.force === 'body') rep = n.m1 && n.dist < T.l1 ? 'm1' : 'm2';
       else if (n.closeUp && this.tier === 'ultra' && n.dist < closeRange) rep = 'm0';
-      else if (meshes < T.meshCap && callLeft >= 1 && n.dist < T.impDist + keep) {
+      else if (meshes < T.meshCap && callLeft >= 1 && (n.dist < T.impDist + keep || (!!n.moving && n.dist < WALK_BODY))) {
         const sh = shadows < T.shadowCap && n.dist < T.shadowDist;
         const c1 = n.m1 && n.dist < T.l1 + (n.rep === 'm1' ? 1 : 0) ? n.tris1 * (sh ? 2 : 1) : Infinity;
         if (c1 <= triLeft && callLeft >= (sh ? 2 : 1)) { rep = 'm1'; n.shadow = sh; }

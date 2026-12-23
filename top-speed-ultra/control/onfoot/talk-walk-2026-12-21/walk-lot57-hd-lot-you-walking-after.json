@@ -1,0 +1,17 @@
+{
+ "figures": 3,
+ "bodies": 3,
+ "flats": 0,
+ "moved": 1,
+ "walkers": 1,
+ "glides": [],
+ "slides": [
+  {
+   "id": "b:00505f99",
+   "who": "you",
+   "ratio": 0.073,
+   "walked": 5.52,
+   "slideMs": 0.095
+  }
+ ]
+}

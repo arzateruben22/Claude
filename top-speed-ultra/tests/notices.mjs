@@ -132,5 +132,17 @@ const mkClock = () => {
   ok([q.current, ...q.waiting].every((n) => n && n.prio !== 'critical' && n.prio !== 'tip') && q.waiting.some((n) => n.text === 'Level 4'), `leaving a drive: ${[q.current, ...q.waiting].map((n) => n?.text).join(', ')}`);
 }
 ok(split('Heat 2 · Keep moving above 75 mph').join('|') === 'Heat 2|Keep moving above 75 mph' && split('Level 4').join('|') === 'Level 4|', 'a line splits into title and detail at its first " · "');
+{
+  // in a drive (quiet): rewards and tips are rationed, alerts and results are not (owner, 2026-12-21)
+  const c = mkClock(), q = new NoticeQueue(c); q.quiet = true;
+  q.push('Rerouting', 'info'); q.push('Near miss +250', 'good'); q.push('Under 50 mph', 'bad'); q.push('Unlocked: Folata', 'good', { prio: 'result' }); q.push('Level 4', 'good');
+  c.run(30000);
+  ok(JSON.stringify(q.log.map((l) => l.prio)) === JSON.stringify(['critical', 'result', 'reward']) && q.dropped === 2, `a burst in a drive: ${q.log.map((l) => l.prio).join(' > ')}, ${q.dropped} dropped`);
+  const before = q.log.length;
+  q.push('Near miss +100', 'good'); c.run(100); q.push('Heat 2', 'bad'); c.run(5000);
+  ok(q.log.length === before + 2, 'past the gap a reward shows again, and an alert always shows');
+  q.push('Near miss +50', 'good'); c.run(3000);
+  ok(q.log.length === before + 2, 'a reward inside the gap is dropped');
+}
 console.log(`${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);

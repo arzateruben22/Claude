@@ -30,6 +30,6 @@ const server = JSON.parse(readFileSync(root + 'server/supabase/functions/_shared
 const sfp = server.skus.find((s) => s.sku === 'founders-package');
 ok(server.founder_until === cat.FOUNDER_UNTIL && !sfp.window && extras.every((g) => sfp.founder_grants.includes(g)), 'the server copy has the same window and founder extras');
 const progress = readFileSync(root + 'src/game/progress.ts', 'utf8');
-ok(progress.includes("until: '2027-03-31T23:59:59-07:00'"), "Founders' Road (the free OC Hypercar) ends with the window");
+ok(/export const FOUNDERS = \{[^}]*car: 'oc-hyper' \};/.test(progress) && !/until|foundersEnd|2027-03-31/.test(progress.match(/export const FOUNDERS = \{[^}]*\};/)[0] + (progress.match(/hyperCheck\(\) \{[^\n]*\n[^\n]*/)?.[0] ?? '')), "Founders' Road (the free OC Hypercar) has no end date (owner, 2026-12-21); only the paid founder extras keep the window");
 console.log(fails ? `${fails} failed` : 'all passed');
 process.exit(fails ? 1 : 0);

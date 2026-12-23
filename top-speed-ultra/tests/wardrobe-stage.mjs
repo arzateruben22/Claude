@@ -78,7 +78,7 @@ try {
       // no odds or rarity. A non-colour label stays visible on the active fit.
       assert.deepEqual(await page.locator('.wr-sets [data-look]').evaluateAll(buttons =>
         buttons.map(button=>button.querySelector('[data-rank]')?.dataset.rank ?? null)
-      ), ['common','rare','epic','ultra',null,null]);
+      ), ['common','common','rare','rare','epic','epic','ultra','ultra',null,null]);
       assert.equal(await page.locator('.wr-note [data-rank]').textContent(),'Ultra');
       await page.evaluate(state => {
         const key = 'oc.ultra.sandbox.v1';
@@ -115,10 +115,12 @@ try {
       assert.equal((await saved()).fits.top, quality==='low'?'classic':'muse');
       await page.locator('#wardrobe-open').evaluate(button=>button.click());
       await page.locator('.wr-tabs button').filter({ hasText:'bottom' }).evaluate(button=>button.click());
-      await page.locator('.wr-fit button').filter({ hasText:quality==='low'?'muse':'classic' }).evaluate(button=>button.click());
+      // Muse is offered on the women only: a man has no fit to choose
+      assert.deepEqual(await page.locator('.wr-fit button').allTextContents(), quality==='low'?[]:['classic','muse']);
+      if (quality!=='low') await page.locator('.wr-fit button').filter({ hasText:'classic' }).evaluate(button=>button.click());
       await page.locator('#wardrobe-equip').evaluate(button=>button.click());
       await page.locator('#wardrobe-open').waitFor();
-      assert.equal((await saved()).fits.bottom, quality==='low'?'muse':'classic');
+      assert.equal((await saved()).fits.bottom, 'classic');
       assert.equal((await saved()).fits.top, quality==='low'?'classic':'muse');
       await page.locator('#wardrobe-open').evaluate(button=>button.click());
       await page.locator('.wr-tabs button').filter({ hasText:'shoes' }).evaluate(button=>button.click());

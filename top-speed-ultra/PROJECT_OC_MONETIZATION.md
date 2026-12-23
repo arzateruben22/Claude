@@ -57,7 +57,7 @@ car you can earn and every mode stay free. The sections below are the full plan 
 The store's rule "never sell a faster-than-earnable car" now holds for the OC Hypercar too, because the car can be earned:
 
 - **Earn it free by driving; the Founder Edition is in the Store.** Since 2026-12-15 (owner): 400 active miles and one
-  Pursuit run lasting 4:00 at Heat 5, both by March 31, 2027 (Pacific), unlock the standard OC Hypercar; Road Points no
+  Pursuit run lasting 4:00 at Heat 5, with no end date (owner, 2026-12-21; it had been March 31, 2027), unlock the standard OC Hypercar; Road Points no
   longer open it. Before that, the rule was: 500 Road Points by December 31, 2026 (Pacific) unlock the
   standard OC Hypercar for free, forever. 1 active mile is 1 point in Free Drive whatever its traffic, and in Speed Survival
   1 on Easy, 1.25 on Medium and 1.5 on Extreme (owner update, 2026-11-22: Free Drive plus three difficulties; there is no
@@ -73,8 +73,9 @@ The store's rule "never sell a faster-than-earnable car" now holds for the OC Hy
   The purchase pitch lives in the Store only: the menu's Founders' Road widget is the free goal ("312 / 500 to the OC
   Hypercar · N days left") and never carries a price or a buy line next to a countdown. Nothing about how a
   car drives is sold; the Founder Edition's only advantage over an earner is time and the collector finish.
-- **Cars unlock by miles, not cash:** Rossini GT from the start, the Folata at 50 active miles, the Tempesta at 150, the Vela E
-  at 300. The old credit price and level gate is gone from the garage (nothing is bought or sold back; cars you already
+- **Cars unlock by miles, not cash:** Rossini GT from the start, the Folata at 50 active miles, the Vela E at 300. The
+  Tempesta left the miles ladder on 2026-12-21: it comes only from After Hours Cases, free through play by case 4 (rule
+  3b); a save that had it (150 miles, the old gate, or bought with credits) keeps it. The old credit price and level gate is gone from the garage (nothing is bought or sold back; cars you already
   owned stay yours and take no slot). The store never sold these cars, so nothing paid changes.
 - **Cash is the existing credits, shown as "cash". Earned only; never sold; no premium currency.** It comes from runs (as
   before), a speed bonus (6 cash per active mile above 150 mph, 10 more above 200 mph; under the Hypercar's Free Drive
@@ -94,6 +95,10 @@ The store's rule "never sell a faster-than-earnable car" now holds for the OC Hy
   and turns live mode on. We sell cosmetics, expansions and support. We never sell power (one exception, the owner's:
   the OC Hypercar Founder Edition, faster in Free Drive only; rule 3a), never sell credits, never sell random
   rewards, and have no premium currency. Everything the game has today stays free.
+  **Since 2026-12-16 (owner):** Ultra Gems and After Hours Cases replace "no random paid rewards, no premium currency"
+  (`CLAUDE.md` "Gems and cases"). **Since 2026-12-20 (owner, the middle route):** a third, bounded exception to "never
+  sell power": the Tempesta drops only from After Hours Cases, which any gems open, with a free guarantee by case 4
+  (rule 3b, and "The Tempesta from cases" below).
 - **The launch catalog (first 90 days).** A Founder Pack ($10, sold only until December 31, 2026). Two paint packs
   ($3 each). A wheel set for each of the four cars ($3 each). Three driver style sets ($3 each). A pay-what-you-want
   "Fuel the build" tip (from $2). That's 11 items. A livery pack ($5) is in the catalog but can't be sold until the
@@ -156,7 +161,9 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    tune, which is the Tempesta's (the Rossini Corsa's until 2026-12-01) numbers field for field. The regression suite's `scarlatta` group measures
    both (2026-12-01, alone on the road: Free Drive 334.3 mph after 40 s flat out, the hypercar's 334.3; 0-60 in 2.26 s
    and 0-100 in 3.83 s, against the hypercar's 1.34 s and 2.63 s and the Tempesta's 3.24 s and 5.66 s, the fan launch
-   being the hypercar's own; Pursuit identical to the Tempesta). The pack's store text says so; the pack is still marked coming soon (not on sale).
+   being the hypercar's own; Pursuit identical to the Tempesta. Since the faster cars of 2026-12-21: Free Drive 398.4 mph
+   after 40 s flat out, the hypercar's 398.4; 0-60 in 1.67 s and 0-100 in 2.73 s, against the hypercar's 1.08 s and 1.84 s
+   and the Tempesta's 2.52 s and 4.19 s). The pack's store text says so; the pack is still marked coming soon (not on sale).
    - **In Free Drive it runs Unleashed:** the highest top speed, the quickest launch and the most grip, downforce
      and braking in the game, and its own ability (Cold Thrust, Ground Lock, Thrust Hop).
    - **In every other mode** (Speed Survival, Races, Time Trial) **it runs the race tune**, with its ability off.
@@ -172,12 +179,16 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
      | Lateral grip at 25 / 40 / 80 m/s | 1.07 / 1.20 / 0.77 g | 1.25 / 1.21 / 0.79 g |
      | Simulation handling (1.0): 0-60, 100-0, lateral g at 40 / 80 m/s | 4.19 s, 90.8 m, 1.07 / 1.18 g | 4.18 s, 90.6 m, 1.10 / 1.19 g |
 
+     **Since 2026-12-21 (the faster cars):** both paid cars' race tune is the Tempesta's numbers field for field, so the two
+     columns are the same: 1,360 hp, 286 mph, 0-60 in 2.4 s, 60 to 150 mph in 4.0 s, 100-0 in 70 m (Arcade;
+     `PROJECT_OC_DYNAMICS.md` section 12). `tests/dynamics.mjs` fails if either ever beats it anywhere.
+
      Those are the plan's measurements: the tune run through the game's `CarPhysics.step` at 120 Hz, outside the
      game. A physics test checks them in the game at both handling extremes (milestone M3 on the hypercar branch; it
      isn't built yet). If any measurement in the game puts the race tune over the Tempesta, the race tune becomes the
      Tempesta's numbers. Races set rivals against your car's own top speed, so a race in the race tune is the same race
      as in a Tempesta.
-   - **Free Drive's distance earnings are capped at the race tune's top speed** (231 mph), so the paid car doesn't
+   - **Free Drive's distance earnings are capped at the race tune's top speed** (286 mph; 231 before 2026-12-21), so the paid car doesn't
      earn credits or XP faster.
    - Its Free Drive runs and run cards are marked "Unleashed". **Before `available: true`:** the Free Drive board
      must show that mark on every Unleashed run (or keep those runs off the board), and so must the run card. It
@@ -187,12 +198,30 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    So the no-pay-to-win rule holds in Speed Survival, Races and Time Trial, and the one board an Unleashed run can reach
    (Free Drive's, on your own device, and from 2026-11-18 the separate Hypercar Unleashed board) says which runs were Unleashed. The car is sold only once both tunes, the
    earnings cap, the marking and the physics test are in the game (`available: false` until then).
+   **3b. The Tempesta from cases (the owner's third exception, dated 2026-12-20; the owner's words 2026-12-17).** "Make the
+   tempesta only unlock-able by loot now instead of miles, and make it rarity level 3/4" (~6:25 PM PT); then "Let's
+   make it where you can open cases by earning gems through the game but that car is only unlock able by cases which
+   you can earn through gems" (~6:36 PM PT); then, choosing the middle route, "Yea let's go the middle route then like
+   you suggested" (~7:41 PM PT; `owner-refs/DECISIONS.md`). Bounded to this one car:
+   - The Tempesta, the fastest earnable car, comes only from After Hours Cases, at Epic (tier 3 of 4). Any gems,
+     bought or earned, open the case that can drop it; bought and earned cases share one odds table and one counter.
+   - Every player is guaranteed it free through play: its own counter lands it by **case 4**, earned cases included.
+     Players who can't buy cases (under 13, outside the US, Belgium, closed checkout; 13+ since 2026-12-21, was 18+) reach the same case 4 on earned cases alone:
+     six weekly goals in each of two Pacific weeks (2 earned cases a week; "Why 4" below).
+   - It is **not buyable directly** for money, gems, Style Credits or cash: the owner's one stated exception to
+     "every case item is also buyable directly". Credits no longer buy it; owners keep theirs.
+   - Before every case purchase and open: its exact odds, its counter, the real-money cost and the most it can take
+     to reach the guarantee.
+   - Nothing else about power changes. The two-tune rule (3a) still measures the paid cars' race tunes against the
+     Tempesta.
 4. **Never sell credits.** OC Credits are earned by driving only. There are no credit packs, no doublers, and no
    club bonus. This also keeps the store out of Stripe's rules on virtual currency and stored value
    ([Stripe restricted businesses][s-restricted]).
 5. **No random paid rewards.** No loot boxes, mystery packs or gacha. You see the exact item, on your own car,
    before you pay.
+   *(Replaced by the owner on 2026-12-16 for gems and cases: `CLAUDE.md` "Gems and cases" holds the current rule.)*
 6. **No premium currency.** Prices are in dollars and cents. One price per item. No "gems".
+   *(Replaced by the owner on 2026-12-16: Ultra Gems are the one premium currency; `CLAUDE.md` "Gems and cases".)*
 7. **Everything the game has today stays free** (§2).
 8. **Ads, the owner's way (2026-12-09; was "no ads at launch").** iPhone app only: billboards in Free Drive, an
    opt-in rewarded continue in Pursuit (off the leaderboard), "Remove ads" to buy, no pop-ups. See `PROJECT_OC_ADS.md`.
@@ -201,13 +230,85 @@ This rule is now in `CLAUDE.md`, except rule 3a: its "Never sell power" line doe
 yet (§11). Until the owner makes that edit, public copy says "never pay-to-win" and names the exception wherever it
 would otherwise say "never power".
 
+### The Tempesta from cases (built 2026-12-21; rule 3b)
+
+The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests/tempesta-cases.mjs`):
+
+- **Odds on a case, nothing owned yet** (one table for bought and earned cases; odds never change with spending):
+
+  | Tier | Chance | Items (each) |
+  | --- | --- | --- |
+  | Common (1 of 4) | 60% | Coastal plate frame 20%, Coastline 20%, Orange Grove 20% |
+  | Rare (2 of 4) | 30% | Pacific Tide 10%, Nightwave 10%, Pier Club 10% |
+  | Epic (3 of 4) | 9% | Prism lighting 2.25%, Prism Street 2.25%, Santa Ana 2.25%, **Tempesta 2.25%** |
+  | Ultra (4 of 4) | 1% | Aurora, Black Crown, High Tide: a third of 1% each (shown as 0.33%) |
+
+  An item you own drops out and its share goes to the rest of its tier (all owned: that tier's Style Credits). On the
+  Epic guarantee (8th case) Epic is 99% and the Tempesta 24.75%. After 12 misses Ultra is 10% (Common 51%).
+- **The Tempesta's guarantee: case 4.** Its counter counts every case opened without it, bought or earned; on the open
+  that would make it 4, the case is the Tempesta (100%). If the Ultra guarantee (24) would land on that same open, the
+  Tempesta comes one case earlier, so both promises hold. Once owned (from a case, or from before the change) the counter
+  stops and the Tempesta can never come again as the guaranteed item; a later Epic draw converts like any owned item.
+  The chance it comes before the guarantee from fresh: 1 − 0.9775³ ≈ 6.6%. (3% a case and 8.7% until
+  2026-12-22, when Orange Grove, Pier Club, Santa Ana and High Tide joined, one per rarity; the case-4 guarantee is
+  unchanged. A case already held keeps the items and odds it was issued with, and the Rewards screen then shows a new
+  case's own table beside it.)
+- **Why 4: two Pacific weeks of six weekly goals (within the owner's "about 10 hours"), from the real earn rates in the code.**
+  - Earned cases: weekly goals 3 and 6 each give a case (`rules.ts` `progress()`, `current.length===3 || 6`): **2 a
+    week**, for everyone, whatever their age or country (opening an earned case needs no purchase).
+  - Earned gems: 100 at the first active mile, 50 at mile 50, 100 at mile 100 (one time, `events.ts`); 15 a week for
+    three active miles; 25 a week at goal 5; 5 a day for all three daily challenges. A case is 150 gems
+    (`CASE_PRICES`).
+  - Normal driving is about 100 active miles an hour (the Founders' Road estimate above: 500 points, about 5 hours),
+    so the one-time 250 gems come in the first hour or so. Six weekly goals take about an hour.
+  - **Every player, earned cases alone:** 2 a week, so case 4 in the second Pacific week. **The condition is goals and
+    the calendar, not hours:** six of the ten distinct weekly goals in each of two Pacific weeks (`rules.ts`
+    `progress()`; a goal counts once a week). Three to five goals in a week give one case, so case 4 comes in week 4;
+    under three give none. No amount of play reaches it in week 1 on earned cases alone. Without leaving the car,
+    six goals means miles, clean, exit, heat, escape and photo, so Pursuit and Photo Mode are part of it; the venue
+    goals (taproom, Vega & Vinnie's, darts, pool) are the alternatives. "About 10 hours" is the owner's loose
+    budget, not the bound: those six goals take about an hour a week, so ten hours of normal play across the two
+    weeks covers them with room to spare, but ten hours in one week does not. This is the path for players under 13
+    and in Belgium, who can't buy cases at all (13+ since the owner's decision of 2026-12-21; it was 18+), and it reaches the same case 4. The Rewards screen states this
+    condition, not the hours (review 2026-12-21, M4).
+  - **A US adult also spending earned gems:** week 1 gives 2 earned cases and 250 + 15 + 25 = 290 gems (one more case,
+    3 in all; with the daily three done on two days, 300 gems and 4 cases in week 1). Case 4 lands by early week 2 at
+    the latest.
+- **The most it can take, paying:** 4 cases × 150 gems = 600 gems (≈$6.00 at 1¢ a gem); from an empty wallet the
+  smallest single pack that covers it is 1,100 gems for $9.99. Fewer with cases in stock. The Rewards screen works it
+  out for each player and shows it before every case purchase and open, with the odds and the counter.
+- **Said plainly for the owner (review 2026-12-21, S2): the guarantee is a ceiling price.** "Never sold directly" is
+  true in form: no button buys the Tempesta. In practice, because case 4 is certain, a US adult can always have it for
+  at most 600 gems of cases (from a fresh wallet: the $2.99 starter's 500 gems and its case, three more cases, four
+  opens, 50 gems left). The screen's "most it can take" ($9.99 from an empty wallet, single packs) is a valid upper
+  bound, so nothing is hidden. It comes once: a ten-case buy (1,350 gems) past the guarantee buys no second chance at
+  it, and the review says so.
+- **Earned gems and minors (S1).** Gems are one balance, bought and earned alike, so a gem-bought case is a paid case:
+  under 13, outside the US or in Belgium, gems (earned ones included) don't buy cases (the owner moved paid cases
+  from 18+ to 13+ on 2026-12-21, "13+ for paid cases": a 13-17 player now spends gems on cases with a parent's or
+  guardian's yes, which the server checks). Those players reach the
+  Tempesta on earned cases alone, by the same case 4; their screen no longer says "driving earns gems". If the owner
+  wants earned gems to open cases for them too, that needs earned and bought gems kept apart: an owner decision.
+- **The cases kill switch (S3).** `ULTRA_OFF=cases` or a `disabled` policy row stops every open, earned ones too
+  (opening any case is a random reward), so while it is on the Tempesta's counter is frozen: nothing is lost, and it
+  resumes where it was. Splitting paid and earned opens is an owner and legal decision, queued before live.
+- **Guests in a live build (M2).** A live build has no local test wallet: cases, earned ones too, live on the account,
+  so a guest earns cases toward the Tempesta only once signed in (free). Every place that shows its guarantee says
+  so in a live build. This is a condition the owner must accept before live, or a guest path to earned cases must be
+  built (queued in `PROJECT_OC_HANDOFF.md`).
+- **Owners before the change.** A device save that had it keeps it (`legacyTempesta`); an account the server knew had
+  it (its cloud save when migration 0006 ran) gets it in the account's wallet before any case opens (M1).
+
 ## 2. What stays free
 
 Everything that exists today, and the free customisation the UI pass is adding:
 
 - Every freeway, every real exit start, every mode (Free Drive, Speed Survival, Races, Time Trial) and every race
   course.
-- The four cars, earned with credits by driving: Rossini GT (the starter), Folata (the Rossini Brio until 2026-12-01), Tempesta (the Rossini Corsa until 2026-12-01), Vela E.
+- The four cars, free through play: the Rossini GT (the starter), the Folata (the Rossini Brio until 2026-12-01) and the
+  Vela E open by active miles; the Tempesta (the Rossini Corsa until 2026-12-01) comes from earned After Hours Cases,
+  guaranteed by case 4 (rule 3b; six weekly goals in each of two Pacific weeks, see "Why 4"). Credits no longer buy
+  any car; a car you already had stays yours.
 - Each car's factory paint, wheels and interior.
 - The free Garage palette from the UI pass (`PROJECT_OC_UI_TARGET.md`, U5): six paints per car and two rim styles per
   car. Paid paints and wheels sit on top of this palette. They never replace it and never duplicate it. When U5 lands,

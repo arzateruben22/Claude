@@ -77,6 +77,9 @@ export interface Npc extends ViewNpc {
   att: Npc | 'you' | 'glance' | null;
   /** a line said outside their group's own talk (a greeting, a groan): the mouth and the talk gesture run this long */
   sayT: number;
+  /** (2026-12-21, Chad's "Fan Club", lot57/fans.ts) out of her place as a fan: walking or standing (her `away` is set
+   *  too, so her group, the greeting and the visits leave her be); undefined otherwise */
+  fan?: 'walk' | 'stand';
 }
 /** a party of guests: when they're here and how long they stay */
 export interface Party { size: number; state: 'away' | 'in' | 'here' | 'out'; stay: number; from: 'lot' | 'street'; order: number; out: number }
@@ -111,6 +114,8 @@ export interface Talk {
   log: { who: string; text: string }[];
   /** the answer to a line you typed (replyTyped), said in place of the exchange's own */
   typed?: string | null;
+  /** (Fan Club) her fan greeting, said in place of the usual hello */
+  fanHello?: string | null;
 }
 
 const DEG = Math.PI / 180;
@@ -700,8 +705,10 @@ export class Crowd {
   /** you're in your slot: the conversation starts (talk.ts) */
   arrive(g: Group) {
     // the host, across the circle from you, starts (on Ultra, the one built up close)
-    const by = g.members.find((m) => !m.away) ?? this.facing(g);
-    g.talk = { stage: 'hello', t: 0.5, n: 0, ex: null, by, choice: -1, seed: g.seed + Math.floor(this.r() * 1000), caption: null, replies: null, log: [] };
+    let by = g.members.find((m) => !m.away) ?? this.facing(g);
+    const fan = this.fanOpener?.(g, by) ?? null;
+    if (fan) by = fan.by;
+    g.talk = { stage: 'hello', t: 0.5, n: 0, ex: null, by, choice: -1, seed: g.seed + Math.floor(this.r() * 1000), caption: null, replies: null, log: [], fanHello: fan?.line ?? null };
   }
   /** the member most nearly across the circle from you (who speaks first) */
   private facing(g: Group) {
@@ -755,7 +762,7 @@ export class Crowd {
     if (t.t > 0) return;
     const quietAll = () => { for (const m of g.members) if (m.anim === 'talk' && !m.away) { this.setAnim(m, 'idle'); m.speaking = false; m.p.setExpression('smile', 0.6); } };
     switch (t.stage) {
-      case 'hello': { const s = HELLO[t.seed % HELLO.length]; this.say(g, t.by, s, 1.1); t.stage = 'line'; t.t = 1.5; t.ex = pick(OPENERS, this.night, t.seed); break; }
+      case 'hello': { const s = t.fanHello ?? HELLO[t.seed % HELLO.length]; this.say(g, t.by, s, t.fanHello ? 2.0 : 1.1); t.stage = 'line'; t.t = t.fanHello ? 2.4 : 1.5; t.ex = pick(OPENERS, this.night, t.seed); break; }
       case 'line': {
         // the opener (or a follow-up, from another member)
         const ex = t.ex!, text = fill(ex.line, this.car), s = readS(text);
@@ -899,11 +906,35 @@ export class Crowd {
     if (n.group?.you !== null && n.group?.you !== undefined) this.lookYou(n);
     else if (n.group) n.group.pauseT = Math.min(n.group.pauseT, 0.8);
   }
+  // ------------------------------------------------------------------------------------------ Fan Club (2026-12-21)
+  /** a fan (lot57/fans.ts): out of her circle or her seat (her seat stays hers), her drink set down till she's back;
+   *  the engine moves her body and the crowd animates it here (update(): the `away` branch) */
+  fanOn(n: Npc) {
+    n.away = 'dance'; n.fan = 'stand'; n.speaking = false; n.att = null; n.sayT = 0; this.stowHeld(n); this.lookOff(n);
+    n.x += n.ox; n.z += n.oz; n.ox = 0; n.oz = 0;
+    if (n.pose === 'sit' && n.seat) { const s = n.seat; n.x = s.ax; n.z = s.az; n.y = this.ctx ? this.ctx.height(n.x, n.z) : 0; n.pose = 'stand'; n.sitK = 0; }
+    this.setAnim(n, 'idle');
+  }
+  fanMove(n: Npc, how: 'walk' | 'stand') { if (!n.fan) return; n.fan = how; n.away = how === 'walk' ? 'walk' : 'dance'; this.setAnim(n, how === 'walk' ? 'walk' : 'idle'); }
+  /** back in her place: her circle slot, or her seat (she sits down again); her drink back in hand */
+  fanOff(n: Npc) {
+    if (!n.fan) return;
+    n.away = null; n.fan = undefined; n.sayT = 0; this.lookOff(n); this.settleHeld(n);
+    if (n.mode === 'seat' && n.seat) this.seatNow(n);
+    else { n.x = n.tx; n.z = n.tz; n.heading = n.th; n.ox = 0; n.oz = 0; this.setAnim(n, 'idle'); }
+    n.p.setExpression('smile', 0.5);
+    if (n.group) n.group.pauseT = Math.min(n.group.pauseT, 0.8);
+  }
+  /** (Fan Club) who opens your talk when you join a circle, and with which line: a woman's fan greeting with heart eyes
+   *  when the player is Chad (lot57/fans.ts greeting); null for the usual opener */
+  fanOpener: ((g: Group, by: Npc) => { by: Npc; line: string } | null) | null = null;
+
   /** the party guest's look: at you, at someone, or ahead */
   partyLook(n: Npc, to: Npc | 'you' | null) { if (to === 'you') this.lookYou(n); else if (to) this.lookTo(n, to); else this.lookOff(n); }
   /** out of the social pieces at once (their party arrived, left or was placed by the clock) */
   private unparty(m: Npc) {
     if (m.away) { m.away = null; this.clips.stop(m.p); }
+    if (m.fan) { m.fan = undefined; m.p.setExpression('hearts', 0); }
     m.att = null; m.sayT = 0;
   }
 
@@ -963,12 +994,16 @@ export class Crowd {
       else if (n.away) {
         // the party guest (engine/onfoot-social.ts moves them): on the ground, the walk or the dance
         if (this.ctx) n.y = this.ctx.height(n.x, n.z);
+        // (Fan Club: a fan walks or stands; the talk gesture while she says her line)
+        if (n.fan) { const w = n.fan === 'walk' ? 'walk' : n.sayT > 0 ? 'talk' : 'idle'; if (n.anim !== w) this.setAnim(n, w); }
+        else {
         const want = n.away === 'dance' ? 'idle' : 'walk';
         if (n.anim !== want && n.anim !== 'laugh') this.setAnim(n, want);
         // (repair: never touching anyone) while he's at a group or with you, and within about 1.5 m of anyone (you too),
         // the fist pumps go up, not forward
         const was = this.clips.nearing(n.p), r = was ? 1.8 : 1.5;
         this.clips.near(n.p, this.partyFacing || !!this.bodyNear(n.x, n.z, r, n) || Math.hypot(this.you.x - n.x, this.you.z - n.z) < r);
+        }
       }
       else if (n.route) this.stepRoute(n, dt, player);
       else if (n.mode === 'seat') this.stepSeat(n, dt);
@@ -1012,6 +1047,9 @@ export class Crowd {
       if (n.laughT > 0) { n.laughT -= dt; if (n.laughT <= 0) { if (n.pose === 'sit') n.p.setExpression('smile', 1); else { n.p.setExpression('laugh', 1); n.anim = 'laugh'; n.playing = 'laugh'; } n.laughT = -1.4; } }
       else if (n.laughT < 0) { n.laughT += dt; if (n.laughT >= 0) { n.laughT = 0; n.p.setExpression('smile', 0.6); this.setAnim(n, n.speaking ? 'talk' : 'idle'); } }
       n.p.group.position.set(n.x + n.ox, n.y, n.z + n.oz); n.p.group.rotation.y = n.heading;
+      // (2026-12-21, "npcs aren't gliding") moving now? (held half a second after they stop, for the last step)
+      { const gx = n.x + n.ox, gz = n.z + n.oz, d = n.mx === undefined ? 0 : Math.hypot(gx - n.mx, gz - n.mz!);
+        n.mx = gx; n.mz = gz; n.moving = d > 1e-4 && d < 1 ? 0.5 : Math.max(0, (n.moving ?? 0) - dt); }
     }
     const t2 = performance.now(); P.move = t2 - t1;
     // Animate nearby bodies at 30 Hz, then 10 Hz to 40 m and 5 Hz beyond. Ultra also draws moving
@@ -1019,7 +1057,9 @@ export class Crowd {
     let k = 0;
     for (const n of this.npcs) {
       if (!n.shown) continue;
-      const hz = n.dist < 15 || (this.ultra && n.anim === 'walk') ? 30 : n.dist < 40 ? 10 : 5;
+      // (2026-12-21) anyone moving within 40 m at 30 Hz on every preset: at 10 Hz the body ran on between poses and the
+      // planted foot slid with it, then snapped back (the walking check, tests/onfoot-talkwalk.mjs)
+      const hz = n.dist < 15 || (n.moving && n.dist < 40) || (this.ultra && n.anim === 'walk') ? 30 : n.dist < 40 ? 10 : 5;
       n.acc += dt;
       if ((isBody(n.rep) || !camera) && n.acc >= 1 / hz - 1e-4) { this.animate(n); k++; }
     }

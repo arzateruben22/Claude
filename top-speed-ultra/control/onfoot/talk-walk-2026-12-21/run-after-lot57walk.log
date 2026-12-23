@@ -1,0 +1,55 @@
+lot57 390 {"how":"join","a":{"did":"join","now":[null,null]},"st":{"order":null,"held":null,"joined":0,"pending":null,"sheet":false,"caption":"DaniThose light towers get me every time.","replies":true,"status":"","actions":["Leave",null],"log":["join 0"]}}
+lot57 390 {"panel":{"id":"talkPanel","x":12,"y":483.859375,"w":366,"h":160.140625,"r":378,"b":644,"shown":true},"choices":2,"close":{"id":"talkClose","x":323,"y":494.859375,"w":44,"h":44,"r":367,"b":538.859375,"shown":true},"who":"Dani","line":"DaniThose light towers get me every time."}
+PASS lot57 390x844: a conversation is waiting on your reply: {"how":"join","a":{"did":"join","now":[null,null]},"st":{"order":null,"held":null,"joined":0,"pending":null,"sheet":false,"caption":"DaniThose light towers get me every time.","replies":true,"status":
+FAIL lot57 390x844: exactly two choices (the default answer, Type your own) and a close: ["Answer: Like a stadium that never switches off.",null,"Type your own reply"]
+PASS lot57 390x844: the speaker's name and line sit inside the panel: Dani: "DaniThose light towers get me every time."
+PASS lot57 390x844: every target 44 px or more, inside the screen: [["reply0",166,86],["replyType",166,86],["talkClose",44,44]]
+PASS lot57 390x844: anchored at the foot of the screen (its bottom in the lower 30%): panel 484..644 of 844
+PASS lot57 390x844: clear of Car, the view switch, pause and the venue plate: car, viewBtn, menu, place
+FAIL lot57 390x844: labelled for a screen reader: {"role":"group","label":"Conversation: answer, type your own, or close"}
+PASS lot57 390x844: close lets them go (the panel comes down, the not-now path): {"focusable":true,"closed":true}
+lot57 844 {"how":"join","a":{"did":"join","now":[null,null]},"st":{"order":null,"held":null,"joined":0,"pending":null,"sheet":false,"caption":"DaniThose light towers get me every time.","replies":true,"status":"","actions":["Leave",null],"log":["join 0"]}}
+lot57 844 {"panel":{"id":"talkPanel","x":182,"y":245.25,"w":480,"h":132.75,"r":662,"b":378,"shown":true},"choices":2,"close":{"id":"talkClose","x":609,"y":254.25,"w":44,"h":44,"r":653,"b":298.25,"shown":true},"who":"Dani","line":"DaniThose light towers get me every time."}
+PASS lot57 844x390: a conversation is waiting on your reply: {"how":"join","a":{"did":"join","now":[null,null]},"st":{"order":null,"held":null,"joined":0,"pending":null,"sheet":false,"caption":"DaniThose light towers get me every time.","replies":true,"status":
+FAIL lot57 844x390: exactly two choices (the default answer, Type your own) and a close: ["Answer: Like a stadium that never switches off.",null,"Type your own reply"]
+PASS lot57 844x390: the speaker's name and line sit inside the panel: Dani: "DaniThose light towers get me every time."
+PASS lot57 844x390: every target 44 px or more, inside the screen: [["reply0",225,65],["replyType",225,65],["talkClose",44,44]]
+PASS lot57 844x390: anchored at the foot of the screen (its bottom in the lower 30%): panel 245..378 of 390
+PASS lot57 844x390: clear of Car, the view switch, pause and the venue plate: car, viewBtn, menu, place
+FAIL lot57 844x390: labelled for a screen reader: {"role":"group","label":"Conversation: answer, type your own, or close"}
+lot57 low yard still {"figures":9,"bodies":7,"flats":2,"moved":1,"walkers":1,"glides":0,"worstSlide":0.083}
+PASS lot57 low yard still: nobody within 40 m moves 0.3 m with still legs (9 figures, 1 moved)
+PASS lot57 low yard still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 1 walkers): {"id":"b:bcfedd53","who":"Busser busser/crew walk m2","ratio":0.083,"walked":10.46,"slideMs":0.108}
+lot57 low yard you walking {"figures":9,"bodies":7,"flats":2,"moved":2,"walkers":2,"glides":0,"worstSlide":0.086}
+PASS lot57 low yard you walking: nobody within 40 m moves 0.3 m with still legs (9 figures, 2 moved)
+PASS lot57 low yard you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 2 walkers): {"id":"b:d82837b8","who":"you","ratio":0.073,"walked":5.5,"slideMs":0.095} {"id":"b:bcfedd53","who":"Busser busser/crew walk m2","ratio":0.086,"walked":5.21,"slideMs":0.111}
+lot57 low lot still {"figures":3,"bodies":3,"flats":0,"moved":0,"walkers":0,"glides":0,"worstSlide":0}
+PASS lot57 low lot still: nobody within 40 m moves 0.3 m with still legs (3 figures, 0 moved)
+PASS lot57 low lot still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 0 walkers)
+lot57 low lot you walking {"figures":3,"bodies":3,"flats":0,"moved":1,"walkers":1,"glides":0,"worstSlide":0.073}
+PASS lot57 low lot you walking: nobody within 40 m moves 0.3 m with still legs (3 figures, 1 moved)
+PASS lot57 low lot you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 1 walkers): {"id":"b:d82837b8","who":"you","ratio":0.073,"walked":5.52,"slideMs":0.095}
+lot57 hd yard still {"figures":9,"bodies":8,"flats":1,"moved":1,"walkers":1,"glides":0,"worstSlide":0.083}
+PASS lot57 hd yard still: nobody within 40 m moves 0.3 m with still legs (9 figures, 1 moved)
+PASS lot57 hd yard still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 1 walkers): {"id":"b:f4c906c2","who":"Busser busser/crew walk m2","ratio":0.083,"walked":10.46,"slideMs":0.108}
+lot57 hd yard you walking {"figures":9,"bodies":8,"flats":1,"moved":2,"walkers":2,"glides":0,"worstSlide":0.086}
+PASS lot57 hd yard you walking: nobody within 40 m moves 0.3 m with still legs (9 figures, 2 moved)
+PASS lot57 hd yard you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 2 walkers): {"id":"b:00505f99","who":"you","ratio":0.073,"walked":5.5,"slideMs":0.095} {"id":"b:f4c906c2","who":"Busser busser/crew walk m2","ratio":0.086,"walked":5.21,"slideMs":0.111}
+lot57 hd lot still {"figures":3,"bodies":3,"flats":0,"moved":0,"walkers":0,"glides":0,"worstSlide":0}
+PASS lot57 hd lot still: nobody within 40 m moves 0.3 m with still legs (3 figures, 0 moved)
+PASS lot57 hd lot still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 0 walkers)
+lot57 hd lot you walking {"figures":3,"bodies":3,"flats":0,"moved":1,"walkers":1,"glides":0,"worstSlide":0.073}
+PASS lot57 hd lot you walking: nobody within 40 m moves 0.3 m with still legs (3 figures, 1 moved)
+PASS lot57 hd lot you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 1 walkers): {"id":"b:00505f99","who":"you","ratio":0.073,"walked":5.52,"slideMs":0.095}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: o.pose is not a function
+    at eval (eval at evaluate (:290:30), <anonymous>:1:147)
+    at UtilityScript.evaluate (<anonymous>:292:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at musicPart (/home/user/Claude/.claude/worktrees/talkwalk/top-speed-ultra/tests/onfoot-talkwalk.mjs:218:16)
+    at async file:///home/user/Claude/.claude/worktrees/talkwalk/top-speed-ultra/tests/onfoot-talkwalk.mjs:251:45
+
+Node.js v22.23.5

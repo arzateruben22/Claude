@@ -31,11 +31,16 @@ export type Product = { id:string; name:string; gems:number; cents:number; kind:
 export type Item = {
   id:string; name:string; slot:string; hex:string; gems:number; credits:number;
   tier?:Tier; kind:'case'|'project'|'archive'|'pass'|'wrap'|'collection';
+  // From cases only: no direct gem price, no Style Credit redemption, never in a bundle or project (the Tempesta).
+  caseOnly?:true;
 };
 export type Pool = Record<Tier, string[]>;
 export type Result = { tier:Tier; item:string; bonus:number };
 export type Quote = { revision:number; epicIn:number; ultraIn:number;
-  rows: {tier:Tier; bp:number; items:string[]; bonus:number}[] };
+  rows: {tier:Tier; bp:number; items:string[]; bonus:number}[];
+  // The Tempesta on the next case: its exact chance in basis points (10000 when its guarantee fires), the cases opened
+  // since its counter started, and how many more opens reach its guarantee (0 once owned).
+  tempesta: {bp:number; misses:number; in:number; owned:boolean; forced:boolean} };
 export type Case = { id:string; version:number; pool:Pool; source:'earned'|'gems'|'starter'; cost:number };
 export type Entry = { id:string; at:number; label:string; gems:number; credits:number; cents:number;
   grants:string[]; product?:string; removed?:string[]; fingerprint:string; draw?:Result; earned:number; purchased:number };
@@ -45,6 +50,8 @@ export type Ledger = {
   owned:string[]; equipped:Record<string,string>; history:Entry[];
   pinned:string; milestones:number; projects:Record<string,{remaining:number;applied:number}>;
   cases:Case[]; epicMisses:number; ultraMisses:number; reveal:Result|null;
+  // The Tempesta's own guarantee counter (2026-12-21). Absent in a ledger saved before it existed: read as 0.
+  tempestaMisses?:number;
   starter:boolean; firstPack:boolean; clubUntil:number; clubRenew:boolean;
   goals:Record<string,Goal[]>; seasons:Record<string,{level:number;premium:boolean}>;
   claims:string[]; retired:string[]; refunds:{id:string; status:'pending'|'review'|'reversed'; reason:string}[];
@@ -54,6 +61,12 @@ export const VERSION = 1;
 export const TIERS: Tier[] = ['common','rare','epic','ultra'];
 export const CASE_PRICES = { 1:150, 10:1350 };
 export const GUARANTEE = { epic:8, ultra:24, boostAfter:12 };
+// The Tempesta (owner, 2026-12-17 ~7:41 PM PT, "the middle route"; built 2026-12-21): the fastest earnable car comes only
+// from After Hours Cases, at Epic (tier 3 of 4). Bought and earned cases share its odds and its counter; the counter
+// guarantees it on case `by` at the latest, earned cases included, so every player gets it free through play. It is the
+// one case item never sold directly (no gems, no Style Credits, no money, no cash): the owner's stated exception.
+// `car` is its id in src/game/cars.ts. Why 4: PROJECT_OC_MONETIZATION.md "The Tempesta from cases".
+export const TEMPESTA = { item:'tempesta', car:'rossini-corsa', tier:'epic' as Tier, by:4 };
 export const FIRST_PACK_PERCENT = 10;
 export const US_ONLY = ['US'];
 export const FUTURE_THEMES = ['Coastal Luxury','After Hours','Midnight Racing',"Billionaire’s Club"];
@@ -69,8 +82,8 @@ export const BUNDLES = [
   {id:'after_dark',name:'After Dark',items:['nightfall_tailoring','silverline_racing'],discount:20},
 ];
 export const POOL:Pool = {
-  common:['coastal_plate_frame','coastline_tee'], rare:['pacific_tide_underglow','nightwave_bomber'],
-  epic:['prism_garage_lighting','prism_street_set'], ultra:['aurora_wrap','aurora_shift_set'],
+  common:['coastal_plate_frame','coastline_tee','orange_grove_tee'], rare:['pacific_tide_underglow','nightwave_bomber','pier_club_jacket'],
+  epic:['prism_garage_lighting','prism_street_set','santa_ana_set',TEMPESTA.item], ultra:['aurora_wrap','aurora_shift_set','high_tide_set'],
 };
 export const BONUSES:Record<Tier,number> = {common:10,rare:25,epic:75,ultra:250};
 const exact:Record<Tier,number> = {common:50,rare:100,epic:225,ultra:500};
@@ -141,12 +154,17 @@ const clubDesigns = ['#8da9de','#b52a60','#537571','#dd9fcc','#468db1','#fc9b4a'
 export const ITEMS:Item[] = [
   cosmetic('coastal_plate_frame','Coastal plate frame','plate','#90d8ef','case','common'),
   cosmetic('coastline_tee','Coastline','outfit','#f7ebd8','case','common'),
+  cosmetic('orange_grove_tee','Orange Grove','outfit','#ee7f1d','case','common'),
   cosmetic('pacific_tide_underglow','Pacific Tide','light','#2dd3ea','case','rare'),
   cosmetic('nightwave_bomber','Nightwave','outfit','#223479','case','rare'),
+  cosmetic('pier_club_jacket','Pier Club','outfit','#17523f','case','rare'),
   cosmetic('prism_garage_lighting','Prism lighting','garage','#ae6eff','case','epic'),
   cosmetic('prism_street_set','Prism Street','outfit','#7040ac','case','epic'),
+  cosmetic('santa_ana_set','Santa Ana','outfit','#b98a56','case','epic'),
+  {id:TEMPESTA.item,name:'Tempesta',slot:'car',hex:'#f5c518',kind:'case',tier:'epic',gems:0,credits:0,caseOnly:true},
   cosmetic('aurora_wrap','Aurora','paint','#9edee2','case','ultra'),
   cosmetic('aurora_shift_set','Black Crown','outfit','#ccb086','case','ultra'),
+  cosmetic('high_tide_set','High Tide','outfit','#0f6f78','case','ultra'),
   // Archive v1 consists entirely of usable, redemption-only variants.
   cosmetic('archive_steel','Steel badge','award','#bdc5dc','archive','common'),
   cosmetic('archive_blue_hour','Blue Hour wrap','paint','#345ea4','archive','rare'),
@@ -178,8 +196,11 @@ export function available(id:string,ctx:Context):boolean {
   if(id==='aurora_wrap'||id==='oc_vespera')return ctx.garage;
   return def.slot!=='outfit'||ctx.wardrobe;
 }
+// Paid cases and gems spent on cases: 13+, the same as every other purchase (owner, 2026-12-21; was 18+). US only, off
+// where `cases` is disabled (Belgium). Under 18 the parent-or-guardian yes is asked on the review and enforced by the
+// server for money (ultra_authorize).
 export function allowedCases(ctx:Context):boolean {
-  return ctx.age>=18 && US_ONLY.includes(ctx.country) && ctx.wardrobe && ctx.garage && !ctx.off?.includes('cases');
+  return ctx.age>=13 && US_ONLY.includes(ctx.country) && ctx.wardrobe && ctx.garage && !ctx.off?.includes('cases');
 }
 export function clubActive(ledger:Ledger,now:number){return ledger.clubUntil>now;}
 export function price(ledger:Ledger,id:string) {
@@ -237,7 +258,7 @@ export function fresh(now:number):Ledger {
   check(Number.isSafeInteger(now) && now>=0,'Invalid clock');
   return {version:1,revision:0,clock:now,gems:0,earned:0,purchased:0,styleCredits:0,
     owned:[],equipped:{},history:[],pinned:'',milestones:0,projects:{},cases:[],
-    epicMisses:0,ultraMisses:0,reveal:null,starter:false,firstPack:false,clubUntil:0,clubRenew:false,
+    epicMisses:0,ultraMisses:0,tempestaMisses:0,reveal:null,starter:false,firstPack:false,clubUntil:0,clubRenew:false,
     goals:{},seasons:{},claims:[],retired:[],refunds:[]};
 }
 
@@ -249,6 +270,10 @@ function validate(s:Ledger){
   check(s.owned.every(k=>typeof k==='string' && !!k) && new Set(s.owned).size===s.owned.length,'Invalid ownership');
   check(s.history.length===s.revision,'Corrupt history');
   weights(s.epicMisses,s.ultraMisses);
+  const t=s.tempestaMisses??0;
+  check(natural(t)&&t<TEMPESTA.by&&(t===0||!s.owned.includes(TEMPESTA.item)),'Invalid Tempesta counter');
+  // Reachable states never have both guarantees due on one open (tempestaDue pulls the Tempesta one case earlier).
+  check(t+1<TEMPESTA.by||s.ultraMisses+1<GUARANTEE.ultra,'Invalid guarantee counters');
   for(const p of Object.values(s.projects))check(natural(p.remaining) && natural(p.applied),'Invalid project');
   for(const p of Object.values(s.seasons))check(natural(p.level) && p.level<=PASS.length && typeof p.premium==='boolean','Invalid season');
 }
@@ -258,6 +283,13 @@ export function weights(epic:number,ultra:number):number[] {
   const boosted=ultra>=GUARANTEE.boostAfter;
   const bp=boosted?1000:100;
   return epic+1===GUARANTEE.epic?[0,0,10000-bp,bp]:[6100-bp,3000,900,bp];
+}
+// The Tempesta's guarantee fires on the open that would make its counter reach `by`. If the Ultra guarantee would land on
+// that same open, the Tempesta comes one open earlier instead, so both promises hold (an Epic also meets the Epic one).
+export function tempestaDue(s:Pick<Ledger,'owned'|'ultraMisses'|'tempestaMisses'>):boolean {
+  if(s.owned.includes(TEMPESTA.item))return false;
+  const t=s.tempestaMisses??0;
+  return t+1>=TEMPESTA.by || (t+2===TEMPESTA.by && s.ultraMisses+2===GUARANTEE.ultra);
 }
 export function tierAt(bp:number[],roll:number):Tier {
   check(natural(roll)&&roll<10000,'Invalid case roll');
@@ -287,12 +319,16 @@ export function quote(s:Ledger,_ctx?:Context):Quote {
   const first=s.cases[0];
   if(first)check(first.version===VERSION,'Unknown case season');
   const pool=copyPool(first?first.pool:POOL);
-  const odds=weights(s.epicMisses,s.ultraMisses);
+  const owned=s.owned.includes(TEMPESTA.item), forced=tempestaDue(s), misses=s.tempestaMisses??0;
+  const odds=forced?[0,0,10000,0]:weights(s.epicMisses,s.ultraMisses);
   const rows=TIERS.map((tier,i)=>{
-    const items=pool[tier].filter(id=>!s.owned.includes(id));
-    return {tier,bp:odds[i],items,bonus:items.length?0:BONUSES[tier]};
+    const items=forced?(tier===TEMPESTA.tier?[TEMPESTA.item]:[]):pool[tier].filter(id=>!s.owned.includes(id));
+    return {tier,bp:odds[i],items,bonus:items.length||forced?0:BONUSES[tier]};
   });
-  return {revision:s.revision,rows,epicIn:GUARANTEE.epic-s.epicMisses,ultraIn:GUARANTEE.ultra-s.ultraMisses};
+  const epic=rows[TIERS.indexOf(TEMPESTA.tier)];
+  const bp=epic.items.includes(TEMPESTA.item)?epic.bp/epic.items.length:0;
+  return {revision:s.revision,rows,epicIn:GUARANTEE.epic-s.epicMisses,ultraIn:GUARANTEE.ultra-s.ultraMisses,
+    tempesta:{bp,misses:owned?0:misses,in:owned?0:forced?1:TEMPESTA.by-misses,owned,forced}};
 }
 function random(max:number,ctx:Context){
   if(ctx.random && ctx.sandbox && !ctx.verified){
@@ -316,6 +352,7 @@ function openCase(s:Ledger,ctx:Context):Result {
   if(id)s.owned.push(id);
   else s.styleCredits+=bonus;
   Object.assign(s,misses(tier,s.epicMisses,s.ultraMisses));
+  s.tempestaMisses=s.owned.includes(TEMPESTA.item)?0:(s.tempestaMisses??0)+1;
   s.cases.shift();
   return s.reveal={tier,item:id,bonus};
 }
@@ -469,6 +506,7 @@ function purchase(s:Ledger,product:Product,ctx:Context,id:string){
 }
 function buyable(s:Ledger,id:string,ctx:Context) {
   const def=item(id);
+  check(!def.caseOnly,'The Tempesta comes only from After Hours Cases');
   check(available(id,ctx) && !s.retired.includes(id),'Cosmetic unavailable');
   check(!s.owned.includes(id),'Already owned');
   return def;
@@ -481,7 +519,7 @@ function fingerprint(a:Action){
 // receipts are append-only. History amounts always describe the committed delta.
 function draft(s:Ledger):Ledger {
   validate(s);
-  return {...s,history:s.history.slice(),cases:s.cases.slice(),owned:s.owned.slice(),equipped:{...s.equipped},
+  return {...s,tempestaMisses:s.tempestaMisses??0,history:s.history.slice(),cases:s.cases.slice(),owned:s.owned.slice(),equipped:{...s.equipped},
     projects:structuredClone(s.projects),claims:s.claims.slice(),retired:s.retired.slice(),refunds:s.refunds.slice(),
     goals:structuredClone(s.goals),seasons:structuredClone(s.seasons)};
 }
@@ -566,7 +604,7 @@ export function transact(current:Ledger,a:Action,ctx:Context):Ledger {
     case 'bundle':{
       check(ctx.age>=13 && !ctx.off?.includes('checkout'),'Purchases unavailable');
       const b=BUNDLES.find(x=>x.id===a.item);
-      check(b && b.items.every(id=>available(id,ctx) && !s.retired.includes(id)),'Unavailable bundle');
+      check(b && b.items.every(id=>available(id,ctx) && !s.retired.includes(id) && !item(id).caseOnly),'Unavailable bundle');
       debit(s,bundlePrice(s,b.id));
       for(const id of b.items)grant(s,id);
       label=b.name+' bundle';
@@ -587,6 +625,7 @@ export function transact(current:Ledger,a:Action,ctx:Context):Ledger {
         label='Cleared '+a.slot;
       }else{
         const def=item(a.item);
+        check(!def.caseOnly,'Choose cars in the Garage');
         check(available(a.item,ctx) && s.owned.includes(a.item),'Equip owned items only');
         check(!a.slot || a.slot===def.slot,'Incompatible slot');
         s.equipped[def.slot]=a.item;
@@ -616,6 +655,8 @@ export function reconcile(current:Ledger,ctx:Context,legacy:string[]=[],retired:
     if(legacy.includes(id))grant(s,id);
   }
   if(s.owned.includes('aurora_wrap') && s.owned.includes('aurora_shift_set'))grant(s,'oc_vespera');
+  // A Tempesta owned before it moved to cases (legacy) ends its counter: it can never come again as the guaranteed item.
+  if(s.owned.includes(TEMPESTA.item))s.tempestaMisses=0;
   if(s.owned.length===current.owned.length && s.retired.length===current.retired.length)return current;
   return commit(current,s,ctx,'migration/'+current.revision,'migration','Cosmetics reconciled');
 }

@@ -30,6 +30,11 @@ export interface Person {
   lookAt(target: THREE.Vector3 | null): void;
   play(anim: AnimName): void;
   update(dt: number): void;
+  /** (2026-12-21) getting up off a seat now (the body is still rising): a caller holds a walk until it's done */
+  rising?(): boolean;
+  /** how far down on a seat the body is now (0 standing, 1 seated; 1 all through a sit-down or stand-up, whose carry
+   *  into or out of the seat isn't a walk): a body sliding along a booth's bench is seated */
+  seated?(): number;
   dance(shift: number, dip: number, lift: number): void;
   setLod(n: 0 | 1 | 2): void;
   signature?(visible:boolean, elapsedMs?:number): void;
@@ -947,6 +952,8 @@ export function buildPerson(o: PersonOptions): Person {
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
     dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); },
+    rising() { return anim.transit === 2; },
+    seated() { return anim.transit ? 1 : anim.seated; },
     update(dt) {
       const aim = anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       face.update(dt, anim.lookTarget ? aim : null);

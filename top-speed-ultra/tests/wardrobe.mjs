@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 const {outputFiles:[js]} = await build({
-  bundle:true,write:false,platform:'node',format:'cjs',loader:{'.webp':'dataurl','.glb':'dataurl'},
+  bundle:true,write:false,platform:'node',format:'cjs',loader:{'.webp':'dataurl','.glb':'dataurl','.css':'empty'},
   stdin:{resolveDir:process.cwd(),contents:`
     export * from './src/ultra/wardrobe/outfits';
     export * from './src/ultra/wardrobe/fit';
@@ -12,6 +12,10 @@ const {outputFiles:[js]} = await build({
     export {armLookOf} from './src/onfoot/blocky/arms';
     export {buildBlocky} from './src/onfoot/blocky/person';
     export {castPerson} from './src/onfoot/cast';
+    export * as THREE from 'three';
+    export {clothClock,calmCloth,clothMaterial} from './src/ultra/wardrobe/cloth';
+    export {rankOf} from './src/ultra/Rarity';
+    export {sleeveTrims} from './src/ultra/wardrobe/sleeves';
     export {installUltra} from './src/ultra/bridge';
   `},
 });
@@ -20,8 +24,32 @@ globalThis.matchMedia = () => ({matches:false});
 globalThis.localStorage = {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
 const mod = {};
 new Function('module',js.text)(mod);
-const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
-assert.equal(IDS.length,6);
+const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitsOf,TIERS,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
+assert.equal(IDS.length,10);
+{
+  // each set's backdrop is its case rarity's; a mix takes its highest piece's; every top has its own trims at the wheel
+  const {tierOf,rankOf,sleeveTrims} = mod.exports;
+  for (const k of IDS) assert.equal(TIERS[k], rankOf(k) ?? {nightfall_tailoring:'nightfall',silverline_racing:'silverline'}[k]);
+  assert.equal(tierOf(change(change(defaults(),'coastline_tee','classic'),CROWN,'classic','shoes')),'ultra');
+  assert.equal(tierOf(defaults()),undefined);
+  for (const top of [...IDS.filter(k=>!/_tee$/.test(k)).flatMap(k=>[LOOKS[k].panels.top,MUSE[k]?.top].filter(Boolean))]) for (const t of sleeveTrims(top)) assert(t.grow<=0.007 && t.from<0.13);
+  {
+    // Retro runs the outfit's patch over the toon shader and turns down one that names the physical shader's own values
+    // (src/game/render/style.ts hookFits, onfoot/lot57/retro.ts): it must pass, and the physical one must get the finish
+    const {THREE,clothMaterial,clothClock,calmCloth,buildBlocky,castPerson} = mod.exports;
+    const PBR = eval((await import('node:fs')).readFileSync('src/game/render/style.ts','utf8').match(/const PBR_ONLY = (\/.+\/);/)[1]);
+    const patched = lib => { const p = buildBlocky({...castPerson('mateo-reyes'),lod:1,quality:'phone',wardrobe:change(defaults(),CROWN,'classic')},'mateo-reyes'); let m; p.group.traverse(o=>{ if(o.name==='lod1') m=o.material; });
+      const sh={vertexShader:lib.vertexShader,fragmentShader:lib.fragmentShader,uniforms:{...lib.uniforms},defines:{}}; m.onBeforeCompile(sh,null); p.dispose(); return sh; };
+    const toon = patched(THREE.ShaderLib.toon), std = patched(THREE.ShaderLib.standard);
+    assert(!PBR.test(toon.fragmentShader) && !PBR.test(toon.vertexShader) && toon.fragmentShader.includes('uCloth'));
+    assert(std.fragmentShader.includes('isFab( 14.0 ) ) { float w'));
+    // the venues' own Motion: Reduced stills every outfit, and lets it go again
+    const c = clothClock(true), at = new THREE.Vector3(); c.tick(0.1,at,0); at.x=0.2; c.tick(0.1,at,0); const t=c.u.value.x; assert(c.u.value.y>0);
+    calmCloth(true); c.tick(0.1,at,0); assert.deepEqual(c.u.value.toArray(),[t,0,0,0]); calmCloth(false); c.tick(0.1,at,0); assert(c.u.value.w===1 && c.u.value.z===1 && c.u.value.x>t);
+    console.log('PASS Retro takes the outfits, the venues\' Reduced Motion stills them');
+  }
+  console.log('PASS backdrops match the rarities, trims at the wheel stay within 7 mm of the sleeve');
+}
 assert.deepEqual(Object.keys(RIGS).sort(),Object.keys(base).sort());
 assert.equal(Object.keys(base).length,8);
 let owned = [];
@@ -57,6 +85,24 @@ globalThis.localStorage.setItem=original;
 assert(await equip(id,defaults()));
 assert.deepEqual(saved(id),defaults());
 console.log('PASS private preview, stale ledger, invalid slot/fit/id, mixed fits, v0 Classic migration, failed write, reset');
+{
+  // Muse is the women's only: never previewed, equipped or kept on a man; one saved before the rule becomes Classic
+  const muse = change(defaults(),CROWN,'muse'), kept = store.get(legacy);
+  for (const who of Object.keys(base)) {
+    // (Chadaline is retired: cast.ts builds nobody by her id)
+    const woman = who === 'chadaline' || castPerson(who).body.sex === 'f';
+    assert.deepEqual([...fitsOf(who)],woman?['classic','muse']:['classic']);
+    assert(fitsOf(who).includes(firstFit(who)));
+    assert.equal(!!resolve(who,muse,true),woman);
+    store.set(legacy,JSON.stringify({[who]:muse}));
+    for (const s of ['top','bottom','shoes']) assert.equal(saved(who).fits[s],woman?'muse':'classic');
+    assert.equal(JSON.parse(store.get(legacy))[who].fits.top,woman?'muse':'classic');
+    assert.equal(await equip(who,muse),woman);
+  }
+  assert.equal(Object.keys(base).filter(k=>fitsOf(k).length===2).length,4);
+  store.set(legacy,kept);
+  console.log('PASS Muse on the four women only, an old one on a man becomes Classic');
+}
 assert.equal(pose(0).spread,0.18);
 assert.equal(pose(840).spread,0);
 assert.equal(pose(840).crown,0);
@@ -84,15 +130,16 @@ function mix(id,look,pieces,index=0) {
   for (const item of IDS) {
     const piece = LOOKS[item].panels[slot];
     if (piece) mix(id,change(look,item,'classic',slot),{...pieces,[slot]:piece},index+1);
-    if (item===CROWN && MUSE[slot]) mix(id,change(look,item,'muse',slot),{...pieces,[slot]:MUSE[slot]},index+1);
+    if (MUSE[item]?.[slot] && fitsOf(id).includes('muse')) mix(id,change(look,item,'muse',slot),{...pieces,[slot]:MUSE[item][slot]},index+1);
   }
 }
 for(const id of Object.keys(base)) mix(id,defaults(),{});
-assert.equal(combinations,8*8*6*6*2);
+// (tops, bottoms, shoes, gloves, each with an empty place: the women with both fits, the men with Classic only)
+assert.equal(combinations,4*16*10*10*3+4*11*7*7*3);
 console.log('PASS',combinations,'slot configurations including defaults on 8 rigs');
 let levels=0, fits=0, maxTris=[0,0,0];
 for(const id of Object.keys(base)) {
-  for (const key of IDS) for (const fit of key===CROWN?['classic','muse']:['classic']) {
+  for (const key of IDS) for (const fit of MUSE[key]?fitsOf(id):['classic']) {
     const selection=change(defaults(),key,fit);
     assert(await equip(id,selection));
     const style=fitted(base[id],saved(id));
@@ -102,7 +149,7 @@ for(const id of Object.keys(base)) {
     assert.equal(style.hair,base[id].hair);
     assert.equal(style.build,base[id].build);
     const arms = armLookOf(id,{scale:1},saved(id));
-    assert.equal(arms.sleeve.color,style.outer?.color ?? style.top.color);
+    assert.equal(arms.sleeve.color,style.outer?.sleeves ?? style.outer?.color ?? style.top.color);
     assert.equal(arms.gloves,style.gloves??null);
     // The retired pack character has no picker entry. Fit her actual blocks
     // and use her own height on the common animation skeleton.
@@ -123,12 +170,12 @@ for(const id of Object.keys(base)) {
       assert(a.skinIndex.array.includes(B.handR));
       assert(g.index.array.every(i=>i<a.position.count));
       maxTris[lod]=Math.max(maxTris[lod],p.stats().tris);
-      if(key===CROWN) {
+      if(TIERS[key]==='ultra') {
         assert.equal(p.group.userData.signature,fit);
         const pos=a.position.array.slice(), col=a.color.array.slice();
-        p.signature(true,fit==='classic'?0:600);
+        p.signature(true,key!==CROWN||fit==='classic'?0:600);
         assert.notDeepEqual(a.position.array,pos);
-        p.signature(true,fit==='classic'?1020:600);
+        p.signature(true,key!==CROWN?600:fit==='classic'?1020:600);
         assert.notDeepEqual(a.color.array,col);
         p.signature(true,1200);
         assert.deepEqual(a.position.array,pos);
@@ -145,13 +192,27 @@ for(const id of Object.keys(base)) {
     p.dispose();
     fits++;
   }
-  const pants = change(change(defaults(),CROWN,'muse'),'coastline_tee','classic','top');
+  const pants = change(change(defaults(),CROWN,fitsOf(id).at(-1)),'coastline_tee','classic','top');
   assert.equal(resolve(id,pants).top,'ivory_tee_steel_wave');
-  assert.equal(resolve(id,pants).bottom,'muse_wrap_skirt_tights');
+  assert.equal(resolve(id,pants).bottom,fitsOf(id).includes('muse')?'muse_wrap_skirt_tights':'onyx_trousers');
   assert.equal(fitted(base[id],defaults()),base[id]);
 }
 assert.equal(JSON.stringify(base),before);
-assert.equal(levels,168);
+{
+  // High Tide's cape gathers in when its wearer sits (clear of a chair's back) and hangs again when they stand; no other set has one
+  const at = {x:0,y:0,z:0}, c = mod.exports.clothClock(true,{top:1.3,long:1.2,back:-0.2});
+  c.tick(0.05,at,1,0); assert.equal(c.u.seat.value.x,0);
+  c.tick(0.05,at,1,1); assert.equal(c.u.seat.value.x,1);
+  c.tick(0.05,at,0,0); assert.equal(c.u.seat.value.x,0);
+  for (const [key,cape] of [['high_tide_set',true],['santa_ana_set',false],[CROWN,false]]) {
+    const o=castPerson('kate-morgan'); o.body.height=base['kate-morgan'].build.H;
+    const p=buildBlocky({...o,wardrobe:change(defaults(),key,'muse'),wardrobePreview:true},'kate-morgan'); p.setLod(0);
+    const a=p.group.getObjectByName('lod0').geometry.attributes.aCloth; let n=0; for(let i=0;i<a.count;i++) if(a.getY(i)>=10) n++;
+    assert.equal(n>0,cape,key); p.dispose();
+  }
+  console.log('PASS the cape gathers in on a seat, only High Tide has one');
+}
+assert.equal(levels,3*(4*(10+5)+4*10));
 console.log('PASS',fits,'fitted looks on 8 rigs,',levels,'meshes, 1 draw each, max triangles LOD 0/1/2',maxTris.join('/'));
 
 // The same event shape as the rewards adapter. Reject a stale response even
@@ -213,7 +274,7 @@ assert.equal(refits,1);
 assert.equal(driver.read(id).fits.top,'muse');
 assert(await equip(id,missing));
 assert.equal(refits,1);
-assert(await equip('marcus-bell',missing));
+assert(await equip('leila-farahani',missing));
 assert.equal(refits,1);
 owned=[]; publish(); assert.equal(refits,2);
 owned=[CROWN]; publish(); assert.equal(refits,3);

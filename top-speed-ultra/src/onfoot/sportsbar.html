@@ -6,6 +6,12 @@
 <title>Vega &amp; Vinnie&#39;s on Foot</title>
 <meta name="description" content="Vega &amp; Vinnie&#39;s, our own fictional sports bar on South Claudina Way in Anaheim, to walk on foot. Everyone in it is simulated and the matches follow the time of day; nothing here is live.">
 <meta name="theme-color" content="#1E1B3A">
+<!-- the chat boxes' two faces (src/ui/chatGlass.css), from the game's own files; opened from the game this block is left out,
+     its page has them (embed.ts) -->
+<style data-fonts>
+  @font-face { font-family: "Chakra Petch"; src: url("../../ios-app/fonts/chakra-petch-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Inter Variable"; src: url("../../ios-app/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+</style>
 <style>
   :root {
     --violet: #1E1B3A; --violet-2: #141228; --lime: #C3F23A; --coral: #FF6B4A; --chalk: #F1EFE7; --oak: #9A6B43;
@@ -105,16 +111,16 @@
   #busy.on { visibility: visible; opacity: 1; transition: none; }
 
   /* S2a: Lot 57's P1b HUD pieces (its Hud binds them): captions, reply chips, the order and holding chip, the order sheet */
-  #caption { position: absolute; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); max-width: min(620px, calc(100% - 210px)); padding: 10px 16px; font-size: calc(17px * var(--ts)); line-height: 1.4; text-align: center; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+  /* THE CHAT BOXES: the talk panel, the caption, the typing box, the speech bubbles and Chad's Fan Club are clear glass (owner,
+     2026-12-21, "Let's do G1 for the chat boxes"). Their look, their words and their inside are src/ui/chatGlass.css, the same
+     at Diamond Boulevard and in the drive; this page only says where each one sits.
+     The caption on its own: a line whose speaker is off the screen (their bubble has it otherwise: .bubbled) */
+  #talkPanel:not(.on) { display: contents; }
+  #talkPanel:not(.on) > #caption { position: absolute; left: 0; right: 0; bottom: calc(150px + var(--safe-b)); width: -webkit-fit-content; width: fit-content; max-width: min(620px, calc(100% - 210px)); margin: 0 auto; pointer-events: none; }
+  #talkPanel:not(.on) > #caption.bubbled { visibility: hidden; }
   /* Head markers are appended after the caption. A reply can move between
      the speech bubble and the caption while the player is turning. */
-  #caption, #speech, #chips { z-index: 2; }
-  #caption.on { opacity: 1; background-color: #171426; }
-  #caption b { display: block; font-size: calc(12px * var(--ts)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime); margin-bottom: 2px; }
-  #chips { position: absolute; left: 50%; bottom: calc(62px + var(--safe-b)); transform: translateX(-50%); display: none; gap: 10px; }
-  #chips.on { display: flex; }
-  #chips button { min-height: 52px; min-width: 120px; padding: 8px 16px; border-radius: 16px; border: 2px solid var(--line); background: var(--panel); font-size: calc(15px * var(--ts)); font-weight: 700; }
-  #chips button small { display: block; font-size: calc(11px * var(--ts)); font-weight: 700; letter-spacing: 0.04em; opacity: 0.75; margin-bottom: 1px; }
+  #caption, #speech { z-index: 2; }
   #status2 { position: absolute; left: calc(10px + var(--safe-l)); top: calc(110px + var(--safe-t)); display: none; align-items: center; gap: 10px; min-height: 40px; padding: 5px 14px 5px 8px; border-radius: 20px; font-size: calc(13px * var(--ts)); font-weight: 700; max-width: min(300px, calc(100% - 140px)); }
   #status2.on { display: flex; }
   #status2 i { display: block; width: 24px; height: 24px; border-radius: 50%; flex: none; background: conic-gradient(var(--lime) calc(var(--p, 0) * 1turn), rgba(241, 239, 231, 0.2) 0); -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px); mask: radial-gradient(circle, transparent 6px, #000 7px); }
@@ -215,7 +221,7 @@
        still says so in the crowd chip). */
     #radial button { min-height: 48px; min-width: 48px; font-size: calc(13px * var(--ts)); padding: 4px 10px; }
     #status2 { top: auto; bottom: calc(96px + var(--safe-b)); }
-    #caption { top: calc(var(--tcb, 96px) + 64px); bottom: auto; max-width: calc(100% - 24px); }
+    #talkPanel:not(.on) > #caption { top: calc(var(--tcb, 96px) + 64px); bottom: auto; max-width: calc(100% - 24px); }
     .needrow { grid-template-columns: 22px 62px 1fr 90px 30px; font-size: calc(13px * var(--ts)); }
   }
   @media (max-height: 420px) {
@@ -253,12 +259,6 @@
   #act { width: 76px; height: 76px; font-size: calc(18px * var(--ts)); right: calc(18px + var(--safe-r)); bottom: calc(88px + var(--safe-b)); }
   #act2 { width: 56px; height: 56px; font-size: calc(14px * var(--ts)); right: calc(104px + var(--safe-r)); bottom: calc(98px + var(--safe-b)); background: var(--violet); }
   #cheer { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(84px + var(--safe-b)); width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--chalk); background: var(--lime); color: var(--violet); font-family: var(--wide); font-weight: 900; font-size: calc(18px * var(--ts)); letter-spacing: 0.04em; display: none; box-shadow: 0 6px 22px rgba(195, 242, 58, 0.45); }
-  #chips { bottom: calc(88px + var(--safe-b)); }
-  /* A nearby guest can ask a question while Sit or Order is available. Keep both tap areas clear. */
-  @media (max-width: 680px) and (min-height: 481px) {
-    #hud:has(#act.on, #act2.on) #chips { bottom: calc(176px + var(--safe-b)); }
-    #hud:has(#cheer.on) #chips { bottom: calc(192px + var(--safe-b)); }
-  }
   /* the map credit: a slim line at the foot, under the pills (in full for the first seconds on a big screen; a tap
      shows it in full again) */
   #credit { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(3px + var(--safe-b)); max-width: min(780px, calc(100% - 24px)); padding: 1px 8px; border-radius: 8px; background: rgba(18, 16, 24, 0.66); color: #ECEAF2; font-size: calc(10px * var(--ts)); line-height: 1.35; cursor: pointer; z-index: 1; }
@@ -280,19 +280,14 @@
   #talk .bub::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; background: inherit; border: inherit; border-top: 0; border-left: 0; transform: rotate(45deg); }
   #talk .bub svg { width: 17px; height: 17px; }
   #talk button:hover .bub, #talk button:focus-visible .bub { background: #2a2636; border-color: #fff; }
-  /* (owner, 2026-12-08: "any text said pops up for everyone to see") speech bubbles over the speaker's head: the hint's
-     dark glass, the speaker's name small in lime, the line in two lines at most (an ellipsis past them; about 28
-     characters a line on a phone), a tail down to the head (up when it had to sit below); pooled, moved with a transform,
-     over the chat icons and under the sheets. The caption strip steps aside while its line's bubble is up. */
+  /* (owner, 2026-12-08: "any text said pops up for everyone to see") speech bubbles over the speaker's head (speech.ts), the
+     glass's .cg-bubble; pooled, moved with a transform, over the chat icons and under the sheets. The caption strip steps aside
+     while its line's bubble is up. */
   #speech { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  #speech .say { position: absolute; left: 0; top: 0; box-sizing: border-box; max-width: min(300px, calc(100vw - 16px)); padding: 6px 12px 7px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(18, 16, 24, 0.86); color: #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s linear 0.3s; }
-  #speech .say.on { opacity: 1; visibility: visible; transition: opacity 0.2s; }
-  #speech .say b { display: block; font-size: calc(10.5px * var(--ts)); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #speech .say span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: calc(14px * var(--ts)); font-weight: 500; line-height: 1.3; }
-  #speech .say::after { content: ""; position: absolute; left: var(--cx, 50%); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; background: inherit; border: inherit; border-top: 0; border-left: 0; transform: rotate(45deg); }
-  #speech .say.below::after { bottom: auto; top: -6px; transform: rotate(225deg); }
-  @media (max-width: 520px) { #speech .say { max-width: calc(28ch + 26px); } #speech .say span { font-size: calc(13.5px * var(--ts)); } }
-  #caption.bubbled { visibility: hidden; }
+  #speech .say { position: absolute; left: 0; top: 0; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s linear 0.3s; }
+  /* (2026-12-22) one fading out has stopped blurring: the next bubbles are up already, and at most three blur at once */
+  #speech .say:not(.on) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #speech .say.on { opacity: 1; visibility: visible; transition: none; }
   .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   /* a person's menu: a bottom sheet (their name, a close X, a row for each thing to do, View profile last) */
   #radial.ps { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: auto; padding: 0 12px calc(12px + var(--safe-b)); pointer-events: none; }
@@ -344,9 +339,7 @@
     #act2 { bottom: calc(78px + var(--safe-b)); right: calc(92px + var(--safe-r)); }
     #cheer { bottom: calc(70px + var(--safe-b)); width: 84px; height: 84px; }
     #hint { bottom: calc(80px + var(--safe-b)); }
-    #chips { bottom: calc(72px + var(--safe-b)); }
-    #caption { bottom: calc(70px + var(--safe-b)); padding: 6px 14px; }
-    #hud:has(#chips.on) #caption { bottom: calc(128px + var(--safe-b)); }
+    #talkPanel:not(.on) > #caption { bottom: calc(70px + var(--safe-b)); }
     #radial .psheet { width: min(620px, 100%); padding-top: 8px; }
     #radial .phead { padding-bottom: 4px; margin-bottom: 8px; }
     #radial .pname { font-size: calc(21px * var(--ts)); }
@@ -360,19 +353,16 @@
   #chatBtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(24px + var(--safe-b)); width: 48px; height: 48px; padding: 0; justify-content: center; }
   #chatBtn svg { width: 24px; height: 24px; }
   #hud.gaming #chatBtn, #hud.ovh #chatBtn, #hud.chatting #chatBtn { display: none; }
-  #chatBox { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 5; display: none; padding: 6px calc(10px + var(--safe-r)) calc(10px + var(--safe-b)) calc(10px + var(--safe-l)); }
-  #chatBox.on { display: block; }
-  #chatBox .cbw { max-width: 560px; margin: 0 auto; padding: 8px 8px 8px 10px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(18, 16, 24, 0.93); color: #fff; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-  #chatBox .cbm { display: flex; justify-content: space-between; gap: 8px; padding: 0 4px 6px; font-size: calc(12px * var(--ts)); color: rgba(255, 255, 255, 0.78); }
-  #chatBox .cbm b { color: var(--lime); font-weight: 700; letter-spacing: 0.04em; }
-  #chatBox .cbr { display: flex; align-items: center; gap: 8px; }
-  #chatInput { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.07); color: #fff; font: 500 16px var(--sans); }
-  #chatInput::placeholder { color: rgba(255, 255, 255, 0.62); }
-  #chatInput:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
-  #chatSend { min-width: 64px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #B9D9F2; color: #0F1420; font: 800 calc(15px * var(--ts)) var(--sans); }
-  #chatBox .x { width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
-  #chatBox .x svg { width: 22px; height: 22px; }
-  #chatBox button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+  /* (owner, 2026-12-21: "Make the talking menu / navigation more organized and only have one option to give a default
+     answer and the other option to type your own text") the talk panel: who speaks, their line, the default answer and
+     "Type your own" in one block at the foot of the screen, over the View pill and the action buttons, under the top bar,
+     clear of the walk stick's corner; a close (x) is "not now". (2026-12-22) The chat button steps aside while it is up:
+     "Type your own" opens the same box. On a phone held sideways the panel sits at the foot, so the speaker's face is clear */
+  #talkPanel.on { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(176px + var(--safe-b)); width: min(560px, calc(100% - 24px - var(--safe-l) - var(--safe-r))); margin: 0 auto; }
+  @media (max-width: 520px) { #talkPanel.on { bottom: calc(196px + var(--safe-b)); } }
+  @media (max-height: 480px) { #talkPanel.on { bottom: calc(12px + var(--safe-b)); width: min(460px, calc(100% - 380px)); } }
+  #hud.chatting #talkPanel.on { display: none; }
+  #hud:has(#talkPanel.on) #chatBtn { display: none; }
   /* (owner, 2026-12-08 ~1:30 PM PT) the made-up ID card the guard checks: a game prop, dark glass, no real ID's layout */
   #idCard .idc { width: min(360px, 100%); padding: 14px 14px 12px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.24); background: linear-gradient(140deg, rgba(34, 50, 70, 0.95), rgba(18, 16, 24, 0.95) 70%); color: #fff; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: idpop 0.28s ease-out; }
   @keyframes idpop { from { transform: translateY(18px) scale(0.96); opacity: 0; } }
@@ -470,6 +460,22 @@
   #viewTag.on { opacity: 1; transition: none; }   /* (shown at once; it fades out) */
   /* (owner, 2026-12-15: "Take off … the text at the bottom") the on-screen map credit goes; the full credit stays in the info sheet */
   #credit { display: none !important; }
+  /* Fan Club (Chad's emote) (2026-12-21; engine/fan-club-view.ts): one round button with the action buttons, shown only
+     when you play Chad; a ring that drains while it runs and refills in the cooldown; the "Photos N" chip over it; the
+     fans' speech bubbles. (Its glass: chatGlass.css .cg-fan, .cg-chip, .cg-bubble.) Hidden while the talk panel or the chat
+     box is up (no emote then). */
+  #fanBtn, #fanChip { position: absolute; display: none; z-index: 2; }
+  #fanBtn.on { display: flex; }
+  #fanChip { pointer-events: none; }
+  #fanChip.on { display: block; }
+  #hud:has(#talkPanel.on) #fanBtn, #hud:has(#talkPanel.on) #fanChip, #hud.typing #fanBtn, #hud.typing #fanChip, #hud.chatting #fanBtn, #hud.chatting #fanChip { display: none; }
+  #fanSays { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+  #fanSays .fanSay { position: absolute; left: 0; top: 0; display: none; will-change: transform; }
+  #fanSays .fanSay.on { display: block; }
+  /* with the action buttons: above Drive (and clear of Cheer), upright and sideways */
+  #fanBtn { right: calc(29px + var(--safe-r)); bottom: calc(188px + var(--safe-b)); }
+  #fanChip { right: calc(17px + var(--safe-r)); bottom: calc(250px + var(--safe-b)); }
+  @media (max-height: 480px) { #fanBtn { right: calc(21px + var(--safe-r)); bottom: calc(162px + var(--safe-b)); } #fanChip { right: calc(9px + var(--safe-r)); bottom: calc(224px + var(--safe-b)); } }
 </style>
 </head>
 <body>
@@ -488,10 +494,15 @@
   <div id="stick" aria-hidden="true"><div id="knob"></div></div>
   <button id="act2" aria-label="Second action"></button>
   <button id="act" aria-label="Action"></button>
+  <div id="fanChip" class="cg-key cg-chip" aria-hidden="true">Photos 0</div>
+  <button id="fanBtn" class="cg-key cg-fan" type="button" aria-label="Fan Club (Chad's emote)" aria-keyshortcuts="F"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 11.5h26" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.2 11.6c0 4.6 1.6 7.2 5.4 7.2 3.4 0 4.8-2.6 5-6.2l.1-1z" fill="currentColor"/><path d="M27.8 11.6c0 4.6-1.6 7.2-5.4 7.2-3.4 0-4.8-2.6-5-6.2l-.1-1z" fill="currentColor"/><path d="M14.6 12.2c.8-.7 2-.7 2.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7 13.6l2.6 3.2M21.6 13.4l2.4 3" stroke="var(--fan-glint)" stroke-width="1.3" stroke-linecap="round"/></svg></button>
   <div id="hint" class="bubble" role="note">Drag left to walk (to the edge to go faster) · drag right to look · tap to go</div>
   <div id="toast" class="panel" role="status" aria-live="polite"></div>
-  <div id="caption" class="panel" role="status" aria-live="polite"></div>
-  <div id="chips" role="group" aria-label="Your reply"><button id="reply0" data-r="0"></button><button id="reply1" data-r="1"></button></div>
+  <div id="talkPanel" class="cg-talk" role="group" aria-label="Conversation: answer, type your own, or close">
+    <div id="caption" class="cg-cap" role="status" aria-live="polite"></div>
+    <div id="chips" class="cg-chips" role="group" aria-label="Your reply"><button id="reply0" class="cg-btn primary" data-r="0"></button><button id="reply1" data-r="1" hidden></button><button id="replyType" class="cg-btn ghost" data-type aria-label="Type your own reply"><small>Or</small>Type your own</button></div>
+    <button id="talkClose" class="cg-x" type="button" aria-label="Not now (close; Escape)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
   <div id="status2" class="panel" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="status2Text"></span></div>
   <div id="gamebar" class="panel" role="status" aria-live="polite"><b id="gameTitle"></b><span id="gameScore"></span><span id="gameHint"></span><i id="gamePower" aria-hidden="true"><s></s></i></div>
   <div id="reticle" aria-hidden="true"></div>
@@ -578,8 +589,9 @@
       <div class="sfield"><span class="fl" id="lblText">Text size</span><div class="seg" id="segText" role="group" aria-labelledby="lblText"><button data-t="0">Small</button><button data-t="1">Medium</button><button data-t="2">Large</button></div></div>
       <div class="sfield"><span class="fl" id="lblMotion">Motion</span><div class="seg" id="segMotion" role="group" aria-labelledby="lblMotion"><button data-m="full">Full</button><button data-m="reduced">Reduced</button></div></div>
       <div class="sfield"><span class="fl" id="lblPace">Faster inside</span><div class="seg" id="segPace" role="group" aria-labelledby="lblPace"><button data-p="on">On</button><button data-p="off">Off</button></div></div>
+      <div class="sfield"><span class="fl" id="lblGlass">Clear glass</span><div class="seg" id="segGlass" role="group" aria-labelledby="lblGlass"><button data-g="on">On</button><button data-g="off">Off</button></div></div>
       <div class="sfield"><span class="fl" id="lblHints">Hints</span><div class="seg" id="segHints" role="group" aria-labelledby="lblHints"><button data-h="on">On</button><button data-h="off">Off</button></div></div>
-      <p class="snote">Reduced motion turns off the head bob, the camera moves and the transitions. Hints are the small bubbles such as &ldquo;Tap a person to interact&rdquo;. Captions of what people say are always on. To go faster, push the walk stick out to its edge (or hold Shift): a jog outside, and with Faster inside on, a brisk walk inside too.</p>
+      <p class="snote">Reduced motion turns off the head bob, the camera moves and the transitions. Clear glass makes the chat boxes see-through; off, they&#39;re solid and dark. Hints are the small bubbles such as &ldquo;Tap a person to interact&rdquo;. Captions of what people say are always on. To go faster, push the walk stick out to its edge (or hold Shift): a jog outside, and with Faster inside on, a brisk walk inside too.</p>
     </section>
     <section class="spage" id="sp-about" data-page="about" aria-labelledby="aboutPageTitle" hidden>
       <button type="button" class="sback" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
@@ -658,10 +670,10 @@
     <button class="alt" id="tiredStay" data-close>Stay a while</button>
   </div>
 </div>
-<div id="chatBox" role="dialog" aria-label="Say something">
-  <div class="cbw">
-    <div class="cbm"><span><b>Say something</b> <span id="chatTo"></span></span><span id="chatCount" aria-hidden="true">0/80</span></div>
-    <div class="cbr"><button class="x" data-close aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="chatInput" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" spellcheck="true" enterkeyhint="send" placeholder="Type a line (80 max)" aria-label="Your line, 80 characters at most"><button id="chatSend">Send</button></div>
+<div id="chatBox" class="cg-typewrap" role="dialog" aria-label="Say something">
+  <div class="cbw cg-type cg-glass">
+    <div class="cbm cg-meta"><span><b class="cg-name">Say something</b> <span id="chatTo"></span></span><span id="chatCount" class="cg-count" aria-hidden="true">0/80</span></div>
+    <div class="cbr cg-row"><button class="x cg-cancel" data-close aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="chatInput" class="cg-field" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" spellcheck="true" enterkeyhint="send" placeholder="Type a line (80 max)" aria-label="Your line, 80 characters at most"><button id="chatSend" class="cg-send">Send</button></div>
   </div>
 </div>
 <div id="idCard" class="sheet" role="dialog" aria-modal="true" aria-labelledby="idTitle" aria-describedby="idBody">

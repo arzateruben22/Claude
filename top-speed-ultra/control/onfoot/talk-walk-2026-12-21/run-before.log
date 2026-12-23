@@ -1,0 +1,59 @@
+lot57 390 {"how":"join","a":{"did":"join","now":[null,null]},"st":{"order":null,"held":null,"joined":0,"pending":null,"sheet":false,"caption":"DaniThose light towers get me every time.","replies":true,"status":"","actions":["Leave",null],"log":["join 0"]}}
+lot57 390 {"panel":null,"choices":3,"close":null,"who":"Dani","line":"DaniThose light towers get me every time."}
+lot57 844 {"how":"join","a":{"did":"join","now":[null,null]},"st":{"order":null,"held":null,"joined":0,"pending":null,"sheet":false,"caption":"DaniThose light towers get me every time.","replies":true,"status":"","actions":["Leave",null],"log":["join 0"]}}
+lot57 844 {"panel":null,"choices":3,"close":null,"who":"Dani","line":"DaniThose light towers get me every time."}
+lot57 low yard still {"figures":10,"bodies":7,"flats":3,"moved":1,"walkers":1,"glides":1,"worstSlide":0.547}
+FAIL lot57 low yard still: nobody within 40 m moves 0.3 m with still legs (10 figures, 1 moved): {"id":"f:36","kind":"flat","t":0.0333,"moved":0.31,"dist":21.1,"legChange":0}
+FAIL lot57 low yard still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 1 walkers): {"id":"b:bcfedd53","ratio":0.547,"walked":3.85,"slideMs":0.711}
+lot57 low yard you walking {"figures":9,"bodies":7,"flats":2,"moved":2,"walkers":2,"glides":0,"worstSlide":0.084}
+PASS lot57 low yard you walking: nobody within 40 m moves 0.3 m with still legs (9 figures, 2 moved)
+PASS lot57 low yard you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 2 walkers): {"id":"b:d82837b8","ratio":0.073,"walked":5.49,"slideMs":0.095} {"id":"b:bcfedd53","ratio":0.084,"walked":5.21,"slideMs":0.11}
+lot57 low lot still {"figures":3,"bodies":3,"flats":0,"moved":0,"walkers":0,"glides":0,"worstSlide":0}
+PASS lot57 low lot still: nobody within 40 m moves 0.3 m with still legs (3 figures, 0 moved)
+PASS lot57 low lot still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 0 walkers)
+lot57 low lot you walking {"figures":3,"bodies":3,"flats":0,"moved":1,"walkers":1,"glides":0,"worstSlide":0.073}
+PASS lot57 low lot you walking: nobody within 40 m moves 0.3 m with still legs (3 figures, 1 moved)
+PASS lot57 low lot you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 1 walkers): {"id":"b:d82837b8","ratio":0.073,"walked":5.52,"slideMs":0.095}
+lot57 hd yard still {"figures":9,"bodies":8,"flats":1,"moved":1,"walkers":1,"glides":0,"worstSlide":0.998}
+PASS lot57 hd yard still: nobody within 40 m moves 0.3 m with still legs (9 figures, 1 moved)
+FAIL lot57 hd yard still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 1 walkers): {"id":"b:f4c906c2","ratio":0.998,"walked":10.46,"slideMs":1.297}
+lot57 hd yard you walking {"figures":9,"bodies":8,"flats":1,"moved":2,"walkers":2,"glides":0,"worstSlide":0.085}
+PASS lot57 hd yard you walking: nobody within 40 m moves 0.3 m with still legs (9 figures, 2 moved)
+PASS lot57 hd yard you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 2 walkers): {"id":"b:00505f99","ratio":0.073,"walked":5.49,"slideMs":0.095} {"id":"b:f4c906c2","ratio":0.085,"walked":5.21,"slideMs":0.11}
+lot57 hd lot still {"figures":3,"bodies":3,"flats":0,"moved":0,"walkers":0,"glides":0,"worstSlide":0}
+PASS lot57 hd lot still: nobody within 40 m moves 0.3 m with still legs (3 figures, 0 moved)
+PASS lot57 hd lot still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 0 walkers)
+lot57 hd lot you walking {"figures":3,"bodies":3,"flats":0,"moved":1,"walkers":1,"glides":0,"worstSlide":0.073}
+PASS lot57 hd lot you walking: nobody within 40 m moves 0.3 m with still legs (3 figures, 1 moved)
+PASS lot57 hd lot you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 1 walkers): {"id":"b:00505f99","ratio":0.073,"walked":5.52,"slideMs":0.095}
+vv 390 {"how":"talk","id":3,"r":{"ok":true,"accepted":true}}
+vv 390 {"panel":null,"choices":2,"close":null,"who":"Will","line":"WillHey! Pull up a spot, there's room."}
+vv 844 {"how":"talk","id":3,"r":{"ok":true,"accepted":true}}
+vv 844 {"panel":null,"choices":2,"close":null,"who":"Will","line":"WillHey! Pull up a spot, there's room."}
+vv low patio still {"figures":80,"bodies":20,"flats":60,"moved":6,"walkers":6,"glides":8,"worstSlide":1.1}
+FAIL vv low patio still: nobody within 40 m moves 0.3 m with still legs (80 figures, 6 moved): {"id":"b:743c3432","kind":"body","t":3.2667,"moved":1.71,"dist":8,"legChange":0} {"id":"b:a48e8787","kind":"body","t":3.2667,"moved":0.91,"dist":8.4,"legChange":0} {"id":"f:npc2","kind":"flat","t":6.4333,"moved":0.33,"dist":16.8,"legChange":0} {"id":"f:npc3","kind":"flat","t":6.4333,"moved":0.33,"dist":17.6,"legChange":0} {"id":"f:npc5","kind":"flat","t":0.0333,"moved":0.33,"dist":10.8,"legChange":0} {"id":"f:npc18","kind":"flat","t":3.6333,"moved":0.33,"dist":14.5,"legChange":0}
+FAIL vv low patio still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 6 walkers): {"id":"b:743c3432","ratio":1.1,"walked":4.04,"slideMs":1.431} {"id":"b:a48e8787","ratio":0.341,"walked":1.92,"slideMs":0.444} {"id":"b:444bce06","ratio":0.433,"walked":1.33,"slideMs":0.563}
+vv low patio you walking {"figures":78,"bodies":21,"flats":57,"moved":6,"walkers":6,"glides":5,"worstSlide":0.191}
+FAIL vv low patio you walking: nobody within 40 m moves 0.3 m with still legs (78 figures, 6 moved): {"id":"f:npc2","kind":"flat","t":0.0333,"moved":0.33,"dist":16.7,"legChange":0} {"id":"f:npc3","kind":"flat","t":0.0333,"moved":0.34,"dist":18,"legChange":0} {"id":"f:npc23","kind":"flat","t":0.0667,"moved":0.33,"dist":18.9,"legChange":0} {"id":"f:npc31","kind":"flat","t":3.4667,"moved":0.33,"dist":8.4,"legChange":0} {"id":"f:npc12","kind":"flat","t":3.7,"moved":0.33,"dist":8.3,"legChange":0}
+PASS vv low patio you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 6 walkers): {"id":"b:08f83373","ratio":0.088,"walked":4.87,"slideMs":0.114} {"id":"b:481869a3","ratio":0.073,"walked":5.52,"slideMs":0.095} {"id":"b:743c3432","ratio":0.081,"walked":4.54,"slideMs":0.105} {"id":"b:549656f2","ratio":0.085,"walked":4.25,"slideMs":0.111} {"id":"b:a48e8787","ratio":0.082,"walked":4.96,"slideMs":0.107} {"id":"b:444bce06","ratio":0.191,"walked":4.96,"slideMs":0.248}
+vv low door still {"figures":72,"bodies":43,"flats":29,"moved":10,"walkers":9,"glides":0,"worstSlide":0.228}
+PASS vv low door still: nobody within 40 m moves 0.3 m with still legs (72 figures, 10 moved)
+PASS vv low door still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 9 walkers): {"id":"b:08f83373","ratio":0.084,"walked":10.99,"slideMs":0.109} {"id":"b:20b8cf90","ratio":0.08,"walked":4.86,"slideMs":0.105} {"id":"b:9472e7c8","ratio":0.147,"walked":2.48,"slideMs":0.192} {"id":"b:743c3432","ratio":0.088,"walked":6.38,"slideMs":0.114} {"id":"b:549656f2","ratio":0.084,"walked":6.69,"slideMs":0.11} {"id":"b:a48e8787","ratio":0.091,"walked":5.91,"slideMs":0.119}
+vv low door you walking {"figures":72,"bodies":43,"flats":29,"moved":9,"walkers":6,"glides":0,"worstSlide":0.148}
+PASS vv low door you walking: nobody within 40 m moves 0.3 m with still legs (72 figures, 9 moved)
+PASS vv low door you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 6 walkers): {"id":"b:08f83373","ratio":0.085,"walked":2.8,"slideMs":0.11} {"id":"b:20b8cf90","ratio":0.076,"walked":4.49,"slideMs":0.099} {"id":"b:481869a3","ratio":0.068,"walked":5.52,"slideMs":0.089} {"id":"b:444bce06","ratio":0.089,"walked":1.26,"slideMs":0.116} {"id":"b:24fd406c","ratio":0.148,"walked":3.18,"slideMs":0.192} {"id":"b:3cf87b77","ratio":0.116,"walked":2.42,"slideMs":0.151}
+vv hd patio still {"figures":81,"bodies":36,"flats":45,"moved":7,"walkers":6,"glides":9,"worstSlide":0.988}
+FAIL vv hd patio still: nobody within 40 m moves 0.3 m with still legs (81 figures, 7 moved): {"id":"b:b4ac3458","kind":"body","t":2.7333,"moved":1.71,"dist":12.1,"legChange":0} {"id":"b:2ceb50c9","kind":"body","t":2.7333,"moved":0.91,"dist":12.4,"legChange":0} {"id":"f:npc2","kind":"flat","t":6.4333,"moved":0.33,"dist":16.8,"legChange":0} {"id":"f:npc3","kind":"flat","t":6.4333,"moved":0.33,"dist":17.6,"legChange":0} {"id":"f:npc9","kind":"flat","t":5.1,"moved":0.33,"dist":17.3,"legChange":0} {"id":"f:npc10","kind":"flat","t":2,"moved":0.33,"dist":16,"legChange":0}
+FAIL vv hd patio still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 6 walkers): {"id":"b:c43a1624","ratio":0.306,"walked":9.12,"slideMs":0.398} {"id":"b:b4ac3458","ratio":0.988,"walked":4.71,"slideMs":1.284}
+vv hd patio you walking {"figures":93,"bodies":42,"flats":51,"moved":7,"walkers":7,"glides":7,"worstSlide":0.212}
+FAIL vv hd patio you walking: nobody within 40 m moves 0.3 m with still legs (93 figures, 7 moved): {"id":"f:npc2","kind":"flat","t":0.0333,"moved":0.33,"dist":16.7,"legChange":0} {"id":"f:npc3","kind":"flat","t":0.0333,"moved":0.34,"dist":18,"legChange":0} {"id":"f:npc8","kind":"flat","t":0.0333,"moved":0.33,"dist":18.2,"legChange":0} {"id":"f:npc9","kind":"flat","t":0.0333,"moved":0.33,"dist":17.8,"legChange":0} {"id":"f:npc10","kind":"flat","t":0.0333,"moved":0.33,"dist":13,"legChange":0} {"id":"f:npc11","kind":"flat","t":0.0333,"moved":0.33,"dist":13.3,"legChange":0}
+PASS vv hd patio you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 7 walkers): {"id":"b:68a9ae0a","ratio":0.088,"walked":4.74,"slideMs":0.115} {"id":"b:0c6094e0","ratio":0.064,"walked":5.28,"slideMs":0.083} {"id":"b:48c53062","ratio":0.073,"walked":5.52,"slideMs":0.095} {"id":"b:dc3af1c9","ratio":0.212,"walked":3.7,"slideMs":0.276} {"id":"b:bc56c6c2","ratio":0.107,"walked":4.95,"slideMs":0.14} {"id":"b:b4ac3458","ratio":0.094,"walked":4.96,"slideMs":0.122}
+vv hd door still {"figures":79,"bodies":79,"flats":0,"moved":10,"walkers":10,"glides":0,"worstSlide":0.23}
+PASS vv hd door still: nobody within 40 m moves 0.3 m with still legs (79 figures, 10 moved)
+PASS vv hd door still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 10 walkers): {"id":"b:68a9ae0a","ratio":0.084,"walked":10.99,"slideMs":0.11} {"id":"b:1c2d0e4f","ratio":0.081,"walked":4.75,"slideMs":0.105} {"id":"b:0c6094e0","ratio":0.065,"walked":9.12,"slideMs":0.085} {"id":"b:fc10e963","ratio":0.097,"walked":6.52,"slideMs":0.127} {"id":"b:bc99d257","ratio":0.145,"walked":2.48,"slideMs":0.188} {"id":"b:bc56c6c2","ratio":0.158,"walked":2.95,"slideMs":0.205}
+vv hd door you walking {"figures":79,"bodies":79,"flats":0,"moved":7,"walkers":6,"glides":0,"worstSlide":0.251}
+PASS vv hd door you walking: nobody within 40 m moves 0.3 m with still legs (79 figures, 7 moved)
+PASS vv hd door you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 6 walkers): {"id":"b:68a9ae0a","ratio":0.081,"walked":2.94,"slideMs":0.105} {"id":"b:1c2d0e4f","ratio":0.077,"walked":4.49,"slideMs":0.1} {"id":"b:0c6094e0","ratio":0.251,"walked":1.42,"slideMs":0.326} {"id":"b:fc10e963","ratio":0.09,"walked":4.94,"slideMs":0.117} {"id":"b:48c53062","ratio":0.068,"walked":5.52,"slideMs":0.089} {"id":"b:c43a1624","ratio":0.148,"walked":3.18,"slideMs":0.192}
+PASS no page errors
+
+24 passed, 9 failed

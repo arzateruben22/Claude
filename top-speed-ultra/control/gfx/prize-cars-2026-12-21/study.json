@@ -1,0 +1,277 @@
+{
+ "info": {
+  "can": true,
+  "quality": "ultra",
+  "owner": true,
+  "rq": "high"
+ },
+ "oc-hyper-oc_monarch-front": {
+  "model": {
+   "tris": 16420,
+   "meshes": 12,
+   "mats": {
+    "?:MeshBasicMaterial": 4,
+    "?:MeshStandardMaterial": 5,
+    "?:MeshPhysicalMaterial": 2,
+    "?:ShaderMaterial": 1
+   },
+   "names": {
+    "contact-shadow": 2,
+    "oc_monarch": 16410,
+    "(unnamed)": 8
+   },
+   "clearcoat": 2,
+   "transparent": 3,
+   "emissive": 0,
+   "physical": 2,
+   "envMapped": 0,
+   "maxY": -1000000000,
+   "minY": 1000000000,
+   "parts": {
+    "contact-shadow": 1,
+    "ivory": 1,
+    "ruby": 1,
+    "carbon": 1,
+    "obsidian": 1,
+    "glass": 1,
+    "champagne": 1,
+    "black": 1,
+    "warm": 1,
+    "lamp": 1,
+    "red": 1,
+    "light": 1
+   }
+  },
+  "stage": {
+   "calls": 19,
+   "tris": 21364,
+   "buildMs": 432
+  },
+  "lift": [
+   {
+    "y": 0,
+    "pitch": 0
+   },
+   {
+    "y": 0.041,
+    "pitch": 0.0063
+   },
+   {
+    "y": 0.121,
+    "pitch": 0.0077
+   },
+   {
+    "y": 0.177,
+    "pitch": -0.0051
+   },
+   {
+    "y": 0.172,
+    "pitch": -0.0016
+   },
+   {
+    "y": 0.16,
+    "pitch": 0
+   }
+  ]
+ },
+ "oc-hyper-oc_monarch-rear": {
+  "model": {
+   "tris": 16420,
+   "meshes": 12,
+   "mats": {
+    "?:MeshBasicMaterial": 4,
+    "?:MeshStandardMaterial": 5,
+    "?:MeshPhysicalMaterial": 2,
+    "?:ShaderMaterial": 1
+   },
+   "names": {
+    "contact-shadow": 2,
+    "oc_monarch": 16410,
+    "(unnamed)": 8
+   },
+   "clearcoat": 2,
+   "transparent": 3,
+   "emissive": 0,
+   "physical": 2,
+   "envMapped": 0,
+   "maxY": -1000000000,
+   "minY": 1000000000,
+   "parts": {
+    "contact-shadow": 1,
+    "ivory": 1,
+    "ruby": 1,
+    "carbon": 1,
+    "obsidian": 1,
+    "glass": 1,
+    "champagne": 1,
+    "black": 1,
+    "warm": 1,
+    "lamp": 1,
+    "red": 1,
+    "light": 1
+   }
+  },
+  "stage": {
+   "calls": 19,
+   "tris": 21364,
+   "buildMs": 319
+  }
+ },
+ "oc-hyper-oc_monarch-roller": {
+  "model": {
+   "tris": 16436,
+   "meshes": 20,
+   "mats": {
+    "?:MeshBasicMaterial": 12,
+    "?:MeshStandardMaterial": 5,
+    "?:MeshPhysicalMaterial": 2,
+    "?:ShaderMaterial": 1
+   },
+   "names": {
+    "contact-shadow": 2,
+    "oc_monarch": 16410,
+    "(unnamed)": 24
+   },
+   "clearcoat": 2,
+   "transparent": 3,
+   "emissive": 0,
+   "physical": 2,
+   "envMapped": 0,
+   "maxY": -1000000000,
+   "minY": 1000000000,
+   "parts": {
+    "contact-shadow": 1,
+    "ivory": 1,
+    "ruby": 1,
+    "carbon": 1,
+    "obsidian": 1,
+    "glass": 1,
+    "champagne": 1,
+    "black": 1,
+    "warm": 1,
+    "lamp": 1,
+    "red": 1,
+    "light": 1,
+    "?": 8
+   }
+  },
+  "stage": {
+   "calls": 24,
+   "tris": 21374,
+   "buildMs": 401
+  }
+ },
+ "oc-hyper-oc_halo-front": {
+  "model": {
+   "tris": 17188,
+   "meshes": 12,
+   "mats": {
+    "?:MeshBasicMaterial": 4,
+    "?:MeshStandardMaterial": 5,
+    "?:MeshPhysicalMaterial": 2,
+    "?:ShaderMaterial": 1
+   },
+   "names": {
+    "contact-shadow": 2,
+    "oc_halo": 17178,
+    "(unnamed)": 8
+   },
+   "clearcoat": 2,
+   "transparent": 3,
+   "emissive": 0,
+   "physical": 2,
+   "envMapped": 0,
+   "maxY": -1000000000,
+   "minY": 1000000000,
+   "parts": {
+    "contact-shadow": 1,
+    "ivory": 1,
+    "ruby": 1,
+    "carbon": 1,
+    "silver": 1,
+    "glass": 1,
+    "aluminium": 1,
+    "black": 1,
+    "blue": 1,
+    "lamp": 1,
+    "red": 1,
+    "light": 1
+   }
+  },
+  "stage": {
+   "calls": 19,
+   "tris": 22762,
+   "buildMs": 280
+  },
+  "lift": [
+   {
+    "y": 0,
+    "pitch": 0
+   },
+   {
+    "y": 0.041,
+    "pitch": 0.0063
+   },
+   {
+    "y": 0.121,
+    "pitch": 0.0077
+   },
+   {
+    "y": 0.177,
+    "pitch": -0.0051
+   },
+   {
+    "y": 0.172,
+    "pitch": -0.0016
+   },
+   {
+    "y": 0.16,
+    "pitch": 0
+   }
+  ]
+ },
+ "oc-hyper-oc_halo-rear": {
+  "model": {
+   "tris": 17188,
+   "meshes": 12,
+   "mats": {
+    "?:MeshBasicMaterial": 4,
+    "?:MeshStandardMaterial": 5,
+    "?:MeshPhysicalMaterial": 2,
+    "?:ShaderMaterial": 1
+   },
+   "names": {
+    "contact-shadow": 2,
+    "oc_halo": 17178,
+    "(unnamed)": 8
+   },
+   "clearcoat": 2,
+   "transparent": 3,
+   "emissive": 0,
+   "physical": 2,
+   "envMapped": 0,
+   "maxY": -1000000000,
+   "minY": 1000000000,
+   "parts": {
+    "contact-shadow": 1,
+    "ivory": 1,
+    "ruby": 1,
+    "carbon": 1,
+    "silver": 1,
+    "glass": 1,
+    "aluminium": 1,
+    "black": 1,
+    "blue": 1,
+    "lamp": 1,
+    "red": 1,
+    "light": 1
+   }
+  },
+  "stage": {
+   "calls": 19,
+   "tris": 22762,
+   "buildMs": 361
+  }
+ },
+ "errors": []
+}

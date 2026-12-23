@@ -13,7 +13,8 @@ import { playable, castPerson, castById, CastId } from '../cast';
 // On foot, a save with no character, or one it may not play, walks as the default. Chad from 2026-12-01 ("switch it
 // immediately to our default chad for right now"); Tyrone since the owner, 2026-12-09: "choose Tyrone as default"
 // (settings.ts DEFAULT_CHARACTER; an old save still holding '' would otherwise have walked as Chad).
-export const DEFAULT_ON_FOOT: CastId = 'marcus-bell';
+// Jordy since the owner, 2026-12-21 (settings.ts DEFAULT_CHARACTER)
+export const DEFAULT_ON_FOOT: CastId = 'mateo-reyes';
 import { packUnlocked } from '../../game/castPack';
 
 export interface DriverChoice { id: DriverId; pres: Presentation; skin: number; car: string; name: string; character: CastId | null }

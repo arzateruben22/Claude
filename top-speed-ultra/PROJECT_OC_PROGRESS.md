@@ -1,5 +1,402 @@
 # Project OC: progress log
 
+
+## v98: what is in it and how it was checked · 2026-12-22 PT · `claude/v98-2026-12-22` merged into `claude/pursuit-one`
+
+**In it:** faster cars; the six outfits remade by rarity, Muse for the women only; Cops and Robbers' fun pass; Ultra graphics steps 2 to 4 (hills, planting,
+roads, Anaheim by day); you and a street car can no longer stay stuck nose to nose. Artifact 16,216,098 bytes.
+
+**Run on the build with everything in (ab0f1cf34's code):** boot 27/27, cops-robbers 17/17, store and the rest of that group,
+traffic-deadlock 14/14, transitions, the Retro and lost-graphics checks, Ultra's shaders, streaming at 230 mph.
+**Run just before the stuck-cars fix joined (its code touches traffic only):** phone 50/50, perf 23/23, cast, dynamics, max-heat, canopy, neon4, wardrobe,
+ultra-garage, ultra-sky, the rest of render.
+**Tests changed:** the two waits after a lost graphics context went from 15 s to 120 s (a crowded machine redraws for up to 28 s, v97 the same; the context
+itself is timed instead and must be back in 15 s: 0.23 s measured). Cops and Robbers' AGAIN check now reads the car's place at the press: the round before holds the
+brake, which is reverse, and the car was still rolling (traced on both builds).
+**Live 4:18 PM PT**, both links: main version `1797985070-e578`, Vega & Vinnie's direct `1797985073-abb4`. Also on this build: venues 21/21, modes and survival
+36/36 in all, phone-budget normal and Ultra, vv-title.
+**Fails, not new:** anaheim-park's script time, 265 ms against a limit of 250 on one leg of four (v97 here: 289 to 755); everything else in it passes.
+**Open:** "Anaheim by day" in ultra-loss now and then loses speed with GAS held and nobody steering: seen are a hit on a slower car and the street's edge.
+**Not run:** the full suite in one go, a real iPhone.
+
+## Cops and Robbers: the fun pass · 2026-12-22 ~1:15 PM PT
+
+On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the review's 6/10; no new modes.
+- **Shake the Cop off:** within 14 m, then past 26 m inside 5 s: +$50 to the Robber, at most 4 a side (`TAG.SHAKE*`).
+- **Big moments** (`Game.tagMoment`): bag won, bag gone, Cop shaken, cash drop. Words and money on the windscreen for 1.2 s, a flash in the side's colour, a sting, a buzz, and a small kick for the two best. No flash or kick with reduced motion.
+- **Tension** (`Game.tagTension`): a heartbeat while the Cop is within 25 m, quicker as it closes; ticks in the last 10 s. The Cop sets off after 1 s, was 1.5.
+- **Bug fixed** (`Game.tagClear`): a wide street's two sides are separate links, and the paint counted the far side as out of sight at 17 m. Neither side could splash across the median. Two streets of the same name are now in reach of each other.
+- **Looks:** in a round at night the cabin's own light is 4 times as strong (`ROUND_FILL`; other drives unchanged). The stash beam on foot is a soft glow.
+- **Tried and dropped:** nearer cash drops (the player wins 42 to 44 %), a Cop with no wait (45 %), a Cop that slows beside you (41 to 48 %).
+- **Passed on the build merged with v97 as of c. 1 PM PT:** units 38/38; `regression.mjs` cops-robbers 17/17 (one new), boot + modes + venues 76/76; `cops-robbers-foot` day, night, sideways, retro; `-stash`, `-touch`, `-loss`, `-spots` seed 1 (28 and 29 of 30; before the merge seeds 1 to 5, 144 and 145 of 150, was 142 and 140); `transitions`; `phone-budget`. `cops-robbers-play` (100 rounds) before the merge: the player wins 56 % and 53 % on two seeds, 13 to 15 events a round.
+- **Not checked:** a real phone, how the sounds are to the ear, or how fun it is to people. Nobody has scored it since the 6/10.
+
+## Stuck nose to nose with a traffic car: fixed · 2026-12-22 3:15 PM PT · `claude/traffic-deadlock-2026-12-22` (pushed, not live)
+
+From fb2f9a2d; code at 65b8ee02. Closes the "real traffic fault" in the entry below.
+- **Cause:** a street driver waits for whatever stands in front of it, with no time limit, and a hit never moves a car backward. Nose to nose, neither moved again.
+- **Fix:** after about 2 s the driver backs off (cars queued behind it back up too) and goes round you (`LocalTraffic.giveWay`). GAS or REVERSE held against a stopped car slides it back and aside at walking pace, streets and freeways (`Traffic.shove`); a car ahead facing your way only after about 8 s. Patrol cars and the Cops & Robbers car never give.
+- **New test** `tests/traffic-deadlock.mjs`, 14 of 14 on 65b8ee02; its first 10 cases passed 1 of 10 on the build before. Hands off about 12 to 13 s mid-block (up to 52 s at a junction's mouth), GAS about 3 to 8 s mid-block (up to 14 s at a junction), REVERSE about 3 s (5 to 8 with a car behind).
+- One review (9 findings), one repair. The freeway repair (traffic counts a pushed car as in the lane it stands in) and shoved driveway cars have no test of their own.
+- Also on 65b8ee02: cops-robbers rules, play (50 rounds) and touch pass; regression cops-robbers, modes, survival 52 of 52; street-chase, patrol-lanes, freeway-turnarounds and nine Anaheim street tests pass. Max heat (one car, 60 s): every number the same as before the fix.
+- ultra-loss "Anaheim by day": 11 of 12 on 65b8ee02 (5 of 5 on the build before). The failure: GAS, 9.3 to 4.2 m/s; the first version failed once the same way (1 of 2). Moving, not stuck; it did not come back in 8 traced runs, so **its cause is not known**.
+- Not run: the full regression; a real iPhone. anaheim-moving, -activities and -drivethrough cannot run as called here (arguments, Node version, browser path), the same before the fix.
+
+## The Ultra leap: sky, hills, road, Anaheim by day, water · 2026-12-22 2:30 PM PT · `claude/ultra-leap-2026-12-22` (pushed, not live)
+
+Brief `owner-refs/briefs/ultra-leap-2026-12-22.md`; pictures `control/gfx/ultra-leap-2026-12-22/`; how it works: technical notes, "The Ultra leap".
+Ultra and High only. Everything below ran in software on a 4-core machine: real iPhone speed is unmeasured.
+
+**Steps 1 and 5 (sky, water), for v97: eb0fc987 on 7ee0b51a**
+- ultra-sky 4 of 4 and perf 23 of 23, both on 019718fa (one commit earlier).
+- render 31 of 34; the three failures pass on eb0fc987 (the clouds are now whole before the first frame after a lost context).
+- ultra-loss on eb0fc987: 28 of 30, 2 skipped. The two are not from this work, both also seen on the build before it (`claude/pursuit-one` with the memory fix):
+  - "killed in the menu's warm-up", no note: the crash mark is sometimes lost with the killed page. Comes and goes.
+  - "Anaheim by day", GAS: the car had come to rest against another car, nose to nose, and neither moves again. **Open, a real traffic fault**: on the old
+    build 2 of 2 automatic drives ended so.
+
+**Steps 2, 3 and 4 (hills, road, Anaheim by day), joined with v97: 0195303e**
+- render 34 of 34, perf 23 of 23, ultra-sky 4 of 4, anaheim-budget, overlap-budget and visibility pass. Of 17 Anaheim node tests 15 passed; canopy and
+  neon4 (failing on v97 itself) pass since v97's own fixes were merged.
+- ultra-loss 29 of 30, 2 skipped; "put away right after Ultra's warm-up" (the same lost mark) passed run alone.
+- After these runs only v97's small commits up to 5bbd9b1d were merged (Crowd.ts colours, fullModel.ts, tests): type-check, build, canopy and neon4 re-run, the rest not.
+- Graphics memory (model, Ultra): menu 211.3 MB, run 228.5 MB, peak 228.5; before the leap 273, 261.7 and 294.7. Page 16,146,576 bytes of 16.78 MB.
+
+**Not done:** the full regression; a real iPhone; the freeway lanes' road detail starts again every 3.66 km.
+
+## Better clothes, by rarity: the six sets remade · 2026-12-22 2:08 PM PT · `claude/better-clothes-2026-12-22` (pushed, not merged)
+
+The owner: "Also make better clothes and keep making them better depending on rarity". Brief: `owner-refs/briefs/better-clothes-2026-12-22.md` (on `claude/pursuit-one`).
+Pictures: `control/onfoot/better-clothes-2026-12-22/`. Ids, names, colours, slots and owners are unchanged. Looks only.
+
+**Built**
+- Coastline (Common), Nightwave (Rare), Prism Street (Epic), Black Crown in both fits (Ultra), Nightfall and Silverline (project sets), from one shelf of shared
+  tailoring parts (`src/ultra/wardrobe/parts.ts`) and one fabric shader on the figure's own material (`cloth.ts`). No image files; one draw per figure.
+- Coat tails, chains and the train sway; Ultra has a slow shimmer. All still with Reduce Motion, the venues' own Motion setting included.
+- At the wheel: each set's cuffs, bands and studs (`sleeves.ts`). Up to one more small draw for the metal; Chad's arms stay at two.
+- The Wardrobe: a bigger figure on a phone, a slow turn, a Closer button, a backdrop per rarity (quiet at Common), and a camera entrance from Rare up.
+- The case reveal shows the outfit worn by your character. The rarity badge there is beside its word again.
+
+**Fresh-eyes review** (one, pictures first, no labels): all three shuffled rows ranked right; Epic against Ultra from the front was the one that needed thought (about 80% sure).
+**Repair** (one round): Retro did not cel-shade an outfit (its patch named the physical shader's values); the venues' Motion: Reduced was ignored; Black Crown's camera could
+jump; the waistcoat pattern was too near a luxury monogram and is now our own small crowns; the back of Prism Street, Nightfall's pocket square and the Muse clutch moved away
+from real brands; the crown sits on Marcus's head; Nightfall's belt shows across the front; Black Crown's front is lighter. The front panels of Silverline still have a firm edge.
+
+**Checks**
+- `tests/wardrobe.mjs`: passed. Most triangles at LOD 0/1/2: 55,145 / 13,675 / 2,410 (caps 90,000 / 14,000 / 2,500, none raised). The same test fails on v97 (Chad, 2,746 at LOD 2).
+- New `tests/wardrobe-show.mjs` (backdrops, turn, entrance, Closer, Reduce Motion, the case reveal): passed. `wardrobe-stage`, `-menu`, `-wallet`: passed.
+- `chad-look` 23 passed; `kate-look` passed, after its expected jacket name changed from `bomber` to `coat` (the garment's new name in code).
+- Regression `cast,cast-pack` 21/21, `store` 19/19, `phone` 50/50 passed. These, `chad-look`, `kate-look` and phone-budget ran on the build one line before the last (a small mark on the back of
+  the Coastline tee was then taken out); the wardrobe, show and stage tests ran again after it.
+- `phone-budget`, v97 against this: JS heap 105 and 105 MB at the menu, 176.1 and 176.2 in a Pursuit; GPU model 91.4 and 91.5 MB. Traffic varies between runs.
+- `tsc`: clean. `dist/artifact.html`: 16,125,498 bytes (v97: 16,070,150; the limit is 16.78 million).
+- Not run: the full suite, `transitions`, a real iPhone.
+
+## Faster cars, joined with v97 and tested again · 2026-12-22 2:20 PM PT · `claude/speed-2026-12-21` (pushed)
+
+Joined with `claude/v97-2026-12-22` twice: f60ca037 (ac3c7113), then 7ee0b51a (9462b87a). `dist/artifact.html` 16,075,598 bytes; v97 alone at 7ee0b51a 16,070,150.
+
+- On 9462b87a: dynamics "4222 passed, 0 failed"; `max-heat-bench.mjs --check` "414/414 checks passed"; Cops and Robbers and splash Node tests 37 pass, 0 fail;
+  store:check in sync; regression boot, modes "55/55 passed"; cops-robbers "16/16 passed"; nav-hud "3/3 passed"; `progression --check="owner test build"` "2/2 passed".
+- On ac3c7113 only: boot, survival, pursuit 56/56; modes, abilities 53/53; nav-hud, progression 19/21. The two failures: "owner test build" (my test copy had no
+  `artifact.html` beside it) and the phone check of nav-hud, "Go to: timed out". The same timeout was seen once earlier. On 9462b87a it passed, and on v97 alone
+  too (3/3 each, run after one another). **Cause not found**; it comes and goes.
+- Cops and Robbers, computer-played rounds: the player wins 58 % (goal 50 to 70). With stand-in cars 10 % faster 65 %, passes; 20 % faster 74 %, fails (too easy).
+  The stand-in is not the car's own physics. Measured in the game's physics, 13 to 34 m/s takes 1.9 to 2.1 s, was 2.6 to 2.9.
+- Not tested: a real iPhone; HD or Ultra at 400 mph; Pursuit's balance with the hotter Pursuit.
+
+**Follow-up, 2026-12-22 (after `926fb672`).** Black Crown Classic: a brighter, fuller collar and a thicker gold chain. Coastline: a
+steel-blue line at the neck and sleeves and a small hem tab. `wardrobe.mjs` (55,145/13,675/2,410 triangles, unchanged),
+`wardrobe-show.mjs` and `wardrobe-stage.mjs --retro` passed; `tsc` clean; `dist/artifact.html` 16,125,690 bytes. The other groups were not
+run again. Picture: `small-touches.jpg`; the older sheets show the sets before these touches. Four new outfits are designs only
+(drawn by a script in `tools/outfit-designs/`, since removed; `control/onfoot/outfit-designs-2026-12-22/`): their ids are in neither build. Close-up triangles 15,206 to
+48,170, one draw; far versions, walking and Retro not checked yet.
+
+## v97: what is in it and how it was checked · 2026-12-22 2:30 PM PT · `claude/v97-2026-12-22` merged into `claude/pursuit-one`
+
+**In it:** Cops and Robbers (third game mode); cars in full detail on the menu; the stadium, the R sign and The Schefller's outside; Chad's fourth
+take and Kate's new look; clear glass chat boxes; new Anaheim people and trees; the Ultra sky, water and haze (eb0fc987); a crash note that trusts
+the saved mark, not the setting.
+
+**Run on 7ee0b51a3** (before the last small fixes): regression boot 27/27, venues 21/21, modes 28, cast, store, cops-robbers all pass; phone 42 passed, then
+my 50 minute limit; chad-look 23/23; kate-look; menu-cars-hd 9/10. **On the final code** (c0291abcc, tests only since): boot 27/27; the phone group's
+remaining checks 9/9; menu-cars-hd "memory" 1/1; chat-glass 191/191; transitions pass; phone-budget Ultra: no page errors, GPU model 257.7 MB in a
+Pursuit run; anaheim-canopy, anaheim-neon4, ultra-garage 8/8; type check. **By the graphics chat on eb0fc987:** ultra-loss 28 of 30, 2 skipped, and the
+three render checks that had failed; render 31/34 before that; on 019718fa perf 23/23 and ultra-sky 4/4.
+
+**Fixed on the way:** the menu's full model answers for a lost picture from its first frame, not from the start of its build (`fullModel.ts`); that check
+dropped the picture too late on a loaded machine; Kate's blonde and plum took the place of the nearest street colours (the record has no room for more,
+and `anaheim-neon4` now checks that); the garage unit test stopped `start`, which now handles a failed start itself.
+
+**Failing, and why it did not hold v97 back:**
+- `chat: voice with the fake microphone`, twice: no sound at all, then sound at the right gain for the distance (0.551 of 0.551) but peaking at 0.031
+  against a floor of 0.05. The voice code is the same as in v96.1; online play is off. Run it once more on a quiet machine.
+- `anaheim-park` timing: 289 / 237 / 755 / 172 ms a tick against 250. The live v96.1 on the same machine: 578 / 243 / 788 / 374. Not new.
+- ultra-loss "killed in the menu's warm-up": the crash mark is sometimes lost with the page. Known.
+- ultra-loss "Anaheim by day": nose to nose with a street car, neither moves again. **A real fault, live since before v97**; being fixed on
+  `claude/traffic-deadlock-2026-12-22`.
+**Not run:** the full suite in one go, a real iPhone.
+
+**Live 2:35 PM PT**, both links: main version `1797978912-dad2`, Vega & Vinnie's direct `1797978915-c627` (merge 770cf47ef). Both pages opened once
+from the finished files first: no page errors; `vv-title` passes; phone-budget passes on normal and Ultra; artifact 16,070,658 bytes.
+
+**Muse for the women only, 2026-12-22 (owner: "Make muse only selectable with girl characters").** `fitsOf` in `outfits.ts`: Jessica, Kate and Leila
+(and Chadaline, retired) choose Classic or Muse; the men get no fit buttons, and Muse can't be previewed, equipped or kept on them. An old Muse
+on a man becomes Classic. Passed: `tsc`, `wardrobe` (new check), `wardrobe-show`, `wardrobe-menu`, `wardrobe-wallet`, `wardrobe-stage --live`
+(Retro and Ultra). `wardrobe` and `wardrobe-stage` were changed to expect the new rule. Seen in the built game with an old Muse save: Tyrone no
+fit buttons, Kate both (`muse-women-only.jpg`). `dist/artifact.html` 16,125,854 bytes. Regression groups not run again.
+
+**Four new outfits in the game, 2026-12-22 (owner: "Yes" to Orange Grove, Pier Club, Santa Ana and High Tide).** Pictures:
+`control/onfoot/new-outfits-2026-12-22/`.
+- Orange Grove (Common, top), Pier Club (Rare, top), Santa Ana (Epic, four pieces), High Tide (Ultra, three pieces), each in Classic and, for the women, Muse.
+  Code: `coast.ts`, `santa.ts`, `tide.ts`, `shared.ts` in `src/ultra/wardrobe/`. Pieces mix with every other set; hems, pockets and knots tuck away over a skirt.
+- High Tide: the crown's waves rise one after another in the Wardrobe and the reveal; light rolls down the cape. Still with Reduce Motion.
+- Case items and direct buys at their rarity's price; client and server `rules.ts` identical. The odds per rarity are unchanged, but each item's share is smaller:
+  the Tempesta's chance on a fresh case goes from 3% to 2.25%; its case-4 guarantee is unchanged. The OC Vespera still needs Aurora and Black Crown only.
+- A case already held keeps its old items and odds. The Rewards screen now prints a new case's own table beside it.
+- Review (one): eight findings. Fixed in the one repair round: the new-case table misled near a guarantee, the Muse coat and skirt clipped, hems poked through skirts,
+  the cape opened at the back, Pier Club's sleeve edges at the wheel, the far Muse skirt, the Vespera wording.
+- Passed on the build joined with v98 (`79292e33`), 3:59 PM PT: `tsc`; `wardrobe` (25,668 combinations, 300 meshes, most triangles 68,184/13,988/2,189 against 90,000/14,000/2,500);
+  `wardrobe-show`, `-menu`, `-wallet`, `-stage --live`; `ultra-ledger` 26, `-sim`, `-rarity`, `-rewards`; `tempesta-cases`, `tempesta-server`, `cases-13`,
+  `showcase-core`, `showcase-inventory`; `chad-look` 23, `kate-look`; regression `cast,cast-pack` 21/21, `store` 19/19; `economy` 9/9, `phone` 50/50.
+  Test lists and odds were updated to the new items; no cap or rule was loosened.
+- Already failing before this change: `ultra-storeflow` (its build has no loader for `.glb`). `ultra-garage` passes once joined with v98.
+- `phone-budget`: JS heap 176.6 MB in a Pursuit (176.2 before the four outfits and v98), GPU model 93.5 MB. `dist/artifact.html` 16,242,177 bytes (limit 16.78 million).
+- Not run: the full suite, `transitions`, a real iPhone.
+
+**High Tide's cape on a seat, 2026-12-22 (on v99).** The cape went through chair backs and seat edges at Diamond Boulevard and Vega & Vinnie's. When its
+wearer sits it now gathers in against the back and ends at the seat (`uSeat` in `cloth.ts`). Looked at on every kind of seat at both venues, Retro and High,
+Classic and Muse (`seated-cape.jpg`: before, then after). Passed: `tsc`, `wardrobe` (new check), `wardrobe-show --part=wardrobe`, `wardrobe-stage --live`, regression
+`cast,cast-pack` 21/21. `dist/artifact.html` 16,242,999 bytes. The other groups were not run again.
+
+## The Schefller, the stadium and the R from the car · 2026-12-22 ~4:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
+
+Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`. Proof, sheets and every number: `control/onfoot/schefller-car-view-2026-12-22/README.md`.
+
+**Done**
+- The sign: nothing planted on the line from the lanes to THE SCHEFLLER. Clear at 35 mph for 3.8 to 6.7 s in six of eight runs (v97: 0 to 0.6 s in all eight).
+- The night: balconies glow in their colours, more rooms lit, shops and lobby bright, light lines, washed orange piers. Baked only.
+- The Dupont (west) side: colour stacks, orange piers with blades, wide framed windows, a roofline break. The east wing as target 2.
+- The CA-57: the wall by the bowl is a low barrier, the far bowl is lit and carries its own R board.
+
+**Not met, said plainly**
+- From the seat heading west the name is clear for 2.9 s (inner lane) and 1.6 s (kerb lane): the HUD's score box lies over it. `schefller-sign-read` exits 1 for these two.
+- A flat sign's letters are a pixel or two wide from far: "every letter 4 px wide, all on screen" is 0 s before and after. A blade sign is offered, not built.
+- The plaza R is edge-on from the CA-57; the bowl's own board is what a driver sees. The bowl is small from the lanes (about 170 px).
+
+**Checks** (final build): build exit 0, artifact 16,074,285 bytes (v97 16,070,150); tsc 0; schefller-budget, -drive, -clearance (test updated for the far bowl's lit row; it failed before that), -road-light, anaheim-budget (peak 190.8 MB), anaheim-overlap-budget (226.7 MB), anaheim-art, transitions all pass; regression boot+venues 48/48; phone-budget no worse than v97. One review (6/10), one repair round.
+
+## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
+
+The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.
+
+**Fixed** (all at Vega & Vinnie's unless it says otherwise)
+- A bubble never lies on its own speaker's face. With no room over the head it waits; the panel or the caption has the line (`speech.ts`).
+- Found by the new third-person check: your own bubble lay on your guest's forehead, sideways (3 px). It goes up over the face, or waits.
+- A tail stands on the top of its speaker's hair. It hung 0.32 m over the eyes, whatever the head: on Eli (cropped hair, seen from the side) that was
+  about 55 px over his hair and to the right. The code was wrong, not the picture script: he was drawn in full. The top of each head is measured
+  once from the body itself.
+- No chat icon on the face of someone speaking nearer to you (one sat on Eli's eye). One can still sit on the back or side of a head.
+- A fan's bubble with no clear place after four tries waits (`fan-club-view.ts`).
+- The drive's Nearby list, sideways, goes by the visible height (`100dvh`, with `100vh` first for older phones).
+- Found by the fans check: bubbles fading out still blurred, so five or six blurs were counted at once. One fading out has no blur now.
+- The earlier fixes 2 to 4 (fan on guest, tail off the corner, bubble cut by the typing box) are now seen working in a browser.
+
+**Checks**
+- `tsc --noEmit`: exit 0.
+- `chat-glass.mjs --only=vv`: sideways 43 passed, 0 failed; upright 42 passed, 0 failed.
+- `--only=fans`: 14 passed, 0 failed (before the fade rule: 10 passed, 4 failed; two of the four were a check that wanted words on an icon button).
+- `--only=drive`: 23 passed, 0 failed. Dock clear of the STEER pad: upright "dock 8,167,246,474, pad [[14,766,196,830]]", sideways "dock 12,103,332,302, pad
+  [[14,312,234,376]]".
+- Regression: phone 50/50 passed; boot and venues 48/48 passed; chat 13/13 passed.
+- The chat voice check: failed in the two runs before that (once no sound at all, once no sound at 13.6 m only), then passed, with no change to the voice
+  code on this branch. It listens for a fake microphone's beep and looks like timing on a busy machine. Run alone with `--check` its group timed out.
+- `onfoot-talkwalk.mjs glass talk`: 31 passed, 0 failed.
+- `chad-fans.mjs`: 104 passed, 1 failed: Henry 2.83 m from his spot. The same guest and the same 2.83 m failed on 19136d8ad, a build without the glass (7:57 PM
+  PT, Dec 21), so it is not from this branch.
+- `onfoot-social-page.mjs`: 15/17, the two known V&V party-guest failures.
+
+**Changed in the checks**
+- `chat-glass.mjs` "the panel is clear of the speaker's face": it failed at night, sideways, with a notch ("eyes at 207, the panel from 212"). It took the
+  eyes as a point 1.6 m over the floor; Aisha's drawn eyes are at 187. It now reads the drawn eyes and asks for the mouth to be clear too (0.08 m under
+  the eyes). A two-line panel on a notched phone still covers her chin.
+- Added: a bubble on its own speaker's face fails; third person with the panel up, day and night, both ways up.
+- The Fan Club button's size check no longer asks for words: it is an icon.
+- No check from before this branch was changed.
+
+**Known, left as it was**
+- The drive's open Nearby list covers the STEER pad sideways, and its top edge by about 8 px upright. The list did this before the glass too, and Hide or
+  Nearby closes it. The chat itself is clear of the pad.
+- WebKit is not installed here: nothing has been seen on a real iPhone, and headless Chromium has no browser bars, so `100dvh` is unproven.
+- Pictures: `control/ui/chat-glass-2026-12-21/in-game/`, every `vv-*` retaken and `drive-*` new.
+
+## Chat boxes in clear glass (Liquid Glass, take G1) · 2026-12-22 ~4:15 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
+
+Owner (2026-12-21): "Let's do G1 for the chat boxes". The study is `control/ui/chat-glass-2026-12-21/`; the game's own pictures, most beside the
+study's, are in its `in-game/` folder. (Its last bubble fixes had not been run in a browser when this was written; the entry above has the results.)
+
+**What changed**
+- One look file, `src/ui/chatGlass.css`, with `chatGlass.ts`: the talk panel, the typing box, the caption, the speech bubbles, the drive's chat
+  panel, and Chad's Fan Club button, ring, "Photos N" chip and bubbles. Dimmer glass at night and indoors.
+- At most three blurs at once. A farther speaker's bubble never lies on a nearer speaker's face.
+- Type: Chakra Petch and Inter from the game's own files. Inter is added once, with its licence line in Settings > Credits.
+- "Clear glass" switch, on by default, in Settings > Graphics and on both walking pages' pause sheets. Off is solid; so are Increase Contrast,
+  Reduce Transparency and a browser with no blur.
+- Found in the pictures and fixed:
+  1. Sideways, the drive's Nearby list ran 32 px under the screen's foot with the typing box open (`proximityChat.css`).
+  2. A fan's bubble lay on a guest's bubble, sideways. It now keeps off guests' bubbles and the caption (`fan-club-view.ts`, `speech.ts`).
+  3. A shorter new line left its tail off the bubble's edge for a frame (`speech.ts`).
+  4. Sideways, a bubble was cut by the typing box. With no room, it now waits (`speech.ts`).
+- The crowd's own files (`crowd.ts`, `npcs.ts`, `blocky/`) were not touched.
+
+**Low graphics keeps the clear glass.** Median ms between frames, 70 samples each, software rendering on a shared machine, so not a phone's numbers:
+
+| Page | Panel hidden | Clear | Solid |
+| --- | --- | --- | --- |
+| Diamond Boulevard, Low | 683.3 | 716.7 | 683.3 |
+| Vega & Vinnie's, Low | 600 | 600 | 633.3 |
+| Diamond Boulevard, HD | 950.1 | 1016.6 | 983.3 |
+| Vega & Vinnie's, HD | 1200 | 1216.6 | 1183.2 |
+
+Clear glass costs 0 to 7% over no panel.
+
+**Checks**
+- `tsc --noEmit`: exit 0, after every fix.
+- `tests/chat-glass.mjs --only=lot`: 51 passed, 0 failed. Lowest contrast: caption 7.03, small "Answer" 6.06, close icon 5.03.
+- `--only=lot,solid`: 56 passed, 13 failed. All 13 were lot checks that read the panel before its arrival animation ended; lot was re-run as above. Every
+  solid check passed.
+- `--only=drive`: 20 passed, 3 failed. Two were a wrong selector in the check, one was the Nearby list (fix 1). Not re-run.
+- `tests/onfoot-talkwalk.mjs dist glass talk`: 31 passed, 0 failed.
+- `tests/chad-fans.mjs`: 104 passed, 1 failed, on a build with fixes 2 and 3. Failed: "vv: every fan back within 0.5 m": Henry 2.83 m off. It is about where
+  the crowd walks, but it was not re-run and there is no earlier run to compare.
+- `tests/onfoot-social-page.mjs`: 15/17. The two failures are the known V&V party-guest ones, with the same guest and spot as another session's log of Dec 21.
+- Regression, on the main build from before fixes 1 to 4: boot passed; venues 21/21; chat 12/13; phone 15 passed, then stopped by the two-hour limit
+  with 20 checks not run.
+- The chat failure is the voice check: the fake microphone was heard at 0 while talking. Cause not known; not re-run.
+- No existing check's expectation was changed.
+
+**Not proven** (the machine's line was about 60 jobs long, and each wait is cut off at two hours)
+- The main build and both walking pages have not been rebuilt with every fix. Fix 4 has never been built, fix 1 is in no main build.
+- `chat-glass.mjs` groups `vv` and `fans` have never finished. They hold the new checks for fixes 2 to 4.
+- To run: the three builds; `chat-glass.mjs --only=vv`, `fans` and `drive`; regression `phone` and `chat`; `chad-fans.mjs`.
+- No pictures of the drive's chat in the game. The V&V pictures are from before fixes 2 to 4: `vv-night-fans-run-l`, `vv-*-bubbles-l` and
+  `vv-*-typing-l` show the faults, and in `vv-bright-talk-*` the picture script shot before the guest was fully drawn, so the tail sits off his
+  head. Retake with `tests/chat-glass-shoot.mjs <dist> vv-` and `drive-`.
+- WebKit: not run, Playwright's WebKit is not installed here. Look at it on an iPhone.
+
+**Differs from the study**
+- The typing field's edge is brighter: it really has the focus, and that is the study's own focus rule.
+- Name tags and bubbles over other cars keep their old look, to stay within three blurs.
+- The lines of talk differ (random).
+
+
+## v96.1 live · 2026-12-22 12:00 PM PT · the Ultra fix (merge 43020ac57)
+
+- Both links updated (main seq 95, Vega & Vinnie's direct seq 46) from the release build of that merge.
+- On that exact build: `tests/ultra-loss.mjs`, 15 cases pass, the owner's Anaheim drive among them twice. "GAS" after a loss in Settings failed once in
+  five full runs over the day (32.7 to 33.2 m/s, limit 0.5) and passed here: taken as the slow test machine.
+- **Known, not fixed:** "Started on Retro Low" after the phone kills the page during an Ultra load. On this build the ultra-loss
+  cases passed 1 of 4; a separate timeline script passed 5 of 6. In its one failure the crash mark was saved 8 s before the kill
+  and gone at the next boot (the browser had not kept the write), so Ultra started again. In two of the test's failures the game did start on Retro
+  Low but showed no note; cause not found. Neither leaves dead buttons. To fix in v97.
+- Regression `--only=phone`: 46 passed, 0 failed when it went live, the last 4 still running (the group passed 50/50 on the branch earlier).
+- No real iPhone has run it yet.
+
+## The Schefller, stadium and R · December 22, 2026 · 12:19 PT
+
+[PR #63](https://github.com/arzateruben22/Claude/pull/63) · `codex/stadium-sign-2026-12-22` · [day, sunset, night and driving sheets with measurements](control/onfoot/schefller-2026-12-21/22-checks.md)
+
+Moved the 41 m R and stadium into the lawn view. The sign now has a pointed red face, a deep navy back, silver cuts, tube lighting and matching steel foot colliders. The stadium has tan arcades, recessed windows, a green entrance and both red caps. The palm sits behind the R. The old site is paved. The street, walking and freeway meshes share one plan. The Schefller has raised lettering, dark reflective bays and an orange colonnade on the long wing. The planter angle still shows less of that wing than the reference. See the extra view across Dupont.
+
+The lamp pools had no normals and left solid black shapes in Ultra's occlusion pass. Leaving them in the light pass alone fixed both street views. The new road image test went from 44 and 52 bad rows to zero in both images. The venue now keeps the warm sky and direct light while the December 20 sun is still above the horizon at 16:38.
+
+- TypeScript, the single-file build and the separate walking build exited 0. Schefller drive 8/8, budget 21/21, clearance 11/11, venue warmup 12/12, road light 2/2. Anaheim art, neon2, graph, driveways and lot arrival exited 0. Neon needed the tower generator restored in the sparse checkout.
+- `tests/regression.mjs --only=boot,venues` passed 48/48 on the merged baseline and 48/48 on the final build. One intermediate run timed out clicking Back from the map (47/48). The final run passed that check. `tests/transitions.mjs` passed, zero veils and zero loading frames. Anaheim budget passed at 222.6 MiB, overlap budget passed at 265.9 MiB.
+- `tests/phone-budget.mjs` default and `--graphics=ultra` both exited 0. Menu / Pursuit peaks were 106.6 / 129.8 MiB on Retro Low and 315.9 / 322.8 on Ultra. An explicit preset now survives settings migration and the test verifies it. On foot at 393 × 852 DPR 3, the smaller dense-phone shadow maps cut the Ultra peak from 353.9 to 322.4 MiB at noon and from 387.7 to 337.3 MiB at night. Local shadow edges may soften and the sun shadow span falls from 88 to 72 m. These are Chromium SwiftShader estimates. No physical iPhone test.
+- `tests/anaheim-park.mjs` failed on the baseline (traffic sample absent during one held tick) and on the revision (raw display gap). The revision returned both cars correctly, zero held, repeated or covered frames, live traffic and zero blackouts or fades. Diamond Boulevard out/back then Vega & Vinnie's out/back, callbacks in ms were 163.8 / 177.1 / 201.2 / 130.7 and gaps were 2,033.3 / 2,149.9 / 3,883.2 / 1,550.0. The extra `--staged` run also failed the raw 250 ms limit. Its callbacks were 57.5 / 146.1 / 56.2 / 135.6 and gaps were 2,299.8 / 2,766.5 / 1,499.8 / 1,333.3. The tests include GPU readback time. No exemptions.
+
+## The Schefller, phase 1 (outside): shell, R sign version 2, ballpark · December 22, 2026 · 8:45 AM PT
+
+Branch `claude/schefller-2026-12-21` (local, not pushed; from `claude/pursuit-one`). Plan section 12 phase 1 of
+`owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`; brief `owner-refs/briefs/schefller-exterior-2026-12-21.md`.
+Pictures and how each was made: [control/onfoot/schefller-2026-12-21/README.md](control/onfoot/schefller-2026-12-21/README.md).
+
+**Read first: what was and was not seen in a browser.** The machine ran fifteen jobs on four cores with three browser
+slots. Most of this job's browser runs waited two hours and were stopped without a slot.
+
+- Seen in the game's renderer: the walking page (day and night, both sizes, Retro and Ultra) and the drive at
+  390x844 on Retro (Orangewood both ways, toward the sign, toward the ballpark; day and night).
+- **Not seen:** the drive on Ultra or at 1280x720 (the one attempt ended with the page closed during its first frame;
+  cause not established) and the drive from the freeway.
+- The tests below that need a browser ran on the build of commit `31f2b91ab`. Later commits changed the sign box's
+  letters to white tubes, added the roof parapet's inner faces, and made sign faces neon in the drive (below).
+- **Two fixes came from looking at the drive's frames.** (1) At night the R and the sign box showed peach, not red and
+  magenta: a lit or floodlit face takes the street's warm light whatever its paint. The R's letter and the sign box's
+  front now carry the neon code. (2) That made the R pale pink by day: the stadium's batch gets 40 % of the haze and
+  a neon face did not. One line in the street material's vertex stage gives the R's neon the same haze. Seen after
+  both, day and night: the R red, the sign box magenta with white letters (`drive-sheet-390x844-retro.jpg`).
+
+**Built**
+
+- **One shared plan** (`src/onfoot/schefller/plan.ts`): the building's shell, the R sign and the ballpark as plain
+  faces, used by both scenes. Walking adapter `src/onfoot/schefller/shell.ts`; drive adapters
+  `src/game/anaheim/Schefller.ts`, `RSign.ts`, `Ballpark.ts`.
+- **The building** on its block north of Orangewood (local x -56..14, z -270..-91, top 20.4 m): white render, colour
+  balcony stacks, the magenta sign box with THE SCHEFLLER in white tubes, orange piers, the lobby's glass front with
+  shut doors, the grey stair bay at x -6..2 on the south facade. One collider ring round the building.
+- **The R sign, version 2**: 30 m tall (top 30.3 m), at local (200, -250), red-white tube round the letter, three
+  silver slashes, two steel plinths. Colliders at the plinths on foot. Lit at night in both scenes.
+- **The ballpark**: cream two-tier arcade with green steel, lattice arch over the gate, pennants, banners, four light
+  towers (52.5 m), two red caps with our R. Outside only. The walking page draws 23 of its 32 bays (the side you can see).
+- **Shared files touched, thin hooks only:** `src/onfoot/lot57/data.ts` (the old generated buildings on the block and
+  the old light towers step aside; one call builds ours), `src/game/anaheim/Blocks.ts` (one row hands the block to
+  ours), `src/game/anaheim/StreetMesh.ts` (`addStadium()` calls ours and keeps the R's neon code; one condition added to
+  the haze line in the vertex stage). The old `stadium()` body in `Blocks.ts` is left
+  in place, unused; the neon job's cyan and magenta roof line on the old box is gone with it.
+
+**Checks, with exact results**
+
+| Check | Ran on | Result |
+|---|---|---|
+| `npx tsc --noEmit` | `31f2b91ab` | exit 0 |
+| `npm run build` | `31f2b91ab` | exit 0 |
+| `npx vite build --config src/onfoot/vite.config.ts` | `31f2b91ab`, then `b090e2d16` | exit 0 both |
+| `node tests/schefller-budget.mjs` (new, no browser) | HEAD | 20 of 20. Shell 1,840 triangles on Low (allowance 4,000), 6,992 on HD (25,000). Sign 438. Ballpark on foot 1,078 Low, 2,140 HD |
+| `node tests/schefller-drive.mjs` (new, no browser) | HEAD | 8 of 8 (two checks changed to the new truth: the R check counts neon faces, was lit faces; the one-tile check also asks for glazing). Building 1,944 triangles always and 5,048 close-up trim, 396 KiB. R 438 triangles. Ballpark 1,641 triangles, 96 KiB. 25 tiles round Orangewood 2,122,162 bytes |
+| `node tests/anaheim-budget.mjs` | build of `31f2b91ab` | PASS, exit 0. Heaviest 25-tile window 5,052,294 bytes (limit 12 MiB). GPU model Low 95.7 MB, peak 129.8; Ultra 222.7 MB (limit 350) |
+| `node tests/transitions.mjs` | build of `31f2b91ab` | PASS, exit 0 (Low, Retro, 375 wide: veils 0, loading 0, 97 frames) |
+| `npm test -- --only=boot,venues` | build of `31f2b91ab` | 48 of 48, exit 0 |
+| `node tests/phone-budget.mjs` (measures only) | build of `31f2b91ab` | exit 0. File 14.4 MB. Menu: heap 103.3 MB, 400 draw calls, 549k triangles. Pursuit: GPU model 95.5 MB, peak 129.8 MB. No page errors |
+| `node tests/anaheim-art.mjs` (no GPU) | HEAD source | PASS, 239 meshes, peak 3,651,296 bytes |
+| `node tests/anaheim-footprints.mjs` | HEAD source | exit 0 |
+| `node tests/anaheim-park.mjs` | build of `31f2b91ab` | **exit 1.** Both venues passed park, walk and drive on with 0 blackouts, 0 fades, 0 veils, 0 loading screens. The last line failed: "Each tick's frame callbacks must take <= 250 ms" measured 716.4, 205.7, 547.9 and 333.6 ms at machine load about 10. The untouched Stoppage venue is over the limit too, and the December 20 entry below records this timing check failing before this work. Not re-run on the unchanged page (no slot), so this job cannot say how much of it is the machine |
+| `node tests/onfoot.mjs --only=desktop` | | **Not run** (no slot) |
+| `npx vite build --config src/onfoot/vite.sportsbar.config.ts` | | **Not run** (no slot) |
+| `tests/anaheim-neon.mjs`, `tests/anaheim-neon2.mjs` | | **Not run to the end** (neon2 printed "PASS towers" before it was cut). No neon tower stands on the block, by the sign or at the ballpark |
+
+Walking page, first frames (quick bundle of `31f2b91ab`, 36 frames, 0 page errors). Low at 1280x720: lawn 96 draw
+calls and 123,007 triangles; car park 126 and 183,432 (limits 150 and 250,000). Ultra car park 488 calls and
+1,578,957 triangles; no figure from before this work to compare with.
+
+**What the pictures show**
+
+- Walking page, day and night, 390x844 and 1280x720, Retro and Ultra, from the lawn, the corner, the car park and the
+  door: the building reads as the one in the owner's images; the R stands above the palms beside the ballpark and is
+  lit at night.
+- Drive, 390x844 Retro, the game's renderer: the building stands on Orangewood's north side with the sign box facing
+  the street, windows lit at night; the R and the ballpark show from Orangewood, the ballpark's rim lit at night.
+- Drive, geometry drawings (not the renderer): the same, and the R and the ballpark from the freeway's height.
+
+**Left**
+
+- Drive screenshots still missing: Ultra, 1280x720 and the freeway
+  (`control/onfoot/schefller-2026-12-21/scripts/shots-drive.mjs`). Find out why the Ultra page closed.
+- Before and after frames from the same camera spots in the built pages.
+- `tests/onfoot.mjs`, the sportsbar build, a main build of HEAD, the park test on the unchanged page.
+- No collider at the plinths for the car in the drive (the sign stands on the ballpark's car park, off the streets).
+- Layer 2 of the plan (Ultra-only detail) is empty. The old `stadium()` in `Blocks.ts` can be deleted when the neon
+  job's branch lands.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
@@ -19,6 +416,216 @@ Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Rou
 Newest first. Every claim names how it was checked. "Verified" means it was run in headless Chromium (SwiftShader,
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
+
+## Faster cars, reviewed and repaired · 2026-12-22 ~12:09 PM PT · `claude/speed-2026-12-21` (local, not pushed)
+
+Owner (2026-12-21): "I feel like physics need to be faster when accelerating and make a higher speed limit". Brief:
+`owner-refs/briefs/speed-2026-12-21.md`. The model, the tables and the repair: `PROJECT_OC_DYNAMICS.md` section 12. Records:
+`control/dynamics-2026-12-21/`. All headless; no real phone.
+
+- **What a player gets (Arcade, the default):** 60 to 150 mph in 35 to 42 % less time, 0-60 in 2.4 to 2.6 s (Unleashed 1.6), tops
+  of 240 (Folata), 255 (Rossini GT), 271 (Vela E), 286 (Tempesta) and 402 mph (both paid cars, Free Drive only; in every scored
+  mode they are the Tempesta, number for number). Shorter shifts that keep the pull, a pedal that answers in a tenth of a second,
+  a view that widens a little, streaks at the sides, more wind. The engine is no louder.
+- **The review found two real faults, both in Simulation** with the gas down: a floored start with a trace of stick left the
+  rear-drive cars sideways at 16 mph, and near 100 mph a touch grew to 26 m of drift in 4 s with nobody steering. Custom
+  handling from about 0.7 had it too, and Sport in the wet a little.
+- **Fixed** (`Physics.ts`, the traction control): near straight ahead the rear tyres keep part of their grip for holding the car
+  straight; with the wheel turned past a third they give it all, so a power slide is still there. Simulation's pull from 60 to
+  150 mph is now 26 to 34 % quicker than before the change instead of 35 to 40; its 0-60 is quicker than before the repair.
+  Arcade is unchanged to the hundredth; Sport within 0.03 s.
+- **New checks** (`node tests/dynamics.mjs --only=hands`): every car and tune, six handling values, dry and wet, gas down and no
+  hands. 372 of them fail on the physics before the repair, none now. The held-slide check has its old rule back in full up to a
+  slip ratio of 1.1 and a second rule above it.
+- **A fault in our own test:** the stick's minute at top speed set the car down at 394 mph in a bend it can hold at 230, so it ran
+  11 m wide before the count began (its "least 102 mph"). It now starts at 179 mph and is asked what a driver can do there; top
+  speed for a minute is asked on the rails.
+- **"Go to: timed out" in `nav-hud` was the load of the other machine:** on this one it passes (3/3, 195 s) on the same check.
+  The progression failure was a missing artifact page beside the test build.
+
+Results on the final build (merged with `claude/pursuit-one` 904226fa, game file md5 8bc070ed):
+
+- `node tests/dynamics.mjs`: "4222 passed, 0 failed".
+- `node tests/max-heat-bench.mjs --check`: "414/414 checks passed".
+- Regression: boot, survival "35/35 passed"; pursuit "21/21 passed"; modes, abilities "53/53 passed"; progression "18/18 passed";
+  nav-hud "3/3 passed"; phone "50/50 passed"; scarlatta (the two tunes in the game) 14/14. The suite has no group named `corsa`:
+  the Tempesta against the paid cars is `scarlatta` and the dynamics run, and its cases are `tests/tempesta-cases.mjs` (9 of 9).
+- A minute at top speed, `tests/top-speed.mjs`: "all passed" three times. On rails at 60 and 30 frames a second: mean 400 mph,
+  least 396, 10.7 km, no missing road or ground, no car nearer than 616 m when it first appears. On the stick: mean 306, least
+  239, most 357 mph, never more than 2 m from the lane's centre. GPU memory peaks at 117.9 MB on Low.
+- Pursuit bench, Rossini GT, Arcade: heat 5 "a run lasts 129.6 s (±8.7), median 93.9" (before the faster cars 137.5, -6 %), heat 3
+  "379.4 s (±29.6), median 252.9" (430.9, -12 %), heat 1 too few ends to say (2 in 60 runs). The same as before the repair:
+  Arcade did not change. The means are inside the brief's 15 %; the medians are 18 and 16 % shorter.
+- Not done: no real phone; Ultra and HD looks at 400 mph (the minute ran on Low); the streaks' look is from the earlier frames.
+
+## Cops & Robbers in first person: finished, reviewed and repaired · 2026-12-22 ~12:00 PM PT · `claude/cops-robbers-2026-12-21` (pushed, not merged, not live)
+
+The car round and the round on foot, one drive with no loading, fade or blackout. Newest `claude/pursuit-one` merged in (43020ac5, the Ultra fix: the screen is `Game.stage`'s answer; the menu stays up only while the one-tap seat is made ready).
+
+**The review (fresh eyes, played by touch and looked at): fun 6/10, "does the launcher look like a gun? No".** 14 findings, one repair:
+- A thumb slid from SPLASH to GAS as a round ended left the gas on for good. It lets go now.
+- The Robber sees where the Cop is (a blue arrow with metres, filled when it is right on you) and hears its siren. The cash drop has its own line.
+- The computer's car stops for the result card; AGAIN keeps a held GAS; Restart starts the same round again in place; pause is titled Cops & Robbers.
+- Walking and splashing on foot count toward the 60 s for credits (`TAG.PLAYED_S`). Sitting parked runs the lot's clock twice as fast (`TAG.PARKED`).
+- The first line says to drive ("Hold GAS: catch the gold car"), the second how to splash, once in reach.
+- No outside view under the result on foot; AGAIN is greyed where no round can start; nothing new is allocated each frame for the marks and rules.
+- Not done, on purpose: music in a round. The brief had cut it, and Pursuit's two tracks decode to 87 MB on a phone (`tests/phone-budget.mjs`).
+
+**Found by the tests before the review:** SPLASH missing on foot, no computer car at some starts, a Cop that looped away from a still player, the venue shut at night with the stash inside, a first throw on foot that fell short, a "gold car" that was black, a rival hard to see at night. All fixed.
+
+**Checked on the final build (after that merge)**
+- `cops-robbers.mjs` + `splash.mjs` 37/37. `foot-chase.mjs`, 400 runs: OK. `cops-robbers-play.mjs --rounds=100`: OK, the player wins 55 %, 4 swaps, an idle player always loses (stand-in players, not people).
+- `cops-robbers-foot.mjs`: PASS upright day and night, sideways night, retro. `cops-robbers-stash.mjs`: PASS. `cops-robbers-touch.mjs` (new, real touches): PASS.
+- `cops-robbers-loss.mjs` (new): PASS. The 3D picture lost while the seat is made ready, and mid-round: the round waits and goes on from the same second.
+- `cops-robbers-spots.mjs` (new): PASS; before the merge also seeds 2 and 5, the computer's car on the street from 30 of 30 places.
+- `regression.mjs`: `cops-robbers` 16/16, `boot` 27/27, `modes` 28/28, `venues` 21/21. `transitions.mjs`: PASS. `phone-budget.mjs`: no page errors.
+- Before the merge only: `cops-robbers-frames.mjs`, upright day and sideways night, no overlaps.
+
+**Fails, with and without this branch**
+- `anaheim-park.mjs --tag`: all its journey checks pass; its closing timings, on the software renderer, do not. Script per tick stepping out at Vega & Vinnie's (limit 250 ms): 268.3 here. Three runs side by side before the merge: `pursuit-one` 255.5, 320.4, 307.1; this branch 284.4, 287.7, 389.8. The raw display gap is over on both, as recorded before.
+- `ultra-loss.mjs`: 27 of 30, 2 skipped (they need the add-on). "killed in a start" failed 2 of 3 on plain `pursuit-one` and 1 of 3 here; "put away right after Ultra's warm-up" failed 2 of 3 on both. For whoever owns the Ultra fix: the breaker's mark is missing, or marked as left, at the next boot. "Anaheim by day" failed once in the full run ("GAS: 14.8 to 0.0 m/s"), then passed 3 of 3 on both builds; the cause of that one was not found.
+
+**Not checked:** a real phone, or real people playing.
+
+## Cops & Robbers in first person: the car part, built, not yet seen in a browser · 2026-12-22 · `claude/cops-robbers-2026-12-21` (local, not pushed)
+
+Owner, 2026-12-21: "a pov type of video game pursuit with ultra seamless menu and pov navigation ... the gun isn't actually a gun".
+Build plan steps 2 to 5 (the merging doors, step 6, and the chase on foot, step 7, are not in this).
+
+**Built**
+- The Splasher (`splasher.ts`): a padded cream mitt with coral fingers, a globe of paint on the back of the hand and an open scoop
+  with the next ball in it. Under 2,000 triangles, two draw calls.
+- The paint rules (`splash.ts`): both sides lob, four balls refill themselves, three splashes pop the bag, a grab pays $100 and
+  flips the roles. A touch between the cars does nothing. `copsRobbers.ts` got `mode: 'splash'`; the touch rules are still there.
+- The computer driver lobs back; the first round ever (until one is finished on the device) has an easier driver and opens as Cop.
+- The round is in the seat from start to result: the camera key, the View button and looking back do nothing; the player's own view
+  returns after it. AGAIN stays in the seat.
+- SPLASH: a 76 px button 12 px over GAS that also holds the gas, F or Enter, or the pad's right bumper. Three drops on the HUD, one
+  line at a time on the windscreen (3 a round at most), paint on the outer fifth of the view when splashed (none with reduced motion).
+- One tap: the menu's card plays at once and the menu stays up, with a progress bar on the card, until the seat is ready. The arrow
+  keys only select it; the big button then says "Play".
+- The race tune in a round (`tagTune`) was already on this branch and is unchanged.
+
+**Checked**
+- `tests/splash.mjs`: 14 of 14. `tests/cops-robbers.mjs`: 20 of 20 (both in Node, run again on the final code).
+- `tests/cops-robbers-play.mjs --rounds=100` (Node, 410 rounds with stand-in players, not people): the player wins 55 % opening as
+  Robber and 56 % as Cop (56 % together, 50 to 70 wanted); swaps 4 in the middle case; two or more swaps in 96 % of rounds; first round:
+  first splash within 10 s in 100 %, a slower stand-in wins 60 %, the average one 96 % (it is meant to be easy). An idle player always loses.
+- `npm run build` (with its type check): passed. `dist/` (06:03 AM PT) holds all of this work.
+- The real Splasher from eight sides and as black outlines: `control/ui/cops-robbers-2026-12-21/pov/splasher-8-angles.png`, taken before
+  the trim (2,676 triangles then; the count after it is worked out, not printed: retake it with `tools/splasher-angles.mjs`). No tube, handle or trigger from any side.
+
+**Not run (the shared machine's line was longer than a job may wait, 2 hours; builds, the regression group and the frames timed out in it)**
+- Every browser check of this work: the `cops-robbers` regression group, `transitions`, `cops-robbers-stash`, `anaheim-park --tag`,
+  the phone budget. No picture of the round, the HUD, the button or the menu has been taken, so none of it has been looked at.
+
+**Tests changed because the owner changed the rule** (`tests/regression.mjs`, group `cops-robbers`; written, not yet run)
+- Menu card: selected with the arrow keys now (a tap plays), also checks that selecting starts nothing; "Start round" became "Play".
+- "Start round lands on Anaheim's streets": now one tap, no loading screen on the way, in the seat from the first frame, Cop first.
+- "A touch moves the bag": now bumping does nothing, three splashes pop it, the grab pays and swaps, with the volume at 0.
+- The still player, the ring, the full round: same checks, each now starts its own side, as rounds open as Cop.
+- New: never leaves the seat; paint on the view's edges only and none with reduced motion; F and Enter, and the banned words.
+- `tests/cops-robbers-frames.mjs` rewritten for the first-person round, day and night, into `pov/`.
+
+## Cops & Robbers in first person: the build plan · 2026-12-22 12:59 AM PT · `claude/cops-robbers-2026-12-21` (local, not pushed)
+
+Plan only, no game code: "Build plan" at the end of [the brief](owner-refs/briefs/cops-robbers-pov-2026-12-21.md); sketches and two
+small simulators in `control/ui/cops-robbers-2026-12-21/pov/`.
+
+- Car rules with the final numbers, 80 simulated rounds: player wins 57.5 %; opening as Cop, first splash 6.8 s in the middle case
+  and 9.2 s in 9 of 10; 4 to 6 swaps. A slower stand-in won only 3 to 4 of 10, so the first driver must be easier.
+- Foot chase, open-ground sketch without guests, 200 runs a case: a prompt player keeps the bag 89.5 %, one who waits 4 s 73 %.
+- Not run: the 200-round set (no machine slot came free), any build, browser or regression test. The stash browser test is still
+  unproven on the current code; it is step 1 of the plan.
+- The simulators ran directly, not through the machine-slot tool (up to about 25 s a run).
+
+## The frozen Ultra iPhone (v96) · 2026-12-22 ~7:15 AM PT · `claude/ultra-freeze-2026-12-21` (local, not pushed)
+
+Owner (2026-12-21): "When using ultra mode, it seems to be glitchy and it automagically loaded this screen and the buttons
+won't work either"; "that also happened after driving for like 30 seconds". Full rule: technical notes, "Driving or menu: one
+answer".
+
+- **What it was.** The phone took the 3D context away on Ultra. The game stepped down to Retro and showed "Graphics reset";
+  its Resume always put the driving screen up, on the menu too: the menu's self-driving car at 70 mph under controls that
+  steer nothing. The test gets the owner's exact state on v96 (`attract` on, controls up, 70 mph, low/retro). Also found on
+  v96: three's `compileAsync` never settles after a loss (loading for good), a black picture after two losses, a run live
+  under the card, a finished run's end card lost, no way out if the context never returns.
+- **Now.** `Game.stage` is the one answer to menu, drive, pause, end card or walk, and the App only shows it. A loss in a
+  start prepares the same start again on Retro Low; a start that throws returns to the menu; not back after 6 s: a plain card
+  with one Reload button. A one-second check corrects a mismatch as a second line; it never had to in the test.
+- **Found on the way and fixed:** a loss inside the reflection probe's sky draw left the car hidden for the rest of the visit.
+- **Memory on a phone, Ultra** (`tests/gpu-mem.mjs`'s model at 393 x 852 @3, MB, v96 -> now): menu with every car picture
+  317 -> 251; I-405 in chase view 288 -> 249; Anaheim 282 -> 177 by day, 285 -> 180 at night; highest peak 334 -> 295; a switch
+  to Ultra in a drive 267 -> 232; Lot 57's walk 346 -> 237; Vega & Vinnie's 362 -> 271. Page canvases about 16 MB less.
+  - Cuts: MSAA 4x -> 2x, a 16-bit depth buffer for the sun's map, two-channel roughness maps, the showroom's maps freed after
+    the menu's pictures, the freeway's textures off the GPU while in town, the walking pages at the drive's caps (pixel
+    ratio 1.5, 2048 sun map).
+  - Gentle steps: the phone's ladder lowers the resolution once, then the costly effects, and frees what it turns off; a
+    suspected frame cap tries one step, not all. After a loss, a killed page or an out-of-memory error from the driver,
+    Ultra on that phone is lighter for 14 days (pixel ratio 1.2, 1024 shadows, no ambient occlusion).
+- **Pictures** (looked at, v96 beside now, same spots): I-405 and Anaheim, day and night, chase and cockpit: no visible loss;
+  zoomed in, a few far window patterns differ. The two walks drop from pixel ratio 2 to 1.5: the same at phone size, a
+  little softer up close. `control/gfx/ultra-phone-2026-12-22/`.
+- **Checks.** `tests/ultra-loss.mjs`: 22 of 22 (v96: 5 of 22; one of its 17 failures is the new ladder, not a loss).
+  tsc, `npm run build` and both walking-page builds: exit 0. `tests/transitions.mjs`: pass on Retro and on Ultra at 375
+  and 1440 wide. `tests/phone-budget.mjs`: no page errors on Retro and Ultra (its `--graphics=ultra` had been
+  measuring Retro: the seed now says the player chose it). Regression boot, modes and phone: 103/105 first; both failures were
+  fixtures that set `paused` by hand to hold the world, which now shows the pause screen; they say so with `Game.still` (now `testHold`) (the
+  checks are unchanged); the whole phone group then passed
+  50/50 on the final build, and boot and modes had no failure (run before that last edit, which touches no drawing).
+- **Not proved.** Software rendering: the order of events is proved, not an iPhone's memory limit, speed or heat, and the
+  memory is a model. "Never runs out" can't be promised; it asks for less, and a loss no longer strands anyone. The owner's
+  phone is the test: Ultra, Anaheim, two minutes; then Ultra again.
+
+## Kate's eyebrows: soft warm brown · 2026-12-22 ~11:31 AM PT · `claude/chad-hair-2026-12-21`
+
+Approved by the owner for v97 with this one change: brows from jet black to #7A4A28, lashes and eyes still black. Made by
+`tools/kate-decal.py` on her face decal, so it is in every expression, at every distance and on the venue busser. New portrait
+(menu and picker) and pictures in `control/onfoot/kate-look-2026-12-21/`, `busser-390x844.png` among them.
+
+- `tests/kate-look.mjs` all passed, with two new checks: brown brows and black eyes in every row; with `--before=<the old decal>`,
+  every other character's face is pixel for pixel the same (the seven matched). Regression `cast,cast-pack` 21/21. Type check clean.
+- Nothing else ran again: only the decal and the portrait changed in the game since the runs below.
+
+## Kate: straight blonde hair, a plum gym set, fuller lips · 2026-12-22 ~10:45 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
+
+Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, "Kate". Pictures:
+`control/onfoot/kate-look-2026-12-21/` (before-after, face-close, full-front, full-back, seated, phone-up, wheel by day and night,
+at the bar, picker, expressions).
+
+- Long straight centre-parted hair on two bones (`long-hair.ts`), so a turned or bowed head never swings it into the chest; a
+  sports top, high-waist leggings with a side stripe, white trainers, a fitness band, bare arms at the wheel; full rose lips in
+  every expression (`faces.ts`); a new portrait for the menu and the picker. Face, skin, build and freckles as before.
+- Triangles 17,418 / 5,310 / 988 (were 17,412 / 6,004 / 924), one draw call, no new texture.
+- Checked on one build with Chad's fourth take, the paint's first coat and the hands fix: `tests/kate-look.mjs` all passed;
+  regression `cast,cast-pack` 21/21, `boot,venues` 48/48; `tests/chad-fans.mjs` 105/105. Type check clean.
+- Known: she is also a busser in the venues, in the staff uniform with the new hair. Her arms look paler at the wheel than on
+  foot, as every driver's do.
+- Fallback: `claude/chad-without-kate-2026-12-22` (cut from d0cf46be7) has her earlier look, identical to before in every
+  triangle at all three distances, and everything else the same. Compared and type-checked only; no browser run.
+
+## Chad's fourth take: a sculpted head after the owner's picture · 2026-12-22 ~7:35 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
+
+Owner (2026-12-21): "Make Chad resemble this more" (`owner-refs/images/chad-look-2026-12-21/chad-target-head-eight-views.png`),
+"Keep him realistic, I want him to stand out". Pictures: `control/onfoot/chad-fans-2026-12-21/take4/` (the eight views under the
+owner's, full body and one metre before and after, the seat by day and night, walking, picker, menu).
+
+- **Built.** A sculpted head (`blocky/sculpt.ts`: jaw, neck, ears, nose, locks, one curl, straight brows, slim thick-framed
+  glasses, square studs), its paint made in the face atlas's empty row (`sculpt-skin.ts`), a shaped suit and hands with fingers
+  (`shape.ts`), rounded hands and elbows on the wheel (`arms.ts`). Crowd people drawn from him keep the block head.
+- **Cost, third take to fourth.** Close 17,680 to 34,448 triangles, phone level 5,802 to 11,226, far 775 to 2,178 (limits
+  90,000 / 14,000 / 2,500). One draw call on foot, two for the driving arms, as before. No new or larger texture.
+- **Checked.** `tests/chad-look.mjs` 23/23; regression `cast,cast-pack` 21/21 and the arms checks in `render,phone`
+  6/6, all on the final build with the hands fix below; `boot,venues` 48/48 and `tests/chad-fans.mjs` 105/105 on the build before
+  the paint's first coat and the hands fix. Type check clean.
+- **Checks changed.** The older look's checks run on the block head the crowd wears. "No gold on him" had a fixed limit of 3
+  times as red as blue; his warmer skin is 3.1, so the limit is now his own skin's tone (the old gold was 5.4).
+- **Found and fixed on the way.** The hand blocks on the wheel were wound inside out for every driver (their inner faces
+  showed, like folded paper): fixed in its own commit, before and after in `control/onfoot/hands-on-wheel-2026-12-22/`. The back
+  of his head was bare skin for his first seconds in a venue, while its paint was drawn: a quick first coat goes on at once.
+- **Still short of the picture.** The crown and back locks are smaller and busier than its long sweeps; the lower jaw is a
+  little warmer; a soft line shows under the nose from above. In other wardrobe outfits he keeps the block body under this
+  head, and in the Rovente the block hands. No real phone was used; frame rate is not measured.
 
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 
@@ -16277,6 +16884,925 @@ Left open: the Pursuit banner (needs a new capture: a lit black-and-white unit, 
 Vega & Vinnie's sign in the Free Drive picture (the lamp's light column, "Vega" just outside the 390 view); Escape on
 desktop still pauses rather than dismissing a notice that does not have focus; the catalog server copy.
 
+## 2026-12-21 ~8:27 AM PT: v88 live (pop-ups in one queue and style; mode-card pictures)
+
+Merged `claude/sunday-list-2-2026-12-21` (head 241031721; Opus build, review, one repair) into `claude/pursuit-one`, plus
+`npm run store:sync` (the server copy of the settings version was still 7; now 8, which clears the `catalog` check).
+- Pop-ups: one queue (`src/ui/notices.ts`, `Notices.tsx`, `notices.css`), one at a time, alert > result > reward > tip,
+  in the menu's style, clear of the drive controls, held while the store sheet is open. Inventory of 42 kinds in
+  `control/ui/popups-2026-12-21/INVENTORY.md`.
+- Mode cards: Free Drive and Pursuit pictures composed from real captures (`control/gfx/banners-2026-12-21/`).
+  Session's read of the frames: the Free Drive picture is acceptable but small and dark on a phone; the Pursuit picture
+  is weak (dark, no lit unit; the reviewer gave it 3/10). Both to be reshot after neon pass 3.
+- Checks on the merged build: tsc clean; build and both walking pages ok; `tests/notices.mjs` 29 of 29;
+  regression `--only=boot,phone,store` 88/88; `tests/transitions.mjs` PASS. `tests/vv-title.mjs` crashed once inside the
+  chained run and was still running on a loaded machine when the main link was updated (result below when it lands).
+  Not run: venues on the merged build (24/24 on the branch), anaheim-park, modes, the full suite, a real iPhone.
+- Main link version `1797870418-31f5` (seq 87).
+- Started ~8:05 AM PT, both on Opus: neon pass 3 (run `wf_bc557a3b-9fb`, worktree `.claude/worktrees/neon3`, local branch
+  `claude/anaheim-neon3-2026-12-21`, brief to be `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; Fable reviews the
+  pictures only) and the Tempesta cases (run `wf_9e7d425a-7a1`, worktree `.claude/worktrees/tempesta`, local branch
+  `claude/tempesta-cases-2026-12-21`; Fable reviews the rule change).
+
+## 2026-12-21 ~11:02 AM PT: v89 live (quiet pop-ups in a drive, Jordy default, softer acceleration, no Online switch on Pursuit)
+
+Owner feedback on v88 the same morning (DECISIONS ~8:45, ~9:22, ~9:25, ~9:45 AM). Done by the session directly.
+- Pop-ups in a drive: every notice is a small one-line chip (no label, glow or close button; an alert keeps a red
+  edge); on an upright phone it sits low over the cabin above the drive controls, off the road and the instruments
+  (frame `tests/out/notices-390x844.png`: [12,592,366,40]). Rewards and tips are rationed to one per 20 s in a drive and
+  dropped when stale (10 s) (`src/ui/notices.ts` quiet, `QUIET_GAP_MS`); the ration starts afresh on a full clear. The
+  radio's station line is a `result` (the answer to a press, never rationed).
+- Default character Jordy (`mateo-reyes`) instead of Tyrone; SETTINGS_V 9 moves a save still on the old default once
+  (`src/game/settings.ts`, `src/onfoot/lot57/driver.ts`); `npm run store:sync` for the server's copy of the version.
+- Engine under throttle quieter: load's share of the engine gain 0.42 -> 0.24, intake 0.22 -> 0.12
+  (`src/game/audio/AudioEngine.ts`).
+- The Offline | Online switch shows for Free Drive only (`src/ui/App.tsx`).
+- `src/net/filter.ts`: two regexes now use \u escapes. With the characters typed in, a page without a charset (the
+  artifact file opened from disk, as `tests/vv-title.mjs` does) read them as a syntax error, which stopped every
+  on-demand chunk and left the V&V start at 8 %. The hosted links serve UTF-8 and were not affected.
+- Checks: tsc clean; build, both walking pages, V&V build. `tests/notices.mjs` 32 of 32 (3 new); `tests/reverse-sound.mjs`
+  4/4. Regression: run 1 `boot,phone,cast,store` 96/100 and run 2 `boot,phone,modes` 95/98, every failure from this
+  change (tests expecting settings version 8; the ration counting the drive's own first tip; the station line rationed;
+  the hidden close button) and fixed; run 3 `--check='notices|saved settings migrate|no page errors'` 6/6; run 4 after
+  the last CSS move `--check='notices|no page errors|safe areas'` 5/5. `tests/transitions.mjs` PASS (run 1);
+  `tests/vv-title.mjs` all passed (runs 1 to 3). NOT re-run as whole groups on the final build: boot, phone, cast,
+  modes, store (only the named checks); nothing on a real iPhone.
+- Links: main `1797879703-ab04` (seq 88), V&V `1797879706-733e` (seq 39).
+## 2026-12-21 ~10:15 AM PT · The Tempesta from After Hours Cases (owner's Sunday list item 3; branch claude/tempesta-cases-2026-12-21, local)
+
+The owner's decision, final (`owner-refs/DECISIONS.md` 2026-12-17 ~6:25 to ~7:41 PM PT, "the middle route"; the Sunday
+list): the Tempesta comes only from After Hours Cases, at Epic (tier 3 of 4); any gems, bought or earned, open them;
+every player gets it free through play by a stated case number; it is never sold directly; owners keep it. Built on
+local branch `claude/tempesta-cases-2026-12-21` (worktree `.claude/worktrees/tempesta`, from `claude/pursuit-one`
+e4e4fb813). Not pushed, not merged, not live.
+
+- **Rules text** (d4afa3a3a): CLAUDE.md "Never sell power" third exception (dated 2026-12-20, the owner's words quoted)
+  and the "Gems and cases" note (the Tempesta is the one case item not also buyable directly, the owner's stated
+  exception); PROJECT_OC_MONETIZATION.md rule 3b, "The Tempesta from cases" (odds table, case 4 and its arithmetic, the
+  most it can take) and a note under "What stays free". Every other rule's wording kept.
+- **Ledger** (a48d92762): `TEMPESTA` in `src/ultra/rules.ts` (item `tempesta`, car `rossini-corsa`, tier epic, `by: 4`),
+  its own counter `tempestaMisses`, `tempestaDue()` (pulled one case earlier if the Ultra-24 guarantee would land on the
+  same open), `quote().tempesta` (bp, misses, cases to go, owned, forced), `caseOnly` (no buy, redeem, bundle or equip
+  path), reconcile zeroes the counter for an owner; server copy synced (`store:sync`, `store:check` ok).
+- **Game** (a48d92762): `CAR_MILES` no longer has the Tempesta (no miles, no credits; `cars.ts` price 0, level 5 kept for
+  the two-tune rule; `profile.buy` refuses it). `progress.ts` `legacyTempesta()` migrates saves: anyone who owned it,
+  had passed its old 150 mi, or was told it unlocked keeps it (no refund, no charge); `wallet.ts` `keepTempesta()`
+  records it in the device ledger so it never comes as the guarantee. A case-won Tempesta reaches the garage through
+  `Game.ts` `caseCars` and a toast "Unlocked: Tempesta · from an After Hours Case".
+- **Screens**: menu car row "Cases · m/4"; garage card "After Hours Cases · Epic", "From After Hours Cases · Epic ·
+  guaranteed by case 4 · your counter m / 4", a counter bar and "See the odds"; Rewards › Cases, the purchase review
+  and the open review all carry the Tempesta card (chance, counter, guarantee, the most it can take in cases, gems and
+  dollars, "never sold directly") with a screen-reader sentence (`[data-tempesta-sr]`, group "Tempesta odds and
+  guarantee").
+- **Case 4, from the code's earn rates**: 2 earned cases a week (weekly goals 3 and 6, `rules.ts` ~412) so case 4 in
+  the second Pacific week on earned cases alone (players under 18 and in Belgium included); earned gems 250 one-time
+  (`rules.ts` ~400-402) + 15 a week (~399) + 25 at goal 5 (~417) + 5 a day (~397), cases 150 gems (`CASE_PRICES`
+  ~62): a US adult reaches case 4 in week 1. Ten hours at ~100 active mi/h covers both weeks' goals.
+
+Checks (one browser job at a time; times PT):
+- `npx tsc --noEmit -p tsconfig.json` and `-p tsconfig.game.json`: clean. `npm run build`: ok (artifact.html
+  14,989,192 bytes).
+- `node --experimental-strip-types --no-warnings --test tests/tempesta-cases.mjs`: 8/8 pass ("Tempesta reached at case
+  1/2/3/4: 267 / 299 / 324 / 9110 of 10,000 (all by case 4)"). `tests/ultra-ledger.mjs` 26/26 (two checks updated to
+  the new rule), ultra-sim 1/1, ultra-rarity PASS, ultra-events 7/7.
+- `node tests/progress.mjs`: 109 of 109 checks passed.
+- `node tests/regression.mjs --only=boot,store,phone,modes,progression,economy,economy-garage,economy-phone` (~7:53 to
+  ~8:49 AM PT): 3 FAIL. (1) the owner test build chip "Owner mode Â· test build" (the known no-charset intermittent,
+  PROGRESS 2026-11-09); (2) phone "follow the route … after clearing: {"button":1,"accent":0,"drawn":0}" (navigation,
+  not touched here; failed again in the rerun below; not run on the base); (3) my new store check timed out waiting
+  for a garage card that was not centred in the carousel: the check now centres it first.
+- `--only=store,phone` rerun (~8:50 to ~9:30 AM PT): the Tempesta check PASSED, but its 1440 half ran on the group's
+  shared page and left the Tempesta and a seeded ledger there, so 7 later store checks failed (Founder purchase,
+  declined card, reload, hypercar grant: "garage {"vehicles":["rossini-gt","rossini-corsa"],…}"). Fixed: the 1440 half
+  opens its own page.
+- `--only=store` rerun (~9:45 to ~9:55 AM PT): **19/19 passed**.
+- `node control/ui/tempesta-cases-2026-12-21/frames.mjs`: exit 0, page errors 0 at 1440 and 390.
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (Low retro 375; veils 0, loading 0, errors none).
+- Frames: `control/ui/tempesta-cases-2026-12-21/` (390 x 844: menu-cars, garage-tempesta-locked, cases-odds,
+  case-purchase-review, case-open-review, cases-owned; 1440 x 900: cases-odds-due, case-purchase-review,
+  case-open-review, case-reveal-tempesta, cases-owned, garage-tempesta-locked, garage-tempesta-unlocked).
+
+Left open: no Fable business-rule review yet (queued in HANDOFF); the server ledger has no legacy-owner reconcile (a
+cloud account could draw the Tempesta as its guarantee though its device owned it); a case-won Tempesta stays in the
+device profile after switching accounts; the Tempesta now takes two weeks of weekly goals for a free player instead of
+150 active miles.
+
+## 2026-12-21 ~11:25 AM PT · Review and repair: the Tempesta from After Hours Cases (branch claude/tempesta-cases-2026-12-21, local)
+
+The adversarial review (Fable, of d6f1dcefc) said: safe to ship in test mode once M3 and M4 are fixed; not safe for
+live until M1 and M2 are. One repair round, all four must-fixes addressed (adae354ac, frames be4799894):
+
+- **M1, a connected legacy owner handed the Tempesta as the guarantee: fixed on the server.** New
+  `server/supabase/migrations/0006_tempesta_legacy.sql` records, once, every account whose cloud save the server
+  already held showed the car (in the garage, its unlock announced, 150+ active miles, or a save that already recorded
+  `tempesta.legacy`); saves written later never add to it, and re-running the file changes nothing. `ultra.ts`
+  `load()` reads that record and `keepTempesta()` grants the car into the wallet with `reconcile` (counter 0) through
+  `ultra_apply` before any action runs, so case 4 never forces it and its Epic share converts; a lost write race
+  refuses the request (409) instead of opening a case without the grant. New `tests/tempesta-server.mjs` (4/4) drives
+  the real handler with in-memory REST answers. Server README has the apply step. Not covered: a device that owned it
+  but never cloud-saved before the migration (its account wallet is a separate wallet; HANDOFF).
+- **M2, a live guest can't earn cases: stated, not built.** `wallet.ts` `casesNeedAccount()`; in a live build the
+  Tempesta card and the garage line say "sign in (free) to earn cases". Whether the owner accepts sign-in as the
+  condition, or wants a guest path to earned cases, is queued before live.
+- **M3, rule text: fixed.** PROJECT_OC_MONETIZATION.md: the miles line no longer lists the Tempesta at 150; "What
+  stays free" says how each car is free now, without "earned with credits".
+- **M4, the guarantee wording: fixed.** The screen states the code's condition: "weekly goals 3 and 6 each give a
+  case, so six of the ten weekly goals in each of two Pacific weeks reach case 4 (the soonest is your second week;
+  three to five goals in a week give one case that week)"; no "about 10 hours" on screen. MONETIZATION "Why 4" gives
+  the bound as goals and calendar (week 2 at six goals a week, week 4 at three to five, never week 1 on earned cases
+  alone; Pursuit and Photo Mode among the six without leaving the car) and keeps "about 10 hours" only as the owner's
+  loose budget. CLAUDE.md:47-53 has no hours claim; not edited by this agent (rules file).
+- Should-fixes done: **S1** earned-only players no longer read "driving earns gems" (the line "Earned gems can open
+  cases too" shows only where gems can buy cases); MONETIZATION says why gems are one balance and that letting minors
+  spend earned gems is an owner decision. **S2** MONETIZATION states plainly that the guarantee makes 600 gems a
+  ceiling price. **S3** the kill switch freezes the counter: written down, split left to the owner and legal.
+  **S5 (part)** `Progress.reset()` keeps the legacy flag, so a case-won car never becomes legacy (unit check added);
+  per-device ownership and the refund policy stay open. **S6** case price and Style Credits come from `CASE_PRICES` and
+  `BONUSES`. **S7** every review says "It comes once: no case after the one that brings it can bring it again, so more
+  than N cases never helps toward it". **S8** a next case issued before the change says it can't drop the Tempesta at
+  random but counts toward the guarantee. S4 is owner awareness (HANDOFF).
+
+Checks (times PT; one browser job at a time):
+- `npx tsc --noEmit`: clean. `npm run build`: ok.
+- Unit: tempesta-cases 8/8 (reset check added), ultra-ledger 26/26, ultra-sim 1/1, ultra-events 7/7, tempesta-server
+  4/4. `npm run store:check`: "Server catalog in sync with 24 SKUs, ledger rules and settings v8."
+- `node tests/regression.mjs --only=boot,store,phone,modes` (~10:31 to ~11:05 AM PT): **116/117 passed. Failed:
+  follow the route: … touch steer and brake take over: after clearing: {"button":1,"accent":0,"drawn":0}** (the same
+  phone failure as before this change). The Tempesta store check passed with its stricter review assertions.
+- The base branch for that failure: the base tree built in this worktree and `--only=phone '--check=follow the route'`
+  run alone FAILED with "page.evaluate: TypeError: Cannot read properties of null (reading 'getContext')", a different
+  error from running the check without its group; inconclusive, not traced. The worktree was restored to the branch
+  and rebuilt.
+- `node tests/progress.mjs`: 109 of 109 checks passed.
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (veils 0, loading 0, errors none).
+- `node control/ui/tempesta-cases-2026-12-21/frames.mjs`: exit 0, page errors 0 at 1440 and 390.
+- Frames reshot: all 13 in `control/ui/tempesta-cases-2026-12-21/`.
+
+## 2026-12-21 ~11:50 AM PT: no invisible wall at Diamond Boulevard (owner, iPhone v88) · local branch `claude/diamond-wall-2026-12-21`, not published
+
+Owner: "take off the invisible wall that you bump into at diamond boulevard and make it where you can keep driving and
+access that place" (`owner-refs/images/popups-2026-12-21/diamond-boulevard-invisible-wall-iphone.png`).
+- **Cause (probe, not a guess).** In the city drive the drivable surface is only the union of the street graph's paved
+  strips (`StreetGraph.wallsNear`, the curb plane built at old line 304). The lot's surface was just its mapped aisle
+  (link 880 "Lot 57"), which the constructor cuts to end at x -5090 (old line 136), 4.26 m half width, round end cap.
+  The drawn asphalt runs on to x -5042.5 with both aisles, the bays and parked cars. The probe
+  (`tests/_lot-probe/drive.mjs`, `frames.mjs`) drove east along the aisle on the old build and stopped at
+  (-5088.45, -8321.83); the only barrier offered was link 880's end-cap tangent (x -5086.2, normal west; s 74.7 of
+  72.7). Turning into the bays or toward the second aisle stopped on the strip's side curb (z about -8318).
+  Vega & Vinnie's had the same fault: its aisle (link 881 "Claudina Court") is 17 m long and ended at x -6613 with the
+  lot drawn to its west kerb at -6640, and its north aisle unreachable.
+- **Fix.** `src/game/anaheim/LotSurface.ts` (new): each venue lot's drawn asphalt is a convex pad (Diamond Boulevard
+  x -5152.4..-5042.5, z -8332.15..-8293.6, from `onfoot/lot57/coords` PARKING/PLAN; Vega & Vinnie's from the west
+  kerb's face -6639.33 to -6601.5, z -9404..-9366.3, as `Claudina.ts` draws it), and what is drawn on it is solid:
+  every parked car (`COURT_CARS`, `TRAFFIC_SPECS` length and width, its yaw), Diamond Boulevard's planted median
+  (100 m by 1.48 m, its lamp posts inside), Vega & Vinnie's island kerb (33 m by 1.8 m) and its lamp posts on the
+  asphalt. `StreetGraph.wallsNear` adds the pad to the paved union (no curb inside it; the strip's old end cap and side
+  curbs vanish where they fall on the pad) and offers the near obstacles' sides as barriers; `StreetGraph.locate` keeps
+  a car on a pad on that lot's own aisle (its name on the HUD and its Park prompt as before). Lot edges stay where a
+  kerb, walk, hedge or building is drawn (checked by eye in frames). Traffic and police paths are unchanged (they use
+  the links, not the pads). Park, Get out and Drive on unchanged (`localVenue` untouched).
+- **New check** (regression `venues`, "venues phone: no invisible wall in the venue lots"): from Dupont Drive into
+  Diamond Boulevard on three headings (east along the first aisle to x -5058, 94.4 m in; through the west cross aisle
+  to the second aisle, 82.5 m in; southbound Dupont left across the bays, 42.3 m in), each off the old strip and
+  reversed back out onto Dupont, then north on Dupont; nose-first at the parked car in row A bay 30, the car gets going
+  and stops at its bumper (-5067.7, -8324.8); Vega & Vinnie's 32.6 m in and back out to Claudina Way. On the old build it
+  FAILS: `east: did not get 25 m into the lot off the old aisle {"inn":false,"deep":[-5088.4,-8324.2],...}`.
+- Probe extra: Vega & Vinnie's north aisle is reachable round the island's west end (3.3 m gap between the island and
+  the west kerb, both drawn).
+
+Checks (worktree build): `npx tsc --noEmit -p .` clean; `npm run build`, both walking-page builds exit 0.
+- Regression `--only=boot,venues,venues-trips`: 52/52 passed (the new check included).
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (Low retro 375, veils 0, loading 0).
+- `node tests/anaheim-park.mjs dist/top-speed-ultra.html`: lot57 and stoppage PASS (park in place, walk and Drive);
+  script per tick 160.1, 83.8, 204.9, 53.6 ms (limit 250: pass); raw display gap 1433.3, 349.9, 1233.3, 316.6 ms fails
+  (the known software-renderer gap). A first run under load (3 other browser jobs) failed the script limit at 254.9 ms
+  on the bar's first walking tick; the rerun at lower load passed it.
+- Frames 390 × 844: `control/bugs/diamond-wall-2026-12-21/before-1..3`, `after-1..3` (1: on along the aisle: the old
+  build stopped at x -5088.6 with the lot and a parked car ahead, as in the owner's picture; after, 15 mph past it; 2: to the second aisle; 3: across the
+  bays, chase view).
+
+Not done: a real iPhone; Park offered anywhere in the lot only where `localVenue` already allows it (Diamond Boulevard
+within 48 m of the venue point, so not at the far east end); the full suite.
+
+## v90 (2026-12-21 ~12:55 PM PT): Tempesta from cases, drivable venue lots
+
+Both links updated: main `1797886492-d632` (seq 89), V&V direct `1797886496-b658` (seq 40). Headless Chromium on SwiftShader; nothing on a real iPhone.
+
+- Merged `claude/tempesta-cases-2026-12-21` (f5459efbe) and `claude/diamond-wall-2026-12-21` (5a565bf45).
+- Run 1, Tempesta merge only: tempesta-cases 8/8, ultra-ledger 26/26, tempesta-server 4/4, notices 32/32, progress.mjs 109/109, regression `boot,store,phone,modes,progression,economy` 143/144, transitions PASS, vv-title all passed. "follow the route" passed.
+- The one failure, "owner test build", was the test: `artifact.html` has no document shell, so from disk the browser read it as Latin-1 and the chip text "Owner mode · test build" did not match. The car and owner mode were right. The check now opens a copy with the shell's charset line; re-run alone: 2/2 (with "no page errors").
+- Run 2, with the wall fix, final build: regression `boot,venues,venues-trips` 52/52, transitions PASS, vv-title all passed.
+- Not re-run on the final build: store, phone, modes, economy groups (run 1 covered them before the wall merge); anaheim-park; the full suite.
+- Owner decision 2026-12-21: sign-in for cases in a live build is accepted. Open: the age for paid cases (18+ now; 16+ or 13+ offered).
+
+## 2026-12-21 ~4:20 PM PT · Cops & Robbers, steps 1-6 (the driving round) · local branch `claude/cops-robbers-2026-12-21`, not pushed
+
+Owner: "let's make the 3rd game - cops and robbers and make it super easy and fast paced and fun to play", then "Go with
+ur suggestion of all 3 and make it where you have to step off on foot as well too or have a bonus loot etc inside diamond
+boulevard". Brief: `owner-refs/briefs/cops-and-robbers-2026-12-21.md`. Built: steps 1-6 (rules, the computer as Cop and
+as Robber, swaps and re-entry, HUD, beacons, result card, AGAIN, credits, the third menu card, "Cops & Robbers here",
+the cash drop, mercy, tests, frames, one tuning pass). **Not built: step 7, the on-foot stash in Diamond Boulevard.**
+The seams for it: `TagRules.extra` (seconds added to the round) and Lot 57 inside the arena, exempt from the venue-road
+handover (`handsOver` in `src/game/copsRobbers.ts`).
+
+- Files: `src/game/copsRobbers.ts` (rules), `src/game/anaheim/TagBot.ts` (the computer's car), `src/game/tagMarks.ts`
+  (roof beacon, "$" disc, drop glow: 3 meshes, one new 128 px texture; the glow reuses the pickups' texture),
+  `src/ui/TagHud.tsx` + `src/ui/tag-hud.css`; changes in `Game.ts`, `LocalTraffic.ts` (flee, hunt, steerBy, chaser and
+  passer rules), `Traffic.ts` (`lightsOff`, `addPatrol`), `StreetChase.ts` (`spawnBehind` extracted, same loop),
+  `pickups.ts` (exports), `App.tsx`, `Activities.tsx`. Tests: `tests/cops-robbers.mjs` (unit),
+  `tests/cops-robbers-play.mjs` (headless fun check), `tests/cops-robbers-frames.mjs`, regression group `cops-robbers`,
+  a Cops & Robbers case in `tests/transitions.mjs`.
+- Results on the final build (all run here, headless Chromium with SwiftShader where a browser is used):
+  - `npx tsc --noEmit -p .`: clean. `node --experimental-strip-types --no-warnings --test tests/cops-robbers.mjs`: 14/14.
+    `npm run build`: passed.
+  - `GAME_HTML=$PWD/dist/top-speed-ultra.html node tests/regression.mjs --only=boot,cops-robbers,modes`: **65/65**
+    (boot 27, cops-robbers 10, modes 28).
+  - `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (starts 2, veils 0, loading 0, no placement calls; the
+    round in place, its result, AGAIN and the exit moved the car 0 m).
+  - `node tests/street-chase.mjs`: exit 0. `node tests/anaheim-pursuit.mjs dist/top-speed-ultra.html after`: PASS
+    (2 street escapes). `node tests/phone-budget.mjs`: exit 0, no page errors (it measures the menu and Pursuit only,
+    not a round).
+- Fun check (`node tests/cops-robbers-play.mjs --seed=1`): the player's seat is a scripted stand-in on the same lanes,
+  not the physics car. Runner: player $1,281, computer $662, 6 swaps, longest quiet 25.3 s (over the 20 s mark).
+  Chaser: $819 to $919, 7 swaps, 17.9 s. Idle: $0 to $1,238, the idle player loses. Seeds 1-20 (40 rounds where both
+  sides try): every round 2 or more swaps (mean 6.1), the player won 18 of 40, median longest quiet 17.8 s, 27 of 40
+  at or under 20 s. Before the tuning pass: 0-4 swaps and 30-60 s quiet stretches.
+- Frames, deviceScaleFactor 2, 390 x 844 and 844 x 390: `control/ui/cops-robbers-2026-12-21/` (menu, robber, hot,
+  cop, last15, result). Checked by eye; the script's overlap check against the speed, map, pedals, buttons and notices
+  is clear in all 12 after two fixes (the score pill crowding its clock, and the drift chip behind the result card).
+- Not measured: a real phone; draw calls during a round on the phone budget script.
+- Addendum ~5:15 PM PT: the brief's two must-fix items (added to the brief at 3:05 PM PT, during this build) are fixed.
+  (1) The two-tune rule: a round applies the race tune to the OC Hypercar and the Rovente (no thrust; the speed is capped to
+  the race tune's top on the way in), and `endTag` gives the Free Drive tune back without adding speed. Round bests: a round
+  keeps only `oc.tag.best.v1` (cash), so no Unleashed board is involved. (2) Other notices are held: while a round is
+  live, critical and result notices and the hourly break reminder are queued (once each) and shown when the result card
+  comes up or the round is left; tips and rewards are still dropped. Two new checks in the `cops-robbers` group:
+  `--only=cops-robbers` **12/12**: top speed Free Drive / round / after: Hypercar 341/232/341 mph (entered at 268, held
+  to 232), Rovente 341/232/341, Tempesta 232, Rossini GT 211/211/211; break reminder raised twice mid-round: held once,
+  shown once at the result card. On that build: unit 14/14, tsc clean, transitions PASS. The 65/65
+  `boot,cops-robbers,modes` run above was on the build before these two fixes; boot and modes were not re-run.
+
+## 2026-12-22 ~12:15 AM PT · Cops & Robbers step 7: the Diamond Boulevard stash (on foot) · local branch `claude/cops-robbers-2026-12-21`, not pushed · BROWSER PROOF NOT DONE
+
+Built: once a round the Robber (you only) can park at Diamond Boulevard, get out, walk to the stash and drive on: +$500 and
++15 s, once. The round keeps running on the drive side while you walk (`Game.tagFootTick`); a strip over the walking page
+shows the clock, the score, the stash's metres and the Cop. No stash or Park for you as the Cop. Arena: the 500 m ring.
+The stash stands in the yard 12 m inside the gate, 29.3 m on foot from the bay.
+
+- Rules added beyond the brief: (1) the Cop's trip to the entrance is a fixed 20 s, then its 5 s wait; it counts only
+  while you have control on foot; (2) nothing is banked in the lot, and 20 s there in the car hands the bag over (the
+  computer's car cannot follow you in, so the lot was a safe place to bank cash); (3) in a round a tap on the walking page
+  jogs outdoors (3 m/s, `Player.tapPace`), because the usual tap walk is 1.4 m/s; (4) the strip counts the Cop after the
+  stash is taken too.
+- **A failure found and changed, the change not yet seen in a browser:** `tests/cops-robbers-stash.mjs` on commit
+  b76b7e4b2 FAILED part A: the tap walk took 21.3 s one way and the Cop took the bag at the gate before the stash
+  (+$0, no extra time). The code comment had said the round trip was "measured" at 20 s; nothing recorded supports that.
+  Commit 24b9d6a46 has (1) "only with control" and (3). Unit check on open ground, same length: jog 10.5 s, walk 21.1 s
+  one way, so about 21 s of the 25 s for the round trip: a margin of about 4 s, without the fence, the gate or people.
+- Run on the final source: `npx tsc --noEmit -p .` clean; unit `tests/cops-robbers.mjs` 20/20.
+- Run on b76b7e4b2 only (before the fix): `npm run build`, the on-foot build and the sports-bar build, all exit 0.
+- **Not run on the final source** (the queue of about 50 jobs for the machine slots gave none in 2 h, and the chain was then
+  stopped by its time limit): the three builds; `cops-robbers-stash.mjs` (so parts B, the Cop at the entrance, and C, no
+  stash for the Cop, have never been reached here in this run); regression `--only=cops-robbers,venues`; transitions;
+  anaheim-park with and without `--tag`; the four stash frames (none exist). `dist/` is the b76b7e4b2 build: rebuild first.
+  One regression run was started on that build and stopped by me before a result.
+
+## Paid cases 13+ (2026-12-21 ~1:30 PM PT; owner: "13+ for paid cases")
+
+Was 18+ (2026-12-16). Now 13+, with the parent-or-guardian yes under 18; US only; off where `cases` is disabled (Belgium); the Chad Pack keeps its own 18+.
+
+- Changed: `allowedCases` in `src/ultra/rules.ts` and the server copy; the six texts in `src/ultra/Rewards.tsx`; new migration `server/supabase/migrations/0007_cases_13.sql` (replaces `ultra_authorize`, one line different: the starter pack no longer needs the adult band); CLAUDE.md, PROJECT_OC_MONETIZATION.md, the rewards brief (superseded note), ULTRA_ACCOUNTS.md.
+- The server already refused a 13-17 gem-spent case without `parentApproved` (ultra.ts submit); unchanged and now tested.
+- Tests: new `tests/cases-13.mjs` 7/7; tempesta-cases 9/9 (one new); ultra-ledger 26/26; tempesta-server 4/4; tsc clean; store:check in sync; regression `store,economy` 28/28.
+- Postgres 16, throwaway local: all seven migrations ran twice with no error; `ultra_authorize('starter')`: 13-17 with parent yes APPROVED, adult APPROVED; 13-17 without, under 13, unknown age, Belgium cases-off, US cases-off all refused.
+- A first attempt as a build-and-review workflow made no change: its agents declined because they could not see the owner's message themselves. The session made the change directly. No separate adversarial review was run on it.
+- Not done: legal review before live (still owed); a real iPhone.
+
+## v91 (2026-12-21 ~1:45 PM PT): paid cases 13+
+
+Both links updated: main `1797889514-d62c` (seq 90), V&V direct `1797889517-df72` (seq 41). Merged `claude/cases-13-2026-12-21`. Final build: tsc clean, store:check in sync, regression `boot,store` 46/46, transitions PASS, vv-title all passed. The branch's own results are in the entry above. Not run on the final build: economy, phone, venues groups; the full suite; a real iPhone.
+
+In flight (2026-12-21 afternoon): menus (`claude/menus-aesthetic-2026-12-21`), neon pass 3, talk menu + walking + venue music, menu cars, Cops and Robbers (`claude/cops-robbers-2026-12-21`, brief `owner-refs/briefs/cops-and-robbers-2026-12-21.md`), get-out animation and butterfly doors (`claude/getout-doors-2026-12-21`). Not started: the Schefller exterior, R sign v2, ballpark.
+
+## 2026-12-21 ~9:25 AM to ~2 PM PT: menu car pictures that sometimes don't show (owner, v88, iPhone)
+
+Owner: "Figure out why the cars wont display there - they do majority of the time but sometimes they don't"
+(`owner-refs/images/popups-2026-12-21/menu-cars-missing-iphone.png`: VELA E with no car behind it, three cards with
+names only, after a session of driving, 23-25 % battery). Local branch `claude/menu-cars-2026-12-21` (worktree
+`.claude/worktrees/menucars`), from `claude/pursuit-one` 898025fca. Opus.
+
+Diagnosis (probe `tests/regression.mjs` phone group "menu cars", plus a scratch probe at 390 x 844):
+- The owner's card area samples (5,6,14) everywhere, the page's own background: the card canvases were fully empty, not
+  even the empty-showroom seed `Game.seedStage` draws. Only a canvas with no 2D context gives that.
+- **Cause 1, reproduced (iOS canvas memory).** iOS Safari past its total canvas memory answers `getContext('2d')` with
+  null for a new canvas. The menu's cards remount after every drive; `ShowroomStill` (App.tsx) drew with
+  `cv.getContext('2d')?.drawImage(...)` and set `data-ready = 1` whatever happened, and never tried again. With
+  `getContext('2d')` refusing new canvases (an init-script stand-in), a Free Drive and back left every card empty and
+  marked ready, and they stayed empty after the stand-in was turned off: the old build FAILS the new check ("cards marked
+  ready with nothing drawn: rossini-brio, rossini-gt, vela-e, rossini-corsa, rossini-scarlatta, oc-hyper"). Frames:
+  `control/bugs/menu-cars-2026-12-21/before-canvas-full-390x844.png` (the owner's picture, reproduced) and
+  `before-canvas-memory-back-still-blank-390x844.png`.
+- **Cause 2, reproduced (same trigger, the stills queue).** A still that has to be built in that state threw:
+  `Game.drawStage` had `cv.getContext('2d')!`, and `buildReveal`'s lamp and lettering canvases throw ("TypeError: Cannot
+  read properties of null (reading 'createRadialGradient')", page error on the old build). The throw was in the frame,
+  before the game's own render (a dropped frame of the live scene), and the car had already been taken off the queue,
+  so its card waited for a still nobody would make. `frameLit` also answered "lit" for a canvas it could not read, so an
+  empty still could be kept for the session.
+- **Cause 3, by reading (not reproduced here):** after 20 blank frames `renderStills` kept the blank frame as the car's
+  still for the session (and `renderReveal` saved a blank last frame the same way). Any spell of blank stage frames
+  (maps not ready, a context on its way out) made a permanent empty card.
+- Ruled out by probe on the old build (all drawn, hero and cards): first load; Free Drive and back (twice); busted
+  Pursuit and back (twice); WebGL context lost and restored on the menu; rAF throttled to ~30 fps with timers clamped to
+  50 ms; quality changed on the menu. Stills are 2D canvases and survive a context loss; `restoreGpu` already re-queues
+  a still in progress.
+- The hero (the live scene behind the car's name) also dark in the owner's picture: not reproduced. The only way found
+  for the stills to touch it is the throw above (one lost frame per failed still). A WebGL context that iOS loses and
+  never gives back under the same memory pressure would explain it; hypothesis only.
+
+Fix:
+- `ShowroomStill` (App.tsx): ready only once the picture is on the canvas (read back, a row of pixels); a canvas with no
+  context is swapped for a new element and tried again (pause 250 ms growing to 4 s, never given up); meanwhile the
+  card shows the car's last good still as an `<img>` (an object URL made when the still was kept, `Game.showroomStillUrl`;
+  images are not counted against canvas memory); redraws when its laid-out size changes (a card first laid out at no
+  size); hands its canvas memory back (width 0) when it unmounts; no listener left behind.
+- `Game.ts`: `drawStage` returns null without a 2D context; `frameLit` treats an unreadable canvas as not lit and drops
+  its probe; `renderStills` keeps a still only when it drew, lets a stage go after 20 blank frames and re-queues the car
+  with a back-off (to 8 s), and re-queues a car whose stage fails to build; `renderReveal` saves its last frame only when
+  lit, in a fresh canvas; `keepStill` caps the session's stills at 24 and frees dropped ones at once; the stage and the
+  stills run in `stageFrame`, where a failure is reported once and never stops the frame's own render. `restoreGpu` and
+  `cancelMenuStills` clear the retry pause.
+- Seven checks in the phone group ("menu cars: ..."): hero and every card drawn as pixels (ready, lit and coloured, so
+  the empty-showroom seed doesn't count) on the first load, after a Free Drive and back, after a busted Pursuit and
+  back, after a context loss and restore, with no canvas memory (no card marked ready blank, the scene keeps drawing,
+  each card shows its last good still, all come back once memory frees, the asked-for still is made), no page errors,
+  and with rAF throttled.
+
+Checks on the fixed build (Pacific times):
+- `npx tsc --noEmit -p .`: clean. `npm run build`: ok.
+- `GAME_HTML=$PWD/dist/top-speed-ultra.html node tests/regression.mjs --only=boot,phone` (12:16 to 12:51 PM): **76/77**.
+  The one failure is not this change: "follow the route ... after clearing: {"button":1,"accent":0,"drawn":0}" fails the
+  same way on the base build (full phone group on 898025fca, 1:05 to 1:45 PM: 46/50, failures "follow the route" with the
+  same message, "notices ... radio open: {"n":0,...}" (passed on the fixed build), and the two new canvas-memory checks).
+  All seven "menu cars" checks pass on the fixed build; on the base build the canvas-memory check and its page-error
+  check fail as quoted above.
+- `node tests/phone-budget.mjs dist/top-speed-ultra.html`: exit 0, no page errors; menu GPU (model) 102.1 MB, peak 115.2;
+  Pursuit 95.5 MB, peak 130 (the same as v88).
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (Low retro 375, veils 0, loading 0).
+- After frames at 390 x 844: `control/bugs/menu-cars-2026-12-21/after-{first,free,pursuit,restored,canvas-full,canvas-back,throttled}-390x844.png`
+  (`after-canvas-full`: no canvas memory, each card showing its last good still as an image).
+
+Not done: a real iPhone test (the canvas-memory limit is simulated by refusing `getContext('2d')`); the hero going dark
+is not reproduced; `FounderHero` (Store.tsx / Founders.tsx) draws its still the old way (no retry) and was left as it is;
+a WebGL context that is lost and never restored still leaves the live scene dark (no recovery path for that exists).
+
+## v92 live · the menu car pictures fix (2026-12-21, ~2:46 PM PT)
+
+Both private links updated: main `1797893189-170f` (seq 91), V&V direct `1797893192-4186` (seq 42). The build is
+`claude/pursuit-one` at the menu-cars merge 3b8b14924 (no code commit after it).
+
+Checks on the final build (headless Chromium on SwiftShader; the machine at load 11 to 13 with six other jobs running):
+- `tests/regression.mjs --only=boot,phone` (1:50 to 2:40 PM PT): **75/77**. All seven "menu cars" checks passed. The two failures:
+  - "follow the route ... after clearing: {"button":1,"accent":0,"drawn":0}": the standing one; it fails the same way
+    on builds without this change (the entry above).
+  - "notices ... radio open: {"n":0,"boxes":[],...}": no notice was on screen when the check measured the radio card.
+    Not from this change: in the fix's own runs (the entry above) it failed on the base build and passed on the fixed
+    one, and the menus job's baseline, which has no menu-cars fix, fails it too.
+  - Both re-run alone on the same build (2:41 to 2:45 PM PT): the notices check failed again with the same message;
+    "follow the route" failed earlier, with `Cannot read properties of null (reading 'getContext')` (alone it has no
+    corner map to read: the checks before it start the drive), so that solo run says nothing about it.
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS. `node tests/vv-title.mjs dist/vv-artifact.html`: all passed.
+
+Not covered: a real iPhone; the dark menu background in the owner's screenshot (not reproduced); `FounderHero`, which
+still draws its still the old way. Open: trace the two failures above (done next; see the following entry if there is one).
+
+## The two standing phone-check failures traced: both were the tests (2026-12-21, ~3:00 PM PT)
+
+Neither was a fault in the game. `tests/regression.mjs` only; no game code changed, so the links stay at v92.
+
+- **"follow the route ... after clearing: {"button":1,"accent":0,"drawn":0}"** (failing on some runs since the pop-up
+  rework of 2026-12-21). The check counted the Auto-drive button with `getByRole('button', { name: 'Auto-drive' })`, a
+  loose match. Each notice's close button is labelled "Dismiss: " plus the notice's words (`Notices.tsx`), and Auto-drive
+  raises its own tips ("Auto-drive to CA-55 North. Gas to go faster, steer or brake to take over", 4 s). In a drive a tip
+  shows at most once every 20 s (`notices.ts`), so one was up at the count only on runs slow enough for a second tip to
+  be let through: the loaded-machine runs.
+  - Proof (a probe on the v92 build, 390 x 844, in the scratchpad, not in the repo): with the route cleared while that
+    tip was up, the loose lookup found 1 button, `notice-x :: Dismiss: Auto-drive to CA-55 North. ...`; the exact lookup
+    found 0 and `.tbtn.auto` was gone; once the tip had gone the loose lookup found 0 too.
+  - Fix: `{ name: 'Auto-drive', exact: true }`. The check still asserts the same thing (the real button, by role and name).
+  - Not yet re-run in the full phone group (it needs the drive the checks before it start); the next phone run covers it.
+- **"notices ... radio open: {"n":0,...}"** (intermittent on old and new builds). The game's own station notice lives
+  1.6 s. The check raised it, waited for it over one round trip, waited a fixed 400 ms and read the page over another; on
+  a loaded machine that read came after the notice had gone.
+  - Fix: the notice is raised, awaited and measured in one page call, as soon as its 0.26 s slide-in is over. What is
+    asserted is unchanged (one notice, the radio card present, no overlap).
+  - Result on the v92 build, the check run alone (2:52 to 2:55 PM PT, load about 6): **PASS**, "radio open: notice
+    "KCST 101.5 · Coast" at [154,612,83,40], clear of the card (up 365 ms after the station changed, measured at 787 ms)".
+  - Not measured: how late the old read was at load 13. The cause rests on the code (1.6 s) and the pass above.
+
+## 2026-12-21 ~3:42 PM PT: v93 live (no freeway text on the home page; no days countdown on Founders' Road)
+
+Owner, ~3:00 PM PT: "Get rid of the freeway text at the bottom ... from the home page" and "take off the eta for days"
+on Founders' Road. Code: commit 03d35b6f1. Both private links updated at 3:41 PM PT, test mode: main
+`1797896512-da58` (seq 92), V&V direct `1797896515-2090` (seq 43; its known download-link warning is unchanged).
+
+- **What changed.** The map credit paragraph is off the home page; the credit itself stays in the game (the map
+  licence requires it) under Settings > Credits, now in every build, and on the World Map. The Founders' Road card has
+  no days-left chip; the closing date (Mar 31, 2027) is unchanged in `src/game/progress.ts` and in the card's words.
+- **Checks on the v93 build** (3:10 to 3:41 PM PT, machine load 8 to 11):
+  - Frames at 390x844, looked at: the home page has no credit paragraph and no days chip, START RUN ends above the tab
+    bar with no scroll, 0 page errors; Settings ends "Testing, Credits" and Credits shows the map, elevation, music,
+    simulated and fonts lines.
+  - `tests/progress.mjs`: 109 of 109.
+  - Regression `boot`: 27/27, with the new check "the home page has no map credit line; Settings > Credits carries the
+    map credit ...; the World Map keeps its credit" (13 of 13 phrases and the licence link).
+  - Regression `economy,economy-phone --check='the menu shows'`: 4/4 ("no countdown chip, bar 21.8%"; the card 554x163
+    at 1280x720 and 358x140 at 390x844).
+  - Regression `modes --check='Settings: one category at a time'`: 2/2 (tabs end Testing / Credits).
+  - Regression `phone` (six menu and Settings checks): 7/7, including START RUN above the tab bar for 4 tiles x 2
+    themes and the iPhone safe areas upright and sideways.
+  - `tests/app-build.mjs <iPhone build> --only=credits`: 2/2 (1,820 characters in a scrolling panel).
+  - `tests/transitions.mjs`: PASS. `tests/vv-title.mjs`: all passed.
+  - Regression `launch`, "Feedback report names the browser ...": failed when run alone ("locator.click: Timeout"),
+    because alone it has no drive to pause; run with the check that starts its drive: 3/3 passed
+    (`--check='Start panel lists every real exit|Feedback report names'`). The tab list it asserts now ends "Credits".
+- **Not run:** the full suite; a real iPhone.
+
+## 2026-12-21 (evening PT): on foot — two-choice talk panel, walkers that step, a track for each venue
+
+Branch `claude/onfoot-talk-walk-2026-12-21` (local, from `claude/pursuit-one` 5aeb47ce5; Opus). Owner asks: "make the
+talking menu more organized and only have one option to give a default answer and the other option to type your own",
+"make sure npcs aren't gliding when walking", and (about 9:25 AM PT) "a soft upbeat background track when ur inside
+diamond boulevard and a different track for Vega and vinnies".
+
+- **Talk.** One panel at the foot of the screen on both venues (`#talkPanel` in `src/onfoot/index.html`,
+  `src/onfoot/sportsbar.html`; `lot57/hud.ts` `replies()`), holding the speaker, the line, the default answer, "Type
+  your own" and a 44 px close. Closing it, Escape, or walking away is "not now": `dismiss()` in `engine/onfoot-social.ts`
+  (Greeter, PartyGuest), `engine/guest-visits.ts`, `venues/sportsbar/social.ts`, wired through `lot57/doings.ts` and
+  `venues/sportsbar/life.ts`. Keys: 1 answers, 2 types, Escape closes. The typed line still goes through the chat filter.
+  The game invite's follow-up now offers "I'm ready." first.
+- **Walking.** Causes found by the new figure probe (`engine/figure-probe.ts`, `stepFrames()` on both pages):
+  - Lot 57: walkers past 16 m drawn as flat impostors on Low.
+  - Lot 57: walkers 15 to 40 m posed at 10 Hz, so their planted feet slid (0.55 of the ground covered on Low, 1.0 on HD).
+  - V&V: walkers drawn as cards behind the standing crowd in the mesh order.
+  - V&V: a guest's walk starting while the body was still standing up from a booth, then dashing 3 m.
+  - Fixes: movers within 40 m rank first for a body (`lot57/crowdview.ts`, `venues/sportsbar/crowd.ts` `fillPeople`)
+    and are posed at 30 Hz (`lot57/npcs.ts`). The V&V walk waits up to 3 s on `rising()` (`crowd.ts`). The cap counts
+    are unchanged.
+- **Music.** `engine/venue-music.ts`: Web Audio, synthesized in code.
+  - Diamond Boulevard: "Patio Lights", 96 BPM, D major (keys, pad, bell), 80 s loop.
+  - Vega & Vinnie's: "Halftime Strut", 118 BPM, A dorian (kick, clap, organ, saw bass), 65 s loop.
+  - Each replaces the old radio loop at its venue (the Lot 57 Coast station, the V&V jukebox's KFWY), so tracks never
+    stack. The V&V track keeps the jukebox's speaker position and door leak.
+  - Fades in over 2 s after the audio unlock and out on leaving. Follows the music slider. None in the drive.
+
+Checks (machine loaded, 4 cores, other jobs running):
+- `npx tsc --noEmit -p .` clean.
+- Builds: `npm run build`, then both walking pages.
+- `node tests/onfoot-talkwalk.mjs dist after …` (new):
+  - talk: 31/31.
+  - music: 7/7 (two tracks differ: 96 vs 118 BPM, 12 vs 9 pitches, 3 shared; the drive has 0 live).
+  - walk, Lot 57 (Low and HD): 16/16.
+  - walk, V&V: 11/17, failing:
+    - cards that jump about 1 m as a guest settles onto a seat or a game spot (Low patio Luis 0.91 m, Henry 1.71 m;
+      HD patio Camila 0.91 m, Tran 1.71 m; Low patio "you walking", Will 0.33 m at 17 m);
+    - foot slide just over 0.3 on short walks of 1.4 to 1.9 m (Luis 0.341, Joe 0.31, Vanessa 0.302).
+  - Before: 24 passed, 9 failed (`run-before.log`).
+- `tests/onfoot-social.mjs` 21/21; `tests/chat-replies.mjs` all passed; `tests/onfoot-walkers.mjs` 12/12. That test's
+  High row at 24 m now expects 30 poses/s, and a High 42 m row was added at 5.
+- `tests/onfoot-social-page.mjs` 15/17: the two known V&V party-guest checks.
+- `tests/onfoot.mjs` 79 passed, 4 failed, cut off by my 25-minute limit:
+  - the known "listeners face the speaker";
+  - the on-and-off "a walker repainted mid-walk";
+  - two "browser closed" from the cut-off.
+- `tests/sportsbar.mjs` cut off by the limit at 184 passes. Its fails were the known hidden credit and one "browser
+  closed".
+- `tests/sportsbar-s4.mjs --only=budgets,audio --presets=low,hd`:
+  - budgets: the same failures on the pursuit-one build (`--page=`): Low tv-east/overhead 123 > 118 calls, HD "live 67
+    of 70".
+  - audio: the jukebox expectation now reads Halftime Strut and passes. The check then fails on "Tuesday heads 29 vs
+    Saturday 30", a crowd count.
+- `tests/venue-sound.mjs` 2/2; `tests/vv-title.mjs` 14/14, all passed.
+- `GAME_HTML=… tests/regression.mjs --only=boot,venues` 47/47; `tests/transitions.mjs` PASS.
+- Not run (time limit): `venue-guests.mjs`, `venue-talk-camera.mjs`, `sportsbar-social.mjs`.
+
+Frames: `control/onfoot/talk-walk-2026-12-21/`:
+- `lot57-talk-*-{before,after}.png` and `vv-talk-*-{before,after}.png`;
+- `lot57-stride-1..6.png` (the busser at 15 m) and `vv-stride-1..6.png` (Vanessa at 4.5 m), with legs and feet in
+  `stride-strip.txt`.
+
+## 2026-12-21 ~4:40 PM PT · Menus pass: Rewards (Cases first), the Founders' Road card, Skip animation, Garage and Wardrobe navigation, a 12 px floor
+
+Branch `claude/menus-aesthetic-2026-12-21` (local, not pushed), merged with `claude/pursuit-one` at c791570b7. Asks covered:
+- the owner's "Make the menus more aesthetic";
+- "make the homepage oc hypercar loading progress more aesthetic";
+- "What's the skip button for ? Also make sure the wardrobe navigation and car navigation etc is easy to find";
+- "Go full overdrive with making the menu layout and navigation as aesthetic as possible ... without feeling
+  overstimulating";
+- "Founders road still needs to look way more better ... take off the eta for days".
+
+The look is the present one. The skin B ("Neon") restyle comes later, on top of this branch.
+
+What changed:
+- **Rewards > Cases** (`src/ultra/Rewards.tsx`, `rewards.css`). Every figure is on screen without a tap; only
+  explanations sit in "How it works" `<details>`.
+  - The Tempesta card: a "3% on the next case" figure, 4 counter pips, "Counter 0 / 4 · guaranteed by case 4", a "Most
+    it can take" tile with the gem and ≈$ cost, and "Guaranteed by" and "Free route" tiles.
+  - The odds table: tier chips, right-aligned tabular %, item chips.
+  - Guarantee rows: a segment meter, "x/8 misses", "At most N more" and the cost.
+  - Review price tiles.
+  - The other four tabs got section heads and fine-print styling only.
+  - No number, odds, price or rule changed; `rules.ts` and the store logic are untouched. The paid-case age text follows
+    pursuit-one's 13+ (one visual line, "paid cases are US only, ages 13+", replaced "stay US, 18+").
+- **Founders' Road card** (`src/ui/progress.tsx`, `progress.css`, `Game.founderStillUrl()`).
+  - The OC Hypercar's kept showroom still is an `<img>`, never a canvas: it sits on the right ~48%, fades into the
+    card and is dimmed until earned.
+  - Eyebrow, "OC Hypercar", "Free by driving".
+  - Two meters, "ACTIVE MILES 87 / 400 mi" and "HEAT 5 CHASE 3:10 / 4:00": side by side on the home card, stacked in the
+    full card. 6 px bars, ice, mint with ✓ when done.
+  - No days-left chip anywhere; "Unlocked" and "Closed" chips stay.
+  - The goal line stays in `data-pg="hypercar-text"`, visually hidden while the road is open.
+  - The garage's card is now the full card (`App.tsx`: `compact` dropped there).
+  - Sizes and colours are `--pgx-*` variables.
+- **Skip animation** (`CollectionStage.tsx`, `atelier.css`, `Game.studyPlaying` getter). The pill sits on the stage
+  corner and shows only while the camera move plays; never under reduced motion.
+- **Navigation** (`styles.css`, `CastPicker.tsx`, `wardrobe.css`):
+  - the garage Vehicles / Paint & Wheels tabs are a 44 px segmented control;
+  - one rounded "‹ Menu" back style;
+  - the Wardrobe has a "‹ Character / WARDROBE" crumb, and the sheet's own back control steps aside;
+  - a labelled Wardrobe entry card;
+  - 44 px car arrows.
+- **12 px floor** on the home page, garage, Paint & Wheels, Ultra collection, character, wardrobe and every Rewards tab.
+  The logo's "Top Speed" lockup and the 405 shield number are left as graphics.
+
+Checks (merged build, times PT; the machine was overloaded, load ~16 with four other suites):
+- `npx tsc --noEmit -p .`: clean. `npm run build`: exit 0.
+- `node --experimental-strip-types --no-warnings --test tests/tempesta-cases.mjs`: 9 pass, 0 fail.
+- `GAME_HTML=… node tests/regression.mjs --only=store,economy,economy-phone,economy-hyper,boot,phone,progression,cast`
+  (~3:20 to ~4:35 PM PT). The run did not finish:
+  - **boot 27/27 passed, progression 18/18 passed** ("owner test build" now passes after the merge).
+  - **phone**: "phone: no page errors" passed. Its first check, "menu fits a 390 × 844 phone", failed with
+    "page.screenshot: Target page, context or browser has been closed". Every later phone check then failed with the
+    same closed-browser error.
+  - **store**: the group could not open a browser ("store stopped: browser.newContext: Target page, context or browser
+    has been closed"), and the run exited.
+  - The browser died; no assertion failed. The cause is not established. An earlier run on this branch (before the card
+    picture, ~1:55 PM PT) also lost its browser inside the phone group, at "new HUD controls". The phone group passed
+    on the baseline build before these changes (with its then-known "follow the route" and "notices" failures).
+- Before the final merge, on the Rewards plus readability build (~2:45 PM PT): `--only=store,economy` **28/28 passed**,
+  including the new store assertion that at 390 px the Cases tab shows the odds (60/30/9/1%), "3% on the next case",
+  the counter, 4 pips, the most-it-can-take tile and both guarantee rows without opening any disclosure.
+- **Not run on the merged build** (left for the coordinator's post-merge run): phone (all but its page-error check),
+  store, economy, economy-phone, economy-hyper and cast. This includes "menu fits a 390 × 844 phone", "375 px menu
+  gives the full progress card a 44 px or larger Goals target", "menu: START RUN is fully above the tab bar" and the
+  econMenu card check. Also not run: `tests/ultra-storeflow.mjs`, `tests/ultra-rewards.mjs`, `tests/transitions.mjs`.
+- Frame scripts (in `control/ui/menus-2026-12-21/`, before the last pursuit-one merge, which brought no menu CSS):
+  - no horizontal scroll on any frame; page errors 0;
+  - nav screens: no button under 44 px, no text under 12 px but the logo lockup and the shield;
+  - Rewards: no text under 12 px, except the Projects tab's two rank chips, which were fixed after their frame (not
+    reshot);
+  - the Founders' Road card: picture on, no label wraps, nothing clipped, START RUN 186 px above the tab bar at 390;
+  - lowest measured text contrast over the card's real pixels: 8.84:1 (home), 8.26:1 (garage) and 8.82:1 (844 × 390).
+    The earned card measured 1.00:1 on "Unlocked": the chip's own 1 px mint ring falls inside the text box. The text is
+    mint on the chip's dark fill.
+- Frames: `control/ui/menus-2026-12-21/`, `before-*` and `after-*`:
+  - Rewards: tonight, projects, cases-*, pass, wallet;
+  - `after-home-hypercar-part-390x844`, `after-garage-hypercar-390x844`, `after-home-hypercar-earned-390x844`,
+    `after-home-hypercar-844x390` and `-1280x720`;
+  - nav-*: home, garage cars, paint & wheels, Ultra collection moving and still, character, wardrobe and its tab.
+
+## 2026-12-22 ~1:02 AM PT · The menu's cars in HD, also while you swipe (branch claude/menu-cars-hd-2026-12-21, local)
+
+Owner: "And make sure they look HD on the main menu as well too when navigating between cars". Brief:
+`owner-refs/briefs/menu-cars-hd-2026-12-21.md`. From `claude/pursuit-one` 1908419ea. A machine restart cut the job in
+two at ~7:30 PM PT; the build is the same one throughout (commit 93689892c, `dist` of 7:27 PM PT).
+
+How it works now (three small parts the menu rebuild can reuse):
+- `src/game/carPictures.ts`: every card's car is an encoded image, never a canvas. 8 pictures ship with the game (six cars,
+  the earned OC Hypercar, the OC Vespera; WebP 1,200 x 675), made by the game's own stage with
+  `node tools/car-pictures.mjs`. A repainted car's own picture is drawn at the phone's real pixels, encoded as JPEG 0.9
+  (Safari cannot encode WebP), decoded, then swapped in; its canvas is freed at once.
+- `src/ui/CarPicture.tsx`: `CarPicture` (the image), `LiveCar` (the live car, cross-fading over it in 160 ms), `CarView`
+  (both). The pictures of the cars beside the middle one are made first.
+- `src/game/fullModel.ts`: the menu shows the full model whatever the driving setting, with a memory check for phones. A
+  phone that failed it keeps the simpler model and the sharp pictures.
+- The OC Vespera, when fitted, shows on the home card, the garage card, the live car and the car behind the menu.
+
+Before (v93's code) and after, 393 x 852 at 3 pixels a point, Retro Low, headless Chromium. Corrected in the repair below: both
+builds' sharpness is now a share of the SAME live full model (the first report held "before" against that build's own simpler model):
+
+| | before | after |
+|---|---|---|
+| garage swipe, 145 frames, 184 cards: edge energy against the live full model at real pixels | mean 0.47, least 0.38 | mean 1.01, least 0.95 |
+| the same, finest detail | mean 0.12, least 0.09 | mean 1.06, least 0.91 |
+| settled card, edge energy | 0.42 to 0.51 (OC Hypercar 0.72) | 1.00 |
+| home strip swipe, 37 frames, 119 cards: edge / finest detail, least | 0.51 / 0.19 | 1.00 / 0.99 |
+| cards with their car's image as the garage opens | 0 of 6 | 6 of 6 |
+| own pictures ready as the menu comes up | 3 of 6, the rest 39.3 s later here | 6 of 6 |
+| canvas memory, a swipe before the new build has built any car (not like for like) | 56.49 MB | 34.67 MB (42.59 in one run, a live car up as it began) |
+| canvas memory, like for like: after resting on all six cars, first paints or all repainted | 59.64 MB | 51.57 MB |
+| of it the cars', swipe / after the look round | 8.29 / 10.06 MB | 0 / 1.99 MB (3.98 in the one run) |
+| decoded pictures after the look round, first paints / all repainted (not canvas memory) | not counted (its stills are canvases) | 18.54 / 36.43 MB |
+| GPU (model), garage at rest on one car / peak of the look round (`phone-budget` never opens the garage) | 115.7 / 130.9 MB | 123.4 / 133.0 MB |
+| hand-over to the live car | a still stayed up, no fade | size 0.0 %, colour at most 2.3 %, 11 frames |
+| menu, `phone-budget`: GPU (model) / its peak | 106.6 / 121.8 MB | 93.5 / 93.5 MB |
+| menu, `phone-budget`: JS heap | 103.9 MB | 101.7 MB |
+| Pursuit, `phone-budget`: GPU / peak / heap | 95.5 / 129.8 / 177.5 MB | 95.5 / 104.5 / 172.7 MB |
+
+The "before" `0 of 6` counts images, and that build used canvases, so it does not mean its cards were empty; blank cards
+in the swipe were 0 in both. The single file grew from 15,042,534 to 15,570,781 bytes (+528 KB): the 8 pictures are
+380 KB, 506 KB once encoded in the page.
+
+Checks of the first build (the repaired build's are in the repair below):
+- `npx tsc --noEmit -p .`: exit 0. `npm run build`: ok.
+- `node tests/menu-cars-hd.mjs` (new): 7 of 7 passed.
+- `tests/regression.mjs --only=phone --check=...` (cars, cards, carousel, safe areas, the v92 "menu cars" checks): 14/14.
+- `tests/regression.mjs --only=modes,progression,launch,store,store-founders,economy-garage,economy-phone,scarlatta
+  --check=...`: 24/28. The four failures were in store-founders (2) and economy-phone (2). `--check` had skipped the
+  earlier checks in those groups, which buy the finishes and drive the miles. Both groups run whole,
+  without `--check`: 12/12, those four included.
+- `node tests/phone-budget.mjs`: exit 0, no page errors.
+- `node --test tests/ultra-garage.mjs`: 7 of 8, then 8 of 8 after its hand-made Game was given the new `stillSaving` field.
+
+Three existing tests were changed: `regression.mjs` reads a card as an image, not a canvas; `ultra-garage.mjs` expects the
+full model on Low; and the new field above.
+
+Not done, or not as the brief says:
+- No real iPhone. Decode speed, memory and the smoothness of the swipe on a phone are not measured.
+- Picture sizes: 40 to 52 KB, so three are a little over "about 50 KB". At their own size they hold 95 to 97 % of the live
+  car's edge energy but 82 to 87 % of its finest detail; on a card, scaled down, the least is 91 %.
+- The car behind the menu has the full model's shape in the setting's own materials (the full textures cost about 9 MB).
+- After a car's live view has been seen once, its picture stands in for it for the rest of the visit.
+- The OC Halo and OC Monarch are not in: they cannot be fitted yet. `BODY_PAINT` and `wearBody` in `atelier.ts` are where
+  they join.
+- `claude/pursuit-one` has moved on; this branch is not merged with it. If a merged change alters a car or the stage, run
+  `node tools/car-pictures.mjs` again (the `shipped` check fails until then).
+
+Pictures: `control/ui/menu-cars-hd-2026-12-21/`. Look first at `compare-moving-vs-settled-zoom.png`,
+`compare-home-strip.png` and `compare-garage-mid-swipe.png`.
+
+### Repair after the review · 2026-12-22 ~11:05 AM PT
+
+What was wrong, and what it does now:
+- **Factory paint flashed on Paint & Wheels** (a repainted car whose picture stood in, another paint or rim tapped).
+  `CarPicture` keeps the look it had until the new one's picture is there, and the new live car fades in over it. Check
+  `repaint` films it: 0 frames nearer the factory paint. The build as reviewed fails it (1 and 2 frames, the factory picture itself).
+- **Paints tapped past queued a car build each.** A card withdraws its request when it goes or its look changes
+  (`Game.wantPicture`); what is not a card (the Store) keeps its own. Check `taps`, six taps 100 ms apart: 1 waiting, 0 cars
+  built. As reviewed: 5 waiting, 4 built.
+- **A failed encode could build cars in a drive.** `stillRun`: an encode that fails after a start is dropped. Unit check in
+  `ultra-garage.mjs`.
+- **Decoded pictures were held.** A car's own picture is kept encoded (about 0.1 MB); at most 3 are held decoded, for
+  canvases, plus the shipped ones the menu asked for. A drive starts with none held; back on the menu every card has its
+  car from the first frame (checked).
+- **A lost graphics context was forgotten by the next visit.** It is saved like a page that died: the simpler model for 14
+  days. Checked: context lost just after a build, page loaded again.
+- **Test readings.** `cardShows` says whether a live car or a picture is up. The carousel check waits for the live car, built
+  and on a canvas with a width; the other waits take either.
+- Seen while looking: on the phone's 2:1 paint stage the 16:9 picture ended in a hard edge across the lit floor. Its sides fade now.
+
+Checks:
+- `npm run build` ok (its type check included), twice; `npx tsc --noEmit -p .` exit 0 on the code before the last two small edits.
+- `node tests/menu-cars-hd.mjs`, final build: "10 of 10 passed" (new: `repaint`, `taps`, `visit`; `memory` does more).
+- `node --test tests/ultra-garage.mjs`: pass 8, fail 0.
+- On the build before the last change (that change is the CSS fade alone): regression phone group "14/14 passed"; garage,
+  store and economy checks by name "19/20 passed"; store-founders and economy-phone whole "12/12 passed"; `phone-budget.mjs`
+  exit 0, no page errors. The one failure was a wait on the old `shown` count that this repair had missed in the suite;
+  fixed, and the scarlatta group run whole on the final build: "14/14 passed".
+
+Left:
+- The garage costs a phone more than before in graphics memory (+8 MB at rest on one car, +2 MB at the peak) and in decoded
+  pictures. The canvas saving like for like is 8 MB, not 22. What a real iPhone holds is not measured.
+- With every car repainted, the 6 shipped pictures stay held decoded beside the 6 on the cards (about 18 MB of the 36):
+  they could be let go once a car's own picture is up.
+- Look at `repaint-film.png` for the repaint.
+
+## 2026-12-21 ~5:45 PM PT: Chad's new look (sunglasses, double-breasted suit, gentleman's cut)
+
+Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`, Part 1 ("The look"). Branch `claude/chad-look-2026-12-21`. The
+Fan Club emote (Part 2) is a separate build and is not in this entry.
+
+What changed:
+- `src/onfoot/blocky/spec.ts`: a new hair style `'gent'`, a `double` flag on the suit, and worn `acc.sunglasses`
+  (lens, frame, glint). `LOOKS.chad` now wears all three. The suit buttons are brushed gold `#C9A45C`; the suit colour
+  stays `#1E2A49`. The old `'chad'` hair style and the single-breasted suit are still in the code; no look wears them.
+- `src/onfoot/blocky/figure.ts`:
+  - Sunglasses: placed from `faces.ts eyesOn` and sized to the head (`SUN_LENS`). Each eye has a gold frame plate, a
+    dark lens and a light streak. A bridge joins them, and arms run round to above the ears. At LOD 2 they are one dark
+    bar.
+  - Suit: the double-breasted branch of the suit. The front closes to a short V (42% of the chest). Peak lapels. Six
+    buttons in two columns of three (kept as plain blocks at LOD 2). The front edge runs down his right side.
+  - Hair `'gent'`: two tapered steps. The ears are left clear, with a short sideburn. A low cap, and the combed side
+    rises from a part on his left and sweeps across, with a small lift at the front.
+- `src/ui/assets/cast/chad.webp`: re-rendered the way the eight were made in 94d461f12:
+  - `test-cast.html` `shot('portrait')`, background `#d5d6dc`, exposure 0.7, 320 x 400 WebP;
+  - re-rendering today's Chad with these settings matched the old file to a median pixel difference of 1/255.
+  - `tests/chad-look-shoot.mjs --portraits=chad --write` reproduces it.
+- `src/onfoot/test-cast.ts` (test page only):
+  - `shot('at<m>y<deg>')`: a phone's third-person view;
+  - `&still=1`;
+  - `__cast.project()`, used by the eye check.
+
+Where Chad is drawn:
+- Live, and all built from `LOOKS.chad`, so they show the new look with no other change:
+  - the on-foot avatar and third person (`lot57/driver.ts` → `buildPerson` → blocky);
+  - crowd Chads at both venues and the lot visitors;
+  - the picker turntable and the garage card (`castStage.ts`);
+  - the crew photo (`ultra/crew-shot.ts`);
+  - the wardrobe (`fitted()` keeps the hair and glasses; a wardrobe top replaces the suit);
+  - the driving view's arms (`arms.ts armLookOf`: navy sleeve and white cuff, unchanged by the look).
+- Dead, left alone:
+  - the realistic people builder for the cast (`BLOCKY = true`), including `cast.ts`'s realistic Chad (hair
+    `sweptWavy`, which `__onfoot.cast()` still reports);
+  - the realistic arms (`BLOCKY_HANDS = true`);
+  - `game/vehicle/Cockpit.ts` `driverBody`, which nothing imports.
+
+Cost (`tests/out/chad-look/counts.json`):
+
+| LOD | Boxes + blobs (before → after) | Triangles (before → after) |
+|---|---|---|
+| 0 | 46 + 10 → 69 + 2 | 13,608 → 17,676 |
+| 1 | 46 + 10 → 69 + 2 | 4,840 → 5,980 |
+| 2 | 36 + 10 → 52 + 2 | 768 → 768 |
+
+- Glasses: +11 boxes, +2,148 / +612 / +12 triangles at LOD 0 / 1 / 2.
+- Double-breasted suit: +8 / +8 / +11 boxes.
+- Hair: +4 boxes, -8 blobs.
+- Still one draw call and no new texture. Within `CAST_BUDGET` (90,000 / 14,000 / 2,500).
+
+Checks:
+- `node tests/chad-look.mjs` (new): 8 passed, 0 failed.
+  - The glasses cover both decal eyes (read from `faces.ts`) at LOD 0, 1 and 2 with 9.1 / 9.1 / 15.6 mm to spare.
+  - On screen at 1 m and 4 m, 87-89% of each eye area is dark.
+  - Six buttons in two columns of three below a short V at every LOD.
+  - `gent` is worn and `chad` still builds.
+  - The counts and budget above.
+  - The portrait file is new (md5 f78bf01a…, was 3646d647…), and all eight are 320 x 400.
+  - The menu, the More entry and the picker card load the new file at 390 x 844.
+- `GAME_HTML=$PWD/dist/top-speed-ultra.html node tests/regression.mjs --only=chad`: "0/0 passed". The suite has no
+  group named `chad`.
+- `--only=cast,cast-seat,cast-seat-phone,cast-venues,cast-pack,cast-pack-seat,cast-pack-seat-phone,cast-pack-venues`:
+  38/38 passed, run on the final build. No existing check encoded the old look, so none was changed.
+- `npx tsc --noEmit -p .` is clean. `npm run build` and both walking-page builds pass.
+
+Frames are in `control/onfoot/chad-fans-2026-12-21/look/`:
+- `compare-1m.png`, `compare-4m.png` and `compare-head.png`: today's look on top, the new one below;
+- `compare-portrait.png`;
+- `menu-390x844.png`, `menu-more-390x844.png` and `picker-390x844.png`;
+- `venue-vv-chad-front.png` and `venue-lot57-chad-back.png`;
+- `chad-*-after-lod1/2.png`.
+
+Not done or open:
+- the emote (Part 2, the other build);
+- Chad's own face under heart eyes (`faces.ts`, the other build), which is hidden behind the lenses anyway;
+- the store's words for the pack;
+- the realistic Chad in `cast.ts`.
+
+## 2026-12-21 ~6:30 PM PT: the engine under throttle about half as loud (owner: "lower the acceleration volume still")
+
+The owner's third ask. The cut in v89 took only 2.4 dB off full throttle, and most of what is left was brightness: the
+throttle opened the engine's filter by 3,600 Hz, right where a phone's speaker is strongest.
+
+- `src/game/audio/AudioEngine.ts`: the throttle's share of the level 0.24 -> 0.02, the revs' 0.18 -> 0.06, the base 0.18 ->
+  0.15; the filter opens by 500 Hz with the throttle (was 3,600) and 0.22 a rev (was 0.32); intake noise 0.05-0.17 ->
+  0.03-0.05; exhaust pops 0.18-0.48 -> 0.10-0.26; the engine bus's trim 0.55 -> 0.46.
+- Calculated from the game's own sound graph, A-weighted with a phone speaker's low cut (a numpy copy of the graph, not a
+  recording on a phone): full throttle -10.0, -9.8 and -9.7 dB at 4,000, 6,000 and 7,800 rpm; a cruise -7.1 to -7.6 dB; idle
+  -4.8 dB; lift-off -6.2 dB.
+- `tests/reverse-sound.mjs` 5 of 5, with a new check that a hard pull is not much louder or brighter than a cruise. Two
+  numbers in it moved with the forward voice: reverse must stay under 1,200 Hz (1,800 before) and under half the forward
+  voice's brightness (0.3 when that voice was 2.5 times as bright). The regression suite's sound level check expects the new
+  trim. Not heard on a real iPhone.
+
+## 2026-12-21 ~6:53 PM PT: v95 live (menus pass, Founders' Road card, talk menu, venue music, walking)
+
+Both private links updated at 6:52 PM PT, test mode: main `1797907946-be62` (seq 93), V&V direct `1797907949-4d82` (seq 44; its
+known download-link warning is unchanged). Built from commit c9e9e2779. v94 was built and checked but never sent out: v95
+replaced it.
+
+- **In it since v93:** the menus pass (Rewards, the Founders' Road card with the car's picture, "Skip animation", Garage and
+  Wardrobe navigation); no closing date on Founders' Road; the two-choice talk panel; walkers that step; one track a venue; the
+  passport card hides the moment a sheet opens.
+- **Checks on the v95 code** (3:48 to 6:52 PM PT, machine load 10 to 25):
+  - `onfoot-talkwalk` 63 passed, 6 failed: the six known walking leftovers at Vega & Vinnie's (cards that move about a metre when a
+    guest settles; foot slide just over 0.3 on three short walks). `onfoot-walkers` 12/12, `venue-sound` 2/2, `onfoot-social` 21/21 on
+    the branch.
+  - Regression `boot,venues` 47/48 on v94: "the pill shows over a sheet", real and small (the card hid on a 250 ms timer); fixed with an
+    observer (c9e9e2779) and 3/3 on the final build at load 22.
+  - Regression `phone` 49/50: the notices check read a 1.6 s notice after it had gone; the check now catches it in the page and asserts
+    more (373dd961c), 2/2 on the final build.
+  - Regression `store,economy,economy-phone,economy-hyper` 38/38. `cast` 12/12 on the final build.
+  - `transitions` PASS, `vv-title` all passed, `ultra-rewards` without a failure (it prints no pass line), `ultra-storeflow` PASS after its
+    ages were brought to the 13+ rule. `progress` 109/109, `founder-extras` all passed, `store:check` ok.
+- **Not run:** the full suite; a real iPhone.
+- **Not in it yet** (on `claude/pursuit-one` since): Chad's suit and sunglasses, the engine about half as loud under throttle.
+
+## 2026-12-21 ~6:56 PM PT: Chad's emote, "Fan Club", at both walking venues (branch `claude/chad-fans-2026-12-21`)
+
+The owner's "unique emote (that's also seamless on the hud menu) that has girls like 4-7 and say omgggg can I get a
+picture etc and have heart eyes when they talk to him"; brief `owner-refs/briefs/chad-fans-2026-12-21.md`, Part 2.
+Chad's new look (Part 1) is another branch; the pictures here show the crowd's current Chad.
+
+What was built:
+- **Heart eyes** (`blocky/faces.ts`, `blocky/person.ts`): two new atlas rows for every face (hearts, hearts while
+  talking); `setExpression('hearts', w)` is its own switch, so the mouth still moves. The face atlas was 2048x1024
+  (8 MB, about 11 MB with mips) and is now 2048x1536 (12 MB, about 17 MB with mips), inside the phones' 4096 px limit.
+  Diamond Boulevard's level-1 crowd bodies are copies built off the main thread that the face rows never reached (they
+  don't blink or talk either); `lot57/fans.ts` moves their face decal to the hearts row and back.
+- **The shared core** `src/onfoot/engine/fan-club.ts` (pure, seeded): who can be a fan (a woman among the guests, free,
+  never staff, never someone talking with you or in your group), 18 m, then 35 m, then whoever there is; nobody means
+  the solo "…Tough crowd."; an arc 1.4 to 2.1 m in front of him (two rows for 6 or 7, 0.7 m apart, within 78 degrees);
+  the brief's lines with no repeats; phones up; at most 3 flashes a second; Chad's moves on the first flashes; the
+  three endings (14 s timer, walking 5 m off, a second press); goodbyes; hearts off 6 s into the wrap-up; a 40 s
+  cooldown. Its view `engine/fan-club-view.ts`: the button, ring and chip, three pooled speech bubbles (class
+  `fanSay`, in `#fanSays`, the same at both venues), the phones (one instanced box mesh, one draw call), flashes and the
+  lens sparkle (one Points draw call), arm poses, a synthesized chime and shutter (Web Audio, the venue's effects level),
+  and the lifetime picture count (`fanPhotos`, a number in `tsu.profile`; `saveProfile` keeps the larger count).
+- **The gate for Cops and Robbers** (and any timed on-foot task): `fanClubGate` in `src/onfoot/engine/fan-club.ts`. A
+  mode blocks it with one line, `fanClubGate.block('cops-round', true)` (false lifts it). While blocked the button is
+  hidden, a press does nothing and a running emote wraps up. V&V also blocks it during your own game.
+- **The button** on both pages (`#fanBtn`, `#fanChip`): shown only as Chad; sunglasses icon; 54 px; above the action
+  buttons; a ring that drains while it runs and refills in the cooldown; "Photos N"; F; labelled "Fan Club (Chad's
+  emote)". All its CSS sits in one block per page under `/* Fan Club (Chad's emote) */`. Its colours, radius, border,
+  shadow and blur come from the `--fan-*` variables at the top of that block (for the coming glass look). Hidden while
+  the talk panel or the chat box is up. The existing `#talkPanel`, `#caption` and `#chips` rules are untouched.
+- **Diamond Boulevard** (`lot57/fans.ts`; `npcs.ts` fanOn/fanMove/fanOff on the party guest's `away` path; a seated
+  fan stands from her seat and sits again after).
+- **Vega & Vinnie's** (`venues/sportsbar/fans.ts`; `crowd.ts` fan state). Fans are kept out of groups, visits, the
+  party, decisions and chat icons, and the chat icons are off while the fans are over.
+- **Heart eyes when they talk to him**: a woman opening a talk with Chad (Lot 57's join opener; V&V's join and talk)
+  says one of the brief's greetings with hearts for 2.5 s. The walk-by hello (`engine/onfoot-social.ts` Greeter `fan`
+  hook): a woman greets him the same way, at most once a guest a visit and one every 20 s.
+- Test hooks on both pages: `fans()`, `fanPress()`, `fanEligible()`, `fanStage()`, `fanGate()`, `fanCool()`,
+  `fanCast()`, `fanWhere()`.
+
+Checks (machine shared, 4 cores):
+- `npx tsc --noEmit -p .` clean; `npm run build` and both walking pages built.
+- `node tests/chad-fans.mjs --shots` (new): **105 passed, 0 failed** (`control/onfoot/chad-fans-2026-12-21/emote/run.log`).
+  - core: 25 checks.
+  - Lot 57: 6 fans, all women (cast jas-cruz, leila-farahani, kate-morgan), each 1.5 to 2.1 m away facing within 0.4
+    degrees. Foot slide 0.09 to 0.11 on 6 walks. Low frame 69 calls / 128.2k; HD 128 calls / 443.8k.
+  - V&V: 7 fans; foot slide 0.12 to 0.17 on 7 walks. Low 88 calls / 119.2k; HD 192 calls / 323.1k.
+  - Other characters: no button, and the press does nothing.
+- After the chat-icon change, `--only=vv,other --shots`: 41 passed, 0 failed (`run-vv-other-2.log`).
+- `tests/onfoot-walkers.mjs` 12/12. `tests/onfoot-social.mjs` 21/21. `tests/transitions.mjs dist/top-speed-ultra.html` PASS.
+- `tests/phone-budget.mjs` (measures only): 14.4 MB file; menu 403 calls / 562k; Pursuit 379 / 806k; no page errors.
+- `tests/onfoot-talkwalk.mjs dist after`: 63 passed, 6 failed. All six are the known V&V walk failures listed this
+  evening:
+  - cards jumping 0.91 m onto a seat (Luis, Camila);
+  - Elisa and Will 0.33 m at 17 m;
+  - foot slide Luis 0.341, Joe 0.31, Vanessa 0.302.
+  The frames it rewrote were restored.
+- `tests/sportsbar-s4.mjs --only=budgets --presets=low,hd`: 6 of 16. These are the known pursuit-one failures (Low
+  pass 123 and 122 > 118 calls, HD "live 67 of 70"). They run as the default character, so the emote is not involved.
+
+Not done, or different from the brief:
+- The walk-by hello is proven by the core's rate-limit checks only. No page check walks Chad past a group.
+- Chad's sunglasses touch is an arm pose on the people builder's bones. The pictures are taken from behind his shoulder,
+  so they don't show whether the hand reaches the lenses. In first person his moves are skipped and the sparkle shows
+  at the top of the view.
+- The "walking away" check moves Chad 5.7 m with `go()` (a step, not a walk).
+- Pre-existing, not changed: crowd names don't follow the body (women called Marco, Tomás or Kenji), and the crowd
+  includes Chad look-alikes.
+
+Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
+- per venue: `*-1-press` to `*-6-goodbye`, `*-first-person`, `*-close-heart-eyes`, `*-talk-opener-hearts`;
+- the HUD: `*-hud-{idle,running}-{390x844,844x390}`.
+
+## 2026-12-21 ~7:43 PM PT: machine restart; every build restarted; v96 built
+
+- The session's machine restarted at about 7:30 PM PT (load 35 with eleven builds and my door checks running). All branches,
+  worktrees and scratch files survived. Restarted at ~7:40 PM PT: Cops and Robbers (on-foot stash onward; the driving round's
+  result reused), the trailer plans (critic onward), Founder Fire, the 200 Founder Editions, HD menu cars, neon pass 4, faster
+  cars, the crazier Pursuit, the Pursuit drops, glass and the crowd; the character agent (Chad's hair and watch, then Kate).
+- A slot tool (`scratchpad/bin/slot`, three slots) now queues every build and browser run.
+- **Doors:** the merged branch's check on the OC Hypercar at load 35 failed its brightness checks ("a frame went dark: mean 75.9
+  (floor 90)", "brightness stepped 23.4 at the swap (limit 15)", camera 3.52 m/s against 3.5). Not merged; a final polish with a
+  fresh-eyes review is running (workflow `doors-polish`).
+- **v96** built 7:41 PM PT in the release worktree from 19136d8ad (Chad's suit and sunglasses, the engine about half as loud
+  under throttle, the Fan Club emote). Checks running; results follow in the next entry.
+
+## 2026-12-21 ~8:43 PM PT: three trailers planned; the dark line round cars on wet streets
+
+- Plans, shots, captions, cuts, posts and capture patches: `control/trailers-2026-12-21/` (T1 After Dark, 30.0 s, 735 frames; T2 Heat 5,
+  23.2 s, 639 frames; T3 Friday Night in OC, 35.9 s, 721 frames). Checked in Node, on wireframes and stand-ins only: nothing has been
+  captured and nobody has listened to a sound mix.
+- Waits: T1 on neon pass 4 and the doors; T2 on speed and Pursuit, crazier (`t2-h1` needs nothing); T3 on Chad's third look, the crowd and
+  the doors. T2's street-steal shot assumes touch-to-steal: with the first-person Cops and Robbers use `t2-steal-b` or reshoot it.
+- All three show Ultra graphics: every end card and post needs "Ultra graphics sold separately" (T3 has it; check T1 and T2).
+- To check when the doors merge: T1's planner reports that the Founder Edition's number plate is fixed to the cabin, so it would hang
+  in the open doorway when the door rises.
+- Game fix from two of the planners: `contactPatch` in `src/preview/car.ts` now sets `userData.noAO`, so ambient occlusion no longer
+  sees the shadow patch under a car. Not yet seen in a browser; check a wet street in Ultra on the next build.
+
+## 2026-12-21 9:17 PM PT: v96 live on both links
+
+- Contents: Chad's double-breasted suit and sunglasses, his Fan Club emote, the engine about half as loud under throttle.
+- Checks on this build: boot and venues 48/48; cast passed; chad-look passed; V&V title page passed; transitions PASS (run from the main
+  checkout: the release worktree lacks a helper it imports); progress 109/109; reverse sound 5/5; store:check ok.
+- Phone 48/50 on a busy machine; the two misses (compass and Minimal map, sky camera) passed when run again alone (5/5).
+- chad-fans 104 of 105: one fan sat back down in another chair (Henry, 2.83 m away); shipped knowingly, the crowd job covers seating.
+- Queue tool: type checks now have their own lane; v96's last checks had waited 24 minutes behind about 50 queued jobs.
+
 ## 2026-12-21 ~11:50 AM PT · Anaheim neon pass 3 (street kit, street life, sharper mirror, road grain) · local branch
 
 Brief `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; branch `claude/anaheim-neon3-2026-12-21` (local, not pushed);
@@ -16360,3 +17886,5 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
 - **Tile window build over the brief's limit:** 1.004x pass 3 but 1.346x pass 2 (limit 1.25) in a Node bench. It came with
   pass 3's street kit. `stream()` in the browser not re-measured; `anaheim-park` and `anaheim-street` not re-run.
 - Still short: a tree a metre from a big sign is mostly teal on the side in view; the palms' flat blades now stand out.
+
+

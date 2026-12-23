@@ -99,9 +99,9 @@ export function planFrontage(b:Batch, g:StreetGraph, id:number) {
   return out;
 }
 function tent(b:Batch, g:StreetGraph, f:Face, u:number, w:number, y:number, reach:number, colour:number, seed:number, rim:number) {
-  const c = at(f, u, 0.02);
   // (at a corner an awning may lean out over the side street's edge: none there)
   for (const e of [-0.5, 0.5]) { const q = at(f, u + e * w, reach + 0.05); if (pavedGap(g, q.x, q.z) < 0.7) return; }
+  const c = at(f, u, 0.02);   // (after the check: at() hands out one shared point)
   b.kit.put(F_AWNING, R1, c.x, y, c.z, w, 0.48, reach, Math.atan2(f.nx, f.nz), colour, K.AWNING, 1, seed % 4096, rim);
 }
 function board(b:Batch, f:Face, u:number, y:number, out:number, w:number, t:number, cell:number, seed:number) {

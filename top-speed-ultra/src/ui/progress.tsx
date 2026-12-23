@@ -8,6 +8,8 @@ import {
   CAR_MILES, FOUNDERS, GOAL_COPY, LADDER, MARKETER, MEMBERSHIPS, PASSPORT, TIER_LABEL, TIER_MULT, VENUE_POINTS, goalText, weeklyText, REGULAR_SECS, LEGEND_SECS,
 } from '../game/progress';
 import { carById } from '../game/cars';
+import { quote, TEMPESTA } from '../ultra/rules';
+import { casesNeedAccount, wallet } from '../ultra/wallet';
 import './progress.css';
 
 function useTick(ms = 1000) {
@@ -16,32 +18,43 @@ function useTick(ms = 1000) {
 }
 const mins = (secs: number) => { const m = Math.floor(secs / 60); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
 
-/** Founders' Road: two goals, "312 / 400 mi" and "Heat 5 chase 3:10 / 4:00", a bar each and the days to Mar 31, 2027. The countdown is for this free goal only:
- *  nothing here sells anything (the Founder Edition is in the Store, not on this widget). `onOpen` (the menu) adds a button that
- *  opens the Goals and passport panel. */
+/** Founders' Road: two goals, "312 / 400 mi" and "Heat 5 chase 3:10 / 4:00", and a bar each. No countdown: the "N days left"
+ *  chip went on 2026-12-21 (owner: "take off the eta for days on it too"), and the closing date with it the same day
+ *  ("Yes remove the closing date"): the road never closes. Nothing here sells anything (the Founder Edition is in the
+ *  Store, not on this widget). `onOpen` (the menu) adds a button that opens the Goals and passport panel. */
 export function HypercarProgress({ game, compact = false, onOpen }: { game: Game; compact?: boolean; onOpen?: () => void }) {
   useTick();
   const pr = game.progress, f = pr.founders(), tier = game.trafficTier;
-  const left = f.days > 0 ? `${f.days} day${f.days === 1 ? '' : 's'} left` : `${f.hours} hour${f.hours === 1 ? '' : 's'} left`;
+  // The card (menus pass, owner 2026-12-21: "make the homepage oc hypercar loading progress more aesthetic", then "Founders
+  // road still needs to look way more better ... and take off the eta for days on it too"): the car's own showroom still
+  // on the right, fading into the card (dimmed until it is earned); an eyebrow, the car's name and "Free by driving"; two
+  // labelled meters, each value bright with its goal dim. No countdown and no closing date (the road never closes). The
+  // goal line stays in data-pg="hypercar-text" (visually hidden while the road is open: the meters show the same numbers).
+  const meter = (key: string, label: string, have: string, goal: string, frac: number, done: boolean, max: number, now: number, aria: string) => (
+    <span className={'pg-goal pg-meter' + (done ? ' done' : '')} data-pg={key}>
+      <span className="pg-meter-head"><span className="pg-meter-label">{done ? '✓ ' : ''}{label}</span><b><span>{have}</span> / {goal}</b></span>
+      <span className={'pg-bar' + (done ? ' done' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={now} aria-label={aria}><i style={{ width: `${(frac * 100).toFixed(1)}%` }} /></span>
+    </span>);
+  const chaseClock = f.chaseText.replace(/^Heat 5 chase /, '').split(' / ');
+  const still = game.founderStillUrl();
   return (
-    <section className={'pg hyper' + (f.earned ? ' earned' : '') + (compact ? ' compact' : '')} aria-label="Founders' Road: the OC Hypercar, free by driving" data-pg="hypercar">
-      <div className="pg-row"><h3>Founders' Road</h3>{f.earned ? <span className="pg-chip">Unlocked</span> : f.open ? <span className="pg-chip" data-pg="days-left">{left}</span> : <span className="pg-chip">Closed</span>}</div>
-      <div className="pg-row"><span className="pg-big" data-pg="hypercar-text">{f.text}</span></div>
-      {f.earned ? <span className="pg-bar done" role="progressbar" aria-valuemin={0} aria-valuemax={1} aria-valuenow={1} aria-label="OC Hypercar unlocked"><i style={{ width: '100%' }} /></span> : <>
-        <span className="pg-goal" data-pg="hyper-miles"><small>{f.milesDone ? '✓ ' : ''}{f.milesText} driven</small>
-          <span className={'pg-bar' + (f.milesDone ? ' done' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={FOUNDERS.miles} aria-valuenow={f.miles} aria-label="Active miles toward the OC Hypercar"><i style={{ width: `${(f.milesFrac * 100).toFixed(1)}%` }} /></span></span>
-        <span className="pg-goal" data-pg="hyper-chase"><small>{f.chaseDone ? '✓ ' : ''}{f.chaseText} (one Pursuit run)</small>
-          <span className={'pg-bar' + (f.chaseDone ? ' done' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={FOUNDERS.chaseSecs} aria-valuenow={Math.floor(f.chase)} aria-label="Longest Heat 5 Pursuit run toward the OC Hypercar"><i style={{ width: `${(f.chaseFrac * 100).toFixed(1)}%` }} /></span></span>
-      </>}
-      {compact && !f.earned && !f.missed && <small>Earn it free by driving: 400 miles, and 4:00 in one Pursuit run. Free until Mar 31, 2027.</small>}
+    <section className={'pg hyper pgx' + (f.earned ? ' earned' : '') + (compact ? ' compact' : '') + (still ? ' has-car' : '')} aria-label="Founders' Road: the OC Hypercar, free by driving" data-pg="hypercar">
+      {still && <span className="pgx-car" aria-hidden="true"><img src={still} alt="" decoding="async" /></span>}
+      <div className="pg-row pg-hyper-head"><h3>Founders' Road</h3>{f.earned && <span className="pg-chip">Unlocked</span>}</div>
+      <div className="pgx-title"><b className="pg-hyper-name">OC Hypercar</b>{f.open && <span className="pgx-sub">Free by driving</span>}</div>
+      <span className={'pg-big' + (f.open ? ' pg-sr' : '')} data-pg="hypercar-text">{f.text}</span>
+      {f.earned ? <span className="pg-bar done" role="progressbar" aria-valuemin={0} aria-valuemax={1} aria-valuenow={1} aria-label="OC Hypercar unlocked"><i style={{ width: '100%' }} /></span> : <div className="pg-meters">
+        {meter('hyper-miles', 'Active miles', String(f.miles), f.milesText.split(' / ')[1], f.milesFrac, f.milesDone, FOUNDERS.miles, f.miles, 'Active miles toward the OC Hypercar')}
+        {meter('hyper-chase', 'Heat 5 chase', chaseClock[0], chaseClock[1], f.chaseFrac, f.chaseDone, FOUNDERS.chaseSecs, Math.floor(f.chase), 'Longest Heat 5 Pursuit run toward the OC Hypercar')}
+      </div>}
+      {compact && !f.earned && <span className="pg-sr">Earn it free by driving: 400 active miles, and 4:00 at Heat 5 in one Pursuit run.</span>}
       {compact && <MilesLine game={game} />}
       {onOpen && <button type="button" className="pg-open" data-pg="open-goals" onClick={onOpen}>Goals and passport<i aria-hidden="true">›</i></button>}
-      {!compact && <>
+      {!compact && <details className="pg-how"><summary>How it works</summary>
         <small>{f.earned ? 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
-          : f.missed ? "Founders' Road closed on Mar 31, 2027, so the free OC Hypercar can't be earned any more. Everything you earned stays yours."
-            : `Earn it free by driving, until Mar 31, 2027, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The heat tops out at Heat 5 two minutes in, so that's two minutes at the top. A run continued with an ad doesn't count.`}</small>
+          : `Earn it free by driving, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The heat tops out at Heat 5 two minutes in, so that's two minutes at the top. A run continued with an ad doesn't count.`}</small>
         <small className="pg-note">Only active driving counts toward the miles: unpaused, above 40 mph, your hands on the car. Road Points still add up ({TIER_MULT[tier]} a mile in {TIER_LABEL[tier]}, venue time up to {VENUE_POINTS.perDay} a day). {GOAL_COPY.saved}</small>
-      </>}
+      </details>}
     </section>
   );
 }
@@ -53,7 +66,7 @@ export function MilesLine({ game }: { game: Game }) {
   return <p className="pg-note" data-pg="miles"><b>{pr.s.miles.toFixed(1)} active miles</b>{next ? ` · next car: ${carById(next[0]).name} at ${next[1]} mi` : ' · every mile car is open'}</p>;
 }
 
-/** a garage card's miles gate: "Unlocks at 150 mi · 87 / 150" and a bar; a "just unlocked" chip while its card glows */
+/** a garage card's miles gate: "Unlocks at 300 mi · 87 / 300" and a bar; a "just unlocked" chip while its card glows */
 export function CarGate({ game, id }: { game: Game; id: string }) {
   useTick();
   const pr = game.progress, g = pr.carGate(id); if (!g) return null;
@@ -63,6 +76,29 @@ export function CarGate({ game, id }: { game: Game; id: string }) {
       {fresh && <span className="pg-chip gate-new">Just unlocked</span>}
       <span className="gate-text" data-gate-text>{g.unlocked ? `Unlocked at ${g.need} mi` : g.text}</span>
       {!g.unlocked && <span className={'pg-bar'} role="progressbar" aria-valuemin={0} aria-valuemax={g.need} aria-valuenow={Math.floor(g.have)} aria-label={`Miles toward the ${carById(id).name}`}><i style={{ width: `${(g.frac * 100).toFixed(1)}%` }} /></span>}
+    </div>
+  );
+}
+
+/** The Tempesta's line everywhere the car is shown locked (2026-12-21: from After Hours Cases only, guaranteed by case 4):
+ *  where it comes from, the case that guarantees it and this player's counter, from the Ultra wallet. */
+export function tempestaLine(): { text: string; misses: number; by: number; short: string } {
+  let misses = 0;
+  try { misses = quote(wallet()).tempesta.misses; } catch { /* a wallet still loading reads as a fresh counter */ }
+  const by = TEMPESTA.by;
+  return { misses, by, short: 'Cases', text: `From After Hours Cases · Epic · guaranteed by case ${by} · your counter ${misses} / ${by}${casesNeedAccount() ? ' · sign in (free) to earn cases' : ''}` };
+}
+/** a locked Tempesta's garage card: the cases line and its counter bar; `onOdds` opens Rewards on the Cases tab (odds first) */
+export function TempestaGate({ game, onOdds }: { game: Game; onOdds?: () => void }) {
+  useTick();
+  const fresh = game.progress.glowing(TEMPESTA.car), owned = game.progress.tempestaOwned();
+  if (owned) return fresh ? <div className="gate" data-gate={TEMPESTA.car}><span className="pg-chip gate-new">Just unlocked</span><span className="gate-text" data-gate-text>Unlocked from an After Hours Case</span></div> : null;
+  const t = tempestaLine();
+  return (
+    <div className="gate" data-gate={TEMPESTA.car}>
+      <span className="gate-text" data-gate-text>{t.text}</span>
+      <span className="pg-bar" role="progressbar" aria-valuemin={0} aria-valuemax={t.by} aria-valuenow={t.misses} aria-label={`Tempesta guarantee counter: ${t.misses} of ${t.by} cases`}><i style={{ width: `${(100 * t.misses / t.by).toFixed(1)}%` }} /></span>
+      {onOdds && <button type="button" className="btn gate-odds" onClick={onOdds}>See the odds</button>}
     </div>
   );
 }

@@ -37,7 +37,11 @@ const result = await build({
     b.onLoad({ filter: /anaheim\/Blocks\.ts$/ }, async ({ path }) => {
       const s = await readFile(path, 'utf8'), head = 'export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {';
       assert(s.includes(head), 'Blocks.shadeTree has another signature');
-      return { contents: s.replace(head, head + '\n  (globalThis as any).__trees?.push([x,z,h,n]);'), loader: 'ts' };
+      // (v99 keeps the trees out of the view of The Schefller's name: they are recorded where they would have stood)
+      const view = 'if (inSignView(pt.x-LOT57.x,pt.z-LOT57.z)) return;';
+      assert(s.includes(view), 'Blocks.verge keeps the sign view clear another way');
+      return { contents: s.replace(head, head + '\n  (globalThis as any).__trees?.push([x,z,h,n]);')
+        .replace(view, 'if (inSignView(pt.x-LOT57.x,pt.z-LOT57.z)) { (globalThis as any).__trees?.push([pt.x,pt.z,h,n,1]); return; }'), loader: 'ts' };
     });
   } }],
 });
@@ -45,6 +49,7 @@ const N = await import('data:text/javascript;base64,' + Buffer.from(result.outpu
 const S = N.TREE_STRIDE, city = new N.District(), G = city.graph, mat = N.streetMaterial({ value: 0 }, { value: false });
 const ids = [...new Set([...G.cells.keys(), ...G.lots.keys()])].sort((a, b) => a - b);
 const PASS3_TREES = 5259, PASS3_DIGEST = 'e0a2a8e4a7f5157d';
+const SIGN_VIEW_TREES = 6;   // (of those, left out for The Schefller's name, v99)
 const PASS3_VENUE = 9, PASS3_CLAUDINA = 10;
 
 // whether a place is inside a building as it is drawn (its measured outline, or its fitted rectangle where it has none),
@@ -120,7 +125,7 @@ console.log('PASS shape');
 
 // ------------------------------------------------------------------------------------------------ the district
 const digest = createHash('sha256'), per = new Map(), PEOPLE_Y = -0.046;
-let asked = 0, planted = 0, left = 0, venue = 0, claudina = 0, clear = Infinity, signed = 0, lamped = 0, people = 0, edged = 0, lit = 0;
+let hidden = 0, asked = 0, planted = 0, left = 0, venue = 0, claudina = 0, clear = Infinity, signed = 0, lamped = 0, people = 0, edged = 0, lit = 0;
 const fails = [], fail = (m) => { if (fails.length < 20) fails.push(m); };
 // how light a colour is; a shoe is drawn at 0.62 of its own, a sleeve at about 0.85 (Crowd.ts)
 const luma = (h) => [[16, 0.2126], [8, 0.7152], [0, 0.0722]].reduce((v, [s, k]) => v + k * ((h >> s & 255) / 255) ** 2.2, 0);
@@ -131,9 +136,10 @@ for (const id of ids) {
   const mesh = N.tile(G, i * N.TILE, j * N.TILE, mat, []), want = globalThis.__trees, got = mesh.userData.trees, signs = mesh.userData.neon;
   mesh.geometry.dispose();
   asked += want.length;
-  for (const t of want) digest.update(t.map((v) => v.toFixed(3)).join(',') + ';');
-  const places = new Map(want.map((t) => [Math.fround(t[0]) + ',' + Math.fround(t[1]), t]));
-  assert.equal(places.size, want.length, 'two trees in one place');
+  for (const t of want) digest.update(t.slice(0, 4).map((v) => v.toFixed(3)).join(',') + ';');
+  hidden += want.filter((t) => t[4]).length;
+  const places = new Map(want.filter((t) => !t[4]).map((t) => [Math.fround(t[0]) + ',' + Math.fround(t[1]), t]));
+  assert.equal(places.size, want.filter((t) => !t[4]).length, 'two trees in one place');
   const at = [];
   for (let k = 0; k < got.length; k += S) {
     const [x, y, z, , T, R, seed, hue, a, b, l] = got.subarray(k, k + S), w = places.get(x + ',' + z);
@@ -175,10 +181,10 @@ for (const id of ids) {
   outfits.set(id, mine); per.set(id, at);
 }
 const sum = digest.digest('hex').slice(0, 16);
-console.log('shade trees: asked for', asked, 'planted', planted, 'left out in buildings', left, 'digest', sum);
+console.log('shade trees: asked for', asked, 'kept out of the sign view', hidden, 'planted', planted, 'left out in buildings', left, 'digest', sum);
 console.log('on the venues\' grounds', venue, 'on Vega & Vinnie\'s tile', claudina, '| crown to paved width at least', +clear.toFixed(2), 'm | signs kept', signed, 'lamps', lamped);
 assert.equal(asked, PASS3_TREES); assert.equal(sum, PASS3_DIGEST, 'the shade trees\' places have moved');
-assert.equal(planted + left, asked); assert(left < asked * 0.04, `${left} trees left out`);
+assert.equal(hidden, SIGN_VIEW_TREES, 'trees kept out of the view of The Schefller\'s name'); assert.equal(planted + left + hidden, asked); assert(left < asked * 0.04, `${left} trees left out`);
 assert(venue <= PASS3_VENUE && claudina <= PASS3_CLAUDINA, 'more trees at the venues than there were');
 if (fails.length) { console.log(fails.join('\n')); assert.fail(`${fails.length}+ failures`); }
 console.log('PASS places, signs and lamps');
@@ -227,6 +233,7 @@ assert(people >= 6000 && edged > people * 0.4 && lit > people * 0.5);
 assert(alike <= window * 0.05, 'a street of clones'); assert(figTris <= 212, `triangles ${figTris}`);
 assert(fig.index.array.every((v) => v < fig.attributes.position.count));
 const close = (hex, list) => Math.min(...list.map((h) => Math.max(...[16, 8, 0].map((s) => Math.abs(((hex >> s) & 255) - ((h >> s) & 255))))));
+for (const [k, n] of Object.entries({ skin: 8, hair: 8, inner: 8, shoe: 8, top: 16, bottom: 16 })) assert(N.PALETTE[k].length <= n, `${k}: ${N.PALETTE[k].length} colours, the record holds ${n}`);
 for (const [id, L] of Object.entries(N.LOOKS)) {
   const P = N.PALETTE;
   for (const [what, hex, list] of [['skin', L.skin, P.skin], ['hair', L.hair.color, P.hair], ['top', L.outer?.color ?? L.top.color, P.top], ['legs', L.bottom?.color ?? L.skirt, [...P.bottom, ...P.top]], ['shoes', L.shoes.color, P.shoe]])

@@ -1,0 +1,12 @@
+--- a/top-speed-ultra/tools/trailer/capture.mjs
++++ b/top-speed-ultra/tools/trailer/capture.mjs
+@@ -63,2 +63,3 @@
+   }, { s });
++  if (s.touch) await ctx.addInitScript(() => localStorage.setItem('tsu.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tsu.settings')), showTouch: true })));   // (T2) the game's own "On-screen pedals"
+   const page = await ctx.newPage();
+@@ -187,2 +188,5 @@
+   if (s.hideUi) await page.addStyleTag({ content: s.hideUi + ' { visibility: hidden !important; }' });
++  // (T2 "Heat 5") a shot may bring its own page code: `page`, a function's source, called with the game and the shot once all
++  // the rest is set up and before the virtual clock starts. It may take its time, and may wrap window.__tick (shots.mjs T2_PAGE)
++  if (s.page) console.error('page', JSON.stringify(await page.evaluate(({ s }) => eval(s.page)(window.__game, s), { s })));
+   if (!s.onfoot) await page.evaluate(() => { window.__det(); const g = window.__game; if (g.__trailer && g.paused) g.setPaused(false); });

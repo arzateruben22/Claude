@@ -78,6 +78,9 @@ export class FrameGovernor {
   bounces = 0;
   capMs = 0;                         // a display/browser cap the frames sit at (ms), confirmed by a probe, or 0: judged against it
   capOk = 0;                         // the cap (ms) a probe confirmed on this device (kept per device by the game: seedDisplay)
+  // a phone (2026-12-22, the owner's iPhone: "glitchy" on Ultra): a suspected cap is probed with one step, not the whole
+  // ladder (that dropped every effect for 2.5 s, and putting them back asked for about 100 MB of new targets at once)
+  gentle = false;
   probe = 0;                         // the cap interval (ms) being probed now, or 0
   private probeFrom = 0; private probeT = 0;
   minMean = 1e9;                     // the fastest mean this device has shown, judged or not (a cap: it never went faster)
@@ -169,7 +172,7 @@ export class FrameGovernor {
     if (this.probe) {
       if (mean < this.probe * STEP.probeFaster) {
         if (mean < this.minMean) this.minMean = mean;
-        this.probe = 0; this.level = this.probeFrom;
+        this.probe = 0; if (!this.gentle) this.level = this.probeFrom;   // (gentle: the one step helped, so it stays)
         this.act('Not a display cap, steps back', mean);
         return 1;
       }
@@ -195,8 +198,8 @@ export class FrameGovernor {
             // nothing to probe with: the usual steady-30 fallback follows (to30S)
             if (this.capOk === c) { this.capMs = c; this.overT = 0; }
             else if (this.level < this.rungs.length) {
-              this.probe = c; this.probeFrom = this.level; this.probeT = 0; this.level = this.rungs.length;
-              this.act(`Checking for a ${Math.round(1000 / c)} fps cap, all steps down`, mean);
+              this.probe = c; this.probeFrom = this.level; this.probeT = 0; this.level = this.gentle ? this.level + 1 : this.rungs.length;
+              this.act(`Checking for a ${Math.round(1000 / c)} fps cap, ${this.gentle ? 'one step' : 'all steps'} down`, mean);
               return -1;
             }
           }

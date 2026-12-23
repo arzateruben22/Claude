@@ -19,7 +19,7 @@ import { Kit, V3, v3, clamp, sstep, withAO, patch } from './car-kit';
 import * as M from './car-mats';
 import { bodyFor, lampMaterials, CarBody } from './car-body';
 import { addWheel, TREAD_V, type WheelStyle } from './car-wheel';
-import { badgeTex, goldBadgeTex, wordmarkTex, ocMarkTex, plateTex, contactShadow, glowTex, once } from './car-tex';
+import { badgeTex, goldBadgeTex, wordmarkTex, ocMarkTex, plateTex, contactShadow, glowTex, peelNormal, once } from './car-tex';
 import { CarId, shapeFor, rearR, STANDARD_LED, type Edition } from './car-shape';
 import { wakeable } from './car-wake';
 
@@ -27,7 +27,8 @@ export type Quality = 'phone' | 'high';
 export type { CarId, Edition } from './car-shape';
 // edition: the OC Hypercar's. 'standard' (the car earned on Founders' Road) has neutral white strips and blades; the default
 // ('founder') has Founder Ice. No other car has either.
-export interface CarOptions { edition?: Edition; car?: CarId; paint?: number; quality?: Quality; cabin?: 'full' | 'shell'; caliper?: number; contactShadow?: boolean; wheels?: boolean; rim?: WheelStyle }   // rim: a garage style in place of the car's own
+// materials: the quality of its materials (their textures' size) when it is not the shape's: the menu's car on Low (PlayerCar)
+export interface CarOptions { edition?: Edition; car?: CarId; paint?: number; quality?: Quality; materials?: Quality; cabin?: 'full' | 'shell'; caliper?: number; contactShadow?: boolean; wheels?: boolean; rim?: WheelStyle }   // rim: a garage style in place of the car's own
 
 // the colours each interior shows through the glass from outside
 const SIL: Record<string, [number, number]> = { gt: [0x161618, 0x5c2c12], brio: [0x161618, 0x1b2233], corsa: [0x141416, 0x1a1a1c], vela: [0x1a1a1c, 0x8e8981], hyper: [0x141416, 0x1a1a1c] };
@@ -296,6 +297,11 @@ export function addWheels(kit: Kit, B: CarBody, q: Quality, rim?: WheelStyle) {
   });
 }
 
+/** The full model's surface maps that every car shares, one maker each. They are made once a visit, by whichever car is built
+ *  first, and are most of what that first one costs: a phone makes them one at a time in the gaps before the garage's first
+ *  live car (Game.warmFullModel), not all together as it is built. */
+export const FULL_MODEL_MAPS: readonly (() => unknown)[] = [() => M.machined('high'), () => M.carbon('high'), () => M.tyre('high', TREAD_V), () => M.disc('high'), () => peelNormal(256), () => M.stipple('high'), () => M.honeycomb('high', 0.15)];
+
 export function buildCar(o: CarOptions = {}): THREE.Group {
   const t0 = performance.now();
   const id = o.car ?? 'rossini-gt', P = shapeFor(id), B = bodyFor(id);
@@ -307,7 +313,7 @@ export function buildCar(o: CarOptions = {}): THREE.Group {
   B.buildBody(kit, { q, glass: full });
   if (full) B.cabinSilhouette(kit);
   if (o.wheels ?? true) addWheels(kit, B, q, o.rim);          // false: the game adds its own wheels, which spin and steer
-  const mats = carMaterials(o.paint ?? P.paint, q, o.caliper ?? P.caliper, id, o.edition);
+  const mats = carMaterials(o.paint ?? P.paint, o.materials ?? q, o.caliper ?? P.caliper, id, o.edition);
   kit.build(mats, g, { shadow: (k) => k === 'paint' || k === 'mirrorPaint' || k === 'tyre' || k === 'rimPaint' || k === 'dark' || k === 'carbon' });
   for (const k of SWITCHED_LAMPS) { const m = g.getObjectByName(k); if (m) m.visible = false; }
   for (const k of P.chevrons ? ['led', 'ledTail', 'tail'] : ['led', 'ledTail']) { const m = g.getObjectByName(k); if (m) M.ledScreen(m as THREE.Mesh); }
@@ -327,6 +333,7 @@ export function contactPatch(len: number, wid: number, wheels: [number, number][
   const m = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: tex, transparent: true, opacity: 0.88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const p = new THREE.Mesh(new THREE.PlaneGeometry(wid + 1.2, len + 1.2), m);
   p.rotation.x = -Math.PI / 2; p.position.set(0, 0.012, zc); p.renderOrder = 1; p.name = 'contact-shadow';
+  p.userData.noAO = true;   // ambient occlusion must not see it: on a wet street it drew a dark line round the car
   return p;
 }
 

@@ -11,10 +11,11 @@ import { mix } from './Cyber';
 import { CANTINA_GROUND } from './Claudina';
 import { BAR_POINT } from './VenueLots';
 import { ORIGIN as LOT57, SITE, inVenue } from '../../onfoot/lot57/coords';
+import { BALLPARK, MAPPED_PARK } from '../../onfoot/schefller/plan';
 import { clamp } from '../util';
 
 export const CORRIDORS = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/;
-export const BOWL = { x: -4866.85, z: -8874.55, r: 190 };
+export const BOWL = { x: LOT57.x + BALLPARK.x, z: LOT57.z + BALLPARK.z, r: 190 };
 // [x dm, z dm, width dm, depth dm, angle mrad (the lot's own A), base (the podium's roof) dm, height m, seed]
 export type TowerRow = number[];
 // [x0 dm, z0 dm, x1 dm, z1 dm, y dm, width dm]
@@ -28,7 +29,8 @@ export function venueNear(x:number, z:number, pad:number) {
   if (lx > SITE.x0 - pad && lx < SITE.x1 + pad && lz > SITE.z0 - pad && lz < SITE.z1 + pad) return true;
   if (inVenue(lx, lz)) return true;
   if (Math.hypot(x - BAR_POINT[0], z - BAR_POINT[1]) < 60 + pad) return true;
-  return Math.hypot(x - BOWL.x, z - BOWL.z) < BOWL.r + pad;
+  return Math.hypot(x - BOWL.x, z - BOWL.z) < BOWL.r + pad ||
+    Math.hypot(lx - MAPPED_PARK.x, lz - MAPPED_PARK.z) < BOWL.r + pad;
 }
 // How far (m) a point is from the nearest of the four corridors' centre lines (links in its own and the eight tiles round it).
 export function corridorGap(g:StreetGraph, x:number, z:number) {

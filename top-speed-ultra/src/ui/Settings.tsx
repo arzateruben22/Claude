@@ -12,6 +12,7 @@ import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
 import { STATIONS } from '../game/audio/Radio';
 import { DeviceTestAccess } from './DeviceTest';
 import { IOS_APP } from '../platform';
+import { clearGlass, setClearGlass, GLASS_EVENT } from './chatGlass';
 
 // the public website's build (npm run site, scripts/build-site.mjs, VITE_SITE_LINKS=true): Settings' foot links the
 // site's privacy policy and support page, which sit next to the game's index.html. Any other build has no such pages
@@ -26,9 +27,11 @@ export const SET_SECTIONS: [string, string, string][] = [
   ['sound', 'Sound', 'The mix: radio, engine, road.'],
   ...(ownerAllowed() ? [['testing', 'Testing', 'For test builds.'] as [string, string, string]] : []),
 ];
-// the iPhone app build's Credits tab (PROJECT_OC_APP_STORE.md A9): the map, the elevation, the music, the fonts and the
-// code the game is built on, with their licences. (App only for now: the web keeps the menu's credit line, unchanged)
-if (IOS_APP) SET_SECTIONS.push(['credits', 'Credits', 'The map, the music, the fonts and the code the game is built on.']);
+// The Credits tab (PROJECT_OC_APP_STORE.md A9): the map, the elevation, the music, the fonts and the code the game is
+// built on, with their licences. In every build since 2026-12-21 (it was the iPhone app's only): the owner took the map
+// credit line off the home page that day, and the map data's licence (ODbL) needs the credit where a player can find
+// it, so this tab is now its home on the web too.
+SET_SECTIONS.push(['credits', 'Credits', 'The map, the music, the fonts and the code the game is built on.']);
 
 // Settings' live line under the presets: the preset the player chose ("Ultra · auto" while the governor runs it) and
 // where the governor stands, read from the game twice a second while Settings is open
@@ -66,6 +69,14 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
   const g = graphicsOf(settings), cur = SET_SECTIONS.find(([k]) => k === sec) ?? SET_SECTIONS[0];
   const pct = (v: number) => Math.round(v * 100) + '%';
   const [, bump] = useState(0);
+  // "Clear glass" is this device's own choice (chatGlass.ts), not one of the game's saved settings: the switch reads it, and
+  // follows it when a walking page's pause sheet moves it
+  const [glass, setGlass] = useState(clearGlass);
+  useEffect(() => {
+    const f = (e: Event) => setGlass((e as CustomEvent<boolean>).detail);
+    addEventListener(GLASS_EVENT, f);
+    return () => removeEventListener(GLASS_EVENT, f);
+  }, []);
   // the radio (music composed live in code) is reached from the drive's radio button and the B key, and here: on tunes the first
   // starred station (or the first), off turns it off. It plays while you drive, so on the menu the switch waits.
   const radioOn = !!game && game.radio.station >= 0;
@@ -106,6 +117,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
               <Seg label="Menu theme" value={settings.theme} options={['auto', 'light', 'dark'] as Theme[]} labels={(v) => ({ auto: 'Auto', light: 'Light', dark: 'Dark' })[v]} onChange={(v) => update({ theme: v })} />
               <p className="help">Auto follows this device. Dark is Midnight, light is Velocity. The menu, the pause screen and Settings take it; the drive's HUD stays as it is.</p>
             </div>
+            <Toggle label="Clear glass" help="Chat boxes are see-through. Off: solid and dark, easier to read." value={glass} onChange={setClearGlass} />
             <Toggle label="Show frame rate" help="A small frame counter on the drive's HUD." value={settings.showFps} onChange={(v) => update({ showFps: v })} />
             <Disclosure label="Performance details" id="perf-details">
               <Toggle label="Show performance" help="Frame times and what Adaptive quality is doing, over the drive." value={settings.showPerf} onChange={(v) => update({ showPerf: v })} />
@@ -161,7 +173,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           </section>}
 
           {/* (the app's Credits tab shares this slot with Testing, which the app build never has) */}
-          {IOS_APP && cur[0] === 'credits' ? <Credits /> : cur[0] === 'testing' && <section className="sgroup" id="set-testing">
+          {cur[0] === 'credits' ? <Credits /> : cur[0] === 'testing' && <section className="sgroup" id="set-testing">
             <Toggle label="Owner mode (all cars unlocked, test builds only)" help="Every car in the garage to drive, without miles, cash, a level or a slot." value={settings.owner} onChange={(v) => update({ owner: v })} />
             {/* proximity chat, step 1 (src/net/): owner mode only, off by default, a test between tabs on one device */}
             {settings.owner && <Toggle label="Proximity chat (test)" help="Text and push-to-talk voice with players near you in Free Drive. Test: only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
@@ -182,7 +194,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
 // ------------------------------------------------------------------------------------------- credits (the app build)
 // One scrolling panel. What it says is what the game uses: the road data's source (src/data/oc-network.json,
 // tools/oc-network), the elevation the menu's credit line names, Pursuit's two tracks (owner-refs/DECISIONS.md,
-// 2026-12-07), the radio (composed live in code: src/game/audio/Radio.ts), the four font families inside the app's
+// 2026-12-07), the radio (composed live in code: src/game/audio/Radio.ts), the five font families inside the app's
 // page (ios-app/fonts) and the open-source code in package.json and ios-app/package.json. Links open in Safari.
 const LIBS: [string, string, string, string][] = [
   ['three.js', '0.160.1', 'MIT', 'Copyright © 2010-2023 three.js authors'],
@@ -193,6 +205,7 @@ const LIBS: [string, string, string, string][] = [
 const FONTS: [string, string][] = [
   ['Big Shoulders Display', 'Copyright The Big Shoulders Project Authors'],
   ['Chakra Petch', 'Copyright 2018 The Chakra Petch Project Authors'],
+  ['Inter', 'Copyright 2016 The Inter Project Authors'],
   ['JetBrains Mono', 'Copyright 2020 The JetBrains Mono Project Authors'],
   ['Saira Semi Condensed', 'Copyright 2016 The Saira Project Authors, with Reserved Font Name "Saira"'],
 ];
@@ -200,9 +213,11 @@ function Credits() {
   return (
     <section className="sgroup credits" id="set-credits" aria-label="Credits and licences">
       <div className="field"><b>Map data</b>
-        <p className="help">Freeway geometry © OpenStreetMap contributors, from Overture Maps. Available under the Open Database Licence (ODbL 1.0): <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">openstreetmap.org/copyright</a>. The roads in the game are a database derived from it.</p></div>
+        <p className="help">Freeways, Anaheim streets and buildings © OpenStreetMap contributors, from Overture Maps. Available under the Open Database Licence (ODbL 1.0): <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">openstreetmap.org/copyright</a>. The roads in the game are a database derived from it.</p>
+        {/* the Anaheim slice's own credit line (tools/anaheim/README.md, "Sources and licences") */}
+        <p className="help">Anaheim also draws on a few street records from TomTom (ODbL), building outlines from Microsoft ML Buildings (ODbL), land cover from ESA WorldCover (CC BY 4.0) and places under CDLA Permissive 2.0, all through Overture Maps Foundation.</p></div>
       <div className="field"><b>Elevation</b>
-        <p className="help">USGS elevation data, via AWS Terrain Tiles.</p></div>
+        <p className="help">USGS elevation data, via AWS Terrain Tiles. Building heights from USGS lidar (3DEP).</p></div>
       <div className="field"><b>Music</b>
         <p className="help">Pursuit's two tracks, "Shadow Briefing" and "Shadow Circuit", were made for the game by its creator with ElevenLabs. The radio's stations are original, composed live in code.</p></div>
       <div className="field"><b>Simulated, not live</b>
@@ -212,7 +227,7 @@ function Credits() {
         <ul className="credits-list">{FONTS.map(([n, c]) => <li key={n}><b>{n}</b> · {c}</li>)}</ul></div>
       <div className="field"><b>Open-source code</b>
         <p className="help">Under the MIT License: permission is granted, free of charge, to use, copy, modify and distribute the software, provided the copyright notice and this permission notice are included; the software is provided "as is", without warranty of any kind.</p>
-        <ul className="credits-list">{LIBS.map(([n, v, l, c]) => <li key={n}><b>{n}</b> {v} · {l} · {c}</li>)}</ul></div>
+        <ul className="credits-list">{LIBS.filter(([n]) => IOS_APP || !/^Capacitor/.test(n)).map(([n, v, l, c]) => <li key={n}><b>{n}</b> {v} · {l} · {c}</li>)}</ul></div>
     </section>
   );
 }
