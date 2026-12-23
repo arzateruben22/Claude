@@ -511,7 +511,7 @@
 
     const swatch = site.colors.find(function (one) { return one.name === car.color; });
     const head = make("h2", "", [swatch ? make("i", "swatch") : null, [car.year, car.make, car.model].filter(Boolean).join(" ")].map(function (one) { return typeof one === "string" ? document.createTextNode(one) : one; }));
-    if (swatch) head.querySelector(".swatch").style.setProperty("--chip", swatch.hex);
+    if (swatch) head.querySelector(".swatch").style.setProperty("--n", site.colors.indexOf(swatch));
     const codeRow = make("dd", "", [code ? make("span", "taped", code) : null, make("span", code ? "" : "low", code ? car.color || "" : "Not read yet. It’s on the sticker inside the driver’s door, and we read it at drop-off.")]);
     const words = make("div", "car-words", [head,
       make("dl", "facts", [["Paint code", codeRow], ["Last work", big ? make("dd", "", workWords(big) + ", " + shortDate(big.end)) : null], ["Next", big ? make("dd", isDue ? "" : "low", isDue ? "The annual check. It’s been " + Math.round((T.now() - big.end) / (30.4 * DAY)) + " months." : (coated ? "A wash about every two weeks. " : "") + "The annual check around " + monthOf(big.end + 365 * DAY) + ".") : null]]

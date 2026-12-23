@@ -2,6 +2,7 @@
      node tools/gloss.mjs            img/gloss.webp   the whole car, left half with swirls, right half corrected
                                      img/plain.webp   swirls, water spots, corrected, one scratch: for a browser without WebGL2
                                      img/looks.webp   the five close-ups beside "What do you see in the sun?"
+     node tools/gloss.mjs stages <out folder>    four pictures for finish.py: the long panel of tools/stages.py after each stage
    Run it after hood.webp and paint.webp changed, or the program did. Needs Playwright. */
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -23,8 +24,18 @@ const JOBS = [
     close([1, 0.02, 0.9, 3], [0.46, 0.58], [0.62, 0.36], 4.4), close([0.12, 0, 1.1, 0], [0.5, 0.60], [0.50, 0.46], 3.3)] }
 ];
 
+/* The long panel is a plainer shape, seen by another camera. The numbers are top(), EYE and AIM of tools/stages.py. */
+const flat = () => {
+  const cut = (text, from, to, put) => { const a = text.indexOf(from), b = text.indexOf(to, a); if (a < 0 || b < 0) throw new Error("not found: " + from); return text.slice(0, a) + put + text.slice(b); };
+  let f = fragment; f = cut(f, "const vec3 EYE=", "const vec3 LAMP=", "const vec3 EYE=vec3(0.,-2.2,2.55), AIM=vec3(0.,0.,.80); const float TALL=.49, AWAY=2.81114, ACROSS=3.26, CEIL=3.35;\n");
+  f = cut(f, "float body(vec2 p){", "float halfWide(", "float body(vec2 p){ return .80-.045*p.x*p.x-.22*p.y*p.y; }\n"); f = cut(f, "float halfWide(", "float corner(", "float halfWide(float t){ return 9.; }\n");
+  return cut(f, "float lid(vec2 p)", "\n", "float lid(vec2 p){ return 1.; }");
+};
+const STAGES = { swirls: [[1, 0.25, 0.75, 0], [0.165, 0.27]], compound: [[0.1, 0.78, 0.62, 2], [0.305, 0.25]], polish: [[0.04, 0, 1, 0], [0.685, 0.27]], coat: [[0, 0, 1.3, 0], [0.86, 0.27]] };
+if (process.argv[2] === "stages") JOBS.splice(0, JOBS.length, ...Object.entries(STAGES).map(([name, [state, lamp]]) => ({ file: `stages-${name}.webp`, w: 2480, h: 761, q: 1, raw: true, long: true, tiles: [{ uLeft: state, uRight: state, uLamp: lamp, uZoom: 1, uAim: [0.5, 0.5] }] })));
+
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const page = await browser.newPage({ viewport: { width: 2200, height: 940 } });
+const page = await browser.newPage({ viewport: { width: 2500, height: 940 } });
 page.on("console", (m) => { if (m.type() === "error" || /CoreKit/.test(m.text())) console.log(m.text()); });
 await page.setContent("<body style='margin:0;background:#000'>");
 await page.addScriptTag({ path: HERE + "../core/kit/gl.js" });
@@ -42,9 +53,9 @@ for (const job of JOBS.filter((one) => !process.argv[2] || one.file.startsWith(p
       ink.drawImage(one, 0, i * job.h);
     }
     // The browser lays these over the color as plain screen values, which makes a faint veil too strong. This takes it back.
-    const all = ink.getImageData(0, 0, out.width, out.height), v = all.data; for (let i = 0; i < v.length; i += 1) if (i % 4 < 3) { const x = v[i] / 255; v[i] = Math.round(255 * Math.min(1, 1.15 * x * x / (x + 0.15))); }
+    const all = ink.getImageData(0, 0, out.width, out.height), v = all.data; for (let i = 0; i < v.length; i += 1) if (!job.raw && i % 4 < 3) { const x = v[i] / 255; v[i] = Math.round(255 * Math.min(1, 1.15 * x * x / (x + 0.15))); }
     ink.putImageData(all, 0, 0); s.destroy(); return out.toDataURL("image/webp", job.q);
-  }, { job, fragment, pic: data("hood.webp"), mask: data("paint.webp") });
-  const bytes = Buffer.from(url.split(",")[1], "base64"); writeFileSync(HERE + "img/" + job.file, bytes); console.log(job.file, job.w + "x" + job.h * job.tiles.length, bytes.length);
+  }, { job, fragment: job.long ? flat() : fragment, pic: data("hood.webp"), mask: data("paint.webp") });
+  const bytes = Buffer.from(url.split(",")[1], "base64"); writeFileSync((job.raw ? process.argv[3] + "/" : HERE + "img/") + job.file, bytes); console.log(job.file, job.w + "x" + job.h * job.tiles.length, bytes.length);
 }
 await browser.close();

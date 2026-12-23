@@ -122,7 +122,7 @@ void main(){
     const halves = ["left", "right"].map(function (name) {
       const half = document.createElement("i");
       half.className = "half half-" + name;
-      element.querySelector(".car").append(half);
+      element.querySelector(".hood").append(half);
       return half;
     });
     element.classList.add("is-plain");
@@ -151,7 +151,7 @@ void main(){
     if (!root.CoreKit || !root.CoreKit.gl) return null;
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
-    element.querySelector(".car").after(canvas);
+    element.querySelector(".hood").after(canvas);
     const now = rgb(first.color.hex);
     const goal = { uWipe: 0, uLeft: first.left, uRight: first.right };
     const values = {

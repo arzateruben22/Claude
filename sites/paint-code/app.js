@@ -169,7 +169,6 @@
       shown.color = choice.color;
       panel.color(colorNow());
       document.documentElement.style.setProperty("--paint", colorNow().hex);
-      document.documentElement.style.setProperty("--marks-show", colorNow().show);
     }
     const sides = JSON.stringify([left, right.state]);
     if (shown.sides && shown.sides !== sides) {
@@ -185,7 +184,7 @@
   /* Next to an open plan only the lower part of the panel stays in view, so the lamp hangs lower there. */
   let isStuck = false;
   const STUCK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--stuck"));
-  function restAt() { return isStuck ? 1 - STUCK / 2 / $("panel").offsetHeight : 0.44; }
+  function restAt() { return isStuck ? 1 - (STUCK / 2 + 14) / $("panel").offsetHeight : 0.5; }
 
   /* ---------- the open plan ---------- */
 
@@ -357,7 +356,9 @@
   function paintToday() {
     const now = core.time.parts(core.time.now());
     document.querySelectorAll("#hours tr").forEach(function (row) { row.classList.toggle("today", Number(row.dataset.dow) === now.dow); });
-    $("open-now").textContent = sheet.preview === "closed" ? "Closed. Opens Monday at 8:30 AM" : core.open().label || "Hours";
+    const open = sheet.preview === "closed" ? { open: false, label: "Closed. Opens Monday at 8:30 AM" } : core.open();
+    $("open-now").textContent = open.label || "Hours";
+    $("lot").classList.toggle("is-open", !!open.open);                     // door 9 is up and the lights are on
   }
 
   /* An example with real dates: the first free start for this plan that is far enough off for the hold to come later. */

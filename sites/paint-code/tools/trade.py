@@ -104,10 +104,10 @@ def suds(seed, spots, name='suds', fine=1., bed=None):
         for x, y, h, s in B:
             i = [slice(max(0, int((c - s - 10 - o) / st)), int((c + s + 10 - o) / st) + 2) for c, o in zip((x, y, h), org)]; q = P[i[0], i[1], i[2]]; d = (np.linalg.norm((q - np.array([x, y, h])) * np.array([1, 1, 1.35]), axis=-1) - s) * .86; z[i[0], i[1], i[2]] = both(z[i[0], i[1], i[2]], d, 5.)
         return z
-    m, t, b = principled('suds', (.92, .935, .95, 1), .30, Subsurface_Weight=.7, Subsurface_Scale=.008, Specular_IOR_Level=.5); p = node(t, 'ShaderNodeTexCoord').outputs['Object']; v = node(t, 'ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 900; t.links.new(p, v.inputs['Vector']); bump(t, b, v.outputs['Distance'], .8, -.0010)
-    film = principled('bubble', (.95, .97, 1., 1), .06, Subsurface_Weight=.5, Subsurface_Scale=.004, Specular_IOR_Level=.65, Coat_Weight=.6, Coat_Roughness=.02)[0]
+    m, t, b = principled('suds', (.955, .96, .965, 1), .36, Subsurface_Radius=(1, 1, 1), Subsurface_Weight=.5, Subsurface_Scale=.008, Specular_IOR_Level=.5); p = node(t, 'ShaderNodeTexCoord').outputs['Object']; v = node(t, 'ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 900; t.links.new(p, v.inputs['Vector']); bump(t, b, v.outputs['Distance'], .6, -.0008)
+    film = principled('bubble', (.965, .97, .98, 1), .12, Subsurface_Radius=(1, 1, 1), Subsurface_Weight=.4, Subsurface_Scale=.004, Specular_IOR_Level=.5, Coat_Weight=.25, Coat_Roughness=.03)[0]
     def make():
-        o = solid(name, f, lo, hi, 1., m); n = len(o.data.vertices); v = np.empty(n * 3, np.float32); o.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3) / MM; v = v[v[:, 2] > .3]; k = min(len(v), int(len(v) * .30 * fine)); i = r.choice(len(v), k, replace=False); s = np.clip(r.gamma(2.0, .42, k), .35, 3.4); c = v[i] + r.normal(0, .25, (k, 3)); c[:, 2] = np.maximum(c[:, 2] - s * .2, s * .5); balls('bubbles', c, s, film)
+        o = solid(name, f, lo, hi, 1., m); n = len(o.data.vertices); v = np.empty(n * 3, np.float32); o.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3) / MM; v = v[v[:, 2] > .3]; k = min(len(v), int(len(v) * .30 * fine)); i = r.choice(len(v), k, replace=False); s = np.clip(r.gamma(1.8, .36, k), .3, 3.0); c = v[i] + r.normal(0, .25, (k, 3)); c[:, 2] = np.maximum(c[:, 2] - s * .2, s * .5); balls('bubbles', c, s, film)
     return group(name, make)
 
 # ---------- coating ----------
