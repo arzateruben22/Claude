@@ -107,9 +107,28 @@ export class Link {
     if (!this.startFlare && !this.endFlare) return this.width;
     return this.width+Math.max(this.startFlare*clamp(1-s/TAPER,0,1),this.endFlare*clamp(1-(this.path().len-s)/TAPER,0,1));
   }
+  /** the nearest point of this street. Path.project walks downhill from one guess: on a street that turns back on itself
+   *  (Via Kona Drive) the middle can lead to the wrong leg, and 30 m of it had no road under the car, so try both ends too */
+  nearest(x:number,z:number,out={s:0,d:0}) {
+    const p=this.path(), q=p.project(x,z,p.len/2,out);
+    if (this.bent===undefined) {
+      const d=this.data, first=Math.atan2(d[4]-d[2],d[5]-d[3]);
+      this.bent=false;
+      for (let i=6;i<d.length;i+=2) if (Math.cos(Math.atan2(d[i]-d[i-2],d[i+1]-d[i-1])-first)<-.2) this.bent=true;
+    }
+    if (!this.bent) return q;
+    // (the real distance: a search that stopped short can report a small d from the wrong place)
+    const far=(s:number)=>{ const c=p.sample(clamp(s,0,p.len),this.spot); return Math.hypot(c.x-x,c.z-z); };
+    let s=q.s, d=q.d, best=far(s);
+    for (const at of [p.len*.1,p.len*.9]) { p.project(x,z,at,q); const f=far(q.s); if (f<best) { best=f; s=q.s; d=q.d; } }
+    q.s=s; q.d=d;
+    return q;
+  }
+  private bent?:boolean;
+  private readonly spot = { x:0,z:0,y:0,h:0,k:0,slope:0 };
   // Signed distance to the same strip and round end caps used by wallsNear.
   gap(x:number,z:number,apron=false) {
-    const p=this.path(), q=p.project(x,z,p.len/2);
+    const p=this.path(), q=this.nearest(x,z);
     const gap=Math.hypot(q.d,Math.max(0,-q.s,q.s-p.len))-this.halfWidth(q.s);
     if (!apron || !this.arrival) return gap;
     const {ramp,station}=this.arrival;
@@ -332,7 +351,7 @@ export class StreetGraph {
     // On a venue lot's asphalt you are on that lot's own aisle (its name, its Park prompt), not the street beyond it.
     const court = courtNear(x,z), own = court && padRoom(court,x,z,this.room).room > 0 && this.near(x,z).filter(r=>r.label===court.road);
     for (const road of own && own.length ? own : this.near(x,z)) {
-      const p = road.path(), q = p.project(x,z,p.len/2);
+      const p = road.path(), q = road.nearest(x,z);
       const along = clamp(q.s,0,p.len), point = p.sample(along);
       const cos = Math.cos(h - point.h);
       const backwards = road.twoWay && cos < 0;
@@ -372,7 +391,7 @@ export class StreetGraph {
       room = pad.room; nx = pad.nx; nz = pad.nz;
     }
     for (const road of this.near(x,z)) {
-      const path = road.path(), q = path.project(x,z,path.len/2,this.proj);
+      const path = road.path(), q = road.nearest(x,z,this.proj);
       const p = path.sample(clamp(q.s,0,path.len),this.point);
       const dx = p.x - x, dz = p.z - z, dist = Math.hypot(dx,dz);
       const space = road.halfWidth(q.s) - dist;
@@ -387,7 +406,7 @@ export class StreetGraph {
     if (room>0) {
       for(const other of this.near(a,b)) {
         if(other===owner) continue;
-        const path=other.path(), q=path.project(a,b,path.len/2,this.proj);
+        const path=other.path(), q=other.nearest(a,b,this.proj);
         const edge=path.sample(clamp(q.s,0,path.len),this.point);
         if(Math.hypot(a-edge.x,b-edge.z)<other.halfWidth(q.s)-0.02) return out;
       }
