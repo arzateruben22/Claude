@@ -37,8 +37,8 @@ async function park() {
   await page.waitForSelector('.venue-park .getout'); await page.waitForFunction(() => window.__onfoot, null, { polling: 1000 }); await raf(30);
 }
 const getOut = () => page.evaluate(() => document.querySelector('.venue-park .getout').click());
-// the step stopped at the first drawn frame where the stones are down on the driving side
-const midStep = (back) => page.waitForFunction((back) => { const c = window.__game.crossing; return c?.active && c.returning === back && c.adapt > 0.3 && (!back || c.progress < 0.5); }, back, { polling: 'raf' });
+// (back: the walking page's half, where a lost context ends the step; out: the driving half, once the stones are down)
+const midStep = (back) => page.waitForFunction((back) => { const c = window.__game.crossing; return c?.active && c.returning === back && (back ? !!window.__game.footHost : c.adapt > 0.3); }, back, { polling: 'raf' });
 try {
   await page.goto(pathToFileURL(resolve(html)).href);
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'));
@@ -48,7 +48,7 @@ try {
   const clean = (at, s) => { console.log(at, JSON.stringify(s)); assert(s.stones.length > 0, 'no ground stones in this car: nothing tested'); assert(!s.stones.includes(true), `${at}: the stones ride on with the car`); assert(s.strips.every((k) => k === 1), `${at}: light strips left dark`); assert.equal(s.crossing, false); };
   // 1. on foot, Drive on, and the walking page's context goes half way back into the car
   await park(); await getOut(); await page.waitForFunction(() => window.__game.venue()?.phase === 'foot'); await raf(20);
-  await page.evaluate(() => window.__game.driveOn());
+  await page.locator('#onfoot-host #act.on').filter({ hasText: /^Drive$/ }).tap();
   await midStep(true);
   await page.evaluate(() => { window.__game.footHost.dataset.lost = String(performance.now()); });
   await page.waitForFunction(() => !window.__game.crossing); await raf(12);
