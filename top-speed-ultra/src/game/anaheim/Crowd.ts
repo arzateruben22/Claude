@@ -537,7 +537,7 @@ const DRAW = /* glsl */ `
     // the nearest sign: only an edge on the side that faces it, never more than about a third of the body's own light
     float face = clamp(dot(cN, vCSign) * 1.15 - 0.10, 0., 1.);
     // (the body stands in the way of its own far side: an arm or a leg past the middle gets little)
-    float rim = face * (0.12 + 1.55 * edge) * (0.10 + 0.90 * smoothstep(-0.26, 0.10, vC6.w));
+    float rim = 0.75 * face * (0.12 + 1.55 * edge) * (0.10 + 0.90 * smoothstep(-0.26, 0.10, vC6.w));
     if (urbanRetro > 0.5) rim = step(0.26, rim) * 0.42 + step(0.62, rim) * 0.36;
     vec3 sign1 = vCRim * rim * (0.185 + 1.60 * dot(cBase, vec3(0.3, 0.59, 0.11)) + 0.03 * urbanRain) * (0.5 + 0.5 * cAo);
     // by day the sunlit pavement's light comes back up on what is turned from the sky (a face in the shade still reads)
