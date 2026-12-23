@@ -47,6 +47,7 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | `lost.mp3` | Dispatch | "Lost visual. Spread out." | annoyed, short |
 | `dark.mp3` | Air One | "Lost the light." | irritated |
 | `pilot.mp3` | Unit 12 | "Nobody drives like that." | disbelief, half a laugh (your car has started driving itself) |
+| `down.mp3` | Air One | "It came down again. Go, go." | can't believe it, then all business (your car has just come back down off the golden ribbon) |
 | `street.mp3` | Unit 12 | "Suspect is on the surface streets." | running, urgent |
 
 ## Ready to paste into a voice tool

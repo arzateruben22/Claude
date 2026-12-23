@@ -107,6 +107,9 @@ export class Chase {
 
   /** on the rims for going back to hide once too often: this one can end the run */
   get caught() { return this.tyres.flat > 0 && this.tyres.cap > 0; }
+  /** the road ahead is kept clear for the Golden Ribbon a few seconds: no new wave, spikes or jets; the units on you, the nitro and
+   * the fast cars go on (Game sets it; false in a run that isn't due one) */
+  clear = false;
   /** how near a unit has to be to be on you while the tyres are gone (m) */
   onYou(m: number) { return this.caught ? Math.max(m, CHASE.spikes.againM) : m; }
   /** how much of the run's own traffic is still on the road */
@@ -123,6 +126,7 @@ export class Chase {
    * -1 when it cooled.
    */
   tick(dt: number, v: PlayerView, T: Traffic, net: Network, roads: Pickups, floor: number, held: boolean, calm: boolean): number {
+    const kept = calm || this.clear;
     this.t += dt; this.sideT += dt;
     const t = this.t, bar = this.bar, R = this.rules;
     // hiding, once it has been answered with spikes: nothing is earned there (the clock of it is the far left's own, below)
@@ -143,7 +147,7 @@ export class Chase {
     const jets = R.jets && bar.heat >= 5 && !held, soon = jets ? this.jets.in(t) : 1e9;
     if (soon < CHASE.jets.warn + CHASE.radio.gap && !this.jets.called) this.radio.reserve(0.2);
     if (jets) {
-      const row = this.squad.next, busy = !!row && row.eta < CHASE.jets.warn + 1.5 || calm || this.radio.wait > 0;
+      const row = this.squad.next, busy = !!row && row.eta < CHASE.jets.warn + 1.5 || kept || this.radio.wait > 0;
       const e = this.jets.tick(dt, t, busy);
       if (e === 'call') { this.radio.say('jets', t, false, true); this.miss = 0; this.on('call', ''); }
       else if (this.jets.called && (v.v < floor || this.idle || this.tyres.flat > 0 || this.squad.near < 0 || this.squad.near > CHASE.jets.near)) this.miss += dt;
@@ -169,7 +173,7 @@ export class Chase {
 
     // the police
     const waves = this.squad.waves, hard = bar.heat >= 5 ? clamp(bar.held / CHASE.waves.hardAt, 0, 1) : 0;
-    this.squad.tick(dt, t, v, T, this.strips, roads, held, hard, bar.heat >= 5 ? bar.lost : 0, calm || !R.waves || (jets && soon < 9) || this.jets.open > 2);
+    this.squad.tick(dt, t, v, T, this.strips, roads, held, hard, bar.heat >= 5 ? bar.lost : 0, kept || !R.waves || (jets && soon < 9) || this.jets.open > 2);
     if (this.squad.waves !== waves) {
       const rec = this.squad.log[this.squad.log.length - 1], first = rec.rows[0];
       this.on('wave', rec.rows.map((k) => k.kind).join(' '));
@@ -181,7 +185,7 @@ export class Chase {
     if (p.main && n >= 3 && !held && !this.pilot) {
       const inside = FarLeft.in(v.d, p.edgeL) && v.v > 12, row = this.squad.next;
       const secs = stripAhead(v.v) / Math.max(20, v.v), clash = !!row && Math.abs(row.eta - secs) < 2.2;
-      const wait = calm || !R.spikes || clash || this.squad.air > 0.6 || this.tyres.flat > 0 || this.jets.open > 0 || !!this.hiding || roads.byJunction(p, v.s + stripAhead(v.v));
+      const wait = kept || !R.spikes || clash || this.squad.air > 0.6 || this.tyres.flat > 0 || this.jets.open > 0 || !!this.hiding || roads.byJunction(p, v.s + stripAhead(v.v));
       if (this.far.tick(dt, inside, wait)) this.layHere(v, t, roads);
     }
     const hit = this.strips.tick(v);
