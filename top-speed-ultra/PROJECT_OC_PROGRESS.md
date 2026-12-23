@@ -5,6 +5,40 @@
 Brief: `owner-refs/briefs/people-variety-2026-12-21.md`. Pictures: `control/onfoot/people-variety-2026-12-21/`. All runs in
 headless Chromium (SwiftShader); no phone was tested.
 
+**Repair after the 7.5/10 review** (December 22, 2026, 5:00 PM PT). This part replaces the older numbers below where they differ.
+1. *Beanies.* The knit now covers the head box on all sides. New check: 299,984 points of the head boxes of 156 hatted heads
+   (from the biggest to the smallest, three levels of detail) against beanie, cap, trucker, cap backwards and bucket: 0 bare,
+   the closest 8.5 mm under. With the old beanie the same check fails (15,336 points bare).
+2. *Far guests at a goal (V&V, Low).* Everyone far off who cheers now moves. While the atlas has room their cheering picture is
+   painted ahead in the background; without one they hop (8.5 cm, 2.2 a second, each on their own beat; no hop with reduced
+   motion). At Low on a full Saturday the 67 places are nearly all taken by resting pictures, so most of them hop: in the
+   check 5 cheered, 1 in their own picture and 4 hopping, 0 of 225 figure-frames still.
+3. *Loading (V&V, Low).* Only people the first view can show are built and painted at the load; the rest follow one job a
+   frame. Crowd build at the load, five runs each, back to back, median: before this work 205 ms, as reviewed 296 ms, now 177 ms.
+   Two earlier series on a much busier machine gave 318 / 850 / 373 ms (three runs) and 437 / not run / 549 ms (five runs), so
+   read it as level with the old build, not faster.
+4. *Walking door to patio straight after the load (V&V, Low, 588 frames).* Bodies built inside a drawn frame 9 -> 0; paintings in
+   one frame 3 -> 1 at most; nobody popped up or vanished in sight (670 frames checked by name). **The worst frame did not get
+   shorter:** as reviewed 20.2 ms, now 24.6 ms, before this work 22.9 ms (medians of five; 99th percentile 11.4 / 11.4 / 12.4).
+   On the busy machine it was 55.3 / 92.0 / 49.9 ms (three runs). More pictures are painted during the walk now (77 against
+   22), one a frame, 0.5 to 1 ms each as a rule and up to 63 ms on the busy machine.
+5. *Pictures.* All three casting sheets and all venue pictures were taken again on the final build and looked at;
+   `after-lot57-day-yard-far.jpg` now uses the night picture's camera.
+
+Also fixed: someone who had gone home kept their place in the atlas for up to 900 frames, and the atlas remade its small sizes
+after every single painting (now a dozen together, or at once when somebody is first drawn).
+
+Tests again, final build: `crowd-variety` "36 of 36 checks pass" (five new: hats, nobody missing, goal, walk after the load,
+reduced motion); `onfoot-talkwalk` "69 passed, 0 failed"; `chad-fans --shots` "105 passed, 0 failed"; `onfoot-social` 21 pass, 0
+fail; `onfoot-walkers` 12 of 12; regression `--only=cast` "12/12 passed"; `sportsbar-s4` "6 of 16 passed" (the same ten);
+`sportsbar-s3a` "9 of 14 passed" (the same five; its Ultra counts read 59 and 63 where they read 67, because guests come and go
+while that slow page runs: with the clock frozen the old, the reviewed and the new build all give 67); `venue-guests` stops at the
+same Diamond Boulevard 375 px speech label as the old build. Low calls are unchanged (V&V 114, 121, 75, 119, 121; Lot 57 95, 94,
+94, 63), and HD and Ultra calls and memory at both venues are the same or one call lower. Not run: `transitions`, `venue-world`, the full suite, a phone.
+
+Limits: indoor guests are painted during the first second or two after you load in the car park, while the walls hide them; a far
+guest behind you may be without a picture for up to a second after a jump to another spot.
+
 **How a guest's look is made** (`src/onfoot/guests/`, `src/onfoot/blocky/guest-*.ts`)
 1. A guest is a first name and a number. Everything about them is worked out from those two, so the near body, the far body,
    the far painting and the next visit always agree.
@@ -48,7 +82,7 @@ paths (bends to 110 degrees), 0.36 at worst.
 
 Every other view measured is also equal in calls and lower in triangles.
 
-**Missed: build time at V&V on Low.** All bodies and paintings, median of three: Low 382 -> 511 ms, HD 711 -> 561 ms (runs vary a
+**Missed at first, since repaired (see above): build time at V&V on Low.** All bodies and paintings, median of three: Low 382 -> 511 ms, HD 711 -> 561 ms (runs vary a
 lot on a busy machine; a repeat with a trial painting method gave Low 455 -> 751, HD 651 -> 634, and that trial was taken out).
 The 29 far guests at Low now each need their own body built and painted, where they used to share eight. Lot 57's crowd build was
 2,324 -> 1,037 ms at Low, 2,351 -> 1,741 at HD, 798 -> 776 at Ultra (single runs).
@@ -60,7 +94,7 @@ The 29 far guests at Low now each need their own body built and painted, where t
   she's already standing is checked against her own seat (two back in their seats read as 0.6 m off).
 - `sportsbar-s3a.mjs` spares: a stranger took a sent-home body; now a far guest keeps their name and takes their own body.
 
-**Known limits.** A far figure without a cheering painting yet stays at rest during a goal. Someone who left comes back only once
+**Known limits.** (Far guests at a goal: see the repair above.) Someone who left comes back only once
 every name has been in that night.
 
 ## One drive · December 20, 2026 · 10:40 PM PT
