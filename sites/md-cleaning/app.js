@@ -603,7 +603,7 @@
   function moneyOf(quote) {
     const cash = core.money, isPart = quote.dueNowCents > 0 && quote.dueNowCents < quote.totalCents;
     return pairs("money", [[service(choice.service).name, cash(quote.totalCents)], isPart && ["Deposit now", cash(quote.dueNowCents)],
-      quote.holdCents > 0 && ["Held, not charged", cash(quote.holdCents)], isPart && ["When it's done", cash(quote.dueLaterCents)]]);
+      quote.holdCents > 0 && ["Held, not charged", cash(quote.holdCents)], isPart && ["When it’s done", cash(quote.dueLaterCents)]]);
   }
 
   /* The terms as the core words them, with every number in them, above the button that agrees to them. */
@@ -818,7 +818,7 @@
   function endTitle() {
     if (finished.again) return "The payment did not go through.";
     if (finished.words || finished.waiting) return "Almost there.";
-    return core.mode === "demo" ? "Your request is ready." : "You're booked.";
+    return core.mode === "demo" ? "Your request is ready." : "You’re booked.";
   }
 
   function drawEnd() {
@@ -849,7 +849,7 @@
   function drawBooked() {
     const made = finished.booking, mail = choice.client.email;
     return [
-      made && made.quote.dueNowCents > 0 && !finished.waiting && pairs("money", [["Paid now", core.money(made.paid)], ["When it's done", core.money(made.due)]]),
+      made && made.quote.dueNowCents > 0 && !finished.waiting && pairs("money", [["Paid now", core.money(made.paid)], ["When it’s done", core.money(made.due)]]),
       h("p", null, finished.waiting ? "Your payment is still going through. We will email you when it is done."
         : "The confirmation is on its way" + (mail ? " to " + mail : "") + ". The link in it moves or cancels the visit."),
       h("div", { class: "send" }, linkOf("Move or cancel", "btn btn-ink"),

@@ -157,6 +157,11 @@
     return text.replace(/[\u00a0\u202f\u2009]/g, " ");
   }
 
+  /* A text message of plain signs holds 160 of them. With one curly quote or one long dash in it, it holds 70. */
+  function phoneSigns(text) {
+    return text.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, "\"").replace(/[\u2010-\u2015]/g, "-").replace(/\u2026/g, "...");
+  }
+
   function moneyText(cents, config, digits) {
     if (!isWhole(cents)) return "";
     const locale = (config && config.locale) || "en-US";
@@ -2410,12 +2415,12 @@
     return what + when + (more.from ? " That is the starting price. The final price is set at your " + visitWord(config) + "." : "");
   }
 
-  /* "the deposit is kept", "the $50 hold is charged", "a $25 late fee applies" */
+  /* "the $20 deposit is kept", "the $50 is charged", "a $25 late fee applies". The amount is always said: a deposit paid with a gift card shows nowhere else. */
   function feeWords(config, q, cents, name) {
     if (!cents) return "";
     const type = q.policy.type;
     const paid = q.totalCents - q.creditCents;
-    if (type === "deposit" && cents === q.policy.depositCents) return "the deposit is kept";
+    if (type === "deposit" && cents === q.policy.depositCents) return "the " + money(cents, config) + " deposit is kept";
     if (type === "prepay" && cents === paid) return "what you paid is not refunded";
     if (type === "prepay" && paid && cents > paid) return article(cents, config) + money(cents, config) + " " + name + " applies"; // more than was paid: the number has to be said
     if (type === "hold" && cents === q.policy.holdCents) return "the " + money(cents, config) + " is charged";
@@ -3787,8 +3792,6 @@
     const sums = isObject(data.sums) ? data.sums : null;
     const have = sums && { paid: sums.paidCents || 0, gift: sums.giftCents || 0, held: sums.heldCents || 0 };
     let words = isLate ? lateNow(text, policy, have, config, { card: data.payCard }) : text;
-    // A deposit paid with a gift card shows nowhere else in the message.
-    if (policy.depositCents > 0) words = words.replace("the deposit is kept", "the " + money(policy.depositCents, config) + " deposit is kept");
     words = onCard(words, data.payCard);
     return data.away === true ? words.replace("If you do not come,", "If you are not there,") : words;
   }
@@ -4172,7 +4175,7 @@
     const hello = made.isOwner || template === "staff_code" ? "" : first ? "Hi " + first + "," : "Hello,";
     const text = [hello, ...made.body.filter(Boolean), shopFooter(config)].filter(Boolean).join("\n\n");
     const url = made.url || (made.link ? linkOf(input, made.link) : "");
-    const sms = read.shop + ": " + join(made.sms) + (url ? " " + (made.act ? made.act + ": " : "") + url : "");
+    const sms = phoneSigns(read.shop + ": " + join(made.sms) + (url ? " " + (made.act ? made.act + ": " : "") + url : ""));
     return { subject: oneLine(made.subject), text: text, sms: sms };
   }
 

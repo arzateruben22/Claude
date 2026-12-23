@@ -8,7 +8,7 @@
   const C = window.Common, core = C.core, build = C.build;
 
   window.SkylarkPay = async function (order, ui) {
-    if (navigator.onLine === false) return ui.back("You're offline, so nothing was sent. " + ui.still() + " Try again when you have a signal.", true);
+    if (navigator.onLine === false) return ui.back("You’re offline, so nothing was sent. " + ui.still() + " Try again when you have a signal.", true);
     const answer = await core[order.kind].start(order.args);
     if (!answer.ok) return refused(answer.error, ui);
     if (!answer.payment) return finish(order, answer, ui);                  // a gift card paid for all of it
@@ -20,7 +20,7 @@
     if (["conflict", "expired"].includes(error.code)) ui.fresh();
     if (ui.refuse(error)) return;
     const own = {
-      server: "We couldn't reach the shop, so nothing was charged. " + ui.still() + " Try again in a moment.",
+      server: "We couldn’t reach the shop, so nothing was charged. " + ui.still() + " Try again in a moment.",
       expired: "That took too long, so nothing was charged. " + ui.still() + " Press the button again.",
       conflict: "Something changed while you were paying. Nothing was charged. Press the button again."
     }[error.code];
@@ -72,7 +72,7 @@
       what: "purchase", token: answer.token, focus: false, appearance: C.cardLook.appearance, fonts: C.cardLook.fonts, level: 3,
       text: {
         title: "Card", pay: words, pay_plan: words, restart: "Go back",
-        error_payment_failed: "That card was turned down, so you haven't paid yet. Try another one. " + ui.still(),
+        error_payment_failed: "That card was turned down, so you haven’t paid yet. Try another one. " + ui.still(),
         lost: "That card was turned down too often. Nothing was charged. " + ui.still()
       },
       onRestart: function () { ui.fresh(); history.back(); }
@@ -136,7 +136,7 @@
     if (was.size) S.choice.size = was.size;
     S.paint();
     window.Checkout.open(was.mode, null, null);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { window.Checkout.back(result.error.code === "payment_failed" ? "That card was turned down, so you haven't paid yet. Try another one. " + window.Checkout.still() : result.error.message, true); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { window.Checkout.back(result.error.code === "payment_failed" ? "That card was turned down, so you haven’t paid yet. Try another one. " + window.Checkout.still() : result.error.message, true); }); });
   })();
 
   function washOf(n) { return Object.keys(C.site.numbers).find(function (id) { return C.site.numbers[id] === n; }); }

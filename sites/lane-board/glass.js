@@ -14,9 +14,16 @@
   const SOAP = "#FFF9EA";
   const TIME = 420;                            // milliseconds to write one number
   const TILT = -0.61;                          // the flat tip of the marker is held at 35 degrees
+  const TIP = { half: 7.2, thick: 2.7 };       // half as wide and half as thick as the tip, in the box of 96 by 100
+  /* The tip seen from above: a rectangle with worn corners, turned the way it is held. */
+  const FOOT = Array.from({ length: 16 }, function (_, i) {
+    const a = (i + 0.5) / 16 * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), round = function (n) { return Math.sign(n) * Math.pow(Math.abs(n), 0.42); };
+    const u = round(c) * TIP.half, v = round(d) * TIP.thick;
+    return [u * Math.cos(TILT) - v * Math.sin(TILT), u * Math.sin(TILT) + v * Math.cos(TILT)];
+  });
   /* The picture, and where the glass is on it: the middle of the glass, and how tall a number on it is. style.css
      covers the box with the picture and keeps the point FOCUS in view. */
-  const CAR = { w: 1680, h: 1050, middle: 482, tall: 480 }, FOCUS = 0.47;
+  const CAR = { w: 1680, h: 1050, middle: 456, tall: 520 }, FOCUS = 0.47;
 
   /* Each number as one stroke, in a box of 96 by 100. */
   const STROKES = {
@@ -70,8 +77,8 @@
     const car = document.createElement("img"), canvas = document.createElement("canvas");
     car.src = "img/glass.webp";
     car.alt = "";
-    car.width = 1680;
-    car.height = 1050;
+    car.width = CAR.w;
+    car.height = CAR.h;
     car.decoding = "async";
     canvas.setAttribute("aria-hidden", "true");
     host.replaceChildren(car, canvas);
@@ -92,34 +99,63 @@
       return true;
     }
 
-    function newBrush() {
-      const random = chance(11 + number * 7);
-      const scale = spot.scale;
-      const hairs = Math.round(15 * Math.max(1, scale / 1.12));
-      const list = [];
-      for (let i = 0; i < hairs; i += 1) list.push({ at: (i / (hairs - 1) * 2 - 1) * 7 * scale, ink: 0.45 + random() * 0.55, wave: random() * 9 });
-      return { random: random, scale: scale, hairs: list, x: spot.x, y: spot.y };
+    /* The soap goes on solid. Where the tip runs dry it leaves streaks along the way it went: those are kept on a
+       sheet of their own and taken away from the solid stroke, more of them toward the end of the number. */
+    function sheet() {
+      const el = document.createElement("canvas"), ink = el.getContext("2d");
+      el.width = canvas.width;
+      el.height = canvas.height;
+      const dense = canvas.width / w * spot.scale;
+      ink.setTransform(dense, 0, 0, dense, spot.x * canvas.width / w, spot.y * canvas.width / w);
+      ink.fillStyle = ink.strokeStyle = SOAP;
+      ink.lineJoin = "round";
+      return { el: el, ink: ink };
     }
 
-    /* Stamps the points from the last one drawn up to `end`. */
-    function stamp(end) {
-      const stroke = strokeOf(number), all = stroke.points.length, b = brush;
-      pen.fillStyle = SOAP;
-      for (; done < end; done += 1) {
-        const p = stroke.points[done], along = done / all, t = done * 0.45;
-        // Pressed harder where the marker lands, lighter as it leaves the glass.
-        const press = 0.9 + 0.1 * Math.sin(t * 0.05) + (along < 0.02 ? 0.12 : 0) - (along > 0.95 ? (along - 0.95) * 3 : 0);
-        const wet = 0.62 + 0.42 * (1 - along);
-        for (const hair of b.hairs) {
-          const wander = 0.7, jx = (b.random() - 0.5) * wander, jy = (b.random() - 0.5) * wander, size = 0.6 + b.random() * 0.5;
-          const dry = Math.sin(t * 0.31 + hair.wave) * Math.sin(t * 0.11 + hair.wave * 2.3);
-          if (dry > wet + hair.ink - 0.6) continue;
-          pen.globalAlpha = hair.ink * 0.6;
-          pen.beginPath();
-          pen.arc(b.x + p[0] * b.scale + Math.cos(TILT) * hair.at * press + jx, b.y + p[1] * b.scale + Math.sin(TILT) * hair.at * press + jy, size, 0, 7);
-          pen.fill();
+    function newBrush() {
+      const random = chance(11 + number * 7), all = strokeOf(number).points.length, streaks = [];
+      for (let i = Math.round(16 * Math.max(1, Math.pow(spot.scale, 0.75))); i > 0; i -= 1) {
+        const u = (random() * 2 - 1) * TIP.half * 1.02, v = (random() * 2 - 1) * TIP.thick * 0.8, edge = Math.pow(Math.abs(u) / TIP.half, 5);
+        for (let at = random() * 60; at < all;) {
+          const long = 14 + random() * 90, along = at / all, dry = 0.12 + 0.75 * along * along + 0.35 * edge;
+          if (random() < dry) streaks.push({ from: Math.round(at), to: Math.min(all - 1, Math.round(at + long)), u: u, v: v, ink: Math.min(0.9, (0.25 + random() * 0.6) * (0.55 + 0.6 * along)), wide: 0.16 + random() * random() * 0.75 });
+          at += long * (0.7 + random());
         }
       }
+      return { solid: sheet(), streaks: sheet(), list: streaks };
+    }
+
+    /* Draws the stroke from the last point drawn up to `end`. */
+    function stamp(end) {
+      const points = strokeOf(number).points, all = points.length, solid = brush.solid.ink, dry = brush.streaks.ink;
+      const from = done;
+      if (end <= from) return;
+      solid.beginPath();
+      for (; done < end; done += 1) {
+        const p = points[done], along = done / all;
+        // Pressed harder where the marker lands, lighter as it leaves the glass. A hand is never quite even.
+        const press = 0.97 + 0.03 * Math.sin(done * 0.031) + (along < 0.03 ? 0.05 : 0) - (along > 0.96 ? (along - 0.96) * 2 : 0);
+        FOOT.forEach(function (f, i) { solid[i ? "lineTo" : "moveTo"](p[0] + f[0] * press, p[1] + f[1] * press); });
+        solid.closePath();
+      }
+      solid.fill();
+      for (const one of brush.list) {
+        const a = Math.max(one.from, from - 1), b = Math.min(one.to, end - 1);
+        if (b <= a) continue;
+        const x = one.u * Math.cos(TILT) - one.v * Math.sin(TILT), y = one.u * Math.sin(TILT) + one.v * Math.cos(TILT);
+        dry.globalAlpha = one.ink;
+        dry.lineWidth = one.wide;
+        dry.beginPath();
+        dry.moveTo(points[a][0] + x, points[a][1] + y);
+        for (let i = a + 1; i <= b; i += 1) dry.lineTo(points[i][0] + x, points[i][1] + y);
+        dry.stroke();
+      }
+      pen.clearRect(0, 0, w, h);
+      pen.globalCompositeOperation = "source-over";
+      pen.drawImage(brush.solid.el, 0, 0, w, h);
+      pen.globalCompositeOperation = "destination-out";
+      pen.drawImage(brush.streaks.el, 0, 0, w, h);
+      pen.globalCompositeOperation = "source-over";
     }
 
     /* Without a canvas the number is still there, as one plain stroke. */

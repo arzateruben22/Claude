@@ -105,7 +105,7 @@
     const washedToday = view.kind === "plan" && (extra.isDone || saved.usedOn === core.time.today());
     const isLast = view.kind !== "plan" && !view.works;
     if (place) nodes.push(tracker(view, place, isLast));
-    if (view.kind === "pack") nodes.push(build("p", { class: "pass__left" }, [build("b", { text: view.left + " of " + view.of + " left" }), view.left ? " Anyone with this code can use what's left." : ""]));
+    if (view.kind === "pack") nodes.push(build("p", { class: "pass__left" }, [build("b", { text: view.left + " of " + view.of + " left" }), view.left ? " Anyone with this code can use what’s left." : ""]));
 
     if (!place && washedToday) nodes.push(p("Washed today" + (extra.usedAt ? " at " + C.clockText(extra.usedAt) : "") + ". See you tomorrow.", "pass__say"));
     else if (!view.works && !place) nodes.push(p(failWords(view, extra), "pass__say"), view.plan && view.plan !== "ended" ? link("Change card", "account.html", "buy") : null);
@@ -115,7 +115,7 @@
 
     const facts = [];
     if (view.kind === "plan") facts.push(planWords(view, extra));
-    else if (view.works) facts.push(p("Good any day we're open. It never expires."));
+    else if (view.works) facts.push(p("Good any day we’re open. It never expires."));
     facts.push(p(paidWords(view, saved)));
     const acts = [];
     if (view.works && view.kind !== "plan") acts.push(C.button("Share the code", "link", function (el) { C.share(el, "Good for a No. " + view.n + " at Skylark, " + address + ". Show it in the Paid ahead lane. " + view.shown); }));
@@ -135,7 +135,7 @@
       lane.append(C.drawCar(null, ppm, { n: view.n, size: view.size || "car" }));
       const line = core.shop.queue.lanes.find(function (one) { return one.id === place.lane; });
       box.append(build("p", { class: "track__name", text: line ? line.name : "" }), lane, build("p", { class: "track__say" }, [
-        build("b", { text: place.ahead ? "You're car " + (place.ahead + 1) + " in line." : "You're next." }), place.waitMinutes ? " About " + place.waitMinutes + " minutes." : ""]));
+        build("b", { text: place.ahead ? "You’re car " + (place.ahead + 1) + " in line." : "You’re next." }), place.waitMinutes ? " About " + place.waitMinutes + " minutes." : ""]));
     } else {
       const isReady = place.status === "ready";
       box.append(build("p", { class: "track__say" }, [build("b", { text: isReady ? "Ready." : "In the wash." }), isReady ? " Look for the " + view.n + " on your glass." : ""]));
@@ -145,9 +145,9 @@
   }
 
   function failWords(view, extra) {
-    if (view.plan === "past_due") return "Your card didn't go through" + (view.nextAt && view.nextAt <= core.time.now() ? " on " + C.dayText(view.nextAt) : "") + ". Change it here to keep washing.";
+    if (view.plan === "past_due") return "Your card didn’t go through" + (view.nextAt && view.nextAt <= core.time.now() ? " on " + C.dayText(view.nextAt) : "") + ". Change it here to keep washing.";
     if (view.state === "used") return "This code was used" + (extra.usedAt ? " on " + C.dayText(extra.usedAt) + " at " + C.clockText(extra.usedAt) : "") + ". Nothing is left on it.";
-    return view.why || "This code doesn't work any more. Call us and we'll look at it.";
+    return view.why || "This code doesn’t work any more. Call us and we’ll look at it.";
   }
 
   function planWords(view, extra) {
@@ -164,11 +164,11 @@
   /* Bought, but there is no code: not paid yet, given back, or never finished. */
   function statusNodes(view) {
     const words = {
-      pending: "The payment isn't through yet. The code shows here as soon as it is. You can leave this page open.",
+      pending: "The payment isn’t through yet. The code shows here as soon as it is. You can leave this page open.",
       refunded: "Refunded. This code no longer works.", cancelled: "The refund is on its way. This code no longer works.",
-      expired: "This was never paid, so there is no code. Nothing was charged.", failed: "The payment didn't go through, so there is no code. Nothing was charged."
+      expired: "This was never paid, so there is no code. Nothing was charged.", failed: "The payment didn’t go through, so there is no code. Nothing was charged."
     };
-    return [p(words[view.status] || "This code is on hold. Call us and we'll look at it.", "pass__say"), doing([link("Prices and the line", "index.html#board"), link("Call " + core.shop.phoneLabel, "tel:" + core.shop.phone)])];
+    return [p(words[view.status] || "This code is on hold. Call us and we’ll look at it.", "pass__say"), doing([link("Prices and the line", "index.html#board"), link("Call " + core.shop.phoneLabel, "tel:" + core.shop.phone)])];
   }
 
   /* In a demo nothing is mailed, so the link in the email is put here. */
@@ -188,14 +188,14 @@
     if (view.isAway) {
       const later = view.deliverAt && !view.wasSent;
       nodes.push(p(later ? "We email it to " + name + " on " + C.dayText(view.deliverAt) + "." : "Emailed to " + name + (to.email ? " at " + to.email : "") + ".", "pass__say"));
-      nodes.push(more([view.message ? p("Your line: " + view.message) : null, p("Only " + name + " gets the code. It never expires, and what isn't spent stays on it."), p(paidWords(view, C.kept.find(token) || {}))]));
+      nodes.push(more([view.message ? p("Your line: " + view.message) : null, p("Only " + name + " gets the code. It never expires, and what isn’t spent stays on it."), p(paidWords(view, C.kept.find(token) || {}))]));
       nodes.push(doing([link("Send another one", "index.html#gift")]));
       return nodes.concat(core.mode === "demo" ? p("On the real site that email goes out. In a demo nothing is sent.", "pass__mail") : null);
     }
     nodes.push(p(view.works ? "Hand it over, or send it yourself." : view.why, "pass__say"));
     if (view.works) nodes.push(C.codeBox(view.qr, view.shown));
     const url = new URL("pass.html#c=" + view.qr, location.href).href;
-    nodes.push(more([view.message ? p("Your line: " + view.message) : null, p((view.balance === view.cents ? "" : C.dollars(view.balance || 0) + " is left on it. ") + "It never expires, and what isn't spent stays on it."), p(paidWords(view, C.kept.find(token) || {}))]));
+    nodes.push(more([view.message ? p("Your line: " + view.message) : null, p((view.balance === view.cents ? "" : C.dollars(view.balance || 0) + " is left on it. ") + "It never expires, and what isn’t spent stays on it."), p(paidWords(view, C.kept.find(token) || {}))]));
     nodes.push(doing(view.works ? [C.button("Share the code", "link", function (el) { C.share(el, C.dollars(view.balance) + " to spend at Skylark, " + address + ".", url); }), C.button("Print it", "link", function () { window.print(); }), link("See it the way " + name + " will", url)] : []));
     return nodes.concat(mailNote(view));
   }
@@ -208,7 +208,7 @@
     if (view.message) nodes.push(p(view.message, "pass__line"));
     if (!view.works) return nodes.concat(p(view.why || "Nothing is left on this card.", "pass__say"), doing([link("Prices and the line", "index.html#board")]));
     nodes.push(p(view.n ? "Show this at the Paid ahead lane." : "Show this at any lane, or type the code when you pay here.", "pass__say"), C.codeBox(view.shown, view.shown));
-    nodes.push(more([p(view.n ? "Good any day we're open. It never expires." : "Good for any number. It never expires, and what you don't spend stays on it.")]));
+    nodes.push(more([p(view.n ? "Good any day we’re open. It never expires." : "Good for any number. It never expires, and what you don’t spend stays on it.")]));
     nodes.push(doing([link("Pick a number", "index.html#board"), C.button("Print it", "link", function () { window.print(); })]));
     return nodes;
   }
@@ -276,7 +276,7 @@
     const saved = token && C.kept.find(token);
     if (saved && saved.view && !lost) { now = saved.view; return draw(); }  // no connection: the code as it was seen last
     const isNew = !lost && error.code !== "rate_limited";
-    nothing(lost ? "This link doesn't work any more" : "We can't get your code right now", lost ? "Open it again from the email we sent you, or sign in to see everything you bought." : isNew ? "Check your connection. The code is also written in the email, and the greeter can type it in." : error.message);
+    nothing(lost ? "This link doesn’t work any more" : "We can’t get your code right now", lost ? "Open it again from the email we sent you, or sign in to see everything you bought." : isNew ? "Check your connection. The code is also written in the email, and the greeter can type it in." : error.message);
   }
 
   function nothing(title, words) {
@@ -294,7 +294,7 @@
     card = kind === "c" ? core.token("c") : null;
     if (!opened && !token && !card) return nothing("Your code", "Open the link in the email we sent you. Or sign in with your email to see everything you bought.");
     // A link that was cut off when it was copied. The core does not read it, and the one before it is not what was asked for.
-    if (opened && raw !== (token || card)) return nothing("This link doesn't work", "A part of it may be missing. Open it again from the email we sent you, or sign in to see everything you bought.");
+    if (opened && raw !== (token || card)) return nothing("This link doesn’t work", "A part of it may be missing. Open it again from the email we sent you, or sign in to see everything you bought.");
     side.hidden = false;
     const saved = token && C.kept.find(token);
     if (saved && saved.n) showSide(saved.n);

@@ -231,10 +231,10 @@
   function look(zip) {
     if (zip.length !== 5) return { kind: "short", says: "A ZIP is five digits." };
     const zone = zoneOf(zip), city = site.cityOf[zip] || "";
-    if (!zone) return { kind: "off", says: "That's off our route. We stay between El Segundo and San Pedro." };
+    if (!zone) return { kind: "off", says: "That’s off our route. We stay between El Segundo and San Pedro." };
     if (zone === NEAR) return { kind: "near", says: zip + " is " + city + ". We come on Saturdays, same price.", day: 6, city: city };
     const day = dayOfZone(zone);
-    return { kind: "on", says: zip + " is " + city + ". That's\u00a0a\u00a0" + DAYS[day] + ".", day: day, city: city };
+    return { kind: "on", says: zip + " is " + city + ". That’s\u00a0a\u00a0" + DAYS[day] + ".", day: day, city: city };
   }
 
   function typeZip(event, then) {
@@ -300,7 +300,7 @@
     const out = [make(found.kind === "short" ? "p.is-wrong" : "p", found.says)];
     if (found.kind === "near" && where === "top") out.push(button("link", "See Saturdays", where + "-sat", function () { openRow(6); reveal(6); }));
     if (found.kind === "off") {
-      const more = make("p", "Just over the line? Text us the street and we'll tell you. ");
+      const more = make("p", "Just over the line? Text us the street and we’ll tell you. ");
       more.append(make("a.in", "Text", { href: "sms:" + core.shop.phone }));
       out.push(more);
     }
@@ -346,7 +346,7 @@
     const plural = theDay(choice.day) + "s";
     if (!list) {
       const failed = have(weekKey(zoneFor(choice.day)));
-      return [make("p.waiting", failed ? "The dates didn't load. Try again in a minute, or text us." : "Checking " + theDay(choice.day), { role: "status" })];
+      return [make("p.waiting", failed ? "The dates didn’t load. Try again in a minute, or text us." : "Checking " + theDay(choice.day), { role: "status" })];
     }
     const three = list.slice(choice.page * 3, choice.page * 3 + 3);
     const picks = three.map(function (one) {
@@ -400,7 +400,7 @@
       if (first) first.focus();
     }));
     else if (wait.state === "done") {
-      box.append(make("p.note", "You're on the list for " + short(wait.date) + ". We email the first person waiting."));
+      box.append(make("p.note", "You’re on the list for " + short(wait.date) + ". We email the first person waiting."));
       if (wait.token) box.append(mailed("In the real one this comes by email.", [["Open it here", "account.html#w=" + wait.token]]) || "");
     }
     else box.append(waitForm(wait, where));
@@ -421,7 +421,7 @@
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (!wait.name.trim() || !wait.email.trim()) wait.error = "We need a name and an email for the visit.";
-      else if (!isEmail(wait.email)) wait.error = "That email doesn't look right.";
+      else if (!isEmail(wait.email)) wait.error = "That email doesn’t look right.";
       else {
         const zone = core.shop.zones.find(function (one) { return one.id === zoneFor(choice.day); });
         const answer = rehearse === "full" ? { ok: true } : await core.wait.join({
@@ -450,7 +450,7 @@
       const near = core.shop.zones.find(function (one) { return one.id === NEAR; });
       return [make("p.note", "Every town on the route" + (near ? ", and " + near.name.replace(/, ([^,]*)$/, " and $1") : "") + ". Same price.")];
     }
-    return [make("p.note", "Can't do " + theDay(choice.day) + "s? Saturday mornings we go anywhere on the route."), saturdays(where)];
+    return [make("p.note", "Can’t do " + theDay(choice.day) + "s? Saturday mornings we go anywhere on the route."), saturdays(where)];
   }
 
   function dayParts(mine, shortest, where) {
@@ -476,10 +476,10 @@
   function arrivals(mine, shortest, where, quote) {
     const times = make("div.times"), why = make("div.reasons", "", { "aria-live": "polite" });
     const bare = function (words) { times.classList.add("is-bare"); times.append(words); };
-    if (!online) bare(make("p.why", "You're offline. The route and the prices still work. Booking needs a connection."));
+    if (!online) bare(make("p.why", "You’re offline. The route and the prices still work. Booking needs a connection."));
     else if (!mine || !shortest) bare(make("p.waiting", "Checking " + theDay(choice.day), { role: "status" }));
     else if (!mine.ok || !shortest.ok) {
-      bare(make("p.why", "The times didn't load. Try again, or text us at " + core.shop.phoneLabel + "."));
+      bare(make("p.why", "The times didn’t load. Try again, or text us at " + core.shop.phoneLabel + "."));
       times.append(button("link", "Try again", where + "-again", function () { known.delete(dayKey(choice.date, lines())); known.delete(dayKey(choice.date, probe())); render(); }));
     } else {
       const free = mine.slots.filter(function (one) { return one.left !== 0; });
@@ -588,7 +588,7 @@
      Every step is an entry in the browser's history, { sheet: how deep, step }, so the phone's Back button goes back one step. */
 
   const STEPS = { visit: ["where", "you", "pay"], plan: ["you", "pay"] };
-  const HEADS = { day: "Which day?", where: "Where's the car?", you: "You and the car", pay: "Deposit" };
+  const HEADS = { day: "Which day?", where: "Where’s the car?", you: "You and the car", pay: "Deposit" };
 
   function depth() { return (history.state && history.state.sheet) || 0; }
   function note(step, instead) {
@@ -783,7 +783,7 @@
       if (city) city.value = choice.city;
       render();
     });
-    const hints = { "On the street": "Fine, if it's legal to park there for three hours and it isn't a red curb.", "Apartment or work lot": "Check that washing a car on site is allowed. Some buildings say no." };
+    const hints = { "On the street": "Fine, if it’s legal to park there for three hours and it isn’t a red curb.", "Apartment or work lot": "Check that washing a car on site is allowed. Some buildings say no." };
     const ask = parkingAsked(), parks = ask ? make("div.field") : null;
     if (ask) {
       parks.append(make("p.legend", ask.label));
@@ -804,7 +804,7 @@
   function youParts() {
     return [heading(HEADS.you), make("div.fields", "", {},
       field("name", "Name", { autocomplete: "name", enterkeyhint: "next" }),
-      field("email", "Email", { type: "email", inputmode: "email", autocomplete: "email", enterkeyhint: "next" }, "We write when we're 20 minutes out, and your receipt goes here."),
+      field("email", "Email", { type: "email", inputmode: "email", autocomplete: "email", enterkeyhint: "next" }, "We write when we’re 20 minutes out, and your receipt goes here."),
       field("phone", "Phone", { type: "tel", autocomplete: "tel", enterkeyhint: "next" }, "So we can reach you at the curb."),
       make("div.pair", "", {}, field("car", "Year, make and model", { autocomplete: "off", enterkeyhint: "next" }), field("color", "Color", { autocomplete: "off", enterkeyhint: "done" }))),
     tick("f-remember", "Remember me on this device, so next time takes one tap.", choice.remember, function (on) { choice.remember = on; if (!on) core.remember("me", null); save(); })];
@@ -837,7 +837,7 @@
     const isPlan = view.mode === "plan", t = totals(), out = [heading(isPlan ? "First month" : choice.credit ? "Check it" : HEADS.pay)];
     if (isPlan) {
       out.push(bill([[plan().name, core.money(t.now)], ["Now", core.money(t.now), "is-now is-sum"]]));
-      out.push(make("div.terms", "", {}, make("p", "The same amount goes on this card every month until you stop the plan."), make("p", "Each month's washes are booked in that month. Unused washes don't carry over.")));
+      out.push(make("div.terms", "", {}, make("p", "The same amount goes on this card every month until you stop the plan."), make("p", "Each month’s washes are booked in that month. Unused washes don’t carry over.")));
     } else if (!t.ok) {
       out.push(make("p.why.is-wrong", t.says));
       return out;
@@ -850,7 +850,7 @@
         t.gift ? ["Gift card", "\u2212" + core.money(t.gift)] : null,
         [t.gift && !t.now ? "Now" : "Deposit, now", core.money(t.now), "is-now"],
         ["When the car is done", core.money(t.later)]])));
-      if (choice.credit) out.push(make("div.terms", "", {}, make("p", "This uses one wash of the month you've paid for."), make("p", "If it rains, we move you free.")));
+      if (choice.credit) out.push(make("div.terms", "", {}, make("p", "This uses one wash of the month you’ve paid for."), make("p", "If it rains, we move you free.")));
       else {
         out.push(make("div.terms", "", {}, make("p", t.now ? core.money(t.now) + " now holds your time and comes off the total." + (t.later ? " The rest is charged to the same card when the car is done. You pick the tip then." : "")
           : t.later ? "Your gift card pays the deposit. " + (t.needsCard ? "The rest is charged to your card when the car is done." : "You pay the rest when the car is done.") : "Your gift card pays for all of it. Nothing is due when the car is done."), make("p", "If it rains, we move you free.")));
@@ -932,7 +932,7 @@
       pick.append(make("b", DAYS[dow(date)].slice(0, 3) + " " + short(date)), make("span", arrival(slot)));
       list.append(pick);
     });
-    return [make("h3", "That time just went.", { tabIndex: -1 }), make("p.why", view.takenSays ? view.takenSays : view.taken.length ? "These are the next three. Nothing was charged." : "Nothing was charged. Pick another day and we'll keep the rest filled in."), list,
+    return [make("h3", "That time just went.", { tabIndex: -1 }), make("p.why", view.takenSays ? view.takenSays : view.taken.length ? "These are the next three. Nothing was charged." : "Nothing was charged. Pick another day and we’ll keep the rest filled in."), list,
       button("link", "See another day", "taken-day", function () { goTo("day"); })];
   }
 
@@ -940,21 +940,21 @@
 
   function doneParts() {
     const done = view.done, b = done.booking, note = Bits.preview();
-    const waiting = done.waiting ? make("p.why", "Your payment is still going through. We email you as soon as it's done.") : null;
+    const waiting = done.waiting ? make("p.why", "Your payment is still going through. We email you as soon as it’s done.") : null;
     if (!b) {
       const link = done.link;
       return [note, make("h3", "Your plan has started.", { tabIndex: -1 }), waiting, make("p.lead", "Now pick your first wash."),
-        link === undefined ? make("p.why", "One moment") : view.me ? make("a.go-on", "Pick a day", { href: "account.html" }) : make("p.why", "We emailed you a link so we know it's you."),
+        link === undefined ? make("p.why", "One moment") : view.me ? make("a.go-on", "Pick a day", { href: "account.html" }) : make("p.why", "We emailed you a link so we know it’s you."),
         link ? mailed("In the real one this comes by email.", [["Open it here", link]]) : null];
     }
     const line = b.lines[0], later = b.due;
-    return [note, make("h3", "We'll see you " + DAYS[dow(done.date)] + ".", { tabIndex: -1 }), waiting,
+    return [note, make("h3", "We’ll see you " + DAYS[dow(done.date)] + ".", { tabIndex: -1 }), waiting,
       make("p.lead", short(done.date) + ". We arrive between " + arrival(b).replace(" to ", " and ") + "."),
       stop(b, b.quote.minutes),
       bill([[[lineName(line)].concat(line.options.map(function (one) { return one.name; })).join(", "), core.money(b.quote.totalCents)],
         b.quote.giftCents ? ["Gift card", "\u2212" + core.money(b.quote.giftCents)] : null, b.quote.creditCents ? ["On your plan", "\u2212" + core.money(b.quote.creditCents)] : null,
-        ["Paid", core.money(b.paid), "is-sum"], later ? ["When it's done", core.money(later)] : null]),
-      make("div.terms", "", {}, make("p", [addressWords(b.address), carWords(b.vehicle)].filter(Boolean).join(". ") + "."), make("p", "We email you when we're 20 minutes out.")),
+        ["Paid", core.money(b.paid), "is-sum"], later ? ["When it’s done", core.money(later)] : null]),
+      make("div.terms", "", {}, make("p", [addressWords(b.address), carWords(b.vehicle)].filter(Boolean).join(". ") + "."), make("p", "We email you when we’re 20 minutes out.")),
       make("div.ways", "", {}, make("a.plain", "Add to calendar", { href: core.ics(b), download: "marea.ics" }), done.link && core.mode !== "demo" ? make("a.plain", "Move or cancel", { href: done.link }) : null),
       done.link ? mailed("In the real one your confirmation comes by email, with a link to move or cancel.", [["Open it here", done.link]]) : null];
   }
@@ -974,14 +974,14 @@
     you: function () {
       const wrong = {}, need = "We need a name and an email for the visit.";
       if (!choice.name.trim()) wrong.name = { says: need };
-      if (!choice.email.trim()) wrong.email = { says: need }; else if (!isEmail(choice.email)) wrong.email = { says: "That email doesn't look right." };
-      if (choice.phone.replace(/\D/g, "").length < 10) wrong.phone = { says: "Leave a number so we can reach you when we're outside." };
+      if (!choice.email.trim()) wrong.email = { says: need }; else if (!isEmail(choice.email)) wrong.email = { says: "That email doesn’t look right." };
+      if (choice.phone.replace(/\D/g, "").length < 10) wrong.phone = { says: "Leave a number so we can reach you when we’re outside." };
       if (!choice.car.trim()) wrong.car = { says: "Which car are we looking for?" };
       return wrong;
     },
     pay: function () {
       const t = totals();
-      return choice.agreed || !(t.now > 0 || t.needsCard) ? {} : { agreed: { says: "Tick this first, so we know you've read it." } };
+      return choice.agreed || !(t.now > 0 || t.needsCard) ? {} : { agreed: { says: "Tick this first, so we know you’ve read it." } };
     }
   };
 
@@ -1003,7 +1003,7 @@
       if (view.step === "pay" && (choice.giftCode || choice.credit)) askTotal().then(render);
       return;
     }
-    if (!online) { view.wrong = { pay: { says: "You're offline, so nothing was sent. Your booking is still filled in." } }; render(); return; }
+    if (!online) { view.wrong = { pay: { says: "You’re offline, so nothing was sent. Your booking is still filled in." } }; render(); return; }
     if (view.paying) confirmPay(); else beginPay();
   }
 
@@ -1128,13 +1128,13 @@
         form.append(make("label", "Your ZIP", { for: "zip-plan" }), input, make("button", "Check", { type: "submit", "data-key": "plan-check" }));
         box.append(make("p", "First, your ZIP. We need to know we can get to you."), form);
         const says = make("div.says", "", { role: "status" });
-        if (found) says.append(make("p", "That's off our route, so we can't offer you a plan."));
+        if (found) says.append(make("p", "That’s off our route, so we can’t offer you a plan."));
         else if (view.planZipWrong) says.append(make("p.is-wrong", "A ZIP is five digits."));
         box.append(says);
         out.push(box);
         return out;
       }
-      out.push(make("p.lead", found.kind === "near" ? "We'd come to you on Saturdays." : choice.zip + " is ours, on " + DAYS[found.day] + "s.", { role: "status" }));
+      out.push(make("p.lead", found.kind === "near" ? "We’d come to you on Saturdays." : choice.zip + " is ours, on " + DAYS[found.day] + "s.", { role: "status" }));
       const picks = sizes().map(function (one) {
         return button("size", one.name, "plan-size-" + one.id, function () { pickJob({ size: one.id }); render(); }, { "aria-checked": String(one.id === choice.size), "aria-label": one.name + ": " + one.desc });
       });
@@ -1303,7 +1303,7 @@
     if (step && STEPS[view.mode].includes(step)) wrong.go = [step === "you" ? "Change your details" : "Change the address", function () { goTo(step); }];
     if (["closed", "too_soon", "too_far"].includes(code)) wrong.go = ["Pick another day", function () { choice.slot = null; goTo("day"); }];
     if (code === "sign_in") { wrong.says = "Booking with your plan needs the link we email you."; wrong.go = ["Email me a link", function () { location.href = "account.html"; }]; }
-    if (code === "no_credit") wrong.says = "This month's wash is used." + (view.me && view.me.plan && view.me.plan.nextBillAt ? " The next one lands on " + short(Bits.dateOf(view.me.plan.nextBillAt)) + "." : "");
+    if (code === "no_credit") wrong.says = "This month’s wash is used." + (view.me && view.me.plan && view.me.plan.nextBillAt ? " The next one lands on " + short(Bits.dateOf(view.me.plan.nextBillAt)) + "." : "");
     view.wrong = { pay: wrong };
     render();
   }
@@ -1328,7 +1328,7 @@
     if (was) endStep();
     lastTry = { key: "", idem: "" };
     const token = result.token || (was && was.started && was.started.token);
-    view.done = { booking: booking, waiting: result.status === "processing", title: booking ? "Booked" : "You're a regular", link: booking && token ? "account.html#m=" + token : booking ? null : undefined, date: booking && Bits.dateOf(booking.start) };
+    view.done = { booking: booking, waiting: result.status === "processing", title: booking ? "Booked" : "You’re a regular", link: booking && token ? "account.html#m=" + token : booking ? null : undefined, date: booking && Bits.dateOf(booking.start) };
     if (choice.remember) core.remember("me", { name: choice.name, email: choice.email, phone: choice.phone, line1: choice.line1, line2: choice.line2, city: choice.city, zip: choice.zip, parking: choice.parking, car: choice.car, color: choice.color }, { personal: true });
     if (booking && !choice.credit) core.remember("usual", { service: choice.service, size: choice.size, options: choice.options, day: choice.day, minutes: minutesOf(choice.slot.start), zip: choice.remember ? choice.zip : "", car: choice.remember ? choice.car : "" }, { personal: choice.remember });
     if (!booking) signInAfterPlan(view.done);
@@ -1474,7 +1474,7 @@
       });
     });
     const today = core.time.parts(core.time.now()).dow, stop = document.querySelector(".stop[data-day=\"" + today + "\"]");
-    if (stop && hoursOn(core.time.today()).length && today !== 6) stop.querySelector(".row").append(make("span.today", "We're here today."));
+    if (stop && hoursOn(core.time.today()).length && today !== 6) stop.querySelector(".row").append(make("span.today", "We’re here today."));
     $("zip").addEventListener("submit", function (event) { event.preventDefault(); checkTop(); });
     $("zip-top").addEventListener("input", function (event) { view.zipWrong = false; typeZip(event, checkTop); });
     $("sheet").addEventListener("cancel", function (event) { event.preventDefault(); shutSheet(); });

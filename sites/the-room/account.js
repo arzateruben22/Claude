@@ -30,7 +30,7 @@
 
   /* Something went wrong while asking. The same question can be asked again. */
   function stuck(error, again) {
-    sheet("One moment more", null, [make("p", { className: "lead" }, error.code === "offline" ? "You're offline. Try again when you're back." : error.message),
+    sheet("One moment more", null, [make("p", { className: "lead" }, error.code === "offline" ? "You’re offline. Try again when you’re back." : error.message),
       make("p", { className: "doors" }, [desk.button("Try again", again, { className: "link" }), desk.phone()])]);
   }
 
@@ -42,7 +42,7 @@
     if (mine !== now) return;
     if (!answer.ok) {
       if (["server", "offline", "rate_limited"].includes(answer.error.code)) return stuck(answer.error, function () { manage(token); });
-      sheet("This link is over", null, [make("p", { className: "lead" }, "It may be too old, or a piece of it is missing. Type your email and we'll send you a new one."), signIn()]);
+      sheet("This link is over", null, [make("p", { className: "lead" }, "It may be too old, or a piece of it is missing. Type your email and we’ll send you a new one."), signIn()]);
       return;
     }
     table = { token: token, answer: answer, step: null };
@@ -79,7 +79,7 @@
     words = words || table.words; table.words = null;
     const when = desk.dayName(desk.dateOf(booking.start)) + " at " + core.time.label(booking.start, "time") + ", " + desk.guests(booking.partySize);
     const past = booking.start < core.time.now(), on = booking.status === "confirmed" && !past;
-    const heads = { pending: "This table isn't held yet", cancelled: "This table is let go", expired: "This table is let go", no_show: "We missed you", arrived: "Good to see you", in_progress: "Good to see you", done: "Thank you for coming" };
+    const heads = { pending: "This table isn’t held yet", cancelled: "This table is let go", expired: "This table is let go", no_show: "We missed you", arrived: "Good to see you", in_progress: "Good to see you", done: "Thank you for coming" };
     const title = heads[booking.status] || (past ? "Your table" : "Your table");
     put(table.title, title);
     document.title = title + ", Damson";
@@ -96,7 +96,7 @@
       const by = quote.policy.cancelBy, held = quote.holdAt === null || quote.holdAt === undefined || quote.holdAt <= core.time.now();
       inner.push(make("div", { className: "next-words" }, desk.lines([
         noCard ? quote.policy.sentences.now : quote.holdCents ? (held ? money(quote.holdCents) + " is held on your card, not charged. When you arrive, we let it go." : desk.holdWords(quote)) : null,
-        by > core.time.now() ? "Cancel free until " + desk.untilWords(by, booking.start) + "." : can.cancel && table.answer.cancelOutcome.feeCents ? "It's inside " + quote.policy.cancelHours + " hours, so canceling now costs " + money(table.answer.cancelOutcome.feeCents) + "." : null,
+        by > core.time.now() ? "Cancel free until " + desk.untilWords(by, booking.start) + "." : can.cancel && table.answer.cancelOutcome.feeCents ? "It’s inside " + quote.policy.cancelHours + " hours, so canceling now costs " + money(table.answer.cancelOutcome.feeCents) + "." : null,
         booking.answers && booking.answers.note ? "Your note: " + booking.answers.note : null
       ])));
       if (noCard) inner.push(desk.button("Add my card", function () { step("card"); }, { className: "hold add" }));
@@ -111,7 +111,7 @@
       ]));
       if (!can.move) inner.push(make("p", { className: "small" }, ["To move it now, call ", desk.phone(""), "."]));
     } else {
-      const last = { pending: "The hold wasn't finished, so nothing is held on your card.", expired: "The hold wasn't finished in time. Nothing was held.", no_show: "You had this table, and we kept it for you." }[booking.status];
+      const last = { pending: "The hold wasn’t finished, so nothing is held on your card.", expired: "The hold wasn’t finished in time. Nothing was held.", no_show: "You had this table, and we kept it for you." }[booking.status];
       inner.push(make("div", { className: "next-words" }, desk.lines([last, booking.paid && !words ? money(booking.paid) + " was taken from your card." : null])));
       inner.push(make("p", { className: "doors" }, desk.anchor(booking.status === "done" ? "Book this table again" : "Book a table", "index.html", {
         onclick: function () { keepAgain(booking); }
@@ -125,7 +125,7 @@
   function cancelStep(booking, spot) {
     const out = table.answer.cancelOutcome, hours = booking.quote.policy.cancelHours, name = spot.name.toLowerCase();
     const said = out.free ? "Cancel now and " + (out.releaseHold ? "the hold comes off." : "no hold is placed.") + " Nothing is taken."
-      : out.fromHoldCents ? "It's inside " + hours + " hours. Canceling now takes " + money(out.fromHoldCents) + " from the hold." : "It's inside " + hours + " hours. " + out.sentence;
+      : out.fromHoldCents ? "It’s inside " + hours + " hours. Canceling now takes " + money(out.fromHoldCents) + " from the hold." : "It’s inside " + hours + " hours. " + out.sentence;
     const wrong = make("p", { className: "wrong", role: "alert", hidden: true });
     return [make("h2", {}, "Cancel " + name + "?"), make("p", { className: "lead" }, said), wrong, make("div", { className: "two" }, [
       desk.button(out.free ? "Cancel " + name : "Cancel, and pay " + money(out.feeCents), async function () {
@@ -133,7 +133,7 @@
         if (!answer) return;
         if (!answer.ok) { wrong.hidden = false; return put(wrong, answer.error.message); }
         const after = answer.outcome || {};
-        over(Object.assign({}, table.answer, { booking: answer.booking, can: {} }), after.feeCents ? "It's canceled. " + money(after.feeCents) + " was taken" + (after.fromHoldCents ? " from the hold" + (after.fromHoldCents < booking.quote.holdCents ? ", and the rest came off." : ".") : ".") : "It's canceled. " + (after.releaseHold ? "The hold came off. " : "") + "Nothing was taken.");
+        over(Object.assign({}, table.answer, { booking: answer.booking, can: {} }), after.feeCents ? "It’s canceled. " + money(after.feeCents) + " was taken" + (after.fromHoldCents ? " from the hold" + (after.fromHoldCents < booking.quote.holdCents ? ", and the rest came off." : ".") : ".") : "It’s canceled. " + (after.releaseHold ? "The hold came off. " : "") + "Nothing was taken.");
       }, { className: "hold" }),
       desk.button("Keep my table", back, { className: "line-button" })
     ])];
@@ -153,7 +153,7 @@
             none ? desk.anchor("See other times", "index.html#m=" + table.token) : desk.phone()]);
         }
         const spot = desk.tableOf(answer.booking.resourceId), is = answer.booking.quote.holdCents, was = booking.quote.holdCents;
-        await again("You're " + desk.guests(n) + " now" + (spot.id !== booking.resourceId ? ", at " + spot.name.toLowerCase() + ", " + spot.where : "") + "." + (is !== was ? " The hold is " + money(is) + "." : ""));
+        await again("You’re " + desk.guests(n) + " now" + (spot.id !== booking.resourceId ? ", at " + spot.name.toLowerCase() + ", " + spot.where : "") + "." + (is !== was ? " The hold is " + money(is) + "." : ""));
       }, { ariaLabel: desk.guests(n), ariaPressed: String(n === booking.partySize) });
     });
     return [make("h2", {}, "How many of you?"), make("div", { className: "sizes" }, sizes), wrong,
@@ -194,7 +194,7 @@
       if (bad) { put(wrong, "That email looks incomplete."); input.setAttribute("aria-invalid", "true"); return input.focus(); }
       const answer = await desk.working(send, function () { return core.account.link(email); });
       if (!answer) return;
-      if (!answer.ok) { wrong.hidden = false; return put(wrong, answer.error.code === "offline" ? "You're offline. Press the button again when you're back." : answer.error.message); }
+      if (!answer.ok) { wrong.hidden = false; return put(wrong, answer.error.code === "offline" ? "You’re offline. Press the button again when you’re back." : answer.error.message); }
       const done = say("If we know " + email + ", a link is on its way. It works once, for a short while.");
       form.replaceWith(make("div", {}, [done, answer.demoLink ? desk.wouldEmail(answer.demoLink) : null, desk.button("Use another email", function () { find(); }, { className: "link" }), desk.preview()]));
       desk.aim(done);
@@ -239,7 +239,7 @@
     const part = function (title, list, none) { return list.length || none ? make("section", { className: "own-part" }, [make("h2", {}, title), list.length ? make("ul", {}, list) : make("p", {}, none)]) : null; };
     const head = sheet(client.name ? "Hello, " + client.name.split(" ")[0] : "Your page", [
       make("p", { className: "lead" }, client.email),
-      desk.button("Sign out", async function () { await core.account.out(); find("You're signed out."); }, { className: "link" })
+      desk.button("Sign out", async function () { await core.account.out(); find("You’re signed out."); }, { className: "link" })
     ], [
       words ? say(words) : null,
       part("Coming up", coming, "Nothing yet."),
@@ -346,7 +346,7 @@
     history.replaceState({ link: mark }, "");
     let words = null;
     if (back && !(back.kept && back.kept.what === "link")) words = back.ok ? "Your card is saved." : back.error && back.error.message;
-    if (mark === "m" && core.recall("word") === "moved") { core.remember("word", null); words = "It's moved. Your hold moved with it."; }
+    if (mark === "m" && core.recall("word") === "moved") { core.remember("word", null); words = "It’s moved. Your hold moved with it."; }
     open(mark === "me" ? null : mark, words);
   })();
 })();

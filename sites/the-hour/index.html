@@ -24,7 +24,7 @@
 <script defer src="app.js"></script>
 </head>
 <body>
-<p class="offline" id="offline" role="status" hidden>You're offline. The times shown may be old, and booking needs a connection.</p>
+<p class="offline" id="offline" role="status" hidden>You’re offline. The times shown may be old, and booking needs a connection.</p>
 <main>
 
 <section class="hour" id="top" aria-labelledby="ask">
@@ -68,7 +68,7 @@
 
 <div class="offer needs-js" id="offer">
 <div class="notice" id="notice" role="status" hidden></div>
-<button type="button" class="main" id="book" aria-disabled="true"><span id="book-words">Checking today's times</span> <span id="book-now"></span></button>
+<button type="button" class="main" id="book" aria-disabled="true"><span id="book-words">Checking today’s times</span> <span id="book-now"></span></button>
 <p class="or" id="or"></p>
 <form class="wait" id="wait" novalidate hidden></form>
 <ul class="fits" id="fits"></ul>
@@ -91,7 +91,7 @@
 
 <fieldset class="who" id="who"><legend>With</legend><div class="who-list" id="who-list"></div><p class="hint" id="who-word" role="status"></p></fieldset>
 
-<fieldset class="extras" id="extras"><legend>While the mask is on. These don't add time.</legend><div id="extras-list"></div></fieldset>
+<fieldset class="extras" id="extras"><legend>While the mask is on. These don’t add time.</legend><div id="extras-list"></div></fieldset>
 
 <div class="you" id="you">
 <p class="known" id="known" hidden><span id="known-words"></span> <button type="button" class="link" id="not-me">Not you?</button></p>
@@ -201,8 +201,8 @@
 <ol id="products">
 <li><span class="little" style="--n:0" role="img" aria-label="White cleansing foam"></span><h3>Wash</h3> <p>Makeup and sunscreen off, twice if it needs it.</p></li>
 <li><span class="little" style="--n:1" role="img" aria-label="Drops on a steamed glass"></span><h3>Steam</h3> <p>Five minutes, so the next part hurts less.</p></li>
-<li><span class="little" style="--n:2" role="img" aria-label="Cotton rounds"></span><h3>Extract</h3> <p>By hand, only what's ready.</p></li>
-<li><span class="little" style="--n:3" role="img" aria-label="A pink fruit jelly"></span><h3>Peel</h3> <p>A mild fruit or milk acid. It tingles. Your skin won't flake after.</p></li>
+<li><span class="little" style="--n:2" role="img" aria-label="Cotton rounds"></span><h3>Extract</h3> <p>By hand, only what’s ready.</p></li>
+<li><span class="little" style="--n:3" role="img" aria-label="A pink fruit jelly"></span><h3>Peel</h3> <p>A mild fruit or milk acid. It tingles. Your skin won’t flake after.</p></li>
 <li><span class="little" style="--n:4" role="img" aria-label="Green clay, brushed on"></span><h3>Mask</h3> <p>Clay or gel, whichever you need that day.</p></li>
 <li><span class="little" style="--n:5" role="img" aria-label="Golden oil"></span><h3>Massage</h3> <p>Jaw, temples, neck.</p></li>
 <li><span class="little" style="--n:6" role="img" aria-label="White sunscreen"></span><h3>SPF</h3> <p>Sunscreen, always last.</p></li>
@@ -213,14 +213,14 @@
 <h2 id="first-title">First time</h2>
 <div class="first-list">
 <p><strong>Come as you are.</strong> We take the makeup off and you can put it back on at the mirror by the door.</p>
-<p><strong>Using retinol, tretinoin or acne medicine?</strong> Tell us before a peel. We'll swap it for a mask.</p>
+<p><strong>Using retinol, tretinoin or acne medicine?</strong> Tell us before a peel. We’ll swap it for a mask.</p>
 <p><strong>Will I be red?</strong> After extractions, a little, for an hour or so. After a peel or a massage, no.</p>
-<p><strong>Running late?</strong> Call. If you're more than ten minutes late we shorten it, so the next person gets back on time too.</p>
+<p><strong>Running late?</strong> Call. If you’re more than ten minutes late we shorten it, so the next person gets back on time too.</p>
 </div>
 </section>
 
 <section class="chairs split" id="chairs" aria-labelledby="chairs-title">
-<div><h2 id="chairs-title">Who's at the chairs</h2>
+<div><h2 id="chairs-title">Who’s at the chairs</h2>
 <p>Sample staff for this demo.</p></div>
 <fieldset class="in-on needs-js" id="in-on">
 <legend class="unseen">Show who is in on</legend>
@@ -232,16 +232,16 @@
 <label><input type="radio" name="in-on" value="6"><span>Sat</span></label>
 </fieldset>
 <ul id="people">
-<li data-person="noor"><span class="chair" style="--n:0" role="img" aria-label="Noor's chair, made up"></span>
+<li data-person="noor"><span class="chair" style="--n:0" role="img" aria-label="Noor’s chair, made up"></span>
 <h3>Noor</h3> <p class="does">Extractions.</p> <p class="works">Monday to Friday.</p>
 <button type="button" class="second needs-js" data-with="noor">Book with Noor</button></li>
-<li data-person="beatriz"><span class="chair" style="--n:1" role="img" aria-label="Beatriz's chair, made up"></span>
+<li data-person="beatriz"><span class="chair" style="--n:1" role="img" aria-label="Beatriz’s chair, made up"></span>
 <h3>Beatriz</h3> <p class="does">Peels.</p> <p class="works">Monday to Thursday, and Saturday.</p>
 <button type="button" class="second needs-js" data-with="beatriz">Book with Beatriz</button></li>
-<li data-person="cass"><span class="chair" style="--n:2" role="img" aria-label="Cass's chair, made up"></span>
+<li data-person="cass"><span class="chair" style="--n:2" role="img" aria-label="Cass’s chair, made up"></span>
 <h3>Cass</h3> <p class="does">Face massage.</p> <p class="works">Tuesday to Saturday.</p>
 <button type="button" class="second needs-js" data-with="cass">Book with Cass</button></li>
-<li data-person="tomas"><span class="chair" style="--n:3" role="img" aria-label="Tomas's chair, made up"></span>
+<li data-person="tomas"><span class="chair" style="--n:3" role="img" aria-label="Tomas’s chair, made up"></span>
 <h3>Tomas</h3> <p class="does">Does all of them.</p> <p class="works">Wednesday to Saturday.</p>
 <button type="button" class="second needs-js" data-with="tomas">Book with Tomas</button></li>
 </ul>
@@ -292,7 +292,7 @@
 </ul>
 <div class="terms" id="policies"><h2>Policies</h2>
 <p>A deposit holds the chair: $15, or $25 for the whole hour. It comes off the price.</p>
-<p>Free to cancel until 2 hours before. Booked with less than 2 hours to go, it is free to cancel for 5 minutes. After that, and if you don't show up, the deposit stays with us and nothing more is charged.</p>
+<p>Free to cancel until 2 hours before. Booked with less than 2 hours to go, it is free to cancel for 5 minutes. After that, and if you don’t show up, the deposit stays with us and nothing more is charged.</p>
 <p>You can move a visit up to 1 hour before it starts, twice.</p>
 <p>Prices are whole prices. Tips are at the chair, 18, 20 or 25 percent, or none.</p>
 </div>

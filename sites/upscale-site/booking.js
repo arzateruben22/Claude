@@ -225,7 +225,7 @@
     // ------------------------------------------------------------ when
 
     function when(s) {
-      if (!Cut.canBook()) return [el("p", { class: "block-say" }, "Online booking isn't open yet.")];
+      if (!Cut.canBook()) return [el("p", { class: "block-say" }, "Online booking isn’t open yet.")];
       const lost = choice.taken && choice.taken.length ? choice.taken : null;
       const first = lost ? { ok: true, slots: lost } : ask(key("next"), function () { return core.next(query({ count: 6, scan: 14 })); }, again);
       const parts = [Cut.sampleTimes()];
@@ -249,13 +249,13 @@
       if (!got || !got.ok) return null;
       const slot = got.slots.find(function (one) { return one.start === choice.was; }), name = Cut.at(choice.was);
       return slot ? el("p", { class: "block-again" }, name + " works for this one too.", word("Keep it", "keep", function (event) { pick(slot, event.currentTarget); }, "Keep " + name))
-        : problem(name + " doesn't fit " + (s.short || s.name) + ". Pick another time.");
+        : problem(name + " doesn’t fit " + (s.short || s.name) + ". Pick another time.");
     }
 
     const wait = function (text) { return el("p", { class: "block-say block-wait", role: "status" }, text || "Finding free times"); };
 
     function failed() {
-      return el("div", {}, problem(navigator.onLine === false ? "No signal, so the times didn't load." : "The times didn't load."),
+      return el("div", {}, problem(navigator.onLine === false ? "No signal, so the times didn’t load." : "The times didn’t load."),
         word("Try again", "retry", function () { kept = {}; paint(); }));
     }
 
@@ -318,7 +318,7 @@
         if (free(got.slots).length) return [title, el("div", { class: "times" }, free(got.slots).map(time))];
       } else if (day.reason !== "full") {
         const only = s.only && s.only.days;
-        return [title, el("p", { class: "block-say" }, day.reason === "too_soon" ? "It's too late to book for today." : only && !only.includes(new Date(day.date + "T12:00Z").getUTCDay()) ? "This one isn't offered on a " + name + "." : "Closed on this " + name + ".")];
+        return [title, el("p", { class: "block-say" }, day.reason === "too_soon" ? "It’s too late to book for today." : only && !only.includes(new Date(day.date + "T12:00Z").getUTCDay()) ? "This one isn’t offered on a " + name + "." : "Closed on this " + name + ".")];
       }
       return [title, el("p", { class: "block-say" }, "Every time is taken on this " + name + "."), moving ? null : waiting(s, day.date, name)].filter(Boolean);
     }
@@ -337,7 +337,7 @@
         const answer = await core.wait.join({ lines: [{ id: s.id }], date: date, client: { name: person.name.trim(), email: person.email.trim() }, idem: idem });
         button.disabled = false;
         if (!answer.ok) return markField(form, answer.error) || say.replaceChildren(problem(answer.error.message));
-        form.replaceChildren(el("p", { class: "block-say", role: "status" }, "You're on the list. We'll email you if a time opens on " + name + "."),
+        form.replaceChildren(el("p", { class: "block-say", role: "status" }, "You’re on the list. We’ll email you if a time opens on " + name + "."),
           core.mode === "demo" ? el("p", { class: "aside" }, PREVIEW + " In the real one the email has a link to your place on the list.") : "",
           core.mode === "demo" ? el("a", { class: "word", href: core.shop.links.manage + "#w=" + answer.token }, "Open it here") : "");
       });
@@ -383,7 +383,7 @@
       const saved = function () { return cards.length > 0 && person.card !== "new"; };
       // Only the last button says that it pays and books.
       const name = function () { button.textContent = !pays ? "Book it" : quote.dueNowCents ? (saved() ? "Pay " + core.money(quote.dueNowCents) + " and book" : "Next: the " + core.money(quote.dueNowCents) + " deposit") : saved() ? "Book it" : "Next: your card"; };
-      const words = quote.totalCents ? [quote.policy.sentences.now, quote.policy.sentences.later, quote.policy.sentences.cancel].filter(Boolean) : ["It's free. No card needed."];
+      const words = quote.totalCents ? [quote.policy.sentences.now, quote.policy.sentences.later, quote.policy.sentences.cancel].filter(Boolean) : ["It’s free. No card needed."];
       const form = el("form", { class: "fields", novalidate: true },
         p ? el("div", { class: "picked" }, Cut.picture(p, "64px", { alt: "" }),
           el("p", {}, "You picked " + p.look + ", number " + Cut.frameNumber(p)),
@@ -545,7 +545,7 @@
       const on = ["confirmed", "arrived"].includes(b.status), p = choice.photo && Cut.photo(choice.photo);
       return [
         el("div", { class: "booked", "data-booked": true, tabindex: -1 },
-          el("h3", { class: "coming-title" }, on ? "You're booked" : b.status === "pending" ? "Your payment is still going through" : "This one is canceled",
+          el("h3", { class: "coming-title" }, on ? "You’re booked" : b.status === "pending" ? "Your payment is still going through" : "This one is canceled",
             el("span", { class: "unseen" }, ". " + core.time.label(b.start, "full"))),
           on ? Cut.when(b) : el("p", { class: "coming-old" }, Cut.onOneLine(b.start)),
           Cut.facts(b, on ? Cut.owed(b) : ""),
@@ -554,7 +554,7 @@
             el("a", { class: "word", href: core.shop.links.manage + "#m=" + choice.token }, "Move or cancel"),
             el("a", { class: "word", href: core.ics(b), download: "upscale-" + b.ref + ".ics" }, "Add to calendar"),
             el("a", { class: "word", href: core.shop.links.account }, "Your cuts")) : null,
-          el("p", { class: "booked-mail" }, on ? "We'll email you the details. This phone keeps it too: it is at the top of the page." : b.status === "pending" ? "We'll email you as soon as it is booked." : ""),
+          el("p", { class: "booked-mail" }, on ? "We’ll email you the details. This phone keeps it too: it is at the top of the page." : b.status === "pending" ? "We’ll email you as soon as it is booked." : ""),
           core.mode === "demo" ? el("p", { class: "aside" }, PREVIEW + (on ? " In the real one, \"Move or cancel\" is also the link in the email." : "")) : null),
         el("button", { type: "button", class: "word", "data-key": "close", onclick: page.close }, "Close")
       ];
@@ -651,7 +651,7 @@
   /* Name and email, in words, beside the field. The core checks everything again. */
   function checked(form) {
     const wrong = [["name", person.name.trim(), "Please add your name."],
-      ["email", /^\S+@\S+\.\S+$/.test(person.email.trim()), person.email.trim() ? "That email doesn't look complete." : "Please add your email, so we can send you the details."]]
+      ["email", /^\S+@\S+\.\S+$/.test(person.email.trim()), person.email.trim() ? "That email doesn’t look complete." : "Please add your email, so we can send you the details."]]
       .filter(function (rule) { return !rule[1]; })
       .map(function (rule) { return mark(form.elements[rule[0]], rule[2]); });
     if (wrong.length) wrong[0].focus();

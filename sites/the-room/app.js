@@ -37,7 +37,7 @@
   }
   function whyClosed(date) {
     const everyWeek = core.shop.hours[new Date(dayNumber(date) * 86400000).getUTCDay()] || [];
-    return everyWeek.length ? "We're closed on " + weekday(date) + ", " + calendarDay(date) + "." : "We're closed on " + weekday(date) + "s.";
+    return everyWeek.length ? "We’re closed on " + weekday(date) + ", " + calendarDay(date) + "." : "We’re closed on " + weekday(date) + "s.";
   }
   /* [300, 315, 330, 510] -> [[300, 330], [510, 510]] */
   function runs(list) {
@@ -188,9 +188,9 @@
   function tell(id) {
     const table = tableOf(id), value = known(), seats = table.seats, own = book.mine(choice.date).find(function (one) { return one.table === id; });
     if (!value || value.error) return;
-    const text = own ? "That's yours, at " + clock(own.at) + "." : choice.party > seats.max ? table.name + " seats " + WORDS[seats.max] + "."
+    const text = own ? "That’s yours, at " + clock(own.at) + "." : choice.party > seats.max ? table.name + " seats " + WORDS[seats.max] + "."
       : choice.party < seats.min ? "We keep " + table.name.toLowerCase() + " for " + WORDS[seats.min] + " or more."
-      : value.by[id] ? table.name + " is taken at " + clock(choice.at) + ". It's free at " + runs(value.by[id]).map(spoken).join(", ") + "."
+      : value.by[id] ? table.name + " is taken at " + clock(choice.at) + ". It’s free at " + runs(value.by[id]).map(spoken).join(", ") + "."
       : table.name + " is taken " + (ahead(choice.date) === 0 ? "tonight" : "that night") + ".";
     const why = $("why"), spot = window.Room.spot(table.plan), look = window.Room.view, svg = room.getBoundingClientRect(), box = $("plan").getBoundingClientRect();
     const unit = svg.width / look.w;
@@ -298,7 +298,7 @@
     if (view.open === "party") text = "How many of you?";
     else if (view.open === "days") text = "Which evening?";
     else if (!value) text = "Checking " + when.replace(/^on /, "") + ":";
-    else if (value.error) text = "We couldn't check the tables.";
+    else if (value.error) text = "We couldn’t check the tables.";
     else if (view.said) text = view.said;
     else if (moving) {
       text = "Moving " + tableOf(moving.booking.resourceId).name.toLowerCase() + ", " + desk.whenOf(moving.booking.start) + ".";
@@ -398,7 +398,7 @@
   function drawNone(value, list, after) {
     const day = dayWord(choice.date), many = WORDS[choice.party];
     const first = value.reason === "closed" ? whyClosed(choice.date)
-      : value.reason === "too_soon" ? "We've stopped seating for tonight."
+      : value.reason === "too_soon" ? "We’ve stopped seating for tonight."
       : "Nothing left for " + many + " " + (ahead(choice.date) < 2 ? day : "on " + day) + ".";
     const second = after ? " " + dayName(after.date) + " at " + clockOn(after) + " is the next one." : "";
     const acts = [];
@@ -590,7 +590,7 @@
       put(row.querySelector(".desc"), gone ? "Gone tonight" : item.desc);
     });
     const each = core.money(shop.policy.holdPerGuestCents), hours = shop.policy.cancelHours, how = $("how").children;
-    put(how[0], "We hold " + each + " a guest on your card when you book. It isn't a charge.");
+    put(how[0], "We hold " + each + " a guest on your card when you book. It isn’t a charge.");
     put(how[1], "Cancel free until " + hours + " hours before. After that, or if nobody comes, we take the " + each + " a guest.");
     const today = core.time.today(), dow = new Date(dayNumber(today) * 86400000).getUTCDay();
     window.CoreEngine.week(shop).forEach(function (day) {
@@ -777,7 +777,7 @@
     const value = await ask(choice.party, choice.date);
     if (value.reason === "too_soon") {
       const after = await nextOpen(choice.party, choice.date);
-      if (after && !choice.by) { choice.date = after.date; view.said = "We've stopped seating for tonight. " + dayName(after.date) + ":"; }
+      if (after && !choice.by) { choice.date = after.date; view.said = "We’ve stopped seating for tonight. " + dayName(after.date) + ":"; }
     }
     settle();
     paint();

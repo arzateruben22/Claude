@@ -79,9 +79,9 @@
   const TEXT = {
     move: "Move it", cancel: "Cancel it", back: "Go back", close: "Close",
     move_yes: "Move it", move_other: "Another time", moved: "Moved. See you {when}.",
-    cancel_title: "Cancel this visit?", cancel_yes: "Cancel it", cancel_no: "Keep it", cancelled: "It's canceled.",
+    cancel_title: "Cancel this visit?", cancel_yes: "Cancel it", cancel_no: "Keep it", cancelled: "It’s canceled.",
     card: "Use another card", forms: "Before you come",
-    broken: "We couldn't reach the shop. Check your connection and try again."
+    broken: "We couldn’t reach the shop. Check your connection and try again."
   };
 
   const part = core.parts.fromLink(box, Object.assign({
@@ -94,14 +94,14 @@
       manage: { text: Object.assign({}, TEXT, { title: "Booked" }) }
     },
     manage: { text: Object.assign({}, TEXT, {
-      title: "You're booked", title_cancelled: "Canceled", title_expired: "Not booked", title_past: "Your visit",
-      due: "At the chair", status_expired: "The deposit wasn't paid in time, so we let the chair go. Nothing was charged.",
+      title: "You’re booked", title_cancelled: "Canceled", title_expired: "Not booked", title_past: "Your visit",
+      due: "At the chair", status_expired: "The deposit wasn’t paid in time, so we let the chair go. Nothing was charged.",
       status_cancelled: "Nothing more to do. The chair is free for someone else.",
       no_link: "Open the link in your confirmation email to see your visit here."
     }) },
     account: {
       text: Object.assign({}, TEXT, {
-        title: "Sign in", signin: "Type the email you booked with. We send you a link, so there's no password.",
+        title: "Sign in", signin: "Type the email you booked with. We send you a link, so there’s no password.",
         change: "Move or cancel", none_upcoming: "Nothing booked right now.", past: "Past and canceled",
         demo_title: "Your link", demo_sent: "In the real one this comes by email. Open it here.",
         demo_none: "Nobody with that email has booked in this demo yet. Book a facial first, then sign in with the same email."
@@ -109,7 +109,7 @@
       onAgain: function (answer) { if (answer.lines[0]) bookAgain(answer.lines[0], null, answer.resourceId); }
     },
     paylink: { text: { title: "Pay {shop}", tip: "Add a tip?", total: "To pay" } },
-    wait: { text: { title: "You're on the list", leave: "Take me off the list" }, onPick: function (slot, wait) { bookAgain(wait.lines[0], slot.start, slot.resourceId); } }
+    wait: { text: { title: "You’re on the list", leave: "Take me off the list" }, onPick: function (slot, wait) { bookAgain(wait.lines[0], slot.start, slot.resourceId); } }
   }, Hour.LOOKS));
 
   // Closing the list of times without moving: the clock goes back to the visit as it is booked.

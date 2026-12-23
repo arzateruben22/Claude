@@ -66,7 +66,7 @@
         return (core.mode === "live" ? problem.message : "Your card was turned down.") + " No money moved, and " + time + " is still yours for "
           + Hour.count(left, "minute") + ". Try it again, or use another card.";
       }
-      if (problem.code === "server" || problem.code === "not_ready") return "We couldn't hear back from the bank. Press it once more. You can't be charged twice.";
+      if (problem.code === "server" || problem.code === "not_ready") return "We couldn’t hear back from the bank. Press it once more. You can’t be charged twice.";
       return problem.message;
     }
 
@@ -98,7 +98,7 @@
 
     list.push(make("p", "strong", "Come as you are. We take the makeup off."));
     list.push(make("p", "", visitWords(line, booking.start, booking.end, booking.resourceName)));
-    list.push(make("p", "", made.processing ? "The bank is still working on the " + core.money(booking.quote.dueNowCents) + ". We'll email you when it's through."
+    list.push(make("p", "", made.processing ? "The bank is still working on the " + core.money(booking.quote.dueNowCents) + ". We’ll email you when it’s through."
       : core.money(booking.paid) + " paid. " + core.money(booking.due) + " at the chair."));
     if (!made.processing) list.push(make("p", "", Hour.termsOf(booking.quote, booking.start, true)));
 

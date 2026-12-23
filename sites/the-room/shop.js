@@ -103,7 +103,7 @@
       service: "A 20 percent service charge is added for parties of six.",
       bar: "Six stools for walk-ins. You can order the whole menu there. Come at 5 or after 9 for the best chance.",
       groups: "Seven to fourteen people take the back half of the room, Tuesday to Thursday.",
-      gift: "Good for dinner, any night. It doesn't expire.",
+      gift: "Good for dinner, any night. It doesn’t expire.",
       parking: "The lot behind us is free after 5."
     },
 

@@ -93,7 +93,7 @@
   /* An answer that is not what was hoped for, with the way on. */
   function problem(error, retry) {
     const code = error.code, off = code === "server" && navigator.onLine === false;
-    const title = off ? "You're offline" : code === "expired" ? "That link has ended" : ["not_found", "gift_invalid"].includes(code) ? "We can't find that" : code === "rate_limited" ? "One moment" : "That didn't get through";
+    const title = off ? "You’re offline" : code === "expired" ? "That link has ended" : ["not_found", "gift_invalid"].includes(code) ? "We can’t find that" : code === "rate_limited" ? "One moment" : "That didn’t get through";
     const words = off ? "Your bookings need a connection. Nothing has changed." : code === "server" ? "Nothing has changed. Try again, or text us." : error.message;
     const parts = [make("p.lead", words)];
     if (["server", "rate_limited"].includes(code) || off) parts.push(button("go-on", "Try again", "retry", retry));
@@ -138,7 +138,7 @@
 
   function visitTitle(b) {
     const day = DAYS[dow(dateOf(b.start))];
-    return { cancelled: "This visit is canceled", expired: "This booking wasn't finished", no_show: "We missed you", done: "All done", pending: "Not finished yet" }[b.status] || (b.start > core.time.now() ? "We'll see you " + day : "Your visit on " + day);
+    return { cancelled: "This visit is canceled", expired: "This booking wasn’t finished", no_show: "We missed you", done: "All done", pending: "Not finished yet" }[b.status] || (b.start > core.time.now() ? "We’ll see you " + day : "Your visit on " + day);
   }
   /* What a card of that size buys, from the price list. */
   function worth() {
@@ -150,12 +150,12 @@
     const q = b.quote, line = b.lines[0], back = (b.receipts || []).reduce(function (all, one) { return all + (one.refundedCents || 0); }, 0);
     return bill([[[lineName(line)].concat(line.options.map(function (one) { return one.name; })).join(", "), core.money(q.totalCents)],
       q.creditCents ? ["On your plan", "\u2212" + core.money(q.creditCents)] : null, q.giftCents ? ["Gift card", "\u2212" + core.money(q.giftCents)] : null,
-      ["Paid", core.money(b.paid + back), "is-sum"], back ? ["Refunded", "\u2212" + core.money(back)] : null, b.due > 0 && ["confirmed", "arrived", "started", "done"].includes(b.status) ? ["When it's done", core.money(b.due)] : null]);
+      ["Paid", core.money(b.paid + back), "is-sum"], back ? ["Refunded", "\u2212" + core.money(back)] : null, b.due > 0 && ["confirmed", "arrived", "started", "done"].includes(b.status) ? ["When it’s done", core.money(b.due)] : null]);
   }
   /* What cancelling does, said before it is done. */
   function cancelWords(o) {
     if (o.free && o.refundCents > 0) return "Your " + core.money(o.refundCents) + " goes back to your card. Banks usually take 5 to 10 days to show it.";
-    if (!o.free && !o.chargeCents && o.fromDepositCents > 0) return "It's inside 24 hours, so the " + core.money(o.fromDepositCents) + " deposit stays with us.";
+    if (!o.free && !o.chargeCents && o.fromDepositCents > 0) return "It’s inside 24 hours, so the " + core.money(o.fromDepositCents) + " deposit stays with us.";
     if (o.returnCredit) return "The wash goes back on your plan, to use on another day this month.";
     return o.sentence;
   }
@@ -173,13 +173,13 @@
     const parts = [], q = b.quote;
     if (coming || b.status === "pending") parts.push(make("p.lead", short(dateOf(b.start)) + ". We arrive between " + arrival(b).replace(" to ", " and ") + "."), stop(b, q.minutes));
     else parts.push(make("p.lead", when(b.start) + ", " + arrival(b) + "."));
-    parts.push(visitBill(b), make("div.terms", "", {}, make("p", [addressWords(b.address), carWords(b.vehicle)].filter(Boolean).join(". ") + "."), coming ? make("p", "We email you when we're 20 minutes out. If it rains, we move you free.") : null));
+    parts.push(visitBill(b), make("div.terms", "", {}, make("p", [addressWords(b.address), carWords(b.vehicle)].filter(Boolean).join(". ") + "."), coming ? make("p", "We email you when we’re 20 minutes out. If it rains, we move you free.") : null));
     const acts = [];
     if (coming && may.move) acts.push(button("go-on", "Move it", "move", function () { step("move"); }));
     if (may.cancel) acts.push(button("plain", "Cancel it", "cancel", function () { step("cancel"); }));
     if (coming) acts.push(make("a.plain", "Add to calendar", { href: core.ics(b), download: "marea.ics" }));
     if (acts.length) parts.push(ways.apply(null, acts));
-    if (coming && !may.move) parts.push(make("p.note", "It's too late to move this one here, or it was moved twice already. Text us and we'll look."));
+    if (coming && !may.move) parts.push(make("p.note", "It’s too late to move this one here, or it was moved twice already. Text us and we’ll look."));
     if (may.card) parts.push(button("link", "Use another card for the rest", "card", function () { step("card"); }));
     if (coming && q.policy.sentences.cancel) parts.push(make("p.note", q.policy.sentences.cancel));
     if (!coming) parts.push(ways(make("a.go-on", "Pick another day", { href: "index.html" })));
@@ -260,7 +260,7 @@
       sure.scrollIntoView({ block: "nearest", behavior: Kit.still() ? "instant" : "smooth" });
     }
     const more = make("div.turn", "", {}, from ? button("link", "Earlier dates", "earlier", function () { typed.movePage = from - 6; draw(); }) : make("span"), open.length > from + 6 ? button("link", "Later dates", "later", function () { typed.movePage = from + 6; draw(); }) : null);
-    return { title: "Move it", parts: [make("p.lead", "Now it's " + when(b.start) + ", " + arrival(b) + "."), group("div.six", "New day", picks), more, place, sure, button("link", "Keep it as it is", "keep", back)],
+    return { title: "Move it", parts: [make("p.lead", "Now it’s " + when(b.start) + ", " + arrival(b) + "."), group("div.six", "New day", picks), more, place, sure, button("link", "Keep it as it is", "keep", back)],
       after: function () { if (typed.moveDate && shown.some(function (one) { return one.date === typed.moveDate; })) choose(typed.moveDate); } };
   }
 
@@ -281,11 +281,11 @@
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       const email = (typed.email || "").trim();
-      wrong = isEmail(email) ? {} : { email: email ? "That email doesn't look right." : "Type the email you booked with." };
+      wrong = isEmail(email) ? {} : { email: email ? "That email doesn’t look right." : "Type the email you booked with." };
       if (wrong.email) { again(); return; }
       const sent = await working(go, function () { return core.account.link(email); });
       if (!sent) return;
-      says.replaceChildren(make("p" + (sent.ok ? "" : ".is-wrong"), sent.ok ? "Look for our email. If you've booked with us under that address, the link is in it." : sent.error.message));
+      says.replaceChildren(make("p" + (sent.ok ? "" : ".is-wrong"), sent.ok ? "Look for our email. If you’ve booked with us under that address, the link is in it." : sent.error.message));
       if (sent.ok && core.mode === "demo") {
         const link = sent.demoLink;
         says.append(link ? mailed("In the real one this comes by email.", [["Open it here", "account.html" + link.slice(link.indexOf("#"))]]) : make("p", "In this demo, only bookings made on this device are found."));
@@ -296,7 +296,7 @@
   }
 
   async function home(now, fresh) {
-    if (!core.account.signedIn()) return linkForm(now.step === "ended" ? "You've been signed out. We can send another link." : null);
+    if (!core.account.signedIn()) return linkForm(now.step === "ended" ? "You’ve been signed out. We can send another link." : null);
     const me = await core.account.me();
     if (!fresh()) return null;
     if (!me.ok) return ["sign_in", "expired"].includes(me.error.code) ? linkForm("That sign-in has ended. We can send another link.") : problem(me.error, draw);
@@ -315,7 +315,7 @@
     if (me.photos.length) parts.push(part("Photos", [photos(me.photos)]));
     if (me.receipts.length) parts.push(receipts(me.receipts));
     parts.push(cars(me), cards(me), details(me));
-    parts.push(ways(button("plain", "Sign out", "out", async function () { await core.account.out(); goPage("home", "You're signed out on this device."); })));
+    parts.push(ways(button("plain", "Sign out", "out", async function () { await core.account.out(); goPage("home", "You’re signed out on this device."); })));
     return { title: "Your bookings", parts: [make("p.who", me.client.name ? me.client.name + ", " + me.client.email : me.client.email)].concat(parts) };
   }
 
@@ -329,7 +329,7 @@
     const line = b.lines[0], money = (b.receipts || []).map(function (one) {
       return core.moneyExact(one.amountCents + (one.tipCents && one.amountCents < one.tipCents ? one.tipCents : 0)) + (one.refundedCents ? ", refunded " + core.moneyExact(one.refundedCents) : "");
     });
-    const row = make("div.past", "", {}, make("h3", when(b.start)), make("p", [lineName(line)].concat(line.options.map(function (one) { return one.name; })).join(", ") + ". " + ({ cancelled: "Canceled.", no_show: "The car wasn't there." }[b.status] || core.money(b.quote.totalCents) + ".")));
+    const row = make("div.past", "", {}, make("h3", when(b.start)), make("p", [lineName(line)].concat(line.options.map(function (one) { return one.name; })).join(", ") + ". " + ({ cancelled: "Canceled.", no_show: "The car wasn’t there." }[b.status] || core.money(b.quote.totalCents) + ".")));
     if (money.length) row.append(make("p", "Paid " + money.join(" and ") + "."));
     (b.visit || []).forEach(function (one) { row.append(make("p", "", {}, make("b", one.label + ": "), String(one.value))); });
     if (b.photos && b.photos.length) row.append(photos(b.photos));
@@ -363,7 +363,7 @@
     const zip = (lastAddress(me) || {}).postal || "";
     const other = function () { hand({ job: { service: plan.serviceId, size: plan.serviceId.split("-").pop(), options: [], credit: true, zip: zip, day: last ? dow(dateOf(last.start)) : dayOf(zip) || undefined } }); };
     const place = make("div.ways", "", {}, button("go-on", last ? "Pick a day" : "Pick your first wash", "wash", other));
-    const whole = part(monthOf(core.time.now()) + "'s wash is ready to book.", [plan.left.period > 1 ? make("p.note", plan.left.period + " washes are left this month.") : null, place, make("p.note", plan.nextBillAt ? "Use it by " + short(dateOf(plan.nextBillAt)) + ". Washes don't carry over." : "Washes don't carry over.")]);
+    const whole = part(monthOf(core.time.now()) + "'s wash is ready to book.", [plan.left.period > 1 ? make("p.note", plan.left.period + " washes are left this month.") : null, place, make("p.note", plan.nextBillAt ? "Use it by " + short(dateOf(plan.nextBillAt)) + ". Washes don’t carry over." : "Washes don’t carry over.")]);
     if (last) likeLastTime(last, plan).then(function (slot) {
       if (!slot) return;
       const date = dateOf(slot.start);
@@ -400,7 +400,7 @@
       const done = await working(go, function () { return core.book.start(args); });
       if (!done) return;
       if (!done.ok) {
-        says.textContent = typeset(done.error.code === "slot_taken" ? "That time just went. Nothing was booked." : done.error.code === "no_credit" ? "This month's wash is used." + (plan.nextBillAt ? " The next one lands on " + short(dateOf(plan.nextBillAt)) + "." : "") : done.error.message);
+        says.textContent = typeset(done.error.code === "slot_taken" ? "That time just went. Nothing was booked." : done.error.code === "no_credit" ? "This month’s wash is used." + (plan.nextBillAt ? " The next one lands on " + short(dateOf(plan.nextBillAt)) + "." : "") : done.error.message);
         if (done.error.code !== "server") typed.idem = null;
         return;
       }
@@ -417,8 +417,8 @@
     const out = [make("p.lead", plan.name + ", " + core.money(plan.priceCents) + " a month.")];
     if (plan.status === "stopping") out.push(make("p.note", "It ends on " + short(dateOf(plan.endsAt)) + ". Until then your washes are yours."));
     else if (plan.nextBillAt) out.push(make("p.note", "Next bill " + short(dateOf(plan.nextBillAt)) + ", " + core.money(plan.nextBillCents) + (plan.nextPlan ? ", for " + plan.nextPlan.name.toLowerCase().replace("suv", "SUV").replace("xl", "XL") : "") + (plan.card ? ", on " + pickCard(plan.card) : "") + "."));
-    if (plan.left.period === 0) out.push(make("p.note", "This month's wash is used or booked." + (plan.nextBillAt ? " The next one lands on " + short(dateOf(plan.nextBillAt)) + "." : "")));
-    if (plan.status === "past_due") out.push(make("p.is-wrong", "The last bill didn't go through. Change the card and we'll try again."));
+    if (plan.left.period === 0) out.push(make("p.note", "This month’s wash is used or booked." + (plan.nextBillAt ? " The next one lands on " + short(dateOf(plan.nextBillAt)) + "." : "")));
+    if (plan.status === "past_due") out.push(make("p.is-wrong", "The last bill didn’t go through. Change the card and we’ll try again."));
     if (plan.status !== "stopping") out.push(ways(button("plain", "Change plan", "plan-change", function () { step("plan-change", { plan: plan.id }); }), button("plain", "Change card", "plan-card", function () { step("plan-card", { plan: plan.id }); }), button("plain", "Stop the plan", "plan-stop", function () { step("plan-stop", { plan: plan.id }); })));
     return part("Regulars", out);
   }
@@ -442,7 +442,7 @@
       const box = pay("Save this card", made.payment, { page: { page: "home", step: "" } }, function () { goPage("home", "Your plan is billed to the new card from now on."); });
       return { title: "Change card", parts: [make("p.note", "Nothing is charged now. The next bill goes on this card."), box], after: box.begin };
     }
-    if (name === "plan-stop") return { title: "Stop the plan?", parts: [make("p.lead", "No more bills." + (plan.nextBillAt ? " What you've paid for is yours until " + short(dateOf(plan.nextBillAt)) + "." : "")), ways(button("go-on", "Keep it", "keep", back), run("Stop the plan", "plain", function () { return core.account.stopPlan({ id: plan.id }); }, "Your plan is stopped.")), says] };
+    if (name === "plan-stop") return { title: "Stop the plan?", parts: [make("p.lead", "No more bills." + (plan.nextBillAt ? " What you’ve paid for is yours until " + short(dateOf(plan.nextBillAt)) + "." : "")), ways(button("go-on", "Keep it", "keep", back), run("Stop the plan", "plain", function () { return core.account.stopPlan({ id: plan.id }); }, "Your plan is stopped.")), says] };
     const others = core.shop.plans.map(function (one) {
       const mine = one.id === (plan.nextPlan ? plan.nextPlan.planId : plan.planId);
       return make("li", "", {}, make("span", one.name), make("b", core.money(one.priceCents)), mine ? make("span", "Yours") : run("Change", "plain", function () { return core.account.changePlan({ planId: one.id, id: plan.id }); }, "Changed. It starts with your next bill."));
@@ -473,7 +473,7 @@
   function cards(me) {
     return part("Your cards", [me.cards.length ? make.apply(null, ["ul.rows", "", {}].concat(me.cards.map(function (one) {
       return row(pickCard(one), one.expired ? "Expired" : "Good until " + one.expMonth + "/" + String(one.expYear).slice(-2), "Remove", "Remove it?", function () { return core.account.forgetCard(one.id); });
-    }))) : make("p.note", "A card you pay with while you're signed in is kept here, at the payment company. We never see the number.")]);
+    }))) : make("p.note", "A card you pay with while you’re signed in is kept here, at the payment company. We never see the number.")]);
   }
   /* The address they saved, or the one of their last visit. */
   function lastAddress(me) { const last = me.upcoming.concat(me.past)[0]; return me.client.address || (last && last.address) || null; }
@@ -504,7 +504,7 @@
       if ((t.line1 || "").trim()) out.address = { line1: t.line1.trim(), line2: (t.line2 || "").trim() || undefined, city: (t.city || "").trim() || undefined, region: "CA", postal: digits(t.zip || "") || undefined, note: (t.note || "").trim() || undefined };
       return core.account.save(out);
     }, "Saved. The next booking starts with these.");
-    return { title: "Your details", parts: [make("p.note", "Visits you've already booked keep the address they have. Text us to change one."), form] };
+    return { title: "Your details", parts: [make("p.note", "Visits you’ve already booked keep the address they have. Text us to change one."), form] };
   }
   function carStep() {
     const says = make("p.is-wrong", "", { role: "alert" }), go = make("button.go-on", "Save", { type: "submit", "data-key": "save" });
@@ -526,7 +526,7 @@
     const token = core.token("p"), found = token ? await core.pay.link(token) : { ok: false, error: { code: "not_found", message: "This page opens from the link in your email." } };
     if (!fresh()) return null;
     if (!found.ok) return problem(found.error, draw);
-    if (found.paid) return { title: "It's paid", parts: [Bits.preview(), make("p.lead", (landed || found.message) + ""), bill([["Paid", core.money(found.payment.amountCents), "is-sum"], found.payment.tipCents ? ["Of that, tip", core.money(found.payment.tipCents)] : null]), ways(button("go-on", "See your bookings", "home", function () { goPage("home"); })), textUs()] };
+    if (found.paid) return { title: "It’s paid", parts: [Bits.preview(), make("p.lead", (landed || found.message) + ""), bill([["Paid", core.money(found.payment.amountCents), "is-sum"], found.payment.tipCents ? ["Of that, tip", core.money(found.payment.tipCents)] : null]), ways(button("go-on", "See your bookings", "home", function () { goPage("home"); })), textUs()] };
     const base = found.payment.amountCents - found.payment.tipCents, tips = found.tips, terms = Object.values(found.sentences || {}).filter(Boolean);
     const parts = [bill(found.summary.map(function (one) { return [one.label, core.money(one.cents)]; }))];
     terms.forEach(function (words) { parts.push(make("p.note", words)); });
@@ -569,7 +569,7 @@
     if (!found.ok) return problem(found.error, draw);
     // The list keeps what was asked for as ids, not as names.
     const w = found.wait, line = w.lines[0], wanted = line.variants || {}, what = core.shop.services.find(function (one) { return one.id === line.id; }), size = SIZES.find(function (one) { return one.id === wanted.size; }), open = ["waiting", "told"].includes(w.status);
-    if (!open) return { title: "You're off the list", parts: [make("p.lead", w.status === "booked" ? "You got a time for " + short(w.date) + "." : "We won't write to you about " + short(w.date) + "."), ways(make("a.go-on", "Pick a day", { href: "index.html" }))] };
+    if (!open) return { title: "You’re off the list", parts: [make("p.lead", w.status === "booked" ? "You got a time for " + short(w.date) + "." : "We won’t write to you about " + short(w.date) + "."), ways(make("a.go-on", "Pick a day", { href: "index.html" }))] };
     const says = make("p.is-wrong", "", { role: "alert" });
     const leave = button("plain", "Take me off the list", "leave", async function () { const done = await working(leave, function () { return core.wait.leave(token); }); if (!done) return; if (done.ok) draw(); else says.textContent = typeset(done.error.message); });
     const list = make("ul");
@@ -581,7 +581,7 @@
       list.append(make("li", "", {}, pick));
     });
     const has = list.children.length > 0;
-    return { title: has ? short(w.date) + " has an opening" : "You're on the list", parts: [
+    return { title: has ? short(w.date) + " has an opening" : "You’re on the list", parts: [
       make("p.lead", has ? "First to book it gets it." : DAYS[dow(w.date)] + ", " + short(w.date) + " is full. We email the first person waiting."), make("p.note", (what ? what.name : "A visit") + (size ? ", " + size.name : "") + "."),
       has ? make("div.times", "", {}, list) : null, ways(has ? null : make("a.go-on", "See other days", { href: "index.html" }), leave), says] };
   }
@@ -601,7 +601,7 @@
         return problem(made.error, draw);
       }
       const box = pay("Pay " + core.money(cents), made.payment, { page: { page: "gift", step: "" }, gift: made.token }, function () { bought(made.token); });
-      return { title: "A gift card, " + core.money(cents), parts: [bill([["For " + typed.toName.trim(), core.money(cents)], [typed.toEmail ? "Emailed " + (typed.day && typed.day > today ? "on " + short(typed.day) : "today") : "You print it or send it on", ""], ["Now", core.money(cents), "is-now is-sum"]]), make("p.note", "Gift cards don't expire."), box], after: box.begin };
+      return { title: "A gift card, " + core.money(cents), parts: [bill([["For " + typed.toName.trim(), core.money(cents)], [typed.toEmail ? "Emailed " + (typed.day && typed.day > today ? "on " + short(typed.day) : "today") : "You print it or send it on", ""], ["Now", core.money(cents), "is-now is-sum"]]), make("p.note", "Gift cards don’t expire."), box], after: box.begin };
     }
     const custom = typed.amount === "other";
     if (typed.amount === undefined) typed.amount = String(rules.amountsCents[1]);
@@ -611,7 +611,7 @@
     const form = make("form.fields", "", { noValidate: true },
       make("div.field", "", {}, make("p.legend", "How much?"), group("div.parks", "Amount", amounts), make("p.hint", worth())),
       custom ? field("other", "Amount in dollars", { inputmode: "decimal" }, "From " + core.money(rules.minCents) + " to " + core.money(rules.maxCents) + ".") : null,
-      field("toName", "Who's it for?", { autocomplete: "off" }), field("toEmail", "Their email", { optional: true, type: "email", inputmode: "email", autocomplete: "off" }, "Leave it empty and we send the card to you, to print or pass on."),
+      field("toName", "Who’s it for?", { autocomplete: "off" }), field("toEmail", "Their email", { optional: true, type: "email", inputmode: "email", autocomplete: "off" }, "Leave it empty and we send the card to you, to print or pass on."),
       field("message", "A few words", { optional: true, tall: true, maxLength: 300 }), field("day", "Send it on", { optional: true, type: "date", min: today }, "Empty means today."),
       field("fromName", "Your name", { autocomplete: "name" }), field("fromEmail", "Your email", { type: "email", inputmode: "email", autocomplete: "email" }, "For the receipt."), go);
     form.addEventListener("submit", function (event) {
@@ -620,10 +620,10 @@
       wrong = {};
       if (!(cents >= rules.minCents && cents <= rules.maxCents)) wrong.other = "Pick an amount from " + core.money(rules.minCents) + " to " + core.money(rules.maxCents) + ".";
       if (!text("toName")) wrong.toName = "Whose name goes on the card?";
-      if (text("toEmail") && !isEmail(text("toEmail"))) wrong.toEmail = "That email doesn't look right.";
+      if (text("toEmail") && !isEmail(text("toEmail"))) wrong.toEmail = "That email doesn’t look right.";
       if (text("day") && text("day") < today) wrong.day = "That day has passed.";
       if (!text("fromName")) wrong.fromName = "Who is it from?";
-      if (!isEmail(text("fromEmail"))) wrong.fromEmail = text("fromEmail") ? "That email doesn't look right." : "We need an email for the receipt.";
+      if (!isEmail(text("fromEmail"))) wrong.fromEmail = text("fromEmail") ? "That email doesn’t look right." : "We need an email for the receipt.";
       if (Object.keys(wrong).length) { again(); return; }
       const args = { amountCents: cents, to: { name: text("toName"), email: text("toEmail") || undefined }, from: { name: text("fromName"), email: text("fromEmail") }, message: text("message") || undefined, design: rules.designs[0].id,
         deliverAt: text("day") > today ? core.time.toMs(text("day"), 9 * 60) : undefined };
@@ -644,7 +644,7 @@
     if (!v) return { title: p.status === "refunded" ? "This card was refunded" : "Not paid yet", parts: [make("p.lead", p.status === "refunded" ? "The money went back to the card you paid with." : "As soon as the payment is through, the card is here."), ways(button("go-on", "Look again", "retry", draw))] };
     if (v.code) return { title: "Your gift card", parts: [Bits.preview(), giftCard(p.quote.totalCents, to, d.from && d.from.name, d.message, v.shown, v.code), ways(button("go-on", "Print it", "print", function () { window.print(); }), to !== "you" ? make("a.plain", "What " + to + " sees", { href: "#c=" + v.code }) : null), giftUse()] };
     const sent = v.delivered ? "We emailed it to " + to + "." : "We email it to " + to + " on " + short(dateOf(v.deliverAt || core.time.now())) + ".";
-    return { title: v.delivered ? "It's on its way" : "It's set", parts: [Bits.preview(), make("p.lead", sent), bill([["Gift card for " + to, core.money(p.quote.totalCents)], ["Paid", core.money(p.paid), "is-sum"]]),
+    return { title: v.delivered ? "It’s on its way" : "It’s set", parts: [Bits.preview(), make("p.lead", sent), bill([["Gift card for " + to, core.money(p.quote.totalCents)], ["Paid", core.money(p.paid), "is-sum"]]),
       make("p.note", "Its code ends in " + v.hint + ". Only " + to + " gets the whole code. Your receipt is in your email."), ways(make("a.plain", "Back to the week", { href: "index.html" })), textUs()] };
   }
   /* The card itself: the coast road, the amount and the code. This is what gets printed. */
@@ -654,7 +654,7 @@
     card.append(qr);
     return card;
   }
-  function giftUse() { return make("p.note", "Type the code on the last step of a booking, or show it to us at the car. It doesn't expire."); }
+  function giftUse() { return make("p.note", "Type the code on the last step of a booking, or show it to us at the car. It doesn’t expire."); }
 
   async function received(now, fresh) {
     const code = core.token("c"), found = code ? await core.gift.open(code) : { ok: false, error: { code: "gift_invalid", message: "This page opens from the link in your email." } };
@@ -662,7 +662,7 @@
     if (!found.ok) return problem(found.error, draw);
     const left = found.balanceCents;
     return { title: found.from ? "From " + found.from : "Your gift card", parts: [
-      make("p.lead", left > 0 ? "A car wash at your place, on whichever day we're near you." : "This card has been used up."), giftCard(left, found.to || "you", found.from, found.message, found.shown, code),
+      make("p.lead", left > 0 ? "A car wash at your place, on whichever day we’re near you." : "This card has been used up."), giftCard(left, found.to || "you", found.from, found.message, found.shown, code),
       found.works === false && found.why ? make("p.note", found.why) : null,
       left > 0 ? ways(button("go-on", "Use it on a visit", "use", function () { hand({ gift: code }); }), button("plain", "Print it", "print", function () { window.print(); })) : ways(make("a.go-on", "Pick a day", { href: "index.html" })), left > 0 ? giftUse() : null] };
   }

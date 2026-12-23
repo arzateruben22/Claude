@@ -891,7 +891,7 @@ describe("quote: what is due now", () => {
     assert.deepEqual(q.policy.sentences, {
       now: "A $22.50 deposit is charged now.",
       later: "The remaining $22.50 is due at your visit.",
-      cancel: "Free to cancel until Tue, Jan 5 at 2:30 PM. After that the deposit is kept."
+      cancel: "Free to cancel until Tue, Jan 5 at 2:30 PM. After that the $22.50 deposit is kept."
     });
     addsUp(q);
   });
@@ -920,11 +920,11 @@ describe("quote: what is due now", () => {
   test("no time chosen yet: the hours instead of a date", () => {
     const q = good(with_(DEPOSIT), book());
     assert.equal(q.policy.cancelBy, null);
-    assert.equal(q.policy.sentences.cancel, "Free to cancel up to 24 hours before your visit. After that the deposit is kept.");
+    assert.equal(q.policy.sentences.cancel, "Free to cancel up to 24 hours before your visit. After that the $22.50 deposit is kept.");
   });
   test("booked inside the free time: no promise of a date that has passed", () => {
     const q = good(with_(DEPOSIT), at_(NOW + 5 * HOUR));
-    assert.equal(q.policy.sentences.cancel, "Your visit is less than 24 hours away, so it is too late to cancel for free. If you cancel, the deposit is kept.");
+    assert.equal(q.policy.sentences.cancel, "Your visit is less than 24 hours away, so it is too late to cancel for free. If you cancel, the $22.50 deposit is kept.");
   });
   test("card: nothing now", () => {
     const q = good(with_(CARD), at_(THU));
@@ -1008,7 +1008,7 @@ describe("quote: what is due now", () => {
     assert.deepEqual([q.dueNowCents, q.dueLaterCents, q.balanceAt], [4500, 0, null]);
     assert.deepEqual([q.policy.depositCents, q.policy.lateFeeCents], [2250, 2250]); // the fee is still the deposit
     assert.equal(q.policy.sentences.now, "The full $45 is charged now.");
-    assert.match(q.policy.sentences.cancel, /it is too late|After that the deposit is kept/);
+    assert.match(q.policy.sentences.cancel, /it is too late|After that the \$22\.50 deposit is kept/);
   });
   test("balanceHours: a rest too small for a card is taken with the deposit", () => {
     // 4500 with a deposit of 4460 leaves 40 cents, which no card can be charged later.
@@ -2314,7 +2314,7 @@ describe("messages", () => {
     assert.ok(sms.includes("On Sat, Jan 2, $50 is held on it, not charged."), "a text says it too: " + sms);
   });
   test("a deposit that was given back leaves nothing remaining, and the deposit has its amount", () => {
-    const sentences = { later: "The remaining $20 is due at your visit.", cancel: "Free to cancel until Mon, Jan 4 at 2:30 PM. After that the deposit is kept. If you do not come, a $40 no-show fee applies." };
+    const sentences = { later: "The remaining $20 is due at your visit.", cancel: "Free to cancel until Mon, Jan 4 at 2:30 PM. After that the $20 deposit is kept. If you do not come, a $40 no-show fee applies." };
     const text = (sums, away) => E.message("booking_reminder", { policy: { type: "deposit", depositCents: 2000, sentences }, sums, away, now: TUE - 96 * HOUR }, c).text;
     const back = text({ paidCents: 0, leftCents: 4000, laterCents: 2000, totalCents: 4000 });
     assert.ok(back.includes("$40 is due at your visit.") && !back.includes("remaining"), back);
@@ -2329,7 +2329,7 @@ describe("messages", () => {
     assert.equal(E.publicConfig(c).words.visit, "visit");
     const said = good(own, book()).policy.sentences;
     assert.equal(said.later, "The remaining $22.50 is due at your drop-off.");
-    assert.equal(said.cancel, "Free to cancel up to 24 hours before your drop-off. After that the deposit is kept.");
+    assert.equal(said.cancel, "Free to cancel up to 24 hours before your drop-off. After that the $22.50 deposit is kept.");
     for (const name of names.filter((one) => !["thanks", "come_back", "owner_alert"].includes(one))) {
       const m = E.message(name, { ...full, money: [] }, own);
       assert.ok(!/\bvisit\b/i.test(m.subject + m.text + m.sms), name + ": " + m.subject + m.text + m.sms);
@@ -2340,6 +2340,12 @@ describe("messages", () => {
   test("a text message says what is paid, left and held", () => {
     const m = E.message("booking_confirmed", { when: TUE, sums: { paidCents: 2250, leftCents: 2250, heldCents: 0 }, forms: [{ id: "f", name: "Health form" }], links }, c);
     assert.equal(m.sms, "Test Shop: You are booked for Tue, Jan 5 at 2:30 PM. Paid: $22.50. Left to pay: $22.50. Still to fill in before your visit: Health form. Fill in, change or cancel: " + links.manage);
+  });
+  test("a text message has only plain signs, however a shop writes its names", () => {
+    const m = E.message("booking_reminder", { when: TUE, services: ["Men\u2019s cut \u2014 long\u2026"], service: "Men\u2019s cut \u2014 long\u2026", reason: "\u201cAway\u201d", links }, shop({ name: "Rosa\u2019s" }));
+    assert.ok(m.sms.startsWith("Rosa's: "), m.sms);
+    assert.doesNotMatch(m.sms, /[\u2010-\u2026]/, m.sms);
+    assert.match(m.text, /Rosa\u2019s/, "an email keeps them");
   });
   test("an opening: the link to their place on the list, else the site", () => {
     const place = "https://s.test/a#w=T";
@@ -2829,7 +2835,7 @@ describe("a little time to think again", () => {
     const start = NOW + 3 * HOUR;
     assert.equal(by(grace, start).cancelBy, NOW + 30 * MIN);
     assert.equal(by(DEPOSIT, start).cancelBy, start - 24 * HOUR);
-    assert.match(by(grace, start).sentences.cancel, /^Free to cancel until Mon, Jan 4 at 9:30 AM\. After that the deposit is kept\.$/);
+    assert.match(by(grace, start).sentences.cancel, /^Free to cancel until Mon, Jan 4 at 9:30 AM\. After that the \$22\.50 deposit is kept\.$/);
   });
   test("a visit later: the shop's hours are later, so they count", () => assert.equal(by(grace, THU).cancelBy, THU - 24 * HOUR));
   test("never after the visit starts", () => assert.equal(by(grace, NOW + 10 * MIN).cancelBy, NOW + 10 * MIN));

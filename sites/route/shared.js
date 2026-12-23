@@ -134,7 +134,7 @@
       node.setAttribute("aria-disabled", "true");
       node.textContent = "One moment";
       let answer;
-      try { answer = await task(); } catch (error) { answer = { ok: false, error: { code: "server", message: "That didn't get through. Try again, or text us." } }; }
+      try { answer = await task(); } catch (error) { answer = { ok: false, error: { code: "server", message: "That didn’t get through. Try again, or text us." } }; }
       node.removeAttribute("aria-disabled");
       node.textContent = typeset(words);
       return answer;
@@ -158,8 +158,8 @@
     }
     /* A refusal of the payment step in this shop's words. */
     function payWords(error) {
-      if (error.code === "payment_failed" && !error.final) return "That card didn't work, and no money moved. Try it again or use another.";
-      if (error.code === "server" && navigator.onLine === false) return "You're offline, so nothing was sent. Try again when you're back.";
+      if (error.code === "payment_failed" && !error.final) return "That card didn’t work, and no money moved. Try it again or use another.";
+      if (error.code === "server" && navigator.onLine === false) return "You’re offline, so nothing was sent. Try again when you’re back.";
       return error.message;
     }
 

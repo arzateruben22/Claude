@@ -1713,7 +1713,7 @@ test("booked late and moved to a later date: the new date has its own rule, and 
   assert.equal((await rig.ok("manage.get", { token: made.token })).can.move, true, "it could be cancelled for free and booked again");
   const moved = await rig.ok("manage.move", { token: made.token, slot: to(rig, "2027-01-14 14:00") });
   assert.equal(moved.booking.quote.policy.cancelBy, rig.at("2027-01-13 14:00"));
-  assert.equal(moved.booking.quote.policy.sentences.cancel, "Free to cancel until Wed, Jan 13 at 2:00 PM. After that the deposit is kept.");
+  assert.equal(moved.booking.quote.policy.sentences.cancel, "Free to cancel until Wed, Jan 13 at 2:00 PM. After that the $20 deposit is kept.");
   // Back to today after the half hour: today's own rule, and the half hour is over.
   rig.clock.set("2027-01-07 11:40");
   const back = await rig.ok("manage.move", { token: made.token, slot: to(rig, "2027-01-07 16:00") });
@@ -1729,7 +1729,7 @@ test("booked late and moved to another late time: what is left of the half hour 
   rig.clock.set("2027-01-07 11:20");
   const moved = await rig.ok("manage.move", { token: made.token, slot: to(rig, "2027-01-07 13:00") });
   assert.equal(moved.booking.quote.policy.cancelBy, rig.at("2027-01-07 11:30"));
-  assert.equal(moved.booking.quote.policy.sentences.cancel, "Free to cancel until Thu, Jan 7 at 11:30 AM. After that the deposit is kept.");
+  assert.equal(moved.booking.quote.policy.sentences.cancel, "Free to cancel until Thu, Jan 7 at 11:30 AM. After that the $20 deposit is kept.");
   rig.clock.set("2027-01-07 11:31");
   await rig.refused("manage.move", { token: made.token, slot: to(rig, "2027-01-14 14:00") }, "not_allowed");
   assert.equal((await rig.ok("manage.cancel", { token: made.token })).outcome.feeCents, 2000);
@@ -1751,7 +1751,7 @@ test("moved closer by the shop, a customer keeps the time to cancel they had agr
   assert.equal((await rig.ok("manage.get", { token: made.token })).cancelOutcome.feeCents, 0);
   const far = await move("2027-01-15 14:00");
   assert.equal(far.cancelBy, rig.at("2027-01-14 14:00"));
-  assert.equal(far.sentences.cancel, "Free to cancel until Thu, Jan 14 at 2:00 PM. After that the deposit is kept.");
+  assert.equal(far.sentences.cancel, "Free to cancel until Thu, Jan 14 at 2:00 PM. After that the $20 deposit is kept.");
   // Closer, but the old moment is still before the visit: that one holds.
   const near = await move("2027-01-14 18:00");
   assert.equal(near.cancelBy, rig.at("2027-01-14 14:00"));
@@ -2270,7 +2270,7 @@ test("a pay link: confirmed at once, no fee until it is paid, the terms after", 
   const seen = await rig.ok("manage.get", { token: made.token });
   assert.deepEqual([seen.booking.paid, seen.booking.due, seen.booking.quote.policy.lateFeeCents], [0, 4000, 0]);
   assert.ok(seen.booking.quote.policy.sentences.now.includes("$20 is due now"));
-  assert.ok(seen.booking.quote.policy.sentences.cancel.includes("the deposit is kept"), "the terms they would agree to");
+  assert.ok(seen.booking.quote.policy.sentences.cancel.includes("deposit is kept"), "the terms they would agree to");
   noPrivate(seen.booking);
   noPrivate(made.quote.policy);
   assert.equal(seen.can.card, false, "they pay the link instead");

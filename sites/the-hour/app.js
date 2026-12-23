@@ -279,7 +279,7 @@
     put($("book-words"), offline ? "Offline"
       : slot ? "Book " + clockTime(slot.start) + " " + dayWord(slot.start)
       : view.state === "error" ? "No times to show" : view.state === "none" ? "None this week"
-      : view.state === "full" ? "Pick another day" : "Checking today's times");
+      : view.state === "full" ? "Pick another day" : "Checking today’s times");
     put($("book-now"), slot && quote.ok && !offline ? core.money(quote.dueNowCents) + " now" : "");
     book.hidden = view.state === "none" || view.state === "error";
 
@@ -319,7 +319,7 @@
     const lines = [];
     let more = null;
     if (view.state === "error") {
-      lines.push("We couldn't check today's times.");
+      lines.push("We couldn’t check today’s times.");
       more = ["Try again", function () { tries += 1; refresh(); }];
     } else if (slot && gone) {
       lines.push(clockTime(gone) + " just went. This is the next opening.");
@@ -329,13 +329,13 @@
       const open = core.open(), at = dayWord(slot.start);
       const when = "The first opening " + (at === "tomorrow" ? at : "is " + at) + (at === "tomorrow" ? " is " : " at ") + clockTime(slot.start) + ".";
       if (view.todayReason === "full") {
-        lines.push("Today's full. " + when);
+        lines.push("Today’s full. " + when);
         more = ["Tell me if today opens up", function () { openWait(core.time.today()); }];
       } else if (view.todayReason === "closed" || !open.open) {
         const opens = open.next && !open.open ? open.next : slot.start;
         const day = dayWord(opens);
         lines.push("Closed until " + clockTime(opens).replace(":00", "") + (day === "tomorrow" || day === "today" ? " " + day : " on " + day) + ".");
-      } else lines.push("That's the last of today. " + when);
+      } else lines.push("That’s the last of today. " + when);
     }
     const key = JSON.stringify([lines, more && more[0]]);
     if (key === saidKey) return;
@@ -350,12 +350,12 @@
   /* The time they picked does not go with what they changed since. */
   function missedWords(view) {
     const time = clockTime(view.slot.start);
-    if (choice.who) return person(choice.who).name + " isn't free at " + clockTime(choice.start) + ". The next time with " + person(choice.who).name + " is " + time + ".";
+    if (choice.who) return person(choice.who).name + " isn’t free at " + clockTime(choice.start) + ". The next time with " + person(choice.who).name + " is " + time + ".";
     const shorter = LENGTHS.filter(function (one) { return one < view.service.minutes; }).reverse().find(function (one) {
       const day = peek(dayKey({ id: bestFor(one).id, who: null }, core.time.parts(choice.start).date));
       return day && day.ok && day.slots.some(function (slot) { return slot.start === choice.start; });
     });
-    return "The " + view.service.minutes + "-minute facial doesn't fit " + (view.slot.start > choice.start ? "before " : "after ") + time + "."
+    return "The " + view.service.minutes + "-minute facial doesn’t fit " + (view.slot.start > choice.start ? "before " : "after ") + time + "."
       + (shorter ? " The " + shorter + "-minute one does." : "");
   }
 
@@ -656,7 +656,7 @@
     const heading = name === "Today" || name === "Tomorrow" ? name + ", " + full : full;
     const slots = day && day.ok ? day.slots : [];
     if (!day) put(word, heading);
-    else if (!day.ok) word.replaceChildren("We couldn't check this day. ", linkButton("Try again", function () { tries += 1; refresh(); }));
+    else if (!day.ok) word.replaceChildren("We couldn’t check this day. ", linkButton("Try again", function () { tries += 1; refresh(); }));
     else if (slots.length) put(word, heading);
     else if (day.reason === "closed") put(word, heading + ". Closed.");
     else {
@@ -699,10 +699,10 @@
       input.value = one ? one.id : "";
       input.checked = choice.who === (one ? one.id : null);
       input.disabled = off && !input.checked;
-      put(label.children[2], one ? one.name + (off ? ", off " + (daysAway(noonOf(date)) ? LONG_DAYS[dow] + "s" : "today") : "") : "Whoever's free");
+      put(label.children[2], one ? one.name + (off ? ", off " + (daysAway(noonOf(date)) ? LONG_DAYS[dow] + "s" : "today") : "") : "Whoever’s free");
     });
     put($("who-word"), view.missed && choice.who ? missedWords(view)
-      : !choice.who && view.slot && person(view.slot.resourceId) ? "At " + clockTime(view.slot.start) + " that's " + person(view.slot.resourceId).name + "." : "");
+      : !choice.who && view.slot && person(view.slot.resourceId) ? "At " + clockTime(view.slot.start) + " that’s " + person(view.slot.resourceId).name + "." : "");
   }
 
   function renderSum(view) {
@@ -797,7 +797,7 @@
       });
       send.removeAttribute("aria-disabled");
       if (!answer.ok) return wrong(error, answer.error.message);
-      const done = make("p", "wait-done", "You're on the list. We'll email you if " + word + " opens up.");
+      const done = make("p", "wait-done", "You’re on the list. We’ll email you if " + word + " opens up.");
       done.tabIndex = -1;
       form.replaceChildren(done);
       const mail = answer.token && Hour.mailed(core.shop.links.manage + "#w=" + answer.token, "In the real one your place on the list comes by email too.");
@@ -1022,7 +1022,7 @@
       attempt = null;
       $("cards-list").lastElementChild.firstElementChild.checked = true;
       wrong(box, (error.code === "needs_action" ? "Your bank wants to hear from you first." : "That card was turned down.") + " No money moved. Press Book it again to pay on the next screen.");
-    } else if (error.code === "server" || !error.message) wrong(box, "We couldn't reach the shop. What you typed is still here. Press Book it again, and it's still one booking.");
+    } else if (error.code === "server" || !error.message) wrong(box, "We couldn’t reach the shop. What you typed is still here. Press Book it again, and it’s still one booking.");
     else wrong(box, error.message, error.code === "rate_limited" ? [Hour.link("tel:" + core.shop.phone, "Call " + core.shop.phoneLabel, "link")] : null);
     $("commit").focus({ preventScroll: true });
     $("commit").scrollIntoView({ block: "nearest" });
@@ -1039,7 +1039,7 @@
     const next = see(choice).slot, went = ran ? "We had to let " + time + " go." : error.code === "slot_taken" ? time + " just went." : error.message;
     if (next && next.start === slot.start && next.resourceId === slot.resourceId) {
       render();
-      wrong($("wrong"), ran ? "The ten minutes ran out, so we let " + time + " go. It's still free: book it again to keep it." : error.message);
+      wrong($("wrong"), ran ? "The ten minutes ran out, so we let " + time + " go. It’s still free: book it again to keep it." : error.message);
     } else if (next) {
       Object.assign(choice, { start: next.start });
       const others = (see(choice).day.slots || []).filter(function (one) { return one.start > next.start; }).filter(function (one, i) { return i % 2 === 1; }).slice(0, 3);

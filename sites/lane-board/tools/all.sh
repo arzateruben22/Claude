@@ -8,7 +8,7 @@ cd "$(dirname "$0")"; V=${1:-python}; mkdir -p full street tiles
   echo "things.py ac full/ac.png 100 48 1"; echo "things.py pipe full/pipe.png 120 48 1"; echo "things.py disc full/disc.png 160 48 1"; echo "things.py palm full/palm.png 60 48 1"
   echo "lanes.py hatch-red street/hatch-red-up.png 26 24 1 90"; echo "lanes.py sedan-white street/sedan-white-up.png 26 24 1 90"
   echo "lanes.py suv-silver street/suv-silver-down.png 26 24 1 -90"; echo "lanes.py sedan-blue street/sedan-blue-down.png 26 24 1 -90"; } | xargs -P 4 -I{} sh -c "$V {}"
-$V glass.py full/glass.png 1680 56 4
+$V shield.py full/glass.png 2240 88 4
 $V wet.py full/wet.png 1380 60 4
 $V lot.py full/lot.png 24 34 4
 $V ground.py tiles && cp tiles/*.webp ../img/

@@ -75,8 +75,8 @@
     const month = mode === "month" && quote;
     byId("sheet-terms").textContent = mode === "gift" ? "It never expires. Any amount left on it stays on it."
       : month ? core.money(quote.totalCents) + " is charged now and every month on this date until you stop. One car, one wash a day. A month already started is not refunded. No sales tax on a car wash."
-      : mode === "book" ? "Good any day we're open. It never expires. Full refund while nobody has used it. No sales tax on a car wash."
-      : "Good any day we're open. It never expires. Full refund until it's used. No sales tax on a car wash.";
+      : mode === "book" ? "Good any day we’re open. It never expires. Full refund while nobody has used it. No sales tax on a car wash."
+      : "Good any day we’re open. It never expires. Full refund until it’s used. No sales tax on a car wash.";
     const pay = byId("sheet-pay");
     pay.disabled = !quote;
     pay.setAttribute("aria-disabled", String(busy));
@@ -365,7 +365,7 @@
         else if (card.ok) setError(field, "That gift card is used up.");
         else if (quote.partial) code = typed;
         else if (card.error.code === "server") setError(field, card.error.message);
-        else setError(field, "We don't know that code.");
+        else setError(field, "We don’t know that code.");
       }
     }
     paint();
@@ -384,7 +384,7 @@
     if (mode === "gift") {
       if (choice.amount === null) need("amount-other", "Any amount from " + core.money(core.shop.gift.minCents) + " to " + core.money(core.shop.gift.maxCents) + ".", function () { return false; });
       need("to-name", "Who is it for?");
-      need("to-email", "That email doesn't look right.", function (value) { return !value || isEmail(value); });
+      need("to-email", "That email doesn’t look right.", function (value) { return !value || isEmail(value); });
       need("to-day", "Pick today or a later day.", function (value) { return !value || value >= core.time.today(); });
     }
     if (mode === "month") {
@@ -400,7 +400,7 @@
       wrong.push(byId("who-name"));
     } else {
       need("who-name", "What name is it under?");
-      need("who-email", email ? "That email doesn't look right." : "We need an email to send the code to.", isEmail);
+      need("who-email", email ? "That email doesn’t look right." : "We need an email to send the code to.", isEmail);
     }
     if (wrong.length) wrong[0].focus();
     return !wrong.length;
@@ -479,7 +479,7 @@
     S.showGlass(true);
     open("wash", null, null);
     requestAnimationFrame(function () { requestAnimationFrame(function () {
-      backToForm(look === "declined" ? "That card was turned down, so you haven't paid yet. Try another one. Your No. 3 is still picked." : "Nothing was charged. Your No. 3 is still picked.", look === "declined");
+      backToForm(look === "declined" ? "That card was turned down, so you haven’t paid yet. Try another one. Your No. 3 is still picked." : "Nothing was charged. Your No. 3 is still picked.", look === "declined");
     }); });
   }
 })();

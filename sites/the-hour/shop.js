@@ -53,8 +53,8 @@ window.SHOP = (function () {
     steps: [
       { id: "wash", name: "Wash", line: "Makeup and sunscreen off, twice if it needs it." },
       { id: "steam", name: "Steam", line: "Five minutes, so the next part hurts less." },
-      { id: "extract", name: "Extract", line: "By hand, only what's ready." },
-      { id: "peel", name: "Peel", line: "A mild fruit or milk acid. It tingles. Your skin won't flake after." },
+      { id: "extract", name: "Extract", line: "By hand, only what’s ready." },
+      { id: "peel", name: "Peel", line: "A mild fruit or milk acid. It tingles. Your skin won’t flake after." },
       { id: "mask", name: "Mask", line: "Clay or gel, whichever you need that day." },
       { id: "massage", name: "Massage", line: "Jaw, temples, neck." },
       { id: "spf", name: "SPF", line: "Sunscreen, always last." }
@@ -100,7 +100,7 @@ window.SHOP = (function () {
       { id: "used", label: "What we used", type: "long", toClient: true },
       { id: "next", label: "Next time", type: "long", toClient: true }
     ],
-    preferences: [{ id: "quiet", label: "I'd rather not talk" }, { id: "no-scent", label: "Fragrance-free products" }],
+    preferences: [{ id: "quiet", label: "I’d rather not talk" }, { id: "no-scent", label: "Fragrance-free products" }],
 
     // The sample clients: what they type (words) and what we wrote after a visit (answers, by field and service). Only the demo reads it.
     seed: { busy: 0.35, clients: 45, gifts: 0, waits: 1,

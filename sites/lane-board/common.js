@@ -118,7 +118,7 @@
     const words = el.textContent;
     let done = false;
     try { await navigator.clipboard.writeText(url ? text + " " + url : text); done = true; } catch (error) { /* said below */ }
-    el.textContent = done ? "Copied. Paste it in a message" : "This browser can't share. Copy the code by hand";
+    el.textContent = done ? "Copied. Paste it in a message" : "This browser can’t share. Copy the code by hand";
     setTimeout(function () { el.textContent = words; }, 4000);
   }
 

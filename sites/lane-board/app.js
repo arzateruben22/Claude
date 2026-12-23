@@ -209,10 +209,10 @@
     const call = build("a", { href: "tel:" + core.shop.phone, text: core.shop.phoneLabel });
     if (how === "empty") return [build("b", { text: "No line. Drive in." })];
     if (how === "closed") return [build("b", {}, opensText().split(/(?<=\.) (?=Opens)/).map(function (part) { return build("span", { text: part + " " }); })), build("p", { text: "You can still buy. Codes are good any day." })].concat(sampleButton());
-    if (how === "paused") return [build("b", { text: "We've stopped for now." }), build("p", {}, ["Codes are good any day. Call ", call, " to ask when we start again."])];
-    if (how === "offline") return [build("b", { text: "You're offline." }), build("p", { text: "Prices still work. The line count and buying need a connection." })];
-    const since = live.at ? "The line count stopped updating at " + clockText(live.at) + "." : "We can't get the line count right now.";
-    return [build("b", { text: since }), build("p", {}, ["Call ", call, " and we'll tell you how long it is."])];
+    if (how === "paused") return [build("b", { text: "We’ve stopped for now." }), build("p", {}, ["Codes are good any day. Call ", call, " to ask when we start again."])];
+    if (how === "offline") return [build("b", { text: "You’re offline." }), build("p", { text: "Prices still work. The line count and buying need a connection." })];
+    const since = live.at ? "The line count stopped updating at " + clockText(live.at) + "." : "We can’t get the line count right now.";
+    return [build("b", { text: since }), build("p", {}, ["Call ", call, " and we’ll tell you how long it is."])];
   }
 
   /* At night a demo has no line to show, so it offers one. */
@@ -293,7 +293,7 @@
     const first = !el.dataset.key;
     el.dataset.key = key;
     if (key === "over") el.replaceChildren("no more ", build("span", { class: "row__min", text: "today" }));
-    else if (out === null) el.replaceChildren(build("span", { class: "row__min", text: "about " + workMinutes(wash, extras) + " min" }), " ", build("small", { text: "once it's your turn" }));
+    else if (out === null) el.replaceChildren(build("span", { class: "row__min", text: "about " + workMinutes(wash, extras) + " min" }), " ", build("small", { text: "once it’s your turn" }));
     else el.replaceChildren("out in about ", build("span", { class: "row__min", text: out + " min" }));
     if (!first && el.animate && !CoreKit.still()) el.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 150, easing: "linear" });
   }
@@ -319,7 +319,7 @@
       row.link.textContent = "Or wash all month for " + core.money(plan(one.id, choice.size).priceCents);
       const over = worksIsOver(one.id);
       row.late.hidden = !over;
-      if (over) row.late.textContent = "Today's last No. 4 went in at " + core.time.label(over, "time").replace(":00", "") + ". Buy one now and use it any day.";
+      if (over) row.late.textContent = "Today’s last No. 4 went in at " + core.time.label(over, "time").replace(":00", "") + ". Buy one now and use it any day.";
     });
     all("[data-size]").forEach(function (input) { input.checked = input.value === choice.size; });
     paintCars();
@@ -469,7 +469,7 @@
   function paintAhead() {
     const saved = minutesSaved();
     byId("ahead-n").textContent = choice.wash ? number(choice.wash) : "";
-    say(byId("ahead-now"), saved >= 3 ? "use the Paid ahead lane. Right now that's about " + saved + " minutes sooner." : "skip the pay window.", true);
+    say(byId("ahead-now"), saved >= 3 ? "use the Paid ahead lane. Right now that’s about " + saved + " minutes sooner." : "skip the pay window.", true);
   }
 
   /* Words to choose from, one picked. Used for the gift amounts and the tip. values: [[value, label], ...] */

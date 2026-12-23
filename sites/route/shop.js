@@ -57,7 +57,7 @@ window.SHOP = {
       groups: [{ id: "seats", name: "Child seats", min: 0, max: 1, options: ["seat-1", "seat-2", "seat-3"] }],
       questions: [{ id: "parking", label: "Where is it parked?", type: "choice", required: true, choices: ["Driveway", "Garage or carport", "On the street", "Apartment or work lot"] }] },
     { id: "deep-interior", name: "Deep Interior", group: "Visits", mode: "appointment", resourceKind: "van",
-      desc: "Seats and carpet shampooed, or leather cleaned and conditioned, vents, cup holders, headliner spots. The outside isn't included.",
+      desc: "Seats and carpet shampooed, or leather cleaned and conditioned, vents, cup holders, headliner spots. The outside isn’t included.",
       includes: ["Seats and carpet shampooed, or leather cleaned and conditioned", "Mats out and cleaned on their own", "Vents and cup holders", "Headliner spots", "Glass inside"],
       minutes: 180, priceCents: 19500, vehicle: true, address: true,
       variants: ["size"], variantAdds: { suv: { addCents: 3500, addMinutes: 30 }, xl: { addCents: 7000, addMinutes: 60 } },

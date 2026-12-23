@@ -19,20 +19,21 @@ def sheet(pictures, name, wide=None):
     s = Image.new('RGBA', (pictures[0].width, pictures[0].height * len(pictures))); [s.paste(i, (0, k * i.height)) for k, i in enumerate(pictures)]; save(s, name); print(name, s.size)
 total = []; size = {'sedan': 'car', 'suv': 'suv', 'van': 'oversize'}
 CARS = 'sedan-white hatch-red suv-black hatch-sky pickup-silver sedan-blue van-white hatch-green suv-silver'.split()      # the order of CARS in common.js
-cars = [tuned(F + n + '.png') for n in CARS]; sheet(cars, 'cars'); sheet(cars, 'cars-s', 302)
-for body, word in size.items():
+ONLY = sys.argv[3] if len(sys.argv) > 3 else None                                                                         # python towebp.py full ../img glass
+if not ONLY: cars = [tuned(F + n + '.png') for n in CARS]; sheet(cars, 'cars'); sheet(cars, 'cars-s', 302)
+for body, word in ({} if ONLY else size).items():
     for way, to in (('up', 'bays'), ('side', 'rows')): sheet([tuned(F + f'{body}-{k}-{way}.png') for k in (1, 2, 3, 4)], to + '-' + word)
 for f in sorted(os.listdir(F)):
-    if not f.endswith('.png'): continue
+    if not f.endswith('.png') or (ONLY and f != ONLY + '.png'): continue
     n = f[:-4]
     if n == 'mine-large': save(tuned(F + f, .72, 24), n)
     elif n.startswith('mine-'): save(tuned(F + f), n)
     elif n in ('gift', 'ac', 'pipe', 'disc'): save(tuned(F + f), n if n == 'gift' else 'roof-' + n)
     elif n == 'palm': save(tuned(F + f, .62, 24), n)
     elif n == 'glass':
-        a = np.asarray(Image.open(F + f).convert('RGB')).astype(np.float32) / 255; gold = ease((a[..., 0] - a[..., 2] - .22) / .25) * ease((a[..., 1] - a[..., 2] - .12) / .2); grey = a.mean(-1, keepdims=True); full = (grey + (a - grey) * 1.16) * np.array((1.045, 1.03, .90)); a = a + (full - a) * gold[..., None]
-        Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(O + 'glass.webp', quality=80, method=6)
+        a = np.asarray(Image.open(F + f).convert('RGB')).astype(np.float32) / 255; gold = ease((a[..., 0] - a[..., 2] - .22) / .25) * ease((a[..., 1] - a[..., 2] - .12) / .2); a[..., 1] *= 1 - .075 * gold; a[..., 2] *= 1 - .16 * gold; a = a * 1.13; a = np.where(a > .86, .86 + .14 * np.tanh((a - .86) / .14), a)  # the yellow and the brightness of the cars on the lot, whites rolled off
+        Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(O + 'glass.webp', quality=82, method=6)
     elif n == 'wet': Image.open(F + f).convert('RGB').save(O + 'wet.webp', quality=78, method=6)
-if all(os.path.exists(F + f'turbine-{k}.png') for k in range(8)):
+if not ONLY and all(os.path.exists(F + f'turbine-{k}.png') for k in range(8)):
     t = [tuned(F + f'turbine-{k}.png') for k in range(8)]; s = Image.new('RGBA', (t[0].width * 8, t[0].height)); [s.paste(i, (k * i.width, 0)) for k, i in enumerate(t)]; save(s, 'roof-turbine'); print('turbine', s.size)
 print(len(total), 'pictures', sum(total) // 1024, 'KB')

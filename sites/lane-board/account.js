@@ -35,13 +35,13 @@
       event.preventDefault();
       const email = input.value.trim();
       const fail = function (text) { wrong.textContent = text; input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", wrong.id); input.focus(); };
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail(email ? "That email doesn't look right." : "Which email did you use when you bought?");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail(email ? "That email doesn’t look right." : "Which email did you use when you bought?");
       const answer = await C.working(send, function () { return core.account.link(email); });
       if (!answer) return;
       if (!answer.ok) return fail(answer.error.message);
       drawSent(email, answer.demoLink);
     });
-    show([top("Your washes and plan", [words ? p(words, "acct__said") : null, p("Give us the email you bought with and we'll send you a link. There is no password."), form])], toTitle);
+    show([top("Your washes and plan", [words ? p(words, "acct__said") : null, p("Give us the email you bought with and we’ll send you a link. There is no password."), form])], toTitle);
   }
 
   function drawSent(email, demoLink) {
@@ -138,7 +138,7 @@
     const good = C.goodFor(pass.item, null), pack = good && !pass.item.variants && bookSize(pass);
     const size = good && good.size ? C.sizeOf(good.size).name : pack ? pack : "";
     const isBook = pass.initialUses > 1 || pass.usesLeft > 1 || !good || !good.size;
-    if (pass.status === "frozen") return row(good, pass.item.name, "On hold. Call us and we'll look at it.", "", "", null);
+    if (pass.status === "frozen") return row(good, pass.item.name, "On hold. Call us and we’ll look at it.", "", "", null);
     return row(good, good ? good.name : pass.item.name, [size, good && good.extras.length ? "with " + C.joined(good.extras) : "", isBook ? "book of five" : ""].filter(Boolean).join(", "), isBook ? pass.usesLeft + " left" : "1 wash", "Show code", pass);
   }
 
@@ -160,9 +160,9 @@
     const isStopped = !!plan.endsAt, isBehind = plan.status === "past_due", day = C.dayText(plan.endsAt || plan.nextBillAt);
     const box = build("div", { class: "acct__box" });
     const lines = [];
-    if (isBehind) lines.push(p("Your card didn't go through" + (plan.nextBillAt <= core.time.now() ? " on " + day : "") + ". Change it here to keep washing.", "acct__bad"));
+    if (isBehind) lines.push(p("Your card didn’t go through" + (plan.nextBillAt <= core.time.now() ? " on " + day : "") + ". Change it here to keep washing.", "acct__bad"));
     else if (isStopped) lines.push(p("Stopped. It works until " + day + ", and nothing more is charged."));
-    if (plan.nextPlan) { const next = C.goodFor({ id: plan.nextPlan.planId }, null); lines.push(p("From " + day + " it's No. " + next.n + " all month, " + C.sizeWord(next.size) + ", " + C.dollars(plan.nextPlan.priceCents) + ".")); }
+    if (plan.nextPlan) { const next = C.goodFor({ id: plan.nextPlan.planId }, null); lines.push(p("From " + day + " it’s No. " + next.n + " all month, " + C.sizeWord(next.size) + ", " + C.dollars(plan.nextPlan.priceCents) + ".")); }
     if (plan.left.today === 0 && !isBehind) lines.push(p("Washed today" + (pass && pass.lastUsedAt ? " at " + C.clockText(pass.lastUsedAt) : "") + ". See you tomorrow."));
     if (plan.card) lines.push(p("Paid with " + cardWords(plan.card) + "."));
     const acts = isStopped ? [] : [
@@ -199,11 +199,11 @@
     const words = p("");
     const go = button("", "buy", async function (el) {
       const answer = await C.working(el, function () { return core.account.changePlan({ id: plan.id, planId: planFor(n, size).id }); });
-      await after(answer, error, n === good.n ? "Your plan stays No. " + n + " all month." : "From " + day + " it's No. " + n + " all month, " + C.dollars(planFor(n, size).priceCents) + ".");
+      await after(answer, error, n === good.n ? "Your plan stays No. " + n + " all month." : "From " + day + " it’s No. " + n + " all month, " + C.dollars(planFor(n, size).priceCents) + ".");
     });
     const paint = function () {
       const next = planFor(n, size), wash = core.shop.items.find(function (one) { return C.site.numbers[one.id] === n; });
-      words.textContent = wash.name + ", " + C.dollars(next.priceCents) + " a month. " + (n === from ? "That's what you have now." : "Today's pass stays a No. " + good.n + " until " + day + ".");
+      words.textContent = wash.name + ", " + C.dollars(next.priceCents) + " a month. " + (n === from ? "That’s what you have now." : "Today’s pass stays a No. " + good.n + " until " + day + ".");
       go.textContent = n === from ? "Keep No. " + n : "Change to No. " + n + " from " + day;
       go.disabled = n === from;
     };
@@ -243,7 +243,7 @@
     function paint() {
       fields.hidden = picked !== "new";
       const next = planFor(later.n, sizeNow());
-      words.textContent = "The pass moves to this car today." + (sizeNow() === later.size ? "" : " From " + day + " it's the " + C.sizeWord(sizeNow()) + " price, " + C.dollars(next.priceCents) + " a month.");
+      words.textContent = "The pass moves to this car today." + (sizeNow() === later.size ? "" : " From " + day + " it’s the " + C.sizeWord(sizeNow()) + " price, " + C.dollars(next.priceCents) + " a month.");
     }
     const go = button("Use this car", "buy", async function (el) {
       const plate = fields.querySelector("#new-plate"), model = fields.querySelector("#new-model"), size = sizeNow();
@@ -262,7 +262,7 @@
         if (next.id !== (plan.nextPlan ? plan.nextPlan.planId : plan.planId)) change.planId = next.id;
         return core.account.changePlan(change);
       });
-      await after(answer, error, "The pass is for that car now." + (size === later.size ? "" : " From " + day + " it's " + C.dollars(planFor(later.n, size).priceCents) + " a month."));
+      await after(answer, error, "The pass is for that car now." + (size === later.size ? "" : " From " + day + " it’s " + C.dollars(planFor(later.n, size).priceCents) + " a month."));
     });
     fields.addEventListener("input", function () { error.textContent = ""; });
     paint();
@@ -369,7 +369,7 @@
     const pay = (history.state || {}).link === "p" ? core.token("p") : null;
     const signIn = opened && opened[1] === "in" ? core.token("in") : null;
     const isBad = opened && !pay && !signIn;                              // the link was cut off when it was copied
-    if (isBad && !core.account.signedIn()) return drawSignIn(opened[1] === "p" ? "That payment link doesn't work. A part of it may be missing. Call us on " + core.shop.phoneLabel + "." : "That link doesn't work. A part of it may be missing. Ask for a new one.");
+    if (isBad && !core.account.signedIn()) return drawSignIn(opened[1] === "p" ? "That payment link doesn’t work. A part of it may be missing. Call us on " + core.shop.phoneLabel + "." : "That link doesn’t work. A part of it may be missing. Ask for a new one.");
     if (!pay && !signIn && !core.account.signedIn()) drawSignIn();
     await core.ready();
     const back = await core.pay.resume();                                  // from the bank's own page, with a new card

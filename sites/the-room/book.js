@@ -117,7 +117,7 @@
       const person = me && me.client, cards = (me && me.cards) || [];
       $("as").hidden = !person;
       $("known").hidden = $("keep").hidden = !!person;
-      if (person) put($("as-who"), (isWait ? "We'll write to " : "Booking as ") + (isWait ? person.email : person.name) + ".");
+      if (person) put($("as-who"), (isWait ? "We’ll write to " : "Booking as ") + (isWait ? person.email : person.name) + ".");
       if (isWait) {
         $("chosen").hidden = true;
         put($("wait-what"), "A table for " + desk.WORDS[wanted.party] + ", " + room.forDay(wanted.date).replace(/^on /, "") + ".");
@@ -131,7 +131,7 @@
       if ($("recap-look").dataset.id !== table.id) { $("recap-look").dataset.id = table.id; $("recap-look").replaceChildren(desk.look(table, 24, 14, table.plan.w > 90 ? 190 : 138)); }
       put($("recap-when"), room.whenWords() + ", " + desk.guests(choice.party));
       const said = quote.ok ? quote.policy.sentences : {};
-      const terms = quote.ok ? [said.now, said.later, desk.lateWords(quote, room.start()) || said.cancel, "Your bank can take a few days to show that it's gone."] : [quote.error.message];
+      const terms = quote.ok ? [said.now, said.later, desk.lateWords(quote, room.start()) || said.cancel, "Your bank can take a few days to show that it’s gone."] : [quote.error.message];
       $("terms").replaceChildren.apply($("terms"), desk.lines(terms));
       if (agreedTo && agreedTo !== termsNow()) { $("f-agree").checked = false; agreedTo = ""; }   // other terms: read them again
       paintCards(cards);
@@ -229,7 +229,7 @@
       if ($("commit").getAttribute("aria-disabled") === "true") return;
       complain(""); put($("kept"), "");
       if (!check()) return;
-      if (room.offline()) return complain("You're offline. What you typed stays here. Press the button again when you're back.");
+      if (room.offline()) return complain("You’re offline. What you typed stays here. Press the button again when you’re back.");
       if (step === "wait") return sendWait();
       const choice = Object.assign({}, room.choice), card = chosenCard(), note = value("f-note");
       const request = {
@@ -268,11 +268,11 @@
       if (["closed", "too_soon", "too_far", "full", "out_of_area"].includes(code)) return complain(error.message, [toRoom("See other times")]);
       if (code === "payment_failed" || code === "needs_action") {
         if (card) { $("card-list").querySelector('[value=""]').checked = true; paint(); }
-        return complain(code === "needs_action" ? "Your bank wants to check it's you. That can't be done with a saved card, so press the button and use the card step."
+        return complain(code === "needs_action" ? "Your bank wants to check it’s you. That can’t be done with a saved card, so press the button and use the card step."
           : "The bank refused the hold" + (card ? " on the card ending " + card.last4 : "") + ". Nothing was held and nothing was charged. Press the button to use another card.");
       }
       if (code === "sign_in") { whoIsIt(); return complain("You were signed out. Fill in your name and email, and press the button again."); }
-      if (code === "server") return complain("We couldn't reach the book. Nothing was held. Press the button again, or call us.", [phone()]);
+      if (code === "server") return complain("We couldn’t reach the book. Nothing was held. Press the button again, or call us.", [phone()]);
       if (code === "rate_limited") return complain(error.message, [phone()]);
       const field = { name: "f-name", email: "f-email", phone: "f-phone", note: "f-note", agreed: "f-agree" }[String(error.field || "").split(".").pop()];
       if (field && !me && field !== "f-note") { wrong(field, error.message); return $(field).focus(); }
@@ -355,7 +355,7 @@
       if (!back.payment || !held) { room.say(back.error.message); return false; }
       await room.set(held.date, held.at, held.table, held.party);
       enter("details");
-      openPay(back.payment, "The hold wasn't finished. " + desk.tableOf(held.table).name + " is still yours for " + desk.minuteWords(desk.minutesTo(held.until)) + ".");
+      openPay(back.payment, "The hold wasn’t finished. " + desk.tableOf(held.table).name + " is still yours for " + desk.minuteWords(desk.minutesTo(held.until)) + ".");
       return true;
     }
 
@@ -368,7 +368,7 @@
       keepHeld(null); sent = null; agreedTo = ""; $("f-agree").checked = false; $("f-note").value = "";
       booked.push({ table: booking.resourceId, start: booking.start, date: desk.dateOf(booking.start), at: room.minutes(booking.start) });
       enter("done");
-      put($("details-title"), waits ? "Almost there." : "We're holding " + table.name.toLowerCase() + ".");
+      put($("details-title"), waits ? "Almost there." : "We’re holding " + table.name.toLowerCase() + ".");
       put($("recap-time"), desk.bare(booking.start));
       put($("recap-table"), table.name + ", " + table.where);
       put($("recap-when"), desk.dayName(desk.dateOf(booking.start)) + " at " + core.time.label(booking.start, "time") + ", " + desk.guests(booking.partySize));
@@ -376,7 +376,7 @@
       const by = quote.policy.cancelBy;
       $("after").replaceChildren.apply($("after"), [
         make("div", { className: "next-words" }, desk.lines([
-          waits ? "Your bank is still working on it. We'll email you when it's done." : core.mode === "live" ? "We'll email you the details." : null,
+          waits ? "Your bank is still working on it. We’ll email you when it’s done." : core.mode === "live" ? "We’ll email you the details." : null,
           desk.holdWords(quote) + " When you arrive, we let it go.",
           by > core.time.now() ? "Cancel free until " + desk.untilWords(by, booking.start) + "." : null,
           core.shop.sayings.parking
@@ -410,7 +410,7 @@
       if (!answer || step !== "wait") return;
       if (!answer.ok) {
         const slots = answer.error.slots || [];
-        if (!slots.length) return complain(answer.error.code === "server" ? "We couldn't reach the book. Press the button again, or call us." : answer.error.message, [desk.phone()]);
+        if (!slots.length) return complain(answer.error.code === "server" ? "We couldn’t reach the book. Press the button again, or call us." : answer.error.message, [desk.phone()]);
         room.truth();
         return complain("There is a table after all. You can have it now:", slots.slice(0, 3).map(function (slot) {
           return way(desk.whenOf(slot.start) + ", " + desk.tableOf(slot.resourceId).name.toLowerCase(), async function () {
@@ -424,10 +424,10 @@
       enter("listed");
       room.paint();
       const link = "account.html#w=" + answer.token;
-      put($("details-title"), "You're on the list.");
+      put($("details-title"), "You’re on the list.");
       $("chosen").hidden = true;
       $("after").replaceChildren.apply($("after"), [
-        make("div", { className: "next-words" }, desk.lines(["If a table for " + desk.WORDS[wanted.party] + " opens " + (desk.ahead(wanted.date) < 2 ? day : "on " + day) + ", we email you once, with a link to take it.", "It isn't a booking yet. The six stools at the bar are for walk-ins."])),
+        make("div", { className: "next-words" }, desk.lines(["If a table for " + desk.WORDS[wanted.party] + " opens " + (desk.ahead(wanted.date) < 2 ? day : "on " + day) + ", we email you once, with a link to take it.", "It isn’t a booking yet. The six stools at the bar are for walk-ins."])),
         make("p", { className: "doors" }, desk.anchor("See your place, or leave the list", link)),
         desk.wouldEmail(link), desk.preview()
       ].filter(Boolean));
@@ -467,11 +467,11 @@
         wrong("g-amount", cents >= rules.minCents && cents <= rules.maxCents ? "" : "From " + money(rules.minCents) + " to " + money(rules.maxCents) + ", please."),
         wrong("g-to", value("g-to") ? "" : "Who is it for?"),
         wrong("g-to-email", !to && value("g-day") ? "To send it on a day, we need their email." : to && !isEmail(to) ? "That email looks incomplete." : ""),
-        wrong("g-name", value("g-name") ? "" : "Please give your name, so they know who it's from."),
+        wrong("g-name", value("g-name") ? "" : "Please give your name, so they know who it’s from."),
         wrong("g-email", isEmail(value("g-email")) ? "" : "We need your email for the receipt.")
       ]);
       if (!ok) return;
-      if (room.offline()) return complain("You're offline. What you typed stays here. Press the button again when you're back.", null, "g-problem");
+      if (room.offline()) return complain("You’re offline. What you typed stays here. Press the button again when you’re back.", null, "g-problem");
       const request = { amountCents: cents, to: { name: value("g-to"), email: to || null }, from: { name: value("g-name"), email: value("g-email") }, design: rules.designs[0].id };
       if (value("g-message")) request.message = value("g-message");
       if (value("g-day")) request.deliverAt = core.time.toMs(value("g-day"), 9 * 60);
@@ -484,7 +484,7 @@
       const field = { "to.email": "g-to-email", "to.name": "g-to", "from.email": "g-email", "from.name": "g-name", amountCents: "g-amount", message: "g-message", deliverAt: "g-day" }[at];
       if (field) { wrong(field, answer.error.message); return $(field).focus(); }
       if (answer.error.code !== "server") sent = null;
-      complain(answer.error.code === "server" ? "We couldn't reach the shop. Nothing was charged. Press the button again." : answer.error.message, [desk.phone()], "g-problem");
+      complain(answer.error.code === "server" ? "We couldn’t reach the shop. Nothing was charged. Press the button again." : answer.error.message, [desk.phone()], "g-problem");
     }
     function openGiftPay(payment, token, words) {
       enter("giftpay");
@@ -500,7 +500,7 @@
         step = "gift"; sent = null;
         history.back();
         paintGift();
-        complain("That payment can't be finished any more, and nothing was charged. Press the button to start again.", [desk.phone()], "g-problem");
+        complain("That payment can’t be finished any more, and nothing was charged. Press the button to start again.", [desk.phone()], "g-problem");
       });
     }
     function giftDone(result) {
@@ -510,7 +510,7 @@
       enter("giftdone");
       paintGift();
       const later = detail.deliverAt && detail.deliverAt > core.time.now();
-      put($("present-title"), to.email ? later ? "It's ready to go to " + to.name + "." : "It's on its way to " + to.name + "." : "It's ready to give.");
+      put($("present-title"), to.email ? later ? "It’s ready to go to " + to.name + "." : "It’s on its way to " + to.name + "." : "It’s ready to give.");
       $("g-after").replaceChildren.apply($("g-after"), [
         make("div", { className: "next-words" }, desk.lines([
           money(detail.amountCents) + " is paid.",

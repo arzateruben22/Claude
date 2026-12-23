@@ -91,7 +91,7 @@
         close: shut,
         booked: function (b, itsToken) {
           if (link && link !== "in") { location.href = "account.html#m=" + itsToken; return; }
-          leave(core.mode === "demo" ? "Booked, in this preview only. Nothing is sent or charged." : "Booked. We'll email you the details.");
+          leave(core.mode === "demo" ? "Booked, in this preview only. Nothing is sent or charged." : "Booked. We’ll email you the details.");
         }
       }, open.kind === "move" ? {
         token: v.token, start: v.b.start, resourceId: v.b.resourceId, lines: v.b.lines.map(function (l) { return { id: l.id, qty: l.qty }; }),
@@ -141,7 +141,7 @@
       const button = form.querySelector("button");
       if (button.disabled) return;
       say.replaceChildren();
-      if (!/^\S+@\S+\.\S+$/.test(field.value.trim())) { say.replaceChildren(Cut.problem("That email doesn't look complete.")); return field.focus(); }
+      if (!/^\S+@\S+\.\S+$/.test(field.value.trim())) { say.replaceChildren(Cut.problem("That email doesn’t look complete.")); return field.focus(); }
       button.disabled = true;
       button.textContent = "Sending";
       const answer = await core.account.link(field.value.trim());
@@ -173,12 +173,12 @@
     if (me && /^sample client/i.test(me.client.name || "")) bar.textContent = "Preview: sample client, sample visits.";
     put(el("div", { class: "mine-next" }, words ? spoken(words) : null, visits.length ? visits.map(function (v, i) { return coming(v, i, !!words); }) : nothing(last)),
       me ? past() : null,
-      me ? foot() : el("div", { class: "words mine-foot" }, link ? el("a", { class: "word", href: "account.html" }, "All your cuts") : word("Sign in to see all your cuts", function () { trail.go({ open: { kind: "sign" } }); }), visits[0].can.cancel ? el("a", { class: "word", href: "index.html" }, "Shop's cuts") : null),
+      me ? foot() : el("div", { class: "words mine-foot" }, link ? el("a", { class: "word", href: "account.html" }, "All your cuts") : word("Sign in to see all your cuts", function () { trail.go({ open: { kind: "sign" } }); }), visits[0].can.cancel ? el("a", { class: "word", href: "index.html" }, "Shop’s cuts") : null),
       !me && !visits[0].can.cancel ? shopChart() : null);
     if (view.open) openPanel(view.open);
   }
 
-  const TITLES = { arrived: "You're checked in", pending: "Not booked yet", expired: "This booking was not finished", cancelled: "This one is canceled", no_show: "Missed", done: "Your cut" };
+  const TITLES = { arrived: "You’re checked in", pending: "Not booked yet", expired: "This booking was not finished", cancelled: "This one is canceled", no_show: "Missed", done: "Your cut" };
 
   /* A booked day and time is large and ringed. One that is over or called off is a line of text. */
   function coming(v, i, told) {
@@ -201,8 +201,8 @@
           el("a", { class: "word", href: core.ics(b), download: "upscale-" + b.ref + ".ics" }, "Add to calendar"),
           v.can.card ? word("Use a different card", function (event) { pressed(event, function () { return askCard(v); }); }, opens("card")) : null,
           core.shop.address && core.shop.mapsUrl ? el("a", { class: "word", href: core.shop.mapsUrl, rel: "noopener" }, "Directions") : null) : null,
-        on && !v.can.move ? el("p", { class: "coming-terms" }, !v.can.cancel ? "This can't be changed online any more. Please ask the shop."
-          : "It can't be moved online any more." + (b.quote.dueNowCents ? " Please ask the shop." : " Ask the shop, or cancel it and pick a new time.")) : null,
+        on && !v.can.move ? el("p", { class: "coming-terms" }, !v.can.cancel ? "This can’t be changed online any more. Please ask the shop."
+          : "It can’t be moved online any more." + (b.quote.dueNowCents ? " Please ask the shop." : " Ask the shop, or cancel it and pick a new time.")) : null,
         on ? null : el("a", { class: "solid", href: "index.html" }, "Pick a cut")),
       el("div", { class: "coming-side" },
         el("div", { "data-panel": id }),
@@ -379,7 +379,7 @@
     const form = el("form", { class: "fields", novalidate: true },
       field("name", "Name", me.client.name, { autocomplete: "name" }), field("phone", "Phone (optional)", me.client.phone, { type: "tel", autocomplete: "tel", inputmode: "tel" }),
       el("p", { class: "aside" }, "Your email is " + me.client.email + ". Only the shop can change it."),
-      weeks ? el("label", { class: "tick" }, el("input", { type: "checkbox", name: "remind", checked: me.client.marketingOk }), "Remind me when I'm due. We'll email you about " + weeks + " weeks after a cut.") : null,
+      weeks ? el("label", { class: "tick" }, el("input", { type: "checkbox", name: "remind", checked: me.client.marketingOk }), "Remind me when I’m due. We’ll email you about " + weeks + " weeks after a cut.") : null,
       el("button", { type: "submit", class: "solid" }, "Save"), say);
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
@@ -415,7 +415,7 @@
   // ------------------------------------------------------------ start
 
   const read = function (seen, itsToken) { return { b: seen.booking, can: seen.can || {}, outcome: seen.cancelOutcome, token: itsToken }; };
-  const NO_LINK = "This link doesn't work any more. Ask for a new one with your email.";
+  const NO_LINK = "This link doesn’t work any more. Ask for a new one with your email.";
 
   async function load(words) {
     if (navigator.onLine === false) return noSignal();

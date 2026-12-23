@@ -73,7 +73,7 @@ window.Hour = (function () {
     const after = " After that the " + core.money(terms.lateFeeCents) + " stays with us.";
     const until = booked ? terms.cancelBy : start - hours * 3600000;
     if (until > now) return "Free to cancel until " + untilWords(until) + "." + after;
-    if (booked) return "It's too late to cancel for free. If you do, the " + core.money(terms.lateFeeCents) + " stays with us.";
+    if (booked) return "It’s too late to cancel for free. If you do, the " + core.money(terms.lateFeeCents) + " stays with us.";
     return "This is less than " + (hours === 2 ? "two" : hours) + " hours away. You can cancel free for "
       + core.shop.policy.graceMinutes + " minutes after you book." + after;
   }
@@ -225,8 +225,8 @@ window.Hour = (function () {
 
   /* ---------- the questions before a peel ---------- */
 
-  const NO_PEEL = "Thanks. We may use a mask in place of the peel, at the same price. We'll ask you at the chair.";
-  const ANSWERED = "Thanks. That's all we need.";
+  const NO_PEEL = "Thanks. We may use a mask in place of the peel, at the same price. We’ll ask you at the chair.";
+  const ANSWERED = "Thanks. That’s all we need.";
 
   /* Four questions, sent with the booking's own token. Ends in a sentence in the same place. */
   function questions(box, token) {
