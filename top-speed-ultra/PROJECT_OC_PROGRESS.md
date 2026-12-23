@@ -1,5 +1,26 @@
 # Project OC: progress log
 
+## Memory after each venue trip, and the garage's pictures · 2026-12-22 8:17 PM PT · `claude/neon-ui-2026-12-22` (pushed, not live)
+
+On `claude/streets-2026-12-22` (3e21b014). For the update after the streets.
+
+**Memory kept after each trip on foot: fixed.** Each visit's renderer left 'dispose' listeners on textures and materials the next visit shares, and through
+them the whole old venue stayed (about 50 MB a trip, in v98 too). They are noted and taken off at release (`embed.ts` `watch`).
+New `tests/venue-memory.mjs`, five trips, heap after each: Diamond Boulevard 44.1 / 45.2 / 45.7 / 46.2 / 46.6 MB; Vega & Vinnie's 99.9 / 101.1 / 101.9 /
+102.3 / 102.9 (before: 99.8 / 152.3 / 204.2 / 255.8 over four). The suite's three trips: 126.5 / 127.5 / 128. Under 1 MB a trip is still added; not traced.
+
+**Soft car pictures in the garage: fixed.** The car's box was a fraction of a point high (198.56), so the browser squeezed the live car and its picture by
+that much and blurred both. Upright, the box is whole points now and both share it; a repainted car's picture is drawn at the card's own pixels; the shipped
+pictures are made crisper (`tools/car-pictures.mjs`), 379 to 390 KB in all, same dimensions. On the largest phones they are a little crisper than the live car.
+**Test made stricter:** its reference was squeezed too (half the finest detail); it is one to one now, the shipped pictures' limit went from 0.9 to 1.2, and
+`shape` checks for squashed cars at five screen sizes. The one review found two mistakes, both repaired: a squashed car on a small phone held sideways,
+and no car at all on iOS 15.4 to 15.8.
+
+**Passed:** menu-cars-hd, all (swipe: edge at least 1.03, finest detail at least 0.93, limit 0.9); venues + venues-trips 27/27 (were 23/25);
+venue-step-memory at both; menu-layers 390x844 and 844x390; progression 18/18 (one after its page file was put beside the build); phone 51/52.
+The venue, phone and progression groups ran on 2da8b53e, before the last repair (garage styles only).
+**Fails, older than this (v98 too):** phone "no canvas memory left", 0.137. **Not checked:** a real iPhone.
+
 ## House and lot checks on the new streets · 2026-12-22 6:50 PM PT · `claude/house-lot-checks-2026-12-22` (pushed, not live)
 
 From `claude/streets-2026-12-22` (31829165), with two small repairs. `artifact.html` 17,683,443 bytes.
