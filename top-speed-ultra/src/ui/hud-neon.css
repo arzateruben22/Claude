@@ -393,6 +393,8 @@
 .app[data-skin][data-hud="pl"][data-heat="5"] .hud-heat { --ph: 1; }
 .app[data-skin][data-hud="pl"] .hud-heat .heat-pips { justify-self: end; width: 100%; max-width: 84px; }
 .app[data-skin][data-hud="pl"] .heat-bust { flex-wrap: nowrap; gap: 8px; }
+/* (a phone on its side at Heat 5: the lanes say it already, and the box would stand on the item's key) */
+.app[data-skin][data-hud="pl"][data-heat="5"] .hud-heat:has(.heat-pilot:not([hidden])):has(.heat-haz:not([hidden])) em { display: none; }
 .app[data-skin][data-hud="pl"] .heat-bust i { flex: 1 1 0; }
 /* the police light comes up from the bottom corners, behind the hands, and leaves the road's sides clear */
 .app[data-skin][data-hud="pl"] .hud-siren::before, .app[data-skin][data-hud="pl"] .hud-siren::after { width: calc(var(--wash) * 1.2); -webkit-mask: linear-gradient(rgba(0, 0, 0, 0) 28%, #000 70%); mask: linear-gradient(rgba(0, 0, 0, 0) 28%, #000 70%); }

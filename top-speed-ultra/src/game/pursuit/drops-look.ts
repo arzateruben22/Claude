@@ -151,16 +151,16 @@ export function gemMesh(max: number): GemMesh {
 }
 
 // ------------------------------------------------------------------------------------------------ the light on the wheel
-export interface WheelLight { mesh: THREE.Mesh; set(left: number, handing: number, t: number): void }
+export interface WheelLight { mesh: THREE.Mesh; set(left: number, handing: number, t: number, day: number): void }
 /** a thin ring of light just inside the steering wheel's rim (radius `r` m): it runs down as the ride does, and in the last second
  *  the whole ring lights and breathes: your hands, please */
 export function wheelLight(r: number): WheelLight {
   const g = new THREE.PlaneGeometry(r * 2.5, r * 2.5);
-  const u = { uLeft: { value: 1 }, uHand: { value: 0 }, uT: { value: 0 } };
+  const u = { uLeft: { value: 1 }, uHand: { value: 0 }, uT: { value: 0 }, uDay: { value: 0 } };
   const m = new THREE.ShaderMaterial({
     ...BLEND, uniforms: u, side: THREE.DoubleSide, depthTest: true,
     vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vP; uniform float uLeft, uHand, uT;
+    fragmentShader: `varying vec2 vP; uniform float uLeft, uHand, uT, uDay;
       void main() {
         // (the rim's own shape, spec.ts rimAt: a circle cut nearly flat along the bottom, a little flatter at the top. How far from it:
         // the farthest outside of the three, their corners rounded)
@@ -175,12 +175,13 @@ export function wheelLight(r: number): WheelLight {
         float k = max(on, hand);
         vec3 c = mix(vec3(.80, .92, 1.), vec3(1.), core);
         float wide = exp(-d * d * 160.) * hand * .4;
-        gl_FragColor = vec4(c * (core * 1.15 + glow) * (k * .95 + .05) + vec3(.80, .92, 1.) * wide, core * k * .8);
+        gl_FragColor = vec4(c * (core * 1.15 + glow) * (k * .95 + .05) + vec3(.80, .92, 1.) * wide, core * k * mix(.8, 1., uDay));
+        gl_FragColor.rgb *= 1. + 1.6 * uDay * k;                                     // (the picture is darkened for the daylight: a light in it has to be brighter)
         if (gl_FragColor.r < .003) discard;
         #include <colorspace_fragment>
       }`,
   });
   const mesh = dress(new THREE.Mesh(g, m), 'autopilot-wheel', 6);
   mesh.visible = false;
-  return { mesh, set(left, handing, t) { u.uLeft.value = left; u.uHand.value = handing; u.uT.value = t; } };
+  return { mesh, set(left, handing, t, day) { u.uDay.value = day; u.uLeft.value = left; u.uHand.value = handing; u.uT.value = t; } };
 }

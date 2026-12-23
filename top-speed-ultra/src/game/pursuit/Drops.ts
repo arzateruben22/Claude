@@ -147,7 +147,7 @@ export class Drops {
     if (!on) return;
     // (a cabin built anew, another car or paint, has a new wheel)
     if (L.mesh.parent !== wheel) { wheel!.add(L.mesh); L.mesh.position.set(0, 0, rimB(0) + 0.002); }
-    L.set(P.giving >= 0 ? 0 : P.left / DROPS.autopilot.secs, P.handing, still ? 0 : P.t);
+    L.set(P.giving >= 0 ? 0 : P.left / DROPS.autopilot.secs, P.handing, still ? 0 : P.t, 1 - night);
   }
 
   get hud(): PilotHud | null {
