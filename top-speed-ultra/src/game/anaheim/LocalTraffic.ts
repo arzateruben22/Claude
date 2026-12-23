@@ -5,7 +5,7 @@ import { Path, STEP, type RoadPoint } from '../world/Path';
 import { homeward, type TrafficCar } from '../traffic/Traffic';
 import { rng, clamp } from '../util';
 import { StreetGraph, Link, key } from './StreetGraph';
-import { STOP, approaches, canDrive } from './Signals';
+import { STOP, approaches, canDrive, stubPhase } from './Signals';
 import { SHUTTLE, Shuttles } from './Shuttles';
 import { Driveways } from './Driveways';
 import type { ActivityRoute } from './ActivityRoutes';
@@ -104,7 +104,7 @@ export class LocalTraffic {
   }
 
   private plan(c:TrafficCar, street:Link) {
-    const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === c.path)?.phaseHeading };
+    const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === c.path)?.phaseHeading ?? stubPhase(this.graph,street,c.path) };
     this.drivers.set(c,driver);
     const loop=this.graph.returns.get(c.path);
     if(loop){
