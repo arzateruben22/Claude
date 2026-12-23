@@ -323,6 +323,8 @@ export const EYE = { value: 0 };
 /** the neon street's light on your car's paint (2026-12-22): how far in the city's night the car is, 0 to 1; set by the game for
  * the scene's render only (Game), 0 in the garage, the menu and on the freeway */
 export const NEON = { value: 0 };
+/** the Golden Ribbon's light on your car's paint, 0 to 1: its deck and rails glow right under the car. Set as NEON is, and 0 but up there */
+export const GOLD = { value: 0 };
 export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; retroForm?: [number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number]; sky?: [number, number, number, number]; night?: number } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
@@ -349,7 +351,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       ...(HD ? { uHood: { value: new THREE.Vector4(o.hood![0], o.hood![1], o.hood![2], o.hood![3]) }, uHoodF: { value: o.hood![4] ?? -99 } } : {}),
       ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
       ...(SK ? { uSky: { value: new THREE.Vector4(...o.sky!) } } : {}),
-      uNeon: NEON,
+      uNeon: NEON, uGold: GOLD,
       ...(SK || NT ? { uEye: EYE } : {}),
       ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}),
       ...(RC ? { uRetroCandy: { value: new THREE.Vector4(...o.retroCandy!.slice(0, 4) as [number, number, number, number]) }, uRetroCandyBand: { value: new THREE.Vector2(o.retroCandy![4], o.retroCandy![6]) },
@@ -550,7 +552,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       // The neon street on the paint (the owner's reference: the car's paint is one of the brightest things in the frame).
       // The walls of signs on both sides light its own colour, and its lacquer carries cyan on one flank and magenta on
       // the other, sliding along as the signs go by. Both looks; nothing at 0.
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon;').replace('#include <opaque_fragment>', `
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon, uGold;').replace('#include <opaque_fragment>', `
           if ( uNeon > 0.001 ) {
             vec3 neN = inverseTransformDirection( normal, viewMatrix ), neV = inverseTransformDirection( normalize( vViewPosition ), viewMatrix );
             vec3 neR = reflect( - neV, neN ), neP = cameraPosition - vViewPosition * mat3( viewMatrix );
@@ -560,6 +562,14 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
             vec3 neC = mix( vec3( 0.05, 0.75, 0.95 ), vec3( 1.0, 0.10, 0.34 ), smoothstep( 0.35, 0.65, neS ) );
             float neK = uNeon * ( 1.0 - 0.9 * shutLine );
             outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.88 ) * ( 0.30 + 0.16 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.006 + 0.13 * neF ) );
+          }
+          if ( uGold > 0.001 ) {
+            // (the Golden Ribbon: two rails of gold light beside the car and the glow of its deck under it, whichever way up both
+            // are; the violet night from over it. In the car's own space, so it turns with the car)
+            vec3 goN = normalize( vON ); float goV = clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), goF = pow( 1.0 - goV, 2.5 );
+            float goU = smoothstep( 0.75, -0.6, goN.y ), goT = clamp( goN.y, 0.0, 1.0 );
+            vec3 goL = vec3( 1.0, 0.70, 0.34 ) * goU * ( 0.55 + 0.45 * abs( goN.x ) ) + vec3( 0.30, 0.20, 0.62 ) * goT * 0.20;
+            outgoingLight += uGold * ( 1.0 - 0.9 * shutLine ) * ( diffuseColor.rgb * goL + vec3( 1.0, 0.58, 0.18 ) * goF * goU * 0.42 + vec3( 0.34, 0.16, 0.80 ) * goF * goT * 0.10 );
           }
           #include <opaque_fragment>`);
     });
