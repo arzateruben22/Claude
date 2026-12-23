@@ -318,7 +318,9 @@ const FRAG = /* glsl */ `
       float root = exp(-vFx.y * 5.);
       float bead = smoothstep(0.8, 0.97, vFx.y) * step(abs(vFx.z), 0.21);
       a = (0.20 * scan * rim + 0.22 * vein + 0.7 * edgeK + 0.3 * root + 0.8 * bead) * glitch * (0.9 + 0.1 * sin(t * 5. + vLocal.x * 0.1));
-      col = mix(vCol, vec3(1.), clamp(0.5 * edgeK + root + bead, 0., 0.8));
+      // (2026-12-22: it burned white over the plaza. Magenta at the root to cyan at the tips, white only on the beads)
+      col = mix(mix(vec3(1.0, 0.14, 0.66), vec3(0.08, 0.80, 1.0), smoothstep(0.12, 0.75, vFx.y)), vCol, 0.18);
+      col = mix(col, vec3(1.), clamp(0.16 * edgeK + 0.5 * bead, 0., 0.5)); a *= 0.72;
       // (the far side shows through the near: the cup reads as a volume)
       if (!gl_FrontFacing) a *= 0.7;
     } else if (vFx.x > 1.5) {

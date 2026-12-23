@@ -329,6 +329,7 @@ const TOWER_FRAG = /* glsl */ `
     vec3 hazeC = cityHazeTint(vLocal.xz, uHaze, uDusk * uNight);
     // (pass 4, step 4) Retro after dark: a tower is a deep violet shape with its lights on it, not a wall of lit haze
     if (uRetro > 0.5) { hazeC = mix(hazeC, vec3(0.020, 0.014, 0.046), uNight); hz *= mix(1., 0.55, uNight); }
+    else { hazeC *= mix(1., 0.62, uNight * uDusk); hz *= mix(1., 0.78, uNight * uDusk); }   // (the towers were the palest thing over the canyon)
     col = mix(col, hazeC, hz * mix(0.62, 1., uNight));
     gl_FragColor = vec4(col, urbanMirrorPass > 0.5 ? 1. + clamp(vLocal.y, 0., 200.) : 1.);
     #include <tonemapping_fragment>

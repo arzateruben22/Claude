@@ -540,7 +540,7 @@ export class NeonSigns {
           if (stepped > 0.5) {
             // (repair: Retro's bar is ordered-dithered into its three steps, soft across: no solid pixel block)
             float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-            a = floor(exp(-x * x * 4.) * smoothstep(0., 0.15, t) * pow(1. - t, 1.2) * vFade * strength * 3. + dth * 0.95) / 3. * 0.42;
+            a = floor(exp(-xs * xs * 18.) * (0.45 + 0.55 * ripple) * smoothstep(0., 0.15, t) * pow(1. - t, 1.2) * vFade * strength * 3. + dth * 0.95) / 3. * 0.42;
           }
           if (vPool > 0.5) {
             // a pool: round on the ground (the quad is stretched toward the eye, so on screen it is not a sliver)

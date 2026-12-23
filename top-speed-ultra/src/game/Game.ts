@@ -66,7 +66,7 @@ const STAGE_SS = 2, STAGE_PX = 4.2e6;
 const LIVE_FADE_MS = 160, KEEP_LOOK_MS = 500;
 const PLAIN_TRIM = '//0/0/0';   // (ultra/finish.ts carFinish: nothing on the car)
 import { WAKE } from '../preview/car-wake';
-import { EYE } from '../preview/car-mats';
+import { EYE, NEON } from '../preview/car-mats';
 import { restyleCar, FULL_MODEL_MAPS } from '../preview/car';
 import type { PaintFinish, CaliperLook } from '../preview/car';
 import { scarlattaRimDepth } from '../preview/scarlatta-wheel';
@@ -1268,6 +1268,8 @@ export class Game {
   // (the presets with a composer: the probe's faces then use the main view's own programs), until the governor has
   // taken Bloom off; a step every frame on Ultra in full, every second frame below it, every third on a phone
   readonly probe = new ReflectionProbe(256, () => this.env.reflectionFilter());
+  /** how far in the district's night the car is (0 on the freeway and by day), set with the city's grade */
+  private cityNight = 0;
   probeOff = false;                  // (tests and the before/after frames: the sky's map on the car, as before)
   private probeEvery(): number {
     if (this.probeOff || !this.composer || !this.live.bloom || this.style) return 0;
@@ -4509,7 +4511,7 @@ export class Game {
       if (this.bloom) { this.bloom.strength = this.bloomBase + 0.17 * city; this.bloom.threshold = lerp(this.preset().grade ? 0.85 : 0.92, 1.35, this.env.film?.k ?? 0); this.bloom.radius = 0.45 + 0.20 * city; }
       if (this.grade) this.grade.cityGrade.value = city;
       // (2026-12-22: the grey fan ahead of the car was most of what made the streets read pale beside the owner's reference)
-      this.car.poolShare = 1 - 0.7 * city;
+      this.car.poolShare = 1 - 0.7 * city; this.cityNight = city;
       if (this.style) this.style.pass.mat.uniforms.uCity.value = city;
       const sk = streets?.skyline;
       if (sk) {
@@ -4589,6 +4591,7 @@ export class Game {
     // crossing or Photo Mode (whose view is the chase's); off again below, before the Pursuit rear view
     EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !(this.input.c.lookBack && !this.tag) && !this.crossing?.active ? 1 : 0;
     if (EYE.value && this.env.daylight < 0.3 && this.driving !== 'vela-e') EYE.value += 3 * this.airShow.onCar;   // (Air One's searchlight on the hood in front of you; the Vela E's paint reads this by day and in its bloom too)
+    NEON.value = this.cityNight;
     // Neon pass 2: the wet street's mirror (the lights turned over about the ground), on the composer presets while
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
@@ -4604,7 +4607,7 @@ export class Game {
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) { const c = this.crossing?.active ? this.crossing : null; this.style.lift.set(c ? STEP_LIFT * c.adapt : 0, c ? STEP_GLARE * c.glare : 0); this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
-    EYE.value = 0;
+    EYE.value = 0; NEON.value = 0;
     if(clipped) {
       clipped.clipTiles(null);
       sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder; if (hills) hills.renderOrder=filmOrder;

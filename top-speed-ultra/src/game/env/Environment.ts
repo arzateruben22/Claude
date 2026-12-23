@@ -519,6 +519,8 @@ export class Environment {
       cm.color.lerp(this.cityTint.copy(this.cityColour).multiplyScalar(CITY_CLOUD), this.cityAmount * 0.85);
     }
     (this.mountains.material as THREE.MeshBasicMaterial).color.multiplyScalar(1 - (1 - RANGE_NIGHT) * glowOn);
+    // (in the neon district the range stands at the end of the long streets: a black block there without the city's air on it)
+    if (this.cityAmount > 0) (this.mountains.material as THREE.MeshBasicMaterial).color.lerp(this.cityTint.copy(this.cityColour).multiplyScalar(0.8), this.cityAmount * 0.7);
     this.mountains.visible = c.fogFar > 0.3;
     // the stars come out once the sun is 1° under the horizon and are all there by 9° (civil twilight ends at
     // 6°); cloud and haze take them away. Hidden outright by day, so they cost no draw call
