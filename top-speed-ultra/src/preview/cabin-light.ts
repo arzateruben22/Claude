@@ -123,7 +123,9 @@ type Fill = Record<string, { value: THREE.Vector4 | THREE.Vector3 }>;
 const done = new Map<string, WeakSet<THREE.Material>>();
 function fill(m: THREE.Material, P: string, U: Fill, albedo = 'material.diffuseColor', hood = 0) {
   const seen = done.get(P) ?? new WeakSet<THREE.Material>(); done.set(P, seen);
-  if (seen.has(m)) return;
+  // (2026-12-23: or a copy of one that has it. The Vespera's rug is the other cars' carpet copied with its hooks, so driven after any of them it got this
+  // twice, its shader didn't compile and its floor wasn't drawn)
+  if (seen.has(m) || m.customProgramCacheKey().includes(`|${P}Fill`)) return;
   seen.add(m);
   const F = `u${P}Fill`, A = `u${P}FillAt`, W = `v${P}W`;
   patch(m, P + 'Fill', (sh) => {
@@ -176,6 +178,15 @@ export function cabinFill(group: THREE.Object3D, skip: Set<THREE.Material>) {
       fill(m, 'Cabin', CABIN_FILL, `min( material.diffuseColor, vec3( ${CABIN_CAP.toFixed(3)} ) )`, CABIN_HOOD);
     }
   });
+}
+
+/** (2026-12-23) give two drivers' hands the displays' light too: Luna's and Chad's skin, nails, rings and watch are fine work, and on the freeway after dark
+ *  there was nothing to see them by (the cabin's trim had this light, the arms never did). The same source, the same hour, a share of it: dim, but every finger reads.
+ *  On the realistic looks only, as the cabin's is; nothing at all by day */
+export const ARMS_SHARE = 0.4;
+export function armsFill(group: THREE.Object3D) {
+  group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (m?.isMeshStandardMaterial && !m.transparent) fill(m, 'Arms', { uArmsFill: CABIN_FILL.uCabinFill, uArmsFillAt: CABIN_FILL.uCabinFillAt }, `( min( material.diffuseColor, vec3( 0.5 ) ) * ${ARMS_SHARE.toFixed(2)} )`); });
 }
 
 /** give the driver's arms the street's neon (they are not the cabin's group: hands.ts, hands-blocky) */

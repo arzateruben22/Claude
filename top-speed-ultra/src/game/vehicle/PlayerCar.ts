@@ -35,7 +35,7 @@ import { EYE, WHEEL_MAX } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 import { scarlattaGrip } from '../../preview/scarlatta-wheel';
 import { scarlattaCabinLight } from '../../preview/scarlatta-cabin';
-import { armsNeon, setCabinFill, setCabinDay, setTailFill, tailFill, TAIL_FILL_NIGHT, type CabinSun } from '../../preview/cabin-light';
+import { armsFill, armsNeon, setCabinFill, setCabinDay, setTailFill, tailFill, TAIL_FILL_NIGHT, type CabinSun } from '../../preview/cabin-light';
 import { glowTex } from '../../preview/car-tex';
 // the hypercar's air-pressure gauge (the cockpit's frame): its own interior (cockpit.ts 'hyper', M2) keeps a gauge pod
 // on the dash top right of the binnacle (Cockpit.gaugeAt), and the display sits in it behind the pod's glass. With no
@@ -551,6 +551,7 @@ export class PlayerCar {
     this.body.add(this.arms.group);
     noRetroCast(this.arms.group);
     armsNeon(this.arms.group);   // (neon pass 5: the street's signs on them, as on the cabin)
+    if (c.character === 'luna' || c.character === 'chad') armsFill(this.arms.group);
     this.arms.group.position.copy(this.armsAt);
     this.arms.setWheelAngle(this.wheelAngle);
     this.arms.wear?.(this.splasher.group);

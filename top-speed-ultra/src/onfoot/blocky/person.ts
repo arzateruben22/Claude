@@ -56,7 +56,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   group.add(sk.root);
   group.userData.blocky = id;
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) };
-  const anim = new Animator(rig, o.body, o.seed);
+  const anim = new Animator(rig, o.body, o.seed); anim.hinge = L.id === 'chad';
   const lods: (THREE.Group | null)[] = [null, null, null];
   const faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[] } | null)[] = [null, null, null];
   const mats: THREE.Material[] = [];
