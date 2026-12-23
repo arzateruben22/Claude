@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## The Schefller's inside and roof on v101-try · 2026-12-22 10:46 PM PT · `claude/schefller-on-v101-2026-12-22`
+
+Joined with `claude/v101-try` at a35ddb85e (v100, the taller corner sign, shorter get-out stalls, online rooms switched off). Build tested: 18bb1551e; later commits change tests and notes only.
+- **Pass:** plan 17/17, roof data 10/10, rooms HD 35/35 (23.9 of 24 MB, 0.0 left after leaving), rooftop-key 12/12, ultra-ledger 26/26, tempesta-cases 9/9, cases-13 7/7, tempesta-server 4/4,
+  ultra-rewards, cops-robbers-foot, transitions, boot + venues 48/48. Type check, store:check and the online rooms' car limits clean.
+- **Pass on the join before (cab99d342), not repeated:** rooms Low and Ultra 35/35 each (Ultra 23.9 of 25 MB).
+- **Memory over five trips into the building and back** (`INSIDE=1 node tests/venue-memory.mjs <page> lot57`, Low): 0.92 MB a trip after the first, limit 3. Two runs before it hung through the test itself: it left
+  the player indoors, then kept the page frozen.
+- **Fails, not loosened:** no gap over 250 ms. Worst gap / most page work in a tick: roof Low 267 / 40 ms, roof HD 617 / 51, drive Low 2,650 (getting out) / 99. Software drawing on a shared machine; the drive without
+  the building gave 1,900 and 1,933 earlier (on v99).
+- **Test changed:** rooftop-key's disclosure check accepts how the menus pass writes the Tempesta's odds line; both lines still stand in the same block.
+- **Not run on this join:** walk Low, deck, phone-budget, anaheim-park, the corner sign's tests. No real iPhone.
+
 ## v100: the ten new streets, the Studio house, the lot · 2026-12-22 PT · `claude/v100-try` merged into `claude/pursuit-one` (release code b1c8bf5e3)
 
 **In it:** La Palma, Lincoln, Ball, Katella, Orangewood, Euclid, Brookhurst, Harbor, Anaheim Blvd and State College extended; the Studio house; the parking lot; glass on traffic and parked
