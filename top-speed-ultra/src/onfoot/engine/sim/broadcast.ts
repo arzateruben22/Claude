@@ -30,7 +30,7 @@ export class Broadcast {
   constructor(private tv: Tv, private houseCard: { title: string; line: string } = { title: '', line: 'Fictional leagues · simulated matches' }) {
     this.canvas = document.createElement('canvas');
     this.g = this.canvas.getContext('2d')!;
-    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture = new THREE.CanvasTexture(this.canvas); this.texture.userData.live = true;
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.generateMipmaps = false; this.texture.minFilter = THREE.LinearFilter; this.texture.magFilter = THREE.LinearFilter;
     this.setQuality('low');
@@ -40,7 +40,7 @@ export class Broadcast {
     if (this.w === c.w && this.canvas.width === c.w * 2) return;
     this.w = c.w; this.h = c.h; this.canvas.width = c.w * 2; this.canvas.height = c.h * 2;
     // a new size needs a new texture on the GPU (three.js 0.160 doesn't resize an uploaded canvas texture)
-    const old = this.texture; this.texture = new THREE.CanvasTexture(this.canvas);
+    const old = this.texture; this.texture = new THREE.CanvasTexture(this.canvas); this.texture.userData.live = true;
     this.texture.colorSpace = THREE.SRGBColorSpace; this.texture.generateMipmaps = false; this.texture.minFilter = THREE.LinearFilter; this.texture.magFilter = THREE.LinearFilter;
     old.dispose();
     this.lastDraw = -1e9;

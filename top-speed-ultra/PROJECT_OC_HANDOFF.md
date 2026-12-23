@@ -21,7 +21,7 @@ Realistic hands are for Chad and Luna only.
 **In work:** fixed odds (`claude/cases-fixed-odds-2026-12-23`), Luna and the hands (`claude/luna-2026-12-22`), the OC Halo
 (`claude/halo-2026-12-23`), joined in that order, then OC Monarch; the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`), then why plain
 BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
-**Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
+**Later:** Diamond Boulevard's stall getting out on Ultra (about 80 drawing set-ups built at first use; see the progress log, 2026-12-23 3:30 PM).
 
 ## Start list and Go to, organized: tested, ready to merge · December 23, 2026 · `claude/race-start-2026-12-23`
 

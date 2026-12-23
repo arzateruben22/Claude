@@ -32,6 +32,29 @@ Main 1798057506-8331, V&V 1798057509-9169; game.js and parts.js match the build 
   and passes twice; the game was not changed.
 - Not run: the full suite, a real iPhone.
 
+## 2026-12-23, 3:30 PM PT: getting out at Vega & Vinnie's on Ultra, and the square on the wheel (branch claude/better-clothes-2026-12-22, NOT live)
+
+**The slow moment.** It is the first walking frame at V&V. About half of it was sending the walk's textures to the graphics chip at once,
+mostly big drawn sheets (signs, prints). Nothing new compiles in v108. Those sheets now go up one a frame while you are parked, largest
+first, up to 40 MB (`src/onfoot/engine/lot-warmup.ts`); never during the head turn, never the live screens. No picture or quality change.
+- That frame, GT, Ultra, one build at a time: v107 172 and 195 ms, v108 184 to 209, now 125 and 132. In getout-doors, alone: 104 (limit 250). The
+  same test read 160 with a second browser running beside it.
+- Memory, limit 296 MB, day: V&V peak 286.4, back in the car 287.3, both as before. Standing parked first (`--wait`, new in
+  venue-step-memory): V&V the same; **Lot 57 239 to 263, the Studio 233 to 262**, because the sheets now sit beside the parked drive. Retro
+  with the wait: 156 and 160. The test without `--wait` taps Get out too soon to see this.
+- One review (5 findings), one repair, all taken. New check in venue-warmup; its 6 other failures are there on v107 too.
+- Pass: getout-doors GT Ultra at both places (twice), step memory for V&V, Lot 57, Studio and Retro, the V&V round trips (0.55 MB a trip).
+- Not run: the full suite, the other cars, `--wait` at night at Lot 57 and the Studio, a real iPhone.
+- Seen, not changed: getting back in is 146 to 153 ms; V&V's live TV is sent again every walking frame (about 20 ms here).
+
+**The 4 second stall at Diamond Boulevard is something else.** Our own code in that frame is 73 ms. The rest is the graphics driver building
+about 80 drawing set-ups the first time each is used, on this software renderer; v107 waits the same. Not fixed. A real phone may differ.
+A later job could draw a tiny stand-in for each while parked.
+
+**The bright square on the wheel at night: already fixed, no code changed.** One pixel on the wheel's small controls, up to thousands of times
+brighter than white, was spread into a square by the glow. The cap of d0fa446c9 (in v107 and v108) stops it. Proof, OC Hypercar:
+`control/gfx/wheel-glow-2026-12-23/`. A single white pixel can still show there. Tempesta measured with the cap in only.
+
 ## 2026-12-23, 12:33 PM PT: the OC Hypercar's door panels inside its body (branch claude/better-clothes-2026-12-22, NOT live)
 
 Pictures: `control/gfx/hyper-door-2026-12-23/` (Ultra is sold separately). The car looks the same; the two render checks now pass.
@@ -45,6 +68,17 @@ Pictures: `control/gfx/hyper-door-2026-12-23/` (Ultra is sold separately). The c
   online-client, online-capacity. After joining the newest `claude/pursuit-one` (the loop track): build, the two checks, limits and
   both online tests again. The checks themselves are unchanged. The other four stock cars' doors are built as before.
 - Not run: the rest of the full suite, the OC Vespera's door in a browser, a real iPhone.
+
+## 2026-12-23, 12:25 PM PT: v108 LIVE (traffic cars and people close up)
+
+Main 1798057506-8331, V&V 1798057509-9169; game.js and parts.js match the build by hash. Built from d2d4d8399.
+- Passed: regression boot and venues 48/48, store, cops-robbers and pursuit 56/57 then cops-robbers alone 17/17 twice, transitions, frontage,
+  cabin-neon, anaheim-people, venue-memory stoppage, vv-title, crowd-variety, both three-file pages, traffic-deadlock.
+- Failed first, then passed; not hidden: cops-robbers AGAIN (the car rolled 2.45 m of 2 on a busy machine); anaheim-neon "ultra day: no streaks" (one
+  block lit, once; clean on two reruns); getout-doors GT Ultra at V&V (457 ms of 250 right after the lanes; alone 68 to 229 ms, so little to spare).
+- traffic-deadlock's freeway case failed every time: the test emptied the road before picking its car. The test takes the car first now
+  and passes twice; the game was not changed.
+- Not run: the full suite, a real iPhone.
 
 ## 2026-12-23, 11:45 AM PT: traffic cars and people close up on Ultra (branch claude/better-clothes-2026-12-22, NOT live)
 
