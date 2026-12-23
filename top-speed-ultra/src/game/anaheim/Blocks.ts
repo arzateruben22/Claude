@@ -455,7 +455,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       const w=road.halfWidth(s);
       const pt = p.at(s,side*(w+1.8));
       if (!clear(graph,pt.x,pt.z,1.6,road) || drivewayAt(pt.x,pt.z,1.8)) continue;
-      // Between the lanes and The Schefller's name: tall slim palms, their crowns over the parapet, and plain masts.
+      // Between the lanes and The Schefller's signs: no palm on the kerb, and plain masts.
       const signView = inSignView(pt.x-LOT57.x,pt.z-LOT57.z);
       if (i%3 === 1) b.lamps.push(p.at(s,side*(w-0.87)));
       verge(b,graph,road,id,side,s,i+road.id);
@@ -466,7 +466,6 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       if (i%3 !== 1) {
         if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) continue;
         if (inSignClear(pt.x-LOT57.x,pt.z-LOT57.z)) { /* a trunk here stands on the line from the lane to the name */ }
-        else if (signView) palm(b,pt.x,pt.z,19.2+((road.id+7*i)%5)*0.7,road.id+i,false,1.25);
         else palm(b,pt.x,pt.z,6.5+((road.id+7*i)%9)*0.61,road.id+i,resort);
       } else {
         // The existing mast carries a fabric panel on the main resort

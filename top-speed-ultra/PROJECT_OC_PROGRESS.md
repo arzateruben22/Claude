@@ -230,6 +230,55 @@ Pictures: `control/ui/neon-2026-12-22/`.
 - Not tried on a real phone. On Android the screen lock needs full screen.
 - The phone's Back from Wardrobe leaves the game when Driver was opened by its tab.
 
+## The Schefller's corner sign, second pass · 2026-12-22 ~9:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
+
+Asked by the main chat after the first pass missed "readable from far". Built on `claude/streets-2026-12-22`
+(5b4f3743) joined into this branch. Source of the tested build: c6496e8b.
+
+- **What changed.** The blade is 21.6 m tall (5.0 to 26.6 m, 7 m past the corner parapet) and 2.8 m out; letters
+  2.2 x 1.7 m, solid cream (a new plan kind, `mark`, on a `board` face). A new light code in the city shader
+  (`INSIDE`, `StreetMesh.ts`): by day the sign is as bright on its shaded face as paint in the sun (it was 0.38 of
+  it heading west); after dark the letters are full tubes and the board a soft glow. No new light or pass. No kerb
+  palms, pylons or banners on the building's side of Orangewood for 215 m each way (`SIGN_VIEW`, `SIGN_CLEAR`); the
+  masts and their lamps are unchanged. The wall sign is unchanged.
+- **Measured** (`tests/schefller-sign-read.mjs`, Retro Low, day, 390 x 844, 35 mph, a station every 10 m; log
+  `control/onfoot/schefller-car-view-2026-12-22/08-corner-sign-2-read.log`). Strict: board in clear view (60% its
+  own colours) and all nine letters 4 px wide and 5 px tall. It measures size and cover, not letter contrast; sunset
+  and night are not measured.
+
+  | heading, lane, view | strict, before | strict, now | loose, now |
+  |---|---|---|---|
+  | west, inner, chase | 0.6 s | 5.1 s | 10.2 s |
+  | west, kerb, chase | 3.2 s | 7.0 s | 10.2 s |
+  | east, inner, chase | 0.6 s | **2.6 s** | 3.8 s |
+  | east, kerb, chase | 0.6 s | 3.2 s | 3.8 s |
+  | west, inner, seat | 0 s | 0 s | 3.2 s |
+  | west, kerb, seat | 0 s | 0 s | 3.2 s |
+  | east, inner, seat | 1.9 s | 1.9 s | 5.8 s |
+  | east, kerb, seat | 1.9 s | 3.8 s | 7.7 s |
+
+  **The test exits 1.** Three of the four chase runs meet 3 s; east inner chase is 2.6 s (it was 3.8 s before the
+  repair made the letters 5 cm shorter and the blade 20 cm shallower; one station near 120 m is covered). Heading
+  west the big R stands in front of the blade until about 190 m, so it reads from about 144 m, not 200. From the
+  seat heading west it is 0 s: the windscreen's header cuts the blade's top and the HUD's score box sits on the
+  rest; the wall sign from that seat is 1.9 s (inner) and 0.6 s (kerb) for the same reason. That is the cabin's and
+  HUD's layout; nothing on the street fixes it short of a low sign by the kerb, which the owner has not been asked.
+  The wall sign from the west kerb lane in chase is 3.2 s (5.8 s before: the taller blade stands in front of it).
+- **Checks on c6496e8b's build:** tsc 0; build 0; artifact 17,685,761 bytes (the streets branch itself is
+  17,685,484: both are over the 16.78 MB limit this brief names, from before this work); `schefller-budget` all
+  passed (shell 3,882 on Low); `schefller-clearance` PASS; `schefller-drive` all passed; `anaheim-art` passed;
+  `schefller-road-light` near 7 px, far 6 px, 0 bad rows; `anaheim-budget` PASS (peak 200.2 MB);
+  `anaheim-overlap-budget` PASS (228.6 MB); `transitions` PASS; regression boot + venues 48 of 48. Not run:
+  phone-budget, the full suite.
+- **CA-57.** Pictures before and after (`08-ca57-before-after.jpg`): the same. The bowl is still small and the plaza
+  R is not seen from there; turning or scaling the R would change the corner view the owner approved, so it is left.
+- **Review:** one fresh review (7/10, no code defect), one repair round: letter gaps, the board's softer night glow,
+  2.8 m out, the test judges the blade in the chase view and reports the seat, a tighter budget check, dead code out.
+  Left: the 430 m kerb without palms departs from target 2 (two slim palms in front of the building); the blade
+  stands 7 m above the roofline in the on-foot target views.
+- **Pictures:** `control/onfoot/schefller-car-view-2026-12-22/08-*` (heading east the 100 m picture is at 120 m: the
+  picture script lands on a cross street at 100 m).
+
 ## The Schefller's corner sign · 2026-12-22 ~5:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
 
 Owner: "2.) yes" to a tall sign that sticks out from the wall at The Schefller's corner (`owner-refs/DECISIONS.md` on

@@ -28,6 +28,10 @@ import { plantTrees, streetLife } from './KitRules';
 /** Batch.code(1, SOFT + 1024 * strength): a face lit softly in its own colour after dark (a lamp in a painted recess),
  *  plain paint by day. Strength 0..2; a neon tube is far brighter (the shader's code branch). */
 export const SOFT = 2048;
+/** Batch.code(1, INSIDE + 1024 * strength): a sign face or letter lit from inside: by day as bright on its shaded
+ *  side as paint in the sun (The Schefller's corner sign, read from both ways along the street); after dark a tube
+ *  at that strength (1 a letter, about 0.3 the board behind it, so the letters stand off it). */
+export const INSIDE = 8192;
 export class Batch {
   private pos: number[] = [];
   private indices: number[] = [];
@@ -673,7 +677,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       '#include <color_fragment>', `#include <color_fragment>
       float glow = street.w;
       // Neon (codes 1-5), curtain glass (6), cool-white office bays and the wet ground share these.
-      float tube = 0., cool = 0., glass = 0., cyber = 0., curtain = 0.;
+      float tube = 0., cool = 0., glass = 0., cyber = 0., curtain = 0., inside = 0.;
       float ground = step(street.z, 0.06) * step(-32760., street.x * 8.);
       // Ground that stays dry: the venues' own courts, patios and car parks (paving (0, -1)) and their aisles (a
       // venue road's lane coordinate + 16, Batch.venue): they keep their START look.
@@ -702,7 +706,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           glow = 0.;
           tube = 1.;
           // (a soft light: Batch SOFT. The Schefller's balconies in their own colours, well under a sign's tube)
-          if (code < 1.5 && street.y > 1.9) tube = (street.y - 2.) * (urbanRetro > 0.5 ? 0.7 : 0.2);
+          if (code < 1.5 && street.y > 7.9) { inside = 1.; tube = street.y - 8.; }
+          else if (code < 1.5 && street.y > 1.9) tube = (street.y - 2.) * (urbanRetro > 0.5 ? 0.7 : 0.2);
           float t = urbanClock * urbanMotion;
           if (code > 1.5 && code < 2.5) {
             // A tube that stutters now and then: short bursts of drop-outs, steady in between (and steady, fully
@@ -993,6 +998,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       } else {
         outgoingLight += tube * tubePaint * (0.13 + 2.05 * dusk) * min(5., 0.62 / max(luma, 0.12));
       }
+      outgoingLight = mix(outgoingLight, max(outgoingLight, tubePaint * 0.85), inside * (1. - urbanDusk));
       outgoingLight += sheen * urbanSky * (1. - urbanDay * step(16., citySkin) * glass);
       outgoingLight += dayGlow * urbanDay;
       outgoingLight += wallGlow + roomGlow * (0.10 + 0.85 * urbanNight);
