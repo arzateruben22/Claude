@@ -33,6 +33,8 @@ export interface RoofDeps {
 export type Roof = ReturnType<typeof makeRoof>;
 /** the outside's own meshes, which the deck replaces while you are on it: its roof block would stand in the lift's door */
 export const HIDDEN_ON_ROOF = /^(hq-|ultra-)?schefller-/;
+/** what is drawn in plain colour, with no texture on any preset */
+const UNMAPPED = new Set(['roof-paint', 'roof-plants']);
 /** the same fictional leagues, week and matches as Vega & Vinnie's screens (its noise seed), whatever its hours */
 const LEAGUES_ON: Schedule = { capacity: 0, hours: [[9, 24], [11, 24], [11, 24], [11, 24], [11, 24], [11, 26], [9, 26]], bands: [], events: [], weather: { rain: 1, fog: 1 }, noiseSeed: 2 };
 
@@ -54,6 +56,8 @@ export function makeRoof(d: RoofDeps) {
       yield;
       const m = e.batch.mesh(e.mat, e.name, { cast: e.cast, receive: e.receive });
       yield;
+      // (paint and planting are plain colours: with no picture to place, their uvs would only be memory, a sixth of the deck)
+      if (UNMAPPED.has(e.name)) m.geometry.deleteAttribute('uv');
       packVenueBatch(m.geometry, true); trimVenueBatch(m);
       if (e.order !== undefined) m.renderOrder = e.order;
       group.add(m); own.push(m.geometry);
