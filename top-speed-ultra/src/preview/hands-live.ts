@@ -191,6 +191,15 @@ function skinAt(b: Bones, fem: number) {
     return { red: r, palmar: pal, fold };
   };
 }
+/** where the skin meets the leather its outline is evened: a surface cut that sharply off a grid comes out in small teeth */
+function evenEdge(pos: Float32Array, idx: ArrayLike<number>, n: number, rim: (x: number, y: number, z: number) => number) {
+  const near = new Uint8Array(n); for (let v = 0; v < n; v++) near[v] = +(rim(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]) < 3.2);
+  const s = new Float32Array(n * 3), c = new Uint16Array(n);
+  for (const k of [0.55, -0.35, 0.55, -0.35, 0.5, -0.3, 0.5]) { // (out and in by turns: the teeth go, the round stays)
+    s.fill(0); c.fill(0); for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = idx[t + e], b = idx[t + (e + 1) % 3]; if (near[a]) { for (let i = 0; i < 3; i++) s[a * 3 + i] += pos[b * 3 + i]; c[a]++; } }
+    for (let v = 0; v < n; v++) if (near[v] && c[v] > 2) for (let i = 0; i < 3; i++) pos[v * 3 + i] += k * (s[v * 3 + i] / c[v] - pos[v * 3 + i]);
+  }
+}
 /** a pose's hand cut straight from its own anatomy: the best skin there is, for a pose that is held (the grip) and made ahead of time */
 export function carved(hand: LiveHand, b: Bones, rim?: (x: number, y: number, z: number) => number, h = 1.6, cut = CUT): { mesh: HandMesh; shade: Float32Array } {
   const f = fieldOf(b, rim, cut), { m, nAll, keep, idx, n } = carve(f, hand.fem, h, cut, b.fd), what = skinAt(b, hand.fem);
@@ -200,6 +209,7 @@ export function carved(hand: LiveHand, b: Bones, rim?: (x: number, y: number, z:
     pos.set(p, v * 3); nrm.set(nn, v * 3); along[v] = dot(p, b.fd); let gi = 5, gd = f.groupDist(G_PALM, p[0], p[1], p[2]); for (let i = 0; i < 5; i++) { const q = f.groupDist(i === 4 ? G_THUMB : G_FINGER + i, p[0], p[1], p[2]); if (q < gd) { gd = q; gi = i; } } own[v] = gi;
     const q = what(p, nn); red[v] = q.red; palmar[v] = q.palmar; fold.set(q.fold, v * 4);
   }
+  if (rim) evenEdge(pos, idx, n, rim);
   const mesh: HandMesh = { n, pos, nrm, idx: Uint32Array.from(idx), own, act: [], bone: new Uint8Array(0), w: new Float32Array(0), ring: new Uint16Array(0), red, palmar, along, fold };
   return { mesh, shade: shadeOf(mesh, f, pos, nrm, rim) };
 }

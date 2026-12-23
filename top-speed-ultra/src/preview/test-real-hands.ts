@@ -5,7 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { HANDS, RealHandsId } from '../onfoot/blocky/real-hands';
 import { carToW, V3, wToCar } from './hands-sdf';
 import { carved, LOOSE, makeHand, OPEN, posed, RELAXED, skinned, Skinned, mixed } from './hands-live';
-import { GRIP_SPEC, gripped, handToG, dirHandToG, rimInHand } from './hands-wheel';
+import { holdOf, type GripSpec, gripped, handToG, dirHandToG, rimInHand } from './hands-wheel';
 import { armLookOf, buildBlockyArms, rimOf } from '../onfoot/blocky/arms';
 import { characterLook } from '../game/drivers';
 import { WHEEL_AT, WHEEL_TILT } from './spec';
@@ -21,14 +21,14 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 const key = new THREE.DirectionalLight(0xfff0dc, 2.6); scene.add(key, key.target);
 const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 20);
 let last: THREE.Object3D | null = null;
-export interface Raw { who?: RealHandsId; pose?: string; rim?: 'shared' | 'thin' | 'scarlatta'; mix?: number; cell?: number; cam?: V3 | string; fov?: number; w?: number; h?: number; dbg?: string; how?: Partial<typeof GRIP_SPEC>; pin?: number[]; cut?: number }
+export interface Raw { who?: RealHandsId; pose?: string; rim?: 'shared' | 'thin' | 'scarlatta' | 'halo'; mix?: number; cell?: number; cam?: V3 | string; fov?: number; w?: number; h?: number; dbg?: string; how?: Partial<GripSpec>; pin?: number[]; cut?: number }
 async function raw(v: Raw) {
   if (last) { scene.remove(last); last = null; }
   const P = HANDS[v.who ?? 'luna'], t0 = performance.now(), H = makeHand(P.shape, v.cell ?? 2.6), t1 = performance.now(), log: Record<string, unknown> = { restMs: +(t1 - t0).toFixed(0), verts: H.mesh.n, tris: H.mesh.idx.length / 3 };
   let M = H.mesh; const g = new THREE.Group(); let pos = new Float32Array(H.mesh.n * 3), nrm = new Float32Array(H.mesh.n * 3); let S: Skinned, right = false;
   const spec = { open: OPEN, relaxed: RELAXED, loose: LOOSE }[v.pose ?? ''];
   if (v.rim) {
-    right = true; const rim = rimOf(v.rim), eye = rim.fromW(carToW([EYE.x, EYE.y, EYE.z])), G = gripped(H, rim, { ...GRIP_SPEC, ...v.how }, eye, v.pin), t2 = performance.now();
+    right = true; const rim = rimOf(v.rim), eye = rim.fromW(carToW([EYE.x, EYE.y, EYE.z])), G = gripped(H, rim, { ...holdOf(v.who ?? 'luna', v.rim ?? 'shared'), ...v.how }, eye, v.pin), t2 = performance.now();
     if (v.cut) { const c = carved(H, G.bones, rimInHand(G, rim), v.cut); M = c.mesh; S = { pos: M.pos, nrm: M.nrm, shade: c.shade, field: null as never }; pos = new Float32Array(M.n * 3); nrm = new Float32Array(M.n * 3); } else S = skinned(H, G.bones, rimInHand(G, rim)); log.verts = M.n; log.gripMs = +(t2 - t1).toFixed(0); log.skinMs = +(performance.now() - t2).toFixed(0); log.score = +G.score.toFixed(2); log.q = G.q; log.terms = Object.fromEntries(Object.entries(G.terms).map(([k, x]) => [k, +x.toFixed(2)])); log.flex = G.bones.digits.map((d) => d.flex.map(Math.round));
     for (let i = 0; i < M.n; i++) { const q = wToCar(rim.toW(handToG(G, [S.pos[i * 3], S.pos[i * 3 + 1], S.pos[i * 3 + 2]]))), z = wToCar([0, 0, 0]), d = wToCar(rim.dirToW(dirHandToG(G, [S.nrm[i * 3] * 1000, S.nrm[i * 3 + 1] * 1000, S.nrm[i * 3 + 2] * 1000]))); pos.set(q, i * 3); nrm.set([d[0] - z[0], d[1] - z[1], d[2] - z[2]], i * 3); }
     // the rim itself

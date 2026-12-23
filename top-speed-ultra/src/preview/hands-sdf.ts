@@ -827,7 +827,7 @@ function addThumb(f: Field, g: Digit, bony: number) {
   f.ell(madd(madd(g.joints[2], g.dirs[2], L2 * 0.5), g.dorsal[2], -p2 * 0.4), g.dirs[2], g.dorsal[2], L2 * 0.36, p2 * 0.5, w2 * 0.86, G_THUMB, 3.4, 110);
   // the folds of skin the nail is set between, along its two sides
   const l = cross(g.dirs[2], g.dorsal[2]), n0 = L2 - 2.8 - g.nail.len, hw = g.nail.width / 2;
-  for (const q of [-1, 1]) f.cone(madd(madd(madd(g.joints[2], g.dirs[2], n0 - 0.6), l, q * hw * 1.05), g.dorsal[2], d2 * 0.66), madd(madd(madd(g.joints[2], g.dirs[2], L2 - 4.5), l, q * hw * 0.98), g.dorsal[2], d2 * 0.46), 0.9, 0.7, g.dorsal[2], 1, 1, G_THUMB, 2.2, q < 0 ? 111 : 112);
+  for (const q of [-1, 1]) f.cone(madd(madd(madd(g.joints[2], g.dirs[2], n0 - 0.6), l, q * hw * 1.05), g.dorsal[2], d2 * 0.66), madd(madd(madd(g.joints[2], g.dirs[2], L2 - 7.5), l, q * hw * 0.96), g.dorsal[2], d2 * 0.42), 0.9, 0.35, g.dorsal[2], 1, 1, G_THUMB, 2.2, q < 0 ? 111 : 112);
 }
 
 // ------------------------------------------------------------------------------------------------ measurements

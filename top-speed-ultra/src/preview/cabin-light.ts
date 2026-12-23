@@ -183,7 +183,7 @@ export function cabinFill(group: THREE.Object3D, skip: Set<THREE.Material>) {
 /** (2026-12-23) give two drivers' hands the displays' light too: Luna's and Chad's skin, nails, rings and watch are fine work, and on the freeway after dark
  *  there was nothing to see them by (the cabin's trim had this light, the arms never did). The same source, the same hour, a share of it: dim, but every finger reads.
  *  On the realistic looks only, as the cabin's is; nothing at all by day */
-export const ARMS_SHARE = 0.4;
+export const ARMS_SHARE = 0.75;
 export function armsFill(group: THREE.Object3D) {
   group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
     if (m?.isMeshStandardMaterial && !m.transparent) fill(m, 'Arms', { uArmsFill: CABIN_FILL.uCabinFill, uArmsFillAt: CABIN_FILL.uCabinFillAt }, `( min( material.diffuseColor, vec3( 0.5 ) ) * ${ARMS_SHARE.toFixed(2)} )`); });
