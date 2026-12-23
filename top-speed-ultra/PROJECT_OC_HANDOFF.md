@@ -5,7 +5,31 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Online rooms for 100: ready to go in, switched off (7:10 PM PT, 2026-12-22)
+Branch `claude/online-100-2026-12-21`, joined with `claude/v99-2026-12-22` at beab2585. Two reviews, one repair, every finding fixed with a test; results in the newest
+PROGRESS entry (106 of 106 online checks; 105 of them run again after joining v99, all but the migration check). Nothing is deployed, players see "coming soon", the solo game is byte for byte the same.
+Before anyone plays online: the owner opens the accounts (`docs/online-setup-for-the-owner.md`), a private two-phone test page is built, the game asks an age, somebody is named to read reports.
 
+## Private Free Drive · browser verification · December 21, 2026 · 7:39 PM PT
+
+Local tests only. Keep the public switch off. Before testing on devices, confirm the December 9 plan with the owner, provision private accounts and an isolated test host, verify service moderation and exercise two physical phones. #59 closed without merge. Leave #61 unmerged.
+
+## Owner test · Cloudflare rooms · December 21, 2026 · 6:09 PM PT
+
+Keep rooms off and the public button at Coming soon. Use server/rooms/README.md and server/drive/README.md. The owner must provide private hosting and accounts outside the repository before any live trial. The Dec 9 local venue fixture is test-only. Do not apply #59’s Realtime proposal. Keep #61 as an unmerged reference. Rebake after road changes.
+
+## The Schefller's inside and roof: ready to go in, with one open check · December 22, 2026 · 9:36 PM PT
+
+**Merge `claude/schefller-on-v101-2026-12-22`** (this work joined with v101-try a35ddb85e and tested, 10:46 PM PT; results at the top of PROGRESS). The numbers below are from `claude/schefller-inside-2026-12-22`, on v99. Lobby, lift, two stairs, floors 2 to 5, Mezz, and the roof with its pools and bar
+behind the Rooftop Key. Every check passes except the 250 ms gap between two frames, which fails here on software drawing with or without the building; it is not
+loosened. HD and Ultra have little memory to spare (23.9 of 24 MB; 24.5 of 25 before the last cut), so add nothing to the deck without taking something away.
+Results: top of `PROJECT_OC_PROGRESS.md`. Pictures: `control/onfoot/schefller-inside-2026-12-22/final-sheet.jpg`. The one-file page is 16,452,481 bytes of 16,777,216.
+**A real iPhone must still show** (nobody has tried one): (1) getting out of the car at Diamond Boulevard, walking to the doors, the lift to R and the way back to the car
+without a hitch, on the preset the owner uses; if it hitches, take the first draw outside apart next; (2) on Ultra, ten minutes in and out of the building and on the roof
+without the graphics being lost: the model says 364 MB there against 340 on the street, and phone-budget does not go inside; (3) the pools at sunset and the lift's buttons under a thumb.
+Known and left: the sunset sky is peach, not pink (shared sky); Low's sunset paving is warm; `core.ts` line 193 may show a thin gap at the lift cab's skirting.
+When joining: shared files changed are `src/onfoot/main.ts`, `lot57/{crowdview,look,player,walkgrid}.ts`, `src/game/profile.ts`, `src/ultra/{Rewards,Rarity}.tsx`,
+`src/ultra/{rules,wallet}.ts` and the server's `_shared/{rules,ultra}.ts` (redeploy the Supabase functions with it: the key is in the shared item list); rebuild and run `tests/schefller.mjs` plan and rooms HD again.
 
 ## The hotter Pursuit is finished · December 22, 2026 · `claude/pursuit-show-2026-12-22`
 Joined with tonight's update (`claude/v99-try`). Results, the difficulty table and what changed in the tests: top of PROJECT_OC_PROGRESS.md. Every number to tune: `src/game/pursuit/table.ts`;
@@ -31,6 +55,13 @@ Owner said yes ("2.) yes", `owner-refs/DECISIONS.md` on `claude/pursuit-one`). B
 test's strict 3 s bar passes one run of eight, because masts, the signal arm and palms cross the view. What would
 lift it (not done; the one repair round is spent): a taller or closer-to-the-kerb blade, or moving the two
 street-light masts east of the corner. The owner sees pictures before it goes live. No live link updated, no PR.
+
+**Second pass: done 2026-12-22 ~9:30 PM PT (c6496e8b and the docs commit after it), waiting to be joined.**
+Results in `PROJECT_OC_PROGRESS.md`. Three of four chase runs meet 3 s strict; east inner chase 2.6 s. Open, for
+whoever picks it up: (1) the seat view heading west reads neither sign (windscreen header and the neon score box):
+a HUD matter, or a low kerb sign the owner would have to approve; (2) the owner has not seen the taller blade or the
+palm-less kerb: pictures `control/onfoot/schefller-car-view-2026-12-22/08-*`; (3) the artifact is over 16.78 MB on
+the streets branch with or without this work.
 
 ## The Schefller from the car · December 22, 2026 · ~4:30 PM PT · built, waiting to be joined
 
@@ -95,6 +126,12 @@ Owner: "No you fix them". Four fixes in `owner-refs/briefs/schefller-from-the-ca
 ## Stuck-in-traffic fix · December 22, 2026 · 3:15 PM PT
 
 Branch `claude/traffic-deadlock-2026-12-22` (from fb2f9a2d), done, waiting for the merge into v98. Asked for by the main chat after the fault turned up in ultra-loss. Results and what is not known: top of `PROJECT_OC_PROGRESS.md`. Left: driveway cars never give way by themselves (GAS should move them; untested).
+
+## The Schefller from the car · December 22, 2026 · ~4:30 PM PT · built, waiting to be joined
+
+Owner: "No you fix them" (four weak points from the car). Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; targets `owner-refs/images/schefller-target-2026-12-22/`. Branch `claude/schefller-car-view-2026-12-22` (from v97, pushed, not merged, no live link). [Proof and numbers](control/onfoot/schefller-car-view-2026-12-22/README.md).
+
+Done: sign clear of planting, night light, the Dupont side, the bowl and its R board from the CA-57. Left for the owner: (1) from the seat heading west the score box covers the name (2.9 s and 1.6 s, under 3 s): move or fade the box? (2) a blade sign at the corner so the name reads from far: yes or no? (3) the bowl is small from the CA-57; the plaza R is edge-on from it. `tests/schefller-sign-read.mjs` exits 1 until (1) is settled.
 
 ## Stadium and exterior review · December 22, 2026 · 12:19 PT
 

@@ -8,6 +8,7 @@ import {LOCAL_ULTRA,installUltra,refreshUltra,hasUltra} from './bridge';
 import {ITEMS,TEMPESTA,fresh,reconcile,transact,calendar,clubActive,type Activity,type Context,type Intent,type Ledger} from './rules';
 import {legacyTempesta,PROGRESS_KEY} from '../game/progress';
 import {authority} from './authority';
+import {granted} from '../game/owed';
 
 const AGE=LOCAL_ULTRA+'.eligibility';
 type Eligibility={age:number;country:string};
@@ -49,7 +50,7 @@ function readLocal(k:string){
   if(s?.version!==1 || !Array.isArray(s.owned) || !Array.isArray(s.history) || !s.goals)throw new Error('Cannot read this wallet. Your save is unchanged.');
   return s;
 }
-function publish(next:Ledger){value=next;refreshUltra();}
+function publish(next:Ledger){value=next;granted(next.history);refreshUltra();}
 function errorText(e:unknown){return e instanceof Error?e.message:'Wallet unavailable. Try again.';}
 let tail=Promise.resolve();
 export function submit(intent:Intent,confirmedRevision?:number,id=shortId(20),consent?:{parentApproved:boolean;agreed:boolean}):Promise<void>{

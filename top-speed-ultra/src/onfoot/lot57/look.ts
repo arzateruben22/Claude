@@ -223,6 +223,9 @@ export class Look {
 
   /** Low, while parked: the Retro pass's program ahead of the first walking frame (RetroPass.warm) */
   warmRetro() { this.retro?.warm(); }
+  /** Low: put the look on something new before it is ever drawn. (catchUp dresses it a frame late: that one frame links
+   *  and builds its physically based shaders too, for nothing) */
+  wear(o: THREE.Object3D) { if (this.retro) o.traverse((k) => { const m = k as THREE.Mesh; if (m.isMesh && this.toon.one(m)) this.lowCaster(m); }); }
   /** the window changed size */
   resize(pr: number) {
     const { screenAA } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, pr, walkingLean());
