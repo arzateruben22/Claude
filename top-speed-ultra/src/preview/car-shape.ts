@@ -326,6 +326,9 @@ const CORSA: ShapeParams = {
   exhaust: 'high',
   diffuser: { half: 0.72, h: 0.42, z0: 1.6, fins: [-0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72] },
   splitter: { w: 1.8, d: 0.55, proud: 0.11, canards: true },
+  // (2026-12-21, owner-refs/briefs/prize-cars-2026-12-21.md build 1 item 4: "the light strips the paid cars have") a warm
+  // lightning gold of its own along the splitter, the sills and the diffuser's mouth; its headlamp corners get turn signals
+  led: { color: 0xfff0b8, halo: 0xf0a818, edge: 0x7a4e06 },
   // (no rear wing: the owner's call, 2026-11-24; the Corsa's downforce stays in its handling numbers)
   wing: null,
   scoop: true, bonnetVent: true, fenderVents: true,

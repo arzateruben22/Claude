@@ -1,9 +1,11 @@
 // Runs the whole thing: renderer, scene, the 120 Hz simulation, the real Orange County freeway network, cameras,
 // modes, sound, navigation, and the numbers the HUD shows.
 
-import { fitted, fittedBody, wearBody, study, watchBodywork, type Body, type Design, type View } from '../ultra/atelier';
+import { carDoorKind, fitted, fittedBody, wearBody, study, watchBodywork, type Body, type Design, type View } from '../ultra/atelier';
 import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPictures, releasePictures, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
 import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelUp, fullModelOff, fullModelLost } from './fullModel';
+import { clearanceAll, doorClearance } from '../preview/car-doors';
+import { SPAWN_BACK, SPAWN_SIDE } from '../onfoot/engine/lot-arrival';
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
@@ -53,6 +55,7 @@ import { HyperAbility, planHop, HOP, TANK, HopVehicle, hopCostFor, hopNeedAt } f
 import { ThrustJets } from './vehicle/ThrustJets';
 import { FounderFire } from './vehicle/FounderFire';
 import { CAR_IDS, shapeFor } from '../preview/car-shape';
+import { curve } from '../preview/car-kit';
 import type { CarId } from '../preview/car-shape';
 import { buildReveal, RevealStage, RevealKind, REVEAL_SECONDS, WAKE_ONLY_SECONDS } from '../preview/reveal';
 import type { WheelStyle } from '../preview/car-wheel';
@@ -109,7 +112,7 @@ import { onStoreChange } from '../store/bus';
 import { has, serialOf } from '../store/entitlements';
 import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { CabinStep } from './CabinStep';
+import { CabinStep, STEP_LIFT, STEP_GLARE } from './CabinStep';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
@@ -2070,6 +2073,7 @@ export class Game {
     this.publish();
     this.ev.loading(false);
     if (this.driving === FOUNDER_CAR) this.wakeFounder();          // the Founder Edition's lights wake on the line
+    this.car.startUp(reducedMotion());                             // (a prize car's own cockpit: its needles swing)
     this.last = performance.now();
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
     if (tagStart) { this.tagFirst = 1; this.startTag(); }
@@ -3046,6 +3050,7 @@ export class Game {
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
     this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
+    this.car.planDoor(carDoorKind(c.id,this.profile.p.vehicles.includes(c.id)));
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
@@ -4527,7 +4532,13 @@ export class Game {
     } else if (this.shadows) this.shadows.mesh.visible = false;
     if (!this.photo) this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
     const view = this.view3(), seat = (view === 'cockpit' || view === 'free') && !this.introOutside;   // (the intro's shots are from outside the car)
-    this.car.setOutsideView(!seat || (this.crossing?.progress ?? 0) > .47);
+    // (2026-12-21) stepping out: the cockpit stays drawn while the eye is inside the car (its door card now swings open
+    // with the leaf, so the opening is seen from the seat), and gives way to the outside stand-ins (the cabin shape, the
+    // seat silhouettes) only once the eye is outside the skin, looking out and down, the cabin behind it (repair round:
+    // it was switched off in one frame as the eye passed the card, while it filled the screen)
+    const step = this.crossing?.active ? this.stepSide() : 0;
+    this.car.setOutsideView(!seat || step === 2);
+    this.car.setCabinHidden(step === 2);
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
     // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
     // back or from outside sees all of it)
@@ -4576,7 +4587,7 @@ export class Game {
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
-    } else if (this.style) this.style.render(this.scene, this.camera, this.env); else this.renderer.render(this.scene, this.camera);
+    } else if (this.style) { const c = this.crossing?.active ? this.crossing : null; this.style.lift.set(c ? STEP_LIFT * c.adapt : 0, c ? STEP_GLARE * c.glare : 0); this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
     EYE.value = 0;
     if(clipped) {
       clipped.clipTiles(null);
@@ -5343,11 +5354,33 @@ export class Game {
   // the sun and sky as the cabin's daylight takes them (cabin-light.ts setCabinDay; the cockpit interiors pass, 2026-12-07)
   private cabinSunO = { dir: null as unknown as THREE.Vector3, color: null as unknown as THREE.Color, intensity: 0, sky: null as unknown as THREE.Color, skyIntensity: 0 };
   private cabinSun() { const o = this.cabinSunO, e = this.env; o.dir = e.sunDir; o.color = e.sun.color; o.sky = e.hemi.color; o.intensity = e.sun.intensity; o.skyIntensity = e.hemi.intensity; return o; }
+  // (Drive on with the chase camera: the rig stands where it stopped while you are on foot, and swings in behind the car
+  // again as it wakes, 9 m/s at first; so the step ends beside it, not on it. The view leaves the step's last place, kept
+  // with the car, for the live rig over a second, driving or not)
+  private chaseHome: { p: THREE.Vector3; q: THREE.Quaternion; car: THREE.Vector3; fov: number; t: number } | null = null;
   private updateCamera(dt: number) {
+    this.placeCamera(dt);
+    const j = this.chaseHome, c = this.camera, car = this.car.root.position;
+    if (!j || this.crossing?.active) return;
+    if (this.view3() !== 'chase' || this.photo || j.p.distanceToSquared(c.position) > 400) { this.chaseHome = null; return; }
+    j.t = Math.min(1, j.t + Math.min(dt, 1 / 16));
+    const k = j.t * j.t * (3 - 2 * j.t);
+    j.p.add(car).sub(j.car); j.car.copy(car);                       // (it goes along with the car)
+    c.position.lerpVectors(j.p, c.position, k); c.quaternion.slerpQuaternions(j.q, c.quaternion, k);
+    c.fov = j.fov + (c.fov - j.fov) * k; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    if (j.t === 1) this.chaseHome = null;
+  }
+  private placeCamera(dt: number) {
     if (this.crossing?.active) {
+      this.crossing.doorKind = this.car.door?.kind ?? 'swing';
       this.crossing.drive(this.camera, dt);
+      this.setDoor(this.crossing);
       return;
     }
+    // (Drive on: the door shuts on its own clock after you have control again)
+    if (this.doorTail) { this.doorTail.tickDoor(dt); this.setDoor(this.doorTail); if (!this.doorTail.doorBusy) this.doorTail = null; }
+    else if (this.doorPose !== null) this.car.door?.set(this.doorPose);
+    else if (this.car.door?.amount) this.car.door.set(0);
     if (this.photo) return this.photo.frame(this.camera, this.car.root.position, this.phys.psi);
     const c = this.input.c, p = this.phys, portrait = this.camera.aspect < 0.95, view = this.view3();
     // Give the middle of the speed range more movement and ease into the
@@ -5984,9 +6017,10 @@ export class Game {
     d.tripMi = this.distance / 1609.344; d.topMph = h.top; d.clock = h.clock; d.tempF = h.tempF;
     d.tune = h.tune; d.tank = h.tank; d.thrustLive = h.thrustLive; d.lock = h.groundLock; d.hop = h.hop;
     d.turn = h.dest ? h.turn : ''; d.nextMi = nextDist / 1609.344; d.navTo = navTo; d.dest = h.dest; d.destMi = destDist / 1609.344; d.road = h.road;
+    d.heat = h.pursuit?.heat ?? 0; d.wet = this.env.wet; d.station = Number(this.radio.current?.freq ?? 0); d.call = this.radio.current?.call ?? '';
     this.car.setDash(d);
   }
-  private dashInfo = { tripMi: 0, topMph: 0, clock: '', tempF: 0, tune: '', tank: 0, thrustLive: false, lock: false, hop: '', turn: '' as Turn, nextMi: 0, navTo: '', dest: '', destMi: 0, road: '' };
+  private dashInfo = { tripMi: 0, topMph: 0, clock: '', tempF: 0, tune: '', tank: 0, thrustLive: false, lock: false, hop: '', turn: '' as Turn, nextMi: 0, navTo: '', dest: '', destMi: 0, road: '', heat: 0, wet: 0, station: 0, call: '' };
   // the hop's state for the HUD and the cluster: in the air; a refusal's reason for HOP_SAY ms after it; ready when the
   // tank holds the default hop's gas at this speed (hopNeedAt); else charging or tank low
   private hopState() {
@@ -6105,6 +6139,36 @@ export class Game {
   private foot: Mounted | null = null;
   private footHost: HTMLDivElement | null = null;
   private crossing: CabinStep | null = null;
+  // the driver's door in the drive scene follows the crossing's timeline (CabinStep.door), within the bay's limit,
+  // which the walking page measured from its own parked cars
+  private stepW: { car: string; W: (z: number) => number; card: number } | null = null;
+  /** where the eye is on its way out: 0 in the cabin, 1 past the door card, 2 outside the skin */
+  private stepSide() {
+    if (this.stepW?.car !== this.driving) { const P = shapeFor(this.driving as CarId); this.stepW = { car: this.driving, W: curve(P.WP), card: P.cabinW }; }
+    const p = this.car.root.worldToLocal(this.tmpV.copy(this.camera.position)), x = -p.x;
+    return x > this.stepW.W(p.z) + 0.03 ? 2 : x > this.stepW.card - 0.02 ? 1 : 0;
+  }
+  private setDoor(c: CabinStep) {
+    const d = this.car.door; if (!d) return;
+    const was = d.amount;
+    d.limit = c.doorLimit; d.set(c.door); d.lighten(c.active ? c.adapt : 0);
+    // the latch (AudioEngine.latch): as the door starts to open, and as it shuts
+    if (was === 0 && d.amount > 0) this.audio.latch(true, d.kind);
+    else if (was > 0 && d.amount === 0) this.audio.latch(false, d.kind);
+  }
+  /** test hook: hold the driver's door at an opening outside a crossing (proof shots); null lets it go */
+  doorPose: number | null = null;
+  /** test hook: the driver's door now (kind, opening, hinge angle, how far its rear corner rose / stands out) */
+  carDoor() { return this.car.door?.state() ?? null; }
+  /** test hook: the door's clipping report (preview/car-doors.ts doorClearance) for the car you drive */
+  doorCheck() { const d = this.car.door; return d ? { kind: d.kind, ...doorClearance(this.driving as CarId, d) } : null; }
+  /** test hook: the same for every body and both kinds, with each leaf's distance to a person at the walking spawn */
+  doorCheckAll() { return clearanceAll(CAR_IDS as CarId[], { x: -SPAWN_SIDE, z: SPAWN_BACK }); }
+  /** test hook: the crossing's own numbers (its game seconds, the door's clock) */
+  crossState() { const c = this.crossing ?? this.doorTail; return c ? { progress: c.progress, elapsed: +c.elapsed.toFixed(3), door: +c.door.toFixed(4), returning: c.returning } : null; }
+  /** test hook: the game's sound while the walk holds it (its context stays suspended; latches play on their own) */
+  audioState() { return this.audio.state(); }
+  private doorTail: CabinStep | null = null;
   private readonly walkCode = new Set<VenueId>();
   private preloadWalk() {
     const {x,z} = this.phys;
@@ -6141,6 +6205,7 @@ export class Game {
     this.stopMile();
     this.bests.minute.broken();
     this.apPush = 0;
+    this.car.settle(this.phys.vx);                                // the body rocks to rest on its springs (no snap)
     this.phys.park();
     this.car.snapshot(this.phys);
     this.lastVenueToast = 'Parked in Anaheim';
@@ -6269,7 +6334,7 @@ export class Game {
     }
     if (on) { cancelAnimationFrame(this.raf); this.raf = 0; this.audio.suspend(); this.input.detach(); this.input.clear(); this.input.takeActions(); return; }
     this.input.attach(); this.input.clear(); this.input.takeActions();
-    this.audio.start(); this.audio.resume();
+    this.audio.start(); this.audio.resume(); this.audio.engineFade(true);
     this.last = performance.now(); this.acc = 0;
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
   }
@@ -6295,6 +6360,7 @@ export class Game {
       this.updateCamera(1/60);
       if (!this.gpuGone()) this.draw(performance.now(), 1/60);
     }, () => { if (current()) this.hold(true); });
+    cross.doorKind = this.car.door?.kind ?? 'swing';
     return cross;
   }
   private footHostFor() {
@@ -6325,6 +6391,7 @@ export class Game {
       car: this.driving, paint: this.paintNow(), // (the free Ultra try is for Free Drive: a venue walked into during it opens as it does for everybody)
       quality: venueQuality(tryRunning() && !ultraAllowed() ? 'low' : this.settings.quality, COARSE), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
+      doors: this.car.door?.kind ?? 'swing', doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
       lotArrival: this.city?.lotArrival(vid, this.phys),
       weather: this.env.currentWeather(),
       loadFrom: this.handoff?.from,
@@ -6378,7 +6445,7 @@ export class Game {
     }
     if (guest) { const m = MEMBERSHIPS[vid]; this.ev.toast(`Guest pass: your first visit to ${m.name} is on the house. After tonight, entry is ${m.price.toLocaleString()} cash, once`, 'info', 'result'); }
     vs.phase = 'leaving'; this.navNow();
-    this.audio.thump(3);                                          // the door
+    this.audio.engineFade(false);                                 // the engine off as the door opens (the latch: CabinStep)
     const current = () => this.venueState === vs;
     // a walk built ahead while parked (stageVenue) takes the seat as it is now; else build it here, as before
     const st = this.staged && this.staged.vs === vs ? this.staged : null; this.staged = null;
@@ -6488,6 +6555,8 @@ export class Game {
       await cross.returnToSeat();
       if (this.venueState !== vs) return false;
       this.crossing = null;
+      if (this.view3() === 'chase') this.chaseHome = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), car: this.car.root.position.clone(), fov: this.camera.fov, t: 0 };
+      if (cross.doorBusy) this.doorTail = cross;
       this.setFoot(false);
     }
     this.venueState = null; this.tagCamBack();

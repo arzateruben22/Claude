@@ -18,7 +18,7 @@ import type { DriverLook } from '../../game/drivers';
 import type { DriverArms, HandPose } from '../../preview/hands';
 import { armRoom, ROOM_SHOULDER } from '../../preview/hands';
 import { reach } from '../../preview/hands-sdf';
-import { EYE, GRIP, WHEEL_AT, WHEEL_TILT, RIM_R, rimAt, rimA, rimB } from '../../preview/spec';
+import { EYE, GRIP, WHEEL_AT, WHEEL_TILT, RIM_R, THIN_RIM, rimAt, rimA, rimB } from '../../preview/spec';
 import { RIM as SCAR_RIM, GRIP_U as SCAR_GRIP_U } from '../../preview/scarlatta-wheel';
 import { sunUniform, armRotUniform, worldUniform, withSunShade, SUN_PTS } from '../../preview/hands-sun';
 import { patch } from '../../preview/car-kit';
@@ -78,8 +78,8 @@ export interface BlockyArmsOptions {
   quality?: 'phone' | 'high';
   /** a close door: hands.ts HandsOptions.room */
   room?: number;
-  /** the rim the hands close round: the shared one (spec.ts rimAt, every car but one) or the Rovente's own */
-  rim?: 'shared' | 'scarlatta';
+  /** the rim the hands close round: the shared one (spec.ts rimAt), the Rovente's own, or the Vespera's thin round one */
+  rim?: 'shared' | 'scarlatta' | 'thin';
   /** Pull the raised elbow down beside the Rossini's analogue cluster. */
   roundTach?: boolean;
 }
@@ -97,6 +97,11 @@ function sharedRim(): Rim {
     const ang = a0 + s / RIM_R;
     return { p: rimAt(ang), t: new THREE.Vector3(-Math.sin(ang), Math.cos(ang), 0), n: new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0), a: rimA(ang), b: rimB(ang), roll: 0 };
   };
+}
+/** the OC Vespera's wood rim: the same circle, thin and round in section (preview/cockpit-vespera.ts THIN_RIM) */
+function thinRim(): Rim {
+  const at = sharedRim();
+  return (s) => { const r = at(s), a = Math.atan2(r.n.y, r.n.x); r.p.set(Math.cos(a) * RIM_R, Math.sin(a) * RIM_R, 0); r.a = r.b = THIN_RIM; return r; };
 }
 function scarlattaRim(): Rim {
   // f: the share of the loop clockwise from twelve; the right grip's middle at GRIP_U / 2, toward twelve is down in f
@@ -121,7 +126,7 @@ const wheelToCar = (w: THREE.Vector3) => w.clone().applyQuaternion(qTilt).add(WH
 export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const t0 = performance.now();
   const look = o.look, high = (o.quality ?? 'high') === 'high', room = o.room;
-  const rim = o.rim === 'scarlatta' ? scarlattaRim() : sharedRim();
+  const rim = o.rim === 'scarlatta' ? scarlattaRim() : o.rim === 'thin' ? thinRim() : sharedRim();
   const k = Math.sqrt(look.scale);                    // (the female presentation's hands and arms a little smaller)
   // (the fist's blocks are cut along the rim finely enough to follow its bend, across it enough to keep a vertex near
   // where each inner face touches the leather)

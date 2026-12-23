@@ -1,0 +1,32 @@
+Visiting lot57 rossini-gt
+  park: 11.066s 19 ticks (drive 19/walk 0) step 0 s, cam 0.14 m/s 6.7 deg/s fov 0/s (per 60fps frame 0.002 m 0.11 deg 0), swap null, luma min 60.7 dark max 0.285 {"side":"drive","progress":null,"door":0} turn at {"i":5,"side":"drive","progress":null,"door":0}, door swing:0->0->0 open null s close null s at-leave null, script 48.7 ms, gap 3249.9 ms (median 383.2), covered 0
+  getout: 15.266s 39 ticks (drive 15/walk 24) step 1.5 s, cam 3.03 m/s 222.2 deg/s fov 13.7/s (per 60fps frame 0.051 m 3.7 deg 0.23), swap {"metres":0.01,"degrees":0.04,"fov":0.11,"luma":7.1,"diff":33.6}, luma min 54.9 dark max 0.356 {"side":"drive","progress":0.15625,"door":0.8965} turn at {"i":9,"side":"drive","progress":0.3125,"door":1}, door swing:0->1->0 open 0.5 s close 0.438 s at-leave 0.7248, script 421.3 ms, gap 6799.8 ms (median 233.3), covered 0
+  steps: 32.632s 86 ticks (drive 0/walk 86) step 0 s, cam 2.29 m/s 192.5 deg/s fov 0/s (per 60fps frame 0.038 m 3.21 deg 0), swap null, luma min 92.9 dark max 0.28 {"side":"walk","progress":1,"door":0} turn at {"i":47,"side":"walk","progress":1,"door":0}, door swing:0->0->0 open null s close null s at-leave 0, script 65.5 ms, gap 750 ms (median 366.5), covered 0
+  back: 15.966s 54 ticks (drive 30/walk 24) step 1.517 s, cam 3.04 m/s 198.2 deg/s fov 13.7/s (per 60fps frame 0.051 m 3.3 deg 0.23), swap {"metres":0.017,"degrees":0.06,"fov":0.24,"luma":14,"diff":34.7}, luma min 59.1 dark max 0.435 {"side":"drive","progress":0.1494444444444445,"door":1} turn at {"i":18,"side":"walk","progress":0.7556055194786134,"door":0.9839}, door swing:0->1->0 open 0.5 s close 0.438 s at-leave 0.1035, script 221.5 ms, gap 1499.9 ms (median 266.6), covered 0
+  park: tapped at 1.931 m/s; car moved 0 body pitch peak 0.0164 rad, pitch rate peak 0.1166 rad/s
+  clear {"spawn":0.572,"here":0.572,"avatar":false} bay null away {"x":-5101.716,"z":-8326.873,"lx":-1.716,"lz":23.127,"y":0,"heading":-3.125,"yaw":-2.977,"sitting":null,"view":"first","moving":false,"speed":0,"gaveUp":null,"tried":1,"went":{"k":0,"r":4.5,"d":4.39},"door":{"kind":"swing","amount":0,"limit":1,"degrees":0,"rise":0,"out":0.006,"shown":false,"mirror":true,"hold":0},"audio":{"held":true,"game":"suspended","latch":"suspended","latches":3}}
+Visiting stoppage rossini-gt
+  park: 10.066s 20 ticks (drive 20/walk 0) step 0 s, cam 0.14 m/s 6.6 deg/s fov 0/s (per 60fps frame 0.002 m 0.11 deg 0), swap null, luma min 57.6 dark max 0.361 {"side":"drive","progress":null,"door":0} turn at {"i":5,"side":"drive","progress":null,"door":0}, door swing:0->0->0 open null s close null s at-leave null, script 92.4 ms, gap 1616.7 ms (median 350), covered 0
+  getout: 17.599s 40 ticks (drive 15/walk 25) step 1.563 s, cam 3.03 m/s 230 deg/s fov 13.7/s (per 60fps frame 0.051 m 3.83 deg 0.23), swap {"metres":0.006,"degrees":0.02,"fov":0.11,"luma":11.3,"diff":40.9}, luma min 50.6 dark max 0.455 {"side":"drive","progress":0.15625,"door":0.8965} turn at {"i":20,"side":"walk","progress":0.7916935483870968,"door":1}, door swing:0->1->0 open 0.5 s close 0.438 s at-leave 0.7248, script 222.8 ms, gap 4516.5 ms (median 266.6), covered 0
+  steps: 46.565s 152 ticks (drive 0/walk 152) step 0 s, cam 2.29 m/s 375.6 deg/s fov 0/s (per 60fps frame 0.038 m 6.26 deg 0), swap null, luma min 99.2 dark max 0.217 {"side":"walk","progress":1,"door":0} turn at {"i":86,"side":"walk","progress":1,"door":0}, door swing:0->0->0 open null s close null s at-leave 0, script 128.9 ms, gap 700 ms (median 266.6), covered 0
+  back: 14.383s 53 ticks (drive 29/walk 24) step 1.642 s, cam 3.04 m/s 199.6 deg/s fov 13.7/s (per 60fps frame 0.051 m 3.33 deg 0.23), swap {"metres":0.035,"degrees":1.1,"fov":0.57,"luma":6.7,"diff":42}, luma min 52.7 dark max 0.437 {"side":"drive","progress":0.1494444444444445,"door":1} turn at {"i":17,"side":"walk","progress":0.7725946313696719,"door":1}, door swing:0->1->0 open 0.5 s close 0.438 s at-leave 0.2752, script 200 ms, gap 1616.5 ms (median 233.3), covered 0
+  park: tapped at 1.919 m/s; car moved 0 body pitch peak 0.0164 rad, pitch rate peak 0.1158 rad/s
+  clear {"spawn":0.572,"here":0.572,"avatar":false} bay null away {"x":-6599.649,"z":-9380.2,"lx":16.851,"lz":-46.4,"u":3.927,"v":49.208,"y":0,"heading":-3.107,"yaw":-3.031,"sitting":null,"view":"first","moving":false,"speed":0,"indoors":false,"gaveUp":null,"tried":4,"went":{"k":3,"r":4.5,"d":3.76},"door":{"kind":"swing","amount":0,"limit":1,"degrees":0,"rise":0,"out":0.006,"shown":false,"mirror":true,"hold":0},"audio":{"held":true,"game":"suspended","latch":"suspended","latches":7}}
+  parkGpu ms [52.7,15.3]
+  doorCheck {"kind":"swing","inside":0,"mirrorInside":0,"where":[],"roofClear":null,"mirrorCarried":true,"mirrorHits":0,"fixedMirrorHits":0,"samples":12552,"hinge":"left-door"}
+   rossini-gt swing inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 0) spawnClear 0.572 roofClear null 
+   rossini-gt butterfly inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 209) spawnClear 0.712 roofClear null 
+   rossini-brio swing inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 0) spawnClear 0.648 roofClear null 
+   rossini-brio butterfly inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 223) spawnClear 0.789 roofClear null 
+   rossini-corsa swing inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 1) spawnClear 0.568 roofClear null 
+   rossini-corsa butterfly inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 261) spawnClear 0.707 roofClear null 
+   vela-e swing inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 0) spawnClear 0.441 roofClear null 
+   vela-e butterfly inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 190) spawnClear 0.599 roofClear null 
+   oc-hyper swing inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 0) spawnClear 0.562 roofClear null 
+   oc-hyper butterfly inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 1061) spawnClear 0.693 roofClear null 
+   rossini-scarlatta swing inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 0) spawnClear 0.562 roofClear null 
+   rossini-scarlatta butterfly inside 0 mirrorInside 0 mirrorHits 0 (left on the body: 1061) spawnClear 0.693 roofClear null 
+FAIL
+  lot57 getout: a tick's frame callbacks took 421.3 ms (limit 250)
+  lot57 back: a frame went dark: mean 59.1 (floor 49: ends 95, 64), near-black share 0.435 (limit 0.40: ends 0.19, 0.28) {"side":"drive","progress":0.1494444444444445,"door":1}
+EXIT=1

@@ -12,6 +12,8 @@ import { calmCloth } from '../../../ultra/wardrobe/cloth';
 import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
+import { walkDoor, overRoof, insideBody } from '../../engine/car-door-walk';
+import { STEP_LOOK } from '../../engine/retro';
 import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
@@ -33,7 +35,7 @@ import { seededGuest, guestOf, womanOf } from '../../guests/guest';
 import { cullFarStreets } from './street-culling';
 import { packVenueBatch, venueInstances } from '../../engine/venue-batches';
 import { Kit, P2, rand } from '../../engine/geom';
-import { ColliderSet, exportColliders, isTall, circ } from '../../engine/collide';
+import { ColliderSet, exportColliders, isTall, circ, box } from '../../engine/collide';
 import { WalkGrid, RADIUS } from '../../engine/walkgrid';
 import { STEP } from '../../engine/player';
 import type { Seat } from '../../engine/venue-types';
@@ -277,7 +279,7 @@ async function main() {
   let parkedFill: [number, number] = [0, 0];
   const choice = readDriver(q);
   const carId = yourCarId(choice.car);
-  let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people);
+  let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people, embed?.doors);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
   const visitors = arrival && lotVisitors(arrival, F.origin, scene, 'bar');
   const carBox = new THREE.Box3().setFromObject(mine.group), carSize = carBox.getSize(new THREE.Vector3());
@@ -293,6 +295,9 @@ async function main() {
   const set = new ColliderSet();
   const treeCols = def.trees.map((t) => circ(t.x, t.z, t.kind === 'palm' ? 0.36 : 0.3, 'tree', true));
   set.add(...streets.colliders, ...venue.colliders, ...lot.colliders, ...outside.colliders, mine.collider, ...venue.closedOnly, ...treeCols);
+  // your car's driver's door (2026-12-21): the crossing's timeline, a butterfly's hold beside the car, the bay's limit
+  const ownCollider = mine.collider;
+  let carDoor = walkDoor(mine.door, mine.group, { crossing: embed?.crossing, sound: embed?.doorSound, reduced, set, own: ownCollider });
   const rings: P2[][] = [def.edge, lot.aisleRibbon, venue.region.front, venue.region.patio, venue.region.walk, venue.region.apron, venue.region.interior];
   // A local arrival can be at the Claudina curb. Keep a path beside
   // the parked car to the court drives, with the existing solid borders.
@@ -613,7 +618,8 @@ async function main() {
       // Props ones, kept for the next switch
       scene.remove(treeGroup); for (const c of treeGroup.children) (c as THREE.InstancedMesh).dispose(); treeGroup = plantTrees(def.trees, qq); scene.add(treeGroup);
       scene.remove(mine.group); disposeCar(mine.group);
-      mine = yourCar(site.yourStall, carId, embed?.paint, P.people); mine.group.userData.group = 'your-car'; scene.add(mine.group);
+      mine = yourCar(site.yourStall, carId, embed?.paint, P.people, embed?.doors); mine.group.userData.group = 'your-car'; scene.add(mine.group);
+      carDoor = walkDoor(mine.door, mine.group, { crossing: embed?.crossing, sound: embed?.doorSound, reduced, set, own: ownCollider });
     }
     // the far set: simple at Low and HD, full at Ultra (switching rebuilds the far batches)
     if (P.far !== farMode) { const f = streets.rebuildFar(P.far); f.group.userData.group = 'far streets'; scene.add(f.group); cullFarStreets(f.group, camera); farMode = P.far; }
@@ -972,7 +978,7 @@ async function main() {
     let hide = view === 'first';
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hide = false; }
     else if (view === 'overhead') { overhead.update(camera, dt); hide = false; }
-    else { player.camDt = dt; player.talkAt = life.crowd?.social.talkPartner(talkV) ? talkV : null; const c = player.camera(camera); hide = c.hide; }
+    else { player.camDt = dt; player.talkAt = life.crowd?.social.talkPartner(talkV) ? talkV : null; const c = player.camera(camera); hide = c.hide; if (view === 'third' && !c.hide) overRoof(camera, ownCollider); }
     if (blend.active) {
       if (reduced || fixedCam) blend.snap(); else blend.update(camera,dt);
       if (!blend.active && view !== 'overhead') {
@@ -1005,8 +1011,11 @@ async function main() {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
+      carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      // the look this page will hand over (its rig's yaw, the camera's convention): the step turns toward it ahead
+      embed.crossing.walkView(player.yaw + Math.PI);
       lastT = now;
       return;
     }
@@ -1072,8 +1081,11 @@ async function main() {
     // the blade sign cycles +1 to +5 slowly while open
     bladeT += dt; if (open && bladeT > 4) { bladeT = 0; bladeN = (bladeN % 5) + 1; mats.bladeSign.draw(bladeN, null); }
     updateDoors(dt);
-    const hide = placeCamera(dt);
+    let hide = placeCamera(dt);
     embed?.crossing?.walk(camera, lot.door, dt);
+    if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
+    if (embed?.crossing) { STEP_LOOK.k = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
+    carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     updateAvatar(dt, hide);
     life.update(dt, hide);
     fans.update(dt);
@@ -1329,6 +1341,32 @@ async function main() {
     return { j: out, x: +g.position.x.toFixed(4), y: +g.position.y.toFixed(4), z: +g.position.z.toFixed(4), heading: +g.rotation.y.toFixed(4), speed: +speed.toFixed(3) };
   };
   const hooks = {
+    /** your car's driver's door (preview/car-doors.ts state, plus a butterfly's hold beside the car) */
+    carDoor: () => carDoor.state(),
+    posedDoor: (a: number | null) => { carDoor.pose(a); return carDoor.state(); },
+    /** whether your own body is drawn (third person, or a crossing's step) */
+    /** whether your own body is drawn and in the camera's view (repair round: the group's visible flag alone is set in
+     *  first person too) */
+    avatarShown: () => {
+      if (!person?.group.visible || player.view !== 'third') return false;
+      const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      return f.containsPoint(new THREE.Vector3(player.x, player.y + 1, player.z));
+    },
+    /** the leaf's least distance over its travel to a person standing at the spawn point (and where you stand now) */
+    doorClear: () => { const s = lot.spawn; return { spawn: s ? carDoor.clearOf(s.x, s.z) : null, here: carDoor.clearOf(player.x, player.z) }; },
+    /** a neighbour parked close on the driver's side (a stand-in box, drawn, and its collider): the bay's limit again */
+    neighbour: (gap: number | null = 0.9) => {
+      const was = scene.getObjectByName('test-neighbour');   // (one at a time; null takes it away)
+      if (was) { set.all.splice(set.all.indexOf(was.userData.col), 1); set.rebuild(); was.removeFromParent(); }
+      if (gap === null) return carDoor.neighbour();
+      const g = mine.group, yaw = g.rotation.y, c = Math.cos(yaw), sn = Math.sin(yaw);
+      // the car's left (-x in its frame) at 1.0 m half-width + gap + the neighbour's own 0.95 m half-width
+      const off = 1.0 + gap + 0.95, x = g.position.x - off * c, z = g.position.z + off * sn;
+      const col = box(x, z, 1.9, 4.6, yaw, 'car', true, false); set.add(col); set.rebuild();
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.25, 4.6), new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.6 }));
+      m.position.set(x, 0.625, z); m.rotation.y = yaw; m.name = 'test-neighbour'; m.userData.col = col; scene.add(m);
+      return carDoor.neighbour();
+    },
     ready: false, frames: 0, buildMs: 0,
     /** (2026-12-21) everyone here, and the regulars' pool: who they are and how they look (tests/crowd-variety.mjs) */
     guests() { return life.crowd ? life.crowd.people() : []; },
