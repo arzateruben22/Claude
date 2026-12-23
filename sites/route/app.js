@@ -493,7 +493,13 @@
           return pick;
         });
         const list = group("ul", "Arrivals on " + long(choice.date), picks);
-        picks.forEach(function (one) { list.append(make("li", "", { role: "none" }, one)); });
+        picks.forEach(function (one, i) {
+          list.append(make("li", "", { role: "none" }, one));
+          if (where !== "page") return;
+          const visit = function () { coast.visit(i); };                         // the van drives to the time under the pointer
+          one.addEventListener("pointerenter", visit); one.addEventListener("focus", visit);
+        });
+        if (where === "page") list.addEventListener("pointerleave", function () { if (!$("sheet").open) coast.visit(); });
         times.append(list);
         reasons(choice.date, mine, shortest, quote.minutes).forEach(function (words) { why.append(make("p.why", words)); });
       } else {
@@ -590,12 +596,18 @@
     if (instead) history.replaceState(at, ""); else history.pushState(at, "");
   }
 
+  let pulling = 0;
   function pickTime(slot, from, where) {
     from.classList.add("is-pressed");
     choice.slot = { start: slot.start, end: slot.end, resourceId: slot.resourceId };
     view.lost = view.taken = null;
     const move = [["job", from, function () { return document.querySelector(".sheet__bar .sum"); }]];
-    if (where === "page") { view.mode = "visit"; opener = from.dataset.key; openSheet("where", move); }
+    if (where === "page") {
+      view.mode = "visit"; opener = from.dataset.key;
+      window.clearTimeout(pulling);
+      coast.visit(Array.from(from.closest("ul").children).indexOf(from.parentNode));
+      pulling = window.setTimeout(function () { openSheet("where", move); }, coast.live() && !Kit.still() ? 240 : 0);        // long enough to see the van set off
+    }
     else goTo("where", move);
   }
 
@@ -1445,7 +1457,8 @@
     $("offline").hidden = online;
 
     paint();
-    coast = window.Coast.make({ box: document.querySelector(".coast__in"), svg: $("map"), list: $("week"), ask: $("ask"), names: $("names") });
+    const next = [1, 2, 3, 4, 5].find(function (d) { return d > today; }) || 1;             // on a day off the van waits at the next stop
+    coast = window.Coast.make({ today: hoursOn(core.time.today()).length ? today : next, box: document.querySelector(".coast__in"), svg: $("map"), list: $("week"), ask: $("ask"), names: $("names") });
     document.querySelector(".coast").classList.add("is-drawn");
     render();
     core.on("catalog", function () { known.clear(); paint(); render(); begin(); });

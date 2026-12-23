@@ -54,7 +54,7 @@ a.go-on, a.plain { text-decoration: none; }
 .coast { container: coast / inline-size; }
 .coast__in {
   --u: clamp(1px, calc(100vw / 512), 1.5px); --o: 0px;
-  --cx: calc(148 * var(--u)); --rx: calc(132 * var(--u)); --dx: calc(48 * var(--u));
+  --cx: calc(148 * var(--u)); --rx: calc(136 * var(--u)); --dx: calc(68 * var(--u));
   position: relative; overflow: hidden; overflow: clip; background: var(--land); overflow-anchor: none;
 }
 .map { position: absolute; top: 0; left: var(--o); width: calc(390 * var(--u)); height: 100%; overflow: visible; pointer-events: none; }
@@ -70,6 +70,14 @@ a.go-on, a.plain { text-decoration: none; }
 .map .piers { stroke: var(--ink); stroke-width: 3; }
 .map .road-edge { stroke: var(--ink); stroke-width: 11; stroke-linecap: square; }
 .map .road { stroke: var(--paper); stroke-width: 8; stroke-linecap: square; }
+
+/* The model stands over the flat map and takes its place when it is ready. */
+.scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+.is-live .scene { opacity: 1; transition: opacity .45s; }
+.is-live .map { opacity: 0; transition: opacity 0s .45s; }
+.is-live .stop .lot, .is-live .times li::before { visibility: hidden; }
+/* Saturday's words stand on the model's own water. */
+.is-live .stop--sat:not(.is-yours) .row::before, .is-live .stop--sat:not(.is-yours) .row > * { background: none; }
 
 .names { position: absolute; inset: 0; pointer-events: none; }
 .names span {
@@ -189,8 +197,8 @@ h1 { font-weight: 700; font-size: min(2.375rem, 9.8vw); line-height: 1.02; lette
 .time b { font-size: 1.125rem; }
 .time:active, .time.is-pressed, .time[aria-checked="true"] { background-color: var(--green); border-color: var(--green); color: #fff; }
 .times li { position: relative; }
-/* The lot of each arrival, against the road that runs 24 units in. */
-.times li::before { content: ""; position: absolute; width: 12px; height: 12px; top: calc(50% - 6px); left: calc(-1 * var(--dx) + 24 * var(--u) + 5.5px); background: var(--ink); }
+/* The lot of each arrival, against the road that runs 27 units in. */
+.times li::before { content: ""; position: absolute; width: 12px; height: 12px; top: calc(50% - 6px); left: calc(-1 * var(--dx) + 27 * var(--u) + 5.5px); background: var(--ink); }
 .why { line-height: 1.4; margin-top: 12px; }
 .why + .link { margin-top: 2px; }
 .why + .plain { margin-top: 12px; }
@@ -353,7 +361,7 @@ body.is-held { overflow: hidden; }
 /* ---------- very large text on a small screen: the words need the room, so the sea stays and the road goes ---------- */
 
 @container coast (max-width: 20rem) {
-  .map, .names, .stop .lot { display: none; }
+  .map, .scene, .names, .stop .lot { display: none; }
   .coast__in { background: linear-gradient(to right, var(--pacific) 24px, var(--land) 24px); }
   .ask, .row { padding-left: 40px; }
   .row { grid-template-columns: 1fr; padding-right: 12px; }
