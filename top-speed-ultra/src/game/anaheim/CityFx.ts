@@ -217,7 +217,7 @@ function build(g:StreetGraph, dry = false) {
     // driver on Lincoln sees her from the far gate on
     const [AZ, GO] = HOLOGRAMS;
     blossom(o, AZ.x, AZ.y - 40, AZ.z, AZ.across / 2, 0.4);
-    for (let i = 0; i < 5; i++) beam(o, AZ.x + Math.cos(i * 1.2566) * 20, 24, AZ.z + Math.sin(i * 1.2566) * 20, AZ.y - 62, 100 + i, [[0.75, 0.95, 1.0], [1.0, 0.45, 0.85]][i % 2]);
+    for (let i = 0; i < 5; i++) beam(o, AZ.x + Math.cos(i * 1.2566) * 20, 24, AZ.z + Math.sin(i * 1.2566) * 20, AZ.y - 62, 100 + i, [[0.10, 0.42, 1.0], [1.0, 0.10, 0.55]][i % 2]);
     swallow(o, PLAZA.x, 150, PLAZA.z, 70, 105, 0, CYAN);
     swallow(o, PLAZA.x, 66, PLAZA.z, 44, 118, 2.2, MAGENTA);
     swallow(X, PLAZA.x, 176, PLAZA.z, 36, 80, 3.6, VIOLET);
@@ -317,17 +317,24 @@ const FRAG = /* glsl */ `
       float glitch = uMotion > 0.5 ? 1. - 0.55 * step(0.93, fract(vLocal.y * 0.011 - t * 0.21)) : 1.;
       float root = exp(-vFx.y * 5.);
       float bead = smoothstep(0.8, 0.97, vFx.y) * step(abs(vFx.z), 0.21);
-      a = (0.20 * scan * rim + 0.22 * vein + 0.7 * edgeK + 0.3 * root + 0.8 * bead) * glitch * (0.9 + 0.1 * sin(t * 5. + vLocal.x * 0.1));
+      a = (0.20 * scan * rim + 0.22 * vein + 0.7 * edgeK + 0.3 * root + 0.45 * bead) * glitch * (0.9 + 0.1 * sin(t * 5. + vLocal.x * 0.1));
       // (2026-12-22: it burned white over the plaza. Magenta at the root to cyan at the tips, white only on the beads)
-      col = mix(mix(vec3(1.0, 0.14, 0.66), vec3(0.08, 0.80, 1.0), smoothstep(0.12, 0.75, vFx.y)), vCol, 0.18);
-      col = mix(col, vec3(1.), clamp(0.16 * edgeK + 0.5 * bead, 0., 0.5)); a *= 0.72;
+// (neon pass 5: cyan over magenta sums to white where the petals cross, which was the pale core: magenta to violet
+      // up the petal, cyan only on the last of its tip)
+      col = mix(vec3(1.0, 0.08, 0.50), vec3(0.42, 0.12, 1.0), smoothstep(0.15, 0.7, vFx.y));
+      col = mix(col, vec3(0.05, 0.75, 1.0), smoothstep(0.78, 1., vFx.y) * (1. - bead)); col = mix(col, vCol, 0.05 + 0.6 * bead);
+       a *= 0.62;
+      // (neon pass 5: ten petals' roots lie over one another, and their sum was a pale disc: at the foot each gives a
+      // third, in full magenta going to amber at the very middle, so the sum is a coloured core)
+      float core5 = exp(-vFx.y * 3.2) * (1. - bead);
+      col = mix(col, mix(vec3(1.0, 0.05, 0.42), vec3(1.0, 0.36, 0.04), exp(-vFx.y * 9.)), 0.9 * core5); a *= 1. - 0.66 * core5;
       // (the far side shows through the near: the cup reads as a volume)
       if (!gl_FrontFacing) a *= 0.7;
     } else if (vFx.x > 1.5) {
       float across = 1. - abs(vFx.z);
       a = across * across * (1. - vFx.y) * (1. - vFx.y) * 0.34 * smoothstep(0., 0.03, vFx.y);
       // (the blossom's cone: denser, with the wet air's motes drifting up it; and no beam is a hard shard at the eye)
-      if (vRate > 0.5) a = across * across * (0.12 + 0.16 * vFx.y) * smoothstep(0., 0.05, vFx.y) * (0.75 + 0.25 * step(0.5, fract(vLocal.y * 0.22 - t * 0.7)));
+      if (vRate > 0.5) a = across * across * (0.16 + 0.10 * vFx.y) * (1. - 0.75 * smoothstep(0.6, 1., vFx.y)) * smoothstep(0., 0.05, vFx.y) * (0.75 + 0.25 * step(0.5, fract(vLocal.y * 0.22 - t * 0.7)));
       a *= smoothstep(10., 60., dist);
       col = vCol;
     } else if (vFx.x > 0.5) {

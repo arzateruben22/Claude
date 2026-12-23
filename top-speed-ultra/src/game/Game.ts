@@ -9,6 +9,7 @@ import { SPAWN_BACK, SPAWN_SIDE } from '../onfoot/engine/lot-arrival';
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
+import { CabinNeon } from './anaheim/CabinNeon';
 import { ACTIVITY_ROUTES } from './anaheim/ActivityRoutes';
 import { ActivityRun, activityBest, type ActivityView } from './anaheim/Activities';
 import { shareImage } from '../ui/runCard';
@@ -1279,6 +1280,7 @@ export class Game {
   readonly probe = new ReflectionProbe(256, () => this.env.reflectionFilter());
   /** how far in the district's night the car is (0 on the freeway and by day), set with the city's grade */
   private cityNight = 0;
+  private readonly cabinNeon = new CabinNeon();
   probeOff = false;                  // (tests and the before/after frames: the sky's map on the car, as before)
   private probeEvery(): number {
     if (this.probeOff || !this.composer || !this.live.bloom || this.style) return 0;
@@ -4612,6 +4614,8 @@ export class Game {
     EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !(this.input.c.lookBack && !this.tag) && !this.crossing?.active ? 1 : 0;
     if (EYE.value && this.env.daylight < 0.3 && this.driving !== 'vela-e') EYE.value += 3 * this.airShow.onCar;   // (Air One's searchlight on the hood in front of you; the Vela E's paint reads this by day and in its bloom too)
     NEON.value = this.cityNight;
+    // (neon pass 5) and the signs' light in the cabin, from the seat, for this render only
+    if (seat && step !== 2 && this.cityNight > 0.01 && streets?.kit && this.car.cabin) this.cabinNeon.update(streets.kit, streets.group, this.car.cabin, this.cityNight, dt);
     // Neon pass 2: the wet street's mirror (the lights turned over about the ground), on the composer presets while
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
@@ -4633,7 +4637,7 @@ export class Game {
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) { this.style.lift.set(lift, glare); this.style.bare = STEP_U.bare.value; this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
-    EYE.value = 0; NEON.value = 0;
+    EYE.value = 0; NEON.value = 0; this.cabinNeon.off();
     if(clipped) {
       clipped.clipTiles(null);
       sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder; if (hills) hills.renderOrder=filmOrder;

@@ -269,11 +269,15 @@ try {
       // when frames are slow: they are hidden for them so that only the streaks differ (a walker passing through the
       // band between the first and third picture read as a "lit" block; probe 2026-12-21: two blocks at a walker's head)
       const people = (on) => page.evaluate((on) => { const c = window.__game.city; for (const m of [c.kit?.meshes[2], c.walkers?.mesh]) if (m) m.visible = on; }, on);
-      await people(false);
+      // (neon pass 5) and so does the light: an LED board's picture changes between the first and the third shot (it stopped
+      // the day check now and then, 1 or 2 blocks of 3,720): the lights' clock is held for the three; the limits are the same
+      const hold = (on) => page.evaluate((on) => { const c = window.__game.city.look.clock; if (on) { const t = c.value; Object.defineProperty(c, 'value', { configurable: true, enumerable: true, get: () => t, set: () => {} }); }
+        else { const t = c.value; Object.defineProperty(c, 'value', { configurable: true, enumerable: true, writable: true, value: t }); } }, on);
+      await people(false); await hold(true);
       await streaks(false); const off = await shot();
       await streaks(true); const on = await shot();
       await streaks(false); const off2 = await shot();
-      await streaks(true); await people(true);
+      await streaks(true); await people(true); await hold(false);
       return page.evaluate(async ([a, b, c]) => {
         // (8 x 8 blocks: Ultra's film grain changes every pixel a little every frame; a streak shifts a whole block)
         const img = async (u8) => {

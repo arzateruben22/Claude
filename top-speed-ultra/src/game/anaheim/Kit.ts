@@ -486,7 +486,7 @@ function kitMaterial(family:number, u:KitUniforms) {
 export class Kit {
   readonly group = new THREE.Group();
   readonly meshes:THREE.InstancedMesh[] = [];
-  private readonly info:THREE.InstancedBufferAttribute[] = [];
+  readonly info:THREE.InstancedBufferAttribute[] = [];
   private readonly mats:THREE.Material[] = [];
   readonly visible = [0, 0, 0, 0];
   private depth:THREE.Material | null = null;
