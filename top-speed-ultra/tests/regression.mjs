@@ -9659,7 +9659,7 @@ await group('store-live', async () => {
   // the two OC Hypercar cards as they stand: state, the line over the name, the action's words, its buttons
   const cards = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.store-car')].map((c) => [c.dataset.sku, { state: c.dataset.state, run: c.querySelector('.store-car-run').textContent, act: c.querySelector('.store-act').textContent, buttons: [...c.querySelectorAll('button')].map((b) => b.textContent) }])));
   const founderIs = (state) => page.waitForSelector(`.store-car[data-sku="hypercar-founder"][data-state="${state}"]`);
-  const reopen = async () => { await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).first().click(); await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click(); await page.waitForSelector('.store-cars'); };
+  const reopen = async () => { await page.locator('.store-panel .nx-back').click(); await page.waitForSelector('.store-panel', { state: 'detached' }); if (!(await page.locator('.sheet-body:not(.sheet-ghost *) .mp-more').count())) await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click(); await page.waitForSelector('.store-cars'); };
   try {
     await page.goto(SITE);
     await loaded();
