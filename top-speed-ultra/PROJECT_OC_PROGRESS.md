@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## 2026-12-23, 3:50 PM PT: the start list and Go to, organized (branch claude/race-start-2026-12-23, NOT live)
+
+The owner, of the Race page's start list: "Maker this more organized as well too". Pictures: `control/ui/race-start-2026-12-23/` (`sheet.jpg`: before and now).
+
+- Start is one line with the current start and a switch: Places, Streets, Freeways (each freeway once, a button each way, and its exits). Go to has the
+  same rows; Pursuit keeps its Anaheim chases as their own part. The settings saved and the routes asked for are the same (`src/ui/StartPicker.tsx`).
+- After the review: Go to's Back and Clear route are whole at any scroll; changing part keeps the switch under the finger; an exit list opens on the
+  chosen exit with its way back in view; Back from it returns to the same button for the keyboard; the direction cards have room on the right.
+- The Freeways part still opens at its top, where the "Starting at" line says the choice, so 405 is lit only further down.
+- Pass: start-picker 16/16 (new; five sizes, both looks), menu-map 19/19, menu-layers at 390x844 and 844x390, regression boot 27/27 (a first try was
+  stopped at 10 minutes on a busy machine, with no result; the full run passed).
+- Not run: the rest of the regression suite (anaheim-pursuit included) after the repair, a real iPhone.
+
 ## 2026-12-23, 1:07 PM PT: v109 LIVE (the loop track in Pursuit)
 
 Main 1798060017-b570, V&V 1798060020-50e0; game.js and parts.js match the build by hash. Built from 9c1e45d5b.

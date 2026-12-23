@@ -6120,7 +6120,7 @@ async function goToPlace(name) {
     await until(() => w.classList.contains('on'));
     dispatchEvent(new PointerEvent('pointerup', at));
   }
-  (await until(() => [...document.querySelectorAll('.grid.places .gcell')].find((b) => b.textContent.includes(name)))).click();
+  (await until(() => [...document.querySelectorAll('.sp-goto [data-place]')].find((b) => b.textContent.includes(name)))).click();
 }
 // Go to as a player opens it: the rail's button where it shows (a desktop), else the hold-Pause quick menu's Go to wedge
 // (a phone: the new HUD keeps only Pause in the top bar, 2026-11-23)
@@ -7515,7 +7515,7 @@ await group('phone', async (use) => {
     // (a drive first when run alone with --check: the menu's demo drive shows no controls)
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
     await openGoTo(page);
-    const n = await page.locator('.grid.nav .gcell').count();
+    const n = await page.locator('.sp-goto [data-nav]').count();
     await page.screenshot({ path: path.join(OUT, 'phone-goto.png') });
     expect(n === 20, `${n} listed`);
     return `${n} listed`;
@@ -7524,7 +7524,7 @@ await group('phone', async (use) => {
   // destination fold into a line each, clear of each other and of the road chip, the destination's time is "at your
   // pace" and its traffic "simulated", and the chevrons lie on the road. Clear route takes it all away again.
   await check('Go to: navigation line, destination line and road chevrons; Clear route hides them', async () => {
-    await page.locator('.grid.nav .gcell').filter({ has: page.locator('.shield', { hasText: /^55$/ }) }).filter({ hasText: 'North' }).click();
+    await page.locator('.sp-goto .sp-road').filter({ has: page.locator('.shield', { hasText: /^55$/ }) }).locator('button').filter({ hasText: 'North' }).click();
     await frames(page, 3);
     const look = () => game(page, () => {
       const q = (s) => document.querySelector(s), box = (e) => { if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, h: b.height }; };
@@ -7753,7 +7753,7 @@ await group('phone', async (use) => {
     await page.waitForSelector('.worldmap canvas');
     await page.locator('.worldmap').getByRole('button', { name: 'Go to a freeway', exact: true }).click();
     const goTo = await page.locator('.panel h2').first().innerText();
-    const freeways = await page.locator('.panel .grid.nav button').count();
+    const freeways = await page.locator('.panel .sp-goto [data-nav]').count();
     await page.locator('.panel').getByRole('button', { name: 'Back to World Map', exact: true }).click();
     await page.waitForSelector('.worldmap canvas');
     await page.locator('.worldmap').getByRole('button', { name: 'Back to Paused', exact: true }).click();
@@ -8630,11 +8630,12 @@ await group('launch', async (use) => {
     expect(exits.length >= 10, `${exits.length} exits on ${road}`);
     want = exits.find((e) => /Orangewood/.test(e.text)) ?? exits[0];
     await page.locator('.mp-loc').click();
-    await page.locator('.grid.roads .gcell').filter({ has: page.locator('.shield', { hasText: /^57$/ }) }).filter({ hasText: 'North' }).click();
-    const listed = await page.locator('.grid.exits .gcell').count();
+    await page.locator('.sp-tabs [data-part="freeways"]').click();
+    await page.locator('.sp-road').filter({ has: page.locator('.shield', { hasText: /^57$/ }) }).getByRole('button', { name: 'Choose exit, 57 North', exact: true }).click();
+    const listed = await page.locator('.sp [data-exit]').count();
     await page.screenshot({ path: path.join(OUT, 'launch-exits.png') });
     expect(listed === exits.length, `${listed} listed, ${exits.length} in the data`);
-    await page.locator('.grid.exits .gcell', { hasText: want.text }).first().click();
+    await page.locator('.sp [data-exit]', { hasText: want.text }).first().click();
     const pick = await startLine(page);
     expect(pick.includes(want.text), `the Start pick says "${pick}"`);
     await drive(page, 'Free Drive');
@@ -10126,7 +10127,7 @@ await group('venues', async (use) => {
   await drive(page, 'Free Drive');
   await check('venues: both venues and the studio are places in the Go to sheet', async () => {
     await page.getByRole('button', { name: 'Go to', exact: true }).click();
-    const places = await page.locator('.grid.places .gcell b').allTextContents();
+    const places = await page.locator('.sp-goto [data-place] b').allTextContents();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     expect(places.join() === "Diamond Boulevard,Vega & Vinnie's,Orangewood Studio", places.join());
     return places.join(', ');

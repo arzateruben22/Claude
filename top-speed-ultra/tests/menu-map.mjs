@@ -75,7 +75,7 @@ try {
       await page.locator('.back').click(); await page.waitForTimeout(300);
       expect((await at(page)) === back.toLowerCase() && !(await page.locator('.back').count()), `${sel}: Back did not land on ${back}`); got.push(sel);
     };
-    await step('race', () => page.locator('.mp-loc').click(), '.grid.roads', 'Race');
+    await step('race', () => page.locator('.mp-loc').click(), '.sp-tabs', 'Race');
     await step('race', () => page.locator('[data-pg="open-goals"]').click(), '[data-pg="passport"]', 'Race');
     await step('race', () => page.locator('.mp-pb').click(), '.panel.bests', 'Race');
     await step('more', () => page.locator('.mp-more [data-row="profile"] button').click(), '#pname', 'More');
