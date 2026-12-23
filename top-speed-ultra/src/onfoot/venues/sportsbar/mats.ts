@@ -25,7 +25,7 @@ function leafLight<M extends THREE.Material>(m: M): M {
     own(sh, r);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#undef DOUBLE_SIDED\n#include <normal_fragment_begin>')
       // (the atlas is black where it is clear, and the small mips mix that in: give a thin spray its own colour back)
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb /= clamp( diffuseColor.a, 0.4, 1.0 );');
+      .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 lf = fwidth( vMapUv ) * 512.0; diffuseColor.rgb /= mix( 1.0, clamp( diffuseColor.a, 0.4, 1.0 ), smoothstep( 0.7, 2.0, max( lf.x, lf.y ) ) ); }');
   };
   m.customProgramCacheKey = () => key + '|leaf';
   return m;

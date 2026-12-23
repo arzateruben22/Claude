@@ -336,7 +336,10 @@ export async function buildHouse(kit: Kit, m: Mats, hm: HouseMats,
           key = kg;
         }
         else if (piece === 'cork-board') { box(wood, a - 0.5, a + 0.5, v - 0.01, v + 0.03, y0, y0 + 0.7, 0x6e4a2e); box(fabric, a - 0.46, a + 0.46, v + 0.03, v + 0.04, y0 + 0.04, y0 + 0.66, 0xb98a55); for (const [p, q, c] of [[-0.25, 0.45, 0xf4efe4], [0.1, 0.3, 0xe8d36a], [0.28, 0.5, 0xf4efe4]] as const) box(paint, a + p - 0.1, a + p + 0.1, v + 0.04, v + 0.045, y0 + q - 0.12, y0 + q + 0.1, c); }
-        else if (piece === 'wall-clock') { const [x, z] = loc(a, v), [x1, z1] = loc(a + 0.04, v); paint.tube([x, y0, z], [x1, y0, z1], 0.16, 16, 0xf4efe4); const [x2, z2] = loc(a + 0.045, v); paint.tube([x1, y0, z1], [x2, y0, z2], 0.17, 16, 0x2e4a3c); box(paint, a + 0.045, a + 0.05, v - 0.006, v + 0.006, y0, y0 + 0.11, 0x1d1e20); box(paint, a + 0.045, a + 0.05, v - 0.08, v + 0.006, y0 - 0.006, y0 + 0.006, 0x1d1e20); }
+        else if (piece === 'wall-clock') { const [x, z] = loc(a, v), [x1, z1] = loc(a + 0.04, v); paint.tube([x, y0, z], [x1, y0, z1], 0.16, 16, 0xf4efe4); const [x2, z2] = loc(a + 0.045, v); paint.tube([x1, y0, z1], [x2, y0, z2], 0.17, 16, 0x2e4a3c);
+          // (its face: the tubes are open at their ends)
+          for (let i = 0; i < 8; i++) { const P = (k: number) => { const t = (k / 16) * Math.PI * 2, [px, pz] = loc(a + 0.042, v + Math.cos(t) * 0.17); return [px, y0 + Math.sin(t) * 0.17, pz]; }, [cx, cz] = loc(a + 0.042, v); paint.quadTo([cx, y0, cz], P(i * 2), P(i * 2 + 1), P(i * 2 + 2), [x2 - x, 0, z2 - z], 0xf4efe4); }
+          box(paint, a + 0.045, a + 0.05, v - 0.006, v + 0.006, y0, y0 + 0.11, 0x1d1e20); box(paint, a + 0.045, a + 0.05, v - 0.08, v + 0.006, y0 - 0.006, y0 + 0.006, 0x1d1e20); }
         else if (piece === 'potted-plant') { cylAt(paint, a, v, H, 0.16, 0.2, 0.38, 12, 0xb5653f); for (let i = 0; i < 7; i++) { const t = (i / 7) * Math.PI * 2, [x, z] = loc(a, v), [x1, z1] = loc(a + Math.cos(t) * 0.32, v + Math.sin(t) * 0.32); fabric.tube([x, H + 0.36, z], [x1, H + 0.9 + (i % 3) * 0.12, z1], 0.06, 4, 0x4f7a3a); } const [x, z] = loc(a, v); colliders.push(circ(x, z, 0.24, 'plant')); }
         break;
       }
