@@ -198,6 +198,20 @@ for(const id of Object.keys(base)) {
   assert.equal(fitted(base[id],defaults()),base[id]);
 }
 assert.equal(JSON.stringify(base),before);
+{
+  // High Tide's cape gathers in when its wearer sits (clear of a chair's back) and hangs again when they stand; no other set has one
+  const at = {x:0,y:0,z:0}, c = mod.exports.clothClock(true,{top:1.3,long:1.2,back:-0.2});
+  c.tick(0.05,at,1,0); assert.equal(c.u.seat.value.x,0);
+  c.tick(0.05,at,1,1); assert.equal(c.u.seat.value.x,1);
+  c.tick(0.05,at,0,0); assert.equal(c.u.seat.value.x,0);
+  for (const [key,cape] of [['high_tide_set',true],['santa_ana_set',false],[CROWN,false]]) {
+    const o=castPerson('kate-morgan'); o.body.height=base['kate-morgan'].build.H;
+    const p=buildBlocky({...o,wardrobe:change(defaults(),key,'muse'),wardrobePreview:true},'kate-morgan'); p.setLod(0);
+    const a=p.group.getObjectByName('lod0').geometry.attributes.aCloth; let n=0; for(let i=0;i<a.count;i++) if(a.getY(i)>=10) n++;
+    assert.equal(n>0,cape,key); p.dispose();
+  }
+  console.log('PASS the cape gathers in on a seat, only High Tide has one');
+}
 assert.equal(levels,3*(4*(10+5)+4*10));
 console.log('PASS',fits,'fitted looks on 8 rigs,',levels,'meshes, 1 draw each, max triangles LOD 0/1/2',maxTris.join('/'));
 
