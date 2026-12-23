@@ -162,7 +162,7 @@ export class Kit {
    * hanging cloth: a surface (u across from the front to the back on that side, v down) with its lining, moving with the legs
    * below the hips and freely by `sway`. `side` its leg; the last row is the hem
    */
-  drape(side: Side, at: (u: number, v: number) => V3, nu: number, nv: number, c: number | ((u: number, v: number) => T.Color), fab: number, o: { lining?: number; liningFab?: number; follow?: number; sway?: (u: number, v: number) => number; band?: [number, number, number, number];
+  drape(side: Side, at: (u: number, v: number) => V3, nu: number, nv: number, c: number | ((u: number, v: number) => T.Color), fab: number, o: { lining?: number; liningFab?: number; follow?: number; /** the two halves meet at u = 1: they stay together there while the legs move */ seam?: boolean; sway?: (u: number, v: number) => number; band?: [number, number, number, number];
     /** a facing turned back along the front edge: how far across, its colour, its fabric */ facing?: [number, number, number];
     /** leaves worked on the cloth: along these (u, v), how many, how long (share of H), the colour */ leaves?: { path: P2[]; n: number; size: number; color: number }[] } = {}) {
     const { y, H } = this, b = this.bones(side), C = typeof c === 'number' ? (() => { const k = new T.Color(c); return () => k; })() : c;
@@ -170,7 +170,7 @@ export class Kit {
     const put = (v0: number, v1: number, rows: number, off: number, cc: (u: number, v: number) => T.Color, fb: number, inner: boolean, u1 = 1, cols = nu) => {
       const G = Array.from({ length: cols + 1 }, (_, i) => Array.from({ length: rows + 1 }, (_, j) => { const u = (i / cols) * u1, v = mixN(v0, v1, j / rows), p = at(u, v);
         if (off) { const d = 0.01, pu = at(Math.min(1, u + d), v), pu0 = at(Math.max(0, u - d), v), a = pu[0] - pu0[0], z = pu[2] - pu0[2], l = Math.hypot(a, z) || 1; p[0] -= side * (z / l) * off * H; p[2] += side * (a / l) * off * H; }
-        return { p, c: cc(u, v), rough: 0.6, w: follow(p), s: o.sway?.(u, v) ?? 0 }; }));
+        return { p, c: cc(u, v), rough: 0.6, w: follow(p) * (o.seam ? 1 - step(0.55, 0.95, u) : 1), s: o.sway?.(u, v) ?? 0 }; }));
       const from = this.m.verts, keys = new Map<string, number>(); for (const r of G) for (const q of r) keys.set(q.p.map((n) => n.toFixed(5)).join(), q.s);
       this.m.sheet(B.hips, G as SheetPoint[][], { flip: (side === -1) !== inner, bone2: b.thigh });
       this.m.tag(from, fb, (px, py, pz) => keys.get([px, py, pz].map((n) => n.toFixed(5)).join()) ?? 0);
