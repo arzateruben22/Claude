@@ -1,6 +1,6 @@
 """Marea: one driveway from straight above, twelve times closer than the map. The van, and a customer's car with its doors open.
-   python drive.py <open|bare|door0..door3> <out.png> <px per metre> <samples> [threads]
-   open: everything, doors open. bare: the same without the car's doors. door0, 1: the front ones, door2, 3: the rear ones, shut, on nothing.
+   python drive.py <open|bare|cast|door0..door3> <out.png> <px per metre> <samples> [threads]
+   open: everything, doors open. bare: the same without the car's doors. cast: without the doors, but with the shadows they throw. door0, 1: the front ones, door2, 3: the rear ones, shut, on nothing.
    CROP=x0,y0,x1,y1 in front renders only that part.
 Metres. The picture is W by H, its lower left corner is 0, 0. The light is the map's own."""
 from kit import *
@@ -65,7 +65,7 @@ def floor_(x0, x1, y0, y1, z, cols=2, zs=None):
     for i, x in enumerate(X):
         for y in (y0, y1): v.append((x, y, z if zs is None else zs[i])); uv.append((x / W, y / H))
     f = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(cols - 1)]; return mesh('floor', v, f, GROUND, [uv[j] for q in f for j in q])
-everything = what in ('open', 'bare')
+everything = what in ('open', 'bare', 'cast')
 if everything:
     GROUND = bpy.data.materials.new('ground'); GROUND.use_nodes = True; t = GROUND.node_tree; b = t.nodes['Principled BSDF']; uvn = t.nodes.new('ShaderNodeUVMap'); a_, r_ = t.nodes.new('ShaderNodeTexImage'), t.nodes.new('ShaderNodeTexImage'); a_.image, r_.image = image(paint, 'c'), image(rough, 'r', False); [t.links.new(uvn.outputs[0], q.inputs[0]) for q in (a_, r_)]; t.links.new(a_.outputs[0], b.inputs['Base Color']); t.links.new(r_.outputs[0], b.inputs['Roughness'])
     floor_(-.5, W + .5, -.5, H + .5, 0)
@@ -179,11 +179,12 @@ for sy in (1, -1):
 rest += MADE[i2:]
 hinge = [Vector((s['doors'][i // 2], (1 if i % 2 == 0 else -1) * (s['k']['W'] / 2 - .05), 0)) for i in range(4)]; bpy.context.view_layer.update()
 for i, group in enumerate(doors):
-    side = 1 if i % 2 == 0 else -1; turn = -side * math.radians(SWING * (1 if i < 2 else .94)) if what == 'open' else 0
+    side = 1 if i % 2 == 0 else -1; turn = -side * math.radians(SWING * (1 if i < 2 else .94)) if what in ('open', 'cast') else 0
     for o in group: o.matrix_world = Matrix.Translation((*CAR, 0)) @ Matrix.Translation(hinge[i]) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Translation(-hinge[i]) @ o.matrix_world.copy()
 for o in rest: o.matrix_world = Matrix.Translation((*CAR, 0)) @ o.matrix_world.copy()
 print('HINGES', [[round((h.x + CAR[0]) / W, 5), round(1 - (h.y + CAR[1]) / H, 5)] for h in hinge], 'SWING', SWING)
 if what == 'bare': [setattr(o, 'hide_render', True) for g in doors for o in g]
+if what == 'cast': [setattr(o, 'visible_camera', False) for g in doors for o in g]
 if what.startswith('door'): keep = doors[int(what[4])]; [setattr(o, 'hide_render', True) for o in bpy.data.objects if o not in keep]
 
 if everything:

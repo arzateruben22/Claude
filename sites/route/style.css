@@ -254,11 +254,39 @@ h3 { font-weight: 700; font-size: 1.375rem; line-height: 1.2; }
 .fine { margin-top: 18px; }
 .fine a { font-weight: 600; padding: 12px 0; }
 
-.place { background: var(--pacific); color: var(--paper); }
-.place :focus-visible, .foot :focus-visible { outline-color: var(--paper); }
-.place .lead { margin-top: 14px; }
-.place ul { margin-top: 20px; }
-.place li { padding: 11px 0; border-top: 1.5px solid rgb(251 253 248 / .4); line-height: 1.4; }
+.foot :focus-visible { outline-color: var(--paper); }
+.place { padding: 0; }
+.place .part__head { padding: 12px var(--right) 20px var(--side); }
+.place .part__body { padding: 22px var(--right) 44px var(--side); }
+.place ul { margin-top: 18px; }
+.place li { padding: 11px 0; border-top: 1.5px solid var(--rule); line-height: 1.4; }
+/* The driveway from straight above, 15.6 by 8.8 metres. It fills its window, and --at (from the left) stays in the middle. */
+.yard { container-type: size; position: relative; overflow: hidden; height: clamp(340px, 108vw, 620px); background: #C6C2B8; --at: .53; }
+.yard__in { --w: max(100cqw, calc(100cqh * 15.6 / 8.8)); position: absolute; top: calc(50cqh - var(--w) * 4.4 / 15.6); left: clamp(100cqw - var(--w), 50cqw - var(--at) * var(--w), 0px); width: var(--w); aspect-ratio: 15.6 / 8.8; }
+.yard img { display: block; width: 100%; height: 100%; }
+/* Until it comes into view the car's doors are shut: the car without them, and over it the four doors on their hinges.
+   The shadows they throw come up as they swing. Once they are open this layer goes, and the picture itself is what stays. */
+.shut { position: absolute; inset: 0; visibility: hidden; }
+.is-shut .shut { visibility: visible; }
+.shut::before, .shut::after, .shut i { content: ""; position: absolute; background-image: url(img/yard-doors.webp); background-repeat: no-repeat; }
+/* yard: written by tools/yard.py */
+.shut::before { left: 39.744%; top: 11.364%; width: 36.538%; height: 53.409%; background-size: 100% 213.431%; background-position: 0 0%; }
+.shut::after { left: 39.744%; top: 11.364%; width: 36.538%; height: 53.409%; background-size: 100% 213.431%; background-position: 0 89.097%; }
+.shut i:nth-child(1) { left: 55.809%; top: 22.514%; width: 7.011%; height: 6.037%; background-size: 521.143% 1888.235%; background-position: 0% 100%; transform-origin: 98.167% 43.065%; }
+.shut i:nth-child(2) { left: 55.809%; top: 41.477%; width: 7.011%; height: 6.037%; background-size: 521.143% 1888.235%; background-position: 24.559% 100%; transform-origin: 98.167% 56.465%; }
+.shut i:nth-child(3) { left: 50.160%; top: 24.361%; width: 5.809%; height: 4.190%; background-size: 628.966% 2720.339%; background-position: 47.197% 98.318%; transform-origin: 98.751% 17.975%; }
+.shut i:nth-child(4) { left: 50.160%; top: 41.477%; width: 5.809%; height: 4.119%; background-size: 628.966% 2767.241%; background-position: 66.884% 98.255%; transform-origin: 98.751% 82.750%; }
+/* end yard */
+.shut::after { opacity: 0; }
+.shut i { z-index: 1; }
+.is-opening .shut::after { animation: cast .8s .4s ease-out both; }
+.is-opening .shut i { animation: door 1s .15s cubic-bezier(.3, .1, .2, 1) both; --turn: 62deg; }
+.is-opening .shut i:nth-child(2) { animation-delay: .28s; } .is-opening .shut i:nth-child(3) { animation-delay: .4s; --turn: 58.3deg; } .is-opening .shut i:nth-child(4) { animation-delay: .52s; --turn: -58.3deg; }
+.is-opening .shut i:nth-child(2) { --turn: -62deg; }
+.is-opening .shut { animation: gone .3s 1.5s ease-in both; }
+@keyframes door { to { transform: rotate(var(--turn)); } }
+@keyframes cast { to { opacity: 1; } }
+@keyframes gone { to { opacity: 0; } }
 
 .regulars .lead { margin-top: 14px; }
 .regulars .part__body > p + p { margin-top: 10px; }
@@ -524,8 +552,12 @@ body.is-held :is(.ask, .week, .part, .foot, .after) { opacity: .22; }
   .extras th, .extras td { padding: 13px 0 13px 24px; } .extras th { padding-left: 0; }
   .extras b { font-size: 1.5rem; }
   .extras th span { font-size: .9375rem; }
-  .place ul { margin-top: 32px; }
-  .place li { padding: 15px 0; }
+  .place { grid-template: auto 1fr / max(460px, var(--cx)) minmax(0, 1fr); padding: 0; }
+  .place .part__head { grid-area: 1 / 1; padding: 88px 44px 0 var(--side); }
+  .place .part__body { grid-area: 2 / 1; padding: 24px 44px 88px var(--side); }
+  .place ul { margin-top: 30px; }
+  .place li { padding: 14px 0; }
+  .yard { grid-area: 1 / 2 / 3 / 3; height: auto; min-height: 600px; --at: clamp(.505, calc(.505 + (1330px - 100vw) / 6000px), .555); }
   .regulars .part__body p { max-width: 38rem; }
   .plan-list li { padding: 14px 0; }
   .plan-list b { font-size: 1.5rem; }

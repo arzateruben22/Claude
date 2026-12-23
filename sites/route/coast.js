@@ -268,7 +268,9 @@
         if (town.pier) piers += "M" + round((x + 8) / size.unit) + " " + round(y) + "H" + round((x - out) / size.unit);
         if (live) {
           // On the model a name keeps clear of the pier, the harbor and the sand, and the sea goes quiet under it.
-          const w = tag.offsetWidth, h = tag.offsetHeight, right = size.off + (town.land ? Math.max(x + 8, Math.min(x + (size.wide ? 40 : 26), across(way, y) * size.unit - half - 10 - w)) + w : size.wide ? x - out - (town.pier ? 12 : 16) : x - 12), up = town.land || size.wide || !town.pier ? y - h / 2 : y - h - (town.harbor ? 43 * harbor + 3 : 8);
+          const w = tag.offsetWidth, h = tag.offsetHeight, near = h / 2 + 7, line = town.day === 6 ? water : shoreLine;
+          const shoreX = town.pier ? x : Math.min(x, across(line, y - near) * size.unit, across(line, y + near) * size.unit);        // where the shore slants, its nearest point counts
+          const right = size.off + (town.land ? Math.max(x + 8, Math.min(x + (size.wide ? 40 : 26), across(way, y) * size.unit - half - 10 - w)) + w : size.wide ? shoreX - out - (town.pier ? 12 : 20) : shoreX - 12), up = town.land || size.wide || !town.pier ? y - h / 2 : y - h - (town.harbor ? 43 * harbor + 3 : 8);
           tag.style.transform = "translate(" + round(right - w - size.off) + "px," + round(up) + "px)";
           boxes.push({ x0: right - w, y0: up, x1: right, y1: up + h, land: !!town.land });
           return;

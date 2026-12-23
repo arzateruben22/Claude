@@ -1430,6 +1430,36 @@
 
   window.Route = { core: core, choice: choice, view: view, render: render, openSheet: openSheet, shutSheet: shutSheet };
 
+  /* ---------- the driveway ---------- */
+
+  /* The car's doors open when the driveway comes into view: once, and never where things should stay still.
+     Without this the picture simply shows them open. */
+  function driveway() {
+    const box = $("yard"), picture = box.querySelector("img");
+    if (!window.IntersectionObserver || matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData)) return;
+    const near = new IntersectionObserver(function (found) {
+      if (!found[found.length - 1].isIntersecting) return;
+      near.disconnect();
+      const pieces = new Image();
+      let shown = 0;
+      picture.loading = "eager";
+      pieces.src = "img/yard-doors.webp";
+      Promise.all([picture.decode().then(function () { shown = performance.now(); }), pieces.decode()]).then(function () {
+        const at = box.getBoundingClientRect();
+        if (at.top < innerHeight && at.bottom > 0 && performance.now() - shown > 120) return;   // already looked at with the doors open
+        box.classList.add("is-shut");
+        const here = new IntersectionObserver(function (seen) {
+          if (seen[seen.length - 1].intersectionRatio < 0.5) return;
+          here.disconnect();
+          box.classList.add("is-opening");
+          box.querySelector(".shut").addEventListener("animationend", function (event) { if (event.animationName === "gone") box.classList.remove("is-shut", "is-opening"); });
+        }, { threshold: [0.5, 0.75] });
+        here.observe(box);
+      }).catch(function () { /* the picture stays as it is */ });
+    }, { rootMargin: "1200px 0px" });
+    near.observe(box);
+  }
+
   /* ---------- starting ---------- */
 
   function start() {
@@ -1479,4 +1509,5 @@
   }
 
   start();
+  driveway();
 })();
