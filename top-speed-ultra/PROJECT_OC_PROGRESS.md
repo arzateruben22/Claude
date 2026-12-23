@@ -5,8 +5,14 @@
 **In it:** `src/game/pursuit/loop/` (numbers in `loop-table.ts`, nothing in `pursuit/table.ts`): once Heat 5 has been held a minute, about one run in 25 of those meets a ribbon of gold that peels up
 from the freeway; climb, loop, corkscrew, spiral round a tower of light, a flight in slow motion, the dive back into the same lane, 32 to 37 s. 40 gems a full ride by the wallet's own rule, one a day.
 Reduced motion: the same ride from behind with nothing upside down. Hooks in Game.ts (`loopNow()` for tests), Drops, finds, gems, radio (one line), Score, airSky.
-**Tests:** `tests/pursuit-loop.mjs` (rides, pay, rare, runs), `tests/pursuit-loop-shoot.mjs` (pictures, `--memory`, `--flash`), `tests/transitions.mjs` drives it up and back.
-**Not run:** a real iPhone. The owner has not seen it yet.
+**Tests:** `tests/pursuit-loop.mjs` (rides, pay, rare, runs, alloc), `tests/pursuit-loop-shoot.mjs` (pictures, `--memory`, `--cost`, `--flash`), `tests/transitions.mjs` drives it up and back.
+**Second pass (joined with v103):** all four of its programs are drawn with once behind the loading screen, so none is made on the road, in either look; it is left out of the rear view (that made them a second
+time on Ultra). While it looks for a place, new waves, spikes and jets wait 8 s at most and only where the road fits; the units on you, nitro and fast cars go on (`Chase.clear`). Odds 1 in 16, which comes to 1 in 25.8 of the
+runs that hold Heat 5 a minute. Its light is on the car's paint (`GOLD` in car-mats.ts, no light, no new program) and on your lane for 330 m before its foot; on a phone held sideways the rear view gives way while it stands ahead.
+A frame of it makes no objects (`--only=alloc`). `pursuit-loop-shoot.mjs` has `--cost`, a control drive in `--memory`, and shows the HUD.
+**Found, not the ribbon's:** on Ultra the first rear view of a run makes about 40 programs while driving (it draws straight to the screen, which the warm-up does not cover). `regression` economy's "braking under 40 mph" fails when a car
+hits yours from behind just then: 4 of 150 tries, the same on v103 without the ribbon.
+**Not run:** a real iPhone. The flash count was not taken again after the second pass.
 
 ## 2026-12-23, 3:44 AM PT: v103 live on both links: Autopilot and gems in Pursuit, Spanish sign accents
 
