@@ -18978,3 +18978,24 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
   ultra-loss 31/32, "killed in a start" failed once under load and passes alone on 5b4f3743; anaheim-park fails on frame time
   only, as before; cops-robbers-spots failed once (25 of 30, needs 27) and passed all five runs on 5b4f3743 (27 to 29).
 - iPhone speed is unmeasured. `dist/artifact.html` 17,685,484 bytes.
+
+## Getting out right after parking, and the street kit's cost · December 22, 2026 · ~10:10 PM PT · `claude/street-cost-2026-12-22` (from v100) · code bf0137c4
+
+- `anaheim-park`, script per tick: the walking page's programs were linked in time but not all read when the eye reached the
+  door; one read in the middle of the first walking frame waited for every draw before it. Now what is left is read before
+  that frame's first draw (`warmLot.rest`), short warm-up steps share a tick, and none is read in the tick of the drive's
+  last draw. Order and timing only: nothing drawn differently.
+- Retro Low, ms out of the car at taproom / bar / Studio (limit 250): v100 215.7 / 379.7 / 572.1; now 160.7 / 229.6 / 75.1,
+  178.8 / 177.1 / 83.8, 155.5 / 176.2 / 81.9 (three runs).
+- Ultra, one run each: v100 4132 / 602 / 6945; now 4355 / 540 / 189. The Studio's is gone; Diamond Boulevard's is not (skipping the
+  read behind the drive's last draw moved the wait one frame later) and the bar's is still over.
+- `anaheim-park` still FAILS: Low on the raw display gap (1.6 to 2.2 s out, 0.27 to 0.43 s back; it holds the software raster and
+  the test's own picture read), Ultra on script too.
+- `anaheim-street`: the +47 calls were a measuring error: one frame with the kit against one without, and the reflections are redrawn
+  on some frames only (up to 36 calls). It compares the heaviest of 24 frames with the heaviest of 24 now, limits unchanged:
+  +14 to +17 on Ultra (limit 40), +6 on Retro (limit 8). It lists every failure instead of stopping at the first.
+- `anaheim-street` still FAILS on one rule, four times: wall-band detail with the kit x1.00 and x1.04 (Ultra), x1.01 and x1.15 (Retro),
+  needs 1.6. Failing since neon pass 3; meeting it means restyling the street. Every other check passes.
+- PASS on bf0137c4: tsc, build, cabin-step, getout-doors, getout-settings, transitions, regression boot,venues 48/48, ultra-loss
+  "getting out" and "on foot" 7/7. (anaheim-street ran on b838a96a, before the last small change to the get-out step.)
+- No second reader. iPhone speed is unmeasured. `dist/artifact.html` 17,701,564 bytes.

@@ -7,6 +7,12 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 
 
+## Getting out right after parking; the street kit's cost · December 22, 2026 · ~10:10 PM PT · waiting to be joined
+
+Branch `claude/street-cost-2026-12-22` (from v100), code bf0137c4, for a later update. Low's stall is under its limit at all three
+places; Ultra's at Diamond Boulevard (about 4 s in software) is not. Open: whether `anaheim-street`'s 1.6 wall-detail rule still
+stands, now that the rest of the scene has more detail. Numbers: `PROJECT_OC_PROGRESS.md` (end). No live link updated, no PR.
+
 ## The hotter Pursuit is finished · December 22, 2026 · `claude/pursuit-show-2026-12-22`
 Joined with tonight's update (`claude/v99-try`). Results, the difficulty table and what changed in the tests: top of PROJECT_OC_PROGRESS.md. Every number to tune: `src/game/pursuit/table.ts`;
 prove it with `node tests/max-heat-runs.mjs --runs=200` (about 6 minutes a driver on a quiet machine). Look with `node tests/pursuit-look.mjs`. Next here: Autopilot and gems, then the loop track.
