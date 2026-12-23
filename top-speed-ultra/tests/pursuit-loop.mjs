@@ -1,4 +1,4 @@
-// node tests/pursuit-loop.mjs [--n=200] [--only=rides,rare,pay,runs] [--seed=1] [--one=N] [--why]
+// node tests/pursuit-loop.mjs [--n=200] [--only=rides,rare,pay,runs,alloc] [--seed=1] [--one=N] [--why]
 // The Golden Ribbon's proof (owner-refs/briefs/pursuit-drops-2026-12-21.md section 2), in the real game without a browser
 // (headless-game.mjs), and by the wallet's own rules:
 //   rides   n seeded rides from a chase at Heat 5, on every freeway it can stand on, four cars, placed by the game's own choice of place:
@@ -6,15 +6,16 @@
 //           clear ahead, at the speed it came down with, still Heat 5, the chase's clock stopped meanwhile, and the police back on you
 //   rare    100,000 runs, their time at Heat 5 taken from the average driver's real runs (tests/max-heat-runs.mjs --json)
 //   pay     40 for a full ride and never twice: restart, quit, a second tab, a changed clock, the day's change, a closed page, an ad
+//   alloc   what the approach, the ride and the landing leave for the garbage collector, by whose code made it
 //   runs    whole runs with it due: it comes where it should, once, and a run that does not meet it is not touched by it
 import assert from 'node:assert/strict';
 import { headlessGame } from './headless-game.mjs';
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const N = +arg('n', 200), ONLY = arg('only', 'rides,rare,pay,runs').split(','), SEED = +arg('seed', 1), ONE = +arg('one', -1), WHY = process.argv.includes('--why');
+const N = +arg('n', 200), ONLY = arg('only', 'rides,rare,pay,runs,alloc').split(','), SEED = +arg('seed', 1), ONE = +arg('one', -1), WHY = process.argv.includes('--why');
 const MPH = 2.236936, DT = 1 / 120;
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const day = (iso) => Date.parse(iso);
-const { M } = await headlessGame({ extra: `export { cleanStretch } from './src/game/pursuit/ring'; export { LOOP } from './src/game/pursuit/loop/loop-table'; export * as rare from './src/game/pursuit/loop/rare'; export { LoopTrack } from './src/game/pursuit/loop/LoopTrack'; export { Shape, Laid, spot } from './src/game/pursuit/loop/track'; export { CHASE } from './src/game/pursuit/table'; export { FOUND, calendar } from './src/ultra/rules'; export { Finds, BOX_KEY } from './src/game/pursuit/finds'; export { Gems } from './src/game/pursuit/gems'; export { Path } from './src/game/world/Path'; export { GANTRY_AHEAD } from './src/game/world/Network';` });
+const { M, source } = await headlessGame({ extra: `export { cleanStretch } from './src/game/pursuit/ring'; export { LOOP } from './src/game/pursuit/loop/loop-table'; export * as rare from './src/game/pursuit/loop/rare'; export { LoopLook } from './src/game/pursuit/loop/loop-look'; export { LoopTrack } from './src/game/pursuit/loop/LoopTrack'; export { Shape, Laid, spot } from './src/game/pursuit/loop/track'; export { CHASE } from './src/game/pursuit/table'; export { FOUND, calendar } from './src/ultra/rules'; export { Finds, BOX_KEY } from './src/game/pursuit/finds'; export { Gems } from './src/game/pursuit/gems'; export { Path } from './src/game/world/Path'; export { GANTRY_AHEAD } from './src/game/world/Network';` });
 const L = M.LOOP;
 assert.equal(L.gems.reduce((a, q) => a + q[2], 0), M.FOUND.ride, 'a full ride has exactly the gems a day may pay');
 
@@ -126,7 +127,7 @@ if (ONLY.includes('runs')) {
   const s = await makeGame(S); s.structureOver = S.Game.prototype.structureOver;
   const arm = (yes, seed) => {
     const finds = { open: true, rideLeft: () => 40, ride() {}, holdRide() {} };
-    s.roads = yes ? { gantryAt: (sign, i) => ({ s: sign.s - S.GANTRY_AHEAD[i] }) } : undefined;
+    s.roads = yes ? { gantryAt: (sign, i) => ({ s: sign.s - S.GANTRY_AHEAD[i] }), rebase() {} } : undefined;
     s.loop = new S.LoopTrack(null, s.drops.gems, finds, () => '2026-12-21'); s.loopSound = null; s.loop.begin(true, seed, false); s.loop.chosen = yes; if (yes) s.loop.ready(false);
     s.loop.on = (e, n) => { if (e !== 'gem' && e !== 'silver') s.loopEvent(e, n); };
   };
@@ -260,4 +261,37 @@ if (ONLY.includes('pay')) {
     t.run(); for (let i = 0; i < 1; i++) { t.p.d = road.laneCenter(0); for (let q = 0; q < 4000 && t.loop.live; q++) { t.p.s += t.p.vx * DT; t.loop.tick(DT, t.view(), t.world); } } check('missed: gone, and gone for the day', [t.loop.log.at(-1).end, t.run()], ['passed', false]);
   }
   console.log(`pay: ${n} checks hold`);
+}
+
+// ------------------------------------------------------------------------------------------------ nothing made while driving
+if (ONLY.includes('alloc')) {
+  // V8's own sampling of every allocation (the short-lived ones too), each put down to the function that made it: the ribbon's files,
+  // the game's hooks for it, and everything else; the picture's writing (loop-look.ts) and the frame's share included
+  const { Session } = await import('node:inspector/promises'), { readFileSync } = await import('node:fs');
+  const S = new Session(); S.connect(); await S.post('HeapProfiler.enable');
+  await chase(11, 'rossini-gt', g.net.mains.find((m) => m.label === 'I-405 North')); const Q = g.loop, p = g.phys;
+  g.placeCar(g.path, 5200, 2, 75); g.apLane = 2; g.fastForward(2, {}, 72);
+  Q.off(); Q.look = null; Q.chosen = true; Q.ready(false, () => new M.LoopLook(Q.laid?.n ?? 0));
+  const drive = (stop, most) => { let n = 0; for (; n < most * 60 && !stop(); n++) { g.fastForward(1 / 60 - 1e-6, {}, 72); g.loopFrame(1 / 60); g.loop.pose(1, g.car.root); g.loop.view(1 / 60, true, false, false, g.car.root, g.wantP, g.wantQ, 60); if (Q.look) for (const a of [Q.look.A, Q.look.B]) for (let i = 0; i < a.length; i++) a[i].clearUpdateRanges(); } return n; };
+  const lines = {}; const owner = (f) => { if (!f.url.includes('headless')) return ''; const L = lines[f.url] ??= src; let i = f.lineNumber; while (i >= 0 && !L[i].startsWith('// src/') && !L[i].startsWith('// node_modules/')) i--; return i < 0 ? '' : L[i].slice(3); };
+  const src = source.split('\n');
+  // (each allocation down to V8's smallest, 16 bytes: a number put in a box, which the engine does by itself wherever a number crosses
+  // from one function to another. Anything larger is something the code made: an object, an array, a function)
+  const rows = [], sample = async (name, frames) => {
+    await S.post('HeapProfiler.startSampling', { samplingInterval: 8, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+    const n = drive(() => false, frames), { profile } = await S.post('HeapProfiler.stopSampling'), nodes = new Map(), by = {}; let made = 0, boxes = 0, all = 0;
+    const walk = (q) => { nodes.set(q.id, q); q.children.forEach(walk); }; walk(profile.head);
+    for (const x of profile.samples) { all += x.size; const c = nodes.get(x.nodeId).callFrame, w = owner(c); if (!w.includes('pursuit/loop/') && !/^loop[A-Z]/.test(c.functionName)) continue; if (x.size <= 16) { boxes += x.size; continue; } made += x.size; const k = `${c.functionName} (${w.split('/').pop()})`; by[k] = (by[k] ?? 0) + x.size; }
+    rows.push({ name, n, made: made / n, boxes: boxes / n, all: all / n, by }); console.log(`  ${name}: ${n} frames; the ribbon made ${(made / n).toFixed(0)} bytes a frame (and boxed numbers ${(boxes / n / 1024).toFixed(1)} kB), the whole game ${(all / n / 1024).toFixed(0)} kB a frame ${made ? JSON.stringify(by) : ''}`);
+  };
+  const place = () => { g.loop.off(); g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; Q.since = 0; g.fastForward(1, {}, 72); };
+  const put = () => { if (!g.loopNow(520)) throw Error('no room'); g.apLane = Q.log.at(-1).lane; };
+  const at = (k, x) => () => !Q.riding || Q.l >= Q.laid.where(k, x);
+  console.log('alloc:');
+  // (three rounds first: what is measured is the compiled code, not its warming up)
+  for (let i = 0; i < 3; i++) { place(); put(); drive(() => Q.riding, 20); assert.ok(Q.riding); drive(() => !Q.riding, 60); drive(() => false, 3); }
+  place(); await sample('road, no ribbon', 12); put(); await sample('it unrolls', 20); await sample('approach', 12); drive(() => p.s > Q.laid.s0 - 120, 20); await sample('at its foot', 12); drive(() => Q.riding, 20); assert.ok(Q.riding);
+  await sample('driven onto', 12); for (const [k, x] of [['climb', 0.4], ['loop', 0.3], ['cork', 0.3], ['spiral', 0.5], ['gap', 0.3], ['dive', 0.6]]) { drive(at(k, x), 60); await sample(k, 12); }
+  drive(() => !Q.riding || Q.laid.length - Q.l < 9, 60); await sample('landing', 12); assert.ok(!Q.riding); await sample('after', 12);
+  for (const r of rows) if (!/driven onto|landing/.test(r.name)) assert.equal(r.made, 0, `${r.name}: ${JSON.stringify(r.by)}`);
 }

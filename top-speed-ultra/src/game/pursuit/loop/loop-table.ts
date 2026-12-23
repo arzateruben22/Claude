@@ -24,7 +24,7 @@ export const LOOP = {
     straight: 330, after: 1 / 2400,        // m after the landing in which it bends no more than this: you come down fast
     over: [[-10, 200], [-370, 25]],        // m round each in which nothing stands over it (a gantry, a bridge): from there on it is higher
     along: 40,                             // m between two places it tries
-    lull: 18, rest: 8, spikes: 230,         // s the chase starts nothing new while it looks for its place, and s it goes on as ever after that; m free of spikes before the foot
+    lull: 8, rest: 8, spikes: 230,         // s the chase starts nothing new while it looks for its place, and s it goes on as ever after that; m free of spikes before the foot
     aside: 3.7, yield: 170,                // m from the ribbon's middle a unit beside or before you moves to, from this many m before its foot
     past: 14,                              // m: driven past it by this much, it is gone
     take: 2.9,                             // m either side of the lane's middle: the ribbon has you
@@ -79,6 +79,7 @@ export const LOOP = {
     grow: 420, unroll: 230,                // m/s it unrolls; m behind its tip it takes to rise off the road
     fade: 1.1,                             // s it takes to go when it was missed, or once you are down
     sky: [2.4, 1.6], skyFar: 0.45,         // s the violet comes and goes; how much of it while you are still on the road
+    spill: 330,                            // m of your lane before its foot that lie in its light
     hoops: 7, tower: 380, far: 430,        // hoops round it; how tall the tower of light is, and how far out the lesser ones stand
     slice: 40,                             // rings made a step while you approach
   },

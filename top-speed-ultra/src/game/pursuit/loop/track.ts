@@ -105,6 +105,8 @@ export class Shape {
   }
 }
 
+const mix = (p: Float32Array, i: number, t: number) => p[i] + (p[i + 1] - p[i]) * t;
+
 /** where the car is on it: its place in the world, forward and up (unit), the road under it */
 export interface Spot { x: number; y: number; z: number; tx: number; ty: number; tz: number; ux: number; uy: number; uz: number; w: number; s: number; h: number; high: number }
 export const spot = (): Spot => ({ x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 1, ux: 0, uy: 1, uz: 0, w: 0, s: 0, h: 0, high: 0 });
@@ -199,14 +201,13 @@ export class Laid {
     const i = this.hint = this.ring(l, this.hint), j = i + 1, L = this.at[j] - this.at[i], t = clamp((l - this.at[i]) / L, 0, 1), t2 = t * t, t3 = t2 * t;
     const a = 2 * t3 - 3 * t2 + 1, b = (t3 - 2 * t2 + t) * L, c = 1 - a, d = (t3 - t2) * L;
     let x = a * this.px[i] + b * this.tx[i] + c * this.px[j] + d * this.tx[j], y = a * this.py[i] + b * this.ty[i] + c * this.py[j] + d * this.ty[j], z = a * this.pz[i] + b * this.tz[i] + c * this.pz[j] + d * this.tz[j];
-    const mix = (p: Float32Array) => p[i] + (p[j] - p[i]) * t;
-    let tx = mix(this.tx), ty = mix(this.ty), tz = mix(this.tz), ux = mix(this.ux), uy = mix(this.uy), uz = mix(this.uz), k = Math.hypot(tx, ty, tz); tx /= k; ty /= k; tz /= k;
+    let tx = mix(this.tx, i, t), ty = mix(this.ty, i, t), tz = mix(this.tz, i, t), ux = mix(this.ux, i, t), uy = mix(this.uy, i, t), uz = mix(this.uz, i, t), k = Math.hypot(tx, ty, tz); tx /= k; ty /= k; tz /= k;
     k = ux * tx + uy * ty + uz * tz; ux -= k * tx; uy -= k * ty; uz -= k * tz; k = Math.hypot(ux, uy, uz); ux /= k; uy /= k; uz /= k;
     // right = forward x up
     const rx = ty * uz - tz * uy, ry = tz * ux - tx * uz, rz = tx * uy - ty * ux;
     x += rx * u + ux * over; y += ry * u + uy * over; z += rz * u + uz * over;
     s.x = x + this.ax; s.y = y; s.z = z + this.az; s.tx = tx; s.ty = ty; s.tz = tz; s.ux = ux; s.uy = uy; s.uz = uz;
-    s.w = this.shape.w[i] + (this.shape.w[j] - this.shape.w[i]) * t; s.s = mix(this.road); s.high = mix(this.high); s.h = mix(this.h);
+    s.w = this.shape.w[i] + (this.shape.w[j] - this.shape.w[i]) * t; s.s = mix(this.road, i, t); s.high = mix(this.high, i, t); s.h = mix(this.h, i, t);
     return s;
   }
   /** m along it where a share of a piece is */

@@ -66,7 +66,7 @@ const STAGE_SS = 2, STAGE_PX = 4.2e6;
 const LIVE_FADE_MS = 160, KEEP_LOOK_MS = 500;
 const PLAIN_TRIM = '//0/0/0';   // (ultra/finish.ts carFinish: nothing on the car)
 import { WAKE } from '../preview/car-wake';
-import { EYE, NEON } from '../preview/car-mats';
+import { EYE, GOLD, NEON } from '../preview/car-mats';
 import { restyleCar, FULL_MODEL_MAPS } from '../preview/car';
 import type { PaintFinish, CaliperLook } from '../preview/car';
 import { scarlattaRimDepth } from '../preview/scarlatta-wheel';
@@ -1776,6 +1776,8 @@ export class Game {
         if (this.style) this.style.precompile(this.scene, this.camera);
         else r.compile(this.scene, this.camera);
         if (this.prepareShadowStorage()) await breathe();
+        // (a run that may meet the Golden Ribbon: its programs drawn with once, here, so none is finished on the road)
+        if (this.loop.warm(true)) try { await this.compiled(new Set(this.loop.look!.materials)); if (!stale()) { this.draw(performance.now(), 0); finish(); } } finally { this.loop.warm(false); }
         return;
       }
       // the scene as the first frame will have it: the lamps and beams for this hour and weather, and the environment
@@ -1835,6 +1837,7 @@ export class Game {
       const keep = { cam: this.cam, blend: this.camBlend, free: this.input.freeLook, p: this.camera.position.clone(), q: this.camera.quaternion.clone(), fov: this.camera.fov,
         near: this.camera.near, chase: this.chasePos.clone(), fwd: this.chaseFwd.clone(), cineT: this.cineT, cineShot: this.cineShot, dip: this.dip.t };
       let mine: CamMode | null = null;                           // the camera this warm-up put in (a View press meanwhile wins)
+      this.loop.warm(true);                                      // (a run that may meet the Golden Ribbon: drawn with here once, unseen)
       try {
         for (let k = 0; k < list.length; k++) {
           if (mine !== null && this.cam !== mine) break;           // the camera was changed while this one yielded
@@ -1847,6 +1850,7 @@ export class Game {
           if (stale()) return;
         }
       } finally {
+        this.loop.warm(false);
         if (mine === null || this.cam === mine) { this.cam = keep.cam; this.camBlend = keep.blend; this.input.freeLook = keep.free; }
         this.camera.position.copy(keep.p); this.camera.quaternion.copy(keep.q); this.camera.fov = keep.fov; this.camera.near = keep.near; this.camera.updateProjectionMatrix();
         this.chasePos.copy(keep.chase); this.chaseFwd.copy(keep.fwd); this.cineT = keep.cineT; this.cineShot = keep.cineShot; this.dip.t = keep.dip;
@@ -4613,7 +4617,7 @@ export class Game {
     // crossing or Photo Mode (whose view is the chase's); off again below, before the Pursuit rear view
     EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !(this.input.c.lookBack && !this.tag) && !this.crossing?.active ? 1 : 0;
     if (EYE.value && this.env.daylight < 0.3 && this.driving !== 'vela-e') EYE.value += 3 * this.airShow.onCar;   // (Air One's searchlight on the hood in front of you; the Vela E's paint reads this by day and in its bloom too)
-    NEON.value = this.cityNight;
+    NEON.value = this.cityNight; GOLD.value = this.loop.gleam;
     // Neon pass 2: the wet street's mirror (the lights turned over about the ground), on the composer presets while
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
@@ -4631,7 +4635,7 @@ export class Game {
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) { const c = this.crossing?.active ? this.crossing : null; this.style.lift.set(c ? STEP_LIFT * c.adapt : 0, c ? STEP_GLARE * c.glare : 0); this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
-    EYE.value = 0; NEON.value = 0;
+    EYE.value = 0; NEON.value = 0; GOLD.value = 0;
     if(clipped) {
       clipped.clipTiles(null);
       sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder; if (hills) hills.renderOrder=filmOrder;
@@ -4690,8 +4694,10 @@ export class Game {
     top = Math.min(top, Math.round(sy * 0.3));                      // (never down into the road: a crowded HUD overlaps it instead)
     return (this.rearRect = { x, top, w, h });
   }
+  // (a phone on its side has it in the middle of the sky, right where the Golden Ribbon stands: it gives way for those few seconds)
+  private rearShown() { return this.pur.on && !this.attract && !this.over && this.pur.tail >= 0 && !(this.loop?.live && this.rearRect.x < this.host.clientWidth / 2 && this.rearRect.x + this.rearRect.w > this.host.clientWidth / 2); }
   private renderRearView() {
-    if (!this.pur.on || this.attract || this.over || this.pur.tail < 0) return;
+    if (!this.rearShown()) return;
     const r = this.renderer, size = r.getSize(this.tmpSize), portrait = size.y > size.x;
     // (owner, 2026-12-07, with a screenshot of it across the middle of the road: "It shouldn't block the driver when it
     // shows the police": a small mirror up in the sky's band now. Upright: at the left under the speed box, beside the
@@ -4710,7 +4716,7 @@ export class Game {
     cam.aspect = w / h; cam.updateProjectionMatrix();
     const shadows = r.shadowMap.autoUpdate, chev = this.chevrons.mesh.visible;
     r.shadowMap.autoUpdate = false; this.chevrons.mesh.visible = false;
-    const drops = this.drops.group.visible; this.drops.group.visible = false;      // (a gem driven past: no draw call for it back there)
+    const drops = this.drops.group.visible, loop = this.loop.group.visible; this.drops.group.visible = this.loop.group.visible = false;      // (a gem driven past: no draw call for it back there; nor for the ribbon, which stands ahead)
     r.setRenderTarget(null);
     r.setScissorTest(true);
     // a dark frame, then the view inside it
@@ -4721,7 +4727,7 @@ export class Game {
     if (this.style) this.style.renderRect(this.scene, cam); else r.render(this.scene, cam);
     r.setScissorTest(false);
     r.setViewport(0, 0, size.x, size.y);
-    r.shadowMap.autoUpdate = shadows; this.chevrons.mesh.visible = chev; this.drops.group.visible = drops;
+    r.shadowMap.autoUpdate = shadows; this.chevrons.mesh.visible = chev; this.drops.group.visible = drops; this.loop.group.visible = loop;
     this.rearDraws++;
   }
 
@@ -5120,8 +5126,9 @@ export class Game {
     X.pilot = this.pilot.on; X.squad.fair = X.pilot ? this.pilot.fair : null;
     // (on Anaheim's streets the same ladder, scaled: a unit joins only out of the player's sight, never in a camera that looks back)
     const unseen = !this.input.c.lookBack && this.cam !== 'free' && this.cam !== 'cinematic' && this.camBlend >= 1;
+    X.clear = !!this.loop?.seeking;
     const went = street ? X.tickStreet(dt, view, this.traffic, this.net, this.pickups, street, unseen && P.spawnT <= 0, held)
-      : X.tick(dt, view, this.traffic, this.net, this.pickups, FLOOR_MPH[P.heat] / MPH, held, this.floorRoadEnd || !!this.loop?.calm);
+      : X.tick(dt, view, this.traffic, this.net, this.pickups, FLOOR_MPH[P.heat] / MPH, held, this.floorRoadEnd || !!this.loop?.live);
     // Founders' Road's chase (progress.ts): your own driving only, never Auto-drive or a run an ad continued. The heat it
     // reached counts, not the one it cooled to since
     // (nor the Autopilot's seconds: they are taken off the clock)
@@ -5252,7 +5259,7 @@ export class Game {
     this.passEvents.length = 0;
     this.traffic.step(dt * this.worldScale, this.view(), this.time, this.passEvents);
     X.radio.tick(dt); this.wrongWay = false; P.near = P.tail = -1; P.bust = P.under = P.block = 0;
-    for (const c of this.traffic.cops) if (!c.order) c.order = { v: 0, d: c.d, lat: 0 };
+    for (const c of this.traffic.cops) if (!c.order) this.loop.stay(c, 0, 0);
   }
   private loopEvent(e: LoopEvent, n: number) {
     const P = this.pur, X = this.chase, S = this.loopSound;
@@ -6137,7 +6144,7 @@ export class Game {
       hop: this.hopState(),
       driftAngle: p.drift.angle, driftOn: p.drift.active, driftTime: p.drift.time,
       bests: this.hudBests(),
-      rear: this.pur.on && !this.attract && !this.over && this.pur.tail >= 0 ? this.rearRect : null,
+      rear: this.rearShown() ? this.rearRect : null,
       pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, left: this.pur.left, block: this.pur.block, lane: this.pur.lane, tail: this.pur.tail, street: !!this.streetChase,
         escapeLeft: this.highlights.escapeLeft, escapeProgress: this.highlights.escapeProgress,
         goal: this.streetChase ? this.streetChase.goal(this.distance, p.s) : this.highlights.goal(this.overtakes, this.streak), time: this.pur.t, pace: this.pursuitPace, ...this.hudFloor(), ...this.hudChase(), pilot: this.drops.hud } : null,

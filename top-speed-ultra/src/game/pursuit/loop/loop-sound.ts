@@ -43,7 +43,7 @@ export class LoopSound {
     if (this.next < c.currentTime - 0.5) this.next = c.currentTime + 0.05;                    // (the page was away)
     while (this.next < c.currentTime + 0.18) {
       const t = this.next, k = this.n % 8, chord = CHORDS[(this.n >> 3) % 4], flying = t < this.air;
-      if (k === 0) { this.pads.forEach((o, i) => o.frequency.setTargetAtTime(chord[i], t, 0.03)); this.bass.frequency.setTargetAtTime(chord[0] / 2, t, 0.01); }
+      if (k === 0) { for (let i = 0; i < this.pads.length; i++) this.pads[i].frequency.setTargetAtTime(chord[i], t, 0.03); this.bass.frequency.setTargetAtTime(chord[0] / 2, t, 0.01); }
       if (this.high && !flying && k % 2 === 0) { this.bassG.gain.setTargetAtTime(k % 4 ? 0.15 : 0.24, t, 0.012); this.bassG.gain.setTargetAtTime(0.03, t + 0.16, 0.08); }
       if (this.high || k % 2 === 0) {
         const b = this.bells[this.n % 2], f = chord[FIGURE[k]] * (this.high ? 4 : 2) * (k === 3 && this.high ? 1.5 : 1);

@@ -59,9 +59,13 @@ export class LoopTrack {
   get riding() { return this.mode === 'ride'; }
   /** it stands on the road: nothing else new comes along on it */
   get live() { return this.mode === 'live'; }
-  /** the road is wanted for it, or it stands there: the chase starts nothing new (Chase.tick's calm) */
+  /** the road is wanted for it, or it stands there: no Autopilot ring */
   get calm() { return this.mode === 'live' || this.hold > 0; }
-  private hold = 0; private rest = 0;
+  /** a few seconds at most, no new wave, spikes or jets: the road fits it and only they were in its way (Chase.clear) */
+  get seeking() { return this.hold > 0; }
+  /** its light on your car (0 on the road, 1 a little way up) */
+  get gleam() { return this.mode === 'ride' ? smoothstep(0.4, 9, this.sp.high) : 0; }
+  private hold = 0; private rest = 0; private kept = false;
   /** the radio is all music: from the moment it comes until you are down */
   get hush() { return this.mode === 'live' || this.mode === 'ride'; }
   /** the sky's share (0..1) */
@@ -85,6 +89,18 @@ export class LoopTrack {
     if (look && !this.look) { this.look = look(); this.group.add(this.look.group); this.look.clear(A); }
   }
 
+  /** behind the loading screen, for one hidden frame: everything of it in the picture (empty still), so its programs are there and
+   *  finished before the drive. True if there is anything of it */
+  warm(on: boolean) {
+    if (!this.look || !this.chosen || this.mode) return false;
+    this.look.show(on); this.group.visible = on;
+    return on;
+  }
+  // a unit's orders, from a few made once (nothing is made while you drive)
+  private orders = Array.from({ length: 32 }, () => ({ v: 0, d: 0, lat: 0 })); private nth = 0;
+  /** a unit without orders keeps where it is: `v` m/s, `lat` m/s sideways */
+  stay(c: Traffic['cops'][number], v: number, lat: number) { const o = this.orders[this.nth = (this.nth + 1) % 32]; o.v = v; o.d = c.d; o.lat = lat; return c.order = o; }
+
   // ------------------------------------------------------------------------------------------------ it comes, or not
   tick(dt: number, v: PlayerView, w: LoopWorld): boolean {
     if (this.since > 0) { this.since -= dt; if (this.laid?.path === v.path) this.keep(v, w.T, 0.4, A.clear * v.v); }
@@ -96,8 +112,9 @@ export class LoopTrack {
       this.retry = LOOP.retry;
       const day = this.today();
       if (!dayOpen(this.box, day)) { this.chosen = false; return false; }
-      // (while it looks, the chase starts nothing new for a while, then goes on as ever, and so on: the lull before it comes)
-      if (this.place(v, w)) stamp(this.box, day); else if (this.hold <= 0 && this.rest <= 0) this.hold = A.lull;
+      // (where the road has room for it and only the chase is in its way, that starts no new wave, spikes or jets for a few seconds;
+      // the units on you, the nitro and the fast cars go on. Then it all goes on as ever for a while before it is asked again)
+      if (this.place(v, w)) stamp(this.box, day); else if (this.kept && this.hold <= 0 && this.rest <= 0) this.hold = A.lull;
       return false;
     }
     if (this.mode !== 'live') return false;
@@ -124,7 +141,7 @@ export class LoopTrack {
     const p = L.path!;
     for (const c of T.cops) {
       if (c.path !== p || c.s < s - A.past || c.s > s + 260) continue;
-      const side = c.d - L.d, o = c.order ??= { v: 0, d: c.d, lat: 9 };
+      const side = c.d - L.d, o = c.order ?? this.stay(c, 0, 9);
       o.v = Math.max(20, speed * 0.85); if (Math.abs(side) < A.aside - 0.1) o.d = clamp(L.d + (side < 0 ? -A.aside : A.aside), p.paveL + 1.1, p.paveR - 1.1); c.blockFor = 0; this.told = true;
     }
   }
@@ -133,7 +150,7 @@ export class LoopTrack {
 
   private bendy(p: Path, a: number, b: number, most: number = A.bend) { for (let s = a; s <= b; s += 20) if (Math.abs(p.heading(s + 14) - p.heading(s - 14)) / 28 > most) return true; return false; }
   private place(v: PlayerView, w: LoopWorld) {
-    const p = v.path, X = w.X, W = this.why, S = this.laid!.shape;
+    const p = v.path, X = w.X, W = this.why, S = this.laid!.shape; this.kept = false;
     if (!p.main || p.id < 0 || p.lanes < A.lanes || p.lanes > A.most || v.v < 30) { W.road++; return false; }
     // the lane that is always kept open when the traffic pulls over (Traffic.part)
     const lane = Math.floor((p.lanes - 1) / 2), d = p.laneCenter(lane), from = clamp(v.v * A.lead[0], A.near, A.far - A.along), to = clamp(v.v * A.lead[1], A.near + A.along, A.far);
@@ -153,7 +170,7 @@ export class LoopTrack {
         // (nothing of the chase's own may be in its way: no wave, no spikes near the foot, no jets, no golden run, no lost tyres)
         const no = w.busy ? 'hands' : X.squad.phase !== 'free' ? 'wave' : X.strips.list.some((k) => k.live && k.path === p && k.s > s0 - A.spikes) ? 'spikes' : X.jets.called || X.jets.open > 0 || X.gold > 0 ? 'jets' : X.tyres.flat > 0 ? 'tyres' : '';
         if (no) {
-          this.waits[no] = (this.waits[no] ?? 0) + 1; W.busy++;
+          this.waits[no] = (this.waits[no] ?? 0) + 1; W.busy++; this.kept = no !== 'hands';
           return false;
         }
         this.hold = 0;
@@ -199,7 +216,7 @@ export class LoopTrack {
     this.profile.push({ l: L.where('dive', 0.42), v: V.dive * LMPH }, { l: L.where('out', 0.4), v: land * 1.04 }, { l: L.length, v: land });
     // the police stop at the foot of it; one that is beside or before you gets out of the way first (step)
     this.yield(w.T, L, p.s, p.vx); this.told = false;
-    for (const c of w.T.cops) if (!c.order) { c.order = { v: 0, d: c.d, lat: 0 }; c.blockFor = 0; }
+    for (const c of w.T.cops) if (!c.order) { this.stay(c, 0, 0); c.blockFor = 0; }
     this.on('take', 0);
   }
   private speedAt(l: number) {
@@ -320,6 +337,7 @@ export class LoopTrack {
     G.group.visible = true; G.group.position.set(L.ax - ORIGIN.x, 0, L.az - ORIGIN.z);
     const u = G.u; u.uT.value = still ? 0 : this.clock; u.uTip.value = this.tip; u.uFade.value = this.fade; u.uFar.value = far; u.uRetro.value = retro ? 1 : 0; u.uNight.value = night;
     u.uSky.value = this.sky * this.sky * (3 - 2 * this.sky); u.uSkyFar.value = this.edge * K.skyFar; u.uUp.value = smoothstep(0, 1, this.sky * 1.4 + (L.done ? this.edge * 0.5 : 0));
+    u.uFirst.value = up ? Math.max(0, u.uFirst.value - dt * 1.4) : L.done && !down ? smoothstep(0, 1, this.edge * 1.2) : u.uFirst.value;
     // the city lies on the ground under you, lit by how high you are
     u.uHigh.value = up ? smoothstep(16, 110, this.sp.high) : 0; G.city.visible = up && u.uHigh.value > 0.01; u.uO.value.set(ORIGIN.x, ORIGIN.z);
     if (G.city.visible) G.city.position.set(this.sp.x - L.ax, this.sp.y - this.sp.high - 1, this.sp.z - L.az);

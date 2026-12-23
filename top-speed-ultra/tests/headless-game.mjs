@@ -84,5 +84,5 @@ export async function headlessGame({ settings = {}, extra = '', root = process.c
   const file = `${dir}/game-${process.pid}.mjs`; await writeFile(file, out.outputFiles[0].contents);
   const M = await import('file://' + file);
   (await import('node:fs/promises')).rm(file, { force: true });
-  return { M, store, settings };
+  return { M, store, settings, source: out.outputFiles[0].text };
 }

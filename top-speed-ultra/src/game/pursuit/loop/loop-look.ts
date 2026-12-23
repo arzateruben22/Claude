@@ -10,7 +10,7 @@ import { clamp } from '../../util';
 import { LOOP } from './loop-table';
 import type { Laid, Shape } from './track';
 
-const K = LOOP.look, S = LOOP.shape, ROW = 9, HOOP = 28, RINGS = 9, HALO = 24, BEAMS = 7;
+const K = LOOP.look, S = LOOP.shape, ROW = 9, HOOP = 28, RINGS = 9, HALO = 24, BEAMS = 7, SPILL = 20;
 const own = (m: THREE.Mesh, name: string, order: number) => { m.name = name; m.userData.retroSkip = m.userData.noAO = true; m.frustumCulled = false; m.renderOrder = order; m.castShadow = m.receiveShadow = false; m.visible = false; return m; };
 // a far point keeps its place on the screen and its order in depth, but is never cut off by the far plane
 const FOLD = `uniform float uFar;
@@ -23,7 +23,7 @@ export class LoopLook {
   readonly ribbon: THREE.Mesh; readonly glow: THREE.Mesh; readonly sky: THREE.Mesh; readonly city: THREE.Mesh;
   readonly u = {
     uT: { value: 0 }, uTip: { value: 0 }, uFade: { value: 0 }, uFar: { value: 1000 }, uRetro: { value: 0 }, uNight: { value: 1 }, uSky: { value: 0 }, uSkyFar: { value: 0 },
-    uTower: { value: new THREE.Vector4() }, uAt: { value: 0 }, uUp: { value: 0 }, uHigh: { value: 0 }, uO: { value: new THREE.Vector2() },
+    uTower: { value: new THREE.Vector4() }, uAt: { value: 0 }, uUp: { value: 0 }, uFirst: { value: 0 }, uHigh: { value: 0 }, uO: { value: new THREE.Vector2() },
   };
   private pos: Float32Array; private up: Int8Array; private info: Float32Array; private gp: Float32Array; private gi: Float32Array;
   private A: THREE.BufferAttribute[]; private B: THREE.BufferAttribute[];
@@ -94,7 +94,7 @@ export class LoopLook {
     this.ribbon = own(new THREE.Mesh(g, m), 'loop-ribbon', 3);
 
     // ---- what only glows: the hoops, the tower's halos and its beam
-    const quads = K.hoops * HOOP * 2 + RINGS * HALO + BEAMS + ((n - 1) >> 1), gg = new THREE.BufferGeometry(), gx = new Uint16Array(quads * 6);
+    const quads = K.hoops * HOOP * 2 + RINGS * HALO + BEAMS + 1 + SPILL + ((n - 1) >> 1), gg = new THREE.BufferGeometry(), gx = new Uint16Array(quads * 6);
     this.gp = new Float32Array(quads * 12); this.gi = new Float32Array(quads * 16); this.gt = new Float32Array(quads * 12);
     this.B = [new THREE.BufferAttribute(this.gp, 3), new THREE.BufferAttribute(this.gi, 4), new THREE.BufferAttribute(this.gt, 3)];
     gg.setAttribute('position', this.B[0]); gg.setAttribute('aInfo', this.B[1]); gg.setAttribute('aAlong', this.B[2]);
@@ -102,11 +102,16 @@ export class LoopLook {
     gg.setIndex(new THREE.BufferAttribute(gx, 1));
     const gm = new THREE.ShaderMaterial({ name: 'loop-glow',
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute vec4 aInfo; attribute vec3 aAlong; ${FOLD} ${GROW} uniform vec4 uTower; uniform float uUp; varying vec4 vI; varying float vK, vDist;
+      vertexShader: `attribute vec4 aInfo; attribute vec3 aAlong; ${FOLD} ${GROW} uniform vec4 uTower; uniform float uUp, uFirst; varying vec4 vI; varying float vK, vDist;
         void main() {
           vec3 p = position; vI = aInfo; vK = 1.;
           if (aInfo.x < .5) vK = risen(aInfo.w);                       // a hoop: lit once the ribbon has reached it
           else if (aInfo.x < 1.5) vK = uUp;
+          else if (aInfo.x > 4.5) vK = uFirst;                         // its light along your lane, on the road
+          else if (aInfo.x > 3.5) { // and in the air over its foot: a low wide glow turned to you
+            vec3 foot = aAlong, to = cameraPosition - (modelMatrix * vec4(foot, 1.)).xyz; vec2 r = normalize(vec2(to.z, -to.x) + 1e-5); float d = length(to);
+            p = foot + vec3(r.x * position.x, position.y, r.y * position.x) * (.45 + d * .00125); vK = uFirst;
+          }
           else if (aInfo.x > 2.5) { // the glow round the ribbon, seen from afar: a band turned to you
             vec3 to = cameraPosition - (modelMatrix * vec4(p, 1.)).xyz; float d = length(to); vK = risen(aInfo.w);
             p.y -= aInfo.z * (1. - vK); vec3 side = cross(aAlong, to); p += side / max(length(side), .001) * aInfo.y * (3. + d * .021);
@@ -115,12 +120,16 @@ export class LoopLook {
             p = foot + vec3(r.x * position.x, position.y * uTower.w, r.y * position.x); vK = uUp;
           }
           vec4 w = viewMatrix * modelMatrix * vec4(p, 1.); vDist = -w.z; gl_Position = fold(w);
+          if (aInfo.x > 3.5 && aInfo.x < 4.5) gl_Position.z = fold(vec4(w.xyz * 2.2, 1.)).z / fold(vec4(w.xyz * 2.2, 1.)).w * gl_Position.w;   // (behind the ribbon, which stands out against it)
+          if (aInfo.x > 4.5) { w.xyz *= .985; vec4 n = fold(w); gl_Position.z = n.z / n.w * gl_Position.w; }   // (it lies on the road, not in it)
         }`,
       fragmentShader: `uniform float uT, uFade, uRetro, uNight; varying vec4 vI; varying float vK, vDist;
         void main() {
           float x = vI.y, k = 0.; vec3 c = vec3(0.);
           if (vI.x < .5) { k = exp(-x * x * 5.) * .55 + exp(-x * x * 60.) * .9; c = mix(vec3(1., .55, .16), vec3(.62, .22, 1.), vI.z); k *= smoothstep(2., 16., vDist); }
           else if (vI.x < 1.5) { k = exp(-x * x * 4.) * .5 + exp(-x * x * 40.) * .7; c = mix(vec3(.55, .2, 1.), vec3(1., .62, .24), .5 + .5 * sin(vI.z * 6. - uT * 1.3)); }
+          else if (vI.x > 4.5) { float q = vI.z, e = abs(x) - .52, run = .72 + .28 * sin(vI.w * .055 - uT * 2.6); k = (exp(-x * x * 2.6) * .30 + exp(-e * e * 420.) * .75) * q * run * smoothstep(8., 40., vDist); c = vec3(1., .56, .15); }
+          else if (vI.x > 3.5) { float y = max(vI.z, 0.), r = length(vec2(x, y)), a = atan(y + .02, x), rays = .88 + .12 * sin(a * 19. + sin(a * 7.) * 2.), o = max(0., 1. - r); k = (o * o * .42 * rays + exp(-r * r * 60.) * .35 + exp(-y * y * 420.) * o * .55) * smoothstep(90., 260., vDist); c = mix(vec3(1., .58, .18), vec3(.62, .20, .62), smoothstep(.15, .9, r)); if (uRetro > .5) { vec2 g = mod(floor(gl_FragCoord.xy), 2.); k = max(0., k + (g.x + 2. * g.y - 1.5) * .045); } }
           else if (vI.x > 2.5) { k = exp(-x * x * 5.) * .40 * smoothstep(70., 420., vDist); c = vec3(1., .50, .10); }
           else { float y = vI.z; k = (exp(-x * x * 9.) * .30 + exp(-x * x * 260.) * 1.1) * smoothstep(0., .06, y) * pow(1. - y, .8); c = mix(vec3(1., .66, .30), vec3(.5, .18, 1.), smoothstep(.1, .85, y)); }
           k *= vK * uFade * mix(.55, 1., uNight);
@@ -208,7 +217,7 @@ export class LoopLook {
     this.pads.length = this.hoops.length = 0;
     for (const [k, x] of [['climb', 0.36], ['climb', 0.72], ['loop', 0], ['link', 0.35], ['cork', 0.5], ['join', 0.4], ['spiral', 0.3], ['spiral', 0.75], ['kick', 0.45]] as const) this.pads.push([at(k, x), at(k, x) + 10]);
     for (const [k, x] of [['climb', 0.95], ['link', 0.2], ['cork', 0.27], ['cork', 0.73], ['spiral', 0.02], ['kick', 0.95], ['dive', 0.06]] as const) this.hoops.push(at(k, x));
-    for (const a of [...this.A, ...this.B]) a.clearUpdateRanges();
+    for (const a of this.A) a.clearUpdateRanges(); for (const a of this.B) a.clearUpdateRanges();
   }
   // the pad's strength at a ring
   private pad(i: number) { let k = 0; for (const [a, b] of this.pads) if (i >= a && i <= b) k = Math.max(k, Math.min(1, (i - a) / 2, (b - i) / 2)); return k; }
@@ -228,13 +237,14 @@ export class LoopLook {
       }
       const h = this.hoops.indexOf(i); if (h >= 0) this.hoop(L, i, h);
     }
-    const sizes = [3, 4, 4];
-    this.A.forEach((a, k) => { a.addUpdateRange(i0 * ROW * sizes[k], (i1 - i0) * ROW * sizes[k]); a.needsUpdate = true; });
+    // (one stretch to send for each, growing until the next frame has taken it: the same three objects every time)
+    for (let k = 0; k < 3; k++) { const a = this.A[k], q = this.sent[k], z = a.itemSize, f = i0 * ROW * z, t = i1 * ROW * z; if (!a.updateRanges.length) { q.start = f; q.count = t - f; a.updateRanges.push(q); } else { const s = Math.min(q.start, f); q.count = Math.max(q.start + q.count, t) - s; q.start = s; } a.needsUpdate = true; }
     // (the glow round it, a band for every second ring)
     const q0 = this.quads0; for (let i = i0 + (i0 & 1); i < i1; i += 2) { if (i >= 2) this.band(L, q0 + (i >> 1) - 1, i - 2, i); }
     if (i1 >= this.n) this.towerUp(L);
   }
-  private get quads0() { return K.hoops * HOOP * 2 + RINGS * HALO + BEAMS; }
+  private sent = [{ start: 0, count: 0 }, { start: 0, count: 0 }, { start: 0, count: 0 }];
+  private get quads0() { return K.hoops * HOOP * 2 + RINGS * HALO + BEAMS + 1 + SPILL; }
   private band(L: Laid, q: number, a: number, b: number) {
     const F = L.shape.from.gap, T = L.shape.to.gap, off = a >= F && b <= T;
     for (let k = 0; k < 4; k++) { const i = off ? a : k >> 1 ? b : a, o = (q * 4 + k) * 3; this.quad(q, k, L.px[i], L.py[i], L.pz[i], 3, k & 1 ? 1 : -1, L.high[i], L.at[i]); this.gt[o] = L.tx[i]; this.gt[o + 1] = L.ty[i]; this.gt[o + 2] = L.tz[i]; }
@@ -268,8 +278,18 @@ export class LoopLook {
       this.quad(b, k, (k & 1 ? 1 : -1) * (m ? 30 : 56), (k >> 1) * (m ? 0.62 + 0.14 * (m % 3) : 1), 0, 2, k & 1 ? 1 : -1, k >> 1, 0);
       this.gt[o] = Math.cos(t) * R; this.gt[o + 1] = 0; this.gt[o + 2] = Math.sin(t) * R;
     }
+    // what you see of it first, from a long way off and under whatever hides the sky: its light on your lane, and over its foot
+    const F = q0 + RINGS * HALO + BEAMS, P = L.path!, c = this.at;
+    for (let k = 0; k < 4; k++) { const o = (F * 4 + k) * 3; this.quad(F, k, (k & 1 ? 1 : -1) * 150, (k >> 1) * 62, 0, 4, k & 1 ? 1 : -1, k >> 1, 0); this.gt[o] = 0; this.gt[o + 1] = L.py[0]; this.gt[o + 2] = 0; }
+    for (let m = 0; m < SPILL; m++) for (let k = 0; k < 4; k++) {
+      const s = K.spill * ((m + (k >> 1)) / SPILL - 1) + 12, side = k & 1 ? 1 : -1, p = P.at(L.s0 + s, L.d + side * 3.1, c);
+      this.quad(F + 1 + m, k, p.x - L.ax, p.y + 0.03, p.z - L.az, 5, side, (m + (k >> 1)) / SPILL, s);
+    }
     for (const a of this.B) { a.clearUpdateRanges(); a.needsUpdate = true; }
   }
+  private at = { x: 0, y: 0, z: 0, h: 0 };
+  get materials() { return [this.ribbon, this.glow, this.sky, this.city].map((m) => m.material as THREE.Material); }
+  show(on: boolean) { this.group.visible = this.ribbon.visible = this.glow.visible = this.sky.visible = this.city.visible = on; }
   get triangles() { return (this.ribbon.geometry.index!.count + this.glow.geometry.index!.count + this.sky.geometry.attributes.position.count + this.city.geometry.index!.count) / 3; }
   dispose() { for (const m of [this.ribbon, this.glow, this.sky, this.city]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } this.group.removeFromParent(); }
 }
