@@ -20,6 +20,12 @@ change on foot, anaheim-neon's LED board held still, the Rossini GT's swap pictu
 **Ready to merge:** V&V's hedge and lot and the shaded shop fronts by day (`claude/better-clothes-2026-12-22`, code 34fa86670). Left from
 that pass: Disney Way and Chapman by day, V&V's dark pines.
 
+## Neon pass 5: tested, ready to merge · December 23, 2026 · `claude/neon-pass5-2026-12-23`
+
+Neon light in the cabin, low houses on the side streets, the blossom in colour, the LED board held still in the day check. Game code
+37e4c864, on v104. Results: end of `PROJECT_OC_PROGRESS.md`. The triangle limits are nearly used up (Retro 14.8 of 15 %, Ultra 43.7 of 45 %):
+the next street pass must take something out before it adds. A real iPhone must still show the cabin's light at speed.
+
 ## Neon Anaheim: joined and tested · December 23, 2026 · `claude/neon-anaheim-2026-12-22`
 
 **Live as v102 (3:10 AM PT).** Results, what the tests found and what is left: end of `PROJECT_OC_PROGRESS.md`. Pictures: `control/gfx/neon-anaheim-2026-12-22/`.
