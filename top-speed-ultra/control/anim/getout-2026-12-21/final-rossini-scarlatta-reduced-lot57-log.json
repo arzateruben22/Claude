@@ -1,0 +1,1888 @@
+{
+ "car": "rossini-scarlatta",
+ "tag": "final",
+ "variant": "reduced",
+ "html": "dist/top-speed-ultra.html",
+ "at": "2026-12-23T00:51:55.895Z",
+ "thresholds": {
+  "CAM_MS": 3.5,
+  "CAM_DPS": 240,
+  "FOV_DPS": 30,
+  "SCRIPT_MS": 250,
+  "SWAP_M": 0.05,
+  "SWAP_DEG": 2,
+  "SWAP_FOV": 1,
+  "SWAP_LUMA": 15,
+  "LUMA_MIN": 40,
+  "LUMA_DIP": 15,
+  "DARK_RISE": 0.12,
+  "STEP_MAX": 1.8,
+  "DOOR_TOL": 0.15,
+  "PITCH_MIN": 0.008,
+  "PITCH_DPS": 0.2,
+  "SPAWN_CLEAR": 0.35
+ },
+ "venues": {
+  "lot57": {
+   "park": {
+    "ticks": 20,
+    "drawn": 20,
+    "seconds": 5.733,
+    "drive": 20,
+    "walk": 0,
+    "camMs": 0.12,
+    "camDps": 6.5,
+    "fovDps": 0,
+    "camAt": {
+     "i": 5,
+     "side": "drive",
+     "swap": false,
+     "metres": 0.007,
+     "progress": null
+    },
+    "dpsAt": {
+     "i": 5,
+     "side": "drive",
+     "progress": null,
+     "door": 0
+    },
+    "lumaTrack": [
+     [
+      "d",
+      null,
+      104,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      104,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      104,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      104,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      104,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      104,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ]
+    ],
+    "camJump": 0.002,
+    "camJumpRaw": 0.007,
+    "camTurn": 0.11,
+    "fovStep": 0,
+    "swap": null,
+    "picDiffMax": 6.1,
+    "picDiffMedian": 0.3,
+    "lumaMin": 103.7,
+    "darkMax": 0.049,
+    "lumaMinAt": {
+     "side": "drive",
+     "progress": null,
+     "door": 0
+    },
+    "stepSeconds": 0,
+    "doorOpenS": null,
+    "doorCloseS": null,
+    "doorAtLeave": null,
+    "maxScript": 19.5,
+    "maxScriptAt": {
+     "i": 6,
+     "ms": 19.5,
+     "side": "drive",
+     "progress": null,
+     "prevSide": "drive",
+     "parts": [
+      19.5,
+      0
+     ]
+    },
+    "maxGap": 1466.7,
+    "medianGap": 183.4,
+    "covered": 0,
+    "doorMax": 0,
+    "doorFirst": 0,
+    "doorLast": 0,
+    "doorKind": "butterfly",
+    "doorRise": 0,
+    "tapSpeed": 1.847,
+    "carMoved": 0,
+    "bodyDip": 0.0159,
+    "pitchRate": 0.1126
+   },
+   "getout": {
+    "ticks": 43,
+    "drawn": 43,
+    "seconds": 9.933,
+    "drive": 18,
+    "walk": 25,
+    "camMs": 2.97,
+    "camDps": 138.7,
+    "fovDps": 18.4,
+    "camAt": {
+     "i": 14,
+     "side": "drive",
+     "swap": false,
+     "metres": 0.184,
+     "progress": 0.3728
+    },
+    "dpsAt": {
+     "i": 6,
+     "side": "drive",
+     "progress": 0,
+     "door": 0.3466
+    },
+    "lumaTrack": [
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      0,
+      109,
+      0.04
+     ],
+     [
+      "d",
+      0,
+      112,
+      0.03
+     ],
+     [
+      "d",
+      0,
+      114,
+      0.03
+     ],
+     [
+      "d",
+      0,
+      115,
+      0.01
+     ],
+     [
+      "d",
+      0,
+      114,
+      0
+     ],
+     [
+      "d",
+      0,
+      112,
+      0
+     ],
+     [
+      "d",
+      0,
+      108,
+      0
+     ],
+     [
+      "d",
+      0.04,
+      102,
+      0
+     ],
+     [
+      "d",
+      0.1,
+      100,
+      0
+     ],
+     [
+      "d",
+      0.15,
+      103,
+      0
+     ],
+     [
+      "d",
+      0.21,
+      105,
+      0
+     ],
+     [
+      "d",
+      0.26,
+      105,
+      0
+     ],
+     [
+      "d",
+      0.32,
+      105,
+      0
+     ],
+     [
+      "d",
+      0.37,
+      104,
+      0.01
+     ],
+     [
+      "d",
+      0.43,
+      104,
+      0.01
+     ],
+     [
+      "d",
+      0.48,
+      104,
+      0.01
+     ],
+     [
+      "d",
+      0.54,
+      104,
+      0.01
+     ],
+     [
+      "w",
+      0.54,
+      110,
+      0.01
+     ],
+     [
+      "w",
+      0.6,
+      111,
+      0.01
+     ],
+     [
+      "w",
+      0.65,
+      114,
+      0.01
+     ],
+     [
+      "w",
+      0.71,
+      117,
+      0.01
+     ],
+     [
+      "w",
+      0.76,
+      119,
+      0.01
+     ],
+     [
+      "w",
+      0.82,
+      120,
+      0.01
+     ],
+     [
+      "w",
+      0.87,
+      120,
+      0.01
+     ],
+     [
+      "w",
+      0.93,
+      119,
+      0.01
+     ],
+     [
+      "w",
+      0.98,
+      119,
+      0.01
+     ],
+     [
+      "w",
+      1,
+      119,
+      0.01
+     ],
+     [
+      "w",
+      1,
+      120,
+      0.01
+     ],
+     [
+      "w",
+      1,
+      120,
+      0.01
+     ],
+     [
+      "w",
+      1,
+      120,
+      0.02
+     ],
+     [
+      "w",
+      1,
+      121,
+      0.02
+     ],
+     [
+      "w",
+      1,
+      121,
+      0.02
+     ],
+     [
+      "w",
+      1,
+      121,
+      0.02
+     ],
+     [
+      "w",
+      1,
+      121,
+      0.02
+     ],
+     [
+      "w",
+      1,
+      122,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      122,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      122,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      122,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ]
+    ],
+    "camJump": 0.05,
+    "camJumpRaw": 0.185,
+    "camTurn": 2.31,
+    "fovStep": 0.31,
+    "swap": {
+     "metres": 0.001,
+     "moved": 0.006,
+     "degrees": 0,
+     "fov": 0,
+     "fovMoved": 0.06,
+     "luma": 5.2,
+     "diff": 18.2
+    },
+    "picDiffMax": 35.3,
+    "picDiffMedian": 14.6,
+    "lumaMin": 99.8,
+    "darkMax": 0.045,
+    "lumaMinAt": {
+     "side": "drive",
+     "progress": 0.0987,
+     "door": 0.7248
+    },
+    "stepSeconds": 1.688,
+    "doorOpenS": 0.813,
+    "doorCloseS": null,
+    "doorAtLeave": 0.7248,
+    "maxScript": 177.9,
+    "maxScriptAt": {
+     "i": 18,
+     "ms": 177.9,
+     "side": "walk",
+     "progress": 0.54,
+     "prevSide": "drive",
+     "parts": [
+      6.2,
+      171.7,
+      0,
+      0
+     ]
+    },
+    "maxGap": 3416.6,
+    "medianGap": 166.6,
+    "covered": 0,
+    "doorMax": 1,
+    "doorFirst": 0,
+    "doorLast": 1,
+    "doorKind": "butterfly",
+    "doorRise": 1.318
+   },
+   "steps": {
+    "ticks": 88,
+    "drawn": 88,
+    "seconds": 16.866,
+    "drive": 0,
+    "walk": 88,
+    "camMs": 2.24,
+    "camDps": 0,
+    "fovDps": 0,
+    "camAt": {
+     "i": 28,
+     "side": "walk",
+     "swap": false,
+     "metres": 0.14,
+     "progress": 1
+    },
+    "dpsAt": null,
+    "lumaTrack": [
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.05
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.05
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.05
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.05
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.04
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      125,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      124,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ]
+    ],
+    "camJump": 0.037,
+    "camJumpRaw": 0.14,
+    "camTurn": 0,
+    "fovStep": 0,
+    "swap": null,
+    "picDiffMax": 11.9,
+    "picDiffMedian": 8.9,
+    "lumaMin": 122.8,
+    "darkMax": 0.046,
+    "lumaMinAt": {
+     "side": "walk",
+     "progress": 1,
+     "door": 1
+    },
+    "stepSeconds": 0,
+    "doorOpenS": 0.563,
+    "doorCloseS": 0.438,
+    "doorAtLeave": 1,
+    "maxScript": 80.3,
+    "maxScriptAt": {
+     "i": 8,
+     "ms": 80.3,
+     "side": "walk",
+     "progress": 1,
+     "prevSide": "walk",
+     "parts": [
+      80.3,
+      0
+     ]
+    },
+    "maxGap": 516.7,
+    "medianGap": 183.3,
+    "covered": 0,
+    "doorMax": 1,
+    "doorFirst": 1,
+    "doorLast": 1,
+    "doorKind": "butterfly",
+    "doorRise": 1.318
+   },
+   "back": {
+    "ticks": 47,
+    "drawn": 47,
+    "seconds": 8.383,
+    "drive": 27,
+    "walk": 20,
+    "camMs": 2.99,
+    "camDps": 147.6,
+    "fovDps": 18.3,
+    "camAt": {
+     "i": 24,
+     "side": "drive",
+     "swap": false,
+     "metres": 0.185,
+     "progress": 0.3061
+    },
+    "dpsAt": {
+     "i": 27,
+     "side": "drive",
+     "progress": 0.1416,
+     "door": 1
+    },
+    "lumaTrack": [
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      1,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      0.95,
+      123,
+      0.03
+     ],
+     [
+      "w",
+      0.89,
+      123,
+      0.01
+     ],
+     [
+      "w",
+      0.84,
+      124,
+      0.01
+     ],
+     [
+      "w",
+      0.78,
+      121,
+      0.01
+     ],
+     [
+      "w",
+      0.73,
+      117,
+      0.01
+     ],
+     [
+      "w",
+      0.67,
+      113,
+      0.01
+     ],
+     [
+      "w",
+      0.62,
+      107,
+      0.01
+     ],
+     [
+      "w",
+      0.56,
+      105,
+      0.01
+     ],
+     [
+      "d",
+      0.53,
+      100,
+      0
+     ],
+     [
+      "d",
+      0.47,
+      101,
+      0.01
+     ],
+     [
+      "d",
+      0.42,
+      103,
+      0
+     ],
+     [
+      "d",
+      0.36,
+      106,
+      0
+     ],
+     [
+      "d",
+      0.31,
+      104,
+      0
+     ],
+     [
+      "d",
+      0.25,
+      106,
+      0.01
+     ],
+     [
+      "d",
+      0.2,
+      110,
+      0.01
+     ],
+     [
+      "d",
+      0.14,
+      110,
+      0.01
+     ],
+     [
+      "d",
+      0.09,
+      107,
+      0.05
+     ],
+     [
+      "d",
+      0.03,
+      108,
+      0.04
+     ],
+     [
+      "d",
+      0,
+      107,
+      0.04
+     ],
+     [
+      "d",
+      null,
+      107,
+      0.04
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.04
+     ],
+     [
+      "d",
+      null,
+      107,
+      0.04
+     ],
+     [
+      "d",
+      null,
+      107,
+      0.04
+     ],
+     [
+      "d",
+      null,
+      108,
+      0.04
+     ],
+     [
+      "d",
+      null,
+      108,
+      0.04
+     ],
+     [
+      "d",
+      null,
+      108,
+      0.04
+     ],
+     [
+      "d",
+      null,
+      108,
+      0.04
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ]
+    ],
+    "camJump": 0.05,
+    "camJumpRaw": 0.185,
+    "camTurn": 2.46,
+    "fovStep": 0.31,
+    "swap": {
+     "metres": 0,
+     "moved": 0.066,
+     "degrees": 0.38,
+     "fov": 0,
+     "fovMoved": 0.75,
+     "luma": 4.4,
+     "diff": 18.1
+    },
+    "picDiffMax": 49,
+    "picDiffMedian": 1.5,
+    "lumaMin": 100.4,
+    "darkMax": 0.047,
+    "lumaMinAt": {
+     "side": "drive",
+     "progress": 0.5254,
+     "door": 1
+    },
+    "stepSeconds": 1.204,
+    "doorOpenS": null,
+    "doorCloseS": 0.688,
+    "doorAtLeave": 1,
+    "maxScript": 128.6,
+    "maxScriptAt": {
+     "i": 20,
+     "ms": 128.6,
+     "side": "drive",
+     "progress": 0.5254,
+     "prevSide": "walk",
+     "parts": [
+      128.6
+     ]
+    },
+    "maxGap": 766.6,
+    "medianGap": 166.7,
+    "covered": 0,
+    "doorMax": 1,
+    "doorFirst": 1,
+    "doorLast": 0,
+    "doorKind": "butterfly",
+    "doorRise": 1.318
+   },
+   "away": {
+    "x": -5101.812,
+    "z": -8327.116,
+    "lx": -1.812,
+    "lz": 22.884,
+    "y": 0,
+    "heading": -3.136,
+    "yaw": -2.984,
+    "sitting": null,
+    "view": "first",
+    "moving": false,
+    "speed": 0,
+    "gaveUp": null,
+    "tried": 1,
+    "went": {
+     "k": 0,
+     "r": 4.5,
+     "d": 4.39
+    },
+    "door": {
+     "kind": "butterfly",
+     "amount": 0,
+     "limit": 1,
+     "degrees": 0,
+     "rise": 0,
+     "out": 0.006,
+     "shown": false,
+     "mirror": true,
+     "hold": 0
+    },
+    "audio": {
+     "held": true,
+     "game": "suspended",
+     "latch": "suspended",
+     "latches": 1
+    }
+   },
+   "clear": {
+    "spawn": 0.693,
+    "here": 0.761,
+    "avatar": false
+   },
+   "bay": null,
+   "doorTrack": {
+    "getout": [
+     0,
+     0.003,
+     0.0215,
+     0.0645,
+     0.135,
+     0.2309,
+     0.3466,
+     0.474,
+     0.6033,
+     0.7248,
+     0.8295,
+     0.9106,
+     0.9645,
+     0.9921,
+     0.9998,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "steps": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0.9446,
+     0.8017,
+     0.6064,
+     0.3936,
+     0.1983,
+     0.0554,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0.0343,
+     0.1262,
+     0.2593,
+     0.417,
+     0.583,
+     0.7407,
+     0.8738,
+     0.9657,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "back": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0.9938,
+     0.9572,
+     0.8768,
+     0.7536,
+     0.5997,
+     0.4333,
+     0.2752,
+     0.1447,
+     0.0552,
+     0.0104,
+     0.0001,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "driving": "rossini-scarlatta",
+ "parkGpuMs": [
+  12
+ ],
+ "doorCheck": {
+  "kind": "butterfly",
+  "inside": 0,
+  "mirrorInside": 0,
+  "where": [],
+  "roofClear": null,
+  "mirrorCarried": true,
+  "mirrorHits": 0,
+  "fixedMirrorHits": 1061,
+  "samples": 8872,
+  "hinge": "left-butterfly"
+ },
+ "doorCheckAll": [
+  {
+   "car": "rossini-gt",
+   "kind": "swing",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 0,
+   "samples": 12552,
+   "spawnClear": 0.572
+  },
+  {
+   "car": "rossini-gt",
+   "kind": "butterfly",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 209,
+   "samples": 12552,
+   "spawnClear": 0.712
+  },
+  {
+   "car": "rossini-brio",
+   "kind": "swing",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 0,
+   "samples": 11858,
+   "spawnClear": 0.648
+  },
+  {
+   "car": "rossini-brio",
+   "kind": "butterfly",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 223,
+   "samples": 11858,
+   "spawnClear": 0.789
+  },
+  {
+   "car": "rossini-corsa",
+   "kind": "swing",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 1,
+   "samples": 12528,
+   "spawnClear": 0.568
+  },
+  {
+   "car": "rossini-corsa",
+   "kind": "butterfly",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 261,
+   "samples": 12528,
+   "spawnClear": 0.707
+  },
+  {
+   "car": "vela-e",
+   "kind": "swing",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 0,
+   "samples": 13316,
+   "spawnClear": 0.441
+  },
+  {
+   "car": "vela-e",
+   "kind": "butterfly",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 190,
+   "samples": 13316,
+   "spawnClear": 0.599
+  },
+  {
+   "car": "oc-hyper",
+   "kind": "swing",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 0,
+   "samples": 8872,
+   "spawnClear": 0.562
+  },
+  {
+   "car": "oc-hyper",
+   "kind": "butterfly",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 1061,
+   "samples": 8872,
+   "spawnClear": 0.693
+  },
+  {
+   "car": "rossini-scarlatta",
+   "kind": "swing",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 0,
+   "samples": 8872,
+   "spawnClear": 0.562
+  },
+  {
+   "car": "rossini-scarlatta",
+   "kind": "butterfly",
+   "inside": 0,
+   "mirrorInside": 0,
+   "where": [],
+   "roofClear": null,
+   "mirrorCarried": true,
+   "mirrorHits": 0,
+   "fixedMirrorHits": 1061,
+   "samples": 8872,
+   "spawnClear": 0.693
+  }
+ ]
+}

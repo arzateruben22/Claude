@@ -270,7 +270,7 @@ export class CabinStep {
       // (third person: the rig's camera is 2.4 m behind you, so this half is as long as that way needs at a walking pace)
       const c = Math.cos(this.carYaw), sn = Math.sin(this.carYaw), dx = SWAP_AT.x - DOOR_AT.x, dz = SWAP_AT.z - DOOR_AT.z;
       const far = Math.hypot(eye.position.x - (door.x + dx * c + dz * sn), eye.position.y - SWAP_AT.y, eye.position.z - (door.z - dx * sn + dz * c));
-      if (far > 1.2) this.half = Math.max(this.half, Math.min(1.7, far / THIRD_MS));
+      if (far > 1.2) this.half = Math.max(this.half, Math.min(1.62, far / THIRD_MS));
     }
     const pace = base / this.half;
     if (this.returning) {
