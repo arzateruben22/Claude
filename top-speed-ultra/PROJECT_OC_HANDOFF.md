@@ -23,6 +23,11 @@ Realistic hands are for Chad and Luna only.
 BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
+## Rewards pages redesign: built and tested, ready to review and merge · December 23, 2026 · `claude/rewards-look-2026-12-23`
+
+Pass, Cases, Wallet, Tonight and Projects with icons, medals and a clear order. Results and pictures: `PROJECT_OC_PROGRESS.md`. Left: the owner's OK, then the merge.
+Separate and older: ultra-storeflow and ultra-preview need a `.glb` loader in their esbuild settings; ultra-finish fails on "rossini-gt restore".
+
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 
 Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. The OC Hypercar's two render checks are fixed on the same branch.

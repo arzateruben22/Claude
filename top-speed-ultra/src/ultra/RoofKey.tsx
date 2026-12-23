@@ -1,6 +1,7 @@
 // The Rooftop Key's own disclosure and its fixed prices (owner, 2026-12-21, "Yes to all"; CLAUDE.md "Gems and cases"): shown
 // with the odds before every case purchase and open, and on the key's page. Every number comes from rules.ts. Nothing here
 // renders while ROOFTOP_KEY.on is false.
+import {ItemArt} from './RewardArt';
 import {item,keyQuote,ROOFTOP_KEY,type Ledger} from './rules';
 const KEY=ROOFTOP_KEY.item;
 const n=(v:number)=>v.toLocaleString('en-US');
@@ -11,9 +12,9 @@ export function KeyOdds({s}:{s:Ledger}){
   if(!ROOFTOP_KEY.on)return null;
   const q=keyQuote(s),def=item(KEY);
   if(q.owned)return <section className="ur-tempesta" data-rooftop-key="owned" role="group" aria-label="Rooftop Key">
-    <b>Rooftop Key · Rare · yours</b><p>It opens the roof deck at The Schefller. A case can’t bring it again.</p></section>;
+    <ItemArt i={def}/><b>Rooftop Key · Rare · yours</b><p>It opens the roof deck at The Schefller. A case can’t bring it again.</p></section>;
   return <section className="ur-tempesta" data-rooftop-key="open" role="group" aria-label="Rooftop Key odds"><div className="ur-t">
-    <div className="ur-t-head"><b>Rooftop Key</b><span className="ur-chip" data-rank="rare">Rare · tier 2 of 4</span></div>
+    <div className="ur-t-head"><ItemArt i={def}/><b>Rooftop Key</b><span className="ur-chip" data-rank="rare">Rare · tier 2 of 4</span></div>
     <p className="ur-t-chance"><span data-key-chance><em>{pct(q.bp)}</em> on the next case</span></p>
     <div className="ur-t-tiles">
       <div className="ur-stat ur-stat-wide" data-key-direct><small>Get it directly</small><b>{n(def.gems)} gems</b><span>or {def.credits} Style Credits, or {n(ROOFTOP_KEY.cash)} cash</span></div>

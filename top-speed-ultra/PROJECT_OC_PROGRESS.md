@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## 2026-12-23, 1:55 PM PT: Rewards pages redesigned (branch `claude/rewards-look-2026-12-23`, NOT live)
+
+The owner: "Maker these more aesthetic and organized and insert icons / badges where best fit" (Pass, Cases, Wallet; before: `owner-refs/images/rewards-2026-12-23/`).
+- Five tabs with icons that fit at 375 px; one drawn icon, medal and wrap family (`src/ultra/RewardArt.tsx`, inline SVG, no new image files); Pass as a hero card
+  and a Free / level / Premium track (`PassPage.tsx`); Cases with open and buy under the case, then the exact odds with a picture and a % for every prize; Wallet
+  with growing gem piles, the price as the button (`WalletPage.tsx`); Tonight and Projects use the same icons. No rule, price, id or odds changed.
+- Passed: typecheck, build, `rewards-look-shoot` (new; 101 pictures in `control/ui/rewards-look-2026-12-23/`), ultra-rewards, cases-odds-shoot, tempesta-cases,
+  ultra-ledger, ultra-rarity, cases-13, rooftop-key, store:check.
+- `regression --only=ultra-rewards`: 5 of 8. The three failures are older than this work: ultra-storeflow and ultra-preview can't load `.glb` files (they failed the
+  same way before the change, and pass on the new pages in a temporary copy with that loader added); ultra-finish ("rossini-gt restore") fails the same on the untouched code.
+- Not run: the full suite, a real iPhone.
+
 ## 2026-12-23, 1:07 PM PT: v109 LIVE (the loop track in Pursuit)
 
 Main 1798060017-b570, V&V 1798060020-50e0; game.js and parts.js match the build by hash. Built from 9c1e45d5b.
