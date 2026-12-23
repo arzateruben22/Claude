@@ -16,7 +16,7 @@ export interface Held {
   n: number; t: number; nn: number; nt: number;
   /** the hand's frame in the wheel's (right hand, wheel straight): the wrist (mm) and the axes; the arm's way out of the wrist (H) */
   o: V3; ax: [V3, V3, V3]; fd: V3;
-  /** the knuckles; each finger's first bone (where it starts, its way, its back, its length); the forearm's outline, ring by ring from the wrist up */
+  /** the knuckles; each finger's first bone, then the four fingers' second ones (where it starts, its way, its back, its length); the forearm's outline, ring by ring from the wrist up */
   kn: V3[]; bone: number[][]; arm: V3[][]; data: string;
 }
 export interface WheelHands { unit: number; held: Record<RimKind, Held>; move: { n: number; t: number; nn: number; nt: number; keys: MoveKey[]; bone: number[][][]; data: string }; /** how far the skin is from the bone round each ringed finger, 24 places from its back toward the thumb (mm) */ round: Record<string, number[]> }
@@ -30,6 +30,8 @@ function reader(s: string) {
   return (count: number, stride: number, scale: number, out: Float32Array | Uint16Array, from = 0) => { for (let c = 0; c < stride; c++) { let p = 0; for (let k = 0; k < count; k++) { p += vi(); out[from + k * stride + c] = p * scale; } } };
 }
 const heldCache = new Map<string, HandPoints>(), moveCache = new Map<string, HandPoints & { places: Record<string, Float32Array> }>();
+/** a nail's points: where each is across it (-1..1), in the skin's place for mm across the finger */
+const across = (r: ReturnType<typeof reader>, look: Float32Array, n: number, nn: number) => { const s = new Float32Array(nn); r(nn, 1, 0.02, s); for (let v = 0; v < nn; v++) look[(n + v) * 6 + 5] = s[v]; };
 const LOOK = [1 / 200, 1 / 200, 1 / 200, 0.1, 0.01, 0.2];
 const looks = (look: Float32Array, n: number) => { for (let v = 0; v < n; v++) for (let c = 0; c < 6; c++) look[v * 6 + c] *= LOOK[c]; };
 
@@ -38,7 +40,7 @@ export function heldHand(id: RealHandsId, rim: RimKind): HandPoints {
   const key = id + rim, hit = heldCache.get(key); if (hit) return hit;
   const W = WHEEL_HANDS[id], h = W.held[rim], N = h.n + h.nn, r = reader(h.data), idx = new Uint16Array((h.t + h.nt) * 3), pos = new Float32Array(N * 3), oct = new Float32Array(N * 2), nrm = new Float32Array(N * 3), look = new Float32Array(N * 6).fill(0), part = new Float32Array(N);
   r(h.t * 3, 1, 1, idx); r(h.nt * 3, 1, 1, idx, h.t * 3); for (let i = h.t * 3; i < idx.length; i++) idx[i] += h.n;
-  r(N, 3, W.unit, pos); r(N, 2, 1 / 127, oct); r(h.n, 6, 1, look); looks(look, h.n); look.fill(1, h.n * 6); for (let v = h.n; v < N; v++) look[v * 6 + 3] = look[v * 6 + 4] = look[v * 6 + 5] = 0; r(h.nn, 1, 0.02, part, h.n);
+  r(N, 3, W.unit, pos); r(N, 2, 1 / 127, oct); r(h.n, 6, 1, look); looks(look, h.n); look.fill(1, h.n * 6); for (let v = h.n; v < N; v++) look[v * 6 + 3] = look[v * 6 + 4] = 0; r(h.nn, 1, 0.02, part, h.n); across(r, look, h.n, h.nn);
   for (let v = 0; v < N; v++) { let x = oct[v * 2], y = oct[v * 2 + 1]; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const t = x; x = (1 - Math.abs(y)) * (t < 0 ? -1 : 1); y = (1 - Math.abs(t)) * (y < 0 ? -1 : 1); } const l = Math.hypot(x, y, z) || 1; nrm[v * 3] = x / l; nrm[v * 3 + 1] = y / l; nrm[v * 3 + 2] = z / l; }
   const out = { n: N, pos, nrm, look, part, idx, skin: h.n, skinIdx: h.t * 3 }; heldCache.set(key, out); return out;
 }
@@ -46,14 +48,14 @@ export function heldHand(id: RealHandsId, rim: RimKind): HandPoints {
 export function movingHand(id: RealHandsId) {
   const hit = moveCache.get(id); if (hit) return hit;
   const W = WHEEL_HANDS[id], h = W.move, N = h.n + h.nn, r = reader(h.data), idx = new Uint16Array((h.t + h.nt) * 3), part = new Float32Array(N), places: Record<string, Float32Array> = {}; let look = new Float32Array(N * 6);
-  r(h.t * 3, 1, 1, idx); r(h.nt * 3, 1, 1, idx, h.t * 3); for (let i = h.t * 3; i < idx.length; i++) idx[i] += h.n; r(h.nn, 1, 0.02, part, h.n);
+  r(h.t * 3, 1, 1, idx); r(h.nt * 3, 1, 1, idx, h.t * 3); for (let i = h.t * 3; i < idx.length; i++) idx[i] += h.n; r(h.nn, 1, 0.02, part, h.n); const side = new Float32Array(h.nn); r(h.nn, 1, 0.02, side);
   h.keys.forEach((k, i) => { const pos = new Float32Array(N * 3); r(N, 3, W.unit, pos); places[k] = pos; if (i === 0 || i === 3) { look = new Float32Array(N * 6); r(h.n, 6, 1, look); } });
-  looks(look, h.n); look.fill(1, h.n * 6); for (let v = h.n; v < N; v++) look[v * 6 + 3] = look[v * 6 + 4] = look[v * 6 + 5] = 0;
+  looks(look, h.n); look.fill(1, h.n * 6); for (let v = h.n; v < N; v++) look[v * 6 + 3] = look[v * 6 + 4] = 0, look[v * 6 + 5] = side[v - h.n];
   const out = { n: N, pos: places.relaxed, look, part, idx, skin: h.n, skinIdx: h.t * 3, places }; moveCache.set(id, out); return out;
 }
-/** where a finger's first bone is with the hand closed on that rim, or in one of its other places */
-export const boneOf = (id: RealHandsId, key: MoveKey, finger: number): { o: V3; d: V3; n: V3; l: number } => {
-  const W = WHEEL_HANDS[id], b = (key === 'shared' || key === 'scarlatta' || key === 'thin' ? W.held[key].bone : W.move.bone[W.move.keys.indexOf(key)])[finger];
+/** where a finger's first bone (`joint` 1: its second) is with the hand closed on that rim, or in one of its other places */
+export const boneOf = (id: RealHandsId, key: MoveKey, finger: number, joint = 0): { o: V3; d: V3; n: V3; l: number } => {
+  const W = WHEEL_HANDS[id], b = (key === 'shared' || key === 'scarlatta' || key === 'thin' ? W.held[key].bone : W.move.bone[W.move.keys.indexOf(key)])[finger + joint * 5];
   return { o: [b[0], b[1], b[2]], d: [b[3], b[4], b[5]], n: [b[6], b[7], b[8]], l: b[9] };
 };
-export const roundOf = (id: RealHandsId, hand: 'L' | 'R', finger: number) => WHEEL_HANDS[id].round[`${hand}${finger}`];
+export const roundOf = (id: RealHandsId, hand: 'L' | 'R', finger: number, joint = 0) => WHEEL_HANDS[id].round[`${hand}${finger}${joint ? 'b' : ''}`];

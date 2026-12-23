@@ -498,7 +498,12 @@ export function flesh(f: Field, b: Bones) {
     const up = Nk[i];
     const mid = madd(lerp3(base[i], mcp[i], 0.55), lerp3(N, up, 0.5), 5.6 * fem + 0.3);
     const top = madd(mcp[i], up, d.knuckle[i] * 0.5 + 0.8);
-    f.cone(madd(madd(tw, fl, (1.5 - i) * 5 * fem), fu, -1.2), mid, d.tendon, d.tendon * 0.95, N, 1, 1.3, G_PALM, 2.8, 50 + i);
+    const from = madd(madd(tw, fl, (1.5 - i) * 5 * fem), fu, -1.2);
+    // (a wrist bent back: the tendon is held down at the crease and turns there; run straight it stood off the skin like a cord, air under it)
+    if (dot(fd, N) > 0.3) {
+      const crease = madd(madd(lerp3(wrist, baseMid, 0.35), fl, (1.5 - i) * 5.6 * fem), norm(add(N, fu)), 9.5 * fem);
+      f.cone(from, crease, d.tendon, d.tendon, N, 1, 1.3, G_PALM, 4, 50 + i); f.cone(crease, mid, d.tendon, d.tendon * 0.95, N, 1, 1.3, G_PALM, 4, 50 + i);
+    } else f.cone(from, mid, d.tendon, d.tendon * 0.95, N, 1, 1.3, G_PALM, 2.8, 50 + i);
     f.cone(mid, top, d.tendon * 0.95, d.tendon * 0.9, up, 1, 1.35, G_PALM, 2.8, 54 + i);
   }
 

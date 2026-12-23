@@ -92,7 +92,7 @@ export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
     let p = warp(b, L, v), n: V3 = [L.nrm[v * 3], L.nrm[v * 3 + 1], L.nrm[v * 3 + 2]], c = mul(skin, lerp(o.tone ?? 1, 1, smooth(-10, 14, p[1]))), rough = o.rough ?? 0.54;
     if (k) { // the nail: to its own width, its free edge as long as hers
       const f = b.bones[L.bi[v * 4]], e = (k - 10) / 100, out = smooth(0.8, 1.12, e), q = sub(p, f.at), aside = dot(q, f.l); p = add(add(add(p, f.l, aside * (b.free > 1 ? lerp(1.04, 0.86, out) - 1 : 0.05 * (1 - out))), f.d, b.free * 1.25 * out - 0.55 * (1 - smooth(0, 0.3, e))), f.u, 0.28 * (1 - smooth(0.9, 1.1, e)));
-      c = mix(mix(nail, skin, 0.34), mix(nail, [1, 0.9, 0.82], 0.45), e > 0.97 ? 0.75 : 0); if (e < 0.02) c = mul(c, 0.86); else if (e < 0.12) c = mix(c, [1, 0.9, 0.84], 0.2); rough = b.free > 1 ? 0.24 : 0.36;
+      c = mix(mix(nail, skin, HANDS[o.id].shape.nail.bed), [0.93, 0.85, 0.79], e > 0.97 ? HANDS[o.id].shape.nail.tip : 0); if (e < 0.02) c = mul(c, 0.86); else if (e < 0.12) c = mix(c, [1, 0.9, 0.84], 0.2); rough = b.free > 1 ? 0.24 : 0.36;
     } else {
       // up the arm the hand turns into the wrist it is on: the same outline, facing the same way
       const y = p[1] * S, j = smooth(16, -13, p[1]); if (j > 0) { const s = o.wrist(o.wr + y), zc = (s.o ?? 0), xc = (s.z ?? 0), x = p[0] * S, z = p[2] * S, l = Math.hypot(x, z) || 1, cx = x / l, cz = z / l, e = s.p ?? 2.2, r = Math.pow(Math.pow(Math.abs(cx) / s.b, e) + Math.pow(Math.abs(cz) / s.a, e), -1 / e); p = [lerp(x, xc + cx * r, j) / S, p[1], lerp(z, zc + cz * r, j) / S]; const nn = unit([Math.sign(cx) * Math.pow(Math.abs(cx) / s.b, e - 1) / s.b, 0, Math.sign(cz) * Math.pow(Math.abs(cz) / s.a, e - 1) / s.a]); n = unit([lerp(n[0], nn[0], j), lerp(n[1], 0, j), lerp(n[2], nn[2], j)]); }
@@ -104,7 +104,7 @@ export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
   }
   for (let i = 0; i < L.idx.length; i += 3) { const x = at[L.idx[i]], y = at[L.idx[i + 1]], z = at[L.idx[i + 2]]; if (x < 0 || y < 0 || z < 0) continue; if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); }
   if (gl !== null) gloveTrim(M, b, o, place, turn, mirrored);
-  if (gl === null && o.lod < 2) for (const r of HANDS[o.id].rings) if ((r.hand === 'L') === (A.sd > 0)) ring(M, b, r, o, place, turn, mirrored);
+  if (gl === null && o.lod < 2) for (const r of HANDS[o.id].rings) if ((r.hand === 'L') === (A.sd > 0) && !(r.joint && o.lod)) /* (the slim ones high on a finger: under a pixel across a room) */ ring(M, b, r, o, place, turn, mirrored);
   return base;
 }
 
@@ -139,7 +139,7 @@ const seats = new Map<string, (q: number) => number>();
 /** a stone's facets in turn, bright and deep side by side (the light on them moves in `handed`) */
 const FIRE: RGB[] = [[0.96, 0.98, 1], [0.34, 0.42, 0.56], [0.72, 0.8, 0.92], [0.16, 0.21, 0.32], [0.9, 0.93, 1], [0.48, 0.57, 0.72], [0.86, 0.76, 0.62], [0.24, 0.31, 0.45]];
 function ring(M: MeshBuild, b: Build, r: RingSpec, o: HandOn, place: (p: V3) => V3, turn: (n: V3) => V3, mirrored: boolean) {
-  const bi = 1 + r.finger * 3 + (r.finger === 4 ? 1 : 0) /* (the thumb's own first bone lies in the palm) */, f = b.bones[bi], bone = o.first + bi - 1, near = o.lod === 0, key = `${o.id}|${bi}|${r.at}`; if (!seats.has(key)) seats.set(key, skinAt(b, bi, f.L * r.at, r.wide / 2)); const seat = seats.get(key)!, metal = rgb(r.metal), a0 = f.L * r.at, TAU = Math.PI * 2;
+  const bi = 1 + r.finger * 3 + (r.finger === 4 || r.joint ? 1 : 0) /* (the thumb's own first bone lies in the palm) */, f = b.bones[bi], bone = o.first + bi - 1, near = o.lod === 0, key = `${o.id}|${bi}|${r.at}`; if (!seats.has(key)) seats.set(key, skinAt(b, bi, f.L * r.at, r.wide / 2)); const seat = seats.get(key)!, metal = rgb(r.metal), a0 = f.L * r.at, TAU = Math.PI * 2;
   const on = (q: number, a: number, h: number): V3 => { const R = seat(q) + h, x = Math.sin(q) * R, z = Math.cos(q) * R; return add(add(add(f.at, f.d, a0 + a), f.l, x), f.u, z); };
   const vert = (p: V3, n: V3, c: RGB, kind: number, v: number, rough: number) => { const q = place(p), m = turn(n); M.pos.push(...q); M.nrm.push(...m); M.col.push(c[0], c[1], c[2]); M.uv.push(kind + 0.5, v); M.lod.push(rough, 0); M.bone.push(bone); return M.verts - 1; };
   const tri = (x: number, y: number, z: number) => { if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); };
@@ -163,18 +163,19 @@ function ring(M: MeshBuild, b: Build, r: RingSpec, o: HandOn, place: (p: V3) => 
   };
   // ---- the band: a real hoop, inside and out, a little domed; each design cuts its top its own way
   // (across a room only the half of it that shows, over the back of the finger)
-  const n = near ? 24 : 4, w = r.wide / 2, T = r.thick, prof = (q: number): [number, number][] => {
+  const n = near ? (r.stone ? 18 : 20) : 4, w = r.wide / 2, T = r.thick, prof = (q: number): [number, number][] => {
     const top = Math.max(0, Math.cos(q)), slim = r.kind === 'solitaire' || r.kind === 'halo' || r.kind === 'trio' ? 1 - 0.22 * top ** 3 : 1, W = w * slim;
     if (r.kind === 'knife') return near ? [[-W, -0.25], [-W, T * 0.35], [-W * 0.72, T * 0.58], [0, T * 1.12], [W * 0.72, T * 0.58], [W, T * 0.35], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]];
     return near ? [[-W, -0.25], [-W, T * 0.55], [-W * 0.74, T * 0.88], [0, T], [W * 0.74, T * 0.88], [W, T * 0.55], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]];
   };
   if (r.kind === 'twist' && near) { // two cords of gold laid round each other
-    const m = 5, N = 48, turns = 7, cr = r.wide * 0.27; for (const ph of [0, Math.PI]) { const path = Array.from({ length: N + 1 }, (_, i) => { const q = (i / N) * TAU, e = q * turns + ph; return { q, a: Math.cos(e) * cr * 0.95, h: cr * 0.8 + Math.sin(e) * cr * 0.55 }; }), mids = path.map((p) => on(p.q, p.a, p.h)); sheet(path.map((p, i) => { const c = mids[i], out = unit(sub(on(p.q, 0, 5), on(p.q, 0, 0))), al = f.d; return Array.from({ length: m + 1 }, (_, j) => { const e = (j / m) * TAU; return add(add(c, out, Math.sin(e) * cr), al, Math.cos(e) * cr); }); }), (p) => { let best = mids[0], bd = 1e9; for (const c of mids) { const e = sub(p, c), d2 = dot(e, e); if (d2 < bd) { bd = d2; best = c; } } return best; }, (_i, j) => mul(metal, j === 0 || j === m ? 0.8 : 1), true, true); }
+    const m = 5, N = 36, turns = 5, cr = r.wide * 0.27; for (const ph of [0, Math.PI]) { const path = Array.from({ length: N + 1 }, (_, i) => { const q = (i / N) * TAU, e = q * turns + ph; return { q, a: Math.cos(e) * cr * 0.95, h: cr * 0.8 + Math.sin(e) * cr * 0.55 }; }), mids = path.map((p) => on(p.q, p.a, p.h)); sheet(path.map((p, i) => { const c = mids[i], out = unit(sub(on(p.q, 0, 5), on(p.q, 0, 0))), al = f.d; return Array.from({ length: m + 1 }, (_, j) => { const e = (j / m) * TAU; return add(add(c, out, Math.sin(e) * cr), al, Math.cos(e) * cr); }); }), (p) => { let best = mids[0], bd = 1e9; for (const c of mids) { const e = sub(p, c), d2 = dot(e, e); if (d2 < bd) { bd = d2; best = c; } } return best; }, (_i, j) => mul(metal, j === 0 || j === m ? 0.8 : 1), true, true); }
   } else sheet(Array.from({ length: n + 1 }, (_, i) => { const q = near ? (i / n) * TAU : (i / n - 0.5) * 4; return prof(q).map(([a, h]) => on(q, a, h)); }), (p) => { const q = sub(p, f.at), s = dot(q, f.d); return add(add(f.at, f.d, a0 + (s - a0) * 0.3), f.u, 0); }, (i, j) => near ? mul(metal, [0.5, 0.86, 1.04, 1, 1.04, 0.86, 0.5][j]) : r.kind === 'eternity' ? (i % 2 ? [0.5, 0.56, 0.66] : [0.95, 0.97, 1]) : mul(metal, j === 1 ? 1 : 0.7), near);
   const upAt = (q: number): V3 => unit(add(add([0, 0, 0], f.u, Math.cos(q)), f.l, Math.sin(q))), R = r.stone ?? 0;
   if (r.kind === 'solitaire') stone(on(0, 0, T + R * 0.62), f.u, f.d, R, 6);
   if (r.kind === 'halo') { const h = T + R * 0.62, c = on(0, 0, h); stone(c, f.u, f.d, R, 4); const m = near ? 14 : 6, rr = R * 1.42, s = (Math.PI * rr) / m * 0.95; sheet(Array.from({ length: (near ? 28 : 6) + 1 }, (_, i) => { const q = (i / (near ? 28 : 6)) * TAU, d = add(add([0, 0, 0], f.d, Math.cos(q)), f.l, Math.sin(q)); return [[R * 0.9, -R * 0.1], [rr + s * 1.15, -R * 0.12], [rr + s * 1.1, -R * 0.42], [R * 0.6, -R * 0.75]].slice(0, near ? 4 : 2).map(([a, k]) => add(add(c, d, a), f.u, k)); }), () => add(c, f.u, -R * 0.3), (_i, j) => near ? mul(metal, j ? 0.8 : 0.95) : j ? metal : [0.85, 0.88, 0.95], true); if (near) for (let i = 0; i < m; i++) { const q = (i / m) * TAU, d = add(add([0, 0, 0], f.d, Math.cos(q)), f.l, Math.sin(q)); stone(add(add(c, d, rr), f.u, -R * 0.06), f.u, d, s, 0, 0.7); } }
   if (r.kind === 'trio') for (const k of [-1, 0, 1]) { const q = k * ((R * 1.95) / (seat(0) + T)), z = k ? R * 0.84 : R; stone(on(q, 0, T + z * 0.5), upAt(q), f.d, z, 4); }
+  if (r.kind === 'spaced') for (let k = -2; k <= 2; k++) { const q = k * ((R * 3.1) / (seat(0) + T)); stone(on(q, 0, T + R * 0.3), upAt(q), f.d, R, 0, 0.6); }
   if (r.kind === 'eternity') { const m = Math.max(8, Math.floor((TAU * (seat(0) + T)) / (R * 2.12))); for (let i = 0; i < m; i++) { const q = (i / m) * TAU; stone(on(q, 0, T * 0.86), upAt(q), f.d, R, 0, 0.6); } }
 }
 

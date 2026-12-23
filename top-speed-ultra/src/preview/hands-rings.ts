@@ -75,6 +75,11 @@ export function ring(M: MeshBuild, bone: number, spec: RingSpec, bed: RingBed, c
       const step = (R * 2.06) / (rad(0) + T), half = Math.floor(1.95 / step); for (let i = -half; i <= half; i++) stone(i * step, 0, T * 0.6, R, 40 + i);
       break;
     }
+    case 'spaced': {
+      // stones set apart along a slim band, each in its own cup
+      hoop(slim); const step = (R * 3.1) / (rad(0) + T); for (let i = -2; i <= 2; i++) { setting(i * step, 0, T * 0.4, T * 0.85 + R * 0.2, R * 1.02, 0); stone(i * step, 0, T * 0.85 + R * 0.2, R, 60 + i); }
+      break;
+    }
     case 'trio': {
       hoop(slim); const r1 = R * 0.72, g = (R + r1) * 1.04 / (rad(0) + T); setting(0, 0, T * 0.6, T * 0.8 + R * 0.5, R * 0.98, 4); stone(0, 0, T * 0.8 + R * 0.5, R, 3, 2);
       for (const s of [-1, 1]) { setting(s * g, 0, T * 0.6, T * 0.75 + r1 * 0.45, r1 * 0.98, 4); stone(s * g, 0, T * 0.75 + r1 * 0.45, r1, 5 + s, 1); }

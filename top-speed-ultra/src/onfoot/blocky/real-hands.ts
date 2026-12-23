@@ -20,15 +20,17 @@ export interface HandShape {
   /** the fingers' and the thumb's length against the palm's, the wrist's width against the palm's (1 when unset) */
   reach?: number; wrist?: number; /** and the forearm's just above it */ fore?: number;
   /** the nail: its plate's length as a share of the usual, its width likewise, and the free edge past the fingertip (mm) */
-  nail: { length: number; width: number; free: number };
+  nail: { length: number; width: number; free: number; /** how much of the skin's tone is in the plate, and how white its free edge is (0..1) */ bed: number; tip: number };
   /** how much tendons, knuckles and veins show (0..1), and how deep the folds over the joints are */
   tendon: number; vein: number; fold: number;
 }
-export type RingKind = 'band' | 'knife' | 'twist' | 'solitaire' | 'eternity' | 'trio' | 'halo';
+export type RingKind = 'band' | 'knife' | 'twist' | 'solitaire' | 'eternity' | 'trio' | 'halo' | 'spaced';
 export interface RingSpec {
   hand: 'L' | 'R';
   /** 0 index, 1 middle, 2 ring finger, 3 little, 4 thumb */
   finger: 0 | 1 | 2 | 3 | 4;
+  /** 1: on that finger's second bone, between its middle joint and its last (a slim ring high on the finger) */
+  joint?: 1;
   /** where on that finger's first bone (0 the knuckle, 1 the next joint; the thumb's is the one past its knuckle): clear of both joints as they bend */
   at: number;
   kind: RingKind;
@@ -50,22 +52,24 @@ const GOLD = 0xd9a441, PALE = 0xe6c078;
 export const HANDS: Record<RealHandsId, RealHands> = {
   luna: {
     id: 'luna', skin: TONES.skin, nail: TONES.nails,
-    shape: { length: 0.88, breadth: 0.8, depth: 0.82, finger: 0.93, taper: 0.9, reach: 1.07, wrist: 0.9, fore: 0.86, nail: { length: 1.1, width: 1.26, free: 1.6 }, tendon: 0.55, vein: 0.12, fold: 0.6 },
-    // no two the same, no two on one finger, and never two stones side by side that would knock
-    // (those with most to see where the driver sees them all day: a thumb and the first finger of each hand, which lies along the rim)
+    shape: { length: 0.88, breadth: 0.8, depth: 0.82, finger: 0.93, taper: 0.9, reach: 1.07, wrist: 0.9, fore: 0.86, nail: { length: 1.1, width: 1.26, free: 2.2, bed: 0.12, tip: 0.85 }, tendon: 0.55, vein: 0.12, fold: 0.6 },
+    // no two the same, never two at one joint, and never two stones side by side that would knock. The thumb, the first finger (both
+    // its bones) and the second are what a driver sees of her own hands all day, so that is where most of them are
     rings: [
-      { hand: 'R', finger: 4, at: 0.84, kind: 'eternity', wide: 2.9, thick: 1.5, metal: PALE, stone: 1.35 },
-      { hand: 'R', finger: 0, at: 0.46, kind: 'solitaire', wide: 1.7, thick: 1.3, metal: PALE, stone: 3.1 },
-      { hand: 'R', finger: 2, at: 0.5, kind: 'band', wide: 3, thick: 1.3, metal: GOLD },
-      { hand: 'L', finger: 4, at: 0.84, kind: 'twist', wide: 3.4, thick: 1.6, metal: GOLD },
-      { hand: 'L', finger: 0, at: 0.46, kind: 'halo', wide: 1.8, thick: 1.3, metal: GOLD, stone: 2.3 },
-      { hand: 'L', finger: 2, at: 0.48, kind: 'knife', wide: 2.6, thick: 1.4, metal: GOLD },
-      { hand: 'L', finger: 3, at: 0.5, kind: 'trio', wide: 1.6, thick: 1.2, metal: PALE, stone: 1.35 },
+      { hand: 'R', finger: 4, at: 0.84, kind: 'eternity', wide: 3.6, thick: 1.6, metal: PALE, stone: 1.75 },
+      { hand: 'R', finger: 0, at: 0.4, kind: 'solitaire', wide: 2, thick: 1.4, metal: PALE, stone: 3.9 },
+      { hand: 'R', finger: 0, joint: 1, at: 0.5, kind: 'band', wide: 2.6, thick: 1.2, metal: GOLD },
+      { hand: 'R', finger: 1, at: 0.54, kind: 'trio', wide: 2, thick: 1.3, metal: GOLD, stone: 2.2 },
+      { hand: 'L', finger: 4, at: 0.84, kind: 'twist', wide: 4, thick: 1.8, metal: GOLD },
+      { hand: 'L', finger: 0, at: 0.4, kind: 'halo', wide: 2, thick: 1.4, metal: GOLD, stone: 2.7 },
+      { hand: 'L', finger: 0, joint: 1, at: 0.5, kind: 'spaced', wide: 2.2, thick: 1.2, metal: PALE, stone: 1.5 },
+      { hand: 'L', finger: 1, at: 0.52, kind: 'knife', wide: 3, thick: 1.6, metal: GOLD },
+      { hand: 'L', finger: 2, at: 0.36, kind: 'band', wide: 3.4, thick: 1.3, metal: PALE },
     ],
   },
   chad: {
     id: 'chad', skin: 0xedb08f, nail: 0xe9b7a0,
-    shape: { length: 1, breadth: 1, depth: 1, finger: 1, taper: 0.97, reach: 1.02, wrist: 0.92, fore: 0.86, nail: { length: 1, width: 1.18, free: 0.3 }, tendon: 1, vein: 0.5, fold: 1 },
+    shape: { length: 1, breadth: 1, depth: 1, finger: 1, taper: 0.97, reach: 1.02, wrist: 0.92, fore: 0.86, nail: { length: 1, width: 1.18, free: 0.45, bed: 0, tip: 0.6 }, tendon: 1, vein: 0.5, fold: 1 },
     rings: [],
     watch: { side: 'L', r: 0.0205, band: 0.0205, thick: 0.0034, metal: 0xccd4de, face: 0xd6ecff, up: 0.03 },
   },

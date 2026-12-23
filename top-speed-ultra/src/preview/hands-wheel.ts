@@ -57,6 +57,8 @@ export interface GripSpec {
   thumb: { phi: [number, number]; dx: number };
   /** the first finger not closed round the rim but laid along it toward twelve, as a light hand's is: how much its joints turn with the rim, how far it opens toward the thumb (deg) */
   index?: { turn: number; open: number };
+  /** the second finger likewise */
+  middle?: { turn: number; open: number };
   /** how much the thumb's root staying where anatomy has it counts, and how far (deg) its two hinges may disagree */
   root: number; twist: number;
   /** the hand moved along the rim (mm, toward twelve) */
@@ -84,7 +86,7 @@ export function gripped(hand: LiveHand, rim: RimG, how: GripSpec, eye: V3, pin?:
     const M0 = madd(madd(madd(O, K, d.spread[i] - d.spread[1]), P, d.prox[i]), Nn, d.arch[i]), B0 = madd(M0, rot(P, Nn, -d.fan[i] * DEG), d.mc[i]);
     const rc = rim.at(M0[0]), cu = -how.cup[i] * DEG, M = madd(B0, norm(sub(add(rc.c, rot(sub(M0, rc.c), rc.t, cu)), B0)), d.mc[i]), back = norm(sub(B0, M)), Ni = perp(rot(Nn, rc.t, cu), back);
     base.push(B0); mcp.push(M); Nk.push(Ni);
-    const laid = i === 0 ? how.index : undefined, dm = rot(mul(back, -1), Ni, (laid ? -laid.open : how.conv[i]) * DEG), natural = norm(cross(dm, mul(Ni, -1))), tr = dot(natural, rc.t) < 0 ? mul(rc.t, -1) : rc.t, axis = norm(lerp3(natural, tr, laid ? laid.turn : 0.85));
+    const laid = i === 0 ? how.index : i === 1 ? how.middle : undefined, dm = rot(mul(back, -1), Ni, (laid ? -laid.open : how.conv[i]) * DEG), natural = norm(cross(dm, mul(Ni, -1))), tr = dot(natural, rc.t) < 0 ? mul(rc.t, -1) : rc.t, axis = norm(lerp3(natural, tr, laid ? laid.turn : 0.85));
     let dir = perp(dm, axis), n = norm(cross(axis, dir)); if (dot(n, Ni) < 0) n = mul(n, -1);
     const J: V3[] = [M], dirs: V3[] = [], dorsal: V3[] = [], flex: number[] = [], lim = [[0, 92], [4, 108], [10, 74]];
     for (let k = 0; k < 3; k++) {
