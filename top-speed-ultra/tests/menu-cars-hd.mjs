@@ -2,7 +2,7 @@
 // HD on the main menu as well too when navigating between cars"; owner-refs/briefs/menu-cars-hd-2026-12-21.md, "Proof").
 //
 //   node tests/menu-cars-hd.mjs [game.html]          every check, on dist/top-speed-ultra.html unless named
-//     --only=shipped,swipe,handover,strip,own,repaint,taps,body,visit,memory   some of them
+//     --only=shipped,shape,swipe,handover,strip,own,repaint,taps,body,visit,memory   some of them
 //     --numbers       print the numbers and assert nothing (a build from before the pictures is measured this way)
 //     --live=folder   the live full model's frames everything is held against: a build with the full model on every setting keeps
 //                     them there, and a build from before it is then measured against the same ones
@@ -32,6 +32,8 @@ if (LIVE) mkdirSync(LIVE, { recursive: true });
 const DPR = 3, VIEW = { width: 393, height: 852 };
 // a moving card, frame by frame: at least this share of the live car's edge energy and finest detail
 const SHARP = 0.9;
+// a shipped picture is made crisper than the car (tools/car-pictures.mjs), to be as sharp once it is scaled to a card
+const CRISP = 1.2;
 // the hand-over from the picture to the live car: no size or colour jump over 3 %
 const JUMP = 0.03;
 // the canvas memory (MB) of the build from before the pictures, 1908419ea (this file with --numbers on it, 2026-12-21): every
@@ -109,6 +111,9 @@ async function liveCar(page, car, w, h, card = false) {
   await page.evaluate(liveInPage, [car, PAINT[car], w, h, card]);
   if (LIVE) writeFileSync(file, Buffer.from((await page.evaluate((car) => window.__live[car].toDataURL('image/png'), car)).split(',')[1], 'base64'));
 }
+// (the reference's size: the card's real pixels, and whole, even points high. At 198.56 points the browser squeezed the reference
+// itself by a hair, which took half its finest detail and made this test too easy, 2026-12-22.)
+const refSize = (g) => { const w = Math.round(g.pic.w * DPR); return [w, 2 * Math.floor((w / DPR) * 9 / 32 + 0.01) * DPR]; };
 const carsOf = (page) => page.evaluate(() => [...document.querySelectorAll('.mp-car')].map((c) => c.dataset.car));
 const cardIds = (page) => page.evaluate(() => [...document.querySelectorAll('.car-track > .gcell.car')].map((c) => c.dataset.car));
 const picturesReady = (page) => until(page, () => window.__game.showroomQueue === 0 && document.querySelectorAll('.mp-car .car-still').length > 2 && [...document.querySelectorAll('.mp-car .car-still')].every((c) => c.dataset.ready === '1'));
@@ -125,7 +130,7 @@ async function openGarage(page) {
     t.style.scrollSnapType = 'none';     // (a finger on the track: nothing snaps until it lets go)
     // (the picture itself: 16:9, laid in its box as its object-fit says; the garage's box is wider than that and crops it, so the
     // car's box is a share of `pic`, not of the card. `cut`: the part of it the card shows. Both from the stage's top left)
-    const b = t.querySelector('.car-still, .car-under'), q = b.getBoundingClientRect(), fit = getComputedStyle(b).objectFit, k = b.tagName !== 'IMG' ? 0 : Math[fit === 'cover' ? 'max' : 'min'](q.width / 16, q.height / 9), W = k ? 16 * k : q.width, H = k ? 9 * k : q.height;
+    const b = t.querySelector('.car-still, .car-under'), q = b.getBoundingClientRect(), fit = getComputedStyle(b).objectFit, k = b.tagName !== 'IMG' || fit === 'fill' ? 0 : Math[fit === 'cover' ? 'max' : 'min'](q.width / 16, q.height / 9), W = k ? 16 * k : q.width, H = k ? 9 * k : q.height;
     const pic = { x: q.left - s.left + (q.width - W) / 2, y: q.top - s.top + (q.height - H) / 2, w: W, h: H }, cut = { l: Math.max(0, q.left - s.left), t: Math.max(0, q.top - s.top), r: Math.min(s.width, q.right - s.left), b: Math.min(s.height, q.bottom - s.top) };
     // (the row runs under the page's own margins: what shows of it ends where the first box around it that clips does)
     let left = r.left, right = r.right; for (let e = t; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).overflowX !== 'visible') { const o = e.getBoundingClientRect(); left = Math.max(left, o.left + e.clientLeft); right = Math.min(right, o.left + e.clientLeft + e.clientWidth); }
@@ -186,12 +191,29 @@ try {
         const d = difference(a, b, ...x), s = sizeChange(a, b, ...x), A = sharpness(a, ...x), B = sharpness(b, ...x), ca = meanColour(a, ...x), cb = meanColour(b, ...x), col = Math.max(...ca.map((v, k) => Math.abs(v - cb[k]) / 255));
         out.push(`${id} ${Math.round(statSync(path.join(dir, `${id}.webp`)).size / 1024)} KB: difference ${pct(d)}, colour ${pct(col)}, size ${pct(s.across)}/${pct(s.down)}, edge ${r2(B.edge / A.edge)}, fine ${r2(B.fine / A.fine)}`);
         expect(a.w === b.w && a.h === b.h, `${id}: ${b.w} x ${b.h}, not ${a.w} x ${a.h}`);
-        expect(d <= JUMP && col <= JUMP && Math.abs(s.across) <= JUMP && Math.abs(s.down) <= JUMP && B.edge / A.edge >= SHARP, `${out.at(-1)}: out of date? \`node tools/car-pictures.mjs\``);
+        expect(d <= JUMP && col <= JUMP && Math.abs(s.across) <= JUMP && Math.abs(s.down) <= JUMP && B.edge / A.edge >= CRISP, `${out.at(-1)}: out of date? \`node tools/car-pictures.mjs\``);
       }
       expect(!errors.length, errors.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }
     expect(Math.max(...sizes) < 72 * 1024 && total < 460 * 1024, `the pictures weigh ${Math.round(total / 1024)} KB, the largest ${Math.round(Math.max(...sizes) / 1024)} KB`);
     return `${files.length} pictures, ${Math.round(total / 1024)} KB (${Math.round((total * 4) / 3 / 1024)} KB in the single file); ${out.join('; ')}`;
+  });
+
+  // the car at its true shape on every card, upright and sideways: a picture stretched to its box by more than 1 % is a squashed car
+  await check('shape', 'the garage: the picture and the live car at their true shape, in a stage that is there, upright and sideways', async () => {
+    const out = [];
+    for (const [width, height] of [[375, 667], [393, 852], [440, 956], [667, 375], [844, 390]]) {
+      const { ctx, page, errors } = await open();
+      try {
+        await page.setViewportSize({ width, height }); await page.waitForTimeout(500); await page.locator('.mp-carline').click();
+        await until(page, () => !!document.querySelector('.car-track > .gcell.car.centred .car-under')); await page.waitForTimeout(900);
+        const r = await page.evaluate(() => [...document.querySelectorAll('.car-track .car-still, .car-track .car-under')].map((i) => { const b = i.getBoundingClientRect(), s = i.closest('.car-stage, .fe-stage').getBoundingClientRect(); return { fit: getComputedStyle(i).objectFit, off: Math.abs((b.width / b.height) / (i.naturalWidth / i.naturalHeight) - 1), h: s.height }; }));
+        const bad = Math.max(...r.map((x) => (x.fit === 'fill' ? x.off : 0))), low = Math.min(...r.map((x) => x.h));
+        out.push(`${width}x${height}: ${r.length} cards, ${r[0].fit}, stretched ${pct(bad)}, stage ${Math.round(low)} points high`);
+        expect(r.length === 6 && bad <= 0.01 && low > 100 && !errors.length, `${out.at(-1)} ${errors.slice(0, 2).join(' | ')}`);
+      } finally { await ctx.close(); }
+    }
+    return out.join('; ');
   });
 
   // ------------------------------------------------------------------------------ the swipe, the hand-over, the home strip
@@ -225,7 +247,7 @@ try {
         const m = await page.evaluate(() => window.__canvasMemory()); peak.rest = m.total; peak.restCars = m.cars;
       }
       // what each frame is held against: the live car in the settled card, drawn at the card's real pixels
-      for (const car of cars) await liveCar(page, car, Math.round(g.pic.w * DPR), Math.round(g.pic.h * DPR), true);
+      for (const car of cars) await liveCar(page, car, ...refSize(g), true);
       const ref = await liveCards(page, g, clip, cars), cx = g.mid;
       await scrollTo(page, g.xs[1]); await until(page, (car) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === car, cars[1]); await page.waitForTimeout(2500);
       save('garage-settled.png', await shot(page));
@@ -492,7 +514,7 @@ try {
       const s = await state(a.page), g = await openGarage(a.page); await a.page.waitForTimeout(3000);
       const clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 };
       const card = await a.page.evaluate(() => { const c = document.querySelector('.car-track > .gcell.car.centred'), i = c.querySelector('img'); return { car: c.dataset.car, up: i.complete && i.naturalWidth >= 1200, built: window.__game.revealState.built, shows: window.__game.cardShows }; });
-      const im = png(await shot(a.page, clip)); await a.page.evaluate(liveInPage, [card.car, PAINT[card.car], Math.round(g.pic.w * DPR), Math.round(g.pic.h * DPR)]);
+      const im = png(await shot(a.page, clip)); await a.page.evaluate(liveInPage, [card.car, PAINT[card.car], ...refSize(g)]);
       await a.page.evaluate(layRef, card.car); const ref = png(await shot(a.page, clip));
       const area = carArea(g, clip, card.car, g.mid), q = [area.x, area.y, area.w, area.h], edge = sharpness(im, ...q).edge / sharpness(ref, ...q).edge;
       short = `with the mark: ${s.model} model (${s.why}), the car behind the menu ${s.hero}, no live car built, the card's picture at ${r2(edge)} of the live car's edge energy`;

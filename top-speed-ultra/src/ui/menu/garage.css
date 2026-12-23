@@ -40,6 +40,15 @@ html .overlay .panel.garage .car-slot:has(.pgx.earned) .nx-rings:not(#_) { displ
   html .overlay .panel.garage .car-track > .gcell.car:not(#_) { position: relative; }
   html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage):not(#_) { margin: 0; height: auto; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #04050c; -webkit-mask: none; mask: none; }
   html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage) :is(img, canvas):not(#_) { height: 90%; object-fit: cover; -webkit-mask: none; mask: none; }
+  /* (whole points, and even ones: a box a fraction of a point high squeezes the live car's canvas by that fraction, which blurred it
+     in bands, half its finest detail gone, 2026-12-22; the picture and the live car in the one box, or the picture's own fraction of a point lays it half a point off the live car) */
+  /* (upright only: sideways pages.css gives the stage another shape. cqw in the test: Safari has round() before it has cqw) */
+  @supports (height: round(down, 1cqw, 2px)) { @media (orientation: portrait) {
+    html .overlay .panel.garage .car-rail:not(#_) { --stage: round(down, 100cqw * 0.5625, 2px); }
+    html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage):not(#_) { height: var(--stage); aspect-ratio: auto; }
+    html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage) :is(img, canvas):not(#_) { inset: round(down, var(--stage) * -0.05, 1px) 0 auto; height: var(--stage); }
+    html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage) img:not(#_) { object-fit: fill; }
+  } }
   html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage):not(#_)::after { content: ""; display: block; position: absolute; inset: 50% 0 0; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(4, 5, 12, 0.78) 48%, #04050c 82%); }
   html .overlay .panel.garage .car-track > .gcell.car:not(#_)::before { content: ""; display: block; position: absolute; z-index: 2; top: 0; left: 0; right: 0; bottom: auto; width: auto; height: var(--stage); padding: 1px; border-radius: 16px; pointer-events: none; transform: none; clip-path: none; box-shadow: none; background: linear-gradient(135deg, rgba(47, 230, 255, 0.55), rgba(138, 99, 255, 0.2) 30%, rgba(255, 255, 255, 0.1) 60%, rgba(255, 63, 208, 0.7)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
   html .overlay .panel.garage .car-info:not(#_) { justify-items: stretch; text-align: left; gap: 16px; margin-top: 16px; }

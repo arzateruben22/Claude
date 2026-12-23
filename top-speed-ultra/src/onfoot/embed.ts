@@ -14,6 +14,7 @@
 // Either way the chat boxes' glass goes in with the page (src/ui/chatGlass.css, the same file the drive's chat uses).
 import * as THREE from 'three';
 import type { CabinStep } from '../game/CabinStep';
+import { dropPose } from './engine/sim/clips';
 import glassCss from '../ui/chatGlass.css?inline';
 import { applyGlass, clearGlass, glassLight } from '../ui/chatGlass';
 
@@ -54,6 +55,23 @@ export interface MountOptions {
 export interface Mounted { present(): void; ready: Promise<void>; retireScene(): void; dispose(): void }
 
 type Disposable = { dispose(): void } | null | undefined;
+
+// What a page's renderer hangs its 'dispose' listeners on. Some of it outlives the page: the faces' sheet, the hands, the
+// palms and other shared textures, geometries and materials are module caches the next visit draws too. One such listener
+// kept the old renderer, its programs and, by its composer, the whole venue: 83 MB more at each Vega & Vinnie's trip
+// (2026-12-22, tests/venue-memory.mjs). So they are noted while the page's renderer runs, and taken off at release.
+interface Ref { deref(): THREE.EventDispatcher | undefined }
+const WeakRefs = (globalThis as { WeakRef?: new (o: object) => Ref }).WeakRef;
+type Held = Map<unknown, Ref[]>;                 // the listener (three keeps one a kind for each renderer) -> what it is on
+let noting: Held | null = null, hooked = false;
+function hook() {
+  if (hooked) return; hooked = true;
+  const proto = THREE.EventDispatcher.prototype as unknown as { addEventListener(type: string, f: unknown): void }, add = proto.addEventListener;
+  proto.addEventListener = function (this: THREE.EventDispatcher, type, f) {
+    if (noting && type === 'dispose') { const on = noting.get(f) ?? []; if (!on.length) noting.set(f, on); on.push(WeakRefs ? new WeakRefs(this) : { deref: () => this }); }
+    return add.call(this, type, f);
+  };
+}
 
 /** what main() needs from the host: the hooks to stop, release and drive */
 export class Embed {
@@ -109,6 +127,17 @@ export class Embed {
   /** a listener added by main() itself, taken off on dispose */
   listen(t: EventTarget, type: string, l: EventListener) { t.addEventListener(type, l); this.undo.push(() => t.removeEventListener(type, l)); }
 
+  private held: Held = new Map();
+  /** note every 'dispose' listener this page's renderer adds, from its first frame to release() */
+  watch(renderer: THREE.WebGLRenderer) {
+    hook();
+    const r = renderer as unknown as Record<string, (...a: unknown[]) => unknown>, held = this.held;
+    for (const k of ['render', 'compile', 'compileAsync', 'initTexture', 'setRenderTarget', 'copyTextureToTexture', 'copyFramebufferToTexture']) {
+      const f = r[k]; if (typeof f !== 'function') continue;
+      r[k] = function (this: unknown, ...a: unknown[]) { const was = noting; noting = held; try { return f.apply(this, a); } finally { noting = was; } };
+    }
+  }
+
   /**
    * Release what the page built: its own disposables (the people, the parked cars, the composer) first, then every
    * geometry, material and texture still in the scene (which takes the renderer's listeners off the shared ones, the
@@ -127,6 +156,9 @@ export class Embed {
     }
     try { renderer.renderLists.dispose(); } catch { /* fine */ }
     renderer.dispose();
+    for (const [f, on] of this.held) for (const r of on) (r.deref() as unknown as { removeEventListener(type: string, f: unknown): void } | undefined)?.removeEventListener('dispose', f);
+    this.held.clear();
+    scene.clear(); dropPose();                    // (a bone or a prop held somewhere no longer leads up to the whole venue)
     // Dropping the context at once waited for the GPU to finish this page's last frames, inside the first driving
     // frame back: 603 ms of the 667 ms frame at Lot 57 Ultra on the suite's software GPU, the loss itself 21 ms
     // (a pixel read timed just before it, 2026-12-17). The scene's GPU objects are already released above, so the
