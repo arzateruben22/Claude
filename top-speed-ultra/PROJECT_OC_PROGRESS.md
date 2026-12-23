@@ -1,5 +1,26 @@
 # Project OC: progress log
 
+## 2026-12-23, 2:02 PM PT: every guarantee out of the prize cases (branch claude/cases-fixed-odds-2026-12-23, NOT live)
+
+Owner, 2026-12-23: "No don't make a guaranteed deal or anything like that. Keep it like crash royale." Test mode; nothing deployed or charged.
+
+- **Rule:** every case, earned or paid, has the same odds: 60 / 30 / 9 / 1 %, a tier's share split evenly among its items not owned yet. Gone:
+  Tempesta by case 4, Epic by 8, Ultra by 24, and Ultra odds rising after 12 misses. A new case carries its own odds (`odds`, beside its `pool`).
+- **Old cases:** one without `odds` was issued before and opens under the old rules (`OLD_RULE`, `oldCase` in `src/ultra/rules.ts`). Old counters load, move only on an
+  old case, and are not written into new ledgers. The server copy is the same file; one comment in migration 0006 changed, nothing in its SQL.
+- **Screens:** the case page, purchase and open steps, garage, detail pages and Rooftop Key say no number of cases is sure to bring an item. The Tempesta's figure is
+  computed: 2.25 % today, 1.8 % with Luna, 1.5 % with the OC Halo too. Without a guarantee it takes about 28, 33 or 39 cases on average (simulated 27.7 / 33.4 / 38.8),
+  not the "about 67" noted earlier in `owner-refs/DECISIONS.md`: as other Epics are won, its share grows.
+- **Pictures (390 x 844):** `control/ui/cases-fixed-odds-2026-12-23/`, made and checked by `tests/cases-odds-shoot.mjs`.
+- **Pass, on the final code:** type check, `store:check`, ultra-ledger 27, tempesta-cases 13, tempesta-server 5, cases-13 7, rooftop-key 12, pursuit-gems 24, house 8, ultra-sim, ultra-storeflow,
+  ultra-rewards, wardrobe-show `--part=older`, menu-cars-hd 11 of 11, `regression.mjs --only=store,economy` 28 of 28. 200,000 opens: 59.92 / 30.11 / 8.99 / 0.99 %, Tempesta 2.256 %.
+- **Found on the way:** the first store run failed one check (names on the Founders finish cards at 390): removing dead guarantee styles had joined two rules in `skin-type.css`. Fixed, and the build,
+  pictures and browser tests run again. ultra-storeflow already failed on the version before this: no loader for `.glb`, then it expected 3 % where the page rightly says 2.25 %. Both corrected.
+- **Checks changed, each for one as strict on the new rule:** "Tempesta by case 4", "Epic by 8", "Ultra by 24" and "odds rise after 12" became "the same odds in every collection and counter state", 10,000 players at
+  the shown odds, 200,000 opens, and 300 cases of the worst luck that bring nothing sure; the old promise is still proved, on cases issued before. The screen checks for a counter, "guaranteed by" and "most it can take"
+  now require the plain statement and refuse any such wording. Rooftop Key's "most cases" became its direct price. pursuit-gems' "soonest guaranteed" became a season at the real odds.
+- Not run: the rest of the full suite, a real iPhone, a deployed server.
+
 ## 2026-12-23, 11:45 AM PT: traffic cars and people close up on Ultra (branch claude/better-clothes-2026-12-22, NOT live)
 
 Pictures: `control/gfx/street-closeup-2026-12-23/` (Ultra is sold separately). Shading only: no triangles, textures, draws or instance data.
@@ -680,7 +701,7 @@ brake, which is reverse, and the car was still rolling (traced on both builds).
 **Open:** "Anaheim by day" in ultra-loss now and then loses speed with GAS held and nobody steering: seen are a hit on a slower car and the street's edge.
 **Not run:** the full suite in one go, a real iPhone.
 
-## Neon driving HUD and neon menus · 2026-12-22 @@TIME@@ PT · `claude/neon-ui-2026-12-22` (v98 da50972e merged in)
+## Neon driving HUD and neon menus · 2026-12-22 @2:02@ PT · `claude/neon-ui-2026-12-22` (v98 da50972e merged in)
 
 ## Neon driving HUD and neon menus · 2026-12-22 4:57 PM PT · `claude/neon-ui-2026-12-22` (v98 at ab0f1cf3 merged in)
 

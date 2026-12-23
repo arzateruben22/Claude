@@ -26,6 +26,15 @@ direct, or both); Luna and Chad's hands; whether Autopilot's points count toward
 starts a drift in the phone check "handbrake on BRAKE" (Pursuit chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
+## Prize cases at fixed odds, no guarantee: built and tested, ready to merge · December 23, 2026 · `claude/cases-fixed-odds-2026-12-23`
+
+What it is and every result: top of `PROJECT_OC_PROGRESS.md`. Not pushed, not live. Left: joining Luna and the Halo, a real iPhone.
+**Joining Luna** (`claude/luna-2026-12-22`) conflicts in rules.ts and its server copy (run `npm run store:sync` after), Rewards.tsx, rooftop-key, tempesta-cases, PROJECT_OC_MONETIZATION.md
+and the log. Keep this branch's rule and Luna's additions: `TEMPESTA` has no `by`, `GUARANTEE` is gone (`ODDS`, `OLD_RULE`), `keyQuote` has no `in`. Git joins these without a conflict, but
+they then say something untrue, so correct them by hand: LunaGate.tsx ("the full odds and guarantees", "it is the guaranteed Tempesta": true only of an old case), the comments on `LUNA` and `chance` in
+rules.ts, and luna-cases.mjs / luna-markup.mjs, which use an old case with counter 3 (give new cases `odds: ODDS`).
+**The Halo** (`claude/halo-2026-12-23`) does not conflict in the case files yet; when it enters the pool, its Epic share comes from the same table.
+
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 
 Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. Open: the OC Hypercar's cabin pokes through its skin in two render checks (older than this work).

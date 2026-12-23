@@ -4,7 +4,7 @@ import {venueBrowser} from './venue-browser.mjs';
 import assert from 'node:assert/strict';
 const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'automatic',
   define:{'import.meta.env':'{}','process.env.NODE_ENV':'"production"'},
-  loader:{'.webp':'dataurl'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
+  loader:{'.webp':'dataurl','.glb':'dataurl'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
     import {createRoot} from 'react-dom/client';
     import {Rewards} from './src/ultra/Rewards';
     import {wallet,startWallet,recordAge,adFree} from './src/ultra/wallet';
