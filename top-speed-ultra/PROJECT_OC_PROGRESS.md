@@ -137,12 +137,12 @@ fit buttons, Kate both (`muse-women-only.jpg`). `dist/artifact.html` 16,125,854 
 - A case already held keeps its old items and odds. The Rewards screen now prints a new case's own table beside it.
 - Review (one): eight findings. Fixed in the one repair round: the new-case table misled near a guarantee, the Muse coat and skirt clipped, hems poked through skirts,
   the cape opened at the back, Pier Club's sleeve edges at the wheel, the far Muse skirt, the Vespera wording. Not checked: High Tide's cape through a chair back when seated in a venue.
-- Passed on the final build: `tsc`; `wardrobe` (25,668 combinations, 300 meshes, most triangles 68,184/13,988/2,189 against 90,000/14,000/2,500);
+- Passed on the build joined with v98 (`79292e33`), 3:59 PM PT: `tsc`; `wardrobe` (25,668 combinations, 300 meshes, most triangles 68,184/13,988/2,189 against 90,000/14,000/2,500);
   `wardrobe-show`, `-menu`, `-wallet`, `-stage --live`; `ultra-ledger` 26, `-sim`, `-rarity`, `-rewards`; `tempesta-cases`, `tempesta-server`, `cases-13`,
-  `showcase-core`, `showcase-inventory`; `chad-look` 23, `kate-look`; regression `cast,cast-pack` 21/21, `store` 19/19; `phone`: running again alone, its first run hit a time limit of mine.
+  `showcase-core`, `showcase-inventory`; `chad-look` 23, `kate-look`; regression `cast,cast-pack` 21/21, `store` 19/19; `economy` 9/9, `phone` 50/50.
   Test lists and odds were updated to the new items; no cap or rule was loosened.
-- Already failing before this change, for the same reasons: `ultra-storeflow` (its build has no loader for `.glb`) and `ultra-garage` (one check).
-- `phone-budget`: JS heap 176.4 MB in a Pursuit (176.2 before), GPU model 93.5 MB. `dist/artifact.html` 16,151,933 bytes (limit 16.78 million).
+- Already failing before this change: `ultra-storeflow` (its build has no loader for `.glb`). `ultra-garage` passes once joined with v98.
+- `phone-budget`: JS heap 176.6 MB in a Pursuit (176.2 before the four outfits and v98), GPU model 93.5 MB. `dist/artifact.html` 16,242,177 bytes (limit 16.78 million).
 - Not run: the full suite, `transitions`, a real iPhone.
 
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
