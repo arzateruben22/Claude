@@ -290,7 +290,7 @@ if (ONLY.includes('rules')) {
   const music = (v) => g.updateSettings({ ...g.settings, pursuitMusic: v });
   const p = g.phys, Q = g.loop, road = g.net.mains.find((m) => m.label === 'I-405 North');
   const go = (stop, most, cruise = 72) => { for (let i = 0; i < most * 120 && !stop(); i++) { g.fastForward(DT, {}, cruise); ctx.currentTime += DT; } };
-  const ride = async (k, x, more) => { delete g.endRun; await chase(11, 'rossini-gt', road); delete g.endRun; g.placeCar(road, 5200, 2, 72); g.apLane = 2; g.traffic.cars.length = g.traffic.cops.length = 0; g.fastForward(3, {}, 72); more?.(); assert.ok(g.loopNow(520)); g.apLane = Q.log.at(-1).lane; go(() => Q.riding, 20); assert.ok(Q.riding, 'driven onto'); if (k) go(() => Q.l >= Q.laid.where(k, x), 60); };
+  const ride = async (k, x, more) => { g.endRun = M.Game.prototype.endRun; await chase(11, 'rossini-gt', road); g.endRun = M.Game.prototype.endRun; g.placeCar(road, 5200, 2, 72); g.apLane = 2; g.traffic.cars.length = g.traffic.cops.length = 0; g.fastForward(3, {}, 72); more?.(); assert.ok(g.loopNow(520)); g.apLane = Q.log.at(-1).lane; go(() => Q.riding, 20); assert.ok(Q.riding, 'driven onto'); if (k) go(() => Q.l >= Q.laid.where(k, x), 60); };
   const told = []; g.ev.toast = (t) => told.push(String(t));
 
   // the speed it sets you down with is not yours
@@ -304,7 +304,7 @@ if (ONLY.includes('rules')) {
   check('no Double Ton for it', told.filter((t) => /Double Ton/.test(t)), []); check('no job or bonus counts it', paidFast < foot + 0.5, true); check('nor Fastest Minute', pushed, 0);
   go(() => p.vx < foot - 2, 12, foot - 5); pushed = 0; go(() => false, 1, foot - 5); check('back at your own speed the minute counts again', pushed > 100, true);
   { const was = g.top; p.placeAt(g.path, p.s, g.path.laneCenter(g.apLane), foot + 12); go(() => false, 0.8, foot + 12); check('and the top speed', g.top > was + 5 && g.profile.p.topSpeed > was + 5, true); }
-  delete g.progress.tick; delete runs0.push;
+  g.progress.tick = Object.getPrototypeOf(g.progress).tick; runs0.push = Object.getPrototypeOf(runs0).push;
 
   // an item stays in the hand up there, and nobody's arm hangs in the air
   await ride('loop', 0.2); go(() => false, 0.1); poses.length = 0;
@@ -333,7 +333,7 @@ if (ONLY.includes('rules')) {
   ctx.currentTime += 4; check('after the ride no voice runs on', running(), 0);
   await ride('spiral', 0.5); g.endDrive(); ctx.currentTime += 4; check('nor after a run that ended up there', running(), 0);
   await ride('spiral', 0.5); g.quitToMenu(); ctx.currentTime += 4; check('nor on the menu', running(), 0);
-  await chase(11, 'rossini-gt', road); Q.off(); g.loopNow(520); Q.off(); ctx.currentTime += 4; g.loopSound?.make(ctx, bus); check('(a run that may meet it has its voices ready)', running(), 8); delete g.endRun; g.endDrive(); ctx.currentTime += 4; check('nor after a run it never came in', running(), 0);
+  await chase(11, 'rossini-gt', road); Q.off(); g.loopNow(520); Q.off(); ctx.currentTime += 4; g.loopSound?.make(ctx, bus); check('(a run that may meet it has its voices ready)', running(), 8); g.endRun = M.Game.prototype.endRun; g.endDrive(); ctx.currentTime += 4; check('nor after a run it never came in', running(), 0);
 
   // Photo Mode: over the deck, whichever way up
   await ride('loop', 0.5); { const root = g.car.root, up = root.position.clone(), cam = g.camera; g.setPaused(true); const rig = g.photoMode(true); let low = 1e9; for (let a = 0; a < 6.3; a += 0.4) for (const d of [2, 9.8, 20]) for (const h of [0.35, 1.5]) { rig.azimuth = a; rig.distance = d; rig.height = h; Q.pose(1, root); g.placeCamera(0); up.set(0, 1, 0).applyQuaternion(root.quaternion); low = Math.min(low, cam.position.clone().sub(root.position).dot(up)); } check('upside down, the camera is over the deck', low > 0.3, true); g.photoMode(false); g.setPaused(false); }

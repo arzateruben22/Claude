@@ -15,11 +15,12 @@ const PIECES: [Piece, number][] = [['foot', S.foot], ['climb', S.peel + S.hold +
 /** 0..1 that starts and stops softly over the first and last `a` of the way and runs evenly in between */
 export function glide(t: number, a: number) {
   t = clamp(t, 0, 1);
-  const v = 1 / (1 - a), ramp = (u: number) => u * u * u - (u * u * u * u) / 2;     // (what a smoothstep has covered at u)
+  const v = 1 / (1 - a);
   if (t < a) return v * a * ramp(t / a);
   if (t > 1 - a) return 1 - v * a * ramp((1 - t) / a);
   return v * (a / 2 + t - a);
 }
+const ramp = (u: number) => u * u * u - (u * u * u * u) / 2;                         // (what a smoothstep has covered at u)
 
 /** the shape by itself: f along the road, r to its right, y over it; up = (ur, uy, uf); w half the deck */
 export class Shape {
