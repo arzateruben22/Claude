@@ -11,14 +11,14 @@
 // Nothing here is live and nobody is a real person: seeded from the day and hour.
 import * as THREE from 'three';
 import { buildPerson } from '../../people';
-import type { Person } from '../../people';
-import { crowdPerson, CROWD_CAST } from '../../cast';
+import type { Person, PersonOptions } from '../../people';
+import { castSeeded, guestOf } from '../../guests/guest';
+import type { Near } from '../../guests/wardrobe';
 import type { Quality } from '../../engine/mats';
 import type { Stall } from '../../engine/lot';
 import type { P2 } from '../../engine/geom';
 import { circ, Collider, distTo } from '../../engine/collide';
 import { RADIUS } from '../../engine/walkgrid';
-import { apartFromSkin } from './dress';
 import { withFillRim } from './look';
 
 interface Grid { path(ax: number, az: number, bx: number, bz: number, maxExpand?: number): P2[] | null; isFree(x: number, z: number): boolean; height(x: number, z: number): number; inRegion(x: number, z: number): boolean }
@@ -78,7 +78,7 @@ export class LotFolk {
     // (2026-12-08, the test found one) a spot inside or within 0.45 m of a parked car's box (a pair stands 0.5 m either side)
     const inCar = (x: number, z: number) => cars.some((c) => { const dx = x - c.ax, dz = z - c.az, lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c; return Math.abs(lx) < c.hx + 0.45 && Math.abs(lz) < c.hz + 0.45; });
     const spot = () => { for (let k = 0; k < 60; k++) { const i = Math.floor(r() * this.spots.length); if (used.has(i)) continue; used.add(i); const s = this.spots[i]; if (inCar(s.x, s.z) || inCar(s.x - 0.5, s.z) || inCar(s.x + 0.5, s.z)) continue; return s; } return null; };
-    let slot = Math.floor(r() * CROWD_CAST.length);
+    let slot = Math.floor(r() * 8);
     while (this.folk.length < n) {
       const left = n - this.folk.length, walk = this.folk.filter((f) => f.kind === 'walk').length < Math.ceil(n * 0.4) && r() < 0.5;
       const s = spot(); if (!s) break;
@@ -94,7 +94,13 @@ export class LotFolk {
     this.folk.forEach((f, i) => { f.p = this.pool[i] ?? null; f.lod1 = this.lod1[i] ?? false; });
     this.pool.forEach((b, i) => { if (b) b.group.visible = i < this.folk.length; });
   }
-  /** the bodies, by index: body i is always the same person (its look seeded from i) */
+  /** the people, by index: person i is always the same one (seeded from i, cast against those before them) */
+  private cast: { opts: PersonOptions; near: Near }[] = [];
+  private who(i: number) {
+    while (this.cast.length <= i) { const opts = castSeeded(9173 + this.cast.length * 31, 'bar', this.cast.map((c) => c.near)); this.cast.push({ opts, near: { look: guestOf(opts)!, d: 3 } }); }
+    return this.cast[i].opts;
+  }
+  /** the bodies, by index: body i is always the same person */
   private pool: (Person | null)[] = [];
   private lod1: boolean[] = [];
   /** every body built (for the shoots and tests) */
@@ -148,7 +154,7 @@ export class LotFolk {
       if (!f.p) {
         if (built) continue;
         built = true;
-        f.p = buildPerson({ ...apartFromSkin(crowdPerson(9173 + i * 31, 5 + i)), quality: hi ? 'high' : 'phone', lod: 2 });
+        f.p = buildPerson({ ...this.who(i), quality: hi ? 'high' : 'phone', lod: 2 });
         this.pool[i] = f.p; this.lod1[i] = false;
         f.p.group.name = 'lot-npc';
         f.p.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = false; m.receiveShadow = !m.userData.noShadow && !m.userData.noRecv; withFillRim(m.material as THREE.Material, this.fill); } });
