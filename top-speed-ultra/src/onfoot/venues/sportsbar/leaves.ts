@@ -158,7 +158,9 @@ export function hedgeRun(b: Batch, ax: number, az: number, bx: number, bz: numbe
       const V0 = face.v0 + (face.v1 - face.v0) * vOff, V1 = face.v0 + (face.v1 - face.v0) * (vOff + vs);
       const s0 = shade(P[k][1], k, i), s1 = shade(P[k][1], k, i + 1), s2 = shade(P[k + 1][1], k + 1, i + 1), s3 = shade(P[k + 1][1], k + 1, i);
       const V: [V3, V3, number, number, number][] = [[p0, n0, s0, face.u0, V0], [p1, n1, s1, face.u1, V0], [p2, n2, s2, face.u1, V1], [p3, n3, s3, face.u0, V1]];
-      for (const j of [0, 1, 2, 0, 2, 3]) { const [p, nn, s, u, v] = V[j]; b.vert(p[0], p[1], p[2], nn[0], nn[1], nn[2], s, s, s, u, v); }
+      // (facing out: wound the other way, Ultra's occlusion pass, which draws front faces alone, saw the inside of the far
+      // wall through the near one and blacked the shoulders and the top out)
+      for (const j of [0, 2, 1, 0, 3, 2]) { const [p, nn, s, u, v] = V[j]; b.vert(p[0], p[1], p[2], nn[0], nn[1], nn[2], s, s, s, u, v); }
     }
   }
   // the clipped ends: the profile as a fan from its centre, facing out along the run
