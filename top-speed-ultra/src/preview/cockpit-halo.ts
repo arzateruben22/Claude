@@ -69,7 +69,7 @@ function figure(g: CanvasRenderingContext2D, n: number, x: number, y: number, s:
 function sheet() {
   const c = typeof document === 'undefined' ? null : document.createElement('canvas'), g = c?.getContext('2d') ?? null, W = SHEET.w, H = SHEET.h;
   if (c && g) {
-    c.width = W; c.height = H; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 7.5;
+    c.width = W; c.height = H; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 9;
     for (let n = 0; n < 10; n++) figure(g, n, n * SHEET.cell + 10, 15, 80);
   }
   const tex = c ? new THREE.CanvasTexture(c) : null; if (tex) tex.anisotropy = 8;
@@ -99,7 +99,7 @@ function make(high: boolean) {
     // (Retro puts away additive films that lie on nothing: these lie on the dash, as a road decal does on the road)
     line: Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), { name: 'halo-line' }),
     cluster: Object.assign(new THREE.MeshBasicMaterial({ color: 0x0c1013, alphaMap: s.tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }), { name: 'halo-digits' }),
-    pane: M.glass('haloPane', 0.3, { env: 0.2, color: 0x7a8083, spec: 0.5 }),
+    pane: M.glass('haloPane', 0.46, { env: 0.2, color: 0xb4babd, spec: 0.5 }),
     glass: M.glass('haloScreen', 0.04, { env: 0.3 }), sideGlass: M.glass('haloSide', 0.1, { env: 0.45 }), frit: M.gloss(0x040404), mirrorDim: M.chrome(0.03, 0x4a4d52),
   };
   return { m, s };
@@ -364,9 +364,9 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   // Each row: where it lies up the band (or on the dash past its edges), how much of the light it carries, and whether it
   // sags with the line
   const NL = seg(168, 104), Xs = range(-X1 + 0.004, X1 - 0.004, NL);
-  const HOT = 0.0016;
+  const HOT = 0.0024;
   const ROWS: { at: (x: number) => V3; k: number; q?: number; glow?: boolean }[] = [
-    { at: (x) => onBand(x, BAND.half, 0.0012), k: 0.004 }, ...([[0.0064, 0.02], [0.0034, 0.14], [HOT, 1], [-HOT, 1], [-0.0034, 0.14], [-0.0064, 0.02]] as const).map(([q, k]) => ({ at: (x: number) => onBand(x, q, 0.0014), k, q })), { at: (x) => onBand(x, -BAND.half, 0.0012), k: 0.004 },
+    { at: (x) => onBand(x, BAND.half, 0.0012), k: 0.004 }, ...([[0.0064, 0.02], [0.0044, 0.14], [HOT, 1], [-HOT, 1], [-0.0044, 0.14], [-0.0064, 0.02]] as const).map(([q, k]) => ({ at: (x: number) => onBand(x, q, 0.0014), k, q })), { at: (x) => onBand(x, -BAND.half, 0.0012), k: 0.004 },
     // (what falls on the shelf and over its edge; every row the shelf has: a chord would cut into it)
     ...[0.42, 0.5, 0.3, 0.17].map((k, i) => ({ at: (x: number) => { const [z, y] = shelf(x)[i]; return v3(x, y + 0.0011, z + 0.0002); }, k, glow: true })), ...range(90, -52, seg(10, 7)).map((d, i, l) => ({ at: (x: number) => { const a = d * Math.PI / 180, [z, y] = roll(x, d); return v3(x, y + Math.sin(a) * 0.0011, z + Math.cos(a) * 0.0011); }, k: 0.12 * Math.max(0, 1 - i / (l.length * 0.7)) ** 1.5, glow: true })),
   ];
@@ -379,7 +379,7 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   // ---------------------------------------------------------------- what it reads, and how the line follows it
   const dash = dashReadout() as DashReadout & { near?: number };
   const now = { fill: 0, brake: 0, chase: 0, side: 0, run: 0, amber: 0, night: 0, red: 0 };
-  let still = false, first = true, wakeT = 99, t = 0, wasLit = false, key = '', winT = 1, ink = -1, hour = 1;
+  let still = false, first = true, wakeT = 99, t = 0, wasLit = false, key = '', winT = 1, ink = -1, dusk = -1, hour = 1; const SMOKE = new THREE.Color(0x101316);
   const ICE = [0.74, 0.9, 1.0], RED = [1.0, 0.035, 0.02], AMBER = [1.0, 0.36, 0.03], rgb = [0, 0, 0], tint = new THREE.Color();
   /** how near the police are, 0 none .. 1 on the bumper: their own distance, or without it the heat */
   const closeness = () => { const heat = dash.heat ?? 0, near = dash.near; if (near !== undefined) return heat > 0 && near >= 0 ? 0.25 + 0.75 * (1 - sstep(15, 170, near)) : 0; return heat > 0 ? 0.3 + 0.14 * Math.min(5, heat) : 0; };
@@ -425,7 +425,14 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
     if (lit) { now.run = Math.min(1.12, now.run + dt / 0.3); now.amber = Math.min(1, now.amber + dt * 22); } else now.amber = Math.max(0, now.amber - dt * 7);
     if (snap && lit) { now.run = 1.1; now.amber = 1; }
   };
-  const inkFor = () => { const v = now.night > 0.35 ? 1 : 0; if (v === ink) return; ink = v; (use.cluster as THREE.MeshBasicMaterial).color.setHex(v ? 0xe4f1fa : 0x0b0f12); };
+  // ink on a pale pane while there is light in the sky (sunset too: the bonnet behind it glares), then light on a dark one
+  const inkFor = () => {
+    const d = Math.round(sstep(0.25, 0.75, now.night) * 20) / 20, v = d > 0.4 ? 1 : 0;
+    // (its polished edges light it from inside while the sun is low, so it stays pale over a dash in shade)
+    const low = Math.round((1 - d) * sstep(0.99, 0.91, hour) * 20) / 20;
+    if (d + low * 2 !== dusk) { dusk = d + low * 2; const g = use.pane as THREE.MeshPhysicalMaterial; g.color.setHex(0xb4babd).lerp(SMOKE, d); g.opacity = lerp(0.46, 0.5, d); g.emissive.setHex(0xa9aeb1); g.emissiveIntensity = 0.5 * low; }
+    if (v !== ink) { ink = v; (use.cluster as THREE.MeshBasicMaterial).color.setHex(v ? 0xe4f1fa : 0x0b0f12); }
+  };
   const setHour = (k: number) => { hour = k; };
   const setInstruments = (s: HaloReadout) => { Object.assign(dash, s); };
   const update = (dt: number, held = false) => {

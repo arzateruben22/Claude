@@ -1,6 +1,6 @@
 // Test page for the OC Halo's own cockpit (cockpit-halo.ts) as the driver sees it: the game's seat cameras upright and
 // sideways, the blocky driver's arms on the yoke, the game's sky. One page load takes many pictures:
-//   ?q=high|phone &body=oc_halo (any other: the donor's own cockpit, for the cost beside it) &who=<cast id> &style=retro
+//   ?q=high|phone &body=oc_halo (any other: the donor's own cockpit, for the cost beside it) &who=<cast id, or ace, wrench> &style=retro
 //   await window.__cockpit({ time: 'day'|'sunset'|'night', dash: {mph, gy, signal, heat, near, ...}, steer: rad, view: 'seat'|'close'|[from, at, fov], run: seconds, blinkAt: seconds, hands: bool })
 // window.__cost: the cockpit's draw calls, triangles and texture memory. (tests/halo-cockpit.mjs reads the same parts
 // without a browser)
@@ -24,16 +24,17 @@ const frame = stage.driverView(stage.stretch!.s0 + 1500);
 const donor = buildCar({ car: DONOR, paint: 0xaeb4bb, quality, cabin: 'full', wheels: false, doorMirror: true }); frame.add(donor);
 for (const k of ['glass', 'frit', 'interior', 'seatSil', 'roofGlass']) { const m = donor.getObjectByName(k); if (m) m.visible = false; }
 const ck = cockpitFor(body, { car: DONOR, quality, mirrors, body: false }); frame.add(ck.group);
-let arms = buildBlockyArms({ look: armLookOf(Q.get('who'), lookFor('closer', 'm', 1)), quality, rim: body === 'oc_halo' ? 'thin' : 'shared' }); frame.add(arms.group);
+const lookOf = (who: string | null) => armLookOf(who, lookFor(who === 'ace' || who === 'wrench' ? who : 'closer', 'm', 1));   // (ace: the driver in racing gloves)
+let arms = buildBlockyArms({ look: lookOf(Q.get('who')), quality, rim: body === 'oc_halo' ? 'thin' : 'shared' }); frame.add(arms.group);
 const probe = carProbe(renderer, scene, frame, { res: quality === 'high' ? 128 : 64 });
 const L = (p: number[]) => frame.localToWorld(new THREE.Vector3(...(p as [number, number, number])));
 interface Shot { time?: 'day' | 'sunset' | 'night'; dash?: HaloReadout; steer?: number; view?: 'seat' | 'close' | [number[], number[], number]; run?: number; blinkAt?: number; hands?: boolean; wake?: number; who?: string; still?: boolean }
 const base: HaloReadout = { mph: 0, rpm: 900, rpmFrac: 0.1, kw: 0, kwMax: 780, gear: '1', clock: '10:08 AM', tempF: 72, tripMi: 12.4, tcs: true, abs: true, lamps: 0, wet: 0, signal: 0, blink: false, heat: 0, near: -1, gy: 0, station: 96.9, call: 'KFWY', turn: '', nextMi: 0 };
 let time = '';
 (window as unknown as { __cockpit: (s: Shot) => Promise<unknown> }).__cockpit = async (s) => {
-  const t = s.time ?? 'day', k = t === 'day' ? 1 : t === 'sunset' ? 0.42 : 0;
+  const t = s.time ?? 'day', k = t === 'day' ? 1 : t === 'sunset' ? 0.91 : 0;
   if (t !== time) { time = t; env.set(t, 'clear', true); env.follow(frame.getWorldPosition(new THREE.Vector3()), camera, 0, 0); await new Promise((r) => setTimeout(r, 200)); probe.capture([donor, ck.group, arms.group]); probe.apply(donor); }
-  if (s.who !== undefined) { arms.dispose(); arms = buildBlockyArms({ look: armLookOf(s.who, lookFor('closer', 'm', 1)), quality, rim: body === 'oc_halo' ? 'thin' : 'shared' }); frame.add(arms.group); }
+  if (s.who !== undefined) { arms.dispose(); arms = buildBlockyArms({ look: lookOf(s.who), quality, rim: body === 'oc_halo' ? 'thin' : 'shared' }); frame.add(arms.group); }
   ck.setHour?.(k); ck.setInstruments?.({ ...base, ...s.dash, blink: false }); ck.wake?.(true);
   const step = (sec: number) => { for (let i = 0, n = Math.round(sec * 60); i < n; i++) ck.update?.(1 / 60); };
   step(s.run ?? 3);

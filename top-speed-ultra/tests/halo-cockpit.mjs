@@ -83,7 +83,7 @@ test('start-up, reduced motion and a pause', () => {
 });
 test('day ink, night light, and the lamp of the room is the line', () => {
   const ck = make(); ck.setHour(1); run(ck, 2, { ...REST, mph: 90 }); const m = ck.group.getObjectByName('cluster').material; assert.ok(m.color.r < 0.02, 'dark figures by day'); assert.equal(read(ck).ink, 'dark');
-  ck.setHour(0); step(ck, 2); assert.ok(m.color.r > 0.6, 'light ones at night'); const t = ck.group.userData.cabinTint; assert.ok(t.b > t.r, 'a cool room'); run(ck, 4, { heat: 4, near: 12 }); assert.ok(t.r > t.b * 2, 'a red one with the police behind');
+  ck.setHour(0.91); step(ck, 1); assert.equal(read(ck).ink, 'dark', 'and at sunset, over a bonnet that glares'); ck.setHour(0); step(ck, 2); assert.ok(m.color.r > 0.6, 'light ones at night'); const t = ck.group.userData.cabinTint; assert.ok(t.b > t.r, 'a cool room'); run(ck, 4, { heat: 4, near: 12 }); assert.ok(t.r > t.b * 2, 'a red one with the police behind');
   assert.ok(Math.max(t.r, t.g, t.b) < 0.4, 'and nearly dark'); assert.ok(!ck.group.getObjectByName('windscreen-reflection'), 'no ghost of the dash in the glass');
 });
 
