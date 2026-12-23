@@ -259,6 +259,10 @@ export class Kit {
   }
   has(key: string) { return this.parts.has(key); }
   keys() { return [...this.parts.keys()]; }
+  // every part as filed (a coach-built body's checks read its door's points from them)
+  geometries() { return [...this.parts.values()].flatMap((l) => l.map((p) => p.g)); }
+  // file every part again in another kit (one that files its keys elsewhere, or a leaf that does not open)
+  pour(to: Kit) { for (const [key, l] of this.parts) for (const p of l) to.add(key, p.g); return to; }
   // merge each key into one mesh with its material; keys without a material are skipped
   build(mats: Record<string, THREE.Material | undefined>, parent: THREE.Object3D, o: { shadow?: (key: string) => boolean; receive?: boolean } = {}) {
     const out: Record<string, THREE.Mesh> = {};

@@ -160,7 +160,7 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
     progress:{hypercarEarned:()=>false},starts:0,hyper:{live:false},exitActivity:noop,endIntro:noop,stopBench:()=>false,bankRun:noop,
     applyDensity:noop,leaveVenue:noop,leaveCity:noop,setHyper:noop,syncAtmosphere:noop,
     audio:{start:noop,applyVolumes:noop},menuMusic:{stop:noop},soundtrack:{stop:noop,setVolume:noop,prepare:noop,free:noop},
-    govLadder(){throw stop;},car:{configure:noop,planBodywork:v=>calls.push(v)},
+    govLadder(){throw stop;},car:{configure:noop,planDoor:noop,planBodywork:v=>calls.push(v)},
     showStills:new Map(),stillQueue:[],stillSaving:new Set(),stillWants:new Map(),stillFails:new Map(),stillRun:0,revealDead:new Set(),renderer:{compileAsync:async()=>{}},
     // (#50's driver wardrobe and #49's showroom map release, which reads the scene, became Game fields in the merge with
     // #51: Object.create skips field initialisers)

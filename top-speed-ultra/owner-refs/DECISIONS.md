@@ -2184,6 +2184,16 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - **2026-12-22, ~2:30 PM PT: Muse is for the women only.** Owner: "Make muse only selectable with girl characters". The Muse fit is offered on Jessica,
   Kate, Leila and Chadaline (hidden, not in the picker), never on Jordy, Danny, Tyrone or Chad, who wear Classic. A Muse already saved on one of the men becomes Classic; he keeps the
   outfit. The same rule holds for any new outfit with a Muse fit.
+## 2026-12-21 ~7:10 PM PT: opening doors, three small calls made for the owner (say so to change any)
+
+From the review of the get-out animation ("make sure the animations when getting out the car and parking is super smooth and
+butterfly doors work accordingly"):
+
+- **Which cars have butterfly doors:** the Rovente, the OC Hypercar (its document gave it no opening doors, but getting out needs one
+  and it is the flagship), the OC Vespera body, and any car wearing the Ultra "Butterfly doors" kit. Every other car has an
+  ordinary door.
+- **The kit works on every car,** because the player chose to put it on.
+- **Getting out takes up to 1.8 seconds** with a butterfly door (0.9 s for the door to rise); an ordinary door is quicker.
 
 - 2026-12-22 2:40 PM PT: the owner: "Yes and merge everything from every chat and tell me what's left". Yes = build Orange Grove, Pier Club, Santa Ana and
   High Tide into the Wardrobe and the cases. Merge = every chat's finished, tested work goes into v98; unfinished work is listed, not forced in.

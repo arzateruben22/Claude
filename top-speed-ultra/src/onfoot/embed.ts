@@ -39,6 +39,9 @@ export interface MountOptions {
   loadFrom?: number;
   /** the page's index.html as text: put into the host (the game). Without it the markup is already in the document. */
   html?: string;
+  /** your car's driver's door (Game: atelier carDoorKind) and its latch sound in the game's audio (2026-12-21) */
+  doors?: 'swing' | 'butterfly';
+  doorSound?: (open: boolean) => void;
   /** the driving renderer's own 'dispose' listeners (Game.driveListeners): on the materials the game lends the page
    *  (your car's), release() leaves these on */
   keep?: ReadonlySet<unknown>;
@@ -64,6 +67,8 @@ export class Embed {
   keep?: ReadonlySet<unknown>;
   stash?: MountOptions['stash'];
   round?: MountOptions['round'];
+  doors?: 'swing' | 'butterfly';
+  doorSound: ((open: boolean) => void) | null = null;
   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
@@ -206,6 +211,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
   e.houseMiles = o.houseMiles;
   e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep; e.stash = o.stash; e.round = o.round;
+  e.doors = o.doors; e.doorSound = o.doorSound ?? null;
   let restore: (() => void) | null = null;
   applyGlass(clearGlass());
   if (!o.html) { const st = document.createElement('style'); st.dataset.glass = ''; st.textContent = glassCss; document.head.appendChild(st); }

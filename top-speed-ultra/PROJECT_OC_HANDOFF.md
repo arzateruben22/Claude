@@ -246,7 +246,7 @@ then their work exists only on the current session's machine. The new chat shoul
 
 **Live (both private links, test mode): v95** (6:52 PM PT; main `1797916661-7e03` seq 93, V&V direct `1797916665-1582` seq 44):
 talk panel, walking, venue music, the menus pass, the new Founders' Road card, no closing date. Merged since and waiting for v96:
-Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb), Chad's Fan Club emote (a7a2c9451; when Cops and Robbers merges, block it there with `fanClubGate.block('cops-round', true)`).
+Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb), Chad's Fan Club emote (a7a2c9451; when Cops and Robbers merges, block it there with `fanClubGate.block('cops-round', true)`), the opening doors and the smoother park, get out and drive on (`tests/getout-doors.mjs`; butterfly doors on the Rovente, the OC Hypercar, the OC Vespera and the kit).
 
 **The machine restarted at ~7:30 PM PT on 2026-12-21** (load had reached 35). Nothing was lost: every branch, worktree and
 scratch file was still on disk. Every build below was restarted at ~7:40 PM PT with a note to continue from its saved work, on
@@ -285,7 +285,6 @@ sunglasses, the quieter engine, the Fan Club emote; log `scratchpad/qc96/log.txt
 
 | Work | Branch (worktree) | Brief | State |
 |---|---|---|---|
-| Get out, park, butterfly doors | `claude/getout-doors-2026-12-21` (`doors`) | DECISIONS 2026-12-21 | review done (5/10 smooth, 4/10 doors), repair running |
 | Neon pass 3 and 4 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | `anaheim-neon-pass3-2026-12-21.md` (on the branch), `anaheim-neon-pass4-2026-12-21.md` | pass 3 repaired (head a35f880de; budgets, transitions, boot and venues pass; `anaheim-street` x1.6 and `anaheim-park` script time open). Not merged: people glow like cyan ghosts and shade trees look like balloons. Pass 4 fixes those two first (one commit, then merge), then the wet road, wall-to-wall streets, day |
 | Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | done, see the table above. The race tune in a round and the held notices are in and tested |
 | Chad's black hair and diamond watch (done; the owner saw them), then his third take (thick black designer sunglasses, black and white suit, diamond earrings), then Kate (straight blonde hair, gym set, fuller lips) | `claude/chad-hair-2026-12-21` (`chadhair`) | `chad-fans-2026-12-21.md`; DECISIONS 2026-12-21 ~7:00 and ~7:55 PM PT | the character agent is on the third take; each part its own commit |
@@ -308,7 +307,8 @@ the 200 Founder Editions are being merged (same lines of `App.tsx`).
 the Liquid Glass G1 chat boxes (`control/ui/chat-glass-2026-12-21/`, `g1.css` is what the game lifts, after Fan Club merges);
 three trailers (`control/trailers-2026-12-21/`; captures after the merges, Pursuit shots first).
 
-**Next in line:** look B menu build (whole game); the OC Vespera to paid-car standard with its old-school cockpit, then the
+**Next in line:** look B menu build (whole game); the OC Vespera to paid-car standard (built on
+`claude/prize-cars-2026-12-21`, not merged; get-out and transition runs, a look in the game and item 5's pictures are left), then the
 OC Halo (ultra simple) and OC Monarch (ambient light) as floating cars (`prize-cars-2026-12-21.md`, after the doors merge);
 the Cops and Robbers fun pass; The Schefller outside, then inside, roof and Rooftop Key; the Vega & Vinnie's walking
 leftovers (guests snap about 1 m when they sit; six of 17 checks).

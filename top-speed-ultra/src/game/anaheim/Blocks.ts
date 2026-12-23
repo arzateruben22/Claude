@@ -26,7 +26,7 @@ function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   if (graph.onReturn(x,z,pad)) return false;
   for (const road of graph.near(x,z)) {
     if (road === omit) continue;
-    const p = road.path(), q = p.project(x,z,p.len/2);
+    const p = road.path(), q = road.nearest(x,z);
     if (Math.hypot(q.s-clamp(q.s,0,p.len),q.d) < road.width + pad) return false;
   }
   return true;
@@ -88,7 +88,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   // facing a nearby mapped road. Both ends of a long block still get glass.
   let front = seed%4, nearest = Infinity;
   for (const road of g.near(x,z)) {
-    const p = road.path(), q = p.project(x,z,p.len/2);
+    const p = road.path(), q = road.nearest(x,z);
     const at = p.sample(clamp(q.s,0,p.len)), dx = at.x-x, dz = at.z-z;
     const dist = dx*dx+dz*dz;
     if (dist >= nearest) continue;
