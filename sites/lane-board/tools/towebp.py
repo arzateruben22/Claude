@@ -13,14 +13,20 @@ def tuned(path, dark=.72, edge=10):
 def save(i, name, wide=None, q=82):
     if wide and wide != i.size[0]: i = i.resize((wide, round(i.size[1] * wide / i.size[0])), Image.LANCZOS)
     i.save(O + name + '.webp', quality=q, method=6, alpha_quality=88); total.append(os.path.getsize(O + name + '.webp')); return i.size
+def sheet(pictures, name, wide=None):
+    """Pictures of one size under each other in one file. style.css knows how many there are and shows one of them."""
+    if wide: pictures = [i.resize((wide, round(i.height * wide / i.width)), Image.LANCZOS) for i in pictures]
+    s = Image.new('RGBA', (pictures[0].width, pictures[0].height * len(pictures))); [s.paste(i, (0, k * i.height)) for k, i in enumerate(pictures)]; save(s, name); print(name, s.size)
 total = []; size = {'sedan': 'car', 'suv': 'suv', 'van': 'oversize'}
+CARS = 'sedan-white hatch-red suv-black hatch-sky pickup-silver sedan-blue van-white hatch-green suv-silver'.split()      # the order of CARS in common.js
+cars = [tuned(F + n + '.png') for n in CARS]; sheet(cars, 'cars'); sheet(cars, 'cars-s', 302)
+for body, word in size.items():
+    for way, to in (('up', 'bays'), ('side', 'rows')): sheet([tuned(F + f'{body}-{k}-{way}.png') for k in (1, 2, 3, 4)], to + '-' + word)
 for f in sorted(os.listdir(F)):
     if not f.endswith('.png'): continue
-    n = f[:-4]; part = n.split('-')
-    if part[-1] in ('up', 'side'): save(tuned(F + f), ('bay-' if part[-1] == 'up' else 'row-') + size[part[0]] + '-' + part[1])
-    elif n == 'mine-large': save(tuned(F + f, .72, 24), n)
-    elif n.startswith('mine-'): i = tuned(F + f); save(i, n); save(i, n + '-s', 302)
-    elif part[0] in ('sedan', 'suv', 'hatch', 'pickup', 'van'): i = tuned(F + f); save(i, 'lane-' + n); save(i, 'lane-' + n + '-s', 302)
+    n = f[:-4]
+    if n == 'mine-large': save(tuned(F + f, .72, 24), n)
+    elif n.startswith('mine-'): save(tuned(F + f), n)
     elif n in ('gift', 'ac', 'pipe', 'disc'): save(tuned(F + f), n if n == 'gift' else 'roof-' + n)
     elif n == 'palm': save(tuned(F + f, .62, 24), n)
     elif n == 'glass':

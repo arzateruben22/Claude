@@ -67,8 +67,9 @@
 
   // ---------------------------------------------------------------- cars from above
 
-  /* The cars in the lanes: the name of the picture, and how long the car is in metres. */
-  const CARS = [["sedan-white", 4.78], ["hatch-red", 4.1], ["suv-black", 4.92], ["hatch-sky", 4.1], ["pickup-silver", 5.72], ["sedan-blue", 4.78], ["van-white", 5.34], ["hatch-green", 4.1], ["suv-silver", 4.92]];
+  /* How long each car on the sheet img/cars.webp is, in metres, from the top: white sedan, red hatchback, black SUV,
+     light blue hatchback, silver pickup, blue sedan, white van, green hatchback, silver SUV. */
+  const CARS = [4.78, 4.1, 4.92, 4.1, 5.72, 4.78, 5.34, 4.1, 4.92];
   /* The visitor's car in each size: how long it is, and how far behind its middle the number stands on the roof. */
   const MINE = { car: 4.78, suv: 4.92, oversize: 5.34 }, ROOF = { car: 0.18, suv: 0.63, oversize: 0.6 };
 
@@ -76,12 +77,11 @@
      shadow has room; the element is only as long as the car.
      kind: a place in CARS, or null for the visitor's own car: yellow, in their size, their number on its roof. */
   function drawCar(kind, ppm, mine) {
-    const name = mine ? "mine-" + mine.size : "lane-" + CARS[kind][0], long = mine ? MINE[mine.size] : CARS[kind][1];
-    const img = build("img", { src: "img/" + name + ".webp", srcset: "img/" + name + "-s.webp 302w, img/" + name + ".webp 605w", sizes: Math.round(7.2 * ppm) + "px", width: 605, height: 302, alt: "", decoding: "async" });
-    const el = build("span", { class: "car" + (mine ? " car--mine" : "") }, [img, mine ? build("b", { text: String(mine.n) }) : null]);
+    const el = build("span", { class: "car" + (mine ? " car--mine" : "") }, [build("i", {}), mine ? build("b", { text: String(mine.n) }) : null]);
     el.style.setProperty("--ppm", ppm + "px");
-    el.style.setProperty("--long", long);
-    if (mine) el.style.setProperty("--roof", ROOF[mine.size]);
+    el.style.setProperty("--long", mine ? MINE[mine.size] : CARS[kind]);
+    if (mine) { el.dataset.size = mine.size; el.style.setProperty("--roof", ROOF[mine.size]); }
+    else el.style.setProperty("--kind", kind);
     return el;
   }
 

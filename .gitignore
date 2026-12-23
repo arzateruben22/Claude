@@ -2,4 +2,5 @@ __pycache__/
 *.pyc
 los-gueros-preview.html
 sites/studio/dist/
+sites/studio/dist-link/
 qa-out/

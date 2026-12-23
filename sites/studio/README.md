@@ -13,6 +13,7 @@ studio adds no color of its own. Its one thin line of light and its one button t
 | `shots/` | Pictures, all taken by `tools/shoot.mjs`. Only Linen's were made by hand. |
 | `styles.html` | Sends an old link on to the list of all sites. |
 | `build.sh` `tools/fill.mjs` | Make `dist/`, write the links into the pages so they read without scripts, and check. |
+| `tools/pack.mjs` | After `build.sh`: makes `dist-link/`, the same showcase in fewer files, for a private Claude link. One link holds at most 512 files |
 
 ## Two placeholders
 

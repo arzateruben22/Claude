@@ -105,7 +105,12 @@ a:active, summary:active, .link:active { text-decoration-thickness: 4px; }
 /* One car. --ppm: pixels to the metre. --long: its length in metres. The picture is wider than the car, for its shadow. */
 .car { position: absolute; z-index: 1; right: 0; top: 50%; display: block; width: calc(var(--long) * var(--ppm)); height: calc(1.9 * var(--ppm)); margin-top: calc(-.95 * var(--ppm)); transition: transform .95s cubic-bezier(.45, .05, .25, 1); }
 .car.is-leaving { transition: transform 1.4s cubic-bezier(.5, 0, .75, .6); }
-.car img { position: absolute; left: 50%; top: 50%; width: calc(7.2 * var(--ppm)); max-width: none; height: auto; transform: translate(-50%, -50%); }
+/* Nine cars under each other on one sheet, 7.2 by 3.6 metres each. The visitor's car is a picture of its own. */
+.car i { position: absolute; left: 50%; top: 50%; width: calc(7.2 * var(--ppm)); height: calc(3.6 * var(--ppm)); transform: translate(-50%, -50%); background: url("img/cars-s.webp") 0 calc(var(--kind) * 12.5%) / 100% 900% no-repeat; }
+.car--mine i { background: url("img/mine-car.webp") 0 0 / 100% 100% no-repeat; }
+.car--mine[data-size="suv"] i { background-image: url("img/mine-suv.webp"); }
+.car--mine[data-size="oversize"] i { background-image: url("img/mine-oversize.webp"); }
+@media (min-width: 62rem) and (min-resolution: 1.5dppx) { .car:not(.car--mine) i { background-image: url("img/cars.webp"); } }
 .car b { position: absolute; left: calc(50% - var(--roof, .18) * var(--ppm)); top: 50%; transform: translate(-50%, -52%); font: 800 calc(1.18 * var(--ppm))/1 var(--text); letter-spacing: -.04em; color: var(--navy); }
 
 .line__say { position: relative; z-index: 4; min-height: inherit; margin-right: calc(var(--canopy) - var(--pad)); padding: .25rem .5rem .75rem 0; display: flex; flex-direction: column; justify-content: center; gap: .25rem; }
@@ -148,7 +153,14 @@ a:active, summary:active, .link:active { text-decoration-thickness: 4px; }
 .row__no { align-self: stretch; display: flex; align-items: center; padding-left: var(--pad); font: 800 4.375rem/1 var(--text); letter-spacing: -.05em; }
 .row[data-wash] .row__head { grid-template-columns: 6.375rem minmax(0, 1fr) 6.25rem; column-gap: .5rem; min-height: 5.375rem; }
 .row[data-wash] .row__no { position: relative; padding: 0; }
-.row__car img { --ppm: 1.75rem; position: absolute; left: calc(6.25rem - 6.9 * var(--ppm)); top: calc(50% + .12 * var(--ppm)); width: calc(7.6 * var(--ppm)); max-width: none; height: auto; transform: translateY(-50%); }
+/* The four washes under each other on one sheet for each size, nose to the right: 7.6 by 4.2 metres. */
+.row__car { --ppm: 1.75rem; position: absolute; left: calc(6.25rem - 6.9 * var(--ppm)); top: calc(50% + .12 * var(--ppm)); width: calc(7.6 * var(--ppm)); height: calc(4.2 * var(--ppm)); transform: translateY(-50%); background: url("img/rows-car.webp") 0 calc(var(--wash) * 33.3333%) / 100% 400% no-repeat; }
+[data-wash="w1"] { --wash: 0; }
+[data-wash="w2"] { --wash: 1; }
+[data-wash="w3"] { --wash: 2; }
+[data-wash="w4"] { --wash: 3; }
+[data-drives="suv"] .row__car { background-image: url("img/rows-suv.webp"); }
+[data-drives="oversize"] .row__car { background-image: url("img/rows-oversize.webp"); }
 .row__n { position: absolute; left: 1.625rem; top: 50%; transform: translate(-50%, -52%); font: 800 2.625rem/1 var(--text); letter-spacing: -.05em; }
 .row__what { display: block; padding-block: .375rem; }
 .row__name { display: block; font: 800 1.1875rem/1.15 var(--text); letter-spacing: -.01em; }
@@ -183,7 +195,7 @@ button.row__head:focus-visible { outline-offset: -5px; box-shadow: inset 0 0 0 2
 
 /* The windshield of the visitor's car. The number on it is drawn by glass.js. */
 .paintwork { background: var(--pool) url("img/roof.webp") 0 0 / 40rem auto; overflow: hidden; }
-.glass { position: relative; height: 10.5rem; overflow: hidden; }
+.glass { position: relative; height: 10.5rem; overflow: hidden; background: #2B3142; }
 .glass > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 .glass > img { object-fit: cover; object-position: 50% 47%; }
 
@@ -485,7 +497,7 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   .lane__more, .lane__wait { line-height: 3rem; }
   .line__body { min-height: 9rem; }
   .row[data-wash] .row__head { grid-template-columns: 15rem minmax(0, 1fr) 10.5rem 7rem; }
-  .row__car img { left: calc(14.5rem - 6.9 * var(--ppm)); }
+  .row__car { left: calc(14.5rem - 6.9 * var(--ppm)); }
   .row__n { left: 9.875rem; }
   .row__get ul { columns: 3; }
   .js .is-open > .row__more { display: grid; grid-template-columns: minmax(20rem, 46%) minmax(0, 1fr); align-items: stretch; }
@@ -544,7 +556,10 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   .row[data-wash]:last-child > .row__head::after { left: auto; right: -.3125rem; }
   .row[data-wash] > .row__more { grid-row: 2; grid-column: 1 / -1; margin-inline: calc(var(--pad) * -1); }
   .row[data-wash] .row__no { grid-area: car; }
-  .row__car img { --ppm: 2.8125rem; left: 50%; top: 50%; width: calc(6.6 * var(--ppm)); transform: translate(-50%, -50%); }
+  /* Nose up: 6.6 by 6 metres. */
+  .row__car { --ppm: 2.8125rem; left: 50%; top: 50%; width: calc(6.6 * var(--ppm)); height: calc(6 * var(--ppm)); transform: translate(-50%, -50%); background-image: url("img/bays-car.webp"); }
+  [data-drives="suv"] .row__car { background-image: url("img/bays-suv.webp"); }
+  [data-drives="oversize"] .row__car { background-image: url("img/bays-oversize.webp"); }
   .row__n { --ppm: 2.8125rem; left: calc(50% - .62 * var(--ppm)); top: calc(50% + .18 * var(--ppm)); font-size: 4.25rem; transform: translate(-50%, -52%); }
   [data-drives="suv"] .row__n { top: calc(50% + .63 * var(--ppm)); }
   [data-drives="oversize"] .row__n { top: calc(50% + .6 * var(--ppm)); }

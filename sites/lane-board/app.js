@@ -124,7 +124,7 @@
   });
 
   const GAP = 0.85, NOSE = 0.55;               // metres between two cars, and how far the first is under the roof
-  const longOf = function (kind) { return CARS[kind][1]; };
+  const longOf = function (kind) { return CARS[kind]; };
 
   /* Puts a car so many metres behind the front of the line. They start one after the other, as cars in a line do. */
   function place(car, back, ppm, turn) {
@@ -332,16 +332,12 @@
     if (sizeDrawn === choice.size) return;
     sizeDrawn = choice.size;
     byId("board").dataset.drives = sizeDrawn;
-    all(".row__car").forEach(function (box, i) {
-      box.querySelector("source").srcset = "img/bay-" + sizeDrawn + "-" + (i + 1) + ".webp";
-      box.querySelector("img").src = "img/row-" + sizeDrawn + "-" + (i + 1) + ".webp";
-    });
   }
 
-  /* The other two sizes are fetched once the page is there, so the change is at once. */
+  /* The windshield and the other two sizes are fetched once the page is there, so the change is at once. */
   function fetchSizes() {
-    const way = matchMedia("(min-width: 62rem)").matches ? "bay-" : "row-";
-    ["suv", "oversize"].forEach(function (size) { washes.forEach(function (one) { new Image().src = "img/" + way + size + "-" + one.n + ".webp"; }); });
+    const way = matchMedia("(min-width: 62rem)").matches ? "bays-" : "rows-";
+    ["glass", "mine-car", way + "suv", "mine-suv", way + "oversize", "mine-oversize"].forEach(function (name) { new Image().src = "img/" + name + ".webp"; });
   }
 
   /* A deal that runs by the clock and is running now. */
