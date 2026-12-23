@@ -19263,3 +19263,30 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
 - FAIL, known before this work: anaheim-street's wall-edge ratio (0.95 to 1.12 now, 0.99 to 1.15 on the build before the walls; needs 1.6).
 - FAIL, not from the walls' files' logic, reported to the lead: anaheim-people "mint: a sign adds 41 % to a body".
 - iPhone speed is unmeasured.
+
+## 2026-12-23, neon Anaheim: the join, the road and the light (claude/neon-anaheim-2026-12-22) · code 7766c9e85
+
+- Joined: v101, neon pass 4, claude/pursuit-one 16bec391, claude/neon-walls-2026-12-22 (ad5915407), claude/better-clothes-2026-12-22
+  (22bc7d69). The owner has seen pictures and has not yet said yes to the look.
+- Road at night: dark, with narrow broken red, magenta and teal streaks (Ultra: the mirror, coloured light kept and pale light cut;
+  Retro: painted, down to the car). When the frame governor puts Ultra's mirror away, Ultra draws the painted streaks too.
+- The car's paint takes the signs' light in both looks; stronger tail-light pool; the plaza blossom is cyan and magenta.
+- The mirror's memory is taken on the first Ultra frame in the district, not at the first dusk.
+- Found by the last tests and repaired:
+  - street tiles built 1.6 to 1.7x slower than v100 in the browser (every wall piece measured every street of the tile). Now 1.11x
+    on the average of six readings each (limit 1.25; single readings 0.9 to 1.5). All 1,734 tiles compared byte for byte: same geometry.
+  - the painted streaks wrote the frame's alpha, which the bloom reads: the wet road under them bloomed at twice its light, a pink
+    glare in the rain. They add colour only now.
+  - the wet road ahead of the car was 77 % of the dry one's light (limit 85): a cool low-beam pool on the wet asphalt.
+  - a mint sign lit people by 41 % (limit a third): the rim is dimmed to 0.75.
+- Test numbers changed: anaheim-neon's painted-streak strength on Ultra 0.55 -> 0.22 (the mirror carries the signs' light since pass 4;
+  main chat agreed; everything the test measures on the road is as it was). anaheim-neon4: 8,671 trees asked for, 9 left out for The
+  Schefller's sign (8,662 compared one by one with v101, none moved).
+- Last round of tests on 7766c9e85: running (2:30 AM PT).
+- Phone memory, on 301118c2 (software model): V&V day 284.4 MB of 296, night 277.9, rain 278.0; Lot 57 231.4; freeway overlap 218.6 of 325.
+- FAIL, the same on pursuit-one 16bec391 without this work: anaheim-street's wall-edge ratio (0.95 to 1.12, needs 1.6; its triangle limits
+  pass, Retro +14.5 % of 15); schefller-sign-read (four lines; run on a49d12b9); anaheim-park's raw display gap (1,583 ms, limit 250).
+- anaheim-spectacle with --start=v100 stops at its chroma line (54.1 against 50.1, wants x1.25): that line is meant for a build from before
+  the neon. Without --start it passes.
+- Next update: accents on the sign names (7b7fbf510), a little neon in the cabin at night, the low side streets, the blossom's pale core.
+- iPhone speed is unmeasured; everything here was drawn in software.
