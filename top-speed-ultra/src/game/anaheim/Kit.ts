@@ -13,21 +13,21 @@
 // tiles' streetMaterial), so Retro's Stylizer converts them as it converts the tiles (ink edges from depth for free).
 import * as THREE from 'three';
 import type { CityLook } from './StreetMesh';
-import { MIRROR_LAYER } from './Mirror';
+import { MIRROR_LAYER, MIRROR_OUT, MIRROR_PARS, mirrorUniforms } from './Mirror';
 import { crowdDepth, crowdGeometry, crowdMaterial, crowdTarget, mergeParts } from './Crowd';
 
 export const REC_M = 16, REC_C = 3, REC_I = 4;
 export const FAMILIES = ['blocks', 'awnings', 'crowd', 'parked'] as const;
 export const F_BLOCK = 0, F_AWNING = 1, F_CROWD = 2, F_PARKED = 3;
 // capacities (records drawn at once); the busiest window measured is logged by tests/anaheim-neon3.mjs
-export const KIT_CAP = [7168, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; +0.19 MB)
+export const KIT_CAP = [8448, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; pass 4, step 3: 8,448 for the fronts, +0.12 MB)
 /** (pass 4) metres within which a person throws a shadow by day */
 export const CROWD_NEAR = 40;
 // K1's kinds (the first number of a record's kind data); the shader draws each one's detail
 export const K = {
   LEDGE: 0, CORNICE: 1, PILASTER: 2, REVEAL: 3, DOOR: 4, LIGHTBOX: 5, HOUSING: 6, BRACKET: 7, AC: 8, METER: 9,
   ROLLER: 10, ROLLERBOX: 11, PIPE: 12, CONDENSER: 13, TANK: 14, MAST: 15, SCAFFOLD: 16, FENCE: 17, LAMPHEAD: 18,
-  LAMPMAST: 19, STRIP: 20, SHOPBACK: 21, SILL: 22, BOLLARD: 23, CANOPY: 24, AWNING: 32, MARQUEE: 33,
+  LAMPMAST: 19, STRIP: 20, SHOPBACK: 21, SILL: 22, BOLLARD: 23, CANOPY: 24, LED: 25, BLOCK: 26, GLASS: 27, AWNING: 32, MARQUEE: 33,
 } as const;
 
 // One tile's records while it is built: per family a list of 23 numbers a record (16 matrix, 3 colour, 4 kind data)
@@ -119,8 +119,9 @@ const COMMON = `
 `;
 // K1: detail per kind on a unit box (local coordinates in metres: vKitP; the face's own normal: vKitN)
 const BLOCK_DETAIL = `
-  vec3 P = vKitP, S = vKitS, N = vKitN; float kind = vKit.x, emitK = vKit.y, seed = vKit.z;
-  vec3 rim = vKit.w > 0. ? kUnpack(vKit.w) : vec3(0.45, 0.35, 0.95);
+  vec3 P = vKitP, S = vKitS, N = vKitN; float kind = vKit.x, emitK = vKit.y, seed = floor(vKit.z + 0.5);   // (pass 4: rounded, an interpolated seed is not exact and its hash came out as noise)
+
+  vec3 rim = vKit.w > 0. ? kUnpack(floor(vKit.w + 0.5)) : vec3(0.45, 0.35, 0.95);
   // a soft bevel: every edge darkened over its last 4 cm (the pieces read as made, not as flat cards)
   vec3 e = S * 0.5 - abs(P);
   float edge = abs(N.x) > 0.5 ? min(e.y, e.z) : abs(N.y) > 0.5 ? min(e.x, e.z) : min(e.x, e.y);
@@ -211,13 +212,46 @@ const BLOCK_DETAIL = `
   } else if (kind < 21.5) {                       // a lit shop window's back: shelves and goods, lit by night
     float shelf = kLine(abs(fract(P.y * 1.6) - 0.5), 0.05);
     float goods = step(0.45, kHash(floor(P.x * 5.) + floor(P.y * 1.6) * 7. + seed)) * (1. - shelf);
-    vec3 hue = mix(vec3(1., 0.8, 0.55), rim, 0.35);
+    vec3 hue = mix(vec3(1., 0.8, 0.55), rim, emitK < 0.75 ? 0.6 : 0.35);   // (the fronts' shops take more of their own colour)
     diffuseColor.rgb = mix(vec3(0.16), hue, 0.35 + 0.4 * goods);
     glowK = front * (0.7 + 0.6 * goods - 0.4 * shelf); glowC = hue;
   } else if (kind < 22.5) {                       // a sill and stall riser
     shade *= 1. - 0.25 * front * kLine(abs(P.y - S.y * 0.4), 0.01);
   } else if (kind < 23.5) {
     shade *= 0.9;
+  } else if (kind > 26.5) {                       // (pass 4, step 3) a shelter's glass: posts, a clear band, its lit foot
+    float post = kLine(abs(fract(P.x / 1.5) - 0.5) * 1.5, 0.03), pane = step(0.03, min(e.x, e.y));
+    if (post < 0.5 && pane > 0.5 && abs(N.y) < 0.5 && fract(gl_FragCoord.x * 0.5 + gl_FragCoord.y * 0.25) > 0.3) discard;
+    glowK = 0.10 + 0.9 * kLine(P.y + S.y * 0.5, 0.05); glowC = rim;
+  } else if (kind > 25.5) {                       // (pass 4, step 3) a lit block of the second row: three wall materials,
+    // a storey each 3.2 m, a bay each 2.6 m or so, its windows' own light, a line under the parapet
+    float fl = floor(S.y / 3.2 + 0.5), up = (P.y + S.y * 0.5) / S.y * fl, wide = abs(N.x) > 0.5 ? S.z : S.x, al = abs(N.x) > 0.5 ? P.z : P.x;
+    float nb = floor(wide / 2.6 + 0.5), bx = (al / wide + 0.5) * nb;
+    vec2 cell = vec2(floor(bx), floor(up)), q = vec2(fract(bx), fract(up));
+    float aaW = max(fwidth(bx), fwidth(up)), mat3k = floor(kHash(seed + 2.) * 3.);
+    float win = step(abs(N.y), 0.5) * smoothstep(0., aaW + 0.001, 0.33 - abs(q.x - 0.5)) * smoothstep(0., aaW + 0.001, 0.29 - abs(q.y - 0.52));
+    float wr = kHash(seed + cell.x * 7.7 + cell.y * 31.3 + floor(N.x + 0.5) * 5.);
+    if (mat3k < 0.5) shade *= 1. - 0.16 * step(0.5, fract(up * 8.)) * (1. - smoothstep(0.1, 0.4, fwidth(up) * 8.));         // brick courses
+    else if (mat3k < 1.5) shade *= 0.93 + 0.12 * kLine(abs(fract(bx * 3.) - 0.5), 0.09);                                     // metal ribs
+    shade *= 1. - 0.3 * kLine(abs(q.y - 0.02), 0.03) * step(abs(N.y), 0.5);
+    vec3 paneC = mix(vec3(0.10, 0.15, 0.20), vec3(0.42, 0.55, 0.66), (0.35 + 0.65 * wr) * smoothstep(0.2, 0.8, q.y));
+    diffuseColor.rgb = mix(diffuseColor.rgb, paneC, win);
+    float lit = step(0.46, wr);
+    vec3 wc = wr < 0.62 ? vec3(1., 0.74, 0.44) : wr < 0.8 ? vec3(0.62, 0.84, 1.) : wr < 0.9 ? vec3(1., 0.42, 0.78) : vec3(0.36, 0.95, 0.85);
+    glowC = wc; glowK = win * lit * (0.26 + 0.34 * kHash(cell.x * 3.1 + cell.y * 17.7 + seed)) * (0.8 + 0.2 * step(0.1, abs(q.x - 0.5)));
+  } else if (kind > 24.5) {                       // (pass 4, step 3) an LED hoarding: discs, bands and chevrons of our own that slide
+    float face = step(0.5, abs(N.z));
+    vec2 q = P.xy / S.y; float t = urbanClock * urbanMotion, pat = floor(kHash(seed + 4.) * 4.);
+    vec2 px = floor(P.xy * 22.) / 22. / S.y;                        // (the wall's own lamps: 45 mm apart)
+    q = mix(px, q, smoothstep(0.3, 0.9, fwidth(P.x) * 22.));
+    vec3 A = diffuseColor.rgb, B2 = rim, art;
+    if (pat < 0.5) { float r = length(q - vec2(0.7 * sin(seed), -0.08)); art = mix(mix(B2 * 0.35, A * 0.5, q.y + 0.5), mix(vec3(1., 0.86, 0.5), A, r * 2.6), step(r, 0.34) * step(0.35, fract(q.y * 11. + 0.4 * step(0., q.y)) + step(0.02, q.y))); }
+    else if (pat < 1.5) { float w1 = sin(q.x * 5. + t * 0.5) * 0.12, d1 = q.y - w1; art = mix(A * 0.25, A, smoothstep(0.02, 0., abs(fract(d1 * 5. - t * 0.12) - 0.5) - 0.22)); art = mix(art, B2, smoothstep(0.02, 0., abs(d1) - 0.05)); }
+    else if (pat < 2.5) { float ch = fract((q.x - abs(q.y) * 0.9) * 1.7 - t * 0.35); art = mix(B2 * 0.18, mix(A, B2, step(0.5, fract((q.x - abs(q.y) * 0.9) * 0.85 - t * 0.175))), step(ch, 0.45)); }
+    else { float col2 = floor(q.x * 9.), ht = 0.15 + 0.75 * kHash(col2 + seed + floor(t * 2.) * 3.); art = mix(vec3(0.02, 0.03, 0.06), mix(A, B2, q.y + 0.5), step(q.y + 0.5, ht) * step(fract(q.x * 9.), 0.8) * step(0.18, fract(q.y * 12.))); }
+    float fr = 1. - step(0.09, min(e.x, e.y));
+    diffuseColor.rgb = mix(diffuseColor.rgb * 0.2, art * 0.8 + 0.03, face * (1. - fr));
+    glowC = art; glowK = face * (1. - fr) * 0.85;
   } else {                                        // a flat metal canopy: a lit lip at its front
     glowK = front * kLine(abs(P.y), 0.03) * 0.8; glowC = rim;
   }
@@ -225,10 +259,11 @@ const BLOCK_DETAIL = `
   // the street's light on the kit after dark: a little of its own colour and the nearest sign's
   float kNight = urbanNight;
   vec3 kSpill = (diffuseColor.rgb * 0.10 + rim * 0.16 * (0.4 + 0.6 * max(0., N.z))) * kNight * (1. - urbanRetro * 0.3);
+  if (kind > 25.5 && kind < 26.5) kSpill = diffuseColor.rgb * (0.11 + 0.20 * exp(-(P.y + S.y * 0.5) / 5.)) * mix(vec3(1.), rim * 1.6, 0.45) * kNight;   // (a block's wall: its own colour, lit from the street, dark above)
   vec3 kGlow = glowC * glowK * emitK * mix(0.12, 1.35, kNight);   // (review repair: 1.0 -> 1.35 at night, so the lit pieces stand off the wall)
 `;
 const AWNING_DETAIL = `
-  vec3 P = vKitP, S = vKitS; float kind = vKit.x, seed = vKit.z;
+  vec3 P = vKitP, S = vKitS; float kind = vKit.x, seed = floor(vKit.z + 0.5);
   vec3 rim = vKit.w > 0. ? kUnpack(vKit.w) : vec3(1., 0.7, 0.4);
   float valance = step(vKitL.y, -0.99) * step(0.99, vKitL.z);
   // stripes on two awnings in three (ivory between), scallops on one in two (cut by discard)
@@ -262,10 +297,9 @@ const PARKED_DETAIL = `
   vec3 kGlow = vec3(1., 0.08, 0.06) * tail * vKit.y * (0.2 + kNight);
 `;
 
-/** 1 while the wet street's mirror (Mirror.ts) draws: the blocks and awnings give their light only (lit lightboxes,
- * shop doors, marquee lips, the awnings' underside glow), so the road mirrors every shop front's light at its foot */
-const KIT_MIRROR = { value: 0 };
-const MIRROR_MASK = 1 << MIRROR_LAYER;
+// While the wet street's mirror (Mirror.ts) draws, the blocks and awnings give their light (lit lightboxes, shop doors,
+// marquee lips, the awnings' underside glow) and only a trace of their own paint (pass 4: a dark shape hides what is
+// behind it), so the road mirrors every shop front's light at its foot.
 export interface KitUniforms { night:{value:number}; detail:{value:boolean}; look:CityLook; }
 function kitMaterial(family:number, u:KitUniforms) {
   if (family === F_CROWD) return crowdMaterial(u);   // (pass 4: the people's own light, faces and clothes: Crowd.ts)
@@ -273,7 +307,7 @@ function kitMaterial(family:number, u:KitUniforms) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.urbanNight = u.night; sh.uniforms.urbanRetro = u.look.retro; sh.uniforms.urbanClock = u.look.clock;
     sh.uniforms.urbanMotion = u.look.motion; sh.uniforms.urbanRain = u.look.rain; sh.uniforms.urbanDetail = u.detail;
-    sh.uniforms.urbanKitMirror = KIT_MIRROR;
+    mirrorUniforms(sh);
     sh.vertexShader = `attribute vec4 kitInfo; varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL; varying float vPart;
       uniform float urbanClock, urbanMotion, urbanNight, urbanRain;
       ${family === F_PARKED ? 'attribute float part;' : ''}\n` + sh.vertexShader
@@ -282,12 +316,13 @@ function kitMaterial(family:number, u:KitUniforms) {
         vKitS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
         vKitP = position * vKitS;
         ${family === F_PARKED ? 'vPart = part;' : 'vPart = 0.;'}`);
-    sh.fragmentShader = `uniform float urbanNight, urbanRetro, urbanClock, urbanMotion, urbanKitMirror; uniform bool urbanDetail;
+    sh.fragmentShader = MIRROR_PARS + `uniform float urbanNight, urbanRetro, urbanClock, urbanMotion; uniform bool urbanDetail;
       varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL; varying float vPart;
       ${COMMON}\n` + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${family === F_BLOCK ? BLOCK_DETAIL : family === F_AWNING ? AWNING_DETAIL : PARKED_DETAIL}`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill + kGlow;\n diffuseColor.rgb *= 1. - urbanKitMirror;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill * (1. - 0.6 * urbanMirrorPass) + kGlow;\n diffuseColor.rgb *= 1. - 0.75 * urbanMirrorPass;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>' + MIRROR_OUT);
   };
   mat.customProgramCacheKey = () => 'anaheim-kit-' + family;
   return mat;
@@ -302,6 +337,7 @@ export class Kit {
   private depth:THREE.Material | null = null;
   /** (pass 4) how many of the people drawn are near enough to throw a shadow (they come first in the buffer) */
   crowdNear = 0;
+  readonly reflected:THREE.InstancedMesh;
   /** the near people throw the sun's shadow: Ultra, by day (one draw more in the shadow pass) */
   set crowdShadows(on:boolean) { this.meshes[F_CROWD].castShadow = on; for (const m of this.others) m.castShadow = on; }
   private readonly others:THREE.InstancedMesh[] = [];
@@ -353,14 +389,20 @@ export class Kit {
       // (pass 3, item 3) the blocks and awnings are in the mirror, as light only (KIT_MIRROR)
       const mirrored = f === F_BLOCK || f === F_AWNING;
       if (mirrored) mesh.layers.enable(MIRROR_LAYER);
-      mesh.onBeforeRender = (r, _s, cam) => {
+      mesh.onBeforeRender = (r) => {
         if (f === F_CROWD) crowdTarget(r);
         const p = this.clipFrom?.() ?? null; if (mat.clippingPlanes !== p) mat.clippingPlanes = p;
-        if (mirrored) { KIT_MIRROR.value = cam.layers.mask === MIRROR_MASK ? 1 : 0; }   // (uploaded: each family is its own material, so every draw refreshes its uniforms)
       };
       this.meshes.push(mesh); this.info.push(info); this.mats.push(mat);
       this.group.add(mesh);
     });
+    // (pass 4, step 2) the near people in the wet street's mirror: the crowd's own buffers drawn once more, in the mirror
+    // only, up to the nearest `crowdNear` of them
+    const src = this.meshes[F_CROWD], twin = this.reflected = new THREE.InstancedMesh(src.geometry, src.material, 1);
+    twin.instanceMatrix = src.instanceMatrix; twin.instanceColor = src.instanceColor;
+    twin.name = 'anaheim-crowd-reflected'; twin.count = 0; twin.frustumCulled = false; twin.layers.set(MIRROR_LAYER); twin.userData.noAO = true;
+    twin.onBeforeRender = (r) => { crowdTarget(r); };
+    this.group.add(twin);
   }
   /** visible counts and capacities by family (frame stats) */
   counts() { return Object.fromEntries(FAMILIES.map((n, f) => [n, this.visible[f]])); }
@@ -428,6 +470,7 @@ export class Kit {
       if (pass === 0) this.crowdNear = n;
     }
     this.show(F_CROWD, n);
+    this.reflected.count = this.crowdNear; this.reflected.visible = this.crowdNear > 0;
     this.stats.dropped += left;
   }
   /** GPU bytes of the instance buffers (the memory model counts them as buffers) */

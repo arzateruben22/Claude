@@ -20,6 +20,7 @@
 // A record: kind data x = mode bits (crowdBits), y = the segment's length (m), z = phase x 4096, w = the nearest lamp
 // (lampCode); the instance colour = the wardrobe (wardrobe().code), the nearest sign at the start and at the end of the
 // walk (signCode). Every code is a whole number under 2^24, exact in a float.
+import { MIRROR_OUT, MIRROR_PARS, mirrorUniforms } from './Mirror';
 import * as THREE from 'three';
 import type { CityLook } from './StreetMesh';
 import { SIGN_HEX } from './Trees';
@@ -564,14 +565,15 @@ export function crowdMaterial(u:CrowdUniforms) {
       .replace('#include <begin_vertex>', 'vec3 transformed = crowdPos; crowdDress();')
       // (the shadow's disc lies on the walk: a hair nearer in depth than the paving under it)
       .replace('#include <project_vertex>', '#include <project_vertex>\n if (cPart.x > 12.5) gl_Position.z -= 0.00012 * gl_Position.w;');
-    sh.fragmentShader = 'uniform float urbanNight, urbanRetro, urbanMotion;\n' + sh.fragmentShader
+    mirrorUniforms(sh);
+    sh.fragmentShader = MIRROR_PARS + 'uniform float urbanNight, urbanRetro, urbanMotion;\n' + sh.fragmentShader
       .replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + DRAW_PARS)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + DRAW)
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(mat3(viewMatrix) * cN); vec3 nonPerturbedNormal = normal;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill + kGlow;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = cAlpha;');
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = cAlpha; if (urbanMirrorPass > 0.5 && cPt > 12.5) discard;' + MIRROR_OUT);
   };
-  mat.customProgramCacheKey = () => 'anaheim-crowd';
+  mat.customProgramCacheKey = () => 'anaheim-crowd-2';
   return mat;
 }
 /** the figure in the sun's shadow map (the same pose; the contact shadow and the umbrella's shaft fold away) */

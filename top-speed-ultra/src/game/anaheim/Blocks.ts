@@ -1,3 +1,4 @@
+import { FIRST, frontKey, STEP } from './Frontage';
 import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
@@ -380,14 +381,17 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
     if (drivewayAt(q.x,q.z,3.2)) return;
     length=4;
   }
-  b.box(q.x,0.07,q.z,2.2,0.32,length,q.h,0xafa28e);
-  b.skin=4;
-  b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
-  b.skin=0;
-  // (by day: two rows of shrubs break the hedge's box, the even beds in flower)
-  for (let i=0,m=Math.floor(length/1.7);i<m;i++) {
-    const u=(i%2 ? 0.5 : -0.5)*(0.8+0.3*Math.sin(i*2.3+n)), v=(i+0.5-m/2)*1.7, sn=Math.sin(q.h), cs=Math.cos(q.h);
-    b.plants.push(SHRUB,q.x+cs*u+sn*v,0.42,q.z-sn*u+cs*v,1.35+0.3*Math.sin(i*1.7+n),bloomSeed(n%2===0,n*3+i));
+  // (neon pass 4, step 3) a slot lined with fronts (Frontage.ts) has them in place of its bed; its tree stands as before
+  if (!b.fronts?.has(frontKey(road.id,side,Math.round((s-FIRST)/STEP)))) {
+    b.box(q.x,0.07,q.z,2.2,0.32,length,q.h,0xafa28e);
+    b.skin=4;
+    b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
+    b.skin=0;
+    // (by day: two rows of shrubs break the hedge's box, the even beds in flower)
+    for (let i=0,m=Math.floor(length/1.7);i<m;i++) {
+      const u=(i%2 ? 0.5 : -0.5)*(0.8+0.3*Math.sin(i*2.3+n)), v=(i+0.5-m/2)*1.7, sn=Math.sin(q.h), cs=Math.cos(q.h);
+      b.plants.push(SHRUB,q.x+cs*u+sn*v,0.42,q.z-sn*u+cs*v,1.35+0.3*Math.sin(i*1.7+n),bloomSeed(n%2===0,n*3+i));
+    }
   }
   if (n%2===0) return;
   const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;

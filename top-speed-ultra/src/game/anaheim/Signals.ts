@@ -2,6 +2,7 @@ import { gridPanels, gridPanelMesh, onGrid, paintLimits } from './GridSigns';
 import { bannerPanels, paintBanners, type Banner } from './Banners';
 import { paintTaproom, taproomSigns } from './Lot57';
 import { cantinaSigns, CLAUDINA, courtGuideNames, paintCantina } from './Claudina';
+import type { Shine } from './Shine';
 import * as THREE from 'three';
 import { Path } from '../world/Path';
 import { key, Link, StreetGraph } from './StreetGraph';
@@ -332,6 +333,16 @@ export class StreetLights {
     }
     this.bulbs.instanceMatrix.needsUpdate = true;
     if (this.bulbs.instanceColor) this.bulbs.instanceColor.needsUpdate = true;
+  }
+  /** (neon pass 4) the lit lenses within 130 m as lamps in the wet street's mirror, from slot n; the next free slot */
+  reflect(S:Shine, x:number, z:number, n:number) {
+    const M = this.bulbs.instanceMatrix.array, C = this.bulbs.instanceColor?.array;
+    if (C) for (let i = 0; i < this.active.length && n < 96; i++) {
+      const px = M[16 * i + 12], pz = M[16 * i + 14];
+      if ((px - x) ** 2 + (pz - z) ** 2 > 16900) continue;
+      S.lamp(n++, px, M[16 * i + 13], pz, M[16 * i] * 0.24, M[16 * i + 2] * 0.24, 0.24, C[3 * i] * 255, C[3 * i + 1] * 255, C[3 * i + 2] * 255);
+    }
+    return n;
   }
   dispose() {
     this.bulbs.geometry.dispose(); this.bulbs.dispose();

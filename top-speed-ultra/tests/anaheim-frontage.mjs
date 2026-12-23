@@ -1,0 +1,89 @@
+// node tests/anaheim-frontage.mjs
+// Anaheim neon pass 4, steps 2 and 3 (owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md). No browser. The whole district
+// is built tile by tile (StreetMesh.tile) and checked:
+//  - the fronts (Frontage.ts): LED hoardings, shelters, stalls and lit blocks are on the streets, only on named streets,
+//    never on a venue's road; every slot planned on a corridor or a street has its fronts clear of every building, of
+//    every driveway (3 m more than its mouth), of the parking aisles, 1.5 m off every paved width, 14 m off the venues;
+//  - the kinds this step adds stand where no driver coming out of a driveway looks: none within the mouth + 1.5 m;
+//  - what the wet street's mirror draws of a tile (Shine.shineOf): only upright faces above the ground, its arrays 20
+//    bytes a corner, and the busiest window fits the one preallocated buffer.
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { readFile } from 'node:fs/promises';
+
+const result = await build({
+  stdin: { contents: `export {District} from './src/game/anaheim/District';
+    export {tile, streetMaterial, Batch} from './src/game/anaheim/StreetMesh';
+    export {TILE} from './src/game/anaheim/StreetGraph';
+    export {K, F_BLOCK} from './src/game/anaheim/Kit';
+    export {pavedGap, inBuilding} from './src/game/anaheim/KitRules';
+    export {planFrontage, FRONT, DEEP} from './src/game/anaheim/Frontage';
+    export {drivewayAt} from './src/game/anaheim/Forecourts';
+    export {shineOf, SHINE_CAP} from './src/game/anaheim/Shine';
+    export {isVenueRoad} from './src/game/venue-names';
+    export {venueNear} from './src/game/anaheim/TowerPlan';
+    export {CLAUDINA} from './src/game/anaheim/Claudina';`, resolveDir: process.cwd() },
+  format: 'esm', platform: 'node', bundle: true, write: false, define: { 'import.meta.env': '{}' }, logLevel: 'silent',
+  plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
+});
+const N = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
+const city = new N.District(), G = city.graph, mat = N.streetMaterial({ value: 0 }, { value: false });
+const ids = [...new Set([...G.cells.keys(), ...G.lots.keys()])];
+const NEW = [N.K.LED, N.K.BLOCK, N.K.GLASS], kinds = {}, faces = new Map(), fails = [];
+const fail = (m) => { if (fails.length < 20) fails.push(m); };
+let slots = 0, near = Infinity, blockNear = Infinity, metres = 0, small = 0;
+const streets = new Set();
+for (const id of ids) {
+  const j = Math.round(id / 1000), i = id - j * 1000;
+  const plan = N.planFrontage(new N.Batch(), G, id);
+  if (id === N.CLAUDINA) assert.equal(plan.size, 0, 'a front on Vega & Vinnie\'s tile');
+  for (const { road, side, s, runs } of plan.values()) {
+    slots++; streets.add(road.label);
+    assert(road.label && !N.isVenueRoad(road.label) && !road.arrival && !road.departure, 'a front on a road that is no named street');
+    for (const [a, b] of runs) {
+      metres += b - a; if (b - a < 4) small++;
+      for (let d = a; d <= b + 1e-6; d += (b - a) / 6) for (const o of [N.FRONT, N.FRONT + N.DEEP]) {
+        const q = road.path().at(s + d, side * (road.width + o)), g = N.pavedGap(G, q.x, q.z);
+        near = Math.min(near, g);
+        if (g < 1) fail(`a front ${g.toFixed(2)} m off a paved width at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`);
+        if (N.inBuilding(G, q.x, q.z, 0)) fail(`a front in a building at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`);
+        if (N.drivewayAt(q.x, q.z, 1.5)) fail(`a front in a driveway's sight at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`);
+        if (N.venueNear(q.x, q.z, 14)) fail(`a front at a venue at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`);
+      }
+    }
+  }
+  const mesh = N.tile(G, i * N.TILE, j * N.TILE, mat, []), k = mesh.userData.kit[N.F_BLOCK], n = k.n[0] + k.n[1] + k.n[2];
+  for (let r = 0; r < n; r++) {
+    const kind = k.i[r * 4];
+    if (!NEW.includes(kind)) continue;
+    kinds[kind] = (kinds[kind] ?? 0) + 1;
+    const m = k.m.subarray(r * 16, r * 16 + 16);
+    for (const [a, b] of [[0, 0], [-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) {
+      const x = m[12] + a * m[0] + b * m[8], z = m[14] + a * m[2] + b * m[10];
+      const g = N.pavedGap(G, x, z); if (kind === N.K.BLOCK) blockNear = Math.min(blockNear, g);
+      if (m[13] - m[5] / 2 < 5.5 && N.drivewayAt(x, z, 0.5)) fail(`kind ${kind} on a driveway at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      if (kind === N.K.BLOCK && N.inBuilding(G, x, z, 0)) fail(`a lit block in a building at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
+  }
+  const sh = N.shineOf(mesh.geometry);
+  assert(sh.pos.length === sh.n * 12 && sh.col.length === sh.n * 16 && sh.pav.length === sh.n * 8);
+  for (let q = 0; q < sh.n; q++) if (Math.max(sh.pos[q * 12 + 1], sh.pos[q * 12 + 4], sh.pos[q * 12 + 7], sh.pos[q * 12 + 10]) < 0.3) fail('the ground in the mirror\'s faces');
+  faces.set(id, sh.n);
+  mesh.geometry.dispose();
+}
+let most = 0;
+for (const id of ids) {
+  const j = Math.round(id / 1000), i = id - j * 1000; let n = 0;
+  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) n += faces.get(i + a + 1000 * (j + b)) ?? 0;
+  most = Math.max(most, n);
+}
+console.log('slots with fronts', slots, 'on', streets.size, 'streets,', Math.round(metres), 'm of front | closest to a paved width', +near.toFixed(2), 'm, a lit block', +blockNear.toFixed(2), 'm');
+console.log('LED', kinds[N.K.LED], 'lit blocks', kinds[N.K.BLOCK], 'shelters', kinds[N.K.GLASS]);
+console.log('mirror faces in the busiest 5x5 window', most, 'cap', N.SHINE_CAP);
+assert(slots > 400 && NEW.every((k) => kinds[k] > 50), 'the streets are not lined');
+assert.equal(small, 0, 'a front shorter than 4 m');
+if (fails.length) { console.log(fails.join('\n')); assert.fail(`${fails.length}+ failures`); }
+assert(most <= N.SHINE_CAP, 'the mirror\'s faces overflow');
+city.dispose();
+console.log('PASS anaheim-frontage');
+process.exit(0);

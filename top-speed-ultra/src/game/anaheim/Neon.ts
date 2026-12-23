@@ -7,6 +7,7 @@
 // person or business, no theme-park marks, not the sponsors whose OK is pending. The game's own brands (OC Ultra,
 // Rossini, Tempesta, Folata) where they fit; not the Vela E while the owner hasn't decided whether it is visible
 // (DECISIONS.md, Open). tests/anaheim-neon.mjs checks the list against a deny-list.
+import { MIRROR_OUT, MIRROR_PARS, mirrorUniforms } from './Mirror';
 import * as THREE from 'three';
 
 export const NEON = {
@@ -260,7 +261,7 @@ export interface NeonSign {
 // height (m; 6 when not given): a streak fades out when its source has risen above the top of the view.
 // pool (neon pass 2): a round pool of the colour on the ground, this many metres across, instead of a streak.
 export interface Glint { x:number; z:number; colour:number; width:number; reach:number; y?:number; pool?:number }
-export const SIGN_CAP = 1600, STREAK_CAP = 1024;
+export const SIGN_CAP = 1600, STREAK_CAP = 1152;   // (1,033 in the busiest window with the ten long streets, 2026-12-22)
 // (repair, 2026-12-21) No business's name twice within 150 m. A tile's signs are walked in order: a name sign (a
 // fascia of the businesses' block or the new block, or a holographic panel) that has its own name already standing
 // within 150 m of it takes the next name of its block that does not. A pylon's name and its own panel stand together
@@ -270,6 +271,15 @@ export const SIGN_CAP = 1600, STREAK_CAP = 1024;
 const NAME_POOL = [...Array(23).keys(), ...Array(12).keys()].map((k, i) => i < 23 ? FASCIA0 + k : NAMES20 + k).filter(c => c !== 3 && c !== 4 && c !== 21);
 const HOLO_POOL = [BOARD0 + 5, BOARD0 + 6, BOARD0 + 7];
 export const NAME_GAP = 150;
+/** (pass 4, step 3) a name for a new sign at (x, z): the wanted one, or the next that stands nowhere within 150 m of it in
+ * this tile; when every name is taken, a plain strip (OPEN 24 HOURS, ABIERTO, OPEN LATE) no nearer than 40 m; or none */
+export function freeName(signs:NeonSign[], x:number, z:number, want:number) {
+  const taken = (c:number, gap:number) => signs.some(s => s.cell === c && Math.hypot(s.x - x, s.z - z) < gap);
+  const i = Math.max(0, NAME_POOL.indexOf(want));
+  for (let j = 0; j < NAME_POOL.length; j++) { const c = NAME_POOL[(i + j * 7) % NAME_POOL.length]; if (!taken(c, NAME_GAP)) return c; }
+  for (const c of [29, 28, 26]) if (!taken(c, 40)) return c;
+  return -1;
+}
 export function spreadNames(signs:NeonSign[]) {
   const placed:{ x:number; z:number; cell:number }[] = [];
   const near = (s:NeonSign, cell:number) => placed.some(p => p.cell === cell && Math.hypot(p.x - s.x, p.z - s.z) < NAME_GAP && Math.hypot(p.x - s.x, p.z - s.z) > 1);
@@ -339,9 +349,9 @@ export class NeonSigns {
     mat.userData.retroKeepMap = true;     // (Retro keeps this material as it is: its flat look is the shader's own, signRetro)
     mat.onBeforeCompile = shader => {
       shader.uniforms.signDuskK = dusk; shader.uniforms.signClock = clock; shader.uniforms.signMotion = motion;
-      shader.uniforms.signRetro = retro;
+      shader.uniforms.signRetro = retro; mirrorUniforms(shader);
       shader.vertexShader = SIGN_VERT + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSignAnim = signAnim; vSignCell = signCell; vSignCol = signCol; vSignCol2 = signCol2;');
-      shader.fragmentShader = SIGN_FRAG + shader.fragmentShader.replace('#include <map_fragment>', `
+      shader.fragmentShader = MIRROR_PARS + SIGN_FRAG + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>' + MIRROR_OUT).replace('#include <map_fragment>', `
         // signAnim: kind (0 steady, 1 flicker, 2 blinking arrow, 3 scroll), phase, format (0 name, 1 board, 2 holo,
         // 3 video wall), the video programme. signCell: the cell's u0, v0, width, height. signCol/2: colours, and the
         // sign's own width and height in metres in their fourth components.
@@ -454,7 +464,7 @@ export class NeonSigns {
         if (signRetro > 0.5) totalEmissiveRadiance += (fmt > 2.5 ? signLight * 0.5 : tubeCol * (fill * signOn + frame * 0.5) * 0.55) * max(signDay, signDuskK);
         else totalEmissiveRadiance += signLight * max(signDay, signDuskK);`);
     };
-    mat.customProgramCacheKey = () => 'anaheim-neon-signs-2';
+    mat.customProgramCacheKey = () => 'anaheim-neon-signs-3';
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
     this.mesh.frustumCulled = false;
     this.mesh.name = 'anaheim-neon-signs';
