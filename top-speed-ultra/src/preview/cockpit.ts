@@ -1480,7 +1480,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // ---------------------------------------------------------------- build
   const built = kit.build(mats, group, { shadow: (k) => ['alc', 'nappa', 'tan', 'paint', 'carbon', 'plastic'].includes(k) });
   const doorGroup = new THREE.Group(); doorGroup.name = 'cockpit-door'; group.add(doorGroup);
-  dk.build(mats, doorGroup, { shadow: (k) => ['alc', 'nappa', 'tan', 'paint', 'carbon', 'plastic'].includes(k) });
+  const doorBuilt = dk.build(mats, doorGroup, { shadow: (k) => ['alc', 'nappa', 'tan', 'paint', 'carbon', 'plastic'].includes(k) });
   // the hypercar's cabin kept under its skin (car-body keepInside): its narrow canopy stands on wide sidepods, and the
   // parts sized for the others' wide tubs came out through its paint, seen from outside (2026-11-22): the seats'
   // head sections behind the side windows (a tan speck on the rear flank since v22), the dash's ends and the door
@@ -1500,7 +1500,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // the glass and the door's layers further in behind it, an applied strip (amb) just in front of what it lies on;
     // and a point outside goes in on a ramp (body.keepInside ramp), so a face across the skin is never torn in a step)
     const STAG: Record<string, number> = { head: 0, dashTop: 1, carbon: 2, nappa: 3, plastic: 4, carpet: 5, liner: 6, band: 7, amb: 0, alc: 1, white: 2, tan: 3, doorLow: 4, stitchDark: 5, gloss: 6, alu: 7 };
-    for (const [k, m] of Object.entries(built)) {
+    for (const [k, m] of [...Object.entries(built), ...Object.entries(doorBuilt)]) {   // (the driver's door card too, now that it is apart)
       if (/glass|frit|dust/i.test(k)) continue;
       const under = UNDER.has(k), st = 0.0025 * (STAG[k] ?? 8), mm = (under ? 0.04 : 0.03) + st, cl = (under ? 0.022 : 0.012) + st;
       const pa = m.geometry.attributes.position as THREE.BufferAttribute; let moved = false;
