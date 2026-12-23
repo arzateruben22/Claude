@@ -348,7 +348,7 @@ async function underWorkers(players) {
   const accounts=createServer((req,res)=>{
     const u=new URL(req.url,'http://x'), i=/^Bearer player-(\d+)$/.exec(req.headers.authorization||'')?.[1];
     res.writeHead(200,{'Content-Type':'application/json'});
-    res.end(JSON.stringify(u.pathname==='/auth/v1/user'?{id:uuid(i)}:u.pathname==='/rest/v1/ultra_policy'?[{age_band:13,disabled:[]}]:[]));
+    res.end(JSON.stringify(u.pathname==='/auth/v1/user'?{id:uuid(i)}:u.pathname==='/rest/v1/ultra_policy'?(u.searchParams.get('user_id').match(/[0-9a-f-]{36}/g)??[]).map(id=>({user_id:id,age_band:13,disabled:[]})):[]));
   });
   await new Promise(done=>accounts.listen(0,'127.0.0.1',done));
   const dir=mkdtempSync(join(process.env.ONLINE_TMP||tmpdir(),'load-'));
@@ -429,8 +429,11 @@ async function underWorkers(players) {
       await start();
       crowd.churn=false;
       assert.equal((await counts()).seats,seats,'the seats survive on disk');
-      for(let i=0;i<60 && crowd.driving<players;i++) await run(clock()+1000);
-      assert.equal(crowd.driving,players,'everyone is back: '+JSON.stringify(crowd.report()));
+      // Every one of them has to have joined again. Not all in the same second: somebody is always between two drives,
+      // having come to the end of the road, and with a hundred of them that would be luck.
+      const away=()=>crowd.drivers.filter(d=>!(d.since>=disk)).length;
+      for(let i=0;i<60 && away();i++) await run(clock()+1000);
+      assert.equal(away(),0,'not everyone is back: '+JSON.stringify(crowd.report()));
       console.log(JSON.stringify({killed:true,seatsKept:seats,everyoneBackS:Math.round((clock()-disk)/1000)}));
       await run(clock()+5000);
       crowd.check();

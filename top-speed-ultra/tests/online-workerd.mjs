@@ -26,7 +26,7 @@ const accounts=createServer((req,res)=>{
     const i=/^Bearer player-(\d+)$/.exec(req.headers.authorization||'')?.[1];
     return i?say({id:id(i)}):say({},401);
   }
-  if(u.pathname==='/rest/v1/ultra_policy') return say([{age_band:13,disabled:[]}]);
+  if(u.pathname==='/rest/v1/ultra_policy') return say((u.searchParams.get('user_id').match(/[0-9a-f-]{36}/g)??[]).map(id=>({user_id:id,age_band:13,disabled:[]})));
   say([]);
 });
 await new Promise(done=>accounts.listen(0,'127.0.0.1',done));

@@ -89,27 +89,28 @@ Spending is held down by: 8 players a room, the ceiling, 30 join requests and 30
 
 [tests/online-load.mjs](../../tests/online-load.mjs) drives cars on the game's real roads: speeds up to each car's race tune, lane changes, braking, walls. Lines have 15 to 110 ms of delay each way, jitter, up to 3% lost packets sent again in order, and holds of up to 2.5 seconds. A join rush opens it and 40 more knock on a full house. Drivers drop out, go silent, come back, leave and are replaced, about once in 200 seconds each. One room restarts, then the directory, then every room at once. An honest message refused fails the run.
 
-Last run on December 22, 2026, on a busy four-core machine. The room and directory code under Node, three minutes of play each:
+Last run on December 22, 2026, 4 PM Pacific, on a busy four-core machine. The room and directory code under Node, three minutes of play each:
 
 | | 128 | 300 | 500 | 1,000 |
 | --- | --- | --- | --- | --- |
 | Rooms | 16 | 38 | 63 | 125 |
-| Messages sent in | 174,560 | 403,014 | 671,241 | 1,300,537 |
+| Messages sent in | 174,296 | 407,198 | 672,726 | 1,297,895 |
 | Honest messages refused | 0 | 0 | 0 | 0 |
-| Positions passed on, of those due | 1,097,877 of 1,097,877 | 2,475,495, all | 4,146,965, all | 7,971,220, all |
-| One room's work for each tenth of a second: median, 99th percentile | 0.10, 0.9 ms | 0.12, 0.8 ms | 0.12, 2.0 ms | 0.12, 0.5 ms |
-| One directory call: median, 99th percentile | 0.03, 0.6 ms | 0.06, 0.8 ms | 0.07, 1.6 ms | 0.10, 0.6 ms |
-| Memory for each room, beside about 41 MB for the shared road map | 0.34 MB | 0.29 MB | 0.30 MB | 0.30 MB |
-| Phone to phone, nearly all of it the assumed lines: median, 95th percentile | 182, 519 ms | 189, 519 ms | 187, 517 ms | 183, 510 ms |
-| Billed: messages, awake seconds, directory and room calls | 122,019, 2,042, 1,659 | 282,054, 4,674, 3,986 | 459,974, 7,533, 6,454 | 819,076, 13,821, 12,499 |
+| Positions passed on, of those due | 1,091,583, all | 2,524,802, all | 4,153,322, all | 7,949,732, all |
+| One room's work for each tenth of a second: median, 99th percentile | 0.15, 8.9 ms | 0.17, 6.3 ms | 0.17, 2.0 ms | 0.16, 1.4 ms |
+| One directory call: median, 99th percentile | 0.04, 7.4 ms | 0.05, 2.8 ms | 0.06, 0.9 ms | 0.09, 1.5 ms |
+| Memory for each room under Node, beside about 50 MB for the shared road map | 0.44 MB | 0.40 MB | 0.40 MB | 0.41 MB |
+| Phone to phone, nearly all of it the assumed lines: median, 95th percentile | 182, 505 ms | 181, 509 ms | 184, 514 ms | 183, 511 ms |
+| Billed: messages, awake seconds, directory and room calls | 120,005, 2,019, 1,710 | 282,035, 4,650, 3,972 | 459,058, 7,477, 6,482 | 823,604, 13,924, 12,546 |
 
 The billed figures leave out up to a minute before the restarts: a crash loses counts that were not stored yet. The cost table uses rates, not these sums. After everyone left, no seat, stored room or running clock remained in any run.
 
 Cloudflare's own runtime on this machine, in real time:
 
-- **128 players in 16 rooms, two and a half minutes: 188,700 messages in, 1,209,379 passed on, none refused.** The room added 1.2 ms at the median, 6.5 ms at the 95th percentile and 43 ms at the 99th. It took 18 ms of processor time a room each second, and 17.3 objects were billed as awake (16 rooms and the directory). The runtime was then killed: all 126 seats held at that moment came back and everyone was driving again after 26 seconds.
-- **300 players: none refused, but the wait grew to 0.6 seconds at the median.** Here every room shares one process and one thread, on a machine others were using. Cloudflare runs objects on many machines, so this is a limit of the test, and also the reason it proves nothing about delay above 128.
-- **500 players: failed here.** The wait reached 1.2 seconds at the median and 2.9 at the 95th percentile, 95 joins got an error, and 1,071 messages were refused, because messages that late break the rules on rate and distance and the three-second limit. The likely cause is that same single process, already waiting at 300; that was not proven. **So 500 and 1,000 rest on the Node runs alone.** It also shows what an overloaded server does: it puts honest drivers out. Before a step above 300, a test on Cloudflare itself is needed. 1,000 was not tried here.
+- **128 players in 16 rooms, 3.0 minutes: 222,508 messages in, 1,426,920 passed on, none refused.** The room added 1.2 ms at the median, 6.5 ms at the 95th percentile and 32 ms at the 99th. It took 19 ms of processor time a room each second, and 17.5 objects were billed as awake (16 rooms and the directory). The runtime was then killed: all 127 seats held at that moment came back and every driver had joined again after 26 seconds.
+- **Memory here: 198 MB with one room and the map, 435 MB with 16 full rooms, so 14.8 MB for each room more.** That is far above the 0.4 MB under Node, and the two do not measure the same thing. This is the whole local process: the runtime itself, eight open sockets a room with their buffers, storage, and memory not yet cleaned up. Node's figure is only what the room's own code holds after a clean-up. An object on Cloudflare may use 128 MB. How much of the 14.8 it would really hold there is not known.
+- **300 players (an earlier run the same day, before the last fixes; not repeated): none refused, but the wait grew to 0.6 seconds at the median.** Here every room shares one process and one thread, on a machine others were using. Cloudflare runs objects on many machines, so this is a limit of the test, and also the reason it proves nothing about delay above 128.
+- **500 players (the same earlier run): failed here.** The wait reached 1.2 seconds at the median and 2.9 at the 95th percentile, 95 joins got an error, and 1,071 messages were refused, because messages that late break the rules on rate and distance and the three-second limit. The likely cause is that same single process, already waiting at 300; that was not proven. **So 500 and 1,000 rest on the Node runs alone.** It also shows what an overloaded server does: it puts honest drivers out. Before a step above 300, a test on Cloudflare itself is needed. 1,000 was not tried here.
 
 What this does not prove: Cloudflare's own machines and network, real phones, real mobile lines, or a room shared between cities. Under Node, storage and sockets are stand-ins, and sending to a phone costs nothing.
 
@@ -128,7 +129,8 @@ For each step, in this order:
 
 1. Look up both price pages and put any change in `PRICE` in [cost.ts](../drive/cost.ts).
 2. Run `node --expose-gc tests/online-load.mjs --steps=<the new number>`. It has to say PASS.
-   Above 300, also run the load against a test copy on Cloudflare first. The tool cannot do that yet.
+   Above 128, measure on Cloudflare itself first: the memory of one full room (128 MB is the most an object may use, the map takes about 50 of it) and the wait a room adds.
+   Above 300, also run the load against a test copy on Cloudflare. The tool cannot do that yet.
 3. Change `ONLINE_CAP` in [wrangler.toml](wrangler.toml), deploy, and read "Room for" on the counts page. The dashboard can change it at once too, but the next deploy puts the file's number back, so change both.
 4. Raise the billing alert to twice the month expected.
 
