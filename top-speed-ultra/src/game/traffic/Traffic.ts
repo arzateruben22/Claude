@@ -13,6 +13,7 @@ import * as M from '../../preview/car-mats';
 import { clamp, rng, smoothstep } from '../util';
 import { sweptContact } from './contact';
 import { IDM } from './limits';
+import { lampShade, roadShade, wheelShade } from './shade';
 
 export interface TrafficCar {
   /** made in the distance and still coming up to its size, and the picture's time when it was first drawn (render() only) */
@@ -139,14 +140,15 @@ export class Traffic {
   private readonly barYs: number[] = [];   // and each class's own (the SUV's and the armoured truck's roofs)
   // how dark it is, for the lamps' glow (0 by day: no glow drawn; 1 at night)
   private lampNight = { value: 0 };
-  setNight(k: number) { this.lampNight.value = smoothstep(0.3, 0.8, k); }
+  private lampReal = { value: 1 };       // (0 on Retro: its lamps are its own)
+  setNight(k: number, retro = false) { this.lampNight.value = smoothstep(0.3, 0.8, k); this.lampReal.value = retro ? 0 : 1; }
 
   constructor(private net: Network, capacity = 320) {
     const wheel = wheelGeometry();
     const blinkGeo = new THREE.BoxGeometry(0.12, 0.08, 0.04);
     // the preview's clearcoat paint with flake; the instance colour gives each car its own paint
-    const bodyM = M.paint(0xffffff, 'phone', [], { key: 'traffic', flake: 0.2 });
-    const trimM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
+    const bodyM = roadShade(M.paint(0xffffff, 'phone', [], { key: 'traffic-road', flake: 0.2 }), { body: true });
+    const trimM = roadShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }));
     // the box truck's and the semi's big flat panels: painted sheet, semi-gloss, no clearcoat. The car paint mirrored
     // the low-resolution reflection probe across a 7 m flat side as blocky, speckled patches on Ultra (owner, 2026-12-15:
     // "the speckled blue stripe pattern on the truck's side"); curved car bodies hide that, flat boxes don't
@@ -155,7 +157,7 @@ export class Traffic {
     // changed frame to frame. (Off altogether the white boxes went dark grey: the probe is much of their light.)
     const panelM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.7 });
     const panelTrimM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: 0.7 });
-    const glassM = new THREE.MeshStandardMaterial({ color: 0x0c1016, metalness: 0.85, roughness: 0.06, envMapIntensity: 1.4 });
+    const glassM = roadShade(new THREE.MeshStandardMaterial({ color: 0x0c1016, metalness: 0.85, roughness: 0.06, envMapIntensity: 1.4 }), { glass: true });
     // The lamps (carModels lights()): lenses with alpha 1, their night glow with alpha 0. Blended as source +
     // destination x (1 - alpha): a lens covers what is behind it, a glow adds to it. The glow's colour is scaled by the
     // dark (uLampNight, setNight below) and its triangles are folded off the screen by day, so by day it costs nothing
@@ -163,6 +165,7 @@ export class Traffic {
     const lightM = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     lightM.onBeforeCompile = (sh) => {
       sh.uniforms.uLampNight = this.lampNight;
+      lampShade(sh, this.lampReal);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLampNight;')
         .replace('#include <color_vertex>', '#include <color_vertex>\n\tvColor.rgb *= mix( uLampNight, 1.0, color.a );')
         .replace('#include <project_vertex>', '#include <project_vertex>\n\tif ( color.a < 0.5 && uLampNight < 0.01 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );');
@@ -171,7 +174,7 @@ export class Traffic {
     // (the headlamps their own copy: the tail lights carry an instance colour and the heads don't, so one material
     // shared by both had three look its program up again at every draw, 12 a frame with the seven classes)
     const headM = lightM.clone(); headM.onBeforeCompile = lightM.onBeforeCompile; headM.customProgramCacheKey = lightM.customProgramCacheKey;
-    const wheelM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 });
+    const wheelM = wheelShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 }));
     const blinkM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.1, 0.1), toneMapped: false });
     for (const c of this.classes) {
       const cap = c.id === 'semi' || c.id === 'truck' ? Math.ceil(capacity / 3) : capacity;

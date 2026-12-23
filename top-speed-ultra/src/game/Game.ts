@@ -4753,7 +4753,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // a ramp, not a switch: the beams stay off through sunset, come up faintly through dusk and reach full at night
     this.car.setHeadlights(smoothstep(0.35, 0.8, gloom), dark);
     // (freeway pass 1: the light standards' pools on the road and the traffic's lamp glow come up with the dark)
-    this.roads.setNight(dark); this.traffic.setNight(dark);
+    this.roads.setNight(dark); this.traffic.setNight(dark, !!this.style);
     // (the max-graphics pass 2: the nearest standards as real lights where the probe runs, High and Ultra: four on
     // Ultra in full, two below it and on a phone; in the scene with the car's beams)
     this.roads.realLamps(this.lampLightCount(), this.car.beams[0]?.visible ?? false, dark, this.phys.x, this.phys.y, this.phys.z);
