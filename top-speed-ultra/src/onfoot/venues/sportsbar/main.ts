@@ -1053,7 +1053,7 @@ async function main(page: Embed, options: MountOptions) {
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
-      warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       // the look this page will hand over (its rig's yaw, the camera's convention): the step turns toward it ahead
       embed.crossing.walkView(player.yaw + Math.PI);
       lastT = now;
@@ -1148,7 +1148,7 @@ async function main(page: Embed, options: MountOptions) {
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
     if (frames) barLook.bakeStep();
-    else if (embed?.crossing) uploadAhead(renderer, scene, camera);   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
+    else if (embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     render();
     // The guard used to read pixels back at once, which waits for the GPU to finish the frame. On the first walking frame that
     // frame holds every first draw and pipeline compile: 13 s of main thread at Ultra on the suite's software GPU

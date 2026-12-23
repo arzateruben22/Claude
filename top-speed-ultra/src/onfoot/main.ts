@@ -1046,7 +1046,7 @@ async function main(page: Embed, o: MountOptions) {
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead], arrivalMaps);
-      warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       // the look this page will hand over (its rig's yaw, the camera's convention): the step turns toward it ahead
       embed.crossing.walkView(player.yaw + Math.PI);
       lastT = now;
@@ -1145,7 +1145,7 @@ async function main(page: Embed, o: MountOptions) {
     const av = available();
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
-    if (!frames && embed?.crossing) uploadAhead(renderer, scene, camera);   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
+    if (!frames && embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     render();
     frameMs = performance.now() - tf;
     if (!frames && renderer.getContext().isContextLost()) return;
