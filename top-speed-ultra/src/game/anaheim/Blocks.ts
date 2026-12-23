@@ -396,12 +396,13 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
     }
   }
   // (the canyon) a wall 4 to 12 storeys high stands where its crown would be: the palms at the kerb stay
-  if (n%2===0 || front?.wall) return;
+  if (n%2===0) return;
   const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;
   if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) return;
   // (no crown at the height of The Schefller's name between the lanes and the sign: plan.ts SIGN_VIEW)
   if (inSignView(pt.x-LOT57.x,pt.z-LOT57.z)) return;
   shadeTree(b,pt.x,pt.z,h,n);
+  if (front?.wall && front.wall.air[0]<0 && front.wall.air[1]>0) b.trees.pop();   // (its place is inside the wall: left out)
 }
 
 // Every mapped footprint has a half-diagonal under 125 m. A 160 m tile
