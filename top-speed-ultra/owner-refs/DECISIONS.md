@@ -2354,6 +2354,11 @@ anyone who has bought something?" Owner, verbatim: "Yes". This replaces "No pop-
 after a run has ended, on the results screen, never in a drive or in Free Drive; the first after a player's 5th finished run; none for anyone
 who owns Remove Ads or has bought anything; iPhone app only. Test ads until an ad network is connected and the owner says live.
 
+## 2026-12-23, 3:40 PM PT: correction, how many cases the Tempesta takes
+Told to the owner before: "about 67 cases". Too high. An Epic comes 9 % of the time and goes to an Epic the player doesn't own yet, so each
+Epic they already have makes the Tempesta likelier. On average: about 28 cases with today's four Epics, 33 once Luna is in, 39 once the OC
+Halo is in too. One player in ten needs about 56 / 66 / 77 or more. No guarantee, as decided; the odds of each tier never move.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
