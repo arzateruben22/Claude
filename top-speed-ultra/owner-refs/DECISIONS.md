@@ -2199,6 +2199,11 @@ Owner's words: "1.) yes it starts 2.) yes".
 2. Yes to a tall sign that sticks out from the wall at The Schefller's corner, so drivers can read it from far away. It changes the front of the
    building. The existing wall sign stays. Built by the Fable chat (outside of The Schefller), pictures to the owner before it goes live.
 
+## Standing go for the next update, v99 (2026-12-22, 4:39 PM PT)
+
+Owner's words: "push the next update live once it passes". So v99 goes on both links as soon as its checks pass. Pictures of the neon HUD and menus, Luna and
+The Schefller's corner sign still go to the owner, but the update doesn't wait for an answer to them. Store stays in test mode; online play stays off.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
