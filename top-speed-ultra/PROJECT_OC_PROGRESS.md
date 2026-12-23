@@ -1,5 +1,19 @@
 # Project OC: progress log
 
+## 2026-12-23, 12:33 PM PT: the OC Hypercar's door panels inside its body (branch claude/better-clothes-2026-12-22, NOT live)
+
+Pictures: `control/gfx/hyper-door-2026-12-23/` (Ultra is sold separately). The car looks the same; the two render checks now pass.
+
+- What was out: the leather panels closing the driver's door between its inside card and its painted leaf (`door-caps`,
+  `src/preview/car-doors.ts`), 1 to 4.5 cm at the edges and over the shoulder at the top corners. Drawn only with the door open, so
+  nothing showed on the shut car. They now end inside the body on the OC Hypercar and the Rovente (the same fault, not checked by the suite).
+- A narrow lip on the leaf closes what is left. It still reaches outside the body's section, seen only with the door open.
+- One review (1 defect: the lip stayed drawn after the cabin hides as you step out), one repair, taken and seen fixed in a picture.
+- Pass: `--only=render` 34 of 34, getout-doors for the OC Hypercar and the Rovente (Lot 57 and V&V), `server/drive/limits.mjs --check`,
+  online-client, online-capacity. After joining the newest `claude/pursuit-one` (the loop track): build, the two checks, limits and
+  both online tests again. The checks themselves are unchanged. The other four stock cars' doors are built as before.
+- Not run: the rest of the full suite, the OC Vespera's door in a browser, a real iPhone.
+
 ## 2026-12-23, 12:25 PM PT: v108 LIVE (traffic cars and people close up)
 
 Main 1798057506-8331, V&V 1798057509-9169; game.js and parts.js match the build by hash. Built from d2d4d8399.

@@ -48,6 +48,7 @@ export function compileVenue(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
 // here belong to the venue, never the driving scene that is about to retire.
 // Only take a slice while the door pose hasn't been reached yet. No drawing a
 // second frame behind the car, and no waiting beyond one budgeted slice.
+const SHEETS = 40 * 1024 * 1024;
 export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
   mats: { asphalt: THREE.MeshStandardMaterial; concrete: THREE.MeshStandardMaterial },
   post?: () => EffectComposer | null, more: (() => void)[] = [],
@@ -61,6 +62,28 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     room -= bytes;
     queue.add(t);
   }
+  // (2026-12-23) The venue's own drawn sheets (a 2D canvas: its pixels are read back and turned over on this thread, 37 ms
+  // for V&V's 2048 x 1396 signs on the suite's machine), one a tick while the car stands parked: all at once they were
+  // 90 of the 200 ms of the first walking frame at V&V on Ultra. The largest first, up to SHEETS bytes: the parked drive
+  // is about 218 MB there and the walk's own peak 286, so with them the parked drive stays under that peak
+  // (tests/venue-step-memory.mjs). Data textures cost a fifth of a millisecond and wait for the walk, as before.
+  let sheets: THREE.Texture[] | null = null;
+  const nextSheet = () => {
+    if (!sheets) {
+      const found = new Map<THREE.Texture, number>();
+      scene.traverseVisible((o) => {
+        const m = (o as THREE.Mesh).material;
+        for (const mt of m ? (Array.isArray(m) ? m : [m]) : []) for (const v of Object.values(mt)) {
+          const t = v as THREE.Texture | null;
+          if (!t?.isTexture || queue.has(t) || !(t.image instanceof HTMLCanvasElement) || t.version < 1) continue;
+          found.set(t, t.image.width * t.image.height * 4 * (t.generateMipmaps ? 4 / 3 : 1));
+        }
+      });
+      let left = SHEETS;
+      sheets = [...found].sort((a, b) => b[1] - a[1]).filter(([, bytes]) => bytes <= left && (left -= bytes, true)).map(([t]) => t).reverse();
+    }
+    return sheets.pop();
+  };
   let shadows = renderer.shadowMap.enabled;
   let swept = false;
   const depth: THREE.Material[] = [];
@@ -114,6 +137,12 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
       catch (error) { queue.clear(); console.warn('Lot upload deferred to first draw', error); }
       return true;
     }
+    const sheet = nextSheet();
+    if (sheet) {
+      try { renderer.initTexture(sheet); }
+      catch (error) { sheets = []; console.warn('Lot upload deferred to first draw', error); }
+      return true;
+    }
     return false;
   };
   return {
@@ -139,7 +168,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
       for (const m of depth.splice(0)) m.dispose();
       for (const o of standIns.splice(0)) (o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).dispose();
       more.length = 0;
-      queue.clear();
+      queue.clear(); sheets = [];
     },
   };
 }
