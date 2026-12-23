@@ -73,7 +73,9 @@ export class HeatSky {
     if (this.ribbonWas > 0) {
       const r = this.ribbonWas, n = r * (0.35 + 0.65 * day);
       fog.color.lerp(this.t.setRGB(0.035, 0.011, 0.062), r * 0.9); (scene.background as THREE.Color).copy(fog.color);
-      e.sun.intensity *= 1 - 0.8 * n; e.hemi.intensity *= 1 + r * (0.9 * (1 - day) - 0.5 * day); e.hemi.color.lerp(this.t.setRGB(0.95, 0.62, 0.8), r * 0.5);      // (by night the ribbon's own light is on the car) e.sun.color.lerp(this.t.setRGB(1, 0.78, 0.5), r * 0.5);
+      // (by night the ribbon's own light is on the car: more of the sky's light, and warmer)
+      e.sun.intensity *= 1 - 0.8 * n + 1.6 * r * (1 - day); e.sun.color.lerp(this.t.setRGB(1, 0.78, 0.5), r * 0.5);
+      e.hemi.intensity *= 1 + r * (3.2 * (1 - day) - 0.5 * day); e.hemi.color.lerp(this.t.setRGB(0.95, 0.62, 0.8), r * 0.5);
       (e.mountains.material as THREE.MeshBasicMaterial).color.lerp(fog.color, 0.8 * r); (e.clouds.material as THREE.MeshBasicMaterial).color.multiplyScalar(1 - 0.7 * r);
     }
   }

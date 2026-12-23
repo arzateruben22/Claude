@@ -113,7 +113,7 @@ export class LoopTrack {
   }
   private gone(why: string) { this.mode = 'gone'; this.gems.drop(); this.chosen = false; const g = this.log[this.log.length - 1]; if (g) g.end = why; this.on('miss', 0); }
 
-  private bendy(p: Path, a: number, b: number) { for (let s = a; s <= b; s += 20) if (Math.abs(p.heading(s + 14) - p.heading(s - 14)) / 28 > A.bend) return true; return false; }
+  private bendy(p: Path, a: number, b: number, most: number = A.bend) { for (let s = a; s <= b; s += 20) if (Math.abs(p.heading(s + 14) - p.heading(s - 14)) / 28 > most) return true; return false; }
   private place(v: PlayerView, w: LoopWorld) {
     const p = v.path, X = w.X, W = this.why, S = this.laid!.shape;
     if (!p.main || p.id < 0 || p.lanes < A.lanes || p.lanes > A.most || v.v < 30) { W.road++; return false; }
@@ -129,7 +129,7 @@ export class LoopTrack {
       for (let more = 0; more <= LOOP.shape.cruise; more += A.along) {
         const s1 = s0 + S.long + more;
         if (s1 + d1 > p.end) break;
-        if (Math.abs(p.heading(s1) - p.heading(s0)) > A.turn || this.bendy(p, s1 + d0, s1 + A.straight)) { W.turn++; continue; }
+        if (Math.abs(p.heading(s1) - p.heading(s0)) > A.turn || this.bendy(p, s1 + d0, s1) || this.bendy(p, s1, s1 + A.straight, A.after)) { W.turn++; continue; }
         if (!w.open(p, s1 + q0, d, q1 - q0)) { W.over++; continue; }
         if (!cleanStretch(w.net, p, s1 + d0, d1 - d0)) { W.clean++; continue; }
         // (nothing of the chase's own may be in its way: no wave, no spikes near the foot, no jets, no golden run, no lost tyres)

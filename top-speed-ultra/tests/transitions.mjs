@@ -61,6 +61,28 @@ try {
       }
       g.placeCar = place; g.ev.loading = loading; pilot.over = g.over;
     }
+    // The Golden Ribbon: up from the freeway, round, and the dive back into the chase, in the same unbroken drive: no pause, no
+    // loading screen, nothing put anywhere, and no step of the car longer than its speed makes it, in all three directions.
+    const ribbon = { taken: 0, back: 0, jump: 0, stops: 0, placed: 0, secs: 0, top: 0 };
+    {
+      const place = g.placeCar, loading = g.ev.loading, p = g.phys, rules = g.chase.rules, was = { waves: rules.waves, spikes: rules.spikes, jets: rules.jets };
+      rules.waves = rules.spikes = rules.jets = false;                                                // (the lane follower knows no way round a roadblock)
+      g.drops.ring.on = false; g.chase.setHeat(5); g.pur.heat = 5; g.pur.free = 99; g.fastForward(6, {}, 70);
+      g.placeCar = function (...a) { ribbon.placed++; return place.apply(this, a); };
+      g.ev.loading = (...a) => { ribbon.stops++; return loading(...a); };
+      ribbon.came = g.loopNow(480); const y0 = p.y, clock = g.pur.t; g.apLane = g.loop.log.at(-1)?.lane ?? 1;
+      for (let k = 0, after = 0; k < 120 * 70 && !g.over; k++) {
+        const x = p.x, y = p.y, z = p.z, up = g.loop.riding;
+        if (up) g.simulate(1 / 120); else g.fastForward(1 / 120 - 1e-7, {}, 70);
+        if (g.loop.riding && !up) { ribbon.taken++; ribbon.t0 = g.pur.t; }
+        if (up && !g.loop.riding) { ribbon.back++; ribbon.clock = g.pur.t - ribbon.t0; ribbon.off = Math.abs(p.d - g.path.laneCenter(g.apLane)); ribbon.heat = g.pur.heat; }
+        if (g.loop.riding) { ribbon.secs += 1 / 120; ribbon.top = Math.max(ribbon.top, p.y - y0); }
+        if (g.paused) ribbon.stops++;
+        ribbon.jump = Math.max(ribbon.jump, Math.hypot(p.x - x, p.y - y, p.z - z) * 120 / Math.max(1, p.vx));
+        if (ribbon.back && ++after > 120) break;
+      }
+      ribbon.end = g.loop.log.at(-1)?.end; g.placeCar = place; g.ev.loading = loading; Object.assign(rules, was); ribbon.over = g.over; g.drops.ring.on = true;
+    }
     // An immediate mode change during the 1.2 s result transition must
     // never deliver the previous run's card over a live Free Drive.
     const cards = [], over = g.ev.over;
@@ -189,7 +211,7 @@ try {
     g.leaveCity();
     g.enterPath(g.findMain('I-5 North'), 100, 0);
     g.profile.add = add;
-    return { pilot,tagCase,stashCase,counts,refused,travel,strip,contact, clean, cards, entered, local, logged, guided, grants, returned: !g.inAnaheim };
+    return { pilot,ribbon,tagCase,stashCase,counts,refused,travel,strip,contact, clean, cards, entered, local, logged, guided, grants, returned: !g.inAnaheim };
   },{width,quality,style});
   const dir=process.env.PARK_OUT || 'tests/out/drive-'+quality+'-'+width;
   mkdirSync(dir,{recursive:true});writeFileSync(dir+'/navigation.jpg',Buffer.from(strip,'base64'));
@@ -201,6 +223,8 @@ try {
   assert.equal(info.refused.length,2);
   assert.deepEqual([info.pilot.taken, info.pilot.back, info.pilot.stops, info.pilot.placed, info.pilot.over], [1, 1, 0, 0, false], 'the Autopilot takes the wheel and gives it back in one drive');
   assert.ok(info.pilot.jump < 1.2 && info.pilot.secs >= 9.9 && info.pilot.secs < 11.6, 'no jump from one step to the next, for its ten seconds');
+  assert.deepEqual([info.ribbon.came, info.ribbon.taken, info.ribbon.back, info.ribbon.end, info.ribbon.stops, info.ribbon.placed, info.ribbon.over, info.ribbon.heat], [true, 1, 1, 'landed', 0, 0, false, 5], 'the Golden Ribbon takes the car up and brings it back in one drive, still at Heat 5');
+  assert.ok(info.ribbon.jump < 1.2 && info.ribbon.secs > 26 && info.ribbon.secs < 40 && info.ribbon.top > 150 && info.ribbon.off < 1.2 && Math.abs(info.ribbon.clock) < 0.02, 'no jump from one step to the next, up, round and down; the lane it left; the chase clock waited');
   assert.equal(info.contact, 0, 'contact must invalidate the pass in this tick');
   assert.equal(info.clean, 1, 'a clean car can score exactly once');
   assert.deepEqual(info.cards, [], 'a delayed end card belongs to its own run');

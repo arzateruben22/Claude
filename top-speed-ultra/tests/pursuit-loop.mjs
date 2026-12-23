@@ -67,12 +67,12 @@ if (ONLY.includes('rides')) {
     if (!Q.riding) { skipped++; if (WHY) console.log(i, 'not taken', Q.log.at(-1), g.why, p.d.toFixed(1), G.d.toFixed(1)); if (ONE >= 0) break; continue; }
     done++; sum.places.add(road.label + ' ' + Math.round(G.s0 / 100));
     const at = { x: p.x, y: p.y, z: p.z, v: p.vx, t: g.pur.t, held: b0.held, score: g.score, dist: g.distance }, was0 = touches;
-    const wander = i % 2 === 1; let steer = 0, st = 0, n = 0, last = null, jump = 0, turn = 0, roll = 0, block = '';
+    const wander = i % 2 === 1; let steer = 0, st = 0, n = 0, last = null, jump = 0, turn = 0, turnAt = 0, roll = 0, block = '';
     const look = () => { // the car's body as it is drawn: how far it moved against its speed, and how far it turned, step to step
-      g.car.root.rotation.set(0, p.psi + Math.PI, 0); Q.pose(1, root);
+      root.rotation.set(Math.atan(p.slope), p.psi + Math.PI, 0); Q.pose(1, root);
       fwd.set(0, 0, -1).applyQuaternion(root.quaternion); up.set(0, 1, 0).applyQuaternion(root.quaternion);
       const X = root.position.x + M.ORIGIN.x, Y = Q.riding ? root.position.y : p.y, Z = root.position.z + M.ORIGIN.z, x = Q.riding ? X : p.x, y = Y, z = Q.riding ? Z : p.z;
-      if (last) { const d = Math.hypot(x - last.x, y - last.y, z - last.z); jump = Math.max(jump, d - Math.max(last.v, p.vx, 1) * DT * 1.02); turn = Math.max(turn, fwd.angleTo(fw) / DT); roll = Math.max(roll, up.angleTo(uw) / DT); }
+      if (last) { const d = Math.hypot(x - last.x, y - last.y, z - last.z); jump = Math.max(jump, d - Math.max(last.v, p.vx, 1) * DT * 1.02); { const q = fwd.angleTo(fw) / DT; if (q > turn) { turn = q; turnAt = Q.l; } } roll = Math.max(roll, up.angleTo(uw) / DT); }
       last = { x, y, z, v: Math.max(p.vx, Q.v) }; fw.copy(fwd); uw.copy(up);
     };
     look();
@@ -87,20 +87,20 @@ if (ONLY.includes('rides')) {
     const g1 = Q.log.at(-1), secs = n * DT, clear = Math.min(...T.cars.filter((c) => c.path === g.path && c.s > p.s - 3 && Math.abs(c.d - p.d) < 2.1).map((c) => c.s - p.s), 999), rel = Math.abs(wrap(p.psi - g.path.heading(p.s)));
     const offLane = Math.abs(p.d - G.d), landV = p.vx, clock = g.pur.t - at.t, h5 = g.pur.heat === 5;
     // and driven on for three seconds by the lane follower: still going, still nothing touched
-    g.apLane = g1.lane; const hit0 = touches; let j2 = 0; { let q = { x: p.x, z: p.z }; for (let q2 = 0; q2 < 360 && !g.over; q2++) { g.fastForward(DT, {}, 70); j2 = Math.max(j2, Math.hypot(p.x - q.x, p.z - q.z) - p.vx * DT * 1.05); q = { x: p.x, z: p.z }; } }
+    g.apLane = g1.lane; const hit0 = touches; let j2 = 0, afterT = ''; { let q = { x: p.x, z: p.z }; for (let q2 = 0; q2 < 360 && !g.over; q2++) { g.fastForward(DT, {}, 70); if (g.over) { const c = T.cars.filter((c) => c.path === g.path).sort((a, b) => Math.abs(a.s - p.s) - Math.abs(b.s - p.s))[0]; afterT = `${(q2 * DT).toFixed(2)} s at ${(p.vx * MPH).toFixed(0)} mph, d ${p.d.toFixed(1)}, lane's ${G.d.toFixed(1)}; ${c?.cop ? 'unit' : 'car'} v ${c?.v.toFixed(0)} d ${c?.d.toFixed(1)} lane ${c?.lane} of ${g.path.lanes} t ${c?.t.toFixed(2)} lean ${(c?.leanBy ?? 0).toFixed(1)}`; } j2 = Math.max(j2, Math.hypot(p.x - q.x, p.z - q.z) - p.vx * DT * 1.05); q = { x: p.x, z: p.z }; } }
     const over = g.over, after = touches - hit0; g.chase.rules.waves = true; let unit = -1; for (let s = 3; s < 14 && !g.over && unit < 0; s += 0.25) { if (g.traffic.cops.some((c) => c.path === g.path && Math.abs(c.s - p.s) < 160)) unit = s; else g.fastForward(0.25, {}, 60); }
     const why = [];
     if (g1.end !== 'landed') why.push('ended ' + g1.end);
     if (secs < 26 || secs > 40) why.push('secs ' + secs.toFixed(1));
     if (Math.max(...J) > 0.05) why.push('jump ' + J.map((x) => x.toFixed(3)));
-    if (turn > 2.2 || roll > 2.4) why.push(`turned ${(turn * 57.3).toFixed(0)} rolled ${(roll * 57.3).toFixed(0)} deg/s`);
+    if (turn > 2.2 || roll > 2.4) why.push(`turned ${(turn * 57.3).toFixed(0)} rolled ${(roll * 57.3).toFixed(0)} deg/s, ${turnAt.toFixed(0)} of ${G.length.toFixed(0)} m`);
     if (block) why.push('in the way: ' + block);
     if (touches - was0 - after > 0) why.push('touched');
     if (offLane > 0.6 || rel > 0.02) why.push(`off the lane ${offLane.toFixed(2)} ${rel.toFixed(3)}`);
     if (clear < landV * 1.2) why.push('car ' + clear.toFixed(0) + ' m ahead');
     if (Math.abs(clock) > 0.02 || !h5) why.push('clock ' + clock.toFixed(2) + ' heat ' + g.pur.heat);
     if (j2 > 0.05) why.push('jump after ' + j2.toFixed(3));
-    if (after || over) why.push('after: ' + (g.why || 'touched'));
+    if (after || over) why.push(`after: ${g.why || 'touched'} ${afterT}`);
     if (unit < 0) why.push('no unit within 14 s');
     if (g1.laid !== 40) why.push('laid ' + g1.laid);
     const claim = purse.claims.at(-1); if (g1.gold && (!claim || claim.from !== 'ride' || claim.gems !== g1.gold)) why.push('claim ' + JSON.stringify(claim));

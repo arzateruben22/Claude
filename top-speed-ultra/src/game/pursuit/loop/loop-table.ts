@@ -20,7 +20,7 @@ export const LOOP = {
     bend: 1 / 750,                         // 1/m: the tightest bend the foot and the landing may stand in,
     turn: 75 * D,                          // and how far the road may have turned between them
     foot: [-30, 330], down: [-360, 620],   // m round the foot and the landing in which the road is its own and runs on
-    straight: 210,                         // m after the landing in which it is straight as well
+    straight: 430, after: 1 / 1600,        // m after the landing in which it bends no more than this: you come down fast
     over: [[-10, 200], [-370, 25]],        // m round each in which nothing stands over it (a gantry, a bridge): from there on it is higher
     along: 40,                             // m between two places it tries
     lull: 18, rest: 8, spikes: 230,         // s the chase starts nothing new while it looks for its place, and s it goes on as ever after that; m free of spikes before the foot
