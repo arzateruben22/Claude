@@ -6,6 +6,11 @@ The session that ends updates it. Inside a session, workflow scripts route agent
 model: routine work to `opus`, hard reasoning to `fable`.
 
 
+## The long Anaheim streets at night, and phone memory · December 22, 2026 · 6:53 PM PT · built, tested, waiting to be joined
+
+Branch `claude/better-clothes-2026-12-22` (the ten streets joined in). Lit shops, signs and gates on La Palma, Euclid, Brookhurst and Ball; the lot's P sign; worst
+venue step 280.6 of 296 MiB. Results in `PROJECT_OC_PROGRESS.md`. Left: the shops along the middle of Ball (mapped buildings) are as before. No live link updated, no PR.
+
 ## The Schefller's corner sign · December 22, 2026 · ~5:30 PM PT · built, tested, waiting to be joined
 
 Owner said yes ("2.) yes", `owner-refs/DECISIONS.md` on `claude/pursuit-one`). Branch
