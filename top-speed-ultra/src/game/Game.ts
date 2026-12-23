@@ -164,7 +164,7 @@ const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 
 // are back over the pace or clear of the unit. Before, it took being under 30 mph with a unit within 15 m, which
 // hardly ever happened. The first BUST_GRACE seconds of a run are free: the run starts from a standstill.)
 const BUST_S = 3, BUST_GRACE = 8;
-export const PACE_MPH = [0, 60, 60, 70, 80, 90];   // the speed to hold with a unit on you at each heat (index: the heat)
+export const PACE_MPH = CHASE.pace;   // the speed to hold with a unit on you at each heat (index: the heat)
 // The minimum speed (owner's Sunday list, 2026-12-17: "with every heat level, you have to keep a minimum speed limit and
 // it gets higher with every heat level"; the numbers are the owner's, ~6:36 PM PT, not to be changed without him): the
 // floor shows on the speedometer and the heat rail; under it for longer than the heat's grace, the Busted meter fills
