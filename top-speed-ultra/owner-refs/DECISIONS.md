@@ -2293,6 +2293,11 @@ Owner's answers, verbatim: "1.) yes" / "2.) both" / "3.) provide images".
   Its price and odds are not decided.
 - **Luna and Chad's hands:** not approved yet; the owner asked for pictures. Autopilot's points: not answered, so they stay as they are (they count).
 
+## 2026-12-23, just after: the thumbs
+Owner, verbatim, on the hand pictures: "Both thumbs need to be fixed". Our reading, from `owner-refs/images/hands-2026-12-23/thumbs-to-fix.jpg`:
+Luna's and Chad's thumbs stand straight up off the rim like pegs, short and thick with a flat square nail, and do not hold the wheel. They must
+wrap round the rim with a natural bend. The standing hands' thumbs are checked too. New pictures go to the owner; Luna does not go live before.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
