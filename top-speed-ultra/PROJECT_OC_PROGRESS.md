@@ -1,5 +1,19 @@
 # Project OC: progress log
 
+## 2026-12-23, 7:47 AM PT: v105 live on both links: neon in the cabin and on the side streets, shop fronts by day
+
+Code bf8a84e05 (main 1798040818-fda2, Vega & Vinnie's direct 1798040820-34e2). Two branches joined, no conflicts:
+`claude/neon-pass5-2026-12-23` (0e93cea9) and `claude/better-clothes-2026-12-22` (1688f4e35); their own entries hold the details.
+
+- Release build, all pass: boot + venues 48/48, pursuit + store + cops-robbers 57/57, anaheim-neon (whole), cabin-neon,
+  anaheim-frontage, transitions, venue-memory at V&V (3 trips), getout-doors Rovente, getout-abort, menu-layers at both sizes,
+  vv-title, both three-file pages open.
+- Known: getout-doors with the Rossini GT at V&V on Ultra changes the picture by 10.1 and 9.7 against 9 (v104 9.9 and 9.5);
+  anaheim-street's wall-edge ratio, as before the neon. Reported by the Pursuit chat, unproven cause: about 40 shader programs
+  are made while driving an ordinary Pursuit run on Ultra (a possible stutter); that chat has the job.
+- Triangles are nearly used up: Retro +14.8 of 15 %, Ultra +43.7 of 45 %. V&V by day 286 to 287 of 296 MB.
+- Not run: the full suite, a real iPhone.
+
 ## 2026-12-23, 6:59 AM PT: shaded shop fronts by day, V&V's hedge and lot (branch claude/better-clothes-2026-12-22, NOT live)
 
 Code 34fa86670, on v104. Pictures: `control/gfx/day-shade-2026-12-23/` (Ultra is sold separately).

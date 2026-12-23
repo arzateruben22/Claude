@@ -9,16 +9,17 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## Where things stand · December 23, 2026, 4:50 AM PT
+## Where things stand · December 23, 2026, 7:50 AM PT
 
-Live: v104 (neon Anaheim v102, Autopilot and gems v103, car doors v104). `claude/pursuit-one` holds all of it.
-**Waiting on the owner, nothing merges before the answer:** the neon look; Luna's pictures (`claude/luna-2026-12-22`, tested on v101,
-not yet joined with neon); the loop track's pictures (`claude/pursuit-show-2026-12-22`, also needs its Ultra hitch measured and a review);
-whether Autopilot's points count toward the best score (they do now).
-**Small fixes next:** the GT's door against a close car, the Rovente's chase camera on Drive on, the door card after a graphics
-change on foot, anaheim-neon's LED board held still, the Rossini GT's swap picture at V&V on Ultra (10 against 9, also in v104).
-**Ready to merge:** V&V's hedge and lot and the shaded shop fronts by day (`claude/better-clothes-2026-12-22`, code 34fa86670). Left from
-that pass: Disney Way and Chapman by day, V&V's dark pines.
+Live: v105 (neon cabin and side streets, shop fronts by day, V&V's hedge and lot). `claude/pursuit-one` holds all of it.
+**Approved by the owner this morning:** the neon look; Luna, after realistic hands with gold and diamond rings; Chad's realistic
+hands and diamond watch (`claude/luna-2026-12-22`, in work). ChatGPT's stadium and sign (PR #63) are already in the game.
+**Waiting on the owner:** the loop track (`claude/pursuit-loop-2026-12-23`, in review); whether Autopilot's points count toward the
+best score (they do now).
+**In work:** OC Halo, then OC Monarch (`claude/halo-2026-12-23`); door polish (`claude/doors-polish-2026-12-23`: the swap's background,
+the GT's door, the Rovente's chase camera, the door card); Disney Way and Chapman by day, V&V's dark pines
+(`claude/better-clothes-2026-12-22`); the Ultra stutter in Pursuit (Pursuit chat).
+**Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
 ## Neon pass 5: tested, ready to merge · December 23, 2026 · `claude/neon-pass5-2026-12-23`
 
