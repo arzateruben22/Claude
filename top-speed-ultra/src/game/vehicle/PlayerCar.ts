@@ -757,11 +757,13 @@ export class PlayerCar {
    *  cabin, then the share the world leaves (1 in the open, 0 under a bridge's deck), for the tests */
   get sunShade() { return [...Array.from(this.sunCab, (v) => Math.round(v * 100) / 100), Math.round(this.sunWorld * 100) / 100]; }
 
+  /** the painted pool's share: less on a wet city street, which throws the light forward, away from the driver (Game) */
+  poolShare = 1;
   // on: the beams' level (0 by day, 1 at night); dark: how dark it is, so the painted pool keeps a lower level when
   // the lamps come on for rain or fog by day
   setHeadlights(on: number, dark = 1) {
     for (const b of this.beams) { b.visible = on > 0.02; b.intensity = on * 70; }
-    this.pool.visible = on > 0.02; (this.pool.material as THREE.MeshBasicMaterial).opacity = on * lerp(0.35, 1, clamp(dark, 0, 1));
+    this.pool.visible = on > 0.02; (this.pool.material as THREE.MeshBasicMaterial).opacity = on * lerp(0.35, 1, clamp(dark, 0, 1)) * this.poolShare;
     const lamp = this.mats.lamp as THREE.MeshPhysicalMaterial | undefined;
     if (lamp) lamp.emissiveIntensity = 2.4 + on * 3;
     this.lampsOn = on;

@@ -191,10 +191,10 @@ if (ONLY.includes('pay')) {
   function browser(now) {
     const store = new Map(), tabs = [], queue = new Map(), clock = { now };
     const locks = { request(name, fn) { const run = (queue.get(name) ?? Promise.resolve()).then(fn); queue.set(name, run.catch(() => {})); return run; } };
-    const B = { store, clock, ledger: () => JSON.parse(store.get(KEY) ?? 'null'), rides: () => (B.ledger()?.history ?? []).filter((e) => e.label === 'Found on the loop track').map((e) => e.gems) };
+    const B = { store, clock, ledger: () => JSON.parse(store.get(KEY) ?? 'null'), box: () => [...store.keys()].filter((k) => k.startsWith('tsu.finds.')).length, rides: () => (B.ledger()?.history ?? []).filter((e) => e.label === 'Found on the loop track').map((e) => e.gems) };
     B.open = async () => {
       const window = new EventTarget(), mod = {}, tab = { window, cash: 0, closed: false };
-      const localStorage = { getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k), setItem: (k, v) => { store.set(k, String(v)); for (const t of tabs) if (t !== tab && !t.closed) { const e = new Event('storage'); e.key = k; t.window.dispatchEvent(e); } } };
+      const localStorage = { get length() { return store.size; }, key: (i) => [...store.keys()][i] ?? null, getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k), setItem: (k, v) => { store.set(k, String(v)); for (const t of tabs) if (t !== tab && !t.closed) { const e = new Event('storage'); e.key = k; t.window.dispatchEvent(e); } } };
       class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(clock.now); } static now() { return clock.now; } }
       new Function('module', 'window', 'localStorage', 'navigator', 'Date', js.text)(mod, window, localStorage, { locks }, Clock);
       const W = mod.exports; tab.finds = new W.Finds(localStorage, (c, done) => W.found(c, (n) => { if (!tab.closed) done(n); }), W.findsLeft, (n) => { tab.cash += n; });
@@ -239,11 +239,11 @@ if (ONLY.includes('pay')) {
     check('two rides at once: one is paid, the other turns to cash', [B.rides(), a.cash + b.cash], [[40], 400]);
   }
   { // the page goes away in the middle: for good
-    const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); const had = a.loop.gold; a.loop.save(); a.loop.save(); await tick(); check('put by, not written', [B.rides(), JSON.parse(B.store.get('tsu.finds')).length], [[], 1]);
-    a.closed = true; await B.open(); check('the next page writes it', [B.rides(), B.store.get('tsu.finds')], [[had], '[]']); await B.open(); check('once', B.rides(), [had]);
+    const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); const had = a.loop.gold; a.loop.save(); a.loop.save(); await tick(); check('put by, not written', [B.rides(), B.box()], [[], 1]);
+    a.closed = true; await B.open(); check('the next page writes it', [B.rides(), B.box()], [[had], 0]); await B.open(); check('once', B.rides(), [had]);
   }
   { // it only went to the background, and the ride goes on
-    const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); a.loop.save(); a.ride(); await tick(); check('the whole ride, once', [B.rides(), B.store.get('tsu.finds'), a.cash], [[40], '[]', 0]);
+    const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); a.loop.save(); a.ride(); await tick(); check('the whole ride, once', [B.rides(), B.box(), a.cash], [[40], 0, 0]);
   }
   { // it went to the background, another tab opened and wrote it, and then the ride went on
     const B = browser(NOON), a = await B.open(); a.run(); a.mount(); a.ride(16); const had = a.loop.gold; a.loop.save(); await B.open(); await tick(); check('written by the other', B.rides(), [had]); a.ride(); await tick();

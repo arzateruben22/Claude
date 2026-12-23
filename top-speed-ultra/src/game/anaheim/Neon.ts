@@ -7,10 +7,11 @@
 // person or business, no theme-park marks, not the sponsors whose OK is pending. The game's own brands (OC Ultra,
 // Rossini, Tempesta, Folata) where they fit; not the Vela E while the owner hasn't decided whether it is visible
 // (DECISIONS.md, Open). tests/anaheim-neon.mjs checks the list against a deny-list.
+import { MIRROR_OUT, MIRROR_PARS, mirrorUniforms } from './Mirror';
 import * as THREE from 'three';
 
 export const NEON = {
-  cyan: 0x00e5ff, magenta: 0xff2bd6, purple: 0x9a4dff, amber: 0xffa733, mint: 0x5cf2d0, ice: 0x8bd6ff, red: 0xff3044,
+  cyan: 0x00e5ff, magenta: 0xff2bd6, purple: 0x9a4dff, amber: 0xffa733, mint: 0x1cecb8, ice: 0x3fb6ff, red: 0xff3044,
 } as const;
 
 // Kinds of cell on the atlas: a fascia (256 x 64), a blade (64 x 256, letters stacked), a board (256 x 128).
@@ -270,6 +271,15 @@ export const SIGN_CAP = 1600, STREAK_CAP = 1024;
 const NAME_POOL = [...Array(23).keys(), ...Array(12).keys()].map((k, i) => i < 23 ? FASCIA0 + k : NAMES20 + k).filter(c => c !== 3 && c !== 4 && c !== 21);
 const HOLO_POOL = [BOARD0 + 5, BOARD0 + 6, BOARD0 + 7];
 export const NAME_GAP = 150;
+/** (pass 4, step 3) a name for a new sign at (x, z): the wanted one, or the next that stands nowhere within 150 m of it in
+ * this tile; when every name is taken, a plain strip (OPEN 24 HOURS, ABIERTO, OPEN LATE) no nearer than 40 m; or none */
+export function freeName(signs:NeonSign[], x:number, z:number, want:number) {
+  const taken = (c:number, gap:number) => signs.some(s => s.cell === c && Math.hypot(s.x - x, s.z - z) < gap);
+  const i = Math.max(0, NAME_POOL.indexOf(want));
+  for (let j = 0; j < NAME_POOL.length; j++) { const c = NAME_POOL[(i + j * 7) % NAME_POOL.length]; if (!taken(c, NAME_GAP)) return c; }
+  for (const c of [29, 28, 26]) if (!taken(c, 40)) return c;
+  return -1;
+}
 export function spreadNames(signs:NeonSign[]) {
   const placed:{ x:number; z:number; cell:number }[] = [];
   const near = (s:NeonSign, cell:number) => placed.some(p => p.cell === cell && Math.hypot(p.x - s.x, p.z - s.z) < NAME_GAP && Math.hypot(p.x - s.x, p.z - s.z) > 1);
@@ -339,9 +349,9 @@ export class NeonSigns {
     mat.userData.retroKeepMap = true;     // (Retro keeps this material as it is: its flat look is the shader's own, signRetro)
     mat.onBeforeCompile = shader => {
       shader.uniforms.signDuskK = dusk; shader.uniforms.signClock = clock; shader.uniforms.signMotion = motion;
-      shader.uniforms.signRetro = retro;
+      shader.uniforms.signRetro = retro; mirrorUniforms(shader);
       shader.vertexShader = SIGN_VERT + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSignAnim = signAnim; vSignCell = signCell; vSignCol = signCol; vSignCol2 = signCol2;');
-      shader.fragmentShader = SIGN_FRAG + shader.fragmentShader.replace('#include <map_fragment>', `
+      shader.fragmentShader = MIRROR_PARS + SIGN_FRAG + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>' + MIRROR_OUT).replace('#include <map_fragment>', `
         // signAnim: kind (0 steady, 1 flicker, 2 blinking arrow, 3 scroll), phase, format (0 name, 1 board, 2 holo,
         // 3 video wall), the video programme. signCell: the cell's u0, v0, width, height. signCol/2: colours, and the
         // sign's own width and height in metres in their fourth components.
@@ -442,8 +452,16 @@ export class NeonSigns {
           }
           // letters as coloured paint on the dark panel by day; the tube, its core and its halo from dusk
           signPaint = mix(panel + frame * frameCol * 0.45, tubeCol * 0.95, fill);
+          // (pass 4, step 4) by day the face is print, not a dark box: one in three white on its colour, one in three its
+          // colour on ivory, one in three its colour on a deep ground; a hologram stays glass. Retro prints the first two.
+          float dayFace = (1. - signDuskK) * step(fmt, 1.5), pk = fract(vSignAnim.y * 7.13 + cA.r * 3.1 + cB.b * 5.7);
+          float lumA = dot(cA, vec3(0.2126, 0.7152, 0.0722));
+          vec3 ink = cA * min(1., 0.24 / max(lumA, 0.05)), ground_ = pk < 0.40 ? ink : pk < 0.72 ? vec3(0.80, 0.76, 0.67) : ink * 0.16 + 0.012;
+          vec3 type_ = pk < 0.40 ? vec3(0.95, 0.93, 0.88) : pk < 0.72 ? ink * 0.62 : mix(cA, vec3(1.), 0.12);
+          vec3 print_ = mix(mix(ground_, type_, frame * 0.8) * (0.90 + 0.16 * cuv.y), type_, fill);
+          signPaint = mix(signPaint, print_, dayFace);
           diffuseColor.rgb *= signPaint;
-          signLight += tubeCol * (fill * 1.9 + halo * (0.55 + 0.35 * signDuskK)) * signOn + vec3(1.) * hot * 1.1 * signOn
+          signLight += tubeCol * (fill * 1.9 + halo * (0.55 + 0.35 * signDuskK)) * signOn + mix(vec3(1.), tubeCol, 0.5) * hot * 0.95 * signOn
             + frame * frameCol * frameK + inner * tubeCol * 0.035;
         }
         // Retro: after dark the panel is the dark the letters glow on, not a surface the night ambient lights up.
@@ -452,9 +470,11 @@ export class NeonSigns {
         // a third); the light from dusk. Retro's tone map turns anything brighter to white: flat, saturated letters.
         float signDay = fmt > 2.5 ? 0.35 : 0.05;
         if (signRetro > 0.5) totalEmissiveRadiance += (fmt > 2.5 ? signLight * 0.5 : tubeCol * (fill * signOn + frame * 0.5) * 0.55) * max(signDay, signDuskK);
-        else totalEmissiveRadiance += signLight * max(signDay, signDuskK);`);
+        else totalEmissiveRadiance += signLight * max(fmt > 2.5 ? 0.6 : fmt > 1.5 ? 0.35 : signDay, signDuskK);
+        // (a printed face is a lightbox: a little of its own light by day too)
+        if (fmt < 1.5) totalEmissiveRadiance += diffuseColor.rgb * 0.30 * (1. - signDuskK);`);
     };
-    mat.customProgramCacheKey = () => 'anaheim-neon-signs-2';
+    mat.customProgramCacheKey = () => 'anaheim-neon-signs-4';
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
     this.mesh.frustumCulled = false;
     this.mesh.name = 'anaheim-neon-signs';
@@ -520,7 +540,7 @@ export class NeonSigns {
           if (stepped > 0.5) {
             // (repair: Retro's bar is ordered-dithered into its three steps, soft across: no solid pixel block)
             float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-            a = floor(exp(-x * x * 4.) * smoothstep(0., 0.15, t) * pow(1. - t, 1.2) * vFade * strength * 3. + dth * 0.95) / 3. * 0.42;
+            a = floor(exp(-xs * xs * 18.) * (0.45 + 0.55 * ripple) * smoothstep(0., 0.15, t) * pow(1. - t, 1.2) * vFade * strength * 3. + dth * 0.95) / 3. * 0.42;
           }
           if (vPool > 0.5) {
             // a pool: round on the ground (the quad is stretched toward the eye, so on screen it is not a sliver)
@@ -531,7 +551,10 @@ export class NeonSigns {
           gl_FragColor = vec4(vTint * a * 1.7, 1.);
         }`,
       // (two-sided: the quad turns to the camera in the plane of the road, so from above it can face either way)
-      side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true,
+      // (added light, the frame's alpha left alone: the bloom reads luminance x alpha, and plain additive blending put another
+      // whole 1 there, so the wet road under every streak bloomed at twice its light: a pink glare in the rain)
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: true, fog: false, clipping: true,
     });
     glint.name = 'anaheim-wet-streaks';

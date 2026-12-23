@@ -86,7 +86,8 @@ function leafTexture() {
   return leaves;
 }
 // The card textures leave graphics memory while nothing reads them (after dark, in Retro); three uploads them again.
-export const releaseDay = () => { grain?.dispose(); leaves?.dispose(); };
+// (neon pass 4: the leaves stay while the look draws them, after dark too; the grain is the day's)
+export const releaseDay = (leaf = true) => { grain?.dispose(); if (leaf) leaves?.dispose(); };
 
 // ---- the shapes. A card: centre, half axes, the bent normal, its cell and shade (0..1, dark inside the crown).
 class Cards {
@@ -148,7 +149,7 @@ function shrubShape() {
   return c.geometry();
 }
 
-export interface PlantLook { day: { readonly value: number }; sun: { value: THREE.Vector3 }; sunColor: { value: THREE.Color }; clock: { value: number }; motion: { value: number } }
+export interface PlantLook { dusk: { value: number }; leaf: { readonly value: number }; day: { readonly value: number }; sun: { value: THREE.Vector3 }; sunColor: { value: THREE.Color }; clock: { value: number }; motion: { value: number } }
 
 export class Planting {
   readonly group = new THREE.Group();
@@ -156,7 +157,7 @@ export class Planting {
   private readonly kinds: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material>[] = [];
   private readonly shade: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   constructor(private readonly look: PlantLook) {
-    const map = { get value() { return look.day.value > 0 ? leafTexture() : null; } };
+    const map = { get value() { return look.leaf.value > 0 ? leafTexture() : null; } };
     [palmShape(), shrubShape()].forEach((g, i) => this.kinds.push(this.add(g, this.leaf(i + PALM, map), ['anaheim-palms', 'anaheim-shrubs'][i])));
     const q = new THREE.InstancedBufferGeometry(); q.instanceCount = 0;
     q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 0, 1, -1, 0, 1], 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
@@ -197,9 +198,10 @@ export class Planting {
           gl_FragColor = vec4(0.004, 0.007, 0.016, s);
         }`,
     }), 'anaheim-tree-shade');
+    Object.defineProperty(this.shade, 'visible', { get: () => look.day.value > 0, set: () => { /* the day's own */ } });
     this.group.name = 'anaheim-planting';
     // (nothing at all after dark or in Retro, whoever draws)
-    Object.defineProperty(this.group, 'visible', { get: () => look.day.value > 0, set: () => { /* the day's own */ } });
+    Object.defineProperty(this.group, 'visible', { get: () => look.leaf.value > 0, set: () => { /* the look's own */ } });
   }
   private add<M extends THREE.Material>(g: THREE.InstancedBufferGeometry, m: M, name: string) {
     const mesh = new THREE.Mesh(g, m); m.name = mesh.name = name;
@@ -214,11 +216,11 @@ export class Planting {
     m.defines = { PLANT: kind };
     m.customProgramCacheKey = () => 'anaheim-plant-' + kind;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { uLeaf: map, uDay: this.look.day, uSunW: this.look.sun, uClock: this.look.clock, uMotion: this.look.motion });
-      s.vertexShader = `attribute vec4 plant, card; attribute float seed; uniform float uClock, uMotion; varying vec4 vCard; varying vec2 vPlant;\n` + s.vertexShader
+      Object.assign(s.uniforms, { uLeaf: map, uDay: this.look.leaf, uDusk: this.look.dusk, uSunW: this.look.sun, uClock: this.look.clock, uMotion: this.look.motion });
+      s.vertexShader = `attribute vec4 plant, card; attribute float seed; uniform float uClock, uMotion; varying vec4 vCard; varying vec2 vPlant; varying vec3 vUp;\n` + s.vertexShader
         .replace('#include <beginnormal_vertex>', `float pa = abs(seed) * 6.2831, ca = cos(pa), sa = sin(pa); mat2 turn = mat2(ca, sa, -sa, ca);
           vec3 objectNormal = normal; objectNormal.xz = turn * objectNormal.xz;`)
-        .replace('#include <begin_vertex>', `vec3 transformed = position; vCard = card; vPlant = vec2(fract(abs(seed) * 7.13), fract(seed * 3.7));
+        .replace('#include <begin_vertex>', `vec3 transformed = position; vCard = card; vUp = vec3(plant.xz, objectNormal.y); vPlant = vec2(fract(abs(seed) * 7.13), fract(seed * 3.7));
           float gust = sin(uClock * 1.3 + plant.x * 0.13 + position.y) * uMotion;
           #if PLANT == 2
             // (a bed's plants: seed's whole part says blossom or none; gone by 170 m)
@@ -232,7 +234,7 @@ export class Planting {
             // (past the haze's end: nothing to draw)
             if (length((modelViewMatrix * vec4(plant.xyz, 1.)).xyz) > 330.) transformed = plant.xyz;
           #endif`);
-      s.fragmentShader = `uniform sampler2D uLeaf; uniform float uDay; uniform vec3 uSunW; varying vec4 vCard; varying vec2 vPlant;\n` + s.fragmentShader
+      s.fragmentShader = `uniform sampler2D uLeaf; uniform float uDay, uDusk; uniform vec3 uSunW; varying vec4 vCard; varying vec2 vPlant; varying vec3 vUp;\n` + s.fragmentShader
         .replace('#include <color_fragment>', `
           float leafA = 1.;
           float dith = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -268,6 +270,14 @@ export class Planting {
             float through = max(dot(-normalize(vViewPosition), sunV), 0.) * 0.55 + 0.35 * max(-dot(normal, sunV), 0.) + 0.10;
             outgoingLight += (1. - bark) * diffuseColor.rgb * vec3(1.15, 1.2, 0.45) * directionalLights[0].color * RECIPROCAL_PI * through * vCard.z;
           #endif
+          {
+            // (neon pass 4) after dark: lit from the street below in its colours, most on the hanging fronds; one colour a
+            // patch of 24 m, as the low planting takes it (StreetMesh)
+            vec2 pc = floor(vUp.xy / 24.); float hk = fract(sin(dot(pc + 3., vec2(41.31, 289.17))) * 43758.5453);
+            vec3 upC = hk < 0.3 ? vec3(0.10, 0.85, 0.80) : hk < 0.55 ? vec3(0.95, 0.25, 0.75) : hk < 0.75 ? vec3(0.55, 0.35, 1.0) : vec3(1.0, 0.62, 0.25);
+            float under = clamp(0.62 - 0.5 * vUp.z, 0.08, 1.);
+            outgoingLight += diffuseColor.rgb * (upC * 1.35 * under + vec3(0.05, 0.08, 0.13)) * uDusk * (0.45 + 0.55 * vCard.z);
+          }
           #include <opaque_fragment>
           gl_FragColor.a = leafA;    // (that chunk makes an opaque material's alpha 1)`);
     };

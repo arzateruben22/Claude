@@ -11,11 +11,18 @@ export const DAY_GLSL = /* glsl */ `
   float citySun = 1., cityOpen = 1.; vec3 dayGlow = vec3(0.);
   float dHash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float dBand(float d, float w, float aa) { return (1. - smoothstep(w, w + aa, d)) * min(1., 2.5 * w / max(aa, 1e-5)); }
+  // (neon pass 4, step 4) the film on a building's glass: two colours, turning from one to the other as you pass
+  vec3 dayFilm(float s, float turn) {
+    vec3 a = s < 0.26 ? vec3(0.16, 0.92, 1.18) : s < 0.46 ? vec3(0.14, 1.02, 0.74) : s < 0.66 ? vec3(1.32, 0.40, 0.86) : s < 0.82 ? vec3(1.42, 0.80, 0.26) : vec3(0.26, 0.46, 1.42);
+    vec3 b = s < 0.26 ? vec3(0.66, 0.42, 1.36) : s < 0.46 ? vec3(0.20, 0.72, 1.30) : s < 0.66 ? vec3(1.44, 0.74, 0.34) : s < 0.82 ? vec3(1.36, 0.42, 0.62) : vec3(0.24, 1.04, 1.16);
+    return mix(a, b, clamp(turn, 0., 1.));
+  }
   // what a pane or a shop window mirrors: the sky down to the roofs across the street, then their sunlit fronts
   vec3 dayMirror(vec3 r) {
     float roofs = 0.16 + 0.14 * dHash(floor(vec2(atan(r.x, r.z) * 7., 3.)));
     vec3 sky = mix(urbanSky * 1.05, vec3(0.10, 0.23, 0.52), clamp(r.y * 1.7, 0., 1.));
-    vec3 street = r.y > 0. ? vec3(0.17, 0.145, 0.12) : vec3(0.13, 0.13, 0.13);
+    float fc = dHash(floor(vec2(atan(r.x, r.z) * 9., 5.)));
+    vec3 street = r.y > 0. ? (fc < 0.3 ? vec3(0.44, 0.22, 0.15) : fc < 0.55 ? vec3(0.13, 0.33, 0.36) : fc < 0.8 ? vec3(0.44, 0.37, 0.26) : vec3(0.33, 0.19, 0.39)) : vec3(0.13, 0.13, 0.13);
     return mix(street, sky, smoothstep(roofs - 0.02, roofs + 0.02, r.y));
   }
   // leaves blown down along the kerb: one to a hand's square, thinning out by k
@@ -29,6 +36,28 @@ export const DAY_GLSL = /* glsl */ `
   // a building's wall, by its seed: brick in running bond, stucco, or cut stone. q in metres.
   vec3 dayWall(vec2 q, vec2 f, float sd, vec4 t1, vec4 t2) {
     float pick = fract(sd * 7.77), tone = 0.86 + 0.28 * t2.g;
+    if (sd < 0.22) {
+      // (step 4) glazed tile, stacked: one strong colour a building, each tile its own firing, the glaze's shine on it
+      vec3 c = pick < 0.24 ? vec3(0.030, 0.23, 0.25) : pick < 0.44 ? vec3(0.50, 0.135, 0.095) : pick < 0.62 ? vec3(0.055, 0.105, 0.33) : pick < 0.80 ? vec3(0.54, 0.29, 0.045) : vec3(0.27, 0.075, 0.27);
+      vec2 b = q / vec2(0.15, 0.30), g = fract(b); float near = 1. - smoothstep(0.04, 0.14, f.y), h = dHash(floor(b));
+      float joint = max(dBand(min(g.x, 1. - g.x) * 0.15, 0.004, f.x), dBand(min(g.y, 1. - g.y) * 0.30, 0.004, f.y));
+      c *= (1. + near * 0.55 * (h - 0.5)) * (1. + near * 0.35 * smoothstep(0.75, 0.95, g.y));
+      return mix(c, vec3(0.42, 0.40, 0.37), joint * near * 0.7) * tone;
+    }
+    if (sd >= 0.40 && sd < 0.62) {
+      // pale ceramic panels, 1.2 by 2.4 m, one in seven in the building's second colour
+      vec3 c = pick < 0.35 ? vec3(0.76, 0.75, 0.73) : pick < 0.55 ? vec3(0.74, 0.58, 0.55) : pick < 0.78 ? vec3(0.52, 0.68, 0.70) : vec3(0.73, 0.66, 0.50);
+      vec3 c2 = pick < 0.35 ? vec3(0.06, 0.40, 0.44) : pick < 0.55 ? vec3(0.62, 0.13, 0.20) : pick < 0.78 ? vec3(0.10, 0.20, 0.46) : vec3(0.60, 0.26, 0.07);
+      vec2 b = q / vec2(1.2, 2.4), g = fract(b); float h = dHash(floor(b) + sd * 40.);
+      float joint = max(dBand(min(g.x, 1. - g.x) * 1.2, 0.010, f.x), dBand(min(g.y, 1. - g.y) * 2.4, 0.010, f.y));
+      return mix(c, c2, step(0.86, h)) * (0.93 + 0.14 * fract(h * 7.)) * (0.94 + 0.12 * t1.r) * (1. - 0.6 * joint);
+    }
+    if (sd >= 0.80 && sd < 0.92) {
+      // ribbed metal, anodised
+      vec3 c = pick < 0.34 ? vec3(0.10, 0.27, 0.33) : pick < 0.62 ? vec3(0.42, 0.20, 0.13) : pick < 0.82 ? vec3(0.21, 0.17, 0.36) : vec3(0.40, 0.42, 0.44);
+      float rib = abs(fract(q.x / 0.20) - 0.5) * 2., near = 1. - smoothstep(0.06, 0.16, f.x);
+      return c * mix(1., 0.62 + 0.75 * rib, near) * (0.92 + 0.16 * t2.g) * (1. - 0.45 * dBand(abs(fract(q.y / 3.6) - 0.5) * 3.6, 0.012, f.y));
+    }
     if (sd < 0.40) {
       vec3 c = pick < 0.40 ? vec3(0.30, 0.105, 0.065) : pick < 0.62 ? vec3(0.21, 0.085, 0.065) : pick < 0.84 ? vec3(0.42, 0.24, 0.145) : vec3(0.52, 0.47, 0.40);
       vec2 b = q / vec2(0.235, 0.082); b.x += 0.5 * mod(floor(b.y), 2.);
@@ -67,7 +96,7 @@ export const DAY_SURFACE = /* glsl */ `
           // ---- asphalt
           vec4 t3 = vec4(0.5, 0.5, 0., 0.5); if (far < 60.) t3 = texture2D(urbanGrain, q.yx * 0.17);
           float lanes = floor(skin / 32.), margin = (skin - lanes * 32.) * 0.125, lane = street.y, st = street.x;
-          vec3 road = vec3(0.112, 0.110, 0.108) * (0.52 + 0.96 * t1.r) * (0.72 + 0.56 * t2.g);
+          vec3 road = vec3(0.066, 0.073, 0.086) * (0.52 + 0.96 * t1.r) * (0.72 + 0.56 * t2.g);
           float wheel = abs(abs(fract(lane) - 0.5) - 0.235);
           road *= 1. + 0.17 * (1. - smoothstep(0.03, 0.17, wheel)) * (0.5 + t3.g);           // tyres polish two paths pale
           road *= 1. - 0.15 * (1. - smoothstep(0.02, 0.13, abs(fract(lane) - 0.5))) * (0.3 + t3.a);  // and drips darken the middle
@@ -97,6 +126,9 @@ export const DAY_SURFACE = /* glsl */ `
             road *= 1. - 0.42 * exp(-max(edge, 0.) * 7.) - 0.16 * exp(-max(edge - 0.46, 0.) * 2.2);
           }
           day = road;
+          // (step 4) a little sheen on the polished paths: the sky, low toward the horizon
+          vec3 er = normalize(-vViewPosition * mat3(viewMatrix)); float gz = pow(1. - clamp(-er.y, 0., 1.), 6.);
+          dayGlow = urbanSky * gz * (0.10 + 0.16 * (1. - smoothstep(0.03, 0.17, wheel))) * (0.6 + 0.8 * t2.g);
         } else if (street.x < 0. && abs(street.y) > 0.01) {
           // ---- the walk: scored squares, each its own pour, stains, spots of gum; darker at the kerb and the walls
           float w = skin * 0.125, d = abs(street.y) * (w + 2.8) - w, st = -street.x;
@@ -132,7 +164,8 @@ export const DAY_SURFACE = /* glsl */ `
           if (curtain > 0.) {
             // a curtain wall: deep glass with the sky in it, bright only where the sun is
             float fr = 0.10 + 0.90 * pow(1. - clamp(rt.z, 0., 1.), 4.);
-            day = raw * 0.35; dayGlow = dayMirror(reflect(ray, wn)) * (0.22 + 0.7 * fr) * (0.55 + 0.45 * curtain);
+            vec3 film = dayFilm(fract(sd * 3.3), 1. - rt.z + 0.12 * (curtain - 1.));
+            day = film * 0.045; dayGlow = dayMirror(reflect(ray, wn)) * mix(film, vec3(1.), 0.75 * fr) * (0.42 + 0.7 * fr) * (0.55 + 0.45 * curtain);
           } else if (glassy < 0.5) {
             if (flat_ > 0.5) day = vec3(0.30, 0.285, 0.26) * (0.8 + 0.35 * t1.r) * (0.75 + 0.5 * t2.g);
             else if (role < 0.5) { day = dayWall(q, f, sd, t1, t2) * grime; cityOpen = 0.75 + 0.25 * smoothstep(0., 1.6, q.y); }
@@ -185,6 +218,9 @@ export const DAY_SURFACE = /* glsl */ `
                 vec3 frameC = shop || door ? paintC : fract(sd * 13.) < 0.5 ? vec3(0.58, 0.55, 0.50) : paintC;
                 float fr = 0.07 + 0.93 * pow(1. - clamp(rt.z, 0., 1.), 5.);
                 vec3 mir = dayMirror(reflect(ray, wn)) * fr * (shop ? 1.3 : 1.9) * (1. - 0.5 * under), room = vec3(0.012, 0.014, 0.016);
+                // (step 4) the upper windows wear the building's film: its colour in the pane, more of the sky in it
+                if (!shop && !door) { vec3 film = dayFilm(fract(sd * 3.3), 1. - rt.z + 0.2 * (bh - 0.5));
+                  mir = dayMirror(reflect(ray, wn)) * mix(film, vec3(1.), 0.7 * fr) * (0.34 + 0.8 * fr) * (0.8 + 0.4 * bh); room = film * (0.020 + 0.055 * citySun); }
                 #ifndef CITY_HIGH
                 if ((shop || door) && far < 70.) {
                   // a lit shop behind the glass: one box a bay, 3.2 m high and 4 m deep (the ray meets its walls once)

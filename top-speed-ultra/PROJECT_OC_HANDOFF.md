@@ -12,6 +12,13 @@ model: routine work to `opus`, hard reasoning to `fable`.
 ## Autopilot and gems are in Pursuit · December 23, 2026 · `claude/pursuit-show-2026-12-22`
 Results and what is left: top of PROJECT_OC_PROGRESS.md. Numbers: `src/game/pursuit/drops-table.ts`; the gem limit: `src/ultra/rules.ts` (keep the server copy the same). Prove it with `node tests/pursuit-autopilot.mjs` (about 23 minutes) and `node tests/pursuit-gems.mjs`.
 
+## Neon Anaheim: joined and tested · December 23, 2026 · `claude/neon-anaheim-2026-12-22`
+
+**Live as v102 (3:10 AM PT).** Results, what the tests found and what is left: end of `PROJECT_OC_PROGRESS.md`. Pictures: `control/gfx/neon-anaheim-2026-12-22/`.
+**A real iPhone must still show:** (1) Ultra on Lincoln and Harbor at night, ten minutes without losing the graphics (V&V by day is the
+tightest, 284.4 of 296 MB in the model); (2) no hitch as new blocks appear at speed; (3) the road after Ultra steps itself down.
+Next: accents on the sign names (7b7fbf510 on `claude/better-clothes-2026-12-22`), neon in the cabin at night, the low side streets.
+
 ## Online rooms for 100: ready to go in, switched off (7:10 PM PT, 2026-12-22)
 Branch `claude/online-100-2026-12-21`, joined with `claude/v99-2026-12-22` at beab2585. Two reviews, one repair, every finding fixed with a test; results in the newest
 PROGRESS entry (106 of 106 online checks; 105 of them run again after joining v99, all but the migration check). Nothing is deployed, players see "coming soon", the solo game is byte for byte the same.
@@ -105,10 +112,6 @@ Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/be
 `control/onfoot/better-clothes-2026-12-22/` and the PROGRESS entry of the same time. Done: the six sets, the wheel, the Wardrobe, the case reveal, one review, one repair.
 Also done after the owner's yes: Orange Grove, Pier Club, Santa Ana and High Tide in the game, both fits (Muse for the women only), one review, one repair (PROGRESS, same entry; pictures `control/onfoot/new-outfits-2026-12-22/`).
 Left: merge and release (the joining chat; redeploy the Supabase functions with it, the item list is shared); a real iPhone.
-
-
-
-
 
 ## Pursuit drops: who and what (2026-12-22, 2:55 PM PT)
 
@@ -1904,7 +1907,6 @@ real phone; the two numbers to tune by hand are `LINE.tau` and `LINE.g` in `Phys
 off, the car follows gentle freeway bends by itself, and under about 30 % stick on a straight it slides over without
 turning.
 
-
 > The owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
 > playable." This replaces the owner's 2026-12-15 deferral of the fast-turn prompt below; read it and
 > `owner-refs/briefs/fast-turn-2026-12-15.md` (causes: `maxDelta()` under 1 deg of lock past 120 mph, the arcade ESC's
@@ -2107,7 +2109,6 @@ Fable prompt — paste into a Fable 5.1 session on `arzateruben22/claude`, branc
 > and data, and the honest labels in the game until it ships. Then a phased plan with the smallest playable slice
 > (e.g. text-only presence of friends on the same freeway) and its proof. Do not build or claim anything live before
 > the owner approves the design and the hosting it needs. Log in `PROJECT_OC_PROGRESS.md`.
-
 
 ### Fable prompt: Chad's face and suit toward his sheets (queued 2026-12-01 ~8:30 PM PT by the people pass 3)
 
@@ -2686,7 +2687,6 @@ the GLB car's phone memory budget and the physics/collision coupling on Fable (o
 > 2-6 with a time and usage estimate per phase, and wait for my go. One phase at a time, before/after renders each
 > time, flag geometry that needs manual modeling, free tools only.
 
-
 ### Pre-launch tweak list (owner, 2026-11-24; the owner adds to this after the menu/garage + shard update)
 
 1. **(Moved into the UI batch, claude/ui-batch, at the owner's request 2026-11-24 ~10:50 PM PT.) ABS | TCS: no switches; the handling setting decides** (owner, 2026-11-24: "I think we should take off the abs and
@@ -3058,7 +3058,6 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
 - Steering rework: Fable-class; prompt in `owner-refs/briefs/brief-steer.md`; work on `claude/wip-steer`.
 - Drivers menu: `owner-refs/briefs/brief-drivers.md`. Chad hero pass with sunglasses: `owner-refs/briefs/brief-hero.md`,
   branch `claude/chad-hero`. Cast GLB: Fable queue above, `owner-refs/briefs/brief-castglb.md`.
-
 
 ### OC Hypercar to the owner's four references: two lanes paused 2026-11-23 (resume in a fresh chat)
 

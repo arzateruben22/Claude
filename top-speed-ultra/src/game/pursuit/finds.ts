@@ -62,7 +62,11 @@ export class Finds {
   ride(gems: number, silver = 0) {
     if (!this.open) return;
     // (what holdRide put by is replaced by the whole; if another page has written it meanwhile, only the rest is still to come)
-    if (this.held) { const box = this.read(), i = box.findIndex((c) => c.id === this.heldId); if (i >= 0) { box.splice(i, 1); this.write(box); } else { this.run.gems += this.held; gems = Math.max(0, gems - this.held); } this.held = 0; }
+    if (this.held) {
+      const k = BOX_KEY + this.heldId;
+      if (this.box?.getItem(k)) this.box.removeItem(k); else { this.run.gems += this.held; gems = Math.max(0, gems - this.held); }
+      this.held = 0;
+    }
     this.run.gems += gems; this.run.cash += silver * DROPS.gems.cash;
     if (silver) this.pay(silver * DROPS.gems.cash);
     if (gems) this.claim('ride', gems);
@@ -74,15 +78,18 @@ export class Finds {
   holdRide(gems: number) {
     if (!this.open || gems <= 0) return;
     this.held = gems;
-    this.write([...this.read().filter((c) => c.id !== this.heldId), { id: this.heldId, from: 'ride' as const, gems, wallet: this.left().wallet }].slice(-BOX_MAX));
+    this.put({ id: this.heldId, from: 'ride', gems, wallet: this.left().wallet });
   }
   flush() { for (const c of this.read()) this.ask(c); }
 
   private claim(from: FindClaim['from'], gems: number) {
     const c: FindClaim = { id: `found.${from}.${this.id}.${++this.part}`, from, gems, wallet: this.left().wallet };
+    this.put(c);
+    this.ask(c, this.run);
+  }
+  private put(c: FindClaim) {
     try { this.box?.setItem(BOX_KEY + c.id, JSON.stringify({ ...c, at: Date.now() })); } catch { /* full or private: the claim is still asked now */ }
     for (const old of this.read().slice(0, -BOX_MAX)) this.box?.removeItem(BOX_KEY + old.id);
-    this.ask(c, this.run);
   }
   private ask(c: FindClaim, run?: Finds['run']) {
     this.send(c, (paid) => {

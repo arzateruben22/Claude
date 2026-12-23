@@ -58,11 +58,14 @@ export function planTowers(g:StreetGraph):{ towers:TowerRow[]; bridges:BridgeRow
       const [X, Z, W, D, H, A] = data;
       const x = X / 10, z = Z / 10, w = W / 10, d = D / 10;
       if ((X === -51147 && Z === -83511) || (X === -66456 && Z === -93770)) continue;   // (replaced lots: Blocks.blocks)
-      if (w * d < 260 || Math.min(w, d) < 13 || hasPlan(data)) continue;
+      if (w * d < 170 || Math.min(w, d) < 11 || hasPlan(data)) continue;
       if (venueNear(x, z, Math.hypot(w, d) / 2 + 12)) continue;
       if (g.onReturn(x, z, Math.hypot(W, D) / 20) || !lotClear(g, data)) continue;
       const seed = mix(Math.abs((X * 57 + Z * 13) | 0) + 4099), gap = corridorGap(g, x, z);
       const near = gap < 75 + Math.max(w, d) / 2, deep = inCanyon(x, z);
+      // (pass 4, step 3: nearer and taller at the ends of the views. A small roof, 170 m2 up, carries a tower only right
+      // on a corridor, within 55 m of its centre line; everywhere else pass 2's 260 m2 and 13 m stand)
+      if ((w * d < 260 || Math.min(w, d) < 13) && gap > 55) continue;
       // (off the corridors: the brief's 400 m2 and one tile in four; on them a smaller roof will do)
       if (!near && (w * d < 400 || mix(id * 31 + 17) % 4)) continue;
       canyon ||= deep;
@@ -70,9 +73,11 @@ export function planTowers(g:StreetGraph):{ towers:TowerRow[]; bridges:BridgeRow
       const tw = clamp(Math.min(w * 0.7, w - 5), 10, 44), td = clamp(Math.min(d * 0.7, d - 5), 10, 44);
       // 60 to 220 m: most are mid-rise slabs, a few are giants; the canyon and the corridors stand taller.
       const u = (seed % 1000) / 1000;
-      const height = Math.round(60 + (deep ? 70 : near ? 30 : 0) + (130 - (deep ? 40 : 0)) * u * u * (near ? 1 : 0.6));
+      const height = Math.round(60 + (deep ? 85 : near ? 52 : 0) + (130 - (deep ? 40 : 0)) * u * u * (near ? 1 : 0.6));
+      // (nearest first on a corridor: a tower beside the street closes the view; then the larger roof)
+      const close = near ? Math.max(0, 75 - gap) * 40 : 0;
       here.push({ row: [X, Z, Math.round(tw * 10), Math.round(td * 10), A, Math.round(roof * 10), Math.min(220, height), seed % 4096],
-        score: (deep ? 3e6 : near ? 1e6 : 0) + w * d, x, z, h: Math.min(220, height), r: Math.hypot(tw, td) / 2 });
+        score: (deep ? 3e6 : near ? 1e6 : 0) + w * d + close, x, z, h: Math.min(220, height), r: Math.hypot(tw, td) / 2 });
     }
     here.sort((a, b) => b.score - a.score);
     const quota = canyon ? 5 : here[0]?.score >= 1e6 ? 3 : 1;
