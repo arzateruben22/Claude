@@ -17,6 +17,9 @@
   --ease: cubic-bezier(.2, .7, .2, 1);
   --side: 1rem;
   --pad: max(var(--side), calc((100cqi - 77.5rem) / 2));
+  --canopy: calc(var(--pad) + 4.375rem);
+  --fall: 12px;
+  --gutter: 5px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -44,38 +47,77 @@ a:active, summary:active, .link:active { text-decoration-thickness: 4px; }
 .skip { position: absolute; left: 0; top: -6rem; z-index: 2; padding: .75rem 1rem; background: var(--navy); color: var(--cream); }
 .skip:focus { top: 0; }
 
-/* ---------- the sign ---------- */
+/* ---------- everything is seen from above ----------
+   The roof carries the name, as shops once painted it for pilots. Below it is the lot. The sun stands in the upper right,
+   so every shadow falls down and to the left: --fall is how far the shadow of the roof reaches.
+   The cars, the palms and what stands on the roof are pictures of 3D models. tools/ makes them. */
 
-.sign { background: var(--pool); overflow: hidden; }
+.above { position: absolute; left: 0; top: 0; z-index: 5; width: 100%; height: 34rem; overflow: hidden; pointer-events: none; }
+.palm { position: absolute; right: -4.25rem; top: -4.5rem; width: 13.5rem; height: auto; }
+
+.painted { -webkit-mask: url("img/wear.webp") 0 0 / 20rem auto; mask: url("img/wear.webp") 0 0 / 20rem auto; }
+
+/* ---------- the roof ---------- */
+
+.sign { position: relative; background: url("img/seam.webp") 0 calc(100% - 2.375rem) / 40rem auto repeat-x, var(--pool) url("img/roof.webp") 0 0 / 40rem auto; }
+.sign > :not(.roof) { position: relative; }
 .sign__demo { padding-top: .4375rem; font: 600 .875rem/1.2 var(--text); }
 .sign__name { margin-left: -.125rem; font: 400 min(5.3rem, 21.7vw)/.98 "Shrikhand", "Sign stand-in", Georgia, serif; letter-spacing: -.01em; white-space: nowrap; }
+.sign__name > :first-child, .sign__name a { display: inline-block; padding-inline: .02em .05em; margin-inline: -.02em -.05em; mix-blend-mode: multiply; -webkit-mask: url("img/wear.webp") 0 0 / 26rem auto; mask: url("img/wear.webp") 0 0 / 26rem auto; }
 .sign__links { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; }
 .sign__links a { line-height: 2.75rem; }
+.roof { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.roof > * { position: absolute; height: auto; }
+.roof__ac, .roof__pipe, .roof__disc { display: none; }
 
-/* ---------- the line ---------- */
+/* ---------- the lot ---------- */
 
-.line { padding-block: .3125rem .625rem; background: var(--navy); color: var(--cream); }
-.line__top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 1rem; }
-.line__title { font-size: 1.125rem; line-height: 1.75rem; letter-spacing: -.01em; }
-.line__time { font-size: .875rem; font-variant-numeric: tabular-nums; }
-.line__body { position: relative; min-height: 6.75rem; }
-.lane { position: relative; display: grid; grid-template-columns: 5rem minmax(0, 1fr) 3.625rem; column-gap: .4375rem; align-items: center; height: 2.25rem; }
-.lane__name { font: 600 .9375rem/1.1 var(--text); }
-.lane__road { position: relative; height: 1.875rem; overflow: hidden;
-  background: repeating-linear-gradient(90deg, rgba(255, 246, 224, .4) 0 7px, transparent 7px 12px) right bottom / 100% 2px no-repeat; }
-.lane__wait { font: 500 .9375rem/1.875rem var(--text); }
-.lane__min { font: 800 1.125rem/1 var(--text); font-variant-numeric: tabular-nums; letter-spacing: -.01em; text-align: right; white-space: nowrap; }
-.car { position: absolute; right: 0; top: 50%; margin-top: calc(var(--car, 21px) / -2 - 1px); display: block; transition: transform .3s var(--ease), opacity .3s var(--ease); }
-.lane__more { position: absolute; left: 0; top: 0; font: 800 .9375rem/1.75rem var(--text); background: var(--navy); padding-right: .375rem; }
-.line__say { min-height: inherit; padding-block: .25rem; display: flex; flex-direction: column; justify-content: center; gap: .25rem; }
+.line { position: relative; z-index: 1; isolation: isolate; padding-block: calc(var(--fall) * .55) 0; background: #33363d url("img/asphalt.webp") 0 0 / 40rem auto; color: var(--cream); }
+.line__top { position: relative; z-index: 4; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .75rem; margin-right: calc(var(--canopy) - var(--pad)); }
+.line__title { font-size: 1.125rem; line-height: 1.875rem; letter-spacing: -.01em; }
+.line__time { font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.line__body { position: relative; min-height: 7.5rem; }
+
+/* The roof goes on down the right side: the cars drive in under it, and the wait is painted on it. */
+.eaves > i { position: absolute; }
+.eaves__canopy { z-index: 3; top: 0; right: 0; bottom: 0; width: var(--canopy); background: var(--pool) url("img/roof.webp") 100% 100% / 40rem auto; }
+/* The wind turns this one. Eight pictures, each a little further. */
+.eaves__fan { z-index: 4; right: 1.25rem; top: .1875rem; width: 1.95rem; height: 1.65rem; background: url("img/roof-turbine.webp") 0 0 / 800% 100%; animation: turn .6s steps(8) infinite; }
+@keyframes turn { to { background-position: 800% 0; } }
+.eaves__shade { z-index: 2; inset: 0 0 calc(var(--fall) * -1) 0; filter: blur(1px); }
+.eaves__shade b { position: absolute; inset: 0; background: rgba(9, 14, 32, .46);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - var(--canopy) - var(--fall)) 100%, calc(100% - var(--canopy) - var(--fall)) var(--fall), 0 var(--fall)); }
+.eaves__edge { z-index: 3; inset: 0 calc(var(--canopy) - var(--gutter)) 0 0; background:
+    linear-gradient(#8FE9E2 0 12%, #1F7F79 12% 30%, #2FA8A0 30% 78%, #A9F1EB 78%) 0 0 / calc(100% - var(--gutter) + 1px) var(--gutter) no-repeat,
+    linear-gradient(90deg, #A9F1EB 0 22%, #2FA8A0 22% 70%, #1F7F79 70% 88%, #8FE9E2 88%) 100% 0 / var(--gutter) 100% no-repeat; }
+
+.lane { position: relative; display: grid; grid-template-columns: 3rem minmax(0, 1fr) 3.625rem; column-gap: .5rem; align-items: center; height: 2.5rem; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); background: url("img/lane.webp") 0 0 / auto 100%; }
+.lane[data-lane="paid"] { background-image: url("img/lane-paid.webp"); }
+.lane[data-lane="b"] { background-position-x: -11rem; }
+.lane + .lane::before { content: ""; position: absolute; z-index: 0; left: 0; right: 0; top: -.1875rem; height: .375rem; background: url("img/paint-line.webp") 0 50% / auto 100%; }
+.lane__name { position: relative; font: 700 .9375rem/1 var(--text); letter-spacing: -.01em; }
+.lane[data-lane="paid"] .lane__name { color: var(--navy); font-weight: 800; }
+.lane__road { --ppm: 13; position: relative; align-self: stretch; }
+.lane__wait { font: 500 .9375rem/2.5rem var(--text); }
+.lane__min { position: relative; z-index: 4; font: 800 1.125rem/1 var(--text); font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: right; white-space: nowrap; color: var(--navy); }
+.lane__more { position: absolute; top: 0; font: 800 1rem/2.5rem var(--text); padding-right: .25rem; }
+
+/* One car. --ppm: pixels to the metre. --long: its length in metres. The picture is wider than the car, for its shadow. */
+.car { position: absolute; z-index: 1; right: 0; top: 50%; display: block; width: calc(var(--long) * var(--ppm)); height: calc(1.9 * var(--ppm)); margin-top: calc(-.95 * var(--ppm)); transition: transform .95s cubic-bezier(.45, .05, .25, 1); }
+.car.is-leaving { transition: transform 1.4s cubic-bezier(.5, 0, .75, .6); }
+.car img { position: absolute; left: 50%; top: 50%; width: calc(7.2 * var(--ppm)); max-width: none; height: auto; transform: translate(-50%, -50%); }
+.car b { position: absolute; left: calc(50% - var(--roof, .18) * var(--ppm)); top: 50%; transform: translate(-50%, -52%); font: 800 calc(1.18 * var(--ppm))/1 var(--text); letter-spacing: -.04em; color: var(--navy); }
+
+.line__say { position: relative; z-index: 4; min-height: inherit; margin-right: calc(var(--canopy) - var(--pad)); padding: .25rem .5rem .75rem 0; display: flex; flex-direction: column; justify-content: center; gap: .25rem; }
 .line__say b { font: 800 1.625rem/1.12 var(--text); letter-spacing: -.02em; text-wrap: balance; }
 .line__say b span { display: inline-block; white-space: pre-wrap; }
 .line__say p { font-size: 1rem; line-height: 1.35; }
 .line__say--long b { font-size: 1.1875rem; line-height: 1.25; letter-spacing: -.01em; }
 .line__say a, .line__off a { padding-block: .75rem; }
 .line__say button { margin-bottom: -.5rem; }
+.line__off, .line__hours { position: relative; z-index: 4; margin-right: calc(var(--canopy) - var(--pad)); padding-right: .75rem; }
 .line__off { padding-top: .25rem; font-weight: 700; }
-.line__hours { padding-block: .25rem .5rem; }
+.line__hours { padding-block: .25rem 1rem; }
 
 /* ---------- words to choose from: the size, a tip, an amount ---------- */
 
@@ -87,24 +129,30 @@ a:active, summary:active, .link:active { text-decoration-thickness: 4px; }
 .word input:checked + span { border-color: currentColor; }
 .word input:active + span { border-color: var(--soft); }
 .word input:focus-visible + span { outline: 3px solid var(--navy); outline-offset: 2px; box-shadow: 0 0 0 2px var(--cream); }
+#board .words { padding-bottom: .375rem; }
 
 /* ---------- the board ---------- */
 
-.board { background: var(--cream); }
+.board { background: var(--cream) url("img/concrete.webp") 0 0 / 40rem auto; }
 .board__early { padding-top: .75rem; font: 700 1.0625rem/1.3 var(--text); }
 .board__sizes { padding-block: .625rem; font-weight: 700; }
 .board__again { display: flex; align-items: stretch; padding-top: .75rem; gap: 1rem; }
 .board__again .buy { flex: 1; }
 .board__again .link { padding-block: .625rem; min-height: 2.75rem; }
 
-.row { border-top: 2px solid var(--navy); scroll-margin-top: 0; }
+.row { position: relative; scroll-margin-top: 0; }
+/* Rows are parted by a painted line, as bays are. */
+.row::before, .books::before { content: ""; position: absolute; left: 0; right: 0; top: -.1875rem; height: .375rem; background: var(--pool); -webkit-mask: url("img/wear.webp") 0 0 / 20rem auto; mask: url("img/wear.webp") 0 0 / 20rem auto; }
+/* The four washes are four bays. The yellow car in them is the visitor's, in the size they picked. */
 .row__head { display: grid; grid-template-columns: calc(var(--pad) + 4rem) minmax(0, 1fr) 6.4rem; column-gap: .625rem; align-items: center; width: 100%; min-height: 5rem; padding-right: var(--pad); }
 .row__no { align-self: stretch; display: flex; align-items: center; padding-left: var(--pad); font: 800 4.375rem/1 var(--text); letter-spacing: -.05em; }
+.row[data-wash] .row__head { grid-template-columns: 6.375rem minmax(0, 1fr) 6.25rem; column-gap: .5rem; min-height: 5.375rem; }
+.row[data-wash] .row__no { position: relative; padding: 0; }
+.row__car img { --ppm: 1.75rem; position: absolute; left: calc(6.25rem - 6.9 * var(--ppm)); top: calc(50% + .12 * var(--ppm)); width: calc(7.6 * var(--ppm)); max-width: none; height: auto; transform: translateY(-50%); }
+.row__n { position: absolute; left: 1.625rem; top: 50%; transform: translate(-50%, -52%); font: 800 2.625rem/1 var(--text); letter-spacing: -.05em; }
 .row__what { display: block; padding-block: .375rem; }
 .row__name { display: block; font: 800 1.1875rem/1.15 var(--text); letter-spacing: -.01em; }
 .row__in { display: block; margin-top: .125rem; font: 500 .9375rem/1.25 var(--text); color: var(--soft); text-wrap: pretty; }
-.row__full { display: none; margin-top: .25rem; font: 500 1.0625rem/1.3 var(--text); color: var(--soft); }
-.row__full b { display: inline-block; font-weight: 700; color: var(--navy); }
 .row__now, .row__all { display: block; text-align: right; font-variant-numeric: tabular-nums; }
 .row__price { display: block; font: 800 1.625rem/1.05 var(--text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .row__out { display: block; font: 700 1.0625rem/1.15 var(--text); }
@@ -113,7 +161,8 @@ a:active, summary:active, .link:active { text-decoration-thickness: 4px; }
 .row__min, a[href^="tel:"] { white-space: nowrap; }
 button.row__head:active { background: var(--held); }
 button.row__head:focus-visible { outline-offset: -5px; box-shadow: inset 0 0 0 2px var(--cream); }
-.is-open > .row__head .row__no { background: var(--sun); }
+.is-open > .row__head { background: var(--pool) url("img/concrete.webp") 0 0 / 40rem auto; background-blend-mode: multiply; }
+.is-open > .row__head .row__in, .is-open > .row__head small, .row[data-wash].is-open .row__all { color: inherit; }
 .js .row__more { display: none; }
 .js .is-open > .row__more { display: block; }
 .row__text { padding: .75rem var(--pad) 1rem; }
@@ -132,17 +181,24 @@ button.row__head:focus-visible { outline-offset: -5px; box-shadow: inset 0 0 0 2
 .buy[disabled] { background: var(--soft); cursor: default; }
 .row__text .buy { margin-top: .75rem; padding-left: 1rem; }
 
-/* The windshield. The number on it is drawn by glass.js. */
-.paintwork { background: var(--pool); overflow: hidden; }
-.glass { position: relative; height: 9.375rem; }
-.glass svg, .glass canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+/* The windshield of the visitor's car. The number on it is drawn by glass.js. */
+.paintwork { background: var(--pool) url("img/roof.webp") 0 0 / 40rem auto; overflow: hidden; }
+.glass { position: relative; height: 10.5rem; overflow: hidden; }
+.glass > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.glass > img { object-fit: cover; object-position: 50% 47%; }
 
-/* ---------- paying ahead ---------- */
+/* ---------- paying ahead: a lane of your own ---------- */
 
-.ahead { padding-block: .75rem 2.25rem; background: var(--pool); }
+.ahead { position: relative; z-index: 0; overflow: hidden; padding-block: 1.25rem 9.5rem; background: var(--pool) url("img/roof.webp") 0 0 / 40rem auto; }
 .ahead__now { font: 700 1.0625rem/1.4 var(--text); text-wrap: pretty; }
-.ahead h2 { margin-top: 1.75rem; }
+.ahead h2 { margin-top: 1.5rem; }
 .ahead__how, .ahead__off { margin-top: .625rem; max-width: 36rem; }
+.ahead__lane { --ppm: 40px; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 7.75rem; background: url("img/lane-paid.webp") 0 0 / auto 100%; }
+.ahead__lane::before { content: ""; position: absolute; left: 0; right: 0; top: -.375rem; height: .75rem; background: url("img/paint-line.webp") 0 50% / auto 100%; }
+.ahead__car { position: absolute; right: 2.5rem; top: calc(50% - .92 * var(--ppm)); width: calc(4.78 * var(--ppm)); height: calc(1.84 * var(--ppm)); }
+.ahead__car img { position: absolute; left: 50%; top: 50%; width: calc(7.2 * var(--ppm)); max-width: none; height: auto; transform: translate(-50%, -50%); }
+.ahead__car b { position: absolute; left: calc(50% - .18 * var(--ppm)); top: 50%; transform: translate(-50%, -52%); font: 800 calc(1.18 * var(--ppm))/1 var(--text); letter-spacing: -.04em; }
+.ahead__arrow { position: absolute; left: var(--side); top: 50%; width: 5.5rem; height: 2.25rem; margin-top: -1.125rem; background: #F6F1E2; clip-path: polygon(0 38%, 62% 38%, 62% 0, 100% 50%, 62% 100%, 62% 62%, 0 62%); }
 
 /* ---------- by the month, and books ---------- */
 
@@ -154,7 +210,7 @@ button.row__head:focus-visible { outline-offset: -5px; box-shadow: inset 0 0 0 2
 .js .by-size__name { display: none; }
 html:not(.js) .row--month .row__head { grid-template-columns: calc(var(--pad) + 4rem) minmax(0, 1fr) minmax(0, 1.4fr); padding-block: .5rem; }
 html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: baseline; gap: .5rem; white-space: nowrap; }
-.books { padding-block: 2rem 2.25rem; border-top: 2px solid var(--navy); }
+.books { position: relative; padding-block: 2rem 2.25rem; }
 .books__text p { margin-block: .625rem 1rem; max-width: 36rem; }
 .books__table { width: 100%; margin-top: 1.25rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .books__table th, .books__table td { padding: 0; text-align: right; vertical-align: baseline; }
@@ -165,7 +221,9 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 
 /* ---------- hours, address, gift ---------- */
 
-.hours { padding-block: 2.25rem; background: var(--pool); }
+.hours { position: relative; z-index: 0; padding-block: 2.25rem; background: var(--pool) url("img/roof.webp") 0 0 / 40rem auto; }
+/* It has rained on the part of the roof that says what happens when it rains. */
+.hours::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 24rem; background: url("img/wet.webp") 50% 100% / 46rem auto; -webkit-mask: linear-gradient(transparent, #000 55%); mask: linear-gradient(transparent, #000 55%); }
 .hours__days { margin-top: 1rem; }
 .hours__days div { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; padding-block: .5rem; border-top: 2px solid var(--navy); }
 .hours__days div:last-child { border-bottom: 2px solid var(--navy); }
@@ -173,13 +231,16 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 .hours__more, .hours__rain { margin-top: 1rem; }
 .hours__more p + p, .hours__rain p + p { margin-top: .5rem; }
 
-.find { padding-block: 2.25rem; background: var(--navy); color: var(--cream); }
+.find { padding-block: 2.25rem 0; background: #33363d url("img/asphalt.webp") 0 0 / 40rem auto; color: var(--cream); }
+.find__lot { display: block; grid-column: 1 / -1; margin: 1.5rem calc(var(--pad) * -1) 0; }
+.find__lot img { display: block; width: 100%; height: clamp(17rem, 82cqi, 26rem); object-fit: cover; }
 .find__where { margin-top: 1rem; font: 800 min(1.9375rem, 8cqi)/1.12 var(--text); letter-spacing: -.03em; }
 .find__how { margin-top: .625rem; max-width: 36rem; }
 .find__do { display: flex; flex-wrap: wrap; column-gap: 1.75rem; margin-top: .75rem; }
 .find__go { min-height: 2.75rem; display: inline-flex; align-items: center; font: 800 1.125rem/1.2 var(--text); }
 
-.gift { padding-block: 2.25rem; background: var(--cream); }
+.gift { overflow: hidden; padding-block: 2.25rem; background: var(--cream) url("img/concrete.webp") 0 0 / 40rem auto; }
+.gift__car { display: block; width: 21rem; max-width: none; height: auto; margin: -.5rem 0 .5rem -4.25rem; }
 .gift__text { margin-top: .625rem; max-width: 36rem; }
 .gift__off { margin-top: .625rem; }
 .gift .words { margin-block: .5rem 1rem; }
@@ -191,7 +252,8 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 .lot img { display: block; width: 100%; height: auto; }
 .lot figcaption { padding-block: .5rem 1.25rem; }
 
-.foot { padding-block: 2.25rem calc(2.25rem + env(safe-area-inset-bottom)); background: var(--navy); color: var(--cream); }
+.foot { position: relative; padding-block: 2.75rem calc(2.25rem + env(safe-area-inset-bottom)); background: #33363d url("img/asphalt.webp") 0 0 / 40rem auto; color: var(--cream); }
+.foot::before { content: ""; position: absolute; left: 0; right: 0; top: .75rem; height: .5rem; background: linear-gradient(var(--sun) 0 34%, transparent 34% 66%, var(--sun) 66%); -webkit-mask: url("img/wear.webp") 0 0 / 20rem auto; mask: url("img/wear.webp") 0 0 / 20rem auto; }
 .gift + .foot { border-top: 0; }
 .foot p + p { margin-top: 1rem; }
 .foot__acct span:first-child { display: block; font: 800 1.125rem/1.3 var(--text); }
@@ -201,11 +263,17 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 
 /* ---------- checkout ---------- */
 
-.sheet { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--cream); color: var(--navy); overflow-y: auto; overscroll-behavior: contain; container-type: inline-size; }
+.sheet { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--cream) url("img/concrete.webp") 0 0 / 40rem auto local; color: var(--navy); overflow-y: auto; overscroll-behavior: contain; container-type: inline-size; }
 .sheet::backdrop { background: rgba(20, 37, 79, .72); }
 .sheet__form { padding: 0 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
 .sheet__top { container-type: normal; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 1rem; padding-top: calc(.5rem + env(safe-area-inset-top)); }
 .sheet__top h2 { outline: none; line-height: 2.75rem; }
+/* A strip of the Paid ahead lane with their car on it. It stands further up the lane at every step. */
+.ownlane { position: relative; height: 5.25rem; margin: .375rem -1rem 0; overflow: hidden; background: url("img/lane-paid.webp") 0 0 / auto 100%; }
+.ownlane::before, .ownlane::after { content: ""; position: absolute; left: 0; right: 0; top: -.125rem; height: .375rem; background: url("img/paint-line.webp") 0 50% / auto 100%; }
+.ownlane::after { top: auto; bottom: -.125rem; }
+.ownlane .car { right: auto; left: calc(1.25rem + var(--at) * (100% - 2.5rem - var(--long) * var(--ppm))); }
+.ownlane__gift { position: absolute; top: calc(50% + .12 * 28px); left: calc(1.25rem - 2.12 * 28px + var(--at) * (100% - 2.5rem - 4.78 * 28px)); width: calc(7.6 * 28px); height: auto; transform: translateY(-50%); }
 .link { min-height: 2.75rem; min-width: 2.75rem; }
 .sheet .link { text-align: right; }
 .sheet__part { padding-block: 1rem 1.125rem; border-bottom: 2px solid var(--navy); }
@@ -213,7 +281,6 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 .sheet__part > legend + * { clear: both; }
 .sheet__part > legend + .field { padding-top: .5rem; }
 .sheet__part > .words + .sheet__soft, .field + .sheet__soft { padding-top: .75rem; }
-.picks { margin-top: -.75rem; }
 .sheet__soft { color: var(--soft); font-size: 1rem; line-height: 1.4; }
 .sheet__soft:empty { display: none; }
 .picks { display: flex; gap: .5rem; }
@@ -261,7 +328,6 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 
 .sheet__next { padding: 0 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
 .picked { display: flex; align-items: center; gap: .875rem; padding-block: .75rem 1rem; }
-.picked__no { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem; background: var(--sun); font: 800 3rem/1 var(--text); letter-spacing: -.04em; }
 .picked__what b { display: block; font: 800 1.5rem/1.2 var(--text); letter-spacing: -.02em; }
 .picked__what span { display: block; color: var(--soft); line-height: 1.35; }
 .paying > .sums { border-top: 2px solid var(--navy); }
@@ -306,7 +372,7 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 /* ---------- the inner pages: the sign, smaller ---------- */
 
 .inner { display: flex; flex-direction: column; min-height: 100dvh; }
-.inner main { flex: 1; background: var(--cream); }
+.inner main { flex: 1; background: var(--cream) url("img/concrete.webp") 0 0 / 40rem auto; }
 .sign--small { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; align-items: center; }
 .sign--small .sign__demo { grid-column: 1 / -1; }
 .sign--small .sign__name { grid-column: 1 / -1; font-size: 3.25rem; line-height: 1.1; }
@@ -319,11 +385,12 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 
 /* ---------- the page of a code ---------- */
 
-.pass__side { position: relative; background: var(--pool); overflow: hidden; view-transition-name: glass; }
+.pass__side { position: relative; background: var(--pool) url("img/roof.webp") 0 0 / 40rem auto; overflow: hidden; view-transition-name: glass; }
 .pass__side .glass { height: 17.5rem; }
-.pass__side--money { background: var(--sun); }
+.pass__side--money { background: var(--pool) url("img/concrete.webp") 0 0 / 40rem auto; background-blend-mode: multiply; }
+.pass__car { display: block; width: 25rem; max-width: none; height: auto; margin: 0 0 -1.5rem -4.75rem; }
 .pass__side--money .glass { display: none; }
-.pass__sum { display: block; padding: 1.25rem var(--pad) 1.5rem; font: 800 clamp(6rem, 34cqi, 9rem)/1 var(--text); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.pass__sum { display: block; padding: 0 var(--pad) 1.25rem; font: 800 clamp(5rem, 28cqi, 8rem)/1 var(--text); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .pass__body { padding: 1rem var(--pad) 2rem; }
 .pass__body .preview, .acct__top .preview { margin-bottom: .75rem; }
 .pass__sub { margin-top: .25rem; color: var(--soft); }
@@ -344,9 +411,9 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 .pass--empty .pass__body p { margin-top: .625rem; max-width: 36rem; }
 
 .code { margin-top: .75rem; }
-.code__qr { width: 252px; max-width: 100%; margin: -.5rem 0 -.5rem -27px; }
+.code__qr { width: 252px; max-width: 100%; margin: .25rem 0 .5rem; }
 .code__qr svg { display: block; width: 100%; height: auto; }
-.code__qr rect { fill: var(--cream); }
+.code__qr rect { fill: #fff; }
 .code__qr path { fill: var(--navy); }
 .code__text { font: 800 1.375rem/1.3 var(--text); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .code__text span { display: inline-block; }
@@ -354,8 +421,8 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 
 .track { margin-top: .875rem; }
 .track__name { display: inline-block; font: 600 .9375rem/1.75rem var(--text); }
-.track__lane { display: flex; flex-direction: row-reverse; align-items: center; gap: .3125rem; margin-inline: calc(var(--pad) * -1); padding: 1rem var(--pad); background: var(--navy); }
-.track__lane .car { position: static; margin: 0; flex: none; height: 1.375rem; width: auto; }
+.track__lane { --ppm: 13px; position: relative; display: flex; flex-direction: row-reverse; align-items: center; gap: calc(.85 * var(--ppm)); height: 2.75rem; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); overflow: hidden; background: url("img/lane-paid.webp") 0 0 / auto 100%; }
+.track__lane .car { position: relative; right: auto; top: auto; margin: 0; flex: none; }
 .track__say { margin-top: .75rem; font: 700 1.1875rem/1.3 var(--text); }
 .track__say b { display: block; font: 800 1.75rem/1.15 var(--text); letter-spacing: -.02em; }
 
@@ -411,9 +478,18 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   .row__all { display: block; }
   .row__out small { font-size: 1rem; line-height: 1.2; white-space: nowrap; }
   .row--month .row__head, .row--mine .row__head { grid-template-columns: calc(var(--pad) + 5rem) minmax(0, 1fr) 10.5rem; }
-  .lane { grid-template-columns: 7rem minmax(0, 1fr) 5rem; }
+  :root { --fall: 18px; --gutter: 6px; }
+  .line, .board { --canopy: calc(var(--pad) + 5.5rem); }
+  .lane { grid-template-columns: 6.5rem minmax(0, 1fr) 5rem; height: 3rem; }
+  .lane__road { --ppm: 18; }
+  .lane__more, .lane__wait { line-height: 3rem; }
+  .line__body { min-height: 9rem; }
+  .row[data-wash] .row__head { grid-template-columns: 15rem minmax(0, 1fr) 10.5rem 7rem; }
+  .row__car img { left: calc(14.5rem - 6.9 * var(--ppm)); }
+  .row__n { left: 9.875rem; }
   .row__get ul { columns: 3; }
-  .glass { height: 13.75rem; }
+  .js .is-open > .row__more { display: grid; grid-template-columns: minmax(20rem, 46%) minmax(0, 1fr); align-items: stretch; }
+  .glass { height: 100%; min-height: 15rem; }
   .row__text .buy, .gift .buy, .books .buy { max-width: 26rem; }
 }
 
@@ -425,22 +501,28 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   body { font-size: 1.125rem; }
   h2 { font-size: 2.75rem; line-height: 1; letter-spacing: -.03em; }
 
-  .sign { display: grid; grid-template-columns: auto 1fr; align-items: baseline; }
+  .sign, .line, .board { --canopy: calc(var(--pad) + 8.5rem); --fall: 27px; --gutter: 8px; }
+  .sign { display: grid; grid-template-columns: auto 1fr; align-items: end; background-position: 0 calc(100% - .5rem), 0 0; }
   .sign__demo { grid-column: 1 / -1; font-size: 1rem; padding-top: .5rem; }
-  .sign__name { font-size: clamp(8rem, 12.3vw, 11rem); line-height: 1.02; margin-left: -.375rem; }
-  .sign__links { justify-content: flex-end; column-gap: 2.1875rem; }
+  .sign__name { font-size: clamp(7rem, 10.4vw, 9.75rem); line-height: .96; margin-left: -.375rem; }
+  .sign__links { justify-content: flex-end; column-gap: 2.1875rem; padding-bottom: .5rem; }
   .sign__links a { font-size: 1.125rem; }
+  .roof > * { display: block; }
+  .roof__ac { right: 9%; top: .125rem; width: 9.5rem; }
+  .eaves__fan { right: calc(var(--pad) + 1.25rem); top: .0625rem; width: 4rem; height: 3.385rem; }
+  .roof__pipe { right: 25%; top: 2.25rem; width: 2.4rem; }
+  .roof__disc { right: 3.5%; top: 5rem; width: 1.5rem; }
+  .palm { width: 19rem; right: auto; left: 53%; top: -3.75rem; }
 
-  .line { padding-block: .5rem .75rem; }
-  .line__title { font-size: 1.375rem; line-height: 2.1875rem; letter-spacing: -.015em; }
+  .line__title { font-size: 1.375rem; line-height: 2.25rem; letter-spacing: -.015em; }
   .line__time { font-size: 1rem; }
-  .line__body { min-height: 8.625rem; }
-  .lane { grid-template-columns: 8rem minmax(0, 1fr) 7rem; height: 2.875rem; }
-  .lane__name, .lane__wait { font-size: 1.0625rem; }
-  .lane__road { height: 2.5rem; }
-  .lane__wait { line-height: 2.375rem; }
-  .lane__min { font-size: 1.75rem; letter-spacing: -.02em; }
-  .lane__more { font-size: 1.25rem; line-height: 2.375rem; padding-right: .625rem; }
+  .line__body { min-height: 12.375rem; }
+  .lane { grid-template-columns: 8rem minmax(0, 1fr) 7rem; height: 4.125rem; }
+  .lane__name { font-size: 1.375rem; }
+  .lane__road { --ppm: 27; }
+  .lane__min { font-size: 1.875rem; }
+  .lane__more { font-size: 1.5rem; }
+  .lane__more, .lane__wait { line-height: 4.125rem; }
   .line__say b { font-size: 2.75rem; }
   .line__say--long b { font-size: 1.75rem; }
   .line__say p { font-size: 1.125rem; }
@@ -450,20 +532,46 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   .row__no { font-size: clamp(4.625rem, 6vw, 5.375rem); }
   .row__name { font-size: 1.5rem; letter-spacing: -.015em; }
   .row__in { font-size: 1.125rem; }
-  [data-wash] .row__in { display: none; }
-  .row__full { display: block; }
   .row__price { font-size: 2rem; }
   .js .is-open > .row__more { display: grid; grid-template-columns: calc(var(--pad) + var(--left)) minmax(0, 1fr); align-items: stretch; }
-  .paintwork { padding-left: var(--pad); }
-  .glass { height: 13.4375rem; }
+
+  /* Four bays side by side, the car with its nose to the roof. What an open one holds goes under all four. */
+  #board > .rows { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-inline: var(--pad); }
+  .row[data-wash] { display: contents; }
+  .row[data-wash]::before { content: none; }
+  .row[data-wash] > .row__head { position: relative; grid-row: 1; grid-template: "car" 16.25rem "name" auto "now" auto "in" auto "all" 1fr / minmax(0, 1fr); align-items: start; min-height: 0; padding: 0 1.25rem 1.25rem; }
+  .row[data-wash] > .row__head::before, .row[data-wash]:last-child > .row__head::after { content: ""; position: absolute; left: -.3125rem; top: 0; bottom: 0; width: .625rem; background: var(--pool); -webkit-mask: url("img/wear.webp") 0 0 / 20rem auto; mask: url("img/wear.webp") 0 0 / 20rem auto; }
+  .row[data-wash]:last-child > .row__head::after { left: auto; right: -.3125rem; }
+  .row[data-wash] > .row__more { grid-row: 2; grid-column: 1 / -1; margin-inline: calc(var(--pad) * -1); }
+  .row[data-wash] .row__no { grid-area: car; }
+  .row__car img { --ppm: 2.8125rem; left: 50%; top: 50%; width: calc(6.6 * var(--ppm)); transform: translate(-50%, -50%); }
+  .row__n { --ppm: 2.8125rem; left: calc(50% - .62 * var(--ppm)); top: calc(50% + .18 * var(--ppm)); font-size: 4.25rem; transform: translate(-50%, -52%); }
+  [data-drives="suv"] .row__n { top: calc(50% + .63 * var(--ppm)); }
+  [data-drives="oversize"] .row__n { top: calc(50% + .6 * var(--ppm)); }
+  .row[data-wash] .row__what { display: contents; }
+  .row[data-wash] .row__now { grid-area: now; display: flex; align-items: center; gap: .75rem; margin-block: .125rem .375rem; text-align: left; }
+  .row[data-wash] .row__name { grid-area: name; }
+  .row[data-wash] .row__in { grid-area: in; }
+  .row[data-wash] .row__name { white-space: nowrap; line-height: 2rem; }
+  .row[data-wash] .row__in { margin-top: 0; font-size: 1.0625rem; line-height: 1.3; }
+  .row[data-wash] .row__now .row__price { line-height: 2rem; }
+  .row[data-wash] .row__out { font-size: 1.0625rem; line-height: 1.25; }
+  .row[data-wash] .row__all { grid-area: all; display: flex; align-items: baseline; gap: .3125rem; padding-top: .5rem; text-align: left; color: var(--soft); }
+  .row[data-wash] .row__all .row__price { font-size: 1.0625rem; letter-spacing: -.01em; }
+  .row[data-wash] .row__all .row__out { font-weight: 600; }
+  .paintwork { display: flex; justify-content: flex-end; }
+  .glass { width: 100%; max-width: 48rem; min-height: 18rem; }
   .is-open > .row__more .row__text { padding: 1rem var(--pad) 1rem 2rem; }
   .row__get ul { columns: 2; }
 
   .ahead, .intro, .books, .hours, .find, .gift, .foot { display: grid; grid-template-columns: var(--left) minmax(0, 1fr); column-gap: 2rem; align-items: start; }
-  .ahead { padding-block: 1.25rem 3.5rem; }
+  .ahead { padding-block: 2.5rem 17.5rem; }
   .ahead h2 { grid-area: 1 / 1; margin: 0; }
   .ahead__now { grid-area: 1 / 2; font-size: 1.5rem; line-height: 1.25; letter-spacing: -.01em; }
   .ahead__how, .ahead__off { grid-column: 2; }
+  .ahead__lane { --ppm: 78px; height: 15rem; }
+  .ahead__car { right: calc(var(--pad) + 6rem); }
+  .ahead__arrow { left: calc(var(--pad) + 1rem); width: 12rem; height: 4.75rem; margin-top: -2.375rem; }
 
   /* By the month every size has its column, and the size words stand over them. */
   .intro { padding-block: 3.5rem 2rem; }
@@ -489,6 +597,7 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   .books__table tbody td { font-size: 1.375rem; line-height: 3rem; }
 
   .hours { padding-block: 3.5rem; row-gap: 1.75rem; }
+  .hours::after { left: 44%; height: 100%; -webkit-mask: linear-gradient(90deg, transparent, #000 32%); mask: linear-gradient(90deg, transparent, #000 32%); }
   .hours h2 { grid-area: 1 / 1; }
   .hours__days { grid-area: 2 / 1; margin: 0; padding-right: 2rem; }
   .hours__days div { padding-block: .75rem; }
@@ -498,19 +607,22 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   .hours__rain { grid-area: 1 / 2 / span 3; font: 800 1.75rem/1.25 var(--text); letter-spacing: -.02em; text-wrap: pretty; }
   .hours__rain p + p { margin-top: 1.25rem; }
 
-  .find { padding-block: 3.5rem; }
+  .find { padding-block: 3.5rem 0; }
+  .find__lot { margin-top: 3rem; }
+  .find__lot img { height: clamp(22rem, 31cqi, 40rem); }
   .find h2 { grid-column: 1 / -1; }
   .find__where { grid-column: 1 / -1; margin-top: 1.5rem; font-size: clamp(3.5rem, 5.7vw, 5.125rem); line-height: 1; letter-spacing: -.04em; }
   .find__how { margin-top: 1.75rem; padding-top: .5rem; }
   .find__do { margin-top: 1.75rem; column-gap: 2.25rem; }
   .find__go { font-size: 1.375rem; }
 
-  .gift { padding-block: 3.5rem; }
-  .gift h2 { grid-area: 1 / 1; }
-  .gift__text { grid-area: 2 / 1; margin-top: 1rem; padding-right: 2rem; }
-  .gift .words { grid-area: 1 / 2; margin: -.75rem 0 0; --gap: 2rem; }
+  .gift { padding-block: 3rem; }
+  .gift h2, .gift__text, .gift .words, .gift .buy, .gift__off { grid-column: 2; }
+  .gift__car { grid-area: 1 / 1 / span 4; align-self: center; width: calc(var(--left) + 7rem); margin: 0 0 0 -7.5rem; }
+  .gift h2 { align-self: end; }
+  .gift__text { font-size: 1.25rem; }
+  .gift .words { margin-block: .75rem 1rem; --gap: 2rem; }
   .gift .words--money span { font-size: clamp(1.875rem, 3vw, 2.75rem); line-height: 4rem; letter-spacing: -.03em; }
-  .gift .buy, .gift__off { grid-area: 2 / 2; margin-top: 1rem; }
 
   .foot { padding-block: 3.5rem; row-gap: 1rem; }
   .foot p + p { margin-top: 0; }
@@ -519,6 +631,7 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 
   .sheet { width: 32.5rem; margin-left: auto; font-size: 1rem; }
   .sheet__form { padding-inline: 2rem; }
+  .ownlane { margin-inline: -2rem; }
   .sheet h2 { font-size: 2rem; }
   .sheet .word span { font-size: 1rem; }
 }
@@ -533,16 +646,16 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   .inner h1 { font-size: 2.75rem; line-height: 1.05; letter-spacing: -.03em; }
   .pass { display: grid; grid-template-columns: calc(var(--pad) + var(--left)) minmax(0, 1fr); }
   .pass--empty { display: block; }
-  .pass__side { padding-left: var(--pad); }
-  .pass__side .glass { height: 23rem; }
-  .pass__side--money .pass__sum { padding: 2rem 0; font-size: 11rem; }
+  .pass__side .glass { height: 100%; min-height: 26rem; max-width: none; }
+  .pass__side--money { padding-left: var(--pad); }
+  .pass__side--money .pass__sum { padding: 0 0 2rem; font-size: 10rem; }
+  .pass__car { width: 40rem; margin: 1.5rem 0 -2rem -6.5rem; }
   .pass__body { padding: 1.75rem var(--pad) 3rem 3rem; }
   .pass__say { font-size: 1.5rem; }
   .pass__do a, .pass__do .link { font-size: 1.125rem; }
   .pass__body > .buy { max-width: 26rem; }
-  .code__qr { width: 292px; margin-left: -31px; }
-  .track__lane { margin-inline: 0; padding: 1.25rem 1.5rem; }
-  .track__lane .car { height: 2rem; }
+  .code__qr { width: 292px; }
+  .track__lane { --ppm: 22px; height: 4.25rem; margin-inline: 0; padding-inline: 1.5rem; }
   .ask .buy { max-width: 26rem; }
 
   .acct__top { padding-block: 1.75rem 2.75rem; }
@@ -565,7 +678,20 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 
 /* ---------- text twice as big: one thing under the other ---------- */
 
+/* Room for the price beside the name. */
+@container (min-width: 84rem) {
+  .row[data-wash] > .row__head { grid-template: "car car" 16.25rem "what now" auto "all all" 1fr / minmax(0, 1fr) 6.25rem; column-gap: .75rem; }
+  .row[data-wash] .row__what { display: block; grid-area: what; padding: 0; }
+  .row[data-wash] .row__now { display: block; margin: 0; text-align: right; }
+}
+
 @container (max-width: 20rem) {
+  .row[data-wash] .row__head { grid-template: "car" 4.75rem "what" auto "now" auto / minmax(0, 1fr); padding: 0 var(--pad) .75rem; }
+  .row[data-wash] .row__no { grid-area: car; margin-left: calc(var(--pad) * -1); }
+  .row[data-wash] .row__what { grid-area: what; }
+  .row[data-wash] .row__now { grid-area: now; display: flex; align-items: center; gap: .625rem; text-align: left; }
+  .line__title { line-height: 1.15; padding-top: .375rem; }
+  .line__time { white-space: normal; padding-block: .25rem .5rem; line-height: 1.2; }
   .row__head, .row--month .row__head { grid-template-columns: calc(var(--pad) + 2.5rem) minmax(0, 1fr); padding-block: .5rem; }
   .sign__name { font-size: 19.5vw; }
   .row__no { grid-row: 1 / span 2; align-items: flex-start; font-size: 3.5rem; }
@@ -597,4 +723,4 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 ::view-transition-group(*) { animation-duration: 260ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
-@media (prefers-reduced-motion: reduce) { .car { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .car { transition: none; } .eaves__fan { animation: none; } }

@@ -67,33 +67,31 @@
 
   // ---------------------------------------------------------------- cars from above
 
-  const SVG = "http://www.w3.org/2000/svg";
-  /* Three cars, nose to the right: length, windshield front and back, rear window front and back. */
-  const CARS = [[38, 11, 17, 29, 33], [42, 10, 16, 37, 40], [40, 9, 15, 25, 28]];
+  /* The cars in the lanes: the name of the picture, and how long the car is in metres. */
+  const CARS = [["sedan-white", 4.78], ["hatch-red", 4.1], ["suv-black", 4.92], ["hatch-sky", 4.1], ["pickup-silver", 5.72], ["sedan-blue", 4.78], ["van-white", 5.34], ["hatch-green", 4.1], ["suv-silver", 4.92]];
+  /* The visitor's car in each size: how long it is, and how far behind its middle the number stands on the roof. */
+  const MINE = { car: 4.78, suv: 4.92, oversize: 5.34 }, ROOF = { car: 0.18, suv: 0.63, oversize: 0.6 };
 
-  /* mine: the number on the roof of the visitor's own car. plan: it is not in the line yet, so its edge is dashed. */
-  function drawCar(kind, mine, isThere) {
-    const c = CARS[kind], l = c[0];
-    const svg = document.createElementNS(SVG, "svg");
-    const add = function (tag, attributes) {
-      const el = document.createElementNS(SVG, tag);
-      for (const key in attributes) el.setAttribute(key, attributes[key]);
-      svg.append(el);
-      return el;
-    };
-    svg.setAttribute("class", "car");
-    svg.setAttribute("viewBox", "0 0 " + l + " 21");
-    const body = { x: 0, y: 0.3, width: l, height: 20.4, rx: 6, fill: mine ? "#FFD23F" : "#FFF6E0" };
-    add("rect", mine && !isThere ? { x: 0.8, y: 0.8, width: l - 1.6, height: 19.4, rx: 6, fill: "#FFD23F", stroke: "#FFF6E0", "stroke-width": 1.6, "stroke-dasharray": "3.6 2.4" } : body);
-    const x = function (behind) { return l - behind; };
-    add("path", { fill: "#14254F", d:
-      "M" + x(c[1]) + " 3.2 Q" + (x(c[1]) + 3) + " 10.5 " + x(c[1]) + " 17.8 L" + x(c[2]) + " 16 Q" + (x(c[2]) + 2) + " 10.5 " + x(c[2]) + " 5Z" +
-      " M" + x(c[3]) + " 4.8 L" + x(c[4]) + " 3.8 Q" + (x(c[4]) - 1.6) + " 10.5 " + x(c[4]) + " 17.2 L" + x(c[3]) + " 16.2Z" });
-    if (mine) {
-      const text = add("text", { x: (x(c[2]) + x(c[3])) / 2 + 0.6, y: 15.4, "text-anchor": "middle", "font-family": "Figtree, sans-serif", "font-weight": 800, "font-size": 14, fill: "#14254F" });
-      text.textContent = mine;
-    }
-    return svg;
+  /* One car from above, nose to the right, `ppm` pixels to the metre. The picture is 7.2 by 3.6 metres, so that its
+     shadow has room; the element is only as long as the car.
+     kind: a place in CARS, or null for the visitor's own car: yellow, in their size, their number on its roof. */
+  function drawCar(kind, ppm, mine) {
+    const name = mine ? "mine-" + mine.size : "lane-" + CARS[kind][0], long = mine ? MINE[mine.size] : CARS[kind][1];
+    const img = build("img", { src: "img/" + name + ".webp", srcset: "img/" + name + "-s.webp 302w, img/" + name + ".webp 605w", sizes: Math.round(7.2 * ppm) + "px", width: 605, height: 302, alt: "", decoding: "async" });
+    const el = build("span", { class: "car" + (mine ? " car--mine" : "") }, [img, mine ? build("b", { text: String(mine.n) }) : null]);
+    el.style.setProperty("--ppm", ppm + "px");
+    el.style.setProperty("--long", long);
+    if (mine) el.style.setProperty("--roof", ROOF[mine.size]);
+    return el;
+  }
+
+  /* The visitor's car on a strip of the Paid ahead lane, as the checkout shows it. `mine` as in drawCar, or null for the
+     car with a bow on it. at: how far up the lane it stands, 0 to 1. */
+  function ownLane(mine, at) {
+    const car = mine ? drawCar(null, 28, mine) : build("img", { class: "ownlane__gift", src: "img/gift.webp", width: 988, height: 546, alt: "" });
+    const lane = build("div", { class: "ownlane", "aria-hidden": "true" }, [car]);
+    lane.style.setProperty("--at", at);
+    return lane;
   }
 
   // ---------------------------------------------------------------- a code to show
@@ -150,6 +148,6 @@
   window.Common = {
     core: core, site: site, build: build, button: button, working: working, byId: function (id) { return document.getElementById(id); },
     clockText: clockText, dayText: dayText, dollars: dollars, sizeOf: sizeOf, sizeWord: sizeWord, itemOf: itemOf, goodFor: goodFor, joined: joined,
-    CARS: CARS, drawCar: drawCar, codeBox: codeBox, share: share, kept: kept, cardLook: cardLook, demoLine: demoLine
+    CARS: CARS, MINE: MINE, drawCar: drawCar, ownLane: ownLane, codeBox: codeBox, share: share, kept: kept, cardLook: cardLook, demoLine: demoLine
   };
 })();

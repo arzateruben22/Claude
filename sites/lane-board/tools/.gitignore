@@ -1,0 +1,5 @@
+full/
+street/
+tiles/
+*.ttf
+__pycache__/

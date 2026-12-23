@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const C = window.Common, core = C.core, site = C.site, build = C.build, byId = C.byId, clockText = C.clockText, sizeOf = C.sizeOf, drawCar = C.drawCar, CARS = C.CARS;
+  const C = window.Common, core = C.core, site = C.site, build = C.build, byId = C.byId, clockText = C.clockText, sizeOf = C.sizeOf, drawCar = C.drawCar, CARS = C.CARS, MINE = C.MINE;
   const all = function (selector, from) { return Array.from((from || document).querySelectorAll(selector)); };
 
   /* wash: the number that is open on the board, or in checkout. null: none yet.
@@ -119,62 +119,81 @@
 
   /* Each lane keeps its own cars, front of the line first, so one that moves up is the same car. */
   const lanes = {};
-  all(".lane").forEach(function (el) {
-    lanes[el.dataset.lane] = { el: el, road: el.querySelector(".lane__road"), min: el.querySelector(".lane__min"), say: el.querySelector("[data-say]"), name: el.querySelector(".lane__name"), cars: [], next: 0, more: null, mine: null };
+  all(".lane").forEach(function (el, i) {
+    lanes[el.dataset.lane] = { el: el, road: el.querySelector(".lane__road"), min: el.querySelector(".lane__min"), say: el.querySelector("[data-say]"), name: el.querySelector(".lane__name"), cars: [], first: i * 3, next: i * 3, more: null, mine: null };
   });
 
-  function place(car, back, tall) {
-    const width = car.long * tall / 21;
-    car.el.style.width = width + "px";
-    car.el.style.height = tall + "px";
-    car.el.style.setProperty("--car", tall + "px");
-    car.el.style.transform = "translateX(" + -back + "px)";
-    return back + width;
+  const GAP = 0.85, NOSE = 0.55;               // metres between two cars, and how far the first is under the roof
+  const longOf = function (kind) { return CARS[kind][1]; };
+
+  /* Puts a car so many metres behind the front of the line. They start one after the other, as cars in a line do. */
+  function place(car, back, ppm, turn) {
+    car.el.style.setProperty("--ppm", ppm + "px");
+    car.el.style.transitionDelay = turn ? Math.min(turn, 6) * 140 + "ms" : "";
+    car.el.style.transform = "translateX(" + -Math.round(back * ppm * 10) / 10 + "px)";
+    return back + car.long;
+  }
+
+  /* How many cars this lane has room for, in metres, from the ones that stand there and the ones that would come next. */
+  function roomFor(lane, count, room) {
+    let used = -NOSE, n = 0, next = lane.next;
+    while (n < count) {
+      const long = n < lane.cars.length ? lane.cars[n].long : longOf(next++ % CARS.length);
+      if (used + long > room) break;
+      used += long + GAP;
+      n += 1;
+    }
+    return n;
   }
 
   function paintLane(id, count, mine) {
-    const lane = lanes[id], room = lane.road.clientWidth;
-    if (!room) return;
-    const tall = matchMedia("(min-width: 62rem)").matches ? 32 : matchMedia("(min-width: 44rem)").matches ? 25 : 20.5;
-    const gap = tall / 4.2, long = 40.4 * tall / 21 + gap;     // the three kinds are 40 long on average
-    // Mine, and the "+3" at the back, need their place too.
-    const most = Math.min(12, Math.max(1, Math.floor((room + gap - (mine ? long : 0)) / long)));
-    let shown = Math.min(count, most);
-    if (count > most) shown = Math.max(1, Math.min(most, Math.floor((room + gap - 30 * tall / 21 - (mine ? long : 0)) / long)));
+    const lane = lanes[id], width = lane.road.clientWidth;
+    if (!width) return;
+    const ppm = parseFloat(getComputedStyle(lane.road).getPropertyValue("--ppm")) || 13;
+    const own = mine ? MINE[choice.size] + GAP : 0, room = width / ppm - own;
+    let shown = roomFor(lane, count, room);
+    // The "+3" at the back needs its place too.
+    if (count > shown) shown = Math.max(1, roomFor(lane, count, room - 34 / ppm));
 
+    const served = lane.count > count;
     while (lane.cars.length > shown) {
-      const gone = lane.count > count ? lane.cars.shift() : lane.cars.pop();     // served: from the front. Too narrow: from the back
-      gone.el.style.opacity = 0;
-      if (lane.count > count) gone.el.style.transform = "translateX(24px)";
+      const gone = served ? lane.cars.shift() : lane.cars.pop();                 // served: from the front. Too narrow: from the back
       const el = gone.el;
-      if (CoreKit.still()) el.remove(); else setTimeout(function () { el.remove(); }, 300);
+      if (CoreKit.still() || !served) { el.remove(); continue; }
+      el.classList.add("is-leaving");
+      el.style.transitionDelay = "";
+      el.style.transform = "translateX(" + (gone.long + 1.5) * ppm + "px)";      // on, in under the roof
+      setTimeout(function () { el.remove(); }, 1500);
     }
     const added = [];
     while (lane.cars.length < shown) {
-      const kind = lane.next % 3;
+      const kind = lane.next % CARS.length;
       lane.next += 1;
-      const car = { el: drawCar(kind), long: CARS[kind][0] };
+      const car = { el: drawCar(kind, ppm), long: longOf(kind) };
       lane.cars.push(car);
       added.push(car);
       lane.road.append(car.el);
     }
-    let back = 0;
-    lane.cars.forEach(function (car) { back = place(car, back, tall) + gap; });
-    if (lane.mine && (!mine || lane.mine.n !== mine)) { lane.mine.el.remove(); lane.mine = null; }
+    let back = -NOSE;
+    lane.cars.forEach(function (car, i) { back = place(car, back, ppm, served ? i + 1 : 0) + GAP; });
+    const key = mine ? mine + choice.size : "";
+    if (lane.mine && lane.mine.key !== key) { lane.mine.el.remove(); lane.mine = null; }
     if (count > shown) {
       if (!lane.more) { lane.more = build("span", { class: "lane__more" }); lane.road.append(lane.more); }
       lane.more.textContent = "+" + (count - shown);
+      lane.more.style.right = (back * ppm) + "px";
     } else if (lane.more) { lane.more.remove(); lane.more = null; }
     if (mine) {
       const fresh = !lane.mine;
-      if (fresh) { lane.mine = { el: drawCar(0, mine), long: 38, n: mine }; lane.road.append(lane.mine.el); }
-      place(lane.mine, count > shown ? back + 24 * tall / 21 : back, tall);
+      if (fresh) { lane.mine = { el: drawCar(null, ppm, { n: mine, size: choice.size }), long: MINE[choice.size], key: key }; lane.road.append(lane.mine.el); }
+      place(lane.mine, count > shown ? back + 34 / ppm : back, ppm, served ? shown + 1 : 0);
       if (fresh) added.push(lane.mine);
     }
-    // Only a car that really joined drives in. One that is drawn again because the page got wider is just there.
+    // Only a car that really joined drives in, from the street. One that is drawn again because the page got wider is just there.
     if (lane.count !== undefined) added.forEach(function (car) {
       if (car !== lane.mine && count <= lane.count) return;
-      if (car.el.animate && !CoreKit.still()) car.el.animate([{ opacity: 0, transform: car.el.style.transform + " translateX(-20px)" }, { opacity: 1, transform: car.el.style.transform }], { duration: 300, easing: "cubic-bezier(.2,.7,.2,1)" });
+      const from = -(lane.road.getBoundingClientRect().left + width + 40);
+      if (car.el.animate && !CoreKit.still()) car.el.animate([{ transform: "translateX(" + from + "px)" }, { transform: car.el.style.transform }], { duration: car === lane.mine ? 900 : 1500, easing: "cubic-bezier(.16,.68,.24,1)" });
     });
     lane.count = count;
   }
@@ -182,7 +201,7 @@
   function emptyLane(id) {
     const lane = lanes[id];
     lane.road.replaceChildren();
-    Object.assign(lane, { cars: [], next: 0, more: null, mine: null, count: undefined });
+    Object.assign(lane, { cars: [], next: lane.first, more: null, mine: null, count: undefined });
     lane.min.textContent = "";
   }
 
@@ -254,12 +273,12 @@
     const host = build("div", { class: "glass" });
     more.prepend(build("div", { class: "paintwork" }, [host]));
     const buy = build("button", { type: "button", class: "buy" });
-    buy.addEventListener("click", function () { window.Checkout.open("wash", rows[id].button.querySelector(".row__no"), buy); });
+    buy.addEventListener("click", function () { window.Checkout.open("wash", rows[id].button.querySelector(".row__n"), buy); });
     const late = build("p", { class: "row__over row__late", hidden: "" });
     text.querySelector(".row__over").after(late, buy);
     rows[id] = {
       el: el, button: buttonFrom(el, more.id), more: more, host: host, glass: null, buy: buy, late: late,
-      name: el.querySelector(".row__name"), what: el.querySelector(".row__in"), full: el.querySelector(".row__full"), price: el.querySelector(".row__now .row__price"), out: el.querySelector(".row__now .row__out"),
+      name: el.querySelector(".row__name"), what: el.querySelector(".row__in"), price: el.querySelector(".row__now .row__price"), out: el.querySelector(".row__now .row__out"),
       month: el.querySelector(".row__all .row__price"), over: el.querySelector(".row__over"), add: el.querySelector(".row__add"), link: el.querySelector(".row__month a")
     };
     rows[id].button.addEventListener("click", function () { pick(choice.wash === id ? null : id); });
@@ -283,21 +302,12 @@
     return item(wash).options.map(function (id) { return option(id).name.toLowerCase() + " " + core.money(option(id).priceCents); }).join(" · ");
   }
 
-  /* A desk has room for the whole list: each number repeats the ones before it and adds its own. */
-  const adds = function (one) { return item(one.id).desc.replace(/^No\. \d, plus /, "").replace(" and ", ", "); };
-  function paintFull(el, n) {
-    const had = washes.filter(function (one) { return one.n < n; }).map(adds).join(", ");
-    const text = had + (had ? ", " : ""), own = adds(washes.find(function (one) { return one.n === n; }));
-    if (el.textContent !== text + own) el.replaceChildren(text, build("b", { text: own }));
-  }
-
   function paintBoard() {
     washes.forEach(function (one) {
       const row = rows[one.id], facts = item(one.id), open = choice.wash === one.id;
       const extras = open ? choice.extras : [];
       say(row.name, facts.name, true);
       say(row.what, facts.desc, true);
-      paintFull(row.full, one.n);
       say(row.price, core.money(priceNow(one.id)));
       say(row.month, core.money(plan(one.id, choice.size).priceCents));
       outWords(row.out, one.id);
@@ -312,7 +322,26 @@
       if (over) row.late.textContent = "Today's last No. 4 went in at " + core.time.label(over, "time").replace(":00", "") + ". Buy one now and use it any day.";
     });
     all("[data-size]").forEach(function (input) { input.checked = input.value === choice.size; });
+    paintCars();
     paintEarly();
+  }
+
+  /* The yellow car on the board is the visitor's: the size they picked, in the middle of each wash. */
+  let sizeDrawn = "car";
+  function paintCars() {
+    if (sizeDrawn === choice.size) return;
+    sizeDrawn = choice.size;
+    byId("board").dataset.drives = sizeDrawn;
+    all(".row__car").forEach(function (box, i) {
+      box.querySelector("source").srcset = "img/bay-" + sizeDrawn + "-" + (i + 1) + ".webp";
+      box.querySelector("img").src = "img/row-" + sizeDrawn + "-" + (i + 1) + ".webp";
+    });
+  }
+
+  /* The other two sizes are fetched once the page is there, so the change is at once. */
+  function fetchSizes() {
+    const way = matchMedia("(min-width: 62rem)").matches ? "bay-" : "row-";
+    ["suv", "oversize"].forEach(function (size) { washes.forEach(function (one) { new Image().src = "img/" + way + size + "-" + one.n + ".webp"; }); });
   }
 
   /* A deal that runs by the clock and is running now. */
@@ -443,6 +472,7 @@
 
   function paintAhead() {
     const saved = minutesSaved();
+    byId("ahead-n").textContent = choice.wash ? number(choice.wash) : "";
     say(byId("ahead-now"), saved >= 3 ? "use the Paid ahead lane. Right now that's about " + saved + " minutes sooner." : "skip the pay window.", true);
   }
 
@@ -485,6 +515,18 @@
     });
     byId("gift").after(lot);
   }
+
+  /* The yellow car comes down its lane once, the first time it is seen. */
+  (function () {
+    const lane = byId("ahead-lane"), car = lane.querySelector(".ahead__car");
+    if (!window.IntersectionObserver || !car.animate || CoreKit.still()) return;
+    const seen = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (one) { return one.isIntersecting; })) return;
+      seen.disconnect();
+      car.animate([{ transform: "translateX(-100vw)" }, { transform: "none" }], { duration: 1900, easing: "cubic-bezier(.12,.62,.2,1)" });
+    }, { threshold: 0.35 });
+    seen.observe(lane);
+  })();
 
   // ---------------------------------------------------------------- painting
 
@@ -536,6 +578,8 @@
   paint();
   paintAgain();
   paintLot();
+
+  window.addEventListener("load", function () { setTimeout(fetchSizes, 1200); });
 
   let width = 0;
   if (window.ResizeObserver) new ResizeObserver(function () {

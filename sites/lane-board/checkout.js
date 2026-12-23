@@ -176,12 +176,21 @@
     byId("amount-other-field").hidden = listed;
   }
 
+  /* Their own car at the start of the Paid ahead lane, in their size, with their number on its roof. */
+  function paintLane() {
+    const box = byId("sheet-lane"), key = mode === "gift" ? "gift" : S.number(washOf()) + choice.size;
+    if (box.dataset.shows === key) return;
+    box.dataset.shows = key;
+    box.replaceChildren(C.ownLane(mode === "gift" ? null : { n: S.number(washOf()), size: choice.size }, 0));
+  }
+
   function paint() {
     if (!sheet.open) return;
     byId("sheet-title").textContent = TITLES[mode];
     S.all("[data-modes]", form).forEach(function (el) { el.hidden = !el.dataset.modes.split(" ").includes(mode); });
     byId("who-legend").textContent = mode === "gift" ? "And from you" : mode === "month" ? "Where do we email your pass?" : "Where do we email your code?";
     if (mode === "gift") paintAmounts(); else paintNumbers();
+    paintLane();
     if (mode === "wash") { paintExtras(); paintTips(); }
     paintSums();
   }
@@ -234,11 +243,9 @@
     CoreKit.swap(function () { show(next, from); }, numeral ? [["number", numeral, pickedNumeral]] : []);
   }
 
-  /* The chosen number in the sheet: the thing that is carried from step to step. */
-  function pickedNumeral() {
-    const on = form.querySelector(".pick input:checked");
-    return on ? on.nextElementSibling : null;
-  }
+  /* The number on the roof of their car in the sheet, and that car: what is carried from step to step. */
+  function pickedNumeral() { return byId("sheet-lane").querySelector(".car b"); }
+  function pickedCar() { return byId("sheet-lane").querySelector(".car"); }
 
   function hide() {
     if (!sheet.open) return;
@@ -285,9 +292,9 @@
     form.hidden = false;
   }
 
-  /* node: the drawn step. end: stops what runs in it. numeral: the chosen number as the step shows it. */
-  function showPay(node, numeral, end) {
-    const picked = mode === "gift" ? null : pickedNumeral();
+  /* node: the drawn step. end: stops what runs in it. car: their car as the step shows it, further up the lane. */
+  function showPay(node, car, end) {
+    const picked = mode === "gift" ? null : pickedCar();
     if (code || gift) held = { typed: code || gift.code, gift: gift, what: "No. " + S.number(washOf()), until: core.time.now() + HELD_FOR };
     if (step() !== "pay") history.pushState({ sheet: "pay" }, "");
     CoreKit.swap(function () {
@@ -298,7 +305,7 @@
       sheet.scrollTop = 0;
       const title = node.querySelector("h2");
       if (title) title.focus({ preventScroll: true });
-    }, picked && numeral ? [["number", picked, numeral]] : []);
+    }, picked && car ? [["number", picked, car]] : []);
   }
 
   function backToForm(words, isWrong) {

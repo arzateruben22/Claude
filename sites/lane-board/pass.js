@@ -81,11 +81,11 @@
     document.title = body.querySelector("h1").textContent + ", Skylark Hand Car Wash" + (core.shop.demo ? " (demo)" : "");
   }
 
-  /* The left side: a windshield with the number on it, or an amount on yellow for a gift card. */
+  /* The left side: a windshield with the number on it, or the car with a bow and the amount for a gift card. */
   function showSide(n, cents) {
     side.classList.toggle("pass__side--money", !n && !!cents);
     if (n) return glass.write(n, { now: true });
-    if (cents && !side.querySelector(".pass__sum")) side.append(build("b", { class: "pass__sum", "aria-hidden": "true" }));
+    if (cents && !side.querySelector(".pass__sum")) side.append(build("img", { class: "pass__car", src: "img/gift.webp", width: 988, height: 546, alt: "" }), build("b", { class: "pass__sum", "aria-hidden": "true" }));
     if (cents) side.querySelector(".pass__sum").textContent = C.dollars(cents);
   }
 
@@ -130,8 +130,9 @@
     const box = build("div", { class: "track", role: "status" });
     if (place.status === "in_line") {
       const lane = build("div", { class: "track__lane", "aria-hidden": "true" });
-      for (let i = 0; i < Math.min(place.ahead, 6); i += 1) lane.append(C.drawCar(i % 3));
-      lane.append(C.drawCar(0, view.n, true));
+      const ppm = matchMedia("(min-width: 62rem)").matches ? 22 : 13;
+      for (let i = 0; i < Math.min(place.ahead, 6); i += 1) lane.append(C.drawCar(i, ppm));
+      lane.append(C.drawCar(null, ppm, { n: view.n, size: view.size || "car" }));
       const line = core.shop.queue.lanes.find(function (one) { return one.id === place.lane; });
       box.append(build("p", { class: "track__name", text: line ? line.name : "" }), lane, build("p", { class: "track__say" }, [
         build("b", { text: place.ahead ? "You're car " + (place.ahead + 1) + " in line." : "You're next." }), place.waitMinutes ? " About " + place.waitMinutes + " minutes." : ""]));

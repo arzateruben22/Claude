@@ -52,14 +52,15 @@
 
   function showStep(order, answer, ui) {
     const isDemo = core.mode === "demo";
-    const numeral = order.number ? build("span", { class: "picked__no", text: String(order.number), "aria-hidden": "true" }) : null;
+    const lane = C.ownLane(order.number ? { n: order.number, size: order.size } : null, 0.62);
     const place = build("div", {});
     const node = build("div", { class: "paying" }, [
       build("header", { class: "sheet__top" }, [
         build("h2", { tabindex: "-1", text: "Payment" }),
         C.button("Back", "link", function () { history.back(); })
       ]),
-      build("div", { class: "picked" }, [numeral, build("p", { class: "picked__what" }, [
+      lane,
+      build("div", { class: "picked" }, [build("p", { class: "picked__what" }, [
         build("b", { text: order.number ? order.name : ui.title }),
         build("span", { text: describe(order) })
       ])]),
@@ -78,7 +79,7 @@
     });
     // What the page needs to go on with, if the bank sends the customer to its own page and back.
     core.remember("buying", { mode: order.mode, last: order.last, number: order.number, name: order.name, size: order.size, extras: (order.args.lines || [{}])[0].options || [], tip: order.args.tipCents || 0, amount: order.args.amountCents || null, keep: order.keep });
-    ui.show(node, numeral, function () { part.destroy(); });
+    ui.show(node, lane.querySelector(".car"), function () { part.destroy(); });
     waitFor(part, order, answer, ui);
   }
 
@@ -109,8 +110,8 @@
     core.remember("buying", null);
     C.kept.save(answer.token, { n: order.number, at: core.time.now() });
     ui.fresh();
-    const numeral = document.querySelector(".picked__no");
-    if (numeral) numeral.style.viewTransitionName = "glass";              // it grows into the windshield of the next page
+    const car = document.querySelector(".paying .car");
+    if (car) car.style.viewTransitionName = "glass";                      // it grows into the windshield of the next page
     ui.leave("pass.html#g=" + answer.token);
   }
 

@@ -4,7 +4,9 @@ Skylark Hand Car Wash: a made-up drive-up hand wash in Van Nuys with two pay lan
 
 **Run it:** serve the repo root (`python3 -m http.server`) and open `/sites/lane-board/`. The core in `sites/core/` has to be next to it.
 
-**The idea:** you order by number, and the greeter writes the number on your windshield. The first screen shows the line, the four prices and how soon each wash would be done. Tapping a number writes it on the glass.
+**The idea:** the page is the lot seen from above. The roof carries the name, the cars in the three lanes are the live count, and the four bays are the four washes. The yellow car is the visitor's: it stands in every bay the way that wash leaves it, in the size they drive. You order by number, and the greeter writes the number on your windshield: pick one and it is written on the glass, and your car joins the Paid ahead lane.
+
+**The pictures** are 3D models of our own, made by the scripts in `tools/`. No photo, no real make of car.
 
 | File | What it holds |
 |---|---|
@@ -16,8 +18,9 @@ Skylark Hand Car Wash: a made-up drive-up hand wash in Van Nuys with two pay lan
 | `account.html`, `account.js` | sign in by emailed link: codes, books, the monthly plan, receipts, cars. Payment links the shop sends open here too |
 | `owner.html` | the owner's side: scan a code, move a car along the line, refund, clients, money. The demo's PIN is 2468 |
 | `common.js` | starts the core, and what the pages share |
-| `glass.js` | the drawn windshield and the soap marker. `SkylarkGlass(host).write(3)` |
+| `glass.js` | the soap marker on the windshield. `SkylarkGlass(host).write(3)` |
 | `style.css`, `fonts/`, `img/` | the look. Shrikhand sets the name only, Figtree sets the rest |
+| `tools/` | how every picture is made, with its own README |
 
 **In the demo** everything stays on the visitor's own device. No card is asked for, nothing is charged and no email goes out: where the real site sends one, the page shows the link that would be in it.
 
