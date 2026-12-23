@@ -4,6 +4,7 @@
 // both read the sun, the sky and the night level themselves (`light`), once a frame.
 import * as THREE from 'three';
 import { GLOW } from '../../lot57/mats';
+import { AMBER } from './stone';
 import { BASINS, JACUZZI, POOL, POOL_WIDE, SHELF, WATER } from './plan';
 
 /** one set of numbers for both materials */
@@ -52,7 +53,10 @@ const FLOOR_FRAG = /* glsl */ `
     vec3 body = vec3( 0.01, 0.34, 0.42 ) * mix( uSky + uSun * max( 0.0, uSunDir.y ), vec3( dot( uSky, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 0.7, 1.0, 1.35 ), uCool ) + vec3( 0.0, 0.26, 0.36 ) * uNight;
     float eye = deep / max( 0.35, abs( normalize( cameraPosition - vW ).y ) );
     c = mix( body, c * exp( -vec3( 0.75, 0.13, 0.08 ) * deep ), exp( -0.30 * min( eye, 5.0 ) ) );
-    c *= mix( vec3( 1.0 ), vec3( 0.5, 0.92, 1.5 ), uCool );   // (against the amber the page's grade lays over everything then)
+    // at sunset the lamps are what lights it: the pool's own cyan, deeper between them and white-hot in front of each, with
+    // the ripples' net in their light; blue and thin on red, against the amber the page's grade lays over everything then
+    float tone = dot( c, vec3( 0.25, 0.55, 0.2 ) ), hot = vL.y * vL.y;
+    c = mix( c, vec3( 0.0, 0.52, 1.65 ) * tone * ( 0.68 + 0.5 * k ) + ( vec3( 0.0, 0.05, 0.16 ) + vec3( 0.04, 0.52, 1.6 ) * min( hot, 1.2 ) ) * uNight * 0.7, 0.93 * uCool );
     if ( vK > 1.5 ) c = vec3( 0.75, 0.95, 1.0 ) * ( 0.5 * uSky + 0.2 + 5.0 * uNight );
     gl_FragColor = vec4( c, 1.0 );
     #include <fog_fragment>
@@ -75,7 +79,7 @@ const TOP_FRAG = /* glsl */ `
     vec3 n = normalize( vec3( -s.x * far, 1.0, -s.y * far ) ), v = normalize( cameraPosition - vW );
     float f = 0.02 + 0.98 * pow( 1.0 - max( 0.0, dot( n, v ) ), 5.0 );
     vec3 r = reflect( -v, n );
-    vec3 sky = mix( uHaze, uSky, clamp( r.y * 1.4, 0.0, 1.0 ) );
+    vec3 sky = mix( uHaze, uSky, clamp( r.y * 1.4, 0.0, 1.0 ) ) * mix( vec3( 1.0 ), vec3( 0.34, 0.44, 0.8 ), uCool );   // (a milky film over the lit water otherwise)
     float glit = pow( max( 0.0, dot( r, uSunDir ) ), 650.0 ) * 11.0 + pow( max( 0.0, dot( r, uSunDir ) ), 60.0 ) * 0.35;
     // broken into sparkles: whole, the sun's own patch was one burnt-out blot
     glit *= 0.12 + 1.1 * smoothstep( 0.5, 0.86, noise( p * 17.0 + vec2( t * 1.7, -t * 1.1 ) ) * 0.6 + noise( p * 41.0 - t * 2.3 ) * 0.4 );
@@ -221,7 +225,7 @@ export function makeWater(low: boolean, y: number): Water {
       // the lights under the water come on with the sun low, before the street's: the sunset pictures' glow
       const s = Math.min(1, Math.max(0, (0.34 - u.uSunDir.value.y) / 0.2)), lit = Math.max(n, 0.95 * s * s * (3 - 2 * s));
       u.uNight.value = lit * (1 + 0.7 * (1 - n));                            // (stronger while the sky is still bright, or the amber light greys the water)
-      u.uCool.value = s * (1 - n); sm.opacity = 0.11 * lit; spill.visible = lit > 0.02;
+      u.uCool.value = AMBER.value = s * (1 - n); sm.opacity = lit * (0.11 + 0.1 * u.uCool.value); spill.visible = lit > 0.02;
       if (hemi) u.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI + 0.32 * (1 - n) + 0.02);
       u.uHaze.value.copy(haze);
     },

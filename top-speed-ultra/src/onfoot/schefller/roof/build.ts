@@ -6,9 +6,9 @@ import type { Batch, Emitter, Kit } from '../../lot57/geom';
 import { rand } from '../../lot57/geom';
 import type { Mats } from '../../lot57/mats';
 import { buildTrees } from '../../lot57/trees';
-import { BAR, BED, CABANA, CLIMB, CORE, DAYBEDS, DECK, DOORS, GYM, JACUZZI, LAMPS, LAWN, LOUNGERS, MURAL, OVERLOOK, PERGOLA, PLANTERS, POOL, POOL_WIDE, POUFS, RAILS, RING, SCREEN, SHELF, SOFAS, STOOLS, TABLE, TREES, TURF, UMBRELLAS, within, type Rect } from './plan';
+import { BAR, BED, CABANA, CLIMB, CORE, DAYBEDS, DECK, DOORS, GYM, HEDGE, JACUZZI, LAMPS, LAWN, LOUNGERS, MURAL, OVERLOOK, PERGOLA, PLANTERS, POOL, POOL_WIDE, POUFS, RAILS, RING, SCREEN, SHELF, SOFAS, STOOLS, TABLE, TREES, TURF, UMBRELLAS, within, type Rect } from './plan';
 
-const PAVE = 0xcfb69c, COPE = 0x77706c, TUB = 0x68625e, WICKER = 0x4c4038, WHITE = 0xf3f1ec, BLACK = 0x1b1c1f, GREY = 0x8d9093, CHAR = 0x4b4e54, CREAM = 0xefe6d6, STEEL = 0xd4d8dc, ROOF = 0xb5b2aa, WOOD = 0x9a6b42, LEAF = 0x4c7a3a, PINK = 0xe0378c;
+const PAVE = 0xcfb69c, COPE = 0x77706c, TUB = 0x68625e, WICKER = 0x4c4038, WHITE = 0xf3f1ec, BLACK = 0x1b1c1f, GREY = 0x8d9093, CHAR = 0x4b4e54, CREAM = 0xefe6d6, STEEL = 0xd4d8dc, ROOF = 0x9d9484, WOOD = 0x9a6b42, LEAF = 0x4c7a3a, PINK = 0xe0378c;
 
 /** the paving round every hole and lawn, in rectangles no longer than `step` */
 function pave(b: Batch, area: Rect, holes: Rect[], y: number, hex: number, step: number) {
@@ -41,8 +41,16 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   const cope = (x0: number, z0: number, x1: number, z1: number) => floor.boxMM(Math.min(x0, x1) - 0.03, -0.06, Math.min(z0, z1) - 0.03, Math.max(x0, x1) + 0.03, 0.025, Math.max(z0, z1) + 0.03, COPE);
   cope(P.x0 - c, S.z0 - c, P.x0, P.z1 + c); cope(P.x0, P.z1, P.x1 + c, P.z1 + c); cope(P.x1, W.z1 + c, P.x1 + c, P.z1); cope(P.x1, W.z1, W.x1 + c, W.z1 + c); cope(W.x1, S.z0, W.x1 + c, W.z1); cope(P.x0, S.z0 - c, W.x1 + c, S.z0);
   cope(J.x0 - c, J.z0 - c, J.x0, J.z1 + c); cope(J.x1, J.z0 - c, J.x1 + c, J.z1 + c); cope(J.x0, J.z0 - c, J.x1, J.z0); cope(J.x0, J.z1, J.x1, J.z1 + c);
-  for (const [x0, x1, z0, z1] of [[-56, DECK.x0, -270, -91], [DECK.x0, 14, -270, DECK.z0]]) { paint.quad([x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0], ROOF); }
-  for (let i = 0; i < 9; i++) { const x = -48 + (i % 3) * 22 + r() * 4, z = -160 - Math.floor(i / 3) * 34 - r() * 8; paint.boxMM(x, 0, z, x + 2.4, 1.5, z + 3.2, GREY); }
+  for (const [x0, x1, z0, z1] of [[-56, DECK.x0, -270, -91], [DECK.x0, 14, -270, DECK.z0]]) {
+    // ballast in bays, each a shade of its own, a dark seam between them
+    const bay = (a: number, b: number) => { const n = Math.max(1, Math.round((b - a) / 7.5)), v = [a]; for (let i = 1; i < n; i++) { const m = a + (b - a) * i / n; v.push(m - 0.14, m + 0.14); } return [...v, b]; }, xs = bay(x0, x1), zs = bay(z0, z1);
+    for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) paint.quad([xs[i], 0, zs[j]], [xs[i], 0, zs[j + 1]], [xs[i + 1], 0, zs[j + 1]], [xs[i + 1], 0, zs[j]], i % 2 || j % 2 ? 0x6d675e : ROOF, i % 2 || j % 2 ? 1 : 0.88 + 0.24 * r());
+  }
+  yield;
+  // its parapet, a walkway of pale pavers to the plant, and the plant itself on kerbs
+  for (const [a, e, q, s] of [[-56, -55.7, -270, -91], [13.7, 14, -270, -139.2], [-56, 14, -270, -269.7]]) paint.boxMM(a, 0, q, e, 0.95, s, WHITE);
+  for (let i = 0; i < 26; i++) paint.boxMM(-20.6, 0.02, -144 - i * 2.4 - 2, -19.2, 0.07, -144 - i * 2.4, 0xd8d0bf);
+  for (let i = 0; i < 9; i++) { const x = -48 + (i % 3) * 22 + r() * 4, z = -160 - Math.floor(i / 3) * 34 - r() * 8; plantBox(paint, x, z); }
   paint.boxMM(-34.25, 0, DECK.z0, -34, 1.9, DECK.z1, WHITE);
   // the edge: a white kerb, posts and a glass balustrade
   const rail = (x0: number, z0: number, x1: number, z1: number, y: number, kerb: number) => {
@@ -204,6 +212,7 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   const tub = (x: number, z: number, w: number, d: number, h = 0.55) => { paint.boxMM(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, TUB); paint.emit = [0, 3, 0]; if (w > 3) for (const e of [-0.3, 0.3]) paint.box(x + w * e, h * 0.55, z - d / 2 - 0.004, 0.16, 0.12, 0.02, 0xffdfae); paint.emit = null; paint.quad([x - w / 2 + 0.07, h + 0.005, z - d / 2 + 0.07], [x - w / 2 + 0.07, h + 0.005, z + d / 2 - 0.07], [x + w / 2 - 0.07, h + 0.005, z + d / 2 - 0.07], [x + w / 2 - 0.07, h + 0.005, z - d / 2 + 0.07], 0x4b3a2a); const n = Math.round(w * d * (low ? 9 : 22)); for (let i = 0; i < n; i++) tuft(x + (r() - 0.5) * (w - 0.3), z + (r() - 0.5) * (d - 0.3), h, 0.6, r() < 0.7 ? 0x76ad45 : 0xa3c750); };
   yield;
   for (const [x, z, w, d] of PLANTERS) { tub(x, z, w, d); yield; }
+  for (const [x, w] of HEDGE) { tub(x, -140, w, 1.1, 0.75); yield; }
   tub((BED.x0 + BED.x1) / 2, (BED.z0 + BED.z1) / 2, 1, BED.z1 - BED.z0, 0.4);
   // small trees in the planters: the page's own leaves and bark, only the crown this preset draws
   const scrap = make(1), kept: Record<string, Batch> = low ? { 'phone-leaves': kit.get('roof-leaves', mats.leaves, { uv: 1, cast: true, ao: false }), 'phone-bark': kit.get('roof-bark', mats.bark, { uv: 1, cast: true, ao: false }) } : { 'high-leaves': kit.get('roof-leaves', mats.leaves, { uv: 1, cast: true, ao: false }), 'hq-bark': kit.get('roof-bark', mats.bark, { uv: 1, cast: true, ao: false }) };
@@ -214,6 +223,12 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   paint.walls(ring(RING.r1), 0, RING.y, CHAR); paint.cap(ring(RING.r1), RING.y, 0x4a4d52, [ring(RING.r0)]); paint.cap(ring(RING.r0), RING.y - 0.06, 0x4b3a2a); for (let i = 0; i < 14; i++) { const a = r() * 6.3, q = r() * 0.6; tuft(RING.x + Math.cos(a) * q, RING.z + Math.sin(a) * q, RING.y - 0.06, 0.5, LEAF); }
 }
 
+/** an air handler on the roof beyond the rail: a kerb, a grey case with dark louvres, two fans on top */
+function plantBox(b: Batch, x: number, z: number) {
+  b.boxMM(x - 0.15, 0, z - 0.15, x + 2.55, 0.25, z + 3.35, CHAR); b.boxMM(x, 0.25, z, x + 2.4, 1.6, z + 3.2, 0xb9bdbb);
+  for (let i = 0; i < 4; i++) b.boxMM(x + 0.2, 0.5 + i * 0.24, z + 3.2, x + 2.2, 0.62 + i * 0.24, z + 3.23, CHAR);
+  for (const f of [0.85, 2.35]) b.cyl(x + 1.2, 1.6, z + f, 0.56, 0.56, 0.16, 8, CHAR);
+}
 /** the mural on the white block: an orange palm before a low sun, ours, in flat shapes on its south face */
 function mural(b: Batch) {
   const z = MURAL.z1, at = (x: number, y: number, d: number) => [x, y, z + d], tri = (a: number[], c: number[], e: number[], hex: number, d: number) => b.quadTo(at(a[0], a[1], d), at(c[0], c[1], d), at(e[0], e[1], d), at(e[0], e[1], d), [0, 0, 1], hex);
