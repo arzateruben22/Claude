@@ -19,7 +19,7 @@ import { inStair, levelY, ROOF_Y, LIFT, STAIR_A, STAIR_B, stairIn, STOREYS, type
 import { SCHEFLLER } from './plan';
 import { aim, BUDGET, seesDeck, seesDoorway, seesEnd, seesFront, seesLanding } from './states';
 import type { Roof } from './roof';
-import { compileAhead, drawAhead } from './warm';
+import { compileAhead, drawAhead, firstDraw } from './warm';
 import { glassLeaf, LEAF_PANE, stairHead } from './roof/head';
 import { DECK, floorAt as deckFloor, LAMPS, wade } from './roof/plan';
 import { HouseSound } from './sound';
@@ -197,12 +197,12 @@ export class Schefller {
     this.moveCat(); this.openShell(true); this.house.ready = true; this.c.door.on = this.barred; this.c.refresh();
   }
   /** draw a thing once, alone and unseen, so its first real frame isn't the one that waits for its shaders (warm.ts) */
-  warm = (o: THREE.Object3D) => { this.c.wear(o); drawAhead(this.c.renderer, this.c.scene, this.c.camera, o, this.samples()); };
+  warm = (o: THREE.Object3D, corners = false) => { this.c.wear(o); drawAhead(this.c.renderer, this.c.scene, this.c.camera, o, this.samples(), corners); };
   private samples() { return this.c.quality() === 'low' ? 0 : matchMedia('(pointer: coarse)').matches ? 2 : 4; }
   /** many: all their shaders asked for first, then each drawn once they are linked, one a frame */
   *warmAll(list: THREE.Object3D[]): Generator<Pause> {
     const ready: (() => boolean)[] = [], c = this.c; for (const o of list) { c.wear(o); ready.push(compileAhead(c.renderer, c.scene, c.camera, o, this.samples())); yield 'frame'; }
-    for (const [i, o] of list.entries()) { const until = performance.now() + 4000; while (!this.hurry && !ready[i]() && performance.now() < until) yield 'frame'; this.warm(o); yield 'frame'; }
+    for (const [i, o] of list.entries()) { const until = performance.now() + 4000; while (!this.hurry && !ready[i]() && performance.now() < until) yield 'frame'; if (!this.hurry && firstDraw(c.renderer, o)) { this.warm(o, true); yield 'frame'; } this.warm(o); yield 'frame'; }
   }
   /** (the tests, and a preset changed in here) build without giving the frame its turns */
   private hurry = false;
