@@ -131,7 +131,7 @@ async function main(page: Embed, options: MountOptions) {
   RectAreaLightUniformsLib.init();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 2600);
-  const env = new Environment(scene, renderer);
+  const env = new Environment(scene, renderer); env.leanShadows = coarse;
   // Park can be cancelled at any build yield, before the complete cleanup
   // below exists. Record each part as soon as we own it.
   const building: Parameters<Embed['release']>[2] = [];

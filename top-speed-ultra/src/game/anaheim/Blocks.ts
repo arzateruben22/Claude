@@ -12,7 +12,7 @@ import { cantina, CLAUDINA } from './Claudina';
 import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
-import { onGrid } from './GridSigns';
+import { onGrid, strip } from './GridSigns';
 import { PALM, SHRUB } from './Planting';
 import { clamp } from '../util';
 import { kitFace, bladeHousing, roofScaffold } from './KitRules';
@@ -46,7 +46,8 @@ export function lotClear(g:StreetGraph,data:number[]) {
   }
   return true;
 }
-function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+// `shops`: an outer street's own frontage, where a low building is a row of lit shops, not a warehouse
+function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops = false) {
   if (footprint(b,g,data,signs)) return;
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
@@ -58,6 +59,20 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   const tall = H > 100 || (resort && w > 33 && d > 20);
   const wide = w > 22 && d > 12;
   const height = clamp(H/10,4,40);
+  // Footprints have no door data. Put the fullest treatment on the side
+  // facing a nearby mapped road. Both ends of a long block still get glass.
+  let front = seed%4, nearest = Infinity, facing = '';
+  for (const road of g.near(x,z)) {
+    const p = road.path(), q = p.project(x,z,p.len/2);
+    const at = p.sample(clamp(q.s,0,p.len)), dx = at.x-x, dz = at.z-z;
+    const dist = dx*dx+dz*dz;
+    if (dist >= nearest) continue;
+    nearest = dist; facing = road.label;
+    const u = dx*c-dz*s, v = dx*s+dz*c;
+    front = Math.abs(u)-w/2 > Math.abs(v)-d/2 ? (u>0 ? 1 : 3) : (v>0 ? 0 : 2);
+  }
+  // (a low building that looks out on a long shopping street is shops too, wherever it was mapped)
+  if (!tall && strip(facing) && nearest < 45*45) shops = true;
   // Futuristic Anaheim (owner, 2026-12-16: "futuristic cyberpunk looking buildings"): the cyber skin (Cyber.ts)
   // replaces brick, stucco and concrete; dark curtain glass on some taller ones. Same footprint, height and faces.
   // (The extract's buildings inside the Lot 57 compound, the Diamond lot's own grounds, keep their look exactly: no
@@ -68,7 +83,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   const coping = plain ? (downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4) : cy.coping;
   const accent = plain ? (downtown ? (seed%2 ? 0x286261 : 0x904839) : resort ? (seed%2 ? 0x30858b : 0xb66542) : 0x455a6a) : cy.canopy;
   if (!plain) b.facade(paint,coping,accent); else b.skin=0;
-  const industrial = !downtown && !resort && !tall;
+  const industrial = !downtown && !resort && !tall && !shops;
   // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
   const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
   b.pad(x,z,w+3,d+3,angle,0x656457);
@@ -84,18 +99,6 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   lid(w/2,d/2,roof,0x948f83);
   if (hvac && !retail) b.near(()=>lid(rw,rd,roof+1.37,0xb9b8a8));
 
-  // Footprints have no door data. Put the fullest treatment on the side
-  // facing a nearby mapped road. Both ends of a long block still get glass.
-  let front = seed%4, nearest = Infinity;
-  for (const road of g.near(x,z)) {
-    const p = road.path(), q = p.project(x,z,p.len/2);
-    const at = p.sample(clamp(q.s,0,p.len)), dx = at.x-x, dz = at.z-z;
-    const dist = dx*dx+dz*dz;
-    if (dist >= nearest) continue;
-    nearest = dist;
-    const u = dx*c-dz*s, v = dx*s+dz*c;
-    front = Math.abs(u)-w/2 > Math.abs(v)-d/2 ? (u>0 ? 1 : 3) : (v>0 ? 0 : 2);
-  }
   const floors = tall ? Math.max(1,Math.floor(height/3.65)) : 1;
   const step = height/floors;
   // Vertical tubes from the walk to the parapet: on all four corners of a tall building, on the street face's two
@@ -451,17 +454,19 @@ function outerFrontage(b:Batch,road:Link,id:number,graph:StreetGraph,banners:Ban
   if (!onGrid(road.label) || road.arrival || road.departure) return;
   const p=road.path();
   for(const side of road.twoWay ? [-1,1] : [1]) {
-    for(let s=61,i=0;s<p.len-54;s+=48,i++){
+    // (the shopping streets: rows closer together and nearer the walk, so their windows light it)
+    const row=strip(road.label), step=row ? 34 : 48;
+    for(let s=row ? 44 : 61,i=0;s<p.len-(row ? 40 : 54);s+=step,i++){
       const seed=road.id*37+i*17+side;
-      const q=p.at(s,side*(road.width+24+seed%6));
+      const q=p.at(s,side*(road.width+(row ? 17+seed%3 : 24+seed%6)));
       if (key(q.x,q.z)!==id || (q.x>-9550 && q.x< -3370 && q.z>-13900 && q.z< -7000)) continue;
-      if (nearBuilding(graph,id,q.x,q.z) || !clear(graph,q.x,q.z,19)) continue;
+      if (nearBuilding(graph,id,q.x,q.z) || !clear(graph,q.x,q.z,row ? 14 : 19)) continue;
       if (graph.plantingEdge && Math.abs(graph.plantingEdge(q.x,q.z))<20) continue;
       // Alternate bays with stepped offices. Their widest half-diagonal
       // stays below 17 m, retaining an open sidewalk on the nearest edge.
       const data=[Math.round(q.x*10),Math.round(q.z*10),125+seed%34,197+seed%80,
         seed%4 ? 55+seed%27 : 111+seed%59,Math.round(-q.h*1000)];
-      b.walls(seed,()=>building(b,graph,data,banners));
+      b.walls(seed,()=>building(b,graph,data,banners,true));
     }
   }
 }
@@ -509,8 +514,9 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
   // fourth gap; every other gap on State College Boulevard, whose day look was the weakest), clear of other roads,
   // driveways, footprints and the venues' own tiles.
   // Neon pass 2: on the four corridors (Lincoln, Harbor, Katella, State College) a pylon every other gap and a
+  // (and, since 2026-12-22, the four long shopping streets: GridSigns.strip)
   // totem (one stacked word) in the gaps between: the street is lined with light, at least 14 signs per 100 m.
-  const corridor = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/.test(road.label);
+  const corridor = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/.test(road.label) || strip(road.label);
   const every = corridor ? 2 : 4;
   if ((p.lanes>=2 || corridor) && id!==CLAUDINA && id!==key(-5141,-8388)) for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=26.5,i=0;s<p.len-26;s+=19,i++) {

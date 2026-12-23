@@ -627,7 +627,19 @@ export class Environment {
   restoreShadows() {
     const s = this.sun.shadow;
     (s as unknown as { map: THREE.WebGLRenderTarget | null }).map = null;
+    this.leanMap();
     s.needsUpdate = true;
+  }
+
+  // (a venue on a phone) the sun's map with a 16 bit depth buffer, as Game.prepareShadowStorage makes the drive's: that
+  // buffer only sorts the casters, the depth the shader reads is packed in the colour in full. 8 MB, not 16, at 2048
+  leanShadows = false;
+  private leanMap() {
+    const s = this.sun.shadow, size = this.shadowSize;
+    if (!this.leanShadows || size <= 0 || s.map) return;
+    s.map = new THREE.WebGLRenderTarget(size, size, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    s.map.depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedShortType);
+    s.map.texture.name = this.sun.name + '.shadowMap';
   }
 
   // far: the camera's far plane. The background layers are sized to sit inside it.
@@ -653,6 +665,7 @@ export class Environment {
       cam.updateProjectionMatrix();
       s.bias = -0.00025; s.normalBias = 0.035; s.radius = 3;
       if (s.map) { s.map.dispose(); (s as unknown as { map: THREE.WebGLRenderTarget | null }).map = null; }
+      this.leanMap();
     }
   }
 

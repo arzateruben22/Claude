@@ -4,6 +4,8 @@ import { key, type StreetGraph } from './StreetGraph';
 import type { Path } from '../world/Path';
 
 const arterial = /^(?:(?:East|West|North|South) )?(?:(?:La Palma|Lincoln|Katella|Orangewood) Avenue|Ball Road|(?:Euclid|Brookhurst) Street|(?:Harbor|Anaheim|State College) Boulevard)$/;
+// The long shopping streets outside the resort and downtown: lined at night like the four corridors (signs, gates, lit shops).
+export const strip = (name:string) => /La Palma Avenue|Ball Road|Euclid Street|Brookhurst Street/.test(name);
 export const onGrid = (name:string) => arterial.test(name);
 export type GridPanel = { path:Path; s:number; offset:number; label:string; mph?:number };
 // The graph already indexes every link into the tiles within 24 m of its

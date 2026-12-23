@@ -4,6 +4,7 @@
 // neon edges, its lit windows, a crown on the tall ones and its signs are new. Everything here goes into the tile's
 // own batch (vertex colour plus a light code in the spare paving coordinate: StreetMesh's Batch.code) or onto the
 // sign list the district draws in one mesh (Neon.ts). No new draw call per building, no new light.
+import { strip } from './GridSigns';
 import type { Batch } from './StreetMesh';
 import { NEON, BLADES, BOARDS, BLADE0, BOARD0, FASCIA0, artOf, type NeonSign, type Glint } from './Neon';
 import { key, type Link, type StreetGraph } from './StreetGraph';
@@ -212,7 +213,10 @@ export const boardFor = (l:Look, holo:boolean) =>
 const GATES = [27, 22, 23, 24, 26, 8];
 const CORRIDOR = /Harbor Boulevard|State College Boulevard|Lincoln Avenue/;
 function wantsGate(road:Link) {
-  if (road.departure || road.arrival || !CORRIDOR.test(road.label)) return false;
+  if (road.departure || road.arrival) return false;
+  // (the long shopping streets: about every other long block)
+  if (strip(road.label)) return road.path().len >= 170 && mix(road.id * 5 + 1) % 2 === 0;
+  if (!CORRIDOR.test(road.label)) return false;
   const lincoln = /Lincoln Avenue/.test(road.label), p = road.path();
   if (p.len < 110 || (lincoln && mix(road.id * 7 + 3) % 2)) return false;
   return !(lincoln && p.sample(p.len / 2).z > -11871);

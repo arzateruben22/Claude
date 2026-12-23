@@ -17,9 +17,9 @@ export function courtTrim() {
     courtMarks((colour, lit, a, c, d, e) => {
       const vertex = ([x,y,z]: number[]) => [x, y || -0.019, z];
       b.quad(lit ? -colour : colour, ...vertex(a), ...vertex(c), ...vertex(d), ...vertex(e));
-      // The backplate should catch light too. Use a softer wash than the
-      // white P and edge strips: brighter, the teal washes out and the P with it.
-      if (!lit && a[1] > 0) b.uplight(54, 72);
+      // The backplate catches a little of the lamp: with more of it the teal went tan at night and
+      // the pale P was lost on it from the car.
+      if (!lit && a[1] > 0) b.uplight(6, 12);
     });
     // Carry the three accessible spaces and the reflective stripes around
     // the corner. Their stall centres come from the same plan as the cars.
