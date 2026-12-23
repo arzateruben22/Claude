@@ -42,7 +42,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 interface StoreHooks { open: (sku: string) => void; preview: (sku: string) => void; close: () => void }
 
-export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
+export function Store({ game, back, onClose }: { game: Game; back: string; onClose: () => void }) {
   const [, bump] = useState(0);
   const [sheet, setSheet] = useState<{ sku: string; preview: boolean } | null>(null);
   const [note, setNote] = useState<{ text: string; kind: 'good' | 'bad' | 'info' } | null>(null);
@@ -122,7 +122,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
     <>
       <div className="overlay center store">
         <div className="panel wide store-panel" aria-labelledby="store-title">
-          <p className="eyebrow">OC Ultra</p>
+          <button type="button" className="nx-back" aria-label={`Back to ${back}`} onClick={onClose}>{back}</button>
           <h2 id="store-title" ref={top} tabIndex={-1}>Store</h2>
           <button className="ur-enter" onClick={()=>setRewards(true)}>Rewards <span>Goals · Cases · Pass · Wallet ›</span></button>
           {IOS_APP
@@ -132,9 +132,13 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
             : CONFIG.live
             ? <div className="store-mode live" role="note"><b>Secure checkout</b><span>Stripe's own page takes your card, Apple Pay or Google Pay. We never see your card.</span></div>
             : <div className="store-mode" role="note"><b>Test mode</b><span>Nothing is charged. Use 4242 4242 4242 4242.</span></div>}
-          {hyperShown
-            ? <p className="store-lede">One founder car, and looks for every car once they're in the game. The looks change nothing about how any car drives or scores. The OC Hypercar drives the same however you get it: Unleashed in Free Drive only ({FREE_DRIVE_ONLY}), and at or under the {RACE_REF} everywhere else. You can earn the standard OC Hypercar free by driving (Founders' Road: 400 active miles and a 4:00 Heat 5 Pursuit run, no deadline). The Founder Edition is that same car without the miles: it saves the time, and adds the numbered plaque, Glacier Silver paint and Founder Ice lights, which stay its alone. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
-            : <p className="store-lede">Optional looks for every car. Nothing here changes how any car drives or scores. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>}
+          {/* one line up front, the whole of it one tap away (2026-12-22, the neon menu) */}
+          <p className="store-lede">Optional. Everything you can earn by driving stays free.</p>
+          <details className="store-how"><summary>How it works</summary>
+            {hyperShown
+              ? <p className="store-lede">One founder car, and looks for every car once they're in the game. The looks change nothing about how any car drives or scores. The OC Hypercar drives the same however you get it: Unleashed in Free Drive only ({FREE_DRIVE_ONLY}), and at or under the {RACE_REF} everywhere else. You can earn the standard OC Hypercar free by driving (Founders' Road: 400 active miles and a 4:00 Heat 5 Pursuit run, no deadline). The Founder Edition is that same car without the miles: it saves the time, and adds the numbered plaque, Glacier Silver paint and Founder Ice lights, which stay its alone. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
+              : <p className="store-lede">Optional looks for every car. Nothing here changes how any car drives or scores. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>}
+          </details>
 
           {IOS_APP ? <AppAccount busy={busy} onRestore={() => void doRestore()} /> : !CONFIG.preview && <Account signin={signin} setSignin={setSignin} busy={busy} onRestore={() => void doRestore()} />}
           {note && <p className={'store-note ' + note.kind} role="status">{note.text}</p>}
@@ -150,7 +154,6 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
 
           <Terms />
           {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account. This build is in test mode.</p> : CONFIG.preview ? <p className="fine">Nothing can be bought yet: no payment is taken and no card is asked for. Playing never needs an account.</p> : <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
-          <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
         </div>
       </div>
       {sheet && <Checkout key={sheet.sku} sku={sheet.sku} preview={sheet.preview} game={game} garage={garage} onClose={() => setSheet(null)} />}

@@ -34,7 +34,7 @@ try {
     page.on('pageerror',e => { errors.push(e.message); console.error('Page error',e.message); });
     page.setDefaultTimeout(300000);
     if (previous) {
-      await page.keyboard.press('Escape');
+      await page.locator('.nx-t [data-tab="race"]').evaluate(b=>b.click());   // (2026-12-22: Escape in the Wardrobe goes to the character first)
       await page.waitForFunction(()=>!window.__castStage);
       await page.emulateMedia({reducedMotion:'no-preference'});
       await page.setViewportSize({width:375,height:812});

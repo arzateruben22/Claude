@@ -127,8 +127,14 @@ const game = (page, fn, arg) => page.evaluate(fn, arg);
 const setAdaptive = async (page, on) => { await game(page, (on) => { const g = window.__game; g.updateSettings({ ...g.settings, adaptive: on }); }, on); await page.waitForTimeout(600); };
 // Settings' "Performance details" disclosure (Show performance, the graphics check), opened if it is closed
 const openPerfDetails = async (page) => { const b = page.getByRole('button', { name: 'Performance details' }); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); };
-// the menu's overflow (World Map, Lifestyle, Phone, Driver, Store, Feedback, Profile); its items close it
-const openMore = (page) => page.getByRole('button', { name: 'More', exact: true }).click();
+// the menu's overflow (World Map, Homes, Phone, Driver, Store, Feedback, Profile); its items close it
+// (2026-12-22, the neon menu: More is a tab and its own page; called again it goes back to Race, as the old drop-down closed)
+const openMore = async (page) => { const open = await page.locator('.sheet-body:not(.sheet-ghost *) .mp-more').count(); await page.locator(`.nx-t [data-tab="${open ? 'race' : 'more'}"]`).click(); await page.waitForSelector('.sheet-body:not(.sheet-ghost *) .mp-more', { state: open ? 'detached' : 'visible' }); };
+// out of a menu page to Race: the tab bar (2026-12-22: the pages' own Done and Back rows went; every page has the bar under it)
+const leave = async (page) => { await page.locator('.nx-t [data-tab="race"]').click(); };
+// (2026-12-22: the page fading out is a copy of itself, inert: asked right after a tap, that copy of More counted as More
+// being open, and Profile was then waited for on a page that had none)
+const openProfile = async (page) => { if (!(await page.locator('.sheet-body:not(.sheet-ghost *) .mp-more').count())) await openMore(page); await page.locator('.mp-more').getByRole('button', { name: /^Profile/ }).click(); };
 // the menu's start line (the Midnight Performance menu's .mp-loc button, which opens the Start panel): "Start on <road> <exit>. Change"
 const startLine = async (page) => ((await page.locator('.mp-loc').getAttribute('aria-label')) ?? '').replace(/\s+/g, ' ');
 // the character picker from the menu (its entry is in the More overflow since the Midnight Performance menu), and that
@@ -159,7 +165,7 @@ const staleThrust = (page) => page.evaluate(() => {
 // closed again); `name` is the frame of Settings scrolled to the keys line
 async function menuCopy(page, name) {
   await openMore(page);
-  const tile = (await page.locator('.store-open').innerText()).replace(/\s+/g, ' ').trim();
+  const tile = (await page.locator('.mp-more [data-row="store"]').evaluate((e) => e.querySelector('.store-open').innerText + ' ' + e.querySelector('.store-how').textContent)).replace(/\s+/g, ' ').trim();
   const menuStale = await staleThrust(page);
   await openMore(page);   // closed again
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -690,7 +696,7 @@ await group('boot', async (use) => {
     const r = await menuCopy(page, 'settings-keys-1280.png');
     expect(r.stale.length === 0, `stale THRUST copy: ${JSON.stringify(r.stale)}`);
     expect(/Left Shift or J/.test(r.keys) && /jump over the traffic ahead/.test(r.keys) && /D-pad up/.test(r.keys), `the keys line: "${r.keys}"`);
-    expect(/^OPTIONAL STORE OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
+    expect(/^OPTIONAL STORE OC Hypercar · Founders package How it works ?OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
     return `keys: "${r.keys.replace(/^.*(OC Hypercar in Free Drive)/, '$1')}"; Store tile: "${r.tile}"`;
   });
   await check('network: ten freeways, both directions', async () => {
@@ -1374,7 +1380,7 @@ await group('boot', async (use) => {
     await page.getByRole('button', { name: 'World Map', exact: true }).click();
     await page.waitForSelector('.worldmap canvas');
     const wm = await page.locator('.wm-head').innerText();
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.worldmap').getByRole('button', { name: 'Back to More', exact: true }).click(); await leave(page);   // (2026-12-22: Back goes to the page you came from)
     await page.waitForSelector('.worldmap', { state: 'detached' });
     expect(/OpenStreetMap contributors via Overture Maps \(ODbL\)/.test(wm), `the World Map's header: "${wm.replace(/\s+/g, ' ')}"`);
     return `home page: no credit line; Settings > Credits: ${need.length} of ${need.length} phrases and the licence link; World Map: "${wm.split('\n').pop()}"`;
@@ -1391,12 +1397,12 @@ await group('boot', async (use) => {
       Promise.all(el.getAnimations().filter(a => a.animationName === 'mp-who-pop').map(a => a.finished.then(() => true))));
     const r = await game(page, () => { const b = (s) => document.querySelector(s).getBoundingClientRect(), w = b('.mp-who'), c = b('.mp-carline'), f = b('.mp-who-face');
       return { label: document.querySelector('.mp-who').getAttribute('aria-label'), face: [f.width, f.height], apart: w.left >= c.right - 0.5 || w.right <= c.left + 0.5 || w.top >= c.bottom - 0.5 || w.bottom <= c.top + 0.5, inside: w.left >= 0 && w.right <= innerWidth,
-        inBar: !!document.querySelector('.mp-bar .mp-who'), topRight: w.left > innerWidth * 0.6 && w.bottom <= document.querySelector('.mp-bar').getBoundingClientRect().bottom + 0.5,
+        inBar: !!document.querySelector('.mp-bar .mp-who'), topRight: w.right >= b('.mp-bar').right - 40 && w.left > b('.mp-bar').left + b('.mp-bar').width * 0.6 && w.bottom <= document.querySelector('.mp-bar').getBoundingClientRect().bottom + 0.5,
         pop: getComputedStyle(document.querySelector('.mp-who-face')).animationName }; });
     expect(/^Character: .+\. Choose a character$/.test(r.label) && r.face[0] >= 44 && r.face[1] >= 44 && r.apart && r.inside && r.inBar && r.topRight && r.pop === 'mp-who-pop', `the character icon: ${JSON.stringify(r)}`);
     await page.locator('.mp-who').click();
     await page.waitForFunction(() => /Character/.test(document.querySelector('.panel h2')?.textContent ?? ''), null, { timeout: 30000 });
-    await page.locator('.panel').getByRole('button', { name: 'Back', exact: true }).click();
+    await leave(page);
     await page.waitForFunction(() => !document.querySelector('.panel'), null, { timeout: 30000 });
     return JSON.stringify(r);
   });
@@ -2489,11 +2495,11 @@ await group('modes', async (use) => {
       const g = window.__game, picked = document.querySelector('.modes [aria-checked="true"] .mode-text b')?.textContent;
       const p = g.profile.p, out = { picked, settingsMode: 'mode' in g.settings, course: 'course' in g.settings, racesWon: 'racesWon' in p, credits: p.credits, done: p.story.done };
       // the Personal bests panel: Speed Survival and Free Drive only (the old Time Trial and race runs aren't shown)
-      document.querySelectorAll('.dock button').forEach((b) => { if (/Bests/.test(b.textContent)) b.click(); });
+      document.querySelector('.mp-pb').click();   // (Bests: Race's own row since 2026-12-22)
       await new Promise((res) => setTimeout(res, 500));
       out.board = [...document.querySelectorAll('.sheet-body .panel .seg[aria-label="Mode"] button')].map((b) => b.textContent);
       out.boardRuns = [...document.querySelectorAll('.sheet-body .board li b')].map((b) => b.textContent);
-      document.querySelectorAll('.dock button').forEach((b) => { if (/Bests/.test(b.textContent)) b.click(); });
+      document.querySelector('.nx-t [data-tab="race"]').click();
       return out;
     });
     expect(first.picked === 'Free Drive' && first.mode === 'free', `saved "race": picked ${first.picked}, game mode ${first.mode}`);
@@ -2505,12 +2511,12 @@ await group('modes', async (use) => {
   await check('Personal bests: the OC Hypercar\'s Unleashed Free Drive runs are marked on the board (rule 3a), other runs are not', async () => {
     const r = await game(page, async () => {
       const wait = () => new Promise((res) => setTimeout(res, 500));
-      document.querySelectorAll('.dock button').forEach((b) => { if (/Bests/.test(b.textContent)) b.click(); });
+      document.querySelector('.mp-pb').click();   // (Bests: Race's own row since 2026-12-22)
       await wait();
       [...document.querySelectorAll('.sheet-body .panel .seg[aria-label="Mode"] button')].find((b) => b.textContent === 'Free Drive')?.click();
       await wait();
       const rows = [...document.querySelectorAll('.sheet-body .board li')].map((li) => ({ score: li.querySelector('b')?.textContent, mark: li.querySelector('.board-tune')?.textContent ?? '' }));
-      document.querySelectorAll('.dock button').forEach((b) => { if (/Bests/.test(b.textContent)) b.click(); });
+      document.querySelector('.nx-t [data-tab="race"]').click();
       return rows;
     });
     expect(r.length === 2 && /OC Hypercar Unleashed/.test(r[0].mark) && r[1].mark === '', `Free Drive rows: ${JSON.stringify(r)}`);
@@ -2530,15 +2536,15 @@ await group('modes', async (use) => {
     await openMore(page);
     const more = await page.locator('.mp-more').innerText();
     await openMore(page);
-    await page.getByRole('button', { name: 'Profile', exact: true }).first().click();
+    await openProfile(page);
     await page.getByRole('button', { name: /^Messages/ }).click();
     const rows = await page.locator('.msg-row').allInnerTexts();
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await openMore(page);
     await page.getByRole('button', { name: 'World Map', exact: true }).click();
     await page.waitForSelector('.worldmap canvas');
     const tabs = await page.locator('.wm-tabs button').allInnerTexts();
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.worldmap').getByRole('button', { name: 'Back to More', exact: true }).click(); await leave(page);   // (2026-12-22: Back goes to the page you came from)
     expect(!/Phone|Online/i.test(more), `More still lists: ${more.replace(/\s+/g, ' ')}`);
     expect(!rows.some((a) => /Races?/.test(a)) && JSON.stringify(tabs) === JSON.stringify(['Freeways', 'Places']), `messages ${rows.join(' | ')}; map tabs ${tabs.join(', ')}`);
     return `More: ${more.replace(/\s+/g, ' ').slice(0, 90)}…; ${rows.length} message threads; map tabs: ${tabs.join(', ')}`;
@@ -2827,7 +2833,7 @@ await group('modes', async (use) => {
     expect(back.auto === true, `automatic takes back over after the hold: ${JSON.stringify(back)}`);
     return `automatic at the start; Q/E → manual (gear ${held.gear}); 5 s later automatic again`;
   });
-  await check('Best drift in Free Drive: a drift chain is banked as a personal best when the drive ends (and on Restart), shown on the Free Drive tile and the end card', async () => {
+  await check('Best drift in Free Drive: a drift chain is banked as a personal best when the drive ends (and on Restart), shown on the Best drift card of the Race page and the end card', async () => {
     await page.evaluate(() => localStorage.removeItem('tsu.bests.v2'));
     await drive(page, 'Free Drive');
     await game(page, () => { const g = window.__game; g.setPaused(true); const d = g.bests.drift; d.reset(); for (let t = 0; t < 3; t += 1 / 60) d.step(1 / 60, 20, 60); });   // 20 deg x 60 mph x 3 s = 3600
@@ -2842,7 +2848,7 @@ await group('modes', async (use) => {
     const copied = await game(page, () => window.__copied);
     await page.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click();
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
-    const tile = await page.locator('.mode-cell.free .mode-text > span').innerText();
+    const tile = await page.locator('.mp-pb').innerText();   // (2026-12-22: the best is its own card on the Race page; the tile says what the mode is)
     // Restart or leaving also keeps it: a second drive with a bigger chain, left by quitToMenu
     await drive(page, 'Free Drive');
     await game(page, () => { const g = window.__game; g.setPaused(true); const d = g.bests.drift; d.reset(); for (let t = 0; t < 4; t += 1 / 60) d.step(1 / 60, 30, 100); });   // 12000
@@ -2854,13 +2860,13 @@ await group('modes', async (use) => {
     await pauseToMenu(page);
     expect(live.live >= 3590 && live.live <= 3650 && live.kind === 'drift', `live readout: ${JSON.stringify(live)}`);
     expect(card.kind === 'drift' && /Best drift/i.test(card.text) && /3,[67]\d\d/.test(card.text) && /New best/i.test(card.text), `card: ${JSON.stringify(card)}`);
-    expect(kept.best >= 3590 && kept.best <= 3650 && kept.list === 1 && /Best drift 3,[67]\d\d/i.test(tile) && /^OC Ultra: Best drift 3,[67]\d\d · Free Drive/.test(copied), `kept ${JSON.stringify(kept)}, tile "${tile}", copied "${copied}"`);
+    expect(kept.best >= 3590 && kept.best <= 3650 && kept.list === 1 && /Best drift\s+3,[67]\d\d/i.test(tile) && /^OC Ultra: Best drift 3,[67]\d\d · Free Drive/.test(copied), `kept ${JSON.stringify(kept)}, tile "${tile}", copied "${copied}"`);
     expect(second >= 11990 && second <= 12100, `a chain banked by Restart: ${second}`);
     return `a 3 s slide read ${live.live} live, ${kept.best} kept after End drive ("${tile}" on the tile); Restart with a 12,000 chain kept ${second}; Share copied "${copied}"`;
   });
   // (the menu's style of 2026-12-09, owner-refs/briefs/menu-style-2026-12-09.md: the hero is the chosen car's name, the
   // tagline and the chips are gone; the run's own lines stay, read with each mode, and the start bar names the run)
-  await check('the menu\'s copy matches the tile: the hero is the car\'s name; Free Drive says no clock and nothing of Fastest Minute and starts with START RUN; Pursuit gives one message (the heat climbs every 30 s; Fastest Minute is your best 60 s average; a crash ends it) and starts with START PURSUIT; never call the run 60 seconds long or say "stay over 100 mph"; the light theme\'s selected tile has contrast', async () => {
+  await check('the menu\'s copy matches the tile: the hero is the car\'s name; Free Drive says no clock and nothing of Fastest Minute and starts with START RUN; Pursuit gives one message (the heat climbs every 30 s; Fastest Minute is your best 60 s average; a crash ends it) and starts with START PURSUIT; never call the run 60 seconds long or say "stay over 100 mph"; the selected tile has contrast', async () => {
     const read = () => game(page, () => ({ name: document.querySelector('.mp-hero .mp-carline b')?.textContent ?? '', car: document.querySelector('.mp-car[aria-checked="true"] b')?.textContent ?? '', tagline: !!document.querySelector('.mp-eyebrow, .mp-sub, .mp-chips'),
       go: document.querySelector('.mp-go .btn.go')?.textContent ?? '', brief: document.querySelector('#run-brief').textContent, line: document.querySelector('#mode-line')?.innerText.replace(/\s+/g, ' ') ?? '',
       described: document.querySelector('.mode-cell.on [role="radio"]')?.getAttribute('aria-describedby') ?? '' }));
@@ -2879,9 +2885,9 @@ await group('modes', async (use) => {
     // nowhere on the menu is a run called 60 seconds long
     const page60 = await game(page, () => document.body.innerText.match(/the 60 second run|60 sec\b|stay over 100/gi));
     expect(!page60, `the menu says: ${page60}`);
-    // contrast of the selected tile in the light theme: its text on its own background (WCAG 4.5:1)
+    // contrast of the selected tile (one dark look since 2026-12-22, on a light device too): its text on its own background (WCAG 4.5:1)
     await game(page, () => window.__updateSettings({ theme: 'auto' }));   // (the menus open dark since 2026-12-06: Auto follows the emulated device)
-    await page.emulateMedia({ colorScheme: 'light' }); await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 60000 }); await page.waitForTimeout(500);
+    await page.emulateMedia({ colorScheme: 'light' }); await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 60000 }); await page.waitForTimeout(500);
     await page.locator('.mode-cell.pursuit > [role="radio"]').click();
     const c = await game(page, () => {
       const cell = document.querySelector('.mode-cell.on'), parse = (v) => v.match(/[\d.]+/g).map(Number), lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
@@ -2891,7 +2897,7 @@ await group('modes', async (use) => {
     });
     await page.screenshot({ path: path.join(OUT, 'menu-light-tile-selected-1280.png') });
     await page.emulateMedia({ colorScheme: null }); await page.waitForTimeout(500);
-    expect(c.alpha === 1 && c.title >= 4.5 && c.sub >= 4.5, `the light theme's selected tile: ${JSON.stringify(c)}`);
+    expect(c.alpha === 1 && c.title >= 4.5 && c.sub >= 4.5, `the selected tile: ${JSON.stringify(c)}`);
     return `hero "${f.name}"; Free Drive: "${f.go}" / "${f.brief}"; Pursuit: "${out.Medium.go}" / "${out.Medium.line}"; light selected tile solid (alpha ${c.alpha}), title ${c.title}:1, sub ${c.sub}:1`;
   });
   await check('a real Pursuit drive: the 60 s meter fills, Fastest Minute is the best minute of the run, a toast on a new best, and the end card slides in with the rank, your best and a Share that copies the line', async () => {
@@ -3069,7 +3075,7 @@ await group('modes', async (use) => {
     await frames(page, 3);
     const u = await game(page, () => { const g = window.__game; return { q: g.settings.quality, st: g.settings.style, a: g.settings.adaptive, ch: g.settings.qualityChosen, saved: JSON.parse(localStorage.getItem('tsu.settings')), note: document.querySelector('#adaptive-note').textContent, now: document.querySelector('.gov-now')?.textContent ?? '' }; });
     const lookU = await game(page, () => ({ look: window.__game.settings.look, dom: document.documentElement.dataset.look, appearance: [...document.querySelectorAll('.panel.settings label')].some((l) => /^Appearance$/.test(l.textContent.trim())), theme: [...document.querySelectorAll('#set-graphics .seg')].map((e) => e.getAttribute('aria-label')) }));
-    expect(lookU.look === 'hd' && lookU.dom === 'hd' && !lookU.appearance && lookU.theme.includes('Menu theme'), `Ultra takes the realistic look, and Appearance is not a section: ${JSON.stringify(lookU)}`);
+    expect(lookU.look === 'hd' && lookU.dom === 'hd' && !lookU.appearance && !lookU.theme.includes('Menu theme'), `Ultra takes the realistic look, and Appearance is not a section: ${JSON.stringify(lookU)}`);
     expect(u.q === 'ultra' && u.st === 'standard' && u.a === true && u.ch === true && u.saved.quality === 'ultra' && u.saved.adaptive === true && /Adaptive quality stays on behind it/.test(u.note), `Ultra: ${JSON.stringify(u)}`);
     await page.getByRole('button', { name: 'Performance details' }).click();
     const pd = await game(page, () => ({ hidden: document.querySelector('#perf-details').hidden, has: !!document.querySelector('#perf-details input[role="switch"]') }));
@@ -3110,35 +3116,26 @@ await group('modes', async (use) => {
     expect(is(r.fresh, 'low', 'retro') && r.fresh.theme === 'dark', `first run (the menus open dark since 2026-12-06): ${JSON.stringify(r.fresh)}`);
     return `Medium → ${r.medium.q}+${r.medium.st}; Low standard → ${r.lowStd.q}+${r.lowStd.st}; High → ${r.high.q}, adaptive ${r.high.a}; Ultra v2 → ${r.ultraOld.q}, adaptive ${r.ultraOld.a}; a saved manual gearbox → ${r.manual.tr}, look ${r.manual.look}; v4 untouched; first run ${r.fresh.q}+${r.fresh.st}, theme ${r.fresh.theme}`;
   });
-  await check('themes: dark is Midnight, light is Velocity; Auto follows prefers-color-scheme, Settings overrides it; the menu and Settings take it, the in-drive HUD does not', async () => {
-    const read = () => game(page, () => ({ theme: document.documentElement.dataset.theme, mode: document.documentElement.dataset.themeMode, ink: getComputedStyle(document.querySelector('.overlay.menu')).getPropertyValue('--ink').trim(),
+  // (2026-12-22, the owner's look B: the menu is one dark look. The choice was Midnight, Velocity or Auto until then)
+  await check('the menu is one dark look on a dark and a light device; Settings has no Menu theme choice; the saved choice is kept; the in-drive HUD keeps its own ink', async () => {
+    const read = () => game(page, () => ({ theme: document.documentElement.dataset.theme, ink: getComputedStyle(document.querySelector('.overlay.menu')).getPropertyValue('--ink').trim(), ground: getComputedStyle(document.querySelector('.overlay.menu')).backgroundColor,
       void: getComputedStyle(document.querySelector('.overlay.menu')).getPropertyValue('--void').trim(), hud: getComputedStyle(document.querySelector('.hud')).getPropertyValue('--ink').trim(), saved: JSON.parse(localStorage.getItem('tsu.settings')).theme }));
-    await game(page, () => window.__updateSettings({ theme: 'auto' }));   // (the menus open dark since 2026-12-06: Auto follows the emulated device)
-    const theme = async (v) => { await page.emulateMedia({ colorScheme: v }); await page.waitForFunction((v) => document.documentElement.dataset.theme === v, v, { timeout: 60000 }); await page.waitForTimeout(500); };
-    await theme('dark');
-    const d = await read();
-    await page.screenshot({ path: path.join(OUT, 'menu-theme-dark-1280.png') });
-    await theme('light');
-    const l = await read();
-    await page.screenshot({ path: path.join(OUT, 'menu-theme-light-1280.png') });
-    expect(d.theme === 'dark' && d.mode === 'auto' && d.ink === '#f6fbff' && d.void === '#030915', `dark device: ${JSON.stringify(d)}`);
-    expect(l.theme === 'light' && l.ink === '#0b0f1a' && l.void === '#f6f1e4' && l.hud !== '#0b0f1a' && l.hud === d.hud, `light device: ${JSON.stringify(l)} (the HUD's ink was ${d.hud})`);
-    // the override: Dark on a light device, Light on a dark one, Auto back
+    const out = {};
+    for (const [saved, device] of [['auto', 'dark'], ['auto', 'light'], ['light', 'light'], ['dark', 'dark']]) {
+      await game(page, (t) => window.__updateSettings({ theme: t }), saved);
+      await page.emulateMedia({ colorScheme: device }); await page.waitForTimeout(500);
+      out[`${saved} on ${device}`] = await read();
+    }
+    await page.emulateMedia({ colorScheme: 'light' }); await page.screenshot({ path: path.join(OUT, 'menu-one-look-light-device-1280.png') });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await settingsSection(page, 'graphics');
-    const app = page.locator('#set-graphics .seg[aria-label="Menu theme"]');
-    await app.getByRole('button', { name: 'Dark', exact: true }).click(); const od = await read();
-    await page.screenshot({ path: path.join(OUT, 'menu-settings-graphics-dark-on-light-device-1280.png') });
-    await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(500);
-    await app.getByRole('button', { name: 'Light', exact: true }).click(); const ol = await read();
-    await page.screenshot({ path: path.join(OUT, 'menu-settings-graphics-light-1280.png') });
-    await app.getByRole('button', { name: 'Auto', exact: true }).click(); await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 60000 }); const oa = await read();
+    const choice = await page.locator('.seg[aria-label="Menu theme"]').count();
     await page.getByRole('button', { name: 'Done', exact: true }).click();
-    expect(od.theme === 'dark' && od.mode === 'dark' && od.saved === 'dark', `Dark override: ${JSON.stringify(od)}`);
-    expect(ol.theme === 'light' && ol.mode === 'light' && ol.saved === 'light', `Light override: ${JSON.stringify(ol)}`);
-    expect(oa.theme === 'dark' && oa.mode === 'auto' && oa.saved === 'auto', `Auto on a dark device: ${JSON.stringify(oa)}`);
     await page.emulateMedia({ colorScheme: null });
-    return `auto: dark device ${d.theme} (--ink ${d.ink}), light device ${l.theme} (--ink ${l.ink}); the HUD's ink stays ${l.hud}; override Dark on a light device ${od.theme}, Light on a dark one ${ol.theme}, Auto ${oa.theme}`;
+    const all = Object.values(out);
+    expect(all.every((x) => x.theme === 'dark' && x.ink === '#f6fbff' && x.void === '#030308' && x.ground === 'rgb(3, 3, 8)' && x.hud === all[0].hud), JSON.stringify(out));
+    expect(out['light on light'].saved === 'light' && out['auto on dark'].saved === 'auto' && choice === 0, `saved ${JSON.stringify(all.map((x) => x.saved))}, Menu theme choices ${choice}`);
+    return `dark on every device and saved choice (--ink ${all[0].ink}, ground ${all[0].ground}); no Menu theme choice; the HUD's ink ${all[0].hud}`;
   });
   await check('the economy lane\'s slots exist: a Road Points slot on the menu and an unlock slot on every garage card', async () => {
     const r = await game(page, () => ({ menu: !!document.querySelector('.mp-slot[data-slot="road-points"]') }));
@@ -3146,7 +3143,7 @@ await group('modes', async (use) => {
     await page.waitForSelector('.panel.profile .gcell.car');
     const g = await game(page, () => ({ cards: document.querySelectorAll('.panel.profile .gcell.car').length, slots: document.querySelectorAll('.panel.profile .gcell.car .car-slot[data-slot="unlock"]').length }));
     await page.screenshot({ path: path.join(OUT, 'menu-garage-1280.png') });
-    await page.getByRole('button', { name: 'Garage', exact: true }).click();   // the bar's Garage toggles back
+    await page.locator('.nx-t [data-tab="race"]').click();   // (the Race tab goes back)
     await page.waitForSelector('.sheet.home .modes');
     expect(r.menu && g.cards > 0 && g.slots === g.cards, `slots: ${JSON.stringify([r, g])}`);
     return `menu slot present; ${g.slots} of ${g.cards} garage cards have an unlock slot`;
@@ -4517,13 +4514,13 @@ await group('progression', async (use) => {
       });
       return r;
     };
-    const done = async () => { await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click(); await toMenu(); };
+    const done = async () => { await leave(page); await toMenu(); };
     const owner = async (on) => {
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
       await settingsSection(page, 'testing');
       const t = page.getByLabel(LABEL);
       if (on) await t.check(); else await t.uncheck();
-      await done();
+      await page.locator('.panel.settings').getByRole('button', { name: 'Done', exact: true }).click(); await toMenu();   // (Settings has no tab bar: its own Done)
     };
     const state = () => game(page, () => {
       const g = window.__game; g.profile.save();
@@ -4785,7 +4782,7 @@ await group('progression', async (use) => {
     expect(p0.show.car === r0.driving && p1.show.car === r0.driving && p1.show.paint !== p0.show.paint && !!p1.shows, `the Paint tab's stage: ${JSON.stringify({ p0, p1 })}`);
     // back to the factory paint the suite expects
     await game(page, () => window.__updateSettings({ paints: {} }));
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     const closed = await game(page, () => window.__game.revealState.open);
     expect(!closed, 'the stage stayed open after the garage closed');
@@ -4855,7 +4852,7 @@ await group('progression', async (use) => {
       await pg.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
       await pg.waitForTimeout(2000);
       await phase('back');
-      await pg.locator('.seg[aria-label="Garage"]').getByRole('button', { name: /^Vehicles/ }).click();
+      await pg.locator('.seg[aria-label="Garage"]').getByRole('button', { name: /^Cars/ }).click();
       await pg.waitForTimeout(2500);
       const rows = await game(pg, () => { window.__samp.stop = true; return window.__samp.rows; });
       await pg.screenshot({ path: path.join(OUT, 'phone-garage-never-black.png') });
@@ -4933,7 +4930,7 @@ await group('progression', async (use) => {
         await pg.locator('.paint-stage').screenshot({ path: path.join(OUT, `phone-paint-stage-${car}.png`) });
         out.push({ car, body: { light: Math.round(body.light), dark: Math.round(body.dark), px: body.px }, frames });
         await game(pg, () => window.__updateSettings({ paints: {} }));
-        await pg.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+        await leave(pg);
         await pg.waitForSelector('.overlay.menu', { timeout: 120000 });
       }
       for (const o of out) {
@@ -4947,7 +4944,7 @@ await group('progression', async (use) => {
   // its garage card: the reveal stage plays by itself once on this device, keeps its last frame for the session, plays
   // again on demand; choosing the car wakes its lights on the stage and on the car; reduced motion: nothing moves
   await check('the hypercar\'s garage card: the reveal stage plays once, keeps its last frame, Replay plays it again; choosing the car wakes its lights; reduced motion shows it still', async () => {
-    if (await page.locator('.panel.profile').count()) await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click().catch(() => {});   // (a garage left open by a failed check before)
+    if (await page.locator('.panel.profile').count()) await leave(page).catch(() => {});   // (a garage left open by a failed check before)
     await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); localStorage.removeItem('tsu.founderReveal'); });
     // (what the card shows: its picture with the live stage's canvas over it, read at the canvas's size; 2026-12-21)
     const lit = () => game(page, () => {
@@ -4959,7 +4956,7 @@ await group('progression', async (use) => {
       return { mean: sum / (d.length / 16), max, ice, w: c.width, h: c.height };
     });
     const open = async () => { await page.locator('.mp-carline').click(); await page.waitForSelector('.gcell.car.founder'); await centreCar(page, 'oc-hyper'); await page.waitForSelector('.gcell.car.founder .fe-stage canvas'); };
-    const done = async () => { await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click(); await page.waitForSelector('.overlay.menu', { timeout: 120000 }); };
+    const done = async () => { await leave(page); await page.waitForSelector('.overlay.menu', { timeout: 120000 }); };
     await open();
     await page.waitForFunction(() => window.__game.revealState.frames > 0, null, { timeout: 900000, polling: 500 });
     const t1 = await game(page, () => window.__game.revealState);
@@ -6358,12 +6355,12 @@ await group('phone', async (use) => {
   });
   // START RUN is the menu's one big action: on the first view (nothing scrolled) it ends above the tab bar for every tile, in both
   // themes (owner review, 2026-11-23: it was hidden under RACE / GARAGE / BESTS with only its top edge showing)
-  await check('menu: START RUN is fully above the tab bar on the first view, for every tile, in the dark and the light theme', async () => {
+  await check('menu: START RUN is fully above the tab bar on the first view, for every tile, on a dark and a light device', async () => {
     const out = {}, bad = [];
     await game(page, () => window.__updateSettings({ theme: 'auto' }));   // (the menus open dark since 2026-12-06: Auto follows the emulated device)
     for (const scheme of ['dark', 'light']) {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.waitForFunction((s) => document.documentElement.dataset.theme === s, scheme, { timeout: 60000 });
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 60000 });   // (one dark look since 2026-12-22)
       for (const tile of ['Free Drive', 'Pursuit']) {   // (the menu's two tiles since Pursuit replaced the timed runs, 2026-11-29; Easy, Medium and Extreme are gone)
         await page.locator('.modes [role="radio"]', { hasText: tile }).click();
         await page.waitForTimeout(500);
@@ -6386,7 +6383,7 @@ await group('phone', async (use) => {
     await page.emulateMedia({ colorScheme: null });
     expect(!bad.length, `START RUN under the tab bar or covered: ${bad.join('; ')}`);
     const gaps = Object.values(out).map((r) => r.tabsTop - r.goBottom);
-    return `START RUN ends ${Math.min(...gaps)} to ${Math.max(...gaps)} px above the tab bar across 8 views (4 tiles x 2 themes), nothing scrolled`;
+    return `START RUN ends ${Math.min(...gaps)} to ${Math.max(...gaps)} px above the tab bar across 4 views (2 tiles x 2 devices), nothing scrolled`;
   });
   // the main menu is one persistent glass sheet (owner, 2026-10-16: "more seamless"): opening a screen changes what the
   // sheet shows, the sheet and the Drive dock stay, and the dock marks where you are
@@ -6396,7 +6393,7 @@ await group('phone', async (use) => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.waitForTimeout(400);
     const r = await game(page, () => ({ same: document.querySelector('.sheet')?.dataset.k === 'first', title: document.querySelector('.sheet-body .panel h2')?.textContent,
-      here: document.querySelector('.dock [aria-current="page"]')?.getAttribute('aria-label') }));
+      here: document.querySelector('.mp-bar [aria-current="page"]')?.getAttribute('aria-label') }));
     expect(r.same && r.title === 'Settings' && r.here === 'Settings', JSON.stringify(r));
     expect(starts0 === 1, `${starts0} Start run buttons`);
     await page.getByRole('button', { name: 'Done', exact: true }).click();
@@ -6408,7 +6405,7 @@ await group('phone', async (use) => {
     const r = await menuCopy(page, 'phone-settings-keys.png');
     expect(r.stale.length === 0, `stale THRUST copy: ${JSON.stringify(r.stale)}`);
     expect(r.keys === 'OC Hypercar in Free Drive: tap JUMP (over GAS) to hop over the traffic ahead.', `the keys line: "${r.keys}"`);
-    expect(/^OPTIONAL STORE OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
+    expect(/^OPTIONAL STORE OC Hypercar · Founders package How it works ?OC Hypercar · Founders package\. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers\./i.test(r.tile) && !/paints and looks|colour studio/i.test(r.tile), `the Store tile: "${r.tile}"`);
     expect(await noSideScroll(), 'the page scrolls sideways');
     return `keys: "${r.keys}"; Store tile: "${r.tile}"`;
   });
@@ -6420,7 +6417,8 @@ await group('phone', async (use) => {
     expect(await noSideScroll(), 'the page scrolls sideways');
     const text = await page.locator('.overlay').last().innerText();
     expect(/level/i.test(text), 'no level shown');
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');   // back to More, where it was opened
+    await page.waitForSelector('.sheet-body .mp-more'); await leave(page);
   });
   // the garage at 390 x 844 (owner, 2026-11-24): the character card fits (44 px or more, the label over the name, inside the
   // panel); the carousel's centred card is centred with both neighbours peeking in from the edges (a swipe of the track
@@ -6461,7 +6459,7 @@ await group('phone', async (use) => {
       return { stage: { t: st.top, b: st.bottom }, chip: { t: chip.top, b: chip.bottom }, floor: dock };
     });
     expect(pv.stage.t >= 0 && pv.stage.b <= pv.floor && pv.chip.b <= pv.floor && pv.chip.t >= pv.stage.b - 0.5, `the Paint tab at 390: ${JSON.stringify(pv)}`);
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     return `centred card ${Math.round(r.cw)} px wide, ${r.mid.toFixed(1)} px off the middle, neighbours peek ${Math.round(r.peekL)} / ${Math.round(r.peekR)} px; a swipe snapped ${ids[2]} in (${snapped.toFixed(1)} px off); character card ${Math.round(r.cast.h)} px; Paint: stage ${Math.round(pv.stage.t)}..${Math.round(pv.stage.b)}, first swatch to ${Math.round(pv.chip.b)} (floor ${Math.round(pv.floor)})`;
   });
@@ -6484,7 +6482,7 @@ await group('phone', async (use) => {
       const named = /founder edition/i.test(document.querySelector('.gcell.car.founder .carhead, .gcell.car.founder .car-info')?.textContent ?? '');
       return { stage: box('.fe-stage'), card: box('.gcell.car.founder'), cap: box('.fe-cap'), capOn, named, btn: box('.fe-replay'), w: innerWidth, side: document.documentElement.scrollWidth > innerWidth, state: window.__game.revealState };
     });
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     const { stage: st, card, cap, btn } = r, hit = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
     expect(st.l >= card.l && st.r <= card.r && st.l >= 0 && st.r <= r.w && Math.abs((st.r - st.l) / (st.b - st.t) - 16 / 9) < 0.03, `stage ${JSON.stringify(st)} in card ${JSON.stringify(card)}`);
     expect((r.capOn ? !hit(cap, btn) && cap.l >= st.l : r.named) && btn.b - btn.t >= 36 && btn.r <= st.r, `caption ${r.capOn ? JSON.stringify(cap) : 'hidden, the edition ' + (r.named ? 'named under the car' : 'NOT named on the card')}, Replay ${JSON.stringify(btn)}`);
@@ -6737,20 +6735,20 @@ await group('phone', async (use) => {
         expect(b.steer.r <= b.brake.l && b.brake.r <= b.gas.l && b.emb.l >= b.brake.l && b.emb.r <= b.brake.r && b.emb.t >= b.brake.t && b.emb.b <= b.brake.b, `${label}: BRAKE and its emblem ${JSON.stringify({ steer: b.steer, brake: b.brake, emb: b.emb, gas: b.gas })}`);
         expect(h > w ? b.view.t >= b.menu.b - 0.5 && Math.abs(b.view.l - b.menu.l) < 1 : b.view.r <= b.menu.l + 0.5 && Math.abs(b.view.t - b.menu.t) < 1, `${label}: VIEW is not by Pause ${JSON.stringify({ menu: b.menu, view: b.view })}`);
         out.push(`${label} (${r.skin}): steer to ${Math.round(b.steer.r)}, BRAKE ${Math.round(b.brake.l)}..${Math.round(b.brake.r)} (emblem ${Math.round(b.emb.r - b.emb.l)} px), GAS from ${Math.round(b.gas.l)}, CLEAR PATH ${Math.round(b.clear.l)}..${Math.round(b.clear.r)} x ${Math.round(b.clear.t)}..${Math.round(b.clear.b)}, JUMP ${Math.round(b.thrust.l)}..${Math.round(b.thrust.r)} x ${Math.round(b.thrust.t)}..${Math.round(b.thrust.b)}, VIEW ${Math.round(b.view.l)},${Math.round(b.view.t)}, no overlaps among ${Object.keys(b).join('/')}`);
-        // the Ultra round keys' face must be opaque black glass in a chrome bezel with the tick marks: one invalid layer in
-        // the `background` list made the browser drop the whole declaration (2026-11-23) and the key went see-through, so
-        // the computed ::before background is read (the conic chrome and ticks, five layers) and a pixel inside each face
-        // (clear of the icon and the name) is sampled from a real screenshot: dark, whatever the road behind is
+        // the round keys' face must be dark glass with the light's ring round it (the Neon HUD, 2026-12-22; it was the Ultra
+        // skin's chrome bezel and ticks): one invalid value would drop the whole declaration and the key goes see-through (as
+        // on 2026-11-23), so the face's own alpha and the ring's conic are read, and a pixel inside each face (clear of the
+        // icon and the name) is sampled from a real screenshot: dark, whatever the road behind is
         if (r.skin === 'ultra' && label === '390x844') {
           for (const q of ['.hud-ability', '.hud-thrustbtn']) {
-            const k = await game(page, (sel) => { const e = document.querySelector(sel), bg = getComputedStyle(e, '::before').backgroundImage, r = e.getBoundingClientRect();
-              return { conics: (bg.match(/conic-gradient/g) || []).length, layers: (bg.match(/-gradient\(/g) || []).length, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, q);
+            const k = await game(page, (sel) => { const e = document.querySelector(sel), face = getComputedStyle(e, '::before').backgroundColor.match(/[\d.]+/g).map(Number), ring = getComputedStyle(e, '::after').backgroundImage, r = e.getBoundingClientRect();
+              return { alpha: face[3] ?? 1, lum: Math.max(face[0], face[1], face[2]), conics: (ring.match(/conic-gradient/g) || []).length, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, q);
             const png = await page.screenshot({ clip: { x: k.cx - 14.5, y: k.cy - 13.5, width: 3, height: 3 } });
             const px = await game(page, async (b64) => { const im = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' })); const c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0);
               const d = x.getImageData(0, 0, im.width, im.height).data; let sum = 0, n = 0; for (let i = 0; i < d.length; i += 4) { sum += Math.max(d[i], d[i + 1], d[i + 2]); n++; } return sum / n; }, png.toString('base64'));
-            expect(k.conics >= 2 && k.layers >= 5, `${q}: the Ultra face's background was dropped: ${JSON.stringify(k)}`);
+            expect(k.alpha >= 0.75 && k.lum <= 40 && k.conics === 1, `${q}: the dark glass face or its ring of light was dropped: ${JSON.stringify(k)}`);
             expect(px <= 70, `${q}: the face is not dark glass (brightest channel ${px.toFixed(0)} of 255 inside it)`);
-            out.push(`${q} face: ${k.layers} layers, ${k.conics} conic, inside pixel ${px.toFixed(0)}/255`);
+            out.push(`${q} face: glass at ${k.alpha}, its ring, inside pixel ${px.toFixed(0)}/255`);
           }
         }
         await page.screenshot({ path: path.join(OUT, `phone-newhud-layout-${label}.png`) });
@@ -6761,6 +6759,69 @@ await group('phone', async (use) => {
       await frames(page, 2).catch(() => {});
     }
     return out.join('; ');
+  });
+  // the Neon HUD (owner, 2026-12-22: "NEW NEON HUD AND HOTTER PURSUIT MODE!!"): the arc fills with the speed; a Pursuit's heat
+  // turns the edge light up, level by level; the minimum speed warns; every word 12 px or more and 4.5:1 on the glass over
+  // a white sky; nothing flashes faster than 3 times a second, nothing blurs the picture; reduced motion stops it all.
+  // The HUD is fed made-up updates while the game holds (g.ev.hud, the one door), so every state is shown for certain
+  await check('Neon HUD: the arc fills with speed, Heat 1-5 climb, the minimum speed warns, words 12 px+ at 4.5:1 over a white sky, no flash over 3 a second, no blur, still with reduced motion', async () => {
+    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
+    const measure = () => game(page, async () => {
+      const g = window.__game, app = document.querySelector('.app'), hud = document.querySelector('.hud'), out = { skin: app.dataset.skin, arc: [], heat: [], small: [], dim: [], fast: [], blur: [] };
+      let seen = null; const o = g.ev.hud, wait = () => new Promise((res) => setTimeout(res, 160));
+      g.ev.hud = (h) => { seen = h; }; g.sendHud(); g.ev.hud = () => {};
+      const pu = (heat, more = {}) => ({ heat, cops: 3, near: 40, bust: 0, left: 0, escapeLeft: 0, escapeProgress: 0, block: 0, lane: 2, tail: 0, goal: 'Passes 1/3', time: 30, pace: 0, floor: 25 + 25 * heat, floorOff: false, floorUnder: false, floorGrace: -1, ...more });
+      const feed = async (more) => { const h = { ...seen, ...more }; o(h); o(h); await wait(); };
+      const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+      const rgba = (t) => { const m = (t.match(/[\d.]+/g) || []).map(Number); return m.length < 3 ? null : [m[0], m[1], m[2], m[3] ?? 1]; }, over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3]));
+      const GLASS = '.hud-plate, .hud-heat, .hud-drift, .touch-steer, .pedal, .hud-ability, .hud-thrustbtn';
+      const words = (state) => { for (const e of document.querySelectorAll('.hud *, .touch *, .tbar *')) {
+        const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()), after = getComputedStyle(e, '::after'), said = /^"[^"]*[A-Za-z0-9]/.test(after.content);
+        if (!(text || said) || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.tlabel, [aria-hidden="true"].sr')) continue;
+        const b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue;
+        const cs = getComputedStyle(e), px = parseFloat(cs.fontSize), own = px > 0 && text, size = own ? px : parseFloat(after.fontSize);
+        const name = `${state}: ${String(e.className?.baseVal ?? e.className) || e.tagName} "${(own ? e.textContent : after.content).trim().slice(0, 16)}"`;
+        if (size > 0 && size < 12) out.small.push(`${name} ${size}`);
+        const box = e.closest(GLASS); if (!box || !own || e.closest('.bk-emb')) continue;
+        // what is behind the word: its own tag's face, or the glass over pure white; a face drawn as a gradient counts by its lightest colour
+        let bg = [255, 255, 255]; const st = [getComputedStyle(box), getComputedStyle(box, '::before')].filter((c) => c.backgroundImage === 'none' || !/mask/.test(c.webkitMaskComposite + '')), faces = [];
+        for (const c of st) { const f = rgba(c.backgroundColor); if (f && f[3] > 0.5) faces.push(f); else if (box.matches('.hud-heat')) { const m = c.backgroundImage.match(/rgba?\([^)]*\)/g); if (m && c === st[0]) faces.push(m.map(rgba).sort((x, y) => lum(y) - lum(x))[0]); } }
+        for (const f of faces) bg = over(f, bg);
+        for (let q = e; q && q !== box; q = q.parentElement) { const f = rgba(getComputedStyle(q).backgroundColor); if (f && f[3] > 0.5) { bg = over(f, bg); break; } }
+        if (!faces.length && bg[0] === 255) { out.dim.push(`${name}: no glass behind it`); continue; }
+        const fg = over(rgba(cs.color), bg), a = lum(fg), z = lum(bg), k = (Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05);
+        out.low = Math.min(out.low ?? 99, k); if (k < 4.5) out.dim.push(`${name} ${k.toFixed(1)}`);
+      } };
+      const flashes = (state) => { for (const a of document.getAnimations()) { const e = a.effect?.target; if (!e || !hud.contains(e)) continue; const t = a.effect.getTiming(); if (t.iterations !== Infinity) continue;
+        const ms = Number(t.duration) * (/alternate/.test(t.direction) ? 2 : 1); out.quick = Math.min(out.quick ?? 1e9, ms); if (ms < 334) out.fast.push(`${state}: ${a.animationName} ${ms} ms`); } };
+      try {
+        /* (full at 420 since the faster cars, 402 mph) */ for (const mph of [0, 60, 120, 200, 420]) { await feed({ speed: mph, pursuit: null }); const W = 166; out.arc.push({ mph, x: Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.nx-cut')).transform).m41 + W), glow: Number(getComputedStyle(document.querySelector('.nx-glow')).opacity) }); }
+        out.free = app.dataset.heat ?? ''; words('free'); flashes('free');
+        for (const heat of [1, 2, 3, 4, 5]) { await feed({ speed: 180, pursuit: pu(heat, { bust: heat === 5 ? 0.4 : 0 }) }); const cs = getComputedStyle(app);
+          out.heat.push({ on: app.dataset.heat, edge: Number(cs.getPropertyValue('--ek')), beat: parseFloat(cs.getPropertyValue('--beat')) || 0, pips: document.querySelectorAll('.heat-pips i.on').length, light: cs.getPropertyValue('--e1').trim(), mark: !document.querySelector('.nx-min').hidden }); words(`heat ${heat}`); flashes(`heat ${heat}`); }
+        await feed({ speed: 90, pursuit: pu(3, { floorUnder: true, floorGrace: 2 }) });
+        const f = document.querySelector('.hud-floor'), fb = f.getBoundingClientRect(), pb = document.querySelector('.hud-plate').getBoundingClientRect(), fc = getComputedStyle(f);
+        out.warn = { text: f.textContent.trim(), px: parseFloat(fc.fontSize), bg: fc.backgroundColor, w: Math.round(fb.width), inPlate: fb.left >= pb.left && fb.right <= pb.right && fb.top >= pb.top && fb.bottom <= pb.bottom, clear: document.querySelector('.hud-mph').getBoundingClientRect().bottom - fb.top };
+        words('under'); flashes('under');
+        for (const e of document.querySelectorAll('.hud, .hud *, .touch *, .tbar *')) for (const q of [null, '::before', '::after']) { const c = getComputedStyle(e, q); if ((c.backdropFilter && c.backdropFilter !== 'none') || /blur/.test(c.filter)) out.blur.push(String(e.className)); }
+      } finally { g.ev.hud = o; g.sendHud(); }
+      return out;
+    });
+    await game(page, () => window.__game.hold(true));
+    try {
+      const r = await measure();
+      expect(r.arc[0].x < 8 && r.arc.every((a, i) => !i || a.x > r.arc[i - 1].x + 10) && r.arc[4].x >= 158 && r.arc[4].glow > r.arc[1].glow, `the arc: ${JSON.stringify(r.arc)}`);
+      expect(!r.free && r.heat.every((h, i) => h.on === String(i + 1) && h.pips === i + 1 && h.light === '#ff2d46' && h.mark && (!i || h.edge > r.heat[i - 1].edge) && (i < 2 || h.beat < r.heat[i - 1].beat)) && r.heat[4].beat >= 0.8, `the heat: ${JSON.stringify([r.free, r.heat])}`);
+      expect(/100/.test(r.warn.text) && r.warn.px >= 14 && r.warn.bg === 'rgb(201, 20, 46)' && r.warn.w >= 120 && r.warn.inPlate && r.warn.clear <= 3, `the minimum speed's warning: ${JSON.stringify(r.warn)}`);
+      expect(!r.small.length, `words under 12 px: ${[...new Set(r.small)].join('; ')}`);
+      expect(!r.dim.length, `words under 4.5:1 over a white sky: ${[...new Set(r.dim)].join('; ')}`);
+      expect(!r.fast.length && r.quick >= 334, `flashing faster than 3 a second: ${[...new Set(r.fast)].join('; ')}`);
+      expect(!r.blur.length, `a blur over the moving picture: ${[...new Set(r.blur)].join('; ')}`);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const still = await measure(); await page.emulateMedia({ reducedMotion: 'no-preference' });
+      expect(still.quick === undefined, `reduced motion still moves (quickest ${still.quick} ms)`);
+      return `${r.skin}: arc ${r.arc.map((a) => `${a.mph} mph ${a.x}`).join(', ')} of 166 px; edge ${r.heat.map((h) => h.edge).join(' < ')}, beat ${r.heat.slice(1).map((h) => h.beat).join(' > ')} s; "${r.warn.text}" ${r.warn.w} px wide in the plate; lowest contrast ${r.low.toFixed(1)}:1; quickest repeat ${r.quick} ms; reduced motion: none`;
+    } finally { await page.emulateMedia({ reducedMotion: 'no-preference' }).catch(() => {}); await game(page, () => window.__game.hold(false)).catch(() => {}); }
   });
   // the new HUD's top bar (both looks): on a phone the top bar shows Pause, VIEW (owner, 2026-11-23: "we also need to add
   // the button to change the pov of the game") and Auto-drive when offered, not Go to; a tap on VIEW cycles the camera as
@@ -7663,9 +7724,9 @@ await group('phone', async (use) => {
     await page.locator('.worldmap').getByRole('button', { name: 'Go to a freeway', exact: true }).click();
     const goTo = await page.locator('.panel h2').first().innerText();
     const freeways = await page.locator('.panel .grid.nav button').count();
-    await page.locator('.panel').getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.panel').getByRole('button', { name: 'Back to World Map', exact: true }).click();
     await page.waitForSelector('.worldmap canvas');
-    await page.locator('.worldmap').getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.worldmap').getByRole('button', { name: 'Back to Paused', exact: true }).click();
     await page.waitForSelector('.panel.paused');
     // Esc carries on driving
     await page.keyboard.press('Escape');
@@ -8178,6 +8239,7 @@ await group('phone', async (use) => {
           const gone = await game(pg, () => !document.querySelector('.store-sheet, .store-panel'));
           await pg.waitForFunction(() => window.__firstNotice, null, { timeout: 30000 }).catch(() => {});
           const after = await game(pg, () => window.__firstNotice);
+          await leave(pg);   // (2026-12-22: the Store closes to More, where it was opened)
           expect(inStore === 0 && gone && after?.text === 'Could not copy · Select the text and copy it' && !after.store, `store: ${inStore} drawn over the checkout; closed ${gone}; then ${JSON.stringify(after)}`);
           out.push('the checkout is never covered: the notice showed after it closed');
         }
@@ -8273,15 +8335,22 @@ await group('phone', async (use) => {
         let hero = 0;
         const gl = g.renderer.getContext();
         if (!gl.isContextLost()) {
-          g.draw(performance.now(), 0);
+          // (2026-12-22, the neon menu: the live scene stays built but is covered by the page's own picture, so it is uncovered
+          // for this one frame; the picture itself is read just below)
+          const cov = g.isCovered; g.setCovered(false); g.draw(performance.now(), 0); g.setCovered(cov);
           const src = g.renderer.domElement, p = document.createElement('canvas'); p.width = 64; p.height = 64;
           const x = p.getContext('2d'); x.drawImage(src, 0, 0, src.width, src.height * 0.45, 0, 0, 64, 64);
           const d = x.getImageData(0, 0, 64, 64).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if ((d[i] + d[i + 1] + d[i + 2]) / 3 > 30) lit++;
           hero = Math.round((lit / 4096) * 1000) / 1000;
         }
+        // the page's own picture: the street, and the car on it (each an image with something in it)
+        const pic = ['.nx-street .nx-plate', '.nx-street .nx-body img'].map((q) => {
+          const c = document.querySelector(q); if (!c?.complete || !c.naturalWidth) return 0;
+          const t = document.createElement('canvas'); t.width = 64; t.height = 64; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 64, 64);
+          const d = x.getImageData(0, 0, 64, 64).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && (d[i] + d[i + 1] + d[i + 2]) / 3 > 30) lit++; return Math.round((lit / 4096) * 1000) / 1000; });
         // (a card marked ready must show its car: the old build marked a card it drew nothing on)
         const liar = cards.filter((c) => c.ready && (c.lit < 0.06 || c.col < 0.03)).map((c) => c.car);
-        return { cards, hero, liar, lost: gl.isContextLost(), q: g.showroomQueue, ok: cards.length >= 3 && cards.every((c) => c.ready && c.lit > 0.06 && c.col > 0.03) && hero > 0.15 };
+        return { cards, hero, pic, liar, lost: gl.isContextLost(), q: g.showroomQueue, ok: cards.length >= 3 && cards.every((c) => c.ready && c.lit > 0.06 && c.col > 0.03) && hero > 0.15 && pic.every((v) => v > 0.15) };
       } finally { window.__cmFull = was; }
     };
     const carsDrawn = async (pg, what, ms = 240000) => {
@@ -8473,7 +8542,7 @@ await group('launch', async (use) => {
     await page.getByRole('radio', { name: 'Rossini Red' }).click();
     const back = await game(page, () => window.__game.car.config.paint);
     expect(back === 0xa80d10, `back to ${back?.toString(16)}`);
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     return 'Sunset Orange on the car and saved; back to Rossini Red';
   });
   // the garage's Wheels tab (U5): two rim styles per car, fitted live (only the wheels rebuilt, never stacked) and kept
@@ -8494,15 +8563,15 @@ await group('launch', async (use) => {
     await page.getByRole('radio', { name: /Forged Twin/ }).click();
     const c = await count();
     expect(c.style === 'twin5' && c.root === a.root, `back to ${c.style}, root children ${c.root}`);
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     return `2 styles; Cross Lace fitted and saved, 4 wheels, root ${a.root} children throughout; back to Forged Twin`;
   });
   // Lifestyle (homes, in the menu's More since the Midnight Performance menu): bought with earned credits, starts a drive
   // at the nearest real exit, sells for 60 %. (Since the economy, v27, cars open by miles: a home's garage slot gates
   // nothing, so the check no longer asks for one)
-  await check('Lifestyle: a home is bought with credits, sets the start to its exit, and sells back', async () => {
+  await check('Homes: a home is bought with credits, sets the start to its exit, and sells back', async () => {
     const before = await game(page, () => { const p = window.__game.profile.p; const keep = { credits: p.credits, homes: [...p.homes], home: p.home }; p.credits = 10000; p.homes = []; p.home = ''; return keep; });
-    await openMore(page); await page.locator('.mp-more').getByRole('button', { name: 'Lifestyle', exact: true }).click();
+    await openMore(page); await page.locator('.mp-more').getByRole('button', { name: 'Homes', exact: true }).click();
     const cards = await page.locator('.home-card').count();
     const slots0 = await game(page, () => window.__game.profile.slots);
     await page.locator('.home-card', { hasText: 'Orangewood Studio' }).getByRole('button', { name: /^Buy/ }).click();
@@ -8515,11 +8584,11 @@ await group('launch', async (use) => {
     await page.locator('.home-card', { hasText: 'Orangewood Studio' }).getByRole('button', { name: 'Start here' }).click();
     const pick = await startLine(page);
     expect(/Orangewood Avenue/.test(pick), `the Start pick says "${pick}"`);
-    await openMore(page); await page.locator('.mp-more').getByRole('button', { name: 'Lifestyle', exact: true }).click();
+    await openMore(page); await page.locator('.mp-more').getByRole('button', { name: 'Homes', exact: true }).click();
     await page.locator('.home-card', { hasText: 'Orangewood Studio' }).getByRole('button', { name: /^Sell/ }).click();
     const b = await game(page, () => { const p = window.__game.profile.p; return { credits: p.credits, homes: p.homes.length }; });
     expect(b.credits === 2000 + 4800 && b.homes === 0, `after selling: ${JSON.stringify(b)}`);
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await game(page, (k) => { const g = window.__game, p = g.profile.p; p.credits = k.credits; p.homes = k.homes; p.home = k.home; g.profile.save(); }, before);
     return `9 homes; bought Orangewood for 8,000 (garage slots ${slots0} → ${a.slots}, gating nothing); Start pick "${pick.slice(0, 60)}"; sold for 4,800`;
   });
@@ -8576,7 +8645,9 @@ await group('launch', async (use) => {
     // the game is "OC Ultra" (owner, 2026-10-16): the report's first line names it
     expect(/^OC Ultra \S+ · feedback report/.test(text), `the report starts "${text.split('\n')[0]}"`);
     await page.getByRole('button', { name: 'Copy', exact: true }).click();
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    // (2026-12-22: Back goes to the page it was opened from, Settings, and Done from there to the pause card)
+    await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+    await page.locator('.panel.settings .set-foot .done').click(); await page.waitForSelector('.panel.paused');
     await game(page, () => window.__game.setPaused(false));
     const line = (p) => text.split('\n').find((l) => l.startsWith(p)) ?? '';
     return `${line('GPU')}; ${line('Frame rate')}`;
@@ -8602,7 +8673,7 @@ await group('launch', async (use) => {
     await page.getByRole('button', { name: 'Main menu' }).click();
     await page.waitForSelector('.overlay.menu');
     const keep = await game(page, () => { const p = window.__game.profile.p; const k = { story: JSON.parse(JSON.stringify(p.story)), credits: p.credits, xp: p.xp }; p.story = { done: [], read: [] }; return k; });
-    await page.locator('.dock').getByRole('button', { name: 'Profile', exact: true }).click();
+    await openProfile(page);
     const badge = await page.locator('.panel .seg button', { hasText: 'Messages' }).locator('.msg-badge').innerText();
     await page.getByRole('button', { name: /^Messages/ }).click();
     await page.locator('.msg-row', { has: page.locator('b', { hasText: /^Mara$/ }) }).click();
@@ -8625,17 +8696,17 @@ await group('launch', async (use) => {
     expect(/Job done for Mara\b/i.test(text), `the results say: ${text.slice(0, 200)}`);
     expect(after.done.includes('mara-1') && after.credits - c0 >= 600, `done ${after.done}, credits +${Math.round(after.credits - c0)}`);
     await page.getByRole('button', { name: 'Main menu' }).click();
-    await page.locator('.dock').getByRole('button', { name: 'Profile', exact: true }).click();
+    await openProfile(page);
     const next = await page.locator('.panel .seg button', { hasText: 'Messages' }).locator('.msg-badge').innerText().catch(() => '0');
     expect(next === '1', `after the job, ${next} unread (Mara's next)`);
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await game(page, (k) => { const g = window.__game, p = g.profile.p; p.story = k.story; p.credits = k.credits; p.xp = k.xp; g.profile.save(); }, keep);
     return `badge 1; "${job.split('\n')[0]}"; Set it up chose Free Drive; paid +${Math.round(after.credits - c0)} credits (with the drive's own); next message unread`;
   });
   // activities (errands): a real exit within a time limit; taking its ramp delivers, running out of time calls it off
   await check("errand: Sal's parcel sets up 57 North, the HUD shows the exit and clock, time-out calls it off, the exit ramp delivers it", async () => {
     const keep = await game(page, () => { const p = window.__game.profile.p; const k = { story: JSON.parse(JSON.stringify(p.story)), credits: p.credits, xp: p.xp }; p.story = { done: ['sal-1'], read: [] }; p.xp = Math.max(p.xp, 400); return k; });
-    await page.locator('.dock').getByRole('button', { name: 'Profile', exact: true }).click();
+    await openProfile(page);
     await page.getByRole('button', { name: /^Messages/ }).click();
     await page.locator('.msg-row', { has: page.locator('b', { hasText: /^Sal$/ }) }).click();
     const card = page.locator('.msg-job', { hasText: 'Imperial Highway' });
@@ -8816,7 +8887,7 @@ await group('store', async (use) => {
       await p.waitForSelector('.store-panel');
       await p.locator('.ur-enter').click();
       await p.locator('.ur nav button').filter({ hasText: 'Cases' }).click();
-      await p.waitForSelector('.ur-odds .ur-tempesta');
+      await p.waitForSelector('.ur-odds'); await p.waitForSelector('.ur-tempesta');   // (the neon Cases page, 2026-12-22: the Tempesta's card stands above the odds)
     };
     const read = (p) => p.evaluate(() => { const t = document.querySelector('.ur-tempesta'); return { sr: t?.querySelector('[data-tempesta-sr]')?.textContent ?? '', vis: [...(t?.children ?? [])].filter((e) => !e.matches('[data-tempesta-sr]')).map((e) => e.textContent).join(' ').replace(/\s+/g, ' '), role: t?.getAttribute('role'), label: t?.getAttribute('aria-label'), state: t?.dataset.tempesta, wide: document.querySelector('.ur').scrollWidth > document.querySelector('.ur').clientWidth + 1, rows: [...document.querySelectorAll('.ur-odds>div>span')].map((e) => e.textContent) }; });
     const shot = (p, name) => p.screenshot({ path: path.join(FR, name), timeout: FRAMES_MS });
@@ -8841,7 +8912,7 @@ await group('store', async (use) => {
       const card = await p.evaluate(() => { const c = document.querySelector('.gcell[data-car="rossini-corsa"]'); return { lock: c.querySelector('.car-lock')?.textContent, gate: c.querySelector('[data-gate-text]')?.textContent, em: [...c.querySelectorAll('em')].map((e) => e.textContent).join(' | '), bar: c.querySelector('[data-gate="rossini-corsa"] .pg-bar')?.getAttribute('aria-label'), odds: !!c.querySelector('.gate-odds') }; });
       expect(card.lock === 'After Hours Cases · Epic' && card.gate === 'From After Hours Cases · Epic · guaranteed by case 4 · your counter 0 / 4' && /free by case 4 through play/.test(card.em) && card.bar === 'Tempesta guarantee counter: 0 of 4 cases' && card.odds, `garage card: ${JSON.stringify(card)}`);
       await shot(p, 'garage-tempesta-locked-390x844.png');
-      await p.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+      await leave(p);
       await p.waitForSelector('.overlay.menu');
       await seed(p, { cases: cases(1), epicMisses: 0, ultraMisses: 0, tempestaMisses: 0 });
       await openCases(p);
@@ -8855,7 +8926,7 @@ await group('store', async (use) => {
       const seen = await p.evaluate(() => {
         const on = (e) => !!e && e.checkVisibility() && !e.closest('details:not([open])') && e.getBoundingClientRect().width > 0;
         const txt = (sel) => { const e = document.querySelector(sel); return on(e) ? e.textContent.replace(/\s+/g, ' ') : null; };
-        return { odds: [...document.querySelectorAll('.ur-odds>div>b strong')].filter(on).map((e) => e.textContent), chance: txt('[data-tempesta-chance]'), counter: txt('[data-tempesta-counter]'), pips: [...document.querySelectorAll('.ur-pips i')].filter(on).length, most: txt('[data-tempesta-most]'), guarantees: [...document.querySelectorAll('[data-guarantee]')].filter(on).map((e) => e.textContent.replace(/\s+/g, ' ')), closed: [...document.querySelectorAll('.ur-odds details')].every((d) => !d.open), wide: document.querySelector('.ur-scroll').scrollWidth > document.querySelector('.ur-scroll').clientWidth + 1 };
+        return { odds: [...document.querySelectorAll('.ur-odds>div>b strong')].filter(on).map((e) => e.textContent), chance: txt('[data-tempesta-chance]'), counter: txt('[data-tempesta-counter]'), pips: [...document.querySelectorAll('.ur-pips i')].filter(on).length, most: txt('[data-tempesta-most]'), guarantees: [...document.querySelectorAll('[data-guarantee]')].filter(on).map((e) => e.textContent.replace(/\s+/g, ' ')), closed: [...document.querySelectorAll('.ur-odds details, .ur-tempesta details')].every((d) => !d.open), wide: document.querySelector('.ur-scroll').scrollWidth > document.querySelector('.ur-scroll').clientWidth + 1 };
       });
       expect(seen.odds.join(' ') === '60% 30% 9% 1%' && seen.chance === '2.25% on the next case' && seen.counter === 'Counter 0 / 4 · guaranteed by case 4' && seen.pips === 4 && /^Most it can take4 more cases450 gems · ≈\$4\.50/.test(seen.most) && seen.guarantees.length === 2 && /0\/8 misses.*8 more1,200 gems · ≈\$12\.00/.test(seen.guarantees[0]) && /0\/24 misses.*24 more3,600 gems · ≈\$36\.00/.test(seen.guarantees[1]) && seen.closed && !seen.wide, `visible without opening "How it works" at 390: ${JSON.stringify(seen)}`);
       out.push(`390 on screen: odds ${seen.odds.join('/')}, ${seen.chance}, ${seen.counter}, ${seen.pips} pips, "${seen.most}"`);
@@ -9179,7 +9250,7 @@ await group('store', async (use) => {
     expect(/Owned/i.test(act) && !missing.length, `after reload: "${act}", missing ${missing.join(', ')}`);
     expect(who.includes('founder@example.com') && who.includes("Founder '26"), `account: ${who}`);
     expect(paint === 0xe8622c, `car paint after reload #${paint.toString(16)}`);
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     return `the OC Hypercar Founder Edition "${act}"; ${o.length} entitlements (its own and the earlier Founder Pack's); the car still wears #${paint.toString(16)}; "${who.slice(0, 80)}"`;
   });
 
@@ -9237,7 +9308,7 @@ await group('store', async (use) => {
     await page.locator('.store-account').getByRole('button', { name: 'Send my sign-in link' }).click();
     await page.waitForFunction(() => window.__game.profile.p.vehicles.includes('oc-hyper'), null, { timeout: 30000 });
     const back = await garage();
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     expect(out.vehicles.join() === 'rossini-gt' && out.car === 'rossini-gt' && back.vehicles.includes('oc-hyper'), `signed out ${JSON.stringify(out)}, back ${JSON.stringify(back)}`);
     return `granted: ${a.vehicles.join(', ')} with ${a.used} slot used; sell: "${sold}"; signed out: ${out.vehicles.join(', ')}; signed in again: ${back.vehicles.join(', ')}; "${serial.slice(0, 70)}…"`;
   });
@@ -9373,7 +9444,7 @@ await group('store-founders', async (use) => {
     const card = (await page.locator('.store-panel [data-sku="founders-package"]').innerText()).replace(/\s+/g, ' ');
     expect(/Owned/i.test(card) && /Pick a finish in the Garage, on the Paint tab/i.test(card), `the card after buying: ${card.slice(-260)}`);
     await game(page, () => window.__store.close());
-    await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).first().click().catch(() => {});
+    await leave(page).catch(() => {});
     return `${want.length} of ${want.length} entitlements; checkout lines: ${lines.slice(0, 2).join(' | ')}`;
   });
   await check('founders: each finish goes on the car you drive with its own finish numbers and its matching calipers, and the showroom stage shows it', async () => {
@@ -9804,7 +9875,7 @@ await group('venues', async (use) => {
         await map.getByRole('button',{name:'Start at '+name,exact:true}).waitFor({state:'visible'});
       }
       return places.join(', ');
-    } finally { await map.getByRole('button',{name:'Back',exact:true}).click(); }
+    } finally { await map.getByRole('button',{name:/^Back to /}).click(); await leave(page); }
   });
   await drive(page, 'Free Drive');
   await check('venues: Diamond Boulevard and Vega & Vinnie\'s are places in the Go to sheet', async () => {
@@ -10280,7 +10351,7 @@ async function econMenu(page, tag) {
     // a phone the top bar's More (the widget is a slim strip there since the phone menu of 2026-12-06, its button kept for
     // screen readers only), then Goals. Either way a real, visible target.
     const phone = await game(page, () => innerWidth <= 700);
-    const open = phone ? page.locator('.mp-bar .mp-ic[aria-label="More"]') : page.locator('[data-pg="open-goals"]');
+    const open = phone ? page.locator('.nx-t [data-tab="more"]') : page.locator('[data-pg="open-goals"]');
     await open.scrollIntoViewIfNeeded();
     const ob = await open.boundingBox(); expect(ob && ob.width >= (phone ? 44 : 100) && ob.height >= 40, `the way to Goals is not a real target: ${JSON.stringify(ob)}`);
     await open.click();
@@ -10303,7 +10374,7 @@ async function econMenu(page, tag) {
     await ECON_VIEW(page, `econ-goals-${tag}.png`);
     await ECON_SCROLL(page, '[data-pg="passport"][data-venue="stoppage"]');
     await ECON_VIEW(page, `econ-passport-card-${tag}.png`);
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu');
     return `${r.goals.length} goals (${r.goals.slice(0, 3).map((x) => x.split('+')[0].trim()).join(' | ')}), streak "${r.streak}", passports ${r.passports.join(' / ')}`;
   });
@@ -10325,7 +10396,7 @@ async function econMenu(page, tag) {
     await ECON_VIEW(page, `econ-garage-${tag}.png`);
     await page.evaluate(() => document.querySelector('.gcell[data-car="oc-hyper"]').scrollIntoView({ block: 'center' }));
     await ECON_VIEW(page, `econ-hypercar-${tag}.png`);
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu');
     return `Tempesta "${c['rossini-corsa'].gate}" (bar ${c['rossini-corsa'].bar}), Vela E "${c['vela-e'].gate}", Brio open, hypercar card "${r.hyper}"; header "${r.head.slice(0, 60)}"`;
   });
@@ -10478,13 +10549,13 @@ await group('economy-garage', async (use) => {
     const paints = await game(page, () => [...document.querySelectorAll('.paint-chip')].map((c) => c.textContent));
     expect(!paints.some((t) => /Glacier Silver/.test(t)) && paints.some((t) => /Marina Teal.*Buy · 800 cash/.test(t)) && paints.some((t) => /Diamond Amber.*Local legend at Diamond Boulevard/.test(t)) && paints.some((t) => /Vega Night.*Local legend at Vega & Vinnie's/.test(t)), `paints: ${paints.join(' | ')}`);
     await game(page, () => { const g = window.__game; g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu');
     await page.locator('.mp-carline').click();
     await page.waitForSelector('.panel.profile .gcell.car');
     const settled = await game(page, () => ({ glow: !!document.querySelector('.unlocked-now'), chip: !!document.querySelector('.gate .pg-chip'), unseen: [...window.__game.progress.s.unseen] }));
     expect(!settled.glow && !settled.chip && settled.unseen.length === 0, `after leaving the garage: ${JSON.stringify(settled)}`);
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu');
     return `Brio card glow then settled ("${r.chip}", "${r.gate}"); Hypercar card "${r.hyChip}", no plaque list; paints: ${paints.map((t) => t.replace(/\s+/g, ' ')).join(' / ')}`;
   });
@@ -10500,12 +10571,12 @@ await group('economy-garage', async (use) => {
   });
   await check('economy: a venue\'s Regular rung puts its badge on the profile (and the run card\'s data)', async () => {
     await game(page, () => { const pr = window.__game.progress; pr.pass('lot57').rung = 2; pr.pass('lot57').visits = 1; });
-    await page.getByRole('button', { name: 'Profile', exact: true }).click();
+    await openProfile(page);
     await page.waitForSelector('[data-miles-line]');
     const r = await game(page, () => ({ badges: document.querySelector('[data-badges]')?.textContent ?? null, miles: document.querySelector('[data-miles-line]').textContent, list: window.__game.progress.badges() }));
     expect(/Diamond Boulevard Regular/.test(r.badges ?? '') && /active miles/.test(r.miles) && r.list.join() === 'Diamond Boulevard Regular', JSON.stringify(r));
     await game(page, () => { const pr = window.__game.progress; pr.pass('lot57').rung = 0; pr.pass('lot57').visits = 0; });
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu');
     return `profile shows "${r.badges}" and "${r.miles}"`;
   });
@@ -10725,7 +10796,7 @@ await group('economy-phone', async (use) => {
     expect(r.glow && r.chip === 'Just unlocked' && r.gate === 'Unlocked at 300 mi' && r.x >= 0 && r.x + r.w <= r.vw + 1, JSON.stringify(r));
     expect(/^From After Hours Cases · Epic · guaranteed by case 4 · your counter \d \/ 4$/.test(r.tempesta ?? ''), `the Tempesta's card: ${r.tempesta}`);
     expect(/active mi/.test(line) && /Road Points/.test(line), line);
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu');
     return `150 mi opened nothing (${at150.miles.toFixed(1)} mi); Vela E card glows with "${r.chip}", "${r.gate}"; Tempesta "${r.tempesta}"; result line "${line}"; toasts seen: ${toasts.join(' | ') || 'none left on screen'}`;
   });
@@ -11322,7 +11393,14 @@ await group('cast', async (use) => {
     await openCast(page);
     await page.waitForSelector('.cast-card');
     await page.waitForFunction(() => window.__castStage?.id === 'leila-farahani' && window.__castStage.lod === 0, null, { timeout: 600000 });
+    // (2026-12-22) held first, then picked afresh, so she is measured in her idle's opening pose. The idle's clock runs with
+    // the frames: with the freeway behind the menu no longer drawn it gets far enough in 3 s for her to look down at her
+    // hand (the same body, 0.03 to 0.19 as the idle plays, on the older build too), which is not the fault this looks for
     await game(page, () => { window.__castStage.hold = -0.5; });
+    await page.locator('.cast-card', { hasText: 'Danny' }).click();
+    await page.waitForFunction(() => window.__castStage?.id === 'danny-tran');
+    await page.locator('.cast-card', { hasText: 'Leila' }).click();
+    await page.waitForFunction(() => window.__castStage?.id === 'leila-farahani' && window.__castStage.lod === 0, null, { timeout: 600000 });
     await page.waitForTimeout(3000);
     const r = await game(page, () => {
       const c = document.querySelector('canvas[aria-label$=", turning"]'); if (!c) return null;
@@ -11694,7 +11772,7 @@ await group('scarlatta', async (use) => {
     await storeShot(page, path.join('scarlatta', 'store-pack-390x844.png'));
     const d = await page.$eval('.store-panel [data-sku="cast-pack-duo"]', (e) => ({ soon: e.getAttribute('data-soon'), buttons: e.querySelectorAll('button').length, price: e.querySelector('.store-price')?.textContent?.trim(), text: e.textContent.replace(/\s+/g, ' ') }));
     expect(d.soon === 'true' && d.buttons === 0 && /\$12\.99/.test(d.price ?? '') && /Coming soon/.test(d.text) && /The Rovente is in the garage to see, locked/.test(d.text) && /No pre-orders/.test(d.text) && /18 and over/.test(d.text) && !/isn't built/.test(d.text), `the pack's card: ${JSON.stringify(d)}`);
-    await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).first().click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     return `${d.price}, coming soon, no button: "${d.text.slice(d.text.indexOf('Coming soon'))}"`;
   });
@@ -11731,7 +11809,7 @@ await group('scarlatta', async (use) => {
     await page.screenshot({ path: path.join(SCAR_OUT, 'garage-paint-390x844.png') });
     const p = await game(page, () => ({ chips: [...document.querySelectorAll('.paint-chip b')].map((b) => b.textContent), on: document.querySelector('.paint-chip.on b')?.textContent, show: window.__game.revealShow, side: document.documentElement.scrollWidth > innerWidth }));
     expect(p.chips[0] === 'Rovente Crimson' && p.on === 'Rovente Crimson' && p.show.paint === 0x9c0c1a && !p.side, `the Paint tab: ${JSON.stringify(p)}`);
-    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Vehicles', exact: true }).click();
+    await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Cars', exact: true }).click();
     return `Drive → driving ${SCAR}; chip "${a.chip}"; slots in use ${a.slots} (was ${slots0}); store items ${ents.length}; the cast's lock open by the same switch; paints ${p.chips.join(', ')}`;
   });
   await check('scarlatta: locking the pack again takes it out of the garage and off the road (the first car you own drives); a forged save does not survive a boot', async () => {
@@ -11741,7 +11819,7 @@ await group('scarlatta', async (use) => {
     await page.waitForFunction((id) => !window.__game.profile.p.vehicles.includes(id) && window.__game.carId !== id, SCAR, { timeout: 60000 });
     const b = await scarCard(page), drv = await game(page, () => window.__game.driving);
     expect(!b.owned && !b.packTest && b.drive === 0 && b.car === 'rossini-gt' && drv === 'rossini-gt' && /18\+/.test(b.lock ?? ''), `locked again: ${JSON.stringify({ b, drv })}`);
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     // a save that claims the car without the grant or the switch: it is not driven after a boot
     await game(page, (id) => { const g = window.__game; g.profile.p.vehicles.push(id); g.profile.p.car = id; g.profile.save(); localStorage.setItem('tsu.test.keep', '1'); window.name = 'tsu.test.keep'; }, SCAR);
@@ -11766,7 +11844,7 @@ await group('scarlatta', async (use) => {
     await page.waitForFunction((id) => window.__game.carId === id && window.__game.driving === id, SCAR, { timeout: 600000, polling: 250 });
     const c1 = await game(page, (id) => { const g = window.__game; return { car: g.carId, saved: g.profile.p.car, has: g.profile.p.vehicles.includes(id) }; }, SCAR);
     expect(c1.car === SCAR && c1.saved !== SCAR && !c1.has, JSON.stringify(c1));
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     await game(page, () => { const g = window.__game; g.chooseOwnerCar('rossini-gt'); window.__updateSettings({ owner: false }); });
     await page.waitForFunction(() => !window.__game.ownerMode && window.__game.carId === 'rossini-gt', null, { timeout: 30000 });

@@ -14,6 +14,11 @@ Ultra add-on, The Schefller inside and roof, car doors (with the fitDoor line fr
 than the one-file page's 16.78 MB: the several-file page (test page 7ehTHjaBc34LtwQvNMmEdN, starts on the owner's iPhone, so this is the way) or packing (claude/smaller-file-2026-12-22).
 Merge into it with the scratchpad's join99.sh, or any plain merge.
 
+## Stadium and exterior review · December 22, 2026 · 12:19 PT
+
+[PR #63](https://github.com/arzateruben22/Claude/pull/63) is on `codex/stadium-sign-2026-12-22`. [Proof, memory, results and camera commands](control/onfoot/schefller-2026-12-21/22-checks.md). The R, cap gate, palm, exterior and warmer December sunset are shared by the relevant scenes. The corner at the eastern end of the planter shows three piers. The extra view across Dupont shows more of the long wing, with the crosswalk in front. The freeway barrier obscures the stadium base.
+
+For device verification, check shadow coverage along the lawn on a dense phone and measure the full drive-to-walk crossing at both venues. Ultra on foot peaked at 337.3 MiB on the software model. The 296 MiB step target remains unverified. The 48 boot and venue checks passed. Both parking runs passed the script limit but failed the 250 ms display gap including pixel reads. Keep both assertions. The isolated baseline failed on a missing traffic sample. This PR leaves the parking sequence, interiors and other teams' UI work alone.
 ## Better clothes by rarity · December 22, 2026 · 2:08 PM PT
 
 Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/better-clothes-2026-12-22.md` on `claude/pursuit-one`; pictures and checks in
@@ -151,7 +156,7 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | Ultra freeze fix (v96.1) | `claude/ultra-freeze-2026-12-21` | `owner-refs/bugs/2026-12-21-ultra-freeze/` | In review, then repair and release |
 | Stadium, R sign, outside | `claude/schefller-2026-12-21` | `owner-refs/images/schefller-target-2026-12-22/` | ChatGPT is building it (the owner pasted the prompt, ~9:15 AM PT): `codex-prompts/stadium-sign-2026-12-22.md`, branch `codex/stadium-sign-2026-12-22` |
 | The Schefller inside and roof | `claude/schefller-inside-2026-12-22` | `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` | Being built |
-| Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Being built |
+| Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | @@STATE@@ |
 | Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Being built; pictures to the owner before merging |
 | Chad take 4, then Kate | `claude/chad-hair-2026-12-21` | `owner-refs/images/chad-look-2026-12-21/` | Chad in final checks; Kate next |
 | Cops and Robbers, first person | `claude/cops-robbers-2026-12-21` | `owner-refs/briefs/cops-robbers-pov-2026-12-21.md` | Finished, reviewed, repaired (2026-12-22 ~12 PM PT): ready to merge. Results in PROGRESS; `anaheim-park` timing and two `ultra-loss` cases fail without it too |

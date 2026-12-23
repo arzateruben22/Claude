@@ -6,12 +6,13 @@
 
 import { useEffect, useState } from 'react';
 import type { Game } from '../game/Game';
-import { Settings, TimeOfDay, Weather, HudStyle, Theme, Graphics, GRAPHICS, graphicsOf, graphicsPatch, loadBench, QUALITY, ownerAllowed } from '../game/settings';
+import { Settings, TimeOfDay, Weather, HudStyle, Graphics, GRAPHICS, graphicsOf, graphicsPatch, loadBench, QUALITY, ownerAllowed } from '../game/settings';
 import { levelOf } from '../game/profile';
 import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
 import { STATIONS } from '../game/audio/Radio';
 import { DeviceTestAccess } from './DeviceTest';
 import { IOS_APP } from '../platform';
+import { ScreenSetting } from './ScreenSetting';
 import { clearGlass, setClearGlass, GLASS_EVENT } from './chatGlass';
 
 // the public website's build (npm run site, scripts/build-site.mjs, VITE_SITE_LINKS=true): Settings' foot links the
@@ -113,10 +114,6 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
               {/* one line of help: what the choice is and, on Ultra, that Adaptive quality runs behind it, with where it stands now */}
               <p className="help" id="adaptive-note">{GRAPHICS[g].blurb}{g === 'ultra' && game?.dev.phone && <> On a phone it keeps inside the phone's graphics memory: a 2K shadow map and up to 1.5x resolution.</>}{g === 'ultra' && <> Adaptive quality stays on behind it: it turns effects down one at a time when frames run long, and back up when there is room.{' '}<GovNow game={game} /></>}</p>
             </div>
-            <div className="field"><label>Menu theme</label>
-              <Seg label="Menu theme" value={settings.theme} options={['auto', 'light', 'dark'] as Theme[]} labels={(v) => ({ auto: 'Auto', light: 'Light', dark: 'Dark' })[v]} onChange={(v) => update({ theme: v })} />
-              <p className="help">Auto follows this device. Dark is Midnight, light is Velocity. The menu, the pause screen and Settings take it; the drive's HUD stays as it is.</p>
-            </div>
             <Toggle label="Clear glass" help="Chat boxes are see-through. Off: solid and dark, easier to read." value={glass} onChange={setClearGlass} />
             <Toggle label="Show frame rate" help="A small frame counter on the drive's HUD." value={settings.showFps} onChange={(v) => update({ showFps: v })} />
             <Disclosure label="Performance details" id="perf-details">
@@ -135,6 +132,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
             <div className="field"><label>Corner window</label><Seg label="Corner window" value={settings.corner} options={['map', 'sky', 'off']} labels={(c) => (c === 'map' ? 'Road map' : c === 'sky' ? 'Sky camera' : 'Off')} onChange={(c) => update({ corner: c })} />
               <p className="help">The round window in the corner of the drive: the road map, a live sky camera, or nothing.</p></div>
             <div className="field"><label>Corner size</label><Seg label="Corner size" value={String(settings.cornerSize)} options={['0', '1', '2']} labels={(v) => ['Small', 'Medium', 'Large'][Number(v)]} onChange={(v) => update({ cornerSize: Number(v) })} /></div>
+            {coarse && <ScreenSetting value={settings.screen} onChange={(v) => update({ screen: v })} />}
             {!coarse && <Toggle label="On-screen pedals (for touch screens)" help="Pedals and a steering pad on screen, for a touch screen with a mouse." value={settings.showTouch} onChange={(v) => update({ showTouch: v })} />}
           </section>}
 

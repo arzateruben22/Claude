@@ -1,0 +1,61 @@
+/* Rewards in look B (the owner's picked picture, control/ui/menu-look-2026-12-21/shots/rewards-b): the gems at the top right,
+   the page's name as large as every tab's, the test-mode line under it, the five parts as pills, and the case as the hero. */
+html .overlay.ur-layer.ur-layer:not(#_) { padding-inline: var(--sa-l) var(--sa-r); }
+html .overlay .ur { --rx: 20px; }
+html .overlay .ur header:not(#_) { display: grid; grid-template: "back bal" 44px "name name" auto "mode mode" auto / minmax(0, 1fr) auto; align-items: center; gap: 0 8px; padding: 0 var(--rx) 10px; background: none; }
+html .overlay .ur header button:not(#_) { grid-area: bal; min-height: 44px; color: #fff; font: 600 15px/1 var(--f-ui); letter-spacing: 0; }
+html .overlay .ur header button[data-ultra-back]:not(#_) { grid-area: back; justify-self: start; padding: 0 12px 0 0; color: #6feaff; font: 400 17px/1 var(--f-ui); }
+html .overlay .ur header strong:not(#_) { grid-area: name; margin-top: 4px; font: 700 34px/1.08 var(--f-display); letter-spacing: -0.01em; color: #fff; }
+html .overlay .ur header .ur-mode:not(#_) { grid-area: mode; margin-top: 4px; font: 400 13px/1.4 var(--f-ui); letter-spacing: 0; text-transform: none; color: #b3b6c4; }
+html .overlay .ur header .ur-balance:not(#_) { position: relative; isolation: isolate; gap: 6px; padding: 0 14px; border: 0; background: none; font: 600 15px/1 var(--f-display); }
+html .overlay .ur header .ur-balance:not(#_)::before { content: ""; position: absolute; z-index: -1; inset: 5px 0; border-radius: 17px; background: rgba(255, 255, 255, 0.14); }
+html .overlay .ur header .ur-balance img:nth-of-type(2):not(#_) { margin-left: 6px; }
+html .overlay .ur nav:not(#_) { display: flex; justify-content: flex-start; gap: 8px; margin: 0; padding: 6px var(--rx) 12px; border: 0; background: none; box-shadow: none; overflow: auto hidden; scrollbar-width: none; scroll-padding-inline: var(--rx); }
+html .overlay .ur nav:not(#_)::-webkit-scrollbar { display: none; }
+html .overlay .ur nav button:not(#_) { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(255, 255, 255, 0.055); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); font: 600 15px/1 var(--f-ui); letter-spacing: 0; white-space: nowrap; color: #c4c7d2; }
+html .overlay .ur nav button[aria-current]:not(#_) { color: #fff; background: rgba(47, 230, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.75), 0 0 18px -4px rgba(47, 230, 255, 0.7); }
+html .overlay .ur .ur-scroll:not(#_) { padding: 4px var(--rx) 20px; }
+
+/* cards: the gradient hairline, and a cyan tick at the hero's eyebrow */
+html .overlay .ur .ur-hero:not(#_) { overflow: visible; border: 0; border-radius: 16px; }
+html .overlay .ur .ur-hero:not(#_)::before { content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none; background: linear-gradient(135deg, rgba(47, 230, 255, 0.95) 0%, rgba(138, 99, 255, 0.35) 26%, rgba(255, 255, 255, 0.06) 52%, rgba(255, 63, 208, 0.8) 100%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+html .overlay .ur .ur-hero:not(#_)::after { content: ""; position: absolute; left: -1px; top: 18px; width: 3px; height: 28px; border-radius: 2px; background: #2fe6ff; box-shadow: 0 0 12px #2fe6ff; }
+html .overlay .ur .ur-hero > small:not(#_), html .overlay .ur section > small:first-child:not(#_) { font: 600 12px/1.3 var(--f-display); letter-spacing: 0.14em; color: #6feaff; }
+html .overlay .ur .ur-hero > small:not(#_)::before, html .overlay .ur section > small:first-child:not(#_)::before { display: none; }
+
+/* Cases: the case large in the middle of its card, its name, how it comes free, its price and your Style Credits */
+html .overlay .ur .ur-hero.ur-case:not(#_) { display: grid; padding: 18px 20px 16px; background: radial-gradient(60% 46% at 50% 40%, rgba(138, 99, 255, 0.2), transparent 100%), #0a0c17; }
+html .overlay .ur .ur-case > img:not(#_) { position: static; order: 1; justify-self: center; width: min(74%, 300px); height: auto; max-height: none; margin: 6px 0 2px; transform: none; }
+html .overlay .ur .ur-case > small:not(#_) { min-height: 24px; padding-right: 110px; }
+html .overlay .ur .ur-case > h2:not(#_) { order: 2; margin: 8px 0 6px; font-size: 28px; }
+html .overlay .ur .ur-case > .ur-case-free:not(#_) { order: 3; margin: 0 0 14px; font-size: 15px; }
+html .overlay .ur .ur-case > .ur-stock:not(#_) { order: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.1); font: 400 13px/1.4 var(--f-ui); color: #b3b6c4; }
+html .overlay .ur .ur-case .ur-stock > span:not(#_) { margin: 0; }
+html .overlay .ur .ur-case .ur-case-n:not(#_) { position: absolute; top: 16px; right: 18px; padding: 6px 11px; border-radius: 14px; background: rgba(255, 255, 255, 0.14); color: #fff; font: 600 12px/1.2 var(--f-ui); }
+html .overlay .ur .ur-case .ur-case-price:not(#_) { display: inline-flex; align-items: center; gap: 6px; color: #fff; font: 600 17px/1.2 var(--f-display); }
+html .overlay .ur .ur-case .ur-case-price img:not(#_) { position: static; width: 20px; height: 20px; max-height: none; transform: none; filter: none; }
+html .overlay .ur .ur-main:not(:disabled):not(#_) { min-height: 52px; border-color: transparent; border-radius: 14px; background: linear-gradient(90deg, #7af0ff 0%, #b6a6ff 52%, #ff93e4 100%); color: #05060a; font: 700 17px/1.1 var(--f-display); letter-spacing: 0.04em; }
+/* a case to open: its button stays in reach over the tab bar */
+html .overlay .ur .ur-actions:has(> .ur-main:not(:disabled)):not(#_) { display: contents; }
+html .overlay .ur .ur-actions > .ur-main:not(:disabled):not(#_) { position: sticky; z-index: 3; bottom: 0; display: block; width: 100%; margin: 0 0 12px; text-transform: uppercase; box-shadow: 0 14px 40px -12px rgba(138, 99, 255, 0.9), 0 0 0 6px rgba(3, 3, 8, 0.6); }
+
+/* the Tempesta's card, under the case: its picture, its name and tier, its chance, its counter */
+html .overlay .ur .ur-tempesta:not(#_) { padding: 18px; border-radius: 16px; background: #0a0c17; }
+html .overlay .ur .ur-t-head:not(#_) { display: grid; grid-template-columns: 128px minmax(0, 1fr); justify-content: start; gap: 4px 14px; }
+html .overlay .ur .ur-t-head:not(:has(img)):not(#_) { display: flex; }
+html .overlay .ur .ur-t-head img:not(#_) { grid-row: 1 / 3; width: 128px; height: 72px; border-radius: 12px; object-fit: cover; background: #04050c; }
+html .overlay .ur .ur-t-head b:not(#_) { align-self: end; font: 700 22px/1.1 var(--f-display); letter-spacing: 0; }
+html .overlay .ur .ur-t-head img ~ .ur-chip:not(#_) { justify-self: start; align-self: start; padding: 0; border: 0; background: none; color: #c4c7d2; font: 500 13px/1.4 var(--f-ui); }
+html .overlay .ur .ur-t-head img ~ .ur-chip:not(#_)::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #8a63ff; }
+html .overlay .ur .ur-t-chance:not(#_) { color: #c4c7d2; font: 400 15px/1.2 var(--f-ui); }
+html .overlay .ur .ur-t-chance em:not(#_) { margin-right: 6px; color: #fff; font: 700 28px/1 var(--f-display); letter-spacing: 0; }
+html .overlay .ur .ur-tempesta .ur-pips:not(#_) { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; width: 100%; }
+html .overlay .ur .ur-tempesta .ur-pips i:not(#_) { width: auto; height: 6px; border: 0; border-radius: 3px; transform: none; font-size: 0; background: rgba(255, 255, 255, 0.12); box-shadow: none; }
+html .overlay .ur .ur-tempesta .ur-pips i.next:not(#_) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+html .overlay .ur .ur-tempesta .ur-pips i.on:not(#_) { background: linear-gradient(90deg, #2fe6ff, #8a63ff); }
+html .overlay .ur .ur-tempesta .ur-how summary:not(#_) { color: #6feaff; }
+
+@media (max-height: 475px) {
+  html .overlay .ur header:not(#_) { grid-template: "back name mode bal" 44px / auto auto minmax(0, 1fr) auto; padding-bottom: 0; }
+  html .overlay .ur header strong:not(#_) { margin: 0; font-size: 22px; }
+}

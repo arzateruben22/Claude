@@ -4,10 +4,13 @@ import {startCloud} from "./ultra/cloud";
 import { App } from './ui/App';
 import './ui/styles.css';
 import { installCrew } from './ultra/crew';
-// the new HUD (2026-11-23): one layout and its two skins, every rule under .app[data-skin]; after styles.css, so they win
+// the HUD: its layout (2026-11-23) and its look, Neon (2026-12-22), every rule under .app[data-skin]; after styles.css, so they win
 import './ui/hud-layout.css';
-import './ui/hud-retro.css';
-import './ui/hud-ultra.css';
+import './ui/hud-neon.css';
+// the neon menu (2026-12-22, look B): the kit, then the skin over every older page
+import './ui/menu/kit.css';
+import './ui/menu/skin.css';
+import './ui/menu/pages.css';
 import { IOS_APP, routeExternalLinks } from './platform';
 
 startCloud();

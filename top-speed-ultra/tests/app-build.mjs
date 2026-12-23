@@ -97,7 +97,7 @@ const openStore = async (page) => {
   await page.waitForSelector('.store-panel');
 };
 const closeStore = async (page) => {
-  await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).click();
+  await page.locator('.store-panel').getByRole('button', { name: /^Back to / }).click();
   await page.waitForSelector('.store-panel', { state: 'detached' });
 };
 // the age question and the age box, then the App Store button; returns the sheet's message
@@ -150,7 +150,7 @@ if (want('store')) {
     await page.waitForSelector('.cast-grid');
     const r = await page.evaluate(() => ({ pack: !!document.querySelector('.cast-pack'), test: !!document.getElementById('cast-pack-test'), cards: document.querySelectorAll('.cast-card').length, text: /coming soon|Chad/i.test(document.querySelector('.cast-pick')?.parentElement?.innerText ?? '') }));
     expect(!r.pack && !r.test && r.cards === 6 && !r.text, JSON.stringify(r));
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('.nx-t [data-tab="race"]').click();
     return `${r.cards} characters`;
   });
   await check('the Rovente has no locked entry in the garage (the menu\'s car row and the Vehicles carousel)', async () => {
@@ -278,6 +278,8 @@ if (want('ads')) {
     await page.waitForFunction(() => document.querySelector('.overlay.menu') && window.__game.inAttract, null, { timeout: 120000 });
   };
   const startRun = async (page, pursuit) => {
+    // (the store goes back to More, where it was opened: the modes are on the Race tab, 2026-12-22)
+    if (!await page.locator('.mode-cell.pursuit').count()) await page.locator('.nx-t [data-tab="race"]').click();
     if (pursuit) await page.locator('.mode-cell.pursuit > [role="radio"]').click(); else await page.getByRole('radio', { name: /Free Drive/ }).click();
     await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
     await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });

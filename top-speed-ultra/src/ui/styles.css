@@ -265,6 +265,7 @@ button { -webkit-tap-highlight-color: var(--clear); }
 .overlay { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 130px;   /* keep scrolled-to controls above the sticky dock and panel footers */
   padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 .overlay.center { display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 45%, var(--scrim) 0%, var(--scrim-2) 100%); }
+.overlay:has(> .panel[role="alertdialog"]) { z-index: 70; }   /* "Graphics reset" and "Started on Retro Low" lie over everything: on a phone the menu's tab bar (38) covered their one button */
 
 /* a panel: smoked violet glass, a chrome hairline frame with a sunset edge along the top, two corners cut. The last
    row (Done, Back) stays in reach. */
@@ -2357,7 +2358,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage .fe-stage .fe-cap { display: none; }
   .panel.garage .car-track .fe-replay.btn { top: auto; bottom: 6px; left: 50%; right: auto; transform: translateX(-50%); font-size: 11px; }
   /* the count and arrows under the car (over the room left under the stage) */
-  .panel.garage .car-rail-head { position: absolute; z-index: 2; left: 0; right: 0; top: calc(7px + (100cqw - 40px) * 0.5625 + 10px); justify-content: center; gap: 20px; }
+  .panel.garage .car-rail-head { position: absolute; z-index: 2; left: 0; right: 0; top: calc(7px + var(--stage, (100cqw - 40px) * 0.5625) + 10px); justify-content: center; gap: 20px; }
   .panel.garage .car-rail-head .car-count { order: 1; margin: 0; gap: 8px; align-items: baseline; }
   .panel.garage .car-count b { font: italic 500 34px/1 "Playfair Display", Georgia, serif; }
   .panel.garage .car-count span { font: italic 500 18px/1 "Playfair Display", Georgia, serif; color: var(--faint); }
