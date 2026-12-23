@@ -20,6 +20,47 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Get out and Drive on: the fresh-eyes review answered · 2026-12-22 ~10:44 PM PT · `claude/getout-doors-2026-12-21` (local, not pushed)
+
+One repair round on the entry below. Pictures: `control/anim/getout-2026-12-21/final-*`; Ultra: `final-ultra-*`.
+
+1. **The change of scene (must): fixed.** You now look 55 degrees down at the asphalt when the scenes change, and both
+   draw that asphalt, its lines, light and stones alike. No fade. The test holds both scenes at one pose and
+   compares them pixel by pixel: limit 9 of 255. The build before measured 12.8 to 16.8 held (25 in the review's moving
+   measure). Now 2.6 to 7.0 over every car, both venues, Low and Ultra.
+2. **The torn black piece over the windscreen (must): fixed.** It was the windscreen pillar's lining, sliced by a near
+   plane that grew to 0.25 m during the step. The plane stays at 0.05 m and the view leans back from the pillar. The parts that
+   ride on the door are cut at its shut line, and the clearance check covers them: 0 points inside, all cars checked.
+3. **The blank panel (should): fixed.** A built-up sill: tread plate, seals, painted step, latch, hinge.
+4. **Ultra (should): carried over.** The eye's easing and glare are in every preset's last pass. Stills and the full
+   test ran once on Ultra (Rovente, Vega & Vinnie's).
+5. **The door on foot (should): asserted.** By the page's clock it opens in 0.9 s and shuts in 0.7 s; third-person
+   picture of it coming down behind you. *For the owner:* a butterfly door stays up until you are 2.4 m away. Is that right?
+6. **`--chase` (should): asserted.** Door at least half open once the camera is within 2 m; the PASS line prints raw
+   movement. The camera now swings round the car's tail instead of over it.
+
+| Check | Result |
+|---|---|
+| `getout-doors`: `rossini-scarlatta`, `oc-hyper`, `rossini-gt`, both venues, `--closeups` | PASS, PASS, PASS |
+| the same at Diamond Boulevard: `--third`, `--chase`, `--reduced`, `--neighbour`, `--kit`, `--vespera` | PASS, all six |
+| the same on Ultra: `rossini-scarlatta`, Vega & Vinnie's | PASS (second run, see below) |
+| `transitions`, `foot-ground`, `cabin-step` | PASS, PASS, PASS |
+| `tsc`, `npm run build`, both on-foot builds | exit 0 |
+| `anaheim-park` | **exit 1**: display gap 383 to 2,033 ms (limit 250), known on this renderer; park in place passes at both venues |
+| `regression --only=boot,venues,venues-trips` | **51/52**: memory over three trips, 111.7 to 267.4 MB, the known failure above the doors |
+
+*Said plainly.* The first runs of the held check read Drive on 0.02 to 0.09 m of motion late and failed (9.5 to 16): the
+test compared two different moments. It now keeps the walk's own last frame; the limit did not move. That extra read waits
+for the renderer, and on Ultra it was charged to the game (1,045 ms; Get out read 330.8 in that run too). The test now takes
+its own read out: 153.9 and 184.0 ms. `Drive on stays in the bay` passed this time; it depends on traffic, so don't count
+it as fixed. The full regression was stopped by hand after 121 passes and no failures, to run the groups this touches.
+
+*Closest to their limits:* turn 237.3 degrees a second (240); script time 250.0 ms with a neighbour (250), three browsers running;
+chase step 2.375 s (2.4); chase camera 8.86 m/s (9).
+
+*Left, small:* a dotted hairline along the sill's rear corner on Low; from the chase camera the patch of stones on the
+ground has a visible edge as it comes in; the stones are coarser than the lot's own grain. Not seen on a phone.
+
 ## Park, Get out and Drive on: the finish · 2026-12-22 ~7:15 PM PT · `claude/getout-doors-2026-12-21` (local, not pushed)
 
 Owner: "make sure the animations when getting out the car and parking is super smooth and butterfly doors work

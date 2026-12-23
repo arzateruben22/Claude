@@ -99,8 +99,8 @@ await page.addInitScript(({ car, kit, vespera, quality, style }) => {
     const g0 = window.__game?.frames, w0 = window.__onfoot?.frames;
     const s0 = performance.now();
     cb(t);
-    const script = performance.now() - s0;
     const rec = window.rec;
+    const script = performance.now() - s0 - (rec?.own ?? 0); if (rec) rec.own = 0;
     if (!rec?.on) return;
     let f = rec.ticks.at(-1);
     if (f?.t !== t) {
@@ -354,8 +354,10 @@ async function visit(id, link, s, lane) {
       const drawn = c.drawn;
       c.drawn = function () {
         if (this.returning && this.presented && this.progress <= 0.54 + 1e-6) {
+          const t0 = performance.now();
           rec.hx ??= Object.assign(document.createElement('canvas'), { width: 130, height: 281 }).getContext('2d', { willReadFrequently: true });
           rec.hx.drawImage(document.getElementById('view'), 0, 0, 130, 281); rec.heldWalk = rec.hx.getImageData(0, 0, 130, 281).data;
+          rec.own = performance.now() - t0;   // (the test's own reading, which waits for the renderer: not the game's script time)
         }
         return drawn.call(this);
       };
