@@ -1069,7 +1069,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
       // light is added, most toward the horizon; Retro takes it in flat steps.
       float mirrorK = ground * (1. - grass) * urbanWet * step(0.7, abs(normalize(cityNor).y));
-      if (urbanRetro < 0.5) outgoingLight += paintK * paintC * nightWet * 0.34;
+      outgoingLight += paintK * paintC * nightWet * (urbanRetro > 0.5 ? 0.24 : 0.34);   // (Retro too: its lanes were lost on the dark road)
       if (mirrorK > 0.01) {
         vec3 rel = -vViewPosition * mat3(viewMatrix);
         vec3 ray = normalize(rel);
@@ -1155,22 +1155,27 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           vec4 sk = urbanMirrorOn > 0.5 ? vec4(0.) : citySkyline(ang, e, urbanCam.xz, urbanHaze, urbanDusk, urbanNight, urbanClock, vec3(0., 1., 0.), vec3(0.), 1.);
           vec3 refl = sk.rgb + (1. - sk.a) * urbanHaze * (2.2 - 1.6 * smoothstep(0., 0.45, e));
           float graze = pow(1. - facing, 3.) * (1. - smoothstep(0.5, 1.4, e));
-          if (urbanRetro > 0.5) {
+          // (and Ultra once the frame governor has put the mirror away: the same streaks, soft instead of stepped, so the neon
+          // road stays on a phone that cannot hold the mirror)
+          if (urbanRetro > 0.5 || urbanMirrorOn < 0.5) {
             // (repair) Retro: no pixel bars of the skyline. Soft vertical streaks in the sign colours, one in three
             // bearings lit, each its own length down the road, on the haze's glow, and ordered-dithered into Retro's
             // few levels (the dither, not a hard step, carries the falloff)
             // (2026-12-22, beside the owner's reference: they were fat hard bars over a pale pool. Three times as narrow and
             // brighter, cut into dashes by the water, on a dark road)
             float wob = (cNoise(vec2(cityPos.x + cityPos.z, cityPos.z - cityPos.x) * 0.9) - 0.5) * 0.9;
-            float col = ang * 460. + wob, cid = floor(col), cf = abs(fract(col) - 0.5) * 2.;
-            float lit = step(0.70, cHash(vec2(cid, 3.))), len = 0.12 + 0.50 * cHash(vec2(cid, 9.));
-            lit *= smoothstep(0.34, 0.58, cNoise(vec2(cid * 7.3, length(rel) * 0.55 + cHash(vec2(cid, 2.)) * 40.)));
-            vec3 sc = cAccent(cHash(vec2(cid, 5.)));
+            float col = ang * 500. + wob * 0.6, cid = floor(col), cf = abs(fract(col) - 0.5) * 2.;
+            float lit = step(0.70, cHash(vec2(cid, 3.))), len = 0.25 + 1.35 * cHash(vec2(cid, 9.));
+            // (the dashes lie on the street itself, not on the glass: they come toward the car as it drives)
+            lit *= smoothstep(0.40, 0.56, 0.6 * cNoise(cityPos.xz * 0.42 + 5.3) + 0.4 * cNoise(cityPos.xz * 1.3));
+            float hueR = cHash(vec2(cid, 5.));   // (the reference's own: red, magenta, teal, a little violet and amber)
+            vec3 sc = hueR < 0.28 ? vec3(1.0, 0.08, 0.10) : hueR < 0.54 ? vec3(1.0, 0.12, 0.66) : hueR < 0.80 ? vec3(0.04, 0.82, 0.86) : hueR < 0.92 ? vec3(0.45, 0.22, 1.0) : vec3(1.0, 0.55, 0.16);
             float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
-            refl = sc * streak * 2.6 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
-            graze = pow(1. - facing, 2.5) * (1. - smoothstep(0.4, 1.2, e));
+            refl = sc * streak * 2.4 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
+            graze = pow(1. - facing, 1.1) * (1. - smoothstep(0.7, 2.4, e));   // (down to the car, not only the far half)
             float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) - 0.5;
-            refl = floor(refl * graze * 6. + 0.5 + dth * 0.9) / 6.; graze = 1.;
+            if (urbanRetro > 0.5) { refl = floor(refl * graze * 6. + 0.5 + dth * 0.9) / 6.; graze = 1.; }
+            else refl *= 0.75;
           }
           outgoingLight += (1. - got) * mirrorK * urbanDusk * graze * refl * (urbanRetro > 0.5 ? 0.5 : 0.85);
         }
@@ -1181,7 +1186,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         vec2 dc = cityPos.xz - urbanCar.xy;
         float alongC = dot(dc, urbanCar.zw), sideC = dot(dc, vec2(-urbanCar.w, urbanCar.z));
         float tail = exp(-((alongC + 3.6) * (alongC + 3.6) / 7. + sideC * sideC / 1.5)) * smoothstep(-2.0, -2.5, alongC) * (0.7 + 0.6 * cNoise(cityPos.xz * vec2(2.3, 2.3)));
-        outgoingLight += mirrorK * urbanDusk * tail * vec3(0.115, 0.007, 0.005) * (0.35 + 0.65 * pow(1. - facing, 2.));
+        outgoingLight += mirrorK * urbanDusk * tail * vec3(0.23, 0.012, 0.009) * (0.35 + 0.65 * pow(1. - facing, 2.));
       }
       #include <opaque_fragment>`);
   };

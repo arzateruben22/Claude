@@ -146,6 +146,8 @@ async function shot(page, spot, time, weather, file, { cam = 'chase', live = fal
     const g = window.__game; g.env.set(time, weather, true); g.env.flushEnv();
     if (live) { g.traffic.cars.length = 0; g.setPaused(false); }
   }, { time, weather, live });
+  // --gov=1: the frame governor held one step down
+  if (+arg('gov', 0)) await page.evaluate((n) => { Object.defineProperty(window.__game.gov, 'level', { get: () => n, set: () => {}, configurable: true }); }, +arg('gov'));
   await frames(page, live ? 20 : 4);
   const st = await page.evaluate(() => {
     const g = window.__game, m = window.__gpuMem.snap();
@@ -167,6 +169,12 @@ async function shot(page, spot, time, weather, file, { cam = 'chase', live = fal
     await frames(page, 3);
     await page.screenshot({ path: file.replace(/\.jpg$/, `-t${i}.jpg`), type: 'jpeg', quality: Q });
   }
+  // --drive=<m/s>: eight frames in a row, a thirtieth of a second of driving apart
+  if (+arg('drive', 0)) for (let i = 0; i < 8; i++) {
+    await page.evaluate((v) => { const g = window.__game; g.phys.vx = v; g.setPaused(false); g.fastForward(1 / 30, { throttle: 0.4 }, 0); g.setPaused(true); }, +arg('drive'));
+    await frames(page, 2);
+    await page.screenshot({ path: file.replace(/\.jpg$/, `-d${i}.jpg`), type: 'jpeg', quality: Q });
+  }
   if (live) await page.evaluate(() => window.__game.setPaused(true));
   return st;
 }
@@ -182,7 +190,7 @@ try {
   for (const g of ['ultra', 'retro']) {
     const mine = parsed.filter((p) => p.look === g);
     if (!mine.length) continue;
-    const { ctx, page, errors } = await session(g, phone ? { width: 393, height: 852, dpr: 3, phone: true, reduced } : { reduced });
+    const { ctx, page, errors } = await session(g, phone ? { width: +arg('w', 393), height: +arg('h', 852), dpr: 3, phone: true, reduced } : { reduced });
     for (const m of mine) {
       const t0 = Date.now();
       stats[m.name] = await shot(page, m.spot, m.time, m.weather, path.join(out, m.name), { cam: m.mode === 'cockpit' ? 'cockpit' : 'chase', live: !!m.mode, burst });

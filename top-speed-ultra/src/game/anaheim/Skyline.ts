@@ -329,6 +329,7 @@ const TOWER_FRAG = /* glsl */ `
     vec3 hazeC = cityHazeTint(vLocal.xz, uHaze, uDusk * uNight);
     // (pass 4, step 4) Retro after dark: a tower is a deep violet shape with its lights on it, not a wall of lit haze
     if (uRetro > 0.5) { hazeC = mix(hazeC, vec3(0.020, 0.014, 0.046), uNight); hz *= mix(1., 0.55, uNight); }
+    else { hazeC *= mix(1., 0.62, uNight * uDusk); hz *= mix(1., 0.78, uNight * uDusk); }   // (the towers were the palest thing over the canyon)
     col = mix(col, hazeC, hz * mix(0.62, 1., uNight));
     gl_FragColor = vec4(col, urbanMirrorPass > 0.5 ? 1. + clamp(vLocal.y, 0., 200.) : 1.);
     #include <tonemapping_fragment>
@@ -369,6 +370,12 @@ const RING_FRAG = /* glsl */ `
     if (uRetro > 0.5) c.rgb = floor(c.rgb * 6. + 0.5) / 6.;
     // (step 4) and the far city is dusk violet in Retro, not the pure blue its few colours made of it
     if (uRetro > 0.5) c.rgb = mix(c.rgb, dot(c.rgb, vec3(0.30, 0.45, 0.25)) * vec3(0.80, 0.52, 1.25), 0.8 * uNight);
+    if (uRetro > 0.5 && c.a > 0.5 && e > 0.012) {
+      // and its windows are on: whole lit cells of warm white, teal and magenta, big enough to hold at Retro's resolution
+      vec2 rw = vec2(ang * 900., e * 118.), ri = floor(rw), rf = fract(rw); float rh = csHash2(ri + 0.5);
+      float inW = step(0.18, rf.x) * step(0.30, rf.y) * step(0.80, rh);
+      c.rgb = mix(c.rgb, (fract(rh * 57.) < 0.5 ? vec3(1., 0.74, 0.42) : fract(rh * 57.) < 0.78 ? vec3(0.10, 0.85, 0.90) : vec3(1., 0.22, 0.78)) * c.a * 0.55, inW * uNight);
+    }
     // the megacity's light dome behind it: the haze over thirty kilometres of signs, teal and magenta by bearing,
     // brightest at the roofline and gone by twenty degrees up. It stands in front of the far range after dark.
     float domeA = uDusk * (1. - smoothstep(0.02, 0.36, e)) * (uRetro > 0.5 ? 0.5 : 0.92);

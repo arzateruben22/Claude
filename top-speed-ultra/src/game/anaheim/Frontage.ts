@@ -208,7 +208,7 @@ function planWalls(out:Map<number, FrontPlan>, g:StreetGraph, id:number, road:Li
     const venue = venueNear(cx, cz, 34);
     // each sample: 0 nothing may stand, 1 only from 6 m up (a driveway or a lot's lane passes under), 2 down to the ground
     const free = (d:number, o:number) => {
-      if (s + d < 7.5) return 0;
+      if (s + d < 12) return 0;   // (a junction's sight line: as at the other end)
       const q = p.at(s + d, side * (w + o)), x = q.x, z = q.z;
       if (signGround(x, z) || roadGap(x, z) < 1.2 || (venue && venueNear(x, z, 15)) || (near.lots.length && wallGap(near, x, z) < 0.4) || !standHere(near, g, x, z)
         || (g.plantingEdge && Math.abs(g.plantingEdge(x, z)) < 5)) return 0;
@@ -480,7 +480,7 @@ function dress(b:Batch, g:StreetGraph | null, f:Face, W:number, G:number, H1:num
       if (!clearOut(g, f, u, 0.45 + w, 0.2)) break;   // (at a corner nothing hangs over the side street)
       hang(u, 0.4, y, y + t); const c = at(f, u, 0.35 + w / 2);
       if ((m >>> 6) % 4 === 0 && !big) b.kit.put(F_BLOCK, R0, c.x, y + w / 2, c.z, w, w, 0.3, out, hue(70 + k + e), K.LIGHTBOX, 1, m % 4096, rim);
-      else b.kit.put(F_BLOCK, R0, c.x, y + t / 2, c.z, w, t, 0.3, out, hue(70 + k + e), K.SIGN, 1, signSeed(BLADES0 + (m >>> 3) % 16, m >>> 8), rim);
+      else b.kit.put(F_BLOCK, R0, c.x, y + t / 2, c.z, w, t, 0.3, out, hue(70 + k + e), K.SIGN, 1, signSeed(BLADES0 + (turn * 7 + k * 3 + (e === flip ? 0 : 8)) % 16, m >>> 8), rim);
       arm(u, y + t - 0.25, 0.5 + w * 0.5); arm(u, y + 0.3, 0.5 + w * 0.5);
       y += ((m >>> 6) % 4 === 0 && !big ? w : t) + 0.35 + (m >>> 10) % 3 * 0.5; k++;
     }
