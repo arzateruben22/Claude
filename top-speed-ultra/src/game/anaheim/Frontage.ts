@@ -17,7 +17,7 @@ import { F_AWNING, F_BLOCK, K, pack565, signSeed } from './Kit';
 import { at, clearOut, CORR, ctxOf, tileCtx, piece, standHere, wallGap, type Ctx, type Face } from './KitRules';
 import { outlineOf } from './Footprints';
 import { venueNear } from './TowerPlan';
-import { pavedGap } from './KitRules';
+import { onPaved, pavedGap } from './KitRules';
 import { isVenueRoad } from '../venue-names';
 import { drivewayAt } from './Forecourts';
 import { BLADE0 as BLADES0, BOARD0, FASCIA0, NAMES20, artOf, freeName } from './Neon';
@@ -49,9 +49,47 @@ export function signGround(x:number, z:number) {
 export interface FrontPlan { road:Link; side:number; slot:number; s:number; runs:[number, number][]; seed:number;
   /** (the canyon) a tall wall stands here: the clear width from 6 m up (it may pass over a driveway) its free depth, and whether no other road comes
    *  near its face (`open`: then nothing hung on it needs its clearance looked up) */
-  wall?:{ air:[number, number]; deep:number; open:boolean } }
+  wall?:{ air:[number, number]; deep:number; open:boolean; /** a side street's low house: its storeys */ low?:number } }
 /** (the canyon) the streets walled in on both sides, 4 to 12 storeys at the pavement (owner, 2026-12-22) */
 export const WALLED = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|Anaheim Boulevard|State College Boulevard|La Palma Avenue|Ball Road|Euclid Street|Brookhurst Street/;
+/**
+ * (neon pass 5) The named side streets off those nine, for the first LOW_REACH metres from one of them: houses of 2 to 5
+ * storeys at the pavement, lower further in, so that turning off the canyon does not leave the city. None near the
+ * V&V (its window is the phone's fullest) nor on a road the nine cross only by a ramp.
+ */
+const LOW_REACH = 260, VV = [-6597, -9306, 620];
+interface Lows { grid:Map<number, number[]>; far:Map<Link, Float32Array | null> }
+const LOWS = new WeakMap<StreetGraph, Lows>(), CELL = 130;
+/** how far the nearest walled street is, every 20 m along a side street (null: never within LOW_REACH); worked out as it is asked for */
+function lows(g:StreetGraph, r:Link) {
+  let m = LOWS.get(g);
+  if (!m) {
+    LOWS.set(g, m = { grid: new Map(), far: new Map() });
+    const all = new Set<Link>(); for (const l of g.cells.values()) for (const o of l) all.add(o);
+    for (const o of all) if (WALLED.test(o.label) && !o.departure && !o.arrival) { const p = o.path();
+      for (let s = 0; s <= p.len; s += 40) { const q = p.at(s, 0), k = Math.floor(q.x / CELL) + 1000 * Math.floor(q.z / CELL); let c = m.grid.get(k); if (!c) m.grid.set(k, c = []); c.push(q.x, q.z); } }
+  }
+  let d = m.far.get(r); if (d !== undefined) return d;
+  d = null;
+  // (not South Campton: its mapped line bends so sharply that the nearest place on it, and so what is paved, jumps)
+  if (r.label && !/South Campton/.test(r.label) && !r.departure && !r.arrival && !WALLED.test(r.label) && !isVenueRoad(r.label)) {
+    const p = r.path(); d = new Float32Array(Math.floor(p.len / 20) + 1); let any = false;
+    for (let i = 0; i < d.length; i++) {
+      const q = p.at(i * 20, 0), a = Math.floor(q.x / CELL), b = Math.floor(q.z / CELL); let best = Infinity;
+      if (Math.hypot(q.x - VV[0], q.z - VV[1]) > VV[2]) for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { const c = m.grid.get(a + u + 1000 * (b + v)); if (c) for (let n = 0; n < c.length; n += 2) best = Math.min(best, Math.hypot(c[n] - q.x, c[n + 1] - q.z)); }
+      d[i] = best; any ||= best < LOW_REACH;
+    }
+    if (!any) d = null;
+  }
+  m.far.set(r, d);
+  return d;
+}
+/** a side street's storeys at a place along it, 0 where it is no low wall's */
+function lowAt(g:StreetGraph, r:Link, s:number, seed:number) {
+  const d = lows(g, r); if (!d) return 0;
+  const near = d[Math.max(0, Math.min(d.length - 1, Math.round(s / 20)))];
+  return near >= LOW_REACH ? 0 : (near < 110 ? 3 : 2) + [0, 1, 2, 1, 0, 1][(seed >>> 2) % 6];
+}
 export const frontKey = (road:number, side:number, slot:number) => (road * 2 + (side > 0 ? 1 : 0)) * 512 + slot;
 
 /** aisles and marked bays of the mapped lots (dm records), as segments with a half width */
@@ -75,7 +113,7 @@ function onLane(L:number[], x:number, z:number, pad:number) {
 }
 // ---- (the canyon, review repair) no wall through another
 /** an upright box's outline: its middle, half width along (ux, uz), half depth across it */
-export interface Rect { x:number; z:number; ux:number; uz:number; hw:number; hd:number }
+export interface Rect { x:number; z:number; ux:number; uz:number; hw:number; hd:number; low?:boolean }
 /** the outline of a wall as planned: `air` along the street, `deep` back from the front line */
 export function wallRect(road:Link, side:number, s:number, air:[number, number], deep:number):Rect {
   const p = road.path(), line = road.width + FRONT, m = s + (air[0] + air[1]) / 2, q = p.at(m, side * line), qx = q.x, qz = q.z, r = p.at(m, side * (line + 1)), nx = r.x - qx, nz = r.z - qz;
@@ -106,11 +144,11 @@ function rawWalls(g:StreetGraph, id:number) {
     r = { plans: new Map(), rects: new Map() };
     if (id !== CLAUDINA) {
       let ctx:Ctx | null = null, L:number[] = [];
-      for (const road of g.cells.get(id) ?? []) if (road.label && WALLED.test(road.label) && !road.departure && !road.arrival && !isVenueRoad(road.label)) {
+      for (const road of g.cells.get(id) ?? []) if (road.label && (WALLED.test(road.label) || lows(g, road)) && !road.departure && !road.arrival && !isVenueRoad(road.label)) {
         if (!ctx) { ctx = tileCtx(g, id); L = lanesOf(id); }
         planWalls(r.plans, g, id, road, ctx, L);
       }
-      for (const [k, f] of r.plans) r.rects.set(k, wallRect(f.road, f.side, f.s, f.wall!.air, f.wall!.deep));
+      for (const [k, f] of r.plans) r.rects.set(k, { ...wallRect(f.road, f.side, f.s, f.wall!.air, f.wall!.deep), low: !!f.wall!.low });
     }
     all.set(id, r);
   }
@@ -122,14 +160,26 @@ function wallsRound(g:StreetGraph, id:number) {
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...rawWalls(g, id + i + 1000 * j).rects);
   return out;
 }
+/** a low house's shops as they came out, looked at once more: a winding side street's nearest place can jump to its far end */
+function groundClear(g:StreetGraph, f:FrontPlan) {
+  if (!f.wall!.low) return true;
+  const p = f.road.path();
+  for (const [a, e] of f.runs) for (let t = 0; t <= 6; t++) for (const o of [0, DEEP]) {
+    const q = p.at(f.s + a + ((e - a) * t) / 6, f.side * (f.road.width + FRONT + o)), x = q.x, z = q.z; if (onPaved(g, x, z, 1)) return false;
+  }
+  // (and the whole house: its corners, its edges' middles and its own middle)
+  const r = wallRect(f.road, f.side, f.s, f.wall!.air, f.wall!.deep);
+  for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (onPaved(g, r.x + r.ux * r.hw * i - r.uz * r.hd * j, r.z + r.uz * r.hw * i + r.ux * r.hd * j, 0.7)) return false;
+  return true;
+}
 /** the tile's walls, each cut back (or left out) where one with a lower key stands: at a corner, on the inside of a bend */
 export function settledWalls(g:StreetGraph, id:number) {
   const raw = rawWalls(g, id), out = new Map<number, FrontPlan>();
   if (!raw.plans.size) return out;
   const round = wallsRound(g, id);
   for (const [k, f] of raw.plans) {
-    const me = raw.rects.get(k)!, foes = round.filter(([n, r]) => n < k && Math.hypot(r.x - me.x, r.z - me.z) < 40 && meet(me, r)).map(([, r]) => r);
-    if (!foes.length) { out.set(k, f); continue; }
+    const me = raw.rects.get(k)!, foes = round.filter(([n, r]) => (r.low === me.low ? n < k : !r.low) && Math.hypot(r.x - me.x, r.z - me.z) < 40 && meet(me, r)).map(([, r]) => r);
+    if (!foes.length) { if (groundClear(g, f)) out.set(k, f); continue; }
     const { air, deep } = f.wall!, W = air[1] - air[0]; let best = 0, pick:FrontPlan | null = null;
     for (let d = deep; d >= DEEP - 0.01; d = d - 1.5 < DEEP && d > DEEP ? DEEP : d - 1.5) for (let a = 0; W - a >= 5; a += 0.9) for (let e = 0; W - a - e >= 5; e += 0.9) {
       const size = (W - a - e) * (d + 6); if (size <= best) break;   // (a wide shallow house before a narrow deep one)
@@ -138,7 +188,7 @@ export function settledWalls(g:StreetGraph, id:number) {
       const runs = f.runs.map(([m, n]):[number, number] => [Math.max(m, cut[0]), Math.min(n, cut[1])]).filter(([m, n]) => n - m >= 4);
       if (runs.length) { best = size; pick = { ...f, runs, wall: { ...f.wall!, air: cut, deep: d } }; }
     }
-    if (pick) out.set(k, pick);
+    if (pick && groundClear(g, pick)) out.set(k, pick);
   }
   return out;
 }
@@ -156,6 +206,7 @@ export function planFrontage(b:Batch, g:StreetGraph, id:number) {
     for (const side of road.twoWay ? [-1, 1] : [1]) for (let slot = 0, s = FIRST; s < p.len - 19; slot++, s += STEP) {
       const seed = mix(road.id * 613 + slot * 37 + side * 7 + 11);
       if (seed % 12 >= (corridor ? 11 : 9)) continue;                 // (this slot keeps its bed and its tree)
+      if (out.has(frontKey(road.id, side, slot))) continue;           // (a low house stands here)
       const c = p.at(s, side * (w + FRONT));
       if (key(c.x, c.z) !== id || venueNear(c.x, c.z, 24) || signGround(c.x, c.z)) continue;
       ctx ??= ctxOf(b, g, id); L ??= lanesOf(id);
@@ -190,13 +241,19 @@ export function planFrontage(b:Batch, g:StreetGraph, id:number) {
 }
 /** (the canyon) the walls of a street: every slot of it, and the short one each link leaves at its end */
 function planWalls(out:Map<number, FrontPlan>, g:StreetGraph, id:number, road:Link, ctx:Ctx, L:number[]) {
-  const p = road.path(), w = road.width, N = 8;
+  const p = road.path(), w = road.width, N = 8, street = WALLED.test(road.label);
   for (const side of road.twoWay ? [-1, 1] : [1]) for (let slot = 0, s = FIRST; s < p.len - 12; slot++, s += STEP) {
-    const last = s >= p.len - 19, lo = -9.45, hi = Math.min(9.45, p.len - 12 - s);
-    if (hi - lo < 5) continue;
+    const last = s >= p.len - 19, end = Math.min(9.45, p.len - 12 - s);
+    if (end + 9.45 < 5) continue;
     const c = p.at(s, side * (w + FRONT));
     if (key(c.x, c.z) !== id || venueNear(c.x, c.z, 24) || signGround(c.x, c.z)) continue;
-    const seed = mix(road.id * 613 + slot * 37 + side * 7 + 11);
+    const first = mix(road.id * 613 + slot * 37 + side * 7 + 11), low = street ? 0 : lowAt(g, road, s, first);
+    if (!street && !low) continue;
+    // (a side street keeps its shade trees: where one stands in the slot's middle, a narrow house on either side of it)
+    const tree = !!low && (slot + road.id) % 2 !== 0;
+    for (let part = 0; part < (tree && !last && slot < 240 ? 2 : 1); part++) {
+    const seed = part ? mix(first + 71) : first, lo = part ? 1.8 : -9.45, hi = tree && !part ? Math.min(-1.8, end) : end;
+    if (hi - lo < 5) continue;
     // what is near enough to matter: the lots, fixtures, lanes and roads round the slot (most slots have none of them)
     const fc = p.at(s, side * (w + FRONT + 5)), cx = fc.x, cz = fc.z, near:Ctx = { lots: ctx.lots.filter((l) => Math.hypot(l.x - cx, l.z - cz) < l.r + 16 + (l.o ? 31 : 0)), fix: [] }, lanes:number[] = [];
     for (let n = 0; n < ctx.fix.length; n += 3) if (Math.hypot(ctx.fix[n] - cx, ctx.fix[n + 1] - cz) < 18) near.fix.push(ctx.fix[n], ctx.fix[n + 1], ctx.fix[n + 2]);
@@ -204,7 +261,7 @@ function planWalls(out:Map<number, FrontPlan>, g:StreetGraph, id:number, road:Li
     const others = new Set<Link>(); let round = g.onReturn(cx, cz, 18);
     for (const k of [-10, 0, 10]) for (const o of [-3, 14]) { const q = p.at(s + k, side * (w + FRONT + o)); for (const r of g.near(q.x, q.z)) if (r !== road && !others.has(r) && r.gap(cx, cz, true) < 19) others.add(r); }
     const flared = Math.max(road.halfWidth(s - 10), road.halfWidth(s), road.halfWidth(s + 10)) > w + 0.05 || !!road.departure || !!road.arrival;
-    const roadGap = (x:number, z:number) => { let m = flared ? road.gap(x, z, true) : 9; for (const r of others) m = Math.min(m, r.gap(x, z, true)); return round && g.onReturn(x, z, 0) ? -1 : m; };
+    const roadGap = (x:number, z:number) => { let m = flared || low ? road.gap(x, z, true) : 9; for (const r of others) m = Math.min(m, r.gap(x, z, true)); return round && g.onReturn(x, z, 0) ? -1 : m; };
     const venue = venueNear(cx, cz, 34);
     // each sample: 0 nothing may stand, 1 only from 6 m up (a driveway or a lot's lane passes under), 2 down to the ground
     const free = (d:number, o:number) => {
@@ -238,7 +295,9 @@ function planWalls(out:Map<number, FrontPlan>, g:StreetGraph, id:number, road:Li
     while (far >= DEEP && !square(far)) far -= 0.75;
     if (far < DEEP) continue;
     deep = far;
-    out.set(frontKey(road.id, side, last ? 500 : slot), { road, side, slot: last ? 500 : slot, s, runs: kept, seed, wall: { air, deep, open: !others.size && !round && !flared } });
+    const n = last ? 500 : slot + 250 * part;
+    out.set(frontKey(road.id, side, n), { road, side, slot: n, s, runs: kept, seed, wall: { air, deep, open: !others.size && !round && !flared, low } });
+    }
   }
 }
 function tent(b:Batch, g:StreetGraph | null, f:Face, u:number, w:number, y:number, reach:number, colour:number, seed:number, rim:number) {
@@ -401,7 +460,7 @@ function wall(b:Batch, g:StreetGraph | null, plan:FrontPlan, round:Rect[]) {
   const f:Face = { cx: q.x, cz: q.z, nx, nz, half: W / 2, span: W / 2, height: 4, floors: 1, step: 3.2, main: true, shop: true,
     tall: true, industrial: false, flats: false, house: false, near: true, entry: 0, depth: deep / 2, seed: seed % 9973, rim: 0 };
   const h = (k:number) => mix(seed + k * 131), hue = (k:number) => NIGHT[h(k) % NIGHT.length];
-  const n = STOREYS[(seed >>> 2) % STOREYS.length], G = [4.4, 4.6, 5.2, 4.4, 4.8][(seed >>> 17) % 5], paint = DARK[(seed >>> 5) % DARK.length], rim = pack565(hue(1));
+  const n = plan.wall!.low || STOREYS[(seed >>> 2) % STOREYS.length], G = [4.4, 4.6, 5.2, 4.4, 4.8][(seed >>> 17) % 5], paint = DARK[(seed >>> 5) % DARK.length], rim = pack565(hue(1));
   const flip = (seed >>> 9) & 1 ? 1 : -1, yaw = Math.atan2(nx, nz);
   // which of its two side walls stand free (the neighbour along the street is not there, or stops short of it)
   // (the outline's own u runs against the face's)
@@ -543,7 +602,8 @@ export function grow(b:Batch, g:StreetGraph, data:number[], up:Growth | null) {
   if (!up) return;
   const { x, z, c, s, roof, W, D, end, sg, near, id } = up;
   const seed = mix(Math.abs((data[0] * 57 + data[1] * 13) | 0) + 77), hue = NIGHT[seed % NIGHT.length], rim = pack565(hue);
-  const n = 3 + STOREYS[(seed >>> 3) % STOREYS.length] * 0.6 | 0, H = roof + 3.2 * n, yaw = Math.atan2(s, c);
+  b.kit.slim = !!up.low;
+  const n = up.low || 3 + STOREYS[(seed >>> 3) % STOREYS.length] * 0.6 | 0, H = roof + 3.2 * n, yaw = Math.atan2(s, c);
   b.kit.put(F_BLOCK, R0, x, (roof - 0.6 + H) / 2, z, W, H - roof + 0.6, D, yaw, DARK[(seed >>> 5) % DARK.length], K.BLOCK, 1, seed % 4096, rim);
   b.kit.put(F_BLOCK, R0, x, H + 0.2, z, W + 0.4, 0.45, D + 0.4, yaw, 0x23272e, K.CANOPY, 0.8, 0, rim);
   const nx = sg * (end ? c : s), nz = sg * (end ? -s : c), hd = (end ? W : D) / 2, w = end ? D : W;
@@ -557,9 +617,10 @@ export function grow(b:Batch, g:StreetGraph, data:number[], up:Growth | null) {
     const q = at(f, -w / 2 + (k + 0.5) * w / m, 0), part = { ...f, cx: q.x, cz: q.z, half: w / m / 2, span: w / m / 2 };
     dress(b, g, part, w / m, roof, H, Math.max(5.6, roof + 0.5), seed + k * 7, id * 11 + k * 9 + (seed % 5), rim, 2 * hd, m === 1 ? [-1, 1] : k === 0 ? [-1] : k === m - 1 ? [1] : []);
   }
+  b.kit.slim = false;
 }
 /** whether and how far such a house grows (asked before its faces are built: its own roof then carries no sign) */
-export interface Growth { x:number; z:number; c:number; s:number; roof:number; W:number; D:number; end:boolean; sg:number; near:number; id:number }
+export interface Growth { x:number; z:number; c:number; s:number; roof:number; W:number; D:number; end:boolean; sg:number; near:number; id:number; low?:number }
 export function growth(g:StreetGraph, data:number[], outline:boolean):Growth | null {
   const x = data[0] / 10, z = data[1] / 10, a = -data[5] / 1000, c = Math.cos(a), s = Math.sin(a), roof = Math.max(4, data[4] / 10);
   let W = data[2] / 10 - 0.7, D = data[3] / 10 - 0.7;
@@ -572,7 +633,16 @@ export function growth(g:StreetGraph, data:number[], outline:boolean):Growth | n
     if (q.s < 0 || q.s > p.len || Math.abs(q.d) - r.width > near) continue;
     const o = p.at(q.s, 0); near = Math.abs(q.d) - r.width; px = o.x - x; pz = o.z - z; id = r.id;
   }
-  if (near === Infinity) return null;
+  // (neon pass 5: or the side street it stands on, where that has its own low houses; one to three storeys then)
+  let low = 0;
+  if (near === Infinity) for (const r of g.near(x, z)) {
+    if (!lows(g, r)) continue;
+    const p = r.path(), q = r.nearest(x, z);
+    if (q.s < 0 || q.s > p.len || Math.abs(q.d) - r.width > near) continue;
+    const n = lowAt(g, r, q.s, mix(Math.abs((data[0] * 31 + data[1] * 7) | 0))); if (!n) continue;
+    const o = p.at(q.s, 0); near = Math.abs(q.d) - r.width; px = o.x - x; pz = o.z - z; id = r.id; low = Math.max(1, n - 2);
+  }
+  if (near === Infinity || (low && onPaved(g, x, z, 1))) return null;
   const u = px * c - pz * s, v = px * s + pz * c, end = Math.abs(u) / W > Math.abs(v) / D, sg = (end ? u : v) > 0 ? 1 : -1;
   if (near - (end ? W : D) / 2 > 26) return null;
   if (outline) {   // (a measured outline: the largest share of its rectangle that stands on it)
@@ -596,7 +666,7 @@ export function growth(g:StreetGraph, data:number[], outline:boolean):Growth | n
     if (hold(mine, l[0] / 10, l[1] / 10)) return null;
     for (let k = 0; k < 49; k++) { const lx = ((k % 7) / 6 - 0.5) * W, lz = ((k / 7 | 0) / 6 - 0.5) * D; if (hold(l, x + lx * c + lz * s, z - lx * s + lz * c)) return null; }
   }
-  return { x, z, c, s, roof, W, D, end, sg, near, id };
+  return { x, z, c, s, roof, W, D, end, sg, near, id, low };
 }
 const put = (b:Batch, f:Face, ring:number, u:number, y:number, o:number, w:number, h:number, d:number, yaw:number, hue:number, seed:number) => {
   const c = at(f, u, o); b.kit.put(F_BLOCK, ring, c.x, y, c.z, w, h, d, yaw, hue, K.SIGN, 1, seed, 0);
@@ -606,9 +676,12 @@ export function frontage(b:Batch, g:StreetGraph, id:number, plan:Map<number, Fro
   if (!plan.size) return;
   const ctx = ctxOf(b, g, id), L = lanesOf(id), round = wallsRound(g, id).map(([, r]) => r), walls:Rect[] = [];
   // (what stands beside a wall: this tile's own as they came out, the next tiles' as planned)
-  for (const f of plan.values()) if (f.wall) walls.push(wallRect(f.road, f.side, f.s, f.wall.air, f.wall.deep));
+  for (const f of plan.values()) if (f.wall) walls.push({ ...wallRect(f.road, f.side, f.s, f.wall.air, f.wall.deep), low: !!f.wall.low });
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (i || j) walls.push(...rawWalls(g, id + i + 1000 * j).rects.values());
-  for (const f of plan.values()) if (f.wall) wall(b, f.wall.open ? null : g, f, walls);
+  // (a main street's wall keeps its side wall's signs where only a low house stands beside it: they show over its roof)
+  const tall = walls.filter((r) => !r.low);
+  for (const f of plan.values()) if (f.wall) { b.kit.slim = !!f.wall.low; wall(b, f.wall.open ? null : g, f, f.wall.low ? walls : tall); }
+  b.kit.slim = false;
   for (const { road, side, s, runs, seed:slotSeed, wall:tallOne } of plan.values()) if (!tallOne) for (const [a, e] of runs) {
     const seed = a > 0 && runs.length > 1 ? mix(slotSeed + 71) : slotSeed;
     const p = road.path(), sm = s + (a + e) / 2, q = p.at(sm, side * (road.width + FRONT)), r = p.at(sm, side * (road.width + FRONT + 1));
