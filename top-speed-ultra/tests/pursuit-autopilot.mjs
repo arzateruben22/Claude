@@ -53,7 +53,7 @@ async function chase(heat, seed, car, waves = false) {
 // (nor is it a start when the car already drifts so fast at somebody beside it that no grip there is could stop it in time)
 const ready = (heat) => {
   const q = g.phys, P = g.path, h = (P.heading(q.s - 7) + P.heading(q.s) + P.heading(q.s + 7)) / 3, rel = Math.sin(q.psi - h), bend = Math.asin(Math.sin(P.heading(q.s + 14) - P.heading(q.s - 14))) / 28 * q.vx * q.vx, vd = -q.vx * rel - q.vy, on = (w) => q.d + w * (0.3 + Math.abs(w) / 26), ends = [q.d, on(vd), on(vd + (bend - q.vx * q.r) * 0.26)], a = Math.min(...ends), b = Math.max(...ends);      // (as it moves now, and as it is being steered)
-  return !g.drops.ring.shut(g.view(), g.drops.pilot.lying(P, q), g.chase, q.s, P.laneOf(q.d), ...D.ring.keep) && g.chase.tyres.flat <= 0 && g.drops.pilot.clearAhead(q, g.path, g.traffic) > 1 && Math.abs(q.vy) < 1.5 && Math.abs(bend) < D.ring.push && Math.abs(vd) < 4 && q.vx > g.api.FLOOR_MPH[heat] / MPH * 0.8 && Math.abs(q.d - g.path.laneCenter(g.path.laneOf(q.d))) < 1.3
+  return !g.drops.ring.shut(g.view(), g.drops.pilot.lying(P, q), g.chase, q.s, P.laneOf(q.d), ...D.ring.keep) && g.chase.tyres.flat <= 0 && g.drops.pilot.clearAhead(q, g.path, g.traffic) > 1.5 && Math.abs(q.vy) < 1.5 && Math.abs(bend) < D.ring.push && Math.abs(vd) < 4 && q.vx > g.api.FLOOR_MPH[heat] / MPH * 0.8 && Math.abs(q.d - g.path.laneCenter(g.path.laneOf(q.d))) < 1.3
     && !g.traffic.cars.some((c) => { const ds = c.s - q.s; return c.path === g.path && ds > -6 && ds < Math.max(0, q.vx - c.v) * 1.2 + 6 && c.d > a - 2 && c.d < b + 2; });
 };
 
@@ -166,7 +166,7 @@ if (ONLY.includes('rings')) {
   await test('a ring that is up stays up: traffic never takes it, the police seldom, never close by, and none leads into a lane they close', async () => {
     let up = 0, out = 0, near = 1e9, late = 0, shut = 0; const R = g.drops.ring, tick = R.tick.bind(R);
     // (as each is driven through: is police hardware in its lane within the next seconds?)
-    R.tick = (dt, v, ...a) => { const was = R.live, gap = R.s - v.s, took = tick(dt, v, ...a); if (was && !R.live && R.log.at(-1).end === 'police') { out++; near = Math.min(near, gap); } if (took && R.shut(v, a[7], g.chase, R.s, R.lane, 0, 2)) shut++; return took; };
+    R.tick = (dt, v, ...a) => { const was = R.live, gap = R.s - v.s, took = tick(dt, v, ...a); if (was && !R.live && R.log.at(-1).end === 'police') { out++; near = Math.min(near, gap); } if (took && R.shut(v, a[6], g.chase, R.s, R.lane, 0, 3)) shut++; return took; };
     for (const h of HEATS) for (let i = 0; i < 10; i++) { const o = await run(9300 + i + h * 50, 150, true, 'ring', h); up += o.log.filter((l) => l.end).length; late = Math.max(late, ...o.log.map((l) => l.placedT)); }
     delete R.tick;
     assert.ok(up > 30 && out <= up * 0.12, `${out} of ${up} went out`); assert.ok(near > 100, `one went out ${near.toFixed(0)} m ahead`); assert.equal(shut, 0);

@@ -89,7 +89,7 @@ export class Ring {
       this.due = this.t + this.wait(R.every);
     }
     // (traffic drives through it and leaves it there. The police put something in its lane meanwhile: it goes out, never a dare to take)
-    else if (along > v.v && X && this.shut(v, lying, X, this.s, this.lane, R.keep[0], R.keep[1])) { this.off(); l.end = 'police'; this.due = this.t + this.wait(R.again); }
+    else if (X && this.shut(v, lying, X, this.s, this.lane, R.keep[0], R.keep[1])) { this.off(); l.end = 'police'; this.due = this.t + this.wait(R.again); }
     return false;
   }
   private off() { this.live = false; this.gone = this.t; }
@@ -114,7 +114,7 @@ export class Ring {
     if (this.rides && (this.steered < R.own || seen(pickups) === this.others)) { W.idle++; return false; }
     const lead = clamp(Math.max(20, v.v) * R.lead, R.near, R.far);
     // (where the next wave can't be yet: in the lane this one leaves, or just behind it)
-    const sp = Math.max(20, v.v), known = X && this.t < this.due + R.patience ? (this.unseen(v, X, heat) - R.keep[1] - 0.2) * sp : 1e9;
+    const sp = Math.max(20, v.v), known = X ? (this.unseen(v, X, heat) - R.keep[1] - 0.2) * sp : 1e9;
     for (let k = 0; k < 8; k++) {
       const ahead = lead + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 45, s = v.s + ahead;
       if (ahead > known) { W.near++; continue; }
