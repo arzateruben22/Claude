@@ -56,6 +56,7 @@ export const DROPS = {
       quiet: 0.9, still: 9,          // s before the hand-over the line is straight, and how much a move costs from then on
       handSoon: 1.2, handSlow: 4, handBend: 4.2,   // from this many s before the hand-over it slows this hard (m/s2) in a bend that asks more than this of the tyres
       settleLean: 2.4, joinIn: 160,  // s before the hand-over from which a lean is no longer followed; m within which somebody can be followed out of trouble
+      across: 2, tail: 9,            // m/s sideways it counts on to be past spikes in time; and how much quicker somebody right behind may be and still be only following
       soonSpikes: 6, unsure: 5,      // s before it is there from which a strip still to be laid is planned round, and m of road it may lie either way
       after: 2.9,                    // s after the hand-over the lane must stay free: what comes later is the player's
       farLeft: 0.35,                 // the far left lane is the free ride, and where the spikes are

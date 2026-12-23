@@ -80,6 +80,20 @@ export class Autopilot {
     for (const k of X.squad.rows) if (k.live && !k.met && !k.out && k.kind === 'strip' && k.eta < P.soonSpikes) this.across(path, p.s + k.eta * Math.max(6, p.vx), k.mask, k.left, P.unsure);
     return H;
   }
+  /** (Squad.fair, while it drives) is one of the lanes left open past spikes at `s` one it can still have: near enough to reach, and with nobody
+   *  in it that it would have to brake in behind, who is there as it comes? */
+  readonly fair = (mask: number, s: number) => {
+    const T = this.T, p = this.p, path = this.on1; if (!T || !p || !path) return true;
+    const t = (s - p.s) / Math.max(10, p.vx);
+    for (let i = 0; i < path.lanes; i++) {
+      const mid = path.laneCenter(i); if (mask & (1 << i) || Math.abs(mid - p.d) > P.across * Math.max(0, t - 0.6) + 1) continue;
+      let free = true;
+      for (const c of T.cars) if (c.path === path && (Math.abs(c.d - mid) < LANE_W * 0.7 || (c.t >= 0 && c.to === i)) && c.s > p.s - 8 && c.s + c.v * t < s + 25) { free = false; break; }
+      if (free) return true;
+    }
+    return false;
+  };
+  private p: CarPhysics | null = null;
   // the lanes of `mask` side by side are one bar
   private across(path: Path, s: number, mask: number, left: boolean, hl: number) {
     for (let i = 0; i < path.lanes; i++) {
@@ -106,6 +120,8 @@ export class Autopilot {
       }
       const ds = c.s - p.s;
       if (ds < -70 || ds > far) continue;
+      // (somebody close behind in its own lane follows it: he brakes when it does, and is never in the way of anything)
+      if (ds < -cl.len / 2 - SPEC.halfL && Math.abs(c.d - p.d) < cl.wid / 2 + SPEC.halfW && c.t < 0 && c.v < p.vx + P.tail) continue;
       if (c.order) { this.ordered(plan, p, path, c, ds, scale, cl.len / 2, cl.wid / 2); continue; }
       if (c.leanBy || c.off || (T.parting && !c.cop && c.t < 0)) { this.aside(plan, p, path, c, ds, scale, T, cl.len / 2, cl.wid / 2); continue; }
       if (c.t >= 0) {
@@ -171,7 +187,7 @@ export class Autopilot {
   /** one step at the wheel. `scale`: the world's pace (Focus Time slows everybody else). Returns false once it has let go */
   drive(dt: number, c: Controls, p: CarPhysics, path: Path, T: Traffic, scale = 1) {
     if (!this.on) return false;
-    this.t += dt; this.since += dt;
+    this.t += dt; this.since += dt; this.p = p;
     if (this.giving >= 0) this.giving += dt;
     // the road under the car as a driver feels it: its direction over a car's length or two, its bend over the next third of a second
     const h = (path.sample(clamp(p.s - 7, 0, path.len), this.rp).h + path.sample(clamp(p.s, 0, path.len), this.rp).h + path.sample(clamp(p.s + 7, 0, path.len), this.rp).h) / 3;

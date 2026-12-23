@@ -183,7 +183,7 @@ export class Squad {
       const lanes = reach(ok === 0 ? eta : gap, per);
       const m = kind === 'strip' ? this.stripMask(v, T, from, lanes, s, eta, h, ok > 0) : this.unitMask(kind, v, T, from, lanes, s, eta, free);
       if (m < 0) { eta -= gap; continue; }                      // (no safe way to do it now: leave it out)
-      if (kind === 'strip' && roads.byJunction(v.path, s)) { eta -= gap; continue; }
+      if (kind === 'strip' && (roads.byJunction(v.path, s) || (this.fair && !this.fair(m, s)))) { eta -= gap; continue; }
       // the promise: from where you can be, there is a lane to be in
       const can = through(from, m, lanes, n);
       if (!can) { eta -= gap; continue; }
@@ -205,6 +205,9 @@ export class Squad {
     this.log.push(rec); if (this.log.length > 60) this.log.shift();
   }
 
+  // the Autopilot's say while it drives (null whenever the player does): may spikes over `mask` go down at `s`, or is every way past them
+  // already somebody else's? Then that strip is left out, as one is that has no safe way round
+  fair: ((mask: number, s: number) => boolean) | null = null;
   private pick = 0;                        // the lane *Mask() left open
   // the lanes a formation closes: all but one, as many as there are units for; -1: not now
   private unitMask(kind: RowKind, v: PlayerView, T: Traffic, from: number, lanes: number, s: number, eta: number, free: number) {

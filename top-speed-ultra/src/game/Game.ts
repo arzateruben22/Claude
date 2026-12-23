@@ -5082,7 +5082,7 @@ export class Game {
     P.spawnT -= dt;
     const held = P.spawnT > 20;
     if (P.heat !== X.heat) X.setHeat(P.heat);
-    X.pilot = this.pilot.on;
+    X.pilot = this.pilot.on; X.squad.fair = X.pilot ? this.pilot.fair : null;
     // (on Anaheim's streets the same ladder, scaled: a unit joins only out of the player's sight, never in a camera that looks back)
     const unseen = !this.input.c.lookBack && this.cam !== 'free' && this.cam !== 'cinematic' && this.camBlend >= 1;
     const went = street ? X.tickStreet(dt, view, this.traffic, this.net, this.pickups, street, unseen && P.spawnT <= 0, held)
