@@ -25,15 +25,15 @@ globalThis.matchMedia = () => ({matches:false});
 globalThis.localStorage = {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
 const mod = {};
 new Function('module',js.text)(mod);
-const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitsOf,fitted,buildBlocky,buildPerson,castPerson,armLookOf,pose,installUltra} = mod.exports;
-assert.equal(IDS.length,6);
+const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitsOf,TIERS,fitted,buildBlocky,buildPerson,castPerson,armLookOf,pose,installUltra} = mod.exports;
+assert.equal(IDS.length,10);
 {
   // each set's backdrop is its case rarity's; a mix takes its highest piece's; every top has its own trims at the wheel
-  const {TIERS,tierOf,rankOf,sleeveTrims} = mod.exports;
+  const {tierOf,rankOf,sleeveTrims} = mod.exports;
   for (const k of IDS) assert.equal(TIERS[k], rankOf(k) ?? {nightfall_tailoring:'nightfall',silverline_racing:'silverline'}[k]);
   assert.equal(tierOf(change(change(defaults(),'coastline_tee','classic'),CROWN,'classic','shoes')),'ultra');
   assert.equal(tierOf(defaults()),undefined);
-  for (const top of [...IDS.filter(k=>k!=='coastline_tee').map(k=>LOOKS[k].panels.top),MUSE.top]) for (const t of sleeveTrims(top)) assert(t.grow<=0.007 && t.from<0.13);
+  for (const top of [...IDS.filter(k=>!/_tee$/.test(k)).flatMap(k=>[LOOKS[k].panels.top,MUSE[k]?.top].filter(Boolean))]) for (const t of sleeveTrims(top)) assert(t.grow<=0.007 && t.from<0.13);
   {
     // Retro runs the outfit's patch over the toon shader and turns down one that names the physical shader's own values
     // (src/game/render/style.ts hookFits, onfoot/lot57/retro.ts): it must pass, and the physical one must get the finish
@@ -132,15 +132,16 @@ function mix(id,look,pieces,index=0) {
   for (const item of IDS) {
     const piece = LOOKS[item].panels[slot];
     if (piece) mix(id,change(look,item,'classic',slot),{...pieces,[slot]:piece},index+1);
-    if (item===CROWN && MUSE[slot] && fitsOf(id).includes('muse')) mix(id,change(look,item,'muse',slot),{...pieces,[slot]:MUSE[slot]},index+1);
+    if (MUSE[item]?.[slot] && fitsOf(id).includes('muse')) mix(id,change(look,item,'muse',slot),{...pieces,[slot]:MUSE[item][slot]},index+1);
   }
 }
 for(const id of Object.keys(base)) mix(id,defaults(),{});
-assert.equal(combinations,4*8*6*6*2+4*7*5*5*2);
+// (tops, bottoms, shoes, gloves, each with an empty place: the women with both fits, the men with Classic only)
+assert.equal(combinations,4*16*10*10*3+4*11*7*7*3);
 console.log('PASS',combinations,'slot configurations including defaults on 8 rigs');
 let levels=0, fits=0, maxTris=[0,0,0];
 for(const id of Object.keys(base)) {
-  for (const key of IDS) for (const fit of key===CROWN?fitsOf(id):['classic']) {
+  for (const key of IDS) for (const fit of MUSE[key]?fitsOf(id):['classic']) {
     const selection=change(defaults(),key,fit);
     assert(await equip(id,selection));
     const style=fitted(base[id],saved(id));
@@ -150,7 +151,7 @@ for(const id of Object.keys(base)) {
     assert.equal(style.hair,base[id].hair);
     assert.equal(style.build,base[id].build);
     const arms = armLookOf(id,{scale:1},saved(id));
-    assert.equal(arms.sleeve.color,style.outer?.color ?? style.top.color);
+    assert.equal(arms.sleeve.color,style.outer?.sleeves ?? style.outer?.color ?? style.top.color);
     assert.equal(arms.gloves,style.gloves??null);
     // The retired pack character has no picker entry. Fit her actual blocks
     // and use her own height on the common animation skeleton.
@@ -171,12 +172,12 @@ for(const id of Object.keys(base)) {
       assert(a.skinIndex.array.includes(B.handR));
       assert(g.index.array.every(i=>i<a.position.count));
       maxTris[lod]=Math.max(maxTris[lod],p.stats().tris);
-      if(key===CROWN) {
+      if(TIERS[key]==='ultra') {
         assert.equal(p.group.userData.signature,fit);
         const pos=a.position.array.slice(), col=a.color.array.slice();
-        p.signature(true,fit==='classic'?0:600);
+        p.signature(true,key!==CROWN||fit==='classic'?0:600);
         assert.notDeepEqual(a.position.array,pos);
-        p.signature(true,fit==='classic'?1020:600);
+        p.signature(true,key!==CROWN?600:fit==='classic'?1020:600);
         assert.notDeepEqual(a.color.array,col);
         p.signature(true,1200);
         assert.deepEqual(a.position.array,pos);
@@ -199,7 +200,21 @@ for(const id of Object.keys(base)) {
   assert.equal(fitted(base[id],defaults()),base[id]);
 }
 assert.equal(JSON.stringify(base),before);
-assert.equal(levels,156);
+{
+  // High Tide's cape gathers in when its wearer sits (clear of a chair's back) and hangs again when they stand; no other set has one
+  const at = {x:0,y:0,z:0}, c = mod.exports.clothClock(true,{top:1.3,long:1.2,back:-0.2});
+  c.tick(0.05,at,1,0); assert.equal(c.u.seat.value.x,0);
+  c.tick(0.05,at,1,1); assert.equal(c.u.seat.value.x,1);
+  c.tick(0.05,at,0,0); assert.equal(c.u.seat.value.x,0);
+  for (const [key,cape] of [['high_tide_set',true],['santa_ana_set',false],[CROWN,false]]) {
+    const o=castPerson('kate-morgan'); o.body.height=base['kate-morgan'].build.H;
+    const p=buildBlocky({...o,wardrobe:change(defaults(),key,'muse'),wardrobePreview:true},'kate-morgan'); p.setLod(0);
+    const a=p.group.getObjectByName('lod0').geometry.attributes.aCloth; let n=0; for(let i=0;i<a.count;i++) if(a.getY(i)>=10) n++;
+    assert.equal(n>0,cape,key); p.dispose();
+  }
+  console.log('PASS the cape gathers in on a seat, only High Tide has one');
+}
+assert.equal(levels,3*(4*(10+5)+4*10));
 console.log('PASS',fits,'fitted looks on 8 rigs,',levels,'meshes, 1 draw each, max triangles LOD 0/1/2',maxTris.join('/'));
 
 {
@@ -212,11 +227,11 @@ console.log('PASS',fits,'fitted looks on 8 rigs,',levels,'meshes, 1 draw each, m
       for (const a of ['position','normal','color']) assert(g.attributes[a].array.every(Number.isFinite),a); assert(g.index.array.every(i=>i<g.attributes.position.count)); meshes++;
       if (all) for (const anim of ['walk','sit','idle']) { p.play(anim); p.update(0.05); p.group.updateMatrixWorld(true); p.group.traverse(o=>{ if (o.isBone) assert(o.matrixWorld.elements.every(Number.isFinite)); }); } }
     p.dispose(); looks++; };
-  for (const key of IDS) for (const fit of key===CROWN?fitsOf('luna'):['classic']) {
+  for (const key of IDS) for (const fit of MUSE[key]?fitsOf('luna'):['classic']) {
     const look=change(defaults(),key,fit), arms=armLookOf('luna',{scale:0.9},look), P=resolve('luna',look); assert(await equip('luna',look)); assert.deepEqual(saved('luna'),look); build(look,true);
-    assert.equal(!!arms.lace,!P.top); assert.deepEqual(arms.trims,mod.exports.sleeveTrims(P.top)); assert.equal(arms.gloves,P.gloves?0x202129:null); assert(arms.slim);
+    assert.equal(!!arms.lace,!P.top); assert.deepEqual(arms.trims,mod.exports.sleeveTrims(P.top)); assert.equal(arms.gloves,P.gloves?(P.gloves==='santa_ana_gloves'?0x35221a:0x202129):null); assert(arms.slim);
   }
-  const put=(slot)=>[null,...IDS.flatMap(k=>LOOKS[k].panels[slot]?k===CROWN?[[k,'classic'],[k,'muse']]:[[k,'classic']]:[])];
+  const put=(slot)=>[null,...IDS.flatMap(k=>LOOKS[k].panels[slot]?MUSE[k]?.[slot]?[[k,'classic'],[k,'muse']]:[[k,'classic']]:[])];
   for (const t of put('top')) for (const b of put('bottom')) { let l=defaults(); if (t) l=change(l,t[0],t[1],'top'); if (b) l=change(l,b[0],b[1],'bottom'); if (t||b) build(l,false); }
   for (const s of put('shoes')) if (s) build(change(defaults(),s[0],s[1],'shoes'),false);
   await equip('luna',defaults());

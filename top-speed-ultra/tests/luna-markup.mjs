@@ -9,8 +9,8 @@ globalThis.window = Object.assign(new EventTarget(), { localStorage: globalThis.
 globalThis.document = { visibilityState: 'visible', addEventListener() {}, documentElement: {}, querySelector: () => null };
 console.error = () => {};   // (React's server-render note about useLayoutEffect)
 const text = (h) => h.replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
-const boxed = (epic) => ({ id: 'b/1', version: 1, cost: 0, source: 'earned', pool: { common: ['coastal_plate_frame', 'coastline_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber'], epic, ultra: ['aurora_wrap', 'aurora_shift_set'] } });
-const OLD = ['prism_garage_lighting', 'prism_street_set', 'tempesta'];
+const boxed = (epic) => ({ id: 'b/1', version: 1, cost: 0, source: 'earned', pool: { common: ['coastal_plate_frame', 'coastline_tee', 'orange_grove_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber', 'pier_club_jacket'], epic, ultra: ['aurora_wrap', 'aurora_shift_set', 'high_tide_set'] } });
+const OLD = ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta'];
 for (const on of [false, true]) {
   const { outputFiles } = await build({ platform: 'node', bundle: true, format: 'cjs', write: false, outdir: 'unused', jsx: 'automatic', external: ['three', 'react', 'react-dom'],
     loader: { '.webp': 'dataurl', '.css': 'empty', '.glb': 'empty', '.png': 'dataurl' }, define: { 'import.meta.env': '{}' }, plugins: [lunaPlugin(on), { name: 'stage', setup(b) { b.onResolve({ filter: /castStage$/ }, () => ({ path: 'stage', external: true })); } }],
@@ -31,12 +31,12 @@ for (const on of [false, true]) {
     console.log('PASS off: no trace of her in the character menu or the cases, for a save that names her too'); continue;
   }
   let t = text(x.picker({}, 'luna'));
-  for (const w of [/26 · 170 cm Locked/, /2\.25% on your next case/, /675 gems, or 225 Style Credits/, /Luna is locked/, /Ways to get her/]) assert.match(t, w);
-  t = text(x.rewards('luna')); for (const w of [/2\.25% on your next case/, /Get directly · 675 gems · ≈\$6\.75/, /Redeem · 225 Style Credits/, /never her alone/]) assert.match(t, w);
-  t = text(x.rewards('')); assert.match(t, /Prism lighting 2\.25% Prism Street 2\.25% Tempesta 2\.25% Luna 2\.25%/); assert.match(t, /0 of 10 collected/);
+  for (const w of [/26 · 170 cm Locked/, /1\.8% on your next case/, /675 gems, or 225 Style Credits/, /Luna is locked/, /Ways to get her/]) assert.match(t, w);
+  t = text(x.rewards('luna')); for (const w of [/1\.8% on your next case/, /Get directly · 675 gems · ≈\$6\.75/, /Redeem · 225 Style Credits/, /never her alone/]) assert.match(t, w);
+  t = text(x.rewards('')); assert.match(t, /Prism lighting 1\.8% Prism Street 1\.8% Santa Ana 1\.8% Tempesta 1\.8% Luna 1\.8%/); assert.match(t, /0 of 14 collected/);
   x = await load({ cases: [boxed(OLD)] });
   assert.match(text(x.picker({}, 'luna')), /it was issued before she joined/);
-  t = text(x.rewards('')); assert.match(t, /Prism lighting 3% Prism Street 3% Tempesta 3%/); assert.match(t, /issued before Luna joined: it can’t bring her/);
+  t = text(x.rewards('')); assert.match(t, /Prism lighting 2\.25% Prism Street 2\.25% Santa Ana 2\.25% Tempesta 2\.25%/); assert.match(t, /can’t bring Luna: it was issued before she joined/); assert.match(t, /a new case[\s\S]*Prism lighting 1\.8% Prism Street 1\.8% Santa Ana 1\.8% Tempesta 1\.8% Luna 1\.8%/);
   x = await load({ cases: [boxed([...OLD, 'luna'])], tempestaMisses: 3 }); assert.match(text(x.picker({}, 'luna')), /it is the guaranteed Tempesta/);
   x = await load({ owned: ['luna'] });
   assert.match(text(x.picker({}, 'luna')), /Yours for good[\s\S]*Drive as Luna/); assert.match(text(x.picker({ character: 'luna' })), /Luna is driving/);

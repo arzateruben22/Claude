@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { freewayReturn } from './FreewayReturn';
+import { stadiumX, stadiumZ } from '../anaheim/FreewayBowl';
 import { returnGeometry } from './ReturnMesh';
 import { Path, STEP, LANE_W, ORIGIN } from './Path';
 import { Network, Overpass, Sign, Hit, DIR_WORD, ROUTE_LABEL, GANTRY_AHEAD, GANTRY_MIN_S, rank, onTop, GIVE_WAY, LEVEL, CLEAR, CLEAR_TOP, DECK_MIN, SIDE_CLEAR } from './Network';
@@ -898,7 +899,7 @@ export class Roads {
           for (let i = 0; i <= last; i++) { const a = i - (i % 4), b = Math.min(last, a + 4); over[i] = i === a ? look[a] : look[a] | look[b]; }
         }
         // pieces of the run: 0 a Jersey, 1 a sound wall, 2 a Jersey with its back cut short
-        const kind = (ri: number) => (over[ri] ? 2 : sound && !under(run[ri]) ? 1 : 0);
+        const kind = (ri: number) => (over[ri] ? 2 : sound && !under(run[ri]) && !bowlView(run[ri].ax, run[ri].az) ? 1 : 0);
         const pieces: [Row[], number][] = [];
         let cur: Row[] = [], k = kind(0);
         for (let ri = 0; ri < run.length; ri++) {
@@ -1533,6 +1534,10 @@ export function signText(text: string[]) {
 }
 
 const soundWall = (x: number, z: number) => fbm2(x * 0.0021, z * 0.0021, 2, 13) > 0.45;
+// The ballpark from the freeway (owner-refs/briefs/schefller-from-the-car-2026-12-22.md, fix 4): no block wall between
+// the lanes and the bowl. Within 1,150 m of it a sound wall is a Jersey barrier, as beside a real stadium, so the whole
+// arcade shows from the CA-57 and not its roof over a wall.
+const bowlView = (x: number, z: number) => (x - stadiumX) ** 2 + (z - stadiumZ) ** 2 < 1150 * 1150;
 // The pavement's repeat (Next work 6; control/gfx/max-graphics-2-2026-12-07 "Dropped"): a lane's tile is one lane wide by
 // one slab (concrete) or 3.7 m (asphalt) long, the same tile in every lane, so from 20 m to the horizon the lanes read as
 // one grid. A second texture would cost the phone memory; instead the shader gives each tile its own tone from a hash of

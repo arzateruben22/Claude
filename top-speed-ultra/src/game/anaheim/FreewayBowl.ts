@@ -20,7 +20,8 @@ export function freewayBowl(x0: number, z0: number, y: number, daylight: () => n
   const c = new THREE.Color();
   const put = (kind: Kind, hex: number, v: number[]) => {
     const start = pos.length / 3;
-    const lit = kind === 'neon' || kind === 'lit' ? 255 : kind === 'glow' ? 206 : kind === 'wash' ? 100 : 0;
+    // (fix 4, 2026-12-22: the stone under its floodlights carries more, so the arcade stands in the dark)
+    const lit = kind === 'neon' || kind === 'lit' ? 255 : kind === 'glow' ? 206 : kind === 'wash' ? 150 : 0;
     c.setHex(hex);
     for (let i = 0; i < v.length; i += 3) {
       pos.push(ORIGIN.x + v[i] - x0, v[i+1] + y, ORIGIN.z + v[i+2] - z0);
@@ -32,6 +33,8 @@ export function freewayBowl(x0: number, z0: number, y: number, daylight: () => n
   };
   const sink: Sink = { quad: put, tri: put };
   ballpark(sink, 0); rSign(sink, 0);
+  // (fix 4) and the concourse's lit row all the way round: the close-up layer's, its lit bands only
+  ballpark({ quad: (k, h, v) => { if (k === 'lit') put(k, h, v); }, tri: () => {} }, 1);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Uint8BufferAttribute(col, 3, true));

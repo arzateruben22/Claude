@@ -7,6 +7,7 @@ import type { MeshBuild, V3 } from '../../onfoot/blocky/geo';
 import type { Layout } from '../../onfoot/blocky/figure';
 import type { Look } from '../../onfoot/blocky/spec';
 import { FAB } from './cloth';
+import { tideCrown } from './tide';
 import crown from './black-crown.glb?url';
 import bow from './muse-bow.glb?url';
 
@@ -84,6 +85,8 @@ const sockets:Record<Look['id']|'luna',[number,number]> = {
   chad:[-0.06,0.11], chadaline:[-0.06,0.14], luna:[-0.06,0.14],
 };
 export function signature(m:MeshBuild, l:Look, y:Layout, preview:boolean, lod:number) {
+  const tide = l.pieces?.top;
+  if (tide === 'high_tide_coat' || tide === 'muse_high_tide_jacket') return tideCrown(m,y,lod,tide !== 'high_tide_coat',preview,l.sculpt);
   const muse = l.pieces?.top === 'muse_ivory_jacket';
   if (!muse && l.pieces?.top !== 'black_crown_bomber') return;
   const data = source(muse ? bow : crown);

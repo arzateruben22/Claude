@@ -10,7 +10,7 @@ import { venueBrowser } from './venue-browser.mjs';
 import { fresh } from '../src/ultra/rules.ts';
 const OUT = resolve(process.env.LUNA_OUT || 'tests/out/luna'); mkdirSync(OUT, { recursive: true });
 const OLD = { common: ['coastal_plate_frame', 'coastline_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber'], epic: ['prism_garage_lighting', 'prism_street_set', 'tempesta'], ultra: ['aurora_wrap', 'aurora_shift_set'] };
-const NEW = { ...OLD, epic: [...OLD.epic, 'luna'] };
+const NEW = { common: [...OLD.common, 'orange_grove_tee'], rare: [...OLD.rare, 'pier_club_jacket'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta', 'luna'], ultra: [...OLD.ultra, 'high_tide_set'] };
 const box = (pool) => ({ id: 'box/1', version: 1, cost: 0, source: 'earned', pool });
 const KEY = 'oc.ultra.sandbox.v1';
 const browser = await venueBrowser(), errors = [];
@@ -65,7 +65,8 @@ try {
   // the case purchase: the old case's odds and today's, both from the table
   await pg.getByRole('button', { name: 'Cases', exact: true }).last().click(); await pg.getByRole('button', { name: /^1 case ·/ }).click();
   const review = await pg.locator('.ur-odds').innerText();
-  assert.match(review, /Tempesta\s+3%/); assert.match(await pg.locator('[data-new-case]').innerText(), /Epic 9% \(Prism lighting 2\.25%, Prism Street 2\.25%, Tempesta 2\.25%, Luna 2\.25%\)/);
+  assert.match(review, /Tempesta\s+3%[\s\S]*a new case[\s\S]*Prism lighting\s+1\.8%[\s\S]*Santa Ana\s+1\.8%[\s\S]*Tempesta\s+1\.8%[\s\S]*Luna\s+1\.8%/i); assert.equal(await pg.locator('[data-new-case]').count(), 1);
+  assert.match(await pg.locator('[data-older-case]').innerText(), /bring Orange Grove, Pier Club, Santa Ana, Luna, or High Tide: it was issued before they joined/);
   await pg.locator('[data-older-case]').scrollIntoViewIfNeeded(); await shot(pg, '3-review-older-case');
   assert.equal(await pg.locator('[data-confirm]').count(), 1);
   await pg.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -82,10 +83,10 @@ try {
   await picker(pg); assert.match(await pg.locator('[data-cast=luna]').innerText(), /Driving now/);
   await pg.context().close();
   console.log('PASS on: locked card and its figures, her page and back, both odds tables on a case purchase, one purchase at 675 gems, chosen, kept after a reload');
-  // the next case can hold her: 2.25% on the card and the table
+  // the next case can hold her: 1.8% on the card and the table
   const p2 = await open(on, { ...base, cases: [box(NEW)] });
-  await picker(p2); assert.match(await p2.locator('.luna-gate').innerText(), /2\.25% on your next case/); await p2.locator('#luna-ways').click();
-  await p2.getByRole('button', { name: 'Cases', exact: true }).last().click(); assert.match(await p2.locator('.ur-odds').innerText(), /Luna\s+2\.25%/);
+  await picker(p2); assert.match(await p2.locator('.luna-gate').innerText(), /1\.8% on your next case/); await p2.locator('#luna-ways').click();
+  await p2.getByRole('button', { name: 'Cases', exact: true }).last().click(); assert.match(await p2.locator('.ur-odds').innerText(), /Luna\s+1\.8%/);
   assert.equal(await p2.locator('[data-new-case],[data-older-case]').count(), 0); assert.ok(await wide(p2)); await p2.locator('.ur-odds').scrollIntoViewIfNeeded(); await shot(p2, '5-cases-odds');
   await p2.context().close();
   // the reveal (the wallet as a case left it, before Continue)
@@ -94,7 +95,7 @@ try {
   // (the words themselves: the styles show the tier in capitals)
   assert.match(await p3.locator('.ur-reveal').textContent(), /Epic[\s\S]*Luna[\s\S]*yours for good/); await p3.waitForFunction(() => document.querySelector('.ur-reveal .fit-reveal.on') && window.__castStage?.id === 'luna' && window.__castStage.tris > 0, null, { timeout: 180000 }); await p3.waitForTimeout(2500); await shot(p3, '6-reveal');
   await p3.context().close();
-  console.log('PASS on: 2.25% on the card and in the table; the reveal');
+  console.log('PASS on: 1.8% on the card and in the table; the reveal');
   assert.deepEqual(errors, []);
   console.log('pictures in ' + OUT);
 } finally { await browser.close(); }

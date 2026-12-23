@@ -93,11 +93,13 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     }
     renderer.render(scene, camera);
   };
+  let topShown = '';
   const show = (id: CastId, selection?:Selection) => {
     const wardrobe = selection ?? saved(id);
     const key = JSON.stringify([id,!!selection,wardrobe]);
     if (key === lookKey) return;
-    const replay = !preview || state.id !== id || !state.effect || state.effect !== wardrobe.fits.top;
+    const replay = !preview || state.id !== id || !state.effect || topShown !== wardrobe.slots.top + '/' + wardrobe.fits.top;
+    topShown = wardrobe.slots.top + '/' + wardrobe.fits.top;
     lookKey = key; preview = !!selection;
     size();
     clearTimeout(upgrade);
@@ -122,7 +124,10 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     if (body && (preview || Object.keys(wardrobe.slots).length)) {
       // Centre the actual fit from soles to headwear. The old head-biased
       // camera cropped the toes, especially in a tall crown and at 3/4.
+      // (as it ends up: an Ultra's crown is still rising on the first frame, and the camera would cut it off)
+      if (!state.settled) p.signature?.(true,1200);
       body.geometry.computeBoundingBox();
+      if (!state.settled) p.signature?.(true,0);
       const bounds = body.geometry.boundingBox!;
       const height = bounds.max.y - bounds.min.y, centre = (bounds.max.y + bounds.min.y)/2;
       far = { y: centre + height * 0.08, at: centre, z: height * 2.6 };

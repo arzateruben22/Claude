@@ -238,32 +238,35 @@ The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests
 
   | Tier | Chance | Items (each) |
   | --- | --- | --- |
-  | Common (1 of 4) | 60% | Coastal plate frame 30%, Coastline 30% |
-  | Rare (2 of 4) | 30% | Pacific Tide 15%, Nightwave 15% |
-  | Epic (3 of 4) | 9% | Prism lighting 3%, Prism Street 3%, **Tempesta 3%** |
-  | Ultra (4 of 4) | 1% | Aurora 0.5%, Black Crown 0.5% |
+  | Common (1 of 4) | 60% | Coastal plate frame 20%, Coastline 20%, Orange Grove 20% |
+  | Rare (2 of 4) | 30% | Pacific Tide 10%, Nightwave 10%, Pier Club 10% |
+  | Epic (3 of 4) | 9% | Prism lighting 1.8%, Prism Street 1.8%, Santa Ana 1.8%, Luna 1.8%, **Tempesta 1.8%** (2.25% each until Luna is live) |
+  | Ultra (4 of 4) | 1% | Aurora, Black Crown, High Tide: a third of 1% each (shown as 0.33%) |
 
   An item you own drops out and its share goes to the rest of its tier (all owned: that tier's Style Credits). On the
-  Epic guarantee (8th case) Epic is 99% and the Tempesta 33%. After 12 misses Ultra is 10% (Common 51%).
+  Epic guarantee (8th case) Epic is 99% and the Tempesta 19.8% (24.75% until Luna is live). After 12 misses Ultra is 10% (Common 51%).
 - **The Tempesta's guarantee: case 4.** Its counter counts every case opened without it, bought or earned; on the open
   that would make it 4, the case is the Tempesta (100%). If the Ultra guarantee (24) would land on that same open, the
   Tempesta comes one case earlier, so both promises hold. Once owned (from a case, or from before the change) the counter
   stops and the Tempesta can never come again as the guaranteed item; a later Epic draw converts like any owned item.
-  The chance it comes before the guarantee from fresh: 1 − 0.97³ ≈ 8.7%.
-- **Luna, the fourth Epic item (owner, 2026-12-22, "her rarity will be 3/4"; built, switched on the same day on
-  her branch).** `LUNA.on` in `src/ultra/rules.ts` is true now that her model is in; the live game keeps the table above until
-  the version with her goes out. She is an ordinary
+  The chance it comes before the guarantee from fresh: 1 − 0.982³ ≈ 5.3% with Luna in the pool. (3% a case and 8.7% until
+  2026-12-22, when Orange Grove, Pier Club, Santa Ana and High Tide joined, one per rarity: 2.25% and 6.6%; Luna, the fifth
+  Epic, makes it 1.8%. The case-4 guarantee is unchanged. A case already held keeps the items and odds it was issued with, and
+  the Rewards screen then shows a new case's own table beside it.)
+- **Luna, the fifth Epic item (owner, 2026-12-22, "her rarity will be 3/4"; built, switched on the same day on
+  her branch).** `LUNA.on` in `src/ultra/rules.ts` is true now that her model is in; the live game keeps the table without her
+  until the version with her goes out. She is an ordinary
   Epic: 675 gems or 225 Style Credits directly, no counter of her own, looks only. With the switch on, each Epic item's chance:
 
-  | Next case (none of the Epics owned) | Before: Prism lighting, Prism Street, Tempesta | After: the same three and Luna |
+  | Next case (none of the Epics owned) | Before: Prism lighting, Prism Street, Santa Ana, Tempesta | After: the same four and Luna |
   | --- | --- | --- |
-  | Ordinary case (Epic 9%) | 3% each | 2.25% each |
-  | Epic guarantee, 8th case (Epic 99%) | 33% each | 24.75% each |
-  | Epic guarantee past 12 Ultra misses (Epic 90%) | 30% each | 22.5% each |
+  | Ordinary case (Epic 9%) | 2.25% each | 1.8% each |
+  | Epic guarantee, 8th case (Epic 99%) | 24.75% each | 19.8% each |
+  | Epic guarantee past 12 Ultra misses (Epic 90%) | 22.5% each | 18% each |
 
   The tier odds (60/30/9/1), the guarantees and the Tempesta's case 4 do not move. Its chance before the guarantee, from
-  fresh, goes from 8.7% to 6.6% (1 − 0.9775³). A case already waiting keeps the odds it was issued with; while one is
-  next, a purchase review also shows the exact odds of a case issued now. Owned, she drops out and her share goes to the
+  fresh, goes from 6.6% to 5.3% (1 − 0.982³). A case already waiting keeps the odds it was issued with; while one is
+  next, the screen also shows a new case's own table. Owned, she drops out and her share goes to the
   other Epics (all owned: 75 Style Credits). Ship the game and the server together (`npm run store:sync`,
   then deploy both), so the odds shown are the odds of the case the server issues. Tests: `tests/luna-cases.mjs`,
   and any rules test with her on or off through `[LUNA_SWITCH=off] node --import ./tests/luna-on.mjs`.

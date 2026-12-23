@@ -90,8 +90,8 @@ export const BUNDLES = [
   {id:'after_dark',name:'After Dark',items:['nightfall_tailoring','silverline_racing'],discount:20},
 ];
 export const POOL:Pool = {
-  common:['coastal_plate_frame','coastline_tee'], rare:['pacific_tide_underglow','nightwave_bomber'],
-  epic:['prism_garage_lighting','prism_street_set',TEMPESTA.item,...(LUNA.on?[LUNA.item]:[])], ultra:['aurora_wrap','aurora_shift_set'],
+  common:['coastal_plate_frame','coastline_tee','orange_grove_tee'], rare:['pacific_tide_underglow','nightwave_bomber','pier_club_jacket'],
+  epic:['prism_garage_lighting','prism_street_set','santa_ana_set',TEMPESTA.item,...(LUNA.on?[LUNA.item]:[])], ultra:['aurora_wrap','aurora_shift_set','high_tide_set'],
 };
 export const BONUSES:Record<Tier,number> = {common:10,rare:25,epic:75,ultra:250};
 const exact:Record<Tier,number> = {common:50,rare:100,epic:225,ultra:500};
@@ -163,14 +163,18 @@ const clubDesigns = ['#8da9de','#b52a60','#537571','#dd9fcc','#468db1','#fc9b4a'
 const CATALOG:Item[] = [
   cosmetic('coastal_plate_frame','Coastal plate frame','plate','#90d8ef','case','common'),
   cosmetic('coastline_tee','Coastline','outfit','#f7ebd8','case','common'),
+  cosmetic('orange_grove_tee','Orange Grove','outfit','#ee7f1d','case','common'),
   cosmetic('pacific_tide_underglow','Pacific Tide','light','#2dd3ea','case','rare'),
   cosmetic('nightwave_bomber','Nightwave','outfit','#223479','case','rare'),
+  cosmetic('pier_club_jacket','Pier Club','outfit','#17523f','case','rare'),
   cosmetic('prism_garage_lighting','Prism lighting','garage','#ae6eff','case','epic'),
   cosmetic('prism_street_set','Prism Street','outfit','#7040ac','case','epic'),
+  cosmetic('santa_ana_set','Santa Ana','outfit','#b98a56','case','epic'),
   {id:TEMPESTA.item,name:'Tempesta',slot:'car',hex:'#f5c518',kind:'case',tier:'epic',gems:0,credits:0,caseOnly:true},
   cosmetic(LUNA.item,'Luna','character','#efe3d2','case',LUNA.tier),
   cosmetic('aurora_wrap','Aurora','paint','#9edee2','case','ultra'),
   cosmetic('aurora_shift_set','Black Crown','outfit','#ccb086','case','ultra'),
+  cosmetic('high_tide_set','High Tide','outfit','#0f6f78','case','ultra'),
   // Archive v1 consists entirely of usable, redemption-only variants.
   cosmetic('archive_steel','Steel badge','award','#bdc5dc','archive','common'),
   cosmetic('archive_blue_hour','Blue Hour wrap','paint','#345ea4','archive','rare'),

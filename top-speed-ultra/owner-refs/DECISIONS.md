@@ -2195,6 +2195,9 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   Kate, Leila and Chadaline (hidden, not in the picker), never on Jordy, Danny, Tyrone or Chad, who wear Classic. A Muse already saved on one of the men becomes Classic; he keeps the
   outfit. The same rule holds for any new outfit with a Muse fit.
 
+- **2026-12-22, afternoon PT: build the four new outfits.** Owner, shown the designs (`control/onfoot/outfit-designs-2026-12-22/`) and asked "Should I build those four new
+  outfits: Orange Grove, Pier Club, Santa Ana and High Tide?": "Yes". Muse on the women only, as above.
+
 ## Test page works on the owner's iPhone; tall corner sign for The Schefller (2026-12-22, 4:21 PM PT)
 
 Owner's words: "1.) yes it starts 2.) yes".

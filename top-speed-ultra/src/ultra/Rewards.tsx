@@ -5,8 +5,8 @@ import {CONFIG} from '../store/config';
 import {onUltra,previewUltra} from './bridge';
 import {authority,funnel} from './authority';
 import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
-import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,chance,chanceNew,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
-  GOALS,GUARANTEE,item,ITEMS,LUNA,newerItems,PASS,price,PRODUCTS,quote,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
+import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
+  GOALS,GUARANTEE,item,ITEMS,LUNA,newerItems,PASS,POOL,price,PRODUCTS,quote,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
   type Goal,type Intent,type Item,type Ledger,type Product} from './rules';
 import {FinishPreview} from './FinishPreview';
 import closed from './after-hours-closed.webp';
@@ -111,12 +111,14 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
     </details>
   </section>;
 }
-function Odds({s,review=false,buy=false,buying=false}:{s:Ledger;review?:boolean;buy?:boolean;buying?:boolean}){
+function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}){
   const {rows,epicIn,ultraIn}=quote(s);
   const next=s.cases[0];
-  // A waiting case keeps the pool it was issued with. While an older one is next in line, a purchase buys cases with today's
-  // pool, so its review shows that table too: never the older case's odds alone.
-  const newer=newerItems(s), joined=newer.filter(i=>i!==TEMPESTA.item) /* (the Tempesta's card has its own note) */, today=newer.length?quote({...s,cases:[]}).rows:[];
+  // A case keeps the items it was issued with, so with an older one in stock the case being bought has its own table.
+  const older=!!next&&(Object.keys(POOL) as (keyof typeof POOL)[]).some(t=>next.pool[t].join()!==POOL[t].join());
+  const joined=newerItems(s).filter(i=>i!==TEMPESTA.item); // (the Tempesta's card has its own note)
+  const table=(list:typeof rows)=>list.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
+      <span>{r.bonus?r.bonus+' Style Credits':r.items.map((i,k)=><span key={i}>{k?' ':''}<i className={'ur-item'+(i===TEMPESTA.item?' ur-item-star':'')}>{item(i).name+' '}<em>{pct(r.bp/r.items.length)}</em></i></span>)}</span></div>);
   // One guarantee row: the counter as segments, "at most" as the right-hand figure with its gem and dollar cost, and the
   // pack line short underneath (same figures and wording as before the menus pass, 2026-12-21; no row is review-only now).
   const guarantee=(name:string,key:'epic'|'ultra',missed:number,n:number)=>{
@@ -133,10 +135,11 @@ function Odds({s,review=false,buy=false,buying=false}:{s:Ledger;review?:boolean;
   };
   return <section className="ur-odds">
     <small className="ur-label">Exact odds · next case</small>
-    {rows.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
-      <span>{r.bonus?r.bonus+' Style Credits':r.items.map((i,k)=><span key={i}>{k?' ':''}<i className={'ur-item'+(i===TEMPESTA.item?' ur-item-star':'')}>{item(i).name+' '}<em>{pct(chance(s,i))}</em></i></span>)}</span></div>)}
-    {joined.length>0&&<p className="ur-fine" data-older-case>Your next case was issued before {joined.map(i=>item(i).name).join(' and ')} joined: it can{'\u2019'}t bring {joined.length>1?'them':joined[0]===LUNA.item?'her':'it'}, and the odds above are its own.</p>}
-    {buying&&newer.length>0&&<p className="ur-fine" data-new-case>Exact odds on a case issued now, at your counters today: {today.map(r=>r.tier[0].toUpperCase()+r.tier.slice(1)+' '+pct(r.bp)+' ('+(r.bonus?r.bonus+' Style Credits':r.items.map(i=>item(i).name+' '+pct(chanceNew(s,i))).join(', ')||'none')+')').join(' · ')}.</p>}
+    {table(rows)}
+    {joined.length>0&&<p className="ur-fine" data-older-case>Your next case can{'\u2019'}t bring {joined.map(i=>item(i).name).join(', ').replace(/, ([^,]*)$/,joined.length>2?', or $1':' or $1')}: it was issued before {joined.length>1?'they':joined[0]===LUNA.item?'she':'it'} joined.</p>}
+    {older&&<><small className="ur-label" data-new-case>Exact odds · a new case</small>
+      <p className="ur-t-note">Your next case is an older one and keeps the items it came with. A new case holds the items below. These are its odds with no guarantee or Ultra boost due; your counters on the day you open it apply, and this screen shows its exact odds again before you do.</p>
+      {table(quote({...s,cases:[],epicMisses:0,ultraMisses:0,tempestaMisses:0}).rows)}</>}
     <TempestaOdds s={s} buy={buy} review={review}/>
     <aside className="ur-guarantees" aria-label="Guarantees">
       <small className="ur-label">Guarantees</small>
@@ -309,7 +312,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
       {p?<p>Test only. No real charge. {terms}</p>:paid&&<p>{terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
-      {caseReview&&<Odds s={s} review buy={buyCases} buying={r.action.type!=='open'}/>}
+      {caseReview&&<Odds s={s} review buy={buyCases}/>}
       {caseReview&&paid&&<p>Paid cases require a US account, ages 13+; under 18 a parent or guardian must agree. Cases can also be earned without a purchase.</p>}
       {renew&&<section><p>Apple bills $4.99 at confirmation and monthly until cancelled. Renews automatically at the same price within 24 hours of the end of the term. Cancel at least 24 hours before renewal under Settings → Apple Account → Subscriptions. Access continues through the paid term. In this test, cancel in Wallet. No real renewal.</p>
         {links?.privacy&&<p><a href={links.terms}>Terms of use</a> <a href={links.privacy}>Privacy</a> <a href={links.manage}>Manage membership</a></p>}
