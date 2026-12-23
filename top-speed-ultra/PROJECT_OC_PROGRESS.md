@@ -1,5 +1,14 @@
 # Project OC: progress log
 
+## v99's last gaps: the Vespera and the chat box · 2026-12-22 7:16 PM PT · `claude/v99-gaps-2026-12-22` (notes and pictures only, no game change)
+
+On `claude/v99-try` f43a2a18 (`artifact.html` 17,354,108 bytes).
+- **Cops and Robbers from the Vespera's seat:** the whole `cops-robbers` group passes with the Vespera on the car, AGAIN included. The launcher, the dash and the HUD were looked at upright, sideways and at 1440.
+- **Graphics lost in Ultra in the Vespera, and restored on Retro Low as designed:** 4 of 4 ultra-loss cases (first seconds of a drive; lost twice; the long Anaheim drive; on foot, then Drive). Each case checks that the custom cockpit is back, with a picture.
+- **The chat box open, 390x844 and 844x390:** reward and alert lines sit clear of it. The Tempesta odds are only reached from a paused drive or the menu, where the chat is put away. Every button on both could be tapped.
+- **Small, not changed:** the "That was Ultra" card lies over the chat's newest lines until it is answered. Its buttons and the chat's still work. Only a tester can meet it: the chat needs owner mode, and the card needs Ultra locked.
+- Both Vespera runs used temporary copies of the suite's own tests with the car put in the save. **Not checked:** a real phone; graphics lost while already on Retro Low in the Vespera.
+
 
 ## v99's final checks, the neon session's half · 2026-12-22 7:01 PM PT · `claude/neon-ui-2026-12-22`
 
