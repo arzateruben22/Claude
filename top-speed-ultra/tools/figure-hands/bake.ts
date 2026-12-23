@@ -48,15 +48,15 @@ function level(target: number): Out {
   const o: Out = { pos: [], nrm: [], uv: [], kind: [], b: [], idx: [] }, seen = new Map<number, number>();
   const put = (p: V3, n: V3, uv: [number, number], kind: number, L = bonesOf(p)) => { o.pos.push(...p); o.nrm.push(...n); o.uv.push(...uv); o.kind.push(kind); for (let i = 0; i < 4; i++) o.b.push(L[i]?.[0] ?? 0, L[i]?.[1] ?? 0); return o.pos.length / 3 - 1; };
   // (fewer, flatter faces cut inside a round finger: each point moves out until its faces lie on the skin again on the whole)
-  if (target < 2000) { const V = [...new Set(ix)], at = new Map<number, number[]>(), out = new Map<number, number>(); for (let t = 0; t < ix.length; t += 3) for (let k = 0; k < 3; k++) { const L = at.get(ix[t + k]) ?? []; L.push(t); at.set(ix[t + k], L); }
+  if (target < 1500) { const V = [...new Set(ix)], at = new Map<number, number[]>(), out = new Map<number, number>(); for (let t = 0; t < ix.length; t += 3) for (let k = 0; k < 3; k++) { const L = at.get(ix[t + k]) ?? []; L.push(t); at.set(ix[t + k], L); }
     for (let r = 0; r < 4; r++) { const M = V.map((v) => { let d = 0, n = 0; for (const t of at.get(v)!) { const T = [0, 1, 2].map((k) => P[ix[t + k]]), o = [0, 1, 2].map((k) => P[ix[t + k]]).filter((q) => q !== P[v]); for (const w of [[1 / 3, 1 / 3, 1 / 3]]) { const c = [0, 1, 2].map((k) => T[0][k] * w[0] + T[1][k] * w[1] + T[2][k] * w[2]) as V3; d += skin(...c); n++; } for (const q of o) { d += skin((q[0] + P[v][0]) / 2, (q[1] + P[v][1]) / 2, (q[2] + P[v][2]) / 2); n++; } } return Math.max(-0.6, Math.min(0.6, -d / n)); });
       V.forEach((v, i) => { if (P[v][1] < -20) return; const g = grad(P[v], 1.6); const k = Math.max(-0.3, Math.min(1.1 - (out.get(v) ?? 0), M[i] * 0.6)); out.set(v, (out.get(v) ?? 0) + k); P[v] = madd(P[v], g, k); }); } }
   for (let t = 0; t < ix.length; t += 3) {
     const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]].map((v) => P[v]), n = cross(sub(b, a), sub(c, a)), back = n[2] > 0;
-    for (let q = 0; q < 3; q++) { const v = ix[t + q], key = v * 2 + (back ? 1 : 0); if (!seen.has(key)) seen.set(key, put(P[v], grad(P[v], target > 2000 ? 0.45 : 1.6), uvOf(P[v], back), 0)); o.idx.push(seen.get(key)!); }
+    for (let q = 0; q < 3; q++) { const v = ix[t + q], key = v * 2 + (back ? 1 : 0); if (!seen.has(key)) seen.set(key, put(P[v], grad(P[v], target > 1500 ? 0.45 : 1.6), uvOf(P[v], back), 0)); o.idx.push(seen.get(key)!); }
   }
   // the nails: a curved plate each, set in its bed; its free edge is row 1 and on
-  const fine = target > 2000, us = fine ? [-1, -0.8, -0.3, 0.3, 0.8, 1] : [-1, -0.5, 0.5, 1], vs = fine ? [0, 0.05, 0.4, 0.84, 1, 1.12] : [0, 0.95];
+  const fine = target > 1500, us = fine ? [-1, -0.8, -0.3, 0.3, 0.8, 1] : [-1, -0.5, 0.5, 1], vs = fine ? [0, 0.05, 0.4, 0.84, 1, 1.12] : [0, 0.95];
   for (let f = 0; f < 5; f++) {
     const s = digits[f][2], n = NAIL[f], id0 = o.pos.length / 3, hAt = (a: number, c: number) => { const q = madd(madd(s.at, s.d, Math.min(a, n.to - 1.2)), s.l, c); let h = s.dors + 5; for (let i = 0; i < 40; i++) { const d = skin(...(madd(q, s.u, h) as V3)); if (d < 0.02) break; h -= d * 0.9; if (h < -2) break; } return h; };
     const mid = hAt((n.from + n.to) / 2, 0), pt = (u: number, v: number): V3 => {
@@ -74,7 +74,7 @@ const enc = (o: Out) => {
   for (let v = 0; v < n; v++) { for (let d = 0; d < 3; d++) { B.writeInt16LE(Math.round(o.pos[v * 3 + d] * 150), w); w += 2; } for (let d = 0; d < 3; d++) B.writeInt8(Math.round(o.nrm[v * 3 + d] * 127), w++); B.writeUInt8(o.kind[v], w++); for (let d = 0; d < 2; d++) { B.writeUInt16LE(Math.round(o.uv[v * 2 + d] * 65535), w); w += 2; } for (let i = 0; i < 4; i++) B.writeUInt8(o.b[v * 8 + i * 2], w++); for (let i = 0; i < 4; i++) B.writeUInt8(Math.round(o.b[v * 8 + i * 2 + 1] * 255), w++); }
   for (const i of o.idx) { B.writeUInt16LE(i, w); w += 2; } return B.toString('base64');
 };
-const hi1 = level(Number(process.argv[4] ?? 3650)), mid1 = level(248), far1 = level(52), room = level(680), slim = level(1950), slimMid = level(150);
+const hi1 = level(Number(process.argv[4] ?? 3400)), mid1 = level(248), far1 = level(48), room = level(680), slim = level(1600), slimMid = level(150);
 const J3 = digits.map((S) => S.map((s) => [s.at, s.d, s.u, s.l].map((v) => v.map((x) => +x.toFixed(4))).concat([[s.L, s.w, s.dors, s.palm]])));
 writeFileSync(`${OUT}/hand-data.ts`, `// Made by tools/figure-hands (node tools/figure-hands/bake.mjs): Luna's and Chad's hand at rest, in millimetres, near, across a room and far; a rounder one across a room; a lighter one near and across a room. Do not edit.\n// Each point: its place, the way it faces, what it is (0 skin, 10 and on a nail, from its root), its place on decals/hand.webp, its bones.\n/** the joints: index, middle, ring, little, thumb; each bone's place, way, back, side toward the thumb, and [length, half width, back, palm] */\nexport const BONES_MM = ${JSON.stringify(J3)} as number[][][][];\nexport const HAND = [${[hi1, mid1, far1, room, slim, slimMid].map((o) => `'${enc(o)}'`).join(',\n')}];\n`);
 // ---- the paint: every point of the two sheets, from the fine mesh

@@ -9,6 +9,7 @@ import type { V3 } from './geo';
 import { ease as smooth, between as lerp } from './sculpt';
 import { clamp } from './luna-head';
 import { PLEATS, skirtAt } from './luna-body';
+import { turnTo } from './figure-hands';
 
 export const DIRS = 8, HAIRS = 5;
 /** how far below the belt the cloth's weights are: where it leaves the belt, mid length, the hem */
@@ -25,8 +26,6 @@ const LAP = [[0.14, 0, 0.074, 0.392, 0, 0.018], [0.125, 0.105, 0.082, 0.385, 0.1
 const REST = { along: 0.205, aside: 0.088, elbow: [0.45, -0.6, -1] as V3, turn: 0.2, wrist: 0.024, tips: 0.024 };
 /** the hand on her hip: where the wrist is, which way the elbow, the fingers and the hand's back point (her right; metres) */
 const HIP = { at: [-0.15, 1.066, 0.05] as V3, elbow: [-1, -0.05, -0.28] as V3, fingers: [0.88, 0.1, 0.42] as V3, back: [-0.42, 0.42, 0.8] as V3 };
-/** the turn that takes a part's way down and its front onto two others */
-const turnTo = (from: THREE.Vector3, front: THREE.Vector3, to: THREE.Vector3, now: THREE.Vector3) => { const m = (p: THREE.Vector3, q: THREE.Vector3) => { const f = q.clone().addScaledVector(p, -q.dot(p)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(p, f, V().crossVectors(p, f))); }; return m(to, now).multiply(m(from, front).invert()); };
 interface Weight { p: THREE.Vector3; v: THREE.Vector3; rest: THREE.Vector3; to: THREE.Vector3 }
 const weight = (p: V3): Weight => ({ p: V(), v: V(), rest: new THREE.Vector3(...p), to: V() });
 

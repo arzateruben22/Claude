@@ -286,3 +286,23 @@ if ( handStone + handMetal > 0.0 ) {
   Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, enumerable: true, get: () => { const k = key; return () => k.call(m) + '|hands'; }, set: (g: () => string) => { key = g; } });
   return m;
 }
+
+/** the turn that takes a part's way down and its front onto two others */
+export const turnTo = (from: THREE.Vector3, front: THREE.Vector3, to: THREE.Vector3, now: THREE.Vector3) => { const m = (p: THREE.Vector3, q: THREE.Vector3) => { const f = q.clone().addScaledVector(p, -q.dot(p)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(p, f, new THREE.Vector3().crossVectors(p, f))); }; return m(to, now).multiply(m(from, front).invert()); };
+
+/** seated, each hand at rest on its own thigh (Chad: the shared pose left them in the air beside his knees): the wrist `along` the
+ *  thigh and `up` off its middle line, the fingers along it, a little in. `w` 0 to 1, after the figure's own pose */
+export function handsOnThighs(b: THREE.Bone[], w: number, at: { along: number; up: number; out: number; /** the heel of the hand stands off the leg, the fingers come down to it */ dip: number }) {
+  if (w <= 0) return; const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), inv = new THREE.Matrix4(), q = new THREE.Quaternion();
+  // (his arms are short for his height: he leans in over them, his head up)
+  for (const [i, a] of [[B.spine, 7], [B.chest, 7], [B.head, -12]]) b[i].quaternion.multiply(q.setFromAxisAngle(v(1), a * DEG * w));
+  for (const [s, A, E, H, T, K] of [[1, B.armL, B.foreL, B.handL, B.thighL, B.shinL], [-1, B.armR, B.foreR, B.handR, B.thighR, B.shinR]] as const) {
+    b[K].updateWorldMatrix(true, false); b[A].updateWorldMatrix(true, false); inv.copy(b[A].parent!.matrixWorld).invert(); q.setFromRotationMatrix(inv);
+    const hip = b[T].getWorldPosition(v()), F = b[K].getWorldPosition(v()).sub(hip).normalize(), side = v(s, 0, 0).applyQuaternion(b[B.hips].getWorldQuaternion(new THREE.Quaternion())), up = v().crossVectors(F, side).multiplyScalar(s).normalize(), into = (p: THREE.Vector3) => p.applyQuaternion(q).normalize(); if (up.y < 0) up.negate();
+    const wrist = hip.addScaledVector(F, at.along).addScaledVector(up, at.up).addScaledVector(side, at.out).applyMatrix4(inv), fingers = into(F.clone().addScaledVector(side, -0.2).addScaledVector(up, -at.dip)), back = into(up.clone().addScaledVector(side, 0.1).addScaledVector(F, at.dip));
+    const l1 = b[E].position.length(), l2 = b[H].position.length(), t = wrist.sub(b[A].position), d = Math.min(t.length(), l1 + l2 - 0.002); t.normalize(); const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), pole = v(s * 0.8, -0.3, -1);
+    const J = t.clone().multiplyScalar(a).addScaledVector(pole.addScaledVector(t, -pole.dot(t)).normalize(), h), d1 = J.clone().normalize(), d2 = t.clone().multiplyScalar(d).sub(J).normalize(), f1 = d2.clone().addScaledVector(d1, -d2.dot(d1)).normalize(), D = b[E].position.clone().normalize(), Z = v(0, 0, 1), out = v(s, 0, 0);
+    const q1 = turnTo(D, Z, d1, f1), q3 = turnTo(D, out, fingers, back), q2 = turnTo(D, Z, d2, f1.clone().addScaledVector(d1, -1)).slerp(turnTo(D, out, d2, back), 0.6);
+    b[A].quaternion.slerp(q1, w); b[E].quaternion.slerp(q1.clone().invert().multiply(q2), w); b[H].quaternion.slerp(q2.clone().invert().multiply(q3), w);
+  }
+}

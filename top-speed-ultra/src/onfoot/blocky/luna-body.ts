@@ -219,6 +219,9 @@ function shoe(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number, own 
   put(M, F, g, { bone, about: (p) => [x0, zf(p[2]), p[2]], rough: 0.5, color: (_i, j) => mulc(sole, j === 2 || j === 3 ? 0.62 : 1) });
 }
 
+/** a full top over a full skirt of another set: her hands are cut lighter there, or she is over a phone's weight */
+const heavyPair = (top = '', bottom = '', lod: Lod) => { const set = (s: string) => /muse_(high_tide|santa_ana)/.exec(s)?.[0] ?? s; return bottom ? /muse_(santa_ana_wrap|high_tide_skirt)/.test(bottom) && /crown|ivory|high_tide|santa/.test(top) && set(top) !== set(bottom) : (lod ? /crown|ivory|high_tide|santa/ : /crown|ivory|high_tide/).test(top); };
+
 /** her body, dress and shoes, or what she `wears` from the wardrobe; the skirt's vertices are [from, to) (its cloth has its own bones:
  *  luna-motion.ts), a pair of trousers' or a wrap skirt's hips are `hips` (they follow both thighs) */
 export function lunaBody(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, hands: (sd: number) => number, wears: Look | null = null) {
@@ -230,7 +233,7 @@ export function lunaBody(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, hands
     const L = sd > 0, sn = Math.sin(y.a), cs = Math.cos(y.a), D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], W: V3 = [0, 0, 1], A: ArmAt = { sd, N, W, P: (v, o, z) => [sd * y.armX + D[0] * v + N[0] * o, y.pivY + D[1] * v + N[1] * o, z] };
     const b = { arm: L ? B.armL : B.armR, fore: L ? B.foreL : B.foreR, chest: B.chest as number };
     if (on.top) lunaArm(M, A, lod, y.upper + y.fore, y.upper, b, wears!, t); else lunaSleeve(M, A, lod, y.upper + y.fore, y.upper, b, t);
-    lunaHand(M, A, lod, y.upper + y.fore, { hand: L ? B.handL : B.handR, first: hands(sd), fore: b.fore }, t, on.gloves ? wears!.gloves! : null, on.gloves === 'santa_ana_gloves' ? 'santa' : 'race', !!on.top && !on.bottom);
+    lunaHand(M, A, lod, y.upper + y.fore, { hand: L ? B.handL : B.handR, first: hands(sd), fore: b.fore }, t, on.gloves ? wears!.gloves! : null, on.gloves === 'santa_ana_gloves' ? 'santa' : 'race', heavyPair(on.top, on.bottom, lod));
     leg(M, y, lod, legs, sd, skirted ? 1 : 0.26); shoe(M, y, lod, on.shoes ? shoeTones(t, wears!) : legs, sd, !on.shoes); if (on.shoes) lunaShaft(M, y, lod, wears!, sd);
   }
   return { skirt: [s0, s1] as [number, number], hips };

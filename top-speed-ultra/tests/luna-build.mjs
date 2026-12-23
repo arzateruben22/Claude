@@ -13,7 +13,7 @@ let hit = 0;
 await build({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'warn', build: { outDir: join(out, 'dist'), emptyOutDir: true },
   plugins: [{ name: 'luna-switch', enforce: 'pre', transform(code, id) { if (/\/src\/ultra\/rules\.ts$/.test(id)) { hit++; return { code: lunaSwitch(code, !off), map: null }; } } }] });
 if (!hit) throw new Error('rules.ts was not switched');
-cpSync(join(root, 'scripts/single-file.mjs'), join(out, 'scripts/single-file.mjs'));
+for (const f of ['single-file.mjs', 'fonts.mjs']) if (existsSync(join(root, 'scripts', f))) cpSync(join(root, 'scripts', f), join(out, 'scripts', f));
 for (const d of ['node_modules', 'ios-app']) if (!existsSync(join(out, d))) symlinkSync(join(root, d), join(out, d));
 execFileSync(process.execPath, [join(out, 'scripts/single-file.mjs')], { cwd: root, stdio: 'inherit' });
 rmSync(join(out, 'dist/assets'), { recursive: true, force: true });

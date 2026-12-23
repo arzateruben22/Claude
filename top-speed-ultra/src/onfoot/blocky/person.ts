@@ -19,7 +19,7 @@ import { capeOf } from '../../ultra/wardrobe/tide';
 import { layout, blockyRig, buildFigure, eyePoint, inSuit, HAND_GROW, Uniform } from './figure';
 import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 import { MOUTH_V } from './sculpt-skin';
-import { handed, HandRig } from './figure-hands';
+import { handed, handsOnThighs, HandRig } from './figure-hands';
 
 /** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
 export function atlasSpecs() {
@@ -134,6 +134,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     update(dt) {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
+      if (hands && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.5, up: y.legD * 0.5 + 0.055, out: 0.045, dip: 0.46 });
       hands?.pose('L', anim.seated > 0.6 ? 'lap' : 'rest'); hands?.pose('R', anim.seated > 0.6 ? 'lap' : 'rest'); hands?.update(dt);
       face(dt);
       cloth?.tick(dt, group.position, anim.transit ? 1 : anim.seated, anim.seated);
