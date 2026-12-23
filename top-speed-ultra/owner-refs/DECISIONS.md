@@ -2264,6 +2264,18 @@ Autopilot's points), so those stay open and nothing waiting on them is merged.
 "So what's left and also provide me pictures you asked me to prove etc". Sent: Luna's sheet and the live neon Anaheim. The loop
 track's pictures are asked for from its chat. No approval given yet.
 
+## 2026-12-23, 5:40 AM PT: Luna yes, neon Anaheim yes, realistic hands for Luna and Chad, the stadium and sign go in
+
+"Add in the stadium and latest sign work. Yes Luna looks good let's just give her more realistic hands like we had in the first
+versions, and apply that to Chad as well too. And yes neon Anaheim looks good."
+
+- **Neon Anaheim's look: approved** (as live in v102 to v104).
+- **Luna: approved**, after more realistic hands "like we had in the first versions". She was asked about with the Epic odds going
+  from 2.25 % to 1.8 % each (the Tempesta included) and 675 gems directly.
+- **Chad gets the same realistic hands.**
+- **ChatGPT's stadium and big sign work (PR #63) goes in**, after our own check and tests.
+- Still open: the loop track's pictures (not shown here yet) and whether Autopilot's points count toward the best score.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
