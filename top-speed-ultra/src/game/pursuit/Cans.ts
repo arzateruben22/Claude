@@ -72,6 +72,13 @@ export class Cans {
     if (o < 1) return false;
     return o >= N.clear || Math.max(lane > 0 ? open(T, p, lane - 1, s - 12, eta, fast) : 0, lane < p.lanes - 1 ? open(T, p, lane + 1, s - 12, eta, fast) : 0) >= N.clear;
   }
+  // how much a spot is worth less for the bends in the road it fires you along at `v` m/s: nothing on a straight or an easy
+  // sweep, `bendCost` for each m/s2 over `bendG` that the tightest of it asks of the tyres (a spot is still found on a winding road)
+  private bend(p: Path, s: number, v: number) {
+    const N = CHASE.nitro, to = Math.min(p.len, s + v * N.burn); let k = 0;
+    for (let a = s + 40; a <= to; a += 40) { const h = p.heading(a) - p.heading(a - 40); k = Math.max(k, Math.abs(Math.atan2(Math.sin(h), Math.cos(h))) / 40); }
+    return Math.max(0, v * v * k - N.bendG) * N.bendCost;
+  }
   // one a car has moved into, or will be in as you get there, goes out; so does one the road has closed behind: police
   // hardware in its lane, or no open road after it any more (not in the last second: then it is yours to judge)
   private recheck(t: number, v: PlayerView, T: Traffic, closed: Closed) {
@@ -93,6 +100,7 @@ export class Cans {
       const s = s0 + k * 24, eta = eta0 + (k * 24) / sp;
       if (s < 80 || s > p.end - 420 || s < v.s + 90 || roads.byJunction(p, s)) continue;
       const shut = this.shut(closed, eta), past = closed(eta - 2.5, eta - 0.1);
+      const bend = this.bend(p, s, sp + CHASE.nitro.fast);
       for (let lane = 0; lane < p.lanes; lane++) {
         if ((shut & (1 << lane)) || (by >= 0 && Math.abs(lane - by) !== 1)) continue;
         // not under a strip, and not so close behind one that the spikes come first
@@ -109,6 +117,7 @@ export class Cans {
         if (truck) { score += 3; why = 'truck'; } else if (near) { score += near > 1 ? 2.6 : 1.4; why = 'gap'; }
         if (before < 80) { score += 3.2; why = 'strip'; }
         if (past) { score += 2.4; if (why === 'open') why = 'block'; }
+        score -= bend;
         if (score > best && !roads.onOtherRoad(p, p.at(s, p.laneCenter(lane), SPOT), net)) { best = score; this.fs = s; this.fl = lane; this.fd = why; }
       }
     }

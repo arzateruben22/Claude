@@ -308,6 +308,14 @@ await check('spikes: a strip bites only the lanes it lies across, only on the gr
   expect(M.stripAhead(10) === C.spikes.ahead[0] && M.stripAhead(200) === C.spikes.ahead[1] && near(M.stripAhead(65), 65 * C.spikes.lead, 1e-9), 'how far ahead a strip goes down');
   return `a strip bites from ${0.4} m of the car over it; ${C.spikes.immune} s of new rubber after`;
 });
+await check('the Busted meter: just under the pace with a unit on you it ends a run in about 3 s at every heat under 4, never slower; the pace is never over the floor; a beginner who hides is warned three times before a strip may end it, at Heat 5 once', () => {
+  const secs = [1, 2, 3, 4, 5].map((h) => 3 / C.bust[h]);
+  expect(secs.slice(0, 3).every((t) => t <= 3.4 && t >= 2.6) && secs[3] <= 3 && secs[4] <= 3, `s to a bust: ${secs.map(f2)}`);
+  expect(M.PACE_MPH === C.pace && C.pace.every((v, h) => !h || v <= 100) && Math.max(...C.pace) <= M.FLOOR_MPH[5], `the pace ${C.pace}`);
+  const at = (h) => { const X = quietRun({ v: 40, lane: 0, heat: h, rules: { spikes: true } }); let n = 0; for (; n < 9 && !X.caught; n++) { X.setHeat(h); X.tyres.reset(); X.strips.lay(g.path, g.phys.s + 12, 1, false, false, 'hide', g.view(), X.t); const hits = X.tyres.hits; run(1.2, () => laneD(0), 40, () => X.tyres.hits > hits); X.bar.set(h); } return n; };
+  const n = [1, 2, 3, 4, 5].map(at); expect(n.join() === C.spikes.again.slice(1).join(), `the strip that may end it, by heat: ${n} (the table: ${C.spikes.again.slice(1)})`);
+  return `${secs.map(f1).join(' / ')} s; pace ${C.pace.slice(1).join('/')} mph; the strip that may end it: ${n.join('/')}`;
+});
 await check('the rims put no power down: whatever an engine pulls (to 2.2 g), a car is at its share of the speed within the 4 s and stays there; on Anaheim\'s streets too', () => {
   const out = [];
   for (const pull of [0, 5, 10, 16, 22]) for (const [v, top, share] of [[71, 114, C.spikes.top], [31, C.street.spikes.mph / MPH, 1]]) {
@@ -359,7 +367,7 @@ await check('hiding pays nothing: after the first strip for it, 3 s in the far l
   return `0 points and no clock while hiding, both back once out of it`;
 });
 await check('hiding costs more each time: every repeat leaves you longer on the rims and slower, and from the second a unit within 120 m is on you', () => {
-  const X = quietRun({ heat: 2, v: 50, lane: 0 }), A = C.spikes, out = [];
+  const X = quietRun({ heat: 5, v: 50, lane: 0 }), A = C.spikes, out = [];
   for (let n = 1; n <= 6; n++) {
     X.tyres.reset(); X.tyres.immune = 0; const v = g.phys.vx; X.strips.lay(g.path, g.phys.s + 20, 1, true, false, 'hide', g.view(), X.t);
     let flat = 0, cap = 0, on = 0; run(1, () => laneD(0), 50, () => { if (X.tyres.flat > flat) { flat = X.tyres.flat; cap = X.tyres.cap; on = X.onYou(25); } });
@@ -439,6 +447,13 @@ await check('nitro feeds the heat bar; with the tyres gone it does not fire; the
   expect(Y.cans.stats.taken === 1 && Y.burn.taken === 0 && Y.burn.left === 0, `on the rims: burn ${Y.burn.left}`);
   expect(Object.keys(M.ABILITIES).length === 3, `items: ${Object.keys(M.ABILITIES)}`);
   return `+${f2(X.bar.bar - b0)} of a heat; items in hand: ${Object.values(M.ABILITIES).map((a) => a.name).join(', ')}`;
+});
+await check('nitro: a straight is chosen before a bend: the push does not fire you into one you cannot hold', () => {
+  const m = g.net.mains.find((p) => p.label === 'I-405 North'), X = new M.Cans(), v = 60 + C.nitro.fast; let easy = 0, tight = 0;
+  for (let s = 400; s < m.len - 800; s += 200) { let k = 0; for (let a = s + 40; a <= s + v * C.nitro.burn; a += 40) { const dh = m.heading(a) - m.heading(a - 40); k = Math.max(k, Math.abs(Math.atan2(Math.sin(dh), Math.cos(dh))) / 40); }
+    const cost = X.bend(m, s, v), g2 = v * v * k; if (g2 < C.nitro.bendG) { easy++; expect(cost === 0, `an easy road (${f1(g2)} m/s2) costs ${f2(cost)}`); } else if (g2 > C.nitro.bendG + 4) { tight++; expect(cost > 3, `a bend of ${f1(g2)} m/s2 costs only ${f2(cost)}`); } }
+  expect(easy > 20 && tight > 20, `${easy} easy, ${tight} tight`);
+  return `${easy} easy stretches cost nothing; ${tight} bends cost more than the best dare is worth`;
 });
 await check('nitro: one comes along every 12 to 16 s, never on a spot a car will be on, and one a car moves onto goes out', () => {
   const X = quietRun({ seed: 11, v: 50, lane: 2, density: { perKmLane: 5, bold: 0.04, speed: 1 }, rules: { nitro: true } });
