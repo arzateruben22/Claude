@@ -27,13 +27,12 @@ test's strict 3 s bar passes one run of eight, because masts, the signal arm and
 lift it (not done; the one repair round is spent): a taller or closer-to-the-kerb blade, or moving the two
 street-light masts east of the corner. The owner sees pictures before it goes live. No live link updated, no PR.
 
-**Second pass asked for by the main chat (2026-12-22 ~5:25 PM PT), for the update after tonight; Wednesday is fine.**
-Goal: 3 s on the strict measure in the chase view, each heading and lane (the seat view heading west waits for the
-neon HUD). Do: move the two street-light masts and the palms that cross the blade (the street stays lit and
-`schefller-road-light` keeps passing); bring the blade out or up as far as clearance allows; in Retro fill the
-letters solid, white or cream (by day at 50 m they read as thin red outlines on red). Then the same checks, one
-fresh review, before and after pictures. Start in a fresh chat from this entry; first merge
-`claude/v99-2026-12-22` once the main chat has updated it.
+**Second pass: done 2026-12-22 ~9:30 PM PT (c6496e8b and the docs commit after it), waiting to be joined.**
+Results in `PROJECT_OC_PROGRESS.md`. Three of four chase runs meet 3 s strict; east inner chase 2.6 s. Open, for
+whoever picks it up: (1) the seat view heading west reads neither sign (windscreen header and the neon score box):
+a HUD matter, or a low kerb sign the owner would have to approve; (2) the owner has not seen the taller blade or the
+palm-less kerb: pictures `control/onfoot/schefller-car-view-2026-12-22/08-*`; (3) the artifact is over 16.78 MB on
+the streets branch with or without this work.
 
 ## The Schefller from the car · December 22, 2026 · ~4:30 PM PT · built, waiting to be joined
 
