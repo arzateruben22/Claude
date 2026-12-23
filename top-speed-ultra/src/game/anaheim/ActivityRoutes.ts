@@ -20,17 +20,17 @@ export const ACTIVITY_ROUTES: ActivityRoute[] = [
   {
     id:'harbor', kind:'sprint', name:'Harbor Rush', metres:976,
     points:[
-      gate('Katella Ave',-7891.26,-9247.10,-3.1387),
-      gate('Harbor Blvd north',-7892.75,-9657.70,3.1500),
-      gate('Manchester Ave',-7891.72,-10222.90,3.1187),
+      gate('Katella Ave',-7891.255,-9247.100,-3.1387),
+      gate('Harbor Blvd north',-7892.748,-9657.700,3.1500),
+      gate('Manchester Ave',-7891.720,-10222.900,3.1187),
     ],
   },
   {
     id:'katella', kind:'sprint', name:'Katella Bend', metres:577,
     points:[
-      gate('State College Blvd',-5450.40,-9207.29,1.5850),
-      gate('Katella Ave east',-5151.98,-9284.94,2.2546),
-      gate('Howell Ave',-4953.52,-9453.19,2.1518),
+      gate('State College Blvd',-5450.400,-9207.285,1.5850),
+      gate('Katella Ave east',-5151.980,-9284.940,2.2546),
+      gate('Howell Ave',-4953.519,-9453.189,2.1518),
     ],
   },
   {
@@ -38,38 +38,38 @@ export const ACTIVITY_ROUTES: ActivityRoute[] = [
     // westbound and follow the one-way Anaheim Way approach to its door.
     id:'valet', kind:'delivery', name:'Claudina Valet', metres:2079,
     points:[
-      gate(LOT57_NAME,-5102.95,-8324.83,-1.5708),
-      gate(`${LOT57_NAME} exit`,-5157.73,-8319.70,-1.6137),
-      gate('Right · Dupont Dr',-5160.53,-8366.12,-3.1311),
-      gate('Left · Orangewood',-5180.53,-8423.47,-2.3411),
-      gate('Cross State College',-5481.27,-8421.77,-1.5847),
-      gate('Right · Anaheim Way',-5938.25,-8445.83,-2.4214),
-      gate('Stay on Anaheim Way',-6238.98,-8802.65,-2.6032),
-      gate('Right · Claudina Way',-6601.32,-9276.34,-2.8789),
-      gate(BAR_NAME,-6593.60,-9335.81,-3.0473),
+      gate(LOT57_NAME,-5102.950,-8324.800,-1.5708),
+      gate(`${LOT57_NAME} exit`,-5157.745,-8319.669,-1.6137),
+      gate('Right · Dupont Dr',-5160.563,-8366.120,-3.1311),
+      gate('Left · Orangewood',-5180.548,-8423.451,-2.3411),
+      gate('Cross State College',-5481.270,-8421.736,-1.5847),
+      gate('Right · Anaheim Way',-5938.274,-8445.809,-2.4214),
+      gate('Stay on Anaheim Way',-6239.004,-8802.636,-2.6032),
+      gate('Right · Claudina Way',-6601.321,-9276.340,-2.8789),
+      gate(BAR_NAME,-6593.596,-9335.810,-3.0473),
     ],
   },
   {
     id:'photo-resort', kind:'photo', name:'Resort Palms', metres:180,
     points:[
-      gate('Resort approach',-7608.71,-9625.09,-1.5644),
-      gate('Palm median',-7788.70,-9624.63,-1.5695),
+      gate('Resort approach',-7608.710,-9625.062,-1.5644),
+      gate('Palm median',-7788.700,-9624.598,-1.5695),
     ],
     photoLook:{x:-7959.2,z:-9650.1},
   },
   {
     id:'photo-stadium', kind:'photo', name:'Stadium Skyline', metres:190,
     points:[
-      gate('Gene Autry Way',-5727.80,-8812.40,1.5686),
-      gate('Stadium view',-5537.79,-8812.38,1.5747),
+      gate('Gene Autry Way',-5727.800,-8812.430,1.5686),
+      gate('Stadium view',-5537.790,-8812.411,1.5747),
     ],
     photoLook:{x:-4866.85,z:-8874.55},
   },
   {
     id:'photo-claudina', kind:'photo', name:'Cantina Lights', metres:134,
     points:[
-      gate('Claudina Way',-6599.32,-9524.28,0.0118),
-      gate(BAR_NAME,-6597.77,-9390.29,0.0125),
+      gate('Claudina Way',-6599.290,-9524.280,0.0118),
+      gate(BAR_NAME,-6597.738,-9390.290,0.0125),
     ],
     photoLook:{x:-6616,z:-9343},
   },

@@ -39,6 +39,8 @@ const smooth = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c 
 // The pose helpers, hoisted out of apply() so a frame makes no closures and no quaternions: apply() sets the person's
 // bones, the clip's weight and the rig's arm angle here first.
 let cB: Bones = {}, cK = 0, cA = 0;
+/** a venue has gone: let go of the last person posed */
+export const dropPose = () => { cB = {}; };
 /** blend a bone toward a rotation */
 function set(bn: BoneKey, q: THREE.Quaternion, w = cK) { const b = cB[bn]; if (b) b.quaternion.slerp(q, w); }
 /** turn a bone by an angle about an axis, scaled by the weight */

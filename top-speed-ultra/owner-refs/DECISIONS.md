@@ -2219,6 +2219,35 @@ Owner's words: "1.) yes it starts 2.) yes".
 2. Yes to a tall sign that sticks out from the wall at The Schefller's corner, so drivers can read it from far away. It changes the front of the
    building. The existing wall sign stays. Built by the Fable chat (outside of The Schefller), pictures to the owner before it goes live.
 
+## Standing go for the next update, v99 (2026-12-22, 4:39 PM PT)
+
+Owner's words: "push the next update live once it passes". So v99 goes on both links as soon as its checks pass. Pictures of the neon HUD and menus, Luna and
+The Schefller's corner sign still go to the owner, but the update doesn't wait for an answer to them. Store stays in test mode; online play stays off.
+
+## The new streets: split the work, live as soon as they pass (2026-12-22, 5:32 PM PT)
+
+Owner's words: "Have the new streets been added like having 4 lanes and la Palma etc ?", then "Okay split the work to speed that up as well too and push it live
+asap!!". So ChatGPT's ten streets (La Palma, Euclid and Brookhurst new) go live as soon as they pass, split over several chats. Lane counts stay as decided on
+2026-12-21 (real counts, 4 only where the real street has it); the new streets' counts are estimates, and the owner was asked to name any real 4-lane stretch.
+
+## Go for the new streets (2026-12-22, 5:38 PM PT)
+
+Owner's words: "push the streets live once they pass". So the ten streets go on both links as soon as their checks pass, after tonight's update, without
+asking again. ChatGPT's Vega & Vinnie's lot and the Studio house share that branch and go with them if they pass too.
+
+## Send the link when v99 is up (2026-12-22, 6:05 PM PT)
+
+Owner's words: "send me the live link once it's up". Also, as the neon chat reports it, the owner looked at the neon pictures there and said "Yes looks good".
+
+
+## v99 went live under the standing go (2026-12-22, 7:47 PM PT)
+
+"push the next update live once it passes": it passed, both links updated, link sent as asked.
+
+
+## v100, the streets, went live under the standing go (2026-12-22, 8:30 PM PT)
+
+"push the streets live once they pass" and "send me the live link once it's up": live on both links, link sent, the known misses told.
 
 ## Open (the owner decides)
 - The 1,200 membership price.

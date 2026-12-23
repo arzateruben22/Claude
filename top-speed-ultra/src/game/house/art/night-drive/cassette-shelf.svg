@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="nd-cassette-shelf-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A1240"/><stop offset="1" stop-color="#07091A"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#nd-cassette-shelf-bg)"/>
+<rect y="172" width="240" height="68" fill="#04050F" opacity=".3"/>
+<path d="M0 172.5h240" stroke="#5CF2FF" stroke-opacity=".18"/>
+<ellipse cx="120" cy="192" rx="72" ry="8" fill="#04050F" opacity=".35"/>
+<g stroke="#04050F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="58" y="80" width="124" height="108" rx="4" fill="#3A2F78"/>
+<path d="M60 184V83h120" fill="none" stroke="#5546A0" stroke-width="3"/>
+<path d="M66 88h108v42H66zM66 136h108v42H66z" fill="#140F34"/>
+<path d="M70 92h10v38H70z" fill="#FF5CC8"/><path d="M81 92h10v38H81z" fill="#5CF2FF"/><path d="M92 92h10v38H92z" fill="#E6E2F2"/><path d="M103 92h10v38h-10z" fill="#FFD36B"/><path d="M114 92h10v38h-10z" fill="#FF5CC8"/><path d="M125 92h10v38h-10z" fill="#8A7CE0"/><path d="M136 92h10v38h-10z" fill="#5CF2FF"/>
+<path d="M150 98l10-4 12 34-10 4z" fill="#E6E2F2"/>
+<path d="M70 140h10v38H70z" fill="#8A7CE0"/><path d="M81 140h10v38H81z" fill="#E6E2F2"/><path d="M92 140h10v38H92z" fill="#FF5CC8"/><path d="M103 140h10v38h-10z" fill="#5CF2FF"/><path d="M114 140h10v38h-10z" fill="#FFD36B"/><path d="M125 140h10v38h-10z" fill="#E6E2F2"/><path d="M136 140h10v38h-10z" fill="#FF5CC8"/><path d="M147 140h10v38h-10z" fill="#8A7CE0"/><path d="M158 140h10v38h-10z" fill="#5CF2FF"/>
+<path d="M70 104h98M70 152h98" stroke="#04050F" stroke-opacity=".45" stroke-width="3"/>
+<path d="M66 88h108" stroke="#04050F" stroke-opacity=".5" stroke-width="5"/>
+<path d="M66 136h108" stroke="#04050F" stroke-opacity=".5" stroke-width="5"/>
+<path d="M62 188h10v4H62zM168 188h10v4h-10z" fill="#2A2260"/>
+<g transform="rotate(-6 112 56)">
+<rect x="76" y="34" width="76" height="48" rx="4" fill="#E6E2F2"/>
+<path d="M146 36h4v44h-4z" fill="#B8B2D0" stroke="none"/>
+<rect x="82" y="40" width="64" height="22" rx="2" fill="#FF5CC8"/>
+<rect x="94" y="46" width="40" height="12" rx="6" fill="#140F34"/>
+<circle cx="102" cy="52" r="4" fill="#E6E2F2"/><circle cx="126" cy="52" r="4" fill="#E6E2F2"/>
+<path d="M88 82l6-12h40l6 12" fill="#B8B2D0"/>
+<path d="M84 66h60" stroke="#5CF2FF" stroke-width="2.5"/>
+</g>
+</g>
+</svg>

@@ -135,6 +135,24 @@ if (only.includes('core')) {
   check('core: walk-by hello at most once a guest a visit, at most one every 20 s', a1 && !a2 && !a3 && a4, JSON.stringify([a1, a2, a3, a4]));
   const ls = Array.from({ length: 8 }, () => H.line());
   check('core: hello lines are the brief\'s greetings, none of the last three again', ls.every((l) => GREETS.includes(l)) && ls.every((l, i) => !ls.slice(Math.max(0, i - 3), i).includes(l)), ls.join(' | '));
+  // Reproduce unequal walks independent of which guests the rendered room picks.
+  // At 1.25 m/s a guest 2.67 m away got a new errand before her friend 12.09 m
+  // away returned. Exercise the real bar release, including its activity timer.
+  const barOut = resolve(root, 'tests/out/onfoot/fan-return.mjs');
+  await build({ entryPoints: [resolve(root, 'src/onfoot/venues/sportsbar/crowd.ts')], bundle: true, format: 'esm',
+    platform: 'node', outfile: barOut, loader: { '.glb': 'dataurl', '.webp': 'dataurl' }, define: { 'import.meta.env': '{}' } });
+  const { Crowd } = await import(pathToFileURL(barOut).href);
+  const slot = {id:'floor', x:2.67, z:0, face:[0,1]};
+  const crowd = Object.assign(Object.create(Crowd.prototype), {
+    life:{T:10, ctxRef:{grid:{height:()=>0}, F:{yawFromFrame:()=>0}}},
+    slots:new Map([[slot.id,slot]]), sees:new Map(),
+  });
+  const first = {fan:'walk', slot:slot.id, x:0, z:0};
+  crowd.fanOff(first);
+  const pause = first.decideAt - crowd.T;
+  check('core: the first fan back settles at her spot while the rest walk back, then resumes normal decisions',
+    first.x === slot.x && first.z === slot.z && !first.fan && first.act?.continuous && first.act.action === 'stand' &&
+    pause > (12.09 - 2.67) / 1.25 && pause <= 20, 'time to next decision: ' + pause + ' s');
   void BYES;
 }
 

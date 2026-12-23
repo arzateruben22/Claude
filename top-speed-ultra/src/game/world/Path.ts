@@ -35,8 +35,9 @@ export class Path {
   minX = 0; maxX = 0; minZ = 0; maxZ = 0;
 
   constructor(readonly id: number, readonly kind: 'm' | 'l', readonly lanes: number, ctrl: Float64Array,
-    readonly route: string | null = null, readonly dir: string | null = null, readonly name: string | null = null, readonly conn = false) {
-    const half = lanes * LANE_W / 2;
+    readonly route: string | null = null, readonly dir: string | null = null, readonly name: string | null = null, readonly conn = false,
+    readonly laneWidth = LANE_W, pin?: { x: number; z: number; s: number }) {
+    const half = lanes * laneWidth / 2;
     this.edgeL = -half; this.edgeR = half;
     const shL = kind === 'm' ? (lanes >= 4 ? 2.4 : 1.5) : 1.2, shR = kind === 'm' ? 3.0 : 2.4;
     this.paveL = -half - shL; this.paveR = half + shR;
@@ -91,6 +92,20 @@ export class Path {
       this.zs[i] = dense[j * 3 + 1] + (dense[j * 3 + 4] - dense[j * 3 + 1]) * f;
       this.ys[i] = dense[j * 3 + 2] + (dense[j * 3 + 5] - dense[j * 3 + 2]) * f;
     }
+    // A simplified spline can miss an interior street connector by half a
+    // metre. Translate both samples spanning the cut equally, then ease back
+    // to the original line within 16 m. Preserve all stations and elevations.
+    if (pin) {
+      const { x, z } = this.sample(pin.s), dx = pin.x - x, dz = pin.z - z;
+      const start = Math.ceil((pin.s - 16) / STEP), end = Math.floor((pin.s + 16) / STEP);
+      if (start <= 0 || end >= n - 1 || Math.hypot(dx, dz) > 0.53) throw Error('Invalid street connector on ramp ' + id);
+      for (let i = start; i <= end; i++) {
+        const t = clamp((Math.abs(i * STEP - pin.s) - 4) / 12, 0, 1);
+        const weight = 1 - t * t * (3 - 2 * t);
+        this.xs[i] += weight * dx;
+        this.zs[i] += weight * dz;
+      }
+    }
     // heading (unwrapped so it interpolates), curvature and grade
     let prevH = 0;
     for (let i = 0; i < n; i++) {
@@ -111,8 +126,8 @@ export class Path {
   }
 
   get main() { return this.kind === 'm'; }
-  laneCenter(i: number) { return this.edgeL + LANE_W * (i + 0.5); }
-  laneOf(d: number) { return clamp(Math.floor((d - this.edgeL) / LANE_W), 0, this.lanes - 1); }
+  laneCenter(i: number) { return this.edgeL + this.laneWidth * (i + 0.5); }
+  laneOf(d: number) { return clamp(Math.floor((d - this.edgeL) / this.laneWidth), 0, this.lanes - 1); }
   // the rightmost lanes: where trucks keep to
   truckLane(i: number) { return i >= this.lanes - 2; }
 

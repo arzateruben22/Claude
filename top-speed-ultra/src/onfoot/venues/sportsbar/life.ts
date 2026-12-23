@@ -1888,6 +1888,12 @@ export class BarLife {
       seed(n: number) { return self.crowd.seed(n); },
       /** seats walk-ins in a zone ('outside': the patio and the front walk) until n live people are there */
       crowdAt(zone: string, n: number) { return self.crowd.crowdAt(zone, n); },
+      /** Fill the open room for a frozen budget pose, including bodies and draw modes. */
+      crowdAtCap() {
+        self.crowd.settle(false, true);
+        self.crowd.buildAll();
+        self.crowd.frame(0, self.ctx.visState(), self.ctx.avatarDrawn());
+      },
       /** the build log since a frame: each frame's check and build, each build's person, level, quality, reason, start,
        *  duration and frame; the load and the switches marked */
       builds(since = 0) { return self.crowd.sched.report(since); },

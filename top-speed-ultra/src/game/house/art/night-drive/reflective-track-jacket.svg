@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="nd-reflective-track-jacket-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A1240"/><stop offset="1" stop-color="#07091A"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#nd-reflective-track-jacket-bg)"/>
+<rect y="172" width="240" height="68" fill="#04050F" opacity=".3"/>
+<path d="M0 172.5h240" stroke="#5CF2FF" stroke-opacity=".18"/>
+<ellipse cx="120" cy="198" rx="62" ry="8" fill="#04050F" opacity=".35"/>
+<g stroke="#04050F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M120 60V38q0-12 11-12q10 0 10 9" fill="none" stroke-width="7"/>
+<path d="M120 60V38q0-12 11-12q10 0 10 9" fill="none" stroke="#B8B2D0" stroke-width="3.5"/>
+<path d="M98 64h44l34 12-6 104H70l-6-104z" fill="#3E3888"/>
+<path d="M142 65l33 12-6 102h-22z" fill="#2C2766" stroke="none"/>
+<path d="M64 76q-12 8-14 28l-6 68h24l6-66z" fill="#3E3888"/>
+<path d="M176 76q12 8 14 28l6 68h-24l-6-66z" fill="#2C2766"/>
+<path d="M56 86l-8 84M62 88l-6 82M184 86l8 84M178 88l6 82" fill="none" stroke="#E6F4FF" stroke-width="3.5"/>
+<path d="M58 96l-4 40M186 100l3 30" fill="none" stroke="#5CF2FF" stroke-width="1.5"/>
+<path d="M66 106l54 14 54-14v10l-54 14-54-14z" fill="#E6F4FF"/>
+<path d="M120 120l54-14v10l-54 14z" fill="#B9CCE0" stroke="none"/>
+<path d="M70 109l40 10" stroke="#5CF2FF" stroke-width="1.5"/>
+<path d="M44 166h24v10H44zM172 166h24v10h-24zM70 170h100v10H70z" fill="#FF5CC8"/>
+<path d="M120 64v116" fill="none" stroke="#FF5CC8" stroke-width="3"/>
+<path d="M98 62q4 8 22 10q18-2 22-10l-2-10q-20 8-40 0z" fill="#3E3888"/>
+<path d="M98 54q22 8 44 0" fill="none" stroke="#FF5CC8" stroke-width="2.5"/>
+<rect x="116" y="76" width="8" height="12" rx="2" fill="#FFC2EC"/>
+</g>
+</svg>
