@@ -2273,7 +2273,11 @@ versions, and apply that to Chad as well too. And yes neon Anaheim looks good."
 - **Luna: approved**, after more realistic hands "like we had in the first versions". She was asked about with the Epic odds going
   from 2.25 % to 1.8 % each (the Tempesta included) and 675 gems directly.
 - **Chad gets the same realistic hands.**
-- **ChatGPT's stadium and big sign work (PR #63) goes in**, after our own check and tests.
+- **ChatGPT's stadium and big sign work goes in: checked the same hour, it is already in.** Every commit of PR #63 (40af3faea) is in
+  `claude/pursuit-one` and so in the live game; no codex branch for the sign or stadium holds anything newer. The main chat had
+  wrongly told the owner it was not added. GitHub still lists the PR as open.
+- "The first versions" of the hands is read as the realistic driver hands before the blocky ones of Dec 6
+  (`images/scarlatta-seat-2026-12-01/preview-v41-seat-hands-in-the-wheel.png`). A picture goes to the owner first.
 - Still open: the loop track's pictures (not shown here yet) and whether Autopilot's points count toward the best score.
 
 ## Open (the owner decides)
