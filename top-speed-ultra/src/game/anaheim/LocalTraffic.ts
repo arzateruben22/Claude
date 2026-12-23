@@ -382,7 +382,10 @@ export class LocalTraffic {
   // if it takes that. Asked each tenth of a second; returns the pace it may go forward at.
   private giveWay(c:TrafficCar, driver:Driver, cars:TrafficCar[], x:number, z:number, you:{psi:number;vx:number}, target:number) {
     const sn=Math.sin(c.path.heading(c.s)), cs=Math.cos(c.path.heading(c.s)), dx=x-c.x, dz=z-c.z;
-    const ahead=sn*dx+cs*dz, across=dz*sn-dx*cs, long=c.cls===SHUTTLE ? 1.6 : 0;
+    const ahead=sn*dx+cs*dz, long=c.cls===SHUTTLE ? 1.6 : 0;
+    // (across the road you both stand on, not a straight line from its nose: on a bend that came out half a metre short,
+    // and it drove up to your bumper and backed off again for ever)
+    const at=driver.crossing ? undefined : c.path.project(x,z,c.s), across=at && at.s>0 && at.s<c.path.len ? at.d-c.d : dz*sn-dx*cs;
     // (how much of the road you take up, across it and along it: you may stand at an angle)
     const co=Math.abs(sn*Math.sin(you.psi)+cs*Math.cos(you.psi)), si=Math.sqrt(1-Math.min(1,co*co)), wide=2.3*si+co, deep=2.3*co+si;
     const met=ahead>0 && ahead<9+long && Math.abs(across)<wide+1.2 && sn*Math.sin(you.psi)+cs*Math.cos(you.psi)<-0.2 && Math.abs(you.vx)<1.7;
