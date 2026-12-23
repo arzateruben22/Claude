@@ -134,7 +134,7 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | Ultra freeze fix (v96.1) | `claude/ultra-freeze-2026-12-21` | `owner-refs/bugs/2026-12-21-ultra-freeze/` | In review, then repair and release |
 | Stadium, R sign, outside | `claude/schefller-2026-12-21` | `owner-refs/images/schefller-target-2026-12-22/` | ChatGPT is building it (the owner pasted the prompt, ~9:15 AM PT): `codex-prompts/stadium-sign-2026-12-22.md`, branch `codex/stadium-sign-2026-12-22` |
 | The Schefller inside and roof | `claude/schefller-inside-2026-12-22` | `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` | Being built |
-| Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | @@STATE@@ |
+| Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Ready to go in (v98 at ab0f1cf3 is merged in). Results and the known failures: PROGRESS, 2026-12-22. Left: the garage's neon plaza, the Collection tab, sharper garage pictures, `@capacitor/screen-orientation@8.0.3` in the iPhone app, a try on a real phone |
 | Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Being built; pictures to the owner before merging |
 | Chad take 4, then Kate | `claude/chad-hair-2026-12-21` | `owner-refs/images/chad-look-2026-12-21/` | Chad in final checks; Kate next |
 | Cops and Robbers, first person | `claude/cops-robbers-2026-12-21` | `owner-refs/briefs/cops-robbers-pov-2026-12-21.md` | Finished, reviewed, repaired (2026-12-22 ~12 PM PT): ready to merge. Results in PROGRESS; `anaheim-park` timing and two `ultra-loss` cases fail without it too |
