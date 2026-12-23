@@ -2191,6 +2191,14 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   Kate, Leila and Chadaline (hidden, not in the picker), never on Jordy, Danny, Tyrone or Chad, who wear Classic. A Muse already saved on one of the men becomes Classic; he keeps the
   outfit. The same rule holds for any new outfit with a Muse fit.
 
+## Test page works on the owner's iPhone; tall corner sign for The Schefller (2026-12-22, 4:21 PM PT)
+
+Owner's words: "1.) yes it starts 2.) yes".
+1. The private test page (the game as three files: index.html, game.js, parts.js) loads and starts a drive on the owner's iPhone. So updates too big
+   for the one-file page (16.78 MB) can go live as three files. Long play and Ultra on that page: not reported.
+2. Yes to a tall sign that sticks out from the wall at The Schefller's corner, so drivers can read it from far away. It changes the front of the
+   building. The existing wall sign stays. Built by the Fable chat (outside of The Schefller), pictures to the owner before it goes live.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
