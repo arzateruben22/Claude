@@ -2331,6 +2331,10 @@ rendering it". So the look is liked and the work goes on; it still gets shown fi
 Owner, verbatim, to "realistic hands on every driver, or only on Luna and Chad?": "No just Chad and Luna to make the dlc or purchases feel more
 exclusive". Every other driver keeps the blocky hands, in every car. It is looks only, never speed.
 
+## 2026-12-23, ~1:15 PM PT: Rewards: Pass, Cases and Wallet more aesthetic and organized
+Owner, verbatim, with five iPhone screenshots of v109 (`owner-refs/images/rewards-2026-12-23/pass-cases-wallet-before.jpg`): "Maker these more aesthetic
+and organized and insert icons / badges where best fit".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
