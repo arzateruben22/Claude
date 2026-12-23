@@ -217,7 +217,7 @@ try {
   });
   await check('with no number: TEST on both (owner mode); the standard car earned on Founders\' Road has no emblem, on its card or its wheel', async () => {
     const { p, ctx } = await open(null, true); await p.locator('.mp-carline').click(); await p.waitForSelector('.gcell[data-car="oc-hyper"] .fe-crest canvas'); await p.waitForTimeout(500); const t = await card(p);
-    await p.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click(); await p.waitForSelector('.mp-carline');
+    await p.locator('.nx-t [data-tab="race"]').click(); await p.waitForSelector('.mp-carline');
     await p.evaluate(() => { const g = window.__game, pr = g.progress; g.updateSettings({ ...g.settings, owner: false }); pr.s.hyper.earnedAt = Date.now(); pr.save?.(); g.profile.setEarnedCars(pr.earnedCars()); g.profile.p.car = 'oc-hyper'; g.applyCarChoice(); });
     await p.locator('.mp-carline').click(); await p.waitForSelector('.gcell[data-car="oc-hyper"]'); await p.waitForTimeout(500); const s = await card(p); await ctx.close();
     expect(t.crest === 'test' && t.plate === 'No. 0000 · TEST' && t.wheel === null && t.text === 'No. 0000 · TEST' && t.parts === 2, JSON.stringify(t)); expect(s.car === 'oc-hyper' && s.ed === 'standard' && s.crest === null && s.wheel === 'none' && s.parts === 0, JSON.stringify(s));

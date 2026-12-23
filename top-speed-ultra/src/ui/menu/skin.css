@@ -109,6 +109,8 @@ html .overlay.store :is(.store-founder, .store-item, .store-account, .store-lock
 html .overlay.store .store-founder:not(#_)::before { border-radius: 16px; }
 html .overlay.store .store-founder h3:not(#_) { font-weight: 700; font-size: 28px; }
 html .overlay.store.store-sheet:not(#_) { z-index: 40; }
+/* (over the Ultra sheet, 45, when Buy was tapped there: ultra.css asks for the same, but the line above outranks it) */
+html .overlay.ultra-ov + .overlay.store.store-sheet:not(#_) { z-index: 46; }
 html .overlay.center:not(.menu):not(.store):not(.ur-layer):not(.loading-screen):not(#_) .btn.pause-resume { letter-spacing: 0.04em; }
 
 @media (orientation: landscape), (min-width: 900px) {

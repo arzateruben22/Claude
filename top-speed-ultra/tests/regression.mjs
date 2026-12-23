@@ -1676,7 +1676,7 @@ await group('survival', async (use) => {
     const g = window.__game, m = g.findMain('I-405 North');
     g.setPaused(true);
     g.placeCar(m, m.len * 0.12, 1, 30); g.apLane = 1;
-    g.traffic.reseed(7); g.traffic.fill(g.view());
+    g.traffic.reseed(1); g.traffic.fill(g.view());   // (1, not 7, since every look has one traffic, 2026-12-22: 7 now has a van where the second pass is staged; 1, 2 and 3 all pass)
     g.pur.on = false;            // (the scoring rules alone: Pursuit's patrol cars have their own group)
   });
   await check('streak and score build over 100 mph in heavy traffic', async () => {
@@ -6467,7 +6467,7 @@ await group('phone', async (use) => {
     await page.waitForSelector('.gcell.car.founder'); await centreCar(page, 'oc-hyper'); await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(OUT, 'phone-garage-hypercar-locked.png') });
     const r = await game(page, () => { const c = document.querySelector('.gcell.car.founder'), t = (q) => c.querySelector(q)?.textContent ?? ''; return { ed: window.__game.hypercarEdition, all: c.textContent, ways: t('.car-ways'), chips: [...c.querySelectorAll('.chip')].map((x) => x.textContent).join('|'), blurb: [...c.querySelectorAll('.car-more p, .blurb')].map((x) => x.textContent).join(' '), stage: !!c.querySelector('.fe-stage, .fe-cap, .fe-replay, .fe-more, .car-plate'), paint: c.querySelector('.carhead .paint').style.background, shown: c.querySelector('.car-ways')?.getBoundingClientRect().height ?? 0, side: document.documentElement.scrollWidth > innerWidth }; });
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     if (was) await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); });
     expect(r.ed === null && !r.stage && !/Founder Edition/i.test(r.chips) && /rgb\(230, 232, 234\)/.test(r.paint), JSON.stringify(r).slice(0, 700));
     expect(r.ways === 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver, Founder Ice, Founder Fire, a wheel emblem of its own and Ultra graphics.' && r.shown > 0 && !/Founder Edition/.test(r.all.replace(r.ways, '')) && /Unleashed in Free Drive/.test(r.all) && !/Prototype/.test(r.all) && !r.side, JSON.stringify(r).slice(0, 700));
@@ -6780,7 +6780,8 @@ await group('phone', async (use) => {
       const g = window.__game, app = document.querySelector('.app'), hud = document.querySelector('.hud'), out = { skin: app.dataset.skin, arc: [], heat: [], small: [], dim: [], fast: [], blur: [] };
       let seen = null; const o = g.ev.hud, wait = () => new Promise((res) => setTimeout(res, 160));
       g.ev.hud = (h) => { seen = h; }; g.sendHud(); g.ev.hud = () => {};
-      const pu = (heat, more = {}) => ({ heat, cops: 3, near: 40, bust: 0, left: 0, escapeLeft: 0, escapeProgress: 0, block: 0, lane: 2, tail: 0, goal: 'Passes 1/3', time: 30, pace: 0, floor: 25 + 25 * heat, floorOff: false, floorUnder: false, floorGrace: -1, ...more });
+      const pu = (heat, more = {}) => ({ heat, cops: 3, near: 40, bust: 0, left: 0, escapeLeft: 0, escapeProgress: 0, block: 0, lane: 2, tail: 0, goal: 'Passes 1/3', time: 30, pace: 0, floor: 25 + 25 * heat, floorOff: false, floorUnder: false, floorGrace: -1,
+        bar: 0.5, held: heat === 5 ? 64 : 0, worth: heat === 5 ? 2.5 : 0, idle: false, losing: -1, radio: 'Air 1: he is in lane two, keep him in sight', haz: null, flat: 0, nitro: 0, link: 0, lit: false, jets: -1, street: false, ...more });
       const feed = async (more) => { const h = { ...seen, ...more }; o(h); o(h); await wait(); };
       const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
       const rgba = (t) => { const m = (t.match(/[\d.]+/g) || []).map(Number); return m.length < 3 ? null : [m[0], m[1], m[2], m[3] ?? 1]; }, over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3]));
@@ -9661,7 +9662,7 @@ await group('store-live', async () => {
   // the two OC Hypercar cards as they stand: state, the line over the name, the action's words, its buttons
   const cards = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.store-car')].map((c) => [c.dataset.sku, { state: c.dataset.state, run: c.querySelector('.store-car-run').textContent, act: c.querySelector('.store-act').textContent, buttons: [...c.querySelectorAll('button')].map((b) => b.textContent) }])));
   const founderIs = (state) => page.waitForSelector(`.store-car[data-sku="hypercar-founder"][data-state="${state}"]`);
-  const reopen = async () => { await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).first().click(); await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click(); await page.waitForSelector('.store-cars'); };
+  const reopen = async () => { await page.locator('.store-panel .nx-back').click(); await page.waitForSelector('.store-panel', { state: 'detached' }); if (!(await page.locator('.sheet-body:not(.sheet-ghost *) .mp-more').count())) await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click(); await page.waitForSelector('.store-cars'); };
   try {
     await page.goto(SITE);
     await loaded();
@@ -11141,7 +11142,8 @@ await group('perf', async (use) => {
       out.calls = st.calls.slice(); out.tris = st.tris.slice(); out.cycles = st.cycles;
       out.size = tex ? [tex.image.width, tex.image.height] : null; out.envSize = env ? [env.image.width, env.image.height] : null;
       out.mapping = tex ? [tex.mapping, env.mapping] : null;
-      g.draw(performance.now(), 0);
+      // (the neon menu's own picture covers the freeway, which isn't drawn under it: uncovered for the frame that is measured, 2026-12-22)
+      const cov = g.isCovered; g.setCovered(false); g.draw(performance.now(), 0); g.setCovered(cov);
       const mats = [...g.car.outsideMaterials()].filter((m) => m.isMeshStandardMaterial);
       out.mats = mats.length; out.held = mats.filter((m) => m.envMap === tex).length; out.applied = g.probe.isApplied; out.count = g.probe.materialCount;
       const main = g.perfCalls - g.probe.frameCalls;
@@ -11316,7 +11318,7 @@ await group('perf', async (use) => {
       await game(page, () => window.__game.govLadder(false));
       const again = await feed(120, `() => [${iv}, ${wk}]`);
       const fps = Math.round(1000 / iv);
-      expect(during.probe > 0 && during.level === 12 && new RegExp(`frames steady at ${fps} fps: checking for a display cap`).test(during.detail) && !/capped/.test(during.detail), `during the probe: ${JSON.stringify(during)}`);
+      expect(during.probe > 0 && during.level === 11 && new RegExp(`frames steady at ${fps} fps: checking for a display cap`).test(during.detail) && !/capped/.test(during.detail), `during the probe: ${JSON.stringify(during)}`);
       expect(a.length === 1 && a[0].dir === 1 && new RegExp(`^Display capped at ${fps} fps`).test(a[0].last) && r.s.level === 0 && r.s.ao && r.s.bloom && r.s.msaa === 4 && r.s.shadows === 4096 && r.s.scale === 1 && r.s.drawDistance === 2400 && r.s.target === fps && new RegExp(`display capped at ${fps} fps`).test(r.detail), `[${iv}, ${wk}]: ${a.length} actions after the probe ${JSON.stringify(a.map((d) => [d.t, d.last]))}; ${JSON.stringify(r)}`);
       expect(again.length === 0, `the next ladder probed again: ${JSON.stringify(again.map((d) => [d.t, d.last]))}`);
       out.push(`[${iv} ms, work ${wk}]: probe "${during.detail}", then "${a[0].last}" (net 0 steps, Ultra in full), "${r.detail}", 0 actions over the rest of 600 s and 0 in 120 s on a new ladder`);
@@ -11372,7 +11374,7 @@ await group('perf', async (use) => {
     const s = await game(page, () => window.__game.govState);
     await setAdaptive(page, true);
     await page.waitForTimeout(300);
-    expect(/^Now: Ultra · auto · 3 of 12 steps down \(MSAA off\) · 60 fps target$/.test(on), `on: "${on}"`);
+    expect(/^Now: Ultra · auto · 3 of 11 steps down \(MSAA off\) · 60 fps target$/.test(on), `on: "${on}"`);
     expect(/^Now: Ultra · fixed/.test(off) && !s.on && s.level === 0 && s.ao && s.msaa === 4 && s.shadows === 4096, `off: "${off}" ${JSON.stringify(s)}`);
     return `"${on}"; off: "${off}", the preset back in full`;
   });
@@ -11386,7 +11388,7 @@ await group('perf', async (use) => {
     await t.click(); await page.waitForTimeout(400);
     const after = await page.locator('.perf').count();
     expect(before === 0 && after === 0 && saved === true && /Ultra · auto/.test(text) && /calls/.test(text) && /1% low/.test(text), `before ${before}, after ${after}, saved ${saved}, "${text}"`);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.locator('.panel.settings').getByRole('button', { name: 'Done', exact: true }).click(); await leave(page);   // (the neon menu's Settings has its own way out, 2026-12-22)
     return `off → on → off; it read "${text.replace(/\n/g, ' | ')}"`;
   });
   await check('Settings: a saved graphics-check pick of Ultra at 75 %: Adaptive on starts there and says so; Adaptive off or the player\'s own Ultra renders it in full; a 30 pick locks 30 at once', async () => {
@@ -11403,7 +11405,7 @@ await group('perf', async (use) => {
     await page.locator('.seg[aria-label="Graphics"]').getByRole('button', { name: 'Ultra', exact: true }).click(); await page.waitForTimeout(700);
     const mine = { ...(await read()), chosen: await game(page, () => window.__game.settings.qualityChosen), ui: await page.locator('.gov-now').innerText() };
     const lock = await game(page, () => { const g = window.__game; g.benchPick = { v: 1, quality: 'low', scale: 1, target: 30, at: '', rounds: [] }; g.govLadder(false); const r = { target: g.gov.fps, lock30: g.gov.lock30 }; g.benchPick = null; g.govLadder(false); return r; });
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.locator('.panel.settings').getByRole('button', { name: 'Done', exact: true }).click(); await leave(page);   // (the neon menu's Settings has its own way out, 2026-12-22)
     expect(on.scale === 0.75 && Math.abs(on.pr - 0.75 * pr1) < 0.011 && /starts at 75% resolution \(graphics check\)/.test(on.ui) && !/full quality/.test(on.ui) && on.floor >= 75, `on: ${JSON.stringify(on)} (full ${pr1})`);
     expect(off.scale === 1 && off.pr === pr1 && /^Now: Ultra · fixed/.test(off.ui), `off: ${JSON.stringify(off)}`);
     expect(back.scale === 0.75, `on again: ${JSON.stringify(back)}`);

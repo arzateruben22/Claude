@@ -507,7 +507,7 @@ export function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku:
 
   return (
     <div className="overlay center store store-sheet" role="dialog" aria-modal="true" aria-labelledby="store-sheet-h">
-      <div className="panel narrow" data-sku={sku}>
+      <div className="panel narrow" data-sku={sku} data-paying={state === 'paying' ? '' : undefined}>
         {state === 'done' && receipt?.why ? <NoNumber why={receipt.why} head={head} onClose={onClose} /> : state === 'done' && receipt ? <>
           <p className="eyebrow">Thank you</p>
           <h2 id="store-sheet-h" ref={head} tabIndex={-1}>{isTip ? 'Thanks for the fuel' : 'It\'s yours to use'}</h2>
@@ -515,7 +515,7 @@ export function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku:
           <ul className="store-grants">{receipt.grants.map((g) => entById(g)).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id} className="got"><Swatch hex={swatchOf(e)} mark={markOf(e)} />{lineOf(sku, e)}</li>)}</ul>
           <div className="row">
             {paint && <button className="btn primary" onClick={() => { equipPaint(game.profile.p.car, paint.id); onClose(); }}>Use {paint.name}</button>}
-            <button className={'btn' + (paint ? '' : ' primary')} onClick={onClose}>Done</button>
+            <button className={'btn' + (paint ? '' : ' primary')} data-sheet-close onClick={onClose}>Done</button>
           </div>
         </> : <>
           <p className="eyebrow">{CONFIG.live ? 'Checkout' : 'Checkout · test mode'}</p>
@@ -572,7 +572,7 @@ export function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku:
                 {err && <p className="store-err" role="alert">{err}</p>}
                 <div className="row">
                   <button className="btn primary" disabled={state === 'paying' || !sale.ok || preview || gone} onClick={() => void pay()}>{state === 'paying' ? 'Opening checkout…' : sub || isTip ? 'Checkout' : `Checkout · ${money(it.price_cents, true)}`}</button>
-                  <button className="btn" onClick={onClose}>Cancel</button>
+                  <button className="btn" data-sheet-close onClick={onClose}>Cancel</button>
                 </div>
               </> : <>
                 <div className="store-card" role="group" aria-label="Test card">
@@ -586,11 +586,11 @@ export function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku:
                 {err && <p className="store-err" role="alert">{err}</p>}
                 <div className="row">
                   <button className="btn primary" disabled={state === 'paying' || !sale.ok || preview} onClick={() => void pay()}>{state === 'paying' ? 'Processing…' : `Pay ${money(Math.max(0, amount || 0), true)}${sub ? ' a ' + per : ''} (test)`}</button>
-                  <button className="btn" onClick={onClose}>Cancel</button>
+                  <button className="btn" data-sheet-close onClick={onClose}>Cancel</button>
                 </div>
               </>}
             </>}
-          {(age !== 'ok' || (IOS_APP ? false : !s)) && <div className="row"><button className="btn" onClick={onClose}>Cancel</button></div>}
+          {(age !== 'ok' || (IOS_APP ? false : !s)) && <div className="row"><button className="btn" data-sheet-close onClick={onClose}>Cancel</button></div>}
         </>}
       </div>
     </div>
@@ -623,7 +623,7 @@ function NoNumber({ why, head, onClose }: { why: 'none_left' | 'duplicate'; head
     <ol>{w.how.map((t) => <li key={t}>{t}</li>)}</ol>
     <div className="row">
       <button className="btn primary" onClick={() => openExternal(APPLE_REFUND_URL)}>Ask Apple for a refund</button>
-      <button className="btn" onClick={onClose}>OK</button>
+      <button className="btn" data-sheet-close onClick={onClose}>OK</button>
     </div>
   </div>;
 }
@@ -639,7 +639,7 @@ function AppSignIn({ onDone, onClose }: { onDone: () => void; onClose: () => voi
   return <>
     <p className="store-q">Sign in first, so your number is saved to your account and follows you to another iPhone.</p>
     {err && <p className="store-err" role="alert">{err}</p>}
-    <div className="row"><button className="btn primary" id="store-iap-signin" disabled={busy} onClick={go}>{busy ? 'Signing in…' : 'Sign in with Apple'}</button><button className="btn" onClick={onClose}>Cancel</button></div>
+    <div className="row"><button className="btn primary" id="store-iap-signin" disabled={busy} onClick={go}>{busy ? 'Signing in…' : 'Sign in with Apple'}</button><button className="btn" data-sheet-close onClick={onClose}>Cancel</button></div>
   </>;
 }
 // the app's checkout: the age box and the licence, then Apple's own purchase sheet (no card fields here, ever)
@@ -651,7 +651,7 @@ function AppBuy({ it, sale, adult, setAdult, err, paying, onPay, onClose }: { it
     {err && <p className="store-err" role="alert">{err}</p>}
     <div className="row">
       <button className="btn primary" id="store-iap-buy" disabled={paying || !sale} onClick={onPay}>{paying ? 'Opening the App Store…' : `Buy · ${iapPrice(it.sku) ?? money(it.price_cents, true)}`}</button>
-      <button className="btn" onClick={onClose}>Cancel</button>
+      <button className="btn" data-sheet-close onClick={onClose}>Cancel</button>
     </div>
   </>;
 }
