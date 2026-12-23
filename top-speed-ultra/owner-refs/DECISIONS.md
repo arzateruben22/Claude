@@ -2346,7 +2346,13 @@ screen when opening up and make the heat level less in the way of driving so it 
 ## 2026-12-23, ~2:10 PM PT: a full-screen ad every 5th play (the owner's idea; the details still to settle)
 Owner, verbatim: "But super fun tbh, I think ad rolls should come every 5th play". This would replace "No pop-up (interstitial) ads" in
 CLAUDE.md (2026-12-09). Suggested to the owner: only between runs, on the results screen, never in a drive; iPhone app only; "Remove ads"
-turns it off; nobody who has bought anything sees it. Not built; no ad network is connected (test ads only).
+turns it off; nobody who has bought anything sees it. (Said yes to below.)
+
+## 2026-12-23, ~3:20 PM PT: yes to the full-screen ad every 5th run
+Asked: "Do you want me to build an ad after every 5th run, shown only on the results screen, never in someone's first few runs, and never for
+anyone who has bought something?" Owner, verbatim: "Yes". This replaces "No pop-up (interstitial) ads" (2026-12-09), only within those rules:
+after a run has ended, on the results screen, never in a drive or in Free Drive; the first after a player's 5th finished run; none for anyone
+who owns Remove Ads or has bought anything; iPhone app only. Test ads until an ad network is connected and the owner says live.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
