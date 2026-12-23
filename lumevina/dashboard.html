@@ -1103,6 +1103,9 @@
     .printing-slips body { background: #fff; }
     @media print {
       .printing-slips body > :not(.slip-ov) { display: none !important; }
+      /* the page's background layer is drawn over the slip in print, and hid every word on it (Dec 24 2026) */
+      .printing-slips body::before, .printing-slips body::after { display: none !important; }
+      .printing-slips, .printing-slips body { background: #fff !important; }
       .printing-slips .slip-ov { position: static; display: block; background: none; padding: 0; overflow: visible; }
       .printing-slips .slip-panel { background: none; border: 0; padding: 0; border-radius: 0; }
       .printing-slips .slip-bar { display: none; }
@@ -3909,7 +3912,7 @@
       var undo = function () { root.classList.remove("printing-slips"); window.removeEventListener("afterprint", undo); };
       window.addEventListener("afterprint", undo);
       window.print();
-      setTimeout(undo, 1000);
+      setTimeout(undo, 60000);   /* only if the browser never says it finished: a phone's print sheet opens after a moment */
     };
     var openSlips = function (recs) {
       if (!recs.length) { say("Nothing waiting to pack."); return; }
