@@ -2215,6 +2215,10 @@ asap!!". So ChatGPT's ten streets (La Palma, Euclid and Brookhurst new) go live 
 Owner's words: "push the streets live once they pass". So the ten streets go on both links as soon as their checks pass, after tonight's update, without
 asking again. ChatGPT's Vega & Vinnie's lot and the Studio house share that branch and go with them if they pass too.
 
+## Send the link when v99 is up (2026-12-22, 6:05 PM PT)
+
+Owner's words: "send me the live link once it's up". Also, as the neon chat reports it, the owner looked at the neon pictures there and said "Yes looks good".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
