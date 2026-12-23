@@ -24,6 +24,7 @@ import { board as localBoard } from '../game/records';
 import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { makeMats, setNight, setUltraMaps } from './lot57/mats';
+import { groundPlane } from './engine/ground-plane';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
 import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
@@ -178,7 +179,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const prefix = lowShadows.get(m);
     trimVenueBatch(m, prefix === undefined ? undefined : () => quality === 'low' ? prefix : Infinity);
   }
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), mats.ground);
+  const ground = new THREE.Mesh(groundPlane(), mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
   // the bulbs (emissive, bloom on High and Ultra; a soft additive glow on every preset), the wires, the lamp glows
   const bulbGeoLow = new THREE.OctahedronGeometry(0.06, 0), bulbGeoHigh = new THREE.SphereGeometry(0.05, 6, 4);
@@ -939,8 +940,6 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     },
     /** the leaf's least distance over its travel to a person standing at the spawn point (and where you stand now) */
     doorClear: () => { const s = pose?.spawn ?? null; return { spawn: s ? carDoor.clearOf(s.x, s.z) : null, here: carDoor.clearOf(player.x, player.z) }; },
-    /** every ground mesh's draw state, and one mesh hidden or shown (looking for what drew a wrong frame) */
-    meshes: (name?: string, on?: boolean) => { const out: Record<string, unknown> = {}; world.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.name) return; if (name === m.name && on !== undefined) m.visible = on; const mm = m.material as THREE.MeshStandardMaterial; out[m.name] = [m.visible, m.geometry.drawRange.start, m.geometry.drawRange.count, mm.map?.name, mm.name, mm.polygonOffset]; }); return out; },
     /** a neighbour parked close on the driver's side (a stand-in box, drawn, and its collider): the bay's limit again */
     neighbour: (gap: number | null = 0.9) => {
       const was = scene.getObjectByName('test-neighbour');   // (one at a time; null takes it away)
