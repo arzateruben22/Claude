@@ -259,6 +259,7 @@ button { -webkit-tap-highlight-color: var(--clear); }
 .app { position: fixed; inset: 0; overflow: hidden; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none; }
 .stage { position: absolute; inset: 0; }
 .game-canvas { display: block; width: 100%; height: 100%; }
+.game-still { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ------------------------------------------------------------------ overlays and panels */
@@ -1645,7 +1646,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .store .store-account { display: grid; gap: 12px; padding: 14px 16px; background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); }
 .store .store-who { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
 .store .store-who p { display: grid; gap: 2px; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
-.store .store-who small { font: 500 10.5px/1.3 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
+.store .store-who small { font: 500 12px/1.3 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
 .store .store-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .store .store-badges li { padding: 5px 12px; font: 600 12px/1.2 var(--f-mono); letter-spacing: 0.08em; color: var(--st-accent); box-shadow: inset 0 0 0 1px var(--line-2); }
 .store .store-badges li.founder { color: var(--ink); background: linear-gradient(var(--night), var(--night)) padding-box, var(--st-sunset) border-box; border: 2px solid transparent; box-shadow: none; }
@@ -1655,36 +1656,59 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .store .store-link { margin-left: 8px; padding: 2px 6px; border: 0; background: none; color: var(--st-accent); font: 600 13px/1 var(--f-mono); text-decoration: underline; cursor: pointer; }
 .store .store-err { margin: 0; color: var(--bad); font-weight: 600; font-size: 14px; }
 
-.store .store-founder { position: relative; display: grid; gap: 10px; padding: 18px 18px 16px; background: linear-gradient(160deg, rgba(232, 98, 44, 0.16), var(--clear) 60%), var(--cell); }
-.store .store-founder::before { content: ""; position: absolute; inset: 0; padding: 2px; pointer-events: none; background: var(--st-sunset);
-  -webkit-mask: var(--frame-mask); -webkit-mask-composite: xor; mask: var(--frame-mask); mask-composite: exclude; }
-.store .store-founder-when { margin: 0; font: 600 11.5px/1.4 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--st-accent); }
-.store .store-founder-head, .store .store-item-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
-.store .store-founder h3 { margin: 0; font: 800 34px/0.95 var(--f-display); letter-spacing: 0.03em; text-transform: uppercase; }
+.store .store-item-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
 .store .store-price { margin: 0; flex: 0 1 auto; min-width: 0; font: 700 20px/1.15 var(--f-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
-.store .store-founder .store-price { font-size: 28px; color: var(--st-accent); }
 .store .store-price.small { font-size: 14px; letter-spacing: 0.02em; }
 /* the test-mode notice under every price (Store.tsx Price); gone in a live build, where Stripe's page takes the card.
    margin-left: auto keeps the price at the card's right edge when a narrow card wraps it under the name */
 .store .store-pricebox { display: grid; justify-items: end; gap: 3px; min-width: 0; margin-left: auto; text-align: right; }
-.store .store-test-tag { margin: 0; font: 600 10.5px/1.3 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--volt); }
+.store .store-test-tag { margin: 0; font: 600 12px/1.3 var(--f-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--volt); }
 .store.store-sheet .store-test-tag { margin-top: -8px; }
 .store .store-desc { font-size: 14px; line-height: 1.45; color: var(--dim); }
 .store .store-grants { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin: 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--ink); }
 .store .store-grants li { display: flex; gap: 8px; align-items: center; min-width: 0; }
-.store .store-grants li.got::after { content: "owned"; margin-left: auto; font: 500 10px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--good); }
+.store .store-grants li.got::after { content: "owned"; margin-left: auto; font: 500 12px/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--good); }
 .store .store-sw { flex: none; display: inline-block; width: 16px; height: 16px; transform: skewX(var(--skew)); box-shadow: 0 0 0 1px var(--void), 0 0 0 2px var(--line-3); }
 .store .store-sw.factory { background: linear-gradient(135deg, var(--chrome-hi), var(--chrome-lo)); }
 .store .store-sw.sunset { background: var(--st-sunset); }
 .store .store-sw.blank { background: none; box-shadow: inset 0 0 0 1px var(--line-3); }
 .store .store-sw.silver { background: var(--st-silver); }
-/* the OC Hypercar Founder Edition: the founder card's layout in its own silver and Founder Ice, never the Founder
-   Pack's sunset, so the two founder offers can't be mistaken for each other */
+/* the OC Hypercar, two ways side by side (owner, 2026-12-21), one under the other on a phone. The Founder Edition has its own
+   frame in silver and Founder Ice, never the Founder Pack's sunset, so the two founder offers can't be mistaken for each
+   other; the regular car is plain. Each row of one card lines up with the other's (subgrid; without it they just stack): the
+   founder look has a row of its own that the regular card leaves empty */
 .store { --st-silver: linear-gradient(110deg, #f4f7fa 0%, #bfc4cc 45%, #7d848e 100%); --st-ice: #dff4ff; --st-ice-deep: #3999e2; }
-.store .store-founder.store-hyper { background: linear-gradient(160deg, rgba(57, 153, 226, 0.16), var(--clear) 60%), var(--cell); }
-.store .store-founder.store-hyper::before { background: linear-gradient(100deg, var(--st-ice) 0%, #bfc4cc 48%, var(--st-ice-deep) 100%); }
-.store .store-hyper .store-founder-when, .store .store-hyper .store-price { color: var(--st-ice); }
-.store .store-hyper .store-q.small { margin-top: 2px; font: 600 11px/1.3 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+.store .store-cars { display: grid; gap: 12px; min-width: 0; }
+.store .store-cars h3 { margin: 0; font: 800 34px/0.95 var(--f-display); letter-spacing: 0.03em; text-transform: uppercase; }
+.store .store-cars-lede { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink); }
+.store .store-cars-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+.store .store-car { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 9px; padding: 16px; background: var(--cell); box-shadow: inset 0 0 0 1px var(--line-2); }
+@supports (grid-template-rows: subgrid) { .store .store-car { grid-row: span 7; grid-template-rows: subgrid; } }
+.store .store-car.founder { background: linear-gradient(160deg, rgba(57, 153, 226, 0.18), var(--clear) 60%), var(--cell); box-shadow: none; }
+.store .store-car.founder::before { content: ""; position: absolute; inset: 0; padding: 2px; pointer-events: none; background: linear-gradient(100deg, var(--st-ice) 0%, #bfc4cc 48%, var(--st-ice-deep) 100%);
+  -webkit-mask: var(--frame-mask); -webkit-mask-composite: xor; mask: var(--frame-mask); mask-composite: exclude; }
+.store .store-car-run { margin: 0; font: 600 13px/1.3 var(--f-mono); letter-spacing: 0.06em; color: var(--dim); font-variant-numeric: tabular-nums; }
+.store .store-car.founder .store-car-run { color: var(--st-ice); }
+.store .store-car h4 { margin: 0; font: 800 25px/1 var(--f-display); letter-spacing: 0.03em; text-transform: uppercase; }
+.store .store-car .store-pricebox { justify-items: start; margin: 0; text-align: left; }
+.store .store-car .store-price { font-size: 28px; }
+.store .store-car.founder .store-price { color: var(--st-ice); }
+.store .store-car-line { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink); text-wrap: balance; }
+.store .store-car .store-grants { grid-template-columns: minmax(0, 1fr); align-content: start; font-size: 14px; color: var(--dim); }
+.store .store-car .store-grants li.got::after { content: none; }
+.store .store-car .store-act { grid-row: 6; padding: 0; }
+.store .store-car .store-act .btn { width: 100%; min-height: 48px; }
+.store .store-car-free { grid-row: 7; margin: 0; padding-top: 9px; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--dim); }
+/* all of the 333 taken: a plate where the Buy button was, words and not a dimmed button */
+.store .store-gone { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; text-align: center; font: 700 15px/1.2 var(--f-ui); font-style: normal; letter-spacing: 0.04em; color: var(--st-ice); background: var(--night); box-shadow: inset 0 0 0 1px var(--st-ice-deep); }
+.store .store-silent { display: grid; gap: 8px; }
+.store .store-silent p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink); }
+.store .store-car-more summary { min-height: 44px; padding: 13px 0; cursor: pointer; color: var(--dim); font: 600 13px/18px var(--f-ui); }
+.store .store-car-more p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--dim); }
+.store .store-nonumber { display: grid; gap: 10px; }
+.store .store-panel .store-nonumber { padding: 14px 16px; background: var(--cell); box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--st-ice-deep); }
+.store .store-nonumber h2 { margin: 0; font-size: 26px; }
+.store .store-nonumber ol { display: grid; gap: 6px; margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.45; color: var(--ink); }
 .store .store-hyper-not { margin: 0; padding: 8px 12px; font-size: 13.5px; font-weight: 600; color: var(--ink); background: var(--night); box-shadow: inset 3px 0 0 var(--st-ice-deep); }
 .store .store-soon { font: 600 12px/1.2 var(--f-mono); font-style: normal; letter-spacing: 0.16em; text-transform: uppercase; color: var(--st-ice); }
 .store .store-soon-why { margin: -4px 0 0; padding-inline: 6px; }
@@ -1707,7 +1731,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .store .store-q.small { font-size: 13.5px; font-weight: 500; color: var(--dim); }
 .store .store-paints { display: flex; flex-wrap: wrap; gap: 8px; }
 .store .store-paint { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; padding: 0 14px; border: 0; cursor: pointer; color: var(--ink); background: var(--night-2); box-shadow: inset 0 0 0 1px var(--line); font: 500 13.5px/1.2 var(--f-ui); }
-.store .store-paint small { font: 500 10px/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+.store .store-paint small { font: 500 12px/1 var(--f-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
 .store .store-paint[aria-pressed="true"] { background: linear-gradient(180deg, var(--mag-wash), var(--mag-wash)), var(--night-2); box-shadow: inset 0 0 0 1px var(--st-hot), inset 0 -2px 0 var(--st-hot); }
 .store .store-receipts summary, .store .store-terms summary { cursor: pointer; color: var(--dim); font: 500 12px/1.4 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; }
 .store .store-receipts ul, .store .store-terms ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; color: var(--dim); font-size: 13.5px; }
@@ -1724,7 +1748,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .store .store-step { display: grid; gap: 10px; }
 .store .store-fields.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .store .store-field { display: grid; gap: 6px; }
-.store .store-field > label { font: 500 11px/1.3 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+.store .store-field > label { font: 500 12px/1.3 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
 .store .store-field input, .store .store-field select { min-height: 46px; width: 100%; padding: 0 12px; border: 0; border-radius: 0; color: var(--ink); background: var(--night); box-shadow: inset 0 0 0 1px var(--line-2);
   font: 500 16px/1 var(--f-mono); letter-spacing: 0.04em; user-select: text; -webkit-user-select: text; }
 .store .store-field select { font-family: var(--f-ui); }
@@ -1742,14 +1766,14 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .store .store-receipt { display: grid; gap: 8px; }
 .store .store-receipt dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; margin: 0; background: var(--line); box-shadow: 0 0 0 1px var(--line); }
 .store .store-receipt dl div { padding: 8px 10px; background: var(--night); min-width: 0; }
-.store .store-receipt dt { font: 500 10px/1.3 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+.store .store-receipt dt { font: 500 12px/1.3 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
 .store .store-receipt dd { margin: 3px 0 0; font: 600 15px/1.25 var(--f-ui); overflow-wrap: anywhere; }
 .store .store-receipt dd.mono { font-family: var(--f-mono); font-size: 13px; }
 .store .store-test-line { color: var(--volt) !important; font: 600 12px/1.3 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 @media (max-width: 560px) {
   .store .store-items { grid-template-columns: 1fr; }
   .store .store-grants { grid-template-columns: 1fr; }
-  .store .store-founder h3 { font-size: 30px; }
+  .store .store-cars h3 { font-size: 30px; }
   .store .store-mode { margin-inline: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .store .panel { animation: none !important; } }
@@ -2030,7 +2054,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .car-track > .gcell.car:not(.centred) { opacity: 0.55; transform: scale(0.94); cursor: pointer; }
 /* a neighbour shows its car, its lock and its name and numbers; the blurb, the unlock bar, the list and DRIVE are the
    centred card's (owner, 2026-11-24: "DRIVE on the centred card"), so the row stays as tall as the centred card */
-.car-track > .gcell.car:not(.centred) .car-info > :is(span:not(.car-lock), .car-slot, .fe-more, .row, .car-swatches, .car-plate) { display: none; }
+.car-track > .gcell.car:not(.centred) .car-info > :is(span:not(.car-lock), .car-slot, .car-ways, .fe-more, .fe-crest, .row, .car-swatches, .car-plate) { display: none; }
 .car-track > .gcell.car:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 /* the showroom's stage (Game.openReveal with a car): the reveal stage's dark room, 16:9 */
 .car-stage { position: relative; justify-self: stretch; aspect-ratio: 16 / 9; margin: -2px 0 8px; overflow: hidden;
@@ -2135,6 +2159,12 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .car-stats .sep { display: none; }
 .car-swatches, .car-plate { display: none; }
 .fe-more { width: 100%; }
+/* the Founder Edition's 1-of-1 wheel emblem beside its plaque line (FounderCrest.tsx, 2026-12-21): on every width */
+.fe-crest { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-width: 0; }
+.fe-crest canvas { flex: none; width: 88px; height: 88px; display: block; }
+.fe-crest > div { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.gcell .fe-crest small { font: italic 600 11px/1.2 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); }
+.panel.garage .car-info .fe-crest .car-plate { display: block; justify-self: start; margin: 0; padding: 9px 14px; border-radius: 8px; font: 600 14px/1 var(--f-mono); letter-spacing: 0.14em; white-space: nowrap; }
 .fe-more summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; font: 600 12px/1.2 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .fe-more summary::-webkit-details-marker { display: none; }
 .fe-more summary::after { content: "›"; font: 400 22px/1 var(--f-ui); color: var(--ice-text); transition: transform 160ms ease; }
@@ -2213,6 +2243,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage .car-track > .gcell.car::after { display: none; }
   .sheet-body:has(> .panel.garage) > .back { display: none; }
   .panel.garage .car-info .car-plate { display: block; justify-self: center; margin: 2px 0 0; padding: 12px 44px; font: 600 18px/1 var(--f-mono); letter-spacing: 0.22em; color: var(--ink); background: linear-gradient(180deg, #2a2f38, #161a21); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--amber-line), 0 2px 6px rgba(0, 0, 0, 0.5); }
+  .panel.garage .car-info .fe-crest canvas { width: 80px; height: 80px; }
   .panel.garage .car-track > .gcell.car.centred .fe-stage .fe-cap { display: none; }
   .panel.garage .car-info .car-stats strong { font: italic 600 22px/1 var(--f-display); }
   .panel.garage .car-info .car-stats b { font: italic 500 50px/0.95 "Playfair Display", Georgia, serif; letter-spacing: -0.01em; }
@@ -2398,7 +2429,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage .car-info > * { order: 3; }
   .panel.garage .car-info > .carhead { order: 0; }
   .panel.garage .car-info > .row { order: 1; }
-  .panel.garage .car-info > .car-stats { order: 2; }
+  .panel.garage .car-info > .car-stats, .panel.garage .car-info > .fe-crest { order: 2; }
   .panel.garage .car-info .carhead span.chip.ice.pack { color: var(--amber); }
 }
 

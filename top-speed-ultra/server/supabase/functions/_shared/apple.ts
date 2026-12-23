@@ -1,13 +1,21 @@
 // App Store Server Library verifies the JWS and the Apple signing chain before
-// any claims enter the Ultra wallet. The CA comes only from function settings.
+// any claims enter the Ultra wallet or the Founder Edition's ledger (cars.ts).
+// The CA comes only from function settings.
 import { Buffer } from 'node:buffer';
 import { Environment, SignedDataVerifier, type JWSTransactionDecodedPayload } from 'npm:@apple/app-store-server-library@3.1.0';
 import { PRODUCTS } from './rules.ts';
+import { isAppleCar } from './cars.ts';
 import { Refused } from './ultra.ts';
 
 const bundle = 'com.topspeedoc.ultra';
 const kind = {
-  pack: 'Consumable', starter: 'Non-Consumable', club: 'Auto-Renewable Subscription', pass: 'Non-Consumable',
+  pack: 'Consumable', starter: 'Non-Consumable', club: 'Auto-Renewable Subscription', pass: 'Non-Consumable', car: 'Non-Consumable',
+};
+// The products this server settles: the Ultra wallet's, and the numbered car, whose price is recorded and never refused:
+// Apple's receipt is what was paid.
+const itemOf = (productId?: string) => {
+  const id = productId?.startsWith(bundle + '.') ? productId.slice(bundle.length + 1) : '';
+  return PRODUCTS.find(p => p.id === id) ?? (isAppleCar(id) ? { id, kind: 'car' as const, cents: 0 } : undefined);
 };
 let verifier: SignedDataVerifier | undefined;
 
@@ -31,7 +39,7 @@ const date = (v?: number): v is number => Number.isSafeInteger(v) && v! > 0;
 // Called only with authenticated claims. No clock, account, price, quantity,
 // entitlement or product supplied separately by the buyer can change a grant.
 function claims(t: JWSTransactionDecodedPayload, accountId: string, record = false) {
-  const item = PRODUCTS.find(p => bundle + '.' + p.id === t.productId);
+  const item = itemOf(t.productId);
   const now = Date.now();
   if (!item || t.environment !== 'Sandbox' || t.bundleId !== bundle ||
       !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(accountId) ||
@@ -47,6 +55,13 @@ function claims(t: JWSTransactionDecodedPayload, accountId: string, record = fal
     // A permanent exclusion, not an outage: notify.ts acknowledges it with 200 so Apple stops retrying for days.
     throw new Refused(422, 'Ineligible App Store transaction');
 
+  // The numbered car, bought once for good. Apple gives the price in thousandths of the currency. Anything but Apple's
+  // real store is a test, which never takes one of the 333 (today only the sandbox gets this far).
+  if (item.kind === 'car') return {
+    id: t.originalTransactionId, originalId: t.originalTransactionId, product: item.id, purchaseAt: t.purchaseDate,
+    revoked: t.revocationDate !== undefined,
+    car: { cents: Math.max(0, Math.round((t.price ?? 0) / 10)), currency: (t.currency ?? 'usd').toLowerCase(), test: (t.environment as string) !== 'Production' },
+  };
   // Storefront eligibility belongs to preflight. A switched storefront cannot
   // cancel a signed renewal. Never credit an unrecognized price automatically.
   const priceMismatch = t.currency !== 'USD' || t.price !== item.cents * 10;
@@ -77,7 +92,7 @@ export async function verifyAppleNotification(signedPayload: unknown) {
   compactJws(data?.signedTransactionInfo);
   const t = await sandbox().verifyAndDecodeTransaction(data.signedTransactionInfo);
   const accountId = t.appAccountToken?.toLowerCase() ?? '';
-  if (!accountId || !PRODUCTS.some(p => bundle + '.' + p.id === t.productId)) return null;
+  if (!accountId || !itemOf(t.productId)) return null;
   const tx = claims(t, accountId, true);
   if (tx.revoked !== (notificationType === 'REFUND' || notificationType === 'REVOKE'))
     throw new Refused(422, 'Inconsistent revocation');

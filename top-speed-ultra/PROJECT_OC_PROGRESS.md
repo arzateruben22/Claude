@@ -151,6 +151,70 @@ run again. Picture: `small-touches.jpg`; the older sheets show the sets before t
 (drawn by a script in `tools/outfit-designs/`, since removed; `control/onfoot/outfit-designs-2026-12-22/`): their ids are in neither build. Close-up triangles 15,206 to
 48,170, one draw; far versions, walking and Retro not checked yet.
 
+## Ultra graphics, a paid add-on · 2026-12-21 · `claude/ultra-addon-2026-12-21` (local, not pushed, not merged)
+
+Owner: "Let's also charge ultra as an add on. Like only for that graphic mode", "9.99 for the price", and of the Founder
+Edition, "that's a free add on". Brief: `owner-refs/briefs/ultra-graphics-addon-2026-12-21.md`. The terms in plain words are
+the last section of `PROJECT_OC_MONETIZATION.md`. The store is still in test mode, and nothing is for sale.
+
+**Built**
+- One product, `ultra-graphics`, $9.99 once (`src/store/catalog.json`, the only place with the price; the server's copy is
+  synced). The Founder Edition grants the same `graphics-ultra`. Server: `0009_ultra_graphics.sql` gives it to founders from
+  before; a payment for Ultra by somebody who already has it is refused and refunded, as a second regular car is.
+- One gate, `src/store/ultra.ts`, for Settings, a saved setting, `high`, the graphics check, the address, a cloud save, a
+  crash boot and both walking pages. Locked: Retro Low is drawn and the choice is kept.
+- The change of look is in place: the last frame is held over the canvas while the new look is built (`Game.swapUnder`). No
+  loading screen, fade or restart. The drive stands for as long as that takes, then goes on.
+- The free try: 180 seconds of driving in Free Drive, once a device, written down as it is driven. Then one quiet card, once.
+- Fitness: Buy shows only on a device the graphics check passed at 60, or one the try ran clean on. A phone that ran out of
+  graphics memory in Ultra is told so and never sees a price.
+- The sheet (`src/ui/UltraSheet.tsx`): the same place in both looks, what it is, looks only, the try, the price, Buy, Restore.
+- Test builds stay unlocked. Settings > Testing > "Show Ultra locked", or `?ultra=locked`, shows the locked state.
+
+**What the owner types into App Store Connect** (all of it, with the exact lengths, is in `ios-app/store/products.md`)
+- Type: Non-Consumable. Reference name and display name: `Ultra graphics`. Product ID: `com.topspeedoc.ultra.ultra_graphics`
+- Price: $9.99, United States as the base. Every country the app is in. Family Sharing off.
+- Description: `The full-detail picture mode. Looks only.`
+- Review screenshot: the Ultra sheet, from the app build on a phone. The review note is written out in `products.md`.
+
+**Where "Ultra graphics sold separately" is still needed:** the App Store screenshots and all three new trailers were made in
+Ultra. The list is in `PROJECT_OC_APP_STORE.md`. `CLAUDE.md` already has the owner's exception.
+
+**Decisions made here, easy to change**
+- HD, the walking pages' middle setting, stays free. Their own "Preparing Ultra" sheet, for a change made on foot, is as it was.
+- The free try is counted on the device. Deleting the browser's site data for the game, or the app, starts it over: there is
+  no account to hold it, and asking for one before a free try would be worse.
+
+**Proof**
+Joined with `claude/pursuit-one` at 18f7937b (v96.1) and tested 2026-12-22, 12:30 to 3:11 PM PT, on a shared machine in software rendering. "Final" is the
+build of 2:26 PM PT. Results marked (a) ran on the first joined build of 12:32 PM, (b) on the one of 1:08 PM. Between those and the
+final build only the Ultra sheet's layers, two words and the Founder card's two lines changed.
+- Final: `npm run build` and both walking pages, exit 0. `store:check`: "catalog ok: 26 skus", server catalog in sync. (b) `tsc --noEmit -p .`: exit 0.
+- Final, server and Node: `founder-run` 58/58, `serial-webhook` 25/25, `run-local.sh` PASS (58 forbidden calls refused), `ultra-accounts` exit 0 (12/12
+  on (a)), `founder-200` 34/34, `founder-extras` all passed, `ultra-addon` 19/19, `apple-iap` 4/4. (a) `progress` 109/109.
+- `ultra-addon-page.mjs`: flow and founder 10/10 on the final build; a lost picture, a phone on its side and a phone that can't run it 5/5 on (b).
+- **One check fails and stays failing:** "the same drive in both looks, number for number" (trace, 1/2 on (b)). Traffic is made as far as the look can see:
+  855 m ahead in Retro Low, 2,280 m in Ultra (86 cars against 228, the same number per kilometre). With that reach made equal, 90 s of Free Drive
+  and 90 s of Pursuit are identical, 4,140 numbers each. Making them equal for good would change the live game's look or a phone's load: the owner's to decide.
+- `founder-fire.mjs --high`: 26/26 on (b). Retro ribbons at 155 mph: 8.6 % of the view wide, 0.2 % of rows a thin wire.
+- `founder-emblem.mjs`: 15/15 on the final build. All 333 numbers read back off the wheel in 5,328 pictures (day, night, eight turns). An earlier run
+  failed on 309: the reader cut half way to the brightest stone, and the light that runs round the ring moves that. It cuts at the widest gap now, and
+  the gap must be over 20 % of the range (worst: 36 %). The emblem's code did not change.
+- Regression groups: (a) boot 27/27, render 34/34, modes 28/28, economy-garage 5/5, economy-hyper 3/3. Final: store-founders 5/5; store and store-live 30/30 (29/30
+  before: the test's list of cards lacked the Ultra card). The reveal stage: at 390 x 844 2/2; the garage card 2/2 (run alone it first timed out, 1/2: it began in a drive and now goes to the menu first).
+- (b) `ultra-loss.mjs` 32 of 32. (a) `transitions.mjs` PASS.
+- (a) `phone-budget.mjs`, which measures and has no limit: Pursuit in Retro Low 378 draw calls, 809k triangles, 93.5 MB of graphics memory by its model (peak 127.2);
+  in Ultra 867 calls, 3,482k, 261.7 MB (peak 294.7).
+- iPhone build: ok. `app-build.mjs --only=app,store` 16/18. Both failures count a `blob:` address made inside the page (a menu car's picture) as a request; one of
+  the two was already on record before this work.
+- `dist/artifact.html`: 15,304,443 bytes before, 15,310,989 after (+6.5 KB).
+- **Found by the page test and fixed:** the checkout opened behind the Ultra sheet, so Buy led nowhere. The lost-picture card would have been behind it too.
+- The Founder card in the Store names the flames and the emblem now (`looks` in `catalog.json`), as the brief says to once that branch is in. That
+  also ends the block that kept live keys from selling the Founder Edition; the store is still in test mode.
+- New pictures, all looked at: `control/gfx/founder-fire-2026-12-21/final-2026-12-22/`. The Retro ribbons are broad and torn; thin red seams show when enlarged.
+- Not run: the full suite; a real iPhone. "Prototype 01" in the garage's description of the car waits for the owner.
+
+---
 ## v97: what is in it and how it was checked · 2026-12-22 2:30 PM PT · `claude/v97-2026-12-22` merged into `claude/pursuit-one`
 
 **In it:** Cops and Robbers (third game mode); cars in full detail on the menu; the stadium, the R sign and The Schefller's outside; Chad's fourth
@@ -17429,6 +17493,46 @@ Frames: `control/onfoot/talk-walk-2026-12-21/`:
 - `lot57-stride-1..6.png` (the busser at 15 m) and `vv-stride-1..6.png` (Vanessa at 4.5 m), with legs and feet in
   `stride-strip.txt`.
 
+## 2026-12-22 ~2:53 AM PT: Founder Fire and the 1-of-1 wheel emblem (built and pictured; the final build's tests partly waiting)
+
+Branch `claude/founder-fire-2026-12-21` (local, from `claude/pursuit-one`). Brief:
+`owner-refs/briefs/founder-flames-emblem-2026-12-21.md`. The paid Founder Edition only; looks only.
+
+- **Founder Fire** (`src/game/vehicle/FounderFire.ts`): one mesh, one draw call, no picture files. Tyre ribbons on the path
+  the rear axle drove (12 m at 150 mph, 30 m past 250), exhaust jets, arch tongues, embers, road glow, the driver's-seat
+  version with the fire in the mirrors, a stepped Retro version, reduced motion. Orange, magenta, ice blue by speed.
+  Switch: Settings > Graphics, "Founder flames", on by default, shown to an owner only. Sound: a roar and a whoosh in
+  `AudioEngine.ts`.
+- **The emblem** (`src/preview/founder-emblem.ts`): ring code of 32 facets with a decoder, sigil, colour pair, chromatic
+  metal, mist; two draw calls. No number: the TEST pattern. The flat version is on the garage's Founder card
+  (`src/ui/FounderCrest.tsx`).
+- **Fixed this evening, found in the pictures:**
+  - a hard-edged purple patch beside the ribbon in the look back (single corners of a flame were sent off the screen);
+  - a straight bright wire down a ribbon whose sheet was seen edge-on.
+- **Pictures:** 47 and `sheet.jpg` in `control/gfx/founder-fire-2026-12-21/`, all from the final build (10:25 PM PT).
+
+Cost: High +1 draw call and +3,906 triangles; Low +1 and +954; script 0.020 ms a frame; under 145 mph +0 and +0. The GPU's
+own time is not measured (software rendering here).
+
+Tests, brought up to date 2026-12-22 ~6:46 AM PT (the last code change is commit c. 9:25 PM PT on 12-21; its build is `dist/`):
+
+- `npx tsc --noEmit -p .`: exit 0. `npm run build`: exit 0. `npm run store:check`: "catalog ok", "Server catalog in sync".
+- `node tests/founder-fire.mjs --high` on the final build: **"all 24 passed"** (full output:
+  `control/gfx/founder-fire-2026-12-21/founder-fire-test.txt`). Its strobing check was made stricter first: 260 mph by night,
+  Retro and standard, were not in it; worst case now 9 % of any third of the view (limit 25 %). Two notes: script time read
+  0.037 ms a frame here, 0.020 on a quieter run; the light's breath is 16 % from brightest to dimmest (8 % each way).
+- `node tests/founder-emblem.mjs`: "all 12 passed" on the build of 7:08 PM PT. The emblem's code has not changed since; not run
+  again on the final build.
+- **Brought up to date 2026-12-22: the checks listed here as not run have been run on the joined build; the results are in the Ultra graphics entry at the top.**
+- **Not run on any finished pass (at the time):** the regression groups (`boot,render,modes,economy-garage,economy-hyper,store-founders`) and
+  `tests/phone-budget.mjs`. A `boot,modes` run at 7:15 PM PT had 9 passes and then lost its browser when the machine
+  restarted; that is no result either way. Later the queue for a machine slot gave them no turn in over two hours of waiting.
+- **Not as good as it should be:** in Retro (the phone default) at about 155 mph the ribbons' far ends come out as thin straight
+  needles, and some licks have a foot cut off flat. A fix is written but has never been compiled or seen:
+  `control/gfx/founder-fire-2026-12-21/retro-needles-untested.patch` (apply with `git apply` from the repo root, build, look at
+  pictures 22 and 27, run the fire test again).
+- No real phone has run it. The branch has not been merged with later work on `claude/pursuit-one`.
+
 ## 2026-12-21 ~4:40 PM PT · Menus pass: Rewards (Cases first), the Founders' Road card, Skip animation, Garage and Wardrobe navigation, a 12 px floor
 
 Branch `claude/menus-aesthetic-2026-12-21` (local, not pushed), merged with `claude/pursuit-one` at c791570b7. Asks covered:
@@ -17820,6 +17924,142 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
   fresh-eyes review is running (workflow `doors-polish`).
 - **v96** built 7:41 PM PT in the release worktree from 19136d8ad (Chad's suit and sunglasses, the engine about half as loud
   under throttle, the Fan Club emote). Checks running; results follow in the next entry.
+
+## 2026-12-22 ~12:47 AM PT · 333 Founder Editions at $24.99, ever, and a regular OC Hypercar at $9.99
+
+Branch `claude/founder-200-2026-12-21` (local, not pushed), from `claude/pursuit-one` at 368600a62. It merges with
+`claude/founder-fire-2026-12-21` (the flames and the emblem), not before it. Brief:
+`owner-refs/briefs/founder-200-2026-12-21.md`. The owner's words: "Yes 200 at that price then!", then,
+at ~8:47 PM PT, "Well also make it 333 instead of 200": the number was changed everywhere in one commit (file and branch
+names, and the owner's quoted words, still say 200). Test mode; nothing is deployed and no outside service was
+called.
+
+**What a player gets.** One car, three ways, driving the same: a Founder Edition ($24.99, one of 333, its number on the plaques,
+Glacier Silver, Founder Ice), the regular OC Hypercar ($9.99, no limit), or free by driving (400 active miles and a 4:00
+Heat 5 chase, no deadline). No date on any of them. The Founders package keeps its own terms and date.
+
+**How the 333 are kept** (`server/supabase/migrations/0008_founder_200.sql`, `functions/_shared/cars.ts`; step by step in
+`server/README.md`):
+- Numbers given out plus live holds never pass 333, checked under one lock. The table refuses a 334th number, and refuses to
+  have its limit edited.
+- A number is held for the player before Stripe's page (or Apple's sheet) opens: one hold and one open page a player, 45
+  minutes against a page that closes after 31 (Stripe allows nothing under 30). It goes back when they return unpaid, when
+  Stripe says the page expired, or by itself.
+- One database transaction uses the hold, gives the number and writes the items, or refuses. Refused on the web means refunded
+  in full (none left, a second one, a regular car they already have). Through Apple, with none left, the player gets the
+  regular car at once, is told so plainly with how to ask Apple for the money back, and the payment is in `apple_no_number`.
+- A refunded number is retired. Test purchases run in a run of their own and carry no number; the plaque reads TEST.
+- The public count is one number, from the server, shown only by a live store that has answered.
+- Live keys don't sell the Founder Edition until both `looks` lines in `catalog.json` (flames, emblem) say `in_game: true`.
+
+**The Store** (`src/store/hypercar.ts` decides, `src/ui/Store.tsx` draws): two cards, side by side or stacked on a phone, the
+free route on both; sold out is a plate where the button was; the server silent says so, with Try again; nobody is sold a
+regular car they have, and a founder isn't offered one. No timers and no hurry.
+
+**Results** (exact; the machine was shared, three jobs at a time; all at 333):
+- `founder-run.mjs` "42/42 passed in 9 s" (333 issued to 333 purchases, the 334th refused at the checkout, in the app and if it
+  pays; 50 parallel connections for the last one: 1 hold, 49 "none left"; 60 players for 25 numbers: never over).
+- `serial-webhook.mjs` "25/25 passed"; `run-local.sh` "PASS: 46 forbidden reads, writes and calls refused, none got through";
+  `ultra-accounts.mjs` exit 0.
+- `founder-200.mjs` "29/29 passed"; `founder-extras.mjs` "all passed"; `apple-iap.mjs` 4 of 4; `progress.mjs` "109 of 109 checks
+  passed"; `npm run store:check` "catalog ok"; `npx tsc --noEmit -p .` clean; `npm run build` ok.
+- `regression.mjs --only=store,store-founders,store-live` "34/34 passed"; the plaque and earned-garage checks "4/4 passed".
+- The hypercar card's reveal check: not run at 333 for the same reason; at 200 it timed out opening the garage on the loaded machine, a step that passed today.
+- `app-build.mjs --only=app,store`: not run at 333: it waited 100 minutes for a machine slot and was stopped. The app build itself is ok. At 200, on the same code (7:14 PM PT), 9 of 10: both OC Hypercar checks passed; "Buy goes to the seam only" fails because it counts a
+  `blob:` address made inside the page (a menu car picture, `stillUrls` in Game.ts, not this branch) as a request.
+
+**Faults the new checks found, all fixed:** two tabs could leave one player two payable pages (a missing lock); a test purchase
+by a player with a real number wiped it off their plaque; a payment for an account deleted meanwhile was retried for ever in
+place of being refunded; offline in the app, the car given in place of a number left the garage; whoever held the last number
+and stepped back from Stripe's page was told all were taken; a payment already refunded waited for items that never come; a real
+purchase's receipt could go out without its number.
+
+**Existing checks changed to the new terms** (none loosened): `serial-webhook.mjs` (prices from the catalog, live events, numbers
+through `settle_purchase`; the window cases now use the old Founder Pack, the one item with a window), `rls-probe.sql` and
+`run-local.sh` (0008, a fixed count of refusals, runs as root), `ultra-accounts.mjs` (its stand-in lacked the table 0006
+added: it failed 12 of 12 before this work), `store-check-catalog.mjs` (exact owner prices, the limit, no date, no hurry),
+`founder-extras.mjs` (the car has no window), `regression.mjs` (garage: 333 made; store: four cards, $24.99 and $9.99, the
+receipt's number; store-live: the live answer with its count), `app-build.mjs` (the fake App Store's prices).
+
+**Not done, or not as the brief says:**
+- The sill and console plates of every numbered car still say "OC Hypercar · Prototype 01" above the number, as before this
+  work: the owner's to decide.
+- Real money in the iPhone app: the server takes Apple's sandbox only and the purchase handler is in debug builds only, as for
+  every app purchase. A Founder Edition bought in the app today is a test and reads TEST.
+- Ask to Buy doesn't extend a hold: a parent's yes after 45 minutes gets a number if one is free, else the regular car.
+- The app doesn't show how many are left (it asks our server only when somebody buys).
+- Added beyond the brief: ten holds a player a day, so nobody can sit on a number.
+- `CLAUDE.md`'s never-sell-power line names only the Founder Edition; the regular car runs under the same two-tune rule and
+  should be named there (the owner's file to change). `PROJECT_OC_HANDOFF.md` is left to the session.
+- `claude/founder-fire-2026-12-21` meets this branch in `PlayerCar.ts` and `App.tsx` (two conflicts to settle by hand; its own
+  code names no number of cars). `claude/pursuit-one` merges cleanly.
+- Nothing ran against a real Stripe, Supabase or Apple, or on a real iPhone; the Swift change (one product id) was not compiled.
+
+Pictures: `control/ui/founder-200-2026-12-21/`.
+
+### The repair after two reviews (2026-12-22, ~4:15 AM PT)
+
+Two reviews of 77ebb5696 found seventeen things to put right. All are done; none was proved wrong. **Where this section and
+the text above disagree, this section is right.** The attacks that worked are tests now, the last section of
+`founder-run.mjs`; run against the server as it was before the repair, they fail.
+
+*The server (`0008_founder_200.sql`, `cars.ts`, `create-checkout`, `stripe-webhook`, the new `_shared/paid.ts`)*
+1. **333 free accounts could block the run while the store said "All 333 are taken".** Given out and held are told apart now:
+   "taken" is said only when 333 are given out; else "Every number that is left is being paid for right now", with Try again. A
+   player may leave about 90 minutes of payment pages unpaid a day (three full pages), or open ten. `founder_watch` shows the
+   owner what is held and what gets paid. A CAPTCHA is a go-live step; the game doesn't send its token yet (not built).
+2. **A Stripe outage used up a player's ten tries.** Only a page that really opened counts.
+3. **Somebody who paid in time could lose the number when Stripe's word came late.** A page that may have been paid keeps its
+   number until Stripe answers; the server asks Stripe itself when anybody opens the store or taps Buy.
+4. **A lost card dispute** (`charge.dispute.closed`, lost) is a full refund: items taken back, number retired. Sixth event.
+5. **A refund at the same moment as a new purchase could take the new car.** Taking back is one database function under the
+   player's lock (`take_back`). Stripe repeating a payment puts back an item that went missing.
+6. **An Apple payment for a deleted account** is received once, not retried for ever, and is on the owner's list without a name.
+   The app warns before deleting while a purchase waits for a parent.
+7. **Test items** are marked, and a live store looks past them (server and game). `select clear_test_items();` at go-live.
+
+*The game and the words*
+8. The garage card of a player without the car shows the free one (Platinum, "Prototype 01."), and one line says what the
+   Store's adds. The Founder Edition's stage is its owner's.
+9, 10. The review note says why this one purchase needs an account, where the plaques are, what a reviewer's number reads, and
+   that it is US only. `listing.md` and the support page no longer say there is no sign-in.
+11. "No loot boxes" is gone from the Terms and the support page. The age-rating answer is on the owner's list.
+12, 13. Deleting an account, the Terms, Restore and the support page say that the number belongs to the account and goes with it.
+14, 15. `products.md` says the iPhone can't sell the regular car or the Founders Package until `OcStore` is written; the
+   handoff and `owner-refs/DECISIONS.md` say 333, $24.99, $9.99, no date.
+16, 17. "Yours for good" is off what is sold; the menu's Store line names both cars.
+
+**Checks changed to the new truth** (none loosened): `founder-run.mjs` (a held number answers `all_held`, not "taken"; somebody
+who paid in time and was heard late keeps the number, where the test expected a refund; the count also carries `sold_out`; the
+owner list's words; "never over 333" counts lapsed pages as well, which is stricter); `serial-webhook.mjs` (its stand-in passes
+JSON); `rls-probe.sql` and `run-local.sh` (58 refusals, 46 before); `founder-200.mjs`, `regression.mjs`, `app-build.mjs` (the held
+card, the locked garage card, the new sentences; the reveal at phone size is opened as a Founder Edition's owner).
+
+**Merging:** `claude/ultra-addon-2026-12-21` changed three lines of `stripe-webhook/index.ts` that live in `_shared/paid.ts` now, and
+its once-only items need `settled: isSettled(s)` where `takeBack` in `cars.ts` says `isCar(s)`.
+
+**Results after the repair** (exact):
+- `founder-run.mjs`, whole: "53/54 passed in 11 s". The one that failed was a fault of the new test (one of its 340 players had been
+  deleted by an earlier check). It uses other players now and passes by itself, "1/1 passed in 4 s"; the whole file has not been
+  run again since.
+- The same twelve attack checks against the server before the repair: "0/12 passed in 2 s". (Eleven are attacks. "...and one whose
+  page closed unpaid" fails there only on the stricter count.)
+- `serial-webhook.mjs` "25/25 passed"; `run-local.sh` "PASS: 58 forbidden reads, writes and calls refused, none got through";
+  `ultra-accounts.mjs` ran to its end, nothing cancelled or skipped.
+- `founder-200.mjs` "34/34 passed"; `founder-extras.mjs` "all passed"; `apple-iap.mjs` 4 of 4; `progress.mjs` "109 of 109 checks
+  passed"; `npm run store:check` "catalog ok"; `npx tsc --noEmit -p .` clean; `npm run build` ok.
+- **Brought up to date 2026-12-22: the checks listed here as not run have been run on the joined build; the results are in the Ultra graphics entry at the top.**
+- **Not run after the repair (at the time): every browser check, and the iPhone build.** That is `regression.mjs
+  --only=store,store-founders,store-live`, the garage checks (with the new one for the locked card), the card's reveal check and
+  `app-build.mjs --only=app,store`. They waited in the machine's queue for more than two hours, twice, and never got a turn. Their
+  new and changed lines have therefore never been executed. **Run them before this merges.**
+
+## 2026-12-22, ~7:55 AM PT: no "Prototype 01" on the Founder Edition plaque
+
+Owner: "Yes take off Prototype 01". `plaqueTex` (`src/preview/car-tex.ts`) now reads OC HYPERCAR / FOUNDER EDITION / the player's
+number. Checked by drawing 042, 288 and 333 with the game's own code and fonts
+(`control/ui/founder-200-2026-12-21/plaques-042-288-333.png`); not yet seen on the door sill in the game. The founder-run server
+test was also run whole after the repair: 54/54 passed. The car's description in the garage still says "Prototype 01".
 
 ## 2026-12-21 ~8:43 PM PT: three trailers planned; the dark line round cars on wet streets
 

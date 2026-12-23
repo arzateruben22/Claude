@@ -24,6 +24,7 @@ import * as Props from '../game/road/props';
 import { board as localBoard } from '../game/records';
 import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
+import { ultraEntitlement, ULTRA_LOCKED } from './venues/sportsbar/ultra';
 import { makeMats, setNight, setUltraMaps } from './lot57/mats';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
 import { LastCall } from './engine/lastcall';
@@ -73,7 +74,12 @@ const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-redu
 /** the preset's name for the crowd and the held items (theirs are low, high, ultra); 'high' is still read as HD */
 const tier = (qq: Quality) => (qq === 'hd' ? 'high' : qq) as 'low' | 'high' | 'ultra';
 const asQuality = (v: string | null) => (v === 'high' ? 'hd' : v) as Quality | null;
-let quality: Quality = (['low', 'hd', 'ultra'].includes(asQuality(q.get('quality')) ?? '') ? asQuality(q.get('quality')) : coarse ? 'low' : 'hd') as Quality;
+/** what the address (or the game) asks for; Ultra only where the game's one gate has it open, Low where it doesn't */
+const askedQuality = (): Quality => {
+  const a = asQuality(q.get('quality'));
+  return a === 'ultra' && !ultraEntitlement().unlocked ? 'low' : a && ['low', 'hd', 'ultra'].includes(a) ? a : coarse ? 'low' : 'hd';
+};
+let quality: Quality = askedQuality();
 let reduced = q.get('motion') === 'reduced' || sysReduced;
 /** mounted in the game (mount, below): its hooks to stop, release and drive; null on the page's own */
 let embed: Embed | null = null;
@@ -641,7 +647,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   hud.setView(player.view); hud.setMotion(reduced);
   hud.onAct = (w) => { doAction(w); canvas.focus(); };
   hud.onView = (v) => setView(v);
-  hud.onQuality = (qq) => { if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
+  { const b = document.querySelector<HTMLButtonElement>('#segQ [data-q="ultra"]'); if (b && !ultraEntitlement().unlocked) { b.textContent = 'Ultra · locked'; b.dataset.locked = '1'; b.setAttribute('aria-disabled', 'true'); } }
+  hud.onQuality = (qq) => { if (qq === 'ultra' && !ultraEntitlement().unlocked) { hud.toast(ULTRA_LOCKED, 4); return; } if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && !hud.orderOpen; };
@@ -1002,7 +1009,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; const t = performance.now(); applyClock(); return { ...hooks.clock(), ms: +(performance.now() - t).toFixed(2) }; },
     liveClock() { live = true; applyClock(); return hooks.clock(); },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3) }; },
-    setQuality(qq: Quality) { qq = asQuality(qq) ?? qq; if (!PRESET[qq]) throw new Error('quality: low, hd or ultra'); const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); return quality; },
+    setQuality(qq: Quality) { qq = asQuality(qq) ?? qq; if (!PRESET[qq]) throw new Error('quality: low, hd or ultra'); if (qq === 'ultra' && !ultraEntitlement().unlocked) throw new Error('ultra is locked'); const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); return quality; },
     stats() {
       const cs = crowd.stats();
       return {
@@ -1352,7 +1359,7 @@ function plantTrees(world: THREE.Group, trees: Tree[], quality: Quality) {
  */
 export function mount(host: HTMLElement, o: MountOptions = {}) {
   q = optionsToParams(o, o.html ? '' : location.search);
-  quality = (['low', 'hd', 'ultra'].includes(asQuality(q.get('quality')) ?? '') ? asQuality(q.get('quality')) : coarse ? 'low' : 'hd') as Quality;
+  quality = askedQuality();
   reduced = q.get('motion') === 'reduced' || sysReduced;
   return mountPage(host, o, (e) => { embed = o.html ? e : null; return main(o.onContextRestored); });
 }

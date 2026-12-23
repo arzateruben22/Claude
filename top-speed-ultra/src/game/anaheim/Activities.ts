@@ -70,7 +70,7 @@ export class ActivityRun {
   }
 
   step(dt:number, p:{x:number; z:number; vx:number; vy:number; psi:number}, throttle:number,
-       earnCap:number, eased:boolean, continued:boolean, red=false) {
+       earnCap:number, continued:boolean, red=false) {
     if (this.finished || dt <= 0) return;
     // An in-drive retry guides back to the first marker. The trip back
     // earns no timed distance and does not arm a run from the wrong end.
@@ -79,7 +79,7 @@ export class ActivityRun {
       if (Math.hypot(p.x-a.x,p.z-a.z)<14 && Math.cos(p.psi-a.h)>.7 && Math.hypot(p.vx,p.vy)<1) this.phase='ready';
       return;
     }
-    if (eased || continued) this.eligible = false;
+    if (continued) this.eligible = false;
     if (this.phase === 'ready') {
       if (throttle <= .05 && Math.abs(p.vx) < .5) return;
       this.phase = 'driving';

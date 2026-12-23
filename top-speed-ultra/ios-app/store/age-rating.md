@@ -23,7 +23,7 @@ from the facts in the "Why" column.
 | Medical or treatment information | **None** | |
 | Simulated gambling | **None** | The bar's pool, darts and shuffleboard are friendly games: nothing is wagered, no stakes, no tokens (`src/onfoot/engine/sim/games.ts`: "Friendly games: nothing is wagered, ever."). |
 | Contests | **None** | No prizes. Bests and boards are on the device only. |
-| Loot boxes (paid random items) | **No** | No random paid rewards at all (CLAUDE.md, the store's rules). |
+| Loot boxes (paid random items) | **TODO (owner): this answer was "No" and is no longer true for a build that has After Hours Cases** | Since 2026-12-16 the game has After Hours Cases: random items, opened with Ultra Gems, which can be bought. In a build that shows them the honest answer is **Yes**, and Apple may raise the rating. "No" is right only for a build without them. |
 | Unrestricted web access | **No** | The game has no browser. The few links (the credits' licences) open in Safari, outside the app. |
 | User-generated content | **No** | The only thing a player types is their own driver name, shown on their own run cards on their own phone; nothing is shared. (Proximity chat is a test in owner mode only, which the app build cannot turn on, so it never loads.) |
 | Messaging and chat | **No** | Same: no chat in the app build. |

@@ -27,13 +27,14 @@ import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, CITY_STARTS, TimeOfDa
 import type { Difficulty } from './settings';
 import { MinuteMeter, DriftTracker, bestOf, bestsFor, recordBest, recordDrift, driftBest, driftBests, migrateBests, shareLine, round1 } from './bests';
 import type { Board, Kind, Placed } from './bests';
-import { presetFor, retroOn, graphicsPatch, GOV_FLOOR, loadBench, saveBench, loadDisplay, saveDisplay } from './settings';
+import { presetFor, retroOn, graphicsOf, graphicsPatch, GOV_FLOOR, loadBench, saveBench, loadDisplay, saveDisplay } from './settings';
 import type { QualityPreset, Quality, Density, BenchPick } from './settings';
 import { FrameGovernor, Rung, T60, T30, STEP as GOV_STEP, capPeriod } from './render/governor';
 import { RetroStyle, GAME_RETRO } from './render/style';
 import { Input, Controls } from './input';
 import { configureTextures, leanTextures } from './textures';
 import { deviceClass, capPreset, armGpuRisk, clearGpuRisk, markLean, leanUltra } from './render/budget';
+import { graphicsFor, tryRunning, spendTry, noteCrash, ultraAllowed } from '../store/ultra';
 import type { DeviceClass } from './render/budget';
 import { Network, Hit, Sign, Overpass, GANTRY_AHEAD, GANTRY_MIN_S } from './world/Network';
 import { Path, Junction, ORIGIN, STEP } from './world/Path';
@@ -50,6 +51,7 @@ import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar } from './vehicle/PlayerCar';
 import { HyperAbility, planHop, HOP, TANK, HopVehicle, hopCostFor, hopNeedAt } from './vehicle/HyperAbility';
 import { ThrustJets } from './vehicle/ThrustJets';
+import { FounderFire } from './vehicle/FounderFire';
 import { CAR_IDS, shapeFor } from '../preview/car-shape';
 import type { CarId } from '../preview/car-shape';
 import { buildReveal, RevealStage, RevealKind, REVEAL_SECONDS, WAKE_ONLY_SECONDS } from '../preview/reveal';
@@ -64,7 +66,7 @@ import { EYE } from '../preview/car-mats';
 import { restyleCar, FULL_MODEL_MAPS } from '../preview/car';
 import type { PaintFinish, CaliperLook } from '../preview/car';
 import { scarlattaRimDepth } from '../preview/scarlatta-wheel';
-import { FOUNDER_CAR, FOUNDER_UNTIL, GLACIER_SILVER, FOUNDER_ICE, founderSerial, setFounderSerial, plaqueLine, plaqueNumber, finishesFor, paintFor as founderPaint } from './founder';
+import { FOUNDER_CAR, FOUNDER_LIMIT, GLACIER_SILVER, FOUNDER_ICE, founderSerial, setFounderSerial, plaqueLine, plaqueNumber, finishesFor, hypercarFrom, editionOf, paintFor as founderPaint, type HypercarFrom } from './founder';
 import { Traffic, PlayerView, PassEvent } from './traffic/Traffic';
 import { Environment } from './env/Environment';
 import { AudioEngine, MUSIC_BUS } from './audio/AudioEngine';
@@ -99,7 +101,7 @@ const fmtClock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Mat
 import { equippedPaint } from '../store/locker';
 import { carFinish, watchFinish, OWN_STAGE_SLOTS, type CarFinish } from '../ultra/finish';
 import { onStoreChange } from '../store/bus';
-import { serialOf } from '../store/entitlements';
+import { has, serialOf } from '../store/entitlements';
 import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
 import { CabinStep } from './CabinStep';
@@ -138,10 +140,6 @@ const DT = 1 / 120;
 const PARK_SPEED = 2;               // m/s (about 4.5 mph): Park is offered and accepted at a walking pace or less
 const PROBE_HEAVY = 6000;          // an instanced roadside set with more triangles than this is left out of the probe's faces
 const PROBE_FAR = 300;             // how far the world is drawn into the reflection probe's faces (m); the sky's layers beyond it
-// the governor's traffic step (SMOOTH): `steps` density levels lighter, never under Light (no traffic at all would
-// change the drive, not just its cost)
-const DENS_ORDER: Density[] = ['none', 'light', 'moderate', 'heavy', 'expert'];
-const govDensity = (d: Density, steps: number): Density => (steps > 0 && DENS_ORDER.indexOf(d) >= 2 ? DENS_ORDER[DENS_ORDER.indexOf(d) - steps] : d);
 // Auto-drive's cruise: the attract drive's own (31 m/s, about 69 mph, a posted-limit pace), well under every car's top
 // speed in either tune; the autopilot slows from it for traffic and curves
 const AUTO_CRUISE = 31;
@@ -220,7 +218,7 @@ const SEAT_FOV_FLAT_OUT = 14;
 // degrees and the chase camera lets the car go PULL_BACK m ahead. Off with reduced motion, like the shake and the dip.
 const PULL_FROM = 2.5, PULL_FULL = 8, PULL_FOV = 2.5, PULL_FOV_HOOD = 2, PULL_FOV_CHASE = 2.5, PULL_BACK = 0.3;
 // read when it's needed (the Founder Edition's wake-up and reveal), so a change in the system setting is honoured
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null, reducedMotion = () => !!motionQuery?.matches;   // (one query, always up to date: nothing made a frame)
 
 export interface Hud {
   rear: { x: number; top: number; w: number; h: number } | null;   // where the rear view is drawn (the HUD frames it)
@@ -279,7 +277,7 @@ export interface BestsHud {
   cleanMiles: number;
   angle: number; chain: number; chainT: number; chainBest: number; // Drift: the slip angle, the running chain's points and seconds, the run's best chain
   best: number;                                                    // this device's best on the board (before this run)
-  counts: boolean;                                                 // false once Adaptive quality eased the traffic: the run no longer counts
+  counts: boolean;                                                 // false: the run no longer counts (nothing eases a run's traffic since 2026-12-22: TRAFFIC_REACH)
 }
 // what a run's end says about its score (the end-of-run card, App.tsx BestsCard)
 export interface RunBests {
@@ -374,6 +372,8 @@ export interface GameEvents {
   /** Pursuit's intro (pursuitIntro.ts): a shot is up ('full', or 'still' for reduced motion), the HUD fades in ('hud'),
    *  a retry's flash of the lights ('flash'), or it is over and the player has control ('off') */
   intro?: (phase: IntroPhase) => void;
+  /** the free Ultra try's last second was driven: the picture goes back to Retro Low, the drive goes on */
+  tryOver?: () => void;
 }
 
 const UNDER_COVER_MS = 600;   // the menu's settling time before the covered scene's programs and its one frame (drawUnderCover): past the loading screen's fade
@@ -1238,7 +1238,6 @@ export class Game {
   govFeed = true;                    // the frame loop feeds the governor (a test turns it off to feed it its own frame times)
   private govScale = 1;              // the governor's share of the preset's resolution (GOV_FLOOR..startScale)
   private startScale = 1;            // where it starts: 1, or the graphics check's pick for this preset
-  private govTraffic = 0;            // traffic density steps the governor took off
   private benchPick: BenchPick | null = loadBench();
   // what this device's display showed on earlier visits and in the graphics check's rounds (seeded into the governor in
   // the constructor; saved again when it learns more: adapt)
@@ -1288,6 +1287,7 @@ export class Game {
     const hide = this.probeHide; hide.length = 0;
     hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.jets.mesh, this.traffic.group);
     if (this.shadows) hide.push(this.shadows.mesh);
+    if (this.fire) hide.push(this.fire.mesh);
     if (e.rainLines) hide.push(e.rainLines);
     if (e.film) hide.push(e.film.mesh);              // (its map twin is in mapSky)
     for (const tile of this.terrain.group.children) for (const o of tile.children) {
@@ -1388,6 +1388,20 @@ export class Game {
   // the OC Hypercar's own systems (Ground Lock, and THRUST's one job: the Thrust Hop) and the hop's jets; a camera dip on a landing
   readonly hyper = new HyperAbility();
   private jets!: ThrustJets;
+  // Founder Fire (vehicle/FounderFire.ts; owner, 2026-12-21): the flames past 150 mph. It exists only while the car is
+  // your Founder Edition and Settings' "Founder flames" is on: for any other car, and for the earned standard Hypercar,
+  // nothing of it is made or in the scene
+  private fire: FounderFire | null = null;
+  private fireLit = 0;               // the lightings heard so far (the whoosh plays once for each)
+  private syncFire() {
+    const want = this.driving === FOUNDER_CAR && this.hypercarEdition === 'founder' && this.settings.founderFlames;
+    const tier = this.settings.quality === 'high' || this.settings.quality === 'ultra' ? 'high' : 'low', old = this.fire;
+    if (want && old?.tier === tier) return;
+    this.fire = want ? new FounderFire(tier) : null;
+    if (this.fire) { this.fire.reduced = reducedMotion(); this.scene.add(this.fire.mesh); if (old) this.fire.carryOn(old); }
+    else this.fireLit = 0;
+    old?.dispose();
+  }
   private dip = { a: 0, t: 1 };
   private fulls = 0;
   // the last hop, for the HUD and the tests: its arc, what it went over, the apex and the air time seen, the landing
@@ -1421,7 +1435,7 @@ export class Game {
   visited = new Set<string>();       // freeways driven this session (for tests and the profile)
 
   constructor(private host: HTMLElement, settings: Settings, private ev: GameEvents) {
-    this.settings = settings;
+    this.settings = graphicsFor(settings);     // (Ultra only for who has it: store/ultra.ts)
     // Cops & Robbers: pop-ups stay rare while a round is live (its own at most 3 lines go on the windscreen: tagSay). The game's other
     // notices (a clean mile, Rerouting...) wait for the round to end.
     const toast = ev.toast;
@@ -1549,13 +1563,13 @@ export class Game {
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group);
     this.terrain = new Terrain(this.net, q, () => this.env.daylight); this.scene.add(this.terrain.group);
     if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); }
-    this.traffic.viewAhead = q.drawDistance * 0.95;
+    this.traffic.drawReach = q.drawDistance * 1.15;     // (what is drawn; which cars there are is the same in every look: TRAFFIC_REACH)
     this.env.setFlareOccluders([this.roads.group, this.traffic.group], [this.terrain.group], (o, d) => this.car.sunBlocked(o, d));
     this.applyDensity();
   }
   private applyDensity() {
-    const d = DENSITY[govDensity(this.density, this.govTraffic)];
-    this.traffic.level = { perKmLane: d.perKmLane, bold: this.govTraffic ? DENSITY[this.density].bold : d.bold, speed: this.govTraffic ? DENSITY[this.density].speed : d.speed };
+    const d = DENSITY[this.density];
+    this.traffic.level = { perKmLane: d.perKmLane, bold: d.bold, speed: d.speed };
   }
 
   // build everything in view before showing it (yielding now and then so the page stays alive). The loading bar runs
@@ -1598,14 +1612,46 @@ export class Game {
   // actual shaders and shadow storage only. Warm-ups run one at a time (warmChain).
   private warming = 0;
   private starts = 0;                // runs started (a switch's sheet doesn't take down a newer run's loading screen)
-  // a new preset mid-drive: the drive stays as it is (paused under Settings) behind a "Preparing Ultra" sheet until the
-  // warm-up is done; the frame loop draws nothing meanwhile
-  private async prepareSwitch() {
-    if (!this.warmNeeded()) return this.warmUp(null);
-    const text = `Preparing ${presetFor(this.settings).label}`, run = this.starts;
-    this.ev.loading(true, text, 0);
-    await this.warmUp(text, 0, 1);
-    if (run === this.starts || !this.starting) this.ev.loading(false);
+  // A new preset, in place (owner's brief, 2026-12-21: "no loading screen, fade or restart"): the last picture is held as a
+  // still over the canvas while the new preset is built and warmed up underneath, and goes with the first real frame of it.
+  // The drive is where it was: nothing moves meanwhile (the frame loop waits for the warm-up), paused or not. The still is
+  // one frame in memory for as long as the change takes, then freed.
+  private still: HTMLCanvasElement | null = null;
+  private holdStill() {
+    if (this.still || this.gpuGone() || !this.raf || !this.roads || document.hidden || this.covered) return;
+    try {
+      const cv = this.renderer.domElement;
+      this.draw(performance.now(), 0);                           // (the drawing buffer keeps nothing between frames: draw, then copy at once)
+      const s = document.createElement('canvas'); s.width = cv.width; s.height = cv.height;
+      const x = s.getContext('2d'); if (!x) return;
+      x.drawImage(cv, 0, 0);
+      s.className = 'game-still'; s.setAttribute('aria-hidden', 'true');
+      cv.after(s); this.still = s;
+    } catch (e) { console.warn('still', e); }
+  }
+  // the frame loop waits from the moment the preset changes until its warm-up is over
+  private swaps = 0;
+  private swapUnder() {
+    this.swaps++;
+    void this.warmUp(null).finally(() => { this.swaps--; this.lastDrawn = 0; this.last = performance.now(); });
+  }
+  private dropStill() { const s = this.still; if (!s) return; this.still = null; s.remove(); s.width = s.height = 0; }
+  /** the graphics choice that is drawn now (the gate's answer, not always the saved choice) */
+  get graphics() { return graphicsOf(this.settings); }
+  /** a change of preset is still on its way to the screen */
+  get switching() { return !!this.still || this.swaps > 0 || this.warming > 0; }
+  // the seconds of the free Ultra try, as they are driven in Free Drive (store/ultra.ts keeps the count)
+  private tryMs = 0;
+  /** (tests, through App's __ultra) the try's last second was spent by hand */
+  tryEnded() { this.ev.tryOver?.(); }
+  private tryTick(intervalMs: number) {
+    if (!tryRunning()) { this.tryMs = 0; return; }
+    if (this.paused || this.attract || this.intro || this.foot || this.mode !== 'free' || this.settings.quality !== 'ultra') return;
+    this.tryMs += Math.min(1000, Math.max(0, intervalMs));
+    if (this.tryMs < 500) return;
+    const s = this.tryMs / 1000; this.tryMs = 0;
+    // (every effect stepped down, and still aiming at a steady 30: this device can't hold Ultra)
+    if (spendTry(s, this.govOn() && this.gov.target === T30 && this.gov.level >= this.gov.rungs.length) === 'over') this.ev.tryOver?.();
   }
   private warmChain: Promise<void> = Promise.resolve();
   // the crash-loop breaker (render/budget.ts): when the last phone warm-up finished (0: none pending), frames since
@@ -1812,7 +1858,7 @@ export class Game {
     else if (path.main) { this.lastMain = path; this.visited.add(path.label); }
     this.phys.placeAt(path, s, path.laneCenter(clamp(lane, 0, path.lanes - 1)), speed);
     this.phys.ext.fx = 0; this.phys.ext.fz = 0;
-    this.jets?.clear();
+    this.jets?.clear(); this.fire?.clear();
     this.focusOnLand = false;                                   // a Focus Time queued in a hop is dropped by a reset
     this.phys.auto = true; this.manualUntil = 0;     // automatic for everyone (a shift holds the gear for a moment: actions())
     this.phys.handling = this.settings.handling;
@@ -2219,7 +2265,7 @@ export class Game {
     return this.renderer.domElement;
   }
   // The cars only the store gives, into the garage outside the slot count (entitlements.ts storeCars, profile
-  // setStoreCars): the OC Hypercar Founder Edition while its grant is owned, and the Rossini Scarlatta while the pack's
+  // setStoreCars): the OC Hypercar while its grant is owned (a Founder Edition or the regular one), and the Rossini Scarlatta while the pack's
   // car is unlocked (castPack.ts: its grant, or a test-mode build's TEST switch). One that is no longer held leaves the
   // garage, and the chosen car falls back to the first you own. Returns whether the garage changed.
   private syncStoreCars(): boolean {
@@ -2230,7 +2276,9 @@ export class Game {
     return this.profile.setStoreCars(owned, all);
   }
 
-  updateSettings(s: Settings) {
+  updateSettings(asked: Settings) {
+    const s = graphicsFor(asked);              // (Ultra only for who has it: store/ultra.ts)
+    if (s.quality !== this.settings.quality || s.style !== this.settings.style) this.holdStill();
     const q = this.settings.quality !== s.quality, d = this.settings.density !== s.density, st = this.settings.style !== s.style;
     const ad = this.settings.adaptive !== s.adaptive || this.settings.qualityChosen !== s.qualityChosen;
     const atmo = s.time !== this.settings.time || s.weather !== this.settings.weather;
@@ -2238,7 +2286,9 @@ export class Game {
     const owner = s.owner !== this.settings.owner, pack = s.packTest !== this.settings.packTest;
     const cur = carById(this.driving);
     const repaint = paintFor(cur, s.paints) !== paintFor(cur, this.settings.paints) || wheelFor(cur, s.wheels) !== wheelFor(cur, this.settings.wheels);
+    const flames = s.founderFlames !== this.settings.founderFlames || owner;
     this.settings = s;
+    if (flames) this.syncFire();
     // the player touched time or weather: from now on the menu shows their choice, not the car's atmosphere (the
     // settings themselves never take the car's atmosphere; it lives only in the environment)
     if (atmo) { this.attractAtmo = false; this.syncAtmosphere(); }
@@ -2256,9 +2306,9 @@ export class Game {
     if (q) {
       this.stopBench();                    // a graphics check running on the menu is moot once the player picks a preset
       configureTextures(capPreset(QUALITY[s.quality], this.dev).texture, this.renderer.capabilities.getMaxAnisotropy()); this.applyQuality(true);
-      // the new preset prepared before it is driven: mid-drive (the pause screen's Settings) behind a short "Preparing
-      // Ultra" sheet; on the menu quietly, for its film camera (the run's warm-up does the rest at its start)
-      if (this.attract) void this.warmUp(null); else void this.prepareSwitch();
+      // the new preset prepared before it is seen: mid-drive every camera, on the menu its film camera (the run's warm-up
+      // does the rest at its start), both under the held still
+      this.swapUnder();
     }
     else if (st) this.applyQuality();
     else if (ad || d) { if (ad) this.startScale = this.pickStart(); this.govLadder(!ad); }   // Adaptive quality switched (from the top of the ladder, at its start scale), or a traffic step came or went
@@ -2381,7 +2431,7 @@ export class Game {
     if (trim.paint) look = { ...look, ...trim.paint };
     // (`fit`: the garage's cards and the menu's show the body fitted to the car; a paint pick or a try-on shows what is picked)
     const body = fit && !preview ? this.bodyOn(car) : '';
-    return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels), ...(own ? { own } : {}), ...(body ? { body } : {}) };
+    return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition !== 'founder', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels), ...(own ? { own } : {}), ...(body ? { body } : {}) };
   }
   /** the body fitted to a car, '' for none (its card's swatch: ultra/atelier.ts BODY_PAINT) */
   bodyOn(car: string): Body | '' { return fittedBody(car, this.profile.p.vehicles.includes(car)); }
@@ -2921,7 +2971,7 @@ export class Game {
   }
   get founder() {
     return {
-      car: FOUNDER_CAR, until: FOUNDER_UNTIL, serial: founderSerial(), plaque: plaqueLine(), number: plaqueNumber(),
+      car: FOUNDER_CAR, made: FOUNDER_LIMIT, from: this.hypercarFrom, serial: founderSerial(), plaque: plaqueLine(), number: plaqueNumber(),
       paint: GLACIER_SILVER, led: FOUNDER_ICE,
       finishes: Object.fromEntries(CARS.map((c) => [c.id, finishesFor(c.id).map((f) => f.name)])),
       ledCars: CAR_IDS.filter((id) => shapeFor(id).led?.color === FOUNDER_ICE.core),   // (the Scarlatta's strips are its own gold)
@@ -2952,9 +3002,11 @@ export class Game {
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
       wardrobe: BLOCKY_HANDS ? this.wardrobe.read(character) : undefined,
       character: character ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
+      serial: c.founder && this.hypercarEdition === 'founder' ? founderSerial() : null,   // (a number that arrives after the car was built, a sign-in say, builds its plaques and emblem again)
     });
     this.style?.restyle(this.car.root);
     this.underStale = true;
+    this.syncFire();
   }
 
   // the round key: the item in hand; with none, the effect used last while it runs (its ring); else nothing (hidden)
@@ -3319,7 +3371,7 @@ export class Game {
     this.camera.far = far; this.camera.updateProjectionMatrix();
     this.env.setFilm(q.post && !(retroOn(this.settings) && !this.benchQ));   // (the Ultra leap: High's and Ultra's own sky and light)
     this.env.setQuality(q.shadows, far);
-    if (this.traffic) this.traffic.viewAhead = this.live.drawDistance * 0.95;
+    if (this.traffic) this.traffic.drawReach = far;
     if (rebuild && this.net) {
       this.configureCar();                 // the car's own quality tier may have changed
       this.buildWorld();
@@ -3500,9 +3552,7 @@ export class Game {
     if (q.post && q.bloom) r.push({ id: 'bloom', text: 'Bloom off', up: 'Bloom on' });
     r.push({ id: 'draw', text: `Draw distance ${Math.round(q.drawDistance * 0.8)} m`, up: `Draw distance ${q.drawDistance} m` });
     r.push({ id: 'props', text: 'Scenery -25%', up: 'Scenery full' });
-    // one traffic step (Moderate and up; Light never goes to none). Never in Speed Survival: its scores stay comparable
-    const dn = govDensity(this.density, 1);
-    if (dn !== this.density && !(this.mode === 'survival' && !this.attract)) r.push({ id: 'traffic', text: `Traffic ${DENSITY[dn].label}`, up: `Traffic ${DENSITY[this.density].label}` });
+    // (no traffic step since 2026-12-22: the cars on the road are the drive, not the picture, and only Ultra ever took it)
     if (!this.dev.phone) for (let k = 1, n = Math.round((this.startScale - floor) / 0.05); k <= n; k++) r.push({ id: 'scale', text: `Resolution ${Math.round((this.startScale - 0.05 * k) * 100)}%`, up: `Resolution ${Math.round((this.startScale - 0.05 * (k - 1)) * 100)}%` });
     return r;
   }
@@ -3522,7 +3572,7 @@ export class Game {
   // put the effects where `level` steps down the ladder has them (from the preset; idempotent: only what changed moves)
   private applyGov(level: number) {
     const q = this.preset(), rungs = this.gov.rungs, world = this.benchQ ? presetFor(this.settings) : q;
-    let ao = q.ao, shadows = q.shadows, msaa = q.msaa, bloom = q.bloom, draw = world.drawDistance, props = world.props, traffic = 0, scale = this.startScale;
+    let ao = q.ao, shadows = q.shadows, msaa = q.msaa, bloom = q.bloom, draw = world.drawDistance, props = world.props, scale = this.startScale;
     for (let i = 0; i < level && i < rungs.length; i++) {
       switch (rungs[i].id) {
         case 'ao': ao = false; break;
@@ -3531,7 +3581,6 @@ export class Game {
         case 'bloom': bloom = false; break;
         case 'draw': draw = world.drawDistance * 0.8; break;
         case 'props': props = world.props * 0.75; break;
-        case 'traffic': traffic = 1; break;
         case 'scale': scale = this.dev.phone ? GOV_FLOOR[this.settings.quality] : scale - 0.05; break;
       }
     }
@@ -3545,10 +3594,9 @@ export class Game {
       const far = draw * 1.15;
       this.camera.far = far; this.camera.updateProjectionMatrix();
       this.env.setQuality(shadows, far);
-      if (this.traffic) this.traffic.viewAhead = draw * 0.95;
+      if (this.traffic) this.traffic.drawReach = far;
     }
     L.ao = ao; L.msaa = msaa; L.bloom = bloom; L.props = props;
-    if (traffic !== this.govTraffic) { this.govTraffic = traffic; if (this.traffic) this.applyDensity(); }
     scale = Math.round(scale * 100) / 100;
     if (scale !== this.govScale) { this.govScale = scale; this.renderScale = q.renderScale * scale; this.resize(); }
     if (this.dev.phone && level > 0 && !this.driveParked && !this.ctxLost) this.releaseDriveTargets(false);   // what is off gives its memory back
@@ -3610,7 +3658,7 @@ export class Game {
     const L = this.live;
     return { level: this.gov.level, levels: this.gov.rungs.length, rungs: this.gov.rungs.map((r) => r.text), target: this.gov.fps, last: this.gov.last, actions: this.gov.actions,
       ao: !!this.gtao?.enabled, bloom: !!this.bloom?.enabled, msaa: this.composer?.renderTarget1.samples ?? 0, shadows: L.shadows, drawDistance: L.drawDistance, props: L.props,
-      traffic: govDensity(this.density, this.govTraffic), scale: this.govScale, floor: GOV_FLOOR[this.settings.quality], startScale: this.startScale, on: this.govOn(), label: this.govLabel() };
+      traffic: this.density, scale: this.govScale, floor: GOV_FLOOR[this.settings.quality], startScale: this.startScale, on: this.govOn(), label: this.govLabel() };
   }
 
   // The first-run graphics check (SMOOTH): about 5 s on the menu, behind its card. It draws the menu's own freeway drive
@@ -3801,14 +3849,17 @@ export class Game {
     fullModelLost(this.dev);
     const answered = this.gfx === 'ok';                         // (lost again before the last one was read: its note stays)
     this.gfx = 'lost';
+    this.dropStill();
     if (!this.over && !this.onFoot) this.setPaused(true);       // (nothing moves while it is lost, so the rest need no pause)
     const q = this.preset();
     if (answered) this.lossNote = '';
     if (q.post && !this.benchQ && !this.retroDown && !document.hidden && (this.dev.phone || this.warming > 0)) {   // (hidden: the app went to the background, not memory)
+      const trying = tryRunning(), again = !trying && ultraAllowed();
       if (this.dev.phone) markLean();
-      this.lossNote = `${q.label} needed more graphics memory than this ${this.dev.phone ? 'phone' : 'device'} gave it, so the game comes back on Retro Low. You can pick Ultra again in Settings${this.dev.phone ? '; it will run a lighter version' : ''}.`;
+      this.lossNote = `${q.label} needed more graphics memory than this ${this.dev.phone ? 'phone' : 'device'} gave it, so ${trying ? 'your free Ultra try ends here and ' : ''}the game comes back on Retro Low.${again ? ` You can pick Ultra again in Settings${this.dev.phone ? '; it will run a lighter version' : ''}.` : ' Nothing was charged.'}`;
       this.riskArmed = false; this.riskAt = 0; clearGpuRisk();
       this.retroDown = true;
+      if (this.dev.phone || trying) noteCrash();                  // (remembered: this device isn't offered the add-on)
       // (the world is rebuilt for Retro Low now, while nothing can be drawn; the restore then makes Retro's targets only)
       try { if (this.ev.settings) this.ev.settings(graphicsPatch('retro')); else this.updateSettings({ ...this.settings, ...graphicsPatch('retro') }); } catch (err) { console.warn('step down', err); }
       this.retroDown = false;
@@ -4171,7 +4222,7 @@ export class Game {
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
     this.publish();
-    if (this.warming > 0) return;                                  // the warm-up draws its own hidden frames behind the loading screen
+    if (this.warming > 0 || this.swaps > 0) return;                // the warm-up draws its own hidden frames behind the loading screen, or under a held still
     // a steady 30 where the governor aims at it: every other display frame at 60 Hz (rendering only ever on rAF)
     if (!this.crossing && this.gov.target === T30 && this.govOn() && now - this.lastDrawn < T30 - 4) return;
     const t0 = performance.now();
@@ -4183,6 +4234,8 @@ export class Game {
       return;
     }
     this.riskTick();
+    this.tryTick(interval);
+    if (this.swaps > 0) return;                                    // (the try ended on this frame: Retro Low is on its way)
     this.reloadAway();
     let dt = (now - this.last) / 1000; this.last = now;
     if (!(dt > 0)) dt = 1 / 60;
@@ -4229,6 +4282,11 @@ export class Game {
       this.car.setThrustGauge(h.live, h.tank, h.fan > 0.3, p.airborne, this.cam === 'cockpit' || this.cam === 'free', dt, h.charging);
       const fx = Math.sin(p.psi), fz = Math.cos(p.psi);
       this.jets.update(this.paused ? 0 : dt, h.live ? this.car.nozzleWorld() : null, fx, fz, fx * p.vx + fz * p.vy, fz * p.vx - fx * p.vy, this.env.daylight);
+      if (this.fire) {
+        if (this.fire.lightings !== this.fireLit && this.fire.burning) this.fire.reduced = reducedMotion();   // (the system's setting, read as it lights)
+        this.fire.update(this.paused ? 0 : dt, alpha, p, this.car, this.env.daylight, !!this.style);
+      }
+      this.car.setFounderFire(this.fire, reducedMotion());
     }
     if (!this.paused) this.soundtrack.update(dt);
     const eye = this.trafficCamera;
@@ -4261,12 +4319,15 @@ export class Game {
     this.car.updateSunShade(this.env.sunDir, dt, false, this.renderer.shadowMap.enabled ? this.net : undefined);     // the sun on the driver's arms through the cabin's glass and under bridges' decks where the world casts shadows (hands-sun.ts)
     this.probeTick(dt);                // the reflection probe's step for this frame (a face or the filter), before the frame's own views
     this.draw(now, dt);
+    if (this.still) this.dropStill();                              // the new preset's first real frame is down
     if (!this.photo) this.renderCorner(dt);
     if (!this.attract) {
       this.audio.update(dt, { rpm: this.phys.rpm, throttle: this.phys.throttleOut, speed: Math.abs(this.phys.vx), slip: Math.max(this.phys.slipR, this.phys.slipF) + (this.input.c.handbrake ? 0.2 : 0), limiter: this.phys.limiter, scrape: this.scrape, cockpit: this.cam === 'cockpit' || this.cam === 'free', reverse: this.phys.gear < 0 || this.phys.vx < -0.3 });
       const h = this.hyper;
       this.audio.setThrust(h.fan, h.live && h.charging);
       if (h.fulls !== this.fulls) { this.fulls = h.fulls; if (h.live) this.audio.tankFull(); }
+      this.audio.setFire(this.fire?.level ?? 0, this.fire?.grow ?? 0, this.phys.throttleOut);
+      if (this.fire && this.fire.lightings !== this.fireLit) { this.fireLit = this.fire.lightings; this.audio.fireWhoosh(); }
       this.scrape = Math.max(0, this.scrape - dt * 3);
     }
     this.hudT -= dt;
@@ -4415,7 +4476,11 @@ export class Game {
     if (!this.photo) this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
     const view = this.view3(), seat = (view === 'cockpit' || view === 'free') && !this.introOutside;   // (the intro's shots are from outside the car)
     this.car.setOutsideView(!seat || (this.crossing?.progress ?? 0) > .47);
-    if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun());
+    if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
+    // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
+    // back or from outside sees all of it)
+    const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.12, 0.45, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
+    this.fire?.aim(this.camera.position, ahead, this.car.liveDoorMirror, inside);
     if (this.outputSat) this.outputSat.value = this.env.saturation;
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
     this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)
@@ -4732,6 +4797,7 @@ export class Game {
     // a missed hand-off on this road: plan again from here (four times a second)
     if (!this.attract && !this.over && this.steps % 30 === 0 && this.missedHandOff()) { this.reroutes++; this.replan(); }
     this.car.snapshot(p, dt, this.path);                          // (the road: the turn signals look for the lane line ahead)
+    this.fire?.step(p, dt);                                       // (it reads the car, never writes: the drive is the same with it or without)
     const playing = !this.deviceRun && !this.attract && !this.over;
     // walls
     for (const im of p.impacts) {
@@ -4857,7 +4923,7 @@ export class Game {
       if (!this.city || this.autoDrive) this.exitActivity();
       else {
         const red=run.route.kind==='sprint' && !p.airborne && p.speed<.1 && this.city.sprintRed(this.path,p,this.traffic.cars);
-        run.step(dt,p,c.throttle,this.earnCap,this.govTraffic > 0,IOS_APP && adHooks.run.continued,red);
+        run.step(dt,p,c.throttle,this.earnCap,IOS_APP && adHooks.run.continued,red);
         if (run.finished) this.settleActivity(run);
       }
     }
@@ -5132,7 +5198,6 @@ export class Game {
   }
   private scoreStep(dt: number) {
     const b = this.bests, p = this.phys;
-    if (this.govTraffic > 0) b.eased = true;
     let live = 0;
     if (!b.diff) {          // Free Drive: the drift readout and Best drift
       b.drift.step(dt, (Math.atan2(Math.abs(p.vy), Math.max(1, p.vx)) * 180) / Math.PI, Math.max(0, p.vx) * MPH);
@@ -5927,12 +5992,14 @@ export class Game {
   get trafficTier() { return this.runDiff && this.mode !== 'free' ? this.runDiff : tierOf(this.density, this.mode); }
   /** what a run's own pay is multiplied by: 1.5 on Extreme (progress.ts TIER_CASH) */
   get cashMult() { return TIER_CASH[this.trafficTier]; }
-  /** which edition of the OC Hypercar this player has: the paid Founder Edition (its plaque, Glacier Silver and Founder
-   *  Ice lights; owner mode counts), the standard car earned on Founders' Road, or null (not yours) */
-  get hypercarEdition(): 'founder' | 'standard' | null {
-    if (this.settings.owner || storeCars().owned.includes(FOUNDER_CAR)) return 'founder';
-    return this.progress.hypercarEarned() ? 'standard' : null;
+  /** how this player comes by the OC Hypercar (founder.ts hypercarFrom): a Founder Edition, earned on Founders' Road, the
+   *  regular one bought in the store, or null (not yours) */
+  get hypercarFrom(): HypercarFrom {
+    return hypercarFrom({ owner: this.settings.owner, plaque: has('plaque-founder-edition'), car: storeCars().owned.includes(FOUNDER_CAR), earned: this.progress.hypercarEarned() });
   }
+  /** which edition that is: the Founder Edition (its numbered plaque, Glacier Silver and Founder Ice lights; owner mode
+   *  counts), the standard car (earned, or the regular one from the store), or null */
+  get hypercarEdition(): 'founder' | 'standard' | null { return editionOf(this.hypercarFrom); }
 
   // ----------------------------------------------------------------------------------------- the venues (Phase 3a)
   // Routed visits use the Anaheim parking aisle. The optional shortcut
@@ -6161,7 +6228,8 @@ export class Game {
     return mountVenue(vid, host, {
       crossing: cross,
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
-      car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
+      car: this.driving, paint: this.paintNow(), // (the free Ultra try is for Free Drive: a venue walked into during it opens as it does for everybody)
+      quality: venueQuality(tryRunning() && !ultraAllowed() ? 'low' : this.settings.quality, COARSE), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       lotArrival: this.city?.lotArrival(vid, this.phys),
       weather: this.env.currentWeather(),
@@ -6373,6 +6441,7 @@ export class Game {
     cv.removeEventListener('webglcontextrestored', this.onContextRestore);
     this.restorers.clear();
     this.style?.detach(); this.style = null;
+    this.fire?.dispose(); this.fire = null;
     this.shadows?.dispose();
     this.offBodywork(); this.car.releaseBodywork();
     this.reflected?.dispose();

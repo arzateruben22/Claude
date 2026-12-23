@@ -101,8 +101,8 @@ const closeStore = async (page) => {
   await page.waitForSelector('.store-panel', { state: 'detached' });
 };
 // the age question and the age box, then the App Store button; returns the sheet's message
-async function buyFounders(page) {
-  await page.locator('.store-panel [data-sku="founders-package"] .store-act button').click();
+async function buyFounders(page, sku = 'founders-package') {
+  await page.locator(`.store-panel [data-sku="${sku}"] .store-act button`).click();
   await page.waitForSelector('.store-sheet');
   if (await page.locator('.store-sheet select').count()) {
     await page.locator('.store-sheet select').selectOption('6');
@@ -171,9 +171,10 @@ if (want('store')) {
     localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', adaptive: false }));
     localStorage.setItem('ocu.ads.consent', JSON.stringify({ tracking: 'unavailable', personalized: false, umpRequired: false }));   // (the ads' pre-prompt answered)
     const owned = JSON.parse(sessionStorage.getItem('fake.owned') ?? '[]');
+    window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null; };
     window.__iapCalls = [];
     window.Capacitor = { Plugins: { OcStore: {
-      products: async ({ ids }) => { window.__iapCalls.push('products'); return { products: ids.map((id) => ({ id, displayPrice: id.endsWith('founders_package') ? '4,99 €' : '9,99 €' })) }; },
+      products: async ({ ids }) => { window.__iapCalls.push('products'); return { products: ids.map((id) => ({ id, displayPrice: id.endsWith('founders_package') ? '4,99 €' : id.endsWith('hypercar_founder') ? '24,99 €' : '9,99 €' })) }; },
       purchase: async ({ id }) => { window.__iapCalls.push('purchase ' + id); const t = { productId: id, transactionId: '2000000' + owned.length, purchaseDate: new Date().toISOString() }; owned.push(t); sessionStorage.setItem('fake.owned', JSON.stringify(owned)); return { status: 'purchased', transaction: t }; },
       currentEntitlements: async () => { window.__iapCalls.push('entitlements'); return { transactions: JSON.parse(sessionStorage.getItem('fake.owned') ?? '[]') }; },
       sync: async () => { window.__iapCalls.push('sync'); },
@@ -200,6 +201,47 @@ if (want('store')) {
     const after = await p2.evaluate(() => ({ note: document.querySelector('.store-note').textContent, items: JSON.parse(localStorage.getItem('ocu.store.owned') ?? '{}')['apple-iap']?.items?.length ?? 0, calls: window.__iapCalls }));
     expect(/4,99 €/.test(price) && /It's yours/i.test(r.msg) && has.length >= 3 && after.items === 0 && /No purchases/.test(after.note) && after.calls.includes('sync'), JSON.stringify({ price, r, has, after }));
     return `price ${price}; bought: ${has.length} items; refunded and restored: ${after.items} items; calls ${after.calls.join(', ')}`;
+  });
+  // (owner, 2026-12-21: 333 numbered Founder Editions at $24.99, the regular car at $9.99. A number is held by our server for a
+  // signed-in account before Apple's sheet opens; this build has no account server, so the Founder Edition stops there. The
+  // purchase itself, from the hold to the number, is tests/founder-200.mjs and server/supabase/tests/founder-run.mjs)
+  await check('the OC Hypercar in the app: two cards at the App Store\'s own prices, the free route on both, no count and no Stripe; without an account server no Founder Edition is sold and nothing is charged; the regular car is bought from Apple and stands in the garage', async () => {
+    const cards = () => p2.evaluate(() => Object.fromEntries([...document.querySelectorAll('.store-car')].map((c) => [c.dataset.sku, { state: c.dataset.state, run: c.querySelector('.store-car-run').textContent, price: c.querySelector('.store-price').textContent, act: c.querySelector('.store-act').textContent, free: c.querySelector('.store-car-free').textContent }])));
+    const a = await cards(), text = await p2.locator('.store-cars').innerText();
+    const f = a['hypercar-founder'], g = a['hypercar-regular'];
+    expect(f?.state === 'buy' && f.run === '333 made, ever' && f.price === '24,99 €' && f.act === 'Buy · 24,99 €' && g?.state === 'buy' && g.price === '9,99 €' && g.act === 'Buy · 9,99 €', JSON.stringify(a));
+    expect([f, g].every((c) => /400 active miles and a 4:00 Heat 5 chase, with no deadline/.test(c.free)) && !/\d+ of 333 left|Stripe|20\d\d/.test(text), text.slice(0, 500));
+    const before = await p2.evaluate(() => window.__iapCalls.filter((c) => c.startsWith('purchase')).length);
+    const no = await buyFounders(p2, 'hypercar-founder');
+    const held = await p2.locator('.store-sheet .store-held').textContent();
+    await p2.locator('.store-sheet').getByRole('button', { name: 'Cancel' }).first().click();
+    const after = await p2.evaluate(() => window.__iapCalls.filter((c) => c.startsWith('purchase')).length);
+    expect(/not connected/.test(no.msg) && /Nothing was charged/.test(no.msg) && after === before && !no.card && !no.email && /^A number is held for your account before Apple asks you to pay/.test(held), JSON.stringify({ no, held, before, after }));
+    const yes = await buyFounders(p2, 'hypercar-regular');
+    await p2.locator('.store-sheet').getByRole('button', { name: 'Done' }).click();
+    await p2.waitForFunction(() => window.__game.profile.p.vehicles.includes('oc-hyper'), null, { timeout: 60000 });
+    const mine = await p2.evaluate(() => window.__game.hypercarEdition), b = await cards();
+    expect(/It's yours/i.test(yes.msg) && mine === 'standard' && b['hypercar-regular'].state === 'bought' && b['hypercar-founder'].state === 'buy', JSON.stringify({ yes, mine, b }));
+    return `${f.act} and ${g.act}; the Founder Edition: "${no.msg}"; the regular car: ${mine}, "${b['hypercar-regular'].act}"`;
+  });
+  // (Apple can take a payment after the number's hold ran out: an Ask to Buy approved the next day. Our server then gives the
+  // regular car; what the account's server rows say is written here as syncCars leaves it)
+  await check('a payment that found no number left: the store says so plainly, shows how to ask Apple for the money back and opens Apple\'s page; closed, it stays closed', async () => {
+    await closeStore(p2);
+    await p2.evaluate(() => localStorage.setItem('ocu.store.unnumbered', JSON.stringify([{ id: '91', why: 'none_left' }])));
+    await openStore(p2);
+    const note = p2.locator('.store-nonumber'), t = (await note.innerText()).replace(/\s+/g, ' ');
+    const low = await note.evaluate((el) => [...el.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 44).length + [...el.querySelectorAll('h2, p, li')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).length);
+    await note.scrollIntoViewIfNeeded();
+    await p2.screenshot({ path: path.join(ROOT, 'tests', 'out', 'app-store-no-number-393x852.png'), timeout: 600000 });
+    await note.getByRole('button', { name: 'Ask Apple for a refund' }).click();
+    const opened = await p2.evaluate(() => window.__opened);
+    await note.getByRole('button', { name: 'OK', exact: true }).click();
+    const gone = await note.count();
+    await closeStore(p2); await openStore(p2);
+    expect(/No number was left when your payment went through/i.test(t) && /You have the regular OC Hypercar now: the same car, without the number and the founder look/.test(t) && /reportaproblem\.apple\.com/.test(t) && low === 0, `${t} (${low} too small)`);
+    expect(opened.join() === 'https://reportaproblem.apple.com' && gone === 0 && await note.count() === 0, JSON.stringify({ opened, gone }));
+    return t.slice(0, 160);
   });
   await check('no page errors (bridge)', () => { expect(e2.length === 0, e2.slice(0, 3).join(' | ')); });
   await fake.close();
@@ -258,7 +300,7 @@ if (want('ads')) {
     }, { quality, consent, c: CONSENTED, SV: 6 });
     if (storeKit) await ctx.addInitScript(() => {
       window.Capacitor = { Plugins: { OcStore: {
-        products: async ({ ids }) => ({ products: ids.map((id) => ({ id, displayPrice: id.endsWith('founders_package') ? '$4.99' : '$9.99' })) }),
+        products: async ({ ids }) => ({ products: ids.map((id) => ({ id, displayPrice: id.endsWith('founders_package') ? '$4.99' : id.endsWith('hypercar_founder') ? '$24.99' : '$9.99' })) }),
         purchase: async ({ id }) => { const o = JSON.parse(sessionStorage.getItem('fake.owned') ?? '[]'), t = { productId: id, transactionId: '3000' + o.length, purchaseDate: new Date().toISOString() }; o.push(t); sessionStorage.setItem('fake.owned', JSON.stringify(o)); return { status: 'purchased', transaction: t }; },
         currentEntitlements: async () => ({ transactions: JSON.parse(sessionStorage.getItem('fake.owned') ?? '[]') }),
         sync: async () => {},

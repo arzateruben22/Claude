@@ -154,6 +154,49 @@ export class AudioEngine {
   // whether the hypercar's sound nodes exist yet (for the tests)
   get thrustBuilt() { return !!this.fanG; }
 
+  // Founder Fire (vehicle/FounderFire.ts): a low roar under the engine while it burns, two bands of the shared noise (a
+  // deep one that is the body of it, a breathy one that opens with the speed) with a slow flutter, built the first time
+  // it lights. Quiet: it sits under the engine's own voice. No Math.random (the game's draws stay the same with it off)
+  private fireG: GainNode | null = null; private fireLowF: BiquadFilterNode | null = null; private fireAirG: GainNode | null = null; private fireAirF: BiquadFilterNode | null = null;
+  private fireQuiet = true;
+  fires = 0;                         // (tests) the whooshes asked for
+  private buildFire(ctx: AudioContext) {
+    const out = ctx.createGain(); out.gain.value = 0; out.connect(this.engineBus);
+    const band = (type: BiquadFilterType, hz: number, q: number, rate: number, at: number) => {
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = this.noise; src.loop = true; src.playbackRate.value = rate; f.type = type; f.frequency.value = hz; f.Q.value = q;
+      src.connect(f); f.connect(g); g.connect(out); src.start(0, at); return { f, g };
+    };
+    const low = band('lowpass', 130, 0.8, 0.5, 0.31), air = band('bandpass', 620, 0.7, 0.8, 1.07);
+    low.g.gain.value = 1; air.g.gain.value = 0;
+    // the flutter: the roar breathing about four times a second, a third of its level
+    const lfo = ctx.createOscillator(), depth = ctx.createGain(); lfo.type = 'triangle'; lfo.frequency.value = 4.3; depth.gain.value = 0.3; lfo.connect(depth); depth.connect(low.g.gain); lfo.start();
+    this.fireG = out; this.fireLowF = low.f; this.fireAirF = air.f; this.fireAirG = air.g;
+  }
+  // level: 0 out .. 1 whole; grow: 0 at 150 mph .. 1 at 260; every frame while driving (nothing is sent once it is out)
+  setFire(level: number, grow: number, throttle: number) {
+    const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return;
+    const l = clamp(level, 0, 1), g = clamp(grow, 0, 1), quiet = l === 0;
+    if (quiet && this.fireQuiet) return;
+    if (!this.fireG) this.buildFire(ctx);
+    this.fireQuiet = quiet;
+    const t = ctx.currentTime;
+    this.fireG!.gain.setTargetAtTime(l * (0.16 + 0.12 * g) * (0.8 + 0.2 * clamp(throttle, 0, 1)), t, quiet ? 0.12 : 0.08);
+    this.fireLowF!.frequency.setTargetAtTime(110 + 120 * g, t, 0.2);
+    this.fireAirF!.frequency.setTargetAtTime(480 + 520 * g, t, 0.2); this.fireAirG!.gain.setTargetAtTime(0.10 + 0.22 * g, t, 0.2);
+  }
+  // it lights: a low whoosh, noise swept up and away over a soft thud
+  fireWhoosh() {
+    this.fires++;
+    const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = this.noise; src.playbackRate.value = 0.7; f.type = 'bandpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(140, t); f.frequency.exponentialRampToValueAtTime(760, t + 0.2); f.frequency.exponentialRampToValueAtTime(190, t + 0.75);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.14); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    src.connect(f); f.connect(g); g.connect(this.engineBus); src.start(t, 0.6); src.stop(t + 0.85);
+    this.tone(54, 0.4, 0.3, 'sine', this.engineBus);
+  }
+
   applyVolumes() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -167,8 +210,8 @@ export class AudioEngine {
   resume() { void this.ctx?.resume(); }
   silence() {
     if (!this.ctx) return; const t = this.ctx.currentTime;
-    for (const g of [this.eng, this.roll, this.screech, this.wind, this.scrapeG, this.turboGain, this.intakeGain, this.fanG, this.fanNoiseG, this.compG]) g?.gain.setTargetAtTime(0, t, 0.05);
-    this.thrustQuiet = true;
+    for (const g of [this.eng, this.roll, this.screech, this.wind, this.scrapeG, this.turboGain, this.intakeGain, this.fanG, this.fanNoiseG, this.compG, this.fireG]) g?.gain.setTargetAtTime(0, t, 0.05);
+    this.thrustQuiet = true; this.fireQuiet = true;
   }
 
   // the hypercar's systems, every frame while driving: the fans' spin (0..1) and whether the compressor is filling the

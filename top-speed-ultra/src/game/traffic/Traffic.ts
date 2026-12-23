@@ -15,6 +15,8 @@ import { sweptContact } from './contact';
 import { IDM } from './limits';
 
 export interface TrafficCar {
+  /** made in the distance and still coming up to its size, and the picture's time when it was first drawn (render() only) */
+  fresh?: boolean; born?: number;
   cls: number; path: Path; s: number; d: number; v: number; v0: number;
   lane: number; from: number; to: number; t: number;   // t: lane change progress, -1 when settled
   sig: number; sigT: number; acc: number; ps: number; pd: number; spin: number;
@@ -55,6 +57,12 @@ const COP_ACCEL = 5, COP_CATCH = 8.3;
 // how far ahead a driver in your lane notices you coming up fast and moves over: 140 m, or three seconds of the closing
 // speed when that is more (over about 105 mph of it, where only the cars of 2026-12-21 get)
 const NOTICE_M = 140, NOTICE_S = 3;
+// How far ahead the traffic is made, kept and thinned: one distance for every look (2026-12-22). It came from the picture's draw
+// distance before, so Ultra (2,280 m) and Retro Low (855 m) had different cars on the same road, and different overtakes to
+// score. At 1,600 m a new car first stands 1,152 m or more away, about a pixel wide in Ultra and past what Retro draws, and
+// Retro Low meets as many as it did (tests/traffic-reach.mjs). What is drawn is `drawReach`, the look's own.
+export const TRAFFIC_REACH = 1600;
+const GROW_S = 1.2;                  // a car made in the distance comes up to its size over this long, on the screen only
 const BAR_Z = -0.1;                  // the light bar's place along the patrol car
 const COP_PAINT = 0x14171c;          // black (the light bar reads against it)
 
@@ -98,7 +106,8 @@ export class Traffic {
   scale = 1;                                           // a temporary thinning (the Clear Path ability)
   heatPace = 1;                                        // Pursuit's Heat 4 and 5 traffic speed (Game.HEAT4_TRAFFIC, HEAT5_TRAFFIC), on top of pace; patrol cars (rolling blocks too) keep their own
   pace = 1;                                            // how fast everyone drives (slower in rain and fog)
-  viewAhead = 1600;
+  viewAhead = TRAFFIC_REACH;                           // never a look's or a step-down's: it decides which cars there are
+  drawReach = Infinity;                                // metres: cars past it are driven, not drawn (Game: the look's far end)
   cop: CopTuning = { close: 8, top: 70, ramEvery: 12 };
   private bars: { red: THREE.InstancedMesh; blue: THREE.InstancedMesh; foot: THREE.InstancedMesh; core: THREE.InstancedMesh };
   barY = 0;   // the light bar's foot above the road (the patrol car's measured roof; the suite reads it)
@@ -312,7 +321,7 @@ export class Traffic {
     const v0 = (c.speed[0] + this.r() * (c.speed[1] - c.speed[0])) * pref * (bold ? 1.18 : 1) * (this.level.speed ?? 1);
     const d = p.laneCenter(lane);
     const paint = c.fixedColor ? c.fixedColor[Math.floor(this.r() * c.fixedColor.length)] : PAINTS[Math.floor(this.r() * PAINTS.length)];
-    this.cars.push({ cls, path: p, s, d, v: v0 * (0.92 + this.r() * 0.08), v0, lane, from: lane, to: lane, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
+    this.cars.push({ fresh: !initial, cls, path: p, s, d, v: v0 * (0.92 + this.r() * 0.08), v0, lane, from: lane, to: lane, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
       spin: this.r() * 6, decide: 2 + this.r() * 6, hitT: 0, stopT: 0, color: new THREE.Color(paint), side: Math.sign(player.s - s) || 1, touched: -99, id: this.nextId++,
       bold, x: at.x, z: at.z, y: at.y, h: at.h });
     return true;
@@ -684,7 +693,7 @@ export class Traffic {
     const blinkOn = Math.floor(time * 2.6) % 2 === 0, flash = Math.floor(time * 7) % 2 === 0;
     let nb = 0;
     const order = this.order; order.length = 0;
-    const cars = this.rampView?.forRender(this.cars,eye) ?? this.cars;
+    const cars = this.rampView?.forRender(this.cars,eye) ?? this.cars, far2 = this.drawReach * this.drawReach;
     let nNear = 0;
     if (near) {
       const r2 = nearR * nearR, isNear = (c: TrafficCar) => { const dx = c.x - ORIGIN.x - near.x, dz = c.z - ORIGIN.z - near.z; return dx * dx + dz * dz <= r2; };
@@ -694,6 +703,7 @@ export class Traffic {
       // for shadow casters and interpolation, even when looking backwards.
       if (eye) eye.getWorldDirection(this.forward);
       for (const c of cars) if (!isNear(c)) {
+        if ((c.x-ORIGIN.x-near.x)**2 + (c.z-ORIGIN.z-near.z)**2 > far2) continue;
         if (eye && (c.x-ORIGIN.x-eye.position.x)*this.forward.x
           + (c.z-ORIGIN.z-eye.position.z)*this.forward.z < -70) continue;
         order.push(c);
@@ -713,7 +723,9 @@ export class Traffic {
       const at = c.path.at(clamp(s, 0, c.path.len), d, AT);
       const slope = c.path.sample(clamp(s, 0, c.path.len), SP).slope;
       const yaw = back > 0 ? 0 : c.h - at.h;
-      this.sc.setScalar(s < 0 ? 0 : 1);                           // (drawn back past the start of its road: not drawn)
+      let size = s < 0 ? 0 : 1;                                   // (drawn back past the start of its road: not drawn)
+      if (c.fresh) { c.born ??= time; const k = (time - c.born) / GROW_S; if (k >= 1 || k < 0) c.fresh = false; else size *= k; }
+      this.sc.setScalar(size);
       this.e.set(Math.atan(slope), at.h + Math.PI + yaw, 0);
       this.q.setFromEuler(this.e);
       this.p3.set(at.x - ORIGIN.x, at.y + (this.rampView?.heightOffset(c) ?? 0), at.z - ORIGIN.z);

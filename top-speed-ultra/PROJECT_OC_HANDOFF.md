@@ -320,7 +320,14 @@ spec in look B is being written (draft, two checks, final) to become `owner-refs
 **The owner's answers, ~4:25 PM PT (DECISIONS): "Yes to all"**: The Schefller as its own building across Orangewood;
 the Rooftop Key (Rare case item, 12,000 cash, 100 Style Credits, 300 gems, or with the apartment); wade now, swim later;
 the building's cat first; Cops and Robbers' six named drivers. And **"Yes remove the closing date"**: Founders' Road never
-closes (done in 646b72f04; the paid Founder Edition's own sale window, Mar 31, 2027, is unchanged).
+closes (done in 646b72f04). **Replaced later the same day:** the paid Founder Edition has no closing date either (next entry).
+
+**333 Founder Editions at $24.99, and a regular OC Hypercar at $9.99** (owner, 2026-12-21: "Yes 200 at that price then!", then
+"Well also make it 333 instead of 200"). 333 made, ever, numbered 1 to 333 by the server, no closing date; the regular car has
+no limit; the free route stays. Branch `claude/founder-200-2026-12-21` (local; its file names keep "200"), brief
+`owner-refs/briefs/founder-200-2026-12-21.md`, log: the last entries of `PROJECT_OC_PROGRESS.md`. It merges together with
+`claude/founder-fire-2026-12-21` (flames and emblem), and `claude/ultra-addon-2026-12-21` builds on it. Left: those merges, the
+iPhone `OcStore` plugin, a CAPTCHA on sign-in, and the owner's steps (`server/README.md`, `ios-app/store/products.md`).
 
 **Three trailers** (owner, ~4:26 PM PT): T1 "After Dark", T2 "Heat 5", T3 "Friday Night in OC". Brief
 `owner-refs/briefs/trailers-three-styles-2026-12-21.md`; plans are being written into `control/trailers-2026-12-21/`;
@@ -881,8 +888,10 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
 
 ## v66 live (2026-12-15 ~7:18 PM PT) · Option A: permanent colours package, founder deadline March 31, 2027
 - The Founders Package ($4.99; in the app also no ads) has no end date; its founder extras, the OC Hypercar Founder
-  Edition and Founders' Road end March 31, 2027 11:59:59 PM PT. App Store: create both products (hypercar_founder
-  $9.99, founders_package $4.99) once the Paid Apps agreement is Active. Owner steps done today: Apple Developer
+  Edition and Founders' Road end March 31, 2027 11:59:59 PM PT. **(Replaced 2026-12-21: the OC Hypercar and Founders' Road have
+  no end date; hypercar_founder is $24.99, 333 ever, and hypercar_regular is $9.99. Create the products from
+  `ios-app/store/products.md` only.)** App Store: create both products (hypercar_founder
+  ~~$9.99~~, founders_package $4.99) once the Paid Apps agreement is Active. Owner steps done today: Apple Developer
   Program, App Store Connect, agreements/tax/bank, App ID, app record, Small Business Program (submitted). Next: the
   Mac (Xcode, a clone of `claude/pursuit-one`, Remote Control), AdMob ids, Codex's final round.
 
