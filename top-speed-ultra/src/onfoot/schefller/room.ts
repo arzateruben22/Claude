@@ -143,7 +143,8 @@ export class Room {
     const P = (i: number, j: number) => { const a = (i / seg) * Math.PI * 2, e = (j / 4 - 0.5) * Math.PI; return [x + Math.sin(a) * Math.cos(e) * r, y + Math.sin(e) * r * squash, z + Math.cos(a) * Math.cos(e) * r]; };
     for (let i = 0; i < seg; i++) for (let j = 0; j < 4; j++) this.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), hex, o);
   }
-  /** a leafy plant in a pot: blades that arch out, each drawn from both sides */
+  /** a leafy plant in a pot: blades that arch out, each turned a little on its rib (flat ones were a
+   *  needle seen from the side), drawn from both sides */
   plant(x: number, z: number, y: number, tall: number, pot: number, leaves = 9, seed = 1) {
     const r = 0.13 + tall * 0.09;
     this.cyl(x, z, y, y + 0.32 + tall * 0.06, r * 0.8, r, 8, pot);
@@ -152,9 +153,9 @@ export class Room {
     for (let k = 0; k < leaves; k++) {
       const a = k * 2.4 + seed, h = tall * (0.62 + 0.38 * Math.abs(Math.sin(k * 5.3 + seed))), out = tall * (0.16 + 0.34 * Math.abs(Math.sin(k * 3.1 + seed * 2))), w = 0.055 + tall * 0.035;
       const dx = Math.sin(a), dz = Math.cos(a), px = dz * w, pz = -dx * w, hex = [0x3f7d46, 0x2f6a3c, 0x58934f][k % 3];
-      const p0 = [x + dx * 0.03, top, z + dz * 0.03], p1 = [x + dx * out * 0.55, top + h * 0.72, z + dz * out * 0.55], p2 = [x + dx * out * 1.25, top + h * 0.86, z + dz * out * 1.25];
-      const L = (p: number[], k2: number) => [p[0] - px * k2, p[1], p[2] - pz * k2], R = (p: number[], k2: number) => [p[0] + px * k2, p[1], p[2] + pz * k2];
-      for (const [a0, k0, a1, k1] of [[p0, 0.35, p1, 1], [p1, 1, p2, 0.08]] as [number[], number, number[], number][]) {
+      const p0 = [x + dx * 0.03, top, z + dz * 0.03], p1 = [x + dx * out * 0.55, top + h * 0.72, z + dz * out * 0.55], p2 = [x + dx * out * 1.05, top + h * 0.8, z + dz * out * 1.05];
+      const L = (p: number[], k2: number) => [p[0] - px * k2, p[1] - w * k2 * 0.6, p[2] - pz * k2], R = (p: number[], k2: number) => [p[0] + px * k2, p[1] + w * k2 * 0.6, p[2] + pz * k2];
+      for (const [a0, k0, a1, k1] of [[p0, 0.35, p1, 1], [p1, 1, p2, 0.3]] as [number[], number, number[], number][]) {
         this.quad(L(a0, k0), R(a0, k0), R(a1, k1), L(a1, k1), hex); this.quad(R(a0, k0), L(a0, k0), L(a1, k1), R(a1, k1), hex);
       }
     }

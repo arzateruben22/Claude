@@ -20,7 +20,7 @@ export const DOORS: Door[] = [
   ...[-8, -10.9, -13.8, -16.7, -19.6, -22.45, -24.9].map((x, i) => ({ n: 9 + i, x, z: HALL.z1, face: 'n' as const })),
   { n: 16, x: 5.2, z: HALL.z1, face: 'n' },
 ];
-const HALF = 0.5, TOP = 2.12;                   // a door's opening
+const HALF = 0.5, TOP = 2.12, LAP = 0.012;       // a door's opening; how far its recess runs on behind the frame
 /** a door's own light and number stand this far from its middle, on the handle's side; a picture's light hangs this high */
 const SIDE = 0.86, PICK = 2.34;
 /** turn a door's own frame (facing +z, x to its right) to the way it faces */
@@ -51,10 +51,10 @@ export function hall() {
   // goes all the way up at the landing, at the ends and round the numeral. A wall light by every door, one over every picture
   const band = (axis: 'x' | 'z', at: number, f: 1 | -1, a: number, b: number, holes: Hole[] = [], lights: [number, number][] = [], full = false) => {
     const t = { kind: WOOD, step: 2.4 };
-    wall(r, axis, at, f, a, b, 0.1, R, 0xffffff, holes, { step: 1.8, accent: 1, kind: BEAD }, lights); wall(r, axis, at, f, a, b, R + 0.05, H, full ? 0xffffff : WHITE, holes, { step: 1.8, accent: full ? 1 : 0.1, kind: full ? WASH : PAPER }, lights);
+    wall(r, axis, at, f, a, b, 0.1, R, 0xffffff, holes, { step: 1.8, accent: 1, kind: BEAD }, lights); wall(r, axis, at, f, a, b, R, H, full ? 0xffffff : WHITE, holes, { step: 1.8, accent: full ? 1 : 0.1, kind: full ? WASH : PAPER }, lights);
     wall(r, axis, at + f * 0.02, f, a, b, R - 0.01, R + 0.05, OAKS, holes, t); wall(r, axis, at + f * 0.014, f, a, b, 0, 0.12, WALNUT, holes, t);
   };
-  const holes = (f: Door['face'], a: number, b: number): Hole[] => DOORS.filter((d) => d.face === f).map((d) => (f === 'n' ? d.x : d.z)).filter((v) => v > a && v < b).map((v) => [v - HALF, v + HALF, 0, TOP]);
+  const holes = (f: Door['face'], a: number, b: number): Hole[] => DOORS.filter((d) => d.face === f).map((d) => (f === 'n' ? d.x : d.z)).filter((v) => v > a && v < b).map((v) => [v - HALF - 0.03, v + HALF + 0.03, 0, TOP + 0.03]);   // (its edges are behind the frame, never in the recess)
   /** beside each door's number, on the handle's side */
   const by = (f: Door['face'], a = -200, b = 200) => DOORS.filter((d) => d.face === f && (f === 'n' ? d.x : d.z) > a && (f === 'n' ? d.x : d.z) < b).map((d) => [f === 'n' ? d.x - SIDE : f === 'e' ? d.z - SIDE : d.z + SIDE, SCONCE_Y] as [number, number]);
   const ART_N: [number, number][] = [[-20.8, 0], [-12.35, 0], [5.2, 0]], over = (v: [number, number][]) => v.map(([a]) => [a, PICK] as [number, number]);
@@ -89,11 +89,13 @@ export function hall() {
   // the doors
   for (const d of DOORS) r.at(d.x, 0, d.z, TURN[d.face], () => {
     const D = -0.13, q = (a: number, b: number, y0: number, y1: number, z: number, hex: number, o: Parameters<Room['quad']>[5] = {}) => r.quad([a, y0, z], [b, y0, z], [b, y1, z], [a, y1, z], hex, o);
-    q(-HALF, HALF, 0, TOP, D, 0xf6efe0, { accent: 0.86, step: 0.75 });
+    q(-HALF - LAP, HALF + LAP, 0, TOP + LAP, D, 0xf6efe0, { accent: 0.86, step: 0.75 });
     // two sunk panels with a lit edge below and a shaded one above
     for (const [y0, y1] of [[0.26, 0.92], [1.1, 1.94]]) { q(-0.36, 0.36, y0, y1, D + 0.01, 0xa8a49c, { accent: 0.86 }); q(-0.36, 0.36, y0, y0 + 0.022, D + 0.014, 0xffffff, { accent: 0.6 }); q(-0.335, 0.335, y0 + 0.022, y1 - 0.025, D + 0.016, 0xffffff, { accent: 0.84 }); }
-    // the frame in walnut, a stone step, a brass kick plate
-    r.quad([-HALF, 0, 0], [-HALF, 0, D], [-HALF, TOP, D], [-HALF, TOP, 0], WALNUT, { kind: WOOD, up: true }); r.quad([HALF, 0, D], [HALF, 0, 0], [HALF, TOP, 0], [HALF, TOP, D], WALNUT, { kind: WOOD, up: true }); r.flat(-HALF, D, HALF, 0, TOP, WALNUT, {}, false); r.flat(-HALF, D, HALF, 0, 0.003, 0x8c7c66);
+    // the frame in walnut, a stone step, a brass kick plate. The recess's sides and top stand 4 mm behind the frame's own
+    // faces and run on past every corner: faces that only met at an edge left pinholes, a dotted line of the wall behind
+    const J = HALF + 0.004, T = TOP + LAP, B = D - 0.004, F = 0.02;
+    r.quad([-J, 0, F], [-J, 0, B], [-J, T, B], [-J, T, F], WALNUT, { kind: WOOD, up: true }); r.quad([J, 0, B], [J, 0, F], [J, T, F], [J, T, B], WALNUT, { kind: WOOD, up: true }); r.flat(-HALF - LAP, B, HALF + LAP, F, TOP + 0.004, WALNUT, {}, false); r.flat(-HALF - LAP, B, HALF + LAP, 0.006, 0.003, 0x8c7c66);
     for (const s of [-1, 1]) r.box(s * (HALF + 0.045) - 0.045, 0, 0, s * (HALF + 0.045) + 0.045, TOP + 0.09, 0.035, WALNUT, { faces: 'sewu', light: false, kind: WOOD, up: true });
     r.box(-HALF, TOP, 0, HALF, TOP + 0.09, 0.035, WALNUT, { faces: 'sud', light: false, kind: WOOD }); q(-0.46, 0.46, 0.02, 0.17, D + 0.012, BRASS, { kind: METAL });
     // the lever, the eye, and the number on a dark plate under the door's own light
