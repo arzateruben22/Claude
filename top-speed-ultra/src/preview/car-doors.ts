@@ -315,8 +315,8 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
     return g;
   };
   const gritG = new THREE.Group(); gritG.name = 'door-ground'; gritG.visible = false; group.add(gritG);
-  const gritMats = [[0xffffff, 0.3], [0x000000, 0.5]].map(([color, k]) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: k, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -24 }); m.userData.k = k; return m; });
-  [grit(4177, 2600, 0.021, 0.041), grit(911, 900, 0.02, 0.04)].forEach((g, i) => { const m = new THREE.Mesh(g, gritMats[i]); m.name = i ? 'pits' : 'stones'; m.userData.noAO = true; gritG.add(m); });
+  const gritMats = [[0xffffff, 0.12], [0x000000, 0.3]].map(([color, k]) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: k, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -24 }); m.userData.k = k; return m; });
+  [grit(4177, 2600, 0.0105, 0.041), grit(911, 900, 0.013, 0.04)].forEach((g, i) => { const m = new THREE.Mesh(g, gritMats[i]); m.name = i ? 'pits' : 'stones'; m.userData.noAO = true; gritG.add(m); });
   const own = [CARD_TONE, HOLE_TONE, SEAL_TONE, PLATE_TONE].map((t) => toned(mats.interior ?? mats.dark, t));
   const m: Record<string, THREE.Material | undefined> = {
     paint: mats.mirrorPaint ?? mats.paint, card: own[0], glass: mats.glass, hole: own[1], seal: own[2], plate: own[3],
