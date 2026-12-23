@@ -17,7 +17,7 @@ import { DESK, doorLeaf, frontFrame, lobbyRooms, LOBBY, LOBBY_RECTS, LOBBY_SEATS
 import { footShade, glassMaterial, GLOSS_LAMPS, LEVEL, Room, roomMaterial, shadowMaterial } from './room';
 import { inStair, levelY, ROOF_Y, LIFT, STAIR_A, STAIR_B, stairIn, STOREYS, type DrawState, type Level, type LevelId, type Stair } from './levels';
 import { SCHEFLLER } from './plan';
-import { aim, BUDGET, seesDeck, seesEnd, seesFront, seesLanding } from './states';
+import { aim, BUDGET, seesDeck, seesDoorway, seesEnd, seesFront, seesLanding } from './states';
 import type { Roof } from './roof';
 import { drawAhead } from './warm';
 import { glassLeaf, LEAF_PANE, stairHead } from './roof/head';
@@ -302,7 +302,7 @@ export class Schefller {
     // the room you are in, unless a shut door is between you and it
     const room = !!n && (incab ? opened > 0 : deepA ? h.doorA > 0 : deepB ? h.doorB > 0 : true), onL = n ? id === 'L' && room : shut < 1 && c.z > -91, onF = room && id !== 'L' && id !== 'R', u = LEVEL;
     b.lobby.visible = onL; b.front.visible = n ? onL : true; b.frontPanes.visible = b.front.visible; for (const d of b.doors) { d.leaf.visible = d.pane.visible = b.front.visible; const x = LOBBY.door0 / 2 + LOBBY.door1 / 2 + d.hand * smooth(0, 1, h.front) * 1.5, z = -91 - 0.075; d.leaf.position.set(x, levelY('L'), z); d.pane.position.set(x, levelY('L'), z); }
-    b.frontGlass.uniforms.uShut.value = shut; b.hall.visible = b.hallPane.visible = onF; b.stuff.forEach((m, i) => { m.visible = onF && id === String(i + 2); });
+    b.frontGlass.uniforms.uShut.value = shut; const inHall = onF && (!(deepA || deepB) || seesDoorway(y, deepA ? STAIR_A : STAIR_B)); b.hall.visible = b.hallPane.visible = inHall; b.stuff.forEach((m, i) => { m.visible = inHall && id === String(i + 2); });
     // the lift: the cab while its doors are open or you are in it, the landing's leaves on your storey
     b.cab.visible = !!n && (incab || opened > 0); b.shaft.visible = incab && moving; const s = smooth(0, 1, L.open), mx = (LIFT.dx0 + LIFT.dx1) / 2; b.cab.position.y = L.y; this.dress(b.cab.material, L.shows); b.shaft.position.y = 0;
     b.cabLeaves.forEach((m, i) => { m.visible = b.cab.visible; m.position.set(mx + (i ? 1 : -1) * s * 0.57, L.y, LIFT.z0 + 0.03); }); b.landLeaves.forEach((m, i) => { m.visible = !!n && (onL || onF || onR || (incab && !moving)); m.position.set(mx + (i ? 1 : -1) * smooth(0, 1, opened) * 0.57, y, LIFT.door + 0.07); if (n) this.dress(m.material, id); });

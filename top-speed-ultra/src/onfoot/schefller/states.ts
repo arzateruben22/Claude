@@ -23,5 +23,7 @@ export const seesFront = (c: THREE.Vector3, y: number) => c.z < LOBBY.front && !
 export const seesEnd = (c: THREE.Vector3, y: number) => c.z > -100.1 && c.x < 14.4 && sees(14, y + WINDOW.sill, WINDOW.z0, 14.4, y + WINDOW.head, WINDOW.z1);
 /** the glass door onto the deck, from inside the top of its stair? */
 export const seesDeck = (c: THREE.Vector3, s: Stair) => sees(s.dx0, ROOF_Y, s.door - 0.05, s.dx1, ROOF_Y + 2.15, s.door + 0.05) && c.y > ROOF_Y - 0.4;
+/** a stair's doorway, from inside the stair: with it out of view the hall behind it needn't be drawn */
+export const seesDoorway = (y: number, s: Stair) => sees(s.dx0 - 0.1, y, s.door - 0.2, s.dx1 + 0.1, y + 2.3, s.door + 0.2);
 /** a landing's window, from the flights either side of it (`half` its landing's height, `next` the storey over it)? */
 export const seesLanding = (c: THREE.Vector3, half: number, next: number) => { const L = LANDING_WINDOW, z = STAIR_A.door + STAIR_A.entry + STAIR_A.run + STAIR_A.half; return c.z > STAIR_A.door - 0.5 && sees(STAIR_A.mid - L.half, half + L.sill, z, STAIR_A.mid + L.half, next + L.over, z + 1.4); };
