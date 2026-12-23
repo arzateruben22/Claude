@@ -6,6 +6,19 @@
 import * as THREE from 'three';
 
 const ALONE = 30;
+/** ask for a thing's shaders without waiting for them: the driver links them on threads of its own while frames go on.
+ *  Returns "are they done?", which never blocks. Drawn before then (drawAhead, or the real frame), it waits as before */
+export function compileAhead(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, o: THREE.Object3D, samples = 0): () => boolean {
+  if (r.getContext().isContextLost()) return () => true;
+  // (a linear target like the page's own, and only what it shows: a body's hidden detail is not made before it is wanted)
+  const was = r.getRenderTarget(), px = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples }), parts: THREE.Object3D[] = [], mats = new Set<THREE.Material>();
+  if (o.visible) o.traverseVisible((k) => parts.push(k)); else { o.visible = true; o.traverseVisible((k) => parts.push(k)); o.visible = false; }
+  for (const k of parts) for (const m of [(k as THREE.Mesh).material ?? []].flat()) mats.add(m);
+  try { r.setRenderTarget(px); r.compile({ traverseVisible() {}, traverse: (f: (k: THREE.Object3D) => void) => parts.forEach(f) } as unknown as THREE.Object3D, camera, scene); }
+  catch (e) { console.warn('compiled ahead: left to its first draw', e); return () => true; }
+  finally { r.setRenderTarget(was); px.dispose(); }
+  return () => [...mats].every((m) => ((r.properties.get(m) as { currentProgram?: { isReady?(): boolean } }).currentProgram?.isReady?.() ?? true));
+}
 export function drawAhead(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, o: THREE.Object3D, samples = 0) {
   if (r.getContext().isContextLost()) return;
   const eye = camera.clone(false), was = r.getRenderTarget(), px = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples }), S = r.shadowMap, keep = [S.autoUpdate, S.needsUpdate, r.info.autoReset, scene.matrixWorldAutoUpdate, r.autoClear] as const, bg = scene.background;

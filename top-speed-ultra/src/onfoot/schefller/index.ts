@@ -15,11 +15,11 @@ import { ACCENT, cab, LANDING_WINDOW, liftLeaf, shaft, stairCloser, stairLeaf, s
 import { BENCH, hall, HALL, HALL_RECTS, neighbours, WINDOW } from './floor';
 import { DESK, doorLeaf, frontFrame, lobbyRooms, LOBBY, LOBBY_RECTS, LOBBY_SEATS, LOBBY_SHADES, PANES } from './lobby';
 import { footShade, glassMaterial, GLOSS_LAMPS, LEVEL, Room, roomMaterial, shadowMaterial } from './room';
-import { inStair, levelY, ROOF_Y, LIFT, STAIR_A, STAIR_B, stairIn, STOREYS, type DrawState, type Level, type LevelId, type Stair } from './levels';
+import { inStair, levelY, ROOF_Y, LIFT, STAIR_A, STAIR_B, stairIn, STOREYS, type DrawState, type Level, type LevelId, type Pause, type Stair } from './levels';
 import { SCHEFLLER } from './plan';
 import { aim, BUDGET, seesDeck, seesDoorway, seesEnd, seesFront, seesLanding } from './states';
 import type { Roof } from './roof';
-import { drawAhead } from './warm';
+import { compileAhead, drawAhead } from './warm';
 import { glassLeaf, LEAF_PANE, stairHead } from './roof/head';
 import { DECK, floorAt as deckFloor, LAMPS, wade } from './roof/plan';
 import { HouseSound } from './sound';
@@ -71,7 +71,7 @@ interface Built {
 
 export class Schefller {
   readonly house: House; readonly root = new THREE.Group(); readonly sound = new HouseSound();
-  private built: Built | null = null; private work: Generator<void> | null = null; private shell: Fold[] = []; private bay: Fold[] = []; private bayOpen = false;
+  private built: Built | null = null; private work: Generator<Pause> | null = null; private shell: Fold[] = []; private bay: Fold[] = []; private bayOpen = false;
   private panel: HTMLElement; private sign!: HTMLElement; private keys = (e: KeyboardEvent) => { const k = e.key.toUpperCase(); if (!e.repeat && this.house.inLift && (k === 'L' || k === '1' || /^[2-5R]$/.test(k))) this.press(k === '1' ? 'L' : k as LevelId); };
   private sayT = 0; private lineI = 0; private hidden: THREE.Object3D[] = []; private hemi = 1; private clock = 0; private visit = 0; private path: THREE.Mesh | null = null;
   state: DrawState = 'street'; /** nothing of the street is in view */ blind = false; buildMs = 0; private slices = 0; longest = 0;
@@ -84,7 +84,7 @@ export class Schefller {
     this.pave();
   }
   get inside() { return this.house.cur !== null; }
-  private shellMeshes: THREE.Mesh[] = []; private roofWork: Iterator<void> | null = null; private barred = false; private barToast = 0;
+  private shellMeshes: THREE.Mesh[] = []; private roofWork: Iterator<Pause> | null = null; private barred = false; private barToast = 0;
   /** (the rooftop) one more storey: see levels.ts */
   addLevel(level: Level) { this.house.addLevel(level); this.fillPanel(); }
 
@@ -156,7 +156,7 @@ export class Schefller {
     this.dress(m, id); u.uCeil.value = ceil; rects.slice(0, GLOSS_LAMPS).forEach((r, i) => u.uRects.value[i].set(r[0], r[1], r[2], r[3])); return m;
   }
   private dress(m: THREE.ShaderMaterial, id: LevelId) { m.uniforms.uFloor.value = row(id); m.uniforms.uAccent.value.setHex(ACCENT[STOREYS.indexOf(id)]); }
-  private *build(): Generator<void> {
+  private *build(): Generator<Pause> {
     const q = this.c.quality(), group = this.root, tris: Record<string, number> = {}, glass = glassMaterial(), frontGlass = glassMaterial(); frontGlass.uniforms.uShut.value = 1;
     const atlas = paintAtlas(q === 'low' ? 512 : 1024); yield; this.c.renderer.initTexture(atlas); yield;
     const mesh = (g: THREE.BufferGeometry, id: LevelId, name: string, o: { rects?: number[][]; ceil?: number } = {}): RoomMesh => { const m = new THREE.Mesh(g, this.material(id, atlas, o.rects, o.ceil)); m.name = 'schefller-' + name; m.visible = false; group.add(m); tris[name] = (g.index?.count ?? 0) / 3; return m; };
@@ -190,22 +190,30 @@ export class Schefller {
     const host = buildPerson({ ...staffPerson(5151, 4, { kind: 'polo', color: 0x8e1040, accent: 0xf2efe8, trousers: 0x22252a }), quality: this.c.people(), lod: 1 }); host.group.name = 'odette'; host.group.visible = false; host.group.position.set(DESK.x + 0.1, L0, DESK.staffZ); host.play('idle'); group.add(host.group); tris.host = host.stats().tris; yield;
     const under = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadowMaterial(), 3); under.name = 'schefller-under'; under.visible = false; under.frustumCulled = false; under.renderOrder = 2; group.add(under);
     const lid = new THREE.BoxGeometry(50, 0.1, 50), shade = new THREE.Mesh(lid, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); shade.name = 'schefller-lid'; shade.castShadow = true; shade.visible = false; shade.position.set(-10, 0, -116.2); group.add(shade);
-    for (const m of [...lob.children, lob, front, frontPanes, under, shade, cat.mesh, host.group, hl, cb]) { this.warm(m); yield; }
+    yield* this.warmAll([...lob.children, lob, front, frontPanes, under, shade, cat.mesh, host.group, hl, cb]);
     this.built = { atlas, glass, frontGlass, under, lobby: lob, front, frontPanes, doors, hall: hl, stuff, hallPane, cab: cb, cabLeaves, landLeaves, shaft: sh, stairs: { tall, a, b: bb }, flights, heads, closeL, close2, shade, cat, host, spots, tris };
     this.moveCat(); this.openShell(true); this.house.ready = true; this.c.door.on = this.barred; this.c.refresh();
   }
   /** draw a thing once, alone and unseen, so its first real frame isn't the one that waits for its shaders (warm.ts) */
-  warm = (o: THREE.Object3D) => { this.c.wear(o); drawAhead(this.c.renderer, this.c.scene, this.c.camera, o, this.c.quality() === 'low' ? 0 : matchMedia('(pointer: coarse)').matches ? 2 : 4); };
+  warm = (o: THREE.Object3D) => { this.c.wear(o); drawAhead(this.c.renderer, this.c.scene, this.c.camera, o, this.samples()); };
+  private samples() { return this.c.quality() === 'low' ? 0 : matchMedia('(pointer: coarse)').matches ? 2 : 4; }
+  /** many: all their shaders asked for first, then each drawn once they are linked, one a frame */
+  *warmAll(list: THREE.Object3D[]): Generator<Pause> {
+    const ready: (() => boolean)[] = [], c = this.c; for (const o of list) { c.wear(o); ready.push(compileAhead(c.renderer, c.scene, c.camera, o, this.samples())); yield 'frame'; }
+    for (const [i, o] of list.entries()) { const until = performance.now() + 4000; while (!this.hurry && !ready[i]() && performance.now() < until) yield 'frame'; this.warm(o); yield 'frame'; }
+  }
+  /** (the tests, and a preset changed in here) build without giving the frame its turns */
+  private hurry = false;
   /** the deck too, now (the tests, and a preset changed up there) */
-  roofNow() { const w = this.roofWork ?? this.c.roof.level.prepare(); while (w && !w.next().done); this.roofWork = null; }
+  roofNow() { const w = this.roofWork ?? this.c.roof.level.prepare(); this.hurry = true; while (w && !w.next().done); this.hurry = false; this.roofWork = null; }
   /** the deck is made once you are in the building and may go up, or are near enough to see it through its doors */
   private deckNext() {
     const h = this.house, L = this.c.roof.level; if (!this.roofWork) { if (!h.cur || L.ready?.() || !(h.why === null || h.id === '5' || h.id === 'R')) return; this.roofWork = L.prepare(); }
-    const t = performance.now(), slice = h.lift.to === 'R' ? 8 : 4; while (this.roofWork && performance.now() - t < slice) { const a = performance.now(); if (this.roofWork.next().done) this.roofWork = null; const ms = performance.now() - a; if (ms > this.roofLongest) this.roofLongest = ms; } this.roofMs += performance.now() - t;
+    const t = performance.now(), slice = h.lift.to === 'R' ? 8 : 4; while (this.roofWork && performance.now() - t < slice) { const a = performance.now(), n = this.roofWork.next(); if (n.done) this.roofWork = null; const ms = performance.now() - a; if (ms > this.roofLongest) this.roofLongest = ms; if (n.value) break; } this.roofMs += performance.now() - t;
   }
   private roofMs = 0; private roofLongest = 0;
   /** finish the building now, whatever it takes (the tests) */
-  buildNow() { if (this.built) return this.buildMs; this.work ??= this.build(); const t = performance.now(); while (!this.work.next().done); this.buildMs += performance.now() - t; this.work = null; return this.buildMs; }
+  buildNow() { if (this.built) return this.buildMs; this.work ??= this.build(); const t = performance.now(); this.hurry = true; while (!this.work.next().done); this.hurry = false; this.buildMs += performance.now() - t; this.work = null; return this.buildMs; }
   /** the triangles of the page's shell that lie wholly inside `ours` */
   private find(name: RegExp, ours: (x: number, y: number, z: number) => boolean): Fold[] {
     const out: Fold[] = []; for (const mesh of this.c.meshes) {
@@ -274,7 +282,7 @@ export class Schefller {
   private wet = false; private lived = 0;
   /** once a frame, before the camera is placed */
   frame(dt: number) {
-    if (this.work) { const t = performance.now(), slice = 4; do { const a = performance.now(); if (this.work.next().done) { this.work = null; break; } this.longest = Math.max(this.longest, performance.now() - a); } while (performance.now() - t < slice); this.buildMs += performance.now() - t; this.slices++; }
+    if (this.work) { const t = performance.now(), slice = 4; do { const a = performance.now(), n = this.work.next(); if (n.done) { this.work = null; break; } this.longest = Math.max(this.longest, performance.now() - a); if (n.value) break; } while (performance.now() - t < slice); this.buildMs += performance.now() - t; this.slices++; }
     const b = this.built, h = this.house, p = this.c.player; const on = h.inLift; if (h.cur) { const t = ` · ${(on ? h.levels.get(h.lift.shows) ?? h.cur : h.cur).name}`, k = this.sign.lastChild!; if (k.textContent !== t) k.textContent = t; } this.panel.classList.toggle('on', on && !this.c.paused());
     if (!b) return; this.clock += dt; if (!this.work) this.deckNext(); if (h.id === 'R') this.c.roof.bar?.update(dt);
     if (on) for (const k of this.panel.querySelectorAll('button')) { const id = k.dataset.level; k.setAttribute('aria-current', String(id === h.lift.shows)); k.classList.toggle('going', h.lift.to === id); if (id === 'R') { const no = h.why !== null; k.classList.toggle('needs-key', no); k.setAttribute('aria-label', no ? 'The rooftop. Needs the Rooftop Key' : 'The rooftop'); } }

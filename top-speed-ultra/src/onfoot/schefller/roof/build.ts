@@ -179,7 +179,7 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   }
   paint.cyl(TABLE.x, 0, TABLE.z, 0.16, 0.12, 0.34, 8, BLACK); wood.cyl(TABLE.x, 0.34, TABLE.z, TABLE.r, TABLE.r, 0.05, seg + 4, WOOD);
   yield;
-  for (const p of POUFS) { for (let k = 0; k < 4; k++) { const w = [0.84, 0.98, 1, 0.9, 0.74]; paint.cyl(p.x, k * 0.1, p.z, p.r * w[k], p.r * w[k + 1], 0.1, low ? 10 : 18, k % 2 ? 0x57463c : 0x453730, k === 3); } paint.cyl(p.x, 0.4, p.z, 0.09, 0.09, 0.012, 8, BLACK); }
+  for (const p of POUFS) { for (let k = 0; k < 4; k++) { const w = [0.84, 0.98, 1, 0.9, 0.74]; cloth.cyl(p.x, k * 0.1, p.z, p.r * w[k], p.r * w[k + 1], 0.1, low ? 10 : 18, k % 2 ? 0x57463c : 0x453730, k === 3); } cloth.cyl(p.x, 0.4, p.z, 0.09, 0.09, 0.012, 8, BLACK); }
   for (const u of UMBRELLAS) {
     steel.tube([u.x, 0, u.z], [u.x, 2.62, u.z], 0.03, 6, 0x4a4c50); paint.box(u.x, 0.05, u.z, 0.5, 0.1, 0.5, BLACK);
     const h = 1.4, y = 2.22, t = [u.x, 2.92, u.z], q = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([a, b]) => [u.x + a, y, u.z + b]);

@@ -8,10 +8,10 @@ import { BASINS, JACUZZI, POOL, POOL_WIDE, SHELF, WATER } from './plan';
 
 /** one set of numbers for both materials */
 function uniforms() {
-  return { uTime: { value: 0 }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSky: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uNight: { value: 0 } };
+  return { uTime: { value: 0 }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSky: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uNight: { value: 0 }, uCool: { value: 0 } };
 }
 const HEAD = /* glsl */ `
-  uniform float uTime, uNight; uniform vec3 uSun, uSunDir, uSky, uHaze;
+  uniform float uTime, uNight, uCool; uniform vec3 uSun, uSunDir, uSky, uHaze;
   varying vec3 vW; varying vec3 vL;`;
 
 const FLOOR_FRAG = /* glsl */ `
@@ -43,13 +43,16 @@ const FLOOR_FRAG = /* glsl */ `
     // two layers drifting across each other, brightest in a metre of water; none on the dry lip
     float k = deep > 0.02 ? net( mod( vW.xz * 2.1, 6.2831 ) - 250.0, uTime * 0.55 + 20.0 ) : 0.0;
     lit += uSun * k * 0.9 * smoothstep( 0.0, 0.25, uSunDir.y ) * smoothstep( 0.02, 0.4, deep ) * max( 0.0, vN.y + 0.35 );
+    // under a low amber sun the water keeps its own turquoise: what lights it is taken to a cool grey of the same strength
+    lit = mix( lit, dot( lit, vec3( 0.3, 0.55, 0.15 ) ) * vec3( 0.62, 1.0, 1.16 ), 0.8 * uCool );
     c *= lit;
     // the lights in the walls after dark: they and the net they throw are the deck's key light
     c += vC * vL * uNight * ( 1.15 + 0.9 * k );
     // water takes the red first and gives back turquoise
-    vec3 body = vec3( 0.01, 0.34, 0.42 ) * ( uSky + uSun * max( 0.0, uSunDir.y ) ) + vec3( 0.0, 0.26, 0.36 ) * uNight;
+    vec3 body = vec3( 0.01, 0.34, 0.42 ) * mix( uSky + uSun * max( 0.0, uSunDir.y ), vec3( dot( uSky, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 0.7, 1.0, 1.35 ), uCool ) + vec3( 0.0, 0.26, 0.36 ) * uNight;
     float eye = deep / max( 0.35, abs( normalize( cameraPosition - vW ).y ) );
     c = mix( body, c * exp( -vec3( 0.75, 0.13, 0.08 ) * deep ), exp( -0.30 * min( eye, 5.0 ) ) );
+    c *= mix( vec3( 1.0 ), vec3( 0.5, 0.92, 1.5 ), uCool );   // (against the amber the page's grade lays over everything then)
     if ( vK > 1.5 ) c = vec3( 0.75, 0.95, 1.0 ) * ( 0.5 * uSky + 0.2 + 5.0 * uNight );
     gl_FragColor = vec4( c, 1.0 );
     #include <fog_fragment>
@@ -73,7 +76,9 @@ const TOP_FRAG = /* glsl */ `
     float f = 0.02 + 0.98 * pow( 1.0 - max( 0.0, dot( n, v ) ), 5.0 );
     vec3 r = reflect( -v, n );
     vec3 sky = mix( uHaze, uSky, clamp( r.y * 1.4, 0.0, 1.0 ) );
-    float glit = pow( max( 0.0, dot( r, uSunDir ) ), 650.0 ) * 26.0 + pow( max( 0.0, dot( r, uSunDir ) ), 60.0 ) * 0.35;
+    float glit = pow( max( 0.0, dot( r, uSunDir ) ), 650.0 ) * 11.0 + pow( max( 0.0, dot( r, uSunDir ) ), 60.0 ) * 0.35;
+    // broken into sparkles: whole, the sun's own patch was one burnt-out blot
+    glit *= 0.12 + 1.1 * smoothstep( 0.5, 0.86, noise( p * 17.0 + vec2( t * 1.7, -t * 1.1 ) ) * 0.6 + noise( p * 41.0 - t * 2.3 ) * 0.4 );
     float foam = vJ * smoothstep( 0.62, 1.0, noise( p * 9.0 + vec2( t * 1.3, -t ) ) * 0.45 + noise( p * 27.0 - t * 2.0 ) * 0.4 + 0.3 * vJ );
     vec3 c = sky * f + uSun * glit + foam * ( uSky + uSun * 0.7 + vL * uNight * 0.9 ) * 0.8;
     gl_FragColor = vec4( c, clamp( f + foam * 0.8 + 0.03, 0.0, 1.0 ) );
@@ -214,8 +219,9 @@ export function makeWater(low: boolean, y: number): Water {
       const n = Math.min(1, GLOW.b.value.r * 2), k = sun.intensity / Math.PI;
       u.uSun.value.copy(sun.color).multiplyScalar(k); u.uSunDir.value.copy(sun.position).sub(sun.target.position).normalize();
       // the lights under the water come on with the sun low, before the street's: the sunset pictures' glow
-      const s = Math.min(1, Math.max(0, (0.26 - u.uSunDir.value.y) / 0.2)), lit = Math.max(n, 0.95 * s * s * (3 - 2 * s));
-      u.uNight.value = lit; sm.opacity = 0.11 * lit; spill.visible = lit > 0.02;
+      const s = Math.min(1, Math.max(0, (0.34 - u.uSunDir.value.y) / 0.2)), lit = Math.max(n, 0.95 * s * s * (3 - 2 * s));
+      u.uNight.value = lit * (1 + 0.7 * (1 - n));                            // (stronger while the sky is still bright, or the amber light greys the water)
+      u.uCool.value = s * (1 - n); sm.opacity = 0.11 * lit; spill.visible = lit > 0.02;
       if (hemi) u.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI + 0.32 * (1 - n) + 0.02);
       u.uHaze.value.copy(haze);
     },

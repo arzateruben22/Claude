@@ -11,7 +11,7 @@ import { packVenueBatch, trimVenueBatch } from '../../engine/venue-batches';
 import { Broadcast } from '../../engine/sim/broadcast';
 import { Tv, absMinute } from '../../engine/sim/tv';
 import type { Schedule } from '../../engine/schedule';
-import { LevelGrid, ROOF_Y, wallSet, type Level } from '../levels';
+import { LevelGrid, ROOF_Y, wallSet, type Level, type Pause } from '../levels';
 import { DECK, floorAt, PALMS, paintRegion, ROOF_BAR, roofColliders, roofSeats, SCREEN, wade } from './plan';
 import { buildRoof } from './build';
 import { slabs } from './stone';
@@ -28,7 +28,7 @@ export interface RoofDeps {
   /** the bar's own (absent in Node: nobody behind it) */
   bar?: BarDeps;
   /** link a thing's programs before it is first drawn, so the doors don't open on a held frame */
-  warm?: (o: THREE.Object3D) => void;
+  warm?: (list: THREE.Object3D[]) => Generator<Pause>;
 }
 export type Roof = ReturnType<typeof makeRoof>;
 /** the outside's own meshes, which the deck replaces while you are on it: its roof block would stand in the lift's door */
@@ -40,11 +40,11 @@ export function makeRoof(d: RoofDeps) {
   const group = new THREE.Group(); group.name = 'roof'; group.position.y = ROOF_Y; group.visible = false;
   const seats = roofSeats(), set = wallSet(roofColliders()), grid = new LevelGrid(DECK, (x, z) => ROOF_Y + floorAt(x, z));
   paintRegion((x0, z0, x1, z1, v = 1) => grid.rect(grid.region, x0, z0, x1, z1, v)); grid.computeFree(set);
-  let water: Water | null = null, tv: Tv | null = null, screen: Broadcast | null = null, panel: THREE.Mesh | null = null, built: Quality | null = null, job: Iterator<void> | null = null, channel = 0;
+  let water: Water | null = null, tv: Tv | null = null, screen: Broadcast | null = null, panel: THREE.Mesh | null = null, built: Quality | null = null, job: Iterator<Pause> | null = null, channel = 0;
   const bar = d.bar ? new RoofBar(d.bar, group) : null;
   const own: { dispose(): void }[] = [];
 
-  function* work(q: Quality): Generator<void> {
+  function* work(q: Quality): Generator<Pause> {
     const low = q === 'low', kit = new Kit();
     const stone = slabs(low); own.push(stone);
     yield* buildRoof(kit, d.mats, stone, (uv) => new Batch(uv), low);
@@ -74,8 +74,9 @@ export function makeRoof(d: RoofDeps) {
     const b = new Batch(1); b.panel(SCREEN.x, SCREEN.foot + SCREEN.h / 2, SCREEN.z - 0.01, SCREEN.w, SCREEN.h, 0, -1, { u0: 0, v0: 0, u1: 1, v1: 1 });
     panel = b.mesh(new THREE.MeshBasicMaterial({ map: screen.texture, toneMapped: false }), 'roof-screen', { receive: false }); channel = 0;
     group.add(panel); own.push(panel.geometry, panel.material as THREE.Material); yield;
-    if (bar) { bar.build(); yield; if (d.warm) for (const m of [...d.bar!.make('yuzu').children]) { d.warm(m); yield; } }   // (and a cup, which every drink shares its materials with)
-    if (d.warm) for (const o of group.children.flatMap((o) => (o.children.length && !(o as THREE.Mesh).isMesh && o !== bar?.person?.group ? [...o.children] : [o]))) { d.warm(o); yield; }   // (one a frame)
+    if (bar) { bar.build(); yield; }
+    // (one a frame; and a cup, which every drink shares its materials with)
+    if (d.warm) yield* d.warm([...(bar ? [...d.bar!.make('yuzu').children] : []), ...group.children.flatMap((o) => (o.children.length && !(o as THREE.Mesh).isMesh && o !== bar?.person?.group ? [...o.children] : [o]))]);
     built = q;
   }
   const drop = () => {
@@ -110,7 +111,7 @@ export function makeRoof(d: RoofDeps) {
       const ch = tv.inPlay(1, t) ? 1 : tv.inPlay(2, t) ? 2 : 3;
       if (ch !== channel) { channel = ch; const { u0, u1, v0, v1 } = screen.uv(ch), uv = panel.geometry.attributes.uv; [[u0, v0], [u1, v0], [u1, v1], [u0, v0], [u1, v1], [u0, v1]].forEach(([a, b], i) => uv.setXY(i, a, b)); uv.needsUpdate = true; }
       // bright enough to read by day, and a light of its own at night (without blooming over the deck)
-      (panel.material as THREE.MeshBasicMaterial).color.setScalar(1.5 - 0.55 * water.night.value);
+      (panel.material as THREE.MeshBasicMaterial).color.setScalar(1.5 - 0.55 * Math.min(1, water.night.value));
     },
     /** for tests: what the screen has shown (every frame carries SIMULATED) and what is held */
     stats: () => ({ built, screen: screen ? { ...screen.stats } : null, channel, held: own.length }),

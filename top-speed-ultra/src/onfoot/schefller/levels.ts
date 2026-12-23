@@ -23,6 +23,8 @@ export const ROOF_Y = SCHEFLLER.deck;
 export const levelY = (id: LevelId) => (id === 'street' ? 0 : id === 'R' ? ROOF_Y : SCHEFLLER.floors[STOREYS.indexOf(id)]);
 
 export interface Bounds { x0: number; x1: number; z0: number; z1: number }
+/** what a build in slices yields: 'frame' gives the rest of this frame back, nothing lets it run on within its slice */
+export type Pause = void | 'frame';
 /** what the page draws for the place you are in: one switch per state (states.ts holds each state's budget) */
 export type DrawState = 'street' | 'lobby' | 'lift' | 'stairs' | 'floor' | 'roof';
 
@@ -60,7 +62,7 @@ export interface Level {
   enter(from: LevelId): void;
   leave(to: LevelId): void;
   /** build in small steps (each `next()` a few milliseconds at most); a level with nothing to build returns null */
-  prepare(): Iterator<void> | null;
+  prepare(): Iterator<Pause> | null;
   /** give everything back: geometry, textures, buffers. `prepare` may be called again later */
   release(): void;
 }

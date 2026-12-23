@@ -73,12 +73,15 @@ const BOLSTERS = [0xd8323c, 0x2f6fd0, 0xf2c230, 0xa6cf3a, 0xf07a2a, 0x2bb7c9];
 export const LOUNGERS: Lounger[] = [];
 for (let i = 0; i < 8; i++) LOUNGERS.push({ x: -22.7, z: -122.6 + i * 2.6 + (i % 2 ? -0.35 : 0.35), rot: EAST, color: BOLSTERS[i % 6] });
 for (let row = 0; row < 2; row++) for (let i = 0; i < 4; i++) LOUNGERS.push({ x: 5 + i * 2.2 + (i % 2 ? -0.25 : 0.25), z: row ? -112 : -126, rot: NORTH, color: BOLSTERS[(i + row * 3 + 1) % 6] });
+// three more on the paving between the sun shelf and the jacuzzi, under one umbrella, as in the day picture
+for (const [i, x] of [-10.4, -8.2, -6].entries()) LOUNGERS.push({ x, z: -122.4, rot: NORTH, color: BOLSTERS[(i + 3) % 6] });
 for (const x of [-17.7, -15]) LOUNGERS.push({ x, z: -128.6, rot: SOUTH, color: 0xffffff, water: true });
 /** cream daybeds with bright cushions, between the lap pool and the jacuzzi */
 export const DAYBEDS = [-113.4, -109.6, -105.8].map((z, i) => ({ x: -8.6, z, w: 2.1, d: 1.9, a: BOLSTERS[(i * 2) % 6], b: BOLSTERS[(i * 2 + 3) % 6] }));
-/** black square umbrellas: between the pairs of loungers, and one over each daybed's shoulder */
-export const UMBRELLAS = [...[-121.3, -116.1, -110.9, -105.7].map((z) => ({ x: -23.9, z })), { x: 6.1, z: -124.4 }, { x: 10.5, z: -124.4 }, { x: 6.1, z: -110.4 }, { x: 10.5, z: -110.4 }, { x: -7, z: -111.5 }, { x: -7, z: -107.7 }];
-export const POUFS = [-120, -118.7, -117.3, -116].map((z) => ({ x: -4.6, z, r: 0.36 }));
+/** black square umbrellas: between the pairs of loungers, one by the three near the shelf. None by the daybeds: from the jacuzzi they stood in front of the big screen */
+export const UMBRELLAS = [...[-121.3, -116.1, -110.9, -105.7].map((z) => ({ x: -23.9, z })), { x: 6.1, z: -124.4 }, { x: 10.5, z: -124.4 }, { x: 6.1, z: -110.4 }, { x: 10.5, z: -110.4 }, { x: -9.3, z: -120.8 }];
+/** a row of wicker poufs along the jacuzzi's far side, clear of its steps, as in the sunset picture */
+export const POUFS = [-120, -118.7, -117.3, -116].map((z) => ({ x: 1.75, z, r: 0.36 }));
 export const PALMS = [
   { x: -24.6, z: -96.2, h: 7.2 }, { x: -14.3, z: -96.4, h: 7.8 }, { x: -30.2, z: -132.2, h: 6.6 }, { x: 12.2, z: -101, h: 7.4 },
   { x: 12.4, z: -135.8, h: 6.8 }, { x: 4.2, z: -94, h: 6.2 }, { x: -9.6, z: -130.6, h: 6.9 },
@@ -169,7 +172,7 @@ export function roofSeats(): Seat[] {
   const J = JACUZZI;
   for (const z of [-119.6, -118, -116.4]) put(J.x1 - 0.26, z, -J.benchDepth, WEST, 'bench', 'jacuzzi', J.x1 - 1.0, z);
   for (const x of [-1.2, -0.4]) { put(x, J.z0 + 0.26, -J.benchDepth, SOUTH, 'bench', 'jacuzzi', x, J.z0 + 1.0); put(x, J.z1 - 0.26, -J.benchDepth, NORTH, 'bench', 'jacuzzi', x, J.z1 - 1.0); }
-  for (const p of POUFS) put(p.x, p.z, 0.42, EAST, 'bench', 'jacuzzi side', p.x - 0.85, p.z);
+  for (const p of POUFS) put(p.x, p.z, 0.42, WEST, 'bench', 'jacuzzi side', p.x + 0.85, p.z);
   for (const b of SOFAS) for (const z of [-0.8, 0.8]) put(b.x, b.z + z, 0.46, b.rot, 'bench', 'pergola', b.x + Math.sin(b.rot) * 0.95, b.z + z);
   for (const s of STOOLS) put(s.x, s.z, 0.78, EAST, 'stool', 'pergola bar', s.x - 0.6, s.z);
   for (const x of [-11.9, -10.9, -9.9]) put(x, CABANA.z1 - 0.62, 0.46, NORTH, 'bench', 'cabana', x, CABANA.z1 - 1.5);

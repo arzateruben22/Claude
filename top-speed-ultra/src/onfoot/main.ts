@@ -652,7 +652,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   schefller = new Schefller({
     scene, camera, renderer, player, hud, door: schefllerDoor, refresh: () => refreshDynamic(), meshes: worldMeshes, quality: () => quality, people: () => PRESET[quality].people,
     reduced: () => reduced, paused: () => hud.paused, volume: () => patioSound.effectsVolume(), hour: () => clock.hour, daylight: () => env.daylight, avatar: () => person, hemi: env.hemi, sun: env.sun, toCar: () => { walkToCar(false); }, round: inRound, wear: (o) => look.wear(o),
-    roof: makeRoof({ scene, mats, quality: () => quality, sun: env.sun, hemi: env.hemi, clock: () => clock, key: () => roofKey(ownsUltra), warm: (o) => schefller?.warm(o),
+    roof: makeRoof({ scene, mats, quality: () => quality, sun: env.sun, hemi: env.hemi, clock: () => clock, key: () => roofKey(ownsUltra), warm: (list) => schefller!.warmAll(list),
       bar: { hud, player, dark: () => night, people: () => PRESET[quality].people, make: (id) => { const o = items.make(id, 'served'); look.wear(o); return o; }, hold: (id) => { doings.hold(id); if (doings.held) { look.wear(doings.held.fp); look.wear(doings.held.tp); } }, input: (on) => { input.enabled = on; } } }),
   });
   embed?.onDispose(() => schefller?.dispose());
