@@ -6467,7 +6467,7 @@ await group('phone', async (use) => {
     await page.waitForSelector('.gcell.car.founder'); await centreCar(page, 'oc-hyper'); await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(OUT, 'phone-garage-hypercar-locked.png') });
     const r = await game(page, () => { const c = document.querySelector('.gcell.car.founder'), t = (q) => c.querySelector(q)?.textContent ?? ''; return { ed: window.__game.hypercarEdition, all: c.textContent, ways: t('.car-ways'), chips: [...c.querySelectorAll('.chip')].map((x) => x.textContent).join('|'), blurb: [...c.querySelectorAll('.car-more p, .blurb')].map((x) => x.textContent).join(' '), stage: !!c.querySelector('.fe-stage, .fe-cap, .fe-replay, .fe-more, .car-plate'), paint: c.querySelector('.carhead .paint').style.background, shown: c.querySelector('.car-ways')?.getBoundingClientRect().height ?? 0, side: document.documentElement.scrollWidth > innerWidth }; });
-    await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+    await leave(page);
     if (was) await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); });
     expect(r.ed === null && !r.stage && !/Founder Edition/i.test(r.chips) && /rgb\(230, 232, 234\)/.test(r.paint), JSON.stringify(r).slice(0, 700));
     expect(r.ways === 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver, Founder Ice, Founder Fire, a wheel emblem of its own and Ultra graphics.' && r.shown > 0 && !/Founder Edition/.test(r.all.replace(r.ways, '')) && /Unleashed in Free Drive/.test(r.all) && !/Prototype/.test(r.all) && !r.side, JSON.stringify(r).slice(0, 700));
@@ -11047,7 +11047,8 @@ await group('perf', async (use) => {
       out.calls = st.calls.slice(); out.tris = st.tris.slice(); out.cycles = st.cycles;
       out.size = tex ? [tex.image.width, tex.image.height] : null; out.envSize = env ? [env.image.width, env.image.height] : null;
       out.mapping = tex ? [tex.mapping, env.mapping] : null;
-      g.draw(performance.now(), 0);
+      // (the neon menu's own picture covers the freeway, which isn't drawn under it: uncovered for the frame that is measured, 2026-12-22)
+      const cov = g.isCovered; g.setCovered(false); g.draw(performance.now(), 0); g.setCovered(cov);
       const mats = [...g.car.outsideMaterials()].filter((m) => m.isMeshStandardMaterial);
       out.mats = mats.length; out.held = mats.filter((m) => m.envMap === tex).length; out.applied = g.probe.isApplied; out.count = g.probe.materialCount;
       const main = g.perfCalls - g.probe.frameCalls;
@@ -11292,7 +11293,7 @@ await group('perf', async (use) => {
     await t.click(); await page.waitForTimeout(400);
     const after = await page.locator('.perf').count();
     expect(before === 0 && after === 0 && saved === true && /Ultra · auto/.test(text) && /calls/.test(text) && /1% low/.test(text), `before ${before}, after ${after}, saved ${saved}, "${text}"`);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.locator('.panel.settings').getByRole('button', { name: 'Done', exact: true }).click(); await leave(page);   // (the neon menu's Settings has its own way out, 2026-12-22)
     return `off → on → off; it read "${text.replace(/\n/g, ' | ')}"`;
   });
   await check('Settings: a saved graphics-check pick of Ultra at 75 %: Adaptive on starts there and says so; Adaptive off or the player\'s own Ultra renders it in full; a 30 pick locks 30 at once', async () => {
@@ -11309,7 +11310,7 @@ await group('perf', async (use) => {
     await page.locator('.seg[aria-label="Graphics"]').getByRole('button', { name: 'Ultra', exact: true }).click(); await page.waitForTimeout(700);
     const mine = { ...(await read()), chosen: await game(page, () => window.__game.settings.qualityChosen), ui: await page.locator('.gov-now').innerText() };
     const lock = await game(page, () => { const g = window.__game; g.benchPick = { v: 1, quality: 'low', scale: 1, target: 30, at: '', rounds: [] }; g.govLadder(false); const r = { target: g.gov.fps, lock30: g.gov.lock30 }; g.benchPick = null; g.govLadder(false); return r; });
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.locator('.panel.settings').getByRole('button', { name: 'Done', exact: true }).click(); await leave(page);   // (the neon menu's Settings has its own way out, 2026-12-22)
     expect(on.scale === 0.75 && Math.abs(on.pr - 0.75 * pr1) < 0.011 && /starts at 75% resolution \(graphics check\)/.test(on.ui) && !/full quality/.test(on.ui) && on.floor >= 75, `on: ${JSON.stringify(on)} (full ${pr1})`);
     expect(off.scale === 1 && off.pr === pr1 && /^Now: Ultra · fixed/.test(off.ui), `off: ${JSON.stringify(off)}`);
     expect(back.scale === 0.75, `on again: ${JSON.stringify(back)}`);

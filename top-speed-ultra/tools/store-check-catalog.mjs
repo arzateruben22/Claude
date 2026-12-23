@@ -223,6 +223,8 @@ const garageStyles = new Set(wheelsBlock ? [...wheelsBlock[1].matchAll(/\bstyle:
 const styles = new Set(Object.keys(cosmetics.wheel_styles).filter((k) => k !== 'note'));
 const carOnly = new Set([...codeStyles].filter((st) => !styles.has(st)));
 for (const st of styles) if (!codeStyles.has(st)) errs.push(`wheel style ${st} is in cosmetics.json but not in the WheelStyle type in ${wheelTs ?? 'car-wheel.ts'}`);
+// (a prize car's own body draws its own wheels: the OC Vespera's in src/ultra/vespera.ts, `style: 'turbine'`; not for sale)
+for (const f of ['src/ultra/vespera.ts']) { const t = firstOf(f); if (t) for (const m of read(t).matchAll(/addWheel\([^\n]*?style: '([a-z]+)'/g)) factoryStyles.add(m[1]); }
 for (const st of carOnly) if (!factoryStyles.has(st) && !garageStyles.has(st)) errs.push(`wheel style ${st} is in ${wheelTs}, but the store doesn't list it (cosmetics.json wheel_styles), no car in ${shapeTs ?? 'car-shape.ts'} wears it and the garage's Wheels tab (cars.ts WHEELS) doesn't offer it`);
 for (const e of ents.values()) {
   if (e.type === 'wheels') {
