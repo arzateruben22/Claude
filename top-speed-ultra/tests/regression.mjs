@@ -3433,6 +3433,7 @@ await group('abilities', async (use) => {
   // the three effects, each from a pickup taken on the road in Pursuit, measured as before
   await game(page, async () => { const g = window.__game; await g.start('survival', g.settings.start, 'medium'); g.setPaused(true); g.pur.spawnT = 99; g.floorRule = false; g.fastForward(6, {}, 34); });
   await page.evaluate(`window.__take = ${takePickupInPage.toString()}`);
+  await page.evaluate(() => { window.__game.drops.quietRing = true; });      // (the Autopilot has its own suite: its ring, driven through between these, would hold the tyres' grip at its own)
   await check('Clear Path (a pickup taken in Pursuit) thins traffic out of sight only, then ends; the item is spent', async () => {
     const took = await game(page, () => window.__take('clear'));
     expect(took.held === 'clear', `no Clear Path taken: ${JSON.stringify(took)}`);
