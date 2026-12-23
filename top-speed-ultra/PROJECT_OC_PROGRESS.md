@@ -1,5 +1,39 @@
 # Project OC: progress log
 
+## 2026-12-23, 2:55 PM PT: the OC Halo, finished for review (branch claude/halo-2026-12-23, NOT merged, NOT live)
+
+A floating body over the Vela E, in the owner's test build only. Nothing offers it: no case, store, price or rule. The car's numbers, grip and
+collision box are the Vela E's. Pictures: `control/gfx/prize-cars-2026-12-21/halo/` (01 to 33). How bodies and hover work: technical notes.
+
+What the first pictures asked for:
+- Wet street: no other car's body is in that mirror, only lamps. The Halo's whole body and lamps are now, in steel and red, dimming with its lamps.
+- Somebody sits in it from outside: the character you drive as, one draw. The other cars hide it with dark glass.
+- From the seat: the Halo's own bonnet (before, the Vela E's in silver), taken down at night.
+- Hover: the 0.03 m a frame limit holds again, kerbs too (worst 16.3 mm at 230 mph, 13.3 mm on a kerb): it reads the road ahead. The ramp's
+  frames are picture 33; the kerb frames I took caught no lift, so they are not kept.
+- V&V swap (limit 9): already under after the v107 merge, every car. Final: Halo 6.7/7.1, Vespera 4.5/4.1, Rossini GT 5.2/4.9.
+- Garage, menu card and menu street show it floating, with its own pictures. The old Halo study is gone; the Monarch's stays.
+Found on the way and fixed:
+- `npm run build:public` stopped with an error: Vite wrote the Halo's two pictures though nothing used them. They now stay out
+  (`studyPictures`, garageBuild.ts), and the public build has no trace of the Halo.
+- Parked after dark the silver was near black on the walking pages; it mirrors the night there too now.
+
+Tests. Final code: type check; halo 11/11, halo-cockpit 13/13, vespera 6/6, ultra-garage 9/9, ultra-garage-render, halo-drive, halo-memory
+(five fits: 166 geometries, 40 textures, 229 programs before and after; six visits level), getout-doors --halo and --vespera, getout-abort --halo, menu-cars-hd 11/11: pass.
+- menu-cars-hd lacked the Halo's place in its picture and failed on it: added. (On `artifact.html` 4 of its checks fail, on v107 too: it is
+  meant for `top-speed-ultra.html`.)
+- Two builds earlier (before the last changes to the Halo's reflection, parked paint and menu picture): regression 76/76 (boot, venues, modes; one build
+  earlier), getout-doors Rossini GT, getout-abort (OC Hypercar), transitions, vespera-cockpit 9/9, vespera-frames, ultra-ledger 26/26, online-client 11/11,
+  online-capacity 28/28, online-clients, store:check, server/drive/limits, max-heat-runs --runs=200 (16 of 16): pass. phone-budget ran clean.
+- getout-doors FAILED twice at V&V on the 250 ms script limit with three heavy lanes running: Halo 255.6, Vespera 285.7. Both passed when run again
+  (Vespera 194.6). The Rossini GT takes 178.5 at the same step, and v107's log has the same failure (277). Not explained further.
+- anaheim-park FAILS: ground colour jump 39.6 (limit 36). v107, built here, fails the same way (39.8).
+- `tests/ultra-garage-render.mjs` named a field that no longer exists (`player.cherry`, now `shell`) and could not load the faces' pictures: corrected,
+  with checks for the Halo added.
+Seen, not mine, not touched: at night on Ultra a thin line of black dashes lies across the wet road from a low camera. v107 draws it too, without the Halo.
+Left: the Halo's thin champagne line breaks into dots a few metres off on foot at the test pictures' size. "Stepping out on a street" is not a thing Free
+Drive has (only at the two venues), and The Schefller is inside Lot 57's page: neither has a Halo test of its own. Not run: the full suite, a real iPhone.
+
 ## 2026-12-23, 10:46 AM PT: v107 LIVE (murals by day, V&V trunks and pines, the rooftop pool)
 
 Code 708101b75. Main 1798051574-b1f8, V&V 1798051576-1f75; the hosted game.js and parts.js match the tested files.
