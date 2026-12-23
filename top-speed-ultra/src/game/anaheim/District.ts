@@ -15,6 +15,7 @@ import { Mirror, MIRROR_LAYER } from './Mirror';
 import { BOWL } from './TowerPlan';
 import { CityFx } from './CityFx';
 import { Skyline } from './Skyline';
+import { Planting, releaseDay } from './Planting';
 import { towerSigns, type TowerSet } from './TowerSigns';
 import { Kit, type TileKit } from './Kit';
 import { Trees, TREE_STEP } from './Trees';
@@ -92,7 +93,7 @@ export class District {
       if (net) this.graph.entry.checkMerge(net,ramp,rampStation);
     }
     this.traffic = new LocalTraffic(this.graph);
-    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph,this.night) : null;
+    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph,this.night,this.look.day) : null;
     // Futuristic Anaheim: every sign in the window in one mesh, every wet-street streak in one more (Neon.ts).
     this.neon = typeof document !== 'undefined' ? new NeonSigns(this.look.dusk,this.look.clock,this.look.motion,this.look.retro) : null;
     this.group.matrixAutoUpdate = false;
@@ -113,6 +114,10 @@ export class District {
     if (this.skyline) {
       this.group.add(this.skyline.group);
       this.skyline.clipFrom = this.neon?.clipFrom ?? null;
+      // Ultra leap 4: the day's planting, and the sun for the street's own shade
+      this.look.sun = this.skyline.look.sun;
+      this.planting = new Planting({ ...this.look, sunColor: this.skyline.look.sunColor }); this.planting.clipFrom = this.skyline.clipFrom;
+      this.group.add(this.planting.group);
       // the wet street's mirror holds the lights: the signs and the skyline
       this.mirror = new Mirror();
       this.look.mirror = this.mirror.tex; this.look.mirrorM = this.mirror.matrix; this.look.mirrorOn = this.mirror.on;
@@ -185,13 +190,16 @@ export class District {
   }
   readonly skyline: Skyline | null;
   mirror: Mirror | null = null;
+  planting: Planting | null = null;
+  private planted = '';
+  private wasDay = false;
   fx: CityFx | null = null;
   private towerAt = NaN;
   private towerSet: TowerSet = { signs: [], glints: [] };
   readonly night = { value:0 };
   readonly detail = { value:false };
   // The futuristic look's uniforms (wet streets, the clock for flicker, motion, the extras, the sky): Game sets them.
-  readonly look = cityLook();
+  readonly look = cityLook(() => this.fast || this.detail.value);
   readonly neon: NeonSigns | null;
   private readonly signs = new Map<number,NeonSign[]>();
   private readonly glints = new Map<number,Glint[]>();
@@ -305,7 +313,10 @@ export class District {
     }
     for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
     this.walkers.update(this.junctions,this.time,x,z,this.night.value,this.traffic.density,this.detail.value);
-    if (this.wanted.size === this.active.size) { this.lights?.animate(this.time); return; }
+    const day = this.look.day.value > 0;
+    if (this.wasDay && !day) releaseDay();
+    this.wasDay = day;
+    if (this.wanted.size === this.active.size) { this.plant(); this.lights?.animate(this.time); return; }
     for (const id of this.wanted) if (!this.active.has(id)) {
       const j = Math.round(id/1000), i = id - j*1000;
       const signals:Approach[] = [], banners:Banner[] = [];
@@ -321,11 +332,19 @@ export class District {
       this.group.add(mesh); this.active.set(id,mesh);
       if (--budget <= 0) break;
     }
+    if (this.wanted.size === this.active.size) this.plant();
     this.lights?.update(this.junctions,this.banners);
     this.lights?.animate(this.time);
     // (the towers' own signs near the car, with the window's: recomputed with the window, at its centre)
     if (this.towerAt !== this.cx + 1000 * this.cz) { this.towerAt = this.cx + 1000 * this.cz; this.towerSet = towerSigns(this.graph,(this.cx + 0.5) * TILE,(this.cz + 0.5) * TILE); }
     this.neon?.update(this.signs,this.glints,this.towerSet);
+  }
+
+  // (once a whole window is in, not tile by tile)
+  private plant() {
+    const at = this.cx+','+this.cz;
+    if (at===this.planted || !this.planting) return;
+    this.planted = at; this.planting.update(this.active,this.cx,this.cz);
   }
 
   map(g:CanvasRenderingContext2D, tx:(x:number,z:number)=>[number,number], dpr:number, current:Path) {
@@ -345,6 +364,6 @@ export class District {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
     this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
-    this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose(); this.mirror?.dispose(); this.fx?.dispose(); this.kit?.dispose(); this.trees?.dispose();
+    this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose(); this.mirror?.dispose(); this.fx?.dispose(); this.kit?.dispose(); this.trees?.dispose(); this.planting?.dispose();
   }
 }

@@ -108,7 +108,8 @@ export const TagHud = forwardRef<TagHandle, { game: Game; touch?: boolean }>(fun
         </span>
       </div>}
       {v.bonus > 0 && <div className="tag-row tag-stash" data-tag-bonus><b>Stash +$500 · +0:15</b></div>}
-      {v.line && <p className="tag-line-ws" role="status" key={v.line}>{v.line}</p>}
+      {v.moment ? <p className="tag-moment" role="status" key={v.moment.n} data-good={v.moment.good ? '' : undefined}>{v.moment.text}{v.moment.cash > 0 && <b>+{money(v.moment.cash)}</b>}</p>
+        : v.line && <p className="tag-line-ws" role="status" key={v.line}>{v.line}</p>}
     </div>
     {touch && !v.foot && <SplashKey v={v} game={game} />}
   </>;

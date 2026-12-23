@@ -24,6 +24,8 @@ export type ShoeKind = 'sneakers' | 'chunky' | 'oxfords' | 'slides' | 'blockHeel
 export interface Look {
   pieces?: Partial<Record<'top' | 'bottom' | 'shoes' | 'gloves',string>>;
   gloves?: number;
+  /** an outfit's own blocks by colour (with the lighter tone of their bevels, if any) and what they are made of (ultra/wardrobe/cloth.ts) */
+  fabrics?: [color: number, fabric: number, edge: number | undefined, slot: 'top' | 'bottom' | 'shoes' | 'gloves'][];
   /** a faint light of its own on the whole figure, so that black clothes keep their shape where no lamp reaches (a car park or a
    *  patio at night, above all in the Low look); far too weak to see by day */
   fill?: number;
@@ -42,7 +44,8 @@ export interface Look {
   /** 'sport': a fitted longline sports top, a straight neckline and wide straps, a sliver of skin above the waistband */
   top: { kind: 'tee' | 'tank' | 'henley' | 'shirt' | 'dress' | 'sport'; color: number; buttons?: number; sleeve: 'short' | 'none' | 'long' };
   outer: null | {
-    kind: 'overshirt' | 'suit' | 'blazer' | 'bomber' | 'shrug'; color: number;
+    /** 'coat': the plain shell under an outfit's own fronts, collar and cuffs (ultra/wardrobe); `puff` how full its sleeves are (share of H) */
+    kind: 'overshirt' | 'suit' | 'blazer' | 'bomber' | 'shrug' | 'coat'; color: number; puff?: number;
     sleeve: 'shortRolled' | 'long' | 'upper';
     /** two chest pockets with flaps, one chest pocket, or flap pockets at the hips */
     pockets?: 'chest2' | 'chest1' | 'hips';

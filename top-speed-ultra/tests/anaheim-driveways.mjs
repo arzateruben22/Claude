@@ -112,7 +112,7 @@ function waitAtDriveway(angle) {
   const player={...p,px:p.x,pz:p.z,psi,ppsi:psi,wx:0,wz:0,altitude:0,len:2*SPEC.halfL,wid:2*SPEC.halfW};
   const lane=[c];
   for(let tick=1;tick<=8*120;tick++) {
-    traffic.step(dt,tick*dt,lane,p.x,p.z,5,false,undefined,undefined,psi);
+    traffic.step(dt,tick*dt,lane,p.x,p.z,5,false,undefined,undefined,{psi,vx:0});
     // Conservative envelope across the sedan, SUV and coupe classes.
     assert(!sweptContact(player,c,4.88,1.9,1.68,dt,{}),'traffic hit the waiting car');
   }

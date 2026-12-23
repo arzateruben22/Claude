@@ -187,7 +187,7 @@ export class StreetLights {
   private readonly active:number[] = [];
   private lastPhase = -1;
 
-  constructor(private readonly graph:StreetGraph,night={value:0}) {
+  constructor(private readonly graph:StreetGraph,night={value:0},day:{readonly value:number}={value:0}) {
     this.ramps=graph.ramps;
     this.signs=streetSlots(graph);
     // A single instanced face for the active lens and its soft night fringe.
@@ -225,6 +225,12 @@ export class StreetLights {
     paintBanners(c);
     this.atlas = new THREE.CanvasTexture(canvas); this.atlas.colorSpace = THREE.SRGBColorSpace;
     this.plates = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({map:this.atlas}));
+    // (Ultra leap 4) by day on High and Ultra the shops have real windows: their painted panes fold away
+    this.plates.material.onBeforeCompile = shader => {
+      shader.uniforms.streetDay=day;
+      shader.vertexShader='uniform float streetDay;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        if (streetDay > 0.5 && uv.y < 0.0635 && uv.x > 0.1555 && uv.x < 0.5005) transformed = vec3(0.);`);
+    };
     this.bulbs.frustumCulled = false;
     this.group.add(this.bulbs,this.plates);
   }

@@ -61,6 +61,17 @@ for (const link of graph.links) {
         for (const arm of arms) assert(arm.path===p ? b<=p.len-STOP : a>=STOP,'median crossed walk');
       }
     }
+    // (a piece of road that carries straight on shares the last one's corners: only its far two are new)
+    run(last,p,a,b,l,r,y,colour,...args) {
+      const out=super.run(last,p,a,b,l,r,y,colour,...args);
+      if (last>=0 && y===0 && colour===0x494c51) {
+        assert.equal(this.paving.at(-3),Math.round((l-path.edgeL)/3.6*1024));
+        assert.equal(this.paving.at(-1),Math.round((r-path.edgeL)/3.6*1024));
+        assert.equal(this.paving.at(-4),Math.round((1+b)*8));
+        panels++;
+      }
+      return out;
+    }
     quad(colour,...v) {
       super.quad(colour,...v);
       if(colour!==0xf4c251) return;

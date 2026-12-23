@@ -148,7 +148,7 @@ export class Driveways {
     if(c.s>=finish-0.02) {
       c.sig=0; c.acc=0; this.moving.delete(c);
       if(leaving) {
-        c.path=lane; c.s=c.ps=join; c.d=c.pd=lane.laneCenter(c.lane);
+        c.path=lane; c.s=c.ps=join; c.d=c.pd=lane.laneCenter(c.lane)+(c.off ? c.d : 0);
         c.v0=11; this.rejoin(c,road);
       } else {
         c.s=c.ps=finish; c.v=c.v0=0;

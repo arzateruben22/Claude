@@ -9,6 +9,7 @@ import { walkingPhone, walkingLean } from '../game/render/budget';
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
+import { calmCloth } from '../ultra/wardrobe/cloth';
 import { rSignPlinths } from './schefller/plan';
 import { sampleFigures, type FigureSample } from './engine/figure-probe';
 import { venueBuffers, venueRatio } from './engine/venue-resolution';
@@ -398,7 +399,7 @@ async function main(page: Embed, o: MountOptions) {
   }
   const player = new DistrictPlayer(set, grid, (x, z) => grid.isRoad(x, z));
   player.eye = eyeHeight(personOpts);
-  player.reducedMotion = reduced;
+  player.reducedMotion = reduced; calmCloth(reduced);
   player.person = person;
   // start in the lot by your car's door, looking at the gate (or where the URL says)
   const startAt = q.get('at')?.split(',').map(Number);
@@ -693,8 +694,11 @@ async function main(page: Embed, o: MountOptions) {
     const g = new THREE.Group(); g.name = 'tag-stash'; g.position.set(sx, hit ? hit.point.y : 0, sz);
     const gold = new THREE.MeshBasicMaterial({ color: 0xffcf4a, toneMapped: false, fog: false });
     const bag = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), gold); bag.scale.set(1, 0.85, 1); bag.position.y = 0.32; bag.name = 'tag-stash-bag';
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 7, 16, 1, true).translate(0, 3.5, 0),
-      new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    // (a soft column of light, 2026-12-22: fades up its height and to nothing at its edges; the flat tint read as a slab)
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 7, 24, 1, true).translate(0, 3.5, 0),
+      new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+        vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vH; void main() { vec4 p = modelViewMatrix * vec4( position, 1.0 ); vN = normalMatrix * normal; vV = - p.xyz; vH = position.y / 7.0; gl_Position = projectionMatrix * p; }',
+        fragmentShader: 'varying vec3 vN; varying vec3 vV; varying float vH; void main() { float f = abs( dot( normalize( vN.xz ), normalize( vV.xz ) ) ); float a = 0.42 * f * f * f * pow( max( 1.0 - vH, 0.0 ), 1.4 ); gl_FragColor = vec4( 1.0, 0.62, 0.12, a );\n#include <colorspace_fragment>\n}' }));
     beam.name = 'tag-stash-beam'; beam.renderOrder = 5;
     for (const m of [bag, beam]) { m.castShadow = m.receiveShadow = false; m.userData.retroSkip = true; }
     g.add(bag, beam); scene.add(g);
@@ -801,7 +805,7 @@ async function main(page: Embed, o: MountOptions) {
   hud.onView = (v) => setView(v);
   hud.onQuality = (qq) => { if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
-  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; hud.setMotion(rm); };
+  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && !hud.orderOpen; };
   inputRef = input;
   const ray = new THREE.Raycaster();

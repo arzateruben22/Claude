@@ -13,6 +13,7 @@ import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
 import { onGrid } from './GridSigns';
+import { PALM, SHRUB } from './Planting';
 import { clamp } from '../util';
 import { kitFace, bladeHousing, roofScaffold } from './KitRules';
 import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, pylon, totem, sign as neonSign } from './Cyber';
@@ -66,6 +67,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   const paint = plain ? walls[district][seed%6] : cy.curtain || cy.wall, trim = plain ? glass[district][seed%3] : cy.glass[seed%3];
   const coping = plain ? (downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4) : cy.coping;
   const accent = plain ? (downtown ? (seed%2 ? 0x286261 : 0x904839) : resort ? (seed%2 ? 0x30858b : 0xb66542) : 0x455a6a) : cy.canopy;
+  if (!plain) b.facade(paint,coping,accent); else b.skin=0;
   const industrial = !downtown && !resort && !tall;
   // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
   const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
@@ -199,6 +201,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       const light = plain ? retail && !i && main || (tall && main ? (i+seed)%3===0 : lit && i%2===0) : litWindow(cy,j,i,retail && main);
       panel(-span,span,lo,hi,light ? -tint : tint,0.055);
       b.glazing(span*2,seed+j+i,!plain);
+      if (retail && main && !i) b.pane(3);
       if (main && !i) b.tone(1,1,0.66,0.66);
       if (main && tall && i) b.near(()=>{
         panel(-span,span,lo-0.31,lo,coping,0.52,0.055);
@@ -283,6 +286,9 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     const a=seed-i*2*Math.PI/3;
     return [px+r*Math.cos(a),y,pz+r*Math.sin(a)];
   });
+  // (by day the leaf cards of Planting.ts stand in for a street palm; the giant ones, spread > 1, stay as they are)
+  const card=spread===1;
+  if (card) { b.plants.push(PALM,cx,0,cz,h+0.1,1+((seed*0.618)%1+1)%1); b.skin=2; }
   const foot=ring(x,-0.1,z,0.47*spread), waist=ring(x,1.1,z,0.31*spread), crown=ring(cx,h,cz,0.22*spread);
   for (let i=0;i<3;i++) {
     const j=(i+1)%3;
@@ -295,6 +301,7 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     b.rings(1.1,h);
     if (resort) b.uplight(29,1);
   }
+  if (card) b.skin=1;
   // (neon pass 3, review repair) Eight drooping fronds and three upright spears share a hub. Each frond is a folded
   // blade (a raised rib, its two edges hanging) that arches up off the crown, bends at about half its length and
   // hangs to a narrow tip; alternate fronds hang deeper. The crown spans about 2.5 m, not 3.1, so it no longer hides
@@ -341,12 +348,19 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     }
     b.patch(0x947047,[0,1,2,0,2,3,0,3,1],skirt,[0.62,1,0.7,1.15]);
   });
+  b.skin=0;
 }
 
 // A shade tree: only its place, its trunk's height and its number here (neon pass 4, step 1). KitRules.plantTrees makes
 // the record once the tile's signs are built, and Trees.ts draws it: a trunk that splits, leaves, sky between them.
 export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
   b.trees.push({x,z,h,n});
+}
+
+// A shrub's seed: whether it flowers (Planting.ts reads fract(7.13 seed)), its colour shared along a bed, its turn.
+function bloomSeed(flower:boolean,n:number) {
+  const pick=flower ? 0.5+0.49*((Math.floor(n/12)*0.618)%1) : 0.4*((n*0.618)%1);
+  return (pick+(n%7))/7.13;
 }
 
 // Low clipped planting and rounded crowns where there is room beyond the sidewalk.
@@ -365,7 +379,14 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
     length=4;
   }
   b.box(q.x,0.07,q.z,2.2,0.32,length,q.h,0xafa28e);
+  b.skin=4;
   b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
+  b.skin=0;
+  // (by day: two rows of shrubs break the hedge's box, the even beds in flower)
+  for (let i=0,m=Math.floor(length/1.7);i<m;i++) {
+    const u=(i%2 ? 0.5 : -0.5)*(0.8+0.3*Math.sin(i*2.3+n)), v=(i+0.5-m/2)*1.7, sn=Math.sin(q.h), cs=Math.cos(q.h);
+    b.plants.push(SHRUB,q.x+cs*u+sn*v,0.42,q.z-sn*u+cs*v,1.35+0.3*Math.sin(i*1.7+n),bloomSeed(n%2===0,n*3+i));
+  }
   if (n%2===0) return;
   const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;
   if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) return;
@@ -525,12 +546,16 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       // two low fans of flax. Stay below the sightline through a median cut.
       const sin=Math.sin(q.h), cos=Math.cos(q.h);
       const at=(u:number,v:number,y=0.185)=>[q.x+cos*u+sin*v,y,q.z-sin*u+cos*v];
+      b.skin=6;
       b.quad(0x687245,...at(-0.8,-3.95),...at(-0.8,3.95),...at(0.8,3.95),...at(0.8,-3.95));
+      b.skin=1;
+      for(let j=0;j<5;j++) { const [px,,pz]=at(0.3*Math.sin(j*2.1+s),-3.1+1.55*j); b.plants.push(SHRUB,px,0.13,pz,0.85+0.25*Math.sin(j*1.3+s),bloomSeed(Math.floor(s/8)%3===0,Math.floor(s/8)*12+j)); }
       for(const offset of [-2,1.8]) for(let j=0;j<4;j++){
         const angle=j*2.4+s, dx=0.66*Math.cos(angle), dz=0.66*Math.sin(angle);
         b.triangle(j%2 ? 0x829540 : 0x405732,...at(-dz*0.45,offset+dx*0.45),
           ...at(dz*0.45,offset-dx*0.45),...at(dx,offset+dz,0.5+0.18*Math.sin(angle+offset)));
       }
+      b.skin=0;
     }
   }
 }

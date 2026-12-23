@@ -184,7 +184,7 @@ function withFill(mat: THREE.Material, fill: { value: THREE.Color }) {
       .replace('#include <common>', '#include <common>\nuniform vec3 uFill;\nuniform vec3 uRim;\nuniform vec2 uRimGain;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill * uRimGain.y;\n{ float rimK = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uRim * uRimGain.x * ( 0.3 + diffuseColor.rgb ) * rimK * rimK * rimK; }');
   };
-  mat.customProgramCacheKey = () => 'person-lod-fill-rim';
+  mat.customProgramCacheKey = () => 'person-lod-fill-rim' + (mat.userData.cloth ?? '');
   mat.needsUpdate = true;
 }
 

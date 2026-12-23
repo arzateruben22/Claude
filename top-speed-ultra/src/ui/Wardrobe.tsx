@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { CastId } from '../onfoot/cast';
 import { ownsUltra } from '../ultra/bridge';
 import { Rarity, rankOf } from '../ultra/Rarity';
-import { CROWN, IDS, LOOKS, outfitSource, SLOTS, change, defaults, equip, firstFit, resolve, saved, slotsOf, type Fit, type Outfit, type Selection, type Slot } from '../ultra/wardrobe/outfits';
+import { CROWN, IDS, LOOKS, outfitSource, SLOTS, change, defaults, equip, firstFit, fitsOf, resolve, saved, slotsOf, type Fit, type Outfit, type Selection, type Slot } from '../ultra/wardrobe/outfits';
 import './wardrobe.css';
 
 export function Wardrobe({ id, locked, initial, selection, show, close }: {
@@ -47,9 +47,9 @@ export function Wardrobe({ id, locked, initial, selection, show, close }: {
         </button>)}
       {scope && <button onClick={()=>clear()}>Remove</button>}
     </div>
-    {active===CROWN && <div className="wr-fit" role="group" aria-label="Black Crown fit">
+    {active===CROWN && fitsOf(id).length>1 && <div className="wr-fit" role="group" aria-label="Black Crown fit">
       <span>One unlock</span>
-      {(['classic','muse'] as const).map(fit=><button key={fit} aria-pressed={fit===style} onClick={()=>choose(CROWN,fit)}>{fit}</button>)}
+      {fitsOf(id).map(fit=><button key={fit} aria-pressed={fit===style} onClick={()=>choose(CROWN,fit)}>{fit}</button>)}
     </div>}
     <div className="wr-note" role="status">
       {active && !error && !busy && <Rarity id={active}/>}
