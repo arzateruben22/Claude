@@ -139,7 +139,7 @@ try {
   await to('dive', 0.32); await both('dive');
   await to('dive', 0.93); await shoot('landing-seat');
   await after(1.2); await both('down');
-  await page.evaluate(() => window.__game.shootOn(5)); await shoot('chase-again');
+  await page.evaluate(() => window.__game.shootOn(5)); await both('chase-again');
   writeFileSync(path.join(out, `${preset}${reduced ? '-reduced' : ''}-${size}-${hour}.json`), JSON.stringify({ shots, errors }, null, 1));
   if (errors.length) { code = 1; console.log('page errors', errors.slice(0, 5)); }
 } finally { await browser.close(); }

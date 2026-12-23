@@ -5267,7 +5267,7 @@ export class Game {
     this.passEvents.length = 0;
     this.traffic.step(dt * this.worldScale, this.loopView(), this.time, this.passEvents);
     X.radio.tick(dt); this.wrongWay = false; P.near = P.tail = -1; P.bust = P.under = P.block = 0;
-    for (const c of this.traffic.cops) if (!c.order) this.loop.stay(c, 0, 0);
+    const U = this.traffic.cops; for (let i = 0; i < U.length; i++) if (!U[i].order) this.loop.stay(U[i], 0, 0);
   }
   private loopEvent(e: LoopEvent, n: number) {
     const P = this.pur, X = this.chase, S = this.loopSound;

@@ -134,13 +134,13 @@ export class LoopTrack {
   // the traffic keeps out of the lane for so many s, as far ahead as `reach`, and nobody there starts to cross it
   private keep(v: PlayerView, T: Traffic, secs: number, reach: number) {
     T.part(v, secs, CHASE.jets.slow, reach);
-    for (const c of T.cars) if (!c.cop && c.path === v.path && c.t < 0 && c.s > v.s - 60 && c.s < v.s + reach) c.decide = Math.max(c.decide, 1.7);
+    for (let i = 0; i < T.cars.length; i++) { const c = T.cars[i]; if (!c.cop && c.path === v.path && c.t < 0 && c.s > v.s - 60 && c.s < v.s + reach) c.decide = Math.max(c.decide, 1.7); }
   }
   // the units beside or before you leave the ribbon's lane as you come to its foot
   private yield(T: Traffic, L: Laid, s: number, speed: number) {
     const p = L.path!;
-    for (const c of T.cops) {
-      if (c.path !== p || c.s < s - A.past || c.s > s + 260) continue;
+    for (let i = 0; i < T.cops.length; i++) {
+      const c = T.cops[i]; if (c.path !== p || c.s < s - A.past || c.s > s + 260) continue;
       const side = c.d - L.d, o = c.order ?? this.stay(c, 0, 9);
       o.v = Math.max(20, speed * 0.85); if (Math.abs(side) < A.aside - 0.1) o.d = clamp(L.d + (side < 0 ? -A.aside : A.aside), p.paveL + 1.1, p.paveR - 1.1); c.blockFor = 0; this.told = true;
     }
@@ -193,7 +193,7 @@ export class LoopTrack {
   // the gems, in one sweep after another; gold, or silver once the day's ride is had
   private sweep() {
     const L = this.laid!, gold = this.finds.rideLeft(); let n = 0;
-    for (const [k, a, many, u0, u1] of LOOP.gems) for (let i = 0; i < many; i++) {
+    for (let q = 0; q < LOOP.gems.length; q++) for (let i = 0, Q = LOOP.gems[q], k = Q[0], a = Q[1], many = Q[2], u0 = Q[3], u1 = Q[4]; i < many; i++) {
       const l = L.where(k as Piece, a) + i * LOOP.apart, s = L.spot(l, lerp(u0, u1, smoothstep(0, 1, i / (many - 1))) * R.lanes, LOOP.up, this.cs);
       const g = this.gems.lay(s.x, s.y + this.lift(l), s.z, n < gold); if (g) { g.big = LOOP.big; n++; }
     }
@@ -216,12 +216,12 @@ export class LoopTrack {
     this.profile.push({ l: L.where('dive', 0.42), v: V.dive * LMPH }, { l: L.where('out', 0.4), v: land * 1.04 }, { l: L.length, v: land });
     // the police stop at the foot of it; one that is beside or before you gets out of the way first (step)
     this.yield(w.T, L, p.s, p.vx); this.told = false;
-    for (const c of w.T.cops) if (!c.order) { this.stay(c, 0, 0); c.blockFor = 0; }
+    for (let i = 0; i < w.T.cops.length; i++) { const c = w.T.cops[i]; if (c.order) continue; this.stay(c, 0, 0); c.blockFor = 0; }
     this.on('take', 0);
   }
   private speedAt(l: number) {
     let l0 = 0, v0 = R.mph.foot * LMPH;
-    for (const k of this.profile) { if (l < k.l) return lerp(v0, k.v, (l - l0) / (k.l - l0)); l0 = k.l; v0 = k.v; }
+    for (let i = 0; i < this.profile.length; i++) { const k = this.profile[i]; if (l < k.l) return lerp(v0, k.v, (l - l0) / (k.l - l0)); l0 = k.l; v0 = k.v; }
     return v0;
   }
   /** how fast time runs here: slower in the air over the gap */
@@ -232,7 +232,7 @@ export class LoopTrack {
   step(dt: number, steer: number, p: CarPhysics, w: LoopWorld): boolean {
     const L = this.laid!, end = L.length;
     this.t += dt; this.clock += dt; this.tip += K.grow * dt * 1.6; this.fresh = false;
-    if (this.t > 3 && this.t - dt <= 3) for (const c of w.T.cops) if (c.order) c.order.v = 0;
+    if (this.t > 3 && this.t - dt <= 3) for (let i = 0; i < w.T.cops.length; i++) { const o = w.T.cops[i].order; if (o) o.v = 0; }
     this.wasL = this.l; this.wasU = this.u;
     this.v = lerp(this.v0, this.speedAt(this.l), glide(this.t / R.pull, 0.4));
     const time = this.slow(this.l);

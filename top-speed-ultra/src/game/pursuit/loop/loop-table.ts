@@ -9,7 +9,7 @@ const MPH = 1 / 2.236936, D = Math.PI / 180;
 
 export const LOOP = {
   // ---- how rare (rare.ts)
-  odds: 18,                                // one run in this many may meet it, decided once as the run starts (the road has no place for it in
+  odds: 16,                                // one run in this many may meet it, decided once as the run starts (the road has no place for it in
                                            // about a fifth of those, and a day has only one: tests/pursuit-loop.mjs, one in 25 all told),
   heat: 5, held: 60,                       // and only once Heat 5 has been held this long. One a day at most (the Pacific day, as the gems')
   retry: 0.5,                              // s between looks for a place, once it is due

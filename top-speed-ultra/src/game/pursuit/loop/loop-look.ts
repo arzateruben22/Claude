@@ -130,11 +130,11 @@ export class LoopLook {
           if (vI.x < .5) { k = exp(-x * x * 5.) * .55 + exp(-x * x * 60.) * .9; c = mix(vec3(1., .55, .16), vec3(.62, .22, 1.), vI.z); k *= smoothstep(2., 16., vDist); }
           else if (vI.x < 1.5) { k = exp(-x * x * 4.) * .5 + exp(-x * x * 40.) * .7; c = mix(vec3(.55, .2, 1.), vec3(1., .62, .24), .5 + .5 * sin(vI.z * 6. - uT * 1.3)); }
           else if (vI.x > 4.5) { float q = vI.z, e = abs(x) - .52, run = .72 + .28 * sin(vI.w * .055 - uT * 2.6); k = (exp(-x * x * 2.6) * .55 + exp(-e * e * 300.) * 1.3) * min(1., q * 1.5) * run * smoothstep(5., 22., vDist); c = vec3(1., .56, .15); }
-          else if (vI.x > 3.5) { float y = max(vI.z, 0.), r = length(vec2(x, y)), a = atan(y + .02, x), rays = .88 + .12 * sin(a * 19. + sin(a * 7.) * 2.), o = max(0., 1. - r); k = (o * o * .42 * rays + exp(-r * r * 60.) * .35 + exp(-y * y * 420.) * o * .55) * smoothstep(90., 260., vDist); c = mix(vec3(1., .58, .18), vec3(.62, .20, .62), smoothstep(.15, .9, r)); if (uRetro > .5) { vec2 g = mod(floor(gl_FragCoord.xy), 2.); k = max(0., k + (g.x + 2. * g.y - 1.5) * .045); } }
+          else if (vI.x > 3.5) { float y = max(vI.z, 0.), r = length(vec2(x, y)), a = atan(y + .02, x), rays = .88 + .12 * sin(a * 19. + sin(a * 7.) * 2.), o = max(0., 1. - r); k = (o * o * .42 * rays + exp(-r * r * 60.) * .35 + exp(-y * y * 420.) * o * .55) * smoothstep(90., 260., vDist); c = mix(vec3(1., .58, .18), vec3(.62, .20, .62), smoothstep(.15, .9, r)); }
           else if (vI.x > 2.5) { k = exp(-x * x * 5.) * .40 * smoothstep(70., 420., vDist); c = vec3(1., .50, .10); }
           else { float y = vI.z; k = (exp(-x * x * 9.) * .30 + exp(-x * x * 260.) * 1.1) * smoothstep(0., .06, y) * pow(1. - y, .8); c = mix(vec3(1., .66, .30), vec3(.5, .18, 1.), smoothstep(.1, .85, y)); }
           k *= vK * uFade * mix(.55, 1., uNight);
-          if (uRetro > .5) k = floor(k * 5. + .5) / 5.;
+          if (uRetro > .5) { if (vI.x > 3.5) { vec2 g = mod(floor(gl_FragCoord.xy), 2.); k = max(0., k + (abs(g.x - g.y) * 2. + g.y - 1.5) * .062); } k = floor(k * 5. + .5) / 5.; }   // (its light on the road and in the air, in the style's own dither)
           if (k < .004) discard;
           gl_FragColor = vec4(c * k, 1.);
           #include <colorspace_fragment>
