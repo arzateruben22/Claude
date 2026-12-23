@@ -1,0 +1,152 @@
+// Pursuit, crazier with every heat (owner, 2026-12-21: "it should escalate heat levels very quickly so the user can get to
+// level 5 and try to keep it at that pace of being followed ... with Every heat level, make the police chase get crazier
+// and crazier"; owner-refs/briefs/pursuit-crazier-2026-12-21.md).
+//
+// EVERY number of that brief is in this one table: change a number here and nowhere else. The arrays are read by the
+// heat (index 0 unused). Speeds in mph where the name says so, else metres, seconds and m/s. They were tuned with the
+// bots of tests/max-heat-runs.mjs (200 runs each); the results are in PROJECT_OC_PROGRESS.md. The speed floors (50, 75,
+// 100, 125, 150 mph) are the owner's own and stay in Game.ts (FLOOR_MPH).
+
+export const CHASE = {
+  // ---- 1. the heat bar: 1.0 at the start, 5.0 is Heat 5
+  bar: {
+    slow: 75,                        // s from Heat 1 to Heat 5 on time alone: never slower than this
+    over: 0.0115,                    // more a second for being over the floor ...
+    overMore: 0.012, overMph: 30,    // ... and up to this much again at this many mph over it
+    pass: 0.015, near: 0.045,        // a clean pass, a near miss
+    thread: 0.08, threadGap: 2.6, threadS: 0.5,   // passing close between two cars: both sides under threadGap m within threadS s
+    nitro: 0.1, chain: 0.16,        // taking a nitro; one that chains
+    minHeat: 7.5,                    // s a heat lasts at least, however well you drive (each step has to be felt)
+    back: 10,                        // s back from Heat 4 to Heat 5 on time alone, after it cooled
+    backFrom: 4.0,                   // the bar just after cooling
+    arrive: 3,                       // s: a new heat's units are on the road within this
+  },
+  // holding Heat 5: the clock, the score of each second, and losing them
+  hold: {
+    follow: 60,                      // m: a unit this close behind makes each second worth more
+    grow: 0.25, fade: 0.12, most: 5, // the second's worth: grows this much a second while followed, falls back when not, at most x5 (the HUD shows it)
+    lose: 150,                       // m: nobody within this behind you (or beside you) and they are losing you ...
+    cool: 12, warn: 4,               // ... for this long it cools to Heat 4; the warning shows after `warn` s
+    points: 8,                       // points a second for each heat (as before)
+    see: 260, look: 3.2,             // m: the cars ahead of a siren pull over from this far; s: how far ahead a unit looks for a way round them
+    outrun: 1,                    // at Heat 5 a unit's own top speed, as a share of your car's: faster than that and they fall back
+  },
+  still: [0, 0, 0, 1.5, 2.2, 3],     // s: how close (at the speed you close on them) nobody moves over in front of you any more: fast, but fair
+  // ---- 2. the police, by heat
+  units: [0, 1, 3, 5, 6, 8],         // the most units out at once, front and back
+  tail: [0, 1, 3, 2, 2, 3],          // of them, how many stay on your tail
+  level: [0, 1, 1, 1, 2, 2],         // of the tail, how many come right up to you at once: to your bumper, or beside you to box you in
+  turn: [0, 0, 7, 7, 8, 8], rest: [0, 0, 5, 4, 3, 2.5],   // s a unit has its turn; s nobody does after it
+  suv: [0, 0, 0, 0.5, 0.7, 0.8],     // how many of the tail are the heavy SUVs that nudge
+  every: [0, 5, 4, 4, 2.5, 2],       // s between reinforcements on your tail
+  behind: [55, 95] as [number, number],   // m behind: where reinforcements join (the first of a heat: 40 to 55)
+  first: [40, 55] as [number, number],
+  bust: [0, 0.6, 0.65, 0.7, 1.3, 2.7],     // how fast the Busted meter fills: kinder while you learn, and at Heat 5 a second's hesitation with a unit on you costs more
+  bustM: [0, 25, 25, 25, 30, 42],    // m: a unit this close is on you
+  drop: 170,                         // m: a unit this far behind gives up
+  hang: 48,                          // m: how far back the tail hangs in a breath
+  // the traffic's speed at each heat (Heat 4 and 5 as before, x1.3 and x1.6); it eases in over the last `paceIn` of a heat's bar
+  paceIn: 0.7,
+  thin: [0, 1, 1, 1, 1, 0.7],             // the traffic left on the road, as a share of the run's own: people get out of the way
+  waves: {
+    breath: [4, 6] as [number, number],   // s of air after a hard moment
+    eta: [0, 0, 0, 9, 8.9, 8.8],         // s from a formation showing up ahead to meeting it
+    etaHard: 0.9,                    // ... less this much once Heat 5 has been held for `hardAt` s
+    hardAt: 150,
+    lane: [0, 0, 0, 2.4, 2.4, 2.4],  // s a driver is given for each lane to the way through
+    read: 2.4,                       // s from the end of the air to the next hard moment, at least: time to read it
+    ahead: 360, slowest: 18,         // m: where a formation shows up (its lights come on); m/s: the slowest it drives in front of you
+    close: [16, 58] as [number, number],  // m/s: how fast you may close on it
+    clear: 170,                      // m before it: its open lane is kept clear of traffic this far back
+    gapTwo: 0.7,                     // how often a roadblock leaves two lanes open instead of one
+    lock: 3.5,                       // s before: the open lane no longer changes
+    stripGap: 2.6,                   // s from one row to a spike strip after it, at least
+    // the armoured truck keeps to your lane (at truckTrack m/s) until truckSet s out, then stays in the one it is in and
+    // brakes there at truckG m/s2 for truckS s once you are truckLead s from it; the wedge closes its middle wedgeLead s before you are there, at wedgeRate m/s
+    truckSet: [0, 0, 0, 0, 4.6, 4.2], truckLead: [0, 0, 0, 0, 3, 2.7], truckG: [0, 0, 0, 0, 5.5, 6.5], truckS: 2.2, truckTrack: 2.4,
+    wedgeLead: [0, 0, 0, 0, 3.2, 3], wedgeRate: 2.6,
+  },
+  // ---- 3. spikes
+  spikes: {
+    sit: 6, of: 20, sum: 10,         // s in the far left at a stretch; or `sum` of the last `of`
+    ahead: [200, 280] as [number, number], lead: 3.5,   // m ahead, about this many s at your speed
+    sooner: 0.75, soonest: 3, forgive: 25,              // each time back: the wait shrinks to this share, never under `soonest` s; after `forgive` s away it grows back
+    shoulderFrom: 4,                 // from this heat the strip covers the shoulder beside the lane too
+    deep: 1.2,                       // m: the strip, along the road
+    flat: 4,                         // s the tyres are gone
+    top: 0.6,                        // the top speed left, of the car's own
+    drag: 6,                         // m/s2: how hard the car slows to it, at most
+    wobble: 0.55, wobbleHz: 1.7,     // rad/s2 of yaw and its beat: held with the wheel
+    grip: 0.84,
+    immune: 1.5,                     // s after: the new rubber can't be hit
+    meter: 0.4, meterMost: 0.62,     // with a unit on you and the tyres gone the Busted meter creeps up this fast, never past this share of it
+    free: 7,                         // s with no minimum speed from the hit (the 4 s flat and the way back up)
+    flares: 5,                       // red flares before a strip
+    // hiding pays nothing: once the first strip has gone down for it (the lesson), after `idle` s in the far left there are no
+    // points, no worth and no clock until you are out of it; the HUD says so. Time outside counts double against it
+    idle: 3, idleMost: 8,
+    // keep going back to hide and it stops being a price you can pay: from the `again`th strip hit while hiding, the car
+    // slows to againTop of the speed it had (never quicker than `top`), the Busted meter may fill to the end with a unit
+    // on you, and there is a minimum speed again after `againFree` s; `againForget` s without such a hit and it starts over
+    again: 2, againTop: 0.6, againMost: 1, againFree: 6, againForget: 60,
+    // ... and each one costs more than the last: `longer` s more on the rims (at most `longest`), `lower` less of the speed
+    // (down to `lowest`), and the units close in: one within `againM` m is on you
+    longer: 1, longest: 9, lower: 0.08, lowest: 0.36, againM: 120,
+    wideFrom: 2,                     // and from this strip on it reaches into the second lane as well (where there are four or more)
+  },
+  // a fast car in the far left lane now and then
+  fast: { every: [20, 32] as [number, number], ahead: 0.75, share: 0.74, mph: [85, 140] as [number, number] },
+  // ---- 4. nitro
+  nitro: {
+    every: [12, 16] as [number, number], first: [7, 10] as [number, number],   // s from one coming along to the next
+    lead: 5, near: 170, far: 470,    // about this many s ahead, within these metres
+    take: 1.85,                      // m either side of its middle: swing through it
+    burn: 3,                         // s
+    push: 9.5, more: 2.2,            // m/s2 of push; each link of a chain adds
+    glow: 2.5,                       // s after it that the grip stays
+    grip: 1.3,                       // the tyres' grip while it burns: at that speed the wheel still answers
+    mph: 60, moreMph: 25,            // mph over the car's own top speed; each link of a chain adds
+    chain: 2.5, links: 3,            // s after a burn that the next still chains; the most links
+    pair: 0.3, pairS: 2.1,           // how often two come in a row, and s between them
+    fast: 28,                        // m/s: how much faster you are taken to be after one, when the road behind it is judged
+    clear: 4,                        // s of open road (or an open lane beside it) after taking one
+  },
+  // ---- the searchlight and the jets (their rules; the pictures come later)
+  light: {
+    from: 4, r: [0, 0, 0, 0, 8, 10], // from this heat; its radius (m)
+    lag: 0.9, speed: 6.5,            // how it follows you: seconds behind, m/s at most
+    lock: [0, 0, 0, 0, 0.8, 0.4],    // s on you before it locks
+    shake: [0, 0, 0, 0, 2.7, 2.9],   // m off you sideways: shaken: a hard weave of about a lane and a half; one plain lane change is not enough
+    lost: [0, 0, 0, 0, 7, 4],        // s it is lost for
+    truck: 0.5,                      // s in a truck's shadow that lose it
+    close: 1.35, dark: 0.7,          // the units' closing speed inside it, and while it is lost
+  },
+  jets: {
+    first: [12, 18] as [number, number], every: [35, 50] as [number, number],
+    warn: 3,                         // s ahead: the radio line and the roar
+    open: 6,                         // s the traffic keeps to the shoulders
+    slow: 0.72,                      // and its speed meanwhile
+    hang: 4,                         // s the units back off
+    shake: 0.75, kick: 0.12,         // the camera's shake (none with reduced motion) and the car's own twitch (rad/s of yaw)
+    reach: 620,                      // m ahead the traffic parts
+    // the golden run: over the floor with a unit within `near` m from the call to the boom (`miss` s of it may fail), and for
+    // `open` s each second is worth hold.most
+    near: 90, miss: 0.6,
+  },
+  // ---- 5. the radio line under the heat stars
+  radio: { show: 2, gap: 8, first: 1.2 },   // first: s into the run for its opening line
+  // ---- Anaheim's streets: the same ladder, scaled to them
+  street: {
+    floor: 30,                       // mph: over it the bar fills faster, as over the freeway's floor (nothing is lost under it)
+    units: [0, 1, 2, 3, 3, 4],       // units on you; from Heat 3 some are SUVs (`suv` above)
+    every: 4, back: [60, 85, 110],   // s between them; m behind you, out of sight
+    quicker: 1.4,                    // m/s a unit's cruise gains with each heat
+    spikes: { ahead: [45, 75] as [number, number], every: [11, 15] as [number, number], from: 3, mph: 21, flat: 3, clear: 24 },   // one of your two lanes, the other clear of cars for `clear` m
+    nitro: { first: 8, every: [18, 24] as [number, number], burn: 1.6, push: 5, mph: 25, ahead: [45, 90] as [number, number], after: 45 },   // (mph more than you had when you took it; at least `after` m of street behind it before the next stop line)
+    truck: { from: 4, every: [16, 22] as [number, number], ahead: [80, 60, 100], mph: 17, secs: 9 },   // the armoured truck in front of you in your lane; the other lane is free
+    light: { r: 6, shake: 2.6 },
+    jets: { open: 5, pull: 1.5 },    // the traffic pulls to the curb this far (m) and slows
+    breath: 4,                       // s between two of these, at least
+  },
+};
+export type ChaseTable = typeof CHASE;

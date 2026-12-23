@@ -116,7 +116,7 @@ const ProximityChat = lazy(() => import('./ProximityChat'));
 // neither (a module-level statement here rather than in main.tsx: main.tsx's own dynamic import reordered the web build's modules)
 if (IOS_APP) void import('../ads/mount').then((m) => m.mountAds());
 // the line under the hero: what the score is (Free Drive has no clock)
-const FASTEST = 'The heat rises every 30 s: more units, faster, quicker to ram. Near misses score. Your Fastest Minute is your best 60 s average speed.';
+const FASTEST = 'The heat rises fast, to Heat 5 inside a minute, faster for daring driving: spikes, roadblocks, a helicopter. Hold Heat 5: with a unit close behind, every second is worth more. Near misses score. Your Fastest Minute is your best 60 s average speed.';
 const TILE_BRIEF: Record<Tile, string> = {
   free: 'No clock. Take any interchange.',
   easy: FASTEST, medium: FASTEST, extreme: FASTEST,
@@ -917,7 +917,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 {on && <svg className="mode-check" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}
               </button>
               {/* (one Pursuit, Temple Run style: no starting-heat picker; the owner, 2026-12-01) */}
-              {t === 'pursuit' && <p className="heat-one">Heat climbs every 30 s</p>}
+              {t === 'pursuit' && <p className="heat-one">Heat 5 inside a minute. Hold it.</p>}
             </div>
             );
           })}

@@ -414,6 +414,10 @@ export class Environment {
     this.cityAmount = amount; this.cityColour.copy(colour);
     this.apply();
   }
+  // (Pursuit, crazier) a mood laid over whatever the hour and the weather have set (src/game/pursuit/show/airSky.ts); touch():
+  // it changed, set the sky again
+  mood: { over(e: Environment, scene: THREE.Scene): void; mood: { k: number; high: THREE.Color; cloud: THREE.Color; dark: number } } | null = null;
+  touch() { this.apply(); }
   /** the weather's own fog distances, before Game draws them in over Anaheim */
   openNear = 1; openFar = 1000;
   private apply() {
@@ -525,6 +529,7 @@ export class Environment {
     // reads bright and the road mid-grey while the cockpit stays the darker thing in frame
     this.renderer.toneMappingExposure = lerp(1.25, 0.92, day) * (1 + 0.2 * overcast * c.sky);
     if (this.film) this.applyFilm(this.film);
+    this.mood?.over(this, this.scene);
   }
 
   // (the Ultra leap) over the light set above, by how much of the day is the film sky's: after dark nothing here applies

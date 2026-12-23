@@ -1848,13 +1848,13 @@ await group('pursuit', async (use) => {
   const { page } = await use({ settings: { density: 'light', start: 'I-405 North' } });
   await check('menu: two modes, Free Drive and Pursuit; one Pursuit, no starting-heat picker (Temple Run style, the owner 2026-12-01)', async () => {
     const r = await game(page, () => ({ modes: [...document.querySelectorAll('.modes > .mode-cell > [role="radio"]')].map((b) => b.querySelector('b')?.textContent), heats: document.querySelectorAll('.heat-pick [role="radio"]').length, one: document.querySelector('.heat-one')?.textContent ?? '' }));
-    expect(r.modes.join() === 'Free Drive,Pursuit' && r.heats === 0 && /every 30 s/.test(r.one), JSON.stringify(r));
+    expect(r.modes.join() === 'Free Drive,Pursuit' && r.heats === 0 && /Heat 5/.test(r.one), JSON.stringify(r));
     await page.locator('.mode-cell.pursuit > [role="radio"]').click();
     const on = await game(page, () => ({ tile: window.__game.settings.tile, pursuit: document.querySelector('.mode-cell.pursuit > [role="radio"]')?.getAttribute('aria-checked') }));
     expect(on.pursuit === 'true' && on.tile === 'medium', JSON.stringify(on));
     return `${r.modes.join(' + ')}; "${r.one}"; the Pursuit tile picks the one run`;
   });
-  await check('Pursuit: patrol cars come from behind and reach you inside 30 s at Heat 2; the heat rises every 30 s', async () => {
+  await check('Pursuit: patrol cars come from behind and reach you inside 30 s at Heat 2; the heat rises when its bar is full (2026-12-21; it was a step every 30 s)', async () => {
     await drive(page, 'Speed Survival');
     const r = await game(page, () => {
       const g = window.__game, m = g.findMain('I-405 North');
@@ -1869,47 +1869,37 @@ await group('pursuit', async (use) => {
       let min = 1e9, at = -1;
       for (let k = 7; k <= 30 && !g.over; k++) { g.fastForward(1, {}, 34); const n = near(); if (n < min) { min = n; at = k; } }
       const b = { cops: g.traffic.cops.length, near: min, at, over: g.over, lanes: g.traffic.cops.map((c) => c.lane), mine: g.path.laneOf(g.phys.d) };
-      g.pur.t = 59.9; g.fastForward(0.3, {}, 34);   // (Heat 1 + one every 30 s: Heat 3 at 60 s)
+      g.chase.setHeat(2); g.pur.heat = 2; g.chase.bar.bar = 2.995; g.chase.bar.since = 99; g.fastForward(0.3, {}, 34);   // (the bar at the end of Heat 2)
       return { a, b, heat: g.pur.heat, over: g.over };
     });
     expect(r.a.cops >= 1 && r.a.heat === 2, `no patrol car after 6 s: ${JSON.stringify(r)}`);
     expect(r.b.over || r.b.near < 45, `no unit reached you inside 30 s: ${JSON.stringify(r)}`);
-    expect(r.heat === 3 || r.over, `the heat didn't rise at 60 s: ${JSON.stringify(r)}`);
-    return `6 s: ${r.a.cops} unit${r.a.cops === 1 ? '' : 's'}, nearest ${Math.round(r.a.near)} m; closest ${Math.round(r.b.near)} m at ${r.b.at} s (${r.b.cops} units, lanes ${r.b.lanes.join(',')}, yours ${r.b.mine})${r.b.over ? ', run ended' : ''}; heat 2 -> ${r.heat} at 40 s`;
+    expect(r.heat === 3 || r.over, `the heat didn't rise with its bar full: ${JSON.stringify(r)}`);
+    return `6 s: ${r.a.cops} unit${r.a.cops === 1 ? '' : 's'}, nearest ${Math.round(r.a.near)} m; closest ${Math.round(r.b.near)} m at ${r.b.at} s (${r.b.cops} units, lanes ${r.b.lanes.join(',')}, yours ${r.b.mine})${r.b.over ? ', run ended' : ''}; heat 2 -> ${r.heat} as its bar filled`;
   });
-  await check('Pursuit: a rolling roadblock uses the next heat slot, holds its lane, and releases after a pass', async () => {
-    const r = await game(page, () => {
-      const g = window.__game, traffic = g.traffic, main = g.findMain('I-405 North');
+  // (2026-12-21, the crazier Pursuit: the roadblock is a row of the squad's now, src/game/pursuit/Squad.ts, from Heat 3: several
+  // units side by side with one lane left open, in place of one unit in your lane at every heat rise)
+  await check('Pursuit: a moving roadblock at Heat 3: units side by side holding their lanes, a lane left open, and they join the chase after the pass', async () => {
+    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Pursuit');
+    const r = await game(page, async () => {
+      const g = window.__game, main = g.findMain('I-405 North'), X = g.chase;
+      if (g.over) await g.start('survival', g.settings.start, 'medium');   // (the check before this one may end its run)
       g.setPaused(true);
-      traffic.clear();
-      // Find a real section without an exit or a merge in the unit's way.
-      let spot = 0;
-      for (let s = 300; s < main.end - 750; s += 100) {
-        g.placeCar(main, s, 1, 50);
-        if (traffic.spawnBlock(g.view(), [])) { spot = s; break; }
-      }
-      if (!spot) return { error: 'no stretch accepted' };
-      const s = traffic.cops[0].s;
-      traffic.clear();
-      const pickup = traffic.spawnBlock(g.view(), [{ path: main, s: s + 60 }]);
-      traffic.clear();
-      const v = g.view();
-      const slow = traffic.spawnBlock({ ...v, v: 5 }, []), end = traffic.spawnBlock({ ...v, s: main.end - 200 }, []);
-      traffic.clear();
-      traffic.spawnCop(v, 60);
-      Object.assign(g.pur, { t: 29.999, heat: 1, bust: 0, blockHeat: 0, spawnT: 0 });
-      g.pursuitTick(1 / 120, v);
-      const unit = traffic.cops.find(c => c.blockFor);
-      if (!unit) return { error: 'no rolling unit at heat 2' };
-      const count = traffic.cops.length, ahead = g.pur.block, lane = g.pur.lane;
-      for (let i = 0; i < 120; i++) traffic.step(1 / 120, v, i / 120);
-      const stayed = unit.blockFor > 0 && unit.lane === 1 && unit.t < 0 && unit.v > 0 && !unit.ram;
-      g.placeCar(main, unit.s + 10, 2, 50);
-      traffic.step(1 / 120, g.view(), 1);
-      return { count, ahead, lane, stayed, released: !unit.blockFor, pickup, slow, end };
+      g.placeCar(main, main.len * 0.12, 1, 48); g.apLane = 1;
+      g.traffic.reseed(7); g.traffic.fill(g.view());
+      X.reset({ seed: 7, heat: 1, top: X.top, mass: 1480 });   // (which kind of row comes first is drawn: always the same draw here)
+      Object.assign(g.pur, { t: 20, heat: 3, bust: 0, spawnT: 0 }); X.setHeat(3); g.bests.forgiveUntil = 1e9;
+      let row = null, n = 0;
+      for (; n < 160 && !row && !g.over; n++) { X.bar.bar = 3.1; g.pur.bust = g.pur.under = 0; g.fastForward(0.25, {}, 48); if (X.squad.next?.kind === 'block') row = X.squad.next; }
+      if (!row) return { error: 'no roadblock in 40 s', over: g.over, t: X.t, waves: X.squad.log.map((w) => w.rows.map((q) => q.kind).join('+')), spawnT: g.pur.spawnT, air: X.squad.air, heat: X.heat, mph: g.phys.vx * 2.237 };
+      const units = row.units.slice(), rec = row.rec, lanes = units.map((u) => u.lane), out = { units: units.length, lanes: lanes.slice(), of: g.path.lanes, ahead: g.pur.block, near: Math.min(...units.map((u) => u.s - g.phys.s)) };
+      out.open = row.open; g.apLane = row.open;
+      g.fastForward(1, {}, 48); out.held = units.every((u, i) => u.lane === lanes[i]);
+      for (let k = 0; k < 60 && rec.metAt < 0 && !g.over; k++) { g.apLane = row.open; X.bar.bar = 3.1; g.pur.bust = g.pur.under = 0; g.fastForward(0.25, {}, 48); }
+      return { ...out, met: rec.metAt, at: { lane: +((g.phys.d - g.path.edgeL) / 3.66 - 0.5).toFixed(1), mph: Math.round(g.phys.vx * 2.237), gap: units.map((u) => Math.round(u.s - g.phys.s)), v: units.map((u) => Math.round(u.v * 2.237)), front: g.traffic.cars.filter((c) => c.path === g.path && c.s > g.phys.s && c.s < g.phys.s + 60 && Math.abs(c.d - g.phys.d) < 2.3).map((c) => Math.round(c.v * 2.237)), t: X.t }, ways: rec.ways, released: units.every((u) => !u.order && !u.blockFor), over: g.over, why: g.over ? document.querySelector('.result h2')?.textContent : '' };
     });
-    expect(r.count === 2 && r.ahead >= 250 && r.lane === 2 && r.stayed && r.released && !r.pickup && !r.slow && !r.end, JSON.stringify(r));
-    return `one of ${r.count} units, lane ${r.lane} at ${Math.round(r.ahead)} m, back to chase after the pass`;
+    expect(!r.error && r.units >= 2 && !r.lanes.includes(r.open) && new Set(r.lanes).size === r.units && r.held && r.met > 0 && r.ways >= 1 && r.released && !r.over, JSON.stringify(r));
+    return `${r.units} units in lanes ${r.lanes.map((l) => l + 1).sort().join(', ')} of ${r.of}, lane ${r.open + 1} open, ${Math.round(r.near)} m ahead when seen; ${r.ways} ways through as you met it; then they join the chase`;
   });
   await check('Pursuit: a unit on your tail opens the rear view (a strip under the top bar); with none behind it stays shut', async () => {
     // (the owner, 2026-12-01: "I want the cop cars to be displayed chasing me")
@@ -2018,13 +2008,13 @@ await group('pursuit', async (use) => {
     }
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Pursuit');
     const r = await game(page, async () => {
-      const g = window.__game, A = g.api, MPH = 2.236936, out = { floors: A.FLOOR_MPH, grace: A.FLOOR_GRACE_S, keep: A.HEAT5_TRAFFIC, keep4: A.HEAT4_TRAFFIC, lead: A.HEAT5_LEAD_S, endM: A.FLOOR_END_M };
+      const g = window.__game, A = g.api, MPH = 2.236936, out = { floors: A.FLOOR_MPH, grace: A.FLOOR_GRACE_S, keep: A.HEAT5_TRAFFIC, keep4: A.HEAT4_TRAFFIC, endM: A.FLOOR_END_M };
       if (g.over) await g.start('survival', g.settings.start, 'medium');
       g.setPaused(true); g.floorRule = true; g.holdItem(null);
       const m = g.findMain('I-405 North'), lvl = { ...g.traffic.level };
       let seen = null; const o = g.ev.hud; g.ev.hud = (h) => { seen = h; o(h); };
       // no units and no traffic: only the floor can fill the meter
-      const set = (heat, mph, t = 30 * (heat - 1) + 10) => { g.placeCar(m, m.len * 0.3, 1, mph / MPH); g.apLane = 1; g.traffic.clear(); g.traffic.level = { perKmLane: 0, bold: 0 }; Object.assign(g.pur, { t, heat, bust: 0, spawnT: 1e9, warnT: 0, under: 0, free: 0 }); };
+      const set = (heat, mph, t = 30 * (heat - 1) + 10) => { g.placeCar(m, m.len * 0.3, 1, mph / MPH); g.apLane = 1; g.traffic.clear(); g.traffic.level = { perKmLane: 0, bold: 0 }; Object.assign(g.pur, { t, heat, bust: 0, spawnT: 1e9, warnT: 0, under: 0, free: 0 }); g.chase.setHeat(heat); Object.assign(g.chase.bar, { bar: heat, since: 0, lost: 0 }); };
       const run = (secs, mph) => { g.fastForward(secs, {}, mph / MPH); g.sendHud(); return { mph: +(g.phys.vx * MPH).toFixed(1), bust: +g.pur.bust.toFixed(2), under: +g.pur.under.toFixed(2), over: g.over, heat: g.pur.heat, floor: seen?.pursuit?.floor, grace: seen?.pursuit?.floorGrace, off: seen?.pursuit?.floorOff };
       };
       const dom = () => { const f = document.querySelector('.hud-floor'); return { shown: !!f && !f.hidden, text: f?.textContent ?? '', under: !!f?.hasAttribute('data-under'), off: !!f?.hasAttribute('data-off'), rail: document.querySelector('.hud-heat em')?.textContent ?? '', bustT: document.querySelector('.heat-bust small')?.textContent ?? '' }; };
@@ -2043,8 +2033,8 @@ await group('pursuit', async (use) => {
       set(1, 40, 0); out.start = run(10, 40);
       // after a crash: 4 s free
       set(2, 60); g['crashed'](); out.crash = run(3.5, 60);
-      // a heat rise (Heat 2 to 3 at 60 s): 4 s free under the new floor
-      set(2, 90, 59.5); out.rise = run(3.5, 90);
+      // a heat rise (Heat 2 to 3 as its bar fills): 4 s free under the new floor
+      set(2, 90, 59.5); Object.assign(g.chase.bar, { bar: 2.97, since: 99 }); out.rise = run(3.5, 90);
       // a pickup's effect: Focus Time, 5 s, nothing fills under the floor
       set(3, 80); g.holdItem('focus'); g.setPaused(false); out.used = g.useAbility(); g.setPaused(true); out.pickup = run(4.5, 80);
       g['endAbility']();
@@ -2056,11 +2046,11 @@ await group('pursuit', async (use) => {
       set(4, 50); g.placeCar(end, end.len - out.endM + 60, 1, 50 / MPH); out.roadEnd = { road: end.label, ...run(6, 50) };
       const ramp = g.net.paths.find((q) => !q.main && q.len > 400);
       set(4, 50); g.placeCar(ramp, 50, 0, 50 / MPH); out.ramp = { ...run(2, 50) };
-      // Heat 3 before Heat 4's lead: the traffic as it was
-      set(3, 105, 90 - out.lead - 3); out.h3 = { ...run(1, 105), scale: g.traffic.heatPace };
-      // Heat 5: the floor 150, its grace, the traffic at HEAT5_TRAFFIC of its pace; Heat 4: HEAT4_TRAFFIC until 15 s before Heat 5
+      // early in Heat 3's bar: the traffic as it was
+      set(3, 105); out.h3 = { ...run(1, 105), scale: g.traffic.heatPace };
+      // Heat 5: the floor 150, its grace, the traffic at HEAT5_TRAFFIC of its pace; Heat 4: HEAT4_TRAFFIC until the last stretch of its bar (CHASE.paceIn)
       set(4, 130); out.h4 = { ...run(1, 130), scale: g.traffic.heatPace };
-      set(4, 130, 120 - out.lead + 1); out.h4late = { ...run(1, 130), scale: g.traffic.heatPace };
+      set(4, 130); Object.assign(g.chase.bar, { bar: 4.999, since: 0 }); out.h4late = { ...run(1, 130), scale: g.traffic.heatPace };
       set(5, 140); out.h5 = { ...run(4.5, 140), scale: g.traffic.heatPace };
       out.h5dom = dom();
       g.ev.hud = o; g.traffic.level = lvl;
@@ -2083,7 +2073,7 @@ await group('pursuit', async (use) => {
     expect(r.roadEnd.bust === 0 && r.roadEnd.off && !r.roadEnd.over, `near ${r.roadEnd.road}'s end: ${JSON.stringify(r.roadEnd)}`);
     expect(r.ramp.bust === 0 && r.ramp.off, `on a ramp: ${JSON.stringify(r.ramp)}`);
     expect(r.h3.scale === 1 && r.h4.scale === r.keep4 && r.keep4 > 1 && r.keep4 < r.keep, `Heat 3 ${JSON.stringify(r.h3)}, Heat 4 ${JSON.stringify(r.h4)}`);
-    expect(r.h4late.scale === r.keep && r.h5.scale === r.keep && r.keep > 1 && r.h5.floor === 150 && r.h5.bust === 0, `Heat 4 ${JSON.stringify(r.h4)}, its last 15 s ${JSON.stringify(r.h4late)}, Heat 5 ${JSON.stringify(r.h5)}`);
+    expect(Math.abs(r.h4late.scale - r.keep) < 0.02 && r.h5.scale === r.keep && r.keep > 1 && r.h5.floor === 150 && r.h5.bust === 0, `Heat 4 ${JSON.stringify(r.h4)}, the end of its bar ${JSON.stringify(r.h4late)}, Heat 5 ${JSON.stringify(r.h5)}`);
     expect(/Min\s*150/i.test(r.h5dom.text), `Heat 5's tag "${r.h5dom.text}"`);
     return `floors ${r.floors.slice(1).join('/')} mph, grace ${r.grace.slice(1).join('/')} s; 105 mph at Heat 3: meter ${r.over.bust}; 90 mph: ${r.inGrace.grace.toFixed(2)} s of grace left at 2.5 s ("${r.inGraceDom.rail}", "${r.inGraceDom.bustT}", tag "${r.inGraceDom.text}"), ${r.past.bust} of 3 at 5 s, back over: ${r.back.from.toFixed(2)} → ${r.back.bust}; held under: busted; free at the start, after a crash, a heat rise, Focus Time; a dip / touch / dip: meter ${r.dip.bust}; ${r.roadEnd.road}'s last ${r.endM} m at 50 mph: meter ${r.roadEnd.bust}, a ramp: ${r.ramp.bust}; the traffic at ${r.keep4}x from ${r.lead} s before Heat 4, ${r.keep}x from ${r.lead} s before Heat 5, 140 mph for 4.5 s under Heat 5's ${r.grace[5]} s grace: meter ${r.h5.bust}`;
   });
@@ -2096,9 +2086,10 @@ await group('pursuit', async (use) => {
       await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     }
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Pursuit');
-    const r = await game(page, () => {
+    const r = await game(page, async () => {
       const g = window.__game, P = g.pickups, T = g.traffic, m = g.findMain('I-405 North');
-      g.setPaused(true);
+      if (g.over) await g.start('survival', g.settings.start, 'medium');   // (the check before this one may end its run)
+      g.setPaused(true); g.floorRule = false;   // (the minimum speed off, as in the next check: 38 m/s is under it from Heat 3, and the heat may be 5 already)
       g.placeCar(m, m.len * 0.12, 1, 34); g.apLane = 1;
       T.reseed(11); T.fill(g.view()); g.holdItem(null); P.reset(true, 7);
       const used = [];
@@ -2132,10 +2123,11 @@ await group('pursuit', async (use) => {
   });
   await check('Pursuit pickups: driving through one puts it in hand and the round key shows its icon and name; driving through another keeps the one held (the other stays on the road); F uses it at once, the item spent (no second use, no cooldown), the key gone when its time is up; a car that reaches one takes it off the road before it is inside the car', async () => {
     await game(page, hyperHelpers);
-    const r = await game(page, () => {
+    const r = await game(page, async () => {
       const g = window.__game, P = g.pickups, T = g.traffic, m = g.findMain('I-405 North'), out = {};
       // (2026-12-20) the minimum speed off: this drives at 30 m/s, under the floor from Heat 2 (the floor's own check is
       // "Pursuit minimum speed"); left on, the run is busted before F is pressed
+      if (g.over) await g.start('survival', g.settings.start, 'medium');   // (the check before this one may end its run)
       g.setPaused(true); g.floorRule = false;
       let s = m.len * 0.3; while (P.byJunction(m, s + 60) || P.byJunction(m, s + 120)) s += 50;
       // (2026-12-07: an effect the 300 s check before this one left running is let run out first, so the key starts hidden)
@@ -2484,7 +2476,7 @@ await group('modes', async (use) => {
       text: document.querySelector('.overlay.menu')?.innerText ?? '',
     }));
     await page.screenshot({ path: path.join(OUT, 'modes-menu.png') });
-    expect(JSON.stringify(r.tiles.map((c) => c.slice(0, 2))) === JSON.stringify([['01', 'Free Drive'], ['02', 'Pursuit']]) && r.heats.length === 0 && /every 30 s/.test(r.one), `tiles: ${JSON.stringify(r.tiles)}, heats ${r.heats}, "${r.one}"`);
+    expect(JSON.stringify(r.tiles.map((c) => c.slice(0, 2))) === JSON.stringify([['01', 'Free Drive'], ['02', 'Pursuit']]) && r.heats.length === 0 && /Heat 5/.test(r.one), `tiles: ${JSON.stringify(r.tiles)}, heats ${r.heats}, "${r.one}"`);
     expect(r.runs === 0, 'the old Free Drive / Speed Survival run-type radio is still on the menu');
     expect(r.free && JSON.stringify(r.net) === JSON.stringify([['Offline', 'true', null], ['Online', 'false', 'true']]) && /coming soon: live servers/.test(r.netNote), `Free Drive's switch: ${JSON.stringify(r.net)} "${r.netNote}"`);
     expect(!/\bRaces?\b|Time Trial|rivals|Zero traffic|Drift mode/i.test(r.text), `the menu still says: ${(/.{0,40}(\bRaces?\b|Time Trial|rivals|Zero traffic|Drift mode).{0,40}/i.exec(r.text) ?? [''])[0]}`);
@@ -2866,7 +2858,7 @@ await group('modes', async (use) => {
   });
   // (the menu's style of 2026-12-09, owner-refs/briefs/menu-style-2026-12-09.md: the hero is the chosen car's name, the
   // tagline and the chips are gone; the run's own lines stay, read with each mode, and the start bar names the run)
-  await check('the menu\'s copy matches the tile: the hero is the car\'s name; Free Drive says no clock and nothing of Fastest Minute and starts with START RUN; Pursuit gives one message (the heat climbs every 30 s; Fastest Minute is your best 60 s average; a crash ends it) and starts with START PURSUIT; never call the run 60 seconds long or say "stay over 100 mph"; the selected tile has contrast', async () => {
+  await check('the menu\'s copy matches the tile: the hero is the car\'s name; Free Drive says no clock and nothing of Fastest Minute and starts with START RUN; Pursuit gives one message (Heat 5 inside a minute, hold it; Fastest Minute is your best 60 s average; a crash ends it) and starts with START PURSUIT; never call the run 60 seconds long or say "stay over 100 mph"; the light theme\'s selected tile has contrast', async () => {
     const read = () => game(page, () => ({ name: document.querySelector('.mp-hero .mp-carline b')?.textContent ?? '', car: document.querySelector('.mp-car[aria-checked="true"] b')?.textContent ?? '', tagline: !!document.querySelector('.mp-eyebrow, .mp-sub, .mp-chips'),
       go: document.querySelector('.mp-go .btn.go')?.textContent ?? '', brief: document.querySelector('#run-brief').textContent, line: document.querySelector('#mode-line')?.innerText.replace(/\s+/g, ' ') ?? '',
       described: document.querySelector('.mode-cell.on [role="radio"]')?.getAttribute('aria-describedby') ?? '' }));
