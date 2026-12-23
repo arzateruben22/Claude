@@ -223,8 +223,10 @@ async function roofJourney(page) {
   await say('the bar'); const at = await O(() => window.__onfoot.schefllerTest.bar()); await go('to the bar', at.x, at.z); await press('Order'); assert((await O(() => window.__onfoot.sheet())).open); await shot(page, 'roof-3-sheet'); await page.locator('#menuItems button').first().click();
   await page.waitForFunction(() => window.__onfoot.schefller().roof.order?.stage === 'ready'); await shot(page, 'roof-4-served'); await press('Pick up'); s = await S(); assert(s.roof.served === 1 && s.roof.order === null); const held = await O(() => window.__onfoot.stats().holding); assert(held, 'nothing in your hand');
   await say('a seat'); const seat = await O(() => window.__onfoot.schefllerTest.seat('daybeds')); await go('to a daybed', seat.x, seat.z); await press('Sit'); await page.waitForTimeout(1500); await shot(page, 'roof-5-seat'); assert((await O(() => window.__onfoot.actions())).includes('Stand'));
-  await say('back to the car from the roof'); await page.locator('#car').click(); await page.waitForFunction(() => window.__onfoot.schefller().id === 'street', null, { timeout: 420000 }); await page.waitForFunction(() => window.__onfoot.actions().includes('Drive') || (!window.__onfoot.pos().moving && window.__onfoot.schefller().errand === null), null, { timeout: 420000 }); await shot(page, 'roof-6-street');
-  return `${ride.toFixed(1)} s to the roof, holding ${held}; deck built in ${s.roof.ms} ms, longest step ${s.roof.longest} ms`;
+  await say('back to the car from the roof'); const t0 = (await S()).t; await page.locator('#car').click();
+  // (in the page's own seconds, as the Node walk: a slow machine draws fewer frames of the same walk, and it must not take longer)
+  await page.waitForFunction((a) => { const q = window.__onfoot.schefller(); return q.id === 'street' || q.t - a > 90; }, t0, { timeout: 1500000, polling: 250 }); const home = await S(); assert.equal(home.id, 'street', `still on ${home.id} after 90 s`); await page.waitForFunction(() => window.__onfoot.actions().includes('Drive') || (!window.__onfoot.pos().moving && window.__onfoot.schefller().errand === null), null, { timeout: 1500000 }); await shot(page, 'roof-6-street');
+  return `${ride.toFixed(1)} s to the roof, ${(home.t - t0).toFixed(0)} s from the seat to the pavement, holding ${held}; deck built in ${s.roof.ms} ms, longest step ${s.roof.longest} ms`;
 }
 /** without it: from five, the lift says why and stays, the stairs end at a shut glass door, and the Car button still works */
 async function lockedJourney(page) {

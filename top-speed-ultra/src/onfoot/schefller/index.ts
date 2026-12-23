@@ -267,11 +267,11 @@ export class Schefller {
     const h = this.house, p = this.c.player, near = Math.hypot(p.x + 20, p.z + 91);
     const barred = !h.cur && this.c.round(); if (barred !== this.barred) { this.barred = barred; if (this.built) { this.c.door.on = barred; this.c.refresh(); } } h.barred = barred;
     if (barred && near < 4 && this.barToast <= 0) { this.barToast = 8; this.c.hud.toast('The Schefller is shut until the round is over.', 3); } this.barToast -= 1 / 60;
-    h.step(held); if (h.id === 'R') p.pace = 1 - 0.4 * Math.min(1, wade(p.x, p.z)); else if (this.wet) p.pace = 1; this.wet = h.id === 'R';
+    this.lived += 1 / 60; h.step(held); if (h.id === 'R') p.pace = 1 - 0.4 * Math.min(1, wade(p.x, p.z)); else if (this.wet) p.pace = 1; this.wet = h.id === 'R';
     const g = h.guiding; if (g && p.path === g && !this.c.reduced() && p.speed > 0.2) { const d = Math.atan2(p.vx, p.vz) - p.yaw; p.look(Math.max(-2.4, Math.min(2.4, 4 * Math.atan2(Math.sin(d), Math.cos(d)))) / 60, (0.02 - p.pitch) * 0.02); }
     if (!h.cur && near > GO && (this.built || this.work)) this.release(); else if (!this.built && !this.work && near < COME && !this.never && !barred) this.work = this.build();
   }
-  private wet = false;
+  private wet = false; private lived = 0;
   /** once a frame, before the camera is placed */
   frame(dt: number) {
     if (this.work) { const t = performance.now(), slice = 4; do { const a = performance.now(); if (this.work.next().done) { this.work = null; break; } this.longest = Math.max(this.longest, performance.now() - a); } while (performance.now() - t < slice); this.buildMs += performance.now() - t; this.slices++; }
@@ -371,7 +371,7 @@ export class Schefller {
   never = false;
   private shadeAt: { x: number; y: number; z: number } | null = null;
   stats() {
-    const b = this.built, h = this.house; return { built: !!b, building: !!this.work, buildMs: Math.round(this.buildMs), slices: this.slices, longest: +this.longest.toFixed(1), id: h.id, state: this.state, blind: this.blind, budget: this.budget(), front: +h.front.toFixed(2), lift: { at: h.lift.at, to: h.lift.to, mode: h.lift.mode, open: +h.lift.open.toFixed(2), y: +h.lift.y.toFixed(3) }, doors: [+h.doorA.toFixed(2), +h.doorB.toFixed(2)], errand: h.errand, cat: b && { ...b.cat.spot, i: b.cat.spotI, pets: b.cat.pets, joy: +b.cat.joy.toFixed(2) }, tris: b?.tris ?? null, sounds: this.sound.played, levels: [...h.levels.keys()], ride: h.trip && { ...h.trip }, why: h.why, locked: h.locked, barred: this.barred, y: +this.c.player.y.toFixed(3), roof: { ...this.c.roof.stats(), drawn: this.c.roof.group.visible, ms: Math.round(this.roofMs), longest: +this.roofLongest.toFixed(1), order: this.c.roof.bar?.order ? { stage: this.c.roof.bar.order.stage, item: this.c.roof.bar.order.item } : null, served: this.c.roof.bar?.served ?? 0 } };
+    const b = this.built, h = this.house; return { built: !!b, building: !!this.work, buildMs: Math.round(this.buildMs), slices: this.slices, longest: +this.longest.toFixed(1), id: h.id, state: this.state, blind: this.blind, budget: this.budget(), front: +h.front.toFixed(2), lift: { at: h.lift.at, to: h.lift.to, mode: h.lift.mode, open: +h.lift.open.toFixed(2), y: +h.lift.y.toFixed(3) }, doors: [+h.doorA.toFixed(2), +h.doorB.toFixed(2)], errand: h.errand, cat: b && { ...b.cat.spot, i: b.cat.spotI, pets: b.cat.pets, joy: +b.cat.joy.toFixed(2) }, tris: b?.tris ?? null, sounds: this.sound.played, levels: [...h.levels.keys()], ride: h.trip && { ...h.trip }, t: +this.lived.toFixed(1), why: h.why, locked: h.locked, barred: this.barred, y: +this.c.player.y.toFixed(3), roof: { ...this.c.roof.stats(), drawn: this.c.roof.group.visible, ms: Math.round(this.roofMs), longest: +this.roofLongest.toFixed(1), order: this.c.roof.bar?.order ? { stage: this.c.roof.bar.order.stage, item: this.c.roof.bar.order.item } : null, served: this.c.roof.bar?.served ?? 0 } };
   }
   /** (the tests) put the cat at a spot; stand on a storey */
   test = { bar: () => { const b = this.c.roof.counter; return { x: b.setX - 0.95, z: (b.z0 + b.z1) / 2 }; }, seat: (at: string) => { const q = this.c.roof.seats.find((s) => s.at === at)!; return { x: q.ax, z: q.az }; },
