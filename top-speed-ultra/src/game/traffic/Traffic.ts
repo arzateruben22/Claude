@@ -59,7 +59,9 @@ export interface TrafficLevel { perKmLane: number; bold: number; speed?: number 
 // units' own top speed (m/s; 0: none, they always have the pace to close), which only Heat 5 sets: faster and they lose you
 // `tapFrom`: a bumper tap starts from this far back at least (m; 0: from beside you too);
 // `mul`: how much of `close` they use now (the searchlight's doing: quicker inside it, slower while it is lost)
-export interface CopTuning { close: number; top: number; ramEvery: number; hang?: number; cap?: number; mul?: number; tapFrom?: number; see?: number; look?: number }
+// (the drops) `ease`: m/s slower than you they drive while the Autopilot has your car (0: they chase)
+export interface CopTuning { close: number; top: number; ramEvery: number; hang?: number; cap?: number; mul?: number; tapFrom?: number; see?: number; look?: number; ease?: number }
+const COP_CLEAR = 30;                 // m/s: the slowest one ahead of you drives meanwhile
 const WAIT_M = 36;                   // m: how far back a unit waits for its turn beside you
 // a patrol car's hardest pull, x IDM.accel: 8.0 m/s² (x 5) on your tail, as it always was, and up to 13.3 (x 8.3) once it
 // has dropped back 30 to 60 m and is not yet faster than you. The player's cars got 1.6 times their pull on 2026-12-21.
@@ -292,7 +294,7 @@ export class Traffic {
   reseed(seed: number) { this.r = rng(seed); this.nextId = 1; this.cars = []; this.copList.length = 0; this.win = null; this.settle(); }
   clear() { this.cars = []; this.copList.length = 0; this.settle(); }
   /** nothing kept clear, nobody on the shoulders */
-  settle() { this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
+  settle() { this.steady = 0; this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
 
   // (Pursuit, crazier) the jets' low pass: everyone on this road, from just behind you to `reach` m ahead, makes for the
   // shoulders for `secs`: the outer lanes onto the shoulders, the lanes inside them one lane outward, so the middle of
@@ -307,6 +309,23 @@ export class Traffic {
     if (lane === n - 1) return (p.edgeR + p.paveR) / 2 - p.laneCenter(n - 1);
     return lane < (n - 1) / 2 ? -w : w;
   }
+  /** the Autopilot has the wheel (it sets this, every step): a car it reaches within this many s makes no more room for the jets,
+   *  so the gap it was given is the gap it finds (one on its way back to its lane goes on). 0 whenever the player drives */
+  steady = 0;
+  // m short of the player's car at which a leaning car stops moving across, while `steady`
+  private steadyFrom(c: TrafficCar, player: PlayerView) { return 9 + this.steady * Math.max(0, player.v - c.v); }
+  /** where across the road a car that stands out of its lane will be in `t` s (the Autopilot asks): making room for the jets and
+   *  coming back after (`leanBy`, `lean` below), or going home from where it was shoved to (`off`, `homeward`) */
+  asideIn(c: TrafficCar, player: PlayerView, t: number) {
+    const mid = c.path.laneCenter(c.lane);
+    if (c.off) return c.d + clamp(mid - c.d, -0.25 * c.v * t, 0.25 * c.v * t);
+    const open = this.partT > 0 && c.path === this.partPath && c.s > player.s - 60 && c.s < this.partTo ? this.partT : 0;
+    let by = c.leanBy ?? 0, out = Math.min(t, open);
+    if (this.steady && c.s > player.s - 9) out = Math.min(out, Math.max(0, c.s - player.s - this.steadyFrom(c, player)) / Math.max(1, player.v - c.v));
+    if (out > 0) by += clamp(this.offFor(c.path, c.lane) - by, -5 * out, 5 * out);
+    const back = 2 * Math.max(0, t - open);
+    return mid + by - clamp(by, -back, back);
+  }
   // a car's place out of its lane this step: out while the jets go over, back after, never back onto you
   private lean(c: TrafficCar, player: PlayerView, dt: number) {
     const out = this.partT > 0 && c.path === this.partPath && c.s > player.s - 60 && c.s < this.partTo && c.t < 0;
@@ -315,6 +334,7 @@ export class Traffic {
     const step = clamp(want - off, -(out ? 5 : 2) * dt, (out ? 5 : 2) * dt);
     // (never into you: with you beside it, or arriving within the second, it waits where it is)
     if (c.path === player.path) {
+      if (out && this.steady && c.s > player.s - 9 && c.s - player.s < this.steadyFrom(c, player)) return;
       const ds = Math.abs(player.s - c.s), dd = player.d - (c.d + step);
       if (ds < 9 + Math.max(0, player.v - c.v) && Math.abs(dd) < 2.7 && Math.sign(step) === Math.sign(player.d - c.d)) return;
     }
@@ -480,8 +500,9 @@ export class Traffic {
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
         let copA = COP_ACCEL;
-        // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows
-        if (c.cop && !c.blockFor && lead && !lead.cop && gap < (this.cop.see ?? 170) && lead.t < 0 && lead.stopT <= 0 && !(this.still && playerHere && this.frozen(lead, player))) {
+        // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows (not while
+        // the Autopilot threads them: nobody near it starts a move)
+        if (c.cop && !c.blockFor && !(this.cop.ease && playerHere) && lead && !lead.cop && gap < (this.cop.see ?? 170) && lead.t < 0 && lead.stopT <= 0 && !(this.still && playerHere && this.frozen(lead, player))) {
           const lc = this.classes[lead.cls];
           for (let k = 1; k >= -1; k -= 2) {
             const to = lead.lane + k;
@@ -520,6 +541,7 @@ export class Traffic {
           if (T.cap) v0 = Math.min(v0, T.cap);
         }
         const order = c.cop ? c.order : null;
+        if (this.cop.ease && c.cop && !c.blockFor && !order && playerHere) v0 = c.s < player.s ? Math.min(v0, Math.max(0, player.v - this.cop.ease)) : Math.max(v0, COP_CLEAR);   // (one in front does not slow you to a stop meanwhile)
         if (order && c.stopT <= 0) v0 = order.v;
         if (path instanceof FreewayReturn) v0=Math.min(v0,path.source.main?19:15);
         const aMax = A * (c.cop ? copA : kept ? 3 : c.bold ? IDM.boldAccel : 1);

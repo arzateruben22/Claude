@@ -16,6 +16,9 @@ The main chat merges it. Results, what the tests found and what is left: end of 
 tightest, 284.4 of 296 MB in the model); (2) no hitch as new blocks appear at speed; (3) the road after Ultra steps itself down.
 Next: accents on the sign names (7b7fbf510 on `claude/better-clothes-2026-12-22`), neon in the cabin at night, the low side streets.
 
+## Autopilot and gems are in Pursuit · December 23, 2026 · `claude/pursuit-show-2026-12-22`
+Results and what is left: top of PROJECT_OC_PROGRESS.md. Numbers: `src/game/pursuit/drops-table.ts`; the gem limit: `src/ultra/rules.ts` (keep the server copy the same). Prove it with `node tests/pursuit-autopilot.mjs` (about 23 minutes) and `node tests/pursuit-gems.mjs`.
+
 ## Online rooms for 100: ready to go in, switched off (7:10 PM PT, 2026-12-22)
 Branch `claude/online-100-2026-12-21`, joined with `claude/v99-2026-12-22` at beab2585. Two reviews, one repair, every finding fixed with a test; results in the newest
 PROGRESS entry (106 of 106 online checks; 105 of them run again after joining v99, all but the migration check). Nothing is deployed, players see "coming soon", the solo game is byte for byte the same.

@@ -1,5 +1,28 @@
 # Project OC: progress log
 
+## Autopilot and gems in Pursuit · 2026-12-23 PT · `claude/pursuit-show-2026-12-22` (joined with v101)
+
+**What it is:** from Heat 2, about once a minute, a glowing ring with a steering wheel in it. Drive through it and the car drives itself for 10 s, past traffic, spikes, roadblocks and
+the jets, along a line of 5 gems; lean for a richer line, brake to take over. Gems are real Ultra Gems, at most 15 a Pacific day, then silver ones that pay $10 of in-game cash.
+Numbers: `src/game/pursuit/drops-table.ts`; the day's limit is the wallet's (`src/ultra/rules.ts`, same file on the server). Nothing is sold, cases are unchanged.
+**Pursuit without a taken ring is byte-identical** to the build before it: 200 runs a bot, and 24 a bot with rings laid and ignored.
+
+**One review, one repair.** Fixed: a thumb still leaning at the hand-over (Heat 3: 8 of 40 crashed, now 0 of 40 at Heats 2 to 5); rings that went out before you got there
+(43 of 109, now 4 of 119, none nearer than 165 m); a setting changed in the pause ended the ride's handling; a brake already held ended the ride; two tabs closed together lost one's gems;
+a late wallet answer showed on the next run's card; the ring by day, clear at 150 m now.
+
+**Run on the finished code (c536ff3a0, one-file page 17,966,231 bytes):** pursuit-autopilot: 500 rides at each of Heats 2 to 5, 0 bad of 2,000, its hand-over, ring and rule checks all pass; pursuit-gems 24/24;
+pursuit-crazier 55/55; ground-show 22/22; transitions; anaheim-pursuit (both routes, no crash); phone-budget (no page errors); pursuit 21/21; survival 8/8; economy 9/9; abilities 25/25;
+nav-hud 3/3; max-heat-runs 16/16; phone 51/52.
+**Fails:** phone "menu cars: with no canvas memory left", 0.139 against 0.15: the known one, not from here (0.147 one build earlier).
+
+**Tests whose set-up changed, no limit loosened:** `pursuit-autopilot` meets the real police waves, and starts where a ring could be; `transitions` starts the ride from where the run stands, waves off for 9 s before it;
+`regression` abilities: no ring between its checks; `max-heat-sim`, `pursuit-bench`: their hand-made game has the drops; `pursuit-gems` reads one storage key a claim.
+**Known, not fixed:** a ring taken with a car 1 to 1.5 s ahead: 1 hit in 500 rides at Heat 5, 0 at the others. A thumb that never lets go at full lock can still hit something. A page killed without
+warning loses the gems of that run. Planning takes 0.6 ms, 9 ms at worst, on this machine. **Freeway only:** no rings or gems on Anaheim's streets.
+**The owner's to decide:** the ride's points count toward the best score and the board (as built). **Not tested:** a real iPhone; the server's SQL was read, not run.
+**Next:** the loop track, pictures to the owner first.
+
 ## 2026-12-22, 11:13 PM PT: v101 live on both links
 
 Code dfedc7f73 (main 1798010021-a530, Vega & Vinnie's direct 1798010024-b375). The Schefller inside (lobby, lift, five
