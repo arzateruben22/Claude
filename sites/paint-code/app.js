@@ -153,7 +153,8 @@
     plain: core.shop.demo && new URLSearchParams(location.search).get("look") === "plain",
     color: colorNow(), left: BEFORE.swirls, right: AFTER["two-step"],
     onMove: function (x) {
-      const words = x < 0.47 ? "Over the left half, as it is" : x > 0.53 ? "Over the right half, " + ($("cap-right").textContent.replace(/^After/, "after").replace(/^Softer/, "softer"))
+      const box = $("panel"), out = Math.abs(x - 0.5) * box.clientWidth / (box.clientHeight * 2.4);   // 2.4: the picture is that much wider than high
+      const words = out > 0.31 ? "On the floor, " + (x < 0.5 ? "left" : "right") + " of the car" : x < 0.47 ? "Over the left half, as it is" : x > 0.53 ? "Over the right half, " + ($("cap-right").textContent.replace(/^After/, "after").replace(/^Softer/, "softer"))
         : "Over the tape, both halves lit";
       $("lamp").setAttribute("aria-valuetext", words);
     }

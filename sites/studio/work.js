@@ -110,12 +110,12 @@ window.STUDIO = {
 
     { id: "paint-code", style: "Paint Code", trade: "carcare", client: "Halide Paint Studio", short: "Halide", status: "sample",
       note: "Paint Code, sample shop", asks: "What does my paint need?", at: "10:10",
-      leads: "A panel under a lamp, half corrected. The light shows the difference.",
+      leads: "A car in your color under a lamp, half corrected. The light shows the difference.",
       both: "Book the bay on the left. It lands on the right",
       try: "Move the lamp across the tape",
       built: ["What you see in the sun picks the service", "Books the bay for days at a time", "Holds $300 on a card, charges nothing yet"],
       palette: ["#C9CAC6", "#141516", "#8E1220", "#D9C48F"], type: ["Schibsted Grotesk"],
-      light: "#E4574E", ground: "#6E0F1A", strip: 96, mid: 126, slice: 450, band: 120,
+      light: "#E4574E", ground: "#C9CAC6", strip: 142, mid: 170, slice: 452, band: 150,
       pages: [["site", "work/paint-code/index.html"], ["client", "work/paint-code/account.html", "Book first, then find it here"], ["owner", "work/paint-code/owner.html", "Check in the next car"]] },
 
     { id: "lane-board", style: "Lane Board", trade: "carcare", client: "Skylark Hand Car Wash", short: "Skylark", status: "sample",
