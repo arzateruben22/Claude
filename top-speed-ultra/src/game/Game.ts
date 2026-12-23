@@ -119,7 +119,7 @@ import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { CabinStep, STEP_LIFT, STEP_GLARE, STEP_LIFT_GLSL, STEP_U } from './CabinStep';
+import { CabinStep, STEP_LIFT, STEP_GLARE, STEP_LIFT_GLSL, STEP_U, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
@@ -5438,17 +5438,26 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private cabinSun() { const o = this.cabinSunO, e = this.env; o.dir = e.sunDir; o.color = e.sun.color; o.sky = e.hemi.color; o.intensity = e.sun.intensity; o.skyIntensity = e.hemi.intensity; return o; }
   // (Drive on with the chase camera: the rig stands where it stopped while you are on foot, and swings in behind the car
   // again as it wakes, 9 m/s at first; so the step ends beside it, not on it. The view leaves the step's last place, kept
-  // with the car, for the live rig over a second and a half, driving or not)
-  private chaseHome: { p: THREE.Vector3; q: THREE.Quaternion; car: THREE.Vector3; fov: number; t: number } | null = null;
+  // with the car, for the live rig over a second and a half, driving or not. (2026-12-23) Round the car, as the rig itself
+  // swings, and longer for a long way round, so it never passes 9 m/s: a straight line there cut the corner over the roof)
+  private chaseHome: { p: THREE.Vector3; q: THREE.Quaternion; car: THREE.Vector3; fov: number; t: number; T: number; turn: number } | null = null;
   private updateCamera(dt: number) {
     this.placeCamera(dt);
     const j = this.chaseHome, c = this.camera, car = this.car.root.position;
     if (!j || this.crossing?.active) return;
     if (this.view3() !== 'chase' || this.photo || j.p.distanceToSquared(c.position) > 400) { this.chaseHome = null; return; }
-    j.t = Math.min(1, j.t + Math.min(dt, 1 / 16) / 1.5);
-    const k = j.t * j.t * (3 - 2 * j.t);
     j.p.add(car).sub(j.car); j.car.copy(car);                       // (it goes along with the car)
-    c.position.lerpVectors(j.p, c.position, k); c.quaternion.slerpQuaternions(j.q, c.quaternion, k);
+    const ox = j.p.x - car.x, oz = j.p.z - car.z, lx = c.position.x - car.x, lz = c.position.z - car.z, a = Math.atan2(ox, oz), wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+    if (!j.T) j.T = Math.max(1.5, Math.abs(wrap(this.phys.psi + Math.PI - a)) * Math.hypot(lx, lz) * (4 / 3) / 8);
+    j.t = Math.min(1, j.t + Math.min(dt, 1 / 16) / j.T);
+    const k = glide(j.t);                                           // (its peak: 4/3 of the mean)
+    j.turn += wrap(Math.atan2(lx, lz) - a - j.turn);                // (kept unwrapped: the way round never changes sides)
+    const at = a + j.turn * k, far = lerp(Math.hypot(ox, oz), Math.hypot(lx, lz), k);
+    c.position.set(car.x + Math.sin(at) * far, lerp(j.p.y, c.position.y, k), car.z + Math.cos(at) * far);
+    // (2026-12-23) from the live rig's look back toward the kept one: slerpQuaternions(j.q, c.quaternion, k) copies its first
+    // argument over its target before it reads the second, here the same object, so the look stood still for the whole
+    // way and then snapped to the rig in one frame, 20 to 54 degrees when the rig had swung meanwhile
+    c.quaternion.slerp(j.q, 1 - k);
     c.fov = j.fov + (c.fov - j.fov) * k; c.updateProjectionMatrix(); c.updateMatrixWorld();
     if (j.t === 1) this.chaseHome = null;
   }
@@ -6234,6 +6243,11 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const d = this.car.door; if (!d) return;
     const was = d.amount;
     d.limit = c.doorLimit; d.set(c.door); d.lighten(c.active ? c.adapt : 0);
+    // (2026-12-23, HD and Ultra) with the sun over the passenger's side the walking page's car shades its own doorway: all
+    // of it casts there, its glass roof too. The drive's glass casts nothing, so the posts and the sill stood in full sun
+    // and went dark in one frame at the swap. They go down into that shade as you step out, and come back on Drive on
+    const y = this.car.root.rotation.y, s = this.env.sunDir, far = smoothstep(0, 0.3, s.x * Math.cos(y) - s.z * Math.sin(y));
+    d.shade?.(c.active && !this.style ? c.bare * far * smoothstep(0.02, 0.4, this.env.daylight) : 0);
     // the latch (AudioEngine.latch): as the door starts to open, and as it shuts
     if (was === 0 && d.amount > 0) this.audio.latch(true, d.kind);
     else if (was > 0 && d.amount === 0) this.audio.latch(false, d.kind);
@@ -6594,7 +6608,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private leaveFoot(stepping = false) {
     // (a step cut short, by a lost page, a quit or a restart: nobody is left to ease the worn stones, the thinned shadow
     // and the dark light strips back, and the stones ride on the car)
-    if (!stepping) { this.crossing?.cancel(); this.crossing = null; this.car?.door?.lighten(0); this.car?.dimStrips(0); STEP_U.bare.value = 0; }
+    if (!stepping) { this.crossing?.cancel(); this.crossing = null; this.car?.door?.lighten(0); this.car?.door?.shade?.(0); this.car?.dimStrips(0); STEP_U.bare.value = 0; }
     this.stopFootPoll();
     const f = this.foot; this.foot = null;
     try { f?.dispose(); } catch (e) { console.warn('venue dispose', e); }
@@ -6683,7 +6697,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       await cross.returnToSeat();
       if (this.venueState !== vs) return false;
       this.crossing = null;
-      if (this.view3() === 'chase') this.chaseHome = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), car: this.car.root.position.clone(), fov: this.camera.fov, t: 0 };
+      if (this.view3() === 'chase') this.chaseHome = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), car: this.car.root.position.clone(), fov: this.camera.fov, t: 0, T: 0, turn: 0 };
       if (cross.doorBusy) this.doorTail = cross;
       this.setFoot(false);
     }

@@ -20,16 +20,16 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 //   - the head: you look along your own car as you rise (2026-12-22, the join with v101). The two scenes' trees, skyline
 //     and walls differ, so at a level look they change in one frame; looking 55 degrees down at the asphalt hid that and
 //     filled the phone with plain grey for half a second. What both scenes share is the car: at the swap the look runs
-//     forward along its flank, 34 degrees down, and the open door, the sill, the wheel and the mirror fill the frame
-//     with the ground beside them; the different scenery is a strip at the top edge, half behind the door. One
+//     forward along its flank, 35 degrees down at most, and the open door, the sill, the wheel and the mirror fill the
+//     frame with the ground beside them; the scenery is past its top edge (STEP_FOV). One
 //     even turn (glide) from the dash to there, one on to the place. The ground is one tone in both (STEP_GROUND in the walking pages' asphalt, eased into its
 //     own grain with the sky), the drive's hard shadow of the car has faded by then (bare; the walking pages' Low has
 //     none), and the look rises to the place on the walking side. Getting back in is the same in reverse;
 //   - the eye adapts (adapt): a cabin is darker than a parking lot, so the shade is lifted while the eye is between the
 //     two, nothing at either end (Game and the walking pages read it), and the walking page wears the drive's sky at the
 //     swap and eases into its own (sky);
-//   - the field of view eases from the seat's to the walking view's by the swap (the narrower frame shows less of the
-//     scenery over the car).
+//   - the field of view eases from the seat's to STEP_FOV by the swap (the narrower frame shows the car and the ground
+//     beside it, not the scenery over them), and opens to the walking view's after it.
 export const DOOR_TIMES = { butterfly: { open: 0.9, close: 0.7 }, swing: { open: 0.5, close: 0.45 } } as const;
 export const EYE_WAITS = 0.5, CLOSE_OUT = 0.86, CLOSE_IN = 0.1;
 /** the eye's own time seat to walking view, seconds. (Reduced motion keeps it: half the time is twice the speed, 5 m/s
@@ -37,15 +37,30 @@ export const EYE_WAITS = 0.5, CLOSE_OUT = 0.86, CLOSE_IN = 0.1;
 export const EYE_SECONDS = 1.14;
 /** the steepest turn the walking half may make, radians a second at its peak (glide's peak over its mean: 1 / (1 - r)) */
 const TURN_MAX = (205 * Math.PI) / 180;
+/** Drive on's two halves together, seconds, and the clock's longest frame (clock): each half ends on a frame, so on a slow
+ *  device it rounds up to one. (A wide turn at V&V on Ultra took 1.813 s of the 1.8 it may) */
+const BACK_ALL = 1.75, FRAME = 1 / 16;
+/** Drive on facing away from the car whose wide seat view already takes WAY_BACK: the time left turned it at 253 degrees a
+ *  second. There the two halves share BACK_ALL like this */
+const FAR_HALF = 0.866, FAR_WAY = 0.8745;
 /** the walking half's turn: eased over this share at each end, steady between; the look is up by RISE_BY of it */
-const TURN_R = 0.13, RISE_BY = 0.6;
+const TURN_R = 0.11, RISE_BY = 0.72;
 /** the walking half's longest, seconds: Get out (the whole step inside 1.8 s with the butterfly's wait) and Drive on */
 const HALF_OUT = 0.62, HALF_BACK = 1.06;
 /** the look at the swap: 34 degrees down (at most 35: no frame looks straight down, owner-refs/briefs/prize-cars-2026-12-21.md);
- *  the walking view's 78 degrees on an upright phone leave the scenery about a twelfth of the frame, over the car */
-const STEP_PITCH = -0.59;
-/** and its heading: a little toward the car from the way it points, along its flank */
-const STEP_YAW = -0.14;
+ *  with STEP_FOV the horizon is at the frame's top edge) */
+const STEP_PITCH = -0.605;
+/** and its heading: toward the car from the way it points, along its flank. (An open swing door stands across the frame's
+ *  left itself; turned further in, the look meets the dash, which the walking page's car does not have) */
+const STEP_YAW = { butterfly: -0.25, swing: -0.14 } as const;
+/** the field of view at the swap, at most (2026-12-23). The two scenes draw the district differently past the car, so a
+ *  strip of other trees, walls and lane lines changed in one frame at the top edge. At this frame and heading the strip
+ *  holds the door, its mirror and the ground just ahead of the car, which both scenes share; the rest comes into the
+ *  picture from its edge as the walking view opens up. (An upright phone's; the walking view's 62 lying down is narrower) */
+const STEP_FOV = 69;
+/** Drive on widens it to the seat's at most this fast, degrees a second (eased over FOV_R at each end), and takes the time
+ *  that needs, WAY_BACK seconds at most */
+const FOV_MAX = 28.5, FOV_R = 0.1, WAY_BACK = 0.92;
 /** the share of the turn by which the head has gone from the dash to that look */
 const PITCH_BY = 0.85;
 /** the drive's hard shadow of the car fades over this part of the turn, and comes back over it on Drive on */
@@ -83,11 +98,11 @@ export const STEP_GLARE = 0.165;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
 /** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */
-const glide = (x: number, r = 0.25) => { const k = 1 / (2 * r * (1 - r)); x = clamp01(x); return x < r ? k * x * x : x > 1 - r ? 1 - k * (1 - x) * (1 - x) : (x - r / 2) / (1 - r); };
+export const glide = (x: number, r = 0.25) => { const k = 1 / (2 * r * (1 - r)); x = clamp01(x); return x < r ? k * x * x : x > 1 - r ? 1 - k * (1 - x) * (1 - x) : (x - r / 2) / (1 - r); };
 const h00 = (t: number) => 2 * t * t * t - 3 * t * t + 1, h10 = (t: number) => t * t * t - 2 * t * t + t;
 const h01 = (t: number) => -2 * t * t * t + 3 * t * t, h11 = (t: number) => t * t * t - t * t;
 /** the walking view's field of view (the pages' own rule, main.ts and sportsbar/main.ts) */
-const walkFov = () => (innerHeight > innerWidth ? 78 : 62);
+const walkFov = () => (innerHeight > innerWidth ? 78 : 62), stepFov = () => Math.min(walkFov(), STEP_FOV);
 /** the door's eased opening from its clock (a gas strut: soft at both ends) and the clock for an opening */
 const strut = (t: number) => { const x = clamp01(t); return x * x * x * (x * (x * 6 - 15) + 10); };
 /** the strut's clock at EYE_WAITS open (its curve is even about the middle) */
@@ -174,8 +189,8 @@ export class CabinStep {
     this.aimStep();
   }
   /** the swap's own pose, in the car's frame (fields, so a proof script can try others at one parking) */
-  readonly step = { pitch: STEP_PITCH, yaw: STEP_YAW, at: SWAP_AT.clone() };
-  private aimStep() { this.yaw = this.carYaw + this.step.yaw; }
+  readonly step = { pitch: STEP_PITCH, yaw: null as number | null, at: SWAP_AT.clone() };
+  private aimStep() { this.yaw = this.carYaw + (this.step.yaw ?? STEP_YAW[this.doorKind]); }
   /** how far the eye has adapted from the cabin toward the lot's light: 0 in the seat, 1 at the swap (the drive side) */
   adapt = 0;
   /** how far the drive's hard shadow of the car has faded: 0 in the seat, 1 at the swap */
@@ -249,7 +264,7 @@ export class CabinStep {
     this.adapt = curve(clamp01(turn / ADAPT_BY));
     this.bare = curve(clamp01((turn - BARE[0]) / (BARE[1] - BARE[0])));
     { const s = Math.sin(clamp01(turn) * Math.PI) ** 2; this.glare = turn < 0.5 ? s : SWAP_GLARE + (1 - SWAP_GLARE) * s; }
-    eye.fov = this.seatFov + (walkFov() - this.seatFov) * glide(turn, 0.18);
+    eye.fov = this.seatFov + (stepFov() - this.seatFov) * glide(turn, FOV_R);
     eye.near = 0.05;   // (the seat's, all the way: it grew to 0.25 half way out and cut the pillar's lining, 13 cm from your eye, into a torn black flap)
     eye.updateProjectionMatrix();
     if (this.returning && this.progress === 0) this.back();
@@ -293,11 +308,17 @@ export class CabinStep {
       this.aimStep();
       this.look.setFromEuler(this.roll.set(this.step.pitch, this.yaw, 0, 'YXZ'));
       const angle = eye.quaternion.angleTo(this.look);
-      this.half = Math.min(this.returning ? HALF_BACK : HALF_OUT, Math.max(base, angle / (1 - TURN_R) / TURN_MAX));
+      const want = Math.max(base, angle / (1 - TURN_R) / TURN_MAX);
+      let most = this.returning ? HALF_BACK : HALF_OUT;
+      if (this.returning && !this.outside) {
+        most = Math.min(most, BACK_ALL - Math.ceil(this.way / FRAME) * FRAME - 0.004);
+        if (want > most && most < FAR_HALF) { this.way = Math.min(this.way, FAR_WAY); most = FAR_HALF; }
+      }
+      this.half = Math.min(most, want);
       // (third person: the rig's camera is 2.4 m behind you, so this half is as long as that way needs at a walking pace)
       const c = Math.cos(this.carYaw), sn = Math.sin(this.carYaw), dx = this.step.at.x - DOOR_AT.x, dz = this.step.at.z - DOOR_AT.z;
       const far = Math.hypot(eye.position.x - (door.x + dx * c + dz * sn), eye.position.y - this.step.at.y, eye.position.z - (door.z - dx * sn + dz * c));
-      if (far > 1.2) this.half = Math.max(this.half, Math.min(1.62, far / THIRD_MS));
+      if (far > 1.2) this.half = Math.max(this.half, Math.min(this.returning ? 2.27 - this.way : 1.62, far / THIRD_MS));
     }
     // (on to the chase camera, whose own half is up to 1.68 s: the two together stay about 2.4 s)
     if (this.returning && this.outside && this.half > 0.76) this.half = 0.76;
@@ -325,6 +346,7 @@ export class CabinStep {
     this.roll.setFromQuaternion(eye.quaternion, 'YXZ');
     const up = glide(x / RISE_BY, TURN_R), round = glide(x, TURN_R);
     eye.quaternion.setFromEuler(this.roll.set(this.step.pitch + (this.roll.x - this.step.pitch) * up, this.yaw + wrap(this.roll.y - this.yaw) * round, this.roll.z * round, 'YXZ'));
+    eye.fov = stepFov() + (walkFov() - stepFov()) * glide(x, TURN_R); eye.updateProjectionMatrix();
     if (this.progress === 1 && !this.returning) this.done();
   }
   /** Transfer visibility synchronously with a completed render. */
@@ -342,6 +364,8 @@ export class CabinStep {
   returnToSeat() {
     this.returning = true;
     this.half = -1;
+    // (the way back to the seat's wider view: this half takes a little longer than Get out's, which has the door's wait too)
+    if (!this.outside) this.way = Math.min(WAY_BACK, Math.max(THRESHOLD * EYE_SECONDS, (this.seatFov - stepFov()) / (1 - FOV_R) / FOV_MAX));
     this.elapsed = 0;
     this.openDoor();
     return this.seated;
