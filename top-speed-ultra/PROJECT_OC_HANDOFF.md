@@ -5,6 +5,18 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Online rooms for 100: ready to go in, switched off (7:10 PM PT, 2026-12-22)
+Branch `claude/online-100-2026-12-21`, joined with `claude/v99-2026-12-22` at beab2585. Two reviews, one repair, every finding fixed with a test; results in the newest
+PROGRESS entry (106 of 106 online checks; 105 of them run again after joining v99, all but the migration check). Nothing is deployed, players see "coming soon", the solo game is byte for byte the same.
+Before anyone plays online: the owner opens the accounts (`docs/online-setup-for-the-owner.md`), a private two-phone test page is built, the game asks an age, somebody is named to read reports.
+
+## Private Free Drive · browser verification · December 21, 2026 · 7:39 PM PT
+
+Local tests only. Keep the public switch off. Before testing on devices, confirm the December 9 plan with the owner, provision private accounts and an isolated test host, verify service moderation and exercise two physical phones. #59 closed without merge. Leave #61 unmerged.
+
+## Owner test · Cloudflare rooms · December 21, 2026 · 6:09 PM PT
+
+Keep rooms off and the public button at Coming soon. Use server/rooms/README.md and server/drive/README.md. The owner must provide private hosting and accounts outside the repository before any live trial. The Dec 9 local venue fixture is test-only. Do not apply #59’s Realtime proposal. Keep #61 as an unmerged reference. Rebake after road changes.
 
 ## The Schefller's inside and roof: ready to go in, with one open check · December 22, 2026 · 9:36 PM PT
 
