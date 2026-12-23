@@ -69,7 +69,7 @@ export class LoopLook {
             // its three lanes
             c = mix(c, gold * 1.05, .85 * k * (aa(abs(x) - q0, .06) + .35 * aa(abs(x) - q0, .22)) * smoothstep(420., 60., vDist));
             // a boost pad: long arrows of light, pointing on
-            if (vPad > .01) { float q = fract((l + abs(x) * 1.25) / 13.); c = mix(c, hot * 1.2, vPad * smoothstep(.0, .06, q) * (1. - smoothstep(.36, .46, q)) * smoothstep(W * .86, W * .7, abs(x)) * smoothstep(260., 40., vDist) * .8); c += violet * vPad * .22; }
+            if (vPad > .01) { float q = fract((l + abs(x) * 1.25) / 13.); c = mix(c, hot * 1.2, vPad * smoothstep(.0, .06, q) * (1. - smoothstep(.36, .46, q)) * smoothstep(W * .86, W * .7, abs(x)) * smoothstep(260., 40., vDist) * smoothstep(12., 70., vDist) * .8); c += violet * vPad * .22; }
           } else if (a < 7.) {
             float in1 = a > 1. && a < 6. ? 1. : 0., up = a < 1. ? a : a < 2. ? 2. - a : a < 6. ? a - 5. : 7. - a, top = max(in1, smoothstep(.35, 1., up));
             c = mix(gold * (.55 + .3 * run), hot * 1.35, top);

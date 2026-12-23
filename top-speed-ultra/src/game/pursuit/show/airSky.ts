@@ -50,7 +50,7 @@ export class HeatSky {
     fog.color.lerp(this.t.setRGB(0.035, 0.011, 0.062), r * 0.9); (scene.background as THREE.Color).copy(fog.color);
     // (by night the ribbon's own light is on the car: more of the sky's light, and warmer)
     e.sun.intensity *= 1 - 0.93 * n + 1.0 * r * (1 - day); e.sun.color.lerp(this.t.setRGB(1, 0.78, 0.5), r * 0.5);
-    e.hemi.intensity *= 1 + r * (2.4 * (1 - day) - 0.74 * day); e.hemi.color.lerp(this.t.setRGB(0.74, 0.42, 1), r * 0.8);
+    e.hemi.intensity *= 1 + r * (1.7 * (1 - day) - 0.74 * day); e.hemi.color.lerp(this.t.setRGB(0.74, 0.42, 1), r * 0.8);
     (e.mountains.material as THREE.MeshBasicMaterial).color.lerp(fog.color, 0.8 * r); (e.clouds.material as THREE.MeshBasicMaterial).color.multiplyScalar(1 - 0.7 * r);
     // (the Ultra day's own far ranges, FilmHills: their light is set anew each time, like the rest)
     const far = e.mountains.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | undefined, f = far?.material.uniforms;

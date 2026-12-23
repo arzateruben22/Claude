@@ -1,8 +1,9 @@
 // The Golden Ribbon's pictures (owner-refs/briefs/pursuit-drops-2026-12-21.md section 2): it peels up from the freeway, the climb, the
 // loop from the seat and from behind, the corkscrew, the tower, the flight, the dive, the landing. A run started as a player starts it.
-//   GAME_HTML=<build> node tests/pursuit-loop-shoot.mjs <out dir> [retro|ultra] [390x844|844x390] [day|night] [car] [--reduced] [--only=a,b] [--memory]
+//   GAME_HTML=<build> node tests/pursuit-loop-shoot.mjs <out dir> [retro|ultra] [390x844|844x390] [day|night] [car] [--reduced] [--only=a,b] [--memory] [--flash]
 // --memory: no pictures: ten rides one after another from a run that is due one, and what the page holds after each: textures, geometries,
 // shader programs and the heap (collected first); and that the ribbon's own programs were there before it came.
+// --flash: no pictures to look at: every thirtieth of a second of the busiest stretches, small, to count its flashes in
 // Writes <out>/<preset>-<size>-<hour>-<n>-<name>.jpg and what each frame cost (draw calls and triangles with it and without) in a .json.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -72,11 +73,27 @@ try {
     await page.screenshot({ path: path.join(out, file), type: 'jpeg', quality: 86 });
     shots.push({ file, ...st, more: { calls: st.on.calls - st.off.calls, tris: st.on.tris - st.off.tris } }); console.log(JSON.stringify(shots.at(-1)));
   };
+  const flash = process.argv.includes('--flash');
   const cam = (c) => page.evaluate((c) => { const g = window.__game; (g.paused = false); g.setCam(c); g.camBlend = 1; (g.paused = true); for (let i = 0; i < 90; i++) g.updateCamera(1 / 30); }, c);
   const road = (m) => page.evaluate((m) => { const g = window.__game; g.shootOn(20, () => g.loop.laid.s0 - g.phys.s < m || g.loop.riding); }, m);
   const to = (k, x) => page.evaluate(([k, x]) => { const g = window.__game, L = g.loop; g.shootOn(60, () => L.riding && L.l >= L.laid.where(k, x) || L.mode === 'gone'); }, [k, x]);
   const after = (s) => page.evaluate((s) => { const g = window.__game; g.shootOn(60, () => !g.loop.riding); g.shootOn(s); }, s);
   const both = async (name) => { await cam('chase'); await shoot(name + '-behind'); await cam('cockpit'); await shoot(name + '-seat'); };
+  if (flash) {
+    for (const view of ['cockpit', 'chase']) {
+      if (view === 'chase') await page.evaluate(() => { const g = window.__game; g.shootOn(60, () => !g.loop.riding); g.paused = false; g.loop.off(); g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.fastForward(1, {}, 72); g.paused = true; if (!g.loopNow(520)) throw Error('no room'); });
+      await cam(view); let n = 0;
+      for (const [k, x] of [['climb', 0.2], ['loop', 0], ['cork', 0.2], ['spiral', 0.15], ['kick', 0.2]]) {
+        await page.evaluate(([k, x]) => { const g = window.__game, L = g.loop; g.shootOn(60, () => L.riding && L.l >= L.laid.where(k, x)); }, [k, x]);
+        for (let i = 0; i < 45; i++) {
+          const f = await page.evaluate(() => { const g = window.__game; g.shootOn(1 / 30 - 1e-6); g.paused = false; g.updateCamera(1 / 30); g.paused = true; return g.frames; });
+          await page.waitForFunction((f) => window.__game.frames >= f + 1, f, { polling: 20 });
+          await page.screenshot({ path: path.join(out, `flash-${view}-${k}-${String(n++).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 80 });
+        }
+      }
+    }
+    await browser.close(); process.exit(errors.length ? 1 : 0);
+  }
   await page.evaluate(() => window.__game.shootOn(1.3)); await shoot('peel-seat');
   await road(230); await both('ribbon');
   await road(45); await shoot('foot-seat');
