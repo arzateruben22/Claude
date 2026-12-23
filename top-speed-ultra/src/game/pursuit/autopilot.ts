@@ -53,7 +53,7 @@ export class Autopilot {
     this.seen.off = this.seen.blind = 0;
   }
   give() { if (this.on && this.giving < 0) this.giving = 0; }
-  stop(why: PilotEnd) { this.on = false; if (this.T) this.T.steady = 0; this.ended = why; this.coast = why === 'off' ? -1 : 0; }
+  stop(why: PilotEnd) { this.on = false; if (this.T && why === 'off') this.T.steady = 0; this.ended = why; this.coast = why === 'off' ? -1 : 0; }
 
   /** seconds it still has the wheel for (0 once it is only waiting for a clear lane) */
   get left() { return this.giving >= 0 ? Math.max(0, A.give - this.giving) : Math.max(0, A.secs - this.t); }
@@ -189,7 +189,9 @@ export class Autopilot {
   /** the car is the player's again, and he has not turned the wheel yet: it holds its lane for him, its hand opening over the last half
    *  second. The pedals are his. A straight car let go of in a bend would otherwise be in the wall before he has looked up */
   coasting(dt: number, c: Controls, p: CarPhysics, path: Path, T: Traffic, scale: number) {
-    if (this.on || this.coast < 0) return;
+    if (this.on) return;
+    T.steady = this.coast >= 0 ? A.steady : 0;                   // (the cars beside it hold still until his hand is on the wheel)
+    if (this.coast < 0) return;
     this.coast += dt;
     if (this.coast >= A.coast || path !== this.on1) { this.coast = -1; c.steer = 0; return; }
     const gas = c.throttle, brake = c.brake, hand = c.handbrake, t = this.t;

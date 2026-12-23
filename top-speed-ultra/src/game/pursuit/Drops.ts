@@ -63,7 +63,7 @@ export class Drops {
   begin(on: boolean, seed?: number) {
     this.off('off'); this.pilot.coast = -1;
     this.finds.begin(on); this.ring.reset(on, seed); this.gems.clear();
-    this.driven = 0; this.got = ''; this.want = this.lean = 0; this.ownSteer = false; this.was.ok = false;
+    this.driven = 0; this.got = ''; this.want = this.lean = 0; this.ownSteer = false; this.was.ok = false; this.mercy = 0;
   }
   /** the run is over, or stops being the player's own for a while: what it found is written, once */
   settle() { this.finds.settle(); }
@@ -91,9 +91,12 @@ export class Drops {
   private ended(why: PilotEnd) {
     this.line.end(); this.gems.hideThread();
     if (this.finds.open) this.ring.steered = 0;
-    this.over = true;
+    this.over = true; this.mercy = DROPS.autopilot.free;
     this.on(why, 0);
   }
+  mercy = 0;                               // s still in which nobody is too slow: the car was only just given back (Game's Busted meter)
+  /** the Autopilot has the wheel, or has only just given it back: no unit's meter fills */
+  get spared() { return this.pilot.on || this.mercy > 0; }
   private over = false;                    // a ride just ended: the ring counts from here (tick)
 
   /** before a physics step. True while it drives: `c` is what it does */
@@ -115,6 +118,7 @@ export class Drops {
   /** after it, on Pursuit's clock */
   tick(dt: number, p: CarPhysics, v: PlayerView, T: Traffic, net: Network, pickups: Pickups, heat: number) {
     const X = this.pilot.X, near = this.ring.live || !this.pilot.on;
+    if (this.mercy > 0) this.mercy -= dt;
     if (this.over) { this.over = false; this.ring.rideOver(pickups); }
     if (!this.quietRing && this.ring.tick(dt, v, T, net, pickups, heat, this.ownSteer, this.pilot.on, near ? this.pilot.lying(v.path, p) : this.pilot.hazards, X)) this.take(T);
     const w = this.was, y = p.y + DROPS.gems.lift * 0.9;

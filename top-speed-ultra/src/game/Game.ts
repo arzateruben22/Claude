@@ -5122,7 +5122,7 @@ export class Game {
     const ph = P.heat > 1 && !X.bar.cooled && X.bar.since < FLOOR_HEAT_UP_S ? P.heat - 1 : P.heat;
     const pace = (street ? this.pursuitPace : Math.min(PACE_MPH[ph], FLOOR_MPH[ph])) / MPH, v = Math.abs(p.vx);
     const burning = X.burn.left > 0;                             // (nobody is too slow while the nitro burns)
-    const copSlow = !burning && !this.pilot.on && !street?.waiting && near < (street ? 16 : CHASE.bustM[P.heat]) && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
+    const copSlow = !burning && !this.drops.spared && !street?.waiting && near < (street ? 16 : CHASE.bustM[P.heat]) && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
     // the floor (FLOOR_MPH): time under it counts while it applies; past the heat's grace, the meter fills
     P.free = Math.max(0, P.free - dt);
     // Heat 5's traffic (HEAT5_TRAFFIC), and Heat 4's (HEAT4_TRAFFIC): faster, easing in over the bar's last stretch before
@@ -5143,7 +5143,7 @@ export class Game {
       const ref = floorSlow ? floor : pace, rate = (1 + Math.max(0, ref - v) / ref) * (street ? 1 : CHASE.bust[P.heat]);
       P.bust += dt * rate;
       P.left = Math.max(0, (BUST_S - P.bust) / rate);    // time to a bust if you hold this speed
-    } else if (X.tyres.flat > 0 && !this.pilot.on && near < X.onYou(CHASE.bustM[P.heat]) && !street?.waiting) {   // (never while a red light holds you)
+    } else if (X.tyres.flat > 0 && !this.drops.spared && near < X.onYou(CHASE.bustM[P.heat]) && !street?.waiting) {   // (never while a red light holds you)
       // on the rims with a unit on you: the meter creeps up, never past its share (spikes alone never end a run)
       P.left = 0; P.cause = 'unit'; P.bust = X.meter(dt, P.bust, near, BUST_S, X.onYou(CHASE.bustM[P.heat]));
     } else {
