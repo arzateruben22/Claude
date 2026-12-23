@@ -1,5 +1,5 @@
 // Gameplay reports facts only. The ledger decides eligibility, duplicate claims and payouts.
-import { calendar, type Activity, type Goal } from './rules';
+import { calendar, type Activity, type Find, type Goal } from './rules';
 import { CAR_MILES, type ProgressState } from '../game/progress';
 
 let sequence = 0;
@@ -14,6 +14,15 @@ export function played(event: Exclude<Goal, 'miles'>) {
   const now = Date.now();
   const id = globalThis.crypto?.randomUUID?.() ?? now.toString(36) + '-' + (++sequence);
   emit(event, calendar(now).week + '.' + id);
+}
+
+// Gems found in one run or ride, written once when it ends (rules.ts FOUND keeps the day's limits; src/game/pursuit/finds.ts
+// keeps the claim until it is answered). `done` hears how many the wallet took, or null when it could not be asked now.
+// `wallet`: the one it was found with (bridge.ts findsLeft), the only one it is ever written into.
+export interface FindClaim { id: string; from: Find; gems: number; wallet: string }
+export function found(claim: FindClaim, done: (paid: number | null) => void) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('ocu:found', { detail: { claim, done } }));
 }
 
 export function dailyComplete() { emit('daily', calendar(Date.now()).day); }

@@ -20,6 +20,7 @@
 // A record: kind data x = mode bits (crowdBits), y = the segment's length (m), z = phase x 4096, w = the nearest lamp
 // (lampCode); the instance colour = the wardrobe (wardrobe().code), the nearest sign at the start and at the end of the
 // walk (signCode). Every code is a whole number under 2^24, exact in a float.
+import { MIRROR_OUT, MIRROR_PARS, mirrorUniforms } from './Mirror';
 import * as THREE from 'three';
 import type { CityLook } from './StreetMesh';
 import { SIGN_HEX } from './Trees';
@@ -525,7 +526,7 @@ const DRAW = /* glsl */ `
   float kNight = urbanNight;
   if (cPt < 12.5) {
     vec3 V = normalize(vViewPosition * mat3(viewMatrix));
-    float nv = clamp(dot(cN, V), 0., 1.), edge = pow(1. - nv, 2.5);
+    float nv = clamp(dot(cN, V), 0., 1.), edge = pow(1. - nv, 2.0);
     // after dark, on their own colours: the night's cool sky, the lamp's warm light from above on hair and shoulders, a
     // little of the shop fronts' light on what faces you
     vec3 L0 = mix(vec3(0.050, 0.055, 0.080), vec3(0.110, 0.120, 0.170), 0.5 + 0.5 * cN.y);
@@ -536,11 +537,11 @@ const DRAW = /* glsl */ `
     // the nearest sign: only an edge on the side that faces it, never more than about a third of the body's own light
     float face = clamp(dot(cN, vCSign) * 1.15 - 0.10, 0., 1.);
     // (the body stands in the way of its own far side: an arm or a leg past the middle gets little)
-    float rim = face * (0.07 + 1.35 * edge) * (0.10 + 0.90 * smoothstep(-0.26, 0.10, vC6.w));
+    float rim = 0.75 * face * (0.12 + 1.55 * edge) * (0.10 + 0.90 * smoothstep(-0.26, 0.10, vC6.w));
     if (urbanRetro > 0.5) rim = step(0.26, rim) * 0.42 + step(0.62, rim) * 0.36;
     vec3 sign1 = vCRim * rim * (0.185 + 1.60 * dot(cBase, vec3(0.3, 0.59, 0.11)) + 0.03 * urbanRain) * (0.5 + 0.5 * cAo);
     // by day the sunlit pavement's light comes back up on what is turned from the sky (a face in the shade still reads)
-    vec3 bounce = (cBase + 0.012 + 0.03 * cGloss * max(cN.y, 0.)) * cAo * vec3(0.200, 0.182, 0.150) * (0.70 - 0.55 * cN.y) * (1. - kNight) * (1. - 0.6 * urbanRain) * (urbanRetro > 0.5 ? 0.35 : 1.);
+    vec3 bounce = (cBase + 0.012 + 0.03 * cGloss * max(cN.y, 0.)) * cAo * vec3(0.330, 0.300, 0.250) * (0.70 - 0.55 * cN.y) * (1. - kNight) * (1. - 0.6 * urbanRain) * (urbanRetro > 0.5 ? 0.35 : 1.);
     kSpill = body * kNight + sign1 + bounce;
     kGlow = cGlow * (0.25 + 0.75 * kNight);
   }
@@ -564,14 +565,15 @@ export function crowdMaterial(u:CrowdUniforms) {
       .replace('#include <begin_vertex>', 'vec3 transformed = crowdPos; crowdDress();')
       // (the shadow's disc lies on the walk: a hair nearer in depth than the paving under it)
       .replace('#include <project_vertex>', '#include <project_vertex>\n if (cPart.x > 12.5) gl_Position.z -= 0.00012 * gl_Position.w;');
-    sh.fragmentShader = 'uniform float urbanNight, urbanRetro, urbanMotion;\n' + sh.fragmentShader
+    mirrorUniforms(sh);
+    sh.fragmentShader = MIRROR_PARS + 'uniform float urbanNight, urbanRetro, urbanMotion;\n' + sh.fragmentShader
       .replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + DRAW_PARS)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + DRAW)
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(mat3(viewMatrix) * cN); vec3 nonPerturbedNormal = normal;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill + kGlow;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = cAlpha;');
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = cAlpha; if (urbanMirrorPass > 0.5 && cPt > 12.5) discard;' + MIRROR_OUT);
   };
-  mat.customProgramCacheKey = () => 'anaheim-crowd';
+  mat.customProgramCacheKey = () => 'anaheim-crowd-2';
   return mat;
 }
 /** the figure in the sun's shadow map (the same pose; the contact shadow and the umbrella's shaft fold away) */

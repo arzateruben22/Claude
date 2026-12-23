@@ -9,6 +9,26 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Where things stand · December 23, 2026, 4:50 AM PT
+
+Live: v104 (neon Anaheim v102, Autopilot and gems v103, car doors v104). `claude/pursuit-one` holds all of it.
+**Waiting on the owner, nothing merges before the answer:** the neon look; Luna's pictures (`claude/luna-2026-12-22`, tested on v101,
+not yet joined with neon); the loop track's pictures (`claude/pursuit-show-2026-12-22`, also needs its Ultra hitch measured and a review);
+whether Autopilot's points count toward the best score (they do now).
+**Small fixes next:** the GT's door against a close car, the Rovente's chase camera on Drive on, the door card after a graphics
+change on foot, V&V's dark hedge on Ultra, anaheim-neon's LED board held still, shaded shop fronts by day on Lincoln and Ball.
+
+## Neon Anaheim: joined and tested · December 23, 2026 · `claude/neon-anaheim-2026-12-22`
+
+**Live as v102 (3:10 AM PT).** Results, what the tests found and what is left: end of `PROJECT_OC_PROGRESS.md`. Pictures: `control/gfx/neon-anaheim-2026-12-22/`.
+**A real iPhone must still show:** (1) Ultra on Lincoln and Harbor at night, ten minutes without losing the graphics (V&V by day is the
+tightest, 284.4 of 296 MB in the model); (2) no hitch as new blocks appear at speed; (3) the road after Ultra steps itself down.
+Next: accents on the sign names (7b7fbf510 on `claude/better-clothes-2026-12-22`), neon in the cabin at night, the low side streets.
+
+## Autopilot and gems are in Pursuit · December 23, 2026 · `claude/pursuit-show-2026-12-22`
+**Live as v103 (3:44 AM PT).** The gems' database step is now `0012_found_gems.sql`.
+Results and what is left: top of PROJECT_OC_PROGRESS.md. Numbers: `src/game/pursuit/drops-table.ts`; the gem limit: `src/ultra/rules.ts` (keep the server copy the same). Prove it with `node tests/pursuit-autopilot.mjs` (about 23 minutes) and `node tests/pursuit-gems.mjs`.
+
 ## Online rooms for 100: ready to go in, switched off (7:10 PM PT, 2026-12-22)
 Branch `claude/online-100-2026-12-21`, joined with `claude/v99-2026-12-22` at beab2585. Two reviews, one repair, every finding fixed with a test; results in the newest
 PROGRESS entry (106 of 106 online checks; 105 of them run again after joining v99, all but the migration check). Nothing is deployed, players see "coming soon", the solo game is byte for byte the same.

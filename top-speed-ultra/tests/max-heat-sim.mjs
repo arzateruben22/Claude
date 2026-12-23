@@ -28,7 +28,7 @@ export async function bundle(file = FILE) {
       export { RunHighlights } from './src/game/runHighlights'; export { MinuteMeter, DriftTracker } from './src/game/bests';
       export { Progress, FOUNDERS } from './src/game/progress'; export { District } from './src/game/anaheim/District'; export { StreetChase, STREET_CHASES } from './src/game/anaheim/StreetChase'; export { CITY_STARTS } from './src/game/settings';
       export * from './src/game/pursuit/table'; export * from './src/game/pursuit/heat'; export * from './src/game/pursuit/farLeft'; export * from './src/game/pursuit/drive'; export * from './src/game/pursuit/Strips';
-      export * from './src/game/pursuit/Cans'; export * from './src/game/pursuit/Squad'; export * from './src/game/pursuit/Air'; export * from './src/game/pursuit/radio'; export * from './src/game/pursuit/Chase'; export * as ahead from './src/game/pursuit/ahead';` },
+      export * from './src/game/pursuit/Cans'; export * from './src/game/pursuit/Squad'; export * from './src/game/pursuit/Air'; export * from './src/game/pursuit/radio'; export * from './src/game/pursuit/Chase'; export * as ahead from './src/game/pursuit/ahead'; export { Drops } from './src/game/pursuit/Drops';` },
     define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false, logLevel: 'error', loader: empty,
     plugins: [{ name: 'raw', setup(b) {
       b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' }));
@@ -57,7 +57,7 @@ export async function makeGame(M, { car = 'rossini-gt', viewAhead = 900 * 0.95 }
   Object.assign(g, {
     settings: { handling: 0.15, quality: 'low' }, mode: 'survival', attract: false, over: false, paused: false, net, phys, path: net.mains[0], city: null, streetChase: undefined, approach: undefined, departure: undefined,
     outing: undefined, venueState: null, ghostRun: null, deviceRun: undefined, runDiff: 'medium', route: [], routeTarget: null, routeVenue: null, autoDrive: false, photo: null, intro: null,
-    traffic: new M.Traffic(net), pickups: new M.Pickups(), chase: new M.Chase(), hyper: new M.HyperAbility(), highlights: new M.RunHighlights(), fx: new M.Effects(), fxEnded: [], held: null,
+    traffic: new M.Traffic(net), pickups: new M.Pickups(), chase: new M.Chase(), drops: new M.Drops(null, () => {}, () => ({ road: 0, ride: 0, wallet: '' }), () => {}), hyper: new M.HyperAbility(), highlights: new M.RunHighlights(), fx: new M.Effects(), fxEnded: [], held: null,
     input: { c: { throttle: 1, brake: 0, steer: 0, handbrake: false, lookBack: false, lookYaw: 0, lookPitch: 0, analog: true, thrust: 0 }, recenter() {}, clear() {} },
     ev: quiet('ev', { toast: (text, kind = 'info') => notices.push({ t: g.pur.t, text, kind }) }),
     audio: quiet('audio', { abilitySting: () => [] }), soundtrack: quiet('soundtrack'), menuMusic: quiet('menuMusic'), car: quiet('car'), jets: quiet('jets'), roads: undefined, terrain: undefined,
@@ -72,6 +72,7 @@ export async function makeGame(M, { car = 'rossini-gt', viewAhead = 900 * 0.95 }
     fovKickT: -1, abilityFlash: 0, floorRule: true, heat5Traffic: M.HEAT5_TRAFFIC, heat4Traffic: M.HEAT4_TRAFFIC, floorGrace: M.FLOOR_GRACE_S.slice(), scoreHot: false, starts: 1, driving: car, endReason: '', endCause: '', notices, carDef: def, manualUntil: 0, apPush: 0, lastKick: 0,
   });
   // the run's end, without the end card: just why
+  g.drops.join(g.chase); g.drops.on = (e, n) => g.dropEvent(e, n);
   g.endRun = (reason) => { g.over = true; g.endReason = reason; g.endCause = reason === 'Busted' ? g.pur.cause : ''; };
   g.traffic.viewAhead = viewAhead;
   const F = function () {}; F.prototype = g; new F();          // (an object with this many fields stays quick once it has been a prototype)
@@ -80,7 +81,7 @@ export async function makeGame(M, { car = 'rossini-gt', viewAhead = 900 * 0.95 }
 const PUR = () => ({ on: true, heat: 1, t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, under: 0, free: 0, cause: '' });
 
 /** a Pursuit run from the same place and state Game.start gives it */
-export function startRun(M, g, { seed = 7, start = 'I-405 North', at = 0.12, heat = 1, v = 30, lane = 1, density = { perKmLane: 5, bold: 0.04, speed: 1 } } = {}) {
+export function startRun(M, g, { seed = 7, start = 'I-405 North', at = 0.12, heat = 1, v = 30, lane = 1, rings = process.env.HEAT_RINGS === 'lay', density = { perKmLane: 5, bold: 0.04, speed: 1 } } = {}) {
   const T = g.traffic, m = g.net.mains.find((p) => p.label === start), b = g.bests;
   Object.assign(g, { over: false, steps: 0, time: 0, distance: 0, score: 0, combo: 1, comboT: 0, overtakes: 0, top: 0, pace: 0, streak: 0, bestStreak: 0, nearMisses: 0, collisions: 0, scrape: 0, shake: 0, switches: 0, held: null, worldScale: 1, gripBoost: 1,
     abilityEndHeld: false, focusOnLand: false, wrongWay: false, endReason: '', endCause: '', path: m, lastMain: m, city: null, streetChase: undefined, highlights: new M.RunHighlights(), route: [], routeTarget: null, scoreHot: false });
@@ -95,6 +96,7 @@ export function startRun(M, g, { seed = 7, start = 'I-405 North', at = 0.12, hea
   g.chase.reset({ seed, heat, top: M.topSpeed(g.carDef), mass: g.carDef.mass });
   for (const k of Object.keys(g.chase.rules)) g.chase.rules[k] = true;
   g.pickups.reset(true, seed + 1);
+  g.drops.begin(!!rings, seed + 17); if (process.env.HEAT_RINGS === 'lay') g.drops.take = () => { g.drops.unused = (g.drops.unused ?? 0) + 1; };      // (rings on the road and nobody drives itself: the run must be the same as without them)                         // (the drops: off unless a run asks for them)
   return g;
 }
 /** a chase on Anaheim's streets from the state Game.start gives it: `route` 0 Platinum Triangle, 1 Harbor Blvd */

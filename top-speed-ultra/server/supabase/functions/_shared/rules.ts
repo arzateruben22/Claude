@@ -10,6 +10,8 @@ export const GOALS = {
 };
 export type Goal = keyof typeof GOALS;
 export type Activity = Goal | 'daily' | 'solo' | 'crew' | 'tutorial' | 'career' | 'achievement';
+// Where gems are found while driving (FOUND below): on the road in Pursuit, or on a ride of the loop track.
+export type Find = 'road' | 'ride';
 export type Context = {
   now: number; age: number; country: string; wardrobe: boolean; garage: boolean; crew?: boolean;
   sandbox?: boolean; verified?: boolean; signedIn?: boolean;
@@ -21,6 +23,7 @@ export type Context = {
 };
 export type Intent =
   | { type: 'event'; event: Activity }
+  | { type: 'found'; from: Find; gems: number }
   | { type: 'payment'; product: string }
   | { type: 'cases'; count: 1 | 10 }
   | { type: 'open' | 'dismiss' | 'cancelClub' | 'signIn' }
@@ -52,6 +55,9 @@ export type Ledger = {
   cases:Case[]; epicMisses:number; ultraMisses:number; reveal:Result|null;
   // The Tempesta's own guarantee counter (2026-12-21). Absent in a ledger saved before it existed: read as 0.
   tempestaMisses?:number;
+  // Today's finds (FOUND): the Pacific day they were written on, the road's gems and the rides. Absent before 2026-12-21:
+  // read as none. The ledger's clock never goes back, so a day once left is never counted, or paid, again.
+  found?:{day:string; road:number; rides:number};
   starter:boolean; firstPack:boolean; clubUntil:number; clubRenew:boolean;
   goals:Record<string,Goal[]>; seasons:Record<string,{level:number;premium:boolean}>;
   claims:string[]; retired:string[]; refunds:{id:string; status:'pending'|'review'|'reversed'; reason:string}[];
@@ -75,6 +81,16 @@ export const TEMPESTA = { item:'tempesta', car:'rossini-corsa', tier:'epic' as T
 // case whose snapshot holds her simply cannot draw her. After changing it run `npm run store:sync`; ship game and server
 // together, so the odds shown before a purchase are the odds of the case the server issues.
 export const LUNA = { item:'luna', character:'luna' as const, tier:'epic' as Tier, on:true };
+// Gems found while driving (owner, 2026-12-17: "open cases by earning gems through the game"; 2026-12-21: the Autopilot's
+// line of gems and the loop track; owner-refs/briefs/pursuit-drops-2026-12-21.md). Real Ultra Gems, earned by driving, so they
+// join the earned balance and nothing about cases changes. The limits live here, in the ledger, and not in the game, so the
+// server's copy keeps the same ones by its own clock:
+//   road  at most this many in one Pacific day, whatever number of runs, tabs or devices bring them
+//   ride  one full ride of the loop track, outside the road's limit, `rides` times a Pacific day
+// A run or ride is written once, when it ends. What the day has no room for is never written: the game pays that part in
+// in-game cash (src/game/pursuit/drops-table.ts DROPS.gems.cash).
+export const FOUND = { road:15, ride:40, rides:1 };
+export const FOUND_LABEL:Record<Find,string> = { road:'Found on the road', ride:'Found on the loop track' };
 // The Rooftop Key (owner, 2026-12-21, "Yes to all"): opens the roof deck of The Schefller, a place and never power. A Rare
 // case item and always buyable directly: 300 gems, 100 Style Credits or `cash` in-game cash. One switch: while `on` is
 // false it is in no case pool and nothing can sell, redeem or show it (nothing is offered before it exists). Turn it on
@@ -295,6 +311,8 @@ function validate(s:Ledger){
   check(natural(t)&&t<TEMPESTA.by&&(t===0||!s.owned.includes(TEMPESTA.item)),'Invalid Tempesta counter');
   // Reachable states never have both guarantees due on one open (tempestaDue pulls the Tempesta one case earlier).
   check(t+1<TEMPESTA.by||s.ultraMisses+1<GUARANTEE.ultra,'Invalid guarantee counters');
+  const f=s.found;
+  check(!f||/^\d{4}-\d\d-\d\d$/.test(f.day)&&natural(f.road)&&f.road<=FOUND.road&&natural(f.rides)&&f.rides<=FOUND.rides,'Invalid finds');
   for(const p of Object.values(s.projects))check(natural(p.remaining) && natural(p.applied),'Invalid project');
   for(const p of Object.values(s.seasons))check(natural(p.level) && p.level<=PASS.length && typeof p.premium==='boolean','Invalid season');
 }
@@ -484,6 +502,28 @@ function progress(s:Ledger,event:Activity,ctx:Context,id:string) {
   }
   return true;
 }
+// What the Pacific day of ctx.now has had, and what it still has room for.
+export function foundToday(s:Pick<Ledger,'found'>,now:number){
+  const {day}=calendar(now);
+  return s.found?.day===day?s.found:{day,road:0,rides:0};
+}
+export function foundLeft(s:Pick<Ledger,'found'>,ctx:Pick<Context,'now'|'off'>):Record<Find,number> {
+  if(ctx.off?.includes('rewards'))return {road:0,ride:0};
+  const {road,rides}=foundToday(s,ctx.now);
+  return {road:FOUND.road-road,ride:rides<FOUND.rides?FOUND.ride:0};
+}
+function find(s:Ledger,from:Find,gems:number,ctx:Context) {
+  check(!ctx.off?.includes('rewards'),'Rewards temporarily unavailable');
+  check(from==='road'||from==='ride','Unknown find');
+  // No run or ride holds more than a whole day's worth. A bigger claim is not trimmed to the limit, it is refused.
+  check(natural(gems)&&gems>0&&gems<=FOUND[from],'Invalid find');
+  const paid=Math.min(gems,foundLeft(s,ctx)[from]);
+  if(!paid)return false;
+  const {day,road,rides}=foundToday(s,ctx.now);
+  s.found={day,road:road+(from==='road'?paid:0),rides:rides+(from==='ride'?1:0)};
+  add(s,paid);
+  return true;
+}
 function signIn(s:Ledger,ctx:Context){
   check(ctx.signedIn,'Sign in to claim Club rewards');
   check(clubActive(s,ctx.now),'Club subscription inactive');
@@ -555,6 +595,7 @@ function buyable(s:Ledger,id:string,ctx:Context) {
   return def;
 }
 function fingerprint(a:Action){
+  if(a.type==='found')return JSON.stringify([a.type,a.from,a.gems]);
   return JSON.stringify([a.type,'item' in a?a.item:null,'product' in a?a.product:null,
     'event' in a?a.event:null,'count' in a?a.count:null,'slot' in a?a.slot:null]);
 }
@@ -594,6 +635,10 @@ export function transact(current:Ledger,a:Action,ctx:Context):Ledger {
     case 'event':
       if(!progress(s,a.event,ctx,a.id))return current;
       label=Object.prototype.hasOwnProperty.call(GOALS,a.event)?GOALS[a.event as Goal]:a.event;
+      break;
+    case 'found':
+      if(!find(s,a.from,a.gems,ctx))return current;
+      label=FOUND_LABEL[a.from];
       break;
     case 'payment':{
       const product=PRODUCTS.find(p=>p.id===a.product);

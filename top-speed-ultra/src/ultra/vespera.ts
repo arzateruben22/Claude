@@ -11,6 +11,7 @@ import { shapeFor } from '../preview/car-shape';
 import { addWheel } from '../preview/car-wheel';
 import { STEP_PATCH } from '../game/CabinStep';
 import type { CarDoor } from '../preview/car-doors';
+import { stepGround } from '../preview/step-ground';
 import { butterflyPose } from './door-pose';
 import { gridGeo, two } from './surf';
 import { bodySide, bodyTop, buildShell, canY, DONOR, FACE_LAMP, SIDES, TAIL_LAMP, v } from './vespera-body';
@@ -136,7 +137,7 @@ function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor & { part
   let amount = 0;
   const corner = v(-0.93, 0.2, 0.4);
   // the soft patch under the car (PlayerCar moves it onto this body, the walking pages build it there): eased for the step
-  let patch: { m: T.MeshBasicMaterial; o: number } | null = null;
+  let patch: { m: T.MeshBasicMaterial; o: number } | null = null, stones: ReturnType<typeof stepGround> | null = null;
   const d: CarDoor & { partner: CarDoor | null } = {
     /** the donor's own door on the donor's body, which only the seat sees (PlayerCar): it moves with this one */
     partner: null,
@@ -147,14 +148,19 @@ function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor & { part
       amount = a; butterflyPose(hinge, a, true); for (const f of followers) butterflyPose(f, a, true); d.partner?.set(a);
     },
     lighten(k: number) {
-      if (!patch) { const m = (group.getObjectByName('contact-shadow') as T.Mesh | undefined)?.material as T.MeshBasicMaterial | undefined; if (!m) return; patch = { m, o: m.opacity }; }
+      stones?.show(k); d.partner?.lighten(k);   // (the partner's: the ground as the seat sees it)
+      // (the drive hangs the patch on this body, the walking pages beside it: atelier.ts parkedVespera)
+      if (!patch) { const m = ((group.getObjectByName('contact-shadow') ?? group.parent?.getObjectByName('contact-shadow')) as T.Mesh | undefined)?.material as T.MeshBasicMaterial | undefined; if (!m) return; patch = { m, o: m.opacity }; }
       patch.m.opacity = patch.o * (1 - (1 - STEP_PATCH) * k);
     },
+    ground() { if (!stones) { stones = stepGround(); group.add(stones.group); } },
     state() { const p = at(corner, amount); return { kind: 'butterfly', amount: +(amount / (d.limit || 1)).toFixed(4), limit: +d.limit.toFixed(3), degrees: +(1.165 * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - Math.max(0, bodySide(p.z, Math.min(p.y, 0.9)))).toFixed(3), shown: amount > 1e-4, mirror: true }; },
     pointsAt(a) { return samples().panel.filter((_p, i) => i % 6 === 0).map((p) => at(p, a)); },
     surfaceAt(a) { return samples().panel.map((p) => at(p, a)); },
     denseAt(a) { return samples().panel.map((p) => at(p, a)); },
     mirrorAt(a) { return samples().mirror.map((p) => at(p, a)); },
+    // (what rides on the donor's own door, seen from the seat, is checked on that door)
+    followCheck() { return d.partner?.followCheck() ?? { cut: 0, samples: 0, inside: 0, ahead: 0, where: [] }; },
     follow(obj, parent) { const f = new T.Group(); f.name = 'door-follow'; f.position.copy(pivot); obj.position.copy(pivot).negate(); f.add(obj); parent.add(f); followers.push(f); butterflyPose(f, amount, true); },
     /** the leaf against the body it belongs to (the donor's numbers in preview/car-doors.ts don't describe this one) */
     clearance() {
@@ -170,7 +176,7 @@ function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor & { part
       });
       return { inside, mirrorInside, where, roofClear: roofMin === Infinity ? null : +roofMin.toFixed(3), mirrorCarried: true, mirrorHits: 0, fixedMirrorHits: 0, samples: rest.length };
     },
-    dispose() { d.lighten(0); d.partner?.dispose(); d.partner = null; for (const f of followers) { const o = f.children[0]; if (o) { o.position.set(0, 0, 0); f.parent?.add(o); } f.removeFromParent(); } followers.length = 0; amount = 0; butterflyPose(hinge, 0, true); },
+    dispose() { d.lighten(0); stones?.dispose(); stones?.group.removeFromParent(); stones = null; d.partner?.dispose(); d.partner = null; for (const f of followers) { const o = f.children[0]; if (o) { o.position.set(0, 0, 0); f.parent?.add(o); } f.removeFromParent(); } followers.length = 0; amount = 0; butterflyPose(hinge, 0, true); },
   };
   return d;
 }

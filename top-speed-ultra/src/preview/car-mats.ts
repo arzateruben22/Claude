@@ -320,6 +320,9 @@ float hoodK() { return ( 1.0 - smoothstep( uHood.x, uHood.x + 0.25, vOP.z ) ) * 
 // the on-foot lots' parked car all draw the paint as before. (It was the distance alone, 3.5 to 5.5 m from any camera:
 // Photo Mode at 3.5 m turned the Vela E's near fender, door and bumper into a grey chrome mirror)
 export const EYE = { value: 0 };
+/** the neon street's light on your car's paint (2026-12-22): how far in the city's night the car is, 0 to 1; set by the game for
+ * the scene's render only (Game), 0 in the garage, the menu and on the freeway */
+export const NEON = { value: 0 };
 export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; retroForm?: [number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number]; sky?: [number, number, number, number]; night?: number } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
@@ -346,6 +349,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       ...(HD ? { uHood: { value: new THREE.Vector4(o.hood![0], o.hood![1], o.hood![2], o.hood![3]) }, uHoodF: { value: o.hood![4] ?? -99 } } : {}),
       ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
       ...(SK ? { uSky: { value: new THREE.Vector4(...o.sky!) } } : {}),
+      uNeon: NEON,
       ...(SK || NT ? { uEye: EYE } : {}),
       ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}),
       ...(RC ? { uRetroCandy: { value: new THREE.Vector4(...o.retroCandy!.slice(0, 4) as [number, number, number, number]) }, uRetroCandyBand: { value: new THREE.Vector2(o.retroCandy![4], o.retroCandy![6]) },
@@ -542,6 +546,21 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
             outgoingLight += diffuseColor.rgb * ${o.night!.toFixed(3)} * ( 0.55 + 0.45 * inverseTransformDirection( normal, viewMatrix ).y ) * ntK;
           }
           #endif
+          #include <opaque_fragment>`);
+      // The neon street on the paint (the owner's reference: the car's paint is one of the brightest things in the frame).
+      // The walls of signs on both sides light its own colour, and its lacquer carries cyan on one flank and magenta on
+      // the other, sliding along as the signs go by. Both looks; nothing at 0.
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon;').replace('#include <opaque_fragment>', `
+          if ( uNeon > 0.001 ) {
+            vec3 neN = inverseTransformDirection( normal, viewMatrix ), neV = inverseTransformDirection( normalize( vViewPosition ), viewMatrix );
+            vec3 neR = reflect( - neV, neN ), neP = cameraPosition - vViewPosition * mat3( viewMatrix );
+            float neF = pow( 1.0 - clamp( dot( neN, neV ), 0.0, 1.0 ), 2.5 );
+            float neS = 0.5 + 0.5 * sin( neR.x * 3.1 + neR.z * 2.3 + ( neP.x + neP.z ) * 0.16 );
+            float neB = smoothstep( -0.15, 0.25, neR.y ) * ( 1.0 - smoothstep( 0.35, 0.85, neR.y ) );   // the signs stand low on both sides, the open sky over them
+            vec3 neC = mix( vec3( 0.05, 0.75, 0.95 ), vec3( 1.0, 0.10, 0.34 ), smoothstep( 0.35, 0.65, neS ) );
+            float neK = uNeon * ( 1.0 - 0.9 * shutLine );
+            outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.88 ) * ( 0.30 + 0.16 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.006 + 0.13 * neF ) );
+          }
           #include <opaque_fragment>`);
     });
     return withAO(m, 0.2);

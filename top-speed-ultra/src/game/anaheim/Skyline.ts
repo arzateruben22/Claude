@@ -5,6 +5,7 @@
 // that slide against each other as you drive). All three carry their own height haze instead of the scene fog (which
 // closes at 320 m in the district), are resident from the district's constructor (nothing streams) and take the
 // approach preview's cut like the signs (Neon.follow). Nothing here is a light, a collider or on the ground.
+import { MIRROR_PASS } from './Mirror';
 import * as THREE from 'three';
 import plan from '../../data/anaheim/towers.json';
 
@@ -159,6 +160,7 @@ const TOWER_VERT = /* glsl */ `
     #include <clipping_planes_vertex>
   }`;
 const TOWER_FRAG = /* glsl */ `
+  uniform float urbanMirrorPass;
   uniform vec3 uCam, uHaze, uSun, uSunColor, uZenith;
   uniform vec2 uFog;
   uniform float uDusk, uNight, uClock, uMotion, uRetro, uReach;
@@ -169,12 +171,13 @@ const TOWER_FRAG = /* glsl */ `
   float th(float n) { return fract(sin(n * 91.7 + 1.3) * 43758.5453); }
   float th2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   vec3 accentOf(float k) {
-    return k < 0.17 ? vec3(0.0, 0.90, 1.0) : k < 0.34 ? vec3(1.0, 0.17, 0.84) : k < 0.5 ? vec3(0.60, 0.30, 1.0)
-      : k < 0.67 ? vec3(1.0, 0.65, 0.20) : k < 0.84 ? vec3(0.36, 0.95, 0.82) : vec3(0.55, 0.84, 1.0);
+    // (the canyon: teal, magenta, amber, red; no pale blue)
+    return k < 0.17 ? vec3(0.0, 0.86, 0.80) : k < 0.34 ? vec3(1.0, 0.12, 0.56) : k < 0.5 ? vec3(1.0, 0.14, 0.12)
+      : k < 0.67 ? vec3(1.0, 0.52, 0.10) : k < 0.84 ? vec3(0.05, 0.80, 0.74) : vec3(0.95, 0.10, 0.62);
   }
   void main() {
     #include <clipping_planes_fragment>
-    float seed = vTower.x, H = vTower.y, part = vFace.w;
+    float seed = floor(vTower.x * 4096. + 0.5) / 4096., H = vTower.y, part = vFace.w;   // (pass 4: an interpolated seed is not exact: its hashes came out as noise)
     vec3 toCam = uCam - vLocal;
     float dist = length(toCam);
     if (dist > uReach) discard;
@@ -204,11 +207,11 @@ const TOWER_FRAG = /* glsl */ `
     float lit = step(clamp(thr + (zone - 0.5) * 0.9, 0.04, 0.97), r) * (1. - plantFloor);
     // whole sky lobbies: a floor in the accent colour every so often
     float lobby = step(0.93, th(fl * 1.31 + seed * 3.)) * step(4., fl);
-    vec3 warm = mix(vec3(1.0, 0.70, 0.38), vec3(1.0, 0.86, 0.66), th(r * 9.)), cool = mix(vec3(0.50, 0.76, 1.0), vec3(0.72, 0.9, 1.), th(r * 5.));
-    vec3 winCol = mix(warm, cool, step(0.55 + 0.3 * (th(seed * 4.1) - 0.5), th2(gi.yx + seed)));
+    vec3 warm = mix(vec3(1.0, 0.50, 0.16), vec3(1.0, 0.72, 0.42), th(r * 9.)), cool = mix(accent, second, step(0.5, th(r * 5.))) * 0.8;   // (the canyon: amber rooms, a few in the tower's own colours)
+    vec3 winCol = mix(warm, cool, step(0.72 + 0.3 * (th(seed * 4.1) - 0.5), th2(gi.yx + seed)));
     winCol = mix(winCol, accent, lobby * 0.85);
     float wl = th(r * 3.3);
-    float winLevel = (0.14 + 0.72 * wl * wl) * max(lit, lobby) * (0.8 + 0.2 * th2(gi + 1.7));
+    float winLevel = (0.08 + 0.52 * wl * wl) * max(lit, lobby) * (0.8 + 0.2 * th2(gi + 1.7));
     // the near tier (under 300 m): a pane is a room: a blind part drawn, the ceiling's light brighter at its head, a
     // dark sill, a desk's shape in some
     float nearT = (1. - smoothstep(170., 300., dist)) * fine;
@@ -229,6 +232,10 @@ const TOWER_FRAG = /* glsl */ `
     float kind = th(seed * 6.1);
     vec3 tint = kind < 0.3 ? vec3(0.10, 0.20, 0.26) : kind < 0.55 ? vec3(0.13, 0.15, 0.21) : kind < 0.8 ? vec3(0.20, 0.17, 0.14) : vec3(0.22, 0.25, 0.28);
     vec3 glass = (tint * 0.5 + mix(skyR, skyR * vec3(0.72, 0.92, 1.25), 0.6) * (0.30 + 0.75 * fres)) * paneTone;
+    // (pass 4, step 4) the tower's film: teal, violet, rose, gold or cobalt over the sky in its glass, turning at a glance; gone by dusk
+    float fk = th(seed * 13.9);
+    vec3 filmA = fk < 0.28 ? vec3(0.30, 1.04, 1.16) : fk < 0.50 ? vec3(0.78, 0.60, 1.40) : fk < 0.68 ? vec3(1.42, 0.62, 0.86) : fk < 0.82 ? vec3(1.46, 0.98, 0.42) : vec3(0.36, 0.62, 1.42);
+    glass *= mix(vec3(1.), mix(filmA, filmA.zxy, 0.45 * (1. - ndv)) * 1.12, (1. - max(uDusk, uNight)) * 0.85);
     float glint = pow(max(dot(R, uSun), 0.), 90.) * (0.4 + 2.2 * step(0.8, th2(gi + 3.))) * fine;
     glass += uSunColor * glint * 1.6 * max(uSun.y + 0.08, 0.);
     // (Ultra leap 4) by day the glass is deeper than its sky, not chalk: gone by dusk, never in Retro
@@ -247,8 +254,16 @@ const TOWER_FRAG = /* glsl */ `
     vec3 nightCol = mix(vec3(0.010, 0.013, 0.022), vec3(0.03, 0.035, 0.05), frame * fine) + fres * uHaze * 0.5;
     // the street's light up the foot of the tower, and its own colour in the glass
     float foot = exp(-max(vLocal.y - 6., 0.) / 55.);
-    nightCol += (cityHazeTint(vLocal.xz, uHaze, 1.) * 0.55 * foot + accent * 0.018) * (1. - roofFace);
+    nightCol = nightCol * 0.6 + (cityHazeTint(vLocal.xz, uHaze, 1.) * 0.45 * foot + accent * 0.03) * (1. - roofFace);
     vec3 emit = vec3(0.);
+    if (uRetro > 0.5) {
+      nightCol = vec3(0.012, 0.011, 0.030);
+      // (pass 4, step 4) Retro after dark: whole rooms of flat light, 7 by 11 m, in the tower's two colours and a little
+      // warm white, the rest dark (the small windows ran together into a beige wall at its resolution)
+      vec2 rg = floor(vec2(vFace.x / 7., vFace.y / 10.8)); float rk = th2(rg + seed * 19.), rc = th2(rg.yx + seed * 7.);
+      vec2 rf = fract(vec2(vFace.x / 7., vFace.y / 10.8));
+      win = step(0.70, rk) * step(0.16, rf.x) * step(0.34, rf.y) * 0.62; winCol = rc < 0.45 ? accent : rc < 0.75 ? second : vec3(1., 0.72, 0.40);
+    }
     if (roofFace < 0.5 && part < 2.5) emit += win * winCol * (1. - plantFloor * (1. - fine) * 0.6);
     // (repair) the slab edges of some towers carry a faint line of their colour floor by floor; some carry fins of
     // light up every fourth mullion; the top of the crown washes down the wall
@@ -304,15 +319,19 @@ const TOWER_FRAG = /* glsl */ `
       emit += tip * vec3(1., 0.08, 0.10) * 3.0 * flash * uNight + (1. - tip) * accent * 0.25 * uDusk;
       lines = 0.;
     }
-    float tubeK = uRetro > 0.5 ? 0.85 : 2.2;
+    float tubeK = uRetro > 0.5 ? 0.85 : 1.5;
     emit *= uRetro > 0.5 ? 1.25 : 1.;
     vec3 col = mix(day, nightCol, uNight) + emit * max(smoothstep(0.25, 0.9, uNight), 0.5 * vidOn * uDusk + 0.22 * vidOn) + lines * lineCol * (0.10 + tubeK * uDusk);
     if (uRetro > 0.5) col = mix(day, nightCol, uNight) * (0.75 + 0.25 * step(0.5, paneTone)) + emit * smoothstep(0.25, 0.9, uNight) + lines * lineCol * (0.10 + tubeK * uDusk);
     // ---- the haze
     float hz = cityHazeAmount(dist, vLocal.y, uFog, uReach);
     // (repair: by day the haze takes two thirds of what it takes at night: the towers were pale ghosts in a white sky)
-    col = mix(col, cityHazeTint(vLocal.xz, uHaze, uDusk * uNight), hz * mix(0.62, 1., uNight));
-    gl_FragColor = vec4(col, 1.);
+    vec3 hazeC = cityHazeTint(vLocal.xz, uHaze, uDusk * uNight);
+    // (pass 4, step 4) Retro after dark: a tower is a deep violet shape with its lights on it, not a wall of lit haze
+    if (uRetro > 0.5) { hazeC = mix(hazeC, vec3(0.020, 0.014, 0.046), uNight); hz *= mix(1., 0.55, uNight); }
+    else { hazeC *= mix(1., 0.62, uNight * uDusk); hz *= mix(1., 0.78, uNight * uDusk); }   // (the towers were the palest thing over the canyon)
+    col = mix(col, hazeC, hz * mix(0.62, 1., uNight));
+    gl_FragColor = vec4(col, urbanMirrorPass > 0.5 ? 1. + clamp(vLocal.y, 0., 200.) : 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -349,6 +368,14 @@ const RING_FRAG = /* glsl */ `
       c.a = max(c.a, on * dot_ * uDusk);
     }
     if (uRetro > 0.5) c.rgb = floor(c.rgb * 6. + 0.5) / 6.;
+    // (step 4) and the far city is dusk violet in Retro, not the pure blue its few colours made of it
+    if (uRetro > 0.5) c.rgb = mix(c.rgb, dot(c.rgb, vec3(0.30, 0.45, 0.25)) * vec3(0.80, 0.52, 1.25), 0.8 * uNight);
+    if (uRetro > 0.5 && c.a > 0.5 && e > 0.012) {
+      // and its windows are on: whole lit cells of warm white, teal and magenta, big enough to hold at Retro's resolution
+      vec2 rw = vec2(ang * 900., e * 118.), ri = floor(rw), rf = fract(rw); float rh = csHash2(ri + 0.5);
+      float inW = step(0.18, rf.x) * step(0.30, rf.y) * step(0.80, rh);
+      c.rgb = mix(c.rgb, (fract(rh * 57.) < 0.5 ? vec3(1., 0.74, 0.42) : fract(rh * 57.) < 0.78 ? vec3(0.10, 0.85, 0.90) : vec3(1., 0.22, 0.78)) * c.a * 0.55, inW * uNight);
+    }
     // the megacity's light dome behind it: the haze over thirty kilometres of signs, teal and magenta by bearing,
     // brightest at the roofline and gone by twenty degrees up. It stands in front of the far range after dark.
     float domeA = uDusk * (1. - smoothstep(0.02, 0.36, e)) * (uRetro > 0.5 ? 0.5 : 0.92);
@@ -418,7 +445,7 @@ export class Skyline {
     const L = this.look;
     const uniforms = () => ({
       uCam: L.cam, uHaze: L.haze, uSun: L.sun, uSunColor: L.sunColor, uZenith: L.zenith, uFog: L.fog, uDusk: L.dusk,
-      uNight: L.night, uClock: L.clock, uMotion: L.motion, uRetro: L.retro, uReach: L.reach, uFade: L.fade,
+      uNight: L.night, uClock: L.clock, uMotion: L.motion, uRetro: L.retro, uReach: L.reach, uFade: L.fade, urbanMirrorPass: MIRROR_PASS,
     });
     const instanced = (rows:number[][], place:(r:number[]) => number[], size:(r:number[]) => number[], name:string) => {
       const g = new THREE.InstancedBufferGeometry();

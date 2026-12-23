@@ -1,5 +1,82 @@
 # Project OC: progress log
 
+## 2026-12-23, 4:49 AM PT: v104 live on both links: getting in and out of the car, butterfly doors, the sign from the roof
+
+Code 0b9de9c13 (main 1798030137-f0d3, Vega & Vinnie's direct 1798030139-28ae).
+
+- The step out no longer looks down at blank asphalt (at most 34 degrees down; the limit is 35). Picture change at the swap,
+  limit 9: v103 measured 17.8 and 18.2 at Diamond Boulevard, this build 7 to 7.7 (Rovente; Ultra 6.1 to 6.5). Rovente, OC
+  Hypercar, Rossini GT at both venues and the Vespera at Diamond Boulevard pass. The Schefller's corner sign is drawn whole
+  from its roof deck.
+- One independent review of the joined code: no blocker. Fixed: a step cut short (the walking page's graphics lost, a quit)
+  left the ground stones, the pale shadow and dark light strips on the car; tests/getout-abort.mjs fails before, passes after.
+- Tests on the release build: boot + venues 48/48, transitions, getout-doors Rovente on Low and Ultra, getout-abort,
+  cops-robbers-foot, both three-file pages open. On the build one fix earlier: pursuit + store + cops-robbers 57/57,
+  menu-layers at both sizes, vv-title, venue-memory, foot-ground, cabin-step, schefller-budget; the other three cars' door runs.
+- anaheim-neon: 1 of 3 runs passed whole. The other two stopped at "ultra day: no streaks on the road" by 1 and 2 blocks of
+  3,720, the failure the neon chat traced to an LED board changing between two pictures (2 of its 10 runs; no streak is drawn
+  by day). The test needs that board held still; the limit is untouched.
+- Known, also in v103: `--neighbour` with the Rossini GT (its swing door goes into a car 0.4 m away: 16 points); `--chase` with
+  the Rovente (camera turns 346 degrees/s in 1 of 2 runs, limit 240; v103 718).
+- Open from the review: Low to HD on foot at Vega & Vinnie's keeps the plain door card for that visit, and leaks a few small
+  materials a switch. Seen on Ultra: a hedge by V&V's lot nearly black in shade.
+- Not run: the full suite, a real iPhone.
+
+## 2026-12-23, 3:44 AM PT: v103 live on both links: Autopilot and gems in Pursuit, Spanish sign accents
+
+Code 4fedab2c7 (main 1798026216-8df6, Vega & Vinnie's direct 1798026219-c9df).
+
+- Tests on the release build: pursuit-autopilot PASS (500 rides at each of Heats 2 to 5, and its hand-over, ring and rule
+  checks), boot + pursuit 48/48, venues + store + cops-robbers 57/57, transitions, menu-layers at both sizes, vv-title, both
+  three-file pages open, pursuit-gems (with the database step on a throwaway Postgres), ultra-ledger, tempesta-cases,
+  cases-13, ultra-events.
+- Changed in the join: the gems' database step is 0012_found_gems.sql (0009 is Ultra graphics'); ultra-events' heat check
+  reads the current code (it looked for a line since rewritten; the goal still counts).
+- Not run: the full suite, a real iPhone. The gems' server step is not deployed.
+- Next (`claude/v104-try`, pushed to claude/getout-doors-v101-2026-12-22): the car doors' final polish and the Schefller sign
+  seen from its roof deck.
+
+## Autopilot and gems in Pursuit · 2026-12-23 PT · `claude/pursuit-show-2026-12-22` (joined with v101)
+
+**What it is:** from Heat 2, about once a minute, a glowing ring with a steering wheel in it. Drive through it and the car drives itself for 10 s, past traffic, spikes, roadblocks and
+the jets, along a line of 5 gems; lean for a richer line, brake to take over. Gems are real Ultra Gems, at most 15 a Pacific day, then silver ones that pay $10 of in-game cash.
+Numbers: `src/game/pursuit/drops-table.ts`; the day's limit is the wallet's (`src/ultra/rules.ts`, same file on the server). Nothing is sold, cases are unchanged.
+**Pursuit without a taken ring is byte-identical** to the build before it: 200 runs a bot, and 24 a bot with rings laid and ignored.
+
+**One review, one repair.** Fixed: a thumb still leaning at the hand-over (Heat 3: 8 of 40 crashed, now 0 of 40 at Heats 2 to 5); rings that went out before you got there
+(43 of 109, now 4 of 119, none nearer than 165 m); a setting changed in the pause ended the ride's handling; a brake already held ended the ride; two tabs closed together lost one's gems;
+a late wallet answer showed on the next run's card; the ring by day, clear at 150 m now.
+
+**Run on the finished code (c536ff3a0, one-file page 17,966,231 bytes):** pursuit-autopilot: 500 rides at each of Heats 2 to 5, 0 bad of 2,000, its hand-over, ring and rule checks all pass; pursuit-gems 24/24;
+pursuit-crazier 55/55; ground-show 22/22; transitions; anaheim-pursuit (both routes, no crash); phone-budget (no page errors); pursuit 21/21; survival 8/8; economy 9/9; abilities 25/25;
+nav-hud 3/3; max-heat-runs 16/16; phone 51/52.
+**Fails:** phone "menu cars: with no canvas memory left", 0.139 against 0.15: the known one, not from here (0.147 one build earlier).
+
+**Tests whose set-up changed, no limit loosened:** `pursuit-autopilot` meets the real police waves, and starts where a ring could be; `transitions` starts the ride from where the run stands, waves off for 9 s before it;
+`regression` abilities: no ring between its checks; `max-heat-sim`, `pursuit-bench`: their hand-made game has the drops; `pursuit-gems` reads one storage key a claim.
+**Known, not fixed:** a ring taken with a car 1 to 1.5 s ahead: 1 hit in 500 rides at Heat 5, 0 at the others. A thumb that never lets go at full lock can still hit something. A page killed without
+warning loses the gems of that run. Planning takes 0.6 ms, 9 ms at worst, on this machine. **Freeway only:** no rings or gems on Anaheim's streets.
+**The owner's to decide:** the ride's points count toward the best score and the board (as built). **Not tested:** a real iPhone; the server's SQL was read, not run.
+**Next:** the loop track, pictures to the owner first.
+
+## 2026-12-23, 3:10 AM PT: v102 live on both links: neon Anaheim
+
+Code 28e119085, game 7766c9e85 (main 1798024236-47c0, Vega & Vinnie's direct 1798024239-5976). Nine streets walled 4 to 12
+storeys with stacked signs, the wet mirror road, day and sunset, Retro's own version. The owner has been asked whether this
+is the look and has not answered; it went live under the standing go for updates that pass.
+
+- Tests on the release build: boot 27/27, venues 21/21, store + cops-robbers 36/36, pursuit 21/21, transitions PASS,
+  menu-layers all passed at 390x844 and 844x390, vv-title passed, both three-file pages open, ultra-ledger, tempesta-cases,
+  cases-13 and store:check pass. The neon chat's own results are at the end of this file.
+- Three checks failed on a first run (Store tile, Retro label, a venue name with a curly apostrophe): the run was given
+  dist/artifact.html, a page piece with no charset, so Chromium read it as windows-1252. All three pass on
+  dist/top-speed-ultra.html. **Run the regression on dist/top-speed-ultra.html, never on artifact.html.** The live pages
+  declare utf-8.
+- Looked at in the joined build, day and night on Ultra: Anaheim Blvd (two places), Disney Way, Chapman. Nothing broken.
+- Known failures, the same before: anaheim-street's wall-edge ratio, schefller-sign-read, anaheim-park's display gap.
+- Not run on this build: the full suite. **Speed on a real iPhone is unmeasured.**
+- Next (`claude/v103-try`): Autopilot and gems, sign accents. The gems' database step is renumbered 0012 (0009 is Ultra's).
+
 ## Luna on v101 · 2026-12-23 12:57 AM PT · `claude/luna-2026-12-22` (not live; the owner has the pictures and has not answered yet)
 
 Joined with `claude/pursuit-one` at 16bec3919 (v101). Build tested: ad814d152; later commits change one test and notes. 18,041,731 bytes as one file (v101: 17,907,026).
@@ -31,6 +108,31 @@ online rooms for 100 built but switched off.
   half a second of plain asphalt, against the brief's "never looking straight down" (limit 35). In repair on
   claude/getout-doors-v101-2026-12-22, with the roof deck's sign.
 - Left out: Autopilot + gems (Pursuit chat, in repair: a leaning thumb at the hand-over can crash the car; rings vanish early).
+
+## Getting out of the car: no asphalt screen, joined with v101 · 2026-12-23 3:20 AM PT · `claude/getout-doors-v101-2026-12-22`
+
+The look at the scene change was 55 degrees down (limit 35), a screen of plain asphalt. It is now 34 degrees down and forward along your own car: the open door, sill, front wheel and mirror fill the frame in both
+scenes. Both limits hold together; none was loosened. Pictures: `control/anim/getout-2026-12-21/v101-*.jpg` (look at `v101-rossini-scarlatta-lot57.jpg` first).
+- **The step** (`CabinStep.ts`): the look rises off the ground before it turns to the place. The chase camera's way round is 1.68 s at most (was 1.44): from the new spot it broke the 9 m/s limit.
+- **The two cars agree:** the walking page's car wears the cockpit's own door card (same buffers), Low has wheel faces (about 350 triangles), the OC Hypercar's silver, the mirror and (HD, Ultra) the shaded flank match for the
+  step only. The flat dark plate that stood in for the doorway is gone, so you see the cabin and sill through it.
+- **Ultra and High by day:** `DayStreet.ts` now reads `urbanBare`; the walking asphalt has no sheen during the step and its tone was set again. Picture change 6.4 / 6.5 (Diamond Boulevard), 6.9 / 6.2 (Vega & Vinnie's).
+- **OC Vespera:** its own door has the ground stones and finds its shadow on foot; it turns from the donor's cabin into its own body on the way out, before the scene change. 9.8 before that last part, 5.8 after.
+- **The Schefller's corner sign:** all of it shows from the deck and from past the rail, drawn from the wall's own mesh (no new mesh or texture).
+
+`getout-doors` (picture change at the swap, limit 9; Get out / Drive on), final code:
+- **Pass, both venues:** rossini-scarlatta 6.8 / 6.8 and 7.8 / 7.5; oc-hyper 7.3 / 7.3 and 8 / 7.9; rossini-gt 8.6 / 8.6 and 8 / 7.8; rossini-scarlatta on Ultra as above.
+- **Pass, Diamond Boulevard:** `--third` 8.5, `--chase` 8.6, `--reduced` 8.6, `--kit` 7.6, `--vespera` 5.8 (rossini-gt but the last), `--neighbour` with rossini-scarlatta 6.8.
+- **FAIL, `--neighbour` with rossini-gt:** with a car 0.4 m away its swing door stops at its least opening (0.35) and 16 points of the leaf are in the neighbour. At 0.9 m it is clear. `bayLimit` was not changed here, and the
+  option was run before with the Rovente only.
+- **Failed, then passed:** Ultra at Vega & Vinnie's once took 266.7 ms in one tick (limit 250) with another test running; run again, it passes. `--chase` with rossini-scarlatta (not on the list) failed 2 of 3 on the
+  final timing: about 20 frames after the step is over the drive's outside camera turns at 580 to 646 degrees a second as the car pulls away. Not looked into.
+- **Pass:** tsc, build, transitions, foot-ground at both venues, cabin-step 4/4, venue-memory at both (0.75 and 0.88 MB a trip, limit 3).
+- **Pass, The Schefller:** plan, `--only=deck` Low (8.3 of 12 MB) and HD (23.1 of 24 MB), `--only=roof` Low, schefller-roof, schefller-budget, rooftop-key 12/12. Its deck, roof and the foot-ground runs came before one last line
+  in `lot.ts` (which materials a rebuild of the parked car keeps).
+- **Not run:** HD, night and rain at the step, sign-read from the car, the full suite, a real iPhone.
+- **Still shows:** the strip of scenery over the car changes at the swap (different trees and parked cars); about a tenth of a second after it, about two thirds of the frame is ground, with the car's wheel and the
+  parked cars; the GT's dash is missing on foot, where the drive shows it; at Vega & Vinnie's the road's double line jumps sideways.
 
 ## The Schefller's inside and roof on v101-try · 2026-12-22 10:46 PM PT · `claude/schefller-on-v101-2026-12-22`
 
@@ -1585,6 +1687,117 @@ Owner: the cars won from cases "fully rendered for maximum graphics as well too"
 - **Pictures** `control/gfx/prize-cars-2026-12-21/build1/`: rendered before the last touches (black demister shelf with
   champagne slats under the screen, redder brake light, slightly fewer tyre segments), which only a CPU preview has shown.
 - **Next:** build, run the two tests above, reshoot the sheets (`src/preview/test-vespera.ts`), judge the retrimmed seat view.
+
+## Get out and Drive on: the fresh-eyes review answered · 2026-12-22 ~10:44 PM PT · `claude/getout-doors-2026-12-21` (local, not pushed)
+
+One repair round on the entry below. Pictures: `control/anim/getout-2026-12-21/final-*`; Ultra: `final-ultra-*`.
+
+1. **The change of scene (must): fixed.** You now look 55 degrees down at the asphalt when the scenes change, and both
+   draw that asphalt, its lines, light and stones alike. No fade. The test holds both scenes at one pose and
+   compares them pixel by pixel: limit 9 of 255. The build before measured 12.8 to 16.8 held (25 in the review's moving
+   measure). Now 2.6 to 7.0 over every car, both venues, Low and Ultra.
+2. **The torn black piece over the windscreen (must): fixed.** It was the windscreen pillar's lining, sliced by a near
+   plane that grew to 0.25 m during the step. The plane stays at 0.05 m and the view leans back from the pillar. The parts that
+   ride on the door are cut at its shut line, and the clearance check covers them: 0 points inside, all cars checked.
+3. **The blank panel (should): fixed.** A built-up sill: tread plate, seals, painted step, latch, hinge.
+4. **Ultra (should): carried over.** The eye's easing and glare are in every preset's last pass. Stills and the full
+   test ran once on Ultra (Rovente, Vega & Vinnie's).
+5. **The door on foot (should): asserted.** By the page's clock it opens in 0.9 s and shuts in 0.7 s; third-person
+   picture of it coming down behind you. *For the owner:* a butterfly door stays up until you are 2.4 m away. Is that right?
+6. **`--chase` (should): asserted.** Door at least half open once the camera is within 2 m; the PASS line prints raw
+   movement. The camera now swings round the car's tail instead of over it.
+
+| Check | Result |
+|---|---|
+| `getout-doors`: `rossini-scarlatta`, `oc-hyper`, `rossini-gt`, both venues, `--closeups` | PASS, PASS, PASS |
+| the same at Diamond Boulevard: `--third`, `--chase`, `--reduced`, `--neighbour`, `--kit`, `--vespera` | PASS, all six |
+| the same on Ultra: `rossini-scarlatta`, Vega & Vinnie's | PASS (second run, see below) |
+| `transitions`, `foot-ground`, `cabin-step` | PASS, PASS, PASS |
+| `tsc`, `npm run build`, both on-foot builds | exit 0 |
+| `anaheim-park` | **exit 1**: display gap 383 to 2,033 ms (limit 250), known on this renderer; park in place passes at both venues |
+| `regression --only=boot,venues,venues-trips` | **51/52**: memory over three trips, 111.7 to 267.4 MB, the known failure above the doors |
+
+*Said plainly.* The first runs of the held check read Drive on 0.02 to 0.09 m of motion late and failed (9.5 to 16): the
+test compared two different moments. It now keeps the walk's own last frame; the limit did not move. That extra read waits
+for the renderer, and on Ultra it was charged to the game (1,045 ms; Get out read 330.8 in that run too). The test now takes
+its own read out: 153.9 and 184.0 ms. `Drive on stays in the bay` passed this time; it depends on traffic, so don't count
+it as fixed. The full regression was stopped by hand after 121 passes and no failures, to run the groups this touches.
+
+*Closest to their limits:* turn 237.3 degrees a second (240); script time 250.0 ms with a neighbour (250), three browsers running;
+chase step 2.375 s (2.4); chase camera 8.86 m/s (9).
+
+*Left, small:* a dotted hairline along the sill's rear corner on Low; from the chase camera the patch of stones on the
+ground has a visible edge as it comes in; the stones are coarser than the lot's own grain. Not seen on a phone.
+
+## Park, Get out and Drive on: the finish · 2026-12-22 ~7:15 PM PT · `claude/getout-doors-2026-12-21` (local, not pushed)
+
+Owner: "make sure the animations when getting out the car and parking is super smooth and butterfly doors work
+accordingly". This is the finishing round after the 2026-12-21 build and repair below. Sheets: `control/anim/getout-2026-12-21/final-*`.
+
+- **No dark frames on the way out or in.** The eye adapts: both scenes' last Retro pass lift the darks by one shared
+  curve (`stepLift`, `CabinStep.ts`), nothing at the seat and nothing on foot, plus a little daylight glare in the
+  doorway. The door is now a true opening (body skin cut, posts, sill), so you look through it, not at a dark plate.
+- **The swap doesn't show.** Both halves meet at the same place, look, field of view and sky. Largest brightness step
+  at the swap over every run: 9.3 of 255 (limit 15), camera 0.00 m apart (limit 0.05).
+- **Butterfly doors:** the Rovente, the OC Hypercar, the OC Vespera and any car with the butterfly kit. The mirror
+  rides on the leaf. The Vespera's door was the donor's yellow on foot and its seat-view mirror stayed behind and was cut
+  through by the leaf: both fixed. In a tight bay the door opens only as far as the neighbour allows.
+- **Chase camera:** Drive on ends by easing to the live chase view over 1.5 s (it jumped 0.74 m). **Third person:** your
+  own car blocked the camera, so your character was not drawn after Get out: fixed.
+- **The olive flash on the asphalt** (both venues, older than the doors): the 3.2 km ground under the lot was one quad,
+  and at some views its depth came out in front of the asphalt. Now a grid with short triangles near you
+  (`engine/ground-plane.ts`); new test `tests/foot-ground.mjs`. Seen on this software renderer; not checked on a phone.
+- **The first walking frame no longer reads every shader.** On this machine about five ticks pass between the walking
+  page being ready and the swap. The warm-up did one stage a tick, so that frame was left with 45 programs' first
+  reads at Diamond Boulevard (27 without the doors) and 38 at Vega & Vinnie's (34). A slow tick now does several stages,
+  a quarter of its own time (`engine/lot-warmup.ts`): about 22 to 25 left at Diamond Boulevard, none at Vega & Vinnie's (counted
+  with the share at a fifth). At 60 frames a second a quarter is 4 ms, the budget it had before.
+
+Motion, every run (limit in brackets): eye 2.51 to 3.22 m/s (3.5), from the chase camera 8.34 (9); turn at most 201.6
+degrees a second (240); field of view at most 18.5 a second (30); the step at most 1.69 s (1.8), third person and chase
+2.27 s (2.4). Every one has at least 5% to spare.
+
+| Check (final build) | Result |
+|---|---|
+| `tsc`, `npm run build`, the two on-foot builds | exit 0 |
+| `getout-doors --closeups`: `rossini-gt`, `rossini-scarlatta`, `oc-hyper` (both venues) | PASS, PASS, PASS (second run, see below) |
+| the same at Diamond Boulevard: `--third`, `--chase`, `--reduced`, `--vespera` | PASS, all four (second run) |
+| the same: `--kit`, `--neighbour` | PASS, both |
+| `foot-ground`: 150 views each | PASS: 0 bad views at both (before: 11 at Diamond Boulevard, 2 at Vega & Vinnie's) |
+| `transitions.mjs` | PASS |
+| `anaheim-park.mjs`, twice | script time **passes** both times; exit 1 on the display gap (known on this renderer) |
+| `regression --only=boot,venues,venues-trips` | **50/52** |
+
+*First and second run:* three browsers at once, all seven of those runs failed the 250 ms script limit at Diamond Boulevard
+and nothing else (250.5 to 519.1 ms; Drive on slowed too, which the last change does not touch). Run again one after the
+other: 77.5 to 100.4 ms. The build before and this one, in turn on the quiet machine: 127.6 then 94.9, 97.4 then 81.3.
+
+*Script time at the swap, `anaheim-park.mjs`, ms a tick* (Diamond Boulevard out and back, then Vega & Vinnie's), in turn:
+
+| Pair | Today's game (fails) | With the doors (passes) |
+|---|---|---|
+| 1 | 189.9, 100.4, 263.2, 54.3 | 145.1, 111.4, 128.1, 49.9 |
+| 2 | 157.9, 123.0, 256.8, 52.2 | 132.5, 81.2, 75.5, 56.6 |
+
+**Still failing, and so is today's game without this branch:**
+
+- *Memory over three Diamond Boulevard round trips:* 110.7, 166.3, 216.0, 265.2 MB, about 50 MB a trip (limit: under 24 from
+  trip 1 to 3). Today's game: 110.5, 165.6, 214.7, 263.9. **Not the doors; cause not found.** Worth its own task: a player
+  who gets out often on a phone pays for it.
+- *`Drive on stays in the bay`:* 14.1 m forward in 4 s at Diamond Boulevard, needs 20. It is traffic: six tries on each build
+  gave 57, 57, 15.8, 26.9, 57, 22.6 m today and 57, 57, 15.8, 27.6, 57, 18.2 m with the doors, and in the short ones the car stops dead
+  with traffic near it. The test needs a clear street; not changed here.
+- *Display gap* over 250 ms (up to 1,700 ms, today's game 1,517): software renderer. No phone was tested.
+
+**What the test now does differently, and why.** The first-person limits are the same numbers. (1) `--chase` has its own
+limits, 9 m/s and 2.4 s, because that camera starts 6 to 7 m behind the car; it also skips "door half open as you leave the seat". (2) `--third` has 2.4 s, because its
+camera ends 2.4 m behind you. (3) The jump at the swap leaves out the eye's own walking motion over that frame, so only a
+cut or an offset counts. (4) Speed uses the step's own clock, not the display's uneven one. (5) `--kit` and `--vespera`
+wrote a partial wallet the game refuses, so nothing was fitted; now a whole one. (6) `--neighbour`: a butterfly clears a
+0.9 m bay, so there it must stay clear, and at 0.4 m it must be both limited and clear.
+
+**Weak spots to look at:** for a frame or two of Get out the door's grey inner side fills most of the picture, and the drive's
+asphalt is a flat grey next to the walking page's. The sky changes from the drive's to the walk's over the walking half.
 
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 
@@ -19294,3 +19507,50 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
   ultra-loss 31/32, "killed in a start" failed once under load and passes alone on 5b4f3743; anaheim-park fails on frame time
   only, as before; cops-robbers-spots failed once (25 of 30, needs 27) and passed all five runs on 5b4f3743 (27 to 29).
 - iPhone speed is unmeasured. `dist/artifact.html` 17,685,484 bytes.
+
+## 2026-12-22/23, neon Anaheim: the walls and the signs (claude/neon-walls-2026-12-22)
+
+- Nine streets walled 4 to 12 storeys at the pavement (Frontage.ts `WALLED`): 8,163 walls, stacked signs with tube letters in the
+  street kit's own shader (`K.SIGN`), grown storeys on the old low houses. No collider, route, driveway or texture added.
+- One review, repaired: walls through each other at corners and bends, names buried in walls or behind balconies, a wall without a
+  house, roof signs under grown storeys. The frontage test now checks the first and the third over the whole district.
+- Retro keeps its +15 % triangles: at most 1,060 boxes, the ones that look largest from the eye (Kit.ts `rank`).
+  anaheim-street's spots: Lincoln day +14.5 %, Lincoln night +12.5 %, side street +11.1 % (39, 33.7 and 13.8 before).
+- PASS: anaheim-frontage, neon2, neon3, neon4, driveways, footprints, forecourts, side-streets, visibility, art, overlap budget
+  (phone Ultra peak 218.6 MB of 325), tile building 1.1x the join before the walls.
+- FAIL, known before this work: anaheim-street's wall-edge ratio (0.95 to 1.12 now, 0.99 to 1.15 on the build before the walls; needs 1.6).
+- FAIL, not from the walls' files' logic, reported to the lead: anaheim-people "mint: a sign adds 41 % to a body".
+- iPhone speed is unmeasured.
+
+## 2026-12-23, neon Anaheim: the join, the road and the light (claude/neon-anaheim-2026-12-22) · code 7766c9e85
+
+- Joined: v101, neon pass 4, claude/pursuit-one 16bec391, claude/neon-walls-2026-12-22 (ad5915407), claude/better-clothes-2026-12-22
+  (22bc7d69). The owner has seen pictures and has not yet said yes to the look.
+- Road at night: dark, with narrow broken red, magenta and teal streaks (Ultra: the mirror, coloured light kept and pale light cut;
+  Retro: painted, down to the car). When the frame governor puts Ultra's mirror away, Ultra draws the painted streaks too.
+- The car's paint takes the signs' light in both looks; stronger tail-light pool; the plaza blossom is cyan and magenta.
+- The mirror's memory is taken on the first Ultra frame in the district, not at the first dusk.
+- Found by the last tests and repaired:
+  - street tiles built 1.6 to 1.7x slower than v100 in the browser (every wall piece measured every street of the tile). Now 1.11x
+    on the average of six readings each (limit 1.25; single readings 0.9 to 1.5). All 1,734 tiles compared byte for byte: same geometry.
+  - the painted streaks wrote the frame's alpha, which the bloom reads: the wet road under them bloomed at twice its light, a pink
+    glare in the rain. They add colour only now.
+  - the wet road ahead of the car was 77 % of the dry one's light (limit 85): a cool low-beam pool on the wet asphalt.
+  - a mint sign lit people by 41 % (limit a third): the rim is dimmed to 0.75.
+- Test numbers changed: anaheim-neon's painted-streak strength on Ultra 0.55 -> 0.22 (the mirror carries the signs' light since pass 4;
+  main chat agreed; everything the test measures on the road is as it was). anaheim-neon4: 8,671 trees asked for, 9 left out for The
+  Schefller's sign (8,662 compared one by one with v101, none moved).
+- PASS on 7766c9e85: tsc, build, anaheim-neon (4 whole runs on two machines), neon2, neon3, neon4, frontage, overlap budget, regression
+  boot,modes 55/55. dist/artifact.html 17,992,298 bytes.
+- PASS on b050720e (the commit before the streaks' alpha repair): spectacle, budget, phone-budget, transitions, regression
+  boot,modes,venues 76/76, moving, lamplight, people, and the node tests canopy, forecourts, network, footprints, visibility, stubs, graph,
+  driveways, rows, schefller-clearance, cabin-step. On bbfff0fd: getout-doors, grid-drive. On 49180197: schefller-budget, road-light.
+- Unsteady: anaheim-neon's "ultra day: no streaks on the road" stopped 2 of 10 runs, each by one block of 3,720. A probe with no streak
+  drawn shows the same: the LED hoarding on the left changes between two of its pictures. Test left as it is.
+- Phone memory, on 301118c2 (software model): V&V day 284.4 MB of 296, night 277.9, rain 278.0; Lot 57 231.4; freeway overlap 218.6 of 325.
+- FAIL, the same on pursuit-one 16bec391 without this work: anaheim-street's wall-edge ratio (0.95 to 1.12, needs 1.6; its triangle limits
+  pass, Retro +14.5 % of 15); schefller-sign-read (four lines; run on a49d12b9); anaheim-park's raw display gap (1,583 ms, limit 250).
+- anaheim-spectacle with --start=v100 stops at its chroma line (54.1 against 50.1, wants x1.25): that line is meant for a build from before
+  the neon. Without --start it passes.
+- Next update: accents on the sign names (7b7fbf510), a little neon in the cabin at night, the low side streets, the blossom's pale core.
+- iPhone speed is unmeasured; everything here was drawn in software.

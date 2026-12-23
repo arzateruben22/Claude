@@ -5,7 +5,7 @@
 // c the interior; setBarNight() sets their levels.
 import * as THREE from 'three';
 import * as T from '../../engine/tex';
-import { GLOW, glowify } from '../../engine/mats';
+import { GLOW, glowify, stepGround, stepPaint } from '../../engine/mats';
 import * as Props from '../../../game/road/props';
 import { ground } from '../../../game/textures';
 import { wordmarkTex, bladeTex, testCardTex, signsAtlas, barFloorTex, barConcreteTex } from './tex';
@@ -30,9 +30,9 @@ export function makeBarMats() {
     // (VV pass 4: the game's dry-grass ground under a khaki tint read as a mustard field at Low, in the foreground of
     // the view from the lot; the owner's lot photos have green lawn strips and hedges round the paving) a sage tint
     ground: offset(new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, color: 0x8fa880, roughness: 1 }), 4),
-    asphalt: offset(std({ map: T.asphaltTex(), roughness: 0.9 }), -1),
+    asphalt: stepGround(offset(std({ map: T.asphaltTex(), roughness: 0.9 }), -1), 'bar'),
     concrete: std({ map: concreteMap, roughness: 0.86 }),
-    marking: offset(std({ roughness: 0.65 }), -4),
+    marking: stepPaint(offset(std({ roughness: 0.65 }), -4)),
     tilt: std({ map: T.tiltupTex(), roughness: 0.88 }),
     plainWall: std({ roughness: 0.9 }),
     roofs: std({ roughness: 0.92 }),

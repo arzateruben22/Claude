@@ -6,6 +6,7 @@
 //     [--at=I-405 North] [--shots=1:chase,3:cockpit,5:chase:jets] [--secs=30] [--seed=3] [--reduced]
 // a shot is heat:camera[:what it waits for]; what: units (default), jets, light, strip, row, can, burn, heli, flat,
 // convoy, wait, pair, park, over, mouth (the units that are only seen: show/convoy.ts), wreck, rear (looking back),
+// ring (the Autopilot's, ahead), pilot (it drives, a gem just ahead), lined (the same over a strip or past a row), hand (it gives the car back),
 // boom (the jets 0.4 to 0.65 s after it), bumper (a unit right behind you), back (looking back while a nitro burns). The bot steers round
 // strips and wrecks, so for flat, burn and wreck the script makes the hit itself
 import { chromium } from 'playwright';
@@ -50,7 +51,7 @@ await page.evaluate(([city, seed]) => {
   window.requestAnimationFrame = (f) => (off && f === g.frame ? 0 : raf(f));
   g.endRun = () => { g.over = false; g.pur.bust = 0; };
   let bot = null; const sim = g.simulate;
-  g.simulate = function (dt) { if (bot) bot.steer(g.input.c); g.input.c.lookBack = !!window.__rear; g.pur.bust = Math.min(g.pur.bust, 0.6); sim.call(g, dt); if (!city && g.phys.vx < 24 && g.chase.t > 1) g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(1), 58); };
+  g.simulate = function (dt) { if (bot && !g.pilot.on) bot.steer(g.input.c);      /* (the Autopilot has written its own by now) */ g.input.c.lookBack = !!window.__rear; g.pur.bust = Math.min(g.pur.bust, 0.6); sim.call(g, dt); if (!city && g.phys.vx < 24 && g.chase.t > 1) g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(1), 58); };
   const draw = g.draw; let now = performance.now();
   window.__one = (real) => { g.draw = real ? draw : () => {}; now += 1000 / 30; g.last = now - 1000 / 30; g.frame(now); };
   window.__begin = (heat, cam) => {
@@ -69,7 +70,9 @@ await page.evaluate(([city, seed]) => {
       convoy: seen('run', 25, 130) >= Math.min(5, heatNow - 1), park: seen('park', 18, 60) > 0, over: seen('over', 40, 170) > 0, mouth: seen('mouth', 14, heatNow < 3 ? 34 : 48) > 0, wreck: g.traffic.cars.some((c) => c.stopT > 0 && c.path === g.path && c.s - g.phys.s > 12 && c.s - g.phys.s < 30 && Math.abs(c.d - g.phys.d) < 6 && c.stopT < 7.6 && on(c.x - ox, g.car.root.position.y + 1, c.z - oz)), rear: seen('back', -90, -20) >= 3,
       back: X.burn.left > 1 && X.burn.left < 2.4, wait: g.chaseMarks.ground.convoy.list.some((c) => c.on && c.kind === 'wait' && c.lit === 1 && Math.abs(c.u - c.near) < 2) && seen('wait', 6, 60) > 0, pair: g.chaseMarks.ground.convoy.list.some((c) => c.on && c.kind === 'run' && Math.abs(c.u - c.near) < 2) && seen('run', 6, 75) >= 2, boom: A.jets.state === 'out' && A.jets.u > 0.38 && A.jets.u < 0.62,
       bumper: g.traffic.cars.some((c) => { if (!c.cop) return false; const b = (g.phys.x - c.x) * Math.sin(g.phys.psi) + (g.phys.z - c.z) * Math.cos(g.phys.psi); return b > 4 && b < 11 && Math.hypot(c.x - g.phys.x, c.z - g.phys.z) - b < 0.4; }) && g.chaseMarks.ground.room > 0.9 };
-    return { n, ok: has[what], score: (['flat', 'convoy', 'park', 'over', 'mouth', 'wreck', 'rear', 'burn', 'strip', 'wait', 'pair', 'boom', 'bumper', 'back'].includes(what) ? 3 : 0) + n + (has.light ? 0.5 : 0) + (has.strip ? 0.4 : 0) + (has.jets ? 0.5 : 0) + (has.row ? 0.6 : 0) };
+    const gem = g.drops.gems.list.some((q) => q.gone < 0 && q.s - g.phys.s > 12 && q.s - g.phys.s < 45), D = g.pilot.on;
+    Object.assign(has, { ring: g.drops.ring.live && g.drops.ring.s - g.phys.s > 25 && g.drops.ring.s - g.phys.s < 60, pilot: D && g.pilot.t > 2.4 && gem, lined: D && (has.strip || has.row || g.pilot.hazards.some((h) => h.s - g.phys.s > 25 && h.s - g.phys.s < 95)), hand: g.pilot.handing > 0.4 });
+    return { n, ok: has[what], score: (['ring', 'pilot', 'lined', 'hand', 'flat', 'convoy', 'park', 'over', 'mouth', 'wreck', 'rear', 'burn', 'strip', 'wait', 'pair', 'boom', 'bumper', 'back'].includes(what) ? 3 : 0) + n + (has.light ? 0.5 : 0) + (has.strip ? 0.4 : 0) + (has.jets ? 0.5 : 0) + (has.row ? 0.6 : 0) };
   };
 }, [city, +opt('seed', 3)]);
 for (const s of shots) {
@@ -84,6 +87,8 @@ for (const s of shots) {
         if (what === 'bumper' && X.t > 7) { const c = g.traffic.cars.find((c) => c.cop && c.cls < 2 && c.path === g.path); if (c) { c.s = g.phys.s - 6.6; c.ps = c.s; c.d = c.pd = g.phys.d; c.v = g.phys.vx; } }      // (as close as they come)
         if ((what === 'burn' || what === 'back') && X.t > 9 && X.burn.left <= 0) X.burn.fire();
         if (what === 'flat' && X.t > 9 && X.tyres.flat <= 0) X.tyres.hit();
+        if (['pilot', 'lined', 'hand'].includes(what) && X.t > 9 && !g.pilot.on && g.drops.mercy <= 0) { g.pilotTake(); if (what === 'lined') { X.squad.air = X.squad.wait = 0; } }
+        if (what === 'ring' && X.t > 9 && !g.drops.ring.live) { const l = g.path.laneOf(g.phys.d); g.drops.ring.put(g.path, g.phys.s + 200, l, 200); }
         if (what === 'wreck' && X.t > 8 && !g.traffic.cars.some((c) => c.stopT > 0)) for (const c of g.traffic.cars) if (c.path === g.path && c.s - g.phys.s > 90 && c.s - g.phys.s < 220 && Math.abs(c.d - g.phys.d) > 2.5 && Math.abs(c.d - g.phys.d) < 5.5) { c.stopT = 9; c.v = Math.min(c.v, 14); break; }
         if (what === 'rear' || what === 'back') window.__rear = true;
         m = window.__busy(what); if (X.t > 7 && m.ok && m.score > 2.4 * (1 - X.t / secs)) return { stop: true, ...m, t: X.t };
@@ -94,7 +99,7 @@ for (const s of shots) {
   }
   const c = await page.evaluate(async () => {
     const g = window.__game; g.hudT = 0; window.__one(true); await new Promise((r) => setTimeout(r, 120)); window.__one(true); const A = g.airShow, a = [g.perfCalls, g.perfTris];
-    return { heat: g.chase.heat, light: g.chase.light.state, jets: A.jets.state, ju: +A.jets.u.toFixed(2), calls: a[0], tris: a[1], gpu: window.__gpuMem?.snap(1)?.total, mph: Math.round(g.phys.vx * 2.237), units: g.traffic.cops.length, ground: g.chaseMarks.ground.stats, seen: g.chaseMarks.ground.convoy.list.filter((c) => c.on).map((c) => c.kind[0] + Math.round(c.u)).join(' ') };
+    return { heat: g.chase.heat, light: g.chase.light.state, jets: A.jets.state, ju: +A.jets.u.toFixed(2), calls: a[0], tris: a[1], gpu: window.__gpuMem?.snap(1)?.total, mph: Math.round(g.phys.vx * 2.237), pilot: g.pilot.on ? `${g.pilot.t.toFixed(1)} s, lane ${g.path.laneOf(g.phys.d) + 1}, ahead ${g.traffic.cars.filter((c) => c.path === g.path && c.s > g.phys.s && Math.abs(c.d - g.phys.d) < 2.2).map((c) => `${Math.round(c.s - g.phys.s)} m @${Math.round(c.v * 2.237)}`).slice(0, 3)}, blind ${g.pilot.seen.blind}` : undefined, units: g.traffic.cops.length, ground: g.chaseMarks.ground.stats, seen: g.chaseMarks.ground.convoy.list.filter((c) => c.on).map((c) => c.kind[0] + Math.round(c.u)).join(' ') };
   });
   await page.screenshot({ path: `${out}/h${s.heat}-${s.cam}-${s.what}.jpg`, type: 'jpeg', quality: 90 });
   console.log(`h${s.heat} ${s.cam} ${s.what}: ${r.ok ? 'met' : 'NOT MET'} at ${r.t.toFixed(1)} s, seen ${r.n.toFixed(2)}`, JSON.stringify(c), `${((Date.now() - t0) / 1000).toFixed(0)} s`);

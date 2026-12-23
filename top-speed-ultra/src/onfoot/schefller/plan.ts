@@ -453,7 +453,7 @@ export function shell(s: Sink, layer: Layer) {
       south.box(WHITE, a0 - 0.07, a1 + 0.07, K.y1, K.y1 + 0.16, 0, K.out, { top: true, under: false });          // the cap
       south.box(WHITE, a0 - 0.07, a1 + 0.07, K.y0 - 0.16, K.y0, 0, K.out, { top: false, under: true });          // the foot
       // above the parapet its wall-side end shows from behind the building: closed
-      new Face(s, x0 + a1 + 0.07, z1, -1, 0).rect('wall', WHITE, 0, K.thick + 0.14, T.corner - 0.4, K.y1 + 0.16);
+      new Face(s, x0 + a1 + 0.07, z1, -1, 0).rect('wall', WHITE, 0, K.thick + 0.14, SCHEFLLER.deck, K.y1 + 0.16);   // (from the deck's floor up: its glass rail shows it)
     }
     [...'SCHEFLLER'].forEach((ch, i) => {
       const y = K.y1 - 0.2 - (i + 1) * cell + (cell - L.h) / 2;

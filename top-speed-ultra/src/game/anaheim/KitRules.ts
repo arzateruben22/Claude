@@ -25,12 +25,29 @@ export const CLEAR = 0.5, PEOPLE_CLEAR = 0.6, KERB_CLEAR = 1.5, HIGH = 5.5;
 const R0 = 0, R1 = 1, R2 = 2;
 const h01 = (n:number) => (mix(n) % 10007) / 10007;
 
+let nearest:ReturnType<StreetGraph['near']>[number] | null = null;
+// The last answers, by the exact point: a wall's pieces stand floor over floor on the same spot of the ground. (The streets'
+// widths are settled when the graph is built; another graph starts afresh.)
+const ASKED = 512, askX = new Float64Array(ASKED).fill(NaN), askZ = new Float64Array(ASKED), told = new Float64Array(ASKED);
+let askedOf:StreetGraph | null = null;
 /** how far (m) a point is from the nearest link's paved width (negative: on it) */
 export function pavedGap(g:StreetGraph, x:number, z:number) {
-  let best = Infinity;
-  for (const r of g.near(x, z)) best = Math.min(best, r.gap(x, z, true));
+  if (askedOf !== g) { askedOf = g; askX.fill(NaN); nearest = null; }
+  const slot = (Math.imul(Math.round(x * 64), 73856093) ^ Math.imul(Math.round(z * 64), 19349663)) >>> 23;
+  if (askX[slot] === x && askZ[slot] === z) return told[slot];
+  // (the street that was nearest last time first: the next question is nearly always a step along the same wall, and most of
+  // the tile's other streets then need no exact measure. The answer is the same one)
+  const near = g.near(x, z), first = nearest && near.includes(nearest) ? nearest : null;
+  let best = first ? first.gap(x, z, true) : Infinity;
+  for (const r of near) if (r !== first && !r.farther(x, z, best)) { const m = r.gap(x, z, true); if (m < best) { best = m; nearest = r; } }
   if (g.onReturn(x, z, 0)) best = Math.min(best, -1);
+  askX[slot] = x; askZ[slot] = z; told[slot] = best;
   return best;
+}
+/** whether a point is within `limit` (m) of a paved width: `pavedGap(...) < limit`, without measuring the streets surely farther */
+export function onPaved(g:StreetGraph, x:number, z:number, limit:number) {
+  for (const r of g.near(x, z)) if (!r.farther(x, z, limit) && r.gap(x, z, true) < limit) return true;
+  return limit > -1 && !!g.onReturn(x, z, 0);
 }
 const lotList = (g:StreetGraph, x:number, z:number) => {
   const out:number[][] = [], i0 = Math.floor(x / TILE), j0 = Math.floor(z / TILE);
@@ -67,27 +84,28 @@ export interface Face {
 }
 // the face's frame: u along the face (nz, -nx), out along the normal
 const P = { x: 0, z: 0 };
-function at(f:Face, u:number, out:number) { P.x = f.cx + f.nz * u + f.nx * out; P.z = f.cz - f.nx * u + f.nz * out; return P; }
+export function at(f:Face, u:number, out:number) { P.x = f.cx + f.nz * u + f.nx * out; P.z = f.cz - f.nx * u + f.nz * out; return P; }
 /** a piece on the face: u along it, y its foot, out its back's distance from the wall, w h d its size */
-function piece(b:Batch, g:StreetGraph, f:Face, ring:number, u:number, y:number, out:number, w:number, h:number, d:number,
+export function piece(b:Batch, g:StreetGraph | null, f:Face, ring:number, u:number, y:number, out:number, w:number, h:number, d:number,
                colour:number, kind:number, emit = 0, rim = 0) {
   // anything low that would come within 0.5 m of a paved width is not placed (the wall's own face is the limit)
-  if (y < HIGH) {
+  // (g null: the whole face is known to stand clear of every road and venue: Frontage's walls)
+  if (g && y < HIGH) {
     // (review repair: all four corners, the wall side too: a side wall can stand within a paved width's reach)
     for (const s of [-1, 1]) for (const o of [out, out + d]) {
       const p = at(f, u + s * w / 2, o);
-      if (pavedGap(g, p.x, p.z) < CLEAR) return false;
+      if (onPaved(g, p.x, p.z, CLEAR)) return false;
     }
   }
   const c = at(f, u, out + d / 2);
-  if (venueNear(c.x, c.z, 1)) return false;
+  if (g && venueNear(c.x, c.z, 1)) return false;
   b.kit.put(F_BLOCK, ring, c.x, y + h / 2, c.z, w, h, d, Math.atan2(f.nx, f.nz), colour, kind, emit, f.seed + Math.round(u * 7), rim);
   return true;
 }
 /** whether a sign standing straight out from the wall at u, reaching `out`, keeps 0.5 m off every paved width (its
  * tip, both sides of its `w`-wide edge) */
-function clearOut(g:StreetGraph, f:Face, u:number, out:number, w:number) {
-  for (const s of [-1, 1]) { const p = at(f, u + s * w, out); if (pavedGap(g, p.x, p.z) < CLEAR) return false; }
+export function clearOut(g:StreetGraph | null, f:Face, u:number, out:number, w:number) {
+  if (g) for (const s of [-1, 1]) { const p = at(f, u + s * w, out); if (onPaved(g, p.x, p.z, CLEAR)) return false; }
   return true;
 }
 /** the setback: how far the face stands from the nearest paved width, measured straight out from u */
@@ -213,7 +231,7 @@ export function kitFace(b:Batch, g:StreetGraph, f:Face) {
   // wall at every storey that the reference's streets are full of. Our own coloured panels: no lettering, no brand.
   if (f.main && !f.house && f.height >= 7 && f.half >= 3 && hash % 4 !== 3) {   // (review repair: 3 faces in 4, was 1 in 2)
     const side = (hash >>> 11) & 1 ? 1 : -1, u = side * (f.half - 0.75), yaw = Math.atan2(f.nz, -f.nx);
-    const tubes = [0xff2bd6, 0x00e5ff, 0xffa733, 0x9a4dff, 0x5cf2d0, 0xff3044];
+    const tubes = [0xff2bd6, 0x00e5ff, 0xffa733, 0x9a4dff, 0x1cecb8, 0xff3044];
     const n = Math.min(4, Math.max(2, Math.floor((f.height - 4) / Math.max(2.6, f.step))));
     for (let k = 0; k < n; k++) {
       const y = 4.4 + k * Math.max(2.6, f.step), h = Math.min(2.1, Math.max(2.6, f.step) - 0.5);
@@ -265,7 +283,7 @@ export function kitFace(b:Batch, g:StreetGraph, f:Face) {
 export function bladeHousing(b:Batch, g:StreetGraph, s:NeonSign, nx:number, nz:number) {
   // (a blade low over a narrow walk keeps its flat sign: the housing would come within 0.5 m of the paved width)
   if (venueNear(s.x, s.z, 2)) return;
-  if (s.y - s.t / 2 < HIGH && pavedGap(g, s.x + nx * (s.w / 2 + 0.1), s.z + nz * (s.w / 2 + 0.1)) < CLEAR) return;
+  if (s.y - s.t / 2 < HIGH && onPaved(g, s.x + nx * (s.w / 2 + 0.1), s.z + nz * (s.w / 2 + 0.1), CLEAR)) return;
   s.d = 0.3;
   const yaw = s.h;
   b.kit.put(F_BLOCK, R0, s.x, s.y, s.z, s.w + 0.14, s.t + 0.14, 0.28, yaw, METAL, K.HOUSING, 1, 0, pack565(artOf(s.cell).colour));
@@ -281,7 +299,7 @@ export function roofScaffold(b:Batch, x:number, z:number, nx:number, nz:number, 
 }
 
 // -------------------------------------------------------------------------------------------------- street life
-const CORR = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/;
+export const CORR = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/;
 // where the night is busiest: the plaza (Harbor and Katella), Lincoln's canyon, the ballpark's approaches
 const busy = (x:number, z:number) => Math.hypot(x + 7900, z + 9450) < 700 || (z < -12500 && z > -13200 && x > -8700 && x < -7200) || Math.hypot(x + 5100, z + 8800) < 650;
 const FIX:Record<number, number[]> = fixtures as Record<number, number[]>;
@@ -299,12 +317,12 @@ function nearFixture(x:number, z:number) {
 }
 /** whether a person can stand at (x, z): off every paved width, off buildings, fixtures, driveways and the venues */
 export function standable(g:StreetGraph, x:number, z:number) {
-  return pavedGap(g, x, z) >= PEOPLE_CLEAR && !inBuilding(g, x, z, 0.35) && !nearFixture(x, z) && !drivewayAt(x, z, 0.4) && !venueNear(x, z, 6);
+  return !onPaved(g, x, z, PEOPLE_CLEAR) && !inBuilding(g, x, z, 0.35) && !nearFixture(x, z) && !drivewayAt(x, z, 0.4) && !venueNear(x, z, 6);
 }
 // The same test with the tile's neighbourhood gathered once (the lots' rectangles and outlines, the fixtures): the walk
 // lines are tested every metre, so this is the tile build's hot loop.
-interface Ctx { lots:{ x:number; z:number; c:number; s:number; hw:number; hd:number; r:number; o:number[] | null }[]; fix:number[] }
-function tileCtx(g:StreetGraph, id:number):Ctx {
+export interface Ctx { lots:{ x:number; z:number; c:number; s:number; hw:number; hd:number; r:number; o:number[] | null }[]; fix:number[] }
+export function tileCtx(g:StreetGraph, id:number):Ctx {
   const j = Math.round(id / 1000), i = id - 1000 * j, lots:Ctx['lots'] = [], fix:number[] = [];
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
     for (const l of g.lots.get(i + a + 1000 * (j + b)) ?? []) {
@@ -319,8 +337,8 @@ function tileCtx(g:StreetGraph, id:number):Ctx {
   return { lots, fix };
 }
 const CTX = new WeakMap<Batch, Ctx>();
-const ctxOf = (b:Batch, g:StreetGraph, id:number) => { let c = CTX.get(b); if (!c) CTX.set(b, c = tileCtx(g, id)); return c; };
-function standHere(ctx:Ctx, g:StreetGraph, x:number, z:number) {
+export const ctxOf = (b:Batch, g:StreetGraph, id:number) => { let c = CTX.get(b); if (!c) CTX.set(b, c = tileCtx(g, id)); return c; };
+export function standHere(ctx:Ctx, g:StreetGraph, x:number, z:number) {
   for (let n = 0; n < ctx.fix.length; n += 3) if (Math.abs(ctx.fix[n] - x) < ctx.fix[n + 2] && Math.abs(ctx.fix[n + 1] - z) < ctx.fix[n + 2] && Math.hypot(ctx.fix[n] - x, ctx.fix[n + 1] - z) < ctx.fix[n + 2]) return false;
   for (const l of ctx.lots) {
     const dx = x - l.x, dz = z - l.z;
@@ -339,7 +357,7 @@ function standHere(ctx:Ctx, g:StreetGraph, x:number, z:number) {
   // (review repair) people keep 1.5 m off the paved width (the kerb), not 0.6: on Retro by night the walk and the
   // asphalt share one dark tone, and a person by the kerb read as standing in the road. (A lift of Retro's sidewalk
   // tone was tried: the posterizer turned it into a pale band across the walk and the parking lane.)
-  return !venueNear(x, z, 6) && pavedGap(g, x, z) >= KERB_CLEAR && !drivewayAt(x, z, 0.4);
+  return !venueNear(x, z, 6) && !onPaved(g, x, z, KERB_CLEAR) && !drivewayAt(x, z, 0.4);
 }
 // (pass 4, step 1) What lights a person or a tree after dark: the nearest signs and the nearest lamp, kept with the record
 // as places, not as one colour for the whole body, so the shader can light the side that faces each, and light it less
@@ -448,7 +466,7 @@ function walkers(b:Batch, g:StreetGraph, ctx:Ctx, road:Link, side:number, s0:num
   return n;
 }
 /** how far (m) a place is from the nearest building of its neighbourhood (0: inside one) */
-function wallGap(ctx:Ctx, x:number, z:number) {
+export function wallGap(ctx:Ctx, x:number, z:number) {
   let best = Infinity;
   for (const l of ctx.lots) {
     const dx = x - l.x, dz = z - l.z;
@@ -530,7 +548,7 @@ function parked(b:Batch, g:StreetGraph, id:number) {
     if (venueNear(x, z, 10)) continue;
     // a lot lamp at the back line
     const lx = x + 3.1 * u, lz = z - 3.1 * v;
-    if (pavedGap(g, lx, lz) >= CLEAR) {
+    if (!onPaved(g, lx, lz, CLEAR)) {
       b.kit.put(F_BLOCK, R1, lx, 3.4, lz, 0.16, 6.8, 0.16, 0, 0x4a5258, K.LAMPMAST);
       b.kit.put(F_BLOCK, R1, lx - 0.6 * u, 6.75, lz + 0.6 * v, 1.3, 0.16, 0.4, Math.atan2(u, -v) + Math.PI / 2, 0x3a4046, K.LAMPHEAD, 1);
     }
@@ -542,7 +560,7 @@ function parked(b:Batch, g:StreetGraph, id:number) {
       let ok = true;
       for (const [du, dv] of [[2.3, 1], [2.3, -1], [-2.3, 1], [-2.3, -1]]) {
         const px = cx + du * u + dv * v, pz = cz - du * v + dv * u;
-        if (pavedGap(g, px, pz) < CLEAR || inBuilding(g, px, pz, 0)) ok = false;
+        if (onPaved(g, px, pz, CLEAR) || inBuilding(g, px, pz, 0)) ok = false;
       }
       if (!ok) continue;
       const suv = (m >>> 5) % 4 === 0, sx = suv ? 1.06 : 0.98, sy = suv ? 1.2 : 1, sz = suv ? 1.04 : 1;

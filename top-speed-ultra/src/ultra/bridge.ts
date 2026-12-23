@@ -28,3 +28,10 @@ export function ultraSlot(slot:string) {
 const previews=new Set<(id:string)=>void>();
 export function watchUltraPreview(fn:(id:string)=>void) { previews.add(fn); return ()=>{ previews.delete(fn); }; }
 export function previewUltra(id:string) { for(const fn of previews) fn(id); }
+// What driving can still find today (rules.ts FOUND: gems on the road, and on a ride of the loop track) and the wallet it goes
+// into, so a claim made in one wallet is never written into another. Read when a line of gems is laid, never per frame.
+// Nothing with no wallet to write to: the game then lays silver ones, which pay cash.
+export type FindsLeft={road:number;ride:number;wallet:string};
+let finds:(()=>FindsLeft)|undefined;
+export function installFinds(read:()=>FindsLeft){finds=read;}
+export function findsLeft():FindsLeft{return finds?.()??{road:0,ride:0,wallet:''};}

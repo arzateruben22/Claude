@@ -78,7 +78,7 @@ export function outlineOf(lot:number[]) {
   if (!o) { o = []; for (let i=7;i<row.length;i+=2) o.push((row[0]+row[i])/10,(row[1]+row[i+1])/10); outlines.set(k,o); }
   return o;
 }
-export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []) {
+export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = [],grown = false) {
   const row=plans.get(key(lot[0],lot[1]));
   if (!row) return false;
   const [x,z,H,look,F,roof,front]=row, p:Vector2[]=[];
@@ -157,7 +157,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     if (shop && (main || corner)) storefront(signs,cx,cz,dz,-dx,span,Math.min(h,step+.85),seed+i);
     // Hotels' names on their roofs, other low and mid roofs now and then; a holographic panel or (on the tallest)
     // the game's own billboard on the edge after the front. A shop's blade sign stays under a roof sign.
-    const roofSign = main && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1));
+    const roofSign = main && !grown && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1));
     const before=b.neon.length;
     if (shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h,half,
       fascia(span,Math.min(h,step+.85)),roofSign ? top+0.05 : Infinity);

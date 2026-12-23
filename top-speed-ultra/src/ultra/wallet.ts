@@ -4,8 +4,9 @@ import {current,ageState,answerAge} from '../store/account';
 import {onStoreChange,shortId,load} from '../store/bus';
 import {CONFIG} from '../store/config';
 import {IOS_APP} from '../platform';
-import {LOCAL_ULTRA,installUltra,refreshUltra,hasUltra} from './bridge';
-import {ITEMS,TEMPESTA,fresh,reconcile,transact,calendar,clubActive,type Activity,type Context,type Intent,type Ledger} from './rules';
+import {LOCAL_ULTRA,installFinds,installUltra,refreshUltra,hasUltra} from './bridge';
+import {ITEMS,TEMPESTA,fresh,reconcile,transact,calendar,clubActive,foundLeft,type Activity,type Context,type Intent,type Ledger} from './rules';
+import type {FindClaim} from './events';
 import {legacyTempesta,PROGRESS_KEY} from '../game/progress';
 import {authority} from './authority';
 import {granted} from '../game/owed';
@@ -52,11 +53,20 @@ function readLocal(k:string){
 }
 function publish(next:Ledger){value=next;granted(next.history);refreshUltra();}
 function errorText(e:unknown){return e instanceof Error?e.message:'Wallet unavailable. Try again.';}
+// What driving earns. It may land while a wallet still loads, and a clock set back never opens a day that is already past.
+const played=(i:Intent)=>i.type==='event'||i.type==='found';
+// The wallet that driving earns into: the one on screen or, with a cloud wallet selected, the device's own (cloud.ts
+// localGoal: play can't enter a server wallet without a trusted run reporter). Null where a find could not be written.
+const deviceKey=()=>LOCAL_ULTRA+(current()?.userId?'.'+current()!.userId:'');
+function earning():Ledger|null{
+  if(CONFIG.live||pending||fault)return null;
+  try{return authority()?readLocal(deviceKey()):value;}catch{return null;}
+}
 let tail=Promise.resolve();
 export function submit(intent:Intent,confirmedRevision?:number,id=shortId(20),consent?:{parentApproved:boolean;agreed:boolean}):Promise<void>{
   const epoch=generation;
   const task=tail.then(async()=>{
-    if(pending&&intent.type==='event')await loaded;
+    if(pending&&played(intent))await loaded;
     if(epoch!==generation||partition!==key())throw new Error('Account changed. Review again.');
     if(pending||fault)throw new Error(walletStatus());
     const remote=authority();
@@ -70,7 +80,7 @@ export function submit(intent:Intent,confirmedRevision?:number,id=shortId(20),co
       const action={...intent,id,revision:latest.revision};
       if(!remote && CONFIG.live)throw new Error('The test wallet is unavailable in a live build.');
       const ctx=context();
-      if(!remote&&action.type==='event')ctx.now=Math.max(ctx.now,latest.clock);
+      if(!remote&&played(action))ctx.now=Math.max(ctx.now,latest.clock);
       const next=remote?await remote.submit(action,consent):transact(latest,action,ctx);
       if(epoch!==generation)return;
       if(!remote && next!==latest)localStorage.setItem(partition,JSON.stringify(next));
@@ -133,6 +143,11 @@ function keepTempesta(s:Ledger):Ledger{
 }
 export function startWallet(){
   installUltra(()=>({...value,account:identity()}));
+  installFinds(()=>{
+    const s=earning();
+    const left=s?foundLeft(s,{now:Math.max(Date.now(),s.clock),off:context().off}):{road:0,ride:0};
+    return {...left,wallet:deviceKey()};
+  });
   void reloadWallet();
   onStoreChange(()=>{if(key()!==partition)void reloadWallet();});
   window.addEventListener('ocu:authority',reloadWallet);
@@ -153,5 +168,19 @@ export function startWallet(){
   window.addEventListener('ocu:activity',e=>{
     const {event,key}= (e as CustomEvent<{event:Activity;key:string}>).detail;
     void submit({type:'event',event},undefined,key).catch(()=>{ /* Never interrupt a drive. */ });
+  });
+  window.addEventListener('ocu:found',e=>{
+    const {claim:{id,from,gems,wallet:to},done}=(e as CustomEvent<{claim:FindClaim;done:(paid:number|null)=>void}>).detail;
+    // The receipt says what was taken: all of it, what the day had room for, or (no receipt) nothing. A claim from another
+    // wallet waits for that one, before the write and after it: it can never be paid in two.
+    // Another tab writing at the same moment reloads this one's wallet and turns the write away: ask again, under the same id.
+    const ask=(again:number):Promise<void>|void=>{
+      if(to!==deviceKey())return done(null);
+      return submit({type:'found',from,gems},undefined,id).then(()=>{
+        const s=to===deviceKey()?earning():null;
+        done(s?s.history.find(h=>h.id===id)?.gems??0:null);
+      },()=>again?loaded.then(()=>ask(again-1)):done(null));
+    };
+    void ask(3);
   });
 }

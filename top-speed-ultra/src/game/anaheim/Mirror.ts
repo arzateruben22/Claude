@@ -7,12 +7,24 @@
 import * as THREE from 'three';
 
 export const MIRROR_LAYER = 5;
+// (pass 4, step 2) While the mirror draws, the things in it write their height above the road into the target's alpha
+// (1 + metres; 0 is open sky), so the road can keep a reflection sharp at its object's foot and let it go soft with height.
+// One switch and the district's ground plane in the mirror camera's own view space, shared by every material in it.
+export const MIRROR_PASS = { value: 0 };
+export const MIRROR_PLANE = { value: new THREE.Vector4(0, 1, 0, 0) };
+export const MIRROR_PARS = 'uniform float urbanMirrorPass; uniform vec4 urbanMirrorPlane;\n';
+/** after a Lambert material's opaque_fragment (vViewPosition is minus the view-space place) */
+export const MIRROR_OUT = '\n if (urbanMirrorPass > 0.5) gl_FragColor.a = 1. + clamp(dot(vec4(-vViewPosition, 1.), urbanMirrorPlane), 0., 200.);\n';
+export const mirrorUniforms = (sh:{ uniforms:Record<string, THREE.IUniform> }) => { sh.uniforms.urbanMirrorPass = MIRROR_PASS; sh.uniforms.urbanMirrorPlane = MIRROR_PLANE; };
 
 export class Mirror {
   target: THREE.WebGLRenderTarget | null = null;
   readonly tex = { value: null as THREE.Texture | null };
   readonly matrix = { value: new THREE.Matrix4() };   // world position -> the target's uv (xy / w)
   readonly on = { value: 0 };
+  /** how far up the image one radian of tilt moves (the view's own scale: it follows the field of view) */
+  readonly span = { value: 1 };
+  private readonly plane4 = new THREE.Plane();
   calls = 0; tris = 0;
   private readonly cam = new THREE.PerspectiveCamera();
   private readonly plane = new THREE.Plane();
@@ -47,7 +59,11 @@ export class Mirror {
   /** Draw the mirror for this frame's camera. `district` is the district group's world matrix (its ground is y = 0). */
   render(r:THREE.WebGLRenderer, scene:THREE.Scene, camera:THREE.PerspectiveCamera, district:THREE.Matrix4, phone = false) {
     this.fit(r, phone);
-    const n = this.n.setFromMatrixColumn(district, 1).normalize(), o = this.o.setFromMatrixPosition(district);
+    // (pass 4, step 2) the ground's own normal: the district's matrix leans its ground by a shear, so the matrix's up axis
+    // still points straight up and is NOT the ground's normal. Taken for it, the mirror lay level through the district's
+    // origin, metres under the road out here: every reflection was shifted off its object's foot and ended a few metres
+    // short of the car.
+    const n = this.n.setFromMatrixColumn(district, 2).cross(this.t.setFromMatrixColumn(district, 0)).normalize(), o = this.o.setFromMatrixPosition(district);
     this.plane.setFromNormalAndCoplanarPoint(n, o);
     const e = camera.matrixWorld.elements;
     const eye = this.p.setFromMatrixPosition(camera.matrixWorld);
@@ -64,6 +80,9 @@ export class Mirror {
     c.updateMatrixWorld(true);
     c.matrixWorldInverse.copy(c.matrixWorld).invert();
     this.matrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    this.span.value = 0.5 * camera.projectionMatrix.elements[5];
+    const q = this.plane4.copy(this.plane).applyMatrix4(c.matrixWorldInverse);
+    MIRROR_PLANE.value.set(q.normal.x, q.normal.y, q.normal.z, q.constant);
     const bg = scene.background, target = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, alpha = r.getClearAlpha();
     const calls = r.info.render.calls, tris = r.info.render.triangles;
     r.getClearColor(this.clear);
@@ -71,7 +90,10 @@ export class Mirror {
     r.setClearColor(0x000000, 0);
     r.setRenderTarget(this.target);
     r.clear(true, true, false);
-    r.render(scene, c);
+    // (nothing in the pass may read the picture it is drawing)
+    const tex = this.tex.value;
+    this.tex.value = null; MIRROR_PASS.value = 1;
+    try { r.render(scene, c); } finally { MIRROR_PASS.value = 0; this.tex.value = tex; }
     r.setRenderTarget(target);
     r.setClearColor(this.clear, alpha);
     scene.background = bg; r.shadowMap.autoUpdate = auto;

@@ -1,3 +1,4 @@
+import { FIRST, frontKey, grow, growth, inWall, STEP } from './Frontage';
 import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
@@ -49,7 +50,8 @@ export function lotClear(g:StreetGraph,data:number[]) {
 }
 // `shops`: an outer street's own frontage, where a low building is a row of lit shops, not a warehouse
 function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops = false) {
-  if (footprint(b,g,data,signs)) return;
+  const tallOutline=growth(g,data,true);
+  if (footprint(b,g,data,signs,!!tallOutline)) { grow(b,g,data,tallOutline); return; }
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
   const c = Math.cos(angle), s = Math.sin(angle);
@@ -86,6 +88,8 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops 
   // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
   const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
   b.pad(x,z,w+3,d+3,angle,0x656457);
+  const up=plain ? null : growth(g,data,false);
+  grow(b,g,data,up);
   // Separate the membrane from the stucco and put the raised mechanical
   // housing just behind the parapet. Its four sides share the wall basis.
   const roof=height+0.18, hvac=w*d>650;
@@ -110,7 +114,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops 
   // A crown on the tall roofs (14 m and up); a big board (the game's own brands) on the tallest walls, a
   // holographic panel on some mid-height ones, a neon sign on some low roofs.
   const fx=(front<2 ? 1 : -1)*(front%2 ? c : s), fz=(front<2 ? 1 : -1)*(front%2 ? -s : c);
-  if (H>=140 && !plain) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
+  if (H>=140 && !plain && !up) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
   const boardFace = !plain && (H>=160 || (H>=90 && cy.hash%2===0)) ? (front+1+2*(cy.hash%2))%4 : -1;
   const near = nearest < (30+Math.max(w,d)/2)**2;
   // Every building near a street gets at least the parapet's light bar (in its second colour when it has no tubes).
@@ -151,7 +155,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops 
       neonSign(b.neon,b.glints,cx+nx*0.14,cz+nz*0.14,Math.atan2(nx,nz),height-t/2-(holo ? 1.6 : 0.9),sw,t,
         boardFor(cy,holo),false,cy.phase,near,3);
     }
-    const roofSign = main && !plain && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1);
+    const roofSign = main && !plain && !up && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1);
     // A holographic panel high on the street face (below) takes one end; the blade sign takes the other.
     const holoPanel = main && near && !plain && height>=8.5 && half>=4 && boardFace!==j && (tall || (cy.hash>>>12)%3!==0);
     const holoSide = cy.hash&2 ? 1 : -1;
@@ -380,21 +384,27 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
     if (drivewayAt(q.x,q.z,3.2)) return;
     length=4;
   }
-  b.box(q.x,0.07,q.z,2.2,0.32,length,q.h,0xafa28e);
-  b.skin=4;
-  b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
-  b.skin=0;
-  // (by day: two rows of shrubs break the hedge's box, the even beds in flower)
-  for (let i=0,m=Math.floor(length/1.7);i<m;i++) {
-    const u=(i%2 ? 0.5 : -0.5)*(0.8+0.3*Math.sin(i*2.3+n)), v=(i+0.5-m/2)*1.7, sn=Math.sin(q.h), cs=Math.cos(q.h);
-    b.plants.push(SHRUB,q.x+cs*u+sn*v,0.42,q.z-sn*u+cs*v,1.35+0.3*Math.sin(i*1.7+n),bloomSeed(n%2===0,n*3+i));
+  // (neon pass 4, step 3) a slot lined with fronts (Frontage.ts) has them in place of its bed; its tree stands as before
+  const front=b.fronts?.get(frontKey(road.id,side,Math.round((s-FIRST)/STEP)));
+  if (!front) {
+    b.box(q.x,0.07,q.z,2.2,0.32,length,q.h,0xafa28e);
+    b.skin=4;
+    b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
+    b.skin=0;
+    // (by day: two rows of shrubs break the hedge's box, the even beds in flower)
+    for (let i=0,m=Math.floor(length/1.7);i<m;i++) {
+      const u=(i%2 ? 0.5 : -0.5)*(0.8+0.3*Math.sin(i*2.3+n)), v=(i+0.5-m/2)*1.7, sn=Math.sin(q.h), cs=Math.cos(q.h);
+      b.plants.push(SHRUB,q.x+cs*u+sn*v,0.42,q.z-sn*u+cs*v,1.35+0.3*Math.sin(i*1.7+n),bloomSeed(n%2===0,n*3+i));
+    }
   }
+  // (the canyon) a wall 4 to 12 storeys high stands where its crown would be: the palms at the kerb stay
   if (n%2===0) return;
   const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;
   if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) return;
   // (no crown at the height of The Schefller's name between the lanes and the sign: plan.ts SIGN_VIEW)
   if (inSignView(pt.x-LOT57.x,pt.z-LOT57.z)) return;
   shadeTree(b,pt.x,pt.z,h,n);
+  if (front && inWall(front,pt.x,pt.z)) b.trees.pop();   // (its place is inside the wall: left out)
 }
 
 // Every mapped footprint has a half-diagonal under 125 m. A 160 m tile
@@ -536,10 +546,11 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       b.quad(0x687245,...at(-0.8,-3.95),...at(-0.8,3.95),...at(0.8,3.95),...at(0.8,-3.95));
       b.skin=1;
       for(let j=0;j<5;j++) { const [px,,pz]=at(0.3*Math.sin(j*2.1+s),-3.1+1.55*j); b.plants.push(SHRUB,px,0.13,pz,0.85+0.25*Math.sin(j*1.3+s),bloomSeed(Math.floor(s/8)%3===0,Math.floor(s/8)*12+j)); }
-      for(const offset of [-2,1.8]) for(let j=0;j<4;j++){
-        const angle=j*2.4+s, dx=0.66*Math.cos(angle), dz=0.66*Math.sin(angle);
-        b.triangle(j%2 ? 0x829540 : 0x405732,...at(-dz*0.45,offset+dx*0.45),
-          ...at(dz*0.45,offset-dx*0.45),...at(dx,offset+dz,0.5+0.18*Math.sin(angle+offset)));
+      // (Retro: two low mounds of leaves on the same eight triangles, one bed in three in flower; they were loose spikes)
+      const bloom=Math.floor(s/8)%3===0, tint=Math.floor(s/24)%2 ? 0xd9629a : 0xe59a3c;
+      for(const offset of [-2,1.9]) {
+        const top=at(0.12*Math.sin(offset+s),offset+0.3*Math.sin(s),0.66+0.10*Math.sin(offset*3+s)), ring=[at(-0.76,offset-1.75),at(0.76,offset-1.75),at(0.76,offset+1.75),at(-0.76,offset+1.75)];
+        for(let j=0;j<4;j++) b.triangle(bloom&&j%2 ? tint : [0x5d8a3f,0x79a048,0x4c7636,0x6b963f][j],...ring[j] as [number,number,number],...ring[(j+1)%4] as [number,number,number],...top as [number,number,number]);
       }
       b.skin=0;
     }

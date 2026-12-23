@@ -19,6 +19,7 @@ import { Planting, releaseDay } from './Planting';
 import { towerSigns, type TowerSet } from './TowerSigns';
 import { Kit, type TileKit } from './Kit';
 import { Trees, TREE_STEP } from './Trees';
+import { Shine, shineOf, LAMPS, type TileShine } from './Shine';
 
 import entrances from '../../data/anaheim/drive-entrances.json';
 import exits from '../../data/anaheim/drive-exits.json';
@@ -120,7 +121,9 @@ export class District {
       this.group.add(this.planting.group);
       // the wet street's mirror holds the lights: the signs and the skyline
       this.mirror = new Mirror();
-      this.look.mirror = this.mirror.tex; this.look.mirrorM = this.mirror.matrix; this.look.mirrorOn = this.mirror.on;
+      this.look.mirror = this.mirror.tex; this.look.mirrorM = this.mirror.matrix; this.look.mirrorOn = this.mirror.on; this.look.mirrorSpan = this.mirror.span;
+      // (pass 4, step 2) the tiles' own lit fronts, lamps and dark shapes in it, one draw
+      this.shine = new Shine(this.look, this.night); this.shine.clipFrom = this.neon?.clipFrom ?? null; this.group.add(this.shine.mesh);
       // (repair, 2026-12-21: not the far ring. The mirror draws lights only, nothing that hides them, so the ring's
       // skyline showed in the road as upside-down blocks under buildings that hide the ring itself; the road takes the
       // far city's glow from the haze term instead. One draw call fewer.)
@@ -132,13 +135,14 @@ export class District {
       this.skyline.group.add(this.fx.mesh);
     }
     // Neon pass 3: the street kit, the people and the parked cars, four instanced families (Kit.ts), preallocated
-    this.kit = typeof document !== 'undefined' ? new Kit({ night:this.night, detail:this.detail, look:this.look }) : null;
+    this.kit = typeof document !== 'undefined' ? new Kit({ night:this.night, detail:this.detail, look:this.look, signs:{ value:this.neon?.atlas ?? null } }) : null;
     if (this.kit) { this.group.add(this.kit.group); this.kit.clipFrom = this.neon?.clipFrom ?? null; this.walkers.dress(this.kit); }
     // Neon pass 4: the shade trees, two instanced meshes (Trees.ts), preallocated
     this.trees = typeof document !== 'undefined' ? new Trees({ night:this.night, look:this.look }) : null;
     if (this.trees) { this.group.add(this.trees.group); this.trees.clipFrom = this.neon?.clipFrom ?? null; }
   }
   readonly kit: Kit | null;
+  shine: Shine | null = null;
   readonly trees: Trees | null;
   // which tiles' kit is in the families' buffers: the window's centre, the look and the tiles in view
   private kitKey = '';
@@ -158,14 +162,14 @@ export class District {
    * hop: the list is reused, the buffers are the constructor's. The trees and the people are sorted by their distance from
    * the eye (the close trees, the people who throw a shadow), so they are copied again every few metres too.
    */
-  kitView(camera:THREE.Camera) {
+  kitView(camera:THREE.Camera, cars:readonly TrafficCar[] = []) {
     const kit = this.kit;
     if (!kit) return;
     camera.updateMatrixWorld();
     this.kitClip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(this.group.matrix);
     this.kitPlanes.setFromProjectionMatrix(this.kitClip);
     let sig = (this.detail.value ? 'u' : 'r') + (this.cx + 1000 * this.cz) + ':';
-    this.kitList.length = 0; this.treeList.length = 0;
+    this.kitList.length = 0; this.treeList.length = 0; this.seen.length = 0;
     for (const [id, m] of this.active) {
       const k = m.userData.kit as TileKit | undefined;
       if (!k) continue;
@@ -174,25 +178,68 @@ export class District {
       for (const box of boxes) if (this.kitPlanes.intersectsBox(this.kitBox.copy(box).expandByScalar(3))) { seen = true; break; }
       if (!seen) continue;
       sig += id + ',';
-      this.kitList.push([id, k]); this.treeList.push(m.userData.trees as Float32Array);
+      this.kitList.push([id, k]); this.treeList.push(m.userData.trees as Float32Array); this.seen.push(m);
     }
     const e = this.eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.eyeInv.copy(this.group.matrix).invert()), ultra = this.detail.value;
     // the sun's shadow on the pavement from the near people and trees: Ultra, by day
     const day = ultra && this.night.value < 0.6;
     kit.crowdShadows = day; if (this.trees) { this.trees.shadows = day; this.trees.look(e.x, e.z); }
+    this.reflect(sig, e, cars);
     const changed = sig !== this.kitKey || this.kitDirty;
     if (!changed && Math.hypot(e.x - this.sortX, e.z - this.sortZ) < TREE_STEP) return;
     this.sortX = e.x; this.sortZ = e.z;
     const cx = this.cx, cz = this.cz, inner = (id:number) => { const j = Math.round(id / 1000), i = id - j * 1000; return Math.abs(i - cx) <= 1 && Math.abs(j - cz) <= 1; };
     this.trees?.place(this.treeList, e.x, e.z, ultra);
-    if (changed) { this.kitKey = sig; this.kitDirty = false; kit.compact(this.kitList, inner, ultra); }
+    // (Retro draws the pieces that look largest from the eye: chosen again every 12 m)
+    if (changed || (!ultra && Math.hypot(e.x - this.kitX, e.z - this.kitZ) > 12)) { this.kitKey = sig; this.kitDirty = false; this.kitX = e.x; this.kitZ = e.z; kit.compact(this.kitList, inner, ultra, e.x, e.z); }
     kit.people(this.kitList, inner, ultra, e.x, e.z);
   }
+  private kitX = 0;
+  private kitZ = 0;
+  private readonly seen:THREE.Mesh[] = [];
+  private readonly shineList:TileShine[] = [];
+  private shineKey = '';
+  /**
+   * (pass 4, step 2) What the wet street's mirror draws of the tiles in view (Shine.ts), only while there is a mirror and a
+   * wet night: at most two tiles' faces are read out of their geometry a frame; then the lamps: the signals' lit lenses
+   * and the lamps of the traffic within 110 m, each frame.
+   */
+  private reflect(sig:string, e:THREE.Vector3, cars:readonly TrafficCar[]) {
+    const S = this.shine;
+    if (!S || !this.detail.value && !this.mirror?.target || this.look.dusk.value < 0.02) return;
+    let made = 0, all = true;
+    for (const m of this.seen) if (!m.userData.shine) { if (made++ < 2) m.userData.shine = shineOf(m.geometry); else all = false; }
+    const key = sig + (all ? '' : '~' + S.count + made);
+    if (key !== this.shineKey || made) {
+      this.shineKey = key; this.shineList.length = 0;
+      for (const m of this.seen) if (m.userData.shine) this.shineList.push(m.userData.shine as TileShine);
+      S.fill(this.shineList);
+    }
+    let n = 0;
+    const L = this.lights;
+    if (L) n = L.reflect(S, e.x, e.z, n);
+    for (const c of cars) {
+      if (n + 4 > LAMPS) break;
+      const dx = c.x - e.x, dz = c.z - e.z;
+      if (dx * dx + dz * dz > 12100) continue;
+      const fx = Math.sin(c.h), fz = Math.cos(c.h), front = dx * fx + dz * fz < 0, k = front ? 2.2 : -2.2, brake = c.acc < -0.9 || c.stopT > 0;
+      for (const side of [-0.62, 0.62]) {
+        const x = c.x + fx * k + fz * side, z = c.z + fz * k - fx * side;
+        if (front) S.lamp(n++, x, 0.68, z, fz * 0.17, -fx * 0.17, 0.1, 235, 240, 255); else S.lamp(n++, x, 0.8, z, fz * 0.24, -fx * 0.24, 0.07, brake ? 255 : 150, 14, 10);
+      }
+    }
+    const used = n;
+    for (; n < this.lampsLit; n++) S.lamp(n, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    if (used || this.lampsLit) S.lampsDone(Math.max(used, this.lampsLit));
+    this.lampsLit = used;
+  }
+  private lampsLit = 0;
   readonly skyline: Skyline | null;
   mirror: Mirror | null = null;
   planting: Planting | null = null;
   private planted = '';
   private wasDay = false;
+  private wasLeaf = false;
   fx: CityFx | null = null;
   private towerAt = NaN;
   private towerSet: TowerSet = { signs: [], glints: [] };
@@ -314,8 +361,9 @@ export class District {
     for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
     this.walkers.update(this.junctions,this.time,x,z,this.night.value,this.traffic.density,this.detail.value);
     const day = this.look.day.value > 0;
-    if (this.wasDay && !day) releaseDay();
-    this.wasDay = day;
+    const leaf = this.look.leaf.value > 0;
+    if (this.wasDay && !day || this.wasLeaf && !leaf) releaseDay(!leaf);
+    this.wasDay = day; this.wasLeaf = leaf;
     if (this.wanted.size === this.active.size) { this.plant(); this.lights?.animate(this.time); return; }
     for (const id of this.wanted) if (!this.active.has(id)) {
       const j = Math.round(id/1000), i = id - j*1000;
@@ -364,6 +412,6 @@ export class District {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
     this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
-    this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose(); this.mirror?.dispose(); this.fx?.dispose(); this.kit?.dispose(); this.trees?.dispose(); this.planting?.dispose();
+    this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose(); this.mirror?.dispose(); this.fx?.dispose(); this.kit?.dispose(); this.trees?.dispose(); this.planting?.dispose(); this.shine?.dispose();
   }
 }
