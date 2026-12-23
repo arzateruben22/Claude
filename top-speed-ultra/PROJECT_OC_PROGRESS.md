@@ -32,7 +32,7 @@ Two reviews attacked the online rooms. Every finding was right and is fixed. Eac
 - Load, Cloudflare's runtime on this machine: 128 passed. 222,508 messages, none refused, the room adds 1.2 ms at the median and 6.5 ms at the 95th percentile. Killed on purpose: all 127 seats kept, every driver back in 26 seconds.
 - **Three load runs failed first, all three through the test itself.** One drove along the new strips at openings as if they were roads. One had a stand-in account service that did not answer the new three-minute question. One wanted all 128 drivers present in the same second, while some are always between two drives; it now asks that each one has joined again. The server was not changed for any of them.
 - Small runtime check (32 players, crash, restart): passed. Two isolated clients: passed, 95th percentile error 1.4 cm.
-- `online-drive-pages`: passed, with the real Cops & Robbers round. `online-counts-page`: COUNTS_RESULT
+- `online-drive-pages`: passed, with the real Cops & Robbers round. `online-counts-page`: passed at 390 and 1440 px (run 7:03 PM PT).
 - Regression `boot,modes`: 55 of 55. `dist/artifact.html` 16,216,098 bytes, under the 16.78 MB limit.
 
 **Costs did not change.** Dollars a month, both services, with 8, 4 or 2 in a room:
