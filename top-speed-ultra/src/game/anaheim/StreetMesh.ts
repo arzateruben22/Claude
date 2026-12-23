@@ -899,7 +899,10 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             : pk < 0.76 ? vec3(0.56, 0.63, 0.51) : pk < 0.9 ? vec3(0.87, 0.86, 0.82) : vec3(0.66, 0.68, 0.71);
           float lum0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
           dayP *= clamp(0.62 + 0.9 * lum0, 0.62, 1.12);
-          diffuseColor.rgb = mix(diffuseColor.rgb, dayP, 0.62 * (1. - urbanDusk));
+          // (pass 4, step 4: Retro's own day, flat and full: teal, coral, cobalt, mustard, plum and ivory, side by side)
+          if (urbanRetro > 0.5) dayP = pk < 0.20 ? vec3(0.10, 0.46, 0.48) : pk < 0.38 ? vec3(0.80, 0.34, 0.24) : pk < 0.52 ? vec3(0.18, 0.28, 0.62)
+            : pk < 0.68 ? vec3(0.84, 0.58, 0.18) : pk < 0.80 ? vec3(0.48, 0.22, 0.48) : vec3(0.88, 0.84, 0.72);
+          diffuseColor.rgb = mix(diffuseColor.rgb, dayP, mix(0.62, 0.86, urbanRetro) * (1. - urbanDusk));
           vec2 tg = normalize(vec2(-wn.z, wn.x));
           float u = dot(cityPos.xz, tg), fu = max(fwidth(u), 1e-4), fv = max(fwidth(v), 1e-4);
           float fade = 1. - smoothstep(0.2, 0.8, max(fu, fv));
@@ -999,10 +1002,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       // Retro: after dark a tube is its own light, not a bright paint the night's flat ambient lifts to white.
       // (urbanRetro, not TOON: the tiles that stream in after the Retro style attached keep this material itself)
       if (urbanRetro > 0.5) diffuseColor.rgb *= 1. - 0.85 * tube * urbanDusk;`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-      reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen, urbanDay);
-      // wet asphalt throws a car's headlights forward, away from the driver: the grey fan ahead of the car was most of what
-      // made the road read pale. The paint on it still shines back.
-      if (urbanRetro < 0.5) reflectedLight.directDiffuse *= 1. - 0.68 * ground * (1. - grass) * nightWet * (1. - paintK);`)
+      reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen, urbanDay);`)
       .replace('#include <opaque_fragment>', `
       // Cool skylight separates silhouettes from the unlit stretches.
       // Preserve the paint and asphalt colour under the warm street lamps.
@@ -1033,12 +1033,19 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       if (urbanRetro > 0.5) {
         // Retro: a hard-edged sheen band; flat, saturated tubes (its tone map bleaches anything brighter to white).
         sheen = step(0.35, sheen) * 0.35 + step(0.7, sheen) * 0.25;
-        outgoingLight += tube * tubePaint * (0.05 + 0.5 * dusk) * min(1.3, 0.5 / max(luma, 0.2));
+        outgoingLight += tube * tubePaint * (0.22 + 0.33 * dusk) * min(1.3, 0.5 / max(luma, 0.2));
       } else {
-        outgoingLight += tube * tubePaint * (0.13 + 2.05 * dusk) * min(5., 0.62 / max(luma, 0.12));
+        outgoingLight += tube * tubePaint * (0.42 + 1.76 * dusk) * min(5., 0.62 / max(luma, 0.12));
       }
       outgoingLight = mix(outgoingLight, max(outgoingLight, tubePaint * 0.85), inside * (1. - urbanDusk));
-      outgoingLight += sheen * urbanSky * (1. - urbanDay * step(16., citySkin) * glass);
+      vec3 skyIn = urbanSky;
+      if (urbanRetro > 0.5 && glass > 0.5) {
+        // (pass 4, step 4) Retro's glass by day: the building's film, one flat colour and one step lighter up the wall
+        vec3 film = dayFilm(cHash(vec2(floor(citySkin + 0.5), 3.)), 0.35);
+        float gK = (1. - urbanDusk) * (0.30 + 0.16 * step(9., street.z) + 0.10 * step(0.5, fract((cityPos.x + cityPos.z + cityPos.y) * 0.045)));
+        outgoingLight = mix(outgoingLight, film * gK, 0.72 * (1. - urbanDusk)); skyIn *= film;
+      }
+      outgoingLight += sheen * skyIn * (1. - urbanDay * step(16., citySkin) * glass);
       outgoingLight += dayGlow * urbanDay;
       outgoingLight += wallGlow + roomGlow * (0.10 + 0.85 * max(urbanNight, 0.6 * urbanDusk));
       if (citySkin > 15.5) {
@@ -1152,11 +1159,15 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             // (repair) Retro: no pixel bars of the skyline. Soft vertical streaks in the sign colours, one in three
             // bearings lit, each its own length down the road, on the haze's glow, and ordered-dithered into Retro's
             // few levels (the dither, not a hard step, carries the falloff)
-            float col = ang * 150., cid = floor(col), cf = abs(fract(col) - 0.5) * 2.;
-            float lit = step(0.62, cHash(vec2(cid, 3.))), len = 0.10 + 0.45 * cHash(vec2(cid, 9.));
+            // (2026-12-22, beside the owner's reference: they were fat hard bars over a pale pool. Three times as narrow and
+            // brighter, cut into dashes by the water, on a dark road)
+            float wob = (cNoise(vec2(cityPos.x + cityPos.z, cityPos.z - cityPos.x) * 0.9) - 0.5) * 0.9;
+            float col = ang * 460. + wob, cid = floor(col), cf = abs(fract(col) - 0.5) * 2.;
+            float lit = step(0.70, cHash(vec2(cid, 3.))), len = 0.12 + 0.50 * cHash(vec2(cid, 9.));
+            lit *= smoothstep(0.34, 0.58, cNoise(vec2(cid * 7.3, length(rel) * 0.55 + cHash(vec2(cid, 2.)) * 40.)));
             vec3 sc = cAccent(cHash(vec2(cid, 5.)));
             float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
-            refl = sc * streak * 1.5 + urbanHaze * (1.6 - 1.2 * smoothstep(0., 0.4, e));
+            refl = sc * streak * 2.6 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
             graze = pow(1. - facing, 2.5) * (1. - smoothstep(0.4, 1.2, e));
             float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) - 0.5;
             refl = floor(refl * graze * 6. + 0.5 + dth * 0.9) / 6.; graze = 1.;
