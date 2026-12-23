@@ -80,6 +80,8 @@ export class Field {
   contactK = 2.2;         // how round the edge of the skin pressed on the rim is (mm)
   bulge = 0.7;            // flesh displaced where it presses on the rim (mm)
   rim = true;
+  /** the same primitives in every pose, however little a joint bends (hands-live.ts keeps lists of them) */
+  steady = false;
   /** the rim's distance (another car's rim, or another frame: hands-live.ts); default the shared one's */
   rimD: (x: number, y: number, z: number) => number = rimSdfG;
   private Fa: Float64Array = new Float64Array(0);
@@ -787,7 +789,7 @@ function addDigit(f: Field, g: Digit, group: number, k: number, slim: number, kc
         // joint is nearly straight, so from the seat the thumb reads as two segments (a knuckle, then the nail's)
         // (a ridge across the joint, not a button: shorter along the bone than across it)
         f.ell(madd(madd(a, pu, g.dors[1] * 0.78), pd, -2.4), pd, pu, hw[1] * 0.5, g.dors[1] * 0.32 + 0.6 * s, hw[1] * 0.74, group, 3.0, 122);
-      } else if (s > 0.1) f.ell(madd(madd(a, pu, g.dors[b - 1] * (thumb && b === 1 ? 0.62 : 0.55)), pd, -2.2), pd, pu, 4.5 * kb, (1.2 + 0.5 * s) * kb, hw[b - 1] * 0.6 * kb, group, 2.6, 120 + b);
+      } else { const e = s > 0.1 || !f.steady ? 1 : 0.3 + 7 * s; if (s > 0.1 || f.steady) f.ell(madd(madd(a, pu, g.dors[b - 1] * (thumb && b === 1 ? 0.62 : 0.55)), pd, -2.2), pd, pu, 4.5 * kb * e, (1.2 + 0.5 * s) * kb * e, hw[b - 1] * 0.6 * kb * e, group, 2.6, 120 + b); }
     }
   }
   // the fingertip's pulp, fuller than the nail bed

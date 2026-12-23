@@ -27,6 +27,7 @@ import { diamondWatch, DRIVE } from './watch';
 import { fitted } from '../../ultra/wardrobe/fit';
 import type { Selection } from '../../ultra/wardrobe/outfits';
 import { sleeveTrims, type Trim } from '../../ultra/wardrobe/sleeves';
+import { rimTable, RimG } from '../../preview/hands-wheel';
 import { LOOKS } from './spec';
 import type { FaceId } from './faces';
 import { laced, lunaWears, mulc, put, rgb, SKIN_V, TONES } from './luna-cloth';
@@ -129,6 +130,12 @@ function scarlattaRim(): Rim {
     // (the section's thumb swell: hands.ts's thumb rest, a few % at the grip's upper end; taken as a bigger box)
     return { p: F.p, t, n: F.n, a: D.a * (1 + D.thumb), b: D.b * (1 + D.thumb), roll: D.roll };
   };
+}
+
+/** a rim as the realistic hands take it (preview/hands-wheel.ts), in millimetres */
+export function rimOf(kind: 'shared' | 'scarlatta' | 'thin'): RimG {
+  const r = kind === 'scarlatta' ? scarlattaRim() : kind === 'thin' ? thinRim() : sharedRim(), mm = (v: THREE.Vector3, k = 1): V3 => [v.x * k, v.y * k, v.z * k];
+  return rimTable((s) => { const q = r(s / 1000); return { p: mm(q.p, 1000), t: mm(q.t), n: mm(q.n), a: q.a * 1000, b: q.b * 1000, roll: q.roll }; });
 }
 
 // ------------------------------------------------------------------------------------------------ the builder

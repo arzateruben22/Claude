@@ -17,6 +17,8 @@ export interface HandShape {
   length: number; breadth: number; depth: number;
   /** fingers narrower (or wider) than the palm's share, and how much of that is at the tip */
   finger: number; taper: number;
+  /** the fingers' and the thumb's length against the palm's, the wrist's width against the palm's (1 when unset) */
+  reach?: number; wrist?: number;
   /** the nail: its plate's length as a share of the usual, its width likewise, and the free edge past the fingertip (mm) */
   nail: { length: number; width: number; free: number };
   /** how much tendons, knuckles and veins show (0..1), and how deep the folds over the joints are */
@@ -48,7 +50,7 @@ const GOLD = 0xd9a441, PALE = 0xe6c078;
 export const HANDS: Record<RealHandsId, RealHands> = {
   luna: {
     id: 'luna', skin: TONES.skin, nail: TONES.nails,
-    shape: { length: 0.9, breadth: 0.8, depth: 0.82, finger: 0.95, taper: 0.94, nail: { length: 1.1, width: 0.84, free: 1.6 }, tendon: 0.55, vein: 0.12, fold: 0.6 },
+    shape: { length: 0.88, breadth: 0.8, depth: 0.82, finger: 0.93, taper: 0.9, reach: 1.07, wrist: 0.9, nail: { length: 1.1, width: 0.84, free: 1.6 }, tendon: 0.55, vein: 0.12, fold: 0.6 },
     // no two the same, no two on one finger, and never two stones side by side that would knock
     rings: [
       { hand: 'R', finger: 0, at: 0.5, kind: 'knife', wide: 2.2, thick: 1.5, metal: GOLD },
@@ -62,7 +64,7 @@ export const HANDS: Record<RealHandsId, RealHands> = {
   },
   chad: {
     id: 'chad', skin: 0xedb08f, nail: 0xe9b7a0,
-    shape: { length: 1, breadth: 1, depth: 1, finger: 1, taper: 1, nail: { length: 1, width: 1, free: 0.3 }, tendon: 1, vein: 0.5, fold: 1 },
+    shape: { length: 1, breadth: 1, depth: 1, finger: 1, taper: 0.97, reach: 1.02, wrist: 0.96, nail: { length: 1, width: 1, free: 0.3 }, tendon: 1, vein: 0.5, fold: 1 },
     rings: [],
     watch: { side: 'L', r: 0.0205, band: 0.0205, thick: 0.0034, metal: 0xccd4de, face: 0xd6ecff, up: 0.03 },
   },
