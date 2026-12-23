@@ -251,6 +251,8 @@ export class District {
   private readonly signs = new Map<number,NeonSign[]>();
   private readonly glints = new Map<number,Glint[]>();
   private readonly mat = streetMaterial(this.night,this.detail,this.look);
+  /** the streets' own material: under the Retro look a tile that streams in later still wears it (render/Programs.ts) */
+  get paving(): THREE.Material { return this.mat; }
   private fast=false;
   set high(value:boolean) {
     if(value===this.fast) return;

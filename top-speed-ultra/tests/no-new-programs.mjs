@@ -99,7 +99,7 @@ const chase = {
     'the end card': () => { const g = window.__game, N = window.NP; delete g.endRun; g.endRun('Busted'); N.still(window.__at, 8, 100); },
   },
 };
-const skies = (list) => Object.fromEntries(list.map(([t, w]) => [`the sky: ${t}, ${w}`, [async ([t, w]) => { const N = window.NP, n = await N.settings({ time: t, weather: w }); N.log = `${n} made in Settings, paused`; N.drive(window.__at, 12, { cruise: 30 }); }, [t, w]]]));
+const skies = (list) => Object.fromEntries(list.map(([t, w]) => [`the sky: ${t}, ${w}`, [async ([t, w]) => { const N = window.NP, n = await N.settings({ time: t, weather: w }); for (let i = 0; i < 24; i++) { window.__game.weatherTick(1); N.drive(window.__at, 0.5, { cruise: 30 }); } const g = window.__game, day = g.env.daylight; N.log = `${n} made in Settings, paused; daylight ${day.toFixed(2)}, wet ${g.env.wet.toFixed(2)}, lamps ${g.car.beams[0].visible ? 'on' : 'off'}`; if (t === 'day' ? day < 0.95 : t === 'night' && day > 0.05) throw Error('the sky never got there: ' + N.log); }, [t, w]]]));
 const DAY = { ...chase, time: 'day' }, NIGHT = { ...chase, time: 'night' };
 const FREE = {
   time: 'day', start: () => window.NP.begin('free', 'I-405 North', null),

@@ -1783,7 +1783,7 @@ export class Game {
         if (this.style) this.style.precompile(this.scene, this.camera);
         else r.compile(this.scene, this.camera);
         if (this.prepareShadowStorage()) { await breathe(); if (stale()) return; }
-        this.ahead();
+        this.near(); this.ahead();
         return;
       }
       // the scene as the first frame will have it: the lamps and beams for this hour and weather, and the environment
@@ -1818,6 +1818,7 @@ export class Game {
       r.setRenderTarget(this.composer ? this.composer.renderTarget1 : null);
       let made: Set<THREE.Material>;
       try { made = r.compile(this.scene, this.camera) as unknown as Set<THREE.Material>; } finally { r.setRenderTarget(prev); }
+      this.near(); this.ahead();
       await this.compiled(made);
       if (stale()) return;
       // Split the six cube faces and PMREM filter over display turns. Never
@@ -1836,7 +1837,6 @@ export class Game {
         this.probeCycle = this.probe.stats.cycles; this.probeMaterials();
       } else this.probe.dispose();
       if (this.prepareShadowStorage()) { await breathe(); if (stale()) return; }
-      this.ahead();
       say(0.55); await breathe();
       if (stale()) return;
       // 3. a hidden frame from each camera (on the menu its own film camera only), finished on the GPU
@@ -1880,39 +1880,51 @@ export class Game {
   // The programs of what is not there yet (render/Programs.ts), behind the same loading screen. `sky`: the hour or the weather
   // was changed in Settings during a drive, so both light sets are made there, while it is paused.
   private programs!: Programs;
+  private arenaStart = false;        // Cops & Robbers: a round stays in its ring, off the ramps
   private withLamps(on: boolean, f: () => void) {
     const all: THREE.Light[] = [...this.car.beams, ...this.roads.activeLamps.slice(0, this.lampLightCount())], was = all.map((l) => l.visible);
     for (const l of all) l.visible = on;
     try { f(); } finally { all.forEach((l, i) => { l.visible = was[i]; }); }
   }
-  private ahead(sky = false): Set<THREE.Material> {
-    const P = this.programs, r = this.renderer, target = this.composer?.renderTarget1 ?? this.style?.pass.target ?? null;
+  // what this very drive draws: the shadow's casters and the little second view
+  private near() {
+    const P = this.programs, r = this.renderer;
     if (!this.city) P.see([this.roads.group, this.terrain.group]);
-    const shadow = r.shadowMap.enabled ? this.env.sun.shadow.map as THREE.WebGLRenderTarget | null : null;
-    P.shadows(this.camera, shadow);
-    const made = new Set<THREE.Material>();
-    if (this.attract) return made;
+    if (r.shadowMap.enabled) P.shadows(this.camera);
+    this.env.compileEnv(); if (!this.style) this.env.compileFlare();   // (the sun's flare: on the screen, over the finished frame)
+    if (this.attract) return;
+    if (this.city && this.style) P.one(this.city.paving, this.camera, this.scene, this.style.pass.target);
     // the little second view's target and the program that puts it on the screen (Retro has its own)
     // (always the program: a tap on the corner map asks for the sky camera mid-drive; the target only as large as this drive's)
     if (this.composer) {
       const w = this.mode === 'survival' ? this.rearWidth() : 0, k = r.getPixelRatio(), c = this.settings.corner === 'sky' ? this.cornerRect().size + 2 : 0;
       this.secondView().warm(r, Math.max(w, c) * k, Math.max(w * 0.42, c) * k);
     }
+  }
+  // Anaheim's streets, from the freeway: their programs with the lamps lit or not. One tile of them, made and let go again
+  private townAhead(on: boolean) {
+    const target = this.composer?.renderTarget1 ?? this.style?.pass.target ?? null;
+    this.programs.town({ key: String(on), camera: this.camera, scene: this.scene, target, shadow: this.renderer.shadowMap.enabled, mirror: !!this.composer,
+      district: () => {
+        const ramp = this.net.paths[Number(Object.keys(ANAHEIM_EXITS)[0])], at = ramp.at(ramp.end - 30, 0), d = new District(ramp, at, this.net), q = this.benchQ ?? this.settings.quality;
+        d.high = q === 'high'; d.detail.value = q === 'ultra'; d.stream(at.x, at.z, 1);
+        this.style?.restyle(d.group);
+        if (this.style) d.stream(at.x, at.z, 1);               // (a tile that streams in later keeps the district's own material: one of those too)
+        return d;
+      }, done: (d) => { this.style?.unstyle(d.group); d.dispose(); } });
+  }
+  // and what it can only come to later: Anaheim from the freeway, the other light set. Asked for behind the loading screen
+  // and not waited for: the driver makes it beside the rest of the loading
+  private ahead(sky = false): Set<THREE.Material> {
+    const P = this.programs, r = this.renderer, target = this.composer?.renderTarget1 ?? this.style?.pass.target ?? null;
+    const made = new Set<THREE.Material>();
+    if (this.attract) return made;
     const lit = this.car.beams[0]?.visible ?? false, both = sky || this.env.lampsMayChange(90);
     for (const on of both ? [lit, !lit] : [lit]) this.withLamps(on, () => {
       const prev = r.getRenderTarget();
       if (on !== lit) try { r.setRenderTarget(target); for (const m of P.everything(this.camera, this.scene)) made.add(m); } finally { r.setRenderTarget(prev); }
-      if (this.mode === 'free' && this.venueAllowed) P.town({ key: String(on), camera: this.camera, scene: this.scene, target, shadow, mirror: !!this.composer,
-        district: () => {
-          const ramp = this.net.paths[Number(Object.keys(ANAHEIM_EXITS)[0])], at = ramp.at(ramp.end - 30, 0), d = new District(ramp, at, this.net), q = this.benchQ ?? this.settings.quality;
-          d.high = q === 'high'; d.detail.value = q === 'ultra'; d.stream(at.x, at.z, 1);
-          this.style?.restyle(d.group);
-          if (this.style) d.stream(at.x, at.z, 1);               // (a tile that streams in later keeps the district's own material: one of those too)
-          return d;
-        }, done: (d) => { this.style?.unstyle(d.group); d.dispose(); } });
+      if (this.mode === 'free' && this.venueAllowed && !this.arenaStart) this.townAhead(on);
     });
-    // Nobody waits for these in the loading: they are asked for, and the driver finishes them beside the first minute of the
-    // drive (what this place draws was waited for above). A district is minutes of driving away.
     return made;
   }
   // Settings, over a paused drive: another hour or weather may light the lamps or put them out
@@ -2099,6 +2111,7 @@ export class Game {
     }
     // the menu's Cops & Robbers card: the Platinum Triangle's streets, in the middle of the arena
     const tagStart = mode === 'free' && opts.tag && this.city && !outing;
+    this.arenaStart = !!tagStart;
     if (tagStart && this.city) {
       const q = this.city.graph.locate(ARENA_START.x, ARENA_START.z, ARENA_START.h);
       this.placeCar(q.path, q.s, q.path.laneOf(q.d), 0);
@@ -3889,7 +3902,7 @@ export class Game {
   // (off while the graphics check runs: its rounds measure the standard presets, and a new player's Retro Low comes back
   // when it ends)
   private applyStyle() {
-    const on = retroOn(this.settings) && !this.benchQ, roots = this.roads ? [this.roads.group, this.terrain.group] : [];
+    const on = retroOn(this.settings) && !this.benchQ, roots = this.roads ? [this.roads.group, this.terrain.group, this.programs.group] : [];
     if (!on && this.style) { this.style.detach(); this.style = null; }
     if (on && !this.style) { this.style = new RetroStyle(this.renderer, GAME_RETRO); this.style.attach(this.scene, roots); }
     this.style?.watch(roots);
@@ -4507,6 +4520,7 @@ export class Game {
   private underStale = true;
   private underDue = 0;
   private underLinked = false;
+  private townDue = 0;               // Anaheim's programs, under the cover too: a Free Drive's start then has none to ask for
   // what that frame put on a phone's GPU: it goes again before the showroom builds a full model (the menu's peak), and the
   // frame is drawn again once the showroom has closed
   private underTex = new Set<THREE.Texture>();
@@ -4516,7 +4530,14 @@ export class Game {
     this.underTex.clear(); this.underStale = true;
   }
   private drawUnderCover(now: number, dt: number) {
-    if (this.underStale) { this.underStale = false; this.underDue = now + UNDER_COVER_MS; this.underLinked = false; }
+    if (this.underStale) { this.underStale = false; this.underDue = now + UNDER_COVER_MS; this.underLinked = false; this.townDue = now + 2 * UNDER_COVER_MS; }
+    if (this.townDue && now >= Math.max(this.townDue, this.stillHold) && !this.underDue && !this.warming && !this.stillJob && !this.rv?.stage && this.attract && !this.benchQ && !this.ctxLost) {
+      this.townDue = 0;
+      const on = this.env.lampsOnAt(this.settings.time, this.settings.weather);
+      if (!this.city) this.programs.see([this.roads.group, this.terrain.group]);
+      this.withLamps(on, () => this.townAhead(on));
+      return;
+    }
     if (!this.underDue || now < this.underDue || this.stillJob || this.rv?.stage || !this.attract || this.benchQ) return;
     if (this.warmNeeded()) { this.underDue = 0; return; }
     // its programs first, linked on the browser's own time, then the frame that uses them

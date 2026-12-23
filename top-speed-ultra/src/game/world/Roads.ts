@@ -109,6 +109,8 @@ export class Roads {
     for (const k of ['pcc', 'asphalt', 'shoulder'] as const) this.m[k].userData.retroNight = ROAD_NIGHT;
     this.m.paint.userData.retroNight = 1;
     this.group.name = 'roads';
+    // (a crash cushion stands only at some forks: one never drawn, so its program is made with the rest and not beside the first of them)
+    const rare = new THREE.Mesh(new THREE.BufferGeometry(), this.m.cushion); rare.visible = false; this.group.add(rare);
     for (const p of net.paths) {
       // (to its end: where a road that just stops was cut back off another's lanes, Network.trimEnds)
       const n = Math.max(1, Math.ceil(p.end / CHUNK));

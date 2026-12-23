@@ -323,6 +323,13 @@ export class Environment {
     for (let m = 10; m <= minutes; m += 10) if (lit(m) !== lit(0)) return true;
     return false;
   }
+  /** would the car's beams and the street lamps be lit under this sky (the sums of Game.weatherTick) */
+  lampsOnAt(time: TimeOfDay, weather: Weather): boolean {
+    const t = this.time, w = this.weather;
+    this.time = time; this.weather = weather;
+    try { const c = this.targetFor(new Date()); return smoothstep(0.35, 0.8, Math.max(1 - this.ambientDay(c.alt), c.fogFar < 0.3 ? 0.6 : 0, c.wet > 0.5 ? 0.5 : 0)) > 0.02; }
+    finally { this.time = t; this.weather = w; }
+  }
   get daylight() { return this.ambientDay(this.cur.alt); }
   get visibility() { return this.cur.fogFar; }
   // how dark the weather's cloud is (clear 0, mist 0.15, fog 0.3, cloudy 0.5, rain 0.65): the Retro sky's rain cloud
@@ -596,6 +603,12 @@ export class Environment {
   }
   /** the film sky's share of the loading screen, a little between breaths (the rest of flushEnv is then short) */
   async warmSky(breathe: () => Promise<void>, stop: () => boolean) { if (await this.film?.warm(breathe, stop)) this.envDirty = true; }
+  // (behind the loading screen) every part of the reflection's own little sky, those not up at this hour too (the lamps after
+  // dark, the film's sky by day): each was compiled on the frame of the drive that first made the map with it
+  compileEnv() {
+    const r = this.renderer, t = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }), prev = r.getRenderTarget();
+    try { r.setRenderTarget(t); r.compile(this.envScene, new THREE.PerspectiveCamera()); } finally { r.setRenderTarget(prev); t.dispose(); }
+  }
   private rebuildEnv() {
     const r = this.renderer;
     if (!this.pmKeep) {

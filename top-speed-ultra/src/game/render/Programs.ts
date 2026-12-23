@@ -20,6 +20,7 @@ type Drawn = THREE.Mesh | THREE.InstancedMesh;
 
 export class Programs {
   readonly group = new THREE.Group();
+  private speck = new THREE.BufferGeometry();
   private held = new Set<Program>();
   private stages: THREE.ShaderMaterial[] = [];     // (three also counts a ShaderMaterial's source: one of each stays)
   private done = new Set<string>();
@@ -30,11 +31,11 @@ export class Programs {
 
   constructor(private r: THREE.WebGLRenderer, rain: THREE.Material) {
     this.group.name = 'spares'; this.group.visible = false;
-    const c = document.createElement('canvas'); c.width = c.height = 2;
-    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 2, 2); x.fillStyle = '#000'; x.fillRect(0, 0, 1, 2);   // (as a sign's face: never flat to the Retro look)
-    const sign = new THREE.CanvasTexture(c); sign.colorSpace = THREE.SRGBColorSpace;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
-    this.group.add(new THREE.Mesh(g, signMaterial(sign)), new THREE.Mesh(g, bowlMaterial().mat), new THREE.LineSegments(g, rain));
+    // (two faces: the Retro look draws one that is mostly its ground another way than one full of letters)
+    const face = (a: number, b: number) => { const t = new THREE.DataTexture(new Uint8Array([a, a, a, 255, b, b, b, 255, a, a, a, 255, b, b, b, 255]), 2, 2); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+    const sign = face(255, 0), plain = face(90, 90);
+    const g = this.speck; g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
+    this.group.add(new THREE.Mesh(g, signMaterial(sign)), new THREE.Mesh(g, signMaterial(plain)), new THREE.Mesh(g, bowlMaterial().mat), new THREE.LineSegments(g, rain));
     for (const kind of [0, 1, 2]) for (const cut of [false, true]) {
       const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...(cut ? { map: sign, alphaTest: 0.5 } : {}) });
       if (!kind) { this.casters.push(new THREE.Mesh(g, m)); continue; }
@@ -57,26 +58,27 @@ export class Programs {
     return made;
   }
 
-  // Three compiles for as many clipping planes as the last thing drawn had. One hidden draw with a plane, or without.
+  // Three compiles for as many clipping planes as the last render left it with: an empty one, with a plane or without.
+  private empty = new THREE.Scene();
   private planes(n: 0 | 1) {
-    const r = this.r, was = r.localClippingEnabled, auto = r.autoClear;
-    const m = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, fog: false, clippingPlanes: n ? [new THREE.Plane(new THREE.Vector3(1, 0, 0), 0)] : [] });
-    const s = new THREE.Scene(), o = new THREE.Mesh(new THREE.PlaneGeometry(0, 0), m); o.frustumCulled = false; s.add(o);
-    r.localClippingEnabled = n > 0; r.autoClear = false;
-    try { r.render(s, new THREE.OrthographicCamera()); } finally { r.localClippingEnabled = was; r.autoClear = auto; o.geometry.dispose(); m.dispose(); }
+    const r = this.r, was = r.clippingPlanes, auto = r.autoClear;
+    r.clippingPlanes = n ? [new THREE.Plane()] : []; r.autoClear = false;
+    try { r.render(this.empty, new THREE.OrthographicCamera()); } finally { r.clippingPlanes = was; r.autoClear = auto; }
   }
 
   private static key(o: THREE.Object3D, m: THREE.Material) { const i = o as THREE.InstancedMesh; return `${m.uuid}|${i.isInstancedMesh ? (i.instanceColor ? 2 : 1) : 0}|${(i.geometry?.attributes.color as THREE.BufferAttribute | undefined)?.itemSize === 4 ? 4 : 3}|${o.layers.mask}`; }
   /** note what the freeway draws (kept without its geometry: a chunk goes, its shared materials stay). `userData.passing`:
    *  a material that goes with its chunk; the spares have one of each */
   see(roots: THREE.Object3D[]) {
-    for (const [k, o] of Programs.kinds(roots)) {
-      const x = o as THREE.InstancedMesh, m = x.material as THREE.Material;
-      if (this.world.has(k) || Array.isArray(m) || m.userData.passing) continue;
-      const four = (x.geometry.attributes.color as THREE.BufferAttribute | undefined)?.itemSize === 4;
-      this.world.set(k, { material: m, isMesh: true, isInstancedMesh: x.isInstancedMesh, instanceColor: x.isInstancedMesh ? x.instanceColor && {} : undefined, layers: x.layers,
-        geometry: { morphAttributes: {}, attributes: four ? { color: { itemSize: 4 } } : {} } } as unknown as THREE.Object3D);
-    }
+    for (const root of roots) root.traverse((o) => {
+      const x = o as THREE.InstancedMesh; if (!x.material) return;
+      for (const m of [x.material].flat()) {
+        const k = Programs.key(x, m); if (this.world.has(k) || m.userData.passing) continue;
+        const four = (x.geometry.attributes.color as THREE.BufferAttribute | undefined)?.itemSize === 4;
+        this.world.set(k, { material: m, isMesh: true, isInstancedMesh: x.isInstancedMesh, instanceColor: x.isInstancedMesh ? x.instanceColor && {} : undefined, layers: x.layers,
+          geometry: { morphAttributes: {}, attributes: four ? { color: { itemSize: 4 } } : {} } } as unknown as THREE.Object3D);
+      }
+    });
   }
   // one of each kind under these roots (a material on a mesh, on instances, on coloured instances)
   private static kinds(roots: THREE.Object3D[], out = new Map<string, THREE.Object3D>()) {
@@ -87,22 +89,35 @@ export class Programs {
     return out;
   }
 
-  /** the shadow casters' programs, for the sun's own map */
-  shadows(camera: THREE.Camera, map: THREE.WebGLRenderTarget | null) {
-    if (!map) return;
-    const r = this.r, prev = r.getRenderTarget();
-    try { r.setRenderTarget(map); this.make(this.casters, camera, this.bare); } finally { r.setRenderTarget(prev); }
+  /** the shadow casters' programs */
+  shadows(camera: THREE.Camera) { this.deep(this.casters, camera); }
+  // (three keys on what kind of target it is, not on which: a pixel stands for the sun's map)
+  private deep(items: THREE.Object3D[], camera: THREE.Camera) {
+    if (!items.length) return;
+    const r = this.r, prev = r.getRenderTarget(), t = new THREE.WebGLRenderTarget(1, 1);
+    try { r.setRenderTarget(t); this.make(items, camera, this.bare); } finally { r.setRenderTarget(prev); t.dispose(); }
+  }
+
+  /** one material, as a plain mesh wears it, for `target` */
+  one(m: THREE.Material, camera: THREE.Camera, scene: THREE.Scene, target: THREE.WebGLRenderTarget | null) {
+    const r = this.r, prev = r.getRenderTarget(), o = new THREE.Mesh(this.speck, m);
+    try { r.setRenderTarget(target); this.make([o], camera, scene); } finally { r.setRenderTarget(prev); }
   }
 
   /** everything in the scene, for the target set now */
   everything(camera: THREE.Camera, scene: THREE.Scene) { return this.make(Programs.kinds([scene]).values(), camera, scene, false); }
 
   /** a street district and the freeway, each whole and cut at the ramp's seam, for `target` */
-  town(o: { key: string; camera: THREE.Camera; scene: THREE.Scene; target: THREE.WebGLRenderTarget | null; shadow: THREE.WebGLRenderTarget | null; mirror: boolean; district: () => District; done: (d: District) => void }) {
+  town(o: { key: string; camera: THREE.Camera; scene: THREE.Scene; target: THREE.WebGLRenderTarget | null; shadow: boolean; mirror: boolean; district: () => District; done: (d: District) => void }) {
     const r = this.r, prev = r.getRenderTarget(), camera = o.camera;
-    if (this.done.has(o.key)) return;
+    // (the freeway's own kinds are cut by the ramp's plane; those seen since the last time are asked for on their own)
+    const cut: THREE.Object3D[] = [];
+    for (const [k, x] of [...this.world, ...Programs.kinds([this.group])]) if (!this.done.has(o.key + k)) { this.done.add(o.key + k); cut.push(x); }
+    if (this.done.has(o.key)) {
+      if (cut.length) try { r.setRenderTarget(o.target); this.planes(1); this.make(cut, camera, o.scene); this.planes(0); } finally { r.setRenderTarget(prev); }
+      return;
+    }
     this.done.add(o.key);
-    const cut = [...this.world.values(), ...Programs.kinds([this.group]).values()];
     const city = o.district();
     try {
       city.group.updateMatrixWorld(true);
@@ -115,8 +130,7 @@ export class Programs {
         this.make(n ? [...cut, ...main] : main, camera, o.scene);
         this.make(glass, camera, this.unlit);
       }
-      if (o.shadow && deep.length) { r.setRenderTarget(o.shadow); this.make(deep, camera, this.bare); }
-      r.setRenderTarget(o.target);
+      if (o.shadow) this.deep(deep, camera);
       this.keepSource(all, camera, o.scene);
     } finally { r.setRenderTarget(prev); o.done(city); }
   }
