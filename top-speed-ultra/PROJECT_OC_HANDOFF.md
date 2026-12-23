@@ -9,6 +9,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## OC Halo, then OC Monarch: floating prize cars · started 2026-12-23 5:25 AM PT · `claude/halo-2026-12-23` (from v104)
+
+Owner: "Keep rendering!!!"; the ask itself is in DECISIONS (2026-12-21: floating cars, "I mean *animations", a unique cockpit each). Brief: `owner-refs/briefs/prize-cars-2026-12-21.md`, build 2. Pattern: the OC Vespera.
+Pictures the owner supplied: `owner-refs/oc-ultra-master-2026-12-16/OC_Ultra_Master/vehicles/hover/`. Their slatted grilles read like a real maker's: ours differ.
+Order: the Halo to the end (first pictures to the owner on the way, one review, one repair), then the Monarch. Both stay in the owner's test build until the owner says how a player gets them. Looks only, never power.
+
 ## Where things stand · December 23, 2026, 4:50 AM PT
 
 Live: v104 (neon Anaheim v102, Autopilot and gems v103, car doors v104). `claude/pursuit-one` holds all of it.
