@@ -50,6 +50,9 @@
     if (section) {
       Array.prototype.forEach.call(section.querySelectorAll("[data-promo]"), function (c) { c.hidden = !on[c.getAttribute("data-promo")]; });
       section.hidden = !any;
+      /* the intro names only what is still running */
+      var live = [on.skincare && "professional skincare", on.facials && "facial treatments", on.gift && "gift certificates"].filter(Boolean);
+      if (live.length) set("on-now", live.length > 1 ? live.slice(0, -1).join(", ") + " and " + live[live.length - 1] : live[0]);
     }
     if (banner) {
       banner.hidden = !any;
