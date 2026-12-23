@@ -47,7 +47,7 @@ try {
     const rows = [], before = await page.evaluate(() => window.loopBefore); let came = null;
     for (let i = 0; i < 10; i++) {
       await page.evaluate(() => { window.__game.shootOn(60, () => window.__game.loop.riding); }); await frames(2);
-      came ??= await page.evaluate(() => ({ ...window.loopRoom(), fresh: window.__game.renderer.info.programs.filter((p) => !window.loopHad.has(p)).map((p) => p.name) }));
+      came ??= await page.evaluate(() => ({ ...window.loopRoom(), fresh: window.__game.renderer.info.programs.filter((p) => !window.loopHad.has(p)).map((p) => p.name || p.cacheKey.slice(0, 60)) }));
       for (const [k, x] of [['loop', 0.5], ['join', 0.5], ['gap', 0.5]]) { await page.evaluate(([k, x]) => { const g = window.__game, L = g.loop; g.shootOn(60, () => L.riding && L.l >= L.laid.where(k, x) || L.mode === 'gone'); }, [k, x]); await frames(2); }
       await page.evaluate(() => { const g = window.__game; g.shootOn(60, () => !g.loop.riding); g.shootOn(1.5); }); await frames(3);
       const end = await page.evaluate(() => window.__game.loop.log.at(-1).end);

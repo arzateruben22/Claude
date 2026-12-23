@@ -39,7 +39,7 @@ export class LoopLook {
     let k = 0;
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < 8; j++) { const a = i * ROW + j, b = a + ROW; idx[k++] = a; idx[k++] = b; idx[k++] = a + 1; idx[k++] = a + 1; idx[k++] = b; idx[k++] = b + 1; }
     g.setIndex(new THREE.BufferAttribute(idx, 1));
-    const m = new THREE.ShaderMaterial({
+    const m = new THREE.ShaderMaterial({ name: 'loop-ribbon',
       uniforms: this.u, transparent: true, side: THREE.DoubleSide, fog: false, toneMapped: false,
       vertexShader: `attribute vec4 aUp, aInfo; ${FOLD} ${GROW}
         varying vec4 vI; varying vec3 vU, vE; varying float vPad, vDist;
@@ -100,7 +100,7 @@ export class LoopLook {
     gg.setAttribute('position', this.B[0]); gg.setAttribute('aInfo', this.B[1]); gg.setAttribute('aAlong', this.B[2]);
     for (let q = 0; q < quads; q++) { const a = q * 4, o = q * 6; gx[o] = a; gx[o + 1] = a + 1; gx[o + 2] = a + 2; gx[o + 3] = a + 2; gx[o + 4] = a + 1; gx[o + 5] = a + 3; }
     gg.setIndex(new THREE.BufferAttribute(gx, 1));
-    const gm = new THREE.ShaderMaterial({
+    const gm = new THREE.ShaderMaterial({ name: 'loop-glow',
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, blending: THREE.AdditiveBlending,
       vertexShader: `attribute vec4 aInfo; attribute vec3 aAlong; ${FOLD} ${GROW} uniform vec4 uTower; uniform float uUp; varying vec4 vI; varying float vK, vDist;
         void main() {
@@ -133,7 +133,7 @@ export class LoopLook {
     this.glow = own(new THREE.Mesh(gg, gm), 'loop-glow', 6);
 
     // ---- the sky: violet from the edges in, a line of light along the horizon, and a few hundred stars
-    const sm = new THREE.ShaderMaterial({
+    const sm = new THREE.ShaderMaterial({ name: 'loop-sky',
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false, toneMapped: false,
       vertexShader: 'varying vec3 vD; varying vec2 vS; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; vS = p.xy / max(p.w, .001); gl_Position.z = p.w * .99999; }',
       fragmentShader: `uniform float uSky, uSkyFar, uRetro, uNight, uT; varying vec3 vD; varying vec2 vS;
@@ -166,7 +166,7 @@ export class LoopLook {
     for (const r of rings) for (let k = 0; k < seg; k++) cp.push(Math.cos((k / seg) * Math.PI * 2) * r, 0, Math.sin((k / seg) * Math.PI * 2) * r);
     for (let r = 0; r + 1 < rings.length; r++) for (let k = 0; k < seg; k++) { const a = r * seg + k, b = r * seg + ((k + 1) % seg); ci.push(a, b, a + seg, a + seg, b, b + seg); }
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setIndex(ci);
-    const cm = new THREE.ShaderMaterial({
+    const cm = new THREE.ShaderMaterial({ name: 'loop-city',
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, blending: THREE.AdditiveBlending,
       vertexShader: `${FOLD} uniform vec2 uO; varying vec2 vG; varying float vDist;
         void main() { vec4 w = modelMatrix * vec4(position, 1.); vG = w.xz + uO; vec4 v = viewMatrix * w; vDist = length(v.xyz); gl_Position = fold(v);
