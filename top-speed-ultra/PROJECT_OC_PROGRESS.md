@@ -1,5 +1,27 @@
 # Project OC: progress log
 
+## 2026-12-23, 4:49 AM PT: v104 live on both links: getting in and out of the car, butterfly doors, the sign from the roof
+
+Code 0b9de9c13 (main 1798030137-f0d3, Vega & Vinnie's direct 1798030139-28ae).
+
+- The step out no longer looks down at blank asphalt (at most 34 degrees down; the limit is 35). Picture change at the swap,
+  limit 9: v103 measured 17.8 and 18.2 at Diamond Boulevard, this build 7 to 7.7 (Rovente; Ultra 6.1 to 6.5). Rovente, OC
+  Hypercar, Rossini GT at both venues and the Vespera at Diamond Boulevard pass. The Schefller's corner sign is drawn whole
+  from its roof deck.
+- One independent review of the joined code: no blocker. Fixed: a step cut short (the walking page's graphics lost, a quit)
+  left the ground stones, the pale shadow and dark light strips on the car; tests/getout-abort.mjs fails before, passes after.
+- Tests on the release build: boot + venues 48/48, transitions, getout-doors Rovente on Low and Ultra, getout-abort,
+  cops-robbers-foot, both three-file pages open. On the build one fix earlier: pursuit + store + cops-robbers 57/57,
+  menu-layers at both sizes, vv-title, venue-memory, foot-ground, cabin-step, schefller-budget; the other three cars' door runs.
+- anaheim-neon: 1 of 3 runs passed whole. The other two stopped at "ultra day: no streaks on the road" by 1 and 2 blocks of
+  3,720, the failure the neon chat traced to an LED board changing between two pictures (2 of its 10 runs; no streak is drawn
+  by day). The test needs that board held still; the limit is untouched.
+- Known, also in v103: `--neighbour` with the Rossini GT (its swing door goes into a car 0.4 m away: 16 points); `--chase` with
+  the Rovente (camera turns 346 degrees/s in 1 of 2 runs, limit 240; v103 718).
+- Open from the review: Low to HD on foot at Vega & Vinnie's keeps the plain door card for that visit, and leaks a few small
+  materials a switch. Seen on Ultra: a hedge by V&V's lot nearly black in shade.
+- Not run: the full suite, a real iPhone.
+
 ## 2026-12-23, 3:44 AM PT: v103 live on both links: Autopilot and gems in Pursuit, Spanish sign accents
 
 Code 4fedab2c7 (main 1798026216-8df6, Vega & Vinnie's direct 1798026219-c9df).

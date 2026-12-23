@@ -9,6 +9,15 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Where things stand · December 23, 2026, 4:50 AM PT
+
+Live: v104 (neon Anaheim v102, Autopilot and gems v103, car doors v104). `claude/pursuit-one` holds all of it.
+**Waiting on the owner, nothing merges before the answer:** the neon look; Luna's pictures (`claude/luna-2026-12-22`, tested on v101,
+not yet joined with neon); the loop track's pictures (`claude/pursuit-show-2026-12-22`, also needs its Ultra hitch measured and a review);
+whether Autopilot's points count toward the best score (they do now).
+**Small fixes next:** the GT's door against a close car, the Rovente's chase camera on Drive on, the door card after a graphics
+change on foot, V&V's dark hedge on Ultra, anaheim-neon's LED board held still, shaded shop fronts by day on Lincoln and Ball.
+
 ## Neon Anaheim: joined and tested · December 23, 2026 · `claude/neon-anaheim-2026-12-22`
 
 **Live as v102 (3:10 AM PT).** Results, what the tests found and what is left: end of `PROJECT_OC_PROGRESS.md`. Pictures: `control/gfx/neon-anaheim-2026-12-22/`.
