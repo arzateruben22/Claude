@@ -129,7 +129,7 @@ For each step, in this order:
 
 1. Look up both price pages and put any change in `PRICE` in [cost.ts](../drive/cost.ts).
 2. Run `node --expose-gc tests/online-load.mjs --steps=<the new number>`. It has to say PASS.
-   Above 128, measure on Cloudflare itself first: the memory of one full room (128 MB is the most an object may use, the map takes about 50 of it) and the wait a room adds.
+   Above 128, measure on Cloudflare itself first: the memory of one full room (128 MB is the most an object may use, the map takes about 50 of it under Node) and the wait a room adds.
    Above 300, also run the load against a test copy on Cloudflare. The tool cannot do that yet.
 3. Change `ONLINE_CAP` in [wrangler.toml](wrangler.toml), deploy, and read "Room for" on the counts page. The dashboard can change it at once too, but the next deploy puts the file's number back, so change both.
 4. Raise the billing alert to twice the month expected.
