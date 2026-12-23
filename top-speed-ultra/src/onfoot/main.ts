@@ -113,6 +113,7 @@ async function main(page: Embed, o: MountOptions) {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   // Every preset resolves the scene offscreen. The canvas gets a fullscreen pass and soft flare sprites.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
+  embed?.watch(renderer);
   const buffer = lotBuffer(renderer, !!embed?.crossing, coarse, devicePixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;

@@ -123,6 +123,7 @@ async function main(page: Embed, options: MountOptions) {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   // Both retro and the composer finish on a fullscreen quad. Keep MSAA on the HD/Ultra scene itself.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
+  embed?.watch(renderer);
   const buffer = lotBuffer(renderer, !!embed?.crossing, coarse, devicePixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
