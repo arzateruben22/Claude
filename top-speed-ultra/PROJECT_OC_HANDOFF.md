@@ -9,21 +9,17 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## Where things stand · December 23, 2026, 10:50 AM PT
+## Where things stand · December 23, 2026, 12:26 PM PT
 
-Live: v107 (v106 plus murals by day, V&V's trunks and pines, the rooftop pool blue on Ultra). `claude/pursuit-one` holds all of it.
-**Approved by the owner this morning:** the neon look; Luna, after realistic hands with gold and diamond rings; Chad's realistic
-hands and diamond watch (`claude/luna-2026-12-22`, in work). ChatGPT's stadium and sign (PR #63) are already in the game.
-**Waiting on the owner:** whether Autopilot's points count toward the
-best score (they do now).
-**In work:** OC Halo, then OC Monarch (`claude/halo-2026-12-23`); Disney Way and Chapman by day, V&V's dark pines
-(`claude/better-clothes-2026-12-22`); the Ultra stutter in Pursuit (Pursuit chat).
-
-**Waiting on the owner:** the loop track (`claude/pursuit-loop-2026-12-23`, reviewed and repaired); how players get the OC Halo (cases,
-direct, or both); Luna and Chad's hands; whether Autopilot's points count toward the best score (they do now).
-**In work:** OC Halo, in the owner's test build only, then OC Monarch (`claude/halo-2026-12-23`); traffic cars and people by day
-(better-clothes chat); the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`); why plain BRAKE while steering sometimes
-starts a drift in the phone check "handbrake on BRAKE" (Pursuit chat).
+Live: v108 (v107 plus traffic cars and people close up on Ultra). `claude/pursuit-one` also holds the loop track (the Golden Ribbon), which
+is v109: the owner said yes, it is being built and tested.
+**Decided today:** no guarantees in cases, as in Clash Royale; the OC Halo Epic at 675 gems, from cases and directly, drivable at once with the
+Rossini GT's numbers and the Vela E's once earned; the Tempesta stays with cases, no driving goal (`owner-refs/DECISIONS.md`).
+**Waiting on the owner:** Luna and Chad's hands (new pictures of the thumbs are coming); whether Autopilot's points count toward the best score
+(they do now); about 10 minutes of Ultra at night on their iPhone; a public support email.
+**In work:** fixed odds (`claude/cases-fixed-odds-2026-12-23`), Luna and the hands (`claude/luna-2026-12-22`), the OC Halo
+(`claude/halo-2026-12-23`), joined in that order, then OC Monarch; the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`), then why plain
+BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
