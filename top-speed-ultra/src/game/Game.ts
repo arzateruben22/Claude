@@ -40,12 +40,13 @@ import { Path, Junction, ORIGIN, STEP } from './world/Path';
 import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
+import { syncCourt } from './courtDetails';
 import { GantryGuard } from './anaheim/Gantry';
 import { NEON_HD, neonWarm } from './anaheim/Neon';
 import { leafWarm } from './anaheim/Trees';
 import { RampView } from './anaheim/RampView';
 import { StreetDirections } from './anaheim/StreetDirections';
-import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
+import { ANAHEIM_EXITS, cityExit, District, Start as StreetStart } from './anaheim/District';
 import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar } from './vehicle/PlayerCar';
 import { HyperAbility, planHop, HOP, TANK, HopVehicle, hopCostFor, hopNeedAt } from './vehicle/HyperAbility';
@@ -100,15 +101,19 @@ import { equippedPaint } from '../store/locker';
 import { carFinish, watchFinish, OWN_STAGE_SLOTS, type CarFinish } from '../ultra/finish';
 import { onStoreChange } from '../store/bus';
 import { serialOf } from '../store/entitlements';
-import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
+import { FORECOURT } from '../onfoot/venues/house/def';
+import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
+import { streamDistrict } from './house-street';
+import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
 import { CabinStep } from './CabinStep';
+import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
-import { LOT_START } from '../onfoot/lot57/coords';
+import { LOT_START, ORIGIN as TAPROOM_ORIGIN, SITE as TAPROOM_SITE } from '../onfoot/lot57/coords';
 import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad, isVenueRoad as isVenueRoadLabel } from './venue-names';
 import { ARENA, ARENA_START, STASH_AT, TAG, TagRules, handsOver, saveTagRecord, tagRecord, tagTaught, type Actor, type Ring, type Side, type TagEvent } from './copsRobbers';
 import { FIRST_TUNE, TUNE, TagBot, lotDoor } from './anaheim/TagBot';
@@ -203,7 +208,7 @@ const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
 const VENUE_PINS = [
-  { ...LOT_START, label: 'DB' }, { ...BAR_AISLE, label: 'V&V' },
+  { ...LOT_START, label: 'DB' }, { ...BAR_AISLE, label: 'V&V' }, { ...FORECOURT, label: 'OS' },
 ];
 // the seat view on a portrait screen: its horizontal field of view (degrees), the cap on its vertical base (degrees,
 // before the player's setting and the speed's widening) and where the horizon sits (from the top)
@@ -857,7 +862,8 @@ export class Game {
     return !!t && !t.result && t.rules.canStash(0) && !this.outing && !this.attract && !this.over && this.mode === 'free';
   }
   /** Park is allowed here: anywhere outside a round as before; in a round, Diamond Boulevard for the stash only */
-  private venueOk(id: string | undefined) { return this.tag ? id === 'lot57' && this.tagCanPark : this.venueAllowed; }
+  // (the Studio shares Lot 57's walk and id: a round's stash is in the taproom's yard, so only the taproom counts)
+  private venueOk(v: Venue | undefined) { return this.tag ? v?.id === 'lot57' && v !== STUDIO && this.tagCanPark : this.venueAllowed; }
   private tagFootTimer = 0; private tagFootLast = 0; private tagFoot: TagFoot | null = null;
   private tagVisit() {
     const t = this.tag, u = t?.bot.unit;
@@ -1114,20 +1120,20 @@ export class Game {
     if (this.departure && this.departure.ramp !== link?.ramp) this.clearDeparture();
     city.lift=0;
     if (!link) return;
-    const {ramp,station,rise}=link;
-    const q=ramp.project(p.x,p.z,p.s);
-    const u=clamp(q.s/station,0,1);
+    const {ramp,station,start,rampStation,rise}=link;
+    const q=ramp.project(p.x,p.z,start+p.s);
+    const u=clamp((q.s-start)/station,0,1);
     city.lift=rise*u*u*(3-2*u);
     p.y=this.path.height(p.s)+city.lift;
-    if (station-q.s<12 && !this.departure?.visible && p.vx>0.5) this.stream(1);
-    if (q.s<station || Math.abs(q.d)>ramp.edgeR+0.6 || p.vx<=0.5 || Math.cos(p.psi-ramp.heading(station))<0.5) return;
+    if (rampStation-q.s<12 && !this.departure?.visible && p.vx>0.5) this.stream(1);
+    if (q.s<rampStation || Math.abs(q.d)>ramp.edgeR+0.6 || p.vx<=0.5 || Math.cos(p.psi-ramp.heading(rampStation))<0.5) return;
     const v=this.departure;
     if (!v?.visible) return;
     this.path=ramp; p.s=q.s; p.d=q.d; p.y=ramp.height(q.s);
     this.lastMain=null; this.city=null;
     this.traffic.cars=v.depart(this.traffic.cars);
     v.roadLift=this.roads.group.position.y=this.terrain.group.position.y=0;
-    city.stream(v.anchor.x,v.anchor.z,1);
+    streamDistrict(city,v.anchor.x,v.anchor.z,1);
     // Build freeway guidance from the ramp actually taken, at the
     // player's station. The street navigator never controls the car.
     if (this.streetRoute) {
@@ -1154,8 +1160,8 @@ export class Game {
       if (this.departure) this.clearDeparture();
       return;
     }
-    const {ramp,station,rise}=link;
-    const v=this.departure ??= new RampView(ramp,station,this.net,city);
+    const {ramp,station,rampStation,rise}=link;
+    const v=this.departure ??= new RampView(ramp,rampStation,this.net,city);
     v.roadLift=this.roads.group.position.y=this.terrain.group.position.y=city.lift-rise;
     if (v.visible) { v.rebase(); return; }
     const a=v.anchor, left=station-p.s;
@@ -1166,7 +1172,7 @@ export class Game {
     if (!ready) return;
     // Fill the trailing edge before clipping. A tile border can be less
     // than a metre from the handoff (Chapman Avenue, ramp 1055).
-    city.stream(a.x,a.z,25);
+    streamDistrict(city,a.x,a.z,25);
     v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
     const local=this.traffic.cars;
     this.traffic.fill(this.view());
@@ -1501,6 +1507,7 @@ export class Game {
     if (this.dev.phone && this.warmNeeded()) { armGpuRisk(this.settings.quality, 'Loading'); this.riskArmed = true; this.riskAt = 0; this.riskFrames = 0; }
     try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]); } catch { /* fonts are optional */ }
     this.net = await Network.load();
+    this.net.streetExitOpen = ramp => this.venueAllowed && !!ANAHEIM_EXITS[ramp.id];
     this.buildWorld();
     this.applyQuality();
     this.onResize();
@@ -3191,7 +3198,8 @@ export class Game {
     if (this.city) {
       const target=venueByName(label) ?? this.net.mains.find(m=>m.label===label);
       if (!target) return false;
-      const nav=new StreetDirections(this.city.graph,this.net,target);
+      const nav=target===STUDIO ? new StudioDirections(this.city.graph,this.net) :
+        new StreetDirections(this.city.graph,this.net,target);
       if (nav.plan(this.path,this.phys.s)) {
         leave();
         this.setRoute(null);
@@ -4190,7 +4198,7 @@ export class Game {
     this.frames++;
     if (this.gpuGone()) {
       // (nothing can be drawn, but a step out of or into the car goes on, or the player is left between the two with no button)
-      if (this.crossing?.active) this.crossing.drive(this.camera, interval / 1000);
+      if (this.crossing?.active) { this.crossing.drive(this.camera, interval / 1000); this.crossing.drove(now); }   // (drove: the walk waits for the drive's last frame)
       return;
     }
     this.riskTick();
@@ -4283,6 +4291,7 @@ export class Game {
     this.hudT -= dt;
     if (this.hudT <= 0) { this.hudT = 0.1; this.sendHud(); }
     if (this.injectMs > 0) while (performance.now() - t0 < this.injectMs) { /* the test hook's artificial frame cost */ }
+    this.crossing?.drove(now);
     this.workMs = performance.now() - t0;
   };
 
@@ -4570,30 +4579,31 @@ export class Game {
       if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
       // Keep the window fixed across the cut, including the chase camera.
       const centre=this.departure?.anchor ?? this.approach?.anchor ?? p;
-      this.city.stream(centre.x,centre.z,budget);
+      streamDistrict(this.city,centre.x,centre.z,budget);
       if (this.approach) {
         // A new entrance takes the preview slot, even during a look back.
         const next=this.city.graph.links[(-this.path.id-1)>>1]?.departure;
         if (next || !this.approach.inView(p.x,p.z,this.camera,ultra)) this.clearApproach();
         else this.approach.rebase();
       }
+      syncCourt(this.city, ultra || (this.settings.quality === 'low' && this.settings.style === 'retro'));
       if (this.city.graph.ramps.length) this.streamDeparture(budget);
       return;
     }
     if (this.departure) {
       const v=this.departure;
-      if (!ANAHEIM_EXITS[this.path.id] && v.inView(p.x,p.z,this.camera,ultra)) { v.rebase(); return; }
+      if (!cityExit(this.path.id,p.s) && v.inView(p.x,p.z,this.camera,ultra)) { v.rebase(); return; }
       this.revealFrom={x:p.x,z:p.z};
       this.clearDeparture();
     }
     const ramp = this.path;
-    const exit = !ramp.main && this.venueAllowed && ANAHEIM_EXITS[ramp.id];
+    const exit = !ramp.main && this.venueAllowed && cityExit(ramp.id,p.s);
     const station = exit ? Math.min(ramp.end,exit[2])-30 : Infinity;
     const canPreview = exit && station-p.s <= 240;
     if (this.approach && (!canPreview || this.approach.ramp !== ramp)) this.clearApproach();
     if (this.approach?.visible) {
       const v = this.approach;
-      v.city.stream(v.anchor.x,v.anchor.z,budget);
+      streamDistrict(v.city,v.anchor.x,v.anchor.z,budget);
       v.rebase();
       return;
     }
@@ -4610,7 +4620,7 @@ export class Game {
     if (canPreview) {
       const v = this.approach ??= new RampView(ramp,station,this.net);
       const left = station-p.s;
-      v.city.stream(v.anchor.x,v.anchor.z,left < 20 ? 25 : budget*(left<70 ? 4 : 2));
+      streamDistrict(v.city,v.anchor.x,v.anchor.z,left < 20 ? 25 : budget*(left<70 ? 4 : 2));
       if (v.city.ready && left<=100 && this.previewRoads(v,left<20 ? Infinity : budget*2)) {
         this.style?.restyle(v.city.group);
         v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
@@ -4652,7 +4662,8 @@ export class Game {
     const pending = this.approach ?? this.departure;
     let assist = stopAssist;
     if (pending && !pending.visible && p.vx>18) {
-      const safe = Math.sqrt(18*18 + 6*Math.max(0,pending.station-p.s));
+      const cut=this.city?.graph.links[(-this.path.id-1)>>1]?.departure?.station ?? pending.station;
+      const safe = Math.sqrt(18*18 + 6*Math.max(0,cut-p.s));
       assist = Math.max(assist,clamp((p.vx-safe)/15,0,.6));
     }
     if (assist) p.hold = true; // assisted braking must never engage reverse
@@ -4692,7 +4703,7 @@ export class Game {
       }
       if (this.ghostRun && !this.ghostRun.step(this.path, p.s, p.d, this.autoDrive, this.ev.toast)) this.stopMile();
       // A routed visit follows the same continuous approach as Free Drive.
-      const district = this.venueAllowed && ANAHEIM_EXITS[this.path.id];
+      const district = this.venueAllowed && cityExit(this.path.id,p.s);
       // Also service a short spur entered between two rendered frames.
       if (district && !p.airborne && p.vx>0.5 && !this.approach?.visible &&
           Math.min(district[2],this.path.end)-30-p.s<12) this.stream(1);
@@ -5776,7 +5787,7 @@ export class Game {
       view: this.input.c.lookBack && !this.attract && !this.tag ? 'back' : this.view3(), liveCluster: this.car.clusterInView,
       brake: this.input.c.brake, clock: this.env.clockText(), tempNote: 'simulated',
       autoOffer: this.autoDriveOffered, autoOn: this.autoDrive, lanes: this.laneHint(turn, nextDist),
-      venuePrompt: !this.venueState && !this.routeVenue && this.venueOk(this.localVenue()?.venue.id) && this.parkSlow() ? this.localVenue()?.venue.name ?? '' : '',
+      venuePrompt: !this.venueState && !this.routeVenue && this.venueOk(this.localVenue()?.venue) && this.parkSlow() ? this.localVenue()?.venue.name ?? '' : '',
       streetPrompt: this.streetPrompt(),
       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
       parkedNote: this.venueState?.phase === 'parked' ? 'Parked in Anaheim · Drive on to return to the street' : '',
@@ -5931,7 +5942,12 @@ export class Game {
     if (!this.city) return undefined;
     const p = this.phys;
     // The radius also touches Dupont and Anaheim Way. Only offer Park on
-    // the two actual aisles and the marked curb on the cantina frontage.
+    // the actual aisles and the marked curbs at the cantina and studio.
+    if (studioCurb(this.path,p.x,p.z)) {
+      return { venue: STUDIO, path: this.path, sTerm: Infinity, exit: {
+        ramps: [], street: STUDIO_ROAD, from: this.cityMain, sign: STUDIO.name, x:p.x, z:p.z,
+      } };
+    }
     const road = this.path.label;
     const ramp = road === LOT57_ROAD && Math.hypot(p.x+5140,p.z+8340) < 48 ? 1142 :
       (road === BAR_ROAD || road === 'South Claudina Way') && Math.hypot(p.x+6621,p.z+9343) < 65 ? 124 : null;
@@ -5941,9 +5957,9 @@ export class Game {
   // (review 2026-12-16). The prompt shows once the car is down to a walking pace; a direct link starts stationary.
   private parkSlow() { return Math.abs(this.phys.vx) < PARK_SPEED; }
   arriveVenue(vr = this.localVenue()) {
-    if (!vr || this.localVenue()?.venue !== vr.venue || this.venueState || !this.venueOk(vr.venue.id) || this.paused || !this.parkSlow()) return false;
+    if (!vr || this.localVenue()?.venue !== vr.venue || this.venueState || !this.venueOk(vr.venue) || this.paused || !this.parkSlow()) return false;
     const auto = this.autoDrive;
-    this.rewardsDrive.park(!!this.city && this.manualPlay);
+    this.rewardsDrive.park(vr.venue !== STUDIO && !!this.city && this.manualPlay);
     this.venueState = { vr, phase: 'parked' };
     if (this.tag) this.tagVisit();                                 // a round's stop for the stash: the round goes on
     this.setRoute(null);
@@ -5956,7 +5972,10 @@ export class Game {
     this.lastVenueToast = 'Parked in Anaheim';
     if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
     const vs = this.venueState;
-    setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400);
+    // Leave the first half second to the car settling on its springs.
+    // An earlier Get out starts the walk immediately. Drive on or a second
+    // visit invalidates this specific park, even at the same venue.
+    setTimeout(() => { if (this.venueState === vs && vs.phase === 'parked') this.stageVenue(vs); }, 500);
     return true;
   }
   lastVenueToast = '';
@@ -6104,13 +6123,29 @@ export class Game {
       this.frames++;
       this.updateCamera(1/60);
       if (!this.gpuGone()) this.draw(performance.now(), 1/60);
-    }, () => { if (current()) this.hold(true); });
+    }, () => { if (current()) this.hold(true); }, () => {
+      if (!current() || this.crossing !== cross) return;
+      // The last walking image has been drawn. Release its assets, keeping
+      // its live canvas until the next refresh. Restore the visible maps and
+      // sky now, so uploads for the first drive frame needn't wait behind
+      // the sky filter. The two sets of scene resources never overlap.
+      try { this.foot?.retireScene(); }
+      catch (error) { console.warn('venue dispose', error); return; }
+      if (this.driveParked && !this.gpuGone()) {
+        uploadAhead(this.renderer, this.scene, this.camera);
+        this.env.flushEnv();
+      }
+    });
     return cross;
   }
   private footHostFor() {
     const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host);
     // the walking page has a 3D context of its own; when it went (data-lost), for checkWalk
-    host.addEventListener('webglcontextlost', () => { host.dataset.lost = String(performance.now()); }, true);
+    host.addEventListener('webglcontextlost', () => {
+      host.dataset.lost = String(performance.now());
+      // (as onContextLost: on a phone in front of the player it is most likely memory, so Ultra is lighter from now on)
+      if (this.dev.phone && this.preset().post && !document.hidden) markLean();
+    }, true);
     host.addEventListener('webglcontextrestored', () => { delete host.dataset.lost; }, true);
     return host;
   }
@@ -6135,6 +6170,7 @@ export class Game {
       car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       lotArrival: this.city?.lotArrival(vid, this.phys),
+      houseMiles: this.progress.s.miles,
       weather: this.env.currentWeather(),
       loadFrom: this.handoff?.from,
       keep: this.driveListeners(),
@@ -6210,7 +6246,7 @@ export class Game {
       await mounted.ready;
       if (!current()) return false;
       await cross.entered;
-      if (this.venueState === vs) { vs.phase = 'foot'; this.startFootPoll(vs.vr.venue.id); }
+      if (this.venueState === vs) { vs.phase = 'foot'; this.startFootPoll(vs.vr.venue); }
       return true;
     } catch (e) {
       if (!current()) return false;
@@ -6240,19 +6276,35 @@ export class Game {
   // sit, order or talk and whether it is paused; the game turns that into stamps, active time, Road Points and (at Vega &
   // Vinnie's, for members) marketer cash. Standing still for 30 s counts as idle; sitting or talking counts for up to 10 min.
   private footPoll = 0; private footCard: VenueCard | null = null;
-  private startFootPoll(id: VenueId) {
+  private startFootPoll(venue: Venue) {
     this.stopFootPoll();
+    const id = venue.id;
     const pv = passportVenue(id), host = this.footHost; if (!pv || !host) return;
-    const pr = this.progress; pr.venueEnter(id);
-    if (!this.deviceRun && !this.attract) played(id);
-    const card = this.footCard = mountVenueCard(host, id, pr);
-    this.footMsg = (t) => card.say(t);
+    const pr = this.progress;
+    // A single walk includes the studio, the taproom and their connecting
+    // sidewalk. Stamp a visit only after actually reaching the taproom site.
+    const enter = () => {
+      pr.venueEnter(id);
+      if (!this.deviceRun && !this.attract) played(id);
+      const card = this.footCard = mountVenueCard(host, id, pr);
+      this.footMsg = (t) => card.say(t);
+      return card;
+    };
+    let card = venue === STUDIO ? null : enter();
     let last = performance.now(), clock = 0, lastAct = 0, holdFrom = -1e9, px = NaN, pz = NaN, spot = '', sat = false, talked = false, orders = 0;
     const step = () => {
       const now = performance.now(); let dt = (now - last) / 1000; last = now; dt = Math.min(dt, 2);
       const hook = (window as unknown as { __onfoot?: { passport?: () => { spot: string | null; sitting: boolean; moving: boolean; talking: boolean; orders: number; paused: boolean; x: number; z: number } } }).__onfoot?.passport;
       if (typeof hook !== 'function') return;
       let s: ReturnType<NonNullable<typeof hook>>; try { s = hook(); } catch { return; }
+      if (id === 'lot57') {
+        const x = s.x - TAPROOM_ORIGIN.x, z = s.z - TAPROOM_ORIGIN.z;
+        if (x > TAPROOM_SITE.x1 || (!card && (x < TAPROOM_SITE.x0 || z < TAPROOM_SITE.z0 || z > TAPROOM_SITE.z1))) {
+          card?.update(false);
+          return;
+        }
+      }
+      card ??= enter();
       clock += dt;
       if (s.spot && s.spot !== spot) { pr.venueSpot(id, s.spot); lastAct = clock; }
       spot = s.spot ?? '';

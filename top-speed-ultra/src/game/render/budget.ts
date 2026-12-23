@@ -32,6 +32,13 @@ export function deviceClass(): DeviceClass {
   if (coarse && small) return (cached = { phone: true, why: 'touch screen under 600 px' });
   return (cached = { phone: false, why: 'desktop' });
 }
+// The walking pages take the phone's buffers on every touch screen. An Android tablet over 600 px isn't a phone to the
+// drive, but on foot it always had the smaller sun map; the desktop's 4096 costs it 56 to 78 MiB more.
+export function walkingPhone(): boolean {
+  const d = deviceClass();
+  if (d.phone || d.why.startsWith('?device=')) return d.phone;
+  try { return matchMedia('(pointer: coarse)').matches; } catch { return false; }
+}
 
 // The caps on a phone, each from the measurements (MB at 393x852, DPR 3):
 //  - pixel ratio 2 -> 1.5 on High and Ultra: every full-screen target scales with it (1.34 -> 0.75 Mpx): the composer's
@@ -62,6 +69,9 @@ export function leanUltra(): boolean {
   }
   return lean;
 }
+
+/** the same on foot (engine/venue-resolution.ts): PHONE_LEAN's ratio, sun map and no ambient occlusion */
+export function walkingLean(): boolean { return walkingPhone() && leanUltra(); }
 
 export function capPreset(q: QualityPreset, d: DeviceClass = deviceClass()): QualityPreset {
   if (!d.phone || !q.post) return q;

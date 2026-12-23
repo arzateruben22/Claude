@@ -15,7 +15,8 @@
 //   - the paint list as Lot 57's but its five darkest entries lifted (0x3a3e44 charcoal, not 0x111214), so a black car keeps
 //     its shape at Low; (2026-12-09) the paint, glass and trim are the bar's own materials since, below
 // The fill rule, its seed and draws are Lot 57's (L6), so the same day and hour park the same kinds in the same stalls.
-import { COURT_CARS, type LotArrival, BAR_FRAME } from '../../../game/anaheim/VenueLots';
+import { GLOW } from '../../engine/mats';
+import { COURT_CARS, type LotArrival, BAR_FRAME, BAR_POLES } from '../../../game/anaheim/VenueLots';
 import { fillArrival, placements, type ParkedInstance } from '../../engine/lot-arrival';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -75,9 +76,67 @@ const CAR = {
   low: { paint: [2.2, 2.4, 0.5], glass: [1.0, 1.6, 0.2], trim: [0.6, 1.2, 0.2] },
   hd: { paint: [2.0, 1.6, 0.3], glass: [1.0, 1.0, 0.1], trim: [0.6, 0.8, 0.15] },
 } as const;
+// Find the nearest pole from the instance centre, not each vertex. The visibility
+// pass reorders instances, so reading their actual transforms keeps the glint on
+// the correct car after every cull. No extra attributes, samplers or lights.
+const LOT_HEADS = BAR_POLES.map(([x, z]) => new THREE.Vector2(...BAR_FRAME.toLocal(x, z)));
+// Your car has the driving model's own paint and glass shaders. Keep those,
+// including wraps and Retro, and add the nearest lamp without editing a
+// shared garage material or adding a scene light. The stall is fixed.
+export function lightParkedPlayer(car: THREE.Group) {
+  const body = car.userData.materials as Record<string, THREE.Material>;
+  const centre = new THREE.Vector2(car.position.x, car.position.z);
+  const pole = LOT_HEADS.reduce((a,b) => a.distanceToSquared(centre) <= b.distanceToSquared(centre) ? a : b);
+  const head = { value: new THREE.Vector3(pole.x, 6, pole.y) };
+  const copies = new Map<THREE.Material, THREE.Material>();
+  car.traverse(o => {
+    const mesh = o as THREE.Mesh;
+    const source = mesh.material;
+    if (!mesh.isMesh || Array.isArray(source) ||
+        (source !== body.paint && source !== body.mirrorPaint && source !== body.glass &&
+         source.name !== 'aurora_wrap' && mesh.name !== 'cherry' && mesh.name !== 'glass')) return;
+    let local = copies.get(source);
+    if (!local) {
+      local = source.clone();
+      const key = source.customProgramCacheKey();
+      local.customProgramCacheKey = () => key + '|bar-pole';
+      local.onBeforeCompile = (sh, renderer) => {
+        source.onBeforeCompile(sh, renderer);
+        sh.uniforms.uPlayerPole = head;
+        sh.uniforms.uLotGlow = GLOW.b;
+        sh.fragmentShader = /* glsl */ `
+uniform vec3 uPlayerPole;
+uniform vec3 uLotGlow;
+` + sh.fragmentShader.replace('#include <opaque_fragment>', /* glsl */ `
+if (uLotGlow.r > .001) {
+  vec3 toLamp = (viewMatrix * vec4(uPlayerPole, 1.)).xyz + vViewPosition;
+  float r2 = max(dot(toLamp,toLamp), 1.);
+  vec3 L = toLamp * inversesqrt(r2);
+  float f = max(dot(normal,L), 0.);
+  float g = max(dot(reflect(-normalize(vViewPosition), normal), L), 0.);
+  #ifdef TOON
+    float spec = step(.82, g)*.15 + step(.965, g)*.8;
+    f = step(.5, f);
+  #else
+    float spec = .22 * pow(g, 12.) + 1.5 * pow(g, 90.);
+  #endif
+  outgoingLight += uLotGlow * vec3(1., .87, .73) * (72. / (18. + r2))
+    * (diffuseColor.rgb * (.28 + 1.1 * f) + spec);
+}
+#include <opaque_fragment>`);
+      };
+      copies.set(source, local);
+    }
+    mesh.material = local;
+  });
+}
+
 const CAR_VERT_PARS = /* glsl */ `
 #include <common>
 attribute float ao;
+uniform vec2 uLotHeads[${LOT_HEADS.length}];
+uniform vec3 uLotGlow;
+varying vec3 vLotLight;
 varying float vCarAO;
 #ifdef CAR_GLOSS
 attribute float gloss;
@@ -86,12 +145,29 @@ varying float vGloss;
 const CAR_VERT = /* glsl */ `
 #include <begin_vertex>
 vCarAO = ao;
+vLotLight = vec3(0.);
+#ifdef USE_INSTANCING
+if (uLotGlow.r > 0.001) {
+  vec2 centre = instanceMatrix[3].xz;
+  float nearest = 1e6;
+  vec2 pole = vec2(0.);
+  for (int i=0; i<${LOT_HEADS.length}; ++i) {
+    vec2 offset = uLotHeads[i] - centre;
+    float d2 = dot(offset, offset);
+    if (d2 < nearest) { nearest = d2; pole = uLotHeads[i]; }
+  }
+  vec3 lamp = vec3(pole.x, 6., pole.y);
+  vLotLight = mat3(modelViewMatrix) * (lamp - (instanceMatrix * vec4(transformed, 1.)).xyz);
+}
+#endif
 #ifdef CAR_GLOSS
 vGloss = gloss;
 #endif`;
 const CAR_FRAG_PARS = /* glsl */ `
 #include <common>
 uniform vec3 uCoat;
+uniform vec3 uLotGlow;
+varying vec3 vLotLight;
 uniform vec3 uCar;
 varying float vCarAO;
 #ifdef CAR_GLOSS
@@ -130,6 +206,22 @@ const COAT_FRAG = /* glsl */ `
   vec3 cRef = mix( cGnd * 0.12, cSky * ( 0.8 + 0.6 * clamp( cY, 0.0, 1.0 ) ), cH ) + cSky * ( cB * uCar.y );
   totalEmissiveRadiance += cRef * ( cF * uCoat.y * cG * mix( 0.3, 1.0, cLow ) );
   totalEmissiveRadiance += cSky * ( cT * uCar.z ) * diffuseColor.rgb * 2.0;
+  // Warm downlight on the roofs, a compact reflection on the shoulder,
+  // chrome and glass. Keep the tires dark and let daylight take over at dawn.
+  if (uLotGlow.r > 0.001) {
+    float r2 = max(1., dot(vLotLight, vLotLight));
+    vec3 L = vLotLight * inversesqrt(r2);
+    float facing = max(0., dot(cN, L));
+    float reflection = max(0., dot(cR, L));
+    #ifdef TOON
+      float highlight = step(.82, reflection)*.15 + step(.965, reflection)*.8;
+    #else
+      float highlight = .22 * pow(reflection, 12.) + 1.5 * pow(reflection, 90.);
+    #endif
+    vec3 local = uLotGlow * (72. / (18. + r2)) * vec3(1., .87, .73);
+    totalEmissiveRadiance += local * (diffuseColor.rgb * (.28 + 1.1 * facing)
+      + (highlight + .17 * facing * cF) * cG * (.35 + .65 * cLow));
+  }
   #if NUM_DIR_LIGHTS > 0
   {
     vec3 cL = directionalLights[ 0 ].direction;
@@ -146,12 +238,14 @@ const COAT_FRAG = /* glsl */ `
 function coated<T extends THREE.MeshStandardMaterial>(m: T, coat: readonly number[], car: readonly number[], key: string, gloss = false): T {
   const u = { value: new THREE.Vector3(coat[0], coat[1], coat[2]) }, uc = { value: new THREE.Vector3(car[0], car[1], car[2]) };
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uLotHeads = { value: LOT_HEADS };
+    sh.uniforms.uLotGlow = GLOW.b;
     sh.uniforms.uCoat = u; sh.uniforms.uCar = uc;
     // (the toon look sets its own defines on its copy, so the gloss define is written into the shader here as well)
     sh.vertexShader = (gloss ? '#define CAR_GLOSS\n' : '') + sh.vertexShader.replace('#include <common>', CAR_VERT_PARS).replace('#include <begin_vertex>', CAR_VERT);
     sh.fragmentShader = (gloss ? '#define CAR_GLOSS\n' : '') + sh.fragmentShader.replace('#include <common>', CAR_FRAG_PARS).replace('#include <color_fragment>', CAR_COLOR).replace('#include <emissivemap_fragment>', COAT_FRAG);
   };
-  m.customProgramCacheKey = () => 'parked-coat2-' + key;
+  m.customProgramCacheKey = () => 'parked-coat3-' + key;
   return m;
 }
 /** the parked cars' materials (Low: low, which the toon look converts, keeping the coat) */
@@ -168,7 +262,7 @@ const near = (a: Float32Array, i: number, r: number, g: number, b: number) => Ma
  *  black plastic and the tyres lifted, the rims and the tail lamps brighter, and how much each catches the coat */
 function liftTrim(g: THREE.BufferGeometry) {
   const c = g.attributes.color as THREE.BufferAttribute | undefined; if (!c) return;
-  const a = c.array as Float32Array, gl = new Float32Array(c.count);
+  const a = c.array as Float32Array, gl = new Uint8Array(c.count);
   const set = (i: number, r: number, gg: number, b: number) => { a[i] = r; a[i + 1] = gg; a[i + 2] = b; };
   for (let i = 0, v = 0; i < a.length; i += 3, v++) {
     let k = 0.5;
@@ -181,10 +275,10 @@ function liftTrim(g: THREE.BufferGeometry) {
     else if (near(a, i, 0.34, 0.38, 0.44)) k = 1;                                        // the mirrors' glass
     else if (near(a, i, 0.8, 0.81, 0.82) || near(a, i, 0.82, 0.83, 0.82)) k = 0.35;      // plates, a box body
     else if (a[i] < 0.1) k = 0.2;                                                         // door cuts, liners, sills, handles
-    gl[v] = k;
+    gl[v] = Math.round(k * 255);
   }
   c.needsUpdate = true;
-  g.setAttribute('gloss', new THREE.BufferAttribute(gl, 1));
+  g.setAttribute('gloss', new THREE.BufferAttribute(gl, 1, true));
 }
 /** a chrome strip along the side glass's lower edge (its boundary edges that run about level, with the glass above):
  *  3 cm tall, 6 mm proud of the glass, in the trim's attributes (position, normal, uv, colour 0.85, ao 1) */

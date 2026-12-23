@@ -14,13 +14,16 @@ const { outputFiles } = await build({
     export * from './src/onfoot/engine/venue-batches';
     export { buildStreets as barStreets } from './src/onfoot/engine/streets';
     export { loadSite } from './src/onfoot/venues/sportsbar/def';
+    export { buildBarVenue } from './src/onfoot/venues/sportsbar/venue';
+    export { applyLod, finishLod } from './src/onfoot/venues/sportsbar/lod';
+    export { batchRetroRoom, ROOM_TAPS } from './src/onfoot/venues/sportsbar/retro-room';
     export { BarToon } from './src/onfoot/venues/sportsbar/look';
     export { LotFolk } from './src/onfoot/venues/sportsbar/lotfolk';
     export { cullFarStreets } from './src/onfoot/venues/sportsbar/street-culling';
   ` }, write: false, bundle: true, format: 'esm', platform: 'node', loader: { '.glb': 'dataurl', '.webp': 'dataurl' },
   define: { 'import.meta.env': '{}' },   // (the store's build settings, read since the Round 8 cloud wallet)
 });
-const { T, Kit, buildVenue, buildTrees, buildLot, buildStreets, packVenueBatch, trimVenueBatch, venueInstances, barStreets, loadSite, cullFarStreets, LotFolk, BarToon } =
+const { T, Kit, buildVenue, buildTrees, buildLot, buildStreets, packVenueBatch, trimVenueBatch, venueInstances, barStreets, loadSite, cullFarStreets, LotFolk, BarToon, buildBarVenue, applyLod, finishLod, batchRetroRoom, ROOM_TAPS } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 test('baked attributes and triangle order survive packing, including seams and repeated positions', () => {
@@ -221,4 +224,46 @@ test('a reused Retro TV samples only the current broadcast after switching down'
   screen.map.dispose();
   screen.dispose();
   mesh.geometry.dispose();
+});
+
+test('Retro bar preserves every visible corner and baked light through cutaway, taps and a preset switch', async () => {
+  const site = await loadSite(), world = new T.Group(), kit = new Kit();
+  const solid = new T.MeshBasicMaterial(), lamp = new T.MeshBasicMaterial();
+  const mats = new Proxy({}, { get: (_, name) => name === 'lamp' ? lamp : solid });
+  const venue = buildBarVenue(kit, mats, site.frame, site.def.rooms[0], site.restRing, site.unitOuter);
+  const ranges = finishLod(kit), meshes = kit.finish(world, kit.emitters, true);
+  for (const m of meshes) packVenueBatch(m.geometry, false);
+  applyLod(meshes, ranges, true);
+  for (const m of venue.meshes) world.add(m);
+  const originals = world.children.slice();
+  const room = batchRetroRoom(world);
+  const batched = originals.filter(m => m.layers.isEnabled(ROOM_TAPS));
+  assert.ok(batched.length >= 12 && batched.every(m => !m.layers.isEnabled(0)));
+  for (const cut of [false, true, false]) {
+    for (const m of originals) {
+      if (m.name === 'unit-ceiling' || m.name === 'wall-front') m.visible = !cut;
+      if (m.name.startsWith('cut-')) m.visible = cut && m.name === 'cut-front';
+    }
+    room.update();
+    for (const name of ['retro-room', 'retro-lamps']) {
+      const joined = world.getObjectByName(name), g = joined.geometry;
+      let next = 0;
+      for (const m of batched) {
+        if (!m.visible || m.material !== joined.material) continue;
+        const { attributes, index, drawRange } = m.geometry;
+        const end = Math.min(index?.count ?? attributes.position.count, drawRange.start + drawRange.count);
+        for (let i = drawRange.start; i < end; i++) {
+          const a = index ? index.getX(i) : i, b = g.index.getX(next++);
+          for (const key of ['position', 'normal', 'color', 'glow']) {
+            for (const axis of ['getX', 'getY', 'getZ']) assert.equal(g.attributes[key][axis](b), attributes[key][axis](a));
+          }
+        }
+      }
+      assert.ok(next > 0);
+      assert.equal(g.drawRange.count, next);
+    }
+  }
+  room.dispose();
+  assert.equal(world.children.length, originals.length);
+  assert.ok(originals.every(m => m.layers.mask === 1));
 });

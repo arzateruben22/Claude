@@ -6,7 +6,7 @@ import { EAST, SOUTH, type Link } from './StreetGraph';
 export function shoulderRow(road:Link, side:number, offset:number, end:number) {
   const join=road.arrival ?? road.departure!;
   const {ramp,station}=join;
-  const row=offset===0 ? ramp.sample(road.arrival?.rampStation ?? station)
+  const row=offset===0 ? ramp.sample(join.rampStation)
     : road.path().sample(station+(road.arrival ? offset : -offset));
   const dx=-Math.cos(row.h), dz=Math.sin(row.h);
   const blend=Math.min(1,1-offset/end);

@@ -33,7 +33,7 @@ export class CabinStep {
 
   constructor(eye: PerspectiveCamera, car: Object3D, reduced: boolean,
     readonly show: () => void, readonly resume: () => void,
-    private readonly retire: () => void) {
+    private readonly retire: () => void, private readonly retireLot: () => void) {
     this.rebase(eye, car);
     this.duration = reduced ? 0.25 : 1.42;
   }
@@ -73,16 +73,27 @@ export class CabinStep {
     eye.updateProjectionMatrix();
     if (this.returning && this.progress === 0) this.back();
   }
-  private retired = false;
-  /** Called by the walking loop, once its scene exists. Keep drawing the
-   * driver until the door pose. Release its targets before the first walking
-   * draw, and present only after that draw completes in this same callback. */
-  canDrawLot() {
-    if (this.retired) return true;
-    this.ready = true;
-    if (this.progress < THRESHOLD) return false;
-    this.retired = true;
+  private lastDriveTick: number | null = null;
+  /** The final drive pose is a real frame. Retire the drive after issuing
+   * that draw, before the walking page allocates its first full targets. */
+  drove(now: number) {
+    if (this.returning || this.lastDriveTick !== null || this.progress !== THRESHOLD) return;
+    this.lastDriveTick = now;
     this.retire();
+  }
+  /** Both loops get the same browser timestamp in one display tick. A
+   * second full scene draw in that tick would replace the first before
+   * presentation. Start the walk on the next tick in either callback order. */
+  canDrawLot(now: number) {
+    this.ready = true;
+    return this.lastDriveTick !== null && now !== this.lastDriveTick;
+  }
+  /** The walk reached the door last tick. Present the first drive frame
+   * synchronously in this one, without first drawing a hidden walk frame. */
+  resumeAtDoor() {
+    if (!this.returning || !this.presented || this.progress !== THRESHOLD) return false;
+    this.presented = false;
+    this.resume();
     return true;
   }
   /** Called just after the normal walking rig, before visibility and rendering. */
@@ -108,10 +119,7 @@ export class CabinStep {
     if (!this.presented && !this.returning) {
       this.presented = true;
       this.show();
-    } else if (this.returning && this.presented) {
-      this.presented = false;
-      this.resume();
-    }
+    } else if (this.presented && this.returning) this.retireLot();
   }
   returnToSeat() {
     this.returning = true;

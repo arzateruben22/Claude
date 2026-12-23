@@ -544,11 +544,13 @@ export class Crowd {
   }
   /** the clock was set: the crowd settles at once (Lot 57's rule): closed, nobody; open, the live guests come to their
    *  target (parties added seated, or the farthest removed), then the fillers */
-  settle(reset = false) {
+  settle(reset = false, atCap = false) {
     const c = this.c.clock();
     this.applyStaff();
     if (!c.open) { for (const x of [...this.npcs]) this.removeNpc(x); this.fillers.clear(); this.empties = []; return; }
-    const G = this.target(), Lstar = Math.min(G, this.guestCap());
+    // A stress pose seats actual extra parties at the renderer's live cap.
+    // Normal play retains the steady guest target irrespective of preset.
+    const Lstar = atCap ? this.guestCap() : Math.min(this.target(), this.guestCap());
     const pl = this.c.player, r = mulberry(hash32('settle', this.seedN, Math.floor(this.life.T)));
     // the settled guests' drink state draws from its own stream, so it doesn't reshuffle who sits where
     const rd = mulberry(hash32('settle-drinks', this.seedN, Math.floor(this.life.T)));
@@ -626,10 +628,8 @@ export class Crowd {
    *  you've met) becomes fillers first */
   private handOver(u: Unit, tapped: string | null = null): Npc | null {
     const ids = u.slots.filter((s) => this.fillers.has(s)); if (!ids.length) return null;
-    const P = this.viewPoint();
     // room under the cap (the farthest seated, idle table of walk-ins to fillers; fewer places, single walk-ins held)
     if (!this.makeRoom(ids.length)) return null;
-    void P;
     for (const id of ids) this.fillers.delete(id);
     const r = mulberry(hash32('handover', this.seedN, Math.floor(this.T), ids.length));
     const party = this.makeParty(ids.length, 'filler', this.T, r);
@@ -643,8 +643,8 @@ export class Crowd {
       if (sp) { this.spares.splice(this.spares.indexOf(sp), 1); m.p = sp.p; m.q = sp.q; m.opts = sp.opts; m.look = this.cards.nearestLook(sp.opts); m.lod1 = !!sp.p.group.getObjectByName('lod1'); m.p.group.visible = false; m.p.group.userData.drawSig = ''; m.p.group.name = `npc-${m.id}`; m.p.group.userData.group = 'people'; this.c.scene.add(m.p.group); this.noCast(m.p); }
     }
     this.seatParty(party, ids, u);
-    const t = tapped ? party.members[ids.indexOf(tapped)] ?? party.members[0] : null;
-    return t;
+    // A proximity hand-over also succeeded, even when nobody tapped a seat.
+    return (tapped && party.members[ids.indexOf(tapped)]) || party.members[0];
   }
   /** room under the cap for k more live guests: the hand-over's rule (the farthest seated, idle table of live walk-ins,
    *  no regulars and nobody you've met, becomes fillers, their bodies to the spares); then, if that isn't enough, the
@@ -652,10 +652,17 @@ export class Crowd {
   private makeRoom(k: number) {
     const P = this.viewPoint();
     let over = this.liveGuests + k - this.guestCap();
+    if (over <= 0) return true;
+    // Reserve the whole exchange first. At the patio a party of four could
+    // displace the last two eligible walk-ins, then fail to take their places.
+    const eligible = (n: Npc) => n.mode === 'live' && !n.regular && !n.met && !n.party.yours && !n.party.leaving;
+    let available = 0;
+    for (const n of this.npcs) if (eligible(n) && ++available >= over) break;
+    if (available < over) return false;
     // a whole table (4) goes to fillers only when that many places are wanted: fewer, and the farthest walk-ins are held
     // one by one, so the live count lands on the cap exactly
     while (over >= 4) {
-      const cand = this.parties.filter((p) => !p.yours && p.unit && this.units.get(p.unit)?.kind === 'table' && p.members.every((m) => m.mode === 'live' && !m.regular && !m.met && !m.path && m.slot === m.home && m.slot !== null && this.slots.get(m.slot)?.seatId !== undefined))
+      const cand = this.parties.filter((p) => p.members.length && p.members.length <= over && p.unit && this.units.get(p.unit)?.kind === 'table' && p.members.every((m) => eligible(m) && !m.path && m.slot === m.home && m.slot !== null && this.slots.get(m.slot)?.seatId !== undefined))
         .sort((a, b) => this.partyDist(b, P) - this.partyDist(a, P))[0];
       if (!cand) break;
       const cu = this.units.get(cand.unit!)!;
@@ -664,7 +671,7 @@ export class Crowd {
       over = this.liveGuests + k - this.guestCap();
     }
     if (over > 0) {
-      const walkins = this.npcs.filter((n) => n.mode === 'live' && !n.regular && !n.met && !n.party.yours && !n.party.leaving).sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z));
+      const walkins = this.npcs.filter(eligible).sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z));
       for (const n of walkins) { if (over <= 0) break; this.hold(n); over--; }
     }
     return over <= 0;
@@ -942,7 +949,21 @@ export class Crowd {
   walkToSlot(n: Npc, s: Slot) { const seat = s.seatId !== undefined ? this.c.venue.seats[s.seatId] : null; return this.walkTo(n, seat ? [seat.ax, seat.az] : [s.x, s.z]); }
   private arrived(n: Npc) {
     const a = n.act;
-    if (n.party.leaving) { this.removeNpc(n); return; }
+    if (n.party.leaving) {
+      this.removeNpc(n);
+      // A guest who has walked out frees a live place immediately. Give it
+      // to the nearest held guest already here before asking for walk-ins.
+      if (this.liveGuests < Math.min(this.target(), this.guestCap()) && this.heldGuests) {
+        const p = this.viewPoint();
+        let nearest: Npc | undefined, best = Infinity;
+        for (const other of this.npcs) if (other.mode === 'held' && !other.party.leaving) {
+          const d = Math.hypot(other.x - p.x, other.z - p.z);
+          if (d < best) { nearest = other; best = d; }
+        }
+        if (nearest) this.unhold(nearest);
+      }
+      return;
+    }
     if (a && (a.action === 'interact' || a.action === 'game')) { this.social.arrived(n); return; }
     if (!a || !a.slot) { if (a) this.finish(n, 'arrived'); return; }
     const s = this.slots.get(a.slot)!;
@@ -1316,7 +1337,9 @@ export class Crowd {
     this.unfan(n);
     const s = n.slot ? this.slots.get(n.slot) : null;
     if (s) { this.placeAt(n, s); n.act = this.restAct(n, s); }
-    n.decideAt = this.T + 2;
+    // Give a returning guest the usual continuous-action interval. A short
+    // walk back used to send her off again while the others were still returning.
+    n.decideAt = this.T + 20;
   }
   /** where she goes back to: her slot's stand point (her seat's front for a seat) and the way it faces */
   fanHome(n: Npc) {

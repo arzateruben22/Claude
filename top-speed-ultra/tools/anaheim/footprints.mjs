@@ -94,7 +94,7 @@ export function derive() {
   const drive=read('drive'), candidates=[], roads=[];
   const lots=new Map(drive.buildings.map(row=>[row[0]+','+row[1],row]));
   for (const [,lanes,...coords] of drive.roads) {
-    const r=18.3*(lanes<0 ? -2*lanes : lanes)+6;
+    const r=18*(lanes<0 ? -2*lanes : lanes)+6;
     for(let i=2;i<coords.length;i+=2) {
       const u=coords.slice(i-2,i),v=coords.slice(i,i+2);
       roads.push({u,v,r,left:Math.min(u[0],v[0]),right:Math.max(u[0],v[0]),top:Math.min(u[1],v[1]),bottom:Math.max(u[1],v[1])});

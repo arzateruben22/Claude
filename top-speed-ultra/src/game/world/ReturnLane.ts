@@ -7,7 +7,7 @@ import { clamp } from '../util';
 export class ReturnLane extends Path {
   constructor(readonly source:Path, readonly start:number, readonly target:Path, readonly finish:number,
               points:Float64Array, readonly fromS=source.len, readonly toS=0) {
-    super(source.id,source.kind,1,points);
+    super(source.id,source.kind,1,points,null,null,null,false,source.laneWidth);
     this.label=source.label;
     // Preserve the exact tangents at both joins, including the angle wrap.
     const initial=(fromS===source.len?source.hs[source.n-1]:source.heading(fromS))-this.hs[0];

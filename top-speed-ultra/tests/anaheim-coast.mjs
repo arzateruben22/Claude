@@ -17,13 +17,14 @@ const net=await Network.load(), traffic=new Traffic(net);
 traffic.viewAhead=960;
 const density=traffic.level.perKmLane, dt=1/120;
 const inbound=Object.keys(ANAHEIM_EXITS).map(Number);
-const outbound=Object.keys(JSON.parse(readFileSync('src/data/anaheim/drive-entrances.json','utf8'))).map(Number);
+const entrances=JSON.parse(readFileSync('src/data/anaheim/drive-entrances.json','utf8'));
+const outbound=Object.keys(entrances).map(Number);
 for(const leaving of [false,true]) {
   let visible=0,retiring=0,moving=0,turns=0;
   const ramps=leaving ? outbound : inbound;
   for(const id of ramps) {
     const ramp=net.paths[id];
-    const station=leaving ? Math.min(70,ramp.end-8) : Math.min(ramp.end,ANAHEIM_EXITS[id][2])-30;
+    const station=leaving ? Math.min(entrances[id][2]+70,ramp.end-8) : Math.min(ramp.end,ANAHEIM_EXITS[id][2])-30;
     const district=leaving ? new District(undefined,undefined,net) : undefined;
     const view=new RampView(ramp,station,net,district);
     traffic.reseed(7);
