@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## Luna on v101 · 2026-12-23 12:57 AM PT · `claude/luna-2026-12-22` (not live; the owner has the pictures and has not answered yet)
+
+Joined with `claude/pursuit-one` at 16bec3919 (v101). Build tested: ad814d152; later commits change one test and notes. 18,041,731 bytes as one file (v101: 17,907,026).
+- **In the cases with the Rooftop Key:** five Epics at 1.8% each (2.25% before, the Tempesta too; still guaranteed by case 4), four Rares at 7.5% each, unchanged. The most cases the Rooftop Key can take goes from 23 to 24,
+  as one more item can come first. Game and server rules are the same file; ship them together.
+- **Pass:** boot + venues 48/48, cast and cast-pack 21/21, seats 11/11, cast venues 6/6, The Schefller's rooms on Ultra 35/35 (23.9 of 25 MB), transitions, cops-robbers-foot, luna-figure, luna-memory (Ultra), phone-budget,
+  case reveal, driving and Lot 57 pictures, luna-menu, luna-markup, luna-cases 10, rooftop-key 12/12, ultra-ledger 26/26, tempesta-cases 9/9, cases-13 7/7, tempesta-server 4/4, ultra-rewards, store:check, types.
+- **Fails:** ultra-preview and ultra-storeflow (no `.glb` loader; the same on v98), ultra-events (one source pattern; the same on v101).
+- **Tests changed:** counts and lists now hold both the key and Luna (15 case items; 24 cases; an older case lacks "Rooftop Key or Luna"). luna-menu uses the new menus' Back button and opens the page over http: opened from disk, the test
+  browser started 6 of 36 reloads with an empty storage (3 on Luna's build, 3 on v101's own), 0 of 28 over http.
+- **Not run on this join:** chad-look, render, phone, wardrobe's 183 looks, night driving, the drawing time (all on v99 in the entry below). No real phone. The square yellow glow at the wheel by night was there before her hands.
+
 ## 2026-12-22, 11:13 PM PT: v101 live on both links
 
 Code dfedc7f73 (main 1798010021-a530, Vega & Vinnie's direct 1798010024-b375). The Schefller inside (lobby, lift, five
