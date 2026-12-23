@@ -6238,6 +6238,11 @@ export class Game {
     const d = this.car.door; if (!d) return;
     const was = d.amount;
     d.limit = c.doorLimit; d.set(c.door); d.lighten(c.active ? c.adapt : 0);
+    // (2026-12-23, HD and Ultra) with the sun over the passenger's side the walking page's car shades its own doorway: all
+    // of it casts there, its glass roof too. The drive's glass casts nothing, so the posts and the sill stood in full sun
+    // and went dark in one frame at the swap. They go down into that shade as you step out, and come back on Drive on
+    const y = this.car.root.rotation.y, s = this.env.sunDir, far = smoothstep(0, 0.3, s.x * Math.cos(y) - s.z * Math.sin(y));
+    d.shade?.(c.active && !this.style ? c.bare * far * smoothstep(0.02, 0.4, this.env.daylight) : 0);
     // the latch (AudioEngine.latch): as the door starts to open, and as it shuts
     if (was === 0 && d.amount > 0) this.audio.latch(true, d.kind);
     else if (was > 0 && d.amount === 0) this.audio.latch(false, d.kind);
@@ -6598,7 +6603,7 @@ export class Game {
   private leaveFoot(stepping = false) {
     // (a step cut short, by a lost page, a quit or a restart: nobody is left to ease the worn stones, the thinned shadow
     // and the dark light strips back, and the stones ride on the car)
-    if (!stepping) { this.crossing?.cancel(); this.crossing = null; this.car?.door?.lighten(0); this.car?.dimStrips(0); STEP_U.bare.value = 0; }
+    if (!stepping) { this.crossing?.cancel(); this.crossing = null; this.car?.door?.lighten(0); this.car?.door?.shade?.(0); this.car?.dimStrips(0); STEP_U.bare.value = 0; }
     this.stopFootPoll();
     const f = this.foot; this.foot = null;
     try { f?.dispose(); } catch (e) { console.warn('venue dispose', e); }

@@ -97,6 +97,18 @@ await page.addInitScript(({ car, kit, vespera, quality, style }) => {
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
   const raf = requestAnimationFrame.bind(window);
   const W = 130, H = 281;
+  // the change at the swap: the whole frame's mean (SWAP_DIFF), and two it dilutes with plain asphalt (2026-12-23, a
+  // reviewer's finding), reported only: the top 15% of the frame, and the most changed of 10 x 10 tiles (its column, row)
+  const heldDiff = (a, b, f) => {
+    const tile = new Float64Array(100), n = new Float64Array(100); let all = 0, top = 0, topN = 0;
+    for (let y = 0, j = 0; y < H; y++) for (let x = 0; x < W; x++, j += 4) {
+      const d = (Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2])) / 3, k = Math.floor(y * 10 / H) * 10 + Math.floor(x * 10 / W);
+      all += d; tile[k] += d; n[k]++; if (y < H * 0.15) { top += d; topN++; }
+    }
+    let w = 0; for (let k = 1; k < 100; k++) if (tile[k] / n[k] > tile[w] / n[w]) w = k;
+    f.local = { top: +(top / topN).toFixed(1), tile: +(tile[w] / n[w]).toFixed(1), at: [w % 10, Math.floor(w / 10)] };
+    return all / (W * H);
+  };
   window.requestAnimationFrame = (cb) => raf((t) => {
     const g0 = window.__game?.frames, w0 = window.__onfoot?.frames;
     const s0 = performance.now();
@@ -161,9 +173,9 @@ await page.addInitScript(({ car, kit, vespera, quality, style }) => {
       const a = rec.last?.data, b = f.px.data;
       if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.diff = d / (3 * b.length / 4); }
       { let y = 0, dark = 0; for (let j = 0; j < b.length; j += 4) { const v = (b[j] + b[j + 1] + b[j + 2]) / 3; y += v; if (v < 28) dark++; } f.luma = y / (b.length / 4); f.dark = dark / (b.length / 4); }
-      if (live && rec.heldDrive && !rec.swapDone) { const a = rec.heldDrive, b = f.px.data; let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); rec.swapDone = true;
+      if (live && rec.heldDrive && !rec.swapDone) { const a = rec.heldDrive, b = f.px.data; f.held = heldDiff(a, b, f); rec.swapDone = true;
         if (rec.big) rec.big.getContext('2d').drawImage(cv, 400, 0, 390, 844); }
-      if (!live && rec.backHeld === 1) { const a = rec.heldWalk, b = f.px.data; if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); } rec.backHeld = 2; }   // (Drive on: its first drive frame is drawn at the walk's last pose, below)
+      if (!live && rec.backHeld === 1) { const a = rec.heldWalk, b = f.px.data; if (a) { f.held = heldDiff(a, b, f); } rec.backHeld = 2; }   // (Drive on: its first drive frame is drawn at the walk's last pose, below)
       rec.last = f.px;
     }
   });
@@ -207,7 +219,7 @@ function analyse(ticks) {
     const vel = (p, q, k) => p && q && p.side === q.side ? (q.cam[k] - p.cam[k]) / stepDt(p, q) : null;
     const left = [0, 1, 2, 7].map((k) => { const u = vel(Z, A, k), v = vel(B, C, k), m = u === null ? v ?? 0 : v === null ? u : (u + v) / 2, full = b[k] - a[k]; return Math.sign(full) * Math.max(0, Math.abs(full) - Math.max(0, m * dt * Math.sign(full))); });
     swap = { metres: +Math.hypot(left[0], left[1], left[2]).toFixed(3), moved: +Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]).toFixed(3), degrees: +deg(2 * Math.acos(dot)).toFixed(2), fov: +Math.abs(left[3]).toFixed(2), fovMoved: +Math.abs(b[7] - a[7]).toFixed(2),
-      luma: A.luma !== undefined && B.luma !== undefined ? +Math.abs(B.luma - A.luma).toFixed(1) : null, diff: B.diff !== undefined ? +B.diff.toFixed(1) : null, held: B.held !== undefined ? +B.held.toFixed(1) : null };
+      luma: A.luma !== undefined && B.luma !== undefined ? +Math.abs(B.luma - A.luma).toFixed(1) : null, diff: B.diff !== undefined ? +B.diff.toFixed(1) : null, held: B.held !== undefined ? +B.held.toFixed(1) : null, ...B.local };
   }
   // the picture's own change from tick to tick (mean absolute difference, 0..255), largest and median; brightness
   const diffs = ticks.filter((f) => f.diff !== undefined).map((f) => f.diff);
@@ -408,7 +420,7 @@ async function visit(id, link, s, lane) {
       const W = (x, y, z) => [cx + x * Math.cos(yaw) + z * Math.sin(yaw), y, cz - x * Math.sin(yaw) + z * Math.cos(yaw)];
       // (a butterfly's leaf goes up inside a 0.9 m bay with room to spare, so that bay need not limit it: it must stay
       // clear there, and be limited, and still clear, with the neighbour 0.4 m off. "Clear" is 10 cm from every collider
-      // (car-door-walk.ts), and the leaf's least opening, 0.35 of the way, needs 0.25 m more: nobody gets out through less)
+      // (car-door-walk.ts). The door stops at the first contact, however little that leaves it open: car-doors.ts bayLimit)
       const tight = o.neighbour(0.4), r = o.neighbour(0.9);
       o.posedDoor(1);
       o.camera([...W(-1.9, 3.6, -4.6), ...W(-1.3, 0.6, -0.2)]);
@@ -589,6 +601,6 @@ try {
     }
     expect((log.doorCheckAll ?? []).length >= 12, `doorCheckAll covers every body and both kinds (${log.doorCheckAll?.length})`);
     if (fails.length) { console.log('FAIL\n  ' + fails.join('\n  ')); process.exitCode = 1; }
-    else console.log('PASS getout-doors', car, Object.keys(results).join(','), Object.entries(results).map(([id, r]) => `${id}: swap moved ${r.getout.swap.moved}/${r.back.swap.moved} m, picture ${r.getout.swap.held}/${r.back.swap.held}`).join('; '));
+    else console.log('PASS getout-doors', car, Object.keys(results).join(','), Object.entries(results).map(([id, r]) => `${id}: swap moved ${r.getout.swap.moved}/${r.back.swap.moved} m, picture ${r.getout.swap.held}/${r.back.swap.held} (not judged: top strip ${r.getout.swap.top}/${r.back.swap.top}, worst tile ${r.getout.swap.tile}/${r.back.swap.tile} at ${r.getout.swap.at})`).join('; '));
   }
 } finally { await browser.close(); }

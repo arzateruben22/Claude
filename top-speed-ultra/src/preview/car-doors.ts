@@ -59,6 +59,8 @@ export interface CarDoor {
   followCheck(): { cut: number; samples: number; inside: number; ahead: number; where: string[] };
   /** the soft patch under the car eased by k (0 as built .. 1 the step's, CabinStep STEP_PATCH) */
   lighten(k: number): void;
+  /** the opening's own trim (the posts and the sill) taken down to the shade it stands in on foot, k of the way */
+  shade?(k: number): void;
   /** the cockpit's own door card (follow), as parts another scene can hang on its door: the same buffers, no copy */
   card?(): THREE.Group | null;
   /** hang that card inside this leaf, over its plain one (as the drive has it) */
@@ -73,6 +75,10 @@ export interface CarDoor {
 }
 // the door card's leather and the opening behind the leaf (the cabin's side seen from outside): lit, warm tones, so the
 // step never looks into a black slab (sRGB: a cognac-grey card, a darker cabin shade)
+/** how much darker the doorway's trim is out of the sun, a share of its colour (CarDoor.shade; the sill's roll, the posts,
+ *  the rubber, the plates: the sill looks up at the sky and keeps more): matched to the walking
+ *  pages' at the swap on Ultra at Diamond Boulevard */
+const OPENING_SHADE = [0.5, 0.85, 0.6, 0.7];
 export const CARD_TONE = 0x7a6450, HOLE_TONE = 0x4e4238, SEAL_TONE = 0x2b2826, PLATE_TONE = 0x6d7278;
 const toned = (base: THREE.Material | undefined, hex: number) => {
   if (!base) return undefined;
@@ -306,7 +312,8 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
   hinge.position.copy(pivot); leaf.position.copy(pivot).negate();
   hinge.add(leaf); group.add(hinge);
   const ground = stepGround(); group.add(ground.group);   // (the worn stones where you step, both scenes')
-  const own = [CARD_TONE, HOLE_TONE, SEAL_TONE, PLATE_TONE].map((t) => toned(mats.interior ?? mats.dark, t));
+  // (the opening has its own copies, the last four, so the step can shade it apart from the leaf: shade below)
+  const TONES = [CARD_TONE, HOLE_TONE, SEAL_TONE, PLATE_TONE], own = [...TONES, ...TONES].map((t) => toned(mats.interior ?? mats.dark, t));
   const m: Record<string, THREE.Material | undefined> = {
     paint: mats.mirrorPaint ?? mats.paint, card: own[0], glass: mats.glass, hole: own[1], seal: own[2], plate: own[3],
   };
@@ -315,7 +322,8 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
   const skinG = new THREE.Group(); skinG.name = 'door-skin'; leaf.add(skinG);
   skin.build(m, skinG, { shadow: (k) => k === 'paint' });
   const holeG = new THREE.Group(); holeG.name = 'door-opening'; group.add(holeG);
-  const holes = open.build(m, holeG);
+  const holes = open.build({ ...m, card: own[4], hole: own[5], seal: own[6], plate: own[7] }, holeG);
+  let shaded = 0;
   for (const h of Object.values(holes)) { const mm = h; mm.renderOrder = 0; }
   // polygon offset on the opening would need its own material (a new program); 6 mm outside the skin holds instead
   skinG.visible = holeG.visible = false;
@@ -439,6 +447,10 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       const on = a > 1e-4;
       if (on !== skinG.visible) { way?.(on); split(on); }
       skinG.visible = holeG.visible = on;
+    },
+    shade(k: number) {
+      if (k === shaded) return; shaded = k;
+      for (let i = 0; i < 4; i++) (own[4 + i] as THREE.MeshStandardMaterial | undefined)?.color?.setHex(TONES[i]).multiplyScalar(1 - OPENING_SHADE[i] * k);
     },
     lighten(k: number) { ground.show(k); if (patch) patch.opacity = patch0 * (1 - (1 - STEP_PATCH) * k); },
     state() {

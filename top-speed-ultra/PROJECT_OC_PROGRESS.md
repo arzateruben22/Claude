@@ -38,6 +38,38 @@ Results, all on one final build (tsc clean). "Picture" is the change at the swap
   The turn (232 to 234 of 240 degrees/s) and Drive on's widening (28.7 of 30) sit close to their limits.
 - Not run: the full suite, a real iPhone.
 
+**Repair round after the review, 8:19 AM PT** (new build; the table above is the build before it). No limit was changed.
+
+- **Ultra's footwell at Diamond Boulevard** went from lit tan to nearly black at the swap. On foot the whole car casts, its
+  glass roof too; in the drive the glass casts nothing, so the sun reached the doorway. With the sun over the passenger's side
+  the doorway's trim now goes down into that shade during the step (HD and Ultra; `CarDoor.shade`). Rovente: picture 6.9 to
+  5.1, the most changed tile 31.6 to 18.4.
+- **Drive on facing away from the car.** Worse than the review's arithmetic: 253 degrees/s (limit 240) from the widest seat
+  view, and 1.813 s (limit 1.8) at 16 frames a second, which the Rovente on Ultra at V&V hit in a run. The two halves now
+  share their time so both hold: at most 239.3 and 1.75 s. `tests/cabin-step.mjs` has 14 new cases (7 seat views at 60 and 16
+  frames a second); 4 fail on the old code.
+- **The swap test** also prints the change in the top 15% of the frame and in the most changed of 100 tiles, not judged: a PASS
+  is a whole-frame average and does not mean "no jump". Stale comments fixed.
+- Left: a door in a 0.4 m bay hardly opens and you still step out (better than a door in the next car); chase camera settling
+  up to 4 s after a half circle (rare; every chase run on the last two builds passed); **the door card and car at Diamond Boulevard are not rebuilt on Low to
+  HD/Ultra on foot** (older than this branch; the house's gallery shares that car's parts, so it needs its own pass).
+
+| Run on the repaired build | Diamond Boulevard | Vega & Vinnie's |
+| --- | --- | --- |
+| Rovente | PASS 6.3 / 6.3 | PASS 6.4 / 5.9 |
+| Rovente, Ultra | PASS 5.1 / 5.0 | PASS 5.5 / 4.6 |
+| Rossini GT, Ultra | PASS 6.7 / 6.5 | PASS 8.3 / 7.9 |
+| OC Vespera | PASS 4.4 / 4.4 | PASS 4.8 / 4.4 |
+| Rovente, chase; third person | PASS 6.1 / 6.1; PASS 6.2 / 6.2 | not run |
+| Rossini GT, neighbour | PASS 6.4 / 6.4 | not run |
+
+- Also PASS: getout-abort, transitions, cabin-step 18/18, door-card (GT). A first Ultra run at V&V, before the timing fix and with
+  another chat's tests on the machine, failed: 1.813 s, and one tick of 259 ms (limit 250; it passed on the rerun).
+- Not rerun on this build: OC Hypercar, GT on Low without a neighbour, GT chase, Rovente neighbour, venue-memory, foot-ground.
+- Still not right, besides the above: the top strip changes by 9 to 15 at every swap; the GT on Ultra at V&V, not run
+  before, is lit in the drive (door card, dash, sill) and in shade on foot, 8.3 of 9. Widening reaches 29.5 of 30 in the wide turn.
+  Picture: `control/anim/getout-2026-12-23/swap-ultra-footwell.jpg`.
+
 ## 2026-12-23, 4:49 AM PT: v104 live on both links: getting in and out of the car, butterfly doors, the sign from the roof
 
 Code 0b9de9c13 (main 1798030137-f0d3, Vega & Vinnie's direct 1798030139-28ae).

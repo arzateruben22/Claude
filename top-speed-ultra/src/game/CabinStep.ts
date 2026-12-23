@@ -37,6 +37,12 @@ export const EYE_WAITS = 0.5, CLOSE_OUT = 0.86, CLOSE_IN = 0.1;
 export const EYE_SECONDS = 1.14;
 /** the steepest turn the walking half may make, radians a second at its peak (glide's peak over its mean: 1 / (1 - r)) */
 const TURN_MAX = (205 * Math.PI) / 180;
+/** Drive on's two halves together, seconds, and the clock's longest frame (clock): each half ends on a frame, so on a slow
+ *  device it rounds up to one. (A wide turn at V&V on Ultra took 1.813 s of the 1.8 it may) */
+const BACK_ALL = 1.75, FRAME = 1 / 16;
+/** Drive on facing away from the car whose wide seat view already takes WAY_BACK: the time left turned it at 253 degrees a
+ *  second. There the two halves share BACK_ALL like this */
+const FAR_HALF = 0.866, FAR_WAY = 0.8745;
 /** the walking half's turn: eased over this share at each end, steady between; the look is up by RISE_BY of it */
 const TURN_R = 0.11, RISE_BY = 0.72;
 /** the walking half's longest, seconds: Get out (the whole step inside 1.8 s with the butterfly's wait) and Drive on */
@@ -302,7 +308,13 @@ export class CabinStep {
       this.aimStep();
       this.look.setFromEuler(this.roll.set(this.step.pitch, this.yaw, 0, 'YXZ'));
       const angle = eye.quaternion.angleTo(this.look);
-      this.half = Math.min(this.returning ? (this.outside ? HALF_BACK : Math.min(HALF_BACK, 1.74 - this.way)) : HALF_OUT, Math.max(base, angle / (1 - TURN_R) / TURN_MAX));
+      const want = Math.max(base, angle / (1 - TURN_R) / TURN_MAX);
+      let most = this.returning ? HALF_BACK : HALF_OUT;
+      if (this.returning && !this.outside) {
+        most = Math.min(most, BACK_ALL - Math.ceil(this.way / FRAME) * FRAME - 0.004);
+        if (want > most && most < FAR_HALF) { this.way = Math.min(this.way, FAR_WAY); most = FAR_HALF; }
+      }
+      this.half = Math.min(most, want);
       // (third person: the rig's camera is 2.4 m behind you, so this half is as long as that way needs at a walking pace)
       const c = Math.cos(this.carYaw), sn = Math.sin(this.carYaw), dx = this.step.at.x - DOOR_AT.x, dz = this.step.at.z - DOOR_AT.z;
       const far = Math.hypot(eye.position.x - (door.x + dx * c + dz * sn), eye.position.y - this.step.at.y, eye.position.z - (door.z - dx * sn + dz * c));

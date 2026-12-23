@@ -1906,9 +1906,9 @@ async function main(page: Embed, options: MountOptions) {
       }
       return { gtao: gtao ? gtao.enabled : null, off, hidden, hits, cam: { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2), aspect: +camera.aspect.toFixed(3) } };
     },
-    /** your car's whole body as built (every mesh, whatever the camera sees): triangles and meshes */
     /** your car as it is built now (tests/door-card.mjs: its door card's materials, and what a rebuild lets go) */
     yourCarGroup() { return mine.group; },
+    /** your car's whole body as built (every mesh, whatever the camera sees): triangles and meshes */
     yourCarTris() { let tris = 0, calls = 0; mine.group.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; calls++; }); return { tris: Math.round(tris), calls, car: carId, quality: PRESET[quality].people }; },
     /** O3: the people builder's costs and build times on this machine: a person built at LOD 2, LOD 1 and LOD 0 at
      *  each quality (one synchronous call each, timed), and stats() at each level; disposed afterwards */
