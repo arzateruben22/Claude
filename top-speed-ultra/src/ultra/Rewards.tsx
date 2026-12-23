@@ -6,7 +6,7 @@ import {onUltra,previewUltra} from './bridge';
 import {authority,funnel} from './authority';
 import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
 import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
-  GOALS,GUARANTEE,item,ITEMS,PASS,price,PRODUCTS,quote,ROOFTOP_KEY,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
+  GOALS,GUARANTEE,item,ITEMS,PASS,POOL,price,PRODUCTS,quote,ROOFTOP_KEY,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
   type Goal,type Intent,type Item,type Ledger,type Product} from './rules';
 import {FinishPreview} from './FinishPreview';
 import closed from './after-hours-closed.webp';
@@ -115,6 +115,10 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
 function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}){
   const {rows,epicIn,ultraIn}=quote(s);
   const next=s.cases[0];
+  // A case keeps the items it was issued with, so with an older one in stock the case being bought has its own table.
+  const older=!!next&&(Object.keys(POOL) as (keyof typeof POOL)[]).some(t=>next.pool[t].join()!==POOL[t].join());
+  const table=(list:typeof rows)=>list.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
+      <span>{r.bonus?r.bonus+' Style Credits':r.items.map((i,k)=><span key={i}>{k?' ':''}<i className={'ur-item'+(i===TEMPESTA.item?' ur-item-star':'')}>{item(i).name+' '}<em>{pct(r.bp/r.items.length)}</em></i></span>)}</span></div>);
   // One guarantee row: the counter as segments, "at most" as the right-hand figure with its gem and dollar cost, and the
   // pack line short underneath (same figures and wording as before the menus pass, 2026-12-21; no row is review-only now).
   const guarantee=(name:string,key:'epic'|'ultra',missed:number,n:number)=>{
@@ -131,8 +135,10 @@ function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}
   };
   return <section className="ur-odds">
     <small className="ur-label">Exact odds · next case</small>
-    {rows.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
-      <span>{r.bonus?r.bonus+' Style Credits':r.items.map((i,k)=><span key={i}>{k?' ':''}<i className={'ur-item'+(i===TEMPESTA.item?' ur-item-star':'')}>{item(i).name+' '}<em>{pct(r.bp/r.items.length)}</em></i></span>)}</span></div>)}
+    {table(rows)}
+    {older&&<><small className="ur-label" data-new-case>Exact odds · a new case</small>
+      <p className="ur-t-note">Your next case is an older one and keeps the items it came with. A new case holds the items below. These are its odds with no guarantee or Ultra boost due; your counters on the day you open it apply, and this screen shows its exact odds again before you do.</p>
+      {table(quote({...s,cases:[],epicMisses:0,ultraMisses:0,tempestaMisses:0}).rows)}</>}
     <TempestaOdds s={s} buy={buy} review={review}/>
     <KeyOdds s={s} buy={buy}/>
     <aside className="ur-guarantees" aria-label="Guarantees">

@@ -31,14 +31,14 @@ test('switch off: the key is in no pool, no list and no shop, and today\'s odds 
   const rich = { ...OFF.fresh(US.now), gems: 9999, earned: 9999, styleCredits: 9999 };
   for (const type of ['buy', 'redeem', 'cash']) assert.throws(() => act(rich, { type, item: KEY }, US, OFF), /Cosmetic unavailable/, type);
   const rare = OFF.quote(rich).rows[1];
-  assert.deepEqual([rare.bp / rare.items.length, OFF.keyQuote(rich).bp], [1500, 0]);
+  assert.deepEqual([rare.bp / rare.items.length, OFF.keyQuote(rich).bp], [1000, 0]);
   // turned back off after it was sold: an owner's wallet and an issued case still read
   const s = { ...OFF.fresh(US.now), owned: [KEY], cases: queued(1) };
-  assert.equal(OFF.quote(s).rows[1].items.length, 2);
+  assert.equal(OFF.quote(s).rows[1].items.length, 3);
   assert.equal(OFF.item(KEY).name, 'Rooftop Key');
 });
 
-test('odds: Rare holds three items at 10% each; every other row and the Tempesta are exactly as before', () => {
+test('odds: Rare holds four items at 7.5% each (the Pier Club jacket joined on 2026-12-22); every other row and the Tempesta are exactly as before', () => {
   let states = 0;
   for (let mask = 0; mask < 2 ** others.length; mask++) {
     const owned = others.filter((_, i) => mask & (1 << i)), has = owned.includes(T);
@@ -59,17 +59,17 @@ test('odds: Rare holds three items at 10% each; every other row and the Tempesta
   assert.ok(states > 2000);
   const q = R.quote(R.fresh(US.now));
   assert.deepEqual(q.rows.map((r) => r.bp), [6000, 3000, 900, 100]);
-  assert.equal(R.keyQuote(R.fresh(US.now)).bp, 1000);
-  assert.equal(R.keyQuote(start({ owned: ['nightwave_bomber'] })).bp, 1500);
-  assert.equal(R.keyQuote(start({ owned: ['nightwave_bomber', 'pacific_tide_underglow'] })).bp, 3000);
+  assert.equal(R.keyQuote(R.fresh(US.now)).bp, 750);
+  assert.equal(R.keyQuote(start({ owned: ['nightwave_bomber'] })).bp, 1000);
+  assert.equal(R.keyQuote(start({ owned: ['nightwave_bomber', 'pacific_tide_underglow'] })).bp, 1500);
   assert.equal(R.keyQuote(start({ epicMisses: 7, ultraMisses: 7 })).bp, 0, 'a guaranteed Epic holds no Rare');
 });
 
 test('the most it can take: every route from an empty wallet has the key by the stated case, with the credits saved', () => {
   const by = R.keyQuote(R.fresh(US.now)).in;
   assert.equal(by, others.length + 10);
-  assert.equal(by, 19, 'nine other items and 100 Style Credits at 10 or more a case');
-  assert.equal(Math.floor(by / 10) * R.CASE_PRICES[10] + Math.min((by % 10) * R.CASE_PRICES[1], R.CASE_PRICES[10]), 2700);
+  assert.equal(by, 23, 'thirteen other items and 100 Style Credits at 10 or more a case');
+  assert.equal(Math.floor(by / 10) * R.CASE_PRICES[10] + Math.min((by % 10) * R.CASE_PRICES[1], R.CASE_PRICES[10]), 2700 + 3 * R.CASE_PRICES[1]);
   const drawn = Array(by + 1).fill(0); let latest = 0;
   for (let p = 0; p < 12000; p++) {
     const seeded = rng(p + 1);
@@ -92,17 +92,18 @@ test('the most it can take: every route from an empty wallet has the key by the 
   }
   const share = (n) => drawn.slice(1, n + 1).reduce((a, b) => a + b, 0) / 6000;
   console.log(`# key in hand at the latest seen: case ${latest} of ${by}; drawn (or not redeemed first) by case 6 in ${(share(6) * 100).toFixed(1)}%, by case 16 in ${(share(16) * 100).toFixed(1)}%`);
-  assert.ok(share(6) > 0.4 && share(6) < 0.6);
+  assert.ok(share(6) > 0.32 && share(6) < 0.43);   // (at 7.5% a case, 1 - 0.925^6 = 37.4%; at 10% it was 46.9%)
   assert.equal(R.keyQuote(start({ styleCredits: 100 })).in, 0);
 });
 
-test('the Tempesta still lands by case 4 for every player with the key in the pool, and its chance is still 3%', () => {
+test('the Tempesta still lands by case 4 for every player with the key in the pool, and its chance is the same with or without the key (2.25%)', () => {
   for (let p = 0; p < 4000; p++) {
     const random = rng(7000 + p); let s = start({ cases: queued(R.TEMPESTA.by) }), at = 0;
     for (let n = 1; n <= R.TEMPESTA.by; n++) { s = act(s, { type: 'open' }, { ...US, random }); if (s.reveal.item === T) at = n; s = act(s, { type: 'dismiss' }); }
     assert.ok(at >= 1 && at <= R.TEMPESTA.by);
   }
-  assert.equal(R.quote(R.fresh(US.now)).tempesta.bp, 300);
+  assert.equal(R.quote(R.fresh(US.now)).tempesta.bp, 225);
+  assert.equal(OFF.quote(OFF.fresh(US.now)).tempesta.bp, 225);
 });
 
 test('a case issued before the key joined keeps the odds it was issued with', () => {
