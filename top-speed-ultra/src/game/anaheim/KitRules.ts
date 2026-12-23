@@ -305,7 +305,7 @@ export function standable(g:StreetGraph, x:number, z:number) {
 // The same test with the tile's neighbourhood gathered once (the lots' rectangles and outlines, the fixtures): the walk
 // lines are tested every metre, so this is the tile build's hot loop.
 export interface Ctx { lots:{ x:number; z:number; c:number; s:number; hw:number; hd:number; r:number; o:number[] | null }[]; fix:number[] }
-function tileCtx(g:StreetGraph, id:number):Ctx {
+export function tileCtx(g:StreetGraph, id:number):Ctx {
   const j = Math.round(id / 1000), i = id - 1000 * j, lots:Ctx['lots'] = [], fix:number[] = [];
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
     for (const l of g.lots.get(i + a + 1000 * (j + b)) ?? []) {

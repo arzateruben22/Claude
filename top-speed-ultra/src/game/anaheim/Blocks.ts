@@ -1,4 +1,4 @@
-import { FIRST, frontKey, grow, STEP } from './Frontage';
+import { FIRST, frontKey, grow, growth, inWall, STEP } from './Frontage';
 import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
@@ -50,7 +50,8 @@ export function lotClear(g:StreetGraph,data:number[]) {
 }
 // `shops`: an outer street's own frontage, where a low building is a row of lit shops, not a warehouse
 function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops = false) {
-  if (footprint(b,g,data,signs)) { grow(b,g,data,true); return; }
+  const tallOutline=growth(g,data,true);
+  if (footprint(b,g,data,signs,!!tallOutline)) { grow(b,g,data,tallOutline); return; }
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
   const c = Math.cos(angle), s = Math.sin(angle);
@@ -87,7 +88,8 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops 
   // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
   const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
   b.pad(x,z,w+3,d+3,angle,0x656457);
-  if (!plain) grow(b,g,data,false);
+  const up=plain ? null : growth(g,data,false);
+  grow(b,g,data,up);
   // Separate the membrane from the stucco and put the raised mechanical
   // housing just behind the parapet. Its four sides share the wall basis.
   const roof=height+0.18, hvac=w*d>650;
@@ -112,7 +114,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops 
   // A crown on the tall roofs (14 m and up); a big board (the game's own brands) on the tallest walls, a
   // holographic panel on some mid-height ones, a neon sign on some low roofs.
   const fx=(front<2 ? 1 : -1)*(front%2 ? c : s), fz=(front<2 ? 1 : -1)*(front%2 ? -s : c);
-  if (H>=140 && !plain) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
+  if (H>=140 && !plain && !up) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
   const boardFace = !plain && (H>=160 || (H>=90 && cy.hash%2===0)) ? (front+1+2*(cy.hash%2))%4 : -1;
   const near = nearest < (30+Math.max(w,d)/2)**2;
   // Every building near a street gets at least the parapet's light bar (in its second colour when it has no tubes).
@@ -153,7 +155,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = [],shops 
       neonSign(b.neon,b.glints,cx+nx*0.14,cz+nz*0.14,Math.atan2(nx,nz),height-t/2-(holo ? 1.6 : 0.9),sw,t,
         boardFor(cy,holo),false,cy.phase,near,3);
     }
-    const roofSign = main && !plain && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1);
+    const roofSign = main && !plain && !up && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1);
     // A holographic panel high on the street face (below) takes one end; the blade sign takes the other.
     const holoPanel = main && near && !plain && height>=8.5 && half>=4 && boardFace!==j && (tall || (cy.hash>>>12)%3!==0);
     const holoSide = cy.hash&2 ? 1 : -1;
@@ -402,7 +404,7 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
   // (no crown at the height of The Schefller's name between the lanes and the sign: plan.ts SIGN_VIEW)
   if (inSignView(pt.x-LOT57.x,pt.z-LOT57.z)) return;
   shadeTree(b,pt.x,pt.z,h,n);
-  if (front?.wall && front.wall.air[0]<0 && front.wall.air[1]>0 && 2+w-road.width<front.wall.deep) b.trees.pop();   // (its place is inside the wall: left out)
+  if (front && inWall(front,pt.x,pt.z)) b.trees.pop();   // (its place is inside the wall: left out)
 }
 
 // Every mapped footprint has a half-diagonal under 125 m. A 160 m tile
