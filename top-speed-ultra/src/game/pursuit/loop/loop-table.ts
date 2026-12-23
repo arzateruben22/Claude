@@ -21,11 +21,11 @@ export const LOOP = {
     bend: 1 / 750,                         // 1/m: the tightest bend the foot and the landing may stand in,
     turn: 75 * D,                          // and how far the road may have turned between them
     foot: [-30, 330], down: [-360, 620],   // m round the foot and the landing in which the road is its own and runs on
-    straight: 430, after: 1 / 1600,        // m after the landing in which it bends no more than this: you come down fast
+    straight: 330, after: 1 / 2400,        // m after the landing in which it bends no more than this: you come down fast
     over: [[-10, 200], [-370, 25]],        // m round each in which nothing stands over it (a gantry, a bridge): from there on it is higher
     along: 40,                             // m between two places it tries
     lull: 18, rest: 8, spikes: 230,         // s the chase starts nothing new while it looks for its place, and s it goes on as ever after that; m free of spikes before the foot
-    aside: 3.7,                            // m from the ribbon's middle a unit beside or before you moves to as you drive on
+    aside: 3.7, yield: 170,                // m from the ribbon's middle a unit beside or before you moves to, from this many m before its foot
     past: 14,                              // m: driven past it by this much, it is gone
     take: 2.9,                             // m either side of the lane's middle: the ribbon has you
     clear: 9,                              // s: the traffic keeps out of the lane while it stands there

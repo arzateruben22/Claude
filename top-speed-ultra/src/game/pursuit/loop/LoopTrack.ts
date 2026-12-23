@@ -85,7 +85,7 @@ export class LoopTrack {
 
   // ------------------------------------------------------------------------------------------------ it comes, or not
   tick(dt: number, v: PlayerView, w: LoopWorld): boolean {
-    if (this.since > 0) { this.since -= dt; if (this.laid?.path === v.path) w.T.part(v, 0.4, CHASE.jets.slow, A.clear * v.v); }
+    if (this.since > 0) { this.since -= dt; if (this.laid?.path === v.path) this.keep(v, w.T, 0.4, A.clear * v.v); }
     if (!this.chosen) return false;
     if (this.mode === '') {
       if (this.hold > 0 && (this.hold -= dt) <= 0) this.rest = LOOP.at.rest;
@@ -99,19 +99,35 @@ export class LoopTrack {
       return false;
     }
     if (this.mode !== 'live') return false;
-    const L = this.laid!, was = L.made;
+    const L = this.laid!, was = L.made; this.cops = w.T.cops;
     this.clock += dt; this.tip = Math.min(this.tip + K.grow * dt, L.done ? 1e6 : L.at[Math.max(0, Math.min(L.n, L.made) - 2)]);
     if (!L.done) { L.build(K.slice); this.look?.write(L, Math.max(0, was - 1), Math.min(L.made - 1, L.n));   // (a ring is whole once the next one is there)
       if (L.done) this.sweep(); }
     if (v.path !== L.path) { this.gone('road'); return false; }
     // (the lane it stands in is kept free, as the jets keep one free)
-    w.T.part(v, 0.5, CHASE.jets.slow, L.s0 - v.s + 420);
+    this.keep(v, w.T, 0.5, L.s0 - v.s + 420);
     const past = v.s - L.s0;
+    if (past > -A.yield) this.yield(w.T, L, v.s, v.v);
     if (past >= 0 && past < A.past && L.done && v.altitude < 1 && Math.abs(v.d - L.d) < A.take && v.v > 15) return true;
     if (past > A.past) this.gone('passed');
     return false;
   }
-  private gone(why: string) { this.mode = 'gone'; this.gems.drop(); this.chosen = false; const g = this.log[this.log.length - 1]; if (g) g.end = why; this.on('miss', 0); }
+  // the traffic keeps out of the lane for so many s, as far ahead as `reach`, and nobody there starts to cross it
+  private keep(v: PlayerView, T: Traffic, secs: number, reach: number) {
+    T.part(v, secs, CHASE.jets.slow, reach);
+    for (const c of T.cars) if (!c.cop && c.path === v.path && c.t < 0 && c.s > v.s - 60 && c.s < v.s + reach) c.decide = Math.max(c.decide, 1.7);
+  }
+  // the units beside or before you leave the ribbon's lane as you come to its foot
+  private yield(T: Traffic, L: Laid, s: number, speed: number) {
+    const p = L.path!;
+    for (const c of T.cops) {
+      if (c.path !== p || c.s < s - A.past || c.s > s + 260) continue;
+      const side = c.d - L.d, o = c.order ??= { v: 0, d: c.d, lat: 9 };
+      o.v = Math.max(20, speed * 0.85); if (Math.abs(side) < A.aside - 0.1) o.d = clamp(L.d + (side < 0 ? -A.aside : A.aside), p.paveL + 1.1, p.paveR - 1.1); c.blockFor = 0; this.told = true;
+    }
+  }
+  private told = false; private cops: Traffic['cops'] | null = null;
+  private gone(why: string) { this.mode = 'gone'; if (this.told) { this.told = false; if (this.cops) for (const c of this.cops) c.order = null; } this.gems.drop(); this.chosen = false; const g = this.log[this.log.length - 1]; if (g) g.end = why; this.on('miss', 0); }
 
   private bendy(p: Path, a: number, b: number, most: number = A.bend) { for (let s = a; s <= b; s += 20) if (Math.abs(p.heading(s + 14) - p.heading(s - 14)) / 28 > most) return true; return false; }
   private place(v: PlayerView, w: LoopWorld) {
@@ -180,11 +196,8 @@ export class LoopTrack {
     // (the fastest half way down; from there it eases, to set you down at a speed the car itself can hold)
     this.profile.push({ l: L.where('dive', 0.42), v: V.dive * LMPH }, { l: L.where('out', 0.4), v: land * 1.04 }, { l: L.length, v: land });
     // the police stop at the foot of it; one that is beside or before you gets out of the way first (step)
-    const p0 = L.path!;
-    for (const c of w.T.cops) {
-      const near = c.path === p0 && c.s > p.s - A.past, side = c.d - L.d;
-      c.order = { v: near ? Math.min(c.v, p.vx * 0.8) : 0, d: near && Math.abs(side) < A.aside ? clamp(L.d + (side < 0 ? -A.aside : A.aside), p0.paveL + 1.1, p0.paveR - 1.1) : c.d, lat: near ? 9 : 0 }; c.blockFor = 0;
-    }
+    this.yield(w.T, L, p.s, p.vx); this.told = false;
+    for (const c of w.T.cops) if (!c.order) { c.order = { v: 0, d: c.d, lat: 0 }; c.blockFor = 0; }
     this.on('take', 0);
   }
   private speedAt(l: number) {
@@ -225,7 +238,7 @@ export class LoopTrack {
     p.air.alt = s.high; p.airborne = false; p.impacts.length = 0; p.delta = -this.leanK * 0.03; p.wheelRot += (this.v * dt) / SPEC.wheelR; p.wheelRotR += (this.v * dt) / SPEC.wheelR;
     p.rpm = lerp(p.rpm, SPEC.redline * lerp(0.7, 0.93, clamp(this.v / (520 * LMPH), 0, 1)), Math.min(1, dt * 4));
     // from the flight on, the lane you come down in is kept clear
-    if (this.l > L.where('spiral', 0.8)) w.T.part(this.eye(p, L), 0.5, CHASE.jets.slow, L.s1 - s.s + 700);
+    if (this.l > L.where('spiral', 0.8)) this.keep(this.eye(p, L), w.T, 0.5, L.s1 - s.s + 700);
     if (!done) return true;
     // down: the same lane, the same speed, the same way it was pointing
     const gear = p.gear, rpm = p.rpm, rot = p.wheelRot, rr = p.wheelRotR;
@@ -265,7 +278,8 @@ export class LoopTrack {
     root.position.set(s.x - ORIGIN.x, s.y, s.z - ORIGIN.z);
     this.Y.set(s.ux, s.uy, s.uz); this.Z.set(-s.tx, -s.ty, -s.tz); this.X.crossVectors(this.Y, this.Z);
     root.quaternion.setFromRotationMatrix(this.M.makeBasis(this.X, this.Y, this.Z));
-    root.quaternion.multiply(this.Q.setFromEuler(this.E.set(0, this.tilt - this.leanK * R.yaw, -this.leanK * R.lean)));
+    const lean = this.leanK * smoothstep(L.length, L.length - 90, l);                       // (upright again by the time it is on the road)
+    root.quaternion.multiply(this.Q.setFromEuler(this.E.set(0, this.tilt - lean * R.yaw, -lean * R.lean)));
     this.turned = true;
     return true;
   }
