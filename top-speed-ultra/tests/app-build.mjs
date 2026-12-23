@@ -485,7 +485,7 @@ if (want('ads')) {
   // bust the run now: a unit on the bumper and the car under the pace, held until the meter is full
   const bust = (page) => page.evaluate(() => {
     const g = window.__game, m = g.findMain('I-405 North');
-    g.placeCar(m, m.len * 0.3, 1, 20); g.traffic.clear(); Object.assign(g.pur, { t: 30, heat: 1, bust: 0, spawnT: 99, warnT: 0 });
+    g.placeCar(m, m.len * 0.3, 1, 20); g.traffic.clear(); Object.assign(g.pur, { t: Math.max(30, g.pur.t), heat: 1, bust: 0, spawnT: 99, warnT: 0 });   // (never back in time: a continued run's free seconds are read off this clock)
     g.traffic.spawnCop(g.view(), 15);
     g.fastForward(6, {}, 20);
     return { over: g.over, held: !!document.querySelector('.ad-card') || g.pur.bust >= 3 };
