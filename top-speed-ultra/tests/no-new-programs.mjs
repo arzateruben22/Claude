@@ -31,7 +31,7 @@ const counter = () => {
 
 // in the page: the frames, one by one by hand, and the names
 const kit = () => {
-  const g = window.__game, r = g.renderer, gl = r.getContext(), px = new Uint8Array(4), N = window.NP = { rows: [], came: [], clock: performance.now(), seen: 0 };
+  const g = window.__game, r = g.renderer, gl = r.getContext(), px = new Uint8Array(4), N = window.NP = { rows: [], came: [], paused: [], clock: performance.now(), seen: 0 };
   const F = ['precision', 'output colour space', 'env map mode', 'env map size', ...'map alphaMap lightMap aoMap bumpMap normalMap displacementMap emissiveMap metalnessMap roughnessMap anisotropyMap clearcoatMap clearcoatNormalMap clearcoatRoughnessMap iridescenceMap iridescenceThicknessMap sheenColorMap sheenRoughnessMap specularMap specularColorMap specularIntensityMap transmissionMap thicknessMap'.split(' '), 'combine', 'fogExp2', 'size attenuation', 'morph targets', 'morph attributes',
     'sun lights', 'point lights', 'spot lights', 'spot light maps', 'hemisphere lights', 'area lights', 'sun shadows', 'point shadows', 'spot shadows', 'spot shadow maps', 'light probes', 'shadow type', 'tone mapping', 'clipping planes', 'clip intersection', 'depth packing', 'instancing/attributes', 'fog/sides/blending', 'renderer colour space'];
   const parts = (key) => { const a = key.split(','), i = a.findIndex((x) => x === 'highp' || x === 'mediump' || x === 'lowp'); return i < 0 ? null : { id: a.slice(0, i).join(), p: a.slice(i, i + F.length), own: a.slice(i + F.length).join() }; };
@@ -70,7 +70,9 @@ const kit = () => {
   const rng = (a) => () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   N.ready = async () => { await g.warmIdle(); cancelAnimationFrame(g.raf); g.testHold = true; N.start = { programs: r.info.programs.length, links: window.__links.length, warm: g.warmLog }; N.seen = window.__links.length; N.note(); };
   N.begin = async (...a) => { cancelAnimationFrame(g.raf); Math.random = rng(7); const t = performance.now(); await g.start(...a); await N.ready(); N.start.ms = Math.round(performance.now() - t); };
-  N.sky = (time, weather) => { g.updateSettings({ ...g.settings, time, weather }); };
+  // Settings, as the player opens it: the drive paused, a change, and back. What is made under the pause is written down
+  // (N.paused) and is no program made while driving; the page's own React state takes the change, so give it a turn
+  N.settings = async (what) => { const ev = window.__at; g.paused = true; window.__ev = `${ev}: in Settings, paused`; window.__updateSettings(what); await new Promise((f) => setTimeout(f, 60)); await g.warmIdle(); cancelAnimationFrame(g.raf); const n = N.take(window.__ev); N.came.splice(N.came.length - n.length, n.length); N.paused.push(...n); g.paused = false; return n.length; };
 };
 
 // the drives: each a list of [event, what happens], run in order in the page
@@ -90,12 +92,14 @@ const chase = {
     'each pickup, used': () => { const g = window.__game, N = window.NP; for (const id of ['clear', 'focus', 'grip']) { g.holdItem(id); N.drive(`${window.__at}: ${id}`, 0.5); g.useAbility(); N.drive(`${window.__at}: ${id}`, 1.5); } g.endAbility(); },
     'a look back': () => { const g = window.__game, N = window.NP; for (let i = 0; i < 4; i++) { g.paused = true; g.input.c.lookBack = true; N.frame(window.__at); } g.input.c.lookBack = false; g.paused = false; N.still(window.__at, 2); },
     'every View': () => { const g = window.__game, N = window.NP; for (const c of ['hood', 'chase', 'free', 'cinematic', 'cockpit']) { g.setCam(c); g.camBlend = 1; N.drive(`${window.__at}: ${c}`, 1); } },
-    'the sky camera in the corner': () => { const g = window.__game, N = window.NP; g.updateSettings({ ...g.settings, corner: 'sky' }); N.still(window.__at, 5, 60); N.log = g.stats.sky ?? ''; g.setSkyFallback(true); N.still(`${window.__at}: drawn straight`, 3, 60); g.setSkyFallback(false); g.updateSettings({ ...g.settings, corner: 'map' }); },
-    'a crash': () => { const g = window.__game, N = window.NP; N.drive(window.__at, 2, { cruise: 0, every: 0.1, c: { steer: 1, throttle: 1, brake: 0 } }); N.log = `${g.collisions} collisions`; g.input.clear(); g.resetCar(); N.drive(window.__at, 2); },
+    'the sky camera in the corner': async () => { const g = window.__game, N = window.NP, tap = async (want) => { for (let i = 0; i < 4 && g.settings.corner !== want; i++) { g.cycleCorner(); await new Promise((f) => setTimeout(f, 80)); } if (g.settings.corner !== want) throw Error('no ' + want + ' corner'); };
+      await tap('sky'); const n = g.skyCopies; N.still(window.__at, 5, 60); const copies = g.skyCopies - n; let straight = 0; const draw = g.drawSky; g.drawSky = function (...a) { straight++; return draw.apply(this, a); }; g.setSkyFallback(true); N.still(`${window.__at}: drawn straight`, 3, 60); g.setSkyFallback(false); delete g.drawSky; await tap('map');
+      N.log = `${copies} copies, ${straight} straight`; if (!copies || !straight) throw Error('the sky camera drew nothing: ' + N.log); },
+    'a crash': () => { const g = window.__game, N = window.NP; N.drive(window.__at, 2, { cruise: 0, every: 0.1, c: { steer: 1, throttle: 1, brake: 0 } }); N.log = `${g.collisions} collisions`; if (!g.collisions) throw Error('no crash'); g.input.clear(); g.resetCar(); N.drive(window.__at, 2); },
     'the end card': () => { const g = window.__game, N = window.NP; delete g.endRun; g.endRun('Busted'); N.still(window.__at, 8, 100); },
   },
 };
-const skies = (list) => Object.fromEntries(list.map(([t, w]) => [`the sky: ${t}, ${w}`, [([t, w]) => { const N = window.NP; N.sky(t, w); N.drive(window.__at, 12, { cruise: 30 }); }, [t, w]]]));
+const skies = (list) => Object.fromEntries(list.map(([t, w]) => [`the sky: ${t}, ${w}`, [async ([t, w]) => { const N = window.NP, n = await N.settings({ time: t, weather: w }); N.log = `${n} made in Settings, paused`; N.drive(window.__at, 12, { cruise: 30 }); }, [t, w]]]));
 const DAY = { ...chase, time: 'day' }, NIGHT = { ...chase, time: 'night' };
 const FREE = {
   time: 'day', start: () => window.NP.begin('free', 'I-405 North', null),
@@ -113,7 +117,7 @@ const TAG = {
   steps: {
     'the first seconds': () => window.NP.drive(window.__at, 5, { cruise: 12 }),
     'the other car ahead': () => { const g = window.__game, N = window.NP, q = g.tag.bot.unit; g.tag.bot.hold = 1e9; g.placeCar(q.path, q.s - 15, q.path.laneOf(q.d), 8); N.drive(window.__at, 1, { cruise: 0, every: 0.2 }); },
-    'a splash': () => { const g = window.__game, N = window.NP; for (let k = 0; k < 9 && !g.tag.paint.bag.on; k++) { const q = g.tag.bot.unit; g.placeCar(q.path, Math.max(1, q.s - 15), q.path.laneOf(q.d), q.v); g.tag.rules.grace = 0; g.splashTap(); N.drive(window.__at, 1.2, { cruise: 0, every: 0.1, c: { throttle: 0, brake: 0 } }); } N.log = `bag ${g.tag.paint.bag.on ? 'loose' : 'not loose'}`; },
+    'a splash': () => { const g = window.__game, N = window.NP, q = g.tag.bot.unit, still = { cruise: 0, every: 1 / 30, c: { throttle: 0, brake: 0 } }; for (let k = 0; k < 9 && !g.tag.paint.bag.on; k++) { g.placeCar(q.path, Math.max(1, q.s - 15), q.path.laneOf(q.d), q.v); g.tag.rules.grace = 0; g.splashTap(); for (let i = 0; i < 40 && !g.tag.paint.bag.on; i++) N.drive(window.__at, 1 / 30, still); } N.log = `bag ${g.tag.paint.bag.on ? 'loose' : 'not loose'}`; if (!g.tag.paint.bag.on) throw Error('no splash landed'); N.drive(window.__at, 0.7, still); },
     'the bag, taken': () => { const g = window.__game, N = window.NP; N.drive(window.__at, 6, { cruise: 0, every: 0.25, c: { throttle: 0.5 } }); },
     'splashed, and the chase': () => { const g = window.__game, N = window.NP; g.tag.bot.hold = 0; for (let i = 0; i < 60 && !g.tag.onMe; i++) N.drive(window.__at, 0.5, { cruise: 0, c: { throttle: 0, brake: 0 } }); N.drive(window.__at, 2, { every: 0.25, cruise: 12 }); },
     'the moments': () => { const g = window.__game, N = window.NP; for (const e of [{ kind: 'shake', by: 0 }, { kind: 'shake', by: 1 }]) { g.tagEvent(e); N.drive(window.__at, 1, { cruise: 12 }); } },
@@ -129,6 +133,10 @@ const ANAHEIM = {
       for (let i = 0; i < 160 && !g.inAnaheim; i++) N.drive(window.__at, 0.25, { cruise: 14 }); N.log = `${g.inAnaheim ? 'in town on ' + g.path.label : 'NOT in town'}`; if (!g.inAnaheim) throw Error('never reached the streets'); },
     'the neon streets': () => window.NP.drive(window.__at, 30, { cruise: 12 }),
     'every View': chase.steps['every View'],
+    'back up a ramp, onto the freeway': () => { const g = window.__game, N = window.NP; let left = false;
+      for (const link of g.city.graph.ramps.filter((o) => o.departure).slice(0, 4)) { g.placeCar(link.path(), 4, 0, 13); for (let i = 0; i < 160 && g.city && g.path.id < 0; i++) N.drive(window.__at, 0.25, { cruise: 14 }); if (!g.city) { left = true; break; } }
+      N.log = g.path.label; if (!left) throw Error('never left the streets'); N.drive(window.__at, 12, { cruise: 25 }); },
+    'and down again': () => { const g = window.__game, N = window.NP, p = g.net.paths[124]; g.placeCar(p, Math.max(0, p.end - 420), 0, 14); g.traffic.fill(g.view()); for (let i = 0; i < 40; i++) g.stream(8); for (let i = 0; i < 160 && !g.inAnaheim; i++) N.drive(window.__at, 0.25, { cruise: 14 }); if (!g.inAnaheim) throw Error('never reached the streets'); },
     'other streets': () => { const g = window.__game, N = window.NP; for (const [x, z] of [[-7891, -9390], [-5480, -8980], [-6700, -9000]]) { const q = g.city.graph.locate(x, z, Math.PI); g.placeCar(q.path, q.s, q.path.laneOf(q.d), 8); N.drive(window.__at, 6, { cruise: 12, every: 1 }); } },
     ...skies([['night', 'rain'], ['sunset', 'clear'], ['day', 'clear'], ['night', 'clear']]),
   },
@@ -167,9 +175,10 @@ for (const look of looks) for (const name of only) {
   }
   const end = await page.evaluate(() => ({ programs: window.__game.renderer.info.programs.length }));
   if (errors.length) { bad++; console.log('  FAIL  page errors:', errors.slice(0, 3).join(' | ')); }
+  const under = await page.evaluate(() => window.NP.paused); if (under.length) console.log(`  (${under.length} more made in Settings with the drive paused, before it went on)`);
   const total = steps.reduce((n, s) => n + s.came.length, 0);
   console.log(`  ${label}: ${total} programs made while driving; ${end.programs} at the end`);
-  report.push({ label, start, end, steps, errors, total });
+  report.push({ label, start, end, steps, errors, total, paused: under });
   if (flag('json')) writeFileSync(flag('json'), JSON.stringify(report, null, 1));
   await ctx.close();
 }

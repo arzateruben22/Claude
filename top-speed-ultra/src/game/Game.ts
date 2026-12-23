@@ -37,6 +37,7 @@ import { RetroStyle, GAME_RETRO } from './render/style';
 import { Input, Controls } from './input';
 import { configureTextures, leanTextures } from './textures';
 import { SecondView } from './render/SecondView';
+import { Programs } from './render/Programs';
 import { deviceClass, capPreset, armGpuRisk, clearGpuRisk, markLean, leanUltra } from './render/budget';
 import { graphicsFor, tryRunning, spendTry, noteCrash, ultraAllowed } from '../store/ultra';
 import type { DeviceClass } from './render/budget';
@@ -1538,6 +1539,7 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.05, 2000);
     this.scene.add(this.camera);
     this.env = new Environment(this.scene, this.renderer);
+    this.programs = new Programs(this.renderer, this.env.rainMat); this.scene.add(this.programs.group);
     this.env.nightLights = true;   // (freeway pass 4) the environment map's night: a dark ground, the lamps' glints
     this.env.set(settings.time, settings.weather, true);
     this.car = new PlayerCar();
@@ -1633,11 +1635,12 @@ export class Game {
   }
 
   private buildWorld() {
-    if (this.roads) { this.roads.clear(); this.scene.remove(this.roads.group); }
+    this.programs.release();
+    if (this.roads) { this.roads.clear(); this.scene.remove(this.roads.group, this.roads.lampGroup); }
     if (this.terrain) { this.terrain.clear(); this.terrain.dispose(); this.scene.remove(this.terrain.group); }
     this.syncLive();
     const q = this.live;                 // the live preset: the governor's draw distance and scenery reach the world
-    this.roads = new Roads(this.net, q); this.scene.add(this.roads.group);
+    this.roads = new Roads(this.net, q); this.scene.add(this.roads.group, this.roads.lampGroup);
     this.terrain = new Terrain(this.net, q, () => this.env.daylight); this.scene.add(this.terrain.group);
     if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); }
     this.traffic.drawReach = q.drawDistance * 1.15;     // (what is drawn; which cars there are is the same in every look: TRAFFIC_REACH)
@@ -1774,9 +1777,13 @@ export class Game {
       if (!post) {
         // Queue the actual programme variants before the first live frame,
         // without uploading the hidden parts of a low-tier car or world.
+        // (with the lamps and beams of this hour first: they were still the menu's, so a set was made that was never used
+        // and what was missing came on the first driven frames)
+        this.weatherTick(0);
         if (this.style) this.style.precompile(this.scene, this.camera);
         else r.compile(this.scene, this.camera);
-        if (this.prepareShadowStorage()) await breathe();
+        if (this.prepareShadowStorage()) { await breathe(); if (stale()) return; }
+        this.ahead();
         return;
       }
       // the scene as the first frame will have it: the lamps and beams for this hour and weather, and the environment
@@ -1829,6 +1836,7 @@ export class Game {
         this.probeCycle = this.probe.stats.cycles; this.probeMaterials();
       } else this.probe.dispose();
       if (this.prepareShadowStorage()) { await breathe(); if (stale()) return; }
+      this.ahead();
       say(0.55); await breathe();
       if (stale()) return;
       // 3. a hidden frame from each camera (on the menu its own film camera only), finished on the GPU
@@ -1867,6 +1875,54 @@ export class Game {
       this.lastDrawn = 0;                                        // the next frame's interval isn't the loading screen's
       this.last = performance.now();
     }
+  }
+
+  // The programs of what is not there yet (render/Programs.ts), behind the same loading screen. `sky`: the hour or the weather
+  // was changed in Settings during a drive, so both light sets are made there, while it is paused.
+  private programs!: Programs;
+  private withLamps(on: boolean, f: () => void) {
+    const all: THREE.Light[] = [...this.car.beams, ...this.roads.activeLamps.slice(0, this.lampLightCount())], was = all.map((l) => l.visible);
+    for (const l of all) l.visible = on;
+    try { f(); } finally { all.forEach((l, i) => { l.visible = was[i]; }); }
+  }
+  private ahead(sky = false): Set<THREE.Material> {
+    const P = this.programs, r = this.renderer, target = this.composer?.renderTarget1 ?? this.style?.pass.target ?? null;
+    if (!this.city) P.see([this.roads.group, this.terrain.group]);
+    const shadow = r.shadowMap.enabled ? this.env.sun.shadow.map as THREE.WebGLRenderTarget | null : null;
+    P.shadows(this.camera, shadow);
+    const made = new Set<THREE.Material>();
+    if (this.attract) return made;
+    // the little second view's target and the program that puts it on the screen (Retro has its own)
+    // (always the program: a tap on the corner map asks for the sky camera mid-drive; the target only as large as this drive's)
+    if (this.composer) {
+      const w = this.mode === 'survival' ? this.rearWidth() : 0, k = r.getPixelRatio(), c = this.settings.corner === 'sky' ? this.cornerRect().size + 2 : 0;
+      this.secondView().warm(r, Math.max(w, c) * k, Math.max(w * 0.42, c) * k);
+    }
+    const lit = this.car.beams[0]?.visible ?? false, both = sky || this.env.lampsMayChange(90);
+    for (const on of both ? [lit, !lit] : [lit]) this.withLamps(on, () => {
+      const prev = r.getRenderTarget();
+      if (on !== lit) try { r.setRenderTarget(target); for (const m of P.everything(this.camera, this.scene)) made.add(m); } finally { r.setRenderTarget(prev); }
+      if (this.mode === 'free' && this.venueAllowed) P.town({ key: String(on), camera: this.camera, scene: this.scene, target, shadow, mirror: !!this.composer,
+        district: () => {
+          const ramp = this.net.paths[Number(Object.keys(ANAHEIM_EXITS)[0])], at = ramp.at(ramp.end - 30, 0), d = new District(ramp, at, this.net), q = this.benchQ ?? this.settings.quality;
+          d.high = q === 'high'; d.detail.value = q === 'ultra'; d.stream(at.x, at.z, 1);
+          this.style?.restyle(d.group);
+          if (this.style) d.stream(at.x, at.z, 1);               // (a tile that streams in later keeps the district's own material: one of those too)
+          return d;
+        }, done: (d) => { this.style?.unstyle(d.group); d.dispose(); } });
+    });
+    // Nobody waits for these in the loading: they are asked for, and the driver finishes them beside the first minute of the
+    // drive (what this place draws was waited for above). A district is minutes of driving away.
+    return made;
+  }
+  // Settings, over a paused drive: another hour or weather may light the lamps or put them out
+  private otherSky() {
+    this.warmChain = this.warmChain.then(async () => {
+      if (this.attract || this.over || this.ctxLost || !this.roads) return;
+      this.warming++;
+      try { await this.compiled(this.ahead(true)); }
+      finally { this.warming--; this.lastDrawn = 0; this.last = performance.now(); }
+    }).catch((e) => console.warn('the other sky', e));
   }
 
   // Wait for a compile's programs. three's compileAsync never settles once the context is lost (the programs are never
@@ -2371,7 +2427,7 @@ export class Game {
     if (flames) this.syncFire();
     // the player touched time or weather: from now on the menu shows their choice, not the car's atmosphere (the
     // settings themselves never take the car's atmosphere; it lives only in the environment)
-    if (atmo) { this.attractAtmo = false; this.syncAtmosphere(); }
+    if (atmo) { this.attractAtmo = false; this.syncAtmosphere(); if (!q && !st) this.otherSky(); }
     if (who) this.applyDriver();
     else if (repaint) this.configureCar();   // the garage's Paint and Wheels tabs: the car changes live
     // the pack's TEST switch: its car comes into the garage or leaves it (on the menu the car you drive follows at once)
@@ -3937,7 +3993,7 @@ export class Game {
     if (this.ctxLost) return;
     this.deviceRun?.stop('Graphics context lost');
     this.ctxLost = true; this.losses++;
-    fullModelLost(this.dev);
+    fullModelLost(this.dev); this.programs.release(true);
     const answered = this.gfx === 'ok';                         // (lost again before the last one was read: its note stays)
     this.gfx = 'lost';
     this.dropStill();
@@ -4479,6 +4535,7 @@ export class Game {
   get isCovered() { return this.covered; }
   private draw(now: number, dt: number) {
     const streets = this.city ?? this.departure?.city ?? (this.approach?.visible ? this.approach.city : null);
+    this.roads.lampsFollow();
     if (streets) {
       streets.night.value = 1 - this.env.daylight;
       streets.high = (this.benchQ ?? this.settings.quality)==='high';
@@ -4664,6 +4721,9 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   /** (tests) where the rear view was last drawn, CSS pixels from the top left */
   rearRect = { x: 0, top: 0, w: 0, h: 0 };
   private rearAt = -1e9; private rearKey = '';
+  private rearWidth(portrait = this.host.clientHeight > this.host.clientWidth, sx = this.host.clientWidth, desk = false) {
+    return Math.round(portrait ? Math.min(200, sx * 0.52) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
+  }
   private rearPlace(sx: number, sy: number, portrait: boolean) {
     const now = performance.now(), key = sx + 'x' + sy;
     if (now - this.rearAt < 500 && key === this.rearKey && this.rearRect.w > 0) return this.rearRect;
@@ -4672,7 +4732,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // column. Leave it clear even on the frame before the HUD fades in.
     // Fit the mirror to the right of it, clear of the 156 px button rail.
     const desk = !portrait && sx >= 960 && !!document.querySelector('.app[data-hud="desk"]');
-    let w = Math.round(portrait ? Math.min(200, sx * 0.52) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
+    let w = this.rearWidth(portrait, sx, desk);
     let h = Math.round(w * 0.42), x = portrait ? 14 : desk ? Math.round(sx / 2) + 140 : Math.round((sx - w) / 2) - 30;
     const cv = this.renderer.domElement.getBoundingClientRect(), G = 8;
     const boxes: { l: number; r: number; t: number; b: number }[] = [];

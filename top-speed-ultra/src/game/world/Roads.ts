@@ -173,6 +173,11 @@ export class Roads {
   // the lights enter and leave the scene with the beams, so the lit materials have the same two light set-ups (day,
   // night) they had. Call every frame; n = 0 (Retro, Low, Medium) makes and costs nothing.
   private lampLights: THREE.PointLight[] = [];
+  // beside `group`, not in it: the freeway is hidden for a moment as you drive back up to it from Anaheim, and two lights
+  // fewer in the scene was another program for every lit thing on the streets (43 on one frame). They go dark instead.
+  readonly lampGroup = new THREE.Group();
+  /** before each frame's render: the lamp lights where the roads are, and out while those are hidden */
+  lampsFollow() { this.lampGroup.position.copy(this.group.position); if (!this.group.visible) for (const l of this.lampLights) l.intensity = 0; }
   private lampKeys: number[] = [];
   private lampNear: { key: number; x: number; y: number; z: number; d: number }[] = [];
   lampLevel = LAMP_CD;               // a lamp light's intensity at full night (cd); tests and tuning
@@ -180,7 +185,7 @@ export class Roads {
     const lights = this.lampLights, on = smoothstep(0.35, 0.8, dark);
     while (lights.length < n) {
       const l = new THREE.PointLight(0xffbd70, 0, LAMP_REACH, 2); l.name = 'lamp-light'; l.visible = false;
-      lights.push(l); this.lampKeys.push(-1); this.group.add(l);
+      lights.push(l); this.lampKeys.push(-1); this.lampGroup.add(l);
     }
     for (let i = 0; i < lights.length; i++) lights[i].visible = show && i < n;
     if (!n || !show) return;
@@ -1596,8 +1601,9 @@ function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch', detail: bo
 // the top. One program and one uniform for every face (Roads.setNight sets it); the Retro style's toon twin runs the
 // same patch (it touches nothing a toon shader lacks).
 const SIGN_LIT = { value: 0 }, SIGN_NIGHT = 0.3;
-function signMaterial(map: THREE.Texture) {
+export function signMaterial(map: THREE.Texture) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: 0.45, emissive: 0x0b2a18 });
+  m.userData.passing = true;         // (it goes with its chunk: render/Programs.ts keeps its program)
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uSignLit = SIGN_LIT;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSignLit;')

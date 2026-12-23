@@ -315,6 +315,14 @@ export class Environment {
   private ambientDay(alt: number) {
     return this.venue ? smoothstep(-0.105, 0.044, alt) : smoothstep(-0.1, 0.14, alt);
   }
+  /** can the headlamps go on or off by themselves in the next `minutes`: a live clock near dusk or dawn, a changing sky by day */
+  lampsMayChange(minutes: number): boolean {
+    if (this.weather === 'changing') return this.time === 'live' || this.ambientDay(this.tgt.alt) > 0.6;
+    if (this.time !== 'live') return false;
+    const lit = (m: number) => this.ambientDay(sunPosition(new Date(Date.now() + m * 60000)).alt) < 0.65;
+    for (let m = 10; m <= minutes; m += 10) if (lit(m) !== lit(0)) return true;
+    return false;
+  }
   get daylight() { return this.ambientDay(this.cur.alt); }
   get visibility() { return this.cur.fogFar; }
   // how dark the weather's cloud is (clear 0, mist 0.15, fog 0.3, cloudy 0.5, rain 0.65): the Retro sky's rain cloud
@@ -846,6 +854,8 @@ export class Environment {
   // The two walking scenes exclude the room from outdoor rain. With
   // fewer drops the solid storm sky replaces the cloud sprite draw.
   rainShelter?: (x: number, z: number) => boolean;
+  /** the streaks' material, there before the first rain so its program is too (render/Programs.ts) */
+  readonly rainMat = new THREE.LineBasicMaterial({ color: 0xc8d2dc, transparent: true, opacity: 0.38, depthWrite: false });
   compactRain = false;
   private updateRain(dt: number, cp: THREE.Vector3, v?: THREE.Vector3) {
     const amount = this.cur.wet * (this.currentWeather(new Date()) === 'rain' ? 1 : 0);
@@ -859,7 +869,7 @@ export class Environment {
       this.drops = new Float32Array(N * 3);
       for (let i = 0; i < N; i++) { this.drops[i * 3] = (Math.random() - 0.5) * 2 * B; this.drops[i * 3 + 1] = Math.random() * H - 6; this.drops[i * 3 + 2] = (Math.random() - 0.5) * 2 * B; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
-      this.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xc8d2dc, transparent: true, opacity: 0.38, depthWrite: false }));
+      this.rain = new THREE.LineSegments(g, this.rainMat);
       this.rain.frustumCulled = false;
       this.scene.add(this.rain);
     }
