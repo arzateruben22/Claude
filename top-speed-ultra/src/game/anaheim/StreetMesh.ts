@@ -999,10 +999,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       // Retro: after dark a tube is its own light, not a bright paint the night's flat ambient lifts to white.
       // (urbanRetro, not TOON: the tiles that stream in after the Retro style attached keep this material itself)
       if (urbanRetro > 0.5) diffuseColor.rgb *= 1. - 0.85 * tube * urbanDusk;`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-      reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen, urbanDay);
-      // wet asphalt throws a car's headlights forward, away from the driver: the grey fan ahead of the car was most of what
-      // made the road read pale. The paint on it still shines back.
-      if (urbanRetro < 0.5) reflectedLight.directDiffuse *= 1. - 0.68 * ground * (1. - grass) * nightWet * (1. - paintK);`)
+      reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen, urbanDay);`)
       .replace('#include <opaque_fragment>', `
       // Cool skylight separates silhouettes from the unlit stretches.
       // Preserve the paint and asphalt colour under the warm street lamps.

@@ -4508,6 +4508,8 @@ export class Game {
       // (repair: + 0.12 was barely visible; the signs and tubes take a real halo in the district's wet air)
       if (this.bloom) { this.bloom.strength = this.bloomBase + 0.17 * city; this.bloom.threshold = lerp(this.preset().grade ? 0.85 : 0.92, 1.35, this.env.film?.k ?? 0); this.bloom.radius = 0.45 + 0.20 * city; }
       if (this.grade) this.grade.cityGrade.value = city;
+      // (2026-12-22: the grey fan ahead of the car was most of what made the streets read pale beside the owner's reference)
+      this.car.poolShare = this.style ? 1 : 1 - 0.7 * city;
       if (this.style) this.style.pass.mat.uniforms.uCity.value = city;
       const sk = streets?.skyline;
       if (sk) {
