@@ -264,7 +264,11 @@
 .app[data-skin] .hud-heat .heat-pilot > i { width: 16px; height: 16px; background: conic-gradient(var(--nx-c) calc(var(--p) * 1turn), rgba(255, 255, 255, 0.22) 0); }
 .app[data-skin] .hud-heat .heat-pilot[data-hand] small { color: #fff; }
 .app[data-skin] .hud-heat .heat-pilot[data-hand] > i { background: #fff; }
-.app[data-skin] .hud-heat .heat-pilot u { width: 8px; height: 10px; background: rgba(255, 255, 255, 0.26); }
+.app[data-skin] .hud-heat .heat-pilot u { width: 8px; height: 11px; background: rgba(255, 255, 255, 0.3); }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat .heat-pilot { flex-wrap: nowrap; gap: 5px; }      /* (one row on a phone too: the box stands over the road) */
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat .heat-pilot > span { flex: none; padding: 0; gap: 1px; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat .heat-pilot > i { width: 14px; height: 14px; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat .heat-pilot u { width: 7px; }
 .app[data-skin] .hud-heat .heat-pilot u.g { background: linear-gradient(180deg, #d6f8ff, var(--nx-c) 55%, var(--nx-blue)); }
 .app[data-skin] .hud-heat .heat-pilot u.s { background: linear-gradient(180deg, #fff, #b9c2d6); }
 
