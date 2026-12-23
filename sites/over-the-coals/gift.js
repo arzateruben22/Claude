@@ -1,4 +1,4 @@
-/* Selling a gift card: the amount stands on the grate, the form is one short column, the payment takes its place. */
+/* Selling a gift card: the amount is painted on the pit, the form is one short column, the payment takes its place. */
 (function () {
   "use strict";
 
@@ -49,10 +49,13 @@
     return count < 1 ? "Toward catering or food at the counter" : count === 1 ? "A tri-tip plate at the counter" : count + " tri-tip plates at the counter";
   }
 
+  /* More on the grate for more money. Nobody is told a number. */
+  function worth() { return Math.min(14, Math.round(4 + cents / 2500)); }
+
   function isAmount() { return cents >= shop.gift.minCents && cents <= shop.gift.maxCents; }
 
   function paint() {
-    Food.band(isAmount() ? { big: core.money(cents), word: "to spend here", lines: [buys(), "Or toward catering, for 20 to 300"] } : { big: "$", word: "How much?", lines: ["From " + core.money(shop.gift.minCents) + " to " + core.money(shop.gift.maxCents)] });
+    Food.band(isAmount() ? { big: core.money(cents), word: "to spend here", lines: [buys(), "Or toward catering, for 20 to 300"], roasts: worth() } : { big: "$", word: "How much?", lines: ["From " + core.money(shop.gift.minCents) + " to " + core.money(shop.gift.maxCents)] });
     byId("amounts").querySelectorAll("button").forEach(function (node) { node.setAttribute("aria-pressed", String(node.value === (isOther ? "other" : String(cents)))); });
     byId("other-field").hidden = !isOther;
     byId("g-go").textContent = isAmount() ? "Go on to pay " + core.money(cents) : "Go on to pay";

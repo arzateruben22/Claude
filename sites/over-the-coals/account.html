@@ -16,20 +16,22 @@
 <script defer src="shop.js"></script>
 <script defer src="../core/engine.js"></script>
 <script defer src="../core/core.js"></script>
+<script defer src="../core/kit/gl.js"></script>
+<script defer src="pit.js"></script>
 <script defer src="food.js"></script>
 <script defer src="account.js"></script>
 </head>
 <body>
 <main>
-<section class="pit band" id="band" aria-label="What was ordered">
+<section class="pit band is-quiet" id="band" aria-label="What was ordered">
 <div class="food">
 <p class="demo">Demo site: sample prices, hours and address</p>
 <p class="name"><a href="index.html">Pinquito Barbecue Co.</a></p>
-<div class="count" id="count" hidden><span class="number" id="number"></span></div>
-<div class="side"><div class="people"><p class="word" id="word"></p></div><ul class="get" id="get"></ul></div>
-<div class="roasts" id="roasts" aria-hidden="true" hidden></div>
+<div class="side" id="side" hidden><p class="word" id="word"></p><ul class="get" id="get"></ul></div>
+<div class="count" id="count" hidden><span class="digits" aria-hidden="true"></span><span class="number" id="number"></span></div>
 </div>
-<div class="grate"></div>
+<div class="grill"><canvas id="coals" aria-hidden="true"></canvas></div>
+<div class="fire is-bare" id="front"><p class="price" id="cost"></p><p class="said" id="cost-word"></p><ul class="get" id="cost-lines"></ul></div>
 </section>
 <section class="white">
 <div class="in part">

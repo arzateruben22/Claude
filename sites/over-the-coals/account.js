@@ -46,7 +46,7 @@
   function told(what, detail) {
     if (what === "nolink" || what === "signedout") return Food.band({});
     if (what === "status" && detail.order) return onOrder(detail.order);
-    if (what === "paid") { byId("word").textContent = byId("count").hidden ? "" : "is paid"; return; }
+    if (what === "paid") return Food.word("is paid");
     if (what !== "loaded") return;
     if (detail.booking) return onBooking(detail.booking);
     if (detail.purchase) return onPurchase(detail.purchase);

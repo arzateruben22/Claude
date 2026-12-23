@@ -155,7 +155,8 @@
 
   // ---------------------------------------------------------------- the pit
 
-  const pit = window.Pit.make(byId("pit"), byId("coals"), byId("roasts"));
+  const pit = window.Pit.make(byId("pit"), byId("coals"));
+  const plates = byId("count").querySelector(".digits");
   const number = make("input", "number");
   let typing = false;                 // the visitor’s own digits stay as typed until they are done
   let rounded = 0;                    // the number that was rounded up, to say so once
@@ -181,13 +182,16 @@
     const total = core.money(quote.subtotalCents);
 
     if (!typing) number.value = String(choice.people);
-    byId("count").classList.toggle("is-three", number.value.length > 2);
+    paintNumber();
     number.setAttribute("aria-valuenow", choice.people);
     number.setAttribute("aria-valuetext", choice.people + " people, " + total);
 
-    const get = byId("get"), lines = window.Food.lines(core.shop, choice);
-    while (get.childElementCount > lines.length) get.lastElementChild.remove();
-    lines.forEach(function (words, i) { write(get.children[i] || get.appendChild(make("li")), words); });
+    // The list stands beside the number on a wide page and on the red front on a phone. Only one of them shows.
+    const lines = window.Food.lines(core.shop, choice);
+    [byId("get"), byId("get-too")].forEach(function (get) {
+      while (get.childElementCount > lines.length) get.lastElementChild.remove();
+      lines.forEach(function (words, i) { write(get.children[i] || get.appendChild(make("li")), words); });
+    });
 
     const cost = byId("price");
     write(cost, total);
@@ -204,6 +208,13 @@
     byId("nudge").hidden = true;
     clearTimeout(nudgeLater);
     nudgeLater = setTimeout(paintNudge, quiet ? 0 : 200);     // not while the number is still running past it
+  }
+
+  /* The figures that were typed, in steel. */
+  function paintNumber() {
+    byId("count").classList.toggle("is-three", number.value.length > 2);
+    window.Pit.plates(plates, number.value);
+    pit.number(number.value);
   }
 
   function paintLimits() {
@@ -356,13 +367,13 @@
     number.setAttribute("aria-label", "People");
     number.setAttribute("aria-valuemin", limits().min);
     number.setAttribute("aria-valuemax", limits().max);
-    byId("count").replaceChildren(number);
+    byId("count").replaceChildren(plates, number);
 
     number.addEventListener("focus", function () { number.select(); });
     number.addEventListener("input", function () {
       typing = true;
       number.value = number.value.replace(/\D/g, "");
-      byId("count").classList.toggle("is-three", number.value.length > 2);
+      paintNumber();
       const typed = Number(number.value), next = Math.ceil(typed / 5) * 5;
       if (typed >= limits().min && typed <= limits().max && next !== choice.people) setPeople(next);
     });
@@ -1219,7 +1230,7 @@
     paintOpen();
     paintOffline();
     // The coals are lit after the words are on the page.
-    requestAnimationFrame(function () { setTimeout(function () { if (show !== "plain") pit.light(); }, 0); });
+    requestAnimationFrame(function () { setTimeout(function () { pit.light(show === "plain"); }, 0); });
     if (document.fonts) document.fonts.ready.then(function () { pit.fit(); });
 
     core.on("catalog", function () { paintFacts(); paint(true); askStock(); });

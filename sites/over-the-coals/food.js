@@ -5,22 +5,14 @@
      Food.lines(shop, job)                           the same, as lines to read
      Food.jobOf(booking)                             a booking from the core, as { people, way, extras, noMeat }
      Food.inWords(shop, job)                         "Barbecue for 40, picked up"
-     Food.roasts(place, count)                       plain black roasts on the bar, as many as asked
      Food.list(words)                                "a, b and c"
      Food.calendar(core, shop, booking)              the calendar file, with the hour the food is ready
-     Food.band({ big, word, lines, roasts })         the gold top of the account and gift card pages
+     Food.band({ big, word, lines, roasts })         the pit at the top of the account and gift card pages. People stand behind it in
+                                                     steel, money and order codes are painted on its red front
+     Food.word("is paid")                            other words beside what stands there now
      Food.card()                                     the look of the card field, for the payment step */
 (function () {
   "use strict";
-
-  // The outlines of the pit, without its fire.
-  const OUTLINES = [
-    "M0 100L2 88L6 75L12 61L20 48L30 37L40 30L50 24L60 18L70 13L80 16L88 28L94 46L98 67L100 100Z",
-    "M0 100L2 68L6 46L12 29L20 18L30 15L40 15L50 12L60 15L70 24L80 39L88 55L94 71L98 86L100 100Z",
-    "M0 100L2 74L6 57L12 43L20 32L30 23L40 17L50 17L60 23L70 33L80 46L88 59L94 73L98 86L100 100Z",
-    "M0 100L2 87L6 73L12 58L20 44L30 33L40 26L50 21L60 15L70 12L80 17L88 30L94 48L98 69L100 100Z",
-    "M0 100L2 69L6 48L12 31L20 19L30 14L40 12L50 9L60 10L70 19L80 35L88 52L94 68L98 84L100 100Z"
-  ];
 
   function up(number) { return Math.ceil(number - 1e-6); }
 
@@ -64,42 +56,54 @@
     return "Barbecue for " + job.people + (way ? ", " + way.title : "");
   }
 
-  function roasts(place, count) {
-    const space = "http://www.w3.org/2000/svg";
-    place.replaceChildren();
-    for (let n = 0; n < count; n += 1) {
-      const picture = document.createElementNS(space, "svg"), path = document.createElementNS(space, "path");
-      picture.setAttribute("viewBox", "0 0 100 100");
-      picture.setAttribute("preserveAspectRatio", "none");
-      path.setAttribute("d", OUTLINES[(n * 3) % OUTLINES.length]);
-      picture.append(path);
-      place.append(picture);
-    }
-  }
-
   /* The core writes a day’s catering as an all-day entry. Someone who has to be at the red door at 12:30 needs the hour. */
   function calendar(core, shop, booking) {
     const job = jobOf(booking);
     return core.ics(job ? Object.assign({}, booking, { mode: "slot", lines: [{ qty: 1, name: inWords(shop, job) }].concat(lines(shop, job).map(function (words) { return { qty: 1, name: words }; })) }) : booking);
   }
 
+  let pit = null;
+  function at(id) { return document.getElementById(id); }
+
   function band(what) {
-    const at = function (id) { return document.getElementById(id); }, big = String(what.big || "");
-    at("number").textContent = big;
-    at("count").className = "count" + (big.length > 4 ? " is-money" : big.length > 2 ? " is-three" : "") + (big.charAt(0) === "$" ? " is-dollars" : "");
-    at("count").style.setProperty("--long", Math.max(5, big.length));   // a long amount is set smaller, to fit
-    at("count").hidden = !big;
-    at("band").classList.toggle("is-quiet", !big);
-    at("word").textContent = what.word || "";
-    at("get").replaceChildren.apply(at("get"), (what.lines || []).map(function (words) {
-      const line = document.createElement("li");
-      line.textContent = words;
-      return line;
-    }));
-    at("roasts").hidden = !what.roasts;
-    roasts(at("roasts"), what.roasts || 0);
-    const row = at("roasts"), most = Math.max(1, (what.roasts || 0) - 1);
-    row.style.setProperty("--lap", "min(var(--gap), calc((100% - " + (most + 1) + " * var(--roast)) / " + most + "))");
+    const big = String(what.big || ""), isSteel = /^\d{1,3}$/.test(big), top = at("band"), front = at("front");
+    const say = function (place, lines) {
+      place.replaceChildren.apply(place, (lines || []).map(function (words) {
+        const line = document.createElement("li");
+        line.textContent = words;
+        return line;
+      }));
+    };
+    top.classList.toggle("is-quiet", !isSteel);
+    at("count").hidden = !isSteel;
+    at("side").hidden = !isSteel;
+    at("number").textContent = isSteel ? big : "";
+    at("count").classList.toggle("is-three", big.length > 2);
+    front.classList.toggle("is-bare", isSteel || !big);
+    at("cost").textContent = isSteel ? "" : big;
+    at("cost").style.setProperty("--long", Math.max(5, big.length));    // a long amount is painted smaller, to fit
+    at("word").textContent = isSteel ? what.word || "" : "";
+    at("cost-word").textContent = isSteel ? "" : what.word || "";
+    say(at("get"), isSteel ? what.lines : []);
+    say(at("cost-lines"), isSteel ? [] : what.lines);
+    window.Pit.plates(at("count").querySelector(".digits"), isSteel ? big : "");
+    const isNew = !pit;
+    if (isNew) pit = window.Pit.make(top, at("coals"));
+    pit.number(isSteel ? big : "");
+    pit.load(what.roasts === undefined ? 5 : what.roasts, isNew);
+    if (!isNew) return;
+    let wide = document.documentElement.clientWidth;
+    window.addEventListener("resize", function () {
+      if (wide === document.documentElement.clientWidth) return;
+      wide = document.documentElement.clientWidth;
+      pit.fit();
+    });
+    pit.light(new URLSearchParams(location.search).get("show") === "plain");
+  }
+
+  function word(words) {
+    if (at("count").hidden) at("cost-word").textContent = at("cost").textContent ? words : "";
+    else at("word").textContent = words;
   }
 
   function card() {
@@ -114,5 +118,5 @@
     };
   }
 
-  window.Food = { calendar: calendar, band: band, card: card, amount: amount, lines: lines, jobOf: jobOf, inWords: inWords, roasts: roasts, list: list };
+  window.Food = { calendar: calendar, band: band, word: word, card: card, amount: amount, lines: lines, jobOf: jobOf, inWords: inWords, list: list };
 })();

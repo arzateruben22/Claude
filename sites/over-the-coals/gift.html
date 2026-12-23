@@ -16,20 +16,22 @@
 <script defer src="shop.js"></script>
 <script defer src="../core/engine.js"></script>
 <script defer src="../core/core.js"></script>
+<script defer src="../core/kit/gl.js"></script>
+<script defer src="pit.js"></script>
 <script defer src="food.js"></script>
 <script defer src="gift.js"></script>
 </head>
 <body>
 <main>
-<section class="pit band" id="band" aria-label="What the card is worth">
+<section class="pit band is-quiet" id="band" aria-label="What the card is worth">
 <div class="food">
 <p class="demo">Demo site: sample prices, hours and address</p>
 <p class="name"><a href="index.html">Pinquito Barbecue Co.</a></p>
-<div class="count" id="count"><span class="number" id="number">$50</span></div>
-<div class="side"><div class="people"><p class="word" id="word">to spend here</p></div><ul class="get" id="get"><li>Two tri-tip plates at the counter</li></ul></div>
-<div class="roasts" id="roasts" aria-hidden="true"></div>
+<div class="side" id="side" hidden><p class="word" id="word"></p><ul class="get" id="get"></ul></div>
+<div class="count" id="count" hidden><span class="digits" aria-hidden="true"></span><span class="number" id="number"></span></div>
 </div>
-<div class="grate"></div>
+<div class="grill"><canvas id="coals" aria-hidden="true"></canvas></div>
+<div class="fire" id="front"><p class="price" id="cost">$50</p><p class="said" id="cost-word">to spend here</p><ul class="get" id="cost-lines"><li>Two tri-tip plates at the counter</li></ul></div>
 </section>
 <section class="white">
 <div class="in giving">

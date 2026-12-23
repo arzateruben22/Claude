@@ -23,6 +23,7 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <script defer src="../core/kit/gl.js"></script>
 <script defer src="../core/kit/move.js"></script>
 <script defer src="pit.js"></script>
+<script defer src="wheel.js"></script>
 <script defer src="food.js"></script>
 <script defer src="app.js"></script>
 <script defer src="checkout.js"></script>
@@ -36,10 +37,9 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <p class="demo">Demo site: sample prices, hours and address</p>
 <h1>Pinquito Barbecue Co.</h1>
 <p class="offline" id="offline" role="status" hidden>You’re offline. The price is right, but we can’t check dates.</p>
-<div class="count" id="count"><span class="number">40</span></div>
 <div class="side">
 <div class="people">
-<p class="word">people</p>
+<p class="word"><span class="ask">How many people?</span><span class="unit">people</span></p>
 <button type="button" class="link by-hand" id="type">Type a number</button>
 <p class="limit" id="limit" hidden></p>
 <div class="step"><button type="button" class="square" id="less" aria-label="5 fewer people"><i class="minus"></i></button><button type="button" class="square" id="more" aria-label="5 more people"><i class="plus"></i></button></div>
@@ -50,15 +50,19 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <li>Beans, salad, garlic bread, salsa</li>
 </ul>
 </div>
-<div class="roasts" id="roasts" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 88L6 75L12 61L20 48L30 37L40 30L50 24L60 18L70 13L80 16L88 28L94 46L98 67L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 68L6 46L12 29L20 18L30 15L40 15L50 12L60 15L70 24L80 39L88 55L94 71L98 86L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 74L6 57L12 43L20 32L30 23L40 17L50 17L60 23L70 33L80 46L88 59L94 73L98 86L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 87L6 73L12 58L20 44L30 33L40 26L50 21L60 15L70 12L80 17L88 30L94 48L98 69L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 69L6 48L12 31L20 19L30 14L40 12L50 9L60 10L70 19L80 35L88 52L94 68L98 84L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 69L6 50L12 35L20 25L30 18L40 15L50 19L60 27L70 38L80 50L88 62L94 75L98 88L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 86L6 71L12 55L20 40L30 29L40 23L50 18L60 13L70 11L80 18L88 32L94 49L98 70L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 63L6 38L12 20L20 11L30 11L40 11L50 11L60 15L70 25L80 40L88 56L94 72L98 86L100 100Z"/></svg></div>
+<div class="count" id="count"><span class="digits" aria-hidden="true"><i style="--x:3.7803;--y:0.0000;--w:1.0636;--on:0.924"></i><i style="--x:0.0000;--y:0.0000;--w:1.0576;--on:0.917"></i></span><span class="number">40</span></div>
 </div>
-<div class="grate"></div>
+<div class="grill"><canvas id="coals" aria-hidden="true"></canvas></div>
 <div class="fire">
-<canvas id="coals" aria-hidden="true"></canvas>
 <div class="pay">
 <p class="price" id="price">$960</p>
 <p class="said" id="said"><span>$24 a head, picked up hot in Fullerton</span></p>
 <p class="more" id="how" hidden></p>
+<ul class="get" id="get-too">
+<li>18 lb of tri-tip</li>
+<li>40 pieces of chicken</li>
+<li>Beans, salad, garlic bread, salsa</li>
+</ul>
 <div class="trouble" id="pit-trouble" role="alert" hidden></div>
 </div>
 <div class="next">
@@ -224,37 +228,19 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <div class="in cook">
 <div>
 <h2 id="cook-title">The pit</h2>
-<p class="lede">We burn red oak down to coals and lay the tri-tip on the grate above them. Turn the wheel and the cables lift the grate, so the meat gets more heat or less without anyone moving the fire.</p>
+<p class="lede">We burn red oak down to coals and lay the <span class="whole">tri-tip</span> on the grate above them. Turn the wheel and the cables lift the grate, so the meat gets more heat or less without anyone moving the fire.</p>
 <p class="lede">That is how they cook in Santa Maria. Nothing is smoked and nothing is sauced: salt, pepper, garlic, oak.</p>
+<p class="heat" id="heat"></p>
 </div>
-<svg class="drawing" viewBox="0 0 360 252" role="img" aria-label="A drawing of the pit: a brick box with red oak burning down to coals, a grate of tri-tip above it, and a wheel that lifts the grate on two cables">
-<path class="thin" d="M20 160h22M218 160h22M31 160v12M229 160v12M20 172h22M218 172h22M20 184h22M218 184h22M31 184v12M229 184v12M20 196h22M218 196h22M20 208h22M218 208h22M31 208v12M229 208v12M20 220h220M31 220v12M53 220v12M75 220v12M97 220v12M119 220v12M141 220v12M163 220v12M185 220v12M207 220v12M229 220v12M20 232h220M42 232v12M64 232v12M86 232v12M108 232v12M130 232v12M152 232v12M174 232v12M196 232v12M218 232v12"/>
-<path d="M20 148h22v72h176v-72h22v96H20z"/>
-<path class="thin" d="M4 244h14M242 244h114"/>
-<path class="post" d="M31 148V28M229 148V28M22 28H300"/>
-<path class="post" d="M229 98H290"/>
-<path class="thin" d="M57 132V21a5 5 0 0 1 5-5H285a5 5 0 0 1 5 5V98M203 132V16"/>
-<g class="solid"><circle cx="62" cy="21" r="5"/><circle cx="203" cy="21" r="5"/><circle cx="285" cy="21" r="5"/></g>
-<path class="oak" d="M80.6 196L79.6 201.6L76.2 206.2L71.7 209.9L66 212.1L60.2 210.1L56.1 205.9L52.5 201.6L50.6 196L51.9 190.2L55 185L60.3 182.1L66 182.1L71.6 182.4L77.3 184.7L80.2 190.1Z"/><path class="thin" d="M75.7 196L75 199.7L72.8 202.8L69.8 205.1L66 206.6L62.1 205.3L59.5 202.5L57.1 199.7L55.9 196L56.7 192.1L58.8 188.8L62.2 186.9L66 186.8L69.7 187L73.5 188.5L75.4 192.1ZM70.8 196L70.5 197.9L69.4 199.4L67.9 200.6L66 201.3L64.1 200.7L62.7 199.3L61.5 197.8L60.9 196L61.3 194.1L62.4 192.4L64.1 191.4L66 191.4L67.9 191.5L69.7 192.3L70.7 194.1ZM76.9 185.7L67.5 195L79.6 189.6"/>
-<path class="oak" d="M113.4 197L112 202.8L108.5 207.5L103.4 210L98 211.7L91.8 211.9L87.1 207.9L84.8 202.5L83.4 197L84.3 191.3L87.3 186.3L91.9 182.3L98 181.7L103.3 184.2L108.3 186.7L112.5 191Z"/><path class="thin" d="M108.2 197L107.3 200.8L105 204L101.6 205.6L98 206.7L93.9 206.8L90.8 204.2L89.3 200.6L88.4 197L89 193.3L91 190L94 187.3L98 186.9L101.5 188.5L104.8 190.2L107.6 193ZM103.1 197L102.6 198.9L101.5 200.5L99.8 201.3L98 201.9L96 201.9L94.4 200.6L93.6 198.8L93.2 197L93.5 195.1L94.5 193.5L96 192.1L98 192L99.8 192.8L101.4 193.6L102.8 195ZM87.4 186.4L96.9 195.5L91.2 183.6"/>
-<path class="oak" d="M95.9 170L96.2 175.9L92.8 180.8L87.3 182.9L82 183.9L76.5 183.3L71.7 180.3L68 175.8L66.9 170L69.4 164.8L72.3 160.3L76.2 156.1L82 154.9L87.6 156.5L92.2 159.8L94.8 164.7Z"/><path class="thin" d="M91.2 170L91.4 173.9L89.2 177.2L85.5 178.5L82 179.2L78.4 178.8L75.2 176.8L72.8 173.8L72.1 170L73.7 166.6L75.6 163.6L78.2 160.8L82 160L85.7 161.1L88.8 163.2L90.4 166.5ZM86.6 170L86.7 171.9L85.6 173.6L83.8 174.3L82 174.6L80.2 174.4L78.6 173.4L77.4 171.9L77 170L77.8 168.3L78.8 166.8L80.1 165.4L82 165L83.8 165.6L85.4 166.6L86.2 168.3ZM83.6 155.6L82.5 168.3L88.1 156.8"/>
-<path class="coal" d="M54.3 213L52.4 216.9L46.8 216.9L41.7 215.2L42.6 211.2L46.4 208.1L51.3 210.1ZM64.3 220L57.9 219.8L52.5 217.7L54.2 213.8L59 211L64.2 213.3L67.2 216.5ZM70.3 216.4L65.2 213.4L67.6 208.9L72.8 206L77.6 209.1L80 213.1L76.6 217.4ZM78.1 216.7L81.4 213.1L87.7 211L92.6 213.9L94.7 217.4L90.2 220L83.4 219.4ZM96.6 208.1L102.5 206.1L106.3 209.9L107.6 214.2L103.1 217.8L97.2 215.9L93 212.2ZM117.6 211.2L121.3 214.6L122.1 218.2L116.4 220L110.2 219L106 215.7L110.6 212.5ZM135.5 210.5L135.6 215.6L129.5 219L123.6 215.7L120.1 210.8L125.3 206.8L132.4 205.5ZM148.4 219L142.7 220L137.8 218.4L135.3 214.7L140.3 212.1L146.8 211.6L148.9 215.3ZM155.7 217.9L150.8 213.8L148.6 208.5L154.7 205.3L162 205.2L163.7 210.6L162.5 215.6ZM164.4 217L163 212.3L169.5 210L176.8 210.4L177.7 215.1L175.9 219.3L168.8 220ZM178.4 207.2L185.3 205.1L192.5 206.1L192.7 211.7L190.2 216.4L182.9 217.6L179.2 212.8ZM203 208.9L210.8 210.3L210.3 215L206.9 218.9L198.6 219.4L195.2 215L195.2 210.2Z"/>
-<path class="bar" d="M46 134H214"/>
-<svg x="60" y="107" width="33" height="25" viewBox="0 0 100 100" preserveAspectRatio="none" class="roast"><path d="M0 100L2 88L6 75L12 61L20 48L30 37L40 30L50 24L60 18L70 13L80 16L88 28L94 46L98 67L100 100Z"/></svg>
-<svg x="88" y="107" width="33" height="25" viewBox="0 0 100 100" preserveAspectRatio="none" class="roast"><path d="M0 100L2 68L6 46L12 29L20 18L30 15L40 15L50 12L60 15L70 24L80 39L88 55L94 71L98 86L100 100Z"/></svg>
-<svg x="116" y="107" width="33" height="25" viewBox="0 0 100 100" preserveAspectRatio="none" class="roast"><path d="M0 100L2 74L6 57L12 43L20 32L30 23L40 17L50 17L60 23L70 33L80 46L88 59L94 73L98 86L100 100Z"/></svg>
-<svg x="144" y="107" width="33" height="25" viewBox="0 0 100 100" preserveAspectRatio="none" class="roast"><path d="M0 100L2 87L6 73L12 58L20 44L30 33L40 26L50 21L60 15L70 12L80 17L88 30L94 48L98 69L100 100Z"/></svg>
-<svg x="172" y="107" width="33" height="25" viewBox="0 0 100 100" preserveAspectRatio="none" class="roast"><path d="M0 100L2 69L6 48L12 31L20 19L30 14L40 12L50 9L60 10L70 19L80 35L88 52L94 68L98 84L100 100Z"/></svg>
-<path class="thin" d="M12 134V110M7.5 116L12 109L16.5 116"/>
-<circle class="ground" cx="290" cy="98" r="34"/><circle class="rim" cx="290" cy="98" r="33"/><path class="spoke" d="M290,98L301.6 68.2M290,98L310 123M290,98L258.4 102.9"/><g class="solid"><circle cx="290" cy="98" r="7"/><circle cx="302" cy="67.2" r="7"/></g>
-<path class="lead" d="M130 87V103M150 154V138M153 186L116 193M301 146V134"/>
-<g class="words"><text x="130" y="62" text-anchor="middle">Tri-tip,</text><text x="130" y="79" text-anchor="middle">about 45 minutes</text><text x="150" y="168" text-anchor="middle">The grate</text><text x="157" y="190">Red oak</text><text x="356" y="161" text-anchor="end">The wheel lifts it</text></g>
-</svg>
+</div>
+<div class="night" id="night" role="group" aria-label="The pit after dark: a red steel box of glowing oak coals, a grate of tri-tip hanging over it from two cables, a wheel at the side that lifts the grate, and split oak stacked beside it">
+<div class="wheel" id="wheel" role="slider" tabindex="0" aria-label="The wheel that lifts the grate" aria-valuemin="0" aria-valuemax="100" aria-valuenow="36" aria-orientation="vertical" hidden></div>
 </div>
 </section>
 
 <section class="white" id="counter" aria-labelledby="counter-title" tabindex="-1">
 <div class="in counter">
+<img class="board" src="img/board-s.webp" srcset="img/board-s.webp 704w, img/board.webp 1100w" sizes="(min-width: 62em) 560px, 100vw" width="1100" height="700" alt="Tri-tip carved on an oak board, pink in the middle, with pinquito beans, salsa and garlic bread" loading="lazy" decoding="async">
 <div class="menu">
 <h2 id="counter-title">Friday to Sunday at the counter</h2>
 <p class="lede">Order by 5 on Sunday, by 7 on Friday and Saturday. Pick it up hot.</p>
