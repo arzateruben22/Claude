@@ -203,6 +203,20 @@ For the first 100 to 300 m a ramp's centreline runs inside the freeway's pavemen
 
 ## Rendering
 
+### The Ultra leap (2026-12-22)
+
+High and Ultra by day only. Retro Low keeps its own materials and sky, and after dark `film.k` is 0, so the night is the old one. Everything is worked out in shaders or drawn once by the game: no image files.
+
+- **Sky (`env/FilmSky.ts`).** `Environment.setFilm` turns it on when the preset has post and the style isn't Retro.
+  - Clouds are ray-marched once into a 4096 by 768 two-byte panorama, in 64 slices, and drawn again in place when the sun has moved about 2 degrees or the weather changes. The loading screen makes them four slices at a time (`Environment.warmSky`), and the noise and the bake's program even for a night start. After a lost context they come back a slice a frame and fade in.
+  - `FilmFog` is a linear fog flagged as FogExp2. Only materials drawn under it take the changed fog chunks: haze that starts nearer and takes the sun's colour toward the sun.
+  - `FILM_KEYS` holds the light by the sun's height. `Game` sets `env.town` (0 to 1 into Anaheim) and then clamps the fog, in that order: the setters reset the fog's distances.
+- **Hills (`env/FilmHills.ts`).** Three ranges, their relief baked once into one texture. Released while the player walks and baked again on return.
+- **Roads (`road/surfaces.ts`, `road/plants.ts`).** One shader per surface over two shared tiling maps (`T.grain`, `T.wear`). Along a wall every map period divides `WALL_WRAP`; keep that when changing one, or ivy is cut at each 160 m chunk. Lanes restart every 3.66 km.
+- **Anaheim by day (`anaheim/DayStreet.ts`, `anaheim/Planting.ts`).** Gated on `look.day`; nothing of it draws after dark.
+- **Water (`world/water.ts`).** Colour and foam come from the distance to the shore (`Network.seaFloor`), because the map has no real depths. Wave speeds are multiples of 0.001 so all of them repeat in the 1000 s that `SEA_TIME` wraps at.
+- **What paid for it.** The reflection maps are packed to R11F_G11F_B10F (`packed`), half the size.
+
 - **Roads (`world/Roads.ts`).** Chunks are 160 m per path, plus one per street overpass. They're built nearest and
   ahead first, with a budget per frame.
   - Each chunk has lane and shoulder strips. Quads covered by a better-ranked road (mains before ramps, then lower
@@ -767,8 +781,9 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
 - **Feedback report.** `Game.report()` gathers the device and drive numbers (`Report`); `src/ui/feedback.ts` formats
   them and copies to the clipboard (falling back to select-and-`execCommand('copy')`). `VERSION` in `settings.ts`
   must be bumped with `package.json`.
-- **`cars.ts`.** `applyCar()` writes a car's numbers into the physics `SPEC`. `figures()` gives the showroom's
-  estimates, calibrated to the GT's measured 3.3 s and 211 mph.
+- **`cars.ts`.** `applyCar()` writes a car's numbers into the physics `SPEC`. `figures()` gives the garage card's
+  numbers. Since 2026-12-21 they are what the physics does, not estimates: 0-60 is a real standing start in Arcade, the
+  top speed is solved from the same drag, slip and gearing (Rossini GT: 1,170 hp, 2.6 s, 255 mph).
 - **The `modes` group** (2026-11-08) checks the two modes: the menu's cards are exactly 01 Free Drive and 02 Speed
   Survival; a saved mode `'race'` (first load) and `'time'` (second load, with an old profile's `racesWon`, Time Trial
   and race runs and bests) both open on Free Drive, and the old keys are dropped or ignored; `start('race')` and

@@ -70,8 +70,9 @@ for (let tick=0; tick<frames*2; tick++) {
 }
 const hash = sha.digest('hex');
 console.log({frames, meanCars:cars/frames, copies, bytes, live, hash});
-// Every live matrix and colour in the same seeded run on 6a603f29.
-assert.equal(hash,'38d7835daa0f8b67db8e7bb117c8e6da6abd847169b3b2ff2c5b7e41a708c803');
+// Every live matrix and colour in the same seeded run on 6a603f29, with the patrol cars' harder pull of 2026-12-21 (Traffic.ts
+// COP_CATCH 8.3; with it back at 5 this run still gives 6a603f29's own hash, 38d7835d...a708c803).
+assert.equal(hash,'5a55b79c85a6a1b5eaf6d69ba3741b7bf052bae7d0a64b2fecb28c6bd554d471');
 assert.equal(copies,0);
 assert.equal(bytes,live);
 assert.ok(bytes < 408060848/5, 'less than 20% of the former full-capacity uploads');

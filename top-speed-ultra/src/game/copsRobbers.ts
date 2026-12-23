@@ -27,6 +27,8 @@ export const TAG = {
   DROP: 150,          // $ for a cash drop
   DROP_M: 6,          // drive through: within this of the drop's centre
   DROP_NEAR: 80, DROP_FAR: 180,   // m from the Robber a new drop stands (tuning: the brief's 120-250 m gave one drop a round)
+  // shaking the Cop off (the fun pass, 2026-12-22): it was right on the Robber, and within SHAKE_S it is well behind
+  SHAKE: 50, SHAKE_NEAR: 14, SHAKE_FAR: 26, SHAKE_S: 5, SHAKES: 4,   // $; m; m; s; at most this many a side in a round
   OUT_S: 3,           // s outside the ring (or on a venue road that hands the bag over) before the bag is handed over
   MERCY_S: 10,        // s without the bag before the computer Robber goes easy (tuning: the brief said 25)
   CREDITS_WIN: 40, CREDITS_LOSS: 20,
@@ -73,6 +75,7 @@ export interface Actor {
 export interface Ring { x: number; z: number; r: number }
 export type TagEvent =
   | { kind: 'tag'; by: Side; door?: true } // the Cop touched the Robber (or waited out the Robber on foot at the lot entrance)
+  | { kind: 'shake'; by: Side }            // the Robber shook the Cop off (+$50)
   | { kind: 'stash'; by: Side }            // the Robber took the Diamond Boulevard stash (+$500, +15 s)
   // the Robber stayed out of bounds (outside the ring, on Vega & Vinnie's aisle, or too long in Diamond Boulevard's lot):
   // the bag moved, no bonus
@@ -126,10 +129,26 @@ export class TagRules {
 
   private event(out: TagEvent[], e: TagEvent) {
     out.push(e);
-    if (e.kind === 'tag' || e.kind === 'handover' || e.kind === 'drop' || e.kind === 'stash') this.mark();
+    if (e.kind === 'tag' || e.kind === 'handover' || e.kind === 'drop' || e.kind === 'stash' || e.kind === 'shake') this.mark();
   }
   private mark() { this.longestQuiet = Math.max(this.longestQuiet, this.t - this.quietSince); this.quietSince = this.t; }
-  private swap(to: Side) { this.holder = to; this.grace = TAG.GRACE; this.out = this.lot = this.camp = 0; this.swaps++; }
+  /** times each side shook the Cop off */
+  readonly shakes: [number, number] = [0, 0];
+  private close = -1;   // s since the Cop was last right on the Robber (-1: it has not been, or that is over)
+  private gap = 0;
+  private shaken(r: Actor, c: Actor, dt: number): boolean {
+    const d = Math.hypot(r.x - c.x, r.z - c.z), jumped = Math.abs(d - this.gap) > 8; this.gap = d;
+    if (jumped || this.loose || r.lot || r.parked || Math.abs(r.v) <= TAG.MOVING) { this.close = -1; return false; }   // (jumped: the computer's car came back from another street)
+    if (d < TAG.SHAKE_NEAR) { this.close = 0; return false; }
+    if (this.close < 0) return false;
+    this.close += dt;
+    if (this.close > TAG.SHAKE_S) { this.close = -1; return false; }
+    if (d < TAG.SHAKE_FAR || this.shakes[this.holder] >= TAG.SHAKES) return false;
+    this.close = -1; this.shakes[this.holder]++;
+    return true;
+  }
+  private swap(to: Side) {
+    this.close = -1; this.holder = to; this.grace = TAG.GRACE; this.out = this.lot = this.camp = 0; this.swaps++; }
 
   /** one step; `actors[0]` is the player, `actors[1]` the computer car. Returns what happened (often nothing). */
   step(dt: number, actors: readonly [Actor, Actor]): TagEvent[] {
@@ -149,6 +168,7 @@ export class TagRules {
       this.cash[this.holder] += TAG.DROP; this.drop = null;
       this.event(ev, { kind: 'drop', by: this.holder });
     }
+    if (this.shaken(r, c, dt)) { this.cash[this.holder] += TAG.SHAKE; this.event(ev, { kind: 'shake', by: this.holder }); }
     // a touch moves the bag (not during the grace after the last move)
     if (this.mode === 'touch' && this.grace <= 0 && TagRules.touching(r, c)) {
       const by = this.cop;

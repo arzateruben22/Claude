@@ -1,7 +1,7 @@
 # Top Speed OC: Ultra (Project OC)
 
 A first-person sports-car game on Orange County's real freeways: I-5, I-405, CA-91, 55, 57, 22, 73, 133, 241 and
-261, with every interchange between them. You drive a 711 hp mid-engine coupe. Take any connector ramp you like, or
+261, with every interchange between them. You drive a 1,170 hp mid-engine coupe. Take any connector ramp you like, or
 pick a freeway and follow the navigator through the interchanges. It's built for phones first.
 
 - **The roads are real.** The geometry comes from OpenStreetMap via Overture Maps (ODbL): both directions of every
@@ -81,10 +81,9 @@ mode on this device only, and the leaderboard says so.
 
 ## The car
 
-- 1480 kg, 530 kW (711 hp), 770 Nm. Redline 8000 rpm. A 7-speed dual-clutch.
-- About 3.3 s to 60 mph, and about 211 mph flat out.
-  - These were measured in arcade mode on the old procedural road.
-  - They haven't been re-measured on real roads, where the curves cap the speed.
+- 1480 kg, 872.5 kW (1,170 hp), 1,580 Nm. Redline 8000 rpm. A 7-speed dual-clutch.
+- About 2.6 s to 60 mph, and about 255 mph flat out (711 hp, 3.3 s and 211 mph until 2026-12-21).
+  - Measured in Arcade on a flat straight (`node tests/dynamics.mjs`). On real roads the curves cap the speed.
 - **Handling slider.**
   - The arcade end adds grip, stability control and traction control.
   - The sim end has tyres that let go past their peak, more steering lock and wheelspin, and a light race-mode

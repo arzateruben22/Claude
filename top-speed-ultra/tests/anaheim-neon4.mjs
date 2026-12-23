@@ -227,6 +227,7 @@ assert(people >= 6000 && edged > people * 0.4 && lit > people * 0.5);
 assert(alike <= window * 0.05, 'a street of clones'); assert(figTris <= 212, `triangles ${figTris}`);
 assert(fig.index.array.every((v) => v < fig.attributes.position.count));
 const close = (hex, list) => Math.min(...list.map((h) => Math.max(...[16, 8, 0].map((s) => Math.abs(((hex >> s) & 255) - ((h >> s) & 255))))));
+for (const [k, n] of Object.entries({ skin: 8, hair: 8, inner: 8, shoe: 8, top: 16, bottom: 16 })) assert(N.PALETTE[k].length <= n, `${k}: ${N.PALETTE[k].length} colours, the record holds ${n}`);
 for (const [id, L] of Object.entries(N.LOOKS)) {
   const P = N.PALETTE;
   for (const [what, hex, list] of [['skin', L.skin, P.skin], ['hair', L.hair.color, P.hair], ['top', L.outer?.color ?? L.top.color, P.top], ['legs', L.bottom?.color ?? L.skirt, [...P.bottom, ...P.top]], ['shoes', L.shoes.color, P.shoe]])

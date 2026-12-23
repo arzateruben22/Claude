@@ -25,7 +25,8 @@ for(let seed=0;seed<180;seed++) {
   assert.deepEqual(b.trees,[{x,z,h,n:seed}]);
 }
 console.log('shade tree 180 seeds, nothing in the tile batch');
-for (const [plant,vertices,tris] of [[palm,108,54]]) {
+// (neon pass 3 gave the near palm eight fronds: 54 triangles far as before, up to 90 within its close-up range)
+for (const [plant,vertices,tris,nearCap] of [[palm,108,54,90]]) {
   let peak=0,near=0,far=0;
   for(let seed=0;seed<180;seed++) {
     const fan=plant===palm, resort=seed%2===0;
@@ -35,7 +36,7 @@ for (const [plant,vertices,tris] of [[palm,108,54]]) {
     const g=b.mesh().geometry, {index,attributes:a}=g;
     const {position:p,paving,normal,color,streetLamp}=a;
     assert.equal(g.groups.length,0);
-    assert(p.count<vertices && index.count/3<tris,'plant exceeds previous cost');
+    assert(p.count<vertices && g.userData.farCount/3<=tris && index.count/3<=nearCap,'plant exceeds previous cost');
     assert(g.userData.trimCount>0 && g.userData.farCount>0);
     assert.equal(g.userData.farCount+g.userData.trimCount,index.count);
     assert(index.array.every(i=>i<p.count));
