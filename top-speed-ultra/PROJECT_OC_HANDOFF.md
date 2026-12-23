@@ -5,7 +5,6 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-<<<<<<< HEAD
 ## The Schefller's corner sign · December 22, 2026 · ~5:30 PM PT · built, tested, waiting to be joined
 
 Owner said yes ("2.) yes", `owner-refs/DECISIONS.md` on `claude/pursuit-one`). Branch
@@ -15,13 +14,19 @@ test's strict 3 s bar passes one run of eight, because masts, the signal arm and
 lift it (not done; the one repair round is spent): a taller or closer-to-the-kerb blade, or moving the two
 street-light masts east of the corner. The owner sees pictures before it goes live. No live link updated, no PR.
 
+**Second pass asked for by the main chat (2026-12-22 ~5:25 PM PT), for the update after tonight; Wednesday is fine.**
+Goal: 3 s on the strict measure in the chase view, each heading and lane (the seat view heading west waits for the
+neon HUD). Do: move the two street-light masts and the palms that cross the blade (the street stays lit and
+`schefller-road-light` keeps passing); bring the blade out or up as far as clearance allows; in Retro fill the
+letters solid, white or cream (by day at 50 m they read as thin red outlines on red). Then the same checks, one
+fresh review, before and after pictures. Start in a fresh chat from this entry; first merge
+`claude/v99-2026-12-22` once the main chat has updated it.
+
 ## The Schefller from the car · December 22, 2026 · ~4:30 PM PT · built, waiting to be joined
 
 Owner: "No you fix them" (four weak points from the car). Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; targets `owner-refs/images/schefller-target-2026-12-22/`. Branch `claude/schefller-car-view-2026-12-22` (from v97, pushed, not merged, no live link). [Proof and numbers](control/onfoot/schefller-car-view-2026-12-22/README.md).
 
 Done: sign clear of planting, night light, the Dupont side, the bowl and its R board from the CA-57. Left for the owner: (1) from the seat heading west the score box covers the name (2.9 s and 1.6 s, under 3 s): move or fade the box? (2) a blade sign at the corner so the name reads from far: yes or no? (3) the bowl is small from the CA-57; the plaza R is edge-on from it. `tests/schefller-sign-read.mjs` exits 1 until (1) is settled.
-=======
->>>>>>> origin/claude/v99-2026-12-22
 ## Better clothes by rarity · December 22, 2026 · 2:08 PM PT
 
 Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/better-clothes-2026-12-22.md` on `claude/pursuit-one`; pictures and checks in
@@ -50,15 +55,12 @@ Owner: "No you fix them". Four fixes in `owner-refs/briefs/schefller-from-the-ca
 ## Stuck-in-traffic fix · December 22, 2026 · 3:15 PM PT
 
 Branch `claude/traffic-deadlock-2026-12-22` (from fb2f9a2d), done, waiting for the merge into v98. Asked for by the main chat after the fault turned up in ultra-loss. Results and what is not known: top of `PROJECT_OC_PROGRESS.md`. Left: driveway cars never give way by themselves (GAS should move them; untested).
-<<<<<<< HEAD
-=======
 
 ## The Schefller from the car · December 22, 2026 · ~4:30 PM PT · built, waiting to be joined
 
 Owner: "No you fix them" (four weak points from the car). Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; targets `owner-refs/images/schefller-target-2026-12-22/`. Branch `claude/schefller-car-view-2026-12-22` (from v97, pushed, not merged, no live link). [Proof and numbers](control/onfoot/schefller-car-view-2026-12-22/README.md).
 
 Done: sign clear of planting, night light, the Dupont side, the bowl and its R board from the CA-57. Left for the owner: (1) from the seat heading west the score box covers the name (2.9 s and 1.6 s, under 3 s): move or fade the box? (2) a blade sign at the corner so the name reads from far: yes or no? (3) the bowl is small from the CA-57; the plaza R is edge-on from it. `tests/schefller-sign-read.mjs` exits 1 until (1) is settled.
->>>>>>> origin/claude/v99-2026-12-22
 
 ## Stadium and exterior review · December 22, 2026 · 12:19 PT
 
