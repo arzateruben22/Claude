@@ -2343,6 +2343,11 @@ Owner, verbatim, with three iPhone screenshots of the start list (Anaheim places
 Owner, verbatim, with two iPhone screenshots of v109 (`owner-refs/images/menu-heat-2026-12-23/menu-tiles-filled-and-heat-box.jpg`): "Fix the menu
 screen when opening up and make the heat level less in the way of driving so it doesn't distract the drive r".
 
+## 2026-12-23, ~2:10 PM PT: a full-screen ad every 5th play (the owner's idea; the details still to settle)
+Owner, verbatim: "But super fun tbh, I think ad rolls should come every 5th play". This would replace "No pop-up (interstitial) ads" in
+CLAUDE.md (2026-12-09). Suggested to the owner: only between runs, on the results screen, never in a drive; iPhone app only; "Remove ads"
+turns it off; nobody who has bought anything sees it. Not built; no ad network is connected (test ads only).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

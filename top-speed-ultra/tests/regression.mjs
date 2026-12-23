@@ -379,6 +379,21 @@ function hyperHelpers() {
     T.cars.push(car);
     return car;
   };
+  // an empty road around the car where it stands NOW (so after placeCar, which clears nothing itself), and proof that it
+  // stayed empty: from here until the returned function is called, the steps with a touch or a wall and the nearest any
+  // vehicle came. `off`: nothing new comes either until then (a car may be added 250 m behind you, and 8 s is enough to
+  // reach you)
+  window.clearRoad = (off = false) => {
+    const T = g.traffic, p = g.phys, orig = T.collide, level = T.level, o = { touches: 0, walls: 0, near: 1e9 };
+    if (off) T.level = { ...level, perKmLane: 0 };
+    T.clearAround(p.x, p.z, 800);
+    T.collide = (...a) => {
+      for (const c of T.cars) o.near = Math.min(o.near, Math.hypot(c.x - p.x, c.z - p.z));
+      const n = orig.apply(T, a); if (n) o.touches++; if (p.grinding) o.walls++;
+      return n;
+    };
+    return () => { T.collide = orig; T.level = level; return { ...o, near: Math.round(o.near), clear: !o.touches && !o.walls && o.near > 100 }; };
+  };
   window.removePlaced = () => { g.traffic.cars = g.traffic.cars.filter((c) => !c.placed); };
   // a straight (as findStraight) with no other freeway on its pavement at its level: the I-405 North straight that
   // findStraight picks (34.5-37.15 km) carries CA-22 West on the same centreline, two routes' traffic half a lane apart
@@ -6626,8 +6641,10 @@ await group('phone', async (use) => {
     const scenario = async (name, act) => {
       await game(page, () => {
         const g = window.__game, m = g.findMain('I-405 North'), f = window.findStraight('I-405 North', 700, 3000);
-        g.testHold = true; g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800);   // (the flag alone: the pause screen would take the controls away)
-        g.placeCar(m, f.s0 + 100, 1, 30); g.apLane = 1; g.phys.handling = 0.5; g.input.clear();
+        g.testHold = true; g.paused = true;   // (the flag alone: the pause screen would take the controls away)
+        // (2026-12-23: the traffic is cleared where the car is put. It was cleared around the place it came from, so the
+        // first run here stood among that road's cars, up to on top of one, and a touch slid the car with no pull)
+        g.placeCar(m, f.s0 + 100, 1, 30); window.__road = window.clearRoad(); g.apLane = 1; g.phys.handling = 0.5; g.input.clear();
         g.input.c.handbrake = false; g.autoDrive && g.setAutoDrive(false);
       });
       await fire('.touch-steer', 'pointerdown', 0, 0, 12); await fire('.touch-steer', 'pointermove', 25, 0, 12);
@@ -6638,9 +6655,10 @@ await group('phone', async (use) => {
         let maxA = 0, on = 0, hbSteps = 0, firstOn = -1;
         window.run(0.9, {}, 0, (t) => { const g = window.__game, d = g.phys.drift; maxA = Math.max(maxA, Math.abs(d.angle)); if (d.active) { on++; if (firstOn < 0) firstOn = t; } if (g.input.c.handbrake) hbSteps++; }, true);
         const g = window.__game;
-        return { maxA: +maxA.toFixed(1), activeSteps: on, firstOn: +firstOn.toFixed(2), hbSteps, hb: g.input.c.handbrake, touchHb: g.input.touch.handbrake, touchBrake: g.input.touch.brake, mph: Math.round(g.phys.vx * 2.236936),
+        return { road: window.__road(), maxA: +maxA.toFixed(1), activeSteps: on, firstOn: +firstOn.toFixed(2), hbSteps, hb: g.input.c.handbrake, touchHb: g.input.touch.handbrake, touchBrake: g.input.touch.brake, mph: Math.round(g.phys.vx * 2.236936),
           pulled: document.querySelector('.pedal.brake').classList.contains('pulled'), drift: { ...g.phys.drift } };
       });
+      expect(during.road.clear, `${name}: the set-up's road was not clear: ${JSON.stringify(during.road)}`);
       return { name, before, during };
     };
     const dom = await game(page, () => ({ round: !!document.querySelector('.hb-round'), lever: !!document.querySelector('.hb-lever'), skin: document.querySelector('.app').dataset.skin }));
@@ -10713,20 +10731,23 @@ await group('economy', async (use) => {
   await drive(page, 'Free Drive');
   await game(page, () => window.__game.setPaused(true));
   await check('economy: active miles in the game: driving counts; a held pedal, a slow car, Auto-drive and the pause count nothing', async () => {
+    await game(page, hyperHelpers);
     const r = await game(page, () => {
       const g = window.__game, pr = g.progress, pd = g.profile.p, snap = () => ({ m: pr.s.miles, d: pd.distance, v: g.phys.vx });
       const a = snap(); g.fastForward(90, {}, 50); const b = snap();
       // a pedal held flat, no steering: the first 30 s after the last input count, then nothing
       let vmax = 0; for (let k = 0; k < 120; k++) { g.fastForward(1, { throttle: 1, brake: 0, steer: 0, handbrake: false }, 0); vmax = Math.max(vmax, g.phys.vx); } const c = { ...snap(), vmax };
       // under 40 mph, braking
-      g.placeCar(g.path, g.phys.s, 1, 14); const d0 = snap(); g.fastForward(8, { throttle: 0, brake: 0.5 }, 0); const d = snap();
+      // (on an empty road: a car that ran into the back of this one pushed it over 40 mph, 4 runs in 150)
+      g.placeCar(g.path, g.phys.s, 1, 14); const road = window.clearRoad(true), d0 = snap(); g.fastForward(8, { throttle: 0, brake: 0.5 }, 0); const d = snap(), slowRoad = road();
       // Auto-drive
       { const m = g.findMain('I-405 North'); g.placeCar(m, m.len * 0.2, 1, 32); } let ok = false; for (const t of ['I-5 North', 'CA-55 North', 'CA-22 East', 'CA-57 North', 'CA-73 South']) { if (g.navigateTo(t)) { ok = g.setAutoDrive(true); if (ok) break; } } const e0 = snap(); g.fastForward(40); const e = snap(); const autoWas = g.autoDriving; g.setAutoDrive(false); g.navigateTo(null);
-      return { run: { dm: b.m - a.m, dd: b.d - a.d, v: b.v }, held: { dm: c.m - b.m, dd: c.d - b.d, v: c.v, vmax: c.vmax }, slow: { dm: d.m - d0.m, v0: d0.v, v: d.v }, auto: { dm: e.m - e0.m, dd: e.d - e0.d, ok, on: autoWas } };
+      return { run: { dm: b.m - a.m, dd: b.d - a.d, v: b.v }, held: { dm: c.m - b.m, dd: c.d - b.d, v: c.v, vmax: c.vmax }, slow: { dm: d.m - d0.m, v0: d0.v, v: d.v, road: slowRoad }, auto: { dm: e.m - e0.m, dd: e.d - e0.d, ok, on: autoWas } };
     });
     const MI = 1609.344;
     expect(r.run.dm > 0.5 && r.run.dm * MI <= r.run.dd + 60 && r.run.dm * MI >= r.run.dd * 0.6, `a 90 s drive: ${r.run.dm.toFixed(3)} active mi of ${(r.run.dd / MI).toFixed(3)} mi driven`);
     expect(r.held.dd / MI > 1.5 && r.held.dm * MI <= r.held.vmax * 31 && r.held.dm / (r.held.dd / MI) < 0.6, `a held pedal for 120 s: ${r.held.dm.toFixed(3)} active mi of ${(r.held.dd / MI).toFixed(3)} driven (${(100 * r.held.dm / (r.held.dd / MI)).toFixed(0)} %; at most 31 s of it at the top speed ${(r.held.vmax * 2.237).toFixed(0)} mph = ${((r.held.vmax * 31) / MI).toFixed(2)} mi)`);
+    expect(r.slow.road.clear, `braking under 40 mph: the set-up's road was not clear: ${JSON.stringify(r.slow.road)}`);
     expect(r.slow.dm === 0 && r.slow.v < 17.9, `braking under 40 mph counted ${r.slow.dm} (${r.slow.v0.toFixed(1)} -> ${r.slow.v.toFixed(1)} m/s)`);
     expect(r.auto.ok && r.auto.on && r.auto.dd / MI > 0.3 && r.auto.dm === 0, `Auto-drive: ${JSON.stringify(r.auto)}`);
     // the pause: the loop stops, so nothing counts

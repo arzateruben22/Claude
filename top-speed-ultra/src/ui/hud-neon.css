@@ -299,9 +299,28 @@
 .app[data-skin] .hud-rear[hidden] { display: none; }
 .app[data-skin] .hud-rear::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; padding: 1.5px; opacity: var(--ek); background: var(--nx-edge); -webkit-mask: var(--nx-ring); -webkit-mask-composite: xor; mask: var(--nx-ring); mask-composite: exclude; }
 
-/* clear of the road's name when it shows under the map; wide enough for "Speed up: 100+ mph" on one line */
-.app[data-skin][data-hud="pp"] .hud-heat { width: 144px; }
-.app[data-skin][data-hud="pp"] :is(.hud-heat, .hud-bests) { top: calc(var(--sa-t) + 16px + var(--map) + 10px + 24px + 8px); }
+/* The heat box on a phone (the owner, 2026-12-23: "make the heat level less in the way of driving so it doesn't distract the
+   drive r"): in the map's corner, which Pursuit leaves empty, beside Pause and over the sky, never over the road ahead.
+   Smaller, a calm dark glass at every heat; the edge light and the lit bars carry the heat, not a red glow or a taller box */
+.app[data-skin][data-hud="pp"] .hud-heat { top: calc(var(--sa-t) + 10px); right: calc(var(--sa-r) + 10px); width: 118px; padding: 8px 9px; gap: 5px 6px; }
+/* (the speed box, Pause and the heat box share the row at one width on every phone, whatever size its map is; on the narrowest,
+   320 px, there is no room for three: the heat box goes under Pause there) */
+@media (min-width: 351px) {
+  .app[data-skin][data-hud="pp"][data-heat] .hud-plate { width: calc(100% - var(--sa-l) - var(--sa-r) - 200px); }
+  .app[data-skin][data-hud="pp"][data-heat] .tbar { right: calc(var(--sa-r) + 136px); }
+}
+@media (max-width: 350px) { .app[data-skin][data-hud="pp"] .hud-heat { top: calc(var(--sa-t) + 112px); width: 100px; padding: 7px; } }
+.app[data-skin][data-hud="pp"] .hud-heat b { font-size: 15px; white-space: nowrap; }
+.app[data-skin][data-hud="pp"][data-heat="5"] .hud-heat b { font-size: 13px; letter-spacing: -0.02em; word-spacing: -2px; }
+.app[data-skin][data-hud="pp"] .hud-heat :is(.heat-haz, .heat-haz i) { height: 14px; }
+.app[data-skin][data-hud="pp"] .hud-heat .heat-pilot { flex-wrap: wrap; gap: 2px 5px; }
+.app[data-skin][data-hud="pp"] .hud-heat .heat-pilot > span { flex: 0 0 100%; padding-left: 19px; }
+.app[data-skin][data-hud="pp"] .hud-heat .heat-bust { gap: 3px; }
+.app[data-skin][data-hud="pp"] .hud-heat .heat-bust i { height: 4px; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud-heat { --ph: 0.6; background: rgba(6, 8, 19, 0.72); box-shadow: none; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):is([data-heat="4"], [data-heat="5"]) .hud-heat { background: rgba(58, 7, 20, 0.78); }
+/* clear of the road's name when it shows under the map */
+.app[data-skin][data-hud="pp"] .hud-bests { top: calc(var(--sa-t) + 16px + var(--map) + 10px + 24px + 8px); }
 .app[data-skin][data-hud="pl"] .hud-card { top: 1px; }
 
 /* ---------------------------------------------------------------- the route's lines, and what hangs on the plate */
@@ -389,8 +408,7 @@
 .app[data-skin][data-hud="pl"] .pedal.brake.down::before { background: #ff9aa6; }
 .app[data-skin][data-hud="pl"] .touch-hint { color: #fff; }
 .app[data-skin][data-hud="pl"] .hud-bests { right: calc(var(--sa-r) + var(--edge)); top: calc(var(--sa-t) + 8px + var(--map) + 14px); }
-.app[data-skin][data-hud="pl"] .hud-heat { right: calc(var(--sa-r) + var(--edge)); top: calc(var(--sa-t) + 8px + var(--map) + 14px); width: 194px; padding: 7px 11px; gap: 5px 10px; --ph: 0.85; }
-.app[data-skin][data-hud="pl"][data-heat="5"] .hud-heat { --ph: 1; }
+.app[data-skin][data-hud="pl"] .hud-heat { right: calc(var(--sa-r) + var(--edge)); top: calc(var(--sa-t) + 62px); width: 176px; padding: 6px 10px; gap: 4px 10px; }
 .app[data-skin][data-hud="pl"] .hud-heat .heat-pips { justify-self: end; width: 100%; max-width: 84px; }
 .app[data-skin][data-hud="pl"] .heat-bust { flex-wrap: nowrap; gap: 8px; }
 /* (a phone on its side at Heat 5: the lanes say it already, and the box would stand on the item's key) */
