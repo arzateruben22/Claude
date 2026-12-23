@@ -1168,6 +1168,10 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             float lit = step(0.70, cHash(vec2(cid, 3.))), len = 0.25 + 1.35 * cHash(vec2(cid, 9.));
             // (the dashes lie on the street itself, not on the glass: they come toward the car as it drives)
             lit *= smoothstep(0.40, 0.56, 0.6 * cNoise(cityPos.xz * 0.42 + 5.3) + 0.4 * cNoise(cityPos.xz * 1.3));
+            // (right by the camera a metre of road is a long way on the screen: there they ran on as straight thin lines, like
+            // paint. Shorter dashes, and fading out)
+            float nearS = smoothstep(5., 15., length(rel));
+            lit *= mix(0.45, 1., nearS) * mix(smoothstep(0.42, 0.60, cNoise(cityPos.xz * 2.9 + 11.)), 1., nearS);
             float hueR = cHash(vec2(cid, 5.));   // (the reference's own: red, magenta, teal, a little violet and amber)
             vec3 sc = hueR < 0.28 ? vec3(1.0, 0.08, 0.10) : hueR < 0.54 ? vec3(1.0, 0.12, 0.66) : hueR < 0.80 ? vec3(0.04, 0.82, 0.86) : hueR < 0.92 ? vec3(0.45, 0.22, 1.0) : vec3(1.0, 0.55, 0.16);
             float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
