@@ -441,9 +441,16 @@ export function trafficParts(kind: TrafficKind, quality: Quality = 'high', o: { 
   const rows: V3[][] = [], cls: number[][] = [];
   for (let i = 0; i <= ns; i++) { const sc = section(zF + (zR - zF) * (i / ns)); rows.push(sc.row); cls.push(sc.c); }
   const body = gridGeo(rows, { flip: true });
+  // the windscreen and the back glass: the slopes between bonnet, roof and deck, inside their pillars (2026-12-22: the
+  // class above is the side glass only, so both had stayed body paint)
+  const slope = (i: number, j: number) => {
+    if (Math.abs(j / nr - 0.5) > 0.251 || Math.abs((j + 1) / nr - 0.5) > 0.251) return false;
+    const a = rows[i][nr / 2], b = rows[i + 1][nr / 2], z = (a.z + b.z) / 2;
+    return (a.y + b.y) / 2 > S.belt + 0.06 && Math.abs(b.y - a.y) > 0.3 * (b.z - a.z) && (z > S.ws0 && z < S.ws1 || !S.box && !S.rig && z > S.bl0 - 0.05 && z < S.bl1 + 0.05);
+  };
   const idx = body.index!.array, paintI: number[] = [], glassI: number[] = [];
   for (let i = 0; i < ns; i++) for (let j = 0; j < nr; j++) {
-    const k = (i * nr + j) * 6, glassy = cls[i][j] + cls[i + 1][j] + cls[i][j + 1] + cls[i + 1][j + 1] >= 3;
+    const k = (i * nr + j) * 6, glassy = cls[i][j] + cls[i + 1][j] + cls[i][j + 1] + cls[i + 1][j + 1] >= 3 || slope(i, j);
     (glassy ? glassI : paintI).push(...Array.from(idx.slice(k, k + 6)));
   }
   const bp = body.clone(); bp.setIndex(paintI);
