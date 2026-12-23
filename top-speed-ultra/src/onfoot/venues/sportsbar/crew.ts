@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { buildPerson, Person } from '../../people';
 import type { PersonOptions } from '../../people';
-import { staffPerson } from '../../cast';
+import { staffGuest } from '../../guests/guest';
 import type { Frame } from '../../engine/frame';
 import type { WalkGrid } from '../../engine/walkgrid';
 import type { P2 } from '../../engine/venue-def';
@@ -15,10 +15,10 @@ import { ClipLayer } from '../../engine/sim/clips';
 import { pathAt, pathLength } from './staff';
 import { LANE_PATH, HANDOFF, HOST_FACE, HOST_AT, LANE_LEG, POSTS_C, BAR_SECTION, BAR, PICKUP, PASS, BARBACK_HOME } from './layout';
 
-/** our uniform: a night-violet polo with a lime trim, dark trousers, black sneakers, worn by one of the six (the cast,
- *  src/onfoot/cast.ts, 2026-11-11): one of the three men or (f) the three women, by seed */
+/** our uniform: a night-violet polo with a lime trim, dark trousers, black sneakers, worn by a man or (f) a
+ *  woman of their own (guests/guest.ts, 2026-12-21: nobody who works here is one of the eight characters), by seed */
 export function staffOptions(seed: number, f: boolean): PersonOptions {
-  return staffPerson(seed, (f ? 3 : 0) + ((seed >>> 0) % 3), { kind: 'polo', color: 0x2c2758, sleeve: 0.25, neck: 'collar', accent: 0xc3f23a, trousers: 0x1b1b20 });
+  return staffGuest(seed, 'bar', { kind: 'polo', color: 0x2c2758, sleeve: 0.25, neck: 'collar', accent: 0xc3f23a, trousers: 0x1b1b20 }, f ? 'f' : 'm');
 }
 
 const FLOOR = 0.15;

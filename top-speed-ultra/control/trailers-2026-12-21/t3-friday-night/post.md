@@ -1,5 +1,7 @@
 # Posting T3 "Friday Night in OC"
 
+**Filmed in Ultra, which is a paid add-on: put "Ultra graphics sold separately" on the end card and as the last line of every caption and description below.**
+
 9:16, 36 seconds. For TikTok, Reels and Shorts. It works with the sound off; it is better with it on.
 
 Written from the plan, before the capture: read it once more against the finished film. No price, no date beyond "coming soon", nothing about playing with other people.

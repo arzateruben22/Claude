@@ -160,9 +160,11 @@ for (const id of [339,1016]) assert(!(id in ANAHEIM_EXITS));
 // Collect just the rendered edge stripes, not the dashed lane dividers.
 class Edges extends Batch {
   lines = [];
-  strip(p,a,b,l,r,y) {
+  strip(p,a,b,l,r,y,_color,_blend,l0=l,r0=r) {
     if (y!==0.014 || ![0.13,0.18,0.20].some(w=>Math.abs(r-l-w)<0.002)) return;
     this.lines.push({path:p,u:p.at(a,(l+r)/2),v:p.at(b,(l+r)/2)});
+    // Keep the straight-ahead clearance guard and check the drawn taper too.
+    if (l0!==l || r0!==r) this.lines.push({path:p,u:p.at(a,(l0+r0)/2),v:p.at(b,(l+r)/2)});
   }
 }
 const side = (p,a,b) => (a.x-p.x)*(b.z-p.z)-(b.x-p.x)*(a.z-p.z);
@@ -232,17 +234,18 @@ for (const [id,[x,z,end]] of Object.entries(ANAHEIM_EXITS)) {
 console.log(joins,'continuous entries,','worst projected gap',worstGap.toFixed(4),
   'm, yaw',worstHeading.toFixed(2),'degrees, vertical step',worstStep.toFixed(4),'m');
 console.log('Active entry terminals:',crossPairs,'cross pairs,',throughPairs,'through pairs');
-assert.equal(joins,22);
+assert.equal(joins,35);
 assert(worstGap<0.1 && worstHeading<1.5 && worstStep<0.01);
 
 // Ramp edge paint must clear both outside stripes and lane dividers on
 // intersecting streets, including crossings away from a junction node.
 class Markings extends Batch {
   lines=[];
-  strip(p,a,b,l,r,y) {
+  strip(p,a,b,l,r,y,_color,_blend,l0=l,r0=r) {
     if (y!==0.014) return;
     const d=(l+r)/2;
     this.lines.push({p,d,u:p.at(a,d),v:p.at(b,d)});
+    if (l0!==l || r0!==r) this.lines.push({p,d,u:p.at(a,(l0+r0)/2),v:p.at(b,d)});
   }
 }
 let signCount=0, badPoles=0, junctions=0, crossings=0, closest=Infinity;
@@ -282,5 +285,5 @@ for (const id of [0,...Object.keys(ANAHEIM_EXITS).map(Number)]) {
   district.dispose();
 }
 console.log({junctions,crossings,signCount,badPoles,closest});
-assert.equal(junctions,53); assert.equal(crossings,0);
-assert.equal(signCount,31); assert.equal(badPoles,0);
+assert.equal(junctions,83); assert.equal(crossings,0);
+assert.equal(signCount,48); assert.equal(badPoles,0);

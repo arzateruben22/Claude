@@ -28,7 +28,7 @@ export function atlasSpecs() {
 }
 
 /** a staff member's options (cast.ts staffPerson names them 'cast:<id>:staff'): the uniform from their outfit */
-function uniformOf(o: PersonOptions): Uniform | null {
+export function uniformOf(o: PersonOptions): Uniform | null {
   if (!/:staff$/.test(o.name ?? '')) return null;
   const top = o.outfit[0], tr = o.outfit.find((g) => g.kind === 'trousers' || g.kind === 'jeans'), sh = o.outfit.find((g) => g.kind === 'sneakers');
   return { kind: top?.kind ?? 'tee', color: top?.color ?? 0x333333, accent: top?.accent, trousers: tr?.color ?? 0x22252a, shoes: sh?.color ?? 0x161616, sole: sh?.accent ?? 0xf2f2f0 };

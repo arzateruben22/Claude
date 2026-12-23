@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="gh-amber-glow-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
+<linearGradient id="gh-amber-glow-lit" x2=".4" y2="1"><stop offset="0" stop-color="#FFFBEA"/><stop offset="1" stop-color="#FFD9A0"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#gh-amber-glow-bg)"/>
+<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
+<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
+<ellipse cx="120" cy="192" rx="90" ry="9" fill="#5C2A1E" opacity=".35"/>
+<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M38 186V96Q38 30 120 30Q202 30 202 96v90z" fill="#C8743A"/>
+<path d="M170 42q32 18 32 54v90h-14V98q0-34-18-56z" fill="#9A522A" stroke="none"/>
+<path d="M42 180V96Q42 38 110 34" fill="none" stroke="#F0A868" stroke-width="3"/>
+<path d="M50 178V98Q50 42 120 42Q190 42 190 98v80z" fill="#E89A2E"/>
+<path d="M58 172V100Q58 52 120 52Q182 52 182 100v72z" fill="url(#gh-amber-glow-lit)"/>
+<path d="M61 170V100Q61 56 120 55" fill="none" stroke="#5C2A1E" stroke-opacity=".2" stroke-width="5"/>
+<path d="M98 30a22 22 0 0 1 44 0z" fill="#FFC24D"/>
+<path d="M120 30V12M104 30l-9-14M136 30l9-14M93 34l-15-8M147 34l15-8" stroke="#FFC24D" stroke-width="4"/>
+<g fill="#FFD9A0"><circle cx="44" cy="120" r="2.5"/><circle cx="44" cy="150" r="2.5"/><circle cx="196" cy="120" r="2.5"/><circle cx="196" cy="150" r="2.5"/></g>
+<rect x="32" y="182" width="176" height="8" rx="3" fill="#9A522A"/>
+</g>
+</svg>

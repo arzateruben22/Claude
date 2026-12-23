@@ -805,6 +805,22 @@ A short scripted ballistic hop:
 
 ## 7. The Founder Edition exclusives
 
+**The terms now (owner, 2026-12-21, "Yes 200 at that price then!"; `owner-refs/briefs/founder-200-2026-12-21.md`).** One car,
+three ways to have it, and the same two tunes each way:
+
+| | Founder Edition | OC Hypercar | Earned |
+| --- | --- | --- | --- |
+| Price | $24.99 | $9.99 | free: 400 active miles and a 4:00 Heat 5 chase |
+| How many | 333, ever, numbered 1 to 333 by the server | no limit | no limit |
+| Ends | when the 333 are gone | never | never |
+| `Game.hypercarEdition` | `founder` (only with the plaque's entitlement, or in owner mode) | `standard` | `standard` |
+| Plaque, Glacier Silver, Founder Ice, reveal, run-card badge | yes | no | no |
+
+The plaque reads "FOUNDER EDITION · 042 / 333"; a test purchase and owner mode have no number and read "No. 0000 · TEST".
+Founder Fire (flames past 150 mph) and the 1-of-1 emblem are the edition's too, built on their own branch
+(`owner-refs/briefs/founder-flames-emblem-2026-12-21.md`); the store doesn't mention them, and live keys don't sell the
+edition, until they are in the game. The table and the promise below are the plan as it was written, kept for the record.
+
 | Exclusive | How |
 | --- | --- |
 | A numbered plaque on the sill and the console | Engraved-look text drawn in a canvas: "OC HYPERCAR · FOUNDER EDITION · No. 0042". The number comes from the store entitlement later. **In owner mode it reads "No. 0000 · TEST"**; with no entitlement there is no number, and none is ever invented |
@@ -813,7 +829,8 @@ A short scripted ballistic hop:
 | A garage reveal stage | A dark stage like the sheet's: a wet-look floor, a ring of strip lights, a slow turntable, the sweep. Built from `src/preview/stage.ts` and `test-stage.ts`. Shown once when the car first enters the garage, then on demand |
 | A Founder Edition badge on its run card | `runCard.ts` draws a small badge with the plaque number beside the car name on cards from this car |
 
-**The honest promise.**
+**The honest promise** (the plan of 2026-10-16; settled on 2026-12-21: 333, ever, no date, kept by the server; the car itself
+stays on sale as the regular OC Hypercar and stays free to earn).
 
 - "Sold until December 31, 2026, then never sold again" is true only if the owner keeps it.
 - **One constant.** The window is `FOUNDER_UNTIL = '2026-12-31T23:59:59-08:00'` (Pacific).
@@ -821,7 +838,8 @@ A short scripted ballistic hop:
 - **The copy says only what the owner commits to.** The owner has to decide one thing before sales:
   - Is it the *Founder Edition and its exclusives* (plaque, colour, sweep, reveal, badge) that are never sold again?
   - Or is it *the car itself*, which then can never become earnable or sold in another form?
-- No countdown timers, no "only N left" (there's no cap on numbers), no extensions.
+- No countdown timers, no "only N left" (there's no cap on numbers), no extensions. (Since 2026-12-21 there is a cap: the
+  store shows how many are left, by the server's own count and only when the live server has answered. Still no timers.)
 
 ## 8. Milestones
 
@@ -938,11 +956,11 @@ through `tuneFor` with the harness's own scenarios, `tests/out/profiles/measure.
 
 | Exclusive | As built | Where |
 | --- | --- | --- |
-| The number | One function, `founderSerial()`, returns `null` until the store's `hypercar-founder` entitlement exists; every plaque, the garage card and the run card then print **"No. 0000 · TEST"** (`plaqueNumber()`; `plaqueLine()` is "FOUNDER EDITION · No. 0000 · TEST"). The store pass fills that one function; a real serial prints "No. 0042" | `src/game/founder.ts` |
+| The number | One function, `founderSerial()`, returns `null` until the store's `hypercar-founder` entitlement exists; every plaque, the garage card and the run card then print **"No. 0000 · TEST"** (`plaqueNumber()`; `plaqueLine()` is "FOUNDER EDITION · No. 0000 · TEST"). The store pass fills that one function; a real serial prints "042 / 333" ("No. 0042" until 2026-12-21) | `src/game/founder.ts` |
 | The plaques | Brushed aluminium, engraved and filled black: the OC mark, "OC HYPERCAR · PROTOTYPE 01", "FOUNDER EDITION" over a Founder Ice enamel line, and the number. One on the console lid behind the bridge (0.18 m, tilted 0.3 rad to the driver, reading from the seat), one on the driver's door sill cap at z −0.3 (0.14 m, tilted inboard, reading front to back as you look down to the left). The car has no opening doors, so the door's sill cap by the glass (what `cockpit.ts` calls the sill) is the sill a driver sees; a step-over kick plate would never be in view. Cost: one more draw call (the plaque material; the carbon plinths merge into the cockpit's carbon mesh), 604 triangles, one 1024 × 256 canvas (512 × 128 on the phone build) | `cockpit.ts` (`plaque` option), `car-tex.ts` (`plaqueTex`) |
 | Paint and LEDs | Glacier Silver and Founder Ice, reserved (§7 row above). `car-shape.ts` and `cars.ts` take them from `founder.ts`; `Game.configureCar` passes the paint through `paintFor` | `founder.ts`, `car-shape.ts`, `cars.ts`, `Game.ts` |
 | The wake-up sweep | One shared uniform (`WAKE`, the sweep's progress 0 → 1.1) on the hypercar's LED strips, headlamp blades and red bar only (`wakeable`, patched in `carMaterials` for the OC brand; no other car's shaders change). Each point lights at its phase from its position in the car's frame: the splitter from the centre out, the blades inner to outer, the corner and sill strips front to back, the diffuser and the wing plates, then the red bar from the centre out, each with a short flash as the front passes. A quarter second dark, then 1.2 s. It plays when the car is chosen in the garage (`applyCarChoice`) and on the start line (after the loading screen in `start` and `startRace`, so a race's grid sees it through the countdown). Reduced motion: the lights are on at once (read live from the media query) | `src/preview/car-wake.ts`, `car.ts`, `PlayerCar.ts` (`wake`, `wakeHold`), `Game.ts` (`wakeFounder`) |
-| The reveal stage | At the top of the hypercar's garage card: a black stage with a wet-look clear-coated floor lit in a pool, an anodised turntable with a lathe-ringed top and a Founder Ice ring at its edge, 18 strip lights on a 12 m ring behind (one draw call) and a halo over the car, with a prefiltered environment made once from the same lights. The table turns the car from its rear three-quarter through its side to the hero front three-quarter (6.2 s, easing out) while the room comes up, the lights wake (from 0.9 s) and a light sweeps nose to tail (0.9-3.3 s: a moving spot, and a glint drawn across the card). It renders with the game's renderer into a corner of the game's canvas just before the frame's own render covers it, copied into the card's canvas; it renders only while it moves, then the card and the session keep the last frame (opening the garage again shows it without building anything). It plays by itself the first time on a device (`tsu.founderReveal`), then on demand ("Replay reveal"); choosing the car replays only the lights' wake at the hero angle. Reduced motion: the last frame, still. The card also says what only this car has and the founder window's date from `FOUNDER_UNTIL` ("Founder window to Dec 31, 2026 (Pacific)"); no "limited", no countdown, no counts | `src/preview/reveal.ts`, `Game.ts` (`openReveal`, `playReveal`, `closeReveal`, test hooks `revealState`, `revealHold`), `App.tsx` (`FounderStage`), `styles.css` (`.fe-*`) |
+| The reveal stage | At the top of the hypercar's garage card: a black stage with a wet-look clear-coated floor lit in a pool, an anodised turntable with a lathe-ringed top and a Founder Ice ring at its edge, 18 strip lights on a 12 m ring behind (one draw call) and a halo over the car, with a prefiltered environment made once from the same lights. The table turns the car from its rear three-quarter through its side to the hero front three-quarter (6.2 s, easing out) while the room comes up, the lights wake (from 0.9 s) and a light sweeps nose to tail (0.9-3.3 s: a moving spot, and a glint drawn across the card). It renders with the game's renderer into a corner of the game's canvas just before the frame's own render covers it, copied into the card's canvas; it renders only while it moves, then the card and the session keep the last frame (opening the garage again shows it without building anything). It plays by itself the first time on a device (`tsu.founderReveal`), then on demand ("Replay reveal"); choosing the car replays only the lights' wake at the hero angle. Reduced motion: the last frame, still. The card also says what only this car has and "333 made, ever, in the Store" (the founder window's date until 2026-12-21); no countdown, no counts | `src/preview/reveal.ts`, `Game.ts` (`openReveal`, `playReveal`, `closeReveal`, test hooks `revealState`, `revealHold`), `App.tsx` (`FounderStage`), `styles.css` (`.fe-*`) |
 | The run-card badge | Cards from runs in the hypercar carry "OC HYPERCAR", an ice-blue "FOUNDER EDITION" badge, and the number with the tune ("No. 0000 · TEST · Unleashed" in Free Drive, "· Race tune" in the scored modes). `Result` now carries `car` and `tune` | `runCard.ts`, `Game.ts` (`runCar`) |
 
 **Not done, honestly.**
@@ -1079,6 +1097,11 @@ The part budget for a car in `spec.ts` is `BUDGET.car`: 60 calls and 300,000 tri
 
 Real money stays in test mode. This branch builds no purchase flow.
 
+**Superseded.** This section is the plan of 2026-10-16 ($4.99, a founder window). What is sold today is §7's first table: 333
+Founder Editions at $24.99 and the regular car at $9.99, neither with an end date. How it is built and kept honest:
+`server/README.md` ("The 333 Founder Editions"), `PROJECT_OC_MONETIZATION.md` ("What the store lists now", rule 3a),
+`src/store/hypercar.ts` (the store's two cards) and `ios-app/store/products.md` (the App Store).
+
 **The SKU: "OC Hypercar Founder Edition", $4.99, one time.**
 
 - **Fees.** Stripe's standard US fee of 2.9 % + 30¢ takes $0.44, so we keep **$4.55**. An international card costs
@@ -1143,8 +1166,10 @@ never sold"). Draft wording:
    crossed a third of the way down the 16:9 frame before). Still one per-car offset (`seatOffset`), zero for every
    other car (`PROJECT_OC_PROGRESS.md`, 2026-11-09 SEAT).
 2. **What "never sold again" covers** (§7): the Founder Edition's exclusives, or the car itself.
+   *Decided 2026-12-21:* the Founder Edition, 333 ever. The car itself stays on sale ($9.99) and free to earn.
 3. **Ground Lock on launch** (§5.2). The fans give the 1.5 s 0-60 until the AWD split exists. Or accept 2.2 s on
    tyres alone.
 4. **The Free Drive earnings cap** (§5.5, item 10). Recommended, so a paid car doesn't earn faster.
 5. **Owner mode in public builds** (§8, M0). Compiled out or account-gated before any real sale.
 6. **The founder window's length** if the launch calendar moves (the store doc's same question for the Founder Pack).
+   *Decided 2026-12-21:* the car has no window.

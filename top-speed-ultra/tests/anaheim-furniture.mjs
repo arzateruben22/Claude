@@ -11,23 +11,61 @@ const result=await build({
     export {StreetGraph,key,TILE} from './src/game/anaheim/StreetGraph';
     export {furniture} from './src/game/anaheim/Furniture';
     export {streetside} from './src/game/anaheim/Blocks';
-    export {approaches} from './src/game/anaheim/Signals';`,resolveDir:process.cwd()},
+    export {Network} from './src/game/world/Network';
+    export {approaches,junctionMesh} from './src/game/anaheim/Signals';`,resolveDir:process.cwd()},
   format:'esm',platform:'node',bundle:true,write:false,define:{'import.meta.env':'{}'},
   plugins:[{name:'raw',setup(b) {
     b.onLoad({filter:/drive\.json$/},({path})=>({contents:readFileSync(path,'utf8'),loader:'text'}));
   }}],
 });
-const {Batch,StreetGraph,TILE,key,furniture,approaches,streetside,drivewayAt}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+const {Batch,StreetGraph,TILE,key,furniture,approaches,junctionMesh,Network,streetside,drivewayAt}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
 const graph=new StreetGraph(), trees=[], lamps=[], signals=[];
 for(const road of graph.links) {
   const p=road.path();
   for(const side of road.twoWay ? [-1,1] : [1]) {
     for(let s=17,i=0;s<p.len-19;s+=19,i++) {
-      (i%3===1 ? lamps : trees).push(p.at(s,side*(road.width+1.8)));
+      (i%3===1 ? lamps : trees).push(p.at(s,side*(road.halfWidth(s)+1.8)));
     }
   }
-  for(const {path} of approaches(graph,road)) signals.push(path.at(path.len-11,path.edgeR+1.25));
 }
+// Check the actual mast geometry against the paved union, not just the
+// nominal lane edge. Include the taper, other streets and freeway mouths.
+function checkMasts(city) {
+  let checked=0, tapered=0, oldInside=0, margin=Infinity;
+  for(const road of city.links) for(const a of approaches(city,road)) {
+    const p=a.path, s=a.mast.s;
+    const boxes=[], signs=[];
+    junctionMesh({box(...args){boxes.push(args)},quad(...args){signs.push(args)},strip(){}},a);
+    assert.equal(boxes.length,3);
+    const [pole,arm,lens]=boxes, [x,,z,w,,d,h]=pole;
+    if(city===graph) signals.push({x,z});
+    const foot=p.at(s,a.mast.d);
+    assert(Math.hypot(x-foot.x,z-foot.z)<.001);
+    const old=p.at(p.len-11,p.edgeR+1.25);
+    if(road.gap(old.x,old.z)<0) oldInside++;
+    if(road.halfWidth(p===road.path() ? s : p.len-s)>road.width) tapered++;
+    for(const i of [-1,1]) for(const j of [-1,1]) {
+      const u=x+i*w/2*Math.cos(h)+j*d/2*Math.sin(h);
+      const v=z-i*w/2*Math.sin(h)+j*d/2*Math.cos(h);
+      const clearance=Math.min(...city.near(u,v).map(link=>link.gap(u,v,true)));
+      margin=Math.min(margin,clearance);
+      assert(clearance>.2,'mast in the road at '+road.id+' ('+u+','+v+'), clearance '+clearance);
+    }
+    // The crossarm must connect the pole, the active signal head and
+    // the whole street-name backing even with a longer cantilever.
+    const reaches=(u,v)=>Math.abs((u-arm[0])*Math.cos(h)-(v-arm[2])*Math.sin(h))<=arm[3]/2+.001
+      && Math.abs((u-arm[0])*Math.sin(h)+(v-arm[2])*Math.cos(h))<.001;
+    assert(reaches(x,z) && reaches(lens[0],lens[2]));
+    assert.equal(signs.length,a.cross ? 1 : 0);
+    for(const sign of signs) assert(reaches(sign[1],sign[3]) && reaches(sign[4],sign[6]));
+    checked++;
+  }
+  assert.equal(checked,695);
+  assert(tapered>100);
+  console.log({ramps:city.ramps.length,checked,tapered,oldInside,margin});
+}
+checkMasts(graph);
+checkMasts(new StreetGraph(undefined,undefined,await Network.load()));
 const ids=new Set(), seen=new Set(), counts=[0,0,0,0,0];
 let palmGap=Infinity, lampGap=Infinity;
 for(const [k,points] of Object.entries(data)) {

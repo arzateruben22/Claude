@@ -15,5 +15,7 @@ export function prepareVenue(id: VenueId) {
 
 export async function mountVenue(id: VenueId, host: HTMLElement, o: MountOptions): Promise<Mounted> {
   const [m, page] = await prepareVenue(id);
+  // Drive on may have removed this hidden host while its chunks were loading.
+  if (!host.isConnected) throw new Error('disposed while loading');
   return m.mount(host, { ...o, html: page.default });
 }

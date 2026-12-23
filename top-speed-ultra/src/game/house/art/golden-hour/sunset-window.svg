@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="gh-sunset-window-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
+<radialGradient id="gh-sunset-window-glow"><stop offset="0" stop-color="#FFF1C7"/><stop offset=".35" stop-color="#FFF1C7" stop-opacity=".7"/><stop offset="1" stop-color="#FFF1C7" stop-opacity="0"/></radialGradient>
+<clipPath id="gh-sunset-window-c"><path d="M52 168V98Q52 38 120 38Q188 38 188 98v70z"/></clipPath></defs>
+<rect width="240" height="240" fill="url(#gh-sunset-window-bg)"/>
+<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
+<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
+<ellipse cx="120" cy="194" rx="94" ry="9" fill="#5C2A1E" opacity=".35"/>
+<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M40 178V96Q40 26 120 26Q200 26 200 96v82z" fill="#8A4A2E"/>
+<path d="M44 174V96Q44 32 112 30" fill="none" stroke="#B56A44" stroke-width="3"/>
+<g clip-path="url(#gh-sunset-window-c)">
+<rect x="50" y="30" width="140" height="140" fill="#6B3A7A"/>
+<path d="M50 70h140v24H50z" fill="#A8456E" stroke="none"/>
+<path d="M50 94h140v18H50z" fill="#D9586A" stroke="none"/>
+<path d="M50 112h140v20H50z" fill="#F07A3A" stroke="none"/>
+<ellipse cx="120" cy="128" rx="84" ry="70" fill="url(#gh-sunset-window-glow)" stroke="none"/>
+<circle cx="120" cy="130" r="22" fill="#FFF1C7" stroke="none"/>
+<path d="M50 134q30-10 60-4t80-2v40H50z" fill="#5C2A1E" stroke="none"/>
+<path d="M50 142h140v6H50zM74 148h6v20h-6zM118 148h6v20h-6zM162 148h6v20h-6z" fill="#3E1A14" stroke="none"/>
+<path d="M74 140q2-30-4-48M166 142q-2-28 6-50" fill="none" stroke="#3E1A14" stroke-width="3.5"/>
+<path d="M70 92q-14-2-20 8M70 92q-6-10-18-8M70 92q14-6 22 2M70 92q8 2 12 14M70 92q-2 6-10 14M172 92q-14-2-20 8M172 92q-6-10-18-8M172 92q14-6 22 2M172 92q8 2 12 14M172 92q-2 6-10 14" fill="none" stroke="#3E1A14" stroke-width="3"/>
+<path d="M62 60l30-24M62 82l50-42" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="5"/>
+</g>
+<path d="M52 168V98Q52 38 120 38Q188 38 188 98v70z" fill="none"/>
+<path d="M117 38h6v130h-6zM52 102h136v6H52z" fill="#8A4A2E"/>
+<rect x="32" y="172" width="176" height="12" rx="3" fill="#A65A36"/>
+<path d="M36 175h120" stroke="#D08A60" stroke-width="2.5"/>
+</g>
+</svg>

@@ -7,6 +7,10 @@ const game = process.argv[2] ?? 'dist/top-speed-ultra.html';
 const exits = JSON.parse(readFileSync('src/data/anaheim/drive-exits.json','utf8'));
 try {
   const {page,errors} = await open({game,dpr:1,settings:{quality:'low',style:'retro',density:'moderate'}});
+  // The boot screen stays mounted briefly at 100% while the main menu
+  // becomes interactive. Finish boot before the synchronous drive sweep,
+  // which otherwise prevents React removing that screen for all 35 exits.
+  await page.waitForFunction(()=>!document.querySelector('#loading,.loading-screen,.loadbar'));
   const result = await page.evaluate(exits => {
     const g = window.__game;
     g.hold(true); g.attract=false; g.setPaused(true); g.mode='free';
@@ -21,6 +25,13 @@ try {
       const local = g.approach?.cars.slice() ?? [];
       const world = g.approach?.city.group;
       g.placeCar(r,s-0.04,0,12); g.stream(2);
+      // The old raised Pursuit loop starts on the near side of the
+      // preview plane. Its deck would block the driver's view of town.
+      if (+id===234 || +id===1256) {
+        let loop;
+        g.roads.group.traverse(o=>{ if(o.userData.returnLane===+id) loop=o; });
+        if (!loop || loop.visible) throw Error('Incorrect exit deck on '+id);
+      }
       g.traffic.render(1,0,g.car.root.position,false);
       const onScreen = new Set(g.traffic.renderOrder);
       const origin = world ? Math.hypot(world.matrix.elements[12]+Math.round(g.phys.x),
@@ -64,7 +75,7 @@ try {
     const nav=g.streetRoute, last=nav?.legs.at(-1);
     const exit=last && g.city.graph.links[(-last.path.id-1)>>1].departure;
     const routed=!!(staged.visible && staged.joined && g.city===staged.city && target===nav?.target &&
-      nav.legs[0].path===g.path && exit && g.net.route(exit.ramp,exit.station,target)?.length);
+      nav.legs[0].path===g.path && exit && g.net.route(exit.ramp,exit.rampStation,target)?.length);
     for(const label of ['CA-73 North','CA-261 North']) {
       const p=g.phys, before=[p.x,p.y,p.z,p.psi,p.vx,p.s,p.d];
       if (g.navigateTo(label) || nav!==g.streetRoute || g.city!==staged.city ||
@@ -100,7 +111,11 @@ try {
         if (g.venueState || g.routeName!==destination ||
           document.querySelector('[data-arrival],#onfoot-host') ||
           [...document.querySelectorAll('[data-veil],#loading,.loading-screen,.loadbar,[data-vv-title]')].some(visible))
-          throw Error('Unexpected automatic arrival on '+id);
+          throw Error('Unexpected automatic arrival on '+id+' '+JSON.stringify({
+            route:g.routeName,destination,phase:g.venueState?.phase,
+            mounted:document.querySelector('[data-arrival],#onfoot-host')?.tagName,
+            covers:[...document.querySelectorAll('[data-veil],#loading,.loading-screen,.loadbar,[data-vv-title]')]
+              .filter(visible).map(n=>n.outerHTML.slice(0,100))}));
       };
       g.simulate(1/120); check();
       g.placeCar(ramp,station-.44,0,12);
@@ -127,7 +142,7 @@ try {
   assert.deepEqual(errors,[]);
   if(!process.argv.includes('--measure')) {
     const {rows,open,restored,pursuit,routed}=result;
-    assert.equal(rows.length,22);
+    assert.equal(rows.length,35);
     for(const row of rows) {
       assert(row.loaded && row.joined && row.same && row.tiles===25, JSON.stringify(row));
       assert(row.local>0 && row.retained===row.local && row.visible===row.seen, JSON.stringify(row));
@@ -137,6 +152,6 @@ try {
     assert(open && restored && pursuit && routed, JSON.stringify({open,restored,pursuit,routed}));
     assert.equal(result.visits.length,5);
     console.log('PASS 85 consecutive routed simulation frames, 5 exit plans to both parking aisles');
-    console.log('PASS 22 handoffs, backing out, Pursuit isolation, freeway reroute and two in-place refusals');
+    console.log('PASS 35 handoffs, backing out, Pursuit isolation, freeway reroute and two in-place refusals');
   }
 } finally { await close(); }

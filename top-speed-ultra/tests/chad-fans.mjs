@@ -36,7 +36,6 @@ mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0;
 const results = [];
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); results.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); };
-const WOMEN = new Set(['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline']);
 const LIMIT = { lot57: { low: [150, 250e3], hd: [350, 700e3] }, vv: { low: [150, 250e3], hd: [294, 880e3] } };
 
 // ------------------------------------------------------------------------------------------------ core (no browser)
@@ -136,6 +135,24 @@ if (only.includes('core')) {
   check('core: walk-by hello at most once a guest a visit, at most one every 20 s', a1 && !a2 && !a3 && a4, JSON.stringify([a1, a2, a3, a4]));
   const ls = Array.from({ length: 8 }, () => H.line());
   check('core: hello lines are the brief\'s greetings, none of the last three again', ls.every((l) => GREETS.includes(l)) && ls.every((l, i) => !ls.slice(Math.max(0, i - 3), i).includes(l)), ls.join(' | '));
+  // Reproduce unequal walks independent of which guests the rendered room picks.
+  // At 1.25 m/s a guest 2.67 m away got a new errand before her friend 12.09 m
+  // away returned. Exercise the real bar release, including its activity timer.
+  const barOut = resolve(root, 'tests/out/onfoot/fan-return.mjs');
+  await build({ entryPoints: [resolve(root, 'src/onfoot/venues/sportsbar/crowd.ts')], bundle: true, format: 'esm',
+    platform: 'node', outfile: barOut, loader: { '.glb': 'dataurl', '.webp': 'dataurl' }, define: { 'import.meta.env': '{}' } });
+  const { Crowd } = await import(pathToFileURL(barOut).href);
+  const slot = {id:'floor', x:2.67, z:0, face:[0,1]};
+  const crowd = Object.assign(Object.create(Crowd.prototype), {
+    life:{T:10, ctxRef:{grid:{height:()=>0}, F:{yawFromFrame:()=>0}}},
+    slots:new Map([[slot.id,slot]]), sees:new Map(),
+  });
+  const first = {fan:'walk', slot:slot.id, x:0, z:0};
+  crowd.fanOff(first);
+  const pause = first.decideAt - crowd.T;
+  check('core: the first fan back settles at her spot while the rest walk back, then resumes normal decisions',
+    first.x === slot.x && first.z === slot.z && !first.fan && first.act?.continuous && first.act.action === 'stand' &&
+    pause > (12.09 - 2.67) / 1.25 && pause <= 20, 'time to next decision: ' + pause + ' s');
   void BYES;
 }
 
@@ -257,7 +274,7 @@ async function venue(v) {
       const fr = await frames(page, 30); dt = fr.dt; samples.push(...fr.samples);
       const st = await state(page);
       // (where a fan was when picked, for one who wasn't free yet when the list above was read: arriving, say)
-      if (s === 0) for (const w of await page.evaluate((ids) => window.__onfoot.fanWhere(ids), st.fans.map((f) => f.id))) if (!before.some((e) => e.id === w.id)) before.push({ ...w, name: st.fans.find((f) => f.id === w.id)?.name, late: true });
+      if (s === 0) for (const w of await page.evaluate((ids) => window.__onfoot.fanWhere(ids), st.fans.map((f) => f.id))) if (!before.some((e) => e.id === w.id)) before.push({ ...w, seated: w.seat ?? w.seated, name: st.fans.find((f) => f.id === w.id)?.name, late: true });   // (already up when noted: her place says whether it's a seat)
       maxBubbles = Math.max(maxBubbles, st.bubbles.length);
       if (s === 0) await shot('2-hearts');
       if (s === 2) await shot('3-run-in');
@@ -292,7 +309,7 @@ async function venue(v) {
     const fanIds = st1.fans.map((f) => f.id);
     const women = await page.evaluate((ids) => window.__onfoot.fanCast(ids), fanIds);
     check(`${at}: 4 to 7 fans come`, fanIds.length >= 4 && fanIds.length <= 7, `${fanIds.length}: ${st1.fans.map((f) => f.name).join(', ')}`);
-    check(`${at}: every fan is a woman among the guests (cast presentation f), none on staff`, !!women && women.every((w) => WOMEN.has(w.cast) && !w.staff), JSON.stringify(women));
+    check(`${at}: every fan is a woman among the guests, 21 or over, none on staff, none a cast member`, !!women && women.every((w) => w.woman && w.age >= 21 && !w.staff && w.cast === null), JSON.stringify(women));
     check(`${at}: each ends 1.1 to 2.4 m from him, facing him within 25 degrees`, !!arrived && arrived.fans.every((f) => f.d >= 1.1 && f.d <= 2.4 && f.facing <= 25), JSON.stringify(arrived?.fans.map((f) => [f.name, f.d, f.facing])));
     const a = analyse(samples, dt);
     check(`${at}: no fan within 40 m moves 0.3 m with still legs`, !a.glides.length, JSON.stringify(a.glides.slice(0, 4)));

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="fs-green-sign-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient>
+<linearGradient id="fs-green-sign-lit" x2=".5" y2="1"><stop offset="0" stop-color="#F6FBF8"/><stop offset="1" stop-color="#A9CFBA"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#fs-green-sign-bg)"/>
+<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
+<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
+<ellipse cx="120" cy="190" rx="88" ry="9" fill="#06241B" opacity=".35"/>
+<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="36" y="30" width="168" height="156" rx="12" fill="#0F6B45"/>
+<path d="M190 32h2q10 0 10 10v132q0 10-10 10h-2z" fill="#0A5236" stroke="none"/>
+<path d="M39 64V42q0-10 10-10h44" fill="none" stroke="#3E9C6E" stroke-width="3"/>
+<rect x="44" y="38" width="152" height="140" rx="7" fill="none" stroke="#F4F4F0" stroke-width="4"/>
+<rect x="58" y="52" width="124" height="112" rx="4" fill="url(#fs-green-sign-lit)"/>
+<path d="M61 161V55h118" fill="none" stroke="#06241B" stroke-opacity=".22" stroke-width="5"/>
+<circle cx="120" cy="45" r="2.5" fill="#C9D0CC" stroke-width="1"/>
+<circle cx="120" cy="171" r="2.5" fill="#C9D0CC" stroke-width="1"/>
+<rect x="140" y="10" width="56" height="30" rx="5" fill="#0F6B45"/>
+<rect x="145" y="15" width="46" height="20" rx="3" fill="none" stroke="#F4F4F0" stroke-width="3"/>
+<path d="M158 30l18-11m-9 0h9v8" fill="none" stroke="#F4F4F0" stroke-width="3.5"/>
+</g>
+</svg>

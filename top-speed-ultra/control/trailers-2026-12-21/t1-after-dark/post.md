@@ -1,5 +1,7 @@
 # Posting T1 "After Dark"
 
+**Filmed in Ultra, which is a paid add-on: put "Ultra graphics sold separately" on the end card and as the last line of every caption and description below.**
+
 16:9, 30 seconds. Best on YouTube, X and the website. Post it with the sound on where the site allows it: two seconds of it are black on purpose.
 
 Written from the plan, before the capture: read it once more against the finished film. Everything named below is planned to be on screen and is in the game today (the opening door joins it when that work merges; no caption mentions it). No price, no date beyond "coming soon", nothing about playing with other people. The car shown is the Founder Edition, limited to 200, so every post says which car it is.

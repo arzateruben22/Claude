@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="gh-sunset-throw-rug-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
+<clipPath id="gh-sunset-throw-rug-c"><rect x="64" y="34" width="112" height="124"/></clipPath></defs>
+<rect width="240" height="240" fill="url(#gh-sunset-throw-rug-bg)"/>
+<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
+<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
+<ellipse cx="120" cy="190" rx="70" ry="9" fill="#5C2A1E" opacity=".35"/>
+<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M70 34v-8M76 34v-8M82 34v-8M88 34v-8M94 34v-8M100 34v-8M106 34v-8M112 34v-8M118 34v-8M124 34v-8M130 34v-8M136 34v-8M142 34v-8M148 34v-8M154 34v-8M160 34v-8M166 34v-8M172 34v-8" stroke="#FFF1C7" stroke-width="2.5"/>
+<rect x="64" y="34" width="112" height="124" fill="#6E2C4F"/>
+<g clip-path="url(#gh-sunset-throw-rug-c)">
+<circle cx="120" cy="116" r="46" fill="#D9506A"/>
+<circle cx="120" cy="116" r="35" fill="#F07A3A"/>
+<circle cx="120" cy="116" r="24" fill="#FFC24D"/>
+<circle cx="120" cy="116" r="12" fill="#FFF1C7"/>
+<path d="M60 116h120v10H60z" fill="#FFF1C7"/>
+<path d="M60 126h120v14H60z" fill="#F07A3A"/>
+<path d="M60 140h120v20H60z" fill="#D9506A"/>
+<path d="M70 150l8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6" fill="none" stroke="#FFF1C7" stroke-width="2.5"/>
+<path d="M164 34h12v124h-12z" fill="#5C2A1E" opacity=".25" stroke="none"/>
+</g>
+<rect x="70" y="40" width="100" height="112" fill="none" stroke="#FFF1C7" stroke-width="2" stroke-dasharray="6 4"/>
+<rect x="64" y="34" width="112" height="124" fill="none"/>
+<path d="M64 156h112v20q0 12-12 12H76q-12 0-12-12z" fill="#B8405A"/>
+<path d="M66 164h108" stroke="#E87A8C" stroke-width="3"/>
+<path d="M174 160v18" stroke="#8E2E44" stroke-width="5"/>
+<ellipse cx="64" cy="172" rx="9" ry="16" fill="#D9506A"/>
+<path d="M64 166a4 5 0 1 1-3 6" fill="none" stroke="#FFF1C7" stroke-width="2"/>
+</g>
+</svg>

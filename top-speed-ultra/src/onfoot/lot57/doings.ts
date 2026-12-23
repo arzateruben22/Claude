@@ -21,7 +21,7 @@ import { Crowd, Group, Npc, holdPose, placeHeld } from './npcs';
 import { blocksSight } from './sight';
 import type { Person } from '../people';
 
-export type ActLabel = 'Pick up' | 'Leave' | 'Stand' | 'Drive' | 'Order' | 'Join' | 'Sit';
+export type ActLabel = 'Studio' | 'Decorate' | 'Pick up' | 'Leave' | 'Stand' | 'Drive' | 'Order' | 'Join' | 'Sit';
 
 export { blocksSight };
 
@@ -187,7 +187,7 @@ export class Doings {
     let best: Group | null = null, bd = RANGE.join * this.reach;
     for (const g of this.c.crowd().groups) {
       // (standing circles that are all here: a seated group stays at its table, a party walking in isn't one yet)
-      if (!g.active || g.seated || !g.ready) continue;
+      if (!g.active || g.seated || !g.ready || !g.members.some(m => !m.away)) continue;
       const d = Math.hypot(p.x - g.cx, p.z - g.cz) - g.r;
       if (d < bd && this.canSee(g.cx, g.cz, p)) { bd = d; best = g; }
     }
@@ -232,6 +232,7 @@ export class Doings {
     if (!label) return null;
     const P = this.c.player;
     switch (label) {
+      case 'Studio': case 'Decorate': return null; // local view handles the walk and the print book
       case 'Pick up': return this.pickUp() ? 'pickup' : null;
       case 'Leave': return this.leave() ? 'leave' : null;
       case 'Stand': if (!P.seat) return null; P.stand(); return 'stand';
@@ -310,6 +311,7 @@ export class Doings {
 
   // ------------------------------------------------------------------------------------------ joining
   join(g: Group): boolean {
+    if (!g.members.some(m => !m.away)) return false;
     const P = this.c.player, crowd = this.c.crowd();
     if (P.seat) P.stand();
     const s = crowd.slotFor(g, P.x, P.z);

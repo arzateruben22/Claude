@@ -24,6 +24,7 @@ export interface MountOptions {
   onContextRestored?: (rebuild: () => void) => () => void;
   /** the car you drove there (a game car id) and its paint (a hex colour); else the page reads the game's profile */
   car?: string; paint?: number;
+  houseMiles?: number;
   lotArrival?: import('../game/anaheim/VenueLots').LotArrival;
   quality?: VenueQuality;
   weather?: Exclude<import('../game/env/Environment').Weather, 'changing'>;
@@ -38,6 +39,9 @@ export interface MountOptions {
   loadFrom?: number;
   /** the page's index.html as text: put into the host (the game). Without it the markup is already in the document. */
   html?: string;
+  /** your car's driver's door (Game: atelier carDoorKind) and its latch sound in the game's audio (2026-12-21) */
+  doors?: 'swing' | 'butterfly';
+  doorSound?: (open: boolean) => void;
   /** the driving renderer's own 'dispose' listeners (Game.driveListeners): on the materials the game lends the page
    *  (your car's), release() leaves these on */
   keep?: ReadonlySet<unknown>;
@@ -47,7 +51,7 @@ export interface MountOptions {
   /** ... and the round itself, which goes on while you walk (src/game/footRound.ts) */
   round?: import('../game/footRound').FootRound;
 }
-export interface Mounted { present(): void; ready: Promise<void>; dispose(): void }
+export interface Mounted { present(): void; ready: Promise<void>; retireScene(): void; dispose(): void }
 
 type Disposable = { dispose(): void } | null | undefined;
 
@@ -57,15 +61,36 @@ export class Embed {
   dead = false;
   onDrive: (() => void) | null = null;
   paint: number | undefined;
+  houseMiles?: number;
   lotArrival?: MountOptions['lotArrival'];
   weather?: MountOptions['weather'];
   keep?: ReadonlySet<unknown>;
   stash?: MountOptions['stash'];
   round?: MountOptions['round'];
+  doors?: 'swing' | 'butterfly';
+  doorSound: ((open: boolean) => void) | null = null;
   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
   onDispose(fn: () => void) { this.undo.push(fn); }
+
+  /** A parked build can be cancelled at any yield. Never resume it on a
+   * later visit's canvas or register another animation loop. */
+  async buildFrame() {
+    // Visible loading steps should always get a paint. While parked the new
+    // scene is hidden. Prefer the next paint there too, but a busy GPU may
+    // delay it for many scheduler turns. Allow one more slice after 50 ms
+    // without queuing up callbacks or advancing either world's clock.
+    await new Promise<void>(resolve => {
+      if (!this.crossing || this.crossing.presented || document.hidden) {
+        requestAnimationFrame(() => resolve());
+        return;
+      }
+      const frame = requestAnimationFrame(() => { clearTimeout(task); resolve(); });
+      const task = setTimeout(() => { cancelAnimationFrame(frame); resolve(); }, 50);
+    });
+    if (this.dead) throw new Error('disposed while loading');
+  }
 
   /** run f (a constructor that puts listeners on window or document), keeping each listener so dispose takes it off */
   track<T>(f: () => T): T {
@@ -105,18 +130,28 @@ export class Embed {
     // Dropping the context at once waited for the GPU to finish this page's last frames, inside the first driving
     // frame back: 603 ms of the 667 ms frame at Lot 57 Ultra on the suite's software GPU, the loss itself 21 ms
     // (a pixel read timed just before it, 2026-12-17). The scene's GPU objects are already released above, so the
-    // drawing buffer is all that is left: shrink it now, and drop the context once those frames are done.
-    const canvas = renderer.domElement;
-    try { canvas.width = canvas.height = 1; } catch { /* fine */ }
-    setTimeout(() => { try { renderer.forceContextLoss(); } catch { /* fine */ } }, 1000);
+    // drawing buffer is all that is left. Don't clear a final visible frame.
+    // Shrink it at unmount, then drop the context once those frames are done.
+    this.onDispose(() => {
+      const canvas = renderer.domElement;
+      try { canvas.width = canvas.height = 1; } catch { /* fine */ }
+      setTimeout(() => { try { renderer.forceContextLoss(); } catch { /* fine */ } }, 1000);
+    });
+  }
+
+  /** Drop the scene once. The host and its canvas survive until the return draw. */
+  retireScene() {
+    const release = this.cleanup;
+    this.cleanup = null;
+    release?.();
   }
 
   /** stop: the loop sees dead, main's cleanup releases, the tracked listeners come off */
   stop() {
     if (this.dead) return;
     this.dead = true;
-    try { this.cleanup?.(); } finally {
-      this.cleanup = null; this.onDrive = null;
+    try { this.retireScene(); } finally {
+      this.onDrive = null;
       for (const u of this.undo.splice(0).reverse()) { try { u(); } catch { /* fine */ } }
     }
   }
@@ -174,7 +209,9 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   e.crossing = o.crossing;
   let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
+  e.houseMiles = o.houseMiles;
   e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep; e.stash = o.stash; e.round = o.round;
+  e.doors = o.doors; e.doorSound = o.doorSound ?? null;
   let restore: (() => void) | null = null;
   applyGlass(clearGlass());
   if (!o.html) { const st = document.createElement('style'); st.dataset.glass = ''; st.textContent = glassCss; document.head.appendChild(st); }
@@ -235,7 +272,9 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   }));
   return {
     ready, present,
+    retireScene() { e.retireScene(); },
     dispose() {
+      if (e.dead) return;
       try { e.stop(); } finally {
         delete w.__onfoot;
         restore?.(); restore = null;

@@ -67,6 +67,13 @@ export const packFloats = (r: THREE.WebGLRenderer) => r.capabilities.isWebGL2 &&
 export const packed = (t: THREE.Texture) => { const x = t as unknown as { internalFormat: string; format: string }; x.internalFormat = 'R11F_G11F_B10F'; x.format = 'RGB'; };
 interface State { alt: number; az: number; turb: number; sun: number; sky: number; cloud: number; cloudDark: number; fogNear: number; fogFar: number; haze: THREE.Color; wet: number; grip: number }
 
+// how far apart two skies are, as update() measures its easing
+const apart = (a: State, b: State) => {
+  let d = Math.abs(Math.atan2(Math.sin(a.az - b.az), Math.cos(a.az - b.az)));
+  for (const k of ['alt', 'turb', 'sun', 'sky', 'cloud', 'cloudDark', 'fogNear', 'fogFar', 'wet', 'grip'] as const) d += Math.abs(a[k] - b[k]);
+  return d;
+};
+
 export class Environment {
   readonly sun: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
@@ -319,8 +326,11 @@ export class Environment {
     this.time = time; this.weather = weather;
     this.tgt = this.targetFor(new Date());
     if (instant) { this.cur = { ...this.tgt, haze: this.tgt.haze.clone() }; this.apply(); }
-    this.envDirty = true;
+    // (2026-12-22) the same sky as the environment map holds: nothing to make again. A drive started under the menu's own
+    // sky used to remake it anyway, on one of its first frames: a long one
+    if (!this.baked || apart(this.baked, this.tgt) > 0.02) this.envDirty = true;
   }
+  private baked: State | null = null;          // the sky the environment map was made from
 
   // the weather that's in force now ("Changing" moves through a cycle on the clock, about 4 minutes a step)
   currentWeather(now = new Date()): Sky5 {
@@ -404,6 +414,10 @@ export class Environment {
     this.cityAmount = amount; this.cityColour.copy(colour);
     this.apply();
   }
+  // (Pursuit, crazier) a mood laid over whatever the hour and the weather have set (src/game/pursuit/show/airSky.ts); touch():
+  // it changed, set the sky again
+  mood: { over(e: Environment, scene: THREE.Scene): void; mood: { k: number; high: THREE.Color; cloud: THREE.Color; dark: number } } | null = null;
+  touch() { this.apply(); }
   /** the weather's own fog distances, before Game draws them in over Anaheim */
   openNear = 1; openFar = 1000;
   private apply() {
@@ -515,6 +529,7 @@ export class Environment {
     // reads bright and the road mid-grey while the cockpit stays the darker thing in frame
     this.renderer.toneMappingExposure = lerp(1.25, 0.92, day) * (1 + 0.2 * overcast * c.sky);
     if (this.film) this.applyFilm(this.film);
+    this.mood?.over(this, this.scene);
   }
 
   // (the Ultra leap) over the light set above, by how much of the day is the film sky's: after dark nothing here applies
@@ -584,7 +599,7 @@ export class Environment {
     this.scene.environment = rt.texture;
     this.envRT?.dispose();                 // the target with its texture (the texture alone left the framebuffer behind)
     this.envRT = rt;
-    this.envTex = rt.texture;
+    this.envTex = rt.texture; this.baked = { ...this.cur };
     // The drive probe reuses the scratch target frequently. A venue only bakes on clock changes.
     // Keep its output, free the filter before warming any lot maps alongside the driving renderer.
     if (this.venue) { this.pm?.dispose(); this.pm = null; }
@@ -627,7 +642,19 @@ export class Environment {
   restoreShadows() {
     const s = this.sun.shadow;
     (s as unknown as { map: THREE.WebGLRenderTarget | null }).map = null;
+    this.leanMap();
     s.needsUpdate = true;
+  }
+
+  // (a venue on a phone) the sun's map with a 16 bit depth buffer, as Game.prepareShadowStorage makes the drive's: that
+  // buffer only sorts the casters, the depth the shader reads is packed in the colour in full. 8 MB, not 16, at 2048
+  leanShadows = false;
+  private leanMap() {
+    const s = this.sun.shadow, size = this.shadowSize;
+    if (!this.leanShadows || size <= 0 || s.map) return;
+    s.map = new THREE.WebGLRenderTarget(size, size, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    s.map.depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedShortType);
+    s.map.texture.name = this.sun.name + '.shadowMap';
   }
 
   // far: the camera's far plane. The background layers are sized to sit inside it.
@@ -653,6 +680,7 @@ export class Environment {
       cam.updateProjectionMatrix();
       s.bias = -0.00025; s.normalBias = 0.035; s.radius = 3;
       if (s.map) { s.map.dispose(); (s as unknown as { map: THREE.WebGLRenderTarget | null }).map = null; }
+      this.leanMap();
     }
   }
 

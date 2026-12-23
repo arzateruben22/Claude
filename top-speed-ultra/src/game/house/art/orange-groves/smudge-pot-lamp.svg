@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="og-smudge-pot-lamp-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F5A04A"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#og-smudge-pot-lamp-bg)"/>
+<rect y="172" width="240" height="68" fill="#5A2E14" opacity=".12"/>
+<path d="M0 172.5h240" stroke="#FFF4DC" stroke-opacity=".5"/>
+<ellipse cx="124" cy="192" rx="62" ry="9" fill="#5A2E14" opacity=".35"/>
+<g stroke="#5A2E14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M162 176q26 4 28 14h12" fill="none" stroke="#3A2A20" stroke-width="3"/>
+<rect x="200" y="186" width="10" height="8" rx="1" fill="#8E7D72"/>
+<path d="M76 152q0-12 12-12h64q12 0 12 12v26q0 12-12 12H88q-12 0-12-12z" fill="#6B5B52"/>
+<path d="M146 141h6q11 0 11 11v26q0 11-11 11h-6z" fill="#4C3F38" stroke="none"/>
+<path d="M81 156v22" stroke="#8E7D72" stroke-width="4"/>
+<path d="M77 160h86" stroke-width="2"/>
+<path d="M88 165v4M104 165v4M120 165v4M136 165v4M152 165v4" stroke="#8E7D72" stroke-width="3"/>
+<path d="M134 176q8-4 12 2q-4 6-12-2zM94 146q6-2 8 2q-4 3-8-2z" fill="#A0522D" stroke="none"/>
+<path d="M84 141q36-18 72 0z" fill="#5A4A42"/>
+<path d="M110 134l3-68h14l3 68z" fill="#6B5B52"/>
+<path d="M122 67h5l3 67h-6z" fill="#4C3F38" stroke="none"/>
+<path d="M114 70l-2 60" stroke="#8E7D72" stroke-width="3"/>
+<rect x="100" y="44" width="40" height="24" rx="3" fill="#6B5B52"/>
+<path d="M107 49v14M116 49v14M124 49v14M133 49v14" stroke="#FFD25A" stroke-width="4.5"/>
+<path d="M107 49v14M116 49v14M124 49v14M133 49v14" stroke="#FFF1B0" stroke-width="1.5"/>
+<path d="M98 46l22-14 22 14z" fill="#5A4A42"/>
+<path d="M120 32v-6" stroke-width="3"/>
+<path d="M120 20q8 6 0 12q-8-6 0-12z" fill="#FFD25A"/>
+</g>
+</svg>

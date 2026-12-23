@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="og-crate-label-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F5A04A"/></linearGradient>
+<linearGradient id="og-crate-label-lit" x2=".5" y2="1"><stop offset="0" stop-color="#FFFAEE"/><stop offset="1" stop-color="#F2D7A4"/></linearGradient>
+<g id="og-crate-label-o"><circle r="10" fill="#F26A12"/><path d="M8 4a10 10 0 0 1-13 5a10 10 0 0 0 13-5z" fill="#CC4F0B" stroke="none"/><path d="M-2-9q-8-8-16-4q6 8 16 4zM2-9q8-8 16-4q-6 8-16 4z" fill="#4E9A50" stroke-width="1.5"/></g></defs>
+<rect width="240" height="240" fill="url(#og-crate-label-bg)"/>
+<rect y="172" width="240" height="68" fill="#5A2E14" opacity=".12"/>
+<path d="M0 172.5h240" stroke="#FFF4DC" stroke-opacity=".5"/>
+<ellipse cx="120" cy="190" rx="88" ry="9" fill="#5A2E14" opacity=".35"/>
+<g stroke="#5A2E14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="38" y="34" width="164" height="152" rx="6" fill="#2B4F8A"/>
+<path d="M192 36h2q6 0 6 6v136q0 6-6 6h-2z" fill="#1F3D6E" stroke="none"/>
+<path d="M41 70V42q0-6 6-6h40" fill="none" stroke="#4A72B4" stroke-width="3"/>
+<rect x="46" y="42" width="148" height="136" rx="3" fill="none" stroke="#E8B54A" stroke-width="3"/>
+<rect x="58" y="54" width="124" height="112" rx="3" fill="url(#og-crate-label-lit)"/>
+<path d="M61 163V57h118" fill="none" stroke="#5A2E14" stroke-opacity=".22" stroke-width="5"/>
+<path d="M70 166h100l-6 12H76z" fill="#B8402E"/>
+<path d="M84 22h72l-6 10 6 10H84l6-10z" fill="#B8402E"/>
+<path d="M92 27h56" stroke="#E8B54A" stroke-width="2"/>
+<path d="M92 37h56" stroke="#E8B54A" stroke-width="2"/>
+<use href="#og-crate-label-o" x="50" y="48"/>
+<use href="#og-crate-label-o" x="190" y="48"/>
+<use href="#og-crate-label-o" x="50" y="172"/>
+<use href="#og-crate-label-o" x="190" y="172"/>
+</g>
+</svg>

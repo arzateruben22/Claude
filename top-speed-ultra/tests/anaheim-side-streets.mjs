@@ -24,7 +24,7 @@ let approaches=0, ticks=0, peakOffset=0, firstSeen=0;
 // streets where the ramp branches at an interior control point. Follow the
 // lane with steering and pedals only, without placing the car on the spur.
 function drive(road,street,s) {
-  const local=road.path(), {ramp,station}=road.departure;
+  const local=road.path(), {ramp,rampStation:station}=road.departure;
   const car=new CarPhysics(), guide=[], start=Math.max(.01,s-35);
   const tight=Math.cos(street.heading(s)-local.heading(0))<-.5;
   // Open up the sharp right from South Anaheim Boulevard, a one-way.
@@ -54,7 +54,7 @@ function drive(road,street,s) {
       continue;
     }
     if(!seen) { firstSeen=Math.max(firstSeen,q.s); seen=true; }
-    const j=ramp.project(car.x,car.z,car.s);
+    const j=ramp.project(car.x,car.z,road.departure.start+car.s);
     if(j.s<station) continue;
     assert(Math.abs(j.d)<.4 && car.vx>.5 && Math.cos(car.psi-ramp.heading(station))>.98,label);
     peakOffset=Math.max(peakOffset,Math.abs(j.d));
@@ -77,8 +77,8 @@ for(const road of graph.ramps) {
   }
   assert(approaches>count,'No approach to '+road.departure.ramp.id);
 }
-assert.equal(graph.ramps.length,31);
-assert.equal(approaches,35);
+assert.equal(graph.ramps.length,48);
+assert.equal(approaches,61);
 assert(firstSeen<7);
 console.log('PASS', {approaches,ticks,peakOffset,firstSeen});
 
@@ -112,12 +112,12 @@ function check(view) {
   }
   seams++;
 }
-for(const {departure:{ramp,station}} of graph.ramps) check(new RampView(ramp,station,net,city));
+for(const {departure:{ramp,rampStation:station}} of graph.ramps) check(new RampView(ramp,station,net,city));
 for(const [id,[,,end]] of Object.entries(ANAHEIM_EXITS)) {
   const ramp=net.paths[id], view=new RampView(ramp,Math.min(end,ramp.end)-30,net);
   check(view);
   view.city.dispose();
 }
 city.dispose();
-assert.equal(seams,53);
+assert.equal(seams,83);
 console.log('PASS rear cameras',{seams,samples});

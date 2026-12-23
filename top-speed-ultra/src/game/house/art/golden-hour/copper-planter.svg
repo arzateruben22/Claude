@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="gh-copper-planter-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
+<g id="gh-copper-planter-l"><path d="M0 0Q-18-26 0-58Q18-26 0 0z" fill="#4E8A3E"/><path d="M0 0Q14-26 0-58Q10-26 0 0z" fill="#3A6E2E" stroke="none"/><path d="M0-4V-50" stroke="#7AB05A" stroke-width="2"/></g></defs>
+<rect width="240" height="240" fill="url(#gh-copper-planter-bg)"/>
+<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
+<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
+<ellipse cx="120" cy="193" rx="52" ry="9" fill="#5C2A1E" opacity=".35"/>
+<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(120 124) scale(.86) translate(-120 -124)">
+<path d="M120 124q-6-30-26-58M120 124q2-40 8-74M120 124q10-26 34-50" fill="none" stroke="#3A6E2E" stroke-width="4"/>
+<use href="#gh-copper-planter-l" transform="translate(96 70) rotate(-38) scale(.9)"/>
+<use href="#gh-copper-planter-l" transform="translate(128 54) rotate(8)"/>
+<use href="#gh-copper-planter-l" transform="translate(152 76) rotate(46) scale(.9)"/>
+<use href="#gh-copper-planter-l" transform="translate(110 120) rotate(-70) scale(.85)"/>
+<use href="#gh-copper-planter-l" transform="translate(132 122) rotate(64) scale(.8)"/>
+<use href="#gh-copper-planter-l" transform="translate(120 112) rotate(-12) scale(.75)"/>
+</g>
+<path d="M84 130h72l-8 54q-1 6-7 6H99q-6 0-7-6z" fill="#C8743A"/>
+<path d="M140 131h15l-8 52q-1 6-7 6h-8z" fill="#9A522A" stroke="none"/>
+<path d="M94 136l6 46" stroke="#F0A868" stroke-width="4"/>
+<g fill="#F0A868" stroke="none"><circle cx="112" cy="146" r="2.5"/><circle cx="124" cy="160" r="2.5"/><circle cx="110" cy="172" r="2.5"/><circle cx="130" cy="140" r="2"/><circle cx="136" cy="174" r="2"/></g>
+<rect x="78" y="120" width="84" height="14" rx="5" fill="#D98A4E"/>
+<path d="M82 124h46" stroke="#FFC48A" stroke-width="3"/>
+<path d="M92 188h12v6H92zM136 188h12v6h-12z" fill="#7A3E1E"/>
+</g>
+</svg>

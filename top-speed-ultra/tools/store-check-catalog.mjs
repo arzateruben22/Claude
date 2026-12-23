@@ -2,19 +2,26 @@
 //   node tools/store-check-catalog.mjs        (exit code 1 on any problem)
 // What it checks (the rules in PROJECT_OC_MONETIZATION.md):
 //   - every sku has the schema's fields; kind, mode, interval and currency take the allowed values
-//   - prices are whole dollars and at least $2 (Stripe's fixed 30c makes smaller prices a bad deal), except the
-//     owner's one exception: the OC Hypercar Founder Edition at exactly $9.99 (PRICE_EXCEPTIONS below; $4.99 until the owner's 2026-11-11 decision)
-//   - only the founder offers have a sales window, and it is the one constant FOUNDER_UNTIL (src/store/founder.json),
-//     the last second of a Pacific day
+//   - prices are whole dollars and at least $2 (Stripe's fixed 30c makes smaller prices a bad deal), except the prices the
+//     owner set (OWNER_PRICES below), and those items cost exactly that
+//   - only the old Founder Pack has a sales window, and it is the one constant FOUNDER_UNTIL (src/store/founder.json),
+//     the last second of a Pacific day; an item that grants a car never has one (owner, 2026-12-21: the Founder Edition
+//     ends when the 333 are gone, the regular car never)
 //   - the OC Hypercar Founder Edition shares no grant and no name with the other founder offers (the Founder Pack and
 //     the Founders package don't include the car)
 //   - a car the store grants (an entitlement with a `vehicle`) is sold only once that car is in src/game/cars.ts
-//   - a numbered sku (`serial`) is a one-time payment with a serial counter seeded in a server migration
+//   - a numbered sku (`serial`) is a one-time payment and a limited run (`limit`). The run of 333 is 333 everywhere it is
+//     written: the catalog, the game's plaque (src/game/founder.ts FOUNDER_LIMIT) and the server's migration, which seeds
+//     the counter and the test run's with that cap
+//   - the regular OC Hypercar grants the car alone, costs less than the Founder Edition, and its words claim nothing
+//     that is only the Founder Edition's; both name the free route; nothing on either hurries anybody
+//   - `looks` (what an edition has in the game beyond its grants): a line is switched on (in_game) only when the file that
+//     draws it is in the game, and is never left off once that file is
 //   - an entitlement marked `exclusive: X` is granted by sku X only (the Founder Pack's badge, frame, roll and Founders
 //     Sunset; the OC Hypercar Founder Edition's car, plaque and paint), or by X's successor (SUCCEEDS: the Founders
 //     package carries the Founder Pack's badge, frame and roll)
-//   - a sku that grants a car (an entitlement with a `vehicle`) or a server-numbered item (`serial: 'server'`) is
-//     numbered (`serial: true`) and sold in the founder window ("FOUNDER_UNTIL") only
+//   - a sku that grants a server-numbered item (`serial: 'server'`: the plaque) is numbered (`serial: true`) and limited,
+//     and nothing else is
 //   - every grant resolves to an entitlement in cosmetics.json, and every entitlement is granted by some sku
 //   - an available sku grants nothing still marked 'build' (except the Founder and tip badges, built with the store)
 //   - every store wheel style (cosmetics.json wheel_styles) is in the WheelStyle type in car-wheel.ts (src/preview/, or
@@ -25,6 +32,7 @@
 //   - `listed` (shown in the store; absent means yes) is true or false; a listed sku that isn't available says why in
 //     its unavailable_reason (the store's "coming soon" card shows it); the server's copy carries it, and the server
 //     sells no unlisted sku (server/supabase/functions/_shared/store.ts sellable)
+//   - the Ultra graphics mode is granted by its own add-on and the Founder Edition only, and says it is looks only
 //   - no real brand word appears anywhere in either file
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -36,23 +44,27 @@ const catalog = JSON.parse(read('src/store/catalog.json'));
 const cosmetics = JSON.parse(read('src/store/cosmetics.json'));
 const { FOUNDER_UNTIL } = JSON.parse(read('src/store/founder.json'));
 const errs = [];
-// the owner's price exception to the whole-dollar rule (PROJECT_OC_MONETIZATION.md §5): this sku at this price only
+// the prices the owner set, exempt from the whole-dollar rule (PROJECT_OC_MONETIZATION.md §5): these skus at these prices only
 // (2026-11-12: and the Chad & Chadaline pack at exactly $22.22, the owner's decision of 2026-11-11)
 // (2026-12-15: the owner's iPhone-app prices: Chad Pack $12.99, Founders Package (the colours for every car) $4.99)
-const PRICE_EXCEPTIONS = { 'hypercar-founder': 999, 'cast-pack-duo': 1299, 'founders-package': 499 };
-// the founder offers, sold in the one founder window: the Founder Pack (unlisted since 2026-11-16), the OC Hypercar
-// Founder Edition, and the Founders package (the owner, 2026-11-17: the Founder Pack's successor, coming soon)
-const FOUNDER_SKUS = new Set(['founder-pack-2026', 'hypercar-founder']);
+// (2026-12-21, "Yes 200 at that price then!", then "make it 333 instead of 200": the Founder Edition $24.99 and the regular OC Hypercar $9.99)
+// (2026-12-21, "9.99 for the price": the Ultra graphics add-on)
+const OWNER_PRICES = { 'ultra-graphics': 999, 'hypercar-founder': 2499, 'hypercar-regular': 999, 'cast-pack-duo': 1299, 'founders-package': 499 };
+// how many of a numbered item are made, ever (the owner, 2026-12-21)
+const OWNER_LIMITS = { 'hypercar-founder': 333 };
+// the founder offers sold in the one founder window: the Founder Pack alone (unlisted since 2026-11-16). The OC Hypercar
+// Founder Edition left it on 2026-12-21 (a run of 333, no end date)
+const FOUNDER_SKUS = new Set(['founder-pack-2026']);
 // (owner, 2026-12-15, option A) the Founders package has no window; its founder extras (founder_grants) come only with
 // a purchase made inside the founder window. Only it may carry founder_grants, and they are exactly the Founder Pack's
 // never-resold extras (so "never again" still holds for them: the device, the App Store ledger and the webhook all
 // grant them by the purchase's time against FOUNDER_UNTIL)
 const FOUNDER_EXTRAS_SKU = 'founders-package';
-const FOUNDER_SKUS_ALL = new Set([...FOUNDER_SKUS, FOUNDER_EXTRAS_SKU]);
+const FOUNDER_SKUS_ALL = new Set([...FOUNDER_SKUS, 'hypercar-founder', FOUNDER_EXTRAS_SKU]);
 // the Founders package carries the Founder Pack's own badge, frame and roll (the owner merged them, 2026-11-17): a grant
 // exclusive to the Founder Pack may also come from its successor, and from no other sku
 const SUCCEEDS = { 'founders-package': 'founder-pack-2026' };
-const HYPER = 'hypercar-founder';
+const HYPER = 'hypercar-founder', HYPER_REGULAR = 'hypercar-regular';
 const until = Date.parse(FOUNDER_UNTIL);
 if (Number.isNaN(until)) errs.push(`founder.json: FOUNDER_UNTIL ${FOUNDER_UNTIL} is not a date`);
 else {
@@ -63,7 +75,7 @@ else {
 const ents = new Map(cosmetics.entitlements.map((e) => [e.id, e]));
 if (ents.size !== cosmetics.entitlements.length) errs.push('duplicate entitlement ids');
 
-const KINDS = new Set(['pack', 'livery', 'kit', 'style', 'tip', 'club']);
+const KINDS = new Set(['pack', 'livery', 'kit', 'style', 'tip', 'club', 'graphics']);
 const FIELDS = ['sku', 'name', 'kind', 'price_cents', 'currency', 'mode', 'grants', 'description', 'available'];
 const BADGES = new Set(['badge', 'frame', 'credits-roll']);
 const used = new Set();
@@ -78,12 +90,13 @@ for (const c of catalog) {
   if (c.mode !== 'payment' && c.mode !== 'subscription') errs.push(`${s}: mode ${c.mode}`);
   if (c.mode === 'subscription' && c.interval !== 'month' && c.interval !== 'year') errs.push(`${s}: interval`);
   if (c.mode === 'payment' && 'interval' in c) errs.push(`${s}: interval on a one-time item`);
-  const exception = PRICE_EXCEPTIONS[s] !== undefined && c.price_cents === PRICE_EXCEPTIONS[s];
-  if (!Number.isInteger(c.price_cents) || (c.price_cents % 100 !== 0 && !exception)) errs.push(`${s}: not a whole-dollar price (${c.price_cents} cents)`);
+  const owners = OWNER_PRICES[s];
+  if (owners !== undefined && c.price_cents !== owners) errs.push(`${s}: the owner's price is ${owners} cents, not ${c.price_cents}`);
+  if (!Number.isInteger(c.price_cents) || (c.price_cents % 100 !== 0 && c.price_cents !== owners)) errs.push(`${s}: not a whole-dollar price (${c.price_cents} cents)`);
   if (c.price_cents < 200) errs.push(`${s}: under $2`);
   if (typeof c.available !== 'boolean') errs.push(`${s}: available must be true or false`);
   if (c.window) {
-    if (!FOUNDER_SKUS.has(s)) errs.push(`${s}: only the founder offers have a window`);
+    if (!FOUNDER_SKUS.has(s)) errs.push(`${s}: only the old Founder Pack has a window`);
     if (c.window.until !== 'FOUNDER_UNTIL') errs.push(`${s}: window.until must be "FOUNDER_UNTIL" (the one constant in src/store/founder.json), not ${c.window.until}`);
   } else if (FOUNDER_SKUS.has(s)) errs.push(`${s}: a founder offer without the founder window`);
   if ('unavailable_reason' in c && (typeof c.unavailable_reason !== 'string' || !c.unavailable_reason || c.available)) errs.push(`${s}: unavailable_reason is for an unavailable item, in words`);
@@ -94,8 +107,18 @@ for (const c of catalog) {
   if ('min_age' in c && (c.min_age !== 18 || !/18/.test(c.description))) errs.push(`${s}: min_age must be 18, with the description saying so`);
   if ('serial' in c) {
     if (c.serial !== true || c.mode !== 'payment') errs.push(`${s}: serial is for a one-time payment (serial: true)`);
-    const seeded = readdirSync(join(root, 'server/supabase/migrations')).filter((f) => f.endsWith('.sql')).some((f) => new RegExp(`serial_counters[^;]*'${s}'`).test(read('server/supabase/migrations/' + f)));
-    if (!seeded) errs.push(`${s}: numbered, but no migration seeds its serial counter`);
+    if (!Number.isInteger(c.limit) || c.limit !== OWNER_LIMITS[s]) errs.push(`${s}: numbered, so it is a limited run: limit must be ${OWNER_LIMITS[s] ?? 'set by the owner (OWNER_LIMITS)'}, not ${c.limit}`);
+    // the server's counter and the test run's, both seeded with this cap: ('sku', 1, limit)
+    const seeded = (run) => readdirSync(join(root, 'server/supabase/migrations')).filter((f) => f.endsWith('.sql')).some((f) => new RegExp(`serial_counters[^;]*\\('${run}',\\s*1,\\s*${c.limit}\\)`).test(read('server/supabase/migrations/' + f)));
+    for (const run of [s, s + ':test']) if (!seeded(run)) errs.push(`${s}: numbered, but no migration seeds the counter '${run}' with a cap of ${c.limit}`);
+  } else if ('limit' in c) errs.push(`${s}: a limit without numbers (serial: true): nothing counts it`);
+  if ('line' in c && (typeof c.line !== 'string' || !c.line || c.line.length > 90)) errs.push(`${s}: line is one short line for the card (90 characters at most)`);
+  // what an edition has in the game beyond its grants: on only when it is there
+  for (const l of c.looks ?? []) {
+    if (typeof l.text !== 'string' || !l.text || typeof l.in_game !== 'boolean') { errs.push(`${s}: each of looks is { text, in_game, file }`); continue; }
+    if (l.in_game && !(typeof l.file === 'string' && existsSync(join(root, l.file)))) errs.push(`${s}: "${l.text}" is switched on, but ${l.file ?? 'no file'} is not in the game`);
+    else if (!l.in_game && typeof l.file === 'string' && existsSync(join(root, l.file))) errs.push(`${s}: "${l.text}" is in the game (${l.file}), but its line is switched off`);
+    else if (!l.in_game && !l.file) errs.push(`${s}: "${l.text}" names no file, so nothing would say when it is in the game`);
   }
   if (c.kind === 'tip') {
     const a = c.custom_amount;
@@ -118,9 +141,11 @@ for (const c of catalog) {
     if (!e) { errs.push(`${s}: grant ${g} is not in cosmetics.json`); continue; }
     if (c.available && e.status === 'build' && !BADGES.has(e.type)) errs.push(`${s}: available but grants unbuilt ${g}`);
     if (e.exclusive && e.exclusive !== s && SUCCEEDS[s] !== e.exclusive) errs.push(`${s}: grants ${g}, which is exclusive to ${e.exclusive}`);
-    if ((e.vehicle || e.serial === 'server') && (c.serial !== true || c.window?.until !== 'FOUNDER_UNTIL'))
-      errs.push(`${s}: grants ${g} (${e.vehicle ? 'a store car' : 'a server-numbered item'}), so it must be numbered (serial: true) and sold in the founder window (window.until "FOUNDER_UNTIL")`);
+    if (e.vehicle && c.window) errs.push(`${s}: grants ${g}, a store car, so it has no end date (owner, 2026-12-21)`);
   }
+  const numbered = c.grants.filter((g) => ents.get(g)?.serial === 'server');
+  if (numbered.length && c.serial !== true) errs.push(`${s}: grants ${numbered.join(', ')}, numbered by the server, so it must be numbered (serial: true) and limited`);
+  if (c.serial === true && !numbered.length) errs.push(`${s}: numbered, but grants nothing that carries a number (serial: 'server' in cosmetics.json)`);
 }
 for (const id of ents.keys()) if (!used.has(id)) errs.push(`entitlement ${id} is granted by no sku`);
 
@@ -140,6 +165,33 @@ for (const other of catalog.filter((c) => FOUNDER_SKUS_ALL.has(c.sku) && c.sku !
     const nx = x.name.toLowerCase(), ny = y.name.toLowerCase();
     if ((nx.includes(ny) || ny.includes(nx)) && !NAMES_APART.some(([p, q]) => (p === x.name && q === y.name) || (p === y.name && q === x.name))) errs.push(`${HYPER} and ${other.sku}: names blur: "${x.name}" and "${y.name}"`);
   }
+}
+// the 333 Founder Editions and the regular car beside them (owner, 2026-12-21)
+const regular = catalog.find((c) => c.sku === HYPER_REGULAR);
+if (!hyperSku || !regular) errs.push(`the store sells the OC Hypercar as ${HYPER} and ${HYPER_REGULAR}: ${!hyperSku ? HYPER : HYPER_REGULAR} is missing`);
+else {
+  const made = read('src/game/founder.ts').match(/export const FOUNDER_LIMIT = (\d+);/)?.[1];
+  if (Number(made) !== hyperSku.limit) errs.push(`src/game/founder.ts FOUNDER_LIMIT is ${made ?? 'missing'}, the catalog's limit ${hyperSku.limit}: the plaque would print the wrong run`);
+  if (regular.grants.join() !== 'car-oc-hyper') errs.push(`${HYPER_REGULAR}: grants the car alone (car-oc-hyper), not ${regular.grants.join(', ')}`);
+  if (!hyperSku.grants.includes('car-oc-hyper') || !hyperSku.grants.includes('plaque-founder-edition')) errs.push(`${HYPER}: grants the car and the numbered plaque`);
+  if (!(regular.price_cents < hyperSku.price_cents)) errs.push(`${HYPER_REGULAR} must cost less than ${HYPER}`);
+  for (const k of ['serial', 'limit', 'window', 'looks']) if (k in regular) errs.push(`${HYPER_REGULAR}: no ${k}: it is the unlimited one`);
+  for (const c of [hyperSku, regular]) {
+    if (!/free by driving: 400 active miles and a 4:00 Heat 5 chase, with no deadline/.test(c.description)) errs.push(`${c.sku}: the description names the free route (400 active miles and a 4:00 Heat 5 chase, no deadline)`);
+    const words = [c.name, c.line, c.description, ...(c.looks ?? []).map((l) => l.text)].join(' ');
+    const push = words.match(/\bhurry|\blast chance|\bdon't miss|\bselling fast|\bact now|\bwhile (it|they|supplies) lasts?|\bonly \d+ left|\blimited time|\bends soon/i);
+    if (push) errs.push(`${c.sku}: "${push[0]}" hurries the player (no pressure: the brief)`);
+    if (/20\d\d|\buntil [A-Z][a-z]+ \d/.test(words)) errs.push(`${c.sku}: a date in the card's words; neither has an end date`);
+  }
+}
+// the Ultra graphics mode (owner, 2026-12-21): one add-on sells it by itself, the Founder Edition includes it, nothing else
+// does; its words say what it is (looks only, Retro Low stays free), and its price is written in catalog.json alone
+const ultra = catalog.find((c) => c.sku === 'ultra-graphics'), withUltra = catalog.filter((c) => [...c.grants, ...(c.founder_grants ?? [])].includes('graphics-ultra')).map((c) => c.sku).sort();
+if (withUltra.join() !== [HYPER, 'ultra-graphics'].sort().join()) errs.push(`graphics-ultra comes with the ultra-graphics add-on and ${HYPER}, and nothing else, not ${withUltra.join(', ')}`);
+if (ultra) {
+  if (ultra.grants.join() !== 'graphics-ultra' || ultra.mode !== 'payment') errs.push('ultra-graphics: a one-time payment that grants graphics-ultra alone');
+  if (!/Looks only/.test(ultra.description) || !/Retro Low, which stays free/.test(ultra.description)) errs.push('ultra-graphics: the description says it is looks only and that Retro Low stays free');
+  if (hyperSku && !/Ultra graphics are included/.test(hyperSku.description)) errs.push(`${HYPER}: the description says Ultra graphics are included`);
 }
 // a car the store grants exists in the game before it is sold (CLAUDE.md: nothing is sold before it exists)
 const carsTs = read('src/game/cars.ts');
@@ -171,6 +223,8 @@ const garageStyles = new Set(wheelsBlock ? [...wheelsBlock[1].matchAll(/\bstyle:
 const styles = new Set(Object.keys(cosmetics.wheel_styles).filter((k) => k !== 'note'));
 const carOnly = new Set([...codeStyles].filter((st) => !styles.has(st)));
 for (const st of styles) if (!codeStyles.has(st)) errs.push(`wheel style ${st} is in cosmetics.json but not in the WheelStyle type in ${wheelTs ?? 'car-wheel.ts'}`);
+// (a prize car's own body draws its own wheels: the OC Vespera's in src/ultra/vespera.ts, `style: 'turbine'`; not for sale)
+for (const f of ['src/ultra/vespera.ts']) { const t = firstOf(f); if (t) for (const m of read(t).matchAll(/addWheel\([^\n]*?style: '([a-z]+)'/g)) factoryStyles.add(m[1]); }
 for (const st of carOnly) if (!factoryStyles.has(st) && !garageStyles.has(st)) errs.push(`wheel style ${st} is in ${wheelTs}, but the store doesn't list it (cosmetics.json wheel_styles), no car in ${shapeTs ?? 'car-shape.ts'} wears it and the garage's Wheels tab (cars.ts WHEELS) doesn't offer it`);
 for (const e of ents.values()) {
   if (e.type === 'wheels') {

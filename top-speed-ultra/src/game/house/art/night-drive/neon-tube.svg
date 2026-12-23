@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="nd-neon-tube-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A1240"/><stop offset="1" stop-color="#07091A"/></linearGradient>
+<linearGradient id="nd-neon-tube-lit" x2=".5" y2="1"><stop offset="0" stop-color="#5A3A9A"/><stop offset="1" stop-color="#2A1E5C"/></linearGradient>
+<path id="nd-neon-tube-p" d="M112 170H72q-18 0-18-18V64q0-18 18-18h96q18 0 18 18v88q0 18-18 18h-40"/></defs>
+<rect width="240" height="240" fill="url(#nd-neon-tube-bg)"/>
+<rect y="172" width="240" height="68" fill="#04050F" opacity=".3"/>
+<path d="M0 172.5h240" stroke="#5CF2FF" stroke-opacity=".18"/>
+<ellipse cx="120" cy="192" rx="90" ry="8" fill="#04050F" opacity=".35"/>
+<g stroke="#04050F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="36" y="28" width="168" height="160" rx="10" fill="#1E1848"/>
+<path d="M39 184V38q0-7 7-7h60" fill="none" stroke="#3A3180" stroke-width="3"/>
+<rect x="66" y="58" width="108" height="100" rx="8" fill="url(#nd-neon-tube-lit)"/>
+<use href="#nd-neon-tube-p" fill="none" stroke="#FF5CC8" stroke-opacity=".25" stroke-width="16"/>
+<use href="#nd-neon-tube-p" fill="none" stroke="#FF5CC8" stroke-width="6"/>
+<use href="#nd-neon-tube-p" fill="none" stroke="#FFC2EC" stroke-width="2"/>
+<path d="M112 166h5v8h-5zM123 166h5v8h-5z" fill="#9AA3C8"/>
+<path d="M66 70q0-12 12-12h20M174 146q0 12-12 12h-20" fill="none" stroke="#5CF2FF" stroke-width="4"/>
+<path d="M66 70q0-12 12-12h20M174 146q0 12-12 12h-20" fill="none" stroke="#D6FCFF" stroke-width="1.2"/>
+<path d="M90 42v8M150 42v8M90 166v8M150 166v8" stroke="#9AA3C8" stroke-width="3"/>
+<g fill="#9AA3C8"><circle cx="46" cy="38" r="3"/><circle cx="194" cy="38" r="3"/><circle cx="46" cy="178" r="3"/><circle cx="194" cy="178" r="3"/></g>
+</g>
+</svg>

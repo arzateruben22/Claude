@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="nd-midnight-neon-wall-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A1240"/><stop offset="1" stop-color="#07091A"/></linearGradient>
+<pattern id="nd-midnight-neon-wall-b" width="24" height="16" patternUnits="userSpaceOnUse"><path d="M0 .5h24M0 8.5h24M12 .5v8M.5 8.5v8" fill="none" stroke="#1C1546" stroke-width="1.5"/></pattern>
+<filter id="nd-midnight-neon-wall-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+<g id="nd-midnight-neon-wall-p"><path id="nd-midnight-neon-wall-m" d="M98 50a32 32 0 1 0 22 54a26 26 0 1 1-22-54z"/></g>
+<path id="nd-midnight-neon-wall-s" d="M46 158v-22h16v-16h16v24h14v-34h16v20h16v-28h18v32h14v-16h16v24h20"/>
+<path id="nd-midnight-neon-wall-t" d="M154 52l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM180 84l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM134 92l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></defs>
+<rect width="240" height="240" fill="url(#nd-midnight-neon-wall-bg)"/>
+<rect y="172" width="240" height="68" fill="#04050F" opacity=".3"/>
+<path d="M0 172.5h240" stroke="#5CF2FF" stroke-opacity=".18"/>
+<ellipse cx="120" cy="192" rx="100" ry="8" fill="#04050F" opacity=".35"/>
+<g stroke="#04050F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="28" y="28" width="184" height="160" rx="4" fill="#2A1E5C"/>
+<rect x="28" y="28" width="184" height="160" rx="4" fill="url(#nd-midnight-neon-wall-b)" stroke="none"/>
+<path d="M31 184V31h178" fill="none" stroke="#4A3C8E" stroke-width="3"/>
+<g fill="none" filter="url(#nd-midnight-neon-wall-glow)" stroke-width="9" opacity=".9">
+<use href="#nd-midnight-neon-wall-m" stroke="#FF5CC8"/>
+<use href="#nd-midnight-neon-wall-s" stroke="#5CF2FF"/>
+<use href="#nd-midnight-neon-wall-t" stroke="#5CF2FF"/>
+</g>
+<g fill="none">
+<use href="#nd-midnight-neon-wall-m" stroke="#FF5CC8" stroke-width="5"/>
+<use href="#nd-midnight-neon-wall-m" stroke="#FFC2EC" stroke-width="1.6"/>
+<use href="#nd-midnight-neon-wall-s" stroke="#5CF2FF" stroke-width="5"/>
+<use href="#nd-midnight-neon-wall-s" stroke="#D6FCFF" stroke-width="1.6"/>
+<use href="#nd-midnight-neon-wall-t" stroke="#5CF2FF" stroke-width="3.5"/>
+<use href="#nd-midnight-neon-wall-t" stroke="#D6FCFF" stroke-width="1"/>
+</g>
+<path d="M28 188h184" stroke-width="3"/>
+<path d="M36 188h8v4h-8zM196 188h8v4h-8z" fill="#1E1848"/>
+</g>
+</svg>
