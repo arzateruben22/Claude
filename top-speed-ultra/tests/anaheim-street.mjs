@@ -11,7 +11,7 @@
 //  3. The kit's cost at each frame (calls and triangles with and without it), against the brief's budget: Retro at most
 //     +8 calls and +15 % triangles; Ultra desktop at most +40 calls and +45 %. (2026-12-22: the heaviest of 24 frames with
 //     it against the heaviest of 24 without. The reflections are redrawn on some frames only, up to 36 calls, so one frame
-//     against one frame read anything from -21 to +47 on the same build; the kit's own share is 11 to 15.)
+//     against one frame read anything from -21 to +47 on the same build; the kit's own share is 14 to 17.)
 //  4. The mirror (Ultra): the blocks and the awnings are in it (MIRROR_LAYER); its target is the drawing buffer's
 //     width up to 1920 (desktop); Retro holds no mirror target.
 //  5. Reduced motion: the district's motion term is 0, and two pictures of the paused street 0.5 s of light clock

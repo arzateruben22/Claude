@@ -249,6 +249,8 @@ export class CabinStep {
     this.lastDriveTick = now;
     this.retire();
   }
+  /** the drive's last draw was sent in this very tick: a program read now would wait for all of it (the walk's warm-up skips one) */
+  drew(now: number) { return this.lastDriveTick === now; }
   /** Both loops get the same browser timestamp in one display tick. A
    * second full scene draw in that tick would replace the first before
    * presentation. Start the walk on the next tick in either callback order. */

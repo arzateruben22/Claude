@@ -1053,7 +1053,7 @@ async function main(page: Embed, options: MountOptions) {
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
-      warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       // the look this page will hand over (its rig's yaw, the camera's convention): the step turns toward it ahead
       embed.crossing.walkView(player.yaw + Math.PI);
       lastT = now;
