@@ -158,14 +158,16 @@ export function hedgeRun(b: Batch, ax: number, az: number, bx: number, bz: numbe
       const V0 = face.v0 + (face.v1 - face.v0) * vOff, V1 = face.v0 + (face.v1 - face.v0) * (vOff + vs);
       const s0 = shade(P[k][1], k, i), s1 = shade(P[k][1], k, i + 1), s2 = shade(P[k + 1][1], k + 1, i + 1), s3 = shade(P[k + 1][1], k + 1, i);
       const V: [V3, V3, number, number, number][] = [[p0, n0, s0, face.u0, V0], [p1, n1, s1, face.u1, V0], [p2, n2, s2, face.u1, V1], [p3, n3, s3, face.u0, V1]];
-      for (const j of [0, 1, 2, 0, 2, 3]) { const [p, nn, s, u, v] = V[j]; b.vert(p[0], p[1], p[2], nn[0], nn[1], nn[2], s, s, s, u, v); }
+      // (facing out: wound the other way, Ultra's occlusion pass, which draws front faces alone, saw the inside of the far
+      // wall through the near one and blacked the shoulders and the top out)
+      for (const j of [0, 2, 1, 0, 3, 2]) { const [p, nn, s, u, v] = V[j]; b.vert(p[0], p[1], p[2], nn[0], nn[1], nn[2], s, s, s, u, v); }
     }
   }
   // the clipped ends: the profile as a fan from its centre, facing out along the run
   for (const [i, f] of [[0, -1], [n, 1]] as [number, number][]) {
     const cx = ax + ux * i * dl, cz = az + uz * i * dl, c: V3 = [cx, y0 + h * 0.45, cz], nn: V3 = [ux * f, 0, uz * f];
-    for (let k = 0; k < P.length - 1; k++) {
-      const [p0] = at(i, k), [p1] = at(i, k + 1), uvA = (p: V3) => { const d = (p[0] - cx) * sx + (p[2] - cz) * sz; return [LEAF.hedge.u0 + (LEAF.hedge.u1 - LEAF.hedge.u0) * (0.5 + d / w), LEAF.hedge.v0 + (LEAF.hedge.v1 - LEAF.hedge.v0) * ((p[1] - y0) / h)]; };
+    for (let k = 0; k < P.length; k++) {                // (the last one closes the fan along the ground)
+      const [p0] = at(i, k), [p1] = at(i, (k + 1) % P.length), uvA = (p: V3) => { const d = (p[0] - cx) * sx + (p[2] - cz) * sz; return [LEAF.hedge.u0 + (LEAF.hedge.u1 - LEAF.hedge.u0) * (0.5 + d / w), LEAF.hedge.v0 + (LEAF.hedge.v1 - LEAF.hedge.v0) * ((p[1] - y0) / h)]; };
       const tri = f > 0 ? [c, p0, p1] : [c, p1, p0];
       for (const p of tri) { const [u, v] = uvA(p), s = 0.5 + 0.45 * ((p[1] - y0) / h); b.vert(p[0], p[1], p[2], nn[0], nn[1], nn[2], s, s, s, u, v); }
     }

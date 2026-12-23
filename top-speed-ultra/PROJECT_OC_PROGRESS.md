@@ -1,5 +1,25 @@
 # Project OC: progress log
 
+## 2026-12-23, 6:59 AM PT: shaded shop fronts by day, V&V's hedge and lot (branch claude/better-clothes-2026-12-22, NOT live)
+
+Code 34fa86670, on v104. Pictures: `control/gfx/day-shade-2026-12-23/` (Ultra is sold separately).
+
+- Kit.ts, by day, off Retro: black shop fronts take one of six paints, shop rooms are lit, dark neon panels are enamel in
+  their own colour, awnings let light through. Looked at by day on Lincoln, Ball, Brookhurst and Euclid. Harbor, Katella,
+  La Palma and Anaheim Blvd use the same code and were not looked at. No geometry or textures added.
+- V&V's hedge was wound inside out, so Ultra's corner shading drew it black. Fixed, and its ends closed. The pines beyond
+  the lot are still dark by day.
+- V&V's lot at night, every mode: the lamps light the asphalt's own grain, not a flat cream sheet. The door crossing is 1.01 to
+  1.24 times as bright as before (vv-court; the first version was 39 % dimmer and failed). Low draws one more texture, 1.3 MB.
+- One review, one repair. Not taken: a shop's paint could split between two pieces where a front lies on an 11 m line.
+- Pass: tsc, anaheim-neon --node, neon2, neon3, neon4, frontage, people, rows, vv-court walk, venue-batches, phone-budget (Low,
+  Ultra), anaheim-budget, overlap (219). All but vv-court and venue-batches ran one small V&V-only fix earlier.
+- Venue memory is the same as v104 in every row: V&V day 287.3 MB of 296, night and rain 280.9; Lot 57 239; studio 233. The
+  284.4 quoted before was the release before v104.
+- **Fails, and fails on v104 too:** getout-doors, Rossini GT, V&V, Ultra: picture change at the swap 10.1 out and 9.7 back
+  (v104: 9.9 and 9.5; limit 9). Limit untouched.
+- Not done: Disney Way and Chapman by day.
+
 ## 2026-12-23, 4:49 AM PT: v104 live on both links: getting in and out of the car, butterfly doors, the sign from the roof
 
 Code 0b9de9c13 (main 1798030137-f0d3, Vega & Vinnie's direct 1798030139-28ae).
