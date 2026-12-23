@@ -205,7 +205,7 @@ export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins 
 export const CORNER_PX = [112, 150, 196];
 const CITY_GLOW = new THREE.Color(0x46557e);
 // (Anaheim neon pass 2) the district's night haze: the fog the tiles fade into, the sky's low glow (Environment.cityGlow)
-const CITY_HAZE = new THREE.Color(0x141d47), SKY_DAY = new THREE.Color(0x2f6fc0), SKY_NIGHT = new THREE.Color(0x04060e);
+const CITY_HAZE = new THREE.Color(0x182b50), SKY_DAY = new THREE.Color(0x2f6fc0), SKY_NIGHT = new THREE.Color(0x04060e);
 const CAR_M = new THREE.Matrix4(), CAR_P = new THREE.Vector3(), CAR_D = new THREE.Vector3();
 const TWIST = 1.6;                  // rad/s: the most a contact turns your car (one hit's own limit, and now a rub's too)
 const FOV_KICK = 7;                 // a pickup's use: the field of view's kick, degrees (Game.abilityMoment)
@@ -4503,6 +4503,8 @@ export class Game {
       // in frame by frame and sprang back at each sky change)
       fog.near=lerp(this.env.openNear,Math.min(this.env.openNear,115),local);
       fog.far=lerp(this.env.openFar,Math.min(this.env.openFar,320),local);
+      // (neon pass 4) after dark the wet air closes in sooner: the far blocks go blue and the signs stand out of it
+      fog.near=lerp(fog.near,Math.min(fog.near,38),city*smoothstep(0.3,0.8,1-this.env.daylight));
       // (repair: + 0.12 was barely visible; the signs and tubes take a real halo in the district's wet air)
       if (this.bloom) { this.bloom.strength = this.bloomBase + 0.17 * city; this.bloom.threshold = lerp(this.preset().grade ? 0.85 : 0.92, 1.35, this.env.film?.k ?? 0); this.bloom.radius = 0.45 + 0.20 * city; }
       if (this.grade) this.grade.cityGrade.value = city;

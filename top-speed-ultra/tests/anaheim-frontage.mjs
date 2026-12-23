@@ -5,6 +5,8 @@
 //    never on a venue's road; every slot planned on a corridor or a street has its fronts clear of every building, of
 //    every driveway (3 m more than its mouth), of the parking aisles, 1.5 m off every paved width, 14 m off the venues;
 //  - the kinds this step adds stand where no driver coming out of a driveway looks: none within the mouth + 1.5 m;
+//  - nothing of it stands in the strip THE SCHEFLLER's name is read across, and from no lane of Orangewood within 420 m
+//    does a front or a lit block stand on the line to the big R;
 //  - what the wet street's mirror draws of a tile (Shine.shineOf): only upright faces above the ground, its arrays 20
 //    bytes a corner, and the busiest window fits the one preallocated buffer.
 import assert from 'node:assert/strict';
@@ -17,11 +19,12 @@ const result = await build({
     export {TILE} from './src/game/anaheim/StreetGraph';
     export {K, F_BLOCK} from './src/game/anaheim/Kit';
     export {pavedGap, inBuilding} from './src/game/anaheim/KitRules';
-    export {planFrontage, FRONT, DEEP} from './src/game/anaheim/Frontage';
+    export {planFrontage, signGround, FRONT, DEEP} from './src/game/anaheim/Frontage';
     export {drivewayAt} from './src/game/anaheim/Forecourts';
     export {shineOf, SHINE_CAP} from './src/game/anaheim/Shine';
     export {isVenueRoad} from './src/game/venue-names';
     export {venueNear} from './src/game/anaheim/TowerPlan';
+    export {R_SIGN, SIGN_VIEW, inSignView} from './src/onfoot/schefller/plan';
     export {CLAUDINA} from './src/game/anaheim/Claudina';`, resolveDir: process.cwd() },
   format: 'esm', platform: 'node', bundle: true, write: false, define: { 'import.meta.env': '{}' }, logLevel: 'silent',
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
@@ -31,6 +34,7 @@ const city = new N.District(), G = city.graph, mat = N.streetMaterial({ value: 0
 const ids = [...new Set([...G.cells.keys(), ...G.lots.keys()])];
 const NEW = [N.K.LED, N.K.BLOCK, N.K.GLASS], kinds = {}, faces = new Map(), fails = [];
 const fail = (m) => { if (fails.length < 20) fails.push(m); };
+const LOT = { x: -5100, z: -8350 }, solids = [];
 let slots = 0, near = Infinity, blockNear = Infinity, metres = 0, small = 0;
 const streets = new Set();
 for (const id of ids) {
@@ -58,6 +62,9 @@ for (const id of ids) {
     if (!NEW.includes(kind)) continue;
     kinds[kind] = (kinds[kind] ?? 0) + 1;
     const m = k.m.subarray(r * 16, r * 16 + 16);
+    if (N.signGround(m[12], m[14])) fail(`kind ${kind} on the big signs' ground at ${m[12].toFixed(1)}, ${m[14].toFixed(1)}`);
+    if (N.inSignView(m[12] - LOT.x, m[14] - LOT.z)) fail(`kind ${kind} in front of The Schefller's name`);
+    if (Math.hypot(m[12] - LOT.x - N.R_SIGN.x, m[14] - LOT.z - N.R_SIGN.z) < 460) solids.push(Array.from(m));
     for (const [a, b] of [[0, 0], [-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) {
       const x = m[12] + a * m[0] + b * m[8], z = m[14] + a * m[2] + b * m[10];
       const g = N.pavedGap(G, x, z); if (kind === N.K.BLOCK) blockNear = Math.min(blockNear, g);
@@ -70,6 +77,28 @@ for (const id of ids) {
   for (let q = 0; q < sh.n; q++) if (Math.max(sh.pos[q * 12 + 1], sh.pos[q * 12 + 4], sh.pos[q * 12 + 7], sh.pos[q * 12 + 10]) < 0.3) fail('the ground in the mirror\'s faces');
   faces.set(id, sh.n);
   mesh.geometry.dispose();
+}
+{ // the lines from Orangewood's lanes to the R (its foot, middle and top, both ends of the letter)
+  const t = N.R_SIGN.bearing * Math.PI / 180, seen = new Set(); let lines = 0, cut = 0;
+  const hit = (m, a, b) => {   // does the segment a-b meet the upright box m?
+    const w = Math.hypot(m[0], m[2]), d = Math.hypot(m[8], m[10]), loc = (p) => { const x = p[0] - m[12], z = p[2] - m[14]; return [(x * m[0] + z * m[2]) / w / w, (p[1] - m[13]) / m[5], (x * m[8] + z * m[10]) / d / d]; };
+    const A = loc(a), B = loc(b); let lo = 0, hi = 1;
+    for (let k = 0; k < 3; k++) { const v = B[k] - A[k]; if (Math.abs(v) < 1e-9) { if (Math.abs(A[k]) > 0.5) return false; continue; } const p = (-0.5 - A[k]) / v, q = (0.5 - A[k]) / v; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q)); }
+    return lo < hi;
+  };
+  for (const rs of G.cells.values()) for (const r of rs) {
+    if (seen.has(r) || !/Orangewood/.test(r.label)) continue; seen.add(r);
+    const p = r.path();
+    for (let s = 0; s <= p.len; s += 8) for (const o of [-r.width * 0.5, 0, r.width * 0.5]) {
+      const q = p.at(s, o); if (Math.hypot(q.x - LOT.x - N.R_SIGN.x, q.z - LOT.z - N.R_SIGN.z) > 420) continue;
+      for (const y of [9, 22, 38]) for (const u of [-17, 0, 17]) {
+        const to = [LOT.x + N.R_SIGN.x - Math.cos(t) * u, y, LOT.z + N.R_SIGN.z - Math.sin(t) * u]; lines++;
+        if (solids.some((m) => hit(m, [q.x, 1.6, q.z], to))) cut++;
+      }
+    }
+  }
+  console.log('lines from Orangewood to the big R', lines, 'cut by a front', cut, '| fronts within 460 m of it', solids.length);
+  assert(lines > 1000 && solids.length > 50, 'the R\'s surroundings were not looked at'); assert.equal(cut, 0, 'a front in front of the big R');
 }
 let most = 0;
 for (const id of ids) {
