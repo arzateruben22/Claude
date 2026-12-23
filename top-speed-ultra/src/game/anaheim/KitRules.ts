@@ -213,7 +213,7 @@ export function kitFace(b:Batch, g:StreetGraph, f:Face) {
   // wall at every storey that the reference's streets are full of. Our own coloured panels: no lettering, no brand.
   if (f.main && !f.house && f.height >= 7 && f.half >= 3 && hash % 4 !== 3) {   // (review repair: 3 faces in 4, was 1 in 2)
     const side = (hash >>> 11) & 1 ? 1 : -1, u = side * (f.half - 0.75), yaw = Math.atan2(f.nz, -f.nx);
-    const tubes = [0xff2bd6, 0x00e5ff, 0xffa733, 0x9a4dff, 0x5cf2d0, 0xff3044];
+    const tubes = [0xff2bd6, 0x00e5ff, 0xffa733, 0x9a4dff, 0x1cecb8, 0xff3044];
     const n = Math.min(4, Math.max(2, Math.floor((f.height - 4) / Math.max(2.6, f.step))));
     for (let k = 0; k < n; k++) {
       const y = 4.4 + k * Math.max(2.6, f.step), h = Math.min(2.1, Math.max(2.6, f.step) - 0.5);

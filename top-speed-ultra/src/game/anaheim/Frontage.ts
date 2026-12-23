@@ -29,7 +29,7 @@ const R0 = 0, R1 = 1, R2 = 2;
 const COURTS = courts as Record<number, number[][]>;
 export const FRONT = 5.0, DEEP = 3.0, STEP = 19, FIRST = 17;   // m from the road's edge line to the fronts, their depth
 const TILE_SIGNS = 50;   // (Neon.ts SIGN_CAP holds a window of 25 tiles; the busiest are Lincoln's and Harbor's)
-const TUBES = [0xff2bd6, 0x00e5ff, 0xffa733, 0x9a4dff, 0x5cf2d0, 0xff3044, 0x8fd8ff];
+const TUBES = [0xff2bd6, 0x00e5ff, 0xffa733, 0x9a4dff, 0x1cecb8, 0xff3044, 0x3fb6ff];
 const FABRIC = [0xd8573f, 0xe7a63b, 0x1f8a8a, 0x8e3b5c, 0x2f5d8c, 0x3c7d4a, 0xc9473a, 0x6a4c93];
 const BODY = [0x35505c, 0x7a3f36, 0xc9b795, 0x3f4650, 0x5d6b52, 0xb7683f, 0x2b3139];
 const WALLS = [0xc8b08c, 0x9c5a44, 0xb5673f, 0x7f907a, 0xdcd8cc, 0x5a6670, 0x3c4654, 0x8d7f92];
