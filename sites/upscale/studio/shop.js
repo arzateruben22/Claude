@@ -59,7 +59,7 @@ window.SHOP = {
     { id: "early-bird", group: "Early and after hours", name: "Early Bird 6AM Cut (Saturdays Only)", short: "Early Bird 6AM Cut", priceCents: 10000, minutes: 30, includes: ["Before/after hour haircut or Sunday appointment"],
       only: { days: [6], from: "06:00", to: "06:30", outside: true } },
     { id: "unit-consult", group: "Hair unit systems", name: "Free Hair Unit System Consultation", short: "Free Consultation", priceCents: 0, minutes: 20, includes: [], policy: { type: "none" } },
-    { id: "unit-install", group: "Hair unit systems", name: "Men's Hair Unit Installation Service", short: "Unit Installation", priceCents: 45000, minutes: 120, includes: [] },
+    { id: "unit-install", group: "Hair unit systems", name: "Men’s Hair Unit Installation Service", short: "Unit Installation", priceCents: 45000, minutes: 120, includes: [] },
     { id: "unit-reapply", group: "Hair unit systems", name: "Hair Unit Reapplication Service", short: "Unit Reapplication", priceCents: 12500, minutes: 90, includes: ["Maintain a fresh, secure, and natural look"] }
   ],
 
@@ -83,7 +83,7 @@ window.SHOP = {
     { id: "taper-lineup", look: "Low Taper", sides: ["Low", "Taper"], cut: [0.46, 0.43, 0.38, 0.47], finish: "Taper at the sideburn and nape, sponge texture on top, crisp line up.", tags: ["taper", "line-up"], options: ["full-service", "haircut"], shopTile: "full-service", focus: "45% 45%" },
     { id: "lineup-waves", look: "Line Up", sides: ["Line", "Up"], finish: "Hard corner at the temple and a crisp front hairline on a wave set.", tags: ["line-up", "waves"], options: ["line-up", "haircut"], focus: "50% 50%" },
     { id: "mullet-burst", look: "Burst Fade, Length Kept", sides: ["Burst", "Fade"], cut: [0.36, 0.37, 0.30, 0.43], finish: "Burst fade around the ear, curls left long on top and at the back.", tags: ["fade", "longer"], options: ["scissor", "haircut"], shopTile: "scissor", focus: "50% 40%" },
-    { id: "braids-fade", look: "Fade Around Braids", sides: ["Fade around", "Braids"], cut: [0.44, 0.43, 0.33, 0.42], finish: "Fade and line up cut clean around braids.", tags: ["fade", "line-up"], options: ["haircut"], note: "The menu doesn't list braiding. If you need the braids done too, say so in the note when you book.", focus: "45% 45%" },
+    { id: "braids-fade", look: "Fade Around Braids", sides: ["Fade around", "Braids"], cut: [0.44, 0.43, 0.33, 0.42], finish: "Fade and line up cut clean around braids.", tags: ["fade", "line-up"], options: ["haircut"], note: "The menu doesn’t list braiding. If you need the braids done too, say so in the note when you book.", focus: "45% 45%" },
     { id: "drop-fade", look: "Drop Fade", sides: ["Drop", "Fade"], cut: [0.43, 0.43, 0.40, 0.28], finish: "Fade that drops behind the ear, short even top, shape-up at the temple.", tags: ["fade", "line-up"], options: ["haircut", "kids"], focus: "55% 40%" },
     { id: "low-taper", look: "Taper + Beard", sides: ["Taper", "Beard"], cut: [0.35, 0.35, 0.31, 0.48], finish: "Soft taper, short even top, beard trimmed close to match.", tags: ["taper", "beard"], options: ["haircut-beard", "haircut"], focus: "50% 40%" }
   ],

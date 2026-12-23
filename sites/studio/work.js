@@ -75,7 +75,7 @@ window.STUDIO = {
       try: "Press a guard, then a time",
       built: ["Books with a $10 deposit", "Remembers the guard they had last time", "Gift cards and a first-visit code"],
       palette: ["#F8FAFB", "#BDE8FB", "#93D1FB", "#77B4FA", "#6D9BF6", "#0A1020"], type: ["M PLUS Rounded 1c"],
-      light: "#77B4FA", ground: "#F8FAFB", strip: 358, mid: 330, slice: 425, band: 300,
+      light: "#77B4FA", ground: "#F8FAFB", strip: 384, mid: 330, slice: 425, band: 300,
       pages: [["site", "work/fade-district/index.html"], ["client", "work/fade-district/account.html", "Open a sample client’s page"], ["owner", "work/fade-district/owner.html", "Check out the one in the chair"]] },
 
     { id: "studio", style: "Studio", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study", off: true, // not one of the three for its trade
@@ -125,7 +125,7 @@ window.STUDIO = {
       try: "Tap a number and pay ahead",
       built: ["The line, live, from the owner’s side", "Pay ahead and skip the pay lane", "All month plans", "Books of five and gift cards"],
       palette: ["#3FC9C0", "#14254F", "#FFF6E0", "#FFD23F"], type: ["Shrikhand", "Figtree"],
-      light: "#3FC9C0", ground: "#3FC9C0", strip: 226, mid: 236, slice: 548, band: 28,
+      light: "#3FC9C0", ground: "#3FC9C0", strip: 219, mid: 274, slice: 548, band: 28,
       pages: [["site", "work/lane-board/index.html"], ["client", "work/lane-board/account.html", "Open a sample member’s plan"], ["owner", "work/lane-board/owner.html", "Scan a code"]] },
 
     { id: "curbside", style: "Curbside", trade: "carcare", client: "MD Cleaning Solutions", short: "MD Cleaning", status: "preview",
@@ -185,7 +185,7 @@ window.STUDIO = {
       try: "Tap a price to order it",
       built: ["One table of prices is the menu and the order", "In English and Spanish", "Pickup now or at a set time"],
       palette: ["#C3D640", "#14301F", "#FBFAEE", "#B8321B"], type: ["Truculenta", "Chivo"],
-      light: "#C3D640", ground: "#C3D640", strip: 42, mid: 42, slice: 44, band: 45,
+      light: "#C3D640", ground: "#C3D640", strip: 44, mid: 42, slice: 44, band: 45,
       pages: [["site", "work/los-gueros/index.html"], ["client", "work/los-gueros/account.html", "Order first, then watch it here"], ["owner", "work/los-gueros/owner.html", "Start the next order"]] },
 
     { id: "cat-eye", style: "Cat Eye", trade: "spas", client: "Slow Magnet", short: "Slow Magnet", status: "sample",

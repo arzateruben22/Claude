@@ -133,7 +133,7 @@
     const N = SHEET.lamps.length, room = shop.room, wall = room.walls;
     const cut = function (x0, y0, x1, y1) { const a = seen(x0, y0, CUT), b = seen(x1, y1, CUT); return "a=max(a,rect(p," + v4([a[0], a[1], b[0], b[1]]) + ",px));"; };
     const holes = room.windows.concat([room.door]).map(function (one) { return cut(one.x, wall.y - room.deep, one.x + one.w, wall.y + 4); }).join("");
-    return "const int N=" + N + ";uniform sampler2D uRoom,uMore,uStuff;uniform float uLamp[N];uniform vec3 uSky,uSun,uTint;uniform float uHouse,uEv;" +
+    return "const int N=" + N + ";uniform sampler2D uRoom,uMore,uStuff;uniform float uLamp[N];uniform vec3 uSky,uSun,uTint;uniform float uHouse,uEv,uKnown;" +
       "const vec4 P[N]=vec4[N](" + SHEET.lamps.map(function (one) { return v4(one.at); }).join() + ");" +
       "const vec4 S[N]=vec4[N](" + SHEET.lamps.map(function (one) { return v4(one.uv); }).join() + ");" +
       "const vec4 F[N]=vec4[N](" + SHEET.lamps.map(function (one) { return v4(one.far); }).join() + ");" +
@@ -158,11 +158,11 @@
       "vec3 w=k*mix(vec3(1.,.52,.22),vec3(1.),smoothstep(0.,.75,k))*uTint;vec2 q=(p-P[i].xy)/P[i].zw;vec2 e=min(q,1.-q)*P[i].zw/16.;float s=smoothstep(0.,1.,min(e.x,e.y));" +
       "if(s<1.)c+=(1.-s)*w*lit(textureLod(uMore,F[i].xy+uv*F[i].zw,0.).rgb," + f(SHEET.s.far) + ");" +
       "if(s>0.)c+=s*w*lit(textureLod(uRoom,S[i].xy+q*S[i].zw,lod).rgb," + f(SHEET.s.lamp) + ");}" +
-      "if(uSun.z>0.){float z=stuff(p,1.).r*" + f(CUT) + ";vec2 g=vec2(180.,250.)+(p-vec2(180.,250.))*(" + f(EYE) + "-z)/" + f(EYE) + ";float deep=g.y-" + f(wall.y) + ",x=g.x-uSun.x*deep,h=z+uSun.y*deep,s=0.,b=.5+deep*.012;" +
+      "if(uSun.z*uKnown>0.){float z=stuff(p,1.).r*" + f(CUT) + ";vec2 g=vec2(180.,250.)+(p-vec2(180.,250.))*(" + f(EYE) + "-z)/" + f(EYE) + ";float deep=g.y-" + f(wall.y) + ",x=g.x-uSun.x*deep,h=z+uSun.y*deep,s=0.,b=.5+deep*.012;" +
       room.windows.map(function (one) { return "s+=smoothstep(-b,b,x-" + f(one.x + 1) + ")*smoothstep(-b,b," + f(one.x + one.w - 1) + "-x)*mix(.35,1.,smoothstep(.6+b*.4,.8+b,abs(x-" + f(one.x + one.w / 2) + ")));"; }).join("") +
       "s*=smoothstep(-b,b,h-" + f(GLASS[0]) + ")*smoothstep(-b,b," + f(GLASS[1]) + "-h);" +
       "if(s>.01&&deep>0.)for(int i=1;i<=18;i++){float k=float(i)*3.2;vec3 t=vec3(g.x-uSun.x*k,g.y-k,z+uSun.y*k);if(t.z>" + f(CUT) + "||t.y<" + f(wall.y) + ")break;s*=1.-smoothstep(1.,5.+k*.06,stuff(seen(t),1.).r*" + f(CUT) + "-t.z);}" +
-      "vec3 m=pow(stuff(p,0.).rgb,vec3(2.2));c+=m*s*uSun.z*mix(vec3(1.,.46,.18),vec3(1.,.80,.58),smoothstep(.10,.55,uSun.z*.3));}" +
+      "vec3 m=pow(stuff(p,0.).rgb,vec3(2.2));c+=m*s*uKnown*uSun.z*mix(vec3(1.,.46,.18),vec3(1.,.80,.58),smoothstep(.10,.55,uSun.z*.3));}" +
       "o=vec4(dither(film(c*exp2(uEv))),1.)*a;}";
   }
 
@@ -216,7 +216,7 @@
     if (!root.CoreKit || !root.CoreKit.gl || !document.createElement("canvas").getContext("webgl2")) still();
     else Promise.all([picture("img/room.webp"), picture("img/more.webp")]).then(function (both) {
       if (!canvas.isConnected) return;
-      surface = root.CoreKit.gl(canvas, { fragment: source(shop), mips: true, values: { uLamp: ids.map(function () { return 0; }), uSun: [0, 0, 0] }, pictures: { uRoom: both[0], uMore: both[1] } });
+      surface = root.CoreKit.gl(canvas, { fragment: source(shop), mips: true, values: { uLamp: ids.map(function () { return 0; }), uSun: [0, 0, 0], uKnown: 0 }, pictures: { uRoom: both[0], uMore: both[1] } });
       if (!surface) return still();
       place.classList.add("is-lit");
       const first = goal || want({ level: {}, at: null });
@@ -230,7 +230,10 @@
     function stuff() {                                   // what everything is made of and how high it is: only needed when the sun is in
       if (asked || !surface) return;
       asked = true;
-      picture("img/stuff.webp").then(function (img) { surface.picture("uStuff", img); }, function () {});
+      picture("img/stuff.webp").then(function (img) {    // no sun before it is here: without it the shader has no floor to lay the light on
+        surface.picture("uStuff", img);
+        surface.to({ uKnown: 1 }, 400);
+      }, function () {});
     }
 
     let last = null;

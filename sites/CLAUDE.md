@@ -62,7 +62,7 @@ Open the real pages in Chromium with Playwright, and fix what you find:
 
 `studio/` is what the owner shows people. `studio/work.js` lists every style, and both pages read from it. Build with `bash sites/studio/build.sh`, which stops if any page is missing `noindex`, then serve `sites/studio/dist` and check `index.html` and `viewer.html`. To add a site, follow "Add a new site" in `studio/README.md`.
 
-For a link the owner can open on their phone, make a private artifact from `dist/` if you have the artifact tools. An artifact belongs to the Claude account that made it, so if you can't update an earlier one, make a new one.
+For a link the owner can open on their phone, run `node sites/studio/tools/pack.mjs` after the build and make a private artifact from `sites/studio/dist-link/` if you have the artifact tools. One artifact holds at most 512 files, and `dist/` has more. An artifact belongs to the Claude account that made it, so if you can't update an earlier one, make a new one.
 
 ## What's open (December 22, 2026)
 
