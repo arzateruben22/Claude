@@ -381,8 +381,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   }, [fade]);
   const setExitRoad = useCallback((r: string | null) => { if (r !== roadNow.current) { fade(); roadNow.current = r; } setExitRoadState(r); }, [fade]);
   // the start picker's open part, and how far it was scrolled, while its exit list (or the activities) is up
-  const startPart = useRef<StartPart | null>(null), startY = useRef(0);
-  const leaveExits = () => { scrollTo.current = startY.current; setExitRoad(null); };
+  const startPart = useRef<StartPart | null>(null), startY = useRef(0), backTo = useRef('');
+  const leaveExits = () => { backTo.current = exitRoad ?? ''; scrollTo.current = startY.current; setExitRoad(null); };
   const [wardrobeFrom, setWardrobeFrom] = useState<{panel:Panel; item:Outfit} | null>(null);
   useEffect(() => watchUltraPreview(item => {
     if (!isOutfit(item)) return;
@@ -599,8 +599,14 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   useLayoutEffect(() => {
     if (!switched.current) return;
     switched.current = false;
-    if (sheetScroll.current) sheetScroll.current.scrollTop = scrollTo.current;
+    const box = sheetScroll.current;
+    if (box) box.scrollTop = scrollTo.current;
     scrollTo.current = 0;
+    // an exit list opens with the chosen exit in the middle; back from one, the focus is on the button that opened it
+    const lit = box?.querySelector('[data-exit][aria-current]'), from = backTo.current && box?.querySelector<HTMLElement>(`[data-exits="${backTo.current}"]`);
+    backTo.current = '';
+    if (box && lit) { const r = lit.getBoundingClientRect(), b = box.getBoundingClientRect(); box.scrollTop += r.top + r.height / 2 - b.top - box.clientHeight / 2; }
+    if (from) { from.focus({ preventScroll: true }); return; }
     const a = document.activeElement;
     if (!a || a === document.body) sheetBody.current?.focus({ preventScroll: true });
   }, [view]);

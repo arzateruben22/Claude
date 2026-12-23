@@ -23,6 +23,10 @@ Realistic hands are for Chad and Luna only.
 BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
+## Start list and Go to, organized: tested, ready to merge · December 23, 2026 · `claude/race-start-2026-12-23`
+
+The owner's words and picture: `owner-refs/images/race-start-2026-12-23/`. Results: top of `PROJECT_OC_PROGRESS.md`. Left: join, build, a look on an iPhone.
+
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 
 Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. The OC Hypercar's two render checks are fixed on the same branch.

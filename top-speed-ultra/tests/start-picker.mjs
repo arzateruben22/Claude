@@ -44,6 +44,10 @@ const audit = (page) => page.evaluate(() => {
     const bg = layers.reverse().reduce((b, a) => over(a, b), [3, 3, 8]), a = lum(over(rgb(s.color), bg)), c = lum(bg), k = (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05);
     if (k < 4.5) bad.push(`${k.toFixed(1)}:1 "${t}"`);
   }
+  // Go to's Back is whole at the top of the scroll as well as at its end (below)
+  if (panel.querySelector(':scope > .sp-goto') && !panel.closest('.sheet-scroll')) for (const b of panel.querySelectorAll(':scope > .row .btn')) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight - 12) bad.push(`"${b.textContent}" ends at ${Math.round(r.bottom)} of ${innerHeight} before any scroll`); }
+  // a direction's words stay 6 px off the line before its exit button
+  for (const b of panel.querySelectorAll('.sp-exit')) { const x = b.getBoundingClientRect().left; for (const t of b.previousElementSibling.querySelectorAll('b, small')) { if (!t.checkVisibility()) continue; const g = document.createRange(); g.selectNodeContents(t); const r = g.getBoundingClientRect(); if (r.right > x - 5.5) bad.push(`"${t.textContent}" is ${(x - r.right).toFixed(1)} px from the line`); } }
   for (const e of panel.querySelectorAll('button')) { const r = e.getBoundingClientRect(); if (r.width < 43.5 || r.height < 43.5) bad.push(`${Math.round(r.width)}x${Math.round(r.height)} "${e.getAttribute('aria-label') ?? e.textContent}"`); if (!(e.getAttribute('aria-label') ?? e.textContent).trim()) bad.push('a button with no name'); }
   // the shields stand in one column
   const mid = [...panel.querySelectorAll('.sp-road > .shield')].map((e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; });
@@ -137,6 +141,40 @@ try {
     const seen = []; for (const k of ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'End', 'Home']) { await page.keyboard.press(k); seen.push(await page.evaluate(() => { const a = document.activeElement; return a.getAttribute('aria-selected') === 'true' ? a.dataset.part : 'lost'; })); }
     same(seen, ['places', 'streets', 'places', 'freeways', 'places'], 'arrows'); same(await page.locator('.sp-tabs [tabindex="0"]').count(), 1, 'tab stops');
     await tap('[data-activities]'); await page.waitForSelector('.activity-list'); await tap('.back'); await page.waitForSelector('.sp-tabs [data-part="places"][aria-selected="true"]'); await tap('.back');
+  });
+  await check('changing part keeps the switch under the finger, scrolled or not', async () => {
+    const seen = [];
+    for (const [w, h] of SIZES) {
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150);
+      for (const y of [0, 60, 1e6]) for (const p of ['places', 'streets']) {
+        await set({ start: 'I-405 North', exit: '' }); await open(); await part('freeways');
+        await page.evaluate((y) => { document.querySelector('.sheet-scroll').scrollTop = y; }, y); await page.waitForTimeout(60);
+        const look = () => page.evaluate(() => { const t = document.querySelector('.sp-tabs').getBoundingClientRect(), l = document.querySelector('.sp-panel').getBoundingClientRect(); return { y: t.top, gap: l.top - t.bottom, scroll: document.querySelector('.sheet-scroll').scrollTop }; });
+        const a = await look(); await part(p); await page.waitForTimeout(60); const b = await look(); await part('freeways'); const c = await look();
+        for (const q of [b, c]) { expect(Math.abs(q.y - a.y) < 1.5, `${w}x${h}, scrolled ${Math.round(a.scroll)}, ${p}: the switch went from ${a.y} to ${q.y}`); expect(q.gap > 10 && q.gap < 14 || a.gap < 14 && q.gap === a.gap, `${w}x${h} ${p}: the list is ${q.gap} from the switch`); }
+        if (y === 1e6 && p === 'places') seen.push(`${w}: ${Math.round(a.scroll)} to ${Math.round(b.scroll)}`);
+        await tap('.back');
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 844 }); return seen.join(', ');
+  });
+  await check('an exit list opens on the chosen exit, its way back in view, and Escape returns to the same button and scroll', async () => {
+    const last = await page.evaluate(() => window.__game.exitsFor('I-5 North').at(-2).key), seen = [];
+    for (const [w, h] of SIZES) {
+      await page.setViewportSize({ width: w, height: h }); await set({ exit: last }); await open(); await page.waitForTimeout(150);
+      await page.locator('[data-exits="I-5 North"]').focus(); const y0 = await page.evaluate(() => document.querySelector('.sheet-scroll').scrollTop);
+      await page.keyboard.press('Enter'); await page.waitForSelector('[data-exit]'); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => { const e = document.querySelector('[data-exit][aria-current]').getBoundingClientRect(), b = document.querySelector('.back'), q = b.getBoundingClientRect(), hit = (x, y, el) => el.contains(document.elementFromPoint(x, y)); return { y: e.top, seen: hit(e.left + 40, e.top + e.height / 2, document.querySelector('[data-exit][aria-current]')), back: hit(q.left + q.width / 2, q.top + q.height / 2, b) }; });
+      expect(r.seen && r.back, `${w}x${h}: ${JSON.stringify(r)}`); seen.push(`${w}: ${Math.round(r.y)}`);
+      if (w === 390) await shot('start-exits-chosen-390');
+      await page.keyboard.press('Escape'); await page.waitForSelector('.sp-tabs');
+      same(await page.evaluate(() => [document.activeElement?.dataset.exits, document.querySelector('.sheet-scroll').scrollTop]), ['I-5 North', y0], `${w}x${h}: focus and scroll`); await tap('.back');
+    }
+    await set({ exit: '' }); await page.setViewportSize({ width: 390, height: 844 }); return seen.join(', ');
+  });
+  await check('the line at the top reads as a sentence for every street', async () => {
+    const seen = []; for (const s of STREETS) { await set({ start: s, exit: '' }); await open(); seen.push(await page.locator('.sp-now b').innerText()); await tap('.back'); }
+    same(seen, ['Platinum Triangle, northbound, State College · stadium district', 'Harbor Blvd, northbound, resort district', 'La Palma Ave, eastbound, north Anaheim', 'Euclid St, northbound, west side', 'Brookhurst St, southbound, west side'], 'lines');
   });
   for (const p of ['places', 'streets', 'freeways']) await check(`${p}: fits`, async () => {
     await set({ start: p === 'places' ? PLACES[1] : p === 'streets' ? STREETS[1] : 'I-405 North', exit: '' });

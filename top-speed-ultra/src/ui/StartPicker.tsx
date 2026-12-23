@@ -41,6 +41,8 @@ function Shield({ road }: { road: string }) {
 }
 const roadOf = (label: string) => label.slice(0, label.lastIndexOf(' '));
 const wayOf = (label: string) => label.slice(label.lastIndexOf(' ') + 1);
+// an area inside a sentence: "resort district", but "State College" and "north Anaheim" as they are
+const midLine = (s: string) => /^State College/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
 const said = (label: string) => label.replace(/^(I|CA)-/, '');
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -96,10 +98,17 @@ export function StartPicker({ free, mains, start, exit, part: asked, onPart, onS
   const place = PLACES.some((s) => s.label === start.label), street = STREETS.find((s) => s.label === start.label);
   const holds: StartPart = exit || !free ? 'freeways' : place ? 'places' : street ? 'streets' : 'freeways';
   const [part, setPart] = useState<StartPart>(asked && parts.includes(asked) ? asked : holds);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null), [fill, setFill] = useState(0);
   const show = (p: StartPart) => {
     setPart(p); onPart(p);
-    const s = root.current?.closest('.sheet-scroll'); if (s) s.scrollTop = 0;      // a new list starts at its top
+    // The switch stays under the finger. Stuck to the top, only the list goes back, to its first row right under the switch;
+    // else the scroll stays. A shorter list is given the height that holds it there.
+    const s = root.current?.closest('.sheet-scroll, .overlay'), tabs = root.current?.querySelector('.sp-tabs'), panel = root.current?.querySelector('.sp-panel');
+    if (!s || !tabs || !panel) return;
+    const top = s.getBoundingClientRect().top, r = panel.getBoundingClientRect(), y = s.scrollTop, past = Math.max(0, tabs.getBoundingClientRect().bottom + 12 - r.top);
+    const below = s.scrollHeight - (r.bottom - top + y), to = y - past;
+    setFill(to > 0 ? Math.max(0, Math.ceil(s.clientHeight - (r.top + past - top) - below)) : 0);
+    s.scrollTop = to;
   };
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
     const at = parts.indexOf(part), n = parts.length;
@@ -110,13 +119,13 @@ export function StartPicker({ free, mains, start, exit, part: asked, onPart, onS
   };
   const isOn = (label: string) => !exit && start.label === label;
   const road = exit ? exit.road : /^(I|CA)-/.test(start.label) ? start.label : '';
-  const [bold, rest] = road ? [wayOf(road), exit ? `${exit.text} exit` : start.blurb] : [nameOf(start.label), street ? `${street.way}bound, ${street.area}` : start.blurb.charAt(0).toLowerCase() + start.blurb.slice(1)];
+  const [bold, rest] = road ? [wayOf(road), exit ? `${exit.text} exit` : start.blurb] : [nameOf(start.label), street ? `${street.way.toLowerCase()}bound, ${midLine(street.area)}` : start.blurb.charAt(0).toLowerCase() + start.blurb.slice(1)];
 
   const way = (label: string) => {
     const quick = STARTS.find((s) => s.label === label), byExit = exit?.road === label, on = byExit || isOn(label);
     const line = byExit ? `${exit!.text} exit` : quick ? quick.blurb.split(', ').pop()! : 'Pick an exit';
     const text = <><span className="sp-way">{on ? <Check /> : <Icon name="arrow" turn={TURN[wayOf(label)]} />}<b>{wayOf(label)}</b></span>
-      {quick && !byExit ? <><small className="sp-short">{cap(line)}</small><small className="sp-long">{quick.blurb}</small></> : <small className="sp-line">{line}</small>}</>;
+      {quick && !byExit ? <><small className="sp-short">{cap(line).replace(/^(Toward|Through) /, '$1\n')}</small><small className="sp-long">{quick.blurb}</small></> : <small className="sp-line">{line}</small>}</>;
     return quick ? (
       <div key={label} className={'sp-dir' + (on ? ' on' : '')}>
         <button type="button" className="sp-pick" data-start={label} aria-current={on || undefined} aria-label={`${said(label)}, ${byExit ? `now at ${line}. Start from ${quick.blurb}` : quick.blurb}`} onClick={() => onStart(label)}>{text}</button>
@@ -139,7 +148,7 @@ export function StartPicker({ free, mains, start, exit, part: asked, onPart, onS
           <button key={p} type="button" role="tab" id={`sp-tab-${p}`} data-part={p} aria-selected={part === p} aria-controls="sp-panel" tabIndex={part === p ? 0 : -1} onClick={() => show(p)}><Icon name={PART[p][1]} />{PART[p][0]}</button>
         ))}
       </div>
-      <div className="sp-panel" role="tabpanel" id="sp-panel" aria-labelledby={`sp-tab-${part}`} key={part}>
+      <div className="sp-panel" role="tabpanel" id="sp-panel" aria-labelledby={`sp-tab-${part}`} key={part} style={fill ? { minHeight: fill } : undefined}>
         {part === 'places' && <>
           <div className="sp-places">
             {PLACES.map((s) => <PlaceCard key={s.label} name={nameOf(s.label)} line={s.blurb} icon={PLACE_ICON[nameOf(s.label)]} badge={nameOf(s.label) === STUDIO_NAME ? 'Home' : undefined} on={isOn(s.label)} data-start={s.label} onClick={() => onStart(s.label)} />)}
