@@ -274,10 +274,12 @@ const BLOCK_DETAIL = `
         // the pane by day: the sky down to the roofs over the way, more of it at a glance; the low sun set on fire in it
         vec3 rf = reflect(ry, N); float fr = 0.12 + 0.88 * pow(1. - clamp(ra.z, 0., 1.), 4.);
         vec3 sky_ = mix(vec3(0.10, 0.11, 0.12), mix(urbanSky, urbanSky * vec3(0.42, 0.60, 0.95), clamp(rf.y * 1.6, 0., 1.)), smoothstep(-0.02, 0.10, rf.y + 0.10 * (k - 0.5)));
+        // (each building's own glass: blue-green, bronze, violet-blue or clear)
+        float gt = kHash(seed + 21.); sky_ *= gt < 0.3 ? vec3(0.55, 1.12, 1.12) : gt < 0.55 ? vec3(1.25, 0.88, 0.55) : gt < 0.75 ? vec3(0.72, 0.80, 1.35) : vec3(1.);
         float sunK = pow(max(dot(rf, normalize(vKitSun)), 0.), 24.) * step(0.01, vKitSun.y);
         float dayK = 1. - urbanNight;
         win = mix(vec3(0.02, 0.028, 0.034) + room * 0.16 * dayK, vec3(0.05), bars);
-        winGlow = (1. - bars) * (room * on * (0.35 + 0.65 * k2) * mix(0.10, 1.05, max(urbanNight, 0.7 * urbanDusk)) + dayK * (sky_ * fr * 1.5 * mix(1., 0.6, urbanDusk) + vec3(1., 0.55, 0.22) * sunK * 0.95) + urbanNight * fr * vec3(0.03, 0.05, 0.09));
+        winGlow = (1. - bars) * (room * on * (0.35 + 0.65 * k2) * mix(0.10, 1.05, max(urbanNight, 0.7 * urbanDusk)) + dayK * (sky_ * (fr + 0.10) * 1.7 * mix(1., 0.6, urbanDusk) + vec3(1., 0.55, 0.22) * sunK * 0.95) + urbanNight * fr * vec3(0.03, 0.05, 0.09));
       }
     }
     diffuseColor.rgb = mix(wall, win, open_);
@@ -331,6 +333,10 @@ const BLOCK_DETAIL = `
   // (pass 4, step 4) at sunset the signs and shops are on already: the sky is still light, so the night alone left them grey
   float lampK = max(kNight, 0.62 * urbanDusk);
   vec3 kGlow = kitGlow + glowC * glowK * emitK * mix(0.12, 1.35, lampK);
+  // by day the sky and the sunlit street fill the shaded faces (flat black before), and the shops' own light shows in them
+  float dayF = (1. - smoothstep(0.05, 0.5, kNight)) * (1. - 0.45 * urbanDusk);
+  if (kind < 24.5 || kind > 25.5) kGlow += dayF * diffuseColor.rgb * (urbanSky * (0.20 + 0.10 * N.y) + vec3(0.13, 0.11, 0.085) * (0.6 - 0.4 * N.y)) * 0.85;
+  if (kind > 20.5 && kind < 21.5) kGlow += dayF * glowC * glowK * 0.22;
   // and the last sun lies warm along the faces turned to it, full above the first storey, the street itself in shade
   float sunset = urbanDusk * (1. - smoothstep(0.12, 0.5, kNight)) * smoothstep(-0.06, 0.02, vKitSun.y);
   vec2 sunH = normalize(vKitSun.xz + 1e-5); float warmK = max(0., dot(N.xz, sunH));
