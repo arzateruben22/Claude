@@ -1,6 +1,6 @@
 # Project OC: progress log
 
-## The Golden Ribbon: Pursuit's loop track · 2026-12-23 PT · local branch `claude/pursuit-loop-tmp`, not merged, not live
+## The Golden Ribbon: Pursuit's loop track · 2026-12-23 PT · `claude/pursuit-loop-2026-12-23`
 
 **In it:** `src/game/pursuit/loop/` (numbers in `loop-table.ts`, nothing in `pursuit/table.ts`): once Heat 5 has been held a minute, about one run in 25 of those meets a ribbon of gold that peels up
 from the freeway; climb, loop, corkscrew, spiral round a tower of light, a flight in slow motion, the dive back into the same lane, 32 to 37 s. 40 gems a full ride by the wallet's own rule, one a day.
@@ -22,7 +22,10 @@ hits yours from behind just then: 4 of 150 tries, the same on v103 without the r
   rules, server and migration unchanged. A browser without locks waits ten minutes instead; a page that comes back later than that still gets the rest as cash.
 **Set-ups changed in the tests:** the pay part's stand-in browser has real locks (held by a page, `ifAvailable`); its "another tab wrote it" case now expects the full forty, and the old expectation is kept for a browser without
 locks; `headless-game.mjs` takes `reduced`.
-**Results** (code fdbb9c0b0): pursuit-loop whole (200 rides, 1 in 25.8, pay 30, rules 34, the view from the seat, nothing made a frame), transitions, regression pursuit 21/21. One step earlier (e06f10711; since then only one small function was
+**Results on the build that goes in** (3bf491047, joined with v107's game code 708101b75; 18,136,825 bytes as one file; everything after it is logs): all passed. pursuit-loop whole, transitions, memory over ten rides level in both looks
+(no new program of the ribbon's), pursuit-gems, pursuit-crazier 55, pursuit-autopilot (2,000 rides, 0 bad), ground-show 22, anaheim-pursuit, phone-budget both looks without page errors, regression boot 27/27, pursuit 21/21, survival 8/8,
+economy 9/9, abilities 25/25, modes 28/28, phone 52/52. Two of phone's come and go (below); both passed here.
+**Results one round earlier** (code fdbb9c0b0): pursuit-loop whole (200 rides, 1 in 25.8, pay 30, rules 34, the view from the seat, nothing made a frame), transitions, regression pursuit 21/21. One step earlier (e06f10711; since then only one small function was
 moved, same numbers): pursuit-gems 24, pursuit-crazier 55, pursuit-autopilot, ground-show 22, phone-budget both looks, anaheim-pursuit, regression boot 27/27, survival 8/8, economy 9/9, abilities 25/25, modes 28/28, phone 50/52. Pursuit
 without a ribbon: 600 runs byte for byte as v105. The two on phone: the menu's cars with no canvas memory (0.143, known), and "handbrake on BRAKE" (a drift starts under the brake alone in its Free Drive): by itself it failed
 1 of 4 tries here and 3 of 4 on v105 without the ribbon.
