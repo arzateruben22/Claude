@@ -478,7 +478,12 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   const door = addCarDoor(g, car, doors ?? carDoorKind(car), quality);
   if (card) {
     // (Low: its leather in its plain colour. The toon look steps a grain texture into dark speckles; the drive's is smooth)
-    if (low) for (const o of card.children) { const m = o as THREE.Mesh, s = m.material as THREE.MeshStandardMaterial; if (s.map && s.metalness < 0.5) { const c = s.clone(); c.map = null; m.material = c; } }
+    // (the card is lent once a visit and hung again on a rebuilt car: it starts from the cockpit's own materials each time)
+    const own = (g.userData.own ??= []) as THREE.Material[];
+    for (const o of card.children) {
+      const m = o as THREE.Mesh, s = (m.userData.lent ??= m.material) as THREE.MeshStandardMaterial; m.material = s;
+      if (low && s.map && s.metalness < 0.5) { const c = s.clone(); c.map = null; m.material = c; own.push(c); }
+    }
     // (the cockpit's own materials, lent: named with the car's, so a rebuild of the parked car never lets them go)
     card.children.forEach((o, i) => { (g.userData.materials as Record<string, THREE.Material>)['card' + i] = (o as THREE.Mesh).material as THREE.Material; });
     door?.wear?.(card);

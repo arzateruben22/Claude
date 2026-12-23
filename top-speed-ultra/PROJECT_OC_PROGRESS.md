@@ -1,5 +1,157 @@
 # Project OC: progress log
 
+## 2026-12-23, 10:46 AM PT: v107 LIVE (murals by day, V&V trunks and pines, the rooftop pool)
+
+Code 708101b75. Main 1798051574-b1f8, V&V 1798051576-1f75; the hosted game.js and parts.js match the tested files.
+
+- Found while looking at the roof for the `tube()` fix: The Schefller's pools were solid black on Ultra by day (and dimmed at night),
+  also in v106. GTAO's normal pass drew the water, which has no normals; `lot57/look.ts` now leaves any mesh without normals out of
+  that pass. Low and HD have no such pass and were right. Pictures: `control/onfoot/roof-pool-2026-12-23/`.
+- The roof's palms and the house looked at on Ultra: right.
+- Final build: regression 48/48 (boot, venues) and 57/57 (store, cops-robbers, pursuit), transitions, anaheim-neon, venue-memory
+  lot57, vv-title, both three-file pages, schefller deck on Ultra (23.1 of 25 MB more on the GPU, all given back): pass.
+- getout-doors GT Ultra FAILED once on that build at V&V (277 ms of script in a tick, limit 250) with two other heavy lanes running;
+  alone it passed twice (176 and 185 ms), and it had passed on the build before.
+- On the build before the pool fix only: getout-doors Rovente (rossini-scarlatta), cabin-neon, anaheim-frontage, venue-memory stoppage, house-walk,
+  house-journey, schefller-roof, schefller-budget: pass.
+- Not run: the full suite; a real iPhone.
+
+## 2026-12-23, 9:17 AM PT: murals by day, V&V's trunks and pines (branch claude/better-clothes-2026-12-22, NOT live)
+
+Code f9d383d59, joined with v105 and the door fix at bd46ba6e1, where the tests ran. Pictures:
+`control/gfx/day-murals-2026-12-23/` (Ultra is sold separately).
+
+- Chapman, Anaheim Way, Gene Autry and the walled streets, by day, off Retro (Kit.ts): blank end walls of stalls and shops get brick,
+  a painted foot, and a mural or barred windows; none behind a shop window. Shader only: no triangles, textures or draws added.
+- Harbor, Katella, La Palma and Anaheim Blvd looked at by day, three places each: they hold up; the one thing off was the black
+  posts of the gates over the road, now painted steel (Cyber.ts; every mode and hour).
+- Disney Way is not a street you can drive in the game (only a name in the map data and on freeway signs), so nothing was done.
+- V&V: `tube()` in lot57/geom.ts was wound inside out. Palm trunks, poles and pipes there drew near black. Fixed for every place
+  that uses it (V&V, Lot 57, the Schefller's roof, the house). Pines greener. The house clock got a face and Lot 57's bins got hubs,
+  since a tube is open at its ends; those two and the Schefller's roof were not looked at in pictures.
+- One review (4 defects, 1 minor), one repair, all taken.
+- Pass on the joined build: tsc, anaheim-neon --node, neon2, neon3, neon4, frontage, people, rows, vv-court walk, venue-batches,
+  getout-doors Rossini GT on Ultra at both venues (swap 6.6 and 6.4; V&V 8.5 and 8.1, limit 9), anaheim-budget, overlap (219).
+- Venue memory unchanged in every row: V&V day 287.3 MB of 296, night and rain 280.9; Lot 57 239; studio 233.
+- Not run: the full suite, a real iPhone.
+
+## 2026-12-23, 8:47 AM PT: v106 live on both links: smoother out of and into the car
+
+Code f4d86cb90 (main 1798044428-caab, Vega & Vinnie's direct 1798044430-6c91): `claude/doors-polish-2026-12-23` (3549e4b85) joined
+with v105; its own entry holds the details.
+
+- Release build, all pass: boot + venues 48/48, pursuit + store + cops-robbers 57/57; getout-doors for the Rovente, OC Hypercar and
+  Rossini GT at both venues, the GT on Ultra at V&V (8.5 and 8.1, limit 9), the Rovente with a neighbour and from the chase
+  camera; getout-abort, door-card, cabin-step, foot-ground, venue-memory at both venues, transitions, cabin-neon, vv-title, both
+  three-file pages open.
+- Still visible at the swap: the top of the picture changes (11 to 15 there; reported, not judged), the GT on Ultra at V&V most.
+- Open: the door card at Diamond Boulevard after Low to HD or Ultra on foot; a nearly shut door in a 0.4 m bay.
+- Not run: the full suite, a real iPhone. menu-layers last ran on v105 (no menu code changed since).
+
+## 2026-12-23, 7:47 AM PT: v105 live on both links: neon in the cabin and on the side streets, shop fronts by day
+
+Code bf8a84e05 (main 1798040818-fda2, Vega & Vinnie's direct 1798040820-34e2). Two branches joined, no conflicts:
+`claude/neon-pass5-2026-12-23` (0e93cea9) and `claude/better-clothes-2026-12-22` (1688f4e35); their own entries hold the details.
+
+- Release build, all pass: boot + venues 48/48, pursuit + store + cops-robbers 57/57, anaheim-neon (whole), cabin-neon,
+  anaheim-frontage, transitions, venue-memory at V&V (3 trips), getout-doors Rovente, getout-abort, menu-layers at both sizes,
+  vv-title, both three-file pages open.
+- Known: getout-doors with the Rossini GT at V&V on Ultra changes the picture by 10.1 and 9.7 against 9 (v104 9.9 and 9.5);
+  anaheim-street's wall-edge ratio, as before the neon. Reported by the Pursuit chat, unproven cause: about 40 shader programs
+  are made while driving an ordinary Pursuit run on Ultra (a possible stutter); that chat has the job.
+- Triangles are nearly used up: Retro +14.8 of 15 %, Ultra +43.7 of 45 %. V&V by day 286 to 287 of 296 MB.
+- Not run: the full suite, a real iPhone.
+
+## 2026-12-23, 6:59 AM PT: shaded shop fronts by day, V&V's hedge and lot (branch claude/better-clothes-2026-12-22, NOT live)
+
+Code 34fa86670, on v104. Pictures: `control/gfx/day-shade-2026-12-23/` (Ultra is sold separately).
+
+- Kit.ts, by day, off Retro: black shop fronts take one of six paints, shop rooms are lit, dark neon panels are enamel in
+  their own colour, awnings let light through. Looked at by day on Lincoln, Ball, Brookhurst and Euclid. Harbor, Katella,
+  La Palma and Anaheim Blvd use the same code and were not looked at. No geometry or textures added.
+- V&V's hedge was wound inside out, so Ultra's corner shading drew it black. Fixed, and its ends closed. The pines beyond
+  the lot are still dark by day.
+- V&V's lot at night, every mode: the lamps light the asphalt's own grain, not a flat cream sheet. The door crossing is 1.01 to
+  1.24 times as bright as before (vv-court; the first version was 39 % dimmer and failed). Low draws one more texture, 1.3 MB.
+- One review, one repair. Not taken: a shop's paint could split between two pieces where a front lies on an 11 m line.
+- Pass: tsc, anaheim-neon --node, neon2, neon3, neon4, frontage, people, rows, vv-court walk, venue-batches, phone-budget (Low,
+  Ultra), anaheim-budget, overlap (219). All but vv-court and venue-batches ran one small V&V-only fix earlier.
+- Venue memory is the same as v104 in every row: V&V day 287.3 MB of 296, night and rain 280.9; Lot 57 239; studio 233. The
+  284.4 quoted before was the release before v104.
+- **Fails, and fails on v104 too:** getout-doors, Rossini GT, V&V, Ultra: picture change at the swap 10.1 out and 9.7 back
+  (v104: 9.9 and 9.5; limit 9). Limit untouched.
+- Not done: Disney Way and Chapman by day.
+
+## 2026-12-23, 6:36 AM PT: the car doors, four fixes after v104 (branch `claude/doors-polish-2026-12-23`, not released)
+
+- **The swap's background.** At the swap the view turns a little further in to the car and is narrower (69 degrees), so what
+  shows above the car is its own door, mirror and near ground; at Vega & Vinnie's the yellow line no longer jumps. The drive's
+  hard white sun spot on the car's side fades out with its hard shadows during the step (it is absent on foot). Still at
+  most 34.8 degrees down, no fade or veil. Cost: Drive on takes 1.38 to 1.5 s (Vespera at V&V 1.75; it was about 1.2).
+- **The Rovente's chase camera.** v104's code passed 2 of 5 runs; the failures turned 346, 398 and 857 degrees/s. Drive on's
+  blend overwrote its own target, so the look froze for 1.5 s and then snapped. Fixed; it also now goes round the car instead of
+  straight over the roof, longer for a long way round (a run on the way to this build moved 14.1 m/s there, limit 9).
+- **The GT's door.** It stops at the first contact, down to hardly open, where it used to open 35% whatever stood there. 0.9 m
+  away: 65% open; 0.4 m away: 25% open; 0 points inside the other car (it was 16).
+- **The door card at V&V.** Low to HD or Ultra on foot gets its real materials back, and a switch leaks nothing. New
+  `tests/door-card.mjs` (Low, HD, Low, Ultra, Low, HD).
+
+Results, all on one final build (tsc clean). "Picture" is the change at the swap, out / back, limit 9. No limit was changed.
+
+| Run | Diamond Boulevard | Vega & Vinnie's |
+| --- | --- | --- |
+| Rovente | PASS 6.2 / 6.2 | PASS 6.4 / 5.9 |
+| OC Hypercar | PASS 7.1 / 7.1 | PASS 7.0 / 6.6 |
+| Rossini GT | PASS 6.4 / 6.4 | PASS 5.2 / 4.9 |
+| OC Vespera | PASS 4.4 / 4.4 | PASS 5.0 / 4.4 |
+| Rovente, Ultra | PASS 6.9 / 6.9 | PASS 5.6 / 4.8 |
+| Chase, Rovente, 4 in a row | PASS x4, 6.1 / 6.1, at most 232.5 degrees/s (limit 240), 8.1 m/s (limit 9) | not run |
+| Chase, Rossini GT | PASS 6.3 / 6.3 | PASS 5.3 / 5.0 |
+| Neighbour, GT and Rovente | PASS, PASS, 0 points inside | not run |
+| Third person, Rovente | PASS 6.2 / 6.2 | not run |
+
+- Also PASS: getout-abort, transitions, cabin-step 4/4, foot-ground, door-card (GT and Rovente), venue-memory (Diamond Boulevard
+  0.74 MB of heap a trip, V&V 0.78 MB, no buffers kept). One extra chase run with the camera forced to the far side passed, 8.2 m/s.
+- Failed on the builds before the final one, then fixed: the Vespera at V&V (picture 12 / 11.5, the white sun spot; later
+  1.813 s, limit 1.8), chase (14.1 m/s, 1 of 3), third person (2.438 s, limit 2.4), cabin-step (0 of 4: seat view ended 3 degrees short).
+- Pictures: `control/anim/getout-2026-12-23/`. The 0.4 m bay sheet is from an earlier build of this work, not the final one.
+- Still not right: the top edge at V&V shows a pale kerb and white line in the drive, a hydrant and grass on foot; the GT's
+  dash and pedals are missing on foot; the sill and footwell differ in shade (on Ultra at Diamond Boulevard the lit footwell goes dark).
+  The turn (232 to 234 of 240 degrees/s) and Drive on's widening (28.7 of 30) sit close to their limits.
+- Not run: the full suite, a real iPhone.
+
+**Repair round after the review, 8:19 AM PT** (new build; the table above is the build before it). No limit was changed.
+
+- **Ultra's footwell at Diamond Boulevard** went from lit tan to nearly black at the swap. On foot the whole car casts, its
+  glass roof too; in the drive the glass casts nothing, so the sun reached the doorway. With the sun over the passenger's side
+  the doorway's trim now goes down into that shade during the step (HD and Ultra; `CarDoor.shade`). Rovente: picture 6.9 to
+  5.1, the most changed tile 31.6 to 18.4.
+- **Drive on facing away from the car.** Worse than the review's arithmetic: 253 degrees/s (limit 240) from the widest seat
+  view, and 1.813 s (limit 1.8) at 16 frames a second, which the Rovente on Ultra at V&V hit in a run. The two halves now
+  share their time so both hold: at most 239.3 and 1.75 s. `tests/cabin-step.mjs` has 14 new cases (7 seat views at 60 and 16
+  frames a second); 4 fail on the old code.
+- **The swap test** also prints the change in the top 15% of the frame and in the most changed of 100 tiles, not judged: a PASS
+  is a whole-frame average and does not mean "no jump". Stale comments fixed.
+- Left: a door in a 0.4 m bay hardly opens and you still step out (better than a door in the next car); chase camera settling
+  up to 4 s after a half circle (rare; every chase run on the last two builds passed); **the door card and car at Diamond Boulevard are not rebuilt on Low to
+  HD/Ultra on foot** (older than this branch; the house's gallery shares that car's parts, so it needs its own pass).
+
+| Run on the repaired build | Diamond Boulevard | Vega & Vinnie's |
+| --- | --- | --- |
+| Rovente | PASS 6.3 / 6.3 | PASS 6.4 / 5.9 |
+| Rovente, Ultra | PASS 5.1 / 5.0 | PASS 5.5 / 4.6 |
+| Rossini GT, Ultra | PASS 6.7 / 6.5 | PASS 8.3 / 7.9 |
+| OC Vespera | PASS 4.4 / 4.4 | PASS 4.8 / 4.4 |
+| Rovente, chase; third person | PASS 6.1 / 6.1; PASS 6.2 / 6.2 | not run |
+| Rossini GT, neighbour | PASS 6.4 / 6.4 | not run |
+
+- Also PASS: getout-abort, transitions, cabin-step 18/18, door-card (GT). A first Ultra run at V&V, before the timing fix and with
+  another chat's tests on the machine, failed: 1.813 s, and one tick of 259 ms (limit 250; it passed on the rerun).
+- Not rerun on this build: OC Hypercar, GT on Low without a neighbour, GT chase, Rovente neighbour, venue-memory, foot-ground.
+- Still not right, besides the above: the top strip changes by 9 to 15 at every swap; the GT on Ultra at V&V, not run
+  before, is lit in the drive (door card, dash, sill) and in shade on foot, 8.3 of 9. Widening reaches 29.5 of 30 in the wide turn.
+  Picture: `control/anim/getout-2026-12-23/swap-ultra-footwell.jpg`.
+
 ## 2026-12-23, 4:49 AM PT: v104 live on both links: getting in and out of the car, butterfly doors, the sign from the roof
 
 Code 0b9de9c13 (main 1798030137-f0d3, Vega & Vinnie's direct 1798030139-28ae).
@@ -19509,3 +19661,28 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
   the neon. Without --start it passes.
 - Next update: accents on the sign names (7b7fbf510), a little neon in the cabin at night, the low side streets, the blossom's pale core.
 - iPhone speed is unmeasured; everything here was drawn in software.
+
+## Neon pass 5: neon in the cabin, the side streets, the blossom in colour · 2026-12-23 PT · `claude/neon-pass5-2026-12-23`
+
+Game code 37e4c864, from claude/pursuit-one 0bc499f1 (v104). Not live. Pictures: `control/gfx/neon-pass5-2026-12-23/sheet-final.jpg` (before = v102).
+The owner approved the neon look at 5:47 AM PT (DECISIONS.md, main chat); this extends it.
+
+- The cabin at night, from the seat, every preset: the nearest signs' light on the dash, the rim, the arms and the doors, moving with
+  them (`anaheim/CabinNeon.ts`, `preview/cabin-light.ts` CABIN_NEON). No light, pass or draw call added; off by day, at sunset and outside the seat.
+- Side streets within 260 m of the nine walled ones: houses of 2 to 5 storeys at the pavement, either side of each shade tree, and one to
+  three storeys on the low houses there (`anaheim/Frontage.ts` lows). None within 620 m of V&V, none on South Campton Avenue (its
+  bent line makes the distance measure jump). The main streets' walls keep their outlines.
+- The blossom: magenta to violet with cyan tips; its cone blue and magenta. The beads at the top can still read pale.
+- anaheim-neon's three road pictures are taken with the lights' clock held still; limits unchanged.
+- One review, one repair. Found and fixed: too many boxes in the busiest window (16,482 of 16,384; now 13,538), Lincoln at night over the
+  Ultra triangle limit (49.9 of 45 %), signs beside the view missing from the cabin's light, 54 main walls losing side signs,
+  about 1,200 shade trees displaced (now none), Lincoln's cabin too dark (main chat's note).
+- PASS on 37e4c864: tsc, build, anaheim-neon (one run), neon2, neon3, neon4, frontage, driveways, schefller-clearance, people, spectacle, budget,
+  phone-budget, overlap (219.0 MB of 325), transitions, venue-memory, getout-doors, regression boot,modes,venues 76/76, and the new
+  tests/cabin-neon.mjs (largest step in a frame under 6 % of the peak). cabin-step passed on the repair before the trees' one.
+- Triangles added: Retro +11.0, +14.8, +12.8 % (limit 15); Ultra at most +43.7 % (limit 45). Both are close to their limits.
+- V&V by day, Ultra, phone model: 286.4 MB, 287.3 on the way back, of 296; v104 measures the same.
+- Tiles build in 1.10x v100's time in node (limit 1.25x).
+- FAIL, as before the neon: anaheim-street's wall-edge ratio (1.04 to 1.13, needs 1.6).
+- Not run: the full suite, a real iPhone. All of this was drawn in software, so iPhone speed is unmeasured. By day the side houses' shop
+  floors are as dark as the main streets' (the better-clothes chat's daytime shop fronts).

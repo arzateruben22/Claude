@@ -15,14 +15,27 @@ Owner: "Keep rendering!!!"; the ask itself is in DECISIONS (2026-12-21: floating
 Pictures the owner supplied: `owner-refs/oc-ultra-master-2026-12-16/OC_Ultra_Master/vehicles/hover/`. Their slatted grilles read like a real maker's: ours differ.
 Order: the Halo to the end (first pictures to the owner on the way, one review, one repair), then the Monarch. Both stay in the owner's test build until the owner says how a player gets them. Looks only, never power.
 
-## Where things stand · December 23, 2026, 4:50 AM PT
+## Where things stand · December 23, 2026, 10:50 AM PT
 
-Live: v104 (neon Anaheim v102, Autopilot and gems v103, car doors v104). `claude/pursuit-one` holds all of it.
-**Waiting on the owner, nothing merges before the answer:** the neon look; Luna's pictures (`claude/luna-2026-12-22`, tested on v101,
-not yet joined with neon); the loop track's pictures (`claude/pursuit-show-2026-12-22`, also needs its Ultra hitch measured and a review);
-whether Autopilot's points count toward the best score (they do now).
-**Small fixes next:** the GT's door against a close car, the Rovente's chase camera on Drive on, the door card after a graphics
-change on foot, V&V's dark hedge on Ultra, anaheim-neon's LED board held still, shaded shop fronts by day on Lincoln and Ball.
+Live: v107 (v106 plus murals by day, V&V's trunks and pines, the rooftop pool blue on Ultra). `claude/pursuit-one` holds all of it.
+**Approved by the owner this morning:** the neon look; Luna, after realistic hands with gold and diamond rings; Chad's realistic
+hands and diamond watch (`claude/luna-2026-12-22`, in work). ChatGPT's stadium and sign (PR #63) are already in the game.
+**Waiting on the owner:** the loop track (`claude/pursuit-loop-2026-12-23`, reviewed and repaired); how players get the OC Halo (cases,
+direct, or both); Luna and Chad's hands; whether Autopilot's points count toward the best score (they do now).
+**In work:** OC Halo, in the owner's test build only, then OC Monarch (`claude/halo-2026-12-23`); traffic cars and people by day
+(better-clothes chat); the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`); why plain BRAKE while steering sometimes
+starts a drift in the phone check "handbrake on BRAKE" (Pursuit chat).
+**Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
+
+## Murals by day, V&V's trunks and pines: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
+
+Code f9d383d59 on v104, joined with v105 and the door fix. Results: `PROJECT_OC_PROGRESS.md`. Disney Way is not drivable in the game.
+
+## Neon pass 5: tested, ready to merge · December 23, 2026 · `claude/neon-pass5-2026-12-23`
+
+Neon light in the cabin, low houses on the side streets, the blossom in colour, the LED board held still in the day check. Game code
+37e4c864, on v104. Results: end of `PROJECT_OC_PROGRESS.md`. The triangle limits are nearly used up (Retro 14.8 of 15 %, Ultra 43.7 of 45 %):
+the next street pass must take something out before it adds. A real iPhone must still show the cabin's light at speed.
 
 ## Neon Anaheim: joined and tested · December 23, 2026 · `claude/neon-anaheim-2026-12-22`
 

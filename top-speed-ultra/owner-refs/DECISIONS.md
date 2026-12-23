@@ -2259,6 +2259,32 @@ The owner: "Prioritize neon Anaheim". Pass 4 starts at once on the free chats; w
 graphics work now. It does not answer the four open questions (the neon look, Luna's pictures, the loop track's pictures,
 Autopilot's points), so those stay open and nothing waiting on them is merged.
 
+## 2026-12-23, 5:38 AM PT: what is left, and the pictures to approve
+
+"So what's left and also provide me pictures you asked me to prove etc". Sent: Luna's sheet and the live neon Anaheim. The loop
+track's pictures are asked for from its chat. No approval given yet.
+
+## 2026-12-23, 5:40 AM PT: Luna yes, neon Anaheim yes, realistic hands for Luna and Chad, the stadium and sign go in
+
+"Add in the stadium and latest sign work. Yes Luna looks good let's just give her more realistic hands like we had in the first
+versions, and apply that to Chad as well too. And yes neon Anaheim looks good."
+
+- **Neon Anaheim's look: approved** (as live in v102 to v104).
+- **Luna: approved**, after more realistic hands "like we had in the first versions". She was asked about with the Epic odds going
+  from 2.25 % to 1.8 % each (the Tempesta included) and 675 gems directly.
+- **Chad gets the same realistic hands.**
+- **ChatGPT's stadium and big sign work goes in: checked the same hour, it is already in.** Every commit of PR #63 (40af3faea) is in
+  `claude/pursuit-one` and so in the live game; no codex branch for the sign or stadium holds anything newer. The main chat had
+  wrongly told the owner it was not added. GitHub still lists the PR as open.
+- "The first versions" of the hands is read as the realistic driver hands before the blocky ones of Dec 6
+  (`images/scarlatta-seat-2026-12-01/preview-v41-seat-hands-in-the-wheel.png`). A picture goes to the owner first.
+- Still open: the loop track's pictures (not shown here yet) and whether Autopilot's points count toward the best score.
+
+## 2026-12-23, 5:41 AM PT: Luna's rings and Chad's diamond watch
+
+"And add multiple diamond and gold rings to Lunas fingers and Chad with a diamond watch". Part of the realistic hands job: several
+gold and diamond rings across both of Luna's hands, Chad's diamond watch clearly seen on the wheel and on foot. Our own designs.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

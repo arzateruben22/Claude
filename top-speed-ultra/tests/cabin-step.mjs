@@ -70,3 +70,25 @@ for (const sports of [false,true]) for (const reduced of [true,false]) {
     assert.equal(eye.fov,76);
   });
 }
+
+// (2026-12-23) Drive on facing dead away from the step's look, from the widest seat view: the time left for the walking
+// half turned it at 253 degrees a second (the door tests' limits: 240, and 1.8 s for the whole step; and the view may
+// widen at most 30 degrees a second, for the seat views up to 92.6 that the step gives their full time)
+for (const fov of [76, 79, 84, 87, 89, 91, 92.6]) for (const hz of [60, 16]) test(`drive on facing away, seat view ${fov}, ${hz} frames a second`, () => {
+  const eye = new THREE.PerspectiveCamera(fov, .47, .05, 1500), car = new THREE.Group(), door = { x: 1.1, z: 2 }, dt = 1 / hz;
+  eye.position.set(-.31, 1.14, .12); eye.rotation.set(-.1, 0, 0, 'YXZ');
+  const foot = eye.clone(), step = new CabinStep(eye, car, false, () => {}, () => {}, () => {}, () => {});
+  const rig = () => { foot.position.set(door.x, 1.65, door.z); foot.rotation.set(-.1, Math.PI - .14, 0, 'YXZ'); foot.fov = 78; };
+  let n = 0;
+  const walk = () => { rig(); if (step.resumeAtDoor() || !step.canDrawLot(n)) return false; step.walk(foot, door, dt); step.drawn(); return true; };
+  while (step.progress < 1 && n++ < 400) { tick(dt); if (!step.presented) { step.drive(eye, dt); step.drove(n); } walk(); }
+  assert.equal(step.progress, 1);
+  step.returnToSeat();
+  let peak = 0, last = null, wide = 0, was = null;
+  const seen = (q) => { if (last) peak = Math.max(peak, last.angleTo(q) / dt * 180 / Math.PI); last = q.clone(); };
+  while (step.presented && n++ < 800) { tick(dt); if (walk()) seen(foot.quaternion); }
+  while (step.progress > 0 && n++ < 800) { tick(dt); step.drive(eye, dt); seen(eye.quaternion); if (was !== null) wide = Math.max(wide, (eye.fov - was) / dt); was = eye.fov; }
+  console.log(`  seat view ${fov} at ${hz}: ${peak.toFixed(1)} degrees/s, ${step.elapsed.toFixed(3)} s, widens ${wide.toFixed(1)} degrees/s`);
+  assert.equal(step.progress, 0);
+  assert(peak <= 240, 'turned ' + peak); assert(step.elapsed <= 1.8, 'took ' + step.elapsed); if (fov <= 92.6) assert(wide <= 30, 'widened ' + wide);
+});

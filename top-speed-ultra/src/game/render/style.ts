@@ -102,19 +102,22 @@ uniform float uRetroPoster;
 uniform vec3 uRetroFloor;
 uniform float uRetroFloorFar;
 uniform float uRetroAmbientFar;
+uniform float uRetroShadowBare;   // (here, not with the shadow's: the sun's spot below reads it too, and this chunk comes first)
 struct ToonMaterial { vec3 diffuseColor; };
 void RE_Direct_Toon( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
   vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;
   reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
   #ifdef RETRO_SPEC
+    // (uRetroShadowBare: as the step out of the car fades the hard shadows, the sun would reach the shaded flank and light
+    // its spot there, a white sill the walking page does not have; the spot goes out with them)
     float nh = dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) );
     // (the cars pass's review, 2026-12-16: a material's own patch that recolours its light, the Rovente's Retro candy, car-mats
     // paint o.retroCandy, defines RETRO_SPEC_SEP and gets the spot apart, in directSpecular, which the toon shader leaves
     // out of its light: the patch lays it back over its own colour, so the sun's glint stays a glint and is not tinted)
     #ifdef RETRO_SPEC_SEP
-      reflectedLight.directSpecular += directLight.color * ( step( RETRO_SPEC, nh ) * step( 0.0, dot( geometryNormal, directLight.direction ) ) * RETRO_SPEC_K );
+      reflectedLight.directSpecular += directLight.color * ( step( RETRO_SPEC, nh ) * step( 0.0, dot( geometryNormal, directLight.direction ) ) * RETRO_SPEC_K * ( 1.0 - uRetroShadowBare ) );
     #else
-      reflectedLight.directDiffuse += directLight.color * ( step( RETRO_SPEC, nh ) * step( 0.0, dot( geometryNormal, directLight.direction ) ) * RETRO_SPEC_K );
+      reflectedLight.directDiffuse += directLight.color * ( step( RETRO_SPEC, nh ) * step( 0.0, dot( geometryNormal, directLight.direction ) ) * RETRO_SPEC_K * ( 1.0 - uRetroShadowBare ) );
     #endif
   #endif
 }
@@ -262,7 +265,7 @@ const RIM = /* glsl */ `#include <lights_fragment_end>
 // sunset (about 12 m) stays while the roadside's (a wall, the trees, the hills, 50 m and more with the sun 5 degrees
 // up) doesn't break the road into jagged blobs. Replaces the one-step (BasicShadowMap) lookup only.
 const SHADOW_BASIC = 'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );';
-const SHADOW_PARS = 'uniform float uRetroShadowDepth;\nuniform float uRetroShadowReach;\nuniform float uRetroShadowBare;\n' + THREE.ShaderChunk.shadowmap_pars_fragment.replace(SHADOW_BASIC, /* glsl */ `{
+const SHADOW_PARS = 'uniform float uRetroShadowDepth;\nuniform float uRetroShadowReach;\n' + THREE.ShaderChunk.shadowmap_pars_fragment.replace(SHADOW_BASIC, /* glsl */ `{
         vec2 rT = shadowCoord.xy * shadowMapSize - 0.5, rF = fract( rT ), rS = 1.0 / shadowMapSize;
         vec2 rB = ( floor( rT ) + 0.5 ) * rS;
         float d00 = unpackRGBAToDepth( texture2D( shadowMap, rB ) ), d10 = unpackRGBAToDepth( texture2D( shadowMap, rB + vec2( rS.x, 0.0 ) ) );
