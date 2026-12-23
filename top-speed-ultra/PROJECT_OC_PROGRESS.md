@@ -1,24 +1,27 @@
 # Project OC: progress log
 
 
-## Luna is in the game · 2026-12-22 ~8:05 PM PT · `claude/luna-2026-12-22` (local, not pushed, not live)
+## Luna is in the game, with her repair round · 2026-12-22 ~11:50 PM PT · `claude/luna-2026-12-22` (local, not pushed, not live)
 
-Joined with v98 and Chad's newest branch; **not with v99** (live tonight; a trial join has 10 conflicts, in the menus, Rewards and the case rules). Pictures: `control/onfoot/luna-2026-12-22/sheet.jpg`.
+Joined with v98, Chad's newest branch and **v99** (every Epic is now 1.8%, on the odds block, her card and the draw alike). Pictures: `control/onfoot/luna-2026-12-22/` `sheet.jpg` (hands, on foot), `trousers.jpg`, `outfits.jpg`.
 
-- **Works:** her switch is on. Character menu and portrait (locked, owned), her page, cases and odds, the case reveal, the wardrobe's sets cut for her, lace sleeves on all six wheels by day and
-  night, by the car, walking, sitting and emotes in both venues, the group photo at the bar. The driver card shows a name and a car, no character, so nothing changed there.
-- **Fixed today:** her sleeves were not drawn while driving (the shader did not compile); dark threads under the lace hem when she sits, now a proper scalloped edge; her whole figure had
-  slipped into the game's first script (7,555 KB, now 6,837). The group photo with reduced motion stood everybody inside the car, whoever you play; now each on their spot.
-- **Weight:** 74,537 / 13,822 / 2,086 triangles, one draw call each. GPU memory by the model at 390 x 844, DPR 3, Ultra: Lot 57 236.2 MB, the same as Jordy and Chad; driver's seat 217.2 (Jordy
-  217.2, Chad 217.0). Artifact 16,326,209 bytes (v98: 16,216,098; limit 16.78 MB).
-- **Passed on the final code's build:** boot 27/27, venues 21/21, cast 12/12, cast-pack 9/9, their seats 11/11, their venues 6/6, chad-look 23/23, luna-menu, luna-game-shoot (day, both venues),
-  the wardrobe reveal, phone-budget. Also luna-figure (new check: her figure stays out of the first script), luna-cases, luna-markup, crew-arrival, wardrobe, store:check, type checks, progress 109/109. Night driving
-  passed on the build just before the last fixes.
-- **Fails, not new:** ultra-preview and ultra-storeflow stop at their own bundling (no loader for .glb), the same on v98. `npm run test:progress` stops on Node's type stripping; it passes with
-  `--experimental-transform-types`.
-- **Open:** no real phone. Drawing her alone cost 23 to 34 % more after her close-up pass (software renderer). At mid-distance the threads under the hem can still show when she sits. At
-  night her hands are redder than the skin under the lace.
-
+- **Works:** her switch is on. Character menu and portrait (locked, owned), her page, cases and odds, the case reveal, every wardrobe set cut for her, all six wheels by day and night, by the car, walking,
+  sitting and emotes in both venues, the group photo at the bar. The driver card shows a name and a car, no character, so nothing changed there.
+- **Repaired:** trousers are one piece from waist to hem (no lump, no step at the hip), on every set and detail level. New slim hands on the wheel, fingers closed over the rim, nails, the same skin as
+  under the lace by day and night. On a seat her hands rest on the cloth (new checks: 0 of 464 points under it in six outfits). The Black Crown has its crowns, chains, laurel, buckle, fringe
+  and tails. v99's new sets have their own cut on her. Coat tails no longer sink into the trousers on a seat.
+- **Black patches in Ultra at the Lot 57:** still there on v99. The occlusion pass took anything up to six metres in front of a surface as touching it; now one metre (`lot57/look.ts`). Contact shade under
+  tables, benches and cars stays. This changes the whole venue in Ultra, for every character.
+- **Correction:** the first entry said Lot 57 used 236.2 MB of graphics memory with her, the same as Jordy and Chad. Untrue: nobody had been drawn. `luna-memory` now fails unless the figure was drawn.
+  Measured in Ultra, 390 x 844, DPR 3: Lot 57 Luna 243.9 MB (textures 163.3, buffers 23.7), Jordy 238.9, Chad 239.7; driver's seat Luna 216.6, Jordy 217.2, Chad 217.0.
+- **Drawing time** (software renderer, Ultra, load 1.1 to 1.6, not a phone): a picture at the Lot 57 from 3.6 m: Jordy 608 ms, Chad 638, Luna 667; from 1.6 m: 656, 681, 753. So she costs 10 to 15% more
+  than Jordy and 5 to 11% more than Chad. Character menu, a frame: 533, 500, 500. Two earlier third-person runs were thrown away: the camera did not face them.
+- **Size:** her most in all 183 looks 83,953 / 13,958 / 2,498 triangles (limits 90,000 / 14,000 / 2,500), one draw call each; her arms at the wheel 10,848. Artifact 16,381,922 bytes (limit 16.78 MB).
+- **Passed on the final build:** boot 27/27, render 34/34, phone 50/50, venues 21/21, cast 12/12, cast-pack 9/9, their seats 11/11, their venues 6/6, chad-look 23/23, luna-menu, luna-game-shoot (day, night, both
+  venues), the wardrobe reveal, phone-budget. Also luna-figure, luna-cases, luna-markup, crew-arrival 4/4, wardrobe, store:check, type check, progress 109/109 (with `--experimental-transform-types`).
+- **Fails, not new:** in the ultra-wardrobe group, ultra-preview and ultra-storeflow stop at their own bundling (no loader for .glb), the same on v98.
+- **Changed in a check:** luna-game-shoot expected one laced mesh on her arms; her hands are now drawn with the same material, so it asks for exactly one sleeve mesh and one skin mesh.
+- **Open:** no real phone. At night a square yellow glow can sit on the wheel (Corsa, OC Hypercar, turning left); it was there before her hands changed.
 
 ## v98: what is in it and how it was checked · 2026-12-22 PT · `claude/v98-2026-12-22` merged into `claude/pursuit-one`
 
