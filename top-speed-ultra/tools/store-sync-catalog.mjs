@@ -3,7 +3,8 @@
 //   npm run store:sync -- --check exit 1 if the copy is out of date (the regression suite runs this)
 //
 // The functions charge what this copy says and grant what it lists, never what the page sends. Each sku carries,
-// from cosmetics.json: `grants_ready` (every grant is 'ready', so live Stripe keys may sell it) and
+// from cosmetics.json: `grants_ready` (every grant is 'ready' and every line of `looks` is in the game, so live Stripe keys
+// may sell it) and
 // `while_subscribed` (the grants a subscription takes back when it ends). A founder window ("FOUNDER_UNTIL" in
 // catalog.json) is written out as the date in src/store/founder.json, which is also copied as `founder_until`. Run it
 // after any change to src/store/catalog.json, cosmetics.json or founder.json, then redeploy both functions.
@@ -17,12 +18,12 @@ const cosmetics = JSON.parse(readFileSync(join(root, 'src/store/cosmetics.json')
 const { FOUNDER_UNTIL } = JSON.parse(readFileSync(join(root, 'src/store/founder.json'), 'utf8'));
 const ents = new Map(cosmetics.entitlements.map((e) => [e.id, e]));
 
-const KEEP = ['sku', 'name', 'kind', 'price_cents', 'currency', 'mode', 'interval', 'window', 'serial', 'custom_amount', 'grants', 'founder_grants', 'available', 'listed'];
+const KEEP = ['sku', 'name', 'kind', 'price_cents', 'currency', 'mode', 'interval', 'window', 'serial', 'limit', 'custom_amount', 'grants', 'founder_grants', 'available', 'listed'];
 const skus = catalog.map((c) => {
   const o = {};
   for (const k of KEEP) if (k in c) o[k] = c[k];
   if (o.window?.until === 'FOUNDER_UNTIL') o.window = { until: FOUNDER_UNTIL };
-  o.grants_ready = [...c.grants, ...(c.founder_grants ?? [])].every((g) => ents.get(g)?.status === 'ready');
+  o.grants_ready = [...c.grants, ...(c.founder_grants ?? [])].every((g) => ents.get(g)?.status === 'ready') && (c.looks ?? []).every((l) => l.in_game === true);
   o.while_subscribed = c.grants.filter((g) => ents.get(g)?.while === 'subscribed');
   return o;
 });

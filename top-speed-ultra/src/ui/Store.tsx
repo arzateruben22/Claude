@@ -1,15 +1,16 @@
 import {takeRewardRoute} from '../ultra/returnRoute';
 import { Rewards } from '../ultra/Rewards';
 // The store: optional extras, sold honestly. The catalog's listed items (src/store/catalog.json; catalog.ts STORE_LIST,
-// the owner's trim of 2026-11-16 and its update of 2026-11-17: a character pack when there is one, the Founders package
-// as a "coming soon" card with no way to pay, and the OC Hypercar Founder Edition), each with its price and what it unlocks; what you own (including
+// the owner's trim of 2026-11-16 and its updates: a character pack when there is one, the Founders package, and the OC
+// Hypercar two ways side by side), each with its price and what it unlocks; what you own (including
 // unlisted items bought before the trim), Restore purchases, and a checkout sheet. In TEST MODE the sheet takes Stripe's
 // test cards and nothing is charged; live, it hands you to Stripe's own checkout page (src/store/payments.ts).
 // The rules it shows, from PROJECT_OC_MONETIZATION.md: looks only; a licence, not ownership (California AB 2426);
 // 13+ with a neutral age question, and a parent's or guardian's OK under 18; a subscription's terms before its
-// checkbox (California's automatic renewal law); the Founder Pack's fixed end date, with no countdown. The OC Hypercar
-// Founder Edition has its own card: its price, the founder window, the plaque and paint it comes with, that the
-// Founder Pack doesn't include it, its two tunes, and "Coming soon" until the car is in the game (catalog.json).
+// checkbox (California's automatic renewal law); the founder extras' fixed end date, with no countdown. The OC Hypercar
+// (owner, 2026-12-21) has two cards: one of 333 numbered Founder Editions, and the regular car, with the free route named in
+// both. What each shows for each kind of player and each answer from the server is src/store/hypercar.ts; the count of how
+// many are left is the server's own, and only a live store has one.
 // Styles: `.store` in styles.css. Opened from the main menu and the pause menu (App.tsx).
 // The iPhone app build (src/platform.ts IOS_APP; PROJECT_OC_APP_STORE.md A5-A7): the store buys and restores through
 // the payment interface (payments.ts PAYMENTS: Apple's In-App Purchase, iap.ts), with no email sign-in, no card form
@@ -19,22 +20,32 @@ import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Game } from '../game/Game';
 import { CONFIG } from '../store/config';
-import { STORE_LIST, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, CAR_NAMES, entById, skuById, grantLine, windowDate, founderOpen, FOUNDER_UNTIL } from '../store/catalog';
+import { STORE_LIST, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU, ULTRA_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, CAR_NAMES, entById, skuById, grantLine, windowDate, founderOpen, FOUNDER_UNTIL } from '../store/catalog';
 import * as account from '../store/account';
-import { has, ownsSku, receipts, restore, list, serialOf, serialLabel, Receipt } from '../store/entitlements';
-import { checkout, formatCard, formatExpiry, confirmReturn, onSaleFromServer, cleanRollName, ReturnState, PAYMENTS } from '../store/payments';
-import { iapPrice } from '../store/iap';
-import { IOS_APP, SHOW_COMING_SOON } from '../platform';
+import { has, ownsSku, receipts, restore, list, serialOf, Receipt } from '../store/entitlements';
+import { checkout, checkoutReturn, formatCard, formatExpiry, confirmReturn, onSaleFromServer, paying, cleanRollName, ReturnState, PAYMENTS } from '../store/payments';
+import { iapPrice, carAccount, carSignIn, unnumbered, toldUnnumbered } from '../store/iap';
+import { founderCard, regularCard, runLine, founderFree, regularFree, founderStop, noNumber, secondNumber, APPLE_REFUND_URL, type Has, type ServerSays, type Visit } from '../store/hypercar';
+import { IOS_APP, SHOW_COMING_SOON, openExternal } from '../platform';
 import { ownedPaints, equippedPaintId, equipPaint, inGame, FOUNDERS_COLLECTION, paintOf } from '../store/locker';
 import { FoundersCollection, FounderPerks, FounderHero } from './Founders';
 import { onStoreChange } from '../store/bus';
+import { ULTRA_ENTITLEMENT } from '../store/entitlements';
+import { ultraGated, ultraOwned, ultraFit } from '../store/ultra';
+import ultraShot from './assets/ultra-on.webp';
 import { carById } from '../game/cars';
+import { FOUNDER_LIMIT, plaqueNumber } from '../game/founder';
 
+// what a grant is called on this item's card, sheet and receipt: Ultra graphics, on the Founder Edition, is included with it
+const lineOf = (sku: string, e: Entitlement) => (sku === HYPERCAR_SKU && e.id === ULTRA_ENTITLEMENT ? 'Ultra graphics included' : grantLine(e));
+// somebody who bought Ultra by itself is told, before they pay for the Founder Edition, that it includes the Ultra they have
+const ultraTwice = (sku: string) => sku === HYPERCAR_SKU && ultraOwned() && !has('plaque-founder-edition');
+const Twice = ({ sku }: { sku: string }) => (ultraTwice(sku) ? <p className="store-includes" role="note">You already own Ultra graphics. The Founder Edition includes that same Ultra, and its price stays {money(skuById(sku)!.price_cents)}.</p> : null);
 const LOOKS_ONLY = 'Looks only: it changes nothing about how any car drives or scores.';
 // the owner's two-tune rule (PROJECT_OC_MONETIZATION.md rule 3a), in the store's words. Free Drive has no clock,
-// but it does keep a score (the distance), a best and a device-only board: hence "stay on your device" and
-// "marked", which the car must do before it is sold (its `needs` in cosmetics.json)
-const FREE_DRIVE_ONLY = 'no clock, your Free Drive bests stay on your device, and its Unleashed runs and run cards are marked';
+// but it does keep a score (the distance), a best and a device-only board: hence "stay on your device", and the
+// Unleashed runs' own board (src/game/bests.ts)
+const FREE_DRIVE_ONLY = 'no clock, your Free Drive bests stay on your device, and its Unleashed runs rank on their own board';
 // the best car you can earn, whose numbers a race tune stays at or under: its name from src/game/cars.ts
 const RACE_REF = carById('rossini-corsa').name;
 const TWO_TUNE = `Unleashed in Free Drive only: ${FREE_DRIVE_ONLY}. In Pursuit it runs a race tune at or under the ${RACE_REF}, with its ability off.`;
@@ -42,33 +53,41 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 interface StoreHooks { open: (sku: string) => void; preview: (sku: string) => void; close: () => void }
 
-export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
+export function Store({ game, back, onClose, onUltra }: { game: Game; back: string; onClose: () => void; onUltra: () => void }) {
   const [, bump] = useState(0);
   const [sheet, setSheet] = useState<{ sku: string; preview: boolean } | null>(null);
   const [note, setNote] = useState<{ text: string; kind: 'good' | 'bad' | 'info' } | null>(null);
   const [ret, setRet] = useState<ReturnState>({ kind: 'none' });
-  const [serverSale, setServerSale] = useState<Set<string> | null>(null);
+  // the store's server: asked when the store opens (live only), and again by Try again or on the way back from Stripe
+  const [server, setServer] = useState<ServerSays>('asking');
+  const [told, setTold] = useState<false | 'gone' | 'held'>(false);     // a checkout was just told: all given out, or all held
   const [busy, setBusy] = useState(false);
   const [signin, setSignin] = useState(false);
   const [fromPreview,setFromPreview]=useState(takeRewardRoute);
   const [rewards,setRewards]=useState(!!fromPreview);
   const top = useRef<HTMLHeadingElement>(null);
+  const here = useRef(true);
+  const ask = () => {
+    setTold((t) => (t === 'held' ? false : t));
+    if (IOS_APP || !CONFIG.live) return;
+    setServer((s) => (s === 'silent' ? 'asking' : s));
+    void onSaleFromServer().then((r) => here.current && setServer(r ? { live: r.livemode, onSale: r.on_sale, left: r.left?.[HYPERCAR_SKU] ?? null, soldOut: r.sold_out?.[HYPERCAR_SKU] === true } : 'silent'));
+  };
 
   useEffect(() => onStoreChange(() => bump((n) => n + 1)), []);
   useEffect(() => {
     top.current?.focus();
-    let alive = true;
+    let alive = here.current = true;
     void account.ready.then(() => {
       if (!alive) return;
-      void confirmReturn((s) => alive && setRet(s));
+      const back = checkoutReturn();
+      // (back from Stripe: once that is settled, ask again, because a number may have been taken or given back)
+      void confirmReturn((s) => alive && setRet(s)).then(() => { if (alive && back) ask(); });
       if (IOS_APP) void PAYMENTS.prices().then(() => alive && bump((n) => n + 1));
-      // (the app build never calls our server: Apple holds what the player owns)
-      if (!IOS_APP && CONFIG.live) {
-        void restore();
-        void onSaleFromServer().then((r) => alive && r && setServerSale(new Set(r.on_sale)));
-      }
+      // (in the app, Apple holds what the player owns, and our server is asked only when they buy a Founder Edition)
+      if (!IOS_APP && CONFIG.live) { void restore(); ask(); }
     });
-    return () => { alive = false; };
+    return () => { alive = here.current = false; };
   }, []);
   // test hooks, like window.__game: open an item's checkout; preview shows any item's sheet (pay switched off)
   useEffect(() => {
@@ -78,36 +97,14 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
   }, []);
 
   const s = account.current(), age = account.ageState(), garage = game.profile.p.vehicles;
-  const hyper = skuById(HYPERCAR_SKU);
-  const hyperOn = !!hyper && saleState(hyper).ok;
-  const hyperSale = hyper ? saleState(hyper) : null;
-  const hyperSoon = !!hyper && !hyperOn && !ownsSku(hyper.sku);
-  const hyperShown = !!hyper && (!hyper.window || Date.now() <= Date.parse(hyper.window.until) || ownsSku(hyper.sku));
+  const visit: Visit = { shop: IOS_APP ? 'app' : CONFIG.live ? 'live' : CONFIG.preview ? 'preview' : 'test', server, told, paying: !IOS_APP && paying(HYPERCAR_SKU) };
   const lockedWhy = (it: Sku): string | null => {
     if (age === 'under13') return 'For players 13 and over';
     const car = carFor(it);
     if (car && !garage.includes(car)) return `Earn the ${CAR_NAMES[car] ?? car} first`;
-    if (serverSale && !serverSale.has(it.sku)) return 'On sale once it is in the game';
+    if (typeof server === 'object' && !server.onSale.includes(it.sku)) return 'On sale once it is in the game';
     return null;
   };
-  // the hypercar's own card: on sale, "Coming soon" until it is, and after the window only for the people who own it
-  const hyperCard = () => (!hyper || !hyperShown ? null : (
-    // not the class 'soon': that is the main menu's coming-soon tile (styles.css), a two-column grid
-    <section key={hyper.sku} className={'store-founder store-hyper' + (hyperSoon ? ' is-soon' : '')} data-sku={hyper.sku} data-soon={hyperSoon ? 'true' : undefined} aria-labelledby="store-hyper-h">
-      <p className="store-founder-when">Founder Edition · sold until {windowDate(hyper, 'short')}</p>
-      <div className="store-founder-head">
-        <h3 id="store-hyper-h">{hyper.name}</h3>
-        <Price item={hyper} soon={hyperSoon} />
-      </div>
-      <p className="store-desc">{hyper.description}</p>
-      <p className="store-q small">Comes with</p>
-      <Grants item={hyper} shows={false} />
-      {/* (the Founder Pack isn't in the store any more: the line keeps the two apart for the people who have it) */}
-      {ownsSku(FOUNDER_SKU) && <p className="store-hyper-not">Your Founder Pack does not include this car, and this car does not include the pack's Founder '26 badge or Founders Sunset paint.</p>}
-      {!hyperSoon ? <Action item={hyper} locked={lockedWhy(hyper)} onBuy={buy} />
-        : <><p className="store-act"><em className="store-soon">Coming soon</em></p><p className="fine store-soon-why">{hyperSale && !hyperSale.ok ? hyperSale.why + ' ' : ''}No pre-orders.</p></>}
-    </section>
-  ));
   const buy = (sku: string) => { setNote(null); setSheet({ sku, preview: false }); };
   const doRestore = async () => {
     setBusy(true);
@@ -122,38 +119,42 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
     <>
       <div className="overlay center store">
         <div className="panel wide store-panel" aria-labelledby="store-title">
-          <p className="eyebrow">OC Ultra</p>
+          <button type="button" className="nx-back" aria-label={`Back to ${back}`} onClick={onClose}>{back}</button>
           <h2 id="store-title" ref={top} tabIndex={-1}>Store</h2>
           <button className="ur-enter" onClick={()=>setRewards(true)}>Rewards <span>Goals · Cases · Pass · Wallet ›</span></button>
           {IOS_APP
             ? <div className="store-mode" role="note"><b>Test mode</b><span>Purchases in the app go through Apple's In-App Purchase, which this build doesn't connect yet: nothing can be bought and nothing is charged.</span></div>
             : CONFIG.preview
-            ? <div className="store-mode" role="note"><b>Coming soon</b><span>The store opens later. Nothing is for sale yet, and everything in the game today stays free.</span></div>
+            ? <div className="store-mode" role="note"><b>Coming soon</b><span>The store opens later. Nothing is for sale yet. Every freeway, every mode and every car you can earn stays free.</span></div>
             : CONFIG.live
             ? <div className="store-mode live" role="note"><b>Secure checkout</b><span>Stripe's own page takes your card, Apple Pay or Google Pay. We never see your card.</span></div>
             : <div className="store-mode" role="note"><b>Test mode</b><span>Nothing is charged. Use 4242 4242 4242 4242.</span></div>}
-          {hyperShown
-            ? <p className="store-lede">One founder car, and looks for every car once they're in the game. The looks change nothing about how any car drives or scores. The OC Hypercar drives the same however you get it: Unleashed in Free Drive only ({FREE_DRIVE_ONLY}), and at or under the {RACE_REF} everywhere else. You can earn the standard OC Hypercar free by driving (Founders' Road: 400 active miles and a 4:00 Heat 5 Pursuit run, no deadline). The Founder Edition is that same car without the miles: it saves the time, and adds the numbered plaque, Glacier Silver paint and Founder Ice lights, which stay its alone. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
-            : <p className="store-lede">Optional looks for every car. Nothing here changes how any car drives or scores. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>}
+          {/* one line up front, the whole of it one tap away (2026-12-22, the neon menu) */}
+          <p className="store-lede">Optional. Everything you can earn by driving stays free.</p>
+          <details className="store-how"><summary>How it works</summary>
+            <p className="store-lede">Everything here is optional. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
+          </details>
 
           {IOS_APP ? <AppAccount busy={busy} onRestore={() => void doRestore()} /> : !CONFIG.preview && <Account signin={signin} setSignin={setSignin} busy={busy} onRestore={() => void doRestore()} />}
           {note && <p className={'store-note ' + note.kind} role="status">{note.text}</p>}
           <ReturnNotice ret={ret} onDismiss={() => setRet({ kind: 'none' })} />
           {account.authError() && <p className="store-note bad" role="alert">{account.authError()}</p>}
 
+          {IOS_APP && <Unnumbered />}
           {owned.length > 0 && <Locker game={game} />}
 
           {/* the store's one list, in the owner's order (catalog.ts STORE_LIST): a character pack when there is one, the
-              Founders package, the OC Hypercar Founder Edition. Everything else in the catalog is unlisted: not shown, not
-              sold, and still yours (Your items above) if you have it */}
-          {(IOS_APP ? STORE_LIST.filter(appShown) : STORE_LIST).map((it) => (it.sku === HYPERCAR_SKU ? hyperCard() : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
+              Founders package, the OC Hypercar (its two items side by side). Everything else in the catalog is unlisted: not
+              shown, not sold, and still yours (Your items above) if you have it */}
+          {(IOS_APP ? STORE_LIST.filter(appShown) : STORE_LIST).map((it) => (it.sku === HYPERCAR_REGULAR_SKU ? null
+            : it.sku === HYPERCAR_SKU ? <Hypercars key="hypercar" visit={visit} has={{ plaque: has('plaque-founder-edition'), car: has('car-oc-hyper'), earned: game.progress.hypercarEarned() }} minor={age === 'under13'} onBuy={buy} onAsk={ask} />
+            : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} /> : it.sku === ULTRA_SKU ? <UltraItem key={it.sku} it={it} minor={age === 'under13'} onOpen={onUltra} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
 
           <Terms />
           {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account. This build is in test mode.</p> : CONFIG.preview ? <p className="fine">Nothing can be bought yet: no payment is taken and no card is asked for. Playing never needs an account.</p> : <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
-          <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
         </div>
       </div>
-      {sheet && <Checkout key={sheet.sku} sku={sheet.sku} preview={sheet.preview} game={game} garage={garage} onClose={() => setSheet(null)} />}
+      {sheet && <Checkout key={sheet.sku} sku={sheet.sku} preview={sheet.preview} game={game} garage={garage} onTold={setTold} onClose={() => setSheet(null)} />}
     </>
   );
 }
@@ -188,13 +189,16 @@ const markOf = (e: Entitlement) => (e.exclusive === FOUNDER_SKU ? 'sunset' as co
 function swatchOf(e: Entitlement) {
   return e.hex ?? e.rim?.hex ?? e.sleeve?.hex ?? e.watch?.dial.hex;
 }
-function Grants({ item, shows = true }: { item: Sku; shows?: boolean }) {
-  const ents = item.grants.map(entById).filter((e): e is Entitlement => !!e);
+// `looks`: what an edition has in the game beyond its grants (catalog.json), a line each, once it is there
+const looksOf = (item: Sku) => (item.looks ?? []).filter((l) => l.in_game).map((l) => l.text);
+function Grants({ item, shows = true, but }: { item: Sku; shows?: boolean; but?: string }) {
+  const ents = item.grants.filter((g) => g !== but).map(entById).filter((e): e is Entitlement => !!e);
   const shown = ents.filter((e) => inGame(e.id)).length;
   return (
     <>
       <ul className="store-grants">
-        {ents.map((e) => <li key={e.id} className={has(e.id) ? 'got' : ''}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{e.leds && <Swatch hex={e.leds.hex} label={e.leds.name + ' lights'} />}{grantLine(e)}{e.caliper && <Swatch hex={e.caliper.hex} label={e.caliper.name + ' calipers'} />}</li>)}
+        {ents.map((e) => <li key={e.id} className={has(e.id) ? 'got' : ''}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{e.leds && <Swatch hex={e.leds.hex} label={e.leds.name + ' lights'} />}{lineOf(item.sku, e)}{e.caliper && <Swatch hex={e.caliper.hex} label={e.caliper.name + ' calipers'} />}</li>)}
+        {looksOf(item).map((t) => <li key={t}><Swatch mark="silver" />{t}</li>)}
       </ul>
       {shows && <p className="store-shows">{shown === ents.length ? 'Shows in the game now.' : shown ? `In the game now: the paints${ents.some((e) => e.id === 'badge-founder-26') ? ' and the run-card badge and frame' : ''}. The rest is saved to your account and shows once the game can fit it.` : 'Saved to your account; it shows in the game once the game can fit it (test mode only until then).'}</p>}
     </>
@@ -215,6 +219,73 @@ function Item({ it, locked, onBuy }: { it: Sku; locked: string | null; onBuy: (s
         ? <><p className="store-act"><em className="store-soon">Coming soon</em></p><p className="fine store-soon-why">{!sale.ok ? sale.why + ' ' : ''}No pre-orders.</p></>
         : <><Grants item={it} /><Action item={it} locked={locked} onBuy={onBuy} /></>}
     </article>
+  );
+}
+
+// Ultra graphics (owner, 2026-12-21): the card opens the one sheet about it (UltraSheet.tsx), which has the comparison, the
+// free try, Buy and Restore. No price for somebody who has it (a founder has it with the car). On a device that hasn't
+// shown it can run it (src/store/ultra.ts ultraFit) the card says it is paid, and the sheet has the warning and then the price
+function UltraItem({ it, minor, onOpen }: { it: Sku; minor: boolean; onOpen: () => void }) {
+  const owned = ultraOwned(), soon = !owned && (!saleState(it).ok || (!IOS_APP && CONFIG.preview)), priced = !owned && (soon || !ultraGated() || ultraFit() === 'good');
+  return (
+    <article className={'store-item store-ultra' + (owned ? ' owned' : '') + (soon ? ' is-soon' : '')} data-sku={it.sku} data-soon={soon ? 'true' : undefined}>
+      <img src={ultraShot} alt="A wet Anaheim street at night, drawn in Ultra" />
+      <div className="store-item-head"><h4>{it.name}</h4>{priced && <Price item={it} soon={soon} />}</div>
+      <p className="store-desc">{!owned && <b>Sold separately from the free game. </b>}{it.line} Looks only: Retro Low has every car, street and reward, and stays free.</p>
+      <p className="store-act">{owned ? <em className="store-owned">{has('plaque-founder-edition') ? 'Included with your Founder Edition' : 'Owned'}</em>
+        : minor ? <em className="store-locked">For players 13 and over</em> : soon ? <em className="store-soon">Coming soon</em>
+        : <button className="btn primary" onClick={onOpen} aria-label={priced ? `See Ultra graphics, ${priceLine(it)}` : 'See Ultra graphics'}>See the difference</button>}</p>
+    </article>
+  );
+}
+
+// The OC Hypercar, two ways side by side, one under the other on a phone (owner, 2026-12-21: 333 numbered Founder Editions at
+// $24.99, and the regular car at $9.99). What each card shows is src/store/hypercar.ts, for every kind of player and every
+// answer from the server; the words say what is true, and nothing hurries anybody.
+function Hypercars({ visit, has: mine, minor, onBuy, onAsk }: { visit: Visit; has: Has; minor: boolean; onBuy: (sku: string) => void; onAsk: () => void }) {
+  const f = skuById(HYPERCAR_SKU)!, r = skuById(HYPERCAR_REGULAR_SKU)!, fc = founderCard(mine, visit, f.sku), rc = regularCard(mine, visit, r.sku);
+  const buy = (it: Sku) => (minor ? <em className="store-locked">For players 13 and over</em>
+    : <button className="btn primary" onClick={() => onBuy(it.sku)} aria-label={`Buy ${it.name}, ${priceLine(it)}`}>Buy · {IOS_APP ? iapPrice(it.sku) ?? money(it.price_cents) : money(it.price_cents)}</button>);
+  const soon = <em className="store-soon">{visit.shop === 'preview' ? 'Coming soon' : 'On sale once it is in the game'}</em>;
+  return (
+    <section className="store-cars" aria-labelledby="store-cars-h">
+      <h3 id="store-cars-h">OC Hypercar</h3>
+      <p className="store-cars-lede">The fastest car in Free Drive. Buy it, or earn it free by driving. It drives the same every way.</p>
+      <div className="store-cars-row">
+        <article className="store-car founder" data-sku={f.sku} data-state={fc.state} data-soon={fc.state === 'soon' ? 'true' : undefined} aria-labelledby="store-founder-h">
+          <p className="store-car-run">{runLine(fc)}</p>
+          <h4 id="store-founder-h">{f.name}</h4>
+          <Price item={f} soon={fc.state === 'soon'} />
+          <p className="store-car-line">{f.line}</p>
+          {/* (one row of the card's seven, so the two cards side by side stay in step) */}
+          <div className="store-car-has"><Grants item={f} shows={false} but="car-oc-hyper" /><Twice sku={f.sku} /></div>
+          {fc.state === 'silent' || fc.state === 'held'
+            ? <div className="store-act store-silent"><p role="status">{founderStop[fc.state]}</p><button className="btn" onClick={onAsk}>Try again</button></div>
+            : <p className="store-act">{fc.state === 'yours' ? <em className="store-owned">Owned · {plaqueNumber(serialOf('plaque-founder-edition'))}</em>
+              : fc.state === 'soon' ? soon : fc.state === 'buy' ? buy(f)
+              : <em className={fc.state === 'gone' ? 'store-gone' : 'store-locked'} role="status">{founderStop[fc.state]}</em>}</p>}
+          <p className="store-car-free">{fc.state === 'yours' ? 'One to a player. Saved to your account.' : founderFree(mine)}</p>
+        </article>
+        {rc.state !== 'hidden' && (
+          <article className="store-car" data-sku={r.sku} data-state={rc.state} data-soon={rc.state === 'soon' ? 'true' : undefined} aria-labelledby="store-regular-h">
+            <p className="store-car-run">No limit, no deadline</p>
+            <h4 id="store-regular-h">{r.name}</h4>
+            <Price item={r} soon={rc.state === 'soon'} />
+            <p className="store-car-line">{r.line}</p>
+            <p className="store-act">{rc.state === 'bought' ? <em className="store-owned">Owned</em> : rc.state === 'earned' ? <em className="store-owned">Yours, earned</em> : rc.state === 'soon' ? soon : buy(r)}</p>
+            <p className="store-car-free">{regularFree(rc)}</p>
+          </article>
+        )}
+      </div>
+      {/* (the Founder Pack isn't in the store any more: the line keeps the two apart for the people who have it) */}
+      {ownsSku(FOUNDER_SKU) && <p className="store-hyper-not">Your Founder Pack does not include this car, and the car does not include the pack's Founder '26 badge or Founders Sunset paint.</p>}
+      <details className="store-car-more">
+        <summary>How it drives, and the small print</summary>
+        <p>{TWO_TUNE}</p>
+        <p><b>{f.name}.</b> {f.description}</p>
+        <p><b>{r.name}.</b> {r.description}</p>
+      </details>
+    </section>
   );
 }
 
@@ -305,7 +376,7 @@ export function AgeGate() {
   );
 }
 
-function SignIn({ onDone }: { onDone?: () => void }) {
+export function SignIn({ onDone }: { onDone?: () => void }) {
   const [email, setEmail] = useState(''), [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle'), [err, setErr] = useState('');
   if (account.ageState() === 'unknown') return <AgeGate />;
   if (account.ageState() === 'under13') return <p>The store is for players 13 and over. Every freeway, every mode and every car you can earn stays free to play.</p>;
@@ -344,7 +415,8 @@ function Locker({ game }: { game: Game }) {
         <p className="fine">On the car you drive. Change cars in the Garage; each car keeps its own paint.</p>
       </>}
       {badgeLike.length > 0 && <p className="fine">On your run cards: {badgeLike.map((b) => b.name).join(', ')}.</p>}
-      {has('car-oc-hyper') && <p className="fine store-serial">{serialOf('car-oc-hyper') !== null ? `Your OC Hypercar Founder Edition: ${serialLabel(serialOf('car-oc-hyper')!)}, assigned by the server when your payment went through.` : 'Your OC Hypercar Founder Edition has no number here: only the server numbers a sale, when a live payment succeeds, and test purchases have none.'}</p>}
+      {has('plaque-founder-edition') ? <p className="fine store-serial">{serialOf('plaque-founder-edition') !== null ? `Your OC Hypercar Founder Edition: ${plaqueNumber(serialOf('plaque-founder-edition'))}, given by the store's server when your payment went through.` : 'Your OC Hypercar Founder Edition has no number here: only the server numbers a sale, when a live payment succeeds, and test purchases have none. Its plaque reads TEST.'}</p>
+        : has('car-oc-hyper') && <p className="fine store-serial">Your OC Hypercar is in the Garage.</p>}
       {others.length > 0 && <p className="fine">Saved to your account, and shown in the game once it can fit them: {others.map((e) => e.name).join(', ')}.</p>}
       {receipts().length > 0 && (
         <details className="store-receipts"><summary>Test receipts ({receipts().length})</summary>
@@ -373,6 +445,7 @@ function ReceiptView({ r }: { r: Receipt }) {
         {r.card && <div><dt>Card</dt><dd>{r.card}</dd></div>}
         <div><dt>Date</dt><dd>{new Date(r.at).toLocaleString()}</dd></div>
         <div><dt>Receipt no.</dt><dd className="mono">{r.id.length > 24 ? r.id.slice(0, 12) + '…' + r.id.slice(-6) : r.id}</dd></div>
+        {r.number !== undefined && !r.why && <div><dt>Your number</dt><dd>{plaqueNumber(r.number)}</dd></div>}
         {r.roll_name && <div><dt>Founders roll</dt><dd>{r.roll_name} (after the owner approves it)</dd></div>}
       </dl>
       {r.test && <p className="store-test-line">Test mode: nothing was charged.</p>}
@@ -386,10 +459,11 @@ function Terms() {
       <summary>Store terms (draft)</summary>
       <ul>
         <li>You get a licence to use the items in OC Ultra, not ownership of them. A refund takes the items back, and the game can change.</li>
-        <li>Looks only: no item changes speed, grip, handling, score, cash or XP. The one exception is the OC Hypercar, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}); the standard OC Hypercar you can earn on Founders' Road and the paid Founder Edition drive exactly the same. The Founder Edition adds the time saved, its numbered plaque, Glacier Silver paint and Founder Ice lights, and nothing in how it drives. In Pursuit the OC Hypercar runs a race tune at or under the best car you can earn, with its ability off, and its Free Drive earnings are capped at that tune's top speed. Cash is never sold. No loot boxes and no premium currency.</li>
+        <li>Looks only: no item changes speed, grip, handling, score, cash or XP. The one exception is the OC Hypercar, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}). It drives exactly the same however you get it: earned free on Founders' Road, bought as the regular car, or bought as a Founder Edition, which adds its number, Glacier Silver paint, Founder Ice lights, Founder Fire, its own wheel emblem and Ultra graphics, and nothing in how it drives. In Pursuit the OC Hypercar runs a race tune at or under the best car you can earn, with its ability off, and its Free Drive earnings are capped at that tune's top speed. Cash is never sold. Ultra Gems and After Hours Cases have their own odds and terms in Rewards.</li>
+        <li>The Founder Edition: {FOUNDER_LIMIT} are made, ever, numbered 1 to {FOUNDER_LIMIT} by the store's server, one to a player. A number is held for you while you pay and goes back if you don't. A refunded number is retired, never sold again.{IOS_APP ? ' If none is left by the time Apple takes your payment, you get the regular OC Hypercar at once, and you can ask Apple for the money back.' : ' If none is left when a payment arrives, it is refunded in full.'} Deleting your account gives up the number, its plaque and its paint for good: they can’t be restored or bought again.</li>
         <li>For players 13 and over. Under 18, a parent or guardian must say yes first.</li>
         {IOS_APP ? <li>Refunds for purchases in the app are handled by Apple: ask at reportaproblem.apple.com. A refunded item leaves your items.</li> : <li>Refunds: ask within 14 days if you haven't used the item in a drive. An accidental purchase, or a minor's purchase without permission, is refunded any time. Email (TODO: support email).</li>}
-        {IOS_APP ? <li>Your items belong to your Apple ID: on another iPhone signed in to the same Apple ID, tap Restore Purchases.</li> : <li>Your items are saved to your account: sign in with the same email on any device and tap Restore purchases.</li>}
+        {IOS_APP ? <li>Your items belong to your Apple ID: on another iPhone signed in to the same Apple ID, tap Restore Purchases. A Founder Edition's number and look belong to your game account: sign in with the same account too.</li> : <li>Your items are saved to your account: sign in with the same email on any device and tap Restore purchases.</li>}
         {IOS_APP ? null : <li>Subscriptions renew until you cancel, and you can cancel online in the store at any time.</li>}
       </ul>
       <p className="fine">A draft for the owner's lawyer to review before live mode (TODO).</p>
@@ -398,7 +472,7 @@ function Terms() {
 }
 
 // ------------------------------------------------------------------------------------------- the checkout sheet
-function Checkout({ sku, preview, game, garage, onClose }: { sku: string; preview: boolean; game: Game; garage: string[]; onClose: () => void }) {
+export function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku: string; preview: boolean; game: Game; garage: string[]; onTold: (what: 'gone' | 'held') => void; onClose: () => void }) {
   const it = skuById(sku);
   const [, bump] = useState(0);
   const [adult, setAdult] = useState(false), [renew, setRenew] = useState(false);
@@ -406,7 +480,7 @@ function Checkout({ sku, preview, game, garage, onClose }: { sku: string; previe
   const [tip, setTip] = useState(it?.custom_amount ? String(it.custom_amount.preset_cents / 100) : '');
   const [card, setCard] = useState(''), [exp, setExp] = useState(''), [cvc, setCvc] = useState('');
   const [state, setState] = useState<'form' | 'paying' | 'done'>('form');
-  const [err, setErr] = useState(''), [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [err, setErr] = useState(''), [gone, setGone] = useState(false), [receipt, setReceipt] = useState<Receipt | null>(null);
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => onStoreChange(() => bump((n) => n + 1)), []);
   useEffect(() => { head.current?.focus(); }, [state]);
@@ -425,17 +499,20 @@ function Checkout({ sku, preview, game, garage, onClose }: { sku: string; previe
       CONFIG.live ? undefined : { number: card, expiry: exp, cvc });
     if (r.ok === true) { setReceipt(r.receipt); setState('done'); setCard(''); setCvc(''); return; }
     if (r.ok === 'redirect') return;                     // on the way to Stripe's page
+    if (r.code === 'sold_out') { setGone(true); onTold('gone'); }     // no number could be held, so there is nothing to pay for
+    if (r.code === 'all_held') onTold('held');                        // (one can come back: the button stays, to try again)
     setErr(r.message); setState('form');
   };
+  const isCar = sku === HYPERCAR_SKU || sku === HYPERCAR_REGULAR_SKU;
 
   return (
     <div className="overlay center store store-sheet" role="dialog" aria-modal="true" aria-labelledby="store-sheet-h">
       <div className="panel narrow" data-sku={sku}>
-        {state === 'done' && receipt ? <>
+        {state === 'done' && receipt?.why ? <NoNumber why={receipt.why} head={head} onClose={onClose} /> : state === 'done' && receipt ? <>
           <p className="eyebrow">Thank you</p>
           <h2 id="store-sheet-h" ref={head} tabIndex={-1}>{isTip ? 'Thanks for the fuel' : 'It\'s yours to use'}</h2>
           <ReceiptView r={receipt} />
-          <ul className="store-grants">{receipt.grants.map((g) => entById(g)).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id} className="got"><Swatch hex={swatchOf(e)} mark={markOf(e)} />{grantLine(e)}</li>)}</ul>
+          <ul className="store-grants">{receipt.grants.map((g) => entById(g)).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id} className="got"><Swatch hex={swatchOf(e)} mark={markOf(e)} />{lineOf(sku, e)}</li>)}</ul>
           <div className="row">
             {paint && <button className="btn primary" onClick={() => { equipPaint(game.profile.p.car, paint.id); onClose(); }}>Use {paint.name}</button>}
             <button className={'btn' + (paint ? '' : ' primary')} onClick={onClose}>Done</button>
@@ -445,14 +522,18 @@ function Checkout({ sku, preview, game, garage, onClose }: { sku: string; previe
           <h2 id="store-sheet-h" ref={head} tabIndex={-1}>{it.name}</h2>
           <p className="store-sheet-price">{isTip ? (CONFIG.live ? `From ${money(a!.minimum_cents)}, you choose` : money(Math.max(0, amount || 0), true)) : sub ? `${money(it.price_cents, true)} a ${per}` : money(it.price_cents, true)}</p>
           {!CONFIG.live && <p className="store-test-tag">{TEST_TAG}</p>}
-          <ul className="store-grants">{it.grants.map(entById).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{grantLine(e)}</li>)}</ul>
-          <p className="store-q small">{isTip ? 'It unlocks nothing else, and the badge is the same at any amount.' : sku === HYPERCAR_SKU ? TWO_TUNE : LOOKS_ONLY}</p>
+          <ul className="store-grants">{it.grants.map(entById).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{lineOf(sku, e)}</li>)}{looksOf(it).map((t) => <li key={t}><Swatch mark="silver" />{t}</li>)}</ul>
+          <Twice sku={sku} />
+          <p className="store-q small">{isTip ? 'It unlocks nothing else, and the badge is the same at any amount.' : isCar ? TWO_TUNE : LOOKS_ONLY}</p>
+          {it.limit && <p className="store-q small store-held">{IOS_APP ? `A number is held for your account before Apple asks you to pay, and goes back if you don't. If no number is left by the time a payment goes through, you get the regular OC Hypercar at once, and we show you how to ask Apple for the money back.`
+            : CONFIG.live ? 'A number is held for you while you pay, and goes back if you don\u2019t.' : 'A test purchase gets no number: the plaque reads TEST.'}</p>}
 
           {preview && !sale.ok && <p className="store-note info" role="status">Preview only. {sale.why}</p>}
           {!sale.ok && !preview && <p className="store-note bad" role="alert">{sale.why}</p>}
 
           {age === 'unknown' ? <AgeGate /> : age === 'under13' ? <p className="store-note info">The store is for players 13 and over. Every freeway, every mode and every car you can earn stays free to play.</p>
-            : IOS_APP ? <AppBuy it={it} sale={sale.ok && !preview} adult={adult} setAdult={setAdult} err={err} paying={state === 'paying'} onPay={() => void pay()} onClose={onClose} />
+            : IOS_APP && it.limit && carAccount() === '' ? <AppSignIn onDone={() => bump((n) => n + 1)} onClose={onClose} />
+            : IOS_APP ? <AppBuy it={it} sale={sale.ok && !preview && !gone} adult={adult} setAdult={setAdult} err={err} paying={state === 'paying'} onPay={() => void pay()} onClose={onClose} />
             : !s ? <><p className="store-q">Sign in, so your items are saved to your account.</p><SignIn /></> : <>
               <p className="fine">Signed in as {s.email}{s.test ? ' (test account)' : ''}.</p>
 
@@ -490,7 +571,7 @@ function Checkout({ sku, preview, game, garage, onClose }: { sku: string; previe
                 <p className="fine">Stripe's secure page takes your card, Apple Pay or Google Pay. We never see your card.</p>
                 {err && <p className="store-err" role="alert">{err}</p>}
                 <div className="row">
-                  <button className="btn primary" disabled={state === 'paying' || !sale.ok || preview} onClick={() => void pay()}>{state === 'paying' ? 'Opening checkout…' : sub || isTip ? 'Checkout' : `Checkout · ${money(it.price_cents, true)}`}</button>
+                  <button className="btn primary" disabled={state === 'paying' || !sale.ok || preview || gone} onClick={() => void pay()}>{state === 'paying' ? 'Opening checkout…' : sub || isTip ? 'Checkout' : `Checkout · ${money(it.price_cents, true)}`}</button>
                   <button className="btn" onClick={onClose}>Cancel</button>
                 </div>
               </> : <>
@@ -526,17 +607,47 @@ function AppAccount({ busy, onRestore }: { busy: boolean; onRestore: () => void 
   if (account.ageState() === 'under13') return <div className="store-account"><p>The store is for players 13 and over. Every freeway, every mode and every car you can earn stays free to play.</p></div>;
   return (
     <div className="store-account" aria-label="Purchases">
-      <p>Purchases belong to your Apple ID. Bought on another iPhone, or after reinstalling? Restore them here.</p>
+      <p>Purchases belong to your Apple ID. Bought on another iPhone, or after reinstalling? Restore them here. A Founder Edition's number and look belong to your game account: sign in with the same account too.</p>
       <div className="row"><button className="btn" id="store-restore" onClick={onRestore} disabled={busy}>{busy ? 'Restoring…' : 'Restore Purchases'}</button></div>
     </div>
   );
+}
+// A payment through Apple that got no number (none was left when it went through, or the player had one): what
+// happened, said plainly, and how to ask Apple for the money back, since only Apple can give it
+function NoNumber({ why, head, onClose }: { why: 'none_left' | 'duplicate'; head?: React.RefObject<HTMLHeadingElement>; onClose: () => void }) {
+  const w = why === 'none_left' ? noNumber : secondNumber;
+  return <div className="store-nonumber" role={head ? undefined : 'status'}>
+    <h2 id={head ? 'store-sheet-h' : undefined} ref={head} tabIndex={-1}>{w.title}</h2>
+    <p>{w.what}</p>
+    <p className="store-q">To get your money back</p>
+    <ol>{w.how.map((t) => <li key={t}>{t}</li>)}</ol>
+    <div className="row">
+      <button className="btn primary" onClick={() => openExternal(APPLE_REFUND_URL)}>Ask Apple for a refund</button>
+      <button className="btn" onClick={onClose}>OK</button>
+    </div>
+  </div>;
+}
+// ...the same, on the store itself, for one that finished while the app was closed (an Ask to Buy, a lost connection)
+function Unnumbered() {
+  const [, bump] = useState(0);
+  return <>{unnumbered().map((u) => <NoNumber key={u.id} why={u.why} onClose={() => { toldUnnumbered(u.id); bump((n) => n + 1); }} />)}</>;
+}
+// a Founder Edition's number belongs to an account, so the app asks for one before it is bought (Sign in with Apple)
+function AppSignIn({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const go = () => { setErr(''); setBusy(true); void carSignIn().then((ok) => { if (ok) onDone(); }, (e) => setErr(e instanceof Error ? e.message : 'Sign-in did not finish. Try again.')).finally(() => setBusy(false)); };
+  return <>
+    <p className="store-q">Sign in first, so your number is saved to your account and follows you to another iPhone.</p>
+    {err && <p className="store-err" role="alert">{err}</p>}
+    <div className="row"><button className="btn primary" id="store-iap-signin" disabled={busy} onClick={go}>{busy ? 'Signing in…' : 'Sign in with Apple'}</button><button className="btn" onClick={onClose}>Cancel</button></div>
+  </>;
 }
 // the app's checkout: the age box and the licence, then Apple's own purchase sheet (no card fields here, ever)
 function AppBuy({ it, sale, adult, setAdult, err, paying, onPay, onClose }: { it: Sku; sale: boolean; adult: boolean; setAdult: (v: boolean) => void; err: string; paying: boolean; onPay: () => void; onClose: () => void }) {
   return <>
     <label className="store-check"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /><span>{it.min_age === 18 ? 'I\'m 18 or over.' : 'I\'m 18 or over, or a parent or guardian has said yes.'}</span></label>
     <p className="store-licence">You're getting a licence to use these items in OC Ultra, not ownership of them. Apple takes the payment with your Apple ID; we never see your card.</p>
-    <p className="fine">Test mode: In-App Purchase is not connected in this build yet, so nothing can be bought and nothing is charged.</p>
+    <p className="fine">{it.limit && carAccount() !== null ? 'Apple\'s test sandbox: nothing is charged, and a test purchase gets no number. The plaque reads TEST.' : 'Test mode: In-App Purchase is not connected in this build yet, so nothing can be bought and nothing is charged.'}</p>
     {err && <p className="store-err" role="alert">{err}</p>}
     <div className="row">
       <button className="btn primary" id="store-iap-buy" disabled={paying || !sale} onClick={onPay}>{paying ? 'Opening the App Store…' : `Buy · ${iapPrice(it.sku) ?? money(it.price_cents, true)}`}</button>

@@ -14,7 +14,7 @@ import type { Hud } from '../../engine/hud';
 import type { Seat } from '../../engine/venue-types';
 import type { Person } from '../../people';
 import { buildPerson } from '../../people';
-import { crowdPerson } from '../../cast';
+import { seededGuest } from '../../guests/guest';
 import type { Quality } from '../../engine/mats';
 import * as C from '../../engine/clock';
 import { Needs, Traits, AVERAGE, AVERAGE_START, SHOWN, ShownNeed, rates, advance, bump, Doing, FunKind, moodOf, moodLabel, needsAverage, Moodlets, emotionOf, Need, needWord, MOODLETS } from '../../engine/sim/needs';
@@ -595,7 +595,7 @@ export class BarLife {
     // what was on screen belongs to the time before the jump
     this.clearMessages();
     // S3a: every pending body first (the plan: fastForward() and pose() build up to the live cap before they measure)
-    this.crowd.buildAll();
+    this.crowd.buildAll(); this.crowd.skip();
     for (let i = 0; i < steps; i++) {
       if (c.player.path) for (let k = 0; k < 60 * SIM_STEP_S; k++) { c.player.step({ x: 0, y: 0, run: false }); if (!c.player.path) break; }
       this.drift += SIM_STEP_S / SECS;
@@ -1790,7 +1790,7 @@ export class BarLife {
        *  weight and how far it turned the bones from the builder's own pose */
       clipTest(levels: (0 | 1 | 2)[] = [2, 1, 0]) {
         const out: Record<string, unknown>[] = [];
-        const p = buildPerson({ ...crowdPerson(5150, 0), quality: 'phone', lod: 2 });
+        const p = buildPerson({ ...seededGuest(5150, 'bar'), quality: 'phone', lod: 2 });
         for (const lod of levels) {
           const t0 = performance.now(); p.setLod(lod); const ms = performance.now() - t0;
           // S2a's clips at 1.0 s as before; S2b's game clips in their swing (the shot, the throw and the push at 0.4 s)

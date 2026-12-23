@@ -43,7 +43,6 @@ export const LATER = ['Later!', 'See you.', 'Take care.'];
 export const HELLO = ['Hey!', 'Oh, hey.', 'Come on in.', 'Hi!'];
 
 /** first names for the regulars (fictional people; nobody here is a real person) */
-export const NAMES = ['Dani', 'Marco', 'Priya', 'Jules', 'Tomás', 'Kenji', 'Rosa', 'Andre', 'Lena', 'Sam', 'Noor', 'Eli'];
 
 /** the game's own cars, by id (ours) */
 export const CAR_NAMES: Record<string, string> = { 'rossini-gt': 'Rossini GT', 'rossini-brio': 'Folata', 'rossini-corsa': 'Tempesta', 'vela-e': 'Vela E', 'oc-hyper': 'OC Hypercar' };

@@ -77,9 +77,10 @@ final class OCAppleSignIn: NSObject, WKScriptMessageHandlerWithReply,
 @MainActor
 final class OCUltraStore: NSObject, WKScriptMessageHandlerWithReply {
     private let prefix = "com.topspeedoc.ultra."
+    // hypercar_founder is the store's numbered car: account-bound like the rest, because the server gives its number.
     private let products = Set(["gem_pack_100", "top_up_200", "top_up_300", "top_up_400", "gem_pack_500",
                                "gem_pack_1100", "gem_pack_2400", "gem_pack_6500", "gem_pack_14000",
-                               "starter", "club", "ultra_pass_california_nights"])
+                               "starter", "club", "ultra_pass_california_nights", "hypercar_founder"])
     private var updates: Task<Void, Never>?
     private var buying = false
 

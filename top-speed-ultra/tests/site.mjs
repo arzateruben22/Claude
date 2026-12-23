@@ -94,7 +94,8 @@ await check('390x844: the head carries the share card, manifest and icons, and e
   return `title "${r.title}", ${r.codes.length} assets 200`;
 });
 await check('390x844: the game\'s fonts come from this site (fonts/)', async () => {
-  const r = await P.page.evaluate(async () => { await document.fonts.ready; return ['Chakra Petch', 'Big Shoulders Display'].map((f) => document.fonts.check(`700 16px "${f}"`) || document.fonts.check(`800 16px "${f}"`)); });
+  const r = await P.page.evaluate(async () => { await Promise.all(['700 16px "Chakra Petch"', '800 16px "Big Shoulders Display"'].map((f) => document.fonts.load(f)));   // (the neon menu draws nothing in the second face at the start: asked for, it must still come from here)
+    await document.fonts.ready; return ['Chakra Petch', 'Big Shoulders Display'].map((f) => document.fonts.check(`700 16px "${f}"`) || document.fonts.check(`800 16px "${f}"`)); });
   const fonts = (await P.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.endsWith('.woff2'))));
   expect(r.every(Boolean) && fonts.length > 0, JSON.stringify({ r, fonts }));
   expect(fonts.every((u) => new URL(u).origin === new URL(P.page.url()).origin), `off-site fonts: ${fonts.join(', ')}`);
@@ -127,7 +128,7 @@ await check('390x844: the store is the "coming soon" preview (nothing reads as a
     return { mode: p.querySelector('.store-mode')?.innerText.replace(/\s+/g, ' ') ?? '', buy: [...p.querySelectorAll('button')].filter((b) => /^(Buy|Join|Choose an amount|Pay)/.test(b.textContent.trim())).length,
       soon: p.querySelectorAll('.store-soon').length, test: /4242|test mode|test card|nothing is charged/i.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
   });
-  await pg.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).click();
+  await pg.locator('.store-panel').getByRole('button', { name: /^Back to / }).click();
   expect(/coming soon/i.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
   return `"${r.mode}", ${r.soon} items coming soon, 0 Buy buttons, no card form`;
 });

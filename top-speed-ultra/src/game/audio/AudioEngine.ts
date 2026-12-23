@@ -155,12 +155,55 @@ export class AudioEngine {
   // whether the hypercar's sound nodes exist yet (for the tests)
   get thrustBuilt() { return !!this.fanG; }
 
+  // Founder Fire (vehicle/FounderFire.ts): a low roar under the engine while it burns, two bands of the shared noise (a
+  // deep one that is the body of it, a breathy one that opens with the speed) with a slow flutter, built the first time
+  // it lights. Quiet: it sits under the engine's own voice. No Math.random (the game's draws stay the same with it off)
+  private fireG: GainNode | null = null; private fireLowF: BiquadFilterNode | null = null; private fireAirG: GainNode | null = null; private fireAirF: BiquadFilterNode | null = null;
+  private fireQuiet = true;
+  fires = 0;                         // (tests) the whooshes asked for
+  private buildFire(ctx: AudioContext) {
+    const out = ctx.createGain(); out.gain.value = 0; out.connect(this.engineBus);
+    const band = (type: BiquadFilterType, hz: number, q: number, rate: number, at: number) => {
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = this.noise; src.loop = true; src.playbackRate.value = rate; f.type = type; f.frequency.value = hz; f.Q.value = q;
+      src.connect(f); f.connect(g); g.connect(out); src.start(0, at); return { f, g };
+    };
+    const low = band('lowpass', 130, 0.8, 0.5, 0.31), air = band('bandpass', 620, 0.7, 0.8, 1.07);
+    low.g.gain.value = 1; air.g.gain.value = 0;
+    // the flutter: the roar breathing about four times a second, a third of its level
+    const lfo = ctx.createOscillator(), depth = ctx.createGain(); lfo.type = 'triangle'; lfo.frequency.value = 4.3; depth.gain.value = 0.3; lfo.connect(depth); depth.connect(low.g.gain); lfo.start();
+    this.fireG = out; this.fireLowF = low.f; this.fireAirF = air.f; this.fireAirG = air.g;
+  }
+  // level: 0 out .. 1 whole; grow: 0 at 150 mph .. 1 at 260; every frame while driving (nothing is sent once it is out)
+  setFire(level: number, grow: number, throttle: number) {
+    const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return;
+    const l = clamp(level, 0, 1), g = clamp(grow, 0, 1), quiet = l === 0;
+    if (quiet && this.fireQuiet) return;
+    if (!this.fireG) this.buildFire(ctx);
+    this.fireQuiet = quiet;
+    const t = ctx.currentTime;
+    this.fireG!.gain.setTargetAtTime(l * (0.16 + 0.12 * g) * (0.8 + 0.2 * clamp(throttle, 0, 1)), t, quiet ? 0.12 : 0.08);
+    this.fireLowF!.frequency.setTargetAtTime(110 + 120 * g, t, 0.2);
+    this.fireAirF!.frequency.setTargetAtTime(480 + 520 * g, t, 0.2); this.fireAirG!.gain.setTargetAtTime(0.10 + 0.22 * g, t, 0.2);
+  }
+  // it lights: a low whoosh, noise swept up and away over a soft thud
+  fireWhoosh() {
+    this.fires++;
+    const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = this.noise; src.playbackRate.value = 0.7; f.type = 'bandpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(140, t); f.frequency.exponentialRampToValueAtTime(760, t + 0.2); f.frequency.exponentialRampToValueAtTime(190, t + 0.75);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.14); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    src.connect(f); f.connect(g); g.connect(this.engineBus); src.start(t, 0.6); src.stop(t + 0.85);
+    this.tone(54, 0.4, 0.3, 'sine', this.engineBus);
+  }
+
   applyVolumes() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.vol.master, t, 0.05);
     this.scoreBus?.gain.setTargetAtTime(this.vol.master, t, 0.05);
-    this.engineBus.gain.setTargetAtTime(this.vol.engine * ENGINE_TRIM, t, 0.05);
+    this.engineBus.gain.setTargetAtTime(this.engineOff ? 0 : this.vol.engine * ENGINE_TRIM, t, 0.05);
     this.ambientBus.gain.setTargetAtTime(this.vol.ambient, t, 0.05);
   }
 
@@ -177,12 +220,51 @@ export class AudioEngine {
   radioSay(id: string, from: string, text: string, show: number) { return this.pursuit?.say(id, from, text, show) ?? 0; }
   hearPursuit(dt: number, h: PursuitHear | null) { if (h) this.pursuit?.update(dt, h); else this.pursuit?.hush(); }
 
-  suspend() { void this.ctx?.suspend(); }
-  resume() { void this.ctx?.resume(); }
+  private held = false;
+  suspend() { this.held = true; void this.ctx?.suspend(); }
+  resume() { this.held = false; void this.ctx?.resume(); }
+  // the engine's level off (getting out: the engine stops as the door opens) or back (Drive on), eased so it never
+  // cuts in or out (2026-12-21, "super smooth")
+  private engineOff = false;
+  engineFade(on: boolean) {
+    if (!this.ctx || this.engineOff === !on) return;
+    this.engineOff = !on;
+    const t = this.ctx.currentTime, g = this.engineBus.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.setTargetAtTime(on ? this.vol.engine * ENGINE_TRIM : 0, t, on ? 0.45 : 0.18);
+  }
+  // the driver's door's latch, synthesized (no audio files): a short click and a low knock as it shuts; opening, the
+  // click alone. A butterfly door adds the gas strut's soft hiss. While the walk holds the game's sound (suspend), the
+  // latch plays on its own small context (repair round, 2026-12-21: waking the game's context for it let the radio,
+  // the freeway hum, the rain and the Pursuit score play for 0.9 s and cut off): the held context stays suspended.
+  private fx: { ctx: AudioContext; out: GainNode } | null = null;
+  private fxIdle = 0;
+  latch(open: boolean, kind: 'swing' | 'butterfly' = 'swing') {
+    if (!this.ctx) return;
+    let ctx: AudioContext = this.ctx, out: AudioNode = this.ambientBus;
+    if (this.held) {
+      if (!this.fx) {
+        const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const c = new AC(), g = c.createGain(); g.gain.value = this.vol.master * this.vol.ambient; g.connect(c.destination);
+        this.fx = { ctx: c, out: g };
+      }
+      ctx = this.fx.ctx; out = this.fx.out;
+      void ctx.resume();
+      clearTimeout(this.fxIdle);
+      this.fxIdle = window.setTimeout(() => { void this.fx?.ctx.suspend(); }, 2000);
+      this.latches++;
+    }
+    this.burst(0.05, 'highpass', 3200, open ? 0.1 : 0.14, 1.2, undefined, out, ctx);
+    if (!open) { this.tone(110, 0.16, 0.22, 'sine', out, ctx); this.burst(0.12, 'lowpass', 700, 0.18, 0.8, undefined, out, ctx); }
+    if (kind === 'butterfly') this.burst(open ? 0.7 : 0.5, 'bandpass', open ? 900 : 1400, 0.05, 1.4, open ? 1500 : 800, out, ctx);
+  }
+  private latches = 0;
+  /** test hook: the game's context (suspended while the walk holds it), the latch's own, and how many latches it played */
+  state() { return { held: this.held, game: this.ctx?.state ?? null, latch: this.fx?.ctx.state ?? null, latches: this.latches }; }
   silence() {
     if (!this.ctx) return; const t = this.ctx.currentTime;
-    for (const g of [this.eng, this.roll, this.screech, this.wind, this.scrapeG, this.turboGain, this.intakeGain, this.fanG, this.fanNoiseG, this.compG]) g?.gain.setTargetAtTime(0, t, 0.05);
-    this.thrustQuiet = true; this.endPursuit();
+    for (const g of [this.eng, this.roll, this.screech, this.wind, this.scrapeG, this.turboGain, this.intakeGain, this.fanG, this.fanNoiseG, this.compG, this.fireG]) g?.gain.setTargetAtTime(0, t, 0.05);
+    this.thrustQuiet = true; this.fireQuiet = true; this.endPursuit();
   }
 
   // the hypercar's systems, every frame while driving: the fans' spin (0..1) and whether the compressor is filling the
@@ -323,8 +405,8 @@ export class AudioEngine {
     this.scrapeG.gain.setTargetAtTime(clamp(s.scrape, 0, 1) * 0.55, t, 0.03);
   }
 
-  private burst(dur: number, filterType: BiquadFilterType, freq: number, gain: number, q = 1, sweepTo?: number, bus?: AudioNode) {
-    const ctx = this.ctx; if (!ctx) return;
+  private burst(dur: number, filterType: BiquadFilterType, freq: number, gain: number, q = 1, sweepTo?: number, bus?: AudioNode, on?: AudioContext) {
+    const ctx = on ?? this.ctx; if (!ctx) return;
     const t = ctx.currentTime;
     const src = ctx.createBufferSource(); src.buffer = this.noise; src.playbackRate.value = 0.7 + Math.random() * 0.6;
     const fl = ctx.createBiquadFilter(); fl.type = filterType; fl.frequency.setValueAtTime(freq, t); fl.Q.value = q;
@@ -333,8 +415,8 @@ export class AudioEngine {
     src.connect(fl); fl.connect(g); g.connect(bus || this.ambientBus);
     src.start(t, Math.random()); src.stop(t + dur + 0.05);
   }
-  private tone(freq: number, dur: number, gain: number, type: OscillatorType = 'sine', bus?: AudioNode) {
-    const ctx = this.ctx; if (!ctx) return;
+  private tone(freq: number, dur: number, gain: number, type: OscillatorType = 'sine', bus?: AudioNode, on?: AudioContext) {
+    const ctx = on ?? this.ctx; if (!ctx) return;
     const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.6, t + dur);
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);

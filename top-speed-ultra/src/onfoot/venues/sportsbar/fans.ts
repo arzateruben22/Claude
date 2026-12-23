@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { FanClub, FanHello, fanClubGate, HELLO_HEARTS, type FanInfo, type FanRoom } from '../../engine/fan-club';
 import { FanButton, FanBubbles, FanFx, FanSound, addLifetimePhotos, chadPose, phonePose, handPoint } from '../../engine/fan-club-view';
 import { mulberry, hash32 } from '../../engine/sim/rng';
-import { castById, castOf } from '../../cast';
+import { womanOf as whoIs } from '../../guests/guest';
 import type { Npc } from './crowd';
 import type { BarLife } from './life';
 import type { BarPlayer } from './player';
@@ -32,7 +32,7 @@ export interface BarFansCtx {
   top: (x: number) => number;
 }
 
-const womanOf = (n: Npc) => { const c = castById(castOf(n.opts)); return { woman: c?.presentation === 'f', age: c?.age ?? 0 }; };
+const womanOf = (n: Npc) => whoIs(n.opts);
 
 export class BarFans {
   readonly club: FanClub<Npc>;
@@ -61,7 +61,7 @@ export class BarFans {
       route: (ax, az, bx, bz) => { const p = L.crowd.partyRoute(ax, az, bx, bz); return p ? p.map(([x, z]) => ({ x, z })) : null; },
       pace: 1.25,
       take: (n) => L.crowd.fanOn(n),
-      ready: (n) => !n.p || !n.p.rising?.(),
+      ready: (n) => L.crowd.fanReady(n),
       alive: (n) => !!n.fan && n.mode === 'live' && !n.party.leaving && L.crowd.byId(n.id) === n,
       move: (n, how) => L.crowd.fanMove(n, how),
       home: (n) => L.crowd.fanHome(n),

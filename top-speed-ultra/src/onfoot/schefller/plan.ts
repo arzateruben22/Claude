@@ -46,6 +46,13 @@ export const SCHEFLLER = {
   unit516: { x0: 2, x1: 14, z0: -98, z1: -91 },
   /** the two-storey magenta box over the shopfronts, and how far it stands out */
   signBox: { x0: -40, x1: -6, y0: 4.8, y1: 11.2, out: 1.2 },
+  /**
+   * The corner sign (owner, 2026-12-22 4:21 PM PT, "2.) yes", owner-refs/DECISIONS.md): a tall blade standing out
+   * from the white strip of wall between the stair bay and the teal corner, SCHEFLLER down each face, so the name
+   * faces the traffic both ways on Orangewood. `a` is its middle along the front (from x0), `out` how far it stands
+   * from the wall. Its lowest solid part is 4.84 m up: above the first floor line and far over any head beneath it.
+   */
+  blade: { a: 58.75, thick: 0.5, y0: 5.0, y1: 20.2, out: 2.7, letter: { w: 1.72, h: 1.2, half: 0.13 } },
   /** parapet heights: taller blocks at the ends, a lower middle */
   tops: { west: 19.4, middle: 18.4, stair: 18.0, corner: 19.6, north: 19.2, core: 20.4, wing: 20.0 },
   /** the east wing's balcony stacks (fix 3 of schefller-from-the-car-2026-12-22.md): metres north of the corner */
@@ -76,7 +83,8 @@ export const inSignView = (x: number, z: number) => x > SIGN_VIEW.x0 && x < SIGN
  * before the sign leaves the screen the lines from both lanes, both ways, cross the kerb between these two x. The
  * drive plants no palm there at all (the lamp masts stay: they are slim).
  */
-export const SIGN_CLEAR = { x0: -84, x1: 58 };
+// (x1 was 58: the corner sign is read from 200 m, and from there the line from the lane crosses the kerb as far east as 104)
+export const SIGN_CLEAR = { x0: -84, x1: 104 };
 export const inSignClear = (x: number, z: number) => inSignView(x, z) && x > SIGN_CLEAR.x0 && x < SIGN_CLEAR.x1;
 
 /** the building's outline for colliders and for keeping trees and lamps off it */
@@ -424,6 +432,27 @@ export function shell(s: Sink, layer: Layer) {
   };
   tubes('SCHEFLLER', B.y0 + 1.05, 1.93, 2.92, 1.16, 1);
   tubes('THE', B.y0 + 4.64, 0.97, 1.22, 0.81, 0.59);
+
+  // ---- the corner sign: a blade in the sign box's magenta, white edges, SCHEFLLER down both faces in the tube's colour
+  {
+    const K = SCHEFLLER.blade, a0 = K.a - K.thick / 2, a1 = K.a + K.thick / 2, n = 9, L = K.letter;
+    // its two faces, each read from the street: the west one by cars heading east, the east one by cars heading west
+    const faces = [new Face(s, x0 + a0, z1, 0, 1), new Face(s, x0 + a1, z1 + K.out, 0, -1)];
+    const cell = (K.y1 - K.y0 - 0.4) / n, left = (K.out - L.w) / 2, face = mul(MAGENTA, 1.15);   // (a stroke runs `half` past its ends: a clear gap between letters)
+    if (base) {
+      for (const f of faces) f.rect('glow', face, 0, K.out, K.y0, K.y1);
+      south.box(WHITE, a0 - 0.07, a1 + 0.07, K.y0 - 0.16, K.y1 + 0.16, K.out, K.out + 0.2, { under: true });   // the outer edge
+      south.box(WHITE, a0 - 0.07, a1 + 0.07, K.y1, K.y1 + 0.16, 0, K.out, { top: true, under: false });          // the cap
+      south.box(WHITE, a0 - 0.07, a1 + 0.07, K.y0 - 0.16, K.y0, 0, K.out, { top: false, under: true });          // the foot
+    }
+    [...'SCHEFLLER'].forEach((ch, i) => {
+      const y = K.y1 - 0.2 - (i + 1) * cell + (cell - L.h) / 2;
+      for (const f of faces) {
+        if (base) letters(f, 'line', 0xff6040, ch, left, y, L.w, L.h, 0, L.half, 0.12);   // (well proud of the face: no shimmer at 200 m)
+        else if (hd) letters(f, 'line', 0xffe2be, ch, left, y, L.w, L.h, 0, 0.055, 0.2);
+      }
+    });
+  }
 
   // ---- the east wing: the teal corner, then four storeys of windows with grey recessed bays over shopfronts
   wall(east, 0, 2, G, T.corner); stack(east, 2, 7, TEAL, T.corner); wall(east, 7, 8, G, T.corner);

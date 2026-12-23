@@ -36,7 +36,6 @@ mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0;
 const results = [];
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); results.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); };
-const WOMEN = new Set(['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline']);
 const LIMIT = { lot57: { low: [150, 250e3], hd: [350, 700e3] }, vv: { low: [150, 250e3], hd: [294, 880e3] } };
 
 // ------------------------------------------------------------------------------------------------ core (no browser)
@@ -257,7 +256,7 @@ async function venue(v) {
       const fr = await frames(page, 30); dt = fr.dt; samples.push(...fr.samples);
       const st = await state(page);
       // (where a fan was when picked, for one who wasn't free yet when the list above was read: arriving, say)
-      if (s === 0) for (const w of await page.evaluate((ids) => window.__onfoot.fanWhere(ids), st.fans.map((f) => f.id))) if (!before.some((e) => e.id === w.id)) before.push({ ...w, name: st.fans.find((f) => f.id === w.id)?.name, late: true });
+      if (s === 0) for (const w of await page.evaluate((ids) => window.__onfoot.fanWhere(ids), st.fans.map((f) => f.id))) if (!before.some((e) => e.id === w.id)) before.push({ ...w, seated: w.seat ?? w.seated, name: st.fans.find((f) => f.id === w.id)?.name, late: true });   // (already up when noted: her place says whether it's a seat)
       maxBubbles = Math.max(maxBubbles, st.bubbles.length);
       if (s === 0) await shot('2-hearts');
       if (s === 2) await shot('3-run-in');
@@ -292,7 +291,7 @@ async function venue(v) {
     const fanIds = st1.fans.map((f) => f.id);
     const women = await page.evaluate((ids) => window.__onfoot.fanCast(ids), fanIds);
     check(`${at}: 4 to 7 fans come`, fanIds.length >= 4 && fanIds.length <= 7, `${fanIds.length}: ${st1.fans.map((f) => f.name).join(', ')}`);
-    check(`${at}: every fan is a woman among the guests (cast presentation f), none on staff`, !!women && women.every((w) => WOMEN.has(w.cast) && !w.staff), JSON.stringify(women));
+    check(`${at}: every fan is a woman among the guests, 21 or over, none on staff, none a cast member`, !!women && women.every((w) => w.woman && w.age >= 21 && !w.staff && w.cast === null), JSON.stringify(women));
     check(`${at}: each ends 1.1 to 2.4 m from him, facing him within 25 degrees`, !!arrived && arrived.fans.every((f) => f.d >= 1.1 && f.d <= 2.4 && f.facing <= 25), JSON.stringify(arrived?.fans.map((f) => [f.name, f.d, f.facing])));
     const a = analyse(samples, dt);
     check(`${at}: no fan within 40 m moves 0.3 m with still legs`, !a.glides.length, JSON.stringify(a.glides.slice(0, 4)));

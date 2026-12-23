@@ -47,13 +47,14 @@ before each submission. Character counts are measured (Apple's limits in bracket
     MADE FOR YOUR PHONE
     • Plays offline: everything is inside the app.
     • Touch controls built for a phone, upright or sideways.
-    • Graphics presets from a light retro look to Ultra, with a built-in check that suggests one for your phone.
+    • Two picture modes: Retro Low, free, and Ultra, the full-detail one. Ultra graphics is sold separately, once, after a
+      free three-minute try. It changes looks only.
     • No pop-up ads, ever. A few freeway billboards in Free Drive carry ads, and after a bust in Pursuit you can
       choose to watch one to keep the chase going. Remove ads with one purchase.
     • No account needed. Your progress stays on your phone.
 
-    Traffic and weather are simulated, not live. Everything in the game today is free to play; optional cosmetic items
-    may be offered in the store.
+    Traffic and weather are simulated, not live. Every freeway, mode and score is free to play. Optional purchases are
+    looks, the OC Hypercar (also free by driving) and Ultra graphics.
 
     Map data © OpenStreetMap contributors, via Overture Maps, ODbL.
 
@@ -64,8 +65,9 @@ don't call the billboards "real" ads while they carry only our own house ads.
 **Check before submitting (TODO):** each feature named above against the build on the phone: the twelve starts are
 `src/game/settings.ts` STARTS; Auto-drive needs a destination (`Game.setAutoDrive`); the earnable cars are
 `src/game/progress.ts` CAR_MILES (the Vela E may be hidden from new players: `catalog.json` caveat, so it is not named);
-"Ultra" graphics is unlocked for everyone in a test-mode build (`entitlements.ts ultraUnlocked`): if it becomes a paid
-tier, the description must say so. The last sentence of "Traffic and weather" stays as long as the store sells
+Ultra graphics is a paid add-on ($9.99 once, owner, 2026-12-21; `products.md`), so the description says "sold separately".
+If any App Store screenshot or preview video was taken in Ultra, put "Ultra graphics sold separately" on it: Apple's rule
+2.3.2 asks a listing to say when what it shows must be bought. The last sentence of "Traffic and weather" stays as long as the store sells
 anything; if version 1 has no products, drop "optional cosmetic items may be offered in the store".
 
 ## Keywords (100, commas, no spaces needed): 97 characters
@@ -94,7 +96,7 @@ Marketing URL optional.
 ## Notes for App Review
 
     Top Speed OC: Ultra is a complete offline driving game: the whole game (3D world, map data, music and fonts) is
-    inside the app, rendered with WebGL. It needs no network and no account.
+    inside the app, rendered with WebGL. Playing needs no network and no account.
 
     How to try it: tap Start run on the menu for Free Drive (touch controls on screen; pull the brake up to drift),
     or choose Pursuit and tap Start run for the police chase mode. Pause is the button at the top left during a drive.
@@ -103,6 +105,10 @@ Marketing URL optional.
     Purchases: TODO (owner, after the Mac step) either "This version offers no In-App Purchases. The Store screen
     shows only Restore Purchases." or the list of non-consumable cosmetic items, each bought with In-App Purchase,
     with Restore Purchases in the Store. The app has no other way to pay and links to no web store.
+
+    TODO (owner, for a build that has accounts; leave it out of one that doesn't): "Sign in with Apple is optional and is
+    never needed to play. It is needed only for cloud saves and for purchases that belong to an account: Ultra Gems, the
+    Starter, the Pass, the Club and the numbered OC Hypercar Founder Edition. Account & saves > Delete account removes it."
 
     The store asks the player's birth month and year before any purchase and is for players 13 and over.
 
@@ -115,4 +121,6 @@ Marketing URL optional.
 
     Contact for review: TODO (owner: name, phone, email in App Store Connect's App Review Information).
 
-The demo account fields stay empty: there is no sign-in.
+The demo account fields: empty for a build without accounts. A build that sells anything tied to an account (see `products.md`)
+has Sign in with Apple, so say there that the reviewer can sign in with their own Apple ID (TODO, owner: or give a test
+account).
