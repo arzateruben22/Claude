@@ -91,7 +91,8 @@ try {
   // the reveal (the wallet as a case left it, before Continue)
   const p3 = await open(on, { ...base, reveal: { tier: 'epic', item: 'luna', bonus: 0 } });
   await picker(p3); await p3.locator('#luna-ways').click(); await p3.getByRole('button', { name: 'Cases', exact: true }).last().click();
-  assert.match(await p3.locator('.ur-reveal').innerText(), /Epic[\s\S]*Luna[\s\S]*yours for good/); await p3.waitForFunction(() => document.querySelector('.ur-reveal .fit-reveal.on') && window.__castStage?.id === 'luna' && window.__castStage.tris > 0, null, { timeout: 180000 }); await p3.waitForTimeout(2500); await shot(p3, '6-reveal');
+  // (the words themselves: the styles show the tier in capitals)
+  assert.match(await p3.locator('.ur-reveal').textContent(), /Epic[\s\S]*Luna[\s\S]*yours for good/); await p3.waitForFunction(() => document.querySelector('.ur-reveal .fit-reveal.on') && window.__castStage?.id === 'luna' && window.__castStage.tris > 0, null, { timeout: 180000 }); await p3.waitForTimeout(2500); await shot(p3, '6-reveal');
   await p3.context().close();
   console.log('PASS on: 2.25% on the card and in the table; the reveal');
   assert.deepEqual(errors, []);
