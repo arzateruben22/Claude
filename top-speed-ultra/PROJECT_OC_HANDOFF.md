@@ -34,6 +34,12 @@ Owner: "No you fix them". Four fixes in `owner-refs/briefs/schefller-from-the-ca
 
 Branch `claude/traffic-deadlock-2026-12-22` (from fb2f9a2d), done, waiting for the merge into v98. Asked for by the main chat after the fault turned up in ultra-loss. Results and what is not known: top of `PROJECT_OC_PROGRESS.md`. Left: driveway cars never give way by themselves (GAS should move them; untested).
 
+## The Schefller from the car · December 22, 2026 · ~4:30 PM PT · built, waiting to be joined
+
+Owner: "No you fix them" (four weak points from the car). Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; targets `owner-refs/images/schefller-target-2026-12-22/`. Branch `claude/schefller-car-view-2026-12-22` (from v97, pushed, not merged, no live link). [Proof and numbers](control/onfoot/schefller-car-view-2026-12-22/README.md).
+
+Done: sign clear of planting, night light, the Dupont side, the bowl and its R board from the CA-57. Left for the owner: (1) from the seat heading west the score box covers the name (2.9 s and 1.6 s, under 3 s): move or fade the box? (2) a blade sign at the corner so the name reads from far: yes or no? (3) the bowl is small from the CA-57; the plaza R is edge-on from it. `tests/schefller-sign-read.mjs` exits 1 until (1) is settled.
+
 ## Stadium and exterior review · December 22, 2026 · 12:19 PT
 
 [PR #63](https://github.com/arzateruben22/Claude/pull/63) is on `codex/stadium-sign-2026-12-22`. [Proof, memory, results and camera commands](control/onfoot/schefller-2026-12-21/22-checks.md). The R, cap gate, palm, exterior and warmer December sunset are shared by the relevant scenes. The corner at the eastern end of the planter shows three piers. The extra view across Dupont shows more of the long wing, with the crosswalk in front. The freeway barrier obscures the stadium base.

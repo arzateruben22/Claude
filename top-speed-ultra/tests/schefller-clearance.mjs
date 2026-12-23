@@ -184,11 +184,13 @@ const check = (_, colour, v) => {
 };
 const compare = {quad:check,tri:check};
 M.ballpark(compare,0); M.rSign(compare,0);
+// (2026-12-22, the bowl from the CA-57: the far bowl also carries the concourse's lit row, FreewayBowl.ts)
+M.ballpark({quad:(k,c,v)=>{ if (k==='lit') check(k,c,v); },tri:()=>{}},1);
 assert.equal(i,xyz.count);
 assert.equal(distant.material.map,null);
 assert.equal(distant.castShadow,false);
-assert.equal(distant.geometry.index.count/3,1658);
-console.log('PASS freeway silhouette',i,'shared corners, 1658 triangles, no maps or shadow pass');
+const far = distant.geometry.index.count/3; assert(far <= 1800, 'the far bowl stays under 1,800 triangles: '+far);   // (1,658 at v97; the freeway's own R board and the lit row since)
+console.log('PASS freeway silhouette',i,'shared corners,',far,'triangles, no maps or shadow pass');
 distant.geometry.dispose(); distant.material.dispose();
 
 // Real local time in the reference week. The moon must not replace a sun still above the horizon.
