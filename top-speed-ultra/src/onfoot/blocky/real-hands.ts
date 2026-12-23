@@ -1,0 +1,69 @@
+// Luna's and Chad's own hands as data (owner, 2026-12-23: "let's just give her more realistic hands like we had in the first
+// versions, and apply that to Chad as well too"; "add multiple diamond and gold rings to Lunas fingers and Chad with a diamond
+// watch"): how big each hand is, its skin and nails, which ring sits on which finger, and the watch. Both places that draw hands
+// read it, so they match: the driving arms (arms.ts) and the figures on foot. No geometry and no three.js in here.
+//
+// The hand itself is the realistic driver's hand of the first versions (src/preview/hands-sdf.ts), built in millimetres from
+// these numbers. Everybody else keeps their blocky hands.
+import { TONES } from './luna-cloth';
+
+export type RealHandsId = 'luna' | 'chad';
+export const REAL_HANDS: readonly RealHandsId[] = ['luna', 'chad'];
+export const hasRealHands = (id?: string | null): id is RealHandsId => id === 'luna' || id === 'chad';
+
+/** a hand's build: shares of the male hand of hands-sdf.ts (wrist crease to middle fingertip 185 mm, 84 mm across the knuckles) */
+export interface HandShape {
+  /** lengths of every bone; breadth of palm, fingers and wrist; their depth */
+  length: number; breadth: number; depth: number;
+  /** fingers narrower (or wider) than the palm's share, and how much of that is at the tip */
+  finger: number; taper: number;
+  /** the nail: its plate's length as a share of the usual, its width likewise, and the free edge past the fingertip (mm) */
+  nail: { length: number; width: number; free: number };
+  /** how much tendons, knuckles and veins show (0..1), and how deep the folds over the joints are */
+  tendon: number; vein: number; fold: number;
+}
+export type RingKind = 'band' | 'knife' | 'twist' | 'solitaire' | 'eternity' | 'trio' | 'halo';
+export interface RingSpec {
+  hand: 'L' | 'R';
+  /** 0 index, 1 middle, 2 ring finger, 3 little, 4 thumb */
+  finger: 0 | 1 | 2 | 3 | 4;
+  /** where on that finger's first bone (0 the knuckle, 1 the middle joint): clear of both joints as they bend */
+  at: number;
+  kind: RingKind;
+  /** along the finger and off the skin (mm) */
+  wide: number; thick: number;
+  metal: number;
+  /** the biggest stone's radius (mm) */
+  stone?: number;
+}
+export interface WatchSpec { side: 'L' | 'R'; /** the case's radius, the bracelet's width, its bars' thickness (m) */ r: number; band: number; thick: number; metal: number; face: number; /** the case's middle, up the arm from the wrist's crease (m) */ up: number }
+export interface RealHands {
+  id: RealHandsId; shape: HandShape;
+  /** the face's own skin (sRGB hex), the natural nail's */
+  skin: number; nail: number;
+  rings: readonly RingSpec[]; watch?: WatchSpec;
+}
+
+const GOLD = 0xd9a441, PALE = 0xe6c078;
+export const HANDS: Record<RealHandsId, RealHands> = {
+  luna: {
+    id: 'luna', skin: TONES.skin, nail: TONES.nails,
+    shape: { length: 0.9, breadth: 0.8, depth: 0.82, finger: 0.95, taper: 0.94, nail: { length: 1.1, width: 0.84, free: 1.6 }, tendon: 0.55, vein: 0.12, fold: 0.6 },
+    // no two the same, no two on one finger, and never two stones side by side that would knock
+    rings: [
+      { hand: 'R', finger: 0, at: 0.5, kind: 'knife', wide: 2.2, thick: 1.5, metal: GOLD },
+      { hand: 'R', finger: 1, at: 0.48, kind: 'solitaire', wide: 1.7, thick: 1.3, metal: PALE, stone: 3.1 },
+      { hand: 'R', finger: 2, at: 0.5, kind: 'band', wide: 3, thick: 1.3, metal: GOLD },
+      { hand: 'L', finger: 0, at: 0.5, kind: 'eternity', wide: 2.3, thick: 1.4, metal: PALE, stone: 1.05 },
+      { hand: 'L', finger: 1, at: 0.5, kind: 'twist', wide: 2.8, thick: 1.4, metal: GOLD },
+      { hand: 'L', finger: 2, at: 0.48, kind: 'halo', wide: 1.8, thick: 1.3, metal: GOLD, stone: 2.3 },
+      { hand: 'L', finger: 3, at: 0.5, kind: 'trio', wide: 1.6, thick: 1.2, metal: PALE, stone: 1.35 },
+    ],
+  },
+  chad: {
+    id: 'chad', skin: 0xedb08f, nail: 0xe9b7a0,
+    shape: { length: 1, breadth: 1, depth: 1, finger: 1, taper: 1, nail: { length: 1, width: 1, free: 0.3 }, tendon: 1, vein: 0.5, fold: 1 },
+    rings: [],
+    watch: { side: 'L', r: 0.0205, band: 0.0205, thick: 0.0034, metal: 0xccd4de, face: 0xd6ecff, up: 0.03 },
+  },
+};
