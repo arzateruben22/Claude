@@ -35,8 +35,15 @@ try {
     const D = [
       { name: 'streets', path: links[880].path(), s: 20, lane: 1, v: 8, cruise: 16, t: 24 }, { name: 'kerb lane', path: links[745].path(), s: 20, lane: 1, v: 6, cruise: 9, t: 18 },
       { name: '230 mph', path: fwy[0], s: 500, lane: 1, v: 102.8, cruise: 104, t: 16 }, { name: 'the sharpest bend in a road\'s profile', path: steep.p, s: Math.max(60, steep.at - 260), lane: 0, v: 60, cruise: 60, t: 9 }];
+    // what the last drive left in the car's physics, the autopilot and the controls (smoothed forces, timers) is put back
+    // before each: two drives start from the same numbers
+    const plain = (v) => typeof v === 'number' || typeof v === 'boolean' || ArrayBuffer.isView(v) || (v && typeof v === 'object' && (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype) && Object.values(v).every((x) => typeof x === 'number' || typeof x === 'boolean'));
+    const hold = (o) => Object.fromEntries(Object.entries(o).filter(([k, v]) => plain(v) && !['raf', 'frames'].includes(k)).map(([k, v]) => [k, structuredClone(v)]));
+    const put = (o, h) => { for (const [k, v] of Object.entries(h)) if (typeof v === 'object') { if (ArrayBuffer.isView(v)) o[k].set(v); else Object.assign(o[k], v); } else { const d = Object.getOwnPropertyDescriptor(o, k); if (d?.writable) o[k] = v; } };
+    let held = null;
     const run = (d, body) => {
-      seed(); g.tryBody(body); const car = g.car; g.traffic.reseed(7); g.placeCar(d.path, d.s, d.lane, d.v); g.stream(300); g.acc = 0; g.time = 100;
+      g.tryBody(body); if (!held) held = [g, g.phys, g.input.c].map((o) => [o, hold(o)]); for (const [o, h] of held) put(o, h);
+      seed(); const car = g.car; g.traffic.reseed(7); g.placeCar(d.path, d.s, d.lane, d.v); g.stream(300); g.acc = 0; g.steps = 0; g.time = 100;
       const trace = [], H = { air: 9, lift: 0, pop: 0, gapLo: 9, gapHi: 0, eye: 0, sheet: 0, wheels: car.wheels.length }; let was = null; const P = car.root.position.constructor, e = new P();
       for (let i = 0; i < d.t * 60; i++) {
         g.fastForward(1 / 60, {}, d.cruise); g.time += 1 / 60; car.rest(false, .85, false); car.update(1 / 60, 1, g.phys, false, g.time, g.path);
@@ -49,22 +56,25 @@ try {
       }
       return { trace, H, top: Math.max(...trace.map((x) => +x.split(',')[2])) * 2.23694 };
     };
-    for (const d of D) {
-      const a = run(d, ''), b = run(d, 'oc_halo'); let diff = 0, eye = 0; a.trace.forEach((x, i) => { if (x !== b.trace[i]) diff++; eye = Math.max(eye, Math.abs(a.trace.eye[i] - b.trace.eye[i])); });
-      out.runs[d.name] = { road: d.path.label, steps: a.trace.length, diff, top: +b.top.toFixed(1), eyeMm: +(eye * 1000).toFixed(1), donorWheels: a.H.wheels, ...Object.fromEntries(Object.entries(b.H).map(([k, v]) => [k, +v.toFixed(4)])) };
-    }
     // Park and Drive on, each cut short
     const car = g.car, step = (parked, calm = false, n = 1) => { for (let i = 0; i < n; i++) { g.time += 1 / 60; car.rest(parked, .85, calm); car.update(1 / 60, 1, g.phys, false, g.time, g.path); } };
-    g.placeCar(D[0].path, 40, 1, 0); step(false, false, 90);
+    g.tryBody('oc_halo'); g.placeCar(D[0].path, 40, 1, 0); g.fastForward(.1, { brake: 1 }); step(false, false, 90);
     let y = car.hover.sink, sp = null, jump = 0, fast = 0; const ups = [];
     for (const [parked, n] of [[true, 30], [false, 40], [true, 25], [false, 12], [true, 90], [false, 110]]) { for (let i = 0; i < n; i++) { step(parked); const v = (car.hover.sink - y) * 60; if (sp !== null) jump = Math.max(jump, Math.abs(v - sp)); fast = Math.max(fast, Math.abs(v)); sp = v; y = car.hover.sink; } ups.push(+car.hover.up.toFixed(3)); }
     out.rest = { ups, jump: +jump.toFixed(4), fast: +fast.toFixed(3) };
     step(true, true, 90); out.rest.keel = +car.hover.keel.toFixed(4); step(false, true, 100); const s0 = car.hover.sink, b0 = car.hover.bob; step(false, true, 45); out.rest.still = car.hover.sink === s0 && car.hover.bob === b0 && s0 === 0;
+    for (const d of D) {
+      if (d.v > 40 && g.city) { g.paused = false; await g.start('free', 'I-405 North', null, { explicitStart: true }); g.paused = true; held = null; }
+      run(d, ''); const c = run(d, ''), a = run(d, ''), b = run(d, 'oc_halo'), again = a.trace.filter((x, i) => x !== c.trace[i]).length;
+      // (the first is thrown away: each of the two compared follows a plain one)
+      let diff = 0, eye = 0; a.trace.forEach((x, i) => { if (x !== b.trace[i]) diff++; eye = Math.max(eye, Math.abs(a.trace.eye[i] - b.trace.eye[i])); });
+      out.runs[d.name] = { road: d.path.label, steps: a.trace.length, again, diff, top: +b.top.toFixed(1), eyeMm: +(eye * 1000).toFixed(1), donorWheels: a.H.wheels, ...Object.fromEntries(Object.entries(b.H).map(([k, v]) => [k, +v.toFixed(4)])) };
+    }
     Math.random = rnd; g.paused = false; return out;
   });
   for (const [n, r] of Object.entries(drives.runs)) console.log(' ', n, JSON.stringify(r)); console.log('  parking', JSON.stringify(drives.rest));
   for (const [n, r] of Object.entries(drives.runs)) {
-    assert.equal(r.diff, 0, `${n}: the body changed the drive`); assert.equal(r.wheels, 0); assert.equal(r.donorWheels, 4);
+    assert.equal(r.again, 0, `${n}: the drive itself does not repeat, so nothing is proved`); assert.equal(r.diff, 0, `${n}: the body changed the drive`); assert.equal(r.wheels, 0); assert.equal(r.donorWheels, 4);
     assert.ok(r.air >= .015, `${n}: ${r.air} m of air`); assert.ok(r.pop <= .03, `${n}: the lift jumps ${r.pop} m in a frame`); assert.ok(r.eyeMm <= 5, `${n}: the eye ${r.eyeMm} mm off the donor's`); assert.ok(r.sheet <= .06, `${n}: its light ${r.sheet} m off the road`);
     assert.ok(r.gapLo >= .16 && r.gapHi <= .22, `${n}: floats at ${r.gapLo} to ${r.gapHi}`);
   }
