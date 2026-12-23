@@ -38,6 +38,7 @@ export const ATLAS_SIZE = { w: AW, h: AH };
  *  first figure is built; once the atlas is made it does nothing */
 export function keepFaces(only: readonly FaceId[]) {
   if (atlas || !only.length) return;
+  if (!only.every((id) => FACE_IDS.includes(id))) return;   // (2026-12-23: Luna's face isn't on this sheet, so its one column was nobody's, and the page stopped at the first block figure there: The Schefller's host. Made whole if one is built)
   if (only.includes('chad')) return;   // (his sculpted head's paint lies across the whole sheet's white row, sculpt-skin.ts: he needs all of it)
   ids = only; AW = ids.length * CELL; ATLAS_SIZE.w = AW;
 }
