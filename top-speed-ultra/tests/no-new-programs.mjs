@@ -1,0 +1,178 @@
+// No shader program is made while the player drives. Every drive below is started as the game starts it; once its loading is
+// over, each of its usual events happens in front of the camera and every program the page links from then on is named (the
+// thing drawn, its material, the event, and what in its key differs from the nearest program there was). One is a failure.
+//   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,retro] [--only=pursuit-day,pursuit-night,free,tag,anaheim]
+//                                  [--desk] [--json=file] [--times]
+// The counter sits under three.js, on the page's own linkProgram, so one let go of and made again is seen too.
+// The renderer here is software (SwiftShader). Its frame times (--times) say which frames wait for a program and roughly how
+// that compares with the frames beside them; they are no phone's milliseconds, and a phone's driver may do more at a first
+// draw (its own pipeline) that no count of programs shows.
+import { chromium } from 'playwright';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), A = process.argv.slice(2);
+const flag = (k, d) => A.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
+const GAME = path.resolve(A.find((a) => !a.startsWith('--')) ?? process.env.GAME_HTML ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
+const looks = flag('look', 'ultra,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
+const DRIVES = ['pursuit-day', 'pursuit-night', 'free', 'tag', 'anaheim'], only = flag('only', DRIVES.join(',')).split(',');
+for (const o of only) if (!DRIVES.includes(o)) throw Error(`no drive called ${o}: ${DRIVES.join(', ')}`);
+
+// before the page's own code: every program linked in it, with the shaders it was made of
+const counter = () => {
+  const P = WebGL2RenderingContext.prototype, L = window.__links = []; window.__waited = 0;
+  const link = P.linkProgram;
+  P.linkProgram = function (p) { L.push({ p, gl: this, at: performance.now(), ev: window.__ev ?? 'before' }); return link.call(this, p); };
+  for (const k of ['linkProgram', 'compileShader', 'getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getActiveUniform', 'getActiveAttrib', 'getUniformLocation', 'getAttribLocation']) {
+    const f = P[k]; P[k] = function (...a) { const t = performance.now(), r = f.apply(this, a); window.__waited += performance.now() - t; return r; };
+  }
+};
+
+// in the page: the frames, one by one by hand, and the names
+const kit = () => {
+  const g = window.__game, r = g.renderer, gl = r.getContext(), px = new Uint8Array(4), N = window.NP = { rows: [], came: [], clock: performance.now(), seen: 0 };
+  const F = ['precision', 'output colour space', 'env map mode', 'env map size', ...'map alphaMap lightMap aoMap bumpMap normalMap displacementMap emissiveMap metalnessMap roughnessMap anisotropyMap clearcoatMap clearcoatNormalMap clearcoatRoughnessMap iridescenceMap iridescenceThicknessMap sheenColorMap sheenRoughnessMap specularMap specularColorMap specularIntensityMap transmissionMap thicknessMap'.split(' '), 'combine', 'fogExp2', 'size attenuation', 'morph targets', 'morph attributes',
+    'sun lights', 'point lights', 'spot lights', 'spot light maps', 'hemisphere lights', 'area lights', 'sun shadows', 'point shadows', 'spot shadows', 'spot shadow maps', 'light probes', 'shadow type', 'tone mapping', 'clipping planes', 'clip intersection', 'depth packing', 'instancing/attributes', 'fog/sides/blending', 'renderer colour space'];
+  const parts = (key) => { const a = key.split(','), i = a.findIndex((x) => x === 'highp' || x === 'mediump' || x === 'lowp'); return i < 0 ? null : { id: a.slice(0, i).join(), p: a.slice(i, i + F.length), own: a.slice(i + F.length).join() }; };
+  N.keys = new Map();                                                // every key there has been (its program may be gone)
+  N.note = () => { for (const p of r.info.programs) if (!N.keys.has(p.cacheKey)) N.keys.set(p.cacheKey, p.type ?? ''); };
+  // what the key of `p` has that the nearest program of the same shader has not
+  N.why = (p) => {
+    if (N.keys.has(p.cacheKey)) return 'the very same program was here before and was let go of';
+    const me = parts(p.cacheKey); if (!me) return 'its own shader';
+    let best = null; for (const k of N.keys.keys()) { const o = parts(k); if (!o || o.id !== me.id || o.own !== me.own) continue; const d = []; for (let i = 0; i < F.length; i++) if (me.p[i] !== o.p[i]) d.push(`${F[i]} ${o.p[i] || '-'} > ${me.p[i] || '-'}`); if (!best || d.length < best.length) best = d; }
+    return best ? best.join('; ') : 'a shader not made before';
+  };
+  N.who = (p) => {
+    let out = ''; const seen = (o, m, tag = '') => { if (out || !m) return; const q = r.properties.get(m); if (q.currentProgram !== p && ![...(q.programs?.values?.() ?? [])].includes(p)) return; const at = []; for (let x = o; x && at.length < 4; x = x.parent) if (x.name) at.push(x.name); out = `${at.join(' < ') || o.type} / ${m.name || m.type}${tag}`; };
+    g.scene.traverse((o) => { for (const m of [o.material].flat()) seen(o, m); seen(o, o.customDepthMaterial, ' (shadow)'); });
+    return out || p.name || p.type || 'a pass of its own';
+  };
+  // take the programs linked since the last look
+  N.take = (ev) => {
+    const L = window.__links, out = [];
+    for (; N.seen < L.length; N.seen++) {
+      const l = L[N.seen], p = l.gl === gl ? r.info.programs.find((q) => q.program === l.p) : null;
+      const src = p ? '' : (() => { try { return (l.gl.getAttachedShaders(l.p) ?? []).map((s) => /SHADER_NAME ([^\n]+)/.exec(l.gl.getShaderSource(s) ?? '')?.[1]).find(Boolean) ?? ''; } catch { return ''; } })();
+      out.push({ ev, name: p ? N.who(p) : `${src || 'unnamed'} (made and let go of at once, or another canvas)`, type: p?.type ?? src, screen: p ? parts(p.cacheKey)?.p[1] === 'srgb' : null, why: p ? N.why(p) : '' });
+    }
+    N.note(); N.came.push(...out); return out;
+  };
+  // one frame of the game's own loop, `ms` after the last, finished on the GPU
+  N.frame = (ev, ms = 33) => {
+    window.__ev = ev; const w = window.__waited; N.clock = Math.max(N.clock + ms, performance.now()); g.last = N.clock - ms; g.lastDrawn = N.clock - ms;
+    const t = performance.now(); g.frame(N.clock); cancelAnimationFrame(g.raf); r.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const all = performance.now() - t, n = N.take(ev).length; N.rows.push({ ev, ms: +all.toFixed(1), wait: +(window.__waited - w).toFixed(1), n }); return n;
+  };
+  N.drive = (ev, secs, { cruise = 60, every = 0.5, c = {} } = {}) => { g.paused = false; for (let t = 0; t < secs; t += every) { g.fastForward(every, c, cruise); N.frame(ev); } };
+  N.still = (ev, n = 3, ms = 33) => { for (let i = 0; i < n; i++) N.frame(ev, ms); };
+  const rng = (a) => () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  N.ready = async () => { await g.warmIdle(); cancelAnimationFrame(g.raf); g.testHold = true; N.start = { programs: r.info.programs.length, links: window.__links.length, warm: g.warmLog }; N.seen = window.__links.length; N.note(); };
+  N.begin = async (...a) => { cancelAnimationFrame(g.raf); Math.random = rng(7); const t = performance.now(); await g.start(...a); await N.ready(); N.start.ms = Math.round(performance.now() - t); };
+  N.sky = (time, weather) => { g.updateSettings({ ...g.settings, time, weather }); };
+};
+
+// the drives: each a list of [event, what happens], run in order in the page
+const chase = {
+  start: () => window.NP.begin('survival', 'I-405 North', 'medium', { intro: true }),
+  steps: {
+    'the intro, the first patrol car behind': () => { const g = window.__game, N = window.NP; for (let i = 0; i < 60 && g.intro; i++) N.frame(window.__at, 100); g.endRun = () => {}; },
+    'the first seconds': () => window.NP.drive(window.__at, 6, { cruise: 45, every: 0.25 }),
+    'the first rear view': () => { const g = window.__game, N = window.NP, n = g.rearDraws; g.traffic.addKind('patrol', g.path, g.phys.s - 25, g.path.laneOf(g.phys.d), g.phys.vx); N.drive(window.__at, 1.5, { every: 0.25 }); N.log = `rear view drawn ${g.rearDraws - n} times`; if (g.rearDraws === n) throw Error('no rear view came up'); },
+    'a hundred seconds, heat 1 to 5': () => { const g = window.__game, N = window.NP, seen = new Set(), on = g.chase.on; g.chase.on = (e, i) => { seen.add(e); on(e, i); }; for (let i = 0; i < 200; i++) { g.pur.bust = 0; window.NP.drive(`${window.__at}: heat ${g.pur.heat}`, 0.5, { cruise: 40 + 7 * g.pur.heat }); } g.chase.on = on; N.log = `heat ${g.pur.heat}; ${[...seen].join(', ')}`; if (g.pur.heat < 4) throw Error('the heat never rose: ' + g.pur.heat); },
+    'every unit, ahead and behind': () => { const g = window.__game, N = window.NP; for (const k of ['patrol', 'suv', 'truck']) for (const d of [35, -22]) { g.traffic.addKind(k, g.path, g.phys.s + d, 1, g.phys.vx); N.drive(`${window.__at}: ${k}`, 0.5, { every: 0.25 }); } },
+    'spikes, and over them': () => { const g = window.__game, N = window.NP, v = g.view(); g.chase.strips.lay(g.path, g.phys.s + 60, 0b11111, true, false, 'wave', v, g.chase.t); N.drive(window.__at, 1, { every: 0.1 }); g.chase.tyres.hit(); g.chase.on('hit', 'wave'); N.drive(window.__at, 4.5); },
+    'nitro': () => { const g = window.__game, N = window.NP; g.chase.cans.put(g.view(), 60, g.path.laneOf(g.phys.d), g.chase.t); N.drive(window.__at, 1, { every: 0.2 }); g.chase.burn.fire(); g.chase.on('nitro', ''); N.drive(window.__at, 4); },
+    'the helicopter and its light': () => { const g = window.__game, N = window.NP; if (g.pur.heat < 4) g.pur.heat = 4; N.drive(window.__at, 12); N.log = `light ${g.chase.light.state}`; },
+    'the jets': () => { const g = window.__game, N = window.NP, n = g.chase.jets.passes; g.pur.heat = 5; for (let i = 0; i < 160 && g.chase.jets.passes === n; i++) { g.pur.bust = 0; N.drive(window.__at, 0.5, { cruise: 74 }); } N.drive(window.__at, 5, { every: 0.25 }); N.log = `${g.chase.jets.passes - n} passes`; if (g.chase.jets.passes === n) throw Error('the jets never came'); },
+    'the Autopilot and its gems': () => { const g = window.__game, N = window.NP; g.drops.ring.on = true; g.drops.ring.put(g.path, g.phys.s + 90, g.path.laneOf(g.phys.d), 90); N.drive(window.__at, 1, { every: 0.2 }); if (!g.pilot.on) g.pilotTake(); N.drive(window.__at, 11, { cruise: 0 }); },
+    'each pickup, used': () => { const g = window.__game, N = window.NP; for (const id of ['clear', 'focus', 'grip']) { g.holdItem(id); N.drive(`${window.__at}: ${id}`, 0.5); g.useAbility(); N.drive(`${window.__at}: ${id}`, 1.5); } g.endAbility(); },
+    'a look back': () => { const g = window.__game, N = window.NP; for (let i = 0; i < 4; i++) { g.paused = true; g.input.c.lookBack = true; N.frame(window.__at); } g.input.c.lookBack = false; g.paused = false; N.still(window.__at, 2); },
+    'every View': () => { const g = window.__game, N = window.NP; for (const c of ['hood', 'chase', 'free', 'cinematic', 'cockpit']) { g.setCam(c); g.camBlend = 1; N.drive(`${window.__at}: ${c}`, 1); } },
+    'the sky camera in the corner': () => { const g = window.__game, N = window.NP; g.updateSettings({ ...g.settings, corner: 'sky' }); N.still(window.__at, 5, 60); N.log = g.stats.sky ?? ''; g.setSkyFallback(true); N.still(`${window.__at}: drawn straight`, 3, 60); g.setSkyFallback(false); g.updateSettings({ ...g.settings, corner: 'map' }); },
+    'a crash': () => { const g = window.__game, N = window.NP; N.drive(window.__at, 2, { cruise: 0, every: 0.1, c: { steer: 1, throttle: 1, brake: 0 } }); N.log = `${g.collisions} collisions`; g.input.clear(); g.resetCar(); N.drive(window.__at, 2); },
+    'the end card': () => { const g = window.__game, N = window.NP; delete g.endRun; g.endRun('Busted'); N.still(window.__at, 8, 100); },
+  },
+};
+const skies = (list) => Object.fromEntries(list.map(([t, w]) => [`the sky: ${t}, ${w}`, [([t, w]) => { const N = window.NP; N.sky(t, w); N.drive(window.__at, 12, { cruise: 30 }); }, [t, w]]]));
+const DAY = { ...chase, time: 'day' }, NIGHT = { ...chase, time: 'night' };
+const FREE = {
+  time: 'day', start: () => window.NP.begin('free', 'I-405 North', null),
+  steps: {
+    'pulling away': () => window.NP.drive(window.__at, 10, { cruise: 40 }),
+    'every View': chase.steps['every View'], 'a look back': chase.steps['a look back'],
+    'the sky camera in the corner': chase.steps['the sky camera in the corner'],
+    ...skies([['sunset', 'clear'], ['night', 'clear'], ['night', 'rain'], ['day', 'rain'], ['day', 'fog'], ['sunrise', 'cloudy'], ['day', 'clear']]),
+    'an interchange and other freeways': () => { const g = window.__game, N = window.NP; for (const [l, at] of [['I-5 South', 0.3], ['CA-91 East', 0.5], ['CA-73 North', 0.5], ['CA-55 South', 0.6], ['CA-22 East', 0.4], ['I-405 South', 0.5]]) { const m = g.findMain(l); g.placeCar(m, m.len * at, 1, 40); g.traffic.fill(g.view()); for (let i = 0; i < 40; i++) g.stream(8); N.drive(`${window.__at}: ${m.label}`, 6, { cruise: 45, every: 1 }); } },
+    'a crash': chase.steps['a crash'],
+  },
+};
+const TAG = {
+  time: 'night', start: () => window.NP.begin('free', 'Anaheim: Platinum Triangle', null, { tag: true, explicitStart: true }),
+  steps: {
+    'the first seconds': () => window.NP.drive(window.__at, 5, { cruise: 12 }),
+    'the other car ahead': () => { const g = window.__game, N = window.NP, q = g.tag.bot.unit; g.tag.bot.hold = 1e9; g.placeCar(q.path, q.s - 15, q.path.laneOf(q.d), 8); N.drive(window.__at, 1, { cruise: 0, every: 0.2 }); },
+    'a splash': () => { const g = window.__game, N = window.NP; for (let k = 0; k < 9 && !g.tag.paint.bag.on; k++) { const q = g.tag.bot.unit; g.placeCar(q.path, Math.max(1, q.s - 15), q.path.laneOf(q.d), q.v); g.tag.rules.grace = 0; g.splashTap(); N.drive(window.__at, 1.2, { cruise: 0, every: 0.1, c: { throttle: 0, brake: 0 } }); } N.log = `bag ${g.tag.paint.bag.on ? 'loose' : 'not loose'}`; },
+    'the bag, taken': () => { const g = window.__game, N = window.NP; N.drive(window.__at, 6, { cruise: 0, every: 0.25, c: { throttle: 0.5 } }); },
+    'splashed, and the chase': () => { const g = window.__game, N = window.NP; g.tag.bot.hold = 0; for (let i = 0; i < 60 && !g.tag.onMe; i++) N.drive(window.__at, 0.5, { cruise: 0, c: { throttle: 0, brake: 0 } }); N.drive(window.__at, 2, { every: 0.25, cruise: 12 }); },
+    'the moments': () => { const g = window.__game, N = window.NP; for (const e of [{ kind: 'shake', by: 0 }, { kind: 'shake', by: 1 }]) { g.tagEvent(e); N.drive(window.__at, 1, { cruise: 12 }); } },
+    'the round over': () => { const g = window.__game, N = window.NP; g.tag.manual = 61; g.tag.rules.t = 89.95; N.drive(window.__at, 2, { cruise: 0, c: { brake: 1 } }); },
+  },
+};
+// off I-5 onto Anaheim's streets by a real ramp, at night, never leaving the driver's seat
+const ANAHEIM = {
+  time: 'night', start: () => window.NP.begin('free', 'I-5 North', null),
+  steps: {
+    'the freeway at night': () => window.NP.drive(window.__at, 5, { cruise: 30 }),
+    'down the ramp, the city coming up': () => { const g = window.__game, N = window.NP, p = g.net.paths[124]; g.placeCar(p, Math.max(0, p.end - 420), 0, 14); g.traffic.fill(g.view()); for (let i = 0; i < 40; i++) g.stream(8); N.at = window.__links.length;
+      for (let i = 0; i < 160 && !g.inAnaheim; i++) N.drive(window.__at, 0.25, { cruise: 14 }); N.log = `${g.inAnaheim ? 'in town on ' + g.path.label : 'NOT in town'}`; if (!g.inAnaheim) throw Error('never reached the streets'); },
+    'the neon streets': () => window.NP.drive(window.__at, 30, { cruise: 12 }),
+    'every View': chase.steps['every View'],
+    'other streets': () => { const g = window.__game, N = window.NP; for (const [x, z] of [[-7891, -9390], [-5480, -8980], [-6700, -9000]]) { const q = g.city.graph.locate(x, z, Math.PI); g.placeCar(q.path, q.s, q.path.laneOf(q.d), 8); N.drive(window.__at, 6, { cruise: 12, every: 1 }); } },
+    ...skies([['night', 'rain'], ['sunset', 'clear'], ['day', 'clear'], ['night', 'clear']]),
+  },
+};
+const PLAN = { 'pursuit-day': DAY, 'pursuit-night': NIGHT, free: FREE, tag: TAG, anaheim: ANAHEIM };
+
+const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'];
+const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
+const report = []; let bad = 0;
+const mid = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+for (const look of looks) for (const name of only) {
+  const plan = PLAN[name], label = `${look} ${name}`;
+  const ctx = await browser.newContext(desk ? { viewport: { width: 960, height: 540 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  await ctx.addInitScript(counter);
+  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...(look === 'ultra' ? { quality: 'ultra', style: 'standard' } : { quality: 'low', style: 'retro' }), v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map' });
+  const page = await ctx.newPage(); page.setDefaultTimeout(1800000);
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(pathToFileURL(GAME).href);
+  await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loading-screen,.loadbar'), null, { polling: 500 });
+  await page.addStyleTag({ content: '.overlay:has(.panel.paused){display:none!important}' });
+  await page.evaluate(kit);
+  await page.evaluate(plan.start);
+  const start = await page.evaluate(() => ({ ...window.NP.start, quality: window.__game.settings.quality, style: window.__game.settings.style }));
+  if (start.quality !== (look === 'ultra' ? 'ultra' : 'low')) throw Error(`asked for ${look}, drew ${start.quality} ${start.style}`);
+  console.log(`\n${label}: ${start.programs} programs when the loading was over (${start.links} linked since the page opened, start ${start.ms} ms)`);
+  const steps = [];
+  for (const [ev, step] of Object.entries(plan.steps)) {
+    const [fn, arg] = Array.isArray(step) ? step : [step, null];
+    let fault = ''; const n0 = await page.evaluate((e) => { window.__at = e; window.NP.log = ''; return { c: window.NP.came.length, r: window.NP.rows.length }; }, ev);
+    try { await page.evaluate(fn, arg); } catch (e) { fault = String(e.message ?? e).split('\n')[0]; }
+    const got = await page.evaluate(({ c, r }) => ({ came: window.NP.came.slice(c), rows: window.NP.rows.slice(r), log: window.NP.log }), n0);
+    const slow = got.rows.filter((r) => r.n), rest = got.rows.filter((r) => !r.n).map((r) => r.ms);
+    steps.push({ ev, ...got, fault }); bad += got.came.length + (fault ? 1 : 0);
+    console.log(`  ${got.came.length || fault ? 'FAIL' : 'ok  '}  ${ev}: ${got.came.length} new in ${got.rows.length} frames${got.log ? ` (${got.log})` : ''}${fault ? ` COULD NOT BE STAGED: ${fault}` : ''}${times && slow.length ? `; the frames that made them ${slow.map((r) => `${r.ms} ms (${r.n}, ${r.wait} waiting)`).join(', ')}; the others ${mid(rest)} ms in the middle` : ''}`);
+    for (const c of got.came) console.log(`          ${c.ev === ev ? '' : `[${c.ev.replace(ev + ': ', '')}] `}${c.type} · ${c.name} · ${c.why}`);
+  }
+  const end = await page.evaluate(() => ({ programs: window.__game.renderer.info.programs.length }));
+  if (errors.length) { bad++; console.log('  FAIL  page errors:', errors.slice(0, 3).join(' | ')); }
+  const total = steps.reduce((n, s) => n + s.came.length, 0);
+  console.log(`  ${label}: ${total} programs made while driving; ${end.programs} at the end`);
+  report.push({ label, start, end, steps, errors, total });
+  if (flag('json')) writeFileSync(flag('json'), JSON.stringify(report, null, 1));
+  await ctx.close();
+}
+await browser.close();
+console.log(`\n${bad ? 'FAIL' : 'PASS'}: ${report.map((r) => `${r.label} ${r.total}`).join(', ')}`);
+process.exit(bad ? 1 : 0);

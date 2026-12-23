@@ -36,6 +36,7 @@ import { FrameGovernor, Rung, T60, T30, STEP as GOV_STEP, capPeriod } from './re
 import { RetroStyle, GAME_RETRO } from './render/style';
 import { Input, Controls } from './input';
 import { configureTextures, leanTextures } from './textures';
+import { SecondView } from './render/SecondView';
 import { deviceClass, capPreset, armGpuRisk, clearGpuRisk, markLean, leanUltra } from './render/budget';
 import { graphicsFor, tryRunning, spendTry, noteCrash, ultraAllowed } from '../store/ultra';
 import type { DeviceClass } from './render/budget';
@@ -3556,8 +3557,11 @@ export class Game {
   // since three's dispose would send the old context's handles to the new one)
   private disposeComposer(drop = false) {
     const c = this.composer;
+    const two = this.second; this.second = null;
     this.composer = null; this.bloom = null; this.gtao = null; this.outputSat = null; this.grade = null;
-    if (!c || drop) return;
+    if (drop) return;
+    two?.dispose();
+    if (!c) return;
     for (const p of c.passes) (p as { dispose?: () => void }).dispose?.();
     c.dispose();
   }
@@ -4697,6 +4701,15 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     top = Math.min(top, Math.round(sy * 0.3));                      // (never down into the road: a crowded HUD overlaps it instead)
     return (this.rearRect = { x, top, w, h });
   }
+  // a second view of the scene into the viewport and scissor set on the screen: through the same kind of target as the main
+  // view, so with its very programs (SecondView.ts; Retro's pass has a small target of its own)
+  private second: SecondView | null = null;
+  private secondView() { return this.second ??= new SecondView(this.renderer.getContext().getContextAttributes()?.antialias ? 4 : 0); }
+  private renderSecond(cam: THREE.PerspectiveCamera) {
+    if (this.style) this.style.renderRect(this.scene, cam);
+    else if (this.composer) this.secondView().render(this.renderer, this.scene, cam);
+    else this.renderer.render(this.scene, cam);
+  }
   private renderRearView() {
     if (!this.pur.on || this.attract || this.over || this.pur.tail < 0) return;
     const r = this.renderer, size = r.getSize(this.tmpSize), portrait = size.y > size.x;
@@ -4725,7 +4738,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const cc = r.getClearColor(this.tmpColor), ca = r.getClearAlpha();
     r.setClearColor(0x0b0e14, 1); r.clear(true, true, false); r.setClearColor(cc, ca);
     r.setScissor(x, y, w, h); r.setViewport(x, y, w, h);
-    if (this.style) this.style.renderRect(this.scene, cam); else r.render(this.scene, cam);
+    this.renderSecond(cam);
     r.setScissorTest(false);
     r.setViewport(0, 0, size.x, size.y);
     r.shadowMap.autoUpdate = shadows; this.chevrons.mesh.visible = chev; this.drops.group.visible = drops;
@@ -5712,20 +5725,20 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.skyCam.up.set(fx, 0, fz);
     this.skyCam.lookAt(p.x + fx * 40, p.y, p.z + fz * 40);
     this.skyCam.aspect = 1; this.skyCam.updateProjectionMatrix();
-    const r = this.renderer, fog = this.scene.fog, chev = this.chevrons.mesh.visible, shadows = r.shadowMap.autoUpdate;
-    this.scene.fog = null;
+    const r = this.renderer, fog = this.scene.fog as THREE.Fog, near = fog.near, far = fog.far, chev = this.chevrons.mesh.visible, shadows = r.shadowMap.autoUpdate;
+    fog.near = 1e7; fog.far = 2e7;                         // no haze from up there (moved out of reach: a scene with no fog is another program for every material)
     this.car.setOutsideView(true);
     this.chevrons.mesh.visible = false;                    // the chevrons are for the road ahead, not the sky camera
     r.shadowMap.autoUpdate = false;                        // the shadows already made will do; the main view updates them
     r.setRenderTarget(null);
     r.setScissorTest(true); r.setScissor(x, y, s, s); r.setViewport(x, y, s, s);
-    if (this.style) this.style.renderRect(this.scene, this.skyCam); else r.render(this.scene, this.skyCam);   // Retro: its pass, into the square
+    this.renderSecond(this.skyCam);                        // Retro: its pass, into the square
     r.setScissorTest(false);
     const size = r.getSize(this.tmpSize);
     r.setViewport(0, 0, size.x, size.y);
     r.shadowMap.autoUpdate = shadows;
     this.chevrons.mesh.visible = chev;
-    this.scene.fog = fog;
+    fog.near = near; fog.far = far;
   }
   // Once, at the third copy: a 7 x 7 grid of the copy's pixels against the drawing buffer's own (readSkyView, read just
   // before the copy, while the buffer held the sky view). drawImage from a WebGL canvas without preserveDrawingBuffer is
