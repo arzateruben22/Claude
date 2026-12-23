@@ -281,6 +281,8 @@ The numbers (`ODDS` and `TEMPESTA` in `src/ultra/rules.ts`; tests in `tests/temp
 - **A case issued before keeps what it came with.** Each case carries its own odds (`odds` in the case, like its item pool). A case without
   them was issued under the old rules and opens under them, its guarantee included when its opening meets it (`OLD_RULE`, `oldCase`). The
   old counters stay in the ledger that holds them; only opening an old case reads or moves them. When no old case is left, that code can go.
+  While a player holds old cases, the screens say what those are sure to bring, and only then (`oldSure`: "The 4 old cases you hold are sure
+  to bring the Tempesta. Open them before you get more."), so nobody buys a case for something already in stock. The garage card reads the same.
 - **Earn rates (`rules.ts` `progress()`, `events.ts`).** Weekly goals 3 and 6 each give a case: 2 a week, for everyone, whatever their age
   or country. Earned gems: 100 at the first active mile, 50 at mile 50, 100 at mile 100 (one time); 15 a week for three active miles; 25 a
   week at goal 5; 5 a day for all three daily challenges. A case is 150 gems (`CASE_PRICES`), ≈$1.50; from an empty wallet the smallest pack

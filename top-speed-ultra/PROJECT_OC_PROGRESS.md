@@ -1,5 +1,21 @@
 # Project OC: progress log
 
+## 2026-12-23, 3:09 PM PT: the fixed odds cases, repaired after a review (branch claude/cases-fixed-odds-2026-12-23, NOT live)
+
+The review found nothing wrong in the draw; four lines on the screens were untrue or missing. The odds and the opening of a case did not change.
+
+- **A waiting old case is told everywhere.** The garage card and menu row give its real chance first, then "a new case: 2.25%, no guarantee". The Tempesta page and the tile say "new cases".
+- **What old cases are sure to bring** is said by name ("The 4 old cases you hold are sure to bring the Tempesta. Open them before you get more."), or that they aren't sure to bring any item. `oldSure` in
+  `src/ultra/rules.ts` works it out from old cases only; the test compares it with every possible run of luck on 9,108 stocks. That test caught a first version that missed one rare Epic case.
+- **"Cosmetic licences and one place key only"** became "Cosmetics, one place key and one car, the Tempesta" on every page that buys or opens a case, the starter pack included. Other purchases keep the old line.
+- **Joining Luna:** her page's "The Epic guarantee covers the tier" is in the handoff list. `tests/cases-wording.mjs` is one wording rule for all these tests: any "guarantee" fails except the approved
+  sentences, in the shop's source and on every case item's own page (Luna's and the Halo's as soon as they are in the pool).
+- **Joined** `claude/pursuit-one` at 467bd469f (the door panels). Conflict only in this log.
+- **Pass:** build with its type check, `store:check`, ultra-ledger 27, tempesta-cases 15, tempesta-server 5, cases-13 7, rooftop-key 12, pursuit-gems 24, house 8, ultra-sim, ultra-storeflow, ultra-rewards,
+  wardrobe-show `--part=older`, menu-cars-hd 11 of 11, `regression.mjs --only=store,economy` 28 of 28, cases-odds-shoot (19 pictures).
+- **Failed first:** regression 27 of 28, because the new wording rule read "...No guaranteesEvery" (two blocks joined without a space) as a promise. The rule was corrected and the four tests using it run again; the game was not changed.
+- Not run: the rest of the full suite, a real iPhone, a deployed server, a real join with Luna.
+
 ## 2026-12-23, 2:02 PM PT: every guarantee out of the prize cases (branch claude/cases-fixed-odds-2026-12-23, NOT live)
 
 Owner, 2026-12-23: "No don't make a guaranteed deal or anything like that. Keep it like crash royale." Test mode; nothing deployed or charged.

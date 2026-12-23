@@ -6,7 +6,7 @@ import {onUltra,previewUltra} from './bridge';
 import {authority,funnel} from './authority';
 import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
 import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
-  GOALS,item,ITEMS,ODDS,oldCase,PASS,price,PRODUCTS,quote,ROOFTOP_KEY,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
+  GOALS,item,ITEMS,ODDS,oldSure,PASS,price,PRODUCTS,quote,ROOFTOP_KEY,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
   type Goal,type Intent,type Item,type Ledger,type Product} from './rules';
 import {FinishPreview} from './FinishPreview';
 import tempestaPic from '../ui/assets/cars/rossini-corsa.webp';
@@ -40,6 +40,8 @@ const goalList=Object.keys(GOALS) as Goal[];
 // stood here as text until 2026-12-21, when the cars got quicker and the line did not
 const cardLine=(game:Game,id:string)=>{const f=game.garageInfo.find(c=>c.id===id)?.figures;return f?amount(f.hp)+' hp, '+f.topMph+' mph':'';};
 const terms='Gem values use 1¢ each for comparison. Pack rates vary. '+(ROOFTOP_KEY.on?'Cosmetic licences and one place key only.':'Cosmetic licences only.')+' No cash value or trading.';
+// A case can also hold a car, so a page that sells or opens one says that instead (review 2026-12-23).
+const caseTerms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetics, '+(ROOFTOP_KEY.on?'one place key and one car':'and one car')+', the Tempesta. No cash value or trading.';
 const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action.type);
 const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
 // The Tempesta's disclosure (owner, 2026-12-17 and 2026-12-23; CLAUDE.md "Never sell power"): before every case purchase and
@@ -50,6 +52,14 @@ const ONE=CASE_PRICES[1];
 // The free route, as the code counts it: weekly goals 3 and 6 each give an earned case.
 export function tempestaFree(buy:boolean){
   return 'Free cases: weekly goals 3 and 6 each give one, so two a week.'+(buy?' Earned gems open cases too, at '+ONE+' gems each.':'');
+}
+// The cases issued before 2026-12-23 that this player still holds, and what they are sure to bring (rules.ts oldSure). Empty without one.
+function oldStock(s:Ledger){
+  const {n,...sure}=oldSure(s), one=n===1;
+  const what=[sure.tempesta?'the Tempesta':'',sure.ultra?'an Ultra item':'',sure.epic&&!sure.tempesta&&!sure.ultra?'an Epic item or better':''].filter(Boolean);
+  if(!n)return '';
+  if(what.length)return (one?'The old case you hold is':'The '+n+' old cases you hold are')+' sure to bring '+what.join(' and ')+'. Open '+(one?'it':'them')+' before you get more.';
+  return one?'One case you hold came with the old rules and keeps them. It isn\u2019t sure to bring any item.':n+' cases you hold came with the old rules and keep them. They aren\u2019t sure to bring any item.';
 }
 export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:boolean}){
   const {tempesta:t,old}=quote(s);
@@ -62,12 +72,12 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
   }
   const pack=topUp(s,ONE), figure=pct(t.bp), rest=' on the next case'+(t.forced?': the old promise it came with':'');
   const money=pack?'one '+dollars(pack.product.cents)+' gem pack covers it with your balance':'covered by your balance';
-  const never='every '+(old?'new ':'')+'case rolls the same odds, and no number of cases is sure to bring it';
+  const never='every '+(old?'new ':'')+'case rolls the same odds, and no number of '+(old?'new ':'')+'cases is sure to bring it';
   // A case issued before 2026-12-23 keeps the rules it came with (rules.ts oldCase); one from before the Tempesta joined can't
   // drop it; a live guest needs an account to earn cases (M2).
   const next=s.cases[0];
   const notes=[
-    old?'Your next case keeps the old rules it came with. A case you get now: '+pct(quote({...s,cases:[]}).tempesta.bp)+', no guarantee.':'',
+    old?(oldSure(s).tempesta?oldStock(s):'Your next case keeps the old rules it came with.')+' A case you get now: '+pct(quote({...s,cases:[]}).tempesta.bp)+', no guarantee.':'',
     !t.forced&&next&&!next.pool[TEMPESTA.tier]?.includes(TEMPESTA.item)?'Your next case can\u2019t bring it: it was issued before the Tempesta joined the cases.':'',
     casesNeedAccount()?'This build keeps cases on your account: sign in (free) to earn cases.':'',
   ].filter(Boolean);
@@ -88,7 +98,7 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
           {buy?<><b>{amount(ONE)} gems</b><span className="ur-fig">≈{dollars(ONE)}</span><span>{money}</span></>
             :<><b>Earned only</b><span>Paid cases are US only, ages 13+</span></>}
         </div>
-        <div className="ur-stat" data-tempesta-never><small>Guarantee</small><b>None{old?' on a new case':''}</b><span>Your first case and your fiftieth roll the same odds</span></div>
+        <div className="ur-stat" data-tempesta-never><small>Guarantee</small><b>None{old?' on a new case':''}</b><span>{old?'Every new case rolls the same odds':'Your first case and your fiftieth roll the same odds'}</span></div>
         <div className="ur-stat"><small>Free route</small><b>Earned cases</b><span>Weekly goals 3 and 6 each give one</span></div>
       </div>
       {notes.map((x,i)=><p key={i} className="ur-t-note" data-tempesta-note>{x}</p>)}
@@ -97,13 +107,13 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
     <details className="ur-how"><summary>How it works</summary>
       <p>{free}</p>
       <p>{once}</p>
-      <p>No number of cases is sure to bring it. Bought and earned cases roll the same odds; spending never changes them.</p>
+      <p>No number of {old?'new ':''}cases is sure to bring it. Bought and earned cases roll the same odds; spending never changes them.</p>
     </details>
   </section>;
 }
 function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}){
   const {rows,old}=quote(s), fresh=quote({...s,cases:[]}).rows;
-  const next=s.cases[0], waiting=s.cases.filter(oldCase).length;
+  const next=s.cases[0], waiting=oldStock(s);
   // A case keeps the items and odds it was issued with, so with an older one in stock the case being bought has its own table.
   const older=!!next&&rows.some((r,i)=>r.bp!==fresh[i].bp||r.items.join()!==fresh[i].items.join());
   const table=(list:typeof rows)=>list.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
@@ -118,8 +128,8 @@ function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}
     <KeyOdds s={s}/>
     <aside className="ur-plain" aria-label="No guarantees" data-no-guarantee>
       <b>No guarantees</b>
-      <p>Every {old?'new ':''}case rolls the same {ODDS.map(v=>v/100).join(' / ')} %, and no number of cases is sure to bring any item. Want one for certain? Everything but the Tempesta has its own direct price.</p>
-      {waiting>0&&<p data-old-cases>{waiting===1?'One case you hold came with the old rules and keeps them':waiting+' cases you hold came with the old rules and keep them'}, the old guarantee included when it falls due.</p>}
+      <p>Every {old?'new ':''}case rolls the same {ODDS.map(v=>v/100).join(' / ')} %, and no number of {old?'new ':''}cases is sure to bring any item. Want one for certain? Everything but the Tempesta has its own direct price.</p>
+      {waiting&&<p data-old-cases>{waiting}</p>}
     </aside>
     {review?<>
     <ul className="ur-prices" aria-label="Case prices">
@@ -127,7 +137,7 @@ function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}
       <li><small>Ten cases</small><b>{amount(CASE_PRICES[10])} gems</b><span>≈{dollars(CASE_PRICES[10])}</span></li>
       {next&&<li><small>Next in line</small>{next.source==='earned'?<b>Earned free</b>:next.source==='starter'?<b>In the $2.99 starter pack</b>:<><b>{amount(next.cost)} gems</b><span>≈{dollars(next.cost)}</span></>}</li>}
     </ul>
-    <p className="ur-fine">{next?'Opening costs $0.00. ':''}{terms}</p>
+    <p className="ur-fine">{next?'Opening costs $0.00. ':''}{caseTerms}</p>
     <details className="ur-how"><summary>How a case works</summary>
       <p>Earned and bought cases roll the same odds, and spending never changes them. A tier’s share splits evenly over its items you don’t own; a completed tier gives Style Credits. You have {s.cases.length} unopened.</p>
     </details></>:<p className="ur-fine">Review costs and odds before each purchase or open.</p>}
@@ -287,7 +297,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <Rarity id={'item' in r.action?r.action.item:''}/><h2>{label}</h2>
       {p&&<><h3>{applePrice||dollars(p.cents)}{renew?' monthly':''}</h3><p>{offer(p,s,ctx.now)}</p></>}
       {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
-      {p?<p>Test only. No real charge. {terms}</p>:paid&&<p>{terms}</p>}
+      {p?<p>Test only. No real charge. {caseReview?caseTerms:terms}</p>:paid&&<p>{caseReview?caseTerms:terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
       {caseReview&&<Odds s={s} review buy={buyCases}/>}
       {caseReview&&paid&&<p>Paid cases require a US account, ages 13+; under 18 a parent or guardian must agree. Cases can also be earned without a purchase.</p>}
@@ -322,7 +332,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   function detail(i:Item){
     if(i.caseOnly)return <>
       <div className="ur-kicker"><Rarity tier={i.tier}/><small>car</small></div><h2>{i.name}</h2>
-      <p>{owned(i.id)||game.profile.p.vehicles.includes(TEMPESTA.car)?'In your garage. It’s yours for good.':'The fastest car you can earn: '+cardLine(game,TEMPESTA.car)+'. It comes only from After Hours Cases, at Epic: earned free, or opened with gems. No number of cases is sure to bring it.'}</p>
+      <p>{owned(i.id)||game.profile.p.vehicles.includes(TEMPESTA.car)?'In your garage. It’s yours for good.':'The fastest car you can earn: '+cardLine(game,TEMPESTA.car)+'. It comes only from After Hours Cases, at Epic: earned free, or opened with gems. No number of '+(quote(s).old?'new ':'')+'cases is sure to bring it.'}</p>
       <TempestaOdds s={s} buy={buyCases} review/>
       <button onClick={()=>go('Cases')}>Cases</button>
       <button onClick={()=>go(tab)}>Back to {tab}</button>

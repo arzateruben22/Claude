@@ -8916,7 +8916,7 @@ await group('store', async (use) => {
   // bring it, with a screen-reader sentence; at 1440 × 900 and 390 × 844, and nothing on them counts or promises. On the desktop an
   // old case (issued before, three misses in) then keeps its promise through the real wallet, and the garage gets the car.
   const NEVER = 'No guarantee: every case rolls the same odds, and no number of cases is sure to bring it. Never sold directly for money, gems or credits.';
-  const PROMISE = /guaranteed|by case \d|at most|most it can take|counter \d|\d ?\/ ?(4|8|24)\b|misses/i;   // what the screens said until then
+  const { promises } = await import('./cases-wording.mjs');   // (nothing may count toward, promise or name a guarantee, except the approved plain sentences)
   await check('store: the Tempesta disclosure (odds, real-money cost, no guarantee) before every case purchase and open, 1440 and 390; a case issued before 2026-12-23 keeps its promise and puts it in the garage', async () => {
     const FR = path.join(ROOT, 'control', 'ui', 'cases-fixed-odds-2026-12-23');
     mkdirSync(FR, { recursive: true });
@@ -8974,7 +8974,7 @@ await group('store', async (use) => {
         const txt = (sel) => { const e = document.querySelector(sel); return on(e) ? e.textContent.replace(/\s+/g, ' ') : null; };
         return { odds: [...document.querySelectorAll('.ur-odds>div>b strong')].filter(on).map((e) => e.textContent), chance: txt('[data-tempesta-chance]'), cost: txt('[data-tempesta-cost]'), never: txt('[data-tempesta-never]'), plain: txt('[data-no-guarantee]'), old: document.querySelectorAll('[data-old-cases],[data-new-case],[data-tempesta-note]').length, page: document.querySelector('.ur').textContent, closed: [...document.querySelectorAll('.ur-odds details, .ur-tempesta details')].every((d) => !d.open), wide: document.querySelector('.ur-scroll').scrollWidth > document.querySelector('.ur-scroll').clientWidth + 1 };
       });
-      expect(seen.odds.join(' ') === '60% 30% 9% 1%' && seen.chance === '2.25% on the next case' && /^One case150 gems≈\$1\.50/.test(seen.cost) && /^GuaranteeNone/.test(seen.never) && /^No guaranteesEvery case rolls the same 60 \/ 30 \/ 9 \/ 1 %, and no number of cases is sure to bring any item\./.test(seen.plain) && seen.old === 0 && !PROMISE.test(seen.page) && seen.closed && !seen.wide, `visible without opening "How it works" at 390: ${JSON.stringify(seen)}`);
+      expect(seen.odds.join(' ') === '60% 30% 9% 1%' && seen.chance === '2.25% on the next case' && /^One case150 gems≈\$1\.50/.test(seen.cost) && /^GuaranteeNone/.test(seen.never) && /^No guaranteesEvery case rolls the same 60 \/ 30 \/ 9 \/ 1 %, and no number of cases is sure to bring any item\./.test(seen.plain) && seen.old === 0 && !promises(seen.page).length && seen.closed && !seen.wide, `visible without opening "How it works" at 390: ${JSON.stringify(seen)}`);
       out.push(`390 on screen: odds ${seen.odds.join('/')}, ${seen.chance}, "${seen.cost}", "${seen.never}", "${seen.plain}"`);
       await scrollTo(p, '.ur-tempesta');
       await shot(p, 'cases-odds-390x844.png');
@@ -8986,7 +8986,7 @@ await group('store', async (use) => {
       // gems" line to a player who can't spend gems on cases, S1) and that it comes once (S7), aloud and on screen
       const freeLine = 'Free cases: weekly goals 3 and 6 each give one, so two a week. Earned gems open cases too, at 150 gems each.';
       const onceLine = 'It comes once: after that, no case can bring it again.';
-      expect(b.sr === a.sr + ' ' + freeLine + ' ' + onceLine && b.vis.includes(freeLine) && b.vis.includes(onceLine) && !/10 hours|driving earns gems/.test(b.vis) && !PROMISE.test(b.vis) && !b.wide, `purchase review: ${JSON.stringify(b)}`);
+      expect(b.sr === a.sr + ' ' + freeLine + ' ' + onceLine && b.vis.includes(freeLine) && b.vis.includes(onceLine) && !/10 hours|driving earns gems/.test(b.vis) && !promises(b.vis).length && !b.wide, `purchase review: ${JSON.stringify(b)}`);
       const order = await p.evaluate(() => { const t = document.querySelector('.ur-tempesta'), btn = [...document.querySelectorAll('.ur-scroll button, .ur-scroll p')].find((e) => /Short by|Confirm test purchase|Use gems|Sign in first/.test(e.textContent)); return !!btn && !!(t.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING); });
       expect(order, 'the disclosure comes before the purchase answer');
       await scrollTo(p, '.ur-tempesta');
@@ -9005,13 +9005,15 @@ await group('store', async (use) => {
     const dk = await open({ size: [1440, 900] });
     try {
       const dp = dk.page;
-      const OLDNOTE = 'Your next case keeps the old rules it came with. A case you get now: 2.25%, no guarantee.';
+      const OLDNOTE = 'The 2 old cases you hold are sure to bring the Tempesta. Open them before you get more. A case you get now: 2.25%, no guarantee.';
       await seed(dp, { cases: cases(2, true), epicMisses: 3, ultraMisses: 3, tempestaMisses: 3 });
+      // the menu's car row reads the old case too, not only what a new one holds (review 2026-12-23)
+      await dp.waitForFunction(() => /100% on your next case · a new case: 2\.25%, no guarantee\. Opens the garage$/.test(document.querySelector('.mp-car[data-car="rossini-corsa"]')?.getAttribute('aria-label') ?? ''), null, { timeout: 30000 });
       await openCases(dp);
       const d = await read(dp);
-      expect(d.state === 'due' && d.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 100% on the next case: the old promise it came with. One case: 150 gems · ≈$1.50, one $1.99 gem pack covers it with your balance. ' + NEVER.replace('every case', 'every new case') + ' ' + OLDNOTE && !d.wide, `due: ${JSON.stringify(d)}`);
+      expect(d.state === 'due' && d.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 100% on the next case: the old promise it came with. One case: 150 gems · ≈$1.50, one $1.99 gem pack covers it with your balance. ' + NEVER.replace('every case', 'every new case').replace('number of cases', 'number of new cases') + ' ' + OLDNOTE && !d.wide, `due: ${JSON.stringify(d)}`);
       const held = await dp.evaluate(() => ({ old: document.querySelector('[data-old-cases]')?.textContent, now: [...document.querySelectorAll('.ur-odds>div>b strong')].map((e) => e.textContent).join(' ') }));
-      expect(held.old === '2 cases you hold came with the old rules and keep them, the old guarantee included when it falls due.' && held.now === '0% 0% 100% 0% 60% 30% 9% 1%', `the old cases: ${JSON.stringify(held)}`);
+      expect(held.old === 'The 2 old cases you hold are sure to bring the Tempesta. Open them before you get more.' && held.now === '0% 0% 100% 0% 60% 30% 9% 1%', `the old cases: ${JSON.stringify(held)}`);
       await scrollTo(dp, '.ur-tempesta');
       await shot(dp, 'cases-odds-due-1440x900.png');
       await dp.getByRole('button', { name: /^1 case · 150 gems/ }).click();

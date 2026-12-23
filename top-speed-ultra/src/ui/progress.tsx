@@ -8,7 +8,7 @@ import {
   CAR_MILES, FOUNDERS, GOAL_COPY, LADDER, MARKETER, MEMBERSHIPS, PASSPORT, TIER_LABEL, TIER_MULT, VENUE_POINTS, goalText, weeklyText, REGULAR_SECS, LEGEND_SECS,
 } from '../game/progress';
 import { carById } from '../game/cars';
-import { fresh, quote, TEMPESTA } from '../ultra/rules';
+import { fresh, oldSure, quote, TEMPESTA } from '../ultra/rules';
 import { casesNeedAccount, wallet } from '../ultra/wallet';
 import './progress.css';
 
@@ -81,11 +81,16 @@ export function CarGate({ game, id }: { game: Game; id: string }) {
 }
 
 /** The Tempesta's line everywhere the car is shown locked (from After Hours Cases only, with no guarantee since
- *  2026-12-23): where it comes from and its exact chance on a case this player gets now, from the Ultra wallet. */
+ *  2026-12-23): where it comes from and its exact chance on a case this player gets now, from the Ultra wallet. A player who
+ *  holds a case issued before reads that one's chance first, and whether the old ones are sure to bring it. */
 export function tempestaLine(): { text: string; short: string } {
-  let bp = quote(fresh(0)).tempesta.bp;
-  try { bp = quote({ ...wallet(), cases: [] }).tempesta.bp; } catch { /* a wallet that can't be read shows a new player's chance */ }
-  return { short: 'Cases', text: `From After Hours Cases · Epic · ${(Math.round(bp) / 100).toLocaleString('en-US')}% a case, no guarantee${casesNeedAccount() ? ' · sign in (free) to earn cases' : ''}` };
+  const pct = (bp: number) => (Math.round(bp) / 100).toLocaleString('en-US') + '%';
+  let odds = `${pct(quote(fresh(0)).tempesta.bp)} a case, no guarantee`;
+  try {
+    const s = wallet(), next = quote(s), now = pct(quote({ ...s, cases: [] }).tempesta.bp), sure = oldSure(s);
+    odds = next.old ? `${pct(next.tempesta.bp)} on your next case${sure.tempesta && !next.tempesta.forced ? `, sure in the ${sure.n} old cases you hold` : ''} · a new case: ${now}, no guarantee` : `${now} a case, no guarantee`;
+  } catch { /* a wallet that can't be read shows a new player's chance */ }
+  return { short: 'Cases', text: `From After Hours Cases · Epic · ${odds}${casesNeedAccount() ? ' · sign in (free) to earn cases' : ''}` };
 }
 /** a locked Tempesta's garage card: the cases line and its chance; `onOdds` opens Rewards on the Cases tab (odds first) */
 export function TempestaGate({ game, onOdds }: { game: Game; onOdds?: () => void }) {
