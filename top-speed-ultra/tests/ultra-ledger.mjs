@@ -434,7 +434,7 @@ test('Club requires a signed-in user, daily claim resets Pacific, no ad benefit 
 
 test('catalog stays disjoint, working cosmetics only, both Ultras direct unlock exactly one Vespera',()=>{
   assert.equal(ITEMS.filter(x=>x.kind==='project').length,15);
-  assert.equal(ITEMS.filter(x=>x.kind==="case").length,13);
+  assert.equal(ITEMS.filter(x=>x.kind==="case").length,14);   // (the fourteenth is the Rooftop Key, 2026-12-22: its roof exists)
   assert.equal(new Set(ITEMS.map(x=>x.id)).size,ITEMS.length);
   assert.notDeepEqual(featured(context.now),featured(context.now+7*day));
   for(const def of ITEMS){

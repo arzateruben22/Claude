@@ -18,6 +18,18 @@ Local tests only. Keep the public switch off. Before testing on devices, confirm
 
 Keep rooms off and the public button at Coming soon. Use server/rooms/README.md and server/drive/README.md. The owner must provide private hosting and accounts outside the repository before any live trial. The Dec 9 local venue fixture is test-only. Do not apply #59’s Realtime proposal. Keep #61 as an unmerged reference. Rebake after road changes.
 
+## The Schefller's inside and roof: ready to go in, with one open check · December 22, 2026 · 9:36 PM PT
+
+**Merge `claude/schefller-on-v101-2026-12-22`** (this work joined with v101-try a35ddb85e and tested, 10:46 PM PT; results at the top of PROGRESS). The numbers below are from `claude/schefller-inside-2026-12-22`, on v99. Lobby, lift, two stairs, floors 2 to 5, Mezz, and the roof with its pools and bar
+behind the Rooftop Key. Every check passes except the 250 ms gap between two frames, which fails here on software drawing with or without the building; it is not
+loosened. HD and Ultra have little memory to spare (23.9 of 24 MB; 24.5 of 25 before the last cut), so add nothing to the deck without taking something away.
+Results: top of `PROJECT_OC_PROGRESS.md`. Pictures: `control/onfoot/schefller-inside-2026-12-22/final-sheet.jpg`. The one-file page is 16,452,481 bytes of 16,777,216.
+**A real iPhone must still show** (nobody has tried one): (1) getting out of the car at Diamond Boulevard, walking to the doors, the lift to R and the way back to the car
+without a hitch, on the preset the owner uses; if it hitches, take the first draw outside apart next; (2) on Ultra, ten minutes in and out of the building and on the roof
+without the graphics being lost: the model says 364 MB there against 340 on the street, and phone-budget does not go inside; (3) the pools at sunset and the lift's buttons under a thumb.
+Known and left: the sunset sky is peach, not pink (shared sky); Low's sunset paving is warm; `core.ts` line 193 may show a thin gap at the lift cab's skirting.
+When joining: shared files changed are `src/onfoot/main.ts`, `lot57/{crowdview,look,player,walkgrid}.ts`, `src/game/profile.ts`, `src/ultra/{Rewards,Rarity}.tsx`,
+`src/ultra/{rules,wallet}.ts` and the server's `_shared/{rules,ultra}.ts` (redeploy the Supabase functions with it: the key is in the shared item list); rebuild and run `tests/schefller.mjs` plan and rooms HD again.
 
 ## The hotter Pursuit is finished · December 22, 2026 · `claude/pursuit-show-2026-12-22`
 Joined with tonight's update (`claude/v99-try`). Results, the difficulty table and what changed in the tests: top of PROJECT_OC_PROGRESS.md. Every number to tune: `src/game/pursuit/table.ts`;

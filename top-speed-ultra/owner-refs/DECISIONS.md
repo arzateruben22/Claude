@@ -2249,6 +2249,10 @@ Owner's words: "send me the live link once it's up". Also, as the neon chat repo
 
 "push the streets live once they pass" and "send me the live link once it's up": live on both links, link sent, the known misses told.
 
+## Neon Anaheim comes first (2026-12-22, 10:15 PM PT)
+
+The owner: "Prioritize neon Anaheim". Pass 4 starts at once on the free chats; work already near done carries on.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
