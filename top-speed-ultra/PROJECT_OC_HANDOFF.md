@@ -6,12 +6,12 @@ The session that ends updates it. Inside a session, workflow scripts route agent
 model: routine work to `opus`, hard reasoning to `fable`.
 
 
-## The ten new streets, joined · December 22, 2026 · ~7:00 PM PT · tested, waiting for the main chat
+## The ten new streets, joined · December 22, 2026 · ~8:10 PM PT · tested, handed to the main chat for release
 
-Branch `claude/streets-2026-12-22`, code 31829165: the ten streets + the v99 trial to 844ce684 + the light fix bae7325f.
-Results in `PROJECT_OC_PROGRESS.md` (end). To join next: the hotter Pursuit's retune (it clears the five `pursuit-crazier`
-failures; keep `p.laneWidth` in `Strips.ts` and `show/ground.ts`) and the last neon commits (2219b974). Open: the house, the
-V&V lot and two on-foot `ultra-loss` cases (another chat); phone memory on this branch. No live link updated, no PR.
+Branch `claude/streets-2026-12-22`, code 5b4f3743: the live v99 (b44d905a) + the ten streets, house and lot checks, street
+dressing, glass on the other cars. Results and the two failing checks: `PROJECT_OC_PROGRESS.md` (end). Open: on the freeway,
+GAS against a car nose to nose takes 10 to 12.7 s to get free; the van's back window is still paint; Ultra locked while parked
+has no test. No live link updated, no PR.
 
 ## The long Anaheim streets at night, and phone memory · December 22, 2026 · 6:53 PM PT · built, tested, waiting to be joined
 

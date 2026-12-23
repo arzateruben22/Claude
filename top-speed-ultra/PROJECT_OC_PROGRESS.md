@@ -18871,3 +18871,24 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
 - FAIL, `pursuit-crazier`: 47 pass, 5 fail, the same five on 844ce684 alone. 55/55 on bae7325f, whose Pursuit retune is not in
   this branch.
 - Size: `dist/artifact.html` 17,683,358 bytes.
+
+## The streets with everything joined · December 22, 2026 · ~8:10 PM PT · `claude/streets-2026-12-22` · code 5b4f3743
+
+- Joined since the entry above: house and lot checks (9a1668e1), street dressing and phone memory (9a1b2e94), neon's last
+  fixes (2cfebaac), the finished hotter Pursuit (b44d905a, the live v99's game code).
+- Windscreens and back windows of traffic and parked cars are glass, not paint, in Ultra and Retro (`src/preview/traffic.ts`);
+  triangle totals equal for all seven types. The van's flat back stays paint. Pictures:
+  `control/gfx/traffic-glass-2026-12-22/`.
+- Correction to the entry above: its cops-robbers-play pass was one round (a wrong option), not 50.
+- PASS on 5b4f3743: tsc, build, pursuit-crazier 55/55, pursuit-result, regression survival,pursuit 29/29, boot,modes 55/55,
+  anaheim-cpu 36/36, anaheim-pursuit, anaheim-stubs, anaheim-tapers, street-chase, transitions, phone-budget (normal, Ultra;
+  measures only), cops-robbers-spots on three seeds, cops-robbers-play (50 rounds).
+- FAIL, traffic-deadlock 13/14: "freeway: GAS alone, and REVERSE" took 12.5 s (limit: under 12). It gets free; the time moves
+  from run to run. Later runs: 11.3, 12.0 (fail), 11.4; 31829165: 12.7 (fail), 10.5, 10.7; live b44d905a: to 11.5 s to 11.8 s to 10 s 
+- FAIL, anaheim-street: Ultra side street at night, the kit adds 47 calls (limit 40). With everything drawn it is 393 calls and
+  944,063 triangles, against 393 and 940,337 on live b44d905a, which fails the same test on its next check (wall-band x0.96,
+  needs 1.6; failing since neon pass 3). The checks after the first failure do not run.
+- On the build before Pursuit joined (4af63e83's code), not repeated whole: regression boot,modes,cops-robbers passes;
+  ultra-loss 31/32, "killed in a start" failed once under load and passes alone on 5b4f3743; anaheim-park fails on frame time
+  only, as before; cops-robbers-spots failed once (25 of 30, needs 27) and passed all five runs on 5b4f3743 (27 to 29).
+- iPhone speed is unmeasured. `dist/artifact.html` 17,685,484 bytes.
