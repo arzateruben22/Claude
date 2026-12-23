@@ -24,8 +24,8 @@ for (let f = 0; f < 4; f++) {
   digits.push(segs);
 }
 { // the thumb: lying beside the hand, its nail out to the side
-  const D: V3[] = [norm([0.6, 0.72, -0.35]), norm([0.24, 0.94, -0.25]), norm([0.06, 0.985, -0.17])], L = [44, 34, 29.5], up: V3 = norm([0.8, -0.25, 0.6]); let at: V3 = [18.5, 17, -8]; const segs: Seg[] = [];
-  for (let k = 0; k < 3; k++) { const d = D[k], u = norm(madd(up, d, -dot(up, d))); let l = cross(d, u); segs.push({ at, d, u, l, L: L[k], w: [12.6, 10.4, 10.2][k], dors: [8.6, 7.6, 6.3][k], palm: [11.5, 9.6, 8.4][k] }); at = madd(at, d, L[k]); }
+  const D: V3[] = [norm([0.6, 0.72, -0.35]), norm([0.24, 0.94, -0.25]), norm([0.06, 0.985, -0.17])], L = [44, 37, 32], up: V3 = norm([0.8, -0.25, 0.6]); let at: V3 = [18.5, 17, -8]; const segs: Seg[] = [];
+  for (let k = 0; k < 3; k++) { const d = D[k], u = norm(madd(up, d, -dot(up, d))); let l = cross(d, u); segs.push({ at, d, u, l, L: L[k], w: [12.6, 9.9, 9.8][k], dors: [8.6, 7.4, 6][k], palm: [11.5, 9.1, 8.4][k] }); at = madd(at, d, L[k]); }
   digits.push(segs);
 }
 const G = (v: number, s: number) => Math.exp(-((v / s) ** 2));
@@ -34,9 +34,17 @@ export const field = new Field(); field.rim = false; field.kThumb = 9; field.kWe
 const Z: V3 = [0, 0, 1], Y: V3 = [0, 1, 0];
 /** a bone: its section between the skin over it and under it */
 const bone = (s: Seg, g: number, r0: number, r1: number, k: number, from = 0, to = 1) => { const h = (s.dors + s.palm) / 2, off = (s.dors - s.palm) / 2, a = madd(madd(s.at, s.d, s.L * from), s.u, off), b = madd(madd(s.at, s.d, s.L * to), s.u, off * (to === 1 ? r1 : 1)); field.cone(a, b, h * r0, h * r1, s.u, 1, s.w / h, g, k); };
+/** the thumb: one long shape through its sections (the driver's, src/preview/hands-sdf.ts addThumb): full at its root, a waist, a broader end
+ *  joint, a pad a little flattened, and a tip that narrows. Which bone and how far along it; half across; over and under the bone's line */
+function thumb(S: Seg[]) {
+  const at = ([[1, 0, 10.9, 8.2, 10.4], [1, 0.5, 9.3, 7.0, 8.8], [2, 0, 9.9, 7.3, 8.5], [2, 0.38, 9.9, 6.5, 8.2], [2, 0.68, 8.7, 5.5, 7.4], [2, 0.84, 6.6, 4.2, 5.6]] as const).map(([k, t, w, d, p]) => { const s = S[k]; return { p: madd(madd(s.at, s.d, s.L * t), s.u, (d - p) / 2), h: (d + p) / 2, w, s }; });
+  for (let i = 0; i + 1 < at.length; i++) { const a = at[i], b = at[i + 1]; field.cone(a.p, b.p, a.h, b.h, a.s.u, 1, a.w / a.h, 1, 5, 0, b.w / b.h); }
+  const e = S[2], q = S[1]; field.ell(madd(madd(e.at, e.d, e.L * 0.5), e.u, -4.2), e.d, e.u, 11.5, 4.6, 8.4, 1, 4.5); field.ell(madd(e.at, e.u, 0.5), e.d, e.u, 7, 7.3, 9.9, 1, 5); field.ell(madd(madd(q.at, q.d, q.L * 0.42), q.u, -4.6), q.d, q.u, 13, 4.4, 7.6, 1, 6);
+}
 for (let f = 0; f < 5; f++) {
   const S = digits[f], g = f === 4 ? 1 : 2 + f, T = f === 4;
-  for (let k = T ? 1 : 0; k < 3; k++) {
+  if (T) { thumb(S); break; }
+  for (let k = 0; k < 3; k++) {
     const s = S[k], tip = k === 2; bone(s, g, k === 0 ? 1.03 : 1.0, tip ? 0.8 : 0.93, 5, k === 0 ? -0.12 : 0, tip ? 0.7 : 1);
     // the pads under the bones, the fingertip's fuller one, and its round end
     if (!tip) field.ell(madd(madd(s.at, s.d, s.L * (k === 0 ? 0.56 : 0.5)), s.u, -s.palm * 0.52), s.d, s.u, s.L * 0.34, s.palm * 0.56, s.w * 0.84, g, 5);
@@ -46,7 +54,7 @@ for (let f = 0; f < 5; f++) {
   }
 }
 // ---- the thumb's own metacarpal and the ball of it
-{ const s = digits[4][0], q = digits[4][1]; field.cone(madd(s.at, s.d, 2), madd(s.at, s.d, s.L), 11.5, 10.4, s.u, 0.9, 1.05, 1, 8); field.ell(madd(q.at, q.u, 0.6), q.d, q.u, 10.5, 9.8, 11.4, 1, 5);
+{ const s = digits[4][0], q = digits[4][1]; field.cone(madd(s.at, s.d, 2), madd(madd(s.at, s.d, s.L), s.u, -1), 11.5, 9.4, s.u, 0.9, 1.08, 1, 8); void q;
   field.ell([20.5, 34, -14.5], norm([0.42, 0.88, -0.08]), Z, 29, 12.5, 15, 1, 12); field.ell([27, 47, -13], norm([0.55, 0.8, -0.1]), Z, 19, 9.5, 11, 1, 10); }
 // ---- the palm: the wrist, the bones to each knuckle, the heel on the little finger's side, the pads under the fingers
 const wr = (y: number, w: number, d: number, z: number) => ({ y, w, d, z });
@@ -63,7 +71,7 @@ P.mcp.forEach((m, f) => {
 field.ell([-20, 34, -10.5], norm([-0.18, 1, 0]), Z, 31, 12, 12.6, 0, 12);
 field.ell([3, 52, -4], Y, Z, 34, 10.4, 30, 0, 10);
 // the first web: the muscle between thumb and forefinger on the back, the fold under it
-field.ell([31, 56, -5.5], norm([0.28, 0.95, 0]), Z, 21, 7.2, 9.4, 0, 9); field.ell([37, 60, -11], norm([0.5, 0.82, -0.2]), Z, 14, 5, 8.4, 0, 8);
+field.ell([30, 53, -5.5], norm([0.28, 0.95, 0]), Z, 19, 7.2, 9.2, 0, 9); field.ell([36, 55, -11], norm([0.5, 0.82, -0.2]), Z, 12.5, 5, 8.2, 0, 8);
 // the wrist's own bones: the ulna's head on the little finger's side, the hollow by the thumb
 field.ell([-17, -13, 11.5], Y, Z, 10, 7.6, 7.6, 0, 8);
 field.finalize();
@@ -75,7 +83,7 @@ export const near = (p: V3) => { let b = 0, d = 1e9; for (let f = 0; f < 5; f++)
 export const palmDist = (p: V3) => field.groupDist(0, p[0], p[1], p[2]);
 
 // ---- the nails
-export const NAIL = [0.5, 0.5, 0.5, 0.5, 0.54].map((v, f) => { const s = digits[f][2]; return { half: s.w * (f === 4 ? 0.79 : 0.76), from: s.L * (0.94 - v), to: s.L * 0.93 }; });
+export const NAIL = [0.5, 0.5, 0.5, 0.5, 0.47].map((v, f) => { const s = digits[f][2]; return { half: s.w * (f === 4 ? 0.7 : 0.76), from: s.L * (0.94 - v), to: s.L * 0.93 }; });
 /** how far inside a nail's outline (1 in the middle, 0 at its edge), rounded at its root */
 export const nailIn = (f: number, a: number, c: number) => { const n = NAIL[f], v = (a - n.from) / (n.to - n.from), root = n.from + (n.half * 0.42) * (c / n.half) ** 2; return Math.min((n.half - Math.abs(c)), a - root, v > 1.3 ? -1 : 9); };
 

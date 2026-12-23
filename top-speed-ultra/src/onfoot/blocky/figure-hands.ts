@@ -67,7 +67,7 @@ export const handFrom = (id: RealHandsId, grow = 1) => 22.5 * buildOf(id, grow).
 /** how deep the bed of a nail is at a point of the sculpted hand (tools/figure-hands/field.ts cuts it): a glove lies over it */
 function bed(L: Level, v: number): [number, V3, number] {
   const j = L.bi[v * 4], none: [number, V3, number] = [0, [0, 0, 1], 0]; if (j < 3 || j % 3) return none; const f = j / 3 - 1, [at, d, u, l, [Ln, w]] = BONES_MM[f][2] as unknown as [V3, V3, V3, V3, number[]], q = sub([L.pos[v * 3], L.pos[v * 3 + 1], L.pos[v * 3 + 2]], at), z = dot(q, u); if (z < 0) return none;
-  const a = dot(q, d), c = dot(q, l), x = Math.max(-0.95, Math.min(0.95, c / w)), over = smooth(Ln * 0.75, Ln * 1.05, a) * 0.8, half = w * (f === 4 ? 0.79 : 0.76), from = Ln * (f === 4 ? 0.4 : 0.44); const i = Math.min(half - Math.abs(c), a - from - half * 0.42 * (c / half) ** 2);
+  const a = dot(q, d), c = dot(q, l), x = Math.max(-0.95, Math.min(0.95, c / w)), over = smooth(Ln * 0.75, Ln * 1.05, a) * 0.8, half = w * (f === 4 ? 0.7 : 0.76), from = Ln * (f === 4 ? 0.47 : 0.44); const i = Math.min(half - Math.abs(c), a - from - half * 0.42 * (c / half) ** 2);
   return [1.1 * smooth(-1.1, 0.6, i), unit(add(add(add([0, 0, 0], u, Math.sqrt(1 - x * x)), l, x), d, over)), smooth(-2.2, -0.4, i)];
 }
 
@@ -91,7 +91,7 @@ export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
     const k = L.kind[v]; if (k && (gl !== null || o.lod === 2)) continue;
     let p = warp(b, L, v), n: V3 = [L.nrm[v * 3], L.nrm[v * 3 + 1], L.nrm[v * 3 + 2]], c = mul(skin, lerp(o.tone ?? 1, 1, smooth(-10, 14, p[1]))), rough = o.rough ?? 0.54;
     if (k) { // the nail: to its own width, its free edge as long as hers
-      const f = b.bones[L.bi[v * 4]], e = (k - 10) / 100, out = smooth(0.8, 1.12, e), q = sub(p, f.at), aside = dot(q, f.l); p = add(add(add(p, f.l, aside * (b.free > 1 ? lerp(1.04, 0.86, out) - 1 : 0.05 * (1 - out))), f.d, b.free * 1.25 * out - 0.55 * (1 - smooth(0, 0.3, e))), f.u, 0.28 * (1 - smooth(0.9, 1.1, e)));
+      const f = b.bones[L.bi[v * 4]], e = (k - 10) / 100, out = smooth(0.8, 1.12, e), q = sub(p, f.at), aside = dot(q, f.l); p = add(add(add(p, f.l, aside * (b.free > 1 ? lerp(1.04, 0.86, out) - 1 : 0.05 * (1 - out))), f.d, b.free * (L.bi[v * 4] === 15 && b.free > 1 ? 0.8 : 1.25) * out - 0.55 * (1 - smooth(0, 0.3, e))), f.u, 0.28 * (1 - smooth(0.9, 1.1, e)));
       c = mix(mix(nail, skin, HANDS[o.id].shape.nail.bed), [0.93, 0.85, 0.79], e > 0.97 ? HANDS[o.id].shape.nail.tip : 0); if (e < 0.02) c = mul(c, 0.86); else if (e < 0.12) c = mix(c, [1, 0.9, 0.84], 0.2); rough = b.free > 1 ? 0.24 : 0.36;
     } else {
       // up the arm the hand turns into the wrist it is on: the same outline, facing the same way
@@ -183,9 +183,9 @@ function ring(M: MeshBuild, b: Build, r: RingSpec, o: HandOn, place: (p: V3) => 
 /** degrees each finger is bent past the sculpted rest at its three joints and turned aside (+ toward the thumb); the thumb: in across the palm, bent at its two joints, rolled in, and let down off the hand's side to stand before the palm */
 export interface HandPose { f: [number, number, number, number][]; t: [number, number, number, number, number?] }
 export const POSES: Record<HandPoseName, HandPose> = {
-  rest: { f: [[6, 9, 4, -1], [10, 12, 6, 0], [14, 16, 8, 1], [18, 19, 9, 2]], t: [6, 10, 14, 6] },
+  rest: { f: [[6, 9, 4, -1], [10, 12, 6, 0], [14, 16, 8, 1], [18, 19, 9, 2]], t: [4, 10, 16, 8, -8] },
   open: { f: [[-7, -4, -3, 3], [-5, 0, -2, 0], [-2, 3, 0, -2], [0, 5, 1, -5]], t: [-6, -2, 2, 0] },
-  hip: { f: [[-5, 1, 2, 1], [-5, 2, 3, 0], [-5, 3, 4, -1], [-11, 0, 2, -2]], t: [-8, 2, 6, 0] },
+  hip: { f: [[-5, 1, 2, 1], [-5, 2, 3, 0], [-5, 3, 4, -1], [-11, 0, 2, -2]], t: [-8, 0, 8, 0, -20] },
   lap: { f: [[-13, -7, -3, 1], [-13, -8, -4, 0], [-13, -8, -4, -1], [-13, -6, -3, -3]], t: [-8, -4, 2, -6, -14] },
   // (round a glass, a cue, and shut: worked out for each of them, hand-closed.ts; what is here is what that starts from)
   cup: { f: [[36, 34, 16, 2], [40, 38, 19, 0], [44, 40, 20, -1], [48, 40, 20, -3]], t: [12, 16, 20, 26] },
