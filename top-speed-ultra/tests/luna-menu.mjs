@@ -61,12 +61,12 @@ try {
   await pg.locator('#luna-ways').click(); await pg.waitForSelector('[data-luna-chance]'); await shot(pg, '2-her-page');
   // her page to the character menu and back
   await pg.getByRole('button', { name: 'See her in the Character menu' }).click(); await pg.waitForSelector('[data-cast=luna][aria-checked=true]');
-  await pg.locator('.cast-pick ~ .row').getByRole('button', { name: 'Back' }).click(); await pg.waitForSelector('[data-luna-chance]');
+  await pg.getByRole('button', { name: /^Back to / }).first().click(); await pg.waitForSelector('[data-luna-chance]');
   // the case purchase: the old case's odds and today's, both from the table
   await pg.getByRole('button', { name: 'Cases', exact: true }).last().click(); await pg.getByRole('button', { name: /^1 case ·/ }).click();
   const review = await pg.locator('.ur-odds').innerText();
   assert.match(review, /Tempesta\s+3%[\s\S]*a new case[\s\S]*Prism lighting\s+1\.8%[\s\S]*Santa Ana\s+1\.8%[\s\S]*Tempesta\s+1\.8%[\s\S]*Luna\s+1\.8%/i); assert.equal(await pg.locator('[data-new-case]').count(), 1);
-  assert.match(await pg.locator('[data-older-case]').innerText(), /bring Orange Grove, Pier Club, Santa Ana, Luna, or High Tide: it was issued before they joined/);
+  assert.match(await pg.locator('[data-older-case]').innerText(), /bring Orange Grove, Pier Club, Rooftop Key, Santa Ana, Luna, or High Tide: it was issued before they joined/);
   await pg.locator('[data-older-case]').scrollIntoViewIfNeeded(); await shot(pg, '3-review-older-case');
   assert.equal(await pg.locator('[data-confirm]').count(), 1);
   await pg.getByRole('button', { name: 'Cancel', exact: true }).click();
