@@ -4479,7 +4479,9 @@ export class Game {
         // (with the planar mirror on, the streaks are only the long smear under it)
         // (repair: 0.4 to 0.55. The mirror holds the signs, the towers and the sky's light; the street's own lamps,
         // tubes and shop bands are not in it, so their streaks carry them on the road)
-        streets.neon.streak.value = dusk * look.wet.value * (streets.mirror?.on.value ? 0.22 : 1);
+        // (in the rain the standing water mirrors the signs stronger still; with the streaks whole on top the kerb side
+        // went over the bloom's threshold in one pink glare, so they step back to under half)
+        streets.neon.streak.value = dusk * look.wet.value * (streets.mirror?.on.value ? 0.22 - 0.12 * look.rain.value : 1);
         streets.neon.flat.value = look.retro.value;
         streets.neon.allowStreaks = extras;
       }

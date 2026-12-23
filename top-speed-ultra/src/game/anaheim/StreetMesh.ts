@@ -25,6 +25,23 @@ import { grainTexture } from './Planting';
 import { KitBuilder } from './Kit';
 import { plantTrees, streetLife } from './KitRules';
 
+// paint colours already turned to linear light (the same few hundred, thousands of faces)
+const LINEAR=new Map<number,[number,number,number]>();
+/** three's computeVertexNormals for an indexed geometry, the same sums on the plain arrays: a street tile is built while driving */
+function vertexNormals(geo:THREE.BufferGeometry) {
+  const p=geo.getAttribute('position').array, ix=geo.index!.array, n=new Float32Array(p.length);
+  for (let i=0;i<ix.length;i+=3) {
+    const a=ix[i]*3, b=ix[i+1]*3, c=ix[i+2]*3;
+    const cx=p[c]-p[b], cy=p[c+1]-p[b+1], cz=p[c+2]-p[b+2], ax=p[a]-p[b], ay=p[a+1]-p[b+1], az=p[a+2]-p[b+2];
+    const x=cy*az-cz*ay, y=cz*ax-cx*az, z=cx*ay-cy*ax;
+    n[a]+=x; n[a+1]+=y; n[a+2]+=z; n[b]+=x; n[b+1]+=y; n[b+2]+=z; n[c]+=x; n[c+1]+=y; n[c+2]+=z;
+  }
+  for (let i=0;i<n.length;i+=3) {
+    const k=1/(Math.sqrt(n[i]*n[i]+n[i+1]*n[i+1]+n[i+2]*n[i+2])||1);
+    n[i]*=k; n[i+1]*=k; n[i+2]*=k;
+  }
+  geo.setAttribute('normal',new THREE.BufferAttribute(n,3));
+}
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
 /** Batch.code(1, SOFT + 1024 * strength): a face lit softly in its own colour after dark (a lamp in a painted recess),
@@ -91,7 +108,9 @@ export class Batch {
     // Negative palette entries are the lit windows, lamp faces and floodlights.
     const colour=Math.abs(c);
     if (this.lastColour!==colour) {
-      this.col.setHex(colour);
+      const known=LINEAR.get(colour);
+      if (known) this.col.setRGB(known[0],known[1],known[2],THREE.LinearSRGBColorSpace);
+      else { this.col.setHex(colour); if (LINEAR.size<4096) LINEAR.set(colour,[this.col.r,this.col.g,this.col.b]); }
       this.lastColour=colour;
     }
     const skin=this.skinOf(colour);
@@ -530,7 +549,7 @@ export class Batch {
     geo.setIndex(this.indices.concat(this.fine,this.trim));
     geo.userData.trimCount=this.trim.length;
     geo.userData.farCount=this.indices.length;
-    geo.computeVertexNormals();
+    vertexNormals(geo);
     // Round the road-facing concrete toward its top without another bevel
     // strip. Neighbouring triangles then catch the same sky light.
     const normal=geo.getAttribute('normal');

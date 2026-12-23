@@ -152,15 +152,21 @@ export class Link {
       for (let i=2;i<d.length;i+=2) { x0=Math.min(x0,d[i]); x1=Math.max(x1,d[i]); z0=Math.min(z0,d[i+1]); z1=Math.max(z1,d[i+1]); }
       return [x0/10,x1/10,z0/10,z1/10]; })();
     if (x<b[0]-reach || x>b[1]+reach || z<b[2]-reach || z>b[3]+reach) return true;
-    for (let i=4;i<d.length;i+=2) {
-      const ax=d[i-2]/10, az=d[i-1]/10, ux=d[i]/10-ax, uz=d[i+1]/10-az, l=ux*ux+uz*uz;
-      const t=l>0 ? clamp(((x-ax)*ux+(z-az)*uz)/l,0,1) : 0, ex=ax+ux*t-x, ez=az+uz*t-z;
-      if (ex*ex+ez*ez<reach*reach) return false;
+    const r2=reach*reach, leg=this.legs ??= (() => { const out=new Float64Array(Math.max(0,(d.length-4)/2)*5);
+      for (let i=4,k=0;i<d.length;i+=2) { const ux=(d[i]-d[i-2])/10, uz=(d[i+1]-d[i-1])/10, l=ux*ux+uz*uz;
+        out[k++]=d[i-2]/10; out[k++]=d[i-1]/10; out[k++]=ux; out[k++]=uz; out[k++]=l>0 ? 1/l : 0; }
+      return out; })();
+    for (let k=0;k<leg.length;k+=5) {
+      const px=leg[k]-x, pz=leg[k+1]-z, ux=leg[k+2], uz=leg[k+3];
+      let t=-(px*ux+pz*uz)*leg[k+4]; t=t<0 ? 0 : t>1 ? 1 : t;
+      const ex=px+ux*t, ez=pz+uz*t;
+      if (ex*ex+ez*ez<r2) return false;
     }
     return true;
   }
   private box?:number[];
   private straight?:boolean;
+  private legs?:Float64Array;
   path(reverse = false) {
     const cached = reverse ? this.back : this.forward;
     if (cached) return cached;
