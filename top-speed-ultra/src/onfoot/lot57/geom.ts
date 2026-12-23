@@ -164,7 +164,8 @@ export class Batch {
       const n1 = u.clone().multiplyScalar(Math.cos(a1)).addScaledVector(w, Math.sin(a1));
       const p0 = A.clone().addScaledVector(n0, r), p1 = A.clone().addScaledVector(n1, r), p2 = B.clone().addScaledVector(n1, r), p3 = B.clone().addScaledVector(n0, r);
       const V = (p: THREE.Vector3, n: THREE.Vector3) => this.v(p.x, p.y, p.z, n.x, n.y, n.z, r0, g0, b0, 0, 0);
-      V(p0, n0); V(p3, n0); V(p2, n1); V(p0, n0); V(p2, n1); V(p1, n1);
+      // (facing out: until 2026-12-23 every tube was wound inside out, so palm trunks, poles and pipes drew near black by day)
+      V(p0, n0); V(p2, n1); V(p3, n0); V(p0, n0); V(p1, n1); V(p2, n1);
     }
   }
   /** a flat polygon (ring of [x, z], any winding, optional holes) at height y, facing up */

@@ -23,7 +23,9 @@ function leafLight<M extends THREE.Material>(m: M): M {
   const own = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
     own(sh, r);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#undef DOUBLE_SIDED\n#include <normal_fragment_begin>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#undef DOUBLE_SIDED\n#include <normal_fragment_begin>')
+      // (the atlas is black where it is clear, and the small mips mix that in: give a thin spray its own colour back)
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb /= clamp( diffuseColor.a, 0.4, 1.0 );');
   };
   m.customProgramCacheKey = () => key + '|leaf';
   return m;
