@@ -155,6 +155,8 @@ function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor & { part
     surfaceAt(a) { return samples().panel.map((p) => at(p, a)); },
     denseAt(a) { return samples().panel.map((p) => at(p, a)); },
     mirrorAt(a) { return samples().mirror.map((p) => at(p, a)); },
+    // (what rides on the donor's own door, seen from the seat, is checked on that door)
+    followCheck() { return d.partner?.followCheck() ?? { cut: 0, samples: 0, inside: 0, ahead: 0, where: [] }; },
     follow(obj, parent) { const f = new T.Group(); f.name = 'door-follow'; f.position.copy(pivot); obj.position.copy(pivot).negate(); f.add(obj); parent.add(f); followers.push(f); butterflyPose(f, amount, true); },
     /** the leaf against the body it belongs to (the donor's numbers in preview/car-doors.ts don't describe this one) */
     clearance() {

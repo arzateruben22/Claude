@@ -4,6 +4,7 @@
 // lights, heaters, truck windows: on when it's dark and Lot 57 is open), the street and lot lights (on when it's
 // dark), and the Shed's interior lights (on while it's open, brighter after dark).
 import * as THREE from 'three';
+import { STEP_GROUND, STEP_PAINT, STEP_U } from '../../game/CabinStep';
 import * as T from './tex';
 import * as P from '../../game/road/props';
 import { ground } from '../../game/textures';
@@ -61,6 +62,30 @@ export function glowify<M extends THREE.Material>(m: M): M {
   return m;
 }
 
+/** the asphalt, one plain tone at the step out of the car (the drive's own), its grain easing in as you walk off
+ *  (game/CabinStep.ts STEP_GROUND; drawn by lot57/retro.ts Toon) */
+export interface StepTone { paint: boolean; low: THREE.Color; high: THREE.Color }
+function stepWear<M extends THREE.Material>(m: M, step: StepTone): M {
+  const own = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey();
+  m.userData.step = step;
+  // (HD and Ultra: the physical material wears it by this patch. On Low the toon twin runs it too, and skips it)
+  m.onBeforeCompile = (sh, r) => {
+    own(sh, r);
+    sh.uniforms.uStepK = STEP_U.walk; sh.uniforms.uStepTone = { value: step.high };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n#ifndef RETRO_STEP\nuniform float uStepK;\nuniform vec3 uStepTone;\n#endif')
+      .replace('#include <alphamap_fragment>', `#ifndef RETRO_STEP\ndiffuseColor.rgb = mix( diffuseColor.rgb, ${step.paint ? 'diffuseColor.rgb * uStepTone' : 'uStepTone'}, uStepK );\n#endif\n#include <alphamap_fragment>`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef RETRO_STEP\nnormal = normalize( mix( normal, nonPerturbedNormal, uStepK ) );\n#endif')
+      // (and no hard shadow on it at the step: the drive's has let go of it by then too, CabinStep.bare)
+      .replace('#include <lights_fragment_begin>', '#ifndef RETRO_STEP\n#define getShadow(a, b, c, d, e) max( uStepK, getShadow(a, b, c, d, e) )\n#endif\n#include <lights_fragment_begin>\n#ifndef RETRO_STEP\n#undef getShadow\n#endif');
+  };
+  m.customProgramCacheKey = () => key + (step.paint ? '|step-paint' : '|step');
+  return m;
+}
+export const stepGround = <M extends THREE.Material>(m: M, at: 'lot' | 'bar'): M => stepWear(m, { paint: false, low: new THREE.Color(STEP_GROUND.low), high: new THREE.Color(STEP_GROUND[at]) });
+/** and the road's paint, the drive's own shade of it at the step */
+export const stepPaint = <M extends THREE.Material>(m: M): M => stepWear(m, { paint: true, low: new THREE.Color(...STEP_PAINT.low), high: new THREE.Color(...STEP_PAINT.high) });
+
 export function makeMats(board: Parameters<typeof T.labelsAtlas>[0]) {
   const std = (o: THREE.MeshStandardMaterialParameters) => glowify(new THREE.MeshStandardMaterial({ vertexColors: true, ...o }));
   const g = ground();
@@ -78,7 +103,7 @@ export function makeMats(board: Parameters<typeof T.labelsAtlas>[0]) {
     // As at the bar, bias the underlay away from the shallow pavement
     // layers. Retro copies the same offset to its cel-shaded materials.
     ground: offset(new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, color: 0xa8a27e, roughness: 1 }), 4),
-    asphalt: offset(std({ map: T.asphaltTex(), roughness: 0.9 }), -1),
+    asphalt: stepGround(offset(std({ map: T.asphaltTex(), roughness: 0.9 }), -1), 'lot'),
     concrete: std({ map: concreteMap, roughness: 0.86 }),
     pavers: offset(std({ map: T.paverTex(), roughness: 0.8 }), -2),
     turf: offset(std({ map: turfMap, roughness: 0.97 }), -2),
@@ -87,7 +112,7 @@ export function makeMats(board: Parameters<typeof T.labelsAtlas>[0]) {
     // the subdivided, recessed ground plane (long triangles lose depth precision at grazing angles)
     parkway: offset(std({ map: turfMap, roughness: 1 }), -0.5),
     dirt: offset(std({ map: T.dirtTex(), roughness: 1 }), -1),
-    marking: offset(std({ roughness: 0.65 }), -4),
+    marking: stepPaint(offset(std({ roughness: 0.65 }), -4)),
     facade: std({ map: (P.mats as unknown as { facade?: (k: 0) => THREE.MeshStandardMaterial }).facade?.(0).map ?? T.tiltupTex(), roughness: 0.85, emissiveMap: facadeLit, emissive: 0xffffff, emissiveIntensity: 0 }),
     roof: std({ map: S.corrugatedTex(), roughness: 0.48, metalness: 0.55, envMapIntensity: 0.9 }),
     // the Shed: painted brick walls (P1d; the tilt-up panels before) and a corrugated, galvanised roof

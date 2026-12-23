@@ -359,6 +359,7 @@ export class PlayerCar {
 
   // (`cabin` false: the outside alone, in another quality; the cockpit stays as it is)
   private buildCarAndCockpit(c: CarConfig, cabin = true) {
+    if (this.door) { this.door.dispose(); this.door = null; }   // (its mirror goes back on the old body, and out with it)
     this.releaseBodywork();
     if (this.exterior) disposeGeometry(this.exterior);
     this.restoreCabinLight();
@@ -615,6 +616,7 @@ export class PlayerCar {
       // Group visibility preserves every lamp's actual individual on/off state.
       this.cherry.group.visible=v;
       this.exterior.visible=!v;
+      const dm=this.exterior.userData.doorMirror as THREE.Object3D|undefined; if(dm)dm.visible=!v;
     }
     if (this.interior) for (const m of this.interior.mirrors) m.active = !v;
   }

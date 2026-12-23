@@ -1,5 +1,5 @@
 // node tests/getout-stills.mjs [dist/top-speed-ultra.html] [--car=rossini-gt] [--venue=lot57] [--tag=stills] [--out=dir]
-//      [--at=0,.1,.2,...] [--time=day] [--kit] [--vespera] [--chase] [--third] [--scale=0.5]
+//      [--at=0,.1,.2,...] [--time=day] [--kit] [--vespera] [--chase] [--third] [--scale=0.5] [--quality=low|ultra]
 // Stills of Get out and Drive on with the step's clock held (2026-12-22): the crossing is stepped a frame at a time and
 // stopped at each asked progress, so every picture is the canvas at full size, at a known place on the path, with the
 // eye in the car's frame, the door, the mean brightness and the near-black share beside it. At the swap both scenes are
@@ -17,6 +17,8 @@ import { chromium } from 'playwright';
 const arg = (k, d) => process.argv.find((a) => a.startsWith('--' + k + '='))?.split('=')[1] ?? d;
 const flag = (k) => process.argv.includes('--' + k);
 const car = arg('car', 'rossini-gt'), venue = arg('venue', 'lot57'), tag = arg('tag', 'stills'), out = arg('out', 'tests/out/getout-stills');
+// (the Retro look on Low, as phones play it; High and Ultra in the realistic look)
+const quality = arg('quality', 'low'), style = quality === 'low' ? 'retro' : 'standard';
 const time = arg('time', 'day'), kit = flag('kit'), vespera = flag('vespera'), chase = flag('chase'), third = flag('third'), full = flag('full');
 const at = arg('at', '0,0.05,0.09,0.12,0.16,0.2,0.25,0.3,0.36,0.42,0.48,0.6,0.66,0.72,0.8,0.9,1').split(',').map(Number);
 const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.GAME_HTML || 'dist/top-speed-ultra.html';
@@ -30,18 +32,18 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 }, devi
 page.setDefaultTimeout(1500000);
 page.on('pageerror', (e) => console.log('  page error:', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.log('  console error:', m.text().slice(0, 300)); });
-await page.addInitScript(({ car, kit, vespera, time }) => {
+await page.addInitScript(({ car, kit, vespera, time, quality, style }) => {
   if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
     // (a whole test ledger: ultra/wallet.ts refuses a partial one, and then nothing is equipped)
     version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
     epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [],
     owned: [kit ? 'butterfly_doors' : 'oc_vespera'], equipped: kit ? { doors: 'butterfly_doors' } : { body: 'oc_vespera' } }));
-  localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality: 'low', style: 'retro', adaptive: false, qualityChosen: true, owner: true,
+  localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time, weather: 'clear' }));
   // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
   if (vespera) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: ['rossini-gt', car], car }));
   localStorage.setItem('tsu.ownerCar', car);
-  localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'low', scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
+  localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
   // the step's clock: held at 0 unless a frame is asked for (window.hold.steps), then HOLD_DT a frame
   const H = window.hold = { steps: 0, dt: 1 / 60, now: 0, last: -1, grab: null, shots: [], on: false };
   const raf = requestAnimationFrame.bind(window);
@@ -81,7 +83,7 @@ await page.addInitScript(({ car, kit, vespera, time }) => {
     H.shots.push({ label: want.label, side: live ? 'walk' : 'drive', progress: g.crossing?.progress ?? null, door: (live ? o?.carDoor?.() : g.carDoor?.())?.amount ?? null,
       luma: +(y / (b.length / 4)).toFixed(1), dark: +(dark / (b.length / 4)).toFixed(3), bands: band.map((q) => q.slice(0, 3).map((v) => Math.round(v / q[3]))), pose, url: c.toDataURL('image/jpeg', 0.9) });
   });
-}, { car, kit, vespera, time });
+}, { car, kit, vespera, time, quality, style });
 
 const frames = (n) => page.evaluate(async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, n);
 /** one picture of whichever scene is on screen (or the asked side), with its numbers */
@@ -139,7 +141,7 @@ try {
   await frames(60);
   if (third) await page.evaluate(() => window.__onfoot.view('third'));
   if (chase) { await page.evaluate(() => { const g = window.__game; g.setCam('chase'); g.camBlend = 1; }); await frames(6); }
-  const log = { car, venue, tag, time, html, at: new Date().toISOString(), out: [], back: [], swap: {} };
+  const log = { car, venue, tag, time, quality, html, at: new Date().toISOString(), out: [], back: [], swap: {} };
   // ---- Get out: the clock held from the first frame
   await page.evaluate(() => {
     const g = window.__game, H = window.hold;
@@ -212,6 +214,15 @@ try {
   await frames(50);
   await grab('seated');
   log.back = await page.evaluate(() => window.hold.shots.map(({ url, ...r }) => r));
+  // the swap's own change of picture: each pair of frames, held at the same pose, compared pixel by pixel (130 x 281,
+  // mean absolute difference of the three channels, 0..255), over the whole frame and its three bands
+  log.swap.diff = await page.evaluate(async () => {
+    const all = (window.hold.keep ?? []).concat(window.hold.shots), px = async (l) => { const s = all.find((s) => s.label === l), i = new Image(); await new Promise((r) => { i.onload = r; i.src = s.url; }); const c = document.createElement('canvas'); c.width = 130; c.height = 281; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 130, 281); return x.getImageData(0, 0, 130, 281).data; };
+    const out = {};
+    for (const k of ['out', 'back']) { const a = await px(k + ' swap drive'), b = await px(k + ' swap walk'), d = [0, 0, 0]; for (let j = 0; j < a.length; j += 4) d[Math.min(2, Math.floor(j / 4 / 130 / 94))] += (Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2])) / 3; out[k] = { all: +((d[0] + d[1] + d[2]) / (a.length / 4)).toFixed(2), bands: d.map((v, i) => +(v / (130 * (i < 2 ? 94 : 93))).toFixed(1)) }; }
+    return out;
+  });
+  log.doorCheck = await page.evaluate(() => window.__game.doorCheck?.() ?? null);
   // ---- the sheets
   const sheet = async (pick, file, scale, cols) => {
     const jpeg = await page.evaluate(({ pick, scale, cols }) => {
@@ -244,5 +255,5 @@ try {
   const line = (s) => `  ${s.label.padEnd(18)} ${s.side[0]} p${s.progress == null ? '-' : s.progress.toFixed(3)} door ${s.door == null ? '-' : s.door.toFixed(2)} luma ${String(s.luma).padStart(5)} dark ${s.dark.toFixed(3)} bands ${s.bands.map((b) => b.join(',')).join(' | ')} ${s.pose ? `eye ${s.pose.x},${s.pose.y},${s.pose.z} yaw ${s.pose.yaw} pitch ${s.pose.pitch} fov ${s.pose.fov} near ${s.pose.near}` : ''}`;
   console.log('Get out'); for (const s of log.out) console.log(line(s));
   console.log('Drive on'); for (const s of log.back) console.log(line(s));
-  console.log('sky', JSON.stringify(log.swap));
+  console.log('sky', JSON.stringify(log.swap)); console.log('swap diff', JSON.stringify(log.swap.diff)); console.log('doorCheck', JSON.stringify(log.doorCheck));
 } finally { await browser.close(); }

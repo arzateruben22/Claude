@@ -73,6 +73,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
   // KHR_parallel_shader_compile, skip a program that is still linking rather
   // than wait for it; a later tick gets it.
   const used = new WeakSet<object>();
+  let lastStep = 0;
   const firstUse = (budget: number, wait = false) => {
     const t0 = performance.now();
     for (const p of renderer.info?.programs ?? []) {
@@ -85,40 +86,48 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     }
     return true;
   };
+  // one stage of the work; false once there is nothing left to do now
+  const stage = (budget: number) => {
+    if (shadows) {
+      shadows = false;
+      compileVenue(renderer, scene, camera, casterStandIns(scene, depth));
+      return true;
+    }
+    // (2026-12-20) Once more over the whole scene, for what joined it after the build's own compile. At Lot 57
+    // the path dots are made after it (an instanced, fogged basic material, used nowhere else), and their
+    // program linked inside the first walking frame: a 66 to 100 ms wait there at HD 375 on the suite's software
+    // GPU (tests/_park-trace.mjs), because reading the link back waits for every draw sent before it. Programs
+    // already made are found by key and cost nothing.
+    if (!swept) { swept = true; compileVenue(renderer, scene, camera); return true; }
+    // The HD and Ultra frame's own passes, one a stage (postSteps), then the venue's extras.
+    if (post) { const c = post(); post = undefined; if (c) more.unshift(...postSteps(renderer, scene, camera, c, standIns)); }
+    const next = more.shift();
+    if (next) {
+      try { next(); }
+      catch (error) { more.length = 0; console.warn('Venue post warm-up deferred to first draw', error); }
+      return true;
+    }
+    if (!firstUse(budget)) return false;
+    for (const t of queue) {
+      queue.delete(t);
+      try { renderer.initTexture(t); }
+      catch (error) { queue.clear(); console.warn('Lot upload deferred to first draw', error); }
+      return true;
+    }
+    return false;
+  };
   return {
-    /** budget: ms of first-use reads this tick (more while the parked view holds still) */
+    /** budget: ms of work this tick (more while the parked view holds still). One stage at least, more while they fit.
+     *  (2026-12-22) A slow tick gives a quarter of itself: the step out has about five ticks between the page and the swap
+     *  on the suite's software GPU, four went to one-a-tick stages, and the first walking frame was left with every
+     *  first-use read (45 programs at Lot 57 with the opening door, 27 before it). At 60 frames a second a quarter is
+     *  4 ms, so there it is the budget as before. */
     step(budget = 4) {
       if (renderer.getContext().isContextLost()) return;
-      if (shadows) {
-        shadows = false;
-        compileVenue(renderer, scene, camera, casterStandIns(scene, depth));
-        return;
-      }
-      // (2026-12-20) Once more over the whole scene, for what joined it after the build's own compile. At Lot 57
-      // the path dots are made after it (an instanced, fogged basic material, used nowhere else), and their
-      // program linked inside the first walking frame: a 66 to 100 ms wait there at HD 375 on the suite's software
-      // GPU (tests/_park-trace.mjs), because reading the link back waits for every draw sent before it. Programs
-      // already made are found by key and cost nothing.
-      if (!swept) { swept = true; compileVenue(renderer, scene, camera); return; }
-      // The HD and Ultra frame's own passes, one a tick (postSteps), then the venue's extras.
-      if (post) { const c = post(); post = undefined; if (c) more.unshift(...postSteps(renderer, scene, camera, c, standIns)); }
-      // (2026-12-22: short steps share a tick. One a tick, the bar's list was not through when a slow machine's eye reached
-      // the door, and the first walking frame did the rest)
-      if (more.length) {
-        const t0 = performance.now();
-        do {
-          try { more.shift()!(); }
-          catch (error) { more.length = 0; console.warn('Venue post warm-up deferred to first draw', error); }
-        } while (more.length && performance.now() - t0 < budget);
-        return;
-      }
-      if (!firstUse(budget)) return;
-      for (const t of queue) {
-        queue.delete(t);
-        try { renderer.initTexture(t); }
-        catch (error) { queue.clear(); console.warn('Lot upload deferred to first draw', error); }
-        break;
-      }
+      const t0 = performance.now();
+      if (lastStep) budget = Math.max(budget, Math.min(40, (t0 - lastStep) / 4));
+      lastStep = t0;
+      for (let left = budget; left > 0 && stage(left);) left = budget - (performance.now() - t0);
     },
     // (2026-12-22) Get out tapped at once on a slow machine: the eye is at the door with programs still unread. One read
     // in the middle of the first walking frame waits for every draw sent before it (0.36 s for a single program at the

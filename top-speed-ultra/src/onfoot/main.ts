@@ -16,6 +16,7 @@ import { venueBuffers, venueRatio } from './engine/venue-resolution';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
 import { walkDoor, overRoof, insideBody } from './engine/car-door-walk';
 import { STEP_LOOK } from './engine/retro';
+import { STEP_U } from '../game/CabinStep';
 import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
@@ -1141,7 +1142,7 @@ async function main(page: Embed, o: MountOptions) {
     showGallery(camera.position.x, camera.position.z);
     glassLight(night > 0.5 || shedLight(camera.position.x, camera.position.z) > 0.5);      // the chat boxes: less light behind them at night and in the Shed
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hideAvatar = true;
-    if (embed?.crossing) { STEP_LOOK.k = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
+    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     person?.signature?.(!hideAvatar && player.view === 'third');
     if (person) person.group.visible = true;

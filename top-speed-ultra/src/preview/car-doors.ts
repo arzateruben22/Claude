@@ -53,6 +53,9 @@ export interface CarDoor {
   /** another object (the cockpit's own door card and side glass) posed with the leaf about the same hinge; its
    *  geometry in the car's frame, placed under `parent` (which shares the car's frame) */
   follow(obj: THREE.Object3D, parent: THREE.Object3D): void;
+  /** the cockpit's swinging parts (follow): how far back of the shut line they are cut, and over the travel the samples
+   *  that enter the screen, the pillar or the dash (0 wanted) */
+  followCheck(): { cut: number; samples: number; inside: number; ahead: number; where: string[] };
   /** the soft patch under the car eased by k (0 as built .. 1 the step's, CabinStep STEP_PATCH) */
   lighten(k: number): void;
   /** hand the carried mirror back to the body and release the door's own geometry and materials */
@@ -63,7 +66,7 @@ export interface CarDoor {
 }
 // the door card's leather and the opening behind the leaf (the cabin's side seen from outside): lit, warm tones, so the
 // step never looks into a black slab (sRGB: a cognac-grey card, a darker cabin shade)
-export const CARD_TONE = 0x7a6450, HOLE_TONE = 0x4e4238;
+export const CARD_TONE = 0x7a6450, HOLE_TONE = 0x4e4238, SEAL_TONE = 0x2b2826, PLATE_TONE = 0x6d7278;
 const toned = (base: THREE.Material | undefined, hex: number) => {
   if (!base) return undefined;
   const m = base.clone() as THREE.MeshStandardMaterial;
@@ -114,6 +117,16 @@ function doorDepth(car: CarId) {
   return Math.max(0.4, Math.min(m, P.cabinW) - 0.04);
 }
 
+/** the cabin's side wall at a z, where the cockpit's door card stands (cockpit.ts wallX): 0.866 m, less in the narrow
+ *  canopies of the OC Hypercar and the Rovente */
+function followWidth(car: CarId) {
+  const P = shapeFor(car), B = bodyFor(car);
+  if (P.interior !== 'hyper') return () => 0.866;
+  const c = new Map<number, number>();
+  const sill = (z: number) => lerp(P.SG.fb[1], P.SG.rb[1], clamp((z - P.SG.fb[0]) / (P.SG.rb[0] - P.SG.fb[0]), 0, 1)) - 0.004;
+  return (z: number) => { const k = Math.round(z * 50) / 50; let w = c.get(k); if (w === undefined) { w = B.body.flankX(k, sill(k) - 0.02) - 0.015; c.set(k, w); } return w; };
+}
+
 /**
  * The body's own door skin, taken out while the leaf is open (2026-12-22: the body is one piece with a painted shut line,
  * so with the door raised its red skin and shoulder still stood across the doorway, and the eye stepped out through it).
@@ -128,64 +141,76 @@ function doorway(body: THREE.Object3D, car: CarId) {
   const Q = [[fb[0], fb[1]], [rb[0], rb[1]], [rt[0], beltAt(rt[0]) + 0.03], [ft[0], beltAt(ft[0]) + 0.03]] as [number, number][];
   const area = Q.reduce((s, a, i) => { const b = Q[(i + 1) % 4]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
   if (area < 0) Q.reverse();
-  const z0 = Math.min(...Q.map((q) => q[0])), z1 = Math.max(...Q.map((q) => q[0])), y0 = Math.min(...Q.map((q) => q[1])), y1 = Math.max(...Q.map((q) => q[1]));
   // and only out from the glass's foot: a plane down the car (clean where the shoulder rolls in, not a triangle's edge)
   const lim = doorDepth(car);
   const cuts: { mesh: THREE.Mesh; shut: THREE.BufferAttribute; open: THREE.BufferAttribute }[] = [];
   for (const o of body.children) {
     const mesh = o as THREE.Mesh, g = mesh.geometry as THREE.BufferGeometry | undefined;
     if (!mesh.isMesh || !g?.index || !['paint', 'dark', 'trim', 'carbon', 'gloss'].includes(mesh.name)) continue;
-    const had = g.userData.doorway as { shut: THREE.BufferAttribute; open: THREE.BufferAttribute } | undefined;
-    if (had) { cuts.push({ mesh, ...had }); continue; }
-    const names = Object.keys(g.attributes), at = names.map((n) => g.attributes[n] as THREE.BufferAttribute), pos = g.attributes.position as THREE.BufferAttribute;
-    if (at.some((a) => !(a.array instanceof Float32Array) || (a as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute)) continue;
-    const sizes = at.map((a) => a.itemSize), zi = names.indexOf('position'), extra: number[][] = names.map(() => []);
-    let added = 0;
-    type Vert = number[][];                                         // one vertex: each attribute's numbers
-    const read = (i: number): Vert => at.map((a, k) => Array.from({ length: sizes[k] }, (_, c) => a.array[i * sizes[k] + c] as number));
-    const mix = (a: Vert, b: Vert, t: number): Vert => a.map((v, k) => v.map((x, c) => x + (b[k][c] - x) * t));
-    const put = (v: Vert) => { v.forEach((x, k) => extra[k].push(...x)); return pos.count + added++; };
-    const ix = g.index, src = ix.array, PA = pos.array, keep = new Uint32Array(ix.count), more: number[] = [];
-    let kept = 0, hit = false;
-    for (let i = 0; i < ix.count; i += 3) {
-      const a = src[i], b = src[i + 1], c = src[i + 2], p = a * 3, q = b * 3, r = c * 3;
-      // most triangles are nowhere near the door: out on plain numbers, no arrays made
-      if ((PA[p] >= -lim && PA[q] >= -lim && PA[r] >= -lim)
-        || (PA[p + 2] >= z1 && PA[q + 2] >= z1 && PA[r + 2] >= z1) || (PA[p + 2] <= z0 && PA[q + 2] <= z0 && PA[r + 2] <= z0)
-        || (PA[p + 1] >= y1 && PA[q + 1] >= y1 && PA[r + 1] >= y1) || (PA[p + 1] <= y0 && PA[q + 1] <= y0 && PA[r + 1] <= y0)) {
-        keep[kept++] = a; keep[kept++] = b; keep[kept++] = c; continue;
-      }
-      // the triangle less the (convex) outline: what each edge leaves outside, then on with what is inside
-      let inside: Vert[] = [read(a), read(b), read(c)];
-      const out: Vert[][] = [];
-      for (let e = 0; e < 5 && inside.length > 2; e++) {
-        const m = Q[e % 4], n = Q[(e + 1) % 4], d = (v: Vert) => e === 4 ? -v[zi][0] - lim : (n[0] - m[0]) * (v[zi][1] - m[1]) - (n[1] - m[1]) * (v[zi][2] - m[0]);
-        const inn: Vert[] = [], off: Vert[] = [];
-        inside.forEach((v, n) => {
-          const w = inside[(n + 1) % inside.length], dv = d(v), dw = d(w);
-          (dv >= 0 ? inn : off).push(v);
-          if (dv >= 0 !== dw >= 0) { const m = mix(v, w, dv / (dv - dw)); inn.push(m); off.push(m); }
-        });
-        if (off.length > 2) out.push(off);
-        inside = inn;
-      }
-      if (inside.length < 3) { keep[kept++] = a; keep[kept++] = b; keep[kept++] = c; continue; }          // it only came near the outline
-      hit = true;
-      for (const poly of out) { const n = poly.map(put); for (let k = 2; k < n.length; k++) more.push(n[0], n[k - 1], n[k]); }
-    }
-    if (!hit) continue;
-    names.forEach((n, k) => {
-      const a = at[k], big = new Float32Array(a.array.length + extra[k].length);
-      big.set(a.array as Float32Array); big.set(extra[k], a.array.length);
-      g.setAttribute(n, new THREE.BufferAttribute(big, sizes[k], a.normalized));
-    });
-    const list = pos.count + added > 65535 ? new Uint32Array(kept + more.length) : new Uint16Array(kept + more.length);
-    list.set(keep.subarray(0, kept)); list.set(more, kept);
-    const open = new THREE.BufferAttribute(list, 1);
-    g.userData.doorway = { shut: ix, open };
-    cuts.push({ mesh, shut: ix, open });
+    const c = cutMesh(g, Q, lim);
+    if (c) cuts.push({ mesh, shut: c.shut, open: c.open });
   }
   return (on: boolean) => { for (const c of cuts) c.mesh.geometry.setIndex(on ? c.open : c.shut); };
+}
+
+interface Cut { shut: THREE.BufferAttribute; open: THREE.BufferAttribute; inner: THREE.BufferAttribute }
+/**
+ * One geometry cut along a convex outline in (z, y) (wound so that inside is left of every edge) and, with `lim`, out
+ * from the plane x = -lim: `shut` is its index as built, `open` everything outside the outline, `inner` what is inside
+ * it. The clipped edges' vertices are added to the geometry once. null when the outline misses it or it cannot be cut.
+ */
+function cutMesh(g: THREE.BufferGeometry, Q: [number, number][], lim: number | null): Cut | null {
+  const had = g.userData.doorway as Cut | undefined;
+  if (had) return had;
+  const z0 = Math.min(...Q.map((q) => q[0])), z1 = Math.max(...Q.map((q) => q[0])), y0 = Math.min(...Q.map((q) => q[1])), y1 = Math.max(...Q.map((q) => q[1]));
+  const names = Object.keys(g.attributes), at = names.map((n) => g.attributes[n] as THREE.BufferAttribute), pos = g.attributes.position as THREE.BufferAttribute;
+  if (!g.index || at.some((a) => !(a.array instanceof Float32Array) || (a as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute)) return null;
+  const sizes = at.map((a) => a.itemSize), zi = names.indexOf('position'), extra: number[][] = names.map(() => []), edges = lim === null ? 4 : 5, side = lim ?? -Infinity;
+  let added = 0;
+  type Vert = number[][];                                         // one vertex: each attribute's numbers
+  const read = (i: number): Vert => at.map((a, k) => Array.from({ length: sizes[k] }, (_, c) => a.array[i * sizes[k] + c] as number));
+  const mix = (a: Vert, b: Vert, t: number): Vert => a.map((v, k) => v.map((x, c) => x + (b[k][c] - x) * t));
+  const put = (v: Vert) => { v.forEach((x, k) => extra[k].push(...x)); return pos.count + added++; };
+  const ix = g.index, src = ix.array, PA = pos.array, keep = new Uint32Array(ix.count), more: number[] = [], within: number[] = [];
+  let kept = 0;
+  for (let i = 0; i < ix.count; i += 3) {
+    const a = src[i], b = src[i + 1], c = src[i + 2], p = a * 3, q = b * 3, r = c * 3;
+    // most triangles are nowhere near the door: out on plain numbers, no arrays made
+    if ((PA[p] >= -side && PA[q] >= -side && PA[r] >= -side)
+      || (PA[p + 2] >= z1 && PA[q + 2] >= z1 && PA[r + 2] >= z1) || (PA[p + 2] <= z0 && PA[q + 2] <= z0 && PA[r + 2] <= z0)
+      || (PA[p + 1] >= y1 && PA[q + 1] >= y1 && PA[r + 1] >= y1) || (PA[p + 1] <= y0 && PA[q + 1] <= y0 && PA[r + 1] <= y0)) {
+      keep[kept++] = a; keep[kept++] = b; keep[kept++] = c; continue;
+    }
+    // the triangle less the (convex) outline: what each edge leaves outside, then on with what is inside
+    let inside: Vert[] = [read(a), read(b), read(c)];
+    const out: Vert[][] = [];
+    for (let e = 0; e < edges && inside.length > 2; e++) {
+      const m = Q[e % 4], n = Q[(e + 1) % 4], d = (v: Vert) => e === 4 ? -v[zi][0] - side : (n[0] - m[0]) * (v[zi][1] - m[1]) - (n[1] - m[1]) * (v[zi][2] - m[0]);
+      const inn: Vert[] = [], off: Vert[] = [];
+      inside.forEach((v, n) => {
+        const w = inside[(n + 1) % inside.length], dv = d(v), dw = d(w);
+        (dv >= 0 ? inn : off).push(v);
+        if (dv >= 0 !== dw >= 0) { const m = mix(v, w, dv / (dv - dw)); inn.push(m); off.push(m); }
+      });
+      if (off.length > 2) out.push(off);
+      inside = inn;
+    }
+    if (inside.length < 3) { keep[kept++] = a; keep[kept++] = b; keep[kept++] = c; continue; }          // it only came near the outline
+    for (const poly of out) { const n = poly.map(put); for (let k = 2; k < n.length; k++) more.push(n[0], n[k - 1], n[k]); }
+    { const n = inside.map(put); for (let k = 2; k < n.length; k++) within.push(n[0], n[k - 1], n[k]); }
+  }
+  if (!within.length) return null;
+  names.forEach((n, k) => {
+    const a = at[k], big = new Float32Array(a.array.length + extra[k].length);
+    big.set(a.array as Float32Array); big.set(extra[k], a.array.length);
+    g.setAttribute(n, new THREE.BufferAttribute(big, sizes[k], a.normalized));
+  });
+  const wide = pos.count + added > 65535;
+  const list = wide ? new Uint32Array(kept + more.length) : new Uint16Array(kept + more.length);
+  list.set(keep.subarray(0, kept)); list.set(more, kept);
+  const cut: Cut = { shut: ix, open: new THREE.BufferAttribute(list, 1), inner: new THREE.BufferAttribute(wide ? new Uint32Array(within) : new Uint16Array(within), 1) };
+  g.userData.doorway = cut;
+  return cut;
 }
 
 export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, THREE.Material | undefined>, quality: 'phone' | 'high' = 'phone', mirror: THREE.Object3D | null = null, body: THREE.Object3D | null = null, under: THREE.Object3D | null = body): CarDoor {
@@ -241,7 +266,27 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
     open.add('hole', oriented(gridGeo(rows), n));
   };
   side([fb[0], fb[1]], [ft[0], ft[1]], v3(0, 0, 1)); side([rb[0], rb[1]], [rt[0], rt[1]], v3(0, 0, -1));
-  open.add('card', oriented(gridGeo([0, 0.25, 0.5, 0.75, 1].map((u) => { const z = lerp(fb[0], rb[0], u), y = lerp(fb[1], rb[1], u) + 0.002; return [v3(-(W(z) - 0.012), y, z), v3(-lim + 0.02, y, z)]; })), v3(0, 1, 0)));
+  // the sill between them, built up as a real one is (2026-12-22, a reviewer's finding: it was one flat brown sheet, and
+  // filled the lower half of the view as you swing your legs out): a padded roll along the cabin's edge, a groove, the
+  // brushed tread plate with three rubber ribs, the door's rubber seal and the painted step at the skin
+  const strip = (key: string, us: number[], prof: [number, number][]) => {
+    const at = (u: number, [t, h]: [number, number]) => { const z = lerp(fb[0], rb[0], u); return v3(lerp(-lim + 0.02, -(W(z) - 0.012), t), lerp(fb[1], rb[1], u) + 0.002 + h, z); };
+    open.add(key, oriented(gridGeo(us.map((u) => prof.map((p) => at(u, p)))), v3(0, 1, 0)));
+  };
+  const ALL = [0, 0.25, 0.5, 0.75, 1], MID = [0.1, 0.3, 0.5, 0.7, 0.9];
+  strip('card', ALL, [[0, 0], [0.04, 0.02], [0.12, 0.032], [0.2, 0.034], [0.28, 0.022], [0.32, 0]]);
+  strip('seal', ALL, [[0.32, 0], [0.36, 0]]);
+  strip('card', ALL, [[0.36, 0], [0.83, 0]]);
+  strip('plate', MID, [[0.42, 0.001], [0.43, 0.006], [0.76, 0.006], [0.77, 0.001]]);
+  for (const t of [0.5, 0.595, 0.69]) strip('seal', [0.14, 0.32, 0.5, 0.68, 0.86], [[t - 0.016, 0.0065], [t - 0.008, 0.011], [t + 0.008, 0.011], [t + 0.016, 0.0065]]);
+  strip('seal', ALL, [[0.83, 0], [0.85, 0.016], [0.885, 0.02], [0.92, 0.014], [0.93, 0]]);
+  strip('paint', ALL, [[0.93, 0], [0.98, -0.003], [1, -0.014]]);
+  // and on the two posts: the seal running up inside their outer edge, the hinge's plate ahead, the latch's behind
+  for (const [b, t, n] of [[fb, ft, 1], [rb, rt, -1]] as const) {
+    const on = (u: number, w: number) => { const z = lerp(b[0], t[0], u), y = lerp(b[1], t[1] + 0.03, u), x = Math.max(lim + 0.02, W(z) - 0.012); return v3(-lerp(x, lim - 0.02, w), y, z + 0.006 * n); };
+    const panelOf = (key: string, us: number[], a: number, c: number, d = 0) => open.add(key, oriented(gridGeo(us.map((u) => [on(u, a), on(u, c)].map((p) => p.add(v3(0, 0, d * n))))), v3(0, 0, n)));
+    panelOf('seal', ALL, 0.07, 0.14); panelOf('plate', n > 0 ? [0.2, 0.42] : [0.42, 0.62], 0.24, 0.5, 0.004); panelOf('seal', n > 0 ? [0.28, 0.34] : [0.48, 0.56], 0.3, 0.44, 0.008);
+  }
 
   const group = new THREE.Group(); group.name = 'driver-door';
   const hinge = new THREE.Group(); hinge.name = kind === 'butterfly' ? 'left-butterfly' : 'left-door';
@@ -255,9 +300,26 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
   const pivot = kind === 'butterfly' ? (raked ? v3(-W(zF), ft[1] - 0.02, zF + 0.02) : v3(-W(zF) - 0.03, fb[1] + 0.05, zF - 0.08)) : v3(sx(zF), (fb[1] + ft[1]) / 2, zF + 0.02);
   hinge.position.copy(pivot); leaf.position.copy(pivot).negate();
   hinge.add(leaf); group.add(hinge);
-  const own = [toned(mats.interior ?? mats.dark, CARD_TONE), toned(mats.interior ?? mats.dark, HOLE_TONE)];
+  // the ground where you step (2026-12-23): the two scenes' asphalt meets at the swap as one plain tone, and a frame of
+  // plain grey reads as a blank screen. Both build this door, so both show these same worn stones and pits beside the
+  // car, in as you look down (lighten) and out as the walking page's own grain eases in
+  const grit = (seed: number, n: number, big: number, y: number) => {
+    let r = seed; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    const pos: number[] = [], ix: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const x = -1.02 - 5.4 * rnd() ** 1.35, z = -4.6 + 7.6 * rnd(), s = big * (0.5 + rnd()) * (1 + 0.1 * Math.hypot(x + 1.36, z - 0.62)), a0 = rnd() * 6.283, k = pos.length / 3;
+      for (let j = 0; j < 5; j++) { const a = a0 - (j / 5) * 6.283, q = s * (0.65 + 0.6 * rnd()); pos.push(x + Math.cos(a) * q, y, z + Math.sin(a) * q * 0.75); }
+      ix.push(k, k + 1, k + 2, k, k + 2, k + 3, k, k + 3, k + 4);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
+    return g;
+  };
+  const gritG = new THREE.Group(); gritG.name = 'door-ground'; gritG.visible = false; group.add(gritG);
+  const gritMats = [[0xffffff, 0.3], [0x000000, 0.5]].map(([color, k]) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: k, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -24 }); m.userData.k = k; return m; });
+  [grit(4177, 2600, 0.021, 0.041), grit(911, 900, 0.02, 0.04)].forEach((g, i) => { const m = new THREE.Mesh(g, gritMats[i]); m.name = i ? 'pits' : 'stones'; m.userData.noAO = true; gritG.add(m); });
+  const own = [CARD_TONE, HOLE_TONE, SEAL_TONE, PLATE_TONE].map((t) => toned(mats.interior ?? mats.dark, t));
   const m: Record<string, THREE.Material | undefined> = {
-    paint: mats.mirrorPaint ?? mats.paint, card: own[0], glass: mats.glass, hole: own[1],
+    paint: mats.mirrorPaint ?? mats.paint, card: own[0], glass: mats.glass, hole: own[1], seal: own[2], plate: own[3],
   };
   // the leaf's skin in its own group (hidden while shut: no draw calls); the carried mirror beside it, always drawn,
   // as it was on the body
@@ -280,6 +342,69 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
     });
   }
   const followers: THREE.Object3D[] = [];
+  // (second repair round, 2026-12-22) the cockpit's own door card and side glass run on past the door's shut lines, to
+  // the dash and the pillar ahead and the bulkhead behind: turned with the leaf, that front end stood up through the
+  // windscreen as a torn black flap. While the door is open they are cut in two along the door's own outline: what is
+  // inside it swings, what is not stays with the body. The front line stands back from the shut line by `followCut`,
+  // the least that keeps every swinging point out of the screen, the pillar and the dash over the whole travel
+  // (crosses), as a real butterfly door's card is cut back at its hinge post. Panels in the card's leather close the
+  // door between the card and its skin (front, rear and foot): from the seat it is one solid door, not two sheets.
+  const stay: { mesh: THREE.Mesh; still: THREE.Mesh; cut: Cut }[] = [], capG = new THREE.Group(); capG.name = 'door-caps'; capG.visible = false;
+  let followCut = 0, followPts: THREE.Vector3[] = [];
+  const frontAt = (y: number) => lerp(fb[0], ft[0], (y - fb[1]) / (ft[1] - fb[1])), rearAt = (y: number) => lerp(rb[0], rt[0], (y - rb[1]) / (rt[1] - rb[1]));
+  const cabinX = followWidth(car);
+  /** a swinging point ahead of the shut line and inboard of the cabin's side: in the dash, the pillar or the screen */
+  const crosses = (p: THREE.Vector3) => p.y > 0.3 && p.y < O.RH(p.z) && p.z < frontAt(Math.min(p.y, ft[1])) - 0.02 && -p.x < cabinX(p.z) - 0.03;
+  const cutFollower = (obj: THREE.Object3D) => {
+    const meshes: THREE.Mesh[] = [], p = new THREE.Vector3(), q = new THREE.Vector3();
+    obj.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry.index) meshes.push(o as THREE.Mesh); });
+    for (const m of meshes) {
+      m.updateMatrix(); const pa = m.geometry.getAttribute('position');
+      for (let i = 0; i < pa.count; i++) {
+        p.fromBufferAttribute(pa, i).applyMatrix4(m.matrix);
+        const back = p.z - frontAt(p.y); if (back < followCut || back > 0.5) continue;
+        for (let k = 1; k <= 20; k++) if (crosses(at(p, k / 20, q))) { followCut = Math.min(0.42, back + 0.005); break; }
+      }
+    }
+    // (and the points the cut itself makes, where a triangle runs across the line: back until none of them crosses either)
+    const over: [THREE.Vector3, THREE.Vector3, number, number][] = [];
+    for (const m of meshes) {
+      const pa = m.geometry.getAttribute('position'), ix = m.geometry.index!, V = [0, 1, 2].map(() => new THREE.Vector3());
+      for (let i = 0; i < ix.count; i += 3) {
+        V.forEach((v, k) => v.fromBufferAttribute(pa, ix.getX(i + k)).applyMatrix4(m.matrix));
+        for (let k = 0; k < 3; k++) {
+          const a = V[k], b = V[(k + 1) % 3], da = a.z - frontAt(a.y), db = b.z - frontAt(b.y);
+          if (Math.min(da, db) < 0.42 && Math.max(da, db) >= followCut && Math.abs(da - db) > 1e-5) over.push([a.clone(), b.clone(), da, db]);
+        }
+      }
+    }
+    const clear = () => !over.some(([a, b, da, db]) => { const t = (followCut - da) / (db - da); if (t < 0 || t > 1) return false; p.lerpVectors(a, b, t); for (let k = 1; k <= 20; k++) if (crosses(at(p, k / 20, q))) return true; return false; });
+    while (followCut < 0.42 && !clear()) followCut += 0.005;
+    const f0 = (y: number) => frontAt(y) + followCut, lo = Math.min(fb[1], 0.18), hi = 1.4;
+    const Q: [number, number][] = [[f0(lo), lo], [rearAt(lo), lo], [rearAt(hi), hi], [f0(hi), hi]];
+    for (const m of meshes) {
+      if (m.matrix.elements[12] || m.matrix.elements[13] || m.matrix.elements[14]) continue;      // (the live mirror: whole)
+      const cut = cutMesh(m.geometry, Q, null); if (!cut) continue;
+      const g = new THREE.BufferGeometry(); for (const n of Object.keys(m.geometry.attributes)) g.setAttribute(n, m.geometry.attributes[n]);
+      g.setIndex(cut.open); g.boundingSphere = m.geometry.boundingSphere;
+      const still = new THREE.Mesh(g, m.material); still.name = m.name + '-still'; still.renderOrder = m.renderOrder; still.castShadow = false; still.receiveShadow = m.receiveShadow; still.visible = false;
+      stay.push({ mesh: m, still, cut });
+      const pa = m.geometry.getAttribute('position'), seen = new Set<number>();
+      for (let i = 0; i < cut.inner.count; i++) { const v = cut.inner.getX(i); if (!seen.has(v)) { seen.add(v); followPts.push(new THREE.Vector3().fromBufferAttribute(pa, v)); } }
+    }
+    // the closing panels
+    const caps = new Kit(), skinX = (z: number) => -(W(z) - CARD), y1 = (z: number) => beltAt(z) - 0.012;
+    const wall = (za: (y: number) => number, zb: (y: number) => number, n: V3) => {
+      const rows = [0, 0.25, 0.5, 0.75, 1].map((u) => { const y = lerp(fb[1], y1(za(ft[1])), u), a = za(y), b = zb(y); return [v3(skinX(a), y, a), v3(-cabinX(b) - 0.004, y, b)]; });
+      caps.add('card', oriented(gridGeo(rows), n));
+    };
+    wall((y) => frontAt(y) + 0.01, (y) => f0(y) + 0.002, v3(0, 0, -1)); wall(rearAt, rearAt, v3(0, 0, 1));
+    caps.add('card', oriented(gridGeo([0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const a = lerp(fb[0] + 0.01, rb[0], u), b = lerp(f0(fb[1]), rb[0], u); return [v3(skinX(a), fb[1], a), v3(-cabinX(b) - 0.004, fb[1], b)]; })), v3(0, -1, 0)));
+    // (the foot's drain channel and seal, so the raised door's underside reads as a door's edge, not a plain board)
+    const foot = (key: string, a: number, c: number, d: number) => caps.add(key, oriented(gridGeo([0.02, 0.25, 0.5, 0.75, 0.98].map((u) => { const za = lerp(fb[0] + 0.01, rb[0], u), zb = lerp(f0(fb[1]), rb[0], u), p = v3(skinX(za), fb[1] - d, za), q = v3(-cabinX(zb) - 0.004, fb[1] - d, zb); return [p.clone().lerp(q, a), p.clone().lerp(q, c)]; })), v3(0, -1, 0)));
+    foot('seal', 0.12, 0.2, 0.004); foot('seal', 0.78, 0.82, 0.003); foot('plate', 0.4, 0.62, 0.003);
+    caps.build(m, capG); capG.position.set(0, 0, 0);
+  };
 
   // the rear-bottom corner (the rise) and the outline points (the clipping and bay checks)
   const corner = v3(sx(rb[0]), rb[1], rb[0]);
@@ -300,6 +425,7 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
     return out;
   });
   const pose = new THREE.Object3D(), tmp = new THREE.Vector3();
+  const split = (on: boolean) => { for (const s of stay) { s.mesh.geometry.setIndex(on ? s.cut.inner : s.cut.shut); s.still.visible = on; } capG.visible = on; };
   const apply = (o: THREE.Object3D, a: number) => {
     if (kind === 'butterfly') butterflyPose(o, a, true);
     else o.rotation.set(0, -SWING_OPEN * a, 0);
@@ -321,10 +447,10 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       apply(hinge, a);
       for (const f of followers) apply(f, a);
       const on = a > 1e-4;
-      if (on !== skinG.visible) way?.(on);
+      if (on !== skinG.visible) { way?.(on); split(on); }
       skinG.visible = holeG.visible = on;
     },
-    lighten(k: number) { if (patch) patch.opacity = patch0 * (1 - (1 - STEP_PATCH) * k); },
+    lighten(k: number) { gritG.visible = k > 0.01; for (const m of gritMats) m.opacity = m.userData.k * k; if (patch) patch.opacity = patch0 * (1 - (1 - STEP_PATCH) * k); },
     state() {
       const p = at(corner, amount, tmp);
       return { kind, amount: +(amount / (door.limit || 1)).toFixed(4), limit: +door.limit.toFixed(3), degrees: +((kind === 'butterfly' ? 1.165 : SWING_OPEN) * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - W(p.z)).toFixed(3), shown: skinG.visible, mirror: !!mirror };
@@ -336,15 +462,29 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
     mirror: !!mirror,
     follow(obj, parent) {
       const f = new THREE.Group(); f.name = 'door-follow'; f.position.copy(pivot); obj.position.copy(pivot).negate();
+      cutFollower(obj);
       f.add(obj); parent.add(f); followers.push(f); apply(f, amount);
+      obj.add(capG); for (const s of stay) parent.add(s.still);
+      split(skinG.visible);
+    },
+    followCheck() {
+      let inside = 0, ahead = 0; const where: string[] = [];
+      for (const p of followPts) {
+        if (p.z < frontAt(p.y) + followCut - 0.002) ahead++;
+        for (let k = 1; k <= 20; k++) if (crosses(at(p, k / 20, tmp))) { inside++; if (where.length < 3) where.push(`${k / 20} ${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)} -> ${tmp.x.toFixed(2)},${tmp.y.toFixed(2)},${tmp.z.toFixed(2)}`); break; }
+      }
+      return { cut: +followCut.toFixed(3), samples: followPts.length, inside, ahead, where };
     },
     dispose() {
-      way?.(false); door.lighten(0);
+      way?.(false); split(false); door.lighten(0);
+      capG.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); capG.removeFromParent();
+      // (the still half shares the card's own buffers: they are taken off it first, or letting it go would let them go)
+      for (const s of stay) { const g = s.still.geometry; s.still.removeFromParent(); for (const n of Object.keys(g.attributes)) g.deleteAttribute(n); g.dispose(); delete s.mesh.geometry.userData.doorway; }
       if (mirror) { if (home) home.add(mirror); else mirror.removeFromParent(); }
       for (const f of followers) { const o = f.children[0]; if (o) { o.position.set(0, 0, 0); f.parent?.add(o); } f.removeFromParent(); }
       group.removeFromParent();
       group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
-      for (const x of own) x?.dispose();
+      for (const x of [...own, ...gritMats]) x?.dispose();
     },
   };
   return door;
