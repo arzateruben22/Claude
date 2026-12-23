@@ -1,7 +1,7 @@
 # Project OC: progress log
 
 
-## Luna is in the game, with her repair round · 2026-12-22 ~11:50 PM PT · `claude/luna-2026-12-22` (local, not pushed, not live)
+## Luna is in the game, with her repair round · 2026-12-22 ~11:35 PM PT · `claude/luna-2026-12-22` (local, not pushed, not live)
 
 Joined with v98, Chad's newest branch and **v99** (every Epic is now 1.8%, on the odds block, her card and the draw alike). Pictures: `control/onfoot/luna-2026-12-22/` `sheet.jpg` (hands, on foot), `trousers.jpg`, `outfits.jpg`.
 
@@ -15065,7 +15065,7 @@ first (f57d7bfc).
 - **Frames.** `seat-retro.jpg`, `seat-ultra.jpg` (GT, OC Hypercar and Rovente, straight and turned both ways) and
   `seat-cast.jpg` (the eight).
 
-## 2026-12-06 ~11:50 PM PT: the wrist flicker, first names, and v43 on the live link
+## 2026-12-06 ~11:35 PM PT: the wrist flicker, first names, and v43 on the live link
 
 - **The wrist flicker** (owner, ~11:27 PM, a screenshot of the Closer's gold watch on the white shirt from the seat).
   - Cause: the blocky watch band was the long sleeve's own size (foreW + 8 mm both), so their faces shared planes and
