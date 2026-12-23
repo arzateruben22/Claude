@@ -995,6 +995,18 @@ async function signIn(page, email) {
   return ok(await page.core.account.open(token));
 }
 
+test("a sample client's page in a demo: signed in with one call, and shop.js may name who it is", async () => {
+  const page = openPage(browser(), barber(), { at: TUESDAY });
+  const made = ok(await book(page.core));
+  ok(await page.core.pay.mount(page.put(), made.payment));
+  ok(await page.core.pay.confirm());
+  const one = ok(await page.core.account.sample());
+  assert.ok(one.client.name);
+  assert.equal(page.core.account.signedIn(), true);
+  const named = openPage(browser(), Object.assign(barber(), { sampleRegular: "nobody.yet@example.com" }), { at: TUESDAY });
+  assert.equal((await named.core.account.sample()).error.code, "not_found", "the one shop.js names, or nobody");
+});
+
 test("a link to pay the rest, with a tip: made by the shop, paid by the customer, and once is enough", async () => {
   const shared = browser();
   const page = openPage(shared, barber(), { at: TUESDAY });
@@ -1726,8 +1738,10 @@ test("every method sends the operation and the arguments section 9 names", async
     assert.deepEqual(Object.keys(args).filter((name) => !known.includes(name) && name !== "moving"), [], op + " does not take this");
   }
   // And the other way round: nothing a visitor or a client may ask for is without a method.
-  const tried = new Set(cases.map((one) => one[1]).concat("catalog.get", "pay.settle", "stock.wait", "manage.picture.add"));
+  const tried = new Set(cases.map((one) => one[1]).concat("catalog.get", "pay.settle", "stock.wait", "manage.picture.add", "account.sample"));
   assert.deepEqual([...ops.values()].filter((one) => ["public", "client"].includes(one.who) && !tried.has(one.name)).map((one) => one.name), []);
+  assert.equal((await core.account.sample()).ok, false, "a real shop has no sample client to sign in as");
+  assert.equal(page.sent[page.sent.length - 1].op, "account.sample");
   ok(await core.stockWait("concha", person()));
   ok(await core.stockWait("concha", person()));
   ok(await core.stockWait("torta", person()));

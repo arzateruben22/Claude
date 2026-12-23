@@ -309,7 +309,7 @@ test("every operation, asked by everybody: only the right people get as far as i
     if (who === "station") return op.station ? "bad_request" : "not_allowed";
     return op.who === "owner" && who !== "owner" ? "not_allowed" : "bad_request";
   };
-  const demoOnly = new Set(["staff.pin", "admin.demo.reset"]);
+  const demoOnly = new Set(["staff.pin", "account.sample", "admin.demo.reset"]);
   const ops = Ops.list();
   assert.ok(ops.length > 100, "every file of operations is loaded: " + ops.length);
 

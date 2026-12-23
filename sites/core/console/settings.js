@@ -82,7 +82,7 @@
   /* "10 to 7", for the row in Shop. */
   function shortHours(at, ranges) {
     if (!list(ranges).length) return "closed today";
-    return "today " + ranges.map(function (range) { return range.map(function (minutes) { return clock(at, minutes).replace(":00", "").replace(/ [AP]M$/, ""); }).join(" to "); }).join(", ");
+    return "today " + ranges.map(function (range) { return range.map(function (minutes) { return clock(at, minutes).replace(":00", "").replace(/\s[AP]M$/, ""); }).join(" to "); }).join(", ");
   }
 
   function noun(at) {

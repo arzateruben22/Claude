@@ -24,6 +24,7 @@ A site with `demo: true` in its `shop.js` is a demo. Everything works, and nothi
 - Bookings, clients and payments are kept on the device you are using, and start again after a day.
 - No card is asked for, no money moves, and no email or text is sent.
 - The sample people are made up, and every screen says it is a demo.
+- The client's page has a button that opens it as one of them, the one with the most to show. `sampleRegular` in `shop.js` can name another by email, and `core.parts.account(el, { sample: false })` leaves the button out. On a real shop the operation is refused.
 - The console opens with the demo code in `shop.js`.
 
 A demo needs no accounts and costs nothing. A site with `preview: true` is a real business that has not confirmed all its facts yet. It works the same way. Neither can go live by accident: the tools below refuse a demo, and for a preview they say what the shop still has to confirm.
@@ -434,7 +435,9 @@ If the only owner can not sign in any more, do step 4 again. It switches the own
 ## For whoever works on the code
 
 - `API.md` is the contract, `example/` a bare site wired to it.
-- All tests: `node --test sites/core/test/*.test.mjs sites/core/server/test/*.test.mjs`. The ones for the server need `npm ci` in `sites/core/server` first, and Postgres 16 on `127.0.0.1:54329`.
+- All tests: `node --test sites/core/test/*.test.mjs sites/core/server/test/*.test.mjs`. The ones for the server need `npm ci` in `sites/core/server` first, and Postgres 16 on `127.0.0.1:54329`: a throwaway one, in UTF-8 (`initdb -E UTF8 --locale=C.UTF-8 -A trust -U postgres`), in a folder that the user it runs as can read. Without it the tests that need it fail, and `ops-book.test.mjs` never ends.
+- The owner's console and the customer parts have walks in a real browser: `node sites/core/test/console-browser.mjs` and the other files there that end in `-browser.mjs` or begin with `console-`. A piece of a walk's name after the file runs only that one. Give each run its own folder in `CORE_TEST_TMP` when two run at once.
+- The sample data in `seed.js` is drawn with one row of dice for all shops. One more throw anywhere gives every demo other clients and other free times, and the showcase's pictures are out of date.
 - Before you put a new version of the server online, run `server/test/deno.test.mjs` with a deno program on the path or in `CORE_DENO`: it packs the three functions and starts them the way Supabase does. Without deno it says that it was skipped.
 - `server/test/harness-pg.mjs` runs a scenario on Postgres and a stand-in for Stripe. It is the same rig as `test/harness.mjs`.
 - The functions are three thin files in `server/functions/`. All rules are in `server/http.mjs`.

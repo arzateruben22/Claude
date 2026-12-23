@@ -172,6 +172,7 @@
     const own = {};
     Object.keys(TEXT).forEach(function (name) { own[name] = { text: TEXT[name] }; });
     own.manage.calendar = function (booking) { return { title: booking.lines[0].name + " at " + core.shop.name, note: core.shop.parking }; };
+    own.account.sample = false;                                   // this page has its own way in, below (showRegular)
     own.account.onAgain = function (answer) { if (answer.lines.length) book({ service: answer.lines[0].id, who: answer.resourceId }); };
     own.wait.onPick = function (slot, wait) { book({ service: wait.lines[0].id, slot: { start: slot.start, resourceId: slot.resourceId } }); };
     return core.parts.fromLink(place, Object.assign({

@@ -126,8 +126,8 @@
   // Make, model, body, and the first year there was one, where that is not long ago.
   const CARS = [
     ["Toyota", "Camry", "sedan"], ["Honda", "Civic", "sedan"], ["Tesla", "Model 3", "sedan", 2018], ["BMW", "330i", "sedan"], ["Mazda", "3", "sedan"], ["Hyundai", "Elantra", "sedan"],
-    ["Toyota", "RAV4", "suv"], ["Honda", "CR-V", "suv"], ["Ford", "Explorer", "suv"], ["Subaru", "Outback", "suv"], ["Kia", "Telluride", "suv", 2020], ["Tesla", "Model Y", "suv", 2020],
-    ["Ford", "F-150", "truck"], ["Toyota", "Tacoma", "truck"], ["Ram", "1500", "truck"], ["Chevrolet", "Silverado", "truck"], ["Honda", "Odyssey", "van"], ["Toyota", "Sienna", "van"]
+    ["Toyota", "RAV4", "suv"], ["Honda", "CR-V", "suv"], ["Ford", "Explorer", "rows"], ["Subaru", "Outback", "suv"], ["Kia", "Telluride", "rows", 2020], ["Tesla", "Model Y", "suv", 2020],
+    ["Ford", "F-150", "truck"], ["Toyota", "Tacoma", "pickup"], ["Ram", "1500", "truck"], ["Chevrolet", "Silverado", "truck"], ["Honda", "Odyssey", "van"], ["Toyota", "Sienna", "van"]
   ];
   /* The towns behind some ZIP codes, so that a sample address is in a real one. A shop somewhere else says it itself, with
      city in the zone; without that the address has no town, which is better than a wrong one. */
@@ -450,15 +450,33 @@
 
   /* Which of the shop's sizes a car is, by the words the shop uses for them. */
   function sizeOf(choices, body) {
-    const looks = { sedan: /sedan|coupe|small|compact|car/i, suv: /suv|crossover|mid|large/i, truck: /truck|pick|large|xl/i, van: /van|minivan|xl|large|truck/i }[body];
+    // A shop that says in which size a van, three rows of seats or a small truck belong is taken at its word.
+    const named = { van: /\b(mini)?vans?\b/i, rows: /\b(3|three|third)[- ]row/i, pickup: /\b(small|mid-?size|compact) (truck|pickup)/i }[body];
+    const said = named && choices.find((choice) => named.test(choice.desc || ""));
+    if (said) return said;
+    const [suv, truck] = [/suv|crossover|mid|large/i, /truck|pick|large|xl/i];
+    const looks = { sedan: /sedan|coupe|small|compact|car/i, suv, rows: suv, truck, pickup: truck, van: /van|minivan|xl|large|truck/i }[body];
     return choices.find((choice) => looks.test(choice.id + " " + choice.name)) || null;
   }
 
-  function carOf(world, person, at) {
+  function sizesOf(world) {
+    return world.config.variants.find((variant) => /size|vehicle|car/i.test(variant.id + " " + variant.name));
+  }
+
+  /* The size of car a service is for, where it is sold apart for each ("Regulars wash, XL"). Null for any other. */
+  function sizeFor(world, service) {
+    const sizes = service.vehicle && !(service.variants || []).length ? sizesOf(world) : null;
+    const named = sizes && sizes.choices.find((choice) => service.id.endsWith("-" + choice.id) || service.name.endsWith(", " + choice.name));
+    return named ? named.id : null;
+  }
+
+  /* size: the id of the size their car has to be, for a plan or a service that is sold by the size of the car. */
+  function carOf(world, person, at, size) {
     if (person.vehicle) return person.vehicle;
     const { dice } = world;
-    const [make, model, body, since] = world.isPreview ? ["Sample", "car", "sedan"] : dice.pick(CARS);
-    const sizes = world.config.variants.find((variant) => /size|vehicle|car/i.test(variant.id + " " + variant.name));
+    const sizes = sizesOf(world);
+    const fits = size ? CARS.filter((car) => (sizeOf(sizes.choices, car[2]) || {}).id === size) : [];
+    const [make, model, body, since] = world.isPreview ? ["Sample", "car", "sedan"] : dice.pick(fits.length ? fits : CARS);
     const choice = sizes ? sizeOf(sizes.choices, body) || dice.pick(sizes.choices) : null;
     if (sizes && choice) person.choice[sizes.id] = choice.id;
     const number = person.isStranger ? world.people.length + world.strangers : world.people.indexOf(person) + 1;
@@ -717,7 +735,8 @@
     if (service.mode === "day" && person.kind !== "casual") return false;
     // Someone with visits left on a pack comes for those.
     if (person.lots.length) return person.lots.some((lot) => lot.serviceId === service.id);
-    return true;
+    const size = sizeFor(world, service);
+    return !size || !person.vehicle || person.choice[sizesOf(world).id] === size;
   }
 
   function creditFor(person, service, at, qty) {
@@ -812,7 +831,7 @@
     if (!person && !walkIn) return null;
     const at = bookedAt(world, date, service);
     const stranger = walkIn ? makeStranger(world) : null;
-    const car = service.vehicle ? carOf(world, person || stranger, at) : null;
+    const car = service.vehicle ? carOf(world, person || stranger, at, sizeFor(world, service)) : null;
     const address = service.address ? addressOf(world, person || stranger, zones) : null;
     const qty = quantityFor(world, service, options.most, options.more);
     // isPlain: the shortest visit there is, with nothing added.
@@ -1046,6 +1065,12 @@
     return world.buyers;
   }
 
+  /* Three for every pack and plan, or fewer, so that a shop with a long list of packs has members too. */
+  function buyersEach(world) {
+    if (!world.each) world.each = clamp(Math.floor(buyersOf(world).length / Math.max(1, world.config.packs.length + world.config.plans.length)), 1, 3);
+    return world.each;
+  }
+
   /* A purchase with its payment. Null when the shop's own rules do not allow it. */
   function buy(world, person, request, detail, at, mode) {
     const quote = world.Engine.quote(world.config, request, { nowMs: at });
@@ -1094,8 +1119,9 @@
 
   function* makePacks(world) {
     const people = buyersOf(world);
+    const each = buyersEach(world);
     for (const pack of world.config.packs) {
-      for (const person of people.splice(0, 3)) {
+      for (const person of people.splice(0, each)) {
         yield;
         const at = somewhen(world, 12, 70);
         const purchase = buy(world, person, { kind: "pack", packId: pack.id }, { packId: pack.id, pack: { serviceId: pack.serviceId, count: pack.count, expiresDays: pack.expiresDays, asCode: pack.asCode }, vehicle: null }, at);
@@ -1107,7 +1133,7 @@
             kind: "code", service_id: isService ? pack.serviceId : null, uses_left: pack.count, expires_at: expiresAt, client_id: person.row.id, recipient: contactOf(person),
             item: { id: pack.serviceId, name: nameOf(world, pack.serviceId), paidCents: purchase.quote.totalCents }
           }, at);
-          scanSome(world, voucher, at, world.dice.whole(1, pack.count - 1));
+          scanSome(world, person, voucher, at, world.dice.whole(1, pack.count - 1));
           continue;
         }
         add(world, "credits", "cr", { client_id: person.row.id, service_id: pack.serviceId, delta: pack.count, expires_at: expiresAt, purchase_id: purchase.id, reason: "pack", ref: purchase.id, created_at: at });
@@ -1119,7 +1145,7 @@
   }
 
   /* Uses at the counter, on days the shop is open, one a day. */
-  function scanSome(world, voucher, from, uses) {
+  function scanSome(world, person, voucher, from, uses) {
     const { Engine, config, dice, now } = world;
     let date = addDays(world, dateOf(world, from), 1);
     for (let left = uses; left > 0 && date < world.today; date = addDays(world, date, dice.whole(1, 9))) {
@@ -1128,6 +1154,7 @@
       const at = dayAt(world, date, dice.whole(hours[0][0], hours[0][1] - 1));
       if (at >= now) break;
       move(world, voucher, { delta_uses: -1, reason: "redeemed" }, at);
+      person.row.last_visit_at = Math.max(person.row.last_visit_at || 0, at);
       left -= 1;
     }
   }
@@ -1138,13 +1165,16 @@
 
   function* makePlans(world) {
     const people = buyersOf(world);
+    const each = buyersEach(world);
+    const sizes = sizesOf(world);
     for (const plan of world.config.plans) {
-      for (const person of people.splice(0, 3)) {
+      const size = sizes && sizes.choices.find((choice) => (plan.id + " " + plan.name).toLowerCase().split(/[^a-z0-9]+/).includes(choice.id.toLowerCase()));
+      for (const person of people.splice(0, each)) {
         yield;
         const at = somewhen(world, 5, 95);
         const isService = world.config.services.some((service) => service.id === plan.serviceId);
         const terms = { id: plan.id, name: plan.name, serviceId: plan.serviceId, perPeriod: plan.perPeriod, perDay: plan.perDay, asCode: plan.asCode, interval: plan.interval, priceCents: plan.priceCents };
-        const car = world.config.trade === "carcare" ? carOf(world, person, at) : null;
+        const car = world.config.trade === "carcare" ? carOf(world, person, at, size ? size.id : null) : null;
         const purchase = buy(world, person, { kind: "plan", planId: plan.id }, { planId: plan.id, vehicle: car ? { id: car.id } : null, plan: terms }, at);
         if (!purchase) continue;
         const member = add(world, "memberships", "mb", { client_id: person.row.id, plan_id: plan.id, status: "active", purchase_id: purchase.id, card_id: person.card.id, vehicle_id: car ? car.id : null, sample: true, created_at: at });
@@ -1154,7 +1184,7 @@
         }, at) : null;
         apart(world, "periods|" + member.id, () => {
           payPeriods(world, person, plan, purchase, member, pass, at);
-          if (pass) scanSome(world, pass, Math.max(at, member.period_end - 30 * DAY), Math.min(4, plan.perPeriod || 4));
+          if (pass) scanSome(world, person, pass, Math.max(at, member.period_end - 30 * DAY), Math.min(4, plan.perPeriod || 4));
         });
       }
     }
@@ -1213,10 +1243,13 @@
     const { config, dice } = world;
     const sold = config.items.filter((item) => !item.hidden && item.sell !== false && item.priceCents > 0 && !item.days);
     if (!sellsCodes(config) || !sold.length || !world.people.length) return;
-    for (let i = 0; i < 14; i += 1) {
+    // A shop with only a line has nobody in its book who never bought anything there.
+    const buyers = new Set((world.rows.purchases || []).map((row) => row.client_id));
+    const idle = config.services.length || sellsOrders(config) ? [] : world.people.filter((person) => !buyers.has(person.row.id));
+    for (let i = 0; i < Math.max(14, idle.length); i += 1) {
       yield;
       const at = somewhen(world, i < 3 ? 1 : 2, i < 3 ? 2 : 45);
-      const person = someoneAt(world, at);
+      const person = idle[i] || someoneAt(world, at);
       if (!person) continue;
       const item = dice.pick(sold);
       const least = item.qty && item.qty.min ? item.qty.min : 1;
@@ -1229,7 +1262,7 @@
         kind: "code", uses_left: bought.qty, client_id: person.row.id, recipient: contactOf(person),
         item: { id: bought.id, name: bought.name, options: bought.options, variants: bought.variants, paidCents: purchase.quote.totalCents }
       }, at);
-      if (i % 3 > 0) scanSome(world, voucher, at, dice.whole(1, bought.qty));
+      if (i % 3 > 0) scanSome(world, person, voucher, at, dice.whole(1, bought.qty));
     }
   }
 

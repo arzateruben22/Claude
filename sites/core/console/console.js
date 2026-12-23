@@ -1425,6 +1425,12 @@
         at.redraw = function () { if (pane.at === at) draw(true); };
         at.again = function (now) { return pane.at === at ? load(now) : Promise.resolve(); };
         at.data = function () { return pane.data; };
+        // Remembered as this screen's own, or it would be gone as soon as the other column is drawn again.
+        at.setSlab = function (own, spec) {
+          if (pane.at !== at) return;
+          if (pane.spec) pane.spec.slab = spec || null;
+          setSlab(own, spec);
+        };
         at.ui = makeUi(at);
         pane.at = at;
         const before = answers.get(hashOf(route));
@@ -1497,7 +1503,8 @@
     frame.settled = function (pane) {
       const main = panes.main.at ? panes.main : null;
       const left = panes.left.at ? panes.left : null;
-      if (pane === left && size.cols > 1 && left.def.beside) besideLeft();
+      // A list has loaded: now it can say who stands beside it, or what to say while nothing is picked.
+      if (pane === left && size.cols > 1 && (left.def.beside || panes.main.def === nothing)) besideLeft();
       // The list's own slab only when nothing is opened beside it: "Check in Danny" has no business under This phone.
       const from = main && main.def !== nothing ? main : left || main;
       setSlab(from ? from.at : null, from && from.spec ? from.spec.slab : null);

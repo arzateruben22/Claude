@@ -57,6 +57,7 @@
     account: {
       title: "Your orders", title_named: "Hello {name}", loading: "Looking for your orders",
       signin: "Type the email you ordered with and we’ll send you a link. No password.",
+      sample: "See a sample customer’s orders",
       sent: "If {email} has ordered here, a link is on its way. It works once, for 15 minutes.",
       demo_sent: "In the real one this comes by email. Open it here.", demo_none: "Nobody with that email has ordered here yet. Order something first, then come back with the same email.",
       upcoming: "Boxes coming up", none_upcoming: "No box is booked right now.", change: "Move or cancel", past: "Boxes you picked up", again: "Order it again", order_again: "Order it again",

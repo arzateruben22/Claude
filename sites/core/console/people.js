@@ -62,9 +62,12 @@
 
   function yearOf(at, ms) { return at.core.time.parts(ms).date.slice(0, 4); }
 
+  /* " since October", and " this month" when that is when it began. */
   function sinceWords(at, ms) {
-    const date = at.core.time.parts(ms).date.split("-").map(Number);
-    return MONTHS[date[1] - 1] + (at.now() - ms > 330 * DAY ? " " + date[0] : "");
+    const day = at.core.time.parts(ms).date;
+    if (day.slice(0, 7) === at.today().slice(0, 7)) return " this month";
+    const date = day.split("-").map(Number);
+    return " since " + MONTHS[date[1] - 1] + (at.now() - ms > 330 * DAY ? " " + date[0] : "");
   }
 
   function cardWords(card, sample) {
@@ -188,11 +191,22 @@
     }
   }
 
+  /* How often they came: visits, else orders, else the times they showed a code at the counter. */
+  function timesOf(at, one) {
+    if (one.visits) return at.plural(one.visits, "visit");
+    if (one.orders) return at.plural(one.orders, "order");
+    return one.scans ? scanWords(at, one.scans) : null;
+  }
+
+  function scanWords(at, count) {
+    return isCarShop(at) ? at.plural(count, "wash", "washes") : at.plural(count, "visit");
+  }
+
   function clientRow(at, row) {
     const next = row.nextVisitAt ? plainDay(at, row.nextVisitAt) : null;
     const when = row.lastVisitAt ? "Last visit " + plainDay(at, row.lastVisitAt) + (next ? ". Next " + next : "") : next ? "First visit " + next : "No visit yet";
     const last = String(row.phone || "").replace(/\D/g, "").slice(-4);
-    const times = row.visits ? at.plural(row.visits, "visit") : row.orders ? at.plural(row.orders, "order") : null;
+    const times = timesOf(at, row);
     return {
       key: row.id, name: nameOf(row), note: [when + "." + (last && row.name ? " Phone ends " + last + "." : "")],
       right: at.isOwner && at.keep.sort === "spend" && !at.keep.q ? at.money(row.spentCents || 0) : times, go: ["client", row.id], chosen: at.openId === row.id
@@ -292,17 +306,17 @@
 
   function storyOf(at, data) {
     const totals = data.totals;
-    const count = totals.visits;
-    const came = and([count ? at.plural(count, "visit") : null, totals.orders ? at.plural(totals.orders, "order") : null].filter(Boolean));
+    const count = totals.visits + (totals.scans || 0);
+    const came = and([totals.visits ? at.plural(totals.visits, "visit") : null, totals.scans ? scanWords(at, totals.scans) : null, totals.orders ? at.plural(totals.orders, "order") : null].filter(Boolean));
     const last = Math.max(totals.lastVisitAt || 0, data.client.lastVisitAt || 0);
     if (!came) return last ? "Last visit " + plainDay(at, last) + ", before this book." : data.upcoming.length ? "First visit coming up." : "No visit yet.";
     if (count + totals.orders === 1) return came + (last ? ", on " + plainDay(at, last) : "") + ".";
-    return came + (count > 1 ? " since " + sinceWords(at, totals.firstVisitAt) : "") + "." + (last ? " Last one " + plainDay(at, last) + "." : "");
+    return came + (count > 1 ? sinceWords(at, totals.firstVisitAt) : "") + "." + (last ? " Last one " + plainDay(at, last) + "." : "");
   }
 
   function habitOf(at, data) {
     const totals = data.totals;
-    if (totals.visits < 3) return null;
+    if (totals.visits + (totals.scans || 0) < 3) return null;
     const usual = totals.usualService && totals.usualService.times > 1 ? totals.usualService.name : null;
     const person = totals.usualPerson && totals.usualPerson.times > 1 && isPerson(at, totals.usualPerson.id) ? " with " + totals.usualPerson.name : "";
     const often = totals.everyDays && !/\bevery\b|\bweek|\bmonth/i.test(data.client.summary || "") ? everyWords(totals.everyDays) : null;
@@ -322,7 +336,7 @@
     const who = whoOf(at, client);
     const totals = data.totals;
     const call = digits(client.phone);
-    remember(at, client, totals.visits ? at.plural(totals.visits, "visit") : totals.orders ? at.plural(totals.orders, "order") : "No visit yet");
+    remember(at, client, timesOf(at, totals) || "No visit yet");
     const missed = totals.noShows > 1 ? "Missed " + totals.noShows + " of " + (totals.visits + totals.noShows) + " visits." : null;
     const similar = list(at.hand.similar).filter(function (one) { return one.id !== at.id; });
     const facts = [vehiclesPart(at, data), cardPart(at, data), valuePart(at, data, who), aboutPart(at, data, who)];
@@ -354,10 +368,19 @@
     };
   }
 
+  /* What comes next for this person: a visit to book, at a shop with a line a wash to use or to sell, else an order. */
   function bookAction(at, data, who) {
     const client = data.client;
-    if (!list(at.shop.services).some(function (one) { return !one.hidden; })) return { say: "Take an order for " + who, go: ["take-order", null, { hand: { clientId: client.id, name: client.name } }] };
-    return { say: "Book " + who, go: ["book", null, { hand: { clientId: client.id, name: client.name } }] };
+    if (list(at.shop.services).some(function (one) { return !one.hidden; })) return { say: "Book " + who, go: ["book", null, { hand: { clientId: client.id, name: client.name } }] };
+    const ready = useLane(at) ? usableOf(data)[0] : null;
+    if (ready) return { say: "Use a wash", open: function () { useSlip(at, ready, who); } };
+    if (useLane(at) && sellsAnything(at)) return { say: sellWords(at), go: ["people-sell", at.id, { hand: { client: briefOf(client) } }] };
+    return { say: "Take an order for " + who, go: ["take-order", null, { hand: { clientId: client.id, name: client.name } }] };
+  }
+
+  /* The codes and passes that still hold a use. */
+  function usableOf(data) {
+    return data.vouchers.filter(function (one) { return one.status === "active" && (one.kind === "pass" || one.usesLeft > 0); });
   }
 
   function sameWords(at, client, similar) {
@@ -779,8 +802,9 @@
 
   function otherRows(at, data, who) {
     const client = data.client;
-    const usable = data.vouchers.filter(function (one) { return one.status === "active" && (one.kind === "pass" || one.usesLeft > 0); });
+    const usable = usableOf(data);
     const hand = { client: briefOf(client) };
+    const first = bookAction(at, data, who).say;
     return [
       usable.length && useLane(at) ? { say: "Use a wash", note: voucherName(at, usable[0]) + ". " + (worthWords(at, usable[0]) || ""), open: function () { useSlip(at, usable[0], who); } } : null,
       sellsAnything(at) ? { say: sellWords(at), go: ["people-sell", at.id, { hand: hand }] } : null,
@@ -789,7 +813,7 @@
       { say: "Add a photo", go: ["photo", at.id, { hand: { clientId: at.id }, under: "clients" }] },
       isCarShop(at) ? { say: "Add a vehicle", go: ["people-car", at.id] } : null,
       { say: "Fix their details", go: ["people-fix", at.id] }
-    ];
+    ].filter(function (one) { return one && one.say !== first; });
   }
 
   function sellWords(at) {
@@ -1152,14 +1176,16 @@
     return { ok: true, one: got[0], other: goneId ? got[1] : null, rows: !goneId && got[1] ? got[1].rows.filter(function (row) { return row.id !== at.id; }) : null };
   }
 
-  function weightOf(data) { return data.totals.visits + data.upcoming.length + data.totals.orders; }
+  function weightOf(data) { return data.totals.visits + data.upcoming.length + data.totals.orders + (data.totals.scans || 0); }
 
   function recordCard(at, data, label) {
     const client = data.client;
     const totals = data.totals;
+    const visits = totals.visits + data.upcoming.length;
+    const came = [visits ? at.plural(visits, "visit") : null, totals.scans ? scanWords(at, totals.scans) : null, totals.orders ? at.plural(totals.orders, "order") : null].filter(Boolean).join(", ");
     return at.ui.el("div.k-join", at.ui.el("p.k-soft", label), at.ui.el("p.is-strong", nameOf(client)),
       at.ui.el("p", [client.phone, client.email].filter(Boolean).join(", ") || "No phone, no email"),
-      at.ui.el("p", (weightOf(data) ? at.plural(totals.visits + data.upcoming.length, "visit") + (totals.orders ? ", " + at.plural(totals.orders, "order") : "") : "No visit yet") + ". In the book since " + plainDay(at, client.createdAt) + "."));
+      at.ui.el("p", (came || "No visit yet") + ". In the book since " + plainDay(at, client.createdAt) + "."));
   }
 
   function drawJoin(at, data) {
@@ -1221,6 +1247,12 @@
 
   function lanesOf(at) { return at.shop.queue ? list(at.shop.queue.lanes) : []; }
   function useLane(at) { return lanesOf(at).length > 0; }
+
+  /* Two lanes may have the same name on the sign: here they are told apart, as in the line itself. */
+  function laneName(at, lane) {
+    const same = lanesOf(at).filter(function (one) { return one.name === lane.name; });
+    return same.length > 1 ? lane.name + " " + (same.indexOf(lane) + 1) : lane.name;
+  }
 
   /* The services a free visit can be for: a table or an order is not one. */
   function freeServices(at) { return list(at.shop.services).filter(function (one) { return !one.hidden && one.mode !== "table" && one.priceCents > 0; }); }
@@ -1405,7 +1437,7 @@
           if (!given(state.lane)) state.lane = lanes.length ? lanes[0].id : "";
           return [
             most > 1 ? pick(ui, slip_, "uses", "How many?", Array.from({ length: most }, function (_, i) { return { id: i + 1, name: String(i + 1) }; })) : null,
-            lanes.length ? pick(ui, slip_, "lane", "Where do they line up?", lanes.map(function (one) { return { id: one.id, name: one.name }; }).concat([{ id: "", name: "Not in the line" }])) : null
+            lanes.length ? pick(ui, slip_, "lane", "Where do they line up?", lanes.map(function (one) { return { id: one.id, name: laneName(at, one) }; }).concat([{ id: "", name: "Not in the line" }])) : null
           ];
         },
         args: function (state) { return Object.assign({ voucherId: voucher.id, uses: state.uses || 1 }, state.lane ? { lane: state.lane } : null); },

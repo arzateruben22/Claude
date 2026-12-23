@@ -1562,7 +1562,7 @@
      ==================================================================== */
 
   const PAYMENT_WORDS = {
-    open: "waiting for the customer", processing: "on its way", authorized: "held", succeeded: "paid", failed: "did not go through", canceled: "cancelled"
+    open: "waiting for the customer", processing: "on its way", authorized: "held", succeeded: "paid", failed: "did not go through", canceled: "canceled"
   };
   const KIND_WORDS = {
     deposit: "Deposit", hold: "Hold", card_setup: "Card saved", prepay: "Paid ahead", balance: "Rest of the visit", fee_late_cancel: "Late cancellation fee",

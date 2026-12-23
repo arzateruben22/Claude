@@ -389,7 +389,7 @@ walk("washes paid ahead: sold as a code, shown when there is no email, and used"
   await shop.tap("Use a wash");
   await shop.page.locator(".k-slip [data-key='uses-2']").click();
   await shop.charge("Use 2 washes");
-  await shop.sees("2 uses taken.");
+  await shop.sees("2 washes taken.");
   await done(shop);
   assert.equal((await again(shop, made.client.id)).vouchers[0].usesLeft, 1);
   await to(shop, "#/people-gifts");

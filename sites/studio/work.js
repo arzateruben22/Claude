@@ -48,7 +48,7 @@ window.STUDIO = {
       built: ["Books on the page and keeps a card", "Every cut says what to ask for", "Move or cancel from the emailed link", "Past cuts, and the same again"],
       palette: ["#DFE2E4", "#0B0B0C", "#FFFFFF", "#76B900"], type: ["Big Shoulders", "Familjen Grotesk"],
       light: "#DFE2E4", ground: "#DFE2E4", strip: 330, mid: 340, slice: 590, band: 205,
-      pages: [["site", "work/upscale-site/index.html"], ["client", "work/upscale-site/account.html", "Book first, then find it here"], ["owner", "work/upscale-site/owner.html", "Check in the next one"]] },
+      pages: [["site", "work/upscale-site/index.html"], ["client", "work/upscale-site/account.html", "Open a sample client’s page"], ["owner", "work/upscale-site/owner.html", "Check in the next one"]] },
 
     { id: "timetable", style: "Sundial", trade: "barbers", client: "Layover Barbers", short: "Layover", status: "sample",
       note: "Sundial, sample shop", asks: "Can I get in today?", at: "11:20",
@@ -57,7 +57,7 @@ window.STUDIO = {
       built: ["Books the next open chair", "Keeps a card. Nothing is charged until the visit", "$20 if they don’t come", "Five haircuts paid ahead", "Gift cards"],
       palette: ["#E9EDE4", "#17584A", "#12332B", "#8C2B20", "#D9A94A"], type: ["Manufacturing Consent", "Libre Franklin"],
       light: "#F4E3BC", ground: "#C9CBC1", strip: 120, mid: 120, slice: 132, band: 180,
-      pages: [["site", "work/timetable/index.html"], ["client", "work/timetable/account.html", "Book first, then find it here"], ["owner", "work/timetable/owner.html", "Check out the one in the chair"]] },
+      pages: [["site", "work/timetable/index.html"], ["client", "work/timetable/account.html", "Open a sample client’s page"], ["owner", "work/timetable/owner.html", "Check out the one in the chair"]] },
 
     { id: "house-menu", style: "House Menu", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study", off: true, // not one of the three for its trade
       note: "House Menu, made for UPSCALE", asks: "What does it cost?", at: "11:20",
@@ -76,7 +76,7 @@ window.STUDIO = {
       built: ["Books with a $10 deposit", "Remembers the guard they had last time", "Gift cards and a first-visit code"],
       palette: ["#F8FAFB", "#BDE8FB", "#93D1FB", "#77B4FA", "#6D9BF6", "#0A1020"], type: ["M PLUS Rounded 1c"],
       light: "#77B4FA", ground: "#F8FAFB", strip: 358, mid: 330, slice: 425, band: 300,
-      pages: [["site", "work/fade-district/index.html"], ["client", "work/fade-district/account.html", "Book first, then find it here"], ["owner", "work/fade-district/owner.html", "Check out the one in the chair"]] },
+      pages: [["site", "work/fade-district/index.html"], ["client", "work/fade-district/account.html", "Open a sample client’s page"], ["owner", "work/fade-district/owner.html", "Check out the one in the chair"]] },
 
     { id: "studio", style: "Studio", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study", off: true, // not one of the three for its trade
       note: "Studio, made for UPSCALE", asks: "Which one do I need?", at: "11:20",
@@ -106,7 +106,7 @@ window.STUDIO = {
       built: ["A ZIP gives the day the van is near", "Books with a $40 deposit", "Monthly plans by size of car", "Gift cards"],
       palette: ["#1D64A8", "#E1EBD3", "#E2441F", "#0C5A3C"], type: ["Barlow"],
       light: "#5FA0DA", ground: "#E1EBD3", strip: 317, mid: 38, slice: 216, band: 90,
-      pages: [["site", "work/route/index.html"], ["client", "work/route/account.html", "Book first, then find it here"], ["owner", "work/route/owner.html", "Tell the next stop you’re coming"]] },
+      pages: [["site", "work/route/index.html"], ["client", "work/route/account.html", "Open a sample client’s bookings"], ["owner", "work/route/owner.html", "Check out the car at this stop"]] },
 
     { id: "paint-code", style: "Paint Code", trade: "carcare", client: "Halide Paint Studio", short: "Halide", status: "sample",
       note: "Paint Code, sample shop", asks: "What does my paint need?", at: "10:10",
@@ -116,7 +116,7 @@ window.STUDIO = {
       built: ["What you see in the sun picks the service", "Books the bay for days at a time", "Holds $300 on a card, charges nothing yet"],
       palette: ["#C9CAC6", "#141516", "#8E1220", "#D9C48F"], type: ["Schibsted Grotesk"],
       light: "#E4574E", ground: "#C9CAC6", strip: 142, mid: 170, slice: 452, band: 150,
-      pages: [["site", "work/paint-code/index.html"], ["client", "work/paint-code/account.html", "Book first, then find it here"], ["owner", "work/paint-code/owner.html", "Check in the next car"]] },
+      pages: [["site", "work/paint-code/index.html"], ["client", "work/paint-code/account.html", "Open a sample car’s record"], ["owner", "work/paint-code/owner.html", "Check in the next car"]] },
 
     { id: "lane-board", style: "Lane Board", trade: "carcare", client: "Skylark Hand Car Wash", short: "Skylark", status: "sample",
       note: "Lane Board, sample shop", asks: "How long is the line?", at: "11:40",
@@ -126,7 +126,7 @@ window.STUDIO = {
       built: ["The line, live, from the owner’s side", "Pay ahead and skip the pay lane", "All month plans", "Books of five and gift cards"],
       palette: ["#3FC9C0", "#14254F", "#FFF6E0", "#FFD23F"], type: ["Shrikhand", "Figtree"],
       light: "#3FC9C0", ground: "#3FC9C0", strip: 226, mid: 236, slice: 548, band: 28,
-      pages: [["site", "work/lane-board/index.html"], ["client", "work/lane-board/account.html", "See a plan and its code"], ["owner", "work/lane-board/owner.html", "Scan a code"]] },
+      pages: [["site", "work/lane-board/index.html"], ["client", "work/lane-board/account.html", "Open a sample member’s plan"], ["owner", "work/lane-board/owner.html", "Scan a code"]] },
 
     { id: "curbside", style: "Curbside", trade: "carcare", client: "MD Cleaning Solutions", short: "MD Cleaning", status: "preview",
       note: "Curbside, MD Cleaning preview", asks: "How much if you come to me?", at: "10:10",
@@ -136,7 +136,7 @@ window.STUDIO = {
       built: ["Four packages at his flyer’s prices", "A ZIP check for LA and Orange County", "Ask for a time without leaving the page"],
       palette: ["#0B0D10", "#EAF6FA", "#A8E6FF", "#EEF1F4"], type: ["Anybody", "Onest"],
       light: "#A8E6FF", ground: "#0B0D10", strip: 262, mid: 330, slice: 48, band: 190,
-      pages: [["site", "work/md-cleaning/index.html"], ["client", "work/md-cleaning/account.html", "Ask first, then find it here"], ["owner", "work/md-cleaning/owner.html", "Check out the car you’re at"]] },
+      pages: [["site", "work/md-cleaning/index.html"], ["client", "work/md-cleaning/account.html", "Open a sample client’s visits"], ["owner", "work/md-cleaning/owner.html", "Check out the car you’re at"]] },
 
     { id: "now-serving", style: "Now Serving", trade: "restaurants", client: "Ostuni Bros. Delicatessen", short: "Ostuni Bros.", status: "sample", off: true, // not one of the three for its trade
       note: "Now Serving, sample deli", asks: "When would mine be ready?", at: "11:50",
@@ -156,7 +156,7 @@ window.STUDIO = {
       built: ["Pick your table in the room itself", "Holds $20 a person, charged only if they don’t come", "Gift cards"],
       palette: ["#6B1D2E", "#F5EFE4", "#D4AFA9", "#C9D6A3"], type: ["Libre Caslon Display", "Libre Caslon Text", "Work Sans"],
       light: "#D4AFA9", ground: "#6B1D2E", strip: 44, mid: 34, slice: 668, band: 78,
-      pages: [["site", "work/the-room/index.html"], ["client", "work/the-room/account.html", "Book first, then find it here"], ["owner", "work/the-room/owner.html", "Seat the next party"]] },
+      pages: [["site", "work/the-room/index.html"], ["client", "work/the-room/account.html", "Open a sample guest’s tables"], ["owner", "work/the-room/owner.html", "Seat the next party"]] },
 
     { id: "tray-and-tongs", style: "Tray & Tongs", trade: "restaurants", client: "La Vitrina", short: "La Vitrina", status: "sample",
       note: "Tray & Tongs, sample bakery", asks: "What is still in the case?", at: "10:40",
@@ -166,7 +166,7 @@ window.STUDIO = {
       built: ["Counts the bread down as it sells", "Pays for a tray before pickup", "Cakes booked for a day", "Gift cards"],
       palette: ["#F2A9B8", "#37190F", "#FFFBF4", "#C98A45", "#8E1230"], type: ["Sansita", "Asap"],
       light: "#F2A9B8", ground: "#F2A9B8", strip: 274, mid: 250, slice: 28, band: 336,
-      pages: [["site", "work/tray-and-tongs/index.html"], ["client", "work/tray-and-tongs/account.html", "Order first, then watch it here"], ["owner", "work/tray-and-tongs/owner.html", "Start the next order"]] },
+      pages: [["site", "work/tray-and-tongs/index.html"], ["client", "work/tray-and-tongs/account.html", "Open a sample customer’s orders"], ["owner", "work/tray-and-tongs/owner.html", "Start the next order"]] },
 
     { id: "over-the-coals", style: "Over the Coals", trade: "restaurants", client: "Pinquito Barbecue Co.", short: "Pinquito", status: "sample",
       note: "Over the Coals, sample caterer", asks: "How much food for 40 people?", at: "11:30",
@@ -176,7 +176,7 @@ window.STUDIO = {
       built: ["Pounds, sides and price for any crowd", "Checks the date before anyone calls", "Pickup, brought to you, or cooked there", "Gift cards"],
       palette: ["#EFA92F", "#A3160F", "#17120D", "#FFF6E0"], type: ["Dela Gothic One", "Zilla Slab"],
       light: "#EFA92F", ground: "#EFA92F", strip: 296, mid: 392, slice: 484, band: 330,
-      pages: [["site", "work/over-the-coals/index.html"], ["client", "work/over-the-coals/account.html", "Ask first, then find it here"], ["owner", "work/over-the-coals/owner.html", "Open a day with a party on it", "calendar"]] },
+      pages: [["site", "work/over-the-coals/index.html"], ["client", "work/over-the-coals/account.html", "Open a sample customer’s jobs"], ["owner", "work/over-the-coals/owner.html", "Open a day with a party on it", "calendar"]] },
 
     { id: "con-todo", style: "Con Todo", trade: "restaurants", client: "Taqueria Los Güeros", short: "Los Güeros", status: "preview",
       note: "Con Todo, Los Güeros preview", asks: "What do you have?", at: "12:10",
@@ -196,7 +196,7 @@ window.STUDIO = {
       built: ["Priced by length, finish and pearls", "Books as long as that set takes, $30 down", "Keeps every set, to book it again"],
       palette: ["#7B4730", "#FFF1E2", "#1F5F62", "#33170C"], type: ["Chonburi", "Wix Madefor Text"],
       light: "#6FE3CF", ground: "#7B4730", strip: 250, mid: 300, slice: 125, band: 230,
-      pages: [["site", "work/cat-eye/index.html"], ["client", "work/cat-eye/account.html", "Book first, then find it here"], ["owner", "work/cat-eye/owner.html", "Check in the next set"]] },
+      pages: [["site", "work/cat-eye/index.html"], ["client", "work/cat-eye/account.html", "See a sample client’s sets"], ["owner", "work/cat-eye/owner.html", "Check in the next set"]] },
 
     { id: "stationery", style: "Stationery", trade: "spas", client: "Marchbank", short: "Marchbank", status: "sample",
       note: "Stationery, sample spa", asks: "Can I send a gift today?", at: "11:20",
@@ -206,7 +206,7 @@ window.STUDIO = {
       built: ["Write it, sign it, send it or print it", "What is left on a card, counted down", "Books a visit with a 20% deposit"],
       palette: ["#CBBFE8", "#15392C", "#FFFDF6", "#C93A1E"], type: ["Rosarivo", "Ysabeau Office"],
       light: "#CBBFE8", ground: "#CBBFE8", strip: 198, mid: 284, slice: 658, band: 230,
-      pages: [["site", "work/stationery/index.html"], ["client", "work/stationery/account.html", "See what is left on a card"], ["owner", "work/stationery/owner.html", "Check in the next one"]] },
+      pages: [["site", "work/stationery/index.html"], ["client", "work/stationery/account.html", "Open a sample guest’s visits"], ["owner", "work/stationery/owner.html", "Check in the next one"]] },
 
     { id: "the-hour", style: "The Hour", trade: "spas", client: "Back by One", short: "Back by One", status: "sample",
       note: "The Hour, sample spa", asks: "What fits in 30 minutes?", at: "11:20",
@@ -215,7 +215,7 @@ window.STUDIO = {
       built: ["Every minute of a facial, laid out", "Says when they are done, not only when they start", "Shows who is at the chairs, day by day"],
       palette: ["#FFAE73", "#3A1230", "#FFF4E6", "#EE4F7E"], type: ["Parkinsans", "Reddit Sans"],
       light: "#FFAE73", ground: "#FFAE73", strip: 366, mid: 420, slice: 668, band: 300,
-      pages: [["site", "work/the-hour/index.html"], ["client", "work/the-hour/account.html", "Book first, then find it here"], ["owner", "work/the-hour/owner.html", "Check out the one in the chair"]] },
+      pages: [["site", "work/the-hour/index.html"], ["client", "work/the-hour/account.html", "Open a sample client’s visits"], ["owner", "work/the-hour/owner.html", "Check out the one in the chair"]] },
 
     { id: "hot-cold", style: "Hot / Cold", trade: "spas", client: "Rounds Bathhouse", short: "Rounds", status: "sample", off: true, // not one of the three for its trade
       note: "Hot / Cold, sample bathhouse", asks: "When can I come in?", at: "14:10",

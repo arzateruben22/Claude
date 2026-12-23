@@ -142,6 +142,33 @@ test("link in a demo: the page gets the link, because nothing is sent", async ()
   await rig.check();
 });
 
+test("sample: only in a demo, the client with the most to show, and nobody before there is one", async () => {
+  await (await startRig(barber())).refused("account.sample", {}, "not_allowed");
+  const rig = await startRig(barber(), { demo: true });
+  assert.deepEqual(await rig.ok("account.sample", {}), { ok: true, sent: false, demoLink: null });
+  // Two people with one visit to come each. The second one has a visit behind them as well.
+  await cut(rig, "2027-01-07 10:00");
+  const other = (await rig.rows("clients"))[0];
+  await rig.store.tx(async (tx) => {
+    await tx.insert("clients", { id: "cl_other", name: "Dan Ortiz", email: "dan@example.com", email_lc: "dan@example.com", created_at: rig.clock.now() });
+    const [visit] = await tx.find("bookings", { client_id: other.id });
+    for (const [id, status, days] of [["bk_dan1", "confirmed", 20], ["bk_dan2", "done", -20]]) {
+      await tx.insert("bookings", Object.assign({}, visit, { id, status, client_id: "cl_other", ref: id.toUpperCase(), idem: null, manage_hash: null, start_at: visit.start_at + days * DAY, end_at: visit.end_at + days * DAY }));
+    }
+  });
+  const open = async () => {
+    const { demoLink } = await rig.ok("account.sample", {});
+    return (await rig.ok("account.open", { token: /=([A-Za-z0-9_-]{43})/.exec(demoLink)[1] })).client.name;
+  };
+  assert.equal(await open(), "Dan Ortiz");
+  // Three visits within a few days are how sample data looks, not a regular.
+  await rig.store.tx(async (tx) => {
+    const [visit] = await tx.find("bookings", { id: "bk_dan2" });
+    for (const days of [1, 2, 3, 4]) await tx.insert("bookings", Object.assign({}, visit, { id: "bk_near" + days, ref: "NEAR" + days, idem: null, manage_hash: null, start_at: visit.start_at + days * DAY, end_at: visit.end_at + days * DAY }));
+  });
+  assert.equal(await open(), other.name);
+});
+
 test("open: works once, for fifteen minutes, and makes older links useless", async () => {
   const rig = await startRig(barber());
   await cut(rig, "2027-01-07 10:00");

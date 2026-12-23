@@ -343,7 +343,7 @@
       const isTomorrow = day === core.time.addDays(core.time.today(), 1);
       const when = clock(state.next, true);
       const at = day === core.time.today() ? when : isTomorrow ? when + " tomorrow" : when + " on " + core.time.label(state.next, "day");
-      title.textContent = "In the case at " + (isTomorrow ? when.replace(/ [AP]M$/, "") + " tomorrow" : at);
+      title.textContent = "In the case at " + at;
       const pick = make("a", "", "Pick a morning");
       pick.href = "#morning";
       line.append("We’re closed until " + (isTomorrow ? when : at) + ". You can order a box for another morning. ", pick);

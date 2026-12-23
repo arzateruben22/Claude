@@ -669,7 +669,7 @@ test("a wash pass: one a day by the shop's day, five days of patience with an un
   const scan = () => rig.call("admin.voucher.redeem", { code }, rig.staff);
   const both = await Promise.all([scan(), scan()]);
   assert.equal(both.filter((one) => one.ok).length, 1, "two scans at once use it once");
-  assert.equal(both.find((one) => one.ok).left, "1 use taken. That is all for today.");
+  assert.equal(both.find((one) => one.ok).left, "1 wash taken. That is all for today.");
   rig.clock.forward("1m");
   const again = await scan();
   assert.deepEqual([again.ok, again.error.code, again.error.message], [false, "not_allowed", "This pass was already used today. It works again tomorrow."]);
@@ -751,7 +751,7 @@ test("a pass with a number of washes: they start again with each bill, and what 
   const code = await codeOf(rig, await voucherOf(rig));
   await rig.refused("admin.voucher.redeem", { code, uses: 3 }, "not_allowed", rig.staff);
   const used = await rig.ok("admin.voucher.redeem", { code, uses: 2 }, rig.staff);
-  assert.equal(used.left, "2 uses taken. That is all for today. 2 uses are left on it.");
+  assert.equal(used.left, "2 washes taken. That is all for today. 2 washes are left on it.");
   await rig.ok("admin.voucher.adjust", { id: (await voucherOf(rig)).id, uses: 1, reason: "goodwill" }, rig.owner);
   await rig.refused("admin.voucher.adjust", { id: (await voucherOf(rig)).id, amountCents: 100, reason: "goodwill" }, "not_allowed", rig.owner);
   assert.equal((await voucherOf(rig)).uses_left, 3);
@@ -920,7 +920,7 @@ test("one more wash after the rain: on the same code, once for each use, for two
   const first = await rig.ok("admin.voucher.raincheck", args, station);
   assert.deepEqual(Object.keys(first).sort(), ["left", "ok", "voucher"]);
   assert.deepEqual([await uses(), first.voucher.works, (await voucherOf(rig)).status], [1, true, "active"], "the same code works again");
-  assert.match(first.left, /1 use is left/);
+  assert.match(first.left, /1 wash is left/);
   assert.deepEqual(await rig.ok("admin.voucher.raincheck", args, station), first, "pressed twice");
   await rig.refused("admin.voucher.raincheck", Object.assign({}, args, { reason: "again" }), "conflict", station);
   assert.equal(await uses(), 1);

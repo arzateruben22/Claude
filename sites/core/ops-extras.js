@@ -217,13 +217,19 @@
     return name || (voucher.kind === "pass" ? "Pass" : "Prepaid code");
   }
 
+  /* A use of a code, in the words of the shop: a wash where there is a line of cars. */
+  function usesWords(ctx, count) {
+    const isWash = ctx.config.trade === "carcare" && !!ctx.config.queue && (ctx.config.queue.lanes || []).length > 0;
+    return isWash ? plural(count, "wash", "washes") : plural(count, "use", "uses");
+  }
+
   /* What is left, as one sentence that can be read out at the counter. */
   function leftWords(ctx, voucher, plan) {
     const parts = [];
     if (voucher.kind === "pass" && voucher.uses_left === null) {
       return "This pass is good for " + plural(voucher.per_day || 1, "visit", "visits") + " a day" + (plan && plan.periodEnd ? ", paid until " + dayWords(ctx, plan.periodEnd) : "") + ".";
     }
-    if (voucher.uses_left > 0) parts.push(plural(voucher.uses_left, "use", "uses"));
+    if (voucher.uses_left > 0) parts.push(usesWords(ctx, voucher.uses_left));
     if (voucher.balance_cents > 0) parts.push(money(ctx, voucher.balance_cents));
     if (!parts.length) return "Nothing is left on it.";
     const one = parts.length === 1 && (voucher.uses_left === 1 || !voucher.uses_left);
@@ -1697,7 +1703,7 @@
 
   function usedWords(ctx, done) {
     if (done.cents > 0) return money(ctx, done.cents) + " taken.";
-    return plural(done.uses, "use", "uses") + " taken.";
+    return usesWords(ctx, done.uses) + " taken.";
   }
 
   function leftAfter(voucher, view) {
@@ -1733,9 +1739,11 @@
         Ops.stop("not_allowed", today ? "This pass was already used today. It works again tomorrow." : "This pass is good for " + plural(voucher.per_day, "visit", "visits") + " a day.", "code");
       }
     }
-    if (voucher.uses_left !== null && voucher.uses_left < uses) Ops.stop("gift_empty", "Only " + plural(voucher.uses_left, "use", "uses") + " left on this code.", "uses");
+    if (voucher.uses_left !== null && voucher.uses_left < uses) Ops.stop("gift_empty", "Only " + usesWords(ctx, voucher.uses_left) + " left on this code.", "uses");
     const row = await move(ctx, tx, voucher, { id, uses: -uses, reason: COUNTER.out });
     await tx.update("vouchers", row.id, { last_used_at: ctx.now() });
+    // A shop with a line takes no bookings: this is how it knows that somebody came.
+    if (voucher.client_id && voucher.kind !== "gift") await tx.update("clients", voucher.client_id, { last_visit_at: ctx.now() });
     return { cents: 0, uses, payment: null };
   }
 

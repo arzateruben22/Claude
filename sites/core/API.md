@@ -837,6 +837,7 @@ An answer's `ok` is left out below, and so is the money in views (section "Views
 | `wait.get` | `{ token }` | `{ wait: { lines, date, until, resourceId, resourceName, partySize, status, toldAt }, slots: [{ date, start, end, resourceId, label }] }` what they asked for, and the free times on those days now |
 | `wait.leave` | `{ token }` | `{ }` |
 | `account.link` | `{ email }` | `{ sent: true }` always, whether or not the email is known. An unknown email gets nothing and makes no row (demo adds `demoLink`, as often as it is asked: no mail is sent there, so the limit on links does not count) |
+| `account.sample` | | `{ sent, demoLink }` only in a demo: the sign-in link of the sample client with the fullest page (something coming up, past visits, a plan, a card), so that a visitor can see what a regular sees. `null` when nobody has anything yet |
 | `account.open` | `{ token }` | `{ session: { token, expiresAt }, client }` |
 | `manage.picture.add` | `{ token, file, caption, idem }` | `{ picture: { id, url, caption, width, height }, left }` a picture of what the customer wants. Only for a booking that is confirmed and not over (`not_allowed`), and up to `booking.pictures.max` (`conflict`). `file` is what `core.photo` gives. A caller of its own writes `token` first in the body, or the server stops it at the size of an ordinary request; `core.js` does |
 | `manage.picture.remove` | `{ token, id }` | `{ removed: true }` only a picture that came with this link, and only until the visit is over |
@@ -889,7 +890,7 @@ An answer's `ok` is left out below, and so is the money in views (section "Views
 | `admin.checkout.extra { bookingId, id or name + cents, qty, idem }` `admin.checkout.extra.remove { bookingId, id }` | add something at the chair. Both answer the checkout as it is now. Something typed by hand is not taxed |
 | `admin.checkout.pay { bookingId, method, tipCents, amountCents, code, expectCents, idem }` | `method`: `saved_card`, `capture_hold`, `cash`, `reader`, `link`, `gift`. `{ status: "paid" or "processing" or "link_sent" or "failed", message, payment, releasedCents, checkout }`. A card that is declined is an answer, not an error: `link_sent` |
 | `admin.checkout.release { bookingId }` | release a hold |
-| `admin.clients { q, sort, page }` | `{ rows, total, page, pages }`. For role staff: `q` of 2 characters or more, 25 rows, no spending figures |
+| `admin.clients { q, sort, page }` | `{ rows, total, page, pages }`. For role staff: `q` of 2 characters or more, 25 rows, no spending figures. A row says how often they came: `visits`, `orders` picked up, and `scans`, a code or pass shown at the counter with no bill behind it, which is how a shop with a line knows a visit |
 | `admin.client.get { id }` | `{ client, vehicles, upcoming, visits, orders, notes, photos, payments, cards, credits, plan, vouchers, forms }`. Each photo says who it came from: `from: "client"` or `"staff"`. Writes an audit row |
 | `admin.client.save { id, mergeId, name, email, phone, address, summary, tags, prefs, marketingOk, idem }` `admin.client.vehicle.save { clientId, vehicle, note, data }` `admin.client.note.add { clientId, body, pinned, idem }` `admin.client.note.remove { id }` | no `id`: a new client. `similar` lists who it may already be. Changing a client's email ends their sessions and tells the old address. An email or phone that another client already has answers `conflict` with `error.clientId`; the owner may then join the two with `mergeId`: everything moves to the one that stays |
 | `admin.client.photo.add { id, clientId, bookingId, vehicleId, kind, caption, toClient, file, idem }` `admin.client.photo.remove { id }` | `kind`: `before`, `after`, `reference`. With `id` and no `file` it changes what is said about a photo; of a picture from the client only `vehicleId` can change |
@@ -978,6 +979,7 @@ core.pay.link(token)    core.pay.linkStart(token, tipCents)
 
 core.account.link(email) core.account.open(token) core.account.me() core.account.save(patch) core.account.out({ everywhere })
 core.account.signedIn() -> bool, sync
+core.account.sample() -> { ok, client }      only in a demo: signs in as the sample client with the fullest page, or as shop.js `sampleRegular`
 core.account.saveVehicle(v) core.account.removeVehicle(id) core.account.forgetCard(id)
 core.account.stopPlan({ id }) core.account.changePlan({ id, planId, vehicleId }) core.account.planCard({ id })      id: for someone with more than one plan
 core.account.again(id)                                    a booking's or an order's id

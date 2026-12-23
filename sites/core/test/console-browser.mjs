@@ -505,12 +505,15 @@ walk("the amount changed in another tab: the new amount and no charge", async (t
   const other = await shop.context.newPage();
   await other.goto(shop.url);
   await other.waitForFunction(() => window.CoreConsole && CoreConsole.app);
-  await other.evaluate(async (bookingId) => {
+  const said = await other.evaluate(async (bookingId) => {
     const { core } = CoreConsole.app;
-    await core.staff.pin({ pin: "2468" });
-    await core.admin("checkout.extra", { bookingId, id: "beard", qty: 1, idem: core.idem() });
+    const pin = await core.staff.pin({ pin: "2468" });
+    return pin.ok ? core.admin("checkout.extra", { bookingId, id: "beard", qty: 1, idem: core.idem() }) : pin;
   }, id);
-  const now = (await bill(shop, id)).dueCents;
+  assert.ok(said.ok, "the other tab: " + JSON.stringify(said.error));
+  // A browser may show one tab what the other wrote a few milliseconds late (store-local.js).
+  let now = due;
+  for (let i = 0; i < 40 && now === due; i++) { now = (await bill(shop, id)).dueCents; if (now === due) await shop.page.waitForTimeout(50); }
   assert.ok(now > due);
   await shop.charge("Charge " + who.card + " " + cash(due));
   await shop.sees("The amount changed. It is now " + cash(now) + ".");

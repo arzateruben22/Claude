@@ -153,7 +153,8 @@
       on: told, appearance: look.appearance, fonts: look.fonts, inner: { pay: look, manage: manage },
       manage: manage,
       account: { onAgain: onAgain, text: {
-        title: "Find your order", past: "Past jobs", none_upcoming: "Nothing is booked right now.", again: "Order this again", signin: "Type the email you booked with and we send you a link. There is no password."
+        title: "Find your order", past: "Past jobs", none_upcoming: "Nothing is booked right now.", again: "Order this again", signin: "Type the email you booked with and we send you a link. There is no password.",
+        sample: "See a sample customer’s jobs"
       } },
       wait: { onPick: function (slot, wait) { goBook({ job: Food.jobOf(wait), start: slot.start }); }, text: { title: "Your place on the list", asked: "You asked for {what} on {day}." } },
       purchase: { text: { show: "Say this number at the counter, or type it when you book." } },

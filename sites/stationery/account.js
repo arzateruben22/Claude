@@ -34,6 +34,7 @@
     account: {
       title: "Your visits", title_named: "Hello {name}", loading: "Opening your page",
       signin: "Type your email address and we’ll send you a link. There’s no password.", email: "Your email", send: "Send me the link",
+      sample: "See a sample guest’s visits",
       sent_title: "Look in your email", sent: "If {email} is in our book, a link is on its way. It works once, for 15 minutes.", other: "Use another address",
       demo_title: "Your way in", demo_sent: "No email was sent. This is a demo. In the real one this link comes by email.", demo_open: "Open it here",
       demo_none: "No email was sent. This is a demo, and nobody has booked with that address on this device yet. Book a visit or give a card first, then come back with the same address.",

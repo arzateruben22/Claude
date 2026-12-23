@@ -53,6 +53,7 @@
   const RUNNING = ["active", "past_due", "stopping"];    // a plan that is not over
   const COUNTER_USE = ["redeemed", "redeemed_worth", "raincheck"];    // ops-extras.js: a pass shown at the counter, and one given again
   const OPEN_ORDERS = ["received", "making", "ready"];
+  const FOR_THE_YOUNG = /\b(kids?|child(ren)?|teens?|under \d+)\b/i;    // only for picking a sample client to show
 
   /* ---------- small helpers ---------- */
 
@@ -141,6 +142,42 @@
     if (ctx.demo !== true) return { sent: true };
     // A demo sends no email, so the page shows the link instead.
     return { sent: true, demoLink: known ? Ops.link(ctx, "account", made.token) : null };
+  }
+
+  /* Only in a demo: the sign-in link of the sample client with the most on their page, so that a visitor can see what
+     a regular sees without knowing an email. */
+  async function accountSample(ctx) {
+    const client = await fullest(ctx);
+    return client ? accountLink(ctx, { email: client.email }) : { sent: false, demoLink: null };
+  }
+
+  async function fullest(ctx) {
+    const [clients, bookings, orders, plans, credits, passes, cards] = await Promise.all(
+      ["clients", "bookings", "orders", "memberships", "credits", "vouchers", "cards"].map((table) => ctx.store.find(table, {})));
+    const points = new Map();
+    // Each kind of thing counts, more of the same only so far.
+    const count = (rows, each, most) => {
+      for (const [id, own] of group(rows.filter((row) => row.client_id), "client_id")) points.set(id, (points.get(id) || 0) + Math.min(own.length * each, most));
+    };
+    count(bookings.filter((row) => isComing(ctx, row)).concat(orders.filter((row) => OPEN_ORDERS.includes(row.status))), 6, 6);
+    count(bookings.filter((row) => row.status === "done").concat(orders.filter((row) => row.status === "picked_up")), 1, 5);
+    count(bookings.filter((row) => row.status === "no_show" || row.status === "cancelled"), -2, 0);
+    count(running(plans), 4, 4);
+    count(credits.filter((row) => !row.membership_id && row.delta > 0).concat(passes.filter((row) => row.kind === "code")), 2, 2);
+    count(cards.filter((row) => row.guest !== true), 1, 1);
+    // Sample people come as they are needed. Somebody who keeps to one service, at a steady pace, looks like a regular.
+    const comes = bookings.filter((row) => row.client_id && (row.status === "done" || isComing(ctx, row))).map((row) => ({ client_id: row.client_id, at: row.start_at, what: row.lines[0].id }))
+      .concat(orders.filter((row) => row.client_id && row.status === "picked_up").map((row) => ({ client_id: row.client_id, at: row.created_at, what: null })));
+    for (const [id, own] of group(comes, "client_id")) {
+      const times = own.map((one) => one.at).sort((a, b) => a - b);
+      const near = times.filter((at, i) => i > 0 && at - times[i - 1] < (own[0].what ? 8 : 1) * DAY).length;
+      const kinds = own.map((one) => one.what).filter(Boolean);
+      const same = Math.max(0, ...kinds.map((what) => kinds.filter((other) => other === what).length));
+      const young = kinds.filter((what) => FOR_THE_YOUNG.test((inList(ctx, "services", what) || {}).name || "")).length;
+      points.set(id, (points.get(id) || 0) - 2 * near + Math.min(same, 3) - (young ? 6 : 0));
+    }
+    return clients.filter((row) => row.email && !row.provisional && points.get(row.id) > 0)
+      .sort((a, b) => points.get(b.id) - points.get(a.id) || a.created_at - b.created_at || (a.id < b.id ? -1 : 1))[0] || null;
   }
 
   const LINK_OVER = "This sign-in link was already used or is too old. Please ask for a new one.";
@@ -979,6 +1016,7 @@
 
   Ops.register({
     "account.link": { who: "public", limit: "link", writes: true, args: { email: "email" }, run: accountLink },
+    "account.sample": { who: "public", limit: "link", writes: true, args: {}, demo: true, run: accountSample },
     "account.open": { who: "public", limit: "token", writes: true, args: { token: "token" }, run: accountOpen },
     "account.me": { who: "client", args: {}, run: accountMe },
     "account.save": {

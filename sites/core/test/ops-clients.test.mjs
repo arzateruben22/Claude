@@ -159,8 +159,8 @@ test("search: by name in any order, email, phone digits and number plate", async
   assert.deepEqual(await find("%%"), []);
   const row = (await rig.ok("admin.clients", { q: "rosa" }, rig.staff)).rows[0];
   assert.equal(row.id, rosa.id);
-  sameKeys(row, "id name phone email tags lastVisitAt nextVisitAt visits orders noShows flags sample");
-  sameKeys((await rig.ok("admin.clients", { q: "rosa" }, rig.owner)).rows[0], "id name phone email tags lastVisitAt nextVisitAt visits orders noShows flags sample spentCents unpaidCents");
+  sameKeys(row, "id name phone email tags lastVisitAt nextVisitAt visits orders scans noShows flags sample");
+  sameKeys((await rig.ok("admin.clients", { q: "rosa" }, rig.owner)).rows[0], "id name phone email tags lastVisitAt nextVisitAt visits orders scans noShows flags sample spentCents unpaidCents");
   await rig.check();
 });
 
@@ -208,6 +208,33 @@ test("the row of a client: visits, no-shows, next and last visit, flags, spendin
   const list = (await rig.ok("admin.clients", { sort: "spend" }, rig.owner)).rows;
   assert.deepEqual(list.map((one) => [one.name, one.spentCents, one.noShows, one.visits]), [["Rosa Marin", 6600, 0, 1], ["Dan Cole", 2000, 1, 0]]);
   assert.deepEqual((await rig.ok("admin.clients", { sort: "visits" }, rig.owner)).rows.map((one) => one.name), ["Rosa Marin", "Dan Cole"]);
+  await rig.check();
+});
+
+test("a shop with a line: a code or pass shown at the counter is a visit, in the list and in the file", async () => {
+  const rig = await open(carcare());
+  const buys = async (who, args) => {
+    const made = await rig.ok(args.planId ? "plan.start" : "code.start", Object.assign({ client: who, idem: rig.idem() }, args));
+    assert.equal((await rig.pay(made.payment)).ok, true);
+    const client = await byEmail(rig, who.email.toLowerCase());
+    const mine = await rig.ok("account.me", {}, await rig.asClient(who.email.toLowerCase()));
+    return { client, code: (mine.passes[0] || mine.codes[0]).shown || (mine.passes[0] || mine.codes[0]).code };
+  };
+  const rosa = await buys(ROSA, { planId: "club", vehicle: { make: "Honda", model: "Civic", plate: "8ABC123" } });
+  const list = async (args) => (await rig.ok("admin.clients", args, rig.owner)).rows;
+  assert.deepEqual((await list({ q: "rosa" })).map((row) => [row.scans, row.visits, row.lastVisitAt]), [[0, 0, null]], "bought, not washed yet");
+  await add(rig, DAN);
+  for (let day = 0; day < 3; day += 1) {
+    rig.clock.forward(day ? "2d" : "1m");
+    await rig.ok("admin.voucher.redeem", { code: rosa.code, uses: 1, idem: rig.idem() }, rig.staff);
+  }
+  const now = rig.clock.now();
+  assert.deepEqual((await list({ sort: "visits" })).map((row) => [row.name, row.scans, row.visits, row.orders, row.lastVisitAt]), [["Rosa Marin", 3, 0, 0, now], ["Dan Cole", 0, 0, 0, null]]);
+  assert.equal((await list({}))[0].name, "Rosa Marin", "the last one seen stands first");
+  assert.equal((await rig.store.get("clients", rosa.client.id)).last_visit_at, now);
+  const seen = await get(rig, rosa.client.id);
+  assert.deepEqual([seen.totals.scans, seen.totals.visits, seen.totals.everyDays, seen.totals.lastVisitAt, seen.client.lastVisitAt], [3, 0, 2, now, now]);
+  assert.equal(seen.totals.averageCents, Math.round(seen.totals.spentCents / 3));
   await rig.check();
 });
 
@@ -281,7 +308,7 @@ test("the file of a client after a year of visits: newest first, and totals work
   assert.deepEqual([seen.visits[0].visitNotes, seen.visits[0].paid], ["Visit 12", 4012]);
   const spent = 13 * 4000 + 78;
   assert.deepEqual(seen.totals, {
-    visits: 13, orders: 0, noShows: 1, cancelled: 1, spentCents: spent, averageCents: Math.round(spent / 13), unpaidCents: 0,
+    visits: 13, orders: 0, scans: 0, noShows: 1, cancelled: 1, spentCents: spent, averageCents: Math.round(spent / 13), unpaidCents: 0,
     usualService: { id: "cut", name: "Haircut", times: 9 }, usualPerson: { id: "ana", name: "Ana", times: 8 }, everyDays: 28,
     firstVisitAt: visits[0].start_at, lastVisitAt: visits[12].start_at
   });

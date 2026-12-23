@@ -102,6 +102,7 @@
     account: {
       text: Object.assign({}, TEXT, {
         title: "Sign in", signin: "Type the email you booked with. We send you a link, so there’s no password.",
+        sample: "See a sample client’s visits",
         change: "Move or cancel", none_upcoming: "Nothing booked right now.", past: "Past and canceled",
         demo_title: "Your link", demo_sent: "In the real one this comes by email. Open it here.",
         demo_none: "Nobody with that email has booked in this demo yet. Book a facial first, then sign in with the same email."

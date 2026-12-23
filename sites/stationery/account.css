@@ -111,7 +111,7 @@ html.account { background: var(--wisteria); }
 
 /* ---------- the way in: an envelope to write one's own address on ---------- */
 
-#place[data-view="door"] .c-account__title, #place[data-view="door"] .c-account__lead, #place[data-view="door"] .c-account__status, #place[data-view="door"] .c-account__foot, .c-account__demo-link > p { padding-inline: calc(var(--side) - .75rem); }
+#place[data-view="door"] .c-account__title, #place[data-view="door"] .c-account__lead, #place[data-view="door"] .c-account__status, #place[data-view="door"] .c-account__foot, #place[data-view="door"] .c-account__sample, .c-account__demo-link > p { padding-inline: calc(var(--side) - .75rem); }
 .c-account__lead { margin-top: .5rem; }
 #place[data-view="door"] .c-account__sent { padding-bottom: 1rem; }
 #place[data-view="door"] .c-account__sent > .c-account__buttons { padding-inline: calc(var(--side) - .75rem); }
@@ -130,6 +130,9 @@ html.account { background: var(--wisteria); }
 .c-account__item { position: relative; padding: .75rem 0 .5rem; border-bottom: 1px solid var(--hair); }
 .c-account__item-when { font-weight: 700; }
 .c-account__item .c-account__buttons { margin-top: 0; }
+/* What was written down after a visit, the way it stands in the book: by hand, from the left. */
+.mine .c-account__facts .c-account__row { justify-content: flex-start; }
+.mine .c-account__facts .c-account__row dd { flex: 1 1 11rem; margin-left: 0; text-align: left; font: italic 400 1.0625rem/1.5rem var(--hand); }
 .c-account__item:has(.mine__door) { padding-left: min(4.25rem, 18vw); min-height: calc(min(3.25rem, 14vw) * 1.876 + 1.5rem); }
 .mine .mine__door { position: absolute; left: 0; top: .75rem; width: min(3.25rem, 14vw); height: auto; }
 .mine__gifts { margin-top: .625rem; }
@@ -153,7 +156,7 @@ html.account { background: var(--wisteria); }
   #place[data-view="visit"] > section { max-width: 36rem; padding: 2.25rem 2.5rem 1.5rem; }
   .c-times__day { font-size: 1.0625rem; line-height: 1.5rem; }
   .c-times__day-left { font-size: .9375rem; }
-  #place[data-view="door"] :is(.c-account__title, .c-account__lead, .c-account__status, .c-account__foot, .c-account__sent > .c-account__buttons), .c-account__demo-link > p { padding-inline: 0 !important; }
+  #place[data-view="door"] :is(.c-account__title, .c-account__lead, .c-account__status, .c-account__foot, .c-account__sample, .c-account__sent > .c-account__buttons), .c-account__demo-link > p { padding-inline: 0 !important; }
   .c-account__signin > div:not([class]) { max-width: 34rem; min-height: 21.9rem; padding: 9.5rem 3.5rem 2rem 9rem; }
   #place[data-view="account"] { padding: 2.5rem 3rem 2rem; }
   #place[data-view="account"] .c-account__body { columns: 2; column-gap: 4rem; }

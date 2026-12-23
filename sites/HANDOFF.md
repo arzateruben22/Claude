@@ -1,40 +1,47 @@
-# Where this stands, 22 December 2026
+# Where this stands, 23 December 2026
 
-For the next Claude. Read `CLAUDE.md` here first; this only says what is true today. All work is on the branch `claude/modest-rubin-jigqrj`. `main` does not have it.
+For the next Claude. Read `CLAUDE.md` here first; this only says what is true today. All work is on the branch `claude/loving-darwin-3co2wp`, which goes on from `claude/modest-rubin-jigqrj`. `main` does not have it.
 
-## What the owner wants now
+## What the owner asked for
 
-Three barbershop templates. Everything else (car wash, beauty, the other styles, the showcase) is on hold until they ask.
+"3 for each genre having all maximum quality and push the ones that ready live for me to access". That is these twelve:
 
-| Site | Folder | Now |
-|---|---|---|
-| Layover Barbers (made up) | `timetable/` | Seen twice, rejected twice |
-| Low Guard (made up) | `fade-district/` | New look; no word from the owner on it yet |
-| UPSCALE (real shop) | `upscale-site/` | New look; no word from the owner on it yet |
+| Trade | Sites |
+|---|---|
+| Barbers | Layover (`timetable/`), Low Guard (`fade-district/`), UPSCALE (`upscale-site/`, a real shop) |
+| Car care | Halide (`paint-code/`), Skylark (`lane-board/`), Marea (`route/`) |
+| Restaurants | Damson (`the-room/`), Pinquito (`over-the-coals/`), La Vitrina (`tray-and-tongs/`) |
+| Spas | Slow Magnet (`cat-eye/`), Back by One (`the-hour/`), Marchbank (`stationery/`) |
 
-## The design is not accepted
+All twelve are finished and on the owner's private link: the showcase, as an artifact only they can open. It belongs to the Claude account that made it ("Storefront Studio — showcase"). From another account, build it again and make a new one (`studio/README.md`). MD Cleaning and Los Güeros are on it as well, as previews for those two clients. The other seven styles are switched off with `off: true` in `studio/work.js`, not deleted.
 
-- First version of Layover, flat color and no photographs: rejected in strong words, with "never waste my usage" on that again.
-- Second version, dark with stock photographs: "this just looks ai". Their two screenshots were Layover's "Pick your chair" (near-black page, one amber accent, heavy condensed capitals, pill buttons, a giant time) and "Five cuts, paid ahead" (headline and button laid over a stock photograph).
+"Live" was read as: on a link for the owner. Nothing is public and nothing was merged.
 
-A likely reading, not the owner's words: those are stock choices of a generated page, and the other two sites share most of them, so assume the same verdict there. The new look is a skin over the old page structure; the layout was not rethought.
+## The look: what the owner said, and what was done about it
 
-Show one screen and get a yes before building the rest. Scores from automated reviews did not predict what the owner thought.
+- A first Layover, flat color and no photographs, was rejected in strong words, with "never waste my usage".
+- A second one, dark with stock photographs: "this just looks ai".
+- Since then every one of the twelve opens on one scene that was made for that shop, and the page's own control changes it: the sun crosses Layover's floor with the hour, the lamp finds the scratches in Halide's paint, Pinquito's wheel lifts the grate. No stock photographs are left in them.
+- **The owner has not said a word about any of the new looks yet.** Before a big change to one, show one screen and get a yes.
 
-## How the look is put together
+The scenes are models made in code. Each site's `tools/` folder has the scripts and its `README.md` says how to run them: Blender as a Python module, no graphics card needed. UPSCALE uses only the shop's own photographs, with the room cut away and the people left as they are. Never put a made picture of a room, a haircut or food on a real client's site.
 
-Each site has its first stylesheet, `style.css`, and a later one, `look.css`, that overrides it. Deleting `look.css` alone does not bring the old page back: the opening section in `index.html` and its script (`timetable/room.js`, `upscale-site/reel.js`) belong to the new look too. The old look is at commit `b278fba`. For a fresh design, replace both stylesheets rather than adding a third.
+## What was checked
 
-Photographs in `timetable/img` and `fade-district/img` are stock, listed in each README. UPSCALE uses only its own.
-
-## What works
-
-- A visit was booked to the end on all three at phone width, in demo mode. The booking, deposits, card on file, gift cards, customer page and owner console are shared, in `core/`.
-- No site has ever run against a real Stripe account. `core/README.md` has the steps for going live.
+- The shared tests, with Postgres: all pass, one is skipped (it needs deno). The browser walks through the owner's console and the customer parts pass too.
+- `tools/qa.js` over all 39 pages of the thirteen sites in `sites/`. One false alarm stays: `route/index.html`, white words on a sea that a canvas draws.
+- By hand, at 390 and 1440: booking or ordering to the end, a declined card, moving, canceling, gift cards, plans, and the same visit on the owner's side with checkout and refund.
+- The packed showcase, page by page, in a local browser. Not in the artifact viewer itself.
 
 ## Known gaps
 
-- With text at 200%, a few words are cut off on Layover and Low Guard, so `tools/qa.js` still fails there. It also flags Layover's headline at 1440, which looks right in the picture.
-- UPSCALE: an earlier review found that canceling ends without saying what happens to the money, and that Back leaves the site after Prices. Neither was confirmed as fixed.
-- The owner console pages were not restyled.
-- The three sites' written design notes describe the look before this one.
+- Nothing has run against a real Stripe, Supabase, email or text account. `core/README.md` has the steps. It needs the owner's OK, shop by shop.
+- UPSCALE, MD Cleaning and Los Güeros wait for facts from their owners (the list is in each README; for Los Güeros at the repo root).
+- The studio has no real name or email yet: the top of `studio/work.js`.
+- Two older private links, for UPSCALE and for Fade District alone, still show the looks from before.
+- The other seven styles run on the new core but kept their old look.
+- `Used in` lines in the owner's private prompt library are not written for the components of the earlier round.
+
+## Taken out along the way
+
+Everything is in the history, at `a22d8325` and before: the second stylesheets (`look.css`) of the three barbershops and their stock photographs, UPSCALE's `reel.js`, La Vitrina's drawn bread, Skylark's drawn cars, Damson's drawn floor plan, Marchbank's drawn envelope, Halide's flat panel and still drawings, Pinquito's drawn pit, and the fonts only those used.

@@ -70,10 +70,10 @@
     const isEmail = function (text) { return /^\S+@\S+\.\S{2,}$/.test(text.trim()); };
     const hasName = function (text) { return text.trim().length > 0; };
 
-    /* "3:00", the way a time is said at the counter. The morning says AM only where it could be mistaken. */
-    function clock(ms, full) {
+    /* "3:00 PM" in a list of times, "3 PM" in a sentence. The shop is open mornings and evenings, so AM or PM always stands with it. */
+    function clock(ms, inWords) {
       const words = core.time.label(ms, "time");
-      return full ? words.replace(":00", "") : words.replace(/ [AP]M$/, "");
+      return inWords ? words.replace(":00", "") : words;
     }
 
     function minutesLeft(until) { return Math.max(1, Math.round((until - core.time.now()) / MINUTE)); }

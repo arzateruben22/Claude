@@ -41,7 +41,14 @@
       if (!answer.ok) return fail(answer.error.message);
       drawSent(email, answer.demoLink);
     });
-    show([top("Your washes and plan", [words ? p(words, "acct__said") : null, p("Give us the email you bought with and we’ll send you a link. There is no password."), form])], toTitle);
+    show([top("Your washes and plan", [words ? p(words, "acct__said") : null, p("Give us the email you bought with and we’ll send you a link. There is no password."), form,
+      core.mode === "demo" ? build("p", { class: "pass__do" }, [button("See a sample member’s page", "link", asSample)]) : null])], toTitle);
+  }
+
+  /* A demo only: what a member sees here, for a visitor who hasn’t bought anything. */
+  async function asSample(el) {
+    const answer = await C.working(el, function () { return core.account.sample(); });
+    if (answer && answer.ok) load(true); else if (answer) drawSignIn(answer.error.message, true);
   }
 
   function drawSent(email, demoLink) {

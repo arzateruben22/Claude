@@ -8,30 +8,34 @@ Twenty styles, five for each trade. Every one is a working site: it books or tak
 
 Style names are what the showcase calls them. "Made up" means a sample shop that says so on every page. "Real" means a client: those pages run as a preview, with anything the client has not confirmed left out or marked as a sample.
 
-| Trade | Style | Folder | Shop | |
-|---|---|---|---|---|
-| Barbers | Cut Index | `upscale-site/` | UPSCALE Members Barber Suite | Real, shown with the owner's OK |
-| Barbers | House Menu | `upscale/house-menu/` | UPSCALE's services | Style study |
-| Barbers | Studio | `upscale/studio/` | UPSCALE's services | Style study |
-| Barbers | Guard Steel | `fade-district/` | Low Guard Barbers | Made up |
-| Barbers | Timetable | `timetable/` | Layover Barbers | Made up |
-| Car care | Studio Bay | `md-cleaning/` | MD Cleaning Solutions | Real, waiting on the owner |
-| Car care | Work Order | `work-order/` | Hilltop Detail Shop | Made up |
-| Car care | Route | `route/` | Marea Mobile Detail | Made up |
-| Car care | Paint Code | `paint-code/` | Halide Paint Studio | Made up |
-| Car care | Lane Board | `lane-board/` | Skylark Hand Car Wash | Made up |
-| Restaurants | Con Todo | repo root (`index.html`, `shop.js`, `css/`, `js/`) | Taqueria Los Güeros | Real, not live, waiting on the owner |
-| Restaurants | The Room | `the-room/` | Damson | Made up |
-| Restaurants | Tray & Tongs | `tray-and-tongs/` | La Vitrina | Made up |
-| Restaurants | Over the Coals | `over-the-coals/` | Pinquito Barbecue Co. | Made up |
-| Restaurants | Now Serving | `now-serving/` | Ostuni Bros. Delicatessen | Made up |
-| Spas | Stationery | `stationery/` | Marchbank | Made up |
-| Spas | The Hour | `the-hour/` | Back by One | Made up |
-| Spas | Hot / Cold | `hot-cold/` | Rounds Bathhouse | Made up |
-| Spas | Pressure Map | `pressure-map/` | Rhomboid | Made up |
-| Spas | Cat Eye | `cat-eye/` | Slow Magnet | Made up |
+Three styles for each trade are finished and in the showcase. So are the two previews for clients, MD Cleaning and Los Güeros. The rest work, but they are switched off there (`off: true` in `studio/work.js`).
 
-Each folder has the site (`index.html`), the page its emailed links open (`account.html`), the owner's side (`owner.html`), every fact in one file (`shop.js`) and a `README.md` with what is sample, what is missing and where to change things.
+| Trade | Style | Folder | Shop | | In the showcase |
+|---|---|---|---|---|---|
+| Barbers | Sundial | `timetable/` | Layover Barbers | Made up | yes |
+| Barbers | Guard Light | `fade-district/` | Low Guard Barbers | Made up | yes |
+| Barbers | Haircut Chart | `upscale-site/` | UPSCALE Members Barber Suite | Real, shown with the owner's OK | yes |
+| Barbers | House Menu | `upscale/house-menu/` | UPSCALE's services | Style study | |
+| Barbers | Studio | `upscale/studio/` | UPSCALE's services | Style study | |
+| Car care | Paint Code | `paint-code/` | Halide Paint Studio | Made up | yes |
+| Car care | Lane Board | `lane-board/` | Skylark Hand Car Wash | Made up | yes |
+| Car care | Route | `route/` | Marea Mobile Detail | Made up | yes |
+| Car care | Curbside | `md-cleaning/` | MD Cleaning Solutions | Real, waiting on the owner | as a preview |
+| Car care | Work Order | `work-order/` | Hilltop Detail Shop | Made up | |
+| Restaurants | The Room | `the-room/` | Damson | Made up | yes |
+| Restaurants | Over the Coals | `over-the-coals/` | Pinquito Barbecue Co. | Made up | yes |
+| Restaurants | Tray & Tongs | `tray-and-tongs/` | La Vitrina | Made up | yes |
+| Restaurants | Con Todo | repo root (`index.html`, `shop.js`, `css/`, `js/`) | Taqueria Los Güeros | Real, not live, waiting on the owner | as a preview |
+| Restaurants | Now Serving | `now-serving/` | Ostuni Bros. Delicatessen | Made up | |
+| Spas | Cat Eye | `cat-eye/` | Slow Magnet | Made up | yes |
+| Spas | The Hour | `the-hour/` | Back by One | Made up | yes |
+| Spas | Stationery | `stationery/` | Marchbank | Made up | yes |
+| Spas | Hot / Cold | `hot-cold/` | Rounds Bathhouse | Made up | |
+| Spas | Pressure Map | `pressure-map/` | Rhomboid | Made up | |
+
+Each folder has the site (`index.html`), the page its emailed links open (`account.html`), the owner's side (`owner.html`), every fact in one file (`shop.js`) and a `README.md` with what is sample, what is missing and where to change things. Where the pictures were made here, the scripts that make them are in the site's `tools/`.
+
+In a demo, `account.html` has a way in without an email: the page of a sample client, with visits behind them and ahead of them.
 
 ## The rest
 

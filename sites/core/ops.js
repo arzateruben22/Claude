@@ -671,7 +671,7 @@
   const WHO = ["public", "client", "staff", "owner", "system"];
   const OP_KEYS = ["who", "limit", "args", "writes", "run", "demo", "station"];
   // These work only in the page of a demo, whatever their registration says.
-  const DEMO_ONLY = ["staff.pin", "admin.demo.reset"];
+  const DEMO_ONLY = ["staff.pin", "account.sample", "admin.demo.reset"];
   // Whoever is signed in may ask who they are and sign out, a station too.
   const STATION_TOO = ["staff.me", "staff.out"];
 

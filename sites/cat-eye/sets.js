@@ -188,7 +188,7 @@
       gift: { on: function (what) { if (what === "loaded") onGift(); } },
       purchase: { on: function (what, detail) { const p = (detail || {}).purchase; if (what === "loaded" && p.kind === "gift") top("purchase", card((p.detail || {}).design, core.money((p.detail || {}).amountCents || p.quote.totalCents))); } },
       wait: { onPick: onPick, text: { asked: "You asked for {day}.", asked_until: "You asked for any day from {day} to {until}." }, on: function (what, detail) { const l = $("part").querySelector(".c-wait__lines"); if (what === "loaded" && l) l.before(line(S.small(shop, detail.wait.lines), "set-words")); } },
-      account: { level: core.mode === "demo" && !marked && !core.account.signedIn() ? 2 : 1, text: { title: core.mode === "demo" ? "See your own" : "My sets", signin: "Your sets, your bookings and your receipts. There’s no password.", upcoming: "Coming up", change: "Move or cancel" },
+      account: { sample: false, level: core.mode === "demo" && !marked && !core.account.signedIn() ? 2 : 1, text: { title: core.mode === "demo" ? "See your own" : "My sets", signin: "Your sets, your bookings and your receipts. There’s no password.", upcoming: "Coming up", change: "Move or cancel" },
         on: function (what, detail) {
           if (what === "loaded" && detail.account) showMine(detail.account);
           if (what === "signedout") showSample();

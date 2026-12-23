@@ -400,6 +400,9 @@ footer :focus-visible { outline-color: var(--cream); }
 .mine dl { margin: 0; }
 .mine dl > div, [class*="__row"] { display: flex; justify-content: space-between; gap: 1rem; padding: .4375rem 0; }
 .mine dl > div + div, [class*="__row"] + [class*="__row"] { border-top: 1px solid var(--plum); }
+.c-account__facts > .c-account__row { justify-content: flex-start; }
+.c-account__facts > .c-account__row > dt { flex: 0 0 6.625rem; }
+.c-account__facts > .c-account__row > dd { text-align: left; }
 .mine dt { flex: none; max-width: 60%; }
 .mine dd { margin: 0; text-align: right; font-weight: 700; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
 

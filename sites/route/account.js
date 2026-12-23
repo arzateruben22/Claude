@@ -292,7 +292,14 @@
       }
     });
     return { title: "Your bookings", parts: [make("p.lead", lead || "Enter your email and look for our link."), form, says, make("p.note", "No password. The link opens your visits, receipts, plan and cards."),
-      ways(make("a.plain", "Book a visit", { href: "index.html" }), button("plain", "Buy a gift card", "to-gift", function () { history.pushState({ page: "gift", step: "" }, ""); draw(); }))] };
+      ways(make("a.plain", "Book a visit", { href: "index.html" }), button("plain", "Buy a gift card", "to-gift", function () { history.pushState({ page: "gift", step: "" }, ""); draw(); }),
+        core.mode === "demo" ? button("plain", "See a sample client’s bookings", "sample", asSample) : null)] };
+  }
+
+  /* A demo only: what a regular sees here, for a visitor who hasn’t booked anything. */
+  async function asSample(event) {
+    const answer = await working(event.currentTarget, function () { return core.account.sample(); });
+    if (answer && answer.ok) goPage("home", ""); else if (answer) goPage("home", answer.error.message);
   }
 
   async function home(now, fresh) {
@@ -326,15 +333,24 @@
       ways(inTime ? button("go-on", "Move it", "move-" + b.ref, open("move")) : null, button("plain", "Cancel it", "cancel-" + b.ref, open("cancel")), make("a.plain", "Add to calendar", { href: core.ics(b), download: "marea.ics" }))]);
   }
   function pastVisit(b, me) {
-    const line = b.lines[0], money = (b.receipts || []).map(function (one) {
-      return core.moneyExact(one.amountCents + (one.tipCents && one.amountCents < one.tipCents ? one.tipCents : 0)) + (one.refundedCents ? ", refunded " + core.moneyExact(one.refundedCents) : "");
-    });
+    const line = b.lines[0], money = paidWords(b);
     const row = make("div.past", "", {}, make("h3", when(b.start)), make("p", [lineName(line)].concat(line.options.map(function (one) { return one.name; })).join(", ") + ". " + ({ cancelled: "Canceled.", no_show: "The car wasn’t there." }[b.status] || core.money(b.quote.totalCents) + ".")));
-    if (money.length) row.append(make("p", "Paid " + money.join(" and ") + "."));
+    if (money) row.append(make("p", money));
     (b.visit || []).forEach(function (one) { row.append(make("p", "", {}, make("b", one.label + ": "), String(one.value))); });
     if (b.photos && b.photos.length) row.append(photos(b.photos));
     row.append(button("link", "Book again", "again-" + b.ref, function (event) { bookAgain(b, me, event.currentTarget); }));
     return row;
+  }
+  /* "On your plan. Tip $16.25." or "Paid $78, $13 of it a tip." What was paid has the tip in it. */
+  function paidWords(b) {
+    const sum = function (key) { return (b.receipts || []).reduce(function (all, one) { return all + (one[key] || 0); }, 0); };
+    const paid = sum("amountCents"), tip = sum("tipCents"), back = sum("refundedCents"), onPlan = (b.quote || {}).creditCents > 0 && b.status !== "cancelled";
+    const out = [];
+    if (onPlan) out.push("On your plan.");
+    if (onPlan && tip === paid && tip) out.push("Tip " + core.money(tip) + ".");
+    else if (paid) out.push("Paid " + core.money(paid) + (tip ? ", " + core.money(tip) + " of it a tip." : "."));
+    if (back) out.push("Refunded " + core.money(back) + ".");
+    return out.join(" ");
   }
   async function bookAgain(b, me, node) {
     const last = await working(node, function () { return core.account.again(b.id); });

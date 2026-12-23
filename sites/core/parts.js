@@ -219,6 +219,7 @@
       sent_title: "Check your email",
       sent: "If {email} is in our book, a link is on its way. It works once, for 15 minutes.",
       other: "Use another email",
+      sample: "See a sample client\u2019s page",
       demo_title: "Your sign-in link",
       demo_sent: "This is a preview, so no email is sent. The button does what the link in the email would do.",
       demo_open: "Open the link",
@@ -674,6 +675,16 @@
     line.classList.toggle("is-error", !!text);
   }
 
+  /* What was just said, and the button to press next, come into view when they stand below the edge of the screen. */
+  function intoView(from, to) {
+    if (typeof from.scrollIntoView !== "function" || typeof from.getBoundingClientRect !== "function") return;
+    const start = from.getBoundingClientRect();
+    const end = to.getBoundingClientRect();
+    const isTall = end.bottom - start.top > root.innerHeight;
+    const calm = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    (isTall || start.top < 0 ? from : to).scrollIntoView({ block: isTall ? "start" : "nearest", behavior: calm ? "auto" : "smooth" });
+  }
+
   /* ---------- something a button opens, below it ---------- */
 
   /* Opens a panel with its own heading. The keyboard goes to the heading, and back to the button when it closes. */
@@ -1071,6 +1082,7 @@
       const isFinal = (answer.error || {}).final === true || OVER.includes(answer.status) || OVER_CODES.includes(code);
       if (isFinal) return lost(answer);
       showProblem(line, refusalWords(answer));
+      intoView(line, row);
       tell(part, "declined", { what: what, status: answer.status || null, code: code || null });
     }
 
@@ -2231,7 +2243,7 @@
       const place = make("div", {});
       const send = make("button", { type: "submit", class: cls(part, "button") + " " + cls(part, "button--main"), text: say(part, "send") });
       const form = make("form", { class: cls(part, "signin"), novalidate: true }, [paragraph(part, "lead", say(part, "signin")), place, line, buttons(part, send)]);
-      clearBody(part, [title(part, say(part, "title")), form]);
+      clearBody(part, [title(part, say(part, "title")), form, sampleWay(line)]);
       form.setAttribute("aria-labelledby", part.titleNode.id);
       const asked = nest(part, fields(core, place, [{ id: "email", type: "email", label: say(part, "email"), required: true, value: more.email }], innerOpts(part, "fields")));
       showProblem(line, more.error || "");
@@ -2246,6 +2258,20 @@
         if (answer.ok) drawSent(email, answer);
         else if (!asked.showError(answer.error)) showProblem(line, problemWords(part, answer.error));
       });
+    }
+
+    /* A demo only: what a regular sees, for a visitor who has not booked anything. opts.sample: false leaves it out. */
+    function sampleWay(line) {
+      if (core.mode !== "demo" || part.opts.sample === false) return null;
+      const see = button(part, say(part, "sample"), async function () {
+        showProblem(line, "");
+        const answer = await press(part, see, function () { return core.account.sample(); });
+        if (!answer) return;
+        if (!answer.ok) return showProblem(line, problemWords(part, answer.error));
+        tell(part, "signedin", { client: answer.client });
+        load("title");
+      }, "quiet");
+      return make("div", { class: cls(part, "sample") }, buttons(part, see));
     }
 
     function drawSent(email, answer) {

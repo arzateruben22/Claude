@@ -166,7 +166,7 @@ function makePerson(p, context, errors, url) {
     /* What the slab says now. */
     says: () => p.locator(".k-slab:not([hidden]) .k-slab__say").last().textContent(),
     /* Waits until the slab says it and is ready for a tap, and presses it. */
-    slab: async (words) => { await me.slabSays(words); await p.waitForTimeout(740); await p.locator(".k-slab__go").last().click(); },
+    slab: async (words) => { await me.slabSays(words); await p.waitForTimeout(740); await p.locator(".k-slab:not([hidden]) .k-slab__go").last().click(); },
     slabSays: async (words) => {
       try { await p.waitForFunction((text) => { const all_ = document.querySelectorAll(".k-slab:not([hidden]) .k-slab__say"); return all_.length && all_[all_.length - 1].textContent.startsWith(text); }, words, { timeout: PATIENCE }); } catch (err) { assert.equal(await me.says().catch(() => "(no slab)"), words); }
     },

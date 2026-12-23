@@ -37,6 +37,16 @@
     return String(text || "").charAt(0).toLowerCase() + String(text || "").slice(1);
   }
 
+  /* Why money went back. Someone's own words stand in quotes. What the system wrote down by itself is said in words. */
+  const BACK = {
+    cancelled: "canceled", shop_cancelled: "canceled by the shop", order_cancelled: "the order was canceled", not_booked: "the time was gone",
+    made_at_provider: "refunded in the Stripe dashboard", fee_waived: "the fee was let go"
+  };
+
+  function whyBack(reason) {
+    return reason ? BACK[reason] || "\"" + reason + "\"" : null;
+  }
+
   function upper(text) {
     return String(text || "").charAt(0).toUpperCase() + String(text || "").slice(1);
   }
@@ -282,7 +292,7 @@
       row.refunds.forEach(function (refund) {
         out.push({
           key: refund.id, ms: refund.createdAt, id: row.id, who: row.who,
-          note: [refund.status === "failed" ? "Refund did not go through" : "Went back", [howOf(row), refund.reason && refund.reason !== "fee_waived" ? "\"" + refund.reason + "\"" : null].filter(Boolean).join(", ")],
+          note: [refund.status === "failed" ? "Refund did not go through" : "Went back", [howOf(row), whyBack(refund.reason)].filter(Boolean).join(", ")],
           right: at.exact(-refund.amountCents), alert: refund.status === "failed"
         });
       });
@@ -395,7 +405,7 @@
         row.tipCents ? [row.what, row.amountCents - row.tipCents] : null, row.tipCents ? ["Tip", row.tipCents] : null,
         ["Paid", row.capturedCents, { note: howOf(row) }]
       ].concat(row.refunds.map(function (one) {
-        return [one.status === "failed" ? "Refund did not go through" : "Went back", one.status === "failed" ? at.exact(0) : -one.amountCents, { note: [at.label(one.createdAt, "day") + ", " + at.label(one.createdAt, "time"), one.reason && one.reason !== "fee_waived" ? "\"" + one.reason + "\"" : one.reason ? "The fee was let go" : null].filter(Boolean).join(". ") }];
+        return [one.status === "failed" ? "Refund did not go through" : "Went back", one.status === "failed" ? at.exact(0) : -one.amountCents, { note: [at.label(one.createdAt, "day") + ", " + at.label(one.createdAt, "time"), upper(whyBack(one.reason)) || null].filter(Boolean).join(". ") }];
       }), row.refundedCents ? [["The shop keeps", row.capturedCents - row.refundedCents]] : []) : [[upper(row.state), row.mode === "setup" ? "No charge" : row.amountCents, { note: howOf(row) }]];
       return {
         title: who,

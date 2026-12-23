@@ -60,6 +60,7 @@
       account: {
         text: {
           title: "Your visits", signin: "Type the email you booked with and we send you a link. There is no password.",
+          sample: "See a sample client’s visits",
           upcoming: "Coming up", past: "Done", change: "Move or cancel", back: "Never mind",
           vehicles: "Your cars", vehicle_add: "Add a car", vehicle_title: "Car", color: "Color", plate: "License plate"
         },

@@ -159,6 +159,31 @@
     return totals;
   }
 
+  // A code or a pass shown at the counter with no bill behind it. A shop with a line takes no bookings: these are its visits.
+  const CODES = ["code", "pass"];
+  const SCANNED = { reason: "redeemed", booking_id: null, order_id: null };
+
+  /* Who has a code or a pass, and when it was shown: client id -> [ms], oldest first. Nobody without one is in here. */
+  async function scansBy(ctx, clients) {
+    const known = new Set(clients.map((row) => row.id));
+    const times = new Map();
+    const ownerOf = new Map();
+    const note = (row) => { if (known.has(row.client_id)) { ownerOf.set(row.id, row.client_id); if (!times.has(row.client_id)) times.set(row.client_id, []); } };
+    const add = (row) => { if (ownerOf.has(row.voucher_id)) times.get(ownerOf.get(row.voucher_id)).push(row.created_at); };
+    if (clients.length <= 500) (await People.findIn(ctx.store, "vouchers", "client_id", Array.from(known), { kind: { in: CODES } })).forEach(note);
+    else await eachRow(ctx.store, "vouchers", { kind: { in: CODES } }, note);
+    if (ownerOf.size <= 500) (await People.findIn(ctx.store, "voucher_moves", "voucher_id", Array.from(ownerOf.keys()), SCANNED)).forEach(add);
+    else await eachRow(ctx.store, "voucher_moves", SCANNED, add);
+    for (const own of times.values()) own.sort((a, b) => a - b);
+    return times;
+  }
+
+  /* The same for the one client whose rows were read already. */
+  function scansOf(rows) {
+    if (!rows.vouchers.some((row) => CODES.includes(row.kind))) return undefined;
+    return rows.voucher_moves.filter((row) => row.reason === SCANNED.reason && !row.booking_id && !row.order_id).map((row) => row.created_at).sort((a, b) => a - b);
+  }
+
   async function sorted(ctx, clients, sort) {
     const collator = new Intl.Collator(ctx.config.locale || "en-US", { sensitivity: "base" });
     const byName = (a, b) => {
@@ -168,8 +193,11 @@
     if (sort === "name") return clients.sort(byName);
     let worth;
     if (sort === "visits") {
-      const visits = await totalsBy(ctx, clients, "bookings", { status: { in: ["done", "confirmed", "arrived"] } }, (row) => (isVisit(ctx, row) ? 1 : 0));
-      worth = (row) => visits.get(row.id);
+      const [visits, orders, scans] = await Promise.all([
+        totalsBy(ctx, clients, "bookings", { status: { in: ["done", "confirmed", "arrived"] } }, (row) => (isVisit(ctx, row) ? 1 : 0)),
+        totalsBy(ctx, clients, "orders", { status: "picked_up" }, () => 1), scansBy(ctx, clients)
+      ]);
+      worth = (row) => visits.get(row.id) + orders.get(row.id) + (scans.get(row.id) || []).length;
     } else if (sort === "spend") {
       const spent = await totalsBy(ctx, clients, "payments", { status: "succeeded" }, (row) => spentOf([row]));
       worth = (row) => spent.get(row.id);
@@ -193,10 +221,12 @@
     return { rows: await listRows(ctx, shown, owner), total: all.length, page, pages };
   }
 
-  /* The bookings, orders, payments and forms of the people on this page only: four questions, whatever the size of the book. */
+  /* The bookings, orders, payments, forms and codes of the people on this page only: six questions, whatever the size of the book. */
   async function listRows(ctx, clients, owner) {
     const ids = clients.map((row) => row.id);
-    const [bookings, orders, payments] = await Promise.all(["bookings", "orders", "payments"].map((table) => People.findIn(ctx.store, table, "client_id", ids)));
+    const [[bookings, orders, payments], scans] = await Promise.all([
+      Promise.all(["bookings", "orders", "payments"].map((table) => People.findIn(ctx.store, table, "client_id", ids))), scansBy(ctx, clients)
+    ]);
     const coming = bookings.filter((row) => People.isComing(ctx, row) && People.formsFor(ctx.config, row).length);
     const answers = await People.findIn(ctx.store, "form_answers", "booking_id", coming.map((row) => row.id));
     const own = { bookings: People.group(bookings, "client_id"), orders: People.group(orders, "client_id"), payments: People.group(payments, "client_id") };
@@ -210,8 +240,8 @@
       const unpaid = sum(People.unpaid(ctx, rows), (entry) => entry.cents);
       const out = {
         id: client.id, name: client.name, phone: client.phone, email: client.email, tags: client.tags || [],
-        lastVisitAt: lastVisitOf(client, rows, visits), nextVisitAt: next.length ? next[0].start_at : null,
-        visits: visits.length, orders: rows.orders.filter((row) => row.status === "picked_up").length,
+        lastVisitAt: lastVisitOf(client, rows, visits, scans.get(client.id)), nextVisitAt: next.length ? next[0].start_at : null,
+        visits: visits.length, orders: rows.orders.filter((row) => row.status === "picked_up").length, scans: (scans.get(client.id) || []).length,
         noShows: rows.bookings.filter((row) => row.status === "no_show").length,
         flags: { form: next.some((row) => People.formsLeft(ctx.config, row, filled.get(row.id)).length > 0), unpaid: unpaid > 0 },
         sample: client.sample === true
@@ -220,12 +250,13 @@
     });
   }
 
-  /* From the visits and orders themselves. Someone brought over from an old system only has the date that came along. */
-  function lastVisitOf(client, rows, visits) {
+  /* From the visits, orders and codes themselves. Someone brought over from an old system only has the date that came along.
+     scans: undefined for somebody without a code or a pass. */
+  function lastVisitOf(client, rows, visits, scans) {
     const times = visits.map((row) => row.start_at)
-      .concat(rows.orders.filter((row) => row.status === "picked_up").map((row) => row.done_at || row.pickup_at || row.created_at));
+      .concat(rows.orders.filter((row) => row.status === "picked_up").map((row) => row.done_at || row.pickup_at || row.created_at), scans || []);
     if (times.length) return Math.max(...times);
-    return rows.bookings.length || rows.orders.length ? null : client.last_visit_at;
+    return rows.bookings.length || rows.orders.length || scans ? null : client.last_visit_at;
   }
 
   /* ---------- one client's file ---------- */
@@ -244,7 +275,7 @@
     };
     const byStart = (way) => (a, b) => way * (a.start_at - b.start_at);
     const orderPayments = People.group(rows.payments, "order_id");
-    const seen = lastVisitOf(client, rows, rows.bookings.filter((row) => isVisit(ctx, row)));
+    const seen = lastVisitOf(client, rows, rows.bookings.filter((row) => isVisit(ctx, row)), scansOf(rows));
     return {
       client: Object.assign(Ops.view.client(client, "staff"), { lastVisitAt: seen }),
       vehicles: rows.vehicles.map((row) => Ops.view.vehicle(row, "staff")),
@@ -327,18 +358,20 @@
     const services = [].concat(...visits.map((row) => row.lines || [])).map((line) => ({ id: line.id, name: nameOf(ctx, "services", line.id) }));
     const people = visits.filter((row) => row.resource_id && has(ctx.config.index.resources, row.resource_id))
       .map((row) => ({ id: row.resource_id, name: nameOf(ctx, "resources", row.resource_id) }));
-    const first = visits.length ? visits[0].start_at : null;
-    const last = visits.length ? visits[visits.length - 1].start_at : null;
+    const scans = scansOf(rows) || [];
+    const came = visits.map((row) => row.start_at).concat(scans).sort((a, b) => a - b);
+    const first = came.length ? came[0] : null;
+    const last = came.length ? came[came.length - 1] : null;
     const spent = spentOf(rows.payments);
-    const count = visits.length + orders.length;
+    const count = visits.length + orders.length + scans.length;
     return {
-      visits: visits.length, orders: orders.length,
+      visits: visits.length, orders: orders.length, scans: scans.length,
       noShows: rows.bookings.filter((row) => row.status === "no_show").length,
       cancelled: rows.bookings.filter((row) => row.status === "cancelled").length,
       spentCents: owner ? spent : null, averageCents: owner && count ? Math.round(spent / count) : null,
       unpaidCents: sum(People.unpaid(ctx, rows), (entry) => entry.cents),
       usualService: mostOften(services), usualPerson: mostOften(people),
-      everyDays: visits.length > 1 ? Math.max(1, Math.round((last - first) / DAY / (visits.length - 1))) : null,
+      everyDays: came.length > 1 ? Math.max(1, Math.round((last - first) / DAY / (came.length - 1))) : null,
       firstVisitAt: first, lastVisitAt: last
     };
   }

@@ -1,13 +1,13 @@
 # The studio's own page
 
-What the studio shows a shop owner: pick a trade, five working sites stand edge to edge, open one and use it. The
+What the studio shows a shop owner: pick a trade, its working sites stand edge to edge, open one and use it. The
 studio adds no color of its own. Its one thin line of light and its one button take the color of the open site.
 
 | File | What it is |
 |---|---|
 | `work.js` | Every word and number about the studio and the sites. Both pages, the build and the camera read it. |
 | `links.js` | How an address of the viewer is read and made, and where each page of a site is. |
-| `index.html` `home.js` | The home page: the wall, the sentence about what is behind every site, the form. |
+| `index.html` `home.js` | The home page: the wall, one visit seen from both sides with the sentence about what every site does, the form. |
 | `viewer.html` `viewer.js` `viewer.css` | The live viewer. |
 | `studio.css` `fonts/` `icon.svg` `icon-180.png` | The look. Mona Sans, and Sorts Mill Goudy for the one italic word. |
 | `shots/` | Pictures, all taken by `tools/shoot.mjs`. Only Linen's were made by hand. |
@@ -28,6 +28,17 @@ npx http-server sites/studio/dist   # any plain file server will do
 ```
 
 Look at the built copy. The source folder has no sites in it and no words between its comment marks.
+
+## The private link
+
+One artifact holds at most 512 files and `dist/` has more. `node sites/studio/tools/pack.mjs` makes `dist-link/` from it:
+the same pages in fewer files, and it stops when there are too many. It joins scripts that stand next to each other, puts
+small pictures and fonts into the stylesheets that ask for them, a stylesheet that only one page uses into that page, and
+all licences into one file. What only matters at a real address (manifests, icons, service workers) stays out. Look at
+`dist-link/` in a browser before it goes on the link. An update needs only the files that changed; name the ones that are
+gone, so that they leave the link too.
+
+`dist/` and `dist-link/` are made, not written: change the site, then build and pack again.
 
 ## Links to hand out
 
@@ -58,13 +69,16 @@ Every picture is taken at the hour in that site's `at`, the same hour the live p
 over its picture. Then look at them. `strip`, `mid`, `slice` and `band` in `work.js` say where a closed site is cut:
 through its largest lettering or its one odd object. No picture may show a rating or a sale.
 
-The sentence in the second section links a phrase to a screen of a shop's side only when `shoot.mjs` could open and
-photograph that screen, and says why when it could not. The phrase is a plain word then. `behind-5` is the fifth phrase.
+The second section is one visit, booked on Layover's website and seen on its owner's side a moment later. `shoot.mjs both`
+books it and takes both pictures; `shots/both.json` says at which heights the line between them runs. Take them again
+when Layover's first screen or the owner's day changes. The sentence below links a phrase to a screen of a shop's side
+only when `shoot.mjs` could open and photograph that screen, and says why when it could not. The phrase is a plain word
+then. `behind-5` is the fifth phrase.
 
 ## Add a new site
 
 1. Build it in its own folder under `sites/`, and add a line for it to the list in `build.sh`.
-2. Add it to `styles` in `work.js`. The wall takes the sites of a trade in that order, best five at most.
+2. Add it to `styles` in `work.js`. The wall takes the sites of a trade in that order, five at most.
    `pages` holds only pages that exist. `try` is one thing anybody can do on the first screen, 34 characters at most,
    and has to be true at the hour in `at`: open the page and do it.
 3. Take its pictures, look at the four cuts, build.

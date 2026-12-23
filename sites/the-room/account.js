@@ -205,7 +205,14 @@
   function find(words) {
     page();
     sheet("Find my booking", make("p", { className: "lead" }, "We email you a link to your tables. No password."), [words ? say(words) : null, signIn(),
-      make("p", { className: "small" }, ["Or call ", desk.phone(""), "."])]);
+      make("p", { className: "small" }, ["Or call ", desk.phone(""), "."]),
+      core.mode === "demo" ? desk.button("See a sample guest’s tables", asSample, { className: "link" }) : null]);
+  }
+
+  /* A demo only: what a regular sees here, for a visitor who hasn’t booked anything. */
+  async function asSample(event) {
+    const answer = await desk.working(event.currentTarget, function () { return core.account.sample(); });
+    if (answer && answer.ok) mine(); else if (answer) find(answer.error.message);
   }
 
   async function mine(words) {

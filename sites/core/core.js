@@ -2037,6 +2037,13 @@
       wait: { join: withArgs("wait.join"), get: withToken("wait.get"), leave: withToken("wait.leave") },
       account: {
         link: function (email) { return run("account.link", { email: email }); },
+        // Only in a demo: signs in as the sample client with the fullest page, or as the one shop.js names (sampleRegular).
+        sample: async function () {
+          const found = await (env.raw.sampleRegular ? run("account.link", { email: env.raw.sampleRegular }) : run("account.sample", {}));
+          if (!found.ok) return found;
+          const token = /[#&]in=([\w-]+)/.exec(found.demoLink || "");
+          return token ? run("account.open", { token: token[1] }) : failure("not_found", "This demo has no sample client to show yet.");
+        },
         open: async function (token) {
           const result = await run("account.open", { token: token });
           // A sign-in link works once. Kept, a reload would show "this link was used" to someone who is signed in.
