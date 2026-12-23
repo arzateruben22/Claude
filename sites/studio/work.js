@@ -175,7 +175,7 @@ window.STUDIO = {
       try: "Change how many people",
       built: ["Pounds, sides and price for any crowd", "Checks the date before anyone calls", "Pickup, brought to you, or cooked there", "Gift cards"],
       palette: ["#EFA92F", "#A3160F", "#17120D", "#FFF6E0"], type: ["Dela Gothic One", "Zilla Slab"],
-      light: "#EFA92F", ground: "#EFA92F", strip: 136, mid: 160, slice: 90, band: 230,
+      light: "#EFA92F", ground: "#EFA92F", strip: 296, mid: 392, slice: 484, band: 330,
       pages: [["site", "work/over-the-coals/index.html"], ["client", "work/over-the-coals/account.html", "Ask first, then find it here"], ["owner", "work/over-the-coals/owner.html", "Open a day with a party on it", "calendar"]] },
 
     { id: "con-todo", style: "Con Todo", trade: "restaurants", client: "Taqueria Los Güeros", short: "Los Güeros", status: "preview",
