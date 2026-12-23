@@ -347,6 +347,7 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
   // (crosses), as a real butterfly door's card is cut back at its hinge post. Panels in the card's leather close the
   // door between the card and its skin (front, rear and foot): from the seat it is one solid door, not two sheets.
   const stay: { mesh: THREE.Mesh; still: THREE.Mesh; cut: Cut }[] = [], capG = new THREE.Group(); capG.name = 'door-caps'; capG.visible = false;
+  const lipG = new THREE.Group(); lipG.name = 'door-lip'; skinG.add(lipG);
   let followCut = 0, followPts: THREE.Vector3[] = [];
   const frontAt = (y: number) => lerp(fb[0], ft[0], (y - fb[1]) / (ft[1] - fb[1])), rearAt = (y: number) => lerp(rb[0], rt[0], (y - rb[1]) / (rt[1] - rb[1]));
   const cabinX = followWidth(car);
@@ -391,17 +392,39 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       for (let i = 0; i < cut.inner.count; i++) { const v = cut.inner.getX(i); if (!seen.has(v)) { seen.add(v); followPts.push(new THREE.Vector3().fromBufferAttribute(pa, v)); } }
     }
     // the closing panels
-    const caps = new Kit(), skinX = (z: number) => -(W(z) - CARD), y1 = (z: number) => beltAt(z) - 0.012;
+    // (2026-12-23) each point of them kept TUCK inside the body's own section: they were laid out on the car's plan
+    // width, which is its widest, and stood out where the side draws in: up to 4.5 cm at the sill, and at the top
+    // corners over the shoulder's roll. In from the side first, then down under the shoulder. The OC Hypercar and the
+    // Rovente, whose canopies are narrow; the wide cabins' panels are 1.5 cm across and stay as they were
+    const sec = bodyFor(car).body, TUCK = 0.004, narrow = shapeFor(car).interior === 'hyper';
+    // (`along`: the panel's own z at a height, so a point let down stays in the panel's plane)
+    const tuck = (p: V3, along: (y: number) => number = () => p.z) => {
+      if (!narrow) return p.clone();
+      let a = Math.abs(p.x), y = p.y, z = p.z;
+      for (let k = 0; k < 80; k++) {
+        const sh = sec.shoulder(z), side = sec.side(z, y);
+        if (y < sh.Ys - 0.001) a = Math.min(a, side - TUCK);
+        if (y < sec.top(z, Math.min(a, sh.Ws)) - TUCK && (y < sh.Ys - 0.001 || a < sec.canopyX(z, y) - TUCK)) break;
+        y -= 0.003; z = along(y);
+      }
+      return v3(-a, y, z);
+    };
+    const lip = new Kit(), caps = new Kit(), skinX = (z: number) => -(W(z) - CARD), y1 = (z: number) => beltAt(z) - 0.012;
     const wall = (za: (y: number) => number, zb: (y: number) => number, n: V3) => {
-      const rows = [0, 0.25, 0.5, 0.75, 1].map((u) => { const y = lerp(fb[1], y1(za(ft[1])), u), a = za(y), b = zb(y); return [v3(skinX(a), y, a), v3(-cabinX(b) - 0.004, y, b)]; });
-      caps.add('card', oriented(gridGeo(rows), n));
+      const rows = [0, 0.25, 0.5, 0.75, 1].map((u) => { const y = lerp(fb[1], y1(za(ft[1])), u), a = za(y), b = zb(y); const p = v3(skinX(a), y, a), q = v3(-cabinX(b) - 0.004, y, b); return (narrow ? [0, 0.25, 0.5, 0.75, 1] : [0, 1]).map((k) => p.clone().lerp(q, k)); });
+      const own = rows.map((r) => r.map((p, k) => tuck(p, (y) => lerp(za(y), zb(y), k / (r.length - 1))))), top = rows.length - 1;
+      caps.add('card', oriented(gridGeo(own), n));
+      // (the leaf's own lip, from where the panel now ends out to the leaf's edges: the raised door stays closed)
+      if (!narrow) return;
+      lip.add('card', oriented(gridGeo(rows.map((r, i) => [r[0], own[i][0]])), n)); lip.add('card', oriented(gridGeo([own[top], rows[top]]), n));
     };
     wall((y) => frontAt(y) + 0.01, (y) => f0(y) + 0.002, v3(0, 0, -1)); wall(rearAt, rearAt, v3(0, 0, 1));
-    caps.add('card', oriented(gridGeo([0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const a = lerp(fb[0] + 0.01, rb[0], u), b = lerp(f0(fb[1]), rb[0], u); return [v3(skinX(a), fb[1], a), v3(-cabinX(b) - 0.004, fb[1], b)]; })), v3(0, -1, 0)));
+    caps.add('card', oriented(gridGeo([0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const a = lerp(fb[0] + 0.01, rb[0], u), b = lerp(f0(fb[1]), rb[0], u); return [tuck(v3(skinX(a), fb[1], a)), tuck(v3(-cabinX(b) - 0.004, fb[1], b))]; })), v3(0, -1, 0)));
     // (the foot's drain channel and seal, so the raised door's underside reads as a door's edge, not a plain board)
     const foot = (key: string, a: number, c: number, d: number) => caps.add(key, oriented(gridGeo([0.02, 0.25, 0.5, 0.75, 0.98].map((u) => { const za = lerp(fb[0] + 0.01, rb[0], u), zb = lerp(f0(fb[1]), rb[0], u), p = v3(skinX(za), fb[1] - d, za), q = v3(-cabinX(zb) - 0.004, fb[1] - d, zb); return [p.clone().lerp(q, a), p.clone().lerp(q, c)]; })), v3(0, -1, 0)));
     foot('seal', 0.12, 0.2, 0.004); foot('seal', 0.78, 0.82, 0.003); foot('plate', 0.4, 0.62, 0.003);
     caps.build(m, capG); capG.position.set(0, 0, 0);
+    lip.build(m, lipG);
   };
 
   // the rear-bottom corner (the rise) and the outline points (the clipping and bay checks)
@@ -478,7 +501,7 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       cutFollower(obj);
       obj.traverse((o) => { const x = o as THREE.Mesh; if (!x.isMesh || x.matrix.elements[12] || x.matrix.elements[13] || x.matrix.elements[14] || Array.isArray(x.material) || x.material.transparent) return;   // (not the live mirror, not the glass)
         lent.push({ from: x.geometry, index: stay.find((s) => s.mesh === x)?.cut.inner ?? x.geometry.index, material: x.material, name: x.name }); });
-      capG.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) lent.push({ from: x.geometry, index: x.geometry.index, material: x.material as THREE.Material, name: x.name }); });
+      for (const G of [capG, lipG]) G.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) lent.push({ from: x.geometry, index: x.geometry.index, material: x.material as THREE.Material, name: x.name }); });
       f.add(obj); parent.add(f); followers.push(f); apply(f, amount);
       obj.add(capG); for (const s of stay) parent.add(s.still);
       split(skinG.visible);
