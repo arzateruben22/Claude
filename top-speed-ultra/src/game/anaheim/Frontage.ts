@@ -436,7 +436,7 @@ function wall(b:Batch, g:StreetGraph | null, plan:FrontPlan, round:Rect[]) {
         else piece(b, g, f, R0, u, 0.34, o, bw - 0.46, head - 0.38, 0.07, c, K.SHOPBACK, 0.8, pack565(c));
         if (!shut) piece(b, g, f, R1, u, 0, o, bw - 0.4, 0.36, 0.2, base0, K.SILL);
         if (!shut && !arcade && m % 5 < 2) tent(b, g, f, u, bw - 0.5, head + 0.26, 1.35, FABRIC[(m >>> 5) % FABRIC.length], seed + k * 7, pack565(c));
-        else piece(b, g, f, R1, u, head, o, bw - 0.3, 0.1, 1.05, 0x23272e, K.CANOPY, shut ? 0.2 : 1, pack565(c));
+        else piece(b, g, f, R1, u, head, o, bw - 0.3, 0.1, 1.05, 0x23272e, K.CANOPY, 1, pack565(c));
         const cell = NAMES[(plan.slot * 7 + road.id * 11 + (side > 0 ? 17 : 0) + k * 13 + ri * 5) % NAMES.length], sw = Math.min(bw - 0.35, 5.2);
         if (!shut || m & 64) put(b, f, R0, u, head + 0.86, 0.2 + (arcade ? 0.02 : 0), sw, Math.min(1.16, sw / 3.9), 0.26, yaw, c, signSeed(cell, shut ? 5 : m >>> 12));
       }
