@@ -20,6 +20,76 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Park, Get out and Drive on: the finish · 2026-12-22 ~7:15 PM PT · `claude/getout-doors-2026-12-21` (local, not pushed)
+
+Owner: "make sure the animations when getting out the car and parking is super smooth and butterfly doors work
+accordingly". This is the finishing round after the 2026-12-21 build and repair below. Sheets: `control/anim/getout-2026-12-21/final-*`.
+
+- **No dark frames on the way out or in.** The eye adapts: both scenes' last Retro pass lift the darks by one shared
+  curve (`stepLift`, `CabinStep.ts`), nothing at the seat and nothing on foot, plus a little daylight glare in the
+  doorway. The door is now a true opening (body skin cut, posts, sill), so you look through it, not at a dark plate.
+- **The swap doesn't show.** Both halves meet at the same place, look, field of view and sky. Largest brightness step
+  at the swap over every run: 9.3 of 255 (limit 15), camera 0.00 m apart (limit 0.05).
+- **Butterfly doors:** the Rovente, the OC Hypercar, the OC Vespera and any car with the butterfly kit. The mirror
+  rides on the leaf. The Vespera's door was the donor's yellow on foot and its seat-view mirror stayed behind and was cut
+  through by the leaf: both fixed. In a tight bay the door opens only as far as the neighbour allows.
+- **Chase camera:** Drive on ends by easing to the live chase view over 1.5 s (it jumped 0.74 m). **Third person:** your
+  own car blocked the camera, so your character was not drawn after Get out: fixed.
+- **The olive flash on the asphalt** (both venues, older than the doors): the 3.2 km ground under the lot was one quad,
+  and at some views its depth came out in front of the asphalt. Now a grid with short triangles near you
+  (`engine/ground-plane.ts`); new test `tests/foot-ground.mjs`. Seen on this software renderer; not checked on a phone.
+- **The first walking frame no longer reads every shader.** On this machine about five ticks pass between the walking
+  page being ready and the swap. The warm-up did one stage a tick, so that frame was left with 45 programs' first
+  reads at Diamond Boulevard (27 without the doors) and 38 at Vega & Vinnie's (34). A slow tick now does several stages,
+  a quarter of its own time (`engine/lot-warmup.ts`): about 22 to 25 left at Diamond Boulevard, none at Vega & Vinnie's (counted
+  with the share at a fifth). At 60 frames a second a quarter is 4 ms, the budget it had before.
+
+Motion, every run (limit in brackets): eye 2.51 to 3.22 m/s (3.5), from the chase camera 8.34 (9); turn at most 201.6
+degrees a second (240); field of view at most 18.5 a second (30); the step at most 1.69 s (1.8), third person and chase
+2.27 s (2.4). Every one has at least 5% to spare.
+
+| Check (final build) | Result |
+|---|---|
+| `tsc`, `npm run build`, the two on-foot builds | exit 0 |
+| `getout-doors --closeups`: `rossini-gt`, `rossini-scarlatta`, `oc-hyper` (both venues) | PASS, PASS, PASS (second run, see below) |
+| the same at Diamond Boulevard: `--third`, `--chase`, `--reduced`, `--vespera` | PASS, all four (second run) |
+| the same: `--kit`, `--neighbour` | PASS, both |
+| `foot-ground`: 150 views each | PASS: 0 bad views at both (before: 11 at Diamond Boulevard, 2 at Vega & Vinnie's) |
+| `transitions.mjs` | PASS |
+| `anaheim-park.mjs`, twice | script time **passes** both times; exit 1 on the display gap (known on this renderer) |
+| `regression --only=boot,venues,venues-trips` | **50/52** |
+
+*First and second run:* three browsers at once, all seven of those runs failed the 250 ms script limit at Diamond Boulevard
+and nothing else (250.5 to 519.1 ms; Drive on slowed too, which the last change does not touch). Run again one after the
+other: 77.5 to 100.4 ms. The build before and this one, in turn on the quiet machine: 127.6 then 94.9, 97.4 then 81.3.
+
+*Script time at the swap, `anaheim-park.mjs`, ms a tick* (Diamond Boulevard out and back, then Vega & Vinnie's), in turn:
+
+| Pair | Today's game (fails) | With the doors (passes) |
+|---|---|---|
+| 1 | 189.9, 100.4, 263.2, 54.3 | 145.1, 111.4, 128.1, 49.9 |
+| 2 | 157.9, 123.0, 256.8, 52.2 | 132.5, 81.2, 75.5, 56.6 |
+
+**Still failing, and so is today's game without this branch:**
+
+- *Memory over three Diamond Boulevard round trips:* 110.7, 166.3, 216.0, 265.2 MB, about 50 MB a trip (limit: under 24 from
+  trip 1 to 3). Today's game: 110.5, 165.6, 214.7, 263.9. **Not the doors; cause not found.** Worth its own task: a player
+  who gets out often on a phone pays for it.
+- *`Drive on stays in the bay`:* 14.1 m forward in 4 s at Diamond Boulevard, needs 20. It is traffic: six tries on each build
+  gave 57, 57, 15.8, 26.9, 57, 22.6 m today and 57, 57, 15.8, 27.6, 57, 18.2 m with the doors, and in the short ones the car stops dead
+  with traffic near it. The test needs a clear street; not changed here.
+- *Display gap* over 250 ms (up to 1,700 ms, today's game 1,517): software renderer. No phone was tested.
+
+**What the test now does differently, and why.** The first-person limits are the same numbers. (1) `--chase` has its own
+limits, 9 m/s and 2.4 s, because that camera starts 6 to 7 m behind the car; it also skips "door half open as you leave the seat". (2) `--third` has 2.4 s, because its
+camera ends 2.4 m behind you. (3) The jump at the swap leaves out the eye's own walking motion over that frame, so only a
+cut or an offset counts. (4) Speed uses the step's own clock, not the display's uneven one. (5) `--kit` and `--vespera`
+wrote a partial wallet the game refuses, so nothing was fitted; now a whole one. (6) `--neighbour`: a butterfly clears a
+0.9 m bay, so there it must stay clear, and at 0.4 m it must be both limited and clear.
+
+**Weak spots to look at:** for a frame or two of Get out the door's grey inner side fills most of the picture, and the drive's
+asphalt is a flat grey next to the walking page's. The sky changes from the drive's to the walk's over the walking half.
+
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 
 Owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still

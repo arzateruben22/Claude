@@ -3,7 +3,7 @@
  "tag": "final",
  "variant": "neighbour",
  "html": "dist/top-speed-ultra.html",
- "at": "2026-12-23T01:43:01.563Z",
+ "at": "2026-12-23T02:35:16.934Z",
  "thresholds": {
   "CAM_MS": 3.5,
   "CAM_DPS": 240,
@@ -25,13 +25,13 @@
  "venues": {
   "lot57": {
    "park": {
-    "ticks": 20,
-    "drawn": 20,
-    "seconds": 5.267,
-    "drive": 20,
+    "ticks": 21,
+    "drawn": 21,
+    "seconds": 7.316,
+    "drive": 21,
     "walk": 0,
     "camMs": 0.12,
-    "camDps": 6.6,
+    "camDps": 6.7,
     "fovDps": 0,
     "camAt": {
      "i": 5,
@@ -56,7 +56,37 @@
      [
       "d",
       null,
-      104,
+      103,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      103,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      103,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
+      0.05
+     ],
+     [
+      "d",
+      null,
+      106,
       0.05
      ],
      [
@@ -76,30 +106,6 @@
       null,
       106,
       0.05
-     ],
-     [
-      "d",
-      null,
-      106,
-      0.05
-     ],
-     [
-      "d",
-      null,
-      106,
-      0.05
-     ],
-     [
-      "d",
-      null,
-      106,
-      0.05
-     ],
-     [
-      "d",
-      null,
-      106,
-      0.04
      ],
      [
       "d",
@@ -173,9 +179,9 @@
     "camTurn": 0.11,
     "fovStep": 0,
     "swap": null,
-    "picDiffMax": 6.7,
-    "picDiffMedian": 0.3,
-    "lumaMin": 103.6,
+    "picDiffMax": 4.5,
+    "picDiffMedian": 0.4,
+    "lumaMin": 103.3,
     "darkMax": 0.049,
     "lumaMinAt": {
      "side": "drive",
@@ -186,45 +192,45 @@
     "doorOpenS": null,
     "doorCloseS": null,
     "doorAtLeave": null,
-    "maxScript": 19.3,
+    "maxScript": 39.1,
     "maxScriptAt": {
      "i": 2,
-     "ms": 19.3,
+     "ms": 39.1,
      "side": "drive",
      "progress": null,
      "prevSide": "drive",
      "parts": [
-      19.3
+      39.1
      ]
     },
-    "maxGap": 1599.9,
-    "medianGap": 166.6,
+    "maxGap": 1566.6,
+    "medianGap": 250,
     "covered": 0,
     "doorMax": 0,
     "doorFirst": 0,
     "doorLast": 0,
     "doorKind": "butterfly",
     "doorRise": 0,
-    "tapSpeed": 1.927,
+    "tapSpeed": 1.926,
     "carMoved": 0,
     "bodyDip": 0.0164,
-    "pitchRate": 0.1159
+    "pitchRate": 0.1162
    },
    "getout": {
     "ticks": 42,
     "drawn": 42,
-    "seconds": 9.433,
+    "seconds": 10.166,
     "drive": 18,
     "walk": 24,
-    "camMs": 3.12,
+    "camMs": 3.08,
     "camDps": 138.7,
-    "fovDps": 18.5,
+    "fovDps": 18.4,
     "camAt": {
      "i": 14,
      "side": "drive",
      "swap": false,
-     "metres": 0.153,
-     "progress": 0.3618
+     "metres": 0.191,
+     "progress": 0.3728
     },
     "dpsAt": {
      "i": 6,
@@ -260,13 +266,13 @@
      [
       "d",
       0,
-      115,
+      114,
       0.01
      ],
      [
       "d",
       0,
-      114,
+      113,
       0
      ],
      [
@@ -278,7 +284,7 @@
      [
       "d",
       0,
-      108,
+      107,
       0
      ],
      [
@@ -296,7 +302,7 @@
      [
       "d",
       0.15,
-      106,
+      107,
       0
      ],
      [
@@ -308,7 +314,7 @@
      [
       "d",
       0.26,
-      104,
+      105,
       0
      ],
      [
@@ -319,44 +325,44 @@
      ],
      [
       "d",
-      0.36,
+      0.37,
+      105,
+      0.01
+     ],
+     [
+      "d",
+      0.43,
       104,
       0.01
      ],
      [
       "d",
-      0.41,
-      104,
+      0.48,
+      103,
       0.01
      ],
      [
       "d",
-      0.46,
-      104,
-      0.01
-     ],
-     [
-      "d",
-      0.52,
+      0.54,
       104,
       0.01
      ],
      [
       "w",
       0.54,
-      110,
+      109,
       0.01
      ],
      [
       "w",
       0.6,
-      111,
+      110,
       0.01
      ],
      [
       "w",
       0.65,
-      114,
+      113,
       0.01
      ],
      [
@@ -392,6 +398,12 @@
      [
       "w",
       0.98,
+      118,
+      0.01
+     ],
+     [
+      "w",
+      1,
       119,
       0.01
      ],
@@ -411,7 +423,7 @@
       "w",
       1,
       120,
-      0.01
+      0.02
      ],
      [
       "w",
@@ -441,12 +453,6 @@
       "w",
       1,
       121,
-      0.02
-     ],
-     [
-      "w",
-      1,
-      122,
       0.03
      ],
      [
@@ -470,7 +476,7 @@
      [
       "w",
       1,
-      123,
+      122,
       0.03
      ],
      [
@@ -486,48 +492,48 @@
       0.03
      ]
     ],
-    "camJump": 0.052,
-    "camJumpRaw": 0.186,
+    "camJump": 0.051,
+    "camJumpRaw": 0.191,
     "camTurn": 2.31,
     "fovStep": 0.31,
     "swap": {
-     "metres": 0,
-     "moved": 0.048,
-     "degrees": 0.21,
+     "metres": 0.001,
+     "moved": 0.005,
+     "degrees": 0,
      "fov": 0,
-     "fovMoved": 0.52,
-     "luma": 6,
-     "diff": 18
+     "fovMoved": 0.06,
+     "luma": 5.7,
+     "diff": 17.9
     },
-    "picDiffMax": 35.4,
-    "picDiffMedian": 14.7,
-    "lumaMin": 98.6,
+    "picDiffMax": 35.6,
+    "picDiffMedian": 15,
+    "lumaMin": 98.7,
     "darkMax": 0.045,
     "lumaMinAt": {
      "side": "drive",
      "progress": 0.0987,
      "door": 0.7248
     },
-    "stepSeconds": 1.662,
-    "doorOpenS": 0.8,
+    "stepSeconds": 1.688,
+    "doorOpenS": 0.813,
     "doorCloseS": null,
     "doorAtLeave": 0.6033,
-    "maxScript": 202.6,
+    "maxScript": 228.4,
     "maxScriptAt": {
      "i": 18,
-     "ms": 202.6,
+     "ms": 228.4,
      "side": "walk",
      "progress": 0.54,
      "prevSide": "drive",
      "parts": [
-      8.3,
-      194.3,
-      0,
+      6.1,
+      222.2,
+      0.1,
       0
      ]
     },
-    "maxGap": 3466.5,
-    "medianGap": 133.3,
+    "maxGap": 3966.5,
+    "medianGap": 133.4,
     "covered": 0,
     "doorMax": 1,
     "doorFirst": 0,
@@ -536,11 +542,11 @@
     "doorRise": 1.318
    },
    "steps": {
-    "ticks": 87,
-    "drawn": 87,
-    "seconds": 11.216,
+    "ticks": 86,
+    "drawn": 86,
+    "seconds": 14.3,
     "drive": 0,
-    "walk": 87,
+    "walk": 86,
     "camMs": 2.29,
     "camDps": 192.5,
     "fovDps": 0,
@@ -552,7 +558,7 @@
      "progress": 1
     },
     "dpsAt": {
-     "i": 55,
+     "i": 49,
      "side": "walk",
      "progress": 1,
      "door": 0
@@ -669,7 +675,7 @@
      [
       "w",
       1,
-      125,
+      124,
       0.04
      ],
      [
@@ -717,7 +723,7 @@
      [
       "w",
       1,
-      124,
+      123,
       0.04
      ],
      [
@@ -767,12 +773,6 @@
       1,
       124,
       0.05
-     ],
-     [
-      "w",
-      1,
-      124,
-      0.04
      ],
      [
       "w",
@@ -861,7 +861,7 @@
      [
       "w",
       1,
-      121,
+      122,
       0.05
      ],
      [
@@ -879,7 +879,7 @@
      [
       "w",
       1,
-      126,
+      125,
       0.03
      ],
      [
@@ -976,19 +976,19 @@
       "w",
       1,
       100,
-      0.26
+      0.25
      ],
      [
       "w",
       1,
       101,
-      0.24
+      0.23
      ],
      [
       "w",
       1,
-      103,
-      0.2
+      104,
+      0.18
      ],
      [
       "w",
@@ -1000,12 +1000,6 @@
       "w",
       1,
       106,
-      0.13
-     ],
-     [
-      "w",
-      1,
-      107,
       0.12
      ],
      [
@@ -1018,13 +1012,19 @@
       "w",
       1,
       108,
-      0.13
+      0.12
      ],
      [
       "w",
       1,
       109,
-      0.13
+      0.12
+     ],
+     [
+      "w",
+      1,
+      109,
+      0.12
      ],
      [
       "w",
@@ -1086,10 +1086,10 @@
     "camTurn": 3.21,
     "fovStep": 0,
     "swap": null,
-    "picDiffMax": 45.3,
-    "picDiffMedian": 9.9,
+    "picDiffMax": 45,
+    "picDiffMedian": 10,
     "lumaMin": 99.3,
-    "darkMax": 0.286,
+    "darkMax": 0.285,
     "lumaMinAt": {
      "side": "walk",
      "progress": 1,
@@ -1099,19 +1099,19 @@
     "doorOpenS": 0.563,
     "doorCloseS": 0.438,
     "doorAtLeave": 1,
-    "maxScript": 19.6,
+    "maxScript": 45.5,
     "maxScriptAt": {
      "i": 0,
-     "ms": 19.6,
+     "ms": 45.5,
      "side": "walk",
      "progress": 1,
      "prevSide": null,
      "parts": [
-      19.6
+      45.5
      ]
     },
-    "maxGap": 266.6,
-    "medianGap": 133.3,
+    "maxGap": 483.4,
+    "medianGap": 150.1,
     "covered": 0,
     "doorMax": 1,
     "doorFirst": 1,
@@ -1120,23 +1120,23 @@
     "doorRise": 1.318
    },
    "back": {
-    "ticks": 52,
-    "drawn": 52,
-    "seconds": 6.283,
-    "drive": 29,
-    "walk": 23,
+    "ticks": 47,
+    "drawn": 47,
+    "seconds": 8.333,
+    "drive": 26,
+    "walk": 21,
     "camMs": 3.03,
     "camDps": 201.6,
     "fovDps": 18.5,
     "camAt": {
-     "i": 27,
+     "i": 25,
      "side": "drive",
      "swap": false,
      "metres": 0.191,
      "progress": 0.3061
     },
     "dpsAt": {
-     "i": 15,
+     "i": 13,
      "side": "walk",
      "progress": 0.8348,
      "door": 1
@@ -1204,21 +1204,9 @@
      ],
      [
       "w",
-      1,
-      109,
-      0.13
-     ],
-     [
-      "w",
-      1,
-      109,
-      0.13
-     ],
-     [
-      "w",
       0.96,
       107,
-      0.14
+      0.13
      ],
      [
       "w",
@@ -1235,7 +1223,7 @@
      [
       "w",
       0.83,
-      97,
+      98,
       0.02
      ],
      [
@@ -1247,37 +1235,37 @@
      [
       "w",
       0.75,
-      108,
+      109,
       0
      ],
      [
       "w",
       0.71,
-      108,
+      107,
       0
      ],
      [
       "w",
       0.67,
-      106,
+      105,
       0
      ],
      [
       "w",
       0.63,
-      110,
+      109,
       0
      ],
      [
       "w",
       0.59,
-      110,
+      109,
       0
      ],
      [
       "w",
       0.55,
-      108,
+      107,
       0
      ],
      [
@@ -1349,7 +1337,7 @@
      [
       "d",
       null,
-      107,
+      106,
       0.04
      ],
      [
@@ -1393,24 +1381,6 @@
       null,
       108,
       0.04
-     ],
-     [
-      "d",
-      null,
-      106,
-      0.05
-     ],
-     [
-      "d",
-      null,
-      106,
-      0.05
-     ],
-     [
-      "d",
-      null,
-      106,
-      0.05
      ],
      [
       "d",
@@ -1461,17 +1431,17 @@
     "fovStep": 0.31,
     "swap": {
      "metres": 0,
-     "moved": 0.041,
+     "moved": 0.04,
      "degrees": 0.03,
      "fov": 0,
      "fovMoved": 0.42,
-     "luma": 8.6,
-     "diff": 14.1
+     "luma": 8.5,
+     "diff": 14
     },
-    "picDiffMax": 45.4,
-    "picDiffMedian": 1.5,
-    "lumaMin": 93.5,
-    "darkMax": 0.135,
+    "picDiffMax": 45.3,
+    "picDiffMedian": 3.5,
+    "lumaMin": 93.9,
+    "darkMax": 0.134,
     "lumaMinAt": {
      "side": "walk",
      "progress": 0.8761,
@@ -1481,19 +1451,19 @@
     "doorOpenS": null,
     "doorCloseS": 0.688,
     "doorAtLeave": 1,
-    "maxScript": 131.7,
+    "maxScript": 160.1,
     "maxScriptAt": {
-     "i": 23,
-     "ms": 131.7,
+     "i": 21,
+     "ms": 160.1,
      "side": "drive",
      "progress": 0.5254,
      "prevSide": "walk",
      "parts": [
-      131.7
+      160.1
      ]
     },
-    "maxGap": 466.7,
-    "medianGap": 116.7,
+    "maxGap": 750,
+    "medianGap": 166.7,
     "covered": 0,
     "doorMax": 1,
     "doorFirst": 1,
@@ -1540,7 +1510,7 @@
    },
    "clear": {
     "spawn": 0.693,
-    "here": 0.869,
+    "here": 0.876,
     "avatar": false
    },
    "bay": {
@@ -1579,7 +1549,7 @@
      0.9106,
      0.9645,
      0.9921,
-     0.9993,
+     0.9998,
      1,
      1,
      1,
@@ -1669,7 +1639,6 @@
      0,
      0,
      0,
-     0,
      0.0343,
      0.1262,
      0.2593,
@@ -1678,7 +1647,7 @@
      0.7407,
      0.8738,
      0.9657,
-     0.999,
+     1,
      1,
      1,
      1,
@@ -1728,8 +1697,6 @@
      1,
      1,
      1,
-     1,
-     1,
      0.9938,
      0.9572,
      0.8768,
@@ -1746,9 +1713,6 @@
      0,
      0,
      0,
-     0,
-     0,
-     0,
      0
     ]
    }
@@ -1756,7 +1720,7 @@
  },
  "driving": "rossini-scarlatta",
  "parkGpuMs": [
-  18.7
+  8.5
  ],
  "doorCheck": {
   "kind": "butterfly",
