@@ -48,10 +48,10 @@ export const CHASE = {
   hang: 48,                          // m: how far back the tail hangs in a breath
   // the traffic's speed at each heat (Heat 4 and 5 as before, x1.3 and x1.6); it eases in over the last `paceIn` of a heat's bar
   paceIn: 0.7,
-  thin: [0, 1, 1, 1, 1, 0.58],            // the traffic left on the road, as a share of the run's own: people get out of the way
+  thin: [0, 1, 1, 1, 1, 0.5],            // the traffic left on the road, as a share of the run's own: people get out of the way
   waves: {
     breath: [4, 6] as [number, number],   // s of air after a hard moment
-    eta: [0, 0, 0, 9, 8.9, 8.5],         // s from a formation showing up ahead to meeting it
+    eta: [0, 0, 0, 9, 8.9, 8.3],         // s from a formation showing up ahead to meeting it
     etaHard: 1.1,                    // ... less this much once Heat 5 has been held for `hardAt` s
     hardAt: 110,
     lane: [0, 0, 0, 2.4, 2.4, 2.4],  // s a driver is given for each lane to the way through
