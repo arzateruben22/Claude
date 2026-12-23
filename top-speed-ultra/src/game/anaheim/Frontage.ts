@@ -322,7 +322,7 @@ function board(b:Batch, f:Face, u:number, y:number, out:number, w:number, t:numb
 function stall(b:Batch, g:StreetGraph, f:Face, u:number, w:number, seed:number) {
   const D = DEEP - 0.4, body = BODY[seed % BODY.length], cell = FOOD[(seed >>> 3) % FOOD.length], rim = pack565(artOf(cell).colour);
   piece(b, g, f, R0, u, 0, -D, w, 2.72, 0.1, body, K.SHOPBACK, 0.62, rim);
-  for (const s of [-1, 1]) piece(b, g, f, R1, u + s * (w / 2 - 0.06), 0, -D + 0.1, 0.12, 2.72, D - 0.1, body, K.PILASTER, 0, rim);
+  for (const s of [-1, 1]) piece(b, g, f, R1, u + s * (w / 2 - 0.06), 0, -D + 0.1, 0.12, 2.72, D - 0.1, body, K.PILASTER, s, rim);
   piece(b, g, f, R1, u, 0, -0.62, w - 0.24, 1.02, 0.6, body, K.SILL, 0, rim);
   piece(b, g, f, R1, u, 1.02, -0.72, w - 0.1, 0.07, 0.8, 0xd8d2c6, K.CANOPY, 0.7, rim);
   piece(b, g, f, R0, u, 2.72, -D - 0.1, w + 0.3, 0.2, D + 0.3, body, K.CANOPY, 0.7, rim);
@@ -478,9 +478,12 @@ function wall(b:Batch, g:StreetGraph | null, plan:FrontPlan, round:Rect[]) {
   // different widths, a shop shut for the night behind its roller door, a narrow doorway with a lit stair between two
   // shops, and on one house in four the whole floor set back behind columns, the storeys above standing out over the walk
   const arcade = whole && deep > 5.5 && (seed >>> 19) % 4 === 0 ? 1.5 : 0;
+  const shopEnds = ends.filter((e) => runs.some(([m, n]) => (e * way < 0 ? m < air[0] + 0.1 : n > air[1] - 0.1)));
+  // (Kit's painted end walls: none behind an end's shop window, which dress() hangs on ends deeper than 4.5 m)
+  const glazed = 2 + (deep > 4.5 && shopEnds.includes(1) ? 1 : 0) + (deep > 4.5 && shopEnds.includes(-1) ? 2 : 0);
   runs.forEach(([a, e], ri) => {
     const w = whole ? W : e - a, um = whole ? 0 : way * ((a + e) / 2 - mid), o = -arcade, head = G - 1.42, base0 = 0x23272d;
-    piece(b, g, f, R0, um, 0, -deep, w, base + 0.02, deep - arcade, 0x2a2e35, K.PILASTER, 0, rim);
+    piece(b, g, f, R0, um, 0, -deep, w, base + 0.02, deep - arcade, 0x2a2e35, K.PILASTER, glazed, rim);
     if (arcade) piece(b, g, f, R0, um, G - 0.3, -arcade - 0.05, w, 0.32, arcade + 0.05, 0x23272e, K.CANOPY, 1, rim);
     for (let u0 = um - w / 2, k = 0, left = w; left > 1.2 && k < 7; k++) {
       const m = h(10 + k + ri * 9), c = NIGHT[(m >>> 4) % NIGHT.length], door = k > 0 && m % 4 === 0 && left > 5;
@@ -506,7 +509,7 @@ function wall(b:Batch, g:StreetGraph | null, plan:FrontPlan, round:Rect[]) {
   });
   piece(b, g, f, R0, 0, base + 0.02, -0.05, W, 0.2, 0.5, paint, K.CORNICE);
   dress(b, g, f, W, base, H1, 5.0, seed, plan.slot * 7 + road.id * 11 + (side > 0 ? 17 : 0), rim, deep, ends,
-    ends.filter((e) => runs.some(([m, n]) => (e * way < 0 ? m < air[0] + 0.1 : n > air[1] - 0.1))), arcade);
+    shopEnds, arcade);
   // the roof: a tank or a condenser, a mast, and on some a name standing on a frame
   const rm = h(150), c = at(f, flip * W * 0.24, -deep * 0.5);
   b.kit.put(F_BLOCK, R2, c.x, H1 + 1.4, c.z, 2.0, 2.0, 1.9, yaw, 0x59626a, rm & 1 ? K.TANK : K.CONDENSER);

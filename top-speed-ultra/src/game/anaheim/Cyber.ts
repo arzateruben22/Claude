@@ -279,7 +279,7 @@ export function gates(b:Batch, g:StreetGraph, id:number) {
     if (other && wantsGate(other.road) && other.road.id < road.id) continue;   // its partner builds this one
     if (!postClear(g, A.x, A.z) || !postClear(g, B.x, B.z) || Math.hypot(B.x - A.x, B.z - A.z) > 45) continue;
     const metal = 0x2b3139, posts = mid ? [A, B, mid] : [A, B];
-    for (const post of posts) b.box(post.x, 4.2, post.z, 0.3, 8.4, 0.3, h, metal);
+    for (const post of posts) b.box(post.x, 4.2, post.z, 0.3, 8.4, 0.3, h, 0x66757f);   // (painted steel: 0x2b3139 was a black bar by day)
     b.gates.push(posts.map(({ x, z }) => ({ x, z })));
     const dx = B.x - A.x, dz = B.z - A.z, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
     const beam = Math.atan2(-uz, ux), cx = (A.x + B.x) / 2, cz = (A.z + B.z) / 2, nx = Math.sin(beam), nz = Math.cos(beam), r = len / 2;

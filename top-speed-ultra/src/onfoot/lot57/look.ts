@@ -171,7 +171,9 @@ export class Look {
         g.blendIntensity = this.aoK;
         g.updateGtaoMaterial({ radius: 2.0, distanceExponent: 1.3, thickness: 6, scale: 2.2, distanceFallOff: 0, samples: 16 });
         const hide = g.overrideVisibility.bind(g), far = this.noAO, mir = () => this.mirror?.mesh;
-        g.overrideVisibility = () => { hide(); for (const o of far) o.visible = false; const m = mir(); if (m) m.visible = false; };
+        g.overrideVisibility = () => { hide(); for (const o of far) o.visible = false; const m = mir(); if (m) m.visible = false;
+          // a mesh without normals (the rooftop's water, painted glows) came out black: nothing to shade it by, so it is left out
+          this.scene.traverseVisible((o) => { const q = o as THREE.Mesh; if (q.isMesh && !q.geometry.getAttribute('normal')) q.visible = false; }); };
         g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
         this.gtao = g; c.addPass(g); names.push('ambient occlusion (GTAO)');
       }

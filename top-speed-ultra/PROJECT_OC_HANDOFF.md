@@ -9,15 +9,14 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## Where things stand · December 23, 2026, 7:50 AM PT
+## Where things stand · December 23, 2026, 8:50 AM PT
 
-Live: v105 (neon cabin and side streets, shop fronts by day, V&V's hedge and lot). `claude/pursuit-one` holds all of it.
+Live: v106 (v105's neon cabin, side streets, shop fronts by day and V&V's hedge and lot, plus the door polish). `claude/pursuit-one` holds all of it.
 **Approved by the owner this morning:** the neon look; Luna, after realistic hands with gold and diamond rings; Chad's realistic
 hands and diamond watch (`claude/luna-2026-12-22`, in work). ChatGPT's stadium and sign (PR #63) are already in the game.
 **Waiting on the owner:** the loop track (`claude/pursuit-loop-2026-12-23`; reviewed and repaired in `claude/pursuit-loop-tmp`); whether Autopilot's points count toward the
 best score (they do now).
-**In work:** OC Halo, then OC Monarch (`claude/halo-2026-12-23`); door polish (`claude/doors-polish-2026-12-23`: the swap's background,
-the GT's door, the Rovente's chase camera, the door card); Disney Way and Chapman by day, V&V's dark pines
+**In work:** OC Halo, then OC Monarch (`claude/halo-2026-12-23`); Disney Way and Chapman by day, V&V's dark pines
 (`claude/better-clothes-2026-12-22`); the Ultra stutter in Pursuit (Pursuit chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
@@ -26,6 +25,10 @@ the GT's door, the Rovente's chase camera, the door card); Disney Way and Chapma
 Pursuit's loop track, joined with v105, not pushed, not live. What it is, the repair round and every result: PROGRESS, "The Golden Ribbon". Look at it with
 `node tests/pursuit-loop-shoot.mjs <folder> retro 390x844 night`; prove it with `node tests/pursuit-loop.mjs` (about 12 minutes). Its numbers are in `src/game/pursuit/loop/loop-table.ts`.
 Left: the owner's yes; the Ultra stutter's branch touches the same warm-up and rear view (join with care); a real iPhone (two tabs, the app hidden in the middle of a ride, the sound).
+
+## Murals by day, V&V's trunks and pines: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
+
+Code f9d383d59 on v104, joined with v105 and the door fix. Results: `PROJECT_OC_PROGRESS.md`. Disney Way is not drivable in the game.
 
 ## Neon pass 5: tested, ready to merge · December 23, 2026 · `claude/neon-pass5-2026-12-23`
 

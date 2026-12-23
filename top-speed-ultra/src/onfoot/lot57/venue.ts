@@ -591,7 +591,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
       paint.box(x - 0.01, 0.93, z, 0.64, 0.06, 0.62, c);
       paint.box(x + 0.31, 0.96, z, 0.05, 0.05, 0.5, 0x1a1a1a);
       steel.tube([x + 0.33, 0.86, z - 0.22], [x + 0.33, 0.86, z + 0.22], 0.018, 5, 0x1a1a1a);
-      for (const dz of [-0.22, 0.22]) rubber.tube([x + 0.28, 0.08, z + dz - 0.04], [x + 0.28, 0.08, z + dz + 0.04], 0.08, 10, 0x111111);
+      for (const dz of [-0.22, 0.22]) rubber.tube([x + 0.28, 0.08, z + dz - 0.04], [x + 0.28, 0.08, z + dz + 0.04], 0.08, 10, 0x111111), rubber.box(x + 0.28, 0.08, z + dz, 0.11, 0.11, 0.07, 0x111111);   // (and a hub: a tube is open at its ends)
       col.push(box(x, z, 0.66, 0.62, 0, 'bin'));
     }
   }
