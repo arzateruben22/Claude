@@ -1,5 +1,23 @@
 # Project OC: progress log
 
+## 2026-12-23, 3:10 AM PT: v102 live on both links: neon Anaheim
+
+Code 28e119085, game 7766c9e85 (main 1798024236-47c0, Vega & Vinnie's direct 1798024239-5976). Nine streets walled 4 to 12
+storeys with stacked signs, the wet mirror road, day and sunset, Retro's own version. The owner has been asked whether this
+is the look and has not answered; it went live under the standing go for updates that pass.
+
+- Tests on the release build: boot 27/27, venues 21/21, store + cops-robbers 36/36, pursuit 21/21, transitions PASS,
+  menu-layers all passed at 390x844 and 844x390, vv-title passed, both three-file pages open, ultra-ledger, tempesta-cases,
+  cases-13 and store:check pass. The neon chat's own results are at the end of this file.
+- Three checks failed on a first run (Store tile, Retro label, a venue name with a curly apostrophe): the run was given
+  dist/artifact.html, a page piece with no charset, so Chromium read it as windows-1252. All three pass on
+  dist/top-speed-ultra.html. **Run the regression on dist/top-speed-ultra.html, never on artifact.html.** The live pages
+  declare utf-8.
+- Looked at in the joined build, day and night on Ultra: Anaheim Blvd (two places), Disney Way, Chapman. Nothing broken.
+- Known failures, the same before: anaheim-street's wall-edge ratio, schefller-sign-read, anaheim-park's display gap.
+- Not run on this build: the full suite. **Speed on a real iPhone is unmeasured.**
+- Next (`claude/v103-try`): Autopilot and gems, sign accents. The gems' database step is renumbered 0012 (0009 is Ultra's).
+
 ## 2026-12-22, 11:13 PM PT: v101 live on both links
 
 Code dfedc7f73 (main 1798010021-a530, Vega & Vinnie's direct 1798010024-b375). The Schefller inside (lobby, lift, five
