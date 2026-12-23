@@ -13,13 +13,14 @@ export interface ServerSku {
   mode: 'payment' | 'subscription';
   interval?: 'month' | 'year';
   window?: { until: string };
-  serial?: boolean;                 // the webhook numbers each sale (migration 0002's assign_serial)
+  serial?: boolean;                 // each sale gets a number from the database (migration 0008's settle_purchase)
+  limit?: number;                   // how many are made, ever: a number is held before any payment page opens (cars.ts)
   custom_amount?: { minimum_cents: number; preset_cents: number; maximum_cents: number };
   grants: string[];
   founder_grants?: string[];         // granted too for a session created by FOUNDER_UNTIL (owner, 2026-12-15)
   available: boolean;
   listed?: boolean;                 // false: not in the store (the owner's trim, 2026-11-16): never sold, still restored
-  grants_ready: boolean;
+  grants_ready: boolean;            // everything it gives and shows is in the game (tools/store-sync-catalog.mjs)
   while_subscribed: string[];
 }
 export const SKUS: ServerSku[] = (catalogFile as { skus: ServerSku[] }).skus;

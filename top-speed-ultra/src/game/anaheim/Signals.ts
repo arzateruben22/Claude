@@ -1,3 +1,4 @@
+import { gridPanels, gridPanelMesh, onGrid, paintLimits } from './GridSigns';
 import { bannerPanels, paintBanners, type Banner } from './Banners';
 import { paintTaproom, taproomSigns } from './Lot57';
 import { cantinaSigns, CLAUDINA, courtGuideNames, paintCantina } from './Claudina';
@@ -14,7 +15,33 @@ const aspect=(phase:number)=>phase<14 ? 0 : phase<17 ? 1 : 2;
 export const lampPhase=(time:number)=>3*aspect(signalPhase(0,time))+aspect(signalPhase(Math.PI/2,time));
 export const canDrive = (h:number, time:number) => signalPhase(h,time) < 14;
 export const redSignal = (h:number, time:number) => aspect(signalPhase(h,time))===2;
-export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; }
+interface Mast { s:number; d:number }
+export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; mast:Mast }
+
+// Only site a signal when its approach streams in. The edge of an ordinary
+// lane does not include the flare, or a neighbouring carriageway at a skew
+// junction. Put the mast on the sidewalk, keeping the head over its lane.
+const masts=new WeakMap<Path,Mast>();
+function signalMast(graph:StreetGraph,road:Link,path:Path,back:boolean) {
+  const cached=masts.get(path);
+  if(cached) return cached;
+  let best=-Infinity, mast={s:path.len-11,d:path.edgeR+1.25};
+  // Prefer the normal right-hand curb. A divided crossing may occupy that
+  // corner: try the other sidewalk or a little closer to the stop line
+  // before reaching across a parallel road on a longer cantilever.
+  search: for(const limit of [1.5,12.5]) for(let left=11;left<=15.5;left+=.5) {
+    const s=path.len-left, edge=road.halfWidth(back ? left : s);
+    for(let extra=limit===1.5 ? 0 : 2;extra<=limit;extra+=.5) for(const side of [1,-1]) {
+      const d=side*(edge+.65+extra), pt=path.at(s,d);
+      let gap=Infinity;
+      for(const other of graph.near(pt.x,pt.z)) gap=Math.min(gap,other.gap(pt.x,pt.z,true));
+      if(gap>best) { best=gap; mast={s,d}; }
+      if(gap>.5) break search;
+    }
+  }
+  masts.set(path,mast);
+  return mast;
+}
 export function approaches(graph:StreetGraph, road:Link) {
   const approaches:Approach[] = [];
   if (road.departure || road.path().len < STOP + 7 || isVenueRoad(road.label)) return approaches;
@@ -25,12 +52,20 @@ export function approaches(graph:StreetGraph, road:Link) {
     // Keep neighbourhood streets (including the Via Aloha traffic circle)
     // unsignalised. A crossing with an arterial still gets the normal lights.
     const [local,end]=graph.data.residential;
-    if (joins.every(link=>link.id>=local && link.id<end)) continue;
+    const observed=graph.observedSignals.has(node);
+    if (!observed && joins.every(link=>link.id>=local && link.id<end)) continue;
     const p = road.path(back), h = p.heading(p.len);
     // Collinear splits and lane transitions aren't crossings. A pair of divided roads
     // can share four connectors. Only long approaches get a light, never the short links inside.
-    const cross = joins.find(other => other !== road && !isVenueRoad(other.label) &&
-      Math.abs(Math.sin(other.path().heading(other.from === node ? 0 : other.path().len) - h)) > 0.57);
+    // An OSM control point can confirm an oblique crossing. Preserve the
+    // established simulated signal rule where coverage is missing.
+    let cross:Link|undefined;
+    for(const other of joins){
+      if(other===road || isVenueRoad(other.label)) continue;
+      const angle=other.path().heading(other.from===node ? 0 : other.path().len)-h;
+      if(Math.abs(Math.sin(angle)) <= (observed ? 0.35 : 0.57)) continue;
+      if(!cross || (!cross.label && other.label)) cross=other;
+    }
     if (!cross) continue;
     // Align opposing movements to one axis, even on a diagonal. At a
     // skew T-junction two crossing roads can both look east-west in
@@ -45,9 +80,29 @@ export function approaches(graph:StreetGraph, road:Link) {
       if (alignment>0.9) { phaseHeading = angle; break; }
       if (alignment<0.57) { phaseHeading = angle+Math.PI/2; break; }
     }
-    approaches.push({path:p,cross:cross.label,phaseHeading,stopLeft:road.twoWay ? 0 : p.edgeL});
+    approaches.push({path:p,cross:cross.label,phaseHeading,stopLeft:road.twoWay ? 0 : p.edgeL,mast:signalMast(graph,road,p,back)});
   }
   return approaches;
+}
+
+// A long road can end a few metres short of a junction, in a stub the map cuts off it, and so has no light of its own
+// (Katella westbound at State College): traffic on it drove across your green. The phase it must keep there, opposite the
+// lit road it crosses; undefined where nothing lit is crossed.
+export function stubPhase(graph:StreetGraph, road:Link, path:Path) {
+  const node = path.id%2 === 0 ? road.from : road.to, joins = graph.nodes.get(node) ?? [];
+  if (road.departure || path.len < STOP+7 || joins.length !== 2) return;
+  const stub = joins[0] === road ? joins[1] : joins[0], on = stub.path(stub.from !== node), h = path.heading(path.len);
+  if (stub === road || on.len >= STOP+7 || (stub.from !== node && !stub.twoWay) || Math.cos(on.heading(0)-h) < 0.8) return;
+  const far = stub.from === node ? stub.to : stub.from;
+  for (const other of graph.nodes.get(far) ?? []) {
+    if (other === stub) continue;
+    // (the crossing road, or the stub of it between a divided road's two halves, which its own light stands before)
+    for (const link of other.path().len < STOP+7 ? [other,...graph.nodes.get(other.from === far ? other.to : other.from) ?? []] : [other]) for (const a of approaches(graph,link)) {
+      const end = a.path.id%2 === 0 ? link.from : link.to;
+      if (end !== far && end !== other.from && end !== other.to) continue;
+      if (Math.abs(Math.sin(a.path.heading(a.path.len)-h)) > 0.8) return a.phaseHeading+Math.PI/2;
+    }
+  }
 }
 
 // Offsets from the kerb. Keep all the parts on the same cross section, even on
@@ -56,18 +111,19 @@ const HEAD = -3.63, LEFT = -3.08, RIGHT = 0.48;
 const FRONT = [0,2,1,0,3,2]; // top left, bottom right, top right. Never mirror text behind a sign.
 
 export function junctionMesh(b:Batch,a:Approach) {
-  const p = a.path, h = p.heading(p.len-11);
+  const p = a.path, {s,d} = a.mast, h = p.heading(s);
   b.strip(p,p.len-STOP+0.35,p.len-STOP+0.72,a.stopLeft,p.edgeR,0.021,0xf4f1e6);
   for (let d=p.edgeL; d<p.edgeR-0.15; d+=0.96) {
     b.strip(p,p.len-16,p.len-13,d,Math.min(d+0.52,p.edgeR),0.022,0xf0efe7);
   }
-  const pole = p.at(p.len-11,p.edgeR+1.25), lens = p.at(p.len-11,p.edgeR+HEAD);
+  const pole = p.at(s,d), lens = p.at(s,p.edgeR+HEAD);
   b.box(pole.x,2.9,pole.z,0.21,6,0.21,h,0x777e80);
-  const arm = p.at(p.len-11,p.edgeR-1.5);
-  b.box(arm.x,5.8,arm.z,5.65,0.15,0.16,h,0x818b8c);
+  const lo=Math.min(d-.075,p.edgeR-4.325), hi=Math.max(d+.075,p.edgeR+RIGHT);
+  const arm = p.at(s,(lo+hi)/2);
+  b.box(arm.x,5.8,arm.z,hi-lo,0.15,0.16,h,0x818b8c);
   b.box(lens.x,5.1,lens.z,0.64,1.52,0.34,h,0x252c2f);
   if (a.cross) {
-    const l = p.at(p.len-11,p.edgeR+LEFT), r = p.at(p.len-11,p.edgeR+RIGHT);
+    const l = p.at(s,p.edgeR+LEFT), r = p.at(s,p.edgeR+RIGHT);
     b.quad(0x687674,l.x,5.79,l.z,r.x,5.79,r.z,r.x,5.01,r.z,l.x,5.01,l.z);
   }
 }
@@ -112,23 +168,26 @@ function signalFace(c:CanvasRenderingContext2D) {
   c.restore();
 }
 
-// Pack only actual junctions and ramp destinations. Use the final rows
-// for short captions, keeping long labels at full width and leaving the
-// venue artwork at y >= 880 untouched. No added texture or draw call.
+// Reserve full-width slots for the main streets, including each direction.
+// Pack the remaining captions longest first, using the densest rows last.
+// Limits and venue artwork keep their space below these 20 rows.
 export function streetSlots(graph:StreetGraph) {
   const names=new Set(graph.ramps.map(r=>r.label+'  ↑'));
   const [local,end]=graph.data.residential;
-  for (const joins of graph.nodes.values()) {
-    if (joins.length<3 || joins.every(r=>r.id>=local && r.id<end)) continue;
+  for (const [node,joins] of graph.nodes) {
+    if (joins.length<3 || (!graph.observedSignals.has(node) && joins.every(r=>r.id>=local && r.id<end))) continue;
     for (const road of joins) if (road.label && !isVenueRoad(road.label)) names.add(road.label);
   }
-  const sorted=[...names].sort((a,b)=>b.length-a.length);
-  const fullRows=Math.max(0,22-Math.ceil(Math.max(0,sorted.length-88)/2));
+  const main=graph.data.names.filter(onGrid);
+  for (const name of main) names.delete(name);
+  const labels=main.concat([...names].sort((a,b)=>b.length-a.length));
   const slots=new Map<string,{u:number;v:number;width:number}>();
-  for (const [i,name] of sorted.entries()) {
-    const small=i>=fullRows*4, col=small ? 6 : 4, j=small ? i-fullRows*4 : i;
-    const width=Math.floor(1024/col)/1024;
-    slots.set(name,{u:j%col*width,v:1-((small ? fullRows : 0)+Math.floor(j/col))*40/1024,width});
+  for (let row=0, i=0; i<labels.length; row++) {
+    const columns=i<main.length ? 4 : Math.max(4,Math.floor((labels.length-i)/(20-row)));
+    const width=Math.floor(1024/columns)/1024;
+    for (let j=0; j<columns && i<labels.length; j++) {
+      slots.set(labels[i++],{u:j*width,v:1-row*40/1024,width});
+    }
   }
   return slots;
 }
@@ -141,13 +200,15 @@ export class StreetLights {
   private readonly bulbs:THREE.InstancedMesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;
   private readonly signs: ReturnType<typeof streetSlots>;
   private readonly ramps:Link[];
+  private readonly grid=new Map<number,ReturnType<typeof gridPanels>>();
+  private readonly limits:ReturnType<typeof paintLimits>;
   private readonly atlas: THREE.CanvasTexture;
   private readonly matrix = new THREE.Matrix4();
   private readonly color = new THREE.Color();
   private readonly active:number[] = [];
   private lastPhase = -1;
 
-  constructor(graph:StreetGraph,night={value:0},day:{readonly value:number}={value:0}) {
+  constructor(private readonly graph:StreetGraph,night={value:0},day:{readonly value:number}={value:0}) {
     this.ramps=graph.ramps;
     this.signs=streetSlots(graph);
     // A single instanced face for the active lens and its soft night fringe.
@@ -178,6 +239,7 @@ export class StreetLights {
       label(c,shownRoad(name),0,0);
       c.restore();
     }
+    this.limits=paintLimits(c,graph.data.speedLimits);
     signalFace(c);
     paintCantina(c);
     paintTaproom(c);
@@ -199,9 +261,9 @@ export class StreetLights {
     this.lastPhase = -1;
     const pos:number[] = [], uv:number[] = [];
     for (const [id,group] of apps) for (const a of group) {
-      const p = a.path, s = p.len-11;
+      const p = a.path, s = a.mast.s;
       // Tile ownership must match StreetMesh.tile, independent of the mast span.
-      const anchor = p.at(s-0.24,p.edgeR-2.4);
+      const anchor = p.at(p.len-11.24,p.edgeR-2.4);
       if (key(anchor.x,anchor.z) !== id || this.active.length >= 128) continue;
       const lens = p.at(s,p.edgeR+HEAD), sn = Math.sin(lens.h), cs = Math.cos(lens.h);
       this.matrix.makeRotationY(lens.h+Math.PI);
@@ -237,6 +299,14 @@ export class StreetLights {
         pos.push(pt.x-0.14*Math.sin(centre.h),bottom ? 5.07 : 6.53,pt.z-0.14*Math.cos(centre.h));
         uv.push(u+(right ? width-0.001 : 0.001),v-(bottom ? 39 : 1)/1024);
       }
+    }
+    // Do no roadside placement on the freeway. Share already placed panels
+    // across overlapping windows and release them with the outgoing tile.
+    for (const id of this.grid.keys()) if (!apps.has(id)) this.grid.delete(id);
+    for (const id of apps.keys()) {
+      let row=this.grid.get(id);
+      if (!row) this.grid.set(id,row=gridPanels(this.graph,id));
+      gridPanelMesh(row,this.signs,this.limits,pos,uv);
     }
     for(const row of banners.values()) bannerPanels(row,pos,uv);
     courtGuideNames(apps,pos,uv);

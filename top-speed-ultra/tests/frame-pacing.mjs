@@ -131,7 +131,7 @@ async function measure({scene,quality,seconds}) {
         g.placeCar(path,path.len*.2,1,speed);
         g.traffic.fill(g.view());g.autoCruise=speed;g.autoDrive=true;
         if(pursuit){
-          g.pur.heat=5;g.pur.t=120;g.copTune();
+          g.chase.setHeat(5);g.pur.heat=5;g.pur.t=120;g.copTune();
           for(let i=0;i<48 && g.traffic.cops.length<5;i++)g.traffic.spawnCop(g.view(),35+4*i,i%path.lanes);
           check(g.traffic.cops.length===5,'could not spawn all units');
         }
@@ -225,7 +225,7 @@ async function measure({scene,quality,seconds}) {
     if(!foot&&!loop){
       check(!g.over && !g.inAttract,'run ended early');
       check(scene==='menu'||(maxTraffic>0 && moved>0),'no movement or traffic');
-      if(pursuit)check(g.pur.heat===5 && maxUnits===5,'insufficient heat');
+      if(pursuit)check(g.pur.heat===5 && maxUnits>=5,'insufficient heat');
       if(cruise)check(maxSpeed>=150,'never reached 150 mph');
     }
     if(loop)check(walked>.01 && reached,'no walk or return');

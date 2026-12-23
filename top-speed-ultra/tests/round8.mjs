@@ -10,8 +10,21 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+// Use an explicit manifest so removing a test fails the group. The route
+// sweep also has a full-game camera mode, invoked separately after a build.
 const suites = {
+  'anaheim-cpu': [
+    'activities','alignment','art','buses','canopy','coast','depth','driveways','entrances-data',
+    'evening','footprints','forecourts','furniture','gantries','graph','grid-drive','grid-junctions',
+    'grid-lanes','grid-lengths','grid-limits','grid-pockets','grid-signs','lamplight','lot-arrival',
+    'navigation','neon2','network','probe','resort','routes','rows','shoulders','side-streets','tapers',
+    'turnarounds','world',
+  ].map(id=>'anaheim-'+id),
+  'house': ['house','house-ui','house-walk','onfoot-circle','house-journey'],
+
+  'online-free-drive': ['online-client','online-server','online-roads','online-migrations','online-worker','online-directory','online-capacity','online-cars','online-clients','online-drive-pages'],
   'ultra-rewards': ['ultra-ledger','ultra-events','ultra-rarity','ultra-sim','ultra-preview','ultra-finish','ultra-storeflow','ultra-rewards'],
+  'venue-phone': ['venue-resolution','vv-court-geometry','venue-step-memory'],
   'ultra-wardrobe': ['wardrobe','wardrobe-menu','wardrobe-wallet','wardrobe-stage'],
   'ultra-garage': ['ultra-garage','crew-arrival','ultra-garage-render','ultra-garage-frames'],
   'ultra-cloud': ['apple-iap','cloud-client','cloud-delete','cloud-save','cloud-metrics','ultra-accounts','cloud-panel'],
@@ -30,6 +43,9 @@ export async function round8({ root, game, only, group, check }) {
       for (const id of ids) await check(script(id), () => {
         if (!has(script(id))) throw Error('Missing ' + script(id) + ' from ' + name);
         const args = [script(id)];
+        if (id === 'anaheim-grid-drive') args.push('--cpu','--all-lanes');
+        if (id === 'anaheim-activities') args.unshift('--experimental-transform-types');
+        if (id === 'venue-step-memory') args.push('--roundtrip','--matrix');
         if (id === 'wardrobe-wallet') {
           const wallet = resolve(root, process.env.ULTRA_REWARDS_SRC || 'src/ultra');
           if (!existsSync(resolve(wallet,'wallet.ts')))
@@ -37,7 +53,7 @@ export async function round8({ root, game, only, group, check }) {
           args.push(wallet);
         }
         if (id === 'ultra-rewards' && has(script('wardrobe')) && has(script('ultra-garage'))) args.push('--integrated');
-        if (['cloud-metrics','ultra-accounts','showcase-api'].includes(id)) {
+        if (['cloud-metrics','ultra-accounts','showcase-api','online-migrations'].includes(id)) {
           const db = (id === 'showcase-api' && process.env.R8_DB) || 'tests/out/r8-db';
           const pglite = () => has(resolve(root, db, 'node_modules/@electric-sql/pglite/dist/index.js'));
           // A clean checkout installs the pinned fixture once (npm's registry; tests/out is ignored), so npm test

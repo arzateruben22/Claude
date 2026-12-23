@@ -4,7 +4,9 @@ import {AgeGate} from '../ui/Store';
 import {IOS_APP} from '../platform';
 import {ageState,validEmail} from '../store/account';
 import {onStoreChange} from '../store/bus';
-import {CLUB_LINKS} from '../store/iap';
+import {CLUB_LINKS,carWaiting} from '../store/iap';
+import {has} from '../store/entitlements';
+import {deletingLoses} from '../store/hypercar';
 import {authority} from './authority';
 import {accountId,cloudEnabled} from './cloudAuth';
 import {previousSave,queueRestore,type Snapshot} from './cloudSave';
@@ -106,6 +108,7 @@ export function CloudAccount(){
             {confirm==='delete'?<>
               <h3>Delete your cloud account?</h3>
               <p>This permanently removes your cloud save, wallet, purchases in the sandbox and analytics. Your offline progress stays here. Apple may ask you to confirm your identity.</p>
+              {deletingLoses({plaque:has('plaque-founder-edition'),waiting:carWaiting(id)}).map(t=><p key={t} data-delete-founder role="alert"><b>{t}</b></p>)}
               <p>Deleting the account won’t cancel Apple subscriptions. Manage them separately to stop renewals.</p>
               <a href={CLUB_LINKS.manage}>Manage Apple subscriptions</a>
               <button className="oc-primary" onClick={()=>setConfirm('')}>Keep my account</button>

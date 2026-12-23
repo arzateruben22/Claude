@@ -261,7 +261,7 @@ export interface NeonSign {
 // height (m; 6 when not given): a streak fades out when its source has risen above the top of the view.
 // pool (neon pass 2): a round pool of the colour on the ground, this many metres across, instead of a streak.
 export interface Glint { x:number; z:number; colour:number; width:number; reach:number; y?:number; pool?:number }
-export const SIGN_CAP = 1600, STREAK_CAP = 1024;
+export const SIGN_CAP = 1600, STREAK_CAP = 1152;   // (1,033 in the busiest window with the ten long streets, 2026-12-22)
 // (repair, 2026-12-21) No business's name twice within 150 m. A tile's signs are walked in order: a name sign (a
 // fascia of the businesses' block or the new block, or a holographic panel) that has its own name already standing
 // within 150 m of it takes the next name of its block that does not. A pylon's name and its own panel stand together

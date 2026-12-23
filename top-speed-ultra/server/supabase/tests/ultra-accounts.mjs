@@ -30,7 +30,7 @@ const failures=[];
 before(async()=>{
   const sql=path=>readFileSync(new URL(path,import.meta.url),'utf8');
   await db.exec(sql('stub-supabase.sql'));
-  for(const file of ['0001_oc_ultra_store','0002_founder_serials','0003_ultra_accounts']){
+  for(const file of ['0001_oc_ultra_store','0002_founder_serials','0003_ultra_accounts','0006_tempesta_legacy']){
     const migration=sql('../migrations/'+file+'.sql');
     await db.exec(migration);
     await db.exec(migration);
@@ -56,9 +56,9 @@ before(async()=>{
     const table=pathname.split('/').pop();
     try{
       if(init.method==='GET'){
-        assert.ok(['ultra_wallets','ultra_policy','ultra_saves'].includes(table));
+        assert.ok(['ultra_wallets','ultra_policy','ultra_saves','ultra_tempesta_legacy'].includes(table));
         const fields=searchParams.get('select');
-        assert.ok(['state','age_band,country,disabled','revision,data'].includes(fields));
+        assert.ok(['state','age_band,country,disabled','revision,data','user_id'].includes(fields));
         return reply(await query('select '+fields+' from public.'+table+' where user_id=$1',
           [searchParams.get('user_id').slice(3)]));
       }

@@ -324,7 +324,10 @@ const CUT = /* glsl */ `
   }
 `;
 const LEAVES = /* glsl */ `
-  float tHue = vLeaf.x, light = vTree.w;
+  // A leaf card smaller than a pixel can be shaded outside its own triangle, where these run past their ends (and the
+  // power below then has no answer): held to their range, so no far leaf turns into a glowing square under Ultra's bloom.
+  float tHue = vLeaf.x, light = clamp(vTree.w, 0., 1.), leafUp = clamp(vTreeN.y, -1., 1.);
+  vec3 tint = clamp(vTint, 0., 2.), lamp = clamp(vLamp, 0., 1.);
   vec3 kSpill = vec3(0.);
   if (vTree.z > 0.5) {
     vec3 deep = tHue < 0.5 ? vec3(0.018, 0.050, 0.012) : tHue < 1.5 ? vec3(0.014, 0.046, 0.020) : vec3(0.030, 0.052, 0.010);
@@ -336,14 +339,14 @@ const LEAVES = /* glsl */ `
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.35, 1.18, 0.7), smoothstep(0.62, 1., tone) * 0.5);
     diffuseColor.rgb *= 1. - 0.18 * urbanRain;
     // by day the ground's light comes back up into the shaded side
-    kSpill = diffuseColor.rgb * vec3(0.17, 0.19, 0.12) * (0.75 - 0.45 * vTreeN.y) * (1. - urbanNight);
+    kSpill = diffuseColor.rgb * vec3(0.17, 0.19, 0.12) * (0.75 - 0.45 * leafUp) * (1. - urbanNight);
     if (urbanNight > 0.01) {
       // after dark: the leaf's own green, sunk to a blue-green by the night's sky, black in the crown's heart; the lamp
       // warms the side toward it, and a sign's colour takes the place of the green only on the leaves that face it
-      vec3 leafC = diffuseColor.rgb, sky = mix(vec3(0.025, 0.042, 0.06), vec3(0.24, 0.34, 0.46), pow(vTreeN.y * 0.5 + 0.5, 1.7));
-      float face = (0.10 + 0.90 * leafT) * light * (0.35 + 0.65 * light), t = max(vTint.r, max(vTint.g, vTint.b));
-      vec3 lit = leafC * (sky * 1.6 + vLamp * 4.2 * face) + vLamp * 0.034 * face;
-      lit = mix(lit, lit * 0.45, clamp(t * 2.2, 0., 1.)) + vTint * face * (0.17 + 0.70 * leafT * leafT);
+      vec3 leafC = diffuseColor.rgb, sky = mix(vec3(0.025, 0.042, 0.06), vec3(0.24, 0.34, 0.46), pow(leafUp * 0.5 + 0.5, 1.7));
+      float face = (0.10 + 0.90 * leafT) * light * (0.35 + 0.65 * light), t = max(tint.r, max(tint.g, tint.b));
+      vec3 lit = leafC * (sky * 1.6 + lamp * 4.2 * face) + lamp * 0.034 * face;
+      lit = mix(lit, lit * 0.45, clamp(t * 2.2, 0., 1.)) + tint * face * (0.17 + 0.70 * leafT * leafT);
       if (urbanRetro > 0.5) { float l = max(max(lit.r, lit.g), max(lit.b, 1e-4)), q = (floor(l * 26. + 0.6)) / 26.; lit *= clamp(q / l, 0.55, 1.6); }
       kSpill += lit * urbanNight;
     }
@@ -353,7 +356,7 @@ const LEAVES = /* glsl */ `
     float b = mix(ridge, fine, 0.35);
     if (urbanRetro > 0.5) b = floor(b * 3.) / 2.4;
     diffuseColor.rgb = mix(vec3(0.050, 0.036, 0.026), vec3(0.235, 0.180, 0.130), b) * light * (1. - 0.3 * urbanRain);
-    kSpill = diffuseColor.rgb * vec3(0.12, 0.11, 0.09) * (1. - urbanNight) + (diffuseColor.rgb * vec3(0.17, 0.20, 0.26) + (diffuseColor.rgb + 0.01) * vLamp * 1.8 + (diffuseColor.rgb * 0.8 + 0.045) * vTint * 1.5) * urbanNight;
+    kSpill = diffuseColor.rgb * vec3(0.12, 0.11, 0.09) * (1. - urbanNight) + (diffuseColor.rgb * vec3(0.17, 0.20, 0.26) + (diffuseColor.rgb + 0.01) * lamp * 1.8 + (diffuseColor.rgb * 0.8 + 0.045) * tint * 1.5) * urbanNight;
   }
 `;
 export interface TreeUniforms { night:{value:number}; look:CityLook }
@@ -383,7 +386,7 @@ function hook(sh:THREE.WebGLProgramParametersWithUniforms, u:TreeUniforms, eye:{
     // sunlight through the leaves: the side away from the sun glows a yellow-green where the crown is thin
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
-        if (vTree.z > 0.5) reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.15, 1.25, 0.55) * directionalLights[0].color * (0.09 * vTree.w * (1. - urbanNight)) * clamp(0.6 - dot(normal, directionalLights[0].direction), 0., 1.);
+        if (vTree.z > 0.5) reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.15, 1.25, 0.55) * directionalLights[0].color * (0.09 * light * (1. - urbanNight)) * clamp(0.6 - dot(normal, directionalLights[0].direction), 0., 1.);
       #endif`)
     .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = leafA;');
 }

@@ -11,6 +11,8 @@ import { STEP } from './world/Path';
 import type { Quality, TimeOfDay } from './settings';
 import { BAR_NAME, barName } from '../onfoot/venues/sportsbar/brand';
 import { LOT57_NAME } from './venue-names';
+import { HOUSE_NAME as STUDIO_NAME } from '../onfoot/venues/house/def';
+export { STUDIO_NAME };
 
 export type VenueId = 'lot57' | 'stoppage';
 export interface VenueExit {
@@ -38,6 +40,9 @@ export const VENUES: Venue[] = [
   // (the I-5 South exit's route runs a few metres of Manchester Avenue, then east on Katella: the street it's named for)
   { id: 'stoppage', name: BAR_NAME, exits: [exitOf(pick(barLink, 124)), exitOf(pick(barLink, 791), 'Katella Ave')] },
 ];
+// The studio shares the taproom's freeway exits and its walking district.
+// Keep VENUES and the ramp lookup unique. The destination diverges on the streets.
+export const STUDIO: Venue = { id: 'lot57', name: STUDIO_NAME, exits: VENUES[0].exits };
 /** Prefer the closest usable approach in the current direction. A trip on the
  * opposite carriageway should not send the player around to the default exit.
  * Include the final ramp in the itinerary, even after an intermediate fork. */
@@ -58,7 +63,7 @@ export function venueRoute(net:Network, path:Path, s:number, venue:Venue) {
 
 /** a venue by its name; the bar's old name (Stoppage Time) or its name with a plain apostrophe, from an old save or
  *  link, maps to the bar (the id stays 'stoppage') */
-export const venueByName = (name: string | null) => (name === null ? null : VENUES.find((v) => v.name === barName(name)) ?? null);
+export const venueByName = (name: string | null) => (name === null ? null : name === STUDIO_NAME ? STUDIO : VENUES.find((v) => v.name === barName(name)) ?? null);
 
 /** one of a venue's ramps: how far along it the street is (Infinity: the street is on the next ramp of the exit) */
 export interface VenueRamp { venue: Venue; exit: VenueExit; path: Path; sTerm: number }

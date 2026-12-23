@@ -1,9 +1,18 @@
 import { RedFormat } from 'three';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import type { WebGLRenderer } from 'three';
 import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import type { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+
+// Resolve after tone mapping, reusing the composer's existing ping-pong buffers.
+export function venueFXAA() {
+  const pass = new ShaderPass(FXAAShader);
+  pass.setSize = (w, h) => pass.uniforms.resolution.value.set(1 / w, 1 / h);
+  return pass;
+}
 
 // Three r160's first blur reads bright into horizontal[0]. From then on it
 // reads horizontal[0] into vertical[0]. Bright is dead at that point, so
@@ -49,4 +58,15 @@ export function releaseVenueComposer(composer: EffectComposer, ao: GTAOPass | nu
   ao?.blendMaterial.dispose();
   bloom?.materialHighPassFilter.dispose();
   composer.dispose();
+}
+
+// Only the indirect-light field can be sub-sampled. Keep the HUD, primary
+// render, grade, text and bloom at the requested drawing-buffer resolution.
+// GTAO's blend shader samples by UV, so this also works on rotation.
+export function phoneOcclusion(pass: GTAOPass) {
+  const resize = pass.setSize.bind(pass);
+  pass.setSize = (width, height) => {
+    const k = Math.min(1, Math.sqrt(385000 / Math.max(1, width * height)));
+    resize(Math.max(1, Math.round(width * k)), Math.max(1, Math.round(height * k)));
+  };
 }

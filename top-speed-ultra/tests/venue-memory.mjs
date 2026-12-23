@@ -1,0 +1,26 @@
+// Memory over venue trips (2026-12-22): park, Get out, Drive, five times over, reading the JS heap after full collections.
+// The first trip loads things every later one shares, so growth counts from the end of trip 1: at most 3 MB a trip.
+//   node tests/venue-memory.mjs dist/top-speed-ultra.html lot57|stoppage [trips] [folder for heap snapshots]
+//   Q=low|high|ultra  STYLE=retro|standard
+import { chromium } from 'playwright'; import { pathToFileURL } from 'node:url'; import { createWriteStream } from 'node:fs';
+const [file, id = 'lot57', n = 5, dir] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })).newPage(); p.setDefaultTimeout(300000); p.on('pageerror', (e) => console.log('ERR', String(e)));
+await p.addInitScript(([q, st]) => localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: q, style: st, qualityChosen: true, adaptive: false, density: 'light', time: 'sunset', weather: 'clear', start: 'I-405 North' })), [process.env.Q ?? 'low', process.env.STYLE ?? 'retro']);
+await p.goto(pathToFileURL(file).href); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
+const cdp = await p.context().newCDPSession(p); await cdp.send('HeapProfiler.enable');
+const mb = [], ext = [], errs = []; p.on('pageerror', (e) => errs.push(String(e)));
+const read = async () => { await p.waitForTimeout(1500); for (let i = 0; i < 3; i++) await cdp.send('HeapProfiler.collectGarbage'); const h = await cdp.send('Runtime.getHeapUsage'), d = await cdp.send('Memory.getDOMCounters'); mb.push(h.usedSize / 1048576); ext.push((h.backingStorageSize ?? 0) / 1048576); return `${(h.usedSize / 1048576).toFixed(1)} MB  ext ${((h.backingStorageSize ?? 0) / 1048576).toFixed(1)}  embed ${((h.embedderHeapUsedSize ?? 0) / 1048576).toFixed(1)}  nodes ${d.nodes} listeners ${d.jsEventListeners} docs ${d.documents}`; };
+const snap = async (name) => { const f = createWriteStream(`${dir}/${name}.heapsnapshot`); const h = (e) => f.write(e.chunk); cdp.on('HeapProfiler.addHeapSnapshotChunk', h); await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false }); cdp.off('HeapProfiler.addHeapSnapshotChunk', h); await new Promise((r) => f.end(r)); };
+await p.evaluate(async () => { const g = window.__game; await g.start('free', 'Anaheim: ' + g.venues[0], null, { explicitStart: true }); }); await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
+console.log('start', await read());
+for (let i = 1; i <= +n; i++) {
+  const t0 = Date.now(), v = id === 'both' ? (i % 2 ? 'lot57' : 'stoppage') : id;
+  const arr = await p.evaluate((id) => { const g = window.__game; if (!g.progress.hasAccess('stoppage')) g.progress.s.access.push('stoppage'); g.placeCar(g.city.graph.links[id === 'lot57' ? 880 : 745].path(), id === 'lot57' ? 58 : 152, 1, 0); g.stream(300); return g.arriveVenue(); }, v); if (!arr) throw Error('no park');
+  const ok = await p.evaluate(() => window.__game.getOut()); await p.waitForFunction(() => window.__onfoot?.ready, null, { polling: 300 }); await p.waitForTimeout(800);
+  const back = await p.evaluate(() => window.__game.drive()); await p.waitForFunction(() => !document.getElementById('onfoot-host'), null, { polling: 200 }); await p.waitForTimeout(2500);
+  console.log(`trip ${i} ${v}`, ok, back, await read(), `${((Date.now() - t0) / 1000).toFixed(0)} s`); if (dir && (i === 2 || i === +n)) await snap('t' + i);
+}
+await b.close();
+const grew = (a) => (a.at(-1) - a[1]) / (a.length - 2), ok = grew(mb) <= 3 && grew(ext) <= 3 && !errs.length && mb.length === +n + 1;
+console.log(`${ok ? 'PASS' : 'FAIL'}  ${id}: ${grew(mb).toFixed(2)} MB of heap and ${grew(ext).toFixed(2)} MB of buffers a trip after the first, ${errs.length} page errors`); process.exit(ok ? 0 : 1);

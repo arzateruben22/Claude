@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="og-orange-crate-shelf-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F5A04A"/></linearGradient>
+<g id="og-orange-crate-shelf-o"><circle r="10" fill="#F26A12"/><path d="M8 3a10 10 0 0 1-13 6a10 10 0 0 0 13-6z" fill="#CC4F0B" stroke="none"/><circle cx="-3.5" cy="-3.5" r="2.5" fill="#FFB36B" stroke="none"/></g>
+<g id="og-orange-crate-shelf-c"><rect width="124" height="56" fill="#B9703A"/><rect x="7" y="6" width="110" height="44" fill="#7F4622"/><path d="M8 20h108M8 34h108" stroke="#5A2E14" stroke-width="1.5"/><path d="M8 9h108" stroke="#5A2E14" stroke-opacity=".5" stroke-width="5"/><rect x="59" y="6" width="6" height="44" fill="#B9703A"/><path d="M2 52V3h120" fill="none" stroke="#DE9A5C" stroke-width="2"/><path d="M119 4v49H6" fill="none" stroke="#8E5027" stroke-width="3"/></g></defs>
+<rect width="240" height="240" fill="url(#og-orange-crate-shelf-bg)"/>
+<rect y="172" width="240" height="68" fill="#5A2E14" opacity=".12"/>
+<path d="M0 172.5h240" stroke="#FFF4DC" stroke-opacity=".5"/>
+<ellipse cx="120" cy="190" rx="72" ry="9" fill="#5A2E14" opacity=".35"/>
+<g stroke="#5A2E14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<use href="#og-orange-crate-shelf-c" x="58" y="132"/>
+<use href="#og-orange-crate-shelf-c" x="58" y="76"/>
+<path d="M76 106h28l-3 20H79z" fill="#C8643A"/>
+<path d="M75 102h30v6H75z" fill="#E07A4A"/>
+<path d="M90 103c-2-14-14-22-24-46c14 6 22 20 24 30c0-14 2-28 8-40c4 14 0 30-4 44c4-10 12-16 22-18c-6 12-14 20-22 30z" fill="#2F7A3E"/>
+<path d="M88 98c-4-10-10-18-16-30M94 96c0-12 1-22 4-34" fill="none" stroke="#4E9A50" stroke-width="2"/>
+<use href="#og-orange-crate-shelf-o" x="139" y="116"/>
+<use href="#og-orange-crate-shelf-o" x="160" y="116"/>
+<use href="#og-orange-crate-shelf-o" x="149.5" y="98"/>
+<path d="M150 88q4-6 10-6q-2 6-10 6z" fill="#2F7A3E"/>
+<use href="#og-orange-crate-shelf-o" x="80" y="172"/>
+<use href="#og-orange-crate-shelf-o" x="102" y="172"/>
+<use href="#og-orange-crate-shelf-o" x="91" y="154"/>
+<rect x="128" y="168" width="42" height="12" rx="2" fill="#2F7A3E"/>
+<rect x="132" y="157" width="36" height="11" rx="2" fill="#F3E6C8"/>
+<path d="M131 174h38M136 162h28" stroke-width="1.5"/>
+<use href="#og-orange-crate-shelf-o" x="150" y="145"/>
+</g>
+</svg>

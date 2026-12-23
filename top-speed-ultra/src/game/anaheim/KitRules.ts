@@ -13,6 +13,7 @@ import { crownOf, signIndex, TREE_STRIDE, treeLampCode, treeSignCode } from './T
 import { venueNear } from './TowerPlan';
 import { isVenueRoad } from '../venue-names';
 import { drivewayAt } from './Forecourts';
+import { outerRows } from './OuterRows';
 import { outlineOf } from './Footprints';
 import { artOf, type NeonSign } from './Neon';
 import { mix } from './Cyber';
@@ -68,10 +69,11 @@ export interface Face {
 const P = { x: 0, z: 0 };
 export function at(f:Face, u:number, out:number) { P.x = f.cx + f.nz * u + f.nx * out; P.z = f.cz - f.nx * u + f.nz * out; return P; }
 /** a piece on the face: u along it, y its foot, out its back's distance from the wall, w h d its size */
-export function piece(b:Batch, g:StreetGraph, f:Face, ring:number, u:number, y:number, out:number, w:number, h:number, d:number,
+export function piece(b:Batch, g:StreetGraph | null, f:Face, ring:number, u:number, y:number, out:number, w:number, h:number, d:number,
                colour:number, kind:number, emit = 0, rim = 0) {
   // anything low that would come within 0.5 m of a paved width is not placed (the wall's own face is the limit)
-  if (y < HIGH) {
+  // (g null: the whole face is known to stand clear of every road and venue: Frontage's walls)
+  if (g && y < HIGH) {
     // (review repair: all four corners, the wall side too: a side wall can stand within a paved width's reach)
     for (const s of [-1, 1]) for (const o of [out, out + d]) {
       const p = at(f, u + s * w / 2, o);
@@ -79,14 +81,14 @@ export function piece(b:Batch, g:StreetGraph, f:Face, ring:number, u:number, y:n
     }
   }
   const c = at(f, u, out + d / 2);
-  if (venueNear(c.x, c.z, 1)) return false;
+  if (g && venueNear(c.x, c.z, 1)) return false;
   b.kit.put(F_BLOCK, ring, c.x, y + h / 2, c.z, w, h, d, Math.atan2(f.nx, f.nz), colour, kind, emit, f.seed + Math.round(u * 7), rim);
   return true;
 }
 /** whether a sign standing straight out from the wall at u, reaching `out`, keeps 0.5 m off every paved width (its
  * tip, both sides of its `w`-wide edge) */
-function clearOut(g:StreetGraph, f:Face, u:number, out:number, w:number) {
-  for (const s of [-1, 1]) { const p = at(f, u + s * w, out); if (pavedGap(g, p.x, p.z) < CLEAR) return false; }
+export function clearOut(g:StreetGraph | null, f:Face, u:number, out:number, w:number) {
+  if (g) for (const s of [-1, 1]) { const p = at(f, u + s * w, out); if (pavedGap(g, p.x, p.z) < CLEAR) return false; }
   return true;
 }
 /** the setback: how far the face stands from the nearest paved width, measured straight out from u */
@@ -311,6 +313,7 @@ function tileCtx(g:StreetGraph, id:number):Ctx {
       if (X / 10 < i * TILE - rr || X / 10 > (i + 1) * TILE + rr || Z / 10 < j * TILE - rr || Z / 10 > (j + 1) * TILE + rr) continue;
       lots.push({ x: X / 10, z: Z / 10, c: Math.cos(an), s: Math.sin(an), hw: W / 20, hd: D / 20, r: Math.hypot(W, D) / 20, o: outlineOf(l) });
     }
+    for (const row of outerRows(g, i + a + 1000 * (j + b))) lots.push(row);
     const pts = FIX[i + a + 1000 * (j + b)];
     if (pts) for (let n = 0; n < pts.length; n += 4) fix.push(pts[n + 1] / 10, pts[n + 2] / 10, pts[n] === 0 ? 2.6 : 1.1);
   }

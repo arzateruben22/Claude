@@ -1,6 +1,7 @@
 import { ROOMS_GLSL } from './Rooms';
 import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
 import { drawReturn } from './Turnaround';
+import { laneGuides, medianHatch, medianLine } from './LaneGuides';
 import { isVenueRoad } from '../venue-names';
 import { courtGuidePosts } from './Claudina';
 import { furniture } from './Furniture';
@@ -11,9 +12,9 @@ import { CITY_SKYLINE } from './Skyline';
 import { blocks, rampGarden, streetside } from './Blocks';
 import { ballpark } from './Ballpark';
 import { bigR } from './RSign';
-import { Path, LANE_W } from '../world/Path';
+import { Path } from '../world/Path';
 import { clamp } from '../util';
-import { approaches, junctionMesh, type Approach } from './Signals';
+import { approaches, junctionMesh, STOP, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
 import { shoulderRow } from './RampShoulder';
 import type { NeonSign, Glint } from './Neon';
@@ -29,6 +30,10 @@ import { plantTrees, streetLife } from './KitRules';
 /** Batch.code(1, SOFT + 1024 * strength): a face lit softly in its own colour after dark (a lamp in a painted recess),
  *  plain paint by day. Strength 0..2; a neon tube is far brighter (the shader's code branch). */
 export const SOFT = 2048;
+/** Batch.code(1, INSIDE + 1024 * strength): a sign face or letter lit from inside: by day as bright on its shaded
+ *  side as paint in the sun (The Schefller's corner sign, read from both ways along the street); after dark a tube
+ *  at that strength (1 a letter, about 0.3 the board behind it, so the letters stand off it). */
+export const INSIDE = 8192;
 export class Batch {
   fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
   private pos: number[] = [];
@@ -249,8 +254,8 @@ export class Batch {
       this.rgb[j]*=scale; this.rgb[j+1]*=scale; this.rgb[j+2]*=1+0.78*(scale-1);
     }
   }
-  strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number, blend?:Link) {
-    const A = p.at(a,l), B = p.at(a,r), C = p.at(b,r), D = p.at(b,l);
+  strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number, blend?:Link, l0=l, r0=r) {
+    const A = p.at(a,l0), B = p.at(a,r0), C = p.at(b,r), D = p.at(b,l);
     this.quad(color,A.x,y,A.z,D.x,y,D.z,C.x,y,C.z,B.x,y,B.z);
     if (blend) this.shade(this.grade(blend,a),this.grade(blend,b));
     // Signed station in eighths of a metre. For a walk, the second value
@@ -258,27 +263,31 @@ export class Batch {
     if(y===-0.05 || y===0 || y===0.006) {
       const walk=y<0, scale=walk ? -8 : 8;
       for(let i=0;i<4;i++) {
-        const j=this.paving.length-8+i*2, d=i<2 ? l : r;
+        const j=this.paving.length-8+i*2, d=i===0 ? l0 : i===3 ? r0 : i===1 ? l : r;
         this.paving[j]=Math.round((1+(i===0||i===3 ? a : b))*scale);
-        this.paving[j+1]=Math.round(1024*(walk ? d/Math.max(Math.abs(l),Math.abs(r)) : (d-p.edgeL)/LANE_W));
+        const outer=i===0 || i===3 ? Math.max(Math.abs(l0),Math.abs(r0)) : Math.max(Math.abs(l),Math.abs(r));
+        this.paving[j+1]=Math.round(1024*(walk ? d/outer : (d-p.edgeL)/p.laneWidth));
       }
       // (by day: the pavement's half width; the lanes and the margin outside them, in eighths of a metre)
-      const w=Math.max(Math.abs(l),Math.abs(r));
-      this.skins.fill(walk ? Math.min(255,Math.round((w-2.8)*8)) : Math.min(7,p.lanes)*32+clamp(Math.round((w+p.edgeL)*8),0,31),this.skins.length-4);
+      this.skins.fill(this.width(p,walk,Math.max(Math.abs(l),Math.abs(r))),this.skins.length-4);
+      if (l0!==l || r0!==r) for (const i of [4,1]) this.skins[this.skins.length-i]=this.width(p,walk,Math.max(Math.abs(l0),Math.abs(r0)));
     }
+  }
+  private width(p:Path, walk:boolean, w:number) {
+    return walk ? Math.min(255,Math.round((w-2.8)*8)) : Math.min(7,p.lanes)*32+clamp(Math.round((w+p.edgeL)*8),0,31);
   }
   // (Ultra leap 4) a strip that carries straight on from the last one of its line shares that one's far corners: the
   // same picture from half the corners, which pays for the day's planting. `last` is the line's far corner, -1 at a break.
-  private run(last:number, p:Path, a:number, b:number, l:number, r:number, y:number, color:number) {
-    if (last<0) { this.strip(p,a,b,l,r,y,color); return this.light.length-3; }
+  private run(last:number, p:Path, a:number, b:number, l:number, r:number, y:number, color:number, l0=l, r0=r) {
+    if (last<0) { this.strip(p,a,b,l,r,y,color,undefined,l0,r0); return this.light.length-3; }
     const D=p.at(b,l), C=p.at(b,r), walk=y<0, n=this.light.length, w=Math.max(Math.abs(l),Math.abs(r));
     this.indices.push(last,n,n+1,last,n+1,last+1);
     this.face(color,[D.x,y,D.z,C.x,y,C.z]);
     for (let i=0;i<2;i++) {
       const d=i ? r : l;
       this.paving[2*(n+i)]=Math.round((1+b)*(walk ? -8 : 8));
-      this.paving[2*(n+i)+1]=Math.round(1024*(walk ? d/w : (d-p.edgeL)/LANE_W));
-      this.skins[n+i]=this.skins[last];
+      this.paving[2*(n+i)+1]=Math.round(1024*(walk ? d/w : (d-p.edgeL)/p.laneWidth));
+      this.skins[n+i]=this.width(p,walk,w);
     }
     return n;
   }
@@ -328,27 +337,36 @@ export class Batch {
   }
   // End the stripes where two road surfaces overlap. Check the midpoint
   // too: an entire narrow ramp can be inside one 8 m street segment.
-  private paint(p:Path,a:number,b:number,line:number,half:number,color:number,others:Link[]) {
+  private paint(p:Path,a:number,b:number,line:number,half:number,color:number,others:Link[],tail=line) {
+    const firstStation=a, slope=tail===line ? 0 : (tail-line)/(b-a);
+    const offset=(s:number)=>line+(s-firstStation)*slope;
     for (const other of others) {
       const q=other.path(), margin=other.width+8;
-      const mid=p.at((a+b)/2,line);
+      const mid=p.at((a+b)/2,offset((a+b)/2));
       if (mid.x<q.minX-margin || mid.x>q.maxX+margin || mid.z<q.minZ-margin || mid.z>q.maxZ+margin) continue;
-      const gap=(s:number)=>{
-        const pt=p.at(s,line);
+      // At a shallow merge (Chapman to CA-22 West) keep the whole taper
+      // clear of the ramp, including the line of travel at either end.
+      const clearance=(s:number,d:number)=>{
+        const pt=p.at(s,d);
         return other.gap(pt.x,pt.z,true)-half;
       };
+      const gap=(s:number)=>slope
+        ? Math.min(clearance(s,offset(s)),clearance(s,line),clearance(s,tail))
+        : clearance(s,line);
       const first=gap(a), last=gap(b);
       if (first<=0 && last<=0) return;
       if (first<0) a+=(b-a)*first/(first-last);
       else if (last<0) b-=(b-a)*last/(last-first);
-      else if (other.gap(mid.x,mid.z,true)<half) return;
+      else if (slope ? gap((a+b)/2)<0 : other.gap(mid.x,mid.z,true)<half) return;
       // The linear estimate is conservative on a straight, less so at
       // a rounded cap or a bend. Stop short if it still falls on pavement.
       if (b-a<=0.05 || (first<0 && gap(a)<-0.12) || (last<0 && gap(b)<-0.12)) return;
     }
-    this.strip(p,a,b,line-half,line+half,0.014,color);
+    const lo=offset(a), hi=offset(b);
+    this.strip(p,a,b,hi-half,hi+half,0.014,color,undefined,lo-half,lo+half);
   }
-  road(road:Link, id:number, graph:StreetGraph) {
+  road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
+    const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
     const join = road.arrival ?? road.departure;
     if (join) this.shoulder(road,id);
     const p = road.path(), w = road.width;
@@ -367,6 +385,9 @@ export class Batch {
     };
     const start = road.departure ? 13 : setback(road.from);
     const end = p.len - setback(road.to);
+    // Leave the signal crosswalk and the stop bar clear of centre paint.
+    const yellowStart=arms.some(a=>a.path!==p) ? STOP : start;
+    const yellowEnd=arms.some(a=>a.path===p) ? p.len-STOP : end;
     // (repair, 2026-12-21) Where two links of one street meet at a bend their strips can stop short of each other and
     // leave a sliver of the bare ground showing (a green sliver across Lincoln at -7717, -12917, in the hero frame
     // since v80). Each end of a through street is carried 0.9 m past its node on a patch 4 mm under the road. Looks
@@ -378,7 +399,7 @@ export class Batch {
       const e = p.sample(s0), i = p.sample(s1);
       if (key(e.x, e.z) !== id) continue;
       const dl = Math.hypot(e.x - i.x, e.z - i.z) || 1, dx = (e.x - i.x) / dl * 0.9, dz = (e.z - i.z) / dl * 0.9;
-      const l = p.at(s0, -w), r = p.at(s0, w);
+      const edge=road.halfWidth(s0), l = p.at(s0, -edge), r = p.at(s0, edge);
       // (the road's own grey less the wear its shader takes off the strips, so the patch does not read lighter by day)
       this.quad(0x424549, l.x, -0.004, l.z, r.x, -0.004, r.z, r.x + dx, -0.004, r.z + dz, l.x + dx, -0.004, l.z + dz);
     }
@@ -401,18 +422,20 @@ export class Batch {
       // continuous at tile boundaries, including the edges of the medians.
       // Separate the blended ramp apron from a cross street by 6 mm.
       const y=join ? 0.006 : 0;
+      const lip=road.halfWidth(a), tail=road.halfWidth(b);
       const go = !join && a===done;
       if (join) {
-        this.strip(p,a,b,-w,0,y,0x494c51,road);
-        this.strip(p,a,b,0,w,y,0x494c51,road);
+        this.strip(p,a,b,-tail,0,y,0x494c51,road,-lip,0);
+        this.strip(p,a,b,0,tail,y,0x494c51,road,0,lip);
       } else {
-        line[0]=this.run(go ? line[0] : -1,p,a,b,-w,0,y,0x494c51);
-        line[1]=this.run(go ? line[1] : -1,p,a,b,0,w,y,0x494c51);
+        line[0]=this.run(go ? line[0] : -1,p,a,b,-tail,0,y,0x494c51,-lip,0);
+        line[1]=this.run(go ? line[1] : -1,p,a,b,0,tail,y,0x494c51,0,lip);
       }
       // Share the actual road edge at each station. Avoid drawing the
       // concrete joints under every lane, with 6 cm of overlap for curves.
-      line[2]=this.run(go ? line[2] : -1,p,a,b,-w-2.8,-w+0.06,-0.05,0xb6afa1);
-      line[3]=this.run(go ? line[3] : -1,p,a,b,w-0.06,w+2.8,-0.05,0xb6afa1);
+      const left=join ? w : lip, right=join ? w : tail;
+      line[2]=this.run(go ? line[2] : -1,p,a,b,-right-2.8,-right+0.06,-0.05,0xb6afa1,-left-2.8,-left+0.06);
+      line[3]=this.run(go ? line[3] : -1,p,a,b,right-0.06,right+2.8,-0.05,0xb6afa1,left-0.06,left+2.8);
       done=b;
       if (b <= start || a >= end) continue;
       const u = Math.max(a,start), v = Math.min(b,end);
@@ -423,17 +446,19 @@ export class Batch {
       // The raised lip stops before each apron. Keep it off the ramp,
       // intersection pavement and median, including on divided streets.
       if (!join && u>=10 && v<=p.len-10) for (const side of road.twoWay ? [-1,1] : [1]) {
-        const d=side*(w+0.06), mid=p.at((u+v)/2,d);
+        const d=side*(road.halfWidth(u)+0.06), e=side*(road.halfWidth(v)+0.06);
+        const mid=p.at((u+v)/2,(d+e)/2);
         if(drivewayAt(mid.x,mid.z,(v-u)/2+2.8)) continue;
         if(graph.near(mid.x,mid.z).some(other=>other!==road && other.gap(mid.x,mid.z,true)<(v-u)/2+0.4)) continue;
-        const l=p.at(u,d),r=p.at(v,d),e=d+side*0.2;
+        const l=p.at(u,d),r=p.at(v,e);
         this.quad(0x837d74,l.x,-0.05,l.z,r.x,-0.05,r.z,r.x,0.052,r.z,l.x,0.052,l.z);
-        this.strip(p,u,v,Math.min(d,e),Math.max(d,e),0.052,0xcec9b9);
+        this.strip(p,u,v,Math.min(e,e+side*.2),Math.max(e,e+side*.2),0.052,0xcec9b9,
+          undefined,Math.min(d,d+side*.2),Math.max(d,d+side*.2));
       }
       for (const side of [-1,1]) {
         // Match Roads.markings at the seam. In particular, the wider
         // white stripe must not move sideways under a crossing car.
-        const line = join ? side<0 ? join.ramp.edgeL-0.14 : join.ramp.edgeR+0.13 : side*(w-0.38);
+        const line = join ? side<0 ? join.ramp.edgeL-0.14 : join.ramp.edgeR+0.13 : side*(road.halfWidth(u)-0.38);
         const half = join ? side<0 ? 0.09 : 0.10 : 0.065;
         const paint = join ? side<0 ? 0xffdd68 : 0xfffdf4 : side<0 && !road.twoWay ? 0xe2b041 : 0xe8e5d9;
         // An overlapping street can run behind a closed concrete side
@@ -447,13 +472,23 @@ export class Batch {
           const mid=(u+v)/2;
           this.paint(p,u,mid,line,half,paint,crossing);
           this.paint(p,mid,v,line,half,paint,crossing);
-        } else this.paint(p,u,v,line,half,paint,crossing);
+        } else this.paint(p,u,v,line,half,paint,crossing,join ? line : side*(road.halfWidth(v)-0.38));
       }
       for (let lane=1;lane<p.lanes;lane++) {
-        const offset = p.edgeL + lane * LANE_W;
+        const offset = p.edgeL + lane * p.laneWidth;
         if (road.twoWay && lane*2 === road.lanes) {
-          for (const j of [-0.15,0.15]) this.paint(p,u,v,j,0.07,0xefbc4e,crossing);
-        } else this.paint(p,u,Math.min(v,u+3),offset,0.075,0xe9e5da,crossing);
+          const lo=Math.max(u,yellowStart), hi=Math.min(v,yellowEnd);
+          if (hi<=lo) continue;
+          for (const j of [-centre,centre]) this.paint(p,lo,hi,j,0.07,0xefbc4e,crossing);
+          if (centre>0.15 && hi-lo>=6) medianHatch(this,graph,road,(lo+hi)/2,centre);
+        } else {
+          // Solid pocket guide over the final approach, on the existing lane divider.
+          const forward=(pockets&1) && lane===(road.twoWay ? p.lanes/2+1 : 1) && p.len-v<46;
+          const reverse=(pockets&2) && lane===p.lanes/2-1 && u<46;
+          const lo=reverse ? Math.max(u,STOP) : u;
+          const hi=forward ? Math.min(v,p.len-STOP) : reverse ? v : Math.min(v,u+3);
+          if(hi>lo) this.paint(p,lo,hi,offset,0.075,0xe9e5da,crossing);
+        }
       }
       this.indices=all;
     }
@@ -526,7 +561,8 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   const id = key(x+1,z+1), b = new Batch();
   b.fronts = planFrontage(b,graph,id);
   for (const road of graph.cells.get(id) ?? []) {
-    b.road(road,id,graph);
+    const arms=road.departure ? [] : approaches(graph,road);
+    b.road(road,id,graph,arms);
     if (road.departure || road.arrival) rampGarden(b,road,id,graph);
     if (road.departure) {
       if (!road.sign) continue;
@@ -544,7 +580,7 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
       continue;
     }
     streetside(b,road,id,graph,banners);
-    for (const a of approaches(graph,road)) {
+    for (const a of arms) {
       const p = a.path, pt = p.at(p.len-11.24,p.edgeR-2.4);
       if (key(pt.x,pt.z) !== id) continue;
       signals.push(a); junctionMesh(b,a);
@@ -652,7 +688,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       '#include <color_fragment>', `#include <color_fragment>
       float glow = street.w;
       // Neon (codes 1-5), curtain glass (6), cool-white office bays and the wet ground share these.
-      float tube = 0., cool = 0., glass = 0., cyber = 0., curtain = 0.;
+      float tube = 0., cool = 0., glass = 0., cyber = 0., curtain = 0., inside = 0.;
       float ground = step(street.z, 0.06) * step(-32760., street.x * 8.);
       // Ground that stays dry: the venues' own courts, patios and car parks (paving (0, -1)) and their aisles (a
       // venue road's lane coordinate + 16, Batch.venue): they keep their START look.
@@ -681,7 +717,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           glow = 0.;
           tube = 1.;
           // (a soft light: Batch SOFT. The Schefller's balconies in their own colours, well under a sign's tube)
-          if (code < 1.5 && street.y > 1.9) tube = (street.y - 2.) * (urbanRetro > 0.5 ? 0.7 : 0.2);
+          if (code < 1.5 && street.y > 7.9) { inside = 1.; tube = street.y - 8.; }
+          else if (code < 1.5 && street.y > 1.9) tube = (street.y - 2.) * (urbanRetro > 0.5 ? 0.7 : 0.2);
           float t = urbanClock * urbanMotion;
           if (code > 1.5 && code < 2.5) {
             // A tube that stutters now and then: short bursts of drop-outs, steady in between (and steady, fully
@@ -997,6 +1034,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       } else {
         outgoingLight += tube * tubePaint * (0.13 + 2.05 * dusk) * min(5., 0.62 / max(luma, 0.12));
       }
+      outgoingLight = mix(outgoingLight, max(outgoingLight, tubePaint * 0.85), inside * (1. - urbanDusk));
       outgoingLight += sheen * urbanSky * (1. - urbanDay * step(16., citySkin) * glass);
       outgoingLight += dayGlow * urbanDay;
       outgoingLight += wallGlow + roomGlow * (0.10 + 0.85 * max(urbanNight, 0.6 * urbanDusk));

@@ -29,7 +29,7 @@ try {
   },exits);
   console.log(JSON.stringify({result,errors},null,2));
   assert.deepEqual(errors,[]);
-  assert.equal(result.length,22);
+  assert.equal(result.length,35);
   for (const id of [339,1016]) assert(!(id in exits),'CA-22 must use its tested freeway return');
   for (const row of result) {
     assert.equal(row.count,25);

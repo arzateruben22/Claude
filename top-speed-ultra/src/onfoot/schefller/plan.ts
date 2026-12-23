@@ -18,6 +18,8 @@ export type Kind =
   | 'lit'      // a window with the light on after dark (hex is the light's colour)
   | 'neon'     // a tube: bright day and night
   | 'glow'     // a sign face that lights itself after dark
+  | 'mark'     // a sign's solid letter, lit from inside: as bright in shade as in sun, and after dark
+  | 'board'    // the face such letters stand on: lit from inside too, a sign face's glow after dark
   | 'wash'     // stone under floodlights after dark
   // The night's light, owner-refs/briefs/schefller-from-the-car-2026-12-22.md fix 2. By day each of these is the plain
   // face it would be without it (paint or glass); after dark:
@@ -46,6 +48,17 @@ export const SCHEFLLER = {
   unit516: { x0: 2, x1: 14, z0: -98, z1: -91 },
   /** the two-storey magenta box over the shopfronts, and how far it stands out */
   signBox: { x0: -40, x1: -6, y0: 4.8, y1: 11.2, out: 1.2 },
+  /**
+   * The corner sign (owner, 2026-12-22 4:21 PM PT, "2.) yes", owner-refs/DECISIONS.md): a tall blade standing out
+   * from the white strip of wall between the stair bay and the teal corner, SCHEFLLER down each face, so the name
+   * faces the traffic both ways on Orangewood. `a` is its middle along the front (from x0), `out` how far it stands
+   * from the wall. Its lowest solid part is 4.84 m up: above the first floor line and far over any head beneath it.
+   */
+  // (second pass, 2026-12-22 evening: it rises past the parapet and stands further out, and its letters are solid cream:
+  //  at 200 m a letter 1.2 m tall was under 3 px on a phone, and red tube on magenta did not carry by day)
+  // (3.8 m out, it hid the wall sign from the kerb lane heading west. A stroke runs `half` past its ends: the gap
+  //  between letters, 0.34 m, is kept near the 0.53 m between an E's bars so the stack does not read as a ladder.)
+  blade: { a: 58.75, thick: 0.5, y0: 5.0, y1: 26.6, out: 2.8, letter: { w: 2.2, h: 1.7, half: 0.16 } },
   /** parapet heights: taller blocks at the ends, a lower middle */
   tops: { west: 19.4, middle: 18.4, stair: 18.0, corner: 19.6, north: 19.2, core: 20.4, wing: 20.0 },
   /** the east wing's balcony stacks (fix 3 of schefller-from-the-car-2026-12-22.md): metres north of the corner */
@@ -65,10 +78,11 @@ export const WALK_BAYS: [number, number] = [-13, 10];
  * Fix 1 of owner-refs/briefs/schefller-from-the-car-2026-12-22.md, "the sign reads from the car": the strip of
  * Orangewood's north side that lies between a car in either lane and the sign box while the name can be read (the
  * building's own frontage and the approach on each side). The drive plants nothing at the sign's height there: no
- * shade trees, pylons, totems or lamp banners, and its kerb palms are the tall slim ones of the walking page, their
+ * shade trees, pylons, totems or lamp banners, and its kerb carries no palms (SIGN_CLEAR; they were the tall slim ones of the walking page), their
  * crowns above the parapet (Blocks.streetside, Blocks.verge). Everything else along the street is as it was.
  */
-export const SIGN_VIEW = { x0: -150, x1: 104, z0: -92, z1: -70.5 };
+// (x was -150..104: the corner sign is read from 200 m each way, and a kerb palm or pylon near the car covers it)
+export const SIGN_VIEW = { x0: -215, x1: 215, z0: -92, z1: -70.5 };
 export const inSignView = (x: number, z: number) => x > SIGN_VIEW.x0 && x < SIGN_VIEW.x1 && z > SIGN_VIEW.z0 && z < SIGN_VIEW.z1;
 /**
  * The middle of that strip, where a kerb trunk stands on the sight line itself: the name lies flat along the street,
@@ -76,7 +90,9 @@ export const inSignView = (x: number, z: number) => x > SIGN_VIEW.x0 && x < SIGN
  * before the sign leaves the screen the lines from both lanes, both ways, cross the kerb between these two x. The
  * drive plants no palm there at all (the lamp masts stay: they are slim).
  */
-export const SIGN_CLEAR = { x0: -84, x1: 58 };
+// (x1 was 58: the corner sign is read from 200 m, and from there the line from the lane crosses the kerb as far east as 104)
+// (second pass: the whole view. A trunk 30 m ahead of the car is as wide on screen as the corner sign 150 m off.)
+export const SIGN_CLEAR = { x0: -215, x1: 215 };
 export const inSignClear = (x: number, z: number) => inSignView(x, z) && x > SIGN_CLEAR.x0 && x < SIGN_CLEAR.x1;
 
 /** the building's outline for colliders and for keeping trees and lamps off it */
@@ -424,6 +440,28 @@ export function shell(s: Sink, layer: Layer) {
   };
   tubes('SCHEFLLER', B.y0 + 1.05, 1.93, 2.92, 1.16, 1);
   tubes('THE', B.y0 + 4.64, 0.97, 1.22, 0.81, 0.59);
+
+  // ---- the corner sign: a blade in the sign box's magenta, white edges, SCHEFLLER down both faces in the tube's colour
+  {
+    const K = SCHEFLLER.blade, a0 = K.a - K.thick / 2, a1 = K.a + K.thick / 2, n = 9, L = K.letter;
+    // its two faces, each read from the street: the west one by cars heading east, the east one by cars heading west
+    const faces = [new Face(s, x0 + a0, z1, 0, 1), new Face(s, x0 + a1, z1 + K.out, 0, -1)];
+    const cell = (K.y1 - K.y0 - 0.4) / n, left = (K.out - L.w) / 2, face = mul(MAGENTA, 1.15);   // (a stroke runs `half` past its ends: a clear gap between letters)
+    if (base) {
+      for (const f of faces) f.rect('board', face, 0, K.out, K.y0, K.y1);
+      south.box(WHITE, a0 - 0.07, a1 + 0.07, K.y0 - 0.16, K.y1 + 0.16, K.out, K.out + 0.2, { under: true });   // the outer edge
+      south.box(WHITE, a0 - 0.07, a1 + 0.07, K.y1, K.y1 + 0.16, 0, K.out, { top: true, under: false });          // the cap
+      south.box(WHITE, a0 - 0.07, a1 + 0.07, K.y0 - 0.16, K.y0, 0, K.out, { top: false, under: true });          // the foot
+      // above the parapet its wall-side end shows from behind the building: closed
+      new Face(s, x0 + a1 + 0.07, z1, -1, 0).rect('wall', WHITE, 0, K.thick + 0.14, T.corner - 0.4, K.y1 + 0.16);
+    }
+    [...'SCHEFLLER'].forEach((ch, i) => {
+      const y = K.y1 - 0.2 - (i + 1) * cell + (cell - L.h) / 2;
+      for (const f of faces) {
+        if (base) letters(f, 'mark', 0xfff0d2, ch, left, y, L.w, L.h, 0, L.half, 0.12);   // (solid cream, well proud of the face: no shimmer at 200 m)
+      }
+    });
+  }
 
   // ---- the east wing: the teal corner, then four storeys of windows with grey recessed bays over shopfronts
   wall(east, 0, 2, G, T.corner); stack(east, 2, 7, TEAL, T.corner); wall(east, 7, 8, G, T.corner);

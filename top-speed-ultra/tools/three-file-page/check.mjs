@@ -5,5 +5,5 @@ const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComp
 const b = await chromium.launch({ ...(fs.existsSync('/opt/pw-browsers/chromium') && { executablePath: '/opt/pw-browsers/chromium' }), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(); const bad = [];
 p.on('pageerror', e => bad.push(String(e).slice(0, 160))); p.on('response', r => { if (r.status() >= 400) bad.push(r.status() + ' ' + r.url()); });
-await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => document.querySelector('.overlay.menu') && !document.querySelector('.loadbar'), null, { timeout: 200000, polling: 300 });
-console.log('menu up', bad); await b.close(); srv.close();
+await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => (document.querySelector('.overlay.menu') && !document.querySelector('.loadbar')) || (window.__onfoot?.frames ?? 0) > 2, null, { timeout: 200000, polling: 300 });
+console.log(await p.evaluate(() => (window.__onfoot?.frames ?? 0) > 2) ? 'inside Vega & Vinnie\'s' : 'menu up', bad); await b.close(); srv.close();

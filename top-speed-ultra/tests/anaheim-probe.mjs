@@ -39,6 +39,7 @@ for(const [name,x,z,psi,speed] of [
   // block restores the scene. No GL context or image filters needed.
   const renderer={
     coordinateSystem:THREE.WebGLCoordinateSystem, shadowMap:{}, xr:{},
+    capabilities:{isWebGL2:true}, extensions:{has:()=>true},
     info:{reset(){},render:{calls:0,triangles:0}},
     getRenderTarget:()=>null, getActiveCubeFace:()=>0, getActiveMipmapLevel:()=>0,
     setRenderTarget(target,index){if(target) face=index;},

@@ -21,7 +21,7 @@ export const REC_M = 16, REC_C = 3, REC_I = 4;
 export const FAMILIES = ['blocks', 'awnings', 'crowd', 'parked'] as const;
 export const F_BLOCK = 0, F_AWNING = 1, F_CROWD = 2, F_PARKED = 3;
 // capacities (records drawn at once); the busiest window measured is logged by tests/anaheim-neon3.mjs
-export const KIT_CAP = [13312, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; pass 4, step 3: 9,728 for the fronts and the kerb rails, +0.24 MB)
+export const KIT_CAP = [16384, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; pass 4, step 3: 9,728 for the fronts and the kerb rails, +0.24 MB; the canyon: 16,384, +0.61 MB)
 /** (pass 4) metres within which a person throws a shadow by day */
 export const CROWD_NEAR = 40;
 // K1's kinds (the first number of a record's kind data); the shader draws each one's detail
@@ -35,7 +35,7 @@ export const K = {
 // and its ring.
 export class KitBuilder {
   readonly rec: number[][][] = FAMILIES.map(() => [[], [], []]);
-  private col = new THREE.Color();
+  private static readonly paints = new Map<number, THREE.Color>();   // (a colour is turned to linear once a session)
   /** (pass 4) a person: its walk's start, height and heading, its size (1 = 1.75 m), and the seven codes of Crowd.ts */
   person(ring:number, x:number, y:number, z:number, size:number, yaw:number, dress:number, signA:number, signB:number, bits:number, len:number, phase:number, lamp:number) {
     const c = Math.cos(yaw) * size, s = Math.sin(yaw) * size;
@@ -44,10 +44,10 @@ export class KitBuilder {
   /** a box-like piece: centre, size along its own x (w), y (h) and z (d), turned `yaw` about y (Batch.box's angle) */
   put(f:number, ring:number, x:number, y:number, z:number, w:number, h:number, d:number, yaw:number, colour:number, kind:number, emit = 0, seed = 0, rim = 0) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
-    this.col.setHex(colour);
+    let col = KitBuilder.paints.get(colour); if (!col) KitBuilder.paints.set(colour, col = new THREE.Color(colour));
     // (column-major: local x -> (c, 0, -s), local z -> (s, 0, c), as THREE's rotation.y)
     this.rec[f][ring].push(c * w, 0, -s * w, 0, 0, h, 0, 0, s * d, 0, c * d, 0, x, y, z, 1,
-      this.col.r, this.col.g, this.col.b, kind, emit, seed % 4096, rim);
+      col.r, col.g, col.b, kind, emit, seed % 4096, rim);
   }
   /** pack the lists: per family { m, c, i, n: [ring 0, ring 1, ring 2] } (ring 0 first, then 1, then 2) */
   pack() {
@@ -318,9 +318,9 @@ const BLOCK_DETAIL = `
       if (max(go.x, go.y) > 0. && near_ > 0.05) win = wall * (go.y > go.x && gp.y > hi.y ? 0.30 : 0.6);
       else {
         float k = kHash(id.x * 7.7 + id.y * 31.3 + seed + (sideF ? 5. : 0.) * N.x), k2 = fract(k * 57.), pairK = kHash(floor(id.x * 0.5) * 3.7 + id.y * 13.1 + seed);
-        float on = step(type > 1.5 ? 0.46 : 0.55, type > 1.5 ? pairK : k);
-        vec3 lamp = k2 < 0.66 ? vec3(1., 0.60, 0.27) : k2 < 0.84 ? vec3(0.50, 0.78, 1.) : k2 < 0.93 ? mix(rim, vec3(1.), 0.12) : vec3(1., 0.80, 0.55);
-        vec3 room = far_ < 90. ? 1.6 * rFlat(gp - vec2(0., 0.2), ra, vec2(bayW, 2.9), k, lamp) : lamp * (0.26 + 0.30 * smoothstep(0.8, 2.8, gp.y));
+        float on = step(type > 1.5 ? 0.58 : 0.64, type > 1.5 ? pairK : k);
+        vec3 lamp = k2 < 0.62 ? vec3(1., 0.52, 0.18) : k2 < 0.72 ? vec3(0.20, 0.66, 0.72) : k2 < 0.90 ? mix(rim, vec3(1.), 0.06) : vec3(1., 0.68, 0.38);
+        vec3 room = far_ < 90. ? 1.1 * rFlat(gp - vec2(0., 0.2), ra, vec2(bayW, 2.9), k, lamp) : lamp * (0.26 + 0.30 * smoothstep(0.8, 2.8, gp.y));
         room = mix(room, lamp * (0.26 + 0.30 * smoothstep(0.8, 2.8, gp.y)), smoothstep(60., 90., far_));
         float blind = hi.y - (hi.y - lo.y) * (k2 < 0.55 ? 0.6 * pow(fract(k2 * 9.), 2.) + 0.06 : 0.);
         room = mix(room, lamp * 0.22 * (0.8 + 0.2 * step(0.5, fract(gp.y * 14.)) * near_), step(blind, gp.y));

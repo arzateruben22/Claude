@@ -24,8 +24,9 @@ import { IOS_APP } from '../platform';
 import { APPLE_IAP } from './iap';
 import { sessionLoad, sessionSave, shortId } from './bus';
 import { current, accessToken, ensureProfile, ageState } from './account';
-import { grantTest, restore, Receipt } from './entitlements';
-import { skuById, saleState, carFor, CAR_NAMES, Sku, grantsAt } from './catalog';
+import { grantTest, restore, serialOf, setLiveStore, has, ULTRA_ENTITLEMENT, HAVE_ULTRA, Receipt } from './entitlements';
+import { skuById, saleState, carFor, CAR_NAMES, Sku, grantsAt, HYPERCAR_REGULAR_SKU, ULTRA_SKU } from './catalog';
+import { HAVE_IT } from './hypercar';
 
 // ------------------------------------------------------------------------------------------- card checks (test mode)
 export function luhnValid(digits: string) {
@@ -84,7 +85,9 @@ export interface CheckoutRequest {
 export interface TestCard { number: string; expiry: string; cvc: string }
 export type CheckoutResult =
   | { ok: true; receipt: Receipt }
-  | { ok: false; code: 'invalid' | 'declined' | 'refused' | 'auth' | 'network'; message: string }
+  // sold_out: the server held no number, because all of a limited item are given out; all_held: because the last ones are
+  // being paid for. Nothing was opened to pay on
+  | { ok: false; code: 'invalid' | 'declined' | 'refused' | 'auth' | 'network' | 'sold_out' | 'all_held'; message: string }
   | { ok: 'redirect' };
 
 export function cleanRollName(v: string | null | undefined): string | null {
@@ -98,6 +101,8 @@ export function precheck(req: CheckoutRequest, now = Date.now()): { ok: true; it
   if (!item) return { ok: false, code: 'refused', message: 'That item is not in the store.' };
   const sale = saleState(item, now);
   if (!sale.ok) return { ok: false, code: 'refused', message: sale.why };
+  if (item.sku === HYPERCAR_REGULAR_SKU && req.garage.includes('oc-hyper')) return { ok: false, code: 'refused', message: HAVE_IT };
+  if (item.sku === ULTRA_SKU && has(ULTRA_ENTITLEMENT)) return { ok: false, code: 'refused', message: HAVE_ULTRA };
   if (ageState() !== 'ok') return { ok: false, code: 'refused', message: 'The store is for players 13 and over.' };
   if (!current()) return { ok: false, code: 'auth', message: 'Sign in first, so your items are saved to your account.' };
   if (!req.adultOrGuardian) return { ok: false, code: 'invalid', message: 'Tick the box to say you are 18 or over, or that a parent or guardian has said yes.' };
@@ -137,6 +142,7 @@ async function processTest(item: Sku, req: CheckoutRequest, card?: TestCard): Pr
     amount_cents: item.kind === 'tip' ? req.tipCents ?? item.custom_amount!.preset_cents : item.price_cents,
     currency: item.currency, card: `${brand} •••• ${d.slice(-4)}`, at: new Date().toISOString(), test: true, grants: grantsAt(item, Date.now()),
     roll_name: item.sku === 'founder-pack-2026' ? cleanRollName(req.rollName) : null,
+    ...(item.serial ? { number: null } : {}),            // (only the server numbers a sale; a test purchase has none)
   };
   grantTest(receipt);
   return { ok: true, receipt };
@@ -144,6 +150,9 @@ async function processTest(item: Sku, req: CheckoutRequest, card?: TestCard): Pr
 
 // LIVE: create the Checkout Session on the server and go to Stripe's page
 const PENDING = 'ocu.store.pending';
+/** this browser went to Stripe's page for this item and hasn't come back through it: the page can still be open (it closes
+ *  after 31 minutes, server/supabase/functions/_shared/cars.ts), and a limited item's number is held with it */
+export const paying = (sku: string) => { const p = sessionLoad<{ sku?: string; at?: number } | null>(PENDING, null); return CONFIG.live && p?.sku === sku && Date.now() - (p.at ?? 0) < 30 * 60e3; };
 async function startStripeCheckout(item: Sku, req: CheckoutRequest): Promise<CheckoutResult> {
   if (IOS_APP) return { ok: false, code: 'refused', message: 'Purchases in the app go through the App Store.' };
   if (!CONFIG.canRedirect) return { ok: false, code: 'refused', message: 'Buying works on the game\'s website, not from a copy opened from disk.' };
@@ -157,8 +166,8 @@ async function startStripeCheckout(item: Sku, req: CheckoutRequest): Promise<Che
       body: JSON.stringify({ sku: item.sku, roll_name: item.sku === 'founder-pack-2026' ? cleanRollName(req.rollName) : null, renewal_agreed: !!req.renewalAgreed, adult_or_guardian: req.adultOrGuardian }),
     });
   } catch { return { ok: false, code: 'network', message: 'No connection. Check your signal and try again.' }; }
-  const j = await r.json().catch(() => ({})) as { url?: string; error?: string };
-  if (!r.ok || !j.url) return { ok: false, code: r.status === 401 ? 'auth' : 'refused', message: j.error ?? `The checkout could not start (${r.status}).` };
+  const j = await r.json().catch(() => ({})) as { url?: string; error?: string; code?: string };
+  if (!r.ok || !j.url) return { ok: false, code: r.status === 401 ? 'auth' : j.code === 'sold_out' || j.code === 'all_held' ? j.code : 'refused', message: j.error ?? `The checkout could not start (${r.status}).` };
   // only ever send the player to Stripe's own page
   if (!/^https:\/\/checkout\.stripe\.com\//.test(j.url)) return { ok: false, code: 'refused', message: 'The checkout link was not Stripe\'s. Nothing was charged.' };
   sessionSave(PENDING, { sku: item.sku, at: Date.now() });
@@ -179,10 +188,29 @@ export function storeReturnPending() {
   return !!checkoutReturn() || new URLSearchParams(location.search).get('store') === 'signin' || /[#&]access_token=/.test(location.hash) || sessionLoad('ocu.store.reopen', false);
 }
 
+// The player came back without paying: tell the server, which closes their page at Stripe and gives the held number back.
+// (If this never arrives, the page closes by itself and so does the hold.)
+async function giveBack(sku: string) {
+  const token = await accessToken();
+  if (token) await fetch(`${CONFIG.supabaseUrl}/functions/v1/create-checkout`, { method: 'POST', headers: sbHeaders(token), body: JSON.stringify({ sku, release: true }) }).catch(() => undefined);
+}
+
+// a payment the server refused: every one is refunded in full by the webhook
+const REFUNDED = 'so nothing new was added and your payment is being refunded in full. Stripe emails you when it is.';
+const REFUSED: Record<string, string> = {
+  none_left: `No Founder Edition was left when this payment went through, ${REFUNDED} The regular OC Hypercar drives exactly the same.`,
+  duplicate: `This account already has an OC Hypercar Founder Edition, and it is one to a player, ${REFUNDED}`,
+  owned: `This account already has the OC Hypercar, ${REFUNDED}`,
+  'owned ultra-graphics': `This account already has Ultra graphics, ${REFUNDED}`,
+  window: `This item was no longer sold when the checkout started, ${REFUNDED}`,
+};
+
+const refusedText = (p: { sku: string; refused_why?: string | null }) => REFUSED[`${p.refused_why} ${p.sku}`] ?? REFUSED[p.refused_why ?? ''];
+
 // Poll our own purchases table for the session Stripe sent you back with, then reload your items. The webhook
 // usually lands within seconds; after about 20 s the store says so and the items appear on the next Restore.
 export async function confirmReturn(onState: (s: ReturnState) => void): Promise<void> {
-  const kind = checkoutReturn();
+  const kind = checkoutReturn(), pending = sessionLoad<{ sku?: string } | null>(PENDING, null);
   sessionSave('ocu.store.reopen', null);
   if (!kind) { onState({ kind: 'none' }); return; }
   const q = new URLSearchParams(location.search);
@@ -190,26 +218,35 @@ export async function confirmReturn(onState: (s: ReturnState) => void): Promise<
   for (const k of ['checkout', 'session_id']) q.delete(k);
   try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } catch { /* sandboxed */ }
   sessionSave(PENDING, null);
-  if (kind === 'cancel') { onState({ kind: 'cancelled' }); return; }
+  if (kind === 'cancel') {
+    onState({ kind: 'cancelled' });
+    if (pending?.sku && skuById(pending.sku)?.limit) await giveBack(pending.sku);
+    return;
+  }
   if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) { onState({ kind: 'slow', message: 'Back from checkout. Tap Restore purchases to load your items.' }); return; }
   onState({ kind: 'waiting' });
   for (let i = 0; i < 14; i++) {
     const token = await accessToken();
     if (token) {
       try {
-        const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/purchases?select=sku,amount_cents,currency,status,created_at&stripe_session_id=eq.${encodeURIComponent(sessionId)}`, { headers: sbHeaders(token, false) });
-        const rows = r.ok ? await r.json() as { sku: string; amount_cents: number; currency: string; status: string; created_at: string }[] : [];
-        if (rows[0]?.status === 'refused') {
-          // the webhook refused it: the founder window had closed before this checkout started, or this account
-          // already holds an OC Hypercar Founder Edition number (two checkouts opened side by side)
-          onState({ kind: 'slow', message: 'This purchase could not be completed (the founder window had closed before this checkout started, or this account already has the OC Hypercar Founder Edition), so nothing new was added and your payment is being refunded in full. Stripe emails you when it is.' });
-          return;
-        }
-        if (rows[0]?.status === 'paid') {
+        const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/purchases?select=sku,amount_cents,currency,status,created_at,refused_why,settled_at&stripe_session_id=eq.${encodeURIComponent(sessionId)}`, { headers: sbHeaders(token, false) });
+        const rows = r.ok ? await r.json() as { sku: string; amount_cents: number; currency: string; status: string; created_at: string; refused_why?: string | null; settled_at?: string | null }[] : [];
+        if (rows[0]?.status === 'refused') { onState({ kind: 'slow', message: refusedText(rows[0]) ?? `This purchase could not be completed, ${REFUNDED}` }); return; }
+        // Stripe's refund can land before the player is back: the row then reads 'refunded' (and keeps the reason it was
+        // refused for, if it was). Say so at once: nothing will "appear in a minute or two" for a payment that went back.
+        if (rows[0]?.status === 'refunded') { onState({ kind: 'slow', message: refusedText(rows[0]) ?? 'This payment was refunded in full, so nothing was added. Stripe emails you about the refund.' }); return; }
+        const item = rows[0] ? skuById(rows[0].sku) : null;
+        // (the OC Hypercar's number and grants land together, a moment after the payment is written down: settled_at)
+        if (rows[0]?.status === 'paid' && (rows[0].settled_at || !(item?.grants.includes('car-oc-hyper') || item?.sku === ULTRA_SKU))) {
           await restore();
-          const item = skuById(rows[0].sku);
-          onState({ kind: 'paid', receipt: { id: sessionId, sku: rows[0].sku, name: item?.name ?? rows[0].sku, amount_cents: rows[0].amount_cents, currency: rows[0].currency, at: rows[0].created_at, test: sessionId.startsWith('cs_test_'), grants: item?.grants ?? [] } });
-          return;
+          const test = sessionId.startsWith('cs_test_'), number = item?.serial ? serialOf('plaque-founder-edition') : undefined;
+          // A real Founder Edition's receipt never goes out without its number. If the items couldn't be read just now (a
+          // dropped connection), look again: "No. 0000 · TEST" is for test purchases, never for a payment that was real.
+          if (number !== null || test) {
+            onState({ kind: 'paid', receipt: { id: sessionId, sku: rows[0].sku, name: item?.name ?? rows[0].sku, amount_cents: rows[0].amount_cents, currency: rows[0].currency, at: rows[0].created_at, test, grants: item?.grants ?? [],
+              ...(item?.serial ? { number } : {}) } });
+            return;
+          }
         }
       } catch { /* offline for a moment: keep trying */ }
     }
@@ -219,12 +256,17 @@ export async function confirmReturn(onState: (s: ReturnState) => void): Promise<
 }
 
 // live: which skus the server will sell right now (available, in window, and, with live Stripe keys, built and in the
-// game). Test mode sells every available item.
-export async function onSaleFromServer(): Promise<{ on_sale: string[]; livemode: boolean } | null> {
+// game), and how many of the limited one are left, by its own count (from a live store only). null: it didn't answer.
+// Test mode sells every available item, and has no count.
+export async function onSaleFromServer(): Promise<{ on_sale: string[]; livemode: boolean; left?: Record<string, number>; sold_out?: Record<string, boolean> } | null> {
   if (!CONFIG.live) return null;
   try {
-    const r = await fetch(`${CONFIG.supabaseUrl}/functions/v1/create-checkout`, { headers: sbHeaders(null, false) });
-    return r.ok ? await r.json() as { on_sale: string[]; livemode: boolean } : null;
+    // (a server that hasn't answered in 12 seconds is silent: the store says so and offers Try again)
+    const r = await fetch(`${CONFIG.supabaseUrl}/functions/v1/create-checkout`, { headers: sbHeaders(null, false), signal: AbortSignal.timeout?.(12000) });
+    const j = r.ok ? await r.json() as { on_sale?: string[]; livemode?: boolean; left?: Record<string, number>; sold_out?: Record<string, boolean> } : null;
+    if (!Array.isArray(j?.on_sale)) return null;
+    setLiveStore(j.livemode === true);                    // (a live store looks past what test purchases gave)
+    return { on_sale: j.on_sale, livemode: j.livemode === true, left: j.left, sold_out: j.sold_out };
   } catch { return null; }
 }
 

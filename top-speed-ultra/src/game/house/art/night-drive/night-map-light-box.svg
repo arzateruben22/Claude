@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="nd-night-map-light-box-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A1240"/><stop offset="1" stop-color="#07091A"/></linearGradient>
+<clipPath id="nd-night-map-light-box-c"><rect x="50" y="56" width="140" height="104"/></clipPath></defs>
+<rect width="240" height="240" fill="url(#nd-night-map-light-box-bg)"/>
+<rect y="172" width="240" height="68" fill="#04050F" opacity=".3"/>
+<path d="M0 172.5h240" stroke="#5CF2FF" stroke-opacity=".18"/>
+<ellipse cx="124" cy="190" rx="88" ry="8" fill="#04050F" opacity=".35"/>
+<g stroke="#04050F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M200 46l10-6v124l-10 6z" fill="#1E1848"/>
+<path d="M40 46l10-6h160l-10 6z" fill="#4A3F98"/>
+<rect x="40" y="46" width="160" height="124" rx="3" fill="#2E2768"/>
+<path d="M43 166V49h154" fill="none" stroke="#5546A0" stroke-width="3"/>
+<rect x="50" y="56" width="140" height="104" fill="#22307A"/>
+<g clip-path="url(#nd-night-map-light-box-c)" fill="none">
+<path d="M50 80h140M50 106h140M50 132h140M76 56v104M108 56v104M140 56v104M168 56v104" stroke="#2E3F92" stroke-width="1.5"/>
+<path d="M150 56q-20 30-30 52t-60 52" stroke="#04050F" stroke-width="8"/>
+<path d="M150 56q-20 30-30 52t-60 52" stroke="#5CF2FF" stroke-width="5"/>
+<path d="M50 96q40 4 70 12t70 0" stroke="#04050F" stroke-width="8"/>
+<path d="M50 96q40 4 70 12t70 0" stroke="#5CF2FF" stroke-width="5"/>
+<path d="M190 140q-30-8-50-30" stroke="#5CF2FF" stroke-width="3"/>
+<path d="M120 108q18 6 30 22t24 24" stroke="#04050F" stroke-width="8"/>
+<path d="M120 108q18 6 30 22t24 24" stroke="#FF5CC8" stroke-width="5"/>
+</g>
+<circle cx="120" cy="108" r="6" fill="#FFFFFF"/>
+<circle cx="84" cy="138" r="4" fill="#D6FCFF"/><circle cx="160" cy="72" r="4" fill="#D6FCFF"/>
+<path d="M174 154c0-10-14-14-14-24a14 14 0 0 1 28 0c0 10-14 14-14 24z" transform="translate(0 -12)" fill="#FF5CC8"/>
+<circle cx="174" cy="118" r="4.5" fill="#FFC2EC"/>
+<path d="M56 170h12v8H56zM172 170h12v8h-12z" fill="#1E1848"/>
+<path d="M204 152q14 6 10 36h10" fill="none" stroke="#2A2260" stroke-width="3"/>
+</g>
+</svg>

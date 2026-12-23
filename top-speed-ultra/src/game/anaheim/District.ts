@@ -21,8 +21,17 @@ import { Kit, type TileKit } from './Kit';
 import { Trees, TREE_STEP } from './Trees';
 import { Shine, shineOf, LAMPS, type TileShine } from './Shine';
 
+import entrances from '../../data/anaheim/drive-entrances.json';
 import exits from '../../data/anaheim/drive-exits.json';
 export const ANAHEIM_EXITS: Record<number, number[]> = exits;
+// A through ramp has an exit and an entrance on one freeway Path. After
+// leaving the district, that exit is behind us. Do not reopen its preview
+// or send the player straight back into town on the next physics tick.
+const through = new Set(Object.entries(entrances).filter(([,v])=>v[2]>0).map(([id])=>+id));
+export function cityExit(id:number,s:number) {
+  const exit=ANAHEIM_EXITS[id];
+  return exit && through.has(id) && s>exit[2] ? undefined : exit;
+}
 export interface Start { x:number; z:number; h:number; }
 
 // Keep enough of the approach for the chase camera behind the car. The ramp

@@ -45,10 +45,13 @@ const PICTURE_JPEG = 0.9;
 /** a car's own picture: its address, encoded. (Not an image: 24 of them decoded would be about 72 MB) */
 export interface CarPic { src: string }
 
-/** the size a car's own picture is drawn at: a card as wide as the screen, in real pixels, up to 1,280 x 720 (16:9) */
+/** the size a car's own picture is drawn at: a card as wide as the screen, in real pixels, up to 1,280 x 720 (16:9). On a phone held
+ *  upright the garage's card is 40 points narrower than the screen: its own pixels, so nothing is scaled there (2026-12-22) */
 export function pictureSize(screenW: number, dpr: number): [number, number] {
-  const w = Math.max(640, Math.min(PICTURE_MAX[0], Math.round((screenW || 0) * (dpr || 1))));
-  return [w, Math.round(w * 9 / 16)];
+  const card = screenW > 40 && screenW <= 640 ? screenW - 40 : screenW || 0;
+  const w = Math.max(640, Math.min(PICTURE_MAX[0], Math.round(card * (dpr || 1))));
+  // (whole, even points high, or it is squeezed by a fraction of one of the screen's pixels: garage.css)
+  return [w, card < screenW ? Math.round(2 * Math.floor(w / dpr * 9 / 32) * dpr) : Math.round(w * 9 / 16)];
 }
 
 /** the live car's canvas for a card this big (CSS pixels): the card's own real pixels, a phone's three per point; past two per

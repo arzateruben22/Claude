@@ -82,3 +82,17 @@ the log that backs the numbers committed). Left as they are: night windows are f
 paler at night than by day; the tall palms on the approach are tall.
 
 Pictures: `scripts/shots.mjs` (drive), `tests/schefller-views.mjs` (walk), `tests/schefller-sign-read.mjs keep=4` (the sign frames).
+
+## The corner sign (added ~5:30 PM PT, owner's yes)
+
+A tall blade at the Orangewood corner, SCHEFLLER down both faces. Sheets `07-corner-sign-heading-west-*` and
+`-east-*` (200, 100, 50 m, before and after; day, sunset, night), `07-corner-sign-ultra-sold-separately.jpg`,
+`07-corner-sign-close-crops.jpg`, the measurement `07-corner-sign-read.log`. The numbers, the checks and what does
+not pass (the strict 3 s reading bar: one run of eight) are in `PROJECT_OC_PROGRESS.md`.
+
+## The corner sign, second pass (~9:30 PM PT)
+
+Taller (to 26.6 m), solid cream letters lit from inside, a clear kerb on the approach. Sheets `08-corner-sign-2-heading-west-*`
+and `-east-*` (before and after; day, sunset, night), `08-corner-sign-2-ultra-sold-separately.jpg`,
+`08-corner-sign-2-close-crops.jpg`, `08-ca57-before-after.jpg`, the measurement `08-corner-sign-2-read.log`. Numbers
+and what does not pass: `PROJECT_OC_PROGRESS.md`.

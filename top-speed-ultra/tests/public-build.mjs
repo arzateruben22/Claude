@@ -29,7 +29,7 @@ await check('Settings has no Testing tab', async () => {
   await page.waitForTimeout(400);
   const tabs = await page.evaluate(() => [...document.querySelectorAll('.s-tab, select option')].map((e) => e.textContent.trim()));
   expect(tabs.length > 0 && !tabs.includes('Testing'), `tabs: ${tabs.join(', ')}`);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('.panel.settings').getByRole('button', { name: 'Done', exact: true }).click();   // (Settings has its own way out in the neon menu, 2026-12-22)
   return tabs.filter((t, i, a) => a.indexOf(t) === i).join(', ');
 });
 await check('the store is a "coming soon" preview: no Buy, no card form, no test sign-in', async () => {
@@ -42,7 +42,7 @@ await check('the store is a "coming soon" preview: no Buy, no card form, no test
       soon: p.querySelectorAll('.store-soon').length, test: /4242|test mode/i.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
   });
   expect(/coming soon/i.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
-  await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).click();
+  await page.locator('.store-panel').getByRole('button', { name: /^Back to / }).click();
   await page.waitForSelector('.store-panel', { state: 'detached' });
   return `${r.soon} items coming soon, 0 Buy buttons`;
 });
