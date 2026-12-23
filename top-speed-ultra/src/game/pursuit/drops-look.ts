@@ -6,49 +6,56 @@
 // One blending for all three, "premultiplied": what is solid covers what is behind it, what glows only adds light. So a gem and
 // its glow, or the ring, its dark glass and its halo, are one mesh.
 import * as THREE from 'three';
+import { clamp } from '../util';
+import { DROPS } from './drops-table';
 
 const BLEND = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, toneMapped: false, fog: false } as const;
 const dress = (m: THREE.Mesh, name: string, order: number) => { m.name = name; m.userData.retroSkip = true; m.userData.noAO = true; m.frustumCulled = false; m.renderOrder = order; m.castShadow = m.receiveShadow = false; return m; };
 
 // ------------------------------------------------------------------------------------------------ the ring on the road
-export interface RingMesh { mesh: THREE.Mesh; set(x: number, y: number, z: number, eye: THREE.Vector3, grow: number, t: number, night: number): void }
+export interface RingMesh { mesh: THREE.Mesh; /** x, y, z: the road under it */ set(x: number, y: number, z: number, eye: THREE.Vector3, grow: number, t: number, night: number): void }
 /** a quad turned to the camera: the hoop, the steering wheel in it (turning a little, by itself), dark glass behind them so both
- *  read against a bright sky, a halo, and a soft column of light over it that shows from far off */
+ *  read against a bright sky, a halo, and a soft column of light over it that shows from far off. Far away it is drawn larger (it
+ *  stands on the same spot of road and is its own size again well before you reach it) and bolder, or it would be a few pixels */
 export function ringMesh(): RingMesh {
   const g = new THREE.PlaneGeometry(1, 1);
-  const u = { uT: { value: 0 }, uNight: { value: 0 }, uGrow: { value: 1 } };
+  const u = { uT: { value: 0 }, uNight: { value: 0 }, uGrow: { value: 1 }, uFar: { value: 0 } };
   const m = new THREE.ShaderMaterial({
     ...BLEND, uniforms: u,
     vertexShader: `varying vec2 vP;
       void main() {
-        // (metres from the hoop's middle: 2.6 to each side, 2.4 below it, 13 above for the column)
-        vP = vec2(position.x * 5.2, position.y < 0. ? -2.4 : 13.);
+        // (metres from the hoop's middle: 2.6 to each side, 2.1 below it, 13 above for the column)
+        vP = vec2(position.x * 5.2, position.y < 0. ? -2.1 : 13.);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 0., 1.);
       }`,
-    fragmentShader: `varying vec2 vP; uniform float uT, uNight, uGrow;
+    fragmentShader: `varying vec2 vP; uniform float uT, uNight, uGrow, uFar;
       float line(float d, float w, float a) { return 1. - smoothstep(w - a, w + a, abs(d)); }
       float bar(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)); }
       void main() {
         vec2 p = vP / max(uGrow, .05);
         float r = length(p), a = max(fwidth(r), .004) * 1.1;
         // the hoop, 1.45 m out
-        float hoop = line(r - 1.45, .085, a), inside = 1. - smoothstep(1.45 - a, 1.45 + a, r);
+        float hoop = line(r - 1.45, .085 + .075 * uFar, a), inside = 1. - smoothstep(1.45 - a, 1.45 + a, r);
         // the wheel: rim, hub and three spokes, turning to and fro
         float w = sin(uT * 1.9) * .42, c = cos(w), s = sin(w);
         vec2 q = mat2(c, -s, s, c) * p;
-        float rim = line(length(q) - .82, .075, a);
+        float rim = line(length(q) - .82, .075 + .03 * uFar, a);
         float hub = 1. - smoothstep(.2 - a, .2 + a, length(q));
         float sp = min(bar(q, vec2(-.78, .04), vec2(-.15, 0.)), min(bar(q, vec2(.78, .04), vec2(.15, 0.)), bar(q, vec2(0., -.78), vec2(0., -.15))));
-        float wheel = max(max(rim, hub), 1. - smoothstep(.062 - a, .062 + a, sp));
+        float wheel = max(max(rim, hub), 1. - smoothstep(.062 + .03 * uFar - a, .062 + .03 * uFar + a, sp));
         float lit = max(hoop, wheel * .96), pulse = .86 + .14 * sin(uT * 3.2);
         // light round the hoop, and the column
-        float d = abs(r - 1.45), halo = exp(-d * d * 3.4) * .62 + exp(-d * 1.9) * .22;
+        float d = abs(r - 1.45), rest = 1. - smoothstep(.1, mix(.62, 1.1, smoothstep(-1.4, .3, p.y)), r - 1.45);      // (it dies away round the hoop, before it meets the road)
+        float halo = exp(-d * d * 3.4) * .62 + exp(-d * 1.9) * .22;
         float up = max(0., p.y - 1.2), col = exp(-p.x * p.x * 2.3) * exp(-up * .2) * step(1.2, p.y) * .34;
         // (by day the glass is darker and the light keeps to the outside of the hoop: a pale ring on a pale sky would be lost)
-        float day = 1. - uNight, side = 1. - smoothstep(1.9, 2.55, abs(vP.x)), foot = smoothstep(-2.4, -1.9, vP.y);
-        float glow = (halo * pulse + col) * mix(.62, 1., uNight) * (1. - inside * .85 * day) * side * foot;
+        float day = 1. - uNight, far = day * uFar;
+        float glow = (halo * rest * pulse + col) * mix(.62, 1., uNight) * (1. - inside * .85 * day);
         vec3 ice = vec3(.80, .92, 1.);
-        float glass = max(inside * mix(.5, .82, day), exp(-max(0., r - 1.45) * 5.) * .55 * day) * (1. - lit);
+        float glass = max(inside * mix(.5, .82, day), exp(-max(0., r - 1.45) * mix(5., 2.2, far)) * rest * mix(.55, .9, far) * day) * (1. - lit);
+        // (and far off by day the column is a white line with dark sides: light alone shows on no pale sky)
+        float beam = far * step(1.45, p.y) * exp(-up * .12), x = abs(p.x);
+        lit = max(lit, beam * line(x, .11, a)); glass = max(glass, beam * .6 * (1. - smoothstep(.2, .55, x))) * (1. - lit);
         float edge = 1. - smoothstep(12., 13., vP.y), k = smoothstep(0., .25, uGrow);
         gl_FragColor = vec4((ice * glow * (1. - glass) + vec3(1.) * lit * 1.25 + vec3(.012, .02, .035) * glass) * edge, max(lit, glass) * edge) * k;
         #include <colorspace_fragment>
@@ -58,7 +65,9 @@ export function ringMesh(): RingMesh {
   const mesh = dress(new THREE.Mesh(g, m), 'autopilot-ring', 4);
   const up = new THREE.Vector3(0, 1, 0);
   return { mesh, set(x, y, z, eye, grow, t, night) {
-    mesh.position.set(x, y, z);
+    // (up to `real` m its own size; from there it shrinks on the screen more slowly than the road does)
+    const d = Math.hypot(eye.x - x, eye.z - z), R = DROPS.ring, k = Math.min(R.most, Math.max(1, d / R.real) ** R.bigger);
+    mesh.scale.setScalar(k); mesh.position.set(x, y + R.lift * k, z); u.uFar.value = clamp((d - R.real) / R.real, 0, 1);
     mesh.quaternion.setFromAxisAngle(up, Math.atan2(eye.x - x, eye.z - z));
     u.uT.value = t; u.uNight.value = night; u.uGrow.value = grow;
   } };

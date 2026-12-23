@@ -1,16 +1,18 @@
-// node tests/pursuit-autopilot.mjs [--n=500] [--heats=2,3,4,5] [--seed=1] [--only=drives,rings,rules] [--kind=free|lean|brake]
+// node tests/pursuit-autopilot.mjs [--n=500] [--heats=2,3,4,5] [--seed=1] [--only=drives,hands,rings,rules] [--held=40] [--kind=free|lean|brake]
 // The Autopilot's proof (owner-refs/briefs/pursuit-drops-2026-12-21.md), in the real game without a browser (headless-game.mjs):
 //   drives  n seeded activations at each heat, on every freeway a ring can stand on, four cars, the police on you: hands off,
 //           leaning, braking out, in the hotter Pursuit's own rules (2026-12-22), nothing of them switched off: from Heat 3 its waves
 //           (roadblocks, the truck, the wedge, spikes; on three drives in four one goes out just as it takes the wheel), nitro on
 //           the road, the jets parting the traffic. No crash, no touch, no spike, no other road;
 //           the hand-over straight, in a lane, clear ahead; and nothing hit in the second and a half after with no hand on it
+//   hands   a thumb that leans already as it lets go (full or 0.6, let go a quarter or half a second later): never a crash more than
+//           with no hand on it; one that never lets go takes the wheel gently; a fresh lean at once; a foot already on the brake
 //   rings   whole runs: when rings come, where, that they come after another pickup and never to a player who stopped steering
 //   rules   Founders' Road's clock, the police floor, gems and silver, restarts, a run an ad continued, Free Drive
 import assert from 'node:assert/strict';
 import { headlessGame } from './headless-game.mjs';
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const N = +arg('n', 500), HEATS = arg('heats', '2,3,4,5').split(',').map(Number), SEED = +arg('seed', 1), ONLY = arg('only', 'drives,rings,rules').split(','), WHY = process.argv.includes('--why'), ONE = +arg('one', -1), KIND = arg('kind', ''), TRACE = process.argv.includes('--trace');
+const N = +arg('n', 500), HEATS = arg('heats', '2,3,4,5').split(',').map(Number), SEED = +arg('seed', 1), ONLY = arg('only', 'drives,hands,rings,rules').split(','), WHY = process.argv.includes('--why'), ONE = +arg('one', -1), KIND = arg('kind', ''), TRACE = process.argv.includes('--trace');
 const MPH = 2.236936, DT = 1 / 120;
 const { M } = await headlessGame({ extra: `export { cleanStretch } from './src/game/pursuit/ring'; export { DROPS } from './src/game/pursuit/drops-table'; export { CHASE } from './src/game/pursuit/table';` });
 const D = M.DROPS, A = D.autopilot;
@@ -47,6 +49,14 @@ async function chase(heat, seed, car, waves = false) {
   return r;
 }
 
+// as a ring is met: nobody just ahead in the lane, the car under control (a ring lies over a lane no car is about to reach)
+// (nor is it a start when the car already drifts so fast at somebody beside it that no grip there is could stop it in time)
+const ready = (heat) => {
+  const q = g.phys, P = g.path, h = (P.heading(q.s - 7) + P.heading(q.s) + P.heading(q.s + 7)) / 3, rel = Math.sin(q.psi - h), bend = Math.asin(Math.sin(P.heading(q.s + 14) - P.heading(q.s - 14))) / 28 * q.vx * q.vx, vd = -q.vx * rel - q.vy, on = (w) => q.d + w * (0.3 + Math.abs(w) / 26), ends = [q.d, on(vd), on(vd + (bend - q.vx * q.r) * 0.26)], a = Math.min(...ends), b = Math.max(...ends);      // (as it moves now, and as it is being steered)
+  return !g.drops.ring.shut(g.view(), g.drops.pilot.lying(P, q), g.chase, q.s, P.laneOf(q.d), ...D.ring.keep) && g.chase.tyres.flat <= 0 && g.drops.pilot.clearAhead(q, g.path, g.traffic) > 1 && Math.abs(q.vy) < 1.5 && Math.abs(bend) < D.ring.push && Math.abs(vd) < 4 && q.vx > g.api.FLOOR_MPH[heat] / MPH * 0.8 && Math.abs(q.d - g.path.laneCenter(g.path.laneOf(q.d))) < 1.3
+    && !g.traffic.cars.some((c) => { const ds = c.s - q.s; return c.path === g.path && ds > -6 && ds < Math.max(0, q.vx - c.v) * 1.2 + 6 && c.d > a - 2 && c.d < b + 2; });
+};
+
 if (ONLY.includes('drives')) for (const heat of HEATS) {
   const bad = [], sum = { v: 0, near: 0, pass: 0, lc: 0, off: 0, clear: 99, rel: 0, blind: 0, touch: 0, none: 0, more: 0, over: 0, strips: 0, room: 9, jets: 0, cans: 0, rows: {} };
   const kinds = { free: { n: 0, got: 0, laid: 0 }, lean: { n: 0, got: 0, laid: 0, branch: 0, branchGot: 0 }, brake: { n: 0, got: 0, laid: 0 } };
@@ -54,15 +64,8 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
   for (let n = 0; done < (ONE >= 0 ? 1 : N) && skipped < 200; n++) {
     if (ONE >= 0) n = ONE;
     const seed = SEED * 1000003 + heat * 100000 + n, r = await chase(heat, seed, CARS[n % 4], n % 4 === 3);       // (one in four meets whatever the chase was at already)
-    // as a ring is met: nobody just ahead in the lane, the car under control (a ring lies over a lane no car is about to reach)
-    // (nor is it a start when the car already drifts so fast at somebody beside it that no grip there is could stop it in time)
-    const ready = () => {
-      const q = g.phys, P = g.path, h = (P.heading(q.s - 7) + P.heading(q.s) + P.heading(q.s + 7)) / 3, rel = Math.sin(q.psi - h), bend = Math.asin(Math.sin(P.heading(q.s + 14) - P.heading(q.s - 14))) / 28 * q.vx * q.vx, vd = -q.vx * rel - q.vy, on = (w) => q.d + w * (0.3 + Math.abs(w) / 26), ends = [q.d, on(vd), on(vd + (bend - q.vx * q.r) * 0.26)], a = Math.min(...ends), b = Math.max(...ends);      // (as it moves now, and as it is being steered)
-      return !g.drops.ring.shut(g.view(), g.drops.pilot.lying(P, q), g.chase, q.s, P.laneOf(q.d)) && g.chase.tyres.flat <= 0 && g.drops.pilot.clearAhead(q, g.path, g.traffic) > 1.5 && Math.abs(q.vy) < 1.5 && Math.abs(bend) < D.ring.push && Math.abs(vd) < 4 && q.vx > g.api.FLOOR_MPH[heat] / MPH * 0.8 && Math.abs(q.d - g.path.laneCenter(g.path.laneOf(q.d))) < 1.3
-        && !g.traffic.cars.some((c) => { const ds = c.s - q.s; return c.path === g.path && ds > -6 && ds < Math.max(0, q.vx - c.v) * 1.2 + 6 && c.d > a - 2 && c.d < b + 2; });
-    };
-    for (let i = 0; i < 24 && !g.over && !ready(); i++) g.fastForward(0.25, {}, 50);
-    if (!g.over && !ready()) { skipped++; if (ONE >= 0) break; continue; }
+    for (let i = 0; i < 24 && !g.over && !ready(heat); i++) g.fastForward(0.25, {}, 50);
+    if (!g.over && !ready(heat)) { skipped++; if (ONE >= 0) break; continue; }
     if (g.over || g.path.main && !M.cleanStretch(g.net, g.path, g.phys.s, Math.min(g.path.end - g.phys.s - 1, D.ring.room)) || g.path.end - g.phys.s < D.ring.room || !g.path.main || g.path.lanes < D.ring.lanes) { skipped++; if (ONE >= 0) break; continue; }
     done++;
     const p = g.phys, road = g.path, kind = KIND || (n % 10 < 5 ? 'free' : n % 10 < 9 ? 'lean' : 'brake'), K = kinds[kind];
@@ -107,14 +110,43 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
 }
 
 let fails = 0; const test = async (name, fn) => { try { const more = await fn(); console.log(`ok - ${name}${more ? ': ' + more : ''}`); } catch (e) { fails++; process.exitCode = 1; console.log(`NOT OK - ${name}: ${e.message}`); } };
+if (ONLY.includes('hands')) for (const heat of HEATS) {
+  // n starts as a ring is met; the lean is held from 2 s before the hand-over until `rel` s after it. What came of it in the 2.5 s after
+  const n = +arg('held', 40), drive = async (s, rel) => {
+    const o = { crash: 0, soon: 0, yaw: 0, at: [0, 0, 0] };
+    for (let i = 0, k = 0; k < n; i++) {
+      const seed = 7000003 + heat * 100000 + i; await chase(heat, seed, CARS[i % 4]);
+      for (let q = 0; q < 24 && !g.over && !ready(heat); q++) g.fastForward(0.25, {}, 50);
+      if (g.over || !ready(heat) || !g.path.main || g.path.lanes < D.ring.lanes || !M.cleanStretch(g.net, g.path, g.phys.s, D.ring.room)) continue;
+      k++; g.chase.rules.waves = true; g.pilotTake(); const P = g.drops.pilot, p = g.phys, d = i % 2 ? 1 : -1, pad = (on) => ({ steer: on ? s * d : 0, throttle: 1, brake: 0 });
+      while (P.on && !g.over) g.fastForward(DT, pad(P.left < 2));
+      if (g.over) continue;                                          // (the drives above are the proof of the ride itself)
+      const d0 = p.d, road = g.path;
+      for (let j = 1; j <= 300 && !g.over; j++) {
+        g.fastForward(DT, pad(j * DT <= rel)); if (j <= 60) o.yaw = Math.max(o.yaw, Math.abs(p.r)); if (g.over && j < 120) o.soon++;
+        if ([60, 120, 180].includes(j) && g.path === road) o.at[j / 60 - 1] += (p.d - d0) * d / n;
+      }
+      if (g.over) o.crash++;
+    }
+    return o;
+  };
+  await test(`Heat ${heat}: a thumb still leaning as it lets go`, async () => {
+    const off = await drive(0, 0), said = [];
+    for (const [s, rel] of [[1, 0.25], [1, 0.5], [0.6, 0.25], [0.6, 0.5]]) { const o = await drive(s, rel); said.push(o.crash); assert.ok(o.crash <= off.crash, `held ${s}, let go ${rel} s after: ${o.crash} of ${n} crash, hands off ${off.crash}`); }
+    // never let go: nothing in the first half second, then the car goes his way, more and more
+    const on = await drive(1, 9), [a, b, c] = on.at;
+    assert.ok(on.soon <= off.soon && on.yaw <= off.yaw + 0.02, `never let go: ${on.soon} crash within a second, ${on.yaw.toFixed(2)} rad/s in the first half`); assert.ok(Math.abs(a) < 0.3 && b > a && c > b + 1, `${on.at.map((x) => x.toFixed(1))} m his way`);
+    return `hands off ${off.crash} of ${n} crash in the 2.5 s after, held and let go ${said.join(', ')}; never let go: ${on.at.map((x) => x.toFixed(1)).join(', ')} m his way after 0.5, 1 and 1.5 s`;
+  });
+}
 if (ONLY.includes('rings')) {
   // whole runs at a steady heat, driven by the game's own lane follower with its steering counted as the player's
-  const run = async (seed, secs, steers, want = 'ring') => {
-    await chase(5, seed, CARS[seed % 4]); g.drops.quietRing = false;
+  const run = async (seed, secs, steers, want = 'ring', heat = 5) => {
+    await chase(heat, seed, CARS[seed % 4], heat < 5); g.drops.quietRing = false;
     const R = g.drops.ring; R.reset(true, seed); g.collisions = 0; let last = null; const out = [];
     for (let k = 0; k < secs * 120 && true; k++) {
       if (g.over) { g.over = false; g.traffic.clearAround(g.phys.x, g.phys.z); }        // (the lane follower is no hero: the clock is what is looked at)
-      g.pur.bust = 0;
+      g.pur.bust = 0; if (heat < 5) g.chase.bar.bar = Math.min(g.chase.bar.bar, heat + 0.9);
       const ring = R.live && R.path === g.path ? R : null; if (ring && want === 'ring') g.apLane = ring.lane;
       if (g.drops.pilot.on) g.fastForward(DT, {}); else { g.fastForward(DT, {}, 62); g.drops.ownSteer = steers; }
       const l = R.log[R.log.length - 1]; if (l && l !== last) { last = l; out.push(l); }
@@ -125,11 +157,20 @@ if (ONLY.includes('rings')) {
     const gaps = [], first = []; let taken = 0, rings = 0;
     for (let i = 0; i < 12; i++) {
       const o = await run(9000 + i, 300, true); rings += o.log.length;
-      o.log.forEach((l, j) => { if (l.end === 'taken') taken++; if (!j) first.push(l.placedT); else if (o.log[j - 1].end !== 'car' && o.log[j - 1].end !== 'police') gaps.push(l.placedT - o.log[j - 1].reachedT - (o.log[j - 1].end === 'taken' ? A.secs : 0)); });
+      o.log.forEach((l, j) => { if (l.end === 'taken') taken++; if (!j) first.push(l.placedT); else if (o.log[j - 1].end !== 'police') gaps.push(l.placedT - o.log[j - 1].reachedT - (o.log[j - 1].end === 'taken' ? A.secs : 0)); });
     }
     gaps.sort((a, b) => a - b); const q = (x) => gaps[Math.floor(x * (gaps.length - 1))].toFixed(0);
     assert.ok(rings > 20 && gaps[0] > 53, `soonest ${q(0)}`);
     return `${rings} rings in 12 runs of 5 minutes, ${taken} driven through; from the end of one to the next: ${q(0)} s at least, half within ${q(0.5)} s, nine in ten within ${q(0.9)} s; the first at ${Math.min(...first).toFixed(0)} s at the soonest`;
+  });
+  await test('a ring that is up stays up: traffic never takes it, the police seldom, never close by, and none leads into a lane they close', async () => {
+    let up = 0, out = 0, near = 1e9, late = 0, shut = 0; const R = g.drops.ring, tick = R.tick.bind(R);
+    // (as each is driven through: is police hardware in its lane within the next seconds?)
+    R.tick = (dt, v, ...a) => { const was = R.live, gap = R.s - v.s, took = tick(dt, v, ...a); if (was && !R.live && R.log.at(-1).end === 'police') { out++; near = Math.min(near, gap); } if (took && R.shut(v, a[7], g.chase, R.s, R.lane, 0, 2)) shut++; return took; };
+    for (const h of HEATS) for (let i = 0; i < 10; i++) { const o = await run(9300 + i + h * 50, 150, true, 'ring', h); up += o.log.filter((l) => l.end).length; late = Math.max(late, ...o.log.map((l) => l.placedT)); }
+    delete R.tick;
+    assert.ok(up > 30 && out <= up * 0.12, `${out} of ${up} went out`); assert.ok(near > 100, `one went out ${near.toFixed(0)} m ahead`); assert.equal(shut, 0);
+    return `${out} of ${up} went out before they were reached${out ? `, the nearest ${near.toFixed(0)} m ahead` : ''}`;
   });
   await test('never a second one for a player who stopped steering', async () => {
     let second = 0, rode = 0;
@@ -163,6 +204,23 @@ if (ONLY.includes('rules')) {
   await test('the brake gives the car back within half a second (or as soon as it is past whoever it is going round)', async () => {
     let worst = 0; for (let i = 0; i < 20; i++) { await fresh(500 + i * 1000); g.pilotTake(); g.fastForward(1 + i * 0.4, {}); if (!g.drops.pilot.on) continue; let k = 0; while (g.drops.pilot.on && k < 240) { g.fastForward(DT, { brake: 1 }); k++; } worst = Math.max(worst, k * DT); assert.equal(g.drops.pilot.ended, 'brake'); assert.equal(g.phys.handling, g.settings.handling); }
     assert.ok(worst <= A.give + A.giveMore + 0.02, `${worst}`); return `${worst.toFixed(2)} s at most`;
+  });
+  await test('a brake held already as it takes the wheel asks for nothing; let go and pressed again, it gives the car back', async () => {
+    const P = g.drops.pilot; await fresh(61); g.fastForward(0.1, { brake: 1 }); g.pilotTake(); g.fastForward(3, { brake: 1 }); assert.ok(P.on, `the ride ended after ${P.t.toFixed(2)} s: ${P.ended}`);
+    g.fastForward(0.2, { brake: 0 }); assert.ok(P.on); let k = 0; while (P.on && k < 240) { g.fastForward(DT, { brake: 1 }); k++; }
+    assert.equal(P.ended, 'brake'); return `still driving after 3 s, then the car back in ${(k * DT).toFixed(2)} s`;
+  });
+  await test('a fresh lean after it is the player\'s at once: let go and lean again, the other way, or further', async () => {
+    for (const [held, then] of [[1, [0, 1]], [1, [-1]], [0.4, [1]], [0, [0.6]]]) {
+      await fresh(62); g.chase.rules.waves = false; ride(13, { steer: held }); assert.ok(!g.over && g.drops.pilot.coast >= 0); g.fastForward(DT, { steer: held }); assert.ok(g.drops.pilot.coast >= 0, 'held on: not yet');
+      for (const s of then) g.fastForward(DT, { steer: s }); assert.equal(g.drops.pilot.coast, -1, `${held} then ${then}`); assert.equal(g.input.c.steer, then.at(-1));
+    }
+  });
+  await test('a setting changed in the middle of a ride leaves its handling alone, and the new one is the player\'s after it', async () => {
+    await fresh(63); const was = g.settings; g.updateSettings({ ...was, handling: 0 }); g.pilotTake(); g.fastForward(1, {}); g.setPaused(true);
+    g.updateSettings({ ...g.settings, music: 0.3 }); assert.equal(g.phys.handling, A.handling); g.updateSettings({ ...g.settings, handling: 1 }); assert.equal(g.phys.handling, A.handling);
+    g.paused = false; ride(0); let k = 0; while (g.drops.pilot.on && !g.over && k++ < 1600) g.fastForward(DT, {}); assert.ok(!g.over, g.why); assert.equal(g.phys.handling, 1);
+    g.updateSettings({ ...g.settings, handling: 0.5 }); assert.equal(g.phys.handling, 0.5); g.updateSettings(was);
   });
   await test('no unit\'s meter fills for the four seconds after it, and it does again from then on', async () => {
     await fresh(51); g.chase.rules.waves = false; ride(); assert.ok(g.drops.mercy > A.free - 0.1); g.pur.bust = 0; let during = 0, k = 0;
