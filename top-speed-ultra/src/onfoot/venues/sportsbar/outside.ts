@@ -267,10 +267,18 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     marks.ribbon([[s.x - W / 2, tz], [s.x + W / 2, tz]], 0.12, 0.035, 0x2a62c8);
     // (the symbol above the markings' polygon offset, so the fill doesn't cover it)
     { const [gx2, gz2] = F.toGame(s.x, s.z + (s.face === 0 ? 0.9 : -0.9)); decal(gx2, gz2, 1.25, 1.1, 0.06, ATLAS.adaStall); }
+    // A short hatched lead-in on the driver's side of each blue stall.
+    // Preserve the width of its accessible aisle, posts and wheel stops.
+    const side = s.face === 0 ? 1 : -1;
+    for (let j = 0; j < 5; j++) {
+      const z = s.z + side * (j * 0.86 - 1.85);
+      marks.ribbon([[s.x + 0.85, z], [s.x + 1.22, z + side * 0.42]], 0.09, 0.04, 0xe9eff0);
+    }
     // the sign at the stall's head, past its wheel stop
     const hz = s.face === 0 ? s.z - D / 2 - 0.35 : s.z + D / 2 + 0.35;
     steel.cyl(s.x, 0, hz, 0.035, 0.035, 2.1, 6, 0x9aa0a4, false);
-    signs.panel(s.x, 1.85, hz + (s.face === 0 ? -0.04 : 0.04), 0.32, 0.32, 0, s.face === 0 ? 1 : -1, ATLAS.ada);
+    // A sign on either face. The original front panel faced into the post.
+    for (const face of [-1, 1]) signsLit.panel(s.x, 1.85, hz + face * 0.042, 0.46, 0.46, 0, face, ATLAS.ada);
     col.push(circ(s.x, hz, 0.1, 'pole', false));
   }
   {

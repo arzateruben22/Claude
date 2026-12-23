@@ -164,7 +164,7 @@ const BLOCK_DETAIL = `
     vec3 boxC = diffuseColor.rgb;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.93, 0.87), face * (1. - band));
     diffuseColor.rgb = mix(diffuseColor.rgb, ink, face * letters);
-    glowK = face * (2.2 - 1.6 * letters - 0.6 * band);
+    glowK = face * (1.25 - 1.05 * letters - 0.25 * band);   // (its letters read through the glow on Ultra)
     glowC = mix(vec3(1., 0.96, 0.9), boxC, 0.35 + 0.4 * band);
   } else if (kind < 6.5) {                        // a sign's housing: dark metal, a lit edge in the sign's colour
     float lip = kLine(min(e.x, e.y), 0.03) * step(0.5, abs(N.z));

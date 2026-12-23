@@ -109,7 +109,7 @@ for(const [id,bar,x,z] of [['lot57',false,-5102.95,-8322.8],['stoppage',true,-66
     const pose=driverDoor(arrival,[ox,oz]);
     assert(dist([pose.stall.x+ox,pose.stall.z+oz-.15],[x,z])<1e-6);
     assert.equal(pose.stall.face,.7+Math.PI);
-    assert(Math.abs(dist([pose.spawn.x+ox,pose.spawn.z+oz],[x,z])-Math.hypot(1.55,.55))<1e-6);
+    assert(Math.abs(dist([pose.spawn.x+ox,pose.spawn.z+oz],[x,z])-Math.hypot(1.55,.95))<1e-6);
     for(const quality of ['low','hd','ultra']){
       // Only the contact decal raster needs a DOM. The real matrices, colours,
       // geometry, draw counts and colliders are exercised here without WebGL.

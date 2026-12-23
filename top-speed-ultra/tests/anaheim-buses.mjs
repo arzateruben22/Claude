@@ -68,7 +68,7 @@ for(const stop of stops) {
 assert(worst<6.51,'braking spike at shelter');
 
 // The player can block service. No hazard timer until the bus reaches the stop.
-const harbor=stops.find(s=>s.x===-7917.8);
+const harbor=stops.find(s=>s.x===-7917.7 && s.z===-9947.1);
 {
   const {bus,step,sim,cars}=start(harbor);
   const block=bus.path.at(harbor.s-6,bus.d);
@@ -86,7 +86,7 @@ const harbor=stops.find(s=>s.x===-7917.8);
 
 // Two shelters on one directed link. The second is by a signal: time
 // the departure for red, then confirm the shuttle clears on green.
-const first=stops.find(s=>s.x===-8158.2);
+const first=stops.find(s=>s.x===-8158.3 && s.z===-12186.8);
 const road=graph.links[Math.floor((-first.path.id-1)/2)];
 const phase=approaches(graph,road).find(a=>a.path===first.path).phaseHeading;
 {

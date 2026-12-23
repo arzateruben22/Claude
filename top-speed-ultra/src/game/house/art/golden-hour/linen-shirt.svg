@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="gh-linen-shirt-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#gh-linen-shirt-bg)"/>
+<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
+<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
+<ellipse cx="120" cy="200" rx="56" ry="8" fill="#5C2A1E" opacity=".35"/>
+<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M120 62V38q0-12 11-12q10 0 10 9" fill="none" stroke-width="7"/>
+<path d="M120 62V38q0-12 11-12q10 0 10 9" fill="none" stroke="#E2C9A0" stroke-width="3.5"/>
+<path d="M64 80q-14 8-18 26l-6 30 24 6 10-34z" fill="#FFF1C7"/>
+<path d="M176 80q14 8 18 26l6 30-24 6-10-34z" fill="#EBD9A6"/>
+<path d="M40 132l24 6-2 10-24-6zM200 132l-24 6 2 10 24-6z" fill="#F5E2B4"/>
+<path d="M98 64h44l34 16-6 100q-14 12-30 6q-20 10-40 0q-16 6-30-6l-6-100z" fill="#FFF1C7"/>
+<path d="M142 65l33 16-5 99q-14 12-30 6l4-48z" fill="#EBD9A6" stroke="none"/>
+<path d="M70 88l4 88" stroke="#FFFBEA" stroke-width="3"/>
+<path d="M78 120h20M80 150h28M136 104h24M132 160h24" stroke="#E6CF9C" stroke-width="1.5"/>
+<path d="M120 92v96" fill="none"/>
+<path d="M132 104h22v20h-22z" fill="#FFF1C7"/>
+<path d="M98 62q10 16 22 30l-12 16-16-32z" fill="#FFFBEA"/>
+<path d="M142 62q-10 16-22 30l12 16 16-32z" fill="#EBD9A6"/>
+<g fill="#E2C9A0"><circle cx="120" cy="112" r="3"/><circle cx="120" cy="134" r="3"/><circle cx="120" cy="156" r="3"/></g>
+</g>
+</svg>

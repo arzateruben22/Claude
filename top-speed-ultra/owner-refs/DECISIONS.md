@@ -2244,6 +2244,7 @@ Owner's words: "send me the live link once it's up". Also, as the neon chat repo
 
 "push the next update live once it passes": it passed, both links updated, link sent as asked.
 
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

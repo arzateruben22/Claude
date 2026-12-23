@@ -13,6 +13,7 @@ import { crownOf, signIndex, TREE_STRIDE, treeLampCode, treeSignCode } from './T
 import { venueNear } from './TowerPlan';
 import { isVenueRoad } from '../venue-names';
 import { drivewayAt } from './Forecourts';
+import { outerRows } from './OuterRows';
 import { outlineOf } from './Footprints';
 import { artOf, type NeonSign } from './Neon';
 import { mix } from './Cyber';
@@ -311,6 +312,7 @@ function tileCtx(g:StreetGraph, id:number):Ctx {
       if (X / 10 < i * TILE - rr || X / 10 > (i + 1) * TILE + rr || Z / 10 < j * TILE - rr || Z / 10 > (j + 1) * TILE + rr) continue;
       lots.push({ x: X / 10, z: Z / 10, c: Math.cos(an), s: Math.sin(an), hw: W / 20, hd: D / 20, r: Math.hypot(W, D) / 20, o: outlineOf(l) });
     }
+    for (const row of outerRows(g, i + a + 1000 * (j + b))) lots.push(row);
     const pts = FIX[i + a + 1000 * (j + b)];
     if (pts) for (let n = 0; n < pts.length; n += 4) fix.push(pts[n + 1] / 10, pts[n + 2] / 10, pts[n] === 0 ? 2.6 : 1.1);
   }

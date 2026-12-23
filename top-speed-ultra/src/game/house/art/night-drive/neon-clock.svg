@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="nd-neon-clock-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A1240"/><stop offset="1" stop-color="#07091A"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#nd-neon-clock-bg)"/>
+<rect y="172" width="240" height="68" fill="#04050F" opacity=".3"/>
+<path d="M0 172.5h240" stroke="#5CF2FF" stroke-opacity=".18"/>
+<ellipse cx="120" cy="190" rx="56" ry="8" fill="#04050F" opacity=".35"/>
+<g stroke="#04050F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M98 152h44l12 34H86z" fill="#2A2260"/>
+<path d="M130 153h12l11 32h-14z" fill="#1E1848" stroke="none"/>
+<path d="M90 184l8-28" stroke="#4A3F98" stroke-width="2.5"/>
+<circle cx="120" cy="98" r="62" fill="#2E2768"/>
+<path d="M74 66a56 56 0 0 1 62-24" fill="none" stroke="#5546A0" stroke-width="4"/>
+<path d="M166 124a56 56 0 0 1-82 24" fill="none" stroke="#1E1848" stroke-width="5"/>
+<circle cx="120" cy="98" r="50" fill="#120E30"/>
+<circle cx="120" cy="98" r="43" fill="none" stroke="#FF5CC8" stroke-opacity=".25" stroke-width="14"/>
+<circle cx="120" cy="98" r="43" fill="none" stroke="#FF5CC8" stroke-width="5"/>
+<circle cx="120" cy="98" r="43" fill="none" stroke="#FFC2EC" stroke-width="1.5"/>
+<path d="M120 64v8M120 124v8M86 98h8M146 98h8" stroke="#5CF2FF" stroke-width="4"/>
+<path d="M137 68.6l-2 3.5M149.4 81l-3.5 2M149.4 115l-3.5-2M137 127.4l-2-3.5M103 127.4l2-3.5M90.6 115l3.5-2M90.6 81l3.5 2M103 68.6l2 3.5" stroke="#5CF2FF" stroke-width="2.5"/>
+<path d="M120 98l-18-12M120 98l20-26" stroke="#5CF2FF" stroke-opacity=".3" stroke-width="10"/>
+<path d="M120 98l-18-12M120 98l20-26" stroke="#5CF2FF" stroke-width="4.5"/>
+<path d="M120 98l-18-12M120 98l20-26" stroke="#D6FCFF" stroke-width="1.2"/>
+<circle cx="120" cy="98" r="5" fill="#FF5CC8"/>
+</g>
+</svg>

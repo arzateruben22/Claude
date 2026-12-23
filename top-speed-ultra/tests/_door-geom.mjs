@@ -25,7 +25,7 @@ if (process.argv[1].endsWith('_door-geom.mjs')) {
     const mats = new Proxy({}, { get: () => new T3.MeshBasicMaterial() }), door = M.buildCarDoor(car, kind, mats, 'phone');
     const eye = new T3.PerspectiveCamera(92, .46, .05, 1500), c = new T3.Group(), foot = eye.clone();
     eye.position.copy(B.eye).add(new T3.Vector3(...(P.eyeNudge ?? [0, 0, 0]))); eye.rotation.set(-.37, 0, 0, 'YXZ');
-    const st = new M.CabinStep(eye, c, false, () => {}, () => {}, () => {}); st.doorKind = kind;
+    const st = new M.CabinStep(eye, c, false, () => {}, () => {}, () => {}, () => {}); st.doorKind = kind;
     let now = 0; const pn = performance.now.bind(performance); performance.now = () => now;
     st.walkView(walkYaw); st.ready = true;
     const dt = 1 / fps, tr = [], last = { p: eye.position.clone(), q: eye.quaternion.clone(), t: 0 };
@@ -42,12 +42,12 @@ if (process.argv[1].endsWith('_door-geom.mjs')) {
       rows.push(`${side}${prog.toFixed(2)} (${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)}) y${(f.y * 57.3).toFixed(0)} p${(f.x * 57.3).toFixed(0)} ${d.toFixed(1)}m/s ${a.toFixed(0)}d/s dr${st.door.toFixed(2)}`);
     };
     const rig = (yaw) => { foot.position.set(-1.835, 1.638, .734); foot.rotation.set(.02, yaw, 0, 'YXZ'); foot.fov = 78; };
-    while (!st.presented) { now += dt * 1000; st.drive(eye, dt); note(eye, 'd', st.progress); if (st.canDrawLot()) { rig(walkYaw); st.walk(foot, { x: -1.55, z: .75 }, dt); st.drawn(); } }
+    while (!st.presented) { now += dt * 1000; st.drive(eye, dt); note(eye, 'd', st.progress); st.drove(now); if (st.canDrawLot(now + 1)) { rig(walkYaw); st.walk(foot, { x: -1.55, z: .75 }, dt); st.drawn(); } }
     while (st.progress < 1) { now += dt * 1000; rig(walkYaw); st.walk(foot, { x: -1.55, z: .75 }, dt); st.tickDoor(dt); note(foot, 'w', st.progress); }
     const out = [v, w, at, st.elapsed]; v = w = 0;
     const by = vn === 'lot57' ? -1.4 : -2.4;
     rig(by); last.p.copy(foot.position); last.q.copy(foot.quaternion); st.returnToSeat();
-    while (st.presented) { now += dt * 1000; rig(by); st.walk(foot, { x: -1.55, z: .75 }, dt); st.tickDoor(dt); note(foot, 'W', st.progress); st.drawn(); }
+    while (st.presented) { now += dt * 1000; if (st.resumeAtDoor()) break; rig(by); st.walk(foot, { x: -1.55, z: .75 }, dt); st.tickDoor(dt); note(foot, 'W', st.progress); st.drawn(); }
     while (st.progress > 0) { now += dt * 1000; st.drive(eye, dt); note(eye, 'D', st.progress); }
     performance.now = pn;
     console.log(car, kind, vn, fps, 'out v', out[0].toFixed(2), 'w', out[1].toFixed(0), out[2], 's', out[3].toFixed(3), '| back v', v.toFixed(2), 'w', w.toFixed(0), at, 's', st.elapsed.toFixed(3), '| leaf', leafMin.toFixed(2), 'roof', roofMin.toFixed(2));

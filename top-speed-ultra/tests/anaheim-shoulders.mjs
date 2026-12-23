@@ -15,7 +15,7 @@ const result=await build({
 const {Network,Batch,District,ANAHEIM_EXITS,EAST,SOUTH}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
 const net=await Network.load();
 const city=new District(undefined,undefined,net);
-const joins=city.graph.ramps.map(road=>({road,graph:city.graph,s:road.departure.station}));
+const joins=city.graph.ramps.map(road=>({road,graph:city.graph,s:road.departure.rampStation}));
 for (const [id,[,,end]] of Object.entries(ANAHEIM_EXITS)) {
   const ramp=net.paths[id],s=Math.min(end,ramp.end)-30;
   const {graph}=new District(ramp,ramp.at(s,0),net);
@@ -55,6 +55,6 @@ for (const {road,graph,s} of joins) {
     closed++;
   }
 }
-assert.equal(joins.length,53);
+assert.equal(joins.length,83);
 assert(closed>0 && open>0);
 console.log({joins:joins.length,closed,open,triangles,worstMillimetres:+(1000*worst).toFixed(3)});
