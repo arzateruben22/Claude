@@ -288,14 +288,15 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   }, []);
   // the menu's tile: Free Drive, or Easy / Medium / Extreme (timed runs, Speed Survival's rules); saved with the settings
   // (the owner's test ride of the loop track is a Pursuit whatever is picked there: nothing of the pick changes)
-  const tile: Tile = game.current?.testRide ? 'medium' : settings.tile;
+  const tile: Tile = TEST_RIDE && game.current?.testRide ? 'medium' : settings.tile;
   // Pursuit's starting heat the last time it was picked (the Pursuit tile goes back to it)
   const lastHeat = useRef<Difficulty>('medium');
   // (one Pursuit, the owner 2026-12-01: a save that picked Easy or Extreme opens on it)
   useEffect(() => { if (tile === 'easy' || tile === 'extreme') update({ tile: 'medium' }); }, [tile]);
   const mode: Mode = tile === 'free' ? 'free' : 'survival';
   const [result, setResult] = useState<Result | null>(null);
-  const chase = pursuitResult(result?.testRide ? null : result);
+  const ridden = TEST_RIDE && !!result?.testRide;                 // (the owner's test ride: its card claims nothing)
+  const chase = pursuitResult(ridden ? null : result);
   // every pop-up notice goes through one queue: one on screen at a time, by priority (notices.ts, Notices.tsx)
   const notices = useMemo(() => new NoticeQueue(), []);
   const [hudOn, setHudOn] = useState(true);
@@ -1187,7 +1188,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 <button type="button" className="btn ptile" onClick={() => setPanel('settings')}><Ico name="settings" /><span>Settings</span></button>
               </div>
               <div className="pause-more" role="group" aria-label="More">
-                <button type="button" className="btn slim" onClick={() => game.current?.testRide ? rideLoop() : game.current?.tagState() ? startTagHere() : drive(tile, clubTrip.current, game.current?.activity?.phase==='complete' ? undefined : game.current?.activity?.route.id)}>Restart</button>
+                <button type="button" className="btn slim" onClick={() => TEST_RIDE && game.current?.testRide ? rideLoop() : game.current?.tagState() ? startTagHere() : drive(tile, clubTrip.current, game.current?.activity?.phase==='complete' ? undefined : game.current?.activity?.route.id)}>Restart</button>
                 {/* END DRIVE ends the run through the game's own ending in every mode, so the end card shows and its score is filed;
                     the card's Main menu goes on to the menu */}
                 <button type="button" className="btn slim" onClick={() => game.current?.endDrive()}>End drive</button>
@@ -1223,9 +1224,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               </dl>
             )}
             {/* The board's value, rank and gap stay above the points and the full stats. */}
-            {result.bests && !result.testRide && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info', 'result'))} />}
+            {result.bests && !ridden && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info', 'result'))} />}
             <div className="big">{result.score.toLocaleString()}<small>points</small></div>
-            {result.testRide ? <p className="muted" id="test-ride">Test ride · nothing is saved</p> : result.newBest ? <p className="good">New personal best</p> : <p className="muted">Best {result.best.toLocaleString()}</p>}
+            {ridden ? <p className="muted" id="test-ride">Test ride · nothing is saved</p> : result.newBest ? <p className="good">New personal best</p> : <p className="muted">Best {result.best.toLocaleString()}</p>}
             </>}
             <dl className="stats">
               <div><dt>Distance</dt><dd>{(result.distance / 1609.344).toFixed(2)} mi</dd></div>
@@ -1250,11 +1251,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 {result.jobs.map((j) => <li key={j.from + j.job}><b>Job done for {j.from}</b><span>{j.job} · +{j.credits.toLocaleString()} cash</span></li>)}
               </ul>
             )}
-            {!result.testRide && <RunProgressLine result={result} />}
-            {!result.streetGoal && !result.testRide && <Board runs={result.board.runs} mode={result.mode} highlight={result.board.rank} />}
+            {!ridden && <RunProgressLine result={result} />}
+            {!result.streetGoal && !ridden && <Board runs={result.board.runs} mode={result.mode} highlight={result.board.rank} />}
             <div className="row">
-              <button className="btn primary" aria-describedby={chase ? 'pursuit-next' : undefined} onClick={() => result.testRide ? rideLoop() : drive(result.bests?.diff ?? 'free')}>{result.testRide ? 'Ride again' : 'Drive again'}</button>
-              {!result.streetGoal && !result.testRide && <button className="btn" onClick={() => void shareRunCard(result, raceAlias()).then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good', 'result'))}>Share run</button>}
+              <button className="btn primary" aria-describedby={chase ? 'pursuit-next' : undefined} onClick={() => ridden ? rideLoop() : drive(result.bests?.diff ?? 'free')}>{ridden ? 'Ride again' : 'Drive again'}</button>
+              {!result.streetGoal && !ridden && <button className="btn" onClick={() => void shareRunCard(result, raceAlias()).then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good', 'result'))}>Share run</button>}
               <button className="btn" onClick={toMenu}>Main menu</button>
             </div>
           </div>

@@ -23,6 +23,10 @@ Realistic hands are for Chad and Luna only.
 BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
+## "Ride the loop track" in Settings > Testing: tested, ready to merge · December 23, 2026 · `claude/loop-button-2026-12-23`
+
+On v109. What it does and its test: `PROJECT_OC_PROGRESS.md`. Not in any public or app build. Not run: a real iPhone.
+
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 
 Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. The OC Hypercar's two render checks are fixed on the same branch.

@@ -202,7 +202,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
             {settings.owner && <Toggle label="Proximity chat (test)" help="Text and push-to-talk voice with players near you in Free Drive. Test: only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
             {/* (owner's brief, 2026-12-21) every test build has Ultra open; this shows what a player without the add-on sees */}
             <Toggle label="Show Ultra locked (test)" help="Ultra graphics as somebody who hasn't bought them sees it: the lock, the price, the free try, and the test card. Off, Ultra is open in every test build." value={testLock()} onChange={(v) => { setTestLock(v); bump((n) => n + 1); }} />
-            {TEST_RIDE && canTestRide(settings.owner) && <div className="ride-test">
+            {TEST_RIDE && canTestRide(settings.owner) && <div className="field">
               <button type="button" className="btn" id="ride-loop" onClick={onRide}>Ride the loop track</button>
               <p className="fine">A test ride: Pursuit at Heat 5, and the Golden Ribbon first thing. Nothing is saved.</p>
             </div>}
