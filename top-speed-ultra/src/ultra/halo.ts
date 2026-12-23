@@ -66,6 +66,8 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
   if (!drive) yoke(k, high, YOKE());
   const live = drive || parked ? [-1] as const : SIDES;
   if (live.length === 1) leaf[1].pour(k);
+  // the white lamps as the wet street mirrors them: ice blue, as bright as they are lit
+  const wetRing = new T.Color(), wetHead = new T.Color(), wet = (c: T.Color, of: 'ring' | 'head') => c.setRGB(.6, 1.35, 1.9).multiplyScalar(Math.min(1, L[of].g / LEVELS.low[of].g));
   // (each car's lamps are its own: a parked one beside a driven one, a showroom's)
   const own = Object.fromEntries(Object.entries(M.lights).map(([n, m]) => [n, m.clone()])) as Record<keyof typeof M.lights, T.MeshBasicMaterial>;
   if (parked) for (const m of Object.values(own)) m.userData.parked = true;
@@ -102,7 +104,7 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
     // In the wet street's mirror (game/anaheim/Mirror.ts draws the lights of the street turned over about the road, and of the
     // cars their lamps alone): the whole body, a dim blue silver under its bright rings, drawn in that pass only (its white lamps in ice blue: that mirror hardly counts a white light).
     const twin = (m: T.Mesh | undefined, c: T.Color | null) => { if (!m) return; const mat = mirrorMaterial(c); twins.push(mat); const o = new T.Mesh(m.geometry, mat); o.name = 'halo-mirror'; o.layers.set(MIRROR_LAYER); o.userData.noAO = o.userData.retroSkip = o.userData.retroNoCast = true; m.parent!.add(o); };
-    twin(built.paint, null); twin(built.ring, new T.Color(.55, 1.5, 2.4)); twin(built.head, new T.Color(.55, 1.5, 2.4)); twin(built.tail, own.tail.color); twin(built.lift, own.lift.color);
+    twin(built.paint, null); twin(built.ring, wetRing); twin(built.head, wetHead); twin(built.tail, own.tail.color); twin(built.lift, own.lift.color);
     twin(hinges[0].getObjectByName('paint') as T.Mesh | undefined, null);
   }
   // what lies on the road under it, whatever the body does: one sheet with its shadow, the wells' light and their
@@ -114,7 +116,7 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
   let up = parked ? 0 : 1, brake = false, breath = 1, q = parked ? 0 : 1, drop = 0;
   const L = Object.fromEntries(Object.entries(LEVELS[parked ? 'off' : 'low']).map(([n, c]) => [n, c.clone()])) as typeof LEVELS['off'];
   const paint = () => {
-    own.ring.color.copy(L.ring); own.head.color.copy(L.head); own.slow.color.copy(L.slow).multiplyScalar(breath); own.tailSlow.color.copy(L.tailSlow).multiplyScalar(breath);
+    own.ring.color.copy(L.ring); own.head.color.copy(L.head); wet(wetRing, 'ring'); wet(wetHead, 'head'); own.slow.color.copy(L.slow).multiplyScalar(breath); own.tailSlow.color.copy(L.tailSlow).multiplyScalar(breath);
     own.tail.color.copy(brake ? LAMP.brakeTail : L.tail); own.brake.color.copy(brake ? LAMP.brake : q > .5 ? LAMP.brakeOff : LEVELS.off.tail).multiplyScalar(brake ? 1 : .4 + .6 * q);
     own.sig.color.copy(LAMP.amber); own.reverse.color.copy(LAMP.reverse);
     own.lift.color.copy(LAMP.lift).multiplyScalar(.012 + .988 * up); poolM.uniforms.k.value = up; poolM.uniforms.gap.value = HOVER.keel + HOVER.parked * (1 - up);

@@ -33,6 +33,7 @@ def street():
     im.save(os.path.join(out, 'street.webp'), quality=82, method=6)
 street()
 PRIVATE = {'oc_halo'}                                # (bodies in the owner's test build alone: a flag keeps them out of the others)
+SILVER = {'oc_halo'}                                 # (polished silver gives back the dark showroom: its mid tones are lifted, or it reads as black)
 SKIP = {'oc-hyper-standard'}                        # (the hypercar's own picture does for both editions)
 UNIT = 0                                            # one scale for every car: the Rossini GT is W wide
 def bounds(f):
@@ -50,6 +51,7 @@ for f in sorted(glob.glob(os.path.join(src, '*-rgb.png'))):
     c = np.asarray(rgb.crop(box)).astype(np.float32) / 255
     # the picture's edge is the car over black: divide the cover back out, so no dark fringe shows on the street
     c = np.where(a[..., None] > 0.05, np.clip(c / np.maximum(a[..., None], 0.05), 0, 1), 0)
+    if cid in SILVER: c = np.where(c.max(2, keepdims=True) > 0.02, c * np.clip(c.max(2, keepdims=True), 0.02, 1) ** -0.42, c)
     # night: the showroom's light comes down, cooler at the foot, a cyan rim from the right and a magenta one from the left
     y = np.linspace(0, 1, c.shape[0])[:, None, None]; x = np.linspace(0, 1, c.shape[1])[None, :, None]
     lamp = np.clip((c[..., :1] - np.maximum(c[..., 1:2], c[..., 2:3])) * 3, 0, 1)      # (the tail lamps keep their light)

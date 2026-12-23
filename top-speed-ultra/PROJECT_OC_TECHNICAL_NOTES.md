@@ -804,6 +804,28 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
   chords, tempo, swing and style (pads, synthwave or lo-fi). It plays into `AudioEngine.musicBus`, which bypasses the
   Ultra Realism muffle.
 
+## Bodies and hover (`src/ultra/atelier.ts`, `halo*.ts`, `src/game/vehicle/hover.ts`)
+
+A body is a look over a donor car, never a car: `BODIES` in `atelier.ts` has one row each (donor, door kind, paint, wheel, hover,
+build, driver). Physics, collision box and speeds stay the donor's; `tests/halo-drive.mjs` holds the drives' traces equal to the bit.
+The Halo's row, pictures and code sit behind a direct `__PRIVATE_GARAGE__` test, so only the owner's test build has them.
+It is tried with `localStorage oc.try-body = 'oc_halo'`, the collection studio's "Try it" button, or `__game.tryBody('oc_halo')`.
+
+- **What each view draws.** From outside: the body's shell, its own parts (`frame`), its light and shadow on the road (`ground`).
+  From the seat: the body's `seat` group, its own bonnet, flanks and door leaf over the same vertex buffers (a new index only), on the
+  sprung body and not the bobbing shell. Of the donor's shell only the door mirrors stay. A body without `seat` (the Vespera) shows
+  the donor's shell in its own paint there, as before.
+- **The driver.** `halo-driver.ts`, loaded after the car: the character you drive as from the waist up, sized so that head and hat fit
+  under the glass. One draw call, from outside only. The other cars have dark glass and need none.
+- **The wet street's mirror** draws layer 5 only: signs, towers, and of the traffic cars their lamps. The Halo adds twins of its
+  shell and lamps there (`halo-mirror`), with alpha 1 + the height above the road, as `Mirror.ts` asks. No other car's body is in it.
+- **Silver at night.** `paint({ liquid })` mirrors a drawn street (`LIQUID_GLSL`). From the seat (`EYE`) the bonnet lies at the
+  horizon's angle all along, so its lit columns and the signs' light come down there.
+- **Hover.** `up` runs 0 (on the skids) to 1 (floating) on one quintic from any point and speed, so a Park or a Get out cut short has
+  no step. `lift` keeps the shell off the road: it reads the road up to 0.46 s ahead, so it starts up before a ramp's foot, and moves
+  at most 1.6 m/s. The seat takes a third of the bob; with reduced motion there is none. `HOVER` in `halo-body.ts` has the heights.
+- **Pictures.** `carPictures.ts SHIPPED` and `ui/menu/art/rides.ts`; made by `tools/car-pictures.mjs` and `tools/menu-street.*`.
+
 ## Store (`src/store/`, `src/ui/Store.tsx`, `server/`)
 
 The paywall, built the way Lumevina's was (one payment engine with one Stripe integration point, magic-link sign-in

@@ -87,12 +87,12 @@ export const LEVELS: Record<Level, Record<'ring' | 'slow' | 'head' | 'tail' | 't
 export const LAMP = { brake: c([1, .06, .05], 3), brakeOff: c([1, .05, .08], .12), brakeTail: c([1, .034, .03], 3), amber: c([1, .27, .01], 1.5), reverse: c([.95, .98, 1], 1.9), lift: c([.3, .82, 1], 2.4) };
 
 /** the body as the wet street's mirror sees it: a lamp in its own colour, or (null) the silver, darker below, a lit horizon
- *  along the shoulder. The mirror counts pale light for a tenth of a coloured one's (StreetMesh), so the silver is a blue one
- *  here. Alpha: 1 + the height above the road, as everything in that picture writes it */
+ *  along the shoulder. The mirror counts pale light for a tenth of a coloured one's and deepens every colour (StreetMesh): this pale blue comes back as steel.
+ *  Alpha: 1 + the height above the road, as everything in that picture writes it */
 export function mirrorMaterial(lamp: T.Color | null) {
-  return new T.ShaderMaterial({ side: T.DoubleSide, fog: false, toneMapped: false, uniforms: { c: { value: lamp ?? new T.Color(.3, .62, 1.25) }, plane: MIRROR_PLANE },
+  return new T.ShaderMaterial({ side: T.DoubleSide, fog: false, toneMapped: false, uniforms: { c: { value: lamp ?? new T.Color(.75, .94, 1.3) }, plane: MIRROR_PLANE },
     vertexShader: 'varying vec3 n, q;void main(){n=normalize(mat3(modelMatrix)*normal);vec4 p=modelViewMatrix*vec4(position,1.);q=p.xyz;gl_Position=projectionMatrix*p;}',
-    fragmentShader: `varying vec3 n, q;uniform vec3 c;uniform vec4 plane;void main(){vec3 k=c;${lamp ? 'float m=max(k.r,max(k.g,k.b));k=k*k/max(m,.01);' : 'float y=normalize(n).y;k*=.12+.9*exp(-pow((y-.32)/.3,2.))+.35*smoothstep(.5,1.,y);'}gl_FragColor=vec4(k,1.+clamp(dot(vec4(q,1.),plane),0.,200.));}` });
+    fragmentShader: `varying vec3 n, q;uniform vec3 c;uniform vec4 plane;void main(){vec3 k=c;${lamp ? 'float m=max(k.r,max(k.g,k.b));k=k*k/max(m,.01);' : 'float y=n.y/max(length(n),1e-4);float u=(y-.32)/.3;k*=.12+.9*exp(-u*u)+.35*smoothstep(.5,1.,y);'}gl_FragColor=vec4(k,1.+clamp(dot(vec4(q,1.),plane),0.,200.));}` });
 }
 
 /** the road under it, in one sheet: the body's soft shadow (tighter and darker the nearer the keel), the wells' pools of
