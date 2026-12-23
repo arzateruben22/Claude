@@ -211,7 +211,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
    *  frame (along it, out from it, toward her) and bent round it as the fists are */
   const slimHand = (bone: number, side: number) => {
     const F = { base: 0, u: 1 }, c = look.gloves != null ? [1, 1, 1] as [number, number, number] : rgb(TONES.skin), nail = look.gloves != null ? c : rgb(TONES.nails), V = (p: V3) => new THREE.Vector3(...p);
-    const car = (p: THREE.Vector3): V3 => { const b = bend(p.x * k, p.y, p.z).p; if (side) b.x = -b.x; b.applyQuaternion(qTilt).add(WHEEL_AT); return [b.x, b.y, b.z]; };
+    // (along the rim, but with one roll and one size of it under the whole hand: the Scarlatta's rolls and thins quickly by the spoke, and a finger laid along it kinked)
+    const near = rim(0), car = (p: THREE.Vector3): V3 => { const R = rim(p.x * k), cr = Math.cos(near.roll), sr = Math.sin(near.roll), x = p.y * (near.a / A0), z = p.z * (near.b / B0), n = R.n.clone().add(near.n).normalize(), b = R.p.clone().addScaledVector(n, x * cr + z * sr).add(new THREE.Vector3(0, 0, z * cr - x * sr)); if (side) b.x = -b.x; b.applyQuaternion(qTilt).add(WHEEL_AT); return [b.x, b.y, b.z]; };
     /** a tube through places, each with half its width and its depth, its back toward `up` */
     const run = (path: V3[], size: [number, number][], up: V3, wide: V3 | null, n: number, tip: boolean, shade: (i: number, q: number) => number) => {
       const C = path.map(V), S = C.map((p, i) => { const d = C[Math.min(C.length - 1, i + 1)].clone().sub(C[Math.max(0, i - 1)]).normalize(), u = V(up).addScaledVector(d, -V(up).dot(d)).normalize(), w = wide ? V(wide) : new THREE.Vector3().crossVectors(d, u); if (wide) u.crossVectors(w, d).normalize(); if (u.dot(V(up)) < 0) u.negate(); return { p, d, u, w, a: size[i][0], b: size[i][1] }; });
@@ -232,7 +233,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     [[0.0265, 0.0084], [0.0088, 0.0086], [-0.0088, 0.0082], [-0.0252, 0.0072]].forEach(([l, r0], f) => {
       const r = r0 * k, S0 = kn[0] + l * cs, X0 = kn[1] - l * sn * k, over = (a: number, g: number, s: number): V3 => [S0 + s, Math.cos(a) * Ro * g, Math.sin(a) * Zo * g];
       if (f === 0) {
-        const J: V3[] = [[S0 - 0.012, X0 - 0.013 * k, zi + 0.0095 * k], [S0, X0, zi + 0.0108 * k], [S0 + 0.0315, X0 + 0.0125 * k, zi + 0.0118 * k], [S0 + 0.0505, X0 + 0.0205 * k, zi + 0.0078 * k], [S0 + 0.063, xi * 0.42 + 0.0085 * k, zi + 0.0032 * k]], g = bones(J, [0.0088, 0.0092, 0.0083, 0.0073, 0.0062].map((v) => v * k), per), e = run(g.P, g.Z, [0, 0.35, 1], null, n, true, (i) => (i % per === 0 && i > per ? 0.95 : 1));
+        const J: V3[] = [[S0 - 0.02, X0 - 0.013 * k, zi + 0.001 * k], [S0, X0, zi + 0.0108 * k], [S0 + 0.0315, X0 + 0.0125 * k, zi + 0.0118 * k], [S0 + 0.0505, X0 + 0.0205 * k, zi + 0.0078 * k], [S0 + 0.063, xi * 0.42 + 0.0085 * k, zi + 0.0032 * k]], g = bones(J, [0.0088, 0.0092, 0.0083, 0.0073, 0.0062].map((v) => v * k), per), e = run(g.P, g.Z, [0, 0.35, 1], null, n, true, (i) => (i % per === 0 && i > per ? 0.95 : 1));
         nailOn(e); return;
       }
       const J: V3[] = [[S0 - 0.012, X0 - 0.013 * k, zi + 0.0085 * k], [S0, X0, zi + 0.0104 * k], over(0.42, 1.17, 0.0125), over(-0.62, 1.15, 0.018), over(-1.5, 1.06, 0.019)], g = bones(J, [r * 1.04, r * 1.12, r, r * 0.9, r * 0.8], per);
@@ -242,7 +243,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     { const x = -xi - 0.0085 * k, g = bones([[-0.03, x + 0.004 * k, zi + 0.009 * k], [-0.006, x - 0.0035 * k, zi + 0.0085 * k], [0.02, x - 0.0025 * k, zi + 0.0068 * k], [0.043, x - 0.0005 * k, zi + 0.0052 * k], [0.06, x + 0.002 * k, zi + 0.0035 * k]], [0.0132, 0.0126, 0.0098, 0.0092, 0.0076].map((v) => v * k), per), e = run(g.P, g.Z, [0, -0.3, 1], null, n, true, (i) => (i % per === 0 && i > per ? 0.95 : 1)); nailOn(e); }
     function nailOn(e: { p: THREE.Vector3; d: THREE.Vector3; u: THREE.Vector3; w: THREE.Vector3; a: number; b: number }) {
       const us = [-0.74, -0.42, 0, 0.42, 0.74], vs = [-1.05, -0.95, -0.3, 0.45, 0.95, 1.3];
-      put(skinM, F, us.map((u) => vs.map((v, j) => car(e.p.clone().addScaledVector(e.d, (v - (j > 3 ? 0.4 * u * u : 0)) * e.a).addScaledVector(e.w, u * e.a * (j === 5 ? 0.8 : 1)).addScaledVector(e.u, e.b * Math.sqrt(1 - u * u * 0.8) * (j > 3 ? (j === 5 ? 0.72 : 0.95) : 1) + (j === 0 ? -0.0002 : 0.0006))))), { bone, about: car(e.p.clone().addScaledVector(e.u, -e.b)), rough: 0.22, color: (_i, j) => (j === 5 ? mulc(nail, 1.12) : nail) });
+      put(skinM, F, us.map((u) => vs.map((v, j) => car(e.p.clone().addScaledVector(e.d, (v - (j > 3 ? 0.4 * u * u : 0)) * e.a).addScaledVector(e.w, u * e.a * (j === 5 ? 0.8 : 1)).addScaledVector(e.u, e.b * Math.sqrt(1 - u * u * 0.8) * (j > 3 ? (j === 5 ? 0.72 : 0.95) : 1) + [-0.0008, 0.0016, 0.0011, 0.0008, 0.0006, 0.0006][j])))), { bone, about: car(e.p.clone().addScaledVector(e.u, -e.b)), rough: 0.22, color: (_i, j) => (j === 5 ? mulc(nail, 1.12) : nail) });
     }
   };
   for (const side of [0, 1]) {
