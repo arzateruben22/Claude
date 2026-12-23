@@ -2327,6 +2327,10 @@ hands do not go live until they say yes to new pictures.
 Owner, verbatim, after asking "What's the OC halo ?" and seeing its pictures (showroom, hovering, driver's seat): "Okay yea forsure keep
 rendering it". So the look is liked and the work goes on; it still gets shown finished before it goes live.
 
+## 2026-12-23, ~1:10 PM PT: realistic hands are for Chad and Luna only
+Owner, verbatim, to "realistic hands on every driver, or only on Luna and Chad?": "No just Chad and Luna to make the dlc or purchases feel more
+exclusive". Every other driver keeps the blocky hands, in every car. It is looks only, never speed.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
