@@ -17,6 +17,7 @@ export const DROPS = {
     free: 4,                         // s with no minimum speed after it: the car is yours again
     give: 0.5, giveMore: 1.2,        // touching the brake: the car is yours this soon (straightened first); at most this much later when it is just going round somebody
     pastIn: 1.3,                     // s: somebody in the way this close is somebody it is going round
+    steady: 2.5,                     // s before it reaches a car from which that one keeps its place across the road (the jets lean the others)
     ease: 7,                         // m/s slower than you the police drive meanwhile
     grip: 1.5,                       // the tyres' grip while it drives (Locked In's is 1.35): it is better than you
     handling: 0.2,                   // and the car's handling profile, whatever the player's: his comes back with the wheel
@@ -52,6 +53,7 @@ export const DROPS = {
       middle: 0.1, settle: 1.6,      // off a lane's middle; and in the quiet stretch before the hand-over
       quiet: 0.9, still: 9,          // s before the hand-over the line is straight, and how much a move costs from then on
       settleLean: 2.4, joinIn: 160,  // s before the hand-over from which a lean is no longer followed; m within which somebody can be followed out of trouble
+      soonSpikes: 6, unsure: 5,      // s before it is there from which a strip still to be laid is planned round, and m of road it may lie either way
       after: 2.9,                    // s after the hand-over the lane must stay free: what comes later is the player's
       farLeft: 0.35,                 // the far left lane is the free ride, and where the spikes are
       push: 0.55, slide: 0.05, stray: 0.6,   // changing the sideways speed; moving sideways; still moving at the end
@@ -73,7 +75,7 @@ export const DROPS = {
     retry: 1,                        // no spot now: tries again this soon
     push: 7.5,                       // m/s2: the most the bend it stands in may ask of the tyres at your speed
     lanes: 3, room: 1500, bend: 500, // the road it needs: lanes, metres of clean stretch after it, the tightest bend's radius
-    apart: 70,                       // m from any other pickup, or anything lying on the road
+    apart: 70, police: 1.6, after: 4.5,   // m from any other pickup, or anything lying on the road; s before it, and after it, in which no police hardware is in its lane
     take: 2.3, behind: 30, lift: 1.75,   // m: swing through it; passed by; its middle over the road
   },
   // ---- 3. the gems

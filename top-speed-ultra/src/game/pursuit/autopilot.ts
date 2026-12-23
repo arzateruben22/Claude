@@ -13,11 +13,14 @@
 // the way ahead is not clear yet. Nothing random: the proof drives it for hours (tests/pursuit-autopilot.mjs).
 import { clamp } from '../util';
 import type { Controls } from '../input';
-import type { Path } from '../world/Path';
-import type { Traffic } from '../traffic/Traffic';
+import { LANE_W, type Path } from '../world/Path';
+import type { PlayerView, Traffic, TrafficCar } from '../traffic/Traffic';
 import { CarPhysics, SPEC } from '../vehicle/Physics';
 import { DROPS } from './drops-table';
 import { KNOTS, Planner, sweep, type Wish } from './planner';
+import { CHASE } from './table';
+import type { Chase } from './Chase';
+import type { Row } from './Squad';
 
 const A = DROPS.autopilot, P = A.plan, G = 9.81;
 
@@ -31,7 +34,9 @@ export class Autopilot {
   giving = -1;                             // seconds since the player asked for the car back (-1: he has not)
   ended: PilotEnd = '';
   coast = -1;                              // seconds since it let go with nobody steering yet (-1: somebody is, or long since)
-  hazards: Hazard[] = [];                  // filled by whoever lays them (the crazier Pursuit's spikes)
+  readonly hazards: Hazard[] = [];         // what lies on the road now: the police's spikes, and those about to go down (lying)
+  private spare: Hazard[] = Array.from({ length: 24 }, () => ({ path: null as unknown as Path, s: 0, d: 0, hl: 0, hw: 0 }));
+  X: Chase | null = null;                  // the chase it is in: its spikes, its roadblocks, the nitro burning, the tyres (null: none)
   readonly plan = new Planner();
   readonly wish: Wish = { lean: 0, left: 0, gems: [], at: 0 };
   private since = 1e9;                     // since the plan in force was made
@@ -48,7 +53,7 @@ export class Autopilot {
     this.seen.off = this.seen.blind = 0;
   }
   give() { if (this.on && this.giving < 0) this.giving = 0; }
-  stop(why: PilotEnd) { this.on = false; this.ended = why; this.coast = why === 'off' ? -1 : 0; }
+  stop(why: PilotEnd) { this.on = false; if (this.T) this.T.steady = 0; this.ended = why; this.coast = why === 'off' ? -1 : 0; }
 
   /** seconds it still has the wheel for (0 once it is only waiting for a clear lane) */
   get left() { return this.giving >= 0 ? Math.max(0, A.give - this.giving) : Math.max(0, A.secs - this.t); }
@@ -57,6 +62,7 @@ export class Autopilot {
 
   /** the world holds still for the trick: near you nobody starts a lane change, and no patrol car taps or boxes you in */
   calm(T: Traffic, path: Path, s: number) {
+    T.steady = A.steady;
     for (const c of T.cars) {
       if (c.path === path && (c.s < s - 90 || c.s > s + 520)) continue;
       if (c.decide < 2) c.decide = 2;                             // (one just finishing a change too: it would start the next as it lands)
@@ -64,20 +70,31 @@ export class Autopilot {
     }
   }
 
-  /** may `lane` be the only one left open past something laid across the road at `s`, while it drives? Nobody in it that it would have to go
-   *  round first, and nobody there as it comes: a way back in behind a car at the last moment is no way. (For whoever lays spikes) */
-  fair(T: Traffic, path: Path, p: CarPhysics, lane: number, s: number) {
-    const t = (s - p.s) / Math.max(10, p.vx);
-    for (const c of T.cars) {
-      if (c.path !== path || (path.laneOf(c.d) !== lane && !(c.t >= 0 && c.to === lane))) continue;
-      const then = c.s + c.v * t;
-      if (then > s - 45 && then < s + 45 || (c.s > p.s - 8 && then < s + 45)) return false;
+  /** the spikes on `path`, as they lie across it: the strips on the road (Strips.ts), and the ones of a wave already on its way
+   *  (Squad.ts): the police know where they will put them, and so does it. Nothing allocated */
+  lying(path: Path, p: CarPhysics) {
+    const H = this.hazards, X = this.X;
+    while (H.length) this.spare.push(H.pop()!);
+    if (!X) return H;
+    for (const k of X.strips.list) if (k.live && !k.passed && k.path === path) this.across(path, k.s, k.mask, k.left, CHASE.spikes.deep / 2);
+    for (const k of X.squad.rows) if (k.live && !k.met && !k.out && k.kind === 'strip' && k.eta < P.soonSpikes) this.across(path, p.s + k.eta * Math.max(6, p.vx), k.mask, k.left, P.unsure);
+    return H;
+  }
+  // the lanes of `mask` side by side are one bar
+  private across(path: Path, s: number, mask: number, left: boolean, hl: number) {
+    for (let i = 0; i < path.lanes; i++) {
+      if (!(mask & (1 << i))) continue;
+      let j = i; while (j + 1 < path.lanes && mask & (1 << (j + 1))) j++;
+      const h = this.spare.pop(); if (!h) return;
+      const a = i === 0 && left ? path.paveL - 1 : path.edgeL + i * LANE_W, b = path.edgeL + (j + 1) * LANE_W;
+      h.path = path; h.s = s; h.d = (a + b) / 2; h.hl = hl; h.hw = (b - a) / 2;
+      this.hazards.push(h); i = j;
     }
-    return true;
   }
 
   /** what is on the road: every car on it (or on a road that shares its lanes here), and what lies on it */
   private look(plan: Planner, p: CarPhysics, path: Path, T: Traffic, scale: number) {
+    this.lying(path, p);
     const far = Math.min(900, 160 + p.vx * 7.5), sin = Math.sin(p.psi), cos = Math.cos(p.psi);
     for (const c of T.cars) {
       const cl = T.classes[c.cls];
@@ -89,6 +106,8 @@ export class Autopilot {
       }
       const ds = c.s - p.s;
       if (ds < -70 || ds > far) continue;
+      if (c.order) { this.ordered(plan, p, path, c, ds, scale, cl.len / 2, cl.wid / 2); continue; }
+      if (c.leanBy || c.off || (T.parting && !c.cop && c.t < 0)) { this.aside(plan, p, path, c, ds, scale, T, cl.len / 2, cl.wid / 2); continue; }
       if (c.t >= 0) {
         // (a long one swings its corners out as it crosses over)
         const takes = c.cop ? 1.1 : c.bold ? 2 : 3, to = path.laneCenter(c.to), swing = (cl.len / 2) * Math.min(0.15, (1.5 * Math.abs(to - c.d)) / (takes * Math.max(8, c.v)));
@@ -98,6 +117,33 @@ export class Autopilot {
     }
     for (const h of this.hazards) if (h.path === path && h.s > p.s - 5 && h.s < p.s + far) plan.add(h.s - p.s, h.d, 0, 0, h.hl, h.hw, h.d, 0, 0, 0, 0, true);
   }
+  // a police unit under orders (Squad.steer): a roadblock's keep their lanes; the truck comes across to your own until it has picked
+  // its lane; the wedge's two close the lane between them a little before you are there
+  private ordered(plan: Planner, p: CarPhysics, path: Path, c: TrafficCar, ds: number, scale: number, hl: number, hw: number) {
+    const o = c.order!, W = CHASE.waves, X = this.X;
+    let to = o.d, wait = 0, rate = o.lat;
+    if (X) {
+      let k: Row | null = null; for (const r of X.squad.rows) if (r.live && r.kind === 'wedge' && r.phase === 0 && r.units.includes(c)) k = r;
+      if (k) {
+        let m = 0; while (!(k.mask & (1 << m))) m++;
+        to = path.laneCenter(m) + (c === k.units[0] ? -1.25 : 1.25); rate = W.wedgeRate;
+        wait = Math.max(0, (ds - hl - SPEC.halfL) / Math.max(8, p.vx - c.v) - W.wedgeLead[X.heat]);
+      }
+    }
+    const v = c.v * scale, a = clamp(c.acc, -10, 4) * scale * scale;
+    if (Math.abs(to - c.d) < 0.05) plan.add(ds, c.d, v, a, hl, hw);
+    else plan.add(ds, c.d, v, a, hl, hw, to, 0, wait / scale, Math.max(0.2, Math.abs(to - c.d) / Math.max(0.5, rate)) / scale);
+  }
+  // a car standing out of its lane (Traffic.asideIn): making room for the jets, coming back, or on its way home from a shove
+  private aside(plan: Planner, p: CarPhysics, path: Path, c: TrafficCar, ds: number, scale: number, T: Traffic, hl: number, hw: number) {
+    const v = c.v * scale, a = clamp(c.acc, -4, 1) * scale * scale, me = this.me; me.path = path; me.s = p.s; me.v = p.vx;
+    for (let j = 0; j < KNOTS.length; j++) {
+      const t = KNOTS[j], u = Math.min(t, 1);
+      this.kS[j] = ds + v * t + a * u * (t - u / 2); this.kD[j] = T.asideIn(c, me as PlayerView, t * scale);
+    }
+    plan.addAlong(this.kS, this.kD, hl, hw + 0.1);
+  }
+  private me = { path: null as unknown as Path, s: 0, v: 0 };
   // a car on another road: run along that road, and seen from this one. One that never comes near these lanes is left out
   private kS = new Float32Array(KNOTS.length); private kD = new Float32Array(KNOTS.length);
   private foreign(plan: Planner, p: CarPhysics, path: Path, c: Traffic['cars'][number], along: number, scale: number, hl: number, hw: number) {
@@ -111,7 +157,16 @@ export class Autopilot {
     if (near) plan.addAlong(this.kS, this.kD, hl, hw + Math.min(1.5, hl * Math.abs(Math.sin(c.h - path.heading(guess)))));
   }
   /** what the engine gives at `v` with the pedal down (the physics' own numbers) */
-  readonly pull = (v: number) => Math.min(9, (SPEC.power * SPEC.eff) / (SPEC.mass * Math.max(12, v))) - (0.5 * 1.225 * SPEC.CdA * v * v) / SPEC.mass - SPEC.crr * G;
+  readonly pull = (v: number, t = 0) => {
+    const X = this.X, top = X ? X.top : 400;
+    let a = Math.min(9, (SPEC.power * SPEC.eff) / (SPEC.mass * Math.max(12, v))) * clamp(top + 0.5 - v, 0, 1) - (0.5 * 1.225 * SPEC.CdA * v * v) / SPEC.mass - SPEC.crr * G;
+    if (!X) return a;
+    // the nitro's push while it burns, and what the rims take away (drive.ts)
+    const S = CHASE.spikes, N = CHASE.nitro;
+    if (t < X.tyres.flat) { const cap = X.tyres.cap > 0 ? Math.min(X.tyres.cap, top * S.top) : top * S.top; if (v > cap) a = -Math.min(S.drag, (v - cap) * S.ease); }
+    else if (t < X.burn.left) a += (N.push + N.more * (X.burn.link - 1)) * clamp((X.burn.most(top) - v) / 6, 0, 1);
+    return a;
+  };
 
   /** one step at the wheel. `scale`: the world's pace (Focus Time slows everybody else). Returns false once it has let go */
   drive(dt: number, c: Controls, p: CarPhysics, path: Path, T: Traffic, scale = 1) {
@@ -195,7 +250,7 @@ export class Autopilot {
       const gap = c.s - p.s - cl.len / 2 - SPEC.halfL, dv = p.vx - c.v;
       best = Math.min(best, dv > 0.5 ? gap / dv : gap < 8 ? 0 : 99);
     }
-    for (const h of this.hazards) if (h.path === path && h.s > p.s && Math.abs(h.d - p.d) < h.hw + SPEC.halfW + 0.2) best = Math.min(best, (h.s - p.s) / Math.max(1, p.vx));
+    for (const h of this.lying(path, p)) if (h.path === path && h.s > p.s && Math.abs(h.d - p.d) < h.hw + SPEC.halfW + 0.2) best = Math.min(best, (h.s - p.s) / Math.max(1, p.vx));
     return best;
   }
   T: Traffic | null = null;

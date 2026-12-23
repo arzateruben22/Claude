@@ -27,6 +27,7 @@ import { Ring } from './ring';
 import { wheelLight, type WheelLight } from './drops-look';
 import type { FindsLeft } from '../../ultra/bridge';
 import type { Planner } from './planner';
+import type { Chase } from './Chase';
 
 export type DropEvent = 'take' | 'gem' | 'silver' | 'hand' | PilotEnd;
 /** the police radio's one line as the car starts to drive itself */
@@ -42,7 +43,9 @@ export class Drops {
   readonly line = new GemLine(this.gems);
   readonly finds: Finds;
   on: (e: DropEvent, n: number) => void = () => {};
-  /** (tests) lay no gems, or no rings */
+  /** the chase it is part of (Game's, once): the Autopilot reads its spikes and roadblocks, and it is told who drives */
+  join(X: Chase) { this.pilot.X = X; }
+  /** (tests) no rings come along by themselves */
   quietRing = false;
   driven = 0;                              // s it has had the wheel in this run: not the player's own driving
   private got = '';
@@ -111,8 +114,9 @@ export class Drops {
 
   /** after it, on Pursuit's clock */
   tick(dt: number, p: CarPhysics, v: PlayerView, T: Traffic, net: Network, pickups: Pickups, heat: number) {
+    const X = this.pilot.X, near = this.ring.live || !this.pilot.on;
     if (this.over) { this.over = false; this.ring.rideOver(pickups); }
-    if (!this.quietRing && this.ring.tick(dt, v, T, net, pickups, heat, this.ownSteer, this.pilot.on, this.pilot.hazards)) this.take(T);
+    if (!this.quietRing && this.ring.tick(dt, v, T, net, pickups, heat, this.ownSteer, this.pilot.on, near ? this.pilot.lying(v.path, p) : this.pilot.hazards, X)) this.take(T);
     const w = this.was, y = p.y + DROPS.gems.lift * 0.9;
     if (!w.ok || (p.x - w.x) ** 2 + (p.z - w.z) ** 2 > 400) { w.x = p.x; w.y = y; w.z = p.z; w.ok = true; }
     this.gems.take(dt, w.x, w.y, w.z, p.x, y, p.z, this.taken, T);

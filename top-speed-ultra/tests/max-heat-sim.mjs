@@ -72,6 +72,7 @@ export async function makeGame(M, { car = 'rossini-gt', viewAhead = 900 * 0.95 }
     fovKickT: -1, abilityFlash: 0, floorRule: true, heat5Traffic: M.HEAT5_TRAFFIC, heat4Traffic: M.HEAT4_TRAFFIC, floorGrace: M.FLOOR_GRACE_S.slice(), scoreHot: false, starts: 1, driving: car, endReason: '', endCause: '', notices, carDef: def, manualUntil: 0, apPush: 0, lastKick: 0,
   });
   // the run's end, without the end card: just why
+  g.drops.join(g.chase); g.drops.on = (e, n) => g.dropEvent(e, n);
   g.endRun = (reason) => { g.over = true; g.endReason = reason; g.endCause = reason === 'Busted' ? g.pur.cause : ''; };
   g.traffic.viewAhead = viewAhead;
   const F = function () {}; F.prototype = g; new F();          // (an object with this many fields stays quick once it has been a prototype)

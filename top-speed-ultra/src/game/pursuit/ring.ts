@@ -12,6 +12,7 @@ import type { Hit, Network } from '../world/Network';
 import type { PlayerView, Traffic } from '../traffic/Traffic';
 import type { Pickups } from '../pickups';
 import type { Hazard } from './autopilot';
+import type { Chase } from './Chase';
 import { clamp, lerp, rng, smoothstep } from '../util';
 import { DROPS } from './drops-table';
 import { ringMesh, type RingMesh } from './drops-look';
@@ -37,7 +38,7 @@ export function cleanStretch(net: Network, path: Path, s: number, room: number) 
 }
 const AT = { x: 0, y: 0, z: 0, h: 0 };
 
-export interface RingLog { placedT: number; road: string; s: number; lane: number; ahead: number; reachedT: number; end: '' | 'taken' | 'passed' | 'car' }
+export interface RingLog { placedT: number; road: string; s: number; lane: number; ahead: number; reachedT: number; end: '' | 'taken' | 'passed' | 'car' | 'police' }
 
 export class Ring {
   readonly group = new THREE.Group();
@@ -68,13 +69,13 @@ export class Ring {
   rideOver(pickups: Pickups) { this.rides++; this.steered = 0; this.others = seen(pickups); this.due = this.t + this.wait(R.every); }
 
   /** one step. `busy`: the Autopilot has the wheel (or is handing it back). Returns true as the car swings through the ring */
-  tick(dt: number, v: PlayerView, T: Traffic, net: Network, pickups: Pickups, heat: number, steering: boolean, busy: boolean, lying: readonly Hazard[]) {
+  tick(dt: number, v: PlayerView, T: Traffic, net: Network, pickups: Pickups, heat: number, steering: boolean, busy: boolean, lying: readonly Hazard[], X: Chase | null = null) {
     if (!this.on) return false;
     this.t += dt;
     if (steering && !busy) this.steered += dt;
     if (this.due === Infinity && heat >= R.heat) this.due = this.t + this.wait(R.first);
     if (!this.live) {
-      if (!busy && this.t >= this.tryAt && this.t >= this.due - R.lead) { this.tryAt = this.t + R.retry; this.place(v, T, net, pickups, lying); }
+      if (!busy && this.t >= this.tryAt && this.t >= this.due - R.lead) { this.tryAt = this.t + R.retry; this.place(v, T, net, pickups, lying, X); }
       return false;
     }
     const l = this.log[this.log.length - 1], dx = this.x - v.x, dz = this.z - v.z, along = dx * Math.sin(v.psi) + dz * Math.cos(v.psi);
@@ -86,11 +87,19 @@ export class Ring {
       this.off(); l.end = 'passed'; l.reachedT = this.t; this.others = seen(pickups);
       this.due = this.t + this.wait(R.every);
     } else if (pickups.carOn(this, T)) { this.off(); l.end = 'car'; this.due = this.t + this.wait(R.again); }
+    // (the police put something in its lane meanwhile: it goes out, never a dare to take)
+    else if (along > v.v && X && this.shut(v, lying, X, this.s, this.lane)) { this.off(); l.end = 'police'; this.due = this.t + this.wait(R.again); }
     return false;
   }
   private off() { this.live = false; this.gone = this.t; }
 
-  private place(v: PlayerView, T: Traffic, net: Network, pickups: Pickups, lying: readonly Hazard[]) {
+  // spikes near it in its lane, or a roadblock, a truck or a wedge that is there as you come through it or soon after
+  shut(v: PlayerView, lying: readonly Hazard[], X: Chase, s: number, lane: number) {
+    const d = v.path.laneCenter(lane), eta = (s - v.s) / Math.max(20, v.v);
+    for (const h of lying) if (h.path === v.path && Math.abs(h.s - s) < R.apart && Math.abs(h.d - d) < h.hw + 1.5) return true;
+    return !!(X.squad.closed(eta - R.police, eta + R.after, true) & (1 << lane));
+  }
+  private place(v: PlayerView, T: Traffic, net: Network, pickups: Pickups, lying: readonly Hazard[], X: Chase | null) {
     const p = v.path, W = this.why;
     if (!p.main || p.lanes < R.lanes) { W.road++; return false; }
     // never two in a row, and never for a player who only sat there
@@ -107,7 +116,7 @@ export class Ring {
       for (let i = 0; i < p.lanes; i++) {
         const lane = (first + i) % p.lanes, d = p.laneCenter(lane);
         if (lane === 0 && p.lanes > 3) continue;                    // (the free ride on the far left is no dare)
-        if (lying.some((h) => h.path === p && Math.abs(h.s - s) < R.apart && Math.abs(h.d - d) < h.hw + 1.5)) { W.near++; continue; }
+        if (X && (this.shut(v, lying, X, s, lane) || X.cans.list.some((c) => c.live && c.path === p && Math.abs(c.s - s) < R.apart))) { W.near++; continue; }
         const at = p.at(s, d);
         if (pickups.onOtherRoad(p, at, net)) { W.other++; continue; }
         if (pickups.laneBusy(p, s, lane, at, v, T)) { W.busy++; continue; }
@@ -128,7 +137,7 @@ export class Ring {
 
   /** draws it: turned to the camera, breathing; hidden the moment it is taken (you are through it) */
   frame(cam: THREE.Camera, night: number, show: boolean, still: boolean) {
-    const on = show && this.on && (this.live || (this.gone >= 0 && this.t - this.gone < 0.35 && this.log[this.log.length - 1]?.end === 'car'));
+    const on = show && this.on && (this.live || (this.gone >= 0 && this.t - this.gone < 0.35 && this.log[this.log.length - 1]?.end !== 'taken' && this.log[this.log.length - 1]?.end !== 'passed'));
     this.group.visible = on;
     if (!on) return;
     if (!this.look) { this.look = ringMesh(); this.group.add(this.look.mesh); }

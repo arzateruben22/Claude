@@ -61,6 +61,9 @@ export class Chase {
   idle = false;                                     // hiding in the far left after the lesson: nothing is earned there
   gold = 0; golds = 0; private miss = 0;            // s left of a golden run, how many, and s of the jets' call it was not one
   opened = false;                                   // the run's first line has been said
+  // the Autopilot has the wheel (Game sets it, pursuit/Drops.ts): how it drives is not the player hiding, and nobody loses the
+  // police by being driven: the far left's clock and the losing wait. False all through a run that never meets its ring
+  pilot = false;
 
   reset(o: ChaseStart) {
     this.t = 0; this.seed = o.seed; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
@@ -123,9 +126,9 @@ export class Chase {
     this.t += dt; this.sideT += dt;
     const t = this.t, bar = this.bar, R = this.rules;
     // hiding, once it has been answered with spikes: nothing is earned there (the clock of it is the far left's own, below)
-    this.idle = v.path.main && v.path.lanes >= 3 && this.strips.byWhy.hide > 0 && this.far.stay >= CHASE.spikes.idle && FarLeft.in(v.d, v.path.edgeL);
+    this.idle = !this.pilot && v.path.main && v.path.lanes >= 3 && this.strips.byWhy.hide > 0 && this.far.stay >= CHASE.spikes.idle && FarLeft.in(v.d, v.path.edgeL);
     this.opening(t, 'heat1');
-    const went = bar.tick(dt, t, v.v - floor, this.squad.near, this.idle);
+    const back = this.squad.near, went = bar.tick(dt, t, v.v - floor, this.pilot && (back < 0 || back > CHASE.hold.lose) ? CHASE.hold.lose : back, this.idle);
     if (went) {
       this.squad.setHeat(bar.heat, went > 0);
       this.went(went, t);
@@ -175,7 +178,7 @@ export class Chase {
 
     // hiding in the far left: spikes (not into a roadblock's own row, and not in a breath: they wait, and come after)
     const p = v.path, n = p.lanes;
-    if (p.main && n >= 3 && !held) {
+    if (p.main && n >= 3 && !held && !this.pilot) {
       const inside = FarLeft.in(v.d, p.edgeL) && v.v > 12, row = this.squad.next;
       const secs = stripAhead(v.v) / Math.max(20, v.v), clash = !!row && Math.abs(row.eta - secs) < 2.2;
       const wait = calm || !R.spikes || clash || this.squad.air > 0.6 || this.tyres.flat > 0 || this.jets.open > 0 || !!this.hiding || roads.byJunction(p, v.s + stripAhead(v.v));

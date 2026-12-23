@@ -294,7 +294,7 @@ export class Traffic {
   reseed(seed: number) { this.r = rng(seed); this.nextId = 1; this.cars = []; this.copList.length = 0; this.win = null; this.settle(); }
   clear() { this.cars = []; this.copList.length = 0; this.settle(); }
   /** nothing kept clear, nobody on the shoulders */
-  settle() { this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
+  settle() { this.steady = 0; this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
 
   // (Pursuit, crazier) the jets' low pass: everyone on this road, from just behind you to `reach` m ahead, makes for the
   // shoulders for `secs`: the outer lanes onto the shoulders, the lanes inside them one lane outward, so the middle of
@@ -309,6 +309,23 @@ export class Traffic {
     if (lane === n - 1) return (p.edgeR + p.paveR) / 2 - p.laneCenter(n - 1);
     return lane < (n - 1) / 2 ? -w : w;
   }
+  /** the Autopilot has the wheel (it sets this, every step): a car it reaches within this many s keeps its place across the road,
+   *  neither making room nor coming back, so the gap it was given is the gap it finds. 0 whenever the player drives */
+  steady = 0;
+  // m short of the player's car at which a leaning car stops moving across, while `steady`
+  private steadyFrom(c: TrafficCar, player: PlayerView) { return 9 + this.steady * Math.max(0, player.v - c.v); }
+  /** where across the road a car that stands out of its lane will be in `t` s (the Autopilot asks): making room for the jets and
+   *  coming back after (`leanBy`, `lean` below), or going home from where it was shoved to (`off`, `homeward`) */
+  asideIn(c: TrafficCar, player: PlayerView, t: number) {
+    const mid = c.path.laneCenter(c.lane);
+    if (c.off) return c.d + clamp(mid - c.d, -0.25 * c.v * t, 0.25 * c.v * t);
+    if (this.steady && c.s > player.s - 9) t = Math.min(t, Math.max(0, c.s - player.s - this.steadyFrom(c, player)) / Math.max(1, player.v - c.v));
+    const out = this.partT > 0 && c.path === this.partPath && c.s > player.s - 60 && c.s < this.partTo ? Math.min(t, this.partT) : 0;
+    let by = c.leanBy ?? 0;
+    if (out > 0) by += clamp(this.offFor(c.path, c.lane) - by, -5 * out, 5 * out);
+    const back = 2 * (t - out);
+    return mid + by - clamp(by, -back, back);
+  }
   // a car's place out of its lane this step: out while the jets go over, back after, never back onto you
   private lean(c: TrafficCar, player: PlayerView, dt: number) {
     const out = this.partT > 0 && c.path === this.partPath && c.s > player.s - 60 && c.s < this.partTo && c.t < 0;
@@ -317,6 +334,7 @@ export class Traffic {
     const step = clamp(want - off, -(out ? 5 : 2) * dt, (out ? 5 : 2) * dt);
     // (never into you: with you beside it, or arriving within the second, it waits where it is)
     if (c.path === player.path) {
+      if (this.steady && c.s > player.s - 9 && c.s - player.s < this.steadyFrom(c, player)) return;
       const ds = Math.abs(player.s - c.s), dd = player.d - (c.d + step);
       if (ds < 9 + Math.max(0, player.v - c.v) && Math.abs(dd) < 2.7 && Math.sign(step) === Math.sign(player.d - c.d)) return;
     }

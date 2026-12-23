@@ -1529,7 +1529,7 @@ export class Game {
     this.scene.add(this.pickups.group, this.chaseMarks.group, this.airShow.group, this.drops.group);
     this.env.mood = this.airShow.sky;
     this.scene.add(this.tagMarks.group, this.splashView.group);
-    this.drops.on = (e, n) => this.dropEvent(e, n);
+    this.drops.on = (e, n) => this.dropEvent(e, n); this.drops.join(this.chase);
     this.jets = new ThrustJets(settings.quality === 'high' || settings.quality === 'ultra' ? 24 : 12);
     this.scene.add(this.jets.mesh);
     this.scene.add(this.streaks.lines); this.camera.layers.enable(STREAK_LAYER);   // (only this camera draws them)
@@ -5082,6 +5082,7 @@ export class Game {
     P.spawnT -= dt;
     const held = P.spawnT > 20;
     if (P.heat !== X.heat) X.setHeat(P.heat);
+    X.pilot = this.pilot.on;
     // (on Anaheim's streets the same ladder, scaled: a unit joins only out of the player's sight, never in a camera that looks back)
     const unseen = !this.input.c.lookBack && this.cam !== 'free' && this.cam !== 'cinematic' && this.camBlend >= 1;
     const went = street ? X.tickStreet(dt, view, this.traffic, this.net, this.pickups, street, unseen && P.spawnT <= 0, held)
@@ -5142,7 +5143,7 @@ export class Game {
       const ref = floorSlow ? floor : pace, rate = (1 + Math.max(0, ref - v) / ref) * (street ? 1 : CHASE.bust[P.heat]);
       P.bust += dt * rate;
       P.left = Math.max(0, (BUST_S - P.bust) / rate);    // time to a bust if you hold this speed
-    } else if (X.tyres.flat > 0 && near < X.onYou(CHASE.bustM[P.heat]) && !street?.waiting) {   // (never while a red light holds you)
+    } else if (X.tyres.flat > 0 && !this.pilot.on && near < X.onYou(CHASE.bustM[P.heat]) && !street?.waiting) {   // (never while a red light holds you)
       // on the rims with a unit on you: the meter creeps up, never past its share (spikes alone never end a run)
       P.left = 0; P.cause = 'unit'; P.bust = X.meter(dt, P.bust, near, BUST_S, X.onYou(CHASE.bustM[P.heat]));
     } else {

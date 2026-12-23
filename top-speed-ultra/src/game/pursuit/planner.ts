@@ -151,9 +151,9 @@ export class Planner {
   private speedOf(i: number, t: number) { const a = this.oa[i]; return Math.max(0, this.ov[i] + a * Math.min(t, a >= 0 ? 1 : P.lookBrake)); }
 
   // ------------------------------------------------------------------------------------------------- the plan
-  /** plan from here: the car at `d0` moving sideways at `vd0` with `ad0`, `v0` along the road, `pull(v)` its acceleration flat
-   *  out. `mine`: half its length and width. Returns whether a clear line was found (if not, the best brake it has) */
-  plan(d0: number, vd0: number, ad0: number, v0: number, pull: (v: number) => number, hl: number, hw: number, wish: Wish, age = -1) {
+  /** plan from here: the car at `d0` moving sideways at `vd0` with `ad0`, `v0` along the road, `pull(v, t)` its acceleration flat
+   *  out, `t` s from now. `mine`: half its length and width. Returns whether a clear line was found (if not, the best brake it has) */
+  plan(d0: number, vd0: number, ad0: number, v0: number, pull: (v: number, t: number) => number, hl: number, hw: number, wish: Wish, age = -1) {
     this.plans++;
     this.kEnd = clamp(Math.floor((wish.left - P.quiet) / DT), 0, K); this.until = wish.left + P.after;
     const lead = this.leadSpeed(d0, hl, hw), B = P.speeds.length - 1;
@@ -204,7 +204,7 @@ export class Planner {
     return found;
   }
   // one speed tried: the cheapest way at it, pulled tight and checked; kept if it is the best yet
-  private attempt(p: number, lead: number, fee: number, d0: number, vd0: number, ad0: number, v0: number, pull: (v: number) => number, hl: number, hw: number, wish: Wish, lift = P.speeds[p].lift) {
+  private attempt(p: number, lead: number, fee: number, d0: number, vd0: number, ad0: number, v0: number, pull: (v: number, t: number) => number, hl: number, hw: number, wish: Wish, lift = P.speeds[p].lift) {
     this.tries++;
     this.motion(p, v0, pull, lead, lift);
     this.blocks(hl, hw);
@@ -233,12 +233,12 @@ export class Planner {
     return near < 1e9 ? v : 30;
   }
   // the car's own motion at speed `p` of the table
-  private motion(p: number, v0: number, pull: (v: number) => number, lead: number, lift = P.speeds[p].lift) {
+  private motion(p: number, v0: number, pull: (v: number, t: number) => number, lead: number, lift = P.speeds[p].lift) {
     const { secs, follow } = P.speeds[p], { ps, pv, vmax } = this;
     ps[0] = 0; pv[0] = v0;
     for (let i = 0; i < N; i++) {
       const v = pv[i], t = i * H, g = Math.min(VL - 1, ps[i] / VSTEP), k = g | 0;
-      let a = t < secs ? -lift : pull(v);
+      let a = t < secs ? -lift : pull(v, t);
       if (follow && v > lead - follow) a = Math.min(a, clamp((lead - follow - v) / 0.4, -lift, 2));
       let v1 = Math.max(0, v + a * H);
       const cap = vmax[k] + (vmax[k + 1] - vmax[k]) * (g - k);
