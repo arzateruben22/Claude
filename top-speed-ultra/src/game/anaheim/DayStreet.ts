@@ -21,7 +21,8 @@ export const DAY_GLSL = /* glsl */ `
   vec3 dayMirror(vec3 r) {
     float roofs = 0.16 + 0.14 * dHash(floor(vec2(atan(r.x, r.z) * 7., 3.)));
     vec3 sky = mix(urbanSky * 1.05, vec3(0.10, 0.23, 0.52), clamp(r.y * 1.7, 0., 1.));
-    vec3 street = r.y > 0. ? vec3(0.17, 0.145, 0.12) : vec3(0.13, 0.13, 0.13);
+    float fc = dHash(floor(vec2(atan(r.x, r.z) * 9., 5.)));
+    vec3 street = r.y > 0. ? (fc < 0.3 ? vec3(0.44, 0.22, 0.15) : fc < 0.55 ? vec3(0.13, 0.33, 0.36) : fc < 0.8 ? vec3(0.44, 0.37, 0.26) : vec3(0.33, 0.19, 0.39)) : vec3(0.13, 0.13, 0.13);
     return mix(street, sky, smoothstep(roofs - 0.02, roofs + 0.02, r.y));
   }
   // leaves blown down along the kerb: one to a hand's square, thinning out by k
@@ -95,7 +96,7 @@ export const DAY_SURFACE = /* glsl */ `
           // ---- asphalt
           vec4 t3 = vec4(0.5, 0.5, 0., 0.5); if (far < 60.) t3 = texture2D(urbanGrain, q.yx * 0.17);
           float lanes = floor(skin / 32.), margin = (skin - lanes * 32.) * 0.125, lane = street.y, st = street.x;
-          vec3 road = vec3(0.112, 0.110, 0.108) * (0.52 + 0.96 * t1.r) * (0.72 + 0.56 * t2.g);
+          vec3 road = vec3(0.066, 0.073, 0.086) * (0.52 + 0.96 * t1.r) * (0.72 + 0.56 * t2.g);
           float wheel = abs(abs(fract(lane) - 0.5) - 0.235);
           road *= 1. + 0.17 * (1. - smoothstep(0.03, 0.17, wheel)) * (0.5 + t3.g);           // tyres polish two paths pale
           road *= 1. - 0.15 * (1. - smoothstep(0.02, 0.13, abs(fract(lane) - 0.5))) * (0.3 + t3.a);  // and drips darken the middle
@@ -125,6 +126,9 @@ export const DAY_SURFACE = /* glsl */ `
             road *= 1. - 0.42 * exp(-max(edge, 0.) * 7.) - 0.16 * exp(-max(edge - 0.46, 0.) * 2.2);
           }
           day = road;
+          // (step 4) a little sheen on the polished paths: the sky, low toward the horizon
+          vec3 er = normalize(-vViewPosition * mat3(viewMatrix)); float gz = pow(1. - clamp(-er.y, 0., 1.), 6.);
+          dayGlow = urbanSky * gz * (0.10 + 0.16 * (1. - smoothstep(0.03, 0.17, wheel))) * (0.6 + 0.8 * t2.g);
         } else if (street.x < 0. && abs(street.y) > 0.01) {
           // ---- the walk: scored squares, each its own pour, stains, spots of gum; darker at the kerb and the walls
           float w = skin * 0.125, d = abs(street.y) * (w + 2.8) - w, st = -street.x;
