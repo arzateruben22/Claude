@@ -1,5 +1,24 @@
 # Project OC: progress log
 
+## 2026-12-23, 11:45 AM PT: traffic cars and people close up on Ultra (branch claude/better-clothes-2026-12-22, NOT live)
+
+Pictures: `control/gfx/street-closeup-2026-12-23/` (Ultra is sold separately). Shading only: no triangles, textures, draws or instance data.
+
+- Traffic was black at the back by day, white cars too: it takes the reflection map drawn at your car, and the lower half of that map
+  is your own shadow. Light from below now follows the sky overhead in the same map (`src/game/traffic/shade.ts`). Also: glass
+  reflectance, a crowned nose and tail, a boot line, spoked wheels, ribbed lamps, soft night glows (light at 100 m and beyond as before).
+- People (`Crowd.ts`), off Retro: rounder light, creases on cloth only, black cloth as dark grey, soft joints, sky light on edges.
+- One review (4 defects, 1 suspected), one repair, all taken. The tests then found one more: a sign added 35 % to a person (limit a third); its
+  edge is dimmed by 14 % and the check passes.
+- Pass (on the repaired code, before that last dimming): anaheim-neon --node, neon2, neon3, neon4, frontage, rows, vv-court walk,
+  venue-batches, getout-doors Rossini GT on Ultra (V&V 8.5 and 8.1, limit 9), anaheim-budget, overlap, venue memory. After it: people,
+  neon3, neon4. Joined with v107: build, people, rows, anaheim-budget.
+- `--only=render,pursuit`: 53 of 55. The two failures are the OC Hypercar's cabin through its skin (9 and 13 vertices); the build from
+  before this work fails them with the same numbers.
+- Two more shader programs than before (glass, wheels), made in the warm-up. Retro: car frames compared (under 0.05 % of pixels
+  differ); its people were not compared picture for picture, their new code is switched off there.
+- Not run: the rest of the full suite, a real iPhone.
+
 ## 2026-12-23, 10:46 AM PT: v107 LIVE (murals by day, V&V trunks and pines, the rooftop pool)
 
 Code 708101b75. Main 1798051574-b1f8, V&V 1798051576-1f75; the hosted game.js and parts.js match the tested files.

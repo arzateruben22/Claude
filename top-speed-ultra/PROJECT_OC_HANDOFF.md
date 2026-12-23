@@ -21,6 +21,10 @@ direct, or both); Luna and Chad's hands; whether Autopilot's points count toward
 starts a drift in the phone check "handbrake on BRAKE" (Pursuit chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
+## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
+
+Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. Open: the OC Hypercar's cabin pokes through its skin in two render checks (older than this work).
+
 ## Murals by day, V&V's trunks and pines: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 
 Code f9d383d59 on v104, joined with v105 and the door fix. Results: `PROJECT_OC_PROGRESS.md`. Disney Way is not drivable in the game.
