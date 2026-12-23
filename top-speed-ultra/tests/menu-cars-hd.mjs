@@ -220,7 +220,7 @@ try {
         }
         await page.evaluate(() => window.__film.stop());
         // (and at rest on the last car, once its live car is up)
-        await until(page, () => { const g = window.__game, s = g.revealState; return s.open && !g.revealShow && (g.rv?.shown ?? 0) > 0 && !g.rv.dirty && (s.live ?? true); }, null, 300000);
+        await until(page, () => { const g = window.__game, s = g.revealState; return s.open && (!g.revealShow || g.revealShow.car === 'oc-hyper') && (g.rv?.shown ?? 0) > 0 && !g.rv.dirty && (s.live ?? true); }, null, 300000);   // (the regular Hypercar for a player who has none, 2026-12-22: a card like the others, no reveal)
         const m = await page.evaluate(() => window.__canvasMemory()); peak.rest = m.total; peak.restCars = m.cars;
       }
       // what each frame is held against: the live car in the settled card, drawn at the card's real pixels

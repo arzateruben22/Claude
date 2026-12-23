@@ -22,7 +22,7 @@ const audit = async (p, sel, name) => {
       e.scrollIntoView({ block: 'center' }); await new Promise((f) => requestAnimationFrame(f)); const q = (e.closest('label') ?? e).getBoundingClientRect(); const n = (e.getAttribute('aria-label') || e.textContent || e.type).trim().slice(0, 40);
       if (!q.width) continue; const x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) { bad.push(`${n}: off the screen ${x | 0},${y | 0}`); continue; }
       const t = document.elementFromPoint(x, y); if (!(t && (e.contains(t) || t.contains(e) && t.closest('label') || e.closest('label')?.contains(t)))) bad.push(`${n}: under ${t?.className || t?.tagName}`);
-      if (q.height < 43.5) bad.push(`${n}: ${q.height.toFixed(0)} px high`); if (q.left < -0.5 || q.right > innerWidth + 0.5) bad.push(`${n}: cut at the side`); }
+      if (q.height < 43.5 && !(e.tagName === 'A' && getComputedStyle(e).display === 'inline')) bad.push   /* (a link inside a sentence is as tall as its line) */ (`${n}: ${q.height.toFixed(0)} px high`); if (q.left < -0.5 || q.right > innerWidth + 0.5) bad.push(`${n}: cut at the side`); }
     if (document.documentElement.scrollWidth > innerWidth) bad.push('sideways scroll'); return bad; }, sel);
   await p.evaluate((sel) => { const R = [...document.querySelectorAll(sel)].at(-1); R && [R, ...R.querySelectorAll('*')].forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); }, sel);
   await p.screenshot({ path: `${out}/${name.replace(/\W+/g, '-')}-${size}.png` }); say(!r.length, `${name}: in front, every control can be tapped`, r.join(' | '));
