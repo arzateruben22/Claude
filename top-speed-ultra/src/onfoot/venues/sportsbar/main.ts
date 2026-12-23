@@ -28,7 +28,10 @@ import { Environment } from '../../../game/env/Environment';
 import { configureTextures } from '../../../game/textures';
 import * as Props from '../../../game/road/props';
 import { buildPerson, Person } from '../../people';
-import { crowdPerson, castOf } from '../../cast';
+import { castOf } from '../../cast';
+import { keepFaces } from '../../blocky';
+import type { FaceId } from '../../blocky/faces';
+import { seededGuest, guestOf, womanOf } from '../../guests/guest';
 import { cullFarStreets } from './street-culling';
 import { packVenueBatch, venueInstances } from '../../engine/venue-batches';
 import { Kit, P2, rand } from '../../engine/geom';
@@ -72,7 +75,7 @@ import { Embed, MountOptions, mountPage, optionsToParams } from '../../embed';
 import { glassLight } from '../../../ui/chatGlass';
 import { BarLife } from './life';
 import { BarLook, withFillRim, RIM_GAIN, FILL_GAIN } from './look';
-import { ultraEntitlement, asQuality } from './ultra';
+import { ultraEntitlement, asQuality, ULTRA_LOCKED } from './ultra';
 import { RenderGuard, REASON_TEXT, type GuardReason } from './renderguard';
 import { BarAudio } from './audio';
 import { crowdTarget } from './steady';
@@ -110,10 +113,10 @@ async function main(page: Embed, options: MountOptions) {
   const embed = options.html ? page : null;
   const track = <T>(f: () => T) => embed ? embed.track(f) : f();
   const q = optionsToParams(options, options.html ? '' : location.search);
-  const entitlement = ultraEntitlement(q);
+  const entitlement = ultraEntitlement();
   let ultraUnlocked = entitlement.unlocked;
   let quality: Quality = asQuality(q.get('quality')) ?? (coarse ? 'low' : 'hd');
-  if (quality === 'ultra' && !ultraUnlocked) quality = 'hd';
+  if (quality === 'ultra' && !ultraUnlocked) quality = 'low';     // Ultra asks the game's one gate (ultra.ts): locked, the page draws Low, whatever the address says
   let reduced = q.get('motion') === 'reduced' || sysReduced;
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   // Both retro and the composer finish on a fullscreen quad. Keep MSAA on the HD/Ultra scene itself.
@@ -296,7 +299,7 @@ async function main(page: Embed, options: MountOptions) {
   let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people);
   lightParkedPlayer(mine.group);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
-  const visitors = arrival && lotVisitors(arrival, F.origin, scene);
+  const visitors = arrival && lotVisitors(arrival, F.origin, scene, 'bar');
   building.push(parked, visitors);
   const carBox = new THREE.Box3().setFromObject(mine.group), carSize = carBox.getSize(new THREE.Vector3());
   const paintHex = (() => { let c = 0xb8b8b8; mine.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if ((o as THREE.Mesh).isMesh && mm && o.name.includes('paint') && mm.color) c = mm.color.getHex(); }); return c; })();
@@ -347,6 +350,7 @@ async function main(page: Embed, options: MountOptions) {
   // keeps LOD 1, the phone budget, as Lot 57 does.)
   const wantsLod0 = (qq: Quality) => qq !== 'low';
   const personOpts = driverPerson(choice);
+  if (choice.character) keepFaces([choice.character as FaceId]);
   let person: Person | null = null, lod0Ready = false, avDirty = true;
   /** what applyAvatar last ran for (compared field by field each frame; no string is built) */
   const avLast = { view: '', lod0: false, quality: '', hide: false, game: '' };
@@ -773,7 +777,7 @@ async function main(page: Embed, options: MountOptions) {
     preparingUltra = true; barHud.busy(ultraNow ? 'Preparing Ultra…' : `Switching to ${LABEL[qq]}…`);
     requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); barHud.busy(null); preparingUltra = false; }));
   };
-  hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast('Ultra is locked on this device.', 3); return; } switchQuality(qq); };
+  hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast(ULTRA_LOCKED, 4); return; } switchQuality(qq); };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
@@ -1367,7 +1371,21 @@ async function main(page: Embed, options: MountOptions) {
   };
   const hooks = {
     ready: false, frames: 0, buildMs: 0,
-    /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
+    /** (2026-12-21) everyone here, and the regulars' pool: who they are and how they look (tests/crowd-variety.mjs) */
+    guests() { return life.crowd ? life.crowd.people() : []; },
+    /** (2026-12-21) a drawn guest's face through its moods, as the shader takes it: brow, eyes, mouth, under (the checks) */
+    guestMoods() {
+      const p = (life.crowd?.npcs.find((n) => n.p && n.mode === 'live' && n.draw !== 'card' && n.draw !== 'off'))?.p; if (!p) return null;
+      const v = (p.group.userData.faceU as { a: { value: { x: number; y: number; z: number; w: number } } }).a.value, at = () => [v.x, v.y, v.z, v.w], run = (s: number, f: () => boolean) => { for (let t = 0; t < s; t += 0.05) { p.update(0.05); if (f()) return at(); } return at(); };
+      p.setExpression('hearts', 0); const rest = [guestOf(p.options)!.face.eyes, guestOf(p.options)!.face.mouth];
+      const calm = () => v.y === rest[0] && v.z === rest[1], before = run(2, calm);
+      p.setExpression('hearts', 1); const hearts = at(); p.setExpression('hearts', 0);
+      const shut = run(8, () => v.y !== rest[0]), blink = shut[1] !== rest[0];
+      run(1, calm); p.say('', 1); const talk = run(1, () => v.z !== rest[1]); p.say('', 0);
+      return { before, hearts, blink, talk, after: run(2, calm) };
+    },
+    regulars() { return life.crowd ? life.crowd.regularsList() : []; },
+    /** (cast) the avatar's character (null: the archetype look) and its skin tone; and which of the eight characters anyone here is (null, everyone: they're their own people) */
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)
     cast() { const pool = life.crowd ? life.crowd.castPool() : []; return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: life.crowd ? life.crowd.npcs.filter((n) => n.p && n.p.group.visible).map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), draw: n.draw, lod: n.p!.stats().lod, face: G(n.x + Math.sin(n.p!.group.rotation.y), n.z + Math.cos(n.p!.group.rotation.y)) })) : [], you: person ? { lod: person.stats().lod, tris: person.stats().tris } : null }; },
     attribution: (slice as { attribution: string }).attribution,
@@ -1378,7 +1396,7 @@ async function main(page: Embed, options: MountOptions) {
     /** the steady crowd's rule (steady.ts): the guest target for a number of players (roadmap: no players today) */
     crowdTarget(players = 0) { return crowdTarget(players); },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3), business: Sch.businessDay(S, clock.day, clock.hour) }; },
-    setQuality(q0: Quality | 'high') { const qq = asQuality(q0); if (!qq || !PRESET[qq]) throw new Error('quality: low, hd (or high) or ultra'); if (qq === 'ultra') { ultraUnlocked = true; barHud.setUltra(true); } const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); avDirty = true; return quality; },
+    setQuality(q0: Quality | 'high') { const qq = asQuality(q0); if (!qq || !PRESET[qq]) throw new Error('quality: low, hd (or high) or ultra'); if (qq === 'ultra' && !ultraUnlocked) throw new Error('ultra is locked'); const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); avDirty = true; return quality; },
     stats() {
       const pass = measurePass(), maps = measureMaps(pass), ao = measureAo();
       // the frame's own count again (the measuring renders above don't touch the last frame's figures)
@@ -1459,9 +1477,9 @@ async function main(page: Embed, options: MountOptions) {
     /** (for the checks) the cooldown's last `s` seconds only, so a check needn't wait the 40 s out */
     fanCool(s = 0.05) { const c = fans.club; if (c && c.phase === 'cool') c.coolLeft = Math.min(c.coolLeft, s); return c?.coolLeft ?? null; },
     /** (for the checks) who each of these people is built from (the cast); the bar's staff aren't guests at all */
-    fanCast(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, name: n.name, cast: castOf(n.opts), staff: false } : { id, cast: null, staff: null }; }); },
+    fanCast(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, name: n.name, cast: castOf(n.opts), woman: womanOf(n.opts).woman, age: womanOf(n.opts).age, staff: false } : { id, cast: null, staff: null }; }); },
     /** (for the checks) where these people are now (game coordinates) and whether they're seated */
-    fanWhere(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, ...G(n.x, n.z), seated: life.crowd.seatedAt(n) } : { id, x: NaN, z: NaN, seated: false }; }); },
+    fanWhere(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, ...G(n.x, n.z), seated: life.crowd.seatedAt(n), seat: life.crowd.placeIsSeat(n) } : { id, x: NaN, z: NaN, seated: false }; }); },
     fanGate(reason: string, on: boolean) { fanClubGate.block(reason, on); return fanClubGate.enabled; },
     fanStage(min = 4) {
       const el = fans.eligibleNow();
@@ -1855,7 +1873,7 @@ async function main(page: Embed, options: MountOptions) {
     peopleCosts(which: string = 'npc') {
       const out: Record<string, unknown>[] = [];
       for (const quality2 of ['phone', 'high'] as const) {
-        const opts = which === 'driver' ? { ...personOpts } : crowdPerson(4242, 1);
+        const opts = which === 'driver' ? { ...personOpts } : seededGuest(4242, 'bar');
         const t0 = performance.now(); const p = buildPerson({ ...opts, quality: quality2, lod: 2 as const }); const t2 = performance.now() - t0;
         const s2 = p.stats();
         let t = performance.now(); p.setLod(1); const t1 = performance.now() - t; const s1 = p.stats();
@@ -1885,7 +1903,7 @@ async function main(page: Embed, options: MountOptions) {
     buildAll() { if (wantsLod0(quality)) buildLod0(); return life.crowd.buildAll(); },
     /** a change of graphics as the pause sheet makes it: the switch sheet painted first, the switch behind it; resolves
      *  when it's done, with the sheet's text */
-    switchSheet(qq: Quality) { if (qq === 'ultra') { ultraUnlocked = true; barHud.setUltra(true); } const shown: string[] = []; const o = barHud.busy.bind(barHud); barHud.busy = (t: string | null) => { if (t) shown.push(t); o(t); }; switchQuality(qq); return new Promise((res) => { const w = () => { if (!preparingUltra) { barHud.busy = o; res({ quality, sheet: shown }); } else requestAnimationFrame(w); }; w(); }); },
+    switchSheet(qq: Quality) { if (qq === 'ultra' && !ultraUnlocked) throw new Error('ultra is locked'); const shown: string[] = []; const o = barHud.busy.bind(barHud); barHud.busy = (t: string | null) => { if (t) shown.push(t); o(t); }; switchQuality(qq); return new Promise((res) => { const w = () => { if (!preparingUltra) { barHud.busy = o; res({ quality, sheet: shown }); } else requestAnimationFrame(w); }; w(); }); },
   };
   Object.assign(hooks, life.hooks());
   Object.defineProperty(hooks, 'frames', { get: () => frames });

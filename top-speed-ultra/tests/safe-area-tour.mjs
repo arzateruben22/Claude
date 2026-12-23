@@ -39,25 +39,26 @@ export async function safeAreaTour(page, insets, log = () => {}) {
   // the garage (the menu's Garage tab)
   await page.getByRole('button', { name: 'Garage', exact: true }).first().click();
   await audit('garage');
-  await page.getByRole('button', { name: 'Garage', exact: true }).first().click();
+  await page.locator('.nx-t [data-tab="race"]').click();   // (the Race tab goes back; until 2026-12-22 Garage toggled)
   await atMenu();
   // the store
   await more(); await page.getByRole('button', { name: 'Store', exact: true }).click();
   await page.waitForSelector('.store-panel');
   await audit('store');
-  await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).click();
+  await page.locator('.store-panel').getByRole('button', { name: /^Back to / }).click();
   await page.waitForSelector('.store-panel', { state: 'detached' });
   // the character picker
   await more(); await page.locator('.mp-more .cast-pick-btn').click();
   await page.waitForSelector('.cast-grid');
   await audit('character picker');
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.locator('.nx-t [data-tab="race"]').click();
   // the World Map
   await more(); await page.getByRole('button', { name: 'World Map', exact: true }).click();
   await page.waitForSelector('.wm-head, .worldmap, [class*="wm-"]');
   await audit('World Map');
   await back();
   if (await page.locator('.wm-head').count()) { const c = page.getByRole('button', { name: /^(Close|Done|Back)$/ }).first(); if (await c.count()) await c.click(); }
+  await page.locator('.nx-t [data-tab="race"]').click();   // (2026-12-22: the map goes back to More, where it was opened)
   await atMenu();
   // a Free Drive run: the HUD, then pause
   await page.getByRole('radio', { name: /Free Drive/ }).click();

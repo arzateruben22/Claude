@@ -26,6 +26,7 @@ import * as Props from '../game/road/props';
 import { board as localBoard } from '../game/records';
 import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
+import { ultraEntitlement, ULTRA_LOCKED } from './venues/sportsbar/ultra';
 import { makeMats, setNight, setUltraMaps } from './lot57/mats';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
 import { LastCall } from './engine/lastcall';
@@ -46,6 +47,9 @@ import { Input, Action } from './lot57/input';
 import { Hud, loading, doneLoading } from './lot57/hud';
 import { readDriver, driverPerson, eyeHeight } from './lot57/driver';
 import { castOf } from './cast';
+import { keepFaces } from './blocky';
+import type { FaceId } from './blocky/faces';
+import { guestCard, guestOf, womanOf } from './guests/guest';
 import * as C from './lot57/clock';
 import { ORIGIN, EDGE, PLAN, inVenue, offerStudio, shedLight, toLocal, toGame } from './lot57/coords';
 import { Items, ItemId, MENUS, formOf } from './lot57/items';
@@ -99,7 +103,8 @@ async function main(page: Embed, o: MountOptions) {
   const embed = o.html ? page : null;
   const q = optionsToParams(o, o.html ? '' : location.search);
   const requested = asQuality(q.get('quality'));
-  let quality: Quality = requested && Object.prototype.hasOwnProperty.call(PRESET, requested) ? requested : coarse ? 'low' : 'hd';
+  // (Ultra only where the game's one gate has it open, Low where it doesn't)
+  let quality: Quality = requested === 'ultra' && !ultraEntitlement().unlocked ? 'low' : requested && Object.prototype.hasOwnProperty.call(PRESET, requested) ? requested : coarse ? 'low' : 'hd';
   let reduced = q.get('motion') === 'reduced' || sysReduced;
   const track = <T>(f: () => T) => embed ? embed.track(f) : f();
   const nextFrame = () => page.buildFrame();
@@ -371,6 +376,7 @@ async function main(page: Embed, o: MountOptions) {
   // Ultra builds it behind a toast and keeps LOD 1 until it's done). On High the close-up body's shadow comes from LOD 1
   // (layer 1, which only the sun's shadow camera sees), so it costs its triangles once; on Ultra it casts its own.
   const personOpts = driverPerson(choice);
+  if (choice.character) keepFaces([choice.character as FaceId]);
   let person: Person | null = null;
   let g1: THREE.Object3D | null = null, lod0Ready = false, lod0Pending = false, avatarLod = 1, avatarKey = -1;
   const wantsLod0 = (qq: Quality) => qq !== 'low';
@@ -437,7 +443,7 @@ async function main(page: Embed, o: MountOptions) {
   const makeCrowd = async (qq: Quality, progress?: (k: number, n: number) => Promise<void>) => {
     const c = new Crowd(items, PRESET[qq].people, qq === 'ultra', renderer, tier(qq));
     if (progress) building.push(c);
-    await c.build(posts, crowdCtx, clock.hour >= 18 || clock.hour < 7, progress);
+    await c.build(posts, crowdCtx, progress);
     if (embed?.dead) { if (!progress) c.dispose(); return c; }
     c.car = choice.car; scene.add(c.root); wireCrowd(c); return c;
   };
@@ -803,7 +809,8 @@ async function main(page: Embed, o: MountOptions) {
   hud.setView(player.view); hud.setMotion(reduced);
   hud.onAct = (w) => { doAction(w); if (!editor) canvas.focus(); };
   hud.onView = (v) => setView(v);
-  hud.onQuality = (qq) => { if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
+  { const b = document.querySelector<HTMLButtonElement>('#segQ [data-q="ultra"]'); if (b && !ultraEntitlement().unlocked) { b.textContent = 'Ultra · locked'; b.dataset.locked = '1'; b.setAttribute('aria-disabled', 'true'); } }
+  hud.onQuality = (qq) => { if (qq === 'ultra' && !ultraEntitlement().unlocked) { hud.toast(ULTRA_LOCKED, 4); return; } if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && !hud.orderOpen; };
@@ -1165,9 +1172,22 @@ async function main(page: Embed, o: MountOptions) {
     social: (s = 0) => { const r = doings.socialReport(frozen ? s : 0), g = doings.party.guest; return { ...r, circles: r.circles.map((c) => ({ id: c.id, n: c.n, ...G(c.x, c.z) })), partyAt: g ? { ...G(g.x, g.z), heading: +g.heading.toFixed(3), away: g.away, clip: crowd.clips.playing(g.p), near: +crowd.clips.nearness(g.p).toFixed(2), id: g.id, name: g.name } : null }; },
     frames: 0,
     buildMs: 0,
-    /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
+    /** (cast) the avatar's character (null: the archetype look) and its skin tone; and which of the eight characters anyone here is (null, everyone: they're their own people) */
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)
     cast() { const pool = crowd.castPool(); return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: crowd.npcs.filter((n) => n.rep !== 'off').map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), rep: n.rep, lod: n.lod, pose: n.pose, face: G(n.x + Math.sin(n.p.group.rotation.y), n.z + Math.cos(n.p.group.rotation.y)) })), you: person ? { lod: avatarLod } : null }; },
+    /** (2026-12-21) a drawn guest's face through its moods, as the shader takes it: brow, eyes, mouth, under (the checks) */
+    guestMoods() {
+      const p = (crowd.npcs.find((n) => n.p && n.role === 'regular'))?.p; if (!p) return null;
+      const v = (p.group.userData.faceU as { a: { value: { x: number; y: number; z: number; w: number } } }).a.value, at = () => [v.x, v.y, v.z, v.w], run = (s: number, f: () => boolean) => { for (let t = 0; t < s; t += 0.05) { p.update(0.05); if (f()) return at(); } return at(); };
+      p.setExpression('hearts', 0); const rest = [guestOf(p.options)!.face.eyes, guestOf(p.options)!.face.mouth];
+      const calm = () => v.y === rest[0] && v.z === rest[1], before = run(2, calm);
+      p.setExpression('hearts', 1); const hearts = at(); p.setExpression('hearts', 0);
+      const shut = run(8, () => v.y !== rest[0]), blink = shut[1] !== rest[0];
+      run(1, calm); p.say('', 1); const talk = run(1, () => v.z !== rest[1]); p.say('', 0);
+      return { before, hearts, blink, talk, after: run(2, calm) };
+    },
+    /** (2026-12-21) everyone here as the checks see them: who they are, how they look, where they stand, how they're drawn */
+    guests() { return crowd.npcs.map((n) => ({ id: n.id, name: n.name, role: n.role, ...G(n.x, n.z), shown: n.shown, draw: n.rep, ...guestCard(n.opts, n.p) })); },
     attribution: DATA_ATTRIBUTION,
     /** set the simulated clock: day 0-6 (Sunday 0) or a name, hour 0-24; `ms` is how long setting it took (the crowd
      *  settling, posed at once) */
@@ -1175,7 +1195,7 @@ async function main(page: Embed, o: MountOptions) {
     setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; const t = performance.now(); applyClock(); return { ...hooks.clock(), ms: +(performance.now() - t).toFixed(2) }; },
     liveClock() { live = true; applyClock(); return hooks.clock(); },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3) }; },
-    setQuality(qq: Quality) { qq = asQuality(qq) ?? qq; if (!PRESET[qq]) throw new Error('quality: low, hd or ultra'); const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); return quality; },
+    setQuality(qq: Quality) { qq = asQuality(qq) ?? qq; if (!PRESET[qq]) throw new Error('quality: low, hd or ultra'); if (qq === 'ultra' && !ultraEntitlement().unlocked) throw new Error('ultra is locked'); const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); return quality; },
     stats() {
       const cs = crowd.stats();
       return {
@@ -1350,7 +1370,7 @@ async function main(page: Embed, o: MountOptions) {
     /** (for the checks) the cooldown's last `s` seconds only, so a check needn't wait the 40 s out */
     fanCool(s = 0.05) { const c = fans?.club; if (c && c.phase === 'cool') c.coolLeft = Math.min(c.coolLeft, s); return c?.coolLeft ?? null; },
     /** (for the checks) who each of these people is built from (the cast), and whether they're on staff */
-    fanCast(ids: number[]) { return ids.map((id) => { const n = crowd.npcs.find((m) => m.id === id); return n ? { id, name: n.name, cast: castOf(n.opts), staff: n.role !== 'regular' && n.role !== 'walker' } : { id, cast: null, staff: null }; }); },
+    fanCast(ids: number[]) { return ids.map((id) => { const n = crowd.npcs.find((m) => m.id === id); return n ? { id, name: n.name, cast: castOf(n.opts), woman: womanOf(n.opts).woman, age: womanOf(n.opts).age, staff: n.role !== 'regular' && n.role !== 'walker' } : { id, cast: null, staff: null }; }); },
     /** (for the checks) where these people are now (game coordinates) and whether they're seated */
     fanWhere(ids: number[]) { return ids.map((id) => { const n = crowd.npcs.find((m) => m.id === id); return n ? { id, ...G(n.x, n.z), seated: n.pose === 'sit' } : { id, x: NaN, z: NaN, seated: false }; }); },
     fanGate(reason: string, on: boolean) { fanClubGate.block(reason, on); return fanClubGate.enabled; },

@@ -19,6 +19,132 @@ brake, which is reverse, and the car was still rolling (traced on both builds).
 **Open:** "Anaheim by day" in ultra-loss now and then loses speed with GAS held and nobody steering: seen are a hit on a slower car and the street's edge.
 **Not run:** the full suite in one go, a real iPhone.
 
+## Neon driving HUD and neon menus · 2026-12-22 @@TIME@@ PT · `claude/neon-ui-2026-12-22` (v98 da50972e merged in)
+
+## Neon driving HUD and neon menus · 2026-12-22 4:57 PM PT · `claude/neon-ui-2026-12-22` (v98 at ab0f1cf3 merged in)
+
+The owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!". Skin B from `control/ui/menu-look-2026-12-21/`.
+
+**Built**
+- One HUD for Retro Low and Ultra (`hud-neon.css`, `NeonSpeed.tsx`): the speed's arc, glass keys, Pursuit in red and blue by heat. Only opacity and
+  transform move; nothing blurs the moving picture. The two old style sheets are gone.
+- Five tabs: Race, Garage, Driver, Rewards, More (`src/ui/menu/`). Every older page wears the look; one way back.
+- The menu is a still picture of the street with the picked car in its paint. No live 3D street behind it: the freeway is covered
+  (`Game.setCovered`), and its programs are made while the menu is open so Start is not slower.
+- Sideways: a HUD and menu laid out for 844x390, a tip shown once, and Settings: Auto, Vertical, Sideways. Turning in a drive keeps the drive.
+- Cops & Robbers: a picture card on Race (one tap, vs the computer), and the round's strip, big moments and result card on the neon glass.
+- START RUN is in the first view at 390x844, 375x667 and 844x390 with all three modes.
+
+**Fixed on the way**
+- The graphics notices lay under the phone's tab bar, so their one button could not be tapped.
+- The garage sideways: the car's name lay over its Drive button.
+- The garage: the live car was up to 10% smaller than its picture as it took over.
+- Sideways, the chat box ended 13 px over the STEER pad. It shows the newest line only there, and ends 10 px clear.
+- The speed's arc reads to 420 mph for the faster cars.
+- The character in Driver faced sideways at first.
+
+**Speed and memory** (this machine, software rendering; measured before v98 was merged)
+- Start, median of 5: 1.52 s, against 1.67 s on `claude/pursuit-one`. Tapping within a second of the menu opening can be a little slower.
+- Graphics memory at its peak: Retro Low 112.0 MB (`pursuit-one` 129.8), Ultra 261.4.
+- The HUD's own update: 1.3 to 1.4 ms, ten times a second (it was 0.6 to 0.7); 4.5 to 11.5 ms when the heat changes.
+- Artifact: 16,764,366 bytes, 12,850 under the one-file limit (16,777,216). Nothing more fits without the several-file page.
+
+**Checks** on f2e873ed, unless it says otherwise. The one code change after it is the chat box's sideways rule (`proximityChat.css`, b5457777).
+- `tsc` and the build: clean. `store:check`: ok.
+- Regression: progression and abilities 43/43, pursuit 21/21, navigation and launch 15/15, modes 28/28, cast 17/17, economy 30/30, store 31/31, boot and
+  survival 35/35. Phone 49/51: the speed arc's check still asked for a full arc at 350 mph; asked at 420 it passes. The other is under "Fails".
+- Menu map 19/19. `turn-phone`: all passed. Safe areas: all clear (again on b5457777). Showcase: passed. Transitions, and `--wide`: passed.
+- Cops & Robbers: rules 21/21, play, touch, on foot, spots, stash and lost graphics: all passed. Ultra sky 4/4. `chat-replies`, `wardrobe-stage`: passed.
+- Phone budget, Retro Low and Ultra: no page errors, inside the budget.
+- iPhone build `app-build` 44/44, `public-build` 6/6, `site` 14/14. Chat glass on b5457777: 191 passed, 0 failed.
+- `menu-cars-hd` on b5457777: 8 of 10 parts passed (the hand-over: size 0.0% on all six cars).
+- `ultra-loss` 28 of 30, 2 skipped (they need the Ultra add-on). The owner's Anaheim drive and every lost-graphics case pass.
+
+**Fails, and why it goes in with them**
+- `menu-cars-hd` "swipe" and "memory": the garage's pictures are slightly soft, since the browser scales 1,200 px pictures to the new card. Edge mean 0.92,
+  least 0.87; fine detail mean 0.68, least 0.53; the limit is 0.9. It shows mainly when zoomed in. Two builds that scaled them once to the card's
+  pixels got the edge to 0.92 at least, but fine detail only to 0.65, so they were left out.
+- Phone "menu cars: with no canvas memory left": "the scene behind the menu: 0.138" (the limit is 0.15). It depends on how soon night falls after a
+  drive: the build without the neon menu gave 0.141 in the same steps.
+- `ultra-loss` "killed in the menu's warm-up" and "put away right after Ultra's warm-up": no "Started on Retro Low" note after the phone kills the page as
+  Ultra loads; the saved mark is missing, or says the player left. Comes and goes: the first passed in 2 of 4 runs here. Known before this work (the Ultra fix's
+  and Cops and Robbers' entries below: 2 of 3 failed on plain `pursuit-one`). No dead buttons; Ultra just starts again.
+- One run of `app-build` on an earlier build did not show the results after an ad-continued chase. It passed twice since; the cause was not found.
+
+Pictures: `control/ui/neon-2026-12-22/`.
+
+**Checks that were changed, because the menu changed**
+- `ultra-loss.mjs`: the freeway is not drawn under the menu's picture, so the check lifts the cover for one frame to read it, and asks for the street
+  picture too. `menu-cars-hd.mjs`: the garage's own order; its memory case expects `hero === 'phone'`. `showcase.mjs`: the way out is the tab bar.
+  `regression.mjs`: Settings' own Done; the errand helper; the arc read at 420 mph, not 350.
+- `menu-cars-hd.mjs` also: the car's place is taken from the cropped picture, the reference is laid where the picture is, and the words over it are hidden
+  while it measures. No limit changed. `--bad=blur|small` makes a bad build on purpose: all four parts fail on it.
+- `turn-phone.mjs`, `ultra-loss.mjs`: a blank page first, as the regression suite does (Chromium can lose what the first page saves).
+- `app-build.mjs`, `public-build.mjs`, `site.mjs`: the new ways out; the site's second font is asked for before it is checked.
+
+**Not done, not proven**
+- The garage's neon plaza and the Collection tab (phase 2). Spike lanes, the police radio and the Heat 5 clock have a style but wait for hotter Pursuit.
+- The iPhone app needs `@capacitor/screen-orientation@8.0.3` for the screen setting (`ios-app/README.md`, step 11).
+- Not tried on a real phone. On Android the screen lock needs full screen.
+- The phone's Back from Wardrobe leaves the game when Driver was opened by its tab.
+
+## The Schefller's corner sign · 2026-12-22 ~5:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
+
+Owner: "2.) yes" to a tall sign that sticks out from the wall at The Schefller's corner (`owner-refs/DECISIONS.md` on
+`claude/pursuit-one`, 10c2887b). Built on v99 (0e79bb69) joined into this branch.
+
+- **What it is.** A blade 15.2 m tall (5.0 to 20.2 m), 2.7 m out from the front wall, 0.5 m thick, on the white wall
+  strip at the Orangewood corner. SCHEFLLER stacked down both faces in the tubes' colour on the building's magenta,
+  white edges. Lit like the tubes (baked; no new light). The flat wall sign is unchanged. Lowest solid part 4.84 m up.
+  Shell on Low 3,880 faces (limit 4,000). No palm on the kerb between the sign and 104 m east of it (`SIGN_CLEAR`).
+- **Measured** (`tests/schefller-sign-read.mjs`, 390 x 844, Retro Low, 35 mph, a station every 10 m from 270 m;
+  log `control/onfoot/schefller-car-view-2026-12-22/07-corner-sign-read.log`). Two measures. Strict: in clear view,
+  60% or more of the board its own colour, all nine letters 4 px wide and 5 px tall or more. Loose: the same with
+  letters 4 px wide only (worked out from the same run's rows; the test prints it from now on).
+
+  | heading, lane, view | strict | loose | loose first from |
+  |---|---|---|---|
+  | west, inner, chase | 0.6 s | 2.6 s | 144 m |
+  | west, inner, seat | 0 s | 0.6 s | 178 m |
+  | west, kerb, chase | 3.2 s | 4.5 s | 164 m |
+  | west, kerb, seat | 0 s | 0.6 s | 178 m |
+  | east, inner, chase | 0.6 s | 2.6 s | 180 m |
+  | east, inner, seat | 1.9 s | 3.8 s | 193 m |
+  | east, kerb, chase | 0.6 s | 3.8 s | 179 m |
+  | east, kerb, seat | 1.9 s | 6.4 s | 193 m |
+
+  **The test exits 1.** Against the 3 s bar the strict measure passes one run of eight. The sign is seen from about
+  180 m and its letters are 5 px tall from about 110 m, but the view of it is broken up: street-light masts, the
+  Dupont signal arm, the remaining palms and, in the seat view heading west, the HUD's score box cross it station by
+  station. The wall sign's own verdicts are as before (six pass; the two west seat runs sit under the score box).
+- **Checks, all on the build of d4b9fa03's source:** tsc 0, build 0, artifact 16,247,861 bytes (limit 16.78 MB);
+  `schefller-budget` all passed (with a new check that pins the blade: only it stands out past the sign box, 4.8 m
+  clear beneath, 86 strokes); `schefller-clearance` PASS; `schefller-drive` all passed; `anaheim-art` passed;
+  `schefller-road-light` near 7 px, far 6 px, 0 bad rows; `anaheim-budget` PASS (peak 203.0 MB);
+  `anaheim-overlap-budget` PASS (228.6 MB); `transitions` PASS; regression boot + venues 48 of 48.
+  Not run: phone-budget, the full suite.
+- **Review:** one fresh-eyes review (7/10), one repair round. Fixed: letters ran together (now apart), letters too
+  close to the face (now 12 cm proud), the test's letter rule (5 px tall), the wall sign's red rule kept at 95, the
+  budget test pins the blade, a brighter face. Left: the blade's top end has no back face (seen only from the roof).
+- **Pictures:** `control/onfoot/schefller-car-view-2026-12-22/07-corner-sign-*` (200, 100, 50 m; day, sunset, night;
+  Ultra, sold separately; close crops).
+
+## The Schefller, the stadium and the R from the car · 2026-12-22 ~4:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
+
+Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`. Proof, sheets and every number: `control/onfoot/schefller-car-view-2026-12-22/README.md`.
+
+**Done**
+- The sign: nothing planted on the line from the lanes to THE SCHEFLLER. Clear at 35 mph for 3.8 to 6.7 s in six of eight runs (v97: 0 to 0.6 s in all eight).
+- The night: balconies glow in their colours, more rooms lit, shops and lobby bright, light lines, washed orange piers. Baked only.
+- The Dupont (west) side: colour stacks, orange piers with blades, wide framed windows, a roofline break. The east wing as target 2.
+- The CA-57: the wall by the bowl is a low barrier, the far bowl is lit and carries its own R board.
+
+**Not met, said plainly**
+- From the seat heading west the name is clear for 2.9 s (inner lane) and 1.6 s (kerb lane): the HUD's score box lies over it. `schefller-sign-read` exits 1 for these two.
+- A flat sign's letters are a pixel or two wide from far: "every letter 4 px wide, all on screen" is 0 s before and after. A blade sign is offered, not built.
+- The plaza R is edge-on from the CA-57; the bowl's own board is what a driver sees. The bowl is small from the lanes (about 170 px).
+
+**Checks** (final build): build exit 0, artifact 16,074,285 bytes (v97 16,070,150); tsc 0; schefller-budget, -drive, -clearance (test updated for the far bowl's lit row; it failed before that), -road-light, anaheim-budget (peak 190.8 MB), anaheim-overlap-budget (226.7 MB), anaheim-art, transitions all pass; regression boot+venues 48/48; phone-budget no worse than v97. One review (6/10), one repair round.
 ## Cops and Robbers: the fun pass · 2026-12-22 ~1:15 PM PT
 
 On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the review's 6/10; no new modes.
@@ -109,9 +235,73 @@ Joined with `claude/v97-2026-12-22` twice: f60ca037 (ac3c7113), then 7ee0b51a (9
 steel-blue line at the neck and sleeves and a small hem tab. `wardrobe.mjs` (55,145/13,675/2,410 triangles, unchanged),
 `wardrobe-show.mjs` and `wardrobe-stage.mjs --retro` passed; `tsc` clean; `dist/artifact.html` 16,125,690 bytes. The other groups were not
 run again. Picture: `small-touches.jpg`; the older sheets show the sets before these touches. Four new outfits are designs only
-(`tools/outfit-designs/`, `control/onfoot/outfit-designs-2026-12-22/`): their ids are in neither build. Close-up triangles 15,206 to
+(drawn by a script in `tools/outfit-designs/`, since removed; `control/onfoot/outfit-designs-2026-12-22/`): their ids are in neither build. Close-up triangles 15,206 to
 48,170, one draw; far versions, walking and Retro not checked yet.
 
+## Ultra graphics, a paid add-on · 2026-12-21 · `claude/ultra-addon-2026-12-21` (local, not pushed, not merged)
+
+Owner: "Let's also charge ultra as an add on. Like only for that graphic mode", "9.99 for the price", and of the Founder
+Edition, "that's a free add on". Brief: `owner-refs/briefs/ultra-graphics-addon-2026-12-21.md`. The terms in plain words are
+the last section of `PROJECT_OC_MONETIZATION.md`. The store is still in test mode, and nothing is for sale.
+
+**Built**
+- One product, `ultra-graphics`, $9.99 once (`src/store/catalog.json`, the only place with the price; the server's copy is
+  synced). The Founder Edition grants the same `graphics-ultra`. Server: `0009_ultra_graphics.sql` gives it to founders from
+  before; a payment for Ultra by somebody who already has it is refused and refunded, as a second regular car is.
+- One gate, `src/store/ultra.ts`, for Settings, a saved setting, `high`, the graphics check, the address, a cloud save, a
+  crash boot and both walking pages. Locked: Retro Low is drawn and the choice is kept.
+- The change of look is in place: the last frame is held over the canvas while the new look is built (`Game.swapUnder`). No
+  loading screen, fade or restart. The drive stands for as long as that takes, then goes on.
+- The free try: 180 seconds of driving in Free Drive, once a device, written down as it is driven. Then one quiet card, once.
+- Fitness: Buy shows only on a device the graphics check passed at 60, or one the try ran clean on. A phone that ran out of
+  graphics memory in Ultra is told so and never sees a price.
+- The sheet (`src/ui/UltraSheet.tsx`): the same place in both looks, what it is, looks only, the try, the price, Buy, Restore.
+- Test builds stay unlocked. Settings > Testing > "Show Ultra locked", or `?ultra=locked`, shows the locked state.
+
+**What the owner types into App Store Connect** (all of it, with the exact lengths, is in `ios-app/store/products.md`)
+- Type: Non-Consumable. Reference name and display name: `Ultra graphics`. Product ID: `com.topspeedoc.ultra.ultra_graphics`
+- Price: $9.99, United States as the base. Every country the app is in. Family Sharing off.
+- Description: `The full-detail picture mode. Looks only.`
+- Review screenshot: the Ultra sheet, from the app build on a phone. The review note is written out in `products.md`.
+
+**Where "Ultra graphics sold separately" is still needed:** the App Store screenshots and all three new trailers were made in
+Ultra. The list is in `PROJECT_OC_APP_STORE.md`. `CLAUDE.md` already has the owner's exception.
+
+**Decisions made here, easy to change**
+- HD, the walking pages' middle setting, stays free. Their own "Preparing Ultra" sheet, for a change made on foot, is as it was.
+- The free try is counted on the device. Deleting the browser's site data for the game, or the app, starts it over: there is
+  no account to hold it, and asking for one before a free try would be worse.
+
+**Proof**
+Joined with `claude/pursuit-one` at 18f7937b (v96.1) and tested 2026-12-22, 12:30 to 3:11 PM PT, on a shared machine in software rendering. "Final" is the
+build of 2:26 PM PT. Results marked (a) ran on the first joined build of 12:32 PM, (b) on the one of 1:08 PM. Between those and the
+final build only the Ultra sheet's layers, two words and the Founder card's two lines changed.
+- Final: `npm run build` and both walking pages, exit 0. `store:check`: "catalog ok: 26 skus", server catalog in sync. (b) `tsc --noEmit -p .`: exit 0.
+- Final, server and Node: `founder-run` 58/58, `serial-webhook` 25/25, `run-local.sh` PASS (58 forbidden calls refused), `ultra-accounts` exit 0 (12/12
+  on (a)), `founder-200` 34/34, `founder-extras` all passed, `ultra-addon` 19/19, `apple-iap` 4/4. (a) `progress` 109/109.
+- `ultra-addon-page.mjs`: flow and founder 10/10 on the final build; a lost picture, a phone on its side and a phone that can't run it 5/5 on (b).
+- **One check fails and stays failing:** "the same drive in both looks, number for number" (trace, 1/2 on (b)). Traffic is made as far as the look can see:
+  855 m ahead in Retro Low, 2,280 m in Ultra (86 cars against 228, the same number per kilometre). With that reach made equal, 90 s of Free Drive
+  and 90 s of Pursuit are identical, 4,140 numbers each. Making them equal for good would change the live game's look or a phone's load: the owner's to decide.
+- `founder-fire.mjs --high`: 26/26 on (b). Retro ribbons at 155 mph: 8.6 % of the view wide, 0.2 % of rows a thin wire.
+- `founder-emblem.mjs`: 15/15 on the final build. All 333 numbers read back off the wheel in 5,328 pictures (day, night, eight turns). An earlier run
+  failed on 309: the reader cut half way to the brightest stone, and the light that runs round the ring moves that. It cuts at the widest gap now, and
+  the gap must be over 20 % of the range (worst: 36 %). The emblem's code did not change.
+- Regression groups: (a) boot 27/27, render 34/34, modes 28/28, economy-garage 5/5, economy-hyper 3/3. Final: store-founders 5/5; store and store-live 30/30 (29/30
+  before: the test's list of cards lacked the Ultra card). The reveal stage: at 390 x 844 2/2; the garage card 2/2 (run alone it first timed out, 1/2: it began in a drive and now goes to the menu first).
+- (b) `ultra-loss.mjs` 32 of 32. (a) `transitions.mjs` PASS.
+- (a) `phone-budget.mjs`, which measures and has no limit: Pursuit in Retro Low 378 draw calls, 809k triangles, 93.5 MB of graphics memory by its model (peak 127.2);
+  in Ultra 867 calls, 3,482k, 261.7 MB (peak 294.7).
+- iPhone build: ok. `app-build.mjs --only=app,store` 16/18. Both failures count a `blob:` address made inside the page (a menu car's picture) as a request; one of
+  the two was already on record before this work.
+- `dist/artifact.html`: 15,304,443 bytes before, 15,310,989 after (+6.5 KB).
+- **Found by the page test and fixed:** the checkout opened behind the Ultra sheet, so Buy led nowhere. The lost-picture card would have been behind it too.
+- The Founder card in the Store names the flames and the emblem now (`looks` in `catalog.json`), as the brief says to once that branch is in. That
+  also ends the block that kept live keys from selling the Founder Edition; the store is still in test mode.
+- New pictures, all looked at: `control/gfx/founder-fire-2026-12-21/final-2026-12-22/`. The Retro ribbons are broad and torn; thin red seams show when enlarged.
+- Not run: the full suite; a real iPhone. "Prototype 01" in the garage's description of the car waits for the owner.
+
+---
 ## v97: what is in it and how it was checked · 2026-12-22 2:30 PM PT · `claude/v97-2026-12-22` merged into `claude/pursuit-one`
 
 **In it:** Cops and Robbers (third game mode); cars in full detail on the menu; the stadium, the R sign and The Schefller's outside; Chad's fourth
@@ -145,6 +335,29 @@ from the finished files first: no page errors; `vv-title` passes; phone-budget p
 on a man becomes Classic. Passed: `tsc`, `wardrobe` (new check), `wardrobe-show`, `wardrobe-menu`, `wardrobe-wallet`, `wardrobe-stage --live`
 (Retro and Ultra). `wardrobe` and `wardrobe-stage` were changed to expect the new rule. Seen in the built game with an old Muse save: Tyrone no
 fit buttons, Kate both (`muse-women-only.jpg`). `dist/artifact.html` 16,125,854 bytes. Regression groups not run again.
+
+**Four new outfits in the game, 2026-12-22 (owner: "Yes" to Orange Grove, Pier Club, Santa Ana and High Tide).** Pictures:
+`control/onfoot/new-outfits-2026-12-22/`.
+- Orange Grove (Common, top), Pier Club (Rare, top), Santa Ana (Epic, four pieces), High Tide (Ultra, three pieces), each in Classic and, for the women, Muse.
+  Code: `coast.ts`, `santa.ts`, `tide.ts`, `shared.ts` in `src/ultra/wardrobe/`. Pieces mix with every other set; hems, pockets and knots tuck away over a skirt.
+- High Tide: the crown's waves rise one after another in the Wardrobe and the reveal; light rolls down the cape. Still with Reduce Motion.
+- Case items and direct buys at their rarity's price; client and server `rules.ts` identical. The odds per rarity are unchanged, but each item's share is smaller:
+  the Tempesta's chance on a fresh case goes from 3% to 2.25%; its case-4 guarantee is unchanged. The OC Vespera still needs Aurora and Black Crown only.
+- A case already held keeps its old items and odds. The Rewards screen now prints a new case's own table beside it.
+- Review (one): eight findings. Fixed in the one repair round: the new-case table misled near a guarantee, the Muse coat and skirt clipped, hems poked through skirts,
+  the cape opened at the back, Pier Club's sleeve edges at the wheel, the far Muse skirt, the Vespera wording.
+- Passed on the build joined with v98 (`79292e33`), 3:59 PM PT: `tsc`; `wardrobe` (25,668 combinations, 300 meshes, most triangles 68,184/13,988/2,189 against 90,000/14,000/2,500);
+  `wardrobe-show`, `-menu`, `-wallet`, `-stage --live`; `ultra-ledger` 26, `-sim`, `-rarity`, `-rewards`; `tempesta-cases`, `tempesta-server`, `cases-13`,
+  `showcase-core`, `showcase-inventory`; `chad-look` 23, `kate-look`; regression `cast,cast-pack` 21/21, `store` 19/19; `economy` 9/9, `phone` 50/50.
+  Test lists and odds were updated to the new items; no cap or rule was loosened.
+- Already failing before this change: `ultra-storeflow` (its build has no loader for `.glb`). `ultra-garage` passes once joined with v98.
+- `phone-budget`: JS heap 176.6 MB in a Pursuit (176.2 before the four outfits and v98), GPU model 93.5 MB. `dist/artifact.html` 16,242,177 bytes (limit 16.78 million).
+- Not run: the full suite, `transitions`, a real iPhone.
+
+**High Tide's cape on a seat, 2026-12-22 (on v99).** The cape went through chair backs and seat edges at Diamond Boulevard and Vega & Vinnie's. When its
+wearer sits it now gathers in against the back and ends at the seat (`uSeat` in `cloth.ts`). Looked at on every kind of seat at both venues, Retro and High,
+Classic and Muse (`seated-cape.jpg`: before, then after). Passed: `tsc`, `wardrobe` (new check), `wardrobe-show --part=wardrobe`, `wardrobe-stage --live`, regression
+`cast,cast-pack` 21/21. `dist/artifact.html` 16,242,999 bytes. The other groups were not run again.
 
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
@@ -521,6 +734,103 @@ Daytime Retro at 375 and 1440 got out after canceling a prior walk, hung the clo
 * The taproom's 393 × 852 DPR 3 Ultra estimate went from 340.1 to 281.0 MiB and Studio from 329.8 to 280.6 MiB in `tests/venue-step-memory.mjs --roundtrip` on the earlier v9 build, with no context loss.
 * [Staged frame strips](control/gfx/house-studio/staged/README.md) from `node tests/anaheim-park.mjs --staged --quality=low --style=retro`, 375 px. Script peaks before → after, in ms out/back, were taproom 325.7/677.4 → 61.6/48.9, bar 695/364.1 → 228.9/57, Studio 184.6/368.8 → 43.7/22.2. All six met the 250 ms script ceiling. The command exited 1 on raw gaps of 2,716.4/6,499.7, 2,149.9/4,149.8 and 2,100/4,649.8 ms, including up to 6,491 ms of pixel readback. 981 journey ticks, 147 handoff frames, 31–32 live cars, zero held, repeated or covered frames and all poses restored. The pavement still changes texture. The test captures the parked image before discard and sends Get out in a new input task to avoid counting part of an earlier rendered tick. Final run used three reserved cores. The prior shared run reached 753.3 ms. No device or controlled speedup claim.
 * **4:42 PM PT.** Rebased onto `79665608` with the latest figure probes and walking changes intact. TypeScript, production build (15,237,690 bytes) and 23/23 cabin, warmup and resolution tests passed. Replaced the [375 px strips](control/gfx/house-studio/staged/README.md) from the previous rebase. Staged Retro Low script peaks in ms out/back were 63.1/46.4, 82.5/70.2 and 51.9/37.1 for the taproom, bar and Studio. All six passed. All 147 handoff frames had 31–32 cars and no covers, holds or repeats in 985 observed ticks. Command exited 1 on raw gaps up to 9,549.6 ms including 9,537 ms of pixel readback. On the superseded `3b8b1492` frozen game, taproom passed the Ultra round trip with peak 281.0 MiB, 196.0 after returning, zero lost contexts. Studio timed out waiting 1,200 s for the walking page.
+
+## The crowd: everybody is somebody, and nobody jumps into a chair · December 22, 2026 · 10:40 AM PT · `claude/people-variety-2026-12-21` (local, not pushed)
+
+Brief: `owner-refs/briefs/people-variety-2026-12-21.md`. Pictures: `control/onfoot/people-variety-2026-12-21/`. All runs in
+headless Chromium (SwiftShader); no phone was tested.
+
+**Repair after the 7.5/10 review** (December 22, 2026, 5:00 PM PT). This part replaces the older numbers below where they differ.
+1. *Beanies.* The knit now covers the head box on all sides. New check: 299,984 points of the head boxes of 156 hatted heads
+   (from the biggest to the smallest, three levels of detail) against beanie, cap, trucker, cap backwards and bucket: 0 bare,
+   the closest 8.5 mm under. With the old beanie the same check fails (15,336 points bare).
+2. *Far guests at a goal (V&V, Low).* Everyone far off who cheers now moves. While the atlas has room their cheering picture is
+   painted ahead in the background; without one they hop (8.5 cm, 2.2 a second, each on their own beat; no hop with reduced
+   motion). At Low on a full Saturday the 67 places are nearly all taken by resting pictures, so most of them hop: in the
+   check 5 cheered, 1 in their own picture and 4 hopping, 0 of 225 figure-frames still.
+3. *Loading (V&V, Low).* Only people the first view can show are built and painted at the load; the rest follow one job a
+   frame. Crowd build at the load, five runs each, back to back, median: before this work 205 ms, as reviewed 296 ms, now 177 ms.
+   Two earlier series on a much busier machine gave 318 / 850 / 373 ms (three runs) and 437 / not run / 549 ms (five runs), so
+   read it as level with the old build, not faster.
+4. *Walking door to patio straight after the load (V&V, Low, 588 frames).* Bodies built inside a drawn frame 9 -> 0; paintings in
+   one frame 3 -> 1 at most; nobody popped up or vanished in sight (670 frames checked by name). **The worst frame did not get
+   shorter:** as reviewed 20.2 ms, now 24.6 ms, before this work 22.9 ms (medians of five; 99th percentile 11.4 / 11.4 / 12.4).
+   On the busy machine it was 55.3 / 92.0 / 49.9 ms (three runs). More pictures are painted during the walk now (77 against
+   22), one a frame, 0.5 to 1 ms each as a rule and up to 63 ms on the busy machine.
+5. *Pictures.* All three casting sheets and all venue pictures were taken again on the final build and looked at;
+   `after-lot57-day-yard-far.jpg` now uses the night picture's camera.
+
+Also fixed: someone who had gone home kept their place in the atlas for up to 900 frames, and the atlas remade its small sizes
+after every single painting (now a dozen together, or at once when somebody is first drawn).
+
+Tests again, final build: `crowd-variety` "36 of 36 checks pass" (five new: hats, nobody missing, goal, walk after the load,
+reduced motion); `onfoot-talkwalk` "69 passed, 0 failed"; `chad-fans --shots` "105 passed, 0 failed"; `onfoot-social` 21 pass, 0
+fail; `onfoot-walkers` 12 of 12; regression `--only=cast` "12/12 passed"; `sportsbar-s4` "6 of 16 passed" (the same ten);
+`sportsbar-s3a` "9 of 14 passed" (the same five; its Ultra counts read 59 and 63 where they read 67, because guests come and go
+while that slow page runs: with the clock frozen the old, the reviewed and the new build all give 67); `venue-guests` stops at the
+same Diamond Boulevard 375 px speech label as the old build. Low calls are unchanged (V&V 114, 121, 75, 119, 121; Lot 57 95, 94,
+94, 63), and HD and Ultra calls and memory at both venues are the same or one call lower. Not run: `transitions`, `venue-world`, the full suite, a phone.
+
+Limits: indoor guests are painted during the first second or two after you load in the car park, while the walls hide them; a far
+guest behind you may be without a picture for up to a second after a jump to another spot.
+
+**How a guest's look is made** (`src/onfoot/guests/`, `src/onfoot/blocky/guest-*.ts`)
+1. A guest is a first name and a number. Everything about them is worked out from those two, so the near body, the far body,
+   the far painting and the next visit always agree.
+2. The number draws their family, age (21 to 75), build and skin, then an outfit type (jersey fan, vaquero, auntie, office,
+   sundress and so on) that picks top, layer, legs, shoes, hat, bag and jewellery; then hair that suits all of it.
+3. The face is laid from parts on one 2048 x 867 sheet: 9 brows, 27 eyes, 18 mouths, 12 beards and marks, 8 glasses. Every
+   pair of eyes has its blink and hearts, every mouth its talking shape.
+4. Each newcomer is cast against whoever is near: ten takes of the name are tried and the least alike wins. Light eyes on
+   nobody darker than honey unless the family is white; no sunglasses; none of the eight characters' looks; no 69 jersey.
+5. At V&V each far figure is painted from that person's own body (five directions, one pass, the rest mirrored).
+Staff are their own people too, in the venue's uniform.
+
+**The walk.** V&V guests get up, turn, walk and sit by their own way in; no card slides. The first whole run on the final
+bodies was 66 of 69: feet slid up to 0.355 where a path bends twice the same way. They now aim 0.8 m ahead when that line is
+clear, so a run of bends is one curve (`engine/stride.ts`): 0 of 2,957 simulated walks over 0.3; 4 of 2,640 on much sharper
+paths (bends to 110 degrees), 0.36 at worst.
+
+**Tests, final build**
+- `onfoot-talkwalk`: "69 passed, 0 failed". Worst foot slide 0.243. Its checks are untouched.
+- `crowd-variety` (new): "31 of 31 checks pass" (60 cast guests per venue in the core; 33 guests on the page at Diamond
+  Boulevard, 62 at V&V).
+- `chad-fans --shots`: "105 passed, 0 failed". `onfoot-social`: 21 pass, 0 fail. `onfoot-walkers`: 12 of 12.
+- Regression `--only=cast`: "12/12 passed".
+- `sportsbar-s4 --only=budgets --presets=low,hd`: "6 of 16 passed", as before this work: Low tv-east and overhead 123, 123 and
+  122 calls against 118, HD "live 67 of 70". Calls are unchanged.
+- `sportsbar-s3a --only=spares,builds,switch`: "9 of 14 passed". The same five `switch` checks fail with the same messages on
+  the old build ("live 67 of 100"; "reading 'people'").
+- `venue-guests after`: stops at Diamond Boulevard, 375 px, second question (the speech label isn't wholly on screen); the old
+  build stops at the same assertion. So its V&V half did not run.
+- Not run: `transitions`, `venue-world`, the full suite.
+
+**Budgets, before -> after** (main pass calls / triangles, same views)
+
+| | Low | HD | Ultra |
+|---|---|---|---|
+| V&V door | 114/149k -> 114/140k | 155/288k -> 155/254k | 168/456k -> 168/374k |
+| V&V overhead | 121/141k -> 121/135k | 189/453k -> 189/427k | 204/645k -> 204/568k |
+| V&V graphics memory (peak), MB | 100.6 (115.1) -> 100.1 (115.1) | 227.5 (241.3) -> 218.8 (232.2) | 386.7 (401.7) -> 372.9 (387.9) |
+| Lot 57, heaviest view | 94/156k -> 94/146k | 162/482k -> 162/458k | 529/2,410k -> 529/2,309k |
+| Lot 57 memory (peak), MB | 105.1 (106.2) -> 95.2 (99.0) | 205.0 (205.6) -> 195.1 (197.8) | 352.4 (353.2) -> 342.5 (345.8) |
+
+Every other view measured is also equal in calls and lower in triangles.
+
+**Missed at first, since repaired (see above): build time at V&V on Low.** All bodies and paintings, median of three: Low 382 -> 511 ms, HD 711 -> 561 ms (runs vary a
+lot on a busy machine; a repeat with a trial painting method gave Low 455 -> 751, HD 651 -> 634, and that trial was taken out).
+The 29 far guests at Low now each need their own body built and painted, where they used to share eight. Lot 57's crowd build was
+2,324 -> 1,037 ms at Low, 2,351 -> 1,741 at HD, 798 -> 776 at Ultra (single runs).
+
+**Changed expectations**
+- `regression.mjs` (cast-venues, cast-pack) and `cast-pack-venues-shoot.mjs`: "everyone there is one of the eight characters" is
+  now "nobody else there is one of the eight".
+- `chad-fans.mjs`: a fan was one of the cast's women; now a woman, 21 or over, not staff, not a character. A fan first noted once
+  she's already standing is checked against her own seat (two back in their seats read as 0.6 m off).
+- `sportsbar-s3a.mjs` spares: a stranger took a sent-home body; now a far guest keeps their name and takes their own body.
+
+**Known limits.** (Far guests at a goal: see the repair above.) Someone who left comes back only once
+every name has been in that night.
 
 ## One drive · December 20, 2026 · 10:40 PM PT
 
@@ -17549,6 +17859,46 @@ Frames: `control/onfoot/talk-walk-2026-12-21/`:
 - `lot57-stride-1..6.png` (the busser at 15 m) and `vv-stride-1..6.png` (Vanessa at 4.5 m), with legs and feet in
   `stride-strip.txt`.
 
+## 2026-12-22 ~2:53 AM PT: Founder Fire and the 1-of-1 wheel emblem (built and pictured; the final build's tests partly waiting)
+
+Branch `claude/founder-fire-2026-12-21` (local, from `claude/pursuit-one`). Brief:
+`owner-refs/briefs/founder-flames-emblem-2026-12-21.md`. The paid Founder Edition only; looks only.
+
+- **Founder Fire** (`src/game/vehicle/FounderFire.ts`): one mesh, one draw call, no picture files. Tyre ribbons on the path
+  the rear axle drove (12 m at 150 mph, 30 m past 250), exhaust jets, arch tongues, embers, road glow, the driver's-seat
+  version with the fire in the mirrors, a stepped Retro version, reduced motion. Orange, magenta, ice blue by speed.
+  Switch: Settings > Graphics, "Founder flames", on by default, shown to an owner only. Sound: a roar and a whoosh in
+  `AudioEngine.ts`.
+- **The emblem** (`src/preview/founder-emblem.ts`): ring code of 32 facets with a decoder, sigil, colour pair, chromatic
+  metal, mist; two draw calls. No number: the TEST pattern. The flat version is on the garage's Founder card
+  (`src/ui/FounderCrest.tsx`).
+- **Fixed this evening, found in the pictures:**
+  - a hard-edged purple patch beside the ribbon in the look back (single corners of a flame were sent off the screen);
+  - a straight bright wire down a ribbon whose sheet was seen edge-on.
+- **Pictures:** 47 and `sheet.jpg` in `control/gfx/founder-fire-2026-12-21/`, all from the final build (10:25 PM PT).
+
+Cost: High +1 draw call and +3,906 triangles; Low +1 and +954; script 0.020 ms a frame; under 145 mph +0 and +0. The GPU's
+own time is not measured (software rendering here).
+
+Tests, brought up to date 2026-12-22 ~6:46 AM PT (the last code change is commit c. 9:25 PM PT on 12-21; its build is `dist/`):
+
+- `npx tsc --noEmit -p .`: exit 0. `npm run build`: exit 0. `npm run store:check`: "catalog ok", "Server catalog in sync".
+- `node tests/founder-fire.mjs --high` on the final build: **"all 24 passed"** (full output:
+  `control/gfx/founder-fire-2026-12-21/founder-fire-test.txt`). Its strobing check was made stricter first: 260 mph by night,
+  Retro and standard, were not in it; worst case now 9 % of any third of the view (limit 25 %). Two notes: script time read
+  0.037 ms a frame here, 0.020 on a quieter run; the light's breath is 16 % from brightest to dimmest (8 % each way).
+- `node tests/founder-emblem.mjs`: "all 12 passed" on the build of 7:08 PM PT. The emblem's code has not changed since; not run
+  again on the final build.
+- **Brought up to date 2026-12-22: the checks listed here as not run have been run on the joined build; the results are in the Ultra graphics entry at the top.**
+- **Not run on any finished pass (at the time):** the regression groups (`boot,render,modes,economy-garage,economy-hyper,store-founders`) and
+  `tests/phone-budget.mjs`. A `boot,modes` run at 7:15 PM PT had 9 passes and then lost its browser when the machine
+  restarted; that is no result either way. Later the queue for a machine slot gave them no turn in over two hours of waiting.
+- **Not as good as it should be:** in Retro (the phone default) at about 155 mph the ribbons' far ends come out as thin straight
+  needles, and some licks have a foot cut off flat. A fix is written but has never been compiled or seen:
+  `control/gfx/founder-fire-2026-12-21/retro-needles-untested.patch` (apply with `git apply` from the repo root, build, look at
+  pictures 22 and 27, run the fire test again).
+- No real phone has run it. The branch has not been merged with later work on `claude/pursuit-one`.
+
 ## 2026-12-21 ~4:40 PM PT · Menus pass: Rewards (Cases first), the Founders' Road card, Skip animation, Garage and Wardrobe navigation, a 12 px floor
 
 Branch `claude/menus-aesthetic-2026-12-21` (local, not pushed), merged with `claude/pursuit-one` at c791570b7. Asks covered:
@@ -17628,6 +17978,7 @@ Checks (merged build, times PT; the machine was overloaded, load ~16 with four o
   - `after-home-hypercar-part-390x844`, `after-garage-hypercar-390x844`, `after-home-hypercar-earned-390x844`,
     `after-home-hypercar-844x390` and `-1280x720`;
   - nav-*: home, garage cars, paint & wheels, Ultra collection moving and still, character, wardrobe and its tab.
+
 
 ## 2026-12-22 ~1:02 AM PT · The menu's cars in HD, also while you swipe (branch claude/menu-cars-hd-2026-12-21, local)
 
@@ -17940,6 +18291,142 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - **v96** built 7:41 PM PT in the release worktree from 19136d8ad (Chad's suit and sunglasses, the engine about half as loud
   under throttle, the Fan Club emote). Checks running; results follow in the next entry.
 
+## 2026-12-22 ~12:47 AM PT · 333 Founder Editions at $24.99, ever, and a regular OC Hypercar at $9.99
+
+Branch `claude/founder-200-2026-12-21` (local, not pushed), from `claude/pursuit-one` at 368600a62. It merges with
+`claude/founder-fire-2026-12-21` (the flames and the emblem), not before it. Brief:
+`owner-refs/briefs/founder-200-2026-12-21.md`. The owner's words: "Yes 200 at that price then!", then,
+at ~8:47 PM PT, "Well also make it 333 instead of 200": the number was changed everywhere in one commit (file and branch
+names, and the owner's quoted words, still say 200). Test mode; nothing is deployed and no outside service was
+called.
+
+**What a player gets.** One car, three ways, driving the same: a Founder Edition ($24.99, one of 333, its number on the plaques,
+Glacier Silver, Founder Ice), the regular OC Hypercar ($9.99, no limit), or free by driving (400 active miles and a 4:00
+Heat 5 chase, no deadline). No date on any of them. The Founders package keeps its own terms and date.
+
+**How the 333 are kept** (`server/supabase/migrations/0008_founder_200.sql`, `functions/_shared/cars.ts`; step by step in
+`server/README.md`):
+- Numbers given out plus live holds never pass 333, checked under one lock. The table refuses a 334th number, and refuses to
+  have its limit edited.
+- A number is held for the player before Stripe's page (or Apple's sheet) opens: one hold and one open page a player, 45
+  minutes against a page that closes after 31 (Stripe allows nothing under 30). It goes back when they return unpaid, when
+  Stripe says the page expired, or by itself.
+- One database transaction uses the hold, gives the number and writes the items, or refuses. Refused on the web means refunded
+  in full (none left, a second one, a regular car they already have). Through Apple, with none left, the player gets the
+  regular car at once, is told so plainly with how to ask Apple for the money back, and the payment is in `apple_no_number`.
+- A refunded number is retired. Test purchases run in a run of their own and carry no number; the plaque reads TEST.
+- The public count is one number, from the server, shown only by a live store that has answered.
+- Live keys don't sell the Founder Edition until both `looks` lines in `catalog.json` (flames, emblem) say `in_game: true`.
+
+**The Store** (`src/store/hypercar.ts` decides, `src/ui/Store.tsx` draws): two cards, side by side or stacked on a phone, the
+free route on both; sold out is a plate where the button was; the server silent says so, with Try again; nobody is sold a
+regular car they have, and a founder isn't offered one. No timers and no hurry.
+
+**Results** (exact; the machine was shared, three jobs at a time; all at 333):
+- `founder-run.mjs` "42/42 passed in 9 s" (333 issued to 333 purchases, the 334th refused at the checkout, in the app and if it
+  pays; 50 parallel connections for the last one: 1 hold, 49 "none left"; 60 players for 25 numbers: never over).
+- `serial-webhook.mjs` "25/25 passed"; `run-local.sh` "PASS: 46 forbidden reads, writes and calls refused, none got through";
+  `ultra-accounts.mjs` exit 0.
+- `founder-200.mjs` "29/29 passed"; `founder-extras.mjs` "all passed"; `apple-iap.mjs` 4 of 4; `progress.mjs` "109 of 109 checks
+  passed"; `npm run store:check` "catalog ok"; `npx tsc --noEmit -p .` clean; `npm run build` ok.
+- `regression.mjs --only=store,store-founders,store-live` "34/34 passed"; the plaque and earned-garage checks "4/4 passed".
+- The hypercar card's reveal check: not run at 333 for the same reason; at 200 it timed out opening the garage on the loaded machine, a step that passed today.
+- `app-build.mjs --only=app,store`: not run at 333: it waited 100 minutes for a machine slot and was stopped. The app build itself is ok. At 200, on the same code (7:14 PM PT), 9 of 10: both OC Hypercar checks passed; "Buy goes to the seam only" fails because it counts a
+  `blob:` address made inside the page (a menu car picture, `stillUrls` in Game.ts, not this branch) as a request.
+
+**Faults the new checks found, all fixed:** two tabs could leave one player two payable pages (a missing lock); a test purchase
+by a player with a real number wiped it off their plaque; a payment for an account deleted meanwhile was retried for ever in
+place of being refunded; offline in the app, the car given in place of a number left the garage; whoever held the last number
+and stepped back from Stripe's page was told all were taken; a payment already refunded waited for items that never come; a real
+purchase's receipt could go out without its number.
+
+**Existing checks changed to the new terms** (none loosened): `serial-webhook.mjs` (prices from the catalog, live events, numbers
+through `settle_purchase`; the window cases now use the old Founder Pack, the one item with a window), `rls-probe.sql` and
+`run-local.sh` (0008, a fixed count of refusals, runs as root), `ultra-accounts.mjs` (its stand-in lacked the table 0006
+added: it failed 12 of 12 before this work), `store-check-catalog.mjs` (exact owner prices, the limit, no date, no hurry),
+`founder-extras.mjs` (the car has no window), `regression.mjs` (garage: 333 made; store: four cards, $24.99 and $9.99, the
+receipt's number; store-live: the live answer with its count), `app-build.mjs` (the fake App Store's prices).
+
+**Not done, or not as the brief says:**
+- The sill and console plates of every numbered car still say "OC Hypercar · Prototype 01" above the number, as before this
+  work: the owner's to decide.
+- Real money in the iPhone app: the server takes Apple's sandbox only and the purchase handler is in debug builds only, as for
+  every app purchase. A Founder Edition bought in the app today is a test and reads TEST.
+- Ask to Buy doesn't extend a hold: a parent's yes after 45 minutes gets a number if one is free, else the regular car.
+- The app doesn't show how many are left (it asks our server only when somebody buys).
+- Added beyond the brief: ten holds a player a day, so nobody can sit on a number.
+- `CLAUDE.md`'s never-sell-power line names only the Founder Edition; the regular car runs under the same two-tune rule and
+  should be named there (the owner's file to change). `PROJECT_OC_HANDOFF.md` is left to the session.
+- `claude/founder-fire-2026-12-21` meets this branch in `PlayerCar.ts` and `App.tsx` (two conflicts to settle by hand; its own
+  code names no number of cars). `claude/pursuit-one` merges cleanly.
+- Nothing ran against a real Stripe, Supabase or Apple, or on a real iPhone; the Swift change (one product id) was not compiled.
+
+Pictures: `control/ui/founder-200-2026-12-21/`.
+
+### The repair after two reviews (2026-12-22, ~4:15 AM PT)
+
+Two reviews of 77ebb5696 found seventeen things to put right. All are done; none was proved wrong. **Where this section and
+the text above disagree, this section is right.** The attacks that worked are tests now, the last section of
+`founder-run.mjs`; run against the server as it was before the repair, they fail.
+
+*The server (`0008_founder_200.sql`, `cars.ts`, `create-checkout`, `stripe-webhook`, the new `_shared/paid.ts`)*
+1. **333 free accounts could block the run while the store said "All 333 are taken".** Given out and held are told apart now:
+   "taken" is said only when 333 are given out; else "Every number that is left is being paid for right now", with Try again. A
+   player may leave about 90 minutes of payment pages unpaid a day (three full pages), or open ten. `founder_watch` shows the
+   owner what is held and what gets paid. A CAPTCHA is a go-live step; the game doesn't send its token yet (not built).
+2. **A Stripe outage used up a player's ten tries.** Only a page that really opened counts.
+3. **Somebody who paid in time could lose the number when Stripe's word came late.** A page that may have been paid keeps its
+   number until Stripe answers; the server asks Stripe itself when anybody opens the store or taps Buy.
+4. **A lost card dispute** (`charge.dispute.closed`, lost) is a full refund: items taken back, number retired. Sixth event.
+5. **A refund at the same moment as a new purchase could take the new car.** Taking back is one database function under the
+   player's lock (`take_back`). Stripe repeating a payment puts back an item that went missing.
+6. **An Apple payment for a deleted account** is received once, not retried for ever, and is on the owner's list without a name.
+   The app warns before deleting while a purchase waits for a parent.
+7. **Test items** are marked, and a live store looks past them (server and game). `select clear_test_items();` at go-live.
+
+*The game and the words*
+8. The garage card of a player without the car shows the free one (Platinum, "Prototype 01."), and one line says what the
+   Store's adds. The Founder Edition's stage is its owner's.
+9, 10. The review note says why this one purchase needs an account, where the plaques are, what a reviewer's number reads, and
+   that it is US only. `listing.md` and the support page no longer say there is no sign-in.
+11. "No loot boxes" is gone from the Terms and the support page. The age-rating answer is on the owner's list.
+12, 13. Deleting an account, the Terms, Restore and the support page say that the number belongs to the account and goes with it.
+14, 15. `products.md` says the iPhone can't sell the regular car or the Founders Package until `OcStore` is written; the
+   handoff and `owner-refs/DECISIONS.md` say 333, $24.99, $9.99, no date.
+16, 17. "Yours for good" is off what is sold; the menu's Store line names both cars.
+
+**Checks changed to the new truth** (none loosened): `founder-run.mjs` (a held number answers `all_held`, not "taken"; somebody
+who paid in time and was heard late keeps the number, where the test expected a refund; the count also carries `sold_out`; the
+owner list's words; "never over 333" counts lapsed pages as well, which is stricter); `serial-webhook.mjs` (its stand-in passes
+JSON); `rls-probe.sql` and `run-local.sh` (58 refusals, 46 before); `founder-200.mjs`, `regression.mjs`, `app-build.mjs` (the held
+card, the locked garage card, the new sentences; the reveal at phone size is opened as a Founder Edition's owner).
+
+**Merging:** `claude/ultra-addon-2026-12-21` changed three lines of `stripe-webhook/index.ts` that live in `_shared/paid.ts` now, and
+its once-only items need `settled: isSettled(s)` where `takeBack` in `cars.ts` says `isCar(s)`.
+
+**Results after the repair** (exact):
+- `founder-run.mjs`, whole: "53/54 passed in 11 s". The one that failed was a fault of the new test (one of its 340 players had been
+  deleted by an earlier check). It uses other players now and passes by itself, "1/1 passed in 4 s"; the whole file has not been
+  run again since.
+- The same twelve attack checks against the server before the repair: "0/12 passed in 2 s". (Eleven are attacks. "...and one whose
+  page closed unpaid" fails there only on the stricter count.)
+- `serial-webhook.mjs` "25/25 passed"; `run-local.sh` "PASS: 58 forbidden reads, writes and calls refused, none got through";
+  `ultra-accounts.mjs` ran to its end, nothing cancelled or skipped.
+- `founder-200.mjs` "34/34 passed"; `founder-extras.mjs` "all passed"; `apple-iap.mjs` 4 of 4; `progress.mjs` "109 of 109 checks
+  passed"; `npm run store:check` "catalog ok"; `npx tsc --noEmit -p .` clean; `npm run build` ok.
+- **Brought up to date 2026-12-22: the checks listed here as not run have been run on the joined build; the results are in the Ultra graphics entry at the top.**
+- **Not run after the repair (at the time): every browser check, and the iPhone build.** That is `regression.mjs
+  --only=store,store-founders,store-live`, the garage checks (with the new one for the locked card), the card's reveal check and
+  `app-build.mjs --only=app,store`. They waited in the machine's queue for more than two hours, twice, and never got a turn. Their
+  new and changed lines have therefore never been executed. **Run them before this merges.**
+
+## 2026-12-22, ~7:55 AM PT: no "Prototype 01" on the Founder Edition plaque
+
+Owner: "Yes take off Prototype 01". `plaqueTex` (`src/preview/car-tex.ts`) now reads OC HYPERCAR / FOUNDER EDITION / the player's
+number. Checked by drawing 042, 288 and 333 with the game's own code and fonts
+(`control/ui/founder-200-2026-12-21/plaques-042-288-333.png`); not yet seen on the door sill in the game. The founder-run server
+test was also run whole after the repair: 54/54 passed. The car's description in the garage still says "Prototype 01".
+
 ## 2026-12-21 ~8:43 PM PT: three trailers planned; the dark line round cars on wet streets
 
 - Plans, shots, captions, cuts, posts and capture patches: `control/trailers-2026-12-21/` (T1 After Dark, 30.0 s, 735 frames; T2 Heat 5,
@@ -17961,6 +18448,72 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - Phone 48/50 on a busy machine; the two misses (compass and Minimal map, sky camera) passed when run again alone (5/5).
 - chad-fans 104 of 105: one fan sat back down in another chair (Henry, 2.83 m away); shipped knowingly, the crowd job covers seating.
 - Queue tool: type checks now have their own lane; v96's last checks had waited 24 minutes behind about 50 queued jobs.
+
+## 2026-12-22 ~1:02 AM PT · The menu's cars in HD, also while you swipe (branch claude/menu-cars-hd-2026-12-21, local)
+
+Owner: "And make sure they look HD on the main menu as well too when navigating between cars". Brief:
+`owner-refs/briefs/menu-cars-hd-2026-12-21.md`. From `claude/pursuit-one` 1908419ea. A machine restart cut the job in
+two at ~7:30 PM PT; the build is the same one throughout (commit 93689892c, `dist` of 7:27 PM PT).
+
+How it works now (three small parts the menu rebuild can reuse):
+- `src/game/carPictures.ts`: every card's car is an encoded image, never a canvas. 8 pictures ship with the game (six cars,
+  the earned OC Hypercar, the OC Vespera; WebP 1,200 x 675), made by the game's own stage with
+  `node tools/car-pictures.mjs`. A repainted car's own picture is drawn at the phone's real pixels, encoded as JPEG 0.9
+  (Safari cannot encode WebP), decoded, then swapped in; its canvas is freed at once.
+- `src/ui/CarPicture.tsx`: `CarPicture` (the image), `LiveCar` (the live car, cross-fading over it in 160 ms), `CarView`
+  (both). The pictures of the cars beside the middle one are made first.
+- `src/game/fullModel.ts`: the menu shows the full model whatever the driving setting, with a memory check for phones. A
+  phone that failed it keeps the simpler model and the sharp pictures.
+- The OC Vespera, when fitted, shows on the home card, the garage card, the live car and the car behind the menu.
+
+Before (v93's code) and after, 393 x 852 at 3 pixels a point, Retro Low, headless Chromium:
+
+| | before | after |
+|---|---|---|
+| garage swipe, 145 frames, 184 cards: edge energy against the live full model at real pixels | mean 0.53, least 0.46 | mean 1.02, least 0.95 |
+| the same, finest detail | mean 0.14, least 0.10 | mean 1.06, least 0.91 |
+| settled card, edge energy | 0.49 to 0.55 (OC Hypercar 0.80) | 1.00 |
+| home strip swipe, 37 frames, 119 cards: edge / finest detail, least | 0.64 / 0.25 | 1.00 / 0.99 |
+| cards with their car's image as the garage opens | 0 of 6 | 6 of 6 |
+| own pictures ready as the menu comes up | 3 of 6, the rest 39.3 s later here | 6 of 6 |
+| canvas memory, swipe / at rest | 56.49 / 59.64 MB | 34.67 / 41.57 MB |
+| of it the cars' | 8.29 / 10.06 MB | 0 / 1.99 MB |
+| hand-over to the live car | a still stayed up, no fade | size 0.0 %, colour at most 2.3 %, 11 frames |
+| menu, `phone-budget`: GPU (model) / its peak | 106.6 / 121.8 MB | 93.4 / 93.4 MB |
+| menu, `phone-budget`: JS heap | 103.9 MB | 101.3 MB |
+| Pursuit, `phone-budget`: GPU / peak / heap | 95.5 / 129.8 / 177.5 MB | 95.5 / 104.5 / 173.1 MB |
+
+The "before" `0 of 6` counts images, and that build used canvases, so it does not mean its cards were empty; blank cards
+in the swipe were 0 in both. The single file grew from 15,042,534 to 15,568,665 bytes (+526 KB): the 8 pictures are
+380 KB, 506 KB once encoded in the page.
+
+Checks:
+- `npx tsc --noEmit -p .`: exit 0. `npm run build`: ok.
+- `node tests/menu-cars-hd.mjs` (new): 7 of 7 passed.
+- `tests/regression.mjs --only=phone --check=...` (cars, cards, carousel, safe areas, the v92 "menu cars" checks): 14/14.
+- `tests/regression.mjs --only=modes,progression,launch,store,store-founders,economy-garage,economy-phone,scarlatta
+  --check=...`: 24/28. The four failures were in store-founders (2) and economy-phone (2). `--check` had skipped the
+  earlier checks in those groups, which buy the finishes and drive the miles. Both groups run whole,
+  without `--check`: 12/12, those four included.
+- `node tests/phone-budget.mjs`: exit 0, no page errors.
+- `node --test tests/ultra-garage.mjs`: 7 of 8, then 8 of 8 after its hand-made Game was given the new `stillSaving` field.
+
+Three existing tests were changed: `regression.mjs` reads a card as an image, not a canvas; `ultra-garage.mjs` expects the
+full model on Low; and the new field above.
+
+Not done, or not as the brief says:
+- No real iPhone. Decode speed, memory and the smoothness of the swipe on a phone are not measured.
+- Picture sizes: 40 to 52 KB, so three are a little over "about 50 KB". At their own size they hold 95 to 97 % of the live
+  car's edge energy but 82 to 87 % of its finest detail; on a card, scaled down, the least is 91 %.
+- The car behind the menu has the full model's shape in the setting's own materials (the full textures cost about 9 MB).
+- After a car's live view has been seen once, its picture stands in for it for the rest of the visit.
+- The OC Halo and OC Monarch are not in: they cannot be fitted yet. `BODY_PAINT` and `wearBody` in `atelier.ts` are where
+  they join.
+- `claude/pursuit-one` has moved on; this branch is not merged with it. If a merged change alters a car or the stage, run
+  `node tools/car-pictures.mjs` again (the `shipped` check fails until then).
+
+Pictures: `control/ui/menu-cars-hd-2026-12-21/`. Look first at `compare-moving-vs-settled-zoom.png`,
+`compare-home-strip.png` and `compare-garage-mid-swipe.png`.
 
 ## 2026-12-21 ~11:50 AM PT · Anaheim neon pass 3 (street kit, street life, sharper mirror, road grain) · local branch
 

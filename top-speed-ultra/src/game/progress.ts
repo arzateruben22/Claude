@@ -58,7 +58,8 @@ export function tierOf(density: string, mode: string = 'survival'): Tier {
 /** Founders' Road: two goals unlock the OC Hypercar for free, forever. No end date (owner, 2026-12-21: "Yes remove the
  *  closing date"; it had been Mar 31, 2027). Owner, 2026-12-15: "make the oc hypercar have both a high timed
  *  5 star police chase and x amount of miles driven" (in place of 500 Road Points); the owner set the numbers the same evening: 400 active miles, and one Pursuit run
- *  that lasts 4:00 with the heat at its top, Heat 5 (it reaches 5 at 2:00, so that's 2 minutes at the top). A run
+ *  that lasts 4:00 and has reached Heat 5 (since 2026-12-21 the heat gets there inside about a minute; cooling to
+ *  Heat 4 after does not undo it). A run
  *  continued with a rewarded ad never counts. Road Points still add up; they no longer open the car. */
 export const FOUNDERS = { miles: 400, chaseSecs: 240, chaseHeat: 5, car: 'oc-hyper' };
 const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;

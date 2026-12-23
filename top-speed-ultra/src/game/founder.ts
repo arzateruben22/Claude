@@ -1,19 +1,24 @@
 // The OC Hypercar Founder Edition: what only it has (PROJECT_OC_HYPERCAR.md section 7, milestone M6). Nothing here
-// sells anything and nothing here counts owners: the store (the claude/store branch) sells the car and its server
-// assigns the plaque numbers. Until that entitlement exists every plaque reads "No. 0000 · TEST", and no number is
-// ever made up on the device.
+// sells anything and nothing here counts owners: the store sells the car, and its server gives the plaque numbers, 1 to 333
+// (owner, 2026-12-21; owner-refs/briefs/founder-200-2026-12-21.md). Without one (owner mode, a test purchase) every plaque
+// reads "No. 0000 · TEST", and no number is ever made up on the device.
 //
 // No imports: the car's shape (src/preview/car-shape.ts), the cockpit, the garage and the run card all read it.
 
 export const FOUNDER_CAR = 'oc-hyper';
 
-// The founder window, as one constant (Pacific time). The store's server enforces it at checkout and in its payment
-// webhook, never this device's clock; the game only shows the date. Nothing in the game says more than the date.
-export const FOUNDER_UNTIL = '2027-03-31T23:59:59-07:00';   // (owner, 2026-12-15: moved from Dec 31, 2026; PDT in March)
-export function founderWindowText() {
-  const d = new Date(FOUNDER_UNTIL);
-  return `Founder window to ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' })}`;
+// How many are made, ever. The store's server counts them (migration 0008) and never gives a number past this; the game only
+// prints it, and tools/store-check-catalog.mjs keeps it the same everywhere. There is no end date.
+export const FOUNDER_LIMIT = 333;
+
+// How a player comes by the OC Hypercar: a Founder Edition (its plaque's entitlement, and nothing else, makes it one; owner
+// mode counts), the regular one bought in the store, or earned free on Founders' Road. It is one car and it drives the
+// same every way; bought and earned are the same 'standard' edition, without the number and the founder look.
+export type HypercarFrom = 'founder' | 'earned' | 'bought' | null;
+export function hypercarFrom(o: { owner?: boolean; plaque: boolean; car: boolean; earned: boolean }): HypercarFrom {
+  return o.owner || o.plaque ? 'founder' : o.earned ? 'earned' : o.car ? 'bought' : null;
 }
+export const editionOf = (from: HypercarFrom): 'founder' | 'standard' | null => (from === null ? null : from === 'founder' ? 'founder' : 'standard');
 
 // The paint and the LED colour reserved to it: the garage offers them on no other car (finishesFor below), and no
 // other car's shape carries the LED strips at all.
@@ -23,16 +28,17 @@ export const GLACIER_SILVER = { id: 'glacier-silver', name: 'Glacier Silver', he
 export const FOUNDER_ICE = { id: 'founder-ice', name: 'Founder Ice', core: 0x5eb8ff, halo: 0x1e6fd8, edge: 0x0c4fb8, car: FOUNDER_CAR } as const;
 
 // The plaque's number. THE ONE FUNCTION THE STORE FILLS: the serial on this profile's `hypercar-founder` entitlement
-// (assigned by the store's server when the payment succeeds, 1 up, never reused; 0 is kept for owner-mode testing).
+// (given by the store's server when the payment succeeds, 1 to 333, never reused; 0 is kept for owner-mode testing).
 // The game sets it from the store's entitlement rows (Game.ts, src/store/entitlements.ts serialOf) whenever they
 // change; no number is ever made up on the device, and test purchases have none.
 let storeSerial: number | null = null;
-export function setFounderSerial(n: number | null) { storeSerial = typeof n === 'number' && Number.isInteger(n) && n >= 1 ? n : null; }
+const real = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= FOUNDER_LIMIT;
+export function setFounderSerial(n: number | null) { storeSerial = real(n) ? n : null; }
 export function founderSerial(): number | null { return storeSerial; }
 
-// what the plaques, the garage card and the run card print
+// what the plaques, the garage card, the run card and the store print: "042 / 333"
 export function plaqueNumber(serial = founderSerial()) {
-  return serial === null || !(serial > 0) ? 'No. 0000 · TEST' : `No. ${String(Math.floor(serial)).padStart(4, '0')}`;
+  return real(serial) ? `${String(serial).padStart(3, '0')} / ${FOUNDER_LIMIT}` : 'No. 0000 · TEST';
 }
 export function plaqueLine(serial = founderSerial()) { return `FOUNDER EDITION · ${plaqueNumber(serial)}`; }
 

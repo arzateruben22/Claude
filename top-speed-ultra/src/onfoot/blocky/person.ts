@@ -15,6 +15,7 @@ import { LOOKS } from './spec';
 import { fitted } from '../../ultra/wardrobe/fit';
 import { signature } from '../../ultra/wardrobe/signature';
 import { clothClock, clothMaterial } from '../../ultra/wardrobe/cloth';
+import { capeOf } from '../../ultra/wardrobe/tide';
 import { layout, blockyRig, buildFigure, eyePoint, Uniform } from './figure';
 import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 import { MOUTH_V } from './sculpt-skin';
@@ -27,7 +28,7 @@ export function atlasSpecs() {
 }
 
 /** a staff member's options (cast.ts staffPerson names them 'cast:<id>:staff'): the uniform from their outfit */
-function uniformOf(o: PersonOptions): Uniform | null {
+export function uniformOf(o: PersonOptions): Uniform | null {
   if (!/:staff$/.test(o.name ?? '')) return null;
   const top = o.outfit[0], tr = o.outfit.find((g) => g.kind === 'trousers' || g.kind === 'jeans'), sh = o.outfit.find((g) => g.kind === 'sneakers');
   return { kind: top?.kind ?? 'tee', color: top?.color ?? 0x333333, accent: top?.accent, trousers: tr?.color ?? 0x22252a, shoes: sh?.color ?? 0x161616, sole: sh?.accent ?? 0xf2f2f0 };
@@ -41,7 +42,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   // (the sculpted head is the character's own: a member of the crowd drawn from him, or him in a uniform, has the light block head)
   const own = fitted(LOOKS[id],uni ? undefined : o.wardrobe), L = own.sculpt && (uni || /:crowd$/.test(o.name ?? '')) ? { ...own, sculpt: false } : own, y = layout(L), rig = blockyRig(L, y);
   // (an outfit's fabrics and its moving parts; nothing of it on a figure in its own clothes)
-  const cloth = L.pieces ? clothClock(/crown|muse|onyx_trousers|black_ivory/.test(Object.values(L.pieces).join())) : null;
+  const cloth = L.pieces ? clothClock(/black_crown|muse_(ivory|wrap|ruby)|onyx_trousers|black_ivory|high_tide/.test(Object.values(L.pieces).join()), capeOf(y, L.pieces.top)) : null;
   const effects:ReturnType<typeof signature>[] = [];
   const sk = makeSkeleton(rig);
   const group = new THREE.Group();
@@ -129,7 +130,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
       face(dt);
-      cloth?.tick(dt, group.position, anim.transit ? 1 : anim.seated);
+      cloth?.tick(dt, group.position, anim.transit ? 1 : anim.seated, anim.seated);
     },
     signature(visible,elapsedMs) {
       for (let n=0;n<effects.length;n++) {

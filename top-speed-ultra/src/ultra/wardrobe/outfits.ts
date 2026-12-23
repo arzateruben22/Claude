@@ -10,14 +10,25 @@ export type Fit = 'classic' | 'muse';
 export const CROWN = 'aurora_shift_set';
 export const LOOKS = {
   coastline_tee: { name:'Coastline', color:'#f7ebd8', panels:{top:'ivory_tee_steel_wave'} },
+  orange_grove_tee: { name:'Orange Grove', color:'#ee7f1d', panels:{top:'orange_grove_tee'} },
   nightwave_bomber: { name:'Nightwave', color:'#2860ff', panels:{top:'navy_bomber_cobalt_wave'} },
+  pier_club_jacket: { name:'Pier Club', color:'#2f7d62', panels:{top:'pier_club_jacket'} },
   prism_street_set: { name:'Prism Street', color:'#c374ff', panels:{top:'prism_moto', bottom:'prism_cargo', shoes:'prism_high_tops'} },
+  santa_ana_set: { name:'Santa Ana', color:'#d23a22', panels:{top:'santa_ana_coat', bottom:'santa_ana_trousers', shoes:'santa_ana_boots', gloves:'santa_ana_gloves'} },
   aurora_shift_set: { name:'Black Crown', color:'#f5c070', panels:{top:'black_crown_bomber', bottom:'onyx_trousers', shoes:'black_ivory_low_tops'} },
+  high_tide_set: { name:'High Tide', color:'#59d8cf', panels:{top:'high_tide_coat', bottom:'high_tide_trousers', shoes:'high_tide_shoes'} },
   nightfall_tailoring: { name:'Nightfall', color:'#bc7c99', panels:{top:'plum_double_breasted', bottom:'plum_dress_trousers', shoes:'onyx_dress_shoes'} },
   silverline_racing: { name:'Silverline', color:'#c7d3db', panels:{top:'silver_race_jacket', bottom:'graphite_track_pants', shoes:'pearl_low_tops', gloves:'matte_black_gloves'} },
 } as const;
-export const MUSE = { top:'muse_ivory_jacket', bottom:'muse_wrap_skirt_tights', shoes:'muse_ruby_knee_boots' } as const;
 export type Outfit = keyof typeof LOOKS;
+/** the outfits that also come in the Muse fit: one unlock, both fits. A piece not named here (Santa Ana's gloves) is the same in both */
+export const MUSE:Partial<Record<Outfit,Partial<Record<Slot,string>>>> = {
+  aurora_shift_set: { top:'muse_ivory_jacket', bottom:'muse_wrap_skirt_tights', shoes:'muse_ruby_knee_boots' },
+  orange_grove_tee: { top:'muse_orange_grove_tee' },
+  pier_club_jacket: { top:'muse_pier_club_jacket' },
+  santa_ana_set: { top:'muse_santa_ana_coat', bottom:'muse_santa_ana_wrap', shoes:'muse_santa_ana_boots' },
+  high_tide_set: { top:'muse_high_tide_jacket', bottom:'muse_high_tide_skirt', shoes:'muse_high_tide_shoes' },
+};
 export const IDS = Object.keys(LOOKS) as Outfit[];
 export const isOutfit = (v:unknown): v is Outfit => typeof v === 'string' && IDS.includes(v as Outfit);
 export const RIGS = {
@@ -35,7 +46,8 @@ export function outfitSource(id:Outfit) {
 }
 // The backdrop and light an outfit is shown on (ui/castStage.ts, ui/wardrobe.css): its case rarity, or its project's own.
 // tests/wardrobe.mjs checks the four rarities against the catalog's.
-export const TIERS = { coastline_tee:'common', nightwave_bomber:'rare', prism_street_set:'epic', nightfall_tailoring:'nightfall', silverline_racing:'silverline', aurora_shift_set:'ultra' } as const satisfies Record<Outfit,string>;
+export const TIERS = { coastline_tee:'common', nightwave_bomber:'rare', prism_street_set:'epic', nightfall_tailoring:'nightfall', silverline_racing:'silverline', aurora_shift_set:'ultra',
+  orange_grove_tee:'common', pier_club_jacket:'rare', santa_ana_set:'epic', high_tide_set:'ultra' } as const satisfies Record<Outfit,string>;
 export type Tier = typeof TIERS[Outfit];
 const TIER_ORDER:Tier[] = ['common','rare','epic','silverline','nightfall','ultra'];
 /** the highest of the pieces worn; none: undefined */
@@ -52,7 +64,7 @@ export function change(base:Selection, item:Outfit | null, fit:Fit, slot?:Slot):
     delete slots[s]; delete fits[s];
     if (item && s in LOOKS[item].panels) {
       slots[s] = item;
-      if (item === CROWN) fits[s] = fit;
+      if (MUSE[item]?.[s]) fits[s] = fit;
     }
   }
   return {slots,fits};
@@ -63,14 +75,15 @@ const map = (x:unknown): x is Record<string,unknown> => !!x && typeof x === 'obj
 export function resolve(id:FaceId, look:Selection, preview=false):Pieces | null {
   if (!Object.hasOwnProperty.call(RIGS,id) || !map(look?.slots) || !map(look?.fits)) return null;
   const { slots, fits } = look;
-  if (Object.keys(fits).some(k => slots[k as Slot] !== CROWN)) return null;
+  if (Object.keys(fits).some(k => { const o = slots[k as Slot]; return !isOutfit(o) || !MUSE[o]?.[k as Slot]; })) return null;
   const pieces:Pieces = {};
   for (const [key,item] of Object.entries(slots)) {
     const slot = key as Slot;
     if (!SLOTS.includes(slot) || !isOutfit(item) || (!preview && !ownsUltra(item))) return null;
-    const fit = fits[slot];
-    if (item === CROWN && (!fit || !fitsOf(id).includes(fit))) return null;
-    const panels:Pieces = fit === 'muse' ? MUSE : LOOKS[item].panels;
+    const fit = fits[slot], muse = MUSE[item]?.[slot];
+    if (muse && (!fit || !fitsOf(id).includes(fit))) return null;
+    if (fit === 'muse' && muse) { pieces[slot] = muse; continue; }
+    const panels:Pieces = LOOKS[item].panels;
     if (!panels[slot]) return null;
     pieces[slot] = panels[slot];
   }
@@ -104,7 +117,7 @@ export function saved(id:FaceId):Selection {
     // v0 only stored slots. An old Classic stays Classic, even on Jessica.
     // A Muse saved on a man before it was the women's only becomes Classic: he keeps the outfit.
     let migrated = false;
-    for (const s of SLOTS) if (look.slots[s] === CROWN && (look.fits[s] === undefined || look.fits[s] === 'muse' && !fitsOf(id).includes('muse'))) {
+    for (const s of SLOTS) if (isOutfit(look.slots[s]) && MUSE[look.slots[s]!]?.[s] && (look.fits[s] === undefined || look.fits[s] === 'muse' && !fitsOf(id).includes('muse'))) {
       migrated = true; look.fits[s] = 'classic';
     }
     if (!resolve(id,look)) return defaults();

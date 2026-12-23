@@ -33,6 +33,8 @@
 //     stitch: thread colour (default cognac).
 //     plaque: the OC Hypercar's Founder Edition plaques' number line (default src/game/founder.ts plaqueNumber(): "No. 0000 ·
 //       TEST" until the store assigns real numbers); one on the driver's door sill cap, one on the console lid.
+//     serial: the founder's number the wheel's 1-of-1 emblem is grown from (founder-emblem.ts; default
+//       src/game/founder.ts founderSerial(); null: the TEST pattern). The Founder Edition's wheel alone has one.
 //   returns { group, wheel, update(dt), setInstruments({ rpm }), mirrors, rearView?, gaugeAt? }
 //     group: the interior in the car's frame. wheel: the steering-wheel mount at spec WHEEL_AT, rotation.x =
 //     WHEEL_TILT; its rotation.z steers, and hands added to it turn with it (the rim follows spec rimAt/rimA/rimB).
@@ -56,14 +58,15 @@ import { EYE, WHEEL_AT, WHEEL_TILT, rimAt, rimA, rimB } from './spec';
 import * as G from './car-gauges';
 import * as DS from './car-dash';
 import { windscreenDust, badgeTex, plaqueTex, once } from './car-tex';
-import { plaqueNumber } from '../game/founder';
+import { plaqueNumber, founderSerial } from '../game/founder';
+import { buildEmblem, type FounderEmblem } from './founder-emblem';
 import { CarMirror } from './car-mirror';
 import { sportRimAt, hyperRimAt, roundRimAt, addSportHub, addSportCentre, bladeMat, hornMat, addSimpleCentre, addSportSpokes, addDefaultSpokes, addThumbPads, paddleTip, wheelDials, knurlMat, padMat, WheelDials } from './wheel-sport';
 import { addScarlattaWheel, addScarlattaPaddles, scarlattaWheelMats } from './scarlatta-wheel';
 import { scarlattaCabinMats } from './scarlatta-cabin';
 import { cabinFill, CABIN_FILL_NIGHT, CABIN_DAY_LEVEL } from './cabin-light';
 
-export interface CockpitOptions { car?: CarId; paint?: number; quality?: 'phone' | 'high'; mirrors?: 'live' | 'env'; body?: boolean; stitch?: number; plaque?: string; edition?: Edition }
+export interface CockpitOptions { car?: CarId; paint?: number; quality?: 'phone' | 'high'; mirrors?: 'live' | 'env'; body?: boolean; stitch?: number; plaque?: string; edition?: Edition; serial?: number | null }
 // each car's trim: seat colour and kind, thread, the dash top's material, the fascia band, the wheel, the binnacle
 // wheelTier (owner, 2026-11-16: "I just want the hypercar and Chad car to only have it and the other cars have default
 // sports steering wheel"): 'luxury' the premium sport wheel of wheel-sport.ts (dials, knurled rings, shift lights, the
@@ -101,6 +104,8 @@ export interface Cockpit {
   setInstruments?(o: Partial<DS.DashReadout>): void;
   rearView?: { at: THREE.Vector3; normal: THREE.Vector3; w: number; h: number };   // the rear-view mirror's face: centre, normal, size
   mirrors: CarMirror[];
+  // the Founder Edition's 1-of-1 emblem on the wheel's cushion (founder-emblem.ts); no other car's wheel has one
+  emblem?: FounderEmblem;
   // the hypercar's gauge pod on the dash, kept for M5's Cold Thrust tank gauge: the face's centre, its normal (toward
   // the driver) and radius, in the car's frame
   gaugeAt?: { at: THREE.Vector3; normal: THREE.Vector3; r: number };
@@ -790,6 +795,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   group.add(wheelMount);
   const wheelM = mat(wheelAt.x, wheelAt.y, wheelAt.z, WHEEL_TILT);
   let dials: WheelDials | null = null;
+  const crest = id === 'oc-hyper' && o.edition !== 'standard';
+  const emblem = crest ? buildEmblem(o.serial !== undefined ? o.serial : founderSerial(), q) : undefined;
+  if (emblem) wheelMount.add(emblem.group);
   // (the Scarlatta: its own wheel, scarlatta-wheel.ts: no rotary widgets, so no dials and no shift lights; dials and
   // leds stay null, as on the default sport wheel)
   if (scar) addScarlattaWheel(wk, { high });
@@ -877,7 +885,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // a ring in the car's accent), the others' Nappa airbag cover with a simpler centre (addSimpleCentre; the default
     // sport wheel's a slimmer cover than the Brio's, with its brushed bars). The badge: R, V or the OC mark
     // (the hypercar's since Sunday pass A: a plain gloss cushion with the small horn mark, no emblem, wheel-sport 'plain')
-    if (lux) { addSportHub(wk, { high, plain: hyper }); addSportCentre(wk, { high, emblem: hyper ? 'plain' : undefined }); }
+    // (the paid Founder Edition's, 2026-12-21: the same cushion with its 1-of-1 crest on it, founder-emblem.ts, and the horn
+    // mark smaller and lower to make room; the earned standard car's cushion stays plain)
+    if (lux) { addSportHub(wk, { high, plain: hyper }); addSportCentre(wk, { high, emblem: hyper ? 'plain' : undefined, crest }); }
     else if (sport) {
       const hub = extrude(roundRect(0.154, 0.104, 0.034, 0, -0.004), 0.034, 0.012); hub.translate(0, 0, -0.036);
       wk.add('wheelNappa', hub);
@@ -1701,6 +1711,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   };
   const update = (dt: number, held = false) => {
     flutter += dt;
+    emblem?.update(held ? 0 : dt, wheelMount, dash.rpmFrac);
     if (dials && (wd.t += dt) >= 0.1) { wd.t = 0; dials.set(dash.profile, dash.gear, dash.tcs, dash.tank, dash.mode); }
     if (rossini) {
       // The inside wrist crosses one screen near full lock. Move that reading
@@ -1753,5 +1764,5 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   if (hyper) group.userData.cabinDayK = scar ? 0.5 : 0.6;   // (the hypercar's white panels and the Rovente's oxblood leather read at the start: under the wheel 26 and 60 where the Rossinis' was 3)
   group.userData.cabinDay = CABIN_DAY_LEVEL;   // (the cabin's daylight levels, for the probes and the render check)
   cabinFill(group, new Set(Object.values(ext).filter((m) => m !== mats.carbon)));
-  return { group, wheel: wheelMount, update, setInstruments, rearView, mirrors, gaugeAt };
+  return { group, wheel: wheelMount, update, setInstruments, rearView, mirrors, gaugeAt, emblem };
 }

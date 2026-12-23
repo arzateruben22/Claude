@@ -47,6 +47,8 @@ export interface Look {
     /** 'coat': the plain shell under an outfit's own fronts, collar and cuffs (ultra/wardrobe); `puff` how full its sleeves are (share of H) */
     kind: 'overshirt' | 'suit' | 'blazer' | 'bomber' | 'shrug' | 'coat'; color: number; puff?: number;
     sleeve: 'shortRolled' | 'long' | 'upper';
+    /** sleeves in another colour than the body (a club jacket): the driving arms wear it */
+    sleeves?: number;
     /** two chest pockets with flaps, one chest pocket, or flap pockets at the hips */
     pockets?: 'chest2' | 'chest1' | 'hips';
     buttons?: number; zip?: number; rib?: number;

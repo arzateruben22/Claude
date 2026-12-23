@@ -55,6 +55,10 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     const k = state.close, m = (a: number, b: number) => a + (b - a) * k;
     camera.position.set(0, m(far.y, near.y), m(far.z, near.z)); camera.lookAt(0, m(far.at, near.at), 0);
   };
+  // (2026-12-22) the turntable rests with the character facing you: as it opens or a new one is picked, and once each
+  // time round. It used to turn from the first frame, and was side-on about two seconds after the page opened
+  const FRONT = 0.45, REST = 6;
+  let rest = REST;
   let person: Person | null = null, raf = 0, last = performance.now(), upgrade = 0, dead = false;
   // reduced motion: the character stands still, three-quarter on, instead of turning
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -79,9 +83,12 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     // smoothing gain 1 - exp(-dt * 22) into a large negative number, so the morph weights blew up: the mouth opened on the
     // teeth and the face folded away behind the hair for the next few seconds (the judges' picker frame at 390x844)
     const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
-    if (state.hold !== null) turn.rotation.y = state.hold; else if (!still && (!preview || state.settled)) turn.rotation.y += dt * (preview ? 0.35 : 0.5);
+    if (state.hold !== null) turn.rotation.y = state.hold; else if (!still && (!preview || state.settled)) {
+      if (rest > 0) rest -= dt;
+      else if ((turn.rotation.y += dt * (preview ? 0.35 : 0.5)) >= FRONT + 2 * Math.PI) { turn.rotation.y = FRONT; rest = REST; }
+    }
     state.turn = turn.rotation.y % (2 * Math.PI);
-    if (!still) person?.update(dt);
+    if (!still) person?.update(state.hold === null ? dt : 0);
     if (!state.settled) {
       const ms = Math.max(0,t-cue);
       if (ms >= 1200) { state.settled = true; person?.signature?.(true,1200); } else person?.signature?.(true,ms);
@@ -92,11 +99,13 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     }
     renderer.render(scene, camera);
   };
+  let topShown = '';
   const show = (id: CastId, selection?:Selection) => {
     const wardrobe = selection ?? saved(id);
     const key = JSON.stringify([id,!!selection,wardrobe]);
     if (key === lookKey) return;
-    const replay = !preview || state.id !== id || !state.effect || state.effect !== wardrobe.fits.top;
+    const replay = !preview || state.id !== id || !state.effect || topShown !== wardrobe.slots.top + '/' + wardrobe.fits.top;
+    topShown = wardrobe.slots.top + '/' + wardrobe.fits.top;
     lookKey = key; preview = !!selection;
     size();
     clearTimeout(upgrade);
@@ -114,14 +123,17 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     key3(L);
     if (preview && replayTier !== tier) { state.close = still ? goal : Math.max(goal, L.from); }
     replayTier = preview ? tier : ''; if (!preview) { goal = 0; state.close = 0; }
-    turn.rotation.y = 0.45;            // a new pick starts facing you, three-quarter on
+    turn.rotation.y = FRONT; rest = REST;   // a new pick starts facing you, three-quarter on
     // (2026-12-07) a blocky figure's hair and cap stand up to a tenth above its height: framed with them
     const h = p.options.body.height * (p.group.userData.blocky ? 1.08 : 1);
     const body = p.group.getObjectByName('lod1') as THREE.Mesh | undefined;
     if (body && (preview || Object.keys(wardrobe.slots).length)) {
       // Centre the actual fit from soles to headwear. The old head-biased
       // camera cropped the toes, especially in a tall crown and at 3/4.
+      // (as it ends up: an Ultra's crown is still rising on the first frame, and the camera would cut it off)
+      if (!state.settled) p.signature?.(true,1200);
       body.geometry.computeBoundingBox();
+      if (!state.settled) p.signature?.(true,0);
       const bounds = body.geometry.boundingBox!;
       const height = bounds.max.y - bounds.min.y, centre = (bounds.max.y + bounds.min.y)/2;
       far = { y: centre + height * 0.08, at: centre, z: height * 2.6 };

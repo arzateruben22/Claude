@@ -125,10 +125,11 @@ if (want('look')) {
 // ------------------------------------------------------------------------------------------------ a locked Ultra
 if (want('locked')) {
   console.log('locked: no Ultra entitlement on this device: the button reads "Ultra · locked", opens nothing, no price anywhere');
-  // no owner flag on this device: cleared on the page, then a reload (S4's repair: an init script that cleared it once
+  // the lock is the game's own since 2026-12-21 (src/store/ultra.ts; Ultra is a paid add-on, open in test builds until their
+  // test switch shows the lock); no owner flag on this device: cleared on the page, then a reload (S4's repair: an init script that cleared it once
   // per session, by a sessionStorage mark, cleared it again on the second check's reload here, so that check failed)
   const { ctx, page, errors } = await open([844, 390], 'quality=hd&day=Sat&hour=21&hint=0');
-  await H(page, "localStorage.removeItem('tsu.owner'); localStorage.removeItem('tsu.settings')");
+  await H(page, "localStorage.removeItem('tsu.owner'); localStorage.removeItem('tsu.settings'); localStorage.setItem('tsu.ultraLock', 'true')");
   await page.reload(); await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { timeout: T, polling: 500 });
   await check('locked: "Ultra · locked", no price and no purchase path; a tap changes nothing', async () => {
     const L = await H(page, 'window.__onfoot.lookInfo()');
@@ -146,13 +147,14 @@ if (want('locked')) {
     expect(!errors.length, errors.join(' | '));
     return `button "${L.ultraButton}", quality stays ${st.quality}, toast "${toast}", no $ amount, "buy", "purchase", "price" or "subscribe" in the page's text`;
   });
-  await check('locked: the owner flag in the game\'s settings unlocks Ultra (RS2 not landed; ultra.ts)', async () => {
-    await H(page, "localStorage.setItem('tsu.settings', JSON.stringify({ owner: true }))");
-    await page.reload(); await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { timeout: T, polling: 500 });
-    const L = await H(page, 'window.__onfoot.lookInfo()');
-    await H(page, "localStorage.removeItem('tsu.settings')");
-    expect(L.entitlement.unlocked && L.entitlement.by === 'owner-settings' && L.ultraButton === 'Ultra', JSON.stringify(L.entitlement) + ' ' + L.ultraButton);
-    return `unlocked by ${L.entitlement.by}, button "${L.ultraButton}"`;
+  await check('locked: the owner flags and the address open nothing (the game\'s one gate); with the test switch off, the test build is open', async () => {
+    await H(page, "localStorage.setItem('tsu.settings', JSON.stringify({ owner: true, quality: 'ultra' })); localStorage.setItem('tsu.owner', '1'); history.replaceState(null, '', location.href.replace('quality=hd', 'quality=ultra&ultra=1'))");
+    const at = async () => { await page.reload(); await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { timeout: T, polling: 500 }); return { ...(await H(page, 'window.__onfoot.lookInfo()')), quality: (await H(page, 'window.__onfoot.stats()')).quality }; };
+    const L = await at(); expect(!L.entitlement.unlocked && L.ultraButton === 'Ultra · locked' && L.quality === 'low', JSON.stringify(L.entitlement) + ' ' + L.ultraButton + ' ' + L.quality);
+    await H(page, "localStorage.setItem('tsu.ultraLock', 'false'); history.replaceState(null, '', location.href.replace('quality=ultra&ultra=1', 'quality=low'))");
+    const O = await at(); await H(page, "localStorage.removeItem('tsu.settings'); localStorage.removeItem('tsu.owner'); localStorage.removeItem('tsu.ultraLock')");
+    expect(O.entitlement.unlocked && O.entitlement.by === 'open' && O.ultraButton === 'Ultra', JSON.stringify(O.entitlement) + ' ' + O.ultraButton);
+    return `asked with both owner flags and the address: "${L.ultraButton}", drawn ${L.quality}; the switch off: "${O.ultraButton}"`;
   });
   await ctx.close().catch(() => {});
 }

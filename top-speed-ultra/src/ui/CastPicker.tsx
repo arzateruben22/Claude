@@ -76,8 +76,8 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
   }, []);
   useEffect(() => { stage.current?.show(sel,draft); }, [sel,draft,revision]);
   useEffect(() => {
-    const panel = canvas.current?.closest('.panel');
-    if (panel) panel.scrollTop = 0;
+    // (in the menu the sheet scrolls, on a card over the pause screen the card itself)
+    for (const q of ['.panel', '.sheet-scroll']) { const el = canvas.current?.closest(q); if (el) el.scrollTop = 0; }
   },[!!draft]);
   const c = castById(sel)!;
   const locked = c.unlock === 'pack' && !unlocked;
@@ -91,7 +91,7 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
       <figure className="cast-stage" data-tier={draft && tierOf(draft)}>
         <div className="stage-box"><i aria-hidden="true"/><canvas ref={canvas} aria-label={`${c.name}, turning`} /></div>
         <figcaption><b>{c.name}</b>{draft ? <>
-          {SLOTS.map(s=>{ const key=draft.slots[s]; return key && <span className="wr-worn" key={s}>{s.charAt(0).toUpperCase()+s.slice(1)} <em>{draft.fits[s]??LOOKS[key].name}</em></span>; })}
+          {SLOTS.map(s=>{ const key=draft.slots[s]; return key && <span className="wr-worn" key={s}>{s.charAt(0).toUpperCase()+s.slice(1)} <em>{LOOKS[key].name}</em></span>; })}
           <button className="btn" onClick={()=>stage.current?.rotate()}>Rotate</button>
           <button className="btn" aria-pressed={closeUp} onClick={()=>setCloseUp(v=>!v)}>{closeUp?'Full look':'Closer'}</button>
           {showSkip && <button className="btn" onClick={()=>{ stage.current?.skip(); setShowSkip(false); }}>Skip reveal</button>}
@@ -138,7 +138,6 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
     <p className="fine">Real-time 3D on your device: stylised, not a photograph.</p>
     <div className="row">
       <button className="btn primary" disabled={locked || chosen?.id === sel} onClick={() => { if (locked) return; update({ character: sel, presentation: c.presentation }); onClose(); }}>{locked ? packLine : chosen?.id === sel ? `${c.first} is driving` : `Drive as ${c.first}`}</button>
-      <button className="btn" onClick={onClose}>Back</button>
     </div>
     </>}
   </>;

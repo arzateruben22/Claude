@@ -15,8 +15,8 @@
 // `data-wake` (something worth a look: the Minimal HUD brings the map back for it) and `data-road-new` (the road just
 // changed: its chip shows for 8 s).
 //
-// The new HUD (owner, 2026-11-23; one layout, two skins: hud-layout.css, hud-retro.css, hud-ultra.css, scoped to
-// .app[data-skin]): the round keys carry their icons (the ability's chosen by `data-abil`, JUMP's), the phone's second
+// The new HUD (owner, 2026-11-23; one layout: hud-layout.css, and since 2026-12-22 one look, the Neon HUD, for Retro Low
+// and Ultra: hud-neon.css with the speed's arc in NeonSpeed.tsx; scoped to .app[data-skin]): the round keys carry their icons (the ability's chosen by `data-abil`, JUMP's), the phone's second
 // line reads "BEST" with the bare number (`data-n` on the Top value: the same data as Top), the plate's bottom edge is
 // `--plate-b` on the root (a ResizeObserver, only when its size changes) so the Ultra skin's ABS | TCS switches
 // (Assists, `assists`) hang under it whatever lines the plate holds.
@@ -27,6 +27,7 @@ import type { Hud as HudData } from '../game/Game';
 import { OcMark } from './Mark';
 import { Ico } from './Icons';
 import { Assists, type AssistsProps } from './Assists';
+import { NeonSpeed, type NeonHandle } from './NeonSpeed';
 
 const countdown = (t: number) => (Math.ceil(t * 10) / 10).toFixed(1) + 's';
 
@@ -63,6 +64,7 @@ const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" width="14" heigh
 
 const MODE_LABEL: Record<string, string> = { free: 'Free Drive', survival: 'Pursuit' };
 
+const HAZARD: Record<string, string> = { strip: 'Spikes', block: 'Roadblock', truck: 'Truck', wedge: 'Wedge' };
 type El = React.RefObject<HTMLElement>;
 
 export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; chips: string[]; onAbility: () => void; onThrust: (on: boolean) => void; assists?: AssistsProps | null; onGear?: () => void }>(function HUD({ showFps, visible, chips, onAbility, onThrust, assists = null, onGear }, ref) {
@@ -117,6 +119,9 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const bm = useRef<HTMLDivElement>(null), bmKey = useRef<HTMLElement>(null), bmVal = useRef<HTMLElement>(null), bmSub = useRef<HTMLElement>(null), bmBest = useRef<HTMLElement>(null), bmFill = useRef<HTMLElement>(null);
   // Pursuit: the heat's five pips, the Busted bar and the siren's wash at the screen's edges (a unit within 60 m)
   const heat = useRef<HTMLDivElement>(null), heatLabel = useRef<HTMLElement>(null), heatPips = useRef<HTMLElement>(null), heatT = useRef<HTMLElement>(null), bust = useRef<HTMLElement>(null), bustT = useRef<HTMLElement>(null), siren = useRef<HTMLDivElement>(null);
+  const rear = useRef<HTMLElement>(null), neon = useRef<NeonHandle>(null);   // the speed's arc, and the heat on .app (NeonSpeed.tsx, hud-neon.css)
+  // (crazier, 2026-12-21) the police radio's one line under the heat, and the next danger's lanes (red: closed)
+  const radio = useRef<HTMLDivElement>(null), haz = useRef<HTMLSpanElement>(null);
   const last: Record<string, string> = {};
   const put = (el: HTMLElement | null, key: string, text: string) => { if (el && last[key] !== text) { el.textContent = text; last[key] = text; } };
   // a line-2 slot: its key (the long form for a desktop plate, `data-s` the short one a phone shows) and its value
@@ -131,7 +136,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       const now = performance.now(), s = st.current, dt = Math.min(0.5, Math.max(0, (now - (s.t || now)) / 1000));
       s.t = now;
       const R = root.current;
-      put(speed.current, 'speed', String(h.speed));
+      put(speed.current, 'speed', String(h.speed)); neon.current?.set(h);
       put(gear.current, 'gear', h.gear + (h.auto ? '' : ' M'));
       if (bar.current) {
         const r = h.rpmFrac.toFixed(3);
@@ -171,19 +176,29 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         if (pu) {
           data(heat.current, 'heat', String(pu.heat));
           if (heatPips.current && last.pips !== String(pu.heat)) { last.pips = String(pu.heat); const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('on', i < pu.heat); }
-          put(heatLabel.current, 'heatLabel', `Heat ${pu.heat}`);
+          put(heatLabel.current, 'heatLabel', pu.heat >= 5 ? `Heat 5 · ${Math.floor(pu.held / 60)}:${String(Math.floor(pu.held % 60)).padStart(2, '0')}${pu.worth ? ` · x${pu.worth.toFixed(1)}` : ''}` : `Heat ${pu.heat}`);
+          // the next pip fills with the heat's bar
+          const fill = `${pu.heat}:${pu.bar.toFixed(2)}`;
+          if (heatPips.current && last.heatBar !== fill) { last.heatBar = fill; const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) (kids[i] as HTMLElement).style.setProperty('--f', i === pu.heat ? pu.bar.toFixed(2) : '0'); }
+          put(radio.current, 'radio', pu.radio); if (radio.current && radio.current.hidden === !!pu.radio) radio.current.hidden = !pu.radio;
+          const hz = pu.haz, key = hz ? hz.lanes + (hz.left ? 'L' : '') : '';
+          if (haz.current && last.haz !== key) { last.haz = key; haz.current.hidden = !key; const kids = haz.current.children; for (let i = 0; i < kids.length; i++) { const k = kids[i] as HTMLElement; k.hidden = i >= (hz?.lanes.length ?? 0); k.classList.toggle('on', hz?.lanes[i] === '1'); } }
           // One status rail. Never cover a street signal or a rolling block
           // with the gap hint. Bust time comes straight from the pace rule.
           const urgent = pu.left > 0 || pu.bust >= 1;
           const danger = pu.block > 0 || pu.street;
-          const gap = !danger && !urgent && pu.escapeLeft > 0 && pu.bust <= 0.05;
+          const gap = !danger && !urgent && pu.heat < 5 && pu.escapeLeft > 0 && pu.bust <= 0.05;
           const escaping = gap && pu.escapeProgress > 0;
           const close = pu.near >= 0 && pu.near < 100;
           // (the floor: under it, its grace counts down before the meter fills)
           const graceOn = !urgent && !pu.street && pu.floorGrace >= 0;
           // (review, 2026-12-21: the floor's grace comes before a roadblock's line, which hid it)
-          const info = pu.street ? pu.goal : graceOn ? `Speed up: ${pu.floor}+ mph`
-            : pu.block > 0 ? `Block L${pu.lane} ${Math.ceil(pu.block)}m`
+          const info = pu.haz && !graceOn && !urgent ? `${HAZARD[pu.haz.kind]} · ${Math.max(0, Math.round(pu.haz.secs))} s`
+            : pu.street ? pu.goal : graceOn ? `${pu.floor}+ mph!`
+            : pu.idle ? 'Hiding: 0 points'
+            : pu.losing >= 0 ? `Losing them: ${Math.ceil(pu.losing)} s`
+            : pu.flat > 0 ? `Tires gone · ${Math.ceil(pu.flat)} s`
+            : pu.nitro > 0 ? (pu.link > 1 ? `Nitro ×${pu.link}` : 'Nitro')
             : urgent ? `Hold ${pu.pace}+ mph`
             : escaping ? 'Losing tail'
             : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `Tail · ${Math.ceil(pu.tail)} m`
@@ -191,7 +206,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           put(heatT.current, 'heatT', info);
           attr(heat.current, 'data-block', pu.block > 0);
           attr(heat.current, 'data-bust', urgent || pu.bust > 0.05 || gap || graceOn);
-          attr(heat.current, 'data-clear', !urgent);
+          attr(heat.current, 'data-clear', !urgent && !graceOn);   // (too slow is a warning, not the green of a tail being lost)
           attr(heat.current, 'data-target', gap && !escaping);
           const guide = pu.bust >= 1 ? 'Busted'
             : urgent ? (danger ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
@@ -203,7 +218,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }
         }
       }
-      if (siren.current) { const on = !!pu && pu.near >= 0 && pu.near < 60; attr(siren.current, 'data-on', on); const o = on ? Math.max(0.25, 1 - pu!.near / 60).toFixed(2) : '0'; if (last.siren !== o) { last.siren = o; siren.current.style.opacity = o; } }
+      if (siren.current) { const on = !!pu && pu.near >= 0 && pu.near < 60; attr(siren.current, 'data-on', on); const o = on ? Math.max(0.25 + 0.12 * pu!.heat, 1 - pu!.near / 60).toFixed(2) : '0'; if (last.siren !== o) { last.siren = o; siren.current.style.opacity = o; } }
       // the road as a guide sign: the route shield (blue Interstate, white state route) then the direction
       const rm = /^(I|CA)-(\d+)\s*(\w+)?/.exec(h.road);
       if (shield.current) { shield.current.hidden = !rm; if (rm) { put(shield.current, 'shieldNo', rm[2]); const cls = 'shield ' + (rm[1] === 'I' ? 'i' : 'ca'); if (last.shieldCls !== cls) { last.shieldCls = cls; shield.current.className = cls; } } }
@@ -395,7 +410,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         <div className="hud-plate" ref={plate}>
           {/* line 1: the speed and the gear, the revs as a slanted bar; on a desktop the speed block bottom right with the
               rev lights and the chips (handling profile, assists, the hypercar's tune) */}
-          <div className="hud-speed">
+          <div className="hud-speed"><NeonSpeed ref={neon} rear={rear as El} />
             <div className="hud-rpm"><div ref={bar} /></div>
             <div className="hud-main">
               <div className="hud-revs" ref={revs}>{[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <i key={k} />)}</div>
@@ -459,8 +474,11 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         </div>
         <div className="hud-heat" ref={heat} hidden aria-hidden="true">
           <b ref={heatLabel as El}>Heat</b><span className="heat-pips" ref={heatPips as El}><i /><i /><i /><i /><i /></span><em ref={heatT as El} />
+          <span className="heat-haz" ref={haz} hidden>{[0, 1, 2, 3, 4, 5, 6].map((k) => <i key={k} hidden />)}</span>
+          <div className="heat-radio" ref={radio} hidden />
           <span className="heat-bust"><small ref={bustT as El}>Too slow</small><i><s ref={bust as El} /></i></span>
         </div>
+        <i className="hud-rear" ref={rear} hidden />
         <div className="hud-wrong" ref={wrong} hidden>WRONG WAY</div>
       </div>
       <div className="hud-siren" ref={siren} aria-hidden="true" />

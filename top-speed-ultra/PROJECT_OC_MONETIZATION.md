@@ -15,12 +15,13 @@ refuses stripe.com), so Stripe's figures come from Stripe's own pages as indexed
 
 ---
 
-## What the store lists now (the owner's trim, 2026-11-16, updated 2026-11-17)
+## What the store lists now (the owner's trim, 2026-11-16, updated 2026-11-17 and 2026-12-21)
 
 The owner (2026-11-16): "remove any additional store options other than the chad package, oc hypercar, and color kit"
 (the colour kit was the planned Colour Studio). On 2026-11-17 the owner merged the Colour Studio into the Founder Pack:
 the store lists exactly three items and the Colour Studio's 9 + 9 colours are dropped (it was never on sale, so no one
-owned it; its sku and grant were removed). The store shows, in this order (`catalog.ts` STORE_LIST, the rule in
+owned it; its sku and grant were removed). Since 2026-12-21 there are four: the OC Hypercar is sold two ways, side by side.
+The store shows, in this order (`catalog.ts` STORE_LIST, the rule in
 `src/store/store-order.ts`):
 
 1. **The character pack** (the "Chad & Chadaline" pack, sku `cast-pack-duo`, kind `pack`). It lives on branch
@@ -36,13 +37,32 @@ owned it; its sku and grant were removed). The store shows, in this order (`cata
    ready: the garage's Paint tab puts one on the car you drive, with its calipers), so `available: true`, a Buy
    button and the test-mode notice under the price. Its card follows the owner's Founder Pack mockup
    (`owner-refs/images/founder-pack-2026-11-30/`): the date line, the car you drive in Obsidian (the game's own render),
-   the five finishes as cards, the three perks as tiles. **Option A (owner, 2026-12-15): the package itself has no end date; its founder extras (the badge, the frame, the roll) come only with a purchase made by March 31, 2027 (`founder_grants`, granted by the purchase's time on the device, in the App Store ledger and in the webhook); the OC Hypercar Founder Edition and Founders' Road end at that moment too.** **Its price is $4.99, the owner's** (2026-12-15, for the iPhone app: "the color selection, etc for any car, $4.99"; before that $5, 2026-12-01: "we'll make it
+   the five finishes as cards, the three perks as tiles. **Option A (owner, 2026-12-15): the package itself has no end date; its founder extras (the badge, the frame, the roll) come only with a purchase made by March 31, 2027 (`founder_grants`, granted by the purchase's time on the device, in the App Store ledger and in the webhook); the OC Hypercar left that window on 2026-12-21 (item 3), and Founders' Road has no closing date since the same day.** **Its price is $4.99, the owner's** (2026-12-15, for the iPhone app: "the color selection, etc for any car, $4.99"; before that $5, 2026-12-01: "we'll make it
    $5"; his mockup and the old Founder Pack were $10). At $5 Stripe's fee is about 45¢, so about $4.55 is kept. It carries the founder window (FOUNDER_UNTIL), because the
    Founder Pack promised its badge, frame and roll are sold until December 31, 2026 and then never again. The store
    check lets it grant the Founder Pack's exclusives as that pack's successor (`SUCCEEDS` in
    `tools/store-check-catalog.mjs`), and no other sku; and it lets one pair of names through, the collection's
    "Glacier" beside the hypercar's "Glacier Silver" (`NAMES_APART`: the owner named both).
-3. **The OC Hypercar Founder Edition**, $9.99, on sale in the founder window, as before.
+3. **The OC Hypercar, two ways** (owner, 2026-12-21, asked "Do you want 200 at $24.99, with the regular $9.99 version next to
+   it?": "Yes 200 at that price then!"; then, ~8:47 PM PT, "Well also make it 333 instead of 200"). One car, the same two tunes; it is also free by driving, with no deadline.
+
+   | | Founder Edition (`hypercar-founder`) | OC Hypercar (`hypercar-regular`) | Free by driving |
+   |---|---|---|---|
+   | Price | **$24.99** (it was $9.99) | **$9.99** | 400 active miles and a 4:00 Heat 5 chase |
+   | How many | **333, ever**, numbered 1 to 333 | no limit | no limit |
+   | Only here | the number ("042 / 333") on the plaques, Glacier Silver, Founder Ice; Founder Fire and the 1-of-1 emblem once they are in the game | | |
+   | Ends | when the 333 are gone | never | never |
+
+   - **The server keeps the 333, never the device** (`server/README.md`, "The 333 Founder Editions"): a number is held before
+     any payment page opens, so nobody pays for a 334th; a refunded number is retired; test purchases never take one.
+   - **What the cards may say.** "How many are left" is the server's own count, shown only when the store is live and the
+     server has answered; in test mode the card says "333 made, ever". No timers, no "hurry", no made-up numbers. The free
+     route is named on both cards. What each player sees in each case is `src/store/hypercar.ts`, tested by
+     `tests/founder-200.mjs`.
+   - A player who has the regular or the earned car can still buy a Founder Edition while there is one. A Founder Edition's
+     owner is never offered the regular car, and nobody is sold a regular car they already have.
+   - The lines about the flames and the emblem are written in `catalog.json` (`looks`) and off. **The server won't sell the
+     Founder Edition for real money until both are on**: nothing is sold before it exists.
 
 Everything else (the Founder Pack, both paint packs, the livery pack, the four wheel sets, the three driver styles, Fuel
 the Build, the aero kits, the Rossini GT Spider, the Lot 57 outfits, the OC Ultra Club) carries `"listed": false`. It
@@ -65,9 +85,10 @@ The store's rule "never sell a faster-than-earnable car" now holds for the OC Hy
   expert to Extreme). Extreme runs also pay 1.5x cash (`TIER_CASH`). Only active miles count: unpaused, above 40 mph, driven by you (not Auto-drive, not the
   menu's attract drive) with a control input in the last 30 seconds (a gas pedal held flat on a straight stops counting
   after 30 s). Venue time counts too, up to 50 points a day. About 5 hours of normal driving. Code: `src/game/progress.ts`.
-- **The paid Founder Edition ($9.99, sold until the same date) is the same car without the miles, plus the collector finish.** It keeps what
-  only it has: the server-numbered plaque, Glacier Silver paint and Founder Ice lights. The earned car is the standard
-  OC Hypercar and drives exactly the same (`Game.hypercarEdition`: `founder`, `standard` or none). The standard car shows none
+- **The paid cars are the same car without the miles** (owner, 2026-12-21): the regular OC Hypercar ($9.99, no limit), or one of
+  the 333 Founder Editions ($24.99), which add the collector finish. Only the Founder Edition has the server's number on its
+  plaque, Glacier Silver paint and Founder Ice lights. The earned car and the bought regular one are the standard
+  OC Hypercar and drive exactly the same (`Game.hypercarEdition`: `founder`, `standard` or none). The standard car shows none
   of the Founder Edition's extras: no "Founder Edition" label or reveal on its garage card, no plaque (sill or console), neutral
   white strips and blades in place of Founder Ice, Platinum in place of Glacier Silver, no Founder badge on its run card.
   The purchase pitch lives in the Store only: the menu's Founders' Road widget is the free goal ("312 / 500 to the OC
@@ -85,15 +106,14 @@ The store's rule "never sell a faster-than-earnable car" now holds for the OC Hy
   purchase, no random reward, a free streak saver a week, a "time for a break?" after an hour. The copy is checked by
   `tests/progress.mjs`.
 - **Saved on the device** until the hosted backend exists; then the Road Points and miles should live on the account and
-  be server-checked so they can't be edited (open for the owner). **Open:** what happens after Dec 31 for players who
-  didn't finish (today: the points keep counting, the free window is closed; the widget says so plainly and does not
-  pitch the store; the Founder Edition's own sale ends the same day, Dec 31).
+  be server-checked so they can't be edited (open for the owner). (Settled 2026-12-21: neither the free road nor the Founder
+  Edition has an end date any more.)
 
 ## The short version
 
 - **The rule.** Payments are built but in test mode. Nothing is charged until the owner connects Stripe and Supabase
   and turns live mode on. We sell cosmetics, expansions and support. We never sell power (one exception, the owner's:
-  the OC Hypercar Founder Edition, faster in Free Drive only; rule 3a), never sell credits, never sell random
+  the OC Hypercar, as a Founder Edition or the regular car, faster in Free Drive only; rule 3a), never sell credits, never sell random
   rewards, and have no premium currency. Everything the game has today stays free.
   **Since 2026-12-16 (owner):** Ultra Gems and After Hours Cases replace "no random paid rewards, no premium currency"
   (`CLAUDE.md` "Gems and cases"). **Since 2026-12-20 (owner, the middle route):** a third, bounded exception to "never
@@ -104,11 +124,12 @@ The store's rule "never sell a faster-than-earnable car" now holds for the OC Hy
   "Fuel the build" tip (from $2). That's 11 items. A livery pack ($5) is in the catalog but can't be sold until the
   livery layer exists in the game.
 - **Prices.** Whole dollars, $2 at the least, because Stripe's fixed 30¢ takes a third of a $0.99 sale. At $3 we keep
-  $2.61. At $10 we keep $9.41. **One exception, the owner's (2026-10-16; $9.99 since 2026-11-11):** the OC Hypercar
-  Founder Edition is $9.99. Stripe takes $0.59 and we keep $9.40 ($9.25 on an international card).
-- **The OC Hypercar Founder Edition** ($9.99, one time, sold until December 31, 2026). A numbered car, in the game
-  since v15 and on sale (`available: true`) since the owner's 2026-11-11 decision; the store is still in test mode. It's the one car faster than anything you can
-  earn, and only in Free Drive, which has no clock and no rivals (rule 3a). The $10 Founder Pack doesn't include it.
+  $2.61. At $10 we keep $9.41. **One exception, the owner's:** the OC Hypercar. Since
+  2026-12-21 the Founder Edition is $24.99 (Stripe takes $1.02, we keep $23.97; $23.59 on an international card) and the
+  regular car $9.99 (Stripe takes $0.59, we keep $9.40; $9.25 on an international card).
+- **The OC Hypercar** (one time; the Founder Edition $24.99, 333 ever; the regular car $9.99). In the game since v15 and on
+  sale in test mode since 2026-11-11. It's the one car that is faster in Free Drive than anything else you can earn, and Free
+  Drive has no clock and no rivals (rule 3a). It can also be earned free. The $10 Founder Pack doesn't include it.
 - **Where people buy.** On the web, through Stripe's hosted Checkout page. The phone apps restore your items when
   you sign in. Whether the iOS and Android apps may show a store button is a launch-time decision, because the court
   cases and both stores' fees are still moving.
@@ -137,8 +158,10 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    - No paid weather that changes grip.
    - A wheel or a body kit changes how the car looks, never how it drives.
 
-   **3a. The owner's two-tune rule (2026-10-16).** The OC Hypercar Founder Edition is the one car that is faster
-   than anything you can earn, and only in Free Drive. Free Drive has no clock and no rivals, but it isn't free of
+   **3a. The owner's two-tune rule (2026-10-16).** The OC Hypercar is the one car that is faster than the rest of what you
+   can earn, and only in Free Drive. **It holds for the car however a player came by it** (owner, 2026-12-21): a Founder
+   Edition ($24.99, 333 ever), the regular OC Hypercar ($9.99), and the one earned free by driving are one car with the same
+   two tunes, and no price buys a faster one. Free Drive has no clock and no rivals, but it isn't free of
    scores: ending a drive files it with the distance as its score, saves a best and ranks it on a board kept on the
    device only (`endFreeDrive` in `src/game/Game.ts`, the Free Drive tab of Personal bests in `src/ui/App.tsx`), and
    its run card can be shared. So the store never says "nothing is scored" there. It says: no clock and no rivals,
@@ -150,8 +173,7 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    speed never ranks against the free cars: an Unleashed run never reaches the Open board, and the end-of-run card and
    the Bests screen show the two boards as separate tabs. Both are labelled "Your bests on this device"; a global board
    needs the hosted backend (not built). The Free Drive distance score and its "Unleashed" mark on the old Personal
-   bests list are unchanged. The store's copy ("its Unleashed runs ... are marked") still holds and is to be reworded to
-   "its Unleashed runs rank on their own board" when the store text is next touched (`src/store/catalog.json`, `cosmetics.json`, `Store.tsx`).
+   bests list are unchanged. The store's copy says "its Unleashed runs rank on their own board" (reworded 2026-12-21).
    **Update (owner, 2026-12-01): a second car under this rule, the Rovente (the Rossini Scarlatta until 2026-12-01).** Asked whether the Chad &
    Chadaline Pack's car should drive at the OC Hypercar's level in Free Drive, the owner answered "yes get the OC
    hypercar speed" (`owner-refs/DECISIONS.md`). So the Rovente has two tunes too (`src/game/cars.ts`, `machine()`
@@ -238,18 +260,21 @@ The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests
 
   | Tier | Chance | Items (each) |
   | --- | --- | --- |
-  | Common (1 of 4) | 60% | Coastal plate frame 30%, Coastline 30% |
-  | Rare (2 of 4) | 30% | Pacific Tide 15%, Nightwave 15% |
-  | Epic (3 of 4) | 9% | Prism lighting 3%, Prism Street 3%, **Tempesta 3%** |
-  | Ultra (4 of 4) | 1% | Aurora 0.5%, Black Crown 0.5% |
+  | Common (1 of 4) | 60% | Coastal plate frame 20%, Coastline 20%, Orange Grove 20% |
+  | Rare (2 of 4) | 30% | Pacific Tide 10%, Nightwave 10%, Pier Club 10% |
+  | Epic (3 of 4) | 9% | Prism lighting 2.25%, Prism Street 2.25%, Santa Ana 2.25%, **Tempesta 2.25%** |
+  | Ultra (4 of 4) | 1% | Aurora, Black Crown, High Tide: a third of 1% each (shown as 0.33%) |
 
   An item you own drops out and its share goes to the rest of its tier (all owned: that tier's Style Credits). On the
-  Epic guarantee (8th case) Epic is 99% and the Tempesta 33%. After 12 misses Ultra is 10% (Common 51%).
+  Epic guarantee (8th case) Epic is 99% and the Tempesta 24.75%. After 12 misses Ultra is 10% (Common 51%).
 - **The Tempesta's guarantee: case 4.** Its counter counts every case opened without it, bought or earned; on the open
   that would make it 4, the case is the Tempesta (100%). If the Ultra guarantee (24) would land on that same open, the
   Tempesta comes one case earlier, so both promises hold. Once owned (from a case, or from before the change) the counter
   stops and the Tempesta can never come again as the guaranteed item; a later Epic draw converts like any owned item.
-  The chance it comes before the guarantee from fresh: 1 − 0.97³ ≈ 8.7%.
+  The chance it comes before the guarantee from fresh: 1 − 0.9775³ ≈ 6.6%. (3% a case and 8.7% until
+  2026-12-22, when Orange Grove, Pier Club, Santa Ana and High Tide joined, one per rarity; the case-4 guarantee is
+  unchanged. A case already held keeps the items and odds it was issued with, and the Rewards screen then shows a new
+  case's own table beside it.)
 - **Why 4: two Pacific weeks of six weekly goals (within the owner's "about 10 hours"), from the real earn rates in the code.**
   - Earned cases: weekly goals 3 and 6 each give a case (`rules.ts` `progress()`, `current.length===3 || 6`): **2 a
     week**, for everyone, whatever their age or country (opening an earned case needs no purchase).
@@ -312,6 +337,7 @@ Everything that exists today, and the free customisation the UI pass is adding:
   check its hexes against `cosmetics.json` and rename any clash.
 - The three drivers, both presentations, five skin tones, their looks and watches.
 - The three abilities: Clear Path, Focus Time and Locked In.
+- Retro Low, the free picture mode. (Ultra, the full-detail one, is a paid add-on since 2026-12-21: the last section.)
 - The radio, the weather and time of day, Ultra Realism, run cards, the local leaderboard, the achievements.
 - Visiting the on-foot hangout (Lot 57), whenever it ships.
 
@@ -339,7 +365,8 @@ Lean on purpose: 11 items you can buy, all small, all cosmetic, all built from p
 | **Canyon Run** driver style | $3 | $2.61 | Canyon suede gloves, the **Vela Pulse** smart watch (sunset face), olive field jacket cuffs, sandstone nails | Hook |
 | **Fuel the Build** (tip) | pay what you want, from $2 (suggested $5) | $1.64 at $2, $4.55 at $5 | A small "Fuelled the build" badge, the same at any amount. Unlocks nothing else | Badge: to build (small) |
 | *Stripes and Roundels Livery Pack* | $5 | $4.55 | Twin 405 Stripes, Coast Side Stripe, Two-Tone Roof, Door Roundel with your number | **Not sellable yet**: needs a livery layer in the paint (`available: false`) |
-| OC Hypercar Founder Edition | $9.99 | $9.40 | The OC Hypercar, numbered by the server (No. 0001 up); a **Founder Edition** plaque with the number on the sill and console; **Glacier Silver** paint (the plan's "OC Founder Silver", renamed at the car's M6) with Founder Ice lights, on this car only. Unleashed in Free Drive only (rule 3a). No garage slot; can't be sold for credits. Sold until **Dec 31, 2026** (whether it is ever sold again is the owner's open decision, §12). Not in the Founder Pack | **On sale** (test mode): in the game since v15; `available: true` since the owner's 2026-11-11 decision ("oc hypercar now 9.99"). Its Unleashed runs are marked on the run card and the Personal bests board |
+| OC Hypercar Founder Edition | $24.99 (owner, 2026-12-21; $9.99 before) | $23.97 | One of **333, ever**. The OC Hypercar with its own number from the server, 1 to 333 ("042 / 333"), on the sill and console plaques; **Glacier Silver** paint (the plan's "OC Founder Silver", renamed at the car's M6) with Founder Ice lights, on this car only. Unleashed in Free Drive only (rule 3a). No garage slot; can't be sold for credits. No end date: it ends when the 333 are gone, and no more are ever made. Not in the Founder Pack | **On sale in test mode.** Live keys refuse it until the flames and the emblem are in the game (`looks` in `catalog.json`). Its Unleashed runs are marked on the run card and the Personal bests board |
+| OC Hypercar | $9.99 (owner, 2026-12-21) | $9.40 | The same car with the same two tunes, without the number and the founder look. No limit, no end date. Also free by driving | **On sale in test mode**; ready for live |
 
 **Ready** means it works today: it needs only the entitlement check and the picker. **Hook** means the renderer
 already has the parameter but the player can't choose it yet. Examples: `buildCar` takes a caliper colour, and
@@ -380,9 +407,9 @@ and has been checked in renders (§9).
     on Day 46 (Thursday, December 3) at the earliest, so the pack sells for about four weeks, to Day 74
     (December 31). If Day 1 moves, the owner decides before sales start: keep December 31 (a shorter window, and
     the '26 on the badge stays true) or move the end with the calendar (TODO, owner).
-- **Two founder offers, kept apart.** The $10 Founder Pack and the $9.99 OC Hypercar Founder Edition sell in the same
-  window (one constant, `FOUNDER_UNTIL` in `src/store/founder.json`). Neither includes the other, and the store says
-  so on the car's card. Their names and looks don't overlap: the pack has the **Founder '26** badge and
+- **Two founder offers, kept apart.** The $10 Founder Pack (unlisted since 2026-11-16; its window is `FOUNDER_UNTIL` in
+  `src/store/founder.json`, which also ends the Founders package's extras) and the OC Hypercar Founder Edition ($24.99, 333
+  ever, no window since 2026-12-21). Neither includes the other, and the store says so to a player who has the pack. Their names and looks don't overlap: the pack has the **Founder '26** badge and
   **Founders Sunset** pearl in the sunset colours; the car has the **Founder Edition** plaque and **Glacier Silver**
   in silver and ice. The catalog checker fails if they ever share a grant or a name.
 - **The hidden Vela E makes its wheel set unsellable to new players.** The hypercar branch hides the Vela E from
@@ -409,27 +436,30 @@ the catalog as `available: false`, so the paywall can be tested against them.
 - A car bought with money can't be sold back in the garage for credits. Today the garage pays 60 % of a car's
   credit price when you sell it (`sell` in `src/game/profile.ts`), which would turn dollars into credits.
 - A car that is faster, grippier or quicker off the line than what you can earn at your level is never sold. The
-  one exception is the owner's: the OC Hypercar Founder Edition, faster only in Free Drive, which has no clock and no
-  rivals and marks its Unleashed runs (rule 3a). It's never earnable, takes no garage slot, and can't be sold back
+  one exception is the owner's: the OC Hypercar, faster only in Free Drive, which has no clock and no
+  rivals and marks its Unleashed runs (rule 3a). It takes no garage slot, and can't be sold back
   for credits (`profile.setStoreCars` and `sell` in `src/game/profile.ts`). It's restored on sign-in like every
-  other item.
-- **The OC Hypercar Founder Edition** ($9.99, `hypercar-founder`). The server numbers each sale, never the device:
-  - A per-sku counter in the database (`server/supabase/migrations/0002_founder_serials.sql`). The `stripe-webhook`
-    function asks for the number when the payment succeeds, and it's written to the buyer's entitlement rows.
+  other item. (Since 2026-11-22 it can also be earned free by driving, and since 2026-12-21 the regular car is sold too.)
+- **The OC Hypercar Founder Edition** ($24.99, `hypercar-founder`, 333 ever). The server numbers each sale, never the device:
+  - A per-sku counter in the database (`server/supabase/migrations/0002_founder_serials.sql`) that stops at 333
+    (`0008_founder_200.sql`). A number is held for the player before a payment page opens; the `stripe-webhook`
+    function settles the payment, and the number is written to the buyer's entitlement rows.
   - One number per Checkout Session: a retried webhook delivery gets the same number back.
   - One live number per player. Two checkouts opened side by side both pass the "already own" check; the second one
     paid is refused (status `refused`), never numbered and refunded in full.
-  - Numbers start at **No. 0001** and are never reused. A refunded number is retired, not reissued, and the player's
+  - Numbers run from **1 to 333** ("001 / 333" on the plaque) and are never reused. A refunded number is retired, not reissued, and the player's
     entitlement rows go back to their lowest live number, or to none, so the plaque never shows a retired number.
-  - A refund never races the numbering: `assign_serial` locks the purchase row before it reads the status, so a
+  - A refund never races the numbering: `settle_purchase` locks the purchase row before it reads the status, so a
     refund written at the same moment either makes it refuse or waits and then retires the number.
   - Stripe doesn't promise the order of events. A refund that arrives before its `checkout.session.completed`
     looks up the Checkout Session at Stripe and records the purchase as refunded, so the completion grants nothing.
-  - **No. 0000** is reserved for owner-mode tests and can never be issued.
+  - A test purchase and owner mode have no number: the plaque reads **No. 0000 · TEST**, which can never be issued.
   - A player reads their own number and can never write it.
-  - The window is checked twice: when the checkout is created, and in the webhook against the time Stripe created
-    the Checkout Session. A checkout created before the deadline and paid after it is honoured. A session created
-    after it grants nothing and is refunded in full.
+  - A payment that still finds no number (its hold ran out while the last ones went to others) is refused and refunded in
+    full on the web. Apple gives refunds itself, so in the app the player gets the regular car at once, is told so plainly and
+    shown how to ask Apple for the money back, and the owner has a list of those payments (`apple_no_number`).
+  - (A sale window, for an item that has one, is checked twice: when the checkout is created, and in the webhook against the
+    time Stripe created the Checkout Session. The Founder Edition has none since 2026-12-21.)
 
 ### Body kits ("custom kits")
 
@@ -505,8 +535,9 @@ The 30¢ is what decides our prices:
 | $2 | $0.36 | $1.64 | 82 % | $1.70 |
 | $3 | $0.39 | **$2.61** | 87 % | $2.55 |
 | $5 | $0.45 | $4.55 | 91 % | $4.25 |
-| $9.99 (the hypercar; the owner's exception) | $0.59 | **$9.40** | 94 % | $8.49 |
+| $9.99 (the regular OC Hypercar; the owner's exception) | $0.59 | **$9.40** | 94 % | $8.49 |
 | $10 | $0.59 | **$9.41** | 94 % | $8.50 |
+| $24.99 (the Founder Edition; the owner's exception) | $1.02 | **$23.97** | 96 % | $21.24 |
 | $3 a month (plus Billing's 0.7 %) | $0.41 | $2.59 | 86 % | — |
 | $30 a year (plus Billing's 0.7 %) | $1.38 | $28.62 | 95 % | — |
 
@@ -516,11 +547,15 @@ What that means:
 - **$2 is the floor** (the tip's minimum). **$3 is the standard item.** $5 is a bigger pack. $10 is the Founder Pack.
 - **Whole dollars.** $3 reads as honest, and Apple has allowed rounded prices such as $3.00 since its 2023 pricing
   change, so the same prices would work in an app later ([Apple, Dec 2022][apple-prices]).
-- **The one exception: $9.99 for the OC Hypercar Founder Edition** (the owner's choice: $4.99 on 2026-10-16, then
-  "oc hypercar now 9.99" on 2026-11-11, about 6:25 PM PT). Stripe's 2.9 % + 30¢ takes $0.59 (0.29 + 0.30), so we
-  keep **$9.40**, a cent under $10's $9.41. An international card costs 1.5 % more (15¢): we keep $9.25. A refund
-  loses the $0.59; a dispute costs $15 plus the sale. The catalog checker accepts this price for this
-  sku only, so any other price that isn't whole dollars still fails.
+- **The one exception: the OC Hypercar** (the owner's prices). The Founder Edition was $4.99 on 2026-10-16, then
+  "oc hypercar now 9.99" on 2026-11-11 (about 6:25 PM PT), and is **$24.99** since 2026-12-21 (~4:50 PM PT), with the
+  regular car beside it at **$9.99**.
+  - $24.99: Stripe's 2.9 % + 30¢ takes $1.02 (0.72 + 0.30), so we keep **$23.97**; an international card costs 1.5 % more
+    (37¢), $23.59. All 333, sold on the web to US cards, would keep $7,982 after Stripe's fees; through Apple at 15 %, $7,073.
+    That is arithmetic, not a forecast.
+  - $9.99: Stripe takes $0.59 (0.29 + 0.30), so we keep **$9.40**, a cent under $10's $9.41; $9.25 on an international card.
+  - A refund loses Stripe's fee; a dispute costs $15 plus the sale. The catalog checker holds each of the owner's prices to
+    its own sku, so any other price that isn't whole dollars still fails.
 - **Below about $2.48**, a 15 % store cut costs less than Stripe's fee. Above it, Stripe keeps less. The break-even
   is 0.30 / (0.15 − 0.029) = $2.48.
 - **A cart helps.** Three $3 packs in one checkout pay one 30¢: we keep $8.44 instead of $7.84 from three separate
@@ -661,8 +696,8 @@ pressure, so **3 % is optimistic**.
 - 30 % of buyers come back for one more $3 item.
 - 1 player in 400 tips $5.
 - A few refunds, and one card dispute in the high case.
-- The $9.99 OC Hypercar Founder Edition isn't counted. This forecast was made before it went on sale (2026-11-11),
-  and nothing is forecast for it yet.
+- The OC Hypercar isn't counted, neither the Founder Edition nor the regular car. This forecast was made before it went on
+  sale (2026-11-11), and nothing is forecast for it yet.
 
 | | Low | Middle | High |
 | --- | --- | --- | --- |
@@ -849,16 +884,22 @@ An array of items:
 ```
 { sku, name, kind: 'pack'|'livery'|'kit'|'style'|'tip'|'club', price_cents, currency: 'usd',
   mode: 'payment'|'subscription', interval?: 'month'|'year', window?: { until: 'FOUNDER_UNTIL' },
-  serial?: true, grants: [entitlement ids], description, available: true|false,
+  serial?: true, limit?: how many are ever made, line?: 'the card in one line', looks?: [{ text, in_game, file }],
+  grants: [entitlement ids], description, available: true|false,
   unavailable_reason?: 'why, in words', caveat?: 'a note for the owner' }
 ```
 
 - **The founder window is one constant.** `FOUNDER_UNTIL` in `src/store/founder.json` is
-  `2026-12-31T23:59:59-08:00`, the last second of December 31 in Pacific time. A bare `2026-12-31` would mean
-  midnight UTC, which is 4 pm Pacific on December 30. The two founder items name it, and every reader resolves it
+  `2027-03-31T23:59:59-07:00`, the last second of March 31 in Pacific time (it was December 31, 2026 until 2026-12-15). A bare
+  date would mean midnight UTC, the afternoon before in Pacific time. It ends the Founders package's extras (and the unlisted
+  Founder Pack), nothing about the OC Hypercar since 2026-12-21. Every reader resolves it
   from that file: the store (`catalog.ts`), the server's copy (`npm run store:sync` writes the date and
   `founder_until`) and the checker.
 - **`serial: true`** (the OC Hypercar Founder Edition): the server numbers each sale (migration 0002).
+- **`limit: 333`**: no more are ever made. The counter in the database has the same limit (migration 0008; the checker compares
+  them, and `src/game/founder.ts`), and the server holds a number before a payment page opens.
+- **`looks`**: what an edition has in the game beyond its grants, a line each. A line is shown only once it says
+  `in_game: true`, which the checker allows only when its `file` exists, and live keys don't sell the item before every line is.
 
 - **Paint packs** use `kind: 'livery'`. There is no separate paint kind.
 - **The tip** adds `custom_amount: { minimum_cents, preset_cents, maximum_cents }`, which maps to Stripe's
@@ -892,14 +933,17 @@ and exits 1 on any problem. It checks that:
 
 - every grant resolves, and every entitlement is granted by some sku;
 - kinds, modes and intervals fit the schema;
-- prices are whole dollars of at least $2, except the owner's $9.99 for `hypercar-founder` (that sku, that price);
-- only the two founder offers have a window, it is `FOUNDER_UNTIL`, and that ends at 23:59:59 Pacific;
+- prices are whole dollars of at least $2, except the owner's own, each held to its sku ($24.99 `hypercar-founder`, $9.99
+  `hypercar-regular`, $4.99 `founders-package`, $12.99 `cast-pack-duo`);
+- only the old Founder Pack has a window, it is `FOUNDER_UNTIL`, and that ends at 23:59:59 Pacific;
+- a numbered sku is a limited one, 333 for the Founder Edition in the catalog, in `founder.ts` and in the database's counters;
+  the regular car grants the car alone; both cards name the free route and no text about the car has a date or a hurry;
 - the two founder offers share no grant and no name;
 - a car the store grants is sold only once it's in `src/game/cars.ts`, takes no slot and is never sold back;
 - a numbered sku is a one-time payment whose counter a migration seeds;
 - an entitlement marked `exclusive: X` is granted by sku X only;
-- a sku that grants a car (a `vehicle`) or a server-numbered item (`serial: 'server'`) is numbered (`serial: true`)
-  and sold in the founder window only;
+- a sku that grants a server-numbered item (`serial: 'server'`) is numbered (`serial: true`) and limited, and a car is never
+  sold with an end date;
 - no available item grants something still to be built, except the badges, the frame and the roll, which are
   built with the store (it doesn't check `hook` grants; the live-mode rule above covers those);
 - every store wheel style (`cosmetics.json` `wheel_styles`) is in `WheelStyle` in `car-wheel.ts` (`src/preview/`, or
@@ -958,10 +1002,12 @@ checks the server's copy, and the store group of the regression suite now runs b
   (paid, refunded or ended; 0002 adds refused, for a founder purchase the webhook refunds), the Founders roll name,
   timestamps.
 - `entitlements`: user id, entitlement id, the sku that granted it, granted at, revoked at, and (0002) the serial.
-- `serial_counters` and `serials` (0002): the next number per numbered sku, and every number ever issued, with its
-  purchase, its owner and when it was retired. Players read their own rows; only the webhook writes, through
-  `assign_serial`. The webhook's numbering is tested end to end by `server/supabase/tests/serial-webhook.mjs`, and
-  `server/supabase/tests/rls-probe.sql` (run by `run-local.sh`) probes both tables and both functions as a player and
+- `serial_counters` and `serials` (0002): the next number per numbered sku and its limit (0008), and every number ever
+  issued, with its purchase, its owner and when it was retired. `serial_holds` (0008): the numbers held while somebody pays,
+  one a player. Players read their own rows of `serials` and nothing of the other two; only the server writes, through
+  `take_hold`, `release_hold` and `settle_purchase`. Anybody can read one number, how many are left (`founder_left`). Tested end
+  to end by `server/supabase/tests/serial-webhook.mjs` and `founder-run.mjs`, and
+  `server/supabase/tests/rls-probe.sql` (run by `run-local.sh`) probes the tables and functions as a player and
   as an anonymous visitor.
 - `waitlist` and `invite_codes`, for the launch plan.
 - Still to build: refund requests (no table yet; the support email until then), and, before the club,
@@ -996,8 +1042,8 @@ The build (routine, Opus-class, each checked in renders and the suite):
 - [ ] Update `PROJECT_OC_LAUNCH_KIT.md`:
   - Store copy: "Free to play. Optional cosmetics."
   - The ambassador answer to "Is it free?": "Yes. Every freeway, every mode and every car you can earn is free. There
-    are optional looks you can buy." Now the OC Hypercar Founder Edition is on sale, add: "and one founder car for
-    $9.99, faster in Free Drive only."
+    are optional looks you can buy." Once the OC Hypercar is on sale, add: "and one car you can earn free or buy, the OC
+    Hypercar: $9.99, or $24.99 for one of 333 numbered Founder Editions. It's faster in Free Drive only."
   - The privacy and terms sections (§8.7).
 - [ ] Regression checks: `tools/store-check-catalog.mjs`; a test-mode purchase with 4242 granting the right items; a
   refund removing them; an under-13 answer blocking the store; nothing in the store changing a car's `SPEC` or the
@@ -1010,7 +1056,9 @@ The build (routine, Opus-class, each checked in renders and the suite):
   (owner, 2026-10-16): the OC Hypercar Founder Edition runs Unleashed in Free Drive only (no clock, no rivals; its
   Unleashed runs marked on the device-only board and run cards); in Races, Time Trial and Speed Survival it runs a
   race tune at or under the best earnable car with its ability off, and its Free Drive earnings are capped at the
-  race tune's top speed (`PROJECT_OC_MONETIZATION.md` rule 3a)."
+  race tune's top speed (`PROJECT_OC_MONETIZATION.md` rule 3a)." **Open for the owner (2026-12-21):** that line in `CLAUDE.md`
+  still names only the Founder Edition; the regular OC Hypercar at $9.99 is the same car under the same rule and should be
+  named there too.
 
 - `PROJECT_OC_ROADMAP.md`:
   - "Payments stay out entirely" (P5) and the design-only weather pass (P3) are now superseded by this document.
@@ -1040,26 +1088,20 @@ findings with file and line, the fixes for severity 4–5, and the store's regre
 - Every price in `catalog.json` is a proposal for the owner to approve.
 - **The Founders package's price: $5, set by the owner on 2026-12-01.** It is on sale in test mode only (nothing is
   charged) until the owner turns live mode on.
-- The Founder window end, `FOUNDER_UNTIL` = `2026-12-31T23:59:59-08:00` in `src/store/founder.json`, shared by both
-  founder offers (Day 74 on the 90-day calendar, about four weeks after the
-  store can first open on Day 46): if Day 1 moves, decide before sales start whether the date or the window moves
-  (§3); never extend it once sales start.
+- The founder window's end, `FOUNDER_UNTIL` = `2027-03-31T23:59:59-07:00` in `src/store/founder.json` (the owner's, 2026-12-15),
+  ends the Founders package's extras: never extend it once sales start.
 - The support email for refunds and receipts.
 - The Stripe business name and statement descriptor.
 - The legal seller: an individual or an LLC.
 - The domain, if any.
 - The lawyer's review of the terms, refund policy, privacy policy and (later) the club terms.
 - The club's opening threshold (about 50 buyers) is an estimate to set, not a forecast.
-- The OC Hypercar Founder Edition's promise: is it the Founder Edition and its exclusives that are never sold again,
-  or the car itself (`PROJECT_OC_HYPERCAR.md` §7)? Until the owner decides, the car's copy says only "Sold until
-  December 31, 2026" (the store card, the catalog, the deck), with no "never again"; the owner decides before sales
-  start, and the copy then says exactly that.
-- Ultra graphics as the paid tier (decision 15, 2026-10-21; `PROJECT_OC_DECISIONS.md` in the main checkout): only
-  the flag exists, `ultraUnlocked()` and `ULTRA_ENTITLEMENT = 'graphics-ultra'` in `src/store/entitlements.ts`, with
-  no sku, no price and no entry in `catalog.json` or `cosmetics.json`. A test-mode build unlocks it for everyone and
-  owner mode unlocks it anywhere. The Ultra preset is in the game for free today, so `CLAUDE.md`'s "everything the
-  game has today stays free" needs the owner's edit before Ultra is ever sold, as rule 3a does for "never sell
-  power"; the price, and whether players who had Ultra before keep it, are the owner's.
+- (Decided, owner, 2026-12-21.) The OC Hypercar Founder Edition's promise is 333, ever: the numbered edition and its
+  exclusives are never made again once the 333 numbers are given out. The car itself stays: the regular OC Hypercar has no
+  limit and no end date, and it can be earned free.
+- (Decided, owner, 2026-12-21.) Ultra graphics is a paid add-on: see "Ultra graphics, the add-on" below. Still the owner's:
+  whether somebody who played in Ultra before a live store opens keeps it (nobody has bought anything, and every build so
+  far is a test build, so today the answer is that they get the free try like everybody else).
 - Optional hardening before live mode (from the 2026-10-19 review, not built):
   - In live mode, call `restore()` at boot when a player is signed in. Today a locally edited entitlement cache can
     keep `oc-hyper`, or show a made-up number, on that device until the next Restore (the server's rows are right;
@@ -1270,3 +1312,28 @@ Supabase and email
 [ab2426-gg]: https://www.greenbergglusker.com/publications/new-california-law-ab-2426-licensing-disclosures-for-digital-goods
 [ab2426-gt]: https://www.gtlaw.com/en/insights/2024/12/ab-2426-new-california-law-requires-clear-licensing-disclosures-for-digital-goods
 [ab2426-fasken]: https://fasken.com/en/knowledge/2025/02/new-california-law-requires-digital-stores-to-disclose-license-only-purchases
+
+## Ultra graphics, the add-on (owner, 2026-12-21)
+
+"Let's also charge ultra as an add on. Like only for that graphic mode", "9.99 for the price", and, of the Founder Edition,
+"that's a free add on". Brief: `owner-refs/briefs/ultra-graphics-addon-2026-12-21.md`.
+
+- **What is sold:** sku `ultra-graphics`, $9.99 once, one entitlement, `graphics-ultra`. The price is one line in
+  `src/store/catalog.json`. Looks only: one drive is
+  the same number for number in both looks (`tests/ultra-addon-page.mjs`), its traffic too, which is made the same distance ahead
+  in every look (`tests/traffic-reach.mjs`).
+- **Who has it:** whoever bought it, and every Founder Edition owner, free (founders from before included: migration `0009`
+  on the server, and the plaque alone is enough on the device). Nothing else includes it, and gems don't buy it. Refunding
+  the Founder Edition takes Ultra away unless it was also bought by itself.
+- **What stays free:** Retro Low, every car, street, mode, reward and score, and the cars' pictures in the menus and the
+  garage at full quality. HD, the walking pages' middle setting, stays free too.
+- **The gate:** `src/store/ultra.ts`, one function for every route. Locked, the game draws Retro Low and keeps the choice.
+  Every build today is a test build, open to everybody. Settings > Testing > "Show Ultra locked", or `?ultra=locked`, shows
+  the locked state.
+- **The free try:** three minutes of Ultra in Free Drive, once a device, before any payment. Then the drive goes on in Retro
+  Low with one quiet card, shown once.
+- **Who is offered it:** a device the graphics check passed, or one the free try ran clean on. A phone that ran out of
+  graphics memory in Ultra, or ran it slowly, is told so and never sees Buy, until a later graphics check passes in Ultra. A game that
+  closed once with nobody to see why doesn't count as that; a second time does. Before the free try the sheet says what it costs.
+- **Not yet done:** the App Store product (`ios-app/store/products.md`), and the words "Ultra graphics sold separately" on
+  any picture or video made in Ultra (`PROJECT_OC_APP_STORE.md` has the list).
