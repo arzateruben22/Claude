@@ -79,7 +79,7 @@ try {
         const table = car.parent;
         for (const o of scene.children) if (o.isMesh && o !== table) o.visible = false;
         for (const o of table.children) if (o !== car) o.visible = false;
-        car.traverse((o) => { if (o.name === 'contact-shadow' || (o.material?.blending === 2)) o.visible = false; });
+        car.traverse((o) => { if (o.name === 'contact-shadow' || o.name === 'halo-pool' || (o.material?.blending === 2)) o.visible = false; });
         const kit = car.userData.materials ?? {}, tail = kit.tail; if (tail?.userData.levels) tail.userData = { ...tail.userData, levels: [Math.max(...tail.userData.levels), Math.max(...tail.userData.levels)] };
         await g.renderer.compileAsync(scene, cam);
         const take = async () => { for (let i = 0; i < 40; i++) { if (g.drawStage(stage, 1.7, 'wake', cv, true)) { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let s = 0; for (let k = 0; k < d.length; k += 4) s += d[k] + d[k + 1] + d[k + 2]; if (s > 1e5) return cv.toDataURL('image/png'); } await new Promise((r) => requestAnimationFrame(r)); } return ''; };

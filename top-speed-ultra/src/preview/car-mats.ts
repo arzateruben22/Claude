@@ -342,6 +342,10 @@ const LIQUID_GLSL = `
             float tall = smoothstep( -0.02, 0.05, y );
             lq += tall * ( vec3( 0.10, 0.62, 0.85 ) * c1 * ( 1.0 - smoothstep( 0.18, 0.5, y ) ) + vec3( 0.85, 0.18, 0.42 ) * c3 * 0.55 * ( 1.0 - smoothstep( 0.1, 0.36, y ) ) + vec3( 1.0, 0.72, 0.40 ) * c2 * 1.1 * ( 1.0 - smoothstep( 0.25, 0.62, y ) ) );
             float lqF = 0.72 + 0.28 * pow( 1.0 - clamp( dot( lqN, lqV ), 0.0, 1.0 ), 3.0 );
+            // (from the seat the bonnet is seen along its own length, all of it at the horizon's angle: the lit columns and the
+            // lamp line there would lie over the whole of it as one pale strip. It keeps the road's dark and a third of them)
+            float lqE = clamp( uEye, 0.0, 1.0 ) * ( 1.0 - smoothstep( 3.0, 5.0, length( vViewPosition ) ) );
+            lq = mix( lq, road + 0.22 * lq, lqE ); lqF *= 1.0 - 0.45 * lqE; outgoingLight *= 1.0 - 0.55 * lqE * min( lqK, 1.0 );
             outgoingLight += lqK * ( 1.0 - 0.9 * shutLine ) * lqF * ( lq * 0.62 + vec3( 0.05, 0.34, 0.62 ) * smoothstep( 0.62, 0.2, vOP.y ) * ( 0.25 + 0.75 * smoothstep( 0.35, -0.5, lqN.y ) ) * 0.5 );
           } }`;
 export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; retroForm?: [number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number]; sky?: [number, number, number, number]; night?: number; liquid?: boolean } = {}) {
@@ -580,7 +584,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
             float neB = smoothstep( -0.15, 0.25, neR.y ) * ( 1.0 - smoothstep( 0.35, 0.85, neR.y ) );   // the signs stand low on both sides, the open sky over them
             vec3 neC = mix( vec3( 0.05, 0.75, 0.95 ), vec3( 1.0, 0.10, 0.34 ), smoothstep( 0.35, 0.65, neS ) );
             float neK = uNeon * ( 1.0 - 0.9 * shutLine );
-            outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.88 ) * ${o.liquid ? '0.05' : '1.0'} * ( 0.30 + 0.16 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.006 + 0.13 * neF ) );
+            outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.88 ) * ${o.liquid ? '0.05' : '1.0'} * ( 0.30 + 0.16 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.006 + 0.13 * neF )${o.liquid ? ' * ( 1.0 - 0.7 * clamp( uEye, 0.0, 1.0 ) * ( 1.0 - smoothstep( 3.0, 5.0, length( vViewPosition ) ) ) )' : ''} );
           }
           #include <opaque_fragment>`);
     });

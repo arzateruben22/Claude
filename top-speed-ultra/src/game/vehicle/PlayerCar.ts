@@ -197,7 +197,7 @@ export class PlayerCar {
     this.exterior.add(stock.group);
     // (the Vespera's door is a leaf of its own body, already under it (src/ultra/vespera.ts); the seat sees the stock
     // body, so the stock door opens there with it)
-    if (this.shell) { this.door = this.shell.door; this.shell.door.partner = stock; this.shell.door.ground?.(); } else this.door = stock;
+    if (this.shell) { this.door = this.shell.door; this.shell.door.partner = stock; if (this.shell.seat) stock.group.visible = false; this.shell.door.ground?.(); } else this.door = stock;
     // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
     // open from the seat (repair round, 2026-12-21)
     if (this.interior?.door) stock.follow(this.interior.door, this.interior.group);
@@ -221,13 +221,23 @@ export class PlayerCar {
   releaseBodywork(){
     this.pearl?.dispose(); this.pearl=null;
     this.hover=null;
-    if(this.shell){disposeGeometry(this.shell.group);if(this.shell.ground)disposeGeometry(this.shell.ground);this.shell.dispose();this.shell=null;}
+    if(this.shell){disposeGeometry(this.shell.group);if(this.shell.ground)disposeGeometry(this.shell.ground);if(this.shell.seat)disposeGeometry(this.shell.seat);this.shell.dispose();this.shell=null;}
   }
   private interior: Cockpit | null = null;
   private arms: DriverArms | null = null;
   private mats: Record<string, THREE.Material> = {};
   private outsideParts: THREE.Object3D[] = [];
   /** the skin tone last given to the arms' setTone (the regression check reads it through armsLook) */
+  // whoever drives, as the outside sees them through a clear canopy (ultra/halo-driver.ts); null on every other body
+  private sitter: { group: THREE.Group; dispose(): void } | null = null; private sitting = 0; private outside = false; private away = false;
+  private seatSomebody(c: CarConfig) {
+    const n = ++this.sitting, load = this.row?.driver; this.sitter?.dispose(); this.sitter = null; if (!load) return;
+    void load().then((m) => {
+      if (n !== this.sitting || !this.shell) return;
+      this.sitter = m.seatDriver({ character: c.character, look: c.look, presentation: c.presentation, wardrobe: c.wardrobe, high: c.quality === 'high' });
+      this.sitter.group.visible = this.outside && !this.away; this.body.add(this.sitter.group); this.setMirrorExclusions();
+    }).catch(() => { /* (its code did not load: the seat stays as it was) */ });
+  }
   private armsTone = -1;
   /** what the driver's arms show now: the look they were built with and the tone set on them (tests) */
   /** (tests) where the driver's hands hold the rim: the middle of each grip, the arms' frame (hands.ts DriverArms.grip) */
@@ -348,7 +358,7 @@ export class PlayerCar {
       if(this.row){
         this.setPaint(this.row.paint.hex);
         this.shell=this.row.build(outsideOf(c)==='high',true);
-        this.body.add(this.shell.group);
+        this.body.add(this.shell.group); if(this.shell.seat)this.body.add(this.shell.seat);
         // (Retro: the hidden Tempesta's carbon and dark trim still drew hard shadows, blobs and dots over the red carpet)
         this.exterior.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o.name === 'carbon' || o.name === 'dark')) o.userData.retroNoCast = true; });
         const shadow=this.exterior.getObjectByName('contact-shadow');
@@ -360,6 +370,7 @@ export class PlayerCar {
     }
     // (the outside alone rebuilt too, as the menu's full model comes off for a drive: the door hangs on that body)
     if (rebuilt || (this.door && this.door.kind !== this.doorKind)) this.fitDoor(c);
+    if (rebuilt || handsChanged || toneChanged) this.seatSomebody(c);
     this.setMirrorExclusions();
     this.stats.buildMs = Math.round(performance.now() - t0);
   }
@@ -368,7 +379,7 @@ export class PlayerCar {
   private setMirrorExclusions() {
     const rv = this.interior?.mirrors.find((m) => m.name === 'rear-view-mirror');
     if (!rv) return;
-    const own: (THREE.Object3D | null | undefined)[] = [this.exterior, this.shell?.group, this.shell?.ground, this.interior!.group, this.arms?.group, ...this.wheels.map((w) => w.steer)];
+    const own: (THREE.Object3D | null | undefined)[] = [this.exterior, this.shell?.group, this.shell?.ground, this.shell?.seat, this.sitter?.group, this.interior!.group, this.arms?.group, ...this.wheels.map((w) => w.steer)];
     rv.hide = own.filter((o): o is THREE.Object3D => !!o);
   }
 
@@ -624,6 +635,7 @@ export class PlayerCar {
     // (from outside the Vespera its own cabin shows, not the donor's cockpit)
     if (this.interior) this.interior.group.visible = !h && !(this.shell && this.shell.group.visible);
     if (this.arms) this.arms.group.visible = !h;
+    this.away = h; if (this.sitter) this.sitter.group.visible = this.outside && !h;
   }
   /** the LED strips down by k (0 lit .. 1 off, as the walking pages park the car: lot57/lot.ts lampsOff) */
   private stripsDown = 0;
@@ -633,6 +645,7 @@ export class PlayerCar {
   }
   setOutsideView(v: boolean) {
     if (v) this.restoreCabinLight();
+    this.outside = v; if (this.sitter) this.sitter.group.visible = v && !this.away;
     for (const o of this.outsideParts) o.visible = v;
     if(this.exterior && this.shell){
       // Keep the stock hood and mirror sightlines from the driver's eyes.
@@ -640,6 +653,8 @@ export class PlayerCar {
       this.shell.group.visible=v;
       this.exterior.visible=!v;
       const dm=this.exterior.userData.doorMirror as THREE.Object3D|undefined; if(dm)dm.visible=!v;
+      // (a body with a view of its own from the seat, the OC Halo: of the donor's shell only the mirrors' housings stay)
+      if(this.shell.seat){this.shell.seat.visible=!v;for(const o of this.exterior.children)if((o as THREE.Mesh).isMesh&&o.name!=='mirrorPaint'&&o.name!=='mirror')o.visible=false;}
     }
     if (this.interior) for (const m of this.interior.mirrors) m.active = !v;
   }

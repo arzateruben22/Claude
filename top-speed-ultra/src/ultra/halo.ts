@@ -12,7 +12,9 @@ import type { CarDoor } from '../preview/car-doors';
 import { stepGround } from '../preview/step-ground';
 import { bodySide, bodyTop, bodyUnder, buildShell, canY, DONOR, HALO, HOVER, LIFT, PLATE, ROOM, SEAT, SIDES, v } from './halo-body';
 import { buildCabin, doorCard, YOKE, yoke } from './halo-cabin';
-import { haloMats, LAMP, LEVELS, poolMaterial, tone, type Cell, type Level } from './halo-mats';
+import { facing, gridGeo } from './surf';
+import { haloMats, LAMP, LEVELS, mirrorMaterial, poolMaterial, tone, type Cell, type Level } from './halo-mats';
+import { MIRROR_LAYER } from '../game/anaheim/Mirror';
 
 export { DONOR, HALO, HOVER, ROOM, SEAT };
 export type { Level };
@@ -41,6 +43,14 @@ const shade = (p: V3, n: V3) => {
   if (p.y < .4) for (const L of LIFT) { const d = Math.hypot(p.x - L.at.x, p.z - L.at.z); if (d < L.r * 1.02 && p.y > bodyUnder(p.x, p.z) + .02) a *= .55; }
   return clamp(a, .15, 1);
 };
+/** some of a mesh's triangles, by their middles, over the same buffers (only the index is new) */
+function part(m: T.Mesh, keep: (p: V3) => boolean) {
+  const g = new T.BufferGeometry(), src = m.geometry, p = src.attributes.position, ix = src.index!.array, out: number[] = [], q = new T.Vector3(), r = new T.Vector3();
+  for (const [n, a] of Object.entries(src.attributes)) g.setAttribute(n, a);
+  for (let i = 0; i < ix.length; i += 3) { q.set(0, 0, 0); for (let j = 0; j < 3; j++) q.add(r.fromBufferAttribute(p, ix[i + j])); if (keep(q.multiplyScalar(1 / 3))) out.push(ix[i], ix[i + 1], ix[i + 2]); }
+  g.setIndex(p.count > 65535 ? new T.Uint32BufferAttribute(out, 1) : new T.Uint16BufferAttribute(out, 1)); g.boundingSphere = src.boundingSphere?.clone() ?? null;
+  return g;
+}
 const cabinShade = (p: V3, n: V3) => (p.y < canY(p.x, p.z) - .012 && Math.abs(p.x) < .84 && p.z > -1.3 && p.z < 1.85 && p.y > .28 ? .45 + .55 * sstep(.28, .9, p.y) : shade(p, n));
 
 /** drive: the drive scene's body (the yoke a part of its own, turned by the driver). parked: the walking pages' (settled
@@ -75,6 +85,26 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
     leaf[s].build(mats, g, { shadow: cast }); hinge.add(g); frame.add(hinge);
     return hinge;
   });
+  // The drive's two other views of it (PlayerCar). From the seat: the body's own silver round the driver, its bonnet, fenders,
+  // tail and door, over the same buffers, without its glass and its low cabin (the seat has preview/cockpit-halo.ts). It sits on
+  // the sprung body, not on the bobbing shell, so the bonnet stays still against the dash.
+  let seat: T.Group | null = null; const twins: T.ShaderMaterial[] = [];
+  if (drive) {
+    seat = new T.Group(); seat.name = 'halo-from-seat';
+    const outer = (p: V3) => p.y < .97 && (Math.abs(p.x) > .86 || p.y < .28 || p.z < -1.5 || p.z > 2.08 || (p.z < -.8 && p.y > canY(p.x, p.z) - .004 && p.y < bodyTop(p.x, p.z) + .05));
+    const show = (m: T.Mesh | undefined, to: T.Object3D, keep: (p: V3) => boolean) => { if (!m) return; const o = new T.Mesh(part(m, keep), m.material); o.name = m.name; o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; to.add(o); };
+    show(built.paint, seat, () => true); show(built.trim, seat, outer);
+    // (what the glass's foot stands on: a dark shelf from the bonnet's edge in under the dash's)
+    { const w = new Kit(), rows = Array.from({ length: 13 }, (_, i) => { const z = -1.44 + .56 * i / 12; return Array.from({ length: 25 }, (_q, j) => { const x = -.78 + 1.56 * j / 24; return v(x, bodyTop(x, z) - .022 - .024 * sstep(-1.15, -.95, z), z); }); });
+      tone(w, 'matt', facing(gridGeo(rows), v(0, 1, 0))); w.build(mats, seat); }
+    const lf = new T.Group(); hinges[0].traverse((o) => { if ((o as T.Mesh).isMesh && (o.name === 'paint' || o.name === 'trim')) show(o as T.Mesh, lf, (p) => p.y < .845); });
+    seat.userData.leaf = lf;
+    // In the wet street's mirror (game/anaheim/Mirror.ts draws the lights of the street turned over about the road, and of the
+    // cars their lamps alone): the whole body, a dim blue silver under its bright rings, drawn in that pass only (its white lamps in ice blue: that mirror hardly counts a white light).
+    const twin = (m: T.Mesh | undefined, c: T.Color | null) => { if (!m) return; const mat = mirrorMaterial(c); twins.push(mat); const o = new T.Mesh(m.geometry, mat); o.name = 'halo-mirror'; o.layers.set(MIRROR_LAYER); o.userData.noAO = o.userData.retroSkip = o.userData.retroNoCast = true; m.parent!.add(o); };
+    twin(built.paint, null); twin(built.ring, new T.Color(.55, 1.5, 2.4)); twin(built.head, new T.Color(.55, 1.5, 2.4)); twin(built.tail, own.tail.color); twin(built.lift, own.lift.color);
+    twin(hinges[0].getObjectByName('paint') as T.Mesh | undefined, null);
+  }
   // what lies on the road under it, whatever the body does: one sheet with its shadow, the wells' light and their
   // reflection (halo-mats.ts). The drive hangs it on the car's root, beside the sprung body (PlayerCar)
   const poolM = poolMaterial(), ground = new T.Group(); ground.name = 'halo-ground';
@@ -90,8 +120,9 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
     own.lift.color.copy(LAMP.lift).multiplyScalar(.012 + .988 * up); poolM.uniforms.k.value = up; poolM.uniforms.gap.value = HOVER.keel + HOVER.parked * (1 - up);
   };
   const door = driverDoor(ground, () => frame.position.y + drop, hinges[0], leaf[-1], poolM);
+  if (seat) { door.follow(seat.userData.leaf as T.Group, seat); }
   const me = {
-    group, door, steering, frame, ground,
+    group, door, steering, frame, ground, seat,
     doors(a: number) { hinges.forEach((h, i) => coachPose(h, a, i === 0)); },
     /** as the Vespera's: the switched lamps. `elapsed` (ms) drives the slow light behind the panes; without it, it holds */
     lamps(on: boolean, blink: number, rev: boolean, elapsed = Infinity) {
@@ -107,7 +138,7 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
     road(wet: number, t: number) { poolM.uniforms.wet.value = wet; poolM.uniforms.t.value = t; },
     /** 0 settled on its skids .. 1 floating. move false: the light alone (the caller moves the car itself) */
     float(a: number, move = true, bob = 0) { up = clamp(a, 0, 1); const y = HOVER.parked + (HOVER.float - HOVER.parked) * up; drop = move ? 0 : y; frame.position.y = (move ? y : 0) + bob; paint(); },
-    dispose() { for (const m of Object.values(own)) m.dispose(); poolM.dispose(); pool.geometry.dispose(); ground.removeFromParent(); },
+    dispose() { for (const m of [...Object.values(own), ...twins]) m.dispose(); poolM.dispose(); seat?.removeFromParent(); pool.geometry.dispose(); ground.removeFromParent(); },
   };
   me.float(up);
   return me;

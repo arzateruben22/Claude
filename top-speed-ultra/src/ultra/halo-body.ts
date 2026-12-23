@@ -112,7 +112,7 @@ interface Skin { rows: V3[][]; top: Raster; side: Raster; under: Raster }
 const skins = new Map<boolean, Skin>();
 function skin(high: boolean): Skin {
   const had = skins.get(high); if (had) return had;
-  const rows = S.grid(lin(high ? 104 : 54), lin(high ? 56 : 26));
+  const rows = S.grid(lin(high ? 104 : 53), lin(high ? 56 : 26));
   const o: Skin = { rows, top: new Raster(0, -2.45, 1.08, 2.45).add(rows, (p) => [p.x, p.z], (p) => p.y, (p) => p.y > .5), side: new Raster(-2.45, .15, 2.45, 1).add(rows, (p) => [p.z, p.y], (p) => p.x, (p) => p.x > .45), under: new Raster(0, -2.45, 1.08, 2.45).add(rows, (p) => [p.x, p.z], (p) => -p.y, (p) => p.y < .5) };
   skins.set(high, o);
   return o;
@@ -265,7 +265,7 @@ export function buildShell(high: boolean): Shell {
     cell(leaf[s], 'bright', rbox(.011, .017, .188, .005), hm);
   }
   // --- the canopy
-  const nz = high ? 78 : 34, nt = high ? 48 : 22;
+  const nz = high ? 78 : 33, nt = high ? 48 : 22;
   const can = gridGeo(lin(nz).map((t) => { const z = CZ0 + (CZ1 - CZ0) * t; return lin(nt).map((q) => canPt(Math.PI * (1 - q), z)); }));
   const foot = (p: V3) => K.top.at(Math.abs(p.x), p.z);
   const glass = cut(can, (p) => p.y - Math.max(CB + .004, foot(p) - .018)).outside;
@@ -343,15 +343,15 @@ function under(k: Kit, K: Skin, hull: T.BufferGeometry | null, high: boolean) {
   // two hatches in the belly, each a fine seam with a bright quarter-turn catch at its corners
   for (const [z0, z1] of [[-1.05, -.12], [.12, 1.05]]) {
     const w = .2, r = .05, P: P2[] = [[-w + r, z0], [0, z0], [w - r, z0], [w, z0 + r], [w, (z0 + z1) / 2], [w, z1 - r], [w - r, z1], [0, z1], [-w + r, z1], [-w, z1 - r], [-w, (z0 + z1) / 2], [-w, z0 + r], [-w + r, z0], [0, z0]];
-    cell(k, 'matt', pipe(P.map(([x, z]): Pt => [x, .1845, z]), .004, high ? 40 : 20, 3, .002, v(1, 0, 0)));
+    cell(k, 'matt', pipe(P.map(([x, z]): Pt => [x, .1845, z]), .004, high ? 40 : 12, 3, .002, v(1, 0, 0)));
     if (high) for (const x of [-w + .045, w - .045]) for (const z of [z0 + .045, z1 - .045]) cell(k, 'steel', new T.CylinderGeometry(.011, .011, .004, 14), mat(x, .1835, z));
   }
   // the two skids: a slim runner each, curled up at both ends, on two bladed feet; bright along the outer edge
   for (const s of SIDES) {
     const x = s * SKID.x, y = HOVER.sole + .011, run: Pt[] = [[x, .19, -1.32], [x, .172, -1.25], [x, y, -1.13], [x, y, -.6], [x, y, 0], [x, y, .6], [x, y, 1.13], [x, .172, 1.25], [x, .19, 1.32]];
     const end = (t: number) => Math.min(1, Math.min(t, 1 - t) / .035 + .02) ** .5;
-    cell(k, 'graphite', pipe(run, (t) => .021 * end(t), high ? 60 : 16, high ? 12 : 6, (t) => .011 * end(t), v(1, 0, 0)));
-    cell(k, 'bright', pipe(run.map(([a, b, c]): Pt => [a + s * .0195, b + .001, c]), .0032, high ? 60 : 16, high ? 6 : 4));
+    cell(k, 'graphite', pipe(run, (t) => .021 * end(t), high ? 60 : 12, high ? 12 : 6, (t) => .011 * end(t), v(1, 0, 0)));
+    cell(k, 'bright', pipe(run.map(([a, b, c]): Pt => [a + s * .0195, b + .001, c]), .0032, high ? 60 : 12, high ? 6 : 4));
     for (const z of [-.78, .78]) cell(k, 'graphite', facing2(gridGeo(lin(high ? 8 : 3).map((t) => Array.from({ length: high ? 17 : 9 }, (_, j, ) => { const a = (j / (high ? 16 : 8)) * Math.PI * 2, f = 1 + .7 * (1 - t) ** 3 + .5 * t ** 4; return v(x + Math.cos(a) * .009 * f, y + .042 * (1 - t) - .002, z + Math.sin(a) * .085 * f); })))));
   }
 }

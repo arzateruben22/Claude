@@ -32,6 +32,7 @@ def street():
     im = ImageEnhance.Color(ImageEnhance.Brightness(im).enhance(1.16)).enhance(1.1)
     im.save(os.path.join(out, 'street.webp'), quality=82, method=6)
 street()
+PRIVATE = {'oc_halo'}                                # (bodies in the owner's test build alone: a flag keeps them out of the others)
 SKIP = {'oc-hyper-standard'}                        # (the hypercar's own picture does for both editions)
 UNIT = 0                                            # one scale for every car: the Rossini GT is W wide
 def bounds(f):
@@ -75,6 +76,8 @@ with open(os.path.join(out, 'rides.ts'), 'w') as t:
     for cid, w, h, has in rows:
         t.write(f"import {v(cid)} from './{cid}.webp';\n" + (f"import {v(cid)}_p from './{cid}-paint.webp';\n" if has else ''))
     t.write('export type Ride = { pic: string; paint?: string; w: number; h: number };\nexport const RIDES: Record<string, Ride> = {\n')
-    for cid, w, h, has in rows: t.write(f"  '{cid}': {{ pic: {v(cid)}, {f'paint: {v(cid)}_p, ' if has else ''}w: {w}, h: {h} }},\n")
+    for cid, w, h, has in rows:
+        row = f"'{cid}': {{ pic: {v(cid)}, {f'paint: {v(cid)}_p, ' if has else ''}w: {w}, h: {h} }}"
+        t.write(f"  ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? {{ {row} }} : {{}}),\n" if cid in PRIVATE else f"  {row},\n")
     t.write("};\n/** a car whose picture is another's (the same body) */\nexport const RIDE_AS: Record<string, string> = {};\n")
 print(rows, sum(os.path.getsize(f) for f in glob.glob(os.path.join(out, '*.webp'))) // 1024, 'KB')

@@ -1,6 +1,7 @@
 // Made by tools/menu-street.py: each car from behind for the menu's street (white paint, and a mask of where the paint is).
 import oc_hyper from './oc-hyper.webp';
 import oc_hyper_p from './oc-hyper-paint.webp';
+import oc_halo from './oc_halo.webp';
 import oc_vespera from './oc_vespera.webp';
 import rossini_brio from './rossini-brio.webp';
 import rossini_brio_p from './rossini-brio-paint.webp';
@@ -15,6 +16,7 @@ import vela_e_p from './vela-e-paint.webp';
 export type Ride = { pic: string; paint?: string; w: number; h: number };
 export const RIDES: Record<string, Ride> = {
   'oc-hyper': { pic: oc_hyper, paint: oc_hyper_p, w: 599, h: 438 },
+  ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? { 'oc_halo': { pic: oc_halo, w: 580, h: 441 } } : {}),
   'oc_vespera': { pic: oc_vespera, w: 580, h: 441 },
   'rossini-brio': { pic: rossini_brio, paint: rossini_brio_p, w: 515, h: 413 },
   'rossini-corsa': { pic: rossini_corsa, paint: rossini_corsa_p, w: 578, h: 462 },

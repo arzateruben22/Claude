@@ -16,7 +16,7 @@ import { WAKE_ONLY_SECONDS } from '../preview/reveal';
 
 export const AURORA='aurora_wrap';
 export type CustomerStyle = typeof AURORA|typeof VESPERA;
-export type Design = CustomerStyle | Study;
+export type Design = CustomerStyle | Study | typeof HALO;
 export type View='front'|'rear'|'doors'|'roller';
 // A compile-time gate lets Rollup omit the models from public and iOS builds.
 // ownerTestBuild then restricts the remaining local build to the marked artifact.
@@ -30,6 +30,8 @@ export interface CoachBody {
   doors(a:number):void; lamps(brake:boolean,blink:number,reverse:boolean,elapsed?:number):void; dispose():void;
   /** a body that floats (halo.ts): the part that bobs over the sprung car, what lies on the road under it, its height */
   frame?:T.Group; ground?:T.Group;
+  /** what the driver sees of it from the seat, in place of the donor's own shell (null: the donor's, painted as this one) */
+  seat?:T.Group|null;
   float?(up:number,move?:boolean,bob?:number):void; glow?(run:number,night:number,gone:number):void; road?(wet:number,t:number):void;
 }
 export interface BodyRow {
@@ -41,6 +43,8 @@ export interface BodyRow {
   /** its own wheels (null: none), and the soft shadow under it on the walking pages (null: the body brings its own) */
   wheel:typeof vesperaWheel|null; patch:[number,number,number]|null;
   build(high:boolean,drive?:boolean,parked?:boolean):CoachBody;
+  /** its glass is clear: the driver as the outside sees them (null: dark glass, the arms alone) */
+  driver?():Promise<typeof import('./halo-driver')>;
 }
 export type Body = typeof VESPERA|typeof HALO;
 export type Worn = CustomerStyle|Body;
@@ -49,7 +53,7 @@ export type Worn = CustomerStyle|Body;
 export const BODIES:Partial<Record<Body,BodyRow>>={
   [VESPERA]:{donor:DONOR,door:'butterfly',paint:{name:'Black cherry',hex:0x710b21},hover:null,wheel:vesperaWheel,patch:[4.78,2.09,-.03],build:buildVespera},
   ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? {
-    [HALO]:{donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,wheel:null,patch:null,build:buildHalo} satisfies BodyRow,
+    [HALO]:{donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,wheel:null,patch:null,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
   } : {}),
 };
 export const bodyRow=(id:string):BodyRow|null => BODIES[id as Body]??null;
@@ -142,7 +146,7 @@ export function study(stage:RevealStage,id:CarId,q:Quality,design:Design,view:Vi
   const paint=design===AURORA?applyPearl(model,id,q,!staticView):null;
   const row=!isAppearance(design)&&!canStudy(owner)?null:bodyRow(design),car=row&&id===row.donor?row.build(q==='high'):null;
   // A direct flag here also drops the import before minification.
-  const prototype=typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ &&canStudy(owner)&&!isAppearance(design)&&!row?buildHover(design):null;
+  const prototype=typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ &&canStudy(owner)&&design==='oc_monarch'?buildHover(design):null;
   if (car)replaceExterior(model,car.group);
   if (prototype){replaceExterior(model,prototype.group);model.add(prototype.ground);}
   const marks:T.Mesh[]=[];

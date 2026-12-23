@@ -101,6 +101,10 @@
 #nx .nx-ride .nx-shade { inset: auto -8% -9% -8%; width: auto; height: 26%; background: radial-gradient(50% 50% at 50% 50%, rgba(2, 2, 10, 0.92) 0%, rgba(2, 2, 10, 0.55) 55%, transparent 100%); }
 #nx .nx-ride .nx-mirror { top: 96%; transform: scaleY(-0.7); opacity: 0.28; -webkit-mask-image: linear-gradient(0deg, #000, transparent 60%); mask-image: linear-gradient(0deg, #000, transparent 60%); }
 #nx .nx-ride .nx-body { isolation: isolate; }
+/* (a body that floats: clear of the street, its shadow wider and softer, lift light on the wet road under it) */
+#nx .nx-ride[data-float] .nx-body { transform: translateY(-7%); }
+#nx .nx-ride[data-float] .nx-mirror { top: 101%; }
+#nx .nx-ride[data-float] .nx-shade { opacity: 0.8; background: radial-gradient(22% 34% at 26% 40%, rgba(120, 225, 255, 0.55), transparent 100%), radial-gradient(22% 34% at 74% 40%, rgba(120, 225, 255, 0.55), transparent 100%), radial-gradient(50% 50% at 50% 50%, rgba(2, 2, 10, 0.92) 0%, rgba(2, 2, 10, 0.55) 55%, transparent 100%); }
 #nx .nx-ride .nx-body > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 #nx .nx-ride .nx-paint { background: var(--paint); mix-blend-mode: multiply; -webkit-mask: var(--mask) center / 100% 100% no-repeat; mask: var(--mask) center / 100% 100% no-repeat; }
 #nx .nx-glow { position: absolute; border-radius: 50%; opacity: 0.55; background: radial-gradient(50% 50% at 50% 50%, var(--g), transparent 100%); animation: nx-breathe 5s ease-in-out infinite; }

@@ -14,6 +14,9 @@ import { clamp, smoothstep } from '../util';
 
 /** where the shell is watched, along the car (m ahead of its middle) and across it; the least air under it floating */
 const ALONG = [2.25, 1.2, 0, -1.2, -2.25], ACROSS = 0.8, AIR = 0.05;
+/** how far ahead it reads the road (s), and how fast the shell may rise or sink over it, and
+ *  how fast it counts on rising when it looks ahead (m/s: 1.6 is 27 mm a frame at 60) */
+const AHEAD = [0.05, 0.1, 0.16, 0.24, 0.34, 0.46], RISE = 1.6, PLAN = 0.45;
 export class Hover {
   up: number; private v = 0; private a = 0;
   private from = 0; private v0 = 0; private a0 = 0; private to: number; private t = 0; private T = 0;
@@ -64,9 +67,16 @@ export class Hover {
       const g = d === 2.25 ? f : d === -2.25 ? b : road(d);
       need = Math.max(need, g + AIR * up - (H.sole + s.h + this.sink + d * s.p - Math.abs(s.r) * ACROSS));
     }
-    const want2 = Math.max(0, need);
-    this.lift += (want2 - this.lift) * (1 - Math.exp(-dt * (want2 > this.lift ? 20 : 2.5)));
-    this.lift = Math.max(this.lift, want2 - 0.6 * AIR * up);
+    // (the road it is about to meet, less what it can still rise on the way there: it starts up before a ramp's foot and
+    // goes over it in one swell, where waiting for the foot moved it 4 cm in one frame at 230 mph)
+    let soon = need; const hold = H.sole + s.h + this.sink - Math.abs(s.r) * ACROSS;
+    if (path && !p.airborne && Math.abs(p.vx) > 1) for (const t of AHEAD) {
+      const at = p.s + p.vx * t, h0 = path.height(at), k = (path.height(at + 0.3) - path.height(at - 0.3)) / 0.6;
+      for (const d of ALONG) soon = Math.max(soon, path.height(at + d) - h0 - k * d + AIR * up - hold - d * s.p - PLAN * t);
+    }
+    const goal = Math.max(0, soon), step = RISE * dt;
+    this.lift += clamp((goal - this.lift) * (1 - Math.exp(-dt * (goal > this.lift ? 26 : 2.5))), -step, step);
+    this.lift = Math.max(this.lift, Math.max(0, need) - 0.7 * AIR * up);
     this.air = this.lift - need + AIR * up;
     const fr = B.frame!;
     this.bob = bob * 0.66;

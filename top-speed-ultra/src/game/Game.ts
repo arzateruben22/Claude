@@ -1,7 +1,7 @@
 // Runs the whole thing: renderer, scene, the 120 Hz simulation, the real Orange County freeway network, cameras,
 // modes, sound, navigation, and the numbers the HUD shows.
 
-import { carDoorKind, fitted, fittedBody, wearBody, study, tryBody, watchBodywork, type Body, type Design, type View } from '../ultra/atelier';
+import { bodyRow, carDoorKind, fitted, fittedBody, wearBody, study, tryBody, watchBodywork, type Body, type Design, type View } from '../ultra/atelier';
 import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPictures, releasePictures, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
 import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelUp, fullModelOff, fullModelLost } from './fullModel';
 import { clearanceAll, doorClearance } from '../preview/car-doors';
@@ -2829,7 +2829,7 @@ export class Game {
   }
   // a shipped picture's own show: the stage it was drawn on (tools/car-pictures.mjs), and is compared with (tests/menu-cars-hd.mjs)
   private shippedShow(id: string): StageShow {
-    const std = id.endsWith('-standard'), body = carById(id).id === id || std ? undefined : (id as Body), car = body ? 'rossini-corsa' : std ? id.slice(0, -9) : id, c = carById(car);
+    const std = id.endsWith('-standard'), body = carById(id).id === id || std ? undefined : (id as Body), car = body ? bodyRow(body)!.donor : std ? id.slice(0, -9) : id, c = carById(car);
     return { car, trim: carFinish(undefined, false), paint: this.stagePaint(car, paintForEdition(c, undefined, std ? 'standard' : null)), std, rim: wheelFor(c), ...(body ? { body } : {}) };
   }
   /** (tools, tests) the pictures that ship with the game, and one of them */

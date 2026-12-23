@@ -9,16 +9,18 @@ const any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitiv
 const ctx = (c) => new Proxy({}, { get: (_t, k) => (k === 'canvas' ? c : k === 'getImageData' || k === 'createImageData' ? (_x, _y, w, h) => ({ data: new Uint8ClampedArray((w || c.width) * (h || c.height) * 4), width: w, height: h }) : k === 'measureText' ? () => ({ width: 10 }) : () => any), set: () => true });
 globalThis.document = { createElement: () => { const c = { width: 1, height: 1, style: {} }; c.getContext = () => ctx(c); return c; }, createElementNS: () => ({ style: {} }), getElementById: () => null, documentElement: { style: {} }, addEventListener() {}, querySelector: () => null };
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
-globalThis.window ??= globalThis;
+globalThis.window ??= globalThis; globalThis.Image ??= class { decode() { return new Promise(() => {}); } }; globalThis.ImageData ??= class { constructor(d, w, h) { const n = typeof d === 'number'; this.data = n ? new Uint8ClampedArray(d * w * 4) : d; this.width = n ? d : w; this.height = n ? w : h; } };
 
 const { outputFiles } = await build({
   stdin: { contents: `export * from './src/ultra/halo'; export * as B from './src/ultra/halo-body'; export { LEVELS } from './src/ultra/halo-mats'; export { Hover } from './src/game/vehicle/hover';
+    export { BODIES, parkedCoach } from './src/ultra/atelier'; export { CARS } from './src/game/cars'; export { DONOR as HALO_DONOR } from './src/ultra/halo'; export { MIRROR_LAYER } from './src/game/anaheim/Mirror';
+    export { seatDriver } from './src/ultra/halo-driver'; export { LOOKS } from './src/onfoot/blocky/spec';
     export { SPAWN_SIDE, SPAWN_BACK } from './src/onfoot/engine/lot-arrival'; export { Box3, Vector3 } from 'three';`, resolveDir: process.cwd() },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty', '.m4a': 'empty', '.mp3': 'empty', '.css': 'empty', '.html': 'empty', '.glb': 'empty', '.woff2': 'empty' },
   define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true' },
 });
 const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
-const meshes = (root) => { const l = []; root.traverse((o) => { if (!o.isMesh) return; for (let p = o; p; p = p.parent) if (!p.visible) return; l.push(o); }); return l; };
+const meshes = (root) => { const l = []; root.traverse((o) => { if (!o.isMesh || !(o.layers.mask & 1)) return; for (let p = o; p; p = p.parent) if (!p.visible) return; l.push(o); }); return l; };
 const tris = (l) => l.reduce((n, m) => n + m.geometry.index.count / 3, 0);
 const box = (h) => { const b = new M.Box3(); h.group.updateMatrixWorld(true); for (const m of meshes(h.group)) if (m.name !== 'halo-pool') b.expandByObject(m); return b; };
 const near = (h, at, r) => { const v = new M.Vector3(), a = new M.Vector3(...at); let n = 0; h.group.updateMatrixWorld(true); for (const m of meshes(h.group)) if (m.name === 'trim') { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).distanceTo(a) < r) n++; } return n; };
@@ -87,6 +89,43 @@ test('over hills, ramps, kerbs and bridges at 5 to 230 mph with the body diving 
   for (const [name, f] of Object.entries(roads)) for (const mph of name === 'kerb' ? [5, 25] : [5, 70, 230]) {
     const path = { height: f, slope: (s) => (f(s + .3) - f(s - .3)) / .6 }, c = drive({ v: mph * .44704, path }); let air = 9, pop = 0, was = null; c.seen = (v) => { air = Math.min(air, v.air); if (was !== null) pop = Math.max(pop, Math.abs(v.lift - was)); was = v.lift; };
     c.run(12, (q, t) => { q.sus.p = .055 * Math.sin(t * 2.1); q.sus.r = .04 * Math.sin(t * 1.3); q.sus.h = .02 * Math.sin(t * 5); }); c.h.dispose();
-    console.log(`  ${name} at ${mph} mph: at least ${air.toFixed(3)} m of air, the lift moves at most ${(pop * 1000).toFixed(1)} mm a frame`); assert.ok(air > .015, `${name} ${mph} ${air}`); assert.ok(pop < (name === 'kerb' ? .09 : .045), `${name} ${mph} pops ${pop}`);
+    console.log(`  ${name} at ${mph} mph: at least ${air.toFixed(3)} m of air, the lift moves at most ${(pop * 1000).toFixed(1)} mm a frame`); assert.ok(air > .015, `${name} ${mph} ${air}`); assert.ok(pop < .03, `${name} ${mph} pops ${pop}`);
   }
+});
+
+// (findings.md, "Checks a builder should add")
+test("the donor's own car: only looks in the body's row, its shadow under it, the door leaf its own on its own hinge", () => {
+  const row = M.BODIES.oc_halo, car = M.CARS.find((c) => c.id === row.donor); assert.equal(row.donor, 'vela-e'); assert.ok(car);
+  assert.deepEqual(Object.keys(row).sort(), ['build', 'donor', 'door', 'driver', 'hover', 'paint', 'patch', 'wheel'], 'something that is not a look in the row');
+  assert.ok(!M.CARS.some((c) => c.id === 'oc_halo'), 'the Halo is a body, never a car of its own');
+  for (const high of [true, false]) for (const parked of [false, true]) {
+    const h = M.buildHalo(high, !parked, parked), names = []; h.group.traverse((o) => names.push(o.name));
+    assert.ok(h.ground.getObjectByName('halo-pool')?.visible, 'no shadow under it');
+    assert.equal(names.filter((n) => n === 'left-coach-door').length, 1); let up = h.group.getObjectByName('left-coach-door'); while (up.parent) up = up.parent; assert.equal(up, h.group);
+    h.dispose();
+  }
+});
+test("two more views, in the drive only: the driver's own bonnet over the shell's buffers, and the wet street's mirror", () => {
+  for (const high of [true, false]) {
+    const h = M.buildHalo(high, true), shown = meshes(h.seat), src = new Set(meshes(h.group).map((m) => m.geometry.attributes.position)), twins = [];
+    assert.ok(shown.length <= 6, `${shown.length} calls from the seat`); assert.ok(tris(shown) < (high ? 90e3 : 30e3), `${tris(shown)} triangles from the seat`);
+    assert.ok(shown.filter((m) => src.has(m.geometry.attributes.position)).length >= shown.length - 1, 'copied buffers');
+    // the bonnet reaches from the glass to the nose, and nothing of the cabin or the canopy is in it
+    let nose = 9; for (const m of shown) { const p = m.geometry.attributes.position, ix = m.geometry.index; for (let i = 0; i < ix.count; i++) { const k = ix.getX(i); nose = Math.min(nose, p.getZ(k)); } } assert.ok(nose < -2.3, `it ends at ${nose}`);
+    h.group.traverse((o) => { if (o.isMesh && !(o.layers.mask & 1)) twins.push(o); }); assert.ok(twins.length && twins.every((o) => o.layers.mask === 1 << M.MIRROR_LAYER && o.name === 'halo-mirror'));
+    console.log(`  ${high ? 'high' : 'phone'}: ${shown.length} calls and ${tris(shown)} triangles from the seat, ${twins.length} calls in the mirror`); h.dispose();
+    const still = M.buildHalo(high); assert.equal(still.seat, null); still.group.traverse((o) => assert.notEqual(o.name, 'halo-mirror')); still.dispose();
+  }
+});
+test('somebody at the yoke: every character fits under the glass from the waist up, one mesh, no arms or legs of their own', () => {
+  const ids = [null, ...Object.keys(M.LOOKS)], got = [], most = [0, 0];
+  for (const character of ids) for (const high of [true, false]) {
+    const d = M.seatDriver({ character, look: { skin: 0xb98460, sleeve: null }, presentation: 'm', high }), m = d.group.children[0], p = m.geometry.attributes.position, ix = m.geometry.index, q = new M.Vector3(); let over = -9, top = 0; m.updateMatrixWorld(true);
+    assert.equal(d.group.children.length, 1); assert.ok(d.tris > 40 && d.tris < 9000, `${character}: ${d.tris} triangles`);
+    for (let i = 0; i < ix.count; i++) { q.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(m.matrixWorld); if (q.y > .92) over = Math.max(over, q.y - M.B.canY(q.x, q.z)); top = Math.max(top, q.y); }
+    assert.ok(over < 0, `${character}: ${over} m through the glass`); assert.ok(top > 1.05, `${character}: sits too low, ${top}`); got.push(+d.size.toFixed(2)); most[+high] = Math.max(most[+high], d.tris); d.dispose();
+  }
+  // (with the phone's own body in the drive, within its 45 thousand)
+  const h = M.buildHalo(false, true), all = tris(meshes(h.group)) + most[0]; assert.ok(all <= 45e3, `${all} triangles with the driver`); h.dispose();
+  console.log(`  ${ids.length} drivers, ${Math.min(...got)} to ${Math.max(...got)} of full size; at most ${most[1]} triangles, ${most[0]} on a phone`);
 });
