@@ -8918,7 +8918,7 @@ await group('store', async (use) => {
   await check('store: the Tempesta disclosure (odds, counter, guarantee by case 4, real-money cost, most it can take) before every case purchase and open, 1440 and 390; the guaranteed open puts it in the garage', async () => {
     const FR = path.join(ROOT, 'control', 'ui', 'tempesta-cases-2026-12-21');
     mkdirSync(FR, { recursive: true });
-    const POOLJ = { common: ['coastal_plate_frame', 'coastline_tee', 'orange_grove_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber', 'pier_club_jacket'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta'], ultra: ['aurora_wrap', 'aurora_shift_set', 'high_tide_set'] };
+    const POOLJ = { common: ['coastal_plate_frame', 'coastline_tee', 'orange_grove_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber', 'pier_club_jacket', 'rooftop_key'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta'], ultra: ['aurora_wrap', 'aurora_shift_set', 'high_tide_set'] };   // (a case issued today: The Schefller's Rooftop Key joined the Rare pool on 2026-12-22; an older case rightly shows its own odds and a new case's)
     const seed = (p, ledger) => game(p, ({ ledger }) => {
       localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true, at: Date.now() }));
       localStorage.setItem('oc.ultra.sandbox.v1.eligibility', JSON.stringify({ age: 18, country: 'US' }));

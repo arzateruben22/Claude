@@ -147,7 +147,11 @@ function browser(clock = { now: SEASON_START + 9 * HOUR }) {
   const B = { store, clock, tabs, blind: false, ledger: (k = KEY) => JSON.parse(store.get(k) ?? 'null') };
   B.open = async () => {
     const window = new EventTarget(), mod = {}, cash = { paid: 0 };
-    const localStorage = { getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k), setItem: (k, v) => {
+    // `tab.mid`: what another tab does in the middle of this one's work with the box of finds, once
+    const mid = (k) => { if (tab?.mid && k.startsWith('tsu.finds')) { const f = tab.mid; tab.mid = null; f(); } };
+    let tab = null;
+    const localStorage = { get length() { return store.size; }, key: (i) => [...store.keys()][i] ?? null, getItem: (k) => { const v = store.get(k) ?? null; mid(k); return v; }, removeItem: (k) => { mid(k); store.delete(k); }, setItem: (k, v) => {
+      mid(k);
       if (B.full) throw new Error('QuotaExceededError');
       store.set(k, String(v));
       // the browser tells the other tabs; `blind`: a tab that has not heard yet
@@ -155,7 +159,7 @@ function browser(clock = { now: SEASON_START + 9 * HOUR }) {
     } };
     class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(clock.now); } static now() { return clock.now; } }
     new Function('module', 'window', 'localStorage', 'navigator', 'Date', js.text)(mod, window, localStorage, { locks }, Clock);
-    const M = mod.exports, tab = { window, M, cash, closed: false };
+    const M = mod.exports; tab = { window, M, cash, closed: false, mid: null };
     tab.finds = new M.Finds(localStorage, (c, done) => M.found(c, (n) => { if (!tab.closed) done(n); }), M.findsLeft, (n) => { cash.paid += n; });
     tabs.push(tab);
     M.startWallet();
@@ -166,6 +170,8 @@ function browser(clock = { now: SEASON_START + 9 * HOUR }) {
   };
   return B;
 }
+// the claims still waiting in the box, whoever left them there
+const box = (B) => [...B.store].filter(([k]) => k.startsWith('tsu.finds')).flatMap(([, v]) => JSON.parse(v));
 const tick = async () => { for (let i = 0; i < 40; i++) await null; await new Promise((r) => setTimeout(r, 0)); for (let i = 0; i < 40; i++) await null; };
 const takes = (t, n) => { let left = t.finds.roadLeft(); for (let i = 0; i < n; i++) { t.finds.take(left > 0); left--; } };
 
@@ -188,7 +194,7 @@ test('a run is written once when it ends; quitting, restarting and ending twice 
   assert.equal(B.ledger().gems, 15);
   assert.equal(t.cash.paid, 50, 'five silver ones, 10 in-game cash each');
   assert.deepEqual({ ...F.run }, { gems: 0, cash: 50 });
-  assert.equal(B.store.get('tsu.finds'), '[]');
+  assert.deepEqual(box(B), []);
   within(B.ledger());
 });
 
@@ -223,19 +229,44 @@ test('the page closes before the wallet answers: the next page asks again, and i
   a.finds.begin(true); takes(a, 5);
   a.finds.send = () => {}; a.finds.settle(); a.closed = true; await tick();
   assert.equal(B.ledger(), null);
-  assert.equal(JSON.parse(B.store.get('tsu.finds')).length, 1);
+  assert.equal(box(B).length, 1);
   await B.open();
-  assert.deepEqual([B.ledger().gems, B.store.get('tsu.finds')], [5, '[]']);
+  assert.deepEqual([B.ledger().gems, box(B)], [5, []]);
   await B.open(); assert.equal(B.ledger().gems, 5);
   // the write happened, the answer was never heard; two pages open at once afterwards
   B = browser(); a = await B.open();
   a.finds.begin(true); takes(a, 15); a.finds.settle(); a.closed = true; await tick();
   assert.equal(B.ledger().gems, 15);
-  assert.equal(JSON.parse(B.store.get('tsu.finds')).length, 1, 'still in the box');
+  assert.equal(box(B).length, 1, 'still in the box');
   const [c, d] = await Promise.all([B.open(), B.open()]);
   assert.equal(B.ledger().gems, 15); assert.equal(B.ledger().history.length, 1);
   assert.equal(c.cash.paid + d.cash.paid, 0);
-  assert.equal(B.store.get('tsu.finds'), '[]');
+  assert.deepEqual(box(B), []);
+});
+
+test('two tabs closed at the same moment: both runs\' gems are there when the next page opens, each paid once', async () => {
+  const B = browser(), a = await B.open(), b = await B.open();
+  for (const t of [a, b]) { t.finds.begin(true); t.finds.send = () => {}; }
+  takes(a, 5); takes(b, 6);
+  a.mid = () => b.finds.settle();                                 // (b writes in the middle of a's writing)
+  a.finds.settle(); a.closed = b.closed = true; await tick();
+  assert.deepEqual(box(B).map((c) => c.gems).sort(), [5, 6]);
+  await Promise.all([B.open(), B.open()]);
+  assert.deepEqual([B.ledger().gems, B.ledger().history.length, box(B)], [11, 2, []]);
+  // the same with more than the day has room for: the rest is cash, once, though two pages ask for all of it
+  const C = browser(), c = await C.open(), d = await C.open();
+  for (const t of [c, d]) { t.finds.begin(true); t.finds.send = () => {}; takes(t, 10); }
+  c.mid = () => d.finds.settle(); c.finds.settle(); c.closed = d.closed = true; await tick();
+  const [e, f] = await Promise.all([C.open(), C.open()]);
+  assert.deepEqual([C.ledger().gems, e.cash.paid + f.cash.paid, box(C)], [15, 50, []]);
+});
+
+test('an answer that comes after the next run began stays with the run it was for', async () => {
+  const B = browser(), t = await B.open(), F = t.finds; let answer;
+  F.begin(true); takes(t, 5); F.send = (c, done) => { answer = done; }; F.settle();
+  const first = F.run; F.begin(true); takes(t, 3);
+  answer(2); await tick();
+  assert.deepEqual([{ ...F.run }, { ...first }, t.cash.paid], [{ gems: 3, cash: 0 }, { gems: 2, cash: 30 }, 30]);
 });
 
 test('a full storage keeps the claim for later and never pays cash for it', async () => {
@@ -243,7 +274,7 @@ test('a full storage keeps the claim for later and never pays cash for it', asyn
   t.finds.begin(true); takes(t, 5);
   t.finds.settle(); B.full = true; await tick();
   assert.equal(t.cash.paid, 0);
-  assert.equal(JSON.parse(B.store.get('tsu.finds')).length, 1);
+  assert.equal(box(B).length, 1);
   B.full = false;
   await B.open();
   assert.equal(B.ledger().gems, 5);
@@ -281,13 +312,13 @@ test('a claim belongs to the wallet it was found with: signing in moves nothing 
   a.finds.send = () => {}; a.finds.settle(); a.closed = true;
   const other = KEY + '.user-b';
   B.store.set('tsu.store.user', JSON.stringify({ v: 1, id: 'user-b', email: 'b@example.com', provider: 'test' }));
-  const claims = JSON.parse(B.store.get('tsu.finds'));
+  const claims = box(B), key = [...B.store.keys()].find((k) => k.startsWith('tsu.finds'));
   assert.equal(claims[0].wallet, KEY);
   // a claim marked for another wallet waits in the box
-  B.store.set('tsu.finds', JSON.stringify([{ ...claims[0], wallet: other }]));
+  B.store.set(key, JSON.stringify({ ...claims[0], wallet: other }));
   await B.open();
-  assert.equal(B.ledger(), null); assert.equal(JSON.parse(B.store.get('tsu.finds')).length, 1);
-  B.store.set('tsu.finds', JSON.stringify(claims));
+  assert.equal(B.ledger(), null); assert.equal(box(B).length, 1);
+  B.store.set(key, JSON.stringify(claims[0]));
   await B.open();
   assert.equal(B.ledger()?.gems ?? B.ledger(other)?.gems, 5);
 });

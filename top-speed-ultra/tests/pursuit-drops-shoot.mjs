@@ -1,6 +1,7 @@
 // The Autopilot's pictures (owner-refs/briefs/pursuit-drops-2026-12-21.md): the ring on the road, the gem line and the lit wheel from
 // the seat, the same from behind, the hand-over. A run started as a player starts it; the car, the hour and the traffic are set.
 //   GAME_HTML=<build> node tests/pursuit-drops-shoot.mjs <out dir> [retro|ultra] [390x844|844x390] [day|night] [car]
+//   RING=150,50 ...   only the ring, so many metres ahead, from the seat and from behind
 // Writes <out>/<preset>-<size>-<hour>-<n>-<name>.jpg and what each frame cost (draw calls with the drops and without) in a .json.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -46,6 +47,14 @@ try {
   };
   const drive = (secs) => page.evaluate((secs) => { const g = window.__game; (g.paused = false); g.fastForward(secs, {}); (g.paused = true); }, secs);
   const cam = (c) => page.evaluate((c) => { const g = window.__game; (g.paused = false); g.setCam(c); g.camBlend = 1; (g.paused = true); for (let i = 0; i < 90; i++) g.updateCamera(1 / 30); }, c);
+  if (process.env.RING) {
+    for (const c of ['cockpit', 'chase']) for (const m of process.env.RING.split(',').map(Number)) {
+      await cam(c);
+      await page.evaluate((m) => { const g = window.__game, p = g.phys, l = g.path.laneOf(p.d); g.traffic.clearAround(p.x, p.z); g.traffic.cars = g.traffic.cars.filter((k) => k.path !== g.path || k.lane !== l || k.s < p.s || k.s > p.s + m + 60); g.drops.ring.put(g.path, p.s + m, l, m); g.drops.ring.t += 2; }, m);
+      await shoot(`ring-${m}m-${c === 'chase' ? 'behind' : 'seat'}`);
+    }
+    writeFileSync(path.join(out, `ring-${preset}-${size}-${hour}.json`), JSON.stringify({ shots, errors }, null, 1)); await browser.close(); process.exit(errors.length ? 1 : 0);
+  }
   await page.evaluate(() => { const g = window.__game, p = g.phys, l = g.path.laneOf(p.d); g.drops.ring.put(g.path, p.s + 110, l, 110); g.drops.ring.t += 2; });
   await shoot('ring-far');
   await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (g.drops.ring.s - g.phys.s > 24 && k++ < 600) g.fastForward(1 / 120, {}, 70); (g.paused = true); });

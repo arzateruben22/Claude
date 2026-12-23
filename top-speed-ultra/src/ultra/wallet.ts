@@ -9,6 +9,7 @@ import {ITEMS,TEMPESTA,fresh,reconcile,transact,calendar,clubActive,foundLeft,ty
 import type {FindClaim} from './events';
 import {legacyTempesta,PROGRESS_KEY} from '../game/progress';
 import {authority} from './authority';
+import {granted} from '../game/owed';
 
 const AGE=LOCAL_ULTRA+'.eligibility';
 type Eligibility={age:number;country:string};
@@ -50,7 +51,7 @@ function readLocal(k:string){
   if(s?.version!==1 || !Array.isArray(s.owned) || !Array.isArray(s.history) || !s.goals)throw new Error('Cannot read this wallet. Your save is unchanged.');
   return s;
 }
-function publish(next:Ledger){value=next;refreshUltra();}
+function publish(next:Ledger){value=next;granted(next.history);refreshUltra();}
 function errorText(e:unknown){return e instanceof Error?e.message:'Wallet unavailable. Try again.';}
 // What driving earns. It may land while a wallet still loads, and a clock set back never opens a day that is already past.
 const played=(i:Intent)=>i.type==='event'||i.type==='found';

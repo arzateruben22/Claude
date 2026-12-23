@@ -15,6 +15,7 @@ import type { Hazard } from './autopilot';
 import type { Chase } from './Chase';
 import { clamp, lerp, rng, smoothstep } from '../util';
 import { DROPS } from './drops-table';
+import { CHASE } from './table';
 import { ringMesh, type RingMesh } from './drops-look';
 
 const R = DROPS.ring;
@@ -38,7 +39,7 @@ export function cleanStretch(net: Network, path: Path, s: number, room: number) 
 }
 const AT = { x: 0, y: 0, z: 0, h: 0 };
 
-export interface RingLog { placedT: number; road: string; s: number; lane: number; ahead: number; reachedT: number; end: '' | 'taken' | 'passed' | 'car' | 'police' }
+export interface RingLog { placedT: number; road: string; s: number; lane: number; ahead: number; reachedT: number; end: '' | 'taken' | 'passed' | 'police' }
 
 export class Ring {
   readonly group = new THREE.Group();
@@ -75,7 +76,7 @@ export class Ring {
     if (steering && !busy) this.steered += dt;
     if (this.due === Infinity && heat >= R.heat) this.due = this.t + this.wait(R.first);
     if (!this.live) {
-      if (!busy && this.t >= this.tryAt && this.t >= this.due - R.lead) { this.tryAt = this.t + R.retry; this.place(v, T, net, pickups, lying, X); }
+      if (!busy && this.t >= this.tryAt && this.t >= this.due - R.lead) { this.tryAt = this.t + R.retry; this.place(v, T, net, pickups, lying, X, heat); }
       return false;
     }
     const l = this.log[this.log.length - 1], dx = this.x - v.x, dz = this.z - v.z, along = dx * Math.sin(v.psi) + dz * Math.cos(v.psi);
@@ -86,27 +87,37 @@ export class Ring {
     if (along < -R.behind || dx * dx + dz * dz > 1500 * 1500) {
       this.off(); l.end = 'passed'; l.reachedT = this.t; this.others = seen(pickups);
       this.due = this.t + this.wait(R.every);
-    } else if (pickups.carOn(this, T)) { this.off(); l.end = 'car'; this.due = this.t + this.wait(R.again); }
-    // (the police put something in its lane meanwhile: it goes out, never a dare to take)
-    else if (along > v.v && X && this.shut(v, lying, X, this.s, this.lane)) { this.off(); l.end = 'police'; this.due = this.t + this.wait(R.again); }
+    }
+    // (traffic drives through it and leaves it there. The police put something in its lane meanwhile: it goes out, never a dare to take)
+    else if (X && this.shut(v, lying, X, this.s, this.lane, R.keep[0], R.keep[1])) { this.off(); l.end = 'police'; this.due = this.t + this.wait(R.again); }
     return false;
   }
   private off() { this.live = false; this.gone = this.t; }
 
   // spikes near it in its lane, or a roadblock, a truck or a wedge that is there as you come through it or soon after
-  shut(v: PlayerView, lying: readonly Hazard[], X: Chase, s: number, lane: number) {
+  shut(v: PlayerView, lying: readonly Hazard[], X: Chase, s: number, lane: number, before: number = R.police, after: number = R.after) {
     const d = v.path.laneCenter(lane), eta = (s - v.s) / Math.max(20, v.v);
     for (const h of lying) if (h.path === v.path && Math.abs(h.s - s) < R.apart && Math.abs(h.d - d) < h.hw + 1.5) return true;
-    return !!(X.squad.closed(eta - R.police, eta + R.after, true) & (1 << lane));
+    return !!(X.squad.closed(eta - before, eta + after, true) & (1 << lane));
   }
-  private place(v: PlayerView, T: Traffic, net: Network, pickups: Pickups, lying: readonly Hazard[], X: Chase | null) {
+  // s until police hardware nobody can know of yet could be on you, at the soonest: the next wave goes out as the last row of this one is
+  // met, and its first row is there no sooner than the air after that and a moment to read it
+  private unseen(v: PlayerView, X: Chase, heat: number) {
+    if (heat < 3 || !X.rules.waves || v.path.lanes < 4) return 1e9;
+    let last = -1; for (const k of X.squad.rows) if (k.live && !k.met) last = Math.max(last, k.eta);
+    return last < 0 ? X.squad.air + R.unseen : last + CHASE.waves.breath[0] + R.unseen;
+  }
+  private place(v: PlayerView, T: Traffic, net: Network, pickups: Pickups, lying: readonly Hazard[], X: Chase | null, heat = 0) {
     const p = v.path, W = this.why;
     if (!p.main || p.lanes < R.lanes) { W.road++; return false; }
     // never two in a row, and never for a player who only sat there
     if (this.rides && (this.steered < R.own || seen(pickups) === this.others)) { W.idle++; return false; }
     const lead = clamp(Math.max(20, v.v) * R.lead, R.near, R.far);
+    // (where the next wave can't be yet: in the lane this one leaves, or just behind it)
+    const sp = Math.max(20, v.v), known = X ? (this.unseen(v, X, heat) - R.keep[1] - 0.2) * sp : 1e9;
     for (let k = 0; k < 8; k++) {
       const ahead = lead + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 45, s = v.s + ahead;
+      if (ahead > known) { W.near++; continue; }
       if (ahead < R.near * 0.8 || pickups.byJunction(p, s)) { W.junction++; continue; }
       if (pickups.list.some((o) => o.gone < 0 && o.path === p && Math.abs(o.s - s) < R.apart)) { W.near++; continue; }
       // (not in a bend you are already at the tyres' limit in: it would take over a car that is sliding)
@@ -145,7 +156,7 @@ export class Ring {
     const look = this.ready();
     cam.getWorldPosition(this.eye);
     const grow = smoothstep(0, 0.6, this.t - this.born) * (this.live ? 1 : 1 - (this.t - this.gone) / 0.35);
-    look.set(this.x - ORIGIN.x, this.y + R.lift, this.z - ORIGIN.z, this.eye, grow, still ? 0 : this.t, night);
+    look.set(this.x - ORIGIN.x, this.y, this.z - ORIGIN.z, this.eye, grow, still ? 0 : this.t, night);
   }
 }
 /** how many other pickups have come and gone */

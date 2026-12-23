@@ -18,10 +18,10 @@ import type { PlayerView, Traffic } from '../traffic/Traffic';
 import type { Pickups } from '../pickups';
 import { SPEC, type CarPhysics } from '../vehicle/Physics';
 import { RIM_R, rimB } from '../../preview/spec';
-import { clamp } from '../util';
+import { clamp, smoothstep } from '../util';
 import { DROPS } from './drops-table';
 import { Autopilot, type PilotEnd } from './autopilot';
-import { Finds, type Send } from './finds';
+import { Finds, type Box, type Send } from './finds';
 import { GemLine, Gems, type Stone } from './gems';
 import { Ring } from './ring';
 import { wheelLight, type WheelLight } from './drops-look';
@@ -49,11 +49,13 @@ export class Drops {
   driven = 0;                              // s it has had the wheel in this run: not the player's own driving
   private got = '';
   private lean = 0; private want = 0; private ownSteer = false;
+  private raw = 0; private held = 0; private heldT = 0;      // the lean as asked; the one that was already there as it let go, and for how long
+  private pedal = false; private stale = false;              // the brake is down; it was already as the ring was driven through
   private handed = false;
   private was = { x: 0, y: 0, z: 0, ok: false };
   private light: WheelLight | null = null;
 
-  constructor(box: Pick<Storage, 'getItem' | 'setItem'> | null, send: Send, left: () => FindsLeft, pay: (cash: number) => void) {
+  constructor(box: Box | null, send: Send, left: () => FindsLeft, pay: (cash: number) => void) {
     this.finds = new Finds(box, send, left, pay);
     this.group.name = 'drops'; this.group.add(this.ring.group, this.gems.group);
   }
@@ -64,7 +66,7 @@ export class Drops {
     this.finds.begin(on); this.ring.reset(on, seed); this.gems.clear();
     // (everything it draws is made now, behind the loading screen: nothing is made or compiled while driving)
     if (on) { this.ring.ready(); this.gems.ready(); if (!this.light) { this.light = wheelLight(RIM_R - 0.012); this.light.mesh.visible = false; this.group.add(this.light.mesh); } }
-    this.driven = 0; this.got = ''; this.want = this.lean = 0; this.ownSteer = false; this.was.ok = false; this.mercy = 0;
+    this.driven = 0; this.got = ''; this.want = this.lean = 0; this.ownSteer = false; this.held = this.raw = 0; this.pedal = this.stale = false; this.was.ok = false; this.mercy = 0;
   }
   /** the run is over, or stops being the player's own for a while: what it found is written, once */
   settle() { this.finds.settle(); }
@@ -74,16 +76,26 @@ export class Drops {
   /** the player's own hands: `steer` -1..1 as asked, `brake` the pedal touched */
   ask(steer: number, brake: boolean) {
     this.want = Math.abs(steer) > 0.12 ? clamp(steer, -1, 1) : 0;
-    this.ownSteer = Math.abs(steer) > 0.05;
+    const own = Math.abs(steer) > 0.05, h = this.held;
+    this.raw = own ? clamp(steer, -1, 1) : 0;
+    // (a lean from before the hand-over: gone once let go, a wish of his own once it moves on or the other way)
+    if (h) {
+      if (!own || steer * h < 0 || Math.abs(steer) > Math.abs(h) + DROPS.autopilot.heldMove) this.held = 0;
+      else if (Math.abs(steer) < Math.abs(h)) this.held = this.raw;
+    }
+    this.ownSteer = own && !this.held;
     if (this.ownSteer) this.pilot.coast = -1;
-    if (brake) this.pilot.give();
+    // (and a foot already on the brake at the ring asks for nothing: only a fresh press does)
+    this.pedal = brake;
+    if (!brake) this.stale = false;
+    if (brake && !this.stale) this.pilot.give();
   }
 
   /** the ring driven through (or a test's hand): it has the wheel */
   take(T: Traffic) {
     const P = this.pilot;
     P.T = T; P.take();
-    this.lean = 0; this.handed = false; this.got = '';
+    this.lean = 0; this.handed = false; this.got = ''; this.held = 0; this.stale = this.pedal;
     this.line.begin(this.finds.roadLeft(), !this.finds.open);
     this.on('take', 0);
   }
@@ -92,6 +104,7 @@ export class Drops {
   private ended(why: PilotEnd) {
     this.line.end(); this.gems.hideThread();
     if (this.finds.open) this.ring.steered = 0;
+    this.held = why === 'off' ? 0 : this.raw; this.heldT = 0;
     this.over = true; this.mercy = DROPS.autopilot.free;
     this.on(why, 0);
   }
@@ -103,7 +116,15 @@ export class Drops {
   /** before a physics step. True while it drives: `c` is what it does */
   wheel(dt: number, c: Controls, p: CarPhysics, path: Path, T: Traffic, scale: number) {
     const P = this.pilot;
-    if (!P.on) { P.coasting(dt, c, p, path, T, scale); return false; }
+    if (!P.on) {
+      P.coasting(dt, c, p, path, T, scale);
+      if (this.held && P.coast >= 0) {
+        const A = DROPS.autopilot, w = smoothstep(A.heldFor, A.heldFor + A.heldIn, this.heldT += dt);
+        c.steer += (this.raw - c.steer) * w;
+        if (w >= 1) { this.held = 0; P.coast = -1; this.ownSteer = true; }
+      } else this.held = 0;
+      return false;
+    }
     // (a lean is a wish, not a jerk: it comes and goes over a fifth of a second)
     this.lean += clamp(this.want - this.lean, -dt * 5, dt * 5);
     P.wish.lean = Math.abs(this.lean) < 0.05 ? 0 : this.lean;

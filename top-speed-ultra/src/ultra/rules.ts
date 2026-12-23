@@ -27,7 +27,7 @@ export type Intent =
   | { type: 'payment'; product: string }
   | { type: 'cases'; count: 1 | 10 }
   | { type: 'open' | 'dismiss' | 'cancelClub' | 'signIn' }
-  | { type: 'pin' | 'buy' | 'redeem' | 'bundle'; item: string }
+  | { type: 'pin' | 'buy' | 'redeem' | 'bundle' | 'cash'; item: string }
   | { type: 'equip'; item: string; slot?: string };
 export type Action = Intent & { id: string; revision: number };
 export type Product = { id:string; name:string; gems:number; cents:number; kind:'pack'|'starter'|'club'|'pass' };
@@ -83,6 +83,11 @@ export const TEMPESTA = { item:'tempesta', car:'rossini-corsa', tier:'epic' as T
 // in-game cash (src/game/pursuit/drops-table.ts DROPS.gems.cash).
 export const FOUND = { road:15, ride:40, rides:1 };
 export const FOUND_LABEL:Record<Find,string> = { road:'Found on the road', ride:'Found on the loop track' };
+// The Rooftop Key (owner, 2026-12-21, "Yes to all"): opens the roof deck of The Schefller, a place and never power. A Rare
+// case item and always buyable directly: 300 gems, 100 Style Credits or `cash` in-game cash. One switch: while `on` is
+// false it is in no case pool and nothing can sell, redeem or show it (nothing is offered before it exists). Turn it on
+// only in the build where the lift reaches the roof. tests/rooftop-key.mjs checks both states.
+export const ROOFTOP_KEY = { item:'rooftop_key', tier:'rare' as Tier, cash:12000, on:true as boolean };
 export const FIRST_PACK_PERCENT = 10;
 export const US_ONLY = ['US'];
 export const FUTURE_THEMES = ['Coastal Luxury','After Hours','Midnight Racing',"Billionaire’s Club"];
@@ -98,7 +103,7 @@ export const BUNDLES = [
   {id:'after_dark',name:'After Dark',items:['nightfall_tailoring','silverline_racing'],discount:20},
 ];
 export const POOL:Pool = {
-  common:['coastal_plate_frame','coastline_tee','orange_grove_tee'], rare:['pacific_tide_underglow','nightwave_bomber','pier_club_jacket'],
+  common:['coastal_plate_frame','coastline_tee','orange_grove_tee'], rare:['pacific_tide_underglow','nightwave_bomber','pier_club_jacket',...(ROOFTOP_KEY.on?[ROOFTOP_KEY.item]:[])],
   epic:['prism_garage_lighting','prism_street_set','santa_ana_set',TEMPESTA.item], ultra:['aurora_wrap','aurora_shift_set','high_tide_set'],
 };
 export const BONUSES:Record<Tier,number> = {common:10,rare:25,epic:75,ultra:250};
@@ -167,6 +172,7 @@ export const PASS = nightDesigns.map(([f,fh,p,ph],i)=>{
   return {level:i+1,free:make(false,f,fh),premium:make(true,p,ph),gems:(i+1)%6===0?100:0};
 });
 const clubDesigns = ['#8da9de','#b52a60','#537571','#dd9fcc','#468db1','#fc9b4a','#de493b','#f4b641','#c4613f','#4c4690','#6b3c5e','#96c9cf'];
+const KEY=cosmetic(ROOFTOP_KEY.item,'Rooftop Key','key','#36cfd6','case','rare');
 export const ITEMS:Item[] = [
   cosmetic('coastal_plate_frame','Coastal plate frame','plate','#90d8ef','case','common'),
   cosmetic('coastline_tee','Coastline','outfit','#f7ebd8','case','common'),
@@ -177,6 +183,7 @@ export const ITEMS:Item[] = [
   cosmetic('prism_garage_lighting','Prism lighting','garage','#ae6eff','case','epic'),
   cosmetic('prism_street_set','Prism Street','outfit','#7040ac','case','epic'),
   cosmetic('santa_ana_set','Santa Ana','outfit','#b98a56','case','epic'),
+  ...(ROOFTOP_KEY.on?[KEY]:[]),
   {id:TEMPESTA.item,name:'Tempesta',slot:'car',hex:'#f5c518',kind:'case',tier:'epic',gems:0,credits:0,caseOnly:true},
   cosmetic('aurora_wrap','Aurora','paint','#9edee2','case','ultra'),
   cosmetic('aurora_shift_set','Black Crown','outfit','#ccb086','case','ultra'),
@@ -192,7 +199,8 @@ export const ITEMS:Item[] = [
   ...clubDesigns.map((hex,i)=>cosmetic('club_'+String(i+1).padStart(2,'0'),'Club '+(i+1)+' wrap','paint',hex,'wrap')),
   ...PASS.flatMap(p=>[p.free,p.premium]),
 ];
-const byId=new Map(ITEMS.map(i=>[i.id,i]));
+// (the key is always known by id, so an owner's wallet and an issued case still read if the switch goes back off)
+const byId=new Map([...ITEMS,KEY].map(i=>[i.id,i]));
 function check(value:unknown,msg:string):asserts value {
   if(!value)throw new Error(msg);
 }
@@ -204,6 +212,7 @@ export function item(id:string):Item {
 export function available(id:string,ctx:Context):boolean {
   const def=byId.get(id);
   if(!def)return false;
+  if(id===ROOFTOP_KEY.item)return ROOFTOP_KEY.on;
   if(def.kind==='project'){
     if(id==='nightfall_tailoring'||id==='silverline_racing')return ctx.wardrobe;
     if(id==='crew_arrival')return !!ctx.crew && !ctx.off?.includes('social');
@@ -325,7 +334,7 @@ function copyPool(pool:Pool):Pool {
   for(const tier of TIERS){
     const ids=pool[tier];
     check(Array.isArray(ids) && ids.length>0 && new Set(ids).size===ids.length &&
-      ids.every(id=>ITEMS.some(i=>i.kind==='case' && i.id===id && i.tier===tier)),'Invalid case pool');
+      ids.every(id=>{const i=byId.get(id);return i?.kind==='case' && i.tier===tier;}),'Invalid case pool');
     snapshot[tier]=[...ids];
   }
   return snapshot;
@@ -347,6 +356,15 @@ export function quote(s:Ledger,_ctx?:Context):Quote {
   const bp=epic.items.includes(TEMPESTA.item)?epic.bp/epic.items.length:0;
   return {revision:s.revision,rows,epicIn:GUARANTEE.epic-s.epicMisses,ultraIn:GUARANTEE.ultra-s.ultraMisses,
     tempesta:{bp,misses:owned?0:misses,in:owned?0:forced?1:TEMPESTA.by-misses,owned,forced}};
+}
+// The Rooftop Key on the next case, and the most cases it can take from here. It has no counter of its own: every open that
+// brings no new item pays at least the smallest bonus, so after the other items you don't own, saved Style Credits redeem it.
+export function keyQuote(s:Ledger):{owned:boolean;bp:number;in:number} {
+  const owned=s.owned.includes(ROOFTOP_KEY.item), rare=quote(s).rows[TIERS.indexOf(ROOFTOP_KEY.tier)];
+  const others=TIERS.flatMap(t=>POOL[t]).filter(id=>id!==ROOFTOP_KEY.item && !s.owned.includes(id)).length;
+  const need=item(ROOFTOP_KEY.item).credits-s.styleCredits;
+  return {owned,bp:rare.items.includes(ROOFTOP_KEY.item)?rare.bp/rare.items.length:0,
+    in:owned||need<=0?0:others+Math.ceil(need/Math.min(...Object.values(BONUSES)))};
 }
 function random(max:number,ctx:Context){
   if(ctx.random && ctx.sandbox && !ctx.verified){
@@ -663,6 +681,14 @@ export function transact(current:Ledger,a:Action,ctx:Context):Ledger {
       label=def.name;
       break;
     }
+    case 'cash':{
+      // In-game cash lives in the player's own save, not in this ledger: wallet.ts checks the balance, and takes it once
+      // this grant is in. The server can't see that balance, so it can only make sure the key is granted once.
+      check(a.item===ROOFTOP_KEY.item,'No cash price');
+      label=buyable(s,a.item,ctx).name+' for '+ROOFTOP_KEY.cash.toLocaleString('en-US')+' cash';
+      grant(s,a.item);
+      break;
+    }
     case 'equip':{
       if(a.item===''){
         check(a.slot && Object.prototype.hasOwnProperty.call(s.equipped,a.slot),'Unknown slot');
@@ -671,6 +697,7 @@ export function transact(current:Ledger,a:Action,ctx:Context):Ledger {
       }else{
         const def=item(a.item);
         check(!def.caseOnly,'Choose cars in the Garage');
+        check(def.slot!=='key','Use the key in the lift at The Schefller');
         check(available(a.item,ctx) && s.owned.includes(a.item),'Equip owned items only');
         check(!a.slot || a.slot===def.slot,'Incompatible slot');
         s.equipped[def.slot]=a.item;

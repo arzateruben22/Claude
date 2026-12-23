@@ -16,6 +16,9 @@ export const DROPS = {
     moveOn: 2.6,                     // s it gives itself to change lanes once more when the one it is in is shut ahead as the time runs out
     moveBy: 0.1, footDown: 1.9,      // it starts that move at the latest this long before its time; and s the lane must be free for with the pedal down
     coast: 1.8,                      // the car is yours; until you steer, for at most this long, it goes on holding its lane
+    // a lean that was already there as it let go is no steering yet (the thumb rests there): it counts from its next move, `heldMove` more of
+    // it or the other way; one that is simply held on counts after `heldFor` s, coming in over `heldIn`; let go, the lane is held as for no hand
+    heldFor: 0.5, heldIn: 0.6, heldMove: 0.3,
     free: 4,                         // s with no minimum speed after it, and no unit's meter: the car is yours again
     give: 0.5, giveMore: 1.2,        // touching the brake: the car is yours this soon (straightened first); at most this much later when it is just going round somebody
     pastIn: 1.3,                     // s: somebody in the way this close is somebody it is going round
@@ -79,8 +82,10 @@ export const DROPS = {
     retry: 1,                        // no spot now: tries again this soon
     push: 7.5,                       // m/s2: the most the bend it stands in may ask of the tyres at your speed
     lanes: 3, room: 1500, bend: 500, // the road it needs: lanes, metres of clean stretch after it, the tightest bend's radius
+    keep: [1, 4.5], unseen: 1.9,   // s before and after it: hardware in its lane nearer than this puts out one that is up; s after a wave's air before which no new hardware can be there
     apart: 70, police: 1.6, after: 4.5,   // m from any other pickup, or anything lying on the road; s before it, and after it, in which no police hardware is in its lane
-    take: 2.3, behind: 30, lift: 1.75,   // m: swing through it; passed by; its middle over the road
+    take: 2.3, behind: 30, lift: 2.15,   // m: swing through it; passed by; its middle over the road
+    real: 45, bigger: 0.8, most: 3.5,  // m from which it is drawn larger than it is, how fast that grows with the distance, and the most
   },
   // ---- 3. the gems
   gems: {

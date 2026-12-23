@@ -2375,7 +2375,7 @@ export class Game {
     // the pack's TEST switch: its car comes into the garage or leaves it (on the menu the car you drive follows at once)
     const garage = pack && this.syncStoreCars();
     if ((owner || garage) && this.attract) this.applyCarChoice();   // on the menu; a run keeps its car until the next start
-    this.phys.handling = s.handling;
+    this.phys.handling = this.pilot.on ? DROPS.autopilot.handling : s.handling;      // (the Autopilot's ride keeps its own; the new one comes back with the wheel)
     { const a = assistsFor(s); this.phys.abs = a.abs; this.phys.tc = a.tc; }   // ABS always, TCS by the handling (settings.ts assistsFor)
     this.audio.vol = { master: s.master, engine: s.engine, ambient: s.ambient }; this.audio.applyVolumes();
     this.audio.setMusicVolume(s.music);
@@ -6737,7 +6737,7 @@ export class Game {
     Object.assign(this.input.c, c);
     this.input.c.noLine = false;                                  // (the autopilot sets it again each step it steers)
     this.takeOver(Math.abs(c.steer ?? 0) > 0.02 || !!c.handbrake, (c.brake ?? 0) > 0.05 || !!c.handbrake);
-    if (c.steer !== undefined || c.brake || c.handbrake) this.drops.ask(c.steer ?? 0, (c.brake ?? 0) > 0.05 || !!c.handbrake);
+    if (c.steer !== undefined || c.brake !== undefined || c.handbrake) this.drops.ask(c.steer ?? 0, (c.brake ?? 0) > 0.05 || !!c.handbrake);
     for (let t = 0; t < seconds; t += DT) {
       if (IOS_APP && adHooks.run.hold) break;                     // (the app build: held at a bust while the continue card is up)
       if (cruise > 0) this.autopilot(this.input.c, cruise);

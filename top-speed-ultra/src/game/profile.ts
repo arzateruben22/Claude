@@ -3,6 +3,7 @@
 // later versions can migrate it. Nothing leaves the device.
 
 import { homeById, garageSlots } from './homes';
+import { onOwed, settle } from './owed';
 
 export const PROFILE_VERSION = 1;
 const KEY = 'tsu.profile';
@@ -34,6 +35,8 @@ export interface Profile {
   /** (2026-12-21) pictures fans took of Chad on foot ("Fan Club", src/onfoot/engine/fan-club-view.ts): a number only,
    *  for a later Driver page line; it changes nothing else. The walking pages add to it in storage directly. */
   fanPhotos?: number;
+  /** (2026-12-22) cash paid for each Rooftop Key purchase, by its receipt (owed.ts): what this copy of the save has paid */
+  keyPaid?: Record<string, number>;
 }
 
 export const AVATARS = [
@@ -89,6 +92,7 @@ function migrate(raw: Record<string, unknown>): Profile {
   if (typeof p.home !== 'string' || !p.homes.includes(p.home)) p.home = p.homes[0] ?? '';
   const st = (p.story ?? {}) as { done?: unknown; read?: unknown }, strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
   p.story = { done: strs(st.done), read: strs(st.read) };
+  if (p.keyPaid !== undefined) p.keyPaid = Object.fromEntries(Object.entries(p.keyPaid && typeof p.keyPaid === 'object' ? p.keyPaid : {}).filter(([, n]) => typeof n === 'number' && isFinite(n)));
   p.username = String(p.username || 'Driver').slice(0, 20);
   p.avatar = Math.max(0, Math.min(AVATARS.length - 1, Number(p.avatar) || 0));
   return p;
@@ -116,7 +120,7 @@ export interface Earned { xp: number; credits: number; levelUp: number | null; u
 export class ProfileBook {
   p: Profile;
   private dirty = 0;
-  constructor() { this.p = loadProfile(); }
+  constructor() { this.p = loadProfile(); const pay = () => { if (settle(this.p)) this.save(); }; pay(); onOwed(pay); }   // (owed.ts: the Rooftop Key's cash)
   get level() { return levelOf(this.p.xp); }
 
   // call often with small amounts; returns what changed worth telling you about. paid: the part of the distance
@@ -235,6 +239,6 @@ export class ProfileBook {
   rename(name: string) { this.p.username = name.trim().slice(0, 20) || 'Driver'; this.save(); }
   setAvatar(i: number) { this.p.avatar = Math.max(0, Math.min(AVATARS.length - 1, i)); this.save(); }
   endRun() { this.p.runs++; this.save(); }
-  save() { this.dirty = 0; saveProfile(this.p); }
-  reset() { this.p = fresh(); this.save(); }
+  save() { this.dirty = 0; settle(this.p); saveProfile(this.p); }
+  reset() { const { keyPaid } = this.p; this.p = fresh(); if (keyPaid) this.p.keyPaid = keyPaid; this.save(); }
 }

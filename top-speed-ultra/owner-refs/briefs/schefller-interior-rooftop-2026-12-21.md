@@ -148,7 +148,7 @@ Free: sit in the lobby, talk (`src/onfoot/lot57/talk.ts`), ride, climb, find the
 
 ### 9. The unlock
 **Recommended: Rooftop Key, a Rare case item** (`POOL.rare`, `src/ultra/rules.ts`).
-- **Odds, normal open.** Common 60%, Rare 30%, Epic 9%, Ultra 1%: unchanged. Rare's two items go 15% → 10% each; the key takes 10% (15%, then 30%, as you own them). Tempesta stays 3%. Forced opens: Rare 0%.
+- **Odds, normal open.** Common 60%, Rare 30%, Epic 9%, Ultra 1%: unchanged. Rare's two items go 15% → 10% each; the key takes 10% (15%, then 30%, as you own them). Tempesta stays 3%. Forced opens: Rare 0%. **Update 2026-12-22:** four new outfits joined the pools, so with the key Rare holds four items at 7.5% each, the Tempesta is 2.25% and the key takes 23 cases at most.
 - **Guarantee.** No counter of its own; the three existing counters stand. The rules already cap it: an open with no new item pays 10 Style Credits or more, nine other items exist and the key redeems for 100, so, with those credits saved, case 19 at the latest (bought: 2,700 gems, about $27), shown with the odds before every purchase and open. Modelled: drawn by case 6 in 50%, by 16 in 94%.
 - **Fixed routes.** 12,000 cash (6.5 hours flat out); 100 Style Credits (any age); or the apartment (28,000 cash, level 4, one garage slot): residents ride up. That meets "buyable directly" as written. With the owner's yes, also 300 gems (`direct.rare`, $2.99, 13+); until then the item carries `gems: 0`.
 - **Free.** Everything below the roof and all the game has today; both stairs end at a glass door onto the deck.
