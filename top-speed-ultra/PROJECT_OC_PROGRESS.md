@@ -1,5 +1,24 @@
 # Project OC: progress log
 
+
+## v98: what is in it and how it was checked · 2026-12-22 PT · `claude/v98-2026-12-22` merged into `claude/pursuit-one`
+
+**In it:** faster cars; the six outfits remade by rarity, Muse for the women only; Cops and Robbers' fun pass; Ultra graphics steps 2 to 4 (hills, planting,
+roads, Anaheim by day); you and a street car can no longer stay stuck nose to nose. Artifact 16,216,098 bytes.
+
+**Run on the build with everything in (ab0f1cf34's code):** boot 27/27, cops-robbers 17/17, store and the rest of that group,
+traffic-deadlock 14/14, transitions, the Retro and lost-graphics checks, Ultra's shaders, streaming at 230 mph.
+**Run just before the stuck-cars fix joined (its code touches traffic only):** phone 50/50, perf 23/23, cast, dynamics, max-heat, canopy, neon4, wardrobe,
+ultra-garage, ultra-sky, the rest of render.
+**Tests changed:** the two waits after a lost graphics context went from 15 s to 120 s (a crowded machine redraws for up to 28 s, v97 the same; the context
+itself is timed instead and must be back in 15 s: 0.23 s measured). Cops and Robbers' AGAIN check now reads the car's place at the press: the round before holds the
+brake, which is reverse, and the car was still rolling (traced on both builds).
+**Live 4:18 PM PT**, both links: main version `1797985070-e578`, Vega & Vinnie's direct `1797985073-abb4`. Also on this build: venues 21/21, modes and survival
+36/36 in all, phone-budget normal and Ultra, vv-title.
+**Fails, not new:** anaheim-park's script time, 265 ms against a limit of 250 on one leg of four (v97 here: 289 to 755); everything else in it passes.
+**Open:** "Anaheim by day" in ultra-loss now and then loses speed with GAS held and nobody steering: seen are a hit on a slower car and the street's edge.
+**Not run:** the full suite in one go, a real iPhone.
+
 ## Cops and Robbers: the fun pass · 2026-12-22 ~1:15 PM PT
 
 On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the review's 6/10; no new modes.
