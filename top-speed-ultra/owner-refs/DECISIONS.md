@@ -2339,6 +2339,10 @@ and organized and insert icons / badges where best fit".
 Owner, verbatim, with three iPhone screenshots of the start list (Anaheim places, freeways, "Or at your exit";
 `owner-refs/images/race-start-2026-12-23/start-picker-before.jpg`): "Maker this more organized as well too".
 
+## 2026-12-23, ~2:05 PM PT: the menu's selected tiles filled with colour; the heat box out of the road
+Owner, verbatim, with two iPhone screenshots of v109 (`owner-refs/images/menu-heat-2026-12-23/menu-tiles-filled-and-heat-box.jpg`): "Fix the menu
+screen when opening up and make the heat level less in the way of driving so it doesn't distract the drive r".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
