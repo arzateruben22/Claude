@@ -225,7 +225,7 @@ export class Autopilot {
   private replan(p: CarPhysics, path: Path, T: Traffic, scale: number, vd: number) {
     const n = this.survey(this.plan, p, path, T, scale, vd);
     // (the lane it would give back is shut a few seconds on: it uses what is left, and a little of the time it may be late, to find a better one)
-    if (this.giving < 0 && this.coast < 0 && this.wish.left < A.moveOn && this.t < A.secs + A.more - 0.9 && this.clearAhead(p, path) < this.wish.left + P.after) this.wish.left = A.moveOn;
+    if (this.giving < 0 && this.coast < 0 && this.wish.left < A.moveOn && this.t < A.secs - A.moveBy && this.clearAhead(p, path) < this.wish.left + P.after) this.wish.left = A.moveOn;
     this.wish.at = p.s; this.plan.hands = this.coast < 0;
     const on = this.plan.ready && this.since < 1 && Math.abs(this.plan.at(this.since, this.soon).d - n.d) < 1e-3;      // (still on its line)
     if (!this.plan.plan(n.d, n.vd, n.ad, n.v, this.pull, SPEC.halfL, SPEC.halfW, this.wish, on ? this.since : -1)) this.seen.blind++;
@@ -242,16 +242,17 @@ export class Autopilot {
   }
   settled(p: CarPhysics, path: Path, k: number, rel: number, vd: number) {
     const mid = path.laneCenter(path.laneOf(p.d));
-    return Math.abs(rel) < 0.02 && Math.abs(vd) < 0.35 && Math.abs(p.d - mid) < 0.5 && Math.abs(k) * p.vx * p.vx < 4.5 && this.clearAhead(p, path) > 2.6;
+    return Math.abs(rel) < 0.02 && Math.abs(vd) < 0.35 && Math.abs(p.d - mid) < 0.5 && Math.abs(k) * p.vx * p.vx < 4.5 && this.clearAhead(p, path) > 2.6 && this.clearAhead(p, path, this.T, this.pull(p.vx) * 0.8) > A.footDown;
   }
-  /** seconds until the car would meet anything in its own lane, as things are now */
-  clearAhead(p: CarPhysics, path: Path, T: Traffic | null = this.T) {
+  /** seconds until the car would meet anything in its own lane, as things are now (`a`: with the pedal down, pulling so many m/s2) */
+  clearAhead(p: CarPhysics, path: Path, T: Traffic | null = this.T, a = 0) {
     let best = 99;
     if (T) for (const c of T.cars) {
       if (c.path !== path || c.s < p.s) continue;
       const cl = T.classes[c.cls], w = cl.wid / 2 + SPEC.halfW + 0.25;
       if (Math.abs(c.d - p.d) > w && !(c.t >= 0 && Math.abs(path.laneCenter(c.to) - p.d) < w)) continue;
       const gap = c.s - p.s - cl.len / 2 - SPEC.halfL, dv = p.vx - c.v;
+      if (a > 0) { best = Math.min(best, gap <= 0 ? 0 : (Math.sqrt(dv * dv + 2 * a * gap) - dv) / a); continue; }
       best = Math.min(best, dv > 0.5 ? gap / dv : gap < 8 ? 0 : 99);
     }
     for (const h of this.lying(path, p)) if (h.path === path && h.s > p.s && Math.abs(h.d - p.d) < h.hw + SPEC.halfW + 0.2) best = Math.min(best, (h.s - p.s) / Math.max(1, p.vx));

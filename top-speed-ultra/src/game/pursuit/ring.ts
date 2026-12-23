@@ -135,15 +135,17 @@ export class Ring {
     if (this.log.length > 40) this.log.shift();
   }
 
+  /** its picture, made before the drive (Drops.begin), never while driving */
+  ready() { if (!this.look) { this.look = ringMesh(); this.group.add(this.look.mesh); } return this.look; }
   /** draws it: turned to the camera, breathing; hidden the moment it is taken (you are through it) */
   frame(cam: THREE.Camera, night: number, show: boolean, still: boolean) {
     const on = show && this.on && (this.live || (this.gone >= 0 && this.t - this.gone < 0.35 && this.log[this.log.length - 1]?.end !== 'taken' && this.log[this.log.length - 1]?.end !== 'passed'));
     this.group.visible = on;
     if (!on) return;
-    if (!this.look) { this.look = ringMesh(); this.group.add(this.look.mesh); }
+    const look = this.ready();
     cam.getWorldPosition(this.eye);
     const grow = smoothstep(0, 0.6, this.t - this.born) * (this.live ? 1 : 1 - (this.t - this.gone) / 0.35);
-    this.look.set(this.x - ORIGIN.x, this.y + R.lift, this.z - ORIGIN.z, this.eye, grow, still ? 0 : this.t, night);
+    look.set(this.x - ORIGIN.x, this.y + R.lift, this.z - ORIGIN.z, this.eye, grow, still ? 0 : this.t, night);
   }
 }
 /** how many other pickups have come and gone */

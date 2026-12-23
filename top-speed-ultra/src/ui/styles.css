@@ -2312,7 +2312,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .heat-pilot[data-hand] small { color: #fff; }
 .heat-pilot > span { display: flex; gap: 3px; }
 .heat-pilot > span[hidden] { display: none; }
-.heat-pilot[data-say] > :is(i, span) { display: none; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .heat-pilot { flex-wrap: wrap; gap: 4px 6px; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .heat-pilot small { font-size: 11px; letter-spacing: -0.02em; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .heat-pilot > span { flex: 0 0 100%; padding-left: 21px; }

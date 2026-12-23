@@ -125,7 +125,7 @@ if (ONLY.includes('rings')) {
     const gaps = [], first = []; let taken = 0, rings = 0;
     for (let i = 0; i < 12; i++) {
       const o = await run(9000 + i, 300, true); rings += o.log.length;
-      o.log.forEach((l, j) => { if (l.end === 'taken') taken++; if (!j) first.push(l.placedT); else if (o.log[j - 1].end !== 'car') gaps.push(l.placedT - o.log[j - 1].reachedT - (o.log[j - 1].end === 'taken' ? A.secs : 0)); });
+      o.log.forEach((l, j) => { if (l.end === 'taken') taken++; if (!j) first.push(l.placedT); else if (o.log[j - 1].end !== 'car' && o.log[j - 1].end !== 'police') gaps.push(l.placedT - o.log[j - 1].reachedT - (o.log[j - 1].end === 'taken' ? A.secs : 0)); });
     }
     gaps.sort((a, b) => a - b); const q = (x) => gaps[Math.floor(x * (gaps.length - 1))].toFixed(0);
     assert.ok(rings > 20 && gaps[0] > 53, `soonest ${q(0)}`);

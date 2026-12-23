@@ -30,8 +30,6 @@ import type { Planner } from './planner';
 import type { Chase } from './Chase';
 
 export type DropEvent = 'take' | 'gem' | 'silver' | 'hand' | PilotEnd;
-/** the police radio's one line as the car starts to drive itself */
-export const PILOT_LINE = { from: 'Unit 12', text: 'Nobody drives like that.' };
 /** the ride as the HUD shows it: how much is left (0..1), whether it is handing over, and its five stones: g taken, s silver taken, - not */
 export interface PilotHud { left: number; secs: number; hand: boolean; line: string; got: string }
 
@@ -63,6 +61,8 @@ export class Drops {
   begin(on: boolean, seed?: number) {
     this.off('off'); this.pilot.coast = -1;
     this.finds.begin(on); this.ring.reset(on, seed); this.gems.clear();
+    // (everything it draws is made now, behind the loading screen: nothing is made or compiled while driving)
+    if (on) { this.ring.ready(); this.gems.ready(); if (!this.light) { this.light = wheelLight(RIM_R - 0.012); this.light.mesh.visible = false; this.group.add(this.light.mesh); } }
     this.driven = 0; this.got = ''; this.want = this.lean = 0; this.ownSteer = false; this.was.ok = false; this.mercy = 0;
   }
   /** the run is over, or stops being the player's own for a while: what it found is written, once */
@@ -141,7 +141,6 @@ export class Drops {
     const P = this.pilot, on = show && P.on && !!wheel;
     this.ring.frame(cam, night, show && !on, still);      // (from the seat it is behind you by now: never a third draw call)
     this.gems.frame(night, show, s, still);
-    if (on && !this.light) this.light = wheelLight(RIM_R - 0.012);
     const L = this.light;
     if (!L) return;
     L.mesh.visible = on;
@@ -156,7 +155,7 @@ export class Drops {
     if (!P.on) return null;
     const hand = P.handing > 0;
     return { left: clamp(P.left / DROPS.autopilot.secs, 0, 1), secs: Math.ceil(P.left), hand,
-      line: hand ? 'Your wheel' : P.t < 2 ? `${PILOT_LINE.from}: ${PILOT_LINE.text}` : 'Autopilot',
+      line: hand ? 'Your wheel' : 'Autopilot',
       got: this.finds.open ? this.got.padEnd(DROPS.gems.line, '-') : '' };
   }
 }

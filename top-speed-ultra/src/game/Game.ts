@@ -5175,7 +5175,7 @@ export class Game {
     if (e === 'take') {
       this.phys.handling = DROPS.autopilot.handling;
       if (!REDUCED_MOTION) this.fovKickT = 0;
-      this.audio.autopilot(true);
+      this.audio.autopilot(true); this.chase.radio.say('pilot', this.chase.t);
     } else if (e === 'gem' || e === 'silver') { this.audio.gem(n, e === 'gem'); return; }
     else if (e === 'hand') { this.audio.autopilot(false); return; }
     else if (e) {

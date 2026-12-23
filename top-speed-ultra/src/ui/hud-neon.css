@@ -258,7 +258,15 @@
 .app[data-skin][data-hud="pp"] .heat-radio { top: calc(var(--plate-b, 118px) + 104px); }   /* (under the rear view) */
 .app[data-skin] .heat-radio { position: absolute; top: calc(100% + 5px); right: 0; width: max-content; max-width: 206px; padding: 5px 9px; border-radius: 8px;
   font: 600 12px/1.25 var(--hud-sans); letter-spacing: 0; text-transform: none; white-space: normal; color: #fff; background: rgba(7, 9, 18, 0.82); box-shadow: inset 2px 0 0 var(--nx-blue); }
-.app[data-skin] .hud-heat .heat-pilot small { font-size: 12px; letter-spacing: 0; color: var(--nx-tint); }
+/* the Autopilot's row: its ten seconds run round the ring, its word, the stones of its line; white all through as it hands back */
+.app[data-skin] .hud-heat .heat-pilot { gap: 3px 6px; }
+.app[data-skin] .hud-heat .heat-pilot small { font: 700 12px/16px var(--f-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--nx-tint); }
+.app[data-skin] .hud-heat .heat-pilot > i { width: 16px; height: 16px; background: conic-gradient(var(--nx-c) calc(var(--p) * 1turn), rgba(255, 255, 255, 0.22) 0); }
+.app[data-skin] .hud-heat .heat-pilot[data-hand] small { color: #fff; }
+.app[data-skin] .hud-heat .heat-pilot[data-hand] > i { background: #fff; }
+.app[data-skin] .hud-heat .heat-pilot u { width: 8px; height: 10px; background: rgba(255, 255, 255, 0.26); }
+.app[data-skin] .hud-heat .heat-pilot u.g { background: linear-gradient(180deg, #d6f8ff, var(--nx-c) 55%, var(--nx-blue)); }
+.app[data-skin] .hud-heat .heat-pilot u.s { background: linear-gradient(180deg, #fff, #b9c2d6); }
 
 /* the minimum speed: a tag by the unit; under it, a red band over the plate's second line (the same box, no new one) and
    the mark on the arc (NeonSpeed.tsx) */

@@ -108,13 +108,14 @@ export class Gems {
   }
   hideThread() { this.threadOn.fill(0); this.branchOn.fill(0); this.threadAt = -1; }
 
+  /** their picture, made before the drive */
+  ready() { if (!this.look) { this.look = gemMesh(G.most + 2 * TH); this.group.add(this.look.mesh); } return this.look; }
   /** draws the lot. `s`: the car on the thread's road (for what is near) */
   frame(night: number, show: boolean, s = 0, still = false) {
     const thread = this.threadAt >= 0 && this.threadPath;
     this.group.visible = show && (this.list.length > 0 || !!thread);
     if (!this.group.visible) return;
-    if (!this.look) { this.look = gemMesh(G.most + 2 * TH); this.group.add(this.look.mesh); }
-    const L = this.look, t = this.t;
+    const L = this.ready(), t = this.t;
     let n = 0;
     if (thread) {
       const P = this.threadPath!, first = this.threadAt;
